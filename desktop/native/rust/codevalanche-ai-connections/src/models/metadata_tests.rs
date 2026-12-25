@@ -550,3 +550,33 @@ fn a_run_reads_the_list_when_the_last_one_cannot_speak_for_it() {
     std::fs::write(dir.path().join("settings.json"), br#"{"schemaVersion":"1.0.0","defaultProviderId":null,"defaultModelId":null,"providers":[{"providerId":"codex","enabled":false,"activation":"disabled"}]}"#).unwrap();
     assert!(reads(&ctx));
 }
+
+/// 25 Dec 2026: 7 to 16 s before some messages reached their agent. The sign-in check is renewed
+/// about every minute; a list whose reading had begun just before looked read with another account.
+#[test]
+fn a_sign_in_check_renewed_while_the_list_was_read_does_not_make_the_next_message_wait() {
+    use crate::accounts::{claude, profiles::Provider};
+    let (dir, mut ctx) = fixture();
+    let (release, gate) = std::sync::mpsc::channel();
+    let owner = crate::domain::AiConnections::new(&ctx);
+    let home = Provider::Claude.home(&ctx).unwrap();
+    assert!(home.starts_with(dir.path()), "only the fixture's own home");
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::write(home.join(".credentials.json"), br#"{"claudeAiOauth":{"accessToken":"invented"}}"#).unwrap();
+    let mut renewed = ctx.clone();
+    renewed.now_ms += 2_000;
+    assert!(claude::record(&renewed, &claude::detect(&renewed, &home), "verified", None));
+    last_list(dir.path(), &ctx, true);
+    ctx.transport = Arc::new(Closed(std::sync::Mutex::new(gate)));
+    // A message from just before the check was renewed, and the next one, while no list answers.
+    for later in [0, 60_000] {
+        ctx.now_ms += later;
+        let list = owner.run_selection_models(&ctx, "codex", "codex", "mine", "last-read").unwrap();
+        assert!(lists(&list), "the message {later} ms later waited for the list to be read again");
+    }
+    // A check that says something else is another matter: the list is read again.
+    assert!(claude::record(&ctx, &claude::detect(&ctx, &home), "invalid", None));
+    drop(release);
+    let list = owner.run_selection_models(&ctx, "codex", "codex", "mine", "last-read").unwrap();
+    assert!(!lists(&list));
+}

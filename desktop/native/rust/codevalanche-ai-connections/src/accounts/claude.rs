@@ -126,6 +126,11 @@ fn identity_conflict(ctx: &Context, home: &Path) -> bool {
 }
 
 pub fn detect(ctx: &Context, home: &Path) -> Status {
+    detect_within(ctx, home, 0)
+}
+/// `ahead_ms`: how much later than this request the check may have been made. A long request, or
+/// one beside it, renews the check while the first still carries the time it began with.
+pub(crate) fn detect_within(ctx: &Context, home: &Path, ahead_ms: i64) -> Status {
     let executable = process::executable(ctx, Provider::Claude);
     let path = home.join(".credentials.json");
     let fingerprint = fingerprint(&path).or_else(|| {
@@ -143,7 +148,7 @@ pub fn detect(ctx: &Context, home: &Path) -> Status {
                 .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
                 .is_some_and(|at| {
                     let age = ctx.now_ms - at.timestamp_millis();
-                    (0..=12 * 60 * 60 * 1000).contains(&age)
+                    (-ahead_ms..=12 * 60 * 60 * 1000).contains(&age)
                 })
             && matches!(
                 v["state"].as_str(),

@@ -319,3 +319,22 @@ fn managed_attachments_follow_ids_and_keep_shared_or_queued_assets() {
         json!(&original["attachments"].as_array().unwrap()[1..])
     );
 }
+
+/// 25 Dec 2026: with the disk busy, another save of the same project kept the list for more than two seconds and a
+/// new conversation was refused (500, `conversation_index_lock_held`).
+#[test]
+fn a_new_conversation_waits_for_a_slow_save_of_the_list() {
+    let (_dir, ctx, wid) = conversations::test_fixture();
+    let root = ctx.metadata_root(&wid, "workspace.read").unwrap();
+    let slow = codevalanche_projects::files::lease::DirectoryLease::acquire(
+        &ctx.projects, &root, ".creator/conversations.json.lock", "held",
+    )
+    .unwrap();
+    std::thread::scope(|scope| {
+        let created = scope.spawn(|| conversations::create(&ctx, &wid, &json!({"title":"Second"})));
+        std::thread::sleep(std::time::Duration::from_millis(3_000));
+        slow.finish().unwrap();
+        created.join().unwrap().unwrap();
+    });
+    assert_eq!(conversations::list(&ctx, &wid, "include").unwrap().len(), 1);
+}

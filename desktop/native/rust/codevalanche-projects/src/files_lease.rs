@@ -111,6 +111,12 @@ impl DirectoryLease {
     ) -> ProjectsResult<Self> {
         Self::acquire_with_timeout(ctx,root,relative,on_held,Duration::from_secs(2),false)
     }
+    /// The project's conversation list. On a disk of this computer its holder runs (a dead one's lock is taken over at
+    /// once), so a longer wait only outlasts a slow disk: two seconds were not enough for a new
+    /// conversation while the computer was busy, and it was refused. Within the 15 s the window waits.
+    pub fn conversation_list(ctx: &ProjectsContext, root: &Path) -> ProjectsResult<Self> {
+        Self::acquire_with_timeout(ctx, root, ".creator/conversations.json.lock", "conversation_index_lock_held", Duration::from_secs(10), false)
+    }
     /// Bounded ledgers use the incumbent thirty-second wait and legacy migration.
     pub fn ledger(ctx:&ProjectsContext,root:&Path,relative:&str,on_held:&str)->ProjectsResult<Self>{
         Self::acquire_with_timeout(ctx,root,relative,on_held,Duration::from_secs(30),true)

@@ -601,9 +601,9 @@ function announceDraftNotSaved(reason: CodevalancheComposerDraftNotSavedReason) 
   window.dispatchEvent(new CustomEvent(CODEVALANCHE_COMPOSER_DRAFT_NOT_SAVED_EVENT, { detail: { reason } }))
 }
 
-function readDraftWriteOutcome(response: Response, conversationId: string, draft: StudioUiComposerDraft | null, key: string, moved = false) {
+function readDraftWriteOutcome(response: Response, conversationId: string, draft: StudioUiComposerDraft | null, key: string, moved = false, base?: string | null) {
   return inspectStudioDraftWrite({ draftBaseRevisions, draftConflicts, unconfirmedDraftWrites },
-    response, conversationId, draft, key, moved)
+    response, conversationId, draft, key, moved, base)
 }
 
 const activeDraftReads = new Map<string, Set<{ changed: boolean; draft: StudioUiComposerDraft | null }>>()
@@ -758,7 +758,7 @@ async function flushStudioWorkspaceComposerDraft(input: {
       ...(orderedByTime ? {} : { expectedDraftRevision: base }),
     })
     const response = await requestRouteWithin(workspaceUiStatePath(input.workspaceId), durableWriteInit(body, input.teardown === true))
-    return await readDraftWriteOutcome(response, input.conversationId, draft, key)
+    return await readDraftWriteOutcome(response, input.conversationId, draft, key, false, orderedByTime || edit ? undefined : base)
   } catch {
     // Typing is never interrupted; the outcome says the text is not saved yet.
     return "failed"

@@ -18,7 +18,7 @@
 //! there is no menu on screen. The policy, the one control and the structure
 //! do not change.
 //!
-//! WHICH LANGUAGE. The window engine's `Accept-PageLanguage`, read by
+//! WHICH LANGUAGE. The window engine's `Accept-Language`, read by
 //! [`PageLanguage`], which also holds the words.
 //!
 //! The menu row keeps its English label in every language, because that is the

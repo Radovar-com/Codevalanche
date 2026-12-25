@@ -14,7 +14,7 @@ import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalanch
 import { resolveCodevalancheDesktopStudioWorkspaceRoot } from "@/lib/desktop/codevalancheDesktopStudioWorkspace"
 import { beginAgentChatSubmissionPresentation, settleAgentChatSubmissionPresentation, type AgentChatMaterializedDraft, type AgentChatSubmissionPresentation } from "./agentChatDraftConversationMaterialization"
 import { beginStudioConversationChatDraftAuthorityHandoff, retargetStudioConversationChatDraftAuthority, type StudioConversationChatAuthorityTicket } from "./useStudioConversationChatStates"
-import { buildStudioConversationHref } from "./agentChatContainerHelpers"
+import { buildStudioConversationHref, nameStudioConversationInAddress } from "./agentChatContainerHelpers"
 import { buildStudioChatConversationKey } from "./studioConversationChatState"
 import { isCodevalancheDesktopRunnableLocalChatModel } from "./studioChatModelRouting"
 import { agentChatDraftHasExactModelChoice, selectAgentChatRunRoute, selectAgentChatRunChoiceRoute } from "./agentChatRunRouteSelection"
@@ -78,7 +78,7 @@ type ToastInput = Parameters<ReturnType<typeof import("./useAgentChatRunningRevi
 type RunActions = {
   input: { selectedWorkspace: CodevalancheWorkspaceManifest; conversationId: string;
     setError: (message: CodevalancheStudioDisplayMessage | null) => void }
-  router: { push: (href: string) => void; refresh: () => void }
+  router: { push: (href: string) => void; replace: (href: string) => void; refresh: () => void }
   isSubmittingRef: { current: AgentChatSubmitSlots }
   admissionCancelLatchRef: { current: ReturnType<typeof createAgentChatAdmissionCancelLatch> }
   setSubmissionPresentation: (next: AgentChatSubmissionPresentation | null | ((current: AgentChatSubmissionPresentation | null) => AgentChatSubmissionPresentation | null)) => void
@@ -392,8 +392,16 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
         ? buildStudioConversationHref(input.selectedWorkspace.id, runContext.conversationId)
         : null
       const ensureMaterializedConversationRoute = () => {
-        if (!materializedConversationHref || draftPresentation === "released") return
-        if (activeConversationKeyRef.current === runContext.conversationKey) return
+        if (!materializedConversationHref) return
+        if (activeConversationKeyRef.current === runContext.conversationKey) {
+          // The project's own link names no conversation, and a refresh can show the new one
+          // before its run answers: the page is right, its address still has to say so.
+          const href = ports.isChatOpen?.() === false || typeof window === "undefined" ? null
+            : nameStudioConversationInAddress(window.location, runContext.workspaceId, runContext.conversationId)
+          if (href) router.replace(href)
+          return
+        }
+        if (draftPresentation === "released") return
         if (activeConversationKeyRef.current !== presentationConversationKey || ports.isChatOpen?.() === false) return
         if (draftPresentation === "starting") {
           draftPresentation = "acknowledged"

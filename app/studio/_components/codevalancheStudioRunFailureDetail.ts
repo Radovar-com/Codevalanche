@@ -11,6 +11,9 @@ export function describeCodevalancheStudioRunFailureDetail(
   failedDetail: Readonly<Record<string, string>> | null | undefined,
 ): string | null {
   const code = failedReason?.trim()
+  if (code === "claude_cli_not_signed_in" && failedDetail?.subscriptionStatus === "unconfirmed") {
+    return studioT("studio.onboarding.verify.failed.providerDegraded", { provider: "Claude Code" })
+  }
   if (code === "claude_cli_executed_model_mismatch" || code === "claude_cli_external_agent_failed") {
     const requested = failedDetail?.requestedModel
     const reported = failedDetail?.reportedModel

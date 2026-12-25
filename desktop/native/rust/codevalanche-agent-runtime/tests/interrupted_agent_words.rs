@@ -91,3 +91,54 @@ fn an_agents_partial_words_stay_in_its_thread_once_whatever_starts_after() {
         assert_eq!(kept(&rt), "I changed the header, now the ", "a restart does not add it again");
     }
 }
+
+/// 25 Dec 2026: the app killed in the writes that end an agent's turn. Before the run's own end, the run stood as
+/// running, with nobody working on it, for up to 48 hours; before the stored result, a whole answer read as cut.
+#[test]
+fn an_agents_whole_answer_ends_its_run_after_the_app_is_killed_in_its_last_writes() {
+    for (exit, stored, quota, expected) in [
+        (Some(0), true, false, "finished"), (Some(0), false, false, "finished"),
+        (None, true, false, "running"), (Some(0), true, true, "running"),
+        (Some(1), false, false, "interrupted"), (None, false, false, "interrupted"),
+    ] {
+        let (_temp, rt, ctx, _, _) = execution_fixture(Arc::new(CompletedActor), false);
+        let (start, tool) = payloads(&ctx, "run_agent_1");
+        let run = rt.admit(&ctx, &start).unwrap().run_id;
+        rt.request_tool(&ctx, &run, &tool).unwrap();
+        let requested = rt.store.read_run(&run).unwrap().into_iter().find(|e| e["kind"] == "tool.requested").unwrap()["payload"].clone();
+        let mut payload = json!({"toolCallId":TOOL,"capabilityId":"external_agent.run","providerId":"external-agent"});
+        let write = |kind: &str, payload: &Value| operations::append_tool(&rt.store, &run, kind, payload, "2026-10-28T13:00:01.000Z",
+            requested["operation"]["ownerId"].as_str().unwrap(), requested["operation"]["runtimeInstanceId"].as_str().unwrap()).unwrap();
+        write("tool.started", &payload);
+        payload["chunk"] = json!(format!("{}\n", json!({"format":"codevalanche.assistant_delta.v1","text":"The whole answer."})));
+        write("tool.stdout", &payload);
+        payload.as_object_mut().unwrap().remove("chunk");
+        if let Some(code) = exit {
+            payload["exitCode"] = json!(code);
+            write("tool.exited", &payload);
+            payload.as_object_mut().unwrap().remove("exitCode");
+        }
+        payload["output"] = json!({"worktreePath":ctx.projects.storage_root,"exitCode":0,"evidenceCount":0,"assistantMessage":"The whole answer.",
+            "diffArtifact":{"artifactId":"diff_external_agent","format":"unified_diff","content":"","unavailable":true}});
+        if quota {
+            payload["output"]["codevalancheSubscriptionQuota"] = json!({"format":"codevalanche-agent-subscription-quota/v1"});
+        }
+        if stored {
+            write("tool.resolved", &payload);
+        }
+        let rows = Arc::new(Mutex::new(vec![]));
+        let mut rt = reopened(rt, &rows);
+        for _ in 0..2 {
+            let state = rt.state(&ctx, &run).unwrap().try_value().unwrap();
+            assert_eq!(state["status"], expected, "exit {exit:?}, stored {stored}, quota {quota}: {state}");
+            let ends = rt.store.read_run(&run).unwrap().iter().filter(|e| e["kind"] == "run.finished").count();
+            assert_eq!(ends, usize::from(expected == "finished"));
+            rt = reopened(rt, &rows);
+        }
+        if expected == "finished" {
+            rt.recover_finished_run_replies_at_startup(&ctx, None);
+            let saved: Vec<String> = rows.lock().unwrap().iter().filter(|w| w.role == "assistant" && w.run_id == run).map(|w| w.text.clone()).collect();
+            assert_eq!(saved, ["The whole answer."]);
+        }
+    }
+}

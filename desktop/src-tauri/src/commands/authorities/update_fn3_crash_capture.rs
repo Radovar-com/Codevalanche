@@ -34,7 +34,12 @@ pub fn begin_after_closed_crash(
         if prior.owner_pid == owner && turns.owner_alive(&prior).map_err(|error| refusal(error.code.as_str()))? {
             return Err(refusal("lock_busy"));
         }
-        prove_closed_dead(&prior)?;
+        prove_closed_dead(&prior).map_err(|error| match error.code.as_str() {
+            // Its guardian was killed with the app, so nobody can say its writer ended. The folder is
+            // held, as by another run: this one goes on without Undo and that turn is left as it is.
+            "turn_guardian_writer_not_closed" => refusal("lock_busy"),
+            _ => error,
+        })?;
         match turns.finish_if_unchanged(&prior, now) {
             Ok(_) => {}
             Err(error) if error.code == FsErrorCode::StaleBaseline => {

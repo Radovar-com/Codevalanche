@@ -284,3 +284,18 @@ fn a_dead_turn_with_this_process_own_number_is_closed_only_with_its_proof() {
     assert_eq!(turns.record("old-run").unwrap().unwrap().status, TurnStatus::Complete);
     assert_eq!(turns.record("new-run").unwrap().unwrap().status, TurnStatus::Active);
 }
+/// 25 Dec 2026: everything killed at once on Linux, the guardian too, so nobody is left to say the old
+/// writer ended. Every later message in that project was refused. It is a folder somebody else holds:
+/// the run goes on without Undo (`turn_limit.rs`), and the old turn stays as it is, with its files.
+#[test]
+fn a_turn_whose_guardian_died_with_the_app_leaves_the_next_one_without_undo_instead_of_refusing_it() {
+    let (_temporary, root, _profile, turns) = fixture(0);
+    let code = "turn_guardian_writer_not_closed";
+    let refused = capture::begin_after_closed_crash(&turns, "new-run", 2, std::process::id(), &[], true, |_| {
+        Err(AgentError::new(409, code, code))
+    }).unwrap_err();
+    assert_eq!(refused.code, "lock_busy");
+    assert_eq!(turns.list().unwrap().len(), 1);
+    assert_eq!(turns.record("old-run").unwrap().unwrap().status, TurnStatus::Active);
+    assert_eq!(std::fs::read(root.join("file.txt")).unwrap(), b"committed partial\r\n");
+}

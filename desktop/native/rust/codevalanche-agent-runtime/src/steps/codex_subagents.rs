@@ -149,6 +149,12 @@ impl Fold {
                 push_changed(changed, &thread);
             }
         }
+        let model = read_string(get(item, "model"));
+        let s = self.subagents.get_mut(&thread).unwrap();
+        if !model.is_empty() && s.model.as_ref() != Some(&model) {
+            s.model = Some(model);
+            push_changed(changed, &thread);
+        }
         let kind = normalize_key(&read_string(get(item, "kind")));
         // Engaged again after it ended: the new request is not named here, and the old report is not its answer.
         if kind == "interacted" && self.subagents.get(&thread).is_some_and(|s| s.status != "running" && !s.messaged) {

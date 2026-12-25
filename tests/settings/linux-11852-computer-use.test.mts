@@ -1,8 +1,8 @@
+import { LANGUAGE_NAMES, localizedSource, textKeys } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 import { isCodevalancheComputerUseUnsupportedOnDesktop } from "../../app/studio/settings/_components/codevalancheDesktopComputerUseSettingsModel.ts"
-import { CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS } from "../../lib/localization/codevalancheSettingsLocaleKeys.ts"
 
 // Linux 1.1.85.2 check: Computer use could be switched on in Settings although
 // no Linux host exists (capture, accessibility, input all grey), and the agent
@@ -29,10 +29,10 @@ test("on Linux the switch is not rendered and the reason is; the Tools list neve
 
 test("the Linux sentence is declared and translated in all 17 locales", () => {
   const key = "settings.computerUse.unavailableOnLinux"
-  const declared = new Set((CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS as readonly { key: string }[]).map((entry) => entry.key))
+  const declared = new Set(textKeys("settings."))
   assert.ok(declared.has(key))
-  for (const locale of ["en", "ro", "de", "es", "fr", "it", "ptBR", "ru", "ta", "tr", "ar", "hi", "id", "ja", "ko", "vi", "zhHans", "zhHant"]) {
-    const bundle = readFileSync(new URL(`../../lib/localization/bundles/${locale}Settings.ts`, import.meta.url), "utf8")
+  for (const locale of LANGUAGE_NAMES) {
+    const bundle = localizedSource(`${locale}Settings`)
     assert.match(bundle, new RegExp(`"${key.replaceAll(".", "\\.")}": "[^"]+"`, "u"), locale)
   }
 })

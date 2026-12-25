@@ -7,7 +7,7 @@ import test from "node:test"
 import { chromium } from "@playwright/test"
 import ts from "typescript"
 
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { CODEVALANCHE_ICON_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { buildCodevalancheSharedBrowserModules } from "../_helpers/codevalancheSharedBrowserModules.mts"
 

@@ -69,7 +69,7 @@ before(async () => {
         createRoot(document.querySelector("main")).render(<App/>)
       `,
     },
-    bundle: true, write: false, jsx: "automatic", platform: "browser", loader: { ".css": "empty" },
+    bundle: true, charset: "utf8", write: false, jsx: "automatic", platform: "browser", loader: { ".css": "empty" },
     define: { "process.env.NODE_ENV": '"production"' },
   })
   script = bundle.outputFiles[0].text

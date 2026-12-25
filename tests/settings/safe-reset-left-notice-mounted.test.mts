@@ -14,7 +14,7 @@ test("after a restart the Studio names what a reset could not delete, until it i
       function Read() { const [done, setDone] = useState(false); useEffect(() => setDone(true), []); return done ? <output/> : null }
       createRoot(document.querySelector("main")).render(<><CodevalancheSafeResetLeftNotice/><Read/></>)
     ` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })

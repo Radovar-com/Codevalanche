@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
 
 /** The terminal's find row in the real components and Studio CSS: words in the interface language, and it fits a narrow pane. */

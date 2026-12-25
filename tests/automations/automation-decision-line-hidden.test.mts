@@ -32,7 +32,7 @@ test("the run history shows the decision in words, not as raw text", async t => 
         items={[{ automation: { id: "fixture", name: "Synthetic", modelId: "model", trigger: { type: "manual" },
           retryPolicy: { strategy: "none", maxAttempts: 1 }, revision: 1 }, running: false, runningRunId: null, lastRun: run }]}
         models={[]} expandedRunsFor="fixture" expandedRuns={[run]} nowMs={Date.now()} />)` },
-    bundle: true, write: false, jsx: "automatic", format: "iife", define: { "process.env.NODE_ENV": '"production"' },
+    bundle: true, charset: "utf8", write: false, jsx: "automatic", format: "iife", define: { "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())

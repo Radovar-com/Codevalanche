@@ -1,6 +1,7 @@
+import { LANGUAGE_NAMES, localizedTexts } from "./helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "./helpers/localizedTexts.mts"
 import { buildCodevalancheChromiumBundle } from "./_helpers/codevalancheChromiumComponentBundle.mts"
 import { openMotionRegressionBundle } from "./_helpers/codevalancheMotionRegression.mts"
 
@@ -239,9 +240,9 @@ test("Back after saving opens the saved instance instead of creating a second dr
   assert.equal(await page.locator("input").count(), 0)
 })
 
-for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
+for (const locale of LANGUAGE_NAMES) {
   test("list, detail and three wizard steps render translated at phone width: " + locale, async t => {
-    const module = await import("../lib/localization/bundles/" + locale + "Settings.ts")
+    const module = { messages: localizedTexts(locale + "Settings") }
     const copy = Object.values(module).find(value => value && typeof value === "object" && "settings.aiConnections.title" in value) as Record<string, string> | undefined
     assert.ok(copy, "locale Settings messages")
     const page = await mountConnections(t, locale === "ar" ? 320 : 390, false, copy)

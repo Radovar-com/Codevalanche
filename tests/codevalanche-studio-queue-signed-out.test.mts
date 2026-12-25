@@ -10,8 +10,8 @@ import { readFileSync } from "node:fs"
 import test from "node:test"
 
 import "./helpers/codevalancheLocalizationTestBundles.mts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as EN } from "../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO as RO } from "../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as EN } from "./helpers/localizedTexts.mts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO as RO } from "./helpers/localizedTexts.mts"
 import { presentCodevalancheStudioMidRunQueuedRow } from "../app/studio/_components/codevalancheStudioMidRunMessageModel.ts"
 
 test("a waiting message says it waits for sign-in, and offers Sign in, only while signed out", () => {

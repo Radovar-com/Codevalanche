@@ -6,7 +6,7 @@ import { describeCodevalancheStudioTeamRow } from "../../app/studio/_components/
 import { buildCodevalancheStudioDecisions } from "../../app/studio/_components/codevalancheStudioDecisionsModel.ts"
 import { buildCodevalancheStudioTeam } from "../../app/studio/_components/codevalancheStudioTeamModel.ts"
 import { buildCodevalancheStudioWorkerDock } from "../../app/studio/_components/codevalancheStudioCoordinatorWorkerDockModel.ts"
-import { CODEVALANCHE_COORDINATOR_MESSAGES_EN } from "../../lib/localization/bundles/enCoordinator.ts"
+import { CODEVALANCHE_COORDINATOR_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 
 const CODE = "088b5756c1d24f9a8f0b7e6d5c4b3a2918273645"
 const t = ((key: string, values: Record<string, unknown> = {}) => String((CODEVALANCHE_COORDINATOR_MESSAGES_EN as Record<string, string>)[key] ?? key).replace(/\{(\w+)\}/gu, (_, name) => String(values[name]))) as never

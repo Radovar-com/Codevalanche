@@ -16,7 +16,7 @@ test("the sidebar keeps the chosen account name when a later settings read fails
       refreshCodevalancheSession().then(() => createRoot(document.querySelector("main")).render(
         <CodevalancheStudioSidebarAccountMenu onOpenSettingsSection={() => {}} onLogout={() => {}} />))
     ` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic", format: "iife",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic", format: "iife",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })

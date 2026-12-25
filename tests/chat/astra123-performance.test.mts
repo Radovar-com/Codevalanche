@@ -26,8 +26,8 @@ function walk(fiber){for(let child=fiber.child;child;child=child.sibling){const 
 globalThis.__REACT_DEVTOOLS_GLOBAL_HOOK__={supportsFiber:true,renderers:new Map(),inject(){return 1;},checkDCE(){},onCommitFiberUnmount(){},onPostCommitFiberRoot(){},onScheduleFiberRoot(){},setStrictMode(){},onCommitFiberRoot(_id,root){if(globalThis.__count){const find=f=>{if(f.tag===12&&f.memoizedProps?.id==='whole-chat')walk(f);else{for(let c=f.child;c;c=c.sibling)find(c);}};find(root.current);}}};`
 
 async function bundle(repo: string, hashes: Record<string,string> = {}): Promise<string> {
-  for(const file of ["lib/localization/bundles/enStudio.ts","lib/localization/codevalancheLimitErrorMessages.ts","package-lock.json"])hashes[file]=createHash("sha256").update(await readFile(path.join(repo,file))).digest("hex")
-  const copy = JSON.stringify((await import(pathToFileURL(path.join(repo,"lib/localization/bundles/enStudio.ts")).href)).CODEVALANCHE_STUDIO_MESSAGES_EN)
+  for(const file of ["lib/localization/texts/en/studio.json","lib/localization/texts/en/projects.json","package-lock.json"])hashes[file]=createHash("sha256").update(await readFile(path.join(repo,file))).digest("hex")
+  const copy = JSON.stringify((await import(pathToFileURL(path.join(repo,"lib/localization/codevalancheEnglishTexts.ts")).href)).CODEVALANCHE_ENGLISH_TEXTS)
   const translator = `const COPY=${copy};function t(key,values){let text=COPY[key];if(text&&typeof text==='object')text=text[new Intl.PluralRules('en').select(Number(values?.count))]??text.other;if(typeof text!=='string')return key;for(const[k,v]of Object.entries(values??{}))text=text.split('{'+k+'}').join(String(v));return text;}const translator={locale:'en',formattingLocale:'en-US',pseudo:false,t,has:key=>COPY[key]!==undefined};`
   const stubs: Record<string,string> = {
     "next/navigation": `const router={push(){},refresh(){}};export const useRouter=()=>router;export const usePathname=()=>'/studio';export const useSearchParams=()=>new URLSearchParams();`,
@@ -37,7 +37,7 @@ async function bundle(repo: string, hashes: Record<string,string> = {}): Promise
     "@/lib/localization/codevalancheLocalizationRuntime": `${translator}export const useCodevalancheLocalization=()=>({translator,loaded:true});export const readCodevalancheLocalizationSnapshot=()=>({translator,loaded:true});export const getCodevalancheLocalizationSnapshot=readCodevalancheLocalizationSnapshot;export const getCodevalancheLocalizationServerSnapshot=readCodevalancheLocalizationSnapshot;export const useCodevalancheTextDirection=()=>'ltr';`,
   }
   const result = await build({ stdin: { contents: await readFile(path.join(ROOT,"tests/chat/helpers/astra123-performance-entry.tsx"),"utf8"), resolveDir:repo, sourcefile:"astra123-performance-entry.tsx",loader:"tsx" },
-    bundle:true,write:false,minifyWhitespace:true,minifySyntax:true,platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"development"'},
+    bundle: true, charset: "utf8",write:false,minifyWhitespace:true,minifySyntax:true,platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"development"'},
     tsconfig:path.join(repo,"tsconfig.json"),logLevel:"silent",plugins:[{name:"browser-boundaries",setup(build){
       build.onResolve({filter:/.*/},args=>{let spec=args.path.replace(/\.(ts|tsx)$/u,"");if(spec.startsWith(".")){const absolute=path.resolve(args.resolveDir,spec).replace(/\.(ts|tsx)$/u,"");const relative=path.relative(repo,absolute).split(path.sep).join("/");if(stubs['@/'+relative])spec='@/'+relative;}
         if(stubs[spec])return {path:spec,namespace:"boundary"};return undefined;});

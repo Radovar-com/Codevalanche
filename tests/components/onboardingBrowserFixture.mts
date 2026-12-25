@@ -5,8 +5,8 @@ import { createRequire } from "node:module"
 import ts from "typescript"
 import postcss from "postcss"
 import tailwind from "@tailwindcss/postcss"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { parseCodevalancheJsonText } from "../../lib/jsonText.ts"
 
 const nodeRequire = createRequire(import.meta.url)

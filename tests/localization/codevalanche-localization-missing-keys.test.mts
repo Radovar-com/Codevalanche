@@ -1,14 +1,11 @@
+import { localizedTexts } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { CODEVALANCHE_DIAGNOSTIC_HOME_PLACEHOLDER, CODEVALANCHE_DIAGNOSTIC_REDACTION_PLACEHOLDER_EXAMPLE } from "../../lib/desktop/diagnostics/codevalancheDiagnosticsRedaction.ts"
 
-import type { CodevalancheLocaleBundle, CodevalancheLocaleMessage } from "../../lib/localization/codevalancheLocaleBundleContract.ts"
+import type { CodevalancheLocaleMessage } from "../../lib/localization/codevalancheLocaleBundleContract.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
-import { CODEVALANCHE_LOCALE_KEYS } from "../../lib/localization/codevalancheLocaleKeys.ts"
-
-const bundleFiles: Readonly<Record<string, string>> = {
-  "pt-BR": "ptBR", "zh-Hans": "zhHans", "zh-Hant": "zhHant",
-}
+import { CODEVALANCHE_LOCALE_KEYS } from "../../scripts/localization/localeKeys.ts"
 
 function resourceGaps(messages: Readonly<Record<string, CodevalancheLocaleMessage>>): string[] {
   return CODEVALANCHE_LOCALE_KEYS.filter((key) => {
@@ -23,10 +20,8 @@ function resourceGaps(messages: Readonly<Record<string, CodevalancheLocaleMessag
 // Read authored resources directly: English fallback and registry plural
 // completion must not turn a missing or empty translation into a passing test.
 for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
-  const module = await import(`../../lib/localization/bundles/${bundleFiles[locale] ?? locale}.ts`)
-  const bundle = Object.values(module).find((value) =>
-    typeof value === "object" && value !== null && "locale" in value && value.locale === locale,
-  ) as CodevalancheLocaleBundle | undefined
+  const bundle: { messages: Record<string, CodevalancheLocaleMessage> } = { messages: Object.fromEntries(
+    Object.entries(localizedTexts(locale)).filter(([key]) => !key.startsWith("desktop."))) }
 
   test(`${locale}: authored resources contain every nonempty inventory key`, () => {
     assert.ok(bundle, `No authored bundle for ${locale}`)

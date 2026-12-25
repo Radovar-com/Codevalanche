@@ -1,7 +1,7 @@
+import { textKeys } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
-import { CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS } from "../../lib/localization/codevalancheSettingsLocaleKeys.ts"
 import { CODEVALANCHE_SETTINGS_SEARCH_KEYS } from "../../app/studio/settings/_components/codevalancheSettingsSearchSchema.ts"
 
 const settings = new URL("../../app/studio/settings/_components/", import.meta.url)
@@ -28,7 +28,7 @@ test("Settings navigation and localized Help search do not advertise the process
 })
 
 test("the retired process list has no Settings translations or native route", () => {
-  const keys: readonly string[] = CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS.map(({ key }) => key)
+  const keys: readonly string[] = textKeys("settings.")
   assert.ok(keys.includes("settings.exportLogs.title"))
   assert.equal(keys.some(key => key.startsWith("settings.processes.")), false)
 

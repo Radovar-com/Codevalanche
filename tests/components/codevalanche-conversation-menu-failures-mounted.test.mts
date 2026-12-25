@@ -22,7 +22,7 @@ import {
   openCodevalancheChromiumBundle,
 } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { createDefaultCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 const ENTRY = `
   import React from "react";

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { build } from "esbuild"
 import { chromium } from "@playwright/test"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as copy } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as copy } from "../helpers/localizedTexts.mts"
 
 // The real Automations dialog, form and model client. Only the network is replaced.
 // A failed models read answers like the native route (codevalanche-ai-connections/src/models/mod.rs `internal`): 500 { ok: false }.
@@ -14,7 +14,7 @@ test("the automation form says that no AI is connected only when the model list 
       createRoot(document.querySelector("main")).render(<CodevalancheStudioAutomationsDialog
         workspaces={[{ id: "w1", name: "Fixture", rootDir: "C:/fixture" }]} selectedWorkspaceId="w1" open onOpenChange={() => {}} />)
     ` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic", format: "iife",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic", format: "iife",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })

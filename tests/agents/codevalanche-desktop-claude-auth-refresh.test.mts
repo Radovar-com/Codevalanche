@@ -9,7 +9,7 @@ import { CodevalancheConnectionInstanceIdSchema } from "../../lib/ai/codevalanch
 import { CodevalancheConfiguredConnectionSchema } from "../../lib/ai/codevalancheConfiguredConnections.ts"
 import { CodevalancheConfiguredAuthenticationResultSchema } from "../../lib/ai/codevalancheConfiguredAuthenticationContracts.ts"
 import { CodevalancheNativeSetupResultSchema, type CodevalancheNativeSetupFlow } from "../../lib/ai/codevalancheNativeSetupContracts.ts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { refreshCodevalancheDesktopClaudeAuthStatus } from "../../app/studio/settings/_components/codevalancheDesktopClaudeAuthRefresh.ts"
 
 const id = CodevalancheConnectionInstanceIdSchema.parse("cvconn_11111111-1111-4111-8111-111111111111")

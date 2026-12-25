@@ -306,7 +306,7 @@ test("PR editor, watch and preference text cover each language without falling b
     "studio.git.watchFixPending", "studio.git.watchFixWaitingConversation", "studio.git.openFixConversation",
     "studio.git.watchFixBlockedByDraft", "studio.git.watchConversationOpenFailed", "studio.git.watchReason.fix_already_requested"]
   const english = createCodevalancheTranslator("en")
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
+  assert.ok(CODEVALANCHE_UI_LOCALE_TAGS.length >= 18)
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const translator = createCodevalancheTranslator(locale)
     for (const key of keys) {

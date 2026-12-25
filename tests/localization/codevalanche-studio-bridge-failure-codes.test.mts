@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { localizeCodevalancheFailure, readCodevalancheServiceFailureKey } from "../../lib/localization/codevalancheLocalizedFailure.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 // Codes Rust answers with that a person can only meet as a failure: each one reads as a sentence by code.
 const expected = {

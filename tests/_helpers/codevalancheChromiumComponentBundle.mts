@@ -26,8 +26,8 @@ import { commonJsModuleRequests, requiresCommonJsTranspile, rewriteCommonJsModul
 import { browserImportMetaTransformer } from "./astra135BrowserImportMeta.mts"
 import { resolveBrowserFixturePackage } from "./astra135BrowserPackageResolution.mts"
 
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 import { parseCodevalancheJsonText } from "../../lib/jsonText.ts"
 
 export const CODEVALANCHE_TEST_REPO_ROOT = path.join(import.meta.dirname, "..", "..")

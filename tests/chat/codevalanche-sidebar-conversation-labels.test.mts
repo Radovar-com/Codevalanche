@@ -14,8 +14,8 @@ import {
   toggleSidebarConversationLabel,
   type CodevalancheStudioSidebarOrganizerState,
 } from "../../app/studio/_components/codevalancheStudioSidebarOrganizerModel.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 const base: CodevalancheStudioSidebarOrganizerState = { version: 1, projectView: "by-project", sortKey: "updated" } as CodevalancheStudioSidebarOrganizerState
 

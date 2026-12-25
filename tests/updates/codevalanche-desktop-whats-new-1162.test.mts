@@ -52,9 +52,11 @@ test("1.1.62 stays the newest bundled notes, and the package, lockfile and relea
 
 test("the four 1.1.62 changes have their own copy in every supported UI language", () => {
   const notes = notes1162()
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
-  assert.deepEqual(Object.keys(notes.copy).sort(), [...CODEVALANCHE_UI_LOCALE_TAGS].sort())
-  for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
+  // A language added after this version reads its notes in English.
+  const locales = CODEVALANCHE_UI_LOCALE_TAGS.filter(locale => locale in notes.copy)
+  assert.ok(locales.length >= 18)
+  assert.deepEqual(Object.keys(notes.copy).sort(), [...locales].sort())
+  for (const locale of locales) {
     const copy = selectCodevalancheDesktopWhatsNewCopy(notes, locale)
     assert.equal(copy, notes.copy[locale], `${locale} must not fall back to English`)
     assert.equal(copy.sections.length, 4, locale)

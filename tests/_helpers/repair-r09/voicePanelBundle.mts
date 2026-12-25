@@ -14,7 +14,7 @@ import ts from "typescript"
 
 import { buildPanelBundle } from "./L2/_harness/panelBundle.mts"
 import { codevalancheNativeButtonModuleMap } from "../codevalancheNativeButtonModuleMap.mts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../helpers/localizedTexts.mts"
 
 const ROOT = process.cwd()
 const RECORDER = "app/studio/_components/CodevalancheComposerVoiceRecorder.tsx"

@@ -11,11 +11,11 @@ const bundle = await build({
     import {CodevalancheStudioAgentTurnJournalRow as Row} from './app/studio/_components/CodevalancheStudioAgentTurnJournalRow.tsx'
     createRoot(document.getElementById("root")).render(<Row workspaceId="fixture" runId="selected" />)
   ` },
-  bundle: true, write: false, format: "iife", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },
+  bundle: true, charset: "utf8", write: false, format: "iife", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },
   plugins: [{ name: "fixture-localization", setup(builder) {
     builder.onResolve({ filter: /codevalancheStudioLocalization/ }, () => ({ path: "ro", namespace: "fixture" }))
     builder.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ resolveDir: process.cwd(), contents: `
-      import {CODEVALANCHE_STUDIO_MESSAGES_RO as ro} from './lib/localization/bundles/roStudio.ts'
+      import {CODEVALANCHE_STUDIO_MESSAGES_RO as ro} from '../helpers/localizedTexts.mts'
       export const translateCodevalancheStudio = key => ro[key] ?? key
       export const useCodevalancheStudioLocalization = () => ({ translator: {formattingLocale:'ro'}, t: translateCodevalancheStudio })
     ` }))

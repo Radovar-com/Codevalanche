@@ -1,3 +1,4 @@
+import { textKeys } from "./helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
@@ -6,7 +7,7 @@ import test from "node:test"
 import "./helpers/codevalancheLocalizationTestBundles.mts"
 
 import { Node, Project, SyntaxKind, type SourceFile, type VariableDeclaration } from "ts-morph"
-import { CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS } from "../lib/localization/codevalancheStudioWebRemoteLocaleKeys.ts"
+const CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS = textKeys("webRemote.")
 import { HookFixture, deferred, find, nodes, settle } from "./_helpers/codevalancheSettingsOwnershipHarness.mts"
 import * as appIcons from "../lib/ui/codevalanche-app-icon.ts"
 
@@ -17,10 +18,7 @@ import {
   createCodevalancheSettingsMessage,
   translateCodevalancheSettingsMessage,
 } from "../lib/localization/codevalancheSettingsLocalization.ts"
-import {
-  asCodevalancheSettingsTranslationKey,
-  CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS,
-} from "../lib/localization/codevalancheSettingsLocaleKeys.ts"
+import { asCodevalancheSettingsTranslationKey } from "../lib/localization/codevalancheSettingsLocaleKeys.ts"
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..")
 
@@ -1278,9 +1276,7 @@ test("Web remote accessible copy accepts only registered keys and still catches 
 test("every declared settings.cli resource is read by shipping code", () => {
   const SEARCH_ROOTS = ["app", "components", "hooks", "lib"]
   const SKIP = [
-    path.join(REPO_ROOT, "lib", "localization", "bundles"),
-    path.join(REPO_ROOT, "lib", "localization", "codevalancheSettingsLocaleKeys.ts"),
-    path.join(REPO_ROOT, "lib", "localization", "settingsLocaleKeys"),
+    path.join(REPO_ROOT, "lib", "localization", "texts"),
   ]
   const sources: string[] = []
   const walk = (dir: string) => {
@@ -1298,9 +1294,7 @@ test("every declared settings.cli resource is read by shipping code", () => {
   for (const root of SEARCH_ROOTS) walk(path.join(REPO_ROOT, root))
   const haystack = sources.join("\n")
 
-  const declared = CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS
-    .map((definition) => definition.key)
-    .filter((key) => key.startsWith("settings.cli."))
+  const declared = textKeys("settings.cli.")
   assert.ok(declared.length > 20, "the CLI resource family disappeared; this scan proves nothing")
 
   // Boundary-aware, or `settings.cli.updateFailed` counts every occurrence of

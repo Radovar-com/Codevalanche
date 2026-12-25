@@ -1,5 +1,5 @@
 import { buildCodevalancheSharedBrowserModules } from "./_helpers/codevalancheSharedBrowserModules.mts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "./helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
 import { createRequire } from "node:module"

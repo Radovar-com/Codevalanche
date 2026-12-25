@@ -27,7 +27,7 @@ import {
   buildCodevalanchePreviewAnnotationChip,
   buildCodevalanchePreviewAnnotationTurnPrompt,
 } from "../../lib/codevalanche/workspace/workspacePreviewAnnotationChips.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { buildCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { motionRegressionCss } from "../_helpers/codevalancheMotionRegression.mts"
 import { codevalancheSharedSurfaceStandIns } from "../_helpers/codevalancheSharedSurfaceStandIns.mts"
@@ -169,7 +169,7 @@ async function buildBundle(): Promise<string> {
     },
     define: { "process.env.NODE_ENV": '"development"' },
     globalName: "queueReact",
-    bundle: true,
+    bundle: true, charset: "utf8",
     write: false,
   })
   const bundle = buildCodevalancheChromiumBundle({

@@ -7,7 +7,7 @@ import path from "node:path"
 import { createRequire } from "node:module"
 import test from "node:test"
 import ts from "typescript"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN, localizedTexts } from "../helpers/localizedTexts.mts"
 import { chromium, type BrowserContext, type Page } from "@playwright/test"
 import { settled } from "../_helpers/codevalancheSettledPage.mts"
 import { ROUTE_CATALOG_SPECIFIERS, routeCatalogCommonJs } from "../helpers/routeCatalogModule.mts"
@@ -203,6 +203,7 @@ async function mount(t: {after:(callback:()=>Promise<void>)=>void}, options: {la
   for(const [id,file] of Object.entries(sourceFiles)) modules[id]=compile(await fs.readFile(path.join(root,file),"utf8"))
   Object.assign(modules, await buildCodevalancheSecretShapeBrowserModules())
   modules.englishStudio = "exports.CODEVALANCHE_STUDIO_MESSAGES_EN=" + JSON.stringify(CODEVALANCHE_STUDIO_MESSAGES_EN) + ";"
+  modules["./codevalancheEnglishTexts.ts"] = `exports.CODEVALANCHE_ENGLISH_TEXTS=${JSON.stringify(localizedTexts("en"))};exports.isCodevalancheStudioTextKey=key=>key.startsWith("studio.");`
   modules["../../../../lib/localization/codevalancheStudioLocalization.ts"] = CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB;
   // The workspace helpers' own refusal is a Studio key too (live register #84).
   modules["../../../lib/localization/codevalancheStudioLocalization.ts"] = CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB;

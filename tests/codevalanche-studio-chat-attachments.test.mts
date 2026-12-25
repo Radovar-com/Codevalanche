@@ -41,7 +41,7 @@ import { loadCodevalancheIconDefinitions } from "./_helpers/codevalancheIconDefi
 import { codevalancheRoutePath } from "../lib/generated/contracts/workspace-routes/index.ts"
 import { localizeStudioChatAttachmentError } from "../app/studio/_components/containers/studioChatAttachmentRejection.ts"
 import ts from "typescript"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "./helpers/localizedTexts.mts"
 
 test("mounted attachment preview obscures the native browser and restores nested modal visibility", async () => {
   // Reuse the existing mounted-test webpack runtime, compiling the actual

@@ -14,8 +14,8 @@ import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVA
 import { createCodevalancheSessionSnapshotStore, type CodevalancheSessionSnapshotSave, type CodevalancheSessionTakeOver } from "../../lib/codevalanche/recovery/sessionSnapshotStore.ts"
 import { buildCodevalancheSessionSaveIndicatorView } from "../../lib/codevalanche/recovery/sessionRecoveryViewModel.ts"
 import type { CodevalancheSessionSnapshot } from "../../lib/codevalanche/recovery/sessionSnapshotContract.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as en } from "../../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO as ro } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as en } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO as ro } from "../helpers/localizedTexts.mts"
 import { createHookHost, loadWholeModule } from "../_helpers/repair-r13/searchReplaceHookHarness.mts"
 
 type Put = { snapshot: CodevalancheSessionSnapshot; takeOver?: CodevalancheSessionTakeOver; keepalive: boolean }

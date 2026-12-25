@@ -108,7 +108,7 @@ const selectFile = (page: Page, copy: string) => page.getByTestId("git-change-se
 test("Git follows the working copy even if responses arrive out of order", async t => {
   const bundle = await build({
     stdin: { contents: entry, resolveDir: process.cwd(), loader: "tsx" },
-    bundle: true, define: { "process.env": "{}" }, jsx: "automatic", write: false,
+    bundle: true, charset: "utf8", define: { "process.env": "{}" }, jsx: "automatic", write: false,
     plugins: [{ name: "plain-code-editor", setup(builder) {
       // Only replace the embedded code editor, leaving all file reads and writes in the real panel.
       builder.onResolve({ filter: /\/CodevalancheStudioCodeEditor$/ }, args => ({ path: args.path, namespace: "editor" }))

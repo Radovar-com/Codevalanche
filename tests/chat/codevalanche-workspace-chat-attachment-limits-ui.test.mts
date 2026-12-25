@@ -1,3 +1,4 @@
+import { localizedSource } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
 import test from "node:test"
@@ -31,8 +32,8 @@ test("Studio chat attachment UI keeps count, size, and supported type policy ali
   // The count refusal is said through the bundle, counted by the same shared cap (live register #84).
   assert.match(attachmentRejectionSource, /studioT\("studio\.attachment\.tooMany", \{ count: STUDIO_CHAT_ATTACHMENT_MAX_COUNT \}\)/)
   assert.match(
-    await fs.readFile("lib/localization/bundles/enStudio.ts", "utf8"),
-    /"studio\.attachment\.tooMany": \{\r?\n\s+"one": "You can attach up to \{count\} file\.",\r?\n\s+"other": "You can attach up to \{count\} files\."/,
+    localizedSource("enStudio"),
+    /"studio\.attachment\.tooMany": \{"one":"You can attach up to \{count\} file\.","other":"You can attach up to \{count\} files\."\}/,
   )
   // The size refusal is a Studio key the composer says with the same label (#194).
   const oversizedFile = new File([new Uint8Array(STUDIO_CHAT_ATTACHMENT_MAX_BYTES + 1)], "oversized.txt", { type: "text/plain" })
@@ -41,7 +42,7 @@ test("Studio chat attachment UI keeps count, size, and supported type policy ali
     (error: unknown) => isStudioContainerError(error, "studio.attachment.overLimit"),
   )
   assert.match(
-    await fs.readFile("lib/localization/bundles/enStudio.ts", "utf8"),
+    localizedSource("enStudio"),
     /"studio\.attachment\.overLimit": "File is over the \{limit\} limit\."/,
   )
   // The single unsupported file is said through the bundle (live defect #18); English is unchanged there.
@@ -49,11 +50,11 @@ test("Studio chat attachment UI keeps count, size, and supported type policy ali
   assert.match(attachmentRejectionSource, /studioT\("studio\.composer\.attachment\.typeNotSupported"\)/)
   assert.doesNotMatch(attachmentModelSource, /codevalancheStudioLocalization/)
   assert.match(
-    await fs.readFile("lib/localization/bundles/enStudio.ts", "utf8"),
+    localizedSource("enStudio"),
     /"studio\.composer\.attachment\.typeNotSupported": "This file type is not supported\."/,
   )
   assert.match(attachmentModelSource, /return "studio\.attachment\.supportedTypes"/)
-  const englishMessages = await fs.readFile("lib/localization/bundles/enStudio.ts", "utf8")
+  const englishMessages = localizedSource("enStudio")
   const supportedTypes = /"studio\.attachment\.supportedTypes": "([^"]+)"/.exec(englishMessages)?.[1]
   assert.ok(supportedTypes, "Studio tells people which attachments are supported")
   assert.deepEqual(

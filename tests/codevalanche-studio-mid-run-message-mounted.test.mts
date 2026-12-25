@@ -28,7 +28,7 @@ import test from "node:test"
 import { chromium } from "@playwright/test"
 import ts from "typescript"
 
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as EN } from "../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as EN } from "./helpers/localizedTexts.mts"
 import { motionRegressionCss } from "./_helpers/codevalancheMotionRegression.mts"
 
 const runtimeRequire = createRequire(import.meta.url)

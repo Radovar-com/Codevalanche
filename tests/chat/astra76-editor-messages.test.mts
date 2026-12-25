@@ -1,12 +1,12 @@
+import { LANGUAGE_NAMES, localizedSource, localizedTexts } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
 import test from "node:test"
 import vm from "node:vm"
 import ts from "typescript"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { codevalancheWorkspaceFileOperationRequests, codevalancheWorkspaceFilesRequests } from "../../lib/generated/contracts/workspace-routes/index.ts"
-import { studioBundleRequire } from "../_helpers/studioBundleRequire.mts"
 import { joinCodevalancheFailureDetail, toCodevalancheFailureNotice } from "../../lib/agent/codevalancheUserFacingFailure.ts"
 
 const root = process.cwd()
@@ -158,11 +158,8 @@ test("all 17 locales have real, complete error copy with stable code support", a
   const helper = loadHelpers().presentCodevalancheStudioFileActionError
   assert.equal(typeof helper, "function")
   const keys = ["protected", "session", "permission", "missing", "exists", "storageFull", "notText", "changed", "invalidPath", "connection", "unknown", "reveal", "vscode"]
-  for (const locale of ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
-    const source = fs.readFileSync(path.join(root, `lib/localization/bundles/${locale}Studio.ts`), "utf8")
-    const exports: Record<string, Record<string, unknown>> = {}
-    vm.runInNewContext(compile(source), { exports, require: studioBundleRequire })
-    const copy = Object.values(exports)[0]!
+  for (const locale of LANGUAGE_NAMES) {
+    const copy = localizedTexts(`${locale}Studio`) as unknown as Record<string, unknown>
     for (const suffix of keys) {
       const key = `studio.files.error.${suffix}`
       assert.equal(typeof copy[key], "string", `${locale}: ${key}`)

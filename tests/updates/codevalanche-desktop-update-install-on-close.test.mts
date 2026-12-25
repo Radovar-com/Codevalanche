@@ -1,3 +1,4 @@
+import { localizedFiles, localizedTexts } from "../helpers/localizedTexts.mts"
 // Wave 6 item 4 (owner, 16 Oct 2026): a downloaded update installs when the
 // person closes the app. While the app stays open it is re-checked on the
 // ordinary interval (no tight polling) and the notice offers "Restart to
@@ -268,18 +269,14 @@ test("below minimumVersion the notice says the update is REQUIRED, in every lang
   assert.match(readyRequired.detail, /Installs when you quit/u)
   const ordinary = buildCodevalancheDesktopUpdateTransferView({ ...EMPTY_CODEVALANCHE_DESKTOP_UPDATE_STATE, enabled: true, status: "available", latestVersion: "0.2.9500" })
   assert.doesNotMatch(ordinary.statusLabel, /Required/u)
-  const dir = path.join(process.cwd(), "lib", "localization", "bundles")
-  const files = readdirSync(dir).filter((name) => name.endsWith("Studio.ts"))
-  assert.equal(files.length, 18)
-  const read = (name: string, key: string) => {
-    const match = new RegExp(`"${key.replaceAll(".", "\\.")}": ("(?:[^"\\\\]|\\\\.)*")`, "u").exec(readFileSync(path.join(dir, name), "utf8"))
-    return match ? JSON.parse(match[1]) as string : ""
-  }
-  const english = read("enStudio.ts", "studio.update.required.detail")
+  const files = localizedFiles("Studio")
+  assert.ok(files.length >= 18)
+  const read = (name: string, key: string): string => (localizedTexts(name) as Record<string, string>)[key] ?? ""
+  const english = read("enStudio", "studio.update.required.detail")
   for (const name of files) {
     assert.match(read(name, "studio.update.required.status"), /\{version\}/u, name)
     const detail = read(name, "studio.update.required.detail")
     assert.ok(detail.length > 10, name)
-    if (name !== "enStudio.ts") assert.notEqual(detail, english, `${name} is translated`)
+    if (name !== "enStudio") assert.notEqual(detail, english, `${name} is translated`)
   }
 })

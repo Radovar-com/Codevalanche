@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import path from "node:path"
 import { mountMotionRegression } from "../_helpers/codevalancheMotionRegression.mts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_RO as copy } from "../../lib/localization/bundles/roSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_RO as copy } from "../helpers/localizedTexts.mts"
 import catalog from "../../desktop/native/rust/codevalanche-ai-connections/src/local_ai/catalog.generated.json" with { type: "json" }
 
 function label(key: string) {

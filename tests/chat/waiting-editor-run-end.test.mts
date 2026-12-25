@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { chromium } from "@playwright/test"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as EN } from "../helpers/localizedTexts.mts"
 import {
   buildCodevalancheChromiumBundle,
   CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,

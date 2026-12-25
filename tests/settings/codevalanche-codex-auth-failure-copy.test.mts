@@ -1,3 +1,4 @@
+import { localizedFiles, localizedSource } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import path from "node:path"
@@ -5,13 +6,13 @@ import test from "node:test"
 import { fileURLToPath } from "node:url"
 import { CODEVALANCHE_CODEX_AUTH_FAILURE_KEYS, codevalancheCodexAuthFailureKey } from "../../lib/desktop/codevalancheDesktopCodexAuthFailure.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
-import { CODEVALANCHE_LOCALE_KEYS } from "../../lib/localization/codevalancheLocaleKeys.ts"
+import { CODEVALANCHE_LOCALE_KEYS } from "../../scripts/localization/localeKeys.ts"
 
 // A refused Codex sign-in is read in the person's language. Until 27 Nov 2026 the Settings dialog showed
 // the route's English `message` as it was. The sentence is now chosen by the route's code.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const read = (relative: string) => readFileSync(path.join(root, relative), "utf8")
-const bundles = readdirSync(path.join(root, "lib/localization/bundles")).filter(name => /^[A-Za-z]+Settings\.ts$/u.test(name) && !name.includes("ProjectSettingsWindow"))
+const bundles = localizedFiles("Settings")
 const value = (source: string, key: string) => new RegExp(`^  "${key.replaceAll(".", "\\.")}": "((?:[^"\\\\]|\\\\.)*)",\\r?$`, "mu").exec(source)?.[1] ?? null
 
 test("every refusal with a sentence of its own is a code the Rust route still answers", () => {
@@ -23,14 +24,14 @@ test("every refusal with a sentence of its own is a code the Rust route still an
 
 test("each sentence exists in all seventeen languages and is not the English one copied", () => {
   assert.equal(bundles.length, CODEVALANCHE_UI_LOCALE_TAGS.length)
-  const english = read("lib/localization/bundles/enSettings.ts")
+  const english = localizedSource("enSettings")
   for (const key of Object.values(CODEVALANCHE_CODEX_AUTH_FAILURE_KEYS)) {
     const original = value(english, key)
     assert.ok(original, `${key} is missing from the English bundle`)
     for (const bundle of bundles) {
-      const translated = value(read(`lib/localization/bundles/${bundle}`), key)
+      const translated = value(localizedSource(`${bundle}`), key)
       assert.ok(translated && translated.trim().length > 0, `${key} is missing from ${bundle}`)
-      if (bundle !== "enSettings.ts") assert.notEqual(translated, original, `${key} in ${bundle} is the English sentence`)
+      if (bundle !== "enSettings") assert.notEqual(translated, original, `${key} in ${bundle} is the English sentence`)
       assert.ok(translated!.includes("Codevalanche") || key.endsWith("CredentialsChanged"), `${key} in ${bundle} lost the product's name`)
     }
   }

@@ -20,7 +20,7 @@ import path from "node:path"
 import test from "node:test"
 
 import * as bridge from "../lib/desktop/codevalancheDesktopMobileBridge.ts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "./helpers/localizedTexts.mts"
 
 const NOW = 1_800_000_000_000
 const READY = { ok: true, status: "ready", accessEnabled: true, deviceCount: 1, pairing: "available" as const }

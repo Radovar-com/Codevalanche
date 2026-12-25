@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { chromium } from "@playwright/test"
 import { build } from "esbuild"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as messages } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as messages } from "../helpers/localizedTexts.mts"
 
 test("uncertain automation shows the same warning on its card and run without inviting a replay", async t => {
   const bundle = await build({
@@ -32,7 +32,7 @@ test("uncertain automation shows the same warning on its card and run without in
         renderFixture(true)
       `,
     },
-    bundle: true, write: false, jsx: "automatic", format: "iife",
+    bundle: true, charset: "utf8", write: false, jsx: "automatic", format: "iife",
     define: { "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })

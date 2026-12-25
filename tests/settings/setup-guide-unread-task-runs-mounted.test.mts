@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
 import { build } from "esbuild"
 import { chromium, type Route } from "@playwright/test"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN as copy } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN as copy } from "../helpers/localizedTexts.mts"
 import { createDefaultCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
 
 // The real setup guide in Chromium; only the network is replaced.
@@ -13,7 +13,7 @@ async function mount(t: TestContext, imports: string, element: string, answer: (
       ${imports}
       createRoot(document.querySelector("main")).render(${element})
     ` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic", format: "iife",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic", format: "iife",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
     plugins: [{ name: "router", setup(b) {
       b.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "router", namespace: "router" }))

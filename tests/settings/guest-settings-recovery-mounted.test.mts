@@ -3,7 +3,7 @@ import test from "node:test"
 import { build } from "esbuild"
 import { chromium } from "@playwright/test"
 import { createDefaultCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN as copy } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN as copy } from "../helpers/localizedTexts.mts"
 
 test("Guest settings replace a stale recovery action on refresh, including a refused restore", async t => {
   const bundle = await build({
@@ -18,7 +18,7 @@ test("Guest settings replace a stale recovery action on refresh, including a ref
           returnFocusRef={{current:null}} workspaces={[]} selectedWorkspace={null} projectId={null} boundProjectId={null}/>
       </>))
     ` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic", define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic", define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())

@@ -1,3 +1,4 @@
+import { localizedFiles, localizedTexts } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import { readdirSync } from "node:fs"
 import test from "node:test"
@@ -8,16 +9,11 @@ import { CODEVALANCHE_DESKTOP_AUTOMATIC_CLI_IDS } from "../../lib/desktop/codeva
 // updates, in every locale, so it cannot lie again when that list changes.
 const NAMES: Record<string, string> = { codex: "Codex", gemini: "Gemini", kimi: "Kimi", claude: "Claude", zcode: "ZCode" }
 const KEY = "settings.cli.autoUpdate.description"
-const dir = new URL("../../lib/localization/bundles/", import.meta.url)
 
 async function bundles(): Promise<[string, string][]> {
-  const files = readdirSync(dir).filter(name => /^[a-zA-Z]+Settings\.ts$/u.test(name))
-  assert.equal(files.length, 18)
-  return Promise.all(files.map(async file => {
-    const module = await import(new URL(file, dir).href) as Record<string, Record<string, unknown>>
-    const messages = Object.values(module)[0]!
-    return [file, String(messages[KEY])] as [string, string]
-  }))
+  const files = localizedFiles("Settings")
+  assert.ok(files.length >= 18)
+  return files.map(file => [file, String(localizedTexts(file)[KEY])])
 }
 
 test("the app's automatic CLI list is Codex and Claude Code today, and every id in it has a name the text can carry", () => {

@@ -1,3 +1,4 @@
+import { listCodevalancheLocaleBundles } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { chromium } from "@playwright/test"
@@ -7,6 +8,9 @@ import { studioTaskIntakeCopy } from "../../lib/localization/codevalancheStudioT
 import { wrapCodevalancheUntrustedData } from "../../lib/agent/codevalancheUntrustedDataEnvelope.ts"
 import { parseGithubTaskInput, readGithubTaskContext } from "../../lib/codevalanche/workspace/git/githubTaskInput.ts"
 import { matchesIssueRequest, taskSourceKey } from "../../app/studio/_components/taskIntake.ts"
+
+// Every language is read below; the app itself downloads only the chosen one.
+await listCodevalancheLocaleBundles()
 
 const issue = "https://github.com/octo/repo/issues/7"
 const slack = "https://demo.slack.com/archives/C123/p1760000000000000"
@@ -18,7 +22,7 @@ const task = {
 }
 
 test("all 17 task intake translations include the review, refusal and return actions", () => {
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
+  assert.ok(CODEVALANCHE_UI_LOCALE_TAGS.length >= 18)
   for (const tag of CODEVALANCHE_UI_LOCALE_TAGS) {
     const labels = studioTaskIntakeCopy(tag)
     assert.ok(Object.values(labels).every(value => value.trim()), tag)
@@ -72,7 +76,7 @@ test("real send admission binds only the created conversation and keeps context 
 })
 
 test("composer previews, refuses, binds once, resumes and returns to the right source", async t => {
-  const bundle = await build({ entryPoints: ["tests/fixtures/github-task/composer.tsx"], bundle: true, jsx: "automatic", write: false })
+  const bundle = await build({ entryPoints: ["tests/fixtures/github-task/composer.tsx"], bundle: true, charset: "utf8", jsx: "automatic", write: false })
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())
   const context = await browser.newContext()

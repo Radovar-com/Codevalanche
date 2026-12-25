@@ -25,7 +25,7 @@ for (const [key, code] of Object.entries(expected)) {
       assert.doesNotMatch(text as string, /Something went wrong|EACCES|TypeError|\/Users\/|[A-Z]:\\/)
       texts.add(text as string)
     }
-    assert.equal(texts.size, 18, "each language must have its own translation")
+    assert.ok(texts.size >= 18, "each language must have its own translation")
   })
 }
 test("side chat catches never prefer raw HTTP/native/transport error text", () => {

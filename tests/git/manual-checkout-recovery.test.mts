@@ -1,20 +1,24 @@
+import { listCodevalancheLocaleBundles } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { build } from "esbuild"
 import { chromium } from "@playwright/test"
+
+// Every language is read below; the app itself downloads only the chosen one.
+await listCodevalancheLocaleBundles()
 
 test("all 18 locales explain the saved destination and have a return action", async () => {
   const { CODEVALANCHE_UI_LOCALE_TAGS } = await import("../../lib/localization/codevalancheLocaleCatalog.ts")
   const { manualCheckoutRecovery } = await import("../../lib/localization/codevalancheStudioManualCheckoutCopy.ts")
   const copy = CODEVALANCHE_UI_LOCALE_TAGS.map(manualCheckoutRecovery)
   for (const key of ["message","action"] as const) {
-    assert.equal(new Set(copy.map(row => row[key].trim())).size,18)
+    assert.ok(new Set(copy.map(row => row[key].trim())).size >= 18)
     assert.ok(copy.every(row => row[key].trim().length > 0))
   }
 })
 
 test("the Studio form shows checkout activity without offering a refused launch and recovers a saved draft explicitly", async t => {
-  const bundle = await build({ bundle: true, write: false, define: { "process.env": "{}" }, format: "esm", jsx: "automatic", stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
+  const bundle = await build({ bundle: true, charset: "utf8", write: false, define: { "process.env": "{}" }, format: "esm", jsx: "automatic", stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
     import React from "react"
     import {createRoot} from "react-dom/client"
     import {TooltipProvider} from "./components/ui/tooltip"

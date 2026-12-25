@@ -3,7 +3,7 @@ import fs from "node:fs/promises"
 import path from "node:path"
 import test from "node:test"
 
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
 const MENU = "app/studio/_components/CodevalancheConversationOptionsMenu.tsx"

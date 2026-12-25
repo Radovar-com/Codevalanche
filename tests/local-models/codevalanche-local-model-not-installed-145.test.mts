@@ -9,7 +9,7 @@ import {
   readCodevalancheAgentFailureClassKey,
 } from "../../lib/agent/codevalancheAgentErrorPresentation.ts"
 import { executeCodevalancheDesktopLocalAiRuntimeLifecycleAction } from "../../lib/desktop/local-models/codevalancheDesktopLocalAiRouteRuntimeLifecycle.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 /**
  * #145 (live register, 12 Oct 2026): the owner's settings named three local

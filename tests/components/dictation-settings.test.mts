@@ -1,16 +1,20 @@
+import { listCodevalancheLocaleBundles } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 import test from "node:test"
 import { CODEVALANCHE_SETTINGS_SEARCH_KEYS } from "../../app/studio/settings/_components/codevalancheSettingsSearchSchema.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
 import { dictationWordsCopy } from "../../lib/localization/codevalancheDictationWordsCopy.ts"
 import assert from "node:assert/strict"
-import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../../lib/localization/bundles/enSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 import { motionRegressionCss } from "../_helpers/codevalancheMotionRegression.mts"
+
+// Every language is read below; the app itself downloads only the chosen one.
+await listCodevalancheLocaleBundles()
 
 test("dictionary is searchable in Voice and has controls in every supported locale", () => {
   assert.ok(CODEVALANCHE_SETTINGS_SEARCH_KEYS.voice?.includes("studio.dictationWords.title"))
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
-    assert.ok(dictationWordsCopy[locale].every(label => label.trim()))
+    assert.ok(Object.values(dictationWordsCopy(locale)).every(label => label.trim()))
   }
 })
 

@@ -8,9 +8,9 @@ import test, { after, before, type TestContext } from "node:test"
 import { build } from "esbuild"
 import { chromium, type Browser, type Page } from "@playwright/test"
 import { createDefaultCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_AR } from "../../lib/localization/bundles/ar.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../../lib/localization/bundles/en.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../../lib/localization/bundles/ro.ts"
+import { CODEVALANCHE_LOCALE_BUNDLE_AR } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_LOCALE_BUNDLE_RO } from "../helpers/localizedTexts.mts"
 
 const EN = CODEVALANCHE_LOCALE_BUNDLE_EN.messages as Record<string, string>
 const RO = CODEVALANCHE_LOCALE_BUNDLE_RO.messages as Record<string, string>
@@ -34,7 +34,7 @@ before(async () => {
       }
       refreshCodevalancheSession().then(() => createRoot(document.querySelector("main")).render(<Studio />))
     ` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   script = result.outputFiles[0]!.text

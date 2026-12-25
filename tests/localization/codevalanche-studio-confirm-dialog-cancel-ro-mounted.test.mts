@@ -6,7 +6,7 @@ import { readCodevalancheStudioSidebarSource } from "../helpers/readCodevalanche
 
 import ts from "typescript"
 
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 import {
   buildCodevalancheChromiumBundle,
   CODEVALANCHE_ICON_STUB,

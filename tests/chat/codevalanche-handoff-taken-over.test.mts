@@ -8,7 +8,7 @@ import fs from "node:fs"
 import test from "node:test"
 
 import { readAgentHandoffState } from "../../app/studio/_components/agentHandoffMarker.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
 
 test("f22: the handoff's run decides taken over, handing over or not taken over", () => {
   for (const status of ["finished", "completed", "external_diff_ready"]) assert.equal(readAgentHandoffState(status), "taken", status)

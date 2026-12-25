@@ -8,7 +8,7 @@ import { build } from "esbuild"
 import { loadCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettingsLoader.ts"
 import { fetchCodevalancheDesktopSettings } from "../../lib/desktop/settings/codevalancheDesktopSettingsClient.ts"
 import { createDefaultCodevalancheDesktopSettings } from "../../lib/desktop/codevalancheDesktopSettings.ts"
-import { CODEVALANCHE_SETTINGS_MESSAGES_RO as ro } from "../../lib/localization/bundles/roSettings.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_RO as ro } from "../helpers/localizedTexts.mts"
 
 const healthy = JSON.stringify({ schemaVersion: "1.0.0", providers: [], localization: { uiLocale: "en" } })
 const incomplete = '{"schemaVersion":"1.0.0","providers":['
@@ -32,7 +32,7 @@ test("startup reads a real synthetic file through the loader, localization runti
       }
       createRoot(document.querySelector("main")).render(<Startup/>)
     ` },
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env": '{"NODE_ENV":"production"}', "process.env.NODE_ENV": '"production"' },
   })
   const browser = await chromium.launch({ headless: true })

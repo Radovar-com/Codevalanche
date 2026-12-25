@@ -1,3 +1,4 @@
+import { textsByLanguage } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import {readFileSync} from "node:fs"
@@ -98,18 +99,8 @@ test("empty, stale, unavailable and unauthorized activity stays hidden",()=>{
 })
 
 test("each Studio translation supplies a literal account work warning",()=>{
-  const missing:string[] = []
-  for (const locale of "ar de en es fr hi id it ja ko ptBR ro ru ta tr vi zhHans zhHant".split(" ")) {
-    const text = readFileSync(new URL("../../lib/localization/bundles/"+locale+"Studio.ts",import.meta.url),"utf8")
-    const tree = ts.createSourceFile(locale+".ts",text,ts.ScriptTarget.ESNext)
-    const matches:string[] = []
-    function visit(node:ts.Node) {
-      if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.name) && node.name.text===active
-          && ts.isStringLiteralLike(node.initializer)) matches.push(node.initializer.text.trim())
-      ts.forEachChild(node,visit)
-    }
-    visit(tree)
-    if (matches.length!==1 || !matches[0] || matches[0]===active) missing.push(locale)
-  }
+  const missing = Object.entries(textsByLanguage(active))
+    .filter(([,texts]) => { const text = Object.values(texts)[0]; return typeof text !== "string" || !text.trim() || text === active })
+    .map(([tag]) => tag)
   assert.deepEqual(missing,[])
 })

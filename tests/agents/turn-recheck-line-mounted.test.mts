@@ -1,8 +1,9 @@
+import { textsByLanguage } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { build } from "esbuild"
 import { chromium } from "@playwright/test"
-import { WORK_PROOF_MESSAGES } from "../../lib/localization/codevalancheWorkProofMessages.ts"
+const WORK_PROOF_MESSAGES = textsByLanguage("studio.workProof.", "studio.turnRecheck.", "studio.observation.")
 
 // 1.1.89.3: the sentence under an answer whose own test was repeated by the app.
 test("a finished turn that changed tests ends with one plain sentence, or with nothing", async t => {
@@ -24,7 +25,7 @@ test("a finished turn that changed tests ends with one plain sentence, or with n
         root.render(<Row key={runId} workspaceId="w" runId={runId}/>)
       }
     ` },
-    bundle: true, write: false, format: "iife", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },
+    bundle: true, charset: "utf8", write: false, format: "iife", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' },
     plugins: [{ name: "fixture-localization", setup(builder) {
       builder.onResolve({ filter: /codevalancheStudioLocalization/ }, () => ({ path: "strings", namespace: "fixture" }))
       builder.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ contents: `

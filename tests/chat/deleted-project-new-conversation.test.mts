@@ -7,7 +7,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import { createCodevalancheStudioRequestError, describeCodevalancheStudioRequestFailure } from "../../app/studio/_components/codevalancheStudioFailureMessage.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN as enStudio } from "../../lib/localization/bundles/enStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN as enStudio } from "../helpers/localizedTexts.mts"
 
 const translate = ((key: string, values?: Record<string, unknown>) => {
   const text = (enStudio as Record<string, string>)[key] ?? key

@@ -1,5 +1,5 @@
+import { LANGUAGE_NAMES, localizedSource } from "../helpers/localizedTexts.mts"
 import assert from "node:assert/strict"
-import { readdirSync, readFileSync } from "node:fs"
 import test from "node:test"
 import { chromium } from "@playwright/test"
 import { build } from "esbuild"
@@ -25,7 +25,7 @@ const entry = `
 test("search and replace says what it replaces in plain quotes, and its found lines start at the left", async t => {
   const bundle = await build({
     stdin: { contents: entry, resolveDir: process.cwd(), loader: "tsx" },
-    bundle: true, define: { "process.env": "{}" }, jsx: "automatic", write: false,
+    bundle: true, charset: "utf8", define: { "process.env": "{}" }, jsx: "automatic", write: false,
   })
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())
@@ -43,7 +43,8 @@ test("search and replace says what it replaces in plain quotes, and its found li
 })
 
 test("no language shows an HTML code instead of the character", () => {
-  const folder = "lib/localization/bundles"
-  const found = readdirSync(folder).filter(name => /&(?:[lr][sd]quo|quot|apos|amp|lt|gt|nbsp|hellip|[mn]dash|#\d+);/.test(readFileSync(`${folder}/${name}`, "utf8")))
+  // The pages under "desktop." are HTML documents: there the codes are right.
+  const found = LANGUAGE_NAMES.filter(name => localizedSource(name).split("\n")
+    .some(line => !line.startsWith('  "desktop.') && /&(?:[lr][sd]quo|quot|apos|amp|lt|gt|nbsp|hellip|[mn]dash|#\d+);/.test(line)))
   assert.deepEqual(found, [])
 })

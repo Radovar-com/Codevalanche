@@ -4,8 +4,8 @@ import { normalizeUserQuestionInterruption } from "../../lib/agent/codevalancheA
 import type { CodevalancheAgentUserQuestion } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
 import { buildCodevalancheUserQuestionAnswerText } from "../../lib/desktop/codevalancheUserQuestionAnswerText.ts"
 import { readCodevalancheUserQuestionPrompt } from "../../app/studio/_components/codevalancheUserQuestionPrompt.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../../lib/localization/bundles/roStudio.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../helpers/localizedTexts.mts"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO } from "../helpers/localizedTexts.mts"
 
 // ZCode can ask without wording its question; the native runtime sends promptCode "unworded" instead of English.
 const unworded: CodevalancheAgentUserQuestion = {

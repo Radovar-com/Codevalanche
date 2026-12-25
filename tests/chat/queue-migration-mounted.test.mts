@@ -6,7 +6,7 @@ import { build } from "esbuild"
 
 test("opening a conversation leaves the only queue read to the poller until a local batch exists", async t => {
   const bundle = await build({
-    bundle: true, write: false, platform: "browser", jsx: "automatic",
+    bundle: true, charset: "utf8", write: false, platform: "browser", jsx: "automatic",
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
       import { createRoot } from "react-dom/client"

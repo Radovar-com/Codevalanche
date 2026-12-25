@@ -14,7 +14,7 @@ import {
   pruneCodevalancheAppArchiveSelection,
   toggleCodevalancheAppArchiveSelection,
 } from "../../app/studio/settings/_components/codevalancheAppArchiveGroupingModel.ts"
-import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../../lib/localization/bundles/en.ts"
+import { CODEVALANCHE_LOCALE_BUNDLE_EN } from "../helpers/localizedTexts.mts"
 import { deferred, find, HookFixture, nodes, settle } from "../_helpers/codevalancheSettingsOwnershipHarness.mts"
 
 function archiveReadFixture(mutations: Record<string, unknown> = {}) {

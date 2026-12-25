@@ -1,24 +1,23 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import {
-  CODEVALANCHE_STUDIO_LOCALE_KEYS as studio,
-  CODEVALANCHE_STUDIO_LOCALE_KEY_DEFINITIONS as definitions,
-} from "../../lib/localization/codevalancheStudioLocaleKeys.ts"
-import {
-  CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS as coordinator,
-  CODEVALANCHE_STUDIO_COORDINATOR_PLURAL_KEYS as plurals,
-} from "../../lib/localization/codevalancheStudioCoordinatorLocaleKeys.ts"
+import { CODEVALANCHE_STUDIO_LOCALE_KEYS as studio } from "../../lib/localization/codevalancheStudioLocaleKeys.ts"
+import { readCatalog, readTexts } from "../../scripts/texts/store.mjs"
+import { textKeys } from "../helpers/localizedTexts.mts"
 
-test("Studio retains Coordinator order and plural metadata across domain boundaries", () => {
+const coordinator: readonly string[] = textKeys("studio.coordinator.")
+
+test("Studio holds every Coordinator text once, and a plural is a plural in every language", () => {
   const keys: readonly string[] = studio
-  const start = keys.indexOf(coordinator[0])
-  assert.ok(start >= 0)
-  assert.deepEqual(keys.slice(start, start + coordinator.length), coordinator)
-  assert.deepEqual(definitions.map(entry => entry.key), studio)
-  for (const key of plurals) {
-    const matches = definitions.filter(entry => entry.key === key)
-    assert.equal(matches.length, 1, key)
-    assert.equal(matches[0]!.plural, true, key)
+  assert.ok(coordinator.length > 0)
+  assert.equal(new Set(keys).size, keys.length)
+  assert.deepEqual(coordinator.filter(key => !keys.includes(key)), [])
+  const english = readTexts("en")
+  const plurals = coordinator.filter(key => typeof english[key] === "object")
+  assert.ok(plurals.length > 0)
+  for (const { tag, draft } of readCatalog().languages) {
+    if (draft) continue
+    const texts = readTexts(tag)
+    assert.deepEqual(plurals.filter(key => typeof texts[key] !== "object"), [], tag)
   }
 })
 

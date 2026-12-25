@@ -22,7 +22,7 @@ const entry = `
 test("a file created or deleted in Files is announced, so Changes counts it", async t => {
   const bundle = await build({
     stdin: { contents: entry, resolveDir: process.cwd(), loader: "tsx" },
-    bundle: true, define: { "process.env": "{}" }, jsx: "automatic", write: false,
+    bundle: true, charset: "utf8", define: { "process.env": "{}" }, jsx: "automatic", write: false,
     plugins: [{ name: "next", setup(builder) {
       builder.onResolve({ filter: /^next\/(navigation|dynamic)$/ }, args => ({ path: args.path, namespace: "next" }))
       builder.onLoad({ filter: /.*/, namespace: "next" }, () => ({ contents: "const router = { push() {}, replace() {}, refresh() {} }; export const useRouter = () => router; export default () => () => null" }))

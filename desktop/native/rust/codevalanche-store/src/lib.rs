@@ -27,6 +27,7 @@
 
 mod backup;
 mod error;
+mod first_creation;
 mod fsutil;
 pub mod import;
 #[cfg(test)]

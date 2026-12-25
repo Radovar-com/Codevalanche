@@ -1,3 +1,5 @@
+#[path = "files_saved_text.rs"]
+pub(super) mod saved_text;
 use crate::{fs, git, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -104,7 +106,7 @@ pub fn readable(raw: &str) -> ProjectsResult<String> {
     if path.trim().is_empty()
         || path.encode_utf16().count() > 240
         || path.starts_with('/')
-        || path.contains("..")
+        || fs::climbs(&path)
         || unsafe_chars
         || ESCAPED_PATH.is_match(&path)
         || path
@@ -412,10 +414,15 @@ fn walk(
     let limit = (*budget).min(400);
     let mut visible: Vec<Item> = Vec::new();
     let mut truncated = false;
+    // An entry whose kind is unknown is neither shown nor passed over.
+    let mut unknown = false;
     for (ordinal, e) in std::fs::read_dir(dir)?.enumerate() {
         crate::read_scope::check()?;
         let e = e?;
-        let kind = e.file_type()?;
+        let Ok(kind) = e.file_type() else {
+            unknown = true;
+            continue;
+        };
         if kind.is_symlink() {
             continue;
         }
@@ -453,6 +460,9 @@ fn walk(
             truncated = true;
         }
     }
+    if unknown {
+        crate::read_scope::assert_listable(root)?;
+    }
     visible.sort_unstable_by(order);
     visible.truncate(limit);
     let mut entries = Vec::with_capacity(visible.len());
@@ -475,8 +485,8 @@ fn walk(
             if !is_ignored {
                 pending.push((entries.len(), path));
             }
-        } else {
-            entry["size"] = json!(e.metadata()?.len());
+        } else if let Ok(metadata) = e.metadata() {
+            entry["size"] = json!(metadata.len());
         }
         entries.push(entry);
     }
@@ -484,14 +494,18 @@ fn walk(
         if depth + 1 >= 12 || *budget == 0 {
             entries[i]["truncated"] = json!(true);
         } else {
-            let mut child = walk(root, &path, depth + 1, budget, ignored, false)?;
+            let child = walk(root, &path, depth + 1, budget, ignored, false);
+            let Some(mut child) = crate::read_scope::unless_unreadable_in(root, child)? else {
+                entries[i]["truncated"] = json!(true);
+                continue;
+            };
             entries[i]["children"] = child["entries"].take();
             if child["truncated"] == true {
                 entries[i]["truncated"] = json!(true);
             }
         }
     }
-    let mut tree = json!({"entries":null,"truncated":truncated});
+    let mut tree = json!({"entries":null,"truncated":truncated || unknown});
     tree["entries"] = Value::Array(entries);
     Ok(tree)
 }

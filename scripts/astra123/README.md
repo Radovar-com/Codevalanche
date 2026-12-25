@@ -43,4 +43,4 @@ Node does not expose the sender of a SIGINT. Consequently, sending SIGINT only t
 
 Each new recording explicitly labels its reference origin as the current product at recording time; the initial semi-synthetic corpus keeps the fixed baseline receipt.
 
-Linux command and fake-process checks were run. Real Windows and macOS runs remain **NERULAT**; use the same verification and recording commands after installing Node 24.18.1, dependencies and the official CLI on that machine.
+Linux command and fake-process checks were run. Real Windows and macOS runs remain **NERULAT**; use the same verification and recording commands after installing Node 24.24.0, dependencies and the official CLI on that machine.

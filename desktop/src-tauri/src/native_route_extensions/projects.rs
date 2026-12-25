@@ -1,11 +1,13 @@
 //! Projects' adapter for the admitted native ingress. Runtime owners compose
 //! their in-process host before the proxy is built; no request supplies one.
+use super::artifact_versions;
 use crate::proxy::http_ingress::{
-    extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse},
+    extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse, BODY_CEILING},
     session::AdmittedSession,
 };
 use ::http::Method;
 use codevalanche_projects::{
+    files::tree::MAX_BYTES,
     http::{self, NativeProjectsHost, NativeResponse, ProjectsRequest},
     ProjectsContext,
 };
@@ -96,6 +98,13 @@ const METHODS: &[(&str, &str)] = &[
 const JSON_LIMIT: usize = 1024 * 1024;
 const ATTACHMENT_LIMIT: usize = 14 * JSON_LIMIT;
 
+/// The editor's save, read up to `BODY_CEILING`. JSON spells one byte of text
+/// in one to six, so the ceiling holds a file of `MAX_BYTES`, the largest the
+/// editor opens, unless about three quarters of it are control characters.
+fn saves_file(method: &str, route: &http::RouteMatch<'_>) -> bool {
+    method == "PUT" && route.definition.path.ends_with("/[workspaceId]/files")
+}
+
 pub(crate) fn response(native: NativeResponse) -> ExtensionResponse {
     let body = native.encoded_body();
     ExtensionResponse {
@@ -140,7 +149,7 @@ impl ExtensionHandler for ProjectsIngress {
         METHODS
     }
     fn matches(&self, path: &str) -> bool {
-        decoded_path(path)
+        artifact_versions::owns(path) || decoded_path(path)
             .ok()
             .is_some_and(|path| http::route_for(&path).is_some())
     }
@@ -151,8 +160,23 @@ impl ExtensionHandler for ProjectsIngress {
             _ => 0,
         }
     }
+    fn max_body_at(&self, path: &str, method: &Method, action: &'static str) -> usize {
+        if artifact_versions::owns(path) {
+            return if *method == Method::POST { artifact_versions::BODY_LIMIT } else { 0 };
+        }
+        if decoded_path(path).is_ok_and(|path| {
+            http::route_for(&path).is_some_and(|route| saves_file(method.as_str(), &route))
+        }) {
+            return BODY_CEILING;
+        }
+        self.max_body(method, action)
+    }
     fn serve(&self, request: &ExtensionRequest<'_>) -> Result<ExtensionResponse, &'static str> {
         let _serving = Serving::enter(request.session);
+        // F07: one result, from its own place, with its versions.
+        if artifact_versions::owns(request.uri.path()) {
+            return artifact_versions::serve(&self.context, request);
+        }
         let path = decoded_path(request.uri.path())?;
         let route = http::route_for(&path).ok_or("projects_route")?;
         let method = request.method.as_str();
@@ -204,8 +228,11 @@ impl ExtensionHandler for ProjectsIngress {
         );
         if mutating && route.definition.action(method).is_some() {
             let attachment_route = method == "POST" && path == "/api/codevalanche/workspaces";
+            let file_save = saves_file(method, &route);
             let limit = if attachment_route {
                 ATTACHMENT_LIMIT
+            } else if file_save {
+                BODY_CEILING
             } else {
                 JSON_LIMIT
             };
@@ -268,6 +295,18 @@ impl ExtensionHandler for ProjectsIngress {
             if attachment_route
                 && body["startScreenshot"].is_null()
                 && request.body.len() > JSON_LIMIT
+            {
+                pending = Some(body_too_large());
+            }
+            // Only the text of a file that would open again may pass JSON_LIMIT;
+            // the other fields together stay within it.
+            if file_save
+                && request.body.len() > JSON_LIMIT
+                && !body.as_object().is_some_and(|fields| {
+                    let rest = fields.iter().filter(|(key, _)| *key != "content");
+                    body["content"].as_str().is_some_and(|text| text.len() as u64 <= MAX_BYTES)
+                        && rest.map(|(key, value)| key.len() + value.to_string().len()).sum::<usize>() <= JSON_LIMIT
+                })
             {
                 pending = Some(body_too_large());
             }
@@ -478,3 +517,7 @@ impl NativeProjectsHost for RequestHost<'_> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "projects_ingress_tests.rs"]
+mod ingress_tests;

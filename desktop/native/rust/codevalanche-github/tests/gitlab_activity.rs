@@ -302,9 +302,9 @@ fn p3_2_review_preserves_github_in_mixed_repos_until_gitlab_upstream_is_explicit
             "https://api.github.com/repos/synthetic/project/pulls/41",
             json!({"number": 41, "title": "Existing GitHub PR", "state": "open", "head": {"sha": "c0ffee"}}),
         ),
-        ("https://api.github.com/repos/synthetic/project/commits/c0ffee/check-runs?per_page=30", json!({"check_runs": []})),
-        ("https://api.github.com/repos/synthetic/project/issues/41/comments?per_page=30", json!([])),
-        ("https://api.github.com/repos/synthetic/project/pulls/41/comments?per_page=30", json!([])),
+        ("https://api.github.com/repos/synthetic/project/commits/c0ffee/check-runs?per_page=100", json!({"check_runs": []})),
+        ("https://api.github.com/repos/synthetic/project/issues/41/comments?per_page=100", json!([])),
+        ("https://api.github.com/repos/synthetic/project/pulls/41/comments?per_page=100", json!([])),
     ]
     };
     for upstream in [None, Some("mirror/work/p3-2")] {
@@ -336,4 +336,67 @@ fn p3_2_review_preserves_github_in_mixed_repos_until_gitlab_upstream_is_explicit
     assert_eq!(read["repository"]["provider"], "gitlab");
     assert_eq!(read["pullRequest"]["title"], "Tracked GitLab MR");
     assert!(replies.0.is_empty());
+}
+
+/// A build with many jobs fills more than one page, and GitHub lists the oldest comments first.
+#[test]
+fn a_failed_check_and_the_newest_comments_are_read_from_the_later_pages() {
+    let state = json!({"initialized": true, "currentBranch": "work"});
+    let base = "https://api.github.com/repos/synthetic/project";
+    let check = |i: usize, conclusion: &str| json!({"name": format!("job {i}"), "status": "completed", "conclusion": conclusion});
+    let said = |i: usize| json!({"id": i, "body": format!("comment {i}"), "created_at": format!("2026-12-01T00:{:02}:{:02}Z", i / 60, i % 60)});
+    let checks = |of: std::ops::Range<usize>, conclusion: &str| json!({"check_runs": of.map(|i| check(i, conclusion)).collect::<Vec<_>>()});
+    let urls = ["commits/c0ffee/check-runs", "issues/41/comments", "pulls/41/comments"].map(|list| format!("{base}/{list}?per_page=100"));
+    let next = [0, 1].map(|list| format!("{}&page=2", urls[list]));
+    let (list, detail) = (format!("{base}/pulls?state=open&head=synthetic%3Awork&per_page=1"), format!("{base}/pulls/41"));
+    let mut replies = ActivityReplies(VecDeque::from([
+        (list.as_str(), json!([{"number": 41}])),
+        (&detail, json!({"number": 41, "state": "open", "head": {"sha": "c0ffee"}})),
+        (&urls[0], checks(1..101, "success")),
+        (&urls[1], (1..101).map(said).collect()),
+        (&urls[2], json!([])),
+        (&next[0], checks(101..102, "failure")),
+        (&next[1], json!([said(101)])),
+    ]));
+    let read = activity::read(&mut replies, &state, "origin\thttps://github.com/synthetic/project.git (fetch)", None);
+    let request = &read["pullRequest"];
+    assert_eq!(request["checks"].as_array().unwrap().last().unwrap()["conclusion"], "failure", "{}", read["reason"]);
+    assert_eq!(request["comments"].as_array().unwrap().last().unwrap()["body"], "comment 101");
+    assert!(replies.0.is_empty());
+}
+
+/// The pane waits 8 s for all its reads together: a later page that does not
+/// come must not take away the pull request that was already read.
+#[test]
+fn a_later_page_of_comments_that_cannot_be_read_does_not_hide_the_pull_request() {
+    struct LaterPageFails<'a>(ActivityReplies<'a>);
+    impl HttpTransport for LaterPageFails<'_> {
+        fn get(&mut self, request: &HttpRequest) -> Result<HttpResponse> {
+            if request.url.ends_with("&page=2") {
+                return Err(GithubError::new("remote_api_failed", "deadline"));
+            }
+            self.0.get(request)
+        }
+        fn get_many(&mut self, requests: &[HttpRequest]) -> Vec<Result<HttpResponse>> {
+            requests.iter().map(|request| self.get(request)).collect()
+        }
+    }
+    let state = json!({"initialized": true, "currentBranch": "work"});
+    let base = "https://api.github.com/repos/synthetic/project";
+    let urls = ["commits/c0ffee/check-runs", "issues/41/comments", "pulls/41/comments"].map(|list| format!("{base}/{list}?per_page=100"));
+    let (list, detail) = (format!("{base}/pulls?state=open&head=synthetic%3Awork&per_page=1"), format!("{base}/pulls/41"));
+    let said: Vec<Value> = (1..101).map(|i| json!({"id": i, "body": format!("comment {i}"), "created_at": "2026-12-01T00:00:00Z"})).collect();
+    let mut replies = LaterPageFails(ActivityReplies(VecDeque::from([
+        (list.as_str(), json!([{"number": 41}])),
+        (&detail, json!({"number": 41, "state": "open", "head": {"sha": "c0ffee"}})),
+        (&urls[0], json!({"check_runs": [{"name": "job", "status": "completed", "conclusion": "failure"}]})),
+        (&urls[1], json!(said)),
+        (&urls[2], json!([])),
+    ])));
+    let read = activity::read(&mut replies, &state, "origin\thttps://github.com/synthetic/project.git (fetch)", None);
+    assert_eq!(read["available"], true, "{}", read["reason"]);
+    let request = &read["pullRequest"];
+    assert_eq!(request["checks"][0]["conclusion"], "failure");
+    assert_eq!(request["comments"].as_array().unwrap().len(), 100);
+    assert_eq!(request["reviewCommentsIncomplete"], true);
 }

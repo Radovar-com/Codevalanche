@@ -100,7 +100,7 @@ pub fn force_sync(
         ));
     };
     let key = conversation_key(&record.source_id, &record.external_id);
-    let pending = select_pending(upstream, &record.imported_external_ids);
+    let pending = select_pending(upstream, Some(&record));
     if pending.is_empty() {
         let mut next = record.clone();
         next.source_path = upstream.source_path.clone().or(record.source_path);
@@ -114,12 +114,10 @@ pub fn force_sync(
     } else {
         let appended = append_upstream(
             sink,
-            &record.workspace_id,
-            &record.conversation_id,
+            &record.mirror(&upstream.external_id),
             upstream,
-            record.generation.unwrap_or(1),
-            Some(record.identity_version.unwrap_or(1)),
             &pending,
+            Some(&record),
         )?;
         (!appended.mirror_claimed).then_some(appended.external_ids)
     };
@@ -197,7 +195,7 @@ pub fn resolve_provenance(
         has_local_messages: has_local_messages(sink, workspace_id, conversation_id)?,
         pending_upstream_message_count: if tracking && supports_force_sync {
             upstream
-                .map(|c| select_pending(c, &record.imported_external_ids).len())
+                .map(|c| select_pending(c, Some(&record)).len())
                 .unwrap_or(0)
         } else {
             0
@@ -220,15 +218,8 @@ fn find_record(
         if record.workspace_id != workspace_id {
             continue;
         }
-        if record.conversation_id == conversation_id {
-            return Some((key.clone(), record.clone(), true));
-        }
-        if record
-            .released_conversation_ids
-            .as_ref()
-            .is_some_and(|ids| ids.iter().any(|id| id == conversation_id))
-        {
-            return Some((key.clone(), record.clone(), false));
+        if let Some(copy) = record.copies().find(|copy| copy.is_or_was(conversation_id)) {
+            return Some((key.clone(), copy.clone(), copy.conversation_id == conversation_id));
         }
     }
     None
@@ -256,14 +247,19 @@ pub fn source_since_ms(state: &ImportState, source_id: &str) -> Option<f64> {
         })
 }
 
+fn keep_newest_ids(record: &mut ImportRecord) {
+    let start = record.imported_external_ids.len().saturating_sub(SAVED_MESSAGE_IDS);
+    record.imported_external_ids.drain(..start);
+}
+
 /// Mirrors state-store save bounds without performing a write or changing the
 /// live in-memory dedupe authority.
 pub fn bounded_state(state: &ImportState) -> ImportState {
     let mut bounded = state.clone();
     bounded.history.truncate(50);
     for record in bounded.conversations.values_mut() {
-        let start = record.imported_external_ids.len().saturating_sub(800);
-        record.imported_external_ids.drain(..start);
+        keep_newest_ids(record);
+        record.branches.iter_mut().flatten().for_each(keep_newest_ids);
     }
     bounded
 }
@@ -320,7 +316,7 @@ pub fn run_source(
             ..Default::default()
         },
     };
-    if outcome.errors.is_empty() {
+    if outcome.errors.is_empty() && !outcome.waiting {
         state.sources.insert(
             source_id.into(),
             SourceState {

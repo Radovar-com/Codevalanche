@@ -29,6 +29,7 @@ import {
   serializeCodevalanchePaneLayout,
   type CodevalanchePaneLayout,
 } from "./codevalancheStudioPaneLayout.ts"
+import { mayPublishStudioUiStateCache } from "./containers/studioUiStateCacheOwner.ts"
 import { listCodevalancheStudioPaneKinds, type CodevalancheStudioPaneKind } from "./codevalancheStudioPaneRegistry.ts"
 
 export { CODEVALANCHE_STUDIO_PANE_LAYOUT_CONVERSATIONS_MAX, CODEVALANCHE_STUDIO_PANE_LAYOUT_INDEX_STORAGE_KEY }
@@ -130,6 +131,8 @@ function removeEntry(storage: CodevalancheStudioPaneLayoutStorage | null, name: 
  * others' entries go.
  */
 function updateIndex(storage: CodevalancheStudioPaneLayoutStorage, name: string, present: boolean, announce: Announce) {
+  // Emptied because the saved one was not read: by it every kept conversation looks old and would be let go.
+  if (!mayPublishStudioUiStateCache(CODEVALANCHE_STUDIO_PANE_LAYOUT_INDEX_STORAGE_KEY)) return
   const indexed = readIndex(storage)
   if (present ? indexed[indexed.length - 1] === name : !indexed.includes(name)) return
   let order = [...listUnindexed(storage, new Set(indexed)).filter((entry) => entry !== name), ...indexed.filter((entry) => entry !== name)]

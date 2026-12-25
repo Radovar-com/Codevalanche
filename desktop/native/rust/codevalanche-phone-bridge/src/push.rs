@@ -7,6 +7,7 @@
 //! never logged, never audited by value.
 
 use crate::audit::ordered_json::OrderedValue;
+use crate::registry::durable::write_file_atomic_durable;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -22,17 +23,6 @@ pub const PUSH_TOKEN_STORE_SCHEMA: &str = "codevalanche-mobile-bridge-push-token
 pub const PUSH_TOKEN_PLATFORMS: [&str; 2] = ["ios", "android"];
 /// The push-token file beside the device registry.
 pub const PUSH_TOKENS_FILE: &str = "push-tokens.json";
-
-/// English fallback copy per event (the desktop normally sends localized copy).
-pub fn push_copy(event: &str) -> Option<(&'static str, &'static str)> {
-    Some(match event {
-        "approval" => ("Approval needed", "A run is waiting for your decision."),
-        "question" => ("The agent has a question", "A run is waiting for your answer."),
-        "finished" => ("Run finished", "The agent completed its run."),
-        "failure" => ("Run failed", "The agent could not finish its run."),
-        _ => return None,
-    })
-}
 
 pub fn push_category(event: &str) -> Option<&'static str> {
     Some(match event {
@@ -99,12 +89,15 @@ pub fn build_push_message(params: &Value) -> Result<PushMessage, String> {
             data["approvalId"] = approval.into();
         }
     }
-    let (title, body) = push_copy(event).unwrap();
+    // The copy is the desktop's, already in the person's language. Without it
+    // nothing is sent: an English stand-in would reach a phone set to another language.
+    let [Some(title), Some(body)] = copy else {
+        return Err("push_copy_missing".into());
+    };
     let waiting = event == "approval" || event == "question";
-    let [t, b] = copy;
     Ok(PushMessage {
-        title: t.unwrap_or_else(|| title.to_string()),
-        body: b.unwrap_or_else(|| body.to_string()),
+        title,
+        body,
         data,
         sound: waiting.then_some("default"),
         priority: if waiting { "high" } else { "default" },
@@ -324,7 +317,7 @@ impl PushTokenStore {
         // indents by two spaces; the ordered value keeps the file's key order.
         let text = pretty(&doc);
         let path = self.path.clone();
-        tokio::task::spawn_blocking(move || write_owner_only(&path, text.as_bytes()))
+        tokio::task::spawn_blocking(move || write_file_atomic_durable(&path, text.as_bytes()))
             .await
             .map_err(|e| PushStoreError::Io(std::io::Error::other(e)))?
             .map_err(PushStoreError::Io)
@@ -339,7 +332,15 @@ impl PushTokenStore {
         if !is_expo_push_token(token) || !PUSH_TOKEN_PLATFORMS.contains(&platform) {
             return Err("push_token_invalid");
         }
-        let mut rows = self.load().await.map_err(|_| "push_token_store_unavailable")?;
+        let mut rows = match self.load().await {
+            Ok(rows) => rows,
+            // A file cut short is kept aside; it must not refuse every later token.
+            Err(PushStoreError::Unreadable) => {
+                crate::registry::store::keep_damaged_registry(&self.path, (self.now)()).map_err(|_| "push_token_store_unavailable")?;
+                Vec::new()
+            }
+            Err(PushStoreError::Io(_)) => return Err("push_token_store_unavailable"),
+        };
         let row = PushTokenRow { device_id: device_id.into(), token: token.into(), platform: platform.into(), updated_at: (self.now)() };
         match rows.iter_mut().find(|r| r.device_id == device_id) {
             Some(existing) => *existing = row,
@@ -420,36 +421,30 @@ fn pretty(v: &OrderedValue) -> String {
     out
 }
 
-fn write_owner_only(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    let mut options = std::fs::OpenOptions::new();
-    options.create(true).write(true).truncate(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let mut file = options.open(path)?;
-    file.write_all(bytes)?;
-    file.sync_all()
-}
-
 /// `notifyPhones(params)` of host.mjs: build, send to every registered token,
-/// prune dead ones. Returns the same JSON the Node host returned.
-pub async fn notify_phones(store: Option<&PushTokenStore>, sender: &ExpoPushSender, params: &Value) -> Value {
+/// prune dead ones. Returns the same JSON the Node host returned. A token whose
+/// device is not in `paired` stays unused: its deletion may have failed.
+pub async fn notify_phones(store: Option<&PushTokenStore>, sender: &ExpoPushSender, params: &Value, paired: &[String]) -> Value {
     let Some(store) = store else { return json!({ "ok": false, "error": "push_token_store_unavailable" }) };
     let message = match build_push_message(params) {
         Ok(m) => m,
         Err(error) => return json!({ "ok": false, "error": error }),
     };
-    let rows = match store.list().await {
+    let mut rows = match store.list().await {
         Ok(rows) => rows,
         Err(_) => return json!({ "ok": false, "error": "push_token_store_unavailable" }),
     };
+    rows.retain(|row| paired.contains(&row.device_id));
     if rows.is_empty() {
         return json!({ "ok": true, "sent": 0, "failed": 0, "devices": 0 });
     }
-    let tokens: Vec<String> = rows.iter().map(|r| r.token.clone()).collect();
+    // A phone paired again shares its token with the old pairing: one push.
+    let mut tokens: Vec<String> = Vec::with_capacity(rows.len());
+    for row in &rows {
+        if !tokens.contains(&row.token) {
+            tokens.push(row.token.clone());
+        }
+    }
     let outcome = sender.send(&tokens, &message).await;
     if !outcome.dead.is_empty() {
         let _ = store.prune(&outcome.dead).await;

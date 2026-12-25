@@ -36,6 +36,18 @@ export function shortCodevalancheStudioGitSha(sha: string): string {
   return sha.slice(0, 7)
 }
 
+/** The list with the older commits that came after it; a commit made meanwhile moves them, so none twice. */
+export function appendCodevalancheStudioGitHistory(
+  shown: readonly CodevalancheStudioGitHistoryCommit[], older: readonly CodevalancheStudioGitHistoryCommit[],
+): readonly CodevalancheStudioGitHistoryCommit[] {
+  const known = new Set(shown.map((commit) => commit.sha))
+  return [...shown, ...older.filter((commit) => !known.has(commit.sha))]
+}
+
+export function buildCodevalancheStudioGitOlderHistoryUrl(workspaceId: string, skip: number): string {
+  return buildCodevalancheStudioGitReadUrl(workspaceId, new URLSearchParams({ view: "history", skip: String(skip) }))
+}
+
 export function buildCodevalancheStudioGitHistoryUrl(workspaceId: string, sha?: string, path?: string): string {
   const query = new URLSearchParams(
     sha === undefined ? { view: "history" }

@@ -356,7 +356,7 @@ export function listCodevalancheStudioModelHarnessChoices(
 function executableHarnessLabel(harnessId: string): string | null {
   const harness = findCodevalancheHarness(harnessId)
   if (!harness) return null
-  if (harness.packagedAvailability === "development_only") return `${harness.label} (development only)`
+  if (harness.packagedAvailability === "development_only") return studioT("studio.notice.harness.developmentOnly", { harness: harness.label })
   return harness.label
 }
 
@@ -473,10 +473,10 @@ export function resolveCodevalancheStudioModelBindingSelection(input: {
 function harnessLabel(harnessId: string): string | null {
   const harness = findCodevalancheHarness(harnessId)
   if (!harness) return null
-  if (harness.packagedAvailability === "development_only") return `${harness.label} (development only)`
+  if (harness.packagedAvailability === "development_only") return studioT("studio.notice.harness.developmentOnly", { harness: harness.label })
   // Codevalanche ships no bytes for this one; the user supplies the installation.
   if (harness.packagedAvailability === "external_install_required") {
-    return `${harness.label} (requires its own install)`
+    return studioT("studio.notice.harness.ownInstall", { harness: harness.label })
   }
   return harness.label
 }

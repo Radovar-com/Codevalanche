@@ -47,9 +47,43 @@ fn the_route_is_built_only_under_its_switch_with_an_absolute_profile() {
 }
 
 #[test]
-fn only_get_on_its_own_path() {
+fn only_get_on_its_own_path_and_the_host_load_read() {
     let route = StorageRoute::new(PathBuf::from("/"), None);
     assert!(route.matches(PATH));
+    assert!(route.matches(super::super::host_load::PATH));
     assert!(!route.matches("/api/codevalanche-desktop/storage/x"));
+    assert!(!route.matches("/api/codevalanche-desktop/host-load/x"));
     assert_eq!(route.methods(), &[("GET", "desktop.settings_read")]);
+}
+
+fn serve(route: &StorageRoute, method: &::http::Method, target: &str) -> Result<ExtensionResponse, &'static str> {
+    use crate::proxy::http_ingress::session::{AdmittedSession, SessionSource};
+    let session = AdmittedSession {
+        tenant_id: "local-dev".into(),
+        user_id: "local-user".into(),
+        provider: "local-dev".into(),
+        source: SessionSource::LocalDev,
+        jti: "fixture-jti".into(),
+        issued_at_ms: 0,
+        expires_at_ms: i64::MAX,
+        source_version: None,
+        account_subject: None,
+    };
+    let uri: ::http::Uri = target.parse().unwrap();
+    let headers = ::http::HeaderMap::new();
+    route.serve(&ExtensionRequest { method, uri: &uri, headers: &headers, action: "", session: &session, body: &[] })
+}
+
+#[test]
+fn the_storage_row_answers_the_host_load_read_natively() {
+    let _shared = crate::host_load::shared_sampler_test_guard();
+    let profile = tempfile::tempdir().unwrap();
+    let route = StorageRoute::new(profile.path().to_owned(), None);
+    let value = body(&serve(&route, &::http::Method::GET, super::super::host_load::PATH).unwrap());
+    assert_eq!(value["ok"], true);
+    assert_eq!(value["snapshot"]["v"], 1);
+    assert!(value.get("categories").is_none(), "a load read never walks the profile");
+    crate::host_load::service().unwatch(crate::host_load::BRIDGE_WATCHER);
+    assert_eq!(serve(&route, &::http::Method::POST, super::super::host_load::PATH).err(), Some("storage_method"));
+    assert!(body(&serve(&route, &::http::Method::GET, "/api/codevalanche-desktop/storage?scope=disk").unwrap())["disk"].is_object());
 }

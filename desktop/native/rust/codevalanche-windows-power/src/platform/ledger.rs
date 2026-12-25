@@ -10,7 +10,7 @@ pub(crate) fn write(path: &Path, ledger: &PowerLedger) -> Result<(), String> {
     let bytes =
         serde_json::to_vec_pretty(ledger).map_err(|_| "native_power_ledger_write_failed")?;
     // Staged, synced and renamed by the canonical writer, which removes its own stage on failure.
-    codevalanche_fs_journal::atomic::replace_file(path, &bytes)
+    codevalanche_fs_atomic::atomic::replace_file(path, &bytes)
         .map_err(|_| "native_power_ledger_write_failed")?;
     sync_parent(parent).map_err(|_| "native_power_ledger_write_failed".to_owned())
 }

@@ -10,6 +10,8 @@ use codevalanche_agent_control::{
         ReceiptTransaction,
     },
 };
+// The agent gave the message back unread.
+use codevalanche_claude_adapter::STEER_WITHDRAWN_FORMAT;
 use serde_json::{json, Value};
 use std::{path::Path, sync::Mutex};
 
@@ -216,6 +218,15 @@ pub fn steer_messages(
     for (run_id, meta) in runs {
         let scope = json!({"tenantId":owner.tenant_id,"userId":owner.user_id,"workspaceId":owner.workspace_id,
             "conversationId":owner.conversation_id,"runId":run_id});
+        // A message given back at Stop was never said to the agent: it is in the queue.
+        let withdrawn: Vec<String> = meta
+            .native_steer_evidence
+            .iter()
+            .filter(|content| content.contains(STEER_WITHDRAWN_FORMAT))
+            .filter_map(|content| serde_json::from_str::<Value>(content).ok())
+            .filter(|record| record["format"] == STEER_WITHDRAWN_FORMAT && record["runId"] == run_id.as_str())
+            .filter_map(|record| record["messageId"].as_str().map(str::to_owned))
+            .collect();
         let mut cursor: Option<String> = None;
         let mut cursors = std::collections::HashSet::new();
         loop {
@@ -233,6 +244,9 @@ pub fn steer_messages(
                     || native.get("harnessId") != meta.destination.get("harnessId")
                 {
                     return Err(fail("steer_handoff_native_binding_mismatch"));
+                }
+                if s["intentId"].as_str().is_some_and(|id| withdrawn.iter().any(|w| w == id)) {
+                    continue;
                 }
                 // The exact message's native proof survives a lost original tool
                 // result. Legacy receipts use the owning run's verified session.

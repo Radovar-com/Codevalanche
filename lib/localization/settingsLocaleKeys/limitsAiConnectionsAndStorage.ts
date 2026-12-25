@@ -35,6 +35,7 @@ export const SETTINGS_LIMITS_AI_CONNECTIONS_AND_STORAGE_LOCALE_KEYS = [
   { key: "settings.providers.readiness.unknownProvider", description: "Settings › Providers: readiness sentence for the status unknownProvider." },
   { key: "settings.limits.otherWindowGeneric", description: "Settings › Limits: a window the provider named in a way the app does not know." },
   { key: "settings.restore.reason.unchanged", description: "Settings › Reset: a path left alone for a reason the app has no sentence for." },
+  { key: "settings.restore.reason.windowStorage", description: "Settings › Reset: what stays with the storage of the app's windows; shown before the reset is confirmed." },
   { key: "settings.restore.kind.other", description: "Settings › Reset: an item that is neither a file nor a folder." },
   { key: "settings.voice.provider.unverified", description: "Settings › Voice: a provider whose voice support was never checked." },
   { key: "settings.voice.provider.unknownLabel", description: "Settings › Voice: name for a provider with no definition." },
@@ -161,6 +162,7 @@ export const SETTINGS_LIMITS_AI_CONNECTIONS_AND_STORAGE_LOCALE_KEYS = [
   { key: "settings.aiConnections.delete", description: "Your AIs: red button that deletes a connection from Codevalanche, and the confirm button of its dialog." },
   { key: "settings.aiConnections.deleteTitle", description: "Your AIs: title of the delete confirmation; {name} is the connection as the page names it.", placeholders: ["name"] },
   { key: "settings.aiConnections.deleteSubscriptionBody", description: "Your AIs: body of the delete confirmation for a subscription or agent connection; {name} is the connection.", placeholders: ["name"] },
+  { key: "settings.aiConnections.detachCodexProfileBody", description: "Removal confirmation for an added ChatGPT account that retains its local sign-in." },
   { key: "settings.aiConnections.deleteKeyBody", description: "Your AIs: body of the delete confirmation for an API key connection; {name} is the connection.", placeholders: ["name"] },
   { key: "settings.aiConnections.emptyKeyTitle", description: "Your AIs: empty state title of a key connection without a key; {name} is the connection.", placeholders: ["name"] },
   { key: "settings.aiConnections.emptyKeyBody", description: "Your AIs: empty state sentence of a key connection without a key; {name} is the connection.", placeholders: ["name"] },
@@ -225,6 +227,7 @@ export const SETTINGS_LIMITS_AI_CONNECTIONS_AND_STORAGE_LOCALE_KEYS = [
   { key: "settings.aiConnections.authentication", description: "AI connections: authentication." },
   { key: "settings.aiConnections.catalogState", description: "AI connections: catalogState." },
   { key: "settings.aiConnections.modelsNewestFirst", description: "Your AIs: note beside the Models title, the list is ordered from the newest model to the oldest." },
+  { key: "settings.aiConnections.codexCatalogConfiguration", description: "Your AIs: system settings prevent an isolated Codex model list read." },
   { key: "settings.aiConnections.keyHint", description: "Your AIs, API key row: the saved key's last four characters and the day it was saved. {lastFour} is e.g. 4f2a (never translated), {date} a short date like Nov 2.", placeholders: ["lastFour", "date"] },
   { key: "settings.aiConnections.cliVersionShort", description: "Your AIs, AI apps on this PC: an app's installed version, short. {version} is the version number, e.g. 2.1.319.", placeholders: ["version"] },
   { key: "settings.aiConnections.customModelField", description: "Your AIs, API key connection: label and placeholder of the one field where the user types a model's exact name to add it." },
@@ -403,10 +406,13 @@ export const SETTINGS_LIMITS_AI_CONNECTIONS_AND_STORAGE_LOCALE_KEYS = [
   // AI connections (sol/conexiuni-ai) — native sign-in challenge
   { key: "settings.aiConnections.nativeSignInInstructions", description: "Native sign-in instructions from the provider, displayed only during the owned flow.", placeholders: ["instructions"] },
   // AI connections (sol/conexiuni-ai) — manual cloud API
+  { key: "settings.aiConnections.chatUnavailable", description: "Saved API connection without a supported chat transport." },
   { key: "settings.aiConnections.compatibleCloudTitle", description: "OpenAI-compatible cloud API" },
   { key: "settings.aiConnections.compatibleCloudDescription", description: "Text chat only. Connect a cloud endpoint using your own API key. Supports Bearer authentication and Chat Completions." },
   { key: "settings.aiConnections.compatibleCloudEndpoint", description: "Label for the field where the user enters the API base URL of an OpenAI-compatible cloud service" },
   { key: "settings.aiConnections.compatibleCloudEndpointInvalid", description: "Enter a public HTTPS API base URL without a username, password, query, or fragment. Local and private addresses are not supported." },
+  { key: "settings.aiConnections.compatibleCloudKeyForNewEndpoint", description: "Shown with the key field when the user changes the API base URL of a connection that already has a saved key" },
+  { key: "settings.aiConnections.localEndpointInvalid", description: "Enter the address of a server running on this PC, for example http://127.0.0.1:8000/v1. Addresses of other computers are not supported." },
   // AI connections (sol/conexiuni-ai) — observed Muse requirement
   { key: "settings.aiConnections.museSandboxUnavailable", description: "Muse reports that sandbox enforcement is unavailable. This connection cannot run tools." },
   {
@@ -445,6 +451,7 @@ export const SETTINGS_LIMITS_AI_CONNECTIONS_AND_STORAGE_LOCALE_KEYS = [
   { key: "settings.diskSpace.sizeWithFree", description: "Settings > Disk space (n10 H2.5): {size} · {free} can be freed", placeholders: ["size", "free"] },
   { key: "settings.diskSpace.freed", description: "Settings > Disk space (n10 H2.5): {freed} freed · {size} left", placeholders: ["freed", "size"] },
   { key: "settings.diskSpace.failed", description: "Settings > Disk space (n10 H2.5): a delete that did not finish (part may be freed); asks to try again." },
+  { key: "settings.diskSpace.copiesKept", description: "Settings > Disk space: the shell kept every working copy (missions_copy_kept) because they changed or are in use; nothing was deleted." },
   { key: "settings.diskSpace.delete", description: "Settings > Disk space (n10 H2.5): Delete" },
   { key: "settings.diskSpace.confirmDelete", description: "Settings > Disk space (n10 H2.5): Sure? Delete" },
   { key: "settings.diskSpace.deleting", description: "Settings > Disk space (n10 H2.5): Deleting…" },

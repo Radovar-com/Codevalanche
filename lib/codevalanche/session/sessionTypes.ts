@@ -22,6 +22,9 @@ export const ENTITLEMENTS_SOURCES = [
 
 export type EntitlementsSource = (typeof ENTITLEMENTS_SOURCES)[number]
 
+/** The account a stored copy or a read belongs to: one tenant and one user. */
+export type CodevalancheAccountSubject = { readonly tenantId: string; readonly userId: string }
+
 export interface IdentityClaims {
   idpSessionId?: string
   authTime?: number

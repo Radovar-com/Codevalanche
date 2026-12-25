@@ -26,6 +26,7 @@ function fixture(t: test.TestContext) {
   const { useStudioConversationResourceOwner } = loadWholeModule(
     "app/studio/_components/useStudioConversationResourceOwner.ts",
     { "@/lib/client-runtime/codevalancheHeldAsks.ts": { codevalancheHeldAsks: asks },
+      "./useStudioRequestedNewTask.ts": { useStudioRequestedNewTask: () => ({ showsRequestedNewTask: false, endRequestedNewTask() {} }) },
       "./codevalancheStudioConversationData": conversationData, "./codevalancheStudioFailureMessage.ts": failureMessage, react: host.react, "next/navigation": { useSearchParams: () => new URLSearchParams({ conversationId: route }) } },
   )
   const subject = { tenantId: "synthetic-tenant", userId: "synthetic-user" }

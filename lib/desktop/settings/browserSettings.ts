@@ -152,13 +152,16 @@ export const CODEVALANCHE_DESKTOP_BROWSER_LEGACY_AGENT_CONTROL_KEY = "agentContr
 /**
  * "Opening websites". Maintainer's rule (15 Nov 2026): an older Browser block's
  * Allow stays Allow (it no longer moves to Ask); the retired switch's key is
- * only read and dropped.
+ * only read and dropped. A saved value that is none of the three is a damaged
+ * choice that may have been Ask or Block, so it reads as Ask, never as Allow.
  */
 function normalizeCodevalancheDesktopBrowserOpenWebsites(
   raw: Record<string, unknown>,
   fallback: CodevalancheDesktopBrowserConsentMode,
 ): CodevalancheDesktopBrowserConsentMode {
-  return normalizeCodevalancheDesktopBrowserConsentMode(raw.openWebsites, fallback)
+  return raw.openWebsites === undefined
+    ? fallback
+    : normalizeCodevalancheDesktopBrowserConsentMode(raw.openWebsites, "ask")
 }
 
 export function normalizeCodevalancheDesktopBrowserSettings(

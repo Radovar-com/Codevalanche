@@ -31,6 +31,7 @@ import {
 } from "../../../../lib/desktop/voice/index.ts"
 import type { CodevalancheDesktopSecretProviderInfo, CodevalancheDesktopSecretRef } from "../../../../lib/desktop/codevalancheDesktopSecretsClient.ts"
 import type { CodevalancheKeyboardChord, CodevalancheKeyboardPlatform } from "../../../../lib/ui/keyboard-shortcuts.ts"
+import type { CodevalancheKeyboardCondition } from "../../../../lib/ui/keyboard-keymap.ts"
 export {
   CODEVALANCHE_VOICE_DESTINATIONS_CHANGED_EVENT,
   CODEVALANCHE_VOICE_DICTATION_LANGUAGE_CHANGED_EVENT,
@@ -48,7 +49,8 @@ import {
   translateCodevalancheSettingsMessage,
   type CodevalancheSettingsMessage,
 } from "../../../../lib/localization/codevalancheSettingsLocalization.ts"
-import { asCodevalancheSettingsTranslationKey as settingsKey } from "../../../../lib/localization/codevalancheSettingsLocaleKeys.ts"
+import { localizeCodevalancheVoiceVariant } from "../../../../lib/localization/codevalancheVoiceVariantCopy.ts"
+
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 export type CodevalancheVoiceKeyCustody = {
@@ -64,22 +66,8 @@ export type CodevalancheVoiceShortcutView = {
   readonly chord: CodevalancheKeyboardChord | null
   readonly label: string | null
   readonly customised: boolean
-}
-
-function localizeCodevalancheVoiceVariant(
-  variant: CodevalancheVoiceModelVariant,
-): CodevalancheVoiceModelVariant {
-  if (!["whisper-large-v3-turbo-q5", "whisper-large-v3-q5", "whisper-small-q5"].includes(variant.id)) {
-    return variant
-  }
-  const prefix = `settings.voice.models.${variant.id}`
-  return {
-    ...variant,
-    label: settingsT(settingsKey(`${prefix}.label`)),
-    summary: settingsT(settingsKey(`${prefix}.summary`)),
-    languageNotes: settingsT(settingsKey(`${prefix}.languageNotes`)),
-    speedNote: settingsT(settingsKey(`${prefix}.speedNote`)),
-  }
+  /** Where the shortcut works, as chosen in Keyboard shortcuts. */
+  readonly condition?: CodevalancheKeyboardCondition | null
 }
 
 /**
@@ -797,3 +785,29 @@ export function createCodevalancheVoiceEngineFailureMessage(input: CodevalancheV
   }
   return createCodevalancheSettingsMessage("settings.voice.engineError.E99")
 }
+
+/** Runs one task at a time, in the order they were asked for; a failed one does not stop the next. */
+function createCodevalancheSerialQueue() {
+  let tail: Promise<unknown> = Promise.resolve()
+  let pending = 0
+  return {
+    pending: () => pending,
+    /** When everything asked for so far has ended, one way or the other. */
+    settled: () => tail,
+    run<T>(task: () => Promise<T>): Promise<T> {
+      // With nothing ahead of it, a task starts on the click itself.
+      const result = pending === 0 ? task() : tail.then(task)
+      pending += 1
+      const ended = () => { pending -= 1 }
+      tail = result.then(ended, ended)
+      return result
+    },
+  }
+}
+
+/**
+ * The speech engine's actions, across every opening of the page: two choices
+ * sent together could be carried out or answered in the other order, leaving
+ * an engine the user did not choose last.
+ */
+export const codevalancheVoiceEngineActions = createCodevalancheSerialQueue()

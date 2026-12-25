@@ -25,6 +25,7 @@ import type { CodevalancheDesktopTerminalDisplaySettings } from "@/lib/desktop/s
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import { vitrinaLifecycleCopy } from "@/lib/localization/codevalancheVitrinaLifecycleCopy"
 import { CodevalancheVitrinaFilePaneExamples, CodevalancheVitrinaPaneSample } from "./CodevalancheVitrinaFilePaneExamples"
+import { CodevalancheVitrinaProjectPanelExample } from "./CodevalancheVitrinaProjectPanelExample"
 
 const HOME: CodevalancheUserBrowserTab = { id: "vitrina-browser-home", kind: "web", url: "", title: "", faviconUrl: null }
 const DEMO_ORIGIN = "https://example.com"
@@ -229,6 +230,7 @@ export function CodevalancheVitrinaWorkspacePanesGallery() {
       <CodevalancheVitrinaPaneSample kind="chat" testId="vitrina-side-chat-pane" title={t("studio.panes.sideChat")} visibleTitle>
         {controls => <SideChatPreview controls={controls} />}
       </CodevalancheVitrinaPaneSample>
+      <CodevalancheVitrinaProjectPanelExample />
       <PanelSample id="vitrina-project-task-picker" title={t("studio.core.tasks")}><ProjectTaskPickerPreview /></PanelSample>
     </div>
   </section>

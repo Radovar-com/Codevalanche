@@ -12,9 +12,6 @@ export type CodevalancheStudioTerminalFindRow = { readonly text: string; readonl
 /** Where a match starts (buffer row and column) and how many cells it covers. */
 export type CodevalancheStudioTerminalFindMatch = { readonly row: number; readonly col: number; readonly length: number }
 
-/** Enough for any real search; a query that matches more is too broad to step through. */
-const CODEVALANCHE_STUDIO_TERMINAL_FIND_LIMIT = 1000
-
 /** Every match of `query` in the rows, top to bottom, ignoring case. */
 export function findCodevalancheStudioTerminalMatches(
   rows: readonly CodevalancheStudioTerminalFindRow[],
@@ -43,7 +40,6 @@ export function findCodevalancheStudioTerminalMatches(
         row += 1
       }
       matches.push({ row, col: offset, length: target.length })
-      if (matches.length >= CODEVALANCHE_STUDIO_TERMINAL_FIND_LIMIT) return matches
     }
     start = end
   }

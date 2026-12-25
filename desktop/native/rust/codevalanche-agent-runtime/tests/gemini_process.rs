@@ -55,6 +55,14 @@ fn start_with_retention(
     resume: bool,
     retained: bool,
 ) -> (tempfile::TempDir, Arc<support::Sink>, actors::RunningActor) {
+    start_over(false, mode, resume, retained)
+}
+fn start_over(
+    acp: bool,
+    mode: &str,
+    resume: bool,
+    retained: bool,
+) -> (tempfile::TempDir, Arc<support::Sink>, actors::RunningActor) {
     let tmp = support::temporary();
     let (runner, _, release) = support::runner();
     release.send(true).unwrap();
@@ -80,7 +88,7 @@ fn start_with_retention(
         GeminiRun {
             helper: support::helper(),
             args: build_args(
-                &json!({"model":"future-model","promptViaStdin":true,"resumeSessionId":session}),
+                &json!({"acp":acp,"model":"future-model","promptViaStdin":true,"resumeSessionId":session}),
             )
             .unwrap(),
             prompt: "literal %PATH% & no shell interpretation".into(),
@@ -90,6 +98,7 @@ fn start_with_retention(
             known_secrets: if mode == "known-diagnostics" {vec!["f1xtureOpaqueValue42".into(), "f1xture\"Quote\\Slash\nValue42".into()]} else {vec![]},
             environment_overlay: BTreeMap::new(),
             mcp: None,
+            acp: acp.then(|| actors::gemini::AcpTurn { cwd: tmp.path().into(), files: vec![], server_name: "server".into() }),
             attachments: None,
         },
         4,
@@ -246,6 +255,7 @@ fn refused_private_identity_ack_aborts_before_success() {
             known_secrets: vec![],
             environment_overlay: BTreeMap::new(),
             mcp: None,
+            acp: None,
             attachments: None,
         },
         4,
@@ -296,7 +306,8 @@ fn n10_nativ_gemini_stop_mid_turn_ends_only_the_cli_and_keeps_the_server() {
     support::wait_until(|| std::fs::read_to_string(&file).is_ok_and(|a| a.parse::<std::net::SocketAddr>().is_ok()));
     let address = std::fs::read_to_string(&file).unwrap();
     support::wait_until(|| http(&address));
-    support::wait_until(|| sink.0.lock().unwrap().iter().any(|e| e["text"].as_str().is_some_and(|t| t.contains("partial answer"))));
+    // The last letter waits for the next chunk: it can be the start of a key.
+    support::wait_until(|| sink.0.lock().unwrap().iter().any(|e| e["text"].as_str().is_some_and(|t| t.contains("partial answe"))));
     let pressed = std::time::Instant::now();
     assert!(!actor.handle.stop().answered_before_abort);
     while pressed.elapsed() < Duration::from_secs(3) {
@@ -336,4 +347,58 @@ fn traced_cli_stop(during_start: bool) {
     support::wait_until(|| sink.1.lock().unwrap().iter().any(|r| r.outcome == ActorOutcome::Stopped));
     actor.handle.retire();
     assert!(finish(&actor).closure_confirmed);
+}
+
+fn sent(tmp: &tempfile::TempDir) -> Vec<Value> {
+    std::fs::read_to_string(tmp.path().join("stdin.txt")).unwrap_or_default().lines().filter_map(|line| serde_json::from_str(line).ok()).collect()
+}
+fn stdout(sink: &support::Sink) -> String {
+    sink.0.lock().unwrap().iter().filter(|e| e["kind"] == "stdout").map(|e| e["text"].as_str().unwrap().to_owned()).collect()
+}
+
+/// Over ACP the CLI stays open after its answer; the turn still ends, with the
+/// same lines as a headless one, and a tool that asks is not run.
+#[test]
+fn an_acp_turn_is_told_as_a_headless_one_and_ends_with_its_answer() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    for resume in [false, true] {
+        let (tmp, sink, actor) = start_over(true, "success", resume, false);
+        let done = finish(&actor);
+        assert!(done.failure.is_none() && done.closure_confirmed, "{done:?}");
+        let methods: Vec<_> = sent(&tmp).iter().filter_map(|f| f["method"].as_str().map(str::to_owned)).collect();
+        assert_eq!(methods, ["initialize", if resume { "session/load" } else { "session/new" }, "session/prompt"]);
+        let shown = stdout(&sink);
+        // The answer may reach the screen in pieces: the mask holds back what could begin a key.
+        let answer: String = shown.lines().filter_map(|line| serde_json::from_str::<Value>(line).ok())
+            .filter(|line| line["format"] == "codevalanche.assistant_delta.v1").map(|line| line["text"].as_str().unwrap().to_owned()).collect();
+        assert_eq!(answer, "oracle answer", "{shown}");
+        assert!(!shown.contains("an earlier answer"), "{shown}");
+        assert!(shown.contains("\"tool_name\":\"write_file\"") && !shown.contains("jsonrpc"), "{shown}");
+    }
+}
+
+#[test]
+fn an_acp_session_that_is_gone_says_so() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let (_tmp, _sink, actor) = start_over(true, "session-gone", true, false);
+    assert_eq!(finish(&actor).failure.as_deref(), Some("gemini_cli_session_not_found"));
+}
+
+/// A kept conversation: the CLI ends after its answer, or at Stop, and what
+/// the agent started is held as after a headless turn.
+#[test]
+fn a_kept_acp_turn_ends_its_cli_after_the_answer_and_at_stop() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    for mode in ["success", "stop-before-result"] {
+        let (tmp, sink, actor) = start_over(true, mode, false, true);
+        support::wait_until(|| sent(&tmp).iter().any(|f| f["method"] == "session/prompt"));
+        if mode != "success" {
+            actor.handle.stop();
+        }
+        support::wait_until(|| sink.0.lock().unwrap().iter().any(|e| e["kind"] == "actor_parked"));
+        assert!(actor.handle.is_retained(), "{mode}");
+        assert!(actor.completion.try_recv().is_err(), "{mode}");
+        actor.handle.retire();
+        assert!(finish(&actor).closure_confirmed, "{mode}");
+    }
 }

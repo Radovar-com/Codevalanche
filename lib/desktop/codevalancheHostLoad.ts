@@ -8,6 +8,7 @@
  * through the existing Stop of `heaviest[i].conversationId` (its `runId` is
  * the run that started the process); nothing here ends a process.
  */
+import { scheduleQuietStateRead } from "./notifications/observeStateWithQuietFallback.ts"
 
 export type HostLoadLevel = "none" | "elevated" | "severe"
 export type HostLoadSignal = { readonly level: HostLoadLevel; readonly since: number | null }
@@ -103,16 +104,6 @@ export function readCodevalancheHostLoadBridge(scope: unknown = globalThis): Cod
   return hostLoad as unknown as CodevalancheHostLoadBridge
 }
 
-type Timers = {
-  readonly setInterval: (run: () => void, ms: number) => unknown
-  readonly clearInterval: (handle: unknown) => void
-}
-
-const defaultTimers: Timers = {
-  setInterval: (run, ms) => globalThis.setInterval(run, ms),
-  clearInterval: (handle) => globalThis.clearInterval(handle as ReturnType<typeof globalThis.setInterval>),
-}
-
 /**
  * Watch the computer's load: every snapshot (the current one first, when the
  * shell has one) goes to `listener`. The returned function stops watching and
@@ -123,12 +114,14 @@ export function watchCodevalancheHostLoad(
   listener: (snapshot: HostLoadSnapshot) => void,
   options: {
     readonly renewMs?: number
-    readonly timers?: Timers
+    /** The renderer's one timer for quiet reads, unless a test drives it. */
+    readonly schedule?: typeof scheduleQuietStateRead
     /** The shell keeps its last sample even after its sampler stops. */
     readonly acceptCached?: (snapshot: HostLoadSnapshot) => boolean
   } = {},
 ): () => void {
-  const timers = options.timers ?? defaultTimers
+  const schedule = options.schedule ?? scheduleQuietStateRead
+  const renewMs = options.renewMs ?? HOST_LOAD_RENEW_MS
   let stopped = false
   let watcherId: string | null = null
   let pending = false
@@ -163,14 +156,21 @@ export function watchCodevalancheHostLoad(
     const snapshot = parseHostLoadSnapshot(answer.snapshot)
     if (snapshot && (!options.acceptCached || options.acceptCached(snapshot))) listener(snapshot)
   }
+  // One renewal at a time: each one, when due, books the next.
+  let cancelRenewal = () => {}
+  const renewLater = () => {
+    cancelRenewal = schedule(() => {
+      if (stopped) return
+      void lease()
+      renewLater()
+    }, renewMs)
+  }
   void lease()
-  const renew = timers.setInterval(() => {
-    void lease()
-  }, options.renewMs ?? HOST_LOAD_RENEW_MS)
+  renewLater()
   return () => {
     if (stopped) return
     stopped = true
-    timers.clearInterval(renew)
+    cancelRenewal()
     unsubscribe()
     if (watcherId) void bridge.unwatch(watcherId).catch(() => undefined)
   }

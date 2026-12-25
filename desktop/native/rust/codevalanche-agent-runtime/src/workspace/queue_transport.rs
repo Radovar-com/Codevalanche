@@ -65,14 +65,18 @@ pub fn engine_metadata(selected_model_id: Option<&str>, reasoning_effort: &Value
     if !claude_cli_model_id_valid(selected_model_id) {
         return Err(());
     }
-    let Some(selected) = selected_model_id.map(js_trim).filter(|s| !s.is_empty()) else { return Ok(None) };
-    let selection = classify_selection(selected);
-    let provider = match &selection {
-        Selection::Auto => "auto".to_owned(),
-        Selection::Qualified { driver_id, .. } => driver_id.clone(),
+    let selected = selected_model_id.map(js_trim).filter(|s| !s.is_empty());
+    // "Automatic" names the account's agent and no model.
+    let automatic = if selected.is_none() && model_choice["kind"] == "agent_default" { model_choice["driverId"].as_str() } else { None };
+    let selection = selected.map(classify_selection);
+    let provider = match (&selection, automatic) {
+        (None, None) => return Ok(None),
+        (None, Some(driver_id)) => driver_id.to_owned(),
+        (Some(Selection::Auto), _) => "auto".to_owned(),
+        (Some(Selection::Qualified { driver_id, .. }), _) => driver_id.clone(),
         _ => "unknown".to_owned(),
     };
-    let kind = if selection == Selection::Auto {
+    let kind = if selection == Some(Selection::Auto) {
         "auto"
     } else if ["creator-local", "lmstudio", "openai-compatible-local"].contains(&provider.as_str()) {
         "local"
@@ -88,7 +92,9 @@ pub fn engine_metadata(selected_model_id: Option<&str>, reasoning_effort: &Value
         _ => ("unknown", "unknown"),
     };
     let mut out = Map::new();
-    out.insert("selectedModelId".into(), json!(selected));
+    if let Some(selected) = selected {
+        out.insert("selectedModelId".into(), json!(selected));
+    }
     out.insert("source".into(), json!(if source.is_empty() { "unknown" } else { source }));
     if truthy(reasoning_effort) {
         out.insert("reasoningEffort".into(), reasoning_effort.clone());
@@ -186,7 +192,9 @@ pub fn input_body(input: &Value, run_id: &str, request_id: &str) -> Option<Value
     }
     let mut tool = Map::new();
     tool.insert("workspaceRoot".into(), input["workspaceRoot"].clone());
-    tool.insert("selectedModelId".into(), json!(selected.map(js_trim).unwrap_or("")));
+    if selected.is_some() || input["modelChoice"]["kind"] != "agent_default" {
+        tool.insert("selectedModelId".into(), json!(selected.map(js_trim).unwrap_or("")));
+    }
     for key in ["modelChoice", "reasoningEffort", "mode"] {
         if let Some(v) = field(input, key).filter(|v| truthy(v)) {
             tool.insert(key.into(), v.clone());

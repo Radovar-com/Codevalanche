@@ -17,3 +17,14 @@ export function isCodevalancheRealAccountSession(
   }
   return true
 }
+
+/**
+ * The account service's id for a session. `userId` names whose local projects
+ * the session opens, which for an account that took over Guest's is not it.
+ */
+type AccountUserSession = { readonly userId: string; readonly accountUserId?: string }
+export function accountUserIdOf(session: AccountUserSession): string
+export function accountUserIdOf(session: AccountUserSession | null | undefined): string | undefined
+export function accountUserIdOf(session: AccountUserSession | null | undefined): string | undefined {
+  return session?.accountUserId ?? session?.userId
+}

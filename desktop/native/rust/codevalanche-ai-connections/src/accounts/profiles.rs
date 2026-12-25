@@ -5,7 +5,20 @@ use sha2::{Digest, Sha256};
 use std::{
     fs,
     path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
 };
+
+/// How many times this app removed an account or signed one out. An open turn
+/// reads its account from disk a few times a second only; this tells it, at its
+/// next wake, that the account may be gone.
+static WITHDRAWALS: AtomicU64 = AtomicU64::new(0);
+pub fn withdrawals() -> u64 {
+    WITHDRAWALS.load(Ordering::Acquire)
+}
+/// After the removal or the sign-out itself, so that whoever sees it reads the result.
+pub(crate) fn withdrawn() {
+    WITHDRAWALS.fetch_add(1, Ordering::AcqRel);
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Provider {
@@ -74,18 +87,7 @@ pub fn valid_id(id: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
-pub fn plain_path(path: &Path) -> bool {
-    path.is_absolute()
-        && path.ancestors().all(|p| match fs::symlink_metadata(p) {
-            Ok(m) => {
-                if codevalanche_platform::paths::is_reparse(&m) {
-                    return false;
-                }
-                !m.file_type().is_symlink()
-            }
-            Err(e) => e.kind() == std::io::ErrorKind::NotFound,
-        })
-}
+pub use codevalanche_local_ai::executable::plain_path;
 pub fn directory(path: &Path) -> bool {
     plain_path(path) && fs::symlink_metadata(path).is_ok_and(|m| m.is_dir())
 }
@@ -287,6 +289,18 @@ pub(crate) fn inspect_codex_auth(doc: &Value, now_ms: i64) -> Option<Value> {
     )
 }
 pub fn list(ctx: &Context, provider: Provider) -> Vec<Value> {
+    profile_rows(ctx, provider, false)
+}
+
+/// Retain detached identities only for the dispatch guard. If the last
+/// matching profile was removed the guard must still deny it, never fall
+/// through to the primary slot. A live match always takes precedence.
+#[cfg(feature = "local-ai")]
+pub(crate) fn guard_rows(ctx: &Context, provider: Provider) -> Vec<Value> {
+    profile_rows(ctx, provider, true)
+}
+
+fn profile_rows(ctx: &Context, provider: Provider, for_guard: bool) -> Vec<Value> {
     let root = provider.root(ctx);
     if !directory(&root) {
         return Vec::new();
@@ -299,6 +313,24 @@ pub fn list(ctx: &Context, provider: Provider) -> Vec<Value> {
         .filter(|s| valid_id(s))
         .collect();
     entries.sort();
+    #[cfg(feature = "local-ai")]
+    if provider == Provider::Codex {
+        use crate::configured::{identity::Env, managed};
+        let env = Env::new(ctx.env("CODEVALANCHE_DESKTOP_USER_DATA_DIR"));
+        if let Some(policy) = managed::read_policy_for_runs(&env) {
+            let detached = |id: &String| {
+                let key = format!("profile:codex:{id}");
+                policy.iter().any(|row| row.detached && row.source_key == key)
+            };
+            if for_guard {
+                entries.sort_by_key(detached);
+            } else {
+                entries.retain(|id| !detached(id));
+            }
+        }
+    }
+    #[cfg(not(feature = "local-ai"))]
+    let _ = for_guard;
     entries.into_iter().filter_map(|id|{
   let home=root.join(&id);if !directory(&home){return None;}
   let identity=match provider{Provider::Claude=>{let meta=read(&home.join(".claude.json"));meta.and_then(|v|text(&v["oauthAccount"]["emailAddress"])).map(|s|json!({"accountRef":s.to_lowercase()}))},Provider::Codex=>codex_identity(&home,ctx.now_ms)};
@@ -331,7 +363,10 @@ pub fn remove(ctx: &Context, provider: Provider, id: &str) -> bool {
     if !directory(&provider.root(ctx)) || !directory(&path) {
         return false;
     }
-    fs::remove_dir_all(path).is_ok()
+    let removed = fs::remove_dir_all(path).is_ok();
+    // A removal that failed half way may have taken the login all the same.
+    withdrawn();
+    removed
 }
 pub fn alias(ctx: &Context, provider: Provider, id: &str, value: &str) -> bool {
     if !valid_id(id) {

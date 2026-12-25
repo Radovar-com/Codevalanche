@@ -60,9 +60,9 @@ impl TurnTicket {
         gate.moved.notify_all();
     }
 
-    /// The person answered: the turn rejoins at the back of the line and waits
-    /// until it reaches the front (or the ticket is left/dropped) before
-    /// letting its harness resume inference on the single-slot local engine.
+    /// An answered turn still holds its round. Keep the order among turns
+    /// already using this model, ahead of any switch that needs the round
+    /// to be released. Stop can still take the ticket out of the line.
     pub fn rejoin(&self) {
         let gate = gate();
         let mut line = gate.line.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -72,7 +72,9 @@ impl TurnTicket {
             return;
         }
         if !line.queue.iter().any(|(id, _)| *id == self.id) {
-            line.queue.push_back((self.id, self.tag.clone()));
+            let position = line.queue.iter().position(|(_, tag)| tag != &self.tag)
+                .unwrap_or(line.queue.len());
+            line.queue.insert(position, (self.id, self.tag.clone()));
         }
         loop {
             if self.left.load(std::sync::atomic::Ordering::SeqCst) {

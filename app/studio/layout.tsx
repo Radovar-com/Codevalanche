@@ -1,3 +1,11 @@
+import { headers } from "next/headers"
+
+import { readCodevalancheCspNonce } from "@/lib/security/codevalancheCspNonce.ts"
+
+import { buildStudioDurableRendererPreferencesSeedScript } from "@/lib/codevalanche/studio/studioDurableRendererPreferencesSeed.ts"
+import { readStudioAppUiState } from "@/lib/codevalanche/studio/studioUiStateStore.ts"
+import { resolveCodevalancheWorkspaceTenantContext } from "@/lib/codevalanche/workspace/workspaceTenantContext.ts"
+
 import type { ReactNode } from "react"
 import { preload } from "react-dom"
 import { codevalancheShellNotifications } from "@/lib/codevalanche/shellNotifications"
@@ -35,7 +43,7 @@ export default function StudioLayout({ children }: { children: ReactNode }) {
     <>
       {/* The chrome withholds its children while the session loads. Keep this
           script outside it so the initial HTML restores the theme before boot. */}
-      <CodevalancheDurableRendererPreferencesSeed />
+      <StudioPreferencesSeed />
       {/* S4: the overlays travel as their own prop so the chrome can leave them
           out of a bare window (the Computer Use mini-window), where the
           onboarding gate, the quit gate and toasts have no business. */}
@@ -68,4 +76,25 @@ export default function StudioLayout({ children }: { children: ReactNode }) {
       </StudioLayoutChrome>
     </>
   )
+}
+
+// Remain an async child so preloading and the other layout children can start
+// before the store responds. A missing document must not trigger a nonce read.
+async function StudioPreferencesSeed() {
+  const script = await readSeedScript()
+  if (!script) return null
+  const nonce = await readCodevalancheCspNonce()
+  return <CodevalancheDurableRendererPreferencesSeed script={script} nonce={nonce} />
+}
+
+async function readSeedScript(): Promise<string | null> {
+  try {
+    const tenantContext = resolveCodevalancheWorkspaceTenantContext(
+      new Request("http://codevalanche.local/studio", { headers: new Headers(await headers()) }),
+    )
+    const document = await readStudioAppUiState({ tenantId: tenantContext.tenantId, userId: tenantContext.userId })
+    return document ? buildStudioDurableRendererPreferencesSeedScript(document.rendererPreferences) : null
+  } catch {
+    return null
+  }
 }

@@ -24,8 +24,6 @@ export const CODEVALANCHE_DESKTOP_IMPORT_CHATGPT_EXPORT_ENDPOINT = codevalancheR
 
 export const CODEVALANCHE_DESKTOP_IMPORT_CHATGPT_EXPORT_SOURCE_ID = "chatgpt-export"
 
-export const CODEVALANCHE_DESKTOP_IMPORT_HISTORY_LIMIT = 10
-
 export type CodevalancheDesktopImportSource = ImportSourceDetection & {
   manualT3?: boolean
   t3Preview?: string
@@ -386,11 +384,9 @@ export function listCodevalancheDesktopImportHistoryRows(input: {
   history: readonly CodevalancheDesktopImportRunSummary[]
   sources: readonly CodevalancheDesktopImportSource[]
   now: number
-  limit?: number
 }): readonly CodevalancheDesktopImportHistoryRowView[] {
-  const limit = input.limit ?? CODEVALANCHE_DESKTOP_IMPORT_HISTORY_LIMIT
   const labelBySourceId = new Map(input.sources.map((source) => [source.sourceId, source.label]))
-  return sortCodevalancheDesktopImportHistory(input.history).slice(0, limit).map((run) => ({
+  return sortCodevalancheDesktopImportHistory(input.history).map((run) => ({
     id: run.id,
     sourceLabel: labelBySourceId.get(run.sourceId) || codevalancheDesktopImportSourceFallbackLabel(run.sourceId),
     modeLabel: run.mode === "autosync" ? settingsT("settings.import.autoSync") : settingsT("settings.import.manual"),

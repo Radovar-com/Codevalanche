@@ -146,6 +146,13 @@ export function buildCompanionGoalActionBody(raw) {
   switch (raw.action) {
     case "set_goal":
       if (!isText(raw.objective, GOAL_OBJECTIVE_MAX) || !raw.objective.trim()) return refuse("goal_objective_invalid")
+      if (raw.goalId !== undefined || raw.expectedControlRevision !== undefined) {
+        if (typeof raw.goalId !== "string" || !GOAL_ID.test(raw.goalId) || !isCount(raw.expectedControlRevision)) {
+          return refuse("goal_action_invalid")
+        }
+        return { ok: true, body: { action: "set_goal", objective: raw.objective,
+          goalId: raw.goalId, expectedControlRevision: raw.expectedControlRevision } }
+      }
       return { ok: true, body: { action: "set_goal", objective: raw.objective } }
     case "attach_run":
       if (typeof raw.runId !== "string" || !contracts.validateCompanionRunId(raw.runId)

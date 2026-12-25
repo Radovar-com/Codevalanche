@@ -28,10 +28,9 @@ type CodevalanchePullRequestCheckState =
   | "expected"
 
 /**
- * The bucket is the only thing a status pill should read. States are a long,
- * forge-specific enum that grows; buckets are the four answers a human needs.
+ * A neutral conclusion is distinct from a successful check and from a skip.
  */
-export type CodevalanchePullRequestCheckBucket = "passing" | "failing" | "pending" | "skipped"
+export type CodevalanchePullRequestCheckBucket = "passing" | "failing" | "pending" | "skipped" | "neutral"
 
 export type CodevalanchePullRequestCheck = {
   readonly name: string
@@ -43,19 +42,20 @@ export type CodevalanchePullRequestCheck = {
   readonly workflowName: string | null
 }
 
-export type CodevalanchePullRequestChecksRollup =
+type CodevalanchePullRequestChecksRollup =
   | "passing"
   | "failing"
   | "pending"
   | "none"
 
-export type CodevalanchePullRequestChecksSummary = {
+export type CodevalanchePullRequestCheckResults = {
   readonly rollup: CodevalanchePullRequestChecksRollup
   readonly total: number
   readonly passing: number
   readonly failing: number
   readonly pending: number
   readonly skipped: number
+  readonly neutral?: number
   readonly checks: readonly CodevalanchePullRequestCheck[]
 }
 
@@ -84,15 +84,18 @@ export type CodevalanchePullRequestDetail = CodevalanchePullRequestSummary & {
   readonly deletions: number
   readonly changedFiles: number
   readonly commitCount: number
-  readonly checks: CodevalanchePullRequestChecksSummary
+  readonly checks: CodevalanchePullRequestCheckResults
   /** f30: the conversation and inline review comments, as Activity reads them (native route only). */
   readonly reviewComments?: readonly CodevalanchePullRequestComment[]
+  /** Some of them could not be read, so the ones above are not all. */
+  readonly reviewCommentsIncomplete?: boolean
 }
 
 type CodevalanchePullRequestComment = {
   readonly path: string | null
   readonly line: number | null
   readonly body: string
+  readonly createdAt?: string | null
 }
 
 export type CodevalanchePullRequestFileStat = {
@@ -133,7 +136,7 @@ const CHECK_BUCKETS: Readonly<Record<CodevalanchePullRequestCheckState, Codevala
   in_progress: "pending",
   expected: "pending",
   success: "passing",
-  neutral: "passing",
+  neutral: "neutral",
   failure: "failing",
   error: "failing",
   timed_out: "failing",
@@ -151,31 +154,32 @@ const CHECK_BUCKETS: Readonly<Record<CodevalanchePullRequestCheckState, Codevala
 export function codevalanchePullRequestCheckBucket(
   state: CodevalanchePullRequestCheckState,
 ): CodevalanchePullRequestCheckBucket {
-  return CHECK_BUCKETS[state]
+  return Object.prototype.hasOwnProperty.call(CHECK_BUCKETS, state) ? CHECK_BUCKETS[state] : "pending"
 }
 
 export function summarizeCodevalanchePullRequestChecks(
   checks: readonly CodevalanchePullRequestCheck[],
-): CodevalanchePullRequestChecksSummary {
+): CodevalanchePullRequestCheckResults {
   let passing = 0
   let failing = 0
   let pending = 0
   let skipped = 0
+  let neutral = 0
   for (const check of checks) {
-    if (check.bucket === "passing") passing += 1
-    else if (check.bucket === "failing") failing += 1
-    else if (check.bucket === "pending") pending += 1
+    const bucket = codevalanchePullRequestCheckBucket(check.state)
+    if (bucket === "neutral") neutral += 1
+    else if (bucket === "passing") passing += 1
+    else if (bucket === "failing") failing += 1
+    else if (bucket === "pending") pending += 1
     else skipped += 1
   }
   // Failing wins over pending: a run with one red and ten queued is red now,
   // and reporting "pending" would hide a decision the reviewer can already make.
-  const rollup: CodevalanchePullRequestChecksRollup = checks.length === 0
-    ? "none"
-    : failing > 0
-      ? "failing"
-      : pending > 0
-        ? "pending"
-        : "passing"
+  const rollup: CodevalanchePullRequestChecksRollup = failing > 0
+    ? "failing"
+    : pending > 0
+      ? "pending"
+      : passing > 0 ? "passing" : "none"
   return {
     rollup,
     total: checks.length,
@@ -183,6 +187,7 @@ export function summarizeCodevalanchePullRequestChecks(
     failing,
     pending,
     skipped,
+    neutral,
     checks,
   }
 }

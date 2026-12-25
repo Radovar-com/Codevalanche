@@ -18,7 +18,7 @@ const task = {
 }
 
 test("all 17 task intake translations include the review, refusal and return actions", () => {
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 17)
+  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
   for (const tag of CODEVALANCHE_UI_LOCALE_TAGS) {
     const labels = studioTaskIntakeCopy(tag)
     assert.ok(Object.values(labels).every(value => value.trim()), tag)

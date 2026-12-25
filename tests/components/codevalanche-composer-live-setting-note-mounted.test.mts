@@ -11,9 +11,14 @@
  *    room.
  *
  * The container's part (which run is handed the pick, and the note it reports)
- * is unit-tested in tests/settings/codevalanche-live-run-settings.test.mts; here the
- * harness plays it: a permission pick is answered "live", an effort pick
- * "next_turn".
+ * is unit-tested in tests/settings/codevalanche-live-run-settings.test.mts. Here a
+ * permission pick goes through the real handler to the run's permission-mode
+ * route, which the test answers itself, when it chooses: the note waits for the
+ * run's answer and says what that answer was. (Before 23 Dec 2026 nothing
+ * answered the route; the note came from the request failing on an unknown host,
+ * so it appeared after the browser's name lookup, 0.05 s or 2.7 s later, and the
+ * first test read it too early.) An effort pick is answered "next_turn" by the
+ * harness at once.
  */
 import assert from "node:assert/strict"
 import test, { type TestContext } from "node:test"
@@ -94,7 +99,7 @@ const ENTRY = `
           projectSwitchStatus={null} queueBanner={undefined} queuedSteerPanelProps={{}} retainedContextOccupancy={null}
           runPlanHudView={{ visible: false }} selectedChatModelBaseEffortLevels={levels} selectedChatModelEffortLevels={levels}
           selectedChatModelPolicyOption={null} selectedModelReason={null} selectedProjectLabel="Fixture"
-          setComposerTriggerMenu={noop} setFastModeEnabledBindingKey={noop} setIsDraggingFiles={noop} setIsVoiceRecording={noop}
+          setComposerTriggerMenu={noop} setFastModeSelection={noop} setIsDraggingFiles={noop} setIsVoiceRecording={noop}
           setProjectPickerQuery={noop} setSlashCommandActiveIndex={noop} showProjectPicker={false} slashCommandActiveIndex={0}
           slashCommandMenuOpen={false} slashCommandMenuRef={{ current: null }} slashCommandOptions={[]} slashCommandsDisabledReason={null}
           slashCommandNotice={null} slashMenuCommands={[]} studioTranslator={{ t: (key) => key }} sendVoiceModeUtterance={async () => "accepted"}
@@ -114,7 +119,8 @@ function stubs(translator: string) {
       exports.translateCodevalancheStudioMessage = (message) => typeof message === "string" ? message : exports.translateCodevalancheStudio(message.key, message.values);
       exports.createCodevalancheStudioMessage = (key, values) => ({ key, values });
     `,
-    "lib/localization/codevalancheLocalizationRuntime": 'exports.useCodevalancheTextDirection = () => "ltr"; exports.readCodevalancheTextDirection = () => "ltr";',
+    // The composer's add menu reads its Settings words through the runtime snapshot; they are not under test here.
+    "lib/localization/codevalancheLocalizationRuntime": 'exports.useCodevalancheTextDirection = () => "ltr"; exports.readCodevalancheTextDirection = () => "ltr"; exports.getCodevalancheLocalizationSnapshot = () => ({ translator: { t: key => key, formattingLocale: "en" } });',
     "app/studio/_components/CodevalancheStudioCompanionMount": "exports.CodevalancheStudioCompanionMount = () => null;",
     "app/studio/_components/CodevalancheStudioComposerBannerStack": "exports.CodevalancheStudioComposerBannerStack = () => null;",
     "app/studio/_components/CodevalancheStudioChatAttachmentPreviewDialog": "exports.CodevalancheStudioChatAttachmentPreviewDialog = () => null;",
@@ -133,6 +139,34 @@ async function mountRunningComposer(t: TestContext, translator: string) {
     { viewport: { width: 900, height: 760 } })
 }
 
+type MountedPage = Awaited<ReturnType<typeof mountRunningComposer>>["page"]
+const NOTE_SELECTOR = "[data-testid='codevalanche-composer-live-setting-note']"
+
+/** The working run's answer to a permission pick, held until the test releases it. */
+async function holdRunPermissionAnswer(page: MountedPage, applied: "live" | "next_turn"): Promise<() => void> {
+  let release!: () => void
+  const released = new Promise<void>((resolve) => { release = resolve })
+  await page.route("**/api/codevalanche-desktop/agent/runs/run_working/permission-mode", async (route) => {
+    await released
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, applied }) })
+  })
+  return release
+}
+
+async function pickPlanPermission(page: MountedPage) {
+  const permission = page.getByTestId("codevalanche-native-permission-picker")
+  await permission.press("Enter")
+  await page.locator("[data-permission-mode='plan'][role='menuitemradio']").click()
+  await page.getByRole("menu").waitFor({ state: "hidden" })
+}
+
+async function readNoteOnceAnswered(page: MountedPage, release: () => void): Promise<string> {
+  assert.equal(await page.locator(NOTE_SELECTOR).innerText(), "", "nothing is claimed before the run answers")
+  release()
+  await page.waitForFunction((selector) => (document.querySelector(selector)?.textContent ?? "") !== "", NOTE_SELECTOR)
+  return page.locator(NOTE_SELECTOR).innerText()
+}
+
 test("while a run works, the permission and effort pickers are usable and the composer says what happened to each pick", async (t) => {
   const { page } = await mountRunningComposer(t, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB)
   const note = page.getByTestId("codevalanche-composer-live-setting-note")
@@ -146,11 +180,10 @@ test("while a run works, the permission and effort pickers are usable and the co
   assert.equal(await note.evaluate((el) => (el as HTMLElement).offsetHeight), 0)
 
   assert.equal(await permission.isDisabled(), false, "the permission picker is not locked while the agent works")
-  await permission.press("Enter")
-  await page.locator("[data-permission-mode='plan'][role='menuitemradio']").click()
-  await page.getByRole("menu").waitFor({ state: "hidden" })
+  const release = await holdRunPermissionAnswer(page, "next_turn")
+  await pickPlanPermission(page)
   assert.deepEqual(await page.evaluate(() => (window as unknown as { __picks: string[] }).__picks), ["permission plan"])
-  assert.equal(await note.innerText(), "Permission mode applies from your next message")
+  assert.equal(await readNoteOnceAnswered(page, release), "Permission mode applies from your next message")
   assert.equal(await note.getAttribute("data-applied"), "next_turn")
   const placement = await note.evaluate((el) => {
     const row = document.querySelector("[data-testid='codevalanche-composer-run-context-row']") as HTMLElement
@@ -179,10 +212,18 @@ test("the note is the reader's language", async (t) => {
   const permission = page.getByTestId("codevalanche-native-permission-picker")
   await permission.waitFor()
   assert.equal(await permission.isDisabled(), false)
-  await permission.press("Enter")
-  await page.locator("[data-permission-mode='plan'][role='menuitemradio']").click()
-  await page.getByRole("menu").waitFor({ state: "hidden" })
-  assert.equal(await page.getByTestId("codevalanche-composer-live-setting-note").innerText(), "Modul de permisiuni se aplică de la următorul mesaj")
+  const release = await holdRunPermissionAnswer(page, "next_turn")
+  await pickPlanPermission(page)
+  assert.equal(await readNoteOnceAnswered(page, release), "Modul de permisiuni se aplică de la următorul mesaj")
+})
+
+test("a permission the working run confirms says it applies now", async (t) => {
+  const { page } = await mountRunningComposer(t, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB)
+  await page.getByTestId("codevalanche-native-permission-picker").waitFor()
+  const release = await holdRunPermissionAnswer(page, "live")
+  await pickPlanPermission(page)
+  assert.equal(await readNoteOnceAnswered(page, release), "Permission mode applied now")
+  assert.equal(await page.locator(NOTE_SELECTOR).getAttribute("data-applied"), "live")
 })
 
 test("the container's note belongs to the conversation the pick was made in, and expires", async (t) => {

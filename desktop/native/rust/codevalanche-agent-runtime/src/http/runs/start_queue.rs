@@ -54,10 +54,6 @@ fn attachment_id(value: &Value) -> bool {
 /// parameter and execution context are bound by the durable row comparison
 /// (`verify_run_request_against_payload`) rather than re-validated here.
 pub fn parse_queue_request(raw: &Value) -> Option<Value> {
-    parse_queue_request_for(raw,false)
-}
-
-fn parse_queue_request_for(raw: &Value, send: bool) -> Option<Value> {
     let object = raw.as_object()?;
     if object.keys().any(|k| !REQUEST_KEYS.contains(&k.as_str())) {
         return None;
@@ -68,7 +64,7 @@ fn parse_queue_request_for(raw: &Value, send: bool) -> Option<Value> {
     let unique: std::collections::BTreeSet<_> = ids.iter().filter_map(Value::as_str).collect();
     let valid = non_empty("prompt")
         && non_empty("displayPrompt")
-        && (non_empty("modelId") || (send && raw["modelChoice"]["kind"] == "agent_default"
+        && (non_empty("modelId") || (raw["modelChoice"]["kind"] == "agent_default"
             && !crate::workspace::queue_coalesce::payload_blocked(raw)))
         && object.get("submittedAt").is_some_and(super::recovery_attempts::datetime)
         && object.get("mode").and_then(Value::as_str).is_some_and(|m| matches!(m, "write" | "evaluate" | "plan" | "chat"))
@@ -148,7 +144,7 @@ impl RunsService {
     ) -> AgentResult<Option<AgentResponse>> {
         let mismatch = || Some(reply(409, json!({"ok":false,"error":BINDING_MISMATCH}), true));
         let binding = parse_run_binding(workspace.get("queueClaim").unwrap_or(&Value::Null));
-        let request = workspace.get("queueRequest").and_then(|raw|parse_queue_request_for(raw,body.get("send").is_some()));
+        let request = workspace.get("queueRequest").and_then(parse_queue_request);
         let conversation = workspace.get("conversationId").and_then(Value::as_str).unwrap_or("").to_owned();
         let engine = &body["engine"];
         let (Some(binding), Some(request)) = (binding, request) else {
@@ -301,7 +297,7 @@ struct StartVerifier<'a> {
     failure: Mutex<Option<crate::AgentError>>,
 }
 impl StartVerifier<'_> {
-    fn verify(&self) -> AgentResult<bool> {
+    fn verify(&self, automatic: bool) -> AgentResult<bool> {
         let current = self.service.queued_receipt(
             &self.registered.workspace_id,
             &self.registered.workspace_root,
@@ -319,7 +315,12 @@ impl StartVerifier<'_> {
             QueuedReceipt::Missing => {
                 let mut payload = self.payload.clone();
                 payload["serverRunId"] = json!(self.server_run);
-                Ok(match self.service.runtime.admit_owner_queued(self.ctx, &payload) {
+                let admitted = if automatic {
+                    self.service.runtime.admit_automatic_queued(self.ctx, &payload)
+                } else {
+                    self.service.runtime.admit_owner_queued(self.ctx, &payload)
+                };
+                Ok(match admitted {
                     Ok(admission) => admission.run_id == self.server_run,
                     Err(error) if self.payload.get("send").is_some() => return Err(error),
                     Err(_) => false,
@@ -341,11 +342,11 @@ impl QueueRunOwner for StartVerifier<'_> {
     fn recovery_evidence(&self, scope: &Scope<'_>, row: &Value) -> ProjectsResult<ClaimRecoveryEvidence> {
         self.base.recovery_evidence(scope, row)
     }
-    fn verify_start_binding(&self, _: &Scope<'_>, _: &Value, run_id: &str, kind: &str) -> ProjectsResult<bool> {
+    fn verify_start_binding(&self, _: &Scope<'_>, row: &Value, run_id: &str, kind: &str) -> ProjectsResult<bool> {
         if run_id != self.server_run || kind != "desktop_agent" {
             return Ok(false);
         }
-        match self.verify() {
+        match self.verify(crate::workspace::queue::automatic(row)) {
             Ok(verified) => Ok(verified),
             Err(error) => {
                 let message = error.message.clone();
@@ -361,5 +362,11 @@ impl QueueRunOwner for StartVerifier<'_> {
     }
     fn conversation_deleted(&self, scope: &Scope<'_>) -> ProjectsResult<bool> {
         self.base.conversation_deleted(scope)
+    }
+    fn holds_automatic(&self, scope: &Scope<'_>) -> bool {
+        self.base.holds_automatic(scope)
+    }
+    fn take_ended_hold(&self, scope: &Scope<'_>) -> bool {
+        self.base.take_ended_hold(scope)
     }
 }

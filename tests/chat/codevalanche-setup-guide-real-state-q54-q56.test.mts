@@ -113,6 +113,10 @@ test("rows open with a plain title, and the conclusions read as sentences", () =
 
   const sentence = describeCodevalancheOnboardingCheckForScreenReader(privacy, { stepTitle: "Privacy", stateLabel: "Done" })
   assert.match(sentence, /^Privacy\. Done\. You have read what stays on this computer\./)
+  // The measured fact is read as it is: an English lead-in would break every other language.
+  assert.ok(stale.evidenceLine)
+  const measured = describeCodevalancheOnboardingCheckForScreenReader(stale, { stepTitle: "Unelte AI", stateLabel: "De verificat" })
+  assert.ok(measured.endsWith(`${stale.detail} ${stale.evidenceLine}.`), measured)
 
   const row = readFileSync(path.join(ROOT, "app/studio/_components/onboarding/CodevalancheOnboardingCheckRow.tsx"), "utf8")
   assert.match(row, /settingsT\(CODEVALANCHE_ONBOARDING_STEP_TITLE_KEYS\[input\.check\.stepId\]\)/)
@@ -132,7 +136,7 @@ test("every title, state word and new sentence is translated in all 17 Settings 
   ]
   const directory = path.join(ROOT, "lib/localization/bundles")
   const files = readdirSync(directory).filter((name) => name.endsWith("Settings.ts"))
-  assert.equal(files.length, 17)
+  assert.equal(files.length, 18)
   const missing: string[] = []
   for (const file of files) {
     const bundle = await import(pathToFileURL(path.join(directory, file)).href) as Record<string, unknown>

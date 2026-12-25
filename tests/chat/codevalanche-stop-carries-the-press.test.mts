@@ -81,7 +81,15 @@ test("out of time: one silent retry of the SAME request, then the timeout reache
 })
 
 test("a Stop that ran out of time is said in the reader's sentence alone", async () => {
-  const outcome = await stopAgentChatDesktopRun({ runId: "run_1", response: (async () => { throw timeout() })() })
+  const reads: unknown[] = []
+  const outcome = await stopAgentChatDesktopRun({
+    runId: "run_1", response: (async () => { throw timeout() })(),
+    fetchImpl: async (url, init) => {
+      reads.push([url, init?.method])
+      return Response.json({ ok: false, requestId: "read" })
+    },
+  })
+  assert.deepEqual(reads, [[agentMessageRoutes["runs.events"].path("run_1"), "GET"]])
   assert.deepEqual(outcome, { stopped: false, timedOut: true, error: { key: "studio.core.agentBackgroundWorkStoppedUnconfirmed" } })
 })
 
@@ -111,9 +119,15 @@ for (const successorArrives of [false, true]) {
     })
     const calls: Array<{ url: string; method: string | undefined; body: string }> = []
     const cancelPath = agentMessageRoutes["runs.cancel"].path(runId)
+    const resultPath = agentMessageRoutes["runs.events"].path(runId)
+    const reads: unknown[] = []
     t.mock.method(globalThis, "fetch", (url: string, init?: RequestInit) => {
       if (url.startsWith(`${agentMessageRoutes["promptQueue.read"].path(context.workspaceId)}?`)) {
         return Promise.resolve(Response.json({ ok: true, snapshot: { dispatchPaused: true, dispatchPauseReason: "stopped" } }))
+      }
+      if (url === resultPath) {
+        reads.push([calls.length, init?.method, init?.body])
+        return Promise.resolve(Response.json({ ok: true, requestId: "read", runId, state: runningState, events: [] }))
       }
       calls.push({ url, method: init?.method, body: String(init?.body) })
       assert.equal(url, cancelPath)
@@ -138,13 +152,17 @@ for (const successorArrives of [false, true]) {
     })
     const requestId = "req_0123456789ab"
     const pressedAtMs = Date.parse("2026-11-28T08:00:05.250Z")
+    const { readAgentChatPersonStops } = await import("../../app/studio/_components/containers/agentChatReturnedFollowUp.ts")
+    const stopsBefore = readAgentChatPersonStops(context.conversationKey)
     const first = stop.handleStopAgentRun(undefined, { runId, pressedAtMs, requestId })
+    assert.equal(readAgentChatPersonStops(context.conversationKey), stopsBefore + 1, "a message on its way knows of the press before the engine answers")
     assert.equal(calls.length, 1)
     deadlines[0]!.abort(timeout())
     await new Promise(resolve => setImmediate(resolve))
     assert.equal(calls.length, 2)
     deadlines[1]!.abort(timeout())
     await first
+    assert.deepEqual(reads, [[2, "GET", undefined]])
     assert.equal(controller.signal.aborted, false, "both timeouts leave the run attached")
     assert.equal(projected.status, "running")
     assert.deepEqual(calls, Array(2).fill({ url: cancelPath, method: "POST", body: calls[0]!.body }))
@@ -163,6 +181,7 @@ for (const successorArrives of [false, true]) {
     notices[0]!.action?.onClick()
     await new Promise(resolve => setImmediate(resolve))
     assert.deepEqual(calls, Array(successorArrives ? 2 : 3).fill(calls[0]))
+    assert.deepEqual(reads, [[2, "GET", undefined]])
     assert.equal(controller.signal.aborted, !successorArrives, "only the original run's terminal receipt releases that stream")
     assert.equal(successor.signal.aborted, false)
   })

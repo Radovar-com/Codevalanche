@@ -191,7 +191,35 @@ pub fn read_events(
             }
         }
     }
-    Ok(output)
+    Ok(latest(output))
+}
+/// One event per id: the writer tells a launch again when it learns more
+/// (a stopped answer's tokens come after its Stop). The latest line counts, at
+/// the time of the first; a line without counts never takes counts away.
+fn latest(events: Vec<Value>) -> Vec<Value> {
+    let mut output: Vec<Value> = Vec::with_capacity(events.len());
+    let mut places: BTreeMap<String, usize> = BTreeMap::new();
+    for mut event in events {
+        match places.get(event["id"].as_str().unwrap_or("")) {
+            Some(place) => {
+                let before = &mut output[*place];
+                if reported(&event) || !reported(before) {
+                    event["createdAt"] = before["createdAt"].clone();
+                    *before = event;
+                }
+            }
+            None => {
+                places.insert(text(&event, "id"), output.len());
+                output.push(event);
+            }
+        }
+    }
+    output
+}
+/// Whether the agent said how many tokens it used; else the zeros of the line
+/// only mean "not known".
+pub fn reported(event: &Value) -> bool {
+    event["usageStatus"] != "unavailable" && event["tokenCompleteness"] != "none"
 }
 const PROVIDERS: &[&str] = &[
     "openai",
@@ -460,6 +488,18 @@ pub fn handle(input: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn an_answer_told_again_counts_once_with_its_latest_tokens() {
+        let line = |id: &str, at: &str, status: &str, tokens: u64| json!({"id":id,"createdAt":at,"usageStatus":status,"totalTokens":tokens});
+        let read = latest(vec![
+            line("a", "1", "unavailable", 0),
+            line("b", "2", "complete", 5),
+            line("a", "3", "partial_aborted", 90),
+            line("b", "4", "unavailable", 0),
+            line("a", "5", "partial_aborted", 90),
+        ]);
+        assert_eq!(read, vec![line("a", "1", "partial_aborted", 90), line("b", "2", "complete", 5)]);
+    }
     #[test]
     fn invalid_query_is_a_domain_refusal() {
         assert_eq!(

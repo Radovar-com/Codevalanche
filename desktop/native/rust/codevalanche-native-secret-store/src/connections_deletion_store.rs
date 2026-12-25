@@ -1,5 +1,15 @@
 use super::*;
 
+/// A saved key was given to one address. Moving it to another address would send
+/// it to a different service, so the new address needs its own key.
+pub(super) fn saved_key_would_change_address(row: &Value, config: &Value, reference: &Value) -> bool {
+    row["providerId"] == "openai-compatible-cloud"
+        && !reference.is_null()
+        && *reference == row["activation"]["credentialRef"]
+        && normalized_compatible_cloud_run_config(&row["config"]["runConfig"])
+            != normalized_compatible_cloud_run_config(&config["runConfig"])
+}
+
 impl ConnectionStore {
     pub fn validate_unused_deletion_preparation(&self, row: &Value) -> Result<(), &'static str> {
         let pending = &row["pending"];

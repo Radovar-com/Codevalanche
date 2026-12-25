@@ -5,7 +5,7 @@ import { flushStudioPullRequestProposal } from "./studioDurableUiStateClient.ts"
 import type { StudioAction } from "@/app/studio/_state/studioReducer"
 import { CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT,
   type CodevalancheStudioWatcherFixPullRequestDetail } from "@/app/studio/_components/codevalancheStudioActivityGitModel"
-import { consumePendingPullRequestFix } from "@/app/studio/_components/codevalancheStudioPullRequestFixDelivery"
+import { consumePendingPullRequestFix, readPullRequestFixStops } from "@/app/studio/_components/codevalancheStudioPullRequestFixDelivery"
 
 type ComposerDraftPorts = ReturnType<typeof import("./useStudioComposerDraft").useStudioComposerDraft>
 type PullRequestFixPorts = {
@@ -14,6 +14,11 @@ type PullRequestFixPorts = {
   dispatch: (action: StudioAction) => void
   patchActiveComposerDraft: ComposerDraftPorts["patchActiveComposerDraft"]
   chatInputRef: { current: HTMLTextAreaElement | null }
+  isCurrent: boolean
+  modelAuthorityEpoch: string
+  waitForPermission: () => Promise<"admitted" | "unavailable" | "still_checking">
+  submitFix: (prompt: string) => Promise<void>
+  reportFailure: () => void
 }
 
 /** Owns the Activity paste and Watcher submit listeners for the current chat. */
@@ -81,63 +86,62 @@ export function useAgentChatPullRequestFixEvents(ports: PullRequestFixPorts) {
     window.addEventListener(CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, handleActivityPullRequestFix)
     return () => window.removeEventListener(CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, handleActivityPullRequestFix)
   }, [chat.agentPrompt, chatInputRef, dispatch, input.conversationId, input.selectedWorkspace.id, patchActiveComposerDraft])
-  useEffect(() => {
-    function submitFixPrompt(prompt: string, preserveDraft: boolean): boolean {
-      if (!chatInputRef.current?.form) return false
-      const savedDraft = chat.agentPrompt
-      const hadDraft = savedDraft.trim().length > 0
-      if (hadDraft && !preserveDraft) return false
-      dispatch({ type: "chat/setPrompt", prompt })
-      patchActiveComposerDraft({ body: prompt })
-      const frame = window.requestAnimationFrame(() => {
-        pendingFramesRef.current.delete(frame)
-        const textarea = chatInputRef.current
-        if (!textarea) return
-        textarea.value = prompt
-        textarea.focus()
-        textarea.setSelectionRange(prompt.length, prompt.length)
-        textarea.form?.requestSubmit()
-        if (hadDraft && preserveDraft) {
-          const restoreFrame = window.requestAnimationFrame(() => {
-            pendingFramesRef.current.delete(restoreFrame)
-            dispatch({ type: "chat/setPrompt", prompt: savedDraft })
-            patchActiveComposerDraft({ body: savedDraft })
-            const el = chatInputRef.current
-            if (el) {
-              el.value = savedDraft
-            }
-          })
-          pendingFramesRef.current.add(restoreFrame)
-        }
-      })
-      pendingFramesRef.current.add(frame)
-      return true
+  const latest = useRef(ports)
+  useLayoutEffect(() => { latest.current = ports })
+  const { isCurrent, modelAuthorityEpoch } = ports
+  const { conversationId, selectedWorkspace: { id: workspaceId } } = input
+  useLayoutEffect(() => {
+    if (!isCurrent) return
+    let active = true
+    // A fix is a separate turn. The composer and its saved copy stay editable throughout.
+    const stops = () => readPullRequestFixStops(workspaceId, conversationId)
+    async function submit(prompt: string, preserveDraft: boolean, atRequest: number) {
+      if (!active || stops() !== atRequest) return
+      try {
+        const permission = await latest.current.waitForPermission()
+        if (!active || stops() !== atRequest || (!preserveDraft && latest.current.chat.agentPrompt.trim())) return
+        const form = chatInputRef.current?.form
+        if (permission !== "admitted" || !form?.isConnected || form.dataset.pullRequestFixReady !== "true") return latest.current.reportFailure()
+        await latest.current.submitFix(prompt)
+      } catch {
+        if (active) latest.current.reportFailure()
+      }
     }
 
-    // Consume any queued PR fix targeted at this conversation that arrived
-    // while another conversation was open on screen.
-    const queued = consumePendingPullRequestFix(input.selectedWorkspace.id, input.conversationId)
-    if (queued) {
-      submitFixPrompt(queued.prompt, queued.preserveDraft)
-    }
+    // Let the destination commit its restored selection before starting the turn.
+    let frame: number | undefined
+    queueMicrotask(() => {
+      if (!active || !chatInputRef.current?.form) return
+      const queued = consumePendingPullRequestFix(workspaceId, conversationId)
+      if (!queued) return
+      const atRequest = stops()
+      frame = window.requestAnimationFrame(() => {
+        void submit(queued.prompt, queued.preserveDraft, atRequest)
+      })
+    })
 
     function handleWatcherPullRequestFix(event: Event) {
       const detail = (event as CustomEvent<CodevalancheStudioWatcherFixPullRequestDetail>).detail
-      if (detail?.workspaceId !== input.selectedWorkspace.id || typeof detail.prompt !== "string") return
-      if (typeof detail.conversationId !== "string" || detail.conversationId !== input.conversationId) return
+      if (detail?.workspaceId !== workspaceId || typeof detail.prompt !== "string") return
+      if (typeof detail.conversationId !== "string" || detail.conversationId !== conversationId) return
       const prompt = detail.prompt.trim()
       if (!prompt) return
       if (detail.outcome) return
       const preserveDraft = detail.preserveDraft === true
-      if (chat.agentPrompt.trim() && !preserveDraft) {
+      if (latest.current.chat.agentPrompt.trim() && !preserveDraft) {
         detail.outcome = "refused_draft_not_empty"
         return
       }
-      if (!submitFixPrompt(prompt, preserveDraft)) return
+      if (!chatInputRef.current?.form) return
       detail.outcome = "accepted"
+      void submit(prompt, preserveDraft, stops())
     }
 
     window.addEventListener(CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT, handleWatcherPullRequestFix)
-    return () => window.removeEventListener(CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT, handleWatcherPullRequestFix)
-  }, [chat.agentPrompt, chatInputRef, dispatch, input.conversationId, input.selectedWorkspace.id, patchActiveComposerDraft])
+    return () => {
+      active = false
+      if (frame !== undefined) window.cancelAnimationFrame(frame)
+      window.removeEventListener(CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT, handleWatcherPullRequestFix)
+    }
+  }, [chatInputRef, conversationId, isCurrent, modelAuthorityEpoch, workspaceId])
 }

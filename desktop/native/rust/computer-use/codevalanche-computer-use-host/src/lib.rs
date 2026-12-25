@@ -488,7 +488,12 @@ impl<B: ComputerUseBackend> ComputerUseHost<B> {
     pub fn observe(&mut self, session_id: &str) -> Result<Observation, ComputerUseError> {
         self.check_emergency_barrier()?;
         self.revalidate_session(session_id)?;
-        let target = self.session(session_id)?.session.target.clone();
+        // The capture renumbers the live elements before it can fail, so the
+        // previous frame's indices are void from here on.
+        let session = self.session_mut(session_id)?;
+        session.latest_observation_id = None;
+        session.observation_human_epoch = None;
+        let target = session.session.target.clone();
         let human_epoch = self.backend.human_input_epoch();
         let observation = self.capture_observation(&target)?;
         self.check_emergency_barrier()?;
@@ -1054,15 +1059,6 @@ impl<B: ComputerUseBackend> ComputerUseHost<B> {
 #[path = "host_errors.rs"]
 mod host_errors;
 use host_errors::*;
-
-fn current_time_millis() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis()
-        .try_into()
-        .unwrap_or(u64::MAX)
-}
 
 #[cfg(test)]
 #[path = "host_identity_tests.rs"]

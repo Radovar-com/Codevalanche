@@ -54,15 +54,22 @@ fn unsettled(entry: &Value) -> bool {
     matches!(state(entry), "pending" | "uncertain")
 }
 
+/// Its words are in the recipient's own prompt queue ([`handed_over`]), so the
+/// ledger is no longer the only place that has them.
+fn queued(entry: &Value) -> bool {
+    entry["runtimeDelivery"]["via"] == "native_input"
+}
+
 /// `retainAgentCoordinationMessages`: unacknowledged native messages are
-/// kept; new work is refused rather than lost.
+/// kept; new work is refused rather than lost. One the recipient's queue has
+/// is kept as history: 200 answered messages refused every later one.
 pub fn retain(entries: Vec<Value>, max: usize) -> ProjectsResult<Vec<Value>> {
-    let pending: Vec<&Value> = entries.iter().filter(|e| unsettled(e)).collect();
+    let pending: Vec<&Value> = entries.iter().filter(|e| unsettled(e) && !queued(e)).collect();
     if pending.len() > max.min(MAX_PENDING) {
         return Err(ProjectsError::new(500, "coordination_pending_capacity", "coordination_pending_capacity"));
     }
     let slots = max - pending.len();
-    let history: Vec<&Value> = entries.iter().filter(|e| !unsettled(e)).collect();
+    let history: Vec<&Value> = entries.iter().filter(|e| !unsettled(e) || queued(e)).collect();
     let history = if slots > 0 { &history[history.len().saturating_sub(slots)..] } else { &[][..] };
     let kept: std::collections::HashSet<&str> =
         history.iter().chain(pending.iter()).filter_map(|e| e["id"].as_str()).collect();
@@ -216,11 +223,12 @@ pub fn inbox_page(previous: &Value, workspace_id: &str, conversation: &str, run_
         list.sort_by(|a, b| text(&a["createdAt"]).cmp(text(&b["createdAt"])));
         list
     }
-    let pending = oldest(addressed.iter().copied().filter(|e| state(e) == "pending").collect());
+    let pending = oldest(addressed.iter().copied().filter(|e| state(e) == "pending" && !queued(e)).collect());
+    let handed = oldest(addressed.iter().copied().filter(|e| state(e) == "pending" && queued(e)).collect());
     let uncertain = oldest(addressed.iter().copied().filter(|e| state(e) == "uncertain").collect());
     let settled: Vec<&Value> = addressed.iter().copied().filter(|e| !unsettled(e)).collect();
     let history = &settled[settled.len().saturating_sub(30)..];
-    let selected: Vec<&Value> = pending.into_iter().chain(uncertain).chain(history.iter().copied()).take(30).collect();
+    let selected: Vec<&Value> = pending.into_iter().chain(uncertain).chain(handed).chain(history.iter().copied()).take(30).collect();
     let acknowledged: std::collections::HashMap<String, Value> = selected
         .iter()
         .filter(|e| unsettled(e))
@@ -258,6 +266,24 @@ pub fn deliver(ctx: &ProjectsContext, manifest: &Value, input: &Delivery, conver
         Ok((add_entries(&previous, &workspace_id, &delivered)?, ()))
     })?;
     Ok(delivered)
+}
+
+/// The recipient's prompt queue took this message: it stays unread in the inbox
+/// (nothing says the model has seen it), without counting against the capacity.
+pub fn handed_over(ctx: &ProjectsContext, manifest: &Value, message_id: &str, now: &str) -> ProjectsResult<()> {
+    let waits = |e: &Value| e["id"] == message_id && state(e) == "pending" && !queued(e);
+    if !list(ctx, manifest)?.iter().any(waits) {
+        return Ok(());
+    }
+    let workspace_id = manifest["id"].as_str().unwrap_or("").to_owned();
+    ledger::update(ctx, manifest, LEDGER, "workspace.edit", |raw| {
+        let mut document = document(raw, &workspace_id);
+        for entry in document["messages"].as_array_mut().into_iter().flatten().filter(|e| waits(e)) {
+            entry["runtimeDelivery"]["via"] = json!("native_input");
+            entry["runtimeDelivery"]["updatedAt"] = json!(now);
+        }
+        Ok((document, ()))
+    })
 }
 
 /// One inbox page, selected and acknowledged in the same locked write.

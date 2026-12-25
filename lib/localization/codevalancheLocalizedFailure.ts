@@ -25,6 +25,13 @@ const serverReasonKeys = new Map<string, CodevalancheStudioLocaleKey>([
 // text-only readers must give the same remedy, without showing server details.
 const serverCodeKeys = new Map<string, CodevalancheStudioLocaleKey>([
   ["conversation_not_found", "studio.failure.conversationGone"],
+  // A project folder on the network (codevalanche-projects registry.rs).
+  ["network_folder_unsupported", "studio.failure.networkFolder"],
+  // A project's folder that is another one now, or that cannot be linked to it (registry/moved.rs).
+  ["folder_replaced", "studio.failure.folderReplaced"],
+  ["folder_of_other_project", "studio.failure.folderOfOtherProject"],
+  ["folder_busy", "studio.failure.folderBusy"],
+  ["folder_turns_unavailable", "studio.shell.openFolderFailed"],
   ["native_route_unavailable", "studio.failure.serviceUnavailable"],
   ["request_body_too_large", "studio.failure.requestTooLarge"],
   ["session_changed", "studio.failure.sessionChanged"],
@@ -32,6 +39,22 @@ const serverCodeKeys = new Map<string, CodevalancheStudioLocaleKey>([
   ["native_request_timeout", "studio.failure.appBusy"],
   // The missions engine (scheduled tasks, the Coordinator's delegations) is not started yet.
   ["missions_unavailable", "studio.failure.missionsNotReady"],
+  // The phone and web remote bridge: the desktop's session or engine does not answer.
+  ["desktop_session_unavailable", "studio.failure.desktopUnreachable"],
+  ["upstream_unreachable", "studio.failure.desktopUnreachable"],
+  // A route this version does not serve (bridge or automations domain).
+  ["route_not_found", "studio.failure.actionUnsupported"],
+  // Faults the person cannot act on beyond trying again or reopening the app.
+  ["internal_error", "studio.failure.actionFailed"],
+  ["command_id_invalid", "studio.failure.actionFailed"],
+  ["companion_run_start_run_id_missing", "studio.failure.actionFailed"],
+  ["watch_request_invalid", "studio.failure.actionFailed"],
+  // An offline profile export found a deletion record newer than its copy; reopening reconciles it.
+  ["archive_deletions_stale", "studio.failure.actionFailed"],
+  // A replacement, or its undo, whose files do not read back as they were written.
+  ["verification_failed", "studio.failure.actionFailed"],
+  // A project's pass that stopped unexpectedly (`codevalanche-missions` engine/passes.rs); the next pass tries again.
+  ["missions_pass_panicked", "studio.failure.actionFailed"],
 ])
 
 export function readCodevalancheServiceFailureKey(code: unknown): CodevalancheStudioLocaleKey | undefined {

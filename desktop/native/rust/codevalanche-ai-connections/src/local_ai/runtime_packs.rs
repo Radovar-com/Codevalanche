@@ -5,13 +5,26 @@ use codevalanche_engine_control::windows_packs::{ARCH, ARM64, CODEX as CODEX_PAC
 use base64::Engine;
 use sha2::{Digest, Sha256, Sha512};
 use std::{fs, process::Command, sync::atomic::AtomicBool, time::Duration};
+#[path = "../../../codevalanche-local-ai/src/local_ai/runtime_packs/metadata.rs"]
 mod metadata;
+#[path = "../../../codevalanche-local-ai/src/local_ai/runtime_packs/channel.rs"]
 pub(crate) mod channel;
+#[path = "../../../codevalanche-local-ai/src/local_ai/runtime_packs/llama_upgrade.rs"]
 mod llama_upgrade;
 pub(crate) use llama_upgrade::retire_older_llama_payloads;
 use llama_upgrade::restore_previous_llama;
 pub use llama_upgrade::{llama_pointer_is_stale, llama_upgrade_pending, upgrade_stale_llama};
 use metadata::Source;
+#[path = "../../../codevalanche-local-ai/src/local_ai/runtime_packs/codex_trial.rs"]
+mod codex_trial;
+pub use codex_trial::CodexTrialFailure;
+use codex_trial::Trial;
+#[path = "../../../codevalanche-local-ai/src/local_ai/runtime_packs/codex_protocol.rs"]
+mod codex_protocol;
+#[path = "../../../codevalanche-local-ai/src/local_ai/runtime_packs/leftovers.rs"]
+mod leftovers;
+use leftovers::{discard_unfinished_work, verify_archive_bytes};
+pub(super) use leftovers::discard_owned_tree;
 
 pub struct PreparedPack {
     pub descriptor: Value,
@@ -172,7 +185,7 @@ impl RuntimePackService {
             ));
         }
         if id == CODEX_PACK {
-            let active = self.activity.in_use(ctx, "codex").map_err(gate_error)?;
+            let active = self.activity.in_use_for_update(ctx, "codex").map_err(gate_error)?;
             self.gate
                 .with_swap(ctx, "codex", active, || Ok(()))
                 .map_err(gate_error)?;
@@ -255,8 +268,12 @@ impl RuntimePackService {
             }
         }
         let candidate = json!({"format":"codevalanche-runtime-pack-activation/v1","packId":id,"packRevision":prepared.descriptor["packRevision"],"descriptorSha256":digest,"payloadRoot":prepared.payload_root,"activatedAt":crate::qualification::timestamp(ctx.now_ms),"descriptor":prepared.descriptor});
+        // The active version keeps the proof it already has: a new one is two
+        // writes, and a stop between them would leave it unproven at the next start.
+        let proven = previous.as_ref().is_some_and(|old| old["payloadRoot"] == json!(prepared.payload_root))
+            && packs::resolve_active(ctx, id).is_ok();
         let swap = || -> Result<PathBuf, String> {
-            if let Some((bytes, signature)) = &prepared.manifest {
+            if let Some((bytes, signature)) = prepared.manifest.as_ref().filter(|_| !proven) {
                 storage::write_bytes_atomic(
                     &PathBuf::from(format!("{}.manifest.json", prepared.payload_root.display())),
                     bytes.as_bytes(),
@@ -288,9 +305,12 @@ impl RuntimePackService {
             Ok(prepared.payload_root.clone())
         };
         let activated = if id == CODEX_PACK {
-            let active = self.activity.in_use(ctx, "codex").map_err(gate_error)?;
+            let active = self.activity.in_use_for_update(ctx, "codex").map_err(gate_error)?;
             self.gate
-                .with_swap(ctx, "codex", active, swap)
+                .with_swap(ctx, "codex", active, || {
+                    self.activity.release_idle_codex(ctx)?;
+                    swap()
+                })
                 .map_err(gate_error)?
         } else {
             swap().map_err(|code| {
@@ -324,20 +344,6 @@ fn gate_error(code: String) -> LocalError {
     )
 }
 pub struct NativePackPreparer;
-pub(super) fn discard_owned_tree(root: &Path, work: &Path) -> bool {
-    if !root.is_absolute()
-        || !work.is_absolute()
-        || root == work
-        || !root.starts_with(work)
-        || super::guard_store_tree(root, 0).is_err()
-    {
-        return false;
-    }
-    match fs::remove_dir_all(root) {
-        Ok(()) => true,
-        Err(e) => e.kind() == std::io::ErrorKind::NotFound,
-    }
-}
 struct ExtractCleanup(PathBuf, PathBuf);
 impl Drop for ExtractCleanup {
     fn drop(&mut self) {
@@ -507,38 +513,6 @@ pub(super) fn download_archive(
     Ok(destination)
 }
 
-fn verify_archive_bytes(destination: &Path, size: u64, sha256: &str, sha512: &str) -> bool {
-    use std::io::Read;
-    let Ok(mut file) = fs::File::open(destination) else {
-        return false;
-    };
-    let Ok(before) = file.metadata() else {
-        return false;
-    };
-    if before.len() != size {
-        return false;
-    }
-    let mut sha_256 = Sha256::new();
-    let mut sha_512 = Sha512::new();
-    let mut buffer = vec![0u8; 256 * 1024];
-    loop {
-        let Ok(n) = file.read(&mut buffer) else {
-            return false;
-        };
-        if n == 0 {
-            break;
-        }
-        sha_256.update(&buffer[..n]);
-        sha_512.update(&buffer[..n]);
-    }
-    let Ok(after) = file.metadata() else {
-        return false;
-    };
-    before.len() == after.len()
-        && before.modified().ok() == after.modified().ok()
-        && format!("{:x}", sha_256.finalize()) == sha256
-        && base64::engine::general_purpose::STANDARD.encode(sha_512.finalize()) == sha512
-}
 // Settings actions keep their original IDs. Resolve them before applying
 // the approved pack list, so an ARM64 request never fetches an x64 archive.
 fn requested_pack(id: &str, arm64: bool) -> &str {
@@ -552,13 +526,13 @@ fn requested_pack(id: &str, arm64: bool) -> &str {
 fn source(id: &str) -> Source {
     match id {
         "codex-cli-win32-x64" => Source {
-            descriptor: "codex-cli-0.156.1-win32-x64.codevalanche-runtime-pack.json".into(),
-            url: "https://registry.npmjs.org/@openai/codex/-/codex-0.156.1-win32-x64.tgz".into(),
-            size: 158968314,
-            sha256: "306b193cac338678135c126f06af5d155b0846d68de136147db922bb8296478c".into(),
-            sha512: "MJyLxbBs2zzp5kbaR/99Zwe7SmbrwUkveTcT+ayYlO48V0nYh0eU+h2lalBwvC7VJ/ya/bXnUtISJfJKhGCD/g==".into(),
+            descriptor: "codex-cli-0.179.0-win32-x64.codevalanche-runtime-pack.json".into(),
+            url: "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-win32-x64.tgz".into(),
+            size: 171569812,
+            sha256: "af7baa2ba1106e278cb26da29cb6e3f9b7fc8d358e6ed5363aa3a50313889799".into(),
+            sha512: "+5PWoSzczP4pq5IiBTSSyQme0kbpYBRYqKbpZ8lxkH3InEa93WlHhYEAJ/yWem1zE2/YboHeF4hgoSC8Aj+mdg==".into(),
             payload: "package/vendor/x86_64-pc-windows-msvc".into(),
-            archive: "openai-codex-0.156.1-win32-x64.tgz".into(),
+            archive: "openai-codex-0.179.0-win32-x64.tgz".into(),
         },
         "llama-cpp-vulkan-x64" => Source {
             descriptor: "llama-cpp-b12977.codevalanche-runtime-pack.json".into(),
@@ -570,13 +544,13 @@ fn source(id: &str) -> Source {
             archive: "llama-b12977-bin-win-vulkan-x64.zip".into(),
         },
         "codex-cli-win32-arm64" => Source {
-            descriptor: "codex-cli-0.156.1-win32-arm64.codevalanche-runtime-pack.json".into(),
-            url: "https://registry.npmjs.org/@openai/codex/-/codex-0.156.1-win32-arm64.tgz".into(),
-            size: 148430396,
-            sha256: "697f14257965db1f1f13747c7a6b32b6a4e961d741253e74f12f7c02992e3168".into(),
-            sha512: "e5DsyOHlKWulTBz/neIczpcYLQDqtaLtBj2lgncOgeQw5mlAQVZHlGvKsoKVcEPUKLb8opIMJBxXi6cz3JJ4hg==".into(),
+            descriptor: "codex-cli-0.179.0-win32-arm64.codevalanche-runtime-pack.json".into(),
+            url: "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-win32-arm64.tgz".into(),
+            size: 159453228,
+            sha256: "78c8dd03e47f78c1c2dd9009924627018a6eb4d9ba5754e0943cad83e6dcbecd".into(),
+            sha512: "qD1noukqopmXQG7PXztLkEGFQGVZGck+AsR5wOgyzHL3nmSHzTkD58IEh1eFwHCOuj4fYcTdLDno6lqc1d51hQ==".into(),
             payload: "package/vendor/aarch64-pc-windows-msvc".into(),
-            archive: "openai-codex-0.156.1-win32-arm64.tgz".into(),
+            archive: "openai-codex-0.179.0-win32-arm64.tgz".into(),
         },
         "llama-cpp-cpu-arm64" => Source {
             descriptor: "llama-cpp-b12977-arm64.codevalanche-runtime-pack.json".into(),
@@ -599,6 +573,9 @@ impl PackPreparer for NativePackPreparer {
     ) -> Result<PreparedPack, LocalError> {
         let metadata::VerifiedMetadata { source: s, descriptor, manifest, thumbprint } =
             metadata::load(ctx, id, from)?;
+        let work = ctx.user_data.join("runtime-packs/work");
+        let key = s.sha512.replace('+', "-").replace('/', "_");
+        discard_unfinished_work(&work, id, &format!("sha512-{}.part", key.trim_end_matches('=')));
         let destination = ctx
             .user_data
             .join("runtime-packs/payloads")
@@ -625,9 +602,9 @@ impl PackPreparer for NativePackPreparer {
             archive.parent().unwrap(),
         )
         .map_err(|_| pack_error("archive_invalid"))?;
-        let work = ctx.user_data.join("runtime-packs/work");
         let extraction = work
             .join("runtime-pack-extract")
+            .join(id)
             .join(uuid::Uuid::new_v4().to_string());
         fs::create_dir_all(&extraction).map_err(|_| pack_error("extraction_failed"))?;
         let _extraction_cleanup = ExtractCleanup(extraction.clone(), work.clone());
@@ -655,7 +632,7 @@ impl PackPreparer for NativePackPreparer {
                 format!("{}/{}", s.payload, row["file"].as_str().unwrap_or(""))
             });
         }
-        command.env_clear().envs(&ctx.env);
+        command.env_clear().envs(crate::harness_environment::harness_environment(ctx));
         let output = codevalanche_process_supervisor::bounded_probe::run(
             &mut command,
             Duration::from_secs(120),
@@ -686,7 +663,7 @@ impl PackPreparer for NativePackPreparer {
                 return Err(pack_error("payload_invalid"));
             }
         }
-        codevalanche_fs_journal::atomic::move_entry(&extracted, &destination).map_err(|_| pack_error("extraction_failed"))?;
+        codevalanche_fs_atomic::atomic::move_entry(&extracted, &destination).map_err(|_| pack_error("extraction_failed"))?;
         Ok(PreparedPack {
             descriptor,
             payload_root: destination,
@@ -709,7 +686,7 @@ fn check_candidate(
     if id == LLAMA_PACK && descriptor["packRevision"].as_u64().unwrap_or(0) >= 4 {
         return channel::probe(ctx, descriptor, root);
     }
-    canary(ctx, id, descriptor, root)
+    try_candidate(ctx, id, descriptor, root)
 }
 
 pub(super) fn canary_home_matches(observed: &str, expected: &Path) -> bool {
@@ -736,19 +713,30 @@ pub(super) fn canary_home_matches(observed: &str, expected: &Path) -> bool {
         _ => false,
     }
 }
-fn canary(ctx: &Context, id: &str, descriptor: &Value, root: &Path) -> Result<(), LocalError> {
+fn try_candidate(ctx: &Context, id: &str, descriptor: &Value, root: &Path) -> Result<(), LocalError> {
     if id != CODEX_PACK {
         return Ok(());
     }
-    let failed = || {
+    let mut trial = Trial::new(codex_trial::LIMIT);
+    canary(ctx, descriptor, root, &mut trial).map_err(|code| {
+        if let Some(told) = ctx.on_codex_trial_failed {
+            told(&trial.failure(code.clone()));
+        }
+        if codex_trial::ran_out_of_time(&code) {
+            // A program that was only too slow did nothing wrong.
+            return pack_error("canary_timed_out");
+        }
         LocalError::new(
             503,
             "canary_failed",
             "The candidate runtime did not satisfy the disposable-home protocol canary.",
         )
-    };
-    let _payload = packs::lease_payload(descriptor, root).map_err(|_| failed())?;
-    let executable = root.join(descriptor["entrypoint"].as_str().ok_or_else(failed)?);
+    })
+}
+/// Starts the candidate Codex in a home of its own; the error is a fixed code.
+fn canary(ctx: &Context, descriptor: &Value, root: &Path, trial: &mut Trial) -> Result<(), String> {
+    let _payload = packs::lease_payload(descriptor, root).map_err(|_| "payload_unavailable")?;
+    let executable = root.join(descriptor["entrypoint"].as_str().ok_or("descriptor_invalid")?);
     let parent = ctx.user_data.join("runtime-packs/work");
     let canary_root = parent.join(format!("canary-{}", uuid::Uuid::new_v4()));
     let home = canary_root.join("home");
@@ -797,7 +785,7 @@ fn canary(ctx: &Context, id: &str, descriptor: &Value, root: &Path) -> Result<()
         &home.join("AppData/Roaming"),
         &home.join("AppData/Local"),
     ] {
-        fs::create_dir_all(path).map_err(|_| failed())?;
+        fs::create_dir_all(path).map_err(|_| "folder_unavailable")?;
     }
     struct Cleanup(PathBuf, PathBuf);
     impl Drop for Cleanup {
@@ -841,9 +829,8 @@ fn canary(ctx: &Context, id: &str, descriptor: &Value, root: &Path) -> Result<()
         ctx.now_ms,
         Arc::clone(&ctx.transport),
         Arc::clone(&ctx.custody),
-    )
-    .map_err(|_| failed())?;
-    let begun = std::time::Instant::now();
+    )?;
+    trial.start("version");
     let mut command = Command::new(&executable);
     command
         .arg("--version")
@@ -852,70 +839,23 @@ fn canary(ctx: &Context, id: &str, descriptor: &Value, root: &Path) -> Result<()
         .envs(&env);
     let result = codevalanche_process_supervisor::bounded_probe::run(
         &mut command,
-        Duration::from_secs(30),
+        trial.remaining(),
         4096,
         &AtomicBool::new(false),
     )
-    .map_err(|_| failed())?;
-    if !result.success
-        || crate::trim_ecma(&String::from_utf8_lossy(&result.stdout))
-            != format!(
-                "codex-cli {}",
-                descriptor["engineVersion"].as_str().unwrap_or("")
-            )
-    {
-        return Err(failed());
+    .map_err(codex_trial::probe_code)?;
+    if !result.success {
+        return Err("exit_unsuccessful".into());
     }
-    let remaining = Duration::from_secs(30)
-        .saturating_sub(begun.elapsed())
-        .as_millis() as u64;
-    if remaining == 0 {
-        return Err(failed());
-    }
-    let mut session =
-        crate::codex_metadata::MetadataSession::start(&isolated, &executable, &codex, remaining)
-            .map_err(|_| failed())?;
-    let initialized = session.initialize_result();
-    if !["userAgent", "codexHome", "platformFamily", "platformOs"]
-        .iter()
-        .all(|key| initialized[*key].as_str().is_some_and(|s| !s.is_empty()))
-        || !initialized["codexHome"]
-            .as_str()
-            .is_some_and(|home| canary_home_matches(home, &codex))
-    {
-        return Err(failed());
-    }
-    match session.request(
-        "model/list",
-        json!({"limit":100,"cursor":null,"includeHidden":false}),
-    ) {
-        Ok(value) => {
-            let rows = value
-                .as_array()
-                .or_else(|| value["models"].as_array())
-                .or_else(|| value["data"].as_array())
-                .ok_or_else(failed)?;
-            if rows.iter().any(|row| {
-                !row["id"]
-                    .as_str()
-                    .or_else(|| row["model"].as_str())
-                    .is_some_and(|s| !s.is_empty() && s == crate::trim_ecma(s))
-            }) {
-                return Err(failed());
-            }
-            Ok(())
-        }
-        Err(_) => {
-            if session
-                .last_protocol_error_code()
-                .is_some_and(|code| [401, 403].contains(&code))
-            {
-                Ok(())
-            } else {
-                Err(failed())
-            }
-        }
-    }
+    codex_protocol::verify(&isolated, &executable, &codex, descriptor, &result.stdout, trial)
+}
+
+#[cfg(all(test, any(windows, target_os = "linux")))]
+mod codex_engine_update_tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../../tests/local-models/fn2-codex-engine-update.rs"
+    ));
 }
 
 #[cfg(test)]
@@ -974,6 +914,50 @@ mod retire_payload_tests {
         fn available(&self) -> bool { false }
         fn encrypt(&self, _: &str) -> Result<Vec<u8>, String> { Err("no".into()) }
         fn decrypt(&self, _: &[u8]) -> Result<String, String> { Err("no".into()) }
+    }
+
+    #[test]
+    fn codex_activation_rechecks_activity_under_the_exclusive_hold() {
+        struct Prepared;
+        impl PackPreparer for Prepared {
+            fn prepare(&self, ctx: &Context, id: &str, _: Option<&str>) -> Result<PreparedPack, LocalError> {
+                let payload_root = ctx.user_data.join("runtime-packs/payloads/fixture");
+                fs::create_dir_all(&payload_root).unwrap();
+                let bytes = b"synthetic payload";
+                fs::write(payload_root.join("fixture"), bytes).unwrap();
+                let mut descriptor = packs::descriptor(id).unwrap();
+                descriptor["entrypoint"] = json!("fixture");
+                descriptor["payload"] = json!([{
+                    "file":"fixture","sizeBytes":bytes.len(),"sha256":format!("{:x}", Sha256::digest(bytes))
+                }]);
+                Ok(PreparedPack { payload_root, descriptor, manifest: None })
+            }
+        }
+        struct Activity(Arc<UpdateLeaseGate>, Result<bool, String>);
+        impl CliActivity for Activity {
+            fn in_use(&self, ctx: &Context, cli: &str) -> Result<bool, String> {
+                assert_eq!(cli, "codex");
+                if self.0.held(ctx, cli)? { self.1.clone() } else { Ok(false) }
+            }
+        }
+        for (under_hold, refusal) in [
+            (Ok(true), Some("cli_update_cli_in_use")),
+            (Err("cli_update_active_state_unknown".to_owned()), Some("cli_update_active_state_unknown")),
+            (Ok(false), None),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let env = BTreeMap::from([("CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH".into(),
+                dir.path().to_string_lossy().into_owned())]);
+            let ctx = Context::new(dir.path().into(), env, 1_700_000_000_000,
+                Arc::new(OfflineTransport), Arc::new(NoCustody)).unwrap();
+            let gate = Arc::new(UpdateLeaseGate::new());
+            let service = RuntimePackService::with_authorities(Arc::new(Prepared),
+                Arc::new(Activity(gate.clone(), under_hold)), gate.clone(), Arc::new(|| {}));
+            let result = service.install(&ctx, CODEX_PACK, None);
+            assert_eq!(result.as_ref().err().map(|error| error.code.as_str()), refusal);
+            assert_eq!(ctx.user_data.join(format!("runtime-packs/active-{CODEX_PACK}.json")).is_file(), refusal.is_none());
+            assert!(!gate.held(&ctx, "codex").unwrap());
+        }
     }
 
     #[test]
@@ -1190,8 +1174,8 @@ fn arm64_downloads_use_native_archives_and_distinct_descriptors() {
     assert_eq!(requested_pack("llama-cpp-vulkan-x64", false), "llama-cpp-vulkan-x64");
     assert_eq!(requested_pack("unrecognized", true), "unrecognized");
     let codex = source("codex-cli-win32-arm64");
-    assert!(codex.url.ends_with("/codex-0.156.1-win32-arm64.tgz"));
-    assert!(packs::verify_npm_signature("0.156.1-win32-arm64", &codex.sha512, metadata::pinned_npm_signature(true)));
+    assert!(codex.url.ends_with("/codex-0.179.0-win32-arm64.tgz"));
+    assert!(packs::verify_npm_signature("0.179.0-win32-arm64", &codex.sha512, metadata::pinned_npm_signature(true)));
     assert_eq!(codex.payload, "package/vendor/aarch64-pc-windows-msvc");
     let llama = source("llama-cpp-cpu-arm64");
     assert!(llama.url.ends_with("/llama-b12977-bin-win-cpu-arm64.zip"));

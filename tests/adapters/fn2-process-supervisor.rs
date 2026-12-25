@@ -1,15 +1,20 @@
 use super::*;
 use std::{io::{Read,Write},sync::atomic::AtomicBool,time::{Duration,Instant}};
 
+/// The test whose copy plays `probe_fixture` when started with
+/// `FN2_NATIVE_PROBE_FIXTURE` set; every mode shares this one host.
+const FIXTURE_HOST_TEST:&str="bounded_exchange::tests::supervised_input_and_both_output_pipes_are_available_without_argv_secrets";
+
 fn fixture(mode:&str)->Command {
     let mut command=Command::new(std::env::current_exe().unwrap());
-    command.args(["--ignored","--exact","bounded_exchange::tests::probe_fixture","--nocapture"])
+    command.args(["--exact",FIXTURE_HOST_TEST,"--nocapture"])
         .env("FN2_NATIVE_PROBE_FIXTURE",mode);
     command
 }
 
 #[test]
 fn supervised_input_and_both_output_pipes_are_available_without_argv_secrets() {
+    if std::env::var_os("FN2_NATIVE_PROBE_FIXTURE").is_some() { return probe_fixture(); }
     let mut command=fixture("echo");
     let output=run_with_input(&mut command,b"test-token",Duration::from_secs(3),8192,&AtomicBool::new(false)).unwrap();
     assert!(output.success);
@@ -33,8 +38,7 @@ fn combined_pipe_budget_and_pre_cancel_are_enforced() {
     assert_eq!(run_with_input(&mut command,b"token",Duration::from_secs(3),8192,&AtomicBool::new(true)).unwrap_err(),ProbeError::Cancelled);
 }
 
-#[test]
-#[ignore = "Subprocess fixture: executed by the owning native process tests"]
+/// The child's side of each probe, run in the copy of `FIXTURE_HOST_TEST`.
 fn probe_fixture() {
     match std::env::var("FN2_NATIVE_PROBE_FIXTURE").as_deref() {
         Ok("echo")=>{

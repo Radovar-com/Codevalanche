@@ -3,7 +3,7 @@ import { ConversationBackdrop } from "./CodevalancheStudioVisualPicker"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import { CodevalancheRecipeEditor, CodevalancheRecipePinProvider, CodevalancheUseRecipeDialog } from "./CodevalancheRecipes"
 import { useCodevalancheRecipes } from "./useCodevalancheRecipes"
-import { checkRecipePin, isRecipeDraftCurrent, loadRecipes, RecipeError, RECIPE_LIMIT, type Recipe } from "@/lib/recipes/codevalancheRecipes"
+import { checkRecipePin, isRecipeDraftCurrent, RecipeError, RECIPE_LIMIT, type Recipe } from "@/lib/recipes/codevalancheRecipes"
 import { useConnectedServiceConversation } from "./useConnectedServiceConversation"
 import { ConnectedServiceConversation } from "./ConnectedServiceConversation"
 import { connectedServiceCommands } from "./codevalancheConnectedServiceCommands"
@@ -60,11 +60,12 @@ import {
   getChatModelAvailableIntelligence,
   toCodevalancheChatModelPolicyOption,
 } from "@/app/studio/_components/codevalancheChatModelPolicy"
-import { resolveCodevalancheComposerFastModeForModel } from "@/app/studio/_components/codevalancheComposerFastModeBinding"
+import { resolveCodevalancheComposerFastModeForModel, resolveCodevalancheComposerSpeedValue, type CodevalancheComposerSpeedSelection } from "@/app/studio/_components/codevalancheComposerFastModeBinding"
 import {
   recomputeCodevalancheComposerEffortContract,
 } from "@/lib/ai/codevalancheComposerFastModeCapability"
 import { getCodevalancheStudioShownModelBrandDriverId } from "@/app/studio/_components/codevalancheStudioModelPickerGroups"
+import { useCodevalancheStudioMessageReader } from "./codevalancheStudioMessageReach"
 import { useCodevalancheTranscriptWindow } from "@/app/studio/_components/transcript/useCodevalancheTranscriptWindow.ts"
 import { useCodevalancheStudioTranscriptTurnSplit } from "@/app/studio/_components/transcript/useCodevalancheStudioTranscriptTurnSplit.ts"
 import { deriveTranscriptRows, planTranscriptForkPresentation } from "@/app/studio/_components/transcript/timelineRowModel"
@@ -120,6 +121,7 @@ import {
   projectCodevalancheStudioConversationReadModel,
 } from "./containers/codevalancheStudioConversationProjection"
 import { isCodevalancheStudioEarlierSteerSegment } from "./containers/codevalancheStudioSteerSegments"
+import { selectWatchedAnswer } from "./containers/agentChatWatchedAnswer"
 export type { CodevalancheStudioChatModelNotice } from "./codevalancheStudioChatPanelShared"
 export type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
 import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
@@ -179,8 +181,10 @@ function useChatTranscriptProjection(
 
 export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelProps) {
   const recipes = useCodevalancheRecipes()
-  const [recipeUse, setRecipeUse] = useState<{recipe:Recipe;prompt:string;binding:string}|null>(null)
-  const [recipeDraft, setRecipeDraft] = useState<Recipe|null>(null)
+  const [pendingUse, setRecipeUse] = useState<{recipe:Recipe;prompt:string;binding:string;scope:string|null}|null>(null)
+  const [pendingDraft, setRecipeDraft] = useState<{recipe:Recipe;scope:string|null}|null>(null)
+  const recipeUse = pendingUse && recipes.scope && pendingUse.scope === recipes.scope ? pendingUse : null
+  const recipeDraft = pendingDraft && recipes.scope && pendingDraft.scope === recipes.scope ? pendingDraft.recipe : null
   const router = useRouter()
   // The transcript's run-status sentences are PERSISTED English bytes (see
   // lib/localization/codevalancheRunStatusCopy.ts). The reader's language wins
@@ -292,9 +296,12 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     }),
   })
   const attachmentPreviewZoomPercent = Math.round(attachmentPreviewZoom * 100)
+  const watchedId = input.desktopAgentProjection?.runId
+  const watchedText = input.desktopAgentProjection?.assistantMessage
   const visibleLocalEntryCandidates = useMemo(
-    () => input.localEntries.filter(isVisibleStudioChatLocalEntry),
-    [input.localEntries],
+    () => selectWatchedAnswer(input.localEntries, input.conversation?.entries, watchedId, watchedText, isVisibleChatConversationEntry)
+      .filter(isVisibleStudioChatLocalEntry),
+    [input.localEntries, input.conversation?.entries, watchedId, watchedText],
   )
   const pendingPromptEntry = useCodevalancheStudioStablePendingPromptEntry(input, visibleLocalEntryCandidates)
   const {
@@ -370,7 +377,7 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     input.selectedChatModel?.modelChoice?.harnessId ?? null,
   )
   const composerReferenceDeliveryRefusal = composerReferences.length > 0 && !composerReferencesDeliverable
-    ? CODEVALANCHE_STUDIO_COMPOSER_REFERENCE_DELIVERY_REFUSAL
+    ? studioT(CODEVALANCHE_STUDIO_COMPOSER_REFERENCE_DELIVERY_REFUSAL)
     : null
   const composerReferenceBlockingNotice = composerReferenceRefusals.length > 0
     ? formatStudioComposerReferenceRefusalNotice(composerReferenceRefusals)
@@ -427,8 +434,9 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
   const fastModeBindingKey = fastModeAvailability.available ? fastModeAvailability.bindingKey : null
   // Keyed by the binding, so the toggle cannot survive a model or account
   // change: a different key reads as "off" until this binding is turned on.
-  const [fastModeEnabledBindingKey, setFastModeEnabledBindingKey] = useState<string | null>(null)
-  const fastModeEnabled = fastModeBindingKey !== null && fastModeBindingKey === fastModeEnabledBindingKey
+  const [fastModeSelection, setFastModeSelection] = useState<CodevalancheComposerSpeedSelection | null>(null)
+  const fastModeValue = resolveCodevalancheComposerSpeedValue(fastModeAvailability, fastModeSelection)
+  const fastModeEnabled = fastModeValue !== null
   // Enabling Fast recomputes the effort contract from the harness's refreshed
   // declaration; it never intersects or extends the base set locally.
   const selectedChatModelEffortContract = recomputeCodevalancheComposerEffortContract({
@@ -507,6 +515,9 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     hasUnreadHistory: (input.historyOlderRemaining ?? 0) > 0,
     onRevealUnreadHistory: input.onRequestWholeHistory,
   })
+  useCodevalancheStudioMessageReader({ workspaceId: input.selectedWorkspace?.id ?? null, conversationId: input.conversationId ?? null, olderRemaining: input.historyOlderRemaining ?? 0,
+    loading: input.historyLoading === true, incomplete: input.historyIncomplete === true, requestWhole: input.onRequestWholeHistory,
+    messageOfRun: runId => transcriptTurnMessageIds[visibleConversationTurns.findLastIndex(turn => turn.role === "assistant" && turn.runId === runId)] ?? null })
   const { renderedConversationTurns, collapsedConversationTurns } = useCodevalancheStudioTranscriptTurnSplit(visibleConversationTurns, transcriptWindow.window)
   // The mount decision is about what will actually be RENDERED, not about how
   // long the conversation is: with the window in place a long thread mounts the
@@ -604,14 +615,14 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     return block === null ? null : block.kind === "text" ? block.text : studioT(block.key)
   }
   const holdComposerSend = useCodevalancheStudioComposerHeldSend({
-    conversationId: input.conversationId,
+    workspaceId: input.selectedWorkspace?.id ?? null, conversationId: input.conversationId, pendingAttachments: input.pendingAttachments,
     agentPrompt: input.agentPrompt,
     canSubmitPrompt,
     isRunningAgent: input.isRunningAgent,
     isSubmittingPrompt: input.isSubmittingPrompt,
-    composerFormRef,
-    readComposerSubmitBlock,
-    explainComposerSubmitBlock,
+    composerFormRef, readComposerSubmitBlock, explainComposerSubmitBlock,
+    shownChoice: { modelId: input.selectedChatModel?.id ?? input.selectedChatModelId, choice: input.selectedChatRunModelChoice ?? input.selectedChatModel?.modelChoice,
+      effort: input.selectedChatModel ? input.selectedChatModelIntelligence : null, permission: input.nativePermission, noModelOfItsOwn: input.hasNoModelOfItsOwn || isDraftWorkspaceConversationId(input.conversationId) },
     onComposerValidationError: input.onComposerValidationError,
   })
   // Send stays pressable while it can say why it cannot go (no dead control).
@@ -772,10 +783,10 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     dismissedComposerTriggerTokenRef, slashCommandTrigger, setSlashCommandTrigger: setBoundSlashCommandTrigger,
     setSlashCommandActiveIndex, slashCommandAffordance, composerReferencesDeliverable,
     setComposerReferences, invokeHarnessUiCommand, slashMenuCommands,
-    invokeRecipe: (recipe) => setRecipeUse({recipe,prompt:input.chatInputRef.current?.value ?? input.agentPrompt,binding:commandBinding}),
+    invokeRecipe: (recipe) => setRecipeUse({recipe,scope:recipes.scope,prompt:input.chatInputRef.current?.value ?? input.agentPrompt,binding:commandBinding}),
     createRecipe: ({ text, rest }) => {
       if (rest !== (input.chatInputRef.current?.value ?? input.agentPrompt)) input.onChangeAgentPrompt(rest)
-      setRecipeDraft({ id: crypto.randomUUID(), name: "", text })
+      setRecipeDraft({ scope: recipes.scope, recipe: { id: crypto.randomUUID(), name: "", text } })
     },
     isHarnessCommandScopeCurrent: () => currentCommandBindingRef.current === commandBinding,
     acceptsUiCommandArguments: (target) => commandHarnessId === "claude-code" && (target === "model" || target === "effort" || target === "fast"),
@@ -851,7 +862,7 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
     slashCommandMenuOpen, slashCommandMenuRef, setSlashCommandActiveIndex, setSlashCommandTrigger: setBoundSlashCommandTrigger, isNewConversationDraft,
     canSubmitPrompt, canQueuePrompt,
     canSubmitComposerPrompt, explainComposerSubmitBlock, holdComposerSend, composerReadOnlyReason, composerReferenceBlockingNotice, composerAttachmentAffordance, hasUploadingAttachments,
-    fastModeAvailability, fastModeBindingKey, fastModeEnabled, handleAdoptFolder, handleCreateContextWorkspace,
+    fastModeAvailability, fastModeBindingKey, fastModeValue, handleAdoptFolder, handleCreateContextWorkspace,
     composerExecutionContext: projectContextOwner.composerExecutionContext,
     setEnvironmentSelection: projectContextOwner.setEnvironmentSelection,
     selectDraftConversationWorkspace, pendingFolderPath, setPendingFolderPath, previewAttachment, closeAttachmentPreview,
@@ -875,7 +886,7 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
       permission={input.nativePermissionPolicyReady && input.nativePermission ? {harnessId:input.nativePermission.contractId,value:input.nativePermission.value}:undefined}>
     {recipeUse ? <CodevalancheStudioPanelBoundary name="recipe-dialog" resetKey={recipeUse.recipe.id}><CodevalancheUseRecipeDialog key={recipeUse.recipe.id} recipe={recipeUse.recipe} error={recipeUseError} onClose={()=>setRecipeUse(null)} onApply={text=>{
       if(recipeUseError || checkRecipePin(recipeUse.recipe,recipeContext))return
-      if(!isRecipeDraftCurrent(recipeUse.recipe,loadRecipes(window.localStorage,[])))throw new RecipeError("changed")
+      if(!isRecipeDraftCurrent(recipeUse.recipe,recipes.readCurrent()))throw new RecipeError("changed")
       const prompt=recipeUse.prompt
       const trigger=detectCodevalancheStudioSlashCommandTrigger({value:prompt,selectionStart:input.chatInputRef.current?.selectionStart ?? prompt.length,selectionEnd:input.chatInputRef.current?.selectionEnd ?? prompt.length})
       const next=trigger?replaceCodevalancheStudioSlashCommandToken(prompt,trigger,text).value:text
@@ -968,13 +979,13 @@ export function CodevalancheStudioChatPanel(input: CodevalancheStudioChatPanelPr
           activeSlashCommandDescendant, attachmentPreviewZoomPercent, canQueuePrompt, canSubmitPrompt: canPressSend,
           composerAttachmentAffordance, composerBannerStack, composerFooterLayout, composerFormRef, composerReadOnlyReason,
           composerReferenceBlockingNotice, composerReferenceEntries, composerReferencesDeliverable, composerTextareaDisabled, composerTriggerMenu,
-          dismissedComposerTriggerTokenRef, fastModeAvailability, fastModeBindingKey, fastModeEnabled, fileInputRef,
+          dismissedComposerTriggerTokenRef, fastModeAvailability, fastModeBindingKey, fastModeEnabled, fastModeValue, fileInputRef,
           filteredProjectWorkspaces, folderInputRef, followUpNotice, hasComposerBannerStack,
           hasComposerTopChrome, hasGoalCardContent, hasOperationalComposerBanners, isDraggingFiles,
           isIndividualTaskContext, isNewConversationDraft, isVoiceRecording,
           noModelNotice, projectPickerOpen, projectPickerQuery, projectPickerWorkspaces, projectSwitchStatus,
           queueBanner, retainedContextOccupancy, runPlanHudView, conversationTasks, selectedChatModelBaseEffortLevels,
-          selectedChatModelEffortLevels, selectedChatModelPolicyOption, selectedPermissionHarnessId, selectedModelReason: visibleComposerModelReason, selectedProjectLabel, setComposerTriggerMenu, setFastModeEnabledBindingKey, setIsDraggingFiles, setIsVoiceRecording, setProjectPickerQuery, setSlashCommandActiveIndex, showProjectPicker,
+          selectedChatModelEffortLevels, selectedChatModelPolicyOption, selectedPermissionHarnessId, selectedModelReason: visibleComposerModelReason, selectedProjectLabel, setComposerTriggerMenu, setFastModeSelection, setIsDraggingFiles, setIsVoiceRecording, setProjectPickerQuery, setSlashCommandActiveIndex, showProjectPicker,
           slashCommandActiveIndex, slashCommandMenuOpen, slashCommandMenuRef, slashCommandOptions,
           slashCommandsDisabledReason, slashCommandNotice, slashMenuCommands, studioTranslator, sendVoiceModeUtterance, tasksHomeWorkspace,
           voiceDictation, voiceFinishRef, voiceModeOwnerId, voiceModeReplyRef,

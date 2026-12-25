@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button"
 import { useCodevalancheTranscriptDensity } from "@/lib/ui/codevalancheTranscriptDensityPreference"
 import { Spinner } from "@/app/_components/Spinner"
 import type { CodevalancheAgentRunStep } from "@/lib/agent/codevalancheAgentRunSteps"
+import { readCodevalancheRecommendedOption } from "@/lib/agent/codevalancheRecommendedOption"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import {
   claimCodevalancheAgentRunStepsInline,
@@ -40,6 +41,7 @@ import {
   type CodevalancheAgentTurnActivityItem,
   type CodevalancheAgentTurnActivityTimeline,
 } from "./codevalancheAgentTurnActivityModel"
+import { readCodevalancheUserQuestionPrompt } from "./codevalancheUserQuestionPrompt"
 import { isCodevalancheStepSearchHeldOpen, releaseCodevalancheStepSearchFold, useCodevalancheStepSearchTarget } from "./transcript/codevalancheStepSearchReveal.ts"
 
 /**
@@ -437,6 +439,9 @@ function AgentTurnActivityGroupRow({
   )
 }
 
+/** The answer as the card showed it: without the "(Recommended)" an agent writes into an option's label. */
+const shownAnswer = (answer: readonly string[] | null | undefined) => (answer ?? []).map((words) => readCodevalancheRecommendedOption(words).label).join(", ")
+
 /**
  * A question the agent asked through its question tool (Claude Code's
  * AskUserQuestion, Codex's): what it asked and, under it, what was answered
@@ -471,11 +476,11 @@ function AgentTurnQuestionRow({ step, open, onToggle }: { step: CodevalancheAgen
       {!running && questions.length > 0 ? (
         <div className="ml-6 space-y-1 px-2 pb-1" data-testid="codevalanche-agent-turn-question-answers">
           {questions.map((question, index) => (
-            <p key={index} className="min-w-0 truncate text-platform-caption text-[var(--cv-fg-muted)]" title={question.answer?.join(", ") || undefined}>
-              {questions.length > 1 ? <span className="text-[var(--cv-fg-secondary)]">{question.prompt} · </span> : null}
+            <p key={index} className="min-w-0 truncate text-platform-caption text-[var(--cv-fg-muted)]" title={shownAnswer(question.answer) || undefined}>
+              {questions.length > 1 ? <span className="text-[var(--cv-fg-secondary)]">{readCodevalancheUserQuestionPrompt({ prompt: question.prompt, promptCode: "unworded" })} · </span> : null}
               <span data-testid="codevalanche-agent-turn-question-answer" data-answered={question.answer && question.answer.length > 0 ? "true" : "false"}>
                 {question.answer && question.answer.length > 0
-                  ? studioT("studio.activity.turn.answered", { answer: question.answer.join(", ") })
+                  ? studioT("studio.activity.turn.answered", { answer: shownAnswer(question.answer) })
                   : studioT("studio.steps.status.unanswered")}
               </span>
             </p>
@@ -488,14 +493,14 @@ function AgentTurnQuestionRow({ step, open, onToggle }: { step: CodevalancheAgen
             <div className="ml-6 mt-1 mb-1 space-y-2 px-2 py-1" data-testid="codevalanche-agent-turn-question-detail">
               {questions.map((question, index) => (
                 <div key={index} className="min-w-0">
-                  <p className="whitespace-pre-wrap break-words text-platform-caption text-[var(--cv-fg)]">{question.prompt}</p>
+                  <p className="whitespace-pre-wrap break-words text-platform-caption text-[var(--cv-fg)]">{readCodevalancheUserQuestionPrompt({ prompt: question.prompt, promptCode: "unworded" })}</p>
                   <ul className="mt-1 space-y-1">
                     {question.options.map((option, optionIndex) => {
                       const chosen = question.answer?.includes(option) ?? false
                       return (
                         <li key={optionIndex} className="flex min-w-0 items-start gap-2 text-platform-caption text-[var(--cv-fg-muted)]" data-chosen={chosen ? "true" : "false"}>
                           {chosen ? <Check aria-hidden="true" className="mt-0 size-[var(--cv-icon)] shrink-0 text-[var(--cv-fg-secondary)]" /> : <span aria-hidden="true" className="w-3 shrink-0" />}
-                          <span className={`min-w-0 break-words ${chosen ? "text-[var(--cv-fg-secondary)]" : ""}`}>{option}</span>
+                          <span className={`min-w-0 break-words ${chosen ? "text-[var(--cv-fg-secondary)]" : ""}`}>{readCodevalancheRecommendedOption(option).label}</span>
                           {chosen ? <span className="sr-only">{studioT("studio.activity.turn.chosen")}</span> : null}
                         </li>
                       )

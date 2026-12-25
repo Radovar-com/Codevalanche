@@ -305,6 +305,30 @@ fn genuine_background_hold_without_pending_input_still_parks() {
 }
 
 #[test]
+fn a_claude_code_that_only_waits_for_a_background_command_takes_a_picked_mode() {
+    let run = start("background-pick");
+    support::wait_until(|| events(&run).iter().any(|e| e["kind"] == "actor_parked"));
+    let picked_choice = ModelChoice {
+        connection_id: "fixture-account".into(),
+        driver_id: "fixture-driver".into(),
+        model_id: "fixture-model".into(),
+        harness_id: "fixture-harness".into(),
+    };
+    let reply = run.actor.handle.submit(ControlCommand::Permission { picked_choice, mode: "plan".into() }).unwrap();
+    assert_eq!(reply.recv_timeout(Duration::from_secs(5)).unwrap(), ControlReply::Accepted);
+    support::wait_until(|| run.actor.handle.may_be_in_mode(Some("plan")) && !run.actor.handle.may_be_in_mode(None));
+    assert!(finish(&run) == ActorOutcome::Completed);
+}
+
+#[test]
+fn the_actor_hears_the_mode_claude_code_changed_by_itself() {
+    let run = start("own-mode");
+    assert!(finish(&run) == ActorOutcome::Completed);
+    assert!(!run.actor.handle.may_be_in_mode(None));
+    assert!(run.actor.handle.may_be_in_mode(Some("acceptEdits")));
+}
+
+#[test]
 fn a_native_pickup_waits_for_the_corrected_turn_result_before_finalizing() {
     let run = start("background-single-replay");
     wait_initial(&run);

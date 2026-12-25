@@ -8,13 +8,14 @@ import { translateCodevalancheStudio as studioT } from "@/lib/localization/codev
 import { ChatMessage } from "./CodevalancheStudioChatTimeline"
 import { buildChatMessageAttachments } from "./codevalancheStudioChatPanelModel"
 import { STUDIO_ROUND_ICON_BUTTON_CLASS, type CodevalancheStudioQueuedPrompt } from "./codevalancheStudioChatPanelShared"
-import { selectStudioComposerFollowUpListedRows, selectStudioQueuedRowsNotYetInConversation } from "./codevalancheStudioComposerFollowUpQueueModel"
+import { selectStudioQueuedRowsNotYetInConversation } from "./codevalancheStudioComposerFollowUpQueueModel"
 import {
   followCodevalancheStudioFloatingMenuTrigger,
   resolveCodevalancheStudioFloatingMenuPosition,
   type CodevalancheStudioFloatingMenuPosition,
 } from "./codevalancheStudioFloatingMenuGeometry"
 import {
+  discardAgentChatLostFollowUp,
   readAgentChatLostFollowUps,
   sendAgentChatLostFollowUpAgain,
   subscribeAgentChatLostFollowUps,
@@ -58,7 +59,6 @@ export function CodevalancheStudioMidRunMessageFrame(props: {
   transcriptMessageId?: string | null
   onAction?: () => void
   waitingActions?: ReactNode
-  onEdit?: () => void
   menu?: readonly CodevalancheStudioMidRunMenuItem[]
   /** COR-V: the row "See what followed" leads to, stamped for the Windows probe to compare with the row it lands on. */
   continuationTargetId?: string | null
@@ -87,11 +87,6 @@ export function CodevalancheStudioMidRunMessageFrame(props: {
         {actionLabel && props.onAction ? (
           <Button variant="native" size="unstyled" type="button" data-testid="codevalanche-mid-run-message-action" className={META_ACTION_CLASS} onClick={props.onAction}>
             {actionLabel}
-          </Button>
-        ) : null}
-        {presentation.canEdit && props.onEdit && !quiet ? (
-          <Button variant="native" size="unstyled" type="button" data-testid="codevalanche-mid-run-message-edit" className={META_ACTION_CLASS} onClick={props.onEdit}>
-            {studioT("studio.midRun.edit")}
           </Button>
         ) : null}
         {props.waitingActions}
@@ -165,6 +160,7 @@ function MidRunMessageMenu({ items }: { items: readonly CodevalancheStudioMidRun
           ref={menuRef}
           role="menu"
           data-testid="codevalanche-mid-run-message-menu"
+          data-codevalanche-floating-layer="menu"
           className="fixed z-50 w-48 overflow-hidden rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-1 shadow-[var(--shadow-lg)]"
           data-placement={position?.placement}
           style={{ left: position?.left ?? 0, top: position?.top ?? 0, visibility: position ? "visible" : "hidden" }}
@@ -223,7 +219,7 @@ type CodevalancheStudioQueuedMessageBubblesProps = {
   input: CodevalancheStudioChatPanelProps
   chatTranscriptSurfaceId: string
   openAttachmentPreview: (attachment: CodevalancheStudioChatMessageAttachment) => void
-  /** SOL-24n 0026: the conversation's turns; a row whose run's bubble is already there is not drawn twice. */
+  /** The conversation's turns; a row is drawn until its own prompt is one of them. */
   conversationTurns?: Parameters<typeof selectStudioQueuedRowsNotYetInConversation>[1]
 }
 
@@ -244,7 +240,7 @@ export function CodevalancheStudioQueuedMessageBubblesView(
 ) {
   const { input, onSignIn } = props
   const quiet = useContext(CodevalancheStudioMidRunQuietContext)
-  const rows = selectStudioQueuedRowsNotYetInConversation(selectStudioComposerFollowUpListedRows(input.queuedPrompts), props.conversationTurns ?? [])
+  const rows = selectStudioQueuedRowsNotYetInConversation(input.queuedPrompts, props.conversationTurns ?? [])
   if (rows.length === 0) return null
   const waiting = rows.filter((row) => isWaiting(readState(row)))
   const firstHeld = rows.find((row) => readState(row) === "failed" || readState(row) === "paused")
@@ -294,8 +290,10 @@ export function CodevalancheStudioQueuedMessageBubblesView(
           if (input.onDiscardQueuedSteer) menu.push({ id: "discard", label: studioT("studio.core.discardQueuedFollowUpDelivery"), run: () => input.onDiscardQueuedSteer?.(row.id) })
         }
         // Only a confirmed queue row can be reserved. A live Steer never gets these controls.
+        // A held row is changed in its own bubble too. RETIRED HERE: Edit on it opened the row in the
+        // composer, over whatever the person was writing there, words and files.
         const waitingActions = (!quiet || row.queueEditing) && group.length === 1 && row.queueRowId && row.queueRowRevision
-          && (state === "queued" || row.queueEditing) ? input.renderWaitingMessageActions?.(row) : null
+          && (state === "queued" || presentation.canEdit || row.queueEditing) ? input.renderWaitingMessageActions?.(row) : null
         if (presentation.phase === "waiting") position = -1
         if (position > 0 && presentation.action !== "send") menu.push({ id: "make-next", label: studioT("studio.core.makeNext"), run: () => input.onMakeQueuedPromptNext(row.id) })
         if (position >= 0 && position < waiting.length - 1) {
@@ -317,8 +315,7 @@ export function CodevalancheStudioQueuedMessageBubblesView(
             presentation={presentation}
             waitingActions={waitingActions}
             onAction={row.queueEditing ? undefined : onAction}
-            onEdit={waitingActions ? undefined : () => input.onEditQueuedPrompt(row.id)}
-            menu={waitingActions ? undefined : menu}
+            menu={row.queueEditing || (waitingActions && state === "queued") ? undefined : menu}
           >
             <MidRunUserBubble
               input={input}
@@ -419,8 +416,9 @@ export function CodevalancheStudioLostMessageBubbles(props: {
         <CodevalancheStudioMidRunMessageFrame
           key={item.id}
           testId="codevalanche-lost-message"
-          presentation={presentCodevalancheStudioMidRunLost()}
+          presentation={presentCodevalancheStudioMidRunLost(item.send.unconfirmed)}
           onAction={() => { sendAgentChatLostFollowUpAgain(item.id) }}
+          menu={[{ id: "delete", label: studioT("studio.midRun.delete"), run: () => discardAgentChatLostFollowUp(item.id) }]}
         >
           <MidRunUserBubble
             input={input}
@@ -428,7 +426,7 @@ export function CodevalancheStudioLostMessageBubbles(props: {
             openAttachmentPreview={props.openAttachmentPreview}
             id={item.id}
             body={item.words}
-            attachments={[]}
+            attachments={buildChatMessageAttachments({ attachments: [...(item.send.attachments ?? [])], workspaceId: input.selectedWorkspace?.id ?? "" })}
             createdAt={item.createdAt}
           />
         </CodevalancheStudioMidRunMessageFrame>

@@ -33,7 +33,7 @@ sha2 = "0.10"
 url = "2"
 uuid = { version = "1", features = ["v4"] }
 # The canonical durable writers (atomic replace, append-only ledgers).
-codevalanche-fs-journal = { path = "../native/rust/kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../native/rust/codevalanche-fs-journal-atomic" }
 
 # The Objective-C marshalling layer. Target-gated AND optional: cargo must not
 # need these crates to resolve a Windows build of the decision core.

@@ -104,7 +104,7 @@ pub(crate) fn lab() -> Lab {
     let x = head(&main);
     // What the app keeps when it makes the checkout (`create_worktree`, K5.1,
     // RV2 round 3: the project's reference with it).
-    missions.remember_merge_base(WS, &id, wt.to_str().unwrap());
+    missions.remember_merge_base(WS, &id, wt.to_str().unwrap(), None);
     Lab { dir, missions, fake, main, wt, id, x }
 }
 
@@ -118,7 +118,7 @@ pub(crate) fn owner_setup_kept(missions: &Missions, id: &str, wt: &Path) {
         if let Some(entry) = p.settings.agent_merges.get_mut(&key).and_then(Value::as_object_mut) { entry.remove("base"); }
         Ok(())
     }).unwrap();
-    missions.remember_merge_base(WS, id, wt.to_str().unwrap());
+    missions.remember_merge_base(WS, id, wt.to_str().unwrap(), None);
 }
 
 impl Lab {
@@ -227,12 +227,36 @@ fn n10_s1_03_without_held_delivers_clean_tree() {
     assert_eq!(read(&lab.main.join("src/a.rs")), "fn a() { 1 }\nfn b() {}\n");
 }
 
+/// N02: the list grew after the card was drawn; the owner said yes to the one shown.
+#[test]
+fn n02_with_or_without_them_is_only_for_the_list_the_card_showed() {
+    let lab = lab();
+    write(&lab.wt.join(".env"), "STRIPE=1\n");
+    lab.pass();
+    let shown = lab.merge()["heldHash"].as_str().unwrap().to_owned();
+    write_pem_sample(&lab.wt.join("secret.pem"), "PRIVATE KEY", "x", false);
+    crate::tools::call(&lab.missions, WS, "c2", "missions_verify_agent", &args(json!({"agent": lab.id, "outcome": "passed", "note": "Again.", "covers": "The change asked for.", "check": {"kind": "read"}})));
+    let now = lab.merge()["heldHash"].as_str().unwrap().to_owned();
+    assert_ne!(now, shown, "{}", lab.merge());
+    for action in ["merge_with", "merge_without"] {
+        let refused = lab.missions.task_action_intent(WS, &lab.id, None, action, Some(&shown), Some(action)).unwrap_err();
+        assert_eq!(refused.code, "projects_merge_changed");
+    }
+    assert_eq!((lab.state().as_str(), head(&lab.main)), ("held", lab.x.clone()));
+}
+
+// Malformed test files only. Check both an unfinished header and a closed block.
+fn write_pem_sample(path: &Path, label: &str, body: &str, closed: bool) {
+    let end = if closed { format!("-----END {label}-----\n") } else { String::new() };
+    write(path, &format!("-----BEGIN {label}-----\n{body}\n{end}"));
+}
+
 #[test]
 fn n10_s1_04_single_commit_no_agent_history() {
     let lab = lab();
     write(&lab.wt.join("src/a.rs"), "fn a() { 1 }\nfn b() {}\n");
     git(&lab.wt, &["commit", "-q", "-am", "one"]);
-    write(&lab.wt.join("secret.pem"), "-----BEGIN PRIVATE KEY-----\nx\n");
+    write_pem_sample(&lab.wt.join("secret.pem"), "PRIVATE KEY", "x", false);
     git(&lab.wt, &["add", "secret.pem"]);
     git(&lab.wt, &["commit", "-q", "-m", "two"]);
     git(&lab.wt, &["rm", "-q", "secret.pem"]);
@@ -549,7 +573,7 @@ fn n10_s1_22_dirty_over_10_minutes_gives_one_card() {
 #[test]
 fn n10_s1_25_secret_content_in_ordinary_file_is_held() {
     let lab = lab();
-    write(&lab.wt.join("notes.md"), "-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----\n");
+    write_pem_sample(&lab.wt.join("notes.md"), "RSA PRIVATE KEY", "abc", true);
     let mut big = "x".repeat(3 * 1024 * 1024);
     big.push_str(&format!("\ntoken = ghp_{}\n", "a".repeat(36)));
     write(&lab.wt.join("big.txt"), &big);
@@ -646,7 +670,7 @@ fn n10_s1_30_slow_hook_does_not_block_engine() {
     fake.set("run_1", Phase::Finished, "done", 2);
     fake.set("run_2", Phase::Finished, "done", 2);
     missions.tick(WS).unwrap();
-    missions.remember_merge_base(WS, &a, &wt.to_str().unwrap());
+    missions.remember_merge_base(WS, &a, &wt.to_str().unwrap(), None);
     // No identity yet: A waits, and the poll tries again by itself.
     git(&main, &["config", "user.email", ""]);
     write(&wt.join("src/a.rs"), "fn a() { 1 }\nfn b() {}\n");

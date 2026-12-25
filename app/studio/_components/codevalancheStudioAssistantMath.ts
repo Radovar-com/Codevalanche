@@ -13,11 +13,10 @@ type PluggableList = NonNullable<ComponentProps<typeof ReactMarkdown>["remarkPlu
  *
  * remark-math alone would read "costă $5 și $10" as a formula: it pairs any two
  * dollars. So the source first goes through a LENGTH-PRESERVING pre-pass that
- * applies Pandoc's rule -- an opening `$` has a non-space on its right, the
- * closing `$` a non-space on its left and no digit after it, and the NEAREST
- * next dollar must be that closer -- and turns every dollar that is not part
- * of a pair into a private-use placeholder. Code spans and fences are never
- * touched. `\(…\)` and `\[…\]` (outside code) become `$$…$$` of the same
+ * applies spacing rules plus boundaries for suffix prices and variable names.
+ * The nearest dollar must close the pair. Every unpaired dollar becomes a
+ * private-use placeholder. Code spans and fences are never touched.
+ * `\(…\)` and `\[…\]` (outside code) become `$$…$$` of the same
  * length. A last remark pass puts every placeholder back as `$`, and lifts a
  * paragraph that is only one `$$…$$`/`\[…\]` formula to display math.
  * Because lengths never change, every source position the other passes read
@@ -107,9 +106,10 @@ function prepareProse(text: string): { text: string; hasMath: boolean } {
         index = end + 2
         continue
       }
-    } else if (run === 1 && !isSpace(text[index + 1])) {
+    } else if (run === 1 && !isSpace(text[index + 1]) && !/\p{N}/u.test(text[index - 1] ?? "")) {
+      // A suffix price cannot open math. A following variable name cannot close it.
       const end = findClosing(text, index + 1, "$")
-      if (end >= 0 && text[end + 1] !== "$" && !isSpace(text[end - 1]) && !/\d/u.test(text[end + 1] ?? "")) {
+      if (end >= 0 && text[end + 1] !== "$" && !isSpace(text[end - 1]) && !/[A-Za-z_0-9]/u.test(text[end + 1] ?? "")) {
         hasMath = true
         index = end + 1
         continue
@@ -165,6 +165,46 @@ export function prepareCodevalancheAssistantMath(markdown: string): Codevalanche
   flush()
   // No formula anywhere: the answer is parsed exactly as it was written.
   return hasMath ? { markdown: output.join(""), hasMath } : { markdown, hasMath: false }
+}
+
+// The pre-pass cannot know whether indentation opens a block or whether
+// escaped parentheses are part of a URL. Recover those fields from the same
+// parser before the structure and workspace-link passes change positions.
+export function remarkCodevalancheAssistantMathLiterals(
+  this: { parse: (value: string) => unknown },
+  options: { source: string | null },
+) {
+  const source = options.source
+  if (!source || !/\\[([]/u.test(source)) return
+  return (tree: Root) => {
+    const masked = new Map<number, Nodes>()
+    const visit = (root: Root, original: boolean) => {
+      const stack: Nodes[] = [root]
+      while (stack.length) {
+        const node = stack.pop()!
+        if ("children" in node) for (const child of node.children) stack.push(child)
+        const offset = node.position?.start.offset
+        if (offset === undefined) continue
+        if (!original) {
+          if ((node.type === "code" || node.type === "inlineCode") && node.value.includes("$$")
+            || "url" in node && (node.url.includes("$$") || node.title?.includes("$$"))) {
+            masked.set(offset, node)
+          }
+          continue
+        }
+        const target = masked.get(offset)
+        if (!target || target.type !== node.type || target.position?.end.offset !== node.position?.end.offset) continue
+        if ((target.type === "code" || target.type === "inlineCode") && (node.type === "code" || node.type === "inlineCode")) {
+          target.value = node.value
+        } else if ("url" in target && "url" in node) {
+          target.url = node.url
+          target.title = node.title
+        }
+      }
+    }
+    visit(tree, false)
+    if (masked.size) visit(this.parse(source) as Root, true)
+  }
 }
 
 function restoreNode(node: Nodes, source: string): void {

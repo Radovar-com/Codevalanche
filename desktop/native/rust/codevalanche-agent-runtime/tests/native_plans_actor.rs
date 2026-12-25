@@ -34,6 +34,7 @@ fn real_session_private_result_and_native_startup_are_not_journaled() {
                 fork_fallback_tools: vec![],
                 local_prompt_tokens: None,
                 fresh_on_missing: None,
+                follow_default_model: false,
             },
             operation: CodexOperation::Turn,
             known_secrets: vec!["fixture-private-api-key".into()],

@@ -10,6 +10,7 @@ import { ConfirmMorph } from "@/components/ui/confirm-actions"
 import { DisclosureChevron } from "@/components/ui/disclosure-chevron"
 import { Switch } from "@/components/ui/switch"
 import { Card } from "@/components/ui/card"
+import { ErrorState, LoadingState } from "@/components/ui/screen-states"
 import { StatusPill, type StatusTone } from "@/components/ui/status"
 import {
   resolveCodevalancheDesktopAutomationRootRunId,
@@ -33,6 +34,7 @@ import {
   describeCodevalancheStudioAutomationRunFailure,
   formatCodevalancheStudioAutomationRelativeTime,
   type CodevalancheStudioAutomationListItem,
+  type CodevalancheStudioAutomationRead,
 } from "./codevalancheStudioAutomationsData"
 import {
   describeCodevalancheStudioAutomationRunModel,
@@ -40,6 +42,7 @@ import {
   describeCodevalancheStudioAutomationRunTrigger,
   nameCodevalancheStudioAutomationModel,
 } from "./codevalancheStudioAutomationRunLabels"
+import { hideCodevalancheAutomationDecisionLine } from "@/lib/desktop/codevalancheDesktopAutomationDecisionLine"
 import { CodevalancheStudioAutomationError } from "./codevalancheStudioAutomationError"
 
 function outcomePresentation({ outcome, admissionState, recoveryUnconfirmed }: CodevalancheDesktopAutomationRun): StatusTone {
@@ -119,6 +122,9 @@ export function CodevalancheStudioAutomationList(input: {
   expandedOccurrences?: readonly CodevalancheDesktopAutomationOccurrenceEntry[]
   /** The cap both history requests used; a list that reached it may have older entries. */
   expandedHistoryLimit?: number
+  /** The open history's read; without it the entries given are the whole answer. */
+  historyRead?: CodevalancheStudioAutomationRead
+  onRetryHistory?: () => void
   pendingRunId: string | null
   pendingCancelId: string | null
   pendingRetryRunId: string | null
@@ -358,7 +364,13 @@ export function CodevalancheStudioAutomationList(input: {
             <section id={runsPanelId} hidden={!isExpanded} className="mt-3 space-y-1">
             {isExpanded ? (
               <>
-                {history.length === 0 ? (
+                {input.historyRead?.phase === "failed" ? (
+                  <ErrorState testId="automation-history-error" retryLabel={studioT("studio.core.retry")} onRetry={() => input.onRetryHistory?.()}
+                    message={<CodevalancheStudioAutomationError inline message={studioT("studio.remaining.automation.error.historyFailed")} detail={input.historyRead.error} />} />
+                ) : null}
+                {history.length === 0 && input.historyRead?.phase === "loading" ? (
+                  <LoadingState label={studioT("studio.core.loading")} rows={2} testId="automation-history-loading" />
+                ) : history.length === 0 ? input.historyRead?.phase === "failed" ? null : (
                   <BlankSlate size="sm" title={studioT(uiEmptyStateCopy.noAutomationRunsYet)} />
                 ) : history.map((group) => group.kind === "occurrence" ? (
                   <div key={group.key} className="flex min-w-0 flex-wrap items-center gap-2 border-b border-[var(--cv-border-subtle)] py-2 last:border-b-0" data-testid={`automation-occurrence-${group.note.projectionId}`} data-disposition={group.note.disposition}>
@@ -427,7 +439,7 @@ export function CodevalancheStudioAutomationList(input: {
                                 ? studioT("studio.remaining.automation.retrySourceSucceeded")
                                 : run.deliveryResolution === "source_waiting_review"
                                   ? studioT("studio.remaining.automation.retrySourceWaitingReview")
-                                  : run.summary}
+                                  : hideCodevalancheAutomationDecisionLine(run.summary ?? "")}
                             </span>
                           ) : null}
                           {canRetry && !item.running && input.pendingRetryRunId !== run.runId ? (

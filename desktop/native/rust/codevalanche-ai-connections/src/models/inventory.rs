@@ -7,6 +7,12 @@ use std::{
     path::PathBuf,
     sync::{atomic::Ordering, Condvar, Mutex},
 };
+#[path = "inventory/freshness.rs"]
+mod freshness;
+use freshness::update_in_progress;
+// The second component belongs only to the same in-process observation.
+// Some(empty) means we did read an empty list. None conveys no such proof.
+pub(super) type Reading = (Value, Option<Vec<Value>>);
 #[derive(Clone)]
 struct Retry {
     attempt: usize,
@@ -22,6 +28,7 @@ struct Parts {
 #[derive(Clone)]
 struct Entry {
     inventory: Value,
+    plan_rows: Option<Vec<Value>>,
     key: String,
     epoch: u64,
     live: bool,
@@ -30,42 +37,6 @@ struct Entry {
     full_at: i64,
     retry: Option<Retry>,
     parts: Option<Parts>,
-}
-impl Entry {
-    fn retry_due(&self, now: i64) -> bool {
-        self.retry.as_ref().is_some_and(|retry| now >= retry.due)
-    }
-
-    fn full_refresh_due(&self, now: i64) -> bool {
-        now - self.full_at >= 10 * 60_000
-    }
-
-    fn matches_parts(&self, current: &Parts) -> bool {
-        self.parts.as_ref().is_some_and(|old| {
-            old.machine == current.machine && old.credentials == current.credentials
-        })
-    }
-
-    #[cfg(feature = "qualification")]
-    fn reusable_claude_qualification(
-        &self,
-        authority_current: bool,
-        epoch: u64,
-        generation: &str,
-        now: i64,
-        current_parts: impl FnOnce() -> Parts,
-    ) -> Option<&Value> {
-        if !authority_current || !self.live || self.epoch != epoch
-            || self.key != generation || now < self.landed
-            || self.retry_due(now) || self.full_refresh_due(now)
-        {
-            return None;
-        }
-        let row = self.inventory["providers"].as_array()?.iter().find(|row| {
-            row["providerId"] == "anthropic-cli" && row["cli"]["cliId"] == "claude"
-        })?;
-        self.matches_parts(&current_parts()).then(|| &row["cli"])
-    }
 }
 #[derive(Default)]
 struct Cell {
@@ -128,7 +99,7 @@ impl Cache {
     pub fn resolve(&self, service: &ModelsService, ctx: &Context, request: &Request) -> Response {
         let mut steps = Vec::new();
         let response = match self.resolve_inner(service, ctx, request, true, &mut steps) {
-            Ok(inventory) => Response::json(200, json!({"ok":true,"inventory":inventory})),
+            Ok((inventory, _)) => Response::json(200, json!({"ok":true,"inventory":inventory})),
             Err(error) => error,
         };
         with_steps(response, &steps, true)
@@ -138,7 +109,7 @@ impl Cache {
         service: &ModelsService,
         ctx: &Context,
         fresh: bool,
-    ) -> Option<Value> {
+    ) -> Option<Reading> {
         let mut request = Request::new(
             "GET",
             "/api/codevalanche-desktop/providers/inventory",
@@ -156,7 +127,7 @@ impl Cache {
         request: &Request,
         presentation: bool,
         steps: &mut Vec<(&'static str, u64)>,
-    ) -> Result<Value, Response> {
+    ) -> Result<Reading, Response> {
         let fresh = request.query.get("fresh").is_some_and(|v| v == "1");
         let mut joined = false;
         // DRUM-ZI-28n: the slow-answer line names which way a slow reading
@@ -177,17 +148,17 @@ impl Cache {
                             cell.flight = true;
                             self.background(service, ctx, request, epoch, None);
                         }
-                        return Ok(mark(&entry, ctx.now_ms, "startup_cache"));
+                        return Ok((mark(&entry, ctx.now_ms, "startup_cache"), None));
                     }
                     if entry.live
                         && presentation
                         && ctx.now_ms >= entry.landed
                         && ctx.now_ms - entry.landed < 2000
                     {
-                        return Ok(mark(&entry, ctx.now_ms, entry.source));
+                        return Ok((mark(&entry, ctx.now_ms, entry.source), None));
                     }
                     if entry.live && presentation && update_in_progress(ctx) {
-                        return Ok(mark(&entry, ctx.now_ms, "cache"));
+                        return Ok((mark(&entry, ctx.now_ms, "cache"), None));
                     }
                     let retry_due = entry.retry_due(ctx.now_ms);
                     let current_parts = parts(ctx, Some(&entry.inventory));
@@ -198,7 +169,7 @@ impl Cache {
                         if presentation && entry.live && entry.full_refresh_due(ctx.now_ms)
                             && request.headers.get("x-codevalanche-demand").is_some_and(|v| v == "background")
                         {
-                            return Ok(mark(&entry, ctx.now_ms, "cache"));
+                            return Ok((mark(&entry, ctx.now_ms, "cache"), None));
                         }
                         let mut next = entry.clone();
                         next.landed = ctx.now_ms;
@@ -208,7 +179,7 @@ impl Cache {
                             cell.flight = true;
                             self.background(service, ctx, request, epoch, None);
                         }
-                        return Ok(mark(&entry, ctx.now_ms, "cache"));
+                        return Ok((mark(&entry, ctx.now_ms, "cache"), entry.current_plan(ctx.now_ms, epoch)));
                     }
                     if entry
                         .parts
@@ -252,6 +223,7 @@ impl Cache {
                 } else if presentation && epoch == 0 && cell.entry.is_none() {
                     if let Some(inventory) = read_snapshot(ctx) {
                         let entry = Entry {
+                            plan_rows: None,
                             inventory,
                             key: String::new(),
                             epoch,
@@ -268,7 +240,7 @@ impl Cache {
                             cell.flight = true;
                             self.background(service, ctx, request, epoch, None);
                         }
-                        return Ok(response);
+                        return Ok((response, None));
                     }
                 }
             }
@@ -282,7 +254,7 @@ impl Cache {
             }
             if joined {
                 if let Some(entry) = cell.entry.as_ref().filter(|e| e.live && e.epoch == epoch) {
-                    return Ok(mark(entry, ctx.now_ms, "observed"));
+                    return Ok((mark(entry, ctx.now_ms, "observed"), entry.current_plan(ctx.now_ms, epoch)));
                 }
             }
             let previous_retry = cell
@@ -304,14 +276,17 @@ impl Cache {
                     prior = None;
                 }
                 service
-                    .recheck_inventory(ctx, &previous.inventory, &providers, &clis)
+                    .recheck_inventory(
+                        ctx, &previous.inventory, &providers, &clis,
+                        previous.current_plan(ctx.now_ms, epoch),
+                    )
                     .map(Ok)
                     .unwrap_or_else(|| {
                         full_override = None;
-                        service.compute(ctx, request)
+                        service.compute_inventory(ctx, request)
                     })
             } else {
-                service.compute(ctx, request)
+                service.compute_inventory(ctx, request)
             };
             lap(steps, if rechecked && full_override.is_some() { "recheck_changed" } else { "read_all" }, computing);
             self.finish(
@@ -335,13 +310,7 @@ impl Cache {
         previous: Option<Retry>,
     ) {
         let service = service.clone();
-        let context = Context {
-            user_data: ctx.user_data.clone(),
-            env: ctx.env.clone(),
-            now_ms: ctx.now_ms,
-            transport: ctx.transport.clone(),
-            custody: ctx.custody.clone(),
-        };
+        let context = ctx.clone();
         let request = Request {
             method: request.method.clone(),
             path: request.path.clone(),
@@ -351,7 +320,7 @@ impl Cache {
         };
         std::thread::spawn(move || {
             let key = evidence::generation(&context);
-            let inventory = service.compute(&context, &request).ok();
+            let inventory = service.compute_inventory(&context, &request).ok();
             service
                 .inventory_cache
                 .finish(&service, &context, epoch, key, inventory, previous, None);
@@ -363,7 +332,7 @@ impl Cache {
         ctx: &Context,
         epoch: u64,
         key: String,
-        inventory: Option<Value>,
+        inventory: Option<Reading>,
         previous: Option<Retry>,
         full_override: Option<i64>,
     ) {
@@ -373,12 +342,13 @@ impl Cache {
         let mut cells = self.cells.lock().unwrap_or_else(|e| e.into_inner());
         let cell = cells.entry(ctx.user_data.clone()).or_default();
         if current {
-            if let Some(mut inventory) = inventory {
+            if let Some((mut inventory, plan_rows)) = inventory {
                 sanitize(&mut inventory);
                 let retry = plan(&inventory, ctx.now_ms, previous);
                 persist(ctx, &inventory);
                 let input_parts = parts(ctx, Some(&inventory));
                 cell.entry = Some(Entry {
+                    plan_rows,
                     inventory,
                     key,
                     epoch,
@@ -595,20 +565,6 @@ fn parts(ctx: &Context, inventory: Option<&Value>) -> Parts {
         credentials,
     }
 }
-fn update_in_progress(ctx: &Context) -> bool {
-    #[cfg(feature = "qualification")]
-    {
-        let gate = crate::qualification::UpdateLeaseGate::shared();
-        return ["codex", "claude", "gemini", "kimi", "zcode"]
-            .iter()
-            .any(|id| gate.inspect(ctx, id).ok().flatten().is_some());
-    }
-    #[cfg(not(feature = "qualification"))]
-    {
-        let _ = ctx;
-        false
-    }
-}
 fn sanitize(value: &mut Value) {
     match value {
         Value::Object(object) => {
@@ -782,6 +738,9 @@ mod inventory_steps {
     use crate::{Context, Request};
     use serde_json::Value;
     use std::collections::BTreeMap;
+
+    const CACHE_INVENTORY_PATH: &str = "/api/codevalanche-desktop/providers/inventory";
+
     struct Offline;
     impl crate::HttpTransport for Offline {
         fn execute(&self, _: crate::HttpRequest) -> Result<crate::HttpResponse, crate::TransportError> {
@@ -806,6 +765,7 @@ mod inventory_steps {
             credentials: BTreeMap::from([("claude".into(), "current".into())]),
         };
         let mut entry = Entry {
+            plan_rows: None,
             inventory: json!({"providers":[
                 {"providerId":"codex","cli":{"cliId":"codex","state":"ready"}},
                 {"providerId":"anthropic-cli","cli":{"cliId":"claude","state":"unsupported"}},
@@ -851,6 +811,8 @@ mod inventory_steps {
         assert!(read(&entry, true, 3, "catalog", now).is_none());
     }
 
+    include!("inventory/update_lease_tests.rs");
+
     #[test]
     fn idle_subscription_does_not_requalify_an_unchanged_inventory() {
         use super::{Cell, Entry};
@@ -870,6 +832,7 @@ mod inventory_steps {
         let prior = ctx.now_ms - 601_000;
         let inventory = serde_json::json!({"providers":[]});
         let entry = Entry {
+            plan_rows: None,
             parts: Some(super::parts(&ctx, Some(&inventory))),
             inventory,
             key: super::evidence::generation(&ctx),
@@ -881,7 +844,7 @@ mod inventory_steps {
             retry: None,
         };
         cache.cells.lock().unwrap().insert(ctx.user_data.clone(), Cell { entry: Some(entry), flight: false });
-        let mut request = Request::new("GET", "/api/codevalanche-desktop/providers/inventory", Value::Null);
+        let mut request = Request::new("GET", CACHE_INVENTORY_PATH, Value::Null);
         request.headers.insert("x-codevalanche-demand".into(), "background".into());
         assert_eq!(cache.resolve(&service, &ctx, &request).status, 200);
         {
@@ -929,4 +892,34 @@ mod inventory_steps {
         let none = super::with_steps(crate::Response::json(200, Value::Null), &[], true);
         assert!(none.headers.get(super::STEPS_HEADER).is_none(), "a reading from memory adds nothing");
     }
+}
+
+#[cfg(test)]
+#[test]
+fn coding_plan_private_rows_follow_the_live_inventory_but_are_not_in_its_json() {
+    let now = 7001;
+    let rows = vec![json!({"id":"zai-plan:glm-99.712","label":"GLM-99.712 (Coding Plan)"})];
+    let mut entry = Entry {
+        inventory: json!({"providers":[{"providerId":"zai-plan"}]}),
+        plan_rows: Some(rows.clone()),
+        key: "synthetic".into(),
+        epoch: 5,
+        live: true,
+        landed: now - 1,
+        source: "observed",
+        full_at: now - 1,
+        retry: None,
+        parts: None,
+    };
+    assert_eq!(entry.current_plan(now, 5), Some(rows));
+    let public = mark(&entry, now, "cache");
+    assert_eq!(public["providers"], entry.inventory["providers"]);
+    assert!(!public.to_string().contains("99.712"));
+    assert!(entry.current_plan(now, 6).is_none());
+    assert!(entry.current_plan(now - 2, 5).is_none());
+    assert!(entry.current_plan(now + 600_000, 5).is_none());
+    entry.plan_rows = Some(Vec::new());
+    assert_eq!(entry.current_plan(now, 5), Some(vec![]));
+    entry.live = false;
+    assert!(entry.current_plan(now, 5).is_none());
 }

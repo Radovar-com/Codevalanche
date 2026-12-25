@@ -8,12 +8,16 @@ import { HookFixture, find, nodes, settle } from "../_helpers/codevalancheSettin
 import { createCodevalancheTranslator } from "../../lib/localization/codevalancheLocaleMessages.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
 import * as model from "../../app/studio/_components/codevalancheStudioGitPullRequestsModel.ts"
+import { codevalanchePullRequestCheckBucket, summarizeCodevalanchePullRequestChecks, type CodevalanchePullRequestCheck } from "../../lib/codevalanche/workspace/git/prReadModel.ts"
 import { requestCodevalancheWorkspace } from "../../app/studio/_components/codevalancheStudioWorkspaceRequest.ts"
 import { canMergeCodevalancheStudioPullRequest } from "../../app/studio/_components/codevalancheStudioPullRequestActionsModel.ts"
 import { deliverPullRequestFixToConversation } from "../../app/studio/_components/codevalancheStudioPullRequestFixDelivery.ts"
 import { buildShortPullRequestFormDefaults } from "../../app/studio/_components/codevalancheStudioPullRequestFormDefaults.ts"
 import { subscribeToCodevalancheWake } from "../../lib/ui/codevalancheWakeSignal.ts"
+import { describeCodevalancheStudioPullRequestWatch } from "../../app/studio/_components/codevalancheStudioPullRequestWatch.ts"
 import { prefillCodevalancheStudioPullRequestTitle } from "../../app/studio/_components/codevalancheStudioPullRequestTitlePrefill.ts"
+import { codevalancheStudioIgnoredFilesNotice } from "../../app/studio/_components/codevalancheStudioActivityGitModel.ts"
+import { pullRequestFormLeft } from "../../app/studio/_components/useCodevalancheStudioKeptGitText.ts"
 
 const PANEL = "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx"
 const RAW = "fatal: failed /Users/Private/pr.txt token=sk-private-pr-secret\n at GitHub.request (provider.js:12:4)"
@@ -53,8 +57,12 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
   const translator = createCodevalancheTranslator((options.locale ?? "en") as never)
   // 1.1.0 keys the panel's body by workspace (a remount per project); the fixture renders that body.
   const BODY = "CodevalancheStudioGitPullRequestsWorkspacePanel"
+  // The form's typed text lives outside the panel; its own mounted suite is git-panel-kept-text.
+  let typed: unknown
+  const keptText = { get text() { return typed }, keep: (next: (current: unknown) => unknown) => { typed = next(typed) },
+    sending: false, track: (request: Promise<unknown>) => request }
   const h = new HookFixture().load(PANEL, [BODY, ...declarations.filter(name => name !== BODY)], {
-    ...model, studioT: translator.t.bind(translator), useRouter: () => ({ push() {} }),
+    ...model, codevalancheStudioIgnoredFilesNotice, describeCodevalancheStudioPullRequestWatch, studioT: translator.t.bind(translator), useRouter: () => ({ push() {} }),
     Input: "input", Button: "button", LoadingState: "LoadingState", EmptyState: "EmptyState", ErrorState: "ErrorState", Textarea: "textarea", Select: "select", SelectContent: "options", SelectItem: "option", SelectTrigger: "trigger", SelectValue: "value",
     buildCodevalancheStudioActivityPullRequestFixPrompt: () => "fix", buildStudioConversationHref: () => "/studio",
     CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT: "fix", CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT: "watch-fix",
@@ -63,6 +71,7 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
     scopeCodevalancheAgentCopyUrl: (url: string) => url,
     // 27 Nov 2026: the panel asks its workspace routes through this one place (the real module, on the fetch above).
     requestCodevalancheWorkspace,
+    useCodevalancheStudioKeptGitText: () => keptText, pullRequestFormLeft,
     // The new-PR form asks for the last commit subject; the fixture has no history, so the real reader leaves the title empty.
     prefillCodevalancheStudioPullRequestTitle,
     // 1.1.0: the draft toggle is the shared Checkbox, the list read goes through the PR read
@@ -93,6 +102,54 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
   }
 }
 
+function rollup(states: CodevalanchePullRequestCheck["state"][]) {
+  return summarizeCodevalanchePullRequestChecks(states.map((state, index) => ({
+    name: `check-${index}`, state, bucket: codevalanchePullRequestCheckBucket(state),
+    detailsUrl: null, startedAtIso: null, completedAtIso: null, workflowName: null,
+  })))
+}
+
+test("the rollup counts only success and keeps incomplete, failed and skipped results distinct", () => {
+  for (const state of ["neutral", "skipped", "stale"] as const) {
+    const checks = rollup([state])
+    assert.equal(checks.rollup, "none")
+    assert.equal(checks.passing, 0)
+    assert.equal(checks.checks[0].state, state)
+    const mixed = rollup([state, "success"])
+    assert.equal(mixed.rollup, "passing")
+    assert.equal(mixed.passing, 1)
+  }
+  assert.equal(rollup(["success", "expected"]).rollup, "pending")
+  assert.equal(rollup(["success", "not_reported" as CodevalanchePullRequestCheck["state"]]).rollup, "pending")
+  assert.equal(rollup(["cancelled", "queued", "success"]).rollup, "failing")
+})
+
+test("the rollup pill stays neutral until a check passes, even with an older green summary", async () => {
+  const cases = [
+    [rollup([]), "neutral", "No checks"],
+    [rollup(["skipped", "stale"]), "neutral", "Skipped 1 · Stale 1"],
+    [rollup(["neutral"]), "neutral", "Neutral 1"],
+    [{ ...rollup(["skipped", "neutral"]), rollup: "passing", passing: 1 }, "neutral", "Skipped 1 · Neutral 1"],
+    [{ ...rollup(["success", "failure"]), rollup: "passing", failing: 0 }, "danger", "1 failing / 2"],
+    [{ ...rollup(["success", "queued"]), rollup: "passing", pending: 0 }, "warning", "1 pending / 2"],
+    [{ ...rollup(["success"]), total: 2 }, "warning", "1 pending / 2"],
+    [rollup(["skipped", "in_progress"]), "warning", "1 pending / 2"],
+    [rollup(["success", "cancelled"]), "danger", "1 failing / 2"],
+    [rollup(["success", "neutral", "skipped"]), "success", "1 passing / 3"],
+  ] as const
+  for (const [checks, tone, label] of cases) {
+    const f = await fixture(url => url.endsWith("/pull-requests/17") ? Response.json({ ok: true, pullRequest: { ...detail, checks } }) : null)
+    try {
+      await f.open()
+      const pill = byId(f.h, "git-pull-request-checks")
+      assert.equal(pill.props.tone, tone, label)
+      const state = { warning: "pending", neutral: "neutral", success: "passing", danger: "failing" }[tone]
+      assert.equal(pill.props["data-tone"], state, label)
+      assert.equal(textOf(pill).trim(), label)
+    } finally { f.cleanup() }
+  }
+})
+
 test("list refusal never renders the provider's arbitrary error or detail", async () => {
   const f = await fixture(url => url.includes("?state=open") ? Response.json({ ok: false, code: "raw_unknown", error: RAW, detail: RAW }, { status: 502 }) : null)
   try { safe(textOf(byId(f.h, "git-pull-requests-refusal")), "CV-PR-001") } finally { f.cleanup() }
@@ -107,6 +164,17 @@ test("detail request refusal and transport failure use the detail recovery messa
     })
     try { await f.open(); safe(textOf(byId(f.h, "git-pull-request-detail-error")), "CV-PR-002") } finally { f.cleanup() }
   }
+})
+
+test("a pull request stopped by ignored files names them and says what to do", async () => {
+  const f = await fixture((url, init) => init?.method === "POST" && url.endsWith("/pull-requests")
+    ? Response.json({ ok: false, code: "ignored_files_in_the_way", error: RAW, files: ["local.env"] }, { status: 409 }) : null)
+  try {
+    byId(f.h, "git-pull-request-create-open").props.onClick(); f.h.render(); await f.settle()
+    byId(f.h, "git-pull-request-create").props.onSubmit({ preventDefault() {} }); await f.settle()
+    assert.equal(textOf(byId(f.h, "git-pull-request-create-error")).trim(), codevalancheStudioIgnoredFilesNotice(["local.env"]))
+    assert.match(textOf(byId(f.h, "git-pull-request-create-error")), /local\.env/u)
+  } finally { f.cleanup() }
 })
 
 test("create refusal keeps the publication receipt but hides raw warnings and rollback errors", async () => {
@@ -238,7 +306,7 @@ test("PR editor, watch and preference text cover each language without falling b
     "studio.git.watchFixPending", "studio.git.watchFixWaitingConversation", "studio.git.openFixConversation",
     "studio.git.watchFixBlockedByDraft", "studio.git.watchConversationOpenFailed", "studio.git.watchReason.fix_already_requested"]
   const english = createCodevalancheTranslator("en")
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 17)
+  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const translator = createCodevalancheTranslator(locale)
     for (const key of keys) {

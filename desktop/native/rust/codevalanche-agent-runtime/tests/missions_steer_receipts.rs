@@ -70,6 +70,16 @@ fn shell_binding_reads_an_actual_reopened_refused_native_receipt() {
 fn shell_binding_keeps_an_actual_reopened_dispatching_receipt_unknown() {
     receipt_case("dispatching", SteerOutcome::Unknown);
 }
+#[test]
+fn shell_binding_reads_no_receipt_as_never_sent_only_when_asked_and_asking_sends_nothing() {
+    let (_temp, runtime, ctx, id, _log) = support::execution_fixture(Arc::new(support::ParkedActor), false);
+    let ask = json!({"messageId":"correction_2","message":"Use blue.","action":"reconcile"});
+    let answer = runtime.steer(&ctx, &id, &ask).unwrap();
+    assert_eq!((&answer["status"], &answer["reason"]), (&json!("unknown"), &json!("steer_receipt_missing")));
+    assert_eq!(binding::classify(Ok(answer)), SteerOutcome::NotSent);
+    let again = runtime.steer(&ctx, &id, &ask).unwrap();
+    assert_eq!(again["reason"], "steer_receipt_missing", "a question never writes a receipt");
+}
 
 use codevalanche_agent_runtime::AgentContext;
 use codevalanche_missions::{

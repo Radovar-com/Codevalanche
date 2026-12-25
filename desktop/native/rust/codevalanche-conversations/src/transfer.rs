@@ -1,5 +1,5 @@
 use crate::{
-    conversations,
+    conversations, copies,
     http::{Request, Response},
     messages, projection,
     routes::{MatchedRoute, RouteId, TRANSFER_JSON_BYTES},
@@ -167,14 +167,14 @@ fn export(ctx: &Context, wid: &str, cid: &str, services: &dyn NativeServices) ->
             };
             Some(TransferMessage {
                 role: role.into(),
-                title: entry.title,
-                body: entry.body,
+                title: copies::wide(&entry.title),
+                body: copies::wide(&entry.body),
                 created_at: entry.created_at,
             })
         })
         .collect();
     let file = Archive::create(Transcript {
-        title: conversation.title,
+        title: copies::wide(&conversation.title).slice(0, 120),
         messages: rows,
     })?;
     let bytes = serde_json::to_vec(&file)?;

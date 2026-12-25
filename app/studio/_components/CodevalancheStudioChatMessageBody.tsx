@@ -1,6 +1,7 @@
 "use client"
 
-import { createContext, Fragment, memo, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
+import { createContext, Fragment, memo, useContext, useEffect, useLayoutEffect, useMemo, useState, type ComponentProps, type MouseEvent as ReactMouseEvent, type ReactNode } from "react"
+import { AssistantMarkdownBoundary } from "./CodevalancheStudioAssistantMarkdownBoundary"
 import Link from "next/link"
 import { CodevalancheStudioAssistantMessageSurface, CodevalancheStudioAssistantParagraph } from "./CodevalancheStudioChatMessageView"
 import { FileText, Quote } from "@/components/ui/icons"
@@ -56,7 +57,7 @@ import { remarkCodevalancheAssistantFenceCompletion } from "./codevalancheStudio
 import { CodevalancheStudioAssistantCodeFrame } from "./CodevalancheStudioAssistantCodeFrame"
 import { createCodevalancheCodeHighlighter, hasCodevalancheAnsiEscapes, stripCodevalancheAnsiEscapes, type CodevalancheCodeHighlighter } from "./codevalancheStudioAssistantCodeHighlight"
 import { CodevalancheStudioAssistantLinkGlyph, resolveAssistantLinkLine } from "./CodevalancheStudioAssistantLinkDecor"
-import { prepareCodevalancheAssistantMath, remarkCodevalancheAssistantMathRestore, useCodevalancheAssistantMathPlugins } from "./codevalancheStudioAssistantMath"
+import { prepareCodevalancheAssistantMath, remarkCodevalancheAssistantMathLiterals, remarkCodevalancheAssistantMathRestore, useCodevalancheAssistantMathPlugins } from "./codevalancheStudioAssistantMath"
 import { ChatMessageStatusRow, UserMessageAttachmentImageCard } from "./CodevalancheStudioAssistantBlocks"
 import { isAssistantDocumentLink } from "./CodevalancheStudioChangedFilesCard"
 import {
@@ -285,25 +286,7 @@ function RichAssistantMessageBody(input: CodevalancheStudioAssistantMessageBodyP
     )
     setPendingQuote(built.ok ? built.reference : null)
   }
-  // Render every received snapshot immediately. React may coalesce expensive
-  // markdown work under input pressure, but there is no artificial reveal queue.
-  const streamedBody = useCodevalancheStudioSmoothStreamedText({
-    text: input.body,
-    isStreaming: input.isStreaming,
-    resetKey: input.messageId,
-  })
-  const deferredBody = useDeferredValue(streamedBody)
-  // A terminal message bypasses BOTH the cadence and the deferral in the same
-  // render it arrives. useDeferredValue can hand back the previous render's
-  // value for one pass, which would show a completed or failed message with its
-  // last few characters still missing — so the terminal path never reads it.
-  //
-  // While streaming, the deferred value is still only usable if it is a prefix
-  // of the current body: that value belongs to whatever body was rendered when
-  // it was captured, which is a different message if this slot was reused.
-  const safeBody = input.isStreaming
-    ? (input.body.startsWith(deferredBody) ? deferredBody : streamedBody)
-    : input.body
+  const safeBody = useCodevalancheStudioSmoothStreamedText({ text: input.body, isStreaming: input.isStreaming })
   const displayBody = useMemo(
     () => projectAssistantMessageBodyForDisplay(safeBody, {
       streaming: input.isStreaming,
@@ -342,7 +325,7 @@ function RichAssistantMessageBody(input: CodevalancheStudioAssistantMessageBodyP
     if (cachedGfmRemarkPlugins) return
     let active = true
     void import("remark-gfm").then((mod) => {
-      cachedGfmRemarkPlugins = [mod.default]
+      cachedGfmRemarkPlugins = [[mod.default, { singleTilde: false }]]
       if (active) {
         setRemarkPlugins(cachedGfmRemarkPlugins)
       }
@@ -376,8 +359,10 @@ function RichAssistantMessageBody(input: CodevalancheStudioAssistantMessageBodyP
       ) : (
         <AssistantLinkRouteContext.Provider value={linkRoute}>
           {/* Maintainer, 5 Dec 2026: an answer is its words, like Claude Code and Codex -- no Full/Summary toggle, no Export menu. */}
-          <AssistantMarkdown markdown={displayBody} remarkPlugins={remarkPlugins} proseOptions={proseOptions} streaming={Boolean(input.isStreaming)}
-            anchorPrefix={`cv-${input.messageId.replace(/[^\w-]/gu, "")}-`} />
+          <AssistantMarkdownBoundary key={input.messageId} text={displayBody}>
+            <AssistantMarkdown markdown={displayBody} remarkPlugins={remarkPlugins} proseOptions={proseOptions} streaming={Boolean(input.isStreaming)}
+              anchorPrefix={`cv-${input.messageId.replace(/[^\w-]/gu, "")}-`} />
+          </AssistantMarkdownBoundary>
         </AssistantLinkRouteContext.Provider>
       )}
       {input.onQuoteSelection && pendingQuote && pendingQuoteIsAccurate ? (
@@ -441,11 +426,11 @@ export function resolveAssistantWorkspaceLinkPath(href: string | undefined): str
   const trimmed = href.trim()
   if (!trimmed || trimmed.startsWith("/") || trimmed.startsWith("#")) return null
   if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return null
-  const withoutAnchor = trimmed
-    .replace(/[?#].*$/, "")
-    .replace(/(?::\d+){1,2}$/, "")
-    .replace(/^(?:\.\/)+/, "")
-  return withoutAnchor.length > 0 ? withoutAnchor : null
+  // Markdown percent-encodes a destination; the engine reads a path as it is, so decode once. A lone percent sign is part of the name.
+  const decode = (name: string) => { try { return decodeURIComponent(name) } catch { return name } }
+  const path = decode(trimmed.replace(/[?#].*$/, "").replace(/(?::\d+){1,2}$/, ""))
+    .replace(/\\/g, "/").replace(/^(?:\.\/)+/, "")
+  return path.length > 0 && !path.startsWith("/") ? path : null
 }
 
 const STUDIO_ASSISTANT_MARKDOWN_COMPONENTS = createCodevalancheStudioAssistantMarkdownComponents({
@@ -492,13 +477,16 @@ const AssistantMarkdown = memo(function AssistantMarkdown({
   const math = useMemo(() => prepareCodevalancheAssistantMath(markdown), [markdown])
   const mathPlugins = useCodevalancheAssistantMathPlugins(math.hasMath)
   const withMath = math.hasMath && mathPlugins !== null
-  // Not the text nor the fence flag: `AssistantMarkdownPiece` adds both.
+  const literalSource = withMath ? markdown : null
+  // Only a masked answer needs its original source. Keep the plugin list
+  // stable across non-math chunks for AssistantMarkdownPiece.
   const prosePlugins = useMemo<StudioRemarkPlugins>(() => [
     ...(remarkPlugins ?? []),
     ...(withMath ? mathPlugins.remark : []),
-    [remarkCodevalancheAssistantStructure, { anchorPrefix }],
+    [remarkCodevalancheAssistantMathLiterals, { source: literalSource }],
+    [remarkCodevalancheAssistantStructure, { anchorPrefix, literalSource }],
     [remarkCodevalancheAssistantProse, proseOptions],
-  ], [remarkPlugins, withMath, mathPlugins, anchorPrefix, proseOptions])
+  ], [remarkPlugins, withMath, mathPlugins, anchorPrefix, proseOptions, literalSource])
   const rehypePlugins = useMemo<StudioRemarkPlugins>(() => [
     [rehypeCodevalancheAssistantFootnoteLabel, { anchorPrefix }],
     ...(withMath ? mathPlugins.rehype : []),

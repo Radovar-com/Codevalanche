@@ -124,11 +124,14 @@ impl Local {
         }
         Ok(())
     }
-    /// A failed turn that carries Codex's typed `contextWindowExceeded` with no
-    /// `error` before it ends the run the same way the typed error does.
+    /// A final turn can carry the only copy of the refusal.
     pub(super) fn failed_turn(&mut self, turn: &Value, resources: &ActorResources) -> Result<(), String> {
-        if !self.terminal_error && turn["status"] == "failed" && crate::provider_routes::codex_frame::context_window_exceeded(turn) {
-            let params = json!({"willRetry": false, "error": turn["error"]});
+        use crate::provider_routes::codex_frame;
+        if !self.terminal_error && turn["status"] == "failed"
+            && (codex_frame::body_too_large(turn) || codex_frame::context_window_exceeded(turn))
+        {
+            let params = json!({"willRetry": false, "error": turn["error"],
+                "status":turn["statusCode"], "code":turn["code"], "codexErrorInfo":turn["codexErrorInfo"]});
             // `onTransportError`: the reservation judges this frame as it does a native one.
             resources.model.observe_transport_frame(&json!({"codexError": params}));
             self.error(&params, resources)?;

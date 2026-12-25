@@ -15,7 +15,7 @@ const HOOK_LIMIT: Duration = Duration::from_secs(2);
 const BUDGET: Duration = Duration::from_secs(9);
 
 fn real_base(lab: &Lab) {
-    let base = crate::merge::worktree_base(lab.wt.to_str().unwrap(), None).unwrap();
+    let base = crate::merge::worktree_base(lab.wt.to_str().unwrap(), None, None).unwrap();
     let key = lab.id.clone();
     lab.missions.store.update_project(super::WS, move |p| {
         p.settings.merge_reference = Some(base["reference"].clone());

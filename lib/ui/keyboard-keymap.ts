@@ -664,8 +664,8 @@ export function matchCodevalancheKeyboardCommand(
     // A saved exact binding wins over the layout convenience fallback.
     for (const allowShiftedSlash of [false, true]) {
       for (const resolved of resolvedRows) {
-        const kind = resolved.row.rebind.kind
-        if (kind === "fixed" || !kinds.includes(kind)) continue
+        const rebind = resolved.row.rebind
+        if (rebind.kind === "fixed" ? !rebind.studioAnswers || !kinds.includes("studio") : !kinds.includes(rebind.kind)) continue
         if (!evaluateCodevalancheKeyboardCondition(resolved.condition, context)) continue
         const matches = resolved.chords.some(
           (candidate) => formatCodevalancheKeyboardEffectiveChordId(candidate, platform) === pressed

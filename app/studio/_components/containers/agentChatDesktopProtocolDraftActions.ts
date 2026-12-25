@@ -6,6 +6,8 @@ import { resolveCodevalancheDesktopStudioWorkspaceRoot } from "@/lib/desktop/cod
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { emitCodevalancheDesktopUserQuestionNotification } from "./codevalancheDesktopUserQuestionNotification"
 import { isCodevalancheDesktopCodexModelId } from "./codevalancheDesktopHarnessPresentation"
+import { watchCodevalancheRunningWorkRun } from "../useCodevalancheRunningWork"
+import { openAgentChatRunStreamSeat } from "./agentChatRunStreamSeat.ts"
 import { writeStoredDesktopAgentRunId } from "./codevalancheDesktopAgentRunStorage"
 import { appendStoredStudioChatLocalEntries, persistStudioChatLocalEntries, removeStoredStudioChatLocalEntriesByIds } from "./studioChatLocalEntriesStorage"
 import { claimStudioChatLocalEntriesAuthority } from "./agentChatLocalEntriesOwner"
@@ -147,6 +149,7 @@ export function createAgentChatDesktopProtocolDraftActions(ports: Ports) {
       workspaceName: input.selectedWorkspace.name,
       activeGoal: resolveAlternateModelContinuationGoal(draft, options.activeGoalOverride, resolveRunnableActiveGoalForRun),
       startExternalRun: startCodevalancheAgentStudioExternalRun,
+      openRunStreamSeat: seat => openAgentChatRunStreamSeat({ ...seat, watchRun: watchCodevalancheRunningWorkRun }),
       startGuards: { canStart: canStartRun, onDispatched: markExternalRunDispatched, hasPendingAuthorizedStop },
       isCodexOrClaudeModel: (modelId) =>
         isCodevalancheDesktopCodexModelId(modelId) || isCodevalancheDesktopClaudeCliModelId(modelId),
@@ -209,7 +212,7 @@ export function createAgentChatDesktopProtocolDraftActions(ports: Ports) {
       restoreSubmittedDraftToComposer: (submitted, context, retryAdmittedRunId) => {
         if (retryAdmittedRunId && (options.originatesFromQueueDrain
           || latestModelAuthorityIdentityRef.current !== options.modelAuthorityTicket.modelAuthorityIdentity)) return
-        restoreSubmittedDraftToComposer(submitted, context, retryAdmittedRunId)
+        return restoreSubmittedDraftToComposer(submitted, context, retryAdmittedRunId)
       },
       ensureConversationRoute: options.ensureSubmittedConversationRoute,
       persistLocalChatEntriesAndReplaceRegeneratedTurn: (nextDraft, nextRunContext, entries) =>

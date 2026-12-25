@@ -97,6 +97,8 @@
   --cv-chat-gap-row: var(--cv-space-1);     /* between lines of one group (event lines, trace rows) */
   --cv-chat-gap-block: var(--cv-space-3);   /* between blocks of one turn (words, a card, a trace) */
   --cv-chat-gap-turn: var(--cv-space-6);    /* when the speaker changes */
+  --cv-chat-gap-message: calc(var(--cv-control-sm) + var(--cv-space-3)); /* under a message: its hover toolbar, then clear air */
+  --cv-chat-actions-inset: calc((var(--cv-control-sm) - var(--cv-space-3)) / 2); /* the air around a toolbar icon inside its button */
   --cv-chat-card-pad-x: var(--cv-space-4);
   --cv-chat-card-pad-y: var(--cv-space-3);
   --cv-chat-radius: var(--cv-radius-panel);
@@ -161,7 +163,12 @@
 
 /* Hover recipes use the same theme roles anywhere a control is placed. Menu
    items also receive their recipe when Radix highlights them by keyboard. */
-:is(.ui-hover-surface, .ui-hover-card, .ui-hover-primary, .ui-hover-destructive):where(:not(:active)) {
+:is(
+  .ui-hover-surface:where(:not(.ui-hover-ink)),
+  .ui-hover-card:where(:not(.ui-hover-inset)),
+  .ui-hover-primary,
+  .ui-hover-destructive
+):where(:not(:active)) {
   transition-property: color, background-color, border-color, opacity, scale;
   transition-duration: var(--cv-dur-fast);
   transition-timing-function: var(--cv-ease-standard);
@@ -177,13 +184,29 @@
   color: var(--cv-danger);
 }
 
+/* The inset and tone variants keep the card and switch motion defined by their controls.
+   A selected card or a card requiring attention still owns its stronger shadow. */
+.ui-hover-card:where(.ui-hover-inset:hover) {
+  box-shadow: var(--cv-hover-inset-shadow);
+}
+
+.ui-hover-surface:where(.ui-hover-tone):hover:not(:disabled):where(:not([data-state="checked"])) {
+  background: var(--cv-hover-tone-bg);
+  border-color: var(--cv-hover-tone-border);
+  color: var(--cv-fg);
+}
+
 @media (hover: hover) {
-  .ui-hover-surface:where(:hover):where(:not(:disabled, [data-disabled], [aria-disabled="true"], [data-variant="destructive"])) {
+  .ui-hover-surface:where(:not(.ui-hover-ink)):where(:hover):where(:not(:disabled, [data-disabled], [aria-disabled="true"], [data-variant="destructive"])) {
     background-color: var(--cv-surface-hover);
     color: var(--cv-hover-surface-ink, var(--cv-fg));
   }
 
-  .ui-hover-card:where(:hover):where(:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-invalid="true"], :focus-visible)) {
+  .ui-hover-surface:where(.ui-hover-ink):hover {
+    color: var(--cv-fg);
+  }
+
+  .ui-hover-card:where(:not(.ui-hover-inset)):where(:hover):where(:not(:disabled, [data-disabled], [aria-disabled="true"], [aria-invalid="true"], :focus-visible)) {
     border-color: var(--cv-border-strong);
   }
 

@@ -71,8 +71,15 @@ pub(super) fn shape(old: &Map<String, Value>, map: &mut Map<String, Value>) -> R
     copy(
         old,
         map,
-        &["archiveRecord", "projectlessTaskBinding", "deletedAt"],
+        &["archiveRecord"],
     );
+    // Kept only while it names the archive the row is in: an older build that
+    // archives or brings back the chat writes the mark back as it found it.
+    let archived_at = old.get("archiveRecord").map(|record| &record["archivedAt"]);
+    if let Some(at) = old.get("archivedWithProject").filter(|at| at.is_string() && archived_at == Some(at)) {
+        map.insert("archivedWithProject".into(), at.clone());
+    }
+    copy(old, map, &["projectlessTaskBinding", "deletedAt"]);
     copy(old, map, &["forkedFromConversationId", "forkedFromRunId"]);
     copy(old, map, &["forkedFromMessageId", "forkedAt"]);
     Ok(())

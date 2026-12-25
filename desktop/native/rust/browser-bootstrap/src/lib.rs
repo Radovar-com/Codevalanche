@@ -18,6 +18,12 @@ pub fn read_workspace(context: &Context, id: &str) -> Result<Value> {
     let w = registry::resolve(context, id)?;
     Ok(w.manifest)
 }
+/// Resolve membership without opening, migrating or recovering a project.
+pub fn contains_browser_workspace(context: &Context, id: &str) -> bool {
+    let Ok(_guard) = gate() else { return false; };
+    registry::contains_browser_workspace(context, id)
+}
+
 /// Return the authorized metadata directory (`.creator`), including the
 /// registered sidecar of an adopted external root. Never trusts caller rootDir.
 pub fn metadata_root(context: &Context, workspace: &Value) -> Result<PathBuf> {

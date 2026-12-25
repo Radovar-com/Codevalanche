@@ -42,6 +42,7 @@ fn mime(path: &str) -> Option<&'static str> {
             "wav" => "audio/wav",
             "ogg" | "oga" => "audio/ogg",
             "opus" => "audio/ogg",
+            "flac" => "audio/flac",
             _ => return None,
         },
     )
@@ -103,8 +104,9 @@ struct Checked {
     len: u64,
     name: String,
 }
-fn check(ctx: &Context, wid: &str, requested: &str) -> Result<Checked> {
-    let workspace = ctx.workspace(wid, "workspace.read")?;
+/// `conversation`: the file is the one in that agent's copy, when it has one.
+fn check(ctx: &Context, wid: &str, requested: &str, conversation: Option<&str>) -> Result<Checked> {
+    let workspace = codevalanche_projects::git::scope_to_agent_copy(&ctx.projects, ctx.workspace(wid, "workspace.read")?, conversation);
     let relative = requested.trim();
     if relative.is_empty() {
         return Err(Error::new(400, "", "path is required"));
@@ -160,7 +162,7 @@ pub fn read_produced(
     requested: &str,
     dest: Option<&str>,
 ) -> Result<Asset> {
-    read_produced_range(ctx, wid, requested, dest, None).map(|(_, asset)| asset)
+    read_produced_range(ctx, wid, requested, None, dest, None).map(|(_, asset)| asset)
 }
 /// The produced file, or -- for video and audio -- the byte range the player
 /// asked for (`206` with `Content-Range`; `416` when unsatisfiable). Media
@@ -169,10 +171,11 @@ pub fn read_produced_range(
     ctx: &Context,
     wid: &str,
     requested: &str,
+    conversation: Option<&str>,
     dest: Option<&str>,
     range: Option<&str>,
 ) -> Result<(u16, Asset)> {
-    let checked = check(ctx, wid, requested)?;
+    let checked = check(ctx, wid, requested, conversation)?;
     if !is_media(checked.mime) {
         let bytes = fs::read(&checked.path)?;
         if bytes.len() > MAX {
@@ -225,7 +228,7 @@ pub fn produced_summaries(
         if !seen.insert(path.clone()) {
             continue;
         }
-        let Ok(checked) = check(ctx, wid, &path) else {
+        let Ok(checked) = check(ctx, wid, &path, None) else {
             continue;
         };
         let mime = &checked.mime.to_owned();
@@ -265,3 +268,7 @@ pub fn produced_summaries(
     }
     Ok(result)
 }
+
+#[cfg(test)]
+#[path = "produced_tests.rs"]
+mod tests;

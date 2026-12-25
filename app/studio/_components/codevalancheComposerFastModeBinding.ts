@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react"
 import {
   buildCodevalancheComposerFastModeParameter,
   resolveCodevalancheComposerFastModeAvailability,
@@ -74,6 +75,23 @@ export function resolveCodevalancheComposerFastModeForModel(
   })
 }
 
+/** The speed a person chose, for the one binding they chose it on. */
+export type CodevalancheComposerSpeedSelection = {
+  readonly bindingKey: string
+  readonly value: string
+}
+
+export type CodevalancheComposerSpeedSelectionSetter = Dispatch<SetStateAction<CodevalancheComposerSpeedSelection | null>>
+
+/** The chosen speed while this binding still declares it; null is the standard speed. */
+export function resolveCodevalancheComposerSpeedValue(
+  availability: CodevalancheComposerFastModeAvailability,
+  selection: CodevalancheComposerSpeedSelection | null,
+): string | null {
+  if (!selection || !availability.available || availability.bindingKey !== selection.bindingKey) return null
+  return buildCodevalancheComposerFastModeParameter({ availability, value: selection.value })?.value ?? null
+}
+
 export type CodevalancheComposerFastModeSubmission = {
   readonly bindingKey: string
   readonly parameter: CodevalancheComposerNativeParameter
@@ -91,7 +109,7 @@ export function resolveCodevalancheComposerFastModeSubmissionForModel(
   if (!submission) return null
   const availability = resolveCodevalancheComposerFastModeForModel(model, runtime)
   if (!availability.available || availability.bindingKey !== submission.bindingKey) return null
-  const expected = buildCodevalancheComposerFastModeParameter({ availability, fastEnabled: true })
+  const expected = buildCodevalancheComposerFastModeParameter({ availability, value: submission.parameter.value })
   return expected
     && expected.name === submission.parameter.name
     && expected.value === submission.parameter.value

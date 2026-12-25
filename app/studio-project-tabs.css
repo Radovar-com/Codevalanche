@@ -81,7 +81,8 @@
   border-radius: var(--cv-radius-panel) var(--cv-radius-panel) 0 0;
   color: var(--ui-text-secondary);
 }
-.cv-tab[data-active] { z-index: 2; border-radius: var(--cv-radius-panel); background: var(--tabs-active); color: var(--ui-text-primary); }
+/* The tab in use keeps room for its name beside the icon, the number and the close button; the strip scrolls for the rest. */
+.cv-tab[data-active] { z-index: 2; min-width: calc(var(--tabs-u) * 152); border-radius: var(--cv-radius-panel); background: var(--tabs-active); color: var(--ui-text-primary); }
 /*
  * Maintainer, 16 Nov 2026: one line, one hover. Every control on the tab row (the
  * sidebar toggle, Home, an unselected tab, "+", the tab list and the app menu)

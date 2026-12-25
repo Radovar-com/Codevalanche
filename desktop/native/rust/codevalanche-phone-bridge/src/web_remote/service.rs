@@ -390,7 +390,10 @@ impl Service {
 
     pub async fn approve(&self, id: &str, code: &str) -> Result<()> {
         self.0.authority.approve(id, code)?;
-        self.refresh().await
+        // The browser has access from here on. A relay that is reconnecting
+        // announces it when it is back, so that is not a failed approval.
+        let _ = self.refresh().await;
+        Ok(())
     }
 
     pub fn revoke(&self, id: &str) {

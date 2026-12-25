@@ -211,21 +211,14 @@ fn refuse_upstream(request: tiny_http::Request, failure: crate::runtime::Upstrea
 }
 
 fn refuse_body(request: tiny_http::Request, refusal: BodyRefusal) {
+    let (status, kind, code, message) = body_refusal(refusal);
+    refuse(request, status, kind, code, message);
+}
+
+pub(super) fn body_refusal(refusal: BodyRefusal) -> (u16, &'static str, &'static str, &'static str) {
     match refusal {
-        BodyRefusal::TooLarge => refuse(
-            request,
-            400,
-            "invalid_request_error",
-            "request_too_large",
-            "request body exceeds the 8MiB limit",
-        ),
-        BodyRefusal::Malformed => refuse(
-            request,
-            400,
-            "invalid_request_error",
-            "invalid_json",
-            "request body is not a valid JSON object",
-        ),
+        BodyRefusal::TooLarge => (413, "invalid_request_error", "request_too_large", "request body exceeds the 8MiB limit"),
+        BodyRefusal::Malformed => (400, "invalid_request_error", "invalid_json", "request body is not a valid JSON object"),
     }
 }
 

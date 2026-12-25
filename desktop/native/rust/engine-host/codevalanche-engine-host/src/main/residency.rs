@@ -105,11 +105,9 @@ impl SlotCircuitBreaker {
     }
 
     pub(super) fn refusal(&self, slot: usize, now: Instant) -> Option<SlotCircuitFailure> {
-        if self.open
-            || self
-                .retry_not_before
-                .is_some_and(|retry_not_before| now < retry_not_before)
-        {
+        // The slot mutex covers this decision through install or record_failure.
+        // An open circuit never schedules a retry on behalf of the failed request.
+        if self.retry_not_before.is_some_and(|until| now < until || (self.open && now == until)) {
             return Some(self.snapshot(slot));
         }
         None
@@ -128,7 +126,7 @@ impl SlotCircuitBreaker {
         self.diagnostic = Some(diagnostic);
         self.open = self.consecutive_failures >= SLOT_CIRCUIT_BREAKER_FAILURE_THRESHOLD;
         self.retry_not_before = if self.open {
-            None
+            Some(now + SLOT_CIRCUIT_BREAKER_QUIET_PERIOD)
         } else {
             Some(now + Duration::from_millis(slot_circuit_backoff_ms(self.consecutive_failures)))
         };
@@ -457,23 +455,36 @@ pub(super) fn managed_slot_transport(
     config: &HostConfig,
     slot: usize,
 ) -> Result<(String, Option<String>), ManagedSlotFailure> {
-    prewarm_managed_slot(config, slot, false, false)?;
+    use codevalanche_loopback_http::port_owner::Ownership;
+
     let Backing::Managed(pool) = &config.backing else {
         return Err(ManagedSlotFailure::Internal(
             "backing_not_managed".to_string(),
         ));
     };
-    let resident = pool.slots[slot].lock().expect("slot mutex poisoned");
-    let managed = resident
-        .backing
-        .as_ref()
-        .ok_or_else(|| ManagedSlotFailure::Internal("backing_not_resident".to_string()))?;
-    // The credential leaves this function only for the engine this host spawned:
-    // chat, the context read and the budget probes all take it from here.
-    if !backing_port_ownership(managed.pid, managed.port, managed.upstream_auth.as_deref()).is_owned() {
-        return Err(ManagedSlotFailure::Internal("backing_port_not_owned".to_string()));
+    // A resident can disappear between requests, before any upstream call
+    // could trigger recovery. Recheck that resident once under the normal
+    // plan-then-slot locks. Never retry a fresh launch or replay a request.
+    for verify_resident_health in [false, true] {
+        let started = prewarm_managed_slot(config, slot, verify_resident_health, false)?;
+        let resident = pool.slots[slot].lock().expect("slot mutex poisoned");
+        let managed = resident
+            .backing
+            .as_ref()
+            .ok_or_else(|| ManagedSlotFailure::Internal("backing_not_resident".to_string()))?;
+        match backing_port_ownership(managed.pid, managed.port, managed.upstream_auth.as_deref()) {
+            Ownership::Owned => {
+                return Ok((managed.chat_url.clone(), managed.upstream_auth.clone()));
+            }
+            Ownership::Unobservable => break,
+            Ownership::NotListening | Ownership::Foreign => {
+                if started.is_some() {
+                    break;
+                }
+            }
+        }
     }
-    Ok((managed.chat_url.clone(), managed.upstream_auth.clone()))
+    Err(ManagedSlotFailure::Internal("backing_port_not_owned".to_string()))
 }
 
 /// The terminal envelope for a failed backing transport. In self-managed mode

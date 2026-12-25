@@ -11,10 +11,11 @@ rand.workspace = true
 ryu-js.workspace = true
 fancy-regex.workspace = true
 chrono = { workspace = true, features = ["clock"] }
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
 codevalanche-process-birth = { path = "../codevalanche-process-birth" }
 codevalanche-projects-lead = { path = "../codevalanche-projects-lead" }
+codevalanche-redaction = { path = "../codevalanche-redaction" }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading"] }

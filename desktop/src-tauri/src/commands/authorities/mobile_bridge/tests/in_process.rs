@@ -260,3 +260,49 @@ fn in_process_shutdown_linearizes_the_tls_spawn_to_publication_gap() {
     assert!(!process_exists_for_test(pid), "unpublished TLS child survived shutdown");
     assert_no_late_in_process_host(&authority, port, &log, &builds);
 }
+
+/// Another program holds the TLS key while the bridge starts. The attempt fails
+/// with a code the supervisor retries, instead of leaving a bridge that has no
+/// TLS until the next launch, and the retry serves the identity phones pinned.
+#[cfg(windows)]
+#[test]
+fn in_process_a_tls_key_that_cannot_be_read_is_retried_and_keeps_its_identity() {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_DELETE: u32 = 4;
+    let profile = tempfile::tempdir().expect("profile");
+    let (log, builds) = (Arc::new(FakeLog::default()), Arc::new(AtomicU64::new(0)));
+    let authority = authority_for_test(rust_hosted_tls_config(profile.path(), &log, &builds), free_port());
+    let attempt = || {
+        let lease = authority.core.open_attempt();
+        bring_up(&authority.core, &lease).map(|mut published| {
+            published.host.shutdown();
+            if let Ok(mut active) = authority.core.active_host.lock() {
+                active.clear_owned(published.lease);
+            }
+        })
+    };
+    let pin = || {
+        let calls = log.calls.lock().unwrap();
+        let (_, params) = calls.iter().rev().find(|(method, _)| method == "start").expect("a start");
+        params["tls"]["spkiSha256"].clone()
+    };
+    attempt().expect("first start");
+    let paired_pin = pin();
+    assert!(paired_pin.is_string(), "the first start had no TLS");
+
+    let key = std::fs::read_dir(profile.path().join("bridge-tls"))
+        .expect("tls folder")
+        .map(|entry| entry.expect("entry").path())
+        .find(|path| path.to_string_lossy().ends_with("key.pem"))
+        .expect("key");
+    let held = std::fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_DELETE).open(&key).expect("hold the key");
+    let refused = attempt();
+    drop(held);
+    let (error, detail) = refused.expect_err("the held key must not be replaced");
+    assert_eq!(detail.as_deref(), Some("bridge_tls_material_unreadable"));
+    assert!(may_retry(&authority.core, error), "the supervisor would never try again");
+
+    attempt().expect("the key is readable again");
+    assert_eq!(pin(), paired_pin, "every paired phone lost its pinned identity");
+    authority.shutdown();
+}

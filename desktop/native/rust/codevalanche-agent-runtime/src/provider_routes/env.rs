@@ -5,10 +5,11 @@
 //!
 //! One difference, deliberate: Node keeps the person's original value of a
 //! provider key a settings reload overwrote in private process memory
-//! (`custodies`) and hands it back to a subscription child. A Rust launch has
-//! no reload path, so nothing is held: an app-provided key is withheld and
-//! never replaced, which is the incumbent's own fallback ("it fails toward
-//! the subscription, never toward the app key").
+//! (`custodies`) and hands it back to a subscription child. Here nothing is
+//! held: an app-provided key (loaded at start or saved while the app runs,
+//! `SecretRuntime::apply`) is withheld and never replaced, which is the
+//! incumbent's own fallback ("it fails toward the subscription, never toward
+//! the app key").
 use codevalanche_ai_connections::accounts::environment::safe_os_from;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -17,7 +18,7 @@ pub type Env = BTreeMap<String, String>;
 
 const DELTA: &str = "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA";
 /// `CODEVALANCHE_DESKTOP_REMOTE_TEXT_CREDENTIAL_ENV_KEYS`.
-const LOADED_PROVIDER_KEYS: [&str; 8] = [
+const LOADED_PROVIDER_KEYS: [&str; 10] = [
     "OPENAI_API_KEY",
     "GEMINI_API_KEY",
     "ANTHROPIC_API_KEY",
@@ -26,9 +27,12 @@ const LOADED_PROVIDER_KEYS: [&str; 8] = [
     "MOONSHOT_API_KEY",
     "META_API_KEY",
     "DEEPSEEK_API_KEY",
+    "OPENROUTER_API_KEY",
+    "GROQ_API_KEY",
 ];
-/// `PROVIDER_CREDENTIALS` of the harness environment policy.
-const PROVIDER_CREDENTIALS: [&str; 16] = [
+/// `PROVIDER_CREDENTIALS` of the harness environment policy, and the two
+/// other keys the app stores (OpenRouter, and Groq for dictation).
+const PROVIDER_CREDENTIALS: [&str; 18] = [
     "OPENAI_API_KEY",
     "CODEX_API_KEY",
     "ANTHROPIC_API_KEY",
@@ -45,6 +49,8 @@ const PROVIDER_CREDENTIALS: [&str; 16] = [
     "CODEX_LOCAL_API_KEY",
     "DSH_MODEL_API_KEY",
     "CLAUDE_CODE_OAUTH_TOKEN",
+    "OPENROUTER_API_KEY",
+    "GROQ_API_KEY",
 ];
 const APP_GENERATED_CODEX: [&str; 4] = [
     "CODEVALANCHE_LOCAL_ENGINE_API_KEY",
@@ -131,17 +137,21 @@ fn withhold_app_provided(provenance: &Env, target: &mut Env, name: &str) {
     }
 }
 
-/// 1.1.69.4 P0: a CLI over its own sign-in (Claude Code subscription, Codex
-/// ChatGPT login) sees what it sees in its terminal. A key the app put into
-/// the environment from its own store would win over the sign-in, so it is
-/// withheld; a key the person exported stays theirs.
+/// Claude subscriptions use the sign-in presented by the account probe.
+/// The explicit API-key route calls terminal_child separately. A person's own
+/// server keeps the credential they set for it, never the subscription's.
 pub fn subscription_child(harness_id: &str, env: &Env) -> Env {
-    let selected = PROVIDER_CREDENTIALS.into_iter().filter(|name| match harness_id {
-        "claude-code" => !["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"].contains(name),
-        "codex" => !["OPENAI_API_KEY", "CODEX_API_KEY"].contains(name),
-        _ => true,
+    let mut child = terminal_child(env, match harness_id {
+        "gemini-cli" => &["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS"],
+        "zcode" => &["ZAI_API_KEY"],
+        _ => &[],
     });
-    terminal_child(env, &selected.collect::<Vec<_>>())
+    if harness_id == "claude-code" && !codevalanche_ai_connections::accounts::environment::claude_own_gateway(&child) {
+        child.retain(|key, _| {
+            !codevalanche_ai_connections::accounts::environment::claude_subscription_override(key)
+        });
+    }
+    child
 }
 
 /// The environment the person's own terminal would give the CLI: the shell's

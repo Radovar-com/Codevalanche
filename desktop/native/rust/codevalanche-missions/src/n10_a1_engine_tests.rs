@@ -135,3 +135,72 @@ fn n10_a1_b1_tools_carry_the_four_values_and_the_turn() {
     let bad = tools::call(&m, WS, "read3", "missions_read_agent", &args(json!({"agent": agent.agent_id, "turn": 0})));
     assert_eq!(bad["ok"], false);
 }
+
+/// The app closed while an agent was asking; the owner answered after it opened again. Their turn
+/// replaces the asking one: the agent works on it, and its result stays, never "stopped".
+#[test]
+fn an_answer_given_after_a_restart_leaves_the_agent_working_not_stopped() {
+    for ended_first in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let (m, f) = setup(&dir);
+        start(&m, "call_1", 1);
+        let agent = m.store.agents(WS).unwrap().remove(0);
+        let asking = agent.run_id.clone().unwrap();
+        f.set("run_coord_1", Phase::Finished, "", 1);
+        f.set(&asking, Phase::Waiting, "", 2);
+        m.tick(WS).unwrap();
+        assert_eq!(m.store.agent(&agent.agent_id).unwrap().unwrap().state, AgentState::Waiting);
+        m.on_agent_turn_started(WS, &agent.conversation_id, "answered", TurnOrigin::Owner, None).unwrap();
+        f.set("answered", Phase::Running, "", 1);
+        let finish = || {
+            m.on_agent_turn_finished(WS, &agent.conversation_id, "answered", LedgerEnd::Finished, "archived", None, None, None, serde_json::json!({})).unwrap();
+            f.set("answered", Phase::Finished, "archived", 2);
+        };
+        if ended_first {
+            finish();
+        }
+        f.set(&asking, Phase::Cancelled, "", 3);
+        m.tick(WS).unwrap();
+        let now = m.store.agent(&agent.agent_id).unwrap().unwrap();
+        assert_eq!((now.run_id.as_deref(), now.waiting_reason.as_deref()), (Some("answered"), None), "{ended_first}");
+        if !ended_first {
+            assert_eq!(m.agent_dimensions(WS, &agent.agent_id).unwrap().phase, "working");
+            finish();
+            m.tick(WS).unwrap();
+        }
+        let now = m.store.agent(&agent.agent_id).unwrap().unwrap();
+        assert_eq!((now.last_answer.as_deref(), now.waiting_reason.as_deref()), (Some("archived"), None), "{ended_first}");
+        assert_eq!(m.agent_dimensions(WS, &agent.agent_id).unwrap().phase, "reported", "{ended_first}");
+        assert_eq!(m.store.turn_of_run(&asking).unwrap().unwrap().end, Some(LedgerEnd::Stopped));
+    }
+}
+
+/// A real Stop stays a Stop: the project is told once, also when the owner writes again before the
+/// engine sees the end. The agent then goes on with what they wrote.
+#[test]
+fn a_stop_followed_at_once_by_a_message_is_told_and_the_message_is_followed() {
+    for (asking, confirmed) in [(false, false), (false, true), (true, true)] {
+        let case = format!("asking {asking}, confirmed {confirmed}");
+        let dir = tempfile::tempdir().unwrap();
+        let (m, f) = setup(&dir);
+        start(&m, "call_1", 1);
+        let agent = m.store.agents(WS).unwrap().remove(0);
+        let first = agent.run_id.clone().unwrap();
+        f.set(&first, if asking { Phase::Waiting } else { Phase::Running }, "", 2);
+        m.tick(WS).unwrap();
+        f.set(&first, Phase::Cancelled, "", 3);
+        m.on_agent_turn_started(WS, &agent.conversation_id, "again", TurnOrigin::Owner, None).unwrap();
+        f.set("again", Phase::Running, "", 1);
+        if confirmed {
+            m.on_confirmed_agent_stop(WS, &agent.conversation_id, &first, "").unwrap();
+        } else {
+            m.tick(WS).unwrap();
+        }
+        assert!(m.store.has_post(&format!("{}:{}:{first}", crate::text::Code::AgentStopped.key(), agent.agent_id)).unwrap(), "{case}");
+        assert_eq!(m.store.turn_of_run(&first).unwrap().unwrap().end, Some(LedgerEnd::Stopped), "{case}");
+        let now = m.store.agent(&agent.agent_id).unwrap().unwrap();
+        assert_eq!((now.run_id.as_deref(), now.waiting_reason.as_deref()), (Some("again"), None), "{case}");
+        assert_eq!(m.agent_dimensions(WS, &agent.agent_id).unwrap().phase, "working", "{case}");
+        assert!(f.w().cancels.is_empty(), "{case}: nothing else is stopped");
+    }
+}

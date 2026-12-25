@@ -1,15 +1,16 @@
 import type { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../codevalancheStudioActivityPullRequestLocaleKeys.ts"
 
 export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_DE = {
-  "studio.git.privatePageStaged": "Private Seitendaten sind zum Commit vorgemerkt. Entferne sie in deinem Git-Client aus der Staging-Area und versuche es erneut.",
+  "studio.git.privatePageStaged": "Private Seitendaten sind zum Commit vorgemerkt. Nimm sie in deinem Git-Client aus der Vormerkung und versuche es erneut.",
+  "studio.git.sshCommandRefused": "Dieses Projekt legt einen eigenen SSH-Befehl fest, den Codevalanche nicht ausführt. Verwende für dieses Remote deinen Git-Client.",
   "studio.git.activityPr.reviewRequested": "Review angefordert",
   "studio.git.activityPr.nextCheck": "Nächste Prüfung",
-  "studio.git.activityPr.mergeBlocked": "Zusammenführen ist blockiert",
+  "studio.git.activityPr.mergeBlocked": "Merge ist blockiert",
   "studio.git.activityPr.accessRefused": "GitHub hat die Anfrage abgelehnt. Prüfe den Zugriff oder versuche es später erneut.",
   "studio.git.activityPr.rateLimited": "GitHub begrenzt Anfragen. Versuche es später erneut.",
   "studio.git.convPr.commitAndPr": "Commit und PR",
   "studio.git.convPr.confirmTitle": "Zu committende und zu veröffentlichende Dateien ({count}):",
-  "studio.git.convPr.confirmAction": "Commit & PR bestätigen",
+  "studio.git.convPr.confirmAction": "Commit und PR bestätigen",
   "studio.git.convPr.confirmDraft": "Wird als Entwurfs-PR geöffnet",
   "studio.git.convPr.changedFiles": "{count} geänderte Dateien",
   "studio.git.convPr.commitsReady": "{count} Commits bereit",
@@ -22,7 +23,7 @@ export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_DE = {
   "studio.git.convPr.step.push": "Änderungen werden in den PR gepusht…",
   "studio.git.convPr.failedAt": "Fehlgeschlagen bei {step}: {reason}",
   "studio.git.convPr.resume": "Fortsetzen",
-  "studio.git.convPr.merged": "PR #{number} zusammengeführt",
+  "studio.git.convPr.merged": "PR #{number} gemergt",
   "studio.git.convPr.openPr": "PR #{number} offen",
   "studio.git.convPr.prRef": "PR #{number}",
   "studio.git.convPr.draft": "Entwurf",
@@ -31,5 +32,5 @@ export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_DE = {
   "studio.git.diffComment.placeholder": "Review-Kommentar für diese Zeile schreiben…",
   "studio.git.diffComment.trigger": "Review-Kommentar zu {path} Zeile {line} hinzufügen",
   "studio.git.convPr.refusal.filesChanged": "Die Dateien haben sich nach deiner Bestätigung geändert. Prüfe die neue Liste und bestätige sie.",
-  "studio.git.convPr.refusal.protectedBranch": "Direkt auf den Hauptzweig wird nicht veröffentlicht.",
+  "studio.git.convPr.refusal.protectedBranch": "Codevalanche veröffentlicht nicht direkt auf dem Haupt-Branch.",
 } satisfies Record<(typeof CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS)[number], string>

@@ -106,7 +106,7 @@ fn query(path: &str, raw: &str) -> BTreeMap<String, String> {
     }
     out
 }
-pub(crate) fn number(value: &str) -> f64 {
+pub fn number(value: &str) -> f64 {
     let value = crate::trim_ecma(value);
     if value.is_empty() {
         return 0.0;
@@ -541,11 +541,4 @@ pub fn decode(input: &WireRequest<'_>) -> Result<Request, DecodeError> {
         }
     };
     Ok(request)
-}
-#[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../../tests/adapters/fn2-wire.rs"
-    ));
 }

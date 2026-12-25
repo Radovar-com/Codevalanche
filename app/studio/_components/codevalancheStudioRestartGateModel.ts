@@ -42,6 +42,7 @@ import type {
   CodevalancheStudioLocaleKey,
   CodevalancheStudioMessage,
 } from "@/lib/localization/codevalancheStudioLocalization"
+import type { AgentMessageResponses } from "../../../lib/agent/codevalancheAgentMessage.generated.ts"
 import { canStopCodevalancheRunningWorkItem } from "./codevalancheRunningWorkPresentation.ts"
 import { agentMessageRoutes, type AgentMessageRequests } from "../../../lib/generated/contracts/agent-message/index.ts"
 
@@ -376,7 +377,7 @@ export async function recordCodevalancheRestartIntent(input: {
         : {}),
     })
     if (!response.ok) return false
-    const payload = await response.json().catch(() => null) as { ok?: unknown } | null
+    const payload = await response.json().catch(() => null) as AgentMessageResponses["runs.restartIntent"] | null
     return payload?.ok === true
   } catch {
     return false

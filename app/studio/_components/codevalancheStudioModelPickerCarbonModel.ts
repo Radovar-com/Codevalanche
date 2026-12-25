@@ -184,7 +184,8 @@ export function buildCodevalancheStudioCarbonPickerProjection(input: {
   const order: string[] = []
   const sections = new Map<string, MutableSection>()
   const drafts: RowDraft[] = []
-  const limitOf = (driverId: CodevalancheProviderDriverId | null) => driverId ? input.providerLimitFlags?.[driverId] ?? null : null
+  const limitOf = (driverId: CodevalancheProviderDriverId | null, id?: string | null) =>
+    driverId ? input.providerLimitFlags?.[id && (driverId === "codex" || driverId === "anthropic-cli") ? driverId + "@" + id : driverId] ?? null : null
   const section = (key: string, init: Omit<MutableSection, "rows" | "seen" | "key">) => {
     let found = sections.get(key)
     if (!found) { found = { key, ...init, rows: [], seen: new Set() }; sections.set(key, found); order.push(key) }
@@ -197,7 +198,7 @@ export function buildCodevalancheStudioCarbonPickerProjection(input: {
   for (const row of configuredRows) {
     const entry = configuredById.get(row.connectionId)
     const driverId = getCodevalancheStudioModelDriverId({ provider: row.choice.driverId })
-    const limit = limitOf(driverId)
+    const limit = limitOf(driverId, row.connectionId)
     const accountName = row.label.trim() || getCodevalancheStudioModelSourceLabel({ provider: driverId ?? undefined })
     // A dedicated agent with its own mark gets its own tab drawn with that mark, never the
     // shared "compatible endpoint" plug (Maintainer, 7 Dec 2026: Antigravity showed a plug).
@@ -233,7 +234,7 @@ export function buildCodevalancheStudioCarbonPickerProjection(input: {
     const brandDriverId = getCodevalancheStudioModelBrandDriverId(option)
     const family = resolveCarbonPickerFamily(driverId)
     const authKind = authKindOfDriver(driverId)
-    const limit = limitOf(driverId)
+    const limit = limitOf(driverId, option.modelChoice?.connectionId)
     const accounts = resolveCodevalancheStudioModelAccountState(option)
     const contextWindowLabel = resolveCodevalancheStudioModelContextWindowLabel(option)
     const label = formatCarbonPickerModelName(option.label)
@@ -243,17 +244,19 @@ export function buildCodevalancheStudioCarbonPickerProjection(input: {
     if (accounts && (accounts.connections.length > 1 || accounts.unavailable)) {
       const primaryId = accounts.selected?.connectionId ?? accounts.connections[0]!.connectionId
       for (const connection of accounts.connections) {
+        const accountLimit = limitOf(driverId, connection.connectionId)
         const friendly = resolveCodevalancheStudioFriendlyAccountLabel(option.modelChoice?.driverId ?? driverId ?? "", connection.alias)
         const accountName = configuredById.get(connection.connectionId)?.label?.trim() || friendly
         const into = section(`account::${driverId ?? "unknown"}::${connection.connectionId}`, { familyId: family.familyId, driverId,
           connectionId: connection.connectionId, accountName,
           accountDetail: connection.alias && connection.alias !== accountName && !/^acct?_/iu.test(connection.alias) ? connection.alias : null,
-          authKind, limitReached: Boolean(limit), limitResetText: limit?.resetText ?? null })
+          authKind, limitReached: Boolean(accountLimit), limitResetText: accountLimit?.resetText ?? null })
         if (into.seen.has(option.id)) continue
         into.seen.add(option.id)
         const primary = connection.connectionId === primaryId
         const bound = primary && !accounts.unavailable
         push(into, { ...common, key: `${into.key}::${option.id}`, label, accountSectionKey: into.key, accountName, connectionId: connection.connectionId,
+          limitReached: Boolean(accountLimit),
           isActive: option.id === input.selectedModelId && bound && !input.selectedRunModelChoice,
           isDefault: Boolean(input.defaultModelId && option.id === input.defaultModelId && bound),
           isAccountUnavailable: primary && accounts.unavailable,

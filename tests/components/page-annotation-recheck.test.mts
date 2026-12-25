@@ -48,7 +48,7 @@ test("local annotations compare only the same tab, launch and viewport after a r
       }
       window.show=(epoch,scope="session",tabId="one",active=false,conversation="chat")=>
         root.render(<App {...{epoch,scope,tabId,active,conversation}}/>)
-      window.deliver=(payload,tabId="one")=>callbacks.forEach(fn=>fn({type:"inspector",tabId,payload}))
+      window.deliver=(payload,tabId="one")=>callbacks.forEach(fn=>fn({type:"inspector",tabId,payload,pressed:payload.type==="element_selected"}))
       window.navigating=()=>callbacks.forEach(fn=>fn({type:"loadStarted",tabId:"one",url}))
       box.onload=()=>{
         box.contentWindow.__codevalancheInspector={post(payload){
@@ -177,7 +177,7 @@ test("no outside, changed route, invalid or oversized measurement request or rep
 })
 
 test("all Studio bundles expose the recheck messages", async () => {
-  assert.equal(Object.keys(PAGE_ANNOTATION_RECHECK_MESSAGES).length,17)
+  assert.equal(Object.keys(PAGE_ANNOTATION_RECHECK_MESSAGES).length,18)
   for (const [locale,messages] of Object.entries(PAGE_ANNOTATION_RECHECK_MESSAGES)) {
     const bundle = await import(`../../lib/localization/bundles/${locale}Studio.ts`)
     for (const key of PAGE_ANNOTATION_RECHECK_KEYS) {

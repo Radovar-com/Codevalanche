@@ -6,7 +6,6 @@ import type { CodevalancheTranslator } from "@/lib/localization/codevalancheLoca
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { localizeCodevalancheRunStatusBody } from "@/lib/localization/codevalancheRunStatusCopy"
 import { ChatMessage, type CodevalancheStudioChatMessageAttachment } from "./CodevalancheStudioChatTimeline"
-import { appendWorkRequest } from "./workChecks"
 import { reviewEvidenceFor } from "./ReviewObservationEvidence"
 import type { CodevalancheTranscriptRowPanelInput } from "./transcript/transcriptTurnRowMemo"
 import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
@@ -31,6 +30,7 @@ import {
   resolveCodevalancheStudioConversationAssistantRun,
   resolveCodevalancheStudioLocalAssistantRun,
 } from "./codevalancheStudioChatPanelModel"
+import { codevalancheMessageReactionTarget } from "./codevalancheMessageReactions.ts"
 import type { CodevalancheStudioConversationReadModelTurn } from "./containers/codevalancheStudioConversationProjection"
 import type { TranscriptForkPresentation } from "./transcript/timelineRowModel"
 import { codevalancheTranscriptTurnRenderKey } from "./transcript/transcriptTurnRenderKey"
@@ -130,9 +130,6 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
         },
       }
     : null
-  const reviewDraft = options.beforeLatestTurn || !input.chatInputRef || !input.onChangeAgentPrompt
-    ? undefined
-    : (request: string) => appendWorkRequest(input.chatInputRef.current, input.onChangeAgentPrompt, request)
   const rowKey = codevalancheTranscriptTurnRenderKey(turn)
   const steerReceipts = resolveCodevalancheStudioComposerSteerReceiptsForTranscriptTurn({
     conversationKey: options.conversationKey ?? "",
@@ -170,6 +167,8 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
       )
     }
     const receipt = steerReceipts[steerReceipts.length - 1]!
+    const { discard } = receipt
+    const menu = discard ? [...(continuationMenu ?? []), { id: "delete", label: studioT("studio.midRun.delete"), run: discard }] : continuationMenu
     return (
       <CodevalancheStudioMidRunMessageFrame
         key={rowKey}
@@ -177,7 +176,7 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
         transcriptMessageId={buildCodevalancheStudioSteerMessageId(receipt.runId, receipt.messageId)}
         presentation={presentCodevalancheStudioMidRunSteer(receipt, options.answeredBelow === true)}
         onAction={receipt.retry}
-        menu={continuationMenu}
+        menu={menu}
         continuationTargetId={continuationTargetId}
       >
         {message}
@@ -261,10 +260,10 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
         visualProofRunId={lastPiece && turn.role === "assistant" ? entry.relatedId : null}
         surfaceId={chatTranscriptSurfaceId}
         onQuoteSelection={handleQuoteSelection}
-        prepareWorkReview={reviewDraft}
         showChangeReview
         key={rowKey}
         id={segment ? turn.id : entry.id}
+        reactionTarget={codevalancheMessageReactionTarget({ role: turn.role, id: entry.id, runId: entry.relatedId })}
         voiceReplyId={readCodevalancheStudioVoiceReplyId(turn)}
         role={turn.role}
         title={entry.title}
@@ -345,10 +344,10 @@ export function renderCodevalancheStudioConversationTurn(options: TranscriptRowI
       visualProofRunId={lastPiece && localEntry.role === "assistant" ? localEntry.runId : null}
       surfaceId={chatTranscriptSurfaceId}
       onQuoteSelection={handleQuoteSelection}
-      prepareWorkReview={reviewDraft}
       showChangeReview
       key={rowKey}
       id={segment ? turn.id : localEntry.id}
+      reactionTarget={codevalancheMessageReactionTarget(localEntry)}
       voiceReplyId={readCodevalancheStudioVoiceReplyId(turn)}
       role={localEntry.role}
       title={localEntry.title}

@@ -40,6 +40,11 @@ pub(super) struct TlsMaterial {
     pub(super) spki_sha256: String,
 }
 
+/// The stored identity is there and could not be read this time. Paired phones
+/// pin it, so this start fails and the supervisor tries again.
+#[derive(Debug)]
+pub(super) struct TlsIdentityUnreadable;
+
 use codevalanche_platform::paths::is_link_or_reparse;
 
 /// Validate both the lexical name the satellite returned and the physical file
@@ -107,7 +112,7 @@ pub(super) fn ensure_certificate(
     state_root: &Path,
     custody: &SpawnCustody<'_>,
     hooks: TlsHooks<'_>,
-) -> Option<TlsMaterial> {
+) -> Option<Result<TlsMaterial, TlsIdentityUnreadable>> {
     if std::fs::create_dir_all(state_root).is_err() {
         return None;
     }
@@ -147,6 +152,9 @@ pub(super) fn ensure_certificate(
     };
     published.host.shutdown();
     custody.clear_owned(published.lease);
+    if envelope.get("code").and_then(Value::as_str) == Some("identity_unreadable") {
+        return Some(Err(TlsIdentityUnreadable));
+    }
     if envelope.get("type").and_then(Value::as_str) != Some("result") {
         return None;
     }
@@ -165,9 +173,9 @@ pub(super) fn ensure_certificate(
     if let Some(hook) = hooks.after_result {
         hook();
     }
-    Some(TlsMaterial {
+    Some(Ok(TlsMaterial {
         cert_pem_path: cert_pem_path.to_string_lossy().into_owned(),
         key_pem_path: key_pem_path.to_string_lossy().into_owned(),
         spki_sha256,
-    })
+    }))
 }

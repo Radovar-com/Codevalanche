@@ -367,7 +367,8 @@ fn services_local_mcp_rejects_untrusted_scope_credentials_commands_and_changed_e
     );
 }
 
-// Needs Node 24 and the pinned Playwright Chromium, which the Rust fleet lane installs.
+// The MCP settings in a real headless Chromium (Node 24 and the repository's
+// Playwright browser), answered by the native services.
 #[test]
 fn services_local_mcp_browser_to_native() {
     use std::io::{BufRead, BufReader, Write};

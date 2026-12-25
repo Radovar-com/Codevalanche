@@ -9,7 +9,7 @@ export const CODEVALANCHE_HOST_LOAD_MESSAGES_RO: Readonly<Record<CodevalancheStu
   "studio.hostLoad.signal.disk.severe": "Acest PC aproape nu mai are spațiu pe disc",
   "studio.hostLoad.signal.io.elevated": "Discul acestui PC e foarte ocupat",
   "studio.hostLoad.signal.io.severe": "Discul acestui PC nu mai face față",
-  "studio.hostLoad.notice.fallback": "Acest PC lucrează foarte din greu",
+  "studio.hostLoad.notice.fallback": "Acest PC este foarte solicitat",
   "studio.hostLoad.notice.heaviest": "Consumă cel mai mult",
   "studio.hostLoad.notice.runUsage": "Procesor {cpu} · {memory}",
   "studio.hostLoad.notice.forceStop": "Oprește forțat",

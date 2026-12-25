@@ -100,7 +100,7 @@ export function CodevalancheDesktopSetupGuideSection() {
   }, [recordReloadToken])
 
   const studio = useCodevalancheOnboardingStudioContext()
-  const { evidence, refresh, isRefreshing } = useCodevalancheOnboardingEvidence({
+  const { evidence: read, refresh, isRefreshing } = useCodevalancheOnboardingEvidence({
     enabled: sectionActive,
     onboardingSettings: onboarding,
     onboardingRecordState: recordFreshness,
@@ -112,6 +112,11 @@ export function CodevalancheDesktopSetupGuideSection() {
     selectedWorkspaceId: studio.selectedWorkspaceId,
     changedFileCount: 0,
   })
+
+  // The evidence only sees a list; one that was not read says nothing about the projects.
+  const evidence = useMemo(() => studio.loaded ? read : {
+    ...read, project: { ...read.project, state: studio.failed ? "failed" as const : "reading" as const },
+  }, [read, studio.loaded, studio.failed])
 
   // The phone row exists only while the phone companion preview flag is on.
   const phoneCompanionEnabled = useCodevalanchePhoneCompanionEnabled()
@@ -167,7 +172,7 @@ export function CodevalancheDesktopSetupGuideSection() {
             variant="outline"
             size="sm"
             disabled={isRefreshing || isReadingRecord}
-            onClick={() => { setRecordReloadToken((token) => token + 1); refresh() }}
+            onClick={() => { setRecordReloadToken((token) => token + 1); studio.readAgain(); refresh() }}
           >
             <RefreshCw aria-hidden className="size-[var(--cv-icon)]" />
             {isRefreshing || isReadingRecord ? settingsT("common.checking") : settingsT("settings.setup.checkAgain")}

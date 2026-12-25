@@ -45,7 +45,7 @@ const PREVIEW_ANNOTATION_DISPLAY_PATHS = {
 
 const PINNED_IDENTITIES = {
   node: `v${(await fs.readFile(path.join(REPO_ROOT, ".node-version"), "utf8")).trim().replace(/^v/, "")}`,
-  playwright: "1.64.1",
+  playwright: "1.66.1",
   react: "19.3.1",
   reactDom: "19.3.1",
   scheduler: "0.28.0",

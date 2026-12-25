@@ -10,9 +10,47 @@ impl<'a> NativeImportSink<'a> {
         Self { ctx }
     }
 }
+/// Deleting a project kept inside the app leaves its folder, with a note of the
+/// deletion, so reading it fails like a damaged one.
+fn deleted(project: &std::path::Path) -> bool {
+    std::fs::read(project.join("registry-removed.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .is_some_and(|note| note["appDataDeletedAt"].is_string())
+}
+impl NativeImportSink<'_> {
+    /// Whether this failed read means the signed-in account does not have the project.
+    fn absent(&self, wid: &str, code: &str) -> bool {
+        code == "workspace_not_found" || self.ctx.projects.workspace_dir(wid).is_ok_and(|dir| deleted(&dir))
+    }
+    /// The import remembers its projects for the whole computer. One of another
+    /// account is not gone: its messages wait until that account is signed in.
+    fn kept_by_another_account(&self, wid: &str) -> bool {
+        let root = &self.ctx.projects.storage_root;
+        let kept = |project: std::path::PathBuf| project.is_dir() && !deleted(&project);
+        // Projects that cannot be listed may still be there.
+        let Ok(accounts) = std::fs::read_dir(root) else { return true };
+        kept(root.join(wid)) || accounts.flatten().any(|account| {
+            // An older arrangement kept them one folder deeper, under the same name again.
+            let folder = account.path();
+            kept(folder.join(wid)) || kept(folder.join(account.file_name()).join(wid))
+        })
+    }
+}
 impl ImportSink for NativeImportSink<'_> {
+    fn account(&self) -> Option<&str> {
+        Some(&self.ctx.projects.tenant_id)
+    }
+    fn waits_for_another_account(&self, id: &str) -> bool {
+        codevalanche_projects::registry::get(&self.ctx.projects, id).is_err_and(|e| self.absent(id, &e.code))
+            && self.kept_by_another_account(id)
+    }
     fn workspace_exists(&mut self, id: &str) -> Result<bool, String> {
-        Ok(codevalanche_projects::registry::get(&self.ctx.projects, id).is_ok())
+        match codevalanche_projects::registry::get(&self.ctx.projects, id) {
+            Ok(_) => Ok(true),
+            Err(e) if self.absent(id, &e.code) => Ok(false),
+            Err(e) => Err(e.to_string()),
+        }
     }
     fn create_workspace(&mut self, input: &CreateWorkspace) -> Result<String, String> {
         let mut name = String::from_utf16(input.name.units()).map_err(|_| {
@@ -39,9 +77,13 @@ impl ImportSink for NativeImportSink<'_> {
             .ok_or_else(|| "The Projects service did not publish a workspace identity.".into())
     }
     fn conversation_live(&mut self, wid: &str, cid: &str) -> Result<bool, String> {
-        crate::conversations::get_import(self.ctx, wid, cid)
-            .map(|v| v.is_some())
-            .map_err(|e| e.to_string())
+        match crate::conversations::get_import(self.ctx, wid, cid) {
+            Ok(found) => Ok(found.is_some()),
+            // Deleted for good: nothing to update, and no reason to retry for ever.
+            Err(e) if &*e.code == "conversation_permanently_deleted" => Ok(false),
+            Err(e) if self.absent(wid, &e.code) && !self.kept_by_another_account(wid) => Ok(false),
+            Err(e) => Err(e.to_string()),
+        }
     }
     fn create_conversation(
         &mut self,

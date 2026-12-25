@@ -269,12 +269,12 @@ export function CodevalancheDesktopLocalAiRuntimePane({
     const result = await onSaveRuntimeSettings(patch)
     setSaving(false)
     if (result.ok) {
-      // Nothing is dirty any more, so the normalized snapshot the writer
-      // returns is adopted whole by the effect above.
+      // What was sent is not dirty any more, so the normalized snapshot the
+      // writer returns is adopted by the effect above; an edit made since stays.
       setRuntimeDraft((current) => (current
-        ? adoptCodevalancheDesktopLocalAiRuntimeSaveResult(current, null)
+        ? adoptCodevalancheDesktopLocalAiRuntimeSaveResult(current, null, committedDraft)
         : current))
-      setModelDraft(CODEVALANCHE_LOCAL_AI_EMPTY_MODEL_DRAFT)
+      setModelDraft((current) => (current === modelDraft ? CODEVALANCHE_LOCAL_AI_EMPTY_MODEL_DRAFT : current))
     }
     setSaveNotice(
       result.ok
@@ -493,9 +493,11 @@ export function CodevalancheDesktopLocalAiRuntimePane({
             <span className={READOUT_CLASS}>{formatGigabytes(hardware.availableRamBytes)}</span>
           </CodevalancheLocalAiSettingsRow>
         ) : null}
-        {hardware?.availableVramBytes != null ? (
+        {hardware?.totalVramBytes != null ? (
           <CodevalancheLocalAiSettingsRow label={settingsT("settings.localModels.runtime.freeVramLabel")}>
-            <span className={READOUT_CLASS}>{formatGigabytes(hardware.availableVramBytes)}</span>
+            <span className={READOUT_CLASS}>
+              {hardware.availableVramBytes != null ? formatGigabytes(hardware.availableVramBytes) : settingsT("settings.localModels.unavailable")}
+            </span>
           </CodevalancheLocalAiSettingsRow>
         ) : null}
         {/*

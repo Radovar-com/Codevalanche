@@ -13,7 +13,9 @@ export function createAiConnectionsLocalAction(input: {
   owner: AiConnectionsOperationOwner; save: (value: AiProviderFamiliesSectionProviderSave) => Promise<void>; fetchImpl?: typeof fetch
 }) {
   const failed = (): AiConnectionsOwnedCompletion => ({ state: "failed", connectionId: null, message: message("settings.aiConnections.operationFailed") })
-  return (row: CodevalancheDesktopSettingsProviderRow, endpoint: string, label: string) => input.owner.run({ offerId: `local:${row.providerId}` }, async () => {
+  // A deleted local server comes back under the same id (one per kind), so adding it again re-attaches it. Without
+  // that, the add was dropped as belonging to the deleted one: saved, but missing from the list until a restart.
+  return (row: CodevalancheDesktopSettingsProviderRow, endpoint: string, label: string) => input.owner.run({ offerId: `local:${row.providerId}`, allowReattach: true }, async () => {
     if (!["creator-local", "lmstudio", "openai-compatible-local"].includes(row.providerId)
       || validateCodevalancheDesktopProviderBaseUrlOverride(row.providerId, endpoint)) return failed()
     let url: URL
@@ -35,7 +37,7 @@ export function createAiConnectionsLocalAction(input: {
         const parsed = CodevalancheManagedConnectionConfigurationResultSchema.safeParse(await response.response?.json())
         if (!parsed.success || !response.ok) return parsed.success && !parsed.data.ok ? failed()
           : { state: "pending", connectionId: null, retryOwned: publish }
-        return parsed.data.ok ? { state: "completed", connectionId: parsed.data.configuredConnectionId,
+        return parsed.data.ok ? { state: "completed", connectionId: parsed.data.configuredConnectionId, connectionEffect: "reattach_managed",
           message: message("settings.aiConnections.savedUntested") } : failed()
       } catch { return { state: "pending", connectionId: null, retryOwned: publish } }
     }

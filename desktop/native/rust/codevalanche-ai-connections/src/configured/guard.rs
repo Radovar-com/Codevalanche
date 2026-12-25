@@ -57,7 +57,7 @@ fn profile_for(ctx: &Context, env: &Env, provider: Provider, harness: &'static s
     if default_connection_id(ctx, provider).as_deref() == Some(trimmed) {
         return None;
     }
-    profiles::list(ctx, provider)
+    profiles::guard_rows(ctx, provider)
         .into_iter()
         .find(|row| row["connectionId"] == trimmed)
         .and_then(|row| row["profileId"].as_str().map(|id| (id.to_owned(), provider.root(ctx).join(id))))
@@ -65,7 +65,7 @@ fn profile_for(ctx: &Context, env: &Env, provider: Provider, harness: &'static s
 
 /// The id of the account signed in at the declared native home (Codex: `CODEX_HOME`
 /// must be named; Claude: the config folder, or its parent when none is named).
-fn default_connection_id(ctx: &Context, provider: Provider) -> Option<String> {
+pub fn default_connection_id(ctx: &Context, provider: Provider) -> Option<String> {
     let key = if provider == Provider::Codex { "CODEX_HOME" } else { "CLAUDE_CONFIG_DIR" };
     let named = ctx.env(key).map(crate::trim_ecma).filter(|v| !v.is_empty());
     let account = match provider {
@@ -233,6 +233,100 @@ impl Bound {
 /// `existsSync`: follows links, so a dangling one does not exist.
 fn fs_exists(path: &Path) -> bool {
     std::fs::metadata(path).is_ok()
+}
+
+#[cfg(test)]
+mod prompt_fence_tests {
+    use super::*;
+    use std::{fs, sync::mpsc, thread, time::Duration};
+
+    fn prompt(root: &Path, slot: &'static str) -> RunGuard {
+        RunGuard(Some(Bound {
+            env: Env::new(Some(root.to_str().unwrap())),
+            slot,
+            harness: None,
+            profile_id: None,
+            source_key: format!("slot:{slot}"),
+            identity_file: root.join("configured-connection-identities").join(format!("{slot}.json")),
+            configured: None,
+        }))
+    }
+
+    #[test]
+    fn independent_sources_can_hold_prompts_concurrently() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = fsx::realpath(temp.path()).unwrap();
+        let first = prompt(&root, "claude-primary").begin().unwrap();
+        let second = prompt(&root, "codex-primary");
+        let (sent, received) = mpsc::channel();
+        let worker = thread::spawn(move || second.send(|| sent.send("written").unwrap()));
+        let before_release = received.recv_timeout(Duration::from_secs(5));
+        drop(first);
+        worker.join().unwrap().unwrap();
+        assert_eq!(before_release, Ok("written"));
+    }
+
+    #[test]
+    fn a_source_change_waits_for_its_own_prompt() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = fsx::realpath(temp.path()).unwrap();
+        let env = Env::new(Some(root.to_str().unwrap()));
+        let first = prompt(&root, "claude-primary").begin().unwrap();
+        let change = || managed::acquire_source_fence(&env, "slot:claude-primary");
+        assert_eq!(change().err(), Some("managed_configuration_pending"));
+        drop(first);
+        change().unwrap().release();
+    }
+
+    fn interrupt_release(root: &Path, guard: &RunGuard) -> PathBuf {
+        let held = guard.begin().unwrap();
+        let lock = fs::read_dir(root).unwrap().map(|e| e.unwrap().path())
+            .find(|p| p.extension().is_some_and(|ext| ext == "lock")).unwrap();
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            // Another reader temporarily denies delete sharing.
+            let reader = fs::OpenOptions::new().read(true).share_mode(3).open(&lock).unwrap();
+            drop(held);
+            drop(reader);
+        }
+        #[cfg(unix)]
+        {
+            // The real directory is temporarily unavailable at release.
+            let away = root.with_file_name("away");
+            fs::rename(root, &away).unwrap();
+            drop(held);
+            fs::rename(&away, root).unwrap();
+        }
+        assert!(lock.exists());
+        lock
+    }
+
+    #[test]
+    fn a_transient_release_error_does_not_block_the_next_prompt() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = fsx::realpath(temp.path()).unwrap().join("profile");
+        fs::create_dir(&root).unwrap();
+        let guard = prompt(&root, "claude-primary");
+        let lock = interrupt_release(&root, &guard);
+        assert_eq!(guard.send(|| "written"), Ok("written"));
+        assert!(!lock.try_exists().unwrap());
+    }
+
+    #[test]
+    fn a_replaced_source_lock_is_preserved() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = fsx::realpath(temp.path()).unwrap().join("profile");
+        fs::create_dir(&root).unwrap();
+        let guard = prompt(&root, "claude-primary");
+        let lock = interrupt_release(&root, &guard);
+        fs::rename(&lock, root.join("retired")).unwrap();
+        let replacement = fsx::open_owned_lock(&lock).unwrap();
+        let before = fs::read(&lock).unwrap();
+        assert_eq!(guard.send(|| "written"), Err(DENIED));
+        assert_eq!(fs::read(&lock).unwrap(), before);
+        drop(replacement);
+    }
 }
 
 #[cfg(test)]

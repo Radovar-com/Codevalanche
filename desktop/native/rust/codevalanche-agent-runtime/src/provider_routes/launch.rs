@@ -178,6 +178,11 @@ fn guard(input: &LaunchInput<'_>, driver: &str) -> AgentResult<()> {
 /// pointing the harness at the vendor's endpoint, the vendor's key as the only
 /// key the app holds, and the person's own environment as their terminal has it.
 pub fn gateway_environment(gateway: &'static Gateway, input: &LaunchInput<'_>) -> AgentResult<(Env, ConnectionRun)> {
+    // Stale picks must not reach Codex with the retired Chat API. Only xAI
+    // has an established Responses endpoint among these gateways.
+    if gateway.dialect == Dialect::OpenAiChat && gateway.driver_id != "grok" {
+        return Err(refuse("model_choice_not_offered"));
+    }
     let claude = gateway.dialect == Dialect::AnthropicMessages;
     // The vendor's key is the connection's lease when a managed connection is
     // named; Claude names it only when it is a managed id or native published.
@@ -219,7 +224,7 @@ pub fn gateway_environment(gateway: &'static Gateway, input: &LaunchInput<'_>) -
         }
         Dialect::OpenAiChat => {
             let root = codex_root(raw_env)?;
-            let binding = GatewayBinding { wire_api: WireApi::Chat, provider_label: gateway.vendor_label, api_key_env_key: gateway.credential_env_key };
+            let binding = GatewayBinding { wire_api: WireApi::Responses, provider_label: gateway.vendor_label, api_key_env_key: gateway.credential_env_key };
             let home = codex_home::create_home(
                 gateway.base_url,
                 &token,
@@ -287,7 +292,16 @@ pub fn local_environment(local: Local, input: &LaunchInput<'_>) -> AgentResult<E
         .map_err(home_error)?;
         let mut overlay = home.env.clone();
         if let Some(window) = admission.effective_window(stripped) {
-            overlay.insert("CLAUDE_CODE_MAX_CONTEXT_TOKENS".into(), window.to_string());
+            apply_local_claude_window(&mut overlay, model, window);
+            // External servers can load windows below the managed engine's
+            // output floor. Leave room for the prompt on those models too.
+            if window < 8192 {
+                let cap = (window / 2).max(1).to_string();
+                overlay.insert("CLAUDE_CODE_MAX_OUTPUT_TOKENS".into(), cap.clone());
+                overlay.insert("CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS".into(), cap);
+            }
+        } else {
+            overlay.extend(local_claude_model_pins(model));
         }
         return Ok(env::claude_child(input.raw_env, &overlay));
     }
@@ -523,18 +537,11 @@ pub fn engine_environment_with(input: &LaunchInput<'_>, trusted_codex: Option<&c
     )
     .map_err(home_error)?;
     let mut overlay = home.env.clone();
-    overlay.insert("CLAUDE_CODE_MAX_CONTEXT_TOKENS".into(), window.to_string());
-    overlay.insert("CLAUDE_CODE_AUTO_COMPACT_WINDOW".into(), window.to_string());
-    overlay.insert(
-        "CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS".into(),
-        (window / 6).clamp(4096, 25_000).to_string(),
-    );
-    // 6 Dec 2026 (1.1.80.1): keep window enforcement enabled so Claude Code
-    // compacts proactively before hitting the engine's context wall. With
-    // CLAUDE_CODE_MAX_OUTPUT_TOKENS capped to window/4 below (and 64K+ default
-    // window), the proactive compaction threshold stays well above the initial
-    // prompt instead of slamming into 400 / repeated length-truncated compactions.
-    overlay.extend(local_claude_model_overlay(&tag, window));
+    apply_local_claude_window(&mut overlay, &tag, window);
+    // Only the managed engine uses this smaller response budget.
+    if window < 49_152 {
+        overlay.insert("CLAUDE_CODE_MAX_OUTPUT_TOKENS".into(), "4096".into());
+    }
     let round_headers = [
         format!("{}: v1", codex_managed::ROUND_CONTRACT_HEADER),
         format!(
@@ -558,6 +565,16 @@ pub fn engine_environment_with(input: &LaunchInput<'_>, trusted_codex: Option<&c
     Ok((child, hold))
 }
 
+fn apply_local_claude_window(overlay: &mut Env, tag: &str, window: u64) {
+    overlay.insert("CLAUDE_CODE_MAX_CONTEXT_TOKENS".into(), window.to_string());
+    overlay.insert("CLAUDE_CODE_AUTO_COMPACT_WINDOW".into(), window.to_string());
+    overlay.insert(
+        "CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS".into(),
+        (window / 6).clamp(4096, 25_000).to_string(),
+    );
+    overlay.extend(local_claude_model_overlay(tag, window));
+}
+
 /// 6 Dec 2026 (1.1.79.2, Neon): Claude Code on the local engine named only the
 /// main model, so its own small/fast calls (titles, summaries) and subagents
 /// asked for its default Anthropic ids, which the engine does not serve; and it
@@ -565,11 +582,18 @@ pub fn engine_environment_with(input: &LaunchInput<'_>, trusted_codex: Option<&c
 /// subagents now name the loaded model, and the answer cap is a quarter of the
 /// window (4K at least, 32K at most), so the prompt keeps the rest.
 pub(crate) fn local_claude_model_overlay(tag: &str, window: u64) -> Vec<(String, String)> {
+    let mut overlay = local_claude_model_pins(tag);
+    overlay.push(("CLAUDE_CODE_MAX_OUTPUT_TOKENS".into(), (window / 4).clamp(4096, 32_000).to_string()));
+    overlay
+}
+
+// External servers need the same model pins even without a known window.
+// Their own output budgets remain independent of the managed engine.
+fn local_claude_model_pins(tag: &str) -> Vec<(String, String)> {
     let mut overlay: Vec<(String, String)> = gateways::model_class_pins(tag).into_iter().map(|(name, value)| (name.to_owned(), value)).collect();
     if !overlay.is_empty() {
         overlay.push(("CLAUDE_CODE_SUBAGENT_MODEL".into(), codevalanche_ai_connections::trim_ecma(tag).to_owned()));
     }
-    overlay.push(("CLAUDE_CODE_MAX_OUTPUT_TOKENS".into(), (window / 4).clamp(4096, 32_000).to_string()));
     overlay
 }
 

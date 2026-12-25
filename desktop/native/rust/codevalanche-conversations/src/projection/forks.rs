@@ -63,6 +63,15 @@ fn summary(raw: &str) -> Result<Summary> {
         .collect::<Result<IndexMap<_, _>>>()?;
     Ok(Summary { title, options })
 }
+/// Rows whose id alone says who wrote them and what they belong to: the Coordinator's correction,
+/// waiting or delivered, a message sent into a running turn, a message between agents. The copy
+/// keeps these ids (they are unique per conversation). A run's own question and answer are
+/// renumbered, because their ids are how a conversation is found to hold that run.
+fn says_whose_words(id: &str) -> bool {
+    super::entries::from_coordinator(id)
+        || id.starts_with("desktop-run-steer:")
+        || id.starts_with("agent-coordination:")
+}
 pub fn fork(
     ctx: &Context,
     wid: &str,
@@ -104,7 +113,7 @@ pub fn fork_raw(
     let source = conversations::raw_get(ctx, wid, &cid)?
         .ok_or_else(|| Error::new(404, "", "Conversation not found."))?;
     let source = summary(&source)?;
-    let mut rows = messages::list(ctx, wid, &cid)?;
+    let mut rows = super::entries::as_shown(messages::list(ctx, wid, &cid)?);
     if let Some(id) = request
         .source_message_id
         .as_ref()
@@ -241,11 +250,14 @@ pub fn fork_raw(
             )
         })?
         .to_owned();
+    let mut kept = std::collections::HashSet::new();
     for (index, message) in rows.iter_mut().enumerate() {
-        message.id = format!("fork-{id}-{index}-{}", ctx.next_id())
-            .chars()
-            .take(160)
-            .collect();
+        if !says_whose_words(&message.id) || !kept.insert(message.id.clone()) {
+            message.id = format!("fork-{id}-{index}-{}", ctx.next_id())
+                .chars()
+                .take(160)
+                .collect();
+        }
         message.conversation_id = id.clone();
         if message.origin_conversation_id.is_none() {
             message.origin_conversation_id = Some(cid.clone())

@@ -2,6 +2,10 @@ use super::*;
 use crate::storage::{read_bytes, read_json, write_bytes_atomic, write_json_atomic};
 use unicode_normalization::UnicodeNormalization;
 pub(crate) const FORMAT: &str = "codevalanche.plugin-registry/1";
+/// How long the page's question "is the save waiting for the keyring to be
+/// unlocked?" may stay open: past the keyring's own answer time (5 s), well
+/// short of the person's unlock time (90 s), after which the save has ended.
+const KEYRING_PROMPT_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 pub(crate) fn path(c: &Context) -> PathBuf {
     c.env("CODEVALANCHE_DESKTOP_SETTINGS_PATH")
         .map(Path::new)
@@ -594,6 +598,12 @@ impl Services {
         r: &Request,
         client_gone: Option<Arc<std::sync::atomic::AtomicBool>>,
     ) -> Response {
+        // Asked by the page next to a save: answers once that save waits for
+        // the person to unlock the system keyring, before any registry lock.
+        if r.method == "GET" && r.query.get("keyring").map(String::as_str) == Some("unlock-wait") {
+            let waiting = c.custody.wait_for_unlock_prompt(KEYRING_PROMPT_WAIT);
+            return Response::json(200, json!({"ok": true, "waitingForUnlock": waiting}));
+        }
         if r.method == "GET"
             && r.query
                 .get("workspaceId")

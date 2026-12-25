@@ -141,3 +141,21 @@ test('circular Error context is bounded and never crashes the logging caller',()
   assert.ok(!child.stdout.includes('PRIVATE_CYCLE_54'))
   assert.ok(child.stdout.includes('[redacted]'))
 })
+
+test("an account name with a space is removed whole when the home folder ends the path", async () => {
+  // The desktop service filters with its own copy of the path rules; both must agree.
+  const table = JSON.parse(await readFile("desktop/native/rust/codevalanche-native-host/src/desktop_diagnostic_redaction_rules.json", "utf8")) as { paths: { source: string; flags: string; replacement: string }[] }
+  const service = (text: string) => table.paths.reduce((out, rule) => out.replace(new RegExp(rule.source, rule.flags), rule.replacement), text)
+  const cases = [
+    "PS C:\\Users\\Ana Popescu> npm run build\nfailed",
+    "cwd: C:\\Users\\Ana Popescu\nexit 1",
+    "cwd: C:\\Users\\Ana Popescu\r\nexit 1",
+    "at <C:\\Users\\Ana Popescu>",
+    "cwd: /Users/Ana Popescu\nexit 1",
+    "cwd: /home/Ana Popescu\nexit 1",
+  ]
+  for (const [surface, filter] of [["app", redactCodevalancheDiagnosticTextStrict], ["service", service]] as const) {
+    const leaked = cases.filter((raw) => /Popescu/.test(filter(raw)) || !filter(raw).includes("<home>"))
+    assert.deepEqual(leaked, [], surface)
+  }
+})

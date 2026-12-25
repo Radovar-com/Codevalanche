@@ -154,3 +154,29 @@ fn queued_start_claim_binds_the_run_through_the_queue_owner() {
     let again = qa::start_claim(&c, &m, "default", &binding, "run-1", &owner).unwrap();
     assert_eq!(again["snapshot"]["claims"], started["snapshot"]["claims"]);
 }
+
+/// The dispatcher's own request always answers to the row it was made from,
+/// also when the words begin or end with a character that JavaScript and Rust
+/// disagree about trimming (a pasted byte order mark, a NEL).
+#[test]
+fn a_waiting_message_with_an_unusual_edge_character_can_start() {
+    for (words, references) in [
+        ("hello\n", json!([])),
+        ("\u{feff}hello", json!([])),
+        ("hello\u{85}", json!([])),
+        ("\u{feff}hello", json!(["file://src/a.ts"])),
+    ] {
+        let (_t, c, m) = fixture();
+        let owner = Owner::default();
+        let mut row = payload(&c, "gemini-cli");
+        row["body"] = json!(words);
+        row["displayBody"] = json!(words);
+        row["references"] = references;
+        let (snapshot, binding) = claimed(&c, &m, &owner, row);
+        let request = workspace::queue_dispatch::prepare_claim_recovery(&snapshot["claims"][0], &binding).unwrap();
+        assert!(qa::snapshot_binds_request(&snapshot, &binding, &request), "{words:?}: {request}");
+        let mut other = request.clone();
+        other["displayPrompt"] = json!("other");
+        assert!(!qa::snapshot_binds_request(&snapshot, &binding, &other));
+    }
+}

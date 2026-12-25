@@ -12,7 +12,13 @@ use std::{
 };
 const DAY: i64 = 86_400_000;
 const MONTH: i64 = 30 * DAY;
+/// Transcripts are read this much at a time, so a long one is never held whole.
 const CLAUDE_BYTES: usize = 32 * 1024 * 1024;
+/// About what one count reads at most. A first count of a very long history says it
+/// is partial, and the next one goes on from where it stopped.
+const CLAUDE_COUNT_BYTES: u64 = 512 * 1024 * 1024;
+/// `projects/<p>/<session>/subagents/workflows/<run>` is five deep.
+const CLAUDE_DEPTH: usize = 16;
 const CODEX_BYTES: usize = 4 * 1024 * 1024;
 #[derive(Clone)]
 struct FileEntry {
@@ -20,11 +26,15 @@ struct FileEntry {
     mtime: f64,
     size: u64,
 }
+#[derive(Default)]
 struct ParsedFile {
     mtime: f64,
     size: u64,
     entries: Vec<Usage>,
+    /// A line longer than one read was left out.
     truncated: bool,
+    /// Bytes looked at so far, an unterminated last line included.
+    seen: u64,
     /// Bytes of the file read so far, through its last complete line.
     read_to: u64,
     /// The last of `entries` that came from a line with no newline yet: read
@@ -62,7 +72,7 @@ struct ClaudeCache {
 }
 #[derive(Default)]
 struct CodexCache {
-    result: Option<(Vec<PathBuf>, i64, Value)>,
+    result: Option<(Vec<super::WindowSource>, i64, Value)>,
 }
 #[derive(Default)]
 pub struct History {
@@ -82,11 +92,13 @@ impl History {
             }
         }
         let result = claude_compute(&root, c.now_ms, &mut cache);
-        cache.result = Some((root, c.now_ms, result.clone()));
+        // A count that has more to read goes on at the next request.
+        let whole = cache.files.values().all(|file| file.seen == file.size);
+        cache.result = whole.then(|| (root, c.now_ms, result.clone()));
         result
     }
     pub fn codex_windows(&self, c: &Context) -> Value {
-        let homes = codex_homes(c);
+        let homes = super::window_sources(c);
         let mut cache = self.codex.lock().unwrap_or_else(|p| p.into_inner());
         if let Some((cached, at, result)) = &cache.result {
             if cached == &homes && c.now_ms >= *at && c.now_ms - *at < 30000 {
@@ -94,8 +106,10 @@ impl History {
             }
         }
         let mut best: Option<Value> = None;
-        for home in &homes {
-            if let Some(found) = newest_home(home) {
+        for source in &homes {
+            if let Some(found) = newest_home(&source.home)
+                .filter(|value| value["at"].as_i64().is_some_and(|at| at > source.since_ms && at <= c.now_ms))
+            {
                 if best
                     .as_ref()
                     .is_none_or(|prior| found["at"].as_i64() > prior["at"].as_i64())
@@ -107,6 +121,9 @@ impl History {
         let windows = best
             .map(|value| value["windows"].clone())
             .unwrap_or(json!([]));
+        if super::window_sources(c) != homes {
+            return json!([]);
+        }
         cache.result = Some((homes, c.now_ms, windows.clone()));
         windows
     }
@@ -370,14 +387,11 @@ fn visit_claude(
     files: &mut Vec<FileEntry>,
     truncated: &mut bool,
 ) {
-    if depth > 4 || files.len() >= 4000 {
+    if depth > CLAUDE_DEPTH {
+        *truncated = true;
         return;
     }
     for entry in entries(directory) {
-        if files.len() >= 4000 {
-            *truncated = true;
-            return;
-        }
         let path = entry.path();
         let Ok(metadata) = fs::symlink_metadata(&path) else {
             continue;
@@ -422,55 +436,47 @@ fn number(value: f64) -> Value {
     }
 }
 fn claude_compute(root: &Path, now: i64, cache: &mut ClaudeCache) -> Option<Value> {
+    claude_compute_within(root, now, cache, CLAUDE_BYTES, CLAUDE_COUNT_BYTES)
+}
+/// Brings `parsed` up to `file`, one `chunk` at a time, while `budget` lasts.
+/// A transcript only grows: what was read stays, and only its new lines are
+/// read. A shorter or rewritten file is read again.
+fn read_transcript(file: &FileEntry, parsed: &mut ParsedFile, chunk: usize, budget: &mut u64) {
+    let rewritten = file.size < parsed.size || file.size == parsed.size && file.mtime != parsed.mtime;
+    if rewritten {
+        *parsed = ParsedFile::default();
+    }
+    (parsed.mtime, parsed.size) = (file.mtime, file.size);
+    while parsed.seen < file.size && *budget > 0 {
+        let Some(bytes) = read_from(file, parsed.read_to, chunk) else { return };
+        *budget = budget.saturating_sub(bytes.len() as u64);
+        let (entries, pending, mut consumed) = usage_rows(&bytes);
+        parsed.seen = parsed.read_to + bytes.len() as u64;
+        if consumed == 0 && parsed.seen < file.size {
+            consumed = bytes.len() as u64;
+            parsed.truncated = true;
+        }
+        let kept = parsed.entries.len() - parsed.pending;
+        parsed.entries.truncate(kept);
+        parsed.entries.extend(entries);
+        parsed.pending = pending;
+        parsed.read_to += consumed;
+    }
+}
+fn claude_compute_within(root: &Path, now: i64, cache: &mut ClaudeCache, chunk: usize, mut budget: u64) -> Option<Value> {
     let mut files = Vec::new();
     let mut truncated = false;
     visit_claude(root, 0, now, &cache.files, &mut files, &mut truncated);
     if files.is_empty() {
         return None;
     }
-    let mut live = Vec::new();
+    let live: Vec<PathBuf> = files.iter().map(|file| file.path.clone()).collect();
+    // The newest first: a partial count then holds the recent turns.
+    files.sort_by(|a, b| b.mtime.total_cmp(&a.mtime));
     for file in files {
-        let cached = cache.files.get_mut(&file.path);
-        let unchanged = cached.as_ref().is_some_and(|cached| cached.mtime == file.mtime && cached.size == file.size);
-        if !unchanged {
-            // A transcript only grows: what was read stays, and only its new
-            // lines are read. A shorter or rewritten file is read again.
-            let grown = cached.filter(|cached| file.size > cached.size && cached.read_to <= cached.size);
-            let appended = grown.and_then(|cached| {
-                let bytes = read_from(&file, cached.read_to, CLAUDE_BYTES)?;
-                (cached.read_to + bytes.len() as u64 == file.size).then_some((cached, bytes))
-            });
-            match appended {
-                Some((cached, bytes)) => {
-                    let (entries, pending, consumed) = usage_rows(&bytes);
-                    let kept = cached.entries.len() - cached.pending;
-                    cached.entries.truncate(kept);
-                    cached.entries.extend(entries);
-                    cached.pending = pending;
-                    cached.read_to += consumed;
-                    cached.mtime = file.mtime;
-                    cached.size = file.size;
-                }
-                None => {
-                    let start = file.size.saturating_sub(CLAUDE_BYTES as u64);
-                    let bytes = read_from(&file, start, CLAUDE_BYTES).unwrap_or_default();
-                    let (entries, pending, consumed) = usage_rows(&bytes);
-                    cache.files.insert(
-                        file.path.clone(),
-                        ParsedFile {
-                            mtime: file.mtime,
-                            size: file.size,
-                            entries,
-                            truncated: start > 0,
-                            read_to: start + consumed,
-                            pending,
-                        },
-                    );
-                }
-            }
-        }
-        truncated |= cache.files[&file.path].truncated;
-        live.push(file.path);
+        let parsed = cache.files.entry(file.path.clone()).or_default();
+        read_transcript(&file, parsed, chunk, &mut budget);
+        truncated |= parsed.truncated || parsed.seen < file.size;
     }
     let kept: BTreeSet<&PathBuf> = live.iter().collect();
     cache.files.retain(|path, _| kept.contains(path));
@@ -737,5 +743,49 @@ mod claude_usage_tests {
         assert_eq!(cache.files.values().next().unwrap().read_to, std::fs::metadata(&file).unwrap().len());
         std::fs::write(&file, format!("{second}\n")).unwrap();
         assert_eq!(input(&mut cache), 2, "a rewritten transcript is read again");
+    }
+
+    /// 23 Dec 2026: past 4,000 transcripts, 32 MB in one of them, or the depth
+    /// of a workflow's own agents, turns were left out and nothing said so.
+    #[test]
+    fn claude_totals_leave_out_no_transcript_and_no_beginning_of_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let now = chrono::DateTime::parse_from_rfc3339("2026-11-09T12:00:00Z").unwrap().timestamp_millis();
+        let project = tmp.path().join("p");
+        let agents = project.join("session/subagents/workflows/wf_1");
+        std::fs::create_dir_all(&agents).unwrap();
+        let turn = |id: &str, input| line(id, id, "2026-11-09T11:00:00Z", input, 0, 0);
+        for index in 0..4_100 {
+            std::fs::write(project.join(format!("{index}.jsonl")), turn(&format!("m{index}"), 1)).unwrap();
+        }
+        std::fs::write(agents.join("agent-1.jsonl"), turn("agent", 10_000)).unwrap();
+        let other = format!("{}\n", json!({"type":"user","message":{"content":"x".repeat(1 << 20)}}));
+        let long = [turn("first", 100_000), "\n".into(), other.repeat(33), turn("last", 1_000_000)].concat();
+        std::fs::write(project.join("long.jsonl"), long).unwrap();
+        let mut cache = super::ClaudeCache::default();
+        let result = super::claude_compute(tmp.path(), now, &mut cache).unwrap();
+        assert_eq!((&result["month"]["inputTokens"], &result["truncated"]), (&json!(1_114_100), &json!(false)));
+    }
+
+    /// A long first count stops, says it is partial, and goes on from there.
+    #[test]
+    fn a_count_that_ran_out_of_its_share_is_partial_until_the_next_ones_finish() {
+        let tmp = tempfile::tempdir().unwrap();
+        let now = chrono::DateTime::parse_from_rfc3339("2026-11-09T12:00:00Z").unwrap().timestamp_millis();
+        std::fs::create_dir_all(tmp.path().join("p")).unwrap();
+        for name in ["a", "b"] {
+            let turns = ["1", "2", "3"].map(|n| line(&format!("{name}{n}"), "r", "2026-11-09T11:00:00Z", 1, 0, 0) + "\n");
+            std::fs::write(tmp.path().join("p").join(name).with_extension("jsonl"), turns.concat()).unwrap();
+        }
+        let chunk = line("a1", "r", "2026-11-09T11:00:00Z", 1, 0, 0).len() + 20;
+        let mut cache = super::ClaudeCache::default();
+        let mut counts = Vec::new();
+        for _ in 0..4 {
+            let result = super::claude_compute_within(tmp.path(), now, &mut cache, chunk, 2 * chunk as u64).unwrap();
+            counts.push((result["day"]["inputTokens"].as_u64().unwrap(), result["truncated"] == true));
+        }
+        assert_eq!(counts, [(2, true), (5, true), (6, false), (6, false)]);
+        let unread = super::claude_compute_within(tmp.path(), now, &mut super::ClaudeCache::default(), 50, 1 << 20).unwrap();
+        assert_eq!(unread["truncated"], true, "a line too long to read is said");
     }
 }

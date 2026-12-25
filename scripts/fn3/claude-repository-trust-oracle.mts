@@ -14,7 +14,7 @@ import os from "node:os"
 import path from "node:path"
 import { requestClaudeRepositorySettingsTrust } from "../../lib/desktop/claudeCliRepositoryTrust.ts"
 
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 type Entry = { path: string, kind: "dir" | "file" | "symlink", target?: string }
 type Case = { id: string, entries: Entry[], workspace: string, home: string, configDir?: string, abortAfterAnswer?: boolean }
 const answers = [[], ["ignore"], ["trust", "ignore"], ["trust"]]

@@ -28,8 +28,6 @@ pub(super) fn attachment(path: &str) -> bool {
     };
     [batch, file].iter().all(|s| {
         !s.is_empty()
-            && *s != "."
-            && !s.contains("..")
             && !s.contains(['/', '\\', ':', '\0'])
             && !s.ends_with(['.', ' '])
     })

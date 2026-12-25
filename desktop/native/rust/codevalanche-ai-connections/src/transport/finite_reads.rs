@@ -42,7 +42,7 @@ impl FiniteReads {
         }
     }
 
-    pub(crate) fn skip_retry(&self) {
+    pub fn skip_retry(&self) {
         self.state.lock().unwrap_or_else(|e| e.into_inner()).retried = true;
     }
 

@@ -329,7 +329,7 @@ function compactLocked(context: {
   const secret = readCodevalancheAgentDurableEventLogAuditSecret(paths, manifest, manifest.audit.keyId)
   const oldLedgerRaw = readCodevalancheAgentDurableEventLogArchiveLedgerRaw(paths)
   const oldLedger = oldLedgerRaw === null ? null : parseCodevalancheAgentDurableEventLogArchiveLedger({ raw: oldLedgerRaw, manifest, secret })
-  const masker = createCodevalancheJournalSecretMasker(secret)
+  const masker = createCodevalancheJournalSecretMasker(secret, false)
   const estimate = estimateSavings({ paths, eventsBytes, eligibleLines, oldLedger, masker })
   result.estimatedSavedBytes = estimate.savedBytes
   const batch = Math.max(options.minArchivableBytes, eventsBytes * options.minArchivableFraction)

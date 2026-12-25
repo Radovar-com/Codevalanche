@@ -237,12 +237,20 @@ export function buildCodevalancheDesktopRateLimitConversationNotice(
     }
   }
 
-  const sentences = [`${providerLabel} is close to its ${reading.windowLabel}.`]
+  // Stored in English, one sentence a line, so the transcript can read each in the reader's language.
+  const name = resolveCodevalancheDesktopRateLimitWindowName({ windowName: input.rateLimitType })
+  const sentences = [formatCodevalancheRunStatusCopy(name === "weekly" ? "studio.conversationAdvisory.closeToWeekly"
+    : name === "five_hour" ? "studio.conversationAdvisory.closeToFiveHour" : "studio.conversationAdvisory.closeToLimit", { provider: providerLabel })]
   if (reading.ageText) sentences.push(`${reading.ageText}.`)
-  if (reading.resetText) sentences.push(`${reading.resetText}.`)
-  sentences.push("You can keep working. Codevalanche only pauses if the limit is actually reached.")
-  return { kind: input.kind, providerLabel, body: sentences.join(" "), statusLabel: "Approaching usage limit", readingState: reading.state }
-
+  if (resetsAtUnixSeconds !== null && reading.resetText) {
+    sentences.push(formatCodevalancheRunStatusCopy(resetsAtUnixSeconds * 1000 > input.nowMs
+      ? "studio.conversationAdvisory.reset" : "studio.conversationAdvisory.resetPassed", { time: new Date(resetsAtUnixSeconds * 1000).toISOString() }))
+  }
+  sentences.push(formatCodevalancheRunStatusCopy("studio.conversationAdvisory.keepWorking"))
+  return {
+    kind: input.kind, providerLabel, body: sentences.join("\n"), readingState: reading.state,
+    statusLabel: readCodevalancheLimitErrorTranslator().t("studio.limits.approachingLabel"),
+  }
 }
 
 /**

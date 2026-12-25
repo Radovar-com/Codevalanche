@@ -2,11 +2,12 @@
 
 import { useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
+import { ChipGroup } from "@/components/ui/chip-group"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import * as ContextMenu from "@/components/ui/context-menu"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Star } from "@/components/ui/icons"
+import { Files, Star } from "@/components/ui/icons"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import {
   CODEVALANCHE_DESKTOP_AUTOMATION_DEFAULT_COOLDOWN_POLICY,
@@ -30,6 +31,8 @@ import { CODEVALANCHE_STUDIO_DEFAULT_PROJECT_ICON_COLOR } from "../../_component
 import { VisualBackdrop } from "../../_components/CodevalancheStudioVisualPicker"
 import { CodevalancheStudioAutomationList } from "../../_components/codevalancheStudioAutomationList"
 import type { CodevalancheStudioAutomationListItem } from "../../_components/codevalancheStudioAutomationsData"
+import { CodevalancheStudioPagesBoardView } from "../../_components/CodevalancheStudioPagesBoard"
+import type { CodevalancheStudioPageOrBoard } from "../../_components/codevalancheStudioPagesBoardModel"
 import type { CodevalancheStudioBoardView } from "../../_components/codevalancheStudioBoardViewPreference"
 
 const ANCHOR = "#workspace-cards"
@@ -141,13 +144,14 @@ const taskFixtures = [
   { id: "preview-review", titleKey: "studio.remaining.reviewStagedChanges", provider: "anthropic", label: "Opus 5.5", waiting: true, working: false },
   { id: "preview-changes", titleKey: "studio.remaining.changedFiles", provider: "codex", label: "GPT-5.5", waiting: false, working: true },
   { id: "preview-summary", titleKey: "studio.handoff.summary", provider: "codex", label: "GPT-5.5", waiting: false, working: false },
+  { id: "preview-automations", titleKey: "studio.boards.automationsSubtitle", provider: "anthropic", label: "Haiku 5.5", waiting: false, working: false },
+  { id: "preview-pages", titleKey: "studio.boards.pagesSubtitle", provider: "codex", label: "GPT-5.5", waiting: false, working: false },
 ] as const
 
 type TaskDraft = Pick<CodevalancheWorkspaceConversationSummary, "pinned" | "archived" | "readAt"> & { title?: string; deleted?: boolean }
 
 function TasksExample() {
   const { t } = useCodevalancheStudioLocalization()
-  const [view, setView] = useState<CodevalancheStudioBoardView>("grid")
   const [opened, setOpened] = useState<string | null>(null)
   const [drafts, setDrafts] = useState<Partial<Record<string, TaskDraft>>>({})
   const conversations = taskFixtures.map((task): CodevalancheWorkspaceConversationSummary => ({
@@ -168,7 +172,7 @@ function TasksExample() {
 
   return (
     <CodevalancheStudioConversationsBoardView
-      embedded view={view} setView={setView} creating={false}
+      embedded creating={false}
       conversations={taskFixtures.flatMap((task, index) => {
         const conversation = conversations[index]!
         if (conversation.archived || drafts[task.id]?.deleted) return []
@@ -185,11 +189,11 @@ function TasksExample() {
         }
         return [{
           key: task.id, title: conversation.title, updatedAt: conversation.updatedAt,
-          provider: task.provider, waiting: task.waiting, working: task.working,
+          waiting: task.waiting, working: task.working,
           card: <ContextMenu.Root>
             <ContextMenu.Trigger asChild><CodevalancheStudioConversationRowView presentation={{
               conversation, href: ANCHOR, tabIndex: 0, isActive: opened === task.id, isRouteActive: opened === task.id,
-              agentDriverId: task.provider, modelLabel: task.label, branch: "main",
+              agentDriverId: task.provider, modelLabel: task.label, branch: "main", boardCard: true,
               isUnread: conversation.readAt === null, isPinned: conversation.pinned,
               isAwaitingApproval: task.waiting, isRunning: task.working,
               onClick: event => { event.preventDefault(); setOpened(task.id) },
@@ -304,6 +308,33 @@ function AutomationsExample() {
   )
 }
 
+const demoPage = (workspaceId: string, projectName: string, title: string, hours: number): CodevalancheStudioPageOrBoard => ({
+  kind: "page", key: `${workspaceId}:${title}`, workspaceId, projectName, title, searchText: title, conversationId: null,
+  changedAt: new Date(Date.now() - hours * 3_600_000).toISOString(), page: { pageId: title, title, latestVersion: 1 },
+})
+const demoBoard = (): CodevalancheStudioPageOrBoard => ({
+  kind: "board", key: "preview-meridian:board", workspaceId: "preview-meridian", projectName: "Meridian", title: "Checkout", searchText: "Checkout",
+  conversationId: null, changedAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+  board: { boardId: "preview-board", title: "Checkout", version: 1, notes: [], frames: [] },
+})
+type PagesState = "ready" | "incomplete" | "loading" | "empty"
+
+function PagesExample() {
+  const { t } = useCodevalancheStudioLocalization()
+  const [state, setState] = useState<PagesState>("ready")
+  const [items] = useState(() => [demoPage("preview-atlas", "Atlas", "Roadmap", 1), demoBoard(), demoPage("preview-atlas", "Atlas", "Release notes", 30), demoPage("preview-lumen", "Lumen", "Landing", 80)])
+  return <div className="grid min-w-0 gap-3">
+    <ChipGroup<PagesState> value={state} onValueChange={setState} ariaLabel={t("studio.artifacts.pages")} options={[
+      { value: "ready", label: t("studio.artifacts.pages") }, { value: "incomplete", label: t("studio.core.retry") },
+      { value: "loading", label: t("studio.core.loading") }, { value: "empty", label: t("studio.boards.firstPagesTitle") },
+    ]} />
+    <CodevalancheStudioPagesBoardView key={state} embedded items={state === "loading" || state === "empty" ? [] : items}
+      loading={state === "loading"} incomplete={state === "incomplete"} retry={() => setState("ready")} onOpen={noop}
+      renderThumbnail={() => <Files className="cv-board-page-mark" />}
+      renderIcon={item => <CodevalancheStudioProjectIconMark icon={null} fallbackName={item.projectName} size={16} />} />
+  </div>
+}
+
 export function CodevalancheVitrinaBoardGallery() {
   const { t } = useCodevalancheStudioLocalization()
   const [revision, setRevision] = useState(0)
@@ -312,7 +343,7 @@ export function CodevalancheVitrinaBoardGallery() {
       aria-labelledby="vitrina-workspace-cards-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="vitrina-workspace-cards-title" className="text-platform-title font-semibold">
-          {[t("studio.boards.projects"), t("studio.boards.conversations"), t("studio.remaining.automations")].join(" · ")}
+          {[t("studio.boards.projects"), t("studio.boards.conversations"), t("studio.artifacts.pages"), t("studio.remaining.automations")].join(" · ")}
         </h2>
         <Button variant="outline" size="sm" type="button" onClick={() => setRevision(current => current + 1)}>
           {t("studio.componentCopy.reset")}
@@ -320,6 +351,7 @@ export function CodevalancheVitrinaBoardGallery() {
       </div>
       <ProjectsExample key={`projects-${revision}`} />
       <TasksExample key={`tasks-${revision}`} />
+      <PagesExample key={`pages-${revision}`} />
       <AutomationsExample key={`automations-${revision}`} />
     </section>
   )

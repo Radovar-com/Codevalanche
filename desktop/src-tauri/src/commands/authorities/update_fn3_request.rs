@@ -135,6 +135,9 @@ impl DesktopRunReservation {
                     }
                 }
                 return match failure {
+                    // N50: a Stop while the process was being created. The process is proven gone
+                    // now; `Containment` would say that nobody knows, and ask the owner about it.
+                    Some(ProbeError::Containment) => Err(ProbeError::Spawn),
                     Some(error) => Err(error),
                     None => Ok(ProbeOutput {
                         success: reply["exitCode"] == 0,

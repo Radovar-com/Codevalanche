@@ -239,7 +239,12 @@ fn readme_body(text: &str) -> String {
         body.into()
     }
 }
-pub fn handle(profile: &Context, req: &Request, cancel: crate::Cancellation) -> Response {
+pub fn handle(
+    profile: &Context,
+    req: &Request,
+    cancel: crate::Cancellation,
+    loaded_model_vram: impl Fn() -> u64,
+) -> Response {
     let ctx = &Browse {
         profile,
         transport: FiniteReads::new(profile.transport.clone(), std::time::Duration::from_secs(20), cancel),
@@ -280,7 +285,7 @@ pub fn handle(profile: &Context, req: &Request, cancel: crate::Cancellation) -> 
         let raw = cached(ctx, format!("detail:{repo}"), 300000, false, || {
             get(ctx, &format!("/api/models/{repo}?blobs=true"), true)
         })?;
-        let fingerprint = status::browse_fingerprint();
+        let fingerprint = status::browse_fingerprint(loaded_model_vram());
         let mut detail = projection::detail_for(Some(ctx.profile), &raw, &fingerprint);
         if detail.is_null() {
             return Err(LocalError::new(
@@ -310,7 +315,50 @@ pub fn handle(profile: &Context, req: &Request, cancel: crate::Cancellation) -> 
         }
         let installed = status::targets(profile);
         let jobs = engine::EngineRuntime::shared().jobs(profile);
-        let states=detail["quants"].as_array().unwrap().iter().map(|q|{let tag=super::tag(repo,q["quant"].as_str().unwrap());let model_id=format!("creator-local:{tag}");json!({"file":q["file"],"tag":tag,"modelId":model_id,"installed":installed.iter().any(|r|r["tag"]==tag),"job":jobs.iter().find(|j|j["modelId"]==model_id)})}).collect::<Vec<_>>();
+        let register = if installed.is_empty() && jobs.is_empty() {
+            None
+        } else {
+            storage::read_json(&browse_installs::path(&profile.user_data))
+                .ok().flatten().filter(|v| v["format"] == browse_installs::FORMAT)
+        };
+        let specs = register.as_ref().and_then(|v| v["installs"].as_array());
+        let by_id = specs.into_iter().flatten()
+            .filter_map(|s| Some((s["modelId"].as_str()?, s)))
+            .collect::<BTreeMap<_, _>>();
+        let mut saved = BTreeMap::new();
+        for (&id, spec) in &by_id {
+            if spec["repoId"] != repo { continue; }
+            let (Some(file), Some(label)) = (spec["file"].as_str(), spec["quant"].as_str()) else { continue };
+            if format!("creator-local:{}", super::tag(repo, label)) != id { continue; }
+            if installed.iter().any(|r| r["modelId"] == id && r["sha256"] == spec["sha256"])
+                || jobs.iter().any(|j| j["modelId"] == id)
+            {
+                saved.insert(file, label);
+            }
+        }
+        let previous = |q: &Value| {
+            if let Some(label) = saved.get(q["file"].as_str()?) {
+                return Some((*label).to_owned());
+            }
+            // An older installation may have just a receipt, no register.
+            let label = q["quant"].as_str()?;
+            let old = super::tag(repo, label);
+            (!by_id.contains_key(format!("creator-local:{old}").as_str())
+                && q["sha256"].is_string()
+                && installed.iter().any(|r| r["tag"] == old && r["sha256"] == q["sha256"]))
+                .then(|| label.to_owned())
+        };
+        super::assign_variants(&mut detail, previous);
+        let states = detail["quants"].as_array().unwrap().iter().map(|q| {
+            let tag = super::tag(repo, q["quant"].as_str().unwrap());
+            let model_id = format!("creator-local:{tag}");
+            let matches_file = by_id.get(model_id.as_str())
+                .is_none_or(|s| s["repoId"] == repo && s["file"] == q["file"]);
+            let present = matches_file && q["sha256"].is_string()
+                && installed.iter().any(|r| r["tag"] == tag && r["sha256"] == q["sha256"]);
+            let job = jobs.iter().find(|j| matches_file && j["modelId"] == model_id);
+            json!({"file":q["file"],"tag":tag,"modelId":model_id,"installed":present,"job":job})
+        }).collect::<Vec<_>>();
         Ok(json!({"ok":true,"op":op,"detail":detail,"quantStates":states}))
     })();
     match result {

@@ -8,7 +8,7 @@ export const CODEVALANCHE_STUDIO_BOARD_SLOT_ID = "codevalanche-studio-board-slot
  * the "Bara nouă" switch is on. Per window and gone with it: the conversation
  * under the board stays the app's own selection.
  */
-export type CodevalancheStudioHomeBoard = "projects" | "conversations" | "open" | "automations"
+export type CodevalancheStudioHomeBoard = "projects" | "conversations" | "pages" | "open" | "automations"
 export type CodevalancheStudioHomeBoardsState = {
   readonly board: CodevalancheStudioHomeBoard | null
   readonly projectId: string | null
@@ -30,7 +30,7 @@ function read(): CodevalancheStudioHomeBoardsState {
     current = {
       // Missions became Projects (11 Nov 2026): a window that had the old Missions board open gets Projects.
       board: parsed?.board === "missions" ? "projects"
-        : parsed?.board === "projects" || parsed?.board === "conversations" || parsed?.board === "open" || parsed?.board === "automations" ? parsed.board : null,
+        : parsed?.board === "projects" || parsed?.board === "conversations" || parsed?.board === "pages" || parsed?.board === "open" || parsed?.board === "automations" ? parsed.board : null,
       projectId: typeof parsed?.projectId === "string" ? parsed.projectId : null,
     }
     if (current.board) boardSelectionSearch = window.location.search

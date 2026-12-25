@@ -104,6 +104,7 @@ pub fn additional_directories(ctx: &AgentContext, scope: &RunScope, request: &Na
         .as_array()
         .map(|list| list.iter().filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>())
         .unwrap_or_default();
+    let folders = super::missions::current_folders(scope, &request.tool_call_id, &request.input)?.unwrap_or(folders);
     let environment = &execution["environment"];
     if !execution.is_object() || (environment.is_null() && folders.is_empty()) {
         return Ok(vec![]);
@@ -127,7 +128,13 @@ pub fn additional_directories(ctx: &AgentContext, scope: &RunScope, request: &Na
     let root_dir = manifest["rootDir"].as_str().unwrap_or("");
     let requested_root = request.input["workspaceRoot"].as_str().map(PathBuf::from).unwrap_or_else(|| scope.workspace_root.clone());
     let fold = |p: &Path| std::path::absolute(p).unwrap_or_else(|_| p.into()).to_string_lossy().to_lowercase();
-    if fold(Path::new(root_dir)) != fold(&requested_root) {
+    // An agent with a copy of its own runs in that copy: only the one the app recorded for this
+    // conversation of this project (`missions::admits_checkout`) stands for the project folder.
+    let own_copy = || {
+        let project = RunScope { workspace_root: root_dir.into(), ..scope.clone() };
+        scope.workspace_id == workspace_id && scope.conversation_id == conversation_id && super::missions::admits_checkout(&project, &requested_root)
+    };
+    if fold(Path::new(root_dir)) != fold(&requested_root) && !own_copy() {
         return Err(refuse("workspace_execution_context_base_mismatch", "workspace_execution_context_base_mismatch"));
     }
     projects.authorize_workspace(&manifest, "agent.run")?;

@@ -188,6 +188,66 @@ test("a running turn: the answer entry holds the words so far; each sits before 
   assert.equal(pieces.map((piece) => piece.text).join(""), body)
 })
 
+test("the history fold maps late selections to labels in question order before the wire", () => {
+  const cases = [
+    { count: 12, selected: [12], expected: ["Choice 12"] },
+    { count: 13, selected: [13], expected: ["Choice 13"] },
+    { count: 20, selected: [20], expected: ["Choice 20"] },
+    { count: 20, selected: [20, 1, 13], expected: ["Choice 1", "Choice 13", "Choice 20"] },
+    {
+      count: 20, selected: Array.from({ length: 20 }, (_, i) => 20 - i), freeText: "Other",
+      expected: [...Array.from({ length: 20 }, (_, i) => `Choice ${i + 1}`), "Other"],
+    },
+  ]
+  for (const { count, selected, freeText, expected } of cases) {
+    const run = journal("run_choices")
+    const labels = Array.from({ length: count }, (_, i) => `Choice ${i + 1}`)
+    const options = labels.map((label, i) => ({ id: `o${i + 1}`, label }))
+    const request = { requestId: "ask", toolCallId: "tc", providerId: "external-agent" }
+    run.push("user_question.requested", {
+      ...request, expiresAt: "2026-10-13T09:00:00.000Z",
+      questions: [{ id: "q", prompt: "Which?", multiSelect: selected.length > 1, allowOther: true, options }],
+    })
+    run.push("user_question.answered", {
+      ...request, answers: { q: { selectedOptionIds: selected.map((n) => `o${n}`), ...(freeText ? { freeText } : {}) } },
+    })
+    run.push("run.finished", { status: "finished" })
+    const snapshot = foldCodevalancheAgentRunSteps(run.events, { workspaceRoot: PROJECT })
+    assert.deepEqual(snapshot.steps.map(({ kind, status, questions }) => [kind, status, questions]), [
+      ["question", "done", [{ prompt: "Which?", options: labels, answer: expected }]],
+    ])
+    const parsed = parseCodevalancheAgentRunStepsSnapshot(JSON.parse(JSON.stringify(snapshot)))
+    assert.deepEqual(parsed?.steps[0]?.questions, snapshot.steps[0]?.questions)
+  }
+})
+
+test("the steps wire retains every allowed label and a single free-text slot independently of the fold", () => {
+  const labels = Array.from({ length: 20 }, (_, i) => `Choice ${i + 1}`)
+  const parts = [...labels, "Other"]
+  const read = (options: string[], answer: string[] | null) => parseCodevalancheAgentRunStepsSnapshot({
+    format: "codevalanche.agent_run_steps.v1", runId: "run_choices",
+    steps: [{ id: "question:ask", kind: "question", status: answer ? "done" : "failed",
+      questions: [{ prompt: "Which?", options, answer }] }],
+  })?.steps[0]?.questions
+  const expected = [{ prompt: "Which?", options: labels, answer: parts }]
+  assert.deepEqual(read(labels, parts), expected)
+  assert.deepEqual(read([...labels, "Overflow"], [...parts, "Overflow"]), expected)
+  assert.deepEqual(read(labels, ["Choice 20"]), [{ prompt: "Which?", options: labels, answer: ["Choice 20"] }])
+  assert.deepEqual(read(labels, null), [{ prompt: "Which?", options: labels, answer: null }])
+})
+
+test("a malformed historical request cannot extend the option list or create an answer", () => {
+  const run = journal("run_oversized")
+  const labels = Array.from({ length: 20 }, (_, i) => `Choice ${i + 1}`)
+  const options = [...labels, "Overflow"].map((label, i) => ({ id: `o${i + 1}`, label }))
+  run.push("user_question.requested", {
+    requestId: "ask", toolCallId: "tc", providerId: "external-agent", expiresAt: "2026-10-13T09:00:00.000Z",
+    questions: [{ id: "q", prompt: "Which?", multiSelect: false, allowOther: true, options }],
+  })
+  const snapshot = foldCodevalancheAgentRunSteps(run.events, { workspaceRoot: PROJECT })
+  assert.deepEqual(snapshot.steps[0]?.questions, [{ prompt: "Which?", options: labels, answer: null }])
+})
+
 test("a question keeps what it asked, its options and the answer -- or that it was not answered -- across the wire", () => {
   const run = journal("run_question")
   const question = (requestId: string, prompt: string) => run.push("user_question.requested", {

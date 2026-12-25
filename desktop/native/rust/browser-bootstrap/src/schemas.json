@@ -5646,6 +5646,11 @@
           "harness_turn"
         ]
       },
+      "queueRowId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
       "status": {
         "type": "string",
         "enum": [

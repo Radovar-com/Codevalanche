@@ -11,6 +11,9 @@ pub const MAX_RETRY_SOURCES_PER_AUTHORITY: usize = 32;
 pub const MAX_RETRY_SOURCES_GLOBAL: usize = 1_024;
 pub const MAX_PROJECTIONS: usize = 256;
 pub const LEASE_DURATION_MS: i64 = 60_000;
+pub const MAX_PARKED: usize = 32;
+pub const MAX_ANSWERS: usize = 64;
+pub const MAX_ANSWER_BYTES: usize = 64 * 1024;
 pub const MAX_HEARTBEAT_INTERVAL_MS: i64 = 20_000;
 pub const RETRY_SOURCE_TTL_MS: i64 = 7 * 24 * 60 * 60 * 1_000;
 
@@ -339,7 +342,36 @@ pub struct AuthorityStateV1 {
     pub clock_high_water_ms: i64,
     pub authorities: BTreeMap<String, AuthorityRecordV1>,
     pub active: Option<DeliveryLeaseV1>,
+    /// Deliveries that wait outside the one working place (`authority/parked.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parked: Vec<ParkedLeaseV1>,
+    /// The owner's answers that have not reached their agents yet (`authority/answers.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub answers: Vec<UndeliveredAnswerV1>,
     pub projections: Vec<AuthorityProjectionEventV1>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ParkedLeaseV1 {
+    pub lease: DeliveryLeaseV1,
+    /// The wait is over and its agent works again: no other delivery starts meanwhile.
+    pub working: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UndeliveredAnswerV1 {
+    pub delivery_id: String,
+    /// The question it answers, unique within its delivery.
+    pub key: String,
+    /// The answer as the native owner delivers it; opaque here.
+    pub body: String,
+    /// Another delivery works in the same folder: it is given after that one ends.
+    pub waits: bool,
+    /// The last try to give it failed: it is tried again, and stops no other delivery.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stuck: bool,
 }
 
 impl AuthorityStateV1 {
@@ -352,6 +384,8 @@ impl AuthorityStateV1 {
             clock_high_water_ms: 0,
             authorities: BTreeMap::new(),
             active: None,
+            parked: Vec::new(),
+            answers: Vec::new(),
             projections: Vec::new(),
         }
     }

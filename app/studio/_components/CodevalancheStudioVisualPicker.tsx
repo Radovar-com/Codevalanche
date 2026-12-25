@@ -82,6 +82,7 @@ export function ProjectCover({ workspaceId, live = true }: { workspaceId: string
 }
 
 export function ConversationBackdrop({ workspaceId, conversationId }: { workspaceId: string; conversationId: string }) {
+  "use memo"
   const visuals = useVisualAppearance()
   return <VisualBackdrop workspaceId={workspaceId} visual={resolveConversationBackdrop(visuals.projects[workspaceId], visuals.conversations[visualConversationKey(workspaceId, conversationId)])} />
 }
@@ -149,11 +150,11 @@ export function VisualPicker({ open, onOpenChange, workspaceId, conversationId, 
     { value: { kind: 'none' }, label: t('studio.visual.none') },
     ...(isCoverPicker
       ? [
-          ...STUDIO_COVER_PRESETS.map(preset => ({ value: { kind: 'preset' as const, id: preset.id }, label: preset.label, body: preset.body })),
-          ...STUDIO_PRO_ASCII_VARIANTS.map(ascii => ({ value: { kind: 'pro-ascii' as const, variant: ascii.id }, label: ascii.label, body: ascii.body })),
+          ...STUDIO_COVER_PRESETS.map(preset => ({ value: { kind: 'preset' as const, id: preset.id }, label: preset.label, body: t(`studio.notice.cover.${preset.id}`) })),
+          ...STUDIO_PRO_ASCII_VARIANTS.map(ascii => ({ value: { kind: 'pro-ascii' as const, variant: ascii.id }, label: ascii.label, body: t(`studio.notice.cover.${ascii.id}`) })),
         ]
       : [
-          ...STUDIO_PRO_ASCII_VARIANTS.map(ascii => ({ value: { kind: 'pro-ascii' as const, variant: ascii.id }, label: ascii.label, body: ascii.body })),
+          ...STUDIO_PRO_ASCII_VARIANTS.map(ascii => ({ value: { kind: 'pro-ascii' as const, variant: ascii.id }, label: ascii.label, body: t(`studio.notice.cover.${ascii.id}`) })),
           ...STUDIO_VISUAL_MOTIONS.map(variant => ({ value: { kind: 'motion' as const, variant }, label: t(`studio.gallery.ascii.${variant}Title`), body: t(`studio.gallery.ascii.${variant}Body`) })),
         ]),
     ...(selected?.kind === 'image' ? [{ value: selected, label: t('studio.visual.upload') }] : []),

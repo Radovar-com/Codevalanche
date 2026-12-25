@@ -230,6 +230,15 @@ pub struct WalkReport {
     /// Per-path refusals, each prefixed with the workspace-relative path. Capped
     /// at [`MAX_REPORTED_ERRORS`], after which a final line counts the rest.
     pub errors: Vec<String>,
+    /// Directories below the root that could not be listed, by path. Each one
+    /// also has its line in `errors`, and none is added once that list is full.
+    pub unlisted_dirs: Vec<String>,
+    /// Entries that were listed but could not be stat'ed, by path, under the
+    /// same rule. A name that is not valid Unicode is here too, spelled with
+    /// replacement characters: it says what is missing but opens nothing.
+    /// Whether each was a file or a directory is not known. When the
+    /// two lists together are as long as `errors`, they are the only gaps.
+    pub unstated: Vec<String>,
 }
 
 /// Walks `root` and returns the catalog it produced.
@@ -373,6 +382,8 @@ struct Walker<'a> {
     ignored: usize,
     skipped_links: usize,
     errors: Vec<String>,
+    unlisted_dirs: Vec<String>,
+    unstated: Vec<String>,
     suppressed: usize,
     bytes_read: u64,
     /// Canonicalized directories already descended, populated only when links
@@ -417,6 +428,8 @@ impl<'a> Walker<'a> {
             ignored: 0,
             skipped_links: 0,
             errors: Vec::new(),
+            unlisted_dirs: Vec::new(),
+            unstated: Vec::new(),
             suppressed: 0,
             bytes_read: 0,
             seen_dirs: BTreeSet::new(),
@@ -478,6 +491,9 @@ impl<'a> Walker<'a> {
         let reader = match fs::read_dir(&frame.path) {
             Ok(reader) => reader,
             Err(error) => {
+                if !frame.rel.is_empty() && self.errors.len() < MAX_REPORTED_ERRORS {
+                    self.unlisted_dirs.push(frame.rel.clone());
+                }
                 self.record_error(&frame.rel, &format!("directory cannot be listed: {error}"));
                 return None;
             }
@@ -500,13 +516,20 @@ impl<'a> Walker<'a> {
                     // A lossy path is a path that cannot be reopened, and a
                     // catalog entry nobody can act on is worse than a gap the
                     // report names.
-                    Err(raw) => self.record_error(
-                        &frame.rel,
-                        &format!(
-                            "entry `{}` is not valid Unicode and has no catalog path",
-                            raw.to_string_lossy()
-                        ),
-                    ),
+                    Err(raw) => {
+                        let name = raw.to_string_lossy();
+                        if self.errors.len() < MAX_REPORTED_ERRORS {
+                            self.unstated.push(if frame.rel.is_empty() {
+                                name.to_string()
+                            } else {
+                                format!("{}/{name}", frame.rel)
+                            });
+                        }
+                        self.record_error(
+                            &frame.rel,
+                            &format!("entry `{name}` is not valid Unicode and has no catalog path"),
+                        );
+                    }
                 },
                 Err(error) => {
                     self.record_error(&frame.rel, &format!("directory entry unreadable: {error}"));
@@ -527,6 +550,9 @@ impl<'a> Walker<'a> {
         let link_meta = match fs::symlink_metadata(&child) {
             Ok(meta) => meta,
             Err(error) => {
+                if self.errors.len() < MAX_REPORTED_ERRORS {
+                    self.unstated.push(rel.clone());
+                }
                 self.record_error(&rel, &format!("cannot be stat'ed: {error}"));
                 return None;
             }
@@ -715,6 +741,8 @@ impl<'a> Walker<'a> {
             ignored: self.ignored,
             skipped_links: self.skipped_links,
             errors: self.errors,
+            unlisted_dirs: self.unlisted_dirs,
+            unstated: self.unstated,
         }
     }
 }
@@ -830,7 +858,7 @@ mod tests {
             Self { root }
         }
 
-        fn path(&self, rel: &str) -> PathBuf {
+        pub(super) fn path(&self, rel: &str) -> PathBuf {
             let mut path = self.root.clone();
             for segment in rel.split('/') {
                 path.push(segment);
@@ -1359,71 +1387,11 @@ mod tests {
         );
         assert!(!report.catalog.truncated, "termination came from the guard, not from the cap");
     }
-
-    #[cfg(unix)]
-    #[test]
-    fn an_unreadable_directory_is_recorded_and_the_walk_continues() {
-        use std::os::unix::fs::PermissionsExt;
-
-        let tree = TempTree::new("perm");
-        tree.file("aaa.txt", "x");
-        let locked = tree.dir("locked");
-        fs::write(locked.join("hidden.txt"), "x").expect("write");
-        tree.file("zzz.txt", "x");
-        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).expect("chmod");
-        if fs::read_dir(&locked).is_ok() {
-            // Root ignores the mode bits, so there is nothing to prove on this
-            // host. Skipped rather than faked.
-            fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).expect("restore");
-            return;
-        }
-
-        let report = walk(&tree.root, &bare(true), &IndexLimits::DEFAULT);
-        // Restore before any assertion can unwind past the cleanup.
-        fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).expect("restore");
-        let report = report.expect("an unreadable directory is not a failed walk");
-
-        assert_eq!(paths(&report.catalog), ["aaa.txt", "zzz.txt"]);
-        assert_eq!(report.errors.len(), 1, "{:?}", report.errors);
-        assert!(report.errors[0].starts_with("locked: "), "{}", report.errors[0]);
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn a_locked_file_is_recorded_and_the_walk_continues() {
-        // The Windows shape of "unreadable": an exclusive share mode, which is
-        // what an editor or a scanner holding a file looks like. Unix gets the
-        // same guarantee through a directory with no permissions; neither
-        // platform can express the other's case, so each tests its own.
-        use std::os::windows::fs::OpenOptionsExt;
-
-        let tree = TempTree::new("locked");
-        tree.file("aaa.txt", "x");
-        let target = tree.file("locked.bin", "secret");
-        tree.file("zzz.txt", "x");
-
-        let handle = fs::OpenOptions::new()
-            .read(true)
-            .share_mode(0)
-            .open(&target)
-            .expect("exclusive handle");
-
-        let report = walk(&tree.root, &bare(true), &IndexLimits::DEFAULT)
-            .expect("a locked file is not a failed walk");
-        drop(handle);
-
-        assert!(report.catalog.get("aaa.txt").expect("aaa").identity.sha256.is_some());
-        assert!(report.catalog.get("zzz.txt").is_some(), "the walk got past the lock");
-        assert_eq!(report.errors.len(), 1, "{:?}", report.errors);
-        assert!(report.errors[0].starts_with("locked.bin: "), "{}", report.errors[0]);
-        // Whether the stat succeeded is up to the platform; the digest is not.
-        if let Some(entry) = report.catalog.get("locked.bin") {
-            assert_eq!(entry.identity.sha256, None);
-            assert!(entry.content_skipped);
-        }
-    }
 }
 
 #[cfg(test)]
 #[path = "walk_budget_tests.rs"]
 mod budget_tests;
+#[cfg(test)]
+#[path = "walk_gap_tests.rs"]
+mod gap_tests;

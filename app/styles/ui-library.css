@@ -784,11 +784,21 @@
 
 /* Transcript rows use a shared block gap; consecutive events a shorter one.
    §5b.2 (5 Dec 2026): a message's Copy / Branch toolbar reserves no band of its
-   own. It sits, on hover or focus, in the turn gap under its message, so
-   whatever follows a message stands one turn gap below it. */
+   own. It sits, on hover or focus, in the gap under its message. That gap is
+   the toolbar and a block's clear air under it (Maintainer, 22 Dec 2026), whatever
+   follows: a message, a card, an event line, or the line that ends the chat. */
 .cv-chat-flow > * + * { margin-block-start: var(--cv-chat-gap-block); }
-.cv-chat-flow > :not(article) + article,
-.cv-chat-flow > article + * { margin-block-start: var(--cv-chat-gap-turn); }
+.cv-chat-flow > :not(article) + article { margin-block-start: var(--cv-chat-gap-turn); }
+.cv-chat-flow > :is(article, :has(> article, > div > article)) + * { margin-block-start: var(--cv-chat-gap-message); }
+.cv-chat-flow + * { margin-block-start: calc(var(--cv-chat-gap-message) - var(--cv-space-6)); } /* the chat column's own gap is space-6 */
+/* On a touch screen the toolbar is in the flow, always visible. */
+@media (hover: none) { .cv-chat-flow { --cv-chat-gap-message: var(--cv-chat-gap-block); } .cv-chat-flow + * { margin-block-start: 0; } }
+/* An answer without a word in it yet takes no room: the live line stands a block
+   under what is above it (Maintainer, 23 Dec 2026). */
+.cv-chat-flow > article[data-chat-awaiting] { margin-block-start: 0; }
+.cv-chat-flow > article + article[data-chat-awaiting] { margin-block-start: calc(var(--cv-chat-gap-message) - var(--cv-chat-gap-block)); }
+.cv-chat-flow > article[data-chat-awaiting] + * { margin-block-start: var(--cv-chat-gap-block); }
+.cv-chat-flow:has(> article[data-chat-awaiting]:last-child) + * { margin-block-start: calc(var(--cv-chat-gap-block) - var(--cv-space-6)); }
 .cv-chat-flow > [data-chat-row="line"] + [data-chat-row="line"] { margin-block-start: var(--cv-space-2); }
 
 .cv-chat-flow[data-chat-context="coordinator"] { --cv-chat-gap-block: var(--cv-space-4); }

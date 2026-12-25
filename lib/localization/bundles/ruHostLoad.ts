@@ -15,7 +15,7 @@ export const CODEVALANCHE_HOST_LOAD_MESSAGES_RU: Readonly<Record<CodevalancheStu
   "studio.hostLoad.notice.forceStop": "Принудительно остановить",
   "studio.hostLoad.notice.forceStopNamed": "Принудительно остановить {name}",
   "studio.hostLoad.notice.stopping": "Останавливается…",
-  "studio.hostLoad.notice.stopFailed": "Не остановилось. Попробуйте ещё раз из разговора.",
+  "studio.hostLoad.notice.stopFailed": "Не остановилось. Попробуйте ещё раз из беседы.",
   "studio.hostLoad.notice.hide": "Скрыть это уведомление",
   "studio.hostLoad.notice.hideUntilClear": "Пока не нормализуется",
   "studio.hostLoad.notice.hideHour": "На 1 час",

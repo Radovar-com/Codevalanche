@@ -363,6 +363,40 @@
    }
   },
   {
+   "id": "test-golit",
+   "lege": "Un test care își păstrează numele își păstrează și verificările; golirea lui cere motiv scris (Removes-Test).",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/teste-golite.mjs"
+    ]
+   }
+  },
+  {
+   "id": "esec-anuntat-reusit",
+   "lege": "O salvare eșuată nu se anunță ca reușită: un catch peste o scriere nu întoarce true sau ok: true.",
+   "treapta": "test",
+   "gard": {
+    "fisiere": [
+     "scripts/disciplina/esec-reusit.mjs"
+    ]
+   }
+  },
+  {
+   "id": "scriere-ignorata-rust",
+   "lege": "O scriere pe disc eșuată în Rust nu se aruncă cu `let _ =`: omul ar crede că s-a salvat.",
+   "treapta": "test",
+   "plafon": {
+    "model": "let _ = [^;]*(write|save|persist|rename|sync_all|flush)[a-z_]*\\(",
+    "cai": [
+     "desktop/**/*.rs",
+     ":!**/*test*",
+     ":!**/examples/**"
+    ],
+    "maxim": 141
+   }
+  },
+  {
    "id": "erori-fara-nume",
    "lege": "O eroare nouă are un cod pe care interfața îl cunoaște, nu doar un text aruncat cu throw new Error().",
    "treapta": "test",

@@ -74,6 +74,7 @@ fn the_lifecycle_host_reserves_projects_and_sees_admitted_runs_through_the_run_h
             requested_run_id: None,
             admission_request_id: "adm_c1".into(),
             request_sha256: "a".repeat(64),
+            by_owner: false,
         })
         .expect("reserved");
     drop(admission);

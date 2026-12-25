@@ -1,5 +1,6 @@
 use super::*;
 use crate::manifest_validation::JsTrim;
+use crate::project_folder::project_folder;
 fn initialize_automatically(root: &std::path::Path) -> bool {
     initialize_with(root, crate::git::initialize_repository)
 }
@@ -17,8 +18,8 @@ fn initialize_with(
 mod auto_git_policy_test {
     #[test]
     fn automatic_git_flag_precedes_initializer_side_effects() {
-        let parent = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../../../.fn1-tools/test-profiles");
+        let parent = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
         std::fs::create_dir_all(&parent).unwrap();
         let dir = tempfile::tempdir_in(parent).unwrap();
         assert!(std::process::Command::new("git")
@@ -107,10 +108,18 @@ pub fn create_route(
         });
         return Ok(json!({"ok":true,"existing":true,"workspace":summary(&create(ctx,&body)?)}));
     }
-    if !text(body, "rootDir").js_trim().is_empty() && start.is_empty() {
-        let raw = PathBuf::from(text(body, "rootDir").js_trim());
-        let requested = physical(&raw)?;
-        if let Some(mut existing) = restore(ctx, &requested)? {
+    let folder = text(body, "rootDir").js_trim();
+    if !folder.is_empty() && !text(body, "restoreWorkspaceId").is_empty() {
+        let requested = project_folder(Path::new(folder))?;
+        let found = super::moved::choose_new_place(ctx, text(body, "restoreWorkspaceId"), &requested, body["confirmFolder"].as_str())?;
+        let _ = settings.remember_add_project_directory(ctx, &requested);
+        return Ok(json!({"ok":true,"existing":true,"workspace":found}));
+    }
+    // "Open folder" sends a start id too since 28 Nov 2026, and with it a moved project's own folder
+    // made a second, empty project. A start alone (the New project window) still makes a new one.
+    if !folder.is_empty() && (start.is_empty() || body["reopen"] == true) {
+        let requested = project_folder(Path::new(folder))?;
+        if let Some(mut existing) = restore(ctx, &requested, None)? {
             if text(&existing, "name") == "New project" && name != "New project" {
                 existing["name"] = json!(name);
                 existing["slug"] = json!(slug(&name));
@@ -226,9 +235,13 @@ fn validate_request(b: &Value) -> ProjectsResult<()> {
     }
     Ok(())
 }
-pub fn restore(ctx: &ProjectsContext, root: &Path) -> ProjectsResult<Option<Value>> {
+/// The project this folder belongs to, by the folder itself and never by its name; `only` looks at that project alone.
+pub fn restore(ctx: &ProjectsContext, root: &Path, only: Option<&str>) -> ProjectsResult<Option<Value>> {
     let chosen = identity::capture(root)?;
     for id in ids(ctx)? {
+        if only.is_some_and(|only| only != id) {
+            continue;
+        }
         // A project being deleted is never the one a new project reopens.
         if super::is_being_deleted(ctx, &id) {
             continue;
@@ -254,40 +267,47 @@ pub fn restore(ctx: &ProjectsContext, root: &Path) -> ProjectsResult<Option<Valu
                         "Codevalanche moved workspace recovery found a registry root mismatch.",
                     ));
                 }
-                let mut m = normalize(ctx, &id, root, true, &m)?;
-                m["updatedAt"] = json!(ctx.timestamp()?);
-                disk::write_json(
-                    &metadata_file(&d, "workspace-root.json", true)?,
-                    &json!({"schemaVersion":2,"rootDir":path_text(root),"rootIdentity":chosen}),
-                )?;
-                disk::write_json(&metadata_file(&d, "workspace.json", true)?, &m)?;
+                if !equal_path(Path::new(text(&p, "rootDir")), root) {
+                    super::moved::leave_turns_of_others(ctx, root)?;
+                }
+                let m = bind(ctx, &id, &m, root, &chosen)?;
+                super::moved::repair_agent_copies(ctx, &m, Path::new(text(&p, "rootDir")), root);
                 candidate = Some(m);
-            } else if equal_path(Path::new(text(&p, "rootDir")), root) {
-                return Err(error(
-                    409,
-                    "folder_replaced",
-                    "This location now contains a different folder. Choose the moved project folder or remove the unavailable project first.",
-                ));
+            } else if only.is_none() && equal_path(Path::new(text(&p, "rootDir")), root) {
+                return Err(error(409, "folder_replaced", identity::REPLACED));
             }
         }
         if let Some(m) = candidate {
             if !published(&m) {
                 continue;
             }
-            for marker in [
-                "registry-removed.json",
-                ".creator/registry-missing.json",
-                ".creator/registry-unreadable.json",
-            ] {
-                let path = disk::checked_path(&d, marker, true)?;
-                if path.exists() {
-                    fs::remove_file(path)?;
-                }
-            }
+            clear_markers(&d)?;
             return Ok(Some(m));
         }
     }
     Ok(None)
+}
+/// From here on `root`, seen as `identity`, is the folder of project `id`.
+pub(super) fn bind(ctx: &ProjectsContext, id: &str, manifest: &Value, root: &Path, identity: &Value) -> ProjectsResult<Value> {
+    let registry = ctx.workspace_dir(id)?;
+    let mut m = normalize(ctx, id, root, true, manifest)?;
+    m["updatedAt"] = json!(ctx.timestamp()?);
+    disk::write_json(
+        &metadata_file(&registry, "workspace-root.json", true)?,
+        &json!({"schemaVersion":2,"rootDir":path_text(root),"rootIdentity":identity}),
+    )?;
+    disk::write_json(&metadata_file(&registry, "workspace.json", true)?, &m)?;
+    Ok(m)
+}
+/// A project whose folder is known again is no longer marked as missing, unreadable or removed.
+pub(super) fn clear_markers(registry: &Path) -> ProjectsResult<()> {
+    for marker in ["registry-removed.json", ".creator/registry-missing.json", ".creator/registry-unreadable.json"] {
+        let path = disk::checked_path(registry, marker, true)?;
+        if path.exists() {
+            fs::remove_file(path)?;
+        }
+    }
+    Ok(())
 }
 fn create(ctx: &ProjectsContext, b: &Value) -> ProjectsResult<Value> {
     let name = valid_name(&b["name"])?;
@@ -297,7 +317,7 @@ fn create(ctx: &ProjectsContext, b: &Value) -> ProjectsResult<Value> {
     let root = if external.is_empty() {
         registry.clone()
     } else {
-        physical(Path::new(external))?
+        project_folder(Path::new(external))?
     };
     if !external.is_empty() && registry.starts_with(&root) {
         return Err(error(
@@ -315,6 +335,7 @@ fn create(ctx: &ProjectsContext, b: &Value) -> ProjectsResult<Value> {
         let metadata = registry.join(".creator");
         fs::create_dir(&metadata)?;
         if adopted {
+            super::moved::leave_turns_of_others(ctx, &root)?;
             let identity = identity::capture(&root)?;
             disk::write_json(
                 &metadata_file(&registry, "workspace-root.json", true)?,

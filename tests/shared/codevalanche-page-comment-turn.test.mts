@@ -69,3 +69,11 @@ test("draft-only agents receive the marked coordinates and version without copyi
   assert.ok(draft.includes("(10, 20) 100×80 / 375×600"))
   assert.ok(!draft.includes("Unrelated description"))
 })
+
+test("a comment sent after a newer version says which version it was written on", () => {
+  const later = chip(1, { version: 3 })
+  assert.match(buildCodevalanchePageCommentTurns([later], ids())[0]!.prompt, /\n- version: 3\n- thread: t-1\n- commented-version: 2\n/u)
+  assert.ok(readCodevalanchePreviewAnnotationTurnPromptDisplay(buildCodevalanchePageCommentTurns([later], ids())[0]!.prompt))
+  later.anchor.htmlExcerpt = "<!--cv-region 10 20 100 80 375 600 -3 8-->"
+  assert.ok(buildCodevalanchePageCommentDraft([later]).includes(PAGE + "?v=2"), "the marked area is on the version it was drawn on")
+})

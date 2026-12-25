@@ -168,14 +168,6 @@ pub fn show_workspace_folder_dialog(
         .pick_folder()
 }
 
-/// Titles the shipped dialogs use, kept so the Tauri dialog reads identically.
-pub fn dialog_title(path: &str) -> &'static str {
-    match path {
-        "createWorkspaceFolder" => "Create Local Workspace",
-        _ => "Open Local Workspace",
-    }
-}
-
 /// `path.resolve` semantics plus the checks the handler applies afterwards.
 ///
 /// The `.cjs` resolves whatever the dialog returned and then confirms it is a
@@ -256,6 +248,8 @@ pub struct WorkspaceSelectionAuthorityImpl {
     /// that may widen [`super::workspace_roots::WorkspaceRootRegistry`]. See
     /// that module for why the PTY needs it.
     workspace_roots: Option<std::sync::Arc<super::workspace_roots::WorkspaceRootRegistry>>,
+    /// The interface's language when a dialog opens, for its title.
+    language: Box<dyn Fn() -> String + Send + Sync>,
 }
 
 impl WorkspaceSelectionAuthorityImpl {
@@ -264,6 +258,7 @@ impl WorkspaceSelectionAuthorityImpl {
             picker,
             launch_token,
             workspace_roots: None,
+            language: Box::new(|| "en".to_owned()),
         }
     }
 
@@ -272,6 +267,11 @@ impl WorkspaceSelectionAuthorityImpl {
         registry: std::sync::Arc<super::workspace_roots::WorkspaceRootRegistry>,
     ) -> Self {
         self.workspace_roots = Some(registry);
+        self
+    }
+
+    pub fn with_language(mut self, language: Box<dyn Fn() -> String + Send + Sync>) -> Self {
+        self.language = language;
         self
     }
 
@@ -286,7 +286,8 @@ impl WorkspaceSelectionAuthorityImpl {
         if !PATHS.contains(&path) {
             return refused("unauthorized_sender");
         }
-        let picked = match self.picker.pick_folder(dialog_title(path)) {
+        let title = crate::commands::dialog_copy::dialog_words(&(self.language)()).choose_folder;
+        let picked = match self.picker.pick_folder(&title) {
             PickOutcome::Selected(picked) => picked,
             PickOutcome::Cancelled => return canceled(),
             // Not a cancellation: nobody was asked. Saying so is what keeps an
@@ -560,15 +561,23 @@ mod tests {
     }
 
     #[test]
-    fn the_dialog_titles_match_the_shipped_ones() {
-        assert_eq!(
-            dialog_title("createWorkspaceFolder"),
-            "Create Local Workspace"
-        );
-        assert_eq!(dialog_title("pickWorkspaceFolder"), "Open Local Workspace");
-        assert_eq!(
-            dialog_title("pickGithubImportFolder"),
-            "Open Local Workspace"
-        );
+    fn the_dialog_opens_in_the_language_of_the_interface() {
+        struct TitleReader(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+        impl FolderPicker for TitleReader {
+            fn pick_folder(&self, title: &str) -> PickOutcome {
+                self.0.lock().unwrap().push(title.to_owned());
+                PickOutcome::Cancelled
+            }
+        }
+        let titles = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let authority = WorkspaceSelectionAuthorityImpl::new(
+            Box::new(TitleReader(titles.clone())),
+            "launch-token".into(),
+        )
+        .with_language(Box::new(|| "ro".to_owned()));
+        for path in PATHS {
+            authority.invoke(path, &Value::Null);
+        }
+        assert_eq!(*titles.lock().unwrap(), vec!["Alege un folder"; PATHS.len()]);
     }
 }

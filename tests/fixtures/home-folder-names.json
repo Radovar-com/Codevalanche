@@ -1,0 +1,190 @@
+[
+ [
+  "PS C:\\Users\\Ana Popescu> npm run build\nfailed",
+  "PS <home>> npm run build\nfailed"
+ ],
+ [
+  "PS C:\\Users\\ana maria popescu> npm run build",
+  "PS <home>> npm run build"
+ ],
+ [
+  "cwd: C:\\Users\\Ana Popescu\nexit 1",
+  "cwd: <home>\nexit 1"
+ ],
+ [
+  "cwd: C:\\Users\\ana popescu\r\nexit 1",
+  "cwd: <home>\r\nexit 1"
+ ],
+ [
+  "cwd: C:\\Users\\Ștefan Țepeș",
+  "cwd: <home>"
+ ],
+ [
+  "cwd: C:\\Users\\Juan de la Cruz\nexit 1",
+  "cwd: <home>\nexit 1"
+ ],
+ [
+  "at <C:\\Users\\Ana Popescu>",
+  "at <<home>>"
+ ],
+ [
+  "cwd: /home/Ana Popescu\nexit 1",
+  "cwd: <home>\nexit 1"
+ ],
+ [
+  "C:\\Users\\Ana Popescu\\proj\\a.ts",
+  "<home>\\proj\\a.ts"
+ ],
+ [
+  "C:\\Users\\ana maria popescu\\proj",
+  "<home>\\proj"
+ ],
+ [
+  "c:/users/ana popescu/proj",
+  "<home>/proj"
+ ],
+ [
+  "C:\\\\Users\\\\Ana Popescu\\\\proj",
+  "<home>\\\\proj"
+ ],
+ [
+  "C:\\Users\\Liam O'Brien\\proj",
+  "<home>\\proj"
+ ],
+ [
+  "{\"cwd\":\"C:\\\\Users\\\\ana maria popescu\"}",
+  "{\"cwd\":\"<home>\"}"
+ ],
+ [
+  "/mnt/c/users/ana/proj",
+  "/mnt/c<home>/proj"
+ ],
+ [
+  "C:\\Users\\Ana Popescu is not a git repository\nx",
+  "<home> not a git repository\nx"
+ ],
+ [
+  "in C:\\Users\\Ana. Thanks for the help",
+  "in <home>"
+ ],
+ [
+  "in C:\\Users\\Ana. Thanks for the help\nx",
+  "in <home> the help\nx"
+ ],
+ [
+  "in C:\\Users\\Ana and the app crashes when I click Run.",
+  "in <home>"
+ ],
+ [
+  "in C:\\Users\\Ana and the app crashes when I click Run.\nx",
+  "in <home> app crashes when I click Run.\nx"
+ ],
+ [
+  "chdir /home/dan failed",
+  "chdir <home>"
+ ],
+ [
+  "chdir /home/dan failed\nx",
+  "chdir <home> failed\nx"
+ ],
+ [
+  "mkdir C:\\Users\\Ana ENOENT\nx",
+  "mkdir <home> ENOENT\nx"
+ ],
+ [
+  "{ cwd: 'C:\\Users\\Ana', code: 'ENOENT' }\nx",
+  "{ cwd: '<home>', code: 'ENOENT' }\nx"
+ ],
+ [
+  "GET /api/users/list failed with status 500",
+  "GET /api<home>"
+ ],
+ [
+  "GET /api/users/list failed with status 500\nx",
+  "GET /api<home> failed with status 500\nx"
+ ],
+ [
+  "C:\\Users\\Ana (Work)\\proj",
+  "<home>\\proj"
+ ],
+ [
+  "(see C:\\Users\\Ana) and then a/b",
+  "(see <home>/b"
+ ],
+ [
+  "(see C:\\Users\\Ana) and then a/b\nx",
+  "(see <home>/b\nx"
+ ],
+ [
+  "cd /home/dan && npm run build failed with 3 errors\nx",
+  "cd <home> && npm run build failed with 3 errors\nx"
+ ],
+ [
+  "Copied C:\\Users\\Ana\\a to /home/dan/b",
+  "Copied <home>\\a to <home>/b"
+ ],
+ [
+  "cwd: C:\\Users\\Prof. Popescu\nx",
+  "cwd: <home>\nx"
+ ],
+ [
+  "in C:\\Users\\ana maria popescu the app crashes",
+  "in <home>"
+ ],
+ [
+  "in C:\\Users\\ana maria popescu the app crashes\nx",
+  "in <home> the app crashes\nx"
+ ],
+ [
+  "in C:\\Users\\Ana de la Cruz Popescu the app crashes",
+  "in <home>"
+ ],
+ [
+  "in C:\\Users\\Ana de la Cruz Popescu the app crashes\nx",
+  "in <home> the app crashes\nx"
+ ],
+ [
+  "'C:\\Users\\ana maria popescu ionescu' is missing",
+  "'<home>"
+ ],
+ [
+  "'C:\\Users\\ana maria popescu ionescu' is missing\nx",
+  "'<home>' is missing\nx"
+ ],
+ [
+  "`C:\\Users\\Ana, Dan & Co` is missing",
+  "`<home>"
+ ],
+ [
+  "`C:\\Users\\Ana, Dan & Co` is missing\nx",
+  "`<home>` is missing\nx"
+ ],
+ [
+  "C:\\Users\\Ana, Dan & Co\\proj",
+  "<home>\\proj"
+ ],
+ [
+  "C:\\Users\\ana popescu\tfailed here",
+  "<home>"
+ ],
+ [
+  "C:\\Users\\ana popescu\tfailed here\nx",
+  "<home> here\nx"
+ ],
+ [
+  "C:\\Users\\ana (work laptop) failed again here",
+  "<home>"
+ ],
+ [
+  "C:\\Users\\ana (work laptop) failed again here\nx",
+  "<home> again here\nx"
+ ],
+ [
+  "GET /api/users/42?page=2",
+  "GET /api<home>"
+ ],
+ [
+  "GET /api/users/42?page=2\nx",
+  "GET /api<home>?page=2\nx"
+ ]
+]

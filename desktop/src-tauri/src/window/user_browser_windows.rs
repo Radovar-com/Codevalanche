@@ -28,19 +28,26 @@ use webview2_com::{
 };
 use windows_core::{Interface, PWSTR};
 use windows_sys::Win32::System::Com::CoTaskMemFree;
-use wry::dpi::{LogicalPosition, LogicalSize};
 use wry::raw_window_handle::HasWindowHandle;
-use wry::{PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder, WebViewExtWindows};
+use wry::{PageLoadEvent, WebContext, WebView, WebViewBuilder, WebViewExtWindows};
 
 use super::webview_data_directory;
 
+mod bounds;
+pub use bounds::PageBounds;
 mod inspector;
 use inspector::parse_inspector_ipc_message;
+mod person_press; // a pick counts only after a press the page cannot make
 mod history;
+mod focus_handoff;
+pub use focus_handoff::inspector_frame_hands_focus_to_studio;
+use focus_handoff::{focus_handoff_allowed, hand_focus_to_studio, raw_parent_hwnd};
 mod capture;
+mod cutouts; // a menu of the Studio over the page is seen through it
 mod owner;
 mod overlay; // Tab 6: the agent's cursor, ring and outline, from an isolated world
 mod title;
+mod zoom;
 mod session_cookies; // f40: a sign-in survives a restart
 use history::{admit_user_browser_load_event, agent_tab_move, install_history_handlers, traverse_native_history};
 use capture::{capture_visible_tab, retire_capture_visibility};
@@ -151,47 +158,6 @@ pub struct BrowserBounds {
     pub y: i32,
     pub width: u32,
     pub height: u32,
-}
-
-impl BrowserBounds {
-    pub fn new(x: i32, y: i32, width: u32, height: u32) -> Result<Self, UserBrowserError> {
-        let bounds = Self {
-            x,
-            y,
-            width,
-            height,
-        };
-        bounds.validate()?;
-        Ok(bounds)
-    }
-
-    fn validate(self) -> Result<(), UserBrowserError> {
-        if self.x < 0
-            || self.y < 0
-            || self.x as u32 > MAX_BOUND
-            || self.y as u32 > MAX_BOUND
-            || self.width == 0
-            || self.height == 0
-            || self.width > MAX_BOUND
-            || self.height > MAX_BOUND
-        {
-            return Err(UserBrowserError::BoundsInvalid);
-        }
-        Ok(())
-    }
-
-    fn to_wry(self) -> Rect {
-        Rect {
-            position: LogicalPosition::new(self.x as f64, self.y as f64).into(),
-            size: LogicalSize::new(self.width as f64, self.height as f64).into(),
-        }
-    }
-}
-
-/// Every public native boundary calls this instead of trusting public fields.
-fn native_bounds(bounds: BrowserBounds) -> Result<Rect, UserBrowserError> {
-    bounds.validate()?;
-    Ok(bounds.to_wry())
 }
 
 /// Child pages may browse the web or return to a blank document. Local files,
@@ -427,6 +393,8 @@ pub enum UserBrowserEvent {
         #[serde(rename = "tabId")]
         tab_id: String,
         payload: Value,
+        /// A person pressed in the tab just before this pick.
+        pressed: bool,
     },
     /// The page in the tab named itself (owner, 12 Oct 2026). `url` is the
     /// page the tab was on when it did; see `title::title_changed_event`.
@@ -462,7 +430,8 @@ const MAX_INSPECTOR_MESSAGE_BYTES: usize = 4 * 1024 * 1024;
 /// annotation overlay (evaluated later with `userBrowser.evalScript`) one way
 /// back to the host: `window.__codevalancheInspector.post(frame)`. The page can
 /// call it too, which is no different from the preview iframe where any page
-/// script can `postMessage` - the renderer treats every frame as data.
+/// script can `postMessage` - the renderer treats every frame as data, and a
+/// pick counts only with a press (`person_press`).
 pub const INSPECTOR_RELAY_SCRIPT: &str = r#"(() => {
   if (window.__codevalancheInspector) return;
   Object.defineProperty(window, "__codevalancheInspector", {
@@ -481,58 +450,6 @@ pub const INSPECTOR_RELAY_SCRIPT: &str = r#"(() => {
     writable: false,
   });
 })();"#;
-
-/// The inspector frames after which the keyboard belongs to the Studio: a pick
-/// (`element_selected`) and a pin badge asking for its composer
-/// (`annotation_pin_clicked`). The Studio opens the annotation composer for
-/// both, and a composer the keyboard cannot reach sent the note's first
-/// keystrokes into the page instead (D6). Nothing else a page posts - and no
-/// other frame - moves focus.
-pub fn inspector_frame_hands_focus_to_studio(payload: &Value) -> bool {
-    matches!(
-        payload.get("type").and_then(Value::as_str),
-        Some("element_selected") | Some("annotation_pin_clicked")
-    )
-}
-
-/// Moves keyboard focus from a child tab to the Studio window that hosts it.
-/// The Studio's own WebView2 answers the window's `WM_SETFOCUS` by taking
-/// focus (wry's parent subclass), which is what lets the composer's DOM
-/// `focus()` actually receive keys. Called on the UI thread that owns the
-/// window, from the tab's message handler.
-fn hand_focus_to_studio(parent_hwnd: isize) {
-    // SAFETY: `parent_hwnd` is the Studio's top-level window handle, read from
-    // the live parent when the tab was created on this same UI thread. A stale
-    // handle only makes SetFocus fail, which is harmless here.
-    unsafe {
-        windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus(parent_hwnd as windows_sys::Win32::Foundation::HWND);
-    }
-}
-
-fn raw_parent_hwnd<W: HasWindowHandle>(parent: &W) -> Option<isize> {
-    match parent.window_handle().ok()?.as_raw() {
-        wry::raw_window_handle::RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
-        _ => None,
-    }
-}
-
-/// At most one keyboard hand-off to the Studio per tab in this window, so a
-/// page cannot keep stealing focus by posting picks in a loop.
-const FOCUS_HANDOFF_MIN_INTERVAL_MS: u64 = 750;
-
-fn focus_handoff_allowed(last_ms: &std::sync::atomic::AtomicU64) -> bool {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_millis() as u64)
-        .unwrap_or(0);
-    let previous = last_ms.load(Ordering::Acquire);
-    if previous != 0 && now.saturating_sub(previous) < FOCUS_HANDOFF_MIN_INTERVAL_MS {
-        return false;
-    }
-    last_ms
-        .compare_exchange(previous, now.max(1), Ordering::AcqRel, Ordering::Acquire)
-        .is_ok()
-}
 
 pub type UserBrowserEventSink = Arc<dyn Fn(UserBrowserEvent) + Send + Sync>;
 pub type UserBrowserOpenUrlSink = Arc<dyn Fn(serde_json::Value) + Send + Sync>;
@@ -657,7 +574,9 @@ pub struct CreateUserBrowser<'a> {
     pub tab_id: &'a str,
     pub workspace_id: &'a str,
     pub url: &'a str,
-    pub bounds: BrowserBounds,
+    pub bounds: PageBounds,
+    /// Called with the factor each time the tab's own zoom changes.
+    pub on_zoom: Box<dyn Fn(f64)>,
     pub visible: bool,
     /// Owner, 12 Oct 2026: the conversation the tab belongs to (`owner.rs`).
     pub owner: Option<&'a str>,
@@ -682,6 +601,9 @@ struct ManagedWebView {
     reveal: Rc<capture::OffscreenReveal>,
     /// f40: the project's profile folder, where its session cookies are kept.
     data_directory: PathBuf,
+    /// Where the Studio last placed the tab, and the openings for its layers over it.
+    place: PageBounds,
+    cutouts: Vec<cutouts::Cutout>,
 }
 
 /// Drain the native child registry and its corresponding lifecycle records as
@@ -736,7 +658,7 @@ impl UserBrowserWebViews {
         if !is_guest_navigation_allowed(request.url) {
             return Err(UserBrowserError::UrlDenied);
         }
-        let initial_bounds = native_bounds(request.bounds)?;
+        let initial_bounds = request.bounds.native()?;
         let profile = WorkspaceProfile::for_tab(user_data_path, request.workspace_id, request.tab_id)?;
         let mut context = WebContext::new(Some(profile.data_directory.clone()));
 
@@ -744,6 +666,7 @@ impl UserBrowserWebViews {
         let load_sinks = sinks.clone();
         let committed_guest = Arc::new(AtomicBool::new(false));
         let ipc_tab = request.tab_id.to_owned();
+        let person_press = person_press::PersonPress::new();
         let ipc_sinks = sinks.clone();
         let visible = Arc::new(AtomicBool::new(request.visible));
         let ipc_visible = Arc::clone(&visible);
@@ -777,12 +700,19 @@ impl UserBrowserWebViews {
             .with_visible(false)
             .with_clipboard(false)
             .with_initialization_script(INSPECTOR_RELAY_SCRIPT)
+            .with_initialization_script(person_press.script())
             .with_ipc_handler(move |request| {
+                let now = std::time::Instant::now();
+                if person_press.hears(request.body(), now) {
+                    return;
+                }
                 if let Some(payload) = parse_inspector_ipc_message(request.body()) {
+                    let pressed = person_press.led_to(&payload, now);
                     // Before the frame reaches the renderer: by the time the
                     // composer opens and focuses its text box, the Studio
                     // window already holds the keyboard (D6).
-                    if inspector_frame_hands_focus_to_studio(&payload)
+                    if pressed
+                        && inspector_frame_hands_focus_to_studio(&payload)
                         && ipc_visible.load(Ordering::Acquire)
                         && focus_handoff_allowed(&ipc_last_focus_handoff)
                     {
@@ -793,6 +723,7 @@ impl UserBrowserWebViews {
                     ipc_sinks.emit(UserBrowserEvent::Inspector {
                         tab_id: ipc_tab.clone(),
                         payload,
+                        pressed,
                     });
                 }
             })
@@ -826,6 +757,8 @@ impl UserBrowserWebViews {
 
         install_security_handlers(&webview, request.tab_id, sinks.clone())?;
         install_history_handlers(&webview, request.tab_id, sinks.clone(), Arc::clone(&agent_generation), history_page_url)?;
+        zoom::install(&webview, request.bounds.studio_zoom, Arc::clone(&visible), request.on_zoom)
+            .map_err(|error| UserBrowserError::WebView(error.to_string()))?;
         session_cookies::restore(&webview, &profile.data_directory); // f40, before the first page
         session_cookies::remember_after_each_page(&webview.webview(), &profile.data_directory)
             .map_err(|error| UserBrowserError::SecurityHook(error.to_string()))?;
@@ -842,7 +775,7 @@ impl UserBrowserWebViews {
         self.index.insert(
             request.tab_id,
             profile.clone(),
-            request.bounds,
+            request.bounds.bounds,
             request.visible,
             request.owner.map(str::to_owned),
         )?;
@@ -858,6 +791,8 @@ impl UserBrowserWebViews {
                 parent_hwnd,
                 reveal: Rc::default(),
                 data_directory: profile.data_directory.clone(),
+                place: request.bounds,
+                cutouts: Vec::new(),
             },
         );
         sinks.emit(UserBrowserEvent::Created {
@@ -994,22 +929,37 @@ impl UserBrowserWebViews {
     pub fn set_bounds(
         &mut self,
         tab_id: &str,
-        bounds: BrowserBounds,
+        bounds: PageBounds,
     ) -> Result<(), UserBrowserError> {
         let managed = self
             .views
-            .get(tab_id)
+            .get_mut(tab_id)
             .ok_or(UserBrowserError::TabNotFound)?;
-        let wry_bounds = native_bounds(bounds)?;
+        let wry_bounds = bounds.native()?;
         managed
             .webview
             .set_bounds(wry_bounds)
+            .and_then(|()| managed.webview.zoom(bounds.studio_zoom))
             .map_err(|error| UserBrowserError::WebView(error.to_string()))?;
+        managed.place = bounds;
+        // The openings are the window's own coordinates: they move against its new place.
+        if !managed.cutouts.is_empty() {
+            cutouts::apply(&managed.webview.controller(), &managed.cutouts, managed.place)?;
+        }
         managed.sinks.emit(UserBrowserEvent::BoundsChanged {
             tab_id: tab_id.to_owned(),
-            bounds,
+            bounds: bounds.bounds,
         });
-        self.index.update_bounds(tab_id, bounds)
+        self.index.update_bounds(tab_id, bounds.bounds)
+    }
+
+    /// Owner, 23 Dec 2026: the Studio's menus and cards show ON the page. The
+    /// tab's window is opened where they are; the page is not hidden or resized.
+    pub fn set_cutouts(&mut self, tab_id: &str, cutouts: Vec<cutouts::Cutout>) -> Result<(), UserBrowserError> {
+        let managed = self.views.get_mut(tab_id).ok_or(UserBrowserError::TabNotFound)?;
+        cutouts::apply(&managed.webview.controller(), &cutouts, managed.place)?;
+        managed.cutouts = cutouts;
+        Ok(())
     }
 
     pub fn show(&mut self, tab_id: &str) -> Result<(), UserBrowserError> {
@@ -1471,60 +1421,6 @@ mod tests {
         let local_file = PopupPlan::for_url("file:///C:/secret.txt");
         assert!(local_file.deny);
         assert_eq!(local_file.open_url, None);
-    }
-
-    #[test]
-    fn browser_bounds_refuse_empty_or_unbounded_rectangles() {
-        assert_eq!(
-            BrowserBounds::new(12, 34, 900, 640).expect("bounds"),
-            BrowserBounds {
-                x: 12,
-                y: 34,
-                width: 900,
-                height: 640,
-            }
-        );
-        for hostile in [
-            (0, 0, 0, 640),
-            (0, 0, 900, 0),
-            (-1, 0, 900, 640),
-            (0, -1, 900, 640),
-            (0, 0, 32_769, 640),
-            (0, 0, 900, 32_769),
-            (32_769, 0, 900, 640),
-        ] {
-            assert_eq!(
-                BrowserBounds::new(hostile.0, hostile.1, hostile.2, hostile.3),
-                Err(UserBrowserError::BoundsInvalid),
-                "accepted {hostile:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn native_boundaries_revalidate_even_directly_constructed_invalid_bounds() {
-        for bypass in [
-            BrowserBounds {
-                x: -1,
-                y: 0,
-                width: 800,
-                height: 600,
-            },
-            BrowserBounds {
-                x: 0,
-                y: 0,
-                width: 0,
-                height: 600,
-            },
-            BrowserBounds {
-                x: 32_769,
-                y: 0,
-                width: 800,
-                height: 600,
-            },
-        ] {
-            assert_eq!(native_bounds(bypass), Err(UserBrowserError::BoundsInvalid));
-        }
     }
 
     #[test]

@@ -89,7 +89,8 @@ import {
   type CodevalancheVoiceConversationOptions,
 } from "./codevalancheVoiceConversationOptions.ts"
 export * from "./codevalancheVoiceConversationOptions.ts"
-import { yieldsVoiceFloor, sameVoiceOrigin, type VoiceAnswerOrigin } from "./codevalancheVoiceInterruption.ts"
+import { yieldsVoiceFloor, sameVoiceOrigin } from "./codevalancheVoiceInterruption.ts"
+import type { VoiceAnswerOrigin } from "../../contracts/voice/codevalancheVoiceReplyContract.ts"
 import { assessCodevalancheLiveDictationText } from "./codevalancheVoiceLiveDictation.ts"
 import {
   CODEVALANCHE_VOICE_ACTIVITY_INITIAL_STATE,
@@ -106,7 +107,7 @@ import {
   isCodevalancheVoiceShortOpeningPartial,
 } from "./codevalancheVoiceTurnEnd.ts"
 import { roseAboveCodevalancheVoiceRoom } from "./codevalancheVoiceHearingPreview.ts"
-import { CODEVALANCHE_VOICE_ECHO_GUARD_PASSED, CODEVALANCHE_VOICE_VERIFIED_ACTIVITY, keepsCodevalancheVoiceEchoGuard, reduceCodevalancheVoiceCueFrame, reduceCodevalancheVoiceSpeakingFrame } from "./codevalancheVoiceConversationEcho.ts"
+import { CODEVALANCHE_VOICE_ECHO_GUARD_PASSED, CODEVALANCHE_VOICE_VERIFIED_ACTIVITY, keepsCodevalancheVoiceEchoGuard, reduceCodevalancheVoiceCueFrame, reduceCodevalancheVoiceSpeakingFrame, framesForMs } from "./codevalancheVoiceConversationEcho.ts"
 
 /**
  * The five states a user can see. Naming them here rather than deriving them in
@@ -373,10 +374,6 @@ export type CodevalancheVoiceConversationStep = {
 
 const NO_EFFECTS: readonly CodevalancheVoiceConversationEffect[] = []
 export const CODEVALANCHE_VOICE_MAX_PENDING_TRANSCRIPTIONS = 3
-
-function framesForMs(ms: number): number {
-  return Math.max(1, Math.round(ms / CODEVALANCHE_VOICE_FRAME_MS))
-}
 
 function unchanged(state: CodevalancheVoiceConversationState): CodevalancheVoiceConversationStep {
   return { state, effects: NO_EFFECTS }

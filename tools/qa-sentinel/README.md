@@ -19,6 +19,9 @@ node tools/qa-sentinel/sentinel.mjs --profile E:\work\fixtures\profil-test --out
 # 2) Also check a running --test-mode WebView2 CDP window and idle CPU:
 node tools/qa-sentinel/sentinel.mjs --profile E:\work\fixtures\profil-test --cdp-url http://127.0.0.1:9222 --pid 12345 --idle-seconds 15 --out E:\work\build\sentinel-out
 
-# 3) Run the Sentinel self-test suite:
+# 3) How long one probe project waits while another one makes agents' copies (probe projects only):
+node tools/qa-sentinel/two-projects.mjs --cdp-url http://127.0.0.1:9222 --slow <project A> --other <project B> --agent <finished agent of B> --version 1.1.90.2 --out E:\work\build\two-projects
+
+# 4) Run the Sentinel self-test suite:
 node --test tools/qa-sentinel/sentinel.test.mts
 ```

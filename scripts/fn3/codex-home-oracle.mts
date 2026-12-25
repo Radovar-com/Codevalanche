@@ -34,7 +34,7 @@ import { resolveCodevalancheDesktopCodexCliSourceCodexHome } from "../../lib/des
 import { prepareCodexCliSubscriptionRunIdentity } from "../../lib/desktop/codexCliRunSessionIdentity.ts"
 import { deriveCodevalancheProviderInstance } from "../../lib/ai/codevalancheProviderConnectionDerivation.ts"
 
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 process.umask(0o077)
 const connectionFor = (accountRef: string) => deriveCodevalancheProviderInstance({ driverId: "codex", binding: { kind: "account", accountRef } }).providerInstanceId
 const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url")

@@ -465,6 +465,8 @@ test("a failed CLI update reads as a plain sentence without internal codes", () 
     cli_update_recheck_version_stale: "Something went wrong, and the cause is not known. Try again.",
     // #138: the terminal advice belongs to the codes where a running copy is the known cause.
     cli_update_file_identity_changed: "Close any terminal or app that is using Google Gemini CLI, then try again.",
+    canary_timed_out: "Nothing was changed. The check of the update didn't finish in time. Try again.",
+    canary_failed: "Google Gemini CLI was left as it was before. Close any terminal or app that is using Google Gemini CLI, then try again.",
     runtime_pack_busy: "Close any terminal or app that is using Google Gemini CLI, then try again.",
   }
   for (const [code, sentence] of Object.entries(expected)) {

@@ -22,11 +22,16 @@
 //! "null when unreadable"), while a header that lies about lengths beyond the
 //! caps is a typed refusal.
 
+#[path = "registry_gguf_metadata.rs"]
+mod gguf_metadata;
+#[path = "registry_import_space.rs"]
+mod import_space;
+
 use std::fs::{self, File};
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
 
-use codevalanche_fs_journal::atomic;
+use codevalanche_fs_atomic::atomic;
 use codevalanche_sha256::{to_hex, Sha256};
 use serde_json::{json, Map, Value};
 
@@ -523,7 +528,14 @@ pub fn registry_import_file(
         ));
     }
 
-    let header = read_gguf_header(source_path)?;
+    if crate::catalog::is_vision_adapter_file(&file_name) {
+        return Err(refusal(400, "codevalanche_local_model_incompatible",
+            "A vision adapter is not a standalone model. Choose a complete GGUF model.".into()));
+    }
+    if crate::catalog::split_gguf_part(&file_name).is_some() {
+        return Err(split_import_refusal());
+    }
+    let header = parse_gguf_header(source_path, true)?;
 
     let (digest, size_bytes) = hash_file_streamed(source_path).map_err(|error| {
         refusal(400, "registry_source_missing", format!("hashing source file: {error}"))
@@ -673,14 +685,7 @@ fn place_blob(
         ));
     }
     let temp = blob_dir.join(format!(".importing-{file_name}"));
-    codevalanche_fs_journal::atomic::copy_to_staging(source_path, &temp).map_err(|error| {
-        let _ = fs::remove_file(&temp);
-        refusal(
-            500,
-            "registry_storage_failed",
-            format!("copying source into blob store: {error}"),
-        )
-    })?;
+    import_space::copy_that_fits(source_path, &blob_dir, &temp)?;
     let (observed, _) = hash_file_streamed(&temp).map_err(|error| {
         let _ = fs::remove_file(&temp);
         refusal(
@@ -865,12 +870,21 @@ pub struct GgufHeader {
     pub expert_used_count: Option<u64>,
 }
 
+fn split_import_refusal() -> RegistryRefusal {
+    refusal(400, "codevalanche_local_model_incompatible",
+        "This file is part of a split model. Choose a single-file GGUF model.".into())
+}
+
 /// Bounded GGUF header parse. Refusals are reserved for "this is not a GGUF
 /// file" (magic, version) and for headers that LIE beyond the caps (string
 /// lengths over 64KB, arithmetic that overflows); a merely truncated or
 /// unknown-typed header degrades to null metadata, mirroring the TS
 /// contract's "null when unreadable".
 pub fn read_gguf_header(path: &Path) -> Result<GgufHeader, RegistryRefusal> {
+    parse_gguf_header(path, false)
+}
+
+fn parse_gguf_header(path: &Path, standalone_import: bool) -> Result<GgufHeader, RegistryRefusal> {
     let file = File::open(path).map_err(|error| {
         refusal(
             400,
@@ -909,130 +923,7 @@ pub fn read_gguf_header(path: &Path) -> Result<GgufHeader, RegistryRefusal> {
     let _tensor_count = reader.read_u64().map_err(|_| truncated_header_refusal())?;
     let kv_count = reader.read_u64().map_err(|_| truncated_header_refusal())?;
 
-    let mut header = GgufHeader::default();
-    // Only the int suffixes the contract needs are retained, bounded, so a
-    // hostile header cannot balloon memory through key volume.
-    let mut int_values: Vec<(String, u64)> = Vec::new();
-    let mut array_values: Vec<(String, Vec<u64>)> = Vec::new();
-
-    'kvs: for _ in 0..kv_count {
-        if reader.consumed >= MAX_GGUF_HEADER_READ_BYTES {
-            break;
-        }
-        let Ok(key_len) = reader.read_u64() else { break };
-        if key_len > MAX_GGUF_STRING_BYTES {
-            return Err(oversized_string_refusal(key_len));
-        }
-        let Ok(key_bytes) = reader.read_bytes(key_len as usize) else { break };
-        let key = String::from_utf8_lossy(&key_bytes).to_string();
-        let Ok(value_type) = reader.read_u32() else { break };
-        match value_type {
-            8 => {
-                let Ok(text_len) = reader.read_u64() else { break };
-                if text_len > MAX_GGUF_STRING_BYTES {
-                    return Err(oversized_string_refusal(text_len));
-                }
-                if key == "general.architecture" {
-                    let Ok(text_bytes) = reader.read_bytes(text_len as usize) else { break };
-                    let text = String::from_utf8_lossy(&text_bytes).trim().to_string();
-                    if !text.is_empty() {
-                        header.architecture = Some(text);
-                    }
-                } else if reader.skip(text_len).is_err() {
-                    break;
-                }
-            }
-            // An array is skipped UNLESS it is one of the two the KV estimate
-            // needs. Reading those two is what lets a per-layer architecture
-            // (Gemma 4) be sized at all; every other array is still skipped by
-            // computed size, and the read is bounded to `MAX_GGUF_ARRAY_ELEMENTS`
-            // entries so a hostile header cannot balloon memory through length.
-            9 => {
-                let wanted = key.ends_with(".attention.head_count_kv")
-                    || key.ends_with(".attention.sliding_window_pattern");
-                if wanted {
-                    match read_int_array(&mut reader)? {
-                        Some(values) => {
-                            if array_values.len() < 8 {
-                                array_values.push((key, values));
-                            }
-                        }
-                        None => break,
-                    }
-                } else {
-                    match skip_array(&mut reader)? {
-                        true => {}
-                        false => break,
-                    }
-                }
-            }
-            other => {
-                let Some(size) = gguf_fixed_value_size(other) else { break };
-                let Ok(value_bytes) = reader.read_bytes(size as usize) else { break };
-                if int_values.len() < 64
-                    && (key.ends_with(".block_count")
-                        || key.ends_with(".context_length")
-                        || key.ends_with(".embedding_length")
-                        || key.ends_with(".attention.head_count")
-                        || key.ends_with(".attention.head_count_kv")
-                        || key.ends_with(".attention.key_length")
-                        || key.ends_with(".attention.value_length")
-                        || key.ends_with(".attention.key_length_swa")
-                        || key.ends_with(".attention.value_length_swa")
-                        || key.ends_with(".attention.sliding_window")
-                        || key.ends_with(".expert_count")
-                        || key.ends_with(".expert_used_count"))
-                {
-                    if let Some(value) = gguf_int_value(other, &value_bytes) {
-                        int_values.push((key, value));
-                    }
-                }
-                continue 'kvs;
-            }
-        }
-    }
-
-    if let Some(architecture) = &header.architecture {
-        // Keys are matched against THIS header's own architecture prefix: a
-        // GGUF may carry figures for several, and reading another's would
-        // size the cache for a model that is not being loaded.
-        for (key, value) in &int_values {
-            let Some(suffix) = key.strip_prefix(&format!("{architecture}.")) else {
-                continue;
-            };
-            match suffix {
-                "block_count" => header.block_count = Some(*value),
-                "context_length" => header.context_length = Some(*value),
-                "embedding_length" => header.embedding_length = Some(*value),
-                "attention.head_count" => header.head_count = Some(*value),
-                "attention.head_count_kv" => header.head_count_kv = Some(*value),
-                "attention.key_length" => header.key_length = Some(*value),
-                "attention.value_length" => header.value_length = Some(*value),
-                "attention.key_length_swa" => header.key_length_swa = Some(*value),
-                "attention.value_length_swa" => header.value_length_swa = Some(*value),
-                "attention.sliding_window" => header.sliding_window = Some(*value),
-                "expert_count" => header.expert_count = Some(*value),
-                "expert_used_count" => header.expert_used_count = Some(*value),
-                _ => {}
-            }
-        }
-        for (key, values) in &array_values {
-            let Some(suffix) = key.strip_prefix(&format!("{architecture}.")) else {
-                continue;
-            };
-            match suffix {
-                "attention.head_count_kv" => {
-                    header.head_count_kv_per_layer = values.clone();
-                }
-                "attention.sliding_window_pattern" => {
-                    header.sliding_window_pattern =
-                        values.iter().map(|value| *value != 0).collect();
-                }
-                _ => {}
-            }
-        }
-    }
-    Ok(header)
+    gguf_metadata::read(reader, kv_count, standalone_import)
 }
 
 /// The largest array this parser will materialise. Every array it reads is a
@@ -1548,6 +1439,42 @@ mod tests {
     }
 
     #[test]
+    fn single_file_import_refuses_shards_and_projectors() {
+        let store = temp_store("standalone");
+        let inputs = temp_store("standalone-inputs");
+        let with_count = |count: u16| {
+            let mut bytes = synthetic_gguf();
+            bytes[16..24].copy_from_slice(&4u64.to_le_bytes());
+            bytes.extend_from_slice(&11u64.to_le_bytes());
+            bytes.extend_from_slice(b"split.count");
+            bytes.extend_from_slice(&2u32.to_le_bytes());
+            bytes.extend_from_slice(&count.to_le_bytes());
+            bytes
+        };
+        for (name, bytes) in [
+            ("weights-00001-of-00003.gguf", synthetic_gguf()),
+            ("weights-00003-of-00003.GGUF", synthetic_gguf()),
+            ("mmproj-F16.gguf", synthetic_gguf()),
+            ("renamed.gguf", with_count(3)),
+        ] {
+            let source = inputs.join(name);
+            fs::write(&source, &bytes).unwrap();
+            assert!(read_gguf_header(&source).is_ok());
+            let error = registry_import_file(&store, &source, None, None).expect_err(name);
+            assert_eq!(error.code, "codevalanche_local_model_incompatible");
+            assert!(registry_list(&store).is_empty());
+            assert!(!store.join(BLOBS_DIR).exists());
+            assert_eq!(fs::read(&source).unwrap(), bytes);
+        }
+        let complete = inputs.join("mmproject.gguf");
+        fs::write(&complete, with_count(1)).unwrap();
+        registry_import_file(&store, &complete, None, None).expect("one complete file");
+        assert_eq!(registry_list(&store).len(), 1);
+        fs::remove_dir_all(store).unwrap();
+        fs::remove_dir_all(inputs).unwrap();
+    }
+
+    #[test]
     fn import_places_bytes_and_mints_the_contract_record() {
         let store = temp_store("import");
         let source_dir = temp_store("import-src");
@@ -1796,7 +1723,7 @@ mod tests {
     /// Set L10A_TINY_GGUF to Qwen/Qwen2.5-0.5B-Instruct-GGUF's qwen2.5-0.5b-instruct-q4_k_m.gguf.
     /// cargo test -p codevalanche-engine-control -- --ignored gguf_parser_reality_check
     #[test]
-    #[ignore]
+    #[ignore = "needs the real Qwen2.5 0.5B GGUF file named by L10A_TINY_GGUF"]
     fn gguf_parser_reality_check_reads_the_real_qwen_artifact() {
         let path = std::env::var_os("L10A_TINY_GGUF")
             .expect("this manual test requires L10A_TINY_GGUF");

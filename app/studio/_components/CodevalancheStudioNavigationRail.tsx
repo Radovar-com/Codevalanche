@@ -1,6 +1,6 @@
 "use client"
 
-import { LayoutGrid, MessagesSquare, Workflow } from "@/components/ui/icons"
+import { Files, LayoutGrid, MessagesSquare, Workflow } from "@/components/ui/icons"
 import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
@@ -13,6 +13,7 @@ import { countCodevalancheStudioProjectTabsWaiting } from "./codevalancheStudioP
 const destinations = [
   ["projects", "studio.boards.projects", LayoutGrid],
   ["conversations", "studio.boards.conversations", MessagesSquare],
+  ["pages", "studio.artifacts.pages", Files],
   ["automations", "studio.sidebar.automations", Workflow],
 ] as const
 

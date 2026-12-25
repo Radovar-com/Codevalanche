@@ -34,6 +34,7 @@ test("Stop pressed right after a Ctrl+Enter queue cancels the running run once, 
     };
     const noop=()=>{};
     const admissionCancelLatchRef={current:createAgentChatAdmissionCancelLatch()};
+    window.__stopSettled=()=>!admissionCancelLatchRef.current.inFlight(scope.conversationKey,turn.runId);
     function App(){
       // The turn is already running (PARTIAL shown, the 45 s command in progress): Stop holds Send's place.
       const [state,setState]=React.useState({draft:''}),ref=React.useRef(null);
@@ -64,6 +65,10 @@ test("Stop pressed right after a Ctrl+Enter queue cancels the running run once, 
   const cancels = () => page.evaluate(() => [...(window as any).__cancels] as string[])
   const settle = async () => { await page.clock.runFor(50); await page.evaluate(() => new Promise(r => setTimeout(r, 0))).catch(() => undefined) }
 
+  // A press while the previous Stop is still being answered joins that request (one /cancel per run in flight,
+  // agentChatStopRunActions.ts), so "one /cancel per press" holds only once the previous one has settled.
+  const previousStopSettled = () => page.waitForFunction(() => (window as any).__stopSettled())
+
   await stop.waitFor()
   const box = (await stop.boundingBox())!
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
@@ -82,6 +87,7 @@ test("Stop pressed right after a Ctrl+Enter queue cancels the running run once, 
   assert.deepEqual(fast, ["run_t05_turn"], "the press 340 ms after Ctrl+Enter cancels the running turn, exactly once (t05-stop-2/3)")
 
   // A press with no time at all after Stop came back stops too.
+  await previousStopSettled()
   await page.evaluate(() => (window as any).__type())
   await send.waitFor()
   await page.evaluate(() => (window as any).__queue())
@@ -93,13 +99,14 @@ test("Stop pressed right after a Ctrl+Enter queue cancels the running run once, 
   assert.deepEqual(instant, ["run_t05_turn", "run_t05_turn"], "a press the moment Stop is back cancels once more, one /cancel per press")
 
   // t05-stop-1: the same press ~1 s after Stop came back reaches the running run, exactly once.
+  await previousStopSettled()
   await page.evaluate(() => (window as any).__type())
   await send.waitFor()
   await page.evaluate(() => (window as any).__queue())
   await stop.waitFor()
   await page.clock.runFor(1050)
   await page.mouse.click(x, y)
-  await page.waitForFunction(() => (window as any).__cancels.length > 0, undefined, { timeout: 5_000 }).catch(() => undefined)
+  await page.waitForFunction(() => (window as any).__cancels.length > 2, undefined, { timeout: 5_000 }).catch(() => undefined)
   const late = await cancels()
   console.log(`press 1050 ms after the queue: cancels=${JSON.stringify(late)}`)
   assert.deepEqual(late, ["run_t05_turn", "run_t05_turn", "run_t05_turn"], "a later press cancels too, one /cancel per press")

@@ -546,9 +546,9 @@ pub fn write_avd(avd_home: &Path, avd: &str, image: &super::contracts::Image) ->
     let directory = avd_home.join(format!("{avd}.avd"));
     std::fs::create_dir_all(&directory).map_err(|_| Failure::Other)?;
     let pointer = format!("avd.ini.encoding=UTF-8\npath={}\npath.rel=avd{}{avd}.avd\ntarget={api}\n", directory.to_string_lossy(), std::path::MAIN_SEPARATOR);
-    codevalanche_fs_journal::atomic::replace_file(&avd_home.join(format!("{avd}.ini")), pointer.as_bytes()).map_err(|_| Failure::Other)?;
+    codevalanche_fs_atomic::atomic::replace_file(&avd_home.join(format!("{avd}.ini")), pointer.as_bytes()).map_err(|_| Failure::Other)?;
     // config.ini last: its presence is what says the device exists.
-    codevalanche_fs_journal::atomic::replace_file(&directory.join("config.ini"), config.as_bytes()).map_err(|_| Failure::Other)
+    codevalanche_fs_atomic::atomic::replace_file(&directory.join("config.ini"), config.as_bytes()).map_err(|_| Failure::Other)
 }
 
 /// `Math.round`: halves go up.

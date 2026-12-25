@@ -103,6 +103,10 @@ pub trait ReadinessFacts: Send + Sync {
     fn runtime(&self, provider: &str) -> Option<Value>;
     /// The default Claude account's sign-in (`detectCodevalancheDesktopClaudeCliStatus`).
     fn claude(&self) -> Option<ClaudeSignIn>;
+    /// A signed-in, runnable Claude source matching the paused request.
+    fn bound_claude(&self, _run: &str, _proof: &str) -> Option<ClaudeSignIn> {
+        None
+    }
     /// `CODEVALANCHE_DESKTOP_SECRET_AUTHORITY_EPOCH`.
     fn authority_epoch(&self) -> Option<String>;
 }
@@ -207,7 +211,7 @@ impl QuotaNativeOwner for NativeQuotaOwner {
                     require_reset(windows, reset, now)?;
                 }
             }
-            self.probe(provider, auth_route, &observed_at)?
+            self.probe(provider, auth_route, &observed_at, checkpoint.get("claudeBinding"))?
         };
         if !identity.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
             || identity.len() != 64
@@ -250,21 +254,32 @@ fn require_reset(windows: &[Value], reset_ms: i64, now_ms: i64) -> AgentResult<(
 
 impl NativeQuotaOwner {
     /// `probeDefaultSubscriptionIdentity`.
-    fn probe(&self, provider: &str, auth_route: &str, observed_at: &str) -> AgentResult<(String, Value)> {
+    fn probe(
+        &self, provider: &str, auth_route: &str, observed_at: &str, claude_binding: Option<&Value>,
+    ) -> AgentResult<(String, Value)> {
         let unavailable = || fail("workspace_subscription_quota_readiness_subscription_unavailable");
         if provider == "anthropic-cli" {
-            let runtime = self.facts.runtime(provider).ok_or_else(unavailable)?;
-            let status = self.facts.claude().ok_or_else(unavailable)?;
+            let status = if let Some(binding) = claude_binding {
+                let run = binding["run"].as_str().ok_or_else(unavailable)?;
+                let proof = binding["proof"].as_str().ok_or_else(unavailable)?;
+                self.facts.bound_claude(run, proof)
+            } else {
+                let runtime = self.facts.runtime(provider).ok_or_else(unavailable)?;
+                if runtime["status"] != "ready" {
+                    return Err(unavailable());
+                }
+                self.facts.claude()
+            }.ok_or_else(unavailable)?;
             let fingerprint = status
                 .credential_fingerprint
-                .filter(|_| runtime["status"] == "ready" && status.signed_in)
+                .filter(|_| status.signed_in)
                 .ok_or_else(unavailable)?;
             let evidence = json!({
                 "format": "codevalanche-subscription-quota-readiness-evidence/v1",
                 "provider": provider,
                 "authRoute": auth_route,
                 "observedAt": observed_at,
-                "runtimeStatus": runtime["status"],
+                "runtimeStatus": "ready",
                 "verificationState": status.verification_state,
                 "credentialFingerprint": fingerprint,
             });
@@ -375,11 +390,81 @@ impl ReadinessFacts for Fn2ReadinessFacts {
             verification_state: status.state.into(),
         })
     }
+    fn bound_claude(&self, run: &str, proof: &str) -> Option<ClaudeSignIn> {
+        use codevalanche_ai_connections::{
+            accounts::claude, configured::{authentication::resolve_source, guard::RunGuard}, models,
+        };
+        let context = self.current()?;
+        if models::activation_refusal(&context, "anthropic-cli").is_some() {
+            return None;
+        }
+        let (target, current) = claude_source(&context, run, proof)?;
+        let mut scoped = context.clone();
+        scoped.env.insert("CLAUDE_CONFIG_DIR".into(), current.home.to_str()?.into());
+        let guard = RunGuard::capture(&scoped, "anthropic-cli", Some(target.connection_id()));
+        if guard.configured_connection_id() != Some(target.connection_id()) || !guard.can_dispatch_new_prompt() {
+            return None;
+        }
+        let status = claude::probe_for_run(&scoped, &current.home).0;
+        let after = resolve_source(&context, &target)?;
+        if !status.signed_in() || status.account != current.source.subject
+            || after.home != current.home || after.source.detached
+            || after.source.subject != current.source.subject
+            || after.source.fingerprint != current.source.fingerprint
+            || !guard.can_dispatch_new_prompt() || !context.secret_authority_current()
+        {
+            return None;
+        }
+        Some(ClaudeSignIn {
+            signed_in: status.signed_in(),
+            credential_fingerprint: status.fingerprint,
+            verification_state: status.state.into(),
+        })
+    }
     fn authority_epoch(&self) -> Option<String> {
         self.context
             .env("CODEVALANCHE_DESKTOP_SECRET_AUTHORITY_EPOCH")
             .map(str::to_owned)
     }
+}
+
+use codevalanche_ai_connections::configured::authentication::{Current, Target};
+
+// Resolve only registered sources. The stored proof names neither a path nor
+// a free-standing account: it also commits to the configured connection.
+fn claude_source(
+    context: &codevalanche_ai_connections::Context, run: &str, proof: &str,
+) -> Option<(Target, Current)> {
+    use codevalanche_ai_connections::{
+        accounts::profiles,
+        configured::{authentication::resolve_source, identity::{self, Env}},
+    };
+    let env = Env::new(context.env("CODEVALANCHE_DESKTOP_USER_DATA_DIR"));
+    let profiles = identity::configured_profiles(&env, "claude-code").into_iter().map(|row| {
+        Target::Managed {
+            harness: "claude-code", profile_id: row.profile_id, connection_id: row.configured_connection_id,
+        }
+    });
+    let primary = identity::read_slot(&env, "claude-primary")
+        .map(|connection_id| Target::Slot { slot: "claude-primary", connection_id });
+    for target in profiles.chain(primary) {
+        let Some(current) = resolve_source(context, &target) else { continue };
+        let Some(subject) = current.source.subject.as_deref() else { continue };
+        if current.source.detached || !current.source.credential_present {
+            continue;
+        }
+        let physical = profiles::connection_id("anthropic-cli", subject);
+        let source = match &target {
+            Target::Managed { profile_id, .. } => profile_id.as_str(),
+            Target::Slot { .. } => "primary",
+        };
+        if [source, "automatic"].iter().any(|mode| {
+            super::quota_flow::binding_proof(run, "anthropic-cli", target.connection_id(), mode, &physical) == proof
+        }) {
+            return Some((target, current));
+        }
+    }
+    None
 }
 
 // Match the original profile against FN2's current identity. Never substitute

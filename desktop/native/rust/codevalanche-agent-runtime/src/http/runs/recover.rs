@@ -43,7 +43,11 @@ const START_POLL_INTERVAL: Duration = Duration::from_millis(100);
 const DISPLAY_PROMPT_MAX_UNITS: usize = 200;
 /// f67: an opening line and at most four answers with their questions
 /// (`questions::answer_text`: 4,000 units each side, one line each).
-const ANSWER_PROMPT_MAX_UNITS: usize = 200 + 1 + 4 * (4000 + 2 + 4000 + 1);
+const ANSWER_PROMPT_MAX_UNITS: usize = {
+    use codevalanche_agent_control::questions as card;
+    super::unwaited_approval::PROMPT_MAX_UNITS + 1
+        + card::MAX_QUESTIONS * (card::MAX_PROMPT_UTF16 + 2 + card::MAX_RENDERED_ANSWER_UTF16 + 1)
+};
 /// Events that show a run has started working, or already ended with its own outcome.
 const RUN_STARTED_EVENT_KINDS: [&str; 4] = [
     "tool.started",
@@ -501,6 +505,23 @@ impl Choice<'_> {
             .iter()
             .any(|e| RUN_STARTED_EVENT_KINDS.contains(&text(&e["kind"])))
     }
+    /// Ends an attempt whose new run ended before it did anything, as when the
+    /// app closed right after the choice: the choice can be made again.
+    fn release_unstarted(&self, scope: &AttemptScope, state: &WireProjection) -> AgentResult<()> {
+        let AttemptRead::Found(attempt) = self.read_attempt(scope)? else { return Ok(()) };
+        if stop_requested(&attempt) || matches!(phase(&attempt), "failed" | "closed" | "stopped") {
+            return Ok(());
+        }
+        let target = match attempt["targetRunId"].as_str() {
+            Some(target) => Some(target.to_owned()),
+            None => self.admitted_target(scope, &attempt, state)?,
+        };
+        let Some(target) = target else { return Ok(()) };
+        if self.state(&target)?.is_some_and(|run| terminal(run.logic_view())) && !self.has_run_started(&target) {
+            self.mark(scope, "failed")?;
+        }
+        Ok(())
+    }
     fn display_prompt(&self, decision: &str) -> String {
         let fallback = if decision == "verify" { VERIFY_PROMPT } else { CONTINUE_PROMPT };
         let Some(value) = self.display_prompt.as_str() else {
@@ -525,9 +546,10 @@ impl Choice<'_> {
         let (events, state) = self.read(self.run_id)?;
         let Some(state) = state else { return self.refuse("run_not_found", None) };
         let Some(scope) = self.scope(&state, &events) else { return self.carry() };
+        self.release_unstarted(&scope, &state)?;
         let attempt = match self.read_attempt(&scope)? {
             AttemptRead::Missing => return self.carry(),
-            AttemptRead::Found(a) if matches!(phase(&a), "closed" | "stopped") => return self.carry(),
+            AttemptRead::Found(a) if matches!(phase(&a), "closed" | "stopped" | "failed") => return self.carry(),
             AttemptRead::Corrupt => return self.uncertain(Some(&state)),
             AttemptRead::Found(a) => a,
         };
@@ -652,6 +674,7 @@ impl Choice<'_> {
         let (Some(scope), Some(actor)) = (self.scope(&state, &events), actor) else {
             return self.refuse("recovery_scope_unavailable", Some(&state));
         };
+        self.release_unstarted(&scope, &state)?;
         let selected = attempts::with_attempt(self.ctx, &scope, |access| {
             let existing = access.read()?;
             match &existing {
@@ -703,22 +726,29 @@ impl Choice<'_> {
             "prompt": request["prompt"],
             "displayPrompt": attempt["displayPrompt"],
             "promptCreatedAt": attempt["requestedAt"],
-            "selectedModelId": request["selectedModelId"],
             "modelChoice": request["modelChoice"],
             "reasoningEffort": request["reasoningEffort"],
             "mode": request["mode"],
             "nativePermission": request["nativePermission"],
             "nativeParameter": request["nativeParameter"],
         });
-        if let Some(execution) = request.get("executionContext") {
-            run_input["executionContext"] = execution.clone();
+        // Absent when the run was on Automatic: the new run is started on the same choice.
+        for key in ["selectedModelId", "executionContext"] {
+            if let Some(value) = request.get(key) {
+                run_input[key] = value.clone();
+            }
         }
+        // A stricter mode the person set while the lost turn worked still holds.
+        let picked = crate::actors::parked::process_ledger().and_then(|ledger| ledger.live_permission(self.run_id).ok().flatten())
+            .filter(|picked| crate::runtime::restart_resume::no_wider(&run_input["nativePermission"], picked));
+        crate::runtime::restart_resume::take_live_level(&mut run_input, picked);
         let mut next = match attempt["targetRunId"].as_str() {
             Some(t) => Some(t.to_owned()),
             None => self.admitted_target(&scope, &attempt, &state)?,
         };
         if next.is_none() {
-            if phase(&attempt) != "intent" {
+            // The start names this attempt, so asking again never admits a second run.
+            if !matches!(phase(&attempt), "intent" | "admitting") {
                 return self.uncertain(Some(&state));
             }
             attempt = self

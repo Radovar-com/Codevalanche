@@ -283,7 +283,7 @@ fn complete(ctx: &Context, req: &Request, body: &Value, parent: &Path) -> Import
         &parent,
         &args,
         if private { Some(repository) } else { None },
-        90000,
+        120000,
     );
     let outcome = (|| {
         let clone = clone.map_err(|e| {
@@ -441,7 +441,7 @@ fn cleanup(
             return Ok(());
         }
         let quarantine = parent.join(format!(".creator-import-cleanup-{}", uuid::Uuid::new_v4()));
-        codevalanche_fs_journal::atomic::move_entry(checkout, &quarantine)?;
+        codevalanche_fs_atomic::atomic::move_entry(checkout, &quarantine)?;
         if same_file::Handle::from_path(&quarantine)? != *owned {
             return Ok(());
         }

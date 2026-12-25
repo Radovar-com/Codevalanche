@@ -20,6 +20,8 @@ import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLoca
 import { AiConnectionSavedResets } from "./AiConnectionSavedResets"
 import { buildAiConnectionSavedResets } from "./aiConnectionSavedResetsModel"
 import { buildAiConnectionCreditsRows } from "./aiConnectionCreditsModel"
+import { AiConnectionClaudeResets } from "./AiConnectionClaudeResets"
+import { describeAiConnectionPaceWarning } from "./aiConnectionPaceWarningModel"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 /** How often an open account page reads its usage again. */
@@ -66,25 +68,24 @@ export function AiConnectionsSubscriptionUsage({ entry, profileKey, fetchImpl = 
     const giveUp = setTimeout(() => {
       const mine = current()
       controller.abort()
-      if (mine) {
-        setReading(null)
-        setPending(false)
-      }
+      if (mine) setPending(false)
     }, AI_CONNECTION_USAGE_READ_TIMEOUT_MS)
     void (async () => {
       try {
-        // Codex merges the windows its own session files recorded (local=1); Claude's card needs only its
-        // reported windows, so it no longer waits for the whole local Claude history to be added up.
-        const response = await fetchImpl(providerId === "codex" ? `${codevalancheRoutePath("/api/codevalanche-desktop/usage")}?local=1` : codevalancheRoutePath("/api/codevalanche-desktop/usage"), { cache: "no-store", signal: controller.signal })
+        // Codex merges the windows its own session files recorded (local=codex); Claude's card needs only its
+        // reported windows, and neither waits for the whole local Claude history to be added up.
+        const response = await fetchImpl(providerId === "codex" ? `${codevalancheRoutePath("/api/codevalanche-desktop/usage")}?local=codex` : codevalancheRoutePath("/api/codevalanche-desktop/usage"), { cache: "no-store", signal: controller.signal })
         if (!current()) return
-        const body: unknown = response.ok ? await response.json() : null
+        if (!response.ok) return
+        const body: unknown = await response.json()
         const value = projectAiConnectionsSubscriptionUsage(requestTarget, body)
         // Saved Codex resets (formerly on Settings > Limits) belong to the main Codex sign-in only.
         const resetCredits = providerId === "codex" && !managed && value.usage
           ? (body as CodevalancheLimitsUsageAnswer | null)?.codexResetCredits ?? null : null
-        if (current()) setReading({ key, value, resetCredits })
-      } catch {
-        if (current()) setReading(null)
+        // The clock moves with the answer, or a reading measured since its last tick would look like one from the future.
+        if (current()) { setReading({ key, value, resetCredits }); setUsageNowMs(Date.now()) }
+      } catch { // A read that failed says nothing about the limits: the last reading stays, with its age.
+        if (current()) setUsageNowMs(Date.now())
       } finally { clearTimeout(giveUp); if (current()) setPending(false) }
     })()
     return () => { clearTimeout(giveUp); controller.abort(); unsubscribe() }
@@ -156,6 +157,8 @@ export function AiConnectionsSubscriptionUsage({ entry, profileKey, fetchImpl = 
   const creditRows = value?.supplement && usageNowMs !== null ? buildAiConnectionCreditsRows({ providerId: target.providerId,
     credits: value.supplement.credits, extraUsage: value.supplement.extraUsage, observedAt: value.usage?.rateLimitObservedAt ?? null,
     nowMs: usageNowMs, locale: presentation.locale, t: (key, values) => translator.t(key, values) }) : []
+  const paceWarning = target.providerId === "anthropic-cli" ? describeAiConnectionPaceWarning(measured, nowMs, (key, values) => translator.t(key, values)) : null
+  const week = measured.find(window => window.windowName === "seven_day")
   // Owner, 30 Oct 2026: the account's limits are their own card on its page, above its models.
   // Round 2 (9 Nov 2026, #8): Codex and Claude, the same "Limits left" card.
   return <section className="min-w-0 space-y-3" data-testid="ai-connection-subscription-usage" aria-busy={pending}>
@@ -171,6 +174,7 @@ export function AiConnectionsSubscriptionUsage({ entry, profileKey, fetchImpl = 
     </div>
     <div className={SETTINGS_CARD_CLASS + " min-w-0 space-y-3 p-4"}>
     {limits.planTierText ? <p className={AI_CONNECTION_COPY_CLASS}>{t("settings.common.planValue", { plan: formatCodevalancheProviderPlanTier(limits.planTierText) })}</p> : null}
+    {paceWarning ? <p role="status" className="text-platform-body-lg cv-ai-type-caption text-[var(--cv-fg)]" data-testid="ai-connection-pace-warning">{paceWarning}</p> : null}
     {leading ? <ProviderRateLimitWindowList windows={[leading]} rowTextClass="text-platform-body-lg cv-ai-type-caption font-medium" testId="ai-connection-limiting-window" /> : null}
     {card.rows.filter(row => row.percentLeft === null).map(row =>
       <p key={row.key} className={AI_CONNECTION_COPY_CLASS}>
@@ -180,6 +184,7 @@ export function AiConnectionsSubscriptionUsage({ entry, profileKey, fetchImpl = 
     <ProviderRateLimitWindowList windows={limits.rows.filter((_, i) => i !== index)} rowTextClass="text-platform-body-lg cv-ai-type-caption" testId="ai-connection-limits-rows" />
     {creditRows.map(row => <p key={row.id} className={AI_CONNECTION_COPY_CLASS + " flex min-w-0 justify-between gap-3"} data-testid={"ai-connection-" + row.id}>
       <span>{row.label}</span><span className="tabular-nums text-[var(--cv-fg)]">{row.value}</span></p>)}
+    {target.providerId === "anthropic-cli" && !target.managed && value?.usage ? <AiConnectionClaudeResets weekResetsAt={week?.resetsAt ?? null} nowMs={nowMs} /> : null}
     {resetRows ? <AiConnectionSavedResets resets={resetRows} presentation={presentation} fetchImpl={fetchImpl} onUsed={() => setRefresh(value => value + 1)} />
       : savedResets ? <p className={AI_CONNECTION_COPY_CLASS} data-testid="ai-connection-saved-resets-count">
         {[savedResets.countText, savedResets.expiryText].filter(Boolean).join(" · ")}</p> : null}

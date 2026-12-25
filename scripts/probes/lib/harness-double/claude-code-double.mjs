@@ -135,13 +135,12 @@ async function runTurn(text) {
   const directives = readDirectives(text)
   const messageId = `msg_probe_${turn}_${crypto.randomBytes(4).toString("hex")}`
   const usage = { input_tokens: 12, output_tokens: 6, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }
-  if (turn === 1) {
-    emit({
-      type: "system", subtype: "init", cwd: process.cwd(), model,
-      tools: ["Read", "Write", "Edit", "Bash"], mcp_servers: mcpConfigPath ? [{ name: "codevalanche_permission", status: "connected" }] : [],
-      permissionMode: takeFlag("--permission-mode") || "default", claude_code_version: "2.1.247", apiKeySource: "none",
-    })
-  }
+  // Claude Code opens every turn with an init, not only the first.
+  emit({
+    type: "system", subtype: "init", cwd: process.cwd(), model,
+    tools: ["Read", "Write", "Edit", "Bash"], mcp_servers: mcpConfigPath ? [{ name: "codevalanche_permission", status: "connected" }] : [],
+    permissionMode: takeFlag("--permission-mode") || "default", claude_code_version: "2.1.247", apiKeySource: "none",
+  })
   let answer = "Done."
   if (directives.effect) {
     const target = path.resolve(process.cwd(), directives.effect)

@@ -16,7 +16,7 @@ fn committed_exclusion_allows_only_that_tracked_edit_through_delivery() {
     git(&wt, &["merge", "--ff-only", "main"]);
     let before = head(&main);
     let path = wt.to_str().unwrap();
-    let base = worktree_base(path, None).unwrap();
+    let base = worktree_base(path, None, None).unwrap();
     write(&wt.join(".env"), "agent\n");
     write(&wt.join("checkout.txt"), "verified\n");
     git(&wt, &["commit", "-qam", "work"]);

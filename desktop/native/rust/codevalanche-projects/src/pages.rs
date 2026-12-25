@@ -40,6 +40,9 @@ fn scope(ctx: &ProjectsContext, id: &str, action: &str) -> ProjectsResult<PathBu
     ctx.workspace_dir(id)
 }
 
+#[path = "pages_journal.rs"]
+mod journal;
+
 #[path = "pages_location.rs"]
 mod location;
 use location::{open_store, storage_root};
@@ -80,7 +83,7 @@ fn document(root: &Path, relative: &str) -> ProjectsResult<String> {
         return Err(too_large());
     }
     let changed = || invalid("The file changed while it was being read. Try publishing again.");
-    let before = crate::git::file_signature_parts(&file).ok_or_else(changed)?;
+    let before = crate::file_identity::file_signature_parts(&file).ok_or_else(changed)?;
     let mut bytes = Vec::with_capacity(meta.len() as usize);
     file.by_ref()
         .take(MAX_BYTES as u64 + 1)
@@ -90,8 +93,8 @@ fn document(root: &Path, relative: &str) -> ProjectsResult<String> {
     }
     let current = fs::open_verified(&fs::checked_path(root, relative, false)?)?;
     if before.1 == 0
-        || crate::git::file_signature_parts(&current) != Some(before)
-        || crate::git::file_signature_parts(&file) != Some(before)
+        || crate::file_identity::file_signature_parts(&current) != Some(before)
+        || crate::file_identity::file_signature_parts(&file) != Some(before)
         || bytes.len() as u64 != meta.len()
     {
         return Err(changed());
@@ -134,9 +137,8 @@ fn writer(ctx: &ProjectsContext, workspace_id: &str) -> ProjectsResult<Writer> {
     let lease = DirectoryLease::workspace_at(ctx, &workspace)?;
     scope(ctx, workspace_id, "workspace.edit")?;
     let root = storage_root(&workspace, workspace_id, true)?.ok_or_else(store::corrupt)?;
-    store::repair(&root, workspace_id)?;
-    boards::repair(&root, workspace_id)?;
-    deletion::resume(&root, workspace_id)?;
+    journal::saves(&root, workspace_id)?;
+    journal::deletion(&root, workspace_id)?;
 
     Ok(Writer {
         _mutation,
@@ -355,7 +357,7 @@ fn publish_inner(
 
 #[path = "pages_person.rs"]
 mod person;
-pub use person::{edit_version, keep_file_as_page, read_draft, restore_version, restore_version_at, write_draft};
+pub use person::{edit_version, keep_file_as_page, keep_file_as_page_from, read_draft, restore_version, restore_version_at, write_draft};
 
 #[path = "pages_catalog.rs"]
 mod catalog;
@@ -373,7 +375,7 @@ mod threads;
 pub use threads::{agent_reply as page_agent_reply, person_action as page_thread_action, threads as page_threads};
 #[path = "pages_file_scopes.rs"]
 mod file_scopes;
-pub use file_scopes::{html_file_scopes, record_html_file_scopes};
+pub use file_scopes::{file_scopes, files_left, is_result_file, record_file_scopes, ConversationFiles, FilePlace};
 
 #[path = "pages_boards.rs"]
 mod boards;

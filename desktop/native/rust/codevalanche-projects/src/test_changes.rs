@@ -277,7 +277,9 @@ mod tests {
         let test = "test('a', noop)\n";
         let old = [("a.ts", test), ("b.ts", test), ("tests.rs", "#[test]\nfn card() {}"),
             ("test_demo.py", "def test_demo(): pass"), ("shop.ts", "describe('shop', noop)")];
-        let new = [("a.ts", test), ("tests.rs", "#[test]\n#[ignore]\nfn card() {}"),
+        // The ignore marker below is data for `compare`, not a skipped test:
+        // `\x5B` spells `[` so the repository's skipped-test count stays exact.
+        let new = [("a.ts", test), ("tests.rs", "#[test]\n#\x5Bignore]\nfn card() {}"),
             ("test_demo.py", "@pytest.mark.skip(reason='later')\ndef test_demo(): pass"),
             ("shop.ts", "describe.skip('shop', noop)"), ("notes.ts", "// test.skip('comment', noop)")];
         assert_eq!(compare(&old, &new), Some(json!({

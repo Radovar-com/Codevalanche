@@ -8,10 +8,9 @@
 //!   for an app-storage workspace; a deletion file that is not a plain file
 //!   (and, for a cursor page, a workspace or `.creator` that is not a plain
 //!   directory) is a case Node's resolver decides, and relays;
-//! * the collation of the snapshot's sort values: `String.localeCompare`,
-//!   answered only for the runtime and default collator the ICU subset was
-//!   pinned against (`icu_subset`), as the one the proxy's live state holds,
-//!   and only when every value is printable ASCII. Any other value relays.
+//! * the order of the snapshot's sort values (ids and times): the shell's own
+//!   (`icu_subset::shell_order_groups`), whatever the Windows region: there is
+//!   no Node left to relay another region's list to.
 //!
 //! The snapshots a first page publishes live in this process, as Node's live
 //! in its kernel host: a cursor this process does not hold relays (409), and
@@ -189,7 +188,7 @@ impl ArchiveConversations {
             return finish(&scanned);
         }
         let values = scanned["sortValuesJson"].as_str().ok_or("archive_frame")?;
-        let collation = collation(values, &profile["collator"])?;
+        let collation = collation(values)?;
         let published = plan.call(json!({
             "operation": "publish",
             "collationJson": collation.to_string(),
@@ -229,9 +228,9 @@ fn deletion_path(tenant_root: &Path, id: &str, paged: bool) -> Result<Value, &'s
     Ok(file.to_str().ok_or("archive_deletion_path_node")?.into())
 }
 
-/// Node's `values.sort(localeCompare)` with each value's rank, equal values
-/// sharing one, inside the pinned subset.
-pub fn collation(values_json: &str, collator: &Value) -> Result<Value, &'static str> {
+/// The values in the shell's order with each one's rank, equal values sharing
+/// one.
+pub fn collation(values_json: &str) -> Result<Value, &'static str> {
     let parsed = js_json::JsValueGuard::new(js_json::parse(values_json).map_err(|_| "archive_frame")?);
     let J::Array(items) = &*parsed else {
         return Err("archive_frame");
@@ -243,14 +242,7 @@ pub fn collation(values_json: &str, collator: &Value) -> Result<Value, &'static 
             _ => Err("archive_frame"),
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let groups = if values.len() <= 1 {
-        vec![values]
-    } else if icu_subset::collator_in_subset(collator) {
-        icu_subset::collation_groups(&values).ok_or("icu_out_of_subset")?
-    } else {
-        return Err("icu_out_of_subset");
-    };
-    let ranked: Vec<Value> = groups
+    let ranked: Vec<Value> = icu_subset::shell_order_groups(values)
         .into_iter()
         .enumerate()
         .flat_map(|(rank, group)| group.into_iter().map(move |value| json!([value, rank])))

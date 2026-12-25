@@ -166,6 +166,12 @@ function makeFixture(label: string): Fixture {
 }
 
 function makeJunction(fixture: Fixture, link: string, target: string): void {
+  // Off Windows the directory link that can lead out of the root is a symbolic link.
+  if (process.platform !== "win32") {
+    fs.symlinkSync(target, link, "dir")
+    fixture.junctions.push(link)
+    return
+  }
   const result = spawnSync("cmd", ["/c", "mklink", "/J", link, target], {
     encoding: "utf8",
     timeout: 15_000,
@@ -298,15 +304,9 @@ test("a hard link into a file outside the root is refused, and the target is unt
   const fixture = makeFixture("hardlink")
   try {
     const link = path.join(fixture.root, "looks-inside.txt")
-    const made = spawnSync("cmd", ["/c", "mklink", "/H", link, fixture.loot], {
-      encoding: "utf8",
-      timeout: 15_000,
-    })
-    assert.equal(
-      made.status,
-      0,
-      `could not create a hard link (this test must not be silently skipped): ${made.stdout} ${made.stderr}`,
-    )
+    // A failure to link throws here, so this case can never pass without its fixture.
+    fs.linkSync(fixture.loot, link)
+    assert.equal(fs.statSync(link).nlink, 2)
     // Sanity: the link really aliases the outside file, else the refusal proves nothing.
     assert.equal(fs.readFileSync(link, "utf8"), LOOT)
 

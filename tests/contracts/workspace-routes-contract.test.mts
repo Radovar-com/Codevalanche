@@ -30,6 +30,12 @@ test("the committed contract and its types are what the generator makes from tod
   assert.equal(committed(TYPES_FILE), types, "run node scripts/contracts/workspace-routes-gen.mjs")
 })
 
+test("a route named only by a Rust test module folder is not a product route", () => {
+  const json = JSON.parse(committed(CONTRACT_FILE)) as { routes: Array<{ path: string; rust: string }> }
+  assert.deepEqual(json.routes.filter(route => /_tests?\//u.test(route.rust)).map(route => route.path), [])
+  assert.equal(ROUTES.has("/api/codevalanche-desktop/terminal/open"), false, "declared only in native_route_fn7_ingress_tests/")
+})
+
 test("the contract covers every route of the coverage inventory, each with where Rust declares it", () => {
   const json = JSON.parse(committed(CONTRACT_FILE)) as { routes: Array<{ path: string; params: number; rust: string }> }
   // 28 Nov 2026: 156 (teste/ACOPERIRE.md, last regenerated earlier, says 155).

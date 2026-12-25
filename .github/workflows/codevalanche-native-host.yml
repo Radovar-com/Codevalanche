@@ -58,13 +58,13 @@ jobs:
       # `$ErrorActionPreference = 'stop'` never applied to native exit codes, and the wrapper's
       # appended `exit $LASTEXITCODE` only propagates the LAST command. Without the check, a
       # failed `toolchain install` followed by a `default` that succeeds against whatever
-      # 1.97.1 the image already carries reports success — and every cargo step below then runs
+      # 1.100.1 the image already carries reports success — and every cargo step below then runs
       # on a toolchain that was never installed with rustfmt and clippy.
       - name: Install pinned Rust toolchain
         run: |
-          rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          rustup default 1.97.1
+          rustup default 1.100.1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Format check

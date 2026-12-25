@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {codevalancheStudioShellFilesSeam} from '../_helpers/codevalancheStudioFilesPaneFixture.mts'
 import {buildCodevalancheChromiumBundle,openCodevalancheChromiumBundle,CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,CODEVALANCHE_ICON_STUB} from '../_helpers/codevalancheChromiumComponentBundle.mts'
 const fixture=async(mode='transient',search='workspaceId=new-project&conversationId=new-chat')=>buildCodevalancheChromiumBundle({entry:`
 import React from'react';import{createRoot}from'react-dom/client';import{flushSync}from'react-dom';import{CodevalancheStudioClientBootstrap}from'@/app/studio/_components/boot/CodevalancheStudioClientBootstrap';
@@ -9,6 +10,7 @@ window.fetch=async(url,init)=>{f.reads.push({url,method:init?.method??'GET',sign
 for(const mode of ['transient','lagging','restart'])test(`actual bootstrap GET recovery keeps the new project/chat without mutation or old fallback: ${mode}`,async t=>{const{page,errors}=await openCodevalancheChromiumBundle(t,await fixture(mode,mode==='restart'?'':'workspaceId=new-project&conversationId=new-chat'));await page.getByTestId('selection').filter({hasText:'Fresh project:new-chat'}).waitFor({timeout:3500});assert.deepEqual(await page.evaluate(()=>(window as any).fixture.replacements),[]);const reads=await page.evaluate(()=>(window as any).fixture.reads.map((r:any)=>({url:r.url,method:r.method})));assert.ok(reads.every((r:any)=>r.method==='GET'));assert.equal(reads.some((r:any)=>r.url.includes('/old-project/')),false);assert.deepEqual(errors,[])})
 test('authorization denial is finite and friendly without exposing diagnostic codes or reopening instructions',async t=>{const{page,errors}=await openCodevalancheChromiumBundle(t,await fixture('denied'));await page.getByRole('alert').waitFor();assert.equal(await page.evaluate(()=>(window as any).fixture.reads.filter((r:any)=>r.url==='/api/codevalanche/workspaces').length),1);const text=await page.getByRole('alert').innerText();assert.doesNotMatch(text,/CV-|private_internal|new-project|reopen/i);assert.match(text,/access|sign-in/i);assert.deepEqual(errors,[])})
 test('a late or aborted old project read cannot replace a newly selected project',async t=>{const{page,errors}=await openCodevalancheChromiumBundle(t,await fixture('deferred','workspaceId=old-project&conversationId=old-chat'));await page.waitForFunction(()=>(window as any).fixture.releases.length>0);await page.evaluate(()=>(window as any).fixture.route('workspaceId=new-project&conversationId=new-chat'));await page.getByTestId('selection').filter({hasText:'Fresh project:new-chat'}).waitFor();await page.evaluate(()=>(window as any).fixture.releases.forEach((release:any)=>release()));assert.match(await page.getByTestId('selection').innerText(),/Fresh project:new-chat/);assert.equal(await page.evaluate(()=>(window as any).fixture.reads.filter((r:any)=>r.url.includes('/old-project')).every((r:any)=>r.signal.aborted)),true);assert.deepEqual(errors,[])})
+import {isCodevalancheAppOwnFolder} from '../../app/studio/_components/codevalancheStudioAppOwnFolder.ts'
 import {recoverStudioRead,StudioReadFailure,readStudioJson} from '../../app/studio/_components/boot/codevalancheStudioReadRecovery.ts'
 test('read recovery has a finite deadline even when its transport ignores cancellation',async()=>{let count=0;const start=Date.now();await assert.rejects(recoverStudioRead(async()=>{count++;return await new Promise(()=>{})},{budgetMs:25}),error=>error instanceof StudioReadFailure&&error.status===408);assert.equal(count,1);assert.ok(Date.now()-start<1000)})
 test('abort during backoff cancels the next read and every attempt stays bounded',async()=>{let count=0;const controller=new AbortController();await assert.rejects(recoverStudioRead(async()=>{count++;throw new StudioReadFailure(503,'native_busy')},{signal:controller.signal,onRetry:()=>controller.abort()}),{name:'AbortError'});assert.equal(count,1);let failures=0;await assert.rejects(recoverStudioRead(async()=>{failures++;throw new StudioReadFailure(503,'native_busy')}),error=>error instanceof StudioReadFailure);assert.equal(failures,3)})
@@ -22,47 +24,9 @@ test('deleted explicit identities remain missing at their requested route instea
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import ts from 'typescript'
-async function shellFilesSeam() {
-  const file = 'app/studio/_components/CodevalancheStudioShell.tsx'
-  const tree = ts.createSourceFile(file, await fs.readFile(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const shell = tree.statements.find((node): node is ts.FunctionDeclaration =>
-    ts.isFunctionDeclaration(node) && node.name?.text === 'CodevalancheStudioShell')
-  assert.ok(shell?.body)
-  const wanted = [
-    '[filesRevision, setFilesRevision]', 'filesRetryAfterFailureRef', '[resolvedFiles, setResolvedFiles]',
-    'filesRequestRef', 'filesRequest', '[resolvedPanels, setResolvedPanels]',
-    'panelsRequest', 'serverSelected', 'filesLoading',
-  ]
-  const selected = shell.body.statements.filter(node => ts.isVariableStatement(node)
-    ? node.declarationList.declarations.some(declaration => wanted.includes(declaration.name.getText(tree)))
-    : ts.isExpressionStatement(node) && node.expression.getText(tree).startsWith('useEffect(')
-      && /subscribeCodevalancheStudioWorkspaceFilesChanged|filesRetryAfterFailureRef/u.test(node.expression.getText(tree)))
-  assert.equal(selected.length, 12)
-
-  return ts.transpileModule(`
-    const {useEffect,useMemo,useRef,useState}=require('react');
-    const {buildStudioWorkspaceFilesRequest,buildStudioWorkspacePanelsRequest,projectStudioWorkspaceFilesSelection}
-      = require('@/app/studio/_components/containers/studioWorkspaceFilesRequest');
-    const {subscribeCodevalancheStudioWorkspaceFilesChanged}=require('@/app/studio/_components/codevalancheStudioWorkspaceFilesEvent');
-    const {useStudioWorkspaceFilesRead}=require('@/app/studio/_components/useStudioWorkspaceResourceReads');
-    const panelsRevision=undefined,panelsScope=undefined,filesAgentCopyConversation=null;
-    const recordError=message=>{
-      if(typeof message==='function'){window.currentFileError=message(window.currentFileError??null);return}
-      window.currentFileError=message;
-      window.fileErrors.push(message);
-    };
-    exports.useShellFiles=(initialSelected,setError=recordError)=>{
-      ${selected.map(node => node.getText(tree)).join('\n')}
-      useStudioWorkspaceFilesRead({
-        filesRequest,resolvedFiles,filesRetryAfterFailureRef,setResolvedFiles,setError,getFetch:()=>fetch
-      });
-      return {selected:serverSelected,filesLoading};
-    };
-  `, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText
-}
 test('the actual Shell files read recovers and keeps the tree during an offline refresh', async t => {
   const script = await buildCodevalancheChromiumBundle({
-    stubsBySpec: { 'shell-files-seam': await shellFilesSeam() },
+    stubsBySpec: { 'shell-files-seam': await codevalancheStudioShellFilesSeam() },
     entry: `
       import React from 'react'
       import { createRoot } from 'react-dom/client'
@@ -147,7 +111,7 @@ declare global {
 async function snapshotFilesBannerFixture() {
   return buildCodevalancheChromiumBundle({
     stubsBySpec: {
-      'shell-files-seam': await shellFilesSeam(),
+      'shell-files-seam': await codevalancheStudioShellFilesSeam(),
       'next/dynamic': 'module.exports=()=>()=>null;',
     },
     stubsByModule: {
@@ -243,5 +207,5 @@ test('the Files comparison banner localizes structured refusals and only clears 
 })
 
 test('sidebar model labels never expose stored qualified IDs when the catalog has no row',async t=>{const script=await buildCodevalancheChromiumBundle({entry:`import{codevalancheConversationModelLabel}from'@/app/studio/_components/codevalancheStudioSidebarCardData';window.labels={codex:codevalancheConversationModelLabel('codex:gpt-6.1-sol'),unknown:codevalancheConversationModelLabel('codex:private-model-identifier'),claude:codevalancheConversationModelLabel('claude:claude-opus-5-5')};window.__ready=true;`,stubsByModule:{'lib/localization/codevalancheStudioLocalization':CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB}});const{page,errors}=await openCodevalancheChromiumBundle(t,script);const labels=await page.evaluate(()=>(window as any).labels);assert.doesNotMatch(labels.codex,/codex:|gpt-6\.1-sol/);assert.equal(labels.unknown,'Model unavailable');assert.equal(labels.claude,'Claude Opus 5.5');assert.deepEqual(errors,[])})
-test('Activity displays a human project label for an app-managed folder without hiding external names',async()=>{const file='app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx',source=await fs.readFile(file,'utf8'),ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);const helper=ast.statements.find((node:any)=>ts.isFunctionDeclaration(node)&&node.name?.text==='workspaceFolderName');assert.ok(helper);const code=ts.transpileModule(helper.getText(ast),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;const label=new Function('studioT',code+';return workspaceFolderName;')(()=> 'Project');assert.equal(label('C:\\managed\\cws_5f7887d0-e590-4438-aee5-f42a0cf729e2'),'Project');assert.equal(label('C:\\work\\Example'),'Example')})
+test('Activity displays a human project label for an app-managed folder without hiding external names',async()=>{const file='app/studio/_components/CodevalancheStudioPinnedActivitySummary.tsx',source=await fs.readFile(file,'utf8'),ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);const helper=ast.statements.find((node:any)=>ts.isFunctionDeclaration(node)&&node.name?.text==='workspaceFolderName');assert.ok(helper);const code=ts.transpileModule(helper.getText(ast),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;const label=new Function('studioT','isCodevalancheAppOwnFolder',code+';return workspaceFolderName;')(()=> 'Project',isCodevalancheAppOwnFolder);assert.equal(label('C:\\managed\\' + 'cws_' + '5f7887d0-e590-4438-aee5-f42a0cf729e2'),'Project');assert.equal(label('C:\\work\\Example'),'Example')})
 test('an unread Files pane renders the existing failure and Retry instead of zero files',async t=>{const script=await buildCodevalancheChromiumBundle({entry:`import React from'react';import{createRoot}from'react-dom/client';import{CodevalancheStudioPaneContent}from'@/app/studio/_components/CodevalancheStudioPaneContent';window.retries=0;createRoot(document.getElementById('root')).render(<CodevalancheStudioPaneContent kind='files' name='Files' filesLoading={false} filesUnavailable onRetryFiles={()=>window.retries++} fileEditorController={{state:{openCodeFileTabs:[]}}} selectedWorkspaceId='fixture' workspaceName='Fixture' workspaceRoot='/fixture' tree={[]} selectedPath={null}/>);window.__ready=true;`,stubsBySpec:{'next/dynamic':`module.exports=()=>()=>null;`},stubsByModule:{'lib/localization/codevalancheStudioLocalization':CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,'app/studio/_components/containers/FileEditorContainer':`exports.FileEditorContainer=()=>require('react').createElement('p',null,'0 files');`,'app/studio/_components/CodevalancheStudioGitChangesPanel':`exports.CodevalancheStudioGitChangesPanel=()=>null;`,'app/studio/_components/CodevalancheStudioArtifactsPane':`exports.CodevalancheStudioArtifactsPane=()=>null;`}});const{page,errors}=await openCodevalancheChromiumBundle(t,script);await page.getByRole('alert').waitFor();assert.doesNotMatch(await page.locator('body').innerText(),/0 files|no files|reopen|CV-/i);await page.getByRole('button',{name:'Try again',exact:true}).click();assert.equal(await page.evaluate(()=>(window as any).retries),1);assert.deepEqual(errors,[])})

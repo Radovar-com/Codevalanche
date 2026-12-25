@@ -107,15 +107,24 @@ test("the native finished read ends Working even when the external tool still ha
   assert.equal(ended.native, "finished")
   assert.deepEqual([await folder.count(), await live.count(), ended.live], [0, 0, false],
     "the engine has finished, so there is no Working line, launch-folder line or live observer")
-  assert.equal(await page.locator("main").getAttribute("data-projection-status"), "running_external_agent")
+  assert.equal(await page.locator("main").getAttribute("data-projection-status"), "finished",
+    "the shown status keeps the engine's lifecycle, though the external tool still has a running row")
   assert.match((await announcement.textContent()) ?? "", /^Finished(?::|$)/, "the live region also announces the engine's completion")
 
+  // With a plan: its step stands in the chat while the run works. A finished turn folds under its own
+  // line, which carries the plan, so neither the plan nor its Working line stays behind.
+  await restore(false, true)
+  await page.getByText("Prepare the report", { exact: false }).first().waitFor({ timeout: 8_000 })
+  assert.equal(await live.count(), 1)
   await restore(true, true)
-  await page.getByTestId("codevalanche-agent-plan-header").getByText("Done in 4s", { exact: true }).waitFor({ timeout: 8_000 })
-  assert.equal(await live.count(), 0)
+  assert.equal(await page.getByText("Prepare the report", { exact: false }).count(), 0)
+  assert.deepEqual([await live.count(), await page.getByTestId("codevalanche-agent-plan-header").count()], [0, 0])
+  assert.match((await announcement.textContent()) ?? "", /^Finished(?::|$)/)
+  // A historical read without the engine's binding follows the run's own status too, not its tool rows.
   const legacy = await restore(true, false, false)
-  assert.equal(legacy.native, undefined)
-  assert.equal(await announcement.textContent(), "Running a tool", "an unbound historical read keeps the tool presentation")
-  assert.equal(await page.evaluate(() => (window as any).__reads.length), 4)
+  assert.deepEqual(legacy, { native: undefined, live: false })
+  assert.equal(await page.locator("main").getAttribute("data-projection-status"), "finished")
+  assert.match((await announcement.textContent()) ?? "", /^Finished(?::|$)/, "an unbound finished run is not announced as a running tool")
+  assert.equal(await page.evaluate(() => (window as any).__reads.length), 5)
   assert.deepEqual(errors, [])
 })

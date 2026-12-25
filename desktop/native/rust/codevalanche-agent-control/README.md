@@ -81,9 +81,9 @@ Cargo build, and use the external target:
 ```powershell
 $env:CARGO_TARGET_DIR = 'C:\Users\dev\Desktop\SampleApp\_cargo-target-fn-b'
 if ((Get-PSDrive C).Free -lt 8GB) { throw 'C free below 8GiB' }
-cargo +1.97.1 test --locked --offline --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-control
+cargo +1.100.1 test --locked --offline --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-control
 if ((Get-PSDrive C).Free -lt 8GB) { throw 'C free below 8GiB' }
-cargo +1.97.1 build --locked --offline --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-control --example replay
+cargo +1.100.1 build --locked --offline --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-control --example replay
 ```
 
 The `replay` example reads one operation or an array from stdin and returns

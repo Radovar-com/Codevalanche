@@ -124,6 +124,15 @@
       "ok": "boolean"
     }
   },
+  "GET /api/codevalanche/workspaces/:param/conversations/:param/reactions": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "reactions": [
+        "empty"
+      ]
+    }
+  },
   "GET /api/codevalanche/workspaces/:param/conversations/:param/report": {
     "status": 200,
     "body": {
@@ -217,6 +226,20 @@
         "workspaceId": "string"
       },
       "ok": "boolean"
+    }
+  },
+  "PATCH /api/codevalanche/workspaces/:param/conversations/:param/reactions": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "reactions": [
+        {
+          "at": "string",
+          "by": "string",
+          "emoji": "string",
+          "target": "string"
+        }
+      ]
     }
   },
   "POST /api/codevalanche/workspaces/:param/conversations": {

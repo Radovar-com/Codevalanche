@@ -290,7 +290,7 @@ fn fn2_accounts_models_native_codex_list_replaces_snapshot_and_uses_declared_eff
         "fixture"
     });
     let compiler = std::process::Command::new("rustup")
-        .args(["run", "1.97.1", "rustc", "--edition=2021"])
+        .args(["run", "1.100.1", "rustc", "--edition=2021"])
         .arg(&build)
         .arg("-o")
         .arg(&executable)
@@ -303,10 +303,11 @@ fn fn2_accounts_models_native_codex_list_replaces_snapshot_and_uses_declared_eff
     );
     ctx.env.insert("FN2_CLI_MODE".into(), "codex".into());
     let model_count = root.path().join("model-list-count");
-    ctx.env.insert(
-        "FN2_CODEX_MODELS_COUNT".into(),
-        model_count.display().to_string(),
-    );
+    // The metadata library runs without cfg(test). Its isolated child only
+    // sees these controls beside the executable built in this test's TempDir.
+    fs::write(&model_count, "0").unwrap();
+    let failure = root.path().join("model-list-fail");
+    let rotation = root.path().join("model-list-rotate");
     let service = ModelsService::new();
     let (_, value) = call(&service, &ctx, "models", &[("fresh", "1")]);
     let codex = value["models"]
@@ -333,13 +334,13 @@ fn fn2_accounts_models_native_codex_list_replaces_snapshot_and_uses_declared_eff
     );
     let cache_oracle: Value =
         serde_json::from_str(include_str!("fn2-accounts-oracle.json")).unwrap();
-    ctx.env.insert("FN2_CODEX_MODELS_FAIL".into(), "1".into());
+    fs::write(&failure, "1").unwrap();
     let (_, failed) = call(&service, &ctx, "models", &[("fresh", "1")]);
     assert_eq!(
         failed["codexModelDiscovery"]["reason"],
         cache_oracle["codexForcedFailure"]["reason"]
     );
-    ctx.env.remove("FN2_CODEX_MODELS_FAIL");
+    fs::remove_file(failure).unwrap();
     let _ = super::native::codex_models(&ctx).unwrap();
     assert_eq!(
         fs::read_to_string(&model_count)
@@ -391,17 +392,15 @@ fn fn2_accounts_models_native_codex_list_replaces_snapshot_and_uses_declared_eff
         "A renewable saved identity remains selectable while metadata refuses expired bytes"
     );
     ctx.now_ms = previous_clock;
-    ctx.env.insert(
-        "FN2_ROTATE_SOURCE".into(),
-        source.join("auth.json").display().to_string(),
-    );
+    fs::write(&rotation, "1").unwrap();
     let (_, value) = call(&service, &ctx, "models", &[("fresh", "1")]);
     assert!(value["models"]
         .as_array()
         .unwrap()
         .iter()
         .all(|m| m["provider"] != "codex"));
-    ctx.env.remove("FN2_ROTATE_SOURCE");
+    fs::remove_file(rotation).unwrap();
+    assert_eq!(fs::read_to_string(source.join("auth.json")).unwrap(), "rotated source");
     let (_, value) = call(&service, &ctx, "models", &[("fresh", "1")]);
     assert!(
         value["models"]
@@ -459,6 +458,42 @@ fn fn2_accounts_models_cache_memory_retirement_and_startup_snapshot_remain_descr
     assert_eq!(startup["servedFrom"], "stale-snapshot");
     assert_eq!(startup["revalidating"], true);
 }
+#[test]
+fn meta_key_keeps_its_connection_without_a_chat_choice() {
+    let root = tempfile::tempdir().unwrap();
+    let (mut ctx, transport) = context(root.path());
+    ctx.env.insert("CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH".into(), root.path().display().to_string());
+    let service = ModelsService::new();
+    let declarations = service.shipped().unwrap();
+    let mut settings = super::evidence::Settings::load(&ctx);
+    assert!(settings.ready);
+    settings.value["defaultModelId"] = json!("meta:muse-spark-1.3");
+    let items = ["meta", "grok"].map(|driver| super::evidence::Observation {
+        definition: json!({"id":driver,"kind":"remote_api"}),
+        config: json!({"providerId":driver,"enabled":true}),
+        runtime: json!({"connection":{"kind":"runnable","authMode":"api_key"},"capabilities":{"textChat":true}}),
+        status: json!({"status":"ready","connection":"connected"}),
+        effective_enabled: true,
+        activation: "enabled".into(),
+        discovered: vec![],
+        native_discovery: None,
+        catalog_evidence: None,
+    });
+    let proofs = BTreeMap::from([("codex".into(), json!({"harnessId":"codex","executable":true}))]);
+    let answer = super::projection::models(&ctx, &settings, &items, declarations, false, None, Some(proofs));
+    assert!(answer["connections"].as_array().unwrap().iter().any(|c| c["driverId"] == "meta"));
+    assert!(answer["models"].as_array().unwrap().iter().any(|m| {
+        m["provider"] == "grok" && m["modelChoice"]["harnessId"] == "codex"
+    }));
+    assert!(answer["models"].as_array().unwrap().iter().all(|m| m["provider"] != "meta"));
+    assert!(answer["catalogModels"].as_array().unwrap().iter().all(|m| {
+        m["provider"] != "meta" || !m["modelChoice"].is_object()
+    }));
+    assert!(answer["selectedModelChoice"].is_null());
+    assert_eq!(answer["defaultModelSubstitution"]["reason"], "saved_default_not_offered");
+    assert!(transport.requests.lock().unwrap().is_empty());
+}
+
 #[test]
 fn fn2_accounts_models_harness_binding_efforts_windows_and_hidden_catalog_are_preserved() {
     let root = tempfile::tempdir().unwrap();
@@ -529,7 +564,7 @@ fn fn2_accounts_models_claude_initialize_and_settings_own_efforts_and_ultracode(
         "fixture"
     });
     let compiler = std::process::Command::new("rustup")
-        .args(["run", "1.97.1", "rustc", "--edition=2021"])
+        .args(["run", "1.100.1", "rustc", "--edition=2021"])
         .arg(source)
         .arg("-o")
         .arg(&executable)
@@ -864,15 +899,17 @@ fn fn2_accounts_models_zcode_installation_and_config_refusals_are_live() {
         "provider_config_invalid"
     );
 }
-#[test]
-fn fn2_accounts_models_zcode_native_vendor_catalog_seals_credential_scope() {
-    let root = tempfile::tempdir().unwrap();
+fn zcode_vendor_fixture(root: &tempfile::TempDir) -> (Context, std::path::PathBuf, std::path::PathBuf) {
     let (mut ctx, _) = context(root.path());
     settings(
         root.path(),
         json!([{"providerId":"zai-plan","activation":"auto","enabled":true}]),
     );
-    let bundle = root.path().join("zcode.cjs");
+    let resources = root.path().join("vendor/resources");
+    let bundle = resources.join("glm/zcode.cjs");
+    let builtin = resources.join("config/provider/zcode-builtin.json");
+    fs::create_dir_all(bundle.parent().unwrap()).unwrap();
+    fs::create_dir_all(builtin.parent().unwrap()).unwrap();
     fs::write(&bundle, "/* official fixture */").unwrap();
     let config = root.path().join("zcode-config.json");
     fs::write(&config,serde_json::to_vec(&json!({"provider":{"builtin:zai-coding-plan":{"enabled":true,"kind":"anthropic","source":"custom","options":{"baseURL":"https://api.z.ai/api/anthropic","apiKeyRequired":true,"apiKey":"fixture-plan-secret"}}}})).unwrap()).unwrap();
@@ -884,7 +921,7 @@ fn fn2_accounts_models_zcode_native_vendor_catalog_seals_credential_scope() {
     fs::create_dir_all(&bin).unwrap();
     let executable = bin.join(if cfg!(windows) { "node.exe" } else { "node" });
     let compiler = std::process::Command::new("rustup")
-        .args(["run", "1.97.1", "rustc", "--edition=2021"])
+        .args(["run", "1.100.1", "rustc", "--edition=2021"])
         .arg(source)
         .arg("-o")
         .arg(&executable)
@@ -900,6 +937,44 @@ fn fn2_accounts_models_zcode_native_vendor_catalog_seals_credential_scope() {
         "CODEVALANCHE_ZCODE_PROVIDER_CONFIG_PATH".into(),
         config.display().to_string(),
     );
+    ctx.env.insert(
+        "FN2_ZCODE_TRACE".into(),
+        root.path().join("zcode-trace").display().to_string(),
+    );
+    (ctx, config, builtin)
+}
+
+#[test]
+fn fn2_accounts_models_zcode_missing_builtin_never_launches_or_offers_models() {
+    let root = tempfile::tempdir().unwrap();
+    let (ctx, _, builtin) = zcode_vendor_fixture(&root);
+    let trace = root.path().join("zcode-trace");
+    assert_eq!(super::zcode::installation(&ctx)["ready"], true);
+    assert!(!builtin.try_exists().unwrap());
+    let (runtime, extra) = super::zcode::observe_catalog(&ctx);
+    assert_eq!(runtime["status"], "unavailable");
+    assert_eq!(runtime["connection"]["kind"], "unavailable");
+    assert_eq!(runtime["connection"]["error"]["code"], "protocol_probe_failed");
+    assert_eq!(runtime["capabilities"]["textChat"], false);
+    assert!(extra.is_empty());
+    let (_, catalog) = call(&ModelsService::new(), &ctx, "models", &[("fresh", "1")]);
+    assert!(catalog["models"].as_array().unwrap().iter().all(|m| m["provider"] != "zai-plan"));
+    assert!(!trace.try_exists().unwrap());
+
+    // The same executable must work once its builtin configuration is present.
+    fs::write(&builtin, "{}").unwrap();
+    assert_eq!(super::zcode::observe(&ctx)["status"], "ready");
+    let personal = std::path::PathBuf::from(fs::read_to_string(trace).unwrap());
+    assert!(personal.starts_with(root.path().join(".native-zcode-metadata")));
+    assert!(personal.ends_with("home/.zcode/v2/provider_config.json"));
+    assert!(!personal.try_exists().unwrap());
+}
+
+#[test]
+fn fn2_accounts_models_zcode_native_vendor_catalog_seals_credential_scope() {
+    let root = tempfile::tempdir().unwrap();
+    let (mut ctx, config, builtin) = zcode_vendor_fixture(&root);
+    fs::write(&builtin, "{}").unwrap();
     let service = ModelsService::new();
     let row = |v: Value| {
         v["providers"]
@@ -944,6 +1019,7 @@ fn fn2_accounts_models_zcode_native_vendor_catalog_seals_credential_scope() {
         row(call(&service, &ctx, "providers/status", &[]).1)["status"],
         "ready"
     );
+    assert!(fs::read(&config).unwrap() == b"{rotated");
 }
 #[test]
 fn fn2_accounts_models_signed_catalog_verifies_signature_revision_and_live_kill_switch() {
@@ -1182,7 +1258,7 @@ fn fn2_accounts_models_composition_reuses_live_inventory_qualification() {
         "fixture"
     });
     let compiler = std::process::Command::new("rustup")
-        .args(["run", "1.97.1", "rustc", "--edition=2021"])
+        .args(["run", "1.100.1", "rustc", "--edition=2021"])
         .arg(source)
         .arg("-o")
         .arg(&executable)
@@ -1285,13 +1361,16 @@ fn fn2_accounts_models_catalog_signature_preserves_allowed_unicode_outer_space()
 fn fn2_accounts_models_compute_rotation_remains_revalidating_and_does_not_persist() {
     struct RotatingTransport {
         path: std::path::PathBuf,
+        // The settings change during the first read only. Written again during a
+        // later one, even with the same content, they are a change the app reports.
+        changed: std::sync::Once,
     }
     impl HttpTransport for RotatingTransport {
         fn execute(&self, _: HttpRequest) -> Result<HttpResponse, TransportError> {
-            settings(
+            self.changed.call_once(|| settings(
                 self.path.parent().unwrap(),
                 json!([{"providerId":"lmstudio","enabled":false}]),
-            );
+            ));
             Ok(HttpResponse {
                 status: 200,
                 headers: BTreeMap::new(),
@@ -1307,6 +1386,7 @@ fn fn2_accounts_models_compute_rotation_remains_revalidating_and_does_not_persis
     );
     ctx.transport = Arc::new(RotatingTransport {
         path: root.path().join("settings.json"),
+        changed: std::sync::Once::new(),
     });
     let service = ModelsService::new();
     let (_, value) = call(&service, &ctx, "models", &[("fresh", "1")]);
@@ -1706,13 +1786,7 @@ fn fn2_accounts_models_local_resource_cold_budget_returns_fast_rows_and_late_pro
     ctx.transport = transport.clone();
     let service = ModelsService::new();
     let worker_service = service.clone();
-    let worker_ctx = Context {
-        user_data: ctx.user_data.clone(),
-        env: ctx.env.clone(),
-        now_ms: ctx.now_ms,
-        transport: ctx.transport.clone(),
-        custody: ctx.custody.clone(),
-    };
+    let worker_ctx = ctx.clone();
     let (answer_tx, answer_rx) = mpsc::channel();
     let reader = std::thread::spawn(move || {
         let _ = answer_tx.send(call(&worker_service, &worker_ctx, "models", &[]).1);

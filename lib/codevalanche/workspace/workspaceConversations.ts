@@ -114,6 +114,8 @@ export const CodevalancheWorkspaceConversationSummarySchema = z.object({
   // Optional-with-default so every ledger written before WI-1116 / WS6 keeps
   // loading: an older row simply has no provenance, which is the truth about it.
   archiveRecord: CodevalancheWorkspaceArchivedConversationProvenanceSchema.nullable().prefault(null),
+  // Optional with no default: only a chat that "Archive project" archived has it.
+  archivedWithProject: z.string().datetime().optional(),
   projectlessTaskBinding: CodevalancheProjectlessTaskBindingSchema.nullable().prefault(null),
   deletedAt: z.string().datetime().nullable().prefault(null),
   forkedFromConversationId: z.string().min(1).nullable().prefault(null),

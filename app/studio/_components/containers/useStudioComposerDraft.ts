@@ -14,7 +14,9 @@ import { writeStudioComposerDraftStateDurably } from "./studioComposerDraftConti
 import { DRAFT_WORKSPACE_CONVERSATION_ID } from "../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { readStudioComposerContentIntent, isStudioComposerContentIntentCacheTrusted, noteStudioComposerContentIntentWrite } from "./studioComposerContentIntent.ts"
 
+import type { UnsentEdit } from "./agentChatMaterializingFollowUp.ts"
 import {
+  buildStudioChatComposerDraftId,
   normalizeWorkspaceRevisionToken,
   readStoredComposerRunDraftState,
   writeStoredComposerRunDraftState,
@@ -45,6 +47,9 @@ export type StudioComposerDraftInputs = Pick<StudioChatComposerRunDraftInputs, "
   mode: CodevalancheWorkspaceAgentRequestMode
 }
 
+export type ActiveComposerDraftEdit = StudioChatComposerRunDraftPatch
+  | ((current: Readonly<StudioChatComposerRunDraft>) => StudioChatComposerRunDraftPatch | null)
+
 /**
  * Mirrors a localStorage draft write to the durable per-workspace store.
  *
@@ -67,7 +72,7 @@ function mirrorComposerDraftToDurableStore(
   // Revision observations and model bindings can arrive before durable restore.
   // An empty provisional draft cannot replace saved content unless this write
   // actually edits content (including an explicit clear or send).
-  if (!draft.body.trim() && !(draft.references?.length) && !draft.executionContext
+  if (!draft.body.trim() && !(draft.references?.length) && !draft.attachments.length && !draft.executionContext
     && !["body", "references", "attachments", "executionContext"].some(key => Object.prototype.hasOwnProperty.call(changed, key))) return
   const durableInput = {
     body: draft.body,
@@ -77,6 +82,8 @@ function mirrorComposerDraftToDurableStore(
     references: draft.references,
     executionContext: draft.executionContext,
     workspaceRevision: draft.workspaceRevision,
+    attachments: draft.attachments,
+    ...(draft.removedAttachments?.batchId === draft.attachmentBatchId ? { removedAttachments: draft.removedAttachments } : {}),
     updatedAt: draft.updatedAt,
   }
   const durable = toStudioUiComposerDraft({
@@ -114,9 +121,12 @@ function stampStudioComposerDraftClear(
   draft: StudioChatComposerRunDraft,
   changed: StudioChatComposerRunDraftPatch,
 ): StudioChatComposerRunDraft {
+  // The last file leaving an otherwise empty draft empties it too: an older saved copy must not bring the file back.
   const editsContent = ["body", "references"].some(key => Object.prototype.hasOwnProperty.call(changed, key))
-  if (!editsContent || draft.body.trim() || draft.references?.length) return draft
-  return { ...draft, clearedAt: draft.updatedAt }
+    || (changed.attachments?.length === 0 && !draft.references?.length)
+  if (!editsContent || draft.body.trim()) return draft
+  if (draft.references?.length) return { ...draft, copyOf: undefined }
+  return { ...draft, clearedAt: draft.updatedAt, copyOf: undefined }
 }
 
 // Any real edit after Send belongs to a new draft. Explicit restore may
@@ -180,6 +190,9 @@ export function useStudioComposerDraft(input: {
     recoveredIntent?: string,
   ) {
     let draft = stampStudioComposerDraftClear(nextDraft, changed)
+    // Edited or sent on screen: from here on it is a draft like any other. An upload ending, or its text
+    // coming back while another conversation is open, is neither.
+    if (draft.leftBehind && activeScopeKeyRef.current === scopeKey && ["body", "references", "mode", "pendingAdmissionKey"].some(key => Object.prototype.hasOwnProperty.call(changed, key))) draft = { ...draft, leftBehind: undefined }
     if (["body", "references", "attachments", "attachmentBatchId", "mode", "pendingAdmissionKey", "executionContext"]
       .some(key => Object.prototype.hasOwnProperty.call(changed, key)) && !recoveredIntent) {
       const intent = globalThis.crypto.randomUUID()
@@ -281,13 +294,36 @@ export function useStudioComposerDraft(input: {
   }
 
   function patchActiveComposerDraft(
-    edit: StudioChatComposerRunDraftPatch,
+    change: ActiveComposerDraftEdit,
   ) {
     const currentDraft = readScopedComposerDraft()
+    // A late admission can only release files from an existing draft in its own conversation.
+    const edit = typeof change === "function" ? (currentDraft && change(currentDraft)) : change
+    if (!edit) return
     const patch = currentDraft ? clearAdmittedRetryAfterSelectionEdit(currentDraft, edit) : edit
     persistActiveComposerDraft(currentDraft
       ? patchStudioChatComposerRunDraft({ draft: currentDraft, patch })
       : buildComposerDraftFromCurrentChat(patch), patch)
+  }
+
+  /**
+   * New task opened again. Its box starts from this draft even when New task is
+   * already on screen: keeping the previous draft there gave the next message
+   * the identity of the one already sent, and so the previous conversation.
+   */
+  function replaceNewTaskComposerDraft(next: StudioChatComposerRunDraft) {
+    const newTaskScopeKey = draftScope(DRAFT_WORKSPACE_CONVERSATION_ID)
+    const contentIntent = globalThis.crypto.randomUUID()
+    const draft = { ...next, contentIntent }
+    contentIntentsByScopeRef.current.set(newTaskScopeKey, contentIntent)
+    if (activeScopeKeyRef.current === newTaskScopeKey) {
+      composerDraftRef.current = draft
+      mutationVersionsRef.current.content += 1
+    }
+    try {
+      writeStoredComposerRunDraftState(input.storageSubject, input.workspaceId, DRAFT_WORKSPACE_CONVERSATION_ID, draft)
+      noteStudioComposerContentIntentWrite(newTaskScopeKey, true)
+    } catch { noteStudioComposerContentIntentWrite(newTaskScopeKey, false) }
   }
 
   function patchStoredComposerDraft(
@@ -340,27 +376,53 @@ export function useStudioComposerDraft(input: {
     return !!intent && contentIntentsByScopeRef.current.get(draftScope(conversationId)) === intent
   }
 
-  // The new conversation inherits the original draft ID. Move only the last
-  // editor write, never a cleared, queued, replaced or concurrently edited draft.
-  function takeMaterializedDraftEdit(edit: { id: string; body: string; contentIntent: string }) {
+  /**
+   * The new conversation inherits the original draft ID. Move only the last editor write, never a cleared,
+   * queued, replaced or concurrently edited draft. The files come with it as the box shows them, one still
+   * uploading included. When the conversation's box is taken they all stay in New task, as a draft of their
+   * own that the next New task shows.
+   */
+  function takeMaterializedDraftEdit(edit: UnsentEdit, files: StudioChatPendingAttachment[] = []): "moved" | "left" | null {
     const read = (id: string) => {
       const stored = readStoredComposerRunDraftState(input.storageSubject, input.workspaceId, id, "")
       return stored?.kind === "resolved" ? stored.draft : null
     }
-    const sourceCurrent = () => {
+    // The same content as noted. A Send of it would have changed it: an admission key still here is the first message's.
+    const readSource = () => {
       const draft = read(DRAFT_WORKSPACE_CONVERSATION_ID)
-      return draft?.id === edit.id && draft.body === edit.body && draft.contentIntent === edit.contentIntent &&
-        !draft.pendingAdmissionKey && !draft.attachments.length && !draft.references?.length
+      return draft?.id === edit.id && draft.contentIntent === edit.contentIntent ? draft : null
     }
+    const source = readSource()
+    if (!source) return null
     const target = read(input.conversationId)
+    // Its content unchanged since it was made: any file or reference it holds is the first message's own.
     if (target?.id !== edit.id || target.body || target.pendingAdmissionKey || target.contentIntent !== composerDraftRef.current?.contentIntent ||
       !isMaterializedContentCurrent(input.conversationId, target.contentIntent) ||
-      target.attachments.length || target.references?.length || !sourceCurrent()) return
-    patchActiveComposerDraft({ body: edit.body })
-    const written = read(input.conversationId)
-    if (written?.id === edit.id && written.body === edit.body && sourceCurrent()) {
-      patchStoredComposerDraft(DRAFT_WORKSPACE_CONVERSATION_ID, { body: "" })
+      (files.length > 0 && target.attachments.length > 0 && target.attachmentBatchId !== source.attachmentBatchId)) {
+      replaceNewTaskComposerDraft({ ...source, id: buildStudioChatComposerDraftId(), body: edit.body, attachments: files,
+        references: [...edit.references ?? []], copyOf: undefined, leftBehind: true,
+        pendingAdmissionKey: undefined, pendingAdmissionReceipt: undefined, pendingAdmissionCreatedAt: undefined, retryAdmittedRunId: undefined })
+      return "left"
     }
+    // The server still counts the files taken out of the batch: the list goes where the batch goes.
+    const taken = [source, target].flatMap((draft) => draft.removedAttachments?.batchId === source.attachmentBatchId ? draft.removedAttachments.ids : [])
+    const removedAttachments = taken.length ? { batchId: source.attachmentBatchId, ids: [...new Set(taken)] } : undefined
+    patchActiveComposerDraft({
+      ...(edit.body.trim() ? { body: edit.body } : {}),
+      ...(files.length ? { attachments: [...target.attachments, ...files], attachmentBatchId: source.attachmentBatchId, removedAttachments } : {}),
+      ...(edit.references?.length ? { references: [...new Set([...target.references ?? [], ...edit.references])] } : {}),
+    })
+    const written = read(input.conversationId)
+    if (written?.id === edit.id && written.contentIntent === composerDraftRef.current?.contentIntent && readSource()) {
+      patchStoredComposerDraft(DRAFT_WORKSPACE_CONVERSATION_ID, { body: "", attachments: [], references: [], pendingAdmissionKey: undefined })
+    }
+    return "moved"
+  }
+
+  /** What an earlier New task had to leave in its box, for the one opening now. */
+  function readLeftBehindNewTaskDraft() {
+    const stored = readStoredComposerRunDraftState(input.storageSubject, input.workspaceId, DRAFT_WORKSPACE_CONVERSATION_ID, "")
+    return stored?.kind === "resolved" && stored.draft.leftBehind ? stored.draft : null
   }
 
   function getComposerDraftWorkspaceRevision(
@@ -375,15 +437,28 @@ export function useStudioComposerDraft(input: {
     return getComposerDraftWorkspaceRevision(composerDraftRef.current)
   }
 
+  /** Answers with the uploaded files already taken out of the draft's batch: the next upload names them to the server. */
   function updateActiveComposerDraftAttachments(
     update: (attachments: StudioChatPendingAttachment[]) => StudioChatPendingAttachment[],
     expectedBatchId?: string,
-  ) {
+    removed?: { batchId: string; id: string },
+  ): readonly string[] {
     const scopedDraft = readScopedComposerDraft()
-    if (expectedBatchId !== undefined && (!scopedDraft || scopedDraft.attachmentBatchId !== expectedBatchId)) return
+    if (expectedBatchId !== undefined && (!scopedDraft || scopedDraft.attachmentBatchId !== expectedBatchId)) return []
+    const current = scopedDraft?.attachments ?? input.getDraftInputs().attachments
+    const attachments = update(current)
+    const known = scopedDraft?.removedAttachments
+    const removedAttachments = removed && {
+      batchId: removed.batchId,
+      ids: [...new Set([...known?.batchId === removed.batchId ? known.ids : [], removed.id])],
+    }
     patchActiveComposerDraft({
-      attachments: update(scopedDraft?.attachments ?? input.getDraftInputs().attachments),
+      // A chip already gone when its upload was answered: the message itself did not change.
+      ...(removedAttachments && attachments === current ? {} : { attachments }),
+      ...(removedAttachments ? { removedAttachments } : {}),
     })
+    const draft = readScopedComposerDraft()
+    return draft?.removedAttachments?.batchId === draft?.attachmentBatchId ? draft?.removedAttachments?.ids ?? [] : []
   }
 
   return {
@@ -391,6 +466,7 @@ export function useStudioComposerDraft(input: {
     captureComposerDraftHydrationState,
     captureComposerDraftSubmissionState,
     takeMaterializedDraftEdit,
+    readLeftBehindNewTaskDraft,
     writeMaterializedComposerDraft,
     isMaterializedContentCurrent,
     restoreComposerDraftContent,
@@ -398,6 +474,7 @@ export function useStudioComposerDraft(input: {
     buildComposerDraftFromCurrentChat,
     patchActiveComposerDraft,
     patchStoredComposerDraft,
+    replaceNewTaskComposerDraft,
     getComposerDraftWorkspaceRevision,
     getActiveComposerDraftWorkspaceRevision,
     updateActiveComposerDraftAttachments,

@@ -97,7 +97,10 @@ test("effort and harness choices belong to their conversation from the first ren
 })
 
 test("the chat container reads the effort and the harness choice per conversation, not from container-wide state", () => {
-  const container = readFileSync(path.join(CODEVALANCHE_TEST_REPO_ROOT, "app/studio/_components/containers/AgentChatContainer.tsx"), "utf8")
+  const container = [
+    readFileSync(path.join(CODEVALANCHE_TEST_REPO_ROOT, "app/studio/_components/containers/useAgentChatSessionState.ts"), "utf8"),
+    readFileSync(path.join(CODEVALANCHE_TEST_REPO_ROOT, "app/studio/_components/containers/AgentChatContainer.tsx"), "utf8"),
+  ].join("\n")
   assert.match(container, /useAgentChatConversationSelections\(activeConversationKey\)/)
   assert.doesNotMatch(container, /useState<ChatModelIntelligenceLevel \| null>/, "no container-wide effort")
   assert.doesNotMatch(container, /\[chatModelHarnessSelections, setChatModelHarnessSelections\] = useState/, "no container-wide harness map")

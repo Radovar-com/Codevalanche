@@ -35,6 +35,7 @@ import { ChoiceList, ChoiceListItem } from "@/components/ui/choice-list"
 import { Tabs } from "@/components/ui/tabs"
 import { SideTabs } from "@/components/ui/side-tabs"
 import { ChipGroup } from "@/components/ui/chip-group"
+import { ReactionChips, ReactionPicker } from "@/components/ui/reactions"
 import { Breadcrumb } from "@/components/ui/breadcrumb"
 import { AnchoredPopover, PropertyList } from "@/components/ui/anchored-popover"
 import { Card, CardButton, CardDescription, CardTitle } from "@/components/ui/card"
@@ -140,6 +141,23 @@ function AnchoredPopoverExample() {
   }>
     <Button variant="outline" size="sm">Hover or click me</Button>
   </AnchoredPopover>
+}
+
+const REACTION_EXAMPLES = [
+  { id: "like", emoji: "👍", label: "Like" }, { id: "heart", emoji: "❤️", label: "Love" },
+  { id: "celebrate", emoji: "🎉", label: "Celebrate" }, { id: "eyes", emoji: "👀", label: "Looking" },
+]
+/** Choose or take back your own; the last chip is somebody else's and only reads. */
+function ReactionsExample() {
+  const [mine, setMine] = useState<readonly string[]>(["heart"])
+  const toggle = (id: string) => setMine(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
+  return <div className="grid gap-3">
+    <ReactionPicker options={REACTION_EXAMPLES.map(item => ({ ...item, selected: mine.includes(item.id) }))} onPick={toggle} />
+    <ReactionChips reactions={[
+      ...REACTION_EXAMPLES.filter(item => mine.includes(item.id)).map(item => ({ ...item, onRemove: () => toggle(item.id) })),
+      { id: "agent-eyes", emoji: "👀", label: "Agent: Looking" },
+    ]} />
+  </div>
 }
 
 /** A side panel's place: the list, then the open file; the first segment goes back. */
@@ -647,7 +665,7 @@ export function CodevalancheUiGallery({ media, installerScreenshot }: { media?: 
               { id: "1", label: "Fix the CSV export", status: "done", aside: <StatusPill tone="success">Export button</StatusPill> },
               { id: "2", label: "The page after payment", status: "done", aside: <StatusPill tone="success">Confirmation page</StatusPill> },
               { id: "3", label: "Card payment and Apple Pay", status: "current", aside: <StatusPill tone="info">Card payment</StatusPill> },
-              { id: "4", label: "Translate into 17 languages", status: "pending", aside: <StatusPill tone="neutral">Translations</StatusPill> },
+              { id: "4", label: "Translate into 18 languages", status: "pending", aside: <StatusPill tone="neutral">Translations</StatusPill> },
             ]} />
           </Piece>
           <Piece name="Approval" file="agent-activity.tsx · ApprovalCard"><ApprovalDemo /></Piece>
@@ -748,6 +766,9 @@ export function CodevalancheUiGallery({ media, installerScreenshot }: { media?: 
         <Section id="status-and-messages" title={navigationCopy.status}>
           <Piece name="Anchored popover" file="anchored-popover.tsx · AnchoredPopover, PropertyList">
             <AnchoredPopoverExample />
+          </Piece>
+          <Piece name="Emoji reactions" file="reactions.tsx · ReactionPicker, ReactionChips">
+            <ReactionsExample />
           </Piece>
           <Piece name="Line across a chat" file="labeled-divider.tsx · LabeledDivider">
             <div className="grid w-full gap-4">

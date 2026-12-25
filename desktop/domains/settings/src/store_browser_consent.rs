@@ -1,6 +1,6 @@
 use super::{
-    SETTINGS_SCHEMA_VERSION, SettingsStore, Value, acquire, parse_document, persist_document,
-    read_strict_document, verify_mutation_path,
+    SETTINGS_SCHEMA_VERSION, SettingsStore, Value, acquire, normalize_block, parse_document,
+    persist_document, read_strict_document, verify_mutation_path,
 };
 use std::io;
 
@@ -34,6 +34,8 @@ impl SettingsStore {
         }
         document["browser"] = update(&document["browser"]);
         let json = crate::js_json::stringify(&document.to_js(), true);
-        persist_document(&path, &json, true)
+        persist_document(&path, &json, true)?;
+        self.remember_website_choice(&normalize_block("browser", &document["browser"]));
+        Ok(())
     }
 }

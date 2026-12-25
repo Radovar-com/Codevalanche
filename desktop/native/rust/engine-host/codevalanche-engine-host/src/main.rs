@@ -233,6 +233,10 @@ mod tests;
 #[cfg(test)]
 mod backing_port_tests;
 
+#[cfg(test)]
+#[path = "main/idle_transport_tests.rs"]
+mod idle_transport_tests;
+
 mod template_controls;
 
 #[path = "main/policy.rs"]

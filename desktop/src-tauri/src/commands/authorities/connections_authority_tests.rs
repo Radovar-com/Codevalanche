@@ -5,6 +5,8 @@ use tempfile::tempdir;
 mod mutation_effects;
 #[path = "connections_deletion_authority_tests.rs"]
 mod deletion;
+#[path = "connections_address_key_tests.rs"]
+mod address_key;
 
 fn authority(
     path: &std::path::Path,

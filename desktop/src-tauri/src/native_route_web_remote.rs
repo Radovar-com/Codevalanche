@@ -28,6 +28,7 @@ use crate::proxy::http_ingress::{
     extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse, BODY_CEILING},
     session::{AdmittedSession, SessionSource},
 };
+use codevalanche_device_preview::js::without_lone_surrogates;
 use http::Method;
 use serde_json::Value;
 use std::{
@@ -277,48 +278,6 @@ fn service_state(available: bool, state: &Value) -> String {
     )
 }
 
-/// Escapes that JavaScript's `JSON.parse` accepts and `serde_json` refuses: a
-/// lone UTF-16 surrogate. No accepted command can contain one, but a repeated
-/// key keeps only its last value in both parsers, so an earlier occurrence
-/// must not decide the answer. Written as U+FFFD, which matches nothing.
-fn without_lone_surrogates(text: &str) -> std::borrow::Cow<'_, str> {
-    if !text.contains("\\u") && !text.contains("\\U") {
-        return text.into();
-    }
-    let bytes = text.as_bytes();
-    let unit = |at: usize| -> Option<u16> {
-        let hex = bytes.get(at + 2..at + 6)?;
-        if bytes.get(at) != Some(&b'\\') || bytes.get(at + 1) != Some(&b'u') {
-            return None;
-        }
-        u16::from_str_radix(std::str::from_utf8(hex).ok()?, 16).ok()
-    };
-    let mut out = String::with_capacity(text.len());
-    let (mut index, mut copied) = (0, 0);
-    while index < bytes.len() {
-        if bytes[index] != b'\\' {
-            index += 1;
-            continue;
-        }
-        match unit(index) {
-            Some(first @ 0xd800..=0xdbff) if matches!(unit(index + 6), Some(0xdc00..=0xdfff)) => {
-                let _ = first;
-                index += 12;
-            }
-            Some(0xd800..=0xdfff) => {
-                out.push_str(&text[copied..index]);
-                out.push_str("\\ufffd");
-                index += 6;
-                copied = index;
-            }
-            Some(_) => index += 6,
-            None => index += 2,
-        }
-    }
-    out.push_str(&text[copied..]);
-    out.into()
-}
-
 /// `boundedJson` then `JSON.parse`, or nothing for any of Node's refusals.
 fn bounded_json(content_type: Option<&str>, body: Option<&[u8]>) -> Option<Value> {
     if !content_type?.starts_with("application/json") {
@@ -549,8 +508,8 @@ impl Host for ShellHost {
         session.source == SessionSource::SupabaseAccount
             && !reference.is_empty()
             && session.expires_at_ms > now
-            && custody.web_remote_owner().as_deref() == Some(session.user_id.as_str())
-            && custody.entry(reference, &session.user_id).is_some_and(|entry| entry.expires > now as f64)
+            && custody.web_remote_owner().as_deref() == Some(session.account_subject())
+            && custody.entry(reference, session.account_subject()).is_some_and(|entry| entry.expires > now as f64)
     }
 }
 
@@ -592,3 +551,17 @@ pub fn build_excluded(environment: &HashMap<&str, &str>) -> Arc<dyn ExtensionHan
 #[cfg(test)]
 #[path = "native_route_web_remote_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod bounded_json_tests {
+    use super::bounded_json;
+
+    #[test]
+    fn repeated_keys_keep_the_last_value_and_invalid_escapes_are_rejected() {
+        let json = Some("application/json");
+        let body = br#"{"x":"\ud800","x":"last"}"#;
+        assert_eq!(bounded_json(json, Some(body)), Some(serde_json::json!({"x": "last"})));
+        assert_eq!(bounded_json(json, Some(br#""\UD800""#)), None);
+        assert_eq!(bounded_json(None, Some(body)), None);
+    }
+}

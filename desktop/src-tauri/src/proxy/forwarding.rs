@@ -74,6 +74,16 @@ pub(super) fn build_native_headers(
         native.insert(ORIGIN, origin);
     }
     preserve(incoming, &mut native, REFERER);
+    // The first page after launch names the one-time window capability in its
+    // address. A route still learns that a page asked, never the capability.
+    if native.get_all(REFERER).iter().any(|value| {
+        String::from_utf8_lossy(value.as_bytes()).contains(CLIENT_BOOTSTRAP_QUERY)
+    }) {
+        match HeaderValue::from_str(&format!("{}/studio", context.proxy_origin)) {
+            Ok(page) => { native.insert(REFERER, page); }
+            Err(_) => { native.remove(REFERER); }
+        }
+    }
     if is_native_private_census(incoming, context, path) {
         // The shell's own update census (`observe_update_idle`) is answered by
         // FN-7 only for a private caller: launch token AND admission secret,

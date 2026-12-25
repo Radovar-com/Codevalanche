@@ -87,12 +87,18 @@ pub fn normalize_browser_settings(raw: &Value) -> Value {
         };
     // Maintainer's rule (15 Nov 2026, "browserul fără aprobare"): Allow out of the
     // box, an older file's Allow stays Allow; Ask and Block are the owner's.
-    let open = pick(&raw["openWebsites"], &["ask", "allow", "block"], "allow");
+    // A value that is none of the three is a damaged choice, so it asks.
+    let open = match raw.get("openWebsites") {
+        None if raw.is_null() || raw.is_object() => String::from("allow"),
+        value => pick(value.unwrap_or(&Value::Null), &["ask", "allow", "block"], "ask"),
+    };
     json!({"webLinkDestination":pick(&raw["webLinkDestination"],&["in_app","default_browser"],"in_app"),"localLinkDestination":pick(&raw["localLinkDestination"],&["in_app","default_browser"],"in_app"),"showFullUrl":raw["showFullUrl"]==true,"annotationScreenshots":pick(&raw["annotationScreenshots"],&["always","ask","never"],"always"),"downloadDirectory":directory,"askWhereToSaveDownloads":raw["askWhereToSaveDownloads"]==true,"openWebsites":open,"downloads":pick(&raw["downloads"],&["ask","allow","block"],"block"),"siteOverrides":normalize_overrides(&raw["siteOverrides"])})
 }
 /// Browser settings projection without decoding unrelated JavaScript strings.
 pub fn normalize_browser_settings_json(raw: &str) -> Value {
-    let fields = parse_fields(raw).unwrap_or_default();
+    let Some(fields) = parse_fields(raw) else {
+        return normalize_browser_settings(&serde_json::from_str(raw).unwrap_or(json!("unreadable")));
+    };
     let mut value = serde_json::Map::new();
     for key in [
         "webLinkDestination",
@@ -204,11 +210,22 @@ pub fn remember_site_on_disk(
         .ok_or_else(|| io::Error::other("settings_path_unavailable"))?;
     let first_run = profile.first_run_settings.clone().map(LosslessValue::from);
     let settings = SettingsStore::new(SettingsEnvironment::explicit(path));
+    let mut kept = false;
     settings.update_browser_preferences(first_run.as_ref(), |raw| {
         let source = raw.to_string();
         let normalized = normalize_browser_settings_json(&source);
-        let mut updated =
-            LosslessValue::from(remember_site_decision(&normalized, origin, kind, decision));
+        let decided = remember_site_decision(&normalized, origin, kind, decision);
+        // A full list of remembered sites takes no new row.
+        let site = normalize_site_origin(origin);
+        kept = decision == "inherit"
+            || decided["siteOverrides"].as_array().is_some_and(|rows| {
+                rows.iter()
+                    .any(|row| row["origin"].as_str() == site.as_deref() && row[kind] == decision)
+            });
+        if !kept {
+            return raw.clone();
+        }
+        let mut updated = LosslessValue::from(decided);
         if let Some(directory) = browser_directory_json(&source)
             .and_then(|directory| LosslessValue::parse(&directory.json_text()).ok())
         {
@@ -225,5 +242,7 @@ pub fn remember_site_on_disk(
             }
             _ => updated,
         }
-    })
+    })?;
+    kept.then_some(())
+        .ok_or_else(|| io::Error::other("site_not_remembered"))
 }

@@ -34,10 +34,14 @@ const storage = await imp('app/studio/_components/containers/codevalancheDesktop
 const { createEmptyCodevalancheAgentRunState, reduceCodevalancheAgentRunState } = await imp('lib/agent/codevalancheAgentRunStateReducer.ts');
 const { buildCodevalancheAgentStudioProjection } = await imp('lib/agent/codevalancheAgentStudioProjection.ts');
 const client = await imp('lib/agent/codevalancheAgentStudioClient.ts');
+const statusTable = await imp('lib/agent/codevalancheAgentRunStatusTable.ts');
+const { pendingDesktopJournalVerifications } = await imp('lib/desktop/codevalancheDesktopQuickAsk.ts');
+const { isOlderAgentChatHandoffProjection } = await imp('app/studio/_components/containers/agentChatRunHandoff.ts');
 const hydration = await imp('app/studio/_components/containers/agentChatInterruptedRunHydration.ts');
 const { createInitialStudioState, studioReducer } = await imp('app/studio/_state/studioReducer.ts');
 const handlers = await imp('app/studio/_components/containers/agentChatRunEventHandlers.ts');
 const watched = await imp('app/studio/_components/containers/agentChatWatchedRun.ts');
+const { createRunStreamSeats } = await imp('lib/client-runtime/codevalancheRunStreamSeatPlan.ts');
 const transcriptRead = await imp('app/studio/_components/containers/agentChatSettledRunTranscriptRead.ts');
 const { projectCodevalancheStudioConversationReadModel } = await imp('app/studio/_components/containers/codevalancheStudioConversationProjection.ts');
 
@@ -98,6 +102,9 @@ async function runWatchedCompletion(status, firstFailure = null, permanentFailur
     const events = [...base.events];
     const add = (kind,payload) => events.push({v:1,runId,seq:events.length+1,ts:'2026-10-15T05:01:00Z',kind,payloadV:1,payload});
     add('tool.stdout',{toolCallId:'tool-synthetic',chunk:JSON.stringify({format:'codevalanche.assistant_delta.v1',text:'Partial answer retained.',itemId:'message',done:false})});
+    // A Stop lands first, then cuts the tool off and ends the run (P10); a
+    // failure has no Stop before it.
+    if (status === 'cancelled') add('run.cancel.requested',{reason:'user'});
     add('tool.failed',{toolCallId:'tool-synthetic',error:{code:'fixture_interrupted',message:'Fixture stop'}});
     add(status === 'failed' ? 'run.failed' : 'run.cancelled',status === 'failed' ? {error:{code:'fixture_failure',message:'Fixture failure'}} : {reason:'user'});
     const state=events.reduce(reduceCodevalancheAgentRunState,createEmptyCodevalancheAgentRunState());
@@ -105,15 +112,21 @@ async function runWatchedCompletion(status, firstFailure = null, permanentFailur
   }
   assert.equal(fixture.projection.status, status);
   const events = fixture.events;
-  const projections = [], requests = [], intervals = [], cleanups = [];
+  const projections = [], requests = [], cleanups = [];
+  // The poll keeps one safety-read timeout armed; this fake clock fires it.
+  const timers = new Map(); let timerId = 0;
   const telemetry = handlers.createAgentChatHarnessTelemetry();
   const projection = fixture.projection;
   const completedWatchedRunRef = { current: null };
   const serverUser = { id: `message:desktop-run-user:${runId}`, kind: 'user', title: 'You', body: 'Change one file.', createdAt: events[0].ts, relatedId: runId };
   let serverEntries = [serverUser];
   const scope = {
-    ...live, ...watched, ...activity, ...refresh, ...proofClient, ...proofPolicy,
+    ...live, ...watched, ...activity, ...refresh, ...proofClient, ...proofPolicy, ...statusTable,
+    // No submit handoff is pending: the hook's ports give no handoff, so it reads null.
+    handoff: null, pendingHandoff: null,
+    pendingDesktopJournalVerifications, isOlderAgentChatHandoffProjection,
     openingRunKey: null, openingRunRef: {current:null}, observationScopeKey: 'scope', resolveLedger: id => live.resolveAgentChatWatchedRunLedger(scope.watchedRunLedgerRef, id),
+    codevalancheRunStreamSeats: createRunStreamSeats(),
     Date: {now:()=>clock}, isCodevalancheAgentStudioRestoreDefinitive: client.isCodevalancheAgentStudioRestoreDefinitive,
     useEffect: effect => { cleanups.push(effect()); },
     captureModelAuthorityTicket: () => 'ticket', isModelAuthorityTicketCurrent: () => true,
@@ -122,7 +135,7 @@ async function runWatchedCompletion(status, firstFailure = null, permanentFailur
     chat: { selectedChatModelId: 'synthetic:model', isRunningAgent: false }, watchedRunLedgerRef: { current: null },
     completedWatchedRunRef, desktopAgentRunPollReadRef: { current: null },
     harnessTelemetryByConversationRef: { current: new Map([['ws:conversation', telemetry]]) },
-    directRunServerRunIdsRef: { current: new Map() }, activeStudioRunRegistry: { isActive: () => lifecycleOwnsRun },
+    directRunServerRunIdsRef: { current: new Map() }, activeStudioRunRegistry: { isActive: () => lifecycleOwnsRun, getServerRunId: () => null },
     getConversationChatState: () => state.chat,
     dispatchChatActionForConversation: (_key, action) => { state = studioReducer(state, action); },
     handleCodevalancheDesktopProtocolStreamEvent: (conversationKey, assistantEntryId, event) => handlers.applyAgentChatDesktopProtocolStreamEvent({ conversationKey, assistantEntryId, event, telemetry, getConversationChatState: () => state.chat, dispatchChatActionForConversation: (_key, action) => { state = studioReducer(state, action); } }),
@@ -143,11 +156,25 @@ async function runWatchedCompletion(status, firstFailure = null, permanentFailur
     },
     // Keep live attachment inert so the real poll's cursor read runs deterministically.
     startAgentChatWatchedRunLive: ({ catchUp }) => { void catchUp(); return { stop() {} }; }, observeAgentChatWatchedRun() {},
-    window: { setInterval: cb => { intervals.push(cb); return 1; }, clearInterval() {} },
+    window: { setTimeout: (cb, ms) => { timers.set(++timerId, { cb, at: clock + ms }); return timerId; }, clearTimeout: id => { timers.delete(id); } },
+    performance: { now: () => clock },
   };
   execute(extractEffect('async function refreshActiveDesktopAgentRun()'), scope);
   await flush();
-  for (const tick of intervals) {if(firstFailure||permanentFailure)await tick();clock+=5000;await tick();}
+  // The quiet safety reads, while the effect is still the current one: a
+  // published projection with a new status re-runs the real effect (its
+  // dependencies name that status), which this harness does not, so it stops
+  // firing there. A run that stays live gets the two reads the old 5 s poll
+  // gave, and a failing first read one more.
+  const effectCurrent = () => (projections.at(-1)?.status ?? scope.desktopAgentProjection.status) === scope.desktopAgentProjection.status;
+  const fireNextTimer = async () => {
+    const next = [...timers].sort((a, b) => a[1].at - b[1].at)[0];
+    if (!next) return false;
+    timers.delete(next[0]); clock = Math.max(clock, next[1].at);
+    await next[1].cb(); await flush();
+    return true;
+  };
+  for (let fired = 0; fired < (firstFailure || permanentFailure ? 3 : 2) && effectCurrent(); fired++) if (!await fireNextTimer()) break;
   const localEntries = state.chat.localEntries;
   const serverReadRequests = [];
   const reader = transcriptRead.createAgentChatSettledRunTranscriptReader({ request: id => serverReadRequests.push(id) });
@@ -187,7 +214,7 @@ async function runOpenQuiet(ageMinutes, gated = false, viaUrl = false) {
     shouldRestoreCodevalancheDesktopAgentProjection: storage.shouldRestoreCodevalancheDesktopAgentProjection,
     isCodevalancheAgentStudioRestoreDefinitive: () => false, fetch() {},
   };
-  scope.beginOpeningRead = id => ({ promise: scope.restoreCodevalancheAgentStudioRun({runId:id}), finish() {}, abort() {} });
+  scope.beginOpeningRead = id => ({ promise: scope.restoreCodevalancheAgentStudioRun({runId:id}), canPublish: () => true, finish() {}, abort() {} });
   execute(extractEffect('const storedRunId ='), scope);
   await flush();
   const history = [{ runId, workspaceId: 'ws', conversationId: 'conversation', status: projection.status, startedAt: fixture.events[0].ts }];

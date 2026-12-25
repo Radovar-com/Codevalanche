@@ -111,12 +111,16 @@ pub fn record_native_turn(ctx: &ProjectsContext, workspace_id: &str, state: &Val
 }
 
 /// `recordWorkspaceOperationHistory`: deduplicated by (workspace, operation
-/// run, id) inside the workspace mutation lock, the first durable entry kept.
+/// run, id) inside the project's mutation lock, the first durable entry kept.
 fn append(ctx: &ProjectsContext, manifest: &Value, entries: Vec<Value>) -> AgentResult<()> {
     if entries.is_empty() {
         return Ok(());
     }
-    let _lock = files::mutation_lock();
+    // Only this project's metadata is written, so another project's Git fetch
+    // or draft must not hold back the end of a turn here. The same project, a
+    // repository that holds this metadata, and whoever holds every project at
+    // once still take turns with this write.
+    let _lock = files::MutationGuard::for_record(ctx, manifest);
     let root = ctx.metadata_root(manifest)?;
     let path = fs::checked_path(&root, HISTORY, true)?;
     // A cached group is speculative until publish compares the original

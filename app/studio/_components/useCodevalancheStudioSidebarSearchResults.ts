@@ -27,7 +27,7 @@ export function useCodevalancheStudioSidebarSearchResults({ workspaces, selected
   searchQuery: string
 }) {
 
-  const { retrySearch, bodySearchHits, isBodySearchLoading, crossWorkspaceConversations, isSearchLoading, searchLoadError, isSearchCoverageComplete, isSearchIncomplete, unauthorizedWorkspaceIds } = useCodevalancheStudioSidebarSearch(workspaces.map(workspace => workspace.id), selectedWorkspaceId, searchOpen, searchQuery)
+  const { retrySearch, bodySearchHits, isBodySearchLoading, crossWorkspaceConversations, isSearchLoading, searchLoadError, isSearchCoverageComplete, isSearchIncomplete, isSearchLimited, unauthorizedWorkspaceIds } = useCodevalancheStudioSidebarSearch(workspaces.map(workspace => workspace.id), selectedWorkspaceId, searchOpen, searchQuery)
   const allSearchConversations = useMemo(() => {
     const result: typeof CLOSED_MATCHING_INPUT.workspaceConversations = []
     for (const workspace of workspaces) {
@@ -67,5 +67,5 @@ export function useCodevalancheStudioSidebarSearchResults({ workspaces, selected
 
   return { retrySearch, searchResultsQuery: deferredInput.query, conversationSearchResults, searchResultsWindow, isSearchLoading, isBodySearchLoading,
     searchLoadError, isSearchCoverageComplete: isSearchCoverageComplete && matchingInput === deferredInput,
-    isSearchIncomplete, isSearchPending: matchingInput !== deferredInput }
+    isSearchIncomplete, isSearchLimited, isSearchPending: matchingInput !== deferredInput }
 }

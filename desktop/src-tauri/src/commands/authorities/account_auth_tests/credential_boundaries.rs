@@ -545,3 +545,16 @@
             "roles": ["owner"],
         })
     }
+
+    /// The vault's child process runs in a cleared environment. On Linux its key
+    /// is in the desktop keyring, unreachable without the session bus: every
+    /// sign-in there would end in a vault that cannot be written.
+    #[test]
+    fn the_credential_authority_is_told_only_where_the_session_bus_is() {
+        let mut command = Command::new("authority");
+        command.env_clear();
+        codevalanche_platform::launch::pass_session_bus(&mut command, |name| (name != "XDG_RUNTIME_DIR").then(|| "bus".into()));
+        let passed: Vec<_> = command.get_envs().map(|(name, _)| name.to_string_lossy().into_owned()).collect();
+        let expected: &[&str] = if cfg!(target_os = "linux") { &["DBUS_SESSION_BUS_ADDRESS"] } else { &[] };
+        assert_eq!(passed, expected);
+    }

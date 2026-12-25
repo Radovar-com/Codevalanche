@@ -63,6 +63,21 @@ pub fn operator_bind_host(requested: Option<&str>, has_tls: bool) -> Result<Stri
 mod tests {
     use super::*;
 
+    /// The Maintainer's rule for local servers (tests/contract/n10-reguli-servere-locale.test.mts
+    /// names this test): without TLS the bridge socket is on the loopback only; the
+    /// network is reached only with an identity a phone can pin.
+    #[test]
+    fn without_tls_the_bridge_listens_only_on_this_computer() {
+        let plain = bind_address_for(false);
+        assert!(plain.is_loopback() && !plain.is_unspecified(), "without TLS: {plain}");
+        assert!(is_loopback_host(bind_host_for(false)));
+        assert!(bind_address_for(true).is_unspecified(), "with TLS the phone can reach the PC");
+        assert_eq!(bind_host_for(true), LAN_HOST);
+        for has_tls in [false, true] {
+            assert_eq!(bind_host_for(has_tls).parse::<IpAddr>(), Ok(bind_address_for(has_tls)), "reported host = bound address");
+        }
+    }
+
     #[test]
     fn the_ipv6_loopback_is_treated_exactly_like_127_0_0_1() {
         for loopback in ["127.0.0.1", "127.0.0.2", "::1", "[::1]", "localhost"] {

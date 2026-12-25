@@ -1,6 +1,6 @@
 use codevalanche_projects::{git, ProjectsContext};
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn native_git_path(path: &std::path::Path) -> String {
     let raw = path.to_string_lossy();
@@ -15,7 +15,7 @@ fn sandbox() -> (tempfile::TempDir, ProjectsContext, Value) {
     let parent = std::env::var_os("FN1_TEST_ROOT")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools")
+            Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tools")
         });
     std::fs::create_dir_all(&parent).unwrap();
     let dir = tempfile::tempdir_in(parent).unwrap();
@@ -442,4 +442,78 @@ fn z2_3d_leftover_of_an_unfinished_removal_is_kept_aside_and_the_copy_made_again
     let kept = PathBuf::from(again["leftoverMovedTo"].as_str().unwrap());
     assert_eq!(std::fs::read_to_string(kept.join("notes.txt")).unwrap(), "kept\n");
     assert!(kept.starts_with(path.parent().unwrap().join(".resturi")) || kept.to_string_lossy().contains(".resturi"));
+}
+
+/// The app closed while Git was making an agent's copy: every later start of
+/// that agent was refused ("The captured source was interrupted"), for good.
+#[test]
+fn a_copy_cut_while_git_made_it_is_kept_aside_and_made_again() {
+    let (_dir, ctx, m) = sandbox();
+    let repo = ctx.root(&m).unwrap().join("Creator");
+    std::fs::create_dir_all(&repo).unwrap();
+    git::run(&repo, &["init", "--initial-branch", "main"]).unwrap();
+    git::run(&repo, &["config", "user.name", "Fixture"]).unwrap();
+    git::run(&repo, &["config", "user.email", "fixture@example.test"]).unwrap();
+    std::fs::write(repo.join("first.txt"), "first\n").unwrap();
+    std::fs::write(repo.join("second.txt"), "second\n").unwrap();
+    git::run(&repo, &["add", "."]).unwrap();
+    git::run(&repo, &["commit", "-m", "fixture"]).unwrap();
+    let head = git::run(&repo, &["rev-parse", "HEAD"]).unwrap().trim().to_owned();
+    for (conversation, pointer_written) in [("cut-late", true), ("cut-early", false)] {
+        let branch = format!("projects/worker-{conversation}");
+        let create = json!({"action":"worktree-create","branch":branch,"createBranch":true,"startPoint":"HEAD","reuseOwn":true});
+        let made = git::handle_owned_worktree_in(&ctx, &m, &repo, conversation, &create).unwrap();
+        assert_eq!(result(&made)["ok"], true, "{made}");
+        let path = PathBuf::from(result(&made)["worktreePath"].as_str().unwrap());
+        // What a crash inside `git worktree add` leaves: Git's lock, half of
+        // the files, and the app's receipt still open.
+        let admin = git::run(&path, &["rev-parse", "--absolute-git-dir"]).unwrap();
+        std::fs::write(PathBuf::from(admin.trim()).join("locked"), "initializing").unwrap();
+        std::fs::remove_file(path.join("second.txt")).unwrap();
+        if !pointer_written {
+            std::fs::remove_file(path.join(".git")).unwrap();
+        }
+        let receipt = path.with_file_name(format!(".{}.source.json", path.file_name().unwrap().to_string_lossy()));
+        std::fs::write(&receipt, json!({"phase":"pending","branch":{"name":branch,"commit":head}}).to_string()).unwrap();
+
+        let again = git::handle_owned_worktree_in(&ctx, &m, &repo, conversation, &create).unwrap();
+        let again = result(&again);
+        assert_eq!(again["ok"], true, "{conversation}: {again}");
+        assert_eq!(again["reusedExisting"], false);
+        assert_eq!(std::fs::read_to_string(path.join("second.txt")).unwrap().trim(), "second");
+        assert_eq!(git::run(&path, &["branch", "--show-current"]).unwrap().trim(), branch);
+        assert_eq!(git::run(&path, &["status", "--porcelain"]).unwrap(), "");
+        let kept = PathBuf::from(again["leftoverMovedTo"].as_str().unwrap());
+        assert_eq!(std::fs::read_to_string(kept.join("first.txt")).unwrap().trim(), "first");
+    }
+}
+
+/// A receipt the version before left open names no branch: the copy is then
+/// made again on the branch that stayed, and must not be taken for a cut one
+/// on every later start, with the agent's work in it.
+#[test]
+fn a_copy_made_again_on_its_kept_branch_is_not_set_aside_at_the_next_start() {
+    let (_dir, ctx, m) = sandbox();
+    let repo = ctx.root(&m).unwrap().join("Creator");
+    std::fs::create_dir_all(&repo).unwrap();
+    git::run(&repo, &["init", "--initial-branch", "main"]).unwrap();
+    git::run(&repo, &["config", "user.name", "Fixture"]).unwrap();
+    git::run(&repo, &["config", "user.email", "fixture@example.test"]).unwrap();
+    std::fs::write(repo.join("first.txt"), "first\n").unwrap();
+    git::run(&repo, &["add", "."]).unwrap();
+    git::run(&repo, &["commit", "-m", "fixture"]).unwrap();
+    let create = json!({"action":"worktree-create","branch":"projects/worker-old","createBranch":true,"startPoint":"HEAD","reuseOwn":true});
+    let made = git::handle_owned_worktree_in(&ctx, &m, &repo, "old", &create).unwrap();
+    let path = PathBuf::from(result(&made)["worktreePath"].as_str().unwrap());
+    let receipt = path.with_file_name(format!(".{}.source.json", path.file_name().unwrap().to_string_lossy()));
+    std::fs::write(&receipt, r#"{"phase":"pending"}"#).unwrap();
+
+    let again = git::handle_owned_worktree_in(&ctx, &m, &repo, "old", &create).unwrap();
+    assert_eq!(result(&again)["ok"], true, "{again}");
+    // The agent works in the copy it was given.
+    std::fs::write(path.join("work.txt"), "unsaved\n").unwrap();
+    let next = git::handle_owned_worktree_in(&ctx, &m, &repo, "old", &create).unwrap();
+    assert_eq!(result(&next)["ok"], true, "{next}");
+    assert_eq!(result(&next)["reusedExisting"], true, "{next}");
+    assert_eq!(std::fs::read_to_string(path.join("work.txt")).unwrap(), "unsaved\n");
 }

@@ -43,19 +43,20 @@ function AiConnectionAntigravityLimitsInAntigravity() {
 function AiConnectionAntigravityLimitsRead({ fetchImpl }: { fetchImpl: typeof fetch }) {
   const active = useCodevalancheDesktopSettingsSectionActive()
   const [reading, setReading] = useState<AntigravityUsageReading | null>(null)
-  const [pending, setPending] = useState(false), [refresh, setRefresh] = useState(0)
+  const [phase, setPhase] = useState<"idle" | "pending" | "failed">("idle"), [refresh, setRefresh] = useState(0)
+  const pending = phase === "pending"
   const [nowMs, setNowMs] = useState(() => Date.now())
   useEffect(() => {
     if (!active) return
     const controller = new AbortController()
-    const giveUp = setTimeout(() => controller.abort(), AI_CONNECTION_USAGE_READ_TIMEOUT_MS)
-    setPending(true)
+    const giveUp = setTimeout(() => { controller.abort(); setPhase("failed") }, AI_CONNECTION_USAGE_READ_TIMEOUT_MS)
+    setPhase("pending")
     void (async () => {
       try {
         const next = await requestAntigravityUsageReading(fetchImpl, controller.signal)
-        if (!controller.signal.aborted) { setReading(next); setNowMs(Date.now()) }
-      } catch { /* No reading is shown as no reading; the transport's own words stay off screen. */ return }
-      finally { clearTimeout(giveUp); if (!controller.signal.aborted) setPending(false) }
+        if (!controller.signal.aborted) { setReading(next); setNowMs(Date.now()); setPhase("idle") }
+      } catch { /* The transport's own words stay off screen. */ if (!controller.signal.aborted) setPhase("failed") }
+      finally { clearTimeout(giveUp) }
     })()
     return () => { clearTimeout(giveUp); controller.abort() }
   }, [active, refresh, fetchImpl])
@@ -75,7 +76,7 @@ function AiConnectionAntigravityLimitsRead({ fetchImpl }: { fetchImpl: typeof fe
     <div className={SETTINGS_CARD_CLASS + " min-w-0 space-y-3 p-4"}>
       <ProviderRateLimitWindowList windows={limits.rows} rowTextClass="text-platform-body-lg cv-ai-type-caption" testId="ai-connection-limits-rows" />
       {!pending && limits.empty ? <p className={AI_CONNECTION_COPY_CLASS} data-testid="ai-connection-limits-empty">
-        {t("settings.aiConnections.limitsNotReportedYet", { name: "Antigravity" })}</p> : null}
+        {phase === "failed" ? t("settings.providers.statusUnavailable") : t("settings.aiConnections.limitsNotReportedYet", { name: "Antigravity" })}</p> : null}
     </div>
   </section>
 }

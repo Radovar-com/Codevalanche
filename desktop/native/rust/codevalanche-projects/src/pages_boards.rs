@@ -13,12 +13,13 @@ use uuid::Uuid;
 mod index;
 #[path = "pages_boards_publish.rs"]
 mod publish;
-pub(super) use index::{pending, repair};
+pub(super) use index::{pending, repair, JOURNAL};
 pub use publish::{publish_board, read_board};
 
 const MAX_FRAMES: usize = 50;
 const MAX_NOTES: usize = 100;
 const MAX_BOARDS: usize = 100;
+const BOARD_FIELDS: &str = "Check the board notes and group names.";
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -73,7 +74,7 @@ struct Board {
     link: String,
 }
 
-fn label(s: &str, len: usize) -> bool {
+pub(super) fn label(s: &str, len: usize) -> bool {
     !s.trim().is_empty() && s.chars().count() <= len && !s.chars().any(char::is_control)
 }
 
@@ -118,7 +119,7 @@ impl Board {
                 || note.text.chars().count() > 2000
                 || note.text.contains('\0')
             {
-                return Err(invalid_issue("board_fields", "Check the board notes and group names."));
+                return Err(invalid_issue("board_fields", BOARD_FIELDS));
             }
         }
         Ok(())
@@ -243,9 +244,16 @@ pub fn boards(ctx: &ProjectsContext, project: &str) -> ProjectsResult<Vec<Value>
     };
     let mut result = Vec::new();
     for board_id in index::ids(&root)? {
-        let history = index::get(&root, project, board_id)?;
-        let board = history.latest()?.project(&root, project)?;
-        result.push(json!(board));
+        let read = index::get(&root, project, board_id)
+            .and_then(|history| history.latest()?.project(&root, project));
+        match read {
+            Ok(board) => result.push(json!(board)),
+            // One damaged board must not hide the others, nor vanish without a word. Its file stays as it is.
+            Err(_) if index::on_disk(&root, board_id) => result.push(
+                json!({"boardId":board_id,"title":index::last_title(&root, board_id),"damaged":true}),
+            ),
+            Err(_) => (),
+        }
     }
     Ok(result)
 }
@@ -292,9 +300,11 @@ pub fn save_board(
             + args.duplicate_page_id.is_some() as u8
             + args.restore_version.is_some() as u8)
             > 1
-        || serde_json::to_vec(&args.board)?.len() > 65536
     {
         return Err(invalid("Check the board request."));
+    }
+    if serde_json::to_vec(&args.board)?.len() > 65536 {
+        return Err(invalid_issue("board_too_large", BOARD_FIELDS));
     }
     let req = Request::new(
         project,

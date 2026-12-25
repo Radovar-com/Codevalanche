@@ -1,33 +1,47 @@
 //! P13 (execuție 36): what the Claude actor re-checks between frames, and how
 //! a failed turn ends its CLI while the Job of what the agent started (a dev
 //! server) lives until Stop, close, revocation by the app or app exit.
-use super::{claude::account_revocation, controls::ActorInbox, owned_idle, ActorResources};
-use codevalanche_agent_process::{turn_processes::TurnBegan, AgentProcess, ProcessEvent};
+use super::{claude::account_revocation, controls::ActorInbox, idle_check::{CheckSource, IdleCheck}, owned_idle, ActorResources};
+use codevalanche_agent_process::{AgentProcess, ProcessEvent};
 use std::time::Duration;
 
 /// The run's grant (access), the model's binding (the account, or else its
 /// setup) and, for a process a later run adopted, the lease it was launched
 /// with (`retainClaudeCliConnectionProcessRevocation`): revoking that lease
 /// ends it, whoever drives it now. A failed run asks the same (`end_cli`).
+/// `check`: how deep this moment has to look ([`IdleCheck`]).
 pub(super) fn checks(
     inbox: &ActorInbox,
-    resources: &ActorResources,
-    retained: &[ActorResources],
     revoked: &mut Option<&'static str>,
-    idle: &mut super::idle_check::IdleCheck,
-    quiet: bool,
+    check: impl FnOnce() -> Result<(), (CheckSource, crate::AgentError)>,
 ) -> Result<(), String> {
     if inbox.end_cli_requested() {
         return Err("claude_cli_ended_for_failed_run".into());
     }
-    idle.check_all(resources, retained, quiet).map_err(|(source, e)| {
+    check().map_err(|(source, e)| {
         *revoked = Some(match source {
-            super::idle_check::CheckSource::Authority => "access_revoked",
-            super::idle_check::CheckSource::Model => account_revocation(&e).unwrap_or("setup_changed"),
-            super::idle_check::CheckSource::RetainedModel => account_revocation(&e).unwrap_or("access_revoked"),
+            CheckSource::Authority => "access_revoked",
+            CheckSource::Model => account_revocation(&e).unwrap_or("setup_changed"),
+            CheckSource::RetainedModel => account_revocation(&e).unwrap_or("access_revoked"),
         });
         e.code
     })
+}
+
+/// What a frame needs for a full check of the access this CLI works under.
+pub(super) struct FrameChecks<'a> {
+    pub retained: &'a [ActorResources],
+    pub revoked: &'a mut Option<&'static str>,
+    pub idle: &'a mut IdleCheck,
+    /// A check made while reading these frames failed.
+    pub denied: &'a mut bool,
+}
+impl FrameChecks<'_> {
+    pub fn now(&mut self, inbox: &ActorInbox, resources: &ActorResources) -> Result<(), String> {
+        let checked = checks(inbox, self.revoked, || self.idle.check_now(resources, self.retained));
+        *self.denied |= checked.is_err();
+        checked
+    }
 }
 
 /// The tail of a turn that ended: with `holding`, only the CLI ends and the
@@ -39,9 +53,7 @@ pub(super) fn end(process: &mut AgentProcess, holding: &mut bool, closure: &mut 
         tail.push(e);
         Ok(())
     }).unwrap_or(false);
-    // Every member other than the helper and the CLI (`None`: the helper
-    // cannot say, so what may be running is kept).
-    *holding = *holding && process.turn_processes(TurnBegan::at(0), Duration::from_millis(500)).ok().flatten().is_none_or(|(_, left)| left > 0);
+    *holding = *holding && owned_idle::leaves_running(|began, wait| process.turn_processes(began, wait));
     if *holding {
         *closure = true;
     } else {
@@ -54,6 +66,7 @@ pub(super) fn end(process: &mut AgentProcess, holding: &mut bool, closure: &mut 
 /// Marks the actor as holding only its Job before its turn is reported, so the
 /// runtime keeps it reachable (Stop, close, revocation) and never hands it a turn.
 pub(super) fn keep(inbox: &ActorInbox, process: AgentProcess) -> Option<AgentProcess> {
+    inbox.set_job_held(true);
     inbox.set_cli_ended();
     inbox.set_retained(true);
     Some(process)
@@ -63,7 +76,9 @@ pub(super) fn keep(inbox: &ActorInbox, process: AgentProcess) -> Option<AgentPro
 pub(super) fn hold(inbox: &ActorInbox, kept: Option<AgentProcess>) {
     if let Some(mut process) = kept {
         owned_idle::hold_after_failed_turn(inbox, &mut process);
-        let _ = process.stop();
+        if process.stop().is_ok() && process.closure_confirmed() {
+            inbox.set_job_held(false);
+        }
     }
 }
 

@@ -39,3 +39,19 @@ export function answerCodevalancheRecoveryContinue(
   if (!detail || !shownInterruptedRunId || detail.runId !== shownInterruptedRunId) return
   detail.respond(continueRun(detail.runId).then((outcome) => outcome === undefined, () => false))
 }
+
+/** The other way round: a choice made on the conversation's own card has answered the banner's question too. */
+const CODEVALANCHE_RECOVERY_ANSWERED_EVENT = "codevalanche:recovery-answered"
+
+export function announceCodevalancheRecoveryAnswered(runId: string, target: EventTargetLike | null = typeof window === "undefined" ? null : window): void {
+  target?.dispatchEvent(new CustomEvent(CODEVALANCHE_RECOVERY_ANSWERED_EVENT, { detail: runId }))
+}
+
+export function onCodevalancheRecoveryAnswered(
+  answered: (runId: string) => void,
+  target: Pick<EventTarget, "addEventListener" | "removeEventListener"> = window,
+): () => void {
+  const listener = (event: Event) => answered((event as CustomEvent<string>).detail)
+  target.addEventListener(CODEVALANCHE_RECOVERY_ANSWERED_EVENT, listener)
+  return () => target.removeEventListener(CODEVALANCHE_RECOVERY_ANSWERED_EVENT, listener)
+}

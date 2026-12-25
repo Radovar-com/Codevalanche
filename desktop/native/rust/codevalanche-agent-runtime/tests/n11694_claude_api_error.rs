@@ -21,7 +21,7 @@ impl ActorEventSink for ConversationSink {
 #[test]
 fn n11694_p0b_an_api_error_ends_the_turn_as_failed_and_parks_nothing() {
     let root = support::temporary();
-    let (runner, _, release) = support::runner();
+    let (runner, _, release) = support::guarded_runner();
     release.send(true).unwrap();
     let sink = Arc::new(ConversationSink::default());
     let mut environment = support::environment();

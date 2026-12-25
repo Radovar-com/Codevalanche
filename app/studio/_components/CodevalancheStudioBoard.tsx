@@ -19,6 +19,7 @@ import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
 import { postStudioPage } from "./codevalancheStudioPageRequests.ts"
 import {exportBoard} from "./studioBoardFiles"
 import {useStudioBoard} from "./useStudioBoard"
+import {mergeBoard} from "./studioBoardMerge.ts"
 import {frameEdges, type FrameEdge} from "@/lib/desktop/codevalanchePageLayout"
 import {clamp,fit,right,placeBoardNote,resizeBoardFrame,shiftFrames,tidy,visible,type View,type Point,type StudioBoard,type StudioFrame} from "./studioBoard"
 
@@ -36,6 +37,8 @@ export function CodevalancheStudioBoard({workspaceId,conversationId,boardId,seed
   const host=useStudioArtifacts()
   const file=useStudioBoard(workspaceId,boardId,seed,refresh)
   const {board,change,undo}=file
+  const onScreen=useRef(board)
+  useLayoutEffect(()=>{onScreen.current=board},[board])
   const area=useRef<HTMLDivElement>(null)
   const [size,measure]=useState({width:0,height:0})
   const [view,setView]=useState<View>({x:0,y:0,zoom:1})
@@ -196,7 +199,11 @@ export function CodevalancheStudioBoard({workspaceId,conversationId,boardId,seed
       window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",end);window.removeEventListener("pointercancel",cancel)
       cancelDrag.current=null;preview(undefined)
     }
-    function end(ev:PointerEvent){if(ev.pointerId!==e.pointerId)return;cancel();if(final)change(final)}
+    function end(ev:PointerEvent){if(ev.pointerId!==e.pointerId)return;cancel()
+      // The board can be read again during a drag. Only the drag goes on top of it.
+      const now=onScreen.current
+      if(final)change(now&&now!==board?mergeBoard(board!,final,now,newPageRequestId):final)
+    }
     cancelDrag.current=cancel
     window.addEventListener("pointermove",move);window.addEventListener("pointerup",end);window.addEventListener("pointercancel",cancel)
   }
@@ -302,7 +309,7 @@ export function CodevalancheStudioBoard({workspaceId,conversationId,boardId,seed
       <Button size="sm" type="button" variant="ghost" onClick={()=>editSize(false)}>{t("studio.core.cancel")}</Button>
     </form>}
 
-    <div data-testid="board-viewport" tabIndex={0} ref={area} className="cv-board-canvas relative min-h-0 flex-1 touch-none select-none overflow-hidden bg-[var(--ui-bg-muted)] outline-none"
+    <div data-testid="board-viewport" data-own-wheel-zoom tabIndex={0} ref={area} className="cv-board-canvas relative min-h-0 flex-1 touch-none select-none overflow-hidden bg-[var(--ui-bg-muted)] outline-none"
       style={{backgroundPosition:view.x+"px "+view.y+"px"}}
       onPointerDown={e=>start(e)}>
       {!frames.length&&<p className="absolute inset-0 grid place-items-center text-platform-body text-[var(--ui-text-muted)]">{t("studio.artifacts.boardEmpty")}</p>}

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import fs from "node:fs/promises"
+import os from "node:os"
 import path from "node:path"
-import test, { mock } from "node:test"
+import test, { after, mock } from "node:test"
 import type { CodevalancheDesktopSettingsFetch } from "../lib/desktop/settings/codevalancheDesktopSettingsClient.ts"
 mock.module("../lib/config/environment.ts", { exports: { getEnvironment: () => Object.freeze({ NODE_ENV: "test" }) } })
 mock.module("../lib/observability/logger.ts", { exports: {
@@ -17,7 +18,8 @@ const { executeCodevalancheDesktopSettingsGet, executeCodevalancheDesktopSetting
 const { fetchCodevalancheDesktopSettings, saveCodevalancheDesktopSettings,
   readObservedCodevalancheDesktopSettingsFileDamage, resetCodevalancheDesktopSettingsRevisionForTesting } =
   await import("../lib/desktop/settings/codevalancheDesktopSettingsClient.ts")
-const fixtureBase = path.resolve("../../_mandate-sol/hunt8h-20261031/fixtures/settings-damage")
+const fixtureBase = await fs.mkdtemp(path.join(os.tmpdir(), "codevalanche-settings-damage-"))
+after(() => fs.rm(fixtureBase, { recursive: true, force: true }))
 const DAMAGED = '{"schemaVersion":"1.0.0","providers":[{"providerId":"fixture"'
 function deferred<T>() {
   let resolve!: (value: T) => void

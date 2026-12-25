@@ -63,7 +63,7 @@ fn fixture() -> (tempfile::TempDir, ProjectsContext, Value, PathBuf) {
     let parent = std::env::var_os("FN1_TEST_ROOT")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools")
+            Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tools")
         });
     fs::create_dir_all(&parent).unwrap();
     let scratch = tempfile::tempdir_in(parent).unwrap();
@@ -335,7 +335,6 @@ fn p2_10_records_only_eligible_skipped_links_and_reuses_the_receipt() {
 }
 
 #[test]
-#[ignore = "controlled 256 MiB process memory measurement"]
 fn p2_10_large_local_copy_preserves_bytes() {
     const BLOCKS: usize = 4096;
     const BLOCK_BYTES: usize = 64 * 1024;

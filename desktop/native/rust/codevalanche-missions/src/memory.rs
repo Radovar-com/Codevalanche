@@ -11,10 +11,13 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
+pub mod seen;
+
 pub const ROOT: &str = "docs/project-memory";
 pub const FILE_BYTES: u64 = 262_144;
 pub const ENTRIES: usize = 200;
-/// `CODEVALANCHE_WORKSPACE_ACTIVITY_CONTEXT_MAX_TEXT_CHARS`.
+/// `CODEVALANCHE_WORKSPACE_ACTIVITY_CONTEXT_MAX_TEXT_CHARS`, in UTF-16 units:
+/// the route, the store and the editor on screen all count so.
 pub const INSTRUCTIONS_MAX_CHARS: usize = 12_000;
 /// The index file; every other valid name is a topic.
 pub const INDEX: &str = "MEMORY.md";
@@ -27,16 +30,26 @@ pub fn contains_lesson(existing:&str,line:&str)->bool {
 
 /// The project memory a Coordinator turn carries (K11.8, I4.4): the owner's
 /// rules, the newest lessons, the index and the topic names, composed by
-/// `text::coordinator_memory`. Best effort: an unreadable file is left out.
+/// `text::coordinator_memory`. The turn goes on without a file that cannot be
+/// read, and is told so: it never takes the owner's rules for none.
 pub fn coordinator_prompt(root: &Path) -> String {
     coordinator_prompt_in(root, &format!("{ROOT}/"))
 }
 
 /// `coordinator_prompt` of `base`, naming its folder `label` (`label()`).
 pub fn coordinator_prompt_in(root: &Path, label: &str) -> String {
-    let content = |name| read(root, name).ok().flatten().and_then(|f| f["content"].as_str().map(str::to_owned));
+    let mut unread: Vec<&str> = vec![];
+    let mut content = |name: &'static str| match read(root, name) {
+        Ok(file) => file.and_then(|f| f["content"].as_str().map(str::to_owned)),
+        Err(_) => {
+            unread.push(name);
+            None
+        }
+    };
+    let (rules, lessons, index) = (content("rules.md"), content("lessons.md"), content(INDEX));
     let topics = files(root).map(|(f, _)| f).unwrap_or_default().into_iter().filter_map(|v| v["name"].as_str().map(str::to_owned)).collect::<Vec<_>>();
-    crate::text::coordinator_memory_in(label, content("rules.md").as_deref(), content("lessons.md").as_deref(), content(INDEX).as_deref(), &topics)
+    let memory = crate::text::coordinator_memory_in(label, rules.as_deref(), lessons.as_deref(), index.as_deref(), &topics);
+    format!("{}{memory}", crate::text::memory_unread(label, &unread))
 }
 
 /// K11.1 (n10 F3.17): where a project's memory lives in the app's data folder
@@ -68,9 +81,14 @@ pub fn base_for_owner(workspace_root: &Path, app_data: &Path, workspace_id: &str
     if workspace_root.join(ROOT).is_dir() && owner.is_none_or(|owner| owner == workspace_id) {
         return workspace_root.to_path_buf();
     }
+    app_data.join(APP_DATA_DIR).join(safe_id(workspace_id))
+}
+
+/// A project's id as a file name of its own.
+fn safe_id(workspace_id: &str) -> String {
     let safe: String = workspace_id.chars().take(64).map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' }).collect();
     let hash: String = version_of(workspace_id.as_bytes()).chars().take(12).collect();
-    app_data.join(APP_DATA_DIR).join(format!("{safe}-{hash}"))
+    format!("{safe}-{hash}")
 }
 
 /// The memory is the repository's own `docs/project-memory`.
@@ -288,9 +306,12 @@ pub fn append_line_in(folder: &Path, file: &str, line: &str, now_ms: i64) -> Mis
         }
         atomic::move_entry(&folder.join(file), &folder.join(&closed)).map_err(failed)?;
         let said = format!("- {day} [app_fact]: {file} reached 200 KiB and was closed as {closed}; new lines go to {file}.");
+        let kept = if file == INDEX { crate::text::owner_rows(&next, ROTATE_BYTES as usize / 2) } else { String::new() };
         next = String::new();
         if file == INDEX {
             next.push_str("# Project memory\n\n");
+            // The owner's rows are rules for every agent, read from this file only.
+            next.push_str(&kept);
             next.push_str(&said);
             next.push('\n');
         } else {
@@ -541,14 +562,6 @@ pub fn check_delete(name: &str, expected: &str) -> MissionsResult<(String, Strin
     Ok((path_of(name)?, expected_version(expected, false)?))
 }
 
-/// The instructions an owner saves: at most 12,000 characters.
-pub fn check_instructions(text: &str) -> MissionsResult<()> {
-    if text.chars().count() > INSTRUCTIONS_MAX_CHARS {
-        return Err(MissionsError::new(400, "projects_command_invalid", "Project instructions hold at most 12,000 characters."));
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -632,7 +645,5 @@ mod tests {
         assert!(check_save(dir.path(), "n1.md", "y", &v).is_ok(), "an existing file can still change");
         assert_eq!(check_delete("n1.md", "absent").unwrap_err().code, "projects_memory_version_required");
         assert_eq!(check_delete("n1.md", &v).unwrap().0, "docs/project-memory/n1.md");
-        assert!(check_instructions(&"é".repeat(12_000)).is_ok());
-        assert_eq!(check_instructions(&"é".repeat(12_001)).unwrap_err().code, "projects_command_invalid");
     }
 }

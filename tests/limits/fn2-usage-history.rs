@@ -12,6 +12,7 @@ use std::{
     sync::Arc,
     time::{Duration, UNIX_EPOCH},
 };
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 mod original {
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -41,7 +42,7 @@ impl SecretCustody for LocalOnly {
 fn profile() -> (tempfile::TempDir, Context) {
     let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../test-results/fn2/tmp");
     std::fs::create_dir_all(&base).unwrap();
-    let root = tempfile::tempdir_in(std::fs::canonicalize(base).unwrap()).unwrap();
+    let root = tempfile::tempdir_in(app_folder(base)).unwrap();
     std::fs::create_dir(root.path().join("profile")).unwrap();
     std::fs::create_dir(root.path().join("home")).unwrap();
     let env = BTreeMap::from([
@@ -228,4 +229,83 @@ fn usage_history_never_traverses_directory_links() {
         std::fs::remove_dir(&link).unwrap();
         std::fs::remove_dir(&session_link).unwrap();
     }
+}
+/// Codex's own card adds Codex's history only: with 4,001 Claude transcripts on
+/// disk not one of them is read for it, and the page that shows both still is.
+#[test]
+fn codex_card_never_reads_or_waits_for_claude_transcripts() {
+    let (root, mut ctx) = profile();
+    ctx.env.insert("CLAUDE_CONFIG_DIR".into(), root.path().join("many-claude").to_string_lossy().into_owned());
+    let project = claude_root(&ctx).unwrap().join("p");
+    std::fs::create_dir_all(&project).unwrap();
+    let row = json!({"type":"assistant","timestamp":chrono::DateTime::from_timestamp_millis(ctx.now_ms).unwrap().to_rfc3339(),
+        "requestId":"r","message":{"id":"m","model":"m","usage":{"input_tokens":1,"output_tokens":1}}}).to_string();
+    for index in 0..4001 {
+        std::fs::write(project.join(format!("{index}.jsonl")), &row).unwrap();
+    }
+    let sessions = root.path().join("codex/sessions/2027/01/15");
+    std::fs::create_dir_all(&sessions).unwrap();
+    std::fs::write(sessions.join("rollout-a.jsonl"), oracle()["codex"][0]["text"].as_str().unwrap()).unwrap();
+    ctx.env.insert("CODEX_HOME".into(), root.path().join("codex").to_string_lossy().into_owned());
+    // The rollout must belong to a real fixture account in both named homes.
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+    let claims = json!({"exp":4_000_000_000_i64,"https://api.openai.com/auth":{
+        "chatgpt_account_id":"fixture","chatgpt_user_id":"fixture-user"}});
+    let token = format!("e30.{}.c2ln", URL_SAFE_NO_PAD.encode(claims.to_string()));
+    let login = json!({"auth_mode":"chatgpt","tokens":{"id_token":token,"access_token":token,
+        "refresh_token":"fixture","account_id":"fixture"}}).to_string();
+    for path in ["profile/providers/codex-subscription/auth.json", "codex/auth.json"] {
+        write(root.path(), &json!({"path":path,"text":login,"mtime":1_799_000_000_000_i64}));
+    }
+    for key in ["FN2_CODEX_EXECUTABLE", "CODEVALANCHE_CLAUDE_CLI_PATH"] {
+        ctx.env.insert(key.into(), root.path().join("unavailable").to_string_lossy().into_owned());
+    }
+    let service = super::super::UsageService::new();
+    assert_ne!(service.history.codex_windows(&ctx), json!([]), "Codex's own history has limits to show");
+    let read = |local: &str| {
+        let mut request = crate::Request::new("GET", "/api/codevalanche-desktop/usage", Value::Null);
+        request.query.insert("local".into(), local.into());
+        let started = std::time::Instant::now();
+        let response = service.handle(&ctx, &request).unwrap();
+        assert_eq!(response.status, 200);
+        eprintln!("local={local}: {:?}", started.elapsed());
+        serde_json::from_slice::<Value>(&response.body).unwrap()
+    };
+    let transcripts_read = || service.history.claude.lock().unwrap().files.len();
+    let codex = read("codex");
+    assert_eq!(transcripts_read(), 0, "Codex's card read Claude's transcripts");
+    assert_eq!(codex["local"]["anthropic-cli"], Value::Null);
+    let both = read("1");
+    assert_eq!(transcripts_read(), 4001, "none is left out");
+    assert_eq!(both["local"]["anthropic-cli"]["partial"], false);
+    assert_eq!(both["local"]["anthropic-cli"]["day"]["inputTokens"], 1);
+    assert!(codex["local"]["codex"]["rateLimitWindows"].as_array().is_some_and(|windows| !windows.is_empty()), "{codex}");
+    assert_eq!(codex["local"]["codex"], both["local"]["codex"]);
+}
+
+#[test]
+fn unattributed_codex_rollouts_do_not_read_claude_history_or_supply_limits() {
+    let (root, mut ctx) = profile();
+    ctx.env.insert("CLAUDE_CONFIG_DIR".into(), root.path().join("many-claude").to_string_lossy().into_owned());
+    let project = claude_root(&ctx).unwrap().join("p");
+    std::fs::create_dir_all(&project).unwrap();
+    let row = json!({"type":"assistant","timestamp":chrono::DateTime::from_timestamp_millis(ctx.now_ms).unwrap().to_rfc3339(),
+        "requestId":"r","message":{"id":"m","model":"m","usage":{"input_tokens":1,"output_tokens":1}}}).to_string();
+    for index in 0..4001 {
+        std::fs::write(project.join(format!("{index}.jsonl")), &row).unwrap();
+    }
+    let sessions = root.path().join("codex/sessions/2027/01/15");
+    std::fs::create_dir_all(&sessions).unwrap();
+    std::fs::write(sessions.join("rollout-a.jsonl"), oracle()["codex"][0]["text"].as_str().unwrap()).unwrap();
+    ctx.env.insert("CODEX_HOME".into(), root.path().join("codex").to_string_lossy().into_owned());
+    let service = super::super::UsageService::new();
+    let mut request = crate::Request::new("GET", "/api/codevalanche-desktop/usage", Value::Null);
+    request.query.insert("local".into(), "codex".into());
+    let response = service.handle(&ctx, &request).unwrap();
+    assert_eq!(response.status, 200);
+    let body: Value = serde_json::from_slice(&response.body).unwrap();
+    assert!(body["local"].is_object());
+    assert_eq!(service.history.claude.lock().unwrap().files.len(), 0);
+    assert!(body["local"]["anthropic-cli"].is_null());
+    assert!(body["local"]["codex"].is_null());
 }

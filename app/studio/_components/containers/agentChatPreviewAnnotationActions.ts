@@ -4,8 +4,6 @@ import type { CodevalancheNativePermission } from "@/lib/ai/codevalancheNativePe
 import type { CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheChatModelOption } from "@/app/studio/_components/CodevalancheStudioModelPicker"
 import { hasCurrentCodevalancheStudioNativePermission } from "../codevalancheStudioComposerSubmitGate.ts"
-import { isCodevalancheAgentDefaultRunChoice } from "../../../../lib/agent/codevalancheAgentRunSelection.ts"
-import { createCodevalancheStudioMessage } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
 import { STUDIO_CHAT_ATTACHMENT_MAX_COUNT } from "./studioChatAttachmentModel"
 import { buildStudioChatPromptDraftId } from "./studioComposerDraftStorage"
@@ -30,8 +28,8 @@ type NativeDraftSubmissionInput = {
   onAdmittedConversation?: (key: string) => void
   isPermissionPolicyCurrent: () => boolean
   onConversationMaterialized?: import("../codevalancheStudioChatPanelProps").StudioChatSubmissionContext["onConversationMaterialized"]
-  draft: StudioChatPromptDraft
-  submittedModelId: string
+  draft: StudioChatRunPromptDraft
+  submittedModelId?: string
   submittedModel: CodevalancheChatModelOption | null
   modelAuthorityTicket?: StudioConversationChatAuthorityTicket
 }
@@ -44,9 +42,9 @@ type PreviewInput = {
 }
 type RunDraftInput = {
   isPermissionPolicyCurrent?: () => boolean
-  draft: StudioChatPromptDraft
+  draft: StudioChatRunPromptDraft
   runContext: StudioAgentRunContext
-  submittedModelId: string
+  submittedModelId?: string
   submittedModel: CodevalancheChatModelOption | null
   modelAuthorityTicket: StudioConversationChatAuthorityTicket
 }
@@ -98,8 +96,9 @@ export function createAgentChatPreviewAnnotationActions(ports: PreviewActionPort
       /** The composer's files added for this message (never the running turn's own). */
       carriedAttachments: readonly StudioChatPendingAttachment[]
       /** Starts the draft the way the composer starts its own (New task included); reports whether it started. */
-      startDraft: (draft: StudioChatPromptDraft, submittedModel: CodevalancheChatModelOption | null) => Promise<boolean>
+      startDraft: (draft: StudioChatRunPromptDraft, submittedModel: CodevalancheChatModelOption | null) => Promise<boolean>
     },
+    pullRequestFix?: { queue: boolean },
   ) {
     const sendPermission = structuredClone(ports.readNativePermissionForSubmit ? ports.readNativePermissionForSubmit() : nativePermission)
     const modelAuthorityTicket = captureCurrentModelAuthorityTicket()
@@ -124,10 +123,6 @@ export function createAgentChatPreviewAnnotationActions(ports: PreviewActionPort
     const annotationModelSelection = resolveChatModelSelectionForSubmit()
     const annotationModelChoice = annotationModelSelection.selectedChatModel?.modelChoice
       ?? annotationModelSelection.selectedModelChoice
-    if (!annotationModelSelection.chat.selectedChatModelId || isCodevalancheAgentDefaultRunChoice(annotationModelChoice)) {
-      input.setError(createCodevalancheStudioMessage("studio.composer.submit.chooseModelAgain"))
-      return false
-    }
     // The typed submission decides the boolean every preview composer already
     // reads: `true` now means a turn was ADMITTED — started, or queued — and
     // never "the helper reached the end of its body" (Lot D6, 18.8).
@@ -147,7 +142,7 @@ export function createAgentChatPreviewAnnotationActions(ports: PreviewActionPort
           kind: "read_only_workspace",
         }),
       conversationId: input.conversationId,
-      isRunningAgent: agentChatRunActivity.isRunning,
+      isRunningAgent: agentChatRunActivity.isRunning || pullRequestFix?.queue === true,
       selectedChatModelId: annotationModelSelection.chat.selectedChatModelId,
       selectedChatModelIntelligence: annotationModelSelection.selectedChatModelIntelligence,
       selectedModelChoice: annotationModelChoice,
@@ -178,7 +173,8 @@ export function createAgentChatPreviewAnnotationActions(ports: PreviewActionPort
         const authorityStart = runWithCurrentModelAuthority(modelAuthorityTicket, () => runMaterializedChatDraft({
           isPermissionPolicyCurrent,
           draft,
-          runContext,
+          // Even identical text in the box belongs to a different send, including on refusal.
+          runContext: pullRequestFix ? { ...runContext, preservedDraftConversationId: runContext.conversationId } : runContext,
           submittedModelId: draft.modelId,
           submittedModel: annotationModelSelection.selectedChatModel,
           modelAuthorityTicket,

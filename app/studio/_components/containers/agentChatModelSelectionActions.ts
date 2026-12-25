@@ -197,6 +197,9 @@ export function createAgentChatModelSelectionHandlers(ports: HandlerPorts) {
     patchActiveComposerDraft({ ...selection, reasoningEffort: null })
     const modelPreference = { modelChoice: structuredClone(choice), reasoningEffort: null }
     saveStudioAppLastModelChoicePreference(modelPreference)
+    // The next start opens on this copy: left as it was, it showed the model
+    // picked before this one while the saved choice was still being read.
+    writeStoredAppModelPreference(isCodevalancheAgentDefaultRunChoice(choice) || !modelId ? null : { modelId, reasoningEffort: null })
     if (!isDraftWorkspaceConversationId(input.conversationId)) saveConversationModelSelection(input, { modelPreference })
     return true
   }

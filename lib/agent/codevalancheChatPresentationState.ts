@@ -11,7 +11,7 @@ import { readCodevalancheHarnessContextValue, createLiveCodevalancheAgentContext
 import { normalizeCodevalancheHarnessPermissionModeReport, CODEVALANCHE_HARNESS_PERMISSION_MODE_FORMAT, type CodevalancheHarnessPermissionModeReport } from "./codevalancheHarnessPermissionModeReport.ts"
 import { presentCodevalancheAgentStudioTimelineEvents } from "./codevalancheAgentStudioTimelineEvents.ts"
 import { redactCodevalancheAgentStudioProjectionText } from "./codevalancheAgentStudioProjectionRedaction.ts"
-import { findCodevalancheAgentStudioPendingApproval, findCodevalancheAgentStudioRestartClosedApproval } from "./codevalancheAgentStudioPendingApproval.ts"
+import { findCodevalancheAgentStudioOlderPendingApprovals, findCodevalancheAgentStudioPendingApproval, findCodevalancheAgentStudioRestartClosedApproval } from "./codevalancheAgentStudioPendingApproval.ts"
 import { findPendingRemoteApproval, wasCodevalancheAgentRunStoppedWhenAppClosed } from "./codevalancheAgentStudioRunHistorySignals.ts"
 import { resolveCodevalancheAgentRecoveryChoices } from "./codevalancheAgentInterruptedRunRecovery.ts"
 import type { CodevalancheAgentStudioTimelineItem } from "./codevalancheAgentStudioProjectionTypes.ts"
@@ -152,6 +152,7 @@ export function createCodevalancheChatPresentationState(options: { state?: Codev
         pendingRemoteApproval: findPendingRemoteApproval(state, [...approvals].sort(byInput)),
         pendingApproval: findCodevalancheAgentStudioPendingApproval(state, approvalEvents)
           ?? findCodevalancheAgentStudioRestartClosedApproval(state, [...approvalEvents, ...approvalAnswers].sort(byInput)),
+        olderPendingApprovals: findCodevalancheAgentStudioOlderPendingApprovals(state, approvalEvents),
         stoppedWhenClosed: wasCodevalancheAgentRunStoppedWhenAppClosed(state),
         recoveryChoices: state.status === "interrupted" ? resolveCodevalancheAgentRecoveryChoices({ state, events: recoveryOutput }) : null,
       }

@@ -298,3 +298,7 @@ mod launch_token_tests {
         assert!(!secure_eq(None, "abc"));
     }
 }
+
+#[cfg(test)]
+#[path = "native_route_fn7_ingress_tests/mod.rs"]
+mod ingress_tests;

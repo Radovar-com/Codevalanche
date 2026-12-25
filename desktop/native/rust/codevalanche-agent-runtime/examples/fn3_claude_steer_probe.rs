@@ -3,7 +3,14 @@
 //! `fallback` (no native replay; the steer is answered on the next turn),
 //! `replay` (native user-message replay of the steer before the answer) and
 //! `missing-replay` (a result arrives but the steer is never replayed; the
-//! fixture exits 0 once its stdin is closed).
+//! fixture exits 0 once its stdin is closed); `stop-ignored` and `stop-taken` are for Stop;
+//! `stop-before-init` reads the interrupt first and sends the stopped turn's init after it;
+//! `line*` keep a line of their own, as Claude Code does: an interrupt ends the turn and the next
+//! waiting message starts by itself, unless `cancel_async_message` took it out (`line-old` does not
+//! know that request, `line-read` had already read the message, `line-late` answers after a while);
+//! `leftover-stop` and `leftover-answer` send words and a result that belong to no open turn;
+//! with `-no-init` the next turn opens without an init, and with `-named` only its result names its message;
+//! `refused-next` answers the second message with an error that opens no turn, and exits.
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 fn wait_replay_gate() {
@@ -56,13 +63,25 @@ fn replay(content: &Value) -> Value {
 fn result(text: &str) -> Value {
     json!({"type":"result","subtype":"success","is_error":false,"result":text,"session_id":SESSION,"usage":{"input_tokens":1,"output_tokens":2}})
 }
+fn leftover() {
+    emit(assistant("stale"));
+    emit(result("stale text"));
+}
 fn main() {
     let mode = std::env::var("FN3_STEER_MODE").expect("FN3_STEER_MODE required");
+    let (mode, no_init, named) = match (mode.strip_suffix("-no-init"), mode.strip_suffix("-named")) {
+        (Some(base), _) => (base.to_owned(), true, false),
+        (_, Some(base)) => (base.to_owned(), true, true),
+        _ => (mode, false, false),
+    };
     let mut log = std::env::var_os("FN3_FIXTURE_LOG").map(|path| {
         scratch_append(path)
             .unwrap()
     });
     let mut user_turn = 0usize;
+    let mut waiting: Vec<Value> = vec![];
+    // The last turn was interrupted and nothing waited behind it.
+    let mut idle = false;
     for line in io::stdin().lock().lines() {
         let line = line.unwrap();
         if let Some(log) = &mut log {
@@ -72,14 +91,64 @@ fn main() {
         let Ok(frame) = serde_json::from_str::<Value>(&line) else {
             continue;
         };
+        // Stop: `stop-ignored` works on as if it never read it, `stop-taken` ends the turn once
+        // the gate is there.
+        if frame["type"] == "control_request" && frame["request"]["subtype"] == "interrupt" && mode == "stop-taken" {
+            emit(json!({"type":"control_response","response":{"subtype":"success","request_id":frame["request_id"],"response":{}}}));
+            wait_replay_gate();
+            emit(json!({"type":"result","subtype":"error_during_execution","is_error":true,"session_id":SESSION,"errors":["interrupted"]}));
+        }
+        if frame["type"] == "control_request" && frame["request"]["subtype"] == "interrupt" && mode == "leftover-stop" {
+            emit(json!({"type":"control_response","response":{"subtype":"success","request_id":frame["request_id"],"response":{}}}));
+            emit(json!({"type":"result","subtype":"error_during_execution","is_error":true,"session_id":SESSION,"errors":["interrupted"]}));
+            leftover();
+        }
+        if frame["type"] == "control_request" && frame["request"]["subtype"] == "interrupt" && mode == "stop-before-init" {
+            emit(json!({"type":"control_response","response":{"subtype":"success","request_id":frame["request_id"],"response":{}}}));
+            emit(json!({"type":"system","subtype":"init","session_id":SESSION,"model":"fixture-model"}));
+            emit(json!({"type":"result","subtype":"error_during_execution","is_error":true,"session_id":SESSION,"errors":["interrupted"]}));
+        }
+        if mode.starts_with("line") && frame["type"] == "control_request" {
+            let answer = |response: Value| emit(json!({"type":"control_response","response":{"subtype":"success","request_id":frame["request_id"],"response":response}}));
+            if frame["request"]["subtype"] == "cancel_async_message" {
+                if mode == "line-old" {
+                    emit(json!({"type":"control_response","response":{"subtype":"error","request_id":frame["request_id"],"error":"Unsupported control request subtype"}}));
+                    continue;
+                }
+                if mode == "line-late" {
+                    std::thread::sleep(std::time::Duration::from_millis(1_500));
+                }
+                let before = waiting.len();
+                waiting.retain(|w| w["uuid"] != frame["request"]["message_uuid"]);
+                answer(json!({"cancelled":waiting.len() < before,"message_uuid":frame["request"]["message_uuid"]}));
+            } else if frame["request"]["subtype"] == "interrupt" {
+                answer(json!({"still_queued":waiting.iter().map(|w| w["uuid"].clone()).collect::<Vec<_>>()}));
+                emit(json!({"type":"result","subtype":"error_during_execution","is_error":true,"session_id":SESSION,"errors":["interrupted"]}));
+                idle = waiting.is_empty();
+                for next in std::mem::take(&mut waiting) {
+                    emit(json!({"type":"system","subtype":"init","session_id":SESSION,"model":"fixture-model"}));
+                    emit(replay(&next["message"]["content"]));
+                    emit(assistant("self-started"));
+                    emit(result("self-started text"));
+                }
+            }
+        }
+        if frame["type"] == "control_request" && frame["request"]["subtype"] == "set_permission_mode" && mode == "background-pick" {
+            emit(json!({"type":"control_response","response":{"subtype":"success","request_id":frame["request_id"],"response":{"mode":frame["request"]["mode"]}}}));
+            emit(json!({"type":"system","subtype":"status","status":null,"permissionMode":frame["request"]["mode"],"session_id":SESSION}));
+            background_done();
+        }
         if frame["type"] != "user" {
             continue;
         }
         user_turn += 1;
+        if user_turn == 1 && mode == "stop-before-init" {
+            continue;
+        }
         let native_replay = mode != "fallback";
         if user_turn == 1 {
             emit(
-                json!({"type":"system","subtype":"init","session_id":SESSION,"model":"fixture-model"}),
+                json!({"type":"system","subtype":"init","session_id":SESSION,"model":"fixture-model","permissionMode":"default"}),
             );
             if native_replay {
                 emit(replay(&frame["message"]["content"]));
@@ -91,9 +160,64 @@ fn main() {
                 wait_replay_gate();
                 background_done();
             }
+            if mode == "background-pick" {
+                background();
+                emit(result("before text"));
+            }
+            // Claude Code 2.1.357, after "mode acceptEdits" was allowed on a card.
+            if mode == "own-mode" {
+                emit(json!({"type":"system","subtype":"status","status":null,"permissionMode":"acceptEdits","session_id":SESSION}));
+                emit(result("before text"));
+            }
+            if mode == "leftover-answer" {
+                emit(result("before text"));
+                wait_replay_gate();
+                leftover();
+            }
+            if mode == "refused-next" {
+                emit(result("before text"));
+            }
             continue;
         }
         match mode.as_str() {
+            "refused-next" => {
+                emit(json!({"type":"result","subtype":"error_during_execution","is_error":true,"session_id":SESSION,"errors":[format!("only prompt commands are supported in streaming mode, key sk-ant-api03-{}", "aB3xQ9mK2pL7vR4t".repeat(5))]}));
+                std::process::exit(1);
+            }
+            // One more leftover crosses the next message; Claude Code opens the new turn with its init.
+            "leftover-stop" | "leftover-answer" => {
+                emit(result("stale text"));
+                if !no_init {
+                    emit(json!({"type":"system","subtype":"init","session_id":SESSION,"model":"fixture-model"}));
+                }
+                let (mut sent, mut end) = (replay(&frame["message"]["content"]), result("after text"));
+                if named {
+                    end["user_message_uuids"] = json!([frame["uuid"]]);
+                } else {
+                    sent["uuid"] = frame["uuid"].clone();
+                    sent["session_id"] = json!(SESSION);
+                }
+                emit(sent);
+                emit(assistant("after"));
+                emit(end);
+            }
+            "line-read" => {
+                emit(replay(&frame["message"]["content"]));
+                emit(assistant("after"));
+            }
+            "line" | "line-old" | "line-late" if idle => {
+                idle = false;
+                emit(json!({"type":"system","subtype":"init","session_id":SESSION,"model":"fixture-model"}));
+                emit(replay(&frame["message"]["content"]));
+                emit(assistant("next"));
+            }
+            "line" | "line-old" | "line-late" => waiting.push(frame.clone()),
+            "stop-before-init" => {
+                emit(json!({"type":"system","subtype":"init","session_id":SESSION,"model":"fixture-model"}));
+                emit(replay(&frame["message"]["content"]));
+                emit(assistant("after"));
+                emit(result("after text"));
+            }
             "fallback" => {
                 // Turn 1 completes after the steer reached stdin; the steer is
                 // consumed by the next turn, which answers and completes.

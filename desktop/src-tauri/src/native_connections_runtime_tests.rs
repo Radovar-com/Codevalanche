@@ -75,13 +75,13 @@ fn the_verify_route_is_the_shells_only_where_the_shell_holds_the_authority() {
     const VERIFY: &str = "/api/codevalanche-desktop/connections/verify";
     const OBSERVE: &str = "/api/codevalanche-desktop/connections/auth-observation";
     let dir = tempfile::tempdir().unwrap();
-    let dir = dir.path().canonicalize().unwrap();
+    let dir = dunce::canonicalize(dir.path()).unwrap();
     let dir = dir.to_str().unwrap();
     let held = prepare(&env(dir, "", "1")).expect("the owner is built without Node");
     assert!(held.matches(VERIFY), "the shell reads the authority it holds");
     assert!(held.matches(OBSERVE));
     let other = tempfile::tempdir().unwrap();
-    let other = other.path().canonicalize().unwrap();
+    let other = dunce::canonicalize(other.path()).unwrap();
     let with_node = prepare(&env(other.to_str().unwrap(), "/opt/node/bin/node", "1")).expect("the owner is built with Node");
     assert!(!with_node.matches(VERIFY), "with Node the authority is Node's and the route relays");
     assert!(with_node.matches(OBSERVE), "the CLI observation needs no authority");

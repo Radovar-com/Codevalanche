@@ -16,6 +16,7 @@ const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL
 
 import { useEffect, useRef } from "react"
 
+import { scopeCodevalancheAgentCopyUrl } from "../codevalancheStudioAgentCopyScope.ts"
 import { digestCodevalancheStudioFileContentSha256 } from "../CodevalancheStudioCodeWorkspace.helpers.ts"
 import { observeStateWithQuietFallback } from "../../../../lib/desktop/notifications/observeStateWithQuietFallback.ts"
 import { codevalancheWorkspaceFileStatusRequests } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
@@ -87,19 +88,25 @@ export function shouldTriggerFileWatchReconcile(input: {
 export function useCodevalancheStudioFileWatcher(input: {
   workspaceId: string | null
   path: string | null
+  /** The conversation whose agent copy holds the file; null for the project folder. */
+  agentCopy: string | null
   baselineContent: string
   baselineIsAbsent: boolean
   pendingSaveContent: string | null
   isSaving: boolean
   onExternalChange: () => void | Promise<void>
+  /** The conversation's files are now another folder's: its copy was made or removed. */
+  onFolderChange: () => void
   intervalMs?: number
 }) {
   const onExternalChangeRef = useRef(input.onExternalChange)
   onExternalChangeRef.current = input.onExternalChange
+  const onFolderChangeRef = useRef(input.onFolderChange)
+  onFolderChangeRef.current = input.onFolderChange
   const baselineRef = useRef<{ content: string; sha256: string } | null>(null)
   const pendingRef = useRef<{ content: string; sha256: string } | null>(null)
 
-  const { workspaceId, path, baselineContent, baselineIsAbsent, pendingSaveContent, isSaving } = input
+  const { workspaceId, path, agentCopy, baselineContent, baselineIsAbsent, pendingSaveContent, isSaving } = input
   const intervalMs = input.intervalMs ?? CODEVALANCHE_STUDIO_FILE_WATCH_INTERVAL_MS
 
   useEffect(() => {
@@ -114,13 +121,17 @@ export function useCodevalancheStudioFileWatcher(input: {
         : await resolveDigest(pendingRef, pendingSaveContent)
       if (signal.aborted || document.visibilityState === "hidden") return
       const response = await requestRouteWithin(
-        `${route}?path=${encodeURIComponent(path)}`,
+        scopeCodevalancheAgentCopyUrl(`${route}?path=${encodeURIComponent(path)}`),
         { method, cache: "no-store", signal },
       )
       if (!response.ok || signal.aborted) return
       const payload = await response.json().catch(() => null)
       const status = parseCodevalancheStudioFileWatchStatus(payload?.probe)
       if (!status || signal.aborted) return
+      if ((payload.agentCopy ?? null) !== agentCopy) {
+        onFolderChangeRef.current()
+        return
+      }
       if (shouldTriggerFileWatchReconcile({
         status,
         baselineSha256,
@@ -134,7 +145,7 @@ export function useCodevalancheStudioFileWatcher(input: {
       delayWhenReadyMs: Math.max(intervalMs, CODEVALANCHE_STUDIO_FILE_WATCH_NOTIFIED_INTERVAL_MS),
     })
     return watcher.release
-  }, [workspaceId, path, baselineContent, baselineIsAbsent, pendingSaveContent, isSaving, intervalMs])
+  }, [workspaceId, path, agentCopy, baselineContent, baselineIsAbsent, pendingSaveContent, isSaving, intervalMs])
 }
 
 function hasExactKeys(record: Record<string, unknown>, expected: string[]) {

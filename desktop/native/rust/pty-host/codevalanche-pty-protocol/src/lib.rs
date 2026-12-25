@@ -61,6 +61,12 @@ pub const CAPABILITY_PTY_SESSION: &str = "pty.session.v1";
 /// The correlated `opened` reply precedes output and exit for that session.
 pub const CAPABILITY_PTY_STARTUP_ORDERING: &str = "pty.startup-ordering.v1";
 
+/// Whether this input sends a line to the terminal. The next command, also one
+/// inside a nested or remote shell, starts with such a line.
+pub fn sends_a_line(bytes: &[u8]) -> bool {
+    bytes.iter().any(|byte| matches!(byte, b'\r' | b'\n'))
+}
+
 /// Messages the client (TypeScript product plane) sends to the host.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -120,6 +126,10 @@ pub enum ClientMessage {
     },
     /// ESCALATION for an `Interrupt` the foreground command ignored: kill the
     /// running command's whole process tree and KEEP the shell.
+    ///
+    /// Bound to the command that `Interrupt` reached. If that command ended, if
+    /// a line was sent since, or if the host cannot tell, nothing is killed:
+    /// the frame acts as an `Interrupt` and `terminated` is zero.
     ///
     /// Deliberately not `Close`. A user who wants the command dead has not
     /// asked for the terminal to disappear with it, and a Stop control that
@@ -194,8 +204,8 @@ pub enum HostMessage {
         session_id: String,
     },
     /// Answer to `Terminate`. `terminated` is the COUNT of foreground processes
-    /// actually killed, and zero is a real answer — "nothing was running" — not
-    /// a failure. A plain `Ack` would have made those two indistinguishable,
+    /// actually killed, and zero is a real answer — "the interrupted command is
+    /// no longer the one running" — not a failure. A plain `Ack` would have made those two indistinguishable,
     /// which is the one thing an escalation's caller needs to tell apart.
     Terminated {
         id: u64,

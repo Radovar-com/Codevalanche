@@ -1,4 +1,5 @@
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
+import { CODEVALANCHE_SETTINGS_ERROR_CODE, CodevalancheSettingsError } from "./codevalancheSettingsErrors.ts"
 import { readAntigravityUsage, type AntigravityUsageReading } from "./aiConnectionsSubscriptionUsageProjection.ts"
 
 /**
@@ -8,5 +9,6 @@ import { readAntigravityUsage, type AntigravityUsageReading } from "./aiConnecti
  */
 export async function requestAntigravityUsageReading(fetchImpl: typeof fetch, signal: AbortSignal): Promise<AntigravityUsageReading> {
   const response = await fetchImpl(`${codevalancheRoutePath("/api/codevalanche-desktop/usage")}?antigravity=1`, { cache: "no-store", signal })
-  return readAntigravityUsage(response.ok ? await response.json() : null)
+  if (!response.ok) throw new CodevalancheSettingsError(CODEVALANCHE_SETTINGS_ERROR_CODE.limitsUsageRequestFailed)
+  return readAntigravityUsage(await response.json())
 }

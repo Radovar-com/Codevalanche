@@ -155,7 +155,7 @@ function evidenceFrom(providers: unknown[], source: "observed" | "startup_cache"
   }
 }
 
-const context = (evidence: CodevalancheOnboardingEvidence, extra: { storedSecretProviderIds?: readonly string[] | null; apiKeyProviderId?: string } = {}) => ({
+const context = (evidence: CodevalancheOnboardingEvidence, extra: { storedSecretProviderIds?: readonly string[] | null | "failed"; apiKeyProviderId?: string } = {}) => ({
   evidence,
   storedSecretProviderIds: extra.storedSecretProviderIds === undefined ? [] : extra.storedSecretProviderIds,
   apiKeyProviderId: extra.apiKeyProviderId ?? CODEVALANCHE_ONBOARDING_DEFAULT_API_KEY_PROVIDER_ID,
@@ -185,6 +185,12 @@ test("R3-1: the Tasks space the shell creates at first paint does not make a new
     isDesktop: true,
   })
   assert.deepEqual(decision, { kind: "launch", stepId: "welcome", resumed: false, reason: "first_run" })
+})
+
+test("a key list that could not be read is an error with Retry, not a missing key", () => {
+  const evidence = evidenceFrom(FRESH_PC)
+  const status = resolveCodevalancheOnboardingModelPathStatus("api_key", context(evidence, { storedSecretProviderIds: "failed", apiKeyProviderId: "anthropic" }))
+  assert.deepEqual([status.state, status.lineKey, status.action], ["error", "studio.onboarding.models.status.readFailed", "retry"])
 })
 
 test("R3-1: the workspace list the walk reads carries the reserved role, and the Tasks space is never 'a project open'", () => {

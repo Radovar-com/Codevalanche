@@ -473,7 +473,13 @@ export function CodevalancheDesktopSettingsWorkspaceGitCard(input: {
       setView((previous) => ({ ...previous, scope, settings, error: null }))
     } catch {
       if (activeScope.current !== scope || !scope.order.isCurrent(token)) return
-      setView((previous) => ({ ...previous, scope, settings: null, error: settingsT("settings.git.overridesFailed") }))
+      // What this workspace already showed is still the last thing read.
+      setView((previous) => ({
+        ...previous,
+        scope,
+        settings: previous.scope === scope ? previous.settings : null,
+        error: settingsT("settings.git.overridesFailed"),
+      }))
     }
   }, [scope, workspaceId])
 

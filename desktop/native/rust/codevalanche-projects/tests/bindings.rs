@@ -55,7 +55,7 @@ fn platform_paths(v: Value) -> Value {
 }
 fn fixture() -> (tempfile::TempDir, ProjectsContext, Value, Value) {
     let base =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools/test-profiles");
+        Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
     fs::create_dir_all(&base).unwrap();
     let real = base.canonicalize().unwrap();
     let spelling = real.to_string_lossy();
@@ -309,6 +309,34 @@ fn a_finished_mission_card_is_published_and_listed() {
     summary.as_object_mut().unwrap().remove("finishedAt");
     let saved = registry::set_coordinator_summary(&c, aid, Some(&summary)).unwrap();
     assert!(saved["coordinatorSummary"].get("finishedAt").is_none());
+}
+#[test]
+fn a_card_that_waits_for_the_limit_or_watches_only_its_own_keeps_the_project_listed() {
+    // The missions engine puts these keys on the card. A manifest the registry
+    // cannot read takes the whole project out of the app.
+    let (_t, c, a, _b) = fixture();
+    let aid = a["id"].as_str().unwrap();
+    let file = registry::metadata_root(&c, &a).unwrap().join(".creator/workspace.json");
+    let marker = file.with_file_name("registry-unreadable.json");
+    let card = json!({"sourceRevision":4,"coordinatorConversationId":"cwc_lead","lifecycle":"active","goal":"Ship","modelId":null,"modelLabel":null,"providerId":null,"working":false,"lastActivityAt":null,"counts":{"total":1,"verified":null,"working":0,"queued":0,"waiting":0,"accepted":0,"notVerified":0,"stopped":0},"oldestAttention":null,"waitingCount":0});
+    for keys in [&["waitingForLimit"][..], &["watchOnlyOwn"][..], &["waitingForLimit", "watchOnlyOwn"][..]] {
+        let mut summary = card.clone();
+        for key in keys {
+            summary[*key] = json!(true);
+        }
+        let mut manifest: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        manifest["coordinatorSummary"] = summary.clone();
+        std::fs::write(&file, serde_json::to_vec(&manifest).unwrap()).unwrap();
+        // An older build already marked this project unreadable.
+        std::fs::write(&marker, br#"{"schemaVersion":1}"#).unwrap();
+        let rows = registry::list(&c).unwrap();
+        let row = rows.iter().find(|row| row["id"] == aid).expect("the project stays listed");
+        assert_eq!(row["coordinatorSummary"], summary, "{keys:?}");
+        assert!(!marker.exists(), "the project opens again after the older build's mark");
+        assert_eq!(registry::get(&c, aid).unwrap()["coordinatorSummary"], summary);
+        let saved = registry::set_coordinator_summary(&c, aid, Some(&summary)).unwrap();
+        assert_eq!(saved["coordinatorSummary"], summary);
+    }
 }
 #[test]
 fn a_native_manifest_rewrite_keeps_the_lead_summary_and_the_list_shows_it() {

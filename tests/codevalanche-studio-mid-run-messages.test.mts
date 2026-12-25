@@ -153,24 +153,12 @@ function file(localId: string, overrides: Partial<StudioChatPendingAttachment> =
   }
 }
 
-test("files ride a steer as attachment-store references where the live harness takes them", () => {
-  assert.equal(canSteerWithAttachments("claude-code"), true)
-  assert.equal(canSteerWithAttachments("codex"), true)
-  assert.equal(canSteerWithAttachments("deepseek-harness"), false)
-  assert.deepEqual(selectAgentChatSteerMaterials("claude-code", []), [], "no files: an empty list, still steerable")
-  assert.deepEqual(selectAgentChatSteerMaterials("claude-code", [file("a"), file("b")]), [
-    { type: "attachment", batchId: "batch-1", id: "att-a" },
-    { type: "attachment", batchId: "batch-1", id: "att-b" },
-  ])
-})
-
-test("files that cannot ride a steer keep the message in the queue with them", () => {
-  assert.equal(selectAgentChatSteerMaterials("deepseek-harness", [file("a")]), null, "the harness takes no files live")
-  assert.equal(selectAgentChatSteerMaterials("claude-code", [file("a", { status: "uploading", id: null })]), null, "still uploading")
-  assert.equal(selectAgentChatSteerMaterials("claude-code", [file("a"), file("b", { batchId: "batch-2" })]), null, "one batch only")
-  assert.equal(selectAgentChatSteerMaterials("claude-code", Array.from({ length: 13 }, (_, i) => file(`f${i}`))), null, "at most twelve")
-  assert.equal(selectAgentChatSteerMaterials("claude-code", Array.from({ length: 12 }, (_, i) => file(`f${i}`)))?.length, 12)
-
+test("no live harness takes files: the engine's steer route refuses them, so the message keeps them in the queue", () => {
+  for (const harnessId of ["claude-code", "codex", "pi", "deepseek-harness"]) {
+    assert.equal(canSteerWithAttachments(harnessId), false, harnessId)
+    assert.deepEqual(selectAgentChatSteerMaterials(harnessId, []), [], "no files: an empty list, still steerable")
+    assert.equal(selectAgentChatSteerMaterials(harnessId, [file("a")]), null, harnessId)
+  }
   const base = {
     isRunning: true, hasActiveRun: true, runId: "run-1", followUpBehavior: "steer" as const,
     pendingQueuedPromptCount: 0, runnableQueuedPromptCount: 0, hasMessage: true, message: "look", hasAttachments: true,
@@ -205,14 +193,10 @@ test("the same words with other files are another message; the same words and fi
 
 // ── Stop with words in the box ─────────────────────────────────────────────
 
-test("Stop with words in the box stops and sends them now, only where the harness can; an empty box only stops", () => {
-  const go = { harnessId: "claude-code", isRunning: true, steerSupported: true, message: "no, use the other file" }
-  assert.equal(canAgentChatStopAndRedirect(go), true)
-  assert.equal(canAgentChatStopAndRedirect({ ...go, message: "   " }), false, "empty box: Stop as today")
-  assert.equal(canAgentChatStopAndRedirect({ ...go, isRunning: false }), false)
-  assert.equal(canAgentChatStopAndRedirect({ ...go, steerSupported: false }), false)
-  assert.equal(canAgentChatStopAndRedirect({ ...go, harnessId: "deepseek-harness" }), false)
-  assert.equal(canAgentChatStopAndRedirect({ ...go, message: "/compact" }), false, "a session command waits for the turn")
+test("Stop with words in the box only stops, for every harness: the engine has no stop-and-redirect", () => {
+  for (const harnessId of ["claude-code", "codex", "pi", "deepseek-harness"]) {
+    assert.equal(canAgentChatStopAndRedirect({ harnessId, isRunning: true, steerSupported: true, message: "no, use the other file" }), false, harnessId)
+  }
 })
 
 // ── the wire: materials in the body identity, mode beside it ───────────────

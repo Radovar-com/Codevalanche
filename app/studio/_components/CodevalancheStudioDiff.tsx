@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { readCodevalancheWebStorageItem, writeCodevalancheWebStorageItem } from "@/lib/ui/codevalancheRenamedWebStorage.ts"
 import type { DiffEditableFragment } from "./CodevalancheStudioDiffFragmentEditor"
 import {
   buildCodevalancheStudioCompleteHunkClipboardText,
@@ -27,8 +28,8 @@ export type CodevalancheStudioDiffMode = "unified" | "split"
 
 const viewKey = "codevalanche.diff.view.v1"
 function savedView() {
-  let value: string | null = null
-  try { value = globalThis.localStorage?.getItem(viewKey) } catch { /* Optional display preference. */ }
+  // An optional display preference: unreadable storage means the default view.
+  const value = readCodevalancheWebStorageItem(() => globalThis.localStorage, viewKey)
   const split = value === "split" || value === "split-only"
   return { mode: (split ? "split" : "unified") as CodevalancheStudioDiffMode, only: value === "split-only" || value === "unified-only" }
 }
@@ -136,7 +137,8 @@ export function CodevalancheStudioDiff(input: CodevalancheStudioDiffProps) {
     if (input.viewMode && next !== mode) input.viewMode.onChange(next)
     setView({ mode: next, only })
     if (!input.viewMode) {
-      try { globalThis.localStorage?.setItem(viewKey, next + (only ? "-only" : "")) } catch { /* This view still works. */ }
+      // A refused write still leaves this view working; only the next diff opens in the default.
+      writeCodevalancheWebStorageItem(() => globalThis.localStorage, viewKey, next + (only ? "-only" : ""))
     }
     setExpanded(new Set())
     resetScroll()
@@ -174,6 +176,7 @@ export function CodevalancheStudioDiff(input: CodevalancheStudioDiffProps) {
       input.patch,
       input.lines,
       input.header,
+      input.truncated,
       input.oldStart,
       input.newStart,
       input.path,

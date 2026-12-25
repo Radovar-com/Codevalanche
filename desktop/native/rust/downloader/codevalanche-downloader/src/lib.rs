@@ -1217,7 +1217,7 @@ fn open_staging_for_write(staging_path: &Path, write_offset: u64) -> Result<File
     }
 
     let open = |create_new: bool| {
-        codevalanche_fs_journal::atomic::open_with_options(staging_path, |options| {
+        codevalanche_fs_atomic::atomic::open_with_options(staging_path, |options| {
             options.write(true);
             publication::configure_staging_open(options);
             options.create_new(create_new);
@@ -1283,7 +1283,7 @@ fn quarantine(staging_path: &Path) -> StagingDisposition {
             .unwrap_or_else(|| "artifact".to_string())
     );
     let target = staging_path.with_file_name(name);
-    if codevalanche_fs_journal::atomic::move_entry(staging_path, &target).is_ok() {
+    if codevalanche_fs_atomic::atomic::move_entry(staging_path, &target).is_ok() {
         return StagingDisposition::Quarantined;
     }
     if fs::remove_file(staging_path).is_ok() {
@@ -1313,7 +1313,7 @@ impl Drop for StagingLock {
 
 /// Takes the exclusive lock of one staging download.
 fn lock_staging(lock_path: &Path) -> Result<StagingLock, StagingLockError> {
-    let lock = codevalanche_fs_journal::atomic::open_lock_file(lock_path)
+    let lock = codevalanche_fs_atomic::atomic::open_lock_file(lock_path)
         .map_err(StagingLockError::Open)?;
     lock.try_lock().map_err(StagingLockError::Held)?;
     Ok(StagingLock(lock))

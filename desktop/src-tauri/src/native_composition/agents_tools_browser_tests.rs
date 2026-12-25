@@ -339,3 +339,101 @@ fn bug3_a_stop_while_the_question_waits_withdraws_it() {
     assert!(store.list(None).is_empty());
     forget("run-ask-stop");
 }
+
+/// What the run's site check answers after each content of the settings file.
+/// The settings path is process-wide, so one test walks every case.
+#[test]
+fn a_settings_file_that_cannot_be_read_never_allows_a_website() {
+    let saved = |mode: Value| {
+        let mut document = settings::default_settings();
+        document["browser"]["openWebsites"] = mode;
+        document.to_string()
+    };
+    let block = saved(json!("block"));
+    let ask = saved(json!("ask"));
+    let allow = saved(json!("allow"));
+    let cut = block[..block.len() / 2].to_owned();
+    let mut site = settings::default_settings();
+    site["browser"]["siteOverrides"] = json!([{ "origin": "https://a.example", "openWebsites": "block", "downloads": "inherit" }]);
+    let site = site.to_string();
+    let unknown = saved(json!("BLOCK"));
+    let text = |s: &str| s.to_owned();
+    let cases: [(Vec<String>, &[&str]); 12] = [
+        (vec![], &["allow"]),
+        (vec![allow.clone()], &["allow", "allow"]),
+        (vec![cut.clone()], &["allow", "ask"]),
+        (vec![text("")], &["allow", "ask"]),
+        (vec![text("[]")], &["allow", "ask"]),
+        (vec![text("7")], &["allow", "ask"]),
+        (vec![unknown], &["allow", "ask"]),
+        (vec![allow, cut.clone()], &["allow", "allow", "ask"]),
+        (vec![block.clone(), cut.clone()], &["allow", "block", "block"]),
+        (vec![block, text("")], &["allow", "block", "block"]),
+        (vec![site, cut.clone()], &["allow", "block", "block"]),
+        (vec![ask, cut], &["allow", "ask", "ask"]),
+    ];
+    let mut wrong = Vec::new();
+    for (contents, expected) in cases {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("settings.json");
+        configure(&BTreeMap::from([(
+            "CODEVALANCHE_DESKTOP_SETTINGS_PATH".to_owned(),
+            path.to_str().unwrap().to_owned(),
+        )]));
+        let mode = || open_mode(&read_browser_settings(), "https://a.example").to_owned();
+        let mut seen = vec![mode()];
+        for bytes in &contents {
+            std::fs::write(&path, bytes).unwrap();
+            seen.push(mode());
+        }
+        if seen != expected {
+            wrong.push(format!("{seen:?} instead of {expected:?}"));
+        }
+    }
+    *configured().lock().unwrap() = None;
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// setari-3: with "Opening websites: Ask", a site the agent reached by a
+/// redirect and the person refused was asked about a second time at once:
+/// the refusal from the remembered address only meant "address not known",
+/// the tab list gave the same site, and the person was asked again.
+#[test]
+fn a_refused_landing_site_is_asked_about_once() {
+    let broker = Arc::new(EmbeddedBrowserBroker::default());
+    let _studio = Studio::serve(broker.clone(), "ws-redirect", true, |request| match request["action"].as_str().unwrap() {
+        "list" => json!({ "ok": true, "result": { "tabs": [{ "tabId": "t9", "url": "https://www.a.example/", "title": "A" }] } }),
+        "open" => json!({ "ok": true, "result": { "tabId": "t9", "url": "https://www.a.example/" } }),
+        _ => tabs_answer(request),
+    });
+    let store = ConsentStore::new();
+    let ask = json!({ "openWebsites": "ask" });
+    let host = Host { broker: &broker, settings: &|| ask.clone(), consents: Some(store.clone()) };
+    bind_on(&broker, "run-redirect", "ws-redirect", true);
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let stop = Arc::new(AtomicBool::new(false));
+    let person = {
+        let (store, asked, stop) = (store.clone(), asked.clone(), stop.clone());
+        thread::spawn(move || {
+            while !stop.load(Ordering::Acquire) {
+                for request in store.list(Some("ws-redirect")) {
+                    let decision = if request.origin == "https://a.example" { "allow_once" } else { "block_once" };
+                    asked.lock().unwrap().push(request.origin.clone());
+                    store.decide(&request.id, decision, None).unwrap();
+                }
+                thread::park_timeout(Duration::from_millis(5));
+            }
+        })
+    };
+    let opened = execute_on(&host, &call("run-redirect", "ws-redirect", "browser_open", json!({ "url": "https://a.example/" })));
+    assert_eq!(opened["ok"], true, "{opened}");
+    let refused = execute_on(&host, &call("run-redirect", "ws-redirect", "browser_snapshot", json!({ "tabId": "t9" })));
+    assert_eq!(
+        refused,
+        json!({ "ok": false, "error": "The person at the screen did not allow the agent's browser to open https://www.a.example." })
+    );
+    stop.store(true, Ordering::Release);
+    person.join().unwrap();
+    assert_eq!(*asked.lock().unwrap(), vec!["https://a.example".to_owned(), "https://www.a.example".to_owned()]);
+    forget("run-redirect");
+}

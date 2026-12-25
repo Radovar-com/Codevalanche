@@ -45,7 +45,7 @@ export function createCodevalancheStudioTranslatorStub(messages: Record<string, 
   }
   exports.translateCodevalancheStudio = translate;
   exports.useCodevalancheStudioTranslator = () => translate;
-  const translator = { t: translate, locale: "${locale}", formattingLocale: "${locale === "en" ? "en-US" : locale}" };
+  const translator = { t: translate, has: key => Object.hasOwn(COPY, key), locale: "${locale}", formattingLocale: "${locale === "en" ? "en-US" : locale}" };
   exports.useCodevalancheStudioLocalization = () => ({ translator, t: translate });
   exports.readCodevalancheStudioFormattingLocale = () => translator.formattingLocale;
   exports.formatCodevalancheStudioNumber = value => new Intl.NumberFormat(translator.formattingLocale).format(value);

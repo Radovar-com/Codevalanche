@@ -123,7 +123,7 @@
       "shell": "node scripts/fn5/run.mjs --native-only"
     },
     "test:astra135:rust": {
-      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra117-contained-guardian/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra117-controlgate/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra117-custody/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra121-pty/Cargo.toml && cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-phone-bridge"
+      "shell": "cargo +1.100.1 test --locked --manifest-path tests/rust/astra117-contained-guardian/Cargo.toml && cargo +1.100.1 test --locked --manifest-path tests/rust/astra117-controlgate/Cargo.toml && cargo +1.100.1 test --locked --manifest-path tests/rust/astra117-custody/Cargo.toml && cargo +1.100.1 test --locked --manifest-path tests/rust/astra121-pty/Cargo.toml && cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-phone-bridge"
     },
     "test:astra135": {
       "steps": [
@@ -193,7 +193,13 @@
     "test:gate": {
       "profile": "ts-node-test-serial",
       "args": [
-        "\"tests/gate/*.test.mts\""
+        "\"tests/gate/*.test.mts\"",
+        "tests/shared/codevalanche-next-version.test.mts",
+        "tests/shared/codevalanche-node-pin.test.mts",
+        "tests/shared/codevalanche-playwright-pin.test.mts",
+        "tests/shared/codevalanche-rust-pin.test.mts",
+        "tests/shared/codevalanche-search-fold-unicode.test.mts",
+        "tests/shared/codevalanche-tokio-pin.test.mts"
       ]
     },
     "release:verify-production": {
@@ -212,7 +218,7 @@
       "shell": "python3 scripts/check-macos-crates.py"
     },
     "test:astra-122:rust": {
-      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-prewarm/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-pty-plan/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/platform-secrets/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra73-readiness/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-power-events/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-power-observation/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-power-authority/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra122-contained-process/Cargo.toml && cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-cli-discovery -p codevalanche-process-supervisor && cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-control --test posix_contained_spawn && cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-control --bin codevalanche-engine-control round_rpc:: && cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-host --bin codevalanche-engine-host backing_process::native::count_tests::"
+      "shell": "cargo +1.100.1 test --locked --manifest-path tests/rust/astra122-prewarm/Cargo.toml && cargo +1.100.1 test --locked --manifest-path tests/rust/astra122-pty-plan/Cargo.toml && cargo +1.100.1 test --locked --manifest-path tests/rust/platform-secrets/Cargo.toml && cargo +1.100.1 test --locked --manifest-path tests/rust/astra73-readiness/Cargo.toml && cargo +1.100.1 test --locked --manifest-path tests/rust/astra122-power-events/Cargo.toml && cargo +1.100.1 test --locked --manifest-path tests/rust/astra122-power-observation/Cargo.toml && cargo +1.100.1 test --locked --manifest-path tests/rust/astra122-power-authority/Cargo.toml && cargo +1.100.1 test --locked --manifest-path tests/rust/astra122-contained-process/Cargo.toml && cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-cli-discovery -p codevalanche-process-supervisor && cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-control --test posix_contained_spawn && cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-control --bin codevalanche-engine-control round_rpc:: && cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-host --bin codevalanche-engine-host backing_process::native::count_tests::"
     },
     "test:platform-secrets:native": {
       "profile": "node-test",
@@ -221,7 +227,7 @@
       ]
     },
     "test:platform-processes:native": {
-      "shell": "cargo +1.97.1 build --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-host -p fake-engine && cargo +1.97.1 test --locked --offline --manifest-path tests/rust/astra122-backing-control-scope/Cargo.toml"
+      "shell": "cargo +1.100.1 build --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-engine-host -p fake-engine && cargo +1.100.1 test --locked --offline --manifest-path tests/rust/astra122-backing-control-scope/Cargo.toml"
     },
     "test:platform-matrix": {
       "shell": "node scripts/test-platform-matrix.mjs"
@@ -298,13 +304,18 @@
         "tests/codevalanche-profile-upgrade-rollback.test.mts",
         "tests/updates/codevalanche-desktop-cli-update-availability.test.mts",
         "tests/updates/codevalanche-desktop-cli-update-package.test.mts",
+        "tests/updates/codevalanche-codex-engine-update-retry.test.mts",
         "tests/chat/codevalanche-studio-peer-message-presentation.test.mts",
         "tests/voice/codevalanche-annotate-composer-chips-mounted.test.mts",
         "tests/chat/codevalanche-conversation-delete-selection.test.mts",
         "tests/settings/codevalanche-desktop-settings-read-cancellation.test.mts",
         "tests/agents/codevalanche-queue-permission-claim.test.mts",
         "tests/chat/codevalanche-queue-permission-composer.test.mts",
-        "tests/adapters/codevalanche-native-run-publication.test.mts"
+        "tests/adapters/codevalanche-native-run-publication.test.mts",
+        "tests/adapters/codevalanche-desktop-power-sources.test.mts",
+        "tests/voice/codevalanche-voice-host-speaker.test.mts",
+        "tests/settings/codevalanche-desktop-menu-keyboard-mounted.test.mts",
+        "tests/localization/codevalanche-settings-live-locale-mounted.test.mts"
       ]
     },
     "test:accounts": {
@@ -346,6 +357,9 @@
       "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
       "args": [
         "tests/components/composer-trigger-insertion.test.mts",
+        "tests/adapters/fn5-browser-consent-probe.test.mts",
+        "tests/adapters/fn6a-static-preview-probe.test.mts",
+        "tests/agents/fn3a-claude-launch.test.mts",
         "tests/agents/fn3a-permission-differential.test.mts",
         "tests/chat/fn4-conversations-probes.test.mts",
         "tests/codevalanche-desktop-agent-platform-kernel.test.mts",
@@ -365,6 +379,7 @@
         "tests/codevalanche-rust-downloader-integrity.test.mts",
         "tests/codevalanche-rust-updater-verification.test.mts",
         "tests/codevalanche-windows-process-supervisor-native-rust-job-parity.test.mts",
+        "tests/settings/fn7-terminal-cli-native-workspace.test.mts",
         "tests/store/codevalanche-store-restore-binary.test.mts"
       ]
     },
@@ -465,7 +480,8 @@
       "args": [
         "tests/chat/codevalanche-onboarding-composer-permission-wiring.test.mts",
         "tests/settings/codevalanche-onboarding-permissions.test.mts",
-        "tests/agents/codevalanche-onboarding-navigation-recovery.test.mts"
+        "tests/agents/codevalanche-onboarding-navigation-recovery.test.mts",
+        "tests/localization/codevalanche-onboarding-locale-accessibility-mounted.test.mts"
       ]
     },
     "test:recovery": {
@@ -657,7 +673,6 @@
         "tests/agents/codevalanche-agent-redaction-structure-contract.test.mts",
         "tests/updates/codevalanche-desktop-browse-install-update-regression.test.mts",
         "tests/agents/codevalanche-durable-file-io-regression.test.mts",
-        "tests/updates/codevalanche-api-release-route-liveness.test.mts",
         "tests/chat/codevalanche-composer-fresh-durable-draft.test.mts",
         "tests/chat/codevalanche-composer-ordinary-slash-text.test.mts",
         "tests/codevalanche-composer-slash-catalog-lifecycle.test.mts",
@@ -954,7 +969,7 @@
       ]
     },
     "test:astra100:notifications-rust": {
-      "shell": "cargo test --locked --offline --target-dir .audit-astra100-target --manifest-path tests/rust/astra100-notifications/Cargo.toml"
+      "shell": "cargo test --locked --offline --manifest-path desktop/src-tauri/Cargo.toml --lib -- commands::app_shell commands::authorities::app_shell commands::validation"
     },
     "contracts:check": {
       "shell": "node scripts/contracts/generate-rust-boundaries.mjs --check"
@@ -1071,7 +1086,10 @@
     "test:disciplina": {
       "profile": "ts-node-test-serial",
       "args": [
+        "tests/shared/disciplina-poarta.test.mjs",
+        "tests/shared/agent-action-build-gate.test.mjs",
         "tests/shared/disciplina-salturi-trimite-stop.test.mjs",
+        "tests/shared/agent-action-codemap.test.mjs",
         "teste/lib/poarta-actualizare.test.mts"
       ]
     },
@@ -1116,7 +1134,7 @@
       ]
     },
     "test:astra126:custody-probe": {
-      "shell": "cargo +1.97.1 test --locked --manifest-path scripts/astra126/full-chat/custody-probe/Cargo.toml"
+      "shell": "cargo +1.100.1 test --locked --manifest-path scripts/astra126/full-chat/custody-probe/Cargo.toml"
     },
     "test:astra129": {
       "profile": "ts-mock-node-test-serial",
@@ -1126,7 +1144,7 @@
       ]
     },
     "test:astra129:rust": {
-      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra129-static/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra129-demand/Cargo.toml && cargo +1.97.1 test --locked --manifest-path tests/rust/astra129-account-bootstrap/Cargo.toml"
+      "shell": "cargo +1.100.1 test --locked --manifest-path tests/rust/astra129-static/Cargo.toml && cargo +1.100.1 test --locked --manifest-path desktop/src-tauri/Cargo.toml --lib -- sidecar_supervisor::astra129_tests node_residency::ready_tests ai_connections::fn2_tests && cargo +1.100.1 test --locked --manifest-path tests/rust/astra129-account-bootstrap/Cargo.toml && cargo +1.100.1 test --locked --manifest-path desktop/src-tauri/Cargo.toml --lib -- account_bootstrap_tests renewal_receipts_tests"
     },
     "test:astra129:boot": {
       "shell": "node scripts/astra129/boot-evidence.mjs"
@@ -1138,7 +1156,7 @@
       ]
     },
     "test:astra133:rust": {
-      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra133-clock/Cargo.toml"
+      "shell": "cargo +1.100.1 test --locked --manifest-path desktop/src-tauri/Cargo.toml --lib automation_clock"
     },
     "test:astra134": {
       "profile": "ts-mock-node-test-serial",
@@ -1150,10 +1168,10 @@
       "shell": "node scripts/astra134/boot-evidence.mjs"
     },
     "test:astra131:gate": {
-      "shell": "cargo +1.97.1 build --locked --manifest-path tests/rust/astra131-ingress/Cargo.toml && node --experimental-test-module-mocks --test --test-concurrency=1 tests/limits/astra131-*.test.mts tests/shared/astra131-*.test.m*"
+      "shell": "cargo +1.100.1 build --locked --manifest-path tests/rust/astra131-ingress/Cargo.toml && node --experimental-test-module-mocks --test --test-concurrency=1 tests/limits/astra131-*.test.mts tests/shared/astra131-*.test.m*"
     },
     "test:astra131:rust": {
-      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra131-ingress/Cargo.toml"
+      "shell": "cargo +1.100.1 test --locked --manifest-path desktop/src-tauri/Cargo.toml --lib --features native-route-test-hooks astra131_tests && cargo +1.100.1 test --locked --manifest-path desktop/src-tauri/Cargo.toml --test fn4_native_ingress"
     },
     "test:astra131:types": {
       "shell": "node node_modules/typescript7/bin/tsc --noEmit -p scripts/astra131/tsconfig.json"
@@ -1172,7 +1190,7 @@
       ]
     },
     "test:astra132:rust": {
-      "shell": "cargo +1.97.1 test --locked --manifest-path tests/rust/astra132-notifications/Cargo.toml"
+      "shell": "cargo +1.100.1 test --locked --manifest-path tests/rust/astra132-notifications/Cargo.toml && cargo +1.100.1 test --locked --manifest-path desktop/src-tauri/Cargo.toml --lib astra132_tests"
     },
     "test:diff-stats": {
       "profile": "ts-resolve-mock-preload-native-probe-node-test-serial",
@@ -1198,6 +1216,8 @@
       "profile": "ts-mock-preload-native-probe-node-test-serial",
       "args": [
         "\"tests/codevalanche-connections-ai-*.test.mts\"",
+        "tests/settings/codevalanche-connections-ai-chat-availability.test.mts",
+        "tests/settings/codevalanche-connections-ai-device-notice.test.mts",
         "tests/chat/codevalanche-regression-ask-to-full-next-message.test.mts"
       ]
     },

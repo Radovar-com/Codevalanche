@@ -16,6 +16,7 @@ import {
 
 const cases = [
   [404, { errorCode: "conversation_not_found", error: "Conversation not found." }, "studio.failure.conversationGone"],
+  [400, { errorCode: "network_folder_unsupported", error: "network_folder_unsupported" }, "studio.failure.networkFolder"],
   [409, { error: "session_changed" }, "studio.failure.sessionChanged"],
   [504, { error: "native_request_timeout" }, "studio.failure.appBusy"],
   [503, { error: "native_route_unavailable", reason: "fixture-private" }, "studio.failure.serviceUnavailable"],
@@ -56,13 +57,26 @@ test("the Studio request and display paths agree in every shipped language", asy
 
 test("only exact known codes supply advice, and private details never fill in a known reason", () => {
   const fallback = studioT("studio.conversation.renameFailed")
-  for (const code of ["internal_error", "command_id_invalid", "companion_run_start_run_id_missing",
-    "desktop_session_unavailable", "route_not_found", "upstream_unreachable", "archive_deletions_stale",
-    "other_session_changed", "native_route_unavailable_extra"]) {
-    assert.equal(describeCodevalancheStudioRequestFailure({ error: code }, fallback).sentence, fallback)
+  // A code the service map knows gives its own translated sentence, by code alone.
+  const known = {
+    internal_error: "studio.failure.actionFailed",
+    command_id_invalid: "studio.failure.actionFailed",
+    companion_run_start_run_id_missing: "studio.failure.actionFailed",
+    archive_deletions_stale: "studio.failure.actionFailed",
+    missions_pass_panicked: "studio.failure.actionFailed",
+    desktop_session_unavailable: "studio.failure.desktopUnreachable",
+    upstream_unreachable: "studio.failure.desktopUnreachable",
+    route_not_found: "studio.failure.actionUnsupported",
+  } as const
+  for (const [code, key] of Object.entries(known)) {
+    assert.equal(describeCodevalancheStudioRequestFailure({ error: code }, fallback).sentence, studioT(key), code)
   }
-  const known = createCodevalancheStudioRequestError({ code: "session_changed", error: "fixture-private text" }, fallback)
-  assert.equal(known.message, studioT("studio.failure.sessionChanged"))
+  // A near spelling of a known code is not that code: the caller's fallback stands.
+  for (const code of ["other_session_changed", "native_route_unavailable_extra", "internal_error_extra"]) {
+    assert.equal(describeCodevalancheStudioRequestFailure({ error: code }, fallback).sentence, fallback, code)
+  }
+  const sessionChanged = createCodevalancheStudioRequestError({ code: "session_changed", error: "fixture-private text" }, fallback)
+  assert.equal(sessionChanged.message, studioT("studio.failure.sessionChanged"))
   const unknown = createCodevalancheStudioRequestError({ error: "unknown_code" }, studioT("studio.conversation.updateFailed"))
   assert.equal(visible(presentCodevalancheStudioFailure(unknown, fallback, { replaceOwnSentence: true })), fallback)
 })

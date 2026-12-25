@@ -39,4 +39,4 @@ The adapter requires the session-store deletion, archive, task and sequence colu
 
 ## Local marks
 
-The four import tiles in public/brand/import are original letter badges for this edition.
+The four files in `public/brand/import` come from [ZCode](https://github.com/zai-org/ZCode/blob/HEAD/packages/desktop/build/icon.png), [T3 Code](https://github.com/pingdotgg/t3code/blob/HEAD/assets/prod/logo.svg), [Orca](https://github.com/stablyai/orca/blob/HEAD/resources/icon.png) and [Synara](https://github.com/Emanuele-web04/synara/blob/HEAD/apps/desktop/resources/icon.png). Claude and ChatGPT reuse the local provider marks. Codex and Cursor use LobeHub paths with the notice in ImportSourceLogo.tsx.

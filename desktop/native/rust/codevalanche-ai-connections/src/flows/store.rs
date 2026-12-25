@@ -324,7 +324,7 @@ impl<F: Flow> Store<F> {
             self.write_exclusive(&temp, &record.render())?;
             let renamed = (|| -> Result<(), ()> {
                 self.safe_directory(&self.root)?;
-                codevalanche_fs_journal::atomic::move_entry(&self.root.join(&temp), &self.root.join(&name)).map_err(|_| ())
+                codevalanche_fs_atomic::atomic::move_entry(&self.root.join(&temp), &self.root.join(&name)).map_err(|_| ())
             })();
             let _ = fs::remove_file(self.root.join(&temp));
             renamed?;

@@ -101,6 +101,14 @@ fn activation(provider: &Value) -> &str {
         "disabled"
     }
 }
+/// The same account identity used by the Codex catalog, resolved from the
+/// configured slot or saved profile without exposing the underlying subject.
+pub fn codex_catalog_connection(ctx: &Context, connection: &str) -> Option<String> {
+    let source = native::current_source(ctx, connection, "codex", "codex")?.source;
+    let account = source.subject.as_deref().filter(|s| !s.is_empty())?;
+    Some(crate::accounts::profiles::connection_id("codex", account))
+}
+
 fn is_remote_subscription(id: &str) -> bool {
     static KINDS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
     KINDS
@@ -143,12 +151,48 @@ fn observed_slots(answer: &Value, settings: &Value) -> Vec<&'static str> {
 
 fn model_rows(answer: &Value) -> Vec<ModelInput> {
     let values = if answer["catalogModels"].is_array() { array(answer, "catalogModels") } else { array(answer, "models") };
-    values
-        .iter()
-        .filter_map(|v| {
-            Some(ModelInput { id: v["id"].as_str()?.to_owned(), label: None, source: v["source"].as_str().map(str::to_owned), connection: None })
-        })
-        .collect()
+    let mut rows = Vec::new();
+    for value in values {
+        let Some(id) = value["id"].as_str() else { continue };
+        let row = ModelInput {
+            id: id.to_owned(),
+            label: value["label"].as_str().filter(|label| (1..=256).contains(&label.encode_utf16().count())).map(str::to_owned),
+            source: value["source"].as_str().map(str::to_owned),
+            connection: None,
+        };
+        if !id.starts_with("codex:") || row.source.as_deref() == Some("static-snapshot")
+            && value.get("connections").is_none() && !answer["codexModelDiscovery"].is_object()
+        {
+            rows.push(row);
+            continue;
+        }
+        // Old snapshots included unread peers. Only the original binding or
+        // a peer with its own catalog observation may contribute a reference.
+        let bound = value["modelChoice"]["connectionId"].as_str();
+        let mut owners = std::collections::BTreeSet::new();
+        for peer in array(value, "connections") {
+            let Some(owner) = peer["connectionId"].as_str() else { continue };
+            if matches!(peer["catalogState"].as_str(), Some("fresh" | "stale"))
+                || peer["catalogState"].is_null() && Some(owner) == bound
+            {
+                owners.insert(owner);
+            }
+        }
+        if array(value, "connections").is_empty() {
+            owners.extend(bound);
+        }
+        for owner in owners {
+            let state = array(value, "connections").iter().find(|peer| peer["connectionId"] == owner)
+                .and_then(|peer| peer["catalogState"].as_str());
+            let source = match state {
+                Some("fresh") => Some("live-discovery".to_owned()),
+                Some("stale") => Some("static-snapshot".to_owned()),
+                _ => row.source.clone(),
+            };
+            rows.push(ModelInput { connection: Some(owner.to_owned()), source, ..row.clone() });
+        }
+    }
+    rows
 }
 
 struct UserDeclared {
@@ -266,6 +310,8 @@ impl Feed {
         let pending = migration == Some(true);
         let revalidating = answer["revalidating"] == true || answer["servedFrom"].as_str().is_some_and(|f| f.starts_with("stale"));
         let connections = array(answer, "connections");
+        // A local server that did not answer the last reading; the models it named before are kept beside the error.
+        let silent = |driver: &str| array(answer, "providerCatalogs").iter().any(|row| row["providerId"] == driver && row["error"].as_str().is_some_and(|error| !error.is_empty()));
         let mut slots = Vec::new();
         for (slot, driver, harness, label, kind) in SLOT_DEFINITIONS {
             let Some(connection_id) = observed.slot_id(slot) else { continue };
@@ -284,6 +330,7 @@ impl Feed {
                 legacy,
                 enabled: row.is_none_or(|p| activation(p) != "disabled"),
                 fresh: !revalidating,
+                silent: kind == "local" && silent(driver),
                 #[cfg(feature = "connections")]
                 local_generation_allowed: kind == "local" && settings["schemaVersion"] == "1.0.0"
                     && crate::configured::local_generation::admits_target(ctx, driver, connection_id),
@@ -323,7 +370,26 @@ impl Feed {
             }
             presentations.push((connection.clone(), obj(presentation)));
         }
-        let mut models = model_rows(answer);
+        // Model choices name legacy account identities. The inventory and
+        // references use configured UUIDs. Never group accounts by driver alone.
+        let codex_owners: Vec<_> = observed.accounts.iter()
+            .filter(|a| a.driver == "codex")
+            .filter_map(|a| Some((a.legacy_connection_id.as_deref()?, a.configured_connection_id.as_str())))
+            .chain(slots.iter().filter(|slot| slot.driver == "codex")
+                .filter_map(|slot| Some((slot.legacy.as_deref()?, slot.connection_id.as_str()))))
+            .collect();
+        let mut models = Vec::new();
+        for row in model_rows(answer) {
+            if let Some(legacy) = row.connection.as_deref() {
+                for &(owner, configured) in &codex_owners {
+                    if owner == legacy {
+                        models.push(ModelInput { connection: Some(configured.to_owned()), ..row.clone() });
+                    }
+                }
+            } else {
+                models.push(row);
+            }
+        }
         models.extend(declared.iter().map(|m| ModelInput {
             id: m.qualified.clone(),
             label: Some(m.label.clone()),
@@ -391,4 +457,40 @@ impl Feed {
 #[cfg(test)]
 mod replay {
     include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/adapters/configured-feed.rs"));
+}
+
+#[cfg(test)]
+mod model_name_tests {
+    #[test]
+    fn codex_model_references_keep_only_observed_accounts() {
+        let answer = serde_json::json!({"catalogModels":[
+            {"id":"codex:shared","connections":[
+                {"connectionId":"first","catalogState":"fresh"},
+                {"connectionId":"second","catalogState":"fresh"}
+            ]},
+            {"id":"codex:first-only","modelChoice":{"connectionId":"first"},"connections":[
+                {"connectionId":"first","isActive":true},{"connectionId":"second","catalogState":"unread"}
+            ]},
+            {"id":"codex:second-only","connections":[{"connectionId":"second","catalogState":"fresh"}]},
+            {"id":"codex:unscoped","connections":[]}
+        ]});
+        let rows = super::model_rows(&answer);
+        let ids = |connection: &str| rows.iter()
+            .filter(|row| row.connection.as_deref().is_none_or(|id| id == connection))
+            .map(|row| row.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids("first"), ["codex:shared", "codex:first-only"]);
+        assert_eq!(ids("second"), ["codex:shared", "codex:second-only"]);
+        assert!(ids("third").is_empty());
+    }
+
+    #[test]
+    fn a_connected_accounts_models_carry_the_catalogs_own_names() {
+        let answer = serde_json::json!({"catalogModels":[
+            {"id":"claude:claude-opus-5-6","label":"Opus 5.6","source":"static-snapshot"},
+            {"id":"claude:claude-opus-9","label":"","source":"static-snapshot"},
+            {"id":"claude:claude-opus-10","label":"x".repeat(257),"source":"static-snapshot"}
+        ]});
+        let names: Vec<_> = super::model_rows(&answer).into_iter().map(|row| row.label).collect();
+        assert_eq!(names, [Some("Opus 5.6".to_owned()), None, None]);
+    }
 }

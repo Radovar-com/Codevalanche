@@ -42,6 +42,7 @@ import {
   flushStudioDurableWritesBeforeQuit,
   type CodevalancheComposerDraftNotSavedReason,
 } from "./containers/studioDurableUiStateClient.ts"
+import { codevalancheStudioDecisionSends as decisions } from "./codevalancheStudioDecisionSends.ts"
 import {
   CODEVALANCHE_DESKTOP_CLOSE_REQUESTED_EVENT,
   createCodevalancheStudioQuitGate,
@@ -80,6 +81,26 @@ export function CodevalancheStudioQuitGate() {
   const { confirm } = restartGate
 
   useEffect(() => {
+    // A renderer reload cannot wait for an acknowledgement. Ask to stay
+    // while an answer is pending and leave persisted pages alone.
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (decisions.read().some(item => item.phase === "waiting" || item.phase === "sending" || item.phase === "failed")) {
+        event.preventDefault()
+        event.returnValue = true
+      }
+    }
+    const hide = (event: PageTransitionEvent) => {
+      if (!event.persisted) void decisions.flush()
+    }
+    window.addEventListener("beforeunload", beforeUnload)
+    window.addEventListener("pagehide", hide)
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload)
+      window.removeEventListener("pagehide", hide)
+    }
+  }, [])
+
+  useEffect(() => {
     const door = readCodevalancheDesktopCloseGate()
     if (!door) return
     const send = async (signal: CodevalancheQuitGateSignal) => {
@@ -95,6 +116,7 @@ export function CodevalancheStudioQuitGate() {
       send,
       confirm,
       confirmDraftsBeforeQuit: confirmStudioComposerDraftsBeforeQuit,
+      confirmDecisionsBeforeQuit: () => decisions.flush(),
       draftsNotSaved: () => showToast({ kind: "error", message: t("studio.composer.draftNotSavedOnQuit") }),
       beforeQuit: flushStudioDurableWritesBeforeQuit,
       armUpdateInstallOnQuit: armUpdateInstallOnQuitFromTheQuitGate,

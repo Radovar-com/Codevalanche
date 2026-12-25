@@ -1,4 +1,5 @@
 import type { ProjectsOverviewTask } from "../../../lib/projects/codevalancheProjectsView.ts"
+import { formatCodevalancheStudioDateTime, formatCodevalancheStudioNumber } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { formatCodevalancheStudioModelIdAsName } from "./codevalancheStudioResolvedModelSelection.ts"
 
 /**
@@ -10,7 +11,7 @@ import { formatCodevalancheStudioModelIdAsName } from "./codevalancheStudioResol
  */
 
 type EvidenceText = { key: string; values?: Record<string, string | number> }
-type EvidenceKind = "command" | "recompute" | "cross" | "read" | "legacy" | "stale"
+type EvidenceKind = "command" | "recompute" | "cross" | "review" | "read" | "legacy" | "stale"
 export type EvidenceRow = { id: string; name: string; value: string; mono?: boolean }
 type EvidenceDiffer = { candidateModel: string; candidateResult: string; verifierModel: string; verifierResult: string }
 export type EvidenceView = {
@@ -24,13 +25,15 @@ export type EvidenceView = {
   /** A cross check whose two results differ (U1b.5): both values and both models. */
   differ: EvidenceDiffer | null
   testWarning?: boolean
+  /** Tests it left out, in the words of the counts: a pass that skipped some says so beside itself, not only in its details. */
+  skippedTests?: EvidenceText
   /** Number of touched protected paths. */
   changedTests?: number
 }
 
 type Check = NonNullable<ProjectsOverviewTask["check"]>
 const K = "studio.coordinator.evidence."
-const KINDS = new Set(["command", "recompute", "cross", "read"])
+const KINDS = new Set(["command", "recompute", "cross", "review", "read"])
 const STALE = new Set(["new_turn", "requirement_changed", "candidate_changed", "target_moved", "file_changed"])
 
 const text = (value: unknown) => typeof value === "string" && value.trim() ? value.trim() : null
@@ -51,12 +54,15 @@ function codevalancheStudioEvidenceChangedTests(evidence: NonNullable<Check["evi
   return (evidence?.changedTests ?? []).map(path => text(path)).filter((path): path is string => path !== null)
 }
 
-/** The cross check's two results when they differ (refusal `results_differ`), else null. */
-function differOf(evidence: NonNullable<Check["evidence"]>): EvidenceDiffer | null {
+/**
+ * The cross check's two results when they do not agree, else null. The engine compared them by the task's own
+ * criterion (a tolerance, a number written two ways), so a check it passed is an agreement, whatever the texts look like.
+ */
+function differOf(check: Check, evidence: NonNullable<Check["evidence"]>): EvidenceDiffer | null {
   if (evidence.kind !== "cross") return null
   const candidateResult = text(evidence.candidateResult), verifierResult = text(evidence.verifierResult)
   if (candidateResult === null || verifierResult === null) return null
-  if (evidence.refusal !== "results_differ" && candidateResult === verifierResult) return null
+  if (evidence.refusal !== "results_differ" && (check.outcome === "passed" || candidateResult === verifierResult)) return null
   return { candidateModel: modelName(evidence.candidateModel) ?? "", candidateResult, verifierModel: modelName(evidence.verifierModel) ?? "", verifierResult }
 }
 
@@ -75,9 +81,58 @@ export function testChangeRows(check: Check | undefined, t: (key: string) => str
   return rows
 }
 
+/** Only format the engine's submodule diagnostic. Keep any reviewer's own words. */
+export function codevalancheStudioSubmoduleNote(note: string, reason: string | null | undefined) {
+  const match = /^(submodule_work|submodule_unavailable): ([^\n]+)(?:\n([\s\S]*))?$/u.exec(note)
+  if (!match || (reason !== "git" && reason !== match[1])) return null
+  const key = match[1] === "submodule_work"
+    ? "studio.coordinator.evidence.submoduleWork" as const
+    : "studio.coordinator.evidence.submoduleUnavailable" as const
+  return { key, values: { path: match[2] }, review: match[3]?.trim() }
+}
+
+const REASONS: Readonly<Record<string, string>> = {
+  timeout: "timeout", not_started: "not_started", command_not_found: "not_started", no_tests_run: "no_tests_run",
+  agent_tests_failed: "agent_tests_failed", check_output_unavailable: "no_output",
+  candidate_changed_during_check: "changed", file_changed: "changed",
+  work_incomplete: "incomplete", files_unknown: "incomplete", changes_unconfirmed: "incomplete",
+  submodule_work: "incomplete", submodule_unavailable: "incomplete",
+}
+
+/** P27: the counts of a pass that skipped tests; null when none was, or when it no longer counts. */
+export function codevalancheStudioSkippedTests(check: Check | null | undefined): EvidenceText | null {
+  const tests = check?.evidence?.tests
+  if (!tests?.skipped || check?.outcome !== "passed" || check.verification === "stale") return null
+  const { passed, failed, cancelled, skipped } = tests
+  return { key: `${K}tests`, values: { passed: formatCodevalancheStudioNumber(passed ?? 0), failed: formatCodevalancheStudioNumber((failed ?? 0) + (cancelled ?? 0)), skipped: formatCodevalancheStudioNumber(skipped) } }
+}
+
+/** F10: every problem the check found, in the reviewer's words. */
+export function codevalancheStudioCheckProblems(check: Check | null | undefined): string[] {
+  return (check?.evidence?.problems ?? []).map(text).filter((problem): problem is string => problem !== null)
+}
+
+/** F10: what the app saw when the work did not pass, with the time; empty when nothing was run or read. */
+export function codevalancheStudioFailedCheckRows(check: Check | null | undefined, t: (key: string) => string): EvidenceRow[] {
+  const evidence = check?.evidence
+  if (!check || !evidence || !KINDS.has(evidence.kind)) return []
+  const reason = REASONS[check.reason ?? ""]
+  return [...testChangeRows(check, t), ...(reason ? [{ id: "reason", name: t(`${K}row.reason`), value: t(`${K}reason.${reason}`) }] : []), ...rowsOf(evidence, t),
+    ...(typeof evidence.endedAtMs === "number" ? [{ id: "time", name: t(`${K}row.time`), value: formatCodevalancheStudioDateTime(evidence.endedAtMs) }] : [])]
+}
+
+/** Its last check failed on the work as it is, and the Coordinator has not sent it back yet: not work that waits for a check. */
+export const isCodevalancheStudioCheckFailed = (check: Check | null | undefined): boolean =>
+  check?.outcome === "failed" && check.verification !== "stale" && !check.checking && !check.rerunning
+
+/** The title of work that waits for the owner: it failed, or nobody could check it. */
+export const codevalancheStudioUncheckedTitleKey = (check: Check | null | undefined) =>
+  check?.outcome === "failed" ? "studio.coordinator.evidence.failedTitle" as const : "studio.coordinator.band.unverifiedPlain" as const
+
 function rowsOf(evidence: NonNullable<Check["evidence"]>, t: (key: string) => string): EvidenceRow[] {
   const rows: EvidenceRow[] = []
   const add = (id: string, value: string | null | undefined, mono = false) => { if (value) rows.push({ id, name: t(`${K}row.${id}`), value, mono }) }
+  add("problems", (evidence.problems ?? []).map(text).filter(Boolean).join("\n"))
   add("covers", text(evidence.covers))
   if (revision(evidence.candidateCommit)) {
     add("revision", revision(evidence.candidateCommit), true)
@@ -85,6 +140,17 @@ function rowsOf(evidence: NonNullable<Check["evidence"]>, t: (key: string) => st
   }
   add("command", text(evidence.command), true)
   if (typeof evidence.exitCode === "number") add("exitCode", String(evidence.exitCode), true)
+  if (evidence.tests) {
+    const count = (value?: number) => formatCodevalancheStudioNumber(value ?? 0), { passed, failed, skipped, cancelled } = evidence.tests
+    const values: Record<string, string> = { passed: count(passed), failed: count((failed ?? 0) + (cancelled ?? 0)), skipped: count(skipped) }
+    add("tests", t(`${K}tests`).replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole))
+  }
+  if (evidence.kind === "command" || evidence.kind === "recompute") add("where", t(`${K}where`))
+  if (evidence.kind === "review") {
+    add("review", text(evidence.review))
+    add("author", modelName(evidence.candidateModel))
+    add("reviewer", modelName(evidence.verifierModel))
+  }
   add("reported", text(evidence.reportedResult), true)
   add("observed", text(evidence.observedOutput), true)
   if (evidence.kind === "cross") {
@@ -113,6 +179,8 @@ function rowsOf(evidence: NonNullable<Check["evidence"]>, t: (key: string) => st
 export function codevalancheStudioEvidence(check: Check | null | undefined, t: (key: string) => string): EvidenceView | null {
   const view = evidenceView(check, t)
   if (!view || !view.rows.length) return view
+  const skippedTests = view.differ ? null : codevalancheStudioSkippedTests(check)
+  if (skippedTests) view.skippedTests = skippedTests
   const changedTests = codevalancheStudioEvidenceChangedTests(check?.evidence).length
   if (changedTests) view.changedTests = changedTests
   const warnings = testChangeRows(check ?? undefined, t)
@@ -138,7 +206,7 @@ function evidenceView(check: Check | null | undefined, t: (key: string) => strin
   }
   if (check.verification === "passed_legacy") return { kind: "legacy", line: { key: `${K}kind.legacy` }, atMs, covers, rows: [], differ: null }
   if (!evidence || !KINDS.has(evidence.kind)) return null
-  const differ = differOf(evidence)
+  const differ = differOf(check, evidence)
   if (differ) return { kind: "cross", line: { key: `${K}differ`, values: differ }, atMs, covers, rows: rowsOf(evidence, t), differ }
   if (check.outcome !== "passed") return null
   return { kind: evidence.kind as EvidenceKind, line: { key: codevalancheStudioEvidenceKindKey(evidence.kind) }, atMs, covers, rows: rowsOf(evidence, t), differ: null }

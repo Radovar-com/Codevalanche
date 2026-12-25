@@ -14,6 +14,15 @@ mod backend_owned_process;
 #[path = "../../../../desktop/src-tauri/src/commands/authorities/agent_turn_custody.rs"]
 mod agent_turn_custody;
 pub mod proxy { pub const LIFECYCLE_CONCURRENCY: usize = 8; }
+// The shell reaches the process tree through `crate::platform::process_tree`
+// (src-tauri/src/platform.rs); the same alias, nothing substituted.
+pub mod platform { pub(crate) use crate::contained_process as process_tree; }
+// The sidecar monitor notes an unasked exit in the crash box. Like `logging`
+// below, that record is the shell's diagnostics, not the process behavior
+// under test, so it is a no-op here.
+pub mod server_error_journal {
+    pub mod crash_box { pub fn note_process_exit(_: &str, _: i64) {} }
+}
 
 pub mod logging {
     pub fn info(_: &str, _: Option<serde_json::Value>) {}

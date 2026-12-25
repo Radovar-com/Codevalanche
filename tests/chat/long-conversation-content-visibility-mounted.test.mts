@@ -222,6 +222,28 @@ async function longestChangedRun(page: Page, left: Buffer, right: Buffer): Promi
   }, { left: left.toString("base64"), right: right.toString("base64") })
 }
 
+// WebKitGTK, the Linux window, has no overflow-clip-margin. Renaming the property
+// in the stylesheet gives Chromium the same gap: rule and @supports both miss.
+test("without a clip margin the hovered message still shows its actions", async t => {
+  const [source, css] = await Promise.all([bundle(), motionRegressionCss()])
+  const browser = await chromium.launch({ headless: true, args: ["--disable-gpu"] })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1280, height: 860 } })
+  await mount(page, source, css.replaceAll("overflow-clip-margin", "overflow-no-such-margin"), false)
+  await page.evaluate(() => document.querySelector('[data-message-id="message-41"]')!.scrollIntoView({ block: "center" }))
+  await settle(page)
+  const box = await page.locator('[data-message-id="message-41"]').boundingBox()
+  assert.ok(box)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 8)
+  await settle(page)
+  const reached = await page.evaluate(() => {
+    const button = document.querySelector('[data-message-id="message-41"] [data-testid="studio-chat-message-actions"] button')!
+    const at = button.getBoundingClientRect()
+    return button.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2))
+  })
+  assert.equal(reached, true, "the action bar under the message is on screen and takes the pointer")
+})
+
 test("a long conversation looks the same with off-screen messages skipped", async t => {
   const [source, css] = await Promise.all([bundle(), motionRegressionCss()])
   const browser = await chromium.launch({ headless: true, args: ["--disable-gpu", "--font-render-hinting=none"] })

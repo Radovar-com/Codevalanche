@@ -124,7 +124,7 @@ pub(super) fn run_predeclared_comparison() {
     let (server, target, load_ms, assets) = load_whisper_server();
     let (whisper_before, whisper_actual) = regime.configure_child(&server.0).unwrap();
     let mut command =
-        Command::new(root().join("scratchpad/fn4a-tools/node-v24.18.1-win-x64/node.exe"));
+        Command::new(root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"));
     command
         .arg("tests/voice/fn4a-voice-transcription-benchmark-worker.mts")
         .current_dir(root())
@@ -142,7 +142,7 @@ pub(super) fn run_predeclared_comparison() {
     let ready = rpc(&mut writer, &mut reader, json!({"op":"ready"}));
     assert_eq!(ready["ok"], true);
     assert_eq!(ready["pid"], peer.0.id());
-    assert_eq!(ready["node"], "v24.18.1");
+    assert_eq!(ready["node"], "v24.24.0");
     let manifest: Value = serde_json::from_slice(
         &std::fs::read(root().join("scratchpad/fn4a-voice-corpus/manifest.json")).unwrap(),
     )

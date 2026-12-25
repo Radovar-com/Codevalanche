@@ -1,6 +1,7 @@
 import { getCodevalancheSessionSnapshot, subscribeToCodevalancheSession } from './codevalancheSessionStore.ts'
+import { accountUserIdOf } from './codevalancheAccountSession.ts'
 import { subscribeToCodevalancheWake } from '../../ui/codevalancheWakeSignal.ts'
-import { readDesktopAccountSignalContext, restoreDesktopAccountSignalConsent, recordDesktopAccountSignalActivity, clearWithdrawnDesktopAccountSignalActivity, flushDesktopAccountSignalActivity, hasPendingDesktopAccountSignalActivity, withdrawDesktopAccountSignalConsentLocally, isDesktopAccountSignalsEnabled, subscribeDesktopAnalyticsWithdrawal, invalidateDesktopAccountSignalContext, hasDesktopAccountDeviceConsent, desktopAccountSignalActivityRevision, hasRefusedDesktopAccountSignalActivity } from './codevalancheDesktopAccountSignalsClient.ts'
+import { readDesktopAccountSignalContext, restoreDesktopAccountSignalConsent, recordDesktopAccountSignalActivity, clearWithdrawnDesktopAccountSignalActivity, flushDesktopAccountSignalActivity, hasPendingDesktopAccountSignalActivity, withdrawDesktopAccountSignalConsentLocally, isDesktopAccountSignalsEnabled, subscribeDesktopAnalyticsWithdrawal, hasDesktopAccountDeviceConsent, desktopAccountSignalActivityRevision, hasRefusedDesktopAccountSignalActivity } from './codevalancheDesktopAccountSignalsClient.ts'
 import { resolveFeedbackServiceOrigin } from "./codevalancheServiceOrigin.ts"
 import { announceCodevalancheDurableRendererPreference } from "../../ui/codevalancheDurableRendererPreferenceEvents.ts"
 
@@ -11,23 +12,27 @@ type AnalyticsStorage = Pick<Storage,"getItem"|"setItem"|"removeItem">
 const localWithdrawn = new WeakSet<AnalyticsStorage>()
 const CONSENT = "codevalanche.analytics.consent"
 const INSTALLATION = "codevalanche.analytics.installation"
+const ANALYTICS_KEYS = [CONSENT, INSTALLATION, "codevalanche.analytics.first-success", "codevalanche.analytics.account-device-choices"] as const
 const legacy=new WeakMap<AnalyticsStorage,{epoch:number;pending:Set<AbortController>}>()
 function legacyCell(storage:AnalyticsStorage){let value=legacy.get(storage);if(!value){value={epoch:0,pending:new Set()};legacy.set(storage,value);const held=value;subscribeDesktopAnalyticsWithdrawal(storage,()=>{held.epoch++;localWithdrawn.add(storage);for(const request of held.pending)request.abort();held.pending.clear()})}return value}
 export function readDesktopAnalyticsConsent(storage?: AnalyticsStorage): boolean {
   try { const selected = storage ?? globalThis.localStorage; return Boolean(selected && !localWithdrawn.has(selected) && selected.getItem(CONSENT) === "true") } catch { return false }
 }
-export function setDesktopAnalyticsConsent(enabled: boolean, storage: AnalyticsStorage = globalThis.localStorage): void {
-  invalidateDesktopAccountSignalContext()
-  if (!enabled) { localWithdrawn.add(storage); withdrawDesktopAccountSignalConsentLocally(storage) }
-  let writeError:unknown
-  try { storage.setItem(CONSENT,String(enabled)) } catch (error) { writeError=error }
-  if(!enabled)for(const key of [INSTALLATION,'codevalanche.analytics.first-success'])try{storage.removeItem(key)}catch{}
-  if(writeError)throw writeError
-  if (enabled) localWithdrawn.delete(storage)
-  if (!enabled) { storage.removeItem(INSTALLATION); storage.removeItem('codevalanche.analytics.first-success') }
-  // Audit UI-04: the choice holds across a restart (each boot's localStorage starts empty).
-  announceCodevalancheDurableRendererPreference(CONSENT, String(enabled))
-  if (!enabled) { announceCodevalancheDurableRendererPreference(INSTALLATION, null); announceCodevalancheDurableRendererPreference("codevalanche.analytics.first-success", null) }
+/**
+ * Takes back what an older build kept about usage statistics: the "yes", the
+ * accounts it was given for and the installation's code. The keys are removed,
+ * here and from the disk, rather than set to "false", so a return to an older
+ * build finds no answer at all. Returns whether there was anything.
+ */
+export function forgetDesktopAnalytics(storage: AnalyticsStorage = globalThis.localStorage): boolean {
+  if (ANALYTICS_KEYS.every((key) => storage.getItem(key) === null)) return false
+  localWithdrawn.add(storage)
+  withdrawDesktopAccountSignalConsentLocally(storage)
+  for (const key of ANALYTICS_KEYS) {
+    storage.removeItem(key)
+    announceCodevalancheDurableRendererPreference(key, null)
+  }
+  return true
 }
 async function recordLegacyDesktopAccountEvent(eventName: "app_opened"|"login_started"|"login_succeeded"|"first_success", deps?: {
   localStorage: AnalyticsStorage; origin: string; fetch: typeof fetch; randomUUID: ()=>string
@@ -68,16 +73,16 @@ const automatic = new WeakMap<AnalyticsStorage,()=>void>()
 function eligible(): string | null {
   if(!isDesktopAccountSignalsEnabled())return null
   const snapshot=getCodevalancheSessionSnapshot()
-  return snapshot.authorized && snapshot.session?.identitySource==='supabase-account' ? JSON.stringify([snapshot.sessionGeneration,snapshot.session.userId,snapshot.session.sourceVersion]) : null
+  return snapshot.authorized && snapshot.session?.identitySource==='supabase-account' ? JSON.stringify([snapshot.sessionGeneration,accountUserIdOf(snapshot.session),snapshot.session.sourceVersion]) : null
 }
 async function recordCommittedOpen(storage:AnalyticsStorage,fetcher:typeof fetch,randomUUID?:()=>string):Promise<boolean>{
   const activityKey=()=>{const identity=eligible();return identity===null?null:JSON.stringify([identity,desktopAccountSignalActivityRevision()])}
   const key=activityKey(),snapshot=getCodevalancheSessionSnapshot()
-  if(!key||!snapshot.session||!hasDesktopAccountDeviceConsent(snapshot.session.userId,storage))return false
+  if(!key||!snapshot.session||!hasDesktopAccountDeviceConsent(accountUserIdOf(snapshot.session),storage))return false
   if(refusedOpen.get(storage)?.get(fetcher)===key||hasRefusedDesktopAccountSignalActivity(storage,fetcher))return false
   if(recordedOpen.get(storage)===key)return true
   const held=opening.get(storage);if(held?.key===key)return held.promise
-  const user=snapshot.session.userId
+  const user=accountUserIdOf(snapshot.session)
   const promise=(async()=>{const context=await readDesktopAccountSignalContext(user,fetcher)
     if(activityKey()!==key||!context)return false
     if(!context.analyticsConsent||!restoreDesktopAccountSignalConsent(context,storage)){
@@ -109,7 +114,7 @@ export async function recordDesktopAccountEvent(eventName:'app_opened'|'login_st
   if(eventName==='app_opened'&&!automatic.has(storage))automatic.set(storage,bindDesktopAccountActivity(storage,fetcher))
   if(snapshot.session?.identitySource==='supabase-account'){
     // A renderer label is neither provider login proof nor a native final result.
-    if(eventName!=='app_opened'||!snapshot.authorized||(deps?.expectedUserId&&deps.expectedUserId!==snapshot.session.userId))return false
+    if(eventName!=='app_opened'||!snapshot.authorized||(deps?.expectedUserId&&deps.expectedUserId!==accountUserIdOf(snapshot.session)))return false
     return recordCommittedOpen(storage,fetcher,deps?.randomUUID)
   }
   // Preserve ONLY the explicit legacy transport. Never fall back from a failed

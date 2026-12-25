@@ -21,6 +21,7 @@ import {
 import { codevalancheDesktopPublicInstallerAssetName } from "../../scripts/codevalanche-desktop-release-destination.mjs"
 import { PRODUCTION_READINESS_GATE_IDS } from "../../scripts/release/production-readiness.mjs"
 import { writeCleanDefenderScanReceiptFixture } from "../_helpers/codevalancheDesktopDefenderReceiptFixture.mjs"
+import { writeGreenDailyProbeReceiptFixtures } from "../_helpers/codevalancheDailyProbeReceiptFixture.mjs"
 
 const COMMIT = "0123456789abcdef0123456789abcdef01234567"
 const INSTALLER_SHA256 = "c".repeat(63) + "d"
@@ -114,7 +115,23 @@ function runPublish(t: { after: (fn: () => void) => void }, channel: string, ext
   const distDir = path.join(root, "dist-tauri")
   mkdirSync(distDir, { recursive: true })
   const fakeGh = path.join(root, "fake-gh.mjs"), fakeGit = path.join(root, "fake-git.mjs"), ghLog = path.join(root, "gh-calls.jsonl")
-  writeFileSync(fakeGh, `import { appendFileSync } from "node:fs"\nconst a = process.argv.slice(2)\nappendFileSync(process.env.FAKE_GH_LOG, JSON.stringify(a) + "\\n")\nif (a[0] === "release" && a[1] === "view") { process.exit(1) }\nprocess.exit(0)\n`)
+  // Like GitHub, the fake keeps each uploaded asset's SHA-256 and reports it when
+  // the publisher reads the release's assets back before publishing; a release
+  // not yet created (any other view) is not found.
+  writeFileSync(fakeGh, [
+    `import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs"`,
+    `import { createHash } from "node:crypto"`,
+    `import path from "node:path"`,
+    `const a = process.argv.slice(2)`,
+    `appendFileSync(process.env.FAKE_GH_LOG, JSON.stringify(a) + "\\n")`,
+    `const store = process.env.FAKE_GH_LOG + ".assets.json"`,
+    `const assets = existsSync(store) ? JSON.parse(readFileSync(store, "utf8")) : {}`,
+    `if (a[0] === "release" && a[1] === "upload") { (assets[a[2]] ??= {})[path.basename(a[3])] = createHash("sha256").update(readFileSync(a[3])).digest("hex"); writeFileSync(store, JSON.stringify(assets)) }`,
+    `if (a[0] === "release" && a[1] === "view" && a.at(-1) === "assets") { process.stdout.write(JSON.stringify({ assets: Object.entries(assets[a[2]] ?? {}).map(([name, sha256]) => ({ name, digest: "sha256:" + sha256 })) })); process.exit(0) }`,
+    `if (a[0] === "release" && a[1] === "view") { process.exit(1) }`,
+    `process.exit(0)`,
+    ``,
+  ].join("\n"))
   writeFileSync(fakeGit, `process.stdout.write("")\n`)
   writeFileSync(ghLog, "")
   const version = "0.2.9500"
@@ -123,6 +140,7 @@ function runPublish(t: { after: (fn: () => void) => void }, channel: string, ext
   const bytes = Buffer.alloc(4096, 0x41)
   writeFileSync(installerPath, bytes)
   writeCleanDefenderScanReceiptFixture(distDir, installerPath)
+  writeGreenDailyProbeReceiptFixtures(distDir, COMMIT)
   const installer = { fileName: "Codevalanche Setup.exe", path: installerPath, sizeBytes: bytes.length, sha512: createHash("sha512").update(bytes).digest("base64") }
   const blockMapPath = path.join(distDir, "Codevalanche Setup.exe.blockmap"), latestYmlPath = path.join(distDir, "latest.yml")
   writeFileSync(blockMapPath, "blockmap"); writeFileSync(latestYmlPath, "version: 0.2.9500\n")

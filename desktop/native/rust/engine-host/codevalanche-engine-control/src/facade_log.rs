@@ -32,7 +32,7 @@ use std::sync::Mutex;
 use std::sync::OnceLock;
 
 use codevalanche_engine_control::diagnostic::redact_long_secret_runs;
-use codevalanche_fs_journal::atomic;
+use codevalanche_fs_atomic::atomic;
 use serde_json::{json, Map, Value};
 
 /// The environment variable that names the journal file. Absent = disabled.

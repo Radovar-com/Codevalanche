@@ -32,7 +32,7 @@ fn current(ctx: &Context) -> bool {
         (Some(path), Some(expected)) => {
             #[cfg(feature = "accounts")]
             {
-                crate::accounts::claude::fingerprint(Path::new(path)).as_deref() == Some(expected)
+                crate::executable::fingerprint(Path::new(path)).as_deref() == Some(expected)
             }
             #[cfg(not(feature = "accounts"))]
             {

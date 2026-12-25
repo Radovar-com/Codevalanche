@@ -45,6 +45,7 @@ impl SettingsStore {
         }
         let defaults = default_settings();
         let backup = replace_damaged_file(&path, &defaults)?;
+        self.remember_website_choice(&defaults["browser"]);
         evidence.model_authority_changed_lossless(&before.settings, &defaults);
         evidence.runtime_provider_settings_changed_lossless(
             &before.settings["providers"],
@@ -69,7 +70,7 @@ pub(super) fn replace_damaged_file(path: &Path, next: &Value) -> io::Result<Path
         uuid::Uuid::new_v4()
     ));
     let parent = path.parent().ok_or_else(|| io::Error::other("settings_parent_unavailable"))?;
-    codevalanche_fs_journal::atomic::link_new(path, &backup)?;
+    codevalanche_fs_atomic::atomic::link_new(path, &backup)?;
     sync_directory(parent)?;
     persist_document(path, &payload, false)?;
     Ok(backup)

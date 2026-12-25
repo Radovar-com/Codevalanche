@@ -131,10 +131,29 @@ pub fn find_candidate_paths(
     whole_word: bool,
     limits: &IndexLimits,
 ) -> IndexResult<CandidateReport> {
-    find_candidate_paths_while(root, catalog, needle, include, exclude, whole_word, limits, &|| true)
+    let mut report = find_candidate_paths_while(
+        root, catalog, needle, include, exclude, whole_word, limits, &|| true,
+    )?;
+    let unscanned_total = report.unscanned.len();
+    if unscanned_total > MAX_REPORTED_ERRORS {
+        // Over the cap the list is no longer an enumeration, and a caller cannot
+        // over-include what it was never told the name of. That is precisely the
+        // unrepairable shape, so it moves to the channel callers refuse on.
+        report.unscanned.truncate(MAX_REPORTED_ERRORS);
+        push_error(
+            &mut report,
+            format!(
+                "{unscanned_total} file(s) could not be scanned and only {MAX_REPORTED_ERRORS} \
+                 could be named; the unscanned list is no longer complete",
+            ),
+        );
+    }
+    Ok(report)
 }
 
-/// Like [find_candidate_paths], with a caller-owned cancellation check.
+/// Like [find_candidate_paths], with a caller-owned cancellation check. It
+/// names every unscanned file: the catalog's entry budget bounds that list, and
+/// only an answer that leaves the process needs the shorter one.
 #[allow(clippy::too_many_arguments)]
 pub fn find_candidate_paths_while(
     root: &Path,
@@ -157,11 +176,6 @@ pub fn find_candidate_paths_while(
     let matcher = CandidateMatcher::compile(needle, include, exclude, whole_word, limits)?;
     let mut report = CandidateReport::default();
     let mut pass_bytes: u64 = 0;
-    // Counted separately from `report.unscanned.len()` because that list is
-    // capped. The moment the two disagree the list has stopped being an
-    // enumeration, and an unenumerable gap is not repairable by a caller — see
-    // the overflow note pushed after the loop.
-    let mut unscanned_total: usize = 0;
 
     for entry in catalog.files() {
         if !active() {
@@ -202,7 +216,6 @@ pub fn find_candidate_paths_while(
             Ok(target) => target,
             Err(error) => {
                 report.files_skipped += 1;
-                unscanned_total += 1;
                 push_unscanned(
                     &mut report,
                     &entry.path,
@@ -222,7 +235,6 @@ pub fn find_candidate_paths_while(
             Ok(bytes) => bytes,
             Err(error) => {
                 report.files_skipped += 1;
-                unscanned_total += 1;
                 push_unscanned(
                     &mut report,
                     &entry.path,
@@ -242,7 +254,6 @@ pub fn find_candidate_paths_while(
         }
         if !limits.indexes_content(bytes.len() as u64) {
             report.files_skipped += 1;
-            unscanned_total += 1;
             push_unscanned(
                 &mut report,
                 &entry.path,
@@ -269,7 +280,6 @@ pub fn find_candidate_paths_while(
                 // such file end the whole pass. It is named here instead, with
                 // its code, and the caller decides.
                 report.files_skipped += 1;
-                unscanned_total += 1;
                 push_unscanned(
                     &mut report,
                     &entry.path,
@@ -304,20 +314,6 @@ pub fn find_candidate_paths_while(
         }
     }
 
-    let unscanned_named = report.unscanned.len();
-    if unscanned_total > unscanned_named {
-        // Over the cap the list is no longer an enumeration, and a caller cannot
-        // over-include what it was never told the name of. That is precisely the
-        // unrepairable shape, so it moves to the channel callers refuse on.
-        push_error(
-            &mut report,
-            format!(
-                "{unscanned_total} file(s) could not be scanned and only {unscanned_named} \
-                 could be named; the unscanned list is no longer complete",
-            ),
-        );
-    }
-
     Ok(report)
 }
 
@@ -349,13 +345,11 @@ fn push_error(report: &mut CandidateReport, detail: String) {
 }
 
 fn push_unscanned(report: &mut CandidateReport, path: &str, reason: &str, detail: String) {
-    if report.unscanned.len() < MAX_REPORTED_ERRORS {
-        report.unscanned.push(CandidateSkip {
-            path: path.to_owned(),
-            reason: reason.to_owned(),
-            detail,
-        });
-    }
+    report.unscanned.push(CandidateSkip {
+        path: path.to_owned(),
+        reason: reason.to_owned(),
+        detail,
+    });
 }
 
 /// What one file's scan concluded, and whether it was allowed to finish.

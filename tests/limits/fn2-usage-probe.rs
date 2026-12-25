@@ -19,6 +19,13 @@ impl SecretCustody for NoExternal {
         Err("absent".into())
     }
 }
+/// The app gives the CLI only the environment it names, so the fake CLI is told
+/// what to do through a file next to it. The last line for a name counts.
+fn tell(ctx: &Context, name: &str, value: &str) {
+    use std::io::Write;
+    let orders = std::path::Path::new(ctx.env("FN2_CODEX_EXECUTABLE").unwrap()).with_extension("orders");
+    writeln!(fs::OpenOptions::new().create(true).append(true).open(orders).unwrap(), "{name}={value}").unwrap();
+}
 fn fixture() -> (tempfile::TempDir, Context) {
     let root = tempfile::tempdir().unwrap();
     let home = root.path().join(".codex");
@@ -44,7 +51,7 @@ fn fixture() -> (tempfile::TempDir, Context) {
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../../tests/limits/fn2-codex-metadata-fixture.rs");
     assert!(Command::new("rustup")
-        .args(["run", "1.97.1", "rustc", "--edition=2021"])
+        .args(["run", "1.100.1", "rustc", "--edition=2021"])
         .arg(source)
         .arg("-o")
         .arg(&executable)
@@ -59,10 +66,6 @@ fn fixture() -> (tempfile::TempDir, Context) {
             "FN2_CODEX_EXECUTABLE".into(),
             executable.display().to_string(),
         ),
-        (
-            "FN2_QUOTA_COUNTER".into(),
-            root.path().join("counter").display().to_string(),
-        ),
     ]);
     let ctx = Context::new(
         root.path().to_owned(),
@@ -72,6 +75,7 @@ fn fixture() -> (tempfile::TempDir, Context) {
         Arc::new(NoExternal),
     )
     .unwrap();
+    tell(&ctx, "FN2_QUOTA_COUNTER", &root.path().join("counter").display().to_string());
     assert!(
         crate::accounts::profiles::codex_identity(&home, ctx.now_ms).is_some(),
         "synthetic source identity must be ready"
@@ -130,8 +134,8 @@ fn native_quota_publication_is_bound_to_auth_and_binary_then_reused_for_five_min
 
 #[test]
 fn a_codex_balance_reading_is_reused_without_quota_windows() {
-    let (_root, mut ctx) = fixture();
-    ctx.env.insert("FN2_CREDITS_WITHOUT_WINDOWS".into(), "1".into());
+    let (_root, ctx) = fixture();
+    tell(&ctx, "FN2_CREDITS_WITHOUT_WINDOWS", "1");
     let probe = super::CodexProbe::new();
     assert!(probe.refresh(&ctx, true));
     assert!(probe.refresh(&ctx, true));
@@ -142,21 +146,16 @@ fn a_codex_balance_reading_is_reused_without_quota_windows() {
 }
 #[test]
 fn a_rotated_source_cannot_publish_a_late_native_quota_reply() {
-    let (_root, mut ctx) = fixture();
-    ctx.env.insert(
-        "FN2_QUOTA_ROTATE".into(),
-        std::path::PathBuf::from(ctx.env("CODEX_HOME").unwrap())
-            .join("auth.json")
-            .display()
-            .to_string(),
-    );
+    let (_root, ctx) = fixture();
+    let auth = std::path::Path::new(ctx.env("CODEX_HOME").unwrap()).join("auth.json");
+    tell(&ctx, "FN2_QUOTA_ROTATE", &auth.display().to_string());
     assert!(!super::CodexProbe::new().refresh(&ctx, true));
     assert!(super::super::read_snapshot(&ctx)["codex"].is_null());
 }
 #[test]
 fn native_quota_failures_are_cooled_down_and_parallel_reads_share_one_process() {
-    let (_root, mut ctx) = fixture();
-    ctx.env.insert("FN2_QUOTA_SLEEP".into(), "1".into());
+    let (_root, ctx) = fixture();
+    tell(&ctx, "FN2_QUOTA_SLEEP", "1");
     let probe = Arc::new(super::CodexProbe::new());
     std::thread::scope(|scope| {
         let mut tasks = vec![];
@@ -171,7 +170,7 @@ fn native_quota_failures_are_cooled_down_and_parallel_reads_share_one_process() 
     });
     assert_eq!(calls(&ctx), 1);
     let (_root, mut failed) = fixture();
-    failed.env.insert("FN2_QUOTA_FAIL".into(), "1".into());
+    tell(&failed, "FN2_QUOTA_FAIL", "1");
     let probe = super::CodexProbe::new();
     assert!(!probe.refresh(&failed, true));
     assert!(!probe.refresh(&failed, true));
@@ -197,8 +196,8 @@ fn consume(ctx: &Context, body: serde_json::Value) -> (u16, serde_json::Value) {
 const KEY: &str = "0f8e2a4c-6b1d-4c3e-9a7f-2d5b8c1e4f60";
 #[test]
 fn saved_resets_keep_id_kind_title_and_expiry_for_the_page() {
-    let (_root, mut ctx) = fixture();
-    ctx.env.insert("FN2_RESET_CREDITS".into(), "1".into());
+    let (_root, ctx) = fixture();
+    tell(&ctx, "FN2_RESET_CREDITS", "1");
     assert!(super::CodexProbe::new().refresh(&ctx, true));
     let response = super::super::UsageService::new()
         .handle(&ctx, &crate::Request::new("GET", "/api/codevalanche-desktop/usage", serde_json::Value::Null))
@@ -213,8 +212,8 @@ fn saved_resets_keep_id_kind_title_and_expiry_for_the_page() {
 }
 #[test]
 fn using_a_listed_reset_sends_its_id_and_key_then_reads_the_limits_again() {
-    let (_root, mut ctx) = fixture();
-    ctx.env.insert("FN2_RESET_CREDITS".into(), "1".into());
+    let (_root, ctx) = fixture();
+    tell(&ctx, "FN2_RESET_CREDITS", "1");
     assert!(super::CodexProbe::new().refresh(&ctx, true));
     assert_eq!(calls(&ctx), 1);
     let (status, body) = consume(&ctx, json!({"creditId":"credit-a","idempotencyKey":KEY}));
@@ -225,19 +224,19 @@ fn using_a_listed_reset_sends_its_id_and_key_then_reads_the_limits_again() {
     // A fresh reading, although the last one is under five minutes old.
     assert_eq!(calls(&ctx) - sent.len(), 2);
     // A retry carries the same key; Codex answers it without spending a second reset.
-    ctx.env.insert("FN2_RESET_OUTCOME".into(), "alreadyRedeemed".into());
+    tell(&ctx, "FN2_RESET_OUTCOME", "alreadyRedeemed");
     assert_eq!(consume(&ctx, json!({"creditId":"credit-a","idempotencyKey":KEY})), (200, json!({"ok":true,"outcome":"alreadyRedeemed"})));
     for outcome in ["nothingToReset", "noCredit"] {
-        ctx.env.insert("FN2_RESET_OUTCOME".into(), outcome.into());
+        tell(&ctx, "FN2_RESET_OUTCOME", outcome);
         assert_eq!(consume(&ctx, json!({"creditId":"credit-a","idempotencyKey":KEY})), (200, json!({"ok":true,"outcome":outcome})));
     }
-    ctx.env.insert("FN2_RESET_OUTCOME".into(), "somethingNew".into());
+    tell(&ctx, "FN2_RESET_OUTCOME", "somethingNew");
     assert_eq!(consume(&ctx, json!({"creditId":"credit-a","idempotencyKey":KEY})).0, 502);
 }
 #[test]
 fn a_reset_is_never_used_without_a_listed_id_and_a_uuid_key() {
-    let (_root, mut ctx) = fixture();
-    ctx.env.insert("FN2_RESET_CREDITS".into(), "1".into());
+    let (_root, ctx) = fixture();
+    tell(&ctx, "FN2_RESET_CREDITS", "1");
     for body in [json!({}), json!({"creditId":"credit-a"}), json!({"creditId":"credit-a","idempotencyKey":"retry-1"}),
         json!({"creditId":"","idempotencyKey":KEY}), json!({"creditId":" credit-a","idempotencyKey":KEY}), json!({"creditId":7,"idempotencyKey":KEY})] {
         assert_eq!(consume(&ctx, body).0, 400);

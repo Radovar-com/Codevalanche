@@ -24,14 +24,21 @@ fn fresh_admission_reads_the_archived_mission_after_a_restart_and_after_reopen()
     let archived = missions.archive(WS).unwrap();
     let database = missions.store.database().path();
     for store in [Some(&missions.store), None] {
-        for conversation in [&archived.coordinator_conversation_id, &agent.conversation_id] {
-            let error = crate::mission_finish::check_archive_admission(store, database, "t", WS, conversation).unwrap_err();
+        for (conversation, by_owner) in [
+            (&archived.coordinator_conversation_id, false),
+            (&agent.conversation_id, false),
+            (&agent.conversation_id, true),
+        ] {
+            let error = crate::mission_finish::check_archive_admission(store, database, "t", WS, conversation, by_owner).unwrap_err();
             assert_eq!(error.code, "missions_conversation_archived");
         }
-        crate::mission_finish::check_archive_admission(store, database, "t", WS, "ordinary-chat").unwrap();
+        // N31: the owner's own message to the coordinator is received; asking alone turns nothing on.
+        crate::mission_finish::check_archive_admission(store, database, "t", WS, &archived.coordinator_conversation_id, true).unwrap();
+        crate::mission_finish::check_archive_admission(store, database, "t", WS, "ordinary-chat", false).unwrap();
+        assert_eq!(missions.store.project(WS).unwrap().unwrap().lifecycle, Lifecycle::Archived);
     }
     missions.reopen_mission(WS).unwrap();
-    crate::mission_finish::check_archive_admission(None, database, "t", WS, &archived.coordinator_conversation_id).unwrap();
+    crate::mission_finish::check_archive_admission(None, database, "t", WS, &archived.coordinator_conversation_id, false).unwrap();
 }
 
 fn owner_turn(missions: &Missions, run: &str, by_missions: bool) {
@@ -65,7 +72,9 @@ fn nothing_left_completes_the_request_without_ending_the_project_or_closing_agen
 
     let answer = finish(&missions);
     assert_eq!(answer["ok"], true, "{answer}");
-    assert_eq!(answer["requestComplete"], true);
+    // 23 Dec 2026: both answered, neither was checked: ended, not complete.
+    assert_eq!((answer["requestComplete"].as_bool(), answer["state"].as_str()), (Some(false), Some("ended_to_verify")));
+    assert_eq!(answer["agents"]["to_verify"].as_array().unwrap().len(), 2);
     assert_eq!(answer["finished"], false);
     assert_eq!(answer["closed"].as_array().unwrap().len(), 0);
     assert_eq!(state_of(&missions, &ids[0]), AgentState::Idle);
@@ -240,4 +249,36 @@ fn reopen_opens_a_closed_mission_without_starting_its_agents() {
     assert_eq!(reopened.lifecycle, Lifecycle::Active, "Reopen makes the mission active again");
     assert!(state_of(&missions, &id).is_closed(), "its stopped agent stays stopped until the coordinator acts");
     assert_eq!(missions.reopen_mission(WS).unwrap().lifecycle, Lifecycle::Active, "a second Reopen changes nothing");
+}
+
+/// N31: writing to a coordinator that is off turns it on, as the button does: its agents stay
+/// stopped, it can start again those stopped with it, and not the one the owner stopped.
+#[test]
+fn n31_the_owners_message_turns_the_coordinator_on_and_keeps_the_owners_stop() {
+    use crate::sol_24n_0035_tests::COORD;
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 2);
+    let ids: Vec<String> = started["agents"].as_array().unwrap().iter().map(|a| a["id"].as_str().unwrap().to_owned()).collect();
+    missions.stop_agent(WS, &ids[0], true).unwrap();
+    fake.finish("run_coord_1");
+    fake.w().owner = None;
+    missions.archive(WS).unwrap();
+    assert!(state_of(&missions, &ids[1]).is_closed());
+
+    // Missions' own wake never turns it on.
+    owner_turn(&missions, "run_missions_wake", true);
+    assert_eq!(missions.store.project(WS).unwrap().unwrap().lifecycle, Lifecycle::Archived);
+
+    owner_turn(&missions, "run_coord_2", false);
+    assert_eq!(missions.store.project(WS).unwrap().unwrap().lifecycle, Lifecycle::Active);
+    missions.tick(WS).unwrap();
+    for id in &ids {
+        assert!(state_of(&missions, id).is_closed(), "turning it on starts no agent");
+    }
+    let (_, held) = missions.message_agent_identified(WS, &ids[0], "Go on.", false, Some(COORD)).unwrap();
+    assert_eq!(held, Delivery::Failed(NOT_DELIVERED_STOPPED_BY_OWNER));
+    assert!(state_of(&missions, &ids[0]).is_closed(), "the owner's own Stop holds");
+    let (_, sent) = missions.message_agent_identified(WS, &ids[1], "Go on.", false, Some(COORD)).unwrap();
+    assert_eq!(sent, Delivery::Started, "the one stopped with the coordinator can go on");
 }

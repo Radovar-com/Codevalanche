@@ -186,7 +186,7 @@ const ENTRY = `
           projectSwitchStatus={null} queueBanner={undefined} queuedSteerPanelProps={{}} retainedContextOccupancy={null}
           runPlanHudView={{ visible: false }} selectedChatModelBaseEffortLevels={levels} selectedChatModelEffortLevels={levels}
           selectedChatModelPolicyOption={null} selectedModelReason={null} selectedProjectLabel="Fixture"
-          setComposerTriggerMenu={noop} setFastModeEnabledBindingKey={noop} setIsDraggingFiles={noop} setIsVoiceRecording={setRecording}
+          setComposerTriggerMenu={noop} setFastModeSelection={noop} setIsDraggingFiles={noop} setIsVoiceRecording={setRecording}
           setProjectPickerQuery={noop} setSlashCommandActiveIndex={noop} showProjectPicker={false} slashCommandActiveIndex={0}
           slashCommandMenuOpen={false} slashCommandMenuRef={{ current: null }} slashCommandOptions={[]} slashCommandsDisabledReason={null}
           slashCommandNotice={null} slashMenuCommands={[]} studioTranslator={{ t: (key) => key }} sendVoiceModeUtterance={async () => "accepted"}

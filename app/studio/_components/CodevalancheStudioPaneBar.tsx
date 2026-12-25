@@ -1,6 +1,6 @@
 "use client"
 
-import { Bot, FileDiff, Files, FolderOpen, Earth as Globe2, ListChecks, MessageCircle, Smartphone, SquareTerminal } from "@/components/ui/icons"
+import { Bot, FileDiff, Network, Files, FolderOpen, Earth as Globe2, ListChecks, MessageCircle, Smartphone, SquareTerminal } from "@/components/ui/icons"
 import { useStudioArtifacts } from "./CodevalancheStudioArtifactsContext.tsx"
 import { useEffect, useState, type ComponentType, type ReactNode } from "react"
 
@@ -43,7 +43,7 @@ const CODEVALANCHE_STUDIO_PANE_ICONS: Readonly<Record<CodevalancheStudioPaneKind
   tasks: Bot,
   artifacts: Files,
   ios: Smartphone,
-  worker: Bot,
+  worker: Network,
 }
 
 /** The Simulator's mark: the device's status names no run, so no agent is guessed. */

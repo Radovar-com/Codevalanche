@@ -8,7 +8,7 @@ import { CodevalancheStudioSidebarSearchEmptyState } from "./CodevalancheStudioS
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import type { Dispatch, SetStateAction } from "react"
+import { useMemo, type Dispatch, type KeyboardEvent, type SetStateAction } from "react"
 import { Folder, X } from "@/components/ui/icons"
 import { translateCodevalancheStudio as studioT, formatCodevalancheStudioNumber, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import { CodevalancheStudioDisplayMessageText } from "./CodevalancheStudioFailureText" // #191
@@ -18,7 +18,9 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, Di
 import { Input } from "@/components/ui/input"
 import { SearchField } from "@/components/ui/search-field"
 import { cn } from "@/lib/utils"
+import { isCodevalancheKeyboardCompositionActive } from "@/lib/ui/keyboard-surface-context.ts"
 import { PLATFORM_FOCUS_RING_INSET_CLASS, PLATFORM_TRANSITION_COLORS_CLASS } from "@/lib/ui/interaction-styles"
+import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes"
 import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/workspaceTypes.ts"
 import { CodevalancheLogoutConfirmDialog } from "./CodevalancheLogoutConfirmDialog"
 import { buildStudioConversationHref, CODEVALANCHE_CONVERSATION_SEARCH_QUERY_MAX_LENGTH, formatConversationUpdatedAt } from "./codevalancheStudioConversationData"
@@ -29,6 +31,8 @@ import { CODEVALANCHE_WORKSPACE_NAME_MAX_CHARS, hasVisibleCodevalancheWorkspaceN
 import type { CodevalancheStudioSidebarConversationEntry } from "./codevalancheStudioSidebarOrganizerModel"
 import type { CodevalancheStudioConversationSidebar } from "./CodevalancheStudioConversationSidebar"
 import { displayCodevalancheStudioConversationTitle } from "./codevalancheStudioConversationTitleDisplay"
+import { resolveCodevalancheStudioPageConversation } from "./codevalancheStudioPagesBoardModel.ts"
+import { requestCodevalancheStudioPageOpen } from "./codevalancheStudioPageOpenRequest.ts"
 import { CODEVALANCHE_STUDIO_BOARD_SLOT_ID, closeCodevalancheStudioHomeBoard, revealCodevalancheStudioSearchResult } from "./codevalancheStudioHomeBoardsStore.ts"
 
 const CodevalancheStudioAutomationsDialog = dynamic(
@@ -40,6 +44,11 @@ const CodevalancheStudioAutomationsDialog = dynamic(
 const CodevalancheStudioAutomationsBoard = dynamic(
   () => import("./CodevalancheStudioAutomationsDialog")
     .then((module) => module.CodevalancheStudioAutomationsBoard),
+  { ssr: false },
+)
+
+const CodevalancheStudioPagesBoard = dynamic(
+  () => import("./CodevalancheStudioPagesBoard").then((module) => module.CodevalancheStudioPagesBoard),
   { ssr: false },
 )
 
@@ -60,6 +69,10 @@ type Props = {
   /** The new bar is on: an opened search result also gives the sidebar to its project. */
   newBarEnabled?: boolean
   automationsBoardOpen: boolean
+  pagesBoardOpen: boolean
+  archivedProjects: Readonly<Record<string, unknown>>
+  navigateToProjectLanding: (workspaceId: string) => Promise<void>
+  canonicalConversationsForWorkspace: (workspaceId: string) => CodevalancheWorkspaceConversationSummary[] | null
   automationsOpen: boolean
   retrySearch: () => void
   searchQuery: string
@@ -72,6 +85,7 @@ type Props = {
   isBodySearchLoading: boolean
   isSearchCoverageComplete?: boolean
   isSearchIncomplete?: boolean
+  isSearchLimited?: boolean
   searchLoadError: CodevalancheStudioDisplayMessage | null
   closeStudioOverlay: (kind?: "search") => void
   setSimpleOverlayOpen: (kind: "search" | "automations", open: boolean) => void
@@ -99,6 +113,23 @@ type Props = {
   setIsLogoutConfirmOpen: Dispatch<SetStateAction<boolean>>
 }
 
+/** Enter in the field opens the first result; the arrows walk the results and come back to the field. */
+function handleSearchKeyDown(event: KeyboardEvent<HTMLElement>, resultsMatchField: boolean) {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || isCodevalancheKeyboardCompositionActive(event)) return
+  const field = event.currentTarget.querySelector<HTMLElement>("input")
+  const links = [...event.currentTarget.querySelectorAll<HTMLElement>("a[data-search-result]")]
+  const index = links.indexOf(event.target as HTMLElement)
+  if (index < 0 && event.target !== field) return
+  if (event.key === "Enter" && index < 0) {
+    event.preventDefault()
+    if (resultsMatchField) links.find((link) => link.dataset.searchResult === "0")?.click()
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault()
+    if (event.key === "ArrowDown") links[index + 1]?.focus()
+    else if (index >= 0) (links[index - 1] ?? field)?.focus()
+  }
+}
+
 function SidebarSearch(input: Props) {
   const { searchOpen, searchInProject, searchInTasks, searchQuery, setSearchQuery, setSimpleOverlayOpen } = input
   // The field can run ahead of the displayed results. Only retry a broken
@@ -110,7 +141,8 @@ function SidebarSearch(input: Props) {
           "Automations") closes Search AND does what it was aimed at; with a
           modal overlay it only closed Search and the click was thrown away. */}
       <Dialog modal={false} open={searchOpen} onOpenChange={(open) => setSimpleOverlayOpen("search", open)}>
-        <DialogContent showCloseButton={false} lightDismiss className="gap-0 overflow-hidden p-0 sm:max-w-[var(--cv-size-dialog-roomy)]">
+        <DialogContent onKeyDown={(event) => handleSearchKeyDown(event, (input.searchResultsQuery ?? searchQuery) === searchQuery)}
+          showCloseButton={false} lightDismiss className="gap-0 overflow-hidden p-0 sm:max-w-[var(--cv-size-dialog-roomy)]">
           <DialogHeader className="flex min-h-12 flex-row items-center justify-between gap-3 px-4 pt-3 pb-2">
             <div className="min-w-0">
               <DialogTitle className="text-platform-caption font-semibold text-[var(--cv-fg)]">
@@ -158,7 +190,7 @@ function SidebarSearchResults(input: Props) {
   const {
     selectedWorkspace, selectedConversationId, retrySearch, searchInProject, searchQuery,
     searchResultsWindow, conversationSearchResults, projectWorkspaces, isSearchLoading, isBodySearchLoading,
-    searchLoadError, isSearchCoverageComplete = true, isSearchIncomplete = false, closeStudioOverlay,
+    searchLoadError, isSearchCoverageComplete = true, isSearchIncomplete = false, isSearchLimited = false, closeStudioOverlay,
   } = input
   return (
     <div
@@ -188,6 +220,8 @@ function SidebarSearchResults(input: Props) {
       </div>
       {searchLoadError ? (
         <ErrorState message={<CodevalancheStudioDisplayMessageText message={searchLoadError} />} retryLabel={studioT("studio.core.retry")} onRetry={retrySearch} />
+      ) : isSearchLimited ? (
+        <p className="px-3 pb-2 text-platform-caption text-[var(--cv-fg-muted)]" data-testid="sidebar-search-limited">{studioT("studio.search.truncatedTotal")}</p>
       ) : null}
       <div
         className="space-y-1"
@@ -226,6 +260,7 @@ function SidebarSearchResults(input: Props) {
                   </div>
                 ) : null}
                 <Link
+                  data-search-result={index}
                   href={href}
                   scroll={result.matchedEntryId ? false : undefined}
                   onClick={() => {
@@ -287,10 +322,26 @@ function SidebarSearchResults(input: Props) {
   )
 }
 
+/** Pages from every project and task on this computer; an archived project's stay out, as on Projects. */
+function PagesBoard({ workspaces, archivedProjects, projectWorkspaces, selectedWorkspace, selectedConversationId, router, navigateToProjectLanding, canonicalConversationsForWorkspace, newBarEnabled }: Props) {
+  const projects = useMemo(() => workspaces.filter((workspace) => !(workspace.id in archivedProjects))
+    .map((workspace) => ({ id: workspace.id, name: describeCodevalancheStudioWorkspaceName(workspace), rootDir: workspace.rootDir })), [workspaces, archivedProjects])
+  return <CodevalancheStudioPagesBoard projects={projects} onOpen={(item) => {
+    if (item.kind === "damagedBoard" || item.kind === "damagedPage") return
+    const { workspaceId } = item
+    const conversationId = resolveCodevalancheStudioPageConversation(item.conversationId, canonicalConversationsForWorkspace(workspaceId))
+    requestCodevalancheStudioPageOpen({ workspaceId, conversationId, target: item.kind === "board" ? { boardId: item.board.boardId } : { pageId: item.page.pageId } })
+    revealCodevalancheStudioSearchResult(projectWorkspaces.some((workspace) => workspace.id === workspaceId) ? workspaceId : null, !!newBarEnabled)
+    if (conversationId) {
+      if (workspaceId !== selectedWorkspace.id || conversationId !== selectedConversationId) router.push(buildStudioConversationHref(workspaceId, conversationId))
+    } else if (workspaceId !== selectedWorkspace.id) void navigateToProjectLanding(workspaceId)
+  }} />
+}
+
 export function CodevalancheStudioSidebarOverlays(input: Props) {
   const {
     workspaces, selectedWorkspace, onNewProject, setError, router,
-    searchOpen, automationsBoardOpen, automationsOpen, setSimpleOverlayOpen, projectPendingRename,
+    searchOpen, automationsBoardOpen, pagesBoardOpen, automationsOpen, setSimpleOverlayOpen, projectPendingRename,
     setProjectPendingRename, projectRenameValue, setProjectRenameValue, isRenamingProject,
     handleRenameProject, archivedPendingDelete, setArchivedPendingDelete,
     isDeletingArchivedConversation, handleDeleteArchivedConversation, projectPendingRemoval,
@@ -304,6 +355,11 @@ export function CodevalancheStudioSidebarOverlays(input: Props) {
         resetKey={searchOpen ? selectedWorkspace.id : null}>
         <SidebarSearch {...input} />
       </CodevalancheStudioPanelBoundary>
+      {pagesBoardOpen ? (
+        <CodevalancheStudioPanelBoundary name="board-pages" fallbackSlotId={CODEVALANCHE_STUDIO_BOARD_SLOT_ID}>
+          <PagesBoard {...input} />
+        </CodevalancheStudioPanelBoundary>
+      ) : null}
       {automationsBoardOpen ? (
         <CodevalancheStudioPanelBoundary name="automations-board" fallbackSlotId={CODEVALANCHE_STUDIO_BOARD_SLOT_ID} resetKey={selectedWorkspace.id}>
           <CodevalancheStudioAutomationsBoard

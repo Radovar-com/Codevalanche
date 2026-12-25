@@ -7,6 +7,7 @@ import { outline, type IconProps } from "./icon"
  * at the extrema so they read at the same weight as flat edges.
  */
 export const geometry = {
+  SmilePlus: outline(<><path d="M19.9 11.2a8.2 8.2 0 1 1-7.1-7.1M18.25 3.25v5.5M15.5 6H21M8.6 14.1a4.1 4.1 0 0 0 6.8 0" /><circle cx="9.4" cy="10.2" r=".95" fill="currentColor" stroke="none" /><circle cx="14.6" cy="10.2" r=".95" fill="currentColor" stroke="none" /></>),
   Bell: outline(<><path d="M5 16.75h14c-1.16-1.2-1.75-2.55-1.75-4.15V9a5.25 5.25 0 0 0-10.5 0v3.6C6.75 14.2 6.16 15.55 5 16.75Z" /><path d="M10 19.5a2.35 2.35 0 0 0 4 0" /></>),
   Camera: outline(<><path d="M5.75 6.75h2.3l1-1.55a1.7 1.7 0 0 1 1.43-.8h3.04a1.7 1.7 0 0 1 1.43.8l1 1.55h2.3A2.75 2.75 0 0 1 21 9.5v6.75A2.75 2.75 0 0 1 18.25 19H5.75A2.75 2.75 0 0 1 3 16.25V9.5a2.75 2.75 0 0 1 2.75-2.75Z" /><circle cx="12" cy="12.6" r="3.25" /></>),
   Download: outline(<path d="M12 3.75v10.5m-4-4 4 4 4-4M4.5 14.75v2.5A2.75 2.75 0 0 0 7.25 20h9.5a2.75 2.75 0 0 0 2.75-2.75v-2.5" />),

@@ -4,6 +4,7 @@ import {
   type CodevalancheAgentApiResponse,
   type CodevalancheAgentEvent,
   type CodevalancheAgentProtocolFetch,
+  type requestCodevalancheAgentRunCancel,
 } from "./codevalancheAgentProtocolClient.ts"
 import type { CodevalancheRecoveryReport } from "../codevalanche/workspace/recoveryReport.ts"
 import type { CodevalancheAgentRunState } from "./codevalancheAgentPlatformKernel.ts"
@@ -31,7 +32,7 @@ export type CodevalancheAgentStudioClientResult = {
   /** n10-NATIV T6: the run that holds the conversation when the start was refused as busy. */
   holdingRunId?: string
   /** Stop and queue pause are distinct effects; preserve the latter's result. */
-  queuePause?: { attempted: boolean; paused: boolean; error: string | null }
+  queuePause?: Awaited<ReturnType<typeof requestCodevalancheAgentRunCancel>>["queuePause"]
   /**
    * Lot G — G1 (TR-03 🔴): the CONNECTION to a run that exists was lost -- the
    * background service restarting or crashing mid-run. That says nothing about

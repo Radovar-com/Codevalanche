@@ -5,7 +5,7 @@ use super::n10_s1_tests::{executable, git, head, lab, read, write, Lab};
 use super::{args, WS};
 
 fn real_base(lab: &Lab) {
-    let base = crate::merge::worktree_base(lab.wt.to_str().unwrap(), None).unwrap();
+    let base = crate::merge::worktree_base(lab.wt.to_str().unwrap(), None, None).unwrap();
     let key = lab.id.clone();
     // As the project's first checkout (RV2 round 3, H1).
     lab.missions.store.update_project(WS, move |p| { p.settings.merge_reference = Some(base["reference"].clone()); p.settings.agent_merges.insert(key.clone(), json!({"base": base.clone()})); Ok(()) }).unwrap();

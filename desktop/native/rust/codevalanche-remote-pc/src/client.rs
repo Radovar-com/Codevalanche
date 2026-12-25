@@ -7,8 +7,9 @@
 //! memory only and is never written into this PC's conversations.
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use codevalanche_phone_bridge::pairing::{
     build_signature_payload, sign_request, ParsedEnvelope, DEVICE_ID_HEADER, DEVICE_SIGNATURE_HEADER, DEVICE_TIMESTAMP_HEADER,
@@ -112,11 +113,21 @@ struct Live {
     endpoint: Option<String>,
     /// The relay socket in use while the home network does not answer.
     relay: Option<Arc<PhoneRelay>>,
+    /// Held while a relay socket is opened: the relay ends a device's older
+    /// socket when it logs in again, so requests must share one. Carries when
+    /// the last try failed: whoever waited on it does not try again.
+    relay_opening: Arc<tokio::sync::Mutex<Option<Instant>>>,
     /// When the home endpoints were last tried (this PC's clock).
     home_tried_at: Option<u64>,
     catalog: Option<RemoteCatalog>,
     /// The last HostLoadSnapshot and when THIS PC received it.
     load: Option<(Value, u64)>,
+}
+
+impl Live {
+    fn new(device_id: String, liveness: PcContact, endpoint: Option<String>) -> Self {
+        Self { device_id, liveness, endpoint, relay: None, relay_opening: Arc::default(), home_tried_at: None, catalog: None, load: None }
+    }
 }
 
 /// Every PC this PC is a client of.
@@ -125,6 +136,8 @@ pub struct RemotePcs {
     mutation: Mutex<()>,
     own_name: String,
     live: Mutex<HashMap<String, Live>>,
+    /// The list could not be read when this was opened: it is read again.
+    unread: AtomicBool,
     pub(crate) clock: Clock,
     replay: Mutex<Option<Arc<dyn ReplayStore>>>,
     relay_dial: Mutex<Option<String>>,
@@ -203,25 +216,48 @@ impl RemotePcs {
     }
 
     pub fn open_with_clock(profile_dir: &Path, vault: Box<dyn SecretVault>, own_name: &str, clock: Clock) -> Self {
-        let store = RemotePcStore::new(profile_dir, vault);
-        let mut live = HashMap::new();
-        let pending = crate::commands::PendingWrites::default();
-        for record in store.list().unwrap_or_default() {
-            if record.removal_pending { continue; }
-            pending.restore(&record);
+        let pcs = Self {
+            store: RemotePcStore::new(profile_dir, vault),
+            mutation: Mutex::new(()),
+            own_name: own_name.to_owned(),
+            live: Mutex::new(HashMap::new()),
+            unread: AtomicBool::new(true),
+            clock,
+            replay: Mutex::new(None),
+            relay_dial: Mutex::new(None),
+            pending: crate::commands::PendingWrites::default(),
+            conversations: Mutex::new(HashMap::new()),
+        };
+        let _ = pcs.load_records();
+        pcs
+    }
+
+    /// Bring every PC on disk to life, once. A list that cannot be read now
+    /// is tried again at the next [`Self::try_list`].
+    fn load_records(&self) -> Result<(), PcStoreFailure> {
+        if !self.unread.load(Ordering::SeqCst) {
+            return Ok(());
+        }
+        let _writing = lock(&self.mutation);
+        let records = self.store.list()?;
+        let mut live = lock(&self.live);
+        for record in records {
+            if record.removal_pending || live.contains_key(&record.bridge_id) { continue; }
+            self.pending.restore(&record);
             let mut liveness = match record.approval {
-                Approval::Approved => PcContact::approved(clock.clone()),
+                Approval::Approved => PcContact::approved(self.clock.clone()),
                 Approval::Pending => {
-                    let number = store.device_secret(&record.device_id).ok().flatten().map(|secret| pc_match_number(&record.device_id, &secret)).unwrap_or_default();
-                    PcContact::waiting(number, clock.clone())
+                    let number = self.store.device_secret(&record.device_id).ok().flatten().map(|secret| pc_match_number(&record.device_id, &secret)).unwrap_or_default();
+                    PcContact::waiting(number, self.clock.clone())
                 }
             };
             if record.revoked {
                 liveness.record(ContactOutcome::Revoked);
             }
-            live.insert(record.bridge_id.clone(), Live { device_id: record.device_id, liveness, endpoint: None, relay: None, home_tried_at: None, catalog: None, load: None });
+            live.insert(record.bridge_id.clone(), Live::new(record.device_id, liveness, None));
         }
-        Self { store, mutation: Mutex::new(()), own_name: own_name.to_owned(), live: Mutex::new(live), clock, replay: Mutex::new(None), relay_dial: Mutex::new(None), pending, conversations: Mutex::new(HashMap::new()) }
+        self.unread.store(false, Ordering::SeqCst);
+        Ok(())
     }
 
     fn view(&self, record: &PcRecord) -> Option<PcView> {
@@ -230,9 +266,16 @@ impl RemotePcs {
         Some(PcView { id: record.bridge_id.clone(), name: record.display_name().to_owned(), state })
     }
 
-    /// Every paired PC with its state.
+    /// Every paired PC with its state (none when the list cannot be read).
     pub fn list(&self) -> Vec<PcView> {
-        self.store.list().unwrap_or_default().iter().filter_map(|record| self.view(record)).collect()
+        self.try_list().unwrap_or_default()
+    }
+
+    /// Every paired PC with its state, or why the list cannot be read: an
+    /// unreadable list is not an empty one.
+    pub fn try_list(&self) -> Result<Vec<PcView>, PcStoreFailure> {
+        self.load_records()?;
+        Ok(self.store.list()?.iter().filter_map(|record| self.view(record)).collect())
     }
 
     pub fn get(&self, id: &str) -> Option<PcView> {
@@ -369,15 +412,7 @@ impl RemotePcs {
         self.clear_pairing_memory(&record.bridge_id);
         lock(&self.live).insert(
             record.bridge_id.clone(),
-            Live {
-                device_id: record.device_id.clone(),
-                liveness: PcContact::waiting(pc_match_number(device_id, secret), self.clock.clone()),
-                endpoint: endpoint.map(str::to_owned),
-                relay: None,
-                home_tried_at: None,
-                catalog: None,
-                load: None,
-            },
+            Live::new(record.device_id.clone(), PcContact::waiting(pc_match_number(device_id, secret), self.clock.clone()), endpoint.map(str::to_owned)),
         );
         Ok(record)
     }
@@ -485,6 +520,12 @@ impl RemotePcs {
     #[allow(clippy::too_many_arguments)]
     async fn relay_exchange(&self, id: &str, record: &PcRecord, secret: &str, method: &str, path: &str, body: &str, open: Option<Arc<PhoneRelay>>) -> Result<PcReply, RelayError> {
         let route = record.relay.as_ref().ok_or(RelayError::Disconnected)?;
+        let opening = lock(&self.live).get(id).map(|live| Arc::clone(&live.relay_opening)).ok_or(RelayError::Disconnected)?;
+        let asked = Instant::now();
+        let mut failed_at = opening.lock().await;
+        // Another request may have opened the socket meanwhile.
+        let is_open = |relay: &Arc<PhoneRelay>| relay.is_open();
+        let open = open.filter(is_open).or_else(|| lock(&self.live).get(id).and_then(|live| live.relay.clone()).filter(is_open));
         let channel = match open {
             Some(channel) => channel,
             None => {
@@ -492,6 +533,9 @@ impl RemotePcs {
                 let ended = lock(&self.live).get_mut(id).and_then(|live| live.relay.take()).and_then(|relay| relay.ended_by());
                 if ended == Some(RelayError::Revoked) {
                     return Err(RelayError::Revoked);
+                }
+                if failed_at.is_some_and(|at| at >= asked) {
+                    return Err(RelayError::Disconnected);
                 }
                 let replay = self.replay_store().ok_or(RelayError::Disconnected)?;
                 let key = RelayDescriptor {
@@ -502,13 +546,20 @@ impl RemotePcs {
                     secret: secret.to_owned(),
                     expires_at_ms: None,
                 };
-                let channel = PhoneRelay::connect(&route.url, self.relay_dial().as_deref(), key, replay).await?;
+                let channel = match PhoneRelay::connect(&route.url, self.relay_dial().as_deref(), key, replay).await {
+                    Ok(channel) => channel,
+                    Err(error) => {
+                        *failed_at = Some(Instant::now());
+                        return Err(error);
+                    }
+                };
                 if let Some(live) = lock(&self.live).get_mut(id) {
                     live.relay = Some(Arc::clone(&channel));
                 }
                 channel
             }
         };
+        drop(failed_at);
         let headers: Vec<(&str, String)> = signed_headers(&record.device_id, secret, method, path, body).into_iter().filter(|(name, _)| *name != "user-agent").collect();
         let answer = channel.request(method, path, &headers, body, READ_BUDGET).await?;
         Ok(answer)
@@ -536,14 +587,16 @@ impl RemotePcs {
             }
             (delay, entry.liveness.state())
         };
+        // `record` was read before the request: a rename made since is newer.
+        let name = || Ok(self.store.find(&record.bridge_id)?.and_then(|now| now.name));
         match state {
             PcPresence::Connected { .. } if record.approval == Approval::Pending => {
-                self.store.update(&PcRecord { approval: Approval::Approved, ..record.clone() })?;
+                self.store.update(&PcRecord { approval: Approval::Approved, name: name()?, ..record.clone() })?;
             }
             // Removed by the other PC: the secret goes, the row stays to say so.
             PcPresence::Revoked => {
                 self.store.forget_secret(&record.device_id)?;
-                self.store.update(&PcRecord { revoked: true, unresolved: Vec::new(), ..record.clone() })?;
+                self.store.update(&PcRecord { revoked: true, name: name()?, unresolved: Vec::new(), ..record.clone() })?;
             }
             // Not approved: the key is forgotten entirely.
             PcPresence::NotApproved => self.store.remove(&record.bridge_id)?,

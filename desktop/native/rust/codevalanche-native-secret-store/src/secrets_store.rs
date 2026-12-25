@@ -507,7 +507,7 @@ fn create_exclusive_temporary(store: &Path, contents: &[u8]) -> Result<PathBuf, 
             uuid::Uuid::new_v4()
         ));
         // The canonical exclusive create writes, syncs and removes a torn file itself.
-        match codevalanche_fs_journal::atomic::create_new_file(&temporary, contents) {
+        match codevalanche_fs_atomic::atomic::create_new_file(&temporary, contents) {
             Ok(()) => return Ok(temporary),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(_) => return Err(WriteError::WriteFailed),
@@ -520,12 +520,12 @@ fn create_exclusive_temporary(store: &Path, contents: &[u8]) -> Result<PathBuf, 
 fn replace_store(temporary: &Path, store: &Path) -> std::io::Result<()> {
     // MoveFileExW(REPLACE_EXISTING | WRITE_THROUGH); the door waits out a
     // concurrent writer holding the store (sharing violation / access denied).
-    codevalanche_fs_journal::atomic::replace_entry(temporary, store)
+    codevalanche_fs_atomic::atomic::replace_entry(temporary, store)
 }
 
 #[cfg(not(windows))]
 fn replace_store(temporary: &Path, store: &Path) -> std::io::Result<()> {
-    codevalanche_fs_journal::atomic::move_entry(temporary, store)
+    codevalanche_fs_atomic::atomic::move_entry(temporary, store)
 }
 
 #[cfg(test)]

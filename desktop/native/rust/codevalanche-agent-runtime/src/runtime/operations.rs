@@ -15,6 +15,39 @@ pub fn append_tool(
     let payload = cursor.prepare(kind, payload, now, owner, runtime)?;
     store.append(id, kind, &payload, now)
 }
+/// A Stop closes a tool that was only requested. The turn can start that same
+/// tool between the read and the write: the store refuses the stale write, and
+/// the log is read again. Once the tool runs, its own end closes it.
+pub(super) fn fail_unstarted_tool(
+    store: &RuntimeStore,
+    id: &str,
+    tool: &Value,
+    now: &str,
+    before_write: &mut dyn FnMut(),
+) -> AgentResult<()> {
+    loop {
+        let events = store.read_run_for_wire(id)?;
+        let head = events.last().and_then(|event| event.value["seq"].as_u64());
+        let projection = crate::kernel::replay_wire_events(&events)?;
+        projection.assert_policy_known()?;
+        let requested = projection.logic_view()["toolCalls"].as_array().into_iter().flatten()
+            .any(|now| now["toolCallId"] == tool["toolCallId"] && now["status"] == "requested");
+        if !requested {
+            return Ok(());
+        }
+        let payload = json!({"toolCallId":tool["toolCallId"],"capabilityId":tool["capabilityId"],"providerId":tool["providerId"],"error":{"code":"run_cancelled_before_tool_start","message":crate::invocation::CANCELLED_BEFORE_TOOL_START}});
+        let payload = OperationCursor::from_events(&events)?.prepare(
+            "tool.failed", &payload, now, store.owner_id(), text(&tool["operation"]["runtimeInstanceId"]),
+        )?;
+        before_write();
+        match store.append(id, "tool.failed", &payload, now) {
+            Ok(_) => return Ok(()),
+            Err(error) if error.code == "invalid_codevalanche_agent_event_log"
+                && Some(store.head_sequence(id)?) != head => continue,
+            Err(error) => return Err(error),
+        }
+    }
+}
 #[derive(Clone)]
 pub(super) struct OperationCursor {
     seq: u64,
@@ -318,6 +351,15 @@ impl super::NativeRuntime {
             failure => (committed, failure),
         }
     }
+    /// Why the turn ran without a snapshot, as its last event records it.
+    fn no_snapshot_hint(&self, id: &str) -> Option<&'static str> {
+        let artifacts = &self.services.artifacts;
+        if artifacts.undo_snapshot_missing(id) {
+            Some("undoCopyLate")
+        } else {
+            artifacts.undo_snapshot_not_begun(id).then_some("undoCopyNone")
+        }
+    }
     pub(super) fn commit(
         &self,
         id: &str,
@@ -328,12 +370,28 @@ impl super::NativeRuntime {
         // The second writer has no turn manifest. Keep its reason on the
         // existing terminal event, after the last chance to get a zone snapshot.
         let mut marked;
-        let payload = if crate::kernel::EventKind::from_wire(kind).is_some_and(|event| event.ends_run())
+        let ends = crate::kernel::EventKind::from_wire(kind).is_some_and(|event| event.ends_run());
+        let payload = if ends
             && self.services.artifacts.undo_blocked_by_overlap(id)
             && payload.is_object()
+            // An answer in words changed nothing, so it has nothing to say about Undo.
+            && !(kind == "run.finished"
+                && self.store.read_run(id).is_ok_and(|events| super::text_only::only_answered(&events)))
         {
             marked = payload.clone();
             marked["undoBlockedByOverlap"] = Value::Bool(true);
+            &marked
+        } else if let Some(reason) = (ends && payload.is_object()).then(|| self.no_snapshot_hint(id)).flatten() {
+            marked = payload.clone();
+            if let Ok(events) = self.store.read_run(id) {
+                if super::text_only::may_have_changed_files(&events) {
+                    marked[reason] = Value::Bool(true);
+                }
+                // Versions before 1.1.91 know only this one, and say it for commands alone.
+                if super::text_only::ran_command(&events) {
+                    marked["commandsWithoutUndo"] = Value::Bool(true);
+                }
+            }
             &marked
         } else {
             payload
@@ -394,3 +452,7 @@ pub fn infer_deadline(input: &Value, explicit: Option<&Value>, at: &str) -> Agen
         .with_timezone(&chrono::Utc)
         .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)))
 }
+
+#[cfg(test)]
+#[path = "operations_stop_tests.rs"]
+mod stop_tests;

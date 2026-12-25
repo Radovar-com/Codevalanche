@@ -1,0 +1,63 @@
+{
+  "POST /api/codevalanche-desktop/agent/chat-attachments": {
+    "status": 201,
+    "body": {
+      "attachment": {
+        "batchId": "string",
+        "fileName": "string",
+        "id": "string",
+        "kind": "string",
+        "mimeType": "string",
+        "sizeBytes": "number"
+      },
+      "ok": "boolean"
+    }
+  },
+  "POST /api/codevalanche-desktop/agent/restart-intent": {
+    "status": 200,
+    "body": {
+      "ok": "boolean",
+      "runs": "number"
+    }
+  },
+  "DELETE /api/codevalanche-desktop/agent/restart-intent": {
+    "status": 200,
+    "body": {
+      "ok": "boolean"
+    }
+  },
+  "GET /api/codevalanche-desktop/agent/runs/:param/recover": {
+    "status": 200,
+    "body": {
+      "choices": [
+        "empty"
+      ],
+      "ok": "boolean",
+      "outcomeUnknown": "boolean"
+    }
+  },
+  "POST /api/codevalanche-desktop/agent/workspace-close": {
+    "status": 200,
+    "body": {
+      "ok": "boolean"
+    }
+  },
+  "POST /api/codevalanche-desktop/agent/runs/:param/effort": {
+    "status": 200,
+    "body": {
+      "applied": "string",
+      "ok": "boolean",
+      "reason": "string",
+      "runId": "string"
+    }
+  },
+  "POST /api/codevalanche-desktop/agent/runs/:param/permission-mode": {
+    "status": 200,
+    "body": {
+      "applied": "string",
+      "ok": "boolean",
+      "reason": "string",
+      "runId": "string"
+    }
+  }
+}

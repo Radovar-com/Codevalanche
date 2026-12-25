@@ -1,6 +1,6 @@
 import { encodeSteerBodyIdentity, type SteerReceipt } from "@/lib/agent/codevalancheSteerWire"
 import { IndexedDbSteerClientStorage } from "@/lib/agent/codevalancheSteerClientIndexedDb"
-import { createSteerClientOutbox, isSteerClientRecordTerminal } from "@/lib/agent/codevalancheSteerClientOutbox"
+import { createSteerClientOutbox, isSteerClientRecordTerminal, STEER_CLIENT_LET_GO } from "@/lib/agent/codevalancheSteerClientOutbox"
 import { createSteerClientHttpReceiptPort } from "@/lib/agent/codevalancheSteerClientReceipt"
 import { studioRequestSignal } from "@/lib/client-runtime/studioRequest"
 import type { SteerClientDraft, SteerClientIdentity, SteerClientRecord, SteerClientStorage } from "@/lib/agent/codevalancheSteerClientOutboxContract"
@@ -42,6 +42,9 @@ const boxHolds = (prompt: string, message: string) => prompt === message || prom
  */
 const AGENT_CHAT_STEER_REQUEST_TIMEOUT_MS = 20_000
 
+/** Unconfirmed messages the person deleted here, kept for the case where the saved record could not be closed yet. */
+const letGoHere = new Set<string>()
+
 /** Normal renderer runtime. Tests may replace IO only; production uses strict
  * IndexedDB and the published same-origin Sol1/L4 HTTP receipt port. */
 export function createAgentChatSteerUiRuntime(input: {
@@ -60,19 +63,83 @@ export function createAgentChatSteerUiRuntime(input: {
   const uncertain = new Set<string>()
   const notified = new Set<string>()
   const isCurrent = (id: SteerClientIdentity) => {
+    if (!isAskable(id, id.runId)) return false
+    const now = input.current().identity
+    return (!now.runId || id.runId === now.runId) && id.modelId === now.modelId
+  }
+  /**
+   * A message of an EARLIER turn of this conversation, same account: the engine
+   * may be asked what became of it and its row shown, nothing more. Sending,
+   * adopting and the box stay behind `isCurrent`.
+   */
+  function isAskable(id: SteerClientIdentity, runId?: string): boolean {
     if (!active || input.isScopeCurrent?.() === false) return false
     const state = input.current(), now = state.identity
-    return state.canUseRun(id.runId) && id.authorityKey === now.authorityKey && id.tenantId === now.tenantId && id.userId === now.userId
-      && id.workspaceId === now.workspaceId && id.conversationId === now.conversationId
-      && (!now.runId || id.runId === now.runId) && id.harnessId === now.harnessId
-      && id.driverId === now.driverId && id.accountKey === now.accountKey && id.modelId === now.modelId
+    return state.canUseRun(runId ?? now.runId ?? "") && id.authorityKey === now.authorityKey && id.tenantId === now.tenantId && id.userId === now.userId
+      && id.workspaceId === now.workspaceId && id.conversationId === now.conversationId && id.harnessId === now.harnessId
+      && id.driverId === now.driverId && id.accountKey === now.accountKey
   }
   // Stop-and-redirect is how a message is delivered, not what it is: kept
   // beside the durable record, by its identity, for its send only.
   const modes = new Map<string, "now">()
-  const outbox = createSteerClientOutbox({ storage, isCurrent,
-    ack: createSteerClientHttpReceiptPort({ isCurrent, fetchImpl: input.fetchImpl, signal: () => studioRequestSignal(requestTimeoutMs),
-      modeOf: (record) => modes.get(ticketKey(record.identity)) }) })
+  const receiptPort = (isCurrent: (id: SteerClientIdentity) => boolean) => createSteerClientHttpReceiptPort({ isCurrent, fetchImpl: input.fetchImpl, signal: () => studioRequestSignal(requestTimeoutMs),
+    modeOf: (record) => modes.get(ticketKey(record.identity)) })
+  // Recovery queues nothing, so it does not settle a refusal either: the saved
+  // record stays open and keeps the words, and the row offers Send again.
+  // RETIRED HERE: saving a refusal found by recovery and forgetting the
+  // message, which left its words nowhere after a project switch or a restart.
+  const recovering = new Set<string>()
+  const outboxFor = (current: (id: SteerClientIdentity) => boolean) => {
+    const ack = receiptPort(current)
+    return createSteerClientOutbox({ storage, isCurrent: current, ack: { ...ack, async inspect(raw, expected) {
+      const view = await ack.inspect(raw, expected)
+      return view.kind === "refused" && recovering.has(expected.key) ? { kind: "unknown", reason: view.reason } : view
+    } } })
+  }
+  const outbox = outboxFor(isCurrent)
+  /** The lookup alone: this one can neither send nor adopt. */
+  const { reconcile: ask } = outboxFor(id => isAskable(id))
+  /** Records this window has seen saved: one missing since was settled and removed by another window. */
+  const saved = new Set<string>()
+  let leave = () => {}
+  const left = new Promise<void>(resolve => { leave = resolve })
+  /**
+   * One message is sent, or asked about again, by one of this app's windows at
+   * a time. Whoever saves its refusal queues the words; any other finds it
+   * saved and adds nothing. A first send never waits here: no other window
+   * knows the message before its record is written. A runtime that is gone can
+   * save nothing, so it does not hold the next one up.
+   */
+  function alone<T>(identity: SteerClientIdentity, task: () => Promise<T>): Promise<T> {
+    const locks = globalThis.navigator?.locks
+    if (!locks) return task()
+    return new Promise(resolve => {
+      let started = false
+      locks.request(`codevalanche-steer:${ticketKey(identity)}`, () => {
+        started = true
+        const work = task()
+        resolve(work)
+        return Promise.race([work, left]).then(() => undefined, () => undefined)
+      }).catch(() => { if (!started) resolve(task()) })
+    })
+  }
+  /** Another window settled it, except when the person deleted it there: then nothing waits for them in the queue. */
+  const takenOver = (record: SteerClientRecord): CodevalancheComposerSteerDelivery =>
+    isAskable(record.identity) && record.reason !== STEER_CLIENT_LET_GO ? "taken_over" : "indeterminate"
+  /** Send again and the automatic re-check. */
+  async function resendOnce(draft: SteerClientDraft): Promise<CodevalancheComposerSteerDelivery> {
+    const older = !isCurrent(draft.identity), key = JSON.stringify([namespace(draft.identity), draft.identity.intentId])
+    const record = await outbox.read(key)
+    if (record?.phase === "refused" || record?.phase === "withdrawn") return takenOver(record)
+    if (!record && (older || saved.has(key))) {
+      // Settled and removed elsewhere: never made anew, only looked up, and a refusal is not this window's to queue.
+      const port = receiptPort(id => isAskable(id)), gone = draft as SteerClientRecord
+      const { kind } = await port.inspect(await port.lookup(gone), gone)
+      if (kind === "accepted") return "delivered"
+      return kind === "refused" && isAskable(draft.identity) ? "taken_over" : "indeterminate"
+    }
+    return older && record && record.phase !== "prepared" ? await actions.adopt(await ask(key), draft) : await actions.submit(draft)
+  }
   /**
    * B1/B3: ONE line per run. Steers to a run go out in the order they were
    * sent, each after the one before it has its answer, and every one of them
@@ -81,7 +148,8 @@ export function createAgentChatSteerUiRuntime(input: {
    */
   let recovery: Promise<void> = Promise.resolve()
   const lines = new Map<string, Promise<void>>()
-  const sending = new Set<string>()
+  /** What this window is sending or asking about, by message: the next one for the same message waits for it. */
+  const sending = new Map<string, Promise<void>>()
   function inLine<T>(runId: string, task: () => Promise<T>): Promise<T> {
     const earlier = lines.get(runId) ?? Promise.resolve()
     const run = Promise.all([earlier, recovery]).then(task, task)
@@ -90,7 +158,11 @@ export function createAgentChatSteerUiRuntime(input: {
     void tail.then(() => { if (lines.get(runId) === tail) lines.delete(runId) })
     return run
   }
-  const actions = createAgentChatSteerOutboxActions({ outbox, projectAccepted(draft, result) {
+  const actions = createAgentChatSteerOutboxActions({ outbox: { ...outbox, async enqueue(draft) {
+    const record = await outbox.enqueue(draft)
+    saved.add(record.key)
+    return record
+  } }, projectAccepted(draft, result) {
     if (!isCurrent(draft.identity)) return
     const current = input.current(), id = `desktop-run-steer:${draft.identity.runId}:${draft.identity.intentId}`
     const receipt = result.receipt as unknown as SteerReceipt
@@ -117,6 +189,11 @@ export function createAgentChatSteerUiRuntime(input: {
     const run = recovery.then(recoverOnce, recoverOnce)
     recovery = run.then(() => undefined, () => undefined)
     return run
+  }
+  /** An earlier turn's message the agent has: its row stops asking. The transcript holds the words. */
+  function settleOlder({ identity, receipt }: SteerClientRecord) {
+    const deliveredAt = (receipt as unknown as SteerReceipt | null)?.native?.acceptedAt
+    if (deliveredAt) input.current().recordAcceptedSteer?.({ runId: identity.runId, messageId: identity.intentId, turnId: null, deliveredAt })
   }
   async function recoverOnce(): Promise<void> {
     if (!active || input.isScopeCurrent?.() === false) return
@@ -145,16 +222,22 @@ export function createAgentChatSteerUiRuntime(input: {
         if (record.identity.runId !== input.current().identity.runId) await outbox.prune(record.key).catch(() => false)
         continue
       }
-      if (!isCurrent(record.identity)) continue
+      if (letGoHere.has(ticketKey(record.identity))) { await Promise.allSettled([outbox.letGo(record.key)]); continue }
+      const older = !isCurrent(record.identity)
+      // Of an earlier turn, only what was sent and has no answer yet is asked about.
+      if (older && (!isAskable(record.identity) || record.phase === "prepared")) continue
+      if (older && record.phase === "accepted") { settleOlder(record); continue }
       // The steer this tab is sending right now answers for itself.
       if (sending.has(ticketKey(record.identity))) continue
-      cached.set(ticketKey(record.identity), record)
+      cached.set(ticketKey(record.identity), record); saved.add(record.key)
       const before = input.current().readComposer()
-      if (ticket.revision === record.draftRevision && ticket.isContentCurrent() && !hasMaterial(before) && boxHolds(before.agentPrompt, record.message)) tickets.set(ticketKey(record.identity), ticket)
-      const result = await outbox.reconcile(record.key)
-      if (!isCurrent(record.identity)) continue
+      if (!older && ticket.revision === record.draftRevision && ticket.isContentCurrent() && !hasMaterial(before) && boxHolds(before.agentPrompt, record.message)) tickets.set(ticketKey(record.identity), ticket)
+      recovering.add(record.key)
+      const result = await (older ? ask : outbox.reconcile)(record.key).finally(() => recovering.delete(record.key))
+      if (!(older ? isAskable(record.identity) : isCurrent(record.identity))) continue
       if (result.kind === "accepted") {
-        await actions.adopt(result, record)
+        if (older) settleOlder(result.record)
+        else await actions.adopt(result, record)
         continue
       }
       const attempt = { runId: record.identity.runId, messageId: record.identity.intentId, message: record.message }
@@ -164,6 +247,7 @@ export function createAgentChatSteerUiRuntime(input: {
         input.current().forgetPending(attempt)
         continue
       }
+      if (letGoHere.has(ticketKey(record.identity))) continue
       if (result.kind === "unknown") {
         uncertain.add(ticketKey(record.identity))
         const current = input.current(), chat = current.readComposer()
@@ -178,7 +262,7 @@ export function createAgentChatSteerUiRuntime(input: {
         // delivered and says nothing more.
         // RETIRED HERE: every unresolved record refilled an empty box on each
         // return to the conversation.
-        const ownsContent = ticket.revision === record.draftRevision && ticket.isContentCurrent()
+        const ownsContent = !older && ticket.revision === record.draftRevision && ticket.isContentCurrent()
         if (result.record.phase === "prepared") {
           if (ownsContent && !hasMaterial(chat) && !chat.agentPrompt) {
             current.changePrompt(personWords(record.message), record.draftRevision)
@@ -201,9 +285,9 @@ export function createAgentChatSteerUiRuntime(input: {
     const attempt = { runId: source.runId, messageId: source.messageId, message: source.message,
       materials: (source.materials ?? []).map((material) => ({ type: material.type, batchId: material.batchId, id: material.id })) }
     const current = input.current(), selected = { ...current.identity }
-    if (selected.runId && selected.runId !== attempt.runId) return "indeterminate"
+    if (!options.resend && selected.runId && selected.runId !== attempt.runId) return "indeterminate"
     const identity: SteerClientIdentity = { ...selected, runId: attempt.runId, intentId: attempt.messageId }
-    let key = ticketKey(identity), draft = cached.get(key)
+    let key = ticketKey(identity), draft: SteerClientDraft | Omit<SteerClientDraft, "bodyIdentity"> | undefined = cached.get(key)
     if (!draft) {
       const revision = current.captureContent().revision
       const prior = [...cached.entries()].find(([candidate, value]) => value.draftRevision === revision && uncertain.has(candidate)
@@ -211,7 +295,15 @@ export function createAgentChatSteerUiRuntime(input: {
         && JSON.stringify(value.materials) === JSON.stringify(attempt.materials))
       if (prior) { key = prior[0]; draft = prior[1] }
     }
-    if (options.resend && !draft) return "indeterminate"
+    if (options.resend && !draft) {
+      // This runtime never saw the message (the conversation was closed meanwhile). Only its saved record can speak for it.
+      try {
+        const record = await outbox.read(JSON.stringify([namespace(identity), identity.intentId]))
+        return record?.phase === "refused" || record?.phase === "withdrawn" ? takenOver(record) : "indeterminate"
+      } catch { return "indeterminate" }
+    }
+    if (options.resend && draft && draft.identity.runId !== selected.runId && !isAskable(draft.identity)) return "indeterminate"
+    const first = !draft
     try {
       if (!draft) {
         // References never ride a steer; files do only as this message's own
@@ -230,26 +322,52 @@ export function createAgentChatSteerUiRuntime(input: {
         const boxFiles = (chat.pendingChatAttachments ?? []).filter((file) => !file.localId || !steering.has(file.localId))
         if (chat.composerReferences?.length || (!attempt.materials.length && boxFiles.length)) return "refused"
         const ticket = current.captureContent()
-        const captured = { identity: Object.freeze(identity), draftRevision: ticket.revision, message: attempt.message,
+        draft = { identity: Object.freeze(identity), draftRevision: ticket.revision, message: attempt.message,
           materials: attempt.materials, attachmentSnapshot: null }
-        const bodyIdentity = await encodeSteerBodyIdentity(captured.message, captured.materials)
-        draft = Object.freeze({ ...captured, bodyIdentity })
-        cached.set(key, draft); tickets.set(key, ticket)
+        tickets.set(key, ticket)
       }
       if (source.mode === "now") modes.set(key, "now")
       if (isCurrent(draft.identity)) input.current().rememberPending({ ...source, runId: draft.identity.runId, messageId: draft.identity.intentId, message: draft.message, contentIntent: draft.draftRevision })
-      const ready = draft
-      const delivery = await inLine(ready.identity.runId, async () => {
-        sending.add(key)
-        try { return await actions.submit(ready) } finally { sending.delete(key) }
-      })
+      const captured = draft, { runId } = captured.identity, earlier = sending.get(key)
+      const hashing = "bodyIdentity" in captured ? Promise.resolve(captured)
+        : encodeSteerBodyIdentity(captured.message, captured.materials).then((bodyIdentity) => {
+          const ready = Object.freeze({ ...captured, bodyIdentity })
+          cached.set(key, ready)
+          return ready
+        })
+      const task = async () => {
+        const ready = await hashing
+        return options.resend ? resendOnce(ready) : actions.submit(ready, first)
+      }
+      // A first send takes its place in the run's line before anything is awaited, so two messages sent
+      // in the same instant keep their order whichever hash ends first; a hash that fails gives its place
+      // to the next one. Anything later for the same message waits for the other window BEFORE that line,
+      // so other messages do not wait with it.
+      // RETIRED HERE: joining the line only after the hash.
+      const work = first ? inLine(runId, () => alone(captured.identity, task))
+        : Promise.resolve(earlier).then(() => alone(captured.identity, () => inLine(runId, task)))
+      const settled = work.then(() => undefined, () => undefined)
+      sending.set(key, settled)
+      void settled.then(() => { if (sending.get(key) === settled) sending.delete(key) })
+      // The line awaits the hash later; a failure meanwhile is handled there.
+      hashing.catch(() => undefined)
+      const delivery = await work
       if (delivery === "indeterminate") uncertain.add(key)
       else uncertain.delete(key)
       return delivery
     } catch { uncertain.add(key); return "indeterminate" }
   }
-  return { submit, recover, dispose() {
+  /** The person deleted an unconfirmed message: it is not offered again, here or after a restart. */
+  async function letGo(attempt: Pick<CodevalancheComposerSteerAttempt, "runId" | "messageId">): Promise<void> {
+    const { identity } = input.current(), key = ticketKey({ ...identity, runId: attempt.runId, intentId: attempt.messageId })
+    letGoHere.add(key)
+    uncertain.delete(key)
+    // One the storage kept is let go again at the next recovery.
+    await Promise.allSettled([outbox.letGo(JSON.stringify([namespace(identity), attempt.messageId]))])
+  }
+  return { submit, recover, letGo, dispose() {
     active = false
+    leave()
     if (storage instanceof IndexedDbSteerClientStorage) void storage.close().catch(() => undefined)
   } }
 }

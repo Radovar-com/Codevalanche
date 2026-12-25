@@ -23,6 +23,55 @@ pub(super) fn inventory_with_report(
  }).collect::<Vec<_>>();
     json!({"schema":"codevalanche.desktop.runtime-inventory@2","observedAt":accounts::iso(ctx.now_ms),"freshness":{"source":"observed","ageMs":0,"ttlMs":60_000},"settings":{"source":settings.source,"state":settings.state,"authority":{"declared":true,"ready":settings.ready,"state":settings.authority,"error":if settings.ready{Value::Null}else{json!("settings_unavailable")}}},"providers":providers})
 }
+/// Fold the per-account lists into one row per model. The offered connections
+/// on that row are exactly the accounts that named it.
+fn codex_rows(
+    item: &Observation,
+    primary: Vec<Value>,
+    peers: &Value,
+    connections: &mut Vec<Value>,
+    degraded: &mut bool,
+) -> Vec<Value> {
+    let discovery = item.native_discovery.as_ref().unwrap_or(&Value::Null);
+    let mut result = Vec::<Value>::new();
+    let mut positions = std::collections::BTreeMap::<String, usize>::new();
+    for peer in peers.as_array().into_iter().flatten() {
+        let Some(id) = peer["connectionId"].as_str() else { continue };
+        let active = peer["isActive"] == true;
+        let (rows, error, fresh) = if active {
+            (primary.as_slice(), &discovery["reason"], discovery["state"] == "live")
+        } else {
+            // Keep the connection known even when it did not answer. A missing
+            // model must not trigger the single-primary migration path.
+            connections.push(json!({"connectionId":id,"driverId":"codex","profileId":peer["profileId"]}));
+            let Some(answer) = item.catalog_evidence.as_ref().and_then(|v| v.get(id)) else {
+                *degraded = true;
+                continue;
+            };
+            let rows = answer["models"].as_array().map(Vec::as_slice).unwrap_or_default();
+            (rows, &answer["error"], answer["error"].is_null() && !rows.is_empty())
+        };
+        *degraded |= !fresh;
+        let mut owner = peer.clone();
+        owner["catalogState"] = json!(if fresh { "fresh" } else { "stale" });
+        owner["catalogError"] = error.clone();
+        for row in rows {
+            let Some(model) = row["id"].as_str() else { continue };
+            let index = *positions.entry(model.to_owned()).or_insert_with(|| {
+                let mut copy = row.clone();
+                copy["catalogOwners"] = json!([]);
+                copy["descriptorSource"] = json!(if fresh { "live-discovery" } else { "static-snapshot" });
+                result.push(copy);
+                result.len() - 1
+            });
+            if let Some(owners) = result[index]["catalogOwners"].as_array_mut() {
+                owners.push(owner.clone());
+            }
+        }
+    }
+    result
+}
+
 pub fn models(
     ctx: &Context,
     settings: &Settings,
@@ -101,6 +150,11 @@ pub fn models(
                 .to_string(),
         };
         connections.push(json!({"connectionId":connection_id,"driverId":id,"status":item.status["connection"],"accountRef":account}));
+        // Keep the saved API connection visible, without a runnable model
+        // or a template for discovered models until a chat transport exists.
+        if matches!(id, "meta" | "openai-compatible-cloud") {
+            continue;
+        }
         let local = is_local(&item.definition);
         let discovery_failed = local
             && (item.runtime["connection"]["error"]["code"] == "local_discovery_degraded"
@@ -123,6 +177,9 @@ pub fn models(
         if !settings.ready || changed || !configured_source || local && item.discovered.is_empty() {
             continue;
         }
+        if id == "zai-plan" && !super::details::coding_plan_runnable(item) {
+            continue;
+        }
         let rows = if local || !item.discovered.is_empty() {
             item.discovered.clone()
         } else {
@@ -138,11 +195,45 @@ pub fn models(
         // Defer the scan until a model is offered, and never share it across projections.
         let provider_peers =
             std::cell::LazyCell::new(|| super::details::peers(ctx, item, &connection_id));
+        let rows = if id == "codex" && item.native_discovery.is_some()
+            && item.status["status"] == "ready" && item.effective_enabled
+        {
+            codex_rows(item, rows, provider_peers.as_ref().unwrap_or(&Value::Null), &mut connections, &mut degraded)
+        } else {
+            rows
+        };
+        // OpenAI key routes still use only the primary harness's list.
+        let mut peer_catalog = Vec::new();
+        if id == "codex" {
+            for row in &rows {
+                if row["catalogOwners"].as_array().is_some_and(|peers| peers.iter().any(|peer| {
+                    peer["isActive"] == false && peer["catalogState"] == "fresh"
+                })) {
+                    if let Some(model) = row["id"].as_str() {
+                        peer_catalog.push(model.to_owned());
+                    }
+                }
+            }
+        }
         for row in rows {
             if row["isStaticPlaceholder"] == true {
                 continue;
             }
             let model_id = row["id"].as_str().unwrap_or("");
+            let plan_window = if id == "zai-plan" {
+                if row["providerId"] != id
+                    || !model_id.strip_prefix("zai-plan:").is_some_and(|s| !s.is_empty() && !s.contains(':'))
+                    || row.get("catalogOwners").is_some()
+                {
+                    continue;
+                }
+                let Some(tokens) = row["declaredWindowTokens"].as_u64().filter(|n| *n > 0) else {
+                    continue;
+                };
+                Some(tokens)
+            } else {
+                None
+            };
             let unsupported_openai = model_id == "openai:gpt-6.1-sol"
                 && !(qualified_openai_runtime
                     && item.runtime["connection"]["kind"] == "runnable"
@@ -190,7 +281,9 @@ pub fn models(
             let available = super::details::withdraw_catalog_misses(
                 model_id,
                 &available,
-                &codex_catalog,
+                if id == "codex" && row["catalogOwners"].as_array().is_some_and(|owners| {
+                    owners.iter().all(|owner| owner["isActive"] == false)
+                }) { &peer_catalog } else { &codex_catalog },
                 id == "openai"
                     && qualified_openai_runtime
                     && item.runtime["connection"]["kind"] == "runnable"
@@ -198,6 +291,14 @@ pub fn models(
                     && item.runtime["capabilities"]["textChat"] == true,
             );
             let binding = super::details::binding(choices.as_ref(), id, declarations, &available);
+            if id == "zai-plan"
+                && (binding.as_deref() != Some("zcode")
+                    || !available.iter().any(|entry| {
+                        entry["harnessId"] == "zcode" && entry["executable"] == true
+                    }))
+            {
+                continue;
+            }
             model["harnessAvailability"] = if unsupported_openai {
                 json!([])
             } else {
@@ -207,10 +308,15 @@ pub fn models(
                 item.status["status"] == "ready" && item.effective_enabled && !unsupported_openai
             }) {
                 model["modelChoice"] = json!({"connectionId":connection_id,"driverId":id,"modelId":bare,"harnessId":binding});
-                if let Some(peers) = provider_peers.as_ref() {
+                if let Some(owners) = row["catalogOwners"].as_array().filter(|owners| !owners.is_empty()) {
+                    model["modelChoice"]["connectionId"] = owners[0]["connectionId"].clone();
+                    model["connections"] = json!(owners);
+                } else if let Some(peers) = provider_peers.as_ref() {
                     model["connections"] = peers.clone();
                 }
-                if let Some(tokens) = row["loadedContextWindowTokens"].as_u64().filter(|n| *n > 0) {
+                if let Some(tokens) = plan_window {
+                    windows.push(super::details::declared_window(model_id, tokens));
+                } else if let Some(tokens) = row["loadedContextWindowTokens"].as_u64().filter(|n| *n > 0) {
                     windows.push(json!({"format":"codevalanche.local_engine.context_window.v1","selectedModelId":model_id,"maxTokens":row["maxContextWindowTokens"].as_u64(),"effectiveTokens":tokens,"effectiveSource":"loaded_runtime","effectiveLimitedBy":null}));
                 } else if let Some(window) =
                     super::details::window(ctx, &learned, model_id, Some(&binding), declarations)
@@ -304,28 +410,10 @@ pub fn models(
         .find(|item| item.id() == "codex")
         .and_then(|item| item.native_discovery.as_ref());
     if let Some(discovery) = codex_discovery {
-        for model in models
-            .iter_mut()
-            .filter(|model| model["provider"] == "codex")
-        {
-            if let Some(peers) = model["connections"].as_array_mut() {
-                for peer in peers {
-                    let active = peer["isActive"] == true;
-                    peer["catalogState"] = json!(if active {
-                        if discovery["state"] == "live" {
-                            "fresh"
-                        } else {
-                            "stale"
-                        }
-                    } else {
-                        "unread"
-                    });
-                    peer["catalogError"] = if active {
-                        discovery["reason"].clone()
-                    } else {
-                        json!("codex_model_catalog_not_observed_for_connection")
-                    };
-                }
+        if discovery["state"] == "fallback" {
+            degraded = true;
+            if discovery["reason"] == "codex_model_discovery_failed:host_config_isolation_failed" {
+                catalogs.push(json!({"providerId":"codex","state":"error","error":"host_config_isolation_failed","modelCount":0}));
             }
         }
     }

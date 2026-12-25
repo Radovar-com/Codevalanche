@@ -190,7 +190,7 @@ impl Snapshot {
                     let bytes = files::read(root, &relative, 16 * 1024 * 1024)
                         .map_err(|_| err("vercel_source_invalid"))?;
                     use std::io::Write;
-                    let mut f = codevalanche_fs_journal::atomic::create_new_handle(&output)
+                    let mut f = codevalanche_fs_atomic::atomic::create_new_handle(&output)
                         .map_err(|_| err("vercel_source_invalid"))?;
                     f.write_all(&bytes)
                         .map_err(|_| err("vercel_source_invalid"))?;

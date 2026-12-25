@@ -13,7 +13,7 @@ type Result<T> = std::result::Result<T, String>;
 /// streamed through the canonical scratch door (the database can be large).
 fn scratch_copy(source: &Path, target: &Path) -> std::io::Result<u64> {
     let mut from = std::fs::File::open(source)?;
-    let mut to = codevalanche_fs_journal::atomic::open_scratch_file(target)?;
+    let mut to = codevalanche_fs_atomic::atomic::open_scratch_file(target)?;
     std::io::copy(&mut from, &mut to)
 }
 pub(super) fn copied<T>(
@@ -51,7 +51,21 @@ fn row_text(row: &rusqlite::Row<'_>, column: usize) -> rusqlite::Result<String> 
         _ => String::new(),
     })
 }
-fn json_text(db: &Connection, key: &JsString) -> Option<Json> {
+/// Whether the database itself could not be read (locked, damaged, disk error),
+/// as opposed to an older Cursor schema without that table or column.
+fn unreadable(error: &rusqlite::Error) -> bool {
+    use rusqlite::ErrorCode::*;
+    error.sqlite_error_code().is_some_and(|code| {
+        matches!(
+            code,
+            DatabaseBusy | DatabaseLocked | DatabaseCorrupt | NotADatabase | SystemIoFailure
+                | CannotOpen | OutOfMemory | PermissionDenied | OperationInterrupted | DiskFull
+        )
+    })
+}
+/// The key is there or it is not; a value that could not be read is an error,
+/// never a missing message.
+fn json_text(db: &Connection, key: &JsString) -> Result<Option<Json>> {
     // SQLite binds Node strings as UTF-8, replacing isolated surrogates at
     // that external encoding boundary. The persisted bubble ID stays UTF-16.
     let key = key.to_utf8_lossy();
@@ -60,9 +74,8 @@ fn json_text(db: &Connection, key: &JsString) -> Option<Json> {
             row_text(r, 0)
         })
         .optional()
-        .ok()
-        .flatten()?;
-    serde_json::from_str(&value).ok()
+        .map_err(|e| e.to_string())?;
+    Ok(value.and_then(|value| serde_json::from_str(&value).ok()))
 }
 #[derive(Default)]
 struct Header {
@@ -70,8 +83,8 @@ struct Header {
     subagent: bool,
     updated: Option<f64>,
 }
-fn header(db: &Connection, id: &str) -> Header {
-    db.query_row(
+fn header(db: &Connection, id: &str) -> Result<Header> {
+    match db.query_row(
         "SELECT workspaceId, isSubagent, lastUpdatedAt FROM composerHeaders WHERE composerId = ?",
         [id],
         |r| {
@@ -89,9 +102,11 @@ fn header(db: &Connection, id: &str) -> Header {
         },
     )
     .optional()
-    .ok()
-    .flatten()
-    .unwrap_or_default()
+    {
+        Ok(row) => Ok(row.unwrap_or_default()),
+        Err(error) if unreadable(&error) => Err(error.to_string()),
+        Err(_) => Ok(Header::default()),
+    }
 }
 fn valid_stamp(n: f64) -> bool {
     n.is_finite()
@@ -104,7 +119,8 @@ fn timestamp(value: &Json) -> Option<f64> {
 fn nonempty(v: &Json) -> Option<JsString> {
     v.string().map(JsString::trim).filter(|s| !s.is_empty())
 }
-fn bubbles(db: &Connection, id: &JsString, composer: &Json) -> Vec<(String, JsString, JsString)> {
+type Bubble = (String, JsString, JsString);
+fn bubbles(db: &Connection, id: &JsString, composer: &Json) -> Result<Vec<Bubble>> {
     let map = composer.get("conversationMap");
     let headers = composer.get("fullConversationHeadersOnly").array();
     let mut ordered = Vec::<(Option<JsString>, Json)>::new();
@@ -121,7 +137,7 @@ fn bubbles(db: &Connection, id: &JsString, composer: &Json) -> Vec<(String, JsSt
                 k.push(id);
                 k.push_str(":");
                 k.push(&bubble_id);
-                json_text(db, &k).unwrap_or_default()
+                json_text(db, &k)?.unwrap_or_default()
             };
             ordered.push((Some(bubble_id), bubble));
         }
@@ -161,7 +177,7 @@ fn bubbles(db: &Connection, id: &JsString, composer: &Json) -> Vec<(String, JsSt
         });
         kept.push((role.into(), text, external));
     }
-    kept
+    Ok(kept)
 }
 fn conversation(
     roots: &SourceRoots,
@@ -170,21 +186,21 @@ fn conversation(
     id: &str,
     composer: &Json,
     since: Option<f64>,
-) -> Option<ExternalConversation> {
+) -> Result<Option<ExternalConversation>> {
     if composer.object().is_none() {
-        return None;
+        return Ok(None);
     }
-    let h = header(db, id);
+    let h = header(db, id)?;
     if h.subagent {
-        return None;
+        return Ok(None);
     }
     let created = timestamp(composer.get("createdAt"));
     let updated = timestamp(composer.get("lastUpdatedAt")).or(h.updated);
     if since.is_some_and(|s| updated.is_some_and(|n| n < s)) {
-        return None;
+        return Ok(None);
     }
     let id_js = JsString::from(id);
-    let bubbles = bubbles(db, &id_js, composer);
+    let bubbles = bubbles(db, &id_js, composer)?;
     let first = bubbles
         .iter()
         .find(|b| b.0 == "user")
@@ -215,6 +231,7 @@ fn conversation(
             role,
             text,
             external_id,
+            paired_external_id: None,
             created_at: iso(if count <= 1 {
                 start as i64
             } else {
@@ -239,7 +256,7 @@ fn conversation(
             decode_uri(&j.get("folder").text()?)
         });
     let _ = roots;
-    Some(ExternalConversation {
+    Ok(Some(ExternalConversation {
         source_id: "cursor".into(),
         external_id: id_js,
         legacy_external_id: None,
@@ -250,7 +267,8 @@ fn conversation(
         updated_at: updated.map(|n| iso(n as i64)),
         messages,
         source_path: absolute_source_path(source),
-    })
+        branches: None,
+    }))
 }
 fn decode_uri(uri: &str) -> Option<String> {
     let s = uri.strip_prefix("file://")?;
@@ -300,12 +318,44 @@ pub fn count(roots: &SourceRoots) -> Result<usize> {
         .map_err(|e| e.to_string())
     })
 }
+/// A Cursor that never kept a chat here has its settings table and no history
+/// table: nothing to import. Any other database without it was not read whole.
+fn has_history(db: &Connection) -> Result<bool> {
+    let table = |name: &str| {
+        db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?)",
+            [name],
+            |row| row.get::<_, bool>(0),
+        )
+        .map_err(|e| e.to_string())
+    };
+    if table("cursorDiskKV")? {
+        return Ok(true);
+    }
+    if table("ItemTable")? {
+        return Ok(false);
+    }
+    Err(rusqlite::Error::InvalidQuery.to_string())
+}
+#[cfg(test)]
 pub fn list(roots: &SourceRoots, since: Option<f64>) -> Result<Vec<ExternalConversation>> {
+    let (rows, unread) = list_readable(roots, since)?;
+    unread.map_or(Ok(rows), Err)
+}
+/// The conversations that could be read whole, and the first error of one that
+/// could not: one damaged conversation must not keep the others out.
+pub fn list_readable(
+    roots: &SourceRoots,
+    since: Option<f64>,
+) -> Result<(Vec<ExternalConversation>, Option<String>)> {
     let p = roots.physical_cursor_db()?;
-    if !p.is_file() {
-        return Ok(Vec::new());
+    if !p.exists() {
+        return Ok((Vec::new(), None));
     }
     copied(roots, &p, |db| {
+        if !has_history(db)? {
+            return Ok((Vec::new(), None));
+        }
         let mut stmt = db
             .prepare("SELECT key, value FROM cursorDiskKV WHERE key LIKE 'composerData:%'")
             .map_err(|e| e.to_string())?;
@@ -313,6 +363,7 @@ pub fn list(roots: &SourceRoots, since: Option<f64>) -> Result<Vec<ExternalConve
             .query_map([], |r| Ok((row_text(r, 0)?, row_text(r, 1)?)))
             .map_err(|e| e.to_string())?;
         let mut out = Vec::new();
+        let mut unread = None;
         for row in rows {
             let (key, value) = row.map_err(|e| e.to_string())?;
             let id = key.strip_prefix("composerData:").unwrap_or("");
@@ -322,11 +373,15 @@ pub fn list(roots: &SourceRoots, since: Option<f64>) -> Result<Vec<ExternalConve
             let Ok(j) = serde_json::from_str::<Json>(&value) else {
                 continue;
             };
-            if let Some(c) = conversation(roots, db, &p, id, &j, since) {
-                out.push(c);
+            match conversation(roots, db, &p, id, &j, since) {
+                Ok(Some(c)) => out.push(c),
+                Ok(None) => {}
+                Err(error) => {
+                    unread.get_or_insert(error);
+                }
             }
         }
-        Ok(out)
+        Ok((out, unread))
     })
 }
 pub fn find(
@@ -353,19 +408,28 @@ pub fn find(
     if !candidates.contains(&default) {
         candidates.push(default);
     }
+    let mut unread = None;
     for p in candidates {
         if !p.is_file() {
             continue;
         }
-        if let Ok(Some(c)) = copied(roots, &p, |db| {
+        match copied(roots, &p, |db| {
+            if !has_history(db)? {
+                return Ok(None);
+            }
             let mut key = JsString::from("composerData:");
             key.push_str(&id_text);
-            Ok(json_text(db, &key).and_then(|j| conversation(roots, db, &p, &id_text, &j, None)))
+            match json_text(db, &key)? {
+                Some(j) => conversation(roots, db, &p, &id_text, &j, None),
+                None => Ok(None),
+            }
         }) {
-            return Ok(Some(c));
+            Ok(Some(c)) => return Ok(Some(c)),
+            Ok(None) => {}
+            Err(error) => unread = Some(error),
         }
     }
-    Ok(None)
+    unread.map_or(Ok(None), Err)
 }
 
 #[cfg(test)]

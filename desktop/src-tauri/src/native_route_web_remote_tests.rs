@@ -39,6 +39,7 @@ fn session(claims: &Value) -> AdmittedSession {
         issued_at_ms: 0,
         expires_at_ms: i64::MAX,
         source_version: claims["sourceVersion"].as_str().map(str::to_owned),
+        account_subject: None,
     }
 }
 

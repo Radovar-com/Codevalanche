@@ -68,6 +68,9 @@ impl Fixture {
         for dir in [&profile, &storage, &home] {
             std::fs::create_dir_all(dir).unwrap();
         }
+        // The app gets both without the `\\?\` of `canonicalize`, and refuses a profile spelled
+        // another way than on disk. A project's folder keeps it, as in the app.
+        let (profile, home) = (dunce::canonicalize(profile).unwrap(), dunce::canonicalize(home).unwrap());
         let ctx = ProjectsContext {
             storage_root: storage.clone(),
             profile_dir: profile.clone(),
@@ -132,6 +135,7 @@ fn send_body_as(
         issued_at_ms: 0,
         expires_at_ms,
         source_version: None,
+        account_subject: None,
     };
     let method = ::http::Method::from_bytes(method.as_bytes()).unwrap();
     let uri: ::http::Uri = target.parse().unwrap();

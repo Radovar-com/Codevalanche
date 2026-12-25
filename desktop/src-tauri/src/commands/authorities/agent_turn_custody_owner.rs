@@ -170,12 +170,16 @@ mod tests {
     }
     #[test]
     fn an_exited_process_is_proved_gone_without_reusing_its_pid_as_authority() {
+        // The child is a copy of this test that only waits to be killed.
+        if std::env::var_os(BIRTH_CHILD).is_some() {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+            return;
+        }
+        let test = std::thread::current().name().expect("libtest names each test thread").to_owned();
         let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "agent_turn_custody::owner::tests::birth_child",
-                "--ignored",
-            ])
+            .args(["--exact", &test])
+            .env(BIRTH_CHILD, "1")
+            .stdout(std::process::Stdio::null())
             .spawn()
             .unwrap();
         let identity = CustodyOwner::observe(child.id()).unwrap();
@@ -184,9 +188,5 @@ mod tests {
         let _ = child.wait();
         assert!(!identity.is_current().unwrap());
     }
-    #[test]
-    #[ignore = "owned subprocess fixture"]
-    fn birth_child() {
-        std::thread::sleep(std::time::Duration::from_secs(30));
-    }
+    const BIRTH_CHILD: &str = "CODEVALANCHE_TEST_BIRTH_CHILD";
 }

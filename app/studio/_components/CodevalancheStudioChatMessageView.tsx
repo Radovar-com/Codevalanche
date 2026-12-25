@@ -64,7 +64,7 @@ export function CodevalancheStudioUserMessageText({ body, direction = "auto", ch
       {typeof body === "string" ? <CodevalancheConversationLinkedText text={body} /> : body}
     </p>
     {foldable ? <Button variant="ghost" size="xs" type="button" aria-expanded={expanded} aria-controls={textId}
-      data-testid="studio-user-message-fold-toggle" className="-ms-2 mt-1 text-[var(--cv-fg-muted)]" onClick={() => setExpandedBody(expanded || typeof body !== "string" ? null : body)}>
+      data-testid="studio-user-message-fold-toggle" className="-ms-2 mt-1 text-[var(--cv-fg)]" onClick={() => setExpandedBody(expanded || typeof body !== "string" ? null : body)}>
       {studioT(expanded ? "studio.core.showLess" : "studio.core.showMore")}
     </Button> : null}
     {children}
@@ -80,10 +80,14 @@ export function CodevalancheStudioChatMessageView(input: {
   rootRef?: Ref<HTMLElement>
   terminalVerdict?: string | null
   runStatus?: string
+  /** The run that wrote this answer, for a link to that attempt. */
+  runId?: string | null
   forkDividerLabel?: string | null
   handoffDivider?: (AgentHandoffMarker & { label: string; stateLabel?: string | null }) | null
   literalText?: string
   streaming?: boolean
+  /** The answer being written has nothing on screen yet: it takes no room (Maintainer, 23 Dec 2026). */
+  awaiting?: boolean
   children?: ReactNode
 }) {
   const isUser = input.role === "user"
@@ -96,7 +100,8 @@ export function CodevalancheStudioChatMessageView(input: {
   // on the saved message instead of 151 px off over 240 px placeholders. The
   // clip margin keeps shadows and focus rings that reach past the message's
   // edge, and the hover action bar that sits in the 24px gap under it (§5b.2);
-  // Chromium takes only a plain length there, not a calc() token.
+  // Chromium takes only a plain length there, not a calc() token. WebKitGTK
+  // (Linux) has no clip margin and would cut that bar off, so nothing is skipped there.
   const rootRef = input.rootRef
   const streaming = Boolean(input.streaming)
   const attachRoot = useCallback((node: HTMLElement | null) => {
@@ -106,10 +111,10 @@ export function CodevalancheStudioChatMessageView(input: {
     if (streaming) { node.removeAttribute("data-cv"); return }
     requestAnimationFrame(() => requestAnimationFrame(() => { if (node.isConnected) node.setAttribute("data-cv", "on") }))
   }, [rootRef, streaming])
-  return <article ref={attachRoot} id={input.anchorId} className={streaming ? "group/message scroll-mt-[calc(var(--cv-space-8)*3)]" : "group/message scroll-mt-[calc(var(--cv-space-8)*3)] [contain-intrinsic-size:auto_240px] [&[data-cv=on]]:[content-visibility:auto] [overflow-clip-margin:28px]"}
-    data-testid={`studio-chat-message-${input.role}`} data-message-id={input.messageId}
+  return <article ref={attachRoot} id={input.anchorId} className={streaming ? "group/message scroll-mt-[calc(var(--cv-space-8)*3)]" : "group/message scroll-mt-[calc(var(--cv-space-8)*3)] [contain-intrinsic-size:auto_240px] supports-[overflow-clip-margin:28px]:[&[data-cv=on]]:[content-visibility:auto] [overflow-clip-margin:28px]"}
+    data-testid={`studio-chat-message-${input.role}`} data-message-id={input.messageId} data-message-run-id={isUser ? undefined : input.runId || undefined}
     data-voice-reply-id={isUser ? undefined : input.voiceReplyId ?? undefined}
-    data-chat-speaker={input.role}
+    data-chat-speaker={input.role} data-chat-awaiting={input.awaiting ? "" : undefined}
     data-terminal-verdict={input.terminalVerdict ?? undefined} data-run-status={input.runStatus}>
     {input.forkDividerLabel ? <div role="separator" aria-label={input.forkDividerLabel} data-testid="studio-chat-fork-divider"
       className="mb-4 flex items-center gap-3 text-platform-caption font-medium text-[var(--cv-fg-muted)]">

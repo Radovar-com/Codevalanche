@@ -236,7 +236,14 @@ impl ExtensionHandler for SessionRead {
             return Err("state_changed");
         }
         let id = request_id(request.headers);
-        let mut response = no_store(200, &session_projection(&verified.claims, &id));
+        let mut body = session_projection(&verified.claims, &id);
+        if let Some(sole) = super::local_profile::sole_local_identity(&self.0, &request.session.tenant_id) {
+            body["session"]["soleLocalIdentity"] = json!(sole);
+        }
+        if let Some(said) = super::local_profile::guest_projects(&self.0, &request.session.tenant_id) {
+            body["session"]["guestProjects"] = json!(said);
+        }
+        let mut response = no_store(200, &body);
         response.headers.push(("x-request-id".into(), id));
         Ok(response)
     }
@@ -246,7 +253,7 @@ impl ExtensionHandler for SessionRead {
 /// identity, LocalDev entitlements, no enterprise requirement.
 pub fn session_projection(claims: &serde_json::Map<String, Value>, request_id: &str) -> Value {
     let field = |key: &str| claims.get(key).cloned().filter(|value| !value.is_null()).unwrap_or(Value::Null);
-    json!({
+    let mut body = json!({
         "ok": true,
         "session": {
             "tenantId": claims.get("tenantId"),
@@ -265,7 +272,13 @@ pub fn session_projection(claims: &serde_json::Map<String, Value>, request_id: &
             "identityAdapter": "desktop-cookie",
             "enterpriseRequired": false,
         }
-    })
+    });
+    // The account itself, when its session opens the local projects.
+    if let Some(subject) = claims.get(super::local_profile::ACCOUNT_SUBJECT).and_then(Value::as_str) {
+        body["session"]["accountUserId"] = json!(subject);
+        body["session"]["accountTenantId"] = json!(super::store::account_tenant_id(subject));
+    }
+    body
 }
 
 /// `resolveRequestId`; the same id the envelope puts on the answer, so a
@@ -327,7 +340,7 @@ impl ExtensionHandler for SignOut {
         if let (true, Some(custody), Some(reference)) =
             (online, &authority.custody, session.source_version.as_deref().filter(|reference| !reference.is_empty()))
         {
-            custody.sign_out(reference, &session.user_id);
+            custody.sign_out(reference, session.account_subject());
         }
         let now_ms = cookies::now_ms() as i64;
         let revoked = authority.store.revoke_jti(&session.user_id, &session.jti, session.expires_at_ms, now_ms);

@@ -32,6 +32,297 @@ include!("native_account_1126_tests.rs");
 #[path = "production_backend_1126_tests.rs"]
 mod production_backend_1126;
 
+mod private_refresh_profiles {
+use super::*;
+use crate::commands::authorities::{
+    account_auth::{AccountAuthAuthorityImpl, AccountAuthBackend, AccountAuthConfig},
+    account_auth_backend::{
+        self as backend, native_client::NativeOidcBrokerClient, BrokerConfiguration,
+        CredentialVault, OidcBrokerClient, PendingSignOut, ProductionAccountAuthBackend, StoredCredential,
+    },
+};
+use crate::fn7_auth::custody::{AccountService, ServiceConfig, ServiceRequest, ServiceResponse, SupabaseCustody};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+use std::sync::{Condvar, Mutex};
+use codevalanche_desktop_host_domain::auth::{OidcHttpRequest, OidcHttpResponse, OidcFailure, OidcTransport};
+use std::time::{Duration, Instant};
+
+fn reference(second: bool) -> String { format!("acct_{}", if second { "B" } else { "A" }.repeat(43)) }
+
+#[derive(Default)]
+struct Vault {
+    accounts: Mutex<HashMap<String, StoredCredential>>,
+    active: Mutex<Option<String>>,
+    pending: Mutex<Option<PendingSignOut>>,
+}
+impl CredentialVault for Vault {
+    fn list(&self) -> Result<Value, String> {
+        Ok(json!({"ok": true, "activeAccountRef": self.active.lock().unwrap().clone(), "accounts": self.accounts.lock().unwrap().keys().map(|key| json!({"accountRef": key})).collect::<Vec<_>>() }))
+    }
+    fn save(&self, payload: &Value) -> Result<(), String> {
+        let snapshot = payload["identitySnapshot"].clone();
+        let account_ref = reference(snapshot["sub"] == "fixture-b");
+        self.accounts.lock().unwrap().insert(account_ref.clone(), StoredCredential {
+            account_ref: account_ref.clone(), refresh_token: payload["refreshToken"].as_str().unwrap().into(),
+            id_token: payload["idToken"].as_str().filter(|value| !value.is_empty()).map(str::to_owned),
+            identity_snapshot: snapshot, last_online_auth_at: payload["lastOnlineAuthAt"].as_str().map(str::to_owned),
+        });
+        *self.active.lock().unwrap() = Some(account_ref);
+        Ok(())
+    }
+    fn load(&self) -> Result<StoredCredential, String> {
+        let active = self.active.lock().unwrap().clone().ok_or(backend::VAULT_NOTHING_STORED)?;
+        self.accounts.lock().unwrap().get(&active).cloned().ok_or(backend::VAULT_NOTHING_STORED.into())
+    }
+    fn clear(&self) -> Result<(), String> {
+        if let Some(active) = self.active.lock().unwrap().take() { self.accounts.lock().unwrap().remove(&active); }
+        Ok(())
+    }
+    fn select(&self, account_ref: &str) -> Result<(), String> {
+        if !self.accounts.lock().unwrap().contains_key(account_ref) { return Err("account_not_found".into()); }
+        *self.active.lock().unwrap() = Some(account_ref.into()); Ok(())
+    }
+    fn load_sign_out_pending(&self) -> Result<Option<PendingSignOut>, String> { Ok(self.pending.lock().unwrap().clone()) }
+    fn save_sign_out_pending(&self, value: &PendingSignOut) -> Result<(), String> { *self.pending.lock().unwrap() = Some(value.clone()); Ok(()) }
+    fn clear_sign_out_pending(&self) -> Result<(), String> { *self.pending.lock().unwrap() = None; Ok(()) }
+}
+struct NoCallback;
+impl backend::CallbackFactory for NoCallback {
+    fn bind(&self, _: Option<u16>) -> Result<Box<dyn backend::CallbackSession>, String> {
+        panic!("no callback is allowed in a restore")
+    }
+}
+
+struct ScriptedProvider(Arc<Mutex<Option<Value>>>);
+impl OidcTransport for ScriptedProvider {
+    fn send(&self, request: OidcHttpRequest<'_>) -> Result<OidcHttpResponse, OidcFailure> {
+        let reply = if request.method == "GET" {
+            json!({
+                "issuer": "https://accounts.example.test/realm",
+                "authorization_endpoint": "https://accounts.example.test/authorize",
+                "token_endpoint": "https://accounts.example.test/token",
+                "jwks_uri": "https://accounts.example.test/jwks"
+            })
+        } else {
+            assert_eq!(request.method, "POST");
+            self.0.lock().unwrap().take().expect("unexpected renewal")
+        };
+        Ok(OidcHttpResponse { status: 200, body: serde_json::to_vec(&reply).unwrap() })
+    }
+}
+#[derive(Default)]
+struct Gate {
+    state: Mutex<(bool, bool)>,
+    wake: Condvar,
+}
+impl Gate {
+    fn block(&self) {
+        let mut state = self.state.lock().unwrap(); state.0 = true; self.wake.notify_all();
+        while !state.1 { state = self.wake.wait(state).unwrap(); }
+    }
+    fn wait_entered(&self) {
+        let (state, timed) = self.wake.wait_timeout_while(self.state.lock().unwrap(), Duration::from_secs(5), |state| !state.0).unwrap();
+        assert!(state.0 && !timed.timed_out(), "native account admission never reached its controlled remote boundary");
+    }
+    fn release(&self) { self.state.lock().unwrap().1 = true; self.wake.notify_all(); }
+}
+#[derive(Default)]
+struct TrustedService {
+    gate: Mutex<Option<Arc<Gate>>>,
+    display_name: Mutex<Option<&'static str>>,
+    revocations: AtomicUsize,
+}
+impl AccountService for TrustedService {
+    fn send(&self, request: &ServiceRequest<'_>) -> Result<ServiceResponse, ()> {
+        assert_eq!(request.apikey, "sb_publishable_fixture");
+        if request.method == "POST" {
+            assert_eq!(request.url, "https://accounts.invalid/auth/v1/logout?scope=local");
+            self.revocations.fetch_add(1, Ordering::SeqCst);
+            return Ok(ServiceResponse { status: 200, content_type: None, retry_after: None, body: vec![] });
+        }
+        assert_eq!((request.method, request.url), ("GET", "https://accounts.invalid/functions/v1/codevalanche-account"));
+        let gate = self.gate.lock().unwrap().take();
+        if let Some(gate) = gate { gate.block(); }
+        let subject = match request.bearer { "fixture-access-a" => "fixture-a", "fixture-access-b" => "fixture-b", _ => panic!("unrecognized fixture credential") };
+        let mut body = json!({"sub": subject, "session_id": format!("session-{subject}"), "email": "fixture@example.invalid", "email_verified": true});
+        if let Some(name) = *self.display_name.lock().unwrap() { body["display_name"] = json!(name); }
+        Ok(ServiceResponse { status: 200, content_type: None, retry_after: None, body: body.to_string().into_bytes() })
+    }
+}
+struct Fixture {
+    profile: Profile,
+    service: Arc<TrustedService>,
+    next: Arc<Mutex<Option<Value>>>,
+    authority: Arc<AccountAuthority>,
+    custody: Arc<SupabaseCustody>,
+    client: Arc<NativeOidcBrokerClient>,
+    jar: Arc<SessionCookieJar>,
+    vault: Arc<Vault>,
+    configuration: BrokerConfiguration,
+}
+impl Fixture {
+    fn new() -> Self {
+        let profile = Profile::new();
+        let next = Arc::new(Mutex::new(None));
+        let mut values = profile.values();
+        for (key, value) in [("NODE_ENV", "test"), ("CODEVALANCHE_ACCOUNTS_ENABLED", "1"), ("CODEVALANCHE_ACCOUNTS_BACKEND", "supabase"), ("CODEVALANCHE_OIDC_CLIENT_ID", "desktop"), ("CODEVALANCHE_OIDC_SCOPES", "openid profile email offline_access"), ("CODEVALANCHE_SUPABASE_URL", "https://accounts.invalid/"), ("CODEVALANCHE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_fixture")] { values.insert(key.into(), value.into()); }
+        values.insert("CODEVALANCHE_OIDC_ISSUER_URL".into(), "https://accounts.example.test/realm".into());
+        let service = Arc::new(TrustedService::default());
+        let custody = SupabaseCustody::new(ServiceConfig::from_values(&values), service.clone(), crate::fn7_auth::custody::system_clock(), Arc::new(|job| job()));
+        let broker = NativeBroker::with_custody(resolve_public_configuration(&values, None, false), Box::new(ScriptedProvider(next.clone())), true, Some(custody.clone()));
+        let refs = values.iter().map(|(k,v)| (k.as_str(),v.as_str())).collect();
+        let authority = Arc::new(AccountAuthority::from_values(&refs, Arc::new(|| true)).unwrap().with_broker(broker).with_custody(Some(custody.clone())));
+        let jar = Arc::new(SessionCookieJar::new(JarAuthority::Accounts));
+        let (configuration, client) = NativeOidcBrokerClient::connect(authority.clone(), String::new(), LAUNCH.into(), ADMISSION.into(), jar.clone()).unwrap();
+        let vault = Arc::new(Vault::default());
+        Self { profile, service, next, authority, custody, client, jar, configuration, vault }
+    }
+    fn backend(&self) -> Arc<ProductionAccountAuthBackend> {
+        Arc::new(ProductionAccountAuthBackend::new(self.configuration.clone(), self.client.clone(),
+            self.vault.clone(), Arc::new(NoCallback), Arc::new(|_| panic!("no browser"))))
+    }
+    fn refresh_as(&self, second: bool) {
+        let mut reply = self.next.lock().unwrap();
+        assert!(reply.is_none());
+        *reply = Some(json!({
+            "access_token": if second { "fixture-access-b" } else { "fixture-access-a" },
+            "refresh_token": if second { "fixture-rotated-b" } else { "fixture-rotated-a" },
+            "expires_in": 300
+        }));
+    }
+    fn seed(&self) {
+        let claims = json!({"sub":"fixture-a","nonce":"sample","name":"Ada"});
+        let token = format!("fixture.{}.sample", URL_SAFE_NO_PAD.encode(claims.to_string()));
+        self.custody.remember_tokens(Some(&token), Some("fixture-access-a"), &json!(300));
+        let admission = self.client.admit_interactive(&token, "sample").unwrap();
+        self.client.establish_session(&admission.grant_code).unwrap();
+        assert_eq!(self.current_user().as_deref(), Some("fixture-a"));
+        let mut snapshot = admission.user;
+        snapshot["sub"] = json!("fixture-a");
+        self.vault.save(&json!({
+            "identitySnapshot":snapshot, "lastOnlineAuthAt":snapshot["offlineSealedAt"],
+            "idToken":token, "refreshToken":"fixture-refresh-a"
+        })).unwrap();
+    }
+    fn current_user(&self) -> Option<String> { let cookie = self.jar.current(cookies::now_ms())?; self.authority.store.verify(&cookie, now())?.claims["userId"].as_str().map(str::to_owned) }
+}
+fn restore_for_periodic_refresh(fixture: &Fixture) -> (
+    Arc<ProductionAccountAuthBackend>, AccountAuthAuthorityImpl, std::sync::mpsc::Receiver<Value>,
+) {
+    fixture.seed();
+    fixture.client.destroy_session().unwrap();
+    fixture.refresh_as(false);
+    let backend = fixture.backend();
+    let (send, receive) = std::sync::mpsc::channel();
+    let mut config = AccountAuthConfig::with_backend(
+        backend.clone(), Arc::new(move |frame| { let _ = send.send(frame); }),
+    );
+    config.binding.user_data_path = fixture.profile.user_data().display().to_string();
+    let authority = AccountAuthAuthorityImpl::new(config);
+    authority.restore_at_boot();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let frame = receive.recv_timeout(deadline.saturating_duration_since(Instant::now())).unwrap();
+        if frame["phase"] == "success" && frame["offline"].is_null() { break; }
+    }
+    (backend, authority, receive)
+}
+
+#[test]
+fn a_late_periodic_refusal_cannot_replace_the_guest_choice() {
+    let fixture = Fixture::new();
+    let (backend, authority, _receive) = restore_for_periodic_refresh(&fixture);
+    fixture.refresh_as(true);
+    let gate = Arc::new(Gate::default());
+    *fixture.service.gate.lock().unwrap() = Some(gate.clone());
+    let worker = std::thread::spawn(move || backend.poll_synthetic_renewal(Some(u64::MAX)));
+    gate.wait_entered();
+    let guest = authority.invoke("accountAuth.skip", &Value::Null);
+    gate.release();
+    assert!(worker.join().unwrap());
+    assert_eq!(guest["ok"], true);
+    let state = authority.invoke("accountAuth.getState", &Value::Null)["state"].clone();
+    assert_eq!(state["mode"], "skip");
+    assert_ne!(state["phase"], "error");
+    assert!(fixture.vault.load().is_ok());
+}
+
+#[test]
+fn lost_confirmation_renews_early_and_only_a_final_refusal_ends_the_identity() {
+    let fixture = Fixture::new();
+    let (backend, authority, receive) = restore_for_periodic_refresh(&fixture);
+    let forget = || {
+        let cookie = fixture.jar.current(cookies::now_ms()).unwrap();
+        let verified = fixture.authority.store.verify(&cookie, now()).unwrap();
+        fixture.custody.forget(verified.claims["sourceVersion"].as_str().unwrap());
+    };
+    assert!(!backend.poll_synthetic_renewal(None));
+    forget();
+    fixture.refresh_as(false);
+    assert!(backend.poll_synthetic_renewal(None));
+    assert!(!backend.poll_synthetic_renewal(None));
+    assert_eq!(fixture.current_user().as_deref(), Some("fixture-a"));
+    fixture.refresh_as(true);
+    forget();
+    assert!(backend.poll_synthetic_renewal(None));
+    let state = authority.invoke("accountAuth.getState", &Value::Null)["state"].clone();
+    assert_eq!(state["phase"], "error");
+    assert_eq!(state["mode"], "restore");
+    assert_eq!(state["errorCode"], "subject_mismatch");
+    assert!(state["user"].is_null());
+    assert!(fixture.vault.load().is_err());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let frame = receive.recv_timeout(deadline.saturating_duration_since(Instant::now())).unwrap();
+        if frame["phase"] == "error" {
+            assert_eq!(frame, state);
+            break;
+        }
+    }
+}
+
+#[test]
+fn reference_refresh_preserves_only_the_verified_display_profile() {
+    for (changed, fresh) in [(false, None), (true, None), (false, Some("Alex"))] {
+        let fixture = Fixture::new();
+        let claims = json!({"sub":"fixture-a", "nonce":"sample", "name":"Ada",
+            "picture":"https://example.test/avatar.png"});
+        let token = format!("fixture.{}.sample", URL_SAFE_NO_PAD.encode(claims.to_string()));
+        fixture.custody.remember_tokens(Some(&token), Some("fixture-access-a"), &json!(300));
+        let mut snapshot = fixture.client.admit_interactive(&token, "sample").unwrap().user;
+        snapshot["sub"] = json!("fixture-a");
+        let checkpoint = snapshot["offlineSealedAt"].clone();
+        if changed { snapshot["displayName"] = json!("Changed"); }
+        fixture.vault.save(&json!({
+            "identitySnapshot":snapshot, "lastOnlineAuthAt":checkpoint,
+            "idToken":token, "refreshToken":"fixture-refresh-a"
+        })).unwrap();
+        *fixture.service.display_name.lock().unwrap() = fresh;
+        fixture.refresh_as(false);
+        let user = fixture.backend().restore_session().unwrap().unwrap();
+        let cookie = fixture.jar.current(cookies::now_ms()).unwrap();
+        let verified = fixture.authority.store.verify(&cookie, now()).unwrap();
+        let saved = fixture.vault.load().unwrap();
+        let avatar = if changed { Value::Null } else { json!("https://example.test/avatar.png") };
+        assert_eq!(user["avatarUrl"], avatar);
+        assert_eq!(verified.claims["avatarUrl"], avatar);
+        assert_eq!(saved.identity_snapshot["avatarUrl"], avatar);
+        if changed {
+            assert_ne!(user["displayName"], "Changed");
+        } else {
+            let expected = fresh.unwrap_or("Ada");
+            assert_eq!(user["displayName"], expected);
+            assert_eq!(verified.claims["displayName"], expected);
+            assert_eq!(saved.identity_snapshot["displayName"], expected);
+        }
+        let offline = fixture.client.admit_offline(
+            &saved.identity_snapshot, saved.last_online_auth_at.as_deref().unwrap(),
+        ).unwrap();
+        assert_eq!(offline.user["avatarUrl"], avatar);
+    }
+}
+}
+
 struct Profile {
     root: tempfile::TempDir,
     kernel: std::path::PathBuf,
@@ -506,18 +797,28 @@ impl Drop for Idp {
     }
 }
 
-fn client_with(profile: &Profile, idp: &Idp, supabase: bool) -> (Arc<crate::commands::authorities::account_auth_backend::native_client::NativeOidcBrokerClient>, Arc<SessionCookieJar>, Arc<AccountAuthority>) {
+fn client_with(profile: &Profile, idp: &Idp, supabase: bool) -> TestClient {
+    client_starting_at(profile, idp, supabase, None)
+}
+
+type TestClient = (Arc<crate::commands::authorities::account_auth_backend::native_client::NativeOidcBrokerClient>, Arc<SessionCookieJar>, Arc<AccountAuthority>);
+
+fn client_starting_at(profile: &Profile, idp: &Idp, supabase: bool, start: Option<&str>) -> TestClient {
     let mut values = profile.values();
     values.insert("NODE_ENV".into(), "test".into());
     if supabase {
         values.insert("CODEVALANCHE_ACCOUNTS_BACKEND".into(), "supabase".into());
     }
-    let env = HashMap::from([
+    let mut env = HashMap::from([
         ("CODEVALANCHE_ACCOUNTS_ENABLED".to_owned(), "1".to_owned()),
         ("CODEVALANCHE_OIDC_ISSUER_URL".to_owned(), idp.issuer.clone()),
         ("CODEVALANCHE_OIDC_CLIENT_ID".to_owned(), "desktop".to_owned()),
         ("CODEVALANCHE_OIDC_SCOPES".to_owned(), "openid email offline_access".to_owned()),
     ]);
+    if let Some(start) = start {
+        env.insert("CODEVALANCHE_OIDC_START_URL".to_owned(), start.to_owned());
+        env.insert("CODEVALANCHE_OIDC_REGISTRATION_PATH".to_owned(), "/oauth/authorize".to_owned());
+    }
     let configuration = resolve_public_configuration(&env, None, false);
     let broker = NativeBroker::with(configuration, Box::new(GovernedTransport::plain_loopback_for_tests()), supabase);
     let refs: HashMap<&str, &str> = values.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
@@ -702,4 +1003,63 @@ fn account_requests_name_the_app_version_and_nothing_else() {
     assert_eq!(client_user_agent(Some("1.1.78
 X-Evil: 1")), format!("Codevalanche-Desktop/unknown ({system})"));
     assert_eq!(client_user_agent(Some("")), format!("Codevalanche-Desktop/unknown ({system})"));
+}
+
+/// One address of another class in the answer used to refuse the whole host:
+/// nobody on an IPv6-only network or behind a VPN app that answers names from
+/// 198.18.0.0/15 could sign in.
+#[test]
+fn the_account_door_keeps_the_addresses_it_can_use() {
+    use super::broker::admitted;
+    let kept = |host: &str, ips: &[&str]| {
+        let addresses: Vec<std::net::SocketAddr> = ips.iter().map(|ip| std::net::SocketAddr::new(ip.parse().unwrap(), 443)).collect();
+        admitted(host, &addresses).iter().map(|address| address.ip().to_string()).collect::<Vec<_>>()
+    };
+    let host = "project.supabase.co";
+    assert_eq!(kept(host, &["104.18.38.10", "64:ff9b::6812:260a"]), ["104.18.38.10", "64:ff9b::6812:260a"]);
+    assert_eq!(kept(host, &["198.18.0.7"]), ["198.18.0.7"]);
+    assert_eq!(kept(host, &["10.0.0.1", "104.18.38.10"]), ["104.18.38.10"]);
+    for private in ["127.0.0.1", "10.0.0.1", "192.168.1.1", "169.254.169.254", "::1", "fd00::1", "64:ff9b::a00:1", "64:ff9b::7f00:1"] {
+        assert!(kept(host, &[private]).is_empty(), "{private}");
+    }
+    assert_eq!(kept("localhost", &["127.0.0.1", "104.18.38.10"]), ["127.0.0.1"]);
+}
+
+/// The app opens the site's start page for a sign-in and for a new account: the
+/// page then shows the right form at once and says what is being connected. The
+/// request it carries is the one the provider would have received.
+#[test]
+fn the_shipped_configuration_opens_the_start_page_with_the_whole_request() {
+    use crate::commands::authorities::account_auth_backend::OidcBrokerClient;
+    let shipped: Value = serde_json::from_str(include_str!(
+        "../../../../../lib/desktop/runtime-shared/creator-desktop-auth-config.json"
+    ))
+    .unwrap();
+    let start = shipped["oidc"]["startUrl"].as_str().unwrap();
+    assert_eq!(start, "https://codevalanche.com/account/start/");
+    let profile = Profile::new();
+    let idp = Idp::start();
+    let redirect = "http://127.0.0.1:43121/codevalanche/oidc/callback";
+    let keys = |url: &str| {
+        let mut keys: Vec<String> = url::Url::parse(url).unwrap().query_pairs().map(|(key, _)| key.into_owned()).collect();
+        keys.sort();
+        keys
+    };
+    let (direct, _, _) = client_with(&profile, &idp, false);
+    let direct = direct.begin("signin", redirect).unwrap();
+    assert!(direct.url.starts_with(&idp.issuer), "without a start page the provider opens: {}", direct.url);
+    let (client, _, _) = client_starting_at(&profile, &idp, false, Some(start));
+    for mode in ["signin", "signup"] {
+        let plan = client.begin(mode, redirect).unwrap();
+        let url = url::Url::parse(&plan.url).unwrap();
+        assert_eq!(format!("{}{}", url.origin().ascii_serialization(), url.path()), start);
+        let query: HashMap<_, _> = url.query_pairs().into_owned().collect();
+        assert_eq!((query["start"].as_str(), query["state"].as_str()), (mode, plan.state.as_str()));
+        assert_eq!((query["redirect_uri"].as_str(), query["code_challenge_method"].as_str()), (redirect, "S256"));
+        assert!(!plan.url.contains(&plan.code_verifier), "the verifier never leaves the app");
+        let mut expected = keys(&direct.url);
+        expected.push("start".into());
+        expected.sort();
+        assert_eq!(keys(&plan.url), expected);
+    }
 }

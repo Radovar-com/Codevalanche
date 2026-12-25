@@ -23,7 +23,7 @@ import { readExactSerializableRecordOrNull as readExactSerializableRecord } from
  * Renderer-safe: types, constants and pure predicates only.
  */
 
-type CodevalancheDesktopHostNotificationEvent = "approval" | "finished" | "failure"
+type CodevalancheDesktopHostNotificationEvent = "approval" | "question" | "finished" | "failure"
 
 export type CodevalancheDesktopHostNotificationPublishRequest = {
   readonly event: CodevalancheDesktopHostNotificationEvent
@@ -109,7 +109,7 @@ const MAX_WORKSPACE_IDENTITY_LENGTH = 160
 const MAX_WORKSPACE_NAME_REQUEST_LENGTH = 256
 const MAX_HREF_LENGTH = 2_048
 
-const NOTIFICATION_EVENTS: ReadonlySet<string> = new Set(["approval", "finished", "failure"])
+const NOTIFICATION_EVENTS: ReadonlySet<string> = new Set(["approval", "question", "finished", "failure"])
 const NOTIFICATION_ERRORS: ReadonlySet<string> = new Set([
   "unauthorized_sender",
   "activity_notification_request_invalid",

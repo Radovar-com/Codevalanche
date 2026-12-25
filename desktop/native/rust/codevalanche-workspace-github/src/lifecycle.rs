@@ -1,4 +1,5 @@
 use super::*;
+use codevalanche_projects::git::{ignored_in_the_way, IGNORED_IN_THE_WAY};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 #[path = "lifecycle_recovery.rs"]
@@ -141,6 +142,7 @@ pub(crate) fn publish(
         .map_err(|_| GithubError::request("github_lifecycle_branch_invalid"))?;
     let mut receipt = json!({"receiptVersion":1,"warnings":[],"authority":{"scope":"workspace.edit","approved":true,"tenantId":ctx.projects.tenant_id,"userId":ctx.projects.owner_id,"workspaceId":m["id"],"requestId":uuid::Uuid::new_v4().to_string(),"reviewed":null},"repository":null,"branch":{"mode":mode,"name":branch,"previous":previous},"commit":null,"push":null,"pullRequest":null,"rollback":{"status":"not_needed","localRestoration":"not_needed","remoteDisposition":"not_published","actions":[],"errors":[]}});
     let mut local: Option<LocalMutation> = None;
+    let mut in_the_way = Vec::new();
     let mut template = Value::Null;
     let mut pushed = false;
     let mut create_invoked = false;
@@ -154,7 +156,7 @@ pub(crate) fn publish(
             return Err(GithubError::request("github_lifecycle_nothing_staged"));
         }
         let mut create = body.clone();
-        template = transport::fill_template(&root, &mut create)?;
+        template = crate::pull_request_template::fill_template(&root, &mut create)?;
         let reviewed_patch = patch(ctx, req, &root)?;
         receipt["authority"]["reviewed"] =
             json!({"statusToken":initial["statusToken"],"stagedDigest":digest(&reviewed_patch)});
@@ -246,7 +248,10 @@ pub(crate) fn publish(
             let journal = local.as_mut().unwrap();
             journal.identity.verify(ctx, req, m, &root)?;
             journal.switch_attempted = true;
-            transport::switch_branch(ctx, req, &root, &branch, &journal.switch_marker)?;
+            transport::switch_branch(ctx, req, &root, &branch, &journal.switch_marker).map_err(|error| {
+                in_the_way = ignored_in_the_way(&root, &format!("refs/heads/{branch}"));
+                if in_the_way.is_empty() { error } else { GithubError::new(IGNORED_IN_THE_WAY, IGNORED_IN_THE_WAY) }
+            })?;
         }
         let observed_head = raw(ctx, req, &root, &["rev-parse", "--verify", "HEAD"])?;
         if observed_head.trim() != start_head {
@@ -269,7 +274,7 @@ pub(crate) fn publish(
         // An attached branch may carry a different template. Never publish
         // text the user did not review after the checkout changed.
         let mut destination = body.clone();
-        let observed = transport::fill_template(&root, &mut destination)?;
+        let observed = crate::pull_request_template::fill_template(&root, &mut destination)?;
         same_token(&template, &observed)?;
         same_token(&create["body"], &destination["body"])?;
         local.as_mut().unwrap().commit_attempted = true;
@@ -419,13 +424,15 @@ pub(crate) fn publish(
             | "repository_mismatch"
             | "remote_conflict"
             | "pull_request_template_unreadable"
-            | "status_stale" => 409,
+            | "status_stale"
+            | IGNORED_IN_THE_WAY => 409,
             _ => 502,
         };
-        return Ok(Response::json(
-            status,
-            json!({"ok":false,"code":error.code,"error":lifecycle_message(&error),"receipt":receipt}),
-        ));
+        let mut answer = json!({"ok":false,"code":error.code,"error":lifecycle_message(&error),"receipt":receipt});
+        if !in_the_way.is_empty() {
+            answer["files"] = json!(in_the_way);
+        }
+        return Ok(Response::json(status, answer));
     }
     Ok(Response::json(
         201,
@@ -652,7 +659,7 @@ pub(crate) fn generate(
         prompt.push_str("\n(The diff was truncated for length.)")
     }
     let mut template = json!({});
-    let source_template = transport::fill_template(&root, &mut template)?;
+    let source_template = crate::pull_request_template::fill_template(&root, &mut template)?;
     if let Some(template) = template["body"].as_str().filter(|s| !s.is_empty()) {
         let id = uuid::Uuid::new_v4().simple().to_string();
         prompt.push_str(&format!("\n\nThe repository's pull request template; fill in its sections rather than replacing them:\n{}",codevalanche_github::task::envelope("the repository's pull request template file",template.trim(),&id[..16])?))

@@ -29,7 +29,7 @@ async function fixture(t: any) {
       localStorage.setItem('codevalanche-studio:archived-projects:v1', JSON.stringify({old: 1}));
       // MENIURI-24n (T1): the chats "Archive project" archived come back with it.
       localStorage.setItem('codevalanche-studio:archived-project-chats:v1', JSON.stringify({old: ['c1', 'c2']}));
-      window.__patches=[];window.fetch=async(url,init)=>{if(init?.method==='PATCH')window.__patches.push([String(url),JSON.parse(String(init.body))]);return new Response(JSON.stringify({ok:true}),{status:200,headers:{'content-type':'application/json'}})};
+      window.__patches=[];window.fetch=async(url,init)=>{if(init?.method==='PATCH')window.__patches.push([String(url),JSON.parse(String(init.body))]);return new Response(JSON.stringify(init?.method==='PATCH'?{ok:true}:{ok:true,conversations:['c1','c2','c3'].map(id=>({id,archived:true,deletedAt:null}))}),{status:200,headers:{'content-type':'application/json'}})};
       const base=[
         {id:'plain',name:'Plain',favorite:false,conversationCount:1,lastActivityAt:null},
         {id:'coord',name:'Coordinated',favorite:false,conversationCount:2,lastActivityAt:null,coordinator:true},
@@ -74,5 +74,21 @@ test("board: With coordinator and Archived filters; Bring back returns the proje
   assert.deepEqual((await names(page)).sort(), ["Coordinated", "Old shop", "Plain"])
   // With nothing archived, the Archived chip is not offered any more.
   assert.equal(await page.getByRole("radio", { name: /Archived/ }).count(), 0)
+  assert.deepEqual(errors, [])
+})
+
+test("project filters hide empty choices but keep All and the selection when its last project leaves", async t => {
+  const { page, errors } = await fixture(t)
+  await page.getByTestId("board-projects").waitFor()
+  const filters = page.locator('[data-slot="chip-group"]').filter({ has: page.getByRole("radio", { name: /^All/ }) })
+  const choices = () => filters.getByRole("radio").allTextContents()
+  assert.deepEqual(await choices(), ["All2", "With coordinator1", "Archived1"])
+  await filters.getByRole("radio", { name: /^Archived/ }).click()
+  await page.getByTestId("board-project-unarchive").click()
+  await page.getByTestId("board-empty").waitFor()
+  assert.deepEqual(await choices(), ["All3", "With coordinator1", "Archived0"])
+  assert.equal(await filters.getByRole("radio", { checked: true }).textContent(), "Archived0")
+  await filters.getByRole("radio", { name: /^All/ }).click()
+  assert.deepEqual(await choices(), ["All3", "With coordinator1"])
   assert.deepEqual(errors, [])
 })

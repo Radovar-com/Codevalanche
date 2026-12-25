@@ -693,6 +693,8 @@ function loadCodevalancheDesktopSettingsVoiceSection(): {
     }
     if (specifier === "@/lib/codevalanche/voice/codevalancheVoiceTranscriptionContract.ts") return nodeRequire("../../lib/codevalanche/voice/codevalancheVoiceTranscriptionContract.ts")
     if (specifier === "@/lib/localization/codevalancheLocalizationRuntime") return { useCodevalancheLocalization: () => ({ resolution: { resolvedLocale: "en" } }) }
+    // The failure text of the shortcut recorder: a pure text table.
+    if (specifier === "@/lib/localization/codevalancheShortcutMessages") return nodeRequire("../../lib/localization/codevalancheShortcutMessages.ts")
     // 5 Dec 2026 (P18): the section asks the voice engine through the route client with a time limit.
     if (/(?:^|\/)lib\/client-runtime\/codevalancheRouteRequest(?:\.ts)?$/u.test(specifier)) return nodeRequire("../../lib/client-runtime/codevalancheRouteRequest.ts")
     // Linux 1.1.85.2: the section asks which platform it runs on (pure reader of the desktop marker).

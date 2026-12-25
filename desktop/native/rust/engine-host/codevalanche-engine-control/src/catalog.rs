@@ -62,6 +62,23 @@ impl CatalogEntry {
     }
 }
 
+/// A numbered GGUF file is only one part of a larger set. Download
+/// limits are applied separately by the discovery client.
+pub fn split_gguf_part(file: &str) -> Option<(&str, u32, u32)> {
+    let stem = file.get(..file.len().checked_sub(5)?)?;
+    if !file[stem.len()..].eq_ignore_ascii_case(".gguf") {
+        return None;
+    }
+    let (left, last) = stem.rsplit_once("-of-")?;
+    let (prefix, first) = left.rsplit_once('-')?;
+    let digits = |s: &str| s.len() == 5 && s.bytes().all(|b| b.is_ascii_digit());
+    if !digits(first) || !digits(last) {
+        return None;
+    }
+    let (index, count) = (first.parse().ok()?, last.parse().ok()?);
+    (index >= 1 && index <= count && count >= 2).then_some((prefix, index, count))
+}
+
 /// The name llama.cpp publishers give a model's multimodal projector: the word
 /// `mmproj` between separators (`mmproj-F16.gguf`, `gemma-4-26B-it-mmproj.gguf`),
 /// never inside another word (`mmproject.gguf` is a model file).

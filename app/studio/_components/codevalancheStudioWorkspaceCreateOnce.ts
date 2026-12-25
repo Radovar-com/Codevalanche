@@ -1,6 +1,16 @@
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
+const postWorkspace = (body: object) => requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces"), {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+  timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
+})
+
+/** Gives a moved project the folder the person showed; the engine compares the folder itself. */
+export const restoreCodevalancheStudioWorkspaceFolder = (body: { readonly name: string; readonly rootDir: string; readonly restoreWorkspaceId: string; readonly confirmFolder?: string }): Promise<Response> => postWorkspace(body)
+
 /**
  * Adding a project from a folder (28 Nov 2026, Ș3).
  *
@@ -19,12 +29,8 @@ export async function createCodevalancheStudioWorkspaceOnce(body: { readonly nam
   const key = `${body.rootDir ?? ""}\n${body.name}`
   const startRequestId = unansweredStarts.get(key) ?? `csr_${globalThis.crypto.randomUUID()}`
   unansweredStarts.set(key, startRequestId)
-  const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...body, startRequestId }),
-    timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
-  })
+  // Opening a folder that is a moved project's own folder opens that project; the engine knows it by the folder, not its name.
+  const response = await postWorkspace({ ...body, ...(body.rootDir ? { reopen: true } : {}), startRequestId })
   // An answer, a yes or a no, settles this start; only silence keeps its id.
   unansweredStarts.delete(key)
   return response

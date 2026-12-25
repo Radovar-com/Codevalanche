@@ -1,7 +1,7 @@
 use codevalanche_conversations::{
     attachments, conversations,
     messages::{self, AppendAuthority},
-    Context,
+    reactions, Context,
 };
 use codevalanche_projects::{registry, studio, ProjectsContext};
 use serde_json::{json, Value};
@@ -168,6 +168,7 @@ fn restored_project_must_not_export_a_permanently_deleted_chat() {
     let stale = registry::snapshot_deletion_ids(&ctx.projects, wid, b"[]").unwrap_err();
     assert_eq!(stale.status, 409);
     assert_eq!(stale.code, "archive_deletions_stale");
+    assert_eq!(stale.message, stale.code, "an internal record refusal carries its code, not English");
     assert!(
         !command("--profile-export", &source, &archive),
         "stale snapshot exported"
@@ -218,6 +219,7 @@ fn copies_the_product_ledgers_drafts_and_attachment_bytes() {
     studio::ui::handle(&ctx.projects,&manifest,"PATCH",&json!({"conversationId":cid,"composerDraft":{"body":"Unsent","updatedAt":ctx.projects.now}})).unwrap();
     let drafts = studio::ui::read(&ctx.projects, &manifest).unwrap();
     let before = messages::list_raw(&ctx, wid, cid).unwrap();
+    let reactions = reactions::change(&ctx, wid, cid, &json!({"target":"answer:run-1","emoji":"heart","on":true})).unwrap();
     fs::write(
         source.join("settings.json"),
         r#"{"theme":"dark","apiKey":"PRIVATE","nested":{"access_token":"PRIVATE"}}"#,
@@ -234,6 +236,7 @@ fn copies_the_product_ledgers_drafts_and_attachment_bytes() {
     assert_eq!(m["name"], "Example");
     assert_eq!(studio::ui::read(&restored.projects, &m).unwrap(), drafts);
     assert_eq!(messages::list_raw(&restored, wid, cid).unwrap(), before);
+    assert_eq!(reactions::read(&restored, wid, cid).unwrap(), reactions);
     assert_eq!(
         attachments::read(&restored, wid, id, None).unwrap().bytes,
         b"a\nb\n"

@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures/installed'
 import { openSection, readSettings } from './areas/z-setari'
 import { btn, flip, L, reopen, sw, waitSetting } from './areas/z-setari-ui'
 
-const ENABLED = L('Keyboard shortcut for Quick Ask', 'Scurtătură de tastatură pentru Întrebare rapidă')
+const ENABLED = L('Keyboard shortcut for Quick Ask', 'Comandă rapidă pentru Întrebare rapidă')
 const CHANGE = L('Change', 'Schimbă')
 
 test('T737 @P2 @f:setari.quick-ask @f:setari.scurtaturi — Quick Ask: oprit/pornit; o combinație bună se salvează; Ctrl+K și Ctrl+Alt+K sunt refuzate cu motivul; Escape anulează; Folosește implicita', async ({ app }) => {

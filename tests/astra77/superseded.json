@@ -1,8 +1,8 @@
 [
   {
     "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx",
-    "by": "Astra 91: Local models rebuilt to the approved mockup; Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (20 commituri, 2026-10-22 … 2026-12-10: 2382f69ef6, 45fba668b9, 8c079c5f66, d2604d2007, 5b76fc4b18, 5dcca2c71d, 83b8bd6dda, 4ab1cfb6d9, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
-    "sha256": "1e048874b64b20a78b6036875abcc98b5a4312db8ddbe369a61b5181ab8109da"
+    "by": "Astra 91: Local models rebuilt to the approved mockup; Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (20 commituri, 2026-10-22 … 2026-12-10: 2382f69ef6, 45fba668b9, 8c079c5f66, d2604d2007, 5b76fc4b18, 5dcca2c71d, 83b8bd6dda, 4ab1cfb6d9, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83 — Pin reviewed local model download controls approved 24 Dec 2026",
+    "sha256": "88b13a99f9e9b91076bfedc3868dbfa6b7200a03c6c970951410c0bd10d2b651"
   },
   {
     "file": "app/studio/settings/_components/CodevalancheDesktopLocalAiImportedModelRow.tsx",
@@ -31,8 +31,8 @@
   },
   {
     "file": "app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx",
-    "by": "Astra 91: Local models rebuilt to the approved mockup; Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; Cod duplicat 1.1.37 (d0c929540, aprobat de owner prin „aprob tot”, 8 nov 2026): o citire de stare care nu răspunde nu mai îngheață progresul descărcării; octeții acelei schimbări fixați la integrarea 1.1.37; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (24 commituri, 2026-10-24 … 2026-12-06: 8c079c5f66, 7a2f2e5fcf, 5b76fc4b18, 7b19338bff, 76b315cb24, 823142de3e, 41e97dab74, c67371b38a, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83",
-    "sha256": "9aa19c59fdacccaf0206e0620b8cf40ee85d097a611a973dafa0ae471532d718"
+    "by": "Astra 91: Local models rebuilt to the approved mockup; Integrarea 1.1.0 + FN (93ec261f8): linia 1.1.0 a reconstruit fișierul; octeții unirii sunt fixați; Ștacheta, 8 nov 2026 (f550560b8, 1.1.36): schimbări intenționate de produs după fixarea anterioară; octeții curenți (LF) fixați, mandatul de noapte al ownerului; Cod duplicat 1.1.37 (d0c929540, aprobat de owner prin „aprob tot”, 8 nov 2026): o citire de stare care nu răspunde nu mai îngheață progresul descărcării; octeții acelei schimbări fixați la integrarea 1.1.37; apoi, după acel mandat: Dezvoltare obișnuită livrată în versiunile până la 1.1.83 (24 commituri, 2026-10-24 … 2026-12-06: 8c079c5f66, 7a2f2e5fcf, 5b76fc4b18, 7b19338bff, 76b315cb24, 823142de3e, 41e97dab74, c67371b38a, …); octeții livrați în 1.1.83 (5fbf4f69c9) — aprobat de Maintainer 11 dec 2026: listele pornesc de la 1.1.83 — Pin reviewed local model download controls approved 24 Dec 2026",
+    "sha256": "9578d777b529b895dcafcf83acec77ee7803673ebad2dbd7db56e2ba5b1e6b0f"
   },
   {
     "file": "app/studio/_components/CodevalancheStudioModelPicker.tsx",
@@ -46,8 +46,8 @@
   },
   {
     "file": "app/studio/_components/ProviderBrandGlyphs.tsx",
-    "by": "Public source edition. Vendor artwork replaced with project-drawn provider initials.",
-    "sha256": "3de29ee97d5bcd1ae37ce163860360d4ce4ecf95dc1188bd0d66b40d11004681"
+    "by": "Vendor marks restored; they are never replaced with letters again (Maintainer, 23 Dec 2026).",
+    "sha256": "db7e405bb0c4ee1793ac0977810eb3c600c8ca6c3838a3eddc4e43669c6c0a91"
   },
   {
     "file": "app/studio/_components/codevalancheDesktopSettingsProviderFamilyModel.ts",

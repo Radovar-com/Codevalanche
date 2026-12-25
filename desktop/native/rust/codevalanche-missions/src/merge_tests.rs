@@ -16,7 +16,7 @@ fn kept() -> &'static std::sync::Mutex<std::collections::HashMap<std::path::Path
 
 /// The checkout as if made now (the owner's setup came before it).
 fn keep_now(worktree: &Path) {
-    let base = worktree_base(worktree.to_str().unwrap(), None).unwrap();
+    let base = worktree_base(worktree.to_str().unwrap(), None, None).unwrap();
     kept().lock().unwrap().insert(worktree.to_path_buf(), base);
 }
 
@@ -130,7 +130,7 @@ fn verified_agent(missions: &Missions, fake: &Fake, worktree: &Path) -> String {
         Ok(())
     }).unwrap();
     // As when the app makes the checkout (`create_worktree`).
-    missions.remember_merge_base(WS, &id, worktree.to_str().unwrap());
+    missions.remember_merge_base(WS, &id, worktree.to_str().unwrap(), None);
     fake.set("run_coord_1", Phase::Running, "", 1);
     fake.set("run_1", Phase::Finished, "done", 2);
     missions.tick(WS).unwrap();
@@ -159,6 +159,46 @@ fn a_passed_check_merges_and_says_so_in_the_coordinator_chat_and_the_tool_answer
     assert_eq!(view["tasks"][0]["merge"]["state"], "delivered");
     let failed = tools::call(&missions, WS, "c", "missions_verify_agent", &args(json!({"agent": id, "outcome": "unable", "note": "no key"})));
     assert!(failed["check"].get("merge").is_none(), "only a passed check merges");
+}
+
+/// Checked and merged, its copy released: the summary said "finished, to check" while the panel said "verified".
+/// The first waited for the owner's edit and was merged on top of it; the second's file was changed after its merge.
+#[test]
+fn merged_work_is_verified_in_the_summary_as_in_the_panel() {
+    for merged_on_top in [true, false] {
+        let dir = tempfile::tempdir().unwrap();
+        let (main, worktree) = repo(dir.path());
+        let (missions, fake) = setup(&dir);
+        missions.visit_changes(WS, "cwc_coord").unwrap();
+        fake.w().folder = Some(main.display().to_string());
+        let id = verified_agent(&missions, &fake, &worktree);
+        std::fs::write(worktree.join("checkout.txt"), "card and paypal\n").unwrap();
+        if merged_on_top {
+            std::fs::write(main.join("checkout.txt"), "the owner is editing\n").unwrap();
+        }
+        tools::call(&missions, WS, "c", "missions_verify_agent", &args(json!({"agent": id, "outcome": "passed", "note": "Read it.", "covers": "All of it.", "check": {"kind": "read"}})));
+        if merged_on_top {
+            std::fs::write(main.join("checkout.txt"), "card\n").unwrap();
+            std::fs::write(main.join("owner.txt"), "notes\n").unwrap();
+            git(&main, &["add", "-A"]);
+            git(&main, &["commit", "-q", "-m", "notes"]);
+            fake.advance_for_tests(RETRY_MS);
+            missions.tick(WS).unwrap();
+        }
+        merged_by_the_check(&missions, &id);
+        // What the release of its copy leaves.
+        missions.store.update_agent(&id, None, |a| { a.worktree_path = None; Ok(()) }).unwrap();
+        if !merged_on_top {
+            std::fs::write(main.join("checkout.txt"), "later work\n").unwrap();
+        }
+        let agents = missions.agents_shown(missions.list_agents(WS).unwrap());
+        let view = crate::views::overview(&missions.project_of(WS).unwrap(), &agents, false);
+        assert_eq!(view["tasks"][0]["state"], "verified", "the panel");
+        let summary = missions.visit_changes(WS, "cwc_coord").unwrap();
+        let change = summary["changes"].as_array().unwrap().iter().find(|c| c["agentId"] == id.as_str()).cloned().unwrap_or_default();
+        assert_eq!((change["kind"].as_str(), change["versionChanged"].as_bool()), (Some("verified"), Some(!merged_on_top)), "{merged_on_top}: {summary}");
+        assert!(change["checkId"].is_i64() && change["fingerprint"].is_string(), "its proof can be opened: {change}");
+    }
 }
 
 #[test]
@@ -1038,4 +1078,83 @@ fn n10_r9_07_a_merge_git_already_applied_is_recognized_on_retry() {
     git(&main, &["merge", "--ff-only", "-q", &commit]);
     let outcome = crate::merge::deliver(&candidate, &branch, base.as_ref());
     assert_eq!(outcome, GitMerge::Merged { branch, target: "main".into(), before, commit });
+}
+
+/// P06, 23 Dec 2026: the owner switches the project's branch while git is still copying. The copy is of
+/// "main", so its work goes there: never into the branch the owner is on now.
+#[test]
+fn a_branch_switched_while_the_copy_was_made_never_receives_its_work() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, worktree) = repo(dir.path());
+    let (missions, fake) = setup(&dir);
+    fake.w().repo_root = Some(main.clone());
+    let project = missions.project_of(WS).unwrap();
+    let from = missions.branch_before_copy(&project, "agent");
+    assert_eq!(from.as_deref(), Some("main"));
+    git(&main, &["checkout", "-q", "-b", "owner-idea"]);
+    std::fs::write(main.join("idea.txt"), "idea\n").unwrap();
+    git(&main, &["add", "-A"]);
+    git(&main, &["commit", "-q", "-m", "idea"]);
+    let base = worktree_base(worktree.to_str().unwrap(), None, from.as_deref()).unwrap();
+    assert_eq!(base["branch"], "main");
+    kept().lock().unwrap().insert(worktree.clone(), base);
+    std::fs::write(worktree.join("stripe.txt"), "x\n").unwrap();
+    let idea = head(&main);
+    let waits = merge_kept(worktree.to_str().unwrap(), "Card");
+    assert!(matches!(&waits, GitMerge::Waiting { target, reason: "base_moved", .. } if target == "main"), "{waits:?}");
+    assert_eq!(head(&main), idea);
+    assert!(!main.join("stripe.txt").exists() && worktree.join("stripe.txt").exists(), "nothing arrives, nothing is lost");
+    git(&main, &["checkout", "-q", "main"]);
+    assert!(matches!(merge_kept(worktree.to_str().unwrap(), "Card"), GitMerge::Merged { .. }));
+    assert!(main.join("stripe.txt").exists() && !main.join("idea.txt").exists());
+    // The other way round: git had not started copying yet, so the copy is of the new branch.
+    let late = dir.path().join("wt-late");
+    git(&main, &["checkout", "-q", "owner-idea"]);
+    git(&main, &["worktree", "add", "-q", "-b", "projects/late", late.to_str().unwrap()]);
+    assert_eq!(worktree_base(late.to_str().unwrap(), None, Some("main")).unwrap()["branch"], "owner-idea");
+}
+
+/// A partial clone downloads a missing file by itself when git is asked for it. The checks read only what
+/// is on this computer, on every Git the app accepts: 2.43 stops at `--no-lazy-fetch` as an unknown option.
+#[test]
+fn a_check_reads_a_partial_clone_without_fetching_what_is_missing() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, _) = repo(dir.path());
+    let blob = git(&main, &["rev-parse", "HEAD:checkout.txt"]);
+    git(&main, &["config", "uploadpack.allowFilter", "true"]);
+    git(&main, &["config", "uploadpack.allowAnySHA1InWant", "true"]);
+    let url = format!("file://{}{}", if cfg!(windows) { "/" } else { "" }, main.to_str().unwrap().replace('\\', "/"));
+    let partial = dir.path().join("partial");
+    git(dir.path(), &["clone", "-q", "--no-checkout", "--filter=blob:none", &url, partial.to_str().unwrap()]);
+    let missing = || git(&partial, &["rev-list", "--objects", "--missing=print", "HEAD"]).contains(&format!("?{blob}"));
+    assert!(missing(), "control: the clone has no content yet");
+    let ask = || format!("{blob}\n").into_bytes();
+    let read = crate::merge::check_blobs(&partial, ask(), false);
+    assert!(read.is_none_or(|out| !String::from_utf8_lossy(&out).contains("card")));
+    assert!(missing(), "a check downloaded a file");
+    // What is here is read, in the project itself and after git fetched it on the owner's command.
+    assert!(String::from_utf8_lossy(&crate::merge::check_blobs(&main, ask(), false).unwrap()).contains("card"));
+    git(&partial, &["cat-file", "-e", &blob]);
+    assert!(!missing(), "control: git fetches it when it may");
+    assert!(String::from_utf8_lossy(&crate::merge::check_blobs(&partial, ask(), false).unwrap()).contains("card"));
+}
+
+/// Git names a repository inside the checkout `folder/` until it is added and
+/// `folder` after: the owner's yes is for the same work under both names.
+#[test]
+fn a_yes_holds_when_the_agent_left_a_repository_inside_its_checkout() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_main, worktree) = repo(dir.path());
+    std::fs::write(worktree.join(".env"), "KEY=seen\n").unwrap();
+    let inner = worktree.join("sample");
+    std::fs::create_dir_all(&inner).unwrap();
+    git(&inner, &["init", "-q"]);
+    std::fs::write(inner.join("a.txt"), "a\n").unwrap();
+    git(&inner, &["add", "a.txt"]);
+    git(&inner, &["commit", "-q", "-m", "sample"]);
+    let base = kept().lock().unwrap().get(&worktree).cloned();
+    let prepare = |choices: &serde_json::Value| crate::merge::prepare(worktree.to_str().unwrap(), "Card payment", base.as_ref(), choices);
+    let GitMerge::Held { hash, .. } = prepare(&serde_json::Value::Null) else { panic!("the held file is asked about") };
+    let after = prepare(&json!({ hash: "with" }));
+    assert!(matches!(after, GitMerge::Ready { .. }), "one yes is enough: {after:?}");
 }

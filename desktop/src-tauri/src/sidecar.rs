@@ -605,7 +605,7 @@ pub fn build_sidecar_environment(
         env.remove("CODEVALANCHE_DESKTOP_UPDATE_FEED_URL");
         env.remove("CODEVALANCHE_DESKTOP_UPDATE_FEED_JSON");
         env.remove("CODEVALANCHE_DESKTOP_UPDATE_CHANNEL");
-    } else if let (Some(channel), Some(feed_url)) = (channel, update_feed_url_for_channel(channel)) {
+    } else if let Some(channel @ ("stable" | "dev")) = channel {
         // Lot F — F3 (D-3): the build's OWN feed and channel, always. These used
         // to be `or_insert_with`, so an ambient or env-file value won: a
         // `CODEVALANCHE_DESKTOP_UPDATE_FEED_URL` pointed the installed app's
@@ -613,7 +613,16 @@ pub fn build_sidecar_environment(
         // before the release channel (`codevalancheDesktopUpdateFeedSource.ts`),
         // so an inherited one is dropped too.
         env.insert("CODEVALANCHE_DESKTOP_RELEASE_CHANNEL".into(), channel.into());
-        env.insert("CODEVALANCHE_DESKTOP_UPDATE_FEED_URL".into(), feed_url.into());
+        match update_feed_url_for_channel(Some(channel)) {
+            Some(feed_url) => {
+                env.insert("CODEVALANCHE_DESKTOP_UPDATE_FEED_URL".into(), feed_url.into());
+            }
+            // No feed of its own (Linux) means no updates, not somebody else's.
+            None => {
+                env.remove("CODEVALANCHE_DESKTOP_UPDATE_FEED_URL");
+                env.remove("CODEVALANCHE_DESKTOP_UPDATE_FEED_JSON");
+            }
+        }
         env.remove("CODEVALANCHE_DESKTOP_UPDATE_CHANNEL");
     }
     env.insert(

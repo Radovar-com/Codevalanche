@@ -39,9 +39,12 @@ export type CodevalancheDesktopAccountProfileSettings = {
   readonly avatarColorToken: string
   readonly avatarUsesInitials?: boolean
 }
-export type CodevalancheDesktopProfileSubject = {
+type CodevalancheDesktopProfileOwnerSession = {
   readonly tenantId: string
   readonly userId: string
+  /** The account's own ids, for one whose session opens Guest's local projects. */
+  readonly accountTenantId?: string
+  readonly accountUserId?: string
   readonly displayName?: string | null
   readonly email?: string | null
   readonly avatarUrl?: string | null
@@ -79,15 +82,23 @@ const CODEVALANCHE_DESKTOP_PROFILE_AVATAR_COLOR_TOKENS = new Set([
 ])
 const CODEVALANCHE_DESKTOP_MAX_ACCOUNT_PROFILES = 32
 
-function codevalancheDesktopAccountProfileKey(subject: Pick<CodevalancheDesktopProfileSubject, "tenantId" | "userId">): string {
+function codevalancheDesktopAccountProfileKey(subject: Pick<CodevalancheDesktopProfileOwnerSession, "tenantId" | "userId">): string {
   return JSON.stringify([
     normalizeCodevalancheDesktopProfileText(subject.tenantId, 140),
     normalizeCodevalancheDesktopProfileText(subject.userId, 140),
   ])
 }
 
-function legacyCodevalancheDesktopAccountProfileKey(subject: Pick<CodevalancheDesktopProfileSubject, "tenantId" | "userId">): string {
+function legacyCodevalancheDesktopAccountProfileKey(subject: Pick<CodevalancheDesktopProfileOwnerSession, "tenantId" | "userId">): string {
   return `${normalizeCodevalancheDesktopProfileText(subject.tenantId, 140)}/${normalizeCodevalancheDesktopProfileText(subject.userId, 140)}`
+}
+
+/** Whose name and avatar these are: the account's, also while its session opens Guest's projects. */
+function codevalancheDesktopProfileOwner(subject: CodevalancheDesktopProfileOwnerSession): Pick<CodevalancheDesktopProfileOwnerSession, "tenantId" | "userId"> {
+  return {
+    tenantId: subject.accountTenantId ?? subject.tenantId,
+    userId: subject.accountUserId ?? subject.userId,
+  }
 }
 
 /** The tenant every account was admitted into before profiles split (spec 2.3). */
@@ -98,7 +109,8 @@ const CODEVALANCHE_DESKTOP_GUEST_TENANT_ID = "local-dev"
  * whose tenant is now derived from its subject still finds the name and avatar
  * it set while it was admitted into the Guest tenant.
  */
-function listCodevalancheDesktopAccountProfileKeys(subject: Pick<CodevalancheDesktopProfileSubject, "tenantId" | "userId">): string[] {
+function listCodevalancheDesktopAccountProfileKeys(session: CodevalancheDesktopProfileOwnerSession): string[] {
+  const subject = codevalancheDesktopProfileOwner(session)
   const keys = [codevalancheDesktopAccountProfileKey(subject), legacyCodevalancheDesktopAccountProfileKey(subject)]
   if (isCodevalancheAccountTenantId(subject.tenantId.trim())) {
     const guestSubject = { tenantId: CODEVALANCHE_DESKTOP_GUEST_TENANT_ID, userId: subject.userId }
@@ -206,20 +218,33 @@ function buildCodevalancheDesktopProfileInitials(value: string): string {
   return normalizeCodevalancheDesktopAvatarInitials(initials) || "U"
 }
 
-function inferCodevalancheDesktopProfileHandle(subject: CodevalancheDesktopProfileSubject): string {
+function inferCodevalancheDesktopProfileHandle(subject: CodevalancheDesktopProfileOwnerSession): string {
   const emailLocal = normalizeCodevalancheDesktopProfileText(subject.email, 120).split("@")[0] || ""
   const name = normalizeCodevalancheDesktopProfileText(subject.displayName, 120)
   return normalizeCodevalancheDesktopProfileHandle(emailLocal || name || "codevalanche")
 }
 
-export function resolveCodevalancheDesktopAccountProfile(
-  input: CodevalancheDesktopProfileSettings | null | undefined,
-  subject: CodevalancheDesktopProfileSubject,
-): CodevalancheDesktopAccountProfileSettings {
-  const settings = normalizeCodevalancheDesktopProfileSettings(input)
-  const stored = listCodevalancheDesktopAccountProfileKeys(subject)
+/** One value per profile owner: two accounts never share it, nor does Guest. */
+export function codevalancheDesktopAccountProfileScope(subject: CodevalancheDesktopProfileOwnerSession): string {
+  return codevalancheDesktopAccountProfileKey(codevalancheDesktopProfileOwner(subject))
+}
+
+/** What was saved for this subject, under any key it may sit under. */
+export function findCodevalancheDesktopAccountProfile(
+  settings: CodevalancheDesktopProfileSettings,
+  subject: CodevalancheDesktopProfileOwnerSession,
+): CodevalancheDesktopAccountProfileSettings | undefined {
+  return listCodevalancheDesktopAccountProfileKeys(subject)
     .map((key) => settings.accountProfiles?.[key])
     .find((entry) => entry !== undefined)
+}
+
+export function resolveCodevalancheDesktopAccountProfile(
+  input: CodevalancheDesktopProfileSettings | null | undefined,
+  subject: CodevalancheDesktopProfileOwnerSession,
+): CodevalancheDesktopAccountProfileSettings {
+  const settings = normalizeCodevalancheDesktopProfileSettings(input)
+  const stored = findCodevalancheDesktopAccountProfile(settings, subject)
   const displayName = stored?.displayName
     || normalizeCodevalancheDesktopProfileText(subject.displayName, 120)
     || normalizeCodevalancheDesktopProfileText(subject.email, 120)
@@ -239,11 +264,11 @@ export function resolveCodevalancheDesktopAccountProfile(
 
 export function updateCodevalancheDesktopAccountProfile(
   input: CodevalancheDesktopProfileSettings | null | undefined,
-  subject: CodevalancheDesktopProfileSubject,
+  subject: CodevalancheDesktopProfileOwnerSession,
   next: CodevalancheDesktopAccountProfileSettings,
 ): CodevalancheDesktopProfileSettings {
   const settings = normalizeCodevalancheDesktopProfileSettings(input)
-  const key = codevalancheDesktopAccountProfileKey(subject)
+  const key = codevalancheDesktopAccountProfileScope(subject)
   if (key === '["",""]') return settings
   const normalized = normalizeCodevalancheDesktopAccountProfile(next)
   if (!normalized) return settings

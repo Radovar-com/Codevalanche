@@ -11,6 +11,7 @@
 //! This crate is pure domain: no processes, no HTTP. The shell composes it
 //! over the agent runtime, the conversations store and the workspace registry.
 
+pub mod answer_sources;
 pub mod answers;
 pub mod approvals;
 pub mod budget;
@@ -27,6 +28,7 @@ pub mod memory;
 pub mod merge;
 pub mod migrate;
 pub mod mission_finish;
+pub mod requests;
 pub mod mission_result;
 pub mod model;
 pub mod models;
@@ -34,6 +36,15 @@ pub mod owner_actions;
 pub mod owner_notices;
 pub mod late_observations;
 pub mod peer_lines;
+pub mod plan;
+mod post_receipts;
+mod agent_choice;
+mod start_memory;
+mod takeover;
+mod cut_off;
+mod outward;
+mod why_started;
+mod owed_answers;
 pub mod questions;
 pub mod check_runner;
 pub mod recheck;
@@ -53,6 +64,7 @@ pub mod routines;
 mod routine_store;
 pub mod shared_files;
 pub mod steps;
+pub(crate) mod coordinator_steer;
 pub mod steering;
 pub mod store;
 pub mod text;
@@ -64,8 +76,10 @@ mod lessons;
 pub mod cross;
 pub mod cli_context;
 pub mod usage;
+pub mod usage_scope;
 pub mod verify;
 pub mod views;
+mod visit_state;
 pub mod visits;
 pub mod board;
 pub mod excerpt;
@@ -73,12 +87,13 @@ pub mod short_text;
 pub mod watch;
 pub mod wake_batches;
 pub mod watchdog;
+mod unverified;
 pub mod zones;
 pub mod zone_turns;
 
 pub use error::{MissionsError, MissionsResult};
 pub use model::*;
-pub use engine::{CoordinatorTurn, FailureClass, FileRestore, Missions, Observation, Phase, Ports, Role, RunStart, TurnFiles};
+pub use engine::{CoordinatorTurn, FailureClass, FileRestore, Missions, Observation, Phase, Polled, Ports, Role, RunStart, TurnFiles};
 pub use store::MissionsStore;
 
 #[cfg(test)]
@@ -108,9 +123,33 @@ mod sol_24n_0036_tests;
 #[cfg(test)]
 mod excerpt_tests;
 #[cfg(test)]
+mod pause_tests;
+#[cfg(test)]
+mod plan_tests;
+#[cfg(test)]
+mod agent_choice_tests;
+#[cfg(test)]
+mod why_started_tests;
+#[cfg(test)]
+mod cut_off_tests;
+#[cfg(test)]
+mod takeover_tests;
+#[cfg(test)]
+mod outward_tests;
+#[cfg(test)]
+mod start_memory_tests;
+#[cfg(test)]
+mod memory_kept_tests;
+#[cfg(test)]
+mod usage_scope_tests;
+#[cfg(test)]
+mod usage_truth_tests;
+#[cfg(test)]
 mod board_tests;
 #[cfg(test)]
 mod short_text_tests;
+#[cfg(test)]
+mod stop_takeover_23d_tests;
 #[cfg(test)]
 mod stop_tine_27n_tests;
 #[cfg(test)]
@@ -174,6 +213,29 @@ mod a36_result_library_tests;
 #[cfg(test)] mod b5_result_tests;
 #[cfg(test)] mod b6_visit_tests;
 #[cfg(test)] mod b1_stop_one_tests;
+#[cfg(test)] mod owners_turn_failed_tests;
+#[cfg(test)] mod coordinator_heard_tests;
+#[cfg(test)]
+mod coordinator_passes_tests;
+#[cfg(test)] mod coordinator_steer_tests;
+#[cfg(test)] mod requests_tests;
+#[cfg(test)] mod verdict_tests;
+#[cfg(test)] mod hold_tests;
+#[cfg(test)] mod verdict_state_tests;
+#[cfg(test)] mod stop_checked_tests;
+#[cfg(test)] mod told_when_done_tests;
 
 #[cfg(test)]
 mod restore_tests;
+#[cfg(test)]
+mod verif_f02_tests;
+#[cfg(test)]
+mod verif_f04_tests;
+#[cfg(test)]
+mod verif_f10_tests;
+#[cfg(test)]
+mod probe_n_start_tests;
+#[cfg(test)]
+mod told_with_its_note_tests;
+#[cfg(test)]
+mod approvals_elsewhere_tests;

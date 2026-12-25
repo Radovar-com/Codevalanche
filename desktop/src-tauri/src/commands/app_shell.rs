@@ -28,7 +28,7 @@ const MAX_WORKSPACE_IDENTITY: usize = 160;
 /// `normalizeWorkspaceName` slices to 80; the request itself is bounded here.
 const MAX_WORKSPACE_NAME: usize = 256;
 
-const EVENTS: &[&str] = &["approval", "finished", "failure"];
+const EVENTS: &[&str] = &["approval", "question", "finished", "failure"];
 
 /// Every action `application-menu.cjs` dispatches, plus the one the Studio
 /// switch recognises but the current template routes in-process.

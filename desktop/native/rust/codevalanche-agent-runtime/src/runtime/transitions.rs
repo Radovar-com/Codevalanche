@@ -140,8 +140,7 @@ pub(super) fn cancel_journal_at_boundary(
     if state["cancelRequested"] != true {
         store.append(id, "run.cancel.requested", &json!({"reason":reason}), now)?;
     }
-    let pending = &state["pendingUserQuestion"];
-    if matches!(text(&pending["status"]), "waiting" | "answered") {
+    for pending in kernel::open_questions(&state) {
         store.append(id,"user_question.cancelled",&json!({"requestId":pending["requestId"],"toolCallId":pending["toolCallId"],"providerId":pending["providerId"]}),now)?;
     }
     for tool in state["toolCalls"]
@@ -150,17 +149,7 @@ pub(super) fn cancel_journal_at_boundary(
         .flatten()
         .filter(|t| t["status"] == "requested")
     {
-        super::operations::append_tool(
-            store,
-            id,
-            "tool.failed",
-            &json!({"toolCallId":tool["toolCallId"],"capabilityId":tool["capabilityId"],"providerId":tool["providerId"],"error":{"code":"run_cancelled_before_tool_start","message":"The run was cancelled before this tool started."}}),
-            now,
-            store.owner_id(),
-            tool["operation"]["runtimeInstanceId"]
-                .as_str()
-                .unwrap_or(""),
-        )?;
+        super::operations::fail_unstarted_tool(store, id, tool, now, &mut || {})?;
     }
     let projection=kernel::replay_wire_events(&store.read_run_for_wire(id)?)?;
     projection.assert_policy_known()?;
@@ -253,7 +242,7 @@ impl super::NativeRuntime {
         let tools = || view["toolCalls"].as_array().into_iter().flatten();
         let stop = view["cancelRequested"] == true && !tools().any(|t| t["status"] == "running");
         let (code, message) = if stop {
-            ("run_cancelled_before_tool_start", "The run was cancelled before this tool started.")
+            ("run_cancelled_before_tool_start", crate::invocation::CANCELLED_BEFORE_TOOL_START)
         } else {
             ("run_failed_before_tool_start", "The run failed before this tool started.")
         };

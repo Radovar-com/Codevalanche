@@ -51,6 +51,8 @@ export type CodevalancheCodexSubagent = {
   readonly updatedAtMs: number | null
   /** When it stopped running; null while it runs. */
   readonly endedAtMs: number | null
+  /** How many tasks it was given after its first: `task`, `status` and `result` are the latest one's. */
+  readonly laterTasks: number
 }
 
 export type CodevalancheCodexSubagentFold = {
@@ -92,6 +94,9 @@ type MutableSubagent = {
   firstSeenAtMs: number | null
   updatedAtMs: number | null
   endedAtMs: number | null
+  laterTasks: number
+  /** A plain message reached it: what follows is not a new task. */
+  messaged: boolean
 }
 
 export function createCodevalancheCodexSubagentFold(): CodevalancheCodexSubagentFold {
@@ -100,6 +105,8 @@ export function createCodevalancheCodexSubagentFold(): CodevalancheCodexSubagent
   // A spawn's task rides on its `item/started`, and the new thread's id often
   // only on its `item/completed`: the task waits here for the id.
   const spawnTasks = new Map<string, { task: string | null; model: string | null }>()
+  // Call and thread whose task began: a call arrives as started and again as completed.
+  const begun = new Set<string>()
 
   /** The subagent of a thread, created on first sight; null past the bound. */
   function ensure(threadId: string, atMs: number | null, changed: Set<string>): MutableSubagent | null {
@@ -117,6 +124,8 @@ export function createCodevalancheCodexSubagentFold(): CodevalancheCodexSubagent
       firstSeenAtMs: atMs,
       updatedAtMs: atMs,
       endedAtMs: null,
+      laterTasks: 0,
+      messaged: false,
     }
     subagents.set(threadId, created)
     changed.add(threadId)
@@ -135,6 +144,25 @@ export function createCodevalancheCodexSubagentFold(): CodevalancheCodexSubagent
     changed.add(subagent.threadId)
   }
 
+  /** A new task for an agent: what an earlier one returned is not this one's result. */
+  function beginTask(subagent: MutableSubagent, callId: string, task: string | null, atMs: number | null, changed: Set<string>) {
+    const key = JSON.stringify([callId, subagent.threadId])
+    if (callId && begun.has(key)) {
+      if (subagent.task === null && task) {
+        subagent.task = task
+        changed.add(subagent.threadId)
+      }
+      return
+    }
+    if (callId) begun.add(key)
+    subagent.task = task
+    subagent.result = null
+    subagent.laterTasks += 1
+    subagent.messaged = false
+    changed.add(subagent.threadId)
+    setStatus(subagent, "running", atMs, changed)
+  }
+
   function acceptActivity(item: Record<string, unknown>, atMs: number | null, changed: Set<string>) {
     const threadId = readString(item.agentThreadId)
     const path = readString(item.agentPath) || null
@@ -147,6 +175,10 @@ export function createCodevalancheCodexSubagentFold(): CodevalancheCodexSubagent
       changed.add(threadId)
     }
     const kind = normalizeKey(readString(item.kind))
+    // Engaged again after it ended: the new request is not named here, and the old report is not its answer.
+    if (kind === "interacted" && subagent.status !== "running" && !subagent.messaged) {
+      beginTask(subagent, readString(item.id), null, atMs, changed)
+    }
     const status: CodevalancheCodexSubagentStatus | null = kind === "started" || kind === "interacted"
       ? "running"
       : kind === "completed"
@@ -163,6 +195,7 @@ export function createCodevalancheCodexSubagentFold(): CodevalancheCodexSubagent
     const receivers = Array.isArray(item.receiverThreadIds)
       ? uniqueStrings(item.receiverThreadIds.map(readString))
       : []
+    const givesTask = tool === "sendinput" || tool === "followuptask"
     if (tool === "spawnagent") {
       const pending = itemId ? spawnTasks.get(itemId) : undefined
       const task = boundText(readString(item.prompt), limits.taskChars) || pending?.task || null
@@ -184,10 +217,18 @@ export function createCodevalancheCodexSubagentFold(): CodevalancheCodexSubagent
           }
         }
       }
-    } else if (tool === "sendinput" || tool === "sendmessage" || tool === "followuptask" || tool === "resumeagent") {
+    } else if (givesTask) {
+      const task = boundText(readString(item.prompt), limits.taskChars) || null
       for (const threadId of receivers) {
         const subagent = ensure(threadId, atMs, changed)
-        if (subagent) setStatus(subagent, "running", atMs, changed)
+        if (subagent) beginTask(subagent, itemId, task, atMs, changed)
+      }
+    } else if (tool === "sendmessage" || tool === "resumeagent") {
+      for (const threadId of receivers) {
+        const subagent = ensure(threadId, atMs, changed)
+        if (!subagent) continue
+        subagent.messaged ||= tool === "sendmessage"
+        setStatus(subagent, "running", atMs, changed)
       }
     } else if (tool === "interruptagent" || tool === "closeagent") {
       for (const threadId of receivers) {
@@ -205,6 +246,8 @@ export function createCodevalancheCodexSubagentFold(): CodevalancheCodexSubagent
       if (!threadId || !isRecord(value)) continue
       const status = readCollabAgentStatus(value.status)
       if (!status) continue
+      // The call that hands a task over does not wait for it: an end it reports is the previous task's.
+      if (givesTask && status !== "running" && receivers.includes(threadId)) continue
       const subagent = ensure(threadId, atMs, changed)
       if (!subagent) continue
       setStatus(subagent, status, atMs, changed)

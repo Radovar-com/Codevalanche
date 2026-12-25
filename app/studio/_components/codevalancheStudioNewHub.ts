@@ -5,6 +5,7 @@ import { writeCodevalancheStudioProjectFolders } from "./codevalancheStudioProje
 import { DRAFT_WORKSPACE_CONVERSATION_ID } from "../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { writeCodevalancheStudioProjectIcon, type CodevalancheStudioProjectIcon } from "./codevalancheStudioProjectIcons.ts"
 import type { StudioComposerDraftStorageSubject } from "./containers/studioComposerDraftStorage.ts"
+import { CODEVALANCHE_ROUTE_NO_LIMIT } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 /**
@@ -96,6 +97,7 @@ async function createProject(request: CodevalancheStudioNewHubRequest, ports: Co
   }
   if (request.context.kind === "repository") {
     const created = await readWorkspace(await ports.fetch(codevalancheRoutePath("/api/codevalanche/workspaces/import-github"), {
+      ...CODEVALANCHE_ROUTE_NO_LIMIT,
       method: "POST", headers: { ...json, "x-codevalanche-desktop-workspace-picker-proof": request.context.pickerProof },
       body: JSON.stringify({ source: request.context.source, destinationParent: request.context.destinationParent,
         startRequestId: request.startRequestId ?? ports.requestId?.() ?? createCodevalancheStudioNewHubRequestId() }),
@@ -115,7 +117,10 @@ export async function createCodevalancheStudioHub(request: CodevalancheStudioNew
   let resume = request.resume
   const cancel = () => lifetime.abort()
   ports.signal?.addEventListener("abort", cancel, { once: true })
-  const timer = setTimeout(cancel, ports.deadlineMs ?? 30_000)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const startDeadline = () => { timer ??= setTimeout(cancel, ports.deadlineMs ?? 30_000) }
+  // A clone takes as long as the repository is large; the engine ends one that stopped moving.
+  if (request.context.kind !== "repository" || request.resume || request.reconcileOnly) startDeadline()
   let onAbort: () => void = () => {}
   const stopped = new Promise<never>((_resolve, reject) => {
     onAbort = () => reject(new CodevalancheStudioNewHubError("unconfirmed", undefined, resume))
@@ -134,7 +139,7 @@ export async function createCodevalancheStudioHub(request: CodevalancheStudioNew
     return response
   } }
   try {
-    return await Promise.race([stopped, completeHub(request, scoped, lifetime.signal, value => { resume = value })])
+    return await Promise.race([stopped, completeHub(request, scoped, lifetime.signal, value => { resume = value; startDeadline() })])
   } finally {
     clearTimeout(timer)
     ports.signal?.removeEventListener("abort", cancel)

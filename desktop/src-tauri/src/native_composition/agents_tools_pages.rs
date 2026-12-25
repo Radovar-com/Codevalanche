@@ -86,7 +86,13 @@ pub(super) fn execute(
     if args.keys().any(|key| !keys.contains(&key.as_str())) {
         return Err("The page tool received an unknown argument.".into());
     }
-    let project = &ctx.projects;
+    // The run's context keeps the time the run began; a page is made when the agent makes it.
+    let mut project = ctx.projects.clone();
+    project.now = {
+        use codevalanche_agent_runtime::clock::RuntimeClock;
+        codevalanche_agent_runtime::clock::RealClock.now()
+    };
+    let project = &project;
     let workspace = &scope.workspace_id;
     let message = |err: ProjectsError| err.message;
     let text = match tool {
@@ -105,10 +111,12 @@ pub(super) fn execute(
         }
         "codevalanche_page_list" => {
             let rows = pages::list(project, workspace).map_err(message)?;
-            let rows: Vec<_> = rows.iter().map(|row| json!({
+            let rows: Vec<_> = rows.iter().map(|row| if row["damaged"] == true {
+                json!({"page_id":row["pageId"], "title":row["title"], "damaged":true})
+            } else { json!({
                 "page_id":row["pageId"], "title":row["title"], "version":row["latestVersion"],
                 "link":row["link"], "open_threads":row["openThreads"], "kind":row["kind"], "supported":row["supported"]
-            })).collect();
+            }) }).collect();
             wrapped(&json!(rows).to_string())?
         }
         "codevalanche_page_read" => {
@@ -246,6 +254,31 @@ pub(super) fn codex(result: Result<Answer, String>) -> Value {
         |data| json!({"type":"inputImage","imageUrl":format!("data:image/png;base64,{data}")}),
     ));
     json!({"contentItems":items,"success":success})
+}
+
+#[cfg(test)]
+#[test]
+fn capture_offer_requires_verified_vision_and_existing_permission() {
+    use codevalanche_agent_runtime::ports::{BoundUsage, ModelFacts};
+    let mut facts = ModelFacts {
+        choice: ModelChoice { connection_id: "fixture".into(), driver_id: "creator-local".into(),
+            model_id: "fixture-vl".into(), harness_id: "claude-code".into() },
+        account: Value::Null, connection: Value::Null, credential_generation: "fixture".into(),
+        model: json!({}), bound_usage: BoundUsage::Unknown,
+    };
+    let result = json!({"checks":{},"screenshots":[{"mimeType":"image/png","data":"YWJj"}]});
+    for installed in [true, false] {
+        facts.model = json!({"seesImages":installed});
+        let sees = super::reserved_tool_images(&facts);
+        assert!(!agents_tools_computer::resolve_offer(false, true, sees).0);
+        assert!(!agents_tools_computer::resolve_offer(true, false, sees).0);
+        assert_eq!(agents_tools_computer::resolve_offer(true, true, sees).0, installed);
+        let images = accepts_images(&facts.choice, Some(sees));
+        let answer = mcp(check_answer(&result, images));
+        let code = codex(check_answer(&result, images));
+        assert_eq!(answer["content"].as_array().unwrap().len(), if installed { 2 } else { 1 });
+        assert_eq!(code["contentItems"].as_array().unwrap().len(), if installed { 2 } else { 1 });
+    }
 }
 
 #[cfg(test)]

@@ -45,6 +45,25 @@ pub fn take_live_level(tool_input: &mut Value, live: Option<Value>) {
     }
 }
 
+/// Whether a picked level allows no more than the one the turn was sent with.
+/// A level that is not known counts as wider.
+pub fn no_wider(sent: &Value, picked: &Value) -> bool {
+    let full = |mode: &str| matches!(mode, "bypassPermissions" | ":danger-full-access" | "yolo");
+    let rank = |mode: &str| match mode {
+        "plan" | ":read-only" => Some(0),
+        "default" | "manual" | "dontAsk" => Some(1),
+        "acceptEdits" => Some(2),
+        "auto" | ":workspace" => Some(3),
+        _ => None,
+    };
+    let (sent_mode, picked_mode) = (text(&sent["value"]), text(&picked["value"]));
+    if sent["contractId"].is_string() && sent["contractId"] != picked["contractId"] || full(picked_mode) && !full(sent_mode) {
+        return false;
+    }
+    sent_mode == picked_mode || full(sent_mode)
+        || rank(picked_mode).is_some_and(|picked| picked <= rank(sent_mode).unwrap_or(0))
+}
+
 /// Marks the tool input of the app's resume turn (server-owned: the tool
 /// input of a public request never carries it, see `controls::request_tool`).
 pub const INPUT_FIELD: &str = "restartResumeTurn";
@@ -703,6 +722,8 @@ impl NativeRuntime {
             // SOL-24n 0008: a turn cut while its question waited goes on with the
             // person's answer, never with a resume that skips the question.
             || state["pendingUserQuestion"]["status"] == "waiting"
+            // An answer still on its way is what this turn goes on with.
+            || self.answer_kept(text(&state["runId"]))
         {
             return false;
         }

@@ -322,3 +322,124 @@ fn repeated_reservations_confirm_the_persisted_revision() {
         timings[4]
     );
 }
+
+// The editor keeps corrections for the current and preceding row revision.
+// Holding delivery must invalidate the queue sequence, not this reservation.
+fn check_enqueue_during_edit(reason: &str, status: Option<QueueRunStatus>) {
+    let (_temp, c, m) = fixture();
+    let owner = Owners::default();
+    let read = || workspace::queue::read(&c, &m, "default").unwrap();
+    let step = |at: &Value, intent: Value| pause_reason_step(&c, &m, &owner, at, intent);
+    let enqueue = |at: &Value, id: &str| step(at, json!({
+        "kind":"enqueue","idempotencyKey":id,"priority":"back","payload":pause_reason_payload(&c,id)
+    }));
+    let started = if status.is_some() {
+        pause_reason_started(&c, &m, &owner)
+    } else {
+        enqueue(&read(), "draft-2")
+    };
+    let second = enqueue(&started, "not-editing");
+    let row = &second["rows"][0]["rowId"];
+    let reserve = |at: &Value, key: &str| step(at, json!({
+        "kind":"begin_edit","rowId":row,"idempotencyKey":key,"expectedRowRevision":at["rows"][0]["revision"]
+    }));
+    let a = reserve(&second, "edit-a");
+    let b = reserve(&a, "edit-b");
+    assert_eq!(a["rows"][0]["revision"], 2);
+    assert_eq!(b["rows"][0]["revision"], 3);
+    let paused = if let Some(terminal) = status {
+        *owner.status.lock().unwrap() = Some(terminal);
+        pause_reason_release(&c, &m, &owner, &b)
+    } else {
+        step(&b, json!({"kind":"pause","idempotencyKey":"background-refusal:dispatcher"}))
+    };
+    assert_eq!(paused["dispatchPauseReason"], reason);
+    assert_eq!(paused["rows"][0]["revision"], 3);
+    assert_eq!(paused["rows"][0]["editing"], true);
+    let after = enqueue(&paused, "independent-message");
+    let stopped = reason == "stopped";
+    assert_eq!(after["queueGeneration"], b["queueGeneration"]);
+    assert_eq!(after["sequence"], paused["sequence"].as_u64().unwrap() + 1);
+    assert_eq!(after["dispatchPaused"], stopped);
+    assert_eq!(after["rows"].as_array().unwrap().len(), 3);
+    assert_eq!(after["rows"][1]["payload"]["id"], "not-editing");
+    assert_eq!(after["rows"][1]["held"] == true, !stopped);
+    assert_eq!(after["rows"][1]["revision"], if stopped { 1 } else { 2 });
+    assert_eq!(after["rows"][2]["payload"]["id"], "independent-message");
+    assert_ne!(after["rows"][2]["held"], true);
+    let edited = &after["rows"][0];
+    assert_eq!(&edited["rowId"], row);
+    assert_eq!(edited["editing"], true);
+    assert_eq!(edited["payload"], b["rows"][0]["payload"]);
+    assert_eq!(edited["snapshotSha256"], b["rows"][0]["snapshotSha256"]);
+    assert_eq!(edited["held"] == true, !stopped);
+    assert_eq!(read(), after);
+    assert_eq!(edited["revision"], 3, "enqueue after {reason} advanced the reserved edit");
+
+    let denied = |at: &Value, intent: Value, why: &str| {
+        let before = read();
+        let err = workspace::queue::apply(&c, &m, "default", &send(at, intent), &owner).unwrap_err();
+        assert_eq!(err.code, "prompt_queue_refusal");
+        assert_eq!(err.message, why);
+        assert_eq!(read(), before);
+    };
+    let save = |revision: u64| json!({"kind":"save_edit","idempotencyKey":"save",
+        "rowId":row,"expectedRowRevision":revision,"payload":"correction"});
+    let claim = |id: &Value| json!({"kind":"claim","idempotencyKey":"claim-after",
+        "rowId":id,"claimId":"claim-after","claimantId":"other-window"});
+    let steer = json!({"kind":"reserve_steer","idempotencyKey":"steer","rowId":row,
+        "promptId":"draft-2","runId":"run-1","steerId":"pqs_1","deliveryId":"d1"});
+    let blocked = if stopped { "queue_paused" } else { "head_not_claimable" };
+    denied(&b, save(3), "stale_sequence");
+    denied(&paused, claim(row), "stale_sequence");
+    denied(&after, save(2), "stale_row_revision");
+    denied(&after, json!({"kind":"remove","rowId":row,"expectedRowRevision":2,
+        "idempotencyKey":"old-remove"}), "stale_row_revision");
+    denied(&after, json!({"kind":"promote","rowId":row,"idempotencyKey":"promote"}), "stale_row_revision");
+    denied(&after, json!({"kind":"retry","rowId":row,"idempotencyKey":"retry"}), "stale_row_revision");
+    denied(&after, steer.clone(), "head_not_claimable");
+    denied(&after, claim(row), blocked);
+    // Another explicit reservation fences B out. Even a current Save must
+    // neither release a held row nor lift Stop.
+    let resumed = reserve(&after, "edit-c");
+    assert_eq!(resumed["rows"][0]["revision"], 4);
+    denied(&resumed, save(3), "stale_row_revision");
+    let saved = step(&resumed, save(4));
+    assert_eq!(saved["rows"][0]["payload"]["body"], "correction");
+    assert_eq!(saved["rows"][0]["revision"], 5);
+    assert_ne!(saved["rows"][0]["editing"], true);
+    assert_eq!(saved["rows"][0]["held"] == true, !stopped);
+    assert_eq!(saved["dispatchPaused"], stopped);
+    denied(&saved, claim(row), blocked);
+    denied(&saved, steer, blocked);
+    let new_row = &saved["rows"][2]["rowId"];
+    if stopped {
+        assert_eq!(saved["dispatchPauseReason"], "stopped");
+        denied(&saved, claim(new_row), "queue_paused");
+    } else {
+        let claimed = step(&saved, claim(new_row));
+        assert_eq!(claimed["claims"].as_array().unwrap().len(), 1);
+        assert_eq!(&claimed["claims"][0]["rowId"], new_row);
+        assert_eq!(claimed["rows"][0], saved["rows"][0]);
+    }
+}
+
+#[test]
+fn enqueue_during_edit_after_stop() {
+    check_enqueue_during_edit("stopped", Some(QueueRunStatus::Cancelled));
+}
+
+#[test]
+fn enqueue_during_edit_after_failure() {
+    check_enqueue_during_edit("previous_failed", Some(QueueRunStatus::Failed));
+}
+
+#[test]
+fn enqueue_during_edit_after_interruption() {
+    check_enqueue_during_edit("previous_failed", Some(QueueRunStatus::Interrupted));
+}
+
+#[test]
+fn enqueue_during_edit_after_start_refusal() {
+    check_enqueue_during_edit("could_not_start", None);
+}

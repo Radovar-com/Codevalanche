@@ -32,6 +32,11 @@ test("5.4 end line: the work's length and the agents once the work has ended", (
   assert.equal(build(null), null)
 })
 
+test("5.4 end line: a second round after a long pause counts only the time the agents worked", () => {
+  assert.deepEqual(build({ counts: counts({ reported: 2 }), workers: [worker("a", "reported"), worker("b", "reported")],
+    work: { startedAtMs: 0, endedAtMs: minutes(95), workedMs: minutes(3) } }), { durationMs: minutes(3), agents: 2 })
+})
+
 test("5.4 end line: the length is said in whole minutes, under a minute in seconds", () => {
   assert.equal(formatCodevalancheMissionDuration(minutes(14) + 20_000, "en"), "14m")
   assert.equal(formatCodevalancheMissionDuration(minutes(65), "en"), "1h 5m")
@@ -39,7 +44,7 @@ test("5.4 end line: the length is said in whole minutes, under a minute in secon
   assert.equal(formatCodevalancheMissionDuration(40_000, "en"), "40s")
 })
 
-test("5.4 end line words: 'Worked for 14m · Agents: 3' in all 17 languages, and only the agents when there is no time", async () => {
+test("5.4 end line words: 'Worked for 14m · Agents: 3' in all 18 languages, and only the agents when there is no time", async () => {
   const { CODEVALANCHE_STUDIO_PLAN_IN_CHAT_MESSAGES: messages } = await import("../../lib/localization/bundles/planInChat.ts")
   const { CODEVALANCHE_STUDIO_PLAN_IN_CHAT_LOCALE_KEYS: keys } = await import("../../lib/localization/codevalancheStudioPlanInChatLocaleKeys.ts")
   for (const key of ["studio.planInChat.missionWorkedFor", "studio.planInChat.missionAgents"] as const) {
@@ -48,7 +53,7 @@ test("5.4 end line words: 'Worked for 14m · Agents: 3' in all 17 languages, and
   }
   assert.equal(messages.en["studio.planInChat.missionWorkedFor"], "Worked for {duration} · Agents: {count}")
   assert.equal(messages.ro["studio.planInChat.missionWorkedFor"], "A lucrat {duration} · Agenți: {count}")
-  assert.equal(Object.keys(messages).length, 17)
+  assert.equal(Object.keys(messages).length, 18)
 })
 
 test("5.4 end line, mounted: plain words after the work ends; no arrow, nothing to click, no box", async t => {

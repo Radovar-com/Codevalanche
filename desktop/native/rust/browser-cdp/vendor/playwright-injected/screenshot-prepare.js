@@ -56,6 +56,8 @@ function inPagePrepareForScreenshots(screenshotStyle, hideCaret, disableAnimatio
       for (const animation of root.getAnimations()) {
         if (!animation.effect || animation.playbackRate === 0 || infiniteAnimationsToResume.has(animation))
           continue;
+        if (typeof ScrollTimeline !== "undefined" && animation.timeline instanceof ScrollTimeline)
+          continue;
         const endTime = animation.effect.getComputedTiming().endTime;
         if (Number.isFinite(endTime)) {
           try {

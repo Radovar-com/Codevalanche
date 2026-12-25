@@ -1,6 +1,6 @@
 //! Compare the agent checkout with its Git index without refreshing it.
 //! These reads precede the program and hook checks for delivery.
-use super::{current_branch, git_run, main_folder, read, rev, Run};
+use super::{current_branch, git_run, main_folder, prepare_after, read, rev, Agent, GitMerge, Missions, MissionsResult, Project, Run, Value};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 use std::path::Path;
@@ -23,14 +23,37 @@ pub fn changed_in_checkout(worktree: &str) -> Vec<String> {
             }
         }
     }
+    files.extend(edits_unfiltered(w));
+    files.into_iter().collect()
+}
+
+/// The edits and the new files, read without `status`, hooks or filters.
+pub(super) fn edits_unfiltered(w: &Path) -> BTreeSet<String> {
+    let mut files = BTreeSet::new();
     let _ = visit_edits(w, |path| {
         files.insert(path);
         ControlFlow::Continue(())
     });
     if let Ok(raw) = git_run(w, &["ls-files", "--others", "--exclude-standard", "-z"], None, Run::Read) {
-        files.extend(names(&raw));
+        files.extend(raw.split(|b| *b == 0).filter(|p| !p.is_empty()).map(|p| String::from_utf8_lossy(p).into_owned()));
     }
-    files.into_iter().collect()
+    files
+}
+
+/// A file staged without changing its bytes is still part of the same review.
+/// Compare the worktree content even when the index no longer lists an edit.
+pub(crate) fn review_paths(worktree: &str) -> Option<Vec<String>> {
+    let staged = git_run(Path::new(worktree), &[
+        "diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-renames",
+        "--name-only", "-z", "HEAD", "--",
+    ], None, Run::Offline).ok()?;
+    let mut paths = changed_in_checkout(worktree);
+    for path in staged.split(|b| *b == 0).filter(|p| !p.is_empty()) {
+        paths.push(std::str::from_utf8(path).ok()?.to_owned());
+    }
+    paths.sort_unstable();
+    paths.dedup();
+    Some(paths)
 }
 
 /// Reuse the metadata already read for a regular file. Only a link in
@@ -39,11 +62,116 @@ fn is_worktree_file(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|m| m.is_file() || (m.is_symlink() && path.is_file()))
 }
 
+// An empty checkout may contain an uninitialized gitlink. Never let a Git
+// command issued there discover the parent repository instead.
+pub(super) fn nested_dir(root: &Path, path: &str) -> Result<Option<std::path::PathBuf>, ()> {
+    if !root.is_absolute() || path.contains([':', '\\'])
+        || path.split('/').any(|p| matches!(p, "" | "." | "..") || p.eq_ignore_ascii_case(".git"))
+        || codevalanche_projects::files::is_protected_path(path)
+    {
+        return Err(());
+    }
+    let mut child = root.to_path_buf();
+    for part in path.split('/') {
+        child.push(part);
+        match std::fs::symlink_metadata(&child) {
+            Ok(m) if m.is_dir() && !m.is_symlink() && !codevalanche_platform::paths::is_reparse(&m) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            _ => return Err(()),
+        }
+    }
+    match std::fs::symlink_metadata(child.join(".git")) {
+        Ok(m) if (m.is_file() || m.is_dir()) && !m.is_symlink() && !codevalanche_platform::paths::is_reparse(&m) => Ok(Some(child)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && std::fs::read_dir(&child).is_ok_and(|mut d| d.next().is_none()) => Ok(None),
+        _ => Err(()),
+    }
+}
+
+fn local(dir: &Path, args: &[&str]) -> Option<Vec<u8>> {
+    let mut full = vec!["--no-replace-objects"];
+    full.extend_from_slice(args);
+    git_run(dir, &full, None, Run::Offline).ok()
+}
+
+fn clean_link(child: &Path, oid: &str, depth: u8) -> bool {
+    depth < 16
+        && local(child, &["rev-parse", "--verify", "HEAD"]).is_some_and(|out| String::from_utf8_lossy(&out).trim() == oid)
+        && local(child, &["diff-index", "--cached", "--quiet", "--ignore-submodules=none", "HEAD", "--"]).is_some()
+        && local(child, &["ls-files", "--others", "--exclude-standard", "-z"]).is_some_and(|raw| raw.is_empty())
+        && visit_at_depth(child, depth + 1, |_| ControlFlow::Break(())).is_continue()
+}
+
+fn link_oid(root: &Path, commit: &str, path: &str) -> Option<String> {
+    if commit != "HEAD" && (!matches!(commit.len(), 40 | 64) || !commit.bytes().all(|b| b.is_ascii_hexdigit())) {
+        return None;
+    }
+    let bytes = local(root, &["ls-tree", "-z", commit, "--", path])?;
+    let (meta, name) = std::str::from_utf8(&bytes).ok()?.strip_suffix('\0')?.split_once('\t')?;
+    let id = meta.strip_prefix("160000 commit ")?;
+    (name == path && matches!(id.len(), 40 | 64) && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| id.to_owned())
+}
+
+fn link_hash(oid: &str) -> String {
+    use sha2::Digest;
+    format!("{:x}", sha2::Sha256::digest(oid.as_bytes()))
+}
+
+/// Re-read only an actual gitlink when comparing an existing receipt.
+pub(crate) fn current_link_hash(folder: &str, path: &str, checked: &str) -> Option<String> {
+    let root = Path::new(folder);
+    let child = nested_dir(root, path).ok()??;
+    let oid = link_oid(root, checked, path)?;
+    (link_oid(root, "HEAD", path)? == oid && clean_link(&child, &oid, 0)).then(|| link_hash(&oid))
+}
+
+/// Include initialized submodules even when no path reached the parent diff.
+/// A new pointer must name a commit already available in the owner's repository.
+pub(crate) fn checked_links(w: &Path, candidate: &Value) -> Result<Vec<(String, String)>, (&'static str, String)> {
+    let mut hashes = Vec::new();
+    if candidate.is_null() && !w.join(".git").exists() {
+        return Ok(hashes);
+    }
+    let raw = git_run(w, &["ls-files", "-s", "-z"], None, Run::Read).map_err(|_| ("files_unknown", String::new()))?;
+    for entry in raw.split(|b| *b == 0).filter(|e| e.starts_with(b"160000 ")) {
+        let (meta, path) = std::str::from_utf8(entry).ok().and_then(|line| line.split_once('\t'))
+            .ok_or_else(|| ("files_unknown", String::new()))?;
+        let work = || ("submodule_work", path.to_owned());
+        let Some(oid) = meta.strip_prefix("160000 ").and_then(|s| s.strip_suffix(" 0")) else { return Err(work()) };
+        let changed = candidate["files"].as_array().is_some_and(|files| files.iter().any(|file| file == path));
+        let Some(child) = nested_dir(w, path).map_err(|_| work())? else {
+            if changed { return Err(work()); }
+            continue;
+        };
+        if !clean_link(&child, oid, 0) {
+            return Err(work());
+        }
+        if changed {
+            let commit = candidate["commit"].as_str().ok_or_else(work)?;
+            if link_oid(w, commit, path).as_deref() != Some(oid) {
+                return Err(work());
+            }
+            let available = candidate["folder"].as_str()
+                .and_then(|main| nested_dir(Path::new(main), path).ok().flatten())
+                .and_then(|lib| local(&lib, &["cat-file", "-t", oid]))
+                .is_some_and(|bytes| String::from_utf8_lossy(&bytes).trim() == "commit");
+            if !available {
+                return Err(("submodule_unavailable", path.to_owned()));
+            }
+            hashes.push((path.to_owned(), link_hash(oid)));
+        }
+    }
+    Ok(hashes)
+}
+
 /// Both callers use the same test for an edit. A listing needs all paths,
 /// while checkout_at can stop at the first edit outside the held set.
-fn visit_edits(w: &Path, mut changed: impl FnMut(String) -> ControlFlow<()>) -> ControlFlow<()> {
+fn visit_edits(w: &Path, changed: impl FnMut(String) -> ControlFlow<()>) -> ControlFlow<()> {
+    visit_at_depth(w, 0, changed)
+}
+
+fn visit_at_depth(w: &Path, depth: u8, mut changed: impl FnMut(String) -> ControlFlow<()>) -> ControlFlow<()> {
     let Ok(raw) = git_run(w, &["ls-files", "-s", "-z"], None, Run::Read) else {
-        return ControlFlow::Continue(());
+        return ControlFlow::Break(());
     };
     let mut present = Vec::new();
     for entry in raw.split(|b| *b == 0).filter(|e| !e.is_empty()) {
@@ -52,7 +180,15 @@ fn visit_edits(w: &Path, mut changed: impl FnMut(String) -> ControlFlow<()>) -> 
         let mut parts = meta.split_whitespace();
         let mode = parts.next().unwrap_or_default();
         if mode == "160000" {
-            continue; // a submodule: its own repository
+            let clean = match nested_dir(w, path) {
+                Ok(Some(child)) => clean_link(&child, parts.next().unwrap_or_default(), depth),
+                Ok(None) => true,
+                Err(()) => false,
+            };
+            if !clean {
+                changed(path.to_owned())?;
+            }
+            continue;
         }
         // Links in the index and paths that cannot use --stdin-paths
         // always count as edits. A missing file also covers a rename.
@@ -186,5 +322,52 @@ mod tests {
                 }
             }
         }
+    }
+}
+
+/// Whether the commit a check ran on is in the repository of `candidate`, with exactly its content.
+pub(crate) fn holds_tree(evidence: &Value, candidate: &Value) -> bool {
+    let (Some(folder), Some(commit), Some(tree)) = (candidate["folder"].as_str(), evidence["candidateCommit"].as_str(), candidate["tree"].as_str()) else { return false };
+    !commit.starts_with('-') && rev(Path::new(folder), &format!("{commit}^{{tree}}")).as_deref() == Some(tree)
+}
+
+/// What `candidate` holds at `path`, for a file no check opens by its name
+/// (`.env`) that the owner chose to merge: a hash of Git's own id of it.
+pub(crate) fn committed_file(candidate: &Value, path: &str) -> Option<String> {
+    use sha2::Digest;
+    let (folder, commit) = (candidate["folder"].as_str()?, candidate["commit"].as_str().filter(|c| !c.is_empty() && !c.starts_with('-'))?);
+    if !codevalanche_projects::files::is_protected_path(path) {
+        return None;
+    }
+    rev(Path::new(folder), &format!("{commit}:{path}")).map(|id| format!("{:x}", sha2::Sha256::digest(id.as_bytes())))
+}
+
+impl Missions {
+    /// F10: the version a check would run on now, for a reviewer. Nothing is
+    /// stored: no "Merge?" waits for the owner while the review goes on.
+    pub(crate) fn frozen_candidate(&self, project: &Project, agent: &Agent) -> MissionsResult<Option<Value>> {
+        let previous = project.settings.agent_merges.get(&agent.agent_id);
+        if previous.is_some_and(|m| matches!(m["state"].as_str(), Some("undone" | "declined" | "owner"))) {
+            return Ok(None);
+        }
+        let Some(worktree) = agent.worktree_path.as_deref() else { return Ok(None) };
+        // N05: a version already made (a part of a team, or one that waits for
+        // the owner) is the one to review, while nothing moved since.
+        if let Some(made) = previous.filter(|m| matches!(m["state"].as_str(), Some("part" | "ready"))).map(|m| &m["candidate"]) {
+            let still = made["worktree"] == worktree && made["commit"].as_str().is_some_and(|commit| super::team::clean(worktree, commit))
+                && made["folder"].as_str().zip(made["baseBranch"].as_str()).is_some_and(|(folder, branch)|
+                    rev(Path::new(folder), &format!("refs/heads/{branch}^{{commit}}")).as_deref() == made["target"].as_str());
+            if still {
+                return Ok(Some(made.clone()));
+            }
+        }
+        let base = Self::kept_base(project, previous);
+        let choices = previous.map(|p| p["choices"].clone()).unwrap_or(Value::Null);
+        let reverted = previous.and_then(|p| p["revert"].as_str()).map(str::to_owned);
+        let outcome = self.following_the_apps_change(&project.workspace_id, &agent.agent_id, || Ok(prepare_after(worktree, &agent.title, base.as_ref(), &choices, reverted.as_deref())))?;
+        Ok(match outcome {
+            GitMerge::Ready { candidate, .. } => Some(candidate),
+            _ => None,
+        })
     }
 }

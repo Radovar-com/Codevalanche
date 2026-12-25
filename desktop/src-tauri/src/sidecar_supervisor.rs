@@ -389,6 +389,9 @@ mod checks;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "sidecar_supervisor_idle_tests.rs"]
 mod idle_tests;
+#[cfg(test)]
+#[path = "sidecar_supervisor/astra129_tests/mod.rs"]
+mod astra129_tests;
 
 pub use status::*;
 

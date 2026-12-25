@@ -149,9 +149,20 @@ type MutableChild = {
   /** Codex: the name its thread was given, and each of its turns' own duration. */
   nickname: string | null
   turnDurationsMs: Map<string, number> | null
+  codexWords: CodexWords
   fold: CodevalancheAgentRunStepFold | null
   version: number
   cache: { key: string; value: CodevalancheAgentSubagentTranscript } | null
+}
+
+/** Codex: which of its thread's messages belong to an earlier task than the one it has now. */
+type CodexWords = {
+  task: number
+  /** Each message (as its narration names it) and its turn. */
+  said: Map<string, string>
+  endedTurns: Set<string>
+  pastTurns: Set<string>
+  past: Set<string>
 }
 
 const SEMANTIC_CODEX_PREFIX = /^\{"schema":"(?:codevalanche|creator)\.harness_semantic_event\.v1","harnessId":"codex","eventType":"item[/.](?:started|completed)"/u
@@ -191,6 +202,7 @@ export function createCodevalancheAgentSubagentTranscriptFold(input: {
       status: "working", background: false, startedAtMs: atMs, endedAtMs: null,
       reportedDurationMs: null, reportedTokens: null, estimatedTokens: null, toolUses: null,
       handback: null, toolResult: null, progress: null, nickname: null, turnDurationsMs: null,
+      codexWords: { task: 0, said: new Map(), endedTurns: new Set(), pastTurns: new Set(), past: new Set() },
       fold: source === "claude_cli" && keepsSteps(childId) ? createCodevalancheAgentRunStepFold({ workspaceRoot }) : null,
       version: 0, cache: null,
     }
@@ -269,18 +281,21 @@ export function createCodevalancheAgentSubagentTranscriptFold(input: {
       }
       const blocks = Array.isArray(message.content) ? message.content : []
       changed = acceptAgentToolUses(event, blocks, parentId) || changed
+    } else if (frame.type === "user") {
+      // An agent it started itself reports to it, not to the turn.
+      changed = acceptToolResults(event, frame, parentId) || changed
     }
     return changed
   }
 
-  function acceptToolResults(event: CodevalancheAgentEvent, frame: Record<string, unknown>): boolean {
+  function acceptToolResults(event: CodevalancheAgentEvent, frame: Record<string, unknown>, parentId: string | null): boolean {
     const message = isRecord(frame.message) ? frame.message : null
     const blocks = (Array.isArray(message?.content) ? message.content : []).filter((block) => isRecord(block) && block.type === "tool_result")
     const meta = blocks.length === 1 && isRecord(frame.tool_use_result) ? frame.tool_use_result : null
     let changed = false
     for (const block of blocks as Record<string, unknown>[]) {
       const child = children.get(readString(block.tool_use_id))
-      if (!child) continue
+      if (!child || (parentId && child.parentChildId !== parentId)) continue
       const text = readToolResultText(block.content)
       // The result names what ran: the model it resolved to and the agent type.
       child.model ??= readModelId(meta?.resolvedModel)
@@ -343,7 +358,7 @@ export function createCodevalancheAgentSubagentTranscriptFold(input: {
     if (frame.type === "system") return acceptTaskFrame(event, frame)
     const message = isRecord(frame.message) ? frame.message : null
     if (frame.type === "assistant") return acceptAgentToolUses(event, Array.isArray(message?.content) ? message.content : [], null)
-    if (frame.type === "user") return acceptToolResults(event, frame)
+    if (frame.type === "user") return acceptToolResults(event, frame, null)
     return false
   }
 
@@ -371,6 +386,7 @@ export function createCodevalancheAgentSubagentTranscriptFold(input: {
     if (own.method === "item/started" || own.method === "item/completed") {
       if (!child.fold && keepsSteps(child.childId)) child.fold = createCodevalancheAgentRunStepFold({ workspaceRoot })
       if (!child.fold) return false
+      noteCodexWords(child.codexWords, own.item, own.turnId ?? "")
       // Its item, read by its own fold exactly as the turn's fold reads the turn's.
       const raw = { type: own.method, threadId: own.threadId, turnId: own.turnId ?? null, item: own.item ?? null, startedAtMs: own.startedAtMs ?? null, completedAtMs: own.completedAtMs ?? null }
       const line = JSON.stringify({ schema: "codevalanche.harness_semantic_event.v1", harnessId: "codex", eventType: own.method, raw })
@@ -388,6 +404,7 @@ export function createCodevalancheAgentSubagentTranscriptFold(input: {
     } else if (own.method === "turn/completed") {
       const turnId = readString(own.turn?.id)
       const durationMs = readCount(own.turn?.durationMs)
+      if (turnId) child.codexWords.endedTurns.add(turnId)
       if (!turnId || durationMs === null) return false
       child.turnDurationsMs ??= new Map()
       child.turnDurationsMs.set(turnId, durationMs)
@@ -403,9 +420,10 @@ export function createCodevalancheAgentSubagentTranscriptFold(input: {
 
   function applyCodex(child: MutableChild, subagent: CodevalancheCodexSubagent) {
     child.label = subagent.name || child.nickname || firstLine(subagent.task) || child.label
-    child.prompt = subagent.task ?? child.prompt
+    child.prompt = subagent.task
+    beginCodexTask(child.codexWords, subagent.laterTasks, child.status !== "working")
     child.model = readModelId(subagent.model) ?? child.model
-    child.toolResult = subagent.result ?? child.toolResult
+    child.toolResult = subagent.result
     child.startedAtMs = subagent.firstSeenAtMs ?? child.startedAtMs
     child.endedAtMs = subagent.endedAtMs
     child.status = subagent.status === "running" ? (terminal ? "stopped" : "working")
@@ -489,7 +507,7 @@ export function createCodevalancheAgentSubagentTranscriptFold(input: {
     const ended = child.status !== "working"
     // The report: the handback, else the result (its receipt lines out), else
     // -- once the agent ended -- its last words.
-    const lastWords = ended && snapshot ? [...snapshot.narration].reverse().find((item) => item.kind === "message") ?? null : null
+    const lastWords = ended && snapshot ? [...snapshot.narration].reverse().find((item) => item.kind === "message" && !child.codexWords.past.has(item.id)) ?? null : null
     const rawReport = child.handback ?? child.toolResult ?? lastWords?.text ?? null
     const report = presentText(rawReport, limits.reportChars, true)
     const steps = snapshot ? withoutHandback(snapshot, lastWords, rawReport, report) : null
@@ -558,6 +576,28 @@ export function createCodevalancheAgentSubagentTranscriptFold(input: {
     get version() {
       return version
     },
+  }
+}
+
+function noteCodexWords(words: CodexWords, item: Record<string, unknown> | undefined, turnId: string) {
+  const itemId = readString(item?.id)
+  if (readString(item?.type).replace(/[_\s-]/gu, "").toLowerCase() !== "agentmessage" || !itemId) return
+  const id = `message:${itemId}`
+  if (words.pastTurns.has(turnId)) words.past.add(id)
+  else if (!words.said.has(id)) words.said.set(id, turnId)
+}
+
+/** A later task began; `idle` when the agent had ended the one before. */
+function beginCodexTask(words: CodexWords, task: number, idle: boolean) {
+  if (words.task === task) return
+  words.task = task
+  for (const turnId of words.endedTurns) words.pastTurns.add(turnId)
+  words.endedTurns.clear()
+  for (const [id, turnId] of words.said) {
+    if (idle && turnId) words.pastTurns.add(turnId)
+    if (!idle && !words.pastTurns.has(turnId)) continue
+    words.past.add(id)
+    words.said.delete(id)
   }
 }
 

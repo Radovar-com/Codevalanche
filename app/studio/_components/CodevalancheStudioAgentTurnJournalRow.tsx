@@ -7,14 +7,17 @@ import { History } from "@/components/ui/icons"
 import { subscribeToCodevalancheVisibility } from "@/lib/ui/codevalancheWakeSignal.ts"
 import { CHAT_META_CLASS, CHAT_META_NAME_CLASS } from "@/lib/ui/conversation-styles"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
-import { dispatchCodevalancheStudioWorkspaceFilesChanged } from "./codevalancheStudioWorkspaceFilesEvent.ts"
+import { dispatchCodevalancheStudioWorkspaceFilesChanged, subscribeCodevalancheStudioWorkspaceFilesChanged, subscribeToPersistedTurns } from "./codevalancheStudioWorkspaceFilesEvent.ts"
 import { CodevalancheStudioTurnUndoSelection } from "./CodevalancheStudioTurnUndoSelection"
 import { CodevalancheStudioTurnRecheckLine } from "./CodevalancheStudioTurnRecheckLine"
 import { AgentTurnJournalNotReady, changeAgentTurnJournal, readAgentTurnJournal, summarizeTurn, type TurnSummary, type UndoSelection } from "./agentTurnJournalClient.ts"
 
+const NO_UNDO_COPY = { copy_late: "studio.turnJournal.copyLate", copy_none: "studio.turnJournal.copyNone", lost: "studio.turnJournal.lost" } as const
+
 /** The journal is the authority for this row; a diff is never evidence of a saved snapshot. */
 export function CodevalancheStudioAgentTurnJournalRow(input: {
   workspaceId: string
+  conversationId?: string | null
   runId: string
   running?: boolean
   /** Coordinator messages retain recovery actions without repeating saved-turn metadata. */
@@ -26,11 +29,13 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
   const [turn, setTurn] = useState<TurnSummary | null>()
   const [unavailable, setUnavailable] = useState(false)
   const [conflicts, setConflicts] = useState<string[] | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<"failed" | "agentWorking" | null>(null)
   const [busy, setBusy] = useState(false)
   const [refresh, setRefresh] = useState(0)
   const [undoConfirmation, setUndoConfirmation] = useState<string | null>(null)
   const pending = useRef(false)
+  const applyLatest = useRef(apply)
+  applyLatest.current = apply
   const identity = JSON.stringify([input.workspaceId, input.runId])
   const currentIdentity = useRef(identity)
   currentIdentity.current = identity
@@ -38,7 +43,7 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
   useEffect(() => {
     let current: AbortController | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
-    setTurn(undefined); setUnavailable(false); setConflicts(null); setFailed(false); setBusy(false)
+    setTurn(undefined); setUnavailable(false); setConflicts(null); setFailed(null); setBusy(false)
     pending.current = false
     if (!input.workspaceId || !input.runId) return
     // A read that fails is asked again quietly. While the turn runs the journal is
@@ -65,6 +70,8 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
         if (controller.signal.aborted) return
         misses = 0
         setTurn(journal && summarizeTurn(journal)); setUnavailable(false)
+        // The app closed in the middle of an Undo or Redo the person had already asked for: end it now.
+        if (journal?.needsRestore && journal.status !== "active") void applyLatest.current("restore")
         if ((journal?.status === "active" && !journal.needsRestore) || (!journal && input.running)) timer = setTimeout(load, 5000)
         else unsubscribe()
       } catch (error) {
@@ -89,9 +96,37 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
     return () => { unsubscribe(); pause() }
   }, [input.workspaceId, input.runId, input.running, refresh])
 
+  // Starting another turn can seal a crashed turn without restoring its files.
+  // Ask the journal again when Studio reports that work, before offering Undo.
+  useEffect(() => {
+    if (turn?.status !== "active" || !turn.needsRestore) return
+    return subscribeCodevalancheStudioWorkspaceFilesChanged(workspaceId => {
+      if (!pending.current && (!workspaceId || workspaceId === input.workspaceId)) setRefresh(value => value + 1)
+    })
+  }, [input.workspaceId, turn?.status, turn?.needsRestore])
+
+  // A later answer may arrive during the initial GET. Only re-read if that
+  // answer came back showing an interrupted turn, never a completed Undo.
+  const changedDuringRead = useRef<string | null>(null)
+  useEffect(() => {
+    if (!input.conversationId) return
+    if (turn !== undefined) {
+      const missed = changedDuringRead.current === identity
+      changedDuringRead.current = null
+      if (turn?.status !== "active" || !turn.needsRestore) return
+      if (missed && !pending.current) setRefresh(value => value + 1)
+    }
+    return subscribeToPersistedTurns(next => {
+      if (pending.current || next.workspaceId !== input.workspaceId ||
+          next.conversationId !== input.conversationId || next.runId === input.runId) return
+      if (turn === undefined) changedDuringRead.current = identity
+      else setRefresh(value => value + 1)
+    })
+  }, [identity, input.workspaceId, input.conversationId, input.runId, turn])
+
   async function apply(action: "undo" | "redo" | "restore" | UndoSelection) {
     if (pending.current || currentIdentity.current !== identity) return
-    pending.current = true; setBusy(true); setConflicts(null); setFailed(false)
+    pending.current = true; setBusy(true); setConflicts(null); setFailed(null)
     try {
       const result = await changeAgentTurnJournal(input.workspaceId, input.runId, action)
       if (identity !== currentIdentity.current) return
@@ -100,9 +135,9 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
         dispatchCodevalancheStudioWorkspaceFilesChanged(input.workspaceId)
       }
       else if (result.conflicts.length) setConflicts(result.conflicts)
-      else setFailed(true)
+      else setFailed(result.agentWorking ? "agentWorking" : "failed")
     } catch {
-      if (identity === currentIdentity.current) setFailed(true)
+      if (identity === currentIdentity.current) setFailed("failed")
     } finally {
       if (identity === currentIdentity.current) { pending.current = false; setBusy(false) }
     }
@@ -110,6 +145,11 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
   if (turn?.undoBlockedByOverlap) return <>
     <p role="status" className={CHAT_META_CLASS}>{t("studio.turnJournal.overlap")}</p>
     {input.children?.(true)}
+  </>
+  // The files a tool named keep their own card. Its Undo stays only while there may be a copy to put back.
+  if (turn?.undoUnavailable || turn?.commandsWithoutUndo) return <>
+    <p role="status" className={CHAT_META_CLASS}>{t(turn.undoUnavailable ? NO_UNDO_COPY[turn.undoUnavailable] : "studio.turnJournal.commands")}</p>
+    {input.children?.(Boolean(turn.undoUnavailable))}
   </>
 
   // A turn that stopped before it finished keeps its files until the person asks to restore them.
@@ -121,7 +161,7 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
   // nothing shows no row at all (owner, 30 Oct 2026: "Turn changes · Saved"
   // under every spoken answer said nothing he could use).
   const waiting = Boolean(input.workspaceId && input.runId && !unavailable && (turn === undefined || (!turn && input.running)))
-  const shown = unavailable || Boolean(turn?.total) || Boolean(turn?.needsRestore) || Boolean(conflicts) || failed
+  const shown = unavailable || Boolean(turn?.total) || Boolean(turn?.needsRestore) || Boolean(conflicts) || Boolean(failed)
 
   // 16 Nov 2026: a note about the turn, in the conversation's small voice, with its one action after it;
   // it used to be a second kind of card glued under the answer, with a 14 px action in a 12 px line.
@@ -147,7 +187,7 @@ export function CodevalancheStudioAgentTurnJournalRow(input: {
     {turn?.tests && turn.status === "complete" ? <CodevalancheStudioTurnRecheckLine key={identity} workspaceId={input.workspaceId} runId={input.runId} /> : null}
     {shown ? <div data-testid="agent-turn-journal" className={`mt-[var(--cv-chat-gap-block)] space-y-1 ${CHAT_META_CLASS}`}>
       {controls}
-      {conflicts ? <div role="alert"><p>{t("studio.turnJournal.conflict")}</p><ul>{conflicts.map(file => <li key={file}><bdi>{file}</bdi></li>)}</ul></div> : failed ? <p role="alert">{t("studio.turnJournal.failed")}</p> : null}
+      {conflicts ? <div role="alert"><p>{t("studio.turnJournal.conflict")}</p><ul>{conflicts.map(file => <li key={file}><bdi>{file}</bdi></li>)}</ul></div> : failed ? <p role="alert">{t(`studio.turnJournal.${failed}`)}</p> : null}
     </div> : null}
     <ConfirmDialog open={undoConfirmation === identity} onOpenChange={open => { if (!open) setUndoConfirmation(null) }}
       title={t("studio.remaining.undoConfirmTitle", { count: turn?.total ?? 0 })}

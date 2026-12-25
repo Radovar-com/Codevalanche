@@ -43,7 +43,7 @@ fn index_revision(file: &File) -> Option<IndexRevision> {
     if !file.metadata().ok()?.is_file() {
         return None;
     }
-    crate::git::file_signature_parts(file)
+    crate::file_identity::file_signature_parts(file)
         .filter(|(_, file_id, _, _, _, changed, _)| *file_id != 0 && *changed > 0)
 }
 
@@ -413,7 +413,82 @@ pub fn restore(
     snapshot_id: &str,
     authority: Option<&Value>,
 ) -> ProjectsResult<Value> {
-    Ok(restore_with_preimage(ctx,manifest,snapshot_id,authority)?["result"].clone())
+    // The snapshot route promises the captured bytes. Editor-style Undo has
+    // its own preimage contract and may intentionally preserve the editor EOL.
+    let root = ctx.root(manifest)?;
+    let detail = read_detail(ctx, manifest, snapshot_id, true)?;
+    let files = detail["files"].as_array().ok_or_else(invalid_record_error)?;
+    if !files.iter().all(valid_file) {
+        return Err(invalid_record_error());
+    }
+    let transaction = restore_detail(ctx, manifest, detail, authority, true)?;
+    Ok(verify_restore(&root, snapshot_id, transaction))
+}
+
+fn verify_restore(root: &std::path::Path, snapshot_id: &str, mut transaction: Value) -> Value {
+    let mut result = transaction["result"].take();
+    let checks = result["snapshot"]["files"].as_array().into_iter().flatten().map(|file| {
+        let path = file["path"].as_str().unwrap_or("");
+        let expected = file["content"].as_str().map(str::as_bytes);
+        let verified = crate::fs::checked_path(root, path, false).is_ok_and(|target| {
+            snapshot_bytes(&target, expected.map_or(0, |b| b.len()))
+                .is_ok_and(|bytes| bytes.as_deref() == expected)
+        });
+        json!({"path":path,"verified":verified})
+    }).collect::<Vec<_>>();
+    if checks.is_empty() || checks.iter().any(|file| file["verified"] != true) {
+        let report = &mut result["recoveryReport"];
+        report["result"] = json!("failed");
+        report["completedIntendedScope"] = json!(false);
+        for surface in report["surfaces"].as_array_mut().into_iter().flatten() {
+            if surface["surface"] == "filesystem" {
+                surface["state"] = json!("unverified");
+            }
+        }
+    } else if result["fileChanges"].as_array().is_some_and(Vec::is_empty)
+        && transaction["preimageReceipt"]["mutationReceipt"].is_null()
+    {
+        // The writer emits no receipt on an unchanged file. Every path has
+        // just been verified on disk, including those captured as absent.
+        result["recoveryReport"] = restore_report(None, snapshot_id);
+    }
+    if result["recoveryReport"]["result"] != "full" {
+        result["fileChecks"] = Value::Array(checks);
+    }
+    result
+}
+
+#[test]
+fn snapshot_verification_refuses_a_later_mismatch_despite_a_successful_receipt() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("first.txt"), "verified").unwrap();
+    std::fs::write(root.path().join("second.txt"), "changed").unwrap();
+    let mutation = json!({"mutationReceipt":{"verified":true}});
+    let outcome = verify_restore(root.path(), "snap", json!({
+        "result": {
+            "snapshot":{"files":[
+                {"path":"first.txt","content":"verified"},
+                {"path":"second.txt","content":"expected"}
+            ]},
+            "recoveryReport":restore_report(Some(&mutation),"snap")
+        }
+    }));
+    assert_eq!(outcome["recoveryReport"]["result"], "failed");
+    assert_eq!(outcome["recoveryReport"]["completedIntendedScope"], false);
+    assert_eq!(outcome["recoveryReport"]["surfaces"][0]["state"], "unverified");
+    assert_eq!(outcome["fileChecks"], json!([
+        {"path":"first.txt","verified":true},
+        {"path":"second.txt","verified":false}
+    ]));
+}
+/// Restore the state captured from disk before an Undo, byte for byte.
+pub fn restore_captured(
+    ctx: &ProjectsContext,
+    manifest: &Value,
+    snapshot_id: &str,
+    authority: Option<&Value>,
+) -> ProjectsResult<Value> {
+    Ok(restore_detail(ctx, manifest, read_detail(ctx, manifest, snapshot_id, true)?, authority, true)?["result"].clone())
 }
 /// Return only the preimage accepted by the same native mutation transaction.
 pub fn restore_with_preimage(
@@ -422,18 +497,50 @@ pub fn restore_with_preimage(
     snapshot_id: &str,
     authority: Option<&Value>,
 ) -> ProjectsResult<Value> {
-    let snapshot = read_detail(ctx, manifest, snapshot_id, true)?;
+    restore_detail(ctx, manifest, read_detail(ctx, manifest, snapshot_id, true)?, authority, false)
+}
+// Bound both the initial review and the final reread, even if a different
+// file appears or the file grows between getting its size and reading it.
+fn snapshot_bytes(target: &std::path::Path, limit: usize) -> ProjectsResult<Option<Vec<u8>>> {
+    let refused = || ProjectsError::new(500, "mutation_engine_failed", "snapshot_preimage_invalid");
+    match target.symlink_metadata() {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.into()),
+        Ok(meta) if !meta.is_file() || meta.len() > limit as u64 => return Err(refused()),
+        Ok(_) => {}
+    }
+    let file = crate::fs::open_verified(target)?;
+    if !file.metadata()?.is_file() {
+        return Err(refused());
+    }
+    let mut bytes = Vec::new();
+    file.take((limit as u64).saturating_add(1)).read_to_end(&mut bytes)?;
+    if bytes.len() > limit {
+        return Err(refused());
+    }
+    Ok(Some(bytes))
+}
+
+/// The same restore, for a caller that already holds the verified detail. `exact`
+/// is for contents read from disk: a point recorded by an editor save holds the
+/// editor's line endings, not the file's.
+pub(crate) fn restore_detail(
+    ctx: &ProjectsContext,
+    manifest: &Value,
+    snapshot: Value,
+    authority: Option<&Value>,
+    exact: bool,
+) -> ProjectsResult<Value> {
+    let snapshot_id = snapshot["id"].as_str().unwrap_or("");
     let root = ctx.root(manifest)?;
     let mut conflicts = vec![];
     let mut edits = vec![];
-    for file in snapshot["files"].as_array().unwrap() {
+    for file in snapshot["files"].as_array().into_iter().flatten() {
         let path = file["path"].as_str().unwrap_or("");
         let target = crate::fs::checked_path(&root, path, false)?;
-        let current = match std::fs::read(&target) {
-            Ok(b) => Some(String::from_utf8_lossy(&b).into_owned()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Err(e) => return Err(e.into()),
-        };
+        // Same ceiling as the mutation writer's preimage limit.
+        let current = snapshot_bytes(&target, 16 * 1024 * 1024)?
+            .map(|b| String::from_utf8_lossy(&b).into_owned());
         let current_hash = current
             .as_ref()
             .map(|s| sha256(s.as_bytes()))
@@ -475,19 +582,18 @@ pub fn restore_with_preimage(
     let mutation = if edits.is_empty() {
         json!({"workspace":manifest,"fileChanges":[],"createdAt":ctx.timestamp()?,"preimageReceipt":{"files":[],"mutationReceipt":null}})
     } else {
-        crate::files::apply_mutation_with_label(
-            ctx,
-            manifest,
-            "snapshot_restore",
-            &format!("Restored captured files from snapshot {snapshot_id}."),
-            edits,
-            None,
-            &format!("snapshot restore {snapshot_id}"),
-            false,
-        )?
+        let summary = format!("Restored captured files from snapshot {snapshot_id}.");
+        let label = format!("snapshot restore {snapshot_id}");
+        if exact {
+            crate::files::apply_mutation_exact(ctx, manifest, "snapshot_restore", &summary, edits, None, &label)?
+        } else {
+            crate::files::apply_mutation_with_label(
+                ctx, manifest, "snapshot_restore", &summary, edits, None, &label, false,
+            )?
+        }
     };
     Ok(
-        json!({"result":{"workspace":mutation["workspace"],"snapshot":snapshot,"fileChanges":mutation["fileChanges"],"createdAt":mutation["createdAt"],"recoveryReport":restore_report(&mutation,snapshot_id)},"preimageReceipt":mutation["preimageReceipt"]}),
+        json!({"result":{"workspace":mutation["workspace"],"snapshot":snapshot,"fileChanges":mutation["fileChanges"],"createdAt":mutation["createdAt"],"recoveryReport":restore_report(Some(&mutation),snapshot_id)},"preimageReceipt":mutation["preimageReceipt"]}),
     )
 }
 pub fn handle(
@@ -536,9 +642,12 @@ pub fn handle_with_sources(
             _ => Err(ProjectsError::new(400, "", "Invalid checkpoint request.")),
         },
         ("GET", Some(s)) => Ok(json!({"ok":true,"snapshot":read_detail(ctx,manifest,s,false)?})),
-        ("POST", Some(s)) if body["action"] == "restore" => Ok(
-            json!({"ok":true,"result":restore(ctx,manifest,s,body.get("reviewedConflictAuthority"))?}),
-        ),
+        ("POST", Some(s)) if body["action"] == "restore" => {
+            let result = restore(ctx, manifest, s, body.get("reviewedConflictAuthority"))?;
+            let report = &result["recoveryReport"];
+            let ok = report["result"] == "full" && report["completedIntendedScope"] == true;
+            Ok(json!({"ok":ok,"result":result}))
+        }
         _ => Err(ProjectsError::new(
             400,
             "snapshot_request_invalid",
@@ -555,9 +664,10 @@ pub use checkpoint::{
     CheckpointRuntimeSources,
 };
 
-fn restore_report(mutation: &Value, snapshot_id: &str) -> Value {
-    let receipt = &mutation["mutationReceipt"];
-    let absent = mutation.get("mutationReceipt").is_none();
+fn restore_report(mutation: Option<&Value>, snapshot_id: &str) -> Value {
+    let receipt = mutation.and_then(|m| m.get("mutationReceipt"));
+    let absent = receipt.is_none();
+    let receipt = receipt.unwrap_or(&Value::Null);
     let verified = receipt["verified"] == true;
     let mut surfaces = vec![];
     for s in [
@@ -591,7 +701,7 @@ fn restore_report(mutation: &Value, snapshot_id: &str) -> Value {
             });
         }
         if s == "git" && !absent {
-            if let Some(sha) = mutation["workspace"]["latestCommitSha"].as_str() {
+            if let Some(sha) = mutation.and_then(|m| m["workspace"]["latestCommitSha"].as_str()) {
                 v["state"] = json!("verified");
                 v["evidenceRef"] = json!(format!("git:{sha}"));
             }

@@ -403,6 +403,31 @@ function applyRules(
     .join("")
 }
 
+// The home folder's account name. A Windows name may hold spaces, so nothing
+// says where it ends unless a separator, a prompt's `>` or a closing quote
+// follows. Without one the next two words go too, whatever their language, and
+// the capitalised ones after them: a lost word is better than a shown name.
+const HOME_WORD = String.raw`(?:[^\\/"'<>\s:;,|=+*?()\[\]{}` + "`" + String.raw`]|'(?=[\p{L}\p{N}]))+`
+/** What Windows allows in a name; read only where a separator proves it is one. */
+const HOME_LOOSE_WORD = String.raw`(?:[^\\/"'<>\s:|*?()` + "`" + String.raw`]|'(?=[\p{L}\p{N}]))+`
+const HOME_SPACE = String.raw`[ \t\u00a0]+`
+const HOME_BRACKETS = String.raw`\(${HOME_WORD}(?:${HOME_SPACE}${HOME_WORD}){0,3}\)`
+const HOME_PARTICLES = String.raw`(?:(?:al|af|av|bin|bint|ben|ibn|da|das|de|del|della|den|der|des|di|do|dos|du|e|el|i|la|le|san|ten|ter|van|von|y|zu|zur)${HOME_SPACE}){0,2}`
+const HOME_NEXT = String.raw`(?:${HOME_SPACE}(?!E(?:NOENT|ACCES|PERM|EXIST|NOTDIR|BUSY|INVAL)\b)${HOME_PARTICLES}(?:${HOME_WORD}|${HOME_BRACKETS}))`
+const HOME_CAPITALISED = String.raw`(?:${HOME_SPACE}(?!E(?:NOENT|ACCES|PERM|EXIST|NOTDIR|BUSY|INVAL)\b)${HOME_PARTICLES}(?=\p{Lu})${HOME_WORD})`
+const homeBefore = (word: string) => String.raw`(?:[ \t\u00a0]*${HOME_BRACKETS}|${HOME_SPACE}${word}){0,5}(?=[\\/>])`
+// Up to a separator, a quote or the end of the text, 1.1.90 hid all that
+// follows. A longer name could stand there, so it stays hidden.
+const HOME_REST = String.raw`(?:(?:(?![A-Za-z]:[\\/])[^\\/"<>\r\n])*(?=[\\/"]|[A-Za-z]:[\\/]|<home>|$))?`
+const ANY_CASE_USERS = String.raw`[Uu][Ss][Ee][Rr][Ss]`
+const WINDOWS_USERS = String.raw`(?:[A-Za-z]:(?:\\+|\/)${ANY_CASE_USERS}|\\+${ANY_CASE_USERS}|(?<=\/[A-Za-z])\/${ANY_CASE_USERS}|\/Users)(?:\\+|\/)`
+/** `"C:\Users\ana maria"`: the quotes say where the name ends. */
+const QUOTED_HOME = new RegExp(String.raw`(?<=(["'` + "`" + String.raw`]))(?:${WINDOWS_USERS}|\/home\/)${HOME_LOOSE_WORD}(?:[ \t\u00a0]*${HOME_BRACKETS}|${HOME_SPACE}${HOME_LOOSE_WORD}){0,5}(?=\\?\1)${HOME_REST}`, "gu")
+const WINDOWS_HOME = new RegExp(String.raw`${WINDOWS_USERS}(?:(?:${HOME_LOOSE_WORD}|${HOME_BRACKETS})${homeBefore(HOME_LOOSE_WORD)}|(?:${HOME_WORD}|${HOME_BRACKETS})(?:${HOME_NEXT}{1,2}${HOME_CAPITALISED}{0,3})?)${HOME_REST}`, "gu")
+/** A Linux name holds no spaces, so it ends at one; a capitalised word is still
+ * taken. `/users/` in lower case is mostly a URL and is read the same way. */
+const UNIX_HOME = new RegExp(String.raw`\/(?:home|${ANY_CASE_USERS})\/${HOME_WORD}(?:${homeBefore(HOME_WORD)}|${HOME_CAPITALISED}{1,4})?${HOME_REST}`, "gu")
+
 /**
  * Personal paths are normalised rather than masked: support needs to know the
  * app failed under `Developer/app`, and never needs to know whose machine it
@@ -410,12 +435,10 @@ function applyRules(
  * the time it is measured.
  */
 function normalizeCodevalancheDiagnosticPaths(text: string): string {
-  // Match a complete home segment before separators, including quoted JSON
-  // backslashes and percent-encoded Unicode. Spaces and apostrophes belong to
-  // Windows account names, so they must not terminate the match.
   return text
-    .replace(/(?:[A-Za-z]:)?(?:\\+|\/)Users(?:\\+|\/)[^\\/"<>\r\n]+(?=\\|\/|"|$)/gi, CODEVALANCHE_DIAGNOSTIC_HOME_PLACEHOLDER)
-    .replace(/\/(?:Users|home)\/[^/"<>\r\n]+(?=\/|"|$)/g, CODEVALANCHE_DIAGNOSTIC_HOME_PLACEHOLDER)
+    .replace(QUOTED_HOME, CODEVALANCHE_DIAGNOSTIC_HOME_PLACEHOLDER)
+    .replace(WINDOWS_HOME, CODEVALANCHE_DIAGNOSTIC_HOME_PLACEHOLDER)
+    .replace(UNIX_HOME, CODEVALANCHE_DIAGNOSTIC_HOME_PLACEHOLDER)
     .replace(/(?:[A-Za-z](?:%3A|%253A))?(?:(?:%5C|%255C|%2F|%252F))+Users(?:(?:%5C|%255C|%2F|%252F))+(?:(?!(?:%5C|%255C|%2F|%252F|%22|%2522))[A-Za-z0-9%._~!'()*+-])+/gi, CODEVALANCHE_DIAGNOSTIC_HOME_PLACEHOLDER)
     .replace(
       /[A-Za-z](?:%3A|%253A)(?:%5C|%255C)Users(?:%5C|%255C)[A-Za-z0-9._~-]+/gi,

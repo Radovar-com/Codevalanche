@@ -207,9 +207,14 @@ pub fn resolve_offer(host_available: bool, feature_enabled: bool, sees_images: b
 /// Whether this run is offered the tools (`CU-1`): the runtime is here,
 /// Computer Use is switched on and the run's model reads screenshots.
 pub fn offered(choice: Option<&ModelChoice>) -> bool {
+    offered_with_images(choice, None)
+}
+
+pub(super) fn offered_with_images(choice: Option<&ModelChoice>, images: Option<bool>) -> bool {
     let host = runtime();
     let enabled = host.as_ref().is_some_and(|runtime| runtime.read_enabled());
-    let sees = choice.is_some_and(|choice| model_sees_images(Some(&choice.driver_id), Some(&choice.model_id)));
+    let sees = choice.is_some_and(|choice| images.unwrap_or_else(||
+        model_sees_images(Some(&choice.driver_id), Some(&choice.model_id))));
     resolve_offer(host.is_some(), enabled, sees).0
 }
 

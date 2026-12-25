@@ -60,6 +60,8 @@ test("the moved dictation owner hook keeps one owner per conversation and retire
       dispatchChatActionForConversation: (key, action) => { log.push(`dispatch:${key}:${action.type}`) },
       patchStoredComposerDraft: (id, patch) => { log.push(`stored:${id}:${patch.body}`) },
       readSubmittedPromptGuard: () => { guardReads++; return guard },
+      openNextNewTask: (key, draft) => { log.push(`open:${key}:${draft.body}`) },
+      readLeftBehindNewTaskDraft: () => null,
       chat: { selectedChatModelId: "m1" } as HookArgs["chat"],
       selectedRunModelChoice: undefined,
       selectedChatModelIntelligence: null,
@@ -92,6 +94,7 @@ test("the moved dictation owner hook keeps one owner per conversation and retire
   handler!({ detail: { workspaceId: "ws" } } as unknown as Event)
   assert.equal(first.dictationOwner.cancelled, true, "New task cancels the owner that was recording")
   assert.ok(log.some((entry) => entry.startsWith("dispatch:ws:") && entry.endsWith(":chat/setPrompt") === false))
+  assert.ok(log.includes("open:ws:draft-new:"), "New task's box is handed over, empty")
   assert.ok(log.includes("feedback") && log.includes("setError"))
 
   const next = render("B", "ws:B")

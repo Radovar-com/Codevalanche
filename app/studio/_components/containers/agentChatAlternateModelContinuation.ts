@@ -2,6 +2,7 @@ import type { StudioChatPromptDraft } from "../../_state/studioReducer.ts"
 import type { CodevalancheChatModelOption } from "../codevalancheStudioModelPickerCatalog.ts"
 import type { CodevalancheNativePermission } from "../../../../lib/ai/codevalancheNativePermission.ts"
 import type { CodevalancheGoalRecord } from "../../../../lib/agent/codevalancheAgentRuntimeContracts.ts"
+import { isCodevalancheUsageLimitFailureCode } from "../../../../lib/agent/codevalancheUsageLimitFailureCodes.ts"
 
 export type AlternateModelOffer = {
   id: string
@@ -106,11 +107,7 @@ export function createAlternateModelContinuationController() {
 
 type OfferListener = (offer: AlternateModelOffer) => void
 const listeners = new Set<OfferListener>()
-const usageFailureCodes = new Set(["codex_cli_usage_limit_reached", "claude_cli_rate_limited", "subscription_quota_exhausted"])
-
-export function isAlternateModelUsageFailure(code: string | null | undefined): boolean {
-  return typeof code === "string" && usageFailureCodes.has(code)
-}
+export const isAlternateModelUsageFailure = isCodevalancheUsageLimitFailureCode
 
 type OfferSource = {
   draft: StudioChatPromptDraft

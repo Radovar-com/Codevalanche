@@ -33,7 +33,11 @@ export function pasi(areLista, bazaSchimbarii, faraLocale = false) {
     { id: 'legi', ce: 'legile și plafoanele lor', argv: ['legi.mjs', ...(bazaSchimbarii ? ['--fata-de', bazaSchimbarii] : [])] },
     { id: 'texte-rust', ce: 'propoziții englezești noi în Rust', argv: ['texte-rust.mjs'] },
     { id: 'coduri-eroare', ce: 'coduri de eroare noi necunoscute de interfață', argv: ['coduri-eroare.mjs'] },
-    { id: 'protectii-oprite', ce: 'protecții oprite cu termenul trecut sau întinse', argv: ['protectii-oprite.mjs', ...(faraLocale ? ['--fara-locale'] : [])] },
+    { id: 'protectii-oprite', ce: 'protecții oprite cu termenul trecut sau întinse', argv: ['protectii-oprite.mjs', ...(faraLocale ? ['--fara-locale'] : []), ...(bazaSchimbarii ? ['--fata-de', bazaSchimbarii] : [])] },
+    { id: 'suprafata-testelor', ce: 'teste șterse sau oprite fără motiv scris', argv: ['suprafata-testelor.mjs', ...(bazaSchimbarii ? ['--fata-de', bazaSchimbarii] : [])] },
+    { id: 'teste-golite', ce: 'teste rămase fără nicio verificare', argv: ['teste-golite.mjs', ...(bazaSchimbarii ? ['--fata-de', bazaSchimbarii] : [])] },
+    { id: 'teste-numite', ce: 'teste și surse numite de liste și contracte care nu există', argv: ['teste-numite.mjs'] },
+    { id: 'esec-reusit', ce: 'salvări eșuate anunțate ca reușite', argv: ['esec-reusit.mjs'] },
     { id: 'zone-protejate', ce: 'aprobarea modificărilor în zonele protejate', argv: ['zone-protejate.mjs'] },
     { id: 'exceptii-montate', ce: 'excepții noi pentru testele montate', argv: ['../testing/montate.mjs', '--verifica-lista'] },
     { id: 'catch-gol', ce: 'clauze catch TypeScript goale noi', argv: ['catch-gol.mjs', ...(bazaSchimbarii ? ['--fata-de', bazaSchimbarii] : [])] },
@@ -94,6 +98,7 @@ export function pasi(areLista, bazaSchimbarii, faraLocale = false) {
     { id: 'chitanta-coada', ce: 'un răspuns pierdut la coadă se lămurește prin chitanța motorului', argv: ['../../tests/agents/codevalanche-queue-lost-response.test.mts'] },
     { id: 'reluare-coada', ce: 'reluarea la coadă păstrează cheia mesajului cu răspuns pierdut', argv: ['../../tests/chat/codevalanche-follow-up-refusal-conversation-isolation.test.mts'] },
     { id: 'contracte-export-rust', ce: 'exportul Rust al contractelor corespunde artefactelor', argv: ['../contracts/generate-rust-boundaries.mjs', '--check'] },
+    { id: 'agent-actions', ce: 'Rust and Studio contracts for approval, question and cancel', argv: ['../contracts/check-agent-actions.mjs'] },
     // P28, 5 dec 2026: cutia neagră și paznicul firului ferestrei rămân legate în shell (scoase sau deconectate = roșu).
     { id: 'martori-cadere', ce: 'cutia neagră a căderilor și paznicul firului ferestrei sunt legate', argv: ['martori-cadere.mjs'] },
     // P03, 5 dec 2026: traseele Trimite și Stop, numărate pas cu pas; un salt nou peste plafon oprește.
@@ -119,6 +124,9 @@ export function verdict(rezultate) {
 // Păstrăm toate mesajele pentru diferența între versiuni. Doar consola are limită.
 export function rezultatPas(pas, iesire, linii) {
   const opriri = linii.filter(l => l.startsWith('OPRIT'))
+  if (pas.id === 'agent-actions' && iesire !== 0 && !opriri.length) {
+    opriri.push(`OPRIT agent-actions exit=${iesire} diagnostics=0`)
+  }
   return { id: pas.id, ce: pas.ce, iesire, spune: linii.at(-1) ?? '', opriri }
 }
 

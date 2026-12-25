@@ -130,6 +130,7 @@ dist-electron-release*/
 dist-electron-fixed/
 dist-electron-patched*/
 dist-tauri/
+dist-tauri-linux/
 desktop/src-tauri/runtime/
 desktop/src-tauri/build-info/
 lib/desktop/release-history.generated.json

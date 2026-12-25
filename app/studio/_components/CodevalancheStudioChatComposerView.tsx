@@ -44,7 +44,7 @@ import { buildCodevalancheStudioComposerBannerStack } from "./codevalancheStudio
 import { buildCodevalancheStudioComposerFollowUpNotice } from "./codevalancheStudioComposerFollowUpNoticeModel"
 import { buildCodevalancheStudioRunPlanHud } from "./codevalancheStudioRunPlanHudModel"
 import { resolveCodevalancheStudioComposerAttachmentAffordance } from "./codevalancheStudioChatPanelModel"
-import { resolveCodevalancheComposerFastModeForModel } from "./codevalancheComposerFastModeBinding"
+import { resolveCodevalancheComposerFastModeForModel, type CodevalancheComposerSpeedSelection } from "./codevalancheComposerFastModeBinding"
 import { toCodevalancheChatModelPolicyOption, getChatModelAvailableIntelligence } from "./codevalancheChatModelPolicy"
 import { CODEVALANCHE_STUDIO_OPEN_SETUP_GUIDE_EVENT, type resolveCodevalancheStudioComposerNoModelNotice } from "./codevalancheStudioComposerFirstRun"
 import { CODEVALANCHE_STUDIO_OPEN_SETTINGS_EVENT } from "./codevalancheStudioNavigationEvents"
@@ -62,9 +62,8 @@ import { createCodevalancheStudioComposerReferenceActions } from "./codevalanche
 import { useCodevalancheStudioComposerSubmitActions } from "./useCodevalancheStudioComposerSubmitActions"
 import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
 import type { CodevalancheVoiceFinishOutcome } from "./codevalancheComposerVoiceModel"
-import { useCodevalancheVoiceModeShowsChat } from "./codevalancheVoiceModeLive"
+import { useCodevalancheStudioNewTaskScreen } from "./useCodevalancheStudioNewTaskScreen"
 import { CodevalancheStudioRunOnPicker, useCodevalancheStudioRunOn, useCodevalancheStudioRunOnSubmit } from "./CodevalancheStudioRunOnPicker"
-
 
 type SubmitActions = ReturnType<typeof useCodevalancheStudioComposerSubmitActions>
 
@@ -102,6 +101,7 @@ type Props = {
   fastModeAvailability: ReturnType<typeof resolveCodevalancheComposerFastModeForModel>
   fastModeBindingKey: string | null
   fastModeEnabled: boolean
+  fastModeValue: string | null
   fileInputRef: RefObject<HTMLInputElement | null>
   filteredProjectWorkspaces: CodevalancheStudioChatPanelProps["workspaces"]
   folderInputRef: RefObject<HTMLInputElement | null>
@@ -130,7 +130,7 @@ type Props = {
   selectedPermissionHarnessId?: string | null
   selectedProjectLabel: string
   setComposerTriggerMenu: Dispatch<SetStateAction<StudioComposerReferenceTrigger | null>>
-  setFastModeEnabledBindingKey: Dispatch<SetStateAction<string | null>>
+  setFastModeSelection: Dispatch<SetStateAction<CodevalancheComposerSpeedSelection | null>>
   setIsDraggingFiles: Dispatch<SetStateAction<boolean>>
   setIsVoiceRecording: Dispatch<SetStateAction<boolean>>
   setProjectPickerQuery: Dispatch<SetStateAction<string>>
@@ -242,7 +242,7 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
     activeSlashCommandDescendant, attachmentPreviewZoomPercent, canQueuePrompt, canSubmitPrompt,
     composerAttachmentAffordance, composerBannerStack, composerFooterLayout, composerFormRef, composerReadOnlyReason,
     composerReferenceBlockingNotice, composerReferenceEntries, composerReferencesDeliverable: _composerReferencesDeliverable, composerTextareaDisabled, composerTriggerMenu,
-    dismissedComposerTriggerTokenRef: _dismissedComposerTriggerTokenRef, fastModeAvailability, fastModeBindingKey, fastModeEnabled, fileInputRef,
+    dismissedComposerTriggerTokenRef: _dismissedComposerTriggerTokenRef, fastModeAvailability, fastModeBindingKey, fastModeEnabled, fastModeValue, fileInputRef,
     filteredProjectWorkspaces, folderInputRef, followUpNotice, hasComposerBannerStack,
     hasComposerTopChrome, hasGoalCardContent, hasOperationalComposerBanners, isDraggingFiles,
     isIndividualTaskContext, isNewConversationDraft: isDraftConversation, isVoiceRecording,
@@ -250,7 +250,7 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
     queueBanner, retainedContextOccupancy, runPlanHudView, conversationTasks, selectedChatModelBaseEffortLevels,
     selectedChatModelEffortLevels, selectedChatModelPolicyOption, selectedModelReason,
     selectedPermissionHarnessId = input.selectedChatRunModelChoice?.harnessId ?? input.selectedChatModel?.modelChoice?.harnessId ?? null,
-    selectedProjectLabel, setComposerTriggerMenu: _setComposerTriggerMenu, setFastModeEnabledBindingKey, setIsDraggingFiles, setIsVoiceRecording, setProjectPickerQuery, setSlashCommandActiveIndex, showProjectPicker,
+    selectedProjectLabel, setComposerTriggerMenu: _setComposerTriggerMenu, setFastModeSelection, setIsDraggingFiles, setIsVoiceRecording, setProjectPickerQuery, setSlashCommandActiveIndex, showProjectPicker,
     slashCommandActiveIndex, slashCommandMenuOpen, slashCommandMenuRef, slashCommandOptions,
     slashCommandsDisabledReason, slashCommandNotice, slashMenuCommands, studioTranslator, sendVoiceModeUtterance, tasksHomeWorkspace,
     voiceDictation, voiceFinishRef, voiceModeOwnerId, voiceModeReplyRef,
@@ -264,12 +264,10 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
   const githubTask = useGithubTaskComposer({ subject: isolatedPreview ? undefined : input.composerDraftStorageSubject, workspaceId: isolatedPreview ? null : input.selectedWorkspace?.id ?? null, conversationId: input.conversationId,
     restricted: isIndividualTaskContext || !!projectContextOwner.pendingFolderPath || projectContextOwner.additionalFolderPaths.length > 0,
     prompt: input.agentPrompt, currentPrompt: () => input.chatInputRef.current?.value ?? input.agentPrompt, onChange: input.onChangeAgentPrompt })
-  // Hands-free on a new conversation: the chat shows instead of the start page (layout only).
-  const voiceShowsChat = useCodevalancheVoiceModeShowsChat(voiceModeOwnerId)
   // A project's task (worker) agent panel: any conversation under a Coordinator other than the Coordinator's own.
   // There the voice conversation is not offered, only dictation (Maintainer, 13 Nov 2026).
   const isProjectTaskPanel = !!coordinatorSurface && !!input.conversationId && input.conversationId !== coordinatorSurface.conversationId
-  const isNewConversationDraft = isDraftConversation && !voiceShowsChat
+  const { isNewConversationDraft, showsStartPage } = useCodevalancheStudioNewTaskScreen(input, isDraftConversation, voiceModeOwnerId)
   const { previewAttachment, attachmentPreviewZoom, openAttachmentPreview, closeAttachmentPreview, adjustAttachmentPreviewZoom } = attachmentPreviewState
   const { isCreatingContextWorkspace, contextWorkspaceError, handleAdoptFolder, handleCreateContextWorkspace, additionalFolderPaths, removeAdditionalFolder, environmentSelection, setEnvironmentSelection, setAdditionalFolderPaths, setContextWorkspaceError } = projectContextOwner
   // The native plan verifies folders before choosing a transport. No manual adapter
@@ -368,8 +366,8 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
   return (
     <>
         {/* Center the new task heading above the bottom-aligned notices and editor. */}
-        <div className={isNewConversationDraft ? "flex min-h-0 w-full flex-1 flex-col" : "contents"}>
-          {isNewConversationDraft ? (
+        <div className={showsStartPage ? "flex min-h-0 w-full flex-1 flex-col" : "contents"}>
+          {showsStartPage ? (
             <ComposerStartPage
               selectedProjectLabel={input.selectedWorkspace && !isIndividualTaskContext ? selectedProjectLabel : null}
               brief={input.showInitialBrief ? input.intakeReport?.brief.value : undefined}
@@ -432,6 +430,9 @@ export function CodevalancheStudioChatComposerView(input_: Props) {
         <CodevalancheStudioComposerForm isNewConversationDraft={isNewConversationDraft} hasComposerTopChrome={hasComposerTopChrome} id={isolatedPreview?.formId ?? "codevalanche-agent-composer"}
           ref={composerFormRef}
           data-composer-footer-layout={composerFooterLayout}
+          data-pull-request-fix-ready={!isolatedPreview && !needsFolder && !projectContextOwner.pendingFolderPath
+            && !waitingForTask && !githubTask.task && !composerReadOnlyReason && !input.isSubmittingPrompt && !isVoiceRecording
+            && (!isNewConversationDraft || runOnChoice.runOn === "thisPc")}
           onPasteCapture={isolatedPreview ? undefined : event => { conversationLinks.onPaste(event); if (!event.defaultPrevented) githubTask.onPaste(event) }}
           onKeyDownCapture={isolatedPreview ? undefined : githubTask.onKeyDown}
           onSubmit={needsFolder ? event => event.preventDefault() : submitForm}
@@ -772,8 +773,9 @@ onDrop={(event) => {
               selectedChatModelPolicyOption={selectedChatModelPolicyOption}
               fastModeAvailability={fastModeAvailability}
               fastModeEnabled={fastModeEnabled}
+              fastModeValue={fastModeValue}
               fastModeBindingKey={fastModeBindingKey}
-              setFastModeEnabledBindingKey={setFastModeEnabledBindingKey}
+              setFastModeSelection={setFastModeSelection}
               retainedContextOccupancy={retainedContextOccupancy}
               isNewConversationDraft={isDraftConversation}
               compaction={input_.compaction}

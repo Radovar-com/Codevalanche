@@ -15,11 +15,10 @@ import { codevalancheRoutePath } from "../../generated/contracts/workspace-route
 
 /**
  * Opt-in error reports (Maintainer, 8 Nov 2026). One switch in Settings › Send
- * feedback ("Help improve the app") turns usage statistics and these reports
- * on together; it is off by default and the app never asks at install or on
- * first start.
+ * feedback ("Help improve the app") turns these reports on, and nothing else;
+ * it is off by default and the app never asks at install or on first start.
  *
- * What leaves the computer is exactly {@link CodevalancheErrorReport}: seven
+ * What leaves the computer is exactly {@link CodevalancheErrorReport}: six
  * fields from closed lists. The shell route stamps the app version and checks
  * every field again before anything goes out (`native_route_error_reports.rs`).
  *
@@ -91,12 +90,21 @@ function read(key: string): string | null {
   try { return storage()?.getItem(key) ?? null } catch { return null }
 }
 function write(key: string, value: string | null): void {
+  // A full or blocked storage keeps nothing, and never the value being
+  // replaced: an old "on" must not outlive the "off" that could not be saved.
+  if (!keep(key, value)) {
+    value = null
+    keep(key, value)
+  }
+  try { runtime.durable(key, value) } catch { /* The durable mirror is best-effort too. */ }
+}
+function keep(key: string, value: string | null): boolean {
   const selected = storage()
   try {
     if (value === null) selected?.removeItem(key)
     else selected?.setItem(key, value)
-  } catch { /* A full or blocked storage keeps nothing; reports are best-effort. */ }
-  try { runtime.durable(key, value) } catch { /* The durable mirror is best-effort too. */ }
+    return true
+  } catch { return false }
 }
 
 /** Test and boot seam: storage, transport, clock, OS label and the durable mirror. */
@@ -112,16 +120,6 @@ export function configureCodevalancheErrorReports(options: {
   if (options.now) runtime.now = options.now
   if (options.os !== undefined && CODEVALANCHE_ERROR_REPORT_OS_PATTERN.test(options.os)) runtime.os = options.os
   if (options.durable) runtime.durable = options.durable
-}
-
-export function resetCodevalancheErrorReportsForTests(): void {
-  runtime.storage = null
-  runtime.fetch = null
-  runtime.now = () => Date.now()
-  runtime.os = "windows"
-  runtime.screen = null
-  runtime.durable = announceCodevalancheDurableRendererPreference
-  runtime.flushing = null
 }
 
 /** `true` only after the person turned the switch on under the current wording. */
@@ -153,22 +151,15 @@ function clearCodevalancheErrorReports(): void {
 }
 
 /**
- * The switch's wording changed in this release (statistics + error reports
- * under one switch): a person who had "Share usage analytics" on has not
- * agreed to error reports, so the old consent is withdrawn once and the
- * switch shows off until they turn it on again. Returns whether it withdrew.
+ * Usage statistics are not part of the switch. What an older build kept about
+ * them is removed at the start; it never counts as a "yes" to error reports.
+ * Returns whether the storage let it: a blocked one is asked again at the next start.
  */
-export function reconcileCodevalancheErrorReportsConsent(analytics: {
-  readonly read: () => boolean
-  readonly withdraw: () => void
-}): boolean {
-  if (hasCodevalancheErrorReportsChoice()) return false
-  let withdrew = false
-  try {
-    if (analytics.read()) { analytics.withdraw(); withdrew = true }
-  } catch { /* The analytics side keeps its own failure handling. */ }
-  write(CODEVALANCHE_ERROR_REPORTS_CONSENT_KEY, "false")
-  return withdrew
+export function reconcileCodevalancheErrorReportsConsent(forgetAnalytics: () => void): boolean {
+  let forgotten = true
+  try { forgetAnalytics() } catch { forgotten = false }
+  if (!hasCodevalancheErrorReportsChoice()) write(CODEVALANCHE_ERROR_REPORTS_CONSENT_KEY, "false")
+  return forgotten
 }
 
 /** The view on screen, so a script error caught globally names it. */
@@ -287,50 +278,55 @@ export function recordCodevalancheError(input: CodevalancheErrorReportInput): bo
  */
 export function flushCodevalancheErrorReports(): Promise<number> {
   if (runtime.flushing) return runtime.flushing
-  runtime.flushing = (async () => {
-    let accepted = 0
-    try {
-      for (let round = 0; round < Math.ceil(MAX_QUEUE / MAX_BATCH); round++) {
-        if (!readCodevalancheErrorReportsConsent()) { clearCodevalancheErrorReportQueue(); break }
-        const queue = readCodevalancheErrorReportQueue()
-        if (queue.length === 0) break
-        const fetcher = runtime.fetch ?? (typeof globalThis.fetch === "function" ? globalThis.fetch.bind(globalThis) : null)
-        if (!fetcher) break
-        const batch = queue.slice(0, MAX_BATCH)
-        let ok = false
-        let refused = false
-        try {
-          const response = await fetcher(CODEVALANCHE_ERROR_REPORTS_ROUTE, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            credentials: "same-origin",
-            cache: "no-store",
-            body: JSON.stringify({ reports: batch }),
-          })
-          ok = response.ok
-          // 400: the batch can never be accepted (an old report, a list the
-          // server no longer takes); it is dropped so it cannot block the rest.
-          refused = response.status === 400
-        } catch { ok = false }
-        if (refused) {
-          const rest = readCodevalancheErrorReportQueue().slice(batch.length)
-          write(CODEVALANCHE_ERROR_REPORTS_QUEUE_KEY, rest.length ? JSON.stringify(rest) : null)
-          continue
-        }
-        if (!ok) break
-        // The person may have turned the switch off while the request ran.
-        if (!readCodevalancheErrorReportsConsent()) { clearCodevalancheErrorReports(); break }
-        const rest = readCodevalancheErrorReportQueue().slice(batch.length)
-        write(CODEVALANCHE_ERROR_REPORTS_QUEUE_KEY, rest.length ? JSON.stringify(rest) : null)
-        write(CODEVALANCHE_ERROR_REPORTS_LAST_KEY, JSON.stringify(batch[batch.length - 1]))
-        accepted += batch.length
-      }
-    } finally {
-      runtime.flushing = null
+  // Held only while it runs: with nothing to send the work ends before this line
+  // does, so it may not clear the field itself (a finished pass would stay in it
+  // and every later report would wait for the next start).
+  const pass = sendWaitingReports().finally(() => { if (runtime.flushing === pass) runtime.flushing = null })
+  runtime.flushing = pass
+  return pass
+}
+
+async function sendWaitingReports(): Promise<number> {
+  let accepted = 0
+  for (let round = 0; round < Math.ceil(MAX_QUEUE / MAX_BATCH); round++) {
+    if (!readCodevalancheErrorReportsConsent()) {
+      if (read(CODEVALANCHE_ERROR_REPORTS_QUEUE_KEY) !== null) clearCodevalancheErrorReportQueue()
+      break
     }
-    return accepted
-  })()
-  return runtime.flushing
+    const queue = readCodevalancheErrorReportQueue()
+    if (queue.length === 0) break
+    const fetcher = runtime.fetch ?? (typeof globalThis.fetch === "function" ? globalThis.fetch.bind(globalThis) : null)
+    if (!fetcher) break
+    const batch = queue.slice(0, MAX_BATCH)
+    let ok = false
+    let refused = false
+    try {
+      const response = await fetcher(CODEVALANCHE_ERROR_REPORTS_ROUTE, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify({ reports: batch }),
+      })
+      ok = response.ok
+      // 400: the batch can never be accepted (an old report, a list the
+      // server no longer takes); it is dropped so it cannot block the rest.
+      refused = response.status === 400
+    } catch { ok = false }
+    if (refused) {
+      const rest = readCodevalancheErrorReportQueue().slice(batch.length)
+      write(CODEVALANCHE_ERROR_REPORTS_QUEUE_KEY, rest.length ? JSON.stringify(rest) : null)
+      continue
+    }
+    if (!ok) break
+    // The person may have turned the switch off while the request ran.
+    if (!readCodevalancheErrorReportsConsent()) { clearCodevalancheErrorReports(); break }
+    const rest = readCodevalancheErrorReportQueue().slice(batch.length)
+    write(CODEVALANCHE_ERROR_REPORTS_QUEUE_KEY, rest.length ? JSON.stringify(rest) : null)
+    write(CODEVALANCHE_ERROR_REPORTS_LAST_KEY, JSON.stringify(batch[batch.length - 1]))
+    accepted += batch.length
+  }
+  return accepted
 }
 
 /** Script errors the page would otherwise only log. Never reads more than the event type. */

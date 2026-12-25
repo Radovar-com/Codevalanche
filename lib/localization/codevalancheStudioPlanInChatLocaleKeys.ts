@@ -26,6 +26,7 @@ export const CODEVALANCHE_STUDIO_PLAN_IN_CHAT_LOCALE_KEYS = [
   "studio.planInChat.activity.search",
   "studio.planInChat.activity.web",
   "studio.planInChat.activity.thinking",
+  "studio.planInChat.activity.guard",
   "studio.planInChat.thenReadsYourMessage",
   "studio.planInChat.waitingWithMessage",
   "studio.planInChat.planBeforeMessage",

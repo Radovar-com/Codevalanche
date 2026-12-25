@@ -152,6 +152,7 @@ fn plan_in_chat_5_4_the_result_carries_when_the_work_began_and_ended() {
     let result = missions.mission_result_json(WS).unwrap();
     assert_eq!(result["work"]["startedAtMs"], json!(first), "{result}");
     assert_eq!(result["work"]["endedAtMs"], json!(last), "{result}");
+    assert!(result["work"]["workedMs"].as_i64().is_some_and(|ms| ms <= last.unwrap() - first.unwrap()), "{result}");
 
     let empty = tempfile::tempdir().unwrap();
     let (fresh, _f) = setup(&empty);

@@ -167,6 +167,23 @@ impl NodeDemand {
         self.lock().active
     }
 
+    /// Test seam: waits until `ready(phase, active leases)` holds. It is
+    /// checked again on every lease and phase change, for at most `timeout`;
+    /// the answer is the last check.
+    #[cfg(test)]
+    pub(crate) fn wait_until(
+        &self,
+        timeout: Duration,
+        mut ready: impl FnMut(DemandPhase, usize) -> bool,
+    ) -> bool {
+        let state = self.lock();
+        let (state, _) = self
+            .changed
+            .wait_timeout_while(state, timeout, |state| !ready(state.phase, state.active))
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        ready(state.phase, state.active)
+    }
+
     pub fn require_readiness(&self) {
         self.readiness.require();
     }

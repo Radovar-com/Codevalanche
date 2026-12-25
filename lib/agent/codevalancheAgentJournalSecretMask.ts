@@ -1,5 +1,6 @@
 import { createHash, createHmac } from "node:crypto"
 
+import { findNativeSecretShapes } from "../codevalanche/redaction/secretShapes.ts"
 import type { CodevalancheAgentEvent } from "./codevalancheAgentPlatformKernel.ts"
 
 /**
@@ -10,7 +11,8 @@ import type { CodevalancheAgentEvent } from "./codevalancheAgentPlatformKernel.t
  * old duplicate `line`) -- never stores a JSON Web Token, a `Bearer` token, a
  * `password=` / `"password": "..."` value, an `sk-...` API key, or one of a few
  * other prefixes that are secrets by construction (GitHub, GitLab, Slack,
- * Google, AWS key ids, PEM private key bodies). The same masker runs over the
+ * Google, AWS key ids, PEM private key bodies), nor, in what is written now, any
+ * other vendor key of `contracts/redaction/shapes.json`. The same masker runs over the
  * history an archive compaction rewrites (`codevalancheAgentDurableEventLogCompaction.ts`),
  * so old history is masked too. The phone reads the journal (`.../events`,
  * `.../events/detail`), so it only ever sees the masked copy.
@@ -59,8 +61,11 @@ export type CodevalancheJournalSecretMasker = {
 /**
  * @param keyMaterial the journal's audit secret (or any per-journal secret);
  *   null falls back to an unkeyed, domain-separated hash.
+ * @param vendorShapes what is written now: also mask the shared list of vendor
+ *   keys and every plain evidence text; a compaction of older lines passes false
+ *   and keeps to the patterns and fields those were written with.
  */
-export function createCodevalancheJournalSecretMasker(keyMaterial: string | null): CodevalancheJournalSecretMasker {
+export function createCodevalancheJournalSecretMasker(keyMaterial: string | null, vendorShapes = true): CodevalancheJournalSecretMasker {
   const key = keyMaterial
     ? createHmac("sha256", keyMaterial).update("codevalanche-journal-secret-mask-v1").digest()
     : null
@@ -70,10 +75,13 @@ export function createCodevalancheJournalSecretMasker(keyMaterial: string | null
       : createHash("sha256").update(`codevalanche-journal-secret-mask-v1\u0000${secret}`).digest("hex")
     return `${ELLIPSIS}${MASK_TAG}${digest.slice(0, 8)}]`
   }
-  const maskText = (text: string): string => maskCodevalancheJournalSecretText(text, tag)
+  const maskText = (text: string): string => {
+    const masked = maskCodevalancheJournalSecretText(text, tag)
+    return vendorShapes ? maskVendorShapes(masked, tag) : masked
+  }
   return {
     maskText,
-    maskEvent: (event) => maskCodevalancheAgentEventWith(event, maskText),
+    maskEvent: (event) => maskCodevalancheAgentEventWith(event, maskText, vendorShapes ? PLAIN_EVIDENCE_NOW : PLAIN_EVIDENCE),
   }
 }
 
@@ -83,6 +91,10 @@ export function isCodevalancheJournalMaskedText(text: string): boolean {
 }
 
 type Tag = (secret: string) => string
+
+const PLAIN_EVIDENCE: ReadonlySet<unknown> = new Set(["stream_json", "summary"])
+/** What is written now: also the copies of what an agent or its protocol said, which nothing reads back. */
+const PLAIN_EVIDENCE_NOW: ReadonlySet<unknown> = new Set([...PLAIN_EVIDENCE, "native_event", "native_tool_request", "diagnostic"])
 
 const hasDigit = (value: string) => /[0-9]/.test(value)
 const alreadyMasked = (value: string) => value.startsWith(`${ELLIPSIS}${MASK_TAG}`) || value.startsWith(MASK_TAG)
@@ -127,8 +139,19 @@ function maskCodevalancheJournalSecretText(text: string, tag: Tag): string {
   return out
 }
 
+function maskVendorShapes(text: string, tag: Tag): string {
+  if (typeof text !== "string") return text
+  let out = ""
+  let end = 0
+  for (const token of findNativeSecretShapes(text)) {
+    out += text.slice(end, token.start + token.prefixLength) + tag(text.slice(token.start, token.end))
+    end = token.end
+  }
+  return end === 0 ? text : out + text.slice(end)
+}
+
 /** Which payload fields of which events are raw output, and therefore masked. */
-function maskCodevalancheAgentEventWith(event: CodevalancheAgentEvent, maskText: (text: string) => string): CodevalancheAgentEvent {
+function maskCodevalancheAgentEventWith(event: CodevalancheAgentEvent, maskText: (text: string) => string, plain: ReadonlySet<unknown>): CodevalancheAgentEvent {
   if (event.kind === "tool.stdout" || event.kind === "tool.stderr") {
     const payload = event.payload as { chunk?: unknown } | null
     if (!payload || typeof payload.chunk !== "string") return event
@@ -154,7 +177,7 @@ function maskCodevalancheAgentEventWith(event: CodevalancheAgentEvent, maskText:
         } as CodevalancheAgentEvent["payload"],
       }
     }
-    if (payload.kind !== "stream_json" && payload.kind !== "summary") return event
+    if (!plain.has(payload.kind)) return event
     const content = typeof payload.content === "string" ? maskText(payload.content) : payload.content
     const line = typeof payload.line === "string" ? maskText(payload.line) : payload.line
     if (content === payload.content && line === payload.line) return event

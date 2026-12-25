@@ -11,6 +11,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+const SOURCE_LIMIT: usize = 1024 * 1024;
+
 pub(super) fn validate_source_home(ctx: &Context, home: &Path) -> Result<PathBuf, String> {
     let root = codex_home::lexical(&ctx.user_data);
     codex_home::validate_write_home(&root, home).map_err(|_| "source_home_invalid")?;
@@ -33,6 +35,7 @@ pub struct PreparedMetadataHome {
     root: PathBuf,
     source: PathBuf,
     source_proof: String,
+    source_digest: [u8; 32],
     auth_proof: String,
     pub account_ref: String,
 }
@@ -53,6 +56,40 @@ impl PreparedMetadataHome {
         Self::prepare_from_home(ctx, &source_home)
     }
 
+    /// Only catalog discovery may ask the existing run owner to renew. Metadata
+    /// sessions themselves still have no refresh capability.
+    pub(crate) fn catalog_home(ctx: &Context, source: &Path, expected: &str) -> Result<PathBuf, String> {
+        if !ctx.secret_authority_current() {
+            return Err("codevalanche_desktop_secret_authority_stale".into());
+        }
+        assert_host_config(ctx)?;
+        let home = validate_source_home(ctx, source)?;
+        if profiles::codex_permission_error(&home).is_some() {
+            return Err("source_auth_insecure_permissions".into());
+        }
+        let identity = profiles::inspect_codex_identity(&home, ctx.now_ms).ok_or("source_auth_invalid")?;
+        if identity["accountRef"] != expected || super::codex::run_refused(ctx, &home) {
+            return Err("source_auth_changed".into());
+        }
+        if identity["ready"] == true {
+            return Ok(home);
+        }
+        if identity["renewable"] != true {
+            return Err("source_auth_reconnect_required".into());
+        }
+        let renewed = codex_home::run_home_for_account(ctx, &home, |id| id == expected)
+            .map_err(|_| "source_auth_reconnect_required")?;
+        let renewed = validate_source_home(ctx, &renewed)?;
+        if !ctx.secret_authority_current()
+            || super::codex::run_refused(ctx, &renewed)
+            || codex_home::ready_account(&renewed).as_deref() != Some(expected)
+            || profiles::codex_identity(&home, ctx.now_ms).is_none_or(|v| v["accountRef"] != expected)
+        {
+            return Err("source_auth_changed".into());
+        }
+        Ok(renewed)
+    }
+
     pub(crate) fn prepare_from_home(ctx: &Context, home: &Path) -> Result<Self, String> {
         if !ctx.secret_authority_current() {
             return Err("codevalanche_desktop_secret_authority_stale".into());
@@ -64,15 +101,26 @@ impl PreparedMetadataHome {
         if profiles::codex_permission_error(&source_home).is_some() {
             return Err("source_auth_insecure_permissions".into());
         }
-        let identity = profiles::inspect_codex_identity(&source_home, ctx.now_ms)
+        // Inspect and stage a single bounded snapshot. Keep read_json's identity
+        // checks before the strict UTF-8 requirement for the staged document.
+        let bytes = crate::storage::read_bytes(&source, SOURCE_LIMIT)
+            .map_err(|error| {
+                if error == "profile_file_too_large" {
+                    error
+                } else {
+                    "source_auth_invalid".into()
+                }
+            })?
+            .ok_or("source_auth_absent")?;
+        let text = String::from_utf8_lossy(&bytes);
+        let document = crate::wire::parse_node_json(&text).map_err(|_| "source_auth_invalid")?;
+        let identity = profiles::inspect_codex_auth(&document, ctx.now_ms)
             .ok_or("source_auth_invalid")?;
         if identity["ready"] != true {
             return Err("source_auth_reconnect_required".into());
         }
-        let bytes =
-            crate::storage::read_bytes(&source, 1024 * 1024)?.ok_or("source_auth_absent")?;
-        let document: serde_json::Value =
-            crate::json_compat::from_slice(&bytes).map_err(|_| "source_auth_invalid")?;
+        std::str::from_utf8(&bytes).map_err(|_| "source_auth_invalid")?;
+        let source_digest = Sha256::digest(bytes).into();
         let root = ctx
             .user_data
             .join(".native-codex-metadata")
@@ -186,6 +234,7 @@ impl PreparedMetadataHome {
             root,
             source,
             source_proof,
+            source_digest,
             auth_proof: format!("{:x}", Sha256::digest(&bytes)),
             account_ref: identity["accountRef"]
                 .as_str()
@@ -201,7 +250,21 @@ impl PreparedMetadataHome {
             return Err("codevalanche_desktop_secret_authority_stale".into());
         }
         assert_host_config(&self.context)?;
-        if claude::fingerprint(&self.source).as_deref() != Some(&self.source_proof) {
+        if claude::fingerprint(&self.source).as_deref() != Some(&self.source_proof)
+            || self
+                .source
+                .parent()
+                .is_none_or(|home| profiles::codex_permission_error(home).is_some())
+        {
+            return Err("source_auth_reconnect_required".into());
+        }
+        // Equal file metadata does not imply equal content after an in-place write.
+        let source = crate::storage::read_bytes(&self.source, SOURCE_LIMIT)
+            .ok()
+            .flatten()
+            .ok_or("source_auth_reconnect_required")?;
+        let digest: [u8; 32] = Sha256::digest(source).into();
+        if digest != self.source_digest {
             return Err("source_auth_reconnect_required".into());
         }
         if !profiles::directory(&self.root)
@@ -298,4 +361,108 @@ fn assert_host_config(ctx: &Context) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod source_tests {
+    use super::*;
+    use crate::{HttpRequest, HttpResponse, HttpTransport, SecretCustody, TransportError};
+    use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
+    use std::sync::Arc;
+
+    struct Offline;
+    impl HttpTransport for Offline {
+        fn execute(&self, _: HttpRequest) -> Result<HttpResponse, TransportError> {
+            panic!("unexpected transport")
+        }
+    }
+    impl SecretCustody for Offline {
+        fn available(&self) -> bool {
+            false
+        }
+        fn encrypt(&self, _: &str) -> Result<Vec<u8>, String> {
+            panic!("unexpected custody")
+        }
+        fn decrypt(&self, _: &[u8]) -> Result<String, String> {
+            panic!("unexpected custody")
+        }
+    }
+
+    fn fixture() -> (tempfile::TempDir, Context, PathBuf) {
+        let root = tempfile::tempdir().unwrap();
+        let home = root.path().join("source");
+        let config = root.path().join("programdata");
+        let env = BTreeMap::from([("FN2_PROGRAMDATA".into(), config.display().to_string())]);
+        let ctx = Context::new(
+            root.path().to_owned(), env, 1_800_000_000_000, Arc::new(Offline), Arc::new(Offline),
+        ).unwrap();
+        (root, ctx, home)
+    }
+
+    fn document(account: &str, expires: i64) -> Vec<u8> {
+        let claims = json!({
+            "exp": expires,
+            "https://api.openai.com/auth": {
+                "chatgpt_account_id": account, "chatgpt_user_id": "fixture"
+            }
+        });
+        let payload = URL_SAFE_NO_PAD.encode(claims.to_string());
+        let synthetic = format!("e30.{payload}.AA");
+        serde_json::to_vec(&json!({
+            "auth_mode": "chatgpt",
+            "tokens": {
+                "id_token": synthetic, "access_token": synthetic,
+                "refresh_token": "fixture", "account_id": account
+            }
+        })).unwrap()
+    }
+
+    #[test]
+    fn equal_length_source_rotation_is_rejected_even_when_metadata_matches() {
+        let (_root, ctx, home) = fixture();
+        let path = home.join("auth.json");
+        let first = document("fixture-a", 2_000_000_000);
+        let second = document("fixture-b", 2_000_000_000);
+        assert_eq!(first.len(), second.len());
+        assert!(first != second);
+        crate::storage::write_bytes_atomic(&path, &first).unwrap();
+        let mut prepared = PreparedMetadataHome::prepare_from_home(&ctx, &home).unwrap();
+        assert!(prepared.account_ref == "fixture-a");
+        assert!(prepared.assert_current().is_ok());
+        fs::write(&path, second).unwrap();
+        // Model indistinguishable metadata in the fixture, independent of clock granularity.
+        prepared.source_proof = claude::fingerprint(&path).unwrap();
+        assert!(claude::fingerprint(&path).as_ref() == Some(&prepared.source_proof));
+        assert!(prepared.assert_current().is_err());
+    }
+
+    #[test]
+    fn source_size_limit_is_enforced_before_parsing() {
+        let (_root, ctx, home) = fixture();
+        let path = home.join("auth.json");
+        let mut bytes = document("fixture-a", 2_000_000_000);
+        bytes.resize(1024 * 1024, b' ');
+        crate::storage::write_bytes_atomic(&path, &bytes).unwrap();
+        let prepared = PreparedMetadataHome::prepare_from_home(&ctx, &home).unwrap();
+        assert!(prepared.assert_current().is_ok());
+        bytes.push(b'!');
+        fs::write(&path, bytes).unwrap();
+        assert!(prepared.assert_current().is_err());
+        let error = PreparedMetadataHome::prepare_from_home(&ctx, &home).err();
+        assert_eq!(error.as_deref(), Some("profile_file_too_large"));
+    }
+
+    #[test]
+    fn invalid_encoding_and_unready_identity_keep_their_errors() {
+        let (_root, ctx, home) = fixture();
+        let path = home.join("auth.json");
+        let mut bytes = document("fixture-a", 2_000_000_000);
+        bytes.pop();
+        bytes.extend_from_slice(b",\"note\":\"\xff\"}");
+        crate::storage::write_bytes_atomic(&path, &bytes).unwrap();
+        let error = || PreparedMetadataHome::prepare_from_home(&ctx, &home).err();
+        assert_eq!(error().as_deref(), Some("source_auth_invalid"));
+        fs::write(&path, document("fixture-a", 1_700_000_000)).unwrap();
+        assert_eq!(error().as_deref(), Some("source_auth_reconnect_required"));
+    }
 }

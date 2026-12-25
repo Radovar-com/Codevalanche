@@ -2,10 +2,10 @@
 use crate::messages::{self, Message};
 use crate::{Context, Error, Result};
 use base64::{engine::general_purpose::STANDARD, Engine};
+use codevalanche_index_core::conversation::{is_javascript_whitespace, normalize};
 use rusqlite::{params, types::Value as SqlValue, Connection};
 use serde_json::{json, Value};
 use std::path::Path;
-use unicode_normalization::UnicodeNormalization;
 mod steps;
 pub use steps::{step_texts_from_fold, RunStepTexts, StepText, RUN_TEXT_CHARS, STEP_TEXT_CHARS};
 #[derive(Default)]
@@ -44,17 +44,6 @@ pub(crate) fn record_visibility(cid: &str, hidden: bool) {
 }
 fn sql(e: rusqlite::Error) -> Error {
     Error::new(500, "conversation_search_failed", e.to_string())
-}
-pub fn normalize(value: &str) -> String {
-    value
-        .trim_matches(js_whitespace)
-        .to_lowercase()
-        .nfd()
-        .filter(|c| !('\u{0300}'..='\u{036f}').contains(c))
-        .collect()
-}
-fn js_whitespace(c: char) -> bool {
-    matches!(c,'\u{0009}'..='\u{000d}'|'\u{0020}'|'\u{00a0}'|'\u{1680}'|'\u{2000}'..='\u{200a}'|'\u{2028}'|'\u{2029}'|'\u{202f}'|'\u{205f}'|'\u{3000}'|'\u{feff}')
 }
 fn gram(value: &str) -> String {
     format!(
@@ -97,8 +86,9 @@ fn set(db: &Connection, key: &str, value: &str) -> Result<()> {
     Ok(())
 }
 /// 4 (COR-S, 5 Dec 2026): the run of an answer and the text of its steps.
+/// 5 (1.1.91, V14): the texts are masked, see [`crate::copies`].
 /// An index of an older version is rebuilt from the transcripts on open.
-const INDEX_VERSION: &str = "4";
+const INDEX_VERSION: &str = "5";
 fn initialize(db: &Connection, wid: &str) -> Result<()> {
     db.execute_batch("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE messages (rowid INTEGER PRIMARY KEY, conversation TEXT NOT NULL, id TEXT NOT NULL,
@@ -379,6 +369,7 @@ pub(crate) fn mutate_after_check<T>(
     })
 }
 fn put(db: &Connection, m: &Message) -> Result<()> {
+    let m = &crate::copies::indexed(m);
     let body = m.body.to_utf8_lossy();
     let folded = normalize(&body);
     db.execute(
@@ -551,6 +542,7 @@ fn search_inner(
     query: &str,
     limit: usize,
     cursor: Option<&str>,
+    by_conversation: bool,
     steps_owner: Option<&dyn crate::messages::RuntimeMessageEvidence>,
 ) -> Result<Value> {
     let limit = limit.clamp(1, 200);
@@ -605,7 +597,7 @@ fn search_inner(
     read(ctx, wid, steps_owner, |db, root| {
         let mut tokens = Vec::new();
         for token in normalize(query)
-            .split(js_whitespace)
+            .split(is_javascript_whitespace)
             .filter(|s| !s.is_empty())
         {
             if !tokens.iter().any(|s| s == token) {
@@ -667,9 +659,6 @@ fn search_inner(
                 [serde_json::to_string(deleted.as_ref())?],
             ).map_err(sql)?;
         }
-        let total = db
-            .query_row("SELECT count(*) FROM matches", [], |r| r.get::<_, i64>(0))
-            .map_err(sql)? as usize;
         let phrase = tokens.join(" ");
         if tokens.len() > 1 {
             if phrase.contains('\0') {
@@ -678,6 +667,19 @@ fn search_inner(
                 db.execute("UPDATE matches SET relevance=1 WHERE id IN (SELECT rowid FROM grams WHERE grams MATCH ? UNION SELECT rowid FROM messages WHERE has_nul=1 AND instr(folded,?)>0)",params![quote(&phrase),phrase]).map_err(sql)?;
             }
         }
+        if by_conversation {
+            db.execute_batch(
+                "DELETE FROM matches WHERE id NOT IN (SELECT id FROM (
+                    SELECT matches.id, row_number() OVER (PARTITION BY m.conversation
+                        ORDER BY matches.relevance DESC,m.created DESC,m.id COLLATE BINARY) AS place
+                    FROM matches JOIN messages m ON m.rowid=matches.id
+                ) WHERE place=1)",
+            )
+            .map_err(sql)?;
+        }
+        let total = db
+            .query_row("SELECT count(*) FROM matches", [], |r| r.get::<_, i64>(0))
+            .map_err(sql)? as usize;
         let mut stmt=db.prepare("SELECT m.message,m.conversation,m.id,m.created,m.folded,matches.relevance,s.step,s.run,s.text FROM messages m INDEXED BY messages_order JOIN matches ON matches.id=m.rowid LEFT JOIN step_matches sm ON sm.id=m.rowid LEFT JOIN steps s ON s.rowid=sm.step ORDER BY matches.relevance DESC,m.created DESC,m.id COLLATE BINARY,m.conversation COLLATE BINARY LIMIT ? OFFSET ?").map_err(sql)?;
         let selected = stmt
             .query_map(params![limit as i64, offset as i64], |r| {
@@ -824,10 +826,35 @@ pub fn search_with_steps(
     cursor: Option<&str>,
     steps_owner: Option<&dyn crate::messages::RuntimeMessageEvidence>,
 ) -> Result<Value> {
-    match search_inner(ctx, wid, query, limit, cursor, steps_owner) {
+    search_listed(ctx, wid, query, limit, cursor, false, steps_owner)
+}
+
+/// [`search_with_steps`] for a list of conversations: each one once, by its
+/// first hit, counted and paged after that, so a long one hides no other.
+pub fn search_by_conversation(
+    ctx: &Context,
+    wid: &str,
+    query: &str,
+    limit: usize,
+    cursor: Option<&str>,
+    steps_owner: Option<&dyn crate::messages::RuntimeMessageEvidence>,
+) -> Result<Value> {
+    search_listed(ctx, wid, query, limit, cursor, true, steps_owner)
+}
+
+fn search_listed(
+    ctx: &Context,
+    wid: &str,
+    query: &str,
+    limit: usize,
+    cursor: Option<&str>,
+    by_conversation: bool,
+    steps_owner: Option<&dyn crate::messages::RuntimeMessageEvidence>,
+) -> Result<Value> {
+    match search_inner(ctx, wid, query, limit, cursor, by_conversation, steps_owner) {
         Err(e) if e.code == "conversation_search_index_binding_mismatch" => {
             locked(ctx, wid, |db, _| set(db, "dirty", "1"))?;
-            search_inner(ctx, wid, query, limit, cursor, steps_owner)
+            search_inner(ctx, wid, query, limit, cursor, by_conversation, steps_owner)
         }
         result => result,
     }

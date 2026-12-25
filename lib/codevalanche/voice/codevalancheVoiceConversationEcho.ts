@@ -122,7 +122,7 @@ function sustainsDuckedSpeech(history: readonly CodevalancheVoiceFrame[], requir
   return false
 }
 
-function framesForMs(ms: number): number {
+export function framesForMs(ms: number): number {
   return Math.max(1, Math.round(ms / CODEVALANCHE_VOICE_FRAME_MS))
 }
 

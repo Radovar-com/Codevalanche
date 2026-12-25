@@ -21,10 +21,13 @@ export type CodevalancheStudioFileExternalOutcome =
   | { status: "failed"; error: string }
   | { status: "unavailable" }
 
+import type { DesktopHostArgs, DesktopHostResult } from "../../../lib/generated/contracts/desktop-host/index.ts"
+
+type OpenEditor = DesktopHostArgs<"open_workspace_in_editor">
 type CodevalancheDesktopWorkspaceBridge = {
-  listWorkspaceEditors?: () => Promise<unknown>
-  openWorkspaceInEditor?: (path: string, editor: string) => Promise<{ ok?: boolean; error?: string }>
-  revealWorkspace?: (path: string) => Promise<{ ok?: boolean; error?: string }>
+  listWorkspaceEditors?: () => Promise<DesktopHostResult<"list_workspace_editors">>
+  openWorkspaceInEditor?: (path: OpenEditor["path"], editor: OpenEditor["editor"]) => Promise<DesktopHostResult<"open_workspace_in_editor">>
+  revealWorkspace?: (path: DesktopHostArgs<"reveal_workspace">["path"]) => Promise<DesktopHostResult<"reveal_workspace">>
 }
 
 function readDesktopWorkspaceBridge(): CodevalancheDesktopWorkspaceBridge | null {

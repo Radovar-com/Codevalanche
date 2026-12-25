@@ -8,8 +8,17 @@ mod paths;
 mod profile;
 #[cfg(test)]
 mod transfer_tests;
+#[cfg(test)]
+mod import_stop_tests;
 
-use codevalanche_fs_journal::atomic::{create_new_file, move_entry_no_replace};
+/// Where an import can be cut off. Only the tests stop at one.
+#[inline]
+fn step(_name: &str) {
+    #[cfg(test)]
+    import_stop_tests::reached(_name);
+}
+
+use codevalanche_fs_atomic::atomic::{create_new_file, move_entry_no_replace};
 use std::{
     fs::{self, File},
     io::Write,
@@ -85,6 +94,7 @@ fn transfer(export: bool, input: &Path, output: &Path) -> Result<()> {
         let stage = tempfile::tempdir_in(parent)?;
         unpack(&mut File::open(input)?, stage.path(), output, stage.path())?.complete()?;
         check(empty(output)? == existing)?;
+        step("publish");
         publish(stage, output, existing)
     }
 }
@@ -109,6 +119,7 @@ fn unpack(
                 profile::record(name, data.to_vec(), Some(root))?,
             )
         };
+        step(name);
         fs::create_dir_all(path.parent().ok_or("parent")?)?;
         create_new_file(&path, &bytes)?;
         Ok(())
@@ -128,6 +139,7 @@ fn empty(path: &Path) -> Result<bool> {
 fn publish(stage: tempfile::TempDir, dest: &Path, existing: bool) -> Result<()> {
     if !existing {
         move_entry_no_replace(stage.path(), dest)?;
+        step("published");
         let _ = stage.keep();
         return Ok(());
     }

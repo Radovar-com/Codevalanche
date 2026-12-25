@@ -5,13 +5,12 @@ import { Card, CardTitle } from "@/components/ui/card"
 import { useStudioArtifacts } from "./CodevalancheStudioArtifactsContext.tsx"
 import { artifactKind, safeArtifactPath } from "@/lib/codevalanche/workspace/workspaceArtifactsModel.ts"
 import { Banner } from "@/components/ui/banner"
-
 import { EmptyState, BusyIndicator } from "@/components/ui/screen-states"
 import { formatCodevalancheBytes as formatSharedBytes } from "../../../lib/localization/codevalancheDisplayFormat.ts"
 
 import { translateCodevalancheStudio as studioT, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 // Lot G — G1 (UI-05b): the words a person reads here come from the Studio bundles (`studio.controls.*`).
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { ChevronRight, CodeXml as Code2, ExternalLink, Eye, FilePlus2, FileText, FolderOpen, Ellipsis as MoreHorizontal, Save } from "@/components/ui/icons"
 
 import { SegmentedControl } from "@/components/ui/segmented-control"
@@ -21,12 +20,15 @@ import { SimpleTooltip } from "@/components/ui/tooltip"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import dynamic from "next/dynamic"
+import { StudioPanelLoadingState } from "./StudioPanelLoadingState"
+import { getStudioPanelDescriptor } from "./studioPanelRegistry"
 import type { StudioCodeEditorInput } from "./CodevalancheStudioCodeEditor"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { PLATFORM_FOCUS_RING_INSET_CLASS, PLATFORM_TRANSITION_COLORS_CLASS } from "@/lib/ui/interaction-styles"
 import type { CodevalancheWorkspaceTreeEntry } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
+import { codevalancheWorkspaceTreeHidesFiles as codeTreeHidesFiles } from "@/lib/codevalanche/workspace/workspaceTreeCompleteness.ts"
 import type { StudioFileEditorConflict } from "@/app/studio/_state/studioReducer"
 import {
   filterCodevalancheWorkspaceTree as filterCodeTree,
@@ -85,6 +87,8 @@ export type CodeWorkspaceInput = {
   tree: CodevalancheWorkspaceTreeEntry[]
   treeTruncated?: boolean
   selectedPath: string | null
+  /** The file just chosen is still being read; the list beside it stays usable. */
+  fileLoading?: boolean
   codeContent: string
   conflict: StudioFileEditorConflict | null
   onResolveConflict: (
@@ -117,7 +121,8 @@ export type CodeWorkspaceInput = {
   onSelectPath: (path: string) => void
   onChangeContent: (content: string) => void
   onSave: () => void
-  onCreateFile: (event: FormEvent<HTMLFormElement>) => void
+  /** True once the file exists, which closes the form. */
+  onCreateFile: (event: FormEvent<HTMLFormElement>) => Promise<boolean>
   onChangeFileSearch: (value: string) => void
   onChangeFileOperationTargetPath: (value: string) => void
   onChangeDeleteConfirmation: (value: string) => void
@@ -128,13 +133,26 @@ export type CodeWorkspaceInput = {
   onChangeNewFileTitle: (title: string) => void
 }
 
+/** The list stopped inside a folder of the project; the folder itself may not be on screen. */
+function hasCutFolder(entries: readonly CodevalancheWorkspaceTreeEntry[]): boolean {
+  return entries.some((entry) => !entry.ignored && (entry.truncated === true || hasCutFolder(entry.children ?? [])))
+}
+
 export function CodeWorkspace(input: CodeWorkspaceInput) {
   const { t: studioT } = useCodevalancheStudioLocalization()
   const artifacts = useStudioArtifacts()
   // Q44: the "N files" line counts the project's files, not what git ignores.
-  const files = flattenCodeTree(input.tree, { skipIgnored: true })
-  const filteredTree = filterCodeTree(input.tree, input.fileSearch)
-  const summary = buildCodeFileSummary(files)
+  // Every key typed in the editor renders this component; the list is read again only when it changes.
+  const summary = useMemo(() => ({ ...buildCodeFileSummary(flattenCodeTree(input.tree, { skipIgnored: true })), hidesFiles: codeTreeHidesFiles(input.tree) }), [input.tree])
+  const filteredTree = useMemo(() => filterCodeTree(input.tree, input.fileSearch), [input.tree, input.fileSearch])
+  // The search looks only through the list it was given.
+  const searchedPart = useMemo(() => input.treeTruncated || (input.fileSearch.trim() !== "" && hasCutFolder(input.tree)), [input.tree, input.treeTruncated, input.fileSearch])
+  const onSelectPathRef = useRef(input.onSelectPath)
+  onSelectPathRef.current = input.onSelectPath
+  // A file just deleted or renamed leaves the list now, not when the next list arrives.
+  const [removed, setRemoved] = useState<{ tree: CodeWorkspaceInput["tree"]; path: string } | null>(null)
+  const removedPath = removed?.tree === input.tree ? removed.path : null
+  const selectPath = useCallback((path: string) => onSelectPathRef.current(path), [])
   // The original label includes the separator before the size in some locales.
   const sizeSeparator = studioT("studio.remaining.files").endsWith(" -") ? " - " : " "
   const selectedPath = input.selectedPath
@@ -143,6 +161,9 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
   // Audit 23 Nov 2026: the form stays closed until "Create file" is chosen;
   // it opened by default beside a second "Create file" in the empty editor.
   const [createFileOpen, setCreateFileOpen] = useState(false)
+  async function createFile(event: FormEvent<HTMLFormElement>) {
+    if (await input.onCreateFile(event)) setCreateFileOpen(false)
+  }
   function openCreateFile() {
     setSidebarMode("files")
     setCreateFileOpen(true)
@@ -192,6 +213,7 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
       const completed = fileAction === "delete"
         ? await input.onDeleteSelectedFile()
         : await input.onRunFileOperation(fileAction)
+      if (completed && fileAction !== "duplicate") setRemoved({ tree: input.tree, path: selectedPath })
       if (owner === fileActionOwnerRef.current && completed) setFileAction(null)
     } catch (error) {
       if (owner === fileActionOwnerRef.current) {
@@ -293,7 +315,7 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
             {createFileOpen ? <Card ref={createFileDetailsRef} variant="inset" padding="sm" data-testid="codevalanche-studio-create-file-form">
               <CardTitle as="h3" className="mb-2 text-platform-caption">{studioT("studio.remaining.createNewFile")}</CardTitle>
               <form
-                onSubmit={input.onCreateFile}
+                onSubmit={(event) => void createFile(event)}
                 className="min-w-0"
               >
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
@@ -314,6 +336,7 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
                   </Select>
                   <Input
                     value={input.newFileTitle}
+                    maxLength={120}
                     onChange={(event) => input.onChangeNewFileTitle(event.target.value)}
                     placeholder={studioT("studio.remaining.optionalDisplayTitle")}
                     className={STUDIO_FORM_FIELD_CLASS}
@@ -346,16 +369,9 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
           </p>
         </div>
         <div data-codevalanche-pane-scroll="file-tree" className="min-h-0 flex-1 overflow-auto px-2 pb-2">
-          {filteredTree.length > 0 ? filteredTree.map((entry) => (
-            <CodeTreeNode
-              key={entry.path}
-              entry={entry}
-              selectedPath={input.selectedPath || ""}
-              depth={0}
-              onSelectPath={input.onSelectPath}
-              workspaceId={input.workspaceId}
-            />
-          )) : (
+          {filteredTree.length > 0 ? (
+            <CodeTree entries={filteredTree} tree={input.tree} removedPath={removedPath} selectedPath={input.selectedPath || ""} onSelectPath={selectPath} workspaceId={input.workspaceId} />
+          ) : (
             // R3-14 (lane B4): with no search typed this said `No files match "".
             // Clear search…` over an empty folder. An empty search and an empty
             // project are different answers, and the query is one placeholder in
@@ -366,7 +382,7 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
               : <EmptyState variant="inline" testId="code-tree-empty" message={studioT("studio.remaining.projectHasNoFiles")}
                 className="px-3 py-3 text-platform-caption text-[var(--cv-fg-muted)]" />
           )}
-          {input.treeTruncated ? (
+          {searchedPart || (summary.hidesFiles && input.fileSearch.trim()) ? (
             <div className="px-2 py-2 text-platform-caption italic text-[var(--cv-fg-muted)]" data-testid="code-tree-root-truncated">
               {studioT("studio.remaining.moreFilesNotShown")}
             </div>
@@ -585,6 +601,8 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
             canSave={input.isDirty && !input.isSaving && !input.conflict}
             reveal={reveal?.path === selectedPath ? reveal : null}
           />
+        ) : input.fileLoading ? (
+          <StudioPanelLoadingState descriptor={getStudioPanelDescriptor("files")} className="flex-1" />
         ) : (
           <EmptyState variant="inline" as="div" testId="codevalanche-studio-file-empty-state" message={studioT("studio.remaining.selectAFileFromTheWorkspaceTree")}
             className="grid flex-1 content-center px-3 py-3 text-platform-caption text-[var(--cv-fg-muted)]" />
@@ -640,8 +658,34 @@ function ConflictActionButton(input: {
   )
 }
 
+/** The whole list, drawn again only when the list, the open file or the language changes. */
+const CodeTree = memo(function CodeTree(input: {
+  entries: CodevalancheWorkspaceTreeEntry[]
+  tree: CodevalancheWorkspaceTreeEntry[]
+  removedPath: string | null
+  selectedPath: string
+  onSelectPath: (path: string) => void
+  workspaceId: string
+}) {
+  useCodevalancheStudioLocalization()
+  return input.entries.map((entry) => (
+    <CodeTreeNode
+      key={entry.path}
+      entry={entry}
+      tree={input.tree}
+      removedPath={input.removedPath}
+      selectedPath={input.selectedPath}
+      depth={0}
+      onSelectPath={input.onSelectPath}
+      workspaceId={input.workspaceId}
+    />
+  ))
+})
+
 function CodeTreeNode(input: {
   entry: CodevalancheWorkspaceTreeEntry
+  tree: CodevalancheWorkspaceTreeEntry[]
+  removedPath: string | null
   selectedPath: string
   depth: number
   onSelectPath: (path: string) => void
@@ -649,6 +693,7 @@ function CodeTreeNode(input: {
   workspaceId?: string
 }) {
   const { entry, depth, selectedPath } = input
+  if (entry.path === input.removedPath) return null
 
   // Q44 (lot C): a folder git ignores is listed but not walked. It opens on
   // demand, dimmed, and says why; see CodevalancheStudioIgnoredTreeFolder.
@@ -657,11 +702,14 @@ function CodeTreeNode(input: {
       <CodevalancheStudioIgnoredTreeFolder
         entry={entry}
         depth={depth}
+        tree={input.tree}
         load={input.workspaceId ? createCodevalancheStudioIgnoredFolderLoader(input.workspaceId) : null}
         renderEntry={(child, childDepth) => (
           <CodeTreeNode
             key={child.path}
             entry={child}
+            tree={input.tree}
+            removedPath={input.removedPath}
             selectedPath={selectedPath}
             depth={childDepth}
             onSelectPath={input.onSelectPath}
@@ -687,6 +735,8 @@ function CodeTreeNode(input: {
           <CodeTreeNode
             key={child.path}
             entry={child}
+            tree={input.tree}
+            removedPath={input.removedPath}
             selectedPath={selectedPath}
             depth={depth + 1}
             onSelectPath={input.onSelectPath}

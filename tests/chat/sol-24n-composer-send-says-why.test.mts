@@ -30,7 +30,7 @@ test("SOL-24n 0013: a refused Send names its reason", () => {
   assert.deepEqual(explainCodevalancheStudioComposerSubmitBlock({ ...ready, nativePermissionReady: false, modelReason: "Reading modes" }),
     { kind: "text", text: "Reading modes" })
   assert.deepEqual(explainCodevalancheStudioComposerSubmitBlock({ ...ready, hasUploadingAttachments: true }),
-    { kind: "message", key: "studio.composer.submit.waitForUploads" })
+    { kind: "message", key: "studio.composer.submit.waitForUploads", wait: true })
   assert.deepEqual(explainCodevalancheStudioComposerSubmitBlock({ ...ready, readOnlyReason: "Archived" }), { kind: "text", text: "Archived" })
   assert.deepEqual(explainCodevalancheStudioComposerSubmitBlock({ ...ready, blockingNotice: "Bad ref" }), { kind: "text", text: "Bad ref" })
 })
@@ -42,6 +42,6 @@ test("SOL-24n 0015: only what passes by itself holds the Send", () => {
   // A failed read, or a model that cannot run, is a refusal: never held.
   assert.equal(explainCodevalancheStudioComposerSubmitBlock({ ...ready, nativePermissionReady: false, modelReason: "Unavailable", permissionChecking: false })?.wait, undefined)
   assert.equal(explainCodevalancheStudioComposerSubmitBlock({ ...ready, hasRunnableModel: false, nativePermissionReady: false, modelReason: "Not signed in", permissionChecking: true })?.wait, undefined)
-  assert.equal(explainCodevalancheStudioComposerSubmitBlock({ ...ready, hasUploadingAttachments: true })?.wait, undefined)
+  assert.equal(explainCodevalancheStudioComposerSubmitBlock({ ...ready, hasUploadingAttachments: true })?.wait, true, "a file still uploading passes by itself")
   assert.equal(explainCodevalancheStudioComposerSubmitBlock({ ...ready, readOnlyReason: "Archived", modelsLoading: true })?.wait, undefined)
 })

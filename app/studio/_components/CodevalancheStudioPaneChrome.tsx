@@ -1,7 +1,7 @@
 "use client"
 
 import { Maximize2, Minimize2, Plus, X } from "@/components/ui/icons"
-import { useLayoutEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react"
+import { useLayoutEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 
 import { Button } from "@/components/ui/button"
 import { CHIP_TRACK_GAP_CLASS, chipFaceClassName } from "@/components/ui/chip-styles"
@@ -79,12 +79,17 @@ export function CodevalancheStudioPaneControls(input: {
   )
 }
 
-/** A pane's 40px header row: its tabs (or its name) first, its controls last. */
-export function CodevalancheStudioPaneHeader(input: { children: ReactNode; controls: ReactNode; testId?: string }) {
+/**
+ * A pane's 40px header row: its tabs (or its name) first, its controls last. A focused control that goes away
+ * hands the focus to the header's first one; `bodyFocus` says the same of one in the pane's body.
+ */
+export function CodevalancheStudioPaneHeader(input: { children: ReactNode; controls: ReactNode; testId?: string; bodyFocus?: RefObject<HTMLElement | null> }) {
   const headerRef = useRef<HTMLDivElement>(null)
   const lastFocused = useRef<HTMLElement | null>(null)
   useLayoutEffect(() => {
-    if (!lastFocused.current || lastFocused.current.isConnected || document.activeElement !== document.body) return
+    const body = input.bodyFocus, bodyGone = !!body?.current && !body.current.isConnected
+    if (body && bodyGone) body.current = null
+    if (!bodyGone && (!lastFocused.current || lastFocused.current.isConnected) || document.activeElement !== document.body) return
     headerRef.current?.querySelector<HTMLElement>('button:not(:disabled), [href], [tabindex="0"]')?.focus()
   })
   return (

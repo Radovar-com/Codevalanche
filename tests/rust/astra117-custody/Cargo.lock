@@ -97,10 +97,24 @@ version = "0.1.0"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
+ "codevalanche-fs-journal-atomic",
+ "codevalanche-process-birth",
+ "codevalanche-sha256",
+ "codevalanche-text-core-glob",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "codevalanche-fs-journal-atomic"
+version = "0.1.0"
+dependencies = [
+ "cap-fs-ext",
+ "cap-std",
  "codevalanche-fs-journal-platform",
  "codevalanche-process-birth",
  "codevalanche-sha256",
- "codevalanche-text-core",
+ "rustix",
  "serde",
  "serde_json",
 ]
@@ -134,7 +148,7 @@ version = "0.1.0"
 name = "codevalanche-process-supervisor"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "libc",
  "serde",
  "serde_json",
@@ -147,11 +161,10 @@ name = "codevalanche-sha256"
 version = "0.1.0"
 
 [[package]]
-name = "codevalanche-text-core"
+name = "codevalanche-text-core-glob"
 version = "0.1.0"
 dependencies = [
  "serde",
- "serde_json",
 ]
 
 [[package]]

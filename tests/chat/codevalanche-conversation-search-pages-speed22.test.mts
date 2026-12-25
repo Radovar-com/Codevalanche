@@ -45,3 +45,12 @@ test("a rare word costs one request", async (t) => {
   assert.equal(asked.length, 1)
   assert.equal(hits.length, 37)
 })
+
+test("the engine is asked for each conversation once, so a long one hides no other", async (t) => {
+  const { asked, fetchMock } = serve(37)
+  const previous = globalThis.fetch
+  globalThis.fetch = fetchMock as typeof fetch
+  t.after(() => { globalThis.fetch = previous })
+  await fetchWorkspaceConversationBodySearch("cws_a", "needle")
+  assert.equal(asked[0]?.searchParams.get("group"), "conversation")
+})

@@ -128,19 +128,14 @@ fn refuse_upstream(request: tiny_http::Request, failure: crate::runtime::Upstrea
 }
 
 fn refuse_body(request: tiny_http::Request, refusal: BodyRefusal) {
+    let (status, kind, code, message) = body_refusal(refusal);
+    refuse_typed(request, status, kind, code, message);
+}
+
+pub(super) fn body_refusal(refusal: BodyRefusal) -> (u16, &'static str, &'static str, &'static str) {
     match refusal {
-        BodyRefusal::TooLarge => refuse(
-            request,
-            400,
-            "invalid_request_error",
-            "request body exceeds the 8MiB limit",
-        ),
-        BodyRefusal::Malformed => refuse(
-            request,
-            400,
-            "invalid_request_error",
-            "request body is not a valid JSON object",
-        ),
+        BodyRefusal::TooLarge => (413, "request_too_large", "request_too_large", "request body exceeds the 8MiB limit"),
+        BodyRefusal::Malformed => (400, "invalid_request_error", "invalid_request_error", "request body is not a valid JSON object"),
     }
 }
 
@@ -303,7 +298,10 @@ pub(crate) fn translate_messages_request_with_vision(body: &Value, vision: bool)
                 openai.insert("reasoning_budget_tokens".to_string(), json!(0));
             }
             Some("enabled") | Some("adaptive") => {
-                openai.insert("chat_template_kwargs".to_string(), json!({ "enable_thinking": true }));
+                // An adaptive request leaves the model's saved mode free to decide.
+                if thinking.get("type").and_then(Value::as_str) == Some("enabled") {
+                    openai.insert("chat_template_kwargs".to_string(), json!({ "enable_thinking": true }));
+                }
                 if let Some(budget) = thinking
                     .get("budget_tokens")
                     .and_then(Value::as_u64)
@@ -359,14 +357,14 @@ fn translate_one_message(
     if role != "user" && role != "assistant" {
         return Err(format!("unsupported message role: {role:?}"));
     }
-    let content = message.get("content").cloned().unwrap_or(json!(""));
+    let mut content = message.get("content").cloned().unwrap_or(json!(""));
 
     if let Some(text) = content.as_str() {
         out.push(json!({ "role": role, "content": text }));
         return Ok(());
     }
     let blocks = content
-        .as_array()
+        .as_array_mut()
         .ok_or_else(|| "message content must be a string or an array of blocks".to_string())?;
 
     let mut text = String::new();
@@ -395,6 +393,9 @@ fn translate_one_message(
                 }));
             }
             "tool_result" => {
+                if role == "user" {
+                    replace_pdf_tool_blocks(block);
+                }
                 let result_text = match block.get("content") {
                     None => String::new(),
                     Some(content) if vision => split_text_and_images(content, &mut images)?,
@@ -460,6 +461,25 @@ fn image_url_part(block: &Value) -> Result<Value, String> {
         _ => return Err("Could not process image: unsupported image source".into()),
     };
     Ok(json!({ "type": "image_url", "image_url": { "url": url } }))
+}
+
+/// Read may replay PDF pages on every turn. Both local routes need a text
+/// result in their place, even when the model also accepts images.
+fn replace_pdf_tool_blocks(result: &mut Value) {
+    let Some(blocks) = result.get_mut("content").and_then(Value::as_array_mut) else { return };
+    for block in blocks {
+        let source = &block["source"];
+        if block["type"] == "document"
+            && source["type"] == "base64"
+            && source["media_type"] == "application/pdf"
+            && source["data"].as_str().is_some_and(|data| !data.trim().is_empty())
+        {
+            *block = json!({
+                "type": "text",
+                "text": "\n[PDF content unavailable to this local model. Do not repeat this read.]\n"
+            });
+        }
+    }
 }
 
 /// A tool result's text, with its image blocks moved to `images`.
@@ -724,7 +744,7 @@ pub(crate) fn handle_messages(mut request: tiny_http::Request, state: &Arc<AppSt
     };
     // Inspect the incoming turn before a deferred system reminder can become
     // the last user message. The normal speed profile still applies to all turns.
-    apply_compaction_speed_caps(&body, &mut openai_body);
+    prepare_summary_request(&body, &mut openai_body, settings.window);
     drop(body);
     let loaded_window = settings.window;
     let scope = prefix_scope(lease.authenticated_round(), state.identity.generation, &entry, loaded_window);
@@ -1102,23 +1122,14 @@ fn stream_messages(
         upstream_error = Some("upstream stream ended without [DONE]".to_string().into());
     }
     if let Some(failure) = upstream_error {
-        let detail = failure.message;
         crate::facade_log::record(&crate::facade_log::FacadePhase {
             error_code: Some("upstream_error"),
-            error_detail: Some(&detail),
+            error_detail: Some(&failure.message),
             closed_by: Some("upstream"),
             keepalives: Some(keepalives),
             ..phase("error")
         });
-        // Headers are on the wire; the failure is a NAMED error event, never
-        // a silent truncation.
-        let _ = write_sse_event_chunk(
-            client.as_mut(),
-            "error",
-            &json!({ "type": "error", "error": { "type": if failure.retryable { "overloaded_error" } else { "api_error" }, "code": failure.code,
-                "message": detail, "retryable": failure.retryable, "retryAfterMs": failure.retry_after_ms } }),
-        );
-        let _ = write_flushed(client.as_mut(), b"0\r\n\r\n");
+        write_terminal_stream_error(client.as_mut(), failure);
         return;
     }
 
@@ -1187,6 +1198,25 @@ fn stream_messages(
     } else {
         pending.publish(openai_body, global_tool_result_prefix_cache());
     }
+}
+
+fn write_terminal_stream_error(client: &mut dyn std::io::Write, failure: crate::runtime::StreamFailure) {
+    // Headers are already on the wire. End the response with one named event.
+    let _ = write_sse_event_chunk(
+        client,
+        "error",
+        &json!({ "type":"error", "error":{
+            "type": match failure.code.as_str() {
+                crate::local_response_guard::REPETITION_CODE | crate::local_response_guard::STALLED_CODE
+                    if !failure.retryable => "invalid_request_error",
+                _ if failure.retryable => "overloaded_error",
+                _ => "api_error",
+            },
+            "code":failure.code, "message":failure.message, "retryable":failure.retryable,
+            "retryAfterMs":failure.retry_after_ms
+        }}),
+    );
+    let _ = write_flushed(client, b"0\r\n\r\n");
 }
 
 enum BlockKind<'a> {
@@ -1394,11 +1424,6 @@ use build_log::{compact_build_log, is_build_command};
 const MICROCOMPACT_SENTINEL: &str = "[Old tool result content cleared]";
 const TOOL_PREFIX_CACHE_MAX_BYTES: usize = 24 * 1024 * 1024;
 const TOOL_PREFIX_CACHE_MAX_ENTRY_BYTES: usize = 256 * 1024;
-/// Compaction summaries already structure their own `<analysis>` + `<summary>`
-/// in the output; disabling `<think>` and capping output at 1,536 tokens keeps
-/// local MoE compaction under ~2 min (vs 6.5 min timeout -> infinite retry loop).
-const COMPACTION_MAX_REASONING_TOKENS: i64 = 0;
-const COMPACTION_MAX_OUTPUT_TOKENS: u64 = 1536;
 
 // Keys and FIFO entries have fixed size. Bound the count independently of
 // the payload budget so tiny values or conflicts cannot grow the map forever.
@@ -1600,54 +1625,12 @@ fn prepare_tool_results(
     pending
 }
 
-fn current_text(content: &Value) -> Option<&str> {
-    if let Some(text) = content.as_str() { return Some(text.trim()); }
-    let block = content.as_array()?.last()?;
-    (block["type"] == "text").then(|| block["text"].as_str().map(str::trim)).flatten()
-}
-
-fn is_claude_compaction_request(body: &Value) -> bool {
-    const TASK: &str = "Your task is to create a detailed summary of the conversation so far";
-    let Some(messages) = body["messages"].as_array() else { return false };
-    let Some(last) = messages.last().filter(|m| m["role"] == "user") else { return false };
-    let Some(text) = current_text(&last["content"]) else { return false };
-    // Claude may keep the full tool list. Only a current summary instruction
-    // counts. A quoted XML example or an older summary request is inert.
-    let task = |s: &str| s.strip_prefix(TASK).is_some_and(|tail|
-        tail.is_empty() || tail.starts_with(['.', ',', '\n']));
-    if task(text) { return true; }
-    text == "Summarize." && (current_text(&body["system"]).is_some_and(task)
-        || messages.first().filter(|m| m["role"] == "system")
-            .and_then(|m| current_text(&m["content"])).is_some_and(task))
-}
-
-/// Bounds runaway thinking + output length on Claude Code's internal compaction
-/// summary calls (observed live generating 5,007+ tokens / 6.5+ min and hitting
-/// Claude Code's client timeout in an infinite retry loop).
-fn apply_compaction_speed_caps(incoming: &Value, openai_body: &mut Value) {
-    if !is_claude_compaction_request(incoming) {
-        return;
-    }
-    let Some(map) = openai_body.as_object_mut() else {
-        return;
-    };
-    map.insert(
-        "reasoning_budget_tokens".to_string(),
-        json!(COMPACTION_MAX_REASONING_TOKENS),
-    );
-    let kwargs = map
-        .entry("chat_template_kwargs".to_string())
-        .or_insert_with(|| json!({}));
-    if let Some(obj) = kwargs.as_object_mut() {
-        obj.insert("enable_thinking".to_string(), json!(false));
-    } else {
-        *kwargs = json!({ "enable_thinking": false });
-    }
-    let current_max = map.get("max_tokens").and_then(Value::as_u64);
-    if current_max.is_none() || current_max.is_some_and(|n| n > COMPACTION_MAX_OUTPUT_TOKENS) {
-        map.insert("max_tokens".to_string(), json!(COMPACTION_MAX_OUTPUT_TOKENS));
-    }
-}
+const SUMMARY_TASK_PREFIX: &str = "Your task is to create a detailed summary of the conversation so far";
+#[path = "facade_anthropic_summary.rs"]
+mod summary;
+use summary::prepare_summary_request;
+#[cfg(test)]
+use summary::apply_compaction_speed_caps;
 
 /// Applies the user's selected `speedProfile` (`"turbo" | "balanced" | "deep"`)
 /// and adapts the reasoning budget to the turn type: routine tool-continuation
@@ -1704,6 +1687,10 @@ pub(crate) fn apply_adaptive_speed_profile(openai_body: &mut Value, speed_profil
 }
 
 // -------------------------------------------------------------------- tests
+
+#[cfg(test)]
+#[path = "facade_anthropic_pdf_tests.rs"]
+mod pdf_tests;
 
 #[cfg(test)]
 #[path = "facade_anthropic_tests.rs"]

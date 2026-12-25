@@ -253,7 +253,7 @@ pub fn checks(v: &Value) -> Result<Value> {
             let conclusion = optional(&row["conclusion"])?;
             check_state(
                 if status == "COMPLETED" {
-                    conclusion.as_str().unwrap_or("NEUTRAL")
+                    conclusion.as_str().unwrap_or("EXPECTED")
                 } else {
                     status
                 },
@@ -287,14 +287,15 @@ pub fn check_state(s: &str, at: &str) -> Result<String> {
             ("SKIPPED", "skipped"),
             ("STALE", "stale"),
             ("STARTUP_FAILURE", "failure"),
-            ("COMPLETED", "success"),
+            ("COMPLETED", "expected"),
         ],
     )
 }
 pub fn bucket(s: &str) -> &'static str {
     match s {
         "queued" | "in_progress" | "expected" => "pending",
-        "success" | "neutral" => "passing",
+        "success" => "passing",
+        "neutral" => "neutral",
         "skipped" | "stale" => "skipped",
         _ => "failing",
     }
@@ -308,5 +309,16 @@ pub fn summarize(v: &Value) -> Value {
     };
     let failing = count("failing");
     let pending = count("pending");
-    json!({"rollup":if rows.is_empty(){"none"}else if failing>0{"failing"}else if pending>0{"pending"}else{"passing"},"total":rows.len(),"passing":count("passing"),"failing":failing,"pending":pending,"skipped":count("skipped"),"checks":v})
+    let passing = count("passing");
+    let rollup = if failing > 0 {
+        "failing"
+    } else if pending > 0 {
+        "pending"
+    } else if passing > 0 {
+        "passing"
+    } else {
+        "none"
+    };
+    json!({"rollup":rollup,"total":rows.len(),"passing":passing,"failing":failing,
+        "pending":pending,"skipped":count("skipped"),"neutral":count("neutral"),"checks":v})
 }

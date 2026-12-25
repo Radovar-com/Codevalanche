@@ -40,7 +40,7 @@ import { createDefaultCodevalancheDesktopSettings } from "../lib/desktop/codeval
 
 const STOP_TOAST = "Stopped before completion. Composer is ready for the next prompt."
 
-test("T3: real protocol refusals use the canonical Claude model sentence in all seventeen banner languages", async () => {
+test("T3: real protocol refusals use the canonical Claude model sentence in all eighteen banner languages", async () => {
   const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window")
   const originalFetch = globalThis.fetch
   const fakeWindow = Object.assign(new EventTarget(), {
@@ -61,7 +61,7 @@ test("T3: real protocol refusals use the canonical Claude model sentence in all 
     throw new Error("unsafe model must be refused before HTTP")
   }
   try {
-    assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 17)
+    assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
     for (const tag of CODEVALANCHE_UI_LOCALE_TAGS) {
       locale = tag
       const snapshot = await refreshCodevalancheLocalization()
@@ -83,7 +83,7 @@ test("T3: real protocol refusals use the canonical Claude model sentence in all 
         assert.equal(decision.errorMessage.includes("dangerously"), false)
       }
     }
-    assert.equal(localeReads, 17)
+    assert.equal(localeReads, 18)
     assert.equal(protocolRequests, 0)
   } finally {
     locale = "en"

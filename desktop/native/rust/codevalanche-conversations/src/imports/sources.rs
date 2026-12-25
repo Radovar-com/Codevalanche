@@ -3,6 +3,7 @@ use codevalanche_conversation_import::{ExternalConversation, JsString};
 use codevalanche_harness_registry::qa_profile;
 use serde::Serialize;
 use std::{
+    cell::Cell,
     fs,
     path::{Component, Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
@@ -244,11 +245,19 @@ impl SourceRoots {
         let (installed, count, path) = match source {
             "claude-code" => (
                 self.physical_path(&self.claude).unwrap().is_dir(),
-                claude_files(&self.physical_path(&self.claude).unwrap()).len(),
+                claude_files(&self.physical_path(&self.claude).unwrap())
+                    .files
+                    .len(),
                 Some(path_js(&self.claude)),
             ),
             "codex" => codex
-                .map(|root| (root.is_dir(), codex_files(&root).len(), Some(path_js(&self.codex))))
+                .map(|root| {
+                    (
+                        root.is_dir(),
+                        codex_files(&root).files.len(),
+                        Some(path_js(&self.codex)),
+                    )
+                })
                 .unwrap_or_default(),
             "cursor" => {
                 let db = self.cursor_db();
@@ -275,29 +284,81 @@ impl SourceRoots {
         source: &str,
         since: Option<f64>,
     ) -> Result<Vec<ExternalConversation>, String> {
+        let (rows, unread) = self.list_readable(source, since)?;
+        unread.map_or(Ok(rows), Err)
+    }
+    /// [Self::list], keeping what could be read beside the first error of a
+    /// conversation that could not.
+    pub fn list_readable(
+        &self,
+        source: &str,
+        since: Option<f64>,
+    ) -> Result<(Vec<ExternalConversation>, Option<String>), String> {
+        self.scan(source, since)
+            .map(|scan| (scan.rows, scan.unread))
+    }
+    pub(crate) fn scan(&self, source: &str, since: Option<f64>) -> Result<Scan, String> {
         self.physical_path(Path::new("."))?;
         if source == "cursor" {
-            return Ok(cursor::list(self, since).unwrap_or_default());
+            // A failed read is this run's error: the next one looks again from the same moment.
+            let (rows, unread) = cursor::list_readable(self, since)?;
+            return Ok(Scan {
+                rows,
+                unread,
+                ..Default::default()
+            });
         }
-        let files = match source {
+        let found = match source {
             "claude-code" => claude_files(&self.physical_path(&self.claude)?),
             "codex" => codex_files(&self.physical_codex_path()?),
-            _ => Vec::new(),
+            _ => SourceFiles::default(),
         };
-        let mut rows = Vec::new();
-        for p in files {
-            let Some(meta) = file_meta(&p, self.max_session_file_bytes) else {
-                continue;
+        let mut scan = Scan {
+            unreadable: found.unreadable,
+            ..Default::default()
+        };
+        for p in found.files {
+            let meta = match session_meta(&p) {
+                Ok(Some(meta)) => meta,
+                Ok(None) => continue,
+                Err(_) => {
+                    scan.unreadable += 1;
+                    continue;
+                }
             };
-            if since.is_some_and(|s| (meta.0 as f64) < s) {
+            if since.is_some_and(|s| (meta.modified as f64) < s) {
                 continue;
             }
-            if let Some(row) = parse(source, &p, &meta.1) {
-                rows.push(row);
+            if meta.bytes > self.max_session_file_bytes {
+                scan.oversized += 1;
+                continue;
+            }
+            match read_session(source, &p, &iso(meta.modified)) {
+                Ok(row) => scan.rows.extend(row),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(_) => scan.unreadable += 1,
             }
         }
-        rows.sort_by(|a, b| stamp(b.updated_at.as_deref()).cmp(&stamp(a.updated_at.as_deref())));
-        Ok(rows)
+        scan.rows
+            .sort_by(|a, b| stamp(b.updated_at.as_deref()).cmp(&stamp(a.updated_at.as_deref())));
+        Ok(scan)
+    }
+    /// [Self::find], telling a history that could not be read from a
+    /// conversation that is not in it.
+    pub fn find_or_unread(
+        &self,
+        source: &str,
+        id: &JsString,
+        hint: Option<&JsString>,
+    ) -> Result<Option<ExternalConversation>, String> {
+        if source == "cursor" && !id.is_empty() {
+            return cursor::find(self, id, hint);
+        }
+        let unread = Cell::new(false);
+        match self.find_session(source, id, hint, &unread) {
+            None if unread.get() => Err("Source unavailable.".into()),
+            found => Ok(found),
+        }
     }
     pub fn find(
         &self,
@@ -305,16 +366,31 @@ impl SourceRoots {
         id: &JsString,
         hint: Option<&JsString>,
     ) -> Option<ExternalConversation> {
-        if source == "chatgpt-export" || id.is_empty() {
+        self.find_or_unread(source, id, hint).ok().flatten()
+    }
+    /// Sets `unread` when a file or folder that may hold the conversation could not be read.
+    fn find_session(
+        &self,
+        source: &str,
+        id: &JsString,
+        hint: Option<&JsString>,
+        unread: &Cell<bool>,
+    ) -> Option<ExternalConversation> {
+        if !matches!(source, "claude-code" | "codex") || id.is_empty() {
             return None;
         }
-        if source == "cursor" {
-            return cursor::find(self, id, hint).ok().flatten();
-        }
         let parse_one = |p: &Path| {
-            let (_, mtime) = file_meta(p, self.max_session_file_bytes)?;
-            let row = parse(source, p, &mtime)?;
-            (row.external_id == *id).then_some(row)
+            let row = self.readable_meta(p).and_then(|meta| match meta {
+                Some(meta) => read_session(source, p, &iso(meta.modified)),
+                None => Ok(None),
+            });
+            if row
+                .as_ref()
+                .is_err_and(|e| e.kind() != std::io::ErrorKind::NotFound)
+            {
+                unread.set(true);
+            }
+            row.ok().flatten().filter(|row| row.external_id == *id)
         };
         if source == "claude-code" && !safe_filename(id) {
             return None;
@@ -345,16 +421,24 @@ impl SourceRoots {
             if let Some(c) = parse_one(&normalize_path(&root.join(&file))) {
                 return Some(c);
             }
-            for p in entries(&root).into_iter().filter(|p| source_kind(p, true)) {
+            let mut found = SourceFiles::default();
+            let folders = found.folder(&root);
+            if found.unreadable > 0 {
+                unread.set(true);
+            }
+            for p in folders.into_iter().filter(|p| source_kind(p, true)) {
                 if let Some(c) = parse_one(&p.join(&file)) {
                     return Some(c);
                 }
             }
             return None;
         }
-        let files = codex_files(&self.physical_codex_path().ok()?);
+        let found = codex_files(&self.physical_codex_path().ok()?);
+        if found.unreadable > 0 {
+            unread.set(true);
+        }
         let mut remaining = Vec::new();
-        for p in files {
+        for p in found.files {
             if path_js(Path::new(p.file_name()?))
                 .units()
                 .windows(id.len())
@@ -363,15 +447,31 @@ impl SourceRoots {
                 if let Some(c) = parse_one(&p) {
                     return Some(c);
                 }
-            } else if let Some((ms, _)) = file_meta(&p, self.max_session_file_bytes) {
-                remaining.push((ms, p));
+            } else {
+                match self.readable_meta(&p) {
+                    Ok(Some(meta)) => remaining.push((meta.modified, p)),
+                    Ok(None) => {}
+                    Err(_) => unread.set(true),
+                }
             }
         }
         remaining.sort_by(|a, b| b.0.cmp(&a.0));
+        if remaining.len() > 200 {
+            unread.set(true);
+        }
         remaining
             .into_iter()
             .take(200)
             .find_map(|(_, p)| parse_one(&p))
+    }
+    /// [session_meta], refusing a file above the size limit.
+    fn readable_meta(&self, path: &Path) -> std::io::Result<Option<SessionMeta>> {
+        match session_meta(path)? {
+            Some(meta) if meta.bytes > self.max_session_file_bytes => {
+                Err(std::io::ErrorKind::FileTooLarge.into())
+            }
+            meta => Ok(meta),
+        }
     }
 }
 fn js_space(value: char) -> bool {
@@ -388,22 +488,61 @@ pub struct Detection {
     pub conversation_count: usize,
     pub storage_path: Option<JsString>,
 }
-fn parse(source: &str, p: &Path, mtime: &str) -> Option<ExternalConversation> {
-    match source {
-        "claude-code" => claude::parse(p, mtime),
-        "codex" => codex::parse(p, mtime),
-        _ => None,
-    }
+/// What one pass over a source found, and what it had to leave out.
+#[derive(Default)]
+pub(crate) struct Scan {
+    pub rows: Vec<ExternalConversation>,
+    /// The first error of a Cursor conversation that could not be read.
+    pub unread: Option<String>,
+    /// Session files and folders that exist but could not be read this time.
+    pub unreadable: usize,
+    /// Session files above the size limit.
+    pub oversized: usize,
 }
-pub(crate) fn entries(root: &Path) -> Vec<PathBuf> {
-    let mut v = fs::read_dir(root)
-        .ok()
-        .into_iter()
-        .flatten()
-        .filter_map(|e| e.ok().map(|e| normalize_path(&e.path())))
-        .collect::<Vec<_>>();
+struct SessionMeta {
+    modified: i64,
+    bytes: u64,
+}
+/// `None` when the file is gone.
+fn session_meta(path: &Path) -> std::io::Result<Option<SessionMeta>> {
+    let meta = match fs::metadata(path) {
+        Ok(meta) if meta.is_file() => meta,
+        Ok(_) => return Ok(None),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e),
+    };
+    Ok(Some(SessionMeta {
+        modified: millis(meta.modified()?),
+        bytes: meta.len(),
+    }))
+}
+/// `None` when the file was read and holds nothing to import.
+fn read_session(
+    source: &str,
+    p: &Path,
+    mtime: &str,
+) -> std::io::Result<Option<ExternalConversation>> {
+    let bytes = fs::read(p)?;
+    Ok(match source {
+        "claude-code" => claude::parse_bytes(p, &bytes, mtime),
+        "codex" => codex::parse_bytes(p, &bytes, mtime),
+        _ => None,
+    })
+}
+/// A folder that is gone has no entries; one that cannot be read is an error.
+fn read_entries(root: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let mut v = Vec::new();
+    match fs::read_dir(root) {
+        Ok(listing) => {
+            for entry in listing {
+                v.push(normalize_path(&entry?.path()));
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
     v.sort();
-    v
+    Ok(v)
 }
 /// Node path.join/resolve's lexical dot-segment normalization. This deliberately
 /// does not canonicalize or resolve filesystem links.
@@ -433,14 +572,38 @@ pub(crate) fn absolute_source_path(path: &Path) -> Option<JsString> {
         .ok()
         .map(|path| path_js(&normalize_path(&path)))
 }
-pub(crate) fn claude_files(root: &Path) -> Vec<PathBuf> {
-    let mut v = Vec::new();
-    for p in entries(root) {
+/// The session files of one source, and how many of its entries could not be read.
+#[derive(Default)]
+pub(crate) struct SourceFiles {
+    pub files: Vec<PathBuf>,
+    pub unreadable: usize,
+}
+impl SourceFiles {
+    fn folder(&mut self, folder: &Path) -> Vec<PathBuf> {
+        let mut entries = read_entries(folder).unwrap_or_else(|_| {
+            self.unreadable += 1;
+            Vec::new()
+        });
+        // A folder may list its entries and still refuse to open them.
+        entries.retain(|p| match fs::symlink_metadata(p) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                self.unreadable += 1;
+                false
+            }
+            _ => true,
+        });
+        entries
+    }
+}
+pub(crate) fn claude_files(root: &Path) -> SourceFiles {
+    let mut v = SourceFiles::default();
+    for p in v.folder(root) {
         if source_kind(&p, false) && p.extension().is_some_and(|s| s == "jsonl") {
-            v.push(p);
+            v.files.push(p);
         } else if source_kind(&p, true) {
-            v.extend(
-                entries(&p).into_iter().filter(|p| {
+            let inside = v.folder(&p);
+            v.files.extend(
+                inside.into_iter().filter(|p| {
                     source_kind(p, false) && p.extension().is_some_and(|s| s == "jsonl")
                 }),
             );
@@ -448,22 +611,22 @@ pub(crate) fn claude_files(root: &Path) -> Vec<PathBuf> {
     }
     v
 }
-pub(crate) fn codex_files(root: &Path) -> Vec<PathBuf> {
-    fn walk(root: &Path, depth: usize, out: &mut Vec<PathBuf>) {
-        for p in entries(root) {
+pub(crate) fn codex_files(root: &Path) -> SourceFiles {
+    fn walk(root: &Path, depth: usize, out: &mut SourceFiles) {
+        for p in out.folder(root) {
             if source_kind(&p, false)
                 && p.file_name().is_some_and(|n| {
                     n.to_string_lossy().starts_with("rollout-")
                         && n.to_string_lossy().ends_with(".jsonl")
                 })
             {
-                out.push(p);
+                out.files.push(p);
             } else if source_kind(&p, true) && depth < 3 {
                 walk(&p, depth + 1, out);
             }
         }
     }
-    let mut out = Vec::new();
+    let mut out = SourceFiles::default();
     walk(root, 0, &mut out);
     out
 }
@@ -513,14 +676,6 @@ pub(crate) fn valid_date(s: &JsString) -> bool {
             || chrono::NaiveDate::parse_from_str(&s, "%Y-%m-%d").is_ok()
     })
 }
-pub(crate) fn file_meta(path: &Path, max: u64) -> Option<(i64, String)> {
-    let m = fs::metadata(path).ok()?;
-    if !m.is_file() || m.len() > max {
-        return None;
-    }
-    let ms = millis(m.modified().ok()?);
-    Some((ms, iso(ms)))
-}
 pub(crate) fn safe_filename(id: &JsString) -> bool {
     !id.is_empty()
         && id.len() <= 255
@@ -549,14 +704,23 @@ pub(crate) fn js_path(s: &JsString) -> Option<PathBuf> {
     String::from_utf16(s.units()).ok().map(PathBuf::from)
 }
 pub(crate) fn text_parts(content: &super::raw::Json, types: &[&str]) -> JsString {
+    text_parts_without(content, types, |_| false)
+}
+/// The text of a message without the parts the agent's own app wrote. Each part is
+/// judged by itself, so one of those never hides what the person wrote beside it.
+pub(crate) fn text_parts_without(
+    content: &super::raw::Json,
+    types: &[&str],
+    added: impl Fn(&JsString) -> bool,
+) -> JsString {
     if let Some(s) = content.string() {
-        return s.clone();
+        return if added(s) { JsString::default() } else { s.clone() };
     }
     let mut result = JsString::default();
     let mut first = true;
     for block in content.array() {
         if types.iter().any(|s| block.get("type").eq(s)) {
-            if let Some(text) = block.get("text").string() {
+            if let Some(text) = block.get("text").string().filter(|text| !added(text)) {
                 if !first {
                     result.push_str("\n\n");
                 }
@@ -566,6 +730,18 @@ pub(crate) fn text_parts(content: &super::raw::Json, types: &[&str]) -> JsString
         }
     }
     result
+}
+/// What follows the `<tag>…</tag>` parts at the start of a text. A part that is not
+/// closed is no such part: a person may be writing about one.
+pub(crate) fn after_tags<'a>(text: &'a str, tags: &[&str]) -> &'a str {
+    let mut rest = text.trim();
+    while let Some(after) = tags.iter().find_map(|tag| {
+        let inside = rest.strip_prefix('<')?.strip_prefix(tag)?.strip_prefix('>')?;
+        Some(inside.split_once(&format!("</{tag}>"))?.1)
+    }) {
+        rest = after.trim();
+    }
+    rest
 }
 
 

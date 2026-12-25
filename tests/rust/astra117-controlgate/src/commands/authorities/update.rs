@@ -40,11 +40,16 @@ pub(crate) mod agent_turn_custody_control;
 
 #[cfg(all(test, target_os = "linux"))]
 mod native_tests {
-    use super::agent_turn_custody_control::{PrepareRequest, ProveRequest};
+    //! The journal's rule since cbb51b1479: an active turn is left alone while
+    //! its owner lives, and is restored to its before-files exactly once after
+    //! the owner died. The writer here is a real native process that escapes
+    //! into its own session; the shell's guardian must reap it once its
+    //! custodian is killed, so the restore is not overwritten afterwards.
+    use super::agent_turn_custody_control::PrepareRequest;
     use super::*;
     use crate::agent_turn_custody::{CustodyBinding, CustodyRef};
     use crate::backend_owned_process::NativeSpawnRequest;
-    use codevalanche_fs_journal::turn::{TurnCustodyProofToken, TurnStore};
+    use codevalanche_fs_journal::turn::TurnStore;
     use std::{
         collections::BTreeMap,
         fs,
@@ -54,6 +59,8 @@ mod native_tests {
         time::Instant,
     };
     const TURN: &str = "real-native-orphan";
+    const FIXTURE_ENV: &str = "ASTRA117_NATIVE_CONTROL_FIXTURE";
+    const THIS_TEST: &str = "commands::authorities::update::native_tests::a_turn_is_kept_while_its_owner_lives_and_restored_once_after_it_dies";
     fn authority(profile: &Path, generation: &str) -> UpdateAuthorityImpl {
         let mut backend = BackendOperations::default();
         backend.register_generation(generation).unwrap();
@@ -87,17 +94,43 @@ mod native_tests {
     fn scope() -> CustodyBinding {
         crate::gate_tests::binding("old-native-generation")
     }
+    /// The turn guardian is the real process supervisor binary, built here
+    /// with the same cargo and target folder as this test.
+    fn build_guardian() -> PathBuf {
+        let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../desktop/native/rust/process-supervisor/Cargo.toml");
+        let output = Command::new(env!("CARGO"))
+            .args(["build", "--bin", "codevalanche-process-supervisor", "--message-format=json", "--manifest-path"])
+            .arg(&manifest)
+            .stderr(Stdio::inherit())
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "the process supervisor must build");
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+            .find_map(|message| {
+                (message["target"]["name"] == "codevalanche-process-supervisor")
+                    .then(|| message["executable"].as_str().map(PathBuf::from))
+                    .flatten()
+            })
+            .expect("the supervisor executable")
+    }
+    fn alive(pid: u32) -> bool {
+        Path::new(&format!("/proc/{pid}")).exists()
+    }
 
-    #[test]
-    #[ignore = "owned native custodian subprocess fixture"]
-    fn real_native_custodian_fixture() {
-        let Some(raw) = std::env::var_os("ASTRA117_NATIVE_CONTROL_FIXTURE") else {
-            return;
-        };
+    /// The custodian's part, played by this same test in a child process:
+    /// it starts the turn for `ownerPid` and launches an escaping writer
+    /// through the real native factory, then waits to be killed.
+    fn play_custodian(raw: std::ffi::OsString) -> ! {
         let fixture: Value = serde_json::from_slice(raw.as_encoded_bytes()).unwrap();
         let root = PathBuf::from(fixture["root"].as_str().unwrap());
         let profile = PathBuf::from(fixture["profile"].as_str().unwrap());
         let owner = fixture["ownerPid"].as_u64().unwrap() as u32;
+        let _ = super::agent_turn_custody_control::TEST_TURN_GUARDIAN
+            .set(PathBuf::from(fixture["guardian"].as_str().unwrap()));
         let authority = authority(&profile, "old-native-generation");
         let binding = scope();
         let nonce = {
@@ -118,12 +151,11 @@ mod native_tests {
         });
         assert_eq!(prepared["ok"], true, "{prepared}");
         let custody: CustodyRef = serde_json::from_value(prepared["custody"].clone()).unwrap();
-        let kernel_ref = serde_json::from_value(serde_json::to_value(&custody).unwrap()).unwrap();
         TurnStore::open(&root, &profile)
             .unwrap()
-            .begin_with_custody(TURN, 1, owner, vec![kernel_ref])
+            .begin_with_owner(TURN, 1, owner)
             .unwrap();
-        let launch=NativeSpawnRequest {generation:binding.generation.clone(),operation_id:binding.operation_id.clone(),permit_nonce:nonce,run_id:binding.run_id.clone(),request_sha256:binding.request_sha256.clone(),agent_turn_custody:Some(custody.clone()),agent_turn_owner_pid:Some(owner),attempt_id:uuid::Uuid::new_v4(),executable:"/bin/sh".into(),args:vec!["-c".into(),"setsid /bin/sh -c 'echo $$ > writer.pid; printf agent > document.txt; rm delete.txt; printf binary > \"binäre bytes.bin\"; : > \"created file.txt\"; while :; do printf x >> document.txt; sleep 0.02; done' </dev/null >/dev/null 2>&1 & exit 0".into()],cwd:root.to_string_lossy().into_owned(),env:std::env::vars().collect::<BTreeMap<_,_>>()};
+        let launch=NativeSpawnRequest {generation:binding.generation.clone(),operation_id:binding.operation_id.clone(),permit_nonce:nonce,run_id:binding.run_id.clone(),request_sha256:binding.request_sha256.clone(),agent_turn_custody:Some(custody.clone()),agent_turn_owner_pid:Some(owner),attempt_id:uuid::Uuid::new_v4(),executable:"/bin/sh".into(),args:vec!["-c".into(),"setsid /bin/sh -c 'echo $$ > writer.pid; printf agent > document.txt; rm delete.txt; printf binary > \"binäre bytes.bin\"; : > \"created file.txt\"; while :; do printf x >> document.txt; sleep 0.02; done' </dev/null >/dev/null 2>&1 & exit 0".into()],cwd:root.to_string_lossy().into_owned(),env:std::env::vars().collect::<BTreeMap<_,_>>(),custody_root:None};
         assert!(authority
             .activity
             .lock()
@@ -157,15 +189,17 @@ mod native_tests {
         wait("real escaped writer", || {
             root.join("writer.pid").exists() && root.join("created file.txt").exists()
         });
-        fs::write(profile.join("native-ready.json"),serde_json::to_vec(&json!({"custody":custody,"writerPid":fs::read_to_string(root.join("writer.pid")).unwrap().trim().parse::<u32>().unwrap()})).unwrap()).unwrap();
+        fs::write(profile.join("native-ready.json"),serde_json::to_vec(&json!({"writerPid":fs::read_to_string(root.join("writer.pid")).unwrap().trim().parse::<u32>().unwrap()})).unwrap()).unwrap();
         loop {
             std::thread::sleep(Duration::from_millis(50));
         }
     }
 
     #[test]
-    fn real_native_custodian_sigkill_recovers_after_full_tree_closure_while_logical_owner_survives()
-    {
+    fn a_turn_is_kept_while_its_owner_lives_and_restored_once_after_it_dies() {
+        if let Some(raw) = std::env::var_os(FIXTURE_ENV) {
+            play_custodian(raw);
+        }
         struct RestoreDirectory(PathBuf);
         impl Drop for RestoreDirectory {
             fn drop(&mut self) {
@@ -190,25 +224,21 @@ mod native_tests {
         fs::write(root.join("document.txt"), b"before exact\0\xff").unwrap();
         fs::write(root.join("delete.txt"), b"restore deleted").unwrap();
         fs::write(root.join("binäre bytes.bin"), [0, 255, 128, 1]).unwrap();
-        let actor = OwnedChild(
-            Command::new("node")
-                .args(["-e", "setInterval(()=>{},1000)"])
+        let mut owner = OwnedChild(
+            Command::new("sleep")
+                .arg("600")
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
                 .spawn()
                 .unwrap(),
         );
-        let fixture = json!({"root":root,"profile":profile,"ownerPid":actor.0.id()});
+        let owner_pid = owner.0.id();
+        let fixture = json!({"root":root,"profile":profile,"ownerPid":owner_pid,"guardian":build_guardian()});
         let mut custodian = OwnedChild(
             Command::new(std::env::current_exe().unwrap())
-                .args([
-                    "--exact",
-                    "commands::authorities::update::native_tests::real_native_custodian_fixture",
-                    "--ignored",
-                    "--nocapture",
-                ])
-                .env("ASTRA117_NATIVE_CONTROL_FIXTURE", fixture.to_string())
+                .args(["--exact", THIS_TEST, "--nocapture"])
+                .env(FIXTURE_ENV, fixture.to_string())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .spawn()
@@ -231,70 +261,42 @@ mod native_tests {
         }
         let ready: Value =
             serde_json::from_slice(&fs::read(profile.join("native-ready.json")).unwrap()).unwrap();
-        let reference: CustodyRef = serde_json::from_value(ready["custody"].clone()).unwrap();
-        let writer = ready["writerPid"].as_u64().unwrap() as i32;
-        let replacement = authority(&profile, "replacement-native-generation");
-        let prove = || {
-            replacement.prove_turn_custody(&ProveRequest {
-                workspace_root: root.clone(),
-                turn_id: reference.turn_id.clone(),
-                binding: scope(),
-                seal_current: false,
-                permit_nonce: None,
-            })
-        };
-        assert_eq!(
-            prove()["ok"],
-            false,
-            "a live escaped writer cannot be certified closed"
-        );
+        let writer = ready["writerPid"].as_u64().unwrap() as u32;
         let turns = TurnStore::open(&root, &profile).unwrap();
-        let denied = turns.recover(2).unwrap();
-        assert!(denied.interrupted.is_empty());
-        assert_ne!(
-            fs::read(root.join("document.txt")).unwrap(),
-            b"before exact\0\xff"
-        );
+
+        // 1. The owner lives: recovery leaves its turn and its files alone.
+        let kept = turns.recover(2).unwrap();
+        assert!(kept.interrupted.is_empty(), "{kept:?}");
+        assert_eq!(kept.active, vec![TURN], "{kept:?}");
+        assert_ne!(fs::read(root.join("document.txt")).unwrap(), b"before exact\0\xff");
+
+        // The custodian dies; the guardian reaps the escaped writer. The
+        // owner still lives, so the turn is still not touched.
         custodian.0.kill().unwrap();
         custodian.0.wait().unwrap();
-        wait("guardian actually reaps escaped native writer", || {
-            !Path::new(&format!("/proc/{writer}")).exists()
-        });
-        assert!(
-            Path::new(&format!("/proc/{}", actor.0.id())).exists(),
-            "logical provider owner remains alive"
-        );
-        let mut proof = prove();
-        wait("durable native closure proof", || {
-            if proof["ok"] == true {
-                return true;
-            }
-            proof = prove();
-            proof["ok"] == true
-        });
-        assert_eq!(proof["ok"], true, "{proof}");
-        assert_eq!(proof["ownerDead"], false);
-        assert_eq!(proof["proof"]["producerRevoked"], true);
-        let token = TurnCustodyProofToken {
-            turn_id: reference.turn_id,
-            proof_token: proof["proof"]["proofToken"].as_str().unwrap().into(),
-        };
-        turns.authorize_custody(TURN, &[token], 3).unwrap();
+        wait("guardian actually reaps escaped native writer", || !alive(writer));
+        assert!(alive(owner_pid), "the turn's owner is still alive");
+        let still_kept = turns.recover(3).unwrap();
+        assert!(still_kept.interrupted.is_empty(), "{still_kept:?}");
+        assert_eq!(still_kept.active, vec![TURN], "{still_kept:?}");
+        assert!(root.join("created file.txt").exists());
+
+        // 2. The owner dies: the turn goes back to its before-files, once.
+        owner.0.kill().unwrap();
+        owner.0.wait().unwrap();
         let recovered = turns.recover(4).unwrap();
-        assert_eq!(recovered.interrupted,vec![TURN],"sealed old native generation can recover despite its surviving logical owner: {recovered:?}");
-        assert_eq!(
-            fs::read(root.join("document.txt")).unwrap(),
-            b"before exact\0\xff"
-        );
-        assert_eq!(
-            fs::read(root.join("delete.txt")).unwrap(),
-            b"restore deleted"
-        );
-        assert_eq!(
-            fs::read(root.join("binäre bytes.bin")).unwrap(),
-            [0, 255, 128, 1]
-        );
+        assert_eq!(recovered.interrupted, vec![TURN], "{recovered:?}");
+        assert!(recovered.active.is_empty(), "{recovered:?}");
+        assert_eq!(fs::read(root.join("document.txt")).unwrap(), b"before exact\0\xff");
+        assert_eq!(fs::read(root.join("delete.txt")).unwrap(), b"restore deleted");
+        assert_eq!(fs::read(root.join("binäre bytes.bin")).unwrap(), [0, 255, 128, 1]);
         assert!(!root.join("created file.txt").exists());
         assert!(!root.join("writer.pid").exists());
+
+        // Nothing is replayed a second time, and the restore stays put.
+        fs::write(root.join("document.txt"), b"written after the restore").unwrap();
+        let again = turns.recover(5).unwrap();
+        assert!(again.interrupted.is_empty() && again.active.is_empty() && again.completed.is_empty(), "{again:?}");
+        assert_eq!(fs::read(root.join("document.txt")).unwrap(), b"written after the restore");
     }
 }

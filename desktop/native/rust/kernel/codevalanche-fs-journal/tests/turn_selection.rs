@@ -1,10 +1,10 @@
 use codevalanche_fs_journal::turn::{TurnObserver, TurnStatus, TurnStore};
-use std::fs;
+use std::{fs, sync::atomic::{AtomicUsize, Ordering}};
 
 fn scenario(run: impl FnOnce(&std::path::Path, &std::path::Path, TurnStore)) {
-    let dir = std::env::temp_dir().join(format!(
-        "cv-selection-{}-{}",
-        std::process::id(),
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!("cv-selection-{}-{}-{}",
+        std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed),
         std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
     ));
     fs::create_dir(&dir).unwrap();

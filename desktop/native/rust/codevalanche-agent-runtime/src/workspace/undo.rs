@@ -209,7 +209,10 @@ fn selected<'a>(raw: &'a Value, m: &Value, selection: &Value, reviewed: bool) ->
     if p["mode"]=="refused"{return Err(ProjectsError::new(409,p["code"].as_str().unwrap_or(""),p["reason"].as_str().unwrap_or("")).with_details(json!({"plan":p})));}Ok((all.swap_remove(index), p))
 }
 fn report(mutation:&Value)->Value{
-    let receipt=&mutation["mutationReceipt"];let verified=receipt["verified"]==true;let commit=mutation["workspace"]["latestCommitSha"].as_str();
+    let receipt=&mutation["mutationReceipt"];
+    // No receipt and no changed file: every file already held its earlier content.
+    let verified=receipt["verified"]==true||receipt.is_null()&&mutation["fileChanges"].as_array().is_some_and(Vec::is_empty);
+    let commit=mutation["workspace"]["latestCommitSha"].as_str();
     let surfaces:Vec<Value>=["filesystem","git","run-events","conversation-projection","sandbox","browser","database","external-services","memory"].into_iter().map(|s|if s=="filesystem"{json!({"surface":s,"state":if verified{"verified"}else{"unverified"},"evidenceRef":if receipt.is_null(){"receipt:missing".into()}else{format!("receipt:{}:{}",receipt["createdAt"].as_str().unwrap_or(""),receipt["runId"].as_str().unwrap_or("no-run"))}})}else if s=="git"&&commit.is_some(){json!({"surface":s,"state":"verified","evidenceRef":format!("git:{}",commit.unwrap())})}else{json!({"surface":s,"state":"not-covered"})}).collect();
     json!({"version":1,"operation":"operation-undo","result":if verified{"full"}else if receipt.is_null(){"partial"}else{"failed"},"completedIntendedScope":verified,"surfaces":surfaces})
 }
@@ -219,7 +222,7 @@ pub fn handle(ctx:&ProjectsContext,m:&Value,body:&Value)->ProjectsResult<NativeR
     let o=body.as_object().ok_or_else(invalid)?;if o.keys().any(|k|!["fallbackSnapshotId","restoreSnapshotId","reviewedSelection","reviewedConflictAuthority"].contains(&k.as_str())){return Err(invalid());}
     for k in ["fallbackSnapshotId","restoreSnapshotId"]{if o.contains_key(k)&&body[k].as_str().is_none_or(|s|s.is_empty()||codevalanche_ai_connections::zod_len(s)>128){return Err(invalid());}}
     let reviewed=body.get("reviewedSelection");if reviewed.is_some()&&o.len()!=1{return Err(invalid());}
-    if let Some(id)=body["restoreSnapshotId"].as_str(){let result=snapshots::restore(ctx,m,id,body.get("reviewedConflictAuthority"))?;return Ok(NativeResponse::json(200,json!({"ok":true,"mode":"snapshot_restore","result":result})));}
+    if let Some(id)=body["restoreSnapshotId"].as_str(){let result=snapshots::restore_captured(ctx,m,id,body.get("reviewedConflictAuthority"))?;return Ok(NativeResponse::json(200,json!({"ok":true,"mode":"snapshot_restore","result":result})));}
     // An explicitly reviewed snapshot overwrite is independently authorized;
     // the incumbent route performs it before consulting operation history.
     if let (Some(id),Some(authority))=(body["fallbackSnapshotId"].as_str(),body.get("reviewedConflictAuthority")){
@@ -273,17 +276,40 @@ pub fn handle(ctx:&ProjectsContext,m:&Value,body:&Value)->ProjectsResult<NativeR
             }
             Err(super::undo_record::changed_history())
         })?;
-        let redo=redo_snapshot(ctx,&mutation["workspace"],&mutation["preimageReceipt"],&format!("Captured state before undoing AI operation run {operation}."),Some(operation))?;
+        // The files are changed: losing the way back is no reason to call this Undo failed.
+        let redo=redo_after_undo(ctx,&mutation,operation).unwrap_or_default();
         Ok(json!({"ok":true,"mode":"operation","result":{"ok":true,"plan":p,"fileChanges":mutation["fileChanges"],"createdAt":mutation["createdAt"],"workspace":mutation["workspace"],"recoveryReport":report(&mutation)},"redoSnapshotId":redo}))
     })();
-    match result{Ok(mut value)=>{if let Some(s)=reviewed{value["selection"]=echo(m,s);}Ok(NativeResponse::json(200,value))},Err(e)=>{if e.status==409{let mut out=json!({"ok":false,"error":e.message,"plan":e.details.as_ref().and_then(|v|v.get("plan")).cloned().unwrap_or_else(||json!({"mode":"refused","code":"operation_post_state_conflict","reason":e.message,"operationRunId":selection["operationRunId"],"operationRevision":selection["operationRevision"],"affectedPaths":selection["affectedPaths"]}))});
-        // A conflict during history publication may follow an already durable
-        // file change. Preserve the accepted preimage without claiming success.
-        if let Some(done) = e.details.as_ref().and_then(|v| v.get("durableMutation")) {
-            let operation = selection["operationRunId"].as_str().unwrap();
-            out["redoSnapshotId"] = redo_snapshot(ctx, &done["workspace"], &done["preimageReceipt"],
-                &format!("Captured state before undoing AI operation run {operation}."), Some(operation))?;
+    match result {
+        Ok(mut value) => {
+            if let Some(s) = reviewed { value["selection"] = echo(m, s); }
+            Ok(NativeResponse::json(200, value))
         }
-        if let Some(s)=reviewed{out["selection"]=echo(m,s);}Ok(NativeResponse::json(409,out))}else{Err(e)}}}
+        Err(mut e) => {
+            // A failure after the file change (its history, activity or snapshot)
+            // is not an Undo that did not happen. Say what the files hold now and
+            // keep the accepted preimage, without claiming the whole Undo.
+            let durable = e.details.as_mut().and_then(|v| v.as_object_mut()).and_then(|v| v.remove("durableMutation"));
+            if e.status != 409 && durable.is_none() { return Err(e); }
+            let mut out = json!({"ok":false,"error":e.message});
+            if e.status == 409 {
+                out["plan"] = e.details.as_ref().and_then(|v| v.get("plan")).cloned().unwrap_or_else(|| json!({
+                    "mode":"refused","code":"operation_post_state_conflict","reason":e.message,
+                    "operationRunId":selection["operationRunId"],"operationRevision":selection["operationRevision"],
+                    "affectedPaths":selection["affectedPaths"]}));
+            }
+            if let Some(done) = durable {
+                let operation = selection["operationRunId"].as_str().unwrap();
+                out["result"] = json!({"ok":false,"fileChanges":done["fileChanges"],"createdAt":done["createdAt"],"recoveryReport":report(&done)});
+                out["redoSnapshotId"] = redo_after_undo(ctx, &done, operation).unwrap_or_default();
+            }
+            if let Some(s) = reviewed { out["selection"] = echo(m, s); }
+            Ok(NativeResponse::json(e.status, out))
+        }
+    }
+}
+fn redo_after_undo(ctx: &ProjectsContext, mutation: &Value, operation: &str) -> ProjectsResult<Value> {
+    redo_snapshot(ctx, &mutation["workspace"], &mutation["preimageReceipt"],
+        &format!("Captured state before undoing AI operation run {operation}."), Some(operation))
 }
 fn echo(m:&Value,s:&Value)->Value{json!({"workspaceId":m["id"],"conversationId":s["conversationId"],"runId":s["runId"],"operationRunId":s["operationRunId"],"operationRevision":s["operationRevision"],"affectedPaths":s["affectedPaths"]})}

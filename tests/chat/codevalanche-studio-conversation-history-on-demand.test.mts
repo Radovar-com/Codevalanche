@@ -242,6 +242,7 @@ async function loadOwner() {
     "@/lib/ui/browserTimer": { scheduleCancellableBrowserTimeout: () => () => {} },
     "@/lib/ui/codevalancheStudioBackgroundReads": { runCodevalancheStudioBackgroundRead: (read: () => unknown) => read() },
     "@/lib/codevalanche/workspace/workspaceConversationTypes.ts": conversationTypes,
+    "./useStudioRequestedNewTask.ts": { useStudioRequestedNewTask: () => ({ showsRequestedNewTask: false, endRequestedNewTask() {} }) },
     "./codevalancheStudioConversationData": {
       buildStudioConversationHref: (w: string, c: string) => `/studio?workspaceId=${w}&conversationId=${c}`,
     },

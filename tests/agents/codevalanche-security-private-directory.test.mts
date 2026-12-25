@@ -3,6 +3,7 @@ import test, { after } from "node:test"
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, rmdir, stat, symlink, writeFile } from "node:fs/promises"
 import { spawnSync } from "node:child_process"
 import path from "node:path"
+import { getEnvironment } from "../../lib/config/environment.ts"
 import { ensureCodevalancheDesktopHarnessPrivateRoot } from "../../lib/desktop/codevalancheDesktopClaudePermissionBridge.ts"
 import { ensureCodevalancheDesktopPrivateDirectory } from "../../lib/desktop/codevalancheDesktopPrivateDirectory.ts"
 
@@ -165,4 +166,57 @@ test("folders created inside an already protected folder need no second Windows 
     process.env.windir = saved.windir
     await rm(root, { recursive: true, force: true })
   }
+})
+
+// A folder whose rules some other tool wrote out of canonical order (an
+// explicit grant after an inherited one, as seen on a real %TEMP%), and .NET
+// refuses to edit such a DACL. Staged with SetFileSecurityW, which writes the
+// rules as given, and only inside this test's own folder.
+const ACL_PROBE = String.raw`
+$ErrorActionPreference = 'Stop'
+$dir = $env:CV_AUDIT_ACL_PATH
+$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+if ($env:CV_AUDIT_ACL_MODE -eq 'unordered') {
+  Add-Type -Namespace CvAudit -Name Native -MemberDefinition '[DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool SetFileSecurityW(string name, int information, byte[] descriptor);'
+  $raw = [Security.AccessControl.RawSecurityDescriptor]::new("D:(A;OICIID;FA;;;$sid)(A;OICI;FA;;;$sid)(A;OICI;0x1200a9;;;S-1-1-0)")
+  $bytes = [byte[]]::new($raw.BinaryLength); $raw.GetBinaryForm($bytes, 0)
+  if (![CvAudit.Native]::SetFileSecurityW($dir, 4, $bytes)) { exit 2 }
+}
+$read = Get-Acl -LiteralPath $dir
+$rules = @($read.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object {
+  [pscustomobject]@{ sid = $_.IdentityReference.Value; allow = $_.AccessControlType -eq 'Allow'; rights = [int]$_.FileSystemRights; inherited = $_.IsInherited; inheritance = [int]$_.InheritanceFlags; propagation = [int]$_.PropagationFlags }
+})
+ConvertTo-Json -Compress -Depth 4 -InputObject ([pscustomobject]@{ me = $sid; canonical = $read.AreAccessRulesCanonical; protected = $read.AreAccessRulesProtected; owner = $read.GetOwner([Security.Principal.SecurityIdentifier]).Value; rules = @($rules) })
+`
+type AclReading = { me: string; canonical: boolean; protected: boolean; owner: string; rules: Array<{ sid: string; allow: boolean; rights: number; inherited: boolean; inheritance: number; propagation: number }> }
+function readAcl(target: string, mode: "read" | "unordered" = "read"): AclReading {
+  const systemRoot = getEnvironment().SystemRoot ?? getEnvironment().SYSTEMROOT
+  assert.ok(systemRoot && path.isAbsolute(systemRoot))
+  const result = spawnSync(path.join(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"),
+    ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(ACL_PROBE, "utf16le").toString("base64")],
+    { windowsHide: true, encoding: "utf8", env: { SystemRoot: systemRoot, TEMP: path.dirname(target), TMP: path.dirname(target), CV_AUDIT_ACL_PATH: target, CV_AUDIT_ACL_MODE: mode } })
+  assert.equal(result.status, 0, result.stderr)
+  return JSON.parse(result.stdout) as AclReading
+}
+
+test("a folder whose rules are out of canonical order still becomes owner-only", { skip: process.platform !== "win32" }, async () => {
+  const root = await fixture()
+  try {
+    const directory = path.join(root, "unordered")
+    await mkdir(directory)
+    const staged = readAcl(directory, "unordered")
+    assert.equal(staged.canonical, false, "control: the synthetic folder must hold rules out of canonical order")
+    assert.ok(staged.rules.some(rule => rule.sid === "S-1-1-0"), "control: the synthetic folder grants Everyone read access")
+
+    assert.equal(await ensureCodevalancheDesktopPrivateDirectory(directory), directory)
+    const hardened = readAcl(directory)
+    assert.equal(hardened.canonical, true)
+    assert.equal(hardened.protected, true, "inheritance from the parent is cut")
+    assert.equal(hardened.owner, hardened.me)
+    // FullControl for this user alone, on the folder and everything created in it: never broader.
+    assert.deepEqual(hardened.rules, [{ sid: hardened.me, allow: true, rights: 2032127, inherited: false, inheritance: 3, propagation: 0 }])
+    const file = path.join(directory, "mcp.json")
+    await writeFile(file, '{"token":"synthetic-audit-token"}', { mode: 0o600 })
+    assert.deepEqual(readAcl(file).rules.map(rule => [rule.sid, rule.allow, rule.rights]), [[hardened.me, true, 2032127]], "a file inherits only the owner rule")
+  } finally { await rm(root, { recursive: true, force: true }) }
 })

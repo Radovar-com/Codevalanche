@@ -73,8 +73,6 @@ const LOCAL_BROWSER_IFRAME_SANDBOX = "allow-scripts allow-forms allow-downloads"
 // (the twin double-inverted: 1.3:1 on the URL text in dark, 2026-09-09).
 const BROWSER_NAV_BUTTON_CLASS = CODEVALANCHE_BROWSER_NAV_BUTTON_CLASS
 const BROWSER_ACTION_BUTTON_CLASS = BROWSER_NAV_BUTTON_CLASS
-/** The toolbar's end padding (px-3) and a little air: where the end-aligned More menu stops. */
-const BROWSER_MENU_INSET_GUTTER_PX = 16
 // Pressed = the selected surface and the accent glyph, like the other toolbar
 // toggles. The brand fill with white ink was a white block in dark mode: the
 // dark accent is a light mint, and the white glyph vanished on it (bug 6, 5 Dec 2026).
@@ -119,14 +117,7 @@ export function CodevalancheStudioBrowserToolbar(input: {
   onToggleFullUrl?: () => void
   onShowHistory?: () => void
   onShowDownloads?: () => void
-  /**
-   * The strip the open More menu covers at the page's end edge (0: closed).
-   * The menu floats over the page (report 16); only a native page, which the
-   * renderer cannot paint over, yields that strip while the menu is open.
-   */
-  onMenuInsetChange?: (insetEnd: number) => void
 }) {
-  const menuOpenRef = useRef(false)
   const toolbarRef = useRef<HTMLDivElement | null>(null)
   const suggestionsRef = useRef<HTMLDivElement | null>(null)
   const [suggestionsOverflowHeight, setSuggestionsOverflowHeight] = useState(0)
@@ -303,14 +294,6 @@ export function CodevalancheStudioBrowserToolbar(input: {
         onToggleFullUrl={input.onToggleFullUrl}
         onShowHistory={input.onShowHistory}
         onShowDownloads={input.onShowDownloads}
-        onOpenChange={(open) => {
-          menuOpenRef.current = open
-          if (!open) input.onMenuInsetChange?.(0)
-        }}
-        onContentSizeChange={(size) => {
-          // The menu is end-aligned with its trigger, the toolbar's last control.
-          if (menuOpenRef.current) input.onMenuInsetChange?.(size.width + BROWSER_MENU_INSET_GUTTER_PX)
-        }}
       />
     </div>
     {/* Address suggestions still need real layout space above the native
@@ -621,7 +604,7 @@ export function CodevalancheStudioBrowserNativeTabLayer(input: {
   navigationIntent: CodevalancheUserBrowserNavigationIntent | null
   visibilityCoordinator: CodevalancheUserBrowserVisibilityCoordinator
   onNativeRefusal: (tabId: string, error: string) => void
-  /** The end strip this page yields while the problems drawer or the More menu floats over it (report 16). */
+  /** The end strip this page yields while the problems drawer floats over it (report 16). */
   insetEnd?: string
   /** Owner, 12 Oct 2026: the conversation's owner and the keeper of its tabs (absent: closed on unmount, as before). */
   owner?: string
@@ -656,8 +639,9 @@ export function CodevalancheStudioBrowserNativeTabLayer(input: {
   }, [tabId])
   const isSurfaceVisible = input.isActive && Boolean(input.tab.url) && !modalObscured
   // Owner, 14 Oct 2026: a tooltip, card or menu that reaches over the page shows
-  // on it. The page is frozen in its place meanwhile: its picture is laid here,
-  // then the native window steps aside (useCodevalancheUserBrowserFloatingCover).
+  // on it, through an opening in the page's window. Where that cannot be, the
+  // page is frozen in its place meanwhile: its picture is laid here, then the
+  // native window steps aside (useCodevalancheUserBrowserFloatingCover).
   const cover = useCodevalancheUserBrowserFloatingCover({
     surfaceRef,
     active: isSurfaceVisible,
@@ -795,6 +779,9 @@ export function CodevalancheStudioBrowserContent(input: {
   activities?: readonly CodevalancheBrowserAgentActivity[]
   waitingRunIds?: readonly string[]
   workspaceId: string
+  /** The project's folder and the conversation on screen, for a server started from the blank tab. */
+  workspaceRoot?: string
+  conversationId?: string | null
   userBrowserBridge: CodevalancheDesktopUserBrowserBridge | null
   navigationIntents: ReadonlyMap<string, CodevalancheUserBrowserNavigationIntent>
   visibilityCoordinator: CodevalancheUserBrowserVisibilityCoordinator
@@ -829,7 +816,7 @@ export function CodevalancheStudioBrowserContent(input: {
   const activeTab = input.tabs.find((tab) => tab.id === input.activeTabId) || null
   const homeVisible = !activeTab || !activeTab.url
   const figmaStartVisible = homeVisible && activeTab?.kind === "figma" && Boolean(input.figmaStart)
-  const nativeInsetEnd = resolveCodevalancheBrowserNativeInsetEnd({ drawerOpen: Boolean(input.drawer), menuInsetEnd: input.menuInsetEnd ?? 0 })
+  const nativeInsetEnd = resolveCodevalancheBrowserNativeInsetEnd({ drawerOpen: Boolean(input.drawer) })
   const activity = input.activities?.find(entry => entry.workspaceId === input.workspaceId && entry.tabId === input.activeTabId)
   const waiting = Boolean(activity && isCodevalancheBrowserAgentWaiting(activity, input.activities ?? [], input.waitingRunIds ?? []))
   // Take over (tab 6, badge 8): the band stays while the person has the tab, even with the agent idle.
@@ -892,6 +879,8 @@ export function CodevalancheStudioBrowserContent(input: {
         <CodevalancheStudioBrowserLocalServersHome
           key={input.workspaceId}
           workspaceId={input.workspaceId}
+          workspaceRoot={input.workspaceRoot}
+          conversationId={input.conversationId}
           previewSession={input.previewSession}
           onOpenUrl={input.onOpenUrlFromHome}
           onOpenDetectedUrl={input.onOpenDetectedUrl}

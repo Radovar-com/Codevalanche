@@ -1,6 +1,8 @@
 import "../_helpers/codevalancheTestSandboxIsolate.mts"
 import assert from "node:assert/strict"
+import { operationContracts } from "../../lib/generated/contracts/agent-actions/index.ts"
 import { composerStopTransport } from "../_helpers/composerStopTransport.mts"
+import { noteAgentChatPersonStop } from "../../app/studio/_components/containers/agentChatReturnedFollowUp.ts"
 import { prepareCodevalancheAgentRunCancel, requestCodevalancheAgentRunCancel } from "../../lib/agent/codevalancheAgentProtocolClient.ts"
 import test from "node:test"
 import { isCodevalancheDesktopAgentRunLiveStatus } from "../../app/studio/_components/containers/codevalancheDesktopAgentRunStorage.ts"
@@ -36,6 +38,7 @@ async function stopOwner() {
     },
     prepareCodevalancheAgentRunCancel, requestCodevalancheAgentRunCancel,
     codevalancheRouteFetch: composerStopTransport(() => ({ ok: false, error: "controlled" })),
+    noteAgentChatPersonStop,
     createRequestId: () => "request-A",
     stopAgentChatDesktopRun: ({ runId }: { runId: string }) => {
       effects.push(`cancel:${runId}`)
@@ -43,7 +46,7 @@ async function stopOwner() {
     },
     createCodevalancheStudioMessage: (key: string) => key,
     AGENT_CHAT_STOP_UNCONFIRMED_MESSAGE: "stop-unconfirmed",
-    isCodevalancheDesktopAgentRunLiveStatus,
+    operationContracts, isCodevalancheDesktopAgentRunLiveStatus,
     startTransition: (callback: () => void) => callback(),
     dispatchCodevalancheStudioWorkspaceFilesChanged: () => { effects.push("files") },
   }

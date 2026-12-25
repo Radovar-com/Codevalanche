@@ -1,4 +1,4 @@
-import { LayoutGrid, MessagesSquare, Search as SearchIcon, SquarePen, Workflow, type IconComponent as LucideIcon } from "@/components/ui/icons"
+import { Files, LayoutGrid, MessagesSquare, Search as SearchIcon, SquarePen, Workflow, type IconComponent as LucideIcon } from "@/components/ui/icons"
 import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { BusyIndicator } from "@/components/ui/screen-states"
@@ -175,6 +175,19 @@ function CodevalancheStudioSidebarSecondaryActions(input: {
           >
             <MessagesSquare className="size-[var(--cv-icon)] shrink-0 text-[var(--cv-fg-muted)]" />
             <span className="truncate">{studioT("studio.boards.conversations")}</span>
+          </Button>
+          <Button
+            variant="unstyled"
+            size="unstyled"
+            type="button"
+            data-testid="sidebar-board-pages"
+            aria-pressed={input.homeBoard === "pages"}
+            title={studioT("studio.artifacts.pages")}
+            onClick={() => showCodevalancheStudioHomeBoard("pages")}
+            className={SIDEBAR_ACTION_BUTTON_CLASS}
+          >
+            <Files className="size-[var(--cv-icon)] shrink-0 text-[var(--cv-fg-muted)]" />
+            <span className="truncate">{studioT("studio.artifacts.pages")}</span>
           </Button>
           <Button
             variant="unstyled"

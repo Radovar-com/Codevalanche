@@ -312,6 +312,34 @@ fn n10_g2b_07_same_file_two_turns_blocks_both_checks() {
     assert_eq!(answer["ok"], true, "{answer}");
 }
 
+/// The Coordinator's note failed to be written once: the conflict is still told, once, and the
+/// check that had passed no longer counts.
+#[test]
+fn n10_g2b_07b_a_conflict_that_could_not_be_written_is_told_on_the_next_poll() {
+    use crate::told_when_done_tests::{breaks, notes, works_again};
+    let w = world();
+    w.start("call_1", json!([
+        {"title": "Docs", "instructions": "Docs.", "zone": ["docs"]},
+        {"title": "Code", "instructions": "Code.", "zone": ["src"]},
+    ]));
+    w.write("a.txt", "from both\n");
+    w.end("Docs");
+    let answer = w.verify("call_v", "Docs");
+    assert_eq!(answer["ok"], true, "control: nothing is known against it yet: {answer}");
+    w.write("a.txt", "from both, again\n");
+    breaks(&w.missions, "INSERT ON missions_inbox WHEN NEW.kind LIKE 'zone:%'");
+    w.host.end(&w.agent("Code").run_id.unwrap());
+    let _ = w.missions.tick(WS);
+    works_again(&w.missions);
+    for _ in 0..3 {
+        w.missions.tick(WS).unwrap();
+    }
+    assert_eq!(notes(&w.missions, "body LIKE '%both changed a.txt%'"), 1);
+    let docs = w.agent("Docs");
+    let checks = w.missions.store.agent_checks(WS, &docs.agent_id).unwrap();
+    assert_eq!(crate::dimensions::verification_of(&checks, docs.requirement_rev), "stale");
+}
+
 /// One agent without a zone, two turns that change `a.txt`.
 fn two_turns() -> World {
     let w = world();

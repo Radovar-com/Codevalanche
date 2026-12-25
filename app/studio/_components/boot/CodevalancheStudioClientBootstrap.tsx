@@ -5,9 +5,10 @@ import { notFound, useRouter, useSearchParams } from "next/navigation"
 import { CodevalancheStudioBootstrapFlightContext } from "./CodevalancheStudioBootstrapFlightContext.tsx"
 import { codevalancheHeldAsks } from "@/lib/client-runtime/codevalancheHeldAsks.ts"
 import { useCodevalancheSession } from "@/lib/codevalanche/session/useCodevalancheSession.ts"
-import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { useCodevalancheStudioLocalization, type CodevalancheStudioMessage } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { Button } from "@/components/ui/button"
 import { buildStudioConversationHref } from "../codevalancheStudioConversationData"
+import { buildStudioNewTaskSelection } from "../containers/studioConversationResource.ts"
 import { isDraftWorkspaceConversationId } from "../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { CodevalancheStudioShell } from "../CodevalancheStudioShell"
 import { useCodevalancheStudioBootHold } from "./CodevalancheStudioBootGate"
@@ -19,12 +20,14 @@ import {
 } from "./loadCodevalancheStudioBootstrap.ts"
 import {
   canCodevalancheStudioKeepMountedWorkspaceRoute,
+  canCodevalancheStudioShowNewTaskUnread,
   canCodevalancheStudioUseMountedConversationRoute,
 } from "./codevalancheStudioBootstrapRoute.ts"
 import { CodevalancheStudioStaticNavigationProvider, useCodevalancheStudioStaticRefreshRevision } from "./CodevalancheStudioStaticNavigationProvider.tsx"
 import { recoverStudioRead, isRetryableStudioBootstrapFailure, recordStudioBootstrapRetry, StudioReadFailure, STUDIO_BOOTSTRAP_RECOVERY } from "./codevalancheStudioReadRecovery.ts"
 import { createCodevalancheStudioBootstrapAnswers } from "./codevalancheStudioBootstrapAnswers.ts"
-import { forgetCodevalancheStudioMissingWorkspace, wasCodevalancheStudioWorkspaceRemoved } from "../codevalancheStudioProjectTabsStore.ts"
+import { describeCodevalancheStudioDeletedProject, forgetCodevalancheStudioMissingWorkspace, wasCodevalancheStudioWorkspaceRemoved } from "../codevalancheStudioProjectTabsStore.ts"
+import { showCodevalancheStudioHomeBoard } from "../codevalancheStudioHomeBoardsStore.ts"
 import { useCodevalancheStudioVisibleWorkspaces } from "../codevalancheStudioRemovedWorkspaces.ts"
 import type { PrepareVisibleRead } from "./codevalancheStudioVisibleRead.ts"
 
@@ -77,11 +80,12 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
     attempt: number
     refreshRevision: number
     result: CodevalancheStudioBootstrapResult
+    /** Why the window came here by itself: the project it was in was deleted. */
+    notice?: CodevalancheStudioMessage | null
   } | null>(null)
   const [failure, setFailure] = useState<{ search: string; error: unknown } | null>(null)
   const [retrySearch, setRetrySearch] = useState<string | null>(null)
   const failed = failure?.search === input.search && !input.restoring
-  const retrying = retrySearch === input.search && !input.restoring
   const [attempt, setAttempt] = useState(0)
   const tenantId = input.subject?.tenantId
   const userId = input.subject?.userId
@@ -92,6 +96,11 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
   // surface during automatic Tasks selection; identity changes still key and
   // retire this entire selector before another account can publish anything.
   const keepEmptyShell = result?.kind === "ready" && result.props.selected === null && !result.props.missingIdentity
+  // The mounted shell shows New task, or its own cover, while this read is asked
+  // again. A second cover here would take the keys from a box already in use.
+  const retrying = retrySearch === input.search && !input.restoring && !(result?.kind === "ready" && canCodevalancheStudioShowNewTaskUnread({
+    search: input.search, selected: result.props.selected,
+  }))
   const keepShell = resolved !== null && result?.kind === "ready" && (
     resolved.search === input.search || keepEmptyShell || canCodevalancheStudioKeepMountedWorkspaceRoute({
       loadedSearch: resolved.search,
@@ -118,6 +127,8 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
   // What the shell shows right now, read by a refresh that fails (below).
   const shownRef = useRef(resolved)
   useEffect(() => { shownRef.current = resolved }, [resolved])
+  /** Waits for the page the window goes to; the first one that lands takes it. */
+  const noticeRef = useRef<CodevalancheStudioMessage | null>(null)
   // Live grading of 1.1.69.7: a new project stayed under "Loading project chats..." for about 60 s. The
   // held shell is still the previous project's: its settling runs and its coordinator poll ask for a refresh
   // every few seconds, and each one restarted the read of the route it is waiting for, so a read slower
@@ -185,7 +196,9 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
         || target.searchParams.has("path")) return
       window.history.replaceState(window.history.state, "", buildStudioConversationHref(selected.workspace.id, selected.selectedConversationId))
     } catch {
-      // A refused history write must not block opening the requested project.
+      // A refused history write must not block opening the requested project:
+      // the departing entry simply stays unpinned.
+      return
     }
   }, [])
 
@@ -255,6 +268,7 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
       signal: controller.signal,
       parallelReads: input.parallelReads,
       fetcher: answers.read,
+      shownWorkspaceId: shownRef.current?.result.kind === "ready" ? shownRef.current.result.props.selected?.workspace.id : undefined,
     }
     const load = flight ? flight.load : loadCodevalancheStudioBootstrap
     // A draft becoming a real thread can queue behind two sends, two live
@@ -267,7 +281,7 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
     void recoverStudioRead(async signal => {
       const read = () => load({ ...bootstrapInput, signal })
       const answer = await (openingConversation ? codevalancheHeldAsks.urgent(read, signal) : read())
-      if (answer.kind === "ready" && answer.props.missingIdentity && !answer.permanentlyDeleted) {
+      if (answer.kind === "ready" && answer.props.missingIdentity && !answer.permanentlyDeleted && !answer.folderGone) {
         // A registry that had not caught up is asked again, not remembered.
         answers.clear()
         throw new MissingBootstrapSelection(answer)
@@ -290,7 +304,13 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
       if (!active || controller.signal.aborted) return
       setFailure(null)
       setRetrySearch(null)
-      setResolved({ search: requestSearch, attempt, refreshRevision, result: answer })
+      // The saved session named the project on screen; the loader left it out because another window deleted it.
+      const left = shownRef.current?.search === requestSearch && shownRef.current.result.kind === "ready" ? shownRef.current.result.props : null
+      if (left?.selected && answer.kind === "ready" && answer.props.selected?.workspace.id !== left.selected.workspace.id) {
+        noticeRef.current ??= describeCodevalancheStudioDeletedProject({ workspaceId: left.selected.workspace.id, notFound: false, shown: left.workspaces })
+      }
+      setResolved({ search: requestSearch, attempt, refreshRevision, result: answer, notice: noticeRef.current })
+      noticeRef.current = null
       if (answer.kind === "redirect") router.replace(answer.href)
     }).catch((error: unknown) => {
       if (!active || controller.signal.aborted) return
@@ -300,6 +320,12 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
         // here, or an old link) goes Home instead of "This project could not
         // be found". A missing conversation still says so in its project.
         const missing = error.result.props.missingIdentity
+        if (missing?.kind === "workspace") {
+          const shown = shownRef.current?.result
+          noticeRef.current ??= describeCodevalancheStudioDeletedProject({
+            workspaceId: missing.id, notFound: error.result.projectNotFound === true, shown: shown?.kind === "ready" ? shown.props.workspaces : [],
+          })
+        }
         if (missing?.kind === "workspace" && !new URLSearchParams(requestSearch).get("workspaceId")?.trim()) {
           // 23 Nov 2026: the saved session named it, not the link. Home would ask
           // for the same saved project again (a blank window on every start), so
@@ -320,6 +346,16 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
         setResolved({ ...shown, attempt, refreshRevision })
         return
       }
+      // New task in the project on screen is empty by definition: a read that
+      // failed takes neither the page nor the words already typed in it.
+      const selected = shown?.result.kind === "ready" ? shown.result.props.selected : null
+      if (shown?.result.kind === "ready" && selected && error instanceof StudioReadFailure && ![401, 403].includes(error.status)
+        && canCodevalancheStudioShowNewTaskUnread({ search: requestSearch, selected })) {
+        setResolved({ search: requestSearch, attempt, refreshRevision,
+          result: { ...shown.result, props: { ...shown.result.props, selected: buildStudioNewTaskSelection(selected), projectContext: null,
+            initialProjectScopedDraft: new URLSearchParams(requestSearch).get("projectScoped") === "1" } } })
+        return
+      }
       setFailure({ search: requestSearch, error })
     })
     return () => {
@@ -337,19 +373,35 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
   }, [failed, retrying, input.parallelReads, releaseBoot, result])
 
   if (result?.kind === "not-found" && resolved?.search === input.search) return notFound()
+  // A project that cannot be read must not lock the window: the others stay one click away.
+  const failedProject = failure?.error instanceof StudioReadFailure && ![401, 403].includes(failure.error.status) ? failure.error.workspaceId : undefined
+  const openWithoutProject = (workspaceId: string) => {
+    forgetCodevalancheStudioMissingWorkspace(workspaceId)
+    showCodevalancheStudioHomeBoard("projects")
+    const shown = holdShell ? resolved?.search : ""
+    if (input.search) router.replace(shown ? `/studio?${shown}` : "/studio")
+    else refresh()
+  }
   // 26 Nov 2026 (owner, 1.1.75.1): the retry used to print "retrying" over
   // "Loading..." in raw type for the ~20 s a slow start takes. A retry is still
   // loading, so it shows the loading picture; only a read that really failed
   // shows the failure and Try again.
   const failureContent = failed ? (
-      <main className="flex h-full items-center justify-center p-6">
+      <main data-codevalanche-window-cover="" className="flex h-full items-center justify-center p-6">
         <section role="alert" className="max-w-xl space-y-4">
           <h1 className="text-xl font-semibold">{studioT("studio.remaining.error")}</h1>
           <p>{studioT(failure?.error instanceof StudioReadFailure && [401, 403].includes(failure.error.status)
             ? "studio.bootstrap.accessFailed" : "studio.bootstrap.readFailed")}</p>
-          <Button variant="native" size="unstyled" type="button" className="rounded-md border px-4 py-2" onClick={refresh}>
-            {studioT("studio.core.tryAgain")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="native" size="unstyled" type="button" className="rounded-md border px-4 py-2" onClick={refresh}>
+              {studioT("studio.core.tryAgain")}
+            </Button>
+            {failedProject ? (
+              <Button variant="native" size="unstyled" type="button" className="rounded-cv-control border px-4 py-2" onClick={() => openWithoutProject(failedProject)}>
+                {studioT("studio.boards.projects")}
+              </Button>
+            ) : null}
+          </div>
         </section>
       </main>
     ) : null
@@ -358,7 +410,7 @@ function StudioBootstrapSelection(input: { search: string; subject: Codevalanche
       <CodevalancheStudioStaticNavigationProvider onRefresh={refresh} beforePush={preserveLaunch} prepareVisibleRead={prepareVisibleRead} fenceUnmountedPush>
         <div className="relative h-full min-h-0">
           <div className="h-full" inert={failed || retrying || undefined} aria-hidden={failed || retrying || undefined} aria-busy={holdShell || undefined}>
-            <CodevalancheStudioShell {...result.props} workspaces={workspaces} routePending={holdShell} />
+            <CodevalancheStudioShell {...result.props} workspaces={workspaces} routePending={holdShell} arrivalNotice={resolved.notice} />
           </div>
           {failureContent ? <div className="absolute inset-0 z-50 bg-[var(--cv-bg)]">{failureContent}</div>
             : retrying ? <div className="absolute inset-0 z-50"><CodevalancheStudioBootLoading label={studioT("studio.core.loading")} /></div> : null}

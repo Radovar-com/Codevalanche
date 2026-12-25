@@ -91,7 +91,10 @@ fn prepare_captured(row: &Value) -> Result<Value, &'static str> {
     request.insert("prompt".into(), json!(if has_references { prompt.as_str() } else { body }));
     request.insert("displayPrompt".into(), json!(display));
     request.insert("submittedAt".into(), payload["createdAt"].clone());
-    request.insert("modelId".into(), payload["modelId"].clone());
+    // "Automatic" names no model: the key stays out, as on a direct start.
+    if let Some(model) = payload.get("modelId") {
+        request.insert("modelId".into(), model.clone());
+    }
     request.insert("modelChoice".into(), choice.clone());
     request.insert("reasoningEffort".into(), payload["reasoningEffort"].clone());
     for key in ["nativeParameter", "executionContext"] {
@@ -112,7 +115,7 @@ fn prepare_captured(row: &Value) -> Result<Value, &'static str> {
     let mut unique = std::collections::HashSet::new();
     let valid = request["prompt"].as_str().is_some_and(|s| !s.is_empty())
         && request["displayPrompt"].as_str().is_some_and(|s| !s.is_empty())
-        && request["modelId"].as_str().is_some_and(|s| !s.is_empty())
+        && (request["modelId"].as_str().is_some_and(|s| !s.is_empty()) || choice["kind"] == "agent_default")
         && matches!(request["mode"].as_str(), Some("write" | "evaluate" | "plan" | "chat"))
         && ids.len() <= ATTACHMENT_MAX
         && ids.iter().all(|id| unique.insert(id.to_string()))

@@ -153,6 +153,11 @@ impl QuestionStatus {
         }
     }
 
+    /// The owner has not answered it yet, or its answer has not reached the agent.
+    pub(crate) fn open(value: &Value) -> bool {
+        Self::Waiting.is(value) || Self::Answered.is(value)
+    }
+
     /// True when `value` (a projected `pendingUserQuestion.status`) is this phase.
     pub(crate) fn is(self, value: &Value) -> bool {
         value.as_str() == Some(self.wire())

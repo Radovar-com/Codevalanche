@@ -87,6 +87,77 @@ fn choice() -> ModelChoice {
 }
 
 #[test]
+fn history_uses_the_reserved_image_capability() {
+    use codevalanche_agent_runtime::{http::metadata::attachments, runtime::accepted_material};
+    use sha2::{Digest, Sha256};
+    let fixture = Fixture::new();
+    let store = fixture.store();
+    let ctx = fixture.ctx();
+    let conversation = fixture.conversation();
+    let conversations = codevalanche_conversations::Context::new(fixture.projects());
+    let body = b"\x89PNG\r\n\x1a\nfixture";
+    let uploaded = codevalanche_conversations::attachments::upload(
+        &conversations,
+        &fixture.workspace,
+        &json!({"batchId":"cab_handoff","fileName":"sample.png","mimeType":"image/png","contentBase64":base64::Engine::encode(&base64::engine::general_purpose::STANDARD, body)}),
+    )
+    .unwrap();
+    let id = uploaded["id"].as_str().unwrap().to_owned();
+    let (run, tool, at) = ("run_source_turn", "tool_source_turn", "2026-10-29T10:00:01.000Z");
+    let root_ref = format!("local:{}", fixture.root.display());
+    let source_choice = json!({"harnessId":"claude-code","connectionId":"conn_claude","driverId":"anthropic-cli","modelId":"claude-sonnet"});
+    let projects = fixture.projects();
+    let manifest = registry::read_manifest_raw(&projects, &fixture.workspace).unwrap();
+    let metadata_root = registry::metadata_root(&projects, &manifest).unwrap();
+    let ids = vec![id.clone()];
+    let resolved = attachments::resolve_material(&projects, &metadata_root, &fixture.workspace, "cab_handoff", run, &ids, None, None, &attachments::NativeAttachmentIntegrity).unwrap();
+    let scope = json!({"tenantId":TENANT,"userId":USER,"workspaceId":fixture.workspace,"conversationId":conversation,"runId":run,"messageId":tool,"batchId":"cab_handoff",
+        "driverId":"anthropic-cli","modelId":"claude-sonnet","connectionId":"conn_claude","harnessId":"claude-code","harnessConnectionId":null});
+    let snapshot = attachments::capture_snapshot(&scope, &resolved, &attachments::NativeAttachmentIntegrity).unwrap();
+    let input = json!({"prompt":"Describe the image","attachmentBatchId":"cab_handoff","attachmentIds":ids});
+    store
+        .append(run, "run.started", &json!({"actor":{"id":USER,"kind":"local_user"},
+            "workspace":{"id":fixture.workspace,"rootRef":root_ref,"conversationId":conversation},"permissionSnapshot":[],"engine":{"modelChoice":source_choice}}), at)
+        .unwrap();
+    store.append(run, "tool.requested", &json!({"toolCallId":tool,"capabilityId":"external_agent.run","providerId":"claude-code","input":input,"cancelPolicy":"boundary_only"}), at).unwrap();
+    let evidence = |content: String| json!({"kind":"artifact","toolCallId":tool,"capabilityId":"external_agent.run","providerId":"claude-code","content":content});
+    let checkpoint = |phase: &str, delivery: Value| {
+        let checkpoint = json!({"format":"codevalanche.attachment_manifest_checkpoint.v1","phase":phase,"snapshot":snapshot,"actorId":USER,"workspaceRootRef":root_ref,
+            "requestedInputDigest":accepted_material::input_digest(&input),"nativeInputDigest":accepted_material::input_digest(&input),"deliveryEvidenceDigest":delivery,"observedAt":at});
+        codevalanche_projects::fs::json_stringify(&store.sign_accepted_attachment_manifest(&checkpoint).unwrap(), false)
+    };
+    store.append(run, "evidence.added", &evidence(checkpoint("prepared", Value::Null)), at).unwrap();
+    let delivered = accepted_material::delivery_evidence(&snapshot, true);
+    store.append(run, "evidence.added", &evidence(delivered.clone()), at).unwrap();
+    let digest = format!("{:x}", Sha256::digest(delivered.as_bytes()));
+    store.append(run, "evidence.added", &evidence(checkpoint("delivered", json!(digest))), at).unwrap();
+    store.append(run, "tool.resolved", &json!({"toolCallId":tool,"capabilityId":"external_agent.run","providerId":"claude-code","output":{}}), at).unwrap();
+
+    let sources = ShellHandoffSources::new(&ctx, &fixture.workspace, &conversation, Some(store.clone()));
+    let material = json!({"messageId":"msg_material","runId":run,"snapshotDigest":snapshot["digest"],"source":scope,"attachments":snapshot["attachments"]});
+    let mut facts = history_facts();
+    facts.choice.driver_id = "creator-local".into();
+    facts.choice.model_id = "fixture-vl".into();
+    for (run_id, sees) in [("run_visual", true), ("run_text", false)] {
+        facts.model = json!({"seesImages":sees});
+        let got = historical_materials_with_facts(
+            &sources, &ctx, &fixture.scope(&conversation), &facts, run_id, std::slice::from_ref(&material),
+        );
+        assert!(got.refused.is_empty(), "{:?}", got.refused);
+        assert_eq!(got.attachments.len(), 1);
+        let file = &got.attachments[0];
+        let parts = codevalanche_agent_runtime::runtime::native_plans::codex_input("Check", None, &got.attachments);
+        if sees {
+            assert_eq!(parts[1]["type"], "localImage");
+            assert_eq!(file.bytes.as_deref(), Some(&body[..]));
+        } else {
+            assert_eq!(parts[1]["type"], "mention");
+            assert!(file.bytes.is_none());
+        }
+    }
+}
+
+#[test]
 fn a_journaled_run_crosses_into_the_next_runs_history() {
     let fixture = Fixture::new();
     let store = fixture.store();
@@ -127,6 +198,12 @@ fn a_journaled_run_crosses_into_the_next_runs_history() {
     assert_eq!(messages[0]["nativeAccepted"], false);
     assert_eq!(messages[0]["nativeSessionKey"], Value::Null);
     assert_eq!(history["completeHistory"], false);
+    // The next Send answers the ended run from the store's memory, word for word the same.
+    let held = store.handoff_facts().in_use().unwrap();
+    assert_eq!((held.runs, held.answered), (1, 0));
+    let again = history_with(&sources, &fixture.scope(&conversation), &choice(), Some("run_next"), &window).unwrap();
+    assert_eq!(again.to_string(), history.to_string());
+    assert_eq!(store.handoff_facts().in_use().unwrap().answered, 1);
     // Not a fork: the lineage reader answers before any run is read.
     assert_eq!(fork_with(&sources, &fixture.scope(&conversation)), ForkResolution::NotForked);
 }
@@ -144,6 +221,27 @@ fn without_a_journal_the_history_is_empty_and_a_fork_is_never_resolved() {
     let unreadable = ShellHandoffSources::new(&ctx, &fixture.workspace, "missing-conversation", None);
     let gone = history_with(&unreadable, &fixture.scope("missing-conversation"), &choice(), None, &window);
     assert!(gone.is_err() || gone.unwrap()["completeHistory"] == false);
+}
+
+fn history_facts() -> codevalanche_agent_runtime::ports::ModelFacts {
+    codevalanche_agent_runtime::ports::ModelFacts {
+        choice: choice(), account: Value::Null, connection: Value::Null, model: json!({}),
+        bound_usage: codevalanche_agent_runtime::ports::BoundUsage::Unknown,
+        credential_generation: "fixture".into(),
+    }
+}
+
+fn historical_materials_with(
+    sources: &ShellHandoffSources,
+    ctx: &AgentContext,
+    scope: &RunScope,
+    choice: &ModelChoice,
+    run_id: &str,
+    selected: &[Value],
+) -> HistoricalMaterials {
+    let mut facts = history_facts();
+    facts.choice = choice.clone();
+    historical_materials_with_facts(sources, ctx, scope, &facts, run_id, selected)
 }
 
 /// CVX006 end to end over a real signed journal: a file an earlier Claude

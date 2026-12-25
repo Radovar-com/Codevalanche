@@ -3,7 +3,7 @@ use codevalanche_conversation_import::{
     title_from_text, ExternalConversation, ExternalMessage, JsString,
 };
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, VecDeque},
     path::Path,
 };
 #[derive(Clone)]
@@ -11,21 +11,54 @@ struct Indexed {
     message: ExternalMessage,
     index: usize,
     turn: JsString,
-    native: bool,
+    exchange: usize,
 }
-type Key = (JsString, String, JsString, JsString);
-fn key(row: &Indexed, anchor: Option<&JsString>) -> Key {
+type Key = (JsString, String, JsString, usize);
+fn key(row: &Indexed) -> Key {
     (
         row.turn.clone(),
         row.message.role.clone(),
         row.message.text.clone(),
-        if row.turn == "legacy" && row.message.role == "assistant" {
-            anchor.cloned().unwrap_or_default()
-        } else {
-            JsString::default()
-        },
+        row.exchange,
     )
 }
+fn project_instructions<'a>(
+    text: &JsString,
+    project: Option<&JsString>,
+    turn: &JsString,
+    mut following: impl Iterator<Item = (usize, &'a str)>,
+) -> bool {
+    let Ok(value) = String::from_utf16(text.units()) else { return false };
+    let Some((header, body)) = value.split_once('\n') else { return false };
+    let Some(folder) = header.trim_end().strip_prefix("# AGENTS.md instructions for ") else {
+        return false;
+    };
+    if folder.trim().is_empty() || body.trim().is_empty() {
+        return false;
+    }
+    if let Some(instructions) = body.trim().strip_prefix("<INSTRUCTIONS>") {
+        return instructions.strip_suffix("</INSTRUCTIONS>").is_some_and(|inner| {
+            !inner.trim().is_empty() && !inner.contains("</INSTRUCTIONS>")
+        });
+    }
+    // Some rollouts omit the delimiters. Require the complete setup frame
+    // for the same project and turn, or keep the possible user quotation.
+    if !project.is_some_and(|cwd| cwd == folder) {
+        return false;
+    }
+    let mut next = || serde_json::from_str::<Json>(following.next()?.1.trim()).ok();
+    let (Some(world), Some(context)) = (next(), next()) else { return false };
+    let payload = context.get("payload");
+    world.get("type").eq("world_state")
+        && world.get("payload").get("full").bool()
+        && context.get("type").eq("turn_context")
+        && payload.get("cwd").eq(folder)
+        && payload.get("turn_id").string() == Some(turn)
+}
+
+mod rollout_text;
+use rollout_text::response_text;
+
 fn fallback(path: &Path) -> JsString {
     let name = path_js(Path::new(path.file_stem().unwrap_or_default()));
     let u = name.units();
@@ -44,14 +77,21 @@ fn fallback(path: &Path) -> JsString {
     name
 }
 pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
-    let bytes = std::fs::read(path).ok()?;
-    let raw = String::from_utf8_lossy(&bytes);
+    parse_bytes(path, &std::fs::read(path).ok()?, mtime)
+}
+pub(super) fn parse_bytes(path: &Path, bytes: &[u8], mtime: &str) -> Option<ExternalConversation> {
+    let raw = String::from_utf8_lossy(bytes);
     let mut external = None;
     let mut project = None;
     let mut event = Vec::<Indexed>::new();
     let mut response = Vec::<Indexed>::new();
     let mut turn = JsString::from("legacy");
-    for (index, line) in raw.lines().enumerate() {
+    let mut setup = false;
+    let mut after_developer = false;
+    let mut previous_role = None;
+    let mut exchange = 0;
+    let mut lines = raw.lines().enumerate();
+    while let Some((index, line)) = lines.next() {
         let Ok(row) = serde_json::from_str::<Json>(line.trim()) else {
             continue;
         };
@@ -65,9 +105,10 @@ pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
             .filter(|s| valid_date(s))
             .and_then(|s| String::from_utf16(s.units()).ok())
             .unwrap_or_else(|| mtime.into());
-        if row.get("type").eq("turn_context")
-            || (row.get("type").eq("event_msg") && p.get("type").eq("task_started"))
-        {
+        let starting = row.get("type").eq("event_msg") && p.get("type").eq("task_started");
+        if row.get("type").eq("turn_context") || starting {
+            setup = starting;
+            after_developer = false;
             if let Some(id) = p
                 .get("turn_id")
                 .string()
@@ -106,13 +147,14 @@ pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
             }
             continue;
         }
-        let (role, text, native, stream, prefix) = if row.get("type").eq("event_msg") {
+        let (role, text, stream, prefix) = if row.get("type").eq("event_msg") {
             let item = p.get("item");
             let completed = p.get("type").eq("item_completed");
-            let native = completed
-                && (item.get("type").eq("UserMessage") || item.get("type").eq("AgentMessage"));
+            let kind = item.get("type");
+            let user = kind.eq("UserMessage") || kind.eq("userMessage");
+            let native = completed && (user || kind.eq("AgentMessage") || kind.eq("agentMessage"));
             let role = if native {
-                if item.get("type").eq("UserMessage") {
+                if user {
                     "user"
                 } else {
                     "assistant"
@@ -142,8 +184,12 @@ pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
             } else {
                 p.get("message").string().cloned().unwrap_or_default()
             };
-            (role, text.trim(), native, true, "evt")
+            (role, text.trim(), true, "evt")
         } else if row.get("type").eq("response_item") && p.get("type").eq("message") {
+            if setup && p.get("role").eq("developer") {
+                after_developer = true;
+                continue;
+            }
             let role = if p.get("role").eq("user") {
                 "user"
             } else if p.get("role").eq("assistant") {
@@ -153,15 +199,25 @@ pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
             };
             (
                 role,
-                text_parts(p.get("content"), &["input_text", "output_text"]).trim(),
-                false,
+                response_text(p.get("content"), role),
                 false,
                 "res",
             )
         } else {
             continue;
         };
-        if text.is_empty()
+        // Codex writes its project instructions as a user response in the
+        // task's developer prelude, before turn_context and the first prompt.
+        // A quotation in the actual conversation is still a user message.
+        let preamble = after_developer
+            && !stream
+            && role == "user"
+            && p.get("content").array().len() == 1
+            && project_instructions(&text, project.as_ref(), &turn, lines.clone());
+        setup = false;
+        after_developer = false;
+        if preamble
+            || text.is_empty()
             || [
                 "<environment_context>",
                 "<user_instructions>",
@@ -173,17 +229,24 @@ pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
         {
             continue;
         }
+        // Even in one turn, a reply between two questions distinguishes a
+        // repeated question from a second representation of the first.
+        if previous_role != Some(role) {
+            previous_role = Some(role);
+            exchange = index;
+        }
         let row = Indexed {
             message: ExternalMessage {
                 role: role.into(),
                 text,
                 created_at: timestamp,
                 external_id: format!("{prefix}:{index}").into(),
+                paired_external_id: None,
                 model: None,
             },
             index,
             turn: turn.clone(),
-            native,
+            exchange,
         };
         if stream {
             event.push(row)
@@ -191,128 +254,31 @@ pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
             response.push(row)
         }
     }
-    let mut ordered = response.iter().chain(event.iter()).collect::<Vec<_>>();
-    ordered.sort_by_key(|r| r.index);
-    let mut preceding = HashMap::<usize, JsString>::new();
-    let mut user = JsString::default();
-    for row in ordered {
-        if row.message.role == "user" {
-            user = row.message.text.clone();
-        }
-        preceding.insert(row.index, user.clone());
-    }
-    let mut anchors = HashMap::<usize, JsString>::new();
-    for stream in [&response, &event] {
-        let mut user = JsString::default();
-        for row in stream {
-            if row.message.role == "user" {
-                user = row.message.text.clone();
-            }
-            anchors.insert(
-                row.index,
-                if !user.is_empty() {
-                    user.clone()
-                } else {
-                    preceding.get(&row.index).cloned().unwrap_or_default()
-                },
-            );
-        }
-    }
-    let mut twins = HashMap::<Key, Vec<usize>>::new();
-    for (i, row) in response.iter().enumerate() {
-        let k = key(row, anchors.get(&row.index));
-        twins.entry(k.clone()).or_default().push(i);
-        if row.turn == "legacy" && row.message.role == "assistant" {
-            let other = key(row, preceding.get(&row.index));
-            if other != k {
-                twins.entry(other).or_default().push(i);
-            }
-        }
+    // Pair one occurrence from each stream, in source order. Appending
+    // another identical occurrence must not steal an earlier match.
+    let mut twins = HashMap::<Key, VecDeque<&Indexed>>::new();
+    for row in &response {
+        twins.entry(key(row)).or_default().push_back(row);
     }
     let mut consumed = HashSet::new();
-    let mut positions = HashMap::<Key, usize>::new();
-    let user_turns = event
-        .iter()
-        .filter(|r| r.message.role == "user")
-        .map(|r| r.turn.clone())
-        .collect::<HashSet<_>>();
-    let native_indices = event.iter().map(|r| r.index).collect::<HashSet<_>>();
-    let mut boundaries = event
-        .iter()
-        .chain(response.iter())
-        .filter(|r| {
-            r.turn == "legacy"
-                && (r.message.role == "assistant" || native_indices.contains(&r.index))
-        })
-        .map(|r| r.index)
-        .collect::<Vec<_>>();
-    boundaries.sort_unstable();
-    boundaries.dedup();
-    let mut ranges = Vec::<(usize, usize)>::new();
     for row in &mut event {
-        let mut k = key(row, anchors.get(&row.index));
-        let mut list = twins.get(&k).map(Vec::as_slice).unwrap_or(&[]);
-        let mut position = *positions.get(&k).unwrap_or(&0);
-        while position < list.len() && consumed.contains(&response[list[position]].index) {
-            position += 1;
-        }
-        if position >= list.len() && row.turn == "legacy" && row.message.role == "assistant" {
-            k = key(row, preceding.get(&row.index));
-            list = twins.get(&k).map(Vec::as_slice).unwrap_or(&[]);
-            position = *positions.get(&k).unwrap_or(&0);
-            while position < list.len() && consumed.contains(&response[list[position]].index) {
-                position += 1;
-            }
-        }
-        let mut next = position + 1;
-        while row.turn == "legacy" && next < list.len() {
-            if consumed.contains(&response[list[next]].index) {
-                next += 1;
-                continue;
-            }
-            if position >= list.len()
-                || response[list[next]].index.abs_diff(row.index)
-                    >= response[list[position]].index.abs_diff(row.index)
-            {
-                break;
-            }
-            position = next;
-            next += 1;
-        }
-        if let Some(twin) = list.get(position).map(|i| &response[*i]) {
+        if let Some(twin) = twins.get_mut(&key(row)).and_then(VecDeque::pop_front) {
             consumed.insert(twin.index);
-            positions.insert(k, position + 1);
-            if row.message.role == "user" && row.turn == "legacy" {
-                let before = row.index.min(twin.index);
-                let low = boundaries.partition_point(|i| *i < before);
-                ranges.push((
-                    if low == 0 { 0 } else { boundaries[low - 1] + 1 },
-                    row.index.max(twin.index),
-                ));
-            }
-            if row.native {
+            // A read may end between these two lines. Keep the identity,
+            // timestamp and order that were visible on the first read.
+            if twin.index < row.index {
+                row.message.paired_external_id = Some(row.message.external_id.clone());
                 row.message.external_id = twin.message.external_id.clone();
+                row.message.created_at.clone_from(&twin.message.created_at);
+                row.index = twin.index;
+            } else {
+                row.message.paired_external_id = Some(twin.message.external_id.clone());
             }
         }
     }
-    ranges.sort_by_key(|r| r.0);
-    let mut merged = Vec::<(usize, usize)>::new();
-    for range in ranges {
-        if let Some(last) = merged.last_mut() {
-            if range.0 <= last.1 + 1 {
-                last.1 = last.1.max(range.1);
-                continue;
-            }
-        }
-        merged.push(range);
-    }
-    event.extend(response.into_iter().filter(|r| {
-        !consumed.contains(&r.index)
-            && !(r.message.role == "user"
-                && user_turns.contains(&r.turn)
-                && (r.turn != "legacy"
-                    || merged.iter().any(|(a, b)| *a <= r.index && r.index <= *b)))
-    }));
+    // An event for one question says nothing about another question in
+    // the same turn that was recorded only as a response.
+    event.extend(response.into_iter().filter(|r| !consumed.contains(&r.index)));
     event.sort_by_key(|r| r.index);
     let messages = event.into_iter().map(|r| r.message).collect::<Vec<_>>();
     if messages.is_empty() {
@@ -340,6 +306,7 @@ pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
         updated_at: Some(messages.last()?.created_at.clone()),
         messages,
         source_path: absolute_source_path(path),
+        branches: None,
     })
 }
 

@@ -12,7 +12,7 @@
 //
 // Uses the PRODUCT's real store writer + real preflight reader; no mocks.
 //
-// Run (worktree root, PowerShell, node v24.18.1):
+// Run (worktree root, PowerShell, node v24.24.0):
 //   node --experimental-strip-types --experimental-specifier-resolution=node --experimental-test-module-mocks --test --test-concurrency=1 tests/hunt/L5/H-L5-02.test.mts
 import "../_helpers/codevalancheTestSandboxIsolate.mts"
 import assert from "node:assert/strict"

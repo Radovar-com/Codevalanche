@@ -1,4 +1,4 @@
-use codevalanche_safe_reset::{apply_reset, preview_reset, ResetRequest};
+use codevalanche_safe_reset::{apply_shown_reset, preview_reset, ResetRequest, ShownFolder};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Read;
@@ -18,6 +18,8 @@ struct HostRequest {
     request: ResetRequest,
     #[serde(default)]
     confirmed_plan_id: Option<String>,
+    #[serde(default)]
+    shown_folders: Vec<ShownFolder>,
 }
 
 fn main() {
@@ -63,6 +65,7 @@ fn run_stdin() -> Result<serde_json::Value, String> {
         &input.operation,
         &input.request,
         input.confirmed_plan_id.as_deref(),
+        &input.shown_folders,
     )
 }
 
@@ -75,13 +78,14 @@ fn run_args(args: &[String]) -> Result<serde_json::Value, String> {
     let request_bytes = fs::read(PathBuf::from(request_path)).map_err(|_| "request_read_failed")?;
     let request: ResetRequest =
         serde_json::from_slice(&request_bytes).map_err(|_| "request_invalid")?;
-    execute(operation, &request, argument(args, "--plan-id"))
+    execute(operation, &request, argument(args, "--plan-id"), &[])
 }
 
 fn execute(
     operation: &str,
     request: &ResetRequest,
     confirmed_plan_id: Option<&str>,
+    shown_folders: &[ShownFolder],
 ) -> Result<serde_json::Value, String> {
     match operation {
         "preview" => preview_reset(request)
@@ -89,7 +93,7 @@ fn execute(
             .map_err(|error| error.code().to_string()),
         "apply" => {
             let plan_id = confirmed_plan_id.ok_or("missing_plan_id")?;
-            apply_reset(request, plan_id)
+            apply_shown_reset(request, plan_id, shown_folders)
                 .map(|report| serde_json::json!({ "ok": true, "report": report }))
                 .map_err(|error| error.code().to_string())
         }

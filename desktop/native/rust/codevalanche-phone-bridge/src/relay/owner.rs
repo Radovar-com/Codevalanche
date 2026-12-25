@@ -9,10 +9,11 @@
 
 use super::crypto::{b64, is_id};
 use super::stores::derive_companion_relay_room_id;
+use crate::registry::durable::write_file_atomic_durable;
 use rand::RngCore;
 use serde_json::Value;
 use std::fs;
-use std::io::{ErrorKind, Read, Write};
+use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
 
 pub const COMPANION_RELAY_OWNER_CONFIG_FILE: &str = "companion-relay-owner.json";
@@ -155,7 +156,7 @@ pub fn ensure_with_random(registry_path: &Path, origin: &str, random: impl FnOnc
         return Ok(false);
     }
     let file = owner_config_path(registry_path);
-    if fs::symlink_metadata(&file).is_ok() {
+    if fs::symlink_metadata(&file).is_ok() && !was_cut_short(&file) {
         return Ok(false);
     }
     let mut bytes = [0u8; 32];
@@ -177,19 +178,14 @@ pub fn ensure_with_random(registry_path: &Path, origin: &str, random: impl FnOnc
     if let Some(parent) = file.parent() {
         fs::create_dir_all(parent).map_err(|_| "companion_relay_owner_provision_unavailable")?;
     }
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    let mut handle = match options.open(&file) {
-        Ok(h) => h,
-        Err(e) if e.kind() == ErrorKind::AlreadyExists => return Ok(false),
-        Err(_) => return Err("companion_relay_owner_provision_unavailable"),
-    };
-    handle.write_all(text.as_bytes()).map_err(|_| "companion_relay_owner_provision_unavailable")?;
-    let _ = handle.sync_all();
+    // Whole or not at all: a file cut short would keep the relay off for good.
+    write_file_atomic_durable(&file, text.as_bytes()).map_err(|_| "companion_relay_owner_provision_unavailable")?;
     Ok(true)
+}
+
+/// A first write that never got its bytes: empty, or only the zeros a power
+/// cut leaves. No owner's choice is in it. Anything else is kept.
+fn was_cut_short(file: &Path) -> bool {
+    let small = fs::symlink_metadata(file).is_ok_and(|meta| meta.is_file() && meta.len() <= 8192);
+    small && fs::read(file).is_ok_and(|bytes| bytes.iter().all(|byte| *byte == 0))
 }

@@ -134,7 +134,7 @@ function fail(code, detail) {
 export function resolveCodevalancheLlamaServerVendorArchiveTool(env = process.env, platform = process.platform) {
   if (platform !== "win32") return "tar"
   const systemRoot = env.SystemRoot || env.SYSTEMROOT || env.systemroot || "C:\\Windows"
-  return path.join(systemRoot, "System32", "tar.exe")
+  return path.win32.join(systemRoot, "System32", "tar.exe")
 }
 
 function sha256(bytes) {

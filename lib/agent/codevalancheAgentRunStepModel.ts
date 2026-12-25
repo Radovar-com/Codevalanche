@@ -228,6 +228,18 @@ export type CodevalancheAgentRunNarration = {
    * language from these fields; `text` keeps the kernel's English words.
    */
   runLimit?: CodevalancheAgentRunLimitNote
+  /**
+   * A `warning` only (1.1.90.3): a notice the run carried as a code, said in
+   * the person's language (`describeCodevalancheAgentRunWarning`).
+   */
+  notice?: CodevalancheAgentRunNotice
+}
+
+/** The notices a run may carry as a code (`steps::run_notice::RUN_NOTICES` in Rust). */
+const CODEVALANCHE_AGENT_RUN_NOTICES = ["connectors_unavailable"] as const
+export type CodevalancheAgentRunNotice = typeof CODEVALANCHE_AGENT_RUN_NOTICES[number]
+export function readCodevalancheAgentRunNotice(value: unknown): CodevalancheAgentRunNotice | null {
+  return (CODEVALANCHE_AGENT_RUN_NOTICES as readonly unknown[]).includes(value) ? value as CodevalancheAgentRunNotice : null
 }
 
 export type CodevalancheAgentRunStepsSnapshot = {

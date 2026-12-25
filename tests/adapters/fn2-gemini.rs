@@ -1,6 +1,7 @@
 use super::*;
 use crate::{Context, HttpRequest, HttpResponse, HttpTransport, SecretCustody, TransportError};
 use serde_json::json;
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 use std::{
     collections::BTreeMap,
     path::Path,
@@ -66,7 +67,7 @@ fn cancelled() -> Cancellation {
 fn context() -> (tempfile::TempDir, Context, Arc<Transport>) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../test-results/fn2/tmp");
     std::fs::create_dir_all(&root).unwrap();
-    let root = tempfile::tempdir_in(std::fs::canonicalize(root).unwrap()).unwrap();
+    let root = tempfile::tempdir_in(app_folder(root)).unwrap();
     let t = Arc::new(Transport::default());
     let c = Context::new(
         root.path().to_path_buf(),

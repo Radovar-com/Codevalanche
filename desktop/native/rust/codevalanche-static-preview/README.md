@@ -43,7 +43,7 @@ callers use the library directly.
 
 Verification:
 
-- `cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-static-preview --all-features`
-- `cargo +1.97.1 check --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-static-preview --all-features --all-targets --target x86_64-unknown-linux-gnu`
+- `cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-static-preview --all-features`
+- `cargo +1.100.1 check --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-static-preview --all-features --all-targets --target x86_64-unknown-linux-gnu`
 
 Tests only create synthetic temporary fixture trees.

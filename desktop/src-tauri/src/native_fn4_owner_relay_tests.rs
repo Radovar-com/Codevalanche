@@ -74,6 +74,7 @@ fn send(handler: &dyn crate::proxy::http_ingress::extensions::ExtensionHandler, 
         issued_at_ms: 1,
         expires_at_ms: i64::MAX,
         source_version: None,
+        account_subject: None,
     };
     let mut headers = http::HeaderMap::new();
     headers.insert("content-type", http::HeaderValue::from_static("application/json"));

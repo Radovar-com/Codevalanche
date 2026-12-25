@@ -48,12 +48,13 @@ test("n10_s30_ui_0003 no hook: nothing extra; an unreadable hook is said", async
   assert.match(await cards.nth(1).getByTestId("owner-approval-hook").innerText(), /Proiectul are un program care verifică înainte de trimitere, dar nu poate fi citit\. La această trimitere nu va rula\./)
 })
 
-test("n10_s30_ui_0003 the hook words are in 17 locales", async () => {
+test("n10_s30_ui_0003 the hook words are in 18 locales", async () => {
   const keys = ["studio.coordinator.approvalCard.prePushHook", "studio.coordinator.approvalCard.prePushHookUnreadable"]
   const inventory = await import("../../lib/localization/codevalancheStudioCoordinatorLocaleKeys.ts")
   for (const key of keys) assert.ok((inventory.CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS as readonly string[]).includes(key), key)
-  assert.deepEqual((inventory.CODEVALANCHE_STUDIO_COORDINATOR_PLACEHOLDERS as Record<string, readonly string[]>)[keys[0]!], ["path"])
-  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]) {
+  const { CODEVALANCHE_STUDIO_COORDINATOR_PLACEHOLDERS } = await import("../../lib/localization/codevalancheStudioCoordinatorPlaceholders.ts")
+  assert.deepEqual((CODEVALANCHE_STUDIO_COORDINATOR_PLACEHOLDERS as Record<string, readonly string[]>)[keys[0]!], ["path"])
+  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
     const messages = Object.values(await import(`../../lib/localization/bundles/${locale}Coordinator.ts`)).find(v => v && typeof v === "object" && keys[0]! in (v as object)) as Record<string, string> | undefined
     assert.ok(messages, locale)
     assert.match(messages[keys[0]!]!, /\{path\}/, locale)

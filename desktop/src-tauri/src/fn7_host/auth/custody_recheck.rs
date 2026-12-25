@@ -1,4 +1,5 @@
-//! The account recheck job of [`super::SupabaseCustody`] and the thread it runs on.
+//! The account recheck job of [`super::SupabaseCustody`] and the thread it runs on,
+//! and telling a session that ended from a provider that did not answer.
 use super::*;
 
 #[cfg(test)]
@@ -62,5 +63,43 @@ impl Drop for Recheck {
 impl super::SupabaseCustody {
     pub(crate) fn recheck_holders(&self, reference: &str) -> usize {
         self.lock().entries.get(reference).and_then(|entry| entry.checking.as_ref()).map_or(0, std::sync::Arc::strong_count)
+    }
+}
+
+const PROVIDER_USER_PATH: &str = "/auth/v1/user";
+/// The account function's 401 when its own question to the provider failed: it
+/// says so both for a session that ended and for a provider that did not answer.
+const UNSETTLED_REFUSAL: &str = "Invalid authentication";
+
+fn unsettled_refusal(response: &ServiceResponse) -> bool {
+    response.status == 401
+        && serde_json::from_slice::<Value>(&response.body).is_ok_and(|body| body["error"] == UNSETTLED_REFUSAL)
+}
+
+impl SupabaseCustody {
+    /// Whether the account function's answer ends this session.
+    pub(super) fn session_ended(&self, response: &ServiceResponse, token: &str, target: &Target) -> bool {
+        matches!(response.status, 401 | 403)
+            && (!unsettled_refusal(response) || self.provider_ended_session(token, target))
+    }
+
+    /// Asks the provider itself about the session the account function could not
+    /// settle. Only its own refusal ends the session: a short outage behind the
+    /// function used to sign people out and clear their saved sign-in.
+    fn provider_ended_session(&self, token: &str, target: &Target) -> bool {
+        let Ok(url) = target.url.join(PROVIDER_USER_PATH) else { return false };
+        let answer = self.service.send(&ServiceRequest {
+            method: "GET",
+            url: url.as_str(),
+            bearer: token,
+            apikey: &target.apikey,
+            content_type: None,
+            body: &[],
+            timeout_ms: SERVICE_TIMEOUT_MS,
+            max_response_bytes: MAX_SERVICE_RESPONSE_BYTES,
+        });
+        answer.is_ok_and(|answer| {
+            matches!(answer.status, 401 | 403 | 404) && serde_json::from_slice::<Map<String, Value>>(&answer.body).is_ok()
+        })
     }
 }

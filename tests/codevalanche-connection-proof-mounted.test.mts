@@ -154,7 +154,7 @@ test("a second click shares the pending generation and closing cancels without a
 })
 
 test("all 17 interface languages explain both failures and own retry and timeout labels", async () => {
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 17)
+  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
   const english = connectionProofCopy("en")
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const copy = connectionProofCopy(locale)

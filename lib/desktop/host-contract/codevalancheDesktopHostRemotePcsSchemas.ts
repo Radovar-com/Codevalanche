@@ -59,7 +59,8 @@ const CODEVALANCHE_REMOTE_PCS_WRITE_ERRORS = [
   "pc_command_unsent", "pc_command_refused", "pc_conversation_unknown", "pc_run_unknown",
 ] as const
 type CodevalancheRemotePcsWriteRefusal = (typeof CODEVALANCHE_REMOTE_PCS_WRITE_ERRORS)[number] | CommonError
-export type CodevalancheRemotePcApprovalAnswer = "allowOnce" | "allowAlways" | "deny"
+const APPROVAL_DECISIONS = ["allowOnce", "allowAlways", "deny"] as const
+export type CodevalancheRemotePcApprovalAnswer = (typeof APPROVAL_DECISIONS)[number]
 export type CodevalancheRemotePcApproval = {
   readonly approvalId: string
   readonly allowAlways: boolean
@@ -72,6 +73,8 @@ export type CodevalancheRemotePcQuestion = {
     readonly id: string
     readonly header?: string
     readonly prompt: string
+    /** "unworded": asked without words; `prompt` is empty and the card words it. */
+    readonly promptCode?: "unworded"
     readonly multiSelect: boolean
     readonly allowOther: boolean
     readonly options: readonly { readonly id: string; readonly label: string; readonly description?: string }[]
@@ -96,7 +99,15 @@ export type CodevalancheDesktopHostRemotePcsPendingResult =
   | { readonly ok: true; readonly commands: readonly { readonly commandId: string; readonly kind: "send" | "stop" | "approval" | "question" }[] }
   | RemotePcsRefusal<CodevalancheRemotePcsPcError>
 type CodevalancheDesktopHostRemotePcsSendRequest = { readonly pcId: string; readonly conversationId: string; readonly text: string }
-type CodevalancheDesktopHostRemotePcsQuestionCommand = { readonly pcId: string; readonly runId: string; readonly requestId: string; readonly answers: CodevalancheRemotePcAnswers }
+export type CodevalancheDesktopHostRemotePcsRunCommand = { readonly pcId: string; readonly runId: string }
+export type CodevalancheDesktopHostRemotePcsApprovalCommand = CodevalancheDesktopHostRemotePcsRunCommand & {
+  readonly approvalId: string
+  readonly decision: CodevalancheRemotePcApprovalAnswer
+}
+export type CodevalancheDesktopHostRemotePcsQuestionCommand = CodevalancheDesktopHostRemotePcsRunCommand & {
+  readonly requestId: string
+  readonly answers: CodevalancheRemotePcAnswers
+}
 
 /** Part 6: where a new conversation's first run goes ("auto" or a PC id). */
 export type CodevalancheRemotePcPlaceReason = "leastBusy" | "thisPcLeastBusy" | "thisPcWithinTie" | "othersBusyOrOffline" | "noOtherPc" | "chosen" | "keptHere"
@@ -296,6 +307,8 @@ const WORD_ID = /^[A-Za-z0-9_-]{1,160}$/u
 const COMMAND_ID = /^[A-Za-z0-9_-]{8,128}$/u
 const MESSAGE_MAX_CHARS = 100_000
 const ANSWER_MAX_CHARS = 2_000_000
+/** The size of one page of run events: the command to allow is never cut. */
+const APPROVAL_COMMAND_MAX = 262_144
 const isRunId = (value: unknown): value is string => typeof value === "string" && RUN_ID.test(value)
 const isWordId = (value: unknown): value is string => typeof value === "string" && WORD_ID.test(value)
 const isCodevalancheRemotePcCommandId = (value: unknown): value is string => typeof value === "string" && COMMAND_ID.test(value)
@@ -315,7 +328,7 @@ function isApproval(value: unknown): value is CodevalancheRemotePcApproval {
   const approval = readRecord(value, ["approvalId", "allowAlways"], ["title", "command"])
   return approval !== null && isWordId(approval.approvalId) && typeof approval.allowAlways === "boolean"
     && (!Object.hasOwn(approval, "title") || isText(approval.title, 500))
-    && (!Object.hasOwn(approval, "command") || isText(approval.command, 4_000))
+    && (!Object.hasOwn(approval, "command") || isText(approval.command, APPROVAL_COMMAND_MAX))
 }
 
 function isQuestion(value: unknown): value is CodevalancheRemotePcQuestion {
@@ -323,9 +336,10 @@ function isQuestion(value: unknown): value is CodevalancheRemotePcQuestion {
   return question !== null && isWordId(question.requestId) && Array.isArray(question.questions)
     && question.questions.length > 0 && question.questions.length <= 20
     && question.questions.every(item => {
-      const row = readRecord(item, ["id", "prompt", "multiSelect", "allowOther", "options"], ["header"])
+      const row = readRecord(item, ["id", "prompt", "multiSelect", "allowOther", "options"], ["header", "promptCode"])
       return row !== null && isText(row.id, 160) && isText(row.prompt, 4_000)
         && (!Object.hasOwn(row, "header") || isText(row.header, 200))
+        && (!Object.hasOwn(row, "promptCode") || row.promptCode === "unworded")
         && typeof row.multiSelect === "boolean" && typeof row.allowOther === "boolean"
         && Array.isArray(row.options) && row.options.length <= 50
         && row.options.every(option => {
@@ -360,6 +374,17 @@ function isCodevalancheDesktopHostRemotePcsSendRequest(value: unknown): value is
   return request !== null && isCodevalancheRemotePcId(request.pcId)
     && typeof request.conversationId === "string" && request.conversationId.length > 0 && [...request.conversationId].length <= 256
     && typeof request.text === "string" && request.text.trim().length > 0 && [...request.text].length <= MESSAGE_MAX_CHARS
+}
+
+function isCodevalancheDesktopHostRemotePcsRunCommand(value: unknown): value is CodevalancheDesktopHostRemotePcsRunCommand {
+  const request = readRecord(value, ["pcId", "runId"])
+  return request !== null && isCodevalancheRemotePcId(request.pcId) && isRunId(request.runId)
+}
+
+function isCodevalancheDesktopHostRemotePcsApprovalCommand(value: unknown): value is CodevalancheDesktopHostRemotePcsApprovalCommand {
+  const request = readRecord(value, ["pcId", "runId", "approvalId", "decision"])
+  return request !== null && isCodevalancheRemotePcId(request.pcId) && isRunId(request.runId)
+    && isWordId(request.approvalId) && APPROVAL_DECISIONS.some(decision => decision === request.decision)
 }
 
 function isCodevalancheDesktopHostRemotePcsQuestionCommand(value: unknown): value is CodevalancheDesktopHostRemotePcsQuestionCommand {
@@ -409,6 +434,8 @@ export const CODEVALANCHE_REMOTE_PCS_REQUEST_GUARDS = {
   isCodevalancheDesktopHostRemotePcsRenameRequest,
   isCodevalancheDesktopHostRemotePcsConnectRequest,
   isCodevalancheDesktopHostRemotePcsSendRequest,
+  isCodevalancheDesktopHostRemotePcsRunCommand,
+  isCodevalancheDesktopHostRemotePcsApprovalCommand,
   isCodevalancheDesktopHostRemotePcsQuestionCommand,
   isCodevalancheDesktopHostRemotePcsStartCommand,
 } as const

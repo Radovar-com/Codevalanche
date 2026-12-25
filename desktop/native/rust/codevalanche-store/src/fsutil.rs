@@ -32,7 +32,7 @@ pub(crate) fn sync_dir(dir: &Path) -> Result<()> {
 }
 
 pub(crate) fn sync_file(path: &Path) -> Result<()> {
-    codevalanche_fs_journal::atomic::open_existing_for_write(path)
+    codevalanche_fs_atomic::atomic::open_existing_for_write(path)
         .and_then(|f| f.sync_all())
         .map_err(|e| StoreError::io("sync file", path, e))
 }
@@ -102,12 +102,12 @@ pub(crate) fn durable_rename(from: &Path, to: &Path) -> Result<()> {
 /// Windows: MoveFileExW(REPLACE_EXISTING | WRITE_THROUGH) through the canonical door.
 #[cfg(windows)]
 fn rename_write_through(from: &Path, to: &Path) -> io::Result<()> {
-    codevalanche_fs_journal::atomic::replace_entry(from, to)
+    codevalanche_fs_atomic::atomic::replace_entry(from, to)
 }
 
 #[cfg(not(windows))]
 fn rename_write_through(from: &Path, to: &Path) -> io::Result<()> {
-    codevalanche_fs_journal::atomic::move_entry(from, to)
+    codevalanche_fs_atomic::atomic::move_entry(from, to)
 }
 
 /// `<path><suffix>` in the same directory.
@@ -131,7 +131,7 @@ pub(crate) struct ProcessLock {
 impl ProcessLock {
     pub(crate) fn acquire(db_path: &Path) -> Result<Self> {
         let lock_path = sibling(db_path, ".lock");
-        let file = codevalanche_fs_journal::atomic::open_lock_file(&lock_path)
+        let file = codevalanche_fs_atomic::atomic::open_lock_file(&lock_path)
             .map_err(|e| StoreError::io("open lock", &lock_path, e))?;
         match file.try_lock() {
             Ok(()) => Ok(ProcessLock { _file: file }),

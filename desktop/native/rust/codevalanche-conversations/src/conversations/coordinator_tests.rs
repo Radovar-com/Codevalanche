@@ -52,6 +52,8 @@ pub(crate) fn fixture() -> (tempfile::TempDir, Context, String) {
     let parent = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../../../.fn4-tools/coordinator-intent-tests");
     std::fs::create_dir_all(&parent).unwrap();
+    // The profile reader refuses a root spelled with `..`.
+    let parent = std::fs::canonicalize(parent).unwrap();
     let dir = tempfile::tempdir_in(parent).unwrap();
     let ctx = Context::new(crate::ProjectsContext {
         storage_root: dir.path().join("storage"),

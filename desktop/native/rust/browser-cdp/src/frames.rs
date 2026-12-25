@@ -130,7 +130,7 @@ impl FrameGraph {
     }
 }
 
-// splitSelectorByFrame follows the pinned 1.64.1 server's selector parser.
+// splitSelectorByFrame follows the pinned 1.66.1 server's selector parser.
 // The parser itself is the unmodified Apache-2.0 browser utility. Composite
 // frame locators are rejected, as in frameSelectors.ts. The deep separator is
 // an existing preview extension; its quote/escape handling is preserved.

@@ -488,7 +488,7 @@ impl DownloadLedger {
         if let Some(parent) = self.path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let mut file = codevalanche_fs_journal::atomic::open_append(&self.path)?;
+        let mut file = codevalanche_fs_atomic::atomic::open_append(&self.path)?;
         let line = serde_json::to_string(event)
             .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
         file.write_all(line.as_bytes())?;

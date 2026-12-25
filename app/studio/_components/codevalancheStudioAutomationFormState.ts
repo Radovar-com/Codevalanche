@@ -9,6 +9,7 @@ import {
   type CodevalancheDesktopAutomationRetryStrategy,
   type CodevalancheDesktopAutomationTrigger,
 } from "../../../lib/desktop/codevalancheDesktopAutomationTypes.ts"
+import type { SchedulePresetV1 } from "../../../lib/generated/contracts/automation-delivery/types.ts"
 import type { CodevalancheStudioAutomationListItem } from "./codevalancheStudioAutomationsData"
 
 /**
@@ -28,7 +29,7 @@ export type AutomationFormState = {
   instructions: string
   stopCondition: string
   watchFile?: string
-  preset: "manual" | "hourly" | "daily" | "weekdays" | "weekly"
+  preset: "manual" | SchedulePresetV1
   time: string
   hourlyMinute: string
   weekday: string
@@ -45,6 +46,11 @@ export type AutomationFormState = {
   cooldownEnabled: boolean
   cooldownAfterFailures: string
   cooldownMinutes: string
+  /** What the edited automation has saved. The fields show minutes; a field left as it was keeps its exact time. */
+  stored?: {
+    readonly retryPolicy: CodevalancheDesktopAutomationRetryPolicy
+    readonly cooldown: CodevalancheDesktopAutomationCooldownPolicy
+  }
 }
 
 export const EMPTY_AUTOMATION_FORM: AutomationFormState = {
@@ -92,12 +98,23 @@ function readAutomationFormNumber(raw: string, fallback: number): number {
   return Number.isFinite(value) ? value : fallback
 }
 
-export function buildAutomationCooldownFromForm(  form: AutomationFormState,
+/** Minutes as the form shows them: 1 second reads 0.02, never 1. */
+function automationFormMinutes(ms: number): string {
+  return String(Math.round(ms / (MINUTE_MS / 100)) / 100)
+}
+
+function readAutomationFormDelay(raw: string, fallbackMinutes: number, storedMs: number | undefined): number {
+  if (storedMs !== undefined && raw === automationFormMinutes(storedMs)) return storedMs
+  return readAutomationFormNumber(raw, fallbackMinutes) * MINUTE_MS
+}
+
+export function buildAutomationCooldownFromForm(
+  form: AutomationFormState,
 ): CodevalancheDesktopAutomationCooldownPolicy {
   return clampCodevalancheDesktopAutomationCooldownPolicy({
     enabled: form.cooldownEnabled,
     afterConsecutiveFailures: readAutomationFormNumber(form.cooldownAfterFailures, 3),
-    cooldownMs: readAutomationFormNumber(form.cooldownMinutes, 30) * MINUTE_MS,
+    cooldownMs: readAutomationFormDelay(form.cooldownMinutes, 30, form.stored?.cooldown.cooldownMs),
   })
 }
 
@@ -108,12 +125,25 @@ export function buildAutomationRetryPolicyFromForm(
   return clampCodevalancheDesktopAutomationRetryPolicy({
     strategy: form.retryStrategy,
     maxAttempts: readAutomationFormNumber(form.retryMaxAttempts, CODEVALANCHE_DESKTOP_AUTOMATION_DEFAULT_RETRY_POLICY.maxAttempts),
-    baseDelayMs: readAutomationFormNumber(form.retryBaseDelayMinutes, 1) * MINUTE_MS,
-    maxDelayMs: readAutomationFormNumber(form.retryMaxDelayMinutes, 15) * MINUTE_MS,
+    baseDelayMs: readAutomationFormDelay(form.retryBaseDelayMinutes, 1, form.stored?.retryPolicy.baseDelayMs),
+    maxDelayMs: readAutomationFormDelay(form.retryMaxDelayMinutes, 15, form.stored?.retryPolicy.maxDelayMs),
     retryCanceled: form.retryCanceled,
   })
 }
 
+/** The retry and cooldown an edit changed; what was left as saved is not sent. */
+export function buildAutomationTimingPatchFromForm(form: AutomationFormState): {
+  retryPolicy?: CodevalancheDesktopAutomationRetryPolicy
+  cooldown?: CodevalancheDesktopAutomationCooldownPolicy
+} {
+  const retryPolicy = buildAutomationRetryPolicyFromForm(form)
+  const cooldown = buildAutomationCooldownFromForm(form)
+  const isStored = (value: unknown, stored: unknown) => JSON.stringify(value) === JSON.stringify(stored)
+  return {
+    ...(isStored(retryPolicy, form.stored?.retryPolicy) ? {} : { retryPolicy }),
+    ...(isStored(cooldown, form.stored?.cooldown) ? {} : { cooldown }),
+  }
+}
 
 export function buildAutomationTriggerFromForm(form: AutomationFormState): CodevalancheDesktopAutomationTrigger {
   if (form.preset === "manual") return { type: "manual" }
@@ -156,13 +186,14 @@ export function buildAutomationFormFromItem(item: CodevalancheStudioAutomationLi
     retryMaxAttempts: retryPolicy.strategy === "none"
       ? EMPTY_AUTOMATION_FORM.retryMaxAttempts
       : String(retryPolicy.maxAttempts),
-    retryBaseDelayMinutes: String(Math.max(1, Math.round(retryPolicy.baseDelayMs / MINUTE_MS))),
-    retryMaxDelayMinutes: String(Math.max(1, Math.round(retryPolicy.maxDelayMs / MINUTE_MS))),
+    retryBaseDelayMinutes: automationFormMinutes(retryPolicy.baseDelayMs),
+    retryMaxDelayMinutes: automationFormMinutes(retryPolicy.maxDelayMs),
     retryCanceled: retryPolicy.retryCanceled,
     misfirePolicy: normalizeCodevalancheDesktopAutomationMisfirePolicy(automation.misfirePolicy),
     cooldownEnabled: cooldown.enabled,
     cooldownAfterFailures: String(cooldown.afterConsecutiveFailures),
-    cooldownMinutes: String(Math.max(1, Math.round(cooldown.cooldownMs / MINUTE_MS))),
+    cooldownMinutes: automationFormMinutes(cooldown.cooldownMs),
+    stored: { retryPolicy, cooldown },
   }
   if (trigger.type === "manual") return base
   const time = trigger.time || "09:00"

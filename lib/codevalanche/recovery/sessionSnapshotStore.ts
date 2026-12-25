@@ -52,12 +52,17 @@ export type CodevalancheSessionSnapshotLoad =
 
 export type CodevalancheSessionSnapshotSave =
   | { readonly state: "saved"; readonly revision: number; readonly savedAt: string }
-  | { readonly state: "conflict"; readonly stored: CodevalancheSessionSnapshot }
+  /** `earlierRun`: written before the app started, so the window that wrote it is gone. */
+  | { readonly state: "conflict"; readonly stored: CodevalancheSessionSnapshot; readonly earlierRun?: boolean }
   | { readonly state: "stale"; readonly stored: CodevalancheSessionSnapshot }
   | { readonly state: "failed"; readonly reason: string }
 
+/** The record a window was shown and claims. It holds for exactly that writer and revision. */
+export type CodevalancheSessionTakeOver = Pick<CodevalancheSessionSnapshot, "writerId" | "revision">
+
 export type CodevalancheSessionSnapshotStore = {
-  save(snapshot: CodevalancheSessionSnapshot): CodevalancheSessionSnapshotSave
+  /** A record another writer holds is replaced only when `takeOver` names it. */
+  save(snapshot: CodevalancheSessionSnapshot, takeOver?: CodevalancheSessionTakeOver): CodevalancheSessionSnapshotSave
   load(): CodevalancheSessionSnapshotLoad
   clear(): void
   readonly paths: CodevalancheSessionSnapshotPaths
@@ -85,7 +90,7 @@ export function createCodevalancheSessionSnapshotStore(input: {
     return generation
   }
 
-  function save(input_: CodevalancheSessionSnapshot): CodevalancheSessionSnapshotSave {
+  function save(input_: CodevalancheSessionSnapshot, takeOver?: CodevalancheSessionTakeOver): CodevalancheSessionSnapshotSave {
     // A scoped store writes the active tenant, whatever the caller carried.
     const snapshot: CodevalancheSessionSnapshot = scopeTenantId ? { ...input_, tenantId: scopeTenantId } : input_
     // Refuse an untrustworthy snapshot before it reaches the disk, so the
@@ -121,7 +126,8 @@ export function createCodevalancheSessionSnapshotStore(input: {
             // writers would let one window silently overwrite the other's
             // session just because its own counter happened to be higher.
             const sameWriter = authority.snapshot.writerId === snapshot.writerId
-            if (authority.snapshot.revision >= snapshot.revision) {
+            const claimed = takeOver?.writerId === authority.snapshot.writerId && takeOver.revision === authority.snapshot.revision
+            if (authority.snapshot.revision >= snapshot.revision || !(sameWriter || claimed)) {
               // Behind our own record is a late flush to drop; behind someone
               // else's is two sessions racing, which only the user can settle.
               return sameWriter
@@ -129,8 +135,8 @@ export function createCodevalancheSessionSnapshotStore(input: {
                 : ({ state: "conflict", stored: authority.snapshot } as const)
             }
             // Reaching here means the incoming revision is strictly ahead: our
-            // own next write, or the deliberate takeover the caller performs
-            // after showing the user the conflict.
+            // own next write, or the deliberate takeover, which names the
+            // record its window was shown.
             //
             // Rotate before overwriting. If the machine dies between these two
             // writes the worst case is two copies of the same generation, which

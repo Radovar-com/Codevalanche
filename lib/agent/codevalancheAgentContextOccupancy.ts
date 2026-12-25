@@ -29,6 +29,7 @@ import { redactCodevalancheAgentStudioProjectionText } from "./codevalancheAgent
 import { readCodevalancheAgentToolOutputText } from "./codevalancheAgentToolOutputText.ts"
 import { isCodevalancheConnectionInstanceId } from "../ai/codevalancheConnectionIdentity.ts"
 import { isRecord } from "../isRecord.ts"
+import { readCodexRetainedContextTokens } from "./codevalancheCodexRetainedContext.ts"
 
 type ContextModelChoice = { readonly connectionId: string; readonly driverId: string; readonly harnessId?: string | null; readonly kind?: "agent_default" }
 
@@ -424,8 +425,7 @@ function readLiveCodevalancheAgentContextOccupancyReport(input: {
     || !isRecord(semantic.raw.tokenUsage)) return null
   const tokenUsage = semantic.raw.tokenUsage
   const last = isRecord(tokenUsage.last) ? tokenUsage.last : tokenUsage
-  const activeContextTokens = readTokenCount(last.totalTokens ?? last.total_tokens)
-    ?? sumRetainedTokens(last)
+  const activeContextTokens = readCodexRetainedContextTokens(last)
   const effectiveWindowTokens = readTokenCount(
     tokenUsage.modelContextWindow
       ?? tokenUsage.modelContextWindowTokens
@@ -449,15 +449,6 @@ function readLiveCodevalancheAgentContextOccupancyReport(input: {
 function readCodexRunDriverId(selectedModelId: string): string {
   const selection = classifyCodevalancheModelSelection(selectedModelId)
   return selection.kind === "qualified" ? selection.driverId : "codex"
-}
-
-function sumRetainedTokens(value: Record<string, unknown>): number | null {
-  const first = readTokenCount(value.inputTokens ?? value.input_tokens)
-  if (first === null) return null
-  return first
-    + (readTokenCount(value.cachedInputTokens ?? value.cached_input_tokens) ?? 0)
-    + (readTokenCount(value.outputTokens ?? value.output_tokens) ?? 0)
-    + (readTokenCount(value.reasoningOutputTokens ?? value.reasoning_output_tokens) ?? 0)
 }
 
 function readTokenCount(value: unknown): number | null {

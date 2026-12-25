@@ -25,6 +25,7 @@ fn fixture() -> (tempfile::TempDir, Arc<BrowserAuthority>) {
     ]);
     let authority = Arc::new(BrowserAuthority {
         profile,
+        settings: SettingsStore::new(SettingsEnvironment::explicit(dir.path().join("settings.json"))),
         environment,
         consents: ConsentStore::new(),
         granted_origins: Mutex::new(HashMap::new()),
@@ -207,7 +208,7 @@ fn download_waits_on_shared_prompt_then_saves_unique_file_and_row() {
     a.consents
         .decide(&pending.id, "allow_once", Some(save.to_str().unwrap()))
         .unwrap();
-    until(|| codevalanche_browser_data::list_downloads(dir.path(), &json!({})).len() == 1);
+    until(|| codevalanche_browser_data::list_downloads(dir.path(), &json!({})).is_some_and(|rows| rows.len() == 1));
     let rows = serde_json::to_value(codevalanche_browser_data::list_downloads(
         dir.path(),
         &json!({}),
@@ -238,7 +239,7 @@ fn cancelled_download_records_reason_and_does_not_publish_file() {
     for token in a.run_cancellations.lock().unwrap().values() {
         token.cancel();
     }
-    until(|| codevalanche_browser_data::list_downloads(dir.path(), &json!({})).len() == 1);
+    until(|| codevalanche_browser_data::list_downloads(dir.path(), &json!({})).is_some_and(|rows| rows.len() == 1));
     let rows = serde_json::to_value(codevalanche_browser_data::list_downloads(
         dir.path(),
         &json!({}),
@@ -269,8 +270,12 @@ fn filename_and_refusal_copy_match_node() {
 #[test]
 fn invalid_settings_authority_cannot_turn_ask_into_allow_and_default_run_key_is_legacy() {
     let (_dir, a) = fixture();
-    fs::write(a.profile.settings_path.as_ref().unwrap(),json!({"schemaVersion":"unsupported","providers":[],"browser":{"openWebsites":"allow","downloads":"allow"}}).to_string()).unwrap();
-    assert_eq!(a.browser_settings()["openWebsites"], "ask");
+    // A file the policy cannot trust is not read at all: each setting is its
+    // default. Opening websites defaults to Allow since the maintainer's rule of
+    // 15 Nov 2026 (6ab187c68e); downloads still default to Block. The file
+    // asks for the opposite of both, so neither default can come from it.
+    fs::write(a.profile.settings_path.as_ref().unwrap(),json!({"schemaVersion":"unsupported","providers":[],"browser":{"openWebsites":"block","downloads":"allow"}}).to_string()).unwrap();
+    assert_eq!(a.browser_settings()["openWebsites"], "allow");
     assert_eq!(a.browser_settings()["downloads"], "block");
     let mut i = input();
     i["runKey"] = Value::Null;
@@ -294,7 +299,7 @@ fn missing_download_source_records_failed_without_partial_target() {
         &input(),
         &json!({"url":"https://example.test/file","suggestedFilename":"a.txt","filePath":dir.path().join("missing-owned-chromium-file"),"state":"completed"}),
     );
-    until(|| codevalanche_browser_data::list_downloads(dir.path(), &json!({})).len() == 1);
+    until(|| codevalanche_browser_data::list_downloads(dir.path(), &json!({})).is_some_and(|rows| rows.len() == 1));
     let rows = serde_json::to_value(codevalanche_browser_data::list_downloads(
         dir.path(),
         &json!({}),
@@ -421,7 +426,7 @@ fn relative_chosen_download_directory_uses_the_embedding_working_directory() {
     a.consents
         .decide(&question.id, "allow_once", Some("relative-directory"))
         .unwrap();
-    until(|| !codevalanche_browser_data::list_downloads(dir.path(), &json!({})).is_empty());
+    until(|| codevalanche_browser_data::list_downloads(dir.path(), &json!({})).is_some_and(|rows| !rows.is_empty()));
     assert_eq!(
         fs::read(
             dir.path()
@@ -430,7 +435,7 @@ fn relative_chosen_download_directory_uses_the_embedding_working_directory() {
         .unwrap(),
         b"relative fixture"
     );
-    let rows = codevalanche_browser_data::list_downloads(dir.path(), &json!({}));
+    let rows = codevalanche_browser_data::list_downloads(dir.path(), &json!({})).unwrap();
     assert_eq!(
         rows[0].saved_path.to_unicode().unwrap(),
         std::path::PathBuf::from("relative-directory")
@@ -474,8 +479,8 @@ fn chosen_utf16_directory_preserves_logical_record_and_uses_node_fs_encoding() {
             .status,
         200
     );
-    until(|| !codevalanche_browser_data::list_downloads(dir.path(), &json!({})).is_empty());
-    let rows = codevalanche_browser_data::list_downloads(dir.path(), &json!({}));
+    until(|| codevalanche_browser_data::list_downloads(dir.path(), &json!({})).is_some_and(|rows| !rows.is_empty()));
+    let rows = codevalanche_browser_data::list_downloads(dir.path(), &json!({})).unwrap();
     assert_eq!(rows[0].status, "saved");
     assert!(rows[0].saved_path.as_units().contains(&0xd800));
     assert_eq!(

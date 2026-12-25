@@ -166,6 +166,23 @@ async fn the_nudges_do_not_wait_for_a_stream_stuck_in_its_own_read() {
     assert!(frames[1].0 - frames[0].0 < Duration::from_millis(250), "{frames:?}");
 }
 
+// A large event reaches the body in 64 KiB pieces. On a busy computer the next
+// piece can be late; a comment between two pieces would cut the event in two.
+#[tokio::test]
+async fn an_event_that_is_still_arriving_is_never_split_by_a_comment() {
+    let (sender, receiver) = tokio::sync::mpsc::channel(4);
+    let mut body = nudge_event_stream(ChannelBody { receiver }.boxed());
+    let quiet = Duration::from_millis(400);
+    sender.send(Bytes::from_static(b"event: delta\ndata: {\"text\":\"one")).await.unwrap();
+    assert_eq!(frames_within(&mut body, quiet).await, vec![b"event: delta\ndata: {\"text\":\"one".to_vec()]);
+    // The blank line that ends the event can itself be cut between two pieces.
+    sender.send(Bytes::from_static(b" two\"}\n")).await.unwrap();
+    assert_eq!(frames_within(&mut body, quiet).await, vec![b" two\"}\n".to_vec()]);
+    sender.send(Bytes::from_static(b"\n")).await.unwrap();
+    let frames = frames_within(&mut body, quiet).await;
+    assert_eq!((&frames[0][..], &frames[1][..]), (&b"\n"[..], COMMENT), "a whole event is followed by comments");
+}
+
 #[tokio::test]
 async fn an_ended_stream_gets_no_comment_and_ends() {
     struct OneEventThenEnd(bool);

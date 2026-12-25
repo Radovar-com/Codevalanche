@@ -27,8 +27,12 @@ pub fn running_from_candidates(
     stale_after_ms: i64,
     worker_active: &dyn Fn(&str) -> bool,
 ) -> AgentResult<Value> {
+    let mut candidates: Vec<_> = candidates
+        .into_iter()
+        .map(|(id, events)| (id, super::running_read::RunRead::whole(&events)))
+        .collect();
     super::history_running::running_from_candidates(
-        candidates, total_runs, now_ms, stale_after_ms, worker_active, false,
+        &mut candidates, total_runs, now_ms, stale_after_ms, worker_active, false,
     )
 }
 
@@ -505,11 +509,15 @@ pub(super) struct Core {
 }
 
 pub(super) fn core(sorted: &[Value]) -> AgentResult<Core> {
-    let state = kernel::replay(sorted)?;
+    core_of(kernel::replay(sorted)?, sorted)
+}
+
+/// `core` over a state already folded. `events` may leave out tool output and evidence.
+fn core_of(state: Value, events: &[Value]) -> AgentResult<Core> {
     let external = latest_external(&state);
     let diff = external.and_then(|t| diff_preview(t, &state));
     let decision = diff.as_ref().and_then(|d| latest_decision(&state, d));
-    let remote = pending_remote_approval(&state, sorted).is_some();
+    let remote = pending_remote_approval(&state, events).is_some();
     let running_external = external.is_some_and(|t| matches!(text(&t["status"]), "requested" | "running"));
     let status = studio_status(&state, remote, diff.is_some(), decision, running_external);
     let proof = proof(&state, diff.as_ref(), decision);
@@ -518,7 +526,7 @@ pub(super) fn core(sorted: &[Value]) -> AgentResult<Core> {
         diff.as_ref(),
         &proof,
         decision,
-        status == StudioStatus::Cancelled && stopped_when_closed(sorted),
+        status == StudioStatus::Cancelled && stopped_when_closed(events),
     );
     let decision_paths = decision.map(|d| array(&d["changedPaths"]).len()).unwrap_or(0);
     let changed_paths = if decision_paths > 0 {
@@ -621,11 +629,11 @@ fn is_native_run_start(event: &Value) -> bool {
         && event["runId"].as_str().is_some_and(|id| event["payload"]["nativeRunBinding"]["runId"] == id)
 }
 
-pub(super) fn running_work_core(sorted: &[Value], journal_verified: bool) -> AgentResult<(Core, &'static str)> {
-    let core = core(sorted)?;
+pub(super) fn running_work_core(state: Value, events: &[Value], journal_verified: bool) -> AgentResult<(Core, &'static str)> {
+    let core = core_of(state, events)?;
     // The diff is visible before run.finished; the engine still owns the turn.
     let status = if journal_verified && core.status == StudioStatus::ExternalDiffDecided
-        && sorted.first().is_some_and(is_native_run_start)
+        && events.first().is_some_and(is_native_run_start)
     {
         match RunStatus::read(&core.state) {
             Some(status @ (RunStatus::Running | RunStatus::WaitingApproval)) => status.wire(),

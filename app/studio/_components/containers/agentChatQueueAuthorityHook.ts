@@ -1,3 +1,4 @@
+import { runAgentChatQueueScopeSettlingContinuation } from "./agentChatQueueScopeSettling.ts"
 import { useCallback, useEffect, useRef } from "react"
 import { StudioContainerError } from "./studioContainerErrors.ts"
 import {
@@ -8,14 +9,13 @@ import {
   submitQueueIntent,
   publishAgentChatQueueSnapshotObservation,
   subscribeAgentChatQueueSnapshotObservations,
-  submitAgentChatQueueEnqueueWithStaleRetry,
+  enqueueAgentChatQueuedPromptDurably,
   submitQueuedSteerIntent,
   claimAgentChatQueueHeadForRun,
   decideAgentChatQueueSnapshotPublish,
   createAgentChatQueueSnapshotPublisher,
   isAgentChatQueueAuthorityScopeCurrent,
   runAgentChatQueueScopeFencedContinuation,
-  runAgentChatQueueScopeSettlingContinuation,
   createQueuePollingController,
   startAgentChatQueueRefreshTriggers,
   resolveAgentChatQueueDraftTransfer,
@@ -34,7 +34,10 @@ import {
   type AgentChatQueueAuthority,
   type AgentChatQueueAuthorityScope,
 } from "./agentChatQueueAuthorityClient.ts"
+import { AGENT_CHAT_QUEUE_STOPPED_SINCE_SENT, submitAgentChatQueueEnqueueWithStaleRetry } from "./agentChatQueueStaleRetry.ts"
+import { readAgentChatPersonStops } from "./agentChatReturnedFollowUp.ts"
 import { buildCodevalancheVoiceTurnPrompt, hasCodevalancheVoiceTurnInstruction, stripCodevalancheVoiceTurnInstruction } from "../../../../lib/codevalanche/voice/codevalancheVoiceSpokenReply.ts"
+import { isDraftWorkspaceConversationId } from "../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { isCodevalancheVoiceHandsFreeConversation } from "../../../../lib/codevalanche/voice/codevalancheVoiceHandsFreeConversations.ts"
 
 /** A draft queued in a hands-free conversation, carrying the voice instruction in its body. */
@@ -187,6 +190,8 @@ export function useAgentChatQueueAuthority(input: {
       observedGeneration: publisherRef.current.expectation()?.queueGeneration }).catch(() => null)
     ingest(snapshot, requestedScope)
   }, [ingest])
+  // A failed read keeps the rows shown; the caller already has its own outcome.
+  const refreshQuietly = useCallback((scope: AgentChatQueueAuthorityScope) => refreshScope(scope).catch(() => undefined), [refreshScope])
   const refresh = useCallback(async () => {
     await refreshScope({ ...scopeRef.current })
   }, [refreshScope])
@@ -211,6 +216,8 @@ export function useAgentChatQueueAuthority(input: {
        * caller that tries again and says only its LAST refusal.
        */
       onRefusalNotice?: (reason: string) => void
+      /** Stop was pressed since this was sent: nothing more is posted for it. */
+      isStopped?: () => boolean
     } = {},
     requestedScope = { ...scopeRef.current },
   ): Promise<QueueIntentOutcome> => {
@@ -220,18 +227,29 @@ export function useAgentChatQueueAuthority(input: {
       const snapshot = await fetchQueueSnapshot(requestedScope).catch(() => null)
       ingest(snapshot, requestedScope)
     }
-    const continueInScope = async (requestedScope: AgentChatQueueAuthorityScope) => {
+    const continueInScope = async (requestedScope: AgentChatQueueAuthorityScope): Promise<QueueIntentOutcome> => {
       const finalExpected = publisherRef.current.expectation() ?? { queueGeneration: "pqg_0", sequence: 0 }
       const idempotencyKey = buildQueueIntentIdempotencyKey(intent.kind, requestedScope.workspaceId, requestedScope.conversationId,
         options.stableIdempotencyKey ? subject : `${subject}:${finalExpected.queueGeneration}:${finalExpected.sequence}`)
       options.observeEnqueueAttempt?.({ ...requestedScope, observedGeneration: finalExpected.queueGeneration, enqueueReceiptKey: idempotencyKey })
-      const outcome = await submitQueueIntent({
+      if (options.isStopped?.()) return AGENT_CHAT_QUEUE_STOPPED_SINCE_SENT
+      const post = () => submitQueueIntent({
         ...requestedScope,
         expected: finalExpected,
         intent,
         idempotencyKey,
       })
-      return outcome
+      if (intent.kind !== "begin_edit") return post()
+      // The server checks its request receipt before the queue sequence. Ask once
+      // more with the identical key and expectation, never with a newer revision.
+      try {
+        const answer = await post()
+        if (answer.ok || answer.definite !== false || answer.reason === "idempotency_conflict"
+            || !isAgentChatQueueAuthorityScopeCurrent(requestedScope, scopeRef.current)) return answer
+      } catch (error) {
+        if (!isAgentChatQueueAuthorityScopeCurrent(requestedScope, scopeRef.current)) throw error
+      }
+      return post()
     }
     const continuation = await runAgentChatQueueScopeFencedContinuation({
       capturedScope: requestedScope,
@@ -249,6 +267,8 @@ export function useAgentChatQueueAuthority(input: {
           readCurrentScope: () => scopeRef.current,
           prepare,
           continueInScope,
+          belongsIn: settled => isDraftWorkspaceConversationId(requestedScope.conversationId)
+            || (settled.workspaceId === requestedScope.workspaceId && settled.conversationId === requestedScope.conversationId),
         })
       : continuation
     const scopeRefusal = (): QueueIntentOutcome => {
@@ -384,7 +404,7 @@ export function useAgentChatQueueAuthority(input: {
       }
       return result
     } catch {
-      await refreshScope(renderScope).catch(() => undefined)
+      await refreshQuietly(renderScope)
       return { status: "uncertain", reason: "transport_failed", messageId: null, createdAt: null, body: null }
     }
   }
@@ -403,7 +423,7 @@ export function useAgentChatQueueAuthority(input: {
       const expectation = publisherRef.current.expectation()
       return expectation ? { ...expectation } : null
     },
-    enqueue: async (typedDraft, priority) => {
+    enqueue: async (typedDraft, priority, options) => {
       // Hands-free: a row queued while the agent works is bound to its words,
       // so it takes the voice instruction now and is answered for the ear when
       // it runs. The person's words stay what the queue and the chat show.
@@ -422,16 +442,30 @@ export function useAgentChatQueueAuthority(input: {
       // row (`submitAgentChatQueueEnqueueWithStaleRetry`). RETIRED HERE: that
       // refusal put the words back in the box with "not sent" and a "queue
       // changed elsewhere" notice. Only the LAST refusal is said.
+      //
+      // Another conversation can be open by the time a message is refused by the
+      // agent and comes here. It still belongs to the one it was written in, so
+      // it joins that queue through the durable door, under the same request
+      // identity. RETIRED HERE: posting it into the queue of whichever
+      // conversation was open, which the server refused.
+      const isAnotherConversationOpen = () => !isDraftWorkspaceConversationId(renderScope.conversationId)
+        && (scopeRef.current.workspaceId !== renderScope.workspaceId || scopeRef.current.conversationId !== renderScope.conversationId)
+      const conversationKey = `${renderScope.workspaceId}:${renderScope.conversationId}`
+      const stopsAtSend = options?.stopsAtSend ?? readAgentChatPersonStops(conversationKey)
+      const isStopped = () => readAgentChatPersonStops(conversationKey) !== stopsAtSend
       let outcome: QueueIntentOutcome | null = null
       const lastNotice: { reason: string | null } = { reason: null }
       const attempted: { request: (AgentChatQueueEnqueueAttempt & AgentChatQueueAuthorityScope) | null } = { request: null }
       try {
-        outcome = await submitAgentChatQueueEnqueueWithStaleRetry({
+        if (!isAnotherConversationOpen()) outcome = await submitAgentChatQueueEnqueueWithStaleRetry({
+          conversationKey,
+          stopsAtSend,
           attempt: () => {
             lastNotice.reason = null
             return sendOutcome({ kind: "enqueue", priority, payload: draft }, draft.id, {
               settleScope: true,
               stableIdempotencyKey: true,
+              isStopped,
               observeEnqueueAttempt: request => { attempted.request = request },
               onRefusalNotice: (reason) => { lastNotice.reason = reason },
             }, renderScope)
@@ -439,15 +473,29 @@ export function useAgentChatQueueAuthority(input: {
           // A refusal that came back without the queue as it now is: read it,
           // so the next attempt carries the current expectation.
           beforeRetry: async (refused) => {
-            if (!refused.snapshot) await refreshScope(renderScope).catch(() => undefined)
+            if (!refused.snapshot) await refreshQuietly(renderScope)
           },
         })
       } catch {
         outcome = null
       }
       if (outcome?.ok) return true
-      if (outcome && (outcome.definite !== false || outcome.reason === "idempotency_conflict")) {
-        if (lastNotice.reason !== null) onRefusedRef.current?.(lastNotice.reason)
+      // Left, and perhaps already back: the open queue moved away under the message, its own never said no.
+      const leftMeanwhile = outcome?.reason === AGENT_CHAT_QUEUE_SCOPE_UNSETTLED_REFUSAL && !isDraftWorkspaceConversationId(renderScope.conversationId)
+      if (!isStopped() && (leftMeanwhile || isAnotherConversationOpen())) {
+        const own = await enqueueAgentChatQueuedPromptDurably({ workspaceId: renderScope.workspaceId, conversationId: renderScope.conversationId, draft, priority, stopsAtSend,
+          mayBeQueued: options?.repeated === true || (outcome ? outcome.definite === false : attempted.request !== null) })
+        if (own.status === "unknown") throw new AgentChatQueueOutcomeUnknownError(draft.id)
+        return own.status === "admitted" || (options?.repeated === true && own.status === "refused" && own.reason === "idempotency_conflict")
+      }
+      // A kept message sent again under its own identity: a key the queue already holds means it
+      // took this message before (its permission may read differently now).
+      if (options?.repeated && outcome?.reason === "idempotency_conflict") return true
+      // Sent before under this identity, and not asked about since Stop: the queue may hold it.
+      const mayBeQueued = options?.repeated && isStopped()
+        && (outcome?.reason === AGENT_CHAT_QUEUE_STOPPED_SINCE_SENT.reason || outcome?.reason === AGENT_CHAT_QUEUE_SCOPE_UNSETTLED_REFUSAL)
+      if (outcome && !mayBeQueued && (outcome.definite !== false || outcome.reason === "idempotency_conflict")) {
+        if (lastNotice.reason !== null && !isStopped()) onRefusedRef.current?.(lastNotice.reason)
         return false
       }
       // The exact receipt can outlive the row and its transfer into a new conversation.
@@ -463,6 +511,8 @@ export function useAgentChatQueueAuthority(input: {
     changeWaitingMessage: async (change) => {
       if (!isAgentChatQueueAuthorityScopeCurrent(renderScope, scopeRef.current)) return false
       const current = () => publisherRef.current.publishedSnapshot()?.rows.find(row => row.rowId === change.rowId)
+      // Read the actual state before offering another action.
+      const refuse = async () => { await refreshQuietly(renderScope); return false }
       try {
         if (current()?.revision === change.expectedRowRevision) {
           const outcome = await sendOutcome(change, crypto.randomUUID(), { notifyRefusal: false }, renderScope)
@@ -474,10 +524,10 @@ export function useAgentChatQueueAuthority(input: {
           }
         }
       } catch {
-        // A lost reply is not confirmation. Read the actual state before offering another action.
+        // A lost reply is not confirmation.
+        return refuse()
       }
-      await refreshScope(renderScope).catch(() => undefined)
-      return false
+      return refuse()
     },
     editByPromptId: async (promptId, draft) => {
       if (!isAgentChatQueueAuthorityScopeCurrent(renderScope, scopeRef.current)) {
@@ -591,7 +641,7 @@ export function useAgentChatQueueAuthority(input: {
       } catch {
         // The request may have reserved and delivered before the transport
         // failed: refuse to call that a refusal.
-        await refreshScope(renderScope).catch(() => undefined)
+        await refreshQuietly(renderScope)
         return { status: "uncertain", reason: "transport_failed", messageId: null, createdAt: null, body: null }
       }
     },

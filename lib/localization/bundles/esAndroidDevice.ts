@@ -27,7 +27,7 @@ export const CODEVALANCHE_STUDIO_ANDROID_MESSAGES_ES = {
   "studio.android.installing": "Preparando tu dispositivo",
   "studio.android.starting": "Iniciando tu dispositivo…",
   "studio.android.ready": "Listo",
-  "studio.android.retry": "Volver a intentar",
+  "studio.android.retry": "Reintentar",
   "studio.android.check": "Volver a comprobar",
   "studio.android.chooseApk": "Ejecutar tu app",
   "studio.android.apkPath": "Ruta del APK en este proyecto",

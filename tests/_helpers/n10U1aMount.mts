@@ -20,7 +20,7 @@ export const u1aTask = (id: string, title: string, merge: object | null, ownerNe
   ...(merge ? { merge } : {}), ownerStatus: { group: ownerNeed ? "needs_owner" : "can_close", ownerNeed }, ...extra,
 })
 
-export async function mountU1a(t: TestContext, input: { tasks: object[]; overview?: object; approvals?: object; waiting?: object[]; showChatApprovals?: boolean; elsewhere?: { workspaceId: string; name: string; count: number }[]; theme?: "light" | "dark"; sourceRevision?: string; stubs?: Record<string, string>; width?: number; height?: number; timezoneId?: string }) {
+export async function mountU1a(t: TestContext, input: { tasks: object[]; overview?: object; approvals?: object; waiting?: object[]; showChatApprovals?: boolean; elsewhere?: { workspaceId: string; name: string; count: number }[]; theme?: "light" | "dark"; sourceRevision?: string; stubs?: Record<string, string>; width?: number; height?: number; timezoneId?: string; panel?: boolean }) {
   const key = (input.sourceRevision ?? "worktree") + (input.stubs ? JSON.stringify(input.stubs) : "")
   if (!bundles.has(key)) bundles.set(key, buildCodevalancheChromiumBundle({
     sourceRevision: input.sourceRevision,
@@ -38,6 +38,7 @@ export async function mountU1a(t: TestContext, input: { tasks: object[]; overvie
     window.fetch=async(url,init)=>{const body=init&&init.body?JSON.parse(init.body):null;if(init&&init.method==='POST')window.__posts.push({url:String(url),body});
       if(window.__fail&&init&&init.method==='POST'){const f=window.__fail;window.__fail=null;return new Response(JSON.stringify(f.body),{status:f.status,headers:{'content-type':'application/json'}})}
       if(String(url).endsWith('/projects/approvals'))return new Response(JSON.stringify({ok:true,openActions:[]}),{status:200,headers:{'content-type':'application/json'}});
+      if(window.__view&&String(url).includes('view=overview'))return new Response(JSON.stringify({ok:true,view:window.__view}),{status:200,headers:{'content-type':'application/json'}});
       return new Response(JSON.stringify({ok:true,state:{}}),{status:200,headers:{'content-type':'application/json'}})};
     import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
     import {CodevalancheStudioCoordinatorContext} from '@/app/studio/_components/codevalancheStudioCoordinatorContext';
@@ -47,8 +48,12 @@ export async function mountU1a(t: TestContext, input: { tasks: object[]; overvie
     import {ApprovalRow} from '@/app/studio/_components/CodevalancheResponseTimelineRunRows';
     import {buildApprovalPart} from '@/app/studio/_components/codevalancheResponseTimelineModel';
     import {CodevalancheStudioSidebarDecisions} from '@/app/studio/_components/CodevalancheStudioSidebarDecisions';
+    import {CodevalancheStudioDecisionsPopover} from '@/app/studio/_components/CodevalancheStudioDecisionsPopover';
     import {followCodevalancheStudioRequestAnchor} from '@/app/studio/_components/codevalancheStudioRequestAnchor';
     import {buildCodevalancheStudioDecisions} from '@/app/studio/_components/codevalancheStudioDecisionsModel';
+    // The conversation header's "Waiting on you" button and its panel, opened as the owner opens it.
+    function Panel({children}){const[anchor,setAnchor]=useState(null);const[open,setOpen]=useState(false);
+      return <header style={{display:'flex',justifyContent:'flex-end',padding:8}}><div ref={setAnchor}/>{anchor&&<CodevalancheStudioDecisionsPopover anchor={anchor} count={window.__tasks.length} open={open} onOpenChange={setOpen}>{children}</CodevalancheStudioDecisionsPopover>}</header>}
     function App(){
       const[tasks,setTasks]=useState(window.__tasks);const[extra,setExtra]=useState(window.__overview||{});const[approvals,setApprovals]=useState(window.__approvals||null);
       window.__setTasks=setTasks;window.__setOverview=setExtra;window.__setApprovals=setApprovals;
@@ -56,11 +61,13 @@ export async function mountU1a(t: TestContext, input: { tasks: object[]; overvie
       const view={...buildCodevalancheStudioDecisions({workspaceId:'w1',conversations:tasks.map(t=>({id:t.conversationId,title:t.title})),running:[],projections:new Map(),tasks,overview}),...(approvals?{ownerApprovals:approvals}:{})};if(window.__waiting)view.waiting=[...window.__waiting,...view.waiting];
       const surface={workspaceId:'w1',workspaceName:'magazin',conversationId:'coord',workspaceRootDir:'C:/magazin',summary:null,overview,discovery:null,
         refresh(){window.__refreshes++},openThread(){},modelPickerRequest:null,requestModelPicker(){},modelPickerOpened(){},onSettings(tab){(window.__settings=window.__settings||[]).push(tab)},onOpenFile(){}};
-      return <CodevalancheStudioCoordinatorContext.Provider value={surface}><div style={{display:'flex',gap:16,padding:16,alignItems:'flex-start'}}>
-        <aside data-testid="u1a-side" data-cv-frame-zone="side" style={{width:320,flex:'none'}} className="cv-sb"><CodevalancheStudioSidebarDecisions workspaceId="w1" view={view}
+      const decisions=<CodevalancheStudioSidebarDecisions workspaceId="w1" view={view}
           hrefOf={(c,ref)=>'#'+(ref?'projects-native-request-'+encodeURIComponent(ref):c)} onOpenConversation={(e,c,ref)=>{
             e.preventDefault();window.__opened=c;if(ref)followCodevalancheStudioRequestAnchor({workspaceId:'w1',conversationId:c,requestEventRef:ref});
-          }} expandGroup={()=>{}} refreshOverview={()=>{window.__refreshes++}} elsewhere={window.__elsewhere} onOpenProject={()=>{}} coordinatorConversationId="coord"/></aside>
+          }} expandGroup={()=>{}} refreshOverview={()=>{window.__refreshes++}} elsewhere={window.__elsewhere} onOpenProject={()=>{}} coordinatorConversationId="coord"/>;
+      if(window.__panel)return <CodevalancheStudioCoordinatorContext.Provider value={surface}><Panel>{decisions}</Panel></CodevalancheStudioCoordinatorContext.Provider>;
+      return <CodevalancheStudioCoordinatorContext.Provider value={surface}><div style={{display:'flex',gap:16,padding:16,alignItems:'flex-start'}}>
+        <aside data-testid="u1a-side" data-cv-frame-zone="side" style={{width:320,flex:'none'}} className="cv-sb">{decisions}</aside>
         <main data-testid="u1a-agents" style={{flex:1,display:'flex',flexDirection:'column',gap:12,minWidth:0}}>
           {extra.teamRows?.map((row, i) => <CodevalancheStudioCoordinatorEventRow key={i} event={readCodevalancheMissionsEvent('agent-coordination:missions:'+i, row)} />)}
           {tasks.map(t=><section key={t.assignmentId} data-testid={'agent-'+t.assignmentId}><div data-codevalanche-chat-workspace="w1" data-codevalanche-chat-conversation={t.conversationId}>
@@ -78,6 +85,7 @@ export async function mountU1a(t: TestContext, input: { tasks: object[]; overvie
   const page = await (await browser.newContext({ viewport: { width: input.width ?? 1180, height: input.height ?? 900 }, deviceScaleFactor: process.env.U1A_SHOTS ? 2 : 1, ...(input.timezoneId ? { timezoneId: input.timezoneId } : {}) })).newPage()
   await page.addInitScript(value => { (window as any).__tasks = value.tasks; (window as any).__overview = value.overview; (window as any).__approvals = value.approvals; (window as any).__waiting = value.waiting }, { tasks: input.tasks, overview: input.overview ?? {}, approvals: input.approvals ?? null, waiting: input.waiting ?? null })
   await page.addInitScript(value => { (window as any).__elsewhere = value }, input.elsewhere ?? [])
+  if (input.panel) await page.addInitScript(() => { (window as any).__panel = true })
   if (input.showChatApprovals) await page.addInitScript(() => { (window as any).__showChatApprovals = true })
   return openCodevalancheChromiumBundle(t, await bundles.get(key)!, { page, initialCss: await motionRegressionCss(), theme: input.theme ?? "light", language: "ro" })
 }

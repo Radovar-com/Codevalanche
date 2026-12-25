@@ -51,6 +51,9 @@ function runtime({ status = 503, body = '{"error":"synthetic unavailable"}', dec
   // when a feed carries a rollout, so here it stays the unused recorder as well.
   const actual = new Set(['lib/runtime/codevalancheOutboundHttpClient.ts', 'lib/runtime/codevalancheOutboundHttpError.ts', 'lib/desktop/updates/codevalancheDesktopUpdateFeedSource.ts', 'lib/desktop/updates/codevalancheDesktopUpdateStatus.ts', 'lib/desktop/updates/codevalancheDesktopUpdateFeedSignature.ts', 'lib/desktop/codevalancheDesktopRemoteKillSwitch.ts', 'lib/desktop/updates/codevalancheDesktopUpdateRollout.ts',
     'lib/config/environment.ts', 'lib/config/environmentKeys.ts', 'lib/errors/applicationError.ts', 'lib/desktop/codevalancheDesktopUpdateErrors.ts',
+    // The environment schema's typed error: one class, no imports.
+    'lib/config/configErrors.ts',
+    'lib/isRecord.ts',
     // W6-K1: the kill switch reads its known feature ids from this pure-data registry (no node: imports).
     'lib/desktop/codevalancheRemoteFeatureRegistry.ts'].map(abs))
   function load(file) {
@@ -68,6 +71,9 @@ function runtime({ status = 503, body = '{"error":"synthetic unavailable"}', dec
       if (name === 'zod') return createRequire(path.join(repo, 'package.json'))('zod')
       const resolved = path.resolve(path.dirname(file), name).replaceAll('\\', '/')
       if (resolved === abs('lib/observability/logger.ts')) return { createLogger: () => ({ warn() {} }) }
+      // The kill switch and the rollout persist through the durable file layer;
+      // like node:fs, any use of it here is recorded as disk access, which must stay none.
+      if (resolved === abs('desktop/bridge/durable-file-io.mjs')) return new Proxy({}, { get(_, key) { return (...args) => { diskAccess.push(String(key)); throw new Error('disk forbidden in the feed lifetime sandbox') } } })
       if (name === 'node:dns') return { promises: { lookup: deny } }
       if (name === 'node:http' || name === 'node:https') return { request: deny }
       if (name === 'node:net') return { BlockList, isIP }

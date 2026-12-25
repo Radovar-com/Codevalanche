@@ -8,6 +8,7 @@ import { useStudioWorkspaceBranches } from "./codevalancheStudioSidebarCardData"
 import { readStudioEngineRunningWork, readStudioEngineWorkspaceOverviews, readStudioEngineProjectOverviewVersion, subscribeStudioEngineProjectOverviews } from "./codevalancheStudioEngineState.ts"
 import { subscribeCodevalancheRunningWorkAnswers } from "./useCodevalancheRunningWork"
 import { useCodevalancheStudioTaskOrder } from "./codevalancheStudioTaskOrder"
+import { isCodevalancheAppOwnFolder } from "./codevalancheStudioAppOwnFolder.ts"
 import { codevalancheProjectNameFromPath } from "./codevalancheStudioProjectPickerModel"
 import { Check, GitBranch, Laptop, Plus } from "@/components/ui/icons"
 import { Banner } from "@/components/ui/banner"
@@ -75,7 +76,9 @@ function CheckoutPicker(input: PickerProps) {
   const { translator } = useCodevalancheStudioLocalization()
   const workspaceId = input.workspaceId ?? ""
   const root = input.workspaceRootDir ?? ""
-  const { answer: readModel, entry } = useStudioWorkspaceBranches(workspaceId, root, !!workspaceId && !!root && input.isGitRepository)
+  // A task outside any project works in the app's own folder: its branch is nobody's choice.
+  const ownFolder = isCodevalancheAppOwnFolder(root)
+  const { answer: readModel, entry } = useStudioWorkspaceBranches(workspaceId, root, !!workspaceId && !!root && input.isGitRepository && !ownFolder)
   const options = buildCodevalancheEnvironmentOptions({
     readModel, projectRoot: root,
     currentCheckoutPath: input.environmentSelection?.kind === "existing-worktree" ? input.environmentSelection.path : input.environmentSelection?.kind === "new-worktree" ? null : input.workspaceRootDir,
@@ -87,7 +90,7 @@ function CheckoutPicker(input: PickerProps) {
   const source = readModel?.worktrees.find(tree => isSameCheckout(tree.path, currentOption?.path ?? root))
   const canCreate = canCreateWorktree(source)
 
-  const canChooseCheckout = shouldShowEnvironmentPicker({
+  const canChooseCheckout = !ownFolder && shouldShowEnvironmentPicker({
     hasProject: Boolean(input.workspaceId),
     isGitRepository: input.isGitRepository,
     linkedWorktreeCount: readModel ? resolveLinkedWorktrees(readModel).length : 0,

@@ -8,7 +8,7 @@ use super::state::StepFold;
 use super::text;
 use regex::Regex;
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 pub(crate) const FORMAT: &str = "codevalanche.agent_subagent_transcript.v1";
@@ -147,7 +147,51 @@ struct Child {
     progress: Option<String>,
     nickname: Option<String>,
     turn_durations: Option<Vec<(String, f64)>>,
+    codex_words: CodexWords,
     fold: Option<StepFold>,
+}
+
+/// Codex: which of its thread's messages belong to an earlier task than the one it has now.
+#[derive(Default)]
+struct CodexWords {
+    task: u32,
+    /// Each message (as its narration names it) and its turn.
+    said: Vec<(String, String)>,
+    ended_turns: HashSet<String>,
+    past_turns: HashSet<String>,
+    past: HashSet<String>,
+}
+impl CodexWords {
+    fn say(&mut self, item: &Value, turn: &str) {
+        let id = read_string(&item["id"]);
+        if text::normalize_key(&read_string(&item["type"])) != "agentmessage" || id.is_empty() {
+            return;
+        }
+        let id = format!("message:{id}");
+        if self.past_turns.contains(turn) {
+            self.past.insert(id);
+        } else if !self.said.iter().any(|(said, _)| *said == id) {
+            self.said.push((id, turn.to_string()));
+        }
+    }
+    /// A later task began; `idle` when the agent had ended the one before.
+    fn next_task(&mut self, task: u32, idle: bool) {
+        if self.task == task {
+            return;
+        }
+        self.task = task;
+        self.past_turns.extend(self.ended_turns.drain());
+        for (id, turn) in std::mem::take(&mut self.said) {
+            if idle && !turn.is_empty() {
+                self.past_turns.insert(turn.clone());
+            }
+            if idle || self.past_turns.contains(&turn) {
+                self.past.insert(id);
+            } else {
+                self.said.push((id, turn));
+            }
+        }
+    }
 }
 
 #[derive(Clone, PartialEq)]
@@ -205,36 +249,10 @@ impl TranscriptFold {
         matches!(&self.steps_for, StepsFor::Only(only) if only == id)
     }
     fn ensure(&mut self, id: &str, source: &'static str, at: Option<f64>) -> &mut Child {
+        let mut fold = None;
         if !self.children.contains_key(id) {
-            let fold = (source == "claude_cli" && self.keeps_steps(id)).then(|| StepFold::new(self.workspace_root.as_deref()));
-            self.children.insert(
-                id.to_string(),
-                Child {
-                    child_id: id.to_string(),
-                    parent_child_id: None,
-                    source,
-                    label: String::new(),
-                    role: None,
-                    model: None,
-                    prompt: None,
-                    status: "working",
-                    background: false,
-                    started_at_ms: at,
-                    ended_at_ms: None,
-                    reported_duration_ms: None,
-                    reported_tokens: None,
-                    estimated_tokens: None,
-                    tool_uses: None,
-                    handback: None,
-                    tool_result: None,
-                    progress: None,
-                    nickname: None,
-                    turn_durations: None,
-                    fold,
-                },
-            );
-            self.order.push(id.to_string());
-            while self.children.len() > CHILDREN {
+            fold = (source == "claude_cli" && self.keeps_steps(id)).then(|| StepFold::new(self.workspace_root.as_deref()));
+            while self.children.len() >= CHILDREN {
                 let oldest = self
                     .order
                     .iter()
@@ -245,8 +263,32 @@ impl TranscriptFold {
                 self.children.remove(&oldest);
                 self.order.retain(|k| k != &oldest);
             }
+            self.order.push(id.to_string());
         }
-        self.children.get_mut(id).unwrap()
+        self.children.entry(id.to_string()).or_insert_with(|| Child {
+            child_id: id.to_string(),
+            parent_child_id: None,
+            source,
+            label: String::new(),
+            role: None,
+            model: None,
+            prompt: None,
+            status: "working",
+            background: false,
+            started_at_ms: at,
+            ended_at_ms: None,
+            reported_duration_ms: None,
+            reported_tokens: None,
+            estimated_tokens: None,
+            tool_uses: None,
+            handback: None,
+            tool_result: None,
+            progress: None,
+            nickname: None,
+            turn_durations: None,
+            codex_words: CodexWords::default(),
+            fold,
+        })
     }
     fn end(child: &mut Child, status: &'static str, event: &Value) {
         child.status = status;
@@ -325,9 +367,12 @@ impl TranscriptFold {
             }
             let blocks = message["content"].as_array().cloned().unwrap_or_default();
             self.agent_tool_uses(event, &blocks, Some(parent));
+        } else if get(frame, "type") == "user" {
+            // An agent it started itself reports to it, not to the turn.
+            self.tool_results(event, frame, Some(parent));
         }
     }
-    fn tool_results(&mut self, event: &Value, frame: &Map<String, Value>) {
+    fn tool_results(&mut self, event: &Value, frame: &Map<String, Value>, parent: Option<&str>) {
         let message = get(frame, "message");
         let blocks: Vec<Value> = if message.is_object() {
             message["content"]
@@ -343,6 +388,9 @@ impl TranscriptFold {
             let Some(child) = self.children.get_mut(&read_string(&block["tool_use_id"])) else {
                 continue;
             };
+            if parent.is_some() && child.parent_child_id.as_deref() != parent {
+                continue;
+            }
             let text = tool_result_text(&block["content"]);
             if child.model.is_none() {
                 child.model = model_id(&m("resolvedModel"));
@@ -431,7 +479,7 @@ impl TranscriptFold {
                 let blocks = if message.is_object() { message["content"].as_array().cloned().unwrap_or_default() } else { vec![] };
                 self.agent_tool_uses(event, &blocks, None)
             }
-            Some("user") => self.tool_results(event, frame),
+            Some("user") => self.tool_results(event, frame, None),
             _ => {}
         }
     }
@@ -481,6 +529,7 @@ impl TranscriptFold {
                     child.fold = Some(StepFold::new(root.as_deref()));
                 }
                 let Some(fold) = &mut child.fold else { return Ok(()) };
+                child.codex_words.say(&parsed["item"], &read_string(&parsed["turnId"]));
                 let raw = json!({"type":method,"threadId":thread,"turnId":or_null("turnId"),"item":or_null("item"),"startedAtMs":or_null("startedAtMs"),"completedAtMs":or_null("completedAtMs")});
                 let line = js::stringify(&json!({"schema":"codevalanche.harness_semantic_event.v1","harnessId":"codex","eventType":method,"raw":raw}));
                 fold.accept(&with_payload(event, None, payload_with(event, &[("kind", json!("stream_json")), ("content", json!(line))])));
@@ -505,6 +554,9 @@ impl TranscriptFold {
             "turn/completed" => {
                 let turn = &parsed["turn"];
                 let id = read_string(&turn["id"]);
+                if !id.is_empty() {
+                    child.codex_words.ended_turns.insert(id.clone());
+                }
                 let duration = js::count(&turn["durationMs"]);
                 let (false, Some(duration)) = (id.is_empty(), duration) else { return Ok(()) };
                 let turns = child.turn_durations.get_or_insert_with(Vec::new);
@@ -687,7 +739,12 @@ impl TranscriptFold {
         let ended = child.status != "working";
         let last_words: Option<Value> = if ended {
             snapshot.as_ref().and_then(|s| {
-                s["narration"].as_array().and_then(|n| n.iter().rev().find(|i| i["kind"] == "message").cloned())
+                s["narration"].as_array().and_then(|n| {
+                    n.iter()
+                        .rev()
+                        .find(|i| i["kind"] == "message" && !i["id"].as_str().is_some_and(|id| child.codex_words.past.contains(id)))
+                        .cloned()
+                })
             })
         } else {
             None
@@ -720,15 +777,12 @@ fn apply_codex(child: &mut Child, sub: &Subagent, run_ended: bool) {
     let nickname = child.nickname.clone().filter(|n| !n.is_empty());
     let first = first_line(sub.task.as_deref());
     child.label = name.or(nickname).unwrap_or_else(|| if first.is_empty() { child.label.clone() } else { first });
-    if sub.task.is_some() {
-        child.prompt = sub.task.clone();
-    }
+    child.prompt = sub.task.clone();
+    child.codex_words.next_task(sub.later_tasks, child.status != "working");
     if let Some(m) = sub.model.as_ref().and_then(|m| model_id(&json!(m))) {
         child.model = Some(m);
     }
-    if sub.result.is_some() {
-        child.tool_result = sub.result.clone();
-    }
+    child.tool_result = sub.result.clone();
     if sub.first_seen_at_ms.is_some() {
         child.started_at_ms = sub.first_seen_at_ms;
     }

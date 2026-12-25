@@ -46,8 +46,12 @@ fn remember(
     engine: &str,
     device: Option<u32>,
     reason: Option<&str>,
+    misses: u64,
 ) {
-    let value = json!({"schema":"codevalanche.voice-engine-path@1","machine":machine,"runtime":runtime,"engine":engine,"device":device,"reason":reason,"recordedAt":chrono::DateTime::from_timestamp_millis((host.config.clock)()).unwrap_or_default().to_rfc3339_opts(chrono::SecondsFormat::Millis,true)});
+    let mut value = json!({"schema":"codevalanche.voice-engine-path@1","machine":machine,"runtime":runtime,"engine":engine,"device":device,"reason":reason,"recordedAt":chrono::DateTime::from_timestamp_millis((host.config.clock)()).unwrap_or_default().to_rfc3339_opts(chrono::SecondsFormat::Millis,true)});
+    if misses > 0 {
+        value["misses"] = json!(misses);
+    }
     let _ = fs::ensure(&host.config.profile_root).and_then(|_| {
         let mut bytes = codevalanche_projects::fs::json_stringify(&value, true).into_bytes();
         bytes.push(b'\n');
@@ -57,6 +61,41 @@ fn remember(
             &bytes,
         )
     });
+}
+/// A GPU that ran out of time was busy, not unfit: the machine was loaded, or
+/// its memory was full of someone else's work. Such a miss keeps this run on
+/// the processor and says nothing about the next one (23 Dec 2026).
+/// Read from the reason, so records written before `misses` count too.
+fn ran_out_of_time(reason: &str) -> bool {
+    [
+        "did not become ready within",
+        "the GPU proof request did not complete",
+        "the GPU decodes slower than the processor would",
+    ]
+    .iter()
+    .any(|known| reason.contains(known))
+}
+/// Two misses in a row stop costing a wait at every start; the GPU is then
+/// asked again once a day.
+const MISSES_BEFORE_A_DAY_OFF: u64 = 2;
+const GPU_DAY_OFF_MS: i64 = 24 * 60 * 60 * 1000;
+fn misses(record: &Value) -> u64 {
+    if record["engine"] == "cpu" && record["reason"].as_str().is_some_and(ran_out_of_time) {
+        record["misses"].as_u64().unwrap_or(1).max(1)
+    } else {
+        0
+    }
+}
+fn gpu_due(record: &Value, now: i64) -> bool {
+    let missed = misses(record);
+    if missed == 0 {
+        return false;
+    }
+    let age = record["recordedAt"]
+        .as_str()
+        .and_then(|at| chrono::DateTime::parse_from_rfc3339(at).ok())
+        .map(|at| now - at.timestamp_millis());
+    missed < MISSES_BEFORE_A_DAY_OFF || age.is_none_or(|age| !(0..GPU_DAY_OFF_MS).contains(&age))
 }
 #[derive(Clone)]
 struct Device {
@@ -219,13 +258,28 @@ pub(super) fn start(
     });
     let mut cpu_environment = host.config.engine_options.base_environment.clone();
     cpu_environment.retain(|name, _| !name.eq_ignore_ascii_case("GGML_BACKEND_PATH"));
+    let missed_before = record.as_ref().map_or(0, misses);
+    // The device that answered before is still the one to ask after a miss.
+    let known_device = record
+        .as_ref()
+        .and_then(|r| r["device"].as_u64())
+        .and_then(|n| u32::try_from(n).ok());
     let start_cpu = |reason: &str, remembered: bool| -> Result<Running> {
         host.last_gpu
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .take();
         if !remembered {
-            remember(host, &machine, &runtime, "cpu", None, Some(reason));
+            let missed = ran_out_of_time(reason);
+            remember(
+                host,
+                &machine,
+                &runtime,
+                "cpu",
+                known_device.filter(|_| missed),
+                Some(reason),
+                if missed { missed_before + 1 } else { 0 },
+            );
         }
         let owned = host.spawn(
             exe,
@@ -252,7 +306,10 @@ pub(super) fn start(
     if crashed {
         return start_cpu("the GPU engine exited on its own while in use", false);
     }
-    if let Some(r) = record.as_ref().filter(|r| r["engine"] == "cpu") {
+    if let Some(r) = record
+        .as_ref()
+        .filter(|r| r["engine"] == "cpu" && !gpu_due(r, (host.config.clock)()))
+    {
         return start_cpu(
             r["reason"]
                 .as_str()
@@ -265,12 +322,9 @@ pub(super) fn start(
         "GGML_BACKEND_PATH".into(),
         backend.to_string_lossy().into_owned(),
     );
-    let mut device = record
-        .as_ref()
-        .filter(|r| r["engine"] == "gpu")
-        .and_then(|r| r["device"].as_u64())
-        .and_then(|n| u32::try_from(n).ok())
-        .unwrap_or(0);
+    let mut device = known_device.unwrap_or(0);
+    // A start somebody called off proves nothing about the GPU either way.
+    let called_off = || cancel.load(Ordering::Acquire) || host.retired.load(Ordering::Acquire);
     let mut refusal_reason = "no usable Vulkan device".to_string();
     for attempt in 0..2 {
         let owned = match host.spawn(
@@ -282,6 +336,7 @@ pub(super) fn start(
             &environment,
         ) {
             Ok(o) => o,
+            Err(e) if called_off() || e.message == super::START_CANCELED => return Err(e),
             Err(e) => {
                 refusal_reason = format!("the GPU engine did not start: {}", first(&e.message));
                 break;
@@ -315,7 +370,11 @@ pub(super) fn start(
         }
         let started = Instant::now();
         if let Err(e) = proof(&owned.info.base_url, 60000, cancel) {
+            let stopped = owned.stopped.load(Ordering::Acquire);
             let _ = owned.stop();
+            if stopped || called_off() {
+                return Err(refusal("engine-start-failed", super::START_CANCELED));
+            }
             refusal_reason = format!("the GPU failed its first decode: {}", first(&e.message));
             break;
         }
@@ -329,6 +388,10 @@ pub(super) fn start(
             let again = Instant::now();
             let verified = proof(&owned.info.base_url, 5000, cancel);
             let again_ms = again.elapsed().as_secs_f64() * 1000.0;
+            if owned.stopped.load(Ordering::Acquire) || called_off() {
+                let _ = owned.stop();
+                return Err(refusal("engine-start-failed", super::START_CANCELED));
+            }
             if verified.is_err() || again_ms > 2500.0 || !owned.alive() {
                 let _ = owned.stop();
                 refusal_reason = if verified.is_err() {
@@ -348,7 +411,7 @@ pub(super) fn start(
         if record.as_ref().is_none_or(|r| {
             r["engine"] != "gpu" || r["device"].as_u64() != Some(taken.index as u64)
         }) {
-            remember(host, &machine, &runtime, "gpu", Some(taken.index), None)
+            remember(host, &machine, &runtime, "gpu", Some(taken.index), None, 0)
         }
         *host.last_gpu.lock().unwrap_or_else(|e| e.into_inner()) =
             Some((machine.clone(), runtime.clone(), owned.clone()));

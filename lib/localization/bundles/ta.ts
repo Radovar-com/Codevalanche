@@ -1,0 +1,221 @@
+import type { CodevalancheLocaleBundle } from "../codevalancheLocaleBundleContract.ts"
+import { CODEVALANCHE_SETTINGS_MESSAGES_TA } from "./taSettings.ts"
+import { CODEVALANCHE_STUDIO_MESSAGES_TA } from "./taStudio.ts"
+
+export const CODEVALANCHE_LOCALE_BUNDLE_TA: CodevalancheLocaleBundle = {
+  locale: "ta",
+  version: "2.0.3",
+  provenance:
+    "Codevalanche இடைமுகத்துக்காக எழுதப்பட்டது; Pull Request செய்திகளைத் தாய்மொழிப் பங்களிப்பாளர் மொழிபெயர்த்தார்.",
+  messages: {
+    "browserRemote.pcSettingUnavailable": "கணினியில் அமைப்புகளைத் திறக்கவும். இந்த அமைப்பு கணினியில் மட்டுமே கிடைக்கும். [CV-BROWSER-001]",
+    "browserRemote.configError": "இந்தப் பக்கத்தை மீண்டும் ஏற்றவும். உலாவி இணைப்பு அமைப்புகளை ஏற்ற முடியவில்லை. [CV-BROWSER-002]",
+    "browserRemote.configReading": "உலாவி உள்ளமைவைப் படிக்கிறது…",
+    "browserRemote.configRequired": "அமைவை முடிக்க இந்தப் பக்கத்தின் நிர்வாகியிடம் கேட்கவும். உலாவி அணுகல் அமைக்கப்படவில்லை. [CV-BROWSER-003]",
+    "browserRemote.openingStudio": "Codevalanche திறக்கிறது…",
+    "browserRemote.openingSettings": "அமைப்புகள் திறக்கின்றன…",
+    "browserRemote.pairThisBrowser": "இந்த உலாவியை இணைக்கவும்",
+    "browserRemote.pairingData": "கணினியிலிருந்து பெற்ற இணைப்புத் தரவு",
+    "browserRemote.pairingApprove": "கணினியில் உள்ள இணைப்பு முறையைப் பயன்படுத்தி இந்த உலாவியை அனுமதிக்கவும்.",
+    "browserRemote.pairingFailed": "கணினியிலிருந்து புதிய இணைப்புத் தரவைப் பெற்று மீண்டும் முயற்சிக்கவும். இணைத்தல் தோல்வியடைந்தது. [CV-BROWSER-004]",
+    "browserRemote.pairBrowser": "உலாவியை இணைக்கவும்",
+    "browserRemote.deviceLabel": "Chrome உலாவி",
+    "browserRemote.connection": "இணைப்பு",
+    "browserRemote.connected": "இணைக்கப்பட்டது",
+    "browserRemote.reconnecting": "மீண்டும் இணைக்கிறது",
+    "browserRemote.connecting": "இணைக்கிறது",
+    "browserRemote.revoked": "அணுகல் நீக்கப்பட்டது",
+    "browserRemote.unavailable": "இணைப்பு கிடைக்கவில்லை",
+    "browserRemote.disconnected": "இணைப்பு துண்டிக்கப்பட்டது",
+    "browserRemote.pcIdentityUnavailable": "கணினி அடையாளம் கிடைக்கவில்லை",
+    "browserRemote.revokedHelp": "கணினியில் இந்த உலாவியை மீண்டும் இணைக்கவும். இந்த உலாவியின் அணுகல் நீக்கப்பட்டது. [CV-BROWSER-005]",
+    "browserRemote.pairingIncomplete": "மீண்டும் தொடங்க “இந்த உலாவியை இணைக்கவும்” என்பதைத் தேர்ந்தெடுக்கவும். இணைத்தல் முடிவடையவில்லை. [CV-BROWSER-006]",
+    "browserRemote.noSavedPairing": "இந்த உலாவியை கணினியுடன் இணைக்கவும். இதில் சேமிக்கப்பட்ட இணைப்பு எதுவும் இல்லை. [CV-BROWSER-007]",
+    "browserRemote.connectFailed": "கணினியில் Codevalanche திறந்திருப்பதையும் இரு சாதனங்களும் ஆன்லைனில் இருப்பதையும் சரிபார்த்து, மீண்டும் முயற்சிக்கவும். கணினியுடன் இணைக்க முடியவில்லை. [CV-BROWSER-008]",
+    "browserRemote.revokeFailed": "கணினி இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும். இந்த உலாவியின் அணுகலை நீக்க முடியவில்லை. [CV-BROWSER-009]",
+    "browserRemote.disconnect": "இணைப்பைத் துண்டிக்கவும்",
+    "browserRemote.connect": "இணைக்கவும்",
+    "browserRemote.revokeThisBrowser": "இந்த உலாவியின் அணுகலை நீக்கவும்",
+    "browserRemote.revokeHelp": "இந்த உலாவிக்கு கணினியில் அனுமதிக்கப்பட்ட புதிய இணைப்பு தேவைப்படும்.",
+    "browserRemote.revokeAccess": "அணுகலை நீக்கவும்",
+    "browserRemote.browserConnection": "உலாவி இணைப்பு",
+    "browserRemote.connectedToPc": "கணினியுடன் இணைக்கப்பட்டது.",
+    "browserRemote.readingStudio": "கணினியிலிருந்து Codevalanche-ஐப் படிக்கிறது…",
+    "browserRemote.accessRevoked": "கணினியில் இந்த உலாவியை மீண்டும் இணைக்கவும். இந்த உலாவியின் அணுகல் நீக்கப்பட்டது. [CV-BROWSER-010]",
+    "browserRemote.pcUnavailable": "கணினியில் Codevalanche-ஐத் திறந்து, இரு சாதனங்களும் ஆன்லைனில் இருப்பதைச் சரிபார்த்து, மீண்டும் இணைக்கவும். கணினி இணைப்பு கிடைக்கவில்லை. [CV-BROWSER-011]",
+    "browserRemote.closeConnection": "இணைப்பை மூடவும்",
+    "browserRemote.retryPcRead": "கணினியை மீண்டும் படிக்கவும்",
+    "browserRemote.forgetPc": "இந்தக் கணினியை மறக்கவும்",
+    "browserRemote.forgetPcFailed": "எந்தக் கணினி இணைக்கப்பட்டுள்ளது என்பதைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும். இந்தக் கணினியை மறக்க முடியவில்லை. [CV-BROWSER-012]",
+    "browserRemote.forgetPcConfirm": "இந்தக் கணினியை மறக்கவா?",
+    "browserRemote.forgetPcHelp": "இந்த உலாவியின் இணைப்பையும் உள்ளூர் வரைவுகளையும் நீக்கும். கணினி உள்நுழைந்தபடியே இருக்கும்.",
+    "browserRemote.thisBrowser": "இந்த உலாவி",
+    "browserRemote.pcName": "கணினி: {pcName}",
+    "browserRemote.composerUnavailable": "கணினி இணைப்பைச் சரிபார்த்து, அமைப்புகளை மீண்டும் திறக்கவும். கணினியின் செய்தி விருப்பங்கள் கிடைக்கவில்லை. [CV-BROWSER-013]",
+    "browserRemote.viewerPreferencesSaveFailed": "உலாவி அமைப்புகளில் இந்தத் தளத்தின் தரவு அனுமதிகளையும் காலி இடத்தையும் சரிபார்த்து, மீண்டும் முயற்சிக்கவும். உலாவி விருப்பங்களைச் சேமிக்க முடியவில்லை. [CV-BROWSER-015]",
+    "browserRemote.viewerPreferencesReadFailed": "உலாவி அமைப்புகளில் இந்தத் தளத்தின் தரவு அனுமதிகளைச் சரிபார்த்து, பக்கத்தை மீண்டும் ஏற்றவும். உலாவி விருப்பங்களைப் படிக்க முடியவில்லை. [CV-BROWSER-014]",
+    "browserRemote.modelUnavailable": "கணினியின் மாடல் விருப்பங்கள் கிடைக்கவில்லை",
+
+    "common.close": "மூடவும்",
+    "common.clearSearch": "தேடலை அழிக்கவும்",
+    ...CODEVALANCHE_SETTINGS_MESSAGES_TA,
+    ...CODEVALANCHE_STUDIO_MESSAGES_TA,
+    "common.reset": "மீட்டமைக்கவும்",
+    "common.tryAgain": "மீண்டும் முயல்க",
+
+    "settings.languageAndTime.title": "மொழியும் நேரமும்",
+    "settings.languageAndTime.unavailable":
+      "Codevalanche-ஆல் பாதுகாப்பான அமைப்புகள் சேமிப்பகத்தைத் திறக்க முடியவில்லை; எனவே இந்தத் தேர்வுகளை இன்னும் சேமிக்க முடியாது.",
+
+    "settings.language.label": "இடைமுக மொழி",
+    "settings.language.option.system": "சிஸ்டம் மொழி",
+
+    "settings.language.resolved.systemExact": "சிஸ்டம் மொழி: {language}.",
+    "settings.language.resolved.systemRegional":
+      "சிஸ்டம் மொழி: {language} — {resolved} பயன்படுத்தப்படுகிறது.",
+    "settings.language.resolved.systemUnsupported":
+      "சிஸ்டம் மொழி: {language} — {resolved} பயன்படுத்தப்படுகிறது.",
+    "settings.language.resolved.explicit": "{language} முழுமையாக மொழிபெயர்க்கப்பட்டுள்ளது.",
+    "settings.language.resolved.explicitFallback":
+      "{language} இன்னும் மொழிபெயர்க்கப்படவில்லை; எனவே Codevalanche {fallback} மொழியில் காட்டுகிறது.",
+
+    "settings.timeFormat.label": "நேர வடிவம்",
+    "settings.timeFormat.option.system": "சிஸ்டம் இயல்புநிலை",
+    "settings.timeFormat.option.12h": "12 மணிநேரம்",
+    "settings.timeFormat.option.24h": "24 மணிநேரம்",
+    "settings.timeFormat.preview": "எடுத்துக்காட்டு: {example}",
+
+    "time.relative.now": "இப்போதுதான்",
+    "time.relative.minutesAgo": {
+      one: "{count} நிமிடம் முன்பு",
+      other: "{count} நிமிடம் முன்பு",
+    },
+    "time.relative.hoursAgo": {
+      one: "{count} மணிநேரம் முன்பு",
+      other: "{count} மணிநேரம் முன்பு",
+    },
+    "time.relative.daysAgo": {
+      one: "{count} நாள் முன்பு",
+      other: "{count} நாட்கள் முன்பு",
+    },
+
+    "settings.archive.autoArchive.label": "தானாகக் காப்பகப்படுத்துதல்",
+    "settings.archive.autoArchive.description":
+      "தேர்ந்தெடுத்த நாட்களுக்குச் சேமித்த செய்தி, இயக்கம் அல்லது முடிவு எதுவும் இல்லை எனில் காப்பகப்படுத்தும். உரையாடலைப் படிப்பது நேரக் கணக்கை மீட்டமைக்காது.",
+    "settings.archive.after.label": "காப்பகப்படுத்தும் காலம்",
+    "settings.archive.after.option.days": {
+      one: "{count} நாள்",
+      other: "{count} நாட்கள்",
+    },
+    "settings.archive.after.option.custom": "தனிப்பயன்",
+    "settings.archive.custom.label": "செயல்படாத நாட்கள்",
+    "settings.archive.custom.error.empty": "நாட்களின் எண்ணிக்கையை உள்ளிடவும்.",
+    "settings.archive.custom.error.notWholeDays": "நாட்களை முழு எண்ணாக, தசமம் இல்லாமல் உள்ளிடவும்.",
+    "settings.archive.custom.error.outOfRange": "{min} முதல் {max} நாட்களுக்குள் தேர்ந்தெடுக்கவும்.",
+    "settings.archive.autoArchive.saveFailed": "Codevalanche-ஆல் தானாகக் காப்பகப்படுத்தும் அமைப்பைச் சேமிக்க முடியவில்லை.",
+
+    "archive.confirm.title": "இப்போது காப்பகப்படுத்தத் தொடங்கவா?",
+    "archive.confirm.count": {
+      one: "இப்போது {count} உரையாடல் தகுதியாக உள்ளது.",
+      other: "இப்போது {count} உரையாடல்கள் தகுதியாக உள்ளன.",
+    },
+    "archive.confirm.threshold": {
+      one: "ஒவ்வொன்றிலும் குறைந்தது {count} நாளாகச் சேமித்த செயல்பாடு எதுவும் இல்லை.",
+      other: "ஒவ்வொன்றிலும் குறைந்தது {count} நாட்களாகச் சேமித்த செயல்பாடு எதுவும் இல்லை.",
+    },
+    "archive.confirm.projects": {
+      one: "அவை {count} புராஜெக்ட்டில் உள்ளன.",
+      other: "அவை {count} புராஜெக்ட்களில் பரவியுள்ளன.",
+    },
+    "archive.confirm.nothingEligible": {
+      one: "இன்னும் எதுவும் {count} நாளாகச் செயல்படாமல் இல்லை; எனவே இப்போது எதுவும் காப்பகப்படுத்தப்படாது.",
+      other: "இன்னும் எதுவும் {count} நாட்களாகச் செயல்படாமல் இல்லை; எனவே இப்போது எதுவும் காப்பகப்படுத்தப்படாது.",
+    },
+    "archive.confirm.reversible":
+      "காப்பக உரையாடல்களிலிருந்து அவற்றில் எதையும் வெளியே எடுக்கலாம். எதுவும் நீக்கப்படாது; எந்தக் கோப்பும் நகர்த்தப்படாது.",
+    "archive.confirm.confirm": "அவற்றைக் காப்பகப்படுத்தவும்",
+    "archive.confirm.cancel": "இப்போது வேண்டாம்",
+    "archive.sweep.summary": {
+      one: "செயல்படாத {count} உரையாடல் காப்பகப்படுத்தப்பட்டது.",
+      other: "செயல்படாத {count} உரையாடல்கள் காப்பகப்படுத்தப்பட்டன.",
+    },
+    "archive.sweep.failures": {
+      one: "இது இயங்கியபோது {count} உரையாடல் மாறியதால், அது அப்படியே விடப்பட்டது.",
+      other: "இது இயங்கியபோது {count} உரையாடல்கள் மாறியதால், அவை அப்படியே விடப்பட்டன.",
+    },
+    "archive.sweep.undo": "செயல்தவிர்க்கவும்",
+
+    "archive.reason.autoInactive": {
+      one: "{count} நாள் செயல்படாததால் தானாகக் காப்பகப்படுத்தப்பட்டது",
+      other: "{count} நாட்கள் செயல்படாததால் தானாகக் காப்பகப்படுத்தப்பட்டது",
+    },
+    "archive.reason.autoInactiveUnknownDays":
+      "செயல்படாததால் தானாகக் காப்பகப்படுத்தப்பட்டது. அப்போதைய வரம்பு பதிவு செய்யப்படவில்லை.",
+    "archive.reason.manual": "நீங்கள் காப்பகப்படுத்தியது",
+    "archive.reason.unrecorded": "Codevalanche காரணங்களைப் பதிவு செய்யத் தொடங்கும் முன் காப்பகப்படுத்தப்பட்டது; எனவே காரணம் தெரியவில்லை.",
+
+    "archive.list.search.label": "காப்பக உரையாடல்களைத் தேடவும்",
+    "archive.list.search.placeholder": "தலைப்பு, புராஜெக்ட், உரை அல்லது கோப்பு",
+    "archive.list.filter.label": "புராஜெக்ட்",
+    "archive.list.filter.all": "எல்லா புராஜெக்ட்களும்",
+    "archive.list.sort.label": "வரிசைப்படுத்தவும்",
+    "archive.list.sort.newest": "புதியவை",
+    "archive.list.sort.oldest": "பழையவை",
+    "archive.list.sort.title": "தலைப்பு",
+    "archive.list.group.projectless": "புராஜெக்ட் இல்லாத பணிகள்",
+    "archive.list.group.count": {
+      one: "{count} உரையாடல்",
+      other: "{count} உரையாடல்கள்",
+    },
+    "archive.list.group.collapse": "{group}-ஐச் சுருக்கவும் அல்லது விரிவாக்கவும்",
+    "archive.list.row.projectUnavailable": "புராஜெக்ட் கிடைக்கவில்லை",
+    "archive.list.row.createdAt": "உருவாக்கியது: {time}",
+    "archive.list.row.archivedAt": "காப்பகப்படுத்தியது: {time}",
+    "archive.list.row.lastChangedAt": "கடைசியாக மாறியது: {time}",
+    "archive.list.empty": "காப்பகத்தில் எதுவும் இல்லை.",
+    "archive.list.emptySearch": "உங்கள் தேடலுடன் பொருந்தும் காப்பக உரையாடல்கள் இல்லை.",
+    "archive.list.selected": {
+      one: "தேர்ந்தெடுத்தவை: {count}",
+      other: "தேர்ந்தெடுத்தவை: {count}",
+    },
+    "archive.list.unarchiveSelected": "தேர்ந்தவற்றை மீட்டெடுக்கவும்",
+    "archive.list.unarchive": "மீட்டெடுக்கவும்",
+    "archive.list.unarchiving": "மீட்டெடுக்கிறது…",
+    "archive.list.refused": {
+      one: "புராஜெக்ட் இல்லாததால் {count} உரையாடலை மீட்டெடுக்க முடியவில்லை.",
+      other: "புராஜெக்ட்கள் இல்லாததால் {count} உரையாடல்களை மீட்டெடுக்க முடியவில்லை.",
+    },
+    "archive.list.loadFailed": "Codevalanche-ஆல் காப்பகத்தைப் படிக்க முடியவில்லை.",
+    "archive.list.partialLoad": {
+      one: "{count} புராஜெக்ட்டைப் படிக்க முடியவில்லை. மற்றவை அனைத்தும் கீழே பட்டியலிடப்பட்டுள்ளன.",
+      other: "{count} புராஜெக்ட்களைப் படிக்க முடியவில்லை. மற்றவை அனைத்தும் கீழே பட்டியலிடப்பட்டுள்ளன.",
+    },
+    "archive.list.loading": "காப்பகத்தைப் படிக்கிறது…",
+
+    "settings.updates.automaticDownload.label": "தானாகப் புதுப்பிக்கவும்",
+    "settings.updates.automaticDownload.descriptionOneClick":
+      "சரிபார்த்த Codevalanche புதுப்பிப்புகளைப் பின்னணியில் பதிவிறக்கும். புதுப்பிப்பு அறிவிப்பிலிருந்து Codevalanche-ஐ மறுதொடக்கம் செய்யும்போது மட்டுமே தயாரான புதுப்பிப்பு நிறுவப்படும்.",
+    "settings.updates.delivery.unavailable": "இந்த Build-இல் தானியங்கிப் புதுப்பிப்பு வழங்கல் கிடைக்கவில்லை.",
+    "settings.updates.delivery.checking": "தானியங்கிப் புதுப்பிப்பு வழங்கலைச் சரிபார்க்கிறது…",
+    "settings.updates.delivery.failed": "Codevalanche-ஆல் தானியங்கிப் புதுப்பிப்பு வழங்கலைச் சரிபார்க்க முடியவில்லை.",
+
+    "language.name.ar": "அரபு (நவீன செந்தரம்)",
+    "language.name.de": "ஜெர்மன்",
+    "language.name.en": "ஆங்கிலம்",
+    "language.name.es": "ஸ்பானிஷ்",
+    "language.name.fr": "பிரெஞ்சு",
+    "language.name.hi": "இந்தி",
+    "language.name.id": "இந்தோனேசியன்",
+    "language.name.it": "இத்தாலியன்",
+    "language.name.ja": "ஜப்பானியம்",
+    "language.name.ko": "கொரியன்",
+    "language.name.pt-BR": "போர்ச்சுகீசியம் (பிரேசில்)",
+    "language.name.ro": "ருமேனியன்",
+    "language.name.ru": "ரஷ்யன்",
+    "language.name.ta": "தமிழ்",
+    "language.name.tr": "துருக்கியம்",
+    "language.name.vi": "வியட்நாமியம்",
+    "language.name.zh-Hans": "சீனம் (எளிதாக்கியது)",
+    "language.name.zh-Hant": "சீனம் (பாரம்பரியம்)",
+  },
+}

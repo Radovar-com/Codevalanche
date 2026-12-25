@@ -134,7 +134,7 @@ export function retainOriginalTestOutput(output, prefix = "run") {
 }
 export const DOM_CONDITION_CORE = Object.freeze({ version: "1.62.0", implementationSha256: "3258d1cf334c6afc95f22aa9c292436cb976b391e0437f1359c83b84f0cb9d66" })
 export const emptyDomObservation = () => ({ kind: "none", importDurationMs: 0, core: null, limits: [] })
-export const NODE_TEST_OUTCOME_PIN = "v24.18.1"
+export const NODE_TEST_OUTCOME_PIN = "v24.24.0"
 export const testOutcomeMatchKey = (file, nameSha256, nesting) => sha256(JSON.stringify([file, nameSha256, nesting]))
 export const terminalOutcomeStatus = (row) => row.event === "test:fail" ? row.timeout ? "timed-out" : "failed"
   : row.skip ? "skipped" : row.todo || row.expectFailure ? "not-run" : "passed"

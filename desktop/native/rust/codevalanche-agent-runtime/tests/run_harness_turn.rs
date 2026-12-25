@@ -22,7 +22,10 @@ impl ConversationOwner for Recorded {
         self.owners.persist(c, w)
     }
 }
+/// By run: what `keeps_process` said while the turn settled, and the probe.
+type Kept = Arc<Mutex<Vec<(String, bool, codevalanche_agent_runtime::actors::controls::LeftRunning)>>>;
 struct ProcessOwner {
+    kept: Kept,
     model: Arc<dyn ModelReservation>,
     runner: Arc<dyn codevalanche_agent_process::HelperRunner>,
     authority: Arc<dyn ActorAuthority>,
@@ -55,6 +58,7 @@ impl NativeAiPort for ProcessOwner {
     }
 }
 struct ProcessReservation {
+    kept: Kept,
     binding: Value,
     runner: Arc<dyn codevalanche_agent_process::HelperRunner>,
     authority: Arc<dyn ActorAuthority>,
@@ -83,6 +87,9 @@ impl RunReservation for ProcessReservation {
     }
     fn authorize_effect(&self, _: &str, _: &Value) -> AgentResult<()> {
         self.authority.assert_current()
+    }
+    fn keeps_process(&self, left: codevalanche_agent_runtime::actors::controls::LeftRunning) {
+        self.kept.lock().unwrap().push((self.binding["runId"].as_str().unwrap().into(), left(), left));
     }
     fn settle(&self, closed: bool, retained: bool) -> AgentResult<()> {
         assert!(closed || retained);
@@ -116,6 +123,7 @@ impl NativeRunHost for ProcessOwner {
         r: &AdmissionRequest,
     ) -> AgentResult<Arc<dyn RunReservation>> {
         Ok(Arc::new(ProcessReservation {
+            kept: self.kept.clone(),
             binding: json!({"generation":"11111111-1111-4111-8111-111111111111","operationId":format!("fixture-operation:{}",r.run_id),"journalLogId":"fixture-journal","tenantId":r.scope.tenant_id,"userId":r.scope.actor_id,"origin":"studio","runId":r.run_id,"admissionRequestId":r.admission_request_id,"requestSha256":r.request_sha256,"workspaceId":r.scope.workspace_id,"conversationId":r.scope.conversation_id}),
             runner: self.runner.clone(),
             authority: self.authority.clone(),
@@ -283,6 +291,7 @@ fn harness_turn_case(permission: bool, notice: Option<&str>) {
         environment,
     );
     let process = Arc::new(ProcessOwner {
+        kept: Kept::default(),
         model: resources.model.clone(),
         runner: resources.runner.clone(),
         authority: resources.authority.clone(),
@@ -418,6 +427,14 @@ fn harness_turn_case(permission: bool, notice: Option<&str>) {
     // the child. The task/adoption/answer assertions above remain unchanged.
     wait_harness_phase("completed child retained", || rt.execution_status(&ctx, &turn).unwrap().retained);
     assert!(!rt.execution_status(&ctx, &turn).unwrap().running);
+    // The host learns with each turn's end whether its CLI left work running:
+    // the background task did, the turn that reported its end left nothing.
+    {
+        let kept = process.kept.lock().unwrap();
+        assert!(kept.iter().any(|(id, left, _)| *id == run && *left), "the task still ran");
+        assert!(kept.iter().any(|(id, _, _)| *id == turn));
+        assert!(kept.iter().all(|(_, _, left)| !left()), "nothing is left running");
+    }
     // S37-04 (R13 A): reading the harness turn never stops anything. The
     // second read of a GET (`dropped`) can find the actor kept after the
     // first one did not (a turn's answer kept its CLI in between): the CLI

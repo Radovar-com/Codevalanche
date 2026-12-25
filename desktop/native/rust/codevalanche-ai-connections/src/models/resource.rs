@@ -77,13 +77,7 @@ impl Resource {
         cell.flight = true;
         let token = cell.token;
         drop(cells);
-        let ctx = Context {
-            user_data: ctx.user_data.clone(),
-            env: ctx.env.clone(),
-            now_ms: ctx.now_ms,
-            transport: ctx.transport.clone(),
-            custody: ctx.custody.clone(),
-        };
+        let ctx = ctx.clone();
         let definition = definition.clone();
         let config = config.clone();
         let generation = generation.to_string();

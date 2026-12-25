@@ -1,3 +1,5 @@
+import type { CodevalancheDesktopUpdateState } from "../codevalancheDesktopUpdateUiContract.ts"
+
 /**
  * The single persisted application-update preference.
  *
@@ -85,16 +87,13 @@ export function withCodevalancheDesktopAutomaticCliUpdates(current: unknown, ena
   return enabled ? rest : { ...rest, automaticCliUpdates: false }
 }
 
-type CodevalancheDesktopAutomaticUpdateState = {
-  readonly status: string
-  readonly enabled: boolean
-  readonly latestVersion: string
-}
+type AutomaticDownloadReading = Pick<CodevalancheDesktopUpdateState,
+  "enabled" | "latestVersion" | "downloadInterrupted" | "downloadCancelled"> & { readonly status: string }
 
 type CodevalancheDesktopAutomaticUpdateCommandResult = {
   readonly ok: boolean
   readonly error?: string
-  readonly state: CodevalancheDesktopAutomaticUpdateState
+  readonly state: AutomaticDownloadReading
 }
 
 export type CodevalancheDesktopAutomaticUpdateDownloadResult =
@@ -121,13 +120,24 @@ const ALREADY_HANDLED_STATUSES = new Set([
 ])
 
 /**
+ * An offered version, or one whose download was interrupted (the app closed,
+ * the connection dropped): its kept bytes read "paused" although nobody paused
+ * it, and "download" continues them. Any other pause stays, and a version the
+ * person cancelled waits for them or for a newer one.
+ */
+function canDownloadAutomatically(state: AutomaticDownloadReading): boolean {
+  return state.latestVersion.trim() !== ""
+    && ((state.status === "available" && state.downloadCancelled !== true) || (state.status === "paused" && state.downloadInterrupted === true))
+}
+
+/**
  * Runs through the existing authorized update route and no other door.
  * `sendCommand` is narrowed to `check | download`, so an automatic caller
  * cannot install, restart, clear, cancel, or otherwise mutate staged/user data.
  */
 export async function runCodevalancheDesktopAutomaticUpdateDownload(input: {
   readonly enabled: boolean
-  readonly readState: () => Promise<CodevalancheDesktopAutomaticUpdateState>
+  readonly readState: () => Promise<AutomaticDownloadReading>
   readonly sendCommand: (
     action: "check" | "download",
   ) => Promise<CodevalancheDesktopAutomaticUpdateCommandResult>
@@ -145,11 +155,11 @@ export async function runCodevalancheDesktopAutomaticUpdateDownload(input: {
   if (!initial.enabled) {
     return { outcome: "unavailable", reason: "update_delivery_not_configured" }
   }
-  if (ALREADY_HANDLED_STATUSES.has(initial.status)) {
+  if (ALREADY_HANDLED_STATUSES.has(initial.status) && !canDownloadAutomatically(initial)) {
     return { outcome: "already_handled", status: initial.status }
   }
 
-  const checked = initial.status === "available" && initial.latestVersion.trim()
+  const checked = canDownloadAutomatically(initial)
     ? { ok: true, state: initial }
     : await input.sendCommand("check")
   if (!checked.ok) {
@@ -158,7 +168,7 @@ export async function runCodevalancheDesktopAutomaticUpdateDownload(input: {
   if (!checked.state.enabled) {
     return { outcome: "unavailable", reason: "update_delivery_not_configured" }
   }
-  if (checked.state.status !== "available" || !checked.state.latestVersion.trim()) {
+  if (!canDownloadAutomatically(checked.state)) {
     return { outcome: "no_update" }
   }
 

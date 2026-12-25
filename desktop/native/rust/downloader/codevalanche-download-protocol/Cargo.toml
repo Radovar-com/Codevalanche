@@ -4,6 +4,6 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-codevalanche-sha256 = { path = "../codevalanche-sha256" }
+codevalanche-digest-contract = { path = "../../codevalanche-digest-contract" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }

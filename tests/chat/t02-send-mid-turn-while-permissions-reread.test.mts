@@ -44,7 +44,7 @@ test("T02: a mid-turn Send that can go is never held (steer / queue as before)",
 
 const held = {
   heldText: "CONSEC-A", heldConversationId: "c1", conversationId: "c1", agentPrompt: "CONSEC-A",
-  canSubmitPrompt: false, isRunningAgent: true, isSubmittingPrompt: false, block: { wait: true }, heldForMs: 1_000, holdLimitMs: 20_000,
+  canSubmitPrompt: false, isRunningAgent: true, isSubmittingPrompt: false, block: { wait: true }, heldForMs: 1_000, holdLimitMs: 20_000, choiceKept: true,
 }
 
 test("T02: a held mid-turn Send waits while the read lasts and leaves once, when it ends", () => {

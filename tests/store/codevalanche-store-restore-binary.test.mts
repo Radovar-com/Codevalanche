@@ -7,10 +7,12 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { DatabaseSync } from "node:sqlite"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import test from "node:test"
-import { gradeObservation, prepareRustSatellite, startSatelliteProcess } from "../helpers/rustSatelliteHarness.mts"
+import { gradeObservation, prepareRustSatellite, runNegativeControls, startSatelliteProcess } from "../helpers/rustSatelliteHarness.mts"
+import type { StoreRestoreReceipt } from "../../lib/desktop/codevalancheStoreRestoreContract.ts"
 
 const satellite = "store-restore"
 const executable = (await prepareRustSatellite(satellite))["codevalanche-store-restore"]
@@ -71,6 +73,35 @@ test("restore on a base with no database refuses and does not create one", async
   const result = await observe(["restore", path.join(dir, "app.sqlite"), path.join(dir, "missing.sqlite")])
   assert.notEqual(result.status, 0)
   assert.equal(JSON.parse(result.stdout).ok, false)
+})
+
+test("restore of a checked copy puts it back, keeps the replaced database and answers a graded receipt", async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "store-restore-"))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const live = path.join(dir, "state.sqlite")
+  const copy = live + ".pre-migration-v1-20261212T010000Z.sqlite"
+  const make = (file: string, marker: number) => {
+    const db = new DatabaseSync(file)
+    try { db.exec("PRAGMA application_id=0x43565354; PRAGMA user_version=1; CREATE TABLE sample(marker); INSERT INTO sample VALUES (" + marker + ")") }
+    finally { db.close() }
+  }
+  const marker = (file: string) => {
+    const db = new DatabaseSync(file, { readOnly: true })
+    try { return db.prepare("SELECT marker FROM sample").get()?.marker }
+    finally { db.close() }
+  }
+  make(live, 20)
+  make(copy, 10)
+  const child = startSatelliteProcess(executable, ["restore", live, copy])
+  const observation = await child.observeStdoutJsonLine("receipt", 60_000)
+  assert.equal(await child.waitForExit("receipt", 60_000), 0, child.log())
+  const receipt = gradeObservation<StoreRestoreReceipt>(satellite, "receipt", observation, "restored copy")
+  assert.equal(runNegativeControls(satellite, "receipt", observation).length, 3)
+  assert.ok(receipt.ok && "report" in receipt)
+  assert.equal(receipt.report.restored_from, copy)
+  assert.ok(receipt.report.replaced.length > 0)
+  for (const kept of receipt.report.replaced) assert.equal(marker(kept), 20)
+  assert.equal(marker(live), 10)
 })
 
 test("unknown usage exits 64 with a usage line on stderr", () => {

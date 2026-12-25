@@ -67,8 +67,10 @@ export type CodevalancheComposerFollowUpCapability = {
  * conversation itself (Projects: a historical or closed thread, a project not
  * active, an owner answer awaited, a run no longer current) -- the message is
  * queued like any refusal, but the sentence must not blame the agent.
+ * `taken_over`: refused, and another window already has the refusal, so the
+ * words are that window's to queue: this one neither sends nor queues them.
  */
-export type CodevalancheComposerSteerDelivery = "delivered" | "refused" | "refused_queue_required" | "indeterminate"
+export type CodevalancheComposerSteerDelivery = "delivered" | "refused" | "refused_queue_required" | "indeterminate" | "taken_over"
 
 export type CodevalancheComposerSteerAttempt = {
   /** Local owner of this pending attempt. A later edit can have the same words. */
@@ -84,9 +86,8 @@ export type CodevalancheComposerSteerAttempt = {
 
 /**
  * Every answer that says, for certain, the message did NOT reach the agent.
- * The server's own definite list (`definiteRefusals` in
- * lib/agent/codevalancheSteerDeliveryService.ts, prefixed `steer_` on the
- * wire) plus the client's local refusals that stop a send before it leaves
+ * The host's own definite list (`definite_refusal` in codevalanche-agent-control's
+ * steer.rs, prefixed `steer_` here; a test keeps the two together) plus the client's local refusals that stop a send before it leaves
  * (`codevalancheSteerClientReceipt.ts`). Anything else -- a 503, a lost answer,
  * an unrecognized code -- may have been delivered and stays indeterminate.
  *
@@ -101,6 +102,15 @@ export const CODEVALANCHE_COMPOSER_STEER_DEFINITE_REFUSALS: ReadonlySet<string> 
   "steer_message_identity_conflict",
   "steer_stdin_closed",
   "steer_turn_rejected",
+  "steer_run_not_live_or_identity_missing",
+  "steer_gemini_cli_follow_up_unsupported",
+  "steer_pi_steer_refused",
+  // The turn was closing: refused before the agent was sent anything.
+  "steer_retained_cli_check_failed",
+  "steer_actor_stopping",
+  "steer_actor_closed",
+  "steer_actor_handed_over",
+  "steer_actor_mailbox_full",
   "steer_materials_unsupported",
   "steer_body_identity_conflict",
   // Files and stop-and-redirect, refused before any native write.

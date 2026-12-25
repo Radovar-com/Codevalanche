@@ -12,15 +12,18 @@ import dynamic from "next/dynamic"
 import { CodevalancheStudioConversationHeaderView } from "./CodevalancheStudioConversationHeaderView"
 import { AgentHandoffHeaderSlot } from "./agentHandoffHeaderSlot"
 import { useState, type ReactNode, type RefObject } from "react"
+import { ArrowLeft } from "@/components/ui/icons"
+import { Button } from "@/components/ui/button"
 import type { AgentState } from "@/components/ui/status"
 import { CodevalancheStudioPaneConversationPicker } from "./CodevalancheStudioPaneConversationPicker"
 import type { CodevalancheStudioTaskOrderRow } from "./codevalancheStudioTaskOrder.ts"
 import { ErrorBanner } from "@/app/_components/ErrorBanner"
+import { Banner } from "@/components/ui/banner"
 import { describeCodevalancheStudioFailureText } from "./codevalancheStudioFailureMessage"
-import { CodevalancheStudioFailureText } from "./CodevalancheStudioFailureText"
+import { CodevalancheStudioDisplayMessageText, CodevalancheStudioFailureText, isCodevalancheStudioDeletedProjectNotice } from "./CodevalancheStudioFailureText"
 import { CodevalancheConversationOptionsMenu } from "@/app/studio/_components/CodevalancheConversationOptionsMenu"
 import { StudioProjectContextIndicator } from "@/app/studio/_components/StudioProjectContextIndicator"
-import { CodevalancheStudioWorkspaceDurabilityBanner } from "@/app/studio/_components/CodevalancheStudioWorkspaceDurabilityBanner"
+import { CodevalancheStudioWorkspaceDurabilityBanner, type WorkspaceRecoveryControls } from "@/app/studio/_components/CodevalancheStudioWorkspaceDurabilityBanner"
 import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import type {
   CodevalancheWorkspaceActivityLedgerReport,
@@ -30,7 +33,6 @@ import type {
 } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/workspaceTypes.ts"
 import type { CodevalancheDesktopSettingsSection } from "./codevalancheDesktopSettingsPanelModel"
-import type { CodevalancheStudioWorkspaceDurabilityStatus } from "./codevalancheStudioWorkspaceDurability"
 import type { StudioConversationTransientState } from "./containers/studioConversationProjectionState"
 
 const CodevalancheStudioPinnedActivitySummary = dynamic(
@@ -39,7 +41,9 @@ const CodevalancheStudioPinnedActivitySummary = dynamic(
   { ssr: false },
 )
 
-export function CodevalancheStudioShellChatHeader(input: {
+type ChatNotices = WorkspaceRecoveryControls & { error: CodevalancheStudioDisplayMessage | null }
+
+export function CodevalancheStudioShellChatHeader(input: ChatNotices & {
   selectedWorkspace: CodevalancheWorkspaceManifest
   subject?: { tenantId: string; userId: string }
   selectedConversation: CodevalancheWorkspaceConversationSummary | null
@@ -50,10 +54,6 @@ export function CodevalancheStudioShellChatHeader(input: {
   conversationTitleDraft: string
   isEditingConversationTitle: boolean
   isSavingConversationTitle: boolean
-  error: CodevalancheStudioDisplayMessage | null
-  workspaceDurability: CodevalancheStudioWorkspaceDurabilityStatus | null
-  latestWorkspaceSnapshotId: string | null
-  isRestoringSnapshot: boolean
   isPinnedSummaryActive: boolean
   conversationId: string
   report: CodevalancheWorkspaceConversationReport | null
@@ -64,7 +64,6 @@ export function CodevalancheStudioShellChatHeader(input: {
   onSaveConversationTitle: (nextTitleRaw?: string) => void | Promise<void>
   onCancelConversationTitleEdit: () => void
   onStartConversationTitleEdit: () => void
-  onRestoreLatestSnapshot: (snapshotId: string) => void
   onTogglePinnedSummary: () => void
   onOpenChanges: () => void
   onOpenEditorView: () => void
@@ -88,6 +87,8 @@ export function CodevalancheStudioShellChatHeader(input: {
     stateOf: (conversationId: string) => AgentState
     onChoose: (conversationId: string) => void
   } | null
+  /** The same way back, in sight without opening the picker. */
+  onBackToCoordinator?: (() => void) | null
 }) {
   // 40px, not 48. The title is one 13px line between a 36px window strip and
   // the transcript; a 48px band around it read as a gap the app had forgotten
@@ -121,6 +122,7 @@ export function CodevalancheStudioShellChatHeader(input: {
     currentId={input.selectedConversation.id} picker={input.conversationPicker} menu={optionsMenu} /> : null
   return (
     <CodevalancheStudioConversationHeaderView title={input.selectedConversationTitle}
+      leading={input.onBackToCoordinator ? <CodevalancheStudioBackToCoordinator onOpen={input.onBackToCoordinator} /> : null}
       titleSlot={picker ?? undefined}
       titleActions={<>
           {picker ? null : optionsMenu()}
@@ -155,6 +157,7 @@ export function CodevalancheStudioShellChatHeader(input: {
       <CodevalancheStudioShellChatBanners
         error={input.error}
         workspaceDurability={input.workspaceDurability}
+        recovery={input.recovery}
         latestWorkspaceSnapshotId={input.latestWorkspaceSnapshotId}
         isRestoringSnapshot={input.isRestoringSnapshot}
         onRestoreLatestSnapshot={input.onRestoreLatestSnapshot}
@@ -163,17 +166,26 @@ export function CodevalancheStudioShellChatHeader(input: {
   )
 }
 
+/** A project's conversation has the Coordinator one click away: its card left the left bar, and the picker shows nothing until it is opened. */
+function CodevalancheStudioBackToCoordinator({ onOpen }: { onOpen: () => void }) {
+  return <Button type="button" variant="ghost" size="sm" data-testid="back-to-coordinator" className="shrink-0 px-2 text-[var(--cv-fg-muted)]"
+    title={studioT("studio.coordinator.fromBox.openCoordinator")} aria-label={studioT("studio.coordinator.fromBox.openCoordinator")} onClick={onOpen}>
+    <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />{studioT("studio.coordinator.title")}
+  </Button>
+}
+
+/** A new task of a project has no header of its own; the way back to its Coordinator stays. */
+export function CodevalancheStudioDraftCoordinatorHeader({ title, onOpen }: { title: string; onOpen: () => void }) {
+  return <CodevalancheStudioConversationHeaderView title={title} leading={<CodevalancheStudioBackToCoordinator onOpen={onOpen} />} />
+}
+
 /** The chat's error and durability banners; the coordinator header renders the same ones (it replaces this header). */
-export function CodevalancheStudioShellChatBanners(input: {
-  error: CodevalancheStudioDisplayMessage | null
-  workspaceDurability: CodevalancheStudioWorkspaceDurabilityStatus | null
-  latestWorkspaceSnapshotId: string | null
-  isRestoringSnapshot: boolean
-  onRestoreLatestSnapshot: (snapshotId: string) => void
-}) {
+export function CodevalancheStudioShellChatBanners(input: ChatNotices) {
   return (
     <>
-      {input.error ? (
+      {input.error && isCodevalancheStudioDeletedProjectNotice(input.error) ? (
+        <Banner tone="neutral" className="mt-2"><CodevalancheStudioDisplayMessageText message={input.error} /></Banner>
+      ) : input.error ? (
         <ErrorBanner className="mt-2" withIcon>
           {/* #155 (a): a code reads as its sentence, the code on its own line (`queue_pause_failed:…` was shown raw). */}
           {/* #191: a failure the code already worded keeps its Details fold. */}
@@ -184,12 +196,7 @@ export function CodevalancheStudioShellChatBanners(input: {
               : <CodevalancheStudioFailureText failure={describeCodevalancheStudioFailureText(input.error)} />}
         </ErrorBanner>
       ) : null}
-      <CodevalancheStudioWorkspaceDurabilityBanner
-        status={input.workspaceDurability}
-        latestWorkspaceSnapshotId={input.latestWorkspaceSnapshotId}
-        isRestoring={input.isRestoringSnapshot}
-        onRestoreLatestSnapshot={input.onRestoreLatestSnapshot}
-      />
+      <CodevalancheStudioWorkspaceDurabilityBanner {...input} />
     </>
   )
 }

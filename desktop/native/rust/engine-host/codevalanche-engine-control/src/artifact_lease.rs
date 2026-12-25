@@ -22,7 +22,7 @@ impl Drop for LockLease {
 fn lock_file(store_root: &Path, name: &str, shared: bool) -> io::Result<LockLease> {
     let directory = store_root.join(".locks");
     fs::create_dir_all(&directory)?;
-    let file = codevalanche_fs_journal::atomic::open_lock_file(&directory.join(name))?;
+    let file = codevalanche_fs_atomic::atomic::open_lock_file(&directory.join(name))?;
     let locked = if shared {
         file.try_lock_shared()
     } else {
@@ -94,7 +94,7 @@ pub fn prune_unused_model_locks(store_root: &Path) -> usize {
 }
 
 fn try_remove_unheld_lock(path: &Path) -> bool {
-    let Ok(file) = codevalanche_fs_journal::atomic::open_existing_for_write(path) else {
+    let Ok(file) = codevalanche_fs_atomic::atomic::open_existing_for_write(path) else {
         return false;
     };
     if file.try_lock().is_err() {

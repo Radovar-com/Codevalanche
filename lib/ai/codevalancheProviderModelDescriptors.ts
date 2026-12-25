@@ -151,6 +151,15 @@ export function buildCodevalancheProviderModelDescriptor(input: {
             ...(input.nativeFastMode.description !== undefined
               ? { description: input.nativeFastMode.description }
               : {}),
+            ...(input.nativeFastMode.tiers
+              ? {
+                  tiers: input.nativeFastMode.tiers.map((tier) => ({
+                    value: tier.value,
+                    name: tier.name,
+                    ...(tier.description ? { description: tier.description } : {}),
+                  })),
+                }
+              : {}),
           },
         }
       : {}),

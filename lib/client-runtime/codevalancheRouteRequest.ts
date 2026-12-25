@@ -12,7 +12,8 @@
  *
  * - Reads (GET, HEAD) wait at most one minute.
  * - Changes (POST, PUT, PATCH, DELETE) wait at most five minutes: the engine's
- *   own longest step (a git fetch or push) is two minutes.
+ *   own steps end well before. A git fetch, pull or push has no limit here:
+ *   the engine ends it after two minutes of silence.
  * - `timeoutMs` chooses another limit; `null` means no limit, only for a
  *   long-lived stream. The daily screens (28 Nov 2026) pass one of the two
  *   below: a local read normally answers in under a second (git on a
@@ -90,6 +91,18 @@ export function isCodevalancheRouteRead(method: string | undefined): boolean {
   return verb === "GET" || verb === "HEAD"
 }
 
+/**
+ * A text cut through an emoji ends in half of it, which JSON.stringify writes as `\ud83d`. JavaScript
+ * reads that back, but the engine (Rust text is always whole characters) refuses the entire request
+ * for it. The half becomes U+FFFD, as fetch does with plain text. Whole pairs and an escaped
+ * backslash (`\\ud83d`, words in a text) stay as written.
+ */
+function withoutHalfCharacters(body: string): string {
+  if (!/^\s*[[{]/u.test(body) || !/\\ud[89a-f]/iu.test(body)) return body
+  return body.replace(/\\(?:ud[89ab][0-9a-f]{2}\\ud[c-f][0-9a-f]{2}|(ud[89a-f][0-9a-f]{2})|[^])/giu,
+    (written, half?: string) => half ? "\\ufffd" : written)
+}
+
 export async function requestCodevalancheRoute(input: RequestInfo | URL, init?: CodevalancheRouteRequestInit): Promise<Response> {
   let route: string
   let bodySource: Request | undefined
@@ -105,6 +118,7 @@ export async function requestCodevalancheRoute(input: RequestInfo | URL, init?: 
   }
   const limit = codevalancheRouteTimeoutMs(init)
   const { timeoutMs: _ignored, ...fields } = init ?? {}
+  if (typeof fields.body === "string") fields.body = withoutHalfCharacters(fields.body)
   if (fields.priority === undefined && isCodevalancheRouteRead(fields.method)) fields.priority = "low"
   const caller = fields.signal
   const timer = limit === null || typeof AbortController === "undefined" ? null : new AbortController()

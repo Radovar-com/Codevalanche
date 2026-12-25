@@ -212,6 +212,7 @@ test('Rust stdio matches the actual TS-generated MCP server across lists, dispat
      ['android', 'CODEVALANCHE_ANDROID_TOOLS_ENABLED', 'android_device', {action:'status'}],
      ['automation', 'CODEVALANCHE_AUTOMATION_TOOLS_ENABLED', 'codevalanche_list_automations', {limit:1}],
      ['pages', 'CODEVALANCHE_PAGE_TOOLS_ENABLED', 'codevalanche_page_list', {}],
+     ['reactions', 'CODEVALANCHE_REACTION_TOOL_ENABLED', 'codevalanche_react', {emoji:'like'}],
      ['missions', 'CODEVALANCHE_MISSIONS_TOOLS_ENABLED', 'missions_list_agents', {}],
    ] as const
    for (const [kind, flag, tool, args] of groups) {

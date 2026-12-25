@@ -13,7 +13,7 @@ export const CODEVALANCHE_BROWSER_AGENT_MESSAGES_JA: Readonly<Record<Codevalanch
   "studio.browserAgent.takeOver": "操作を引き継ぐ",
   "studio.browserAgent.giveBack": "操作を戻す",
   "studio.browserAgent.youHaveTab": "このタブはあなたが操作中です。{agent} は戻されるまで待機します。",
-  "studio.browserAgent.waitingTakenOver": "{agent} は待機中: ブラウザーのタブを引き継ぎました",
+  "studio.browserAgent.waitingTakenOver": "{agent} は待機中: あなたがブラウザーのタブを操作中です",
   "studio.browserAgent.agentTakenOver": "ユーザーがこのタブの操作を引き継ぎました。",
   "studio.browserAgent.agentGivenBack": "ユーザーがタブを戻しました。ページが変わっている可能性があります。操作する前にもう一度確認してください。",
 }

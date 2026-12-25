@@ -358,7 +358,7 @@ fn transport_facts_follow_the_route() {
     assert_eq!(account.dynamic_tools.iter().filter_map(|t| t["name"].as_str()).collect::<Vec<_>>(), [
         "codevalanche_page_publish", "codevalanche_page_guide", "codevalanche_page_check", "codevalanche_page_list", "codevalanche_page_read",
         "codevalanche_page_comments", "codevalanche_page_reply","codevalanche_board_publish","codevalanche_board_read",
-        agents_tools::GUIDE,
+        "codevalanche_react", agents_tools::GUIDE,
     ]);
     assert_eq!(account.thread_config, json!({}));
     let TransportFacts::Codex(key) = sources.transport(&ctx, &scope, &Reservation::new("codex", "openai", "gpt-5.5")).unwrap() else {
@@ -453,6 +453,32 @@ fn an_observed_identity_reaches_its_own_store() {
         .unwrap();
     assert_eq!(*codex.recorded.lock().unwrap(), vec!["thread-1"]);
     assert_eq!(*claude.recorded.lock().unwrap(), vec!["session-1"]);
+}
+
+/// 23 Dec 2026: Usage & Stats stayed empty after dozens of messages; since
+/// 4 Nov nothing wrote the ledger it reads.
+#[test]
+fn a_finished_answer_is_counted_where_the_usage_page_reads() {
+    let temp = tempfile::tempdir().unwrap();
+    let mut sources = sources(Arc::new(Store::default()), Arc::new(Store::default()));
+    sources.tools = ToolEnv::from_values(&[("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), temp.path().to_str().unwrap().into())].into());
+    let (ctx, scope) = (ctx(temp.path()), scope(temp.path()));
+    let run = request("external_agent.run", json!({"selectedModelId":"gpt"}));
+    let result = ActorResult { identity: None, answer: "done".into(), outcome: actors::ActorOutcome::Completed,
+        usage: Some(json!({"input_tokens":100,"cached_input_tokens":60,"output_tokens":7})), context: None };
+    sources.persist_result(&ctx, &scope, &run, &Reservation::new("codex", "codex", "m"), &result, None).unwrap();
+    let folder = temp.path().join("ai-usage-ledger/tenants").join(&scope.tenant_id);
+    let start = std::time::Instant::now();
+    let line = loop {
+        let file = std::fs::read_dir(&folder).ok().and_then(|mut files| files.next()).and_then(Result::ok);
+        if let Some(text) = file.and_then(|file| std::fs::read_to_string(file.path()).ok()).filter(|text| text.ends_with('\n')) {
+            break serde_json::from_str::<Value>(&text).unwrap();
+        }
+        assert!(start.elapsed() < std::time::Duration::from_secs(10), "no line was written");
+        std::thread::yield_now();
+    };
+    assert_eq!((&line["provider"], &line["modelId"], &line["totalTokens"]), (&json!("codex"), &json!("gpt"), &json!(107)));
+    assert_eq!((&line["context"]["runId"], &line["userId"]), (&json!(run.run_id), &json!(scope.actor_id)));
 }
 
 /// Audit 7 Nov 2026: Node's `createCodevalancheEmbeddedBrowserHost` lived as
@@ -728,7 +754,7 @@ fn claude_account_sessions_resume_across_a_refreshed_login_only_for_the_same_acc
 /// A gateway reservation as `provider_routes::launch` leaves it: the generated
 /// home and the vendor's grant in the launch environment.
 /// A models-owner context with no network and no custody: a gateway run asks neither.
-fn ai_context(profile: &Path) -> codevalanche_ai_connections::Context {
+pub(in crate::native_composition) fn ai_context(profile: &Path) -> codevalanche_ai_connections::Context {
     use codevalanche_ai_connections::{HttpRequest, HttpResponse, HttpTransport, SecretCustody, TransportError};
     struct Offline;
     impl HttpTransport for Offline {
@@ -752,6 +778,10 @@ fn ai_context(profile: &Path) -> codevalanche_ai_connections::Context {
 }
 
 fn gateway_reservation(harness: &str, driver: &str, model: &str, profile: &Path) -> Reservation {
+    try_gateway_reservation(harness, driver, model, profile).unwrap()
+}
+
+fn try_gateway_reservation(harness: &str, driver: &str, model: &str, profile: &Path) -> AgentResult<Reservation> {
     let mut raw = BTreeMap::new();
     raw.insert("CODEVALANCHE_DESKTOP_USER_DATA_DIR".to_owned(), profile.to_string_lossy().into_owned());
     let gateway = gateways::gateway(driver).unwrap();
@@ -760,12 +790,11 @@ fn gateway_reservation(harness: &str, driver: &str, model: &str, profile: &Path)
     let environment = provider_routes::launch::environment(
         provider_routes::launch::route_of(harness, driver).unwrap(),
         &provider_routes::launch::LaunchInput { ctx: &ai_context(profile), raw_env: &raw, choice: &choice, workspace_id: "ws", conversation_id: "conversation", run_id: "run", request: &serde_json::Value::Null, projects: None, starter: std::sync::Arc::new(provider_routes::engine::AdoptOnly), cancelled: &|| false, connections: std::sync::Arc::new(codevalanche_ai_connections::connections_runtime::RuntimeAuthority::new()), notice: None, cache_authority: None },
-    )
-    .unwrap()
+    )?
     .0;
     let mut reservation = Reservation::new(harness, driver, model);
     reservation.environment = environment;
-    reservation
+    Ok(reservation)
 }
 
 #[test]
@@ -797,7 +826,7 @@ fn gateway_secrets_are_the_vendor_key_only() {
     let temp = tempfile::tempdir().unwrap();
     let sources = sources(Arc::default(), Arc::default());
     let ctx = ctx(temp.path());
-    for (harness, driver) in [("codex", "grok"), ("codex", "meta"), ("claude-code", "zai")] {
+    for (harness, driver) in [("codex", "grok"), ("claude-code", "zai")] {
         assert_eq!(
             sources.known_secrets(&ctx, &gateway_reservation(harness, driver, "m", temp.path())).unwrap(),
             vec!["vendor-key-fixture"],
@@ -825,9 +854,9 @@ fn codex_gateway_threads_are_scoped_to_the_vendor_home() {
     let written = std::fs::read_to_string(profile.join("codex-threads.json")).unwrap();
     assert!(written.contains("\"grok\"") && written.contains("codexHomeId"), "{written}");
     assert!(!written.contains("vendor-key-fixture"));
-    // Another vendor on the same conversation is another home and thread.
-    let other = gateway_reservation("codex", "meta", "grok-4", &profile);
-    assert!(matches!(store.read(&ctx, &scope, &other).unwrap(), Continuity::Fresh));
+    // A vendor that only speaks the retired Chat API never reaches Codex, so it has no home or thread.
+    let refused = try_gateway_reservation("codex", "meta", "grok-4", &profile).err().expect("refused before the start");
+    assert_eq!(refused.code, "model_choice_not_offered");
 }
 
 #[test]
@@ -1189,7 +1218,8 @@ fn zcode_reservation(workspace: &Path, model: &'static str, session: Option<&str
             reason: None,
         },
         key: "synthetic-zcode-key".into(),
-        model_id: model,
+        model_id: model.to_owned(),
+        extra: None,
         reasoning_level: Ok("disabled"),
         mode: None,
         home: workspace.join("home"),
@@ -1555,6 +1585,8 @@ fn an_opencode_turn_is_planned_from_the_admitted_run_and_resumes_its_own_session
 // The default-run plan cases (moved here to keep the plans file under its line cap).
 #[path = "agents_owners_plans_default_tests.rs"]
 mod default_tests;
+#[path = "agents_owners_plans_start_material_tests.rs"]
+mod start_material_tests;
 
 #[test]
 fn codex_plan_reads_one_environment_and_rechecks_authority_before_the_probe() {

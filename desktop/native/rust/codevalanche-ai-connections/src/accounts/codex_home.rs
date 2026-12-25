@@ -16,7 +16,8 @@ use std::{
     collections::{BTreeMap, HashMap},
     fs,
     path::{Component, Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
 };
 
 pub const OWN_HOME_SEGMENTS: [&str; 2] = ["providers", "codex-subscription"];
@@ -221,8 +222,10 @@ pub fn separated(ctx: &Context) -> bool {
 /// `codex/history-separation` body after `ok`.
 pub fn state(ctx: &Context) -> (bool, bool, bool) {
     let shared_chosen = shared_chosen(ctx);
-    let own_sign_in = own_sign_in(ctx);
-    (shared_chosen, own_sign_in, own_sign_in && !shared_chosen)
+    // The setup row asks whether another login is needed. A different
+    // usable account already answers that, without authorizing a switch.
+    let signed_in = !is_qa_profile(ctx) && sign_in(own_home(ctx).as_deref()).usable;
+    (shared_chosen, signed_in, signed_in && !shared_chosen && own_sign_in(ctx))
 }
 
 /// The source that admitted a run using a different session of the same account.
@@ -351,13 +354,16 @@ pub fn retire_legacy_sandbox_links(root: &Path, home: &Path) {
 /// Codex on Unix gives itself per-process aliases (`apply_patch`,
 /// `codex-linux-sandbox`, ...): symlinks to its own executable under
 /// `<CODEX_HOME>/tmp/arg0/codex-arg0*/`, made at every start and swept by the
-/// next. They are Codex's scratch, never credentials or settings, so a scan of
-/// the home checks that `tmp/arg0` is a real directory and does not descend
-/// into it. Without this, the first `codex login` or run on Linux made its home
-/// "invalid" for every later sign-in and run. Windows makes no such links.
+/// next. Codex 0.179.0 names the folder after the system (`tmp/arg0-linux`).
+/// They are Codex's scratch, never credentials or settings, so a scan of the
+/// home checks that the folder is a real directory and does not descend into
+/// it. Without this, the first `codex login` or run on Linux made its home
+/// "invalid" for every later sign-in and run. Windows gets `.bat` files there,
+/// no links.
 #[cfg(unix)]
 pub(super) fn is_codex_alias_scratch(home: &Path, directory: &Path) -> bool {
-    directory == home.join("tmp").join("arg0")
+    let aliases = home.join("tmp");
+    directory == aliases.join("arg0") || directory == aliases.join(format!("arg0-{}", std::env::consts::OS))
 }
 #[cfg(not(unix))]
 pub(super) fn is_codex_alias_scratch(_home: &Path, _directory: &Path) -> bool {
@@ -619,6 +625,10 @@ mod s4_probe_test;
 #[path = "codex_home_arg0_test.rs"]
 mod arg0_test;
 
+#[cfg(all(test, unix, feature = "connections"))]
+#[path = "codex_renew_test.rs"]
+mod renew_test;
+
 /// A generated home can retain the elevated mode selected by native setup.
 #[cfg(windows)]
 pub fn config_selects_elevated_sandbox(config: &Path) -> bool {
@@ -690,8 +700,6 @@ pub fn write_home_for_account(
     source: &Path,
     matches_account: impl Fn(&str) -> bool,
 ) -> Result<PathBuf, &'static str> {
-    use super::profiles::{self, Provider};
-
     let root = lexical(&ctx.user_data);
     let mut unavailable = SIGN_IN_REQUIRED;
     let mut usable = |home: &Path| {
@@ -709,22 +717,97 @@ pub fn write_home_for_account(
             }
         }
     };
-    let source = lexical(source);
-    if usable(&source) {
-        return Ok(source);
-    }
-    let own = super::process::codex_subscription_home(ctx);
-    if usable(&own) {
-        return Ok(own);
-    }
-    profiles::list(ctx, Provider::Codex)
-        .into_iter()
-        .filter_map(|profile| {
+    app_homes(ctx, source).find(|home| usable(home)).ok_or(unavailable)
+}
+
+/// Where a run may sign in, in order: the source, the app's own home, the saved
+/// accounts. The source can be a home outside the app; the caller checks.
+fn app_homes<'a>(ctx: &'a Context, source: &Path) -> impl Iterator<Item = PathBuf> + 'a {
+    use super::profiles::{self, Provider};
+
+    let saved = move || {
+        profiles::list(ctx, Provider::Codex).into_iter().filter_map(move |profile| {
             let id = profile["profileId"].as_str()?;
             Some(Provider::Codex.root(ctx).join(id))
         })
-        .find(|home| usable(home))
-        .ok_or(unavailable)
+    };
+    let own = move || super::process::codex_subscription_home(ctx);
+    std::iter::once(lexical(source))
+        .chain(std::iter::once_with(own))
+        .chain(std::iter::once_with(saved).flatten())
+}
+
+/// How long the official Codex may take to renew a sign-in when a run starts.
+const RENEWAL_TIME: Duration = Duration::from_secs(30);
+/// A renewal that failed is not asked again for the same file this soon.
+const RENEWAL_PAUSE: Duration = Duration::from_secs(30);
+
+/// [`write_home_for_account`] for a run about to start. When the account's only
+/// app-owned sign-in has expired but can be renewed, the official Codex renews
+/// it in that home first (`codevalancheDesktopCodexCliSubscriptionRefresh.ts`).
+/// The file Codex leaves decides; no token is read or written here.
+pub fn run_home_for_account(
+    ctx: &Context,
+    source: &Path,
+    matches_account: impl Fn(&str) -> bool,
+) -> Result<PathBuf, &'static str> {
+    let current = write_home_for_account(ctx, source, &matches_account);
+    if current != Err(SIGN_IN_REQUIRED) {
+        return current;
+    }
+    let root = lexical(&ctx.user_data);
+    let deadline = Instant::now() + RENEWAL_TIME;
+    for home in app_homes(ctx, source) {
+        let expired = !is_copied_run_home(&root, &home)
+            && sign_in(Some(&home)).account_id.as_deref().is_some_and(&matches_account)
+            && super::profiles::codex_permission_error(&home).is_none()
+            && validate_run_home(&root, &home).is_ok();
+        if expired {
+            renew(ctx, &home, deadline);
+            if ready_account(&home).as_deref().is_some_and(&matches_account) {
+                return write_home_for_account(ctx, &home, &matches_account);
+            }
+        }
+    }
+    current
+}
+
+/// Asks the official Codex once per home at a time: two renewals of one
+/// sign-in would spend its refresh token twice.
+fn renew(ctx: &Context, home: &Path, deadline: Instant) {
+    type Attempt = Arc<Mutex<Option<(String, Instant)>>>;
+    static ATTEMPTS: Mutex<BTreeMap<PathBuf, Attempt>> = Mutex::new(BTreeMap::new());
+    let attempt = ATTEMPTS
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .entry(comparable_path(home))
+        .or_default()
+        .clone();
+    let mut failed = attempt.lock().unwrap_or_else(|p| p.into_inner());
+    if ready_account(home).is_some() {
+        return;
+    }
+    let file = home.join("auth.json");
+    let before = super::claude::fingerprint(&file).unwrap_or_default();
+    if failed.as_ref().is_some_and(|(auth, at)| *auth == before && at.elapsed() < RENEWAL_PAUSE) {
+        return;
+    }
+    let left = deadline.saturating_duration_since(Instant::now()).as_millis() as u64;
+    if left == 0 {
+        return;
+    }
+    let Some(executable) = super::process::owned_executable(ctx, super::profiles::Provider::Codex) else { return };
+    let _ = crate::codex_metadata::request(
+        ctx,
+        &executable.path,
+        home,
+        "account/read",
+        serde_json::json!({"refreshToken": true}),
+        left,
+    );
+    *failed = ready_account(home)
+        .is_none()
+        .then(|| (super::claude::fingerprint(&file).unwrap_or_default(), Instant::now()));
 }
 
 /// The account a home's sign-in runs as when it is current (`ready`), read

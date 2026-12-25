@@ -199,7 +199,7 @@ impl MissionsStore {
                 .optional()?
                 .ok_or_else(|| MissionsError::not_found("missions_question_not_found", "There is no such question."))?;
             if row.state != QuestionState::Open {
-                return Err(MissionsError::conflict("missions_question_already_answered", "This question was already answered."));
+                return Err(MissionsError::conflict("missions_question_already_answered", "This question was already answered.").with_current(row.as_json()));
             }
             let (state, chosen) = match answer {
                 Answer::Option(index) if index < row.options.len() => ("answered", Some(index as i64)),
@@ -340,14 +340,14 @@ impl Missions {
             "ownerQuestions": open,
             "checkRequests": self.check_requests_json(workspace_id),
             "routineProposals": self.routine_proposals_json(workspace_id),
+            "startPlan": self.plan_view(workspace_id).unwrap_or(Value::Null),
         })
     }
 
     /// D1's `checkRequests` (`[{id, command, cwd, proposedProtectedPaths,
-    /// agentId, atMs}]`). Empty until D1 is integrated: D1 returns its open
-    /// requests here.
-    fn check_requests_json(&self, _workspace_id: &str) -> Value {
-        Value::Array(vec![])
+    /// agentId, atMs}]`), as the Overview lists them.
+    fn check_requests_json(&self, workspace_id: &str) -> Value {
+        Value::Array(self.store.project(workspace_id).ok().flatten().map(|p| p.settings.check_requests).unwrap_or_default())
     }
 
     /// I3's `routineProposals` (`[{requestId, title, prompt, schedule, state,
@@ -412,7 +412,7 @@ impl Missions {
 /// A wake's heading when an owner's answer goes first: the coordinator's
 /// own conversation (there is no agent to name).
 pub(crate) fn heading(item: &crate::model::InboxItem, coordinator_conversation_id: &str) -> Option<(String, String)> {
-    item.kind.starts_with(KIND_PREFIX).then(|| ("the owner's decision".to_owned(), coordinator_conversation_id.to_owned()))
+    (item.kind.starts_with(KIND_PREFIX) || item.kind.starts_with(crate::plan::KIND_PREFIX) || item.kind.starts_with(crate::takeover::KIND_PREFIX)).then(|| ("the owner's decision".to_owned(), coordinator_conversation_id.to_owned()))
 }
 
 /// A fault after this question's answer and its event were written, before commit.

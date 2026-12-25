@@ -214,11 +214,8 @@ impl BlobStore {
             FsError::from_io(&error, Some(diagnostic), "could not stat the open file to capture")
         })?;
         if !before.is_file() {
-            return Err(FsError::new(
-                FsErrorCode::WrongKind,
-                "expected a regular open file to capture",
-            )
-            .with_path(diagnostic));
+            return Err(FsError::new(FsErrorCode::WrongKind, "expected a regular open file to capture")
+                .with_path(diagnostic));
         }
         limits.check_file_bytes(before.len())?;
         file.rewind().map_err(|error| {
@@ -226,6 +223,7 @@ impl BlobStore {
         })?;
         let digest = stream_hashed(file, None, limits, diagnostic)?;
         check_open_file_unchanged(file, &before, diagnostic)?;
+        let _alone = crate::turn_tree::files::one_writer(&digest);
         let target = self.blob_path_unchecked(&digest);
         if is_regular_file(&target) {
             let actual = hash_file(&target, limits)?;
@@ -508,8 +506,8 @@ impl BlobStore {
     /// collector never is — but it is idempotent and safe to re-run.
     ///
     /// Two things are deliberately survivable rather than fatal. A retained
-    /// blob larger than `max_file_bytes` is kept *unverified*, because prune
-    /// will not delete a pre-image it was not permitted to read. And a file it
+    /// blob larger than `max_file_bytes`, or that cannot be read now, is kept
+    /// *unverified*: prune will not delete a pre-image it could not read. And a file it
     /// cannot delete — on Windows, a staging file another process is writing
     /// this instant — is left alone and simply not counted; the next prune
     /// collects it.
@@ -549,15 +547,15 @@ impl BlobStore {
                         continue;
                     }
                     Ok(false) => report.corrupt.push(digest.clone()),
-                    // Too large to hash under this envelope. Not grounds for
-                    // deleting somebody's only copy of their old file.
-                    Err(error) if error.code == FsErrorCode::LimitExceeded => {
+                    // Already gone: another prune, or the same one re-run.
+                    Err(error) if error.code == FsErrorCode::NotFound => continue,
+                    // Too large to hash under this envelope, or unreadable now.
+                    // Not grounds for deleting somebody's only copy of their old
+                    // file, nor for refusing the save that asked for this prune.
+                    Err(_) => {
                         report.kept += 1;
                         continue;
                     }
-                    // Already gone: another prune, or the same one re-run.
-                    Err(error) if error.code == FsErrorCode::NotFound => continue,
-                    Err(error) => return Err(error),
                 }
             }
             if let Ok(true) = remove_file_idempotent(&path) {
@@ -788,12 +786,12 @@ mod tests {
 
     /// Scratch space that removes itself even when the test fails, so a red run
     /// does not leave the machine dirtier than it found it.
-    struct Scratch {
+    pub(super) struct Scratch {
         path: PathBuf,
     }
 
     impl Scratch {
-        fn new(name: &str) -> Self {
+        pub(super) fn new(name: &str) -> Self {
             let unique = TEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
                 "codevalanche-fs-journal-blobs-{name}-{}-{unique}",
@@ -815,19 +813,19 @@ mod tests {
         }
     }
 
-    fn open_store(scratch: &Scratch) -> BlobStore {
+    pub(super) fn open_store(scratch: &Scratch) -> BlobStore {
         BlobStore::open(&scratch.join("blobs")).expect("open store")
     }
 
-    fn payload(len: usize) -> Vec<u8> {
+    pub(super) fn payload(len: usize) -> Vec<u8> {
         (0..len).map(|index| (index % 251) as u8).collect()
     }
 
-    fn keep_set(digests: &[&str]) -> BTreeSet<String> {
+    pub(super) fn keep_set(digests: &[&str]) -> BTreeSet<String> {
         digests.iter().map(|digest| (*digest).to_owned()).collect()
     }
 
-    fn blob_file(store: &BlobStore, digest: &str) -> PathBuf {
+    pub(super) fn blob_file(store: &BlobStore, digest: &str) -> PathBuf {
         store.root().join(&digest[..2]).join(&digest[2..])
     }
 
@@ -1299,22 +1297,6 @@ mod tests {
     }
 
     #[test]
-    fn prune_keeps_a_blob_it_is_not_allowed_to_verify() {
-        let scratch = Scratch::new("prune-unverifiable");
-        let store = open_store(&scratch);
-        let big = payload(FsLimits::TINY.max_file_bytes as usize + 1);
-        let digest = store.put_bytes(&big, &FsLimits::DEFAULT).expect("put");
-
-        let mut stingy = FsLimits::TINY;
-        stingy.max_walk_entries = FsLimits::DEFAULT.max_walk_entries;
-        let report = store.prune(&keep_set(&[&digest]), &stingy).expect("prune");
-
-        assert_eq!(report.kept, 1);
-        assert_eq!(report.removed, 0);
-        assert!(store.has(&digest), "prune deleted a pre-image it was not allowed to read");
-    }
-
-    #[test]
     fn size_bytes_totals_every_stored_byte() {
         let scratch = Scratch::new("size");
         let store = open_store(&scratch);
@@ -1505,3 +1487,6 @@ mod tests {
         assert!(second.has(&digest));
     }
 }
+#[cfg(test)]
+#[path = "blobs_unread_tests.rs"]
+mod unread_tests;

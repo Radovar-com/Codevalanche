@@ -1,0 +1,477 @@
+{
+ "an agent of an agent that succeeded": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":null,\"message\":{\"id\":\"m-A\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"A\",\"input\":{\"description\":\"inspect A\",\"prompt\":\"work A\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":\"A\",\"message\":{\"id\":\"m-B\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"B\",\"input\":{\"description\":\"inspect B\",\"prompt\":\"work B\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":\"A\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"B\",\"content\":\"B complete\",\"is_error\":false}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":null,\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"A\",\"content\":\"A complete\",\"is_error\":false}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": "work B",
+    "report": "B complete"
+   },
+   "A": {
+    "status": "finished",
+    "prompt": "work A",
+    "report": "A complete"
+   }
+  }
+ },
+ "an agent of an agent that failed": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":null,\"message\":{\"id\":\"m-A\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"A\",\"input\":{\"description\":\"inspect A\",\"prompt\":\"work A\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":\"A\",\"message\":{\"id\":\"m-B\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"B\",\"input\":{\"description\":\"inspect B\",\"prompt\":\"work B\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":\"A\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"B\",\"content\":\"B error\",\"is_error\":true}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":null,\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"A\",\"content\":\"A complete\",\"is_error\":false}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "failed",
+    "prompt": "work B",
+    "report": "B error"
+   },
+   "A": {
+    "status": "finished",
+    "prompt": "work A",
+    "report": "A complete"
+   }
+  }
+ },
+ "an agent of an agent that never reported was stopped": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":null,\"message\":{\"id\":\"m-A\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"A\",\"input\":{\"description\":\"inspect A\",\"prompt\":\"work A\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":\"A\",\"message\":{\"id\":\"m-B\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"B\",\"input\":{\"description\":\"inspect B\",\"prompt\":\"work B\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "stopped",
+    "prompt": "work B",
+    "report": null
+   },
+   "A": {
+    "status": "stopped",
+    "prompt": "work A",
+    "report": null
+   }
+  }
+ },
+ "two agents of an agent keep their own results": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":null,\"message\":{\"id\":\"m-A\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"A\",\"input\":{\"description\":\"inspect A\",\"prompt\":\"work A\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":\"A\",\"message\":{\"id\":\"m-B-C\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"B\",\"input\":{\"description\":\"inspect B\",\"prompt\":\"work B\"}},{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"C\",\"input\":{\"description\":\"inspect C\",\"prompt\":\"work C\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":\"A\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"C\",\"content\":\"C error\",\"is_error\":true}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":\"A\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"B\",\"content\":\"B complete\",\"is_error\":false}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":null,\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"A\",\"content\":\"A complete\",\"is_error\":false}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": "work B",
+    "report": "B complete"
+   },
+   "C": {
+    "status": "failed",
+    "prompt": "work C",
+    "report": "C error"
+   }
+  }
+ },
+ "a result after its parent ended, and again": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":null,\"message\":{\"id\":\"m-A\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"A\",\"input\":{\"description\":\"inspect A\",\"prompt\":\"work A\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":\"A\",\"message\":{\"id\":\"m-B\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"B\",\"input\":{\"description\":\"inspect B\",\"prompt\":\"work B\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":null,\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"A\",\"content\":\"A complete\",\"is_error\":false}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":\"A\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"B\",\"content\":\"B complete\",\"is_error\":false}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":\"A\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"B\",\"content\":\"B complete\",\"is_error\":false}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": "work B",
+    "report": "B complete"
+   },
+   "A": {
+    "status": "finished",
+    "prompt": "work A",
+    "report": "A complete"
+   }
+  }
+ },
+ "a result named by another agent is not taken": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":null,\"message\":{\"id\":\"m-A-D\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"A\",\"input\":{\"description\":\"inspect A\",\"prompt\":\"work A\"}},{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"D\",\"input\":{\"description\":\"inspect D\",\"prompt\":\"work D\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"assistant\",\"parent_tool_use_id\":\"A\",\"message\":{\"id\":\"m-B\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Agent\",\"id\":\"B\",\"input\":{\"description\":\"inspect B\",\"prompt\":\"work B\"}}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"type\":\"user\",\"parent_tool_use_id\":\"D\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"B\",\"content\":\"not mine\",\"is_error\":false}]}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "stopped",
+    "prompt": "work B",
+    "report": null
+   }
+  }
+ }
+}

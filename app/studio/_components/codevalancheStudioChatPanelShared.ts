@@ -4,6 +4,7 @@
 // import cycles.
 
 import type { StudioChatQueuedPromptDelivery } from "../_state/studioReducer"
+import { codevalancheWorkspaceNameFromFolder } from "../../../lib/codevalanche/workspace/workspaceFolderName.ts"
 
 import {
   PLATFORM_FOCUS_RING_CLASS,
@@ -57,9 +58,5 @@ export type CodevalancheStudioChatModelNotice = {
 }
 
 export function formatComposerWorkspaceNameFromPath(path: string) {
-  return path
-    .split(/[\\/]+/)
-    .filter(Boolean)
-    .pop()
-    ?.trim() || "New Codevalanche project"
+  return codevalancheWorkspaceNameFromFolder(path) || "New Codevalanche project"
 }

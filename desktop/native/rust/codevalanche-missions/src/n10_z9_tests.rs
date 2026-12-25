@@ -197,7 +197,7 @@ impl Ports for Crashy {
     fn owner_messages(&self, project: &Project, limit: usize) -> MissionsResult<Vec<OwnerSaid>> {
         self.fake.owner_messages(project, limit)
     }
-    fn memory_text(&self, project: &Project, file: &str) -> Option<String> {
+    fn memory_text(&self, project: &Project, file: &str) -> MissionsResult<Option<String>> {
         self.fake.memory_text(project, file)
     }
     fn changed(&self, project: &Project) {
@@ -212,8 +212,8 @@ impl Ports for Crashy {
     fn read_conversation(&self, project: &Project, conversation_id: &str, limit: usize) -> MissionsResult<Vec<ChatRow>> {
         self.fake.read_conversation(project, conversation_id, limit)
     }
-    fn pending_request(&self, project: &Project, agent: &Agent) -> Option<Value> {
-        self.fake.pending_request(project, agent)
+    fn pending_requests(&self, project: &Project, agent: &Agent) -> Option<Vec<Value>> {
+        self.fake.pending_requests(project, agent)
     }
     fn owner_queued(&self, project: &Project) -> bool {
         self.fake.owner_queued(project)

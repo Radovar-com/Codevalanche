@@ -404,6 +404,64 @@ fn visible_read_conversation_list_revision_matches_only_the_complete_preimage() 
 }
 
 #[test]
+fn project_read_matches_the_activity_seen_before_each_new_reply() {
+    // Timeline: the first assistant message is observed, another answer
+    // arrives either before or after PATCH, then a fresh context reads disk.
+    for (timing, same_run) in [("before", false), ("before", true), ("after", false), ("none", false)] {
+        let (_root, mut ctx) = fixture();
+        let services = Services::new();
+        let wid = project(&ctx);
+        let list = format!("/api/codevalanche/workspaces/{wid}/conversations");
+        let chat = conversations::create(&ctx, &wid, &json!({"title":"Unread"})).unwrap();
+        let cid = chat["id"].as_str().unwrap();
+        let mutation = format!("{list}/{cid}");
+        let read = |ctx: &Context| {
+            let query = BTreeMap::from([("archived".into(), "include".into())]);
+            let response = direct(ctx, &services, &list, "GET", "", &query);
+            assert_eq!(response.status, 200);
+            let payload: Value = serde_json::from_slice(&response.body).unwrap();
+            payload["conversations"].as_array().unwrap().iter().find(|row| row["id"] == cid).unwrap().clone()
+        };
+        let add = |ctx: &Context, name: &str, role: &str| {
+            let mut message = json!({"id":name,"role":role,"title":"Fixture","body":name,"createdAt":ctx.projects.now});
+            if same_run {
+                message["runId"] = json!("same-run");
+            }
+            let response = direct(ctx, &services, &format!("{mutation}/messages"), "POST",
+                &json!({"messages":[message]}).to_string(), &BTreeMap::new());
+            assert_eq!(response.status, 201);
+        };
+        add(&ctx, "first", if same_run { "user" } else { "assistant" });
+        let seen = read(&ctx);
+        assert!(seen["readAt"].is_null() && seen["lastActivityId"].is_string());
+        ctx.projects.now = "2026-10-29T12:00:01.000Z".into();
+        if timing == "before" {
+            add(&ctx, "answer", "assistant");
+            let current = read(&ctx);
+            assert_eq!(current["lastActivityId"] == seen["lastActivityId"], same_run);
+            assert_ne!(current["lastActivityOrder"], seen["lastActivityOrder"]);
+        }
+        ctx.projects.now = "2026-10-29T12:00:02.000Z".into();
+        let body = json!({"read":true,"readActivity":{"id":seen["lastActivityId"],"order":seen["lastActivityOrder"]}});
+        let answer = direct(&ctx, &services, &mutation, "PATCH", &body.to_string(), &BTreeMap::new());
+        assert_eq!(answer.status, 200);
+        ctx.projects.now = "2026-10-29T12:00:03.000Z".into();
+        if timing == "after" {
+            add(&ctx, "answer", "assistant");
+        }
+        let reopened = Context::new(ctx.projects.clone());
+        let latest = read(&reopened);
+        let stored = conversations::get(&reopened, &wid, cid).unwrap().unwrap();
+        assert_eq!(latest["readAt"], stored["readAt"]);
+        assert_eq!(latest["readAt"].is_null(), timing != "none");
+        let unread = codevalanche_projects::notifications::project_unread(
+            &json!({"id":wid,"name":"Fixture"}), &[stored],
+        ).unwrap();
+        assert_eq!(unread.as_array().unwrap().len(), usize::from(timing != "none"));
+    }
+}
+
+#[test]
 fn visible_read_slice_reuses_after_read_mark_until_any_transcript_source_moves() {
     const REVISION: &str = "x-codevalanche-transcript-source-revision";
     const PROBES: &str = "x-codevalanche-transcript-source-probes";
@@ -536,6 +594,64 @@ fn visible_read_slice_reuses_after_read_mark_until_any_transcript_source_moves()
     std::fs::write(canonical.ledger_file, b"{corrupt}\n").unwrap();
     let bad_ledger = slice(&ctx, Some(&fresh_token));
     assert_ne!(serde_json::from_slice::<Value>(&bad_ledger.body).unwrap()["unchanged"], true);
+}
+
+#[test]
+fn goal_draft_retries_share_the_creation_key_but_not_just_the_title() {
+    let (_root, ctx) = fixture();
+    let services = Services::new();
+    let wid = project(&ctx);
+    let path = format!("/api/codevalanche/workspaces/{wid}/conversations");
+    let title = "Same title";
+    let create = |key: &str| {
+        let body = json!({"title":title,"idempotencyKey":key});
+        let response = direct(&ctx, &services, &path, "POST", &body.to_string(), &BTreeMap::new());
+        assert_eq!(response.status, 201);
+        serde_json::from_slice::<Value>(&response.body).unwrap()["conversation"]["id"]
+            .as_str().unwrap().to_owned()
+    };
+    let id = create("first-visit");
+    assert_eq!(create("first-visit"), id);
+    let post = direct(
+        &ctx, &services, &format!("{path}/{id}/goals"), "POST",
+        r#"{"action":"set_goal","objective":"Same title"}"#, &BTreeMap::new(),
+    );
+    assert_eq!(post.status, 201);
+    assert_eq!(create("first-visit"), id);
+    let other = create("second-visit");
+    assert_ne!(other, id);
+    let next = Context::new(ctx.projects.clone());
+    let rows = conversations::list(&next, &wid, "all").unwrap();
+    assert_eq!(rows.iter().filter(|row| row["title"] == title).count(), 2);
+    assert_eq!(goals::list(&next, &wid, &id, true).unwrap()["activeGoal"]["objective"], title);
+    assert!(goals::list(&next, &wid, &other, true).unwrap()["activeGoal"].is_null());
+}
+
+#[test]
+fn full_goal_ledger_reports_a_specific_conflict_through_the_native_route() {
+    let (_root, ctx) = fixture();
+    let services = Services::new();
+    let wid = project(&ctx);
+    let add = |cid: &str| direct(
+        &ctx, &services, &format!("/api/codevalanche/workspaces/{wid}/conversations/{cid}/goals"),
+        "POST", r#"{"action":"set_goal","objective":"New"}"#, &BTreeMap::new(),
+    );
+    let response = add("first");
+    assert_eq!(response.status, 201);
+    let template = serde_json::from_slice::<Value>(&response.body).unwrap()["goal"].clone();
+    let rows: Vec<_> = (0..500).map(|i| {
+        let mut row = template.clone();
+        row["id"] = json!(format!("goal_{i}"));
+        row["conversationId"] = json!(format!("thread-{i}"));
+        row
+    }).collect();
+    let file = ctx.creator_root(&wid, "workspace.read").unwrap().join("conversation-goals.json");
+    let before = serde_json::to_vec(&json!({"workspaceId":wid,"goals":rows})).unwrap();
+    std::fs::write(&file, &before).unwrap();
+    let result = add("another");
+    assert_eq!(result.status, 409);
+    assert_eq!(serde_json::from_slice::<Value>(&result.body).unwrap()["error"], "goal_capacity_reached");
+    assert_eq!(std::fs::read(file).unwrap(), before);
 }
 
 #[test]
@@ -682,6 +798,22 @@ fn native_crud_messages_context_goals_projection_and_reservations_keep_real_byte
         serde_json::from_slice::<Value>(&response.body).unwrap()["activeGoal"]["objective"],
         "Finish fixture"
     );
+    let goal_path = format!("{base}/conversations/{cid}/goals");
+    let reviewed = serde_json::from_slice::<Value>(&response.body).unwrap()["activeGoal"].clone();
+    let update = json!({"action":"set_goal","objective":"Already saved",
+        "goalId":reviewed["id"],"expectedControlRevision":reviewed["controlRevision"]});
+    let save_goal = |body: &Value| direct(&ctx, &services, &goal_path, "POST", &body.to_string(), &empty);
+    let response = save_goal(&update);
+    assert_eq!(response.status, 201);
+    let updated = serde_json::from_slice::<Value>(&response.body).unwrap()["goal"].clone();
+    assert_eq!(updated["objective"], "Already saved");
+    assert_eq!(updated["controlRevision"], 2);
+    for stale in [update, json!({"action":"set_goal","objective":"Legacy edit"})] {
+        let response = save_goal(&stale);
+        assert_eq!(response.status, 409);
+        assert_eq!(serde_json::from_slice::<Value>(&response.body).unwrap()["error"], "goal_control_conflict");
+    }
+
     let response = direct(
         &ctx,
         &services,
@@ -999,6 +1131,21 @@ fn remaining_read_routes_page_flags_search_and_handoff_use_real_sources() {
     let value: Value = serde_json::from_slice(&response.body).unwrap();
     assert_eq!(value["totalMatches"], 1);
     assert_eq!(value["results"].as_array().unwrap().len(), 1);
+    direct(
+        &ctx,
+        &services,
+        &format!("{base}/conversations/{cid}/messages"),
+        "POST",
+        r#"{"messages":[{"id":"second-message","role":"user","title":"Input","body":"needle again","createdAt":"2026-10-29T12:00:01.000Z"}]}"#,
+        &BTreeMap::new(),
+    );
+    for (group, count) in [("", 2), ("conversation", 1)] {
+        let query = BTreeMap::from([("q".into(), "needle".into()), ("group".into(), group.into())]);
+        let response = direct(&ctx, &services, &format!("{base}/conversations/search"), "GET", "", &query);
+        let value: Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!(value["totalMatches"], count, "{group}");
+        assert_eq!(value["results"][0]["messageId"], "second-message", "{group}");
+    }
     services.paging_enabled = false;
     let response = direct(
         &ctx,
@@ -1137,6 +1284,17 @@ fn conversation_model_preference_is_stored_kept_and_inherited() {
     assert_eq!(body["conversation"]["modelPreference"], Value::Null);
     assert_eq!(body["conversation"]["modelId"], "codex:gpt-5");
 
+    // A chat archived with its project says so, until it comes back.
+    let path = format!("/conversations/{exact_id}");
+    let (status, body) = send("PATCH", &path, r#"{"archived":true,"archivedWithProject":true}"#);
+    assert_eq!(status, 200, "{body}");
+    assert!(body["conversation"]["archivedWithProject"].is_string(), "{body}");
+    let (status, body) = send("PATCH", &path, r#"{"archived":true,"archivedWithProject":"yes"}"#);
+    assert_eq!(status, 400, "{body}");
+    let (status, body) = send("PATCH", &path, r#"{"archived":false}"#);
+    assert_eq!(status, 200, "{body}");
+    assert!(body["conversation"].get("archivedWithProject").is_none(), "{body}");
+
     // Refusals, as the TS routes answer them.
     let (status, body) = send(
         "PATCH",
@@ -1250,6 +1408,35 @@ fn conversation_model_preference_is_stored_kept_and_inherited() {
     let (status, body) = send("POST", &format!("/conversations/{branch_id}/fork"), "{}");
     assert_eq!(status, 201, "{body}");
     assert_eq!(body["conversation"]["modelPreference"], Value::Null);
+}
+
+/// V14: the exported file is a copy to keep or give away, so it holds no key
+/// that was written in the conversation; the conversation itself is unchanged.
+#[test]
+fn conversation_transfer_exports_no_key() {
+    let (_temp, ctx) = fixture();
+    let source = project(&ctx);
+    let services = Services::new();
+    let secret = "aB3xQ9mK2pL7vR4t".repeat(5);
+    let (vendor, named) = (format!("{}{secret}", "xai-"), format!("MY_API_KEY={secret}"));
+    let conversation = conversations::create(&ctx, &source, &json!({"title":format!("Use {vendor}")})).unwrap();
+    let id = conversation["id"].as_str().unwrap();
+    let messages = json!([
+        {"id":"first","conversationId":id,"role":"user","title":"Prompt","body":format!("Use {vendor} to deploy"),"createdAt":"2026-10-29T12:01:00.000Z"},
+        {"id":"second","conversationId":id,"role":"assistant","title":"Answer","body":format!("Saved {named}\nand token = getToken()"),"createdAt":"2026-10-29T12:02:00.000Z"}
+    ]);
+    messages::append_raw(&ctx, &source, id, &messages.to_string(), messages::AppendAuthority::Import).unwrap();
+    let exported = direct(&ctx, &services, &format!("/api/codevalanche/workspaces/{source}/conversations/{id}/export"), "GET", "", &BTreeMap::new());
+    assert_eq!(exported.status, 200, "{exported:?}");
+    let file = String::from_utf8(exported.body).unwrap();
+    assert!(!file.contains(&secret[..8]), "{file}");
+    assert!(file.contains(" to deploy") && file.contains("Saved MY_API_KEY=") && file.contains("and token = getToken()"), "{file}");
+    // Its checksum is of what it holds, so it is imported as any other.
+    let destination = project(&ctx);
+    let preview = direct(&ctx, &services, &format!("/api/codevalanche/workspaces/{destination}/conversations/transfer/preview"), "POST", &file, &BTreeMap::new());
+    assert_eq!(preview.status, 200, "{preview:?}");
+    let kept = messages::list(&ctx, &source, id).unwrap();
+    assert!(kept[0].body.to_utf8_lossy().contains(&vendor) && kept[1].body.to_utf8_lossy().contains(&named));
 }
 
 #[test]

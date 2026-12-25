@@ -1,9 +1,9 @@
 use codevalanche_projects::{files, registry, ProjectsContext};
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, fs, path::PathBuf};
+use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
 fn fixture() -> (tempfile::TempDir, ProjectsContext, Value) {
     let base =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools/test-profiles");
+        Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
     fs::create_dir_all(&base).unwrap();
     let t = tempfile::tempdir_in(base).unwrap();
     let c = ProjectsContext {

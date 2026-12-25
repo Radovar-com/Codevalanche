@@ -2,6 +2,7 @@ import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatP
 import { resolveCodevalancheStudioComposerNoModelNotice } from "./codevalancheStudioComposerFirstRun"
 import { resolveCodevalancheStudioModelSelection } from "./codevalancheStudioResolvedModelSelection"
 import { CODEVALANCHE_CHAT_MODEL_AUTO_ID } from "./codevalancheChatModelPolicy"
+import { listAgentChatConfiguredPickerRows } from "./containers/agentChatNativeDefaultSelection.ts"
 import type { CodevalancheStudioComposerModelReason } from "./codevalancheStudioComposerModelReadiness"
 import { hasCurrentCodevalancheStudioNativePermission } from "./codevalancheStudioComposerSubmitGate"
 
@@ -14,8 +15,10 @@ import { hasCurrentCodevalancheStudioNativePermission } from "./codevalancheStud
 export function resolveCodevalancheStudioPanelNoModelNotice(input: Pick<
   CodevalancheStudioChatPanelProps,
   "selectedChatModel" | "selectedChatModelId" | "readOnlyReason" | "chatModelsStatus" | "chatModelsLoadFailed" | "orderedChatModelOptions" | "providerConnections"
+  | "selectedChatRunModelChoice" | "configuredConnectionInventory"
 >): "connect" | null {
-  const hasSelectedModel = Boolean(input.selectedChatModel?.id ?? input.selectedChatModelId)
+  // "Automatic" of a connected account is a selection with no model id.
+  const hasSelectedModel = Boolean(input.selectedChatModel?.id ?? input.selectedChatModelId) || Boolean(input.selectedChatRunModelChoice)
   return resolveCodevalancheStudioComposerNoModelNotice({
     readOnly: Boolean(input.readOnlyReason),
     // Only a list the host actually answered can say "nothing is connected";
@@ -28,7 +31,9 @@ export function resolveCodevalancheStudioPanelNoModelNotice(input: Pick<
     hasSelectedModel,
     // "Auto" picks among the others; with none of them able to run it is not
     // a model of its own, and counting it hid this notice on every first run.
-    anyRunnable: hasSelectedModel || (input.orderedChatModelOptions ?? []).some((option) =>
+    // The rows of an account added inside the app are offered from the
+    // configured connections, not from this list: they are connected too.
+    anyRunnable: hasSelectedModel || listAgentChatConfiguredPickerRows(input.configuredConnectionInventory).length > 0 || (input.orderedChatModelOptions ?? []).some((option) =>
       option.id !== CODEVALANCHE_CHAT_MODEL_AUTO_ID && resolveCodevalancheStudioModelSelection({
         requestedModelId: option.id,
         options: [option],

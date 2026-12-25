@@ -1,4 +1,8 @@
-import { readExactSerializableRecord } from "./host-contract/readExactSerializableRecord.ts"
+import {
+  isExactSerializableArray,
+  readExactSerializableItems,
+  readExactSerializableRecord,
+} from "./host-contract/readExactSerializableRecord.ts"
 
 import { CODEVALANCHE_DESKTOP_HOST_ACCOUNT_AUTH_CUTOVER_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostAccountAuthSchemas.ts"
 import { CODEVALANCHE_DESKTOP_HOST_APP_SHELL_CUTOVER_SCHEMA_IDS } from "./host-contract/codevalancheDesktopHostAppShellSchemas.ts"
@@ -241,6 +245,7 @@ const CODEVALANCHE_DESKTOP_HOST_CAPABILITY_DEFINITIONS = [
   ["userBrowser.navigateTab", "command", "write"],
   ["userBrowser.onUserBrowserEvent", "subscription", "event_subscription"],
   ["userBrowser.setTabBounds", "command", "write"],
+  ["userBrowser.setTabCutouts", "command", "write"],
   ["userBrowser.setTabVisibility", "command", "write"],
   ["userBrowser.traverseHistory", "command", "write"],
   ["voiceSynthesis.listVoices", "command", "read"],
@@ -433,35 +438,6 @@ function readSerializableRecordEntries(value: unknown): readonly (readonly [stri
   }
 }
 
-function isExactSerializableArray(
-  value: unknown,
-  acceptsEntry: (entry: unknown) => boolean,
-): value is readonly unknown[] {
-  if (!Array.isArray(value)) return false
-  try {
-    if (Object.getPrototypeOf(value) !== Array.prototype) return false
-    const keys = Reflect.ownKeys(value)
-    if (
-      keys.length !== value.length + 1
-      || keys[value.length] !== "length"
-      || keys.slice(0, -1).some((key, index) => key !== String(index))
-    ) return false
-    const descriptors = Object.getOwnPropertyDescriptors(value)
-    for (let index = 0; index < value.length; index += 1) {
-      const descriptor = descriptors[String(index)]
-      if (
-        !descriptor
-        || descriptor.enumerable !== true
-        || !("value" in descriptor)
-        || !acceptsEntry(descriptor.value)
-      ) return false
-    }
-    return true
-  } catch {
-    return false
-  }
-}
-
 const CODEVALANCHE_DESKTOP_MENU_KEYMAP_MODIFIER_ORDER = [
   "mod",
   "ctrl",
@@ -500,13 +476,13 @@ const CODEVALANCHE_DESKTOP_MENU_KEYMAP_NAMED_KEYS: ReadonlySet<string> = new Set
 const CODEVALANCHE_DESKTOP_MENU_KEYMAP_FUNCTION_KEY_PATTERN = /^F([1-9]|1\d|2[0-4])$/
 const CODEVALANCHE_DESKTOP_MENU_KEYMAP_ROW_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/
 
-function isCodevalancheDesktopMenuKeymapChord(value: unknown): value is CodevalancheDesktopMenuKeymapChord {
+function readCodevalancheDesktopMenuKeymapChord(value: unknown): CodevalancheDesktopMenuKeymapChord | null {
   const record = readExactSerializableRecord(value, ["modifiers", "key"])
-  return typeof record?.key === "string"
-    && isExactSerializableArray(
-      record.modifiers,
-      (modifier) => typeof modifier === "string" && CODEVALANCHE_DESKTOP_MENU_KEYMAP_MODIFIERS.has(modifier),
-    )
+  if (typeof record?.key !== "string") return null
+  const modifiers = readExactSerializableItems(record.modifiers)
+  if (!modifiers || !modifiers.every((item): item is CodevalancheDesktopMenuKeymapModifier =>
+    typeof item === "string" && CODEVALANCHE_DESKTOP_MENU_KEYMAP_MODIFIERS.has(item))) return null
+  return { key: record.key, modifiers }
 }
 
 function isCodevalancheDesktopMenuKeymapCondition(
@@ -521,23 +497,24 @@ function isCodevalancheDesktopMenuKeymapCondition(
 function isCodevalancheDesktopMenuKeymapBinding(value: unknown): value is CodevalancheDesktopMenuKeymapBinding {
   const record = readExactSerializableRecord(value, ["chord", "condition"])
   if (!record) return false
-  return (record.chord === null || isCodevalancheDesktopMenuKeymapChord(record.chord))
+  return (record.chord === null || readCodevalancheDesktopMenuKeymapChord(record.chord) !== null)
     && (record.condition === null || isCodevalancheDesktopMenuKeymapCondition(record.condition))
 }
 
 function isCanonicalCodevalancheDesktopMenuKeymapChord(value: unknown): value is CodevalancheDesktopMenuKeymapChord {
-  if (!isCodevalancheDesktopMenuKeymapChord(value)) return false
-  const modifiers = value.modifiers
+  const chord = readCodevalancheDesktopMenuKeymapChord(value)
+  if (!chord) return false
+  const { key, modifiers } = chord
   const canonicalModifiers = CODEVALANCHE_DESKTOP_MENU_KEYMAP_MODIFIER_ORDER.filter((modifier) =>
     Array.prototype.includes.call(modifiers, modifier))
   if (
     modifiers.length !== canonicalModifiers.length
     || modifiers.some((modifier, index) => modifier !== canonicalModifiers[index])
   ) return false
-  const functionKey = CODEVALANCHE_DESKTOP_MENU_KEYMAP_FUNCTION_KEY_PATTERN.test(value.key)
-  const canonicalKey = CODEVALANCHE_DESKTOP_MENU_KEYMAP_NAMED_KEYS.has(value.key)
+  const functionKey = CODEVALANCHE_DESKTOP_MENU_KEYMAP_FUNCTION_KEY_PATTERN.test(key)
+  const canonicalKey = CODEVALANCHE_DESKTOP_MENU_KEYMAP_NAMED_KEYS.has(key)
     || functionKey
-    || (value.key.length === 1 && value.key === value.key.toUpperCase())
+    || (key.length === 1 && key === key.toUpperCase())
   return canonicalKey && (modifiers.length > 0 || functionKey)
 }
 

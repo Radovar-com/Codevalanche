@@ -58,7 +58,7 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
 import { spawn, type ChildProcess } from "node:child_process"
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import http from "node:http"
 import { createServer } from "node:net"
 import path from "node:path"
@@ -699,19 +699,20 @@ test("the auth token is drawn from the OS CSPRNG — pinned at the SOURCE, and t
   // statistically indistinguishable from randomness, so no black-box output
   // test can discriminate the two sources. The discriminating fact is WHICH
   // primitive produces the bytes, so that is what this test reads.
-  const hostSource = readFileSync(
-    path.join(rustWorkspaceDir, "codevalanche-engine-host", "src", "main.rs"),
-    "utf8",
-  )
+  const sources = path.join(rustWorkspaceDir, "codevalanche-engine-host", "src")
+  const hostSource = [
+    path.join(sources, "main.rs"),
+    ...readdirSync(path.join(sources, "main")).filter(name => name.endsWith(".rs")).map(name => path.join(sources, "main", name)),
+  ].map(file => readFileSync(file, "utf8")).join("\n")
   // The old primitive is GONE: reintroducing a RandomState/build_hasher token
   // derivation turns this red.
   assert.ok(
     !hostSource.includes("RandomState"),
-    "main.rs must not touch RandomState — the hasher-derived token was the pinned-out defect",
+    "the host must not touch RandomState — the hasher-derived token was the pinned-out defect",
   )
   assert.ok(
     !hostSource.includes("build_hasher"),
-    "main.rs must not derive secrets through a hash builder",
+    "the host must not derive secrets through a hash builder",
   )
   // The real source is present: CNG's BCryptGenRandom, reached through the one
   // randomness door `os_random_bytes`, which `random_token` must use.

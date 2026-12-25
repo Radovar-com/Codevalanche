@@ -651,7 +651,7 @@ impl Accounts {
         };
         let context = AccountContext {
             source: claims.get("source").and_then(Value::as_str).unwrap_or("").to_owned(),
-            user_id: claims.get("userId").and_then(Value::as_str).unwrap_or("").to_owned(),
+            user_id: super::local_profile::account_subject(&claims).unwrap_or("").to_owned(),
             session_id: claims.get("idpSessionId").and_then(Value::as_str).unwrap_or("").to_owned(),
         };
         let provider = CustodyAccounts {

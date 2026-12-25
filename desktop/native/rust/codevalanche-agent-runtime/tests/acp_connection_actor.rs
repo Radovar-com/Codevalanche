@@ -593,5 +593,105 @@ fn the_deepseek_harness_reads_the_tools_server_an_acp_agent_is_given() {
     assert!(specs[0].env.get("CODEVALANCHE_PERMISSION_TOKEN").is_some_and(|t| t.len() >= 32));
 }
 
+#[test]
+fn the_kept_answer_has_the_code_as_written_and_no_key() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let tmp = support::temporary();
+    let user_data = profile(tmp.path());
+    let (runner, _, release) = support::runner();
+    release.send(true).unwrap();
+    let sink = Arc::new(support::Sink::default());
+    let mut resources = support::resources(tmp.path(), runner, sink.clone());
+    resources.model = Arc::new(Probe { inner: resources.model.clone(), executable: probe_path(), env: BTreeMap::new() });
+    let workspace = tmp.path().join("workspace");
+    std::fs::create_dir_all(&workspace).unwrap();
+    let code = "\nconst api_key = process.env.API_KEY;\nconst token = await getToken();\n";
+    let key = ["Qx7", "vB2", "nLk9"].concat();
+    let actor = actors::acp_connection::spawn(resources, AcpConnectionRun { project_full_access: false, helper: support::helper(),
+        admitted: admitted(&user_data, &workspace), prompt: format!("{code}API_KEY={key} && npm start\nAuthorization: Bearer {key}\n"),
+        run_id: "run-1".into(), client_version: "9.9.9".into(), resume: None, mcp: None, plugin_servers: json!({}) }, 4);
+    let done = actor.completion.recv_timeout(Duration::from_secs(15)).unwrap();
+    let ran = Ran { done, sink, frames: vec![] };
+    assert_eq!(ran.done.failure, None);
+    let kept = ran.result().answer;
+    assert!(kept.contains(code), "{kept}");
+    assert!(kept.contains("API_KEY=[REDACTED] && npm start"), "{kept}");
+    assert!(!kept.contains(&key), "{kept}");
+}
+
+/// The chunks go to the journal as they come, so a key cut between two of them
+/// is hidden there too, and the shown text ends as the kept answer.
+#[test]
+fn a_key_cut_between_two_chunks_is_not_written_down() {
+    let key = ["Qx7", "vB2", "nLk9"].concat();
+    let (start, end) = key.split_at(5);
+    let chunks = json!(["Run `const token = await getToken();`\nAPI_", format!("KEY={start}"), format!("{end} && npm start\nuse gh"), format!("p_{key}{start}"), format!("{end} then stop")]);
+    let ran = run(Setup { env: vec![("FN3_ACP_CHUNKS".into(), chunks.to_string())], ..Setup::default() });
+    assert_eq!(ran.done.failure, None);
+    let written = format!("{:?}", ran.sink.0.lock().unwrap());
+    assert!(!written.contains(start) && !written.contains(end), "{written}");
+    assert_eq!(ran.answer_deltas(), ran.result().answer);
+    assert_eq!(ran.answer_deltas(), "Run `const token = await getToken();`\nAPI_KEY=[REDACTED] && npm start\nuse [REDACTED] then stop");
+}
+
 #[path = "support/stop_trace.rs"]
 mod stop_trace;
+
+#[test]
+fn cancelled_prompt_allows_the_next_acp_answer() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let tmp = support::temporary();
+    let root = tmp.path();
+    let user_data = profile(root);
+    let log = root.join("frames.log");
+    let resources_for = |sink: Arc<support::Sink>| {
+        let (runner, _, release) = support::runner();
+        release.send(true).unwrap();
+        let mut resources = support::resources(root, runner, sink.clone());
+        resources.sink = Arc::new(OwnedSink(sink));
+        let env = BTreeMap::from([("FN3_FIXTURE_LOG".to_owned(), log.to_string_lossy().into_owned())]);
+        resources.model = Arc::new(Probe { inner: resources.model.clone(), executable: probe_path(), env });
+        resources
+    };
+    let completed = |sink: &support::Sink| sink.1.lock().unwrap().iter().any(|r| matches!(r.outcome, actors::ActorOutcome::Completed));
+    let workspace = root.join("workspace");
+    std::fs::create_dir_all(&workspace).unwrap();
+    let first = Arc::new(support::Sink::default());
+    let actor = actors::acp_connection::spawn(resources_for(first.clone()), AcpConnectionRun { project_full_access: false,
+        helper: support::helper(), admitted: admitted(&user_data, &workspace), prompt: "hello".into(), run_id: "run-1".into(),
+        client_version: "9.9.9".into(), resume: None, mcp: None, plugin_servers: json!({}),
+    }, 4);
+    support::wait_until(|| actor.handle.is_retained() && completed(&first));
+    let mut answers = vec![first.1.lock().unwrap().last().unwrap().answer.clone()];
+    for turn in 2..=3 {
+        let sink = Arc::new(support::Sink::default());
+        let handoff = actors::TurnHandoff { resources: resources_for(sink.clone()), authority: Box::new(Transfer),
+            prompt: json!({"prompt": if turn == 2 { "pause for cancellation" } else { "next 3" }, "runId": format!("run-{turn}")}),
+            mcp: None };
+        let reply = actor.handle.submit(actors::ControlCommand::TurnHandoff(Box::new(handoff))).unwrap();
+        let adopted = reply.recv_timeout(Duration::from_secs(6));
+        if adopted != Ok(actors::ControlReply::Accepted) {
+            actor.handle.retire();
+            assert!(actor.completion.recv_timeout(Duration::from_secs(8)).unwrap().closure_confirmed);
+        }
+        assert_eq!(adopted, Ok(actors::ControlReply::Accepted), "handoff after Stop at {turn}");
+        if turn == 2 {
+            support::wait_until(|| std::fs::read_to_string(&log).unwrap_or_default()
+                .contains("pause for cancellation"));
+            assert!(!actor.handle.stop().answered_before_abort);
+            support::wait_until(|| actor.handle.is_retained() && sink.1.lock().unwrap().iter()
+                .any(|r| r.outcome == actors::ActorOutcome::Stopped));
+            continue;
+        }
+        support::wait_until(|| completed(&sink) && actor.handle.is_retained());
+        answers.push(sink.1.lock().unwrap().last().unwrap().answer.clone());
+    }
+    let frames: Vec<Value> = std::fs::read_to_string(&log).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+    let count = |method: &str| frames.iter().filter(|f| f["method"] == method).count();
+    actor.handle.retire();
+    assert!(actor.completion.recv_timeout(Duration::from_secs(8)).expect("inchiderea agentului").closure_confirmed);
+    assert_eq!((count("initialize"), count("session/new"), count("session/prompt")), (1, 1, 3),
+        "acp: B2-stop4: trei mesaje in aceeasi sesiune lasa un singur agent, ca in CLI-ul nativ (regula nativa)");
+    assert_eq!(count("session/cancel"), 1);
+    assert_eq!(answers, vec!["answer:hello", "answer:next 3"]);
+}

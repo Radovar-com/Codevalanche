@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import type { CodevalancheProviderDriverId } from "@/lib/ai/providerIdentity.ts"
 import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/workspaceTypes.ts"
-import { useCodevalancheConversationModelLabel, useCodevalancheStudioSidebarBranch } from "./codevalancheStudioSidebarCardData"
+import { useCodevalancheConversationModelLabel } from "./codevalancheStudioSidebarCardData"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { displayCodevalancheStudioConversationTitle } from "./codevalancheStudioConversationTitleDisplay"
 import { codevalancheStudioReasoningEffortLabel as reasoningEffortLabel } from "./codevalancheStudioReasoningEffortLabel"
@@ -34,13 +34,14 @@ function MetadataRow(input: { icon: typeof Folder; label: string; value: string 
 export function CodevalancheConversationHoverCard(input: {
   conversation: CodevalancheWorkspaceConversationSummary
   workspace: CodevalancheWorkspaceSummary
+  /** Where the card says it works: an agent's own copy, or the checkout's branch. */
+  branch: string | null
   modelDriverId: CodevalancheProviderDriverId | null
   updatedLabel: string
   updatedTitle: string
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
-  const branch = useCodevalancheStudioSidebarBranch({ workspace: open ? input.workspace : null })
   const title = displayCodevalancheStudioConversationTitle(input.conversation.title)
   const selectedModelLabel = useCodevalancheConversationModelLabel(input.conversation.modelId, input.conversation.modelPreference?.modelChoice.connectionId)
   const effortLabel = input.conversation.reasoningEffort
@@ -74,7 +75,7 @@ export function CodevalancheConversationHoverCard(input: {
         </div>
         <div className="space-y-0.5 border-t border-[var(--cv-border-subtle)] pt-1">
           <MetadataRow icon={Folder} label={studioT("studio.remaining.project")} value={input.workspace.name} />
-          {branch ? <MetadataRow icon={GitBranch} label={studioT("studio.remaining.branch")} value={branch} /> : null}
+          {input.branch ? <MetadataRow icon={GitBranch} label={studioT("studio.remaining.branch")} value={input.branch} /> : null}
           {selectedModelLabel ? (
             <div
               role="group"

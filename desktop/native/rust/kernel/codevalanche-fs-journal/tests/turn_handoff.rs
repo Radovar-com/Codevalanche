@@ -81,8 +81,8 @@ fn same_run_handoff_preserves_earliest_before_state() {
     store.undo("same", 4).unwrap();
     assert_eq!(fs::read(f.root.join("document")).unwrap(), b"original");
 }
-#[test]
-#[ignore = "subprocess worker invoked by handoff crash campaign"]
+/// The child half of the handoff crash campaign: the campaign test re-runs
+/// itself in a new process with `CV_HANDOFF_ROOT` set, and that copy runs this.
 fn handoff_crash_worker() {
     let root = PathBuf::from(std::env::var_os("CV_HANDOFF_ROOT").unwrap());
     let state = PathBuf::from(std::env::var_os("CV_HANDOFF_STATE").unwrap());
@@ -100,6 +100,9 @@ fn handoff_crash_worker() {
 }
 #[test]
 fn crash_at_each_handoff_publication_recovers_both_manifests_from_one_boundary() {
+    if std::env::var_os("CV_HANDOFF_ROOT").is_some() {
+        return handoff_crash_worker();
+    }
     for stop in 1..=4 {
         let f = Fixture::new();
         fs::write(f.root.join("document"), b"original").unwrap();
@@ -111,7 +114,7 @@ fn crash_at_each_handoff_publication_recovers_both_manifests_from_one_boundary()
         #[cfg(not(target_os = "linux"))]
         let exe = std::env::current_exe().unwrap();
         let result = Command::new(exe)
-            .args(["--exact", "handoff_crash_worker", "--ignored", "--nocapture"])
+            .args(["--exact", "crash_at_each_handoff_publication_recovers_both_manifests_from_one_boundary", "--nocapture"])
             .env("CV_HANDOFF_ROOT", &f.root)
             .env("CV_HANDOFF_STATE", &f.state)
             .env("CV_HANDOFF_STOP", stop.to_string())
@@ -144,8 +147,7 @@ fn autonomous_snapshot_can_be_rekeyed_without_widening_its_before_or_after() {
     s.redo("surfaced-run", 5).unwrap();
     assert_eq!(fs::read(f.root.join("file")).unwrap(), b"after autonomous");
 }
-#[test]
-#[ignore = "subprocess worker invoked by rekey crash campaign"]
+/// The child half of the rekey crash campaign, run the same way.
 fn rekey_crash_worker() {
     let root = PathBuf::from(std::env::var_os("CV_HANDOFF_ROOT").unwrap());
     let state = PathBuf::from(std::env::var_os("CV_HANDOFF_STATE").unwrap());
@@ -163,6 +165,9 @@ fn rekey_crash_worker() {
 }
 #[test]
 fn rekey_crash_recovery_preserves_one_active_snapshot_under_real_run_identity() {
+    if std::env::var_os("CV_HANDOFF_ROOT").is_some() {
+        return rekey_crash_worker();
+    }
     for stop in 1..=4 {
         let f = Fixture::new();
         fs::write(f.root.join("file"), b"before").unwrap();
@@ -174,7 +179,7 @@ fn rekey_crash_recovery_preserves_one_active_snapshot_under_real_run_identity() 
         #[cfg(not(target_os = "linux"))]
         let exe = std::env::current_exe().unwrap();
         let result = Command::new(exe)
-            .args(["--exact", "rekey_crash_worker", "--ignored", "--nocapture"])
+            .args(["--exact", "rekey_crash_recovery_preserves_one_active_snapshot_under_real_run_identity", "--nocapture"])
             .env("CV_HANDOFF_ROOT", &f.root)
             .env("CV_HANDOFF_STATE", &f.state)
             .env("CV_HANDOFF_STOP", stop.to_string())

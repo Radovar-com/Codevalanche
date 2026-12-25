@@ -87,6 +87,20 @@ impl RunsService {
                 }
                 applied(reply)
             } else {
+                // A CLI that takes the pick for its next turn: if a restart
+                // cuts this turn, the one that resumes it is that next turn.
+                // A wider pick waits for the person's own message: the turn
+                // resumes in the mode it was sent with.
+                if base["reason"] == "harness_applies_next_turn" {
+                    let sent = state.logic_view()["toolCalls"].as_array().into_iter().flatten().rev()
+                        .find(|call| call["capabilityId"] == "external_agent.run")
+                        .map(|call| call["input"]["nativePermission"].clone());
+                    let picked = body["permission"].clone();
+                    let next = if crate::runtime::restart_resume::no_wider(sent.as_ref().unwrap_or(&Value::Null), &picked) { Some(picked) } else { sent };
+                    if let (Some(next), Some(ledger)) = (next, crate::actors::parked::process_ledger()) {
+                        let _ = ledger.note_live_permission(id, &next);
+                    }
+                }
                 base
             }
         };
@@ -152,24 +166,7 @@ impl RunsService {
         let status = if accepted {
             200
         } else {
-            let reason = text(&outcome["reason"]);
-            let error = if outcome["status"] == "refused"
-                && [
-                    "run_not_live",
-                    "message_empty",
-                    "message_identity_required",
-                    "message_identity_conflict",
-                    "stdin_closed",
-                    "turn_rejected",
-                ]
-                .contains(&reason)
-            {
-                reason
-            } else if reason == "steer_message_identity_conflict" {
-                "message_identity_conflict"
-            } else {
-                "delivery_indeterminate"
-            };
+            let error = crate::runtime::queued_steer::reported_refusal(&outcome);
             response["error"] = json!(format!("steer_{error}"));
             if matches!(error, "delivery_indeterminate" | "delivery_failed") {
                 503

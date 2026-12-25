@@ -30,7 +30,7 @@ test("read-only incoming catalog cannot apply a first-run account/harness bindin
 test("actual terminal-default effect and voice selection effect do not pick from a read-only catalog", () => {
   const defaults = actualEffect("app/studio/_components/containers/useAgentChatDraftContinuity.ts", "modelId: terminalDefaultChatModelId")
   const voice = actualEffect("app/studio/_components/containers/useAgentChatVoiceModelReport.ts", "onSelectedVoiceModelChange?.")
-  const defaultEffect = new Function("useEffect", "isActiveConversationChatStateCurrent", "chat", "composerDraftRef", "locallyRestoredComposerModelRef", "terminalDefaultChatModelId", "dispatch", "unresolvedAutomaticScope", "activeConversationKey", defaults)
+  const defaultEffect = new Function("useEffect", "isActiveConversationChatStateCurrent", "chat", "composerDraftRef", "locallyRestoredComposerModelRef", "terminalDefaultChatModelId", "dispatch", "unresolvedAutomaticScope", "activeConversationKey", `const mayOpenOnDefaultModel = true;${defaults}`)
   for (const readOnly of [true, false]) {
     const actions: unknown[] = [], voices: unknown[] = []
     defaultEffect((run: () => void) => run(), true, { chatModelsStatus: "live", chatModelOptions: [], selectedChatModelId: "", chatModelsReadOnlyPresentation: readOnly },

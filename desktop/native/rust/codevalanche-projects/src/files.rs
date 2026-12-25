@@ -7,14 +7,19 @@ use std::{
 };
 #[path = "files_agent_authority.rs"]
 pub mod agent_authority;
+#[path = "files_case_rename.rs"]
+mod case_rename;
 #[path = "files_conformance.rs"]
 mod conformance;
 #[path = "files_lease.rs"]
 pub mod lease;
 #[path = "files_owners.rs"]
-mod owners;
+pub(crate) mod owners;
 #[path = "files_templates.rs"]
 mod templates;
+#[path = "files_bytes.rs"]
+mod bytes;
+use bytes::{decode, not_text, required_bytes};
 #[path = "files_tree.rs"]
 pub mod tree;
 #[path = "files_validation.rs"]
@@ -272,12 +277,10 @@ pub fn handle(
                 vec![(path, Some(content.into()), Some(expected.into()))],
                 verified.as_ref().and_then(|r| r["runId"].as_str()),
                 &format!("workspace file save for {raw}"),
-                MutationOptions {
-                    preserve_mixed_utf8: verified.is_none(),
-                    ..MutationOptions::default()
-                },
+                // A reviewed choice is already the whole file.
+                MutationOptions { preserve_mixed_utf8: true, exact: verified.is_some(), ..Default::default() },
             )?;
-            let mut out = json!({"ok":true,"workspace":result["workspace"],"path":raw});
+            let mut out = tree::saved_text::answer(&ctx.root(manifest)?, &result, raw);
             completion(ctx, manifest, verified, &result, &mut out)?;
             Ok(out)
         }
@@ -303,49 +306,6 @@ fn completion(
             verdict.get("reason").cloned().unwrap_or(Value::Null);
     }
     Ok(())
-}
-fn required_bytes(root: &Path, path: &str) -> ProjectsResult<Vec<u8>> {
-    let target = fs::checked_path(root, path, false)?;
-    let metadata = std::fs::metadata(&target).map_err(|e| {
-        if e.kind() == std::io::ErrorKind::NotFound {
-            err(
-                404,
-                "workspace_file_not_found",
-                format!("Workspace file not found: {path}"),
-            )
-        } else {
-            e.into()
-        }
-    })?;
-    if !metadata.is_file() {
-        return Err(err(
-            500,
-            "workspace_file_not_file",
-            format!("Workspace path is not a file: {path}"),
-        ));
-    }
-    Ok(std::fs::read(target)?)
-}
-fn decode(bytes: &[u8], path: &str) -> ProjectsResult<String> {
-    String::from_utf8(bytes.to_vec()).map_err(|_| {
-        err(
-            422,
-            "workspace_file_not_utf8",
-            format!("{} Path: {path}", tree::NOT_UTF8),
-        )
-    })
-}
-fn case_rename_alias(root: &Path, source: &str, target: &str) -> ProjectsResult<bool> {
-    if !cfg!(windows) || source.to_lowercase() != target.to_lowercase() {
-        return Ok(false);
-    }
-    let from = fs::checked_path(root, source, false)?;
-    let to = fs::checked_path(root, target, true)?;
-    if !to.exists() || from.canonicalize()? != to.canonicalize()? {
-        return Ok(false);
-    }
-    let name = to.file_name().unwrap();
-    Ok(!std::fs::read_dir(to.parent().unwrap())?.any(|e| e.is_ok_and(|e| e.file_name() == name)))
 }
 fn operation(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<Value> {
     let op = text(body, "operation")?;
@@ -376,6 +336,7 @@ fn operation(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
     let path = tree::readable(raw)?;
     let root = ctx.root(m)?;
     let bytes = required_bytes(&root, &path)?;
+    let permissions = fs::permissions_for(&root, &path, op != "delete")?;
     if expected.is_some_and(|s| !sha(s)) {
         return Err(ProjectsError::new(
             400,
@@ -415,9 +376,9 @@ fn operation(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
                 ),
             ));
         }
-        let content = decode(&bytes, &path)?;
+        let content = String::from_utf8_lossy(&bytes).into_owned();
         let target_file = fs::checked_path(&root, &target, true)?;
-        let case_rename = op == "rename" && case_rename_alias(&root, &path, &target)?;
+        let case_rename = op == "rename" && case_rename::alias(&root, &path, &target)?;
         if target_file.exists() && !case_rename {
             return Err(err(
                 409,
@@ -452,83 +413,17 @@ fn operation(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
             ),
         )
     };
-    let result = if op == "rename" && case_rename_alias(&root, &path, &target)? {
-        let _guard = mutation_lock();
-        let temporary = format!(
-            "cv-rename-{}-{}",
-            uuid::Uuid::new_v4(),
-            path.rsplit('/').next().unwrap_or("file")
-        );
-        let temporary = path
-            .rsplit_once('/')
-            .map(|(p, _)| format!("{p}/{temporary}"))
-            .unwrap_or(temporary);
-        let first = apply_locked(
-            ctx,
-            m,
-            "file_operation",
-            "user",
-            &summary,
-            vec![
-                (path.clone(), None, Some(tree::hash(&bytes))),
-                (
-                    temporary.clone(),
-                    content.as_str().map(str::to_owned),
-                    Some("absent".into()),
-                ),
-            ],
-            None,
-            &label,
-        )?;
-        let second = apply_locked(
-            ctx,
-            &first["workspace"],
-            "file_operation",
-            "user",
-            &summary,
-            vec![
-                (temporary.clone(), None, Some(tree::hash(&bytes))),
-                (
-                    target.clone(),
-                    content.as_str().map(str::to_owned),
-                    Some("absent".into()),
-                ),
-            ],
-            None,
-            &label,
-        )
-        .map_err(|e| {
-            err(
-                500,
-                "rename_incomplete",
-                format!(
-                    "Rename could not finish. Recover the file at {temporary}. {}",
-                    e.message
-                ),
-            )
-        })?;
-        let mut result = second.clone();
-        result["fileChanges"] = json!([first["fileChanges"][0], second["fileChanges"][1]]);
-        result
+    // A picture, or text in another encoding, moves as bytes: read as text it would lose some.
+    let raw = (op != "delete" && not_text(&bytes)).then_some(bytes.as_slice());
+    let result = if op == "rename" && case_rename::alias(&root, &path, &target)? {
+        case_rename::rename(ctx, m, &path, &target, &bytes, &summary, &label)?
     } else {
-        apply_mutation_labeled(
-            ctx,
-            m,
-            "file_operation",
-            "user",
-            &summary,
-            std::mem::take(&mut edits),
-            None,
-            &label,
-        )
-        .map_err(|e| {
-            if e.code == "workspace_file_conflict" && op == "delete" {
-                conflict(&path, true)
-            } else {
-                e
-            }
-        })?
+        let options = MutationOptions { exact: true, raw, ..MutationOptions::default() };
+        apply_mutation_with_options(ctx, m, "file_operation", "user", &summary, std::mem::take(&mut edits), None, &label, options)
+        .map_err(|e| if e.code == "workspace_file_conflict" && op == "delete" { conflict(&path, true) } else { e })?
     };
+    fs::keep_permissions(&root, &target, permissions)?;
+    let content = if raw.is_some() { Value::Null } else { content };
     let mut out = json!({"ok":true,"operation":op,"workspace":result["workspace"],"path":target,"content":content,"fileChanges":result["fileChanges"],"createdAt":result["createdAt"]});
     completion(ctx, m, verified, &result, &mut out)?;
     Ok(out)
@@ -588,6 +483,7 @@ pub fn apply_mutation(
 /// Compose an explicitly authorized user operation with its domain transition.
 /// Both callbacks and publication run under the canonical mutation mutex.
 /// A commit error retains the exact durable mutation receipt for recovery.
+/// Contents are whole earlier files and are written byte for byte.
 pub fn apply_mutation_serialized(
     ctx: &ProjectsContext,
     m: &Value,
@@ -611,16 +507,13 @@ pub fn apply_mutation_serialized(
     if durability["interruptedMutation"] == true || durability["rustRecovery"]["failed"].as_array().is_some_and(|f|!f.is_empty()) {
         return Err(ProjectsError::new(500,"mutation_recovery_failed","Workspace mutation recovery did not complete."));
     }
-    let _guard=mutation_lock();
+    let _guard=MutationGuard::for_files(ctx,m);
     let current=crate::registry::read_manifest_raw(ctx,m["id"].as_str().unwrap_or(""))?;
     ctx.authorize_workspace(&current,"workspace.edit")?;
     validate()?;
     ctx.authorize_workspace(&current,"workspace.edit")?;
-    let result=apply_locked(ctx,m,source,"user",summary,edits,turn,label)?;
-    if let Err(mut error)=commit(&result) {
-        let mut details=error.details.take().and_then(|v|v.as_object().cloned()).unwrap_or_default();
-        details.insert("durableMutation".into(),result.clone());error.details=Some(Value::Object(details));return Err(error);
-    }
+    let result=apply_locked_authorized(ctx,m,source,"user",summary,edits,turn,label,MutationOptions{keep_receipt:true,exact:true,..Default::default()})?;
+    commit(&result).map_err(|error|lease::with_durable_mutation(error,&result))?;
     Ok(result)
 }
 thread_local! {static ALLOW_EXISTING_CONFORMANCE:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
@@ -648,6 +541,19 @@ pub fn apply_mutation_with_label(
     }
     let _restore = Restore(previous);
     apply_mutation_labeled(ctx, m, source, "user", summary, edits, turn, label)
+}
+/// A user change whose contents are whole files, written byte for byte.
+pub(crate) fn apply_mutation_exact(
+    ctx: &ProjectsContext,
+    m: &Value,
+    source: &str,
+    summary: &str,
+    edits: Vec<(String, Option<String>, Option<String>)>,
+    turn: Option<&str>,
+    label: &str,
+) -> ProjectsResult<Value> {
+    let options = MutationOptions { exact: true, ..MutationOptions::default() };
+    apply_mutation_with_options(ctx, m, source, "user", summary, edits, turn, label, options)
 }
 pub fn mutate(
     ctx: &ProjectsContext,
@@ -723,6 +629,14 @@ fn apply_mutation_authorized(
 struct MutationOptions<'a> {
     authority: Option<&'a dyn NativeAgentMutationAuthority>,
     preserve_mixed_utf8: bool,
+    /// A failure after the files changed carries the receipt of what changed.
+    /// Only for a caller that answers with it: it holds the earlier file contents.
+    keep_receipt: bool,
+    /// The text is the whole file: write its bytes as they are, line endings included.
+    exact: bool,
+    /// The bytes of the written file when it is not text. The text beside them
+    /// only stands in for them, so it is never written or kept for a restore.
+    raw: Option<&'a [u8]>,
 }
 fn apply_mutation_with_options(
     ctx: &ProjectsContext,
@@ -764,9 +678,10 @@ fn apply_mutation_with_options(
             "Workspace mutation recovery did not complete.",
         ));
     }
-    let _guard = mutation_lock();
+    let _guard = MutationGuard::for_files(ctx, m);
     apply_locked_authorized(ctx, m, source, actor, summary, edits, turn, label, options)
 }
+/// Contents are whole files and are written byte for byte.
 fn apply_locked(
     ctx: &ProjectsContext,
     m: &Value,
@@ -776,6 +691,7 @@ fn apply_locked(
     edits: Vec<(String, Option<String>, Option<String>)>,
     turn: Option<&str>,
     label: &str,
+    raw: Option<&[u8]>,
 ) -> ProjectsResult<Value> {
     apply_locked_authorized(
         ctx,
@@ -786,7 +702,7 @@ fn apply_locked(
         edits,
         turn,
         label,
-        MutationOptions::default(),
+        MutationOptions { exact: true, raw, ..MutationOptions::default() },
     )
 }
 fn apply_locked_authorized(
@@ -945,7 +861,7 @@ fn apply_locked_authorized(
             )?;
             agent_authority::ensure_scope(guard.as_ref(), scope)?;
         }
-        lease.finish()?;
+        lease.finish_settled()?;
         let result = json!({"workspace":m,"fileChanges":[],"createdAt":now,"mutationReceipt":null,"preimageReceipt":{"files":[],"mutationReceipt":null}});
         return if let (Some(guard), Some(scope)) = (reservation.as_mut(), scope.as_ref()) {
             agent_authority::commit_with_proof(ctx, scope, guard.as_mut(), result)
@@ -967,7 +883,7 @@ fn apply_locked_authorized(
             }
         }
     }
-    conformance::assert_writes(&root, &normalized, label)?;
+    conformance::assert_allowed(authority.is_some(), &root, &normalized, &previous, label)?;
     if normalized.len() > 512 {
         return Err(ProjectsError::new(
             500,
@@ -991,7 +907,9 @@ fn apply_locked_authorized(
             })
             .unwrap_or(Precondition::Absent);
         fs::checked_path(&root, path, true)?;
-        if let Some(content) = content {
+        if let (Some(_), Some(raw)) = (content, options.raw) {
+            ops.push(FileOp::WriteFile { path: path.into(), content: raw.to_vec(), precondition, create_parents: true });
+        } else if let Some(content) = content {
             use codevalanche_text_core::{
                 encoding::{decode, encode_like, ByteOrderMark, DecodeOptions, Newline},
                 TextLimits,
@@ -1009,7 +927,9 @@ fn apply_locked_authorized(
             };
             let incoming =
                 decode(content.as_bytes(), &DecodeOptions::STRICT, &limits).map_err(failure)?;
-            let bytes = if let Some(before) = before {
+            let bytes = if options.exact {
+                content.clone().into_bytes()
+            } else if let Some(before) = before {
                 let decoded = decode(before, &DecodeOptions::STRICT, &limits).map_err(failure)?;
                 // An explicit mix supplies the line boundaries that normalized editor text lacks.
                 if options.preserve_mixed_utf8
@@ -1066,7 +986,7 @@ fn apply_locked_authorized(
             fs::checked_path(&root, path, true)?;
         }
     }
-    let state = fs::checked_path(&root, ".creator/mutations", true)?;
+    let state = git::exclude::journal_folder(&root)?;
     if state.exists() {
         let limits = FsLimits::default();
         let report = codevalanche_fs_journal::recovery::recover(
@@ -1086,9 +1006,9 @@ fn apply_locked_authorized(
             ));
         }
     }
-    let batch_id = turn
-        .map(str::to_owned)
-        .unwrap_or_else(|| format!("cwm-{now}"));
+    // One id per attempt: recovery refuses a closed id that begins again, and one
+    // turn or instant can write twice. Unique part first, the 64 cut is at the end.
+    let batch_id = format!("cwm-{}-{}", uuid::Uuid::new_v4().simple(), turn.unwrap_or(&now));
     let id = TransactionId::parse(&mutation_transaction_id(&batch_id)).unwrap();
     let receipt = execute(
         TransactionContext {
@@ -1148,30 +1068,41 @@ fn apply_locked_authorized(
         json!({"version":1,"createdAt":now,"runId":turn,"files":receipt_files,"verified":verified});
     let mut workspace = m.clone();
     workspace["updatedAt"] = json!(now);
-    let metadata = ctx.metadata_root(m)?.join(".creator");
-    fs::write_json(&metadata.join("workspace.json"), &workspace)?;
-    record_activity(
-        ctx, &workspace, source, actor, summary, &changes, turn, &now, None,
-    )?;
-    let files = normalized
-        .iter()
-        .zip(&changes)
-        .map(|((_, content, _), change)| {
-            let mut f = change.clone();
-            f["content"] = json!(content);
-            f
-        })
-        .collect();
-    snapshots::record(ctx, &workspace, source, actor, summary, files, turn)?;
-    if workspace["gitInitialized"] == true && workspace["gitManagement"] == "codevalanche" {
-        let paths = normalized.iter().map(|f| f.0.clone()).collect::<Vec<_>>();
-        if let Some(commit) = git::commit_snapshot(&root, summary, &paths)? {
-            workspace["latestCommitSha"] = json!(commit);
-            fs::write_json(&metadata.join("workspace.json"), &workspace)?;
+    let recorded = (|| {
+        let metadata = ctx.metadata_root(m)?.join(".creator");
+        fs::write_json(&metadata.join("workspace.json"), &workspace)?;
+        record_activity(
+            ctx, &workspace, source, actor, summary, &changes, turn, &now, None,
+        )?;
+        let files: Vec<Value> = normalized
+            .iter()
+            .zip(&changes)
+            // Bytes have no restore point, their removal under the old name included:
+            // brought back alone it would delete the file and leave no copy.
+            .filter(|_| options.raw.is_none())
+            .map(|((_, content, _), change)| {
+                let mut f = change.clone();
+                f["content"] = json!(content);
+                f
+            })
+            .collect();
+        if !files.is_empty() {
+            snapshots::record(ctx, &workspace, source, actor, summary, files, turn)?;
         }
-    }
-    lease.finish()?;
+        if workspace["gitInitialized"] == true && workspace["gitManagement"] == "codevalanche" {
+            let paths = normalized.iter().map(|f| f.0.clone()).collect::<Vec<_>>();
+            if let Some(commit) = git::commit_snapshot(&root, summary, &paths)? {
+                workspace["latestCommitSha"] = json!(commit);
+                fs::write_json(&metadata.join("workspace.json"), &workspace)?;
+            }
+        }
+        lease.finish_settled()?;
+        Ok(())
+    })();
     let result = json!({"workspace":workspace,"fileChanges":changes,"createdAt":now,"mutationReceipt":mutation_receipt,"preimageReceipt":{"files":preimage_files,"mutationReceipt":mutation_receipt}});
+    if let Err(error) = recorded {
+        return Err(if options.keep_receipt { lease::with_durable_mutation(error, &result) } else { error });
+    }
     if let (Some(guard), Some(scope)) = (reservation.as_mut(), scope.as_ref()) {
         agent_authority::commit_with_proof(ctx, scope, guard.as_mut(), result)
     } else {

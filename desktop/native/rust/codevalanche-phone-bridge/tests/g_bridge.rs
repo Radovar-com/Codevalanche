@@ -567,3 +567,33 @@ async fn a_resent_command_id_runs_once_and_the_reply_says_it_was_replayed() {
     assert_eq!(engine.commands.lock().unwrap().last().unwrap().1, None);
     runtime.stop().await;
 }
+
+/// Two phones: a busy one does not empty the other one's activity list, and a
+/// log that cannot be read is not an empty list.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_phones_activity_list_is_its_own_last_entries_and_never_empty_because_the_read_failed() {
+    use codevalanche_phone_bridge::compose::{AuditChain, AuditRecord, FileAuditChain};
+    let root = tempfile::tempdir().unwrap();
+    let log = root.path().join("audit-log.jsonl");
+    let audit = Arc::new(FileAuditChain::new(&log));
+    let shared: Arc<dyn AuditChain> = audit.clone();
+    let (runtime, port) = start_bridge_with(root.path(), Arc::new(FakeEngine::default()), |options| options.audit = Some(shared)).await;
+    let phone = pair(&runtime, port).await;
+    let stopped = exchange(port, phone.signed("POST", &format!("/companion/runs/{RUN_ID}/cancel"), "{}")).await;
+    assert_eq!(stopped.status, 200, "{}", stopped.text);
+    for _ in 0..205 {
+        audit.append(AuditRecord { device_id: "dev_other".into(), route_id: "companion-run-start".into(), outcome: "write_relayed".into(), ..AuditRecord::default() }).unwrap();
+    }
+    let read = phone.get("/mirror/audit").await;
+    assert_eq!(read.status, 200, "{}", read.text);
+    assert_eq!(read.json()["chainValid"], true);
+    let routes: Vec<Value> = read.json()["entries"].as_array().unwrap().iter().map(|entry| entry["routeId"].clone()).collect();
+    assert!(routes.contains(&json!("companion-run-cancel")), "its own Stop is listed: {routes:?}");
+    assert!(!routes.contains(&json!("companion-run-start")), "never another device's: {routes:?}");
+
+    std::fs::remove_file(&log).unwrap();
+    std::fs::create_dir(&log).unwrap();
+    let unreadable = phone.get("/mirror/audit").await;
+    assert_eq!((unreadable.status, unreadable.json()["error"].clone()), (503, json!("audit_unreadable")), "{}", unreadable.text);
+    runtime.stop().await;
+}

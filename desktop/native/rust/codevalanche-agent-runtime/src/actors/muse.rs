@@ -8,7 +8,8 @@ use crate::muse::{
     admission::Admitted,
     client::{Client, Context, MspError, Out, TurnResult},
 };
-use codevalanche_agent_process::{redaction, AgentProcess, ProcessEvent};
+use super::dedicated_io::{self, uuid_like};
+use codevalanche_agent_process::{redaction, AgentProcess};
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, VecDeque},
@@ -16,8 +17,6 @@ use std::{
     sync::mpsc,
     time::{Duration, Instant},
 };
-
-const STDERR_TAIL_LINES: usize = 64;
 
 pub struct MuseRun {
     pub project_full_access: bool,
@@ -49,22 +48,6 @@ type Fail = MspError;
 fn fail(code: impl AsRef<str>) -> MspError {
     crate::muse::client::error(code.as_ref(), false)
 }
-
-fn utf16_prefix(value: &str, limit: usize) -> String {
-    let mut count = 0;
-    value
-        .chars()
-        .take_while(|c| {
-            count += c.len_utf16();
-            count <= limit
-        })
-        .collect()
-}
-fn uuid_like() -> String {
-    let bytes: [u8; 16] = rand::random();
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
 
 /// `ownsHome`: the path is absolute and lies inside the connection's profile.
 fn owns_home(home: &std::path::Path, value: &Value) -> bool {
@@ -108,6 +91,7 @@ struct Live<'a> {
     run: &'a MuseRun,
     /// B2-stop4: the run whose turn this is (a later run takes the held CLI).
     resources: ActorResources,
+    checks: super::idle_check::IdleCheck,
     turn: Option<(String, String)>,
     inbox: &'a ActorInbox,
     process: AgentProcess,
@@ -116,7 +100,7 @@ struct Live<'a> {
     responses: HashMap<String, Result<Value, MspError>>,
     prompt: Option<Result<TurnResult, MspError>>,
     selection: Option<Result<Value, MspError>>,
-    pending_text: String,
+    pending_text: super::assistant_delta::Pending,
     /// The client's approval key -> the request it asked about.
     asked: HashMap<u64, Value>,
     /// The card's native request id -> the client's approval key.
@@ -152,13 +136,19 @@ impl<'a> Live<'a> {
         let (Some(prompt), Some(run_id)) = (turn.prompt["prompt"].as_str(), turn.prompt["runId"].as_str()) else {
             return Err(fail("muse_handoff_invalid"));
         };
+        if self.stopped && (!matches!(&self.prompt, Some(Ok(turn))
+            if matches!(turn.terminal["terminal"].as_str(), Some("cancelled" | "completed")))
+            || !self.client.resume_after_stop())
+        {
+            return Err(fail("msp_cancelled"));
+        }
         turn.resources.assert_current().map_err(|e| fail(e.code))?;
         let _guard = turn.authority.transfer().map_err(|e| fail(e.code))?;
         turn.resources.model.assert_current().map_err(|e| fail(e.code))?;
         let _sending = turn.resources.model.hold_prompt().map_err(|e| fail(e.code))?;
         self.turn = Some((prompt.to_owned(), run_id.to_owned()));
         self.prompt = None;
-        self.pending_text.clear();
+        self.pending_text = Default::default();
         self.stopped = false;
         self.cancel_trace = None;
         self.send_prompt()?;
@@ -167,6 +157,7 @@ impl<'a> Live<'a> {
         }
         // Sent: the turn and its Stop are the adopting run's.
         self.resources = turn.resources;
+        self.checks = Default::default();
         self.inbox.adopted();
         Ok(())
     }
@@ -203,7 +194,16 @@ impl<'a> Live<'a> {
 
     /// The client's effects, applied.
     fn apply(&mut self) -> Step {
+        self.apply_out(false)
+    }
+    /// `heard`: they come from what the CLI just said. Then only the words of its
+    /// answer go by the last check; what it asks for, what it is sent, and what the
+    /// next request follows from take a full check first.
+    fn apply_out(&mut self, heard: bool) -> Step {
         for out in self.client.take_out() {
+            if heard && !matches!(out, Out::Text { .. } | Out::Accepted(_) | Out::ItemCompleted(_) | Out::ToolCall(_) | Out::Withdraw(_) | Out::Cancel(_)) {
+                self.checks.now(&self.resources).map_err(fail)?;
+            }
             match out {
                 Out::Response { id, result } => {
                     self.responses.insert(id, result);
@@ -221,8 +221,8 @@ impl<'a> Live<'a> {
                             _ => {}
                         }
                     }
-                    // `cancelled()`: once Muse accepted the cancel the transport ends.
-                    if self.stopped {
+                    // A retained Muse must still deliver turn/completed after acceptance.
+                    if self.stopped && !self.resources.sink.retain_idle_process() {
                         self.client.close("msp_cancelled");
                     }
                 }
@@ -240,7 +240,11 @@ impl<'a> Live<'a> {
                 Out::Text { delta, .. } => self.emit_text(&delta, false)?,
                 Out::Accepted(session) => self.resources.sink.turn_input_accepted(&[&session, &self.run_id()]).map_err(|e| fail(e.code))?,
                 Out::ItemCompleted(item) => self.evidence(&json!({"type": "item/completed", "item": item}))?,
-                Out::ToolCall(item) => self.evidence(&item)?,
+                Out::ToolCall(item) => {
+                    // What was written before the tool is shown before it.
+                    self.emit_text("", true)?;
+                    self.evidence(&item)?
+                }
                 Out::Withdraw(key) => {
                     if let Some(card) = self.cards.iter().find(|(_, k)| **k == key).map(|(c, _)| c.clone()) {
                         self.cards.remove(&card);
@@ -267,6 +271,7 @@ impl<'a> Live<'a> {
 
     fn serve_commands(&mut self) -> Step {
         while let Ok(message) = self.inbox.commands.try_recv() {
+            self.checks.command(&self.resources, &message).map_err(fail)?;
             match message.command {
                 ControlCommand::Respond { id, result, .. } => {
                     self.commit(json!({"kind":"decision","id":id,"result":result}))?;
@@ -292,7 +297,7 @@ impl<'a> Live<'a> {
 
     /// One pass: bytes in, effects applied, timers checked, the person's Stop honoured.
     fn pump(&mut self) -> Step {
-        self.resources.assert_current().map_err(|e| fail(e.code))?;
+        self.checks.open_turn(&self.resources).map_err(fail)?;
         self.serve_commands()?;
         if self.inbox.stop_requested() && !self.stopped {
             self.stopped = true;
@@ -300,30 +305,15 @@ impl<'a> Live<'a> {
             self.apply()?;
         }
         self.client.expire(Instant::now());
-        let direct_exit = self.process.child_exit_code().is_some();
-        match self.process.recv_timeout(Duration::from_millis(if direct_exit { 100 } else { 10 })) {
-            Ok(ProcessEvent::Stdout(bytes)) => self.client.accept(&bytes, Instant::now()),
-            Ok(ProcessEvent::Stderr(bytes)) => {
-                for line in redaction::diagnostic(&String::from_utf8_lossy(&bytes)).lines().filter(|l| !l.trim().is_empty()) {
-                    self.stderr.push_back(utf16_prefix(line, 2000));
-                    if self.stderr.len() > STDERR_TAIL_LINES {
-                        self.stderr.pop_front();
-                    }
-                }
-            }
-            Ok(ProcessEvent::Exit(_)) => {
-                self.exited = true;
-                self.client.close("msp_process_closed");
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {
-                if direct_exit { self.exited = true; self.client.close("msp_process_closed"); }
-            }
-            Err(_) => {
+        match dedicated_io::receive(&mut self.process, &mut self.stderr) {
+            dedicated_io::Read::Output(bytes) => self.client.accept(&bytes, Instant::now()),
+            dedicated_io::Read::Pending => {}
+            dedicated_io::Read::Closed => {
                 self.exited = true;
                 self.client.close("msp_process_closed");
             }
         }
-        self.apply()
+        self.apply_out(true)
     }
 
     /// One call: the line out, the answer in.
@@ -478,10 +468,10 @@ impl<'a> Live<'a> {
         Ok(Some(self.cleanse(&answer)))
     }
 
-    /// The person's Stop during the turn: Muse is asked to cancel, then the transport ends.
+    /// Wait for both turn/completed and any outstanding turn/cancel reply.
     fn finish_stop(&mut self) -> Result<Option<String>, Fail> {
         let end = Instant::now() + self.run.request_timeout.min(Duration::from_secs(5));
-        while Instant::now() < end && !self.client.is_closed() && self.client.has_active_run() {
+        while Instant::now() < end && !self.client.is_closed() && self.client.stop_pending() {
             self.pump()?;
         }
         Ok(None)
@@ -498,21 +488,17 @@ pub fn spawn(resources: ActorResources, config: MuseRun, capacity: usize) -> Run
         let mut latest: Option<ActorResources> = None;
         let turn = (|| -> Result<Option<String>, Fail> {
             resources.assert_current().map_err(|e| fail(e.code))?;
-            let launch = resources.model.launch_material(&[]).map_err(|e| fail(e.code))?.into_launch(config.helper.clone());
             // n10 NATIV / B2-stop3 (native rule, no-kill rule): Stop is the
             // CLI's own abort, never the end of its Job; closing the agent is.
-            let runner = inbox.runner_deferring_stop(resources.runner.clone());
-            let process = super::started(&mut closure, if resources.sink.retain_idle_process() {
-                AgentProcess::spawn_with_helper_runner_retaining_children(launch, runner, resources.setup_gate())
-            } else { AgentProcess::spawn_with_helper_runner(launch, runner, resources.setup_gate()) })
-                .map_err(|e| { super::spawn_failure_diagnostic(resources.sink.as_ref(), "muse", &e); fail("muse_process_failed") })?;
-            // n10 H3.1: the CLI process started.
-            resources.sink.process_started();
+            let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
+                .map_err(|e| fail(e.code))?;
+            let process = cli.start(&resources, "muse", &mut closure).map_err(|_| fail("muse_process_failed"))?;
             let client = Client::new(Context { run_id: config.run_id.clone(), connection_id: admitted.connection_id.clone() })
                 .and_then(|c| c.with_limits(config.request_timeout, None, crate::muse::client::FRAME_LIMIT))?;
             let mut live = Live {
                 run: &config,
                 resources: resources.share(),
+                checks: Default::default(),
                 turn: None,
                 inbox: &inbox,
                 process,
@@ -521,7 +507,7 @@ pub fn spawn(resources: ActorResources, config: MuseRun, capacity: usize) -> Run
                 responses: HashMap::new(),
                 prompt: None,
                 selection: None,
-                pending_text: String::new(),
+                pending_text: Default::default(),
                 asked: HashMap::new(),
                 cards: HashMap::new(),
                 stderr: VecDeque::new(),
@@ -531,6 +517,8 @@ pub fn spawn(resources: ActorResources, config: MuseRun, capacity: usize) -> Run
             };
             let mut driven = live.drive();
             'turns: loop {
+                // However the turn ended, what waited is shown.
+                let _ = live.emit_text("", true);
                 let outcome = match &driven {
                     Ok(Some(value)) => Some((value.clone(), ActorOutcome::Completed)),
                     // The aborted turn ends as stopped; the CLI and what it
@@ -585,6 +573,8 @@ pub fn spawn(resources: ActorResources, config: MuseRun, capacity: usize) -> Run
             latest.as_ref().unwrap_or(&resources).sink.as_ref(),
             inbox.identity(),
             turn.map_err(|error| error.code),
+            // Muse tells no token counts.
+            None,
             closure,
             "muse_process_cleanup_unconfirmed",
         );

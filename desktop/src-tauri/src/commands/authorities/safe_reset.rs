@@ -50,7 +50,7 @@
 //! in a way that looks like a broken binary rather than a broken environment.
 
 use std::collections::BTreeMap;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -62,13 +62,13 @@ pub const PATHS: &[&str] = &["safeReset.apply", "safeReset.preview"];
 
 /// `DEFAULT_HOST_TIMEOUT_MS`.
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
+/// Deleting a long-used profile takes as long as its files: a host stopped
+/// halfway leaves half a reset, so only one that hangs is stopped.
+const APPLY_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 /// `MAXIMUM_HOST_STDOUT_BYTES`.
 const MAX_STDOUT_BYTES: usize = 4 * 1024 * 1024;
 /// `normalizeAbsolutePathList` refuses a longer list outright.
 const MAX_PATH_LIST: usize = 500;
-
-/// The only environment the host receives. Everything else is withheld.
-const HOST_ENV_ALLOW_LIST: &[&str] = &["SystemRoot", "WINDIR", "ComSpec", "PATHEXT", "TEMP", "TMP"];
 
 /// Renderer-visible refusals, matching the `.cjs` IPC handlers exactly.
 const INVALID_SELECTION: &str = "invalid_selected_projects";
@@ -325,20 +325,7 @@ pub fn verify_executable(candidate: &Path) -> Option<PathBuf> {
 
 /// The allow-listed environment, looked up case-insensitively.
 pub fn build_host_env(source: &BTreeMap<String, String>) -> BTreeMap<String, String> {
-    if !cfg!(windows) {
-        return BTreeMap::new();
-    }
-    let mut env = BTreeMap::new();
-    for name in HOST_ENV_ALLOW_LIST {
-        let found = source
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.clone());
-        if let Some(value) = found.filter(|value| !value.is_empty()) {
-            env.insert((*name).to_owned(), value);
-        }
-    }
-    env
+    codevalanche_platform::launch::restricted_host_env(source)
 }
 
 fn refusal(code: &str) -> Value {
@@ -370,31 +357,23 @@ fn is_reset_report(value: &Value) -> bool {
             .all(|key| value.get(*key).is_some_and(Value::is_array))
 }
 
-/// Runs before an apply: stops the sidecar, the PTYs, the mobile bridge and the
-/// automation daemon. A failure here refuses the apply, because deleting state
-/// out from under live processes is how a reset becomes a corruption.
-pub type ShutdownHook = Arc<dyn Fn() -> Result<(), ShutdownRefused> + Send + Sync>;
-/// Runs after a COMPLETED apply. In the product this quits the app.
-pub type AppliedHook = Arc<dyn Fn(&Value) + Send + Sync>;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ShutdownRefused;
-
-pub fn no_shutdown_hook() -> ShutdownHook {
-    Arc::new(|| Ok(()))
-}
-
-pub fn no_applied_hook() -> AppliedHook {
-    Arc::new(|_report: &Value| {})
-}
+mod hooks;
+pub use hooks::{finish_at_start, 
+    close_after_report, no_applied_hook, no_refused_hook, no_shutdown_hook, unless_reset, window_script,
+    AppliedHook, RefusedHook, ShutdownHook, ShutdownRefused,
+};
+#[cfg(all(test, unix))]
+mod close_tests;
 
 pub struct SafeResetConfig {
     /// The staged host, or `None` when there is none — which refuses.
     pub exe_path: Option<PathBuf>,
     pub roots: SafeResetRoots,
     pub timeout: Duration,
+    pub apply_timeout: Duration,
     pub before_apply: ShutdownHook,
     pub on_applied: AppliedHook,
+    pub on_refused: RefusedHook,
 }
 
 impl SafeResetConfig {
@@ -405,17 +384,19 @@ impl SafeResetConfig {
             exe_path: None,
             roots,
             timeout: DEFAULT_TIMEOUT,
+            apply_timeout: APPLY_TIMEOUT,
             before_apply: no_shutdown_hook(),
             on_applied: no_applied_hook(),
+            on_refused: no_refused_hook(),
         }
     }
 }
 
 pub struct SafeResetAuthorityImpl {
     config: SafeResetConfig,
-    /// `mutationTail` in the `.cjs`: applies run one at a time. Two concurrent
-    /// deletes over the same roots is not a race worth having.
+    /// Applies run one at a time: two deletes never share the roots.
     apply_lock: Mutex<()>,
+    shown: hooks::ShownPlan,
 }
 
 impl SafeResetAuthorityImpl {
@@ -423,6 +404,7 @@ impl SafeResetAuthorityImpl {
         Self {
             config,
             apply_lock: Mutex::new(()),
+            shown: hooks::ShownPlan::default(),
         }
     }
 
@@ -447,13 +429,17 @@ impl SafeResetAuthorityImpl {
             if (self.config.before_apply)().is_err() {
                 return refusal(SHUTDOWN_FAILED);
             }
+            let state_root = &self.config.roots.state_root;
+            let journal = hooks::journal_in(state_root);
             let answer = self.run_and_read(&exe, &host_request);
-            if answer["ok"] == json!(true) && answer["report"]["completed"] == json!(true) {
+            if hooks::deleted_something(&answer, journal, hooks::journal_in(state_root)) {
                 (self.config.on_applied)(&answer["report"]);
+            } else {
+                (self.config.on_refused)();
             }
             return answer;
         }
-        self.run_and_read(&exe, &host_request)
+        self.shown.remember(self.run_and_read(&exe, &host_request))
     }
 
     fn run_and_read(&self, exe: &Path, request: &HostRequest) -> Value {
@@ -467,7 +453,7 @@ impl SafeResetAuthorityImpl {
     /// path. Bounded stdout and a hard timeout: an unbounded read from a process
     /// that deletes files is not something to leave open-ended.
     fn run_host(&self, exe: &Path, request: &HostRequest) -> Result<Value, String> {
-        let payload = request.to_wire().to_string();
+        let payload = self.shown.with_folders(request.to_wire()).to_string();
         let env = build_host_env(&std::env::vars().collect());
 
         let mut command = Command::new(exe);
@@ -481,8 +467,7 @@ impl SafeResetAuthorityImpl {
             .map_err(|_| HOST_SPAWN_FAILED.to_owned())?;
 
         let written = child.stdin.take().and_then(|mut stdin| {
-            // Dropping stdin closes it, which is what tells the host the request
-            // is complete — it reads to EOF before it does anything.
+            // Dropping stdin closes it: the host reads to EOF before it does anything.
             stdin.write_all(payload.as_bytes()).ok()
         });
         if written.is_none() {
@@ -496,18 +481,12 @@ impl SafeResetAuthorityImpl {
             let _ = child.wait();
             return Err(HOST_RESPONSE_INVALID.to_owned());
         };
-        let (sender, receiver) = std::sync::mpsc::channel();
-        // Bounded at one byte past the cap so an oversized answer is DETECTED
-        // rather than truncated into something that happens to parse.
-        std::thread::spawn(move || {
-            let mut buffer = Vec::new();
-            let outcome = stdout
-                .take(MAX_STDOUT_BYTES as u64 + 1)
-                .read_to_end(&mut buffer);
-            let _ = sender.send(outcome.map(|_| buffer));
-        });
-
-        let collected = match receiver.recv_timeout(self.config.timeout) {
+        let receiver = crate::commands::host_answer::read_beside(stdout, MAX_STDOUT_BYTES);
+        let timeout = match request.operation {
+            "apply" => self.config.apply_timeout,
+            _ => self.config.timeout,
+        };
+        let collected = match receiver.recv_timeout(timeout) {
             Ok(Ok(buffer)) if buffer.len() <= MAX_STDOUT_BYTES => buffer,
             Ok(Ok(_)) | Ok(Err(_)) => {
                 let _ = child.kill();
@@ -567,7 +546,7 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use tempfile::{tempdir, TempDir};
 
-    fn roots() -> SafeResetRoots {
+    pub(super) fn roots() -> SafeResetRoots {
         SafeResetRoots {
             state_root: PathBuf::from(if cfg!(windows) { "C:\\profile\\state" } else { "/profile/state" }),
             workspace_storage_root: PathBuf::from(if cfg!(windows) { "C:\\profile\\.creator-workspaces" } else { "/profile/.creator-workspaces" }),
@@ -576,7 +555,7 @@ mod tests {
         }
     }
 
-    fn plan_id() -> String {
+    pub(super) fn plan_id() -> String {
         "a".repeat(64)
     }
 
@@ -584,7 +563,7 @@ mod tests {
         json!({ "selectedProjectPaths": [] })
     }
 
-    fn apply_request() -> Value {
+    pub(super) fn apply_request() -> Value {
         json!({ "selectedProjectPaths": [], "confirmedPlanId": plan_id() })
     }
 

@@ -49,6 +49,7 @@ tests/fixtures/fn3-quota-oracle/** -text
 # The provider wire corpus manifest hashes these exact tracked source bytes.
 tests/_fixtures/claude-*-real-frames/*.jsonl text eol=lf
 tests/_fixtures/codex-wire-0.156.1/*.json text eol=lf
+tests/_fixtures/codex-wire-0.179.0/*.json text eol=lf
 tests/fixtures/local-engine-facade/captured/*.json text eol=lf
 scripts/harness-manifest/out/*.json -text
 

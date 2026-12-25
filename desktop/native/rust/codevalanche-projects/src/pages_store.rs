@@ -160,14 +160,28 @@ pub(super) fn summary(root: &Path, project: &str, id: Uuid) -> ProjectsResult<Va
     let kind = kind(&doc)?;
     // The common envelope remains readable without interpreting a future kind's version payload.
     let known = supported(kind);
-    let row = json!({"pageId":id,"projectId":project,"kind":kind,"supported":known,
+    let mut row = json!({"pageId":id,"projectId":project,"kind":kind,"supported":known,
         "title":doc["title"],"latestVersion":doc["latestVersion"],"link":format!("codevalanche://page/{id}"),
-        "createdBy":doc["createdBy"],"createdByRunId":doc["createdByRunId"],"createdAt":doc["createdAt"],
+        "createdBy":doc["createdBy"],"createdByRunId":doc["createdByRunId"],"createdAt":doc["createdAt"],"updatedAt":doc["createdAt"],
         "source":doc["source"],"openThreads":super::threads::open_count(root, id)});
     if known {
-        decode_page(doc, project, id)?;
+        row["updatedAt"] = json!(decode_page(doc, project, id)?.latest()?.at);
+    } else if !row["title"].is_string() || row["latestVersion"].as_u64().is_none_or(|version| version == 0) {
+        return Err(corrupt());
     }
     Ok(row)
+}
+
+/// What the list says of a page it cannot read: the name its file still carries, if it is JSON at all.
+/// None for a folder without a manifest: the page was removed, or its first publication never finished.
+pub(super) fn damaged(root: &Path, id: Uuid) -> Option<Value> {
+    let name = format!("{id}/pagina.json");
+    let on_disk = fs::checked_path(root, &name, false).map_or(true, |file| file.try_exists().unwrap_or(true));
+    let title = load::<Value>(root, &name).ok().flatten().and_then(|doc| {
+        let title = doc["title"].as_str()?;
+        super::boards::label(title, 160).then(|| title.to_owned())
+    });
+    on_disk.then(|| json!({"pageId":id,"title":title,"damaged":true}))
 }
 
 pub(super) fn page_ids(root: &Path) -> ProjectsResult<Vec<Uuid>> {
@@ -220,15 +234,22 @@ pub(super) struct Pending {
 #[cfg(test)]
 thread_local! { pub(super) static STOP_AFTER_HTML: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 
-const JOURNAL: &str = "publication.json";
+pub(super) const JOURNAL: &str = "publication.json";
 
 pub(super) fn commit(root: &Path, project: &str, pending: &Pending) -> ProjectsResult<()> {
     save(root, JOURNAL, pending)?;
     finish(root, project, pending)
 }
 
+/// A newer app's page is told from a damaged one before its fields are read.
+pub(super) fn require_known(page: &Value) -> ProjectsResult<()> {
+    require_supported(kind(page)?)
+}
+
 pub(super) fn repair(root: &Path, project: &str) -> ProjectsResult<()> {
-    if let Some(pending) = load::<Pending>(root, JOURNAL)? {
+    if let Some(pending) = load::<Value>(root, JOURNAL)? {
+        require_known(&pending["page"])?;
+        let pending: Pending = serde_json::from_value(pending)?;
         finish(root, project, &pending)?;
     }
     Ok(())
@@ -238,8 +259,10 @@ fn finish(root: &Path, project: &str, pending: &Pending) -> ProjectsResult<()> {
     let page = &pending.page;
     require_supported(&page.kind)?;
     let name = format!("{}/pagina.json", page.page_id);
+    let mut saved_version = 0;
     if let Some(current) = load::<Value>(root, &name)? {
         require_supported(kind(&current)?)?;
+        saved_version = current["latestVersion"].as_u64().ok_or_else(corrupt)?;
     }
     let version = page.latest()?;
     let valid_key =
@@ -257,8 +280,12 @@ fn finish(root: &Path, project: &str, pending: &Pending) -> ProjectsResult<()> {
     let path = fs::checked_path(root, &relative, true)?;
     match fs::open_verified(&path) {
         Ok(_) => {
-            if super::document(root, &relative)? != pending.html {
-                return Err(corrupt());
+            if fs::read_verified(&path)? != pending.html.as_bytes() {
+                if saved_version >= version.version {
+                    return Err(corrupt());
+                }
+                // Left by an interrupted save whose journal was set aside: no saved version names it.
+                fs::write_atomic(&path, pending.html.as_bytes())?;
             }
         }
         Err(e) if e.status == 404 => fs::write_atomic(&path, pending.html.as_bytes())?,
@@ -284,8 +311,8 @@ fn finish(root: &Path, project: &str, pending: &Pending) -> ProjectsResult<()> {
         }
         let path = fs::checked_path(root, &version_path(page.page_id, number), true)?;
         if path.try_exists()? {
-            let saved = super::document(root, &version_path(page.page_id, number))?;
-            if saved.len() != retired.bytes || tree::hash(saved.as_bytes()) != retired.sha256 {
+            let saved = fs::read_verified(&path)?;
+            if saved.len() != retired.bytes || tree::hash(&saved) != retired.sha256 {
                 return Err(corrupt());
             }
         }

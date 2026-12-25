@@ -115,8 +115,8 @@ test("the separate running-work stream stays read-only and uses the native run s
 
 test("the Studio's daily calls send what the contract describes", async () => {
   const { calls, fetchImpl } = recorder()
-  await approveCodevalancheAgentRun({ runId: RUN, approvalId: "approval_1", scope: "once", batched: false, expectedRequestEventRef: "native-request:r:3", expectedRequestRevision: 3 }, fetchImpl)
-  await rejectCodevalancheAgentRunApproval({ runId: RUN, approvalId: "approval_1", scope: "once", reason: "not now" }, fetchImpl)
+  await approveCodevalancheAgentRun({ runId: RUN, approvalId: "approval_1", scope: "terminal.exec", batched: false, expectedRequestEventRef: "native-request:r:3", expectedRequestRevision: 3 }, fetchImpl)
+  await rejectCodevalancheAgentRunApproval({ runId: RUN, approvalId: "approval_1", scope: "terminal.exec", reason: "not now" }, fetchImpl)
   await answerCodevalancheAgentUserQuestion({ runId: RUN, requestId: "question_1", answers: {} as never }, fetchImpl)
   await answerCodevalancheAgentElicitation({ runId: RUN, requestId: "question_2", elicitation: { action: "decline" } as never }, fetchImpl)
   await sendAgentChatLiveEffort({ runId: RUN, effort: "high", modelChoice: { connectionId: "c", modelId: "m", harnessId: "codex" }, fetchImpl })
@@ -140,6 +140,30 @@ test("the Studio's daily calls send what the contract describes", async () => {
   for (const [index, operationId] of order.entries()) expectCall(calls[index], operationId)
   assert.equal(calls[1].body.grant, "deny")
   assert.equal(calls[6].body.action, "reconcile")
+})
+
+// http_runs_list.rs compares the empty HTTP body byte for byte and checks
+// the validator for both bodies. Exercise the restart decision on those bytes.
+test("the running-work replies distinguish a live run, an empty list and an unreadable list", async () => {
+  const file = new URL("../fixtures/fn3-agent-runtime/runs-list-node.json", import.meta.url)
+  const [active, empty] = JSON.parse(readFileSync(file, "utf8")).answers
+  const route = contract.operations["runs.running"]
+  async function read(body: string) {
+    const calls: string[] = []
+    const result = await readCodevalancheRunsARestartWouldStop({
+      fetchImpl: async (target, init) => {
+        calls.push(`${init?.method ?? "GET"} ${target}`)
+        return new Response(body, { headers: { "content-type": "application/json" } })
+      },
+    })
+    assert.deepEqual(calls, [`${route.method} ${route.path}`])
+    return result
+  }
+  assert.deepEqual(await read(active.body), { known: true, count: 1 })
+  assert.deepEqual(await read(empty.body), { known: true, count: 0 })
+  const { runs, ...rest } = JSON.parse(active.body)
+  assert.deepEqual(await read(JSON.stringify(rest)), { known: false })
+  assert.deepEqual(await read(JSON.stringify({ ...rest, runs: runs[0] })), { known: false })
 })
 
 test("closing a project and reading a run's changes use the contract's routes", async () => {

@@ -64,7 +64,7 @@ pub fn launch_input(model: &dyn ModelReservation) -> AgentResult<LaunchInput> {
     if codevalanche_deepseek_launcher::model_tag(Some(&facts.choice.model_id)).is_none() {
         return Err(engine_only());
     }
-    let env = model.launch_material(&[])?.environment;
+    let env = model.planned_launch(&[])?.environment;
     let (Some(base), Some(token)) = (value(&env, BASE_URL_ENV), value(&env, TOKEN_ENV)) else {
         return Err(engine_unavailable());
     };

@@ -11,7 +11,7 @@ import { startFakeCloud, responsesTurn } from "../nativeRunRepair/fakeCloud.mts"
 import { prepareCodevalancheDesktopPluginLaunchArgs } from "../../../lib/desktop/plugins/codevalancheDesktopPluginLaunch.ts"
 import { buildCodevalancheDesktopPluginCodexThreadConfig, createCodevalancheDesktopUserMcpPluginEntry, createDefaultCodevalancheDesktopPluginRegistryDocument, upsertCodevalancheDesktopPluginEntry } from "../../../lib/desktop/codevalancheDesktopPluginRegistry.ts"
 import { buildCodevalancheDesktopCodexCliAppServerArgs } from "../../../lib/desktop/codevalancheDesktopCodexCliAppServerContract.ts"
-import { CODEVALANCHE_DESKTOP_CODEX_CLI_TRUSTED_CLI_SHA256_BY_TARGET } from "../../../lib/desktop/codevalancheDesktopCodexCliIdentity.ts"
+import { CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION, CODEVALANCHE_DESKTOP_CODEX_CLI_TRUSTED_CLI_SHA256_BY_TARGET } from "../../../lib/desktop/codevalancheDesktopCodexCliIdentity.ts"
 import { prepareCodexRunThread } from "../../../lib/desktop/codexCliRunThread.ts"
 import type { CodevalancheDesktopCodexCliAppServerSession } from "../../../lib/desktop/codevalancheDesktopCodexCliAppServerProcess.ts"
 
@@ -53,7 +53,8 @@ function nativeSession(binary: string, argv: string[], env: NodeJS.ProcessEnv, c
     request,
     async initialize() {
       const initialized = await request("initialize", { clientInfo: { name: "mcp_custody_proof", version: "1" }, capabilities: { experimentalApi: true } })
-      assert.match(initialized.userAgent, /0\.156\.1/u)
+      // The app server names the version the app pins and ships (its bundled byte identity).
+      assert.match(initialized.userAgent, new RegExp(`/${CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION.replace(/[.]/gu, "\\.")} `, "u"))
       assert.equal(path.resolve(initialized.codexHome).toLowerCase(), path.resolve(env.CODEX_HOME!).toLowerCase())
       write({ method: "initialized", params: {} })
     },
@@ -173,7 +174,7 @@ export async function proveNativeCodexMcpChannel() {
     }
     assert.equal(httpCalls.length, 6, "HTTP MCP was actually called at start, resume and fork in both lanes")
     assert.equal(await readFile(path.join(home, "config.toml"), "utf8"), configBefore, "no shared home mutation")
-    return { binary: "codex-cli 0.156.1 (SHA-256 verified)", processes: 6, httpCalls: httpCalls.length, results }
+    return { binary: `codex-cli ${CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION} (SHA-256 verified)`, processes: 6, httpCalls: httpCalls.length, results }
   } finally {
     await cloud.close(); httpMcp.closeAllConnections(); await new Promise<void>(resolve => httpMcp.close(() => resolve()))
     await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })

@@ -1,0 +1,28 @@
+{
+  "metadata": {
+    "v": 2,
+    "driverRunId": "cwad_journal-test",
+    "ownerId": "test",
+    "conversationId": "sample",
+    "concurrency": "read_only",
+    "processId": 12345,
+    "processStartFingerprint": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
+    "startedAt": "2026-10-28T10:34:55.000Z",
+    "heartbeatAt": "2026-10-28T10:34:56.000Z",
+    "expiresAt": "2099-01-01T00:00:00.000Z",
+    "wallClockExpiresAt": null,
+    "lifecycle": "running"
+  },
+  "progress": {
+    "v": 1,
+    "seq": 1,
+    "recordedAt": "2026-10-28T10:34:56.000Z",
+    "event": { "type": "assistant_delta", "data": { "text": "draft", "messageId": "m1" } }
+  },
+  "terminal": {
+    "v": 1,
+    "seq": 2,
+    "recordedAt": "2026-10-28T10:34:57.000Z",
+    "event": { "type": "error", "data": { "message": "synthetic stop" } }
+  }
+}

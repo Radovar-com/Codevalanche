@@ -35,31 +35,6 @@ export function reviewCommands(runId: string, snapshot: CodevalancheAgentRunStep
   })
 }
 
-// Keep references only, scoped to this window. Read the original steps again
-// when comparing. No command arguments go into storage or the repair draft.
-type Reference = { runId: string; at: number; steps: string[] }
-const comparisons = new Map<string, Reference>()
-export function rememberChecks(scope: string, reference: Reference) {
-  comparisons.delete(scope)
-  comparisons.set(scope, reference)
-  if (comparisons.size > 24) comparisons.delete(comparisons.keys().next().value!)
-}
-export function priorChecks(scope: string | undefined, runId: string, at: number) {
-  const prior = scope && comparisons.get(scope)
-  return prior && prior.runId !== runId && prior.at < at ? prior : null
-}
-
-type Commands = ReturnType<typeof reviewCommands>
-export function compareChecks(previous: Commands, selected: string[], current: Commands, incomplete: boolean) {
-  return previous?.filter(item => selected.includes(item.step.id)).map(item => {
-    const matches = current?.filter(row => row.step.label === item.step.label)
-    // An ambiguous repeat, partial history or clipped label cannot prove a rerun.
-    const after = !incomplete && matches?.length === 1 && !/…|\.\.\.|redacted|\*{3}/iu.test(item.step.label)
-      && item.step.label.length < 240 ? matches[0].outcome : "inconclusive"
-    return { position: item.position, runner: item.runner, before: item.outcome, after }
-  }) ?? []
-}
-
 export function workChecks(runId: string, snapshot: CodevalancheAgentRunStepsSnapshot | null) {
   if (!snapshot?.settled || snapshot.runId !== runId) return null
   const checks = reviewCommands(runId, snapshot)!.map(({ runner, outcome }) => ({ runner, outcome }))

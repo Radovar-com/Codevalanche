@@ -257,7 +257,7 @@ impl Journal {
         let open_reader = |name: &str, field: &str| -> Result<_> {
             let path = self.root.join(name);
             disk::plain(&path)?;
-            let mut file = codevalanche_fs_journal::io_scope::File::open(path).map_err(err)?;
+            let mut file = codevalanche_fs_atomic::io_scope::File::open(path).map_err(err)?;
             let from = integer(&checkpoint[field])?;
             let end = integer(&current[field])?;
             if from > end || file.metadata().map_err(err)?.len() != end {
@@ -493,7 +493,7 @@ impl Journal {
         }
         let path = self.root.join("events.audit.jsonl");
         disk::plain(&path)?;
-        let mut file = codevalanche_fs_journal::io_scope::File::open(path).map_err(err)?;
+        let mut file = codevalanche_fs_atomic::io_scope::File::open(path).map_err(err)?;
         if file.metadata().map_err(err)?.len() < end {
             return Err("journal_size_mismatch".into());
         }

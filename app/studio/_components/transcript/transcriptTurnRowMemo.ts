@@ -23,8 +23,6 @@ export const CODEVALANCHE_TRANSCRIPT_ROW_PANEL_FIELDS = [
   "aiReviewDecisions",
   "aiReviewComments",
   "onCopyChatMessage",
-  "chatInputRef",
-  "onChangeAgentPrompt",
   "onBranchChatMessage",
   "onToggleChangedFiles",
   "onUndoChangedFiles",

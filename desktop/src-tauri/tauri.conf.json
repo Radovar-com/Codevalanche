@@ -2,9 +2,11 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Codevalanche",
   "mainBinaryName": "Codevalanche",
-  "version": "1.1.90",
+  "version": "1.1.91",
   "identifier": "com.codevalanche.desktop.shell",
   "build": {
+    "beforeBuildCommand": "cd .. && node scripts/contracts/check-agent-actions.mjs",
+    "beforeBundleCommand": "cd .. && node scripts/contracts/check-agent-actions.mjs --full",
     "frontendDist": "shell-assets"
   },
   "app": {

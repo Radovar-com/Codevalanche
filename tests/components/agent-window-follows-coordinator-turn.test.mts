@@ -28,7 +28,7 @@ test("the agent window feeds the light Coordinator and project signals to the hi
   assert.match(surface, /const windowCoordinator = useCodevalancheStudioAgentWindowCoordinator\(\)/)
   assert.match(surface, /windowCoordinator\.overview\?\.tasks\?\.find\(/)
   assert.doesNotMatch(surface, /coordinator\.overview\?\.tasks\?\.find\(/)
-  const container = readFileSync(new URL("../../app/studio/_components/containers/AgentChatContainer.tsx", import.meta.url), "utf8")
+  const container = readFileSync(new URL("../../app/studio/_components/containers/useAgentChatRunStream.ts", import.meta.url), "utf8")
   assert.match(container, /useCodevalancheDesktopAgentRunActions\(\{[^}]*?workspace: \{[^}]*\}[^}]*?externalConversationRevision: input\.externalConversationRevision,\s+coordinatorWorkerKey,/)
 })
 

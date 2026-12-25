@@ -126,7 +126,7 @@ impl Lab {
             &["worktree", "add", "-q", "-b", WORKER, wt.to_str().unwrap()],
         );
         let before = git(&main, &["rev-parse", "HEAD"]);
-        let base = merge::worktree_base(wt.to_str().unwrap(), None).expect("fixture base snapshot");
+        let base = merge::worktree_base(wt.to_str().unwrap(), None, None).expect("fixture base snapshot");
         eprintln!("SOL-C retained fixture: {}", root.display());
         Self {
             main,

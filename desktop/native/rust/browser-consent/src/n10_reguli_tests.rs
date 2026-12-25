@@ -31,3 +31,25 @@ fn n10_maintainer_rules_the_browser_needs_no_approval() {
     assert_eq!(resolve_site_consent(&one_blocked, "openWebsites", Some("https://bad.example")), "block");
     assert_eq!(resolve_site_consent(&one_blocked, "openWebsites", Some("https://example.com")), "allow");
 }
+
+/// Only a choice that was never made is Allow. A saved value that is none of
+/// the three is damage, and the damaged choice may have been Ask or Block.
+#[test]
+fn an_unknown_websites_choice_asks() {
+    for raw in [
+        r#"{"openWebsites":"BLOCK"}"#,
+        r#"{"openWebsites":null}"#,
+        r#"{"openWebsites":true}"#,
+        r#"{"openWebsites":"\ud800"}"#,
+        "[]",
+        "7",
+        "{",
+    ] {
+        let settings = crate::normalize_browser_settings_json(raw);
+        assert_eq!(resolve_site_consent(&settings, "openWebsites", Some("https://example.com")), "ask", "{raw}");
+        assert_eq!(settings["downloads"], "block", "{raw}");
+    }
+    for raw in ["null", "{}", r#"{"openWebsites":"allow"}"#] {
+        assert_eq!(crate::normalize_browser_settings_json(raw)["openWebsites"], "allow", "{raw}");
+    }
+}

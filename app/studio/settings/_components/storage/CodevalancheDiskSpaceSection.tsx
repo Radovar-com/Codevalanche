@@ -39,7 +39,9 @@ export function CodevalancheDiskSpaceSection(input: {
   const [armed, setArmed] = useState<CodevalancheDiskSpaceRow | null>(null)
   const [busy, setBusy] = useState<CodevalancheDiskSpaceRowId | null>(null)
   const [freed, setFreed] = useState<{ row: CodevalancheDiskSpaceRowId; bytes: number } | null>(null)
-  const [failed, setFailed] = useState<CodevalancheDiskSpaceRow | null>(null)
+  // `kept`: the shell refused with `missions_copy_kept`, so nothing was deleted because the copies changed or are in use.
+  const [failure, setFailure] = useState<{ row: CodevalancheDiskSpaceRow; kept: boolean } | null>(null)
+  const failed = failure?.row ?? null
 
   const load = useCallback(async () => {
     const next = await read()
@@ -58,7 +60,7 @@ export function CodevalancheDiskSpaceSection(input: {
   async function press(row: CodevalancheDiskSpaceRow) {
     if (armed !== row) {
       setArmed(row)
-      setFailed(null)
+      setFailure(null)
       return
     }
     setArmed(null)
@@ -66,9 +68,9 @@ export function CodevalancheDiskSpaceSection(input: {
     setBusy(row.id)
     const next = await clear(row.id, undefined, row.revision)
     setBusy(null)
-    if (!next) {
+    if (!next || "kept" in next) {
       // A delete can free part and then stop (RV5 H2 N1): the sizes are read again.
-      setFailed(row)
+      setFailure({ row, kept: Boolean(next) })
       void load()
       return
     }
@@ -89,7 +91,9 @@ export function CodevalancheDiskSpaceSection(input: {
               <p className={SETTINGS_ROW_DESCRIPTION_CLASS}>{text(row.id, "description")}</p>
               <p className={SETTINGS_ROW_DESCRIPTION_CLASS} role="status" data-testid="disk-space-size">
                 {failed?.id === row.id
-                  ? row.id === "worktrees" && failed !== row
+                  ? failure?.kept
+                    ? settingsT("settings.diskSpace.copiesKept")
+                    : row.id === "worktrees" && failed !== row
                     ? [settingsT("settings.diskSpace.failed"), bytes(row.bytes)].join(" · ")
                     : settingsT("settings.diskSpace.failed")
                   : freed?.row === row.id

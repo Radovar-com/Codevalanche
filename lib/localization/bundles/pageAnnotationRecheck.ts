@@ -7,6 +7,11 @@ export const PAGE_ANNOTATION_RECHECK_KEYS = [
   "studio.previewAnnotation.recheck.resize",
 ] as const
 
+export const PAGE_ANNOTATION_RECHECK_PLACEHOLDERS: Readonly<Record<string, readonly string[]>> = {
+  "studio.previewAnnotation.recheck.compared": ["count"],
+  "studio.browser.sessionNumber": ["number"],
+}
+
 export const PAGE_ANNOTATION_RECHECK_MESSAGES = {
   en: {
     "studio.previewAnnotation.recheck.compared": "Compared: {count}",
@@ -30,15 +35,15 @@ export const PAGE_ANNOTATION_RECHECK_MESSAGES = {
     "studio.browser.sharedHistory": "Beide Sitzungen teilen den Projektverlauf. Links öffnen sich hier je nach Einstellung in Sitzung 1 oder im Standardbrowser.",
     "studio.previewAnnotation.recheck.action": "Anmerkungen erneut prüfen",
     "studio.previewAnnotation.recheck.unmatched": "Kein eindeutiges sichtbares Element.",
-    "studio.previewAnnotation.recheck.resize": "Ursprüngliche Ansichtsgröße und Zoomstufe wiederherstellen.",
+    "studio.previewAnnotation.recheck.resize": "Stelle die ursprüngliche Größe des Anzeigebereichs und den Zoom wieder her.",
   },
   fr: {
     "studio.previewAnnotation.recheck.compared": "Comparaisons : {count}",
     "studio.browser.sessionNumber": "Session {number}",
-    "studio.browser.sharedHistory": "Les deux sessions partagent l’historique du projet. Selon les réglages, ces liens s’ouvrent dans la session 1 ou dans le navigateur par défaut.",
+    "studio.browser.sharedHistory": "Les deux sessions partagent l’historique du projet. Selon les paramètres, les liens d’ici s’ouvrent dans la session 1 ou dans votre navigateur par défaut.",
     "studio.previewAnnotation.recheck.action": "Revérifier les annotations",
     "studio.previewAnnotation.recheck.unmatched": "Aucun élément visible identifié avec certitude.",
-    "studio.previewAnnotation.recheck.resize": "Rétablissez la taille d’affichage et le zoom d’origine.",
+    "studio.previewAnnotation.recheck.resize": "Rétablissez la zone d’affichage et le zoom d’origine.",
   },
   it: {
     "studio.previewAnnotation.recheck.compared": "Confronti: {count}",
@@ -51,7 +56,7 @@ export const PAGE_ANNOTATION_RECHECK_MESSAGES = {
   es: {
     "studio.previewAnnotation.recheck.compared": "Comparaciones: {count}",
     "studio.browser.sessionNumber": "Sesión {number}",
-    "studio.browser.sharedHistory": "Ambas sesiones comparten el historial del proyecto. Según la configuración, estos enlaces se abren en la sesión 1 o en el navegador predeterminado.",
+    "studio.browser.sharedHistory": "Ambas sesiones comparten el historial del proyecto. Según los ajustes, los enlaces de aquí se abren en la sesión 1 o en el navegador predeterminado.",
     "studio.previewAnnotation.recheck.action": "Volver a comprobar las anotaciones",
     "studio.previewAnnotation.recheck.unmatched": "No se identificó un único elemento visible.",
     "studio.previewAnnotation.recheck.resize": "Restablece el tamaño de la vista y el zoom originales.",
@@ -72,11 +77,19 @@ export const PAGE_ANNOTATION_RECHECK_MESSAGES = {
     "studio.previewAnnotation.recheck.unmatched": "Не удалось однозначно определить видимый элемент.",
     "studio.previewAnnotation.recheck.resize": "Восстановите исходные размер области просмотра и масштаб.",
   },
+  ta: {
+    "studio.previewAnnotation.recheck.compared": "ஒப்பிட்டவை: {count}",
+    "studio.browser.sessionNumber": "அமர்வு {number}",
+    "studio.browser.sharedHistory": "இரு அமர்வுகளும் புராஜெக்ட்டின் வரலாற்றைப் பகிர்கின்றன. அமைப்புகளைப் பொறுத்து இங்குள்ள இணைப்புகள் அமர்வு 1-இல் அல்லது உங்கள் இயல்புநிலை உலாவியில் திறக்கும்.",
+    "studio.previewAnnotation.recheck.action": "குறிப்புகளை மீண்டும் சரிபார்க்கவும்",
+    "studio.previewAnnotation.recheck.unmatched": "தனித்துவமான, காணக்கூடிய பொருத்தம் இல்லை.",
+    "studio.previewAnnotation.recheck.resize": "அசல் காட்சி அளவையும் பெரிதாக்கத்தையும் மீட்டெடுக்கவும்.",
+  },
   tr: {
     "studio.previewAnnotation.recheck.compared": "Karşılaştırılan: {count}",
     "studio.browser.sessionNumber": "Oturum {number}",
     "studio.browser.sharedHistory": "İki oturum proje geçmişini paylaşır. Ayarlara göre buradaki bağlantılar 1. oturumda veya varsayılan tarayıcıda açılır.",
-    "studio.previewAnnotation.recheck.action": "Açıklamaları yeniden kontrol et",
+    "studio.previewAnnotation.recheck.action": "Notları yeniden kontrol et",
     "studio.previewAnnotation.recheck.unmatched": "Görünür tek bir eşleşme bulunamadı.",
     "studio.previewAnnotation.recheck.resize": "İlk görünüm boyutuna ve yakınlaştırma düzeyine dönün.",
   },
@@ -94,21 +107,21 @@ export const PAGE_ANNOTATION_RECHECK_MESSAGES = {
     "studio.browser.sharedHistory": "Kedua sesi berbagi riwayat proyek. Tautan di sini dibuka di sesi 1 atau di browser default, sesuai pengaturan.",
     "studio.previewAnnotation.recheck.action": "Periksa ulang anotasi",
     "studio.previewAnnotation.recheck.unmatched": "Tidak ada satu elemen terlihat yang cocok secara pasti.",
-    "studio.previewAnnotation.recheck.resize": "Pulihkan ukuran tampilan dan tingkat zoom awal.",
+    "studio.previewAnnotation.recheck.resize": "Pulihkan area tampilan dan tingkat zoom awal.",
   },
   hi: {
     "studio.previewAnnotation.recheck.compared": "तुलना हुई: {count}",
     "studio.browser.sessionNumber": "सत्र {number}",
-    "studio.browser.sharedHistory": "दोनों सत्रों का प्रोजेक्ट इतिहास साझा है। सेटिंग के अनुसार यहाँ के लिंक सत्र 1 या डिफ़ॉल्ट ब्राउज़र में खुलते हैं।",
-    "studio.previewAnnotation.recheck.action": "टिप्पणियाँ फिर से जाँचें",
-    "studio.previewAnnotation.recheck.unmatched": "दिख रहे किसी एक एलिमेंट की पक्की पहचान नहीं हुई।",
-    "studio.previewAnnotation.recheck.resize": "व्यू का मूल आकार और ज़ूम बहाल करें।",
+    "studio.browser.sharedHistory": "दोनों सत्रों का प्रोजेक्ट इतिहास साझा है। सेटिंग्स के अनुसार यहाँ के लिंक सत्र 1 या आपके डिफ़ॉल्ट ब्राउज़र में खुलते हैं।",
+    "studio.previewAnnotation.recheck.action": "एनोटेशन फिर से जाँचें",
+    "studio.previewAnnotation.recheck.unmatched": "कोई एक पक्का मेल दिखाई नहीं दिया।",
+    "studio.previewAnnotation.recheck.resize": "व्यूपोर्ट का मूल आकार और ज़ूम बहाल करें।",
   },
   ar: {
     "studio.previewAnnotation.recheck.compared": "تمت المقارنة: {count}",
     "studio.browser.sessionNumber": "الجلسة {number}",
     "studio.browser.sharedHistory": "سجل المشروع مشترك بين الجلستين. تُفتح الروابط هنا في الجلسة 1 أو في المتصفح الافتراضي حسب الإعدادات.",
-    "studio.previewAnnotation.recheck.action": "إعادة التحقق من التعليقات التوضيحية",
+    "studio.previewAnnotation.recheck.action": "إعادة التحقق من التعليقات",
     "studio.previewAnnotation.recheck.unmatched": "تعذّر تحديد عنصر مرئي واحد بدقة.",
     "studio.previewAnnotation.recheck.resize": "استعد حجم نافذة العرض ومستوى التكبير الأصليين.",
   },
@@ -126,7 +139,7 @@ export const PAGE_ANNOTATION_RECHECK_MESSAGES = {
     "studio.browser.sharedHistory": "두 세션은 프로젝트 방문 기록을 공유합니다. 설정에 따라 여기 있는 링크는 세션 1 또는 기본 브라우저에서 열립니다.",
     "studio.previewAnnotation.recheck.action": "주석 다시 확인",
     "studio.previewAnnotation.recheck.unmatched": "표시된 요소를 하나로 특정할 수 없습니다.",
-    "studio.previewAnnotation.recheck.resize": "원래 화면 크기와 확대 비율로 복원하세요.",
+    "studio.previewAnnotation.recheck.resize": "원래 표시 영역과 확대 비율로 복원하세요.",
   },
   zhHans: {
     "studio.previewAnnotation.recheck.compared": "已比较：{count}",
@@ -140,7 +153,7 @@ export const PAGE_ANNOTATION_RECHECK_MESSAGES = {
     "studio.previewAnnotation.recheck.compared": "已比較：{count}",
     "studio.browser.sessionNumber": "工作階段 {number}",
     "studio.browser.sharedHistory": "兩個工作階段共用專案瀏覽記錄。依據設定，這裡的連結會在工作階段 1 或預設瀏覽器中開啟。",
-    "studio.previewAnnotation.recheck.action": "重新檢查註解",
+    "studio.previewAnnotation.recheck.action": "重新檢查標註",
     "studio.previewAnnotation.recheck.unmatched": "無法唯一識別可見元素。",
     "studio.previewAnnotation.recheck.resize": "請還原原本的檢視區大小和縮放比例。",
   },

@@ -22,7 +22,7 @@ import { gzipSync } from 'node:zlib'
 import { cruise } from 'dependency-cruiser'
 import config from '../../.dependency-cruiser.cjs'
 import { findings, rustFindings, architectureSource, prunePlan, publicOwners, runtimeLoops, gateVerdict, auditBaseline } from './policy.mjs'
-import { verificaIstoriculListei } from '../disciplina/gard-nou.mjs'
+import { reperInregistrat, verificaIstoriculListei } from '../disciplina/gard-nou.mjs'
 
 const argv = process.argv.slice(2)
 const start = performance.now(), full = argv.includes('--full'), out = 'test-results/astra108'
@@ -33,6 +33,7 @@ const loopsFile = 'scripts/disciplina/garduri/bucle.json'
 // The exception ledger has only shrunk since the architecture gate stabilized at 611 findings.
 // Read from d5b4b00cdf on (coordinator, execution 36): that commit moved the model catalog out of
 // AgentChatContainer.tsx unchanged, so its one public-entry import was renamed, not added.
+// A later restart registered in config/rebazari-liste.json for 'arhitectura' takes its place.
 const initialLedger = 'd5b4b00cdfb3e08460ec5561ab836b83e10370a9'
 const readJson = file => JSON.parse(readFileSync(file, 'utf8'))
 const asCounts = ids => Object.fromEntries(ids.map(id => [id, 1]))
@@ -51,7 +52,7 @@ try {
  retired = existsSync(retiredFile) ? readJson(retiredFile) : []
  const ledgerReference = verificaIstoriculListei({
   repo: process.cwd(), cale: baselineFile, lista: asCounts(baseline),
-  baza: referenceRev, initiala: initialLedger, limite: asCounts, reperInitialPentruBaza: true,
+  baza: referenceRev, initiala: reperInregistrat(process.cwd(), 'arhitectura', baselineFile) ?? initialLedger, limite: asCounts, reperInitialPentruBaza: true,
  })
  reference = JSON.parse(execFileSync('git', ['show', '--end-of-options', ledgerReference + ':' + baselineFile],
   { encoding: 'utf8', maxBuffer: 32 << 20, stdio: ['ignore', 'pipe', 'ignore'] }))

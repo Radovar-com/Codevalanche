@@ -49,7 +49,7 @@ impl IndexLock {
         codevalanche_projects::fs::checked_path(parent, "index", false)
             .map_err(|_| index_conflict())?;
         let path = parent.join("index.lock");
-        let file=codevalanche_fs_journal::atomic::create_new_private_handle(&path).map_err(|_|GithubError::new("status_stale","The Git index is busy. Its current state was retained; finish the other Git operation before retrying."))?;
+        let file=codevalanche_fs_atomic::atomic::create_new_private_handle(&path).map_err(|_|GithubError::new("status_stale","The Git index is busy. Its current state was retained; finish the other Git operation before retrying."))?;
         let lock = same_file::Handle::from_file(file.try_clone().map_err(|_| index_conflict())?)
             .map_err(|_| index_conflict())?;
         let result = (|| {
@@ -106,7 +106,7 @@ impl IndexLock {
         output.flush().map_err(|_| index_conflict())?;
         output.sync_all().map_err(|_| index_conflict())?;
         self.verify()?;
-        codevalanche_fs_journal::atomic::move_entry(&self.path,&self.index).map_err(|_|GithubError::new("status_stale","The owned ref was restored but the index could not be published. Its staged data was retained; review Changes before retrying."))?;
+        codevalanche_fs_atomic::atomic::move_entry(&self.path,&self.index).map_err(|_|GithubError::new("status_stale","The owned ref was restored but the index could not be published. Its staged data was retained; review Changes before retrying."))?;
         self.file.take();
         Ok(())
     }
@@ -163,7 +163,7 @@ impl PreparedIndex {
             parent,
             identity,
         };
-        codevalanche_fs_journal::atomic::copy_file_atomic(&lock.index, &prepared.path.join("index")).map_err(|_| index_conflict())?;
+        codevalanche_fs_atomic::atomic::copy_file_atomic(&lock.index, &prepared.path.join("index")).map_err(|_| index_conflict())?;
         transport::read_tree_index(ctx, req, root, &prepared.path.join("index"), tree)?;
         lock.verify()?;
         Ok(prepared)
@@ -453,7 +453,7 @@ fn restore(
             ));
         }
         journal.identity.verify(ctx, req, m, root)?;
-        let result = raw(ctx, req, root, &["switch", previous]);
+        let result = raw(ctx, req, root, &["switch", "--no-overwrite-ignore", previous]);
         let observed = current(ctx, req, root)?;
         checked_out = observed.0;
         head = observed.1;

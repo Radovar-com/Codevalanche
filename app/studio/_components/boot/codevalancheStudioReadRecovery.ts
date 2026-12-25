@@ -9,6 +9,8 @@ export class StudioReadFailure extends Error {
   readonly route: string
   /** The native refusal's own `reason` (e.g. `state_changed`), when it sent one. */
   readonly detail: string
+  /** The project whose own read failed: the window can open without it. */
+  workspaceId?: string
   constructor(status: number, reason: string, where: { route?: string; detail?: string; code?: string } = {}) {
     super(reason)
     this.status = status

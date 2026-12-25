@@ -8,8 +8,8 @@ use super::{
     swap::{self, Snapshot, Transaction},
     take_lock, uuid8, write_durably, CResult, CompactionOptions, CompactionResult, Fault, JOURNAL_BUSY,
 };
-use crate::store::RuntimeStore;
-use codevalanche_agent_durable_writer::{persisted_json_line, RecordVerifier};
+use crate::store::{Published, RuntimeStore, Swapped, VerifiedSwap, CHECK_CANCELLED};
+use codevalanche_agent_durable_writer::{persisted_json_line, FileVersion, Journal, RecordVerifier};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -528,7 +528,7 @@ fn locked(store: &RuntimeStore, options: &CompactionOptions, now: i64, root: &Pa
     let mut rejected=false;
     let (backup_dir,_)=loop {
         let backup=io_scope::Scope::phase("backup",||swap::write_backup(root,&anchor,&log_id,&snapshot,reusable.as_ref(),now,
-            Some((&source.events_digest,old_ledger_raw.as_deref(),cached)),shared_scan.then_some(&mut fill),&verifier,&fault));
+            Some((&source.events_digest,old_ledger_raw.as_deref(),cached)),shared_scan.then_some(&mut fill),None,&verifier,&fault));
         match backup {
             Ok(saved)=>break saved,
             Err(error) if error=="codevalanche_agent_journal_compaction_backup_mismatch" && reusable.is_some()=>{
@@ -574,6 +574,7 @@ fn locked(store: &RuntimeStore, options: &CompactionOptions, now: i64, root: &Pa
     let events_version = source.events_version;
     let audit_version = source.audit_version;
     let audit_prefix = source.audit_digest.clone();
+    let events_prefix = source.events_hash.clone();
     let rewritten = match mirrored { Some(stage) => Ok(stage), None => plan::rewrite(rewrite_input()) };
     // The verified original's hashes, eligibility and estimates were
     // consumed by rewrite. Only its bounded audit cache is still useful.
@@ -584,7 +585,7 @@ fn locked(store: &RuntimeStore, options: &CompactionOptions, now: i64, root: &Pa
     }
     let mut staged = None;
     let prepared = (|| -> CResult<_> {
-        let rewrite = rewritten?;
+        let mut rewrite = rewritten?;
         let records = rewrite.archive_index["records"].as_u64().unwrap_or(0);
         let mut passes = old_ledger.as_ref().map(Ledger::passes).unwrap_or_default();
         if records > 0 {
@@ -596,11 +597,18 @@ fn locked(store: &RuntimeStore, options: &CompactionOptions, now: i64, root: &Pa
         let ledger = ledger::sign(&verifier, event_count, rewrite.rewritten_count, &rewrite.bitmap, &rewrite.digest, passes)?;
         let rewritten_head = verifier.head(event_count, snapshot.head["lastMac"].clone(), rewrite.bytes, audit_bytes);
         // 6. Verify before anything live changes.
-        staged = store.stage_replay(rewrite.bytes);
+        let mut replay = store.stage_replay(std::mem::take(&mut rewrite.runs)).map_err(|e| e.message)?;
+        // The file as the walk below finds it, if it does not move meanwhile.
+        let version = FileVersion::read(&temp);
         #[cfg(test)]
         assert!(walked.runs.values().all(|run| run.lines.capacity() == 0),
             "old line lists retained during rewrite verification");
-        let verified=io_scope::Scope::phase("verification", || plan::verify_rewrite(root, &temp, &rewritten_head, &verifier, &ledger, &walked, &decode, staged.as_mut()))?;
+        let verified=io_scope::Scope::phase("verification", || plan::verify_rewrite(root, &temp, &rewritten_head, &verifier, &ledger, &walked, &decode, Some(&mut replay)))?;
+        if replay.sha256() != <[u8; 32]>::from(rewrite.hash.clone().finalize()) {
+            return Err("journal_staged_replay_mismatch".into());
+        }
+        replay.finish().map_err(|e| e.message)?;
+        staged = Some(replay).zip(version.filter(|version| FileVersion::read(&temp) == Some(*version)));
         if records > 0 {
             io_scope::Scope::phase("verification", || archive::verify(&archive_temp, &rewrite.archive_index))?;
         }
@@ -620,7 +628,7 @@ fn locked(store: &RuntimeStore, options: &CompactionOptions, now: i64, root: &Pa
     result.archived_bytes = rewrite.archived_raw_bytes;
     let records = rewrite.archive_index["records"].as_u64().unwrap_or(0);
 
-    // 7. Catch up and swap on the writer's thread; the store re-reads after.
+    // 7. Catch up and swap on the writer's thread.
     let verified_head=format!("{}\n",serde_json::to_string_pretty(&rewritten_head).map_err(|e|e.to_string())?);
     let confirmed_snapshot=Snapshot {head:rewritten_head,head_raw:verified_head.clone(),anchor_raw:verified_head,manifest_raw:snapshot.manifest_raw.clone()};
     let under = UnderLocks {
@@ -649,6 +657,8 @@ fn locked(store: &RuntimeStore, options: &CompactionOptions, now: i64, root: &Pa
         events_version,
         audit_version,
         audit_prefix,
+        events_prefix,
+        verified: staged.as_ref().map(|(_, version)| *version),
         now,
         fault: fault.clone(),
     };
@@ -656,21 +666,37 @@ fn locked(store: &RuntimeStore, options: &CompactionOptions, now: i64, root: &Pa
     // the last comparisons with the original prefix.
     drop(walked);
     let seam = fault.clone();
-    let swapped = io_scope::Scope::phase("publication",||store.publish_swap(move |_journal| {
-        let mut changed = false;
-        let answer = under.run(&mut changed);
-        // A caught-up suffix was never part of the staged replay.
-        let replacement = if matches!(answer, Ok(Ok(0))) { staged } else { None };
-        (answer, changed && !seam.killed(), replacement)
+    let swapped = io_scope::Scope::phase("publication",||store.publish_swap(move |journal| {
+        let (mut changed, mut landed) = (false, None);
+        let answer = under.run(journal, &mut changed, &mut landed);
+        let swapped = match staged.zip(landed) {
+            _ if !changed || seam.killed() => Swapped::No,
+            Some(((staged, _), landed)) => Swapped::Verified(Box::new(VerifiedSwap {
+                staged, head: landed.head, events: landed.events, old_bytes: events_bytes, sha256: landed.sha256,
+            })),
+            None => Swapped::Unverified,
+        };
+        (answer, swapped)
     }));
-    super::cost::reserve_close(0,0)?;
-    let (answer, walk) = match swapped {
+    let (answer, published) = match swapped {
         Ok(swapped) => swapped,
         Err(error) => {
+            super::cost::reserve_close(0,0)?;
             cleanup(&fault);
             return Err(error);
         }
     };
+    // Messages and reads go on from here; the live files are read back whole
+    // beside them, and the backup stays until that is done.
+    let walk = match published {
+        Some(Published::Check(check)) => {
+            fault.at("published")?;
+            Some(io_scope::Scope::phase("publication", || io_scope::Scope::phase("writer.verification", || store.check_live(check))))
+        }
+        Some(Published::Walked(verdict)) => Some(verdict),
+        None => None,
+    };
+    super::cost::reserve_close(0,0)?;
     let caught_up = match answer {
         Ok(Ok(caught_up)) => caught_up,
         Ok(Err(refusal)) => {
@@ -705,6 +731,8 @@ fn locked(store: &RuntimeStore, options: &CompactionOptions, now: i64, root: &Pa
                 result.removed_backups += 1 + swap::remove_committed_backups(root);
             }
         }
+        // The app is closing. The backup is the next opening's to remove.
+        Some(Err(reason)) if reason == CHECK_CANCELLED => {}
         unclean => {
             let why = match unclean {
                 Some(Err(reason)) => reason.chars().take(120).collect(),
@@ -755,14 +783,26 @@ struct UnderLocks {
     events_version:Option<super::source_version::Version>,
     audit_version:Option<super::source_version::Version>,
     audit_prefix: String,
+    events_prefix: Sha256,
+    /// The rewritten file as it was verified.
+    verified: Option<FileVersion>,
     now: i64,
     fault: Arc<Fault>,
+}
+
+/// The swapped journal: its head, its file and that file's digest.
+struct Landed {
+    head: Value,
+    events: FileVersion,
+    sha256: [u8; 32],
 }
 
 impl UnderLocks {
     /// Ok(Ok(lines caught up)) once swapped; Ok(Err(why)) for a refusal that
     /// changed nothing live. `changed`: the live files may have moved.
-    fn run(mut self, changed: &mut bool) -> CResult<Result<u64, String>> {
+    /// `landed`: set when the live events file is the one the pass verified,
+    /// with verified lines after it.
+    fn run(mut self, journal: &Journal, changed: &mut bool, landed: &mut Option<Landed>) -> CResult<Result<u64, String>> {
         let _locks = journal_locks(&self.root)?;
         let root = self.root.clone();
         let now = take_snapshot(&root, &self.anchor)?;
@@ -784,7 +824,7 @@ impl UnderLocks {
             // fresh allowance authenticating an appended generation under this ticket.
             if self.reject_appended_head {return Ok(Err("journal_changed".into()));}
             // Writers only append: any other change of the planned prefix is a refusal.
-            match self.catch_up(&now, count, events_bytes, audit_bytes)? {
+            match self.catch_up(journal, &now, count, events_bytes, audit_bytes)? {
                 Ok(head) => {
                     next_count = number(&now.head, "eventCount")?;
                     next_head = head;
@@ -801,7 +841,8 @@ impl UnderLocks {
             || self.audit_version.is_some() && !super::source_version::unchanged(&root.join("events.audit.jsonl"),self.audit_version)) {
             return Ok(Err("journal_changed".into()));
         }
-        let sha = format!("{:x}", self.hash.clone().finalize());
+        let digest = self.hash.clone().finalize();
+        let sha = format!("{digest:x}");
         let relative_backup = self
             .backup_dir
             .strip_prefix(&root)
@@ -831,8 +872,10 @@ impl UnderLocks {
         // covers their maximal textual forms with delimiters and newline.
         let head=tx.next_head.len() as u64;
         let ledger=tx.next_ledger.len() as u64;
+        // The key and the ledger are read twice: as the writer goes on from
+        // the new files, and by the verification beside it.
         let reads=self.bytes.saturating_add(number(&now.head,"auditBytes")?).saturating_add(2*head)
-            .saturating_add(ledger).saturating_add(file_size(&key)).saturating_add(backup_label).saturating_add(160);
+            .saturating_add(2*ledger).saturating_add(2*file_size(&key)).saturating_add(backup_label).saturating_add(160);
         let writes=(raw.len()+index.len()) as u64+2*head+ledger+backup_label+1+160;
         if let Err(reason)=self.admission.cover_publication(reads,writes) {return Ok(Err(reason));}
         if self.records>0 {
@@ -846,25 +889,35 @@ impl UnderLocks {
             }
             return Err(error);
         }
+        if let Some(events) = self.verified {
+            *landed = Some(Landed { head: next_head, events, sha256: digest.into() });
+        }
         Ok(Ok(next_count - count))
     }
 
     /// The committed lines appended since the snapshot: each checked against
     /// its audit entry and chained, none of a run this pass archives, copied
     /// verbatim onto the temp journal; the backup extended to match.
-    fn catch_up(&mut self, now: &Snapshot, count: u64, events_bytes: u64, audit_bytes: u64) -> CResult<Result<Value, String>> {
+    fn catch_up(&mut self, journal: &Journal, now: &Snapshot, count: u64, events_bytes: u64, audit_bytes: u64) -> CResult<Result<Value, String>> {
         let root = self.root.clone();
         let (events, audit) = (root.join("events.jsonl"), root.join("events.audit.jsonl"));
         let (now_count, now_events, now_audit) =
             (number(&now.head, "eventCount")?, number(&now.head, "eventsBytes")?, number(&now.head, "auditBytes")?);
         let backup = swap::read_backup(&self.backup_dir)?;
+        // Reading a large journal's prefix again here kept every message
+        // waiting, and a second and third read of it went over the pass's
+        // I/O allowance: one message during the pass undid all of it. The
+        // writer knows when only its own appends touched the files.
+        let known = journal.committed_files_unchanged();
+        let events_prefix = format!("{:x}", self.events_prefix.clone().finalize());
         let changed = now.manifest_raw != self.snapshot.manifest_raw
             || now.anchor_raw != now.head_raw
             || now_count < count
             || now_events < events_bytes
             || now_audit < audit_bytes
             || ledger::read_raw(&root)? != self.old_ledger_raw
-            || backup["eventsSha256"].as_str() != Some(swap::sha256_of_file(&events, events_bytes)?.as_str());
+            || backup["eventsSha256"].as_str() != Some(events_prefix.as_str())
+            || !known && swap::sha256_of_file(&events, events_bytes)? != events_prefix;
         if changed {
             return Ok(Err("journal_changed".into()));
         }
@@ -873,7 +926,7 @@ impl UnderLocks {
         if format!("{}\n", serde_json::to_string_pretty(&current).map_err(|e| e.to_string())?) != now.head_raw
             || file_size(&events) != now_events
             || file_size(&audit) != now_audit
-            || swap::sha256_of_file(&audit, audit_bytes)? != self.audit_prefix
+            || !known && swap::sha256_of_file(&audit, audit_bytes)? != self.audit_prefix
         {
             return Ok(Err("journal_changed".into()));
         }
@@ -921,6 +974,7 @@ impl UnderLocks {
         if invalid || lines != now_count - count || entries.len() as u64 != lines || previous != now.head["lastMac"] {
             return Ok(Err("journal_changed".into()));
         }
+        let intact = self.verified.is_some() && FileVersion::read(&self.temp) == self.verified;
         let append = codevalanche_fs_journal::atomic::open_append_existing(&super::contained(&root, &self.temp)?).map_err(|e| e.to_string())?;
         let mut file = io_scope::Tracked::new(append, &self.temp, self.bytes);
         swap::copy_range(&events, events_bytes, now_events, |chunk| {
@@ -928,10 +982,12 @@ impl UnderLocks {
             file.write_all(chunk).map_err(|e| e.to_string())
         })?;
         file.sync_all().map_err(|e| e.to_string())?;
+        drop(file);
         self.bytes += now_events - events_bytes;
+        self.verified = FileVersion::read(&self.temp).filter(|version| intact && version.bytes() == self.bytes);
         // The backup grows to the journal the swap replaces.
         let reusable = swap::Reusable { dir: self.backup_dir.clone(), backup };
-        swap::write_backup(&root, &self.anchor, &manifest["audit"]["logId"], now, Some(&reusable), self.now,None,None,&self.verifier,&self.fault)?;
+        swap::write_backup(&root, &self.anchor, &manifest["audit"]["logId"], now, Some(&reusable), self.now,None,None,known.then_some(&self.events_prefix),&self.verifier,&self.fault)?;
         Ok(Ok(self.verifier.head(now_count, now.head["lastMac"].clone(), self.bytes, now_audit)))
     }
 }

@@ -18,7 +18,7 @@ import {
 import { requiresCodevalancheNativePermissionSelection } from "../lib/ai/codevalancheNativePermission.ts"
 import {runAgentChatDesktopProtocolLifecycle} from "../app/studio/_components/containers/agentChatDesktopProtocolRunLifecycle.ts"
 import {createStudioActiveRunRegistry,createStudioRunAuthorityFence} from "../app/studio/_components/containers/useStudioRunController.ts"
-import {reportAgentChatRunOutcome} from "../app/studio/_components/containers/agentChatRunReceipts.ts"
+import { reportAgentChatRunOutcome, type AgentChatSendAdmissionReceipt } from "../app/studio/_components/containers/agentChatRunReceipts.ts"
 // Lot E — E2 (B-2): the follower's cadence is read from its constant (5 s since the poll law; it was 3 s).
 import {AGENT_CHAT_DESKTOP_RUN_FOLLOW_INTERVAL_MS} from "../app/studio/_components/containers/agentChatDesktopRunFollow.ts"
 // Lot E — E1 (R2 S1a, S1b): the Studio's run-end settlement moved out of the chat container.
@@ -107,7 +107,8 @@ async function fixture(){
     abortAgentRunIfContextStale:()=>false,throwIfAgentRunContextStale(){},isAgentRunContextCurrent:()=>registry.isActive(A)||active===A,isAbortError:(error:unknown)=>error instanceof DOMException&&error.name==="AbortError",
     handleStreamEvent:()=>null,checkpointLocalChatEntries(){},clearCheckpointLocalChatEntries(){},removeTransientLocalChatEntries:(key:string,entryIds:string[])=>dispatch(key,{type:"chat/removeLocalEntries",entryIds}),restoreSubmittedDraftToComposer(){},persistLocalChatEntriesAndReplaceRegeneratedTurn:async()=>true,
     routerRefresh:()=>{refreshes++},notifyRunCompleted:async()=>{notices.push("completed")},notifyRunFailed:async()=>{notices.push("failed")},writeDesktopAgentRunId(){},isCodexOrClaudeModel:()=>true,readCodevalancheDesktopRateLimitNotice:async()=>null,
-    reportRunOutcome:(runContext:typeof context,completed:boolean)=>queue.reportRunOutcome(runContext,completed,ticket),
+    reportRunOutcome: (runContext: typeof context, completed: boolean, outcome?: AgentChatSendAdmissionReceipt) =>
+      queue.reportRunOutcome(runContext, completed, undefined, { ...outcome, directTurn: true, turnId: draft.id }),
     startExternalRun:async(options:{onRunStarted:(id:string)=>Promise<void>;prompt:string;modelChoice:unknown;nativePermission:unknown})=>{
       assert.equal(options.prompt,draft.body);assert.deepEqual(options.modelChoice,modelChoice);assert.deepEqual(options.nativePermission,permission)
       await options.onRunStarted("run-A1")
@@ -155,7 +156,7 @@ for (const queuedAcceptance of [false, true]) {
           submittedBody: draft.body, currentBody: current.body, isContentCurrent: generation === captured,
           originatesFromQueueDrain: queuedAcceptance, runContext: context, activeConversationKey: A, renderedConversationId: "A",
           clearActiveInput: () => {}, patchActiveComposerDraft: patch => { generation += 1; write(patch.body) },
-          patchStoredComposerDraft: () => {}, clearSkillSelection: () => {},
+          patchStoredComposerDraft: () => {},
         })
         if (cleared) f.runInput.dispatchChatActionForConversation(A, { type: "chat/setComposerReferences", references: [] })
       },
@@ -181,7 +182,25 @@ test("EOF then switch to B retains A's Stop ownership and leaves queued A2 for t
   const requests:string[]=[]
   let status:"approval"|"finished"="approval"
   const previousFetch=globalThis.fetch
-  globalThis.fetch=(async(url:unknown)=>{requests.push(String(url));return new Response(JSON.stringify(eventsResponse(status)),{status:200})}) as typeof fetch
+  let publications = 0
+  const publish = f.runInput.onProjectionRestored
+  f.runInput.onProjectionRestored = projection => {
+    publications++
+    return publish(projection)
+  }
+  const reads: string[] = []
+  const eventsPath = "/api/codevalanche-desktop/agent/runs/run-A1/events"
+  globalThis.fetch = async (url, init) => {
+    requests.push(String(url))
+    reads.push([init?.method, init?.cache].join(" "))
+    const reply = eventsResponse(status)
+    if (status === "approval") reply.events.push({
+      v: 1, runId: reply.runId, seq: 2, ts: "2026-09-07T10:00:01.000Z",
+      kind: "approval.requested", payloadV: 1,
+      payload: { approvalId: "approval_remote_execute", scope: "remote.execute", grant: "ask", boundary: "run" },
+    })
+    return new Response(JSON.stringify(reply), { status: 200 })
+  }
   t.after(()=>{globalThis.fetch=previousFetch;f.registry.abortAll()})
   const running=runAgentChatDesktopProtocolLifecycle(f.runInput as never)
   await flush()
@@ -190,12 +209,25 @@ test("EOF then switch to B retains A's Stop ownership and leaves queued A2 for t
   assert.equal(f.chats.get(A)!.chat.isRunningAgent,true)
   assert.equal(f.getClaims(),0,"EOF must not start the queued second prompt")
   assert.equal(f.notices.includes("completed"),false)
+  assert.equal(publications, 1, "the initial projection arrived before the tick")
+  assert.deepEqual([...requests], [], "no read before the first follow tick")
   t.mock.timers.tick(AGENT_CHAT_DESKTOP_RUN_FOLLOW_INTERVAL_MS);await flush()
+  assert.deepEqual(requests, [eventsPath])
+  assert.deepEqual(reads, ["GET no-store"])
+  assert.equal(publications, 2, "the first follow read published before checking its status")
   assert.equal((f.projections.get(A) as {status:string}).status,"waiting_remote_approval")
+  const restored = f.projections.get(A)
+  assert.ok(restored && typeof restored === "object" && "pendingRemoteApproval" in restored)
+  assert.deepEqual(restored.pendingRemoteApproval, {
+    approvalId: "approval_remote_execute", scope: "remote.execute",
+    expectedRequestEventRef: "native-request:run-A1:2", expectedRequestRevision: 2,
+  })
   assert.equal(f.registry.getServerRunId(A),"run-A1")
   assert.equal(f.chats.get(B)!.chat.agentPrompt,"Unsent B stays here")
   status="finished"
   t.mock.timers.tick(10_000);await flush();await running;await flush()
+  assert.deepEqual(requests, [eventsPath, eventsPath])
+  assert.deepEqual(reads, ["GET no-store", "GET no-store"])
   assert.equal((f.projections.get(A) as {assistantMessage:string}).assistantMessage,"Complete answer A.")
   assert.equal(f.notices.filter(message=>message==="completed").length,1)
   assert.ok(f.getRefreshes()>0)
@@ -203,6 +235,51 @@ test("EOF then switch to B retains A's Stop ownership and leaves queued A2 for t
   assert.equal(f.getClaims(),0,"the renderer must not claim the queued successor")
   assert.deepEqual(f.chats.get(A)!.chat.queuedPrompts,[queued],"the backend-owned row stays projected for the user")
   assert.ok(requests.every(url=>url.includes("/runs/run-A1/events")),"following must only read events, never answer approvals or replay the turn")
+})
+
+test("an EOF restore needs a matching remote approval event even after the read settles", async () => {
+  const { restoreCodevalancheAgentStudioRun } = await import("../lib/agent/codevalancheAgentStudioClient.ts")
+  const id = "approval_remote_execute"
+  async function restore(request?: { approvalId: string; scope: "remote.execute" | "fs.write" }) {
+    const reply = eventsResponse("approval")
+    assert.deepEqual(reply.state.pendingApprovalIds, [id])
+    if (request) reply.events.push({
+      v: 1, runId: reply.runId, seq: 2, ts: "2026-09-07T10:00:01.000Z",
+      kind: "approval.requested", payloadV: 1,
+      payload: { ...request, grant: "ask", boundary: "run" },
+    })
+    const reads: string[] = []
+    const result = await restoreCodevalancheAgentStudioRun({
+      runId: reply.runId,
+      fetchImpl: async (url, init) => {
+        reads.push([init?.method, url, init?.cache].join(" "))
+        return new Response(JSON.stringify(reply), { status: 200 })
+      },
+    })
+    assert.deepEqual(reads, ["GET /api/codevalanche-desktop/agent/runs/run-A1/events no-store"])
+    assert.equal(result.ok, true)
+    assert.equal(result.restoreState, "attached")
+    assert.equal(result.projection.runId, "run-A1")
+    return result.projection
+  }
+
+  const bare = await restore()
+  assert.equal(bare.status, "running")
+  assert.equal(bare.pendingRemoteApproval, null)
+  assert.equal(bare.pendingApproval?.scope, "unsupported")
+  assert.equal(bare.pendingApproval?.expectedRequestRevision, undefined)
+  const other = await restore({ approvalId: "another", scope: "remote.execute" })
+  assert.equal(other.status, "running")
+  assert.equal(other.pendingRemoteApproval, null)
+  const local = await restore({ approvalId: id, scope: "fs.write" })
+  assert.equal(local.pendingRemoteApproval, null)
+  assert.equal(local.pendingApproval?.scope, "fs.write")
+  const remote = await restore({ approvalId: id, scope: "remote.execute" })
+  assert.equal(remote.status, "waiting_remote_approval")
+  assert.deepEqual(remote.pendingRemoteApproval, {
+    approvalId: id, scope: "remote.execute",
+    expectedRequestEventRef: "native-request:run-A1:2", expectedRequestRevision: 2,
+  })
 })
 
 test("the viewer exposes no queued continuation entry point while B is selected",async()=>{
@@ -460,7 +537,10 @@ test("the restored approval is answered once against the run's own id, and an an
     const body = JSON.parse(String(init?.body))
     posts.push({ url: String(url), method: init?.method, approvalId: body.approvalId, scope: body.scope,
       eventRef: body.expectedRequestEventRef, revision: body.expectedRequestRevision })
-    return Response.json({ ok: true, requestId: "fixture-approve", runId: H96_RUN_ID })
+    return Response.json({
+      ok: true, requestId: "fixture-approve", runId: H96_RUN_ID,
+      state: { runId: H96_RUN_ID, status: "running" },
+    })
   }
 
   // The container answers with the projection's own ids and refuses to send

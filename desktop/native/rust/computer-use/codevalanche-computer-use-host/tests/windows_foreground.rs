@@ -51,14 +51,15 @@ use std::time::{Duration, Instant};
 use codevalanche_computer_use_host::{bring_window_to_front, ComputerUseBackend, WindowsBackend};
 use codevalanche_computer_use_protocol::{ComputerUseAction, ControlTier};
 use windows::core::{w, HSTRING};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_MOUSE, MOUSEEVENTF_MOVE, MOUSEINPUT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetForegroundWindow,
-    PeekMessageW, RegisterClassW, SetForegroundWindow, ShowWindow, TranslateMessage, MSG,
-    PM_REMOVE, SW_SHOWNOACTIVATE, WINDOW_EX_STYLE, WM_CHAR, WNDCLASSW, WS_OVERLAPPEDWINDOW,
+    PeekMessageW, RegisterClassW, SetForegroundWindow, ShowWindow, TranslateMessage,
+    MINMAXINFO, MSG, PM_REMOVE, SW_SHOWNOACTIVATE, WINDOW_EX_STYLE, WM_CHAR, WM_GETMINMAXINFO,
+    WNDCLASSW, WS_OVERLAPPEDWINDOW,
 };
 
 mod support;
@@ -80,6 +81,15 @@ unsafe extern "system" fn probe_window_proc(
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .push(wparam.0 as u16);
+        return LRESULT(0);
+    }
+    if message == WM_GETMINMAXINFO {
+        // By default Windows cuts a window down to the size of the desktop, so
+        // on a small screen the probe would not get the size the test asks for.
+        // SAFETY: For this message lparam points to a MINMAXINFO that the system owns and lets the procedure change until it returns.
+        unsafe {
+            (*(lparam.0 as *mut MINMAXINFO)).ptMaxTrackSize = POINT { x: 8192, y: 8192 };
+        }
         return LRESULT(0);
     }
     // SAFETY: Win32 supplies the window-procedure arguments for this live test window; they are forwarded unchanged to its default procedure.

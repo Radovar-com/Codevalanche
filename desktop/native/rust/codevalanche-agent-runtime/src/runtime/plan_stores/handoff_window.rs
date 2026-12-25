@@ -246,10 +246,15 @@ impl HandoffWindow {
     }
 }
 
-/// Codex 0.156.1's bundled catalog (`codexCliLocalEngineFallbackMetadata.generated.json`
+/// Codex 0.179.0's bundled catalog (`codexCliLocalEngineFallbackMetadata.generated.json`
 /// `nativeCatalog`): slug, `context_window`, `effective_context_window_percent`.
 const CODEX_NATIVE_CATALOG: &[(&str, u64, Option<u64>)] = &[
+    ("gpt-6.3-astra", 272_000, None),
+    ("gpt-6.2-sol", 500_000, None),
+    ("gpt-6.2-astra", 272_000, None),
     ("gpt-6-astra", 272_000, None),
+    ("gpt-6.1-sol", 500_000, None),
+    ("gpt-6.1-terra", 500_000, None),
     ("gpt-6-sol", 272_000, None),
     ("gpt-6-luna", 272_000, None),
     ("gpt-5.6-sol", 272_000, None),
@@ -258,7 +263,6 @@ const CODEX_NATIVE_CATALOG: &[(&str, u64, Option<u64>)] = &[
     ("gpt-daybreak-blue-latest", 272_000, None),
     ("gpt-daybreak-red-latest", 372_000, None),
     ("gpt-5.5", 272_000, None),
-    ("gpt-5.4", 272_000, None),
     ("codex-auto-review", 272_000, None),
 ];
 const CODEX_DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT: u64 = 95;

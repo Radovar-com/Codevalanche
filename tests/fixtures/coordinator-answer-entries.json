@@ -1,0 +1,53 @@
+[
+  {
+    "id": "message:older-answer",
+    "kind": "agent",
+    "title": "gpt-5.6-codex",
+    "body": "An older summary.",
+    "status": "neutral",
+    "changedPaths": [],
+    "changedFiles": [],
+    "changedFileDiffs": [],
+    "coordinationFileDiffs": [],
+    "relatedId": null,
+    "origin": {
+      "taskId": "coord",
+      "providerId": null
+    },
+    "createdAt": "2026-11-28T10:00:00.000Z"
+  },
+  {
+    "id": "message:desktop-run-user:run_told",
+    "kind": "user",
+    "title": "Prompt",
+    "body": "Where are we?",
+    "status": "neutral",
+    "changedPaths": [],
+    "changedFiles": [],
+    "changedFileDiffs": [],
+    "coordinationFileDiffs": [],
+    "relatedId": "run_told",
+    "origin": {
+      "taskId": "coord",
+      "providerId": null
+    },
+    "createdAt": "2026-11-28T10:01:00.000Z"
+  },
+  {
+    "id": "message:desktop-run-assistant:run_told",
+    "kind": "agent",
+    "title": "gpt-5.6-codex",
+    "body": "Both agents finished.",
+    "status": "warning",
+    "changedPaths": [],
+    "changedFiles": [],
+    "changedFileDiffs": [],
+    "coordinationFileDiffs": [],
+    "relatedId": "run_told",
+    "origin": {
+      "taskId": "coord",
+      "providerId": null
+    },
+    "createdAt": "2026-11-28T10:02:00.000Z"
+  }
+]

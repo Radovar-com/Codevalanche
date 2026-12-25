@@ -180,6 +180,118 @@ fn n10_i2_08_inform_once_at_80_percent() {
     assert!(app_notes(&missions)[0].contains("never") || app_notes(&missions)[0].contains("not stop"), "it says it stops nothing");
 }
 
+/// A budget of 100 tokens with `used` of them gone, the Coordinator at work.
+fn spent(missions: &Missions, fake: &Fake, used: u64) {
+    fake.set("run_coord_1", Phase::Running, "", 1);
+    missions.set_budget(WS, &json!({"kind": "tokens", "limit": 100})).unwrap();
+    record(missions, "r1", &coordinator(missions), "anthropic:sonnet", (Some(used), Some(0), Some(0), Some(0)), used, NOW + 1);
+}
+
+/// N78: the plan is used up elsewhere while the project rests: the owner is
+/// told, and the Coordinator hears of it with its next turn, not in one of its own.
+#[test]
+fn a_plan_used_up_while_the_project_rests_tells_the_owner_and_starts_no_turn() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    fake.set("run_coord_1", Phase::Finished, "done", 1);
+    record(&missions, "r1", &coordinator(&missions), "anthropic:sonnet", (Some(10), Some(1), None, None), 11, NOW);
+    plan(&fake, 10.0);
+    missions.set_budget(WS, &json!({"kind": "planPercent", "limit": 50, "window": "anthropic-cli/seven_day"})).unwrap();
+    missions.tick(WS).unwrap();
+    let run = |m: &Missions| m.store.project(WS).unwrap().unwrap().coordinator_run_id;
+    let before = run(&missions);
+    plan(&fake, 42.0);
+    missions.tick(WS).unwrap();
+    missions.tick(WS).unwrap();
+    assert_eq!(told(&missions, 80), (1, 1), "the note waits, the owner's line is there");
+    assert_eq!(run(&missions), before, "no turn of its own");
+}
+
+/// What was told at a step: the Coordinator's notes and the owner's lines.
+fn told(missions: &Missions, step: u64) -> (usize, usize) {
+    let notes = missions.store.pending_inbox(WS, COORDINATOR).unwrap().iter().filter(|i| i.kind == format!("app:budget:{step}")).count();
+    (notes, notices(missions, &format!("budget.reached_{step}")).len())
+}
+
+/// Whichever of the two writes fails, nothing is kept as told, and after a
+/// restart each of the two is told exactly once.
+#[test]
+fn a_budget_step_that_could_not_be_told_is_told_once_to_both_after_a_restart() {
+    for (step, used) in [(80, 85), (100, 150)] {
+        for refused in ["missions_inbox WHEN NEW.kind LIKE 'app:budget:%'", "events WHEN NEW.kind LIKE 'budget.%'"] {
+            let dir = tempfile::tempdir().unwrap();
+            let (missions, fake) = setup(&dir);
+            spent(&missions, &fake, used);
+            let trigger = format!("CREATE TRIGGER reject_budget BEFORE INSERT ON {refused} BEGIN SELECT RAISE(ABORT, 'test write failed'); END;");
+            missions.store.transaction(move |conn, _| Ok(conn.execute_batch(&trigger)?)).unwrap();
+            assert!(missions.tick(WS).is_err(), "{step} {refused}");
+            assert_eq!(told(&missions, step), (0, 0), "{step} {refused}: nothing half told");
+            missions.store.transaction(|conn, _| Ok(conn.execute_batch("DROP TRIGGER reject_budget;")?)).unwrap();
+            drop(missions);
+
+            let missions = Missions::new(super::open(&dir), std::sync::Arc::new(fake.clone()));
+            missions.tick(WS).unwrap();
+            missions.tick(WS).unwrap();
+            assert_eq!(told(&missions, step), (1, 1), "{step} {refused}: once each");
+            // The owner closed the line: it does not come back.
+            let seq = missions.owner_notices(WS).unwrap()[0]["seq"].as_u64().unwrap();
+            missions.owner_notice_seen(WS, seq).unwrap();
+            missions.tick(WS).unwrap();
+            assert_eq!(told(&missions, step), (1, 0), "{step} {refused}: closed stays closed");
+        }
+    }
+}
+
+#[test]
+fn a_budget_past_100_at_once_says_only_that() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    spent(&missions, &fake, 150);
+    missions.tick(WS).unwrap();
+    missions.tick(WS).unwrap();
+    assert_eq!((told(&missions, 100), told(&missions, 80)), ((1, 1), (0, 0)));
+}
+
+#[test]
+fn two_budget_passes_at_once_tell_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    spent(&missions, &fake, 85);
+    let project = missions.project_of(WS).unwrap();
+    // Both have read the budget before either writes.
+    fake.w().gate = Some(("the plan readings".into(), Default::default()));
+    let gate = fake.w().gate.clone().unwrap().1;
+    std::thread::scope(|scope| {
+        for _ in 0..2 {
+            scope.spawn(|| missions.budget_tick(&project).unwrap());
+        }
+        gate.held_by(2);
+        gate.open();
+    });
+    assert_eq!(told(&missions, 80), (1, 1));
+}
+
+#[test]
+fn a_budget_replaced_during_the_pass_is_not_marked_as_told() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    spent(&missions, &fake, 85);
+    let project = missions.project_of(WS).unwrap();
+    fake.w().gate = Some(("the plan readings".into(), Default::default()));
+    let gate = fake.w().gate.clone().unwrap().1;
+    std::thread::scope(|scope| {
+        scope.spawn(|| missions.budget_tick(&project).unwrap());
+        gate.held_by(1);
+        fake.w().gate = None;
+        fake.advance_for_tests(1);
+        missions.set_budget(WS, &json!({"kind": "tokens", "limit": 1_000})).unwrap();
+        gate.open();
+    });
+    assert_eq!(told(&missions, 80), (0, 0), "the pass read the budget before");
+    let budget = missions.store.budget(WS).unwrap().unwrap();
+    assert_eq!((budget.amount, budget.told_80_at_ms), (1_000, None), "the new budget still tells its own steps");
+}
+
 #[test]
 fn n10_i2_09_at_100_nothing_stops_and_one_line_shows() {
     let dir = tempfile::tempdir().unwrap();
@@ -286,6 +398,33 @@ fn n10_i2_12_plan_percent_unavailable_is_explained() {
     missions.set_budget(WS, &json!({"kind": "planPercent", "limit": 80, "window": "anthropic-cli/seven_day"})).unwrap();
     let view = missions.budget_view(WS).unwrap();
     assert_eq!((view["budget"]["used"].clone(), view["budget"]["percent"].clone()), (json!(40.0), json!(0.5)), "40% of the plan is half of an 80% threshold: {view}");
+}
+
+/// The form saved without an edit: the count and what was told stay.
+#[test]
+fn the_same_budget_saved_again_changes_nothing_with_or_without_a_reading() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    fake.set("run_coord_1", Phase::Running, "", 1);
+    record(&missions, "r1", &coordinator(&missions), "anthropic:sonnet", (Some(10), Some(1), None, None), 11, NOW);
+    plan(&fake, 70.0);
+    let saved = json!({"kind": "planPercent", "limit": 80, "window": "anthropic-cli/seven_day"});
+    missions.set_budget(WS, &saved).unwrap();
+    missions.tick(WS).unwrap();
+    assert_eq!(told(&missions, 80), (1, 1));
+    let before = missions.store.budget(WS).unwrap();
+    for reading in [true, false] {
+        fake.advance_for_tests(1_000);
+        if !reading {
+            fake.w().plan_usage = Value::Null;
+        }
+        missions.set_budget(WS, &saved).unwrap();
+        assert_eq!(missions.store.budget(WS).unwrap(), before, "reading: {reading}");
+    }
+    // Its share may change while the plan is not read; another window may not be chosen.
+    missions.set_budget(WS, &json!({"kind": "planPercent", "limit": 90, "window": "anthropic-cli/seven_day"})).unwrap();
+    assert_eq!(missions.store.budget(WS).unwrap().unwrap().amount, 90);
+    assert!(missions.set_budget(WS, &json!({"kind": "planPercent", "limit": 90, "window": "codex/primary"})).is_err());
 }
 
 #[test]

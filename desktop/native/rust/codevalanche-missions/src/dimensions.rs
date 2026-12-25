@@ -59,6 +59,7 @@ fn known_execution(input: &DimensionInput) -> &'static str {
         AgentState::Queued => return "queued",
         AgentState::Starting => return "starting",
         AgentState::Waiting if input.waiting_reason.as_deref() == Some("quota") => return "waiting_quota",
+        AgentState::Waiting if input.waiting_reason.as_deref() == Some(crate::model::PAUSED_WITH_PROJECT) => return "queued",
         AgentState::Waiting => return "needs_owner",
         AgentState::Working => return "working",
         AgentState::Idle | AgentState::Done if input.run_active => return "working",
@@ -151,6 +152,19 @@ pub fn verification_of(checks: &[CheckRecord], requirement_rev: u64) -> String {
     check_state(checks, requirement_rev).0
 }
 
+/// F10: what the newest check says of the version there is now. A check that
+/// failed, or could not be made, spoke of its own turn: once a later turn
+/// ended, only an outstanding decision on the rejected work carries over.
+pub(crate) fn current_check(checks: &[CheckRecord], requirement_rev: u64, last_ended: Option<u64>, summary: Option<&Value>) -> (String, Option<String>) {
+    let (verification, reason) = check_state(checks, requirement_rev);
+    let of_earlier = checks.last().and_then(|c| c.turn_no).zip(last_ended).is_some_and(|(checked, ended)| ended > checked);
+    let pending = summary.is_some_and(|c| c["correctionsEnded"].is_string());
+    if of_earlier && !pending && matches!(verification.as_str(), "failed" | "unable") {
+        return ("unverified".into(), None);
+    }
+    (verification, reason)
+}
+
 /// n10 D1 (K6.9): the verification and, for `stale`, why. A pass whose
 /// evidence is a list of file fingerprints (no own checkout, K5.12) goes
 /// stale as soon as one of those files changes, read now (`file_changed`).
@@ -171,6 +185,19 @@ pub fn check_state(checks: &[CheckRecord], requirement_rev: u64) -> (String, Opt
         return ("unable".into(), None);
     }
     if passing { ("passed".into(), None) } else { (last.outcome.clone(), None) }
+}
+
+/// What a person and the Coordinator are told of a pass (`told`): it says
+/// nothing about other content put in the agent's own copy since. Delivered
+/// work is in the project, whatever its copy holds later.
+pub(crate) fn told_now(told: (String, Option<String>), checks: &[CheckRecord], merge: Option<&Value>) -> (String, Option<String>) {
+    let merge = merge.unwrap_or(&Value::Null);
+    let changed = || checks.last().and_then(|c| c.evidence.as_ref()).is_some_and(|evidence| crate::verify::own_checkout_changed(evidence,
+        &[&merge["held"], &merge["candidate"]["heldExcluded"], &evidence["claimContext"]["held"], &evidence["claimContext"]["excluded"]]));
+    if told.0 == "passed" && delivery_of(Some(merge)).0 != "delivered" && changed() {
+        return ("stale".into(), Some("file_changed".into()));
+    }
+    told
 }
 
 /// K2 delivery from the merge record `merge.rs` keeps (`agent_merges`).
@@ -202,7 +229,8 @@ impl Missions {
         let turns = self.store.agent_turns(&agent.workspace_id, &agent.agent_id)?;
         let checks = self.store.agent_checks(&agent.workspace_id, &agent.agent_id)?;
         let project = self.project_of(&agent.workspace_id)?;
-        let (delivery, reason) = delivery_of(project.settings.agent_merges.get(&agent.agent_id));
+        let merge = project.settings.agent_merges.get(&agent.agent_id);
+        let (delivery, reason) = delivery_of(merge);
         let last: Option<&TurnRecord> = turns.last();
         let has_unknown_open_turn = turns
             .iter()
@@ -217,7 +245,8 @@ impl Missions {
             active_tasks: self.ports.active_tasks(&agent.conversation_id),
             actor_alive: false,
             background_declared: last.is_some_and(|t| t.facts["background_declared"] == true),
-            verification: verification_of(&checks, agent.requirement_rev),
+            verification: told_now(current_check(&checks, agent.requirement_rev, turns.iter().rev().find(|t| t.ended_at_ms.is_some()).map(|t| t.turn_no),
+                project.settings.agent_checks.get(&agent.agent_id)), &checks, merge).0,
             delivery,
             // Asked of the runtime's memory only, for an agent the store calls
             // idle or done (never a replay of its run: 1.1.73.7).

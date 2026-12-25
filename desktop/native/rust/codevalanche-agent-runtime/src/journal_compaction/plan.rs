@@ -174,7 +174,7 @@ pub(crate) fn select_runs(walked: &Walked, cutoff_ms: i64, held: &HashSet<String
         let summary = &walked.runs[run];
         if !summary.terminal {
             back.open += 1;
-        } else if !summary.pending_approvals.is_empty() || summary.pending_question.is_some() {
+        } else if !summary.pending_approvals.is_empty() || !summary.pending_questions.is_empty() {
             back.awaiting_user += 1;
         } else if parse_iso(&summary.last_ts).is_none_or(|ended| ended > cutoff_ms) {
             back.recent += 1;
@@ -279,6 +279,8 @@ pub(crate) struct Rewrite {
     pub bytes: u64,
     pub hash: Sha256,
     pub archive_index: Value,
+    /// The runs with a line that reads differently now.
+    pub runs: HashSet<String>,
 }
 
 pub(crate) struct RewriteInput<'a> {
@@ -324,6 +326,7 @@ pub(super) fn rewrite_mirrored(input:RewriteInput<'_>,mirror:Option<&mut dyn Wri
         bytes: 0,
         hash: Sha256::new(),
         archive_index: Value::Null,
+        runs: HashSet::new(),
     };
     let (mut old_digest, mut old_folded) = (ledger::digest_seed(), 0u64);
     let mut context = LineContext::default();
@@ -362,6 +365,7 @@ pub(super) fn rewrite_mirrored(input:RewriteInput<'_>,mirror:Option<&mut dyn Wri
                     ledger::set_bit(&mut state.bitmap, number);
                     state.digest = ledger::fold(&state.digest, number, &original, &format!("sha256:{}", sha256_hex(next_text.as_bytes())));
                     state.rewritten_count += 1;
+                    state.runs.extend(next["runId"].as_str().map(str::to_owned));
                     emit(&mut state, &next_text)?;
                     return Ok(true);
                 }
@@ -407,6 +411,9 @@ pub(super) fn rewrite_mirrored(input:RewriteInput<'_>,mirror:Option<&mut dyn Wri
             }
             if masked {
                 state.masked_events += 1;
+            }
+            if let Some(run) = event["runId"].as_str().filter(|run| !state.runs.contains(*run)) {
+                state.runs.insert(run.to_owned());
             }
             ledger::set_bit(&mut state.bitmap, number);
             state.digest = ledger::fold(&state.digest, number, &original, &format!("sha256:{}", sha256_hex(next_text.as_bytes())));

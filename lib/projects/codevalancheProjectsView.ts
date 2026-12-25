@@ -18,7 +18,9 @@ export type ProjectsOverviewTask = {
   agentName?: string | null
   options: { key: string; selection: "explicit" | "native_default"; value?: string | number | boolean }[]
   attentionItems: ProjectsAttentionItemView[]; nativeWorking: boolean | null
-  nativeError: { outcome: "failed" | "cancelled" | "interrupted" | "lost"; reason: string | null } | null
+  nativeError: { outcome: "failed" | "cancelled" | "interrupted" | "lost"; reason: string | null
+    /** Missions: the app closed while it worked and did not start it again: why, when that turn ended, and whether its own copy is on the disk now. */
+    code?: "app_closed_twice" | "app_closed_long_turn" | "app_closed"; atMs?: number | null; copyThere?: boolean } | null
   /** P15, same shape and meaning as on the thread: present only when this worker's message ran out of automatic retries. */
   stalled?: ProjectsOverviewThread["stalled"]
   /** Missions: the task the coordinator gave, as it gave it (shown as "Task from the Coordinator"). */
@@ -39,20 +41,40 @@ export type ProjectsOverviewTask = {
   /** Missions: stopped because the owner turned the coordinator off while it worked. */
   stoppedWithCoordinator?: true
   stopping?: true
+  /** F04: it was asked to stop and has not confirmed it for too long. */
+  stopUnconfirmed?: true
+  /** F04: another agent takes over its work (`by`: the new one, once it started); on the new one, whose work it does. */
+  takeover?: { state: "stopping" | "started" | "failed"; by: string | null }
+  takesOver?: { agentId: string; title: string | null }
+  /** F02: what its own copy was made from. */
+  copyBase?: { branch: string | null; commit: string }
+  /** F04: why its latest turn started, as written down then; absent when nobody recorded it. */
+  started?: { why: string; atMs: number | null }
+  /** F01-10: the attempt its state speaks of, once it ended; absent while it works and when the failure is not of that attempt. */
+  lastRunId?: string
+  /** F03: the rows of its chat that hold the owner's own note from the project; `mixed`: the Coordinator's words went with it. */
+  ownerWords?: { row: string; run: string | null; mixed: boolean }[]
   /** Missions: who ended this done agent (its close, or the owner's "Accept as is"); absent when it finished by itself. */
   closedBy?: "coordinator" | "owner"
   /** Missions: paused at its provider's usage limit; it goes on by itself when the limit resets. */
   waitingForLimit?: true
+  /** Stopped by the project's pause; it starts again when the project resumes. */
+  pausedWithProject?: true
   /** n10 H3.4: its current turn runs without a snapshot (no Undo); `snapshotReason` is a machine code, not copy. */
   snapshot?: "none"
   snapshotReason?: string
+  /** Missions: the agents that wrote the same files in the project folder, until those are committed. */
+  sharedFiles?: { agentId: string; title: string; files: string[] }[]
   /** n10 F4: files its last turn read that look like instructions for it (a signal only; `path` "(its answer)" is its own answer). */
   injectionSignals?: { path: string; rule: string }[]
   /** Missions: the coordinator's merge of this verified agent (owner decision 11 Nov 2026), local, never pushed. */
-  merge?: { teamSize?: number; teamRevision?: string; state: "ready" | "delivered" | "declined" | "none" | "merged" | "waiting" | "held" | "undone" | "conflict" | "owner" | "resolving" | "failed"; branch?: string; target?: string; files?: string[]; reason?: string | null; note?: string | null; atMs?: number
+  /** `version`: what the card shows, sent back with the owner's choice. `conflictWith`: the agents of the team it is in conflict with. */
+  merge?: { teamSize?: number; teamRevision?: string; version?: string; conflictWith?: { assignmentId: string; title: string | null }[]; state: "ready" | "delivered" | "declined" | "none" | "merged" | "waiting" | "held" | "undone" | "conflict" | "owner" | "resolving" | "failed"; branch?: string; target?: string; files?: string[]; reason?: string | null; note?: string | null; atMs?: number
     diffs?: { path: string; text: string; remaining: number; unavailable: boolean }[]
     /** n10 S1: the held files with why each is held, and the hash the owner's choice is bound to. */
     held?: { path: string; why: string }[]; heldHash?: string
+    /** The held files are not the ones the work's check left. */
+    heldChanged?: true
     /** A hold: how many files the agent changed in all (the held ones among them); absent on an older hold. */
     changed?: number | null
     /** n10 S1 (K5.6): whether "Undo merge" is offered now, and why not. */
@@ -64,11 +86,21 @@ export type ProjectsOverviewTask = {
     staleReason?: "new_turn" | "requirement_changed" | "candidate_changed" | "target_moved" | "file_changed" | string | null
     /** n10 D1/D2 (K6.11): the app's evidence for this check, shown next to the mark (U1b). */
     evidence?: ProjectsCheckEvidence | null
+    /** Why the app's own check gave no answer, as a machine code. */
+    reason?: string | null
+    /** F10: it went back to its agent as often as it may by itself; the owner decides. */
+    correctionsEnded?: boolean
+    /** F10: the last check was an approved command the owner may run again, and whether it runs now. */
+    canRepeat?: boolean; checking?: boolean
     /** Round 4: the app is checking a new candidate again right now (after "Merge again", the target moving on). */
     rerunning?: boolean }
+  /** The files of work the owner accepted, as they were then. */
+  acceptedFiles?: readonly { path: string; sha256?: string | null }[] | null
   /** n10 I1: why this queued agent waits (the Coordinator put it after others), and the agents it waits for. */
   queueReason?: "waiting_dependency" | "waiting_delivery" | "dependency_failed" | string | null
-  after?: { assignmentId: string; title: string }[]
+  after?: { assignmentId: string; title: string
+    /** N34: how that agent stands now; sent only while this one is queued, and by newer apps. */
+    state?: "ready" | "waiting" | "undelivered" | "failed" | string }[]
   /** RV2b on r4b: with `queueReason` "shared_folder_writer", the agents writing in the same folder now. */
   heldBy?: { assignmentId: string; title: string }[]
   /** Missions: the coordinator's steps for this agent, ticked by the agent as it finishes each (SPEC-SINCRONIZARE S2). */
@@ -79,6 +111,11 @@ export type ProjectsOverviewTask = {
    */
   /** n10 D2 (C-D2 0005): the agent this task verifies, when it is a verifier (a second model doing the same task). */
   verifierOf?: { threadId: string; title: string } | null
+  /** F10: a check apart from its author was asked for this work and no model could make it. */
+  noVerifier?: boolean
+  /** The level its turns run with, and the owner's request it works for (absent: from before requests were recorded). */
+  access?: "controlled" | "automatic" | "autonomous" | "readOnly" | string
+  requestId?: string | null
   ownerStatus?: {
     group: "needs_owner" | "working" | "to_check" | "can_close" | "closed" | "deleted"
     ownerNeed: "stopped_answering" | "approval_or_answer" | "merge_conflict_choice" | "accept_or_send_back"
@@ -87,13 +124,16 @@ export type ProjectsOverviewTask = {
 }
 /** n10 K6.11: the evidence of an app-run check (D1), with the cross check's two results (D2). */
 type ProjectsCheckEvidence = {
-  kind: "command" | "recompute" | "cross" | "read"
+  kind: "command" | "recompute" | "cross" | "review" | "read"
   covers?: string | null; command?: string | null; exitCode?: number | null; endedAtMs?: number | null; outputTail?: string | null
   files?: { path: string; sha256?: string }[]; reportedResult?: string | null; observedOutput?: string | null
   candidateCommit?: string | null; targetSha?: string | null
   testChanges?: { removed: readonly string[]; disabled: readonly string[] }
   /** Touched protected paths, independent of which tests actually ran. */
   changedTests?: string[]
+  tests?: { passed?: number; failed?: number; skipped?: number; cancelled?: number } | null
+  /** F10: the agent that checked, and what a review of the finished version found. */
+  verifier?: string | null; problems?: readonly string[]; review?: string | null
   candidateModel?: string | null; verifierModel?: string | null; candidateResult?: string | null; verifierResult?: string | null
   compare?: "exact" | "number"; tolerance?: number | null; sharedFolder?: boolean
   refusal?: "results_differ" | "not_a_number" | "result_missing" | "verifier_outdated" | null
@@ -115,9 +155,42 @@ type ProjectsOverviewThread = {
   /** P15: present only when this thread's work ran out of automatic retries; `reason` is a machine code, not copy. */
   stalled?: { operationId: string; reason: string; since: string }
 }
+/** One thread behind an answer: what had happened there then. No agent: a watched conversation, or the project itself.
+ *  `messageId`: the answer in that thread the update was about; missing when it is not known. */
+type ProjectsAnswerSource = { agentId: string | null; conversationId: string | null; title: string | null; event: string | null; atMs: number; messageId?: string | null }
+/** F02: the plan the owner asked to see before anything starts; `after` names other parts, or agents that exist. */
+export type ProjectsStartPlanAfter = { part: number } | { agent: string; title: string | null }
+type ProjectsStartPlanPart = { title: string | null; instructions: string | null; result: string | null; check: string | null
+  model: string | null; modelName?: string | null; effort: string | null; after: ProjectsStartPlanAfter[] }
+/** `chosen`: what the owner pressed Start on, once they did; a window opened later finishes the start with the same. */
+type ProjectsStartPlanChosen = { part: number; model: string | null; effort: string | null; agent: string | null; agentTitle: string | null; after: ProjectsStartPlanAfter[] }
+export type ProjectsStartPlan = { planId: string; state: "open" | "starting"; atMs: number; parts: ProjectsStartPlanPart[]; chosen?: ProjectsStartPlanChosen[] | null }
+export type ProjectsStartPlanOptions = { agents: { agentId: string; title: string }[]; models: { model: string; name: string; tool: string | null; efforts: string[] | null }[] }
+/** What an agent received at its start (`missions.start_memory`), or what the next one would (no `model`). */
+export type ProjectsReceivedAtStart = {
+  text: string | null; atMs?: number | null; bytes?: number | null
+  parts: { kind: "instructions" | "rules" | "index" | "log"; version: string; bytes: number; limit: number | null; included: number; total: number; cut: boolean; omitted: string[]
+    /** Entries that never go to an agent, with the start of the newest; absent in what an earlier version of the app kept. */
+    withheld?: number; withheldShown?: string[] }[] | null
+  /** The parts the owner changed since; null: nobody knows. */
+  older?: string[] | null
+  /** Who still has an earlier version; `working`: a turn runs now, so it can take the current one; `known` false: nobody knows which it has. */
+  earlier?: { agentId: string; conversationId: string; title: string; working: boolean; known?: boolean }[]
+  /** The memory files no agent receives. */
+  documents?: string[]
+  model?: { requested: string | null; source: "agent" | "project" | "coordinator" | null; effort: string | null; confirmed: string | null }
+  folders?: string[] | null; permission?: string | null; readOnly?: boolean
+}
 export type ProjectsOverviewView = {
   coordinatorConversationId: string
   lifecycle: string
+  /** The owner put the whole project on pause: since when, what still runs, what starts again on Resume. */
+  pause?: { atMs: number; coordinatorStopping?: boolean; running?: { agentId: string; why: "stopping" | "stop_unconfirmed" | "waits_for_you" | "started_by_you" }[]; resumes?: string[] } | null
+  startPlan?: ProjectsStartPlan | null
+  /** The owner stopped the Coordinator's latest reply: how many agents that stopped, and how many work on. */
+  coordinatorStop?: { stopped: number; working: number } | null
+  /** What each turn of the Coordinator was told about, as delivered: the threads its answer sums up. */
+  answerSources?: { runId: string; sources: ProjectsAnswerSource[] }[] | null
   /** Missions: when the mission ended by itself (nothing was left); absent or null while open. */
   finishedAt?: string | null
   /** Missions: false when the agents work only in the chat, in no folder. */
@@ -138,8 +211,10 @@ export type ProjectsOverviewView = {
   ownerDecisions?: ProjectsOwnerDecisions
   /** B5 + completion 3: the result next to the Coordinator's conclusion (no `goal` needed), per attempt, proofs pinned to versions. */
   missionResult?: ProjectsMissionResult | null
-  /** §5b.7: what changed since this window's last visit (asked with `visitWindowId`). */
+  /** §5b.7: what changed since the owner last read (asked with `visit=1`). */
   visit?: ProjectsVisit | null
+  /** The changes could not be worked out: `visit` is null and says nothing. */
+  visitUnavailable?: boolean
   /** n10 U1b.2 (A1, 15 Nov): check commands waiting for the owner's yes, only when the Coordinator is on "ask" (C-D1). */
   checkRequests?: ProjectsCheckRequest[]
   /** n10 I3 (A4): scheduled tasks the Coordinator proposes; an open one is a card in DECISIONS. */
@@ -193,17 +268,21 @@ type ProjectsMissionResult = {
     proof: ProjectsResultProof | null
     previous: { attempt: number; runId: string; status: "verified" | "reported" | "stopped" | "failed"; proof: ProjectsResultProof | null }[] }[]
   /** Plan in chat 5.4: when the mission's work began and last ended (turn ledger); absent on an older engine. */
-  work?: { startedAtMs: number | null; endedAtMs: number | null } | null
+  work?: { startedAtMs: number | null; endedAtMs: number | null; workedMs?: number | null } | null
 }
-type ProjectsVisitChange = { identity: string; kind: "decision" | "blocked" | "verified" | "resolved"
+type ProjectsVisitChange = { identity: string; kind: "decision" | "blocked" | "verified" | "working" | "reported" | "stopped" | "resolved"; state?: Record<string, unknown>; recovered?: boolean; failedRunId?: string | null
+  /** A decision with a card of its own, not among `ownerDecisions`. */
+  asks?: "check" | "merge" | "action" | "routine"; conversationId?: string
   decisionId?: string; author?: ProjectsOwnerDecision["author"]; summary?: string; outcome?: ProjectsOwnerDecision["outcome"]
   agentId?: string; title?: string; attempt?: number; status?: ProjectsWorkerResultStatus; checkId?: number; fingerprint?: string | null; versionChanged?: boolean; previousVersion?: boolean }
 type ProjectsVisit = { since: { atMs: number } | null; changes: ProjectsVisitChange[] }
 /** One notice: `kind` names it; the other fields are what its sentence uses. */
 export type ProjectsOwnerNotice = { seq: number; kind: string; atMs: number; textKey?: string; harnessId?: string; coordinatorHarnessId?: string
   requestedMode?: string; grantedMode?: string; mode?: string; reason?: string
+  /** A budget line that no longer holds: another budget or period since, or a newer line. */
+  past?: boolean
   /** n10 I2: `budget.reached_80` / `budget.reached_100`; tokens, or points of the plan's % for `planPercent`. */
-  budgetKind?: "tokens" | "planPercent"; used?: number; limit?: number }
+  budgetKind?: "tokens" | "planPercent"; used?: number; limit?: number; estimatedRuns?: number }
 type ProjectsLibraryItem = {
   id: string
   label: string
@@ -230,10 +309,13 @@ type ProjectsUsageTotals = {
   cacheReadTokens: number | null
   cacheWriteTokens: number | null
   cacheHitRate: number | null
+  /** Input without either cache part, and what counts as new work (input less the re-reads, plus output). */
+  inputNewTokens?: number | null; newTokens?: number | null; turns?: number
 }
 /** One model's tokens; `regularInputTokens` is input without the cache subsets, so the four parts add up to the total. */
 export type ProjectsUsageModel = {
-  modelId: string; modelLabel: string | null; totalTokens: number; regularInputTokens: number | null; outputTokens: number | null
+  /** Null: the runs whose model nobody named, so the models add up to the total. */
+  modelId: string | null; modelLabel: string | null; totalTokens: number; regularInputTokens: number | null; outputTokens: number | null
   cacheReadTokens: number | null; cacheWriteTokens: number | null; threadCount: number
 }
 export type ProjectsUsageThread = ProjectsUsageTotals & {
@@ -241,7 +323,11 @@ export type ProjectsUsageThread = ProjectsUsageTotals & {
   /** The model of its latest reported run, for a row that has no Projects target. */
   modelId: string | null
   coordinator: boolean; lastActivityAt: string | null
-  /** This thread's part of the project's reported tokens, 0..1; null when nothing is reported. */
+  /** An agent that checks another one's work. */
+  verifier?: boolean
+  /** Every model its reported runs used, latest first. */
+  modelIds?: string[]
+  /** This thread's part of the new tokens of what is shown, 0..1; null when nothing is reported. */
   share: number | null
 }
 export type ProjectsUsageView = ProjectsUsageTotals & {
@@ -252,6 +338,8 @@ export type ProjectsUsageView = ProjectsUsageTotals & {
   threads: ProjectsUsageThread[]
   models: ProjectsUsageModel[]
   coordinatorShare: number | null
+  /** The part of the agents that checked others' work; null when there was none. */
+  verificationShare?: number | null
   /** Lines the coordinator's agents reported changing; null when none reported a count. */
   codeChanges: { additions: number; deletions: number } | null
   /** n10 I2: the owner's budget for this project; it announces at 80% and 100% and never stops anything. */
@@ -260,9 +348,27 @@ export type ProjectsUsageView = ProjectsUsageTotals & {
   planPercent?: ProjectsUsagePlanPercent
   /** n10 I2: turns running now, and whether their tokens are already in the numbers above. */
   runningTurns?: number; runningTurnCounted?: boolean
+  /** F09: the Coordinator's turns for several requests, beside a request's totals. */
+  shared?: ProjectsUsageTotals | null
+  /** F09: in the totals but in no row, because the conversation was deleted. */
+  unlisted?: ProjectsUsageTotals | null
+  /** F09: turns whose provider did not say what was re-read, so all of them counts as new. */
+  wholeCountedTurns?: number
+  /** False: no request of the owner is recorded yet. */
+  requestKnown?: boolean
+  planReadings?: (ProjectsUsagePlanWindow & { stale: boolean })[]
+}
+/** F09: each time one agent, or the Coordinator, worked, newest first. */
+export type ProjectsTurnsView = {
+  turns: { why: string | null; atMs: number | null; endedAtMs?: number | null; end?: string | null; updates?: number; files?: number | null; answered?: boolean; same?: boolean; newTokens: number | null }[]
+  total: number; used: ProjectsUsageTotals; share: number | null; projectNewTokens: number; runCount: number; reportedRunCount: number
+  /** How full an agent's conversation is, as its AI last reported it; absent when it did not. */
+  context?: { used: number; window: number | null; percent: number | null; at: string | null }
 }
 export type ProjectsUsageBudget = { kind: "tokens" | "planPercent"; limit: number; window?: string | null; since: number
-  used: number | null; percent: number | null }
+  used: number | null; percent: number | null
+  /** Counted runs whose provider did not say what was re-read; 0 or absent: measured. */
+  estimatedRuns?: number }
 /** C-I1 (15 Nov): one plan window of a connection the project used, as the usage store last read it. */
 export type ProjectsUsagePlanWindow = { id: string; connection: string; window: string; usedPercent: number
   /** How long the window lasts, when the plan says it (Codex names its windows "primary"/"secondary"). */

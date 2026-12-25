@@ -10,6 +10,7 @@
  * - The Machine load card shows the processor, the memory left and each drive's
  *   free space, coloured by the same three levels.
  */
+import { writeCodevalancheWebStorageItem } from "../../../lib/ui/codevalancheRenamedWebStorage.ts"
 import { formatCodevalancheBytes } from "../../../lib/localization/codevalancheDisplayFormat.ts"
 import type { CodevalancheStudioHostLoadLocaleKey } from "../../../lib/localization/codevalancheStudioHostLoadLocaleKeys.ts"
 import type {
@@ -147,11 +148,8 @@ export function writeCodevalancheHostPressureHidden(storage: StorageLike | null,
   const all = readAll(storage)
   if (hidden) all[hostName] = hidden
   else delete all[hostName]
-  try {
-    storage.setItem(CODEVALANCHE_HOST_PRESSURE_HIDDEN_STORAGE_KEY, JSON.stringify(all))
-  } catch {
-    // A full or blocked storage only means "hide" lasts for this window.
-  }
+  // A full or blocked storage only means "hide" lasts for this window.
+  writeCodevalancheWebStorageItem(storage, CODEVALANCHE_HOST_PRESSURE_HIDDEN_STORAGE_KEY, JSON.stringify(all))
 }
 
 /**

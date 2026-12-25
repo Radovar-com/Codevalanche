@@ -370,8 +370,8 @@ export function readCodevalancheOnboardingFirstTaskEvidence(
  * How many conversations have had a task run, from the projects' own
  * conversation lists (`GET /api/codevalanche/workspaces/:id/conversations`).
  * A conversation counts when it records a run. A list that could not be read
- * is not a zero: null when NO list was readable, so the check says nothing
- * rather than "no task yet".
+ * is not a zero: null when a list was unreadable and no other shows a run, so
+ * the check says that it could not read rather than "no task yet".
  */
 export function readCodevalancheOnboardingRunConversationCount(
   payloads: readonly unknown[],
@@ -385,7 +385,7 @@ export function readCodevalancheOnboardingRunConversationCount(
       if (isRecord(conversation) && readString(conversation.lastRunId)) count += 1
     }
   }
-  return readable === 0 ? null : count
+  return readable === 0 || (count === 0 && readable < payloads.length) ? null : count
 }
 
 // ---------------------------------------------------------------------------

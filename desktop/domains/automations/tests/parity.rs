@@ -20,6 +20,11 @@ fn ordered_fingerprints_match_fixed_node_contract() {
     let p = projection(&a, &w, &d, None, false).unwrap();
     let mut got = serde_json::to_value(&p).unwrap();
     let mut want = f["projection"].clone();
+    // On every system: the recorded fingerprint belongs to the recorded
+    // projection, so changing one without the other is caught off Windows too.
+    let mut recorded = want.clone();
+    let fingerprint = recorded.as_object_mut().unwrap().shift_remove("fingerprint").unwrap();
+    assert_eq!(ordered_fingerprint(&recorded).unwrap(), fingerprint);
     // The fixture was recorded on Windows, where the root digest folds the
     // drive letter (as Node does there); elsewhere the root-derived fields
     // differ by design and the rest must still match.

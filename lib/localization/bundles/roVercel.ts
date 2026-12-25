@@ -20,7 +20,7 @@ export const CODEVALANCHE_VERCEL_MESSAGES_RO = {
   "settings.vercel.save": "Salvează în siguranță",
   "settings.vercel.checkLogin": "Verifică autentificarea",
   "settings.vercel.scopeTitle": "Alege unde lucrează agentul",
-  "settings.vercel.scopeBody": "Doar resursa aleasă este disponibilă în acest chat. Implicit, agentul doar citește; fiecare schimbare cere confirmarea ta.",
+  "settings.vercel.scopeBody": "Doar resursa aleasă este disponibilă în această conversație. Implicit, agentul doar citește; fiecare schimbare cere confirmarea ta.",
   "settings.vercel.changeTitle": "Verifică înainte de orice schimbare",
   "settings.vercel.changeBody": "Permisiunea acoperă doar această acțiune, pe această resursă. Expiră dacă se schimbă conținutul sau destinația.",
   "settings.vercel.publishChange": "Publică o previzualizare",

@@ -26,7 +26,7 @@ fn fixture(label: &str) -> (tempfile::TempDir, Arc<BridgeDevices>, Arc<ManualClo
     let dir = temp_dir(label);
     let clock = ManualClock::new(1_000_000);
     let devices = b_support::devices(dir.path().join("devices.json"), clock.clock());
-    devices.hydrate();
+    devices.hydrate().unwrap();
     (dir, devices, clock)
 }
 
@@ -151,7 +151,7 @@ fn end_to_end_pair_then_read_and_every_step_refuses_the_unpaired() {
     );
     // The secret survives a restart: the file holds it.
     let restarted = b_support::devices(dir.path().join("devices.json"), clock.clock());
-    assert_eq!(restarted.hydrate(), 1);
+    assert_eq!(restarted.hydrate().unwrap(), 1);
     assert_eq!(restarted.registry_snapshot().find(device_id).unwrap().secret, secret);
     assert_eq!(restarted.list_devices()[0].platform, Some(DevicePlatform::Ios));
 }
@@ -185,7 +185,7 @@ fn relay_fixture(label: &str) -> (tempfile::TempDir, Arc<BridgeDevices>) {
     let mut config = config(dir.path().join("devices.json"), ManualClock::new(1_000_000).clock());
     config.relay_epochs = Some(Arc::new(FakeRelayEpochs::default()));
     let devices = BridgeDevices::new(config);
-    devices.hydrate();
+    devices.hydrate().unwrap();
     (dir, devices)
 }
 

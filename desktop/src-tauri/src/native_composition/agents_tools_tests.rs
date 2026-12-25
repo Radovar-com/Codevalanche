@@ -124,6 +124,19 @@ fn the_coordinator_is_offered_no_peer_messages_and_no_wake_ups() {
 }
 
 #[test]
+fn only_a_coordinator_on_the_local_engine_starts_with_its_working_tools() {
+    let choice = |driver: &str| ModelChoice {
+        connection_id: "c".into(), driver_id: driver.into(), model_id: "m".into(), harness_id: CLAUDE_HARNESS.into(),
+    };
+    let coordinator = Offer { missions: true, ..Offer::default() };
+    let first = |offer: Offer, driver: &str| progressive::missions_first(offer, &choice(driver), RunOptions::new(std::env::temp_dir(), PathBuf::from("/bridge"), "run_x"))
+        .flags.contains_key("CODEVALANCHE_MISSIONS_FIRST_ENABLED");
+    assert!(first(coordinator, "creator-local"));
+    assert!(!first(coordinator, "anthropic-cli"));
+    assert!(!first(Offer::default(), "creator-local"));
+}
+
+#[test]
 fn codex_lazy_tools_belong_only_to_the_coordinator() {
     let agent = Offer { browser: Some(true), wake: Some(true), ..Offer::default() };
     let coordinator = Offer { missions: true, ..agent }.for_coordinator();
@@ -144,7 +157,7 @@ fn codex_lazy_tools_belong_only_to_the_coordinator() {
 /// and every wake paid for the other 29.
 #[test]
 fn the_coordinator_starts_light_with_its_missions_tools_only_and_an_agent_keeps_every_tool() {
-    let everything = Offer { browser: Some(true), preview: Some(true), peer: true, wake: Some(true), supabase: true, computer: true, automation: true, missions: true, android: true, pages: true };
+    let everything = Offer { browser: Some(true), preview: Some(true), peer: true, wake: Some(true), supabase: true, computer: true, automation: true, missions: true, android: true, pages: true, reactions: true };
     let coordinator = everything.for_coordinator();
     assert_eq!(coordinator, Offer { missions: true, ..Offer::default() });
     let names = |offer: Offer| -> Vec<String> { offered_mcp(offer).iter().filter_map(|tool| tool["name"].as_str().map(str::to_owned)).collect() };
@@ -194,12 +207,18 @@ fn n10_s3_11_pre_allowed_only_read_tools() {
         let a = &tool["annotations"];
         a["readOnlyHint"] == true && a["destructiveHint"] == false && a["openWorldHint"] == false
     };
-    let names = pre_allowed_names(true, true);
+    let names = pre_allowed_names(true, true, true);
     assert!(names.iter().any(|n| n.ends_with(GUIDE)), "{names:?}");
     for name in &names {
         let tool = name.strip_prefix("mcp__codevalanche_permission__").unwrap_or_else(|| panic!("{name}: not a Codevalanche tool"));
         if tool == GUIDE {
             assert!(read_only(&catalog()["guide"]), "the guide is labelled read");
+            continue;
+        }
+        if tool == reactions::TOOL {
+            let definition = &catalog()["reactions"][0];
+            assert!(definition["annotations"]["destructiveHint"] == false && definition["annotations"]["openWorldHint"] == false);
+            assert!(definition["inputSchema"]["additionalProperties"] == false && definition["inputSchema"]["properties"]["emoji"]["enum"].is_array(), "no free text");
             continue;
         }
         let (family, definition) = catalog()
@@ -226,7 +245,7 @@ fn account_search_only_changes_loading_and_keeps_each_filtered_schema() {
     let cli = Some("0.177.3");
     let full = Offer {
         pages: true, browser: Some(true), computer: true, automation: true, wake: Some(true),
-        preview: Some(true), android: true, peer: true, supabase: true, missions: false,
+        preview: Some(true), android: true, peer: true, supabase: true, missions: false, reactions: true,
     };
     for offer in [full, Offer { browser: Some(false), preview: Some(false), wake: Some(false), ..full },
         Offer::default(), Offer { pages: true, ..Offer::default() }]

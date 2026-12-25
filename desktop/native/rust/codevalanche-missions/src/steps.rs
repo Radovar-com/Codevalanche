@@ -36,9 +36,14 @@ pub fn parse_steps(value: Option<&Value>) -> Result<Vec<String>, String> {
 
 /// The steps as the agent's task shows them, with how to tick them.
 pub fn steps_for_task(steps: &[String]) -> String {
+    steps_for_task_from(steps, 1)
+}
+
+/// The same, numbered from `first`: steps added after the ones the agent already has.
+pub fn steps_for_task_from(steps: &[String], first: usize) -> String {
     let mut out = String::from("Steps (tick each one with codevalanche_step_done when it is done):");
     for (index, step) in steps.iter().enumerate() {
-        out.push_str(&format!("\n{}. {step}", index + 1));
+        out.push_str(&format!("\n{}. {step}", index + first));
     }
     out
 }
@@ -81,6 +86,25 @@ impl Missions {
                 None => json!({"text": text, "done": false}),
             }).collect();
             p.settings.agent_steps.insert(id, Value::Array(list));
+            Ok(())
+        })?;
+        self.ports.changed(&project);
+        Ok(())
+    }
+
+    /// The steps of one more part of work, after the `before` the agent had when they were
+    /// numbered for it. What it has stays as it is; steps already added are not added again.
+    pub(crate) fn add_agent_steps(&self, workspace_id: &str, agent_id: &str, before: usize, steps: &[String]) -> MissionsResult<()> {
+        if steps.is_empty() {
+            return Ok(());
+        }
+        let (id, steps) = (agent_id.to_owned(), steps.to_vec());
+        let project = self.store.update_project(workspace_id, move |p| {
+            if let Value::Array(list) = p.settings.agent_steps.entry(id).or_insert_with(|| json!([])) {
+                if list.len() == before {
+                    list.extend(steps.iter().map(|text| if before > 0 { json!({"text": text, "done": false, "new": true}) } else { json!({"text": text, "done": false}) }));
+                }
+            }
             Ok(())
         })?;
         self.ports.changed(&project);

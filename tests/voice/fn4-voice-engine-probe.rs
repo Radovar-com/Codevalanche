@@ -26,7 +26,15 @@ fn main() {
         eprintln!("synthetic engine startup failure");
         std::process::exit(23)
     }
-    if model.starts_with("silent") {
+    // The GPU is busy while the test says so; the processor path answers.
+    let beside = std::env::current_exe().unwrap();
+    let busy = model.starts_with("gpu-busy")
+        && std::env::args().any(|arg| arg == "--device")
+        && beside.with_file_name("gpu-is-busy").exists();
+    if busy {
+        std::fs::write(beside.with_file_name("gpu-was-asked"), b"").unwrap();
+    }
+    if busy || model.starts_with("silent") {
         std::thread::sleep(Duration::from_secs(30));
         return;
     }
@@ -95,6 +103,19 @@ fn main() {
         let _=stream.write_all(format!("HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).as_bytes());
         if allowed && path.ends_with("/exit") {
             std::process::exit(0)
+        }
+        // The port goes first and the process a moment later, as in a slow exit.
+        if allowed && path.ends_with("/leave") {
+            drop(listener);
+            std::thread::park_timeout(std::time::Duration::from_millis(200));
+            std::process::exit(0)
+        }
+        // The port goes and the process stays, as in a hang.
+        if allowed && path.ends_with("/hang") {
+            drop(listener);
+            loop {
+                std::thread::park()
+            }
         }
     }
 }

@@ -18,6 +18,7 @@ export const t3ScopeByLocale: Record<CodevalancheUiLocaleTag, string> = {
   "pt-BR": "Apenas conversas concluídas com um único provedor compatível. O histórico compartilhado e {sources} ficam de fora.",
   ro: "Doar conversații încheiate cu un singur furnizor acceptat. Sunt excluse istoricul comun și conversațiile din {sources}.",
   ru: "Только завершённые беседы с одним поддерживаемым поставщиком. Общая история и беседы из {sources} исключены.",
+  ta: "ஆதரிக்கப்படும் ஒரே வழங்குநருடன் முடிந்த உரையாடல்கள் மட்டும். பகிரப்பட்ட வரலாறும் {sources} ஆகியவையும் விலக்கப்படும்.",
   tr: "Yalnızca desteklenen tek bir sağlayıcıyla tamamlanan konuşmalar içe aktarılır. Paylaşılan geçmiş ve {sources} hariç tutulur.",
   vi: "Chỉ nhập các cuộc trò chuyện đã kết thúc với một nhà cung cấp được hỗ trợ. Loại trừ lịch sử dùng chung và {sources}.",
   "zh-Hans": "仅导入使用同一个受支持的服务商且已完成的对话。排除共享历史记录和 {sources} 对话。",

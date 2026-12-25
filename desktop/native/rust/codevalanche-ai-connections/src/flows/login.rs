@@ -3,7 +3,7 @@
 //! of Codex or Claude Code; it owns the official login child for as long as it is
 //! a writer, and the profile's readback decides whether it completed.
 use super::{
-    common::{digest, lock, Gate},
+    common::{digest, lock, Entry, Gate},
     store::{Clock, Flow, Store},
 };
 use crate::{
@@ -40,8 +40,6 @@ const ERRORS: [&str; 12] = [
     "connection_login_busy",
 ];
 const MAX_ENTRIES: usize = 256;
-const LIFETIME: Duration = Duration::from_secs(10 * 60);
-const MONITOR: Duration = Duration::from_secs(1);
 
 fn pick(list: &'static [&'static str], value: &J) -> Option<&'static str> {
     let text = value.as_str()?;
@@ -371,14 +369,7 @@ struct Core {
     cancel_requested: bool,
     reconciling: Option<Arc<Gate<()>>>,
 }
-struct Entry {
-    core: Mutex<Core>,
-    abort: Arc<AtomicBool>,
-    saving: Mutex<()>,
-    /// Ends the lifetime and monitor timers.
-    timers_done: Arc<AtomicBool>,
-}
-type Cell = Arc<Entry>;
+type Cell = Arc<Entry<Core>>;
 type Pending = Arc<Gate<Outcome>>;
 
 /// Owns the official writer of each login profile, independent of Settings lifetime.
@@ -400,13 +391,13 @@ impl LoginService {
         binding.is_some_and(|b| self.deps.is_current(&b))
     }
     fn persist(&self, entry: &Cell) -> Result<(), ()> {
-        let _order = lock(&entry.saving);
-        let snapshot = {
-            let mut core = lock(&entry.core);
-            core.record.updated_at = (self.now)();
-            core.record.clone()
-        };
-        self.store.save(&snapshot)
+        entry.persist(
+            |core| {
+                core.record.updated_at = (self.now)();
+                core.record.clone()
+            },
+            |snapshot| self.store.save(snapshot),
+        )
     }
     fn result(&self, entry: &Cell) -> Outcome {
         let core = lock(&entry.core);
@@ -449,12 +440,7 @@ impl LoginService {
     }
     fn new_entry(record: Record, binding: Option<Binding>, owner: bool) -> Cell {
         let closed = record.phase == "settled" && !owner;
-        Arc::new(Entry {
-            core: Mutex::new(Core { record, binding, owner, control: None, closed, cancel_requested: false, reconciling: None }),
-            abort: Arc::new(AtomicBool::new(false)),
-            saving: Mutex::new(()),
-            timers_done: Arc::new(AtomicBool::new(false)),
-        })
+        Entry::new(Core { record, binding, owner, control: None, closed, cancel_requested: false, reconciling: None })
     }
 
     fn from_record(&self, record: Record) -> Result<Cell, ()> {
@@ -580,30 +566,6 @@ impl LoginService {
         Ok(())
     }
 
-    fn timers(self: &Arc<Self>, entry: &Cell) {
-        let (service, entry, done) = (self.clone(), entry.clone(), entry.timers_done.clone());
-        std::thread::spawn(move || {
-            let started = Instant::now();
-            let (mut lifetime, mut last) = (false, Instant::now());
-            while !done.load(Ordering::Acquire) {
-                std::thread::sleep(Duration::from_millis(10));
-                if done.load(Ordering::Acquire) {
-                    break;
-                }
-                if !lifetime && started.elapsed() >= LIFETIME {
-                    lifetime = true;
-                    let _ = service.request_stop(&entry);
-                }
-                if last.elapsed() >= MONITOR {
-                    last = Instant::now();
-                    if !service.current(&entry) {
-                        let _ = service.request_stop(&entry);
-                    }
-                }
-            }
-        });
-    }
-
     fn begin(self: &Arc<Self>, entry: &Cell) -> Result<(), ()> {
         {
             let mut core = lock(&entry.core);
@@ -674,7 +636,7 @@ impl LoginService {
             return Ok(());
         }
         if !lock(&entry.core).closed {
-            self.timers(entry);
+            entry.monitor(self, Self::current, Self::request_stop);
         }
         Ok(())
     }

@@ -8,6 +8,7 @@ import type { CodevalancheGoalRecord } from "@/lib/agent/codevalancheAgentRuntim
 import type { CodevalancheWorkspaceManifest } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import type { CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
+import { describeCodevalancheStudioComposerFollowUpNotQueuedNotice } from "@/app/studio/_components/codevalancheStudioComposerFollowUpNoticeModel"
 import { DRAFT_WORKSPACE_CONVERSATION_ID, isDraftWorkspaceConversationId } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
 import { resolveCodevalancheDesktopStudioWorkspaceRoot } from "@/lib/desktop/codevalancheDesktopStudioWorkspace"
@@ -104,9 +105,17 @@ type RunActions = {
     provisionalConversation: boolean,
     confirmedMode: string | undefined,
     isAuthorityCurrent: () => boolean,
+    readDetachedPermission?: () => { permission: CodevalancheNativePermission | null } | null,
+    submitted?: CodevalancheNativePermission | null,
   ) => Promise<CodevalancheNativePermission | null>
   adoptNativePermissionSelectionsForConversation?: (fromConversationId: string, toConversationId: string) => void
-  restoreSubmittedDraftToComposer: (draft: StudioChatRunPromptDraft, context: StudioAgentRunContext) => void
+  readNativePermissionForSubmit?: (submitted?: CodevalancheNativePermission | null) => CodevalancheNativePermission | null
+  /** "kept-newer": the box already holds other words, so this draft is still only in the caller's hands. */
+  restoreSubmittedDraftToComposer: (draft: StudioChatRunPromptDraft, context: StudioAgentRunContext) => "kept-newer" | void
+  returnDetachedDraftToNewTask: (draft: StudioChatRunPromptDraft) => void
+  setStudioFeedbackToast?: (toast: ToastInput) => void
+  /** False once another project replaced this chat: its own box is no longer the one on screen. */
+  isChatOpen?: () => boolean
   runCodevalancheDesktopAgentProtocolDraft: (draft: StudioChatRunPromptDraft, context: StudioAgentRunContext, options: {
     isPermissionPolicyCurrent?: () => boolean; activeRunKind?: StudioActiveRunKind; activeGoalOverride?: CodevalancheGoalRecord | null;
     ensureSubmittedConversationRoute?: () => void; modelAuthorityTicket: StudioConversationChatAuthorityTicket;
@@ -144,7 +153,7 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
     latestModelAuthorityIdentityRef, latestModelAuthoritySurfaceRef, captureCurrentModelAuthorityTicket,
     isModelAuthorityTicketCurrent, isRunModelAuthorityCurrent, runWithCurrentModelAuthority, beginModelAuthorityContinuation,
     patchActiveComposerDraft, createRunPresentationScope, materializeDraftConversationForSubmit,
-    restoreSubmittedDraftToComposer, runCodevalancheDesktopAgentProtocolDraft } = ports
+    restoreSubmittedDraftToComposer, returnDetachedDraftToNewTask, runCodevalancheDesktopAgentProtocolDraft } = ports
   // SOL-24n 0019 (campaign 1.1.74.18, D18 rounds 7/8/15/16): the send each conversation's
   // run was started with, by its admission key. A second gesture of the same send (the
   // second click of a double-click, Enter then a click) rebuilds the draft under that same
@@ -180,12 +189,58 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
       draftId: inputDraft.draft.id,
       conversationKey: presentationConversationKey,
     }))
+    // "+" was pressed again: the picks and the box of New task are the next
+    // message's from here on. This Send keeps what it had at that moment.
+    let detached: { permission: CodevalancheNativePermission | null; policyCurrent: boolean } | null = null
+    let picks = { permission: structuredClone(inputDraft.draft.nativePermission ?? null), policyCurrent: true }
+    // A pick made for another agent is not this message's: it keeps the last one its own agent had.
+    const readPicks = () => {
+      const permission = ports.readNativePermissionForSubmit?.(inputDraft.draft.nativePermission) ?? null
+      const own = hasCurrentCodevalancheStudioNativePermission({ harnessId: inputDraft.draft.modelChoice?.harnessId, permission, policyReady: true })
+      return { permission: own && permission ? structuredClone(permission) : picks.permission, policyCurrent: inputDraft.isPermissionPolicyCurrent() }
+    }
+    const isNewTaskShown = () => latestModelAuthoritySurfaceRef.current.conversationKey === submissionConversationKey
+    const detach = (kept: NonNullable<typeof detached>) => {
+      detached = kept
+      modelAuthorityTicket.draftMaterializationDetached = true
+      if (startedRunContext) startedRunContext.presentationReleased = true
+      releaseDraftPresentation(null)
+      settleSubmission()
+      admissionCancelLatchRef.current.detachAttempt(presentationConversationKey, submissionToken)
+    }
+    // Opening another conversation does not take back a Send. It goes on in
+    // the conversation it is creating, with the picks New task last showed.
+    let left = false
+    const isLeaving = () => shouldNavigateToMaterializedConversation && !isNewTaskShown() && !detached && !startedRunContext
+      && modelAuthorityTicket.draftMaterializationTargetConversationKey !== latestModelAuthoritySurfaceRef.current.conversationKey
+    const noticeLeaving = () => {
+      if (!isLeaving()) return
+      left = true
+      detach(picks)
+    }
+    // Nobody is looking at New task, or at the conversation it became, to see the words come back.
+    const announceUnsent = (created?: StudioAgentRunContext) => {
+      if (!detached) return
+      ports.setStudioFeedbackToast?.({ kind: "error", message: describeCodevalancheStudioComposerFollowUpNotQueuedNotice() })
+      // No run brings the created conversation into the list, and the words wait in it.
+      if (created && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("codevalanche-conversations-changed", { detail: { remoteWorkspaceId: created.workspaceId } }))
+      }
+    }
+    const isSameAccount = () => latestModelAuthorityIdentityRef.current === modelAuthorityTicket.modelAuthorityIdentity
+    const isPermissionPolicyCurrent = () => detached ? detached.policyCurrent : inputDraft.isPermissionPolicyCurrent()
+    let startedRunContext: StudioAgentRunContext | null = null
+    const isMaterializationAuthorityCurrent = () => {
+      noticeLeaving()
+      return isModelAuthorityTicketCurrent(modelAuthorityTicket)
+    }
     const materializationAuthorityContinuation = shouldNavigateToMaterializedConversation &&
       beginStudioConversationChatDraftAuthorityHandoff({
         ticket: modelAuthorityTicket,
         currentAuthority: latestModelAuthoritySurfaceRef.current,
       })
-      ? beginModelAuthorityContinuation(modelAuthorityTicket)
+      // Asked while the page is being drawn: it only looks. The page says the person left once it is drawn.
+      ? beginModelAuthorityContinuation(modelAuthorityTicket, () => isLeaving() || isModelAuthorityTicketCurrent(modelAuthorityTicket))
       : null
     if (shouldNavigateToMaterializedConversation && !materializationAuthorityContinuation) {
       settleSubmission()
@@ -195,17 +250,19 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
       ? mirrorSubmittedDraftRunToActiveDraft(inputDraft.draft, presentationConversationKey)
       : null
     let draftPresentation: "starting" | "acknowledged" | "released" = "starting"
-    const releaseDraftPresentation = (nextConversationKey?: string) => {
+    // null: New task itself was opened again, so whatever it still draws of this send goes.
+    const releaseDraftPresentation = (nextConversationKey?: string | null) => {
       const previous = draftPresentation
       draftPresentation = "released"
       if (!optimisticDraftRunKey || previous === "released") return
-      if (nextConversationKey !== undefined) {
+      if (nextConversationKey === null) {
+        clearMirroredSubmittedDraftRun(optimisticDraftRunKey)
+      } else if (nextConversationKey !== undefined) {
         clearAgentChatDraftSubmissionOnNavigation(optimisticDraftRunKey, nextConversationKey, dispatchChatActionForConversation)
       } else if (previous === "starting") {
         clearMirroredSubmittedDraftRun(optimisticDraftRunKey)
       }
     }
-    const isMaterializationAuthorityCurrent = () => isModelAuthorityTicketCurrent(modelAuthorityTicket)
     // A message sent while this New task becomes a conversation waits on this
     // and is queued in the conversation it became; every way out of this
     // submit answers it — with the conversation only when its run started
@@ -215,29 +272,44 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
           isRetired: () => !isMaterializationAuthorityCurrent(),
           draftId: ports.composerDraftRef?.current?.id,
           acknowledged: () => draftPresentation === "acknowledged",
-          releasePresentation: releaseDraftPresentation,
+          releasePresentation: (nextConversationKey) => {
+            releaseDraftPresentation(nextConversationKey)
+            // Left for another conversation once its run was asked for: what comes back must not count on New task's screen.
+            if (startedRunContext && nextConversationKey !== startedRunContext.conversationKey) startedRunContext.presentationReleased = true
+          },
           release: () => {
             // The late receipt still belongs to the old Send. Its lock does not.
             releaseDraftPresentation()
             settleSubmission()
             admissionCancelLatchRef.current.clearAttempt(submissionToken)
           },
+          detach: () => detach(readPicks()),
+          keep: () => { if (isNewTaskShown()) picks = readPicks() },
+          isDetached: () => detached !== null,
         })
       : null
     let materialized: AgentChatMaterializedDraft | null = shouldNavigateToMaterializedConversation
-      ? await materializeDraftConversationForSubmit(inputDraft.draft, isMaterializationAuthorityCurrent).finally(() => {
+      ? await materializeDraftConversationForSubmit(inputDraft.draft, () => isMaterializationAuthorityCurrent() && !left).finally(() => {
           settleSubmission()
           materializationAuthorityContinuation?.finish()
         })
       : prepareExistingConversationSubmission(inputDraft.draft, getActiveRunContext(), input.selectedWorkspace.id)
     if (!materialized) {
       releaseDraftPresentation()
-      if (isMaterializationAuthorityCurrent()) {
-        restoreSubmittedDraftToComposer(inputDraft.draft, getActiveRunContext())
-      }
       materializingFollowUps?.settle(null)
+      if (isMaterializationAuthorityCurrent()) {
+        if (detached || ports.isChatOpen?.() === false) returnDetachedDraftToNewTask(inputDraft.draft)
+        // The box may hold newer words by now: both are unsent, so both stay.
+        else if (restoreSubmittedDraftToComposer(inputDraft.draft, getActiveRunContext()) === "kept-newer") returnDetachedDraftToNewTask(inputDraft.draft)
+      } else if (latestModelAuthorityIdentityRef.current === modelAuthorityTicket.modelAuthorityIdentity) {
+        // The person moved on, or the model settings changed meanwhile: same account, same unsent words.
+        returnDetachedDraftToNewTask(inputDraft.draft)
+      }
+      // New task opened again already shows why.
+      if (left && isSameAccount()) announceUnsent()
       return false
     }
+    noticeLeaving()
     if (
       shouldNavigateToMaterializedConversation &&
       !retargetStudioConversationChatDraftAuthority({
@@ -253,8 +325,9 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
       // in that conversation's box — it carries them as its title — unless
       // another account is signed in now. RETIRED HERE (lane L2-A, round 6):
       // this exit returned with the box already emptied and the words nowhere.
-      if (latestModelAuthorityIdentityRef.current === modelAuthorityTicket.modelAuthorityIdentity) {
-        restoreSubmittedDraftToComposer(materialized.draft, materialized.runContext)
+      if (isSameAccount()) {
+        restoreSubmittedDraftToComposer(materialized.draft, { ...materialized.runContext, presentationReleased: detached !== null })
+        announceUnsent(materialized.runContext)
       }
       materializingFollowUps?.settle(null)
       return false
@@ -265,7 +338,7 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
       try {
         finalPermission = await ports.finalizeNativePermissionForSubmit(
           materialized.runContext.conversationId, shouldNavigateToMaterializedConversation, materialized.confirmedPermissionMode,
-          isMaterializationAuthorityCurrent,
+          isMaterializationAuthorityCurrent, () => detached, inputDraft.draft.nativePermission,
         )
         finalized = hasCurrentCodevalancheStudioNativePermission({ harnessId: materialized.draft.modelChoice?.harnessId,
           permission: finalPermission, policyReady: true })
@@ -275,28 +348,44 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
       }
       if (!finalized) {
         releaseDraftPresentation()
-        if (isModelAuthorityTicketCurrent(modelAuthorityTicket)) {
-          input.setError(studioT("studio.previewAnnotation.turn.permissionUnavailable"))
+        // Model settings that changed meanwhile stop the Send, and the words stay.
+        if (isSameAccount()) {
+          if (left) announceUnsent(materialized.runContext)
+          else input.setError(studioT("studio.previewAnnotation.turn.permissionUnavailable"))
           // New task is still on screen until admission. The retry keeps the
           // draft's key so creation resolves to the same conversation.
-          const retryInNewTask = shouldNavigateToMaterializedConversation
+          const retryInNewTask = shouldNavigateToMaterializedConversation && !detached
             && activeConversationKeyRef.current === submissionConversationKey
-          restoreSubmittedDraftToComposer(materialized.draft, retryInNewTask ? getActiveRunContext() : materialized.runContext)
+          materializingFollowUps?.settle(null)
+          const restored = restoreSubmittedDraftToComposer(materialized.draft, retryInNewTask ? getActiveRunContext() : { ...materialized.runContext, presentationReleased: detached !== null })
+          if (retryInNewTask && restored === "kept-newer") returnDetachedDraftToNewTask(materialized.draft)
         }
         materializingFollowUps?.settle(null)
         return false
       }
       materialized = { ...materialized, draft: { ...materialized.draft, nativePermission: finalPermission } }
     }
-    if (!inputDraft.isPermissionPolicyCurrent() || !runWithCurrentModelAuthority(modelAuthorityTicket, () => undefined).started) {
+    noticeLeaving()
+    // Stopped, then left: nobody waits for this message to start any more, so it does not.
+    const stoppedThenLeft = detached !== null && admissionCancelLatchRef.current.hasPendingStop(submissionToken)
+    if (stoppedThenLeft || !isPermissionPolicyCurrent() || !runWithCurrentModelAuthority(modelAuthorityTicket, () => undefined).started) {
       releaseDraftPresentation()
-      if (isModelAuthorityTicketCurrent(modelAuthorityTicket)) restoreSubmittedDraftToComposer(materialized.draft, materialized.runContext)
-      materializingFollowUps?.settle(null)
+      if (isSameAccount()) {
+        restoreSubmittedDraftToComposer(materialized.draft, { ...materialized.runContext, presentationReleased: detached !== null })
+        announceUnsent(materialized.runContext)
+      }
+      // A message stopped behind this one waits beside it, in the conversation both were written for.
+      materializingFollowUps?.settle(!stoppedThenLeft ? null : {
+        workspaceId: materialized.runContext.workspaceId,
+        conversationId: materialized.runContext.conversationId,
+        conversationKey: materialized.runContext.conversationKey,
+      })
       return false
     }
     const runContext: StudioAgentRunContext = shouldNavigateToMaterializedConversation
-      ? { ...materialized.runContext, presentationConversationKey }
+      ? { ...materialized.runContext, presentationConversationKey, presentationReleased: detached !== null }
       : materialized.runContext
+    startedRunContext = runContext
     admissionCancelLatchRef.current.markAttempt(runContext.conversationKey, submissionToken)
     try {
       const materializedConversationHref = shouldNavigateToMaterializedConversation
@@ -305,7 +394,7 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
       const ensureMaterializedConversationRoute = () => {
         if (!materializedConversationHref || draftPresentation === "released") return
         if (activeConversationKeyRef.current === runContext.conversationKey) return
-        if (activeConversationKeyRef.current !== presentationConversationKey) return
+        if (activeConversationKeyRef.current !== presentationConversationKey || ports.isChatOpen?.() === false) return
         if (draftPresentation === "starting") {
           draftPresentation = "acknowledged"
           ports.adoptNativePermissionSelectionsForConversation?.(inputDraft.draft.conversationId!, runContext.conversationId)
@@ -314,7 +403,7 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
         router.push(materializedConversationHref)
       }
       const runInput: MaterializedChatDraftRun = {
-        isPermissionPolicyCurrent: inputDraft.isPermissionPolicyCurrent,
+        isPermissionPolicyCurrent,
         draft: materialized.draft,
         runContext,
         submittedModelId: inputDraft.submittedModelId,
@@ -487,7 +576,7 @@ export function createAgentChatSubmitAdmissionActions(ports: RunActions) {
       return null
     }
     if (activeConversationKeyRef.current === runContext.conversationKey ||
-      activeConversationKeyRef.current === runContext.presentationConversationKey) adoptActiveRunContext(runContext)
+      (!runContext.presentationReleased && activeConversationKeyRef.current === runContext.presentationConversationKey)) adoptActiveRunContext(runContext)
     if (route.kind === "desktop-protocol") {
       // A queue drain can carry the same key. Each attempt releases its own claim.
       pendingSends.set(sendKey, (pendingSends.get(sendKey) ?? 0) + 1)

@@ -3,12 +3,60 @@
 use super::*;
 
 impl RunSink {
+    /// The agent took its own request back: nobody waits for that answer any more.
+    pub(super) fn native_request_withdrawn(&self, runtime: &NativeRuntime, event: &Value, reason: &str, now: &str) -> AgentResult<()> {
+        let keys: Vec<_> = runtime
+            .native_requests
+            .lock()
+            .map_err(|_| fail("run_owner_poisoned"))?
+            .iter()
+            .filter(|((run, _), request)| {
+                run == &self.run_id && request["id"] == event["id"]
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
+        let events = runtime.store.read_run(&self.run_id)?;
+        let state = runtime.state_unchecked(&self.run_id)?;
+        let open = crate::kernel::open_questions(state.logic_view());
+        for key in keys {
+            // An answer already recorded is settled by `question`, from the
+            // agent's own reply to it.
+            runtime.withdraw_question(&self.run_id, &key.1, state.logic_view(), now)?;
+            if let Some(request) = events.iter().find(|e| {
+                e["kind"] == "approval.requested" && e["payload"]["approvalId"] == key.1
+            }) {
+                if state.logic_view()["pendingApprovalIds"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|id| id == &key.1)
+                {
+                    let mut p = request["payload"].clone();
+                    p["grant"] = json!("deny");
+                    p["reason"] = json!(reason);
+                    runtime.commit(&self.run_id, "approval.rejected", &p, now)?;
+                }
+            }
+            // An answer that waits its turn still needs the request, to learn that it is gone.
+            if runtime.answer_kept(&self.run_id) && open.iter().any(|q| q["requestId"] == key.1 && q["status"] == "answered") {
+                continue;
+            }
+            runtime
+                .native_requests
+                .lock()
+                .map_err(|_| fail("run_owner_poisoned"))?
+                .remove(&key);
+        }
+        Ok(())
+    }
     pub(super) fn finish_stream(&self, mut result: crate::actors::ActorResult) -> AgentResult<()> {
         let private = self.model.private_environment_values();
         if !private.is_empty() {
             result.answer =
                 codevalanche_agent_process::known_text::complete(&result.answer, private);
         }
+        // The final answer hides what the same answer hid while it was written.
+        result.answer = codevalanche_agent_process::redaction::answer(&result.answer);
         let terminal = matches!(
             result.outcome,
             crate::actors::ActorOutcome::Completed
@@ -219,7 +267,7 @@ impl RunSink {
                 .lock()
                 .map_err(|_| fail("run_owner_poisoned"))?
                 .get(&self.run_id)
-                .is_some_and(|run| run.retained_settled)
+                .is_some_and(|run| run.retained_settlement != RetainedSettlement::Pending)
         {
             drop(serial);
             for event in events {

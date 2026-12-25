@@ -341,6 +341,9 @@ fn read_models(ctx: &Context, guard: &Guard, plan: &Plan) -> Result<Vec<CatalogM
 pub struct Verifier {
     pub observer: Observer,
     pub authority: Arc<crate::connections_runtime::RuntimeAuthority>,
+    /// When each profile's saved keys are due for a list read, shared by this
+    /// verifier's clones (the background reads write back into it).
+    lists: Arc<ListsByProfile>,
 }
 
 /// How long a saved key's model list stands before it is read again.
@@ -357,6 +360,9 @@ struct Lists {
 type ListsByProfile = std::sync::Mutex<std::collections::BTreeMap<std::path::PathBuf, Lists>>;
 
 impl Verifier {
+    pub fn new(observer: Observer, authority: Arc<crate::connections_runtime::RuntimeAuthority>) -> Self {
+        Self { observer, authority, lists: Arc::default() }
+    }
     /// Reads, in the background, the model list of every saved key whose list is due:
     /// the same read `connections/verify` makes (no prompt, not billable). Before 22 Dec
     /// 2026 only opening "Your AIs" did it, so a model a provider had just released
@@ -365,8 +371,7 @@ impl Verifier {
         if ctx.env("CODEVALANCHE_DESKTOP_CURRENT_VERSION").is_none_or(|s| s.trim().is_empty()) {
             return false;
         }
-        static LISTS: ListsByProfile = std::sync::Mutex::new(std::collections::BTreeMap::new());
-        self.refresh_lists_in(ctx, &LISTS).0
+        self.refresh_lists_in(ctx).0
     }
     /// Whether an enabled key saved for `provider_id` lists `model_id`: the list the chat offers.
     pub fn lists_model(&self, provider_id: &str, model_id: &str) -> bool {
@@ -386,9 +391,9 @@ impl Verifier {
         })
     }
     /// Whether a read runs, with its thread when this call started it.
-    fn refresh_lists_in(&self, ctx: &Context, lists: &'static ListsByProfile) -> (bool, Option<std::thread::JoinHandle<()>>) {
+    fn refresh_lists_in(&self, ctx: &Context) -> (bool, Option<std::thread::JoinHandle<()>>) {
         let (state, snapshot) = runtime_view::public_inventory(&self.authority);
-        let mut held = lists.lock().unwrap_or_else(|e| e.into_inner());
+        let mut held = self.lists.lock().unwrap_or_else(|e| e.into_inner());
         let cell = held.entry(ctx.user_data.clone()).or_default();
         if cell.flight {
             return (true, None);
@@ -441,7 +446,7 @@ impl Verifier {
                     (key, ctx.now_ms + wait)
                 })
                 .collect();
-            let mut held = lists.lock().unwrap_or_else(|e| e.into_inner());
+            let mut held = verifier.lists.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(cell) = held.get_mut(&ctx.user_data) {
                 cell.flight = false;
                 cell.due.extend(read);

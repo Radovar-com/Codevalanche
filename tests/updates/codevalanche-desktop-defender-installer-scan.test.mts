@@ -116,8 +116,14 @@ test("a threat, a missing Defender or another OS is never reported clean", () =>
   assert.equal(failed.reason, "mpcmdrun_failed_hr_0x80508023")
 })
 
-test("a relative installer path reaches MpCmdRun as an absolute one", () => {
-  const installer = fakeInstaller()
+test("a relative installer path reaches MpCmdRun as an absolute one", (t) => {
+  // Beside the working folder, so a relative path to it exists even when the
+  // system temp folder is on another drive (path.relative then stays absolute).
+  fs.mkdirSync(path.join(process.cwd(), ".creator"), { recursive: true })
+  const dir = fs.mkdtempSync(path.join(process.cwd(), ".creator", "defender-scan-"))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const installer = path.join(dir, "Codevalanche-Desktop-Setup-1.1.9-test.exe")
+  fs.writeFileSync(installer, "MZ fake installer bytes")
   const relative = path.relative(process.cwd(), installer)
   assert.equal(path.isAbsolute(relative), false)
   const calls: string[][] = []
@@ -161,7 +167,8 @@ test("publish accepts only a fresh clean scan of these bytes with fresh signatur
 
 test("the build scans every release-bindable installer and the publish refuses without a clean receipt", () => {
   const build = read("scripts/build-codevalanche-desktop-tauri-windows.mjs")
-  assert.match(build, /scanInstallerWithDefender\(\{ installer: installerPath \}\)/u)
+  // The scan also says whether to refresh Defender's signatures first: always for a publish.
+  assert.match(build, /scanInstallerWithDefender\(\{\s*installer: installerPath,\s*updateSignatures: publish \|\| [^\n]*\n\s*\}\)/u)
   const publish = read("scripts/publish-codevalanche-desktop-public-release.mjs")
   assert.match(publish, /defenderScanReceiptProblems\(defenderReceipt, \{ installerSha256 \}\)/u)
   assert.match(publish, /block\(`\[publish\] Windows Defender scan required/u)

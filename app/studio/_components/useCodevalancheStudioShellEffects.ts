@@ -159,9 +159,14 @@ export function useCodevalancheStudioShellNavigationState(input: {
   pendingConversationNavigation: PendingConversationNavigation
   setPendingConversationNavigation: Dispatch<SetStateAction<PendingConversationNavigation>>
   routePending: boolean
+  arrivalNotice: CodevalancheStudioShellProps["arrivalNotice"]
+  setError: Dispatch<SetStateAction<CodevalancheStudioDisplayMessage | null>>
 }) {
   const shellUiStateOverride = useCodevalancheStudioUiStateOverride()
   const workspaceId = input.selectedWorkspace?.id
+  const { arrivalNotice, setError } = input
+  // Runs after the chat's own effect, which empties the message line when another project lands.
+  useEffect(() => { if (arrivalNotice) setError(arrivalNotice) }, [arrivalNotice, setError, workspaceId])
   const nativeActivity = useCodevalancheRunningWorkConversationActivity(input.subject, workspaceId)
   const previewStates = shellUiStateOverride?.conversationRowStates
   const sidebarConversationTransientStates = useMemo(() =>
@@ -390,14 +395,16 @@ export function useCodevalancheStudioShellPaneEffects(input: {
     workspaceId: input.selectedWorkspace?.id || null,
     refreshKey: Object.keys(input.conversationTransientStates).filter((key) => input.conversationTransientStates[key] === "running").sort().join("|"),
   })
+  const refreshSnapshotFiles = () => {
+    dispatchCodevalancheStudioWorkspaceFilesChanged()
+    input.router.refresh()
+  }
   const durabilitySnapshotRestore = useCodevalancheStudioWorkspaceSnapshotRestore({
     workspaceId: input.selectedWorkspace?.id || null,
     workspaceName: input.selectedWorkspace?.name,
     setError: input.setError,
-    onRestored: () => {
-      dispatchCodevalancheStudioWorkspaceFilesChanged()
-      input.router.refresh()
-    },
+    onRestored: refreshSnapshotFiles,
+    onIncomplete: refreshSnapshotFiles,
   })
 
   useEffect(() => {

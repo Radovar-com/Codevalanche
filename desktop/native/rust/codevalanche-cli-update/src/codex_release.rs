@@ -418,28 +418,34 @@ pub(super) fn recover_interrupted_replacement(target: &Path, probe: &dyn Fn(&Pat
         return Ok(false);
     };
     let prefix = format!(".{}.previous-", target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
-    let newest_aside = || -> Result<Option<PathBuf>, String> {
+    let asides = || -> Result<Vec<PathBuf>, String> {
         let mut asides = fs::read_dir(directory)
             .map_err(|_| "cli_update_executable_unavailable".to_string())?
             .filter_map(Result::ok)
             .filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
             .collect::<Vec<_>>();
         asides.sort_by_key(|entry| entry.file_name());
-        Ok(asides.pop().map(|entry| entry.path()))
+        Ok(asides.into_iter().map(|entry| entry.path()).collect())
     };
+    let mut kept = asides()?;
     if target.exists() {
         // 1.1.70 Astra #5: stopped after the new program was moved in and
         // before it was checked. A program that starts stays; one that does
         // not is replaced by the previous one kept aside.
-        let Some(aside) = newest_aside()? else { return Ok(false) };
+        let Some(aside) = kept.pop() else { return Ok(false) };
         if probe(target).is_ok() {
+            // Left by updates made while Codex was running. One still running
+            // refuses and waits for the next update.
+            for leftover in kept.into_iter().chain([aside]) {
+                let _ = fs::remove_file(leftover);
+            }
             return Ok(false);
         }
         fs::remove_file(target).map_err(|_| "cli_update_restore_failed".to_string())?;
         fs::rename(aside, target).map_err(|_| "cli_update_restore_failed".to_string())?;
         return Ok(true);
     }
-    match newest_aside()? {
+    match kept.pop() {
         Some(aside) => {
             fs::rename(aside, target).map_err(|_| "cli_update_restore_failed".to_string())?;
             Ok(true)

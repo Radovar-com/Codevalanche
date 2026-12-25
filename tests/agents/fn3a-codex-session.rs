@@ -6,11 +6,14 @@ use serde_json::{json, Value};
 use std::{path::PathBuf, time::Duration};
 #[cfg(windows)]
 fn default_helper() -> PathBuf {
+    // In the profile folder; how far above the test it is depends on the Cargo version.
     let executable = std::env::current_exe().unwrap();
-    node_support::native_binary(
-        executable.parent().unwrap().parent().unwrap(),
-        "codevalanche-agent-process-host",
-    )
+    executable
+        .ancestors()
+        .skip(1)
+        .map(|directory| node_support::native_binary(directory, "codevalanche-agent-process-host"))
+        .find(|helper| helper.is_file())
+        .expect("build codevalanche-agent-process-host first")
 }
 #[test]
 #[cfg(windows)]
@@ -195,5 +198,39 @@ fn startup_deadlines_retain_the_named_phase_and_request_scope_accepts_late_ackno
             assert_eq!(response["method"], "model/list");
             session.dispose().unwrap();
         }
+    }
+}
+
+#[test]
+#[cfg(windows)]
+fn a_close_that_was_asked_for_forgives_only_what_it_cut() {
+    let half = "process.stdout.write(JSON.stringify({method:'ready',params:{}})+'\\n{\"method\":\"cut');setInterval(()=>{},1000)";
+    let garbage = "process.stdout.write(JSON.stringify({method:'ready',params:{}})+'\\nnot json\\n');setInterval(()=>{},1000)";
+    let exits = "process.stdout.write(JSON.stringify({method:'ready',params:{}})+'\\n');process.exitCode=3";
+    for (script, requested, expected) in [
+        (half, false, Some("invalid_output")),
+        (half, true, None),
+        (garbage, true, Some("invalid_output")),
+        (exits, true, Some("process_failed")),
+    ] {
+        let workspace = tempfile::tempdir().unwrap();
+        let launch = Launch {
+            helper: default_helper(),
+            executable: node_support::node_path(),
+            args: vec!["-e".into(), script.into()],
+            cwd: workspace.path().into(),
+            env: std::env::vars().collect(),
+        };
+        let mut session = Session::spawn(launch, true).unwrap();
+        // Written at once, so the rest is already read when the first line is an event.
+        let first = session.next_event(Some(Duration::from_secs(10)));
+        assert!(first.map_or(script == garbage, |event| event["method"] == "ready"), "{script}");
+        if script == exits {
+            assert_eq!(session.next_event(Some(Duration::from_secs(10))).unwrap_err().code, "process_failed");
+        }
+        let ended = if requested { session.dispose_on_request() } else { session.dispose() };
+        assert_eq!(ended.err().map(|error| error.code).as_deref(), expected, "{script}");
+        assert_eq!(session.cli_exited(), script == exits, "{script}");
+        assert!(session.closure_confirmed());
     }
 }

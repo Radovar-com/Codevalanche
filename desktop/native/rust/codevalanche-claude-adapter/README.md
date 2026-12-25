@@ -27,14 +27,14 @@ Forced closure ingests the shared supervisor's transported tail before the
 final answer projection.
 
 Build and verify from the repository root, with the approved Rust toolchain,
-Node 24.18.1, dependencies installed and `CARGO_TARGET_DIR` set to an external
+Node 24.24.0, dependencies installed and `CARGO_TARGET_DIR` set to an external
 build directory:
 
 ```powershell
-cargo +1.97.1 build --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-process --bin codevalanche-agent-process-host
-cargo +1.97.1 build --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-claude-adapter --examples
+cargo +1.100.1 build --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-process --bin codevalanche-agent-process-host
+cargo +1.100.1 build --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-claude-adapter --examples
 node --experimental-strip-types --test tests/agents/fn3a-claude-parity.test.mts tests/agents/fn3a-claude-launch.test.mts
-cargo +1.97.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-claude-adapter
+cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-claude-adapter
 ```
 
 The Node tests invoke Rust `replay`/`capture` example binaries and compare them

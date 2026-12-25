@@ -118,7 +118,7 @@ test("the composer's catalog visit reads the list it holds, and the shell sends 
     path.join(REPO_ROOT, "app/studio/_components/containers/useAgentChatNativePermissionState.ts"), "utf8")
   assert.match(discovery, /listedModels: chatModelOptions/u)
   const container = fs.readFileSync(
-    path.join(REPO_ROOT, "app/studio/_components/containers/AgentChatContainer.tsx"), "utf8")
+    path.join(REPO_ROOT, "app/studio/_components/containers/useAgentChatModelAccess.ts"), "utf8")
   assert.match(container, /useAgentChatNativePermissionDiscovery\(\{[^}]*chatModelOptions: accountAdjustedChatModelOptions/u,
     "the same account-adjusted list the live selection resolves against")
 })

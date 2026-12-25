@@ -15,7 +15,7 @@ pub fn node() -> PathBuf {
     let path = required_path(name);
     assert!(
         path.is_file(),
-        "FN4_NODE_EXECUTABLE must name the prepared Node24.18.1 runtime"
+        "FN4_NODE_EXECUTABLE must name the prepared Node24.24.0 runtime"
     );
     path
 }

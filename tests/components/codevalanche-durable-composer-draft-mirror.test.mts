@@ -271,6 +271,31 @@ test("emptying the composer clears the durable draft instead of storing an empty
   assert.equal(sent.composerDraft?.body, "")
 })
 
+const chip = (id: string | null, status = "ready") => ({ localId: `local-${id}`, id, batchId: "batch-1", fileName: "photo.png", mimeType: "image/png",
+  sizeBytes: 12, kind: "image", previewUrl: "blob:here", previewText: null, status, error: null })
+
+test("the uploaded files of a draft are saved with it, without words too, and leave with the last one", async () => {
+  resetHarness()
+  const handle = mountComposerDraftHook("cwc_files")
+  const flush = async () => {
+    loadDurableClient().flushPendingStudioDurableWrites()
+    await Promise.resolve()
+    return (durablePatches().at(-1)!.body as { composerDraft: Record<string, unknown> }).composerDraft
+  }
+  handle.patchActiveComposerDraft({ attachmentBatchId: "batch-1", removedAttachments: { batchId: "batch-1", ids: ["att_0"] },
+    attachments: [chip("att_1"), chip(null, "uploading"), chip("att_2", "error")] })
+  const saved = await flush()
+  assert.deepEqual(saved.attachments, [{ localId: "local-att_1", id: "att_1", batchId: "batch-1", fileName: "photo.png", mimeType: "image/png", sizeBytes: 12, kind: "image" }])
+  assert.deepEqual(saved.removedAttachments, { batchId: "batch-1", ids: ["att_0"] })
+
+  handle.patchActiveComposerDraft({ modelId: "codex:other" })
+  assert.equal(((await flush()).attachments as unknown[]).length, 1, "another model keeps the file")
+
+  handle.patchActiveComposerDraft({ attachments: [] })
+  assert.equal("attachments" in await flush(), false)
+  assert.ok((handle.composerDraftRef.current as { clearedAt?: string }).clearedAt, "an older saved copy must not bring the file back")
+})
+
 test("a body too large for the durable shape is skipped, never sent as a clear", async () => {
   resetHarness()
   const handle = mountComposerDraftHook("cwc_3")
@@ -452,7 +477,10 @@ test("an organizer document larger than the keepalive cap is still sent", async 
   const patches = durablePatches()
   assert.equal(patches.length, 1, `expected 1 durable write, saw ${patches.length}`)
   assert.equal(patches[0]!.url, "/api/codevalanche/studio-ui-state")
-  assert.equal(patches[0]!.bodyBytes, 100_045, "over the 65 536-byte keepalive cap")
+  // Audit 6, point 4: the save also carries its number; the document itself is the same 100 045 bytes.
+  const { writeOrder, ...saved } = patches[0]!.body as { writeOrder: unknown; sidebarOrganizerState: string }
+  assert.equal(JSON.stringify(saved).length, 100_045, "over the 65 536-byte keepalive cap")
+  assert.equal(patches[0]!.bodyBytes, JSON.stringify({ ...saved, writeOrder }).length)
   assert.equal(patches[0]!.keepalive, false)
 })
 

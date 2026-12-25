@@ -1,106 +1,122 @@
 "use client"
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import { fetchCodevalancheStudioProjectsView, requestCodevalancheStudioProjectsAction } from "./codevalancheStudioProjectsSettingsModel"
 import { useCodevalancheStudioCoordinator } from "./codevalancheStudioCoordinatorContext"
-import { studioRunDecisionRef } from "./codevalancheStudioRequestAnchor"
-import { buildCodevalancheStudioCoordinatorAwayLine, type AwayLine, type AwayTarget, type AwayVisit } from "./codevalancheStudioCoordinatorAwayModel"
-import { codevalancheStudioWindowId } from "./codevalancheStudioWindowIdentity"
+import { formatCodevalancheAbsoluteTime, formatCodevalancheDateTime } from "@/lib/localization/codevalancheTimeFormat"
+import { getCodevalancheTimePresentation } from "@/lib/localization/codevalancheLocalePresentationRef"
+import { studioCoordinatorDecisionRef } from "./codevalancheStudioCoordinatorDecisionOpen.ts"
+import { ownerDecisionNeed } from "./codevalancheStudioDecisionsModel.ts"
+import { studioRunDecisionRef, studioRunRef, studioTaskDecisionRef } from "./codevalancheStudioRequestAnchor"
+import { buildCodevalancheStudioCoordinatorAwayLine, codevalancheStudioAwayNewsRevision, codevalancheStudioAwayRevision, isCodevalancheStudioAwayLineWrong, readCodevalancheStudioAwayParts,
+  type AwayLine, type AwayPart, type AwayTarget, type AwayVisit } from "./codevalancheStudioCoordinatorAwayModel"
 
 type VisitRead = { visit?: AwayVisit | null; ownerDecisions?: { items: Parameters<typeof buildCodevalancheStudioCoordinatorAwayLine>[0]["decisions"] }
-  missionResult?: { workers: NonNullable<Parameters<typeof buildCodevalancheStudioCoordinatorAwayLine>[0]["workers"]> } | null
-  /** Who was already stopped when this window's mark was set (kept on this device, per window); null before the first mark. */
-  stoppedBefore?: string[] | null
-  /** The window whose mark this read is (execuție 36): every read, save and local note uses this window's own identity. */
-  windowId?: string }
-
-const stoppedKey = (workspaceId: string, conversationId: string, windowId: string) =>
-  `codevalanche.coordinator.visitStopped:${JSON.stringify([workspaceId, conversationId, windowId])}`
-/** Kept on this device; `false` when storage refuses it (private mode): the next visit then reports every stop. */
-function writeStoppedAtMark(key: string, agentIds: string[]): boolean {
-  try { localStorage.setItem(key, JSON.stringify(agentIds)); return true } catch { return false }
-}
-function readStoppedAtMark(key: string): string[] | null {
-  try { const value: unknown = JSON.parse(localStorage.getItem(key) ?? "null"); return Array.isArray(value) ? value.filter(item => typeof item === "string") : null } catch { return null }
-}
+  missionResult?: { workers: NonNullable<Parameters<typeof buildCodevalancheStudioCoordinatorAwayLine>[0]["workers"]> } | null }
+/** The summary, with the overview the screen had when it was asked for: a different one since then may be newer. */
+type VisitShown = { view: VisitRead; overview: unknown }
 
 /**
- * §5b.7: what changed since THIS window's last visit, read once on arrival and again on return to the window;
- * the mark is set on leaving (before the existing "read" moves on). Leaving is the window hidden, the window
- * losing focus to another window, or the conversation closed; returning is the reverse. The window's identity is
- * its own (codevalancheStudioWindowIdentity): two windows on one mission keep two marks, so what one saw stays
- * news in the other (execuție 36, COR-K). An engine without visits answers nothing: no line.
+ * F05: what changed since the owner last read this project's summary, read on arrival, on return to the window and on
+ * "Update available". Nothing here marks anything as read by itself: opening a change reads that change, "Mark all as
+ * read" the ones on the screen, each in the state shown. An engine without visits answers nothing: no line.
  */
-function useCodevalancheStudioCoordinatorVisit(workspaceId: string | null, conversationId: string | null) {
-  const [read, setRead] = useState<VisitRead | null>(null)
-  const latest = useRef<VisitRead | null>(null)
+function useCodevalancheStudioCoordinatorVisit(workspaceId: string | null, conversationId: string | null, overview: unknown) {
+  const [read, setRead] = useState<VisitShown | null>(null)
+  const [round, setRound] = useState(0)
+  const load = useCallback(() => setRound(current => current + 1), [])
+  const current = useRef(overview); current.current = overview
+  useEffect(() => { setRead(null) }, [workspaceId, conversationId])
   useEffect(() => {
     if (!workspaceId || !conversationId) return
-    let alive = true
-    let windowId: string | null = null
+    const controller = new AbortController(), asked = current.current
+    // A read that fails, or whose changes the engine could not work out, keeps the summary already on the screen.
+    void fetchCodevalancheStudioProjectsView<VisitRead>(workspaceId, "overview", { visit: "1" }, controller.signal)
+      .then(view => { if (!controller.signal.aborted) setRead(shown => view.visit || !shown?.view.visit ? { view, overview: asked } : shown) }, () => {})
+    return () => controller.abort()
+  }, [workspaceId, conversationId, round])
+  useEffect(() => {
+    if (!workspaceId || !conversationId) return
     let away = false
-    const controller = new AbortController()
-    const load = () => {
-      if (!windowId) return
-      const id = windowId
-      const key = stoppedKey(workspaceId, conversationId, id)
-      void fetchCodevalancheStudioProjectsView<VisitRead>(workspaceId, "overview", { visitWindowId: id }, controller.signal)
-        .then(view => { latest.current = view; if (alive) setRead({ ...view, stoppedBefore: readStoppedAtMark(key), windowId: id }) }, () => {})
-    }
-    const mark = () => {
-      if (!windowId) return
-      // The workers stopped at the mark are not news next time; one stopped after it is ("Export stopped").
-      const workers = latest.current?.missionResult?.workers
-      if (workers) writeStoppedAtMark(stoppedKey(workspaceId, conversationId, windowId), workers.filter(worker => worker.status === "stopped").map(worker => worker.agentId))
-      void requestCodevalancheStudioProjectsAction(workspaceId, { action: "visit_mark", conversationId, windowId }).catch(() => {})
-    }
-    const leave = () => { if (away) return; away = true; mark() }
+    const leave = () => { away = true }
     const back = () => { if (!away) return; away = false; load() }
     const onVisibility = () => { if (document.visibilityState === "hidden") leave(); else back() }
-    void codevalancheStudioWindowId().then(id => { if (!alive) return; windowId = id; load() })
     document.addEventListener("visibilitychange", onVisibility)
     window.addEventListener("blur", leave)
     window.addEventListener("focus", back)
     return () => {
-      alive = false; controller.abort()
       document.removeEventListener("visibilitychange", onVisibility)
       window.removeEventListener("blur", leave); window.removeEventListener("focus", back)
-      if (!away) mark()
-      setRead(null)
     }
-  }, [workspaceId, conversationId])
-  return read
+  }, [workspaceId, conversationId, load])
+  const markRead = useCallback(async (parts: readonly AwayPart[]) => {
+    const seen = readCodevalancheStudioAwayParts(parts)
+    if (!workspaceId || !conversationId || !Object.keys(seen).length) return
+    // Read again either way: what could not be marked shows again.
+    await requestCodevalancheStudioProjectsAction(workspaceId, { action: "visit_read", conversationId, seen }, { background: true }).then(load, load)
+  }, [workspaceId, conversationId, load])
+  return { read, load, markRead }
 }
 
 const TEXT_KEY = {
   failed: "studio.coordinator.awayLine.failed", agentStopped: "studio.coordinator.awayLine.agentStopped",
+  recovered: "studio.coordinator.awayLine.recovered", working: "studio.coordinator.awayLine.working", reported: "studio.coordinator.awayLine.reported",
+  finished: "studio.coordinator.awayLine.finished", stopUnconfirmed: "studio.coordinator.awayLine.stopUnconfirmed",
+  startedAgain: "studio.coordinator.awayLine.startedAgain", notStartedAgain: "studio.coordinator.awayLine.notStartedAgain", stepUnconfirmed: "studio.coordinator.awayLine.stepUnconfirmed",
   waitsApproval: "studio.coordinator.awayLine.waitsApproval", waitsAnswer: "studio.coordinator.awayLine.waitsAnswer", coordinatorAsks: "studio.coordinator.awayLine.coordinatorAsks",
   blocked: "studio.coordinator.awayLine.blocked", verified: "studio.coordinator.awayLine.verified", previousVerified: "studio.coordinator.awayLine.previousVerified",
   approved: "studio.coordinator.awayLine.approved", denied: "studio.coordinator.awayLine.denied", answered: "studio.coordinator.awayLine.answered", stopped: "studio.coordinator.awayLine.stopped",
+  replaced: "studio.coordinator.awayLine.replaced", expired: "studio.coordinator.awayLine.expired", withdrawn: "studio.coordinator.awayLine.withdrawn",
 } as const
 
-/** Presentation: one line, each part a link to its decision or proof. */
-function CodevalancheStudioCoordinatorAwayLineView({ line: { parts, more }, onOpen, windowId }: { line: AwayLine; onOpen(target: AwayTarget): void; windowId?: string }) {
+/** Presentation: one line, each part a link to its decision or proof; "+2 more" lists exactly the other two. */
+function CodevalancheStudioCoordinatorAwayLineView({ line: { parts, rest }, sinceMs, stale, onOpen, onRead, onUpdate }: { line: AwayLine; sinceMs: number | null; stale: boolean
+  onOpen(part: AwayPart): void; onRead(): void; onUpdate(): void }) {
   const { t } = useCodevalancheStudioLocalization()
+  const picked = useRef<AwayPart | null>(null)
   if (!parts.length) return null
-  return <p role="status" data-testid="coordinator-away-line" data-window-id={windowId} aria-label={t("studio.coordinator.awayLine.label")}
-    className="flex min-w-0 flex-wrap items-center gap-x-1 border-b border-[var(--cv-border-subtle)] px-4 py-1.5 text-platform-caption text-[var(--cv-fg-secondary)]">
-    {parts.map((part, index) => <Fragment key={part.identity}>
-      {index ? <span aria-hidden className="text-[var(--cv-fg-muted)]">·</span> : null}
-      <Button type="button" variant="link" size="unstyled" data-testid="coordinator-away-part" data-kind={part.target.kind} data-text={part.text}
-        data-identity={part.identity} data-agent-id={part.target.kind === "decision" ? undefined : part.target.agentId}
-        data-decision-id={part.target.kind === "decision" ? part.target.decisionId : undefined}
-        data-check-id={part.target.kind === "proof" ? part.target.checkId ?? undefined : undefined}
-        data-fingerprint={part.target.kind === "proof" ? part.target.fingerprint ?? undefined : undefined}
-        className="h-auto min-w-0 whitespace-normal p-0 text-start text-platform-caption" onClick={() => onOpen(part.target)}>
-        {t(TEXT_KEY[part.text], { agent: part.who || t("studio.coordinator.title") })}
-      </Button>
-    </Fragment>)}
-    {more ? <span aria-hidden className="text-[var(--cv-fg-muted)]">·</span> : null}
-    {more ? <span data-testid="coordinator-away-more" className="text-[var(--cv-fg-muted)]">{t("studio.coordinator.awayLine.more", { count: more })}</span> : null}
-  </p>
+  const presentation = getCodevalancheTimePresentation()
+  // F05-16: the line is of the whole project, so what belongs to another request than the one at work says which.
+  const requestOf = ({ request }: AwayPart) => !request || request.current ? null : request.atMs === null ? t("studio.coordinator.awayLine.otherRequestUndated")
+    : t("studio.coordinator.awayLine.otherRequest", { time: formatCodevalancheDateTime(request.atMs, presentation, { year: false }) })
+  const say = (part: AwayPart) => {
+    const words = t(TEXT_KEY[part.text], { agent: part.who || t("studio.coordinator.title") }), request = requestOf(part)
+    return request ? <span>{words} <span data-testid="coordinator-away-request" className="text-[var(--cv-fg-muted)]">({request})</span></span> : words
+  }
+  const facts = (part: AwayPart) => ({ "data-kind": part.target.kind, "data-text": part.text, "data-identity": part.identity,
+    title: part.request?.current ? t("studio.coordinator.team.scopeRequest") : part.request?.atMs ? formatCodevalancheAbsoluteTime(part.request.atMs, presentation) : undefined,
+    "data-agent-id": part.target.kind === "decision" ? undefined : part.target.agentId,
+    "data-decision-id": part.target.kind === "decision" ? part.target.decisionId : undefined,
+    "data-check-id": part.target.kind === "proof" ? part.target.checkId ?? undefined : undefined,
+    "data-fingerprint": part.target.kind === "proof" ? part.target.fingerprint ?? undefined : undefined })
+  // The shared button neither shrinks nor wraps: a long title would run over the close button (N37).
+  const link = "h-auto min-w-0 max-w-full shrink whitespace-normal [overflow-wrap:anywhere] p-0 text-start text-platform-caption"
+  return <div className="flex min-w-0 items-center gap-2 border-b border-[var(--cv-border-subtle)] px-4 py-1.5 text-platform-caption text-[var(--cv-fg-secondary)]">
+    <div role="status" data-testid="coordinator-away-line" aria-label={t("studio.coordinator.awayLine.label")} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1">
+      {parts.map((part, index) => <Fragment key={part.identity}>
+        {index ? <span aria-hidden className="text-[var(--cv-fg-muted)]">·</span> : null}
+        <Button type="button" variant="link" size="unstyled" data-testid="coordinator-away-part" {...facts(part)} className={link} onClick={() => onOpen(part)}>{say(part)}</Button>
+      </Fragment>)}
+      {rest.length ? <><span aria-hidden className="text-[var(--cv-fg-muted)]">·</span>
+        <DropdownMenu><DropdownMenuTrigger asChild>
+          <Button type="button" variant="link" size="unstyled" data-testid="coordinator-away-more" className={link}>{t("studio.coordinator.awayLine.more", { count: rest.length })}</Button>
+        </DropdownMenuTrigger>
+        {/* What was picked opens once the menu is closed and keeps the focus: the menu would take it back to its button. */}
+        <DropdownMenuContent align="start" onCloseAutoFocus={event => { const part = picked.current; picked.current = null; if (part) { event.preventDefault(); onOpen(part) } }}>
+          {rest.map(part => <DropdownMenuItem key={part.identity} data-testid="coordinator-away-rest" {...facts(part)} onSelect={() => { picked.current = part }}>{say(part)}</DropdownMenuItem>)}
+        </DropdownMenuContent></DropdownMenu></> : null}
+      {sinceMs !== null ? <time data-testid="coordinator-away-since" dateTime={new Date(sinceMs).toISOString()} title={formatCodevalancheAbsoluteTime(sinceMs, presentation)}
+        className="ms-1 text-[var(--cv-fg-muted)]">{t("studio.coordinator.awayLine.since", { time: formatCodevalancheDateTime(sinceMs, presentation, { year: false }) })}</time> : null}
+      {stale ? <><span aria-hidden className="text-[var(--cv-fg-muted)]">·</span>
+        <Button type="button" variant="link" size="unstyled" data-testid="coordinator-away-update" className={link} onClick={onUpdate}>{t("studio.coordinator.awayLine.updateAvailable")}</Button></> : null}
+    </div>
+    <Button type="button" variant="ghost" size="icon-xs" data-testid="coordinator-away-read" aria-label={t("studio.globalHeader.markAllRead")} title={t("studio.globalHeader.markAllRead")} onClick={onRead}>
+      <X aria-hidden className="size-[var(--cv-icon-sm)]" /></Button>
+  </div>
 }
 
 /** The line at the top of the Coordinator's chat, on return to the same mission. */
@@ -108,15 +124,46 @@ export function CodevalancheStudioCoordinatorAwayLine() {
   const surface = useCodevalancheStudioCoordinator()
   // Only an engine that keeps decisions with their own identity keeps visits (contract v2): an older one is not asked.
   const engineKeepsVisits = !!surface?.overview && "ownerDecisions" in surface.overview
-  const read = useCodevalancheStudioCoordinatorVisit(engineKeepsVisits ? surface.workspaceId : null, engineKeepsVisits ? surface.conversationId : null)
+  const overview = surface?.overview ?? null
+  const { read: shown, load, markRead } = useCodevalancheStudioCoordinatorVisit(engineKeepsVisits ? surface.workspaceId : null, engineKeepsVisits ? surface.conversationId : null, overview)
+  const read = shown?.view ?? null
   const line = useMemo(() => buildCodevalancheStudioCoordinatorAwayLine({ visit: read?.visit, decisions: read?.ownerDecisions?.items ?? null,
-    workers: read?.missionResult?.workers ?? null, stoppedBefore: read?.stoppedBefore ?? null }), [read])
+    workers: read?.missionResult?.workers ?? null }), [read])
+  // The overview moves on while the summary stays as it was read. Only one that arrived after it was asked for is newer.
+  const stale = !!shown && overview !== shown.overview && codevalancheStudioAwayRevision(overview) !== codevalancheStudioAwayRevision(read)
+  // With nothing on the screen there is no line to offer the update on: it is read, once for each new state.
+  // So is a line that says "to check" of work the panel shows verified, or over.
+  const wrong = isCodevalancheStudioAwayLineWrong(line, overview?.tasks)
+  const news = stale && (!line.parts.length || wrong) && codevalancheStudioAwayNewsRevision(overview) !== codevalancheStudioAwayNewsRevision(read) ? codevalancheStudioAwayNewsRevision(overview) : null
+  const readFor = useRef<string | null>(null)
+  useEffect(() => { if (news !== null && readFor.current !== news) { readFor.current = news; load() } }, [news, load])
   if (!surface) return null
-  return <CodevalancheStudioCoordinatorAwayLineView line={line} windowId={read?.windowId} onOpen={target => {
-    // A verified part opens its agent's conversation: the chat has no result box to open a proof in (Maintainer, 8 Dec 2026).
-    if (!target.conversationId) return
-    const anchor = target.kind === "decision" && target.requestRef && (target.decisionKind === "worker_approval" || target.decisionKind === "worker_question")
+  const open = (target: AwayTarget): boolean => {
+    if (target.kind === "decision" && !target.closed) {
+      const { decisionId, decisionKind, requestRef } = target, id = decisionId.slice(decisionId.indexOf(":") + 1)
+      const listed = decisionKind === "coordinator_question" ? `coordinator_question:${requestRef ?? id}` : decisionKind === "check" ? `check:${id}`
+        : decisionKind === "routine" ? `routine:${id}` : decisionKind === "action" ? `settle:${id}` : null
+      if (listed) return surface.openThread(surface.conversationId, studioCoordinatorDecisionRef(listed)) !== false
+    }
+    if (!target.conversationId) return false
+    return surface.openThread(target.conversationId, placeOf(target)) !== false
+  }
+  // Where in the agent's thread: its request, the choice it waits for, the attempt that ended, or the one that failed before the repair.
+  const placeOf = (target: AwayTarget) => {
+    if (target.kind === "proof") return target.failedRunId ? studioRunRef(target.failedRunId) : undefined
+    if (target.kind === "agent") {
+      const run = surface.overview?.tasks?.find(row => row.assignmentId === target.agentId)?.lastRunId
+      return run ? studioRunRef(run) : undefined
+    }
+    if (target.decisionKind === "merge" || target.decisionKind === "result") {
+      const task = surface.overview?.tasks?.find(row => row.assignmentId === target.agentId || row.conversationId === target.conversationId)
+      const need = task ? ownerDecisionNeed(task) : null
+      return task && need ? studioTaskDecisionRef(task.assignmentId, need) : undefined
+    }
+    return target.requestRef && (target.decisionKind === "worker_approval" || target.decisionKind === "worker_question")
       ? studioRunDecisionRef(target.decisionKind === "worker_question" ? "question" : "approval", target.requestRef) : undefined
-    surface.openThread(target.conversationId, anchor)
-  }} />
+  }
+  return <CodevalancheStudioCoordinatorAwayLineView line={line} sinceMs={read?.visit?.since?.atMs ?? null} stale={stale} onUpdate={load} onRead={() => void markRead([...line.parts, ...line.rest])}
+    // Read only what did open.
+    onOpen={part => { if (open(part.target)) void markRead([part]) }} />
 }

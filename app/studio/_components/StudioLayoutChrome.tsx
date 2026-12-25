@@ -21,7 +21,7 @@ import { reportCodevalancheDesktopBootMilestone } from "@/lib/desktop/codevalanc
 import { startCodevalancheDesktopBootRequestTracker } from "@/lib/desktop/codevalancheDesktopBootRequestsInFlight.ts"
 import { LoginModal } from "@/app/_components/LoginModal.tsx"
 import { CodevalancheAppIconBadgeProvider } from "./CodevalancheAppIconBadge"
-import { decideCodevalancheStudioIdentityHandoff } from "./codevalancheStudioIdentityHandoff.ts"
+import { codevalancheStudioIdentityKey, decideCodevalancheStudioIdentityHandoff } from "./codevalancheStudioIdentityHandoff.ts"
 import { useCodevalancheStudioAccountRestoreHold } from "./boot/useCodevalancheStudioAccountRestoreHold.ts"
 import { CodevalancheGuestAdoptionProvider } from "./CodevalancheGuestAdoptionDialog"
 import {
@@ -35,6 +35,7 @@ import { resolveCodevalancheStudioBootGateLimitMs } from "./boot/codevalancheStu
 import { CodevalancheStudioRestoreUnavailable } from "./boot/CodevalancheStudioRestoreUnavailable.tsx"
 import { CodevalancheStudioOfflineBanner } from "@/app/studio/_components/CodevalancheStudioOfflineBanner.tsx"
 import { CodevalancheWindowControls, CodevalancheWindowCoverCaption } from "@/app/studio/_components/CodevalancheWindowControls.tsx"
+import { CodevalancheSafeResetLeftNotice } from "@/app/studio/_components/CodevalancheSafeResetLeftNotice.tsx"
 import { CodevalancheDamagedSettingsBanner } from "@/app/studio/_components/CodevalancheDamagedSettingsNotice.tsx"
 import { isCodevalancheStudioBareWindowRoute } from "./codevalancheStudioBareWindowRoutes.ts"
 import {
@@ -230,15 +231,19 @@ function StudioLayoutShellChrome({
   // (composer drafts, organizer state) belongs to the old tenant. LoginModal
   // already reloads when the session arrives from NOTHING, so this fires only
   // on a change between two live tenants, once, and never on the first read.
-  const seenTenantRef = useRef<string | null>(null)
+  //
+  // The account counts too: one that opens the projects Guest left on this
+  // computer keeps their tenant, and a window that got no native frame (a
+  // second one) would go on showing Guest's settings, name and picture.
+  const seenIdentityRef = useRef<string | null>(null)
+  const identityOnScreen = session ? codevalancheStudioIdentityKey(session) : null
   useEffect(() => {
-    const tenantId = session?.tenantId ?? null
-    const previous = seenTenantRef.current
-    seenTenantRef.current = tenantId
-    if (previous !== null && tenantId !== null && previous !== tenantId) {
+    const previous = seenIdentityRef.current
+    seenIdentityRef.current = identityOnScreen
+    if (previous !== null && identityOnScreen !== null && previous !== identityOnScreen) {
       window.location.reload()
     }
-  }, [session?.tenantId])
+  }, [identityOnScreen])
 
   /**
    * THE STUDIO STOPS BEFORE THE RELOAD, NOT AFTER IT.
@@ -260,8 +265,8 @@ function StudioLayoutShellChrome({
    * question is only who is still asking.
    */
   const [identitySuperseded, setIdentitySuperseded] = useState(false)
-  const sessionRef = useRef<{ tenantId: string; userId: string } | null>(null)
-  sessionRef.current = session ? { tenantId: session.tenantId, userId: session.userId } : null
+  const sessionRef = useRef<typeof session>(null)
+  sessionRef.current = session
   useEffect(() => {
     const host = window as Window & { codevalancheDesktop?: { accountAuth?: {
       onState?: (callback: (state: unknown) => void) => (() => void)
@@ -462,6 +467,7 @@ function StudioLayoutShellChrome({
               <CodevalancheGuestAdoptionProvider session={session} sessionGeneration={sessionGeneration}>{children}{shellOverlays}</CodevalancheGuestAdoptionProvider>
             </CodevalancheAppIconBadgeProvider>
           </main>
+          <CodevalancheStudioPanelBoundary name="safe-reset-left"><CodevalancheSafeResetLeftNotice /></CodevalancheStudioPanelBoundary>
           <CodevalancheStudioPanelBoundary name="damaged-settings"><CodevalancheDamagedSettingsBanner /></CodevalancheStudioPanelBoundary>
         </FullscreenLayer>
         {/* B2 (owner, 11 Oct 2026): Sign out re-mints the local Guest session

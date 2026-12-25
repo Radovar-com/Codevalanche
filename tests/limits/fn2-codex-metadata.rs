@@ -8,7 +8,7 @@ fn fixture()->(tempfile::TempDir,Context,std::path::PathBuf) {
     let root=tempfile::tempdir().unwrap();
     let executable=root.path().join(if cfg!(windows){"codex-fixture.exe"}else{"codex-fixture"});
     let source=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/limits/fn2-codex-metadata-fixture.rs");
-    assert!(Command::new("rustup").args(["run","1.97.1","rustc","--edition=2021"]).arg(source).arg("-o").arg(&executable).status().unwrap().success());
+    assert!(Command::new("rustup").args(["run","1.100.1","rustc","--edition=2021"]).arg(source).arg("-o").arg(&executable).status().unwrap().success());
     let ctx=Context::new(root.path().to_owned(),BTreeMap::from([("OPENAI_API_KEY".into(),"synthetic-key-must-not-reach-child".into()),("NODE_OPTIONS".into(),"injected-node-option".into())]),0,Arc::new(NoneAuthority),Arc::new(NoneAuthority)).unwrap();
     (root,ctx,executable)
 }

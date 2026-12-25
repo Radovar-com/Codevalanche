@@ -97,3 +97,97 @@ test("Settings separates MCP launch errors from plugin preferences, recovers she
     assert.deepEqual(actions,["set_enabled","add_mcp"])
   } finally { await browser.close() }
 })
+
+test("A server the system keyring refused is not shown as saved, and the dialog says why", async () => {
+  const bundle = await buildCodevalancheChromiumBundle({
+    entry: [
+      'import { TooltipProvider } from "@/components/ui/tooltip"',
+      'import React from "react"',
+      'import { createRoot } from "react-dom/client"',
+      'import { CodevalancheDesktopSettingsPluginsSection as Plugins } from "@/app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection"',
+      'createRoot(document.getElementById("root")).render(<TooltipProvider><Plugins fetchImpl={fetch} /></TooltipProvider>)',
+    ].join("\n"),
+  })
+  const browser = await chromium.launch({headless:true})
+  try {
+    const page = await browser.newPage()
+    page.setDefaultTimeout(4500)
+    const errors:string[] = []
+    page.on("pageerror", error => errors.push(error.message))
+    const entries:unknown[] = []
+    const refusals = ["secret_custody_service_timeout","secret_custody_service_unavailable"]
+    await page.route("http://settings.test/**", async route => {
+      const req = route.request()
+      const path = new URL(req.url()).pathname
+      if (path === "/") return route.fulfill({ contentType:"text/html", body:'<div id="root"></div>' })
+      if (!path.endsWith("/plugins")) return route.fulfill({status:404})
+      if (req.method() === "POST") return route.fulfill({status:500,json:{ok:false,error:refusals.shift()}})
+      return route.fulfill({json:{ok:true,workspaceId:null,registry:{entries,imports:{},claudeMcpAuthority:false},catalog:[]}})
+    })
+    await page.goto("http://settings.test/")
+    await page.addScriptTag({content:bundle})
+    const byId = (id:string) => page.getByTestId(id)
+    await byId("codevalanche-plugins-tab-mcps").click()
+    await byId("codevalanche-plugins-add").click()
+    await byId("codevalanche-plugins-add-name").fill("Private")
+    await byId("codevalanche-plugins-add-command").fill("example")
+    for (const sentence of ["Your system keyring did not answer, so the server was not saved.", "No system keyring is available, so the server was not saved."]) {
+      await byId("codevalanche-plugins-add-submit").click()
+      await expect(byId("codevalanche-plugins-add-error")).toContainText(sentence)
+      await expect(byId("codevalanche-plugins-add-submit")).toBeVisible()
+      await expect(byId("codevalanche-plugin-row-Private")).toHaveCount(0)
+    }
+    assert.deepEqual(errors,[])
+  } finally { await browser.close() }
+})
+
+test("While a locked keyring waits for its password the dialog says so, and a dismissed or late unlock saves nothing", async () => {
+  const bundle = await buildCodevalancheChromiumBundle({
+    entry: [
+      'import { TooltipProvider } from "@/components/ui/tooltip"',
+      'import React from "react"',
+      'import { createRoot } from "react-dom/client"',
+      'import { CodevalancheDesktopSettingsPluginsSection as Plugins } from "@/app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection"',
+      'createRoot(document.getElementById("root")).render(<TooltipProvider><Plugins fetchImpl={fetch} /></TooltipProvider>)',
+    ].join("\n"),
+  })
+  const browser = await chromium.launch({headless:true})
+  try {
+    const page = await browser.newPage()
+    page.setDefaultTimeout(4500)
+    const errors:string[] = []
+    page.on("pageerror", error => errors.push(error.message))
+    let answerSave: (code: string) => void = () => {}
+    await page.route("http://settings.test/**", async route => {
+      const req = route.request()
+      const url = new URL(req.url())
+      if (url.pathname === "/") return route.fulfill({ contentType:"text/html", body:'<div id="root"></div>' })
+      if (!url.pathname.endsWith("/plugins")) return route.fulfill({status:404})
+      if (url.searchParams.get("keyring") === "unlock-wait") return route.fulfill({json:{ok:true,waitingForUnlock:true}})
+      if (req.method() === "POST") {
+        const code = await new Promise<string>(resolve => { answerSave = resolve })
+        return route.fulfill({status:500,json:{ok:false,error:code}})
+      }
+      return route.fulfill({json:{ok:true,workspaceId:null,registry:{entries:[],imports:{},claudeMcpAuthority:false},catalog:[]}})
+    })
+    await page.goto("http://settings.test/")
+    await page.addScriptTag({content:bundle})
+    const byId = (id:string) => page.getByTestId(id)
+    await byId("codevalanche-plugins-tab-mcps").click()
+    await byId("codevalanche-plugins-add").click()
+    await byId("codevalanche-plugins-add-name").fill("Private")
+    await byId("codevalanche-plugins-add-command").fill("example")
+    for (const [code, sentence] of [
+      ["secret_custody_unlock_dismissed", "The system keyring stayed locked, so the server was not saved."],
+      ["secret_custody_unlock_timeout", "The system keyring was not unlocked in time, so the server was not saved."],
+    ]) {
+      await byId("codevalanche-plugins-add-submit").click()
+      await expect(byId("codevalanche-plugins-add-notice")).toContainText("Waiting for the system keyring to be unlocked")
+      answerSave(code)
+      await expect(byId("codevalanche-plugins-add-error")).toContainText(sentence)
+      await expect(byId("codevalanche-plugins-add-notice")).toHaveCount(0)
+      await expect(byId("codevalanche-plugin-row-Private")).toHaveCount(0)
+    }
+    assert.deepEqual(errors,[])
+  } finally { await browser.close() }
+})

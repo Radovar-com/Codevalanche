@@ -3,6 +3,10 @@ mod runtime_fixture {
     include!("support/run_runtime.rs");
 }
 
+#[path = "support/agent_route_shapes.rs"]
+mod agent_route_shapes;
+#[path = "support/agent_message_wire.rs"]
+mod agent_message_wire;
 use codevalanche_agent_runtime::{
     http::{runs::service::RunsService, AgentRequest, RequestLease},
     workspace::BodyState,
@@ -29,6 +33,29 @@ fn request(method: &str, body: BodyState) -> AgentRequest {
         query: BTreeMap::new(), query_pairs: vec![], headers: BTreeMap::new(), body,
         cancelled: Arc::new(AtomicBool::new(false)),
     }
+}
+
+#[test]
+fn studio_accepts_a_native_workspace_close_receipt() {
+    let (_temp, runtime, ctx, _, _) =
+        runtime_fixture::execution_fixture(Arc::new(runtime_fixture::CompletedActor), false);
+    std::fs::create_dir_all(&ctx.projects.home_dir).unwrap();
+    let made = codevalanche_projects::registry::handle(
+        &ctx.projects, "POST", None, &Default::default(), &json!({"name":"Close fixture"}),
+    ).unwrap();
+    let payload = json!({"workspaceId":made["workspace"]["id"]});
+    let asked = request("POST", BodyState::Json(payload.clone()));
+    let response = RunsService::new(runtime).dispatch(&ctx, &asked, &Lease).unwrap();
+    let body = serde_json::from_slice::<serde_json::Value>(&response.body).unwrap();
+    assert_eq!(response.status, 200, "{body}");
+    let contract = agent_message_wire::contract();
+    let op = &contract["operations"]["workspaces.close"];
+    agent_message_wire::assert_payload("close input", &op["request"], &payload);
+    agent_message_wire::assert_payload("close receipt", &op["response"], &body);
+    agent_route_shapes::check("POST", "workspace-close", response.status, &body);
+    agent_message_wire::studio_peer("close", &json!({"input":{
+        "request":payload,"body":body,"status":response.status,"path":asked.path
+    }}));
 }
 
 #[test]

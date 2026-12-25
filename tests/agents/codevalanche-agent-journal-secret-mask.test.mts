@@ -63,6 +63,18 @@ test("masking is idempotent, stable per secret, distinct per secret and keyed pe
   assert.ok(isCodevalancheJournalMaskedText(once))
 })
 
+test("what is written now masks every vendor key of the shared list; a compaction keeps to its older patterns", () => {
+  const compaction = createCodevalancheJournalSecretMasker("journal-key-a", false)
+  for (const [prefix, length] of [["xai-", 80], ["gsk_", 52], ["hf_", 34], ["npm_", 36], ["ya29.", 60], ["GOCSPX-", 28]] as const) {
+    const text = `Use ${prefix}${"aB3xQ9mK2pL7vR4t".repeat(6).slice(0, length)} here`
+    const once = masker.maskText(text)
+    assert.match(once, /^Use \S+…\[masked·[0-9a-f]{8}\] here$/u, prefix)
+    assert.ok(once.startsWith(`Use ${prefix}…`), prefix)
+    assert.equal(masker.maskText(once), once)
+    assert.equal(compaction.maskText(text), text, prefix)
+  }
+})
+
 test("look-alikes are left alone: prose, placeholders, variables, the shell's pwd, short keys", () => {
   for (const text of [
     "Use Bearer authentication for the API",

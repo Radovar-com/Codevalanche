@@ -91,7 +91,9 @@ type CodevalancheAgentEventLogValidationCursor = {
   runtimeContractRequired: boolean
   cancelRequested: boolean
   terminalKind: CodevalancheAgentEventKind | null
-  pendingUserQuestion: CodevalancheAgentEventLogPendingUserQuestion | null
+  pendingUserQuestion: CodevalancheAgentEventLogQuestionProgress | null
+  /** Asked on the same tool call while `pendingUserQuestion` waited, oldest first. */
+  queuedUserQuestions: readonly CodevalancheAgentEventLogQuestionProgress[]
   toolLifecycleEventCount: number
   toolOperationOwnerId: string | null
   operationCancelEpoch: number
@@ -99,7 +101,7 @@ type CodevalancheAgentEventLogValidationCursor = {
   operationBudgetSnapshotEventSeq: number | null
 }
 
-type CodevalancheAgentEventLogPendingUserQuestion = Readonly<{
+type CodevalancheAgentEventLogQuestionProgress = Readonly<{
   requestId: string
   toolCallId: string
   providerId: string
@@ -131,6 +133,7 @@ export function createCodevalancheAgentEventLogValidationState(): CodevalancheAg
       cancelRequested: false,
       terminalKind: null,
       pendingUserQuestion: null,
+      queuedUserQuestions: [],
       toolLifecycleEventCount: 0,
       toolOperationOwnerId: null,
       operationCancelEpoch: 0,
@@ -417,20 +420,29 @@ function advanceCodevalancheAgentEventLogValidation(
     const followsResumedQuestion = pendingUserQuestion?.phase === "resuming"
       && payload.toolCallId === pendingUserQuestion.toolCallId
       && payload.requestId !== pendingUserQuestion.requestId
+    const openQuestion = pendingUserQuestion && pendingUserQuestion.phase !== "settled" && !followsResumedQuestion
+      ? pendingUserQuestion : null
+    // One turn may ask several questions at once: each under its own id, on the
+    // tool call the open one is on, while that one is not carried on from yet.
+    const besideOpenQuestion = openQuestion !== null && openQuestion.phase !== "resuming"
+      && payload.toolCallId === openQuestion.toolCallId
+      && ![openQuestion, ...cursor.queuedUserQuestions].some((question) => question.requestId === payload.requestId)
     if (
-      pendingUserQuestion && pendingUserQuestion.phase !== "settled" && !followsResumedQuestion
+      openQuestion && !besideOpenQuestion
       || typeof payload.requestId !== "string" || !/^[A-Za-z0-9_-]{1,160}$/u.test(payload.requestId)
       || !requested || requested.providerId !== payload.providerId
       || !Array.isArray(payload.questions) || payload.questions.length === 0
     ) {
       errors.push(`user_question_request_invalid:${event.seq}`)
     } else {
-      cursor.pendingUserQuestion = {
+      const asked: CodevalancheAgentEventLogQuestionProgress = {
         requestId: payload.requestId,
         toolCallId: payload.toolCallId as string,
         providerId: payload.providerId as string,
         phase: "waiting",
       }
+      if (besideOpenQuestion) cursor.queuedUserQuestions = [...cursor.queuedUserQuestions, asked]
+      else cursor.pendingUserQuestion = asked
     }
   }
   if (
@@ -440,7 +452,8 @@ function advanceCodevalancheAgentEventLogValidation(
     || upcasted.kind === "user_question.timed_out"
   ) {
     const payload = upcasted.payload as { requestId?: unknown; toolCallId?: unknown; providerId?: unknown }
-    const pendingUserQuestion = cursor.pendingUserQuestion
+    const queued = cursor.queuedUserQuestions.find((question) => question.requestId === payload.requestId)
+    const pendingUserQuestion = queued ?? cursor.pendingUserQuestion
     if (
       !pendingUserQuestion
       || pendingUserQuestion.phase === "settled"
@@ -453,12 +466,21 @@ function advanceCodevalancheAgentEventLogValidation(
         && pendingUserQuestion.phase === "resuming")
     ) {
       errors.push(`user_question_identity_mismatch:${upcasted.kind}:${event.seq}`)
-    } else if (upcasted.kind === "user_question.answered") {
-      cursor.pendingUserQuestion = { ...pendingUserQuestion, phase: "answered" }
-    } else if (upcasted.kind === "user_question.resume_started") {
-      cursor.pendingUserQuestion = { ...pendingUserQuestion, phase: "resuming" }
     } else {
-      cursor.pendingUserQuestion = { ...pendingUserQuestion, phase: "settled" }
+      const moved: CodevalancheAgentEventLogQuestionProgress = {
+        ...pendingUserQuestion,
+        phase: upcasted.kind === "user_question.answered" ? "answered"
+          : upcasted.kind === "user_question.resume_started" ? "resuming" : "settled",
+      }
+      const over = moved.phase !== "answered"
+      if (queued) {
+        cursor.queuedUserQuestions = cursor.queuedUserQuestions.flatMap((question) => question !== queued ? [question] : over ? [] : [moved])
+      } else if (over && cursor.queuedUserQuestions.length > 0) {
+        // One that is over gives its place to the oldest of the others.
+        [cursor.pendingUserQuestion, ...cursor.queuedUserQuestions] = cursor.queuedUserQuestions as [CodevalancheAgentEventLogQuestionProgress]
+      } else {
+        cursor.pendingUserQuestion = moved
+      }
     }
   }
   if (

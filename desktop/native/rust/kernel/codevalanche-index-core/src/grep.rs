@@ -1162,7 +1162,7 @@ mod tests {
             let Some(ch) = char::from_u32(code) else { continue };
             let lower: Vec<char> = ch.to_lowercase().collect();
             let expected = match lower.as_slice() {
-                [single] if *single != ch => *single,
+                [single] if *single != ch && !crate::fold::UNFOLDED_UNTIL_NODE_HAS_UNICODE_18.contains(&ch) => *single,
                 _ => ch,
             };
             doc.clear();

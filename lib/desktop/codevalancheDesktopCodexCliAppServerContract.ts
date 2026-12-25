@@ -263,62 +263,50 @@ export function readCodevalancheDesktopCodexPermissionProfileListPage(
 }
 
 /**
- * Codex app-server v0.152.1 (re-verified on v0.153.4, v0.154.0, v0.155.1, v0.156.0 and v0.156.1) advertises
- * optional faster execution as a model's `additionalSpeedTiers` plus matching
- * `serviceTiers`, instead of the generic nativeFastMode envelope.  A tier is
- * usable only when the exact model declares both sides of that relationship; no
- * model or provider catalogue is involved.
- *
- * The v0.154.0 re-verification (2026-09-11) ran the bundled binary's
- * `app-server --stdio` in a throwaway CODEX_HOME with no account, and fed its
- * real `model/list` result to the reader below: every advertised tier still
- * arrives as `additionalSpeedTiers: ["fast"]` alongside a `serviceTiers` entry
- * named "Fast" whose `id` is the native tier value. The recorded response
- * is pinned in `tests/codevalanche-desktop-codex-app-server-contract.test.mts`.
- * The v0.155.1 (2026-09-22), v0.156.0 (2026-09-23) and v0.156.1 (2026-09-24)
- * re-verifications did the same; their recordings are pinned beside the 0.154.0 one, including a model with an UNADVERTISED second
- * tier (`ultrafast`) that this reader must keep ignoring.
+ * The speeds Codex offers for a model: its `serviceTiers`, exactly as declared
+ * (same rule as `speed_tiers` in codevalanche-ai-connections). Codex's own
+ * picker reads only that list; `additionalSpeedTiers` is deprecated in the
+ * app-server schema. The account's live catalog already leaves out a speed the
+ * plan does not have. "Fast" stays the primary value.
  */
 function readNativeServiceTierFastModeCapability(
   value: Record<string, unknown>,
 ): CodevalancheDesktopCodexModelListEntry["nativeFastMode"] {
-  const rawSpeedTiers = value.additionalSpeedTiers ?? value.additional_speed_tiers
   const rawServiceTiers = value.serviceTiers ?? value.service_tiers
-  if (!Array.isArray(rawSpeedTiers) || !Array.isArray(rawServiceTiers)) return undefined
-  const advertisedSpeedTierNames = new Set(rawSpeedTiers.flatMap((tier) => (
-    typeof tier === "string" && tier.trim().length > 0 && tier.length <= 128
-      ? [tier.trim().toLocaleLowerCase("en-US")]
-      : []
-  )))
-  if (advertisedSpeedTierNames.size === 0) return undefined
+  if (!Array.isArray(rawServiceTiers)) return undefined
+  const tiers: { value: string; name: string; description?: string }[] = []
   for (const rawTier of rawServiceTiers) {
     if (!isRecord(rawTier)) continue
-    const id = rawTier.id
-    const name = rawTier.name
+    const { id, name, description } = rawTier
     if (
       typeof id !== "string"
-      || id.trim().length === 0
+      || id.length === 0
       || id !== id.trim()
       || id.length > 256
+      || id === "default"
       || typeof name !== "string"
       || name.trim().length === 0
       || name.length > 128
-      || !advertisedSpeedTierNames.has(name.trim().toLocaleLowerCase("en-US"))
+      || tiers.some((tier) => tier.value === id)
     ) continue
-    const description = typeof rawTier.description === "string"
-      && rawTier.description.trim().length > 0
-      && rawTier.description.length <= 2_048
-      ? rawTier.description
-      : undefined
-    return {
-      // Pinned0.156.1 TurnStartParams uses serviceTierForTurn, not the API's
-      // snake_case service_tier. A turn-only tier cannot leak into later turns.
-      parameterName: "serviceTierForTurn",
-      parameterValue: id,
-      ...(description ? { description } : {}),
-    }
+    tiers.push({
+      value: id,
+      name: name.trim(),
+      ...(typeof description === "string" && description.trim().length > 0 && description.length <= 2_048
+        ? { description }
+        : {}),
+    })
   }
-  return undefined
+  const primary = tiers.find((tier) => tier.name.toLowerCase() === "fast") ?? tiers[0]
+  if (!primary) return undefined
+  return {
+    // TurnStartParams uses serviceTierForTurn, not the API's snake_case
+    // service_tier. A turn-only tier cannot leak into later turns.
+    parameterName: "serviceTierForTurn",
+    parameterValue: primary.value,
+    ...(primary.description ? { description: primary.description } : {}),
+    tiers,
+  }
 }
 
 function readCursor(value: Record<string, unknown>): string | null {

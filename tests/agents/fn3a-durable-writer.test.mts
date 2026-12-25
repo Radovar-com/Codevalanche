@@ -64,14 +64,17 @@ test('Rust masks persisted output exactly like the TypeScript writer, including 
    'AIza'+'a1'.repeat(17)+'a AKIA'+'A1'.repeat(8),
    'eyJabcdefghijk.abcdefghijk.abcdefghijk',
    '-----BEGIN RSA PRIVATE KEY-----\n0123456789abcdef0123456789\n-----END RSA PRIVATE KEY-----',
-   'password=$VARIABLE password=true password=…[masked·existing]'
+   'password=$VARIABLE password=true password=…[masked·existing]',
+   ['xai-'+'aB3x'.repeat(20),'gsk_'+'aB3x'.repeat(13),'hf_'+'aB3x'.repeat(9),'npm_'+'aB3x'.repeat(9),'ya29.'+'aB3x'.repeat(15),'GOCSPX-'+'aB3x'.repeat(7),'AIza'+'a1'.repeat(30)].join(' then ')+' and xai-short stays'
   ]
   const events=[event(1,'run.started'),...texts.map((chunk,i)=>event(i+2,'tool.stdout',{toolCallId:'test',chunk}))]
   events.push(event(events.length+1,'evidence.added',{kind:'diff',content:'password=secret123',line:'password=secret321'}))
   events.push(event(events.length+1,'evidence.added',{kind:'artifact',content:'safe exact bytes'}))
+  for(const kind of ['native_event','native_tool_request','diagnostic','summary'])events.push(event(events.length+1,'evidence.added',{kind,content:'said password=secret123 then went on'}))
   rust(root,events)
   const expected=events.map(x=>mask.maskEvent(x as any))
   assert.deepEqual(data(root),expected)
+  assert.ok(!fs.readFileSync(path.join(root,'events.jsonl'),'utf8').includes('secret123'))
   assert.equal(verifyCodevalancheAgentDurableEventLogAudit(root).state,'clean')
  }finally{fs.rmSync(tmp,{recursive:true,force:true})}
 })

@@ -133,36 +133,96 @@ fn an_unconfirmed_watchdog_nudge_never_cancels_or_restarts_the_work() {
     assert_eq!(fake.w().steers.len(), 1);
 }
 
+/// F03 (23 Dec 2026): the end of a turn is no answer about the words sent into
+/// it. Its receipt decides: words that surely did not arrive wait for the next
+/// turn, once, and never enter the turn that took its place.
 #[test]
-fn a_superseded_unconfirmed_correction_never_releases_old_words_to_a_new_run() {
+fn words_a_replaced_turn_surely_did_not_get_wait_for_the_next_one() {
+    for outcome in [SteerOutcome::Refused, SteerOutcome::NotSent] {
+        let dir = tempfile::tempdir().unwrap();
+        let (missions, fake) = setup(&dir);
+        let started = start(&missions, "call_1", 1);
+        let id = started["agents"][0]["id"].as_str().unwrap();
+        fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+        missions.message_agent_identified(WS, id, "Old words.", true, Some("same_call")).unwrap();
+        missions.store.update_agent(id, None, |a| {
+            a.run_id = Some("fresh_native_run".into());
+            Ok(())
+        }).unwrap();
+        fake.set("fresh_native_run", Phase::Running, "", 1);
+        fake.w().steer_outcome = Some(outcome);
+        missions.tick(WS).unwrap();
+        assert_eq!(missions.store.pending_inbox(WS, id).unwrap().len(), 1);
+        let (_, delivery) = missions.message_agent_identified(WS, id, "Old words.", true, Some("same_call")).unwrap();
+        assert_eq!(delivery, Delivery::Queued);
+        assert_eq!(fake.w().steers.len(), 1, "never handed to the turn that took its place");
+        fake.finish("fresh_native_run");
+        for _ in 0..3 {
+            missions.tick(WS).unwrap();
+        }
+        assert_eq!(fake.w().started.iter().filter(|(_, s)| s.prompt.contains("Old words.")).count(), 1);
+    }
+}
+
+/// F03: a turn that ended without a receipt leaves one card, across restarts;
+/// "Try again" sends the words once, unless the receipt came after all.
+#[test]
+fn an_unconfirmed_message_to_an_agent_waits_on_one_card() {
+    for arrived in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let (missions, fake) = setup(&dir);
+        let started = start(&missions, "call_1", 1);
+        let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+        fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+        missions.message_agent_identified(WS, &id, "Use blue.", true, Some("c1")).unwrap();
+        missions.tick(WS).unwrap();
+        assert!(missions.store.open_owner_cards(WS).unwrap().is_empty(), "the turn still runs: its receipt may come");
+        fake.finish("run_1");
+        missions.tick(WS).unwrap();
+        drop(missions);
+        let missions = Missions::new(open(&dir), Arc::new(fake.clone()));
+        for _ in 0..3 {
+            missions.tick(WS).unwrap();
+        }
+        let cards = missions.store.open_owner_cards(WS).unwrap();
+        assert_eq!(cards.len(), 1);
+        let shown = missions.open_owner_cards_json(WS).unwrap().remove(0);
+        assert_eq!((shown["words"].as_str(), shown["agent"]["conversationId"].is_string()), (Some("Use blue."), true), "{shown}");
+        assert!(missions.store.steer_unconfirmed(WS, &id, "run_1").unwrap());
+        fake.w().steer_outcome = Some(if arrived { SteerOutcome::Accepted } else { SteerOutcome::Unknown });
+        missions.retry_owner_card(WS, cards[0].id).unwrap();
+        assert!(missions.retry_owner_card(WS, cards[0].id).is_err(), "a second press does nothing");
+        for _ in 0..3 {
+            missions.tick(WS).unwrap();
+        }
+        assert!(missions.store.open_owner_cards(WS).unwrap().is_empty());
+        assert_eq!(fake.w().started.iter().filter(|(_, s)| s.prompt.contains("Use blue.")).count(), usize::from(!arrived));
+        assert_eq!(fake.w().agent_posts.iter().filter(|(_, id, _)| id.starts_with("missions-delivered:")).count(), usize::from(arrived));
+    }
+}
+
+/// The card is about work that goes on: it leaves with an agent that is stopped.
+#[test]
+fn the_card_of_an_unconfirmed_message_goes_when_the_agent_is_stopped() {
     let dir = tempfile::tempdir().unwrap();
     let (missions, fake) = setup(&dir);
     let started = start(&missions, "call_1", 1);
-    let id = started["agents"][0]["id"].as_str().unwrap();
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
     fake.w().steer_outcome = Some(SteerOutcome::Unknown);
-    missions
-        .message_agent_identified(WS, id, "Old words.", true, Some("same_call"))
-        .unwrap();
-    missions
-        .store
-        .update_agent(id, None, |a| {
-            a.run_id = Some("fresh_native_run".into());
-            Ok(())
-        })
-        .unwrap();
-    fake.set("fresh_native_run", Phase::Running, "", 1);
-    fake.w().steer_outcome = Some(SteerOutcome::Refused);
+    missions.message_agent_identified(WS, &id, "Use blue.", true, Some("c1")).unwrap();
+    fake.finish("run_1");
+    for _ in 0..2 {
+        missions.tick(WS).unwrap();
+    }
+    assert_eq!(missions.store.open_owner_cards(WS).unwrap().len(), 1);
+    missions.store.update_agent(&id, None, |a| {
+        a.state = crate::AgentState::Cancelled;
+        Ok(())
+    }).unwrap();
+    let starts = fake.started_len();
     missions.tick(WS).unwrap();
-    assert!(missions.store.pending_inbox(WS, id).unwrap().is_empty());
-    let (_, delivery) = missions
-        .message_agent_identified(WS, id, "Old words.", true, Some("same_call"))
-        .unwrap();
-    assert_eq!(delivery, Delivery::Failed(crate::engine::NOT_DELIVERED_SUPERSEDED), "n10 F1.7: not delivered, and why");
-    assert_eq!(fake.w().steers.len(), 1);
-    assert!(
-        fake.w().steer_lookups.is_empty(),
-        "a superseded target cannot authorize recovery delivery"
-    );
+    assert!(missions.store.open_owner_cards(WS).unwrap().is_empty());
+    assert_eq!(fake.started_len(), starts);
 }
 
 #[test]
@@ -338,6 +398,21 @@ fn concurrent_same_intent_calls_through_shared_store_dispatch_only_once() {
     assert!(!fake.w().steer_lookups.is_empty());
 }
 
+/// P05: the same words asked for twice, on purpose, are two messages; the same request sent again is one.
+#[test]
+fn two_requests_with_the_same_words_are_both_carried_out() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+    fake.w().steer_ok = true;
+    for call in ["first", "second", "second"] {
+        let answer = tools::call(&missions, WS, call, "missions_message_agent", &args(json!({"agent": id, "message": "Run the tests again.", "mode": "correction"})));
+        assert_eq!(delivery_of(&answer), "delivered_now", "{call}: {answer}");
+    }
+    assert_eq!(fake.w().steers.len(), 2);
+}
+
 fn delivery_of(answer: &Value) -> &str {
     answer["delivery"].as_str().unwrap_or("")
 }
@@ -511,4 +586,286 @@ fn sol_24n_a_message_without_mode_reaches_a_working_agents_running_turn() {
     let waiting: Vec<&str> = posts.iter().filter(|(_, id, _)| id.starts_with(crate::engine::MISSIONS_QUEUED)).map(|(_, _, body)| body.as_str()).collect();
     assert_eq!(waiting, ["After this, add tests.", "Use red."], "{posts:?}");
     assert!(posts.iter().any(|(_, id, body)| id.starts_with("missions-delivered:") && body == "Keep going exactly as before."), "{posts:?}");
+}
+
+/// 23 Dec 2026: "no receipt" means "never sent" only once the first call has
+/// come back. While it is still on its way nobody may ask, or the words would
+/// be queued and arrive twice.
+#[test]
+fn nobody_asks_about_a_delivery_while_its_first_call_is_still_on_its_way() {
+    use std::sync::mpsc;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
+    struct Slow {
+        fake: Fake,
+        entered: Mutex<mpsc::Sender<()>>,
+        release: Mutex<mpsc::Receiver<()>>,
+        on_its_way: AtomicBool,
+        sent: AtomicUsize,
+        asked_too_early: AtomicUsize,
+    }
+    impl Ports for Slow {
+        fn now_ms(&self) -> i64 { self.fake.now_ms() }
+        fn create_conversation(&self, p: &Project, t: &str, k: &str) -> MissionsResult<String> { self.fake.create_conversation(p, t, k) }
+        fn create_worktree(&self, p: &Project, c: &str) -> MissionsResult<String> { self.fake.create_worktree(p, c) }
+        fn start_run(&self, p: &Project, s: &RunStart) -> MissionsResult<String> { self.fake.start_run(p, s) }
+        fn observe(&self, r: &str) -> Option<Observation> { self.fake.observe(r) }
+        fn steer(&self, _: &str, _: &str) -> bool { panic!("typed delivery only") }
+        fn steer_outcome(&self, _: &str, _: &str, _: &str, reconcile: bool) -> SteerOutcome {
+            if reconcile {
+                // What the runtime answers before the receipt exists.
+                if self.on_its_way.load(SeqCst) {
+                    self.asked_too_early.fetch_add(1, SeqCst);
+                    return SteerOutcome::NotSent;
+                }
+                return SteerOutcome::Accepted;
+            }
+            self.sent.fetch_add(1, SeqCst);
+            self.on_its_way.store(true, SeqCst);
+            self.entered.lock().unwrap().send(()).unwrap();
+            self.release.lock().unwrap().recv_timeout(std::time::Duration::from_secs(30)).unwrap();
+            self.on_its_way.store(false, SeqCst);
+            SteerOutcome::Unknown
+        }
+        fn cancel(&self, r: &str) { self.fake.cancel(r) }
+        fn post(&self, p: &Project, k: &str, b: &str) -> MissionsResult<()> { self.fake.post(p, k, b) }
+        fn append_memory(&self, p: &Project, f: &str, l: &str) -> MissionsResult<String> { self.fake.append_memory(p, f, l) }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let (initial, fake) = setup(&dir);
+    let started = start(&initial, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+    let starts = fake.started_len();
+    let ((entered, has_entered), (let_go, release)) = (mpsc::channel(), mpsc::channel());
+    let ports = Arc::new(Slow { fake: fake.clone(), entered: Mutex::new(entered), release: Mutex::new(release),
+        on_its_way: Default::default(), sent: Default::default(), asked_too_early: Default::default() });
+    let missions = Missions::new(initial.store.clone(), ports.clone());
+    let say = || missions.message_agent_identified(WS, &id, "Use blue.", true, Some("one_call")).unwrap().1;
+    std::thread::scope(|s| {
+        let first = s.spawn(say);
+        has_entered.recv_timeout(std::time::Duration::from_secs(30)).unwrap();
+        // The same words again and the poll, both while the first call waits.
+        let again = s.spawn(say);
+        let poll = s.spawn(|| missions.tick(WS).unwrap());
+        assert!(has_entered.recv_timeout(std::time::Duration::from_millis(300)).is_err(), "nobody else sends it meanwhile");
+        let_go.send(()).unwrap();
+        assert_eq!(first.join().unwrap(), Delivery::Unconfirmed);
+        assert_eq!(again.join().unwrap(), Delivery::Steered);
+        poll.join().unwrap();
+    });
+    assert_eq!((ports.sent.load(SeqCst), ports.asked_too_early.load(SeqCst)), (1, 0));
+    assert!(missions.store.pending_inbox(WS, &id).unwrap().is_empty(), "nothing waits to be told a second time");
+    assert_eq!(fake.started_len(), starts);
+}
+
+/// F03: the app may close between two writes of one delivery; the next start finishes it.
+#[test]
+fn a_close_in_the_middle_of_a_delivery_loses_neither_the_words_nor_their_chat_row() {
+    for (phase, waits) in [("refused", true), ("accepted", false)] {
+        let dir = tempfile::tempdir().unwrap();
+        let (missions, fake) = setup(&dir);
+        let started = start(&missions, "call_1", 1);
+        let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+        fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+        missions.message_agent_identified(WS, &id, "Use blue.", true, Some("c1")).unwrap();
+        fake.finish("run_1");
+        missions.tick(WS).unwrap();
+        // What the first of the two writes leaves.
+        let to = format!("missions-steer:{phase}:");
+        let changed = missions.store.transaction(move |c, _| Ok(c.execute(
+            "UPDATE missions_inbox SET delivered_run_id = replace(delivered_run_id, 'missions-steer:pending:', ?1), delivered_at_ms = CASE WHEN ?2 THEN NULL ELSE delivered_at_ms END \
+             WHERE delivered_run_id LIKE 'missions-steer:pending:%'", rusqlite::params![to, waits])?)).unwrap();
+        assert_eq!(changed, 1);
+        drop(missions);
+        let missions = Missions::new(open(&dir), Arc::new(fake.clone()));
+        for _ in 0..3 {
+            missions.tick(WS).unwrap();
+        }
+        assert_eq!(fake.w().started.iter().filter(|(_, s)| s.prompt.contains("Use blue.")).count(), usize::from(waits), "{phase}");
+        assert_eq!(fake.w().agent_posts.iter().filter(|(_, id, _)| id.starts_with("missions-delivered:")).count(), usize::from(!waits), "{phase}");
+    }
+}
+
+/// F03: a tool request is one message, whatever its mode and whatever the agent does when it comes again.
+#[test]
+fn the_same_tool_request_is_answered_from_its_record_also_when_the_agent_does_not_work() {
+    for correction in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let (missions, fake) = setup(&dir);
+        let started = start(&missions, "call_1", 1);
+        let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+        fake.finish("run_1");
+        missions.tick(WS).unwrap();
+        missions.pause_project(WS).unwrap();
+        let say = |words: &str, correction| missions.message_agent_identified(WS, &id, words, correction, Some("one_call")).map(|(_, delivery)| delivery);
+        assert_eq!(say("Use blue.", correction).unwrap(), Delivery::HeldPaused);
+        assert_eq!(say("Use blue.", !correction).unwrap(), Delivery::Queued, "still waiting, once");
+        assert_eq!(say("Use red.", correction).unwrap_err().code, "missions_message_identity_conflict");
+        assert_eq!(missions.store.pending_inbox(WS, &id).unwrap().len(), 1);
+        missions.resume_project(WS, &[]).unwrap();
+        missions.tick(WS).unwrap();
+        let run = missions.store.agent(&id).unwrap().unwrap().run_id.unwrap();
+        assert_ne!(run, "run_1");
+        assert_eq!(missions.store.delivered_by(&run).unwrap().len(), 1, "the turn that took the words is known");
+        assert_eq!(say("Use blue.", correction).unwrap(), Delivery::Handled, "while that turn works");
+        fake.finish(&run);
+        missions.tick(WS).unwrap();
+        assert_eq!(say("Use blue.", correction).unwrap(), Delivery::Handled, "and after it");
+        assert_eq!(fake.w().started.iter().filter(|(_, s)| s.prompt.contains("Use blue.")).count(), 1);
+        assert_eq!(missions.message_agent_identified(WS, &id, "Use blue.", false, Some("next_call")).unwrap().1, Delivery::Started, "a new request is a new message");
+    }
+}
+
+/// F03: words kept for an agent the owner stopped do not start it when the app opens again.
+#[test]
+fn words_waiting_for_an_agent_the_owner_stopped_start_nothing_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+    missions.message_agent_identified(WS, &id, "Then the docs.", false, Some("c1")).unwrap();
+    fake.set("run_1", Phase::Cancelled, "", 9);
+    missions.tick(WS).unwrap();
+    // The owner wrote to the Coordinator about something else since: that alone starts no agent.
+    fake.w().owner = Some(crate::engine::OwnerMessage { text: "How is it going?".into(), at_ms: Some(i64::MAX / 2), replies_since: 0 });
+    drop(missions);
+    let missions = Missions::new(open(&dir), Arc::new(fake.clone()));
+    for _ in 0..3 {
+        missions.tick(WS).unwrap();
+    }
+    assert_eq!(missions.store.agent(&id).unwrap().unwrap().state, AgentState::Idle);
+    assert_eq!(missions.store.pending_inbox(WS, &id).unwrap().len(), 1, "the words are kept");
+}
+
+fn one_agent(dir: &tempfile::TempDir) -> (Missions, Fake, String) {
+    let (missions, fake) = setup(dir);
+    let started = start(&missions, "call_1", 1);
+    let id = started["agents"][0]["id"].as_str().unwrap().to_owned();
+    (missions, fake, id)
+}
+
+/// Words refused by the running turn wait; the owner stops the agent; the owner writes
+/// anything to the coordinator; the app is opened again.
+#[test]
+fn words_held_by_a_stop_do_not_start_the_agent_at_the_next_start_of_the_app() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake, id) = one_agent(&dir);
+    fake.w().steer_outcome = Some(SteerOutcome::Refused);
+    missions.message_agent_identified(WS, &id, "Use blue.", true, Some("c1")).unwrap();
+    fake.set("run_1", Phase::Cancelled, "", 9);
+    for _ in 0..2 { missions.tick(WS).unwrap(); }
+    let agent = missions.store.agent(&id).unwrap().unwrap();
+    assert_eq!((agent.state, agent.waiting_reason.as_deref()), (crate::AgentState::Idle, Some(crate::model::STOPPED_IN_TURN)));
+    fake.w().owner = Some(OwnerMessage { text: "How much did this cost?".into(), at_ms: Some(agent.updated_at_ms + 60_000), replies_since: 0 });
+    fake.advance(120_000);
+    let before = fake.w().started.len();
+    for _ in 0..3 { missions.tick(WS).unwrap(); }
+    assert_eq!(fake.agent_starts_since(before), 0, "while the app stays open it stays stopped");
+    drop(missions);
+    let missions = Missions::new(open(&dir), Arc::new(fake.clone()));
+    for _ in 0..3 { missions.tick(WS).unwrap(); }
+    assert_eq!(fake.agent_starts_since(before), 0, "nobody asked for the stopped agent to go on");
+    assert_eq!(missions.store.pending_inbox(WS, &id).unwrap().len(), 1);
+}
+
+/// The receipt of words sent before the owner's Stop is read after it.
+#[test]
+fn a_refusal_read_after_the_owners_stop_does_not_start_the_agent() {
+    for restart in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut missions, fake, id) = one_agent(&dir);
+        fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+        missions.message_agent_identified(WS, &id, "Use blue.", true, Some("c1")).unwrap();
+        fake.set("run_1", Phase::Cancelled, "", 9);
+        missions.tick(WS).unwrap();
+        if restart {
+            missions.tick(WS).unwrap();
+            drop(missions);
+            missions = Missions::new(open(&dir), Arc::new(fake.clone()));
+        }
+        let before = fake.w().started.len();
+        fake.w().steer_outcome = Some(SteerOutcome::NotSent);
+        for _ in 0..3 { missions.tick(WS).unwrap(); }
+        assert_eq!(fake.agent_starts_since(before), 0, "restart={restart}: the owner's Stop holds");
+        assert_eq!(missions.store.pending_inbox(WS, &id).unwrap().len(), 1, "restart={restart}: the words wait");
+    }
+}
+
+/// The agent's work went to another one; the old one's card is still there.
+#[test]
+fn try_again_after_a_takeover_does_not_put_the_old_agent_to_work_beside_the_new_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake, id) = one_agent(&dir);
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    missions.message_agent_identified(WS, &id, "Use blue.", true, Some("c1")).unwrap();
+    fake.finish("run_1");
+    for _ in 0..2 { missions.tick(WS).unwrap(); }
+    assert_eq!(missions.take_over(WS, &id, None, None, None).unwrap()["state"], "started");
+    for _ in 0..2 { missions.tick(WS).unwrap(); }
+    let new = missions.store.agents(WS).unwrap().into_iter().find(|a| a.agent_id != id).unwrap();
+    assert_eq!(new.state, crate::AgentState::Working);
+    if let Some(card) = missions.store.open_owner_cards(WS).unwrap().into_iter().find(|c| c.kind == crate::wake_batches::OwnerCardKind::DeliveryUnconfirmed) {
+        missions.retry_owner_card(WS, card.id).unwrap();
+        for _ in 0..3 { missions.tick(WS).unwrap(); }
+    }
+    let old = missions.store.agent(&id).unwrap().unwrap();
+    assert_eq!(old.state, crate::AgentState::Idle, "two authors never work on the same thing");
+}
+
+/// Unconfirmed words of a working agent whose work another one takes over.
+#[test]
+fn a_takeover_does_not_lose_unconfirmed_words_in_silence() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake, id) = one_agent(&dir);
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    missions.message_agent_identified(WS, &id, "Use blue.", true, Some("c1")).unwrap();
+    // Its chat can be read and holds the task; the words are not in it, as nobody confirmed them.
+    let chat = missions.store.agent(&id).unwrap().unwrap().conversation_id;
+    fake.w().chats.insert(chat, vec![crate::engine::ChatRow { role: "user".into(), text: "Do it.".into(), at: String::new() }]);
+    missions.take_over(WS, &id, None, None, None).unwrap();
+    for _ in 0..4 { missions.tick(WS).unwrap(); }
+    let told = missions.store.agents(WS).unwrap().iter().any(|a| a.agent_id != id && a.instructions.contains("Use blue."));
+    let card = missions.open_owner_cards_json(WS).unwrap().iter().any(|c| c["words"] == "Use blue.");
+    assert!(told || card, "neither the new agent nor the owner knows");
+}
+
+/// A receipt that comes after another turn took over; two passes at once; order of many.
+#[test]
+fn late_receipts_two_passes_and_order() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake, id) = one_agent(&dir);
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    for n in 0..5 { missions.message_agent_identified(WS, &id, &format!("Words {n}."), true, Some(&format!("c{n}"))).unwrap(); }
+    fake.finish("run_1");
+    missions.tick(WS).unwrap();
+    fake.w().steer_outcome = Some(SteerOutcome::Refused);
+    let before = fake.w().started.len();
+    std::thread::scope(|s| { for _ in 0..4 { s.spawn(|| missions.tick(WS).unwrap()); } });
+    for _ in 0..3 { missions.tick(WS).unwrap(); }
+    let prompts: Vec<String> = fake.w().started[before..].iter().filter(|(_, s)| s.role == Role::Agent).map(|(_, s)| s.prompt.clone()).collect();
+    let all = prompts.join("\n");
+    let at: Vec<_> = (0..5).map(|n| { let w = format!("Words {n}."); assert_eq!(all.matches(&w).count(), 1, "{w}"); all.find(&w).unwrap() }).collect();
+    assert!(at.windows(2).all(|p| p[0] < p[1]), "in order");
+}
+
+/// Unknown words of a replaced turn never go to a new run by themselves, however long and across restarts.
+#[test]
+fn unknown_words_of_a_replaced_turn_never_enter_a_new_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake, id) = one_agent(&dir);
+    fake.w().steer_outcome = Some(SteerOutcome::Unknown);
+    missions.message_agent_identified(WS, &id, "Old words.", true, Some("c1")).unwrap();
+    missions.store.update_agent(&id, None, |a| { a.run_id = Some("fresh_native_run".into()); Ok(()) }).unwrap();
+    fake.set("fresh_native_run", Phase::Running, "", 1);
+    fake.finish("run_1");
+    for _ in 0..3 { missions.tick(WS).unwrap(); }
+    fake.finish("fresh_native_run");
+    missions.message_agent(WS, &id, "Next task.", false).unwrap();
+    for _ in 0..3 { missions.tick(WS).unwrap(); }
+    drop(missions);
+    let missions = Missions::new(open(&dir), Arc::new(fake.clone()));
+    for _ in 0..3 { missions.tick(WS).unwrap(); }
+    assert_eq!(fake.w().steers.len(), 1);
+    assert!(missions.store.pending_inbox(WS, &id).unwrap().is_empty());
+    assert_eq!(fake.w().started.iter().filter(|(_, s)| s.prompt.contains("Old words.")).count(), 0);
+    assert_eq!(missions.store.open_owner_cards(WS).unwrap().iter().filter(|c| c.kind == crate::wake_batches::OwnerCardKind::DeliveryUnconfirmed).count(), 1);
 }

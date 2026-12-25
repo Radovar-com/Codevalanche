@@ -130,7 +130,12 @@ fn main() {
                 let ack = script["ack"].as_object().map(|_| script["ack"].clone()).unwrap_or_else(|| json!({"status": "accepted", "turnId": "turn-1", "disposition": "started", "startedNewTurn": true}));
                 let renumber = |value: Value| -> Value { serde_json::from_str(&value.to_string().replace("\"turn-1\"", &format!("\"{turn}\""))).unwrap() };
                 reply(renumber(ack));
-                play(renumber(script["steps"].clone()).as_array().cloned().unwrap_or_default(), decided.clone(), stop_marker.clone());
+                let steps = if turns == 2 && script["secondSteps"].is_array() {
+                    &script["secondSteps"]
+                } else {
+                    &script["steps"]
+                };
+                play(renumber(steps.clone()).as_array().cloned().unwrap_or_default(), decided.clone(), stop_marker.clone());
             }
             "approval/decide" => {
                 reply(json!({"status": "accepted", "approvalId": frame["params"]["approvalId"], "terminal": script["decide"]["terminal"] != false}));

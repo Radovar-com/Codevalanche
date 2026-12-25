@@ -159,6 +159,8 @@ pub struct Client {
     /// Steered messages Pi took and has not yet put into the turn: (message id, words).
     steers: Vec<(String, String)>,
     out: Vec<Out>,
+    /// The tokens of the last prompt's model requests.
+    usage: Option<Value>,
 }
 
 impl Client {
@@ -190,6 +192,7 @@ impl Client {
             cancelled: false,
             steers: Vec::new(),
             out: Vec::new(),
+            usage: None,
         })
     }
     /// Limits for tests and for an owner that wants a shorter clock.
@@ -214,8 +217,29 @@ impl Client {
     pub fn take_out(&mut self) -> Vec<Out> {
         std::mem::take(&mut self.out)
     }
+    /// What the last prompt used, as Pi counted each of its model requests;
+    /// `None` when none said it. A new turn forgets it.
+    pub fn usage(&self) -> Option<Value> {
+        self.usage.clone()
+    }
+    pub fn forget_usage(&mut self) {
+        self.usage = None;
+    }
     pub fn has_active_run(&self) -> bool {
         self.active.is_some()
+    }
+
+    pub(crate) fn stop_pending(&self) -> bool {
+        self.has_active_run() || self.aborting
+    }
+
+    /// The actor has observed a settled prompt and is adopting another owner.
+    pub(crate) fn resume_after_stop(&mut self) -> bool {
+        if self.closed || self.uncertain || self.stop_pending() {
+            return false;
+        }
+        self.cancelled = false;
+        true
     }
 
     fn finish_run(&mut self) {
@@ -485,6 +509,7 @@ impl Client {
         }
         let session_id = state.session_id().to_owned();
         let sent = self.call("prompt", json!({"message": message}), now)?;
+        self.usage = None;
         self.active = Some(Run {
             aborted: false,
             session_id,
@@ -648,10 +673,16 @@ impl Client {
             return;
         }
         let Some(run) = self.active.as_ref() else { return };
+        let message = &frame["message"];
+        // An aborted request used its tokens too.
+        if kind == "message_end" && message["role"] == "assistant" {
+            crate::actors::process_result::add_usage(&mut self.usage, &message["usage"], |usage| {
+                ["input", "output", "cacheRead", "cacheWrite", "reasoning"].map(|field| usage[field].as_u64())
+            });
+        }
         if run.aborted && kind != "agent_settled" {
             return;
         }
-        let message = &frame["message"];
         if kind == "agent_settled" {
             let Some(aborted) = frame["aborted"].as_bool() else {
                 self.close("pi_invalid_frame");

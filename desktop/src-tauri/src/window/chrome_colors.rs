@@ -81,3 +81,21 @@ pub fn parse_color(value: &str) -> Option<tauri::window::Color> {
         255,
     ))
 }
+
+/// The native background for a resolved theme, matching the skeleton
+/// document's own `prefers-color-scheme` branches exactly (see
+/// `the_skeletons_background_matches_the_native_chrome_in_both_themes`).
+///
+/// A pure function of an already-resolved theme, not of the window, so the
+/// mapping is testable without a live webview. `Window::theme()` reads the
+/// OS/webview signal directly — the same one the skeleton's media query
+/// resolves against — and the caller passes its result straight through;
+/// `None` here (theme unreadable, or a future variant this build does not
+/// special-case) falls back to the dark chrome exactly as it always did,
+/// which is also the skeleton's own `:root` default.
+pub fn chrome_background_for_theme(theme: Option<tauri::Theme>) -> &'static str {
+    match theme {
+        Some(tauri::Theme::Light) => LIGHT_TITLE_BAR.0,
+        _ => CHROME_BACKGROUND,
+    }
+}

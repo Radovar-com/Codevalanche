@@ -62,6 +62,6 @@ test("#14: the held messages' resume holds only for the failed-run pause, and sa
   assert.match(hook, /onRefusalNotice: \(\) => undefined/u)
   const client = fs.readFileSync("app/studio/_components/containers/agentChatQueueAuthorityClient.ts", "utf8")
   assert.match(client, /onlyIfPausedFor: input\.intent\.onlyIfPausedFor/u, "sent to the server")
-  const container = fs.readFileSync("app/studio/_components/containers/AgentChatContainer.tsx", "utf8")
+  const container = fs.readFileSync("app/studio/_components/containers/useAgentChatDelivery.ts", "utf8")
   assert.match(container, /resume: queueAuthority\.resumeHeld \}\)/u)
 })

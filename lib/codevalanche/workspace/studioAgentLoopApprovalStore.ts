@@ -46,7 +46,7 @@ import {
 export { fingerprintCodevalancheStudioWriteAuthorization }
 export { resolveCodevalancheStudioApprovalStoreRoot }
 export { CodevalancheStudioApprovalStoreError }
-export type CodevalancheStudioApprovalScope = ApprovalScope
+export type { ApprovalScope as CodevalancheStudioApprovalScope }
 export type CodevalancheStudioWriteApprovalDecision = WriteApprovalDecision
 export type CodevalancheStudioApprovalDecisionResult = {
   approvalRequestId: string

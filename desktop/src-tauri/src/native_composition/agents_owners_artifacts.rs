@@ -134,18 +134,35 @@ fn rebase(row: &mut TurnChangeContents, prefix: &Path) -> AgentResult<()> {
     Ok(())
 }
 
-fn record_html_scope(ctx:&AgentContext, scope:&RunScope, run_id:&str, closed:&Value) {
-    if !closed["changes"].as_array().is_some_and(|rows|rows.iter().any(|r|r["path"].as_str().is_some_and(|p|p.to_ascii_lowercase().ends_with(".html")))){return;}
+fn record_file_scope(ctx:&AgentContext, scope:&RunScope, run_id:&str, closed:&Value) {
+    if !closed["changes"].as_array().is_some_and(|rows|rows.iter().any(|r|r["path"].as_str().is_some_and(codevalanche_projects::pages::is_result_file))){return;}
     let Ok(root)=bound_host().and_then(|host|host.snapshot_root(ctx,scope,run_id)) else{return};
-    if let Err(e)=codevalanche_projects::pages::record_html_file_scopes(&ctx.projects,&scope.workspace_id,&scope.conversation_id,run_id,&root,closed) {
-        eprintln!("[codevalanche] HTML file scope could not be recorded: {}",e.message);
+    if let Err(e)=codevalanche_projects::pages::record_file_scopes(&ctx.projects,&scope.workspace_id,&scope.conversation_id,run_id,&root,closed) {
+        eprintln!("[codevalanche] The place of a result could not be recorded: {}",e.message);
     }
+}
+
+/// The run's turn record once its files are captured, also while its CLI stays alive.
+/// `snapshot_root` proves the run is the caller's own.
+fn captured_turn(ctx: &AgentContext, scope: &RunScope, run_id: &str) -> Option<Value> {
+    use codevalanche_fs_journal::turn::{TurnStatus, TurnStore};
+    let root = bound_host().ok()?.snapshot_root(ctx, scope, run_id).ok()?;
+    let id = codevalanche_agent_runtime::workspace::turns::turn_id(run_id);
+    let turns = TurnStore::open(&root, &ctx.projects.profile_dir).ok()?;
+    let turn = turns.list().ok()?.into_iter().find(|turn| turn.id == id)?;
+    (turn.status == TurnStatus::Complete).then(|| serde_json::to_value(turn).ok())?
 }
 
 pub struct NativeTurnArtifacts;
 impl NativeRunArtifacts for NativeTurnArtifacts {
     fn undo_blocked_by_overlap(&self, run_id: &str) -> bool {
         super::agents_owners_turns::live_overlap(run_id)
+    }
+    fn undo_snapshot_missing(&self, run_id: &str) -> bool {
+        crate::commands::authorities::update::fn3::turn_snapshot_missing(run_id) == Some("folder_too_large")
+    }
+    fn undo_snapshot_not_begun(&self, run_id: &str) -> bool {
+        crate::commands::authorities::update::fn3::turn_snapshot_missing(run_id) == Some("not_begun")
     }
     fn observe_retained_write_safety(
         &self,
@@ -157,18 +174,33 @@ impl NativeRunArtifacts for NativeTurnArtifacts {
         // follows; a turn proved closed is reported like any other.
         Ok(bound_host()?
             .observe_retained_turn(ctx, scope, run_id)?
-            .map(|closed| {record_html_scope(ctx,scope,run_id,&closed);write_safety::finish_for_run(run_id)}))
+            .map(|closed| {record_file_scope(ctx,scope,run_id,&closed);write_safety::finish_for_run(run_id)}))
     }
     fn close_write_safety(&self, ctx: &AgentContext, scope: &RunScope, run_id: &str) -> AgentResult<Value> {
         let closed=bound_host()?.close_write_safety(ctx, scope, run_id)?;
-        record_html_scope(ctx,scope,run_id,&closed);
+        record_file_scope(ctx,scope,run_id,&closed);
         Ok(write_safety::finish_for_run(run_id))
+    }
+    /// The usual end of a chat's turn: the CLI waits for the next message, so neither
+    /// closure above ever sees it. Its results belong in the list now.
+    fn kept_turn_captured(&self, ctx: &AgentContext, scope: &RunScope, run_id: &str) {
+        if let Some(turn) = captured_turn(ctx, scope, run_id) {
+            record_file_scope(ctx, scope, run_id, &turn);
+        }
     }
     fn read_diff(&self, ctx: &AgentContext, scope: &RunScope, run_id: &str) -> AgentResult<Value> {
         // The host admitted this run only with the caller's profile as its
         // turn-state base (`DesktopRunHost::check`).
         let snapshot_root = bound_host()?.snapshot_root(ctx, scope, run_id)?;
         turn_diff_at(&ctx.projects.profile_dir, &scope.workspace_root, &snapshot_root, run_id)
+    }
+    fn read_kept_diff(&self, ctx: &AgentContext, scope: &RunScope, run_id: &str) -> Option<Value> {
+        // After a restart no host holds the run: its snapshot is the project's
+        // own, or the worker's checkout.
+        let worker = run_id.starts_with(super::missions::MISSIONS_RUN)
+            .then(|| super::missions::recorded_worker_checkout(scope).ok().flatten()).flatten();
+        std::iter::once(scope.workspace_root.clone()).chain(worker)
+            .find_map(|root| turn_diff_at(&ctx.projects.profile_dir, &scope.workspace_root, &root, run_id).ok())
     }
     /// The incumbent's `readUndoPreimage` order: no evidence over an
     /// unavailable diff (`!diffUnavailable`); the audit first, and its

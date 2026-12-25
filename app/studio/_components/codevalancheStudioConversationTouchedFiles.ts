@@ -15,7 +15,7 @@ import { useSyncExternalStore } from "react"
 export const CODEVALANCHE_STUDIO_TOUCHED_FILES_RETAINED_CONVERSATIONS = 64
 
 // Insertion order = recency: the first key is the least recently shown.
-const touchedByConversation = new Map<string, readonly string[]>()
+const touchedByConversation = new Map<string, { readonly paths: readonly string[]; readonly olderRemaining: number }>()
 const listeners = new Set<() => void>()
 
 function key(workspaceId: string, conversationId: string): string {
@@ -40,15 +40,16 @@ export function collectCodevalancheStudioConversationTouchedFiles(entries: reado
   return [...paths]
 }
 
-export function publishCodevalancheStudioConversationTouchedFiles(workspaceId: string, conversationId: string, paths: readonly string[]): void {
+/** `olderRemaining`: entries of this conversation that are not loaded yet. */
+export function publishCodevalancheStudioConversationTouchedFiles(workspaceId: string, conversationId: string, paths: readonly string[], olderRemaining = 0): void {
   const id = key(workspaceId, conversationId)
   const before = touchedByConversation.get(id)
   touchedByConversation.delete(id)
-  if (before && before.length === paths.length && before.every((path, index) => path === paths[index])) {
+  if (before && before.olderRemaining === olderRemaining && before.paths.length === paths.length && before.paths.every((path, index) => path === paths[index])) {
     touchedByConversation.set(id, before)
     return
   }
-  touchedByConversation.set(id, [...paths])
+  touchedByConversation.set(id, { paths: [...paths], olderRemaining })
   while (touchedByConversation.size > CODEVALANCHE_STUDIO_TOUCHED_FILES_RETAINED_CONVERSATIONS) {
     const oldest = touchedByConversation.keys().next().value
     if (oldest === undefined) break
@@ -59,7 +60,7 @@ export function publishCodevalancheStudioConversationTouchedFiles(workspaceId: s
 
 export function readCodevalancheStudioConversationTouchedFiles(workspaceId: string | null, conversationId: string | null | undefined): readonly string[] | null {
   if (!workspaceId || !conversationId) return null
-  const paths = touchedByConversation.get(key(workspaceId, conversationId))
+  const paths = touchedByConversation.get(key(workspaceId, conversationId))?.paths
   return paths && paths.length > 0 ? paths : null
 }
 
@@ -71,4 +72,10 @@ function subscribe(listener: () => void): () => void {
 /** null: not known for this conversation (the panel shows the whole folder only). */
 export function useCodevalancheStudioConversationTouchedFiles(workspaceId: string | null, conversationId: string | null | undefined): readonly string[] | null {
   return useSyncExternalStore(subscribe, () => readCodevalancheStudioConversationTouchedFiles(workspaceId, conversationId), () => null)
+}
+
+/** Entries the list above does not cover: files only they name are missing from it. */
+export function useCodevalancheStudioConversationTouchedOlderRemaining(workspaceId: string | null, conversationId: string | null | undefined): number {
+  const read = () => workspaceId && conversationId ? touchedByConversation.get(key(workspaceId, conversationId))?.olderRemaining ?? 0 : 0
+  return useSyncExternalStore(subscribe, read, () => 0)
 }

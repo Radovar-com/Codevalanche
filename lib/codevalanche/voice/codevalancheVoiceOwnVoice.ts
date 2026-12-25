@@ -47,6 +47,12 @@
  * and by itself fifteen seconds after the voice was left out, in a room where
  * nobody says anything more.
  *
+ * UNLESS NOTHING GETS THROUGH (Maintainer, 23 Dec 2026: they spoke twice, both were
+ * left out, and voice mode looked dead). When two utterances in a row were left
+ * out, or one that barely reached the microphone, the line stays while they try
+ * again: opening another utterance no longer takes it away. It goes as soon as
+ * something they said is heard, or after two minutes.
+ *
  * ACCEPTING A TURN IS NOT LEARNING FROM IT. A turn is the person's from a
  * similarity of 0.45. The voice is learned a little better only from a clean
  * sentence of two seconds at 0.60 or more, and never from an utterance marked
@@ -244,20 +250,28 @@ export type CodevalancheVoiceOwnVoiceTurns = {
   readonly leftOut: LeftOut | null
   /** Frames the notice about the voice last left out may still stay on screen. */
   readonly noticeFrames: number
+  /** Utterances left out since something was last heard. */
+  readonly leftOutInARow: number
+  /** The voice last checked barely reached the microphone, against how loud the person's own is. */
+  readonly faint: boolean
+  /** Nothing gets through: the notice stays while they try again. */
+  readonly noticeHeld: boolean
   /** The person said to listen to every voice: off until voice mode is started again. */
   readonly off: boolean
 }
 
 const NO_VERDICT: CodevalancheVoiceOwnVoiceTurns = {
-  seq: null, verdict: null, coveredSpeechFrames: 0, otherAroundFrames: 0, otherLevel: 0, probe: null, probes: 0, leftOut: null, noticeFrames: 0, off: false,
+  seq: null, verdict: null, coveredSpeechFrames: 0, otherAroundFrames: 0, otherLevel: 0, probe: null, probes: 0, leftOut: null, noticeFrames: 0,
+  leftOutInARow: 0, faint: false, noticeHeld: false, off: false,
 }
 
 export type CodevalancheVoiceOwnVoiceEvent =
   /**
    * The native side said whose voice it is, for the speech heard by then: utterance `seq`, or, with a negative
    * `seq`, the talking over a reply numbered `-seq`. `level`: how loud that speech was (0 to 1), when known.
+   * `faint`: far below how loud the person's own voice is at this microphone.
    */
-  | { readonly kind: "voice-checked"; readonly seq: number; readonly verdict: CodevalancheOwnVoiceVerdict; readonly coveredSpeechFrames: number; readonly level?: number | null }
+  | { readonly kind: "voice-checked"; readonly seq: number; readonly verdict: CodevalancheOwnVoiceVerdict; readonly coveredSpeechFrames: number; readonly level?: number | null; readonly faint?: boolean }
   /** The person asked to be heard whatever the comparison says. */
   | { readonly kind: "listen-to-all-voices" }
   /** The person said the voice that was left out was theirs. */
@@ -287,6 +301,10 @@ export const CODEVALANCHE_OWN_VOICE_PROBE_GIVE_UP_MS = 600
 export const CODEVALANCHE_OWN_VOICE_HEAR_AGAIN_MS = 30_000
 /** The notice "that was another voice" goes by itself after this long. */
 export const CODEVALANCHE_OWN_VOICE_NOTICE_MS = 15_000
+/** The same notice while nothing gets through (two left out in a row, or a voice that barely reached the microphone). */
+const CODEVALANCHE_OWN_VOICE_HELD_NOTICE_MS = 120_000
+/** Below this share of the person's own loudness, a voice barely reached the microphone. */
+const CODEVALANCHE_OWN_VOICE_FAINT = 0.25
 /** Talking that goes on this soon after an utterance was left out is the same talking. */
 const SAME_TALKING_MS = 1_000
 /** A verdict older than this much new speech no longer speaks for the utterance. */
@@ -315,6 +333,28 @@ function noticeOver(voice: CodevalancheVoiceOwnVoiceTurns, state: CodevalancheVo
   return voice.noticeFrames === 1 && state.lastRefusal === "other-voice" ? { ...state, lastRefusal: null } : state
 }
 
+/** Whether a voice barely reached the microphone, against the voice learned. */
+export function isCodevalancheOwnVoiceFaint(profile: CodevalancheOwnVoiceProfile | null, level: number | null | undefined): boolean {
+  const was = loudness(profile?.level), now = loudness(level)
+  return was !== null && now !== null && now < was * CODEVALANCHE_OWN_VOICE_FAINT
+}
+
+/** Refusals the screen keeps to itself: they do not take the place of a notice that is held. */
+const SAYS_NOTHING: ReadonlySet<CodevalancheVoiceConversationState["lastRefusal"]> = new Set([null, "too-short", "empty-transcript", "lone-fragment"])
+
+/** While nothing gets through, another try (or a cough) does not take the notice away. */
+function holdNotice(state: CodevalancheVoiceConversationState): CodevalancheVoiceConversationState {
+  return state.phase !== "idle" && state.voice?.noticeHeld && state.voice.noticeFrames > 0 && SAYS_NOTHING.has(state.lastRefusal)
+    ? { ...state, lastRefusal: "other-voice" } : state
+}
+
+/** Words of theirs were heard: the count starts again, and a held notice has nothing more to say. */
+function heardAgain(state: CodevalancheVoiceConversationState): CodevalancheVoiceConversationState {
+  const voice = state.voice
+  if (!voice || (voice.leftOutInARow === 0 && !voice.noticeHeld)) return state
+  return { ...state, voice: { ...voice, leftOutInARow: 0, noticeHeld: false, noticeFrames: voice.noticeHeld ? 0 : voice.noticeFrames } }
+}
+
 /** The detector is told someone is talking now: it measured these frames against the reply, not the room. */
 function talking(activity: CodevalancheVoiceConversationState["activity"]): CodevalancheVoiceConversationState["activity"] {
   return { ...activity, phase: "speech", phaseFrames: 0, hasDetectedSpeech: true, silenceFramesSinceSpeech: 0 }
@@ -333,8 +373,12 @@ function dropOtherVoice(state: CodevalancheVoiceConversationState, voice: Codeva
     ageFrames: 0,
   } : before
   const step = speakPendingCodevalancheVoiceReply(refuseCodevalancheVoiceUtterance(state, "other-voice"))
+  // Talking that went straight on is still the same sentence, not a second try.
+  const leftOutInARow = joined ? Math.max(1, voice.leftOutInARow) : voice.leftOutInARow + 1
+  const noticeHeld = voice.noticeHeld || voice.faint || leftOutInARow >= 2
   return {
-    state: { ...step.state, voice: { ...voice, seq: null, verdict: null, coveredSpeechFrames: 0, leftOut, noticeFrames: frames(CODEVALANCHE_OWN_VOICE_NOTICE_MS) } },
+    state: { ...step.state, voice: { ...voice, seq: null, verdict: null, coveredSpeechFrames: 0, leftOut, leftOutInARow, noticeHeld,
+      noticeFrames: frames(noticeHeld ? CODEVALANCHE_OWN_VOICE_HELD_NOTICE_MS : CODEVALANCHE_OWN_VOICE_NOTICE_MS) } },
     effects: step.effects,
   }
 }
@@ -438,6 +482,7 @@ function settleProbe(
 
 /** "That was my voice": their voice is learned from it, and the sentence that was left out is heard after all. */
 function relearn(state: CodevalancheVoiceConversationState, voice: CodevalancheVoiceOwnVoiceTurns): CodevalancheVoiceConversationStep {
+  // A held notice stays up while the next words are being said: pressed then, those words go on and are judged as theirs.
   const leftOut = state.lastRefusal === "other-voice" && !state.utterance ? voice.leftOut : null
   const effects: CodevalancheVoiceConversationEffect[] = [...(voice.probe?.ducked ? [{ kind: "restore-playback" as const }] : []), { kind: "relearn-voice" }]
   // Until their voice is confirmed again nobody is left out and nothing stands between a voice and a reply.
@@ -497,7 +542,7 @@ export function reduceCodevalancheVoiceOwnVoiceTurns(
     const utterance = state.utterance
     if (!utterance || utterance.seq !== event.seq) return { state, effects: NO_EFFECTS }
     const heard: CodevalancheVoiceOwnVoiceTurns = {
-      ...voice, seq: event.seq, verdict: event.verdict, coveredSpeechFrames: event.coveredSpeechFrames, otherAroundFrames: around, otherLevel,
+      ...voice, seq: event.seq, verdict: event.verdict, coveredSpeechFrames: event.coveredSpeechFrames, otherAroundFrames: around, otherLevel, faint: event.faint === true,
     }
     const inTheWay = Boolean(state.interrupted || state.joining || state.held || state.pendingReplies.length > 0)
     const current = utterance.speechFrames - event.coveredSpeechFrames < frames(STALE_AFTER_SPEECH_MS)
@@ -510,7 +555,12 @@ export function reduceCodevalancheVoiceOwnVoiceTurns(
     return speakingUnderAnotherVoice(state, event.frame, options, voice)
   }
   const step = settleProbe(state, reduceCodevalancheVoiceConversation(state, event, options), voice, options)
-  if (event.kind !== "frame") return step
+  if (event.kind !== "frame") {
+    // The plain machine leaves no refusal behind only when the words were accepted.
+    const accepted = event.kind === "transcribed" && step.state !== state && step.state.lastRefusal === null
+    const next = accepted ? heardAgain(step.state) : holdNotice(step.state)
+    return next === step.state ? step : { state: next, effects: step.effects }
+  }
 
   const utterance = state.utterance
   const ended = step.effects.some(effect => effect.kind === "transcribe")
@@ -521,7 +571,7 @@ export function reduceCodevalancheVoiceOwnVoiceTurns(
   }
   const after = step.state.voice ?? voice
   const ticked = tick(after)
-  const kept = ticked === after ? step.state : { ...noticeOver(after, step.state), voice: ticked }
+  const kept = holdNotice(ticked === after ? step.state : { ...noticeOver(after, step.state), voice: ticked })
   // Clean finalized utterances that never fired a mid-speech partial still need
   // an enrolment check so the owner's voice profile can confirm on two clean sentences.
   // Skip synthetic replays from `relearn` (which already updated the profile and start at 60 s silence).

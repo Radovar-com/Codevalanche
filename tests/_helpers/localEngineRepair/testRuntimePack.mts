@@ -4,7 +4,7 @@
 // descriptor and a payload closure whose every file is hashed and leased (`runtime_identity_missing` otherwise).
 // A drill cannot ship the real llama.cpp payload, and must not weaken that check, so it uses the one seam the
 // engine binaries offer for it: a build with the Cargo feature `test-runtime-pack` accepts an activation field
-// `testPayload` that attests a substitute payload closure (here: the stand-in's `.cmd` shim). The descriptor, its
+// `testPayload` that attests a substitute payload closure (here: the stand-in for llama-server). The descriptor, its
 // pinned digest and the source-profile pin stay the production ones, and closure, size, digest and entrypoint are
 // verified on the substitute exactly as on the real payload. A product build refuses any activation carrying
 // `testPayload` (`runtime_test_payload_refused`).
@@ -24,28 +24,30 @@ const TARGET = path.join(WORKSPACE, "target", "test-runtime-pack")
 const SHIPPED_DESCRIPTOR = path.join(REPO_ROOT, "desktop", "runtime-packs", "llama-cpp-b12977.codevalanche-runtime-pack.json")
 /** The digest hardware-contract pins for the shipped llama.cpp b12977 pack (`source_layout_for_runtime_pack`). */
 const PINNED_DESCRIPTOR_SHA256 = "48bc90705d04bd7e6b395727c6555bf5788dbf3f82e4f6b060fccf2df287cf8a"
-const BUILD_ARGS = [
-  "build", "--release", "--offline", "--locked",
-  "-p", "codevalanche-engine-control", "-p", "codevalanche-engine-host", "-p", "fake-engine",
-  "--features", "codevalanche-engine-control/test-runtime-pack,codevalanche-engine-host/test-runtime-pack",
-]
+const BUILDS = [
+  ["-p", "codevalanche-engine-control", "-p", "codevalanche-engine-host", "-p", "fake-engine",
+    "--features", "codevalanche-engine-control/test-runtime-pack,codevalanche-engine-host/test-runtime-pack"],
+  ["-p", "fake-engine", "--example", "scripted-llama-server"],
+].map(what => ["build", "--release", "--offline", "--locked", ...what])
 
-export type TestRuntimePackEngine = { control: string; host: string; fakeEngine: string }
+export type TestRuntimePackEngine = { control: string; host: string; fakeEngine: string; scriptedLlamaServer: string }
 
 let building: Promise<TestRuntimePackEngine> | null = null
 
 /** Builds (once per process; Cargo is incremental) the engine binaries with the test runtime pack seam. Throws on any failure. */
 export function prepareTestRuntimePackEngine(): Promise<TestRuntimePackEngine> {
   building ??= (async () => {
-    const run = await runProcessToCompletion(resolveCargoExecutable(), BUILD_ARGS, {
-      cwd: WORKSPACE,
-      extraEnv: { CARGO_TARGET_DIR: TARGET },
-      deadlineMs: 20 * 60_000,
-      label: `cargo ${BUILD_ARGS.join(" ")} (test runtime pack)`,
-    })
-    if (run.exitCode !== 0) throw new Error(`the test-runtime-pack engine build FAILED (exit ${String(run.exitCode)}):\n${run.log.slice(-6000)}`)
+    for (const args of BUILDS) {
+      const run = await runProcessToCompletion(resolveCargoExecutable(), args, {
+        cwd: WORKSPACE,
+        extraEnv: { CARGO_TARGET_DIR: TARGET },
+        deadlineMs: 20 * 60_000,
+        label: `cargo ${args.join(" ")} (test runtime pack)`,
+      })
+      if (run.exitCode !== 0) throw new Error(`the test-runtime-pack engine build FAILED (exit ${String(run.exitCode)}):\n${run.log.slice(-6000)}`)
+    }
     const exe = (name: string) => path.join(TARGET, "release", `${name}${process.platform === "win32" ? ".exe" : ""}`)
-    const built = { control: exe("codevalanche-engine-control"), host: exe("codevalanche-engine-host"), fakeEngine: exe("fake-engine") }
+    const built = { control: exe("codevalanche-engine-control"), host: exe("codevalanche-engine-host"), fakeEngine: exe("fake-engine"), scriptedLlamaServer: exe("examples/scripted-llama-server") }
     for (const file of Object.values(built)) if (!fs.existsSync(file)) throw new Error(`the test-runtime-pack build produced no ${file}`)
     return built
   })()

@@ -61,3 +61,25 @@ fn a_shipped_row_says_whether_the_cli_declared_it_and_an_alias_never_doubles() {
     ids.dedup();
     assert_eq!(ids.len(), total);
 }
+
+/// Someone who never chose a model starts on the first row that runs. It was
+/// Haiku 4.5 for every account, whatever Claude Code itself starts on.
+#[test]
+fn the_list_opens_on_the_model_claude_code_starts_on() {
+    let first = |declared: &Value| project_claude_declarations(&shipped(), declared).unwrap()[0]["id"].clone();
+    assert_eq!(first(&declared()), "claude:claude-opus-9-1", "a model this build does not ship");
+    assert_eq!(
+        first(&json!({"models":[{"value":"sonnet","resolvedModel":"claude-sonnet-5-6"},{"value":"default","resolvedModel":"claude-opus-5-5[1m]"}]})),
+        "claude:claude-opus-5-5",
+        "a shipped one, wherever the CLI lists it"
+    );
+    assert_eq!(first(&json!({"models":[{"value":"claude-opus-5-5"},{"value":"claude-haiku-4-5-20251001"}]})), "claude:claude-opus-5-5", "no default declared");
+    assert_eq!(first(&json!({"models":[]})), "claude:claude-haiku-4-5-20251001", "nothing declared keeps the shipped order");
+}
+
+#[test]
+fn the_shipped_list_does_not_open_on_an_old_small_model() {
+    let catalog: Value = serde_json::from_str(include_str!("shipped-catalog.json")).unwrap();
+    let first = catalog["models"].as_array().unwrap().iter().find(|row| row["providerId"] == "anthropic-cli").unwrap();
+    assert_eq!(first["id"], "claude:claude-opus-5-6");
+}

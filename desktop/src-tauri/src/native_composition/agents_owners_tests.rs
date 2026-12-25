@@ -146,6 +146,52 @@ fn transcript_writes_land_as_canonical_fn4_rows_once() {
     assert!(Fn4RunConversations.persist(&fixture.ctx, &user).is_err());
 }
 
+/// The answer of a finished run that its conversation cannot take is said once
+/// in the app's log, with the run and the cause and without the words; a write
+/// that lands says nothing. Without the line nobody can tell why a chat lacks it.
+#[test]
+fn an_answer_that_could_not_be_saved_leaves_a_line_in_the_log() {
+    const CHILD: &str = "CODEVALANCHE_SYNTHETIC_UNSAVED_ANSWER_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let name = format!("{}::an_answer_that_could_not_be_saved_leaves_a_line_in_the_log", module_path!().split_once("::").unwrap().1);
+        let result = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", &name, "--nocapture"]).env(CHILD, "1").output().unwrap();
+        let (said, log) = (String::from_utf8_lossy(&result.stdout), String::from_utf8_lossy(&result.stderr));
+        assert!(said.contains("running 1 test"), "the child runs this exact test: {said}");
+        assert!(result.status.success(), "{said}{log}");
+        let lines: Vec<_> = log.lines().filter(|line| line.contains("could not be saved in its conversation")).collect();
+        assert_eq!(lines.len(), 1, "one line for the one failed write: {log}");
+        assert!(lines[0].starts_with("[codevalanche] The assistant row of run run_lost could not be saved in its conversation: "), "{log}");
+        assert!(!lines[0].ends_with(": "), "the cause is named: {log}");
+        assert!(!log.contains("PRIVATE WORDS"), "the answer's words stay out of the log: {log}");
+        return;
+    }
+    let fixture = Fixture::new();
+    let conversation = Fn4RunConversations.create(&fixture.ctx, &fixture.workspace, None).unwrap();
+    let scope = Fn4RunConversations.resolve(&fixture.ctx, &fixture.workspace, Some(&conversation), None).unwrap();
+    let answer = |run: &str| TranscriptWrite {
+        scope: scope.clone(),
+        run_id: run.into(),
+        message_id: format!("desktop-run-assistant:{run}"),
+        role: "assistant".into(),
+        text: "PRIVATE WORDS".into(),
+        created_at: "2026-10-29T10:00:09.000Z".into(),
+        metadata: json!({"modelId":"opaque/model","status":"finished"}),
+    };
+    Fn4RunConversations.persist(&fixture.ctx, &answer("run_saved")).unwrap();
+    // The conversation's messages are damaged on disk.
+    let ledger = fixture.metadata_root().join(".creator/conversation-messages.json");
+    let saved = std::fs::read(&ledger).unwrap();
+    std::fs::write(&ledger, b"{ damaged").unwrap();
+    assert!(Fn4RunConversations.persist(&fixture.ctx, &answer("run_lost")).is_err());
+    assert_eq!(std::fs::read(&ledger).unwrap(), b"{ damaged", "a failed write leaves the file as it was");
+    // Repaired, the same write lands: the answer was late, not lost.
+    std::fs::write(&ledger, saved).unwrap();
+    Fn4RunConversations.persist(&fixture.ctx, &answer("run_lost")).unwrap();
+    let rows = messages::list(&store(&fixture.ctx), &fixture.workspace, &conversation).unwrap();
+    assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["desktop-run-assistant:run_saved", "desktop-run-assistant:run_lost"]);
+}
+
 #[test]
 fn harness_fallback_provenance_survives_the_real_desktop_persist_bridge() {
     use codevalanche_conversations::{projection::{self, HandoffRun, HandoffScope, ProjectionOwner, SourceSnapshot}, Context};
@@ -244,6 +290,64 @@ fn enqueue(fixture: &Fixture, conversation: &str) -> Value {
     let intent = json!({"kind":"enqueue","conversationId":conversation,"expectedGeneration":before["queueGeneration"],
         "expectedSequence":before["sequence"],"idempotencyKey":"enqueue-1","priority":"back","payload":payload});
     queue::apply(&fixture.ctx.projects, &fixture.manifest, conversation, &intent, &Claimant).unwrap()["snapshot"].clone()
+}
+
+/// The queued start as `StartVerifier` runs it: the prompt reaches the conversation while the
+/// queue's own file still lists the row as claimed, and only then does the queue name the run.
+struct Starting<'a>(&'a Fixture, TranscriptWrite);
+impl QueueRunOwner for Starting<'_> {
+    fn admission_guard<'a>(&'a self, scope: &Scope<'_>) -> ProjectsResult<Box<dyn QueueAdmissionGuard + 'a>> {
+        Claimant.admission_guard(scope)
+    }
+    fn occupied(&self, _: &Scope<'_>) -> ProjectsResult<bool> {
+        Ok(false)
+    }
+    fn run_status(&self, _: &Scope<'_>, _: &str, _: &str) -> ProjectsResult<QueueRunStatus> {
+        Ok(QueueRunStatus::Unknown)
+    }
+    fn recovery_evidence(&self, _: &Scope<'_>, _: &Value) -> ProjectsResult<ClaimRecoveryEvidence> {
+        Ok(ClaimRecoveryEvidence::Unknown)
+    }
+    fn verify_start_binding(&self, _: &Scope<'_>, row: &Value, _: &str, _: &str) -> ProjectsResult<bool> {
+        assert!(row["delivery"]["serverRunId"].is_null(), "the row names no run yet");
+        Fn4RunConversations.persist(&self.0.ctx, &self.1).unwrap();
+        Ok(true)
+    }
+    fn wake(&self, _: &Scope<'_>) {}
+}
+
+#[test]
+fn the_prompt_of_a_queued_message_names_its_row_and_never_takes_over_the_same_words() {
+    let fixture = Fixture::new();
+    let conversation = Fn4RunConversations.create(&fixture.ctx, &fixture.workspace, None).unwrap();
+    let scope = Fn4RunConversations.resolve(&fixture.ctx, &fixture.workspace, Some(&conversation), None).unwrap();
+    // "hello" went into the turn before, by a Steer: a message of its own, saved without a run id.
+    let steered = TranscriptWrite { scope: scope.clone(), run_id: "run_before".into(), message_id: "desktop-run-steer:run_before:m1".into(), role: "user".into(),
+        text: "hello".into(), created_at: "2026-10-29T09:59:00.000Z".into(), metadata: json!({"title":"Prompt"}) };
+    Fn4RunConversations.persist(&fixture.ctx, &steered).unwrap();
+    let listed = enqueue(&fixture, &conversation);
+    let row = listed["rows"][0]["rowId"].clone();
+    let intent = |kind: &str, at: &Value, run: Option<&str>| {
+        let mut intent = json!({"kind":kind,"conversationId":conversation,"expectedGeneration":at["queueGeneration"],"expectedSequence":at["sequence"],
+            "idempotencyKey":format!("{kind}-1"),"rowId":row,"claimId":"claim-a","claimantId":"client-a"});
+        if let Some(run) = run {
+            intent["serverRunId"] = json!(run);
+            intent["serverRunKind"] = json!("desktop_agent");
+        }
+        intent
+    };
+    let claimed = queue::apply(&fixture.ctx.projects, &fixture.manifest, &conversation, &intent("claim", &listed, None), &Claimant).unwrap()["snapshot"].clone();
+    let prompt = TranscriptWrite { run_id: "run_next".into(), message_id: "desktop-run-user:run_next".into(), created_at: "2026-10-29T10:00:02.000Z".into(),
+        metadata: json!({"title":"Prompt","queueRowId":row}), ..steered.clone() };
+    let started = queue::apply(&fixture.ctx.projects, &fixture.manifest, &conversation, &intent("start_claim", &claimed, Some("run_next")), &Starting(&fixture, prompt)).unwrap();
+    assert_eq!(started["snapshot"]["claims"][0]["delivery"]["serverRunId"], "run_next");
+    // Only the runtime's own prompt may name a row.
+    let client: messages::Message = serde_json::from_value(json!({"id":"mine","conversationId":conversation,"role":"user","title":"Prompt","body":"hello",
+        "createdAt":"2026-10-29T10:00:03.000Z","runId":"run_other","queueRowId":row})).unwrap();
+    messages::append(&store(&fixture.ctx), &fixture.workspace, &conversation, &[client], messages::AppendAuthority::Client).unwrap();
+    let rows = messages::list(&store(&fixture.ctx), &fixture.workspace, &conversation).unwrap();
+    let named: Vec<_> = rows.iter().map(|m| (m.id.as_str(), m.extra.get("queueRowId").cloned())).collect();
+    assert_eq!(named, [("desktop-run-steer:run_before:m1", None), ("desktop-run-user:run_next", Some(row)), ("mine", None)]);
 }
 
 #[test]
@@ -347,9 +451,55 @@ fn image_modality_follows_the_incumbents_driver_table() {
 }
 
 #[test]
+fn external_image_support_is_bound_to_the_selected_row() {
+    use codevalanche_agent_runtime::ports::{BoundUsage, ModelChoice};
+    let fixture = Fixture::new();
+    for driver in ["lmstudio", "openai-compatible-local"] {
+        let mut facts = ModelFacts {
+            choice: ModelChoice { driver_id: driver.into(), model_id: "plain".into(),
+                harness_id: "claude-code".into(), connection_id: "fixture".into() },
+            model: json!({"provider":driver,"source":"live-discovery","seesImages":true,
+                "modelChoice":{"driverId":driver,"modelId":"plain","connectionId":"fixture","harnessId":"claude-code"}}),
+            bound_usage: BoundUsage::Unknown, account: Value::Null, connection: Value::Null,
+            credential_generation: "fixture".into(),
+        };
+        let supported = |f: &ModelFacts| ModelImageSupport.supports_images(&fixture.ctx, f).unwrap() == ImageSupport::Supported;
+        assert!(supported(&facts));
+        facts.model["modelChoice"]["modelId"] = json!("elsewhere");
+        assert!(!supported(&facts));
+        facts.model["modelChoice"]["modelId"] = json!("plain");
+        facts.model["source"] = json!("static-snapshot");
+        assert!(!supported(&facts));
+    }
+}
+
+#[test]
 fn local_vision_requires_the_installed_adapter() {
     assert!(accepts_image_attachment("creator-local", "muse-glimmer", true));
     assert!(!accepts_image_attachment("creator-local", "qwen-vl", false));
     assert!(!accepts_image_attachment("openai-compatible-local", "unknown", true));
     assert!(accepts_image_attachment("anthropic-cli", "claude", false));
+}
+
+/// 23 Dec 2026: a message the agent gave back unread at Stop returns to the queue, so its sent
+/// row leaves the conversation; its neighbours and the run's own rows stay.
+#[test]
+fn a_message_given_back_at_stop_leaves_the_conversation_alone_and_once() {
+    let fixture = Fixture::new();
+    let conversation = Fn4RunConversations.create(&fixture.ctx, &fixture.workspace, None).unwrap();
+    let scope = Fn4RunConversations.resolve(&fixture.ctx, &fixture.workspace, Some(&conversation), None).unwrap();
+    let write = |id: &str, at: u32| TranscriptWrite { scope: scope.clone(), run_id: "run_a".into(), message_id: id.into(), role: "user".into(),
+        text: "the same words".into(), created_at: format!("2026-10-29T10:00:0{at}.000Z"), metadata: json!({"title":"Prompt"}) };
+    for (at, id) in ["desktop-run-user:run_a", "desktop-run-steer:run_a:m1", "desktop-run-steer:run_a:m2"].into_iter().enumerate() {
+        Fn4RunConversations.persist(&fixture.ctx, &write(id, at as u32)).unwrap();
+    }
+    let ids = || messages::list(&store(&fixture.ctx), &fixture.workspace, &conversation).unwrap().into_iter().map(|m| m.id).collect::<Vec<_>>();
+    assert_eq!(ids().len(), 3);
+    for _ in 0..2 {
+        Fn4RunConversations.forget(&fixture.ctx, &scope, "desktop-run-steer:run_a:m1").unwrap();
+        assert_eq!(ids(), ["desktop-run-user:run_a", "desktop-run-steer:run_a:m2"]);
+    }
+    // Only a steered message can be taken back.
+    assert!(Fn4RunConversations.forget(&fixture.ctx, &scope, "desktop-run-user:run_a").is_err());
+    assert_eq!(ids().len(), 2);
 }

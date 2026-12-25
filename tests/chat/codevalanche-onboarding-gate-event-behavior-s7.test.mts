@@ -249,6 +249,7 @@ test("S7: composer and Settings open the Gate's event, preserving close, focus a
       useCallback: (fn: unknown) => fn, window: events, CustomEvent: DetailEvent,
       ...eventBinding(returnArg, returnEventName),
       returnToSettings: walk.returnToSettings, leftThisSession: walk.left,
+      chosenProjectId: { current: null }, openProjectDraft: () => assert.fail("no project was chosen in this walk"),
       setOpen: (value: boolean) => { walk.open = value },
       setRequested: (value: boolean) => { walk.requested = value },
       setRequestedSlideId: (value: string | null) => { walk.slide = value },

@@ -102,9 +102,10 @@ fn store(db: &Connection, cid: &str, message: &str, run: &str, texts: &RunStepTe
     let written = (|| {
         db.execute("DELETE FROM steps WHERE conversation=? AND run=?", params![cid, run]).map_err(sql)?;
         for step in &texts.steps {
+            let text = crate::copies::text(&step.text);
             db.execute(
                 "INSERT OR IGNORE INTO steps(conversation,id,run,step,folded,text) VALUES(?,?,?,?,?,?)",
-                params![cid, message, run, step.id, normalize(&step.text), step.text],
+                params![cid, message, run, step.id, normalize(&text), text],
             )
             .map_err(sql)?;
         }

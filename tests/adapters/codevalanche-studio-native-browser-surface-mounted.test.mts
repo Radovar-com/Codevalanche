@@ -44,7 +44,7 @@ const SOURCE_PATHS = {
   historyOrigin: path.join(REPO_ROOT, "lib/desktop/codevalancheDesktopBrowserHistoryOrigin.ts"),
   // B3 (owner, 12 Oct 2026): each conversation's live tabs, kept hidden while it is not on screen.
   conversationTabs: path.join(REPO_ROOT, "app/studio/_components/codevalancheStudioBrowserConversationTabs.ts"),
-  // Owner, 14 Oct 2026: a floating layer over a native page freezes it in place.
+  // Owner, 14 Oct 2026: a floating layer shows over a native page.
   // Real modules; they reach the shell only through the harness bridge.
   floatingCover: path.join(REPO_ROOT, "lib/codevalanche/browser/codevalancheUserBrowserFloatingCover.ts"),
   floatingCoverHook: path.join(REPO_ROOT, "app/studio/_components/useCodevalancheUserBrowserFloatingCover.ts"),
@@ -302,6 +302,9 @@ test("mounted native browser survives StrictMode, workspace rotation, history, g
     await page.evaluate(({ tabId }) => globalThis.__task4BrowserHarness.emit({
       type: "loadFinished", tabId, url: "https://example.com/redirected",
     }), { tabId: activeTabId })
+    // 23 Dec 2026: the notice outlived the page. Going back to the old page keeps it; the next page that opens ends it.
+    const addressNotice = page.getByText("studio.browser.nativeNavigationFailed")
+    assert.equal(await addressNotice.count(), 1, "the page the tab went back to does not answer a refused address")
     await page.evaluate((tabId) => globalThis.__task4BrowserHarness.emit({ type: "historyChanged", tabId, canGoBack: false, canGoForward: true }), activeTabId)
     await page.waitForFunction(() => globalThis.__task4Browser.historyPosts.filter(
       (entry) => entry.url === "https://example.com/redirected",
@@ -312,6 +315,7 @@ test("mounted native browser survives StrictMode, workspace rotation, history, g
       tabId,
       url: "https://example.com/native-link",
     }), { tabId: activeTabId })
+    await addressNotice.waitFor({ state: "detached" })
     await page.evaluate((tabId) => globalThis.__task4BrowserHarness.emit({ type: "historyChanged", tabId, canGoBack: true, canGoForward: false }), activeTabId)
     await page.waitForFunction(() => {
       const back = document.querySelector('button[aria-label="Back"]')
@@ -366,22 +370,62 @@ test("mounted native browser survives StrictMode, workspace rotation, history, g
     await page.waitForFunction(() => globalThis.__task4BrowserHarness.calls().some(
       (call) => call.method === "openExternal" && call.args[0] === "https://example.com/native-link",
     ))
-    // Report 16 (2026-10-07): the More menu floats over the page instead of
-    // reserving its height above it - the owner rejected the page being pushed
-    // down. A native page is a child window the menu cannot be painted over
-    // (D68), so while the menu is open that page yields the strip at its end
-    // edge the menu covers (menu width + the toolbar's 16px end gutter), stays
-    // visible, and keeps its top edge.
+    // Owner, 23 Dec 2026: a menu over a native page (the app menu beside
+    // Minimize, the page's own More menu) shows through an opening in the page's
+    // window. The page is never hidden, resized or pictured for it: hiding it and
+    // laying its picture in its place was the flicker around every menu.
     const nativeSurface = page.locator(`[data-testid="codevalanche-browser-native-surface"][data-tab-id="${activeTabId}"]`)
-    await page.getByTestId("codevalanche-browser-menu-test-trigger").click()
-    await page.waitForFunction((tabId) => (document.querySelector(`[data-testid="codevalanche-browser-native-surface"][data-tab-id="${tabId}"]`) as HTMLElement)?.style.insetInlineEnd === "272px", activeTabId, { polling: 50 })
-    assert.equal(await page.getByTestId("codevalanche-browser-menu-space").count(), 0, "no layout space is reserved above the page")
-    assert.equal(await nativeSurface.getAttribute("aria-hidden"), "false")
-    assert.equal(await page.evaluate(() => globalThis.__task4BrowserHarness.visibleTabIds().includes(
-      globalThis.__task4BrowserHarness.activeTabId(),
-    )), true)
-    await page.getByTestId("codevalanche-browser-menu-test-trigger").click()
-    await page.waitForFunction((tabId) => (document.querySelector(`[data-testid="codevalanche-browser-native-surface"][data-tab-id="${tabId}"]`) as HTMLElement)?.style.insetInlineEnd === "", activeTabId, { polling: 50 })
+    const cutoutsNow = () => page.evaluate(() => globalThis.__task4BrowserHarness.calls().filter((call) => call.method === "setTabCutouts").at(-1)?.args)
+    const callsBeforeMenu = await page.evaluate(() => globalThis.__task4BrowserHarness.calls().length)
+    const openMenu = (left: number) => page.evaluate(async (x) => {
+      const wrapper = document.createElement("div")
+      wrapper.setAttribute("data-radix-popper-content-wrapper", "")
+      wrapper.id = "menu-over-page"
+      wrapper.style.cssText = `position:fixed;left:${x}px;top:36px;width:256px;height:300px`
+      wrapper.innerHTML = '<div data-state="open" style="border-radius:12px;height:100%"></div>'
+      document.body.append(wrapper)
+      await Promise.resolve()
+      globalThis.__task4BrowserHarness.triggerGeometry()
+    }, left)
+    const closeMenu = () => page.evaluate(() => {
+      document.getElementById("menu-over-page")?.remove()
+      globalThis.__task4BrowserHarness.triggerGeometry()
+    })
+    await openMenu(500)
+    await page.waitForFunction(() => globalThis.__task4BrowserHarness.calls().some((call) => call.method === "setTabCutouts"), undefined, { polling: 50 })
+    assert.deepEqual(await cutoutsNow(), [activeTabId, [{ x: 500, y: 36, width: 256, height: 300, radius: 12 }]])
+    // A press in the page only takes the keyboard from the Studio; a layer that closes on an outside press hears of it.
+    assert.equal(await page.evaluate(() => {
+      let presses = 0
+      const count = () => { presses += 1 }
+      document.addEventListener("pointerdown", count)
+      window.dispatchEvent(new Event("blur"))
+      document.documentElement.dispatchEvent(new PointerEvent("pointerleave"))
+      window.dispatchEvent(new Event("blur"))
+      document.removeEventListener("pointerdown", count)
+      return presses
+    }), 1, "only a blur with the pointer out of the Studio's page is a press in the Browser page")
+    await closeMenu()
+    await page.waitForFunction(() => {
+      const args = globalThis.__task4BrowserHarness.calls().filter((call) => call.method === "setTabCutouts").at(-1)?.args
+      return (args?.[1] as unknown[]).length === 0
+    }, undefined, { polling: 50 })
+    assert.deepEqual((await page.evaluate((count) => globalThis.__task4BrowserHarness.calls().slice(count).map((call) => call.method), callsBeforeMenu)),
+      ["setTabCutouts", "setTabCutouts"], "the page is opened and closed, nothing else")
+    assert.equal(await nativeSurface.getAttribute("data-floating-cover"), null)
+    assert.equal(await nativeSurface.evaluate((element) => element.style.insetInlineEnd), "", "the page keeps its width")
+    // A shell that refuses the opening still shows the menu: the page steps aside, as it did before.
+    await page.evaluate(() => globalThis.__task4BrowserHarness.failNextCutouts())
+    await openMenu(500)
+    await page.waitForFunction((tabId) => {
+      globalThis.__task4BrowserHarness.triggerGeometry()
+      return !globalThis.__task4BrowserHarness.visibleTabIds().includes(tabId)
+    }, activeTabId, { polling: 50 })
+    await closeMenu()
+    await page.waitForFunction((tabId) => {
+      globalThis.__task4BrowserHarness.triggerGeometry()
+      return globalThis.__task4BrowserHarness.visibleTabIds().includes(tabId)
+    }, activeTabId, { polling: 50 })
 
     // Report 15 (2026-10-07): a person's local link lands in ONE working page
     // tab; the same address asked for again focuses that tab rather than
@@ -900,7 +944,7 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
       "../../../lib/client-runtime/codevalancheRouteRequest.ts": `exports.CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS=35000;exports.codevalancheRouteFetchWithin=()=>(url,init)=>fetch(url,init);exports.requestCodevalancheRoute=(url,init)=>fetch(url,init);`,
       "@/app/_components/Spinner": `const React = require("react"); module.exports = { Spinner: () => React.createElement("span") };`,
       "@/app/studio/_components/containers/InspectorContainer": `const React = require("react"); module.exports = { InspectorContainer: () => React.createElement("div") };`,
-      "@/lib/codevalanche/workspace/workspacePreviewInspectorProtocol.ts": `module.exports = { ...require("@/lib/codevalanche/workspace/workspacePreviewInspectorProtocol"), resolveCodevalanchePreviewAnnotationEligibility: () => ({ eligible: false, reason: "not-preview" }) };`,
+      "@/lib/codevalanche/workspace/workspacePreviewInspectorProtocol.ts": `module.exports = { ...require("@/lib/codevalanche/workspace/workspacePreviewInspectorProtocol"), resolveCodevalanchePreviewAnnotationEligibility: (input) => globalThis.__task4RealEligibility ? require("@/lib/codevalanche/workspace/workspacePreviewInspectorProtocol").resolveCodevalanchePreviewAnnotationEligibility(input) : ({ eligible: false, reasonKey: "not-preview" }) };`,
       "@/lib/codevalanche/workspace/workspacePreviewProblems.ts": String.raw`
         module.exports = {
           buildCodevalanchePreviewProblemPrompt: () => "",
@@ -965,9 +1009,9 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
       // The panel and the visit recorder use different paths to the same client.
       "lib/desktop/codevalancheDesktopBrowserDataClient": String.raw`
         module.exports = {
-          fetchCodevalancheDesktopBrowserHistoryViaApi: async () => globalThis.__task4Browser.deferHistoryReads
-            ? new Promise((resolve) => globalThis.__task4Browser.pendingHistoryReads.push({ resolve })) : [],
-          fetchCodevalancheDesktopBrowserDownloadsViaApi: async () => [],
+          fetchCodevalancheDesktopBrowserHistoryOutcomeViaApi: async () => globalThis.__task4Browser.deferHistoryReads
+            ? new Promise((resolve) => globalThis.__task4Browser.pendingHistoryReads.push({ resolve: (entries) => resolve({ ok: true, entries }) })) : { ok: true, entries: [] },
+          fetchCodevalancheDesktopBrowserDownloadsOutcomeViaApi: async () => ({ ok: true, entries: [] }),
           fetchPendingCodevalancheDesktopBrowserConsentsViaApi: async () => globalThis.__task4Browser.pendingConsents,
           recordCodevalancheDesktopBrowserHistoryVisitViaApi: async (input) => {
             globalThis.__task4Browser.historyPosts.push(input);
@@ -997,6 +1041,11 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
           "studio.remaining.newTab": "New tab",
           "studio.remaining.codevalancheBrowserTab": "Browser tab",
           "studio.remaining.browserDownloadRefused": "Download refused.",
+          "studio.notice.browser.openedInNewTab": "Opened in a new browser tab: {url}",
+          "studio.notice.browser.permissionRefused": "Browser permission refused ({permission}).",
+          "studio.notice.browser.popupRefused": "Popup refused: {url}",
+          "studio.notice.browser.navigationRefused": "Navigation refused: {url}",
+          "studio.notice.annotate.needsDesktop": "Annotating web pages needs the Codevalanche desktop app.",
           // The fallback line became a locale key in 6c747b2bb; the stub never learned it.
           "studio.remaining.webPagesOpenInsideTheDesktopApp": "Web pages open inside the Codevalanche desktop app.",
           "studio.browserAgent.agent": "Agent",
@@ -1022,25 +1071,13 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
         }) };
       `,
       "app/studio/_components/codevalancheStudioBrowserPanelActiveSession": `module.exports = { buildCodevalancheStudioBrowserPanelActiveSession: () => ({ browserSession: null }) };`,
-      "app/studio/_components/codevalancheStudioBrowserPanelOpenSession": `module.exports = { CODEVALANCHE_STUDIO_BROWSER_INVALID_URL_NOTICE: "invalid-url" };`,
       "app/studio/_components/codevalancheStudioBrowserScreenshot": `module.exports = { requireCodevalancheStudioBrowserScreenshotBlob: async (value) => value };`,
       "app/studio/_components/CodevalancheStudioBrowserPanelModel": String.raw`
         const React = require("react");
         module.exports = {
-          CodevalancheStudioBrowserMoreMenu: (input) => {
-            const [open, setOpen] = React.useState(false);
-            return React.createElement(React.Fragment, null, React.createElement("button", {
-              type: "button", "data-testid": "codevalanche-browser-menu-test-trigger",
-              // Opened first, then measured: the order Radix reports them in.
-              onClick: () => setOpen((current) => {
-                input.onOpenChange?.(!current);
-                if (!current) input.onContentSizeChange?.({ width: 256, height: 420 });
-                return !current;
-              }),
-            }, open ? "Close menu" : "Open menu"), React.createElement("button", {
-              type: "button", "data-testid": "codevalanche-browser-history-test-trigger", onClick: input.onShowHistory,
-            }, "History"));
-          },
+          CodevalancheStudioBrowserMoreMenu: (input) => React.createElement("button", {
+            type: "button", "data-testid": "codevalanche-browser-history-test-trigger", onClick: input.onShowHistory,
+          }, "History"),
           createDefaultCodevalancheStudioPreviewViewportState: () => ({
             displayMode: "fit", selection: { kind: "responsive", orientation: "portrait" },
           }),
@@ -1114,7 +1151,8 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
         }
         return originalRect.call(this);
       };
-      let nextFrameId = 0, frames = new Map(), failNextNavigation = false, failNextHistory = false;
+      let nextFrameId = 0, frames = new Map(), failNextNavigation = false, failNextHistory = false, failNextCutouts = false;
+      globalThis.__task4PaintFrame = globalThis.requestAnimationFrame.bind(globalThis);
       globalThis.requestAnimationFrame = (callback) => { const id = ++nextFrameId; frames.set(id, callback); return id; };
       globalThis.cancelAnimationFrame = (id) => frames.delete(id);
       const bridge = {
@@ -1132,7 +1170,13 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
           if (failNextHistory) { failNextHistory = false; return { ok: false, error: "user_browser_operation_failed" }; }
           return { ok: true };
         },
+        ...(globalThis.__task4RealEligibility ? { evalScript: async () => ({ ok: true, value: null }) } : {}),
         setTabBounds: async (...args) => { calls.push({ method: "setTabBounds", args }); return { ok: true }; },
+        setTabCutouts: async (...args) => {
+          calls.push({ method: "setTabCutouts", args });
+          if (failNextCutouts) { failNextCutouts = false; return { ok: false, error: "user_browser_operation_failed" }; }
+          return { ok: true };
+        },
         setTabVisibility: async (...args) => {
           calls.push({ method: "setTabVisibility", args });
           if (!args[1] && deferredHide?.tabId === args[0]) {
@@ -1161,8 +1205,17 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
       };
       const historyTraversal = bridge.traverseHistory;
       globalThis.codevalancheDesktop = {
+        enabled: true, platform: globalThis.__task4Platform,
         userBrowser: bridge,
         openExternal: async (...args) => { calls.push({ method: "openExternal", args }); return { ok: true }; },
+      };
+      let inspectorMode = null;
+      // The mode lives in the Studio, above the panel: it stays while the panel is closed.
+      const previewDispatch = (action) => {
+        if (action.type === "inspector/setMode") inspectorMode = action.mode;
+        else if (action.type === "inspector/toggleMode") inspectorMode = inspectorMode === action.mode ? null : action.mode;
+        else return;
+        if (root) render();
       };
       function props() {
         return {
@@ -1170,9 +1223,9 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
           tabsScopeKey, conversationId,
           previewUrl: null,
           previewState: { session: null, refreshKey: 0 },
-          inspectorState: { mode: null },
-          previewDispatch: () => undefined,
-          previewInspectorEnabled: false,
+          inspectorState: { mode: inspectorMode },
+          previewDispatch,
+          previewInspectorEnabled: Boolean(globalThis.__task4RealEligibility),
           onSubmitPreviewEvidencePrompt: async () => undefined,
           onRefreshPreview: () => undefined,
         };
@@ -1200,6 +1253,7 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
         addressValue: () => document.querySelector('input[aria-label="Browser URL"]')?.value,
         failNextNavigation: () => { failNextNavigation = true; },
         failNextHistory: () => { failNextHistory = true; },
+        failNextCutouts: () => { failNextCutouts = true; },
         setHistorySupported: (supported) => { bridge.traverseHistory = supported ? historyTraversal : undefined; },
         setRect: (tabId, rect) => rectangles.set(tabId, { ...rect, left: rect.x, top: rect.y, right: rect.x + rect.width, bottom: rect.y + rect.height }),
         setAllNativeGeometryZero: (value) => { allNativeGeometryZero = value; },
@@ -1230,6 +1284,9 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
           visibleTabIds.delete(pending.tabId); openTabIds.delete(pending.tabId); pending.resolve?.({ ok: true });
         },
         unmount: () => { root.unmount(); root = null; },
+        remount: () => { root = createRoot(document.getElementById("root")); render(); },
+        inspectorMode: () => inspectorMode,
+        setDesktopBrowser: (available) => { globalThis.codevalancheDesktop.userBrowser = available ? bridge : undefined; },
         renderFallbackTab: (url, isActive = true) => {
           if (!root) root = createRoot(document.getElementById("root"));
           root.render(React.createElement(CodevalancheStudioBrowserNativeTabLayer, {
@@ -1260,12 +1317,47 @@ async function buildBrowserBundle(sharedModules: string, typescript: TypeScriptR
   })
 }
 
+test("on Linux, where the app has no built-in page browser, a page the person asks for opens in the default browser and a blank tab reports no failure", async () => {
+  const sharedModules = process.env.CODEVALANCHE_SHARED_NODE_MODULES?.trim() || path.join(REPO_ROOT, "node_modules")
+  const sharedRequire = createRequire(path.join(sharedModules, "task-4-mounted-runtime.cjs"))
+  const { chromium } = sharedRequire("playwright") as typeof import("playwright")
+  const bundle = await buildBrowserBundle(sharedModules, sharedRequire("typescript") as TypeScriptRuntime, false)
+  const browser = await chromium.launch({ headless: true })
+  try {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } })
+    await page.addInitScript(() => { globalThis.__task4Platform = "linux" })
+    await page.route("http://studio.test/**", (route) => route.fulfill(route.request().url().endsWith("/bundle.js")
+      ? { contentType: "application/javascript; charset=utf-8", body: bundle }
+      : { contentType: "text/html; charset=utf-8", body: '<!doctype html><html><body><div id="root"></div><script src="/bundle.js"></script></body></html>' }))
+    await page.goto("http://studio.test/")
+    const address = page.getByRole("textbox", { name: "Browser URL" })
+    await address.waitFor()
+    assert.equal(await page.getByText("studio.browser.nativeNavigationFailed").count(), 0)
+
+    const served = "http://127.0.0.1:5173/"
+    await page.evaluate((url) => globalThis.__task4BrowserHarness.requestCodevalancheStudioBrowserOpen({ url, source: "link" }), served)
+    await page.getByText("studio.remaining.browserOpenedExternally").waitFor()
+    await address.fill("https://example.com/typed")
+    await address.press("Enter")
+    await page.waitForFunction(() => globalThis.__task4BrowserHarness.calls().filter((call) => call.method === "openExternal").length === 2)
+    await page.evaluate(() => globalThis.__task4BrowserHarness.requestCodevalancheStudioBrowserOpen({ url: "https://agent.example/", source: "agent" }))
+
+    const calls = await page.evaluate(() => globalThis.__task4BrowserHarness.calls())
+    assert.deepEqual(calls.map((call) => [call.method, call.args[0]]), [["openExternal", served], ["openExternal", "https://example.com/typed"]],
+      "nothing reaches the page browser that is not there, and an agent never opens the person's own browser")
+    assert.equal(await page.evaluate(() => globalThis.__task4BrowserHarness.addressValue()), "", "the tab stays blank")
+  } finally {
+    await browser.close()
+  }
+})
+
 type ConsentSeed = {
   id: string; kind: string; workspaceId: string; origin: string; url: string; filename: string
   requestedAt: string; expiresAt: string; askWhereToSave: boolean; defaultDirectory: string; runKey: null
 }
 
 declare global {
+  var __task4Platform: string | undefined
   var __task4PendingConsentSeed: ConsentSeed[]
   var __task4Browser: {
     pendingConsents: ConsentSeed[]
@@ -1306,6 +1398,7 @@ declare global {
     setRect: (tabId: string, rectangle: { x: number; y: number; width: number; height: number }) => void
     setAllNativeGeometryZero: (value: boolean) => void
     triggerGeometry: () => void
+    failNextCutouts: () => void
     deferNextNavigation: () => void
     hasDeferredNavigation: () => boolean
     finishDeferredNavigation: () => void
@@ -1320,3 +1413,53 @@ declare global {
     renderToolbar: (canReload: boolean) => void
   }
 }
+
+test("annotate mode stays on when the Browser panel is closed and opened again, and ends with a reason only where the app cannot mark pages", async () => {
+  const sharedModules = process.env.CODEVALANCHE_SHARED_NODE_MODULES?.trim() || path.join(REPO_ROOT, "node_modules")
+  const sharedRequire = createRequire(path.join(sharedModules, "task-4-mounted-runtime.cjs"))
+  const { chromium } = sharedRequire("playwright") as typeof import("playwright")
+  const bundle = await buildBrowserBundle(sharedModules, sharedRequire("typescript") as TypeScriptRuntime, false)
+  const browser = await chromium.launch({ headless: true })
+  try {
+    const page = await browser.newPage({ viewport: { width: 900, height: 700 } })
+    await page.addInitScript(() => { Object.assign(globalThis, { __task4RealEligibility: true, __task4InitialTabsScope: "conversation-a", __task4InitialConversation: "conversation-a" }) })
+    await page.route("http://localhost/**", (route) => route.fulfill(route.request().url().endsWith("/bundle.js")
+      ? { contentType: "application/javascript; charset=utf-8", body: bundle }
+      : { contentType: "text/html; charset=utf-8", body: '<!doctype html><html><body><div id="root"></div><script src="/bundle.js"></script></body></html>' }))
+    await page.goto("http://localhost/")
+    const address = page.getByRole("textbox", { name: "Browser URL" })
+    await address.fill("https://example.com/page")
+    await address.press("Enter")
+    await page.waitForFunction(() => globalThis.__task4BrowserHarness.calls().some((call) => call.method === "createTab"))
+    const mode = () => page.evaluate(() => globalThis.__task4BrowserHarness.inspectorMode())
+    // The harness queues the page's own frames by hand, so the browser's real ones say when it has painted.
+    const settle = () => page.evaluate(async () => {
+      const paint = (globalThis as unknown as { __task4PaintFrame: typeof requestAnimationFrame }).__task4PaintFrame
+      for (let frame = 0; frame < 6; frame += 1) await new Promise((resolve) => paint(resolve))
+    })
+    const reopen = async (desktop: boolean) => {
+      await page.evaluate((available) => {
+        globalThis.__task4BrowserHarness.unmount()
+        globalThis.__task4BrowserHarness.setDesktopBrowser(available)
+        globalThis.__task4BrowserHarness.remount()
+      }, desktop)
+      await address.waitFor()
+      await settle()
+    }
+    const refusal = page.getByText("Annotating web pages needs the Codevalanche desktop app.", { exact: true })
+    await page.evaluate(() => window.dispatchEvent(new Event("codevalanche-studio-browser-annotate", { cancelable: true })))
+    await settle()
+    assert.equal(await mode(), "annotate")
+
+    await reopen(true)
+    assert.equal(await address.inputValue(), "example.com/page", "the page is the one that was being marked")
+    assert.equal(await mode(), "annotate")
+    assert.equal(await refusal.count(), 0)
+
+    await reopen(false)
+    assert.equal(await mode(), null)
+    assert.equal(await refusal.count(), 1)
+  } finally {
+    await browser.close()
+  }
+})

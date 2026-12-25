@@ -33,7 +33,7 @@ test("the pinned Codex ARM64 package binds the lock, descriptor and all helpers"
   const { realpathSync, existsSync } = await import("node:fs")
   const { join } = await import("node:path")
   const { default: lock } = await import("../../package-lock.json", { with: { type: "json" } })
-  const descriptor = JSON.parse(readFileSync("desktop/runtime-packs/codex-cli-0.156.1-win32-arm64.codevalanche-runtime-pack.json"))
+  const descriptor = JSON.parse(readFileSync("desktop/runtime-packs/codex-cli-0.179.0-win32-arm64.codevalanche-runtime-pack.json"))
   assert.equal(descriptor.packId, "codex-cli-win32-arm64")
   assert.deepEqual(descriptor.arch, ["arm64"])
   const root = arm64Root()

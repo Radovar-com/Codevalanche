@@ -1,4 +1,4 @@
-use super::{process, profiles::Provider};
+use super::{process, profiles::{self, Provider}};
 use crate::{Context, Request, Response};
 use serde_json::{json, Value};
 use std::path::Path;
@@ -23,8 +23,8 @@ pub fn credential_fingerprint(home: &Path) -> Option<String> {
         ))
     ))
 }
-pub fn run_refused(ctx: &Context, home: &Path) -> bool {
-    let path = ctx
+fn refusal_path(ctx: &Context) -> std::path::PathBuf {
+    ctx
         .env("CODEVALANCHE_DESKTOP_CODEX_THREADS_PATH")
         .map(std::path::PathBuf::from)
         .filter(|p| p.is_absolute())
@@ -32,30 +32,54 @@ pub fn run_refused(ctx: &Context, home: &Path) -> bool {
             p.parent()
                 .map(|parent| parent.join("codex-run-refusals.json"))
         })
-        .unwrap_or_else(|| ctx.user_data.join("codex-run-refusals.json"));
-    let Some(document) = super::profiles::read(&path)
-        .filter(|v| v["format"] == "codevalanche.desktop.codex_run_refusals.v1")
-    else {
+        .unwrap_or_else(|| ctx.user_data.join("codex-run-refusals.json"))
+}
+
+fn refusal_key(home: &Path) -> String {
+    let path = home.to_string_lossy();
+    if cfg!(windows) { path.to_lowercase() } else { path.into_owned() }
+}
+
+/// Only the exact login that started this subscription turn may be marked.
+pub fn record_run_refusal(ctx: &Context, home: &Path, observed: &str) -> bool {
+    static WRITER: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _writer = WRITER.lock().unwrap_or_else(|e| e.into_inner());
+    let current = || ctx.secret_authority_current()
+        && credential_fingerprint(home).as_deref() == Some(observed);
+    if !current() {
         return false;
+    }
+    let path = refusal_path(ctx);
+    const FORMAT: &str = "codevalanche.desktop.codex_run_refusals.v1";
+    let mut document = match crate::storage::read_json(&path) {
+        Ok(Some(doc)) if doc["format"] == FORMAT && doc["entries"].is_object() => doc,
+        Ok(None) => json!({"format":FORMAT,"entries":{}}),
+        _ => return false,
     };
-    let home_key = if cfg!(windows) {
-        home.to_string_lossy().to_lowercase()
-    } else {
-        home.to_string_lossy().into_owned()
-    };
-    let entry = &document["entries"][&home_key];
-    let current = entry["refusedAt"]
-        .as_str()
-        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
-        .is_some_and(|at| {
-            (0..=12 * 60 * 60 * 1000).contains(&(ctx.now_ms - at.timestamp_millis()))
-        });
-    current
-        && entry["credentialFingerprint"]
-            .as_str()
-            .is_some_and(|expected| credential_fingerprint(home).as_deref() == Some(expected))
+    document["entries"][&refusal_key(home)] = json!({
+        "credentialFingerprint":observed, "refusedAt":super::iso(ctx.now_ms)
+    });
+    current() && crate::storage::write_json_atomic(&path, &document).is_ok() && current()
+}
+
+pub(crate) fn refused_at(ctx: &Context, home: &Path) -> Option<i64> {
+    let document = super::profiles::read(&refusal_path(ctx))
+        .filter(|v| v["format"] == "codevalanche.desktop.codex_run_refusals.v1")?;
+    let entry = &document["entries"][&refusal_key(home)];
+    let at = chrono::DateTime::parse_from_rfc3339(entry["refusedAt"].as_str()?).ok()?.timestamp_millis();
+    if !(0..=12 * 60 * 60 * 1000).contains(&ctx.now_ms.checked_sub(at)?) {
+        return None;
+    }
+    (credential_fingerprint(home)? == entry["credentialFingerprint"].as_str()?).then_some(at)
+}
+
+pub fn run_refused(ctx: &Context, home: &Path) -> bool {
+    refused_at(ctx, home).is_some()
 }
 pub fn status(ctx: &Context) -> Value {
+    if run_refused(ctx, &process::codex_account_home(ctx, None)) {
+        return parse(false, "not logged in");
+    }
     status_in(ctx, None)
 }
 fn status_in(ctx: &Context, cwd: Option<&std::path::Path>) -> Value {
@@ -77,16 +101,15 @@ fn status_in(ctx: &Context, cwd: Option<&std::path::Path>) -> Value {
         }
     }
 }
+pub(crate) fn explicitly_signed_out(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    ["not logged in", "login required", "not authenticated", "no auth"]
+        .iter().any(|phrase| lower.contains(phrase))
+}
+
 pub fn parse(success: bool, text: &str) -> Value {
     let lower = text.to_lowercase();
-    let negative = [
-        "not logged in",
-        "login required",
-        "not authenticated",
-        "no auth",
-    ]
-    .iter()
-    .any(|s| lower.contains(s));
+    let negative = explicitly_signed_out(text);
     let positive = lower.lines().any(|line| {
         line.trim_start_matches(|c: char| c.is_whitespace() || " >*-".contains(c))
             .starts_with("logged in")
@@ -201,6 +224,11 @@ pub fn handle(ctx: &Context, request: &Request, logins: &process::LoginManager) 
         );
     }
     if action == "logout" || action == "switch_account" {
+        // A sign-in still open in the browser would sign the account back in.
+        let home = process::codex_account_home(ctx, None);
+        if let Ok(home) = process::validate_codex_auxiliary_home(&ctx.user_data, &home) {
+            logins.terminate(&home);
+        }
         let result = logout(ctx);
         if action == "logout" || result.status != 200 {
             return result;
@@ -307,12 +335,15 @@ pub fn launch(
     let home = process::codex_account_home(ctx, home);
     let home = process::validate_codex_auxiliary_home(&ctx.user_data, &home)
         .map_err(|error| (500, error))?;
-    let auth_url = logins
-        .launch(ctx, &executable, Provider::Codex, &home, &args)
+    let (auth_url, user_code) = logins
+        .launch_details(ctx, &executable, Provider::Codex, &home, &args)
         .map_err(|_| (500, "Could not open Codex sign-in.".into()))?;
-    Ok(
-        json!({"ok":true,"launched":true,"statusCode":202,"message":if device{"Codex device-code sign-in was opened."}else{"Codex sign-in was opened."},"command":executable,"args":args,"authUrl":auth_url,"error":null}),
-    )
+    let mut response =
+        json!({"ok":true,"launched":true,"statusCode":202,"message":if device{"Codex device-code sign-in was opened."}else{"Codex sign-in was opened."},"command":executable,"args":args,"authUrl":auth_url,"error":null});
+    if let Some(code) = user_code {
+        response["userCode"] = json!(code);
+    }
+    Ok(response)
 }
 /// `executeCodevalancheDesktopCodexLogout` as native setup reads it: the CLI signed out and the account is no longer authenticated.
 pub fn signed_out(ctx: &Context, cwd: &std::path::Path) -> bool {
@@ -333,7 +364,7 @@ fn logout_in(ctx: &Context, cwd: Option<&std::path::Path>) -> Response {
             Some("codex_bundled_runtime_unavailable"),
         );
     };
-    match process::run_in(
+    let signed_out = process::run_in(
         ctx,
         &path,
         Provider::Codex,
@@ -341,7 +372,9 @@ fn logout_in(ctx: &Context, cwd: Option<&std::path::Path>) -> Response {
         cwd,
         &["logout"],
         5000,
-    ) {
+    );
+    profiles::withdrawn();
+    match signed_out {
         Ok((true, _)) => command_result(200, true, "Codex signed out.", Some(status_in(ctx, cwd)), None),
         _ => command_result(
             500,

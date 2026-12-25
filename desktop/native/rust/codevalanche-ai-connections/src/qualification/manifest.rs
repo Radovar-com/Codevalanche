@@ -490,6 +490,10 @@ fn keys_from_document(bytes: &[u8]) -> Result<Vec<String>, String> {
     Ok(result)
 }
 fn trusted(ctx: &Context) -> Result<Vec<String>, String> {
+    #[cfg(test)]
+    if let Some(stand) = super::update_stand::held() {
+        return Ok(stand.manifest_keys);
+    }
     let compiled = keys_from_document(KEYS.as_bytes())?;
     let resources = ctx
         .env("CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH")
@@ -704,11 +708,6 @@ pub fn refresh(ctx: &Context) -> Result<bool, String> {
         crate::release_asset::fetch(ctx, &format!("{URL}.sig"), 1000, started, failure)?;
     accept(ctx, &bytes, &signature)
 }
-#[derive(Default)]
-struct Due {
-    last: Option<i64>,
-    flight: bool,
-}
 /// Starts a background refresh at most every six hours per installation (the
 /// model catalog's cadence); a stored newer revision bumps `generation`, so
 /// the runtime inventory recomputes the Codex recommendation.
@@ -719,38 +718,10 @@ pub fn ensure(ctx: &Context, generation: std::sync::Arc<std::sync::atomic::Atomi
     {
         return;
     }
-    static FLIGHTS: OnceLock<Mutex<BTreeMap<PathBuf, Due>>> = OnceLock::new();
-    let flights = FLIGHTS.get_or_init(Default::default);
-    let mut cells = flights.lock().unwrap_or_else(|e| e.into_inner());
-    let cell = cells.entry(ctx.user_data.clone()).or_default();
-    if cell.flight
-        || cell
-            .last
-            .is_some_and(|at| ctx.now_ms >= at && ctx.now_ms - at < 6 * 60 * 60 * 1000)
-    {
-        return;
-    }
-    cell.last = Some(ctx.now_ms);
-    cell.flight = true;
-    drop(cells);
-    let context = Context {
-        user_data: ctx.user_data.clone(),
-        env: ctx.env.clone(),
-        now_ms: ctx.now_ms,
-        transport: ctx.transport.clone(),
-        custody: ctx.custody.clone(),
-    };
-    std::thread::spawn(move || {
-        if refresh(&context) == Ok(true) {
-            generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
-        }
-        let mut cells = flights.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(cell) = cells.get_mut(&context.user_data) {
-            cell.flight = false;
-        }
-    });
+    static FLIGHTS: crate::release_asset::Schedule = crate::release_asset::Schedule::new();
+    FLIGHTS.start(ctx, generation, refresh);
 }
-fn version_core(s: &str) -> Vec<u64> {
+pub(super) fn version_core(s: &str) -> Vec<u64> {
     s.split(['-', '+'])
         .next()
         .unwrap_or("")
@@ -822,6 +793,13 @@ mod tests {
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../../tests/local-models/fn2-manifest.rs"
+    ));
+}
+#[cfg(test)]
+mod signed_json_dto_tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../../tests/adapters/fn2-signed-json-dto.rs"
     ));
 }
 #[cfg(test)]

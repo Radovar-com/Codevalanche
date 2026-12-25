@@ -20,17 +20,22 @@ pub(super) fn registry_path(user_data_path: &Path) -> PathBuf {
 /// per-device HMAC key — is the one field that is deliberately never copied
 /// out. Malformed records are skipped exactly as `loadDeviceRegistry` skips
 /// them, so the two sides agree on what is paired.
-pub(super) fn read_device_registry(registry_path: &Path) -> Vec<Value> {
-    let Ok(raw) = std::fs::read_to_string(registry_path) else {
-        return Vec::new();
+///
+/// No file is no devices, and so is a file that is not a registry, as the
+/// bridge reads it. A failed read is an error, never "no devices".
+pub(super) fn read_paired_devices(registry_path: &Path) -> std::io::Result<Vec<Value>> {
+    let bytes = match std::fs::read(registry_path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error),
     };
-    let Ok(Value::Object(document)) = serde_json::from_str::<Value>(&raw) else {
-        return Vec::new();
+    let Ok(Value::Object(document)) = serde_json::from_slice::<Value>(&bytes) else {
+        return Ok(Vec::new());
     };
     let Some(entries) = document.get("devices").and_then(Value::as_array) else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
-    entries
+    Ok(entries
         .iter()
         .filter_map(|record| {
             let record = record.as_object()?;
@@ -52,8 +57,10 @@ pub(super) fn read_device_registry(registry_path: &Path) -> Vec<Value> {
             if name.is_empty() || name.contains('\0') || name.encode_utf16().count() > 64 {
                 return None;
             }
-            let created_at = record.get("createdAt").and_then(Value::as_f64)?;
-            let last_seen_at = record.get("lastSeenAt").and_then(Value::as_f64)?;
+            // As written: a number turned into a float no longer passes the
+            // contract's integer check, and the whole list was refused.
+            let created_at = record.get("createdAt").filter(|value| value.is_number())?;
+            let last_seen_at = record.get("lastSeenAt").filter(|value| value.is_number())?;
             // A `scopes` field an older build wrote is ignored, as the bridge
             // ignores it: every paired device may use every route.
             let mut device = json!({
@@ -87,7 +94,13 @@ pub(super) fn read_device_registry(registry_path: &Path) -> Vec<Value> {
             }
             Some(device)
         })
-        .collect()
+        .collect())
+}
+
+/// The same list where a failed read counts as none: the device count, and the
+/// decisions that must not keep access on without a readable paired device.
+pub(super) fn read_device_registry(registry_path: &Path) -> Vec<Value> {
+    read_paired_devices(registry_path).unwrap_or_default()
 }
 
 /// `dev_` plus 8 random bytes as lower hex, the shape `enrolDevice` mints.
@@ -255,7 +268,8 @@ pub(super) fn classify_start_answer(started: &Value) -> Result<(), (&'static str
 ///
 /// A refused certificate is NOT a refused bridge: the host still comes up, binds
 /// loopback and reports `pairing: "requires_tls"`, which is what the settings
-/// card explains. Only a missing runtime stops the bridge entirely.
+/// card explains. Two things stop this start entirely: a missing runtime, and
+/// an existing identity that cannot be read right now, which is retried.
 pub(super) fn bring_up(
     core: &BridgeCore,
     cancel: &StartLease,
@@ -292,6 +306,9 @@ pub(super) fn bring_up(
     if cancel.cancelled() {
         return Err(("unknown", Some("host_cancelled".to_owned())));
     }
+    let tls = tls
+        .transpose()
+        .map_err(|TlsIdentityUnreadable| ("unknown", Some("bridge_tls_material_unreadable".to_owned())))?;
     if tls.is_some() && config.mode == BridgeMode::Phone {
         if let Ok(mut host) = bound_host.lock() {
             *host = "0.0.0.0";

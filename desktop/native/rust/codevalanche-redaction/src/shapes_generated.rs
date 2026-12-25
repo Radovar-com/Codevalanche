@@ -14,12 +14,22 @@ pub const SHAPES: &[TokenShape] = &[
     shape("slack-app", "xoxa-", Body::AlnumDash, 10, None),
     shape("slack-refresh", "xoxr-", Body::AlnumDash, 10, None),
     shape("slack-legacy", "xoxs-", Body::AlnumDash, 10, None),
+    shape("slack-config", "xoxe-", Body::AlnumDash, 10, None),
+    shape("slack-org", "xoxo-", Body::AlnumDash, 10, None),
     shape("aws-access-key-id", "AKIA", Body::UpperDigit, 16, Some(16)),
     shape("aws-temporary-key-id", "ASIA", Body::UpperDigit, 16, Some(16)),
     shape("huggingface", "hf_", Body::Alnum, 30, None),
     shape("stripe-live-secret", "sk_live_", Body::Alnum, 16, None),
     shape("stripe-live-restricted", "rk_live_", Body::Alnum, 16, None),
+    shape("stripe-test-secret", "sk_test_", Body::Alnum, 16, None),
+    shape("stripe-test-restricted", "rk_test_", Body::Alnum, 16, None),
     shape("npm", "npm_", Body::Alnum, 36, Some(36)),
+    shape("google-api-key", "AIza", Body::WordDash, 35, None),
+    shape("google-oauth-access-token", "ya29.", Body::WordDash, 20, None),
+    shape("google-oauth-client-secret", "GOCSPX-", Body::WordDash, 20, None),
+    shape("xai-key", "xai-", Body::Alnum, 40, None),
+    shape("groq-key", "gsk_", Body::Alnum, 40, None),
+    shape("digitalocean-token", "dop_v1_", Body::Alnum, 32, None),
 ];
 
 /// Historical stream thresholds, applied before ordinary shapes.
@@ -40,11 +50,11 @@ pub const PREVIEW_VENDOR_PATTERN: &str = "(?-u:\\b)(?:sk-[A-Za-z0-9_-]{6,}|ghp_[
 
 /// Agent vendor rules, starting with the owner rules.
 pub const AGENT_VENDOR_PATTERNS: &[&str] = &[
-    "\\bsk-[A-Za-z0-9_-]{6,}",
-    "\\bghp_[A-Za-z0-9_-]{6,}",
-    "\\bAIza[A-Za-z0-9_-]{20,}",
-    "\\bya29\\.[A-Za-z0-9_.-]{10,}",
-    "\\bGOCSPX-[A-Za-z0-9_-]{6,}",
+    "(?-u:\\b)sk-[A-Za-z0-9_-]{6,}",
+    "(?-u:\\b)ghp_[A-Za-z0-9_-]{6,}",
+    "(?-u:\\b)AIza[A-Za-z0-9_-]{20,}",
+    "(?-u:\\b)ya29\\.[A-Za-z0-9_.-]{10,}",
+    "(?-u:\\b)GOCSPX-[A-Za-z0-9_-]{6,}",
 ];
 pub const AGENT_OWNER_VENDOR_PREFIX_LENGTHS: &[usize] = &[3, 4];
 

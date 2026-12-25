@@ -202,6 +202,13 @@ impl NativeRuntime {
                 tool_input[field] = value.clone();
             }
         }
+        // A stricter mode the kept CLI took while it worked still holds.
+        if let Some(mode) = physical.mode_taken() {
+            let picked = json!({"contractId":"claude-code","value":mode,"native":{"permissionMode":mode}});
+            if super::restart_resume::no_wider(&tool_input["nativePermission"], &picked) {
+                tool_input["nativePermission"] = picked;
+            }
+        }
         let mut ctx = caller.clone();
         ctx.now = self.clock.now();
         ctx.projects.now = ctx.now.clone();
@@ -238,6 +245,7 @@ impl NativeRuntime {
             let Some(run) = runs.get_mut(&run_id) else {
                 return Ok(None);
             };
+            run.own_turn = true;
             run.harness = Some(HarnessAssignment {
                 physical: physical.clone(),
                 previous: previous.into(),

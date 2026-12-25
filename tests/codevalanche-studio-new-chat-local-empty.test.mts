@@ -89,10 +89,11 @@ test("Codevalanche Studio new chat clears draft attachments before routing", asy
   const manualOrderSource = await readRepoFile("app/studio/_components/useCodevalancheStudioSidebarManualOrder.ts")
 
   // f5a6baf35 (R09): a fresh task clears the draft through the continuity
-  // layer, which clears the stored draft AND its durable copy at once.
+  // layer, which clears the stored draft AND its durable copy at once,
+  // unless the previous New task had to leave its words there for this one.
   assert.match(
     draftContinuitySource,
-    /export function clearStudioComposerDraftState\(subject: StudioComposerDraftStorageSubject, workspaceId: string, conversationId: string\) \{\s*clearStoredComposerRunDraftState\(subject, workspaceId, conversationId\)\s*saveStudioWorkspaceComposerDraft\(\{ workspaceId, conversationId, draft: null, debounceMs: 0 \}\)/,
+    /export function clearStudioComposerDraftState\(subject: StudioComposerDraftStorageSubject, workspaceId: string, conversationId: string\) \{\s*if \(readStoredComposerRunDraftState\(subject, workspaceId, conversationId, ""\)\?\.draft\.leftBehind\) return\s*clearStoredComposerRunDraftState\(subject, workspaceId, conversationId\)\s*saveStudioWorkspaceComposerDraft\(\{ workspaceId, conversationId, draft: null, debounceMs: 0 \}\)/,
   )
   assert.match(
     shellSource,
@@ -175,7 +176,7 @@ test("Codevalanche Studio new chat clears draft attachments before routing", asy
     containerSource,
     // Connections: the slice is written as a run draft (it may carry an Automatic run choice), empty
     // unless FN's "continue in a new chat" hands it a summary draft.
-    /writeStoredComposerRunDraftState\(snapshot\.storageSubject, snapshot\.workspaceId, DRAFT_WORKSPACE_CONVERSATION_ID, buildStudioChatComposerRunDraft\(\{\s*body: summaryDraft \?\? "",\s*attachments: \[\],\s*attachmentBatchId,/,
+    /openNextNewTaskRef\.current\(draftConversationKey, buildStudioChatComposerRunDraft\(\{\s*body: summaryDraft \?\? left\?\.body \?\? "",\s*attachments: leftFiles,\s*attachmentBatchId,/,
   )
   assert.match(conversationActionsSource, /dispatchCodevalancheStudioNewChatRequested\(workspaceId, summaryDraft\)[\s\S]{0,160}router\.push\(href\)/)
   assert.doesNotMatch(containerSource + conversationActionsSource, /window\.location\.assign\(href\)/)

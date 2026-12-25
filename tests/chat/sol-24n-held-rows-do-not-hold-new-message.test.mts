@@ -8,13 +8,12 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import {
-  projectQueueSnapshotToPrompts,
+  projectQueueSnapshotToRunPrompts,
   resolveAgentChatQueueHold,
   resolveAgentChatQueuePauseReason,
   selectAgentChatQueuedPromptHead,
   type QueueAuthoritySnapshot,
 } from "../../app/studio/_components/containers/agentChatQueueAuthorityClient.ts"
-import { projectQueueSnapshotToRunPrompts } from "../../app/studio/_components/containers/agentChatQueueClientModel.ts"
 import type { StudioChatPromptDraft } from "../../app/studio/_state/studioReducer.ts"
 
 function draft(id: string, body: string): StudioChatPromptDraft {
@@ -40,25 +39,22 @@ const after: QueueAuthoritySnapshot = {
   claims: [], migration: null, capabilities: { liveInterjection: false },
 }
 
-for (const [name, project] of [["prompts", projectQueueSnapshotToPrompts], ["run prompts", projectQueueSnapshotToRunPrompts]] as const) {
-  test(`SOL-24n 0009 (${name}): held rows read Paused, the new message reads queued`, () => {
-    const prompts = project(after)
-    assert.deepEqual(prompts.map((prompt) => prompt.queueDelivery), [
-      { state: "paused", held: true }, { state: "paused", held: true }, { state: "queued" },
-    ])
-  })
-}
+test("SOL-24n 0009: held rows read Paused, the new message reads queued", () => {
+  assert.deepEqual(projectQueueSnapshotToRunPrompts(after).map((prompt) => prompt.queueDelivery), [
+    { state: "paused", held: true }, { state: "paused", held: true }, { state: "queued" },
+  ])
+})
 
 test("SOL-24n 0009: the next message to send is the new one, never a held row", () => {
-  const head = selectAgentChatQueuedPromptHead(projectQueueSnapshotToPrompts(after))
+  const head = selectAgentChatQueuedPromptHead(projectQueueSnapshotToRunPrompts(after))
   assert.equal(head?.id, "new")
 })
 
 test("SOL-24n 0009: rows held behind the new message do not make it read as held", () => {
-  const prompts = projectQueueSnapshotToPrompts(after)
+  const prompts = projectQueueSnapshotToRunPrompts(after)
   assert.equal(resolveAgentChatQueueHold({ before: prompts.slice(0, 2), after: prompts }), null)
   assert.equal(resolveAgentChatQueuePauseReason(prompts), null)
   // A queue paused by a Stop still holds what joins it.
-  const stopped = projectQueueSnapshotToPrompts({ ...after, dispatchPaused: true, dispatchPauseReason: "stopped" })
+  const stopped = projectQueueSnapshotToRunPrompts({ ...after, dispatchPaused: true, dispatchPauseReason: "stopped" })
   assert.equal(resolveAgentChatQueueHold({ before: [], after: stopped }), "paused")
 })

@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react"
 import type { CodevalancheStudioGitChangesSnapshot } from "./codevalancheStudioGitChangesModel.ts"
 import { subscribeCodevalancheStudioWorkspaceFilesChanged } from "./codevalancheStudioWorkspaceFilesEvent.ts"
 import { readCodevalancheStudioAgentCopyConversation, useCodevalancheStudioAgentCopyConversation } from "./codevalancheStudioAgentCopyScope.ts"
+import { requestCodevalancheWorkspaceBranchRead } from "./codevalancheStudioWorkspaceBranchEvent.ts"
 import { requestCodevalancheWorkspace } from "./codevalancheStudioWorkspaceRequest.ts"
 
 /** The files a snapshot lists as changed, each counted once (a file staged and edited again is one file). */
@@ -28,6 +29,13 @@ export function requestCodevalancheStudioChangedFileCountRead(): void {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(CODEVALANCHE_STUDIO_CHANGED_FILES_READ_EVENT))
 }
 
+/** Calls `onRead` when the repository should be read again (a run ended, another surface committed); returns the unsubscribe. */
+export function subscribeCodevalancheStudioChangedFilesRead(onRead: () => void): () => void {
+  if (typeof window === "undefined") return () => {}
+  window.addEventListener(CODEVALANCHE_STUDIO_CHANGED_FILES_READ_EVENT, onRead)
+  return () => window.removeEventListener(CODEVALANCHE_STUDIO_CHANGED_FILES_READ_EVENT, onRead)
+}
+
 /** A burst of saves or a run's last edits read the repository once. */
 const CODEVALANCHE_STUDIO_CHANGED_FILE_COUNT_DEBOUNCE_MS = 1200
 
@@ -39,7 +47,9 @@ const CODEVALANCHE_STUDIO_CHANGED_FILE_COUNT_DEBOUNCE_MS = 1200
  * No polling: it reads when the project is shown, when the Studio says the
  * project's files changed (a save, a create, a restore), and when `refreshKey`
  * moves (the shell passes which runs are live, so a run that ends is read
- * after its edits). Null when the project is not a repository or could not be
+ * after its edits), and when the person comes back to the window (a commit or a
+ * branch switch made in another program). The last two can move the checkout,
+ * so the project's branch name is read again too. Null when the project is not a repository or could not be
  * read: no badge is better than a wrong one.
  */
 export function useCodevalancheStudioChangedFileCount(input: {
@@ -84,10 +94,16 @@ export function useCodevalancheStudioChangedFileCount(input: {
       if (changed === null || changed === workspaceId) schedule()
     })
     const onRead = () => schedule()
+    const onFocus = () => {
+      schedule()
+      requestCodevalancheWorkspaceBranchRead(workspaceId)
+    }
     window.addEventListener(CODEVALANCHE_STUDIO_CHANGED_FILES_READ_EVENT, onRead)
+    window.addEventListener("focus", onFocus)
     return () => {
       controller.abort()
       unsubscribe()
+      window.removeEventListener("focus", onFocus)
       window.removeEventListener(CODEVALANCHE_STUDIO_CHANGED_FILES_READ_EVENT, onRead)
       clearTimeout(timer)
     }
@@ -100,7 +116,8 @@ export function useCodevalancheStudioChangedFileCount(input: {
       firstKey.current = false
       return
     }
-    if (typeof window !== "undefined") window.dispatchEvent(new Event(CODEVALANCHE_STUDIO_CHANGED_FILES_READ_EVENT))
+    requestCodevalancheStudioChangedFileCountRead()
+    if (workspaceId) requestCodevalancheWorkspaceBranchRead(workspaceId)
   }, [refreshKey])
 
   return state?.key === key ? state.count : null

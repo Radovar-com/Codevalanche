@@ -103,7 +103,7 @@ impl RunsService {
                 Err(error) => return Ok(Completion::Thrown(error.message)),
             }));
         }
-        // A transcript projection failure is logged by Node and keeps the
+        // A transcript projection failure is logged by its owner and keeps the
         // provider's durable result; it never changes the answer.
         let state = match self.runtime.state(ctx, id) {
             Ok(state) => state,

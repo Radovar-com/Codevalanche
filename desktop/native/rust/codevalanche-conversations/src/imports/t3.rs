@@ -115,22 +115,22 @@ fn read(db: &Connection) -> Result<Preview> {
                 .into(),
                 project_dir: None,
                 source_path: None,
+                branches: None,
                 created_at: Some(created.into()),
                 updated_at: Some(updated.into()),
                 messages: Vec::new(),
             });
         }
-        conversations
-            .last_mut()
-            .expect("thread inserted")
-            .messages
-            .push(ExternalMessage {
+        if let Some(conversation) = conversations.last_mut() {
+            conversation.messages.push(ExternalMessage {
                 role: role.into(),
                 text: text.into(),
                 external_id: message.into(),
+                paired_external_id: None,
                 created_at: at.into(),
                 model: None,
             });
+        }
     }
     Ok(Preview {
         rows: conversations,

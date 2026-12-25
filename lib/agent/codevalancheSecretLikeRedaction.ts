@@ -1,4 +1,4 @@
-import { maskProviderTokenShapes, providerTokenPattern, providerTokenPatterns, PROVIDER_TEXT_TRIGGER_SOURCE } from "../codevalanche/redaction/secretShapes.ts"
+import { findNativeSecretShapes, maskNativeSecretShapes, maskProviderTokenShapes, NATIVE_SECRET_TRIGGER_SOURCE, providerTokenPattern, providerTokenPatterns, PROVIDER_TEXT_TRIGGER_SOURCE } from "../codevalanche/redaction/secretShapes.ts"
 
 /** Shared decoded-text rules; protocol keys and JSON syntax are never redacted. */
 export type CodevalancheSecretRedactionOptions = {
@@ -8,7 +8,7 @@ export type CodevalancheSecretRedactionOptions = {
 }
 
 const TRIGGER = new RegExp(
-  `api[_-]?key|apikey|token|secret|password|credential|1//|authorization|${PROVIDER_TEXT_TRIGGER_SOURCE}`,
+  `api[_-]?key|apikey|token|secret|password|credential|1//|authorization|${PROVIDER_TEXT_TRIGGER_SOURCE}|${NATIVE_SECRET_TRIGGER_SOURCE}`,
   "i",
 )
 const SECRET_JSON_KEY = /^[A-Za-z0-9_.-]*(?:api[_-]?key|apikey|token|secret|password|credential)$/i
@@ -123,6 +123,7 @@ export function ownerSecretFrameBoundaries(text: string): number[] {
     const bare = new RegExp(rule.source, rule.flags)
     for (let match = bare.exec(text); match; match = bare.exec(text)) boundaries.push(match.index + prefix)
   }
+  for (const token of findNativeSecretShapes(text)) boundaries.push(token.start + token.prefixLength)
   return [...new Set(boundaries)].sort((a, b) => a - b)
 }
 
@@ -147,6 +148,8 @@ export function redactSecretLikePlainText(text: string, options: CodevalancheSec
     return `${prefix}${quote}[REDACTED]${endQuote}`
   })
   result = maskProviderTokenShapes(result, OWNER_PROVIDER_TOKENS, "[REDACTED]")
+  // Every other credential shape the native redactors mask, so no surface shows one the other hides.
+  result = maskNativeSecretShapes(result, "[REDACTED]")
   if (options.policy === "provider" || diagnostic) {
     result = maskProviderTokenShapes(result, diagnostic ? GOOGLE_DIAGNOSTIC_TOKENS : GOOGLE_PROVIDER_TOKENS, "[REDACTED]")
       .replace(/(?<![A-Za-z0-9_./-])1\/\/[A-Za-z0-9_-]{20,}/g, "[REDACTED]")

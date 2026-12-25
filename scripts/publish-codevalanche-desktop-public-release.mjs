@@ -87,6 +87,7 @@ import {
   resolveCodevalancheDesktopReleaseRepo,
 } from "./codevalanche-desktop-release-destination.mjs"
 import { assertCodevalancheDesktopUpdateFeedPublicationTrust } from "./release/update-feed-trust-gate.mjs"
+import { dailyProbePublicationProblems } from "./release/daily-probe-gate.mjs"
 import { publicSourceCalls, publicSourceProblem } from "./release/public-source-gate.mjs"
 import { DEFENDER_SCAN_RECEIPT_FILE_NAME, defenderScanReceiptProblems } from "./release/defender-installer-scan.mjs"
 import { compareCodevalancheDesktopVersions } from "../lib/desktop/updates/codevalancheDesktopUpdateStatus.ts"
@@ -192,6 +193,10 @@ const defenderReceiptPath = process.env.CODEVALANCHE_DESKTOP_DEFENDER_SCAN_RECEI
     console.log(`[publish] Windows Defender: clean scan of these bytes at ${defenderReceipt.scannedAt} (signatures ${defenderReceipt.tool?.signatureVersion ?? "?"})`)
   }
 }
+// Maintainer, 23 Dec 2026: the everyday functions were tried in the built app on both platforms, on this
+// exact commit. The Linux build leaves its receipt in dist-tauri-linux; copy it beside the installer
+// when that build ran on another machine.
+for (const problem of await dailyProbePublicationProblems({ repoRoot, commit: releaseBinding.commit, folders: [distDir, path.join(repoRoot, "dist-tauri-linux")] })) block(`[publish] ${problem}`)
 const feedPath = process.env.CODEVALANCHE_DESKTOP_UPDATE_FEED_PATH
   || path.join(distDir, `codevalanche-desktop-update-feed-${channel}.json`)
 if (!existsSync(feedPath)) {

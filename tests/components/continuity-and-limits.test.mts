@@ -14,13 +14,6 @@ async function openScreen(t:TestContext, script:string, fakeClock=false) {
 test("usage summary, cleanup totals and cancellation even when no alternative is configured", async t => {
   const script=await buildCodevalancheChromiumBundle({
     stubsByModule:{
-      "lib/agent/codevalancheAgentProtocolClient":`
-        exports.getCodevalancheAgentRunEvents=async id=>({ok:true,runId:id,state:{workspace:{id:"project",conversationId:"chat"},
-          status:"running",toolCalls:[{status:"resolved",output:{}}],pendingApprovalIds:[]}})
-        exports.requestCodevalancheAgentRunCancel=async x=>{
-          window.calls.push(x)
-          return {ok:true,runId:x.runId,state:{status:"cancelled"},queuePause:{paused:true}}
-        }`,
       "lib/agent/codevalancheAgentSubscriptionQuotaContract":"exports.readCodevalancheAgentSubscriptionQuotaDetails=()=>({})",
     },
     entry:`
@@ -32,6 +25,20 @@ test("usage summary, cleanup totals and cancellation even when no alternative is
       import {useAlternateModelContinuation} from "@/app/studio/_components/containers/useAlternateModelContinuation"
       import {CodevalancheStudioContinueAlternateModelOffer as Offer} from "@/app/studio/_components/CodevalancheStudioContinueAlternateModelOffer"
       window.calls=[]
+      window.fetch=async (input,init={})=>{
+        const path=new URL(input,location.href).pathname
+        if(path==="/api/codevalanche-desktop/settings") return Response.json({ok:true,settings:{}})
+        if(path==="/api/codevalanche-desktop/agent/runs/paused/events" && init.method==="GET")
+          return Response.json({ok:true,runId:"paused",state:{runId:"paused",workspace:{id:"project",conversationId:"chat"},
+            status:"running",toolCalls:[{status:"resolved",output:{}}],pendingApprovalIds:[]}})
+        if(path!=="/api/codevalanche-desktop/agent/runs/paused/cancel" || init.method!=="POST")
+          throw Error("Unexpected request")
+        const {id,...command}=JSON.parse(init.body)
+        if(!id || new Headers(init.headers).get("x-codevalanche-command-id")!==id) throw Error("Missing command id")
+        window.calls.push({runId:"paused",...command})
+        return Response.json({requestId:id,ok:true,runId:"paused",state:{runId:"paused",status:"cancelled"},
+          queuePause:{attempted:true,paused:true,error:null}})
+      }
       const low={percentLeft:0,stale:false}
       window.proof=[limitingWindow({rows:[{percentLeft:52},low]}),limitingWindow({rows:[{percentLeft:80,stale:true},low]}),
         limitingWindow({rows:[{percentLeft:null}]}),removableSpace([{removable:true,bytes:52,partial:true},{bytes:61,removable:false},

@@ -150,6 +150,7 @@ function copyTreeWithModes(source, destination, report) {
  */
 export function buildCodevalancheDesktopDeb({ stagedRoot, outputDirectory, version, linuxConfigPath, srcTauriDir, workParent }) {
   if (process.platform !== "linux") throw new Error("[deb] linux_host_required")
+  runCodevalancheDebPackagingTool(process.execPath, [path.resolve(import.meta.dirname, "contracts/check-agent-actions.mjs"), "--full"])
   const config = readCodevalancheDebConfig(linuxConfigPath)
   const main = path.join(stagedRoot, CODEVALANCHE_DEB_MAIN_EXECUTABLE)
   if (!statSync(main).isFile() || !isCodevalancheElfFile(main)) throw new Error(`[deb] main executable is not an ELF image: ${main}`)

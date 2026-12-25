@@ -2,10 +2,8 @@
 
 import { LoadingState } from "@/components/ui/screen-states"
 import { translateCodevalancheStudio as studioT, type CodevalancheStudioDisplayMessage } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
-import { localizeCodevalancheFailure } from "../../../../lib/localization/codevalancheLocalizedFailure.ts"
-import { joinCodevalancheFailureDetail, toCodevalancheFailureNotice } from "../../../../lib/agent/codevalancheUserFacingFailure.ts"
 
-import { startTransition, useEffect, useLayoutEffect, useReducer, useRef } from "react"
+import { startTransition, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react"
 import { registerAgentHandoffDirtyEditor } from "../agentHandoffDirtyEditors"
 import type { Dispatch, FormEvent } from "react"
 import dynamic from "next/dynamic"
@@ -14,8 +12,6 @@ import { useRouter } from "next/navigation"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import {
   buildConflictCopyPath,
-  CodevalancheStudioFileActionError,
-  presentCodevalancheStudioFileActionError,
   digestCodevalancheStudioFileContentSha256,
   getDefaultNewFilePath,
   isDefaultNewFilePath,
@@ -35,6 +31,7 @@ import {
   type StudioAction,
   type StudioFileEditorState,
 } from "@/app/studio/_state/studioReducer"
+import { isUnsureStudioFileDraft } from "@/app/studio/_state/studioFileEditorSlice"
 import type {
   CodevalancheWorkspaceManifest,
   CodevalancheWorkspaceTreeEntry,
@@ -49,10 +46,12 @@ import {
 } from "./useCodevalancheStudioSearchReplaceController"
 import { useCodevalancheStudioFileWatcher } from "./useCodevalancheStudioFileWatcher"
 import {
-  clearCodevalancheStudioEditorDraft,
-  loadCodevalancheStudioEditorDraft,
-  saveCodevalancheStudioEditorDraft,
+  createCodevalancheStudioEditorDrafts,
+  scheduleEditorDraft,
+  watchEditorNavigation,
+  type CodevalancheStudioEditorDraftId,
 } from "./fileEditorDraftStore"
+import { fileActionError, presentFileActionFailure, presentFileEditorFailure, tabsAfterClosing } from "./fileEditorFailures"
 import { dispatchCodevalancheStudioWorkspaceFilesChanged } from "@/app/studio/_components/codevalancheStudioWorkspaceFilesEvent"
 import { scopeCodevalancheAgentCopyUrl } from "../codevalancheStudioAgentCopyScope.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
@@ -68,41 +67,6 @@ const CodeWorkspace = dynamic<CodeWorkspaceInput>(
   },
 )
 
-function presentFileEditorFailure(cause: unknown, fallback: string): CodevalancheStudioDisplayMessage {
-  const sentence = localizeCodevalancheFailure(cause, fallback, studioT, { files: true })
-  return toCodevalancheFailureNotice({ sentence, code: null, detail: fileEditorFailureDetail(cause, sentence) })
-}
-
-/** The technical text behind a failure, for the notice's Details; never the sentence itself. */
-function fileEditorFailureDetail(cause: unknown, sentence: string): string | null {
-  const diagnostic: string[] = []
-  let current = cause
-  for (let depth = 0; current && depth < 4; depth++) {
-    if (typeof current === "string") { diagnostic.push(current); break }
-    if (typeof current !== "object") break
-    const record = current as { code?: unknown; error?: unknown; message?: unknown; cause?: unknown }
-    for (const value of [record.code, record.error, record.message]) {
-      if (typeof value === "string" && value !== sentence) diagnostic.push(value)
-    }
-    current = record.cause
-  }
-  return joinCodevalancheFailureDetail(...diagnostic)
-}
-
-type FileActionKind = ConstructorParameters<typeof CodevalancheStudioFileActionError>[0]
-
-/** A file action failure keeps its CV-FILE code (the sentence) and carries the raw failure as `cause` for Details. */
-function fileActionError(action: FileActionKind, failure?: unknown, status?: number): CodevalancheStudioFileActionError {
-  const error = new CodevalancheStudioFileActionError(action, failure, status)
-  if (failure !== undefined) error.cause = failure
-  return error
-}
-
-function presentFileActionFailure(action: FileActionKind, failure: unknown): CodevalancheStudioDisplayMessage {
-  const sentence = presentCodevalancheStudioFileActionError(action, failure)
-  return toCodevalancheFailureNotice({ sentence, code: null, detail: fileEditorFailureDetail(failure, sentence) })
-}
-
 export type FileEditorControllerInput = {
   selectedWorkspace: CodevalancheWorkspaceManifest | null
   /**
@@ -117,6 +81,12 @@ export type FileEditorControllerInput = {
   conversationId: string | null
   selectedPath: string | null
   selectedFileContent: string | null
+  /**
+   * Whose file is on screen: the project folder's, or the one in an agent's
+   * own copy. `conversationId` is the conversation the files were asked for,
+   * `shown` the one whose copy answered (null: the project folder).
+   */
+  agentCopy?: { conversationId: string | null; shown: string | null }
   selectedFileUnsupported: { kind: "binary" | "not_utf8" | "too_large"; sizeBytes: number } | null
   setError: (message: CodevalancheStudioDisplayMessage | null) => void
 }
@@ -134,7 +104,7 @@ export type FileEditorController = {
   onResolveConflict: (
     action: "reload_theirs" | "keep_ours" | "merge" | "save_copy",
   ) => Promise<void>
-  onCreateFile: (event: FormEvent<HTMLFormElement>) => Promise<void>
+  onCreateFile: (event: FormEvent<HTMLFormElement>) => Promise<boolean>
   onRunFileOperation: (operation: FileOperationKind) => Promise<boolean>
   onDeleteSelectedFile: () => Promise<boolean>
   confirmDiscardChanges: () => Promise<boolean>
@@ -149,11 +119,14 @@ export type FileEditorContainerProps = {
   tree: CodevalancheWorkspaceTreeEntry[]
   treeTruncated?: boolean
   selectedPath: string | null
+  fileLoading?: boolean
   controller: FileEditorController
 }
 
 export function useFileEditorController(input: FileEditorControllerInput): FileEditorController {
   const router = useRouter()
+  const agentCopy = input.agentCopy?.shown ?? null
+  const copyConversationId = input.agentCopy?.conversationId ?? null
   const [studioState, dispatch] = useReducer(
     studioReducer,
     {
@@ -161,6 +134,7 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
       selectedFileContent: input.selectedFileContent,
       selectedPath: input.selectedPath,
       selectedWorkspaceId: input.selectedWorkspace?.id ?? null,
+      selectedAgentCopy: agentCopy,
       defaultNewFilePath: getDefaultNewFilePath("route_page"),
     },
     createInitialStudioState,
@@ -172,10 +146,15 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
   const selectedPath = input.selectedPath
   const serverReadSeqRef = useRef(0)
   const serverReadRef = useRef<AbortController | null>(null)
-  const selectedFileRef = useRef({ workspaceId: selectedWorkspace?.id ?? null, path: selectedPath })
-  if (selectedFileRef.current.workspaceId !== (selectedWorkspace?.id ?? null) || selectedFileRef.current.path !== selectedPath) {
-    selectedFileRef.current = { workspaceId: selectedWorkspace?.id ?? null, path: selectedPath }
+  const selectedFileRef = useRef({ workspaceId: selectedWorkspace?.id ?? null, agentCopy, path: selectedPath })
+  if (selectedFileRef.current.workspaceId !== (selectedWorkspace?.id ?? null) || selectedFileRef.current.path !== selectedPath
+    || selectedFileRef.current.agentCopy !== agentCopy) {
+    selectedFileRef.current = { workspaceId: selectedWorkspace?.id ?? null, agentCopy, path: selectedPath }
   }
+  const [drafts] = useState(createCodevalancheStudioEditorDrafts)
+  useEffect(() => drafts.observe(), [drafts])
+  // The text of an offered draft nobody has settled yet.
+  const unsureDraftRef = useRef<string | null>(null)
   const mountedRef = useRef(true)
   const pendingDraftWriteRef = useRef<{ cancel: () => void; flush: () => void } | null>(null)
   const pendingSaveCopyRef = useRef<(() => boolean) | null>(null)
@@ -187,14 +166,33 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
     const selection = selectedFileRef.current
     return () => mountedRef.current && selectedFileRef.current === selection &&
       selection.workspaceId === (selectedWorkspace?.id ?? null) && selection.path === selectedPath
+      && selection.agentCopy === agentCopy
+  }
+
+  /** A change to the file on screen; one read from a copy says so, and never lands in the project folder. */
+  function fileWriteUrl(path: string) {
+    const url = scopeCodevalancheAgentCopyUrl(path)
+    return agentCopy === null ? url : `${url}${url.includes("?") ? "&" : "?"}agentCopyShown=1`
+  }
+
+  function clearSettledDraft(id: CodevalancheStudioEditorDraftId) {
+    if (!drafts.clear(window.localStorage, id)) {
+      dispatch({ type: "fileEditor/setDraftPersistenceStatus", status: "failed" })
+      return false
+    }
+    unsureDraftRef.current = null
+    return true
   }
 
   function discardSelectedFileBuffer() {
     pendingDraftWriteRef.current?.cancel()
     if (selectedWorkspace && selectedPath && typeof window !== "undefined") {
-      clearCodevalancheStudioEditorDraft(window.localStorage, { workspaceId: selectedWorkspace.id, path: selectedPath })
+      if (!clearSettledDraft({ workspaceId: selectedWorkspace.id, agentCopy, path: selectedPath })) return false
     }
-    dispatch({ type: "fileEditor/resetForSelectedFile", content: input.selectedFileContent ?? "" })
+    // The disk as last read, which is newer than the text the file was opened with.
+    const editor = latestEditorStateRef.current
+    dispatch({ type: "fileEditor/resetForSelectedFile", content: editor.conflict?.theirs ?? editor.baselineCodeContent })
+    return true
   }
   function preserveNewerEditorBuffer(completedAction: string) {
     if (latestEditorStateRef.current.codeContent === state.codeContent) return false
@@ -246,14 +244,14 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
     dispatch({ type: "fileEditor/setSaving", isSaving: false })
     dispatch({ type: "fileEditor/setCreating", isCreating: false })
     dispatch({ type: "fileEditor/setRunningFileOperation", isRunning: false })
-  }, [selectedWorkspace?.id, selectedPath])
+  }, [selectedWorkspace?.id, agentCopy, selectedPath])
 
   // Only reconcile GETs belong to this selection. A save in progress owns
   // its request independently, even when it triggered a refresh.
   useLayoutEffect(() => () => {
     serverReadRef.current?.abort()
     serverReadRef.current = null
-  }, [selectedWorkspace?.id, selectedPath, input.conversationId, input.selectedFileContent, unsupportedKind])
+  }, [selectedWorkspace?.id, agentCopy, selectedPath, input.conversationId, input.selectedFileContent, unsupportedKind])
 
   useEffect(() => {
     if (!selectedPath) {
@@ -273,6 +271,7 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
       const editor = latestEditorStateRef.current
       const sameFile = editor.serverPath === selectedPath
         && editor.serverWorkspaceId === (selectedWorkspace?.id ?? null)
+        && editor.serverAgentCopy === agentCopy
       const hasUnsavedText = sameFile && (
         normalizeCodevalancheStudioEditorLineEndings(editor.codeContent)
           !== normalizeCodevalancheStudioEditorLineEndings(editor.baselineCodeContent)
@@ -283,6 +282,7 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
         dispatch({
           type: "fileEditor/reconcileServerUnsupported",
           workspaceId: selectedWorkspace?.id ?? null,
+          agentCopy,
           path: selectedPath,
           kind: input.selectedFileUnsupported.kind,
           sizeBytes: input.selectedFileUnsupported.sizeBytes,
@@ -300,11 +300,12 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
     dispatch({
       type: "fileEditor/reconcileServerFile",
       workspaceId: selectedWorkspace?.id ?? null,
+      agentCopy,
       path: selectedPath,
       content: selectedPath ? input.selectedFileContent : null,
       seq: serverReadSeqRef.current,
     })
-  }, [input.selectedFileContent, selectedPath, selectedWorkspace?.id, unsupportedKind])
+  }, [input.selectedFileContent, selectedPath, selectedWorkspace?.id, agentCopy, unsupportedKind])
 
   useEffect(() => {
     dispatch({ type: "fileEditor/resetTabsForWorkspace", selectedPath })
@@ -325,31 +326,40 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
   useCodevalancheStudioFileWatcher({
     workspaceId: selectedWorkspace?.id ?? null,
     path: unsupportedKind || state.conflict?.kind === "external_unsupported" ? null : selectedPath,
+    agentCopy,
     baselineContent: state.baselineCodeContent,
     baselineIsAbsent: state.baselineIsAbsent,
     pendingSaveContent: state.pendingSaveContent,
     isSaving: state.isSavingFile,
     onExternalChange: reconcileFromServer,
+    onFolderChange: () => dispatchCodevalancheStudioWorkspaceFilesChanged(selectedWorkspace?.id),
   })
 
   // Restore a durable draft for the selected file once per selection. The
   // reducer decides truthfully: clean restore when the file is unchanged,
   // typed conflict when it moved on, and a live dirty buffer always wins.
   useEffect(() => {
+    unsureDraftRef.current = null
     if (!selectedWorkspace || !selectedPath || unsupportedKind) return
     if (typeof window === "undefined") return
-    const draft = loadCodevalancheStudioEditorDraft(window.localStorage, {
+    const found = drafts.find(window.localStorage, {
       workspaceId: selectedWorkspace.id,
+      agentCopy,
       path: selectedPath,
-    })
-    if (!draft || draft.content === draft.baseline) return
+    }, copyConversationId)
+    if (!found || found.draft.content === found.draft.baseline) return
+    const { draft, sure } = found
+    // Nothing to choose: the file already holds that text.
+    if (!sure && draft.content === input.selectedFileContent) return
+    if (!sure) unsureDraftRef.current = draft.content
     dispatch({
       type: "fileEditor/restoreDraft",
       content: draft.content,
       baseline: draft.baseline,
       serverContent: input.selectedFileContent,
+      unsure: !sure,
     })
-  }, [selectedWorkspace?.id, selectedPath])
+  }, [selectedWorkspace?.id, agentCopy, selectedPath])
 
   // Persist the dirty buffer (debounced) and drop the draft when the buffer
   // TRANSITIONS dirty -> clean (save, discard, adopt). Never clear merely
@@ -361,12 +371,15 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
   // content changes only restart the debounce in the effect below.
   useEffect(() => () => {
     pendingDraftWriteRef.current?.flush()
-  }, [selectedWorkspace?.id, selectedPath, unsupportedKind])
+  }, [selectedWorkspace?.id, agentCopy, selectedPath, unsupportedKind])
   useEffect(() => {
-    if (!selectedWorkspace || !selectedPath) return
+    if (!selectedWorkspace || !selectedPath) {
+      dirtyTrackedFileRef.current = null
+      return
+    }
     if (typeof window === "undefined") return
-    const draftId = { workspaceId: selectedWorkspace.id, path: selectedPath }
-    const trackedFile = `${draftId.workspaceId}:${draftId.path}`
+    const draftId = { workspaceId: selectedWorkspace.id, agentCopy, path: selectedPath }
+    const trackedFile = JSON.stringify(draftId)
     if (dirtyTrackedFileRef.current !== trackedFile) {
       // A different file: its dirty history starts fresh, so a leftover
       // dirty flag from the previous file can't clear this file's draft.
@@ -375,23 +388,20 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
     }
     if (!isDirty) {
       if (wasDirtyRef.current) {
-        clearCodevalancheStudioEditorDraft(window.localStorage, draftId)
+        clearSettledDraft(draftId)
       }
       wasDirtyRef.current = false
       return
     }
     wasDirtyRef.current = true
-    let pending = true
-    const persistDraft = () => {
-      if (!pending) return
-      pending = false
-      if (pendingDraftWriteRef.current?.cancel === cancelDraftWrite) {
-        pendingDraftWriteRef.current = null
-      }
-      const persisted = saveCodevalancheStudioEditorDraft(window.localStorage, draftId, {
+    drafts.showing(state.codeContent)
+    const unsure = isUnsureStudioFileDraft(state.conflict)
+    const writeDraft = () => {
+      const persisted = drafts.save(window.localStorage, draftId, {
         content: state.codeContent,
         baseline: state.baselineCodeContent,
         savedAt: new Date().toISOString(),
+        unsure,
       })
       if (mountedRef.current) {
         dispatch({
@@ -400,37 +410,35 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
         })
       }
     }
-    const timer = setTimeout(persistDraft, 400)
-    const cancelDraftWrite = () => {
-      pending = false
-      clearTimeout(timer)
-      if (pendingDraftWriteRef.current?.cancel === cancelDraftWrite) {
-        pendingDraftWriteRef.current = null
-      }
+    const pending = scheduleEditorDraft(() => {
+      // Still the draft as it was found: its own place keeps it.
+      if (unsure && unsureDraftRef.current === state.codeContent) return
+      writeDraft()
+    })
+    pendingDraftWriteRef.current = pending
+    const stopWatching = drafts.watch(window.localStorage, draftId, () => {
+      if (!pending.isPending()) writeDraft()
+    })
+    return () => {
+      stopWatching()
+      pending.cancel()
+      if (pendingDraftWriteRef.current === pending) pendingDraftWriteRef.current = null
     }
-    pendingDraftWriteRef.current = {
-      cancel: cancelDraftWrite,
-      flush: () => { clearTimeout(timer); persistDraft() },
-    }
-    return cancelDraftWrite
   }, [
     state.codeContent,
     state.baselineCodeContent,
     state.baselineIsAbsent,
+    state.conflict,
     isDirty,
     selectedWorkspace?.id,
+    agentCopy,
     selectedPath,
     unsupportedKind,
   ])
 
   useEffect(() => {
     if (!isDirty) return
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = ""
-    }
-    window.addEventListener("beforeunload", handleBeforeUnload)
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload)
+    return watchEditorNavigation(() => pendingDraftWriteRef.current?.flush())
   }, [isDirty])
 
   /**
@@ -459,7 +467,7 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
     const liveFileNeedsRoute = liveRoute && (liveRoute.get("path") !== path || liveRoute.get("tab") !== "code")
     // The reducer preserves dirty buffers on unapproved route changes. Once
     // the user confirms discard, release that buffer before selecting another.
-    discardSelectedFileBuffer()
+    if (!discardSelectedFileBuffer()) return
 
     dispatch({ type: "fileEditor/ensureOpenTab", path })
     if (path !== selectedPath || liveFileNeedsRoute) {
@@ -467,24 +475,24 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
       return
     }
 
-    dispatch({ type: "fileEditor/resetForSelectedFile", content: input.selectedFileContent || "" })
+    await reconcileFromServer().catch((readError: unknown) => {
+      if (isCurrent()) input.setError(presentFileEditorFailure(readError, studioT("studio.failure.fileRead")))
+    })
   }
 
   async function handleCloseTab(path: string) {
     const isCurrent = captureSelectedFileRequest()
-    const tabs = state.openCodeFileTabs
-    if (!tabs.includes(path)) return
-    const remaining = tabs.filter((tabPath) => tabPath !== path)
+    if (!state.openCodeFileTabs.includes(path)) return
+    const { remaining, neighbour } = tabsAfterClosing(state.openCodeFileTabs, path)
     if (path !== activeCodeSelectedPath) {
       dispatch({ type: "fileEditor/setOpenTabs", tabs: remaining })
       return
     }
     if (!(await discardConfirmation.confirmDiscardChanges())) return
     if (!isCurrent()) return
-    discardSelectedFileBuffer()
+    if (!discardSelectedFileBuffer()) return
     dispatch({ type: "fileEditor/setOpenTabs", tabs: remaining })
-    const index = tabs.indexOf(path)
-    router.push(fileRoute({ path: remaining[index] ?? remaining[index - 1] ?? null }))
+    router.push(fileRoute({ path: neighbour }))
   }
 
   async function handleSaveFile() {
@@ -523,7 +531,7 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
         ? "absent"
         : await digestCodevalancheStudioFileContentSha256(save.casSource.content)
       const { path, method } = codevalancheWorkspaceFilesRequests.PUT(selectedWorkspace.id)
-      const response = await requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(path), {
+      const response = await requestCodevalancheRoute(fileWriteUrl(path), {
         method,
         headers: {
           "Content-Type": "application/json",
@@ -544,7 +552,7 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
         throw fileActionError("save", payload, response.status)
       }
 
-      dispatch({ type: "fileEditor/markSaved", content: savedContent })
+      dispatch({ type: "fileEditor/markSaved", content: savedContent, written: payload?.content })
       startTransition(() => { dispatchCodevalancheStudioWorkspaceFilesChanged(); router.refresh() })
     } catch (saveError) {
       if (!isCurrent()) return
@@ -632,7 +640,7 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
     dispatch({ type: "fileEditor/setRunningFileOperation", isRunning: true })
     try {
       const { path, method } = codevalancheWorkspaceFilesRequests.PUT(selectedWorkspace.id)
-      const response = await requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(path), {
+      const response = await requestCodevalancheRoute(fileWriteUrl(path), {
         method,
         headers: {
           "Content-Type": "application/json",
@@ -690,6 +698,11 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
         input.setError(presentFileEditorFailure(payload, studioT("studio.failure.fileRead")))
         return
       }
+      // Another folder answered: the Shell reads the files again and says which.
+      if ((payload.agentCopy ?? null) !== agentCopy) {
+        dispatchCodevalancheStudioWorkspaceFilesChanged(selectedWorkspace.id)
+        return
+      }
       content = payload.content
     } else if (response.status === 422) {
       const payload = await response.json().catch(() => null)
@@ -704,6 +717,7 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
       dispatch({
         type: "fileEditor/reconcileServerUnsupported",
         workspaceId: selectedWorkspace.id,
+        agentCopy,
         path: selectedPath,
         kind: payload.kind,
         sizeBytes: payload.sizeBytes,
@@ -719,34 +733,35 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
     dispatch({
       type: "fileEditor/reconcileServerFile",
       workspaceId: selectedWorkspace.id,
+      agentCopy,
       path: selectedPath,
       content,
       seq,
     })
   }
 
-  async function handleCreateFile(event: FormEvent<HTMLFormElement>) {
+  async function handleCreateFile(event: FormEvent<HTMLFormElement>): Promise<boolean> {
     event.preventDefault()
     const isCurrent = captureSelectedFileRequest()
     if (!selectedWorkspace) {
       input.setError(studioT("studio.files.projectFirst"))
-      return
+      return false
     }
 
     const path = state.newFilePath.trim()
     if (!path) {
       input.setError(studioT("studio.files.newPathRequired"))
-      return
+      return false
     }
-    if (!(await discardConfirmation.confirmDiscardChanges())) return
-    if (!isCurrent()) return
+    if (!(await discardConfirmation.confirmDiscardChanges())) return false
+    if (!isCurrent()) return false
 
     dispatch({ type: "fileEditor/setCreating", isCreating: true })
     input.setError(null)
 
     try {
       const { path: routePath, method } = codevalancheWorkspaceFilesRequests.POST(selectedWorkspace.id)
-      const response = await requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(routePath), {
+      const response = await requestCodevalancheRoute(fileWriteUrl(routePath), {
         method,
         headers: {
           "Content-Type": "application/json",
@@ -758,18 +773,21 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
         }),
       })
       const payload = await response.json()
-      if (!isCurrent()) return
+      if (!isCurrent()) return false
       if (!response.ok || !payload?.path) {
         throw fileActionError("create", payload, response.status)
       }
-      if (preserveNewerEditorBuffer(studioT("studio.files.action.created", { path: payload.path }))) return
+      dispatchCodevalancheStudioWorkspaceFilesChanged(selectedWorkspace.id)
+      if (preserveNewerEditorBuffer(studioT("studio.files.action.created", { path: payload.path }))) return true
 
-      discardSelectedFileBuffer()
+      if (!discardSelectedFileBuffer()) return true
       dispatch({ type: "fileEditor/setNewFileTitle", title: "" })
       router.push(fileRoute({ path: payload.path }))
+      return true
     } catch (createFileError) {
-      if (!isCurrent()) return
+      if (!isCurrent()) return false
       input.setError(presentFileActionFailure("create", createFileError))
+      return false
     } finally {
       if (isCurrent()) dispatch({ type: "fileEditor/setCreating", isCreating: false })
     }
@@ -795,7 +813,7 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
 
     try {
       const { path, method } = codevalancheWorkspaceFileOperationRequests.POST(selectedWorkspace.id)
-      const response = await requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(path), {
+      const response = await requestCodevalancheRoute(fileWriteUrl(path), {
         method,
         headers: {
           "Content-Type": "application/json",
@@ -853,7 +871,7 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
 
     try {
       const { path, method } = codevalancheWorkspaceFileOperationRequests.POST(selectedWorkspace.id)
-      const response = await requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(path), {
+      const response = await requestCodevalancheRoute(fileWriteUrl(path), {
         method,
         headers: {
           "Content-Type": "application/json",
@@ -868,10 +886,14 @@ export function useFileEditorController(input: FileEditorControllerInput): FileE
       if (!response.ok) {
         throw fileActionError("delete", payload, response.status)
       }
+      dispatchCodevalancheStudioWorkspaceFilesChanged(selectedWorkspace.id)
       if (preserveNewerEditorBuffer(studioT("studio.files.action.deleted", { path: selectedPath }))) return true
 
+      // A tab left behind would open an empty buffer whose Save writes the file back.
+      const { remaining, neighbour } = tabsAfterClosing(latestEditorStateRef.current.openCodeFileTabs, selectedPath)
       dispatch({ type: "fileEditor/resetForSelectedFile", content: "" })
-      router.push(fileRoute({ path: null }))
+      dispatch({ type: "fileEditor/setOpenTabs", tabs: remaining })
+      router.push(fileRoute({ path: neighbour }))
       return true
     } catch (deleteError) {
       if (!isCurrent()) return false
@@ -915,6 +937,7 @@ export function FileEditorContainer(input: FileEditorContainerProps) {
         tree={input.tree}
         treeTruncated={input.treeTruncated}
         selectedPath={controller.activeCodeSelectedPath}
+        fileLoading={input.fileLoading}
         codeContent={state.codeContent}
         conflict={state.conflict}
         onResolveConflict={controller.onResolveConflict}

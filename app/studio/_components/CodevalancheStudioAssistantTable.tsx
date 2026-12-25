@@ -11,7 +11,10 @@ import { translateCodevalancheStudio as studioT } from "@/lib/localization/codev
 const COPIED_FEEDBACK_MS = 1_600
 
 function cellText(cell: HTMLTableCellElement): string {
-  return (cell.textContent ?? "").replace(/\s+/gu, " ").trim()
+  // A line break inside a cell holds no text of its own: without a space its two lines become one word or number.
+  const copy = cell.cloneNode(true) as HTMLTableCellElement
+  for (const line of copy.querySelectorAll("br")) line.replaceWith(" ")
+  return (copy.textContent ?? "").replace(/\s+/gu, " ").trim()
 }
 
 function escapeHtml(text: string): string {

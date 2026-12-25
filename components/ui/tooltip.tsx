@@ -20,6 +20,7 @@ function TooltipProvider({
   skipDelayDuration = 300,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
+  "use memo"
   return (
     <TooltipPrimitive.Provider
       delayDuration={delayDuration}
@@ -42,6 +43,7 @@ function TooltipContent({
 }: React.ComponentProps<typeof TooltipPrimitive.Content> & {
   variant?: 'default' | 'surface'
 }) {
+  "use memo"
   const motionRef = useSurfaceMotionRef<HTMLDivElement>(ref)
   return (
     <TooltipPrimitive.Portal>
@@ -101,6 +103,7 @@ function SimpleTooltip({
   sideOffset?: number
   children: React.ReactNode
 }) {
+  "use memo"
   const [open, setOpen] = React.useState(false)
   if (label === null || label === undefined || label === "") return <>{children}</>
   return (

@@ -37,6 +37,8 @@
 export type CodevalancheStudioIdentityHandoffSession = {
   tenantId: string
   userId: string
+  accountTenantId?: string
+  accountUserId?: string
 }
 
 export type CodevalancheStudioIdentityHandoffFrame = {
@@ -51,6 +53,11 @@ export type CodevalancheStudioIdentityHandoffDecision = "stay" | "supersede"
 
 function normalizeIdentitySegment(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null
+}
+
+/** Who a window is showing: whose projects, and which account opened them. */
+export function codevalancheStudioIdentityKey(session: CodevalancheStudioIdentityHandoffSession): string {
+  return [session.tenantId, session.accountTenantId ?? "", session.accountUserId ?? session.userId].join("\n")
 }
 
 /**
@@ -72,7 +79,8 @@ export function decideCodevalancheStudioIdentityHandoff(input: {
   // A host that publishes no identity in the frame tells us nothing about
   // whether it changed. The session re-read still reloads on a tenant change.
   if (!frameTenantId && !frameUserId) return "stay"
-  if (frameTenantId && frameTenantId !== session.tenantId) return "supersede"
-  if (frameUserId && frameUserId !== session.userId) return "supersede"
+  // The native frame names the account; its session may open the local projects.
+  if (frameTenantId && frameTenantId !== (session.accountTenantId ?? session.tenantId)) return "supersede"
+  if (frameUserId && frameUserId !== (session.accountUserId ?? session.userId)) return "supersede"
   return "stay"
 }

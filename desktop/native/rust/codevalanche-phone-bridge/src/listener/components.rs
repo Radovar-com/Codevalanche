@@ -132,7 +132,8 @@ pub trait PushTokens: Send + Sync + 'static {
     /// Drop a revoked phone's token; true when one was removed.
     fn revoke(&self, device_id: &str) -> BoxFuture<Result<bool, ()>>;
     /// `notifyPhones`, whole: build, list, send, prune; the answer verbatim.
-    fn notify(&self, params: Value) -> BoxFuture<Value>;
+    /// Only the `paired` devices are told: a token can outlive its pairing.
+    fn notify(&self, params: Value, paired: Vec<String>) -> BoxFuture<Value>;
 }
 
 /// Part (d): the outbound companion relay owned by this bridge.

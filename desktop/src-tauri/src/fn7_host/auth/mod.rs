@@ -22,6 +22,7 @@ pub mod broker;
 pub mod custody;
 pub mod custody_relay;
 pub mod id_token;
+pub mod local_profile;
 pub mod routes;
 pub mod store;
 pub mod web_flow;
@@ -30,9 +31,13 @@ mod accounts_tests;
 #[cfg(test)]
 mod custody_tests;
 #[cfg(test)]
+mod local_profile_tests;
+#[cfg(test)]
 mod online_admission_tests;
 #[cfg(test)]
 mod oracle_tests;
+#[cfg(test)]
+mod sole_identity_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

@@ -11,6 +11,7 @@
  */
 
 import type { CodevalancheStudioWatcherFixPullRequestDetail } from "./codevalancheStudioActivityGitModel.ts"
+import { readAgentChatPersonStops } from "./containers/agentChatReturnedFollowUp.ts"
 
 const WATCHER_FIX_PULL_REQUEST_EVENT = "codevalanche:studio-watcher-fix-pull-request"
 
@@ -22,19 +23,22 @@ export type PendingPullRequestFix = {
   readonly preserveDraft: boolean
 }
 
-const pendingFixes = new Map<string, PendingPullRequestFix>()
+const pendingFixes = new Map<string, { fix: PendingPullRequestFix; stops: number }>()
 
 function pendingKey(workspaceId: string, conversationId: string): string {
   return `${workspaceId}:${conversationId}`
+}
+
+export function readPullRequestFixStops(workspaceId: string, conversationId: string): number {
+  return readAgentChatPersonStops(pendingKey(workspaceId, conversationId))
 }
 
 export function enqueuePendingPullRequestFix(fix: PendingPullRequestFix): void {
   const prompt = fix.prompt.trim()
   if (!fix.workspaceId || !fix.conversationId || !prompt) return
   pendingFixes.set(pendingKey(fix.workspaceId, fix.conversationId), {
-    ...fix,
-    prompt,
-    preserveDraft: fix.preserveDraft !== false,
+    fix: { ...fix, prompt, preserveDraft: fix.preserveDraft !== false },
+    stops: readPullRequestFixStops(fix.workspaceId, fix.conversationId),
   })
 }
 
@@ -43,7 +47,8 @@ export function peekPendingPullRequestFix(
   conversationId: string,
 ): PendingPullRequestFix | null {
   if (!workspaceId || !conversationId) return null
-  return pendingFixes.get(pendingKey(workspaceId, conversationId)) ?? null
+  const pending = pendingFixes.get(pendingKey(workspaceId, conversationId))
+  return pending && pending.stops === readPullRequestFixStops(workspaceId, conversationId) ? pending.fix : null
 }
 
 export function consumePendingPullRequestFix(
@@ -51,9 +56,8 @@ export function consumePendingPullRequestFix(
   conversationId: string,
 ): PendingPullRequestFix | null {
   if (!workspaceId || !conversationId) return null
-  const key = pendingKey(workspaceId, conversationId)
-  const found = pendingFixes.get(key) ?? null
-  if (found) pendingFixes.delete(key)
+  const found = peekPendingPullRequestFix(workspaceId, conversationId)
+  pendingFixes.delete(pendingKey(workspaceId, conversationId))
   return found
 }
 

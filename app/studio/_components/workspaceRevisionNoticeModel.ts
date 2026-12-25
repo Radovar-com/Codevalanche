@@ -13,9 +13,6 @@ export type CodevalancheStudioWorkspaceRevisionNotice = {
   coordination: CodevalancheStudioStaleWorkspaceCoordination | null
 }
 
-export type CodevalancheStudioCoordinationFileDiff =
-  CodevalancheStudioStaleWorkspaceCoordination["changedFileDiffs"][number]
-
 export function buildWorkspaceRevisionNoticePresentation(
   notice: CodevalancheStudioWorkspaceRevisionNotice,
 ) {
@@ -47,7 +44,7 @@ export function getCoordinationRelevantPaths(
 export function selectCoordinationDiffPreviews(
   coordination: CodevalancheStudioStaleWorkspaceCoordination,
   relevantPaths: string[],
-) {
+): CodevalancheStudioStaleWorkspaceCoordination["changedFileDiffs"] {
   if (coordination.changedFileDiffs.length === 0) return []
   if (relevantPaths.length === 0) return coordination.changedFileDiffs
 

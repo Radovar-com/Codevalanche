@@ -168,6 +168,52 @@ fn safe_positive(value: &Value) -> Option<u64> {
         .map(|n| n as u64)
 }
 
+/// Optional metadata uses the admitted origin, path prefix and remaining
+/// admission budget. Missing metadata must not change the protocol verdict.
+fn supplemental_window(
+    ctx: &Context,
+    scope: &str,
+    api_root: &str,
+    driver: &str,
+    model: &str,
+    single_model: bool,
+    deadline: Instant,
+) -> Option<u64> {
+    let path = match driver {
+        "lmstudio" => "api/v0/models",
+        "openai-compatible-local" => "props",
+        _ => return None,
+    };
+    let base = api_root.strip_suffix("/v1")?;
+    let reply = wire(
+        ctx,
+        format!("{scope}\0{path}"),
+        "GET",
+        format!("{base}/{path}"),
+        Value::Null,
+        deadline.min(Instant::now() + Duration::from_secs(1)),
+    )?;
+    if !(200..300).contains(&reply.status) {
+        return None;
+    }
+    if driver == "lmstudio" {
+        let mut loaded = reply.body["data"].as_array()?.iter().filter(|row| {
+            row["id"].as_str() == Some(model) && row["state"] == "loaded"
+        });
+        let row = loaded.next()?;
+        return loaded.next().is_none().then(|| safe_positive(&row["loaded_context_length"])).flatten();
+    }
+    // llama.cpp reports a per-slot window. A server-wide value cannot
+    // identify one of several models unless the alias names it explicitly.
+    match reply.body.get("model_alias") {
+        Some(alias) if alias.as_str() != Some(model) => return None,
+        None if !single_model => return None,
+        _ => {}
+    }
+    safe_positive(&reply.body["default_generation_settings"]["n_ctx"])
+        .or_else(|| safe_positive(&reply.body["n_ctx"]))
+}
+
 /// Metadata-only admission of `model` on `driver` for `protocol` (`responses`
 /// for Codex, `messages` for Claude Code).
 pub fn local_server_launch(ctx: &Context, driver: &str, model: &str, protocol: &str) -> Result<LocalLaunch, Refusal> {
@@ -224,7 +270,6 @@ pub fn local_server_launch(ctx: &Context, driver: &str, model: &str, protocol: &
             _ => refusal("protocol_mismatch", "local_server_unavailable", "The selected local server did not return its model inventory."),
         });
     }
-    let observed = Instant::now();
     // `(await models.json()).data ?? []`: invalid JSON, `null`, a non-list `data`
     // and a `null` row all throw there; any other value simply has no models.
     let observed = Instant::now();
@@ -256,7 +301,17 @@ pub fn local_server_launch(ctx: &Context, driver: &str, model: &str, protocol: &
         let reason = if verdict["kind"] == "unsettled" { text("reason") } else { text("kind") };
         return Err(Refusal { reason, code: text("code"), message: text("message") });
     }
-    let window = rows.iter().find(|row| row["id"].as_str() == Some(model)).and_then(|row| safe_positive(&row["loaded_context_length"]).or_else(|| safe_positive(&row["codevalanche"]["contextWindowTokens"])));
+    let window = rows.iter().find(|row| row["id"].as_str() == Some(model)).and_then(|row| {
+        safe_positive(&row["loaded_context_length"])
+            .or_else(|| safe_positive(&row["codevalanche"]["contextWindowTokens"]))
+            .or_else(|| {
+                if driver == "openai-compatible-local" {
+                    safe_positive(&row["max_model_len"])
+                } else {
+                    None
+                }
+            })
+    }).or_else(|| supplemental_window(ctx, &scope, &api_root, driver, model, ids.len() == 1, deadline));
     Ok(LocalLaunch { base_url, api_root, token: TOKEN, window, observed })
 }
 

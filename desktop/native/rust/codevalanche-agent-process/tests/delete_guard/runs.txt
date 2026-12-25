@@ -1,0 +1,1073 @@
+npm ci && npm run build
+%%
+rm -rf node_modules dist
+%%
+rm -rf node_modules package-lock.json && npm install
+%%
+rm -rf ./dist ./build && npm run build 2>&1 | tail -20
+%%
+rm -f src/old.ts src/old.test.ts
+%%
+cargo test -p foo --lib 2>&1 | grep -E "test result|FAILED"
+%%
+git clean -fdx
+%%
+git rm -r --cached node_modules
+%%
+git commit -m "Remove rm -rf ../x from docs"
+%%
+git commit -m "rm ../x; del ..\y"
+%%
+git commit -m "Fix: don't rm ../outside"
+%%
+git commit -m "Fix bug" -m "The code ran rm ../foo; then crashed"
+%%
+git commit -m "$(cat <<'EOF'
+Fix the cleanup script
+
+It ran rm -rf ../dist; now it doesn't.
+- if [ -d ../x ]; then rm ../x; fi
+EOF
+)"
+%%
+git commit -m "$(cat <<'EOF'
+Remove stale files (rm ../a)
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+EOF
+)" && git push
+%%
+git commit -m "$(cat <<'EOF'
+Handle deletes
+
+rm ../old is no longer needed
+EOF
+)"
+%%
+tee README.md <<'EOF' > /dev/null
+Run rm -rf ../cache/foo to clean.
+EOF
+%%
+python3 - <<'EOF'
+s = open('a.py').read()
+s = s.replace("rm -rf ../x", "true")
+open('a.py','w').write(s)
+EOF
+%%
+python3 <<'EOF'
+import re
+del x[0]
+for k in list(d): del d[k]
+EOF
+%%
+python3 - <<'EOF'
+d = {'a': 1, 'b': 2}
+if 'a' in d:
+    del d['a']
+print(d)
+EOF
+%%
+python3 -c "
+d = {'a': 1}
+del d['a']
+print(d)
+"
+%%
+python3 -c "import shutil; shutil.rmtree('build')"
+%%
+node -e "
+const m = new Map();
+m.delete('x');
+if (true) { m.delete('y') }
+"
+%%
+node -e 'const fs=require("fs"); fs.rmSync("dist",{recursive:true,force:true})'
+%%
+node <<'EOF'
+const s = new Set([1]); s.delete(1);
+/* rm ../x */
+EOF
+%%
+for f in src/*.bak; do rm "$f"; done
+%%
+for f in a.txt b.txt; do rm -f "$f"; done
+%%
+for f in $(git ls-files --deleted); do git rm "$f"; done
+%%
+for d in dist build coverage; do rm -rf "$d"; done
+%%
+for d in packages/*/dist; do rm -rf "$d"; done
+%%
+if [ -d dist ]; then rm -rf dist; fi
+%%
+if [ -d dist ]; then rm -rf dist; fi && npm run build
+%%
+[ -d dist ] && rm -rf dist
+%%
+test -f a.txt && rm a.txt || true
+%%
+rm -rf dist build 2>/dev/null; npm run build
+%%
+rm -rf dist &>/dev/null
+%%
+rm a.txt; rm b.txt
+%%
+cd sub && rm old.txt
+%%
+cd sub && rm -rf dist && cd .. && rm -rf dist
+%%
+cd packages/web && rm -rf .next && npm run build
+%%
+(cd packages/web && rm -rf .next && npm run build)
+%%
+cd packages/web && rm -rf ../api/dist
+%%
+cd packages/web; rm -rf ../../dist; cd ../..; rm -rf build
+%%
+cd "$(git rev-parse --show-toplevel)" && npm test
+%%
+cd @P@ && rm -rf dist
+%%
+cd @P@/packages/web && rm -rf ../../dist && npm run build
+%%
+cd @P@; rm -rf dist; npm run build
+%%
+rm -rf "@P@/dist" "@P@/build"
+%%
+if [ -d @P@/dist ]; then rm -rf @P@/dist; fi
+%%
+find . -name "*.pyc" -delete
+%%
+find . -type d -name __pycache__ -exec rm -rf {} +
+%%
+find . -name node_modules -type d -prune -exec rm -rf '{}' +
+%%
+find . -name "*.orig" -type f -exec rm {} \;
+%%
+find . -name "*.tmp" | xargs rm -f
+%%
+find . -name "*.tmp" -print0 | xargs -0 rm -f
+%%
+find src -type f -name '*.js' -not -path './node_modules/*' -delete
+%%
+find . -type f -empty -delete
+%%
+find . \( -name '*.a' -o -name '*.b' \) -delete
+%%
+find src -type d -empty -delete
+%%
+find . -type d -empty -delete
+%%
+find . -name '*.rs' | xargs grep -n "rm"
+%%
+find . -name '*.rs' -exec grep -l "rm -rf" {} \;
+%%
+find .. -name '*.rs' -exec grep -l "rm -rf" {} \;
+%%
+find .. -name '*.rs' -exec grep -lw rm {} +
+%%
+find .. -name "del"
+%%
+find /usr -name rm
+%%
+find /usr/bin -name "rm" -o -name "unlink"
+%%
+git ls-files | grep '\.orig$' | xargs rm -f
+%%
+grep -rl TODO src | xargs sed -i 's/TODO/DONE/'
+%%
+grep -rn "rm -rf" .
+%%
+grep -rnE "\b(rm|del|rmdir)\b" src
+%%
+rg -n "if \(.*\) \{ rm" src
+%%
+echo rm -rf ../x
+%%
+echo 'done; rm ../x'
+%%
+printf 'rm %s\n' ../a ../b
+%%
+sed -i 's/rm -rf \.\./true/' build.sh
+%%
+awk '{ if ($1 == "rm") { print $2 } }' log.txt
+%%
+awk 'NR>1 { delete a[$1]; print }' x.csv
+%%
+# rm -rf ../foo
+ls
+%%
+ls # rm ../foo; it's old
+%%
+# it's important to rm ../x (don't)
+npm test
+%%
+command -v rm del
+%%
+which rm del
+%%
+docker rm -f web
+%%
+docker rm -f $(docker ps -aq)
+%%
+docker run --rm alpine sh -c "rm -rf /tmp/x && ls"
+%%
+docker exec web bash -c "rm -rf /var/cache/foo"
+%%
+docker exec -it web rm -rf /app/tmp
+%%
+kubectl exec pod -- rm -rf /tmp/cache
+%%
+ssh host "rm -rf /var/tmp/x"
+%%
+aws s3 rm s3://bucket/key --recursive
+%%
+git worktree remove ../wt
+%%
+git branch -D old && git remote rm origin
+%%
+npm rm lodash
+%%
+pip uninstall -y foo
+%%
+npx rimraf dist
+%%
+bash -lc "rm -rf dist && npm run build"
+%%
+bash -lc 'cd sub && rm -f a.log'
+%%
+bash -c 'for d in dist build; do rm -rf $d; done'
+%%
+bash -c "if [ -d dist ]; then rm -rf dist; fi"
+%%
+bash scripts/clean.sh ../x
+%%
+bash scripts/release.sh "rm ../old files"
+%%
+bash -c 'echo "rm ../x"'
+%%
+timeout 60 bash -c "npm test; rm -f out.log"
+%%
+time rm -rf dist
+%%
+nohup npm run dev > /tmp/dev.log 2>&1 & echo $! > dev.pid; sleep 2; rm dev.pid
+%%
+rm -rf dist; npm run build > /tmp/build.log 2>&1; tail -5 /tmp/build.log
+%%
+mv dist dist.old && rm -rf dist.old
+%%
+curl -sL https://x/y.tgz -o y.tgz && tar xf y.tgz && rm -f y.tgz
+%%
+rm -rf -- dist
+%%
+rm "file with spaces.txt"
+%%
+rm file\ with\ spaces.txt
+%%
+rm "src/[id].tsx"
+%%
+rm "src/(group)/page.tsx"
+%%
+rm -rf src/\(group\)
+%%
+rm "src/a&b.txt"
+%%
+git rm 'src/{a}.ts'
+%%
+FOO=bar rm -f a.txt
+%%
+set -euo pipefail; rm -rf dist; mkdir dist
+%%
+set -e
+rm -rf dist
+npm run build
+if [ $? -ne 0 ]; then
+  echo "failed"
+  exit 1
+fi
+%%
+trap 'rm -f out.log' EXIT; npm test > out.log
+%%
+trap 'kill $PID' EXIT; npm start & PID=$!
+%%
+trap "kill %1; rm -f srv.log" EXIT
+%%
+clean() { rm -rf dist; }; clean
+%%
+function clean { rm -rf dist build; }
+clean
+%%
+case "$1" in clean) rm -rf dist;; esac
+%%
+until curl -s localhost:3000; do sleep 1; done; rm -f srv.log
+%%
+[[ -f a.txt ]] && { rm a.txt; echo removed; }
+%%
+{ rm -f a.txt; echo ok; } > out.txt
+%%
+diff <(sort a.txt) <(sort b.txt); rm a.txt
+%%
+psql -c "delete from users where id=1"
+%%
+sqlite3 app.db "DELETE FROM t; DROP TABLE x"
+%%
+redis-cli del key
+%%
+redis-cli KEYS 'x*' | xargs redis-cli del
+%%
+git ls-files -d | xargs git rm --cached
+%%
+docker ps -aq | xargs -r docker rm -f
+%%
+docker images -q | xargs docker image rm
+%%
+find . -name '*.sh' -print0 | xargs -0 -n1 bash -n
+%%
+ls | xargs -I{} sh -c 'echo {}'
+%%
+eval "$(ssh-agent -s)"
+%%
+rm -rf .next .turbo node_modules/.cache
+%%
+cd packages && rm -rf web/dist api/dist
+%%
+sudo rm -rf dist
+%%
+env FOO=1 rm -f a.txt
+%%
+npm test -- --grep "should rm ../x (when asked)"
+%%
+npm test -- -t "del { rm ../x }"
+%%
+node scripts/x.js --cmd "rm ../a"
+%%
+python3 manage.py shell <<'EOF'
+from x import Y
+if Y.objects.exists():
+    Y.objects.all().delete()
+EOF
+%%
+cat <<EOF | python3 -
+d = {1:2}
+del d[1]
+EOF
+%%
+cat <<'EOF' | node
+const m = new Map(); if (1) { m.delete('a') }
+EOF
+%%
+mysql app <<SQL
+DELETE FROM users WHERE id = 1;
+SQL
+rm -f a.txt
+%%
+cat << 'EOF' > x.sh
+if true; then rm ../b; fi
+EOF
+%%
+cat <<"END TEXT" > x.sh
+if true; then rm ../b; fi
+END TEXT
+%%
+git apply <<'EOF'
+diff --git a/x b/x
+-rm ../x
++rm x
+EOF
+%%
+apply_patch <<'EOF'
+*** Begin Patch
+*** Update File: a.sh
+@@
+-rm -rf ../x
++rm -rf ./x
+*** End Patch
+EOF
+%%
+apply_patch <<'PATCH'
+*** Begin Patch
+*** Delete File: a.txt
+*** Add File: b.sh
++if true; then rm -rf ../x; fi
+*** End Patch
+PATCH
+%%
+cat > a.py <<'EOF'
+del x
+def f():
+    return 1
+EOF
+%%
+echo "a
+rm ../x
+b" > notes.txt
+%%
+echo "Removed: $(rm -v a.txt)"
+%%
+X=$(mktemp -d); cp a.txt "$X"
+%%
+jq 'del(.a)' x.json > y.json
+%%
+jq '. | del(.a, .b)' x.json
+%%
+yq -i 'del(.jobs.old)' ci.yml
+%%
+rm -rf bin obj && dotnet build
+%%
+find . -name bin -o -name obj | xargs rm -rf
+%%
+rm -rf .venv && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+%%
+kill $(cat dev.pid) && rm dev.pid
+%%
+lsof -ti:3000 | xargs kill -9; rm -f dev.log
+%%
+rm -rf dist && echo "cleaned (dist)" || echo "can't clean"
+%%
+echo "Don't panic"; rm -rf dist
+%%
+echo "it's fine" && if [ -f a.txt ]; then rm a.txt; fi
+%%
+echo it\'s; rm a.txt
+%%
+echo "path: C:\\temp\\"; rm a.txt
+%%
+ls ../; rm -rf dist
+%%
+cd .. && ls && cd proj && rm -rf dist
+%%
+cd ../ && ls -la; cd @P@ && rm -rf dist
+%%
+(cd /tmp && curl -O https://x/y.zip); rm -f a.txt
+%%
+(cd ../other && npm run build) && rm -f a.txt
+%%
+(cd .. && ls); rm -f a.txt
+%%
+(cd ../other && git pull)
+rm -rf dist
+npm run build
+%%
+cd nonexist 2>/dev/null; rm -f a.txt
+%%
+for p in web api; do (cd packages/$p && rm -rf dist); done
+%%
+for p in packages/*; do (cd "$p" && npm run build); done; rm -f a.txt
+%%
+for p in packages/*; do (cd "$p" && rm -rf dist && npm run build); done
+%%
+for i in 1 2 3; do echo $i; done; rm -rf dist
+%%
+cd packages/web && npm ci && cd ../.. && if [ -d dist ]; then rm -rf dist; fi
+%%
+cd sub && ls && cd .. && rm -f a.txt
+%%
+echo y | rm -i a.txt
+%%
+npm test |& tail -5; rm -f a.txt
+%%
+rm -f .git/index.lock; git add -A; git commit -qm "x"
+%%
+if ! rm a.txt; then echo no; fi
+%%
+echo $((1+2)); rm a.txt
+%%
+(( i++ )); rm a.txt
+%%
+echo "${#x}"; rm a.txt
+%%
+echo $#; rm a.txt
+%%
+echo a#b; rm a.txt
+%%
+start=$(date +%s); rm -rf dist; echo $(( $(date +%s) - start ))
+%%
+env | grep rm
+%%
+time npm test -- find
+%%
+sudo grep -r "rm" /etc/foo
+%%
+timeout 5 grep rm ../x
+%%
+if grep -q rm ../x; then echo yes; fi
+%%
+if git diff --quiet; then echo clean; else git commit -am "rm old"; fi
+%%
+if test -x /bin/rm; then echo ok; fi
+%%
+if [ "$cmd" = rm ]; then echo ok; fi
+%%
+if [ "$cmd" == "rm" ] || [ "$cmd" = del ]; then echo ok; fi
+%%
+if [ -f ../x ] && grep -q del a.txt; then echo ok; fi
+%%
+if which cmd bash; then echo; fi
+%%
+if command -v rm >/dev/null; then echo ok; fi
+%%
+if ! docker rm -f web; then echo no; fi
+%%
+if git remote rm origin; then echo no; fi
+%%
+while [ "$x" = rm ]; do x=; done
+%%
+for w in rm del ../x; do grep -w $w src; done
+%%
+Remove-Item dist
+%%
+Remove-Item -Recurse -Force node_modules, dist
+%%
+Remove-Item node_modules,dist -Recurse -Force -ErrorAction SilentlyContinue
+%%
+Remove-Item -Path .\dist -Recurse -Force
+%%
+Remove-Item -LiteralPath '.\src\[id].tsx'
+%%
+Remove-Item -LiteralPath "@P@\dist" -Recurse -Force
+%%
+Remove-Item @P@\dist -Recurse -Force
+%%
+Remove-Item -Path "dist" -Recurse -Force -ErrorAction SilentlyContinue; npm run build
+%%
+if (Test-Path dist) { Remove-Item -Recurse -Force dist }
+%%
+if (Test-Path -LiteralPath 'dist') { Remove-Item -LiteralPath 'dist' -Recurse -Force }
+%%
+if (Test-Path .\dist) { Remove-Item .\dist -Recurse -Force }; npm run build
+%%
+$dist = "dist"; if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
+%%
+$p = Join-Path $PWD 'dist'; if (Test-Path $p) { Remove-Item $p -Recurse -Force }
+%%
+foreach ($d in 'dist','build') { Remove-Item $d -Recurse -Force -ErrorAction Ignore }
+%%
+foreach ($d in @('dist','build')) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
+%%
+'dist','build' | ForEach-Object { Remove-Item $_ -Recurse -Force }
+%%
+@('dist','build') | % { if (Test-Path $_) { Remove-Item $_ -Recurse -Force } }
+%%
+Get-ChildItem -Recurse -Directory -Filter node_modules | ForEach-Object { Remove-Item $_.FullName -Recurse -Force }
+%%
+Get-ChildItem *.log | Where-Object Length -eq 0 | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
+%%
+Get-ChildItem -Recurse -File | Where-Object { $_.Name -like '*.bak' } | ForEach-Object { Remove-Item $_.FullName }
+%%
+$files = Get-ChildItem *.log; foreach ($f in $files) { Remove-Item $f.FullName }
+%%
+(Get-Item .\a.txt).Delete()
+%%
+[System.IO.File]::Delete("@P@\a.txt")
+%%
+[IO.File]::Delete((Join-Path $PWD 'a.txt'))
+%%
+[IO.Directory]::Delete("$PWD\dist", $true)
+%%
+try { Remove-Item dist -Recurse -Force -ErrorAction Stop } catch { Write-Host "failed: $_" }
+%%
+try { npm run build } finally { Remove-Item tmp.log -ErrorAction SilentlyContinue }
+%%
+Remove-Item Env:FOO
+%%
+$env:FOO='1'; npm test; Remove-Item Env:FOO
+%%
+$env:FOO='1'; try { npm test } finally { Remove-Item Env:FOO }
+%%
+$env:FOO='1'; try { npm test } finally { Remove-Item Env:\FOO -ErrorAction SilentlyContinue }
+%%
+if (Test-Path Env:FOO) { Remove-Item Env:FOO }
+%%
+Remove-Item Function:foo
+%%
+Remove-Job -Force 1; Remove-Item a.txt
+%%
+Set-Location sub; Remove-Item old.txt
+%%
+cd @P@; if (Test-Path dist) { Remove-Item dist -Recurse -Force }
+%%
+cd '@P@'; Remove-Item -Recurse -Force dist; npm run build
+%%
+Set-Location -LiteralPath '@P@'; Remove-Item a.txt
+%%
+Push-Location packages\web; try { Remove-Item dist -Recurse -Force } finally { Pop-Location }
+%%
+Push-Location packages\web; npm run build; Pop-Location; Remove-Item dist -Recurse
+%%
+Push-Location packages\web; try { npm run build } finally { Pop-Location }; Remove-Item dist -Recurse
+%%
+Push-Location ..\other; try { npm run build } finally { Pop-Location }; Remove-Item dist -Recurse
+%%
+Push-Location ..\other; npm run build; Pop-Location; Remove-Item dist -Recurse
+%%
+Set-Content -Path clean.ps1 -Value 'Remove-Item ..\x'
+%%
+@'
+Remove-Item ..\x -Recurse
+if (1) { del ..\y }
+'@ | Set-Content -Path clean.ps1
+%%
+@"
+Remove-Item ..\x
+$env:FOO
+"@ | Out-File clean.ps1 -Encoding utf8
+%%
+$text = @'
+it's (rm ..\x)
+'@
+Set-Content note.md $text
+%%
+$c = @"
+Remove-Item "$x"
+if (`$a) { Remove-Item ..\b }
+"@
+$c | Set-Content clean.ps1
+%%
+$py = @'
+d = {1: 2}
+del d[1]
+'@
+$py | python -
+%%
+git commit -m @'
+Remove old files (rm ..\x)
+
+It's gone
+'@
+%%
+git commit -m "Remove Remove-Item ..\x; done"
+%%
+git commit -m 'Don''t { rm ..\x }'
+%%
+Write-Host "Remove-Item ..\x"
+%%
+# Remove-Item ..\x
+Get-ChildItem
+%%
+<# rm ..\x it's
+#>
+npm test
+%%
+Select-String -Path src\a.ts -Pattern 'Remove-Item|rm |del '
+%%
+(Get-Content a.txt) -replace 'rm ../x','' | Set-Content a.txt
+%%
+(Get-Content a.txt -Raw).Replace('Remove-Item ..\x','') | Set-Content a.txt
+%%
+Get-Content a.txt | % { if ($_ -match 'rm') { $_ } }
+%%
+$list.Delete('x')
+%%
+Get-Process node | Stop-Process -Force; Remove-Item -Recurse -Force .next
+%%
+Start-Process powershell -ArgumentList '-NoProfile -Command npm run dev'
+%%
+Start-Process cmd -ArgumentList '/c npm run dev > dev.log'
+%%
+cmd /c "del a.txt"
+%%
+cmd.exe /d /s /c "del a.txt"
+%%
+cmd /c "cd sub && del a.txt"
+%%
+del .\a.txt, .\b.txt
+%%
+rm -r -fo dist
+%%
+ri a.txt
+%%
+robocopy src dist /MIR
+%%
+robocopy src dist /MIR /NFL /NDL; if ($LASTEXITCODE -lt 8) { $global:LASTEXITCODE = 0 }
+%%
+if (Test-Path src) { robocopy src dist /MIR /NFL }
+%%
+robocopy @P@ ..\backup /E
+%%
+robocopy src ..\backup /MIR /L
+%%
+powershell -Command "Remove-Item dist -Recurse -Force"
+%%
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build.ps1 -Message "rm ..\x"
+%%
+powershell -NoProfile -Command "if (Test-Path dist) { Remove-Item dist -Recurse -Force }"
+%%
+powershell -NoProfile -Command "Get-ChildItem *.log | ForEach-Object { Remove-Item $_.FullName }"
+%%
+pwsh -NoLogo -NoProfile -Command 'Remove-Item -LiteralPath "a.txt"'
+%%
+pwsh -NoProfile -Command {
+  Remove-Item a.txt
+}
+%%
+& "C:\Program Files\Git\bin\bash.exe" -lc "rm -rf dist"
+%%
+& 'C:\Program Files\nodejs\npm.cmd' run clean; Remove-Item dist -Recurse
+%%
+wsl rm -rf dist
+%%
+wsl ls ../other
+%%
+function Clean { Remove-Item dist -Recurse -Force }; Clean
+%%
+$ErrorActionPreference='Stop'; Remove-Item dist -Recurse -Force
+%%
+[Console]::OutputEncoding=[Text.UTF8Encoding]::new(); Remove-Item a.txt
+%%
+Remove-Item a.txt -Verbose 2>&1 | Out-String
+%%
+$null = Remove-Item a.txt
+%%
+Remove-Item a.txt -Confirm:$false
+%%
+if (Test-Path a.txt) { Remove-Item -Path a.txt -Confirm:$false -Force }
+%%
+Remove-Item -Path:a.txt
+%%
+Remove-Item -Recurse -Force -Path dist -Exclude keep.txt
+%%
+if (Test-Path dist) { Remove-Item dist -Recurse -Force -ErrorAction:SilentlyContinue }
+%%
+Remove-Item dist -Recurse -Force -EA 0
+%%
+Remove-Item -Recurse -Force `
+  dist, `
+  build
+%%
+Remove-Item @('dist','build') -Recurse -Force
+%%
+Remove-Item dist, 'build' -Recurse
+%%
+Remove-Item "dist","build" -Recurse
+%%
+Get-ChildItem .\ -include bin,obj -Recurse | foreach ($_) { remove-item $_.fullname -Force -Recurse }
+%%
+git ls-files -d | ForEach-Object { git rm $_ }
+%%
+git branch --merged | Where-Object { $_ -notmatch 'main' } | ForEach-Object { git branch -d $_.Trim() }
+%%
+docker ps -aq | ForEach-Object { docker rm -f $_ }
+%%
+Copy-Item a.txt ..\b.txt; Remove-Item a.txt
+%%
+Invoke-WebRequest https://x/y.zip -OutFile y.zip; Expand-Archive y.zip; Remove-Item y.zip
+%%
+if ($cmd -eq 'rm') { Write-Host yes }
+%%
+if ($cmd -eq "del" -or $cmd -eq "rd") { Write-Host yes }
+%%
+if ($cmd -in 'rm','del') { Write-Host yes }
+%%
+switch ($x) { 'rm' { 'a' } 'del' { 'b' } }
+%%
+$names = @('rm', '../x')
+%%
+$names = 'rm','../x'
+%%
+node -e "if (1) { new Map().delete('a') }"
+%%
+python -c "d={'a':1}; del d['a']; print(d)"
+%%
+python -c "import os; os.remove('a.txt')"
+%%
+@'
+d = {1:2}
+del d[1]
+'@ | python -
+%%
+@'
+const m = new Map(); m.delete(1); if (1) { m.delete(2) }
+'@ | node -
+%%
+$s = "it's"; Remove-Item a.txt
+%%
+$s = "a `"quoted`" b"; if (1) { Remove-Item a.txt }
+%%
+Write-Host "Path: C:\temp\"; Remove-Item a.txt
+%%
+Write-Host "C:\temp\" ; if (Test-Path a.txt) { Remove-Item a.txt }
+%%
+Write-Host "C:\temp\"; Write-Host "rm ..\x; ok"
+%%
+Set-Location "@P@\"; if (Test-Path a.txt) { Remove-Item a.txt }
+%%
+1..3 | ForEach-Object { Remove-Item "file$_.txt" }
+%%
+do { Start-Sleep 1 } while (Test-Path lock); Remove-Item a.txt
+%%
+$job = Start-Job { npm test }; Wait-Job $job | Receive-Job; Remove-Job $job
+%%
+Invoke-RestMethod -Method Delete http://localhost/api/1
+%%
+reg delete HKCU\Software\X /f
+%%
+Remove-Item '@P@/dist' -Recurse
+%%
+"rm ..\x" | Out-File note.txt
+%%
+"rm ..\x","del ..\y" | Set-Content note.txt
+%%
+Get-ChildItem | ForEach-Object { "$($_.Name) (rm ..\x)" }
+%%
+$root = '@P@'; if (Test-Path "$root\dist") { Remove-Item "$root\dist" -Recurse }
+%%
+Get-ChildItem ..; Remove-Item a.txt
+%%
+npm run build; if ($LASTEXITCODE -ne 0) { exit 1 }; Remove-Item tmp -Recurse
+%%
+Get-ChildItem -Path src,tests -Recurse -Filter *.snap | ForEach-Object { Remove-Item $_.FullName }
+%%
+Get-ChildItem @P@ -Recurse -Filter *.log | ForEach-Object { Remove-Item $_.FullName }
+%%
+if [ -d dist ]; then rm -rf dist/*; fi
+%%
+if [ -d dist ]; then rm -rf dist/*.js; fi
+%%
+find . -name '*.tmp' | while read -r f; do rm "$f"; done
+%%
+find . -name '*.tmp' -print0 | while IFS= read -r -d '' f; do rm -f "$f"; done
+%%
+git ls-files -o --exclude-standard | grep -E '\.tmp$' | xargs -r rm -f
+%%
+find packages -name dist -type d -prune | xargs rm -rf
+%%
+cd packages/web && for d in dist build; do rm -rf "$d"; done
+%%
+for p in web api; do rm -rf "packages/$p/dist" "packages/${p}/build"; done
+%%
+for p in web api; do d="packages/$p/dist"; if [ -d "$d" ]; then rm -rf "$d"; fi; done
+%%
+foreach ($f in Get-ChildItem *.log) { Remove-Item $f.FullName }
+%%
+$targets = @('dist','build')
+foreach ($t in $targets) {
+  if (Test-Path $t) { Remove-Item $t -Recurse -Force }
+}
+%%
+$targets = 'dist','build'; foreach ($t in $targets) { Remove-Item -LiteralPath $t -Recurse -Force -ErrorAction SilentlyContinue }
+%%
+$root = "@P@"; foreach ($d in 'dist','build') { $p = Join-Path $root $d; if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
+%%
+$root = "@P@"; foreach ($d in 'dist','build') { $p = "$root\$d"; if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
+%%
+foreach ($d in 'dist','build') { Remove-Item (Join-Path $PWD $d) -Recurse -Force }
+%%
+foreach ($d in "dist", "build") { if (Test-Path $d) { Remove-Item $d -Recurse -Force; Write-Host "removed $d" } }
+%%
+'a.txt','b.txt' | Where-Object { Test-Path $_ } | ForEach-Object { Remove-Item $_ }
+%%
+if (Test-Path Env:\FOO) { Remove-Item Env:\FOO }
+%%
+(cd sub && npm ci) && (cd packages/web && npm ci) && rm -rf dist
+%%
+cd @P@\; if (Test-Path a.txt) { Remove-Item a.txt }
+%%
+if grep -q foo a.txt; then rm -f a.txt; fi
+%%
+for f in a b; do rm "$f.txt"; done
+%%
+out="$(rm -rf dist 2>&1)"; echo "$out"
+%%
+x=$((1<<3)); if [ -d dist ]; then rm -rf dist; fi
+%%
+x=$((1<<3))
+rm -rf dist
+echo $x
+%%
+git commit -m "Fix (rm ../x) and { del ../y }"
+%%
+git commit -m "$(cat <<'EOF'
+It's done: rm -rf ../x (old) and `rm -rf ../y`
+
+$(rm -rf ../z)
+EOF
+)"
+%%
+git commit -m 'Use `rm -rf ../x` and $(rm ../y)'
+%%
+cat <<'EOF' > x.sh
+$(rm -rf ../x)
+`rm -rf ../y`
+EOF
+%%
+cat <<EOF > x.txt
+today: $(date), rm -rf ../x
+EOF
+%%
+echo "$(date) rm -rf ../x"
+%%
+echo "$(git rev-parse HEAD)" > sub/head.txt && rm -f sub/head.txt
+%%
+echo "$((1<<3)) rm ../x"
+%%
+Write-Output "a`tb`nrm ../x"
+%%
+Write-Output "$($x.Name) rm ../x"
+%%
+version="$(node -p "require('./package.json').version")"; rm -rf dist
+%%
+echo "$(case $x in a) echo b;; esac)"; rm -rf dist
+%%
+foreach ($f in (Get-ChildItem *.log)) { Remove-Item $f.FullName }
+%%
+foreach ($f in (Get-ChildItem sub -Recurse -Filter *.log | Where-Object { $_.Length -eq 0 })) { Remove-Item $f.FullName -Force }
+%%
+$files = Get-ChildItem -Recurse -Filter *.log | Where-Object { $_.Length -eq 0 }; foreach ($f in $files) { Remove-Item $f.FullName }
+%%
+$files = Get-ChildItem *.log | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-7) }
+foreach ($f in $files) { Remove-Item $f.FullName }
+%%
+$files = Get-ChildItem *.log | Where-Object Length -eq 0; foreach ($f in $files) { Remove-Item $f.FullName }
+%%
+ls *.log | xargs rm -f
+%%
+ls -1 sub/*.txt | xargs rm
+%%
+ls -t *.log | tail -n 5 | xargs rm -f
+%%
+for f in $(find . -name '*.tmp'); do rm "$f"; done
+%%
+for f in $(find sub -type f | sort); do rm -f "$f"; done
+%%
+for f in $(git ls-files -d); do rm -f "$f"; done
+%%
+for f in $(ls *.log); do rm "$f"; done
+%%
+find . \( -name '*.a' -o -name '*.b' \) | xargs rm -f
+%%
+find . -type f \( -name '*.a' -o -name '*.b' \) -print0 | xargs -0 rm -f
+%%
+bash -c 'for d in dist build; do rm -r $d; done'
+%%
+powershell -Command '"dist","build" | ForEach-Object { Remove-Item $_ -Recurse }'
+%%
+bash -c "for d in dist build; do echo $d; done; rm -r dist"
+%%
+$d='dist'; if (Test-Path $d) { Remove-Item $d -Recurse }
+%%
+$d='dist'; try { Remove-Item "$d\cache" -Recurse } catch { Write-Host failed }
+%%
+$d='dist'; if (Test-Path $d) { cls } else { Remove-Item $d -Recurse }
+%%
+'web','api' | ForEach-Object { Remove-Item "packages/$_/dist" -Recurse }
+%%
+'web','api' | ForEach-Object -Parallel { Remove-Item "packages/$_/dist" -Recurse }
+%%
+for p in web api; do cd packages/$p; rm -r dist; cd ../..; done
+%%
+for p in web api; do cd packages/$p && rm -r dist && cd ../..; done
+%%
+for p in web nope; do (cd packages/$p && rm -rf dist); done
+%%
+for p in web api; do pushd packages/$p; rm -r dist; popd; done
+%%
+foreach ($p in 'web','api') { Set-Location packages/$p; Remove-Item dist -Recurse; Set-Location ../.. }
+%%
+'web','api' | ForEach-Object { Push-Location packages/$_; Remove-Item dist -Recurse; Pop-Location }
+%%
+if [ -d sub ]; then rm -f sub/*~; fi
+%%
+find . -name '*.log' | while IFS= read -r f; do rm "$f"; done
+%%
+cd sub && mkdir tmp && cd tmp && if true; then rm -f a.txt; fi
+%%
+for p in web nope; do cd packages/$p && rm -r dist && cd ../..; done
+%%
+for p in web nope; do (cd packages/$p && rm -r dist); done
+%%
+bash -c 'for d in dist build; do rm -r $d/old; done'
+%%
+for p in web api; do cd packages/$p && rm -r dist && cd ../..; done
+%%
+for p in web api; do (cd packages/$p && rm -r dist); done
+%%
+for d in packages/*/; do rm -r $d/dist; done
+%%
+for d in packages/*/; do rm -r "$d/dist"; done
+%%
+for d in packages/*/; do rm -rf "${d}dist"; done
+%%
+cd sub; [IO.File]::Delete('a.txt')
+%%
+builtin cd sub && rm -r dist
+%%
+alias ll='ls -l'; ll; rm -r dist
+%%
+dash -c 'rm -r dist'
+%%
+s='rm -r dist'; bash -c "$s"
+%%
+ln -s dist z; rm z
+%%
+ln -s ../other z; rm z
+%%
+ln -s ../other z; rm -r dist
+%%
+echo "rm -r dist" | tee x.sh | sh
+%%
+git commit -m "$(cat <<'EOF'
+fix "quoted" text: rm -rf / is refused
+EOF
+)" && rm -r dist
+%%
+ln -s ../packages/web sub/web; rm -rf packages/web/dist
+%%
+ln -s ../../packages/web sub/web2; rm -rf packages/web/dist
+%%
+cd sub && ln -s ../dist d && rm -r d/old
+%%
+ln -s ../other/dist dist2; rm -rf build && mkdir build
+%%
+alias rm='rm -i'; rm a.txt
+%%
+alias la='ls -la'; alias gs='git status'; gs; rm -rf dist
+%%
+command cd sub; rm old.txt
+%%
+echo "cleaning dist" | tee log.txt; rm -rf dist
+%%
+echo y | rm -r dist
+%%
+CMD='npm run build'; bash -c "$CMD"; rm -rf dist
+%%
+command -v fish; rm -rf dist
+%%
+ssh host "systemctl restart app"; rm -rf dist
+%%
+echo 'rm -r dist' | (cd .; bash)
+%%
+echo 'rm old.txt' | (cd sub; bash)
+%%
+echo 'rm -r other' | (cd ..; cat); bash --version
+%%
+echo 'see: rm -r ../other' | (cat; echo done) && rm -r dist
+%%
+rm *.log
+%%
+rm -f *.log
+%%
+rm -rf dist/*
+%%
+rm -f sub/*.txt src/*.ts
+%%
+cd sub && rm *.txt && cd .. && rm -r dist
+%%
+npm run build && rm -f *.log 2>/dev/null
+%%
+rm -rf packages/*/dist
+%%
+rm -f *.nothing
+%%
+bash -c "rm -f *.log"
+%%
+rm x.?og
+%%
+rm -rf "@P@/dist/"*
+%%
+Remove-Item *.log
+%%
+Remove-Item *.log -Force -ErrorAction SilentlyContinue
+%%
+rm sub/*.txt; git status
+%%
+find . -name '*.log' | xargs rm -f; rm -f *.log

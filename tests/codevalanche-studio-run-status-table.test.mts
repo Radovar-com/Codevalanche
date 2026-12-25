@@ -364,7 +364,7 @@ test("a Stop is confirmed by a run that ended for the conversation, including a 
       conversationKey: "workspace:conversation",
       isAuthorityCurrent: () => true,
       readRunningElapsedMs: () => 0,
-      cancelRun: async () => ({ ok: true, error: null, projection: { runId: "run-table", status } as never }),
+      cancelRun: async () => ({ ok: true, projection: { runId: "run-table", status } as never }),
       setDesktopAgentProjection: () => {},
       refreshRunHistory: () => {},
       setError: () => {},

@@ -74,11 +74,11 @@ export async function activityPrefs(app: JourneyApp): Promise<any> {
 export const ACTIVITY_SWITCHES: { id: string | null; name: RegExp }[] = [
   { id: null, name: L('Open Activity when Codevalanche starts', 'Deschide Activitatea la pornirea Codevalanche') },
   { id: 'repository', name: L('Repository', 'Depozit') },
-  { id: 'pull_request', name: L('Pull request', 'Cerere de integrare') },
+  { id: 'pull_request', name: L('Pull request', 'Pull request') },
   { id: 'pinned_messages', name: L('Pinned messages', 'Mesaje fixate') },
   { id: 'codevalanche_outputs', name: L('Codevalanche outputs', 'Rezultate Codevalanche') },
   { id: 'computer_use', name: L('Computer Use', 'Utilizare computer') },
-  { id: 'browser', name: L('Browser', 'Navigator') },
+  { id: 'browser', name: L('Browser', 'Browser') },
   { id: 'background_processes', name: L('Background processes', 'Procese de fundal') },
 ]
 

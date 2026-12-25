@@ -65,6 +65,8 @@ globalThis.fetch = (async (url: unknown, init?: { method?: string; body?: string
 }) as typeof fetch
 
 const { useStudioComposerDraft } = await import("../../app/studio/_components/containers/useStudioComposerDraft.ts")
+const { discardAgentChatLostFollowUp, readAgentChatLostFollowUps } = await import("../../app/studio/_components/containers/agentChatLostFollowUps.ts")
+const { carryAgentChatNewTaskBox } = await import("../../app/studio/_components/containers/useAgentChatNewTaskBox.ts")
 const { createAgentChatMaterializingDrafts } = await import("../../app/studio/_components/containers/agentChatMaterializingFollowUp.ts")
 const { materializeAgentChatDraftConversationForSubmit } = await import("../../app/studio/_components/containers/agentChatDraftConversationMaterialization.ts")
 const { flushPendingStudioDurableWrites } = await import("../../app/studio/_components/containers/studioDurableUiStateClient.ts")
@@ -85,7 +87,7 @@ const STAGED = {
   environment: { kind: "new-worktree" as const, branch: "feature-x", startPoint: "main" },
 }
 
-function mountScope(conversationId: string) {
+function mountScope(conversationId: string, body = "") {
   let api: ReturnType<typeof useStudioComposerDraft> | null = null
   function Harness() {
     api = useStudioComposerDraft({
@@ -95,7 +97,7 @@ function mountScope(conversationId: string) {
       selectedWorkspace: WORKSPACE as never,
       workspaceRevisionRef: { current: "" },
       getDraftInputs: () => ({
-        body: "",
+        body,
         attachments: [],
         attachmentBatchId: "batch_1",
         modelId: "gpt-5",
@@ -371,7 +373,12 @@ test("New task keeps the next edit when run confirmation follows input but prece
         target.composerDraftRef.current = pending
         target.takeMaterializedDraftEdit({ id: edit.id, body: edit.body, contentIntent: edit.contentIntent! })
         assert.deepEqual(read(conversationId), pending)
-        assert.deepEqual(read(sourceId), savedEdit)
+        // It stays in New task, for the next New task to show.
+        const { id: leftId, leftBehind, ...left } = read(sourceId)!
+        const { id: noted, ...saved } = savedEdit!
+        assert.equal(leftBehind, true)
+        assert.notEqual(leftId, noted)
+        assert.deepEqual({ ...left, contentIntent: null, updatedAt: null }, { ...saved, contentIntent: null, updatedAt: null })
       }
       continue
     }
@@ -438,6 +445,23 @@ test("a materialized editor takes only the still-current unsent text and preserv
       assert.equal(saved.has(DRAFT_WORKSPACE_CONVERSATION_ID), false)
     }
   }
+})
+
+test("the list of files taken out goes with the files to the new conversation", () => {
+  memory.clear()
+  const source = mountScope(DRAFT_WORKSPACE_CONVERSATION_ID)
+  const target = mountScope("cwc_new")
+  source.patchActiveComposerDraft({ body: "" })
+  target.composerDraftRef.current = source.composerDraftRef.current!
+  target.patchActiveComposerDraft({ body: "" })
+  const file = { id: "a2", localId: "f2", fileName: "notes.txt", mimeType: "text/plain", batchId: "batch_1", kind: "document" as const,
+    sizeBytes: 8, previewUrl: null, previewText: null, status: "ready" as const, error: null }
+  source.patchActiveComposerDraft({ body: "next words", attachments: [file], attachmentBatchId: "batch_1", removedAttachments: { batchId: "batch_1", ids: ["a1"] } })
+  const edit = source.composerDraftRef.current!
+  assert.equal(target.takeMaterializedDraftEdit({ id: edit.id, contentIntent: edit.contentIntent!, body: edit.body }, [file]), "moved")
+  const moved = storage.readStoredComposerRunDraftState(SUBJECT, WORKSPACE_ID, "cwc_new", "")?.draft
+  assert.equal(moved?.attachmentBatchId, "batch_1")
+  assert.deepEqual(moved?.removedAttachments, { batchId: "batch_1", ids: ["a1"] })
 })
 
 test("control: fara context staged, dupa trimitere nu ramane nicio intrare durabila pentru New task", async () => {
@@ -540,4 +564,174 @@ test("REV-R09 probe: a later non-content write on the draft-new scope does not r
   const afterRevision = replayOnServer(durableWrites).get(DRAFT_WORKSPACE_CONVERSATION_ID)
   assert.equal(afterSend, undefined, "control: right after the send the entry is gone (Sol's fix)")
   assert.equal(afterRevision, undefined, `a revision observation re-created the durable New task entry: ${JSON.stringify(afterRevision)}`)
+})
+
+/** New task's own bubbles, taken away for the next case. */
+function takeApart() {
+  const items = readAgentChatLostFollowUps(WORKSPACE_ID, DRAFT_WORKSPACE_CONVERSATION_ID)
+  for (const item of items) discardAgentChatLostFollowUp(item.id)
+  return items
+}
+
+test("a message given back to New task takes an empty box, and stands as its own bubble beside other words", async t => {
+  const { openAgentChatReturnedMessages } = await import("../../app/studio/_components/containers/agentChatReturnedMessages.ts")
+  const { buildAgentChatNewTaskBoxKey, createAgentChatSubmittedDraftLifecycleHandlers } = await import("../../app/studio/_components/containers/agentChatSubmittedDraftLifecycleOwner.ts")
+  const conversationKey = WORKSPACE_ID + ":" + DRAFT_WORKSPACE_CONVERSATION_ID
+  const folder = (name: string) => ({ additionalFolderPaths: ["C:/work/" + name], environment: null })
+  for (const scenario of ["empty box", "words", "own folder"]) {
+    memory.clear()
+    const source = mountScope(DRAFT_WORKSPACE_CONVERSATION_ID)
+    source.patchActiveComposerDraft({ body: scenario === "empty box" ? "" : "typed since",
+      ...(scenario === "own folder" ? { executionContext: folder("own") } : {}) })
+    const selected: unknown[] = []
+    const { returnDetachedDraftToNewTask, showReturnedDraftsInNewTask } = createAgentChatSubmittedDraftLifecycleHandlers({
+      ...source, input: { selectedWorkspace: WORKSPACE, conversationId: DRAFT_WORKSPACE_CONVERSATION_ID, composerDraftStorageSubject: SUBJECT },
+      activeConversationKeyRef: { current: conversationKey }, chatInputRef: { current: null },
+      getConversationChatState: () => ({ agentPrompt: "", pendingChatAttachments: [], composerReferences: [], attachmentBatchId: "batch_1" }),
+      dispatchChatActionForConversation() {}, dispatch: (action: { modelId?: string }) => { selected.push(action.modelId) },
+      setSelectedChatModelReasoning() {}, hasSendLeavingNewTask: () => false,
+    } as never)
+    t.after(openAgentChatReturnedMessages(buildAgentChatNewTaskBoxKey(SUBJECT, WORKSPACE_ID), () => showReturnedDraftsInNewTask()))
+    returnDetachedDraftToNewTask({ id: "cq_back", createdAt: new Date().toISOString(), conversationId: DRAFT_WORKSPACE_CONVERSATION_ID, body: "given back",
+      modelId: "gpt-5", reasoningEffort: null, mode: "chat", attachments: [], attachmentBatchId: "batch_1", workspaceRevision: "rev_1",
+      executionContext: folder("sent") } as never)
+    showReturnedDraftsInNewTask()
+    showReturnedDraftsInNewTask()
+    const box = source.composerDraftRef.current!
+    assert.equal(box.body, scenario === "empty box" ? "given back" : "typed since", scenario)
+    assert.deepEqual(box.executionContext, scenario === "words" ? undefined : folder(scenario === "own folder" ? "own" : "sent"), scenario)
+    const apart = takeApart()
+    assert.deepEqual(apart.map(item => [item.words, item.send.executionContext]), scenario === "empty box" ? [] : [["given back", folder("sent")]], scenario)
+    assert.deepEqual(selected, scenario === "empty box" ? ["gpt-5"] : [], scenario)
+  }
+})
+
+test("returned messages keep equal words, never share a box, and are saved while the box is away", async t => {
+  const { openAgentChatReturnedMessages } = await import("../../app/studio/_components/containers/agentChatReturnedMessages.ts")
+  const { buildAgentChatNewTaskBoxKey, createAgentChatSubmittedDraftLifecycleHandlers } = await import("../../app/studio/_components/containers/agentChatSubmittedDraftLifecycleOwner.ts")
+  const conversationKey = WORKSPACE_ID + ":" + DRAFT_WORKSPACE_CONVERSATION_ID
+  const file = (batchId: string) => ({ id: "id_" + batchId, localId: "file_" + batchId, batchId, fileName: batchId + ".txt", mimeType: "text/plain", sizeBytes: 2, kind: "text", previewUrl: null, status: "ready", error: null })
+  const draft = (id: string, body: string, batchId?: string) => ({ id, createdAt: new Date().toISOString(), conversationId: DRAFT_WORKSPACE_CONVERSATION_ID, body,
+    modelId: "gpt-5", reasoningEffort: null, mode: "chat", attachments: batchId ? [file(batchId)] : [], attachmentBatchId: batchId ?? "batch_box", workspaceRevision: "rev_1" }) as never
+  const open = (conversationId: string, leaving = { current: false }) => {
+    const source = mountScope(conversationId)
+    const { returnDetachedDraftToNewTask, showReturnedDraftsInNewTask } = createAgentChatSubmittedDraftLifecycleHandlers({
+      ...source, input: { selectedWorkspace: WORKSPACE, conversationId, composerDraftStorageSubject: SUBJECT },
+      activeConversationKeyRef: { current: WORKSPACE_ID + ":" + conversationId }, chatInputRef: { current: null },
+      getConversationChatState: () => ({ agentPrompt: "", pendingChatAttachments: [], composerReferences: [], attachmentBatchId: "batch_box" }),
+      dispatchChatActionForConversation() {}, dispatch() {}, setSelectedChatModelReasoning() {}, hasSendLeavingNewTask: (key: string) => key === conversationKey && leaving.current,
+    } as never)
+    t.after(openAgentChatReturnedMessages(buildAgentChatNewTaskBoxKey(SUBJECT, WORKSPACE_ID), () => showReturnedDraftsInNewTask()))
+    return { source, leaving, back: returnDetachedDraftToNewTask, show: showReturnedDraftsInNewTask }
+  }
+  memory.clear()
+  const equal = open(DRAFT_WORKSPACE_CONVERSATION_ID)
+  equal.source.patchActiveComposerDraft({ body: "" })
+  equal.back(draft("cq_1", "continue")); equal.back(draft("cq_2", "continue")); equal.show()
+  assert.equal(equal.source.composerDraftRef.current!.body, "continue")
+  assert.deepEqual(takeApart().map(item => item.words), ["continue"], "equal words are still two messages, and never one text")
+
+  memory.clear()
+  const files = open(DRAFT_WORKSPACE_CONVERSATION_ID)
+  files.source.patchActiveComposerDraft({ body: "newer", attachments: [file("batch_new")] as never, attachmentBatchId: "batch_new" })
+  files.back(draft("cq_3", "older", "batch_old")); files.show()
+  assert.equal(files.source.composerDraftRef.current!.body, "newer")
+  assert.equal(files.source.composerDraftRef.current!.attachmentBatchId, "batch_new", "a box takes the files of one message")
+  files.source.patchActiveComposerDraft({ body: "", attachments: [], attachmentBatchId: "batch_next" })
+  files.show()
+  assert.deepEqual(takeApart().map(item => [item.words, item.send.attachments?.map(sent => sent.batchId)]), [["older", ["batch_old"]]], "once, with its own file")
+  assert.equal(files.source.composerDraftRef.current!.body, "")
+
+  memory.clear()
+  mountScope(DRAFT_WORKSPACE_CONVERSATION_ID).patchActiveComposerDraft({ body: "", modelId: "gpt-5" })
+  const away = open("conversation-elsewhere", { current: true })
+  const stored = () => [...memory.values()].join("").split("waits here").length - 1
+  away.back(draft("cq_4", "waits here", "batch_kept")); away.show()
+  assert.equal(stored(), 0, "the next message is still leaving the box")
+  away.leaving.current = false
+  away.show(); away.show()
+  assert.equal(stored(), 1, "closing the app now loses nothing")
+  away.back(draft("cq_5", "  starts with a space")); away.show()
+  const again = open(DRAFT_WORKSPACE_CONVERSATION_ID)
+  again.show()
+  assert.equal(again.source.composerDraftRef.current!.body, "waits here", "the saved copy and the waiting one are the same message")
+  assert.deepEqual(takeApart().map(item => item.words), ["  starts with a space"])
+  assert.equal(again.source.composerDraftRef.current!.attachments.length, 1)
+
+  memory.clear()
+  mountScope(DRAFT_WORKSPACE_CONVERSATION_ID).patchActiveComposerDraft({ body: "", attachments: [file("batch_leaving")] as never, attachmentBatchId: "batch_leaving" })
+  const beside = open("conversation-elsewhere")
+  beside.back(draft("cq_6", "waits here"))
+  assert.equal(stored(), 0, "never beside the file of a message that is being sent")
+  beside.back(draft("cq_7", "with its own file", "batch_leaving"))
+  assert.match([...memory.values()].join(""), /with its own file/, "its own file is no reason to wait")
+})
+
+test("words typed in New task beside a message sent again follow it into the conversation it became", async () => {
+  const { readStoredComposerRunDraftState } = await import("../../app/studio/_components/containers/studioComposerDraftStorage.ts")
+  memory.clear()
+  const read = (id: string) => {
+    const stored = readStoredComposerRunDraftState(SUBJECT, WORKSPACE_ID, id, "")
+    return stored?.kind === "resolved" ? stored.draft.body : null
+  }
+  const carry = (toConversationId: string) => {
+    const composer = mountScope(DRAFT_WORKSPACE_CONVERSATION_ID)
+    composer.patchActiveComposerDraft({ body: "text B " })
+    const shown: unknown[] = []
+    carryAgentChatNewTaskBox({ ...composer, chatInputRef: { current: null }, dispatchChatActionForConversation: (key, action) => { if (action.type === "chat/setPrompt") shown.push([key, action.prompt]) } },
+      { workspaceId: WORKSPACE_ID, toConversationId })
+    return shown
+  }
+  assert.deepEqual(carry("cwc_idem_b"), [[`${WORKSPACE_ID}:${DRAFT_WORKSPACE_CONVERSATION_ID}`, ""]])
+  assert.equal(read("cwc_idem_b"), "text B ")
+  assert.equal(read(DRAFT_WORKSPACE_CONVERSATION_ID), "", "once, not in both boxes")
+
+  mountScope("cwc_idem_own").patchActiveComposerDraft({ body: "its own words" })
+  assert.deepEqual(carry("cwc_idem_own"), [])
+  assert.equal(read("cwc_idem_own"), "its own words")
+  assert.equal(read(DRAFT_WORKSPACE_CONVERSATION_ID), "text B ", "words the conversation cannot take stay where they were typed")
+})
+
+test("a run started from New task with a file ends: New task gets nothing back, and the conversation on screen lets the file go", async () => {
+  const { createAgentChatSubmittedDraftLifecycleHandlers } = await import("../../app/studio/_components/containers/agentChatSubmittedDraftLifecycleOwner.ts")
+  memory.clear()
+  const conversationId = "cwc_file", conversationKey = WORKSPACE_ID + ":" + conversationId
+  const file = (id: string) => ({ id, localId: "local_" + id, batchId: "batch_sent", fileName: id + ".txt", mimeType: "text/plain", sizeBytes: 2,
+    kind: "document", status: id === "arriving" ? "uploading" : "ready", previewText: null, previewUrl: null, error: null })
+  const read = (id: string) => storage.readStoredComposerRunDraftState(SUBJECT, WORKSPACE_ID, id, "")?.draft
+  // The render that sent it: New task's draft is gone, its own copy of the words is not.
+  const source = mountScope(DRAFT_WORKSPACE_CONVERSATION_ID, "sent words")
+  const shown = mountScope(conversationId)
+  const files = [file("sent"), file("arriving")]
+  shown.patchActiveComposerDraft({ body: "typed since", attachments: files as never, attachmentBatchId: "batch_sent" })
+  const { clearSubmittedLocalChatAttachments } = createAgentChatSubmittedDraftLifecycleHandlers({
+    ...source, composerDraftRef: shown.composerDraftRef,
+    input: { selectedWorkspace: WORKSPACE, conversationId: DRAFT_WORKSPACE_CONVERSATION_ID, composerDraftStorageSubject: SUBJECT },
+    activeConversationKeyRef: { current: conversationKey }, chatInputRef: { current: null }, dispatchChatActionForConversation() {},
+    getConversationChatState: () => ({ pendingChatAttachments: files, attachmentBatchId: "batch_sent" }),
+  } as never)
+  clearSubmittedLocalChatAttachments({ id: "cq_file", body: "sent words", attachments: [file("sent")], attachmentBatchId: "batch_sent" } as never,
+    { workspaceId: WORKSPACE_ID, conversationId, conversationKey, projectContext: null, selectedPath: null } as never)
+  assert.equal(read(DRAFT_WORKSPACE_CONVERSATION_ID), undefined)
+  // Only finished files are saved. The one still arriving stays in the box, in the batch its upload answers to.
+  assert.deepEqual([read(conversationId)!.body, read(conversationId)!.attachments], ["typed since", []])
+  const box = shown.composerDraftRef.current!
+  assert.deepEqual([box.body, box.attachments.map(each => each.id), box.attachmentBatchId], ["typed since", ["arriving"], "batch_sent"])
+})
+
+test("words left in New task are kept by its next opening and moved, not copied, to another project", async () => {
+  const { clearStudioComposerDraftState } = await import("../../app/studio/_components/containers/studioComposerDraftContinuityActions.ts")
+  const { carryCodevalancheStudioNewTaskDraft } = await import("../../app/studio/_components/codevalancheStudioNewTaskDraftCarry.ts")
+  const other = "ws_other"
+  const read = (workspaceId: string) => storage.readStoredComposerRunDraftState(SUBJECT, workspaceId, DRAFT_WORKSPACE_CONVERSATION_ID, "")?.draft
+  memory.clear()
+  const box = mountScope(DRAFT_WORKSPACE_CONVERSATION_ID)
+  box.patchActiveComposerDraft({ body: "second" })
+  box.replaceNewTaskComposerDraft({ ...box.composerDraftRef.current!, leftBehind: true })
+  clearStudioComposerDraftState(SUBJECT, WORKSPACE_ID, DRAFT_WORKSPACE_CONVERSATION_ID)
+  assert.equal(read(WORKSPACE_ID)?.body, "second")
+  assert.equal(carryCodevalancheStudioNewTaskDraft({ subject: SUBJECT, sourceWorkspaceId: WORKSPACE_ID, targetWorkspaceId: other,
+    conversationId: DRAFT_WORKSPACE_CONVERSATION_ID, body: "second", references: [], pendingAttachmentCount: 0 }), "carried")
+  assert.equal(read(other)?.body, "second")
+  assert.equal(read(WORKSPACE_ID), undefined)
 })

@@ -278,7 +278,7 @@ fn wait_for_attempt(notifications: Option<&Receiver<()>>, delay: Duration, coold
 
 /// `os.setPriority(PRIORITY_BELOW_NORMAL)` for this thread: it streams the
 /// journal a few times and must never compete with the app. Best effort.
-fn lower_priority() {
+pub fn lower_priority() {
     #[cfg(windows)]
     {
         #[link(name = "kernel32")]

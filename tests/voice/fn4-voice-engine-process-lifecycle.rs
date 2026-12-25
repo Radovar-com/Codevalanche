@@ -81,16 +81,14 @@ fn fixture(published: bool) -> (tempfile::TempDir, Arc<ProcessHost>, Arc<Owned>)
             .canonicalize()
             .unwrap();
     let executable = std::env::current_exe().unwrap();
-    let debug = executable.parent().unwrap().parent().unwrap();
-    assert!(debug.canonicalize().unwrap().starts_with(target));
-    let probe = debug.join(format!(
-        "fn4-voice-engine-probe{}",
-        std::env::consts::EXE_SUFFIX
-    ));
-    assert!(
-        probe.is_file(),
-        "build the fn4-voice-engine target first so its owned process probe exists"
-    );
+    // In the profile folder; how far above the test it is depends on the Cargo version.
+    let probe = executable
+        .ancestors()
+        .skip(1)
+        .map(|dir| dir.join(format!("fn4-voice-engine-probe{}", std::env::consts::EXE_SUFFIX)))
+        .find(|probe| probe.is_file())
+        .expect("build the fn4-voice-engine target first so its owned process probe exists");
+    assert!(probe.canonicalize().unwrap().starts_with(target));
     let temp = tempfile::tempdir_in(test_root).unwrap();
     let model = temp.path().join("model.bin");
     std::fs::write(&model, b"model").unwrap();

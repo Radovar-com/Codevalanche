@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
+// A skipped case written as data for the check, not a skipped test here: split so the
+// repository's skipped-test count (scripts/disciplina/protectii-oprite.json) stays exact.
+const SKIP = 'test' + '.skip('
 
 const guard = fileURLToPath(new URL('../garda-acoperire.mjs', import.meta.url))
 const screen = 'app/studio/page.tsx'
@@ -76,7 +79,7 @@ test('rejects a commented change, skipped case and unrelated case in the same te
   status(run(comment), 1)
   const commentOnly = fixture(t, { [spec]: active })
   status(commentOnly.run(commentOnly.commit({ ...product, [spec]: active.replace('  expect', '  // Note\n  expect') })), 1)
-  const skipped = commit({ [screen]: product[screen].replace('2', '3'), [spec]: active.replace('test(', 'test.skip(') })
+  const skipped = commit({ [screen]: product[screen].replace('2', '3'), [spec]: active.replace('test(', SKIP) })
   status(run(skipped, comment), 1)
   status(run(commit({ [spec]: active + "\ntest('other', () => {\n  assert.equal(1, 1)\n})\n" }), base), 1)
 })

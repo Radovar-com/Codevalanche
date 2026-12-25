@@ -201,7 +201,7 @@ export type EngineLoadPlanGpuLayers =
  * channel — which is why `buildLlamaServerLaunchProjection` delivers this value
  * through the environment and the argv doors REFUSE an argv that contains it.
  */
-export type EngineLoadPlanApiCredential = {
+type EngineLoadPlanApiCredential = {
   readonly kind: EngineLoadPlanApiCredentialKind
   readonly secret: string
 }

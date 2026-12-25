@@ -2,6 +2,7 @@
 use super::*;
 use crate::{configured::observation::Catalog, HttpResponse, HttpTransport, SecretCustody, TransportError};
 use std::sync::Mutex;
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 
 struct Nothing;
 impl SecretCustody for Nothing {
@@ -36,11 +37,10 @@ fn every_saved_key_has_its_list_read_in_the_background_and_again_when_due() {
     }
     let root = tempfile::tempdir().unwrap();
     let transport = Arc::new(Provider9(Mutex::default()));
-    let mut ctx = Context::new(root.path().canonicalize().unwrap(), Default::default(), 1_700_000_000_000, transport.clone(), Arc::new(Nothing)).unwrap();
-    let verifier = Verifier { observer: Observer::new(Catalog::new(60_000, 3_000, Arc::new(|| 1_700_000_000_000))), authority };
-    let lists: &'static ListsByProfile = Box::leak(Box::default());
+    let mut ctx = Context::new(app_folder(root.path()), Default::default(), 1_700_000_000_000, transport.clone(), Arc::new(Nothing)).unwrap();
+    let verifier = Verifier::new(Observer::new(Catalog::new(60_000, 3_000, Arc::new(|| 1_700_000_000_000))), authority);
     let settle = |ctx: &Context| {
-        let (read, reader) = verifier.refresh_lists_in(ctx, lists);
+        let (read, reader) = verifier.refresh_lists_in(ctx);
         if let Some(reader) = reader {
             reader.join().unwrap();
         }

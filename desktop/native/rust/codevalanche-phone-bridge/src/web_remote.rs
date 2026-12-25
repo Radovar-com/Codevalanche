@@ -36,10 +36,10 @@ mod node_vectors;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]
-mod tests_authority;
+mod authority_tests;
 #[cfg(test)]
-mod tests_binding;
+mod binding_tests;
 #[cfg(test)]
-mod tests_protocol;
+mod protocol_tests;
 #[cfg(test)]
-mod tests_service;
+mod service_tests;

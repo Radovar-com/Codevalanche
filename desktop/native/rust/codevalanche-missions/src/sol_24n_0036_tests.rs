@@ -1,7 +1,7 @@
 //! SOL-24n 0036 (follow-up to 0035, after 1.1.75.1): the hold on an agent the owner stopped
 //! (1) applies to the coordinator only, never to the owner's own Reopen or "Verify again",
-//! (2) also covers Stop on the agent's card, and (3) dates the stop by the stop itself, so
-//! marking the agent read after the stop does not swallow the owner's later "continue".
+//! (2) also covers Stop on the agent's card, and (3) dates the stop by the stop itself.
+//! F04 (23 Dec 2026): the owner's words to the coordinator no longer end the hold, only their own act on the agent.
 
 use crate::engine::{Delivery, OwnerMessage, NOT_DELIVERED_STOPPED_BY_OWNER, OWNER_STOPPED_AT_FACT};
 use crate::engine_tests::{setup, start, WS};
@@ -12,7 +12,7 @@ use crate::engine::Phase;
 const HELD: Delivery = Delivery::Failed(NOT_DELIVERED_STOPPED_BY_OWNER);
 
 #[test]
-fn sol_24n_0036_stop_on_the_card_holds_the_coordinator_until_the_owner_asks() {
+fn sol_24n_0036_stop_on_the_card_holds_the_coordinator_until_the_owner_starts_it() {
     let dir = tempfile::tempdir().unwrap();
     let (missions, fake) = setup(&dir);
     start(&missions, "call_1", 1);
@@ -27,7 +27,10 @@ fn sol_24n_0036_stop_on_the_card_holds_the_coordinator_until_the_owner_asks() {
     assert_eq!(delivery, HELD, "the coordinator does not undo the owner's Stop on the card");
     fake.w().owner = Some(OwnerMessage { text: "Continue it.".into(), at_ms: Some(at + 1), replies_since: 0 });
     let (_, delivery) = missions.message_agent_identified(WS, &id, "Continue.", false, Some(COORD)).unwrap();
-    assert_ne!(delivery, HELD, "the owner asked after the stop");
+    assert_eq!(delivery, HELD, "the owner's words to the coordinator are not their consent for this agent");
+    missions.reopen_agent(WS, &id, None, None).unwrap();
+    let (_, delivery) = missions.message_agent_identified(WS, &id, "Continue.", false, Some(COORD)).unwrap();
+    assert_ne!(delivery, HELD, "the owner reopened it");
 }
 
 #[test]
@@ -59,7 +62,7 @@ fn sol_24n_0036_the_owners_own_reopen_is_never_held() {
 }
 
 #[test]
-fn sol_24n_0036_marking_the_agent_read_after_the_stop_keeps_the_owners_continue() {
+fn sol_24n_0036_marking_the_agent_read_after_the_stop_changes_nothing_about_it() {
     let dir = tempfile::tempdir().unwrap();
     let (missions, fake) = setup(&dir);
     start(&missions, "call_1", 1);
@@ -77,14 +80,16 @@ fn sol_24n_0036_marking_the_agent_read_after_the_stop_keeps_the_owners_continue(
     let read = missions.store.update_agent(&id, None, |a| { a.unread = !a.unread; Ok(()) }).unwrap();
     assert!(read.updated_at_ms > ended + 1, "the row changed after the owner's message");
     let (_, delivery) = missions.message_agent_identified(WS, &id, "Continue from where you stopped.", false, Some(COORD)).unwrap();
-    assert_ne!(delivery, HELD, "the stop is dated by its turn's end, not by the row's last change");
+    assert_eq!(delivery, HELD, "read or not, the owner's Stop stands");
+    let (_, delivery) = missions.message_agent(WS, &id, "Continue.", false).unwrap();
+    assert_eq!(delivery, Delivery::Started, "and their own words to the agent start it");
 }
 
 /// 1.1.82 (locks in code): `missions_reopen_agent` is the coordinator's tool too. It reached the
 /// agent without the coordinator's identity, so the hold above did not apply: a coordinator woken
 /// by the owner's Stop could start the agent again by reopening it instead of messaging it.
 #[test]
-fn the_coordinators_reopen_is_held_like_its_message_until_the_owner_asks() {
+fn the_coordinators_reopen_is_held_like_its_message_until_the_owner_starts_it() {
     use crate::engine_tests::args;
     use serde_json::json;
     let dir = tempfile::tempdir().unwrap();
@@ -103,10 +108,13 @@ fn the_coordinators_reopen_is_held_like_its_message_until_the_owner_asks() {
     missions.tick(WS).unwrap();
     assert_eq!(missions.store.agent(&id).unwrap().unwrap().state, AgentState::Cancelled, "the owner's Stop stands");
     assert_eq!(fake.agent_starts_since(starts), 0, "nothing was started again");
-    // The owner writes to the coordinator after the stop: its reopen goes through.
+    // The owner writes to the coordinator after the stop: its reopen is still held.
     fake.w().owner = Some(OwnerMessage { text: "Continue it.".into(), at_ms: Some(at + 1), replies_since: 0 });
     let reopened = crate::tools::call(&missions, WS, "reopen-2", "missions_reopen_agent", &args(json!({"agent": id, "note": "Continue."})));
-    assert_eq!(reopened["ok"], true, "{reopened}");
+    assert_eq!(reopened["reason"], NOT_DELIVERED_STOPPED_BY_OWNER, "{reopened}");
+    assert_eq!(fake.agent_starts_since(starts), 0, "still nothing started");
+    // Their own Reopen goes through.
+    missions.reopen_agent(WS, &id, Some("Continue."), None).unwrap();
     let state = missions.store.agent(&id).unwrap().unwrap().state;
     assert!(matches!(state, AgentState::Queued | AgentState::Starting | AgentState::Working), "it works again: {state:?}");
 }

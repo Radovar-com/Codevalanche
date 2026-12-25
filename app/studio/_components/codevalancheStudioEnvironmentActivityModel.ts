@@ -99,7 +99,8 @@ export function buildCodevalancheStudioEnvironmentOutputRows(
   if (!report) return []
   const seen = new Set<string>()
   const rows: CodevalancheStudioEnvironmentOutputRow[] = []
-  for (const entry of report.entries) {
+  // Newest first: the last files written are the ones being looked for.
+  for (const entry of [...report.entries].reverse()) {
     for (const candidate of entry.changedPaths) {
       const path = normalizeOutputPath(candidate)
       if (!path || seen.has(path)) continue

@@ -215,7 +215,9 @@ fn confirmed_native_stop_projects_the_exact_task_without_waiting_for_a_poll() {
             after.1["registryRevision"].as_u64().unwrap()
                 > before.1["registryRevision"].as_u64().unwrap()
         );
-        assert_eq!(signal.0.load(Ordering::SeqCst), signals_before + 1);
+        // A turn of the owner's own is told once more: its card showed the agent at work.
+        let told = signals_before + if origin == TurnOrigin::Owner { 2 } else { 1 };
+        assert_eq!(signal.0.load(Ordering::SeqCst), told);
         assert_eq!(
             missions.store.turn_of_run(&run).unwrap().unwrap().end,
             Some(TurnEnd::Stopped)
@@ -229,7 +231,7 @@ fn confirmed_native_stop_projects_the_exact_task_without_waiting_for_a_poll() {
             after,
             "the same confirmation does not advance the revision again"
         );
-        assert_eq!(signal.0.load(Ordering::SeqCst), signals_before + 1);
+        assert_eq!(signal.0.load(Ordering::SeqCst), told);
 
         let next = "run_newer_same_conversation";
         let next_run = runtime.admit_owner(&ctx, &json!({"action":"start_run","serverRunId":next,"admissionKey":"next-owner-run",

@@ -45,7 +45,8 @@ impl RuntimeStore {
 
     /// Called by whoever rewrote the journal's past.
     pub(super) fn forget_history_rows(&self) {
-        self.history_epoch.fetch_add(1, Ordering::SeqCst);
+        let epoch = self.history_epoch.fetch_add(1, Ordering::SeqCst) + 1;
+        self.handoff_facts.rewritten(epoch);
         self.remove_history_rows_file();
     }
 

@@ -23,7 +23,8 @@
  * plaintext is still read, and is rewritten encrypted on that read — one
  * atomic rename, after the encrypted values were decrypted back and compared,
  * so a crash at any point leaves either the old readable file or the new one.
- * Off Windows the file keeps its plaintext form, as before.
+ * macOS and Linux use the packaged authority (Keychain, Secret Service); when it
+ * is missing or locked the write is refused, never made in plaintext.
  */
 
 import { mkdir, readFile, rm } from "node:fs/promises"
@@ -84,7 +85,8 @@ export type CodevalancheConnectorStoreDeps = {
   readonly removeFile?: (filePath: string) => Promise<void>
   /**
    * Encrypts the secret fields at rest. Omitted: the platform default (DPAPI on
-   * Windows, none elsewhere). `null`: plaintext, the pre-encryption behaviour.
+   * Windows, the packaged authority elsewhere). `null`: plaintext, the
+   * pre-encryption behaviour.
    */
   readonly secretProtector?: CodevalancheSecretProtector | null
 }

@@ -128,7 +128,11 @@ const CodevalancheWorkspaceSummarySchema = CodevalancheWorkspaceManifestSchema.p
   projectContextId: true,
   rootDir: true,
   reservedRole: true,
-}).extend({ projectsArchived: z.boolean().optional() })
+}).extend({
+  projectsArchived: z.boolean().optional(),
+  // Only on a project whose folder was moved, removed or replaced: it is listed, and cannot be opened until its folder is found.
+  folderProblem: z.enum(["folder_unavailable", "folder_replaced"]).optional(),
+})
 
 
 

@@ -209,6 +209,9 @@ fn gateway_model(choice: &codevalanche_agent_runtime::ports::ModelChoice) -> Age
     Ok(model)
 }
 
+#[path = "agents_owners_plans_sessions.rs"]
+mod sessions;
+use sessions::{acp_continuity, muse_continuity, opencode_continuity, pi_continuity, zcode_continuity};
 #[path = "agents_owners_plans_claude.rs"]
 mod claude_capabilities;
 pub use claude_capabilities::help_offers_replay;
@@ -342,8 +345,16 @@ impl ShellPlanSources {
         let facts = model.facts();
         let continuity = if facts.choice.is_native_default() {
             match route(&facts.choice.harness_id, &facts.choice.driver_id)? {
-                Route::ClaudeAccount => Continuity::ClaudeStart { session_id: plan_stores::claude_sessions::new_session_id() },
-                Route::CodexAccount => Continuity::Fresh,
+                // The conversation's session or thread under this account and
+                // home, whichever model it last ran on; the CLI's own default is
+                // asked again for every message (`claude_default_model`,
+                // `CodexStartup::follow_default_model`). A session that cannot
+                // be looked up (the CLI did not answer about its account, say)
+                // is no reason to refuse the message: it starts afresh, with
+                // the conversation's history handed over.
+                Route::ClaudeAccount => self.store(model).and_then(|store| store.read(ctx, scope, model))
+                    .unwrap_or_else(|_| Continuity::ClaudeStart { session_id: plan_stores::claude_sessions::new_session_id() }),
+                Route::CodexAccount => self.store(model).and_then(|store| store.read(ctx, scope, model)).unwrap_or(Continuity::Fresh),
                 _ => return Err(refuse("native_default_route_unqualified")),
             }
         } else {
@@ -377,25 +388,6 @@ impl ShellPlanSources {
             json!({"messages":[],"completeHistory":false})
         };
         step("plan.history_read");
-        // A restored continuity record alone never grants transcript cleanup.
-        // Only a new native start or an already attested resume can qualify.
-        if let Some(run) = run_id.filter(|_| !facts.choice.is_native_default()) {
-            use codevalanche_conversations::archive::cli_copies::ownership::{begin, Provider};
-            let start = match (harness, &continuity) {
-                (Some("claude-code"), Continuity::ClaudeStart { session_id }) =>
-                    Some((Provider::Claude, Some(session_id.as_str()), false)),
-                (Some("claude-code"), Continuity::ClaudeResume { session_id }) =>
-                    Some((Provider::Claude, Some(session_id.as_str()), true)),
-                (Some("codex"), Continuity::Fresh) => Some((Provider::Codex, None, false)),
-                (Some("codex"), Continuity::CodexResume { thread_id }) =>
-                    Some((Provider::Codex, Some(thread_id.as_str()), true)),
-                _ => None,
-            };
-            if let Some((provider, expected, resume)) = start {
-                let _ = begin(&ctx.projects, &scope.workspace_id, &scope.conversation_id, run,
-                    &scope.workspace_root, provider, expected, resume);
-            }
-        }
         Ok(ConversationFacts {
             choice: facts.choice.clone(),
             credential_generation: facts.credential_generation.clone(),
@@ -406,6 +398,30 @@ impl ShellPlanSources {
     }
 }
 impl NativePlanSources for ShellPlanSources {
+    fn begin_session(&self, ctx: &AgentContext, scope: &RunScope, run: &str, facts: &ConversationFacts) {
+        // A restored continuity record alone never grants transcript cleanup.
+        // Only a new native start or an already attested resume can qualify.
+        use codevalanche_conversations::archive::cli_copies::ownership::{begin, Provider};
+        let harness = match route(&facts.choice.harness_id, &facts.choice.driver_id) {
+            Ok(Route::CodexAccount | Route::CodexApiKey | Route::CodexGateway | Route::CodexLocal | Route::CodexEngine) => "codex",
+            Ok(Route::ClaudeAccount | Route::ClaudeApiKey | Route::ClaudeGateway | Route::ClaudeLocal | Route::ClaudeEngine) => "claude-code",
+            _ => return,
+        };
+        let start = match (harness, &facts.continuity) {
+            ("claude-code", Continuity::ClaudeStart { session_id }) =>
+                Some((Provider::Claude, Some(session_id.as_str()), false)),
+            ("claude-code", Continuity::ClaudeResume { session_id }) =>
+                Some((Provider::Claude, Some(session_id.as_str()), true)),
+            ("codex", Continuity::Fresh) => Some((Provider::Codex, None, false)),
+            ("codex", Continuity::CodexResume { thread_id }) =>
+                Some((Provider::Codex, Some(thread_id.as_str()), true)),
+            _ => None,
+        };
+        if let Some((provider, expected, resume)) = start {
+            let _ = begin(&ctx.projects, &scope.workspace_id, &scope.conversation_id, run,
+                &scope.workspace_root, provider, expected, resume);
+        }
+    }
     fn claude_exact_agents_exclusion(&self, model: &dyn ModelReservation, root: &Path) -> bool {
         model.launch_material(&["--version".into()]).is_ok_and(|launch| {
             launch.cwd == root && self.replay.supports_exact_exclusion(&launch)
@@ -430,8 +446,8 @@ impl NativePlanSources for ShellPlanSources {
             super::agents_tools_computer::run_ended(&request.run_id, matches!(result.outcome, actors::ActorOutcome::Stopped));
             super::agents_tools_browser::forget(&request.run_id);
         }
-        // Missions v2: the tokens a coordinator or agent turn reported.
-        super::missions::record_usage(scope, &request.run_id, request.input["selectedModelId"].as_str(), result.usage.as_ref());
+        super::missions::record_usage(scope, request, result.usage.as_ref()); // Missions v2
+        super::usage_ledger::record(self.tools.usage.as_deref(), &ctx.projects, scope, request, &model.facts().choice, result); // Settings > Usage & Stats
         // Coordinator projects: the Coordinator watches the project's other conversations.
         let end = match &result.outcome {
             actors::ActorOutcome::Completed => Some(codevalanche_missions::watch::TurnEnd::Finished),
@@ -442,15 +458,14 @@ impl NativePlanSources for ShellPlanSources {
         if let Some(end) = end {
             super::missions_watch::turn_settled(ctx, scope, &request.run_id, end, &result.answer);
         }
-        // A run that names no model keeps no continuity record (`agent_default`): the next
-        // turn starts the CLI's own default afresh, and the conversation's history is
-        // what a handoff delivers to it.
-        if model.facts().choice.is_native_default() {
-            return Ok(());
-        }
         match &result.identity {
             Some(identity @ (NativeIdentity::Codex { .. } | NativeIdentity::Claude { .. } | NativeIdentity::Gemini { .. })) => {
-                self.store(model)?.record(ctx, scope, model, identity)?;
+                let recorded = self.store(model).and_then(|store| store.record(ctx, scope, model, identity));
+                if model.facts().choice.is_native_default() && recorded.is_err() {
+                    // Not kept, so the next message starts afresh; this one went through.
+                    return Ok(());
+                }
+                recorded?;
                 if matches!(result.outcome, actors::ActorOutcome::Completed) {
                     use codevalanche_conversations::archive::cli_copies::ownership::{complete, Provider};
                     let transcript = match identity {
@@ -509,7 +524,7 @@ impl NativePlanSources for ShellPlanSources {
             // The server's password, and any credential-shaped value in the run's environment.
             Route::OpenCode => return Ok(model.opencode().map(|admitted| admitted.secrets.clone()).unwrap_or_default()),
         };
-        let launch = model.launch_material(&[])?;
+        let launch = model.planned_launch(&[])?;
         Ok(launch
             .environment
             .get(name)
@@ -524,7 +539,7 @@ impl NativePlanSources for ShellPlanSources {
         if !self.read_history {
             return Ok(HistoricalMaterials::resolver_unavailable(selected));
         }
-        Ok(super::agents_owners_history::historical_materials(ctx, scope, &model.facts().choice, run_id, selected))
+        Ok(super::agents_owners_history::historical_materials(ctx, scope, model.facts(), run_id, selected))
     }
     fn transport(&self, ctx: &AgentContext, scope: &RunScope, model: &dyn ModelReservation) -> AgentResult<TransportFacts> {
         self.transport_with_permission(ctx, scope, model, None)
@@ -546,7 +561,7 @@ impl NativePlanSources for ShellPlanSources {
         let codex_sandbox = |home, generated| super::codex_sandbox::run_thread_config(
             permission, || super::codex_sandbox::plan_home(model, home), generated, &scope.workspace_root,
         );
-        let offer = || Offer::resolve(&self.tools, scope, Some(&facts.choice));
+        let offer = || Offer::resolve_with_images(&self.tools, scope, Some(&facts.choice), facts.local_image_input());
         let codex_tools = || agents_tools::codex_run_tools(offer(), self.tools.progressive(), false);
         // L2: the registry's --plugin-dir, --settings and --mcp-config must use
         // the same per-project trust decision that the launch passes to Claude.
@@ -562,7 +577,7 @@ impl NativePlanSources for ShellPlanSources {
                 replay_user_messages: self.replay.supported(model),
                 repository_settings_trusted: trusted,
                 extra_args: plugins.extra_args,
-                pre_allowed_tools: agents_tools::claude_pre_allowed(&self.tools, scope, &facts.choice),
+                pre_allowed_tools: agents_tools::claude_pre_allowed(&self.tools, scope, facts),
                 restricted_voice_instructions: None,
                 collector_facts: json!({}),
                 plugin: plugins.run,
@@ -688,7 +703,7 @@ impl NativePlanSources for ShellPlanSources {
                     let window = model.local_engine_context();
                     let effective = match window.as_ref().and_then(|window| window.effective_window_tokens) {
                         Some(tokens) => Some(tokens),
-                        None => model.launch_material(&[])?.environment.get("CLAUDE_CODE_MAX_CONTEXT_TOKENS").and_then(|n| n.parse::<u64>().ok()),
+                        None => model.planned_launch(&[])?.environment.get("CLAUDE_CODE_MAX_CONTEXT_TOKENS").and_then(|n| n.parse::<u64>().ok()),
                     };
                     let max = window.as_ref().and_then(|window| window.max_window_tokens)
                         .or_else(|| (self.engine_window)(&format!("{}:{}", provider_routes::engine::DRIVER_ID, facts.choice.model_id)));
@@ -723,7 +738,7 @@ impl NativePlanSources for ShellPlanSources {
             // `zcodeCliExternalAgentProvider.ts`: the run the reservation admitted.
             Route::ZCode => {
                 let admitted = model.zcode().cloned().ok_or_else(|| refuse("zcode_native_unavailable"))?;
-                let window_tokens = codevalanche_agent_runtime::zcode::contract::context_window(admitted.model_id).ok_or_else(|| refuse("zcode_native_model_unsupported"))?;
+                let window_tokens = admitted.context_window().ok_or_else(|| refuse("zcode_native_model_unsupported"))?;
                 TransportFacts::ZCode(Box::new(codevalanche_agent_runtime::runtime::native_plans::ZCodeFacts { admitted, window_tokens }))
             }
             // `piExternalAgentProvider.ts`: the run the reservation admitted.
@@ -792,16 +807,16 @@ impl NativePlanSources for ShellPlanSources {
     }
     /// The run's MCP bridge for our own tools (`agents_tools::mcp`).
     fn mcp(&self, ctx: &AgentContext, scope: &RunScope, model: &dyn ModelReservation, request: &NativeToolRequest) -> AgentResult<Option<McpPrimitives>> {
-        Ok(agents_tools::mcp(&self.tools, ctx, scope, &request.run_id, &model.facts().choice, model.acp().map(|a| a.probe_accepts_images)))
+        Ok(agents_tools::mcp(&self.tools, ctx, scope, &request.run_id, model.facts(), model.acp().map(|a| a.probe_accepts_images)))
     }
-    /// The Gemini CLI's overlay server: peer and wake only (`agents_tools::gemini_mcp`).
+    /// The server a Gemini turn's ACP session opens with: peer and wake only (`agents_tools::gemini_mcp`).
     fn gemini_mcp(&self, ctx: &AgentContext, scope: &RunScope, model: &dyn ModelReservation, request: &NativeToolRequest) -> AgentResult<Option<McpPrimitives>> {
+        // Without it only the headless CLI can sign in: the turn goes without the tools.
+        let home = std::env::home_dir().unwrap_or_default();
+        if !super::agents_owners_gemini::sign_in_is_in_settings(&model.planned_launch(&[])?.environment, &home) {
+            return Ok(None);
+        }
         Ok(agents_tools::gemini_mcp(&self.tools, ctx, scope, &request.run_id, &model.facts().choice))
-    }
-    /// The installed Gemini CLI's own system defaults (`agents_tools_peer`).
-    fn gemini_defaults(&self, scope: &RunScope) -> Result<Value, ()> {
-        let (settings, defaults) = &self.tools.gemini_settings;
-        super::agents_tools_peer::gemini_defaults(settings.as_deref(), defaults.as_deref(), &scope.workspace_root)
     }
     /// #171: the process's parked-work ledger (`agents_upkeep`), when composed.
     fn parked(&self, _: &AgentContext, scope: &RunScope, request: &NativeToolRequest) -> AgentResult<Option<actors::parked::ParkedContext>> {
@@ -823,9 +838,13 @@ impl NativePlanSources for ShellPlanSources {
         }
         super::agents_owners_preparers::read_side_chat(ctx, workspace_id, conversation_id)
     }
-    /// Missions v2: the coordinator's playbook (`missions::prepare`).
+    /// New reactions, then the Missions playbook (`agents_tools_reactions`).
     fn prepare_turn(&self, ctx: &AgentContext, scope: &RunScope, request: &NativeToolRequest) -> Option<Value> {
-        super::missions::prepare(ctx, scope, request)
+        super::agents_tools_reactions::prepare_turn(ctx, scope, request)
+    }
+    /// The reactions told to a turn no actor read are told to the next one.
+    fn give_back_turn(&self, ctx: &AgentContext, scope: &RunScope, run_id: &str) {
+        super::agents_tools_reactions::give_back(ctx, scope, run_id)
     }
 }
 
@@ -833,48 +852,6 @@ impl NativePlanSources for ShellPlanSources {
 /// (`codexCliServerRequestRouter.ts`), for `item/tool/call`.
 pub const UNOWNED_TOOL_CALL: &str = "Codevalanche cannot relay the native Codex CLI request item/tool/call to the user yet; the harness owns this decision. Set an approval policy in your own Codex config to run unattended.";
 
-/// The session the conversation resumes on the admitted ACP connection
-/// (`prepareCodevalancheDedicatedSession`); any doubt is a fresh session, and the
-/// actor re-reads the record when the agent can load it.
-fn acp_continuity(model: &dyn ModelReservation) -> Continuity {
-    let Some(admitted) = model.acp() else { return Continuity::Fresh };
-    match admitted.session.as_ref().and_then(|scope| scope.prepare(&admitted.user_data).ok()).and_then(|prepared| prepared.session_id) {
-        Some(session_id) => Continuity::AcpResume { session_id },
-        None => Continuity::Fresh,
-    }
-}
-/// The conversation's ZCode session, stored in the task's own home when the
-/// reservation was admitted (`prepareCodevalancheZCodeSession`).
-fn zcode_continuity(model: &dyn ModelReservation) -> Continuity {
-    match model.zcode().and_then(|admitted| admitted.session_id.clone()) {
-        Some(session_id) => Continuity::AcpResume { session_id },
-        None => Continuity::Fresh,
-    }
-}
-/// The conversation's Pi session, recorded in the task's own session namespace
-/// when the reservation was admitted (`prepareCodevalancheDedicatedSession`).
-fn pi_continuity(model: &dyn ModelReservation) -> Continuity {
-    match model.pi().and_then(|admitted| admitted.stored_session.clone()) {
-        Some((session_id, _)) => Continuity::AcpResume { session_id },
-        None => Continuity::Fresh,
-    }
-}
-/// The conversation's Muse session, recorded in the task's own session namespace
-/// when the reservation was admitted (`prepareCodevalancheDedicatedSession`).
-fn muse_continuity(model: &dyn ModelReservation) -> Continuity {
-    match model.muse().and_then(|admitted| admitted.stored_session.clone()) {
-        Some(session_id) => Continuity::AcpResume { session_id },
-        None => Continuity::Fresh,
-    }
-}
-/// The conversation's OpenCode session, recorded in the task's own session namespace
-/// when the reservation was admitted (`prepareCodevalancheDedicatedSession`).
-fn opencode_continuity(model: &dyn ModelReservation) -> Continuity {
-    match model.opencode().and_then(|admitted| admitted.stored_session.clone()) {
-        Some(session_id) => Continuity::AcpResume { session_id },
-        None => Continuity::Fresh,
-    }
-}
 /// The values of the child's credential-shaped variables (the redaction list).
 fn acp_secrets(model: &dyn ModelReservation) -> Vec<String> {
     let Some(admitted) = model.acp() else { return vec![] };
@@ -915,7 +892,7 @@ impl ShellEffects {
 /// The selected API key from the reservation's own launch environment.
 fn launch_key(model: &dyn ModelReservation, name: &str) -> AgentResult<String> {
     model
-        .launch_material(&[])?
+        .planned_launch(&[])?
         .environment
         .get(name)
         .filter(|value| !value.trim().is_empty())
@@ -939,6 +916,12 @@ fn wrapped(model: &dyn ModelReservation, fingerprint: String) -> String {
     }
 }
 
+/// The model a conversation's session or thread is recorded under. A run that
+/// names none has no id of its own to record.
+fn recorded_model(choice: &ModelChoice) -> &str {
+    if choice.is_native_default() { "codevalanche-harness-default" } else { &choice.model_id }
+}
+
 /// The Codex thread store Node shares on disk (`codex-threads.json`).
 pub struct CodexThreads {
     pub env: plan_stores::codex_threads::StoreEnv,
@@ -957,11 +940,11 @@ impl CodexThreads {
                     credential_scope: crate::playlist_mode::mission_ai::IDENTITY.into(),
                 },
                 model_id: facts.choice.model_id.clone(),
-                codex_home: model.launch_material(&[])?.environment["PLAYLIST_MISSION_ROOT"].clone(),
+                codex_home: model.planned_launch(&[])?.environment["PLAYLIST_MISSION_ROOT"].clone(),
                 connection_id: Some(facts.choice.connection_id.clone()),
             });
         }
-        let launch = model.launch_material(&[])?;
+        let launch = model.planned_launch(&[])?;
         let home = launch.environment.get("CODEX_HOME")
             .filter(|home| Path::new(home).is_absolute())
             .cloned()
@@ -1001,7 +984,7 @@ impl CodexThreads {
             // CLI uses (`resolveCodevalancheDesktopCodexHome`), then the
             // account's identity read from its auth file.
             Route::CodexAccount => {
-                return super::agents_owners_codex_identity::subscription_identity(&home, &facts.choice.model_id, super::agents_owners_codex_identity::now_ms());
+                return super::agents_owners_codex_identity::subscription_identity(&home, recorded_model(&facts.choice), super::agents_owners_codex_identity::now_ms());
             }
             _ => return Err(account_scope_unavailable()),
         }
@@ -1082,26 +1065,29 @@ impl ClaudeSessions {
         // the served tag.
         if route(&facts.choice.harness_id, &facts.choice.driver_id)? == Route::ClaudeEngine {
             let root = self.path.parent().map(|root| root.to_string_lossy().into_owned()).ok_or_else(account_scope_unavailable)?;
-            let base = model.launch_material(&[])?.environment.get("ANTHROPIC_BASE_URL").cloned().unwrap_or_default();
+            let base = model.planned_launch(&[])?.environment.get("ANTHROPIC_BASE_URL").cloned().unwrap_or_default();
             return Ok((engine_model(&facts.choice)?, claude_home::local_engine_fingerprint(&root, &base), None));
         }
         // A local server's session is bound to the driver and its endpoint under
         // this profile's continuity root, and recorded under the server's own id.
         if route(&facts.choice.harness_id, &facts.choice.driver_id)? == Route::ClaudeLocal {
             let root = self.path.parent().map(|root| root.to_string_lossy().into_owned()).ok_or_else(account_scope_unavailable)?;
-            let base = model.launch_material(&[])?.environment.get("ANTHROPIC_BASE_URL").cloned().unwrap_or_default();
+            let base = model.planned_launch(&[])?.environment.get("ANTHROPIC_BASE_URL").cloned().unwrap_or_default();
             return Ok((local_model(&facts.choice, true)?, claude_home::local_server_fingerprint(&facts.choice.driver_id, &root, &base), None));
         }
-        let wire_model = claude_wire_model(&facts.choice.model_id)?;
+        let wire_model = claude_wire_model(recorded_model(&facts.choice))?;
         if route(&facts.choice.harness_id, &facts.choice.driver_id)? == Route::ClaudeAccount {
             let map = self.values.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             let owner = crate::native_route_extensions::ai_connections::prepare(&map)
                 .ok_or_else(|| refuse("native_owner_unavailable"))?;
-            let environment = model.launch_material(&[])?.environment;
+            let environment = model.planned_launch(&[])?.environment;
+            // An earlier run's account never stands in for one that is refused now.
+            let conversation = (scope.workspace_id.clone(), scope.conversation_id.clone());
+            self.accounts.lock().unwrap_or_else(|e| e.into_inner()).remove(&conversation);
             let account = super::agents_owners_claude_identity::bind(owner.snapshot().context, environment)?;
             let bound = (account.credential_fingerprint.clone(), account.account_scope.clone());
             let mut accounts = self.accounts.lock().unwrap_or_else(|e| e.into_inner());
-            accounts.insert((scope.workspace_id.clone(), scope.conversation_id.clone()), account);
+            accounts.insert(conversation, account);
             while accounts.len() > 256 {
                 let first = accounts.keys().next().cloned().expect("non-empty");
                 accounts.remove(&first);
@@ -1129,7 +1115,7 @@ impl ClaudeSessions {
         let account = accounts
             .get(&(scope.workspace_id.clone(), scope.conversation_id.clone()))
             .ok_or_else(account_scope_unavailable)?;
-        Ok((claude_wire_model(&facts.choice.model_id)?, account.publication_fingerprint()?, account.account_scope.clone()))
+        Ok((claude_wire_model(recorded_model(&facts.choice))?, account.publication_fingerprint()?, account.account_scope.clone()))
     }
 }
 impl ContinuityStore for ClaudeSessions {
@@ -1251,4 +1237,4 @@ pub fn helper_path() -> PathBuf {
 
 #[cfg(test)]
 #[path = "agents_owners_plans_tests.rs"]
-mod tests;
+pub(super) mod tests;

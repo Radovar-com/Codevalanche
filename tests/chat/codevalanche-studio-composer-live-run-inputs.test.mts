@@ -7,8 +7,12 @@ import { selectAgentChatFollowUpAttachments } from "../../app/studio/_components
 import { createAgentChatWorkingRunReader, resolveAgentChatRunActivity } from "../../app/studio/_components/containers/agentChatRunActivity.ts"
 import type { CodevalancheAgentStudioProjection } from "../../lib/agent/codevalancheAgentStudioProjection.ts"
 
-const container = new URL("../../app/studio/_components/containers/AgentChatContainer.tsx", import.meta.url)
-const tree = ts.createSourceFile("AgentChatContainer.tsx", await readFile(container, "utf8"), ts.ScriptTarget.Latest, true)
+const sources = [
+  new URL("../../app/studio/_components/containers/useAgentChatModelAccess.ts", import.meta.url),
+  new URL("../../app/studio/_components/containers/useAgentChatDraftAttachments.ts", import.meta.url),
+  new URL("../../app/studio/_components/containers/useAgentChatDelivery.ts", import.meta.url),
+]
+const tree = ts.createSourceFile("AgentChatContainer.tsx", (await Promise.all(sources.map(file => readFile(file, "utf8")))).join("\n"), ts.ScriptTarget.Latest, true)
 let followUpAttachments: ts.Expression | undefined
 let reportedRunId: ts.Expression | undefined
 let queuedRunId: ts.Expression | undefined

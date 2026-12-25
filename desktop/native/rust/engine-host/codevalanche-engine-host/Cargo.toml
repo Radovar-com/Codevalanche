@@ -6,7 +6,7 @@ version.workspace = true
 [dependencies]
 codevalanche-platform-core = { path = "../../codevalanche-platform/core" }
 codevalanche-engine-control = { path = "../codevalanche-engine-control" }
-codevalanche-fs-journal = { path = "../../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../../codevalanche-fs-journal-atomic" }
 codevalanche-loopback-http = { path = "../codevalanche-loopback-http" }
 codevalanche-sha256 = { path = "../../downloader/codevalanche-sha256" }
 serde_json = { workspace = true }

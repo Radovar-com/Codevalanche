@@ -23,6 +23,7 @@ use std::{
     process::Command,
     sync::Arc,
 };
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 
 type Env = BTreeMap<String, String>;
 const PORT: u16 = 19_828;
@@ -109,7 +110,7 @@ impl World {
         let temp =
             tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").expect("synthetic test root"))
                 .unwrap();
-        let root = fs::canonicalize(temp.path()).unwrap();
+        let root = app_folder(temp.path());
         let app = root.join("app");
         let terminal = root.join("personal").join(".codex");
         let env_root = if override_root {
@@ -259,7 +260,7 @@ impl World {
             "generated configuration belongs to the app profile"
         );
         assert_eq!(
-            fs::canonicalize(home.parent().unwrap()).unwrap(),
+            app_folder(home.parent().unwrap()),
             self.context.user_data.join(parent)
         );
         assert!(home.join("config.toml").is_file());
@@ -408,7 +409,7 @@ fn m10_api_key_upgrade_checks_before_rewriting_config() {
     let target = world.terminal.join(".sandbox");
     fs::create_dir(&target).unwrap();
     fs::write(target.join("sentinel"), b"prior terminal state").unwrap();
-    let root = fs::canonicalize(world._temp.path()).unwrap();
+    let root = app_folder(world._temp.path());
     m10_fixture_link(&root, &home.join(".sandbox"), &target);
     let before = m10_snapshot(&world.terminal);
     let config = home.join("config.toml");
@@ -433,7 +434,7 @@ fn m10_api_key_reservation_rechecks_inside_the_same_directory() {
     let home = Path::new(&env["CODEX_HOME"]);
     let nested = home.join("sessions").join("old");
     fs::create_dir_all(&nested).unwrap();
-    let root = fs::canonicalize(world._temp.path()).unwrap();
+    let root = app_folder(world._temp.path());
     m10_fixture_link(&root, &nested.join("legacy-link"), &world.terminal);
     let before = m10_snapshot(&world.terminal);
 

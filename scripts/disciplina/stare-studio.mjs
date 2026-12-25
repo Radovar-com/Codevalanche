@@ -73,7 +73,6 @@ const timedRunReads = new Set([
   'fetchCodevalancheAgentSubagentTranscript', 'loadCodevalancheSubagentTranscript',
   'fetchCodevalancheAgentSubagentSummaries', 'loadCodevalancheSubagentSummaries',
 ])
-const violations = []
 
 function referencedName(expression) {
   if (ts.isIdentifier(expression)) return expression.text
@@ -300,9 +299,8 @@ function usesConversationAuthorityForHistory(node) {
   return currentHistory && ts.isIdentifier(currentHistory) && record.text === currentHistory.text
 }
 
-for (const filename of direct ? globSync(['app/studio/**/*.ts', 'app/studio/**/*.tsx'], { cwd: repo }) : []) {
-  const file = filename.split(path.sep).join('/')
-  const source = readFileSync(path.join(repo, filename), 'utf8')
+export function studioStateViolations(file, source) {
+  const violations = []
   const checkProjects = !projectStoreOwners.has(file) && (projectViewType.test(source) || source.includes(publisher) || stopMirror.test(source) || file === sidebar)
   const checkSubagents = file !== subagentOwner && file !== engineStateOwner && (subagentSummaryType.test(source) || source.includes(subagentReader))
   const checkEngineStore = file !== engineStateOwner && engineRunViewType.test(source)
@@ -317,7 +315,15 @@ for (const filename of direct ? globSync(['app/studio/**/*.ts', 'app/studio/**/*
   const checkAttention = file !== attentionDiscoveryOwner && attentionDiscovery.test(source)
   const checkDirectAdmission = directAdmissionMirror.test(source) || file === directAdmissionActions
   const checkQueueMirror = source.includes(queuedPromptsMirror)
-  const checkChatContainer = file === agentChatContainer
+  const checkChatContainer = file === agentChatContainer || [
+    'app/studio/_components/containers/useAgentChatSessionState.ts',
+    'app/studio/_components/containers/useAgentChatModelAccess.ts',
+    'app/studio/_components/containers/useAgentChatDraftAttachments.ts',
+    'app/studio/_components/containers/useAgentChatComposerQueue.ts',
+    'app/studio/_components/containers/useAgentChatRunStream.ts',
+    'app/studio/_components/containers/useAgentChatTranscript.ts',
+    'app/studio/_components/containers/useAgentChatDelivery.ts',
+  ].includes(file)
   const checkSubmitHoldReader = file === submitEntryActions && source.includes('heldAfterAnswer')
   const checkRecoveredClaimMirror = (checkChatContainer || file === queueSettlement) && source.includes(recoveredClaimMirror)
   const checkWatchedRunWriter = source.includes(watchedRunWriter)
@@ -332,7 +338,7 @@ for (const filename of direct ? globSync(['app/studio/**/*.ts', 'app/studio/**/*
   if (!checkProjects && !checkSubagents && !checkEngineStore && !checkApprovals && !checkRunning && !checkSteer && !checkRunSteps && !checkBrowser
       && !checkAttention && !checkDirectAdmission && !checkQueueMirror && !checkRecoveredClaimMirror
       && !checkWatchedRunWriter && !checkWatchedRunState && !checkConversationProjection && !checkRunningWorkSnapshot
-      && !checkRunningWorkOwner && !checkSidebarBranches && !checkDisplayRead && !checkSubmitHoldReader && !checkSidebarRunKeys && !checkDesktopRunHistory && !checkContextOccupancyMirror && !checkRunRoutes && !checkRunPolling) continue
+      && !checkRunningWorkOwner && !checkSidebarBranches && !checkDisplayRead && !checkSubmitHoldReader && !checkSidebarRunKeys && !checkDesktopRunHistory && !checkContextOccupancyMirror && !checkRunRoutes && !checkRunPolling) return violations
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   if (checkRunPolling) violations.push(...periodicRunReads(tree, file))
   const ownedDisplayType = checkDisplayRead ? displayReadType : checkRunningWorkOwner ? runningWorkViewType : null
@@ -452,9 +458,17 @@ for (const filename of direct ? globSync(['app/studio/**/*.ts', 'app/studio/**/*
     ts.forEachChild(node, visit)
   }
   visit(tree)
+  return violations
 }
 
 if (direct) {
+  const violations = []
+  for (const filename of globSync(['app/studio/**/*.ts', 'app/studio/**/*.tsx'], { cwd: repo })) {
+    const file = filename.split(path.sep).join('/')
+    for (const violation of studioStateViolations(file, readFileSync(path.join(repo, filename), 'utf8'))) {
+      violations.push(violation)
+    }
+  }
   for (const violation of new Set(violations)) console.error(`OPRIT: ${violation}`)
   if (violations.length) process.exitCode = 1
   else console.log('Deciziile, agenții opriți, subagenții, aprobările, atenția Coordonatorului, confirmările mesajelor și identitatea rulării active folosesc vederile comune ale motorului.')

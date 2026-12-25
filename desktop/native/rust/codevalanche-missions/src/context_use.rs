@@ -34,7 +34,7 @@ pub const CONTEXT_NO_WINDOW: &str = "The provider reported the tokens in context
 pub const CONTEXT_UNKNOWN: &str = "No context reading is reported for this conversation yet (the screen shows none either); say it is unknown, never estimate it.";
 
 const HARNESS_CONTEXT: &str = "codevalanche.harness_context.v1";
-const SEMANTIC: &str = "codevalanche.harness_semantic_event.v1";
+pub(crate) const SEMANTIC: &str = "codevalanche.harness_semantic_event.v1";
 
 /// One reading: the tokens the conversation's context holds now and the
 /// window the provider reported (`None`: it reported none).
@@ -170,11 +170,10 @@ pub fn from_events(events: &[Value]) -> RunContext {
                     continue;
                 }
                 let last = if usage["last"].is_object() { &usage["last"] } else { usage };
-                let used = count(&last["totalTokens"]).or_else(|| count(&last["total_tokens"])).or_else(|| {
-                    let first = count(&last["inputTokens"]).or_else(|| count(&last["input_tokens"]))?;
-                    let n = |a: &str, b: &str| count(&last[a]).or_else(|| count(&last[b])).unwrap_or(0);
-                    Some(first + n("cachedInputTokens", "cached_input_tokens") + n("outputTokens", "output_tokens") + n("reasoningOutputTokens", "reasoning_output_tokens"))
-                });
+                let n = |a: &str, b: &str| count(&last[a]).or_else(|| count(&last[b]));
+                // Cached tokens are part of the input and reasoning is part of the output, as in the Codex adapter.
+                let used = n("totalTokens", "total_tokens")
+                    .or_else(|| Some(n("inputTokens", "input_tokens")? + n("outputTokens", "output_tokens")?));
                 let window_value = ["modelContextWindow", "modelContextWindowTokens", "model_context_window_tokens"]
                     .iter()
                     .map(|k| &usage[*k])
@@ -484,6 +483,27 @@ mod tests {
 
     fn stdout(ts: &str, line: Value) -> Value {
         json!({"kind": "tool.stdout", "ts": ts, "payload": {"chunk": line.to_string()}})
+    }
+
+    /// The rows of tests/agents/codex-context-without-total.test.mts.
+    #[test]
+    fn a_codex_context_without_a_total_adds_no_token_twice_and_guesses_none() {
+        for (last, used) in [
+            (json!({"inputTokens":100,"cachedInputTokens":80,"outputTokens":20,"reasoningOutputTokens":10,"totalTokens":120}), Some(120)),
+            (json!({"inputTokens":100,"cachedInputTokens":80,"outputTokens":20,"reasoningOutputTokens":10}), Some(120)),
+            (json!({"input_tokens":100,"cached_input_tokens":80,"output_tokens":20,"reasoning_output_tokens":10}), Some(120)),
+            (json!({"inputTokens":100,"cachedInputTokens":80}), None),
+            (json!({"cachedInputTokens":80,"outputTokens":20}), None),
+        ] {
+            let kind = "thread/tokenUsage/updated";
+            let events = [stdout("t1", json!({"schema": SEMANTIC, "harnessId": "codex", "eventType": kind,
+                "raw": {"type": kind, "tokenUsage": {"last": last, "modelContextWindow": 200}}}))];
+            let read = match from_events(&events) {
+                RunContext::Measured(reading) => Some(reading.used),
+                _ => None,
+            };
+            assert_eq!(read, used, "{last}");
+        }
     }
 
     #[test]

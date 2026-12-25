@@ -49,7 +49,7 @@ pub(super) fn withdraw_review(project: &mut Project, state: &Value) {
     }
 }
 
-fn clean(path: &str, commit: &str) -> bool {
+pub(super) fn clean(path: &str, commit: &str) -> bool {
     checkout_at(path, commit, &[])
         && git_run(
             Path::new(path),
@@ -236,10 +236,15 @@ impl Missions {
             return Err(changed());
         }
         let base =
-            worktree_base(&path, project.settings.merge_reference.as_ref()).ok_or_else(changed)?;
+            worktree_base(&path, project.settings.merge_reference.as_ref(), first["baseBranch"].as_str()).ok_or_else(changed)?;
         {
             let repo = repo_lock(main);
             let _guard = repo.lock().unwrap_or_else(|e| e.into_inner());
+            // N04: a part whose owner merged others into it to end a conflict
+            // carries them: those are not merged a second time.
+            let carried: BTreeSet<&str> = parts.iter().flat_map(|a| merges[&a.agent_id]["resolvedParts"].as_array())
+                .flatten().filter_map(Value::as_str).collect();
+            let mut taken: Vec<(&Agent, String)> = Vec::new();
             for agent in parts {
                 still_wanted()?;
                 let part = &merges[&agent.agent_id];
@@ -254,6 +259,11 @@ impl Missions {
                     return Err(changed());
                 }
                 let commit = c["commit"].as_str().ok_or_else(changed)?;
+                let content = hold::content_of(c);
+                if carried.contains(content.as_str()) {
+                    taken.push((agent, content));
+                    continue;
+                }
                 let prior = rev(w, "HEAD").ok_or_else(changed)?;
                 if let Err((_, message)) = git(
                     w,
@@ -272,19 +282,31 @@ impl Missions {
                             text::bound(&message, 300),
                         ));
                     }
+                    let touches = |other: &Agent| merges[&other.agent_id]["candidate"]["files"].as_array()
+                        .is_some_and(|own| own.iter().any(|f| f.as_str().is_some_and(|f| files.iter().any(|c| c == f))));
+                    let mut with: Vec<&str> = taken.iter().filter(|(other, _)| touches(other)).map(|(other, _)| other.agent_id.as_str()).collect();
+                    if with.is_empty() {
+                        with = taken.iter().map(|(other, _)| other.agent_id.as_str()).collect();
+                    }
+                    let with = json!(with);
                     // Preserve the actual conflict. Its resolution goes to the
                     // worker only via the existing owner choice.
                     let conflict = GitMerge::Conflict {
                         branch: part["branch"].as_str().unwrap_or_default().into(),
-                        target: prior,
+                        target: prior.clone(),
                         diffs: conflict_diffs(w, &files),
                         files,
                     };
                     let mut state = self.state_of(&conflict, Some(part), "prepare");
                     state["teamWorktree"] = json!(path);
+                    state["candidate"] = c.clone();
+                    state["conflictWith"] = with;
+                    state["conflictTip"] = json!(prior);
+                    state["conflictParts"] = json!(taken.iter().map(|(_, content)| content).collect::<Vec<_>>());
                     still_wanted()?;
                     return self.store_merge(&project, agent, Some(part), state, true);
                 }
+                taken.push((agent, content));
             }
         }
         // The normal prepare path repeats the sensitive-file and hook checks
@@ -351,6 +373,78 @@ impl Missions {
         )
     }
 
+    /// N04: two members changed the same thing and the owner keeps one of
+    /// them: "merge_this" leaves out the work it conflicts with, "merge_other"
+    /// leaves out this one. What is left out stays in its own copy and can be
+    /// merged later; what is left waits for the owner's "Merge", as a team does.
+    pub(crate) fn keep_one_variant(&self, ws: &str, agent: &Agent, this: bool, shown: Option<&str>) -> MissionsResult<Agent> {
+        let id = &agent.agent_id;
+        let ids = members(self.project_of(ws)?.settings.agent_merges.get(id).ok_or_else(changed)?)?;
+        let lock = batch_lock(&ids[0]);
+        let guard = lock.lock().unwrap_or_else(|p| p.into_inner());
+        let project = self.project_of(ws)?;
+        let merge = project.settings.agent_merges.get(id).ok_or_else(changed)?;
+        let with: Vec<String> = serde_json::from_value(merge["conflictWith"].clone()).unwrap_or_default();
+        let known = with.iter().all(|other| ids.contains(other) && project.settings.agent_merges.get(other).is_some_and(|m| m["state"] == "part"));
+        if merge["state"] != "waiting" || merge["reason"] != "conflict" || with.is_empty() || !known
+            || shown.is_some_and(|shown| merge["conflictTip"] != shown) {
+            return Err(changed());
+        }
+        let out: Vec<String> = if this { with } else { vec![id.clone()] };
+        let left: Vec<String> = ids.iter().filter(|k| !out.contains(k)).cloned().collect();
+        let (now, expected) = (self.ports.now_ms(), project.settings.agent_merges.clone());
+        let (gone, kept) = (out.clone(), left.clone());
+        // Who is told of what: those left out, and the one left alone once it is ready.
+        let mut about = vec![];
+        for k in out.iter().chain(left.first().filter(|_| left.len() == 1)) {
+            about.extend(self.store.agent(k)?);
+        }
+        let of = ws.to_owned();
+        let project = self.store.update_project_with(ws, move |p, conn, at| {
+            if ids.iter().any(|k| p.settings.agent_merges.get(k) != expected.get(k)) {
+                return Err(changed());
+            }
+            for k in &ids {
+                let Some(m) = p.settings.agent_merges.get_mut(k) else { return Err(changed()) };
+                if let Some(fields) = m.as_object_mut() {
+                    fields.retain(|key, _| !key.starts_with("team") && !key.starts_with("conflict") && key != "diffs");
+                }
+                let candidate = m["candidate"].clone();
+                if gone.contains(k) {
+                    m["state"] = json!("declined");
+                } else {
+                    if kept.len() > 1 {
+                        m["team"] = json!(kept);
+                    }
+                    if candidate.is_object() {
+                        m["state"] = json!(if kept.len() > 1 { "part" } else { "ready" });
+                    }
+                }
+                if candidate.is_object() {
+                    m["files"] = candidate["files"].clone();
+                    m["target"] = candidate["baseBranch"].clone();
+                }
+                m.as_object_mut().map(|m| (m.remove("reason"), m.remove("remade")));
+                m["atMs"] = json!(now);
+            }
+            for other in &about {
+                let merge = &p.settings.agent_merges[&other.agent_id];
+                let line = if gone.contains(&other.agent_id) { "declined" } else { "ready" };
+                if merge["state"] == line {
+                    OwedLine::new(other, line, merge, now).keep(conn, &of, at)?;
+                }
+            }
+            Ok(())
+        })?;
+        drop(guard);
+        self.ports.changed(&project);
+        self.tell_lines_now(ws);
+        if left.len() > 1 {
+            self.combine_team(ws, &left[0])?;
+        }
+        Ok(self.store.agent(id)?.unwrap_or_else(|| agent.clone()))
+    }
+
     pub(crate) fn team_choice(
         &self,
         ws: &str,
@@ -379,7 +473,8 @@ impl Missions {
         let applied_path = match action {
             "merge_decline" | "merge_cancel"
                 if ready
-                    || (revision.is_none()
+                    // The screen says which version its card showed (N02); an older one said none.
+                    || (revision.is_none_or(|r| merge["teamRevision"].as_str().or_else(|| super::shown_version(merge)) == Some(r))
                         && matches!(
                             merge["state"].as_str(),
                             Some("held" | "waiting" | "team_failed" | "failed")
@@ -448,7 +543,9 @@ impl Missions {
         let stored = result.clone();
         let owner = id.clone();
         let expected = project.settings.agent_merges.clone();
-        let project = self.store.update_project(ws, move |p| {
+        let line = OwedLine::new(agent, if applied { "delivered" } else { "declined" }, &result, self.ports.now_ms());
+        let of = ws.to_owned();
+        let project = self.store.update_project_with(ws, move |p, conn, now| {
             for k in &ids {
                 if p.settings.agent_merges.get(k) != expected.get(k) {
                     return Err(changed());
@@ -465,15 +562,10 @@ impl Missions {
                     }
                 }
             }
-            Ok(())
+            line.keep(conn, &of, now)
         })?;
         self.ports.changed(&project);
-        self.merge_line(
-            &project,
-            agent,
-            if applied { "delivered" } else { "declined" },
-            &result,
-        )?;
+        self.tell_lines_now(ws);
         if let Some(path) = applied_path {
             if applied_team_checkout(&project, path).is_some() {
                 let _ = self

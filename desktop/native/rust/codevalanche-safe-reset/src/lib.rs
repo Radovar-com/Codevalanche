@@ -4,7 +4,20 @@ use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
+mod confirmed;
+mod confirmed_removal;
+mod file_identity;
+mod next_start;
+mod pending;
 mod protection;
+mod removal;
+pub use confirmed::ShownFolder;
+pub use file_identity::capture_path_identity;
+use file_identity::{identities_equal, is_reparse_or_symlink, platform_identity};
+use next_start::AT_NEXT_START;
+pub use pending::{
+    delete_taken_away, finish_at_start, window_reset_id, window_reset_kept, FinishedReset,
+};
 pub use protection::SAFE_RESET_PROTECTION_FILE;
 use protection::{
     has_orphaned_registry, persist_reset_protection, read_reset_protection, ResetProtection,
@@ -45,9 +58,22 @@ const STATE_TARGETS: &[(&str, TargetCategory)] = &[
     ("Secure Preferences", TargetCategory::Settings),
     ("SharedStorage", TargetCategory::Cache),
     ("WebStorage", TargetCategory::Cache),
-    ("agent-events-v2", TargetCategory::ConversationState),
+    (removal::JOURNAL, TargetCategory::ConversationState),
+    (removal::REMOVING, TargetCategory::ConversationState),
     ("audit-chain", TargetCategory::ConversationState),
 ];
+
+/// An account's open projects and screens, in its part of the project store.
+const SCREEN_STATE: &[&str] = &[
+    ".creator-private/studio-ui-state.json",
+    "studio-ui-state.json",
+];
+/// The windows' own storage. Saved recipes and dictation words exist only
+/// there, with the sign-ins of the app's browser: it stays, and the plan says so.
+/// The Studio clears the rest of its part at the next start (`window_reset_id`).
+const WINDOW_STORAGE: &str = "webview2";
+/// The report's reason for what the next start deletes.
+pub const REMOVED_AT_NEXT_START: &str = "removed_at_next_start";
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -99,6 +125,8 @@ pub struct ResetTarget {
     /// id (see `hash_plan`): the plan binds identities, as it always has.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_count: Option<TargetFileCount>,
+    #[serde(skip)]
+    at_next_start: bool,
 }
 
 /// Where a directory target's file count stops and says "more than" instead.
@@ -205,34 +233,6 @@ struct RegisteredProject {
     valid_external_identity: bool,
 }
 
-pub fn capture_path_identity(path: impl AsRef<Path>) -> Result<PathIdentity, ResetError> {
-    let path = path.as_ref();
-    let metadata = fs::symlink_metadata(path)
-        .map_err(|error| ResetError::new("path_identity_unavailable", error.to_string()))?;
-    if !metadata.is_dir() || is_reparse_or_symlink(&metadata) {
-        return Err(ResetError::new(
-            "symlink_or_reparse_target",
-            "path is not a physical directory",
-        ));
-    }
-    let real_path = fs::canonicalize(path)
-        .map_err(|error| ResetError::new("path_identity_unavailable", error.to_string()))?;
-    if normalize_comparable(path) != normalize_comparable(&real_path) {
-        return Err(ResetError::new(
-            "symlink_or_reparse_target",
-            "path traverses a symlink or reparse point",
-        ));
-    }
-    let (device, inode, birthtime_ms) = platform_identity(path, &metadata)?;
-    Ok(PathIdentity {
-        schema_version: 1,
-        real_path,
-        device,
-        inode,
-        birthtime_ms,
-    })
-}
-
 pub fn preview_reset(request: &ResetRequest) -> Result<ResetPlan, ResetError> {
     let state_root = validate_physical_root(&request.state_root, "invalid_state_root")?;
     let workspace_storage_root = validate_physical_root(
@@ -265,7 +265,10 @@ pub fn preview_reset(request: &ResetRequest) -> Result<ResetPlan, ResetError> {
     let mut targets = Vec::new();
     let mut preserved = Vec::new();
 
-    for (name, category) in STATE_TARGETS {
+    let now = STATE_TARGETS.iter().map(|target| (target, false));
+    for ((name, category), at_next_start) in
+        now.chain(AT_NEXT_START.iter().map(|target| (target, true)))
+    {
         let candidate = state_root.join(name);
         if !candidate.exists() {
             continue;
@@ -290,9 +293,24 @@ pub fn preview_reset(request: &ResetRequest) -> Result<ResetPlan, ResetError> {
             ));
             continue;
         }
-        match make_target(&candidate, *category, None, None) {
+        let target = if at_next_start {
+            make_later_target(&candidate, *category)
+        } else {
+            make_target(&candidate, *category, None, None)
+        };
+        match target {
             Ok(target) => targets.push(target),
             Err(error) => refused.push(path_report(candidate, Some(*category), error.code())),
+        }
+    }
+    for screen in screen_states(&workspace_storage_root)? {
+        match make_later_target(&screen, TargetCategory::Settings) {
+            Ok(target) => targets.push(target),
+            Err(error) => refused.push(path_report(
+                screen,
+                Some(TargetCategory::Settings),
+                error.code(),
+            )),
         }
     }
     match (
@@ -415,6 +433,15 @@ pub fn preview_reset(request: &ResetRequest) -> Result<ResetPlan, ResetError> {
         !contains_project
     });
 
+    let windows = state_root.join(WINDOW_STORAGE);
+    if fs::symlink_metadata(&windows).is_ok() {
+        preserved.push(path_report(
+            windows,
+            Some(TargetCategory::Settings),
+            "window_storage_preserved",
+        ));
+    }
+
     sort_and_deduplicate_targets(&mut targets);
     sort_reports(&mut preserved);
     sort_reports(&mut refused);
@@ -447,17 +474,25 @@ pub fn apply_reset(
     request: &ResetRequest,
     confirmed_plan_id: &str,
 ) -> Result<ResetReport, ResetError> {
+    apply_shown_reset(request, confirmed_plan_id, &[])
+}
+
+/// `apply_reset`, refused as well when a folder that was `shown` was replaced.
+pub fn apply_shown_reset(
+    request: &ResetRequest,
+    confirmed_plan_id: &str,
+    shown: &[ShownFolder],
+) -> Result<ResetReport, ResetError> {
     let plan = preview_reset(request)?;
-    if confirmed_plan_id.trim().is_empty() || confirmed_plan_id != plan.plan_id {
+    if confirmed_plan_id.trim().is_empty()
+        || confirmed_plan_id != plan.plan_id
+        || confirmed::replaced(&plan.targets, shown)
+    {
         return Err(ResetError::new(
             "plan_confirmation_mismatch",
             "apply requires the exact plan id returned by preview",
         ));
     }
-
-    // A flushed, monotonic safety record must exist before registry knowledge
-    // or any other owned data can be removed. Failure means no deletion.
-    persist_reset_protection(&request.state_root, &plan.protection)?;
 
     let mut report = ResetReport {
         schema_version: 1,
@@ -467,61 +502,33 @@ pub fn apply_reset(
         preserved: plan.preserved.clone(),
         refused: plan.refused.clone(),
     };
-
-    for target in &plan.targets {
-        let evidence = target.fingerprint.split("|evidence:").nth(1);
-        let current = match make_target(
-            &target.path,
-            target.category,
-            target.workspace_id.clone(),
-            evidence,
-        ) {
-            Ok(current) => current,
-            Err(error) => {
-                report.completed = false;
-                report.refused.push(path_report(
-                    target.path.clone(),
-                    Some(target.category),
-                    error.code(),
-                ));
-                break;
-            }
-        };
-        if current.fingerprint != target.fingerprint {
-            report.completed = false;
-            report.refused.push(path_report(
-                target.path.clone(),
-                Some(target.category),
-                "target_changed_after_preview",
-            ));
-            break;
-        }
-
-        let deletion = if target.kind == "directory" {
-            fs::remove_dir_all(&target.path)
-        } else {
-            fs::remove_file(&target.path)
-        };
-        match deletion {
-            Ok(()) => report.removed.push(path_report(
-                target.path.clone(),
-                Some(target.category),
-                "removed",
-            )),
-            Err(error) => {
-                report.completed = false;
-                report.refused.push(path_report(
-                    target.path.clone(),
-                    Some(target.category),
-                    format!("delete_failed:{}", io_error_code(&error)),
-                ));
-                break;
-            }
-        }
+    if let Some(held) = removal::held_file(&plan.targets) {
+        report.completed = false;
+        report.refused.push(held);
+        return Ok(report);
     }
-    sort_reports(&mut report.preserved);
-    sort_reports(&mut report.refused);
-    Ok(report)
+
+    // A flushed, monotonic safety record must exist before registry knowledge
+    // or any other owned data can be removed. Failure means no deletion.
+    persist_reset_protection(&request.state_root, &plan.protection)?;
+
+    confirmed_removal::apply(request, &plan, report)
+}
+
+fn screen_states(storage_root: &Path) -> Result<Vec<PathBuf>, ResetError> {
+    let unreadable =
+        |error: io::Error| ResetError::new("workspace_registry_unreadable", error.to_string());
+    let mut found = Vec::new();
+    for account in fs::read_dir(storage_root).map_err(unreadable)? {
+        let account = account.map_err(unreadable)?.path();
+        found.extend(
+            SCREEN_STATE
+                .iter()
+                .map(|name| account.join(name))
+                .filter(|path| path.is_file()),
+        );
+    }
+    Ok(found)
 }
 
 fn discover_registered_projects(
@@ -678,11 +685,27 @@ fn collect_manifests(
     Ok(())
 }
 
+/// A target of the next start. The app works in it now, so its contents are
+/// not walked: they change underneath, and deleting never follows a link.
+fn make_later_target(path: &Path, category: TargetCategory) -> Result<ResetTarget, ResetError> {
+    describe_target(path, category, None, None, false)
+}
+
 fn make_target(
     path: &Path,
     category: TargetCategory,
     workspace_id: Option<String>,
     evidence_hash: Option<&str>,
+) -> Result<ResetTarget, ResetError> {
+    describe_target(path, category, workspace_id, evidence_hash, true)
+}
+
+fn describe_target(
+    path: &Path,
+    category: TargetCategory,
+    workspace_id: Option<String>,
+    evidence_hash: Option<&str>,
+    deleted_now: bool,
 ) -> Result<ResetTarget, ResetError> {
     if contains_commsuite_segment(path) {
         return Err(ResetError::new(
@@ -704,7 +727,7 @@ fn make_target(
             "target is not a file or directory",
         ));
     }
-    let file_count = if metadata.is_dir() {
+    let file_count = if metadata.is_dir() && deleted_now {
         let mut census = TreeCensus::new(TARGET_FILE_COUNT_CAP);
         inspect_tree(path, &mut census)?;
         Some(census.finish())
@@ -728,6 +751,7 @@ fn make_target(
         fingerprint,
         workspace_id,
         file_count,
+        at_next_start: !deleted_now,
     })
 }
 
@@ -841,29 +865,17 @@ fn fingerprint_metadata(path: &Path, metadata: &fs::Metadata) -> Result<String, 
             "target traverses a symlink or reparse point",
         ));
     }
+    if !metadata.is_dir() {
+        // The app's own files, at fixed names. The app replaces them as it
+        // works, and each save is a new file: like a folder's contents, that
+        // must not turn a confirmed plan into a refusal, nor stop one midway.
+        return Ok(format!("{}|file", normalize_comparable(&canonical)));
+    }
     let (device, inode, birthtime_ms) = platform_identity(path, metadata)?;
+    let path = normalize_comparable(&canonical);
     Ok(format!(
-        "{}|{}|{}|{}|{}|{}",
-        normalize_comparable(&canonical),
-        if metadata.is_dir() {
-            "directory"
-        } else {
-            "file"
-        },
-        device,
-        inode,
-        birthtime_ms,
-        if metadata.is_dir() { 0 } else { metadata.len() },
+        "{path}|directory|{device}|{inode}|{birthtime_ms}|0"
     ))
-}
-
-fn identities_equal(left: &PathIdentity, right: &PathIdentity) -> bool {
-    left.schema_version == 1
-        && right.schema_version == 1
-        && normalize_comparable(&left.real_path) == normalize_comparable(&right.real_path)
-        && left.device == right.device
-        && left.inode == right.inode
-        && left.birthtime_ms == right.birthtime_ms
 }
 
 fn contains_commsuite_segment(path: &Path) -> bool {
@@ -919,13 +931,11 @@ fn hash_plan(
     refused: &[ResetPathReport],
     protection_binding: &str,
 ) -> Result<String, ResetError> {
-    // The plan id binds WHAT is deleted (identities, fingerprints, evidence),
-    // never how many files a tree held at preview time: a file written between
-    // preview and apply must not turn a confirmed plan into a refusal. Without
-    // the counts the bytes hashed are exactly the ones hashed before counts
-    // existed, so a plan id means what it meant.
+    // It binds identities, never what the app changes after a preview: file counts, its own
+    // files, folders of the next start. What may not go is in `preserved` or `refused`: bound.
     let identities = targets
         .iter()
+        .filter(|target| target.kind == "directory" && !target.at_next_start)
         .map(|target| ResetTarget {
             file_count: None,
             ..target.clone()
@@ -965,95 +975,6 @@ fn io_error_code(error: &io::Error) -> String {
         .raw_os_error()
         .map(|code| code.to_string())
         .unwrap_or_else(|| format!("{:?}", error.kind()).to_lowercase())
-}
-
-#[cfg(windows)]
-fn is_reparse_or_symlink(metadata: &fs::Metadata) -> bool {
-    use std::os::windows::fs::MetadataExt;
-    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
-    metadata.file_type().is_symlink()
-        || metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
-}
-
-#[cfg(not(windows))]
-fn is_reparse_or_symlink(metadata: &fs::Metadata) -> bool {
-    metadata.file_type().is_symlink()
-}
-
-#[cfg(windows)]
-fn platform_identity(
-    path: &Path,
-    _metadata: &fs::Metadata,
-) -> Result<(String, String, String), ResetError> {
-    use std::os::windows::ffi::OsStrExt;
-    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
-    use windows_sys::Win32::Storage::FileSystem::{
-        CreateFileW, GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
-        FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_DELETE,
-        FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
-    };
-
-    let wide = path
-        .as_os_str()
-        .encode_wide()
-        .chain(Some(0))
-        .collect::<Vec<_>>();
-    let handle = unsafe {
-        CreateFileW(
-            wide.as_ptr(),
-            0,
-            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-            std::ptr::null(),
-            OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
-            std::ptr::null_mut(),
-        )
-    };
-    if handle == INVALID_HANDLE_VALUE {
-        return Err(ResetError::new(
-            "path_identity_unavailable",
-            io::Error::last_os_error().to_string(),
-        ));
-    }
-    let mut info = unsafe { std::mem::zeroed::<BY_HANDLE_FILE_INFORMATION>() };
-    let result = unsafe { GetFileInformationByHandle(handle, &mut info) };
-    unsafe { CloseHandle(handle) };
-    if result == 0 {
-        return Err(ResetError::new(
-            "path_identity_unavailable",
-            io::Error::last_os_error().to_string(),
-        ));
-    }
-    const WINDOWS_TO_UNIX_EPOCH_100NS: u64 = 116_444_736_000_000_000;
-    let creation_time = (u64::from(info.ftCreationTime.dwHighDateTime) << 32)
-        | u64::from(info.ftCreationTime.dwLowDateTime);
-    let birthtime_ms = creation_time.saturating_sub(WINDOWS_TO_UNIX_EPOCH_100NS) / 10_000;
-    let file_index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
-    Ok((
-        info.dwVolumeSerialNumber.to_string(),
-        file_index.to_string(),
-        birthtime_ms.to_string(),
-    ))
-}
-
-#[cfg(unix)]
-fn platform_identity(
-    _path: &Path,
-    metadata: &fs::Metadata,
-) -> Result<(String, String, String), ResetError> {
-    use std::os::unix::fs::MetadataExt;
-    // ctime changes with directory entries and permissions; it is not identity.
-    // Refuse filesystems without creation time rather than weakening replacement detection.
-    let birthtime_ms = metadata.created()
-        .and_then(|created| created.duration_since(std::time::UNIX_EPOCH)
-            .map_err(io::Error::other))
-        .map_err(|error| ResetError::new("path_identity_unavailable", error.to_string()))?
-        .as_millis();
-    Ok((
-        metadata.dev().to_string(),
-        metadata.ino().to_string(),
-        birthtime_ms.to_string(),
-    ))
 }
 
 #[cfg(test)]

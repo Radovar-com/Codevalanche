@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import { observeBackgroundRunNotices } from "./runningWorkBackgroundNotices.ts"
 import { observeRunningWorkResults } from "./runningWorkResultNotifications.ts"
 import {
   CODEVALANCHE_RUNNING_WORK_NOTICE_POLL_MS,
@@ -21,6 +22,7 @@ export type CodevalancheStudioRunningWorkNoticeProps = {
 
 export function CodevalancheStudioRunningWorkNotice(_input: CodevalancheStudioRunningWorkNoticeProps) {
   useEffect(observeRunningWorkResults, [])
+  useEffect(observeBackgroundRunNotices, [])
   const running = useCodevalancheRunningWork({ fields: runningFields, pollMs: CODEVALANCHE_RUNNING_WORK_NOTICE_POLL_MS })
   useCodevalancheRunningWorkPowerClaims({ items: running.items, refresh: running.refresh })
   return null

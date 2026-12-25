@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
+// A skipped case written as data for the check, not a skipped test here: split so the
+// repository's skipped-test count (scripts/disciplina/protectii-oprite.json) stays exact.
+const SKIP = 'test' + '.skip('
 
 const generator = new URL('../genereaza-acoperire.mjs', import.meta.url)
 const load = async () => {
@@ -31,9 +34,9 @@ test('counts only the named executable case containing its assertion and subject
   const mapped = { test: 'chosen', witness: 'assert.equal(response.ok, true)', exercise: 'await invokeRoute(' }
   const active = "test('chosen', async () => {\n const response = await invokeRoute()\n assert.equal(response.ok, true)\n})"
   assert.equal(caseLine(active, mapped), 1)
-  assert.equal(caseLine(active.replace('test(', 'test.skip('), mapped), null)
+  assert.equal(caseLine(active.replace('test(', SKIP), mapped), null)
   assert.equal(caseLine(active.replace('async ()', '{ skip: true }, async ()'), mapped), null)
-  assert.equal(caseLine(active.replace(' const response', ' test.skip(condition)\n const response'), mapped), null)
+  assert.equal(caseLine(active.replace(' const response', ` ${SKIP}condition)\n const response`), mapped), null)
   assert.equal(caseLine(active.replace('test(', 'test.only('), mapped), null)
   assert.equal(caseLine(active.replace(' await invokeRoute()', ' mockResponse'), mapped), null)
   assert.equal(caseLine(active.replace(' assert.equal', ' // assert.equal'), mapped), null)

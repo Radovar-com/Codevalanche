@@ -7,7 +7,7 @@ import { recordRuntimeUnitArtifact } from './runtime-artifact.mjs'
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const testPattern = /\.test\.(?:mts|mjs|ts|js|tsx)$/u
 const browserImports = /workspacePreviewBrowser|workspacePreviewProblems|workspaceBrowser[A-Z]|workspaceTrustedVisibleBrowserInput|codevalancheDesktopBrowser|BrowserConsentBanner|BrowserProblemsPanel|BrowserPanelModel|LocalBrowserReachability|NativeServerReachability|(?:browser-reachability|\/browser\/(?:consent|downloads|history|screenshot|studio-bootstrap))\b/u
-const rustVersion = '1.97.1'
+const rustVersion = '1.100.1'
 
 export function createBrowserTestEnvironment(directory, inherited = process.env) {
   const env = { ...inherited }

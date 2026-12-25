@@ -36,11 +36,13 @@ import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalanc
 import type { CodevalancheTranslator } from "@/lib/localization/codevalancheLocaleMessages"
 import { startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
 import { CodevalancheRemotePcLoadChip, describeCodevalancheRemotePcState } from "@/app/studio/settings/_components/CodevalancheRemotePcList"
+import { CodevalancheRecommendedOptionLabel } from "./CodevalancheRecommendedOptionLabel"
 import { CodevalancheStudioChatMessageView, CodevalancheStudioTranscriptSurface } from "./CodevalancheStudioChatMessageView"
 import { CodevalancheStudioConversationHeaderView } from "./CodevalancheStudioConversationHeaderView"
 import { CodevalancheStudioRemotePcNotice } from "./CodevalancheStudioRemotePcNotice"
 import { CodevalancheStudioConversationRowView } from "./CodevalancheStudioConversationRowView"
 import { CODEVALANCHE_STUDIO_CHAT_CONTENT_COLUMN_CLASS } from "./codevalancheStudioChatPanelShared"
+import { readCodevalancheUserQuestionPrompt } from "./codevalancheUserQuestionPrompt"
 import {
   openCodevalancheStudioRemoteConversation,
   readCodevalancheStudioRemotePcCatalog,
@@ -56,6 +58,7 @@ import {
   discardCodevalancheStudioRemoteMessage,
   readCodevalancheStudioRemoteRun,
   resendCodevalancheStudioRemoteMessage,
+  resumeCodevalancheStudioRemoteRuns,
   sendCodevalancheStudioRemoteMessage,
   stopCodevalancheStudioRemoteRun,
   subscribeCodevalancheStudioRemoteRuns,
@@ -240,13 +243,15 @@ export function CodevalancheStudioRemotePcConversationListView(input: {
  * choosing it and every 15 s while the window is visible and it is connected.
  */
 /** Read the other PC's conversations now and keep them (memory only). */
-export async function refreshCodevalancheStudioRemotePcCatalog(pcId: string): Promise<void> {
+export async function refreshCodevalancheStudioRemotePcCatalog(pcId: string): Promise<boolean> {
   const client = readCodevalancheRemotePcsClient()
-  if (!client) return
+  if (!client) return false
   const answer = await client.readConversations(pcId)
   storeCodevalancheStudioRemotePcCatalog(pcId, answer.ok
     ? { status: "ready", workspaces: answer.workspaces, conversations: answer.conversations }
     : { status: "unavailable" })
+  if (answer.ok) void resumeCodevalancheStudioRemoteRuns({ client, refreshCatalog: refreshCodevalancheStudioRemotePcCatalog }, pcId)
+  return answer.ok
 }
 
 export function CodevalancheStudioRemotePcConversationList({ pc, conversationId }: { pc: CodevalancheRemotePcRow; conversationId: string | null }) {
@@ -256,7 +261,7 @@ export function CodevalancheStudioRemotePcConversationList({ pc, conversationId 
     if (!connected) return
     const pcId = pc.id
     if (!readCodevalancheStudioRemotePcCatalog(pcId)) storeCodevalancheStudioRemotePcCatalog(pcId, { status: "loading" })
-    return startVisibleCompletionScheduledBrowserPoll(() => refreshCodevalancheStudioRemotePcCatalog(pcId), CATALOG_POLL_MS)
+    return startVisibleCompletionScheduledBrowserPoll(async () => { await refreshCodevalancheStudioRemotePcCatalog(pcId) }, CATALOG_POLL_MS)
   }, [pc.id, connected])
   return (
     <CodevalancheStudioRemotePcConversationListView
@@ -298,6 +303,9 @@ const NOTE_KEYS = {
   conversationGone: "settings.remotePcs.note.conversationGone",
   failed: "settings.remotePcs.note.failed",
   stopped: "settings.remotePcs.note.stopped",
+  unreachable: "settings.remotePcs.error.unreachable",
+  stopUnsure: "settings.remotePcs.unconfirmedStop",
+  unsure: "settings.remotePcs.pendingSend",
 } as const
 
 /** The run's question: one choice list per question, a free answer when it allows one. */
@@ -327,13 +335,13 @@ function RemoteQuestionCard({ pcName, question, answering, onAnswer }: {
       {question.questions.map((item) => (
         <div key={item.id} className="flex min-w-0 flex-col gap-1.5">
           {item.header ? <p className="text-platform-caption text-[var(--cv-fg-muted)]">{item.header}</p> : null}
-          <p className="whitespace-pre-wrap text-platform-body text-[var(--cv-fg)]">{item.prompt}</p>
+          <p className="whitespace-pre-wrap text-platform-body text-[var(--cv-fg)]">{readCodevalancheUserQuestionPrompt(item)}</p>
           {item.options.length > 0 ? (
-            <ChoiceList label={item.prompt}>
+            <ChoiceList label={readCodevalancheUserQuestionPrompt(item)}>
               {item.options.map((option) => (
                 <ChoiceListItem
                   key={option.id}
-                  label={option.label}
+                  label={<CodevalancheRecommendedOptionLabel label={option.label} />}
                   description={option.description}
                   selected={(chosen[item.id] ?? []).includes(option.id)}
                   onSelect={() => toggle(item.id, option.id, item.multiSelect)}
@@ -464,7 +472,7 @@ export function CodevalancheStudioRemoteConversationView(input: {
         ) : null}
         {run.note ? <p role="status" className="text-platform-caption text-[var(--cv-fg-muted)]" data-testid="codevalanche-remote-note">{settingsT(NOTE_KEYS[run.note], { name })}</p> : null}
         {canWrite ? (
-          <form onSubmit={submit} className="flex items-end gap-2 rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-2" data-testid="codevalanche-remote-composer">
+          <form onSubmit={submit} className="flex items-end gap-2 rounded-[var(--cv-radius-surface)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-2" data-testid="codevalanche-remote-composer">
             <Textarea
               variant="bare"
               rows={1}

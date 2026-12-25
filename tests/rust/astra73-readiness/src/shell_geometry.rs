@@ -12,3 +12,6 @@ mod user_browser_screenshot;
 mod contained_process;
 #[path = "../../../../desktop/src-tauri/src/desktop_integration/deep_link/launch_arguments.rs"]
 mod deep_link;
+// launch_arguments takes the link scheme from the install identity.
+#[path = "../../../../desktop/src-tauri/src/install_identity.rs"]
+mod install_identity;

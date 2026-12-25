@@ -88,6 +88,16 @@
     "arhitectura",
     "canale-agent"
    ]
+  },
+  {
+   "revizie": "636af4e97d477a75c74f228d32b6b327dba7d2e9",
+   "versiune": "1.1.91 (sursa publică)",
+   "motiv": "Lista contractelor este măsurată cu regula corectată, care sare testele Rust. Lista once-lock păstrează o folosire în plus a aceluiași static, acceptată numai pentru 1.1.91. Lista rust-fara-panica ține rândul de lacăt mutat în locked() din service.rs, același număr de apeluri ca înainte. De aici înainte listele pot doar să scadă.",
+   "liste": [
+    "once-lock",
+    "contracte",
+    "rust-fara-panica"
+   ]
   }
  ]
 }

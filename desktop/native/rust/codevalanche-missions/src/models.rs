@@ -195,7 +195,7 @@ pub fn pick(entries: &[Entry], wanted: &str, effort: Option<&str>, prefer_connec
                 format!("{} has no effort setting; leave effort out.", entry.model_id)
             } else {
                 format!("{} does not offer the effort \"{effort}\". It offers: {}.", entry.model_id, entry.efforts.join(", "))
-            }));
+            }).because("effort"));
         }
     }
     Ok(Target {
@@ -206,6 +206,32 @@ pub fn pick(entries: &[Entry], wanted: &str, effort: Option<&str>, prefer_connec
         reasoning_effort: effort.map(str::to_owned).or_else(|| entry.default_effort.clone()),
         native_parameter: None,
     })
+}
+
+/// N17: why the saved choice of an agent can no longer run, in the words it
+/// fails with, or `None`. Only a list that was read says that something is
+/// gone; one still loading, or an account not checked yet, says nothing, and
+/// the tool itself decides then, as it does for every other start.
+pub fn gone(entries: &[Entry], target: &Value) -> Option<String> {
+    let (id, choice) = (target["selectedModelId"].as_str()?, &target["modelChoice"]);
+    let same = |e: &Entry, key: &str| e.model_choice[key] == choice[key];
+    let account: Vec<&Entry> = entries.iter().filter(|e| same(e, "connectionId") && same(e, "harnessId")).collect();
+    let lost = || {
+        let can = Some(names(entries, None)).filter(|ids| !ids.is_empty()).unwrap_or_else(|| "none right now".into());
+        Some(format!("The model {id} is no longer offered by its account, and the app does not move an agent to another model or account by itself. The ones that can run now: {can}."))
+    };
+    let Some(entry) = account.iter().find(|e| e.model_id == id) else {
+        return if account.iter().any(|e| e.allowed) { lost() } else { None };
+    };
+    if entry.summary["workerDispatch"]["reason"] == "catalog_not_observed" {
+        return None;
+    }
+    if entry.summary["entitlement"] == "denied" {
+        return lost();
+    }
+    let effort = target["reasoningEffort"].as_str().filter(|effort| entry.allowed && !entry.efforts.iter().any(|offered| offered == effort))?;
+    let offers = if entry.efforts.is_empty() { include_str!("data/agent_text/no_effort_now.txt").to_owned() } else { format!("It offers: {}.", entry.efforts.join(", ")) };
+    Some(format!("{id} no longer offers the effort \"{effort}\", and the app does not change an agent's effort by itself. {offers}"))
 }
 
 impl Missions {

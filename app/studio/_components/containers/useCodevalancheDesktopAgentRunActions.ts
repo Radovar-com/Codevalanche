@@ -32,6 +32,11 @@ function keepsNewerRunHistoryRow(current: CodevalancheAgentStudioRunHistoryItem,
   )
 }
 
+/** Only the engine's list says which files reached the agent; the row this window builds when a run ends cannot (N112). */
+function keepsConfirmedFiles(row: CodevalancheAgentStudioRunHistoryItem, other: CodevalancheAgentStudioRunHistoryItem | undefined): CodevalancheAgentStudioRunHistoryItem {
+  return row.confirmedAttachments || !other?.confirmedAttachments ? row : { ...row, confirmedAttachments: other.confirmedAttachments }
+}
+
 function mergeRunHistoryRead(
   current: readonly CodevalancheAgentStudioRunHistoryItem[],
   received: readonly CodevalancheAgentStudioRunHistoryItem[],
@@ -43,7 +48,7 @@ function mergeRunHistoryRead(
   for (const row of received) {
     const previous = nextById.get(row.runId) ?? currentById.get(row.runId)
     const scoped = row.conversationId?.trim() ? row : { ...row, conversationId: previous?.conversationId || conversationId }
-    nextById.set(row.runId, previous && keepsNewerRunHistoryRow(previous, scoped) ? previous : scoped)
+    nextById.set(row.runId, previous && keepsNewerRunHistoryRow(previous, scoped) ? keepsConfirmedFiles(previous, scoped) : scoped)
   }
   // An omitted row from another visit can still serve that conversation.
   // For this visit, only a publication newer than the pending read survives.
@@ -166,7 +171,7 @@ export function useCodevalancheDesktopAgentRunActions(input: {
       const previous = selectStudioConversationOwnedValue(current, historyAuthorityKey) ?? EMPTY_RUN_HISTORY
       const existing = previous.find(run => run.runId === row.runId)
       if (existing && keepsNewerRunHistoryRow(existing, row)) return current
-      const next = [row, ...previous.filter(run => run.runId !== row.runId)]
+      const next = [keepsConfirmedFiles(row, existing), ...previous.filter(run => run.runId !== row.runId)]
       return updateStudioConversationOwnedValue(current, historyAuthorityKey, next.sort(compareCodevalancheAgentStudioRunHistoryItems))
     })
   }, [historyAuthorityKey, input.modelAuthorityIdentity, input.workspace.id, input.conversationId])
@@ -270,7 +275,7 @@ export function useCodevalancheDesktopAgentRunActions(input: {
       conversationKey,
       isAuthorityCurrent,
       readRunningElapsedMs: () => input.getConversationChatState(conversationKey).runningElapsedMs,
-      cancelRun: (projection) => cancelCodevalancheAgentStudioRun({ projection, reason: "user", fetchImpl: target?.fetchImpl }),
+      cancelRun: (projection) => cancelCodevalancheAgentStudioRun({ projection, fetchImpl: target?.fetchImpl }),
       setDesktopAgentProjection: target
         ? next => setDesktopAgentProjectionForConversation(conversationKey, next)
         : setDesktopAgentProjection,

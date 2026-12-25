@@ -72,6 +72,55 @@ fn http_framing_refuses_oversized_headers_and_bodies_before_tool_dispatch() {
     plan.cleanup().unwrap();
 }
 
+/// Agents start and end while others call their tools.
+#[cfg(windows)]
+#[test]
+fn a_program_started_during_a_call_does_not_hold_the_answer_open() {
+    use std::{
+        io::{Read, Write},
+        net::TcpStream,
+        process::{Child, Command, Stdio},
+        time::Duration,
+    };
+    let _guard = SERIAL.lock().unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let host = BridgeHost::acquire().unwrap();
+    let started: Arc<Mutex<Option<Child>>> = Arc::default();
+    let child = started.clone();
+    let plan = host
+        .prepare(
+            RunOptions::new(root.path(), std::env::current_exe().unwrap(), "child")
+                .enable("CODEVALANCHE_COMPUTER_USE_ENABLED"),
+            Arc::new(move |_, _| {
+                *child.lock().unwrap() = Some(
+                    Command::new("ping")
+                        .args(["-n", "30", "127.0.0.1"])
+                        .stdin(Stdio::null())
+                        .stdout(Stdio::piped())
+                        .spawn()
+                        .unwrap(),
+                );
+                Ok(json!({"answered":true}))
+            }),
+        )
+        .unwrap();
+    let address = host.url().trim_start_matches("http://").split('/').next().unwrap();
+    let mut stream = TcpStream::connect(address).unwrap();
+    stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    let body = json!({"kind":"computer_use","tool":"computer_list_apps","arguments":{}}).to_string();
+    write!(stream, "POST /permission HTTP/1.1\r\nAuthorization: Bearer {}\r\nContent-Length: {}\r\n\r\n{body}", plan.token(), body.len()).unwrap();
+    let mut response = String::new();
+    let read = stream.read_to_string(&mut response);
+    let mut child = started.lock().unwrap().take().expect("the call started its program");
+    let running = child.try_wait().unwrap().is_none();
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert!(running, "the program ended before the answer was read");
+    assert!(read.is_ok(), "the answer stayed open: {read:?}, {response:?}");
+    assert!(response.contains("\"answered\":true"), "{response:?}");
+    plan.cleanup().unwrap();
+}
+
 #[test]
 fn tokens_isolate_runs_and_lease_holds_routes_releases() {
     let _guard = SERIAL.lock().unwrap();

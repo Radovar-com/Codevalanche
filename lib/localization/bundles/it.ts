@@ -35,7 +35,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_IT: CodevalancheLocaleBundle = {
     "browserRemote.disconnected": "Disconnesso",
     "browserRemote.pcIdentityUnavailable": "Identità del PC non disponibile",
     "browserRemote.revokedHelp": "Associa di nuovo il browser sul PC. L’accesso di questo browser è stato rimosso. [CV-BROWSER-005]",
-    "browserRemote.pairingIncomplete": "Scegli Associa questo browser per ricominciare. L’associazione non è stata completata. [CV-BROWSER-006]",
+    "browserRemote.pairingIncomplete": "Scegli «Associa questo browser» per ricominciare. L’associazione non è stata completata. [CV-BROWSER-006]",
     "browserRemote.noSavedPairing": "Associa il browser al PC. Questo browser non ha un’associazione salvata. [CV-BROWSER-007]",
     "browserRemote.connectFailed": "Verifica che Codevalanche sia aperto sul PC e che entrambi i dispositivi siano online, poi riprova. Impossibile connettersi al PC. [CV-BROWSER-008]",
     "browserRemote.revokeFailed": "Verifica la connessione al PC e riprova. Impossibile rimuovere l’accesso di questo browser. [CV-BROWSER-009]",
@@ -71,16 +71,16 @@ export const CODEVALANCHE_LOCALE_BUNDLE_IT: CodevalancheLocaleBundle = {
 
     "settings.languageAndTime.title": "Lingua e orario",
     "settings.languageAndTime.unavailable":
-      "Codevalanche non è riuscito ad aprire l'archivio delle impostazioni sicure, quindi queste scelte non possono ancora essere salvate.",
+      "Codevalanche non è riuscito ad aprire l'archivio protetto delle impostazioni, quindi queste scelte non possono ancora essere salvate.",
 
     "settings.language.label": "Lingua dell'interfaccia",
     "settings.language.option.system": "Lingua del sistema",
 
     "settings.language.resolved.systemExact": "Lingua del sistema: {language}.",
     "settings.language.resolved.systemRegional":
-      "Lingua del sistema: {language} — usando {resolved}.",
+      "Lingua del sistema: {language} — in uso {resolved}.",
     "settings.language.resolved.systemUnsupported":
-      "Lingua del sistema: {language} — usando {resolved}.",
+      "Lingua del sistema: {language} — in uso {resolved}.",
     "settings.language.resolved.explicit": "{language} è completamente tradotto.",
     "settings.language.resolved.explicitFallback":
       "{language} non è ancora tradotto, quindi Codevalanche mostra {fallback}.",
@@ -91,7 +91,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_IT: CodevalancheLocaleBundle = {
     "settings.timeFormat.option.24h": "24 ore",
     "settings.timeFormat.preview": "Per esempio: {example}",
 
-    "time.relative.now": "Proprio ora",
+    "time.relative.now": "Adesso",
     "time.relative.minutesAgo": {
       one: "{count} minuto fa",
       other: "{count} minuti fa",
@@ -107,7 +107,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_IT: CodevalancheLocaleBundle = {
 
     "settings.archive.autoArchive.label": "Archiviazione automatica",
     "settings.archive.autoArchive.description":
-      "Archivia una conversazione una volta che non è stato scritto nulla al suo interno per il numero di giorni scelto. Attività significa un messaggio, un'esecuzione o un risultato salvato — aprire una conversazione per leggerla non riavvia il conteggio.",
+      "Archivia dopo il numero di giorni scelto senza un messaggio, un'esecuzione o un risultato salvato. Leggere una conversazione non riavvia il conteggio.",
     "settings.archive.after.label": "Archivia dopo",
     "settings.archive.after.option.days": {
       one: "{count} giorno",
@@ -118,47 +118,47 @@ export const CODEVALANCHE_LOCALE_BUNDLE_IT: CodevalancheLocaleBundle = {
     "settings.archive.custom.error.empty": "Inserisci un numero di giorni.",
     "settings.archive.custom.error.notWholeDays": "Inserisci un numero intero di giorni, senza decimali.",
     "settings.archive.custom.error.outOfRange": "Scegli tra {min} e {max} giorni.",
-    "settings.archive.autoArchive.saveFailed": "Codevalanche non è riuscito a salvare l'impostazione di auto-archiviazione.",
+    "settings.archive.autoArchive.saveFailed": "Codevalanche non è riuscito a salvare l'impostazione di archiviazione automatica.",
 
     "archive.confirm.title": "Vuoi iniziare l'archiviazione ora?",
     "archive.confirm.count": {
-      one: "La conversazione {count} è idonea in questo momento.",
-      other: "Le conversazioni {count} sono idonee in questo momento.",
+      one: "{count} conversazione può essere archiviata in questo momento.",
+      other: "{count} conversazioni possono essere archiviate in questo momento.",
     },
     "archive.confirm.threshold": {
-      one: "Ognuno non ha avuto attività salvata per almeno {count} giorno.",
-      other: "Ognuno non ha avuto attività salvata per almeno {count} giorni.",
+      one: "Nessuna ha attività salvata da almeno {count} giorno.",
+      other: "Nessuna ha attività salvata da almeno {count} giorni.",
     },
     "archive.confirm.projects": {
-      one: "Sono nel progetto {count}.",
+      one: "Si trovano in {count} progetto.",
       other: "Sono distribuiti su {count} progetti.",
     },
     "archive.confirm.nothingEligible": {
-      one: "Nulla è stato inattivo per {count} giorno, quindi nulla sarà archiviato ora.",
-      other: "Nulla è stato inattivo per {count} giorni, quindi nulla sarà archiviato ora.",
+      one: "Nulla è inattivo da {count} giorno, quindi per ora non verrà archiviato nulla.",
+      other: "Nulla è inattivo da {count} giorni, quindi per ora non verrà archiviato nulla.",
     },
     "archive.confirm.reversible":
-      "Puoi ripristinare qualsiasi di essi da Chat archiviate. Nulla è eliminato e nessun file è spostato.",
-    "archive.confirm.confirm": "Archiviali",
+      "Puoi ripristinarle quando vuoi da Chat archiviate. Non viene eliminato nulla e nessun file viene spostato.",
+    "archive.confirm.confirm": "Archiviale",
     "archive.confirm.cancel": "Non ora",
     "archive.sweep.summary": {
-      one: "Conversazione inattiva {count} archiviata.",
-      other: "Conversazioni inattive {count} archiviate.",
+      one: "{count} conversazione inattiva archiviata.",
+      other: "{count} conversazioni inattive archiviate.",
     },
     "archive.sweep.failures": {
-      one: "La conversazione {count} è cambiata mentre questo avveniva ed è stata lasciata invariata.",
-      other: "Le conversazioni {count} sono cambiate mentre questo avveniva ed è state lasciate invariate.",
+      one: "{count} conversazione è cambiata durante l'operazione ed è stata lasciata com'era.",
+      other: "{count} conversazioni sono cambiate durante l'operazione e sono state lasciate com'erano.",
     },
     "archive.sweep.undo": "Annulla",
 
     "archive.reason.autoInactive": {
-      one: "Archiviato automaticamente dopo {count} giorno inattivo",
-      other: "Archiviato automaticamente dopo {count} giorni inattivi",
+      one: "Archiviata automaticamente dopo {count} giorno di inattività",
+      other: "Archiviata automaticamente dopo {count} giorni di inattività",
     },
     "archive.reason.autoInactiveUnknownDays":
-      "Archiviato automaticamente per inattività. La soglia al momento non è stata registrata.",
-    "archive.reason.manual": "Archiviato da te",
-    "archive.reason.unrecorded": "Archiviato prima che Codevalanche registrasse i motivi, quindi questo è sconosciuto.",
+      "Archiviata automaticamente per inattività. La soglia in vigore allora non è stata registrata.",
+    "archive.reason.manual": "Archiviata da te",
+    "archive.reason.unrecorded": "Archiviata prima che Codevalanche registrasse i motivi, quindi il motivo è sconosciuto.",
 
     "archive.list.search.label": "Cerca conversazioni archiviate",
     "archive.list.search.placeholder": "Titolo, progetto, testo o file",
@@ -166,46 +166,46 @@ export const CODEVALANCHE_LOCALE_BUNDLE_IT: CodevalancheLocaleBundle = {
     "archive.list.filter.all": "Tutti i progetti",
     "archive.list.sort.label": "Ordina",
     "archive.list.sort.newest": "Più recenti",
-    "archive.list.sort.oldest": "Più vecchi",
+    "archive.list.sort.oldest": "Meno recenti",
     "archive.list.sort.title": "Titolo",
     "archive.list.group.projectless": "Attività senza progetto",
     "archive.list.group.count": {
-      one: "Conversazione {count}",
-      other: "Conversazioni {count}",
+      one: "{count} conversazione",
+      other: "{count} conversazioni",
     },
     "archive.list.group.collapse": "Comprimi o espandi {group}",
     "archive.list.row.projectUnavailable": "Progetto non disponibile",
     "archive.list.row.createdAt": "Creata il {time}",
-    "archive.list.row.archivedAt": "Archiviato {time}",
+    "archive.list.row.archivedAt": "Archiviata il {time}",
     "archive.list.row.lastChangedAt": "Ultima modifica {time}",
     "archive.list.empty": "Non ci sono elementi archiviati.",
     "archive.list.emptySearch": "Nessuna conversazione archiviata corrisponde alla tua ricerca.",
     "archive.list.selected": {
-      one: "{count} selezionato",
-      other: "{count} selezionato",
+      one: "Selezionate: {count}",
+      other: "Selezionate: {count}",
     },
-    "archive.list.unarchiveSelected": "Ripristina selezionati",
-    "archive.list.unarchive": "Estrai dal archivio",
+    "archive.list.unarchiveSelected": "Ripristina selezionate",
+    "archive.list.unarchive": "Ripristina",
     "archive.list.unarchiving": "Ripristino in corso…",
     "archive.list.refused": {
-      one: "{count} non può essere ripristinato perché il suo progetto è mancante.",
-      other: "{count} non possono essere ripristinati perché i loro progetti sono mancanti.",
+      one: "{count} non è stata ripristinata perché manca il suo progetto.",
+      other: "{count} non sono state ripristinate perché mancano i loro progetti.",
     },
     "archive.list.loadFailed": "Codevalanche non è riuscito a leggere l'archivio.",
     "archive.list.partialLoad": {
-      one: "Il progetto {count} non può essere letto. Tutto il resto è elencato qui sotto.",
-      other: "I progetti {count} non possono essere letti. Tutto il resto è elencato qui sotto.",
+      one: "Impossibile leggere {count} progetto. Tutto il resto è elencato qui sotto.",
+      other: "Impossibile leggere {count} progetti. Tutto il resto è elencato qui sotto.",
     },
     "archive.list.loading": "Lettura dell'archivio in corso…",
 
     "settings.updates.automaticDownload.label": "Aggiorna automaticamente",
     "settings.updates.automaticDownload.descriptionOneClick":
       "Scarica in background gli aggiornamenti verificati di Codevalanche. L’aggiornamento pronto si installa solo quando riavvii Codevalanche dall’avviso di aggiornamento.",
-    "settings.updates.delivery.unavailable": "La consegna automatica degli aggiornamenti non è disponibile in questa versione.",
-    "settings.updates.delivery.checking": "Controllo della consegna automatica degli aggiornamenti in corso…",
-    "settings.updates.delivery.failed": "Codevalanche non ha potuto controllare la consegna automatica degli aggiornamenti.",
+    "settings.updates.delivery.unavailable": "La distribuzione automatica degli aggiornamenti non è disponibile in questa build.",
+    "settings.updates.delivery.checking": "Verifica della distribuzione automatica degli aggiornamenti…",
+    "settings.updates.delivery.failed": "Codevalanche non è riuscito a verificare la distribuzione automatica degli aggiornamenti.",
 
-    "language.name.ar": "Arabo (Standard Moderno)",
+    "language.name.ar": "Arabo (standard moderno)",
     "language.name.de": "Tedesco",
     "language.name.en": "Inglese",
     "language.name.es": "Spagnolo",
@@ -218,6 +218,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_IT: CodevalancheLocaleBundle = {
     "language.name.pt-BR": "Portoghese (Brasile)",
     "language.name.ro": "Rumeno",
     "language.name.ru": "Russo",
+    "language.name.ta": "Tamil",
     "language.name.tr": "Turco",
     "language.name.vi": "Vietnamita",
     "language.name.zh-Hans": "Cinese (semplificato)",

@@ -47,7 +47,8 @@ pub struct Request {
 /// What the woken turn's queue write answered (`CodevalanchePeerMessageWakeOutcome`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum WakeOutcome {
-    Queued { recipient_busy: bool, recipient_paused: bool },
+    /// `recipient_held`: the project is paused or its owner stopped the recipient (F04).
+    Queued { recipient_busy: bool, recipient_paused: bool, recipient_held: bool },
     NotQueued(String),
 }
 
@@ -237,13 +238,17 @@ pub fn wake_template(state: &Value) -> Option<Value> {
         Some(m) => m.to_owned(),
         None => state["engine"]["selectedModelId"].as_str().map(js_trim).unwrap_or("").to_owned(),
     };
-    if model.is_empty() {
+    // "Automatic" names the account's agent and no model.
+    let automatic = input["modelChoice"]["kind"] == "agent_default";
+    if model.is_empty() && !automatic {
         return None;
     }
     let mut t = Map::new();
     t.insert("queuePayloadVersion".into(), json!(2));
     t.insert("nativePermission".into(), if is_record(&input["nativePermission"]) { input["nativePermission"].clone() } else { Value::Null });
-    t.insert("modelId".into(), json!(model));
+    if !automatic {
+        t.insert("modelId".into(), json!(model));
+    }
     if is_record(&input["modelChoice"]) {
         t.insert("modelChoice".into(), input["modelChoice"].clone());
     }
@@ -432,7 +437,7 @@ impl<P: PeerPorts> PeerHost<P> {
         self.ports.trace(&self.binding.run_id, "peer_message.sent", trace);
         let current = find(self.ports.inbox()?).unwrap_or(message);
         let delivery = match &wake {
-            WakeOutcome::Queued { recipient_paused: true, .. } => "paused",
+            WakeOutcome::Queued { recipient_paused: true, .. } | WakeOutcome::Queued { recipient_held: true, .. } => "paused",
             WakeOutcome::Queued { recipient_busy, .. } if *recipient_busy || recipient.is_some_and(|r| may_still_act(&r["status"])) => "queued",
             WakeOutcome::Queued { .. } => "started",
             WakeOutcome::NotQueued(_) => "stored",
@@ -440,6 +445,7 @@ impl<P: PeerPorts> PeerHost<P> {
         let note = match (delivery, &wake) {
             ("started", _) => "The recipient was idle and starts a turn with this message now.".to_owned(),
             ("queued", _) => "The recipient is working; this message starts its next turn as soon as the current one ends.".to_owned(),
+            ("paused", WakeOutcome::Queued { recipient_held: true, .. }) => "The person paused this project or stopped the recipient; this message is kept and starts its turn only after they resume the project or put the recipient to work again. Do not wait for its answer.".to_owned(),
             ("paused", _) => "The recipient was stopped with messages still waiting; this one waits with them until the person resumes that conversation. Do not wait for its answer.".to_owned(),
             (_, WakeOutcome::NotQueued(reason)) if reason == "conversation_loop_guard" => format!(
                 "Stored, but not woken: these two conversations already woke each other {WAKE_LIMIT} times in {} minutes. Stop the exchange and report to the person in your own chat.",

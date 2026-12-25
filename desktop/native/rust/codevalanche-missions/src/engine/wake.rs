@@ -3,6 +3,26 @@
 
 use super::*;
 
+/// The owner's failed turn whose updates went back in the queue, and the last of them.
+const GIVEN_BACK_KEY: &str = "given-back";
+/// The coordinator's turn the owner's pause cut, until a wake tells it so.
+const CUT_BY_PAUSE: &str = "cut-by-pause";
+
+/// A wake's watch taken out of the map; it goes back however its look ends (a
+/// panic too: losing `stop` would lose the wake's events).
+struct PutBack<'a> {
+    wakes: &'a Mutex<HashMap<String, WakeWatch>>,
+    workspace_id: &'a str,
+    watch: WakeWatch,
+}
+
+impl Drop for PutBack<'_> {
+    fn drop(&mut self) {
+        let watch = std::mem::take(&mut self.watch);
+        self.wakes.lock().unwrap_or_else(|p| p.into_inner()).insert(self.workspace_id.to_owned(), watch);
+    }
+}
+
 impl Missions {
     /// Whether every other agent started by `agent`'s `missions_start_agents`
     /// call has ended (none queued, starting, working or waiting). An agent
@@ -14,6 +34,66 @@ impl Missions {
         Ok(agents.iter().filter(|a| a.agent_id != agent.agent_id && siblings.contains(&a.agent_id)).all(|a| {
             !matches!(a.state, AgentState::Queued | AgentState::Starting | AgentState::Working | AgentState::Waiting)
         }))
+    }
+
+    /// 22 Dec 2026: the events a wake or a running turn takes now. A result that
+    /// was only news when its agent ended asks for a decision once nothing else
+    /// will bring it: another agent waits for this one's check, or the rest of
+    /// its call ended without a report of its own (stopped by the Coordinator,
+    /// deleted). Before, it waited for the 10-minute unverified reminder.
+    fn events_due(&self, project: &Project, mut pending: Vec<crate::model::InboxItem>) -> MissionsResult<Option<Vec<crate::model::InboxItem>>> {
+        use crate::model::{EventKind, Priority};
+        if !pending.iter().any(|i| i.priority() == Priority::Decide) {
+            for item in pending.iter_mut().filter(|i| i.event == Some(EventKind::AgentFinished)) {
+                if self.result_due(project, item)? {
+                    item.event = Some(EventKind::CallFinished);
+                }
+            }
+        }
+        Ok(wake_group(pending))
+    }
+
+    fn result_due(&self, project: &Project, item: &crate::model::InboxItem) -> MissionsResult<bool> {
+        let agent_id = item.kind.as_str();
+        let Some(agent) = self.store.agent(agent_id)?.filter(|a| a.state == AgentState::Idle) else { return Ok(false) };
+        let checks = self.store.agent_checks(&project.workspace_id, agent_id)?;
+        let open = matches!(crate::dimensions::verification_of(&checks, agent.requirement_rev).as_str(), "unverified" | "stale");
+        if !open && !crate::dependencies::check_outdated(&checks, agent.requirement_rev) {
+            return Ok(false);
+        }
+        if self.waited_for(project, agent_id)? {
+            return Ok(true);
+        }
+        if !open {
+            return Ok(false);
+        }
+        // A sibling that ended later and closed the call already asked for the
+        // decision: a result too long for that wake rides the next one.
+        Ok(self.call_finished(&agent)? && !self.call_told_after(&agent, item.id)?)
+    }
+
+    fn call_told_after(&self, agent: &Agent, event_id: i64) -> MissionsResult<bool> {
+        let Some(call) = self.store.call_of(&agent.agent_id)? else { return Ok(false) };
+        let siblings = self.store.agents_of_call(&agent.workspace_id, &call)?;
+        self.store.event_after(&agent.workspace_id, &siblings, crate::model::EventKind::CallFinished, event_id)
+    }
+
+    /// Whom the first event is from: the title and conversation the message
+    /// opens with, the same for a wake and for a running turn. `None`: an
+    /// agent that no longer exists.
+    fn heading(&self, project: &Project, first: &crate::model::InboxItem) -> MissionsResult<Option<(String, String)>> {
+        // n10 I3: the owner's Da/Nu on a proposed routine.
+        if first.kind == "routine_answer" {
+            return Ok(Some(("Scheduled task".into(), project.coordinator_conversation_id.clone())));
+        }
+        if crate::watch::is_notice(first) {
+            return Ok(crate::watch::heading_of(first));
+        }
+        if let Some(heading) = crate::questions::heading(first, &project.coordinator_conversation_id) {
+            return Ok(Some(heading));
+        }
+        let agent = crate::owner_actions::note_agent(first).unwrap_or(&first.kind);
+        Ok(self.store.agent(agent)?.map(|agent| (agent.title, agent.conversation_id)))
     }
 
     pub(crate) fn coordinator_busy(&self, project: &Project) -> bool {
@@ -56,10 +136,16 @@ impl Missions {
     }
 
     pub(super) fn deliver_coordinator_now(&self, project: &Project) -> MissionsResult<()> {
-        if project.lifecycle != Lifecycle::Active || project.coordinator_run_id.is_none() {
+        // F04: on pause the events wait; a resume sends them as one wake.
+        if project.lifecycle != Lifecycle::Active || project.coordinator_run_id.is_none() || self.paused(&project.workspace_id)? {
             return Ok(());
         }
+        // F04: resumed before the turn the pause stopped had ended.
+        self.let_go_of_coordinator_turn(project)?;
+        // Before the turn's end is settled: updates it received belong to it.
+        self.reconcile_groups(project)?;
         self.watch_wake(project)?;
+        self.owners_turn_failed(project)?;
         let ws = project.workspace_id.as_str();
         // n10 E1 (K8.9): a coordinator stopped by its plan's limit takes no
         // wake; the rows are written, the events wait, and the owner reads
@@ -99,18 +185,11 @@ impl Missions {
         }
         let pending = self.store.pending_inbox(ws, COORDINATOR)?;
         let pending = self.watch_gate(project, pending)?;
-        let Some(pending) = wake_group(pending) else { return Ok(()) };
-        // n10 I3: the owner's Da/Nu on a proposed routine.
-        let first = if pending[0].kind == "routine_answer" {
-            Some(("Scheduled task".into(), project.coordinator_conversation_id.clone()))
-        } else if crate::watch::is_notice(&pending[0]) {
-            crate::watch::heading_of(&pending[0])
-        } else if let Some(heading) = crate::questions::heading(&pending[0], &project.coordinator_conversation_id) {
-            Some(heading)
-        } else {
-            let agent = crate::owner_actions::note_agent(&pending[0]).unwrap_or(&pending[0].kind);
-            self.store.agent(agent)?.map(|agent| (agent.title, agent.conversation_id))
-        };
+        if self.only_given_back(project, &pending)? {
+            return Ok(());
+        }
+        let Some(pending) = self.events_due(project, pending)? else { return Ok(()) };
+        let first = self.heading(project, &pending[0])?;
         let Some((title, conversation_id)) = first else {
             self.store.mark_delivered(vec![pending[0].id], Some("orphan".into()))?;
             return Ok(());
@@ -128,6 +207,8 @@ impl Missions {
         let families = self.store.families_of_events(ws, &ids)?;
         let done = crate::tools::family_history(self, ws, &families)?;
         let prompt = if done.is_empty() { prompt } else { format!("{}\n\n{prompt}", text::earlier_attempt(&done)) };
+        let cut = self.store.watch_value(ws, CUT_BY_PAUSE)?.filter(|run| !run.is_empty()).is_some();
+        let prompt = if cut { format!("{}\n\n{prompt}", text::CUT_BY_PAUSE) } else { prompt };
         // n10 E1 (K8.8): after a long pause or a restart of the app, the wake
         // starts with the app's own summary of every agent.
         let prompt = match self.resume_summary(project, now)? {
@@ -147,7 +228,13 @@ impl Missions {
         let mut selected_project = project.clone();
         selected_project.settings.coordinator_target = self.ports.coordinator_wake_target(project)?;
         match self.store.prepare_wake(&selected_project, ids, start) {
-            Ok(batch) => self.send_wake(project, batch, false),
+            Ok(batch) => {
+                self.resumed.lock().unwrap_or_else(|p| p.into_inner()).insert(ws.to_owned());
+                if cut {
+                    self.store.set_watch_value(ws, CUT_BY_PAUSE, "")?;
+                }
+                self.send_wake(project, batch, false)
+            }
             Err(error) if error.code == "missions_wake_superseded" => Ok(()),
             Err(error) => Err(error),
         }
@@ -157,7 +244,8 @@ impl Missions {
     /// the waiting updates go into that turn, as an owner's message does (the
     /// CLI reads them at its next step), with the same grouping as a wake.
     /// A turn that does not take them leaves them for the next wake; a
-    /// delivery whose outcome is not known is never sent again.
+    /// delivery whose outcome is not known is asked about, never sent again
+    /// (`coordinator_steer`).
     pub(super) fn steer_coordinator(&self, project: &Project) -> MissionsResult<()> {
         let ws = project.workspace_id.as_str();
         let Some(run) = project.coordinator_run_id.clone() else { return Ok(()) };
@@ -175,33 +263,19 @@ impl Missions {
         // a message at its next step. Its first answer after the owner's
         // "Undo" said Undo was not pressed: it knew only the merge.
         let owner_choices = || {
-            let mut quiet: Vec<_> = pending.iter().filter(|i| i.event == Some(crate::model::EventKind::OwnerAction)).cloned().collect();
+            let now_too = |i: &&crate::model::InboxItem| i.event == Some(crate::model::EventKind::OwnerAction) || crate::unverified::is_recall(i);
+            let mut quiet: Vec<_> = pending.iter().filter(now_too).cloned().collect();
             quiet.truncate(EVENTS_PER_WAKE);
             (!quiet.is_empty()).then_some(quiet)
         };
-        let Some(pending) = wake_group(pending.clone()).or_else(owner_choices) else { return Ok(()) };
-        let first = if crate::watch::is_notice(&pending[0]) {
-            crate::watch::heading_of(&pending[0])
-        } else if let Some(heading) = crate::questions::heading(&pending[0], &project.coordinator_conversation_id) {
-            Some(heading)
-        } else {
-            let agent = crate::owner_actions::note_agent(&pending[0]).unwrap_or(&pending[0].kind);
-            self.store.agent(agent)?.map(|agent| (agent.title, agent.conversation_id))
-        };
+        let Some(pending) = self.events_due(project, pending.clone())?.or_else(owner_choices) else { return Ok(()) };
+        let first = self.heading(project, &pending[0])?;
         let Some((title, conversation_id)) = first else { return Ok(()) };
         let sections: Vec<String> = pending.iter().map(crate::watch::section).collect();
         let trailer = crate::watch::trailer_for(&pending);
         let (message, delivered) = text::wake_prompt_for(&title, &conversation_id, &sections, trailer);
         let ids: Vec<i64> = pending[..delivered].iter().map(|i| i.id).collect();
-        let intent = hex(&format!("{ws}\0{run}\0{ids:?}"), 32);
-        match self.ports.steer_outcome(&run, &message, &intent, false) {
-            crate::steering::SteerOutcome::Refused => Ok(()),
-            crate::steering::SteerOutcome::Accepted | crate::steering::SteerOutcome::Unknown => {
-                self.store.mark_delivered(ids, Some(run))?;
-                self.ports.changed(project);
-                Ok(())
-            }
-        }
+        self.steer_group(project, &run, ids, message)
     }
 
     /// Starts a saved batch (or finds its run) and confirms only its events.
@@ -215,6 +289,8 @@ impl Missions {
         };
         let run = match found {
             Ok(Some(run)) => run,
+            // A pause pressed while this wake was prepared: its group stays saved.
+            Ok(None) if self.paused(&project.workspace_id)? => return Ok(()),
             Ok(None) => match self.ports.start_run(&batch.request.project_as_saved(project), &batch.request.run_start()) {
                 Ok(run) => run,
                 Err(error) => return self.wake_refused(&batch, refused_for_good(&error)),
@@ -280,23 +356,64 @@ impl Missions {
     /// The wake is followed by its own run id, so it is settled even when the
     /// owner's next turn has already taken the conversation.
     pub(super) fn watch_wake(&self, project: &Project) -> MissionsResult<()> {
-        let mut wakes = self.wakes.lock().unwrap_or_else(|p| p.into_inner());
-        if !wakes.contains_key(&project.workspace_id) {
+        // Taken out while the runtime is asked, under the project's lock: the
+        // map is every project's.
+        let taken = self.wakes.lock().unwrap_or_else(|p| p.into_inner()).remove(&project.workspace_id);
+        let watch = if let Some(watch) = taken { watch } else {
             // After the app restarts: pick up the last wake that took events
             // and was not settled as failed (RV1 N3, RV2 N1: from the batches,
             // not only from the run the project points at), if it took events.
-            let last = self.store.last_delivered_wake(&project.workspace_id)?.and_then(|b| b.run_id);
-            let run = match (last, project.coordinator_run_id.as_deref()) {
-                (Some(run), _) => run,
-                (None, Some(run)) if self.store.wake_batch_for_run(run)?.is_none() => run.to_owned(),
-                _ => return Ok(()),
-            };
+            // A turn with no wake batch is the owner's own, never a wake to
+            // stop: see `owners_turn_failed`.
+            let Some(run) = self.store.last_delivered_wake(&project.workspace_id)?.and_then(|b| b.run_id) else { return Ok(()) };
             if self.store.delivered_by(&run)?.is_empty() {
                 return Ok(());
             }
-            wakes.insert(project.workspace_id.clone(), WakeWatch { run, ..WakeWatch::default() });
+            WakeWatch { run, ..WakeWatch::default() }
+        };
+        let mut kept = PutBack { wakes: &self.wakes, workspace_id: &project.workspace_id, watch };
+        self.watch_wake_run(project, &mut kept.watch)
+    }
+
+    /// 23 Dec 2026: updates that went into a turn the owner started
+    /// (`steer_coordinator`) had nobody looking after them: when that turn
+    /// failed, the coordinator never heard them. They go back in the queue,
+    /// once: the events leave the run. No card, and no wake of their own
+    /// (`only_given_back`): a wake now would fail as the turn did. The turn
+    /// itself is the owner's: nothing here stops it.
+    fn owners_turn_failed(&self, project: &Project) -> MissionsResult<()> {
+        let Some(run) = project.coordinator_run_id.as_deref() else { return Ok(()) };
+        let Some(seen) = self.ports.observe(run).filter(|seen| matches!(seen.phase, Phase::Failed | Phase::Interrupted)) else { return Ok(()) };
+        // The owner's own words stay with an interrupted turn (`keep_told`).
+        let lost = |i: &crate::model::InboxItem| seen.phase == Phase::Failed || i.event != Some(crate::model::EventKind::OwnerWrote);
+        // A turn that answered has read them.
+        if !seen.answer.trim().is_empty() || self.store.wake_batch_for_run(run)?.is_some() {
+            return Ok(());
         }
-        let watch = wakes.get_mut(&project.workspace_id).expect("inserted above");
+        let Some(last) = self.store.delivered_by(run)?.iter().filter(|i| lost(i)).map(|i| i.id).max() else { return Ok(()) };
+        // Written first: a crash in between only does both again.
+        self.store.set_watch_value(&project.workspace_id, GIVEN_BACK_KEY, &format!("{run} {last}"))?;
+        self.store.requeue(run, seen.phase == Phase::Interrupted)?;
+        Ok(())
+    }
+
+    /// Whether nothing waits but what the owner's failed turn gave back, and
+    /// that turn is still the Coordinator's last: the owner's next turn takes
+    /// it (`steer_coordinator`), or the next wake something new starts.
+    fn only_given_back(&self, project: &Project, pending: &[crate::model::InboxItem]) -> MissionsResult<bool> {
+        let Some(run) = project.coordinator_run_id.as_deref() else { return Ok(false) };
+        let given = self.store.watch_value(&project.workspace_id, GIVEN_BACK_KEY)?;
+        let last = given.as_deref().and_then(|v| v.split_once(' ')).filter(|(of, _)| *of == run).and_then(|(_, id)| id.parse::<i64>().ok());
+        Ok(last.is_some_and(|last| pending.iter().all(|i| i.id <= last)))
+    }
+
+    /// The owner asked for the Coordinator now (Try again, Restart): what a
+    /// failed turn gave back waits no more.
+    pub(super) fn let_given_back_wake(&self, workspace_id: &str) -> MissionsResult<()> {
+        self.store.set_watch_value(workspace_id, GIVEN_BACK_KEY, "")
+    }
+
+    fn watch_wake_run(&self, project: &Project, watch: &mut WakeWatch) -> MissionsResult<()> {
         if watch.run.is_empty() {
             return Ok(());
         }
@@ -347,11 +464,18 @@ impl Missions {
         Ok(())
     }
 
-    fn settle_wake(&self, project: &Project, run: &str, seen: &Observation, stop: Option<&WakeStop>, now: i64) -> MissionsResult<bool> {
+    pub(super) fn settle_wake(&self, project: &Project, run: &str, seen: &Observation, stop: Option<&WakeStop>, now: i64) -> MissionsResult<bool> {
         let ws = project.workspace_id.as_str();
         match seen.phase {
             Phase::Running | Phase::Waiting | Phase::QuotaPaused => return Ok(false),
             Phase::Cancelled if stop.is_none() => {}
+            // F04: the pause cut the answer, begun or not: nobody can say what of it was done,
+            // so the same updates come back once the project goes on.
+            phase if phase != Phase::Finished && matches!(stop, Some(WakeStop::Pause)) => {
+                self.store.set_watch_value(ws, CUT_BY_PAUSE, run)?;
+                self.store.requeue(run, true)?;
+                self.store.close_wake_of_run(run, crate::wake_batches::WakeBatchState::Failed)?;
+            }
             _ if seen.phase == Phase::Finished || !seen.answer.trim().is_empty() => {
                 let mut counters = self.store.watch_snapshot(ws)?;
                 if counters.wake_failures != 0 || counters.next_wake_at_ms.is_some() {
@@ -443,11 +567,13 @@ impl Missions {
         let agents = self.store.agents(ws)?;
         let records = self.store.usage(ws)?;
         let new_tokens = crate::usage::view_running(project, &agents, &records, &[], &[])["newTokens"].as_u64();
+        let shown = self.agents_shown(agents.clone());
         let rows: Vec<crate::board::BoardAgent> = agents
             .iter()
-            .map(|agent| crate::board::BoardAgent {
+            .zip(&shown)
+            .map(|(agent, shown)| crate::board::BoardAgent {
                 title: agent.title.clone(),
-                group: crate::views::owner_status(project, agent).0,
+                group: crate::views::owner_status(project, shown).0,
                 quiet_ms: (agent.state == AgentState::Working).then_some(agent.last_activity_at_ms).flatten().map(|at| (now - at).max(0)),
             })
             .collect();
@@ -456,7 +582,8 @@ impl Missions {
 
     pub(super) fn resume_summary(&self, project: &Project, now: i64) -> MissionsResult<Option<String>> {
         let ws = project.workspace_id.as_str();
-        let first = self.resumed.lock().unwrap_or_else(|p| p.into_inner()).insert(ws.to_owned());
+        // Taken once a wake that carries it is saved (`deliver_coordinator_now`).
+        let first = !self.resumed.lock().unwrap_or_else(|p| p.into_inner()).contains(ws);
         let worked = self.store.last_coordinator_activity(ws)?;
         let last = worked.into_iter().chain(self.ports.owner_message(project).and_then(|o| o.at_ms)).max();
         // A restart counts only for a coordinator the app woke or saw work

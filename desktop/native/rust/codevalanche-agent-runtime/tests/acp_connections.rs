@@ -7,6 +7,10 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+#[cfg(unix)]
+#[path = "support/child_witness.rs"]
+mod child_witness;
+
 fn vectors() -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../../tests/fixtures/fn3-agent-runtime/acp-connections-node.json");
@@ -196,4 +200,22 @@ fn a_session_record_is_written_and_read_back_with_its_binding() {
         session::prepare(&root, &scope).err(),
         Some("dedicated_native_session_record_invalid")
     );
+}
+
+/// V16: whatever agent the person connects, its process holds none of the
+/// app's own; Antigravity, Cursor, Grok and Kimi run on their own sign-in.
+#[test]
+#[cfg(unix)]
+fn a_connected_agents_process_holds_nothing_of_the_apps_own() {
+    let env = child_witness::inside_the_app(&source());
+    let home = Path::new("/nonexistent/home");
+    let none = Vec::<String>::new();
+    for agent in ["cursor", "grok-build", "pi", "muse", "kimi-code", "opencode", "antigravity"] {
+        let child = environment::dedicated_environment(agent, home, &env, Some("openai")).unwrap();
+        assert_eq!(child_witness::reached(&child, &[]), none, "{agent}");
+    }
+    let person = BTreeMap::from([("THEIR_OWN_TOKEN".to_owned(), "set in the connection".to_owned())]);
+    let child = environment::acp_environment(&env, home, &person, false).unwrap();
+    assert_eq!(child_witness::reached(&child, &[]), none, "an agent added by hand");
+    assert!(child.contains_key("THEIR_OWN_TOKEN"), "what the connection sets is handed on");
 }

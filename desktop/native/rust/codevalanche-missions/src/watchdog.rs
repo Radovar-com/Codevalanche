@@ -177,19 +177,25 @@ impl Missions {
         if agent.waiting_reason.as_deref() != Some("approval") {
             return Ok(());
         }
-        let post_id = format!("{UNANSWERED_POST}:{}:{run_id}", agent.agent_id);
-        if self.store.has_post(&post_id)? {
-            return Ok(());
+        // One turn may ask several times, or for several at once: each request is
+        // told once. A request that cannot be read is told without its id.
+        let mut cards = self.ports.pending_requests(project, agent).unwrap_or_default();
+        if cards.is_empty() {
+            cards.push(serde_json::Value::Null);
         }
-        // f26: a helper's question goes to the coordinator at once, which may
-        // answer it itself; an approval still waits for the owner first.
-        let question = self.ports.pending_request(project, agent).is_some_and(|card| crate::answers::is_question(&card));
-        if waited < if question { 0 } else { UNANSWERED_WAKE_MS } {
-            return Ok(());
+        for card in &cards {
+            let request = card["approvalId"].as_str().or(card["requestId"].as_str());
+            let post_id = format!("{UNANSWERED_POST}:{}:{run_id}{}", agent.agent_id, request.map(|r| format!(":{r}")).unwrap_or_default());
+            // f26: a helper's question goes to the coordinator at once, which may
+            // answer it itself; an approval still waits for the owner first.
+            let wait = if crate::answers::is_question(card) { 0 } else { UNANSWERED_WAKE_MS };
+            if waited < wait || self.store.has_post(&post_id)? {
+                continue;
+            }
+            let wrap = |source: &str, content: &str| self.ports.wrap_untrusted(source, content);
+            let section = text::wake_section(agent, Some(Code::AgentWaiting), None, project.device_only(), &wrap);
+            self.store.record_post_with_wake(&post_id, &project.workspace_id, &agent.agent_id, Some(run_id), UNANSWERED_POST, "", Some((section, crate::model::EventKind::QuestionUnanswered)))?;
         }
-        let wrap = |source: &str, content: &str| self.ports.wrap_untrusted(source, content);
-        let section = text::wake_section(agent, Some(Code::AgentWaiting), None, project.device_only(), &wrap);
-        self.store.record_post_with_wake(&post_id, &project.workspace_id, &agent.agent_id, Some(run_id), UNANSWERED_POST, "", Some((section, crate::model::EventKind::QuestionUnanswered)))?;
         Ok(())
     }
 
@@ -201,13 +207,14 @@ impl Missions {
         if agent.state != AgentState::Waiting || agent.waiting_reason.as_deref() != Some("approval") {
             return Ok(());
         }
-        if !self.store.has_post(&format!("{UNANSWERED_POST}:{}:{run_id}", agent.agent_id))? {
-            return Ok(());
-        }
-        let post_id = format!("{ANSWERED_POST}:{}:{run_id}", agent.agent_id);
-        if self.store.has_post(&post_id)? {
-            return Ok(());
-        }
+        // The requests of this turn told and not yet said to be answered: it works
+        // again only once all of them are, which is said once.
+        let prefix = format!("{UNANSWERED_POST}:{}:{run_id}", agent.agent_id);
+        let posts = self.store.posts(&project.workspace_id)?;
+        let open: Vec<String> = posts.iter().rev().filter(|p| p.3 == UNANSWERED_POST && p.2.as_deref() == Some(run_id)).filter_map(|p| {
+            let post_id = format!("{ANSWERED_POST}:{}:{run_id}{}", agent.agent_id, p.0.strip_prefix(&prefix)?);
+            (!posts.iter().any(|q| q.0 == post_id)).then_some(post_id)
+        }).collect();
         let section = format!(
             "Agent \"{}\" (id {}, {}; name it to the owner as {}): the owner answered the request it was waiting on; it works again.",
             text::row_title(&agent.title),
@@ -215,7 +222,10 @@ impl Missions {
             text::link(&agent.conversation_id),
             text::mention(&agent.title, &agent.conversation_id)
         );
-        self.store.record_post_with_wake(&post_id, &project.workspace_id, &agent.agent_id, Some(run_id), ANSWERED_POST, "", Some((section, crate::model::EventKind::QuestionAnswered)))?;
+        let mut wake = Some((section, crate::model::EventKind::QuestionAnswered));
+        for post_id in &open {
+            self.store.record_post_with_wake(post_id, &project.workspace_id, &agent.agent_id, Some(run_id), ANSWERED_POST, "", wake.take())?;
+        }
         Ok(())
     }
 

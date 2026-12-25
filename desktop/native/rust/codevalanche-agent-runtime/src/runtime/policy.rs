@@ -489,7 +489,7 @@ pub(crate) fn provider_context_for_run(
 
 pub fn context_failure(state: &Value, tool: &Value, context: &Value) -> Value {
     if delete_scope_refusal(state, tool) {
-        return json!({"ok":false,"error":{"code":"terminal_command_blocked","message":"terminal_command_blocked"}});
+        return json!({"ok":false,"error":{"code":"terminal_command_blocked","message":codevalanche_agent_process::codex_delete_guard::REASON}});
     }
     let cap = text(&tool["capabilityId"]);
     if !matches!(

@@ -80,7 +80,7 @@ pub(super) fn open_store(ctx: &ProjectsContext, id: &str) -> ProjectsResult<Opti
     }
     let root = storage_root(&workspace, id, false)?;
     if let Some(existing) = &root {
-        if !ignored(existing)? || super::deletion::pending(existing)?.is_some() || super::boards::pending(existing)? {
+        if !ignored(existing)? || super::deletion::pending(existing).map_or(true, |page| page.is_some()) || super::boards::pending(existing) {
             // Upgrade valid stores on first open, even if nobody publishes another version.
             let _mutation = crate::files::mutation_lock();
             scope(ctx, id, "workspace.read")?;
@@ -89,16 +89,12 @@ pub(super) fn open_store(ctx: &ProjectsContext, id: &str) -> ProjectsResult<Opti
             let reopened = storage_root(&workspace, id, false)?;
             if let Some(owned) = &reopened {
                 ensure_ignore(owned)?;
-                if super::boards::pending(owned)? {
-                    store::repair(owned, id)?;
-                    super::boards::repair(owned, id)?;
+                // Whatever keeps an interrupted operation from being finished now, existing pages must remain
+                // browsable. A newer app's stays its own; the next save reports the other reasons.
+                if super::boards::pending(owned) {
+                    let _ = super::journal::saves(owned, id);
                 }
-                if let Err(e) = super::deletion::resume(owned, id) {
-                    // A newer app owns its pending operation. Existing pages must remain browsable.
-                    if e.code != "page_kind_unsupported" {
-                        return Err(e);
-                    }
-                }
+                let _ = super::journal::deletion(owned, id);
             }
             lease.finish()?;
             return Ok(reopened);

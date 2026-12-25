@@ -64,11 +64,11 @@ pub fn list(ctx: &ProjectsContext, project: &str) -> ProjectsResult<Vec<Value>> 
                 }
                 result.push(summary);
             }
-            Err(e) if e.status == 404 => (),
-            Err(e) => return Err(e),
+            // One damaged page must not hide the others, nor vanish without a word. Its file stays as it is.
+            Err(_) => result.extend(store::damaged(&root, id)),
         }
     }
-    result.sort_by(|a, b| b["createdAt"].as_str().cmp(&a["createdAt"].as_str()));
+    result.sort_by(|a, b| b["updatedAt"].as_str().cmp(&a["updatedAt"].as_str()));
     Ok(result)
 }
 
@@ -126,8 +126,7 @@ pub(super) fn mutate_existing<T>(
     let lease = DirectoryLease::workspace_at(ctx, &workspace)?;
     scope(ctx, project, authority)?;
     let root = storage_root(&workspace, project, true)?.ok_or_else(missing)?;
-    store::repair(&root, project)?;
-    super::boards::repair(&root, project)?;
+    super::journal::saves(&root, project)?;
     let result = action(&root)?;
     lease.finish()?;
     Ok(Some(result))

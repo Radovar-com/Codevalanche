@@ -341,10 +341,39 @@ fn the_followed_run_shows_the_answer_and_cards_without_folders() {
     assert_eq!(view["approval"], json!({ "approvalId": "ap_1", "allowAlways": true, "title": "Run tests", "command": "npm test" }));
     assert_eq!(view["question"], json!({ "requestId": "q_1", "questions": [{ "id": "q", "prompt": "Which?", "multiSelect": false, "allowOther": true, "options": [{ "id": "a", "label": "A" }] }] }));
     assert!(validate_response("remotePcs.followRun", &view).is_ok(), "{view}");
+    // A question without words says so, so the window can write it in the person's language.
+    follow.question = Some(json!({
+        "requestId": "q_2",
+        "questions": [{ "id": "q", "prompt": "", "promptCode": "unworded", "multiSelect": false, "allowOther": true, "options": [] }],
+    }));
+    let unworded = follow_view(&follow);
+    assert_eq!(unworded["question"]["questions"][0]["promptCode"], json!("unworded"));
+    assert!(validate_response("remotePcs.followRun", &unworded).is_ok(), "{unworded}");
     follow.ended = Some(RunEnd::Cancelled);
     follow.approval = None;
     follow.question = None;
     let ended = follow_view(&follow);
     assert_eq!(ended["ended"], json!("cancelled"));
     assert!(validate_response("remotePcs.followRun", &ended).is_ok());
+}
+
+#[test]
+fn the_command_to_allow_reaches_the_card_whole() {
+    let command = format!("echo {} && rm -rf build", "a".repeat(9_000));
+    let mut follow = RunFollow::new("run_1");
+    follow.approval = Some(json!({ "approvalId": "ap_1", "nativeRequest": { "commandPreview": command } }));
+    let view = follow_view(&follow);
+    assert_eq!(view["approval"]["command"].as_str().map(str::len), Some(command.len()));
+    assert!(view["approval"]["command"].as_str().unwrap().ends_with("rm -rf build"));
+    assert!(validate_response("remotePcs.followRun", &view).is_ok());
+}
+
+#[test]
+fn a_list_that_cannot_be_read_is_an_error_not_an_empty_list() {
+    let (root, authority) = authority(true);
+    // A folder where the list file belongs: it cannot be read.
+    std::fs::create_dir_all(root.path().join("remote-pcs").join("pcs.json")).unwrap();
+    let answer = dispatch(&Shim(&authority), "remotePcs.list", &Value::Null);
+    assert_eq!(answer, json!({ "ok": false, "error": "host_authority_unavailable" }));
+    assert!(validate_response("remotePcs.list", &answer).is_ok());
 }

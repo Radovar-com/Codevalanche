@@ -398,8 +398,10 @@ fn activity_touch_compares_raw_legacy_order_as_utf16_without_overwriting_it() {
 
 /// Schema gate (INVENTAR §12.5): a row with every key the TS schema declares
 /// (`fn4-summary-schema-gate-oracle.mjs`) is read and rewritten by the native
-/// ledger exactly as the TS ledger writes it: same keys, shape order, an
-/// undeclared key stripped. `coordinatorIntent` was dropped here before.
+/// ledger exactly as the TS ledger writes it: same keys, shape order.
+/// `coordinatorIntent` was dropped here before. A key the schema does not
+/// declare is the one difference: TS strips it, the native ledger writes it back
+/// unchanged after the known ones, so an older app loses nothing a newer one wrote.
 #[test]
 fn every_ts_schema_key_round_trips_through_a_native_rewrite() {
     let (_temp, ctx, wid) = setup();
@@ -474,13 +476,16 @@ fn every_ts_schema_key_round_trips_through_a_native_rewrite() {
         conversations::raw_get(&reopened, &wid, "cwc_schema_gate")
             .unwrap()
             .unwrap(),
-        expected["raw"].as_str().unwrap(),
+        format!("{},\"notInSchema\":{{\"kept\":false}}}}", expected["raw"].as_str().unwrap().strip_suffix('}').unwrap()),
         "Native read differs from the TS schema parse"
     );
     // Any native write rewrites every row of the ledger.
     let other = conversations::create_raw(&ctx, &wid, r#"{"title":"Other"}"#).unwrap();
+    let written = document(&ctx, &wid);
+    let undeclared = ",\n      \"notInSchema\": {\"kept\":false}";
+    assert_eq!(written.matches(undeclared).count(), 1, "the undeclared key is written back once: {written}");
     assert_eq!(
-        document(&ctx, &wid),
+        written.replace(undeclared, ""),
         gate(&[other])["document"].as_str().unwrap(),
         "Native rewrite differs from the TS ledger bytes"
     );

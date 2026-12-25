@@ -14,7 +14,7 @@ pub trait ConversationOwner: Send + Sync {
     fn assert_not_purged(&self, ctx: &ProjectsContext, manifest: &Value, id: &str) -> ProjectsResult<()>;
 }
 pub struct DraftConversationRequest {
-    pub idempotency_key:String,pub title:String,pub model_id:String,
+    pub idempotency_key:String,pub title:String,pub model_id:Option<String>,
     pub reasoning_effort:Option<String>,pub permission_value:Option<String>,
 }
 /// FN4 primitive used by the native queue driver, outside request JSON.
@@ -25,6 +25,8 @@ pub trait BrowserOwner: Send + Sync {
     fn wait_commands(&self, ctx: &ProjectsContext, manifest: &Value, client: &str, wait_ms: u64, cancelled: &AtomicBool) -> ProjectsResult<Option<Vec<Value>>>;
     fn register(&self, ctx: &ProjectsContext, manifest: &Value, client: &str, screenshots: bool) -> ProjectsResult<()>;
     fn unregister(&self, ctx: &ProjectsContext, manifest: &Value, client: &str) -> ProjectsResult<()>;
+    /// The person took over (`held`) or gave back a tab; false for a client that is not this project's.
+    fn hold(&self, ctx: &ProjectsContext, manifest: &Value, client: &str, tab: &str, held: bool) -> ProjectsResult<bool>;
     fn begin(&self, ctx: &ProjectsContext, manifest: &Value, client: &str, command: &str) -> ProjectsResult<bool>;
     fn complete(&self, ctx: &ProjectsContext, manifest: &Value, client: &str, command: &str, result: &Value) -> ProjectsResult<bool>;
 }
@@ -53,12 +55,30 @@ pub trait HarnessTurnOwner: Send + Sync {
 /// Held across the owner observation and journal recovery.
 pub trait TurnRecoveryGuard: Send {
     /// True only for an actual physical process-death observation.
-    fn owner_is_dead(&self, pid:u32) -> ProjectsResult<bool>;
+    fn owner_is_dead(&self, store:&codevalanche_fs_journal::turn::TurnStore, turn:&codevalanche_fs_journal::turn::TurnRecord) -> ProjectsResult<bool>;
 }
 pub trait TurnMutationOwner: Send + Sync {
     /// Only for a known run in this project that could not take its own snapshot.
     fn undo_blocked_by_overlap(&self, _ctx: &ProjectsContext, _manifest: &Value, _run_id: &str) -> ProjectsResult<bool> {
         Ok(false)
+    }
+    /// Whether work nobody waits for may use the disk now: the app has started and no agent works.
+    fn quiet(&self) -> bool {
+        true
+    }
+    /// Whether the run changed files by a command that nothing here can put back. `lost`: its
+    /// snapshot was begun and could not be finished.
+    fn commands_without_undo(&self, _ctx: &ProjectsContext, _manifest: &Value, _run_id: &str, _lost: bool) -> ProjectsResult<bool> {
+        Ok(false)
+    }
+    /// Why nothing here can put back what the run may have changed: `copy_late`, `copy_none`, or
+    /// `lost` when its snapshot was begun and could not be finished.
+    fn undo_unavailable(&self, _ctx: &ProjectsContext, _manifest: &Value, _run_id: &str, _lost: bool) -> ProjectsResult<Option<&'static str>> {
+        Ok(None)
+    }
+    /// Whether the run did nothing but answer in words, by its own journal.
+    fn spoke_only(&self, _manifest: &Value, _run_id: &str) -> bool {
+        false
     }
     /// The recorded checkout for a native worker run, never a request path.
     fn snapshot_checkout(&self, _ctx: &ProjectsContext, _manifest: &Value, _run_id: &str) -> ProjectsResult<Option<std::path::PathBuf>> {
@@ -88,11 +108,25 @@ pub trait QueueRunOwner: Send + Sync {
     /// Must match the prepared native journal's committed run.started payload.
     fn verify_start_binding(&self, scope: &Scope<'_>, row: &Value, run_id: &str, kind: &str) -> ProjectsResult<bool>;
     fn wake(&self, scope: &Scope<'_>);
+    /// Resolve a timer or monitor against its conversation. No authoritative
+    /// answer means no delivery or claim.
+    fn current_wake_template(&self, _: &Scope<'_>, _: &Value) -> Option<Value> {
+        None
+    }
     /// #184: the conversation is deleted or purged, so a claim on it is
     /// refused (`conversation_deleted`). Only the production owner can see
     /// FN4's index and tombstones; the rest answer "not deleted".
     fn conversation_deleted(&self, _: &Scope<'_>) -> ProjectsResult<bool> {
         Ok(false)
+    }
+    /// F04: whether a turn nobody asked for now (`queue::automatic`) has to
+    /// wait here: the project is paused, or its owner stopped this agent.
+    fn holds_automatic(&self, _: &Scope<'_>) -> bool {
+        false
+    }
+    /// Whether such a wait was seen here and is over. Answers `true` once.
+    fn take_ended_hold(&self, _: &Scope<'_>) -> bool {
+        false
     }
 }
 pub struct WorkspaceServices {

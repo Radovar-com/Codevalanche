@@ -15,7 +15,7 @@ fn oracle(request: Value) -> Value {
 
 fn node(script: &str, request: &Value) -> Value {
     let mut child =
-        Command::new(root().join("scratchpad/fn4a-tools/node-v24.18.1-win-x64/node.exe"))
+        Command::new(root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"))
             .arg(script)
             .current_dir(root())
             .stdin(Stdio::piped())

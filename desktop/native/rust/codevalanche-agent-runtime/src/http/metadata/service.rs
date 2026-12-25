@@ -10,6 +10,9 @@ use crate::{
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, sync::atomic::Ordering};
 
+/// The wire sentence of `attachment_not_found`, shared with the restored-attachment check.
+pub(super) const ATTACHMENT_NOT_FOUND: &str = "Chat attachment was not found.";
+
 pub struct MetadataResponse {
     pub status: u16,
     pub headers: BTreeMap<String, String>,
@@ -126,7 +129,7 @@ pub fn handle_attachment(
             {
                 return MetadataResponse::json(
                     404,
-                    json!({"ok":false,"code":"attachment_not_found","error":"Chat attachment was not found."}),
+                    json!({"ok":false,"code":"attachment_not_found","error":ATTACHMENT_NOT_FOUND}),
                 )
             }
             Err(_) => {

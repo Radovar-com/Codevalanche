@@ -90,6 +90,7 @@ export function describeAiConnectionPage(entry: CodevalancheConfiguredConnection
   const copy = reason === null ? null : EMPTY[reason]
   const empty = reason && copy ? { reason, title: copy.title, body: copy.body, action: way ? { ...way, label: { key: copy.label } } : null } : null
   const broken = vector.probe.state === "failed" || vector.install.state === "failed"
+    || find("reconnect")?.providerDisabled === true
   // Signing in re-enables a subscription. Adding or replacing a key leaves
   // the run policy alone, so keep its existing Enable action in the header.
   const primaries = (vector.mutationState !== "idle" ? [find("retry"), find("discard")]

@@ -7,6 +7,8 @@
  * Never targets the repository's default branch for pushing or PR creation.
  */
 
+import { truncateCodevalancheText } from "../../../lib/codevalanche/text/codevalancheTextBoundary.ts"
+
 export type PullRequestFormGitContext = {
   readonly currentBranch: string | null
   readonly defaultBranch: string | null
@@ -45,16 +47,16 @@ export function buildFallbackCommitMessage(input: {
 }): string {
   const title = input.conversationTitle?.trim()
   if (title && title.length >= 4) {
-    return title.slice(0, 72)
+    return truncateCodevalancheText(title, 72)
   }
   const files = input.changedPaths
     .map((p) => p.trim())
     .filter(Boolean)
     .map((p) => p.split(/[\\/]/).at(-1) || p)
   if (files.length === 0) return "Update workspace changes"
-  if (files.length === 1) return `Update ${files[0]}`.slice(0, 72)
-  if (files.length === 2) return `Update ${files[0]} and ${files[1]}`.slice(0, 72)
-  return `Update ${files[0]} and ${files.length - 1} more files`.slice(0, 72)
+  if (files.length === 1) return truncateCodevalancheText(`Update ${files[0]}`, 72)
+  if (files.length === 2) return truncateCodevalancheText(`Update ${files[0]} and ${files[1]}`, 72)
+  return truncateCodevalancheText(`Update ${files[0]} and ${files.length - 1} more files`, 72)
 }
 
 export function buildFallbackPullRequestBody(input: {
@@ -99,11 +101,12 @@ export function buildShortPullRequestFormDefaults(
   const branchMode: "create" | "attach" = isOnDefaultBranch ? "create" : "attach"
   const branchName = isOnDefaultBranch ? createdBranch : currentBranch
 
-  const title = (
+  const title = truncateCodevalancheText(
     input.generatedTitle?.trim()
     || input.lastCommitSubject?.trim()
-    || commitSubject
-  ).slice(0, 256)
+    || commitSubject,
+    256,
+  )
 
   const body = (
     input.generatedBody?.trim()

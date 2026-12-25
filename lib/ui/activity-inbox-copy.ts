@@ -5,7 +5,7 @@ import {
   type CodevalancheActivityInboxModuleGroup,
   type CodevalancheActivityInboxModuleId,
 } from "./activity-inbox-preferences.ts"
-import { asCodevalancheSettingsTranslationKey as settingsKey } from "../localization/codevalancheSettingsLocaleKeys.ts"
+import { asCodevalancheSettingsTranslationKey as settingsKey } from "../localization/codevalancheSettingsTranslationKey.ts"
 import { translateCodevalancheSettings as settingsT } from "../localization/codevalancheSettingsLocalization.ts"
 
 export type CodevalancheActivityInboxModuleCopy = {

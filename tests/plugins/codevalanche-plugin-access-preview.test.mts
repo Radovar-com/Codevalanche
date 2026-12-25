@@ -144,7 +144,7 @@ test("marketplace install opens access details first, cancellation cannot approv
 test("each supported locale names unknown access and both update directions", async () => {
   const { CODEVALANCHE_UI_LOCALE_TAGS } = await import("../../lib/localization/codevalancheLocaleCatalog.ts")
   const { pluginAccessCopy } = await import("../../lib/localization/codevalanchePluginAccessCopy.ts")
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 17)
+  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
   const updates = new Set<string>()
   for (const tag of CODEVALANCHE_UI_LOCALE_TAGS) {
     const labels = pluginAccessCopy(tag)

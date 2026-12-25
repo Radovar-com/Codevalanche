@@ -9,7 +9,7 @@
  * where that copy comes back: a user message with the same words, recorded no
  * earlier than the draft was last typed, means the words were sent.
  */
-export type AgentChatSentEntry = { kind: string; body: string; createdAt: string }
+export type AgentChatSentEntry = { kind: string; body: string; createdAt: string; attachments?: readonly { id: string }[] }
 
 /** One second of slack: the draft time is the renderer's clock, the message time the server's, on one machine. */
 const CLOCK_SLACK_MS = 1_000
@@ -27,4 +27,17 @@ export function isDurableDraftAlreadySent(input: {
     const sentAtMs = Date.parse(entry.createdAt)
     return Number.isFinite(sentAtMs) && sentAtMs >= typedAtMs - CLOCK_SLACK_MS
   })
+}
+
+/** The files of a saved draft that no message has taken since the draft was last saved. */
+export function keepUnsentDraftFiles<File extends { id: string | null }>(input: {
+  files: readonly File[]
+  updatedAt: string
+  entries: readonly AgentChatSentEntry[] | null | undefined
+}): File[] {
+  const savedAtMs = Date.parse(input.updatedAt)
+  const sent = new Set((input.entries ?? [])
+    .filter((entry) => entry.kind === "user" && !(Date.parse(entry.createdAt) < savedAtMs - CLOCK_SLACK_MS))
+    .flatMap((entry) => entry.attachments?.map((file) => file.id) ?? []))
+  return input.files.filter((file) => !file.id || !sent.has(file.id))
 }

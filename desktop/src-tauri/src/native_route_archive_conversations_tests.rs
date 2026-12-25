@@ -14,17 +14,14 @@ fn collator(locale: &str) -> Value {
 }
 
 #[test]
-fn collation_outside_the_subset_relays() {
-    let en = collator("en-US");
-    assert_eq!(collation(r#"["b","é"]"#, &en).err(), Some("icu_out_of_subset"));
-    assert_eq!(collation(r#"["b","\ud800"]"#, &en).err(), Some("icu_out_of_subset"));
-    for locale in ["da", "tr", "cs", "lt"] {
-        assert_eq!(collation(r#"["b","a"]"#, &collator(locale)).err(), Some("icu_out_of_subset"));
-    }
-    assert_eq!(collation(r#"["b","a"]"#, &Value::Null).err(), Some("icu_out_of_subset"));
-    // One value or none needs no comparison, whatever the collator.
-    assert_eq!(collation(r#"["é"]"#, &Value::Null).unwrap(), json!([["é", 0]]));
-    assert_eq!(collation("[]", &Value::Null).unwrap(), json!([]));
+fn collation_ranks_every_value_the_scan_can_hand_over() {
+    assert_eq!(collation(r#"["b","B","a","b"]"#).unwrap(), json!([["a", 0], ["b", 1], ["b", 1], ["B", 2]]));
+    // One accented value leaves the order of the others alone.
+    assert_eq!(collation(r#"["é","B","b","a"]"#).unwrap(), json!([["a", 0], ["b", 1], ["B", 2], ["é", 3]]));
+    assert_eq!(collation(r#"["é"]"#).unwrap(), json!([["é", 0]]));
+    assert_eq!(collation("[]").unwrap(), json!([]));
+    // Not text at all: no rank to give.
+    assert_eq!(collation(r#"["b","\ud800"]"#).err(), Some("icu_out_of_subset"));
 }
 
 #[test]
@@ -57,7 +54,7 @@ impl Scratch {
     }
     fn profile(&self, locale: &str) -> Value {
         json!({"protocolVersion": 1,
-            "runtime": {"node": icu_subset::NODE_VERSION, "icu": icu_subset::ICU_VERSION,
+            "runtime": {"node": icu_subset::ICU_NODE, "icu": icu_subset::ICU_VERSION,
                 "cldr": icu_subset::CLDR_VERSION, "unicode": icu_subset::UNICODE_VERSION},
             "collator": collator(locale),
             "kernelHostPath": std::env::current_exe().unwrap().to_str().unwrap()})
@@ -73,6 +70,56 @@ fn body(answer: Result<ExtensionResponse, &'static str>) -> (u16, String) {
     let answer = answer.unwrap();
     assert_eq!(answer.headers, vec![("content-type".to_owned(), "application/json".to_owned())]);
     (answer.status, String::from_utf8(answer.body).unwrap())
+}
+
+/// Windows region names a user can have; the last one is no known region.
+const REGIONS: [&str; 9] = ["ro-RO", "de-DE", "fr-FR", "en-GB", "tr-TR", "ar-SA", "ja-JP", "en-US", "xx-YY"];
+
+/// The collator the live state publishes for a region (`Sources::collator`).
+fn published_collator(region: &str) -> Value {
+    if icu_subset::COLLATION_LOCALES.contains(&region) { collator(region) } else { Value::Null }
+}
+
+/// The shell is the only owner of this list. The Windows region must never
+/// decide whether archived conversations can be seen and restored.
+#[test]
+fn archived_conversations_are_listed_newest_first_on_every_region() {
+    let scratch = Scratch::new("regions");
+    let row = scratch.row();
+    let creator = scratch.0.join("workspaces/local-dev/w/.creator");
+    fs::create_dir_all(&creator).unwrap();
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/archive-identity/w/.creator");
+    for name in ["workspace.json", "archive-deletions.json"] {
+        fs::copy(fixture.join(name), creator.join(name)).unwrap();
+    }
+    let mut ledger: Value = serde_json::from_slice(&fs::read(fixture.join("conversations.json")).unwrap()).unwrap();
+    ledger["conversations"][0]["title"] = json!("Factură și chitanță");
+    ledger["conversations"][1]["title"] = json!("Überweisung für İstanbul, 請求書");
+    ledger["conversations"][1]["updatedAt"] = json!("2026-12-02T10:00:00Z");
+    fs::write(creator.join("conversations.json"), ledger.to_string()).unwrap();
+    let expected = vec![
+        (json!("b"), json!("Überweisung für İstanbul, 請求書")),
+        (json!("a"), json!("Factură și chitanță")),
+    ];
+    let mut refused = Vec::new();
+    for region in REGIONS {
+        let mut profile = scratch.profile("en-US");
+        profile["collator"] = published_collator(region);
+        let answer = match row.list("local-dev", "u", None, &profile) {
+            Ok(answer) => answer,
+            Err(reason) => {
+                refused.push(format!("{region}: {reason}"));
+                continue;
+            }
+        };
+        let (status, text) = body(Ok(answer));
+        let listed: Value = serde_json::from_str(&text).unwrap();
+        let rows: Vec<_> = listed["entries"].as_array().unwrap().iter()
+            .map(|row| (row["conversation"]["id"].clone(), row["conversation"]["title"].clone())).collect();
+        assert_eq!((status, &rows), (200, &expected), "{region}");
+        assert_eq!(listed["failedWorkspaceIds"], json!([]), "{region}");
+    }
+    assert!(refused.is_empty(), "archive list refused for {refused:?}");
 }
 
 #[cfg(unix)]
@@ -94,8 +141,8 @@ fn pages_are_the_kernel_frames_node_answers() {
     }
     let failed = r#"{"ok":true,"entries":[],"failedWorkspaceIds":["ws-a","ws-A","ws-b"],"nextCursor":null}"#;
     assert_eq!(body(row.list("local-dev", "u", None, &profile)), (200, failed.to_owned()));
-    // Another default collator, or a runtime the subset was not pinned on, relays.
-    assert_eq!(row.list("local-dev", "u", None, &scratch.profile("da")).err(), Some("icu_out_of_subset"));
+    // Another default collator answers the same; a runtime the subset was not pinned on relays.
+    assert_eq!(body(row.list("local-dev", "u", None, &scratch.profile("da"))), (200, failed.to_owned()));
     let mut other = profile.clone();
     other["runtime"]["node"] = json!("v22.22.0");
     assert_eq!(row.list("local-dev", "u", None, &other).err(), Some("archive_icu_profile"));

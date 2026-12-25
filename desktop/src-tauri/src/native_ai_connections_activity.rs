@@ -26,4 +26,16 @@ impl CliActivity for ActivityPort {
             .ok_or_else(|| "cli_update_active_state_unknown".to_owned())?
             .in_use(context, cli)
     }
+
+    fn in_use_for_update(&self, context: &Context, cli: &str) -> Result<bool, String> {
+        let owner = self.owner.read().map_err(|_| "cli_update_active_state_unknown")?
+            .as_ref().and_then(Weak::upgrade).ok_or("cli_update_active_state_unknown")?;
+        owner.in_use_for_update(context, cli)
+    }
+
+    fn release_idle_codex(&self, context: &Context) -> Result<(), String> {
+        let owner = self.owner.read().map_err(|_| "cli_update_active_state_unknown")?
+            .as_ref().and_then(Weak::upgrade).ok_or("cli_update_active_state_unknown")?;
+        owner.release_idle_codex(context)
+    }
 }

@@ -6,7 +6,7 @@ version.workspace = true
 [dependencies]
 codevalanche-process-supervisor = { path = "../../process-supervisor" }
 codevalanche-platform = { path = "../../codevalanche-platform" }
-codevalanche-fs-journal = { path = "../../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../../codevalanche-fs-journal-atomic" }
 codevalanche-loopback-http = { path = "../codevalanche-loopback-http" }
 ## The downloader lane's hashing primitive, linked rather than reimplemented —
 ## the same cross-workspace path-dependency idiom codevalanche-engine-host uses.

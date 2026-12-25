@@ -271,8 +271,8 @@ export type CodevalancheOnboardingModelPathStatus = {
 
 export type CodevalancheOnboardingModelPathContext = {
   readonly evidence: CodevalancheOnboardingEvidence
-  /** Provider ids with a stored secret, or null while the list is unread. */
-  readonly storedSecretProviderIds: readonly string[] | null
+  /** Provider ids with a stored secret, null while the list is unread, "failed" when it could not be read. */
+  readonly storedSecretProviderIds: readonly string[] | null | "failed"
   readonly apiKeyProviderId: string
   /** False in a window with no encrypted keychain bridge (a browser tab). */
   readonly secureSecretsAvailable: boolean
@@ -443,8 +443,8 @@ function resolveHarnessPath(
       pathId,
       state: "error",
       lineKey: "studio.onboarding.models.status.readFailed",
-      values: { reason: providers.error ?? "" },
-      evidenceLine: null,
+      values: {},
+      evidenceLine: line(quote(providers.error)),
       action: "retry",
     }
   }
@@ -533,17 +533,13 @@ function resolveApiKeyPath(context: CodevalancheOnboardingModelPathContext): Cod
   }
   const runner = resolveCodevalancheOnboardingApiKeyRunner(context.apiKeyProviderId)
   if (!runner) {
-    return {
-      pathId: "api_key",
-      state: "unavailable",
-      lineKey: "studio.onboarding.models.status.keyNotForChat",
-      values: { provider },
-      evidenceLine: null,
-      action: null,
-    }
+    return { pathId: "api_key", state: "unavailable", lineKey: "studio.onboarding.models.status.keyNotForChat", values: { provider }, evidenceLine: null, action: null }
   }
   if (context.storedSecretProviderIds === null) {
     return { pathId: "api_key", state: "checking", lineKey: "studio.onboarding.models.status.checking", values: {}, evidenceLine: null, action: null }
+  }
+  if (context.storedSecretProviderIds === "failed") {
+    return { pathId: "api_key", state: "error", lineKey: "studio.onboarding.models.status.readFailed", values: {}, evidenceLine: null, action: "retry" }
   }
   const installed = readRunnerInstalled(context.evidence, runner)
   const stored = context.storedSecretProviderIds.includes(context.apiKeyProviderId)
@@ -566,8 +562,8 @@ function resolveApiKeyPath(context: CodevalancheOnboardingModelPathContext): Cod
         pathId: "api_key",
         state: "error",
         lineKey: "studio.onboarding.models.status.readFailed",
-        values: { reason: context.evidence.providers.error ?? "" },
-        evidenceLine: null,
+        values: {},
+        evidenceLine: line(quote(context.evidence.providers.error)),
         action: "retry",
       }
     }
@@ -612,8 +608,8 @@ function resolveDetectedCliPath(
       pathId,
       state: "error",
       lineKey: "studio.onboarding.models.status.readFailed",
-      values: { reason: providers.error ?? "" },
-      evidenceLine: null,
+      values: {},
+      evidenceLine: line(quote(providers.error)),
       action: "retry",
     }
   }

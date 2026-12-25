@@ -3,6 +3,7 @@ import type { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../c
 
 export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_TA = {
   "studio.git.privatePageStaged": "தனிப்பட்ட பக்கத் தரவு stage செய்யப்பட்டுள்ளது. உங்கள் Git client-ல் அதை unstage செய்துவிட்டு மீண்டும் முயற்சிக்கவும்.",
+  "studio.git.sshCommandRefused": "இந்த புராஜெக்ட் தனக்கென SSH கட்டளையை அமைத்துள்ளது; Codevalanche அதை இயக்காது. இந்த remote-க்கு உங்கள் Git செயலியைப் பயன்படுத்தவும்.",
   "studio.git.activityPr.reviewRequested": "Review கோரப்பட்டுள்ளது",
   "studio.git.activityPr.nextCheck": "அடுத்த சரிபார்ப்பு",
   "studio.git.activityPr.mergeBlocked": "Merge தடுக்கப்பட்டுள்ளது",

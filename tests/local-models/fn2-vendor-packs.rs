@@ -51,7 +51,7 @@ fn actual_pinned_vendor_archives_publish_and_pass_native_canary_without_a_key() 
             assert_eq!(request.purpose, "artifact_download");
             self.streams.fetch_add(1, Ordering::SeqCst);
             let name = if host == "registry.npmjs.org" {
-                Some("codex-0.156.1.tgz")
+                Some("codex-0.179.0.tgz")
             } else if host == "release-assets.githubusercontent.com"
                 || host == "objects.githubusercontent.com"
             {
@@ -116,7 +116,7 @@ fn actual_pinned_vendor_archives_publish_and_pass_native_canary_without_a_key() 
     let metadata = resources.join("runtime-packs");
     std::fs::create_dir_all(&metadata).unwrap();
     for name in [
-        "codex-cli-0.156.1-win32-x64.codevalanche-runtime-pack.json",
+        "codex-cli-0.179.0-win32-x64.codevalanche-runtime-pack.json",
         "llama-cpp-b12977.codevalanche-runtime-pack.json",
         "llama-cpp-b12977.codevalanche-runtime-pack.json.sig",
         "codevalanche-pack-signing-public.pem",
@@ -207,7 +207,7 @@ fn actual_pinned_vendor_archives_publish_and_pass_native_canary_without_a_key() 
     assert_eq!(trusted.source, "active-pack");
     assert_eq!(
         trusted.sha256,
-        "70bcb05f9bf1a4e7306edd0cd1b57d02af3267ad02a34b26f45c8c4bb20a3301"
+        "a6820f2e507da17ca63f7d27b0ab1dae8481895f99f8f3192924c6c0fddd2213"
     );
     drop(trusted);
     eprintln!("vendor-proof complete: both signed packs active; native Codex disposable-home canary passed; no credential provided");

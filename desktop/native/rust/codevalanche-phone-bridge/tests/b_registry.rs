@@ -7,6 +7,9 @@ mod b_support;
 use std::sync::{atomic::AtomicUsize, Arc, Mutex};
 
 use b_support::*;
+use codevalanche_phone_bridge::compose::components::RegistryAdapter;
+use codevalanche_phone_bridge::listener::components::PairingRegistry as _;
+use codevalanche_phone_bridge::pairing::{DeviceKinds, PairEnvironment, PairRequest};
 use codevalanche_phone_bridge::registry::host::*;
 use codevalanche_phone_bridge::registry::*;
 use serde_json::{json, Value};
@@ -204,7 +207,7 @@ fn state_fixture(file: Option<String>) -> StateFixture {
     let devices = BridgeDevices::new(config);
     let observer = Arc::new(RecordingObserver::default());
     devices.subscribe(observer.clone());
-    devices.hydrate();
+    devices.hydrate().unwrap();
     StateFixture { _dir: dir, path, devices, observer, audit, relay, ended }
 }
 
@@ -320,7 +323,7 @@ fn a_failed_durable_revocation_leaves_live_and_restarted_authorization_intact() 
         Err(std::io::Error::other("injected registry write failure"))
     }));
     let devices = BridgeDevices::new(config);
-    devices.hydrate();
+    devices.hydrate().unwrap();
     let error = devices.revoke_device(OLD_DEVICE_ID).unwrap_err();
     assert!(error.to_string().contains("injected registry write failure"));
     assert_eq!(attempts.load(std::sync::atomic::Ordering::SeqCst), 1);
@@ -351,7 +354,7 @@ fn an_active_devices_last_seen_is_persisted_once_the_stamp_has_drifted() {
         save_device_registry(path, registry)
     }));
     let devices = BridgeDevices::new(config);
-    devices.hydrate();
+    devices.hydrate().unwrap();
     let saves_now = || saves.load(std::sync::atomic::Ordering::SeqCst);
     let persisted = || load_device_registry(&path).find(OLD_DEVICE_ID).unwrap().last_seen_at.as_i64().unwrap();
 
@@ -521,4 +524,74 @@ fn every_host_device_answer_is_accepted_by_the_shell_validators() {
     assert!(revocation_ok(&object(host_revoke_device(d, &json!(OLD_DEVICE_ID), None))));
     assert!(revoke_all_ok(&object(host_revoke_all_devices(d, None))));
     assert!(device_list_ok(&object(host_list_devices(None))));
+}
+
+// ── a registry that cannot be read right now ────────────────────────────────
+
+/// What the listener does before it opens the socket (`registry.hydrate()`).
+fn start_reads(devices: &Arc<BridgeDevices>) -> Result<usize, &'static str> {
+    let registry = RegistryAdapter { devices: devices.clone(), host_name: None, device_kinds: Arc::new(DeviceKinds::PHONES_ONLY) };
+    tokio::runtime::Builder::new_multi_thread().build().unwrap().block_on(registry.hydrate())
+}
+
+/// Another program (a backup, a virus scan) holds the file for a moment while
+/// the bridge starts. The phones are still paired; the next save must not
+/// replace the file with an empty list.
+#[cfg(windows)]
+#[test]
+fn a_registry_held_by_another_program_at_start_never_loses_the_paired_devices() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let dir = temp_dir("held");
+    let path = dir.path().join("devices.json");
+    std::fs::write(&path, old_registry_file()).unwrap();
+    let held = std::fs::OpenOptions::new().read(true).share_mode(0).open(&path).unwrap();
+    let devices = BridgeDevices::new(config(path.clone(), ManualClock::new(10_000).clock()));
+    let loaded = start_reads(&devices);
+    drop(held);
+    // The owner pairs one more phone, exactly as after a normal start.
+    if loaded.is_ok() {
+        let code = devices.open_pairing();
+        let body = json!({ "code": code, "name": "New phone" }).to_string();
+        devices.handle_pair(&PairRequest { body: body.as_bytes(), body_too_large: false, user_agent: None }, &PairEnvironment { host_name: "DESK-PC", relay_public: None, legacy_browser: None, device_kinds: DeviceKinds::PHONES_ONLY });
+    }
+    let after = load_device_registry(&path);
+    assert!(after.contains(OLD_DEVICE_ID) && after.contains(OTHER_DEVICE_ID), "paired devices were lost: {} left", after.devices.len());
+    assert!(loaded.is_err(), "an unreadable registry is not an empty one");
+    assert_eq!(start_reads(&devices), Ok(2), "the next start reads them again");
+}
+
+#[test]
+fn a_registry_that_does_not_exist_yet_starts_empty() {
+    let dir = temp_dir("fresh");
+    let devices = BridgeDevices::new(config(dir.path().join("mobile-bridge").join("devices.json"), ManualClock::new(0).clock()));
+    assert_eq!(start_reads(&devices), Ok(0));
+}
+
+/// A registry that reads but is not a registry still starts empty, and stays as
+/// it is on disk until something is saved. The first save must not destroy it.
+#[test]
+fn a_registry_that_is_damaged_is_kept_aside_before_the_first_save() {
+    let dir = temp_dir("damaged");
+    let path = dir.path().join("devices.json");
+    let whole = old_registry_file();
+    let damaged = &whole[..whole.len() / 2];
+    std::fs::write(&path, damaged).unwrap();
+    let devices = BridgeDevices::new(config(path.clone(), ManualClock::new(10_000).clock()));
+    assert_eq!(start_reads(&devices), Ok(0));
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), damaged, "a read must not touch the file");
+    let pair = |name: &str| {
+        let code = devices.open_pairing();
+        let body = json!({ "code": code, "name": name }).to_string();
+        devices.handle_pair(&PairRequest { body: body.as_bytes(), body_too_large: false, user_agent: None }, &PairEnvironment { host_name: "DESK-PC", relay_public: None, legacy_browser: None, device_kinds: DeviceKinds::PHONES_ONLY });
+    };
+    pair("First phone");
+    pair("Second phone");
+    assert_eq!(load_device_registry(&path).devices.len(), 2);
+    let kept: Vec<String> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|other| *other != path)
+        .map(|other| std::fs::read_to_string(other).unwrap())
+        .collect();
+    assert_eq!(kept, [damaged], "exactly one copy of the damaged file is left");
 }

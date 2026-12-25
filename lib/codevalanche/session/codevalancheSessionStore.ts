@@ -101,6 +101,9 @@ export function codevalancheSessionUnavailableRetryDelayMs(attempt: number): num
 export type CodevalancheSession = {
   tenantId: string
   userId: string
+  /** The account itself, when its session opens the projects already on this computer. */
+  accountUserId?: string
+  accountTenantId?: string
   displayName: string | null
   email: string | null
   avatarUrl: string | null
@@ -114,6 +117,10 @@ export type CodevalancheSession = {
   requestId: string
   identityAdapter: string
   enterpriseRequired: boolean
+  /** Nobody else has used this computer. Absent when the shell cannot tell. */
+  soleLocalIdentity?: boolean
+  /** Guest has work here that this account's list does not show; `wasOpen` when the account used to open it. */
+  guestProjects?: "apart" | "wasOpen"
 }
 
 /**
@@ -342,7 +349,7 @@ function isSameIdentity(
   right: CodevalancheSession | null,
 ): boolean {
   if (left === null || right === null) return left === right
-  return left.tenantId === right.tenantId && left.userId === right.userId
+  return left.tenantId === right.tenantId && left.userId === right.userId && left.accountUserId === right.accountUserId
 }
 
 function publish(next: Partial<CodevalancheSessionSnapshot>): void {

@@ -40,6 +40,10 @@ test("import records preserve v1 values with and without divergence metadata", (
   const tracking = { ...mirror, sourcePath: null, generation: 2, releasedConversationIds: ["previous-mirror"], identityVersion: 2 }
   assert.deepEqual(runSummary.parse(fork), fork)
   assert.deepEqual(conversationRecord.parse(tracking), tracking)
+
+  // One ChatGPT conversation with a copy for each answer the person had open.
+  const answers = { ...mirror, sourceId: "chatgpt-export", identityVersion: 2, branch: "message-3", branches: [{ ...mirror, conversationId: "mirror-2" }] }
+  assert.deepEqual(conversationRecord.parse(answers), answers)
 })
 
 test("import records retain source vocabulary and reject invalid persisted fields", () => {

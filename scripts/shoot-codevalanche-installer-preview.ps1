@@ -227,20 +227,40 @@ function Get-ZeroSizeButtons([IntPtr]$root) {
   return $out
 }
 
-# Clicks whatever child window sits under a point given in SHELL client pixels,
-# by sending the button pair straight to that window. No cursor is moved and no
-# input is synthesised, so the run does not depend on where the mouse is.
-function Click-At([IntPtr]$shell, [int]$dx, [int]$dy) {
+# The drawn face of a zero-size switch: the smallest visible square STATIC beside
+# it. Found from the control itself, so it holds at every scale and in RTL.
+function Get-SwitchFace([IntPtr]$page, [IntPtr]$box) {
+  $at = New-Object CvShot.Win+RECT
+  [void][CvShot.Win]::GetWindowRect($box, [ref]$at)
+  $face = [IntPtr]::Zero
+  $best = [int]::MaxValue
+  foreach ($c in (Get-ChildrenOfClass $page "Static")) {
+    if (-not [CvShot.Win]::IsWindowVisible($c)) { continue }
+    $r = New-Object CvShot.Win+RECT
+    [void][CvShot.Win]::GetWindowRect($c, [ref]$r)
+    $side = $r.Right - $r.Left
+    if ($side -le 0 -or $side -ne ($r.Bottom - $r.Top) -or $side -ge $best) { continue }
+    $dx = [Math]::Min([Math]::Abs($r.Left - $at.Left), [Math]::Abs($r.Right - $at.Left))
+    if ($dx -le $side -and [Math]::Abs($r.Top - $at.Top) -le $side) { $face = $c; $best = $side }
+  }
+  if ($face -eq [IntPtr]::Zero) { throw "the switch has no drawn face beside it" }
+  return $face
+}
+
+# Clicks the middle of a window by sending the button pair straight to it, after
+# checking that nothing covers it. No cursor is moved and no input is synthesised,
+# so the run does not depend on where the mouse is.
+function Click-Face([IntPtr]$target) {
   $r = New-Object CvShot.Win+RECT
-  [void][CvShot.Win]::GetWindowRect($shell, [ref]$r)
-  $target = [CvShot.Win]::WindowFromPoint((New-Object CvShot.Win+POINT -Property @{ X = $r.Left + $dx; Y = $r.Top + $dy }))
-  if ($target -eq [IntPtr]::Zero) { throw "no window at ${dx},${dy}" }
+  [void][CvShot.Win]::GetWindowRect($target, [ref]$r)
+  $x = [int](($r.Left + $r.Right) / 2)
+  $y = [int](($r.Top + $r.Bottom) / 2)
+  $hit = [CvShot.Win]::WindowFromPoint((New-Object CvShot.Win+POINT -Property @{ X = $x; Y = $y }))
+  if ($hit -ne $target) { throw "the switch's face is covered at ${x},${y}" }
   # WM_LBUTTONDOWN = 0x0201, WM_LBUTTONUP = 0x0202, MK_LBUTTON = 1
   [void][CvShot.Win]::SendMessageW($target, 0x0201, [IntPtr]1, [IntPtr]0)
   [void][CvShot.Win]::SendMessageW($target, 0x0202, [IntPtr]0, [IntPtr]0)
-  $cls = New-Object System.Text.StringBuilder 128
-  [void][CvShot.Win]::GetClassNameW($target, $cls, 128)
-  Write-Output ("click at {0},{1} hit {2} id={3}" -f $dx, $dy, $cls.ToString(), [CvShot.Win]::GetDlgCtrlID($target))
+  Write-Output ("click on the switch's face at {0},{1}" -f $x, $y)
 }
 
 function Get-InstallerWindow([System.Diagnostics.Process]$proc) {
@@ -266,6 +286,36 @@ function Save-WindowShot([IntPtr]$hwnd, [string]$file) {
   $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
   $bmp.Dispose()
   Write-Output ("shot {0} {1}x{2} at {3},{4}" -f (Split-Path -Leaf $file), $w, $h, $rect.Left, $rect.Top)
+}
+
+# A checked box holds the text "a", Marlett's tick. The text alone proves nothing:
+# in RTL the box once held it and drew an empty square. So this looks for light
+# pixels on the box's dark fill, and fails when the page has none to look at.
+function Assert-TickDrawn([IntPtr]$page, [string]$name) {
+  $seen = 0
+  foreach ($c in (Get-ChildrenOfClass $page "Static")) {
+    if (-not [CvShot.Win]::IsWindowVisible($c)) { continue }
+    $sb = New-Object System.Text.StringBuilder 8
+    [void][CvShot.Win]::GetWindowTextW($c, $sb, 8)
+    if ($sb.ToString() -cne "a") { continue }
+    $r = New-Object CvShot.Win+RECT
+    [void][CvShot.Win]::GetWindowRect($c, [ref]$r)
+    $w = $r.Right - $r.Left
+    $h = $r.Bottom - $r.Top
+    $bmp = New-Object System.Drawing.Bitmap($w, $h)
+    $gfx = [System.Drawing.Graphics]::FromImage($bmp)
+    $gfx.CopyFromScreen($r.Left, $r.Top, 0, 0, (New-Object System.Drawing.Size($w, $h)))
+    $gfx.Dispose()
+    $light = 0
+    for ($y = 0; $y -lt $h; $y++) {
+      for ($x = 0; $x -lt $w; $x++) { if ($bmp.GetPixel($x, $y).GetBrightness() -gt 0.7) { $light++ } }
+    }
+    $bmp.Dispose()
+    Write-Output ("tick on {0}: {1} light pixels of {2}" -f $name, $light, ($w * $h))
+    if ($light -lt 10 -or $light -gt ($w * $h / 2)) { throw "the checked box on $name does not show its tick" }
+    $seen++
+  }
+  if ($seen -eq 0) { throw "no checked box on $name" }
 }
 
 function Get-CtlText([IntPtr]$parent, [int]$id) {
@@ -352,6 +402,10 @@ function Click-Ctl([IntPtr]$parent, [int]$id) {
   # BM_CLICK = 0x00F5. Ids 1/2/3 are still real pushbuttons - invisible, with a
   # flat chip painted underneath them - so the button message is still the right
   # one and still drives NSIS's own page flow.
+  # WM_CANCELMODE = 0x001F first. Raise-Window taps ALT, and ALT can leave the
+  # installer in menu mode: the page then closes on BM_CLICK and the next one never
+  # opens, because the menu's own message loop is the one running.
+  [void][CvShot.Win]::SendMessageW($parent, 0x001F, [IntPtr]::Zero, [IntPtr]::Zero)
   [void][CvShot.Win]::SendMessageW($c, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
 }
 
@@ -460,6 +514,7 @@ if ($ExpectedLocale) {
   Write-Output "PASS language=$ExpectedLocale RTL=$rtl path=LTR"
 }
 Save-WindowShot $hwnd (Join-Path $OutDir "01-ready.png")
+Assert-TickDrawn (Get-PageDialog $hwnd) "01-ready"
 foreach ($id in 1, 2, 3) { Write-Output ("ready    " + (Get-CtlText $hwnd $id)) }
 Dump-Tree $hwnd 0 | ForEach-Object { Write-Output ("ready-tree " + $_) }
 
@@ -525,6 +580,7 @@ for (;;) {
 Write-Output "finish page reached"
 Start-Sleep -Milliseconds 400
 Save-WindowShot $hwnd (Join-Path $OutDir "03-installed.png")
+Assert-TickDrawn (Get-PageDialog $hwnd) "03-installed"
 foreach ($id in 1, 2, 3) { Write-Output ("installed " + (Get-CtlText $hwnd $id)) }
 
 Dump-Tree $hwnd 0 | ForEach-Object { Write-Output ("installed-tree " + $_) }
@@ -575,20 +631,28 @@ if ($Uninstall) {
   $unPage = Get-PageDialog $uh
   $unData = @(Get-ZeroSizeButtons $unPage) | Select-Object -First 1
   if ($unData) {
-    Write-Output ("app-data switch before: {0}" -f (Get-CheckState $unData))
+    $unState = Get-CheckState $unData
+    Write-Output ("app-data switch before: {0}" -f $unState)
+    if ($unState -ne 0) { throw "the app-data switch starts checked: $unState" }
+    $unFace = Get-SwitchFace $unPage $unData
     # Clicked the way a user clicks it: on the drawn face, which is a nsDialogs
     # label with SS_NOTIFY sitting on the box.
-    Click-At $uh 135 1522
+    Click-Face $unFace
     Start-Sleep -Milliseconds 400
-    Write-Output ("app-data switch after one click: {0}" -f (Get-CheckState $unData))
+    $unState = Get-CheckState $unData
+    Write-Output ("app-data switch after one click: {0}" -f $unState)
+    if ($unState -ne 1) { throw "one click did not check the app-data switch: $unState" }
     Save-WindowShot $uh (Join-Path $OutDir "04b-remove-checked.png")
+    Assert-TickDrawn $unPage "04b-remove-checked"
     # Put it back BEFORE the uninstall runs: this switch deletes data.
-    Click-At $uh 135 1522
+    Click-Face $unFace
     Start-Sleep -Milliseconds 400
-    Write-Output ("app-data switch restored: {0}" -f (Get-CheckState $unData))
+    $unState = Get-CheckState $unData
+    Write-Output ("app-data switch restored: {0}" -f $unState)
+    if ($unState -ne 0) { throw "a second click did not clear the app-data switch: $unState" }
     Save-WindowShot $uh (Join-Path $OutDir "04c-remove-unchecked.png")
   } else {
-    Write-Output "app-data switch: no zero-size button on the removal page"
+    throw "app-data switch: no zero-size button on the removal page"
   }
   Click-Ctl $uh 1
   # The removal page closes itself the moment it is done (SetAutoClose true in

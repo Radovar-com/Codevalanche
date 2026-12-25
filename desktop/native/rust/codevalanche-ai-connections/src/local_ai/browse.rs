@@ -45,18 +45,8 @@ fn sanitize(s: &str) -> String {
 /// `(prefix, i, N)`, the numbering llama.cpp's gguf-split writes and loads
 /// from the first part.
 fn split_part(file: &str) -> Option<(&str, u32, u32)> {
-    let stem = file.get(..file.len().checked_sub(5)?)?;
-    if !file[stem.len()..].eq_ignore_ascii_case(".gguf") {
-        return None;
-    }
-    let (left, last) = stem.rsplit_once("-of-")?;
-    let (prefix, first) = left.rsplit_once('-')?;
-    let digits = |s: &str| s.len() == 5 && s.bytes().all(|b| b.is_ascii_digit());
-    if !digits(first) || !digits(last) {
-        return None;
-    }
-    let (index, count) = (first.parse().ok()?, last.parse().ok()?);
-    (index >= 1 && index <= count && count >= 2 && count <= 64).then_some((prefix, index, count))
+    codevalanche_engine_control::catalog::split_gguf_part(file)
+        .filter(|&(_, _, count)| count <= 64)
 }
 /// A repository file path the download door accepts: a plain `.gguf` name,
 /// at the root or inside ONE folder (the folder-per-quant layout); answers
@@ -79,6 +69,60 @@ fn repo_file(path: &str) -> Option<(Option<&str>, &str)> {
 fn repo_valid(repo: &str) -> bool {
     projection::repo_valid(repo)
 }
+fn valid_quant(label: &str) -> bool {
+    !label.is_empty() && label.len() <= 32
+        && label.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+}
+
+// Keep established coordinates first. Resolve collisions in path order, not
+// Hub listing order or size order. Both tag() and the storage id fold case.
+fn assign_variants(
+    detail: &mut Value,
+    previous: impl Fn(&Value) -> Option<String>,
+) {
+    let Some(repo) = detail["repoId"].as_str().map(str::to_owned) else { return };
+    let Some(rows) = detail["quants"].as_array_mut() else { return };
+    let mut order = rows.iter_mut().map(|q| {
+        let saved = previous(q).filter(|label| valid_quant(label));
+        (saved, q)
+    }).collect::<Vec<_>>();
+    order.sort_by(|(a, x), (b, y)| {
+        b.is_some().cmp(&a.is_some()).then_with(|| x["file"].as_str().cmp(&y["file"].as_str()))
+    });
+    let mut tags = std::collections::BTreeSet::new();
+    let mut names = std::collections::BTreeSet::new();
+    for (saved, row) in order {
+        let (Some(file), Some(original)) = (row["file"].as_str(), row["quant"].as_str()) else {
+            continue;
+        };
+        let base = file.rsplit_once('/').map_or(file, |(_, name)| name);
+        let Some((stem, _)) = base.rsplit_once('.') else {
+            continue;
+        };
+        let stem = split_part(base).map_or(stem, |(prefix, _, _)| prefix);
+        let preferred = saved.or_else(|| projection::marker(stem))
+            .unwrap_or_else(|| original.to_owned());
+        let mut label = preferred.clone();
+        let mut attempt = 0u32;
+        loop {
+            let tag = tag(&repo, &label);
+            let name = sanitize(&label);
+            if valid_quant(&label) && !tags.contains(&tag) && !names.contains(&name) {
+                tags.insert(tag);
+                names.insert(name);
+                break;
+            }
+            // Use the full path, including the folder. Identical bytes can
+            // still be published as distinct options.
+            let prefix = sanitize(&preferred);
+            let digest = format!("{:x}", Sha256::digest(format!("{file}:{attempt}").as_bytes()));
+            label = format!("{}-{}", &prefix[..prefix.len().min(11)], &digest[..12]);
+            attempt += 1;
+        }
+        row["quant"] = json!(label);
+    }
+}
+
 #[cfg(test)]
 pub fn artifact_spec(v: &Value, now: i64) -> Result<Value, LocalError> {
     resolve_spec(None, v, now)
@@ -105,12 +149,7 @@ pub(super) fn resolve_spec(ctx: Option<&Context>, v: &Value, now: i64) -> Result
         return Err(invalid("browse_file_invalid"));
     }
     let quant = text("quant");
-    if quant.is_empty()
-        || quant.len() > 32
-        || !quant
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
-    {
+    if !valid_quant(quant) {
         return Err(invalid("browse_quant_invalid"));
     }
     let sha = text("sha256").to_ascii_lowercase();
@@ -317,8 +356,13 @@ mod reasoning_channel_tests {
 }
 #[path = "browse_reads.rs"]
 mod reads;
-pub fn handle(ctx: &Context, req: &Request, cancel: crate::Cancellation) -> Response {
-    reads::handle(ctx, req, cancel)
+pub fn handle(
+    ctx: &Context,
+    req: &Request,
+    cancel: crate::Cancellation,
+    loaded_model_vram: impl Fn() -> u64,
+) -> Response {
+    reads::handle(ctx, req, cancel, loaded_model_vram)
 }
 
 #[cfg(test)]

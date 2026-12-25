@@ -44,3 +44,21 @@ fn a_private_mcp_file_is_readable_at_the_exact_path_given_to_claude() {
     drop(launch.run);
     assert!(!expected_file.exists());
 }
+
+/// 1.1.90.3: only a launch that lost its `mcp.json` carries the notice.
+#[test]
+fn a_written_mcp_file_carries_no_connectors_notice_and_a_blocked_one_does() {
+    let root = tempfile::tempdir().unwrap();
+    let plan = json!({"mcpServers":{"fixture":{"type":"stdio","command":"fixture-server","args":[]}}});
+    let written = plugin_launch::prepare_claude(&plan, Some(&root.path().join("private")));
+    assert!(written.extra_args.iter().any(|arg| arg == "--mcp-config"));
+    assert_eq!(written.run.notice, None);
+    let blocked = root.path().join("blocked");
+    std::fs::write(&blocked, b"a file").unwrap();
+    let lost = plugin_launch::prepare_claude(&plan, Some(&blocked));
+    assert!(!lost.extra_args.iter().any(|arg| arg == "--mcp-config"));
+    assert_eq!(lost.run.notice, Some(plugin_launch::CONNECTORS_UNAVAILABLE));
+    // No servers asked for: nothing is missing, nothing is said.
+    let none = plugin_launch::prepare_claude(&json!({"mcpServers":{}}), Some(&blocked));
+    assert_eq!(none.run.notice, None);
+}

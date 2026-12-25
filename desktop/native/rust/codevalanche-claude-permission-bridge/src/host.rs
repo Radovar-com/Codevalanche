@@ -93,6 +93,7 @@ impl RunEntry {
                 "missions_tool_unavailable",
             ),
             "pages" => ("pages", "CODEVALANCHE_PAGE_TOOLS_ENABLED", "page_tool_unavailable"),
+            "reactions" => ("reactions", "CODEVALANCHE_REACTION_TOOL_ENABLED", "reaction_tool_unavailable"),
             _ => return Err("claude_permission_bridge_tool_unknown".into()),
         };
         let catalog: Value = serde_json::from_str(include_str!("catalog.json")).unwrap();
@@ -209,7 +210,9 @@ struct State {
     routes: Mutex<HashMap<String, Arc<Route>>>,
     preparing: AtomicUsize,
     stopped: AtomicBool,
-    connections: Mutex<HashMap<String, TcpStream>>,
+    /// The same socket the request is served on, never a duplicate: on Windows a
+    /// duplicate passes to every child started meanwhile and keeps the call open.
+    connections: Mutex<HashMap<String, Arc<TcpStream>>>,
 }
 pub struct BridgeHost {
     url: String,
@@ -294,14 +297,12 @@ impl BridgeHost {
                             drop(stream);
                             continue;
                         }
-                        let Ok(copy) = stream.try_clone() else {
-                            continue;
-                        };
-                        connections.insert(key.clone(), copy);
+                        let stream = Arc::new(stream);
+                        connections.insert(key.clone(), stream.clone());
                         drop(connections);
                         let state = state.clone();
                         std::thread::spawn(move || {
-                            let _ = serve(stream, &state);
+                            let _ = serve(&stream, &state);
                             state.connections.lock().unwrap().remove(&key);
                         });
                     }
@@ -346,7 +347,7 @@ impl BridgeHost {
             config["mcpServers"] = json!({});
         }
         config["mcpServers"][&options.server_name] = server.clone();
-        let mut file = codevalanche_fs_journal::atomic::create_new_handle(&config_path)?;
+        let mut file = codevalanche_fs_atomic::atomic::create_new_handle(&config_path)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -528,7 +529,7 @@ impl Drop for BridgeLease {
         self.release();
     }
 }
-fn serve(mut stream: TcpStream, state: &State) -> io::Result<()> {
+fn serve(mut stream: &TcpStream, state: &State) -> io::Result<()> {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
     stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(std::time::Duration::from_secs(30)))?;
@@ -537,7 +538,7 @@ fn serve(mut stream: TcpStream, state: &State) -> io::Result<()> {
     let mut buffer = [0; 4096];
     let split;
     loop {
-        let n = read_before_deadline(&mut stream, &mut buffer, deadline)?;
+        let n = read_before_deadline(stream, &mut buffer, deadline)?;
         if n == 0 {
             return Ok(());
         }
@@ -549,13 +550,13 @@ fn serve(mut stream: TcpStream, state: &State) -> io::Result<()> {
             .map(|n| n + scan_from)
         {
             if end > MAX_HTTP_HEADERS {
-                return refuse_http(&mut stream, "431 Request Header Fields Too Large");
+                return refuse_http(stream, "431 Request Header Fields Too Large");
             }
             split = end;
             break;
         }
         if bytes.len() > MAX_HTTP_HEADERS {
-            return refuse_http(&mut stream, "431 Request Header Fields Too Large");
+            return refuse_http(stream, "431 Request Header Fields Too Large");
         }
     }
     let headers = String::from_utf8_lossy(&bytes[..split]);
@@ -583,17 +584,17 @@ fn serve(mut stream: TcpStream, state: &State) -> io::Result<()> {
         );
     }
     let Ok(length) = header("content-length").unwrap_or("0").parse::<usize>() else {
-        return refuse_http(&mut stream, "400 Bad Request");
+        return refuse_http(stream, "400 Bad Request");
     };
     if length > MAX_HTTP_BODY {
-        return refuse_http(&mut stream, "413 Payload Too Large");
+        return refuse_http(stream, "413 Payload Too Large");
     }
     let end = split
         .checked_add(4)
         .and_then(|n| n.checked_add(length))
         .ok_or_else(|| io::Error::other("bridge request size overflow"))?;
     while bytes.len() < end {
-        let n = read_before_deadline(&mut stream, &mut buffer, deadline)?;
+        let n = read_before_deadline(stream, &mut buffer, deadline)?;
         if n == 0 {
             return Ok(());
         }
@@ -612,14 +613,14 @@ fn serve(mut stream: TcpStream, state: &State) -> io::Result<()> {
     write!(stream,"HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",encoded.len())?;
     stream.write_all(&encoded)
 }
-fn refuse_http(stream: &mut TcpStream, status: &str) -> io::Result<()> {
+fn refuse_http(mut stream: &TcpStream, status: &str) -> io::Result<()> {
     write!(
         stream,
         "HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
     )
 }
 fn read_before_deadline(
-    stream: &mut TcpStream,
+    mut stream: &TcpStream,
     buffer: &mut [u8],
     deadline: std::time::Instant,
 ) -> io::Result<usize> {

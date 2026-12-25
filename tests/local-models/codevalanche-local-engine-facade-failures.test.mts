@@ -5,7 +5,7 @@
 // Apparatus: the REAL codevalanche-engine-control + codevalanche-engine-host binaries (this worktree's source), llama-server
 // replaced by the scripted stand-in `_support/fakeLlama.mjs` (OpenAI chat dialect, exactly what the host expects).
 //
-// Run (from the worktree root, PowerShell; node v24.18.1 from consolidated-node-runtime on PATH):
+// Run (from the worktree root, PowerShell; node v24.24.0 from consolidated-node-runtime on PATH):
 //   node --experimental-strip-types --experimental-specifier-resolution=node --test --test-concurrency=1 tests/local-models/codevalanche-local-engine-facade-failures.test.mts
 import assert from "node:assert/strict"
 import test, { after, before, describe } from "node:test"

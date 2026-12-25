@@ -1,6 +1,6 @@
 # Teste
 
-FN-4: testele de conservare și inventarul complet sunt în `tests/chat/fn4-*`; probele vocale noi în `tests/voice/fn4-*`. Rust folosește `CARGO_TARGET_DIR`, oracle-urile citesc `FN4_NODE_EXECUTABLE` (Node24.18.1), iar datele de probă sunt sub un `FN4_TEST_ROOT` explicit. Când o probă are nevoie de aceste valori și lipsesc, trebuie să dea eroare clară. Nu se folosesc profiluri reale sau căi personale fixate. Planul și starea verificărilor sunt în [audit/FN-4.md](../audit/FN-4.md).
+FN-4: testele de conservare și inventarul complet sunt în `tests/chat/fn4-*`; probele vocale noi în `tests/voice/fn4-*`. Rust folosește `CARGO_TARGET_DIR`, oracle-urile citesc `FN4_NODE_EXECUTABLE` (Node24.24.0), iar datele de probă sunt sub un `FN4_TEST_ROOT` explicit. Când o probă are nevoie de aceste valori și lipsesc, trebuie să dea eroare clară. Nu se folosesc profiluri reale sau căi personale fixate. Planul și starea verificărilor sunt în [audit/FN-4.md](../audit/FN-4.md).
 
 Pregătirea portabilă și comenzile de verificare FN-4 sunt în [tests/voice/FN4-REPRO.md](voice/FN4-REPRO.md). Corpusul public și runtime-urile sunt fixate prin SHA-256; captura fizică originală rămâne numai local, cu hash în audit. Testele private Rust sunt incluse din fișiere ale zonelor. Inventarul rutelor și limitele integrării sunt în [audit/FN-4/route-owners.md](../audit/FN-4/route-owners.md).
 
@@ -44,10 +44,10 @@ Harta pe fișier, fișierele păstrate pe loc, probele de conservare și rezulta
 
 Testele și oracle-urile importului sunt în `tests/chat/fn4a-*`; cele pentru voce sunt în `tests/voice/fn4a-*`. Sunt declarate în manifestele celor două crate-uri din workspace-ul existent. Nu se rulează împotriva profilurilor reale. Orice cale, transport sau sink folosit de biblioteci este furnizat explicit de apelant.
 
-Cu Node 24.18.1, dependențele instalate prin `npm ci`, Rust 1.97.1 și `CARGO_TARGET_DIR` setat la directorul comun autorizat:
+Cu Node 24.24.0, dependențele instalate prin `npm ci`, Rust 1.100.1 și `CARGO_TARGET_DIR` setat la directorul comun autorizat:
 
 ```sh
-cargo +1.97.1 test --release --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversation-import -p codevalanche-voice -- --test-threads=1
+cargo +1.100.1 test --release --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversation-import -p codevalanche-voice -- --test-threads=1
 node --test tests/chat/fn4a-preservation.test.mjs
 ```
 
@@ -62,9 +62,9 @@ Inventarul identifică și apelurile celor șase rute, reachability, modelele ș
 
 Importerele SafetyCore și leak execută scenariile reale din artefactul unitar Runtime, descoperit din mesajele JSON Cargo. Manifestul de verificare include SHA-256 pentru executabil și sursele sale; o sursă schimbată sau un filtru care rulează zero teste produce eșec. `test:fn5:existing` pregătește atât hostul nativ, cât și acest artefact. Intercalările de captură folosesc puncte private `cfg(test)` și Chromium real, fără înlocuirea rezultatelor browserului.
 
-Regresia pentru mutația browser care așteaptă permitul proxy este inclusă în rularea nativă prin feature-ul de fixture `browser-ingress-queue-fixture`. Se poate rula separat cu `cargo +1.97.1 test --locked --manifest-path tests/adapters/fn5-browser-ingress/Cargo.toml --features browser-ingress-queue-fixture --test queued_mutation -- --nocapture`, cu aceleași variabile de izolare și ținta configurată. Fixture-ul este exclus din release și nu publică autorități în produs.
+Regresia pentru mutația browser care așteaptă permitul proxy este inclusă în rularea nativă prin feature-ul de fixture `browser-ingress-queue-fixture`. Se poate rula separat cu `cargo +1.100.1 test --locked --manifest-path tests/adapters/fn5-browser-ingress/Cargo.toml --features browser-ingress-queue-fixture --test queued_mutation -- --nocapture`, cu aceleași variabile de izolare și ținta configurată. Fixture-ul este exclus din release și nu publică autorități în produs.
 
-Lane-ul cere versiunile din `.node-version` și Rust 1.97.1, `CARGO_TARGET_DIR` configurat explicit și browserul fixat de `playwright-core/browsers.json` instalat în `scratchpad/fn5/browsers`. Verificarea spațiului de 25 GiB poate fi omisă explicit cu `--ignore-disk-space`. Profilele, mediul utilizatorului și datele testelor sunt izolate în `scratchpad/fn5/temp`; lane-ul nu curăță alte directoare. `Ctrl+C` oprește arborele propriului proces și nu pornește următorul fișier. Rezultatul fiecărei comenzi se salvează imediat în `audit/FN-5/verification/run.json`, cu log separat. Un raport incomplet sau întrerupt nu dovedește un verde integral. Starea efectiv verificată este în [audit/FN-5.md](../audit/FN-5.md).
+Lane-ul cere versiunile din `.node-version` și Rust 1.100.1, `CARGO_TARGET_DIR` configurat explicit și browserul fixat de `playwright-core/browsers.json` instalat în `scratchpad/fn5/browsers`. Verificarea spațiului de 25 GiB poate fi omisă explicit cu `--ignore-disk-space`. Profilele, mediul utilizatorului și datele testelor sunt izolate în `scratchpad/fn5/temp`; lane-ul nu curăță alte directoare. `Ctrl+C` oprește arborele propriului proces și nu pornește următorul fișier. Rezultatul fiecărei comenzi se salvează imediat în `audit/FN-5/verification/run.json`, cu log separat. Un raport incomplet sau întrerupt nu dovedește un verde integral. Starea efectiv verificată este în [audit/FN-5.md](../audit/FN-5.md).
 Testele FN-6 Rust și diferențiale sunt în zona `git`; [comenzile și izolarea](git/FN-6.md) includ Node/Vite explicit, target Cargo extern și proba PR real opt-in.
 
 FN-2 păstrează testele noi în zonele `adapters`, `plugins`, `chat`, `limits` și

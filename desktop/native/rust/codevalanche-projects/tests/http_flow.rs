@@ -6,361 +6,10 @@ use std::path::{Path, PathBuf};
 #[path = "support/project_git_isolation.rs"]
 mod project_git_isolation;
 
-struct Host {
-    deny: bool,
-}
-thread_local! {static INGRESS_ADMISSIONS:std::cell::RefCell<Vec<ProjectsRequest>>=const{std::cell::RefCell::new(Vec::new())};}
-thread_local! {static ROOT_DENIAL:std::cell::RefCell<Option<PathBuf>>=const{std::cell::RefCell::new(None)};static ROOT_CHECKS:std::cell::RefCell<Vec<(PathBuf,Option<String>)>>=const{std::cell::RefCell::new(Vec::new())};}
-thread_local! {static RECOVERY_FIXTURE:std::cell::RefCell<Option<Value>>=const{std::cell::RefCell::new(None)};}
-thread_local! {
-    static WORKSPACE_DENIED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static REVOKE_AT_ROOT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static AUTHORIZED_MANIFESTS: std::cell::RefCell<Vec<Value>> = const { std::cell::RefCell::new(Vec::new()) };
-    static NOTIFICATION_READS: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-impl codevalanche_projects::notifications::NotificationSources for Host {
-    fn conversations(
-        &self,
-        ctx: &ProjectsContext,
-        m: &Value,
-    ) -> ProjectsResult<Vec<codevalanche_projects::notifications::Conversation>> {
-        NOTIFICATION_READS.with(|v| {
-            v.borrow_mut()
-                .push(format!("conversations:{}", m["id"].as_str().unwrap()))
-        });
-        codevalanche_projects::notifications::NotificationSources::conversations(
-            &codevalanche_projects::notifications::PersistedSources,
-            ctx,
-            m,
-        )
-    }
-    fn terminal_runs(
-        &self,
-        ctx: &ProjectsContext,
-        m: &Value,
-    ) -> ProjectsResult<Vec<codevalanche_projects::notifications::TerminalRun>> {
-        NOTIFICATION_READS.with(|v| {
-            v.borrow_mut()
-                .push(format!("terminal:{}", m["id"].as_str().unwrap()))
-        });
-        codevalanche_projects::notifications::NotificationSources::terminal_runs(
-            &codevalanche_projects::notifications::PersistedSources,
-            ctx,
-            m,
-        )
-    }
-    fn paused_runs(
-        &self,
-        ctx: &ProjectsContext,
-        m: &Value,
-    ) -> ProjectsResult<Vec<codevalanche_projects::notifications::PausedRun>> {
-        NOTIFICATION_READS.with(|v| {
-            v.borrow_mut()
-                .push(format!("paused:{}", m["id"].as_str().unwrap()))
-        });
-        codevalanche_projects::notifications::NotificationSources::paused_runs(
-            &codevalanche_projects::notifications::PersistedSources,
-            ctx,
-            m,
-        )
-    }
-}
-impl RecoveryHost for Host {
-    fn replay_run(&self, _: &ProjectsContext, id: &str) -> ProjectsResult<Option<Value>> {
-        Ok(RECOVERY_FIXTURE.with(|f|f.borrow().as_ref().map(|v|json!({"runId":id,"status":if v["terminal"]==true{"completed"}else{"interrupted"},"toolCalls":[]}))))
-    }
-    fn liveness(&self, _: &ProjectsContext, _: Option<&str>) -> ProjectsResult<String> {
-        Ok(RECOVERY_FIXTURE
-            .with(|f| {
-                if f.borrow().is_some() {
-                    "worker_dead"
-                } else {
-                    "unknown"
-                }
-            })
-            .into())
-    }
-    fn changed_files(&self, _: &ProjectsContext, _: Option<&str>) -> ProjectsResult<Value> {
-        Ok(RECOVERY_FIXTURE.with(|f| {
-            if f.borrow().is_some() {
-                json!({"state":"available","files":[]})
-            } else {
-                json!({"state":"unavailable","reason":"workspace_root_unknown"})
-            }
-        }))
-    }
-    fn continue_run(&self, _: &ProjectsContext, _: &str) -> ProjectsResult<Value> {
-        if RECOVERY_FIXTURE.with(|f| f.borrow().is_some()) {
-            return Err(ProjectsError::new(
-                502,
-                "private_run_owner_failure",
-                "resume_refused",
-            ));
-        }
-        panic!("no known run")
-    }
-    fn stop_inventory(
-        &self,
-        _: &ProjectsContext,
-        _: Option<&str>,
-    ) -> codevalanche_projects::recovery::StopInventory {
-        use codevalanche_projects::recovery::*;
-        RECOVERY_FIXTURE.with(|f| {
-            let f = f.borrow();
-            let f = f.as_ref().expect("no known run");
-            StopInventory {
-                scope: match f["scope"].as_str() {
-                    Some("worker_and_descendants") => Some(InventoryScope::WorkerAndDescendants),
-                    Some("worker_lease_only") => Some(InventoryScope::WorkerLeaseOnly),
-                    Some("none") => Some(InventoryScope::None),
-                    _ => None,
-                },
-                unavailable_reason: f["reason"].as_str().map(str::to_owned),
-            }
-        })
-    }
-    fn stop_run(
-        &self,
-        ctx: &ProjectsContext,
-        _: &str,
-    ) -> ProjectsResult<codevalanche_projects::recovery::RecoveryStopReceipt> {
-        use codevalanche_projects::recovery::*;
-        let fixture = RECOVERY_FIXTURE.with(|f| f.borrow().as_ref().expect("no known run").clone());
-        assert_ne!(
-            fixture["terminal"], true,
-            "terminal action must not call stop"
-        );
-        if fixture["error"].is_string() {
-            return Err(ProjectsError::new(
-                502,
-                "private_run_owner_failure",
-                fixture["error"].as_str().unwrap(),
-            ));
-        }
-        Ok(RecoveryStopReceipt {
-            outcome: if fixture["failed"] == true {
-                RunStopOutcome::StopFailed {
-                    reason: "still_running_after_kill".into(),
-                    survivors: vec![],
-                }
-            } else {
-                RunStopOutcome::Stopped {
-                    escalated_to_kill: false,
-                }
-            },
-            inventory: self.stop_inventory(ctx, None),
-        })
-    }
-}
-impl NativeProjectsHost for Host {
-    fn workspace_authorization(
-        &self,
-    ) -> std::sync::Arc<dyn codevalanche_projects::WorkspaceAuthorization> {
-        struct FixtureAuthority;
-        impl codevalanche_projects::WorkspaceAuthorization for FixtureAuthority {
-            fn authorize(
-                &self,
-                _: &ProjectsContext,
-                manifest: &Value,
-                _: &str,
-            ) -> ProjectsResult<()> {
-                AUTHORIZED_MANIFESTS.with(|v| v.borrow_mut().push(manifest.clone()));
-                if WORKSPACE_DENIED.with(|v| v.get()) {
-                    Err(ProjectsError::new(
-                        403,
-                        "",
-                        "Workspace access denied for current user.",
-                    ))
-                } else {
-                    Ok(())
-                }
-            }
-        }
-        std::sync::Arc::new(FixtureAuthority)
-    }
-    fn admit(
-        &self,
-        _: &ProjectsContext,
-        request: &ProjectsRequest,
-        _: &RouteMatch<'_>,
-    ) -> ProjectsResult<TrustedRequestFacts> {
-        if self.deny {
-            return Err(ProjectsError::new(403, "forbidden", "Forbidden"));
-        }
-        INGRESS_ADMISSIONS.with(|v| v.borrow_mut().push(request.clone()));
-        Ok(TrustedRequestFacts {
-            request_id: "trusted-request".into(),
-            auth_provider: "desktop-cookie".into(),
-            entitlement_source: "local-owner".into(),
-        })
-    }
-    fn check_project_root(
-        &self,
-        c: &ProjectsContext,
-        p: &Path,
-        id: Option<&str>,
-    ) -> ProjectsResult<()> {
-        if REVOKE_AT_ROOT.with(|v| v.get()) {
-            WORKSPACE_DENIED.with(|v| v.set(true));
-        }
-        ROOT_CHECKS.with(|checks| {
-            checks
-                .borrow_mut()
-                .push((p.to_path_buf(), id.map(str::to_owned)))
-        });
-        if ROOT_DENIAL.with(|denied| {
-            denied.borrow().as_ref().is_some_and(|root| {
-                p.canonicalize()
-                    .ok()
-                    .zip(root.canonicalize().ok())
-                    .is_some_and(|(p, root)| p.starts_with(root))
-            })
-        }) {
-            return Err(ProjectsError::new(
-                403,
-                "forbidden",
-                "Browser access to app-private workspace roots is refused.",
-            ));
-        }
-        if p.canonicalize()?
-            .starts_with(c.storage_root.parent().unwrap().canonicalize()?)
-        {
-            Ok(())
-        } else {
-            Err(ProjectsError::new(403, "forbidden", "Forbidden"))
-        }
-    }
-    fn readiness_facts(&self) -> ReadinessFacts {
-        ReadinessFacts {
-            development: true,
-            identity_adapter: "local-dev".into(),
-            allow_local_dev: true,
-            enterprise_required: false,
-            enterprise_secret_present: false,
-            durable_audit_sink: false,
-        }
-    }
-    fn onboarding_model(&self, c: &ProjectsContext) -> ProjectsResult<(PathBuf, Value)> {
-        Ok((
-            c.home_dir.clone(),
-            json!({"starterModelLabel":"fixture","starterModelSizeBytes":1024,"starterModelMemoryBytes":2048,"starterModelMemoryKind":"minimum"}),
-        ))
-    }
-    fn recovery(&self) -> &dyn RecoveryHost {
-        self
-    }
-    fn notifications(&self) -> &dyn codevalanche_projects::notifications::NotificationSources {
-        self
-    }
-    fn settings(&self) -> &dyn codevalanche_projects::preferences::ProjectsSettingsService {
-        &codevalanche_projects::preferences::ExistingProjectsSettings
-    }
-    fn automations(&self) -> &dyn codevalanche_projects::registry::ProjectAutomationService {
-        &codevalanche_projects::registry::NoScheduledProjectAuthorities
-    }
-    fn lifecycle(&self) -> &dyn codevalanche_projects::registry::ProjectLifecycleService {
-        if SLOW_OWNER.with(std::cell::Cell::get) {
-            return &SlowOwner;
-        }
-        if RUNNING_OWNER.with(std::cell::Cell::get) {
-            return &RunningOwner;
-        }
-        &codevalanche_projects::registry::NoProjectAgentState
-    }
-    fn deletes_projects_later(&self) -> bool {
-        DELETE_LATER.with(std::cell::Cell::get)
-    }
-    fn delete_project_later(&self, _: &ProjectsContext, id: &str) {
-        LATER.with(|later| later.borrow_mut().push(id.to_owned()));
-    }
-    fn resume_project_deletions(&self, c: &ProjectsContext) {
-        LATER.with(|later| later.borrow_mut().extend(codevalanche_projects::registry::requested_deletions(c)));
-    }
-    fn prepare_projects(&self, _: &ProjectsContext, _: Option<&str>) -> ProjectsResult<()> {
-        Ok(())
-    }
-    fn checkpoint_runtime_sources(
-        &self,
-        _: &ProjectsContext,
-        _: &Value,
-    ) -> ProjectsResult<codevalanche_projects::snapshots::CheckpointRuntimeSources> {
-        Err(ProjectsError::new(
-            503,
-            "fixture_source_missing",
-            "Fixture has no Agent run.",
-        ))
-    }
-    fn preview_session(&self, _: &ProjectsContext, _: &Value) -> ProjectsResult<Value> {
-        Ok(Value::Null)
-    }
-    fn git_external_operation(
-        &self,
-        _: &ProjectsContext,
-        _: &Value,
-        _: &str,
-        _: &std::collections::BTreeMap<String, String>,
-        _: &Value,
-    ) -> ProjectsResult<NativeResponse> {
-        Err(ProjectsError::new(
-            503,
-            "fixture_source_missing",
-            "Fixture has no GitHub owner.",
-        ))
-    }
-}
-thread_local! {
-    static SLOW_OWNER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static DELETE_LATER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static LATER: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
-}
-/// The runtime and preview owners as Maintainer's PC measured them on 5 Dec 2026
-/// (quiesce_project 4-13 s), shortened: they take their time, then let the project go.
-struct SlowOwner;
-struct Quiet;
-impl codevalanche_projects::registry::ProjectQuiescence for Quiet {
-    fn check_current(&self) -> ProjectsResult<()> {
-        Ok(())
-    }
-}
-const SLOW_OWNER_MS: u64 = 1500;
-thread_local! {
-    static RUNNING_OWNER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static RUN_STOPPED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-/// A project with a conversation still running: it refuses to be quiesced until its runs stop.
-struct RunningOwner;
-impl codevalanche_projects::registry::ProjectLifecycleService for RunningOwner {
-    fn stop_project_runs(&self, _: &ProjectsContext, _: &str) {
-        RUN_STOPPED.with(|stopped| stopped.set(true));
-    }
-    fn quiesce_project(
-        &self,
-        _: &ProjectsContext,
-        _: &codevalanche_projects::registry::ProjectLifecycleScope,
-    ) -> ProjectsResult<Box<dyn codevalanche_projects::registry::ProjectQuiescence>> {
-        if !RUN_STOPPED.with(std::cell::Cell::get) {
-            return Err(ProjectsError::new(409, "project_delete_running", "project_delete_running"));
-        }
-        Ok(Box::new(Quiet))
-    }
-}
-impl codevalanche_projects::registry::ProjectLifecycleService for SlowOwner {
-    fn quiesce_project(
-        &self,
-        _: &ProjectsContext,
-        _: &codevalanche_projects::registry::ProjectLifecycleScope,
-    ) -> ProjectsResult<Box<dyn codevalanche_projects::registry::ProjectQuiescence>> {
-        // A slow owner: it answers only after SLOW_OWNER_MS.
-        let until = std::time::Instant::now() + std::time::Duration::from_millis(SLOW_OWNER_MS);
-        while let Some(left) = until.checked_duration_since(std::time::Instant::now()) {
-            std::thread::park_timeout(left);
-        }
-        Ok(Box::new(Quiet))
-    }
-}
+include!("support/projects_host.rs");
 fn setup() -> (tempfile::TempDir, ProjectsContext) {
     let parent =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools/test-profiles");
+        Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tools").join("test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let dir = tempfile::tempdir_in(parent).unwrap();
     let ctx = ProjectsContext {
@@ -1266,7 +915,7 @@ fn recovery_continue_execution_error_keeps_original_public_409() {
             "POST",
             "/api/codevalanche-desktop/session-recovery/continue",
             &[],
-            json!({"resumeToken":"fixture"}),
+            json!({"resumeToken":"fixture","runId":"run"}),
         ),
         "continue-execution-refusal",
     );
@@ -1479,4 +1128,432 @@ fn a_requested_deletion_stops_the_projects_runs_instead_of_waiting_for_them() {
     RUNNING_OWNER.with(|running| running.set(false));
     DELETE_LATER.with(|later| later.set(false));
     LATER.with(|later| later.borrow_mut().clear());
+}
+
+/// The answers the window reads, whole: `tests/chat/ui1145-new-project-arrival-mounted.test.mts` shows them to the real loader.
+#[test]
+fn a_project_whose_folder_was_moved_or_replaced_says_so_when_it_is_opened() {
+    let expected: Value = serde_json::from_str(include_str!(
+        "../../../../../tests/fixtures/project-folder-refusals.json"
+    ))
+    .unwrap();
+    let (dir, c) = setup();
+    let h = Host { deny: false };
+    let folder = dir.path().join("site");
+    std::fs::create_dir(&folder).unwrap();
+    let made = call(
+        &c,
+        &h,
+        "POST",
+        "/api/codevalanche/workspaces",
+        &[],
+        json!({"name":"Site","fidelityMode":"close","rootDir":folder}),
+    );
+    assert_eq!(made.status, 201, "{}", made.body);
+    let path = format!(
+        "/api/codevalanche/workspaces/{}",
+        made.body["workspace"]["id"].as_str().unwrap()
+    );
+    assert_eq!(call(&c, &h, "GET", &path, &[], Value::Null).status, 200);
+    let moved = dir.path().join("moved");
+    std::fs::rename(&folder, &moved).unwrap();
+    let gone = call(&c, &h, "GET", &path, &[], Value::Null);
+    assert_eq!(json!({"status":gone.status,"body":gone.body}), expected["folder_unavailable"]);
+    std::fs::create_dir(&folder).unwrap();
+    let other = call(&c, &h, "GET", &path, &[], Value::Null);
+    assert_eq!(json!({"status":other.status,"body":other.body}), expected["folder_replaced"]);
+}
+
+/// Audit 2 of 23 Dec 2026, items 1 and 2: an agent's copy and the project
+/// folder hold a file of the same name. Every Files answer says which of the
+/// two it read, and text shown from the copy never reaches the project folder,
+/// not even after the copy is removed.
+#[test]
+fn files_answers_name_the_agent_copy_and_its_text_never_reaches_the_project() {
+    let (_dir, ctx) = setup();
+    let host = Host { deny: false };
+    let (id, _) = activity_inbox_workspace(&ctx, &host);
+    let manifest = ctx.manifest(&id).unwrap();
+    let root = ctx.root(&manifest).unwrap();
+    std::fs::write(root.join("demo.txt"), "same\n").unwrap();
+    let git = |args: &[&str]| codevalanche_projects::git::run(&root, args).unwrap();
+    git(&["init", "--initial-branch", "main"]);
+    git(&["config", "user.name", "Fixture"]);
+    git(&["config", "user.email", "fixture@example.test"]);
+    git(&["add", "demo.txt"]);
+    git(&["commit", "-m", "fixture"]);
+    codevalanche_projects::git::handle_owned_worktree_in(&ctx, &manifest, &root, "agent",
+        &json!({"action":"worktree-create","branch":"projects/agent","createBranch":true,"startPoint":"HEAD"})).unwrap();
+    let copy = codevalanche_projects::git::owned_worktree_path(&ctx, &manifest, "agent");
+    std::fs::write(copy.join("demo.txt"), "agent\n").unwrap();
+
+    let files = format!("/api/codevalanche/workspaces/{id}/files");
+    let status = format!("{files}/status");
+    let studio = format!("/api/codevalanche/workspaces/{id}/studio-files");
+    let get = |path: &str, conversation: &str| {
+        let answer = call(&ctx, &host, "GET", path, &[("path", "demo.txt"), ("agentConversationId", conversation)], Value::Null);
+        assert_eq!(answer.status, 200, "{}", answer.body);
+        answer.body
+    };
+    for (conversation, named, text) in [("agent", json!("agent"), "agent\n"), ("ordinary", Value::Null, "same\n")] {
+        let read = get(&files, conversation);
+        assert_eq!((&read["agentCopy"], &read["content"]), (&named, &json!(text)));
+        let read = get(&studio, conversation);
+        assert_eq!((&read["details"]["agentCopy"], &read["details"]["selectedFileContent"]), (&named, &json!(text)));
+        assert_eq!(get(&status, conversation)["agentCopy"], named);
+    }
+    assert_ne!(get(&status, "agent")["probe"]["sha256"], get(&status, "ordinary")["probe"]["sha256"]);
+    std::fs::remove_file(copy.join("demo.txt")).unwrap();
+    assert_eq!(get(&status, "agent")["probe"]["state"], "absent");
+    assert_eq!(get(&status, "ordinary")["probe"]["state"], "present");
+
+    let hash = get(&status, "ordinary")["probe"]["sha256"].clone();
+    let save = |query: &[(&str, &str)], content: &str| {
+        call(&ctx, &host, "PUT", &files, query, json!({"path":"demo.txt","content":content,"expectedPreviousContentSha256":hash}))
+    };
+    let refused = save(&[("agentConversationId", "agent"), ("agentCopyShown", "1")], "draft\n");
+    assert_eq!((refused.status, &refused.body["error"]), (409, &json!("Files in the agent's copy are read-only here.")));
+    std::fs::remove_dir_all(&copy).unwrap();
+    assert_eq!(get(&status, "agent")["agentCopy"], Value::Null, "the copy is gone: the project folder answers");
+    let refused = save(&[("agentConversationId", "agent"), ("agentCopyShown", "1")], "draft\n");
+    assert_eq!((refused.status, &refused.body["error"]), (409, &json!("Files in the agent's copy are read-only here.")));
+    assert_eq!(std::fs::read_to_string(root.join("demo.txt")).unwrap(), "same\n");
+    let saved = save(&[("agentConversationId", "ordinary")], "by the owner\n");
+    assert_eq!(saved.status, 200, "{}", saved.body);
+    assert_eq!(std::fs::read_to_string(root.join("demo.txt")).unwrap(), "by the owner\n");
+}
+
+/// 23 Dec 2026, on Windows: with the app closed, a project's folder was renamed. The project left the
+/// list without a word, and choosing the folder at its new place made a second, empty project.
+#[test]
+fn a_project_whose_folder_was_renamed_stays_listed_and_is_found_again_at_its_new_place() {
+    let (dir, c) = setup();
+    let h = Host { deny: false };
+    let collection = "/api/codevalanche/workspaces";
+    let folder = dir.path().join("site");
+    std::fs::create_dir(&folder).unwrap();
+    let git = |root: &Path, args: &[&str]| codevalanche_projects::git::run(root, args);
+    git(&folder, &["init", "--initial-branch", "main"]).unwrap();
+    git(&folder, &["config", "user.name", "Fixture"]).unwrap();
+    git(&folder, &["config", "user.email", "fixture@example.test"]).unwrap();
+    std::fs::write(folder.join("a.txt"), "a\n").unwrap();
+    git(&folder, &["add", "a.txt"]).unwrap();
+    git(&folder, &["commit", "-m", "fixture"]).unwrap();
+    let post = |extra: Value| {
+        let mut body = json!({"name":"Site","fidelityMode":"close","primarySource":"src_prompt","brief":""});
+        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        call(&c, &h, "POST", collection, &[], body)
+    };
+    let made = post(json!({"rootDir":folder,"startRequestId":"csr_11111111-first"}));
+    assert_eq!(made.status, 201, "{}", made.body);
+    let id = made.body["workspace"]["id"].as_str().unwrap().to_owned();
+    let manifest = c.manifest(&id).unwrap();
+    codevalanche_projects::git::handle_owned_worktree_in(&c, &manifest, &folder, "agent",
+        &json!({"action":"worktree-create","branch":"projects/agent","createBranch":true,"startPoint":"HEAD"})).unwrap();
+    let copy = codevalanche_projects::git::owned_worktree_path(&c, &manifest, "agent");
+    let count = || std::fs::read_dir(c.workspace_dir(&id).unwrap().parent().unwrap()).unwrap().count();
+    let projects = count();
+
+    let moved = dir.path().join("renamed");
+    std::fs::rename(&folder, &moved).unwrap();
+    let listed = call(&c, &h, "GET", collection, &[], Value::Null).body;
+    assert_eq!(listed["workspaces"], json!([]), "nothing that works in a project's folder is given one that is not there");
+    let gone = &listed["unavailableWorkspaces"][0];
+    assert_eq!((&gone["id"], &gone["name"], &gone["rootDir"], &gone["folderProblem"]),
+        (&json!(id), &json!("Site"), &json!(folder), &json!("folder_unavailable")), "{listed}");
+
+    // A folder of the same name with other files in it is not this project.
+    let other = dir.path().join("elsewhere/site");
+    std::fs::create_dir_all(&other).unwrap();
+    let refused = post(json!({"rootDir":other,"restoreWorkspaceId":id}));
+    assert_eq!((refused.status, &refused.body["code"]), (409, &json!("folder_replaced")), "{}", refused.body);
+    assert_eq!(count(), projects, "a refused folder makes no project");
+
+    // An empty project already made at the new place (what 1.1.90.5 did) does not stand in the way.
+    let twin = post(json!({"rootDir":moved,"startRequestId":"csr_33333333-twin"}));
+    assert_ne!(twin.body["workspace"]["id"], json!(id));
+    let found = post(json!({"rootDir":moved,"restoreWorkspaceId":id}));
+    assert_eq!(found.body["workspace"]["id"], json!(id), "{}", found.body);
+    let twin = format!("{collection}/{}", twin.body["workspace"]["id"].as_str().unwrap());
+    assert_eq!(call(&c, &h, "DELETE", &twin, &[], json!({})).status, 200);
+    std::fs::rename(&moved, &folder).unwrap();
+    std::fs::rename(&folder, &moved).unwrap();
+
+    // The project's own card names the project; "Open folder" sends only the folder and a start id.
+    for (at, extra) in [(&moved, json!({"restoreWorkspaceId":id})), (&folder, json!({"startRequestId":"csr_22222222-second","reopen":true}))] {
+        if at == &folder {
+            std::fs::rename(&moved, &folder).unwrap();
+        }
+        let mut body = json!({"rootDir":at});
+        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        let found = post(body);
+        assert_eq!((&found.body["workspace"]["id"], &found.body["existing"]), (&json!(id), &json!(true)), "{}", found.body);
+        assert_eq!(count(), projects);
+        let listed = call(&c, &h, "GET", collection, &[], Value::Null).body;
+        assert_eq!((&listed["workspaces"][0]["id"], &listed["workspaces"][0]["rootDir"]), (&json!(id), &json!(at)));
+        assert!(listed.get("unavailableWorkspaces").is_none(), "{listed}");
+        assert_eq!(git(&copy, &["rev-parse", "--abbrev-ref", "HEAD"]).unwrap().trim(), "projects/agent", "the agent's copy belongs to the project again");
+    }
+}
+
+/// A project made by copying another one's folder keeps Git's record of the first one's agent copies.
+/// Finding the copied project at a new place must leave the first project's agents where they are.
+#[test]
+fn a_moved_copy_of_a_project_never_takes_the_agent_copies_of_the_first_one() {
+    let (dir, c) = setup();
+    let h = Host { deny: false };
+    let git = |root: &Path, args: &[&str]| codevalanche_projects::git::run(root, args);
+    let post = |extra: Value| {
+        let mut body = json!({"name":"Site","fidelityMode":"close","primarySource":"src_prompt","brief":""});
+        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        call(&c, &h, "POST", "/api/codevalanche/workspaces", &[], body)
+    };
+    let agent = |id: &str, root: &Path, name: &str| {
+        let manifest = c.manifest(id).unwrap();
+        codevalanche_projects::git::handle_owned_worktree_in(&c, &manifest, root, name,
+            &json!({"action":"worktree-create","branch":format!("projects/{name}"),"createBranch":true,"startPoint":"HEAD"})).unwrap();
+        codevalanche_projects::git::owned_worktree_path(&c, &manifest, name)
+    };
+    let first = dir.path().join("first");
+    std::fs::create_dir(&first).unwrap();
+    git(&first, &["init", "--initial-branch", "main"]).unwrap();
+    git(&first, &["config", "user.name", "Fixture"]).unwrap();
+    git(&first, &["config", "user.email", "fixture@example.test"]).unwrap();
+    std::fs::write(first.join("a.txt"), "a\n").unwrap();
+    git(&first, &["add", "a.txt"]).unwrap();
+    git(&first, &["commit", "-m", "fixture"]).unwrap();
+    let made = post(json!({"rootDir":first,"startRequestId":"csr_11111111-first"}));
+    let first_copy = agent(made.body["workspace"]["id"].as_str().unwrap(), &first, "one");
+    let before = std::fs::read_to_string(first_copy.join(".git")).unwrap();
+
+    fn copy_folder(from: &Path, to: &Path) {
+        std::fs::create_dir(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap().flatten() {
+            let target = to.join(entry.file_name());
+            if entry.path().is_dir() { copy_folder(&entry.path(), &target) } else { std::fs::copy(entry.path(), target).unwrap(); }
+        }
+    }
+    let second = dir.path().join("second");
+    copy_folder(&first, &second);
+    let made = post(json!({"rootDir":second,"startRequestId":"csr_22222222-second"}));
+    let id = made.body["workspace"]["id"].as_str().unwrap().to_owned();
+    agent(&id, &second, "two");
+    let moved = dir.path().join("second-renamed");
+    std::fs::rename(&second, &moved).unwrap();
+    let found = post(json!({"rootDir":moved,"restoreWorkspaceId":id}));
+    assert_eq!((found.status, &found.body["workspace"]["id"]), (200, &json!(id)), "{}", found.body);
+    assert_eq!(std::fs::read_to_string(first_copy.join(".git")).unwrap(), before, "the first project's agent still works in its own project");
+}
+
+struct Linked { dir: tempfile::TempDir, c: ProjectsContext }
+impl Linked {
+    fn new() -> Self { let (dir, c) = setup(); Self { dir, c } }
+    fn post(&self, extra: Value) -> codevalanche_projects::http::NativeResponse {
+        let mut body = json!({"name":"Site","fidelityMode":"close","primarySource":"src_prompt","brief":""});
+        body.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        call(&self.c, &Host { deny: false }, "POST", "/api/codevalanche/workspaces", &[], body)
+    }
+    fn folder(&self, name: &str, text: &str) -> std::path::PathBuf {
+        // Joined piece by piece: the app answers with the path as this system writes it.
+        let folder = name.split('/').fold(self.dir.path().to_owned(), |path, piece| path.join(piece));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("a.txt"), text).unwrap();
+        folder
+    }
+    fn project(&self, folder: &Path, start: &str) -> String {
+        self.post(json!({"rootDir":folder,"startRequestId":format!("csr_{start}")})).body["workspace"]["id"].as_str().unwrap().to_owned()
+    }
+    fn listed(&self) -> Value { call(&self.c, &Host { deny: false }, "GET", "/api/codevalanche/workspaces", &[], Value::Null).body }
+    /// The question asked for this folder: its token, after checking what the person is shown.
+    fn asked(&self, id: &str, folder: &Path, body: Value) -> String {
+        let mut request = json!({"rootDir":folder,"restoreWorkspaceId":id});
+        request.as_object_mut().unwrap().extend(body.as_object().unwrap().clone());
+        let refused = self.post(request);
+        assert_eq!((refused.status, &refused.body["code"], &refused.body["folder"]), (409, &json!("folder_replaced"), &json!(folder)), "{}", refused.body);
+        assert_eq!(self.listed()["workspaces"].as_array().unwrap().iter().filter(|w| w["id"] == id).count(), 0, "nothing is linked before the yes");
+        refused.body["confirmFolder"].as_str().unwrap_or_else(|| panic!("the refusal asks nothing: {}", refused.body)).to_owned()
+    }
+}
+
+/// N114: a backup put back where the project was is another folder for the disk. The person's yes links it.
+#[test]
+fn a_backup_put_back_in_its_place_is_linked_after_one_yes() {
+    let p = Linked::new();
+    let folder = p.folder("site", "work");
+    let id = p.project(&folder, "11111111-first");
+    std::fs::rename(&folder, p.dir.path().join("lost")).unwrap();
+    let folder = p.folder("site", "backup");
+    // Adding the folder again never links it on its own, and never says the project has to go.
+    let added = p.post(json!({"rootDir":folder,"startRequestId":"csr_22222222-again","reopen":true}));
+    assert_eq!((added.status, &added.body["code"]), (409, &json!("folder_replaced")));
+    assert!(!added.body["error"].as_str().unwrap().contains("remove"), "{}", added.body);
+    assert_eq!(added.body.get("confirmFolder"), None);
+
+    let yes = p.asked(&id, &folder, json!({}));
+    let linked = p.post(json!({"rootDir":folder,"restoreWorkspaceId":id,"confirmFolder":yes}));
+    assert_eq!((linked.status, &linked.body["workspace"]["id"]), (200, &json!(id)), "{}", linked.body);
+    let listed = p.listed();
+    assert_eq!((&listed["workspaces"][0]["id"], &listed["workspaces"][0]["rootDir"]), (&json!(id), &json!(folder)));
+    assert!(listed.get("unavailableWorkspaces").is_none(), "{listed}");
+    assert_eq!(std::fs::read_to_string(folder.join("a.txt")).unwrap(), "backup");
+}
+
+#[test]
+fn a_yes_counts_only_for_the_folder_that_was_shown() {
+    let p = Linked::new();
+    let folder = p.folder("site", "work");
+    let id = p.project(&folder, "11111111-first");
+    std::fs::rename(&folder, p.dir.path().join("lost")).unwrap();
+    let copy = p.folder("other-disk/site", "copy");
+    let yes = p.asked(&id, &copy, json!({}));
+    // Another folder at the same place, or the yes for one folder used for another.
+    std::fs::rename(&copy, p.dir.path().join("other-disk/before")).unwrap();
+    p.folder("other-disk/site", "swapped");
+    let again = p.asked(&id, &copy, json!({"confirmFolder":yes}));
+    assert_ne!(again, yes);
+    let elsewhere = p.folder("elsewhere/site", "elsewhere");
+    p.asked(&id, &elsewhere, json!({"confirmFolder":again}));
+    assert_eq!(p.post(json!({"rootDir":copy,"restoreWorkspaceId":id,"confirmFolder":again})).status, 200);
+}
+
+#[test]
+fn a_folder_of_another_project_and_a_project_whose_folder_is_there_are_refused() {
+    let p = Linked::new();
+    let folder = p.folder("site", "work");
+    let id = p.project(&folder, "11111111-first");
+    let copy = p.folder("copy", "copy");
+    let refused = p.post(json!({"rootDir":copy,"restoreWorkspaceId":id}));
+    assert_eq!((refused.status, &refused.body["code"], refused.body.get("confirmFolder")), (409, &json!("folder_in_place"), None), "{}", refused.body);
+    std::fs::rename(&folder, p.dir.path().join("lost")).unwrap();
+    // Asked while the folder was missing, answered after it came back.
+    let yes = p.asked(&id, &copy, json!({}));
+    std::fs::rename(p.dir.path().join("lost"), &folder).unwrap();
+    assert_eq!(p.post(json!({"rootDir":copy,"restoreWorkspaceId":id,"confirmFolder":yes})).body["code"], "folder_in_place");
+    std::fs::rename(&folder, p.dir.path().join("lost")).unwrap();
+    // Asked while the folder was free, answered after another project took it.
+    p.project(&copy, "22222222-second");
+    for body in [json!({"rootDir":copy,"restoreWorkspaceId":id}), json!({"rootDir":copy,"restoreWorkspaceId":id,"confirmFolder":yes})] {
+        let refused = p.post(body);
+        assert_eq!((refused.status, &refused.body["code"], refused.body.get("confirmFolder")), (409, &json!("folder_of_other_project"), None), "{}", refused.body);
+    }
+}
+
+/// Undo states of the folder before are not finished over the one linked in its place.
+#[test]
+fn a_linked_folder_never_receives_the_states_of_the_one_before() {
+    use codevalanche_fs_journal::turn::TurnStore;
+    let p = Linked::new();
+    let folder = p.folder("site", "work");
+    let id = p.project(&folder, "11111111-first");
+    let mut gone = std::process::Command::new(std::env::current_exe().unwrap()).arg("--list")
+        .stdout(std::process::Stdio::null()).spawn().unwrap();
+    gone.wait().unwrap();
+    TurnStore::open(&folder, &p.c.profile_dir).unwrap().begin_with_owner("cut", 1, gone.id()).unwrap();
+    std::fs::rename(&folder, p.dir.path().join("lost")).unwrap();
+    let folder = p.folder("site", "backup");
+    let yes = p.asked(&id, &folder, json!({}));
+    assert_eq!(p.post(json!({"rootDir":folder,"restoreWorkspaceId":id,"confirmFolder":yes})).status, 200);
+    let turns = TurnStore::open(&folder, &p.c.profile_dir).unwrap();
+    turns.recover(5).unwrap();
+    assert_eq!(std::fs::read_to_string(folder.join("a.txt")).unwrap(), "backup");
+    assert!(turns.list().unwrap().is_empty());
+}
+
+/// A8: the Undo of `b` was cut off by a crash; then `b` went elsewhere and the folder of `a` took its
+/// name. `older` is a state written before turn states named their folder.
+fn undo_cut_off_then_another_project_moves_in(in_a: &str, older: bool) -> (Linked, std::path::PathBuf) {
+    use codevalanche_fs_journal::turn::{TurnObserver, TurnStore};
+    let p = Linked::new();
+    let (a, b) = (p.folder("a", "a"), p.folder("b", "b"));
+    std::fs::write(a.join("example.txt"), in_a).unwrap();
+    let id = p.project(&a, "11111111-first");
+    p.project(&b, "22222222-second");
+    let mut turns = TurnStore::open(&b, &p.c.profile_dir).unwrap();
+    turns.begin("turn", 1).unwrap();
+    std::fs::write(b.join("example.txt"), "made by the agent").unwrap();
+    turns.finish("turn", 2).unwrap();
+    turns.set_observer(Some(TurnObserver::new(|point| assert!(!point.starts_with("restore:intent-durable"), "simulated crash"))));
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| turns.undo("turn", 3))).is_err());
+    drop(turns);
+    if older {
+        for state in std::fs::read_dir(p.c.profile_dir.join("agent-turns")).unwrap() {
+            let _ = std::fs::remove_file(state.unwrap().path().join("folder.txt"));
+        }
+    }
+    std::fs::rename(&b, p.dir.path().join("b-elsewhere")).unwrap();
+    std::fs::rename(&a, &b).unwrap();
+    let found = p.post(json!({"rootDir":b,"restoreWorkspaceId":id}));
+    assert_eq!((found.status, &found.body["workspace"]["id"]), (200, &json!(id)), "{}", found.body);
+    (p, b)
+}
+
+#[test]
+fn an_undo_cut_off_in_one_project_is_never_finished_in_the_project_moved_to_its_place() {
+    use codevalanche_fs_journal::turn::TurnStore;
+    for (in_a, older) in [("made by the agent", false), ("made by the agent", true), ("something else", false)] {
+        let (p, place) = undo_cut_off_then_another_project_moves_in(in_a, older);
+        let file = place.join("example.txt");
+        let turns = TurnStore::open(&place, &p.c.profile_dir).unwrap();
+        turns.recover(4).unwrap();
+        turns.begin("next", 5).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).ok().as_deref(), Some(in_a), "older state: {older}");
+        std::fs::write(&file, "changed").unwrap();
+        turns.finish("next", 6).unwrap();
+        turns.undo("next", 7).unwrap();
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), in_a);
+        assert_eq!(turns.list().unwrap().len(), 1, "the turns of the other project are not offered here");
+    }
+}
+
+/// The first project comes back to its place: its own Undo still goes to its end there.
+#[test]
+fn an_undo_cut_off_waits_for_its_own_folder_to_come_back() {
+    use codevalanche_fs_journal::turn::{TurnStatus, TurnStore};
+    let (p, place) = undo_cut_off_then_another_project_moves_in("made by the agent", false);
+    TurnStore::open(&place, &p.c.profile_dir).unwrap().begin("next", 5).unwrap();
+    std::fs::rename(&place, p.dir.path().join("a")).unwrap();
+    std::fs::rename(p.dir.path().join("b-elsewhere"), &place).unwrap();
+    let turns = TurnStore::open(&place, &p.c.profile_dir).unwrap();
+    assert!(turns.restore_pending("turn").unwrap());
+    turns.recover(8).unwrap();
+    assert!(!place.join("example.txt").exists());
+    assert_eq!(turns.record("turn").unwrap().unwrap().status, TurnStatus::Undone);
+    assert!(p.dir.path().join("a/example.txt").exists());
+}
+
+/// The person links a copy of the project's folder. Its own agent goes on in the copy; the checkouts
+/// that Git's copied record names elsewhere stay with the folder they came from.
+#[test]
+fn a_linked_copy_takes_its_own_agent_copies_and_no_others() {
+    fn copy_folder(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap().flatten() {
+            let target = to.join(entry.file_name());
+            if entry.path().is_dir() { copy_folder(&entry.path(), &target) } else { std::fs::copy(entry.path(), target).unwrap(); }
+        }
+    }
+    let git = |root: &Path, args: &[&str]| codevalanche_projects::git::run(root, args).unwrap();
+    let p = Linked::new();
+    let folder = p.folder("site", "work");
+    git(&folder, &["init", "--initial-branch", "main"]);
+    git(&folder, &["config", "user.name", "Fixture"]);
+    git(&folder, &["config", "user.email", "fixture@example.test"]);
+    git(&folder, &["add", "a.txt"]);
+    git(&folder, &["commit", "-m", "fixture"]);
+    let id = p.project(&folder, "11111111-first");
+    let manifest = p.c.manifest(&id).unwrap();
+    codevalanche_projects::git::handle_owned_worktree_in(&p.c, &manifest, &folder, "agent",
+        &json!({"action":"worktree-create","branch":"projects/agent","createBranch":true,"startPoint":"HEAD"})).unwrap();
+    let own = codevalanche_projects::git::owned_worktree_path(&p.c, &manifest, "agent");
+    let foreign = p.dir.path().join("made-by-hand");
+    git(&folder, &["worktree", "add", foreign.to_str().unwrap(), "-b", "by-hand"]);
+    let before = std::fs::read_to_string(foreign.join(".git")).unwrap();
+    let copy = p.dir.path().join("other-disk").join("site");
+    copy_folder(&folder, &copy);
+    std::fs::rename(&folder, p.dir.path().join("lost")).unwrap();
+    let yes = p.asked(&id, &copy, json!({}));
+    assert_eq!(p.post(json!({"rootDir":copy,"restoreWorkspaceId":id,"confirmFolder":yes})).status, 200);
+    assert_eq!(git(&own, &["rev-parse", "--abbrev-ref", "HEAD"]).trim(), "projects/agent");
+    assert!(std::fs::read_to_string(own.join(".git")).unwrap().contains("other-disk"));
+    assert_eq!(std::fs::read_to_string(foreign.join(".git")).unwrap(), before);
 }

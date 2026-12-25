@@ -5,7 +5,8 @@ import {
 } from "./_components/codevalancheStudioSidebarOrganizerModel.ts"
 
 export type CodevalancheStudioMissingIdentity =
-  | { kind: "workspace"; id: string }
+  /** With `folderProblem` the project is still registered: only its folder is not where it was. */
+  | { kind: "workspace"; id: string; folderProblem?: "folder_unavailable" | "folder_replaced" }
   | { kind: "conversation"; id: string }
 
 export type CodevalancheStudioRoutableWorkspace = {

@@ -1,6 +1,6 @@
 //! Filesystem replay shared by transaction recovery and external-turn recovery.
 //! All workspace effects use retained directory capabilities, not checked paths.
-use crate::atomic::{AtomicWrite, AtomicWriteOptions};
+use crate::atomic::AtomicWriteOptions;
 use crate::blobs::BlobStore;
 use crate::capability::{io_error, sync_dir, WorkspaceFs};
 use crate::error::{FsError, FsErrorCode, FsResult};
@@ -43,7 +43,7 @@ pub(crate) fn restore_file(
     if let Some(prefix) = stage_prefix {
         options.temp_prefix = prefix.into();
     }
-    let mut writer = AtomicWrite::begin_at(&parent, &name, path, &options, limits)?;
+    let mut writer = crate::capability::begin_at(&parent, &name, path, &options, limits)?;
     store.copy_verified_to(digest, &mut writer, limits)?;
     let existing = match parent.symlink_metadata(&name) {
         Ok(metadata) => metadata.permissions(),
@@ -56,7 +56,7 @@ pub(crate) fn restore_file(
     let permissions = desired_permissions(existing, prior, unix_mode);
     // Convert through the existing temp handle; obtaining a std permission
     // value must not reopen the diagnostic path after a parent swap.
-    writer.set_cap_permissions(permissions)?;
+    crate::capability::set_cap_permissions(&mut writer, permissions)?;
     writer.commit()?;
     Ok(())
 }

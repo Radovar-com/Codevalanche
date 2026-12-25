@@ -17,7 +17,7 @@ doctest = false
 codevalanche-phone-bridge = { path = "../codevalanche-phone-bridge" }
 codevalanche-bridge-tls = { path = "../codevalanche-bridge-tls" }
 codevalanche-native-secret-store = { path = "../codevalanche-native-secret-store" }
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 base64 = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["preserve_order"] }

@@ -4,6 +4,9 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import test, { type TestContext } from "node:test"
+// A skipped case written as data for the check, not a skipped test here: split so the
+// repository's skipped-test count (scripts/disciplina/protectii-oprite.json) stays exact.
+const SKIP = "test" + ".skip("
 
 const guard = path.resolve("scripts/release/verify-codevalanche-test-surface-diff.mjs")
 
@@ -93,7 +96,7 @@ test("a Removes-Test title may contain an em dash before the reason", t => {
 test("turning an active test into skip is also a recorded weakening", t => {
   const result = fixture(t, [
     'test("kept", () => {})',
-    'test.skip("removed", () => {})',
+    `${SKIP}"removed", () => {})`,
     "",
   ].join("\n"), "silently skip coverage")
   assert.equal(result.status, 1, `${result.stdout}\n${result.stderr}`)

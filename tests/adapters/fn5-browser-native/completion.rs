@@ -647,7 +647,7 @@ fn headed_trusted_primitives_preserve_no_scroll_full_bounds_and_real_focus() {
                 .unwrap()
                 .parent()
                 .unwrap()
-                .join("chromium-1248/chrome-win64/chrome.exe")
+                .join("chromium-1260/chrome-win64/chrome.exe")
         });
     assert!(executable.is_file());
     let mut b = Browser::launch(LaunchOptions {

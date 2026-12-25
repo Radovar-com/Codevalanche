@@ -21,7 +21,7 @@ import {
 import { useCodevalancheHostLoad } from "./codevalancheHostLoadSource"
 import type { CodevalancheHostLoadForceStop } from "./codevalancheHostLoadForceStop"
 
-export type CodevalancheHostPressureStopState = "stopping" | "failed"
+export type CodevalancheHostPressureStopState = "stopping" | "unconfirmed" | "failed"
 
 const HIDE_CHOICES: readonly CodevalancheHostPressureHideChoice[] = ["untilClear", "hour", "tomorrow"]
 const HIDE_KEYS = {
@@ -34,6 +34,7 @@ const HIDE_KEYS = {
 export function CodevalancheStudioHostPressureNoticeView(input: {
   view: CodevalancheHostPressureNoticeView
   t: CodevalancheHostLoadTranslate
+  unconfirmedMessage?: string
   stops?: Readonly<Record<string, CodevalancheHostPressureStopState>>
   onForceStop?: (runId: string) => void
   onHide?: (choice: CodevalancheHostPressureHideChoice) => void
@@ -53,7 +54,7 @@ export function CodevalancheStudioHostPressureNoticeView(input: {
           id: item.id,
           label: item.label,
           detail: item.detail,
-          note: stop === "failed" ? t("studio.hostLoad.notice.stopFailed") : undefined,
+          note: stop === "unconfirmed" ? input.unconfirmedMessage : stop === "failed" ? t("studio.hostLoad.notice.stopFailed") : undefined,
           action: !item.runId || !input.onForceStop ? undefined
             : stop === "stopping" ? (
               <span role="status" className="inline-flex items-center gap-1 text-platform-caption text-[var(--cv-fg-muted)]">
@@ -154,7 +155,7 @@ export function CodevalancheStudioSidebarHostPressureNotice(input: {
     if (!forceStop) return
     setStops(current => ({ ...current, [runId]: "stopping" }))
     void forceStop(runId).catch(() => "failed" as const).then(outcome => {
-      setStops(current => outcome === "failed" ? { ...current, [runId]: "failed" } : current)
+      setStops(current => outcome === "failed" || outcome === "unconfirmed" ? { ...current, [runId]: outcome } : current)
     })
   }, [forceStop])
 
@@ -170,6 +171,7 @@ export function CodevalancheStudioSidebarHostPressureNotice(input: {
       view={view}
       t={translate}
       stops={stops}
+      unconfirmedMessage={translator.t("studio.core.agentBackgroundWorkStoppedUnconfirmed")}
       onForceStop={forceStop ? onForceStop : undefined}
       onHide={onHide}
       className="mx-1 mb-1"

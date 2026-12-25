@@ -1,4 +1,6 @@
+import { operationContracts } from "../generated/contracts/agent-actions/index.ts"
 import { addCodevalancheAgentTimestampDuration } from "./codevalancheAgentTimestamp.ts"
+import { validQuestionId } from "./codevalancheAgentUserQuestionId.ts"
 import type {
   CodevalancheAgentProviderResult,
   CodevalancheAgentUserQuestion,
@@ -11,7 +13,10 @@ import type {
 // AskUserQuestion waits in the terminal. `expiresAt` stays on the record for
 // the schema; nothing acts on it (owner, 2026-09-09: no limit the harness
 // does not have).
-const CODEVALANCHE_AGENT_USER_QUESTION_TIMEOUT_MS = 100 * 365 * 24 * 60 * 60 * 1000
+const { limits, values, deadlines } = operationContracts["runs.question"].policy
+const lifetime: { readonly value: number; readonly unit: "ms" } = deadlines.cardLifetime
+const count = (limit: { readonly value: number; readonly unit: "items" }) => limit.value
+const units = (limit: { readonly value: number; readonly unit: "utf16" }) => limit.value
 
 export function questionIdentityPayload(pending: CodevalancheAgentUserQuestionProjection) {
   return {
@@ -61,11 +66,11 @@ function normalizeUserQuestionRequest(input: {
   now: string
 }): CodevalancheAgentUserQuestionRequestedPayload {
   const request = input.request
-  if (!request || !/^[A-Za-z0-9_-]{1,160}$/u.test(request.requestId) || request.questions.length === 0) {
+  if (!request || !validQuestionId(request.requestId) || request.questions.length === 0) {
     throw new Error("ask_user_question_request_invalid")
   }
   if (!isValidUserQuestionDefinition(request.questions)) throw new Error("ask_user_question_request_invalid")
-  const expiresAt = addCodevalancheAgentTimestampDuration(input.now, CODEVALANCHE_AGENT_USER_QUESTION_TIMEOUT_MS)
+  const expiresAt = addCodevalancheAgentTimestampDuration(input.now, lifetime.value)
   if (!expiresAt) throw new Error("ask_user_question_timestamp_invalid")
   return {
     requestId: request.requestId,
@@ -100,26 +105,26 @@ export function readFollowUpUserQuestion(
 function isValidUserQuestionDefinition(
   questions: CodevalancheAgentUserQuestion[],
 ): boolean {
-  if (questions.length === 0 || questions.length > 4) return false
+  if (questions.length === 0 || questions.length > count(limits.questions)) return false
   const ids = new Set<string>()
   return questions.every((question) => {
     if (
-      !/^[A-Za-z0-9_-]{1,160}$/u.test(question.id)
+      !validQuestionId(question.id)
       || ids.has(question.id)
-      || !question.prompt.trim()
-      || question.prompt.length > 4_000
-      || (question.header?.length || 0) > 160
-      || question.options.length > 20
+      || (!question.prompt.trim() && !values.questionPromptCodes.some(code => code === question.promptCode))
+      || question.prompt.length > units(limits.questionPrompt)
+      || (question.header?.length || 0) > units(limits.questionHeader)
+      || question.options.length > count(limits.questionOptions)
     ) return false
     ids.add(question.id)
     const optionIds = new Set<string>()
     return question.options.every((option) => {
       if (
-        !/^[A-Za-z0-9_-]{1,160}$/u.test(option.id)
+        !validQuestionId(option.id)
         || optionIds.has(option.id)
         || !option.label.trim()
-        || option.label.length > 500
-        || (option.description?.length || 0) > 2_000
+        || option.label.length > units(limits.optionLabel)
+        || (option.description?.length || 0) > units(limits.optionDescription)
       ) return false
       optionIds.add(option.id)
       return true

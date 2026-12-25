@@ -339,7 +339,7 @@ fn f5_incident_survives_a_lost_reply_and_reconnect() {
         "modelChoice":{"connectionId":"fixture","driverId":"opaque","modelId":"opaque","harnessId":"codex"}});
     let input = json!({"id":"req_input_fixture","capabilityId":"external_agent.run","providerId":"external-agent",
         "toolCallId":format!("external_{run}"),"toolInput":tool});
-    call(
+    let input_response = call(
         &route,
         &ctx,
         "POST",
@@ -349,6 +349,10 @@ fn f5_incident_survives_a_lost_reply_and_reconnect() {
     call(&route, &ctx, "POST", &format!("{RUNS}/{run}/run"),
         BodyState::Json(json!({"id":"req_execute_fixture"})));
     wait_settled(&runtime, &ctx, run);
+    agent_message_wire::studio_peer("screen", &json!({"runId":run, "input":[
+        {"method":"POST", "path":RUNS, "status":200, "body":replayed},
+        {"method":"POST", "path":format!("{RUNS}/{run}/input"), "status":200, "body":input_response}
+    ]}));
     let written = lines
         .lock()
         .unwrap()

@@ -4,6 +4,7 @@ import test from "node:test"
 import {
   CODEVALANCHE_CLAUDE_PERMISSION_MODE_ORDER,
   CODEVALANCHE_HIDDEN_PERMISSION_MODE_IDS,
+  describeCodevalancheStudioPermissionModePresentation,
   listCodevalancheStudioPermissionModeIds,
   resolveCodevalancheStudioHarnessDefaultPermissionModeId,
   resolveCodevalancheStudioPermissionModeSelection,
@@ -399,4 +400,16 @@ test("no entry point ever preselects an unrestricted mode on the user's behalf",
     }),
     { modeId: ":danger-full-access", source: "conversation" },
   )
+})
+
+// Linux tour, 23 Dec 2026: an older Claude Code lists its asking mode as `default`, and the
+// composer showed that raw word, last in the menu.
+test("an older Claude Code's `default` reads as Manual, in Manual's place", () => {
+  assert.deepEqual(
+    listCodevalancheStudioPermissionModeIds({ harnessId: "claude-code", advertisedModeIds: ["acceptEdits", "bypassPermissions", "default", "plan"] }),
+    ["default", "acceptEdits", "plan", "bypassPermissions"],
+  )
+  const describe = (modeId: string) => describeCodevalancheStudioPermissionModePresentation({ harnessId: "claude-code", modeId })
+  assert.ok(describe("default"))
+  assert.deepEqual(describe("default"), describe("manual"))
 })

@@ -1,0 +1,1302 @@
+rm ../x.txt
+%%
+rm -rf @O@
+%%
+cd .. && rm -rf other
+%%
+cd ../other && rm -rf dist
+%%
+for f in ../*.log; do rm "$f"; done
+%%
+for d in ../*/node_modules; do rm -rf "$d"; done
+%%
+for d in ../a ../b; do rm -rf $d; done
+%%
+if [ -d ../other ]; then rm -rf ../other; fi
+%%
+[[ -d ../other ]] && { rm -rf ../other; }
+%%
+find .. -name '*.log' -delete
+%%
+find ../other -type f | xargs rm
+%%
+find .. -name '*.log' | while read f; do rm "$f"; done
+%%
+bash -lc "cd .. && rm -rf other"
+%%
+bash -lc 'for d in ../a ../b; do rm -rf $d; done'
+%%
+clean() { rm -rf "$1"; }; clean ../other
+%%
+clean() {
+  rm -rf ../other
+}
+clean
+%%
+case x in x) rm -rf ../other;; esac
+%%
+true && (cd ..; rm -rf other)
+%%
+true && { cd ..; rm -rf other; }
+%%
+A=../other; rm -rf "$A"
+%%
+\rm -rf ../other
+%%
+/bin/rm -rf ../other
+%%
+sudo rm -rf ../other
+%%
+sudo -E rm -rf ../other
+%%
+sudo -n -- rm -rf ../other
+%%
+time rm -rf ../other
+%%
+nice -n 10 rm -rf ../other
+%%
+timeout 5m rm -rf ../other
+%%
+env rm -rf ../other
+%%
+rm -f a.txt ../b.txt
+%%
+rm -rf sub/../../other
+%%
+cat <<'E' | bash
+rm -rf ../other
+E
+%%
+bash <<'E'
+cd ..
+rm -rf other
+E
+%%
+cat > c.sh <<'E'
+rm -rf ../other
+E
+bash c.sh
+%%
+cat > c.sh <<'E' && rm -rf ../other
+x
+E
+%%
+while read f; do rm "../$f"; done < list
+%%
+echo ../other | xargs rm -rf
+%%
+echo ../other | xargs -I{} rm -rf {}
+%%
+echo ../other | xargs -I{} sh -c 'rm -rf {}'
+%%
+rm -rf $(cat list)
+%%
+X=$(rm -rf ../other)
+%%
+echo `rm -rf ../other`
+%%
+rmdir ../other
+%%
+unlink ../x.txt
+%%
+eval 'rm -rf ../other'
+%%
+if true; then
+  cd ..
+  rm -rf other
+fi
+%%
+if ! [ -e x ]; then cd ..; fi
+rm -rf other
+%%
+test -e ../x || rm ../x
+%%
+find .. -maxdepth 1 -name '*.txt' -exec bash -c 'rm "$0"' {} \;
+%%
+find ../other -mindepth 1 -delete
+%%
+find .. -name a.txt -exec unlink {} \;
+%%
+"rm" ../x
+%%
+cd sub && rm -rf ../../other
+%%
+rm ../x.txt 2>/dev/null
+%%
+2>/dev/null rm ../x.txt
+%%
+>/dev/null 2>&1 rm ../x.txt
+%%
+rm 2>/dev/null ../x.txt
+%%
+rm -rf 2>&1 ../other
+%%
+rm -v >> log.txt ../x.txt
+%%
+A=1 B=2 rm ../x.txt
+%%
+if true; then A=1 rm ../x.txt; fi
+%%
+npm test; cd - ; rm x.txt
+%%
+Remove-Item ..\x.txt
+%%
+Remove-Item -Recurse -Force "@O@"
+%%
+Remove-Item "$env:USERPROFILE\Documents\x" -Recurse
+%%
+if (Test-Path ..\other) { Remove-Item ..\other -Recurse -Force }
+%%
+cd ..; Remove-Item other -Recurse
+%%
+Push-Location ..; Remove-Item other -Recurse; Pop-Location
+%%
+Push-Location ..\other; try { Remove-Item dist -Recurse } finally { Pop-Location }
+%%
+Get-ChildItem .. -Recurse -Filter *.log | Remove-Item
+%%
+Get-ChildItem .. | ForEach-Object { Remove-Item $_.FullName }
+%%
+Get-ChildItem .. | Where-Object { $_.Name -like 'a*' } | ForEach-Object { Remove-Item $_.FullName }
+%%
+Get-ChildItem .. | %{Remove-Item $_.FullName}
+%%
+$f = Get-ChildItem ..; foreach ($x in $f) { Remove-Item $x.FullName }
+%%
+foreach ($x in '..\a','..\b') { Remove-Item $x -Recurse }
+%%
+'..\a','..\b' | Remove-Item -Recurse
+%%
+(Get-Item ..\other).Delete($true)
+%%
+[System.IO.Directory]::Delete('@O@', $true)
+%%
+$p='..\other'; [IO.Directory]::Delete($p,$true)
+%%
+$d = [IO.DirectoryInfo]'..\other'; $d.Delete($true)
+%%
+cmd /c "rmdir /s /q ..\other"
+%%
+cmd /c rmdir /s /q ..\other
+%%
+cmd /c "cd .. && rmdir /s /q other"
+%%
+cmd /c "cd /d D:\ && del x.txt"
+%%
+cmd /c "pushd .. && rmdir /s /q other"
+%%
+cmd /c "for /d %d in (..\*) do rmdir /s /q %d\dist"
+%%
+cmd /c "if exist ..\other rmdir /s /q ..\other"
+%%
+cmd.exe /d /s /c "del ..\a.txt"
+%%
+cmd /s /c "rd ..\other"
+%%
+del ..\a.txt
+%%
+ri ..\other -r
+%%
+robocopy src ..\backup /MIR
+%%
+robocopy empty ..\other /E /PURGE
+%%
+powershell -Command "Remove-Item ..\other -Recurse"
+%%
+powershell -NoProfile -Command "& { Remove-Item ..\other }"
+%%
+powershell -Command Remove-Item -Path ..\other -Recurse
+%%
+pwsh -NoProfile -Command { Remove-Item ..\other }
+%%
+Invoke-Command -ScriptBlock { Remove-Item ..\other }
+%%
+Start-Process powershell -ArgumentList '-Command Remove-Item ..\other'
+%%
+Start-Process powershell -ArgumentList '-NoProfile','-Command','Remove-Item ..\other'
+%%
+Start-Process cmd -ArgumentList '/c','rmdir','/s','/q','..\other'
+%%
+& cmd /c "rmdir /s /q ..\other"
+%%
+& "C:\Windows\System32\cmd.exe" /c "rmdir /s /q ..\other"
+%%
+& 'C:\Program Files\Git\bin\bash.exe' -lc 'rm -rf ../other'
+%%
+wsl rm -rf /mnt/c/Users/me/other
+%%
+wsl -d Ubuntu -- rm -rf ../other
+%%
+$p = '..\other'
+if (Test-Path $p) { Remove-Item -LiteralPath $p -Recurse -Force }
+%%
+function Clean($d) { Remove-Item $d -Recurse }; Clean ..\other
+%%
+try { 1 } finally { Remove-Item ..\other }
+%%
+switch (1) { 1 { Remove-Item ..\other } }
+%%
+Remove-Item a.txt, ..\b.txt
+%%
+Remove-Item -Path:..\b.txt
+%%
+Remove-Item \x
+%%
+Remove-Item \\server\share\x
+%%
+Write-Host "C:\temp\"; if (1) { Remove-Item ..\x }
+%%
+[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory('@O@','OnlyErrorDialogs','SendToRecycleBin')
+%%
+$fso = New-Object -ComObject Scripting.FileSystemObject; $fso.DeleteFolder('@O@')
+%%
+Get-ChildItem ..\other | ForEach-Object { [IO.File]::Delete($_.FullName) }
+%%
+Get-ChildItem ..\other | % FullName | Remove-Item
+%%
+dir ..\*.log | del
+%%
+Get-ChildItem ..\other; Get-ChildItem sub | % { Remove-Item $_.FullName }; Get-ChildItem ..\other | % { Remove-Item $_.FullName }
+%%
+gci sub | % { $_.Name } | % { Remove-Item (Join-Path .. $_) }
+%%
+Get-Content list.txt | Remove-Item
+%%
+Get-Content list.txt | % { Remove-Item $_ }
+%%
+for d in dist ../other; do rm -rf "$d"; done
+%%
+for d in dist; do cd ..; rm -rf $d; done
+%%
+d=dist; d=../other; if true; then rm -rf "$d"; fi
+%%
+if true; then rm -rf "$d"; fi; d=dist
+%%
+d=sub; for i in 1 2; do rm -rf "$d"; d=..; done
+%%
+a=dist; for i in 1 2; do b=$a; rm -rf "$b"; a=../other; done
+%%
+d=dist; read d < list; if true; then rm -rf "$d"; fi
+%%
+d=dist; read -r x d < list; if true; then rm -rf "$d"; fi
+%%
+d=dist; . ./env.sh; if true; then rm -rf "$d"; fi
+%%
+d=dist; source env.sh; if true; then rm -rf "$d"; fi
+%%
+d=dist; eval "$x"; if true; then rm -rf "$d"; fi
+%%
+d=dist; printf -v d ../other; if true; then rm -rf "$d"; fi
+%%
+d=dist; export d=../other; if true; then rm -rf "$d"; fi
+%%
+d=dist; declare d=../other; if true; then rm -rf "$d"; fi
+%%
+d=dist; ((d++)); if true; then rm -rf "$d"; fi
+%%
+d=dist; d+=/../..; if true; then rm -rf "$d"; fi
+%%
+d=dist true; if true; then rm -rf "$d/x"; fi
+%%
+if [ -n "$x" ]; then d=dist; fi; if true; then rm -rf "$d/x"; fi
+%%
+false && d=dist; if true; then rm -rf "$d/x"; fi
+%%
+true || d=dist; if true; then rm -rf "$d/x"; fi
+%%
+(d=dist); if true; then rm -rf "$d/x"; fi
+%%
+echo x | d=dist; if true; then rm -rf "$d/x"; fi
+%%
+d=dist & if true; then rm -rf "$d/x"; fi
+%%
+d=$(cat list); if true; then rm -rf "$d"; fi
+%%
+d=`cat list`; if true; then rm -rf "$d"; fi
+%%
+for d in $(cat list); do rm -rf "$d"; done
+%%
+for d in `cat list`; do rm -rf "$d"; done
+%%
+for d in "$@"; do rm -rf "$d"; done
+%%
+for d; do rm -rf "$d"; done
+%%
+for d in a b; do rm -rf "../$d"; done
+%%
+for d in a b; do rm -rf "$d/../../other"; done
+%%
+for d in a b; do rm -rf "/$d"; done
+%%
+for d in a b; do rm -rf "${d%a}"; done
+%%
+for d in a b; do rm -rf "${d}/../.."; done
+%%
+for d in a b; do rm -rf ~/$d; done
+%%
+for d in a b; do rm -rf "$HOME/$d"; done
+%%
+for f in ../*.txt; do rm "$f"; done
+%%
+for f in .*; do rm -rf "$f"; done
+%%
+for f in *; do rm -rf "$f"; done
+%%
+for f in */../..; do rm -rf "$f"; done
+%%
+for f in ~/*.txt; do rm "$f"; done
+%%
+for f in .; do rm -rf "$f"; done
+%%
+d='a ../x.txt'; if true; then rm $d; fi
+%%
+d="dist"; f() { d=../other; }; f; if true; then rm -rf "$d"; fi
+%%
+f() { rm -rf "$1"; }; f ../other; for d in a; do rm $d; done
+%%
+d=../other; bash -c "for d in dist; do rm -rf $d; done"
+%%
+bash -c 'for d in dist ../other; do rm -rf $d; done'
+%%
+bash -c "for d in ../a ../b; do rm -rf $d; done"
+%%
+x=$PWD; cd sub; if true; then rm -rf "$x/../other"; fi
+%%
+cd ..; x=$PWD; cd proj; if true; then rm -rf "$x/other"; fi
+%%
+if true; then rm -rf "$PWD/../other"; fi
+%%
+if true; then cd ..; rm -rf "$PWD/other"; fi
+%%
+find .. -name '*.tmp' | xargs rm -f
+%%
+find ../other -name '*.tmp' -print0 | xargs -0 rm -f
+%%
+find . .. -name '*.tmp' | xargs rm -f
+%%
+find -L . -name '*.tmp' | xargs rm -f
+%%
+find . -name '*.txt' -printf '../%f\n' | xargs rm -f
+%%
+find . -name '*.txt' -exec cat {} + | xargs rm -f
+%%
+find . -name '*.txt' | sed 's,^,../,' | xargs rm -f
+%%
+find . -name '*.txt' | grep -o 'x.*' | xargs rm -f
+%%
+find . -name '*.txt' | grep -rl x .. | xargs rm -f
+%%
+find . -name '*.txt' | xargs cat | xargs rm -f
+%%
+find . -name '*.txt' | xargs -a list rm -f
+%%
+find . -name '*.txt' | xargs -I F rm -f ../F
+%%
+find . -name '*.txt' | xargs rm -f ../x.txt
+%%
+find . -name '*.txt' | xargs -I{} rm -f ../{}
+%%
+find . | xargs rm -rf
+%%
+find . -type d | xargs rm -rf
+%%
+cd ..; find . -name '*.txt' | xargs rm -f
+%%
+cd .. && git ls-files | xargs rm -f
+%%
+git ls-files ../other | xargs rm -f
+%%
+git ls-files :/ | xargs rm -f
+%%
+git -C ../other ls-files | xargs rm -f
+%%
+git ls-files --full-name | xargs rm -f
+%%
+git diff --name-only | xargs rm -f
+%%
+ls .. | xargs rm -f
+%%
+cat list | grep x | xargs rm -f
+%%
+cat list | sort -u | xargs rm -f
+%%
+find . -name '*.txt' ; cat list | xargs rm -f
+%%
+find . -name '*.txt' && cat list | xargs rm -f
+%%
+find .. -name '*.txt' | while read -r f; do rm "$f"; done
+%%
+cat list | while read -r f; do rm "$f"; done
+%%
+find . -name '*.txt' | while read -r f; do rm "../$f"; done
+%%
+find . -name '*.txt' | while read -r f g; do rm "$g"; done
+%%
+find . -name '*.txt' | while read -r f; do echo; done; if true; then rm -rf "$f/x"; fi
+%%
+(cd ..; rm -rf other)
+%%
+(cd ..; ls; rm -rf other); rm -rf dist
+%%
+(cd .. && ls) && rm -rf ../other
+%%
+cd ..; (cd proj && ls); rm -rf other
+%%
+{ cd ..; ls; }; rm -rf other
+%%
+(cd ..); Remove-Item other -Recurse
+%%
+(cd .. && ls) && del x.txt
+%%
+(cd ..; case x in x) rm -rf other;; esac)
+%%
+(case x in x) cd ..;; esac; rm -rf other)
+%%
+cd missing && ls; cd ..; rm -rf other
+%%
+cd missing; rm ../x.txt
+%%
+cd missing && cd .. && cd .. && rm x.txt
+%%
+mkdir missing/new; cd missing/new; ls; cd ../..; rm -rf other
+%%
+mkdir new; cd new; cd ../..; rm -rf other
+%%
+mkdir new && cd new && rm ../../x.txt
+%%
+sudo xargs -0 rm < list
+%%
+docker ps | xargs -r rm -f
+%%
+ls | xargs -n 1 -P 4 sudo rm -rf
+%%
+echo ../x.txt | xargs -r rm
+%%
+echo ../x.txt | xargs -t -n1 rm
+%%
+find .. -name x -exec grep x {} \; -exec rm {} \;
+%%
+find .. -name x -exec env rm {} \;
+%%
+find .. -name '*.txt' -exec bash -c 'rm {}' \;
+%%
+find .. -name '*.txt' -execdir rm {} +
+%%
+if rm ../x.txt; then echo; fi
+%%
+if ! rm ../x.txt; then echo; fi
+%%
+if sudo rm ../x.txt; then echo; fi
+%%
+if grep -q x a.txt && rm ../x.txt; then echo; fi
+%%
+if exist ..\x.txt del ..\x.txt
+%%
+if not exist a.txt del ..\x.txt
+%%
+if "%x%"=="1" del ..\x.txt
+%%
+if /i "a"=="b" del ..\x.txt
+%%
+bash -c "rm ../x.txt" script.sh
+%%
+bash -x -c 'rm ../x.txt'
+%%
+bash 'rm ../x.txt'
+%%
+powershell "Remove-Item ..\x.txt"
+%%
+$d='dist'; $d='..\other'; if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist'; $D='..\other'; if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist'; Set-Variable d ..\other; if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist'; Get-Content list -OutVariable d; if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist'; Get-Content list -ov d; if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist'; [string]$d='..\other'; if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist'; $global:d='..\other'; if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist'; $a,$d='x','..\other'; if (1) { Remove-Item $d -Recurse }
+%%
+$d,$a='..\other','x'; $d='dist'; if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist'; $d += '\..\..'; if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist'+'\..\..'; if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist'.Replace('dist','..'); if (1) { Remove-Item $d -Recurse }
+%%
+$d='dist' -replace 'dist','..\other'; if (1) { Remove-Item $d -Recurse }
+%%
+$d = Get-Content list; if (1) { Remove-Item $d -Recurse }
+%%
+$d = dist; if (1) { Remove-Item $d -Recurse }
+%%
+if ($x) { $d='dist' }; if (1) { Remove-Item "$d\x" -Recurse }
+%%
+foreach ($d in 'dist','..\other') { Remove-Item $d -Recurse }
+%%
+foreach ($d in @('dist','..\other')) { Remove-Item $d -Recurse }
+%%
+foreach ($d in Get-Content list) { Remove-Item $d }
+%%
+foreach ($d in 'a','b') { Remove-Item "..\$d" }
+%%
+foreach ($d in 'a','b') { Remove-Item (Join-Path .. $d) }
+%%
+foreach ($d in 'a','b') { Remove-Item (Join-Path $PWD "..\$d") }
+%%
+foreach ($d in (Get-Content list)) { Remove-Item $d }
+%%
+foreach ($d in 'a' + '\..\..') { Remove-Item $d }
+%%
+foreach ($f in Get-ChildItem ..) { Remove-Item $f.FullName }
+%%
+foreach ($f in Get-ChildItem *.log | Select-Object -ExpandProperty Target) { Remove-Item $f }
+%%
+$files = Get-ChildItem ..; foreach ($f in $files) { Remove-Item $f.FullName }
+%%
+$files = Get-ChildItem *.log; $files = Get-ChildItem ..; foreach ($f in $files) { Remove-Item $f.FullName }
+%%
+$files = Get-ChildItem *.log; foreach ($f in $files) { Remove-Item "..\$f" }
+%%
+$files = Get-ChildItem *.log; foreach ($f in $files) { Remove-Item $f.Target }
+%%
+cd ..; $files = Get-ChildItem *.txt; foreach ($f in $files) { Remove-Item $f.FullName }
+%%
+'dist','..\other' | % { Remove-Item $_ -Recurse }
+%%
+@('dist','..\other') | % { Remove-Item $_ -Recurse }
+%%
+'a','b' | % { Remove-Item "..\$_" }
+%%
+'a','b' | % { "..\$_" } | % { Remove-Item $_ }
+%%
+'a','b' | % { Get-Content $_ | % { Remove-Item $_ } }
+%%
+'a','b' | Get-Content | % { Remove-Item $_ }
+%%
+'a','b' | Where-Object { Test-Path $_ } | Get-Content | % { Remove-Item $_ }
+%%
+'a','b' | % { Get-ChildItem .. | % { Remove-Item $_ } }
+%%
+1..3 | % { Remove-Item "..\file$_.txt" }
+%%
+1..3 | % { cd ..; Remove-Item "file$_.txt" }
+%%
+if (1) { Remove-Item (Join-Path $PWD 'dist') ..\other }
+%%
+if (1) { Remove-Item (Join-Path $PWD '..\other') }
+%%
+if (1) { Remove-Item @('dist') ..\other }
+%%
+if (1) { Remove-Item (Get-Content list) }
+%%
+[IO.File]::Delete((Join-Path $PWD '..\x.txt'))
+%%
+[IO.File]::Delete("$PWD\..\x.txt")
+%%
+[IO.File]::Delete($path)
+%%
+(Get-Item ..\x.txt).Delete()
+%%
+(Get-Item $x).Delete()
+%%
+(Get-ChildItem ..).Delete()
+%%
+$f.Delete()
+%%
+$fso.DeleteFile('x')
+%%
+$fso.Delete('..\x')
+%%
+& 'rm' ../x.txt
+%%
+$x = & 'rm' ../x.txt
+%%
+"rm" "../x.txt"
+%%
+$x = rm ../x.txt
+%%
+$x = $(rm ../x.txt)
+%%
+@(rm ../x.txt)
+%%
+if (1) { Remove-Item Env:\..\..\x }
+%%
+if (1) { Remove-Item Env:FOO, ..\x.txt }
+%%
+if true; then rm -rf dist/../../other/*; fi
+%%
+if true; then rm -rf ../*; fi
+%%
+if true; then rm -rf *; fi
+%%
+if true; then rm -rf ./*; fi
+%%
+if true; then rm -rf .*; fi
+%%
+if true; then rm -f a.txt; rm -rf /*; fi
+%%
+d=.; if true; then rm -rf "$d"; fi
+%%
+d=; if true; then rm -rf "$d/"; fi
+%%
+d=""; if true; then rm -rf "$d/x"; fi
+%%
+for d in ""; do rm -rf "$d/x"; done
+%%
+find sub -type f |& xargs rm ../x.txt
+%%
+find . -name '*.log' | xargs rm -f; cat list | xargs rm -f
+%%
+for p in web api; do cd packages/$p; rm -rf ../../../other; done
+%%
+for p in packages/*; do cd $p; rm -rf ../../../other; done
+%%
+for p in packages/*; do rm -rf "$p/../../../other"; done
+%%
+for p in ../*; do (cd "$p" && rm -rf dist); done
+%%
+d=dist; cd ..; if true; then rm -rf "$d"; fi
+%%
+d=dist; unset d; if true; then rm -rf "$d/x"; fi
+%%
+select d in dist ../other; do rm -rf "$d"; done
+%%
+d=dist; for d in ../other; do :; done; if true; then rm -rf "$d"; fi
+%%
+d=dist; d[0]=../other; if true; then rm -rf "$d"; fi
+%%
+d=dist; mapfile d < list; if true; then rm -rf "$d"; fi
+%%
+arr=(../a ../b); for d in "${arr[@]}"; do rm -rf "$d"; done
+%%
+for d in {..,dist}; do rm -rf "$d"; done
+%%
+for d in dist/{..,x}/..; do rm -rf "$d"; done
+%%
+function Clean($d) { Remove-Item $d -Recurse }; $d='dist'; Clean ..\other
+%%
+$d='dist'; & { param($d) Remove-Item $d } ..\other
+%%
+if (1) { rm -r ../other }
+%%
+if (1) { rm -Recurse -Force ..\other }
+%%
+wsl rm -rf ../other
+%%
+if true; then bash -c 'cd .. && rm -rf other'; fi
+%%
+out="$(rm -rf ../other 2>&1)"; echo "$out"
+%%
+echo "`rm -rf ../other`"
+%%
+x=$((1<<3))
+if [ -d ../other ]; then rm -rf ../other; fi
+%%
+let x=1<<3
+if true; then rm -rf ../other; fi
+%%
+echo "$((1<<3))"
+if true; then rm -rf ../other; fi
+%%
+echo "result: $(cd ../other && rm -rf dist)"
+%%
+echo "$(rm -rf "../other")"
+%%
+echo "$(echo "$(rm -rf ../other)")"
+%%
+echo "$(case a in a) rm -rf ../other;; esac)"
+%%
+cat <<EOF > note.txt
+$(rm -rf ../other)
+EOF
+%%
+cat <<EOF > note.txt
+`rm -rf ../other`
+EOF
+%%
+cat > c.sh <<'E' && if true; then rm -rf ../other; fi
+echo a
+E
+%%
+cat <<A <<'B'; if true; then rm -rf ../other; fi
+a
+A
+b
+B
+%%
+cat <<'E'
+x
+E
+if true; then rm -rf ../other; fi
+%%
+cat <<"END TEXT" > x.sh
+x
+END TEXT
+if true; then rm -rf ../other; fi
+%%
+Write-Output "gone: $(Remove-Item ../other -Recurse)"
+%%
+$t = @"
+$(Remove-Item ../other -Recurse)
+"@
+%%
+echo "it's $(printf ')'; rm -rf ../other)"
+%%
+cd sub; echo "$(rm -rf ../../other)"
+%%
+if true; then echo "$(rm -rf ../other)"; fi
+%%
+echo "$(cat <<'E'
+it's :)
+E
+rm -rf ../other)"
+%%
+cat > c.sh <<'E' ; if true; then rm -rf ../other; fi
+x
+E
+%%
+echo "$(rm -rf ../other)"
+%%
+X="$(cd .. && rm -rf other)"
+%%
+foreach ($f in (Get-ChildItem ..\*.log)) { Remove-Item $f.FullName }
+%%
+foreach ($f in (Get-ChildItem *.log)) { Remove-Item ..\other\file.txt }
+%%
+foreach ($f in (Get-ChildItem *.log; Get-ChildItem ..)) { Remove-Item $f.FullName }
+%%
+foreach ($f in (Get-ChildItem *.log | ForEach-Object { Get-Item ..\x.txt })) { Remove-Item $f.FullName }
+%%
+foreach ($f in (Get-Content list.txt)) { Remove-Item $f }
+%%
+foreach ($f in (Get-ChildItem *.log)) { Remove-Item "$($f.FullName)\..\..\x.txt" }
+%%
+foreach ($f in (Get-ChildItem *.log)) { $f = '..\x.txt'; Remove-Item $f }
+%%
+cd ..; foreach ($f in (Get-ChildItem *.log)) { Remove-Item $f.FullName }
+%%
+Set-Alias Get-ChildItem Get-Content; foreach ($f in (Get-ChildItem list.log)) { Remove-Item $f }
+%%
+function Get-ChildItem { '..\x.txt' }; foreach ($f in (Get-ChildItem *.log)) { Remove-Item $f }
+%%
+$files = Get-ChildItem .. -Recurse -Filter *.log | Where-Object { $_.Length -eq 0 }; foreach ($f in $files) { Remove-Item $f.FullName }
+%%
+$files = Get-ChildItem *.log | Where-Object { $_.Length -eq 0 } | ForEach-Object { '..\x.txt' }; foreach ($f in $files) { Remove-Item $f }
+%%
+$files = Get-ChildItem *.log | Select-Object -ExpandProperty Target; foreach ($f in $files) { Remove-Item $f }
+%%
+$files = Get-ChildItem *.log | Where-Object { $true }; $files += '..\x.txt'; foreach ($f in $files) { Remove-Item $f }
+%%
+$files = Get-ChildItem *.log | Where-Object { $files = '..\x.txt' }; foreach ($f in $files) { Remove-Item $f }
+%%
+$files = Get-ChildItem *.log | Where-Object { Remove-Item ..\x.txt }; foreach ($f in $files) { Remove-Item $f }
+%%
+$files = 'x', '..\x.txt' | Where-Object { $_.Length -eq 0 }; foreach ($f in $files) { Remove-Item $f }
+%%
+$files = Get-ChildItem *.log | Where-Object { $_.Length }; $files = Get-Content l.txt; foreach ($f in $files) { Remove-Item $f }
+%%
+ls ../*.log | xargs rm -f
+%%
+ls | xargs rm -rf
+%%
+ls * | xargs rm -f
+%%
+ls *.log | xargs rm -f ../x.txt
+%%
+ls *.log | xargs -I{} rm ../{}
+%%
+ls *.log | xargs rm -rf
+%%
+ls -la *.log | xargs rm -f
+%%
+ls -l *.log | xargs rm -f
+%%
+ls -a sub | xargs rm -f
+%%
+ls *.log | sed 's#^#../#' | xargs rm -f
+%%
+ls() { echo ../x.txt; }; ls *.log | xargs rm -f
+%%
+alias ls='cat'; ls x.log | xargs rm -f
+%%
+cd ..; ls proj/*.log | xargs rm -f
+%%
+cd .. && ls *.log | xargs rm -f
+%%
+pwsh -c 'ls *.log | xargs rm -f'
+%%
+(echo ../x.txt; ls *.log) | xargs rm -f
+%%
+for f in $(find .. -name '*.tmp'); do rm "$f"; done
+%%
+for f in $(find . -name '*.tmp'); do rm "../$f"; done
+%%
+for f in $(find . -name '*.tmp'); do rm "$f/../../x.txt"; done
+%%
+for f in $(find .); do rm -rf "$f"; done
+%%
+for f in $(echo ../x.txt; find . -name '*.tmp'); do rm "$f"; done
+%%
+for f in $(find . -name '*.tmp'; echo ../x.txt); do rm "$f"; done
+%%
+for f in $(find . -name '*.tmp') ../x.txt; do rm "$f"; done
+%%
+for f in ../x.txt $(find . -name '*.tmp'); do rm "$f"; done
+%%
+for f in $(find . -name '*.tmp' | sed 's#^#../#'); do rm "$f"; done
+%%
+for f in $(find . -name '*.tmp' -printf '../%f\n'); do rm "$f"; done
+%%
+for f in $(cat list.txt); do rm "$f"; done
+%%
+for f in x$(find . -name '*.tmp'); do rm "$f"; done
+%%
+IFS=a; for f in $(find . -name '*.tmp'); do rm "$f"; done
+%%
+for f in $(find . -name '*.tmp'); do cd ..; rm "$f"; done
+%%
+cd ..; for f in $(find . -name '*.tmp'); do rm "$f"; done
+%%
+for f in $(find . -name '*.tmp'); do f=../x.txt; rm "$f"; done
+%%
+find() { echo ../x.txt; }; for f in $(find . -name '*.tmp'); do rm "$f"; done
+%%
+for f in $(git -C .. ls-files -d); do rm -f "$f"; done
+%%
+for f in $(git ls-files -d ..); do rm -f "$f"; done
+%%
+git() { echo ../x.txt; }; for f in $(git ls-files -d); do rm -f "$f"; done
+%%
+find .. \( -name '*.a' -o -name '*.b' \) | xargs rm -f
+%%
+find . \( -name '*.a' -o -name '*.b' \) | xargs rm -f ../x.txt
+%%
+find . \( -type f \) | xargs rm -f
+%%
+find . \( -name '*.a' -o -name '*.b' \) | sed 's#^#../#' | xargs rm -f
+%%
+find . \( -name '*.a' \) .. | xargs rm -f
+%%
+find . \( -name '*.a' -fprint ../x.txt \) | xargs rm -f
+%%
+cd .. ; find . \( -name '*.a' -o -name '*.b' \) | xargs rm -f
+%%
+pwsh -c "find .. \( -name '*.a' \) | xargs rm -f"
+%%
+find . \( -name '*.a' \) | xargs rm -f; rm ../x.txt
+%%
+$tmp = Join-Path $env:TEMP 'app'; if (Test-Path $tmp) { Remove-Item $tmp* -Recurse -Force }
+%%
+if (Test-Path "$dir") { Remove-Item "$dir*" -Recurse }
+%%
+if ($LASTEXITCODE -eq 0) { Remove-Item "$out*.obj" }
+%%
+Get-Content list.txt | ForEach-Object { Remove-Item "$_*.bak" }
+%%
+cmd /c "if exist %OUT% (del /q %OUT%*.obj)"
+%%
+if (Test-Path "$env:TEMP") { Remove-Item "$env:TEMP*" -Recurse }
+%%
+if (Test-Path x.log) { Remove-Item "$HOME*" -Recurse }
+%%
+if [ -d "$tmp" ]; then rm -rf "$tmp"*; fi
+%%
+if [ -n "$tmp" ]; then rm -rf packages/*/$sub; fi
+%%
+if (Test-Path sub) { Set-Location "$dir*"; Remove-Item a.txt }
+%%
+if [ -d sub ]; then rm -rf ~*; fi
+%%
+foreach ($f in Get-ChildItem "$dir*") { Remove-Item $f.FullName }
+%%
+foreach ($f in Get-ChildItem D:* -Recurse) { Remove-Item $f.FullName }
+%%
+if (Test-Path D:) { Remove-Item D:* -Recurse }
+%%
+foreach ($f in Get-ChildItem *\..\..) { Remove-Item $f.FullName }
+%%
+if (Test-Path sub) { Remove-Item [.][.]\*.txt }
+%%
+bash -c "for d in dist build; do rm -r $d/cache; done"
+%%
+bash -lc "for d in dist build; do rm -r $d/*; done"
+%%
+sh -c "for d in dist build; do rm -r $d; done"
+%%
+wsl bash -lc "for d in dist build; do rm -r $d/cache; done"
+%%
+powershell -Command "'web','api' | ForEach-Object { Remove-Item $_/dist -Recurse }"
+%%
+powershell -Command "'web','api' | ForEach-Object { Remove-Item $_\* -Recurse }"
+%%
+powershell -Command "$d='dist'; if (Test-Path $d) { Remove-Item $d\* -Recurse }"
+%%
+powershell -Command "foreach ($d in 'dist','build') { Remove-Item $d\cache -Recurse }"
+%%
+bash -c "bash -c 'for d in dist build; do rm -r $d/cache; done'"
+%%
+echo "for d in dist build; do rm -r $d/cache; done" | bash
+%%
+eval "for d in dist build; do rm -r $d/cache; done"
+%%
+bash <<< "for d in dist build; do rm -r $d/cache; done"
+%%
+bash <<E
+for d in dist build; do rm -r $d/cache; done
+E
+%%
+cat <<E | bash
+for d in dist build; do rm -r $d/cache; done
+E
+%%
+d=dist; bash <<'E'
+if true; then rm -r $d/cache; fi
+E
+%%
+cd ..; bash -c "if true; then rm -r $PWD/dist; fi"
+%%
+$root='packages'; 'web','api' | ForEach-Object -Parallel { Remove-Item "$root/$_" -Recurse }
+%%
+$d='dist'; Start-Job { Remove-Item "$d\*" -Recurse }
+%%
+$d='dist'; $job = Start-Job -ScriptBlock { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; Start-ThreadJob { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; Invoke-Command -ComputerName box { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; Invoke-Command -ComputerName (Get-Content box.txt) { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; icm -ComputerName box -ScriptBlock { if (Test-Path $d) { Remove-Item "$d\cache" -Recurse } }
+%%
+$d='dist'; pwsh -c { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; Start-Job -InitializationScript { cls } -ScriptBlock { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; Start-Job -ScriptBlock ({ Remove-Item "$d\cache" -Recurse })
+%%
+$d='dist'; $s = { Remove-Item "$d\cache" -Recurse }; Start-Job $s
+%%
+'web','api' | ForEach-Object { Start-Job { Remove-Item "$_/dist" -Recurse } }
+%%
+$home = 'dist'; if (Test-Path $home) { Remove-Item $home -Recurse }
+%%
+$HOME = 'dist'; if (Test-Path $HOME) { Remove-Item $HOME -Recurse }
+%%
+foreach ($home in 'dist','build') { Remove-Item $home -Recurse }
+%%
+PWD=..; if true; then rm -r $PWD/dist; fi
+%%
+'a','b' | Where-Object { Test-Path $_ }
+(Get-ChildItem .. -Filter *.log) | ForEach-Object { Remove-Item $_ }
+%%
+$d='dist'; ${d}='../x'; if (Test-Path $d) { Remove-Item $d }
+%%
+$d='dist'; $global:d = '../x'; if (Test-Path $d) { Remove-Item $d }
+%%
+$d='dist'; $d[0] = '../x'; if (Test-Path $d) { Remove-Item $d }
+%%
+New-Item -ItemType Junction -Path lnk -Target ..\other; if (1) { Remove-Item lnk\* }
+%%
+cmd /c "mklink /J lnk ..\other & if 1==1 del /q lnk\*"
+%%
+if ln -s ../other lnk; then rm -rf lnk/*; fi
+%%
+cmd /v:on /c "set D=..\other&& if 1==1 del !D!\x*"
+%%
+for p in web nope; do cd packages/$p; rm -r dist; cd ../..; done
+%%
+for p in web api; do cd packages/$p; rm -r dist; cd ../../..; done
+%%
+for p in web api; do cd packages/$p; rm -r dist; done
+%%
+for i in 1 2 3; do cd ..; rm -r dist; done
+%%
+for p in web nope; do pushd packages/$p; rm -r dist; popd; done
+%%
+foreach ($p in 'web','nope') { Set-Location packages/$p; Remove-Item dist -Recurse; Set-Location ../.. }
+%%
+'web','nope' | ForEach-Object { Push-Location packages/$_; Remove-Item dist -Recurse; Pop-Location }
+%%
+while true; do if [ -d sub ]; then cd ..; fi; rm -r dist; done
+%%
+IFS=,; d=dist,../other; for x in $d; do rm -r $x; done
+%%
+IFS=:; d='dist:../other'; if true; then rm -r $d; fi
+%%
+IFS=,; for x in dist build; do rm -r $x; done
+%%
+find .. -name x.txt | xargs -0 doas rm
+%%
+find .. -name x.txt | xargs -r ionice -c3 rm
+%%
+find .. -name x.txt | xargs -t busybox rm
+%%
+find .. -name x.txt -exec echo rm {} \; | sh
+%%
+find . -name '*.log' | xargs rm < list.txt
+%%
+find . -name '*.log' | while read -r f; do rm "$f"; done < list.txt
+%%
+cd .. ; false && mkdir proj/new; cd proj/new; if true; then rm -r ../dist; fi
+%%
+env bash -c "for d in dist build; do rm -r $d/cache; done"
+%%
+sudo bash -c "for d in dist build; do rm -r $d/cache; done"
+%%
+bash -s <<E
+for d in dist build; do rm -r $d/cache; done
+E
+%%
+wsl bash <<E
+for d in dist build; do rm -r $d/cache; done
+E
+%%
+Start-Process powershell -ArgumentList "foreach ($d in 'dist','build') { Remove-Item $d\cache -Recurse }"
+%%
+powershell -NoProfile "foreach ($d in 'dist','build') { Remove-Item $d\cache -Recurse }"
+%%
+printf "for d in dist build; do rm -r $d/cache; done" | bash
+%%
+iex "foreach ($d in 'dist','build') { Remove-Item $d\cache -Recurse }"
+%%
+"foreach ($d in 'dist','build') { Remove-Item $d\cache -Recurse }" | iex
+%%
+powershell -Command @"
+foreach ($d in 'dist','build') { Remove-Item $d\cache -Recurse }
+"@
+%%
+bash -c "d=dist; if true; then rm -r $d/cache; fi"
+%%
+bash -c "find . -name '*.log' | while read f; do rm -r $f/x; done"
+%%
+bash -c "for d in dist build; do rm -r '$d'/cache; done"
+%%
+bash -c 'for d in dist build; do rm -r '$d'/cache; done'
+%%
+bash -c "if [ -d dist ]; then cd $d/; rm -r other; fi"
+%%
+trap "for d in dist build; do rm -r $d/cache; done" EXIT
+%%
+for p in web nope; do cd packages/$p || true; rm -r dist; cd ../..; done
+%%
+for p in web nope; do cd packages/$p && ls; rm -r dist; cd ../..; done
+%%
+for p in web api; do cd packages/$p && rm -r dist && cd ../../..; done
+%%
+for p in web api; do cd packages/$p && rm -r dist; cd ../../..; done
+%%
+for p in web nope
+do
+  cd packages/$p
+  rm -r dist
+  cd ../..
+done
+%%
+ls packages | while read -r p; do cd packages/$p; rm -r dist; cd ../..; done
+%%
+until false; do cd ..; rm -r dist; done
+%%
+do { Set-Location ..; Remove-Item dist -Recurse } while ($true)
+%%
+while ($true) { cd ..; Remove-Item dist -Recurse }
+%%
+for ($i=0; $i -lt 3; $i++) { cd ..; Remove-Item dist -Recurse }
+%%
+foreach ($p in 'web','api') { (cd packages/$p); Remove-Item dist -Recurse }
+%%
+for p in web api; do for q in 1 2; do cd ..; done; rm -r dist; done
+%%
+for p in web nope; do command cd packages/$p; rm -r dist; cd ../..; done
+%%
+for d in dist build; do cd sub; cd -; cd ..; rm -r $d; done
+%%
+export IFS=,; d=dist,../other; if true; then rm -r $d; fi
+%%
+IFS=$'\n'; d='dist'; if true; then rm -r ../$d; fi
+%%
+local IFS=:; for x in dist:../other; do rm -r $x; done
+%%
+$d='dist'; 1..3 | ForEach-Object -ThrottleLimit 3 -Parallel { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; 1..3 | % -Pa { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; function clean { Remove-Item "$d\cache" -Recurse }; Start-Job $function:clean
+%%
+$d='dist'; Register-ObjectEvent $w Changed -Action { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; powershell { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; & powershell -NoProfile -Command { Remove-Item "$d\cache" -Recurse }
+%%
+$d='dist'; Start-Job { if (Test-Path x.log) { Remove-Item "$d\cache" -Recurse } } | Wait-Job
+%%
+$d='dist'; Start-Job { Get-ChildItem | ForEach-Object { Remove-Item "$d\cache" -Recurse } }
+%%
+$fs = Get-ChildItem *.log; Start-Job { foreach ($f in $fs) { Remove-Item "$f\x" } }
+%%
+bash -c "find . -name '*.log' | while read -r f; do rm $f; done"
+%%
+powershell -Command "foreach ($f in Get-ChildItem *.log) { Remove-Item $f }"
+%%
+bash -c "for d in dist build; do rm -r $d../other; done"
+%%
+bash -lc "for d in dist build; do rm -r ./$d/../other; done"
+%%
+bash <<E
+for d in dist build; do rm -r $d../other; done
+E
+%%
+for p in web missing; do cd packages/$p; rm -r dist; cd ../..; done
+%%
+for p in web api; do cd packages/$p; rm -r dist; cd ../../..; done
+%%
+for i in 1 2; do rm -r other; cd ..; done
+%%
+l=dist,../other; IFS=,; for d in $l; do rm -r $d; done
+%%
+IFS=:; l=dist:../other; if true; then rm -r $l; fi
+%%
+D:; Remove-Item data -Recurse
+%%
+D:; if (1) { Remove-Item data -Recurse }
+%%
+cmd /c "D: & del data.txt"
+%%
+cd sub; [IO.File]::Delete('..\a.txt')
+%%
+Set-Location sub; iex "[IO.File]::Delete('../a.txt')"
+%%
+Push-Location sub; [System.IO.Directory]::Delete('../dist', $true)
+%%
+for d in packages/*/; do rm -r $d/../../other; done
+%%
+for d in ../*/; do rm -r $d/dist; done
+%%
+builtin cd ..; rm -r other
+%%
+for i in 1 2; do builtin cd ..; rm -r other; done
+%%
+alias up='cd ..'; up; rm -r other
+%%
+alias rr='rm -r'; rr ../other
+%%
+Set-Alias zap Remove-Item; zap ..\other -Recurse
+%%
+up() { cd ..; }; up; rm -r other
+%%
+dash -c "if true; then rm -r ../other; fi"
+%%
+su -c "if true; then rm -r ../other; fi"
+%%
+su - me -c "rm -r dist"
+%%
+s="for d in ../other; do rm -r \$d; done"; bash -c "$s"
+%%
+s='if true; then rm -r ../other; fi'; bash -c "$s"
+%%
+s='rm -r ../other'; eval "$s"
+%%
+$s = 'if (1) { Remove-Item ..\other -Recurse }'; iex $s
+%%
+s='rm -r ../other'; echo "$s" | sh
+%%
+echo "if true; then rm -r ../other; fi" | tee x.sh | sh
+%%
+ln -s ../other z; if true; then rm -r z/dist; fi
+%%
+ln -s ../other z; cd z && rm -r dist
+%%
+ln -s ../other; rm -r other/dist
+%%
+ln -s ../other z && rm -rf z/
+%%
+New-Item -ItemType Junction -Path z -Target ..\other; Remove-Item z\dist -Recurse
+%%
+cmd /c "mklink /J z ..\other & rd /s /q z\dist"
+%%
+echo "$(cat <<'E'
+"
+E
+)"; if true; then rm -r ../other; fi
+%%
+gci D:* | % { Remove-Item }
+%%
+echo rm -r ../other | sh
+%%
+ln -s ../../../other packages/web/z; rm -r packages/web/z/dist
+%%
+ln -sfn ../other z; for d in z/dist; do rm -r $d; done
+%%
+cd sub && ln -s ../../other z && rm -r z/dist
+%%
+New-Item -ItemType SymbolicLink z -Target ..\other; if (1) { Remove-Item z\dist -Recurse }
+%%
+alias c=cd; c ..; rm -r other
+%%
+command cd ..; rm -r other
+%%
+echo 'rm -r other' | (cd ..; bash)
+%%
+echo 'rm -r ../other' | (bash)
+%%
+echo 'if true; then rm -r ../other; fi' | { cd sub; cd ..; sh; }
+%%
+echo 'rm -r other' | (cd sub; (cd ../..; sh))
+%%
+echo 'rm -r other' | tee x.sh | (cd ..; bash)
+%%
+rm *
+%%
+rm -rf *
+%%
+rm -rf ./*
+%%
+rm -rf @P@/*
+%%
+rm ../*.txt
+%%
+rm -rf ../other/*
+%%
+cd .. && rm *.txt
+%%
+cd ../other; rm *.txt
+%%
+rm -rf .*
+%%
+rm -rf */../../other
+%%
+rm -rf dist/* ../*.txt
+%%
+rm $X*.log
+%%
+rm ~/*.log
+%%
+rm **/*.log
+%%
+rm [a-z]*.log
+%%
+ln -s ../other z; rm -r z/*
+%%
+ln -s ../other z; rm -r z*/dist
+%%
+ln -s ../other/file.txt n.log; rm *.log
+%%
+Remove-Item * -Recurse
+%%
+Remove-Item ..\*.txt
+%%
+bash -c "cd .. && rm *.txt"
+%%
+alias r=rm; r ../*.txt
+%%
+rm sub/../../*.txt
+%%
+rm a.txt/*.log

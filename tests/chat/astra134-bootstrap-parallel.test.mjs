@@ -19,8 +19,11 @@ function fixture(blocked) {
     const pathname = new URL(url, 'http://studio.test').pathname
     if (pathname.endsWith('/auth/session')) return Response.json({ ok: true, session: subject })
     if (pathname.endsWith('/session-recovery')) return Response.json({ ok: true, configured: true, plan: { session: { project: { workspaceId: 'kept' }, conversationId: 'saved' } } })
+    // The server knows nothing under a project it does not have: record, list and transcript are all refused.
+    if (pathname.startsWith('/api/codevalanche/workspaces/missing')) return Response.json({ ok: false, error: 'workspace_not_found' }, { status: 404 })
     if (pathname.endsWith('/workspaces')) return Response.json({ ok: true, workspaces: [workspace] })
     if (pathname.endsWith('/conversations')) return Response.json({ ok: true, conversations })
+    if (pathname.endsWith('/conversation') && url.includes('conversationId=missing')) return Response.json({ ok: false, error: 'conversation_not_found' }, { status: 404 })
     if (pathname.endsWith('/conversation')) return Response.json({ ok: true, slice: { conversationReport: report, agentLoopHistory: [] }, page: { total: 101, olderRemaining: 21 } })
     return Response.json({ ok: true, workspace, studioModelPreference: null })
   }
@@ -61,13 +64,20 @@ test('history starts after conversation validation while the independent manifes
   assert.equal((await result).props.selected.conversationReport.entryTotal, 101)
 })
 
+// A link that names its project and conversation reads both together with the project list, before
+// either is known to exist. These are the only reads the rollback waterfall does not make.
+const earlyReads = {
+  'workspaceId=missing': ['/api/codevalanche/workspaces/missing/conversations?archived=include'],
+  'workspaceId=kept&conversationId=missing': ['/api/codevalanche/workspaces/kept/conversation?slice=1&conversationId=missing&limit=80'],
+}
+
 test('parallel and rollback loaders preserve complete props and route decisions', async () => {
   for (const search of ['', 'workspaceId=kept', 'workspaceId=kept&conversationId=saved', 'workspaceId=kept&conversationId=archive', 'workspaceId=kept&conversationId=draft-new&projectScoped=1', 'workspaceId=missing', 'workspaceId=kept&conversationId=missing', 'conversationId=recent', 'tab=unknown']) {
     const oldApi = fixture(); const newApi = fixture()
     const before = await load(input(oldApi, search, false))
     const after = await load(input(newApi, search, true))
     assert.deepEqual(after, before, search)
-    assert.deepEqual([...newApi.requests].sort(), [...oldApi.requests].sort(), search)
+    assert.deepEqual([...newApi.requests].sort(), [...oldApi.requests, ...earlyReads[search] ?? []].sort(), search)
   }
 })
 

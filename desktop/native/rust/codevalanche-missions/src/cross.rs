@@ -29,6 +29,34 @@ const HIDE_MIN_CHARS: usize = 3;
 
 pub const IS_VERIFIER: &str = "is_verifier";
 pub const SAME_MODEL: &str = "same_model";
+/// F10: `mode` of a verifier that reviews the finished version (`verify/review.rs`).
+pub(crate) const REVIEW: &str = "review";
+
+/// How a check's kind is kept in its column. The column takes only the kinds
+/// of D1, and changing that means rebuilding the table, which an older build
+/// would then no longer share. So a review (F10) is kept as `cross`, the other
+/// kind another agent answers, and its evidence says `review`. An older build
+/// that opens the file finds no two results in it, so it proves nothing there.
+pub(crate) fn stored_kind(kind: &str) -> &str {
+    if kind == REVIEW { "cross" } else { kind }
+}
+
+/// The kind of a check read back: a review by its evidence, any other by its column.
+pub(crate) fn kind_of(column: Option<String>, evidence: Option<&serde_json::Value>) -> Option<String> {
+    if evidence.is_some_and(|e| e["kind"] == REVIEW) { Some(REVIEW.to_owned()) } else { column }
+}
+/// Any other: it did the task again, blind.
+const BLIND: &str = "blind";
+/// `missions_watch_state`: the turn for which no separate verifier could be started.
+pub(crate) const NO_VERIFIER: &str = "no-verifier:";
+
+/// A candidate's last turn and its verifier's, both ended and still of one request.
+pub(crate) struct Pair {
+    pub record: Value,
+    pub verifier: Agent,
+    pub candidate_turn: crate::turns::TurnRecord,
+    pub verifier_turn: crate::turns::TurnRecord,
+}
 
 fn refuse(code: &'static str, message: impl Into<String>) -> MissionsError {
     MissionsError::conflict(code, message)
@@ -64,7 +92,7 @@ fn without_app_words(text: &str) -> Option<String> {
     if text == text::NUDGE {
         return None;
     }
-    let text = [text::RESTART_PROMPT, text::LIMIT_RESUME_PROMPT]
+    let text = [text::RESTART_PROMPT, text::LIMIT_RESUME_PROMPT, text::PAUSE_RESUME_PROMPT]
         .iter()
         .find_map(|line| text.strip_prefix(line))
         .unwrap_or(text)
@@ -139,9 +167,16 @@ impl Missions {
             Some(Value::Bool(value)) => *value,
             _ => return Err(MissionsError::invalid("missions_tool_invalid", "readOnly must be a boolean.")),
         };
+        let review = match args.get("review") {
+            None => false,
+            Some(Value::Bool(value)) => *value,
+            _ => return Err(MissionsError::invalid("missions_tool_invalid", "review must be a boolean.")),
+        };
         let model = args.get("model").and_then(Value::as_str).unwrap_or_default();
         let effort = args.get("effort").and_then(Value::as_str);
-        let verifier = self.start_verifier(workspace_id, call_id, run_id, agent, model, effort, read_only)?;
+        let started = self.start_verifier(workspace_id, call_id, run_id, agent, model, effort, read_only, review);
+        self.note_verifier_available(workspace_id, agent, started.as_ref().err())?;
+        let verifier = started?;
         Ok(self.verifier_receipt(&verifier))
     }
 
@@ -152,8 +187,31 @@ impl Missions {
             row["verifierOf"] = record["of"].clone();
             row["model"] = record["model"].clone();
             row["readOnly"] = json!(record["readOnly"] == true);
+            if record["mode"] == REVIEW {
+                row["review"] = json!(true);
+            }
         }
         json!({"ok": true, "agent": row})
+    }
+
+    /// F10: the owner sees that no agent could check this work apart from its
+    /// author, for the turn it was asked for. A start clears it.
+    fn note_verifier_available(&self, workspace_id: &str, reference: &str, error: Option<&MissionsError>) -> MissionsResult<()> {
+        let Ok(agent) = self.resolve(workspace_id, reference) else { return Ok(()) };
+        let key = format!("{NO_VERIFIER}{}", agent.agent_id);
+        let value = match error {
+            Some(error) if matches!(error.code, "verifier_read_only_unavailable" | "missions_model_unavailable" | SAME_MODEL) => agent.run_id.unwrap_or_default(),
+            Some(_) => return Ok(()),
+            None => String::new(),
+        };
+        if value.is_empty() && self.store.watch_value(workspace_id, &key)?.is_none() {
+            return Ok(());
+        }
+        let ws = workspace_id.to_owned();
+        self.store.transaction(move |conn, now| {
+            conn.execute("INSERT OR REPLACE INTO missions_watch_state (workspace_id, key, value, updated_at_ms) VALUES (?1, ?2, ?3, ?4)", rusqlite::params![ws, key, value, now])?;
+            Ok(())
+        })
     }
 
     /// Called at dispatch for every delegated turn, including a retry or message.
@@ -182,6 +240,10 @@ impl Missions {
         Ok(())
     }
 
+    pub(crate) fn is_verifier(&self, workspace_id: &str, agent_id: &str) -> MissionsResult<bool> {
+        Ok(verifier_of(&self.project_of(workspace_id)?, agent_id).is_some())
+    }
+
     /// D2.4: a verifier is not verified and gets no verifier of its own.
     pub(crate) fn refuse_verifier(&self, workspace_id: &str, reference: &str) -> MissionsResult<()> {
         let project = self.project_of(workspace_id)?;
@@ -199,6 +261,19 @@ impl Missions {
     /// then every message of the owner and the coordinator it received. Its
     /// own answers, summary and result are never part of it.
     pub fn verifier_task(&self, project: &Project, agent: &Agent) -> MissionsResult<Vec<String>> {
+        let (answer, result) = answer_words(agent);
+        let task = self.task_words(project, agent)?.into_iter().enumerate()
+            .filter(|(at, message)| *at == 0 || !answer.iter().any(|a| message.contains(a.as_str())))
+            .map(|(_, message)| message);
+        Ok(match result {
+            Some(result) => task.map(|t| hide_result(&t, &result)).collect(),
+            None => task.collect(),
+        })
+    }
+
+    /// The task and every message that followed it, whole: for a reviewer and
+    /// for the agent that takes the work over, who may know the answer.
+    pub(crate) fn task_words(&self, project: &Project, agent: &Agent) -> MissionsResult<Vec<String>> {
         let rows = self.ports.read_conversation(project, &agent.conversation_id, CHAT_ROWS).unwrap_or_default();
         let users: Vec<String> = rows.iter().filter(|r| r.role == "user").map(|r| r.text.clone()).collect();
         let later: Vec<String> = if users.is_empty() {
@@ -210,18 +285,7 @@ impl Missions {
             // The first is the task as the chat shows it; the full one is the agent's.
             users.iter().skip(1).filter_map(|t| without_app_words(t)).collect()
         };
-        let (answer, result) = answer_words(agent);
-        let mut task = vec![agent.instructions.trim().to_owned()];
-        for message in later {
-            if answer.iter().any(|a| message.contains(a.as_str())) {
-                continue;
-            }
-            task.push(message);
-        }
-        Ok(match result {
-            Some(result) => task.iter().map(|t| hide_result(t, &result)).collect(),
-            None => task,
-        })
+        Ok(std::iter::once(agent.instructions.trim().to_owned()).chain(later).collect())
     }
 
     /// `missions_start_verifier` (D2.1): another model does the candidate's
@@ -235,6 +299,7 @@ impl Missions {
         model: &str,
         effort: Option<&str>,
         read_only: bool,
+        review: bool,
     ) -> MissionsResult<Agent> {
         let project = self.project_of(workspace_id)?;
         let candidate = self.resolve(workspace_id, reference)?;
@@ -242,7 +307,7 @@ impl Missions {
         let id = crate::models::agent_id_of(workspace_id, call_id, 0);
         let existing = self.store.agent(&id)?;
         if let Some(record) = verifier_of(&project, &id) {
-            if (record["readOnly"] == true) != read_only || record["of"] != candidate.agent_id.as_str() {
+            if (record["readOnly"] == true) != read_only || (record["mode"] == REVIEW) != review || record["of"] != candidate.agent_id.as_str() {
                 return Err(read_only_unavailable());
             }
             if let Some(existing) = existing {
@@ -267,9 +332,18 @@ impl Missions {
                 candidate.title
             )));
         }
-        let task = self.verifier_task(&project, &candidate)?;
+        let task = if review { self.task_words(&project, &candidate)? } else { self.verifier_task(&project, &candidate)? };
         let expected = candidate.expected.clone().unwrap_or_else(|| candidate.title.clone());
-        let instructions = text::verifier_prompt(&task, &expected);
+        let attempt = self.store.agent_turns(workspace_id, &candidate.agent_id)?.pop();
+        let material = match (review, &attempt) {
+            (false, _) => None,
+            (true, Some(turn)) => Some(self.review_material(&project, &candidate, turn)?),
+            (true, None) => return Err(refuse("review_not_ready", format!("\"{}\" has not worked yet: there is no version to review.", candidate.title))),
+        };
+        let instructions = match &material {
+            Some(material) => crate::verify::reviewer_prompt(&task, &expected, material, |answer| self.ports.wrap_untrusted("the agent whose work this is", answer)),
+            None => text::verifier_prompt(&task, &expected),
+        };
         if instructions.chars().count() > INSTRUCTIONS_MAX {
             return Err(MissionsError::invalid("verifier_task_too_long", format!(
                 "\"{}\"'s task and messages are longer than an agent's instructions can be ({INSTRUCTIONS_MAX} characters), so a verifier cannot get all of it.",
@@ -278,18 +352,30 @@ impl Missions {
         }
         // D2.2: in a repository its own checkout, from where the candidate
         // started; without one the project folder, said on the evidence.
-        let isolated = project.settings.local_access && matches!(self.ports.repo_choice(&project), RepoChoice::Repo { .. });
-        let start_point = project.settings.agent_merges.get(&candidate.agent_id)
-            .and_then(|m| m["base"]["sha"].as_str())
+        // The repository is the candidate's own: a project folder can hold several.
+        let repo = project.settings.agent_repos.get(&candidate.agent_id).cloned();
+        let isolated = project.settings.local_access && matches!(self.ports.repo_choice(&self.for_agent(&project, &candidate.agent_id)), RepoChoice::Repo { .. });
+        if !isolated && material.as_ref().is_some_and(|m| m["commit"].is_string()) {
+            return Err(refuse("review_no_copy", format!("\"{}\"'s version cannot be put in a reviewer's own copy: the app cannot tell which repository it is in.", candidate.title)));
+        }
+        // A reviewer starts on the very version it reviews; one that is only
+        // in the project folder is read there.
+        let isolated = isolated && material.as_ref().is_none_or(|m| m["commit"].is_string());
+        let start_point = material.as_ref().and_then(|m| m["commit"].as_str())
+            .or_else(|| project.settings.agent_merges.get(&candidate.agent_id).and_then(|m| m["base"]["sha"].as_str()))
             .unwrap_or("HEAD")
             .to_owned();
-        let attempt = self.store.agent_turns(workspace_id, &candidate.agent_id)?.pop();
         let record = json!({
             "of": candidate.agent_id,
             "readOnly": read_only,
+            "mode": if review { REVIEW } else { BLIND },
+            // The answer itself is in the prompt and in its turn.
+            "material": material.map(|mut m| { m.as_object_mut().map(|m| m.remove("answer")); m }),
             "candidateRunId": attempt.as_ref().map(|t| t.run_id.as_str()),
             "candidateTurnNo": attempt.as_ref().map(|t| t.turn_no),
             "requirementRev": candidate.requirement_rev,
+            // F10: which verdicts it came after (`refuse_weaker_proof`).
+            "afterCheck": self.store.agent_checks(workspace_id, &candidate.agent_id)?.last().map(|c| c.id),
             "model": chosen,
             "candidateModel": candidate_model,
             "startPoint": if isolated { json!(start_point) } else { Value::Null },
@@ -302,7 +388,7 @@ impl Missions {
             Ok(())
         })?;
         let title: String = candidate.title.chars().take(TITLE_MAX).collect();
-        let started = self.start_agents_with_models(workspace_id, call_id, run_id, vec![crate::models::AgentSpec { index: 0, title, instructions, target: Some(target), isolated, ..Default::default() }]);
+        let started = self.start_agents_with_models(workspace_id, call_id, run_id, vec![crate::models::AgentSpec { index: 0, title, instructions, target: Some(target), isolated, repo: repo.filter(|_| isolated), ..Default::default() }]);
         match started {
             Ok(mut agents) if !agents.is_empty() => Ok(agents.remove(0)),
             other => {
@@ -324,15 +410,46 @@ impl Missions {
     /// models", never "correct", with both values, models and runs. Anything
     /// else is refused and nothing is recorded.
     pub(crate) fn cross_compare(&self, project: &Project, agent: &Agent, check: &CheckArg) -> MissionsResult<Map<String, Value>> {
+        let Pair { record, verifier, candidate_turn, verifier_turn } = self.verifier_pair(project, agent, check, BLIND)?;
+        let missing = |who: &Agent| MissionsError::invalid("result_missing", format!(
+            "\"{}\" gave no result in its report (the codevalanche-report block with result): there is nothing to compare.", who.title
+        ));
+        // Compare the values read with these identities, even if a newer
+        // turn arrives while the engine lock is released for verification.
+        let result = |turn: &crate::turns::TurnRecord| turn.report.as_ref()
+            .and_then(|r| r["result"].as_str()).map(str::to_owned);
+        let candidate_result = result(&candidate_turn).ok_or_else(|| missing(agent))?;
+        let verifier_result = result(&verifier_turn).ok_or_else(|| missing(&verifier))?;
+        compare_results(&candidate_result, &verifier_result, check.compare, check.tolerance).map_err(|refusal| match refusal {
+            CompareRefusal::ResultsDiffer { reported, observed } => MissionsError::invalid("results_differ", format!(
+                "The two models disagree: \"{}\" says {reported:?}, its verifier on another model says {observed:?}. Nothing was marked passed.", agent.title
+            )),
+            other => other.into_error(),
+        })?;
+        let mut out = Map::new();
+        out.insert("verifier".into(), json!(verifier.agent_id));
+        out.insert("candidateModel".into(), record["candidateModel"].clone());
+        out.insert("verifierModel".into(), record["model"].clone());
+        out.insert("candidateRunId".into(), json!(candidate_turn.run_id));
+        out.insert("verifierRunId".into(), json!(verifier_turn.run_id));
+        out.insert("candidateResult".into(), json!(candidate_result.trim()));
+        out.insert("verifierResult".into(), json!(verifier_result.trim()));
+        out.insert("sharedFolder".into(), record["sharedFolder"].clone());
+        Ok(out)
+    }
+
+    /// The verifier named by `check`, started for `agent` in `mode`, with both
+    /// answers; refused when either is not there or belongs to an older request or attempt.
+    pub(crate) fn verifier_pair(&self, project: &Project, agent: &Agent, check: &CheckArg, mode: &str) -> MissionsResult<Pair> {
         let ws = &project.workspace_id;
         let Some(reference) = check.verifier.as_deref() else {
             return Err(MissionsError::invalid("verifier_missing", "Give check.verifier: the id of the verifier you started with missions_start_verifier for this agent."));
         };
         let verifier = self.resolve(ws, reference)?;
         let record = verifier_of(project, &verifier.agent_id)
-            .filter(|r| r["of"] == agent.agent_id.as_str())
+            .filter(|r| r["of"] == agent.agent_id.as_str() && (r["mode"] == REVIEW) == (mode == REVIEW))
             .ok_or_else(|| MissionsError::invalid("not_its_verifier", format!(
-                "\"{}\" is not a verifier of \"{}\". Start one with missions_start_verifier and compare with it.", verifier.title, agent.title
+                "\"{}\" is not a verifier of \"{}\". Start one with missions_start_verifier (review=true for the check kind review) and use it.", verifier.title, agent.title
             )))?;
         // D2.7: the agent got a new message after its verifier started.
         if record["requirementRev"].as_u64() != Some(agent.requirement_rev) {
@@ -365,31 +482,13 @@ impl Missions {
                 "The verifier \"{}\" has not finished its answer (it is {}). Compare when it has.", verifier.title, verifier.state.as_str()
             )));
         }
-        let missing = |who: &Agent| MissionsError::invalid("result_missing", format!(
-            "\"{}\" gave no result in its report (the codevalanche-report block with result): there is nothing to compare.", who.title
-        ));
-        // Compare the values read with these identities, even if a newer
-        // turn arrives while the engine lock is released for verification.
-        let result = |turn: &crate::turns::TurnRecord| turn.report.as_ref()
-            .and_then(|r| r["result"].as_str()).map(str::to_owned);
-        let candidate_result = candidate_turn.as_ref().and_then(result).ok_or_else(|| missing(agent))?;
-        let verifier_result = verifier_turn.as_ref().and_then(result).ok_or_else(|| missing(&verifier))?;
-        compare_results(&candidate_result, &verifier_result, check.compare, check.tolerance).map_err(|refusal| match refusal {
-            CompareRefusal::ResultsDiffer { reported, observed } => MissionsError::invalid("results_differ", format!(
-                "The two models disagree: \"{}\" says {reported:?}, its verifier on another model says {observed:?}. Nothing was marked passed.", agent.title
-            )),
-            other => other.into_error(),
-        })?;
-        let mut out = Map::new();
-        out.insert("verifier".into(), json!(verifier.agent_id));
-        out.insert("candidateModel".into(), record["candidateModel"].clone());
-        out.insert("verifierModel".into(), record["model"].clone());
-        out.insert("candidateRunId".into(), json!(candidate_turn.map(|t| t.run_id)));
-        out.insert("verifierRunId".into(), json!(verifier_turn.map(|t| t.run_id)));
-        out.insert("candidateResult".into(), json!(candidate_result.trim()));
-        out.insert("verifierResult".into(), json!(verifier_result.trim()));
-        out.insert("sharedFolder".into(), record["sharedFolder"].clone());
-        Ok(out)
+        let none = |who: &Agent| MissionsError::invalid("result_missing", format!("\"{}\" has no finished answer.", who.title));
+        Ok(Pair {
+            record: record.clone(),
+            candidate_turn: candidate_turn.ok_or_else(|| none(agent))?,
+            verifier_turn: verifier_turn.ok_or_else(|| none(&verifier))?,
+            verifier,
+        })
     }
 
     /// SOL-G P14 (integrator, 15 Nov 2026): a `passed` whose test count

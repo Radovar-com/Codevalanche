@@ -508,7 +508,7 @@ export const CODEVALANCHE_KEYBOARD_SHORTCUTS: readonly CodevalancheKeyboardShort
   // Annotation wave 1 (17 Dec 2026). Ctrl+Shift+A is taken; the page hears the chord itself, so it is fixed.
   { id: "browser-annotate", group: "preview", label: "settings.shortcuts.commands.browser-annotate.label",
     description: "settings.shortcuts.commands.browser-annotate.description", surface: "studio", reach: "global",
-    rebind: { kind: "fixed", reason: "settings.shortcuts.commands.browser-annotate.fixedReason" }, chords: [chord("X", "mod", "shift")],
+    rebind: { kind: "fixed", reason: "settings.shortcuts.commands.browser-annotate.fixedReason", studioAnswers: true }, chords: [chord("X", "mod", "shift")],
     provenance: [{ file: SHELL, expect: 'if (command === "browser-annotate") return requestCodevalancheStudioBrowserAnnotate()' },
       { file: "lib/codevalanche/workspace/workspacePreviewInspector.ts", expect: "if (enabled && isAnnotateChord(event)) {" }] },
 

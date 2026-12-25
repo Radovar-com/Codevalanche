@@ -8,10 +8,8 @@ import type { CodevalancheStudioProjectTabStatus } from "./codevalancheStudioPro
 /** "coordinator" and "archived": owner, 10 Nov 2026 (Missions → Projects). */
 export type CodevalancheStudioProjectBoardFilter = "all" | "waiting" | "working" | "favorites" | "coordinator" | "archived"
 export type CodevalancheStudioProjectBoardSort = "active" | "name"
-export type CodevalancheStudioConversationBoardFilter = "all" | "waiting" | "working" | "claude" | "chatgpt"
-export type CodevalancheStudioConversationBoardSort = "newest" | "name"
 export type CodevalancheStudioBoardActivity = "now" | "today" | "week" | "quiet"
-export type CodevalancheStudioConversationBoardGroup = "waiting" | "today" | "week" | "older"
+export type CodevalancheStudioConversationBoardColumn = "waiting" | "working" | "done"
 
 export type CodevalancheStudioProjectBoardItem = {
   readonly id: string
@@ -30,7 +28,8 @@ export type CodevalancheStudioConversationBoardItem = {
   readonly updatedAt: string
   readonly waiting: boolean
   readonly working: boolean
-  readonly provider: string | null
+  /** What the search reads besides the title: the last reply, the model. */
+  readonly searchText?: string
 }
 
 type CodevalancheStudioOpenBoardKind = "project" | "task" | "mission"
@@ -111,38 +110,18 @@ export function listCodevalancheStudioProjectBoard<T extends CodevalancheStudioP
     .sort(input.sort === "name" ? byName : (a, b) => timeOf(b.lastActivityAt) - timeOf(a.lastActivityAt) || byName(a, b))
 }
 
-export function matchesCodevalancheStudioConversationBoardFilter(item: CodevalancheStudioConversationBoardItem, filter: CodevalancheStudioConversationBoardFilter): boolean {
-  switch (filter) {
-    case "all": return true
-    case "waiting": return item.waiting
-    case "working": return item.working
-    case "claude": return item.provider === "anthropic" || item.provider === "anthropic-cli"
-    case "chatgpt": return item.provider === "codex" || item.provider === "openai"
-  }
-}
-
-export function listCodevalancheStudioConversationBoard<T extends CodevalancheStudioConversationBoardItem>(items: readonly T[], input: {
-  readonly filter: CodevalancheStudioConversationBoardFilter
-  readonly sort: CodevalancheStudioConversationBoardSort
-  readonly search: string
-}): T[] {
+/** Newest first; the search also reads the last reply and the model. */
+export function listCodevalancheStudioConversationBoard<T extends CodevalancheStudioConversationBoardItem>(items: readonly T[], search: string): T[] {
   return items
-    .filter((item) => matchesCodevalancheStudioConversationBoardFilter(item, input.filter) && matchesSearch(item.title, input.search))
-    .sort(input.sort === "name"
-      ? (a, b) => a.title.localeCompare(b.title)
-      : (a, b) => timeOf(b.updatedAt) - timeOf(a.updatedAt) || a.title.localeCompare(b.title))
+    .filter((item) => matchesSearch(`${item.title} ${item.searchText ?? ""}`, search))
+    .sort((a, b) => timeOf(b.updatedAt) - timeOf(a.updatedAt) || a.title.localeCompare(b.title))
 }
 
-/** Each conversation once: waiting beats its date, as on the prototype's board. */
-export function groupCodevalancheStudioConversationBoard<T extends CodevalancheStudioConversationBoardItem>(items: readonly T[], nowMs: number) {
-  const groups = new Map<CodevalancheStudioConversationBoardGroup, T[]>()
-  for (const item of items) {
-    const activity = classifyCodevalancheStudioBoardActivity(item.updatedAt, nowMs)
-    const group = item.waiting ? "waiting" : activity === "now" || activity === "today" ? "today" : activity === "week" ? "week" : "older"
-    groups.set(group, [...(groups.get(group) ?? []), item])
+/** The columns of the Tasks page (Maintainer, 23 Dec 2026). Each task is in one: waiting beats working. */
+export function columnsCodevalancheStudioConversationBoard<T extends CodevalancheStudioConversationBoardItem>(items: readonly T[]) {
+  return {
+    waiting: items.filter((item) => item.waiting),
+    working: items.filter((item) => item.working && !item.waiting),
+    done: items.filter((item) => !item.waiting && !item.working),
   }
-  return (["waiting", "today", "week", "older"] as const).flatMap((group) => {
-    const members = groups.get(group)
-    return members ? [{ group, items: members }] : []
-  })
 }

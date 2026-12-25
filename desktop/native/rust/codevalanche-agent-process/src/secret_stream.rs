@@ -390,8 +390,11 @@ impl AssignmentStage {
     }
     fn resolve_pending(&mut self, end: usize, space_follows: bool, out: &mut Vec<Event>) -> bool {
         let value = string(&self.input.read(self.pending, end));
+        let assigned = self.assigned_name();
+        let name = assigned.trim_end_matches('=').trim_end();
         if !redaction::is_assignment_literal(&value)
-            || redaction::is_assignment_code_in_context(&self.assigned_name(), &value, "")
+            || redaction::is_assignment_code_in_context(&assigned, &value, "")
+            || redaction::is_no_key(name, !name.contains(|c: char| c.is_ascii_lowercase()), &value)
         {
             self.pass(self.pending, end, out)
         } else if space_follows && bare_reference(&value) {

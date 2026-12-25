@@ -232,6 +232,31 @@ mod tests {
     }
 
     #[test]
+    fn studio_observes_the_native_snapshot_and_removal_delta() {
+        use std::{io::Write, path::Path, process::{Command, Stdio}};
+
+        let mut frames = RunningWorkFrames::default();
+        let working = json!({"runs":[{
+            "runId":"run_a", "status":"running", "liveness":"live", "origin":"conversation"
+        }], "serverNowMs":500});
+        let mut wire = frames.encode("boot".into(), 4, working).unwrap();
+        let settled = json!({"runs":[], "serverNowMs":510});
+        wire.extend(frames.encode("boot".into(), 5, settled).unwrap());
+
+        let peer = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../tests/contracts/agent-live-wire-peer.mts");
+        let mut child = Command::new("node")
+            .arg(peer)
+            .stdin(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("Node for the Studio live stream reader");
+        child.stdin.take().unwrap().write_all(&wire).unwrap();
+        let result = child.wait_with_output().unwrap();
+        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    }
+
+    #[test]
     fn snapshot_keeps_authorized_rows_and_never_exposes_unfiltered_counts() {
         let input =
             json!({"runs":[{"runId":"run_b"},{"runId":"run_a"}],"serverNowMs":500,"scanned":99});

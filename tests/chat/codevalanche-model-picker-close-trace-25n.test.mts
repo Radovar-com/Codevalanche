@@ -46,7 +46,7 @@ test("the closed model menu names the path that closed it: trigger, Escape on th
 
 test("every path the container closes the menu by names itself", async () => {
   const read = (file: string) => readFile(new URL(`../../app/studio/_components/${file}`, import.meta.url), "utf8")
-  const container = await read("containers/AgentChatContainer.tsx")
+  const container = await read("containers/useAgentChatTranscript.ts")
   for (const reason of ["outside-press", "escape", "run-started"]) {
     assert.match(container, new RegExp(`noteCodevalancheModelPickerClose\\("${reason}"\\)\\n\\s*dispatch\\(\\{ type: "chat/setModelPickerOpen", open: false \\}\\)`), reason)
   }

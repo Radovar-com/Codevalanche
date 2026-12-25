@@ -52,6 +52,28 @@
         ((backend, trace, saved), load_refusal, save_failure_from)
     }
 
+    impl ProductionAccountAuthBackend {
+        pub(crate) fn poll_synthetic_renewal(&self, now: Option<u64>) -> bool {
+            self.renew_if_due(now.unwrap_or_else(unix_now_ms))
+        }
+    }
+
+    #[test]
+    fn a_dead_grant_retires_the_periodic_deadline_only_on_final_refusal() {
+        for reason in ["network_error", "invalid_grant"] {
+            let (mut backend, trace, _) = backend();
+            backend.broker = Arc::new(FakeBroker {
+                trace: trace.clone(), reference_refresh: false, refresh_failure: Some(reason),
+                offline_unlimited: false, admission_failure: None, refresh_gate: None,
+                admission_gate: None, session: None,
+            });
+            *backend.refresh_at.lock().unwrap() = Some(0);
+            assert!(backend.poll_synthetic_renewal(None));
+            assert_eq!(backend.refresh_at.lock().unwrap().is_none(), reason == "invalid_grant");
+            assert_eq!(trace.lock().unwrap().contains(&"clear"), reason == "invalid_grant");
+        }
+    }
+
     #[test]
     fn renewal_rotates_vault_credentials_without_destroying_current_session() {
         let (backend, trace, saved) = backend();
@@ -131,6 +153,49 @@
             assert_eq!(credentials[0]["lastOnlineAuthAt"], json!("2026-08-31T00:00:00Z"));
             assert_eq!(authority.invoke("accountAuth.getState", &Value::Null)["state"]["mode"], json!("skip"));
             assert!(backend.refresh_at.lock().unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn discovery_outage_renews_locally_then_recovers_at_the_next_deadline() {
+        let (mut backend, trace, saved) = backend();
+        let session = Arc::new(Mutex::new(None));
+        let broker = |refresh_failure| Arc::new(FakeBroker {
+            trace: trace.clone(),
+            reference_refresh: false,
+            refresh_failure,
+            offline_unlimited: false,
+            admission_failure: None,
+            refresh_gate: None,
+            admission_gate: None,
+            session: Some(session.clone()),
+        });
+        backend.broker = broker(Some("discovery_unavailable"));
+        let user = backend.renew_stored_session(None).expect("offline renewal").unwrap();
+        assert_eq!(user["userId"], json!("user-Grace"));
+        assert_eq!(session.lock().unwrap().as_deref(), Some("grant-offline"));
+        assert!(saved.lock().unwrap().is_empty());
+        assert!(!trace.lock().unwrap().contains(&"clear"));
+
+        let due = backend.refresh_at.lock().unwrap().expect("next renewal");
+        backend.broker = broker(None);
+        assert!(!backend.renew_if_due(due - 1));
+        assert!(backend.renew_if_due(due));
+        assert_eq!(session.lock().unwrap().as_deref(), Some("grant-rotated-1"));
+        assert_eq!(saved.lock().unwrap().last().unwrap()["refreshToken"], json!("refresh-rotated"));
+    }
+
+    #[test]
+    fn discovery_validation_errors_do_not_start_offline_renewal() {
+        for reason in ["discovery_invalid", "discovery_issuer_mismatch"] {
+            let (mut backend, trace, _) = backend();
+            backend.broker = Arc::new(FakeBroker {
+                trace: trace.clone(), reference_refresh: false, refresh_failure: Some(reason),
+                offline_unlimited: false, admission_failure: None, refresh_gate: None,
+                admission_gate: None, session: None,
+            });
+            assert_eq!(backend.renew_stored_session(None), Err(reason.to_owned()));
+            assert!(!trace.lock().unwrap().contains(&"admit-offline"));
         }
     }
 
@@ -510,7 +575,7 @@
                 response.contains("\r\nlocation: https://codevalanche.com/account/signed-in/\r\n"),
                 "{response}"
             );
-            assert_callback_page(&response, OIDC_CALLBACK_ACCEPTED_PAGE);
+            assert_callback_page(&response, loopback::OIDC_CALLBACK_ACCEPTED_PAGE);
         });
         let code = callback
             .wait_for_code("state-1", &CancellationToken::new())
@@ -575,7 +640,7 @@
             // not fatal: the listener keeps waiting for the real callback.
             let rejected = request("state=someone-else&code=code-1");
             assert!(rejected.starts_with("HTTP/1.1 400 Bad Request"), "{rejected}");
-            assert_callback_page(&rejected, OIDC_CALLBACK_REJECTED_PAGE);
+            assert_callback_page(&rejected, loopback::OIDC_CALLBACK_REJECTED_PAGE);
             assert!(rejected.contains("Sign-in was rejected. Return to Codevalanche and try again."));
             let accepted = request("state=state-1&code=code-1");
             assert!(accepted.starts_with("HTTP/1.1 302 Found"), "{accepted}");
@@ -586,6 +651,80 @@
             .expect("code");
         sender.join().expect("sender");
         assert_eq!(code, "code-1");
+    }
+
+    /// The browser was closed and "Sign in" chosen again: the fixed port is
+    /// still held by the attempt being replaced for a moment.
+    #[test]
+    fn a_second_attempt_waits_for_the_port_the_first_one_is_letting_go() {
+        let first = LoopbackCallbackFactory.bind(None).expect("callback");
+        let port = url::Url::parse(first.redirect_uri()).unwrap().port().unwrap();
+        let cancellation = CancellationToken::new();
+        let waiting = cancellation.clone();
+        let old = std::thread::spawn(move || first.wait_for_code("state-1", &waiting));
+        assert!(cancellation.cancel());
+        let second = LoopbackCallbackFactory.bind(Some(port)).expect("the second attempt gets the port");
+        assert!(second.redirect_uri().contains(&port.to_string()));
+        assert_eq!(old.join().unwrap().unwrap_err(), "operation_canceled");
+        // A port another program keeps is still an answer, not a wait without end.
+        let started = std::time::Instant::now();
+        assert!(LoopbackCallbackFactory.bind(Some(port)).is_err());
+        assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    /// Browsers open spare connections ahead of time and security software
+    /// probes new ports: a silent one, a closed one, a head cut short and one
+    /// with no end used to end the sign-in with "callback_unavailable".
+    #[test]
+    fn stray_connections_never_end_or_delay_the_sign_in() {
+        let callback = LoopbackCallbackFactory.bind(None).expect("callback");
+        let port = url::Url::parse(callback.redirect_uri()).unwrap().port().unwrap();
+        let connect = move || TcpStream::connect(("127.0.0.1", port)).expect("connect");
+        let silent = connect();
+        drop(connect());
+        connect().write_all(b"GET /codevalanche/oidc/callback?state=state-1&code=cut").unwrap();
+        connect().write_all(b"\r\n\r\n").unwrap();
+        let mut endless = connect();
+        let _ = endless.write_all(&[b'a'; 64 * 1024]);
+        let mut real = connect();
+        write!(real, "GET /codevalanche/oidc/callback?state=state-1&code=code-1 HTTP/1.1\r\n\r\n").unwrap();
+        let started = std::time::Instant::now();
+        assert_eq!(callback.wait_for_code("state-1", &CancellationToken::new()).as_deref(), Ok("code-1"));
+        assert!(started.elapsed() < Duration::from_millis(1_500), "a silent connection held the real one back");
+        drop(silent);
+    }
+
+    /// A byte now and then kept a connection's place open without an end, and
+    /// enough of them left none for the browser's answer.
+    #[test]
+    fn connections_that_never_finish_a_request_make_room_for_the_callback() {
+        let callback = LoopbackCallbackFactory.bind(None).expect("callback");
+        let port = url::Url::parse(callback.redirect_uri()).unwrap().port().unwrap();
+        let (answer, answers) = std::sync::mpsc::channel();
+        std::thread::spawn(move || answer.send(callback.wait_for_code("state-1", &CancellationToken::new())));
+        let slow: Vec<_> = (0..40).map(|_| {
+            let mut socket = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            socket.set_read_timeout(Some(Duration::from_millis(300))).unwrap();
+            // A byte each time the read runs out, until the listener hangs up.
+            std::thread::spawn(move || while socket.write_all(b"a").is_ok() {
+                if matches!(socket.read(&mut [0; 1]), Ok(0)) { break }
+            })
+        }).collect();
+        for connection in slow { connection.join().unwrap(); }
+        let mut real = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        write!(real, "GET /codevalanche/oidc/callback?state=state-1&code=code-1 HTTP/1.1\r\n\r\n").unwrap();
+        assert_eq!(answers.recv_timeout(Duration::from_secs(5)), Ok(Ok("code-1".to_owned())));
+    }
+
+    #[test]
+    fn cancelling_on_the_sign_in_page_is_not_reported_as_a_failure() {
+        for (error, reason) in [("access_denied", "sign_in_cancelled"), ("server_error", "idp_declined")] {
+            let callback = LoopbackCallbackFactory.bind(None).expect("callback");
+            let port = url::Url::parse(callback.redirect_uri()).unwrap().port().unwrap();
+            let mut browser = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            write!(browser, "GET /codevalanche/oidc/callback?state=state-1&error={error} HTTP/1.1\r\n\r\n").unwrap();
+            assert_eq!(callback.wait_for_code("state-1", &CancellationToken::new()).err().as_deref(), Some(reason));
+        }
     }
 
     #[test]
@@ -634,6 +773,28 @@
         assert_eq!(pending.id_token.as_deref(), Some("id-private"));
         assert!(pending.credential_clear_required);
         assert!(decode_pending_sign_out(&json!({ "ok": true, "pending": {} })).is_err());
+        // One attempt's refusal is retried; a record nothing will open again is
+        // finished the strict way. It used to refuse every later sign-in.
+        assert!(decode_pending_sign_out(&json!({ "ok": false, "code": "token_store_read_failed" })).is_err());
+        for damaged in ["corrupted", "decrypt_failed", "envelope_binding_mismatch", "envelope_clock_invalid"] {
+            let pending = decode_pending_sign_out(&json!({ "ok": false, "code": damaged })).expect(damaged).expect("work");
+            assert!(pending.credential_clear_required && pending.id_token.is_none(), "{damaged}");
+        }
+    }
+
+    /// A saved sign-in the machine can no longer open must not trap the person
+    /// in the account: signing out clears it. One that could not be read just
+    /// now is kept for the retry, as before.
+    #[test]
+    fn signing_out_finishes_over_a_damaged_credential_and_waits_for_a_busy_one() {
+        let ((backend, trace, _), refusal, _) = backend_parts(false);
+        *refusal.lock().unwrap() = Some("decrypt_failed");
+        backend.sign_out().expect("signed out over a damaged credential");
+        assert!(trace.lock().unwrap().contains(&"clear"));
+        let ((backend, trace, _), refusal, _) = backend_parts(false);
+        *refusal.lock().unwrap() = Some("token_store_read_failed");
+        assert_eq!(backend.sign_out().err().as_deref(), Some("sign_out_incomplete"));
+        assert!(!trace.lock().unwrap().contains(&"clear"));
     }
 
     /// LOT 1, BOX 3 — CONCURRENT CALLERS THAT SEE THE EXPIRY RENEW ONCE.

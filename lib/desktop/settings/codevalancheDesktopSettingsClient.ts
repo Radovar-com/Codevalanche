@@ -19,6 +19,7 @@ import type {
 import { studioRequestSignal } from "../../client-runtime/studioRequest.ts"
 import { hasUnsupportedSettingsSchema, UNSUPPORTED_SETTINGS_SCHEMA } from "../codevalancheDesktopSettingsFileState.ts"
 import { mayRetrySettingsFileRead, publishSettingsReadIssue, waitForSettingsFile } from "./codevalancheDesktopSettingsReadIssue.ts"
+import { rebaseSettingsValue } from "./codevalancheDesktopSettingsRebase.ts"
 export {
   readObservedCodevalancheDesktopSettingsFileDamage, subscribeToCodevalancheDesktopSettingsFileDamage,
 } from "./codevalancheDesktopSettingsReadIssue.ts"
@@ -267,6 +268,7 @@ export async function fetchCodevalancheDesktopSettings(
   // a conservative CAS constraint rather than silently making a blind PUT.
   const answer = epoch === settingsReadEpoch || observedSettingsRevision === null
     ? rememberCodevalancheDesktopSettingsRevision(result) : result
+  rememberCodevalancheDesktopSettingsDocument(result)
   if (epoch === settingsReadEpoch) observeCodevalancheDesktopSettingsFileDamage(result, damageTicket)
   return mayShare ? structuredClone(answer) : answer
 }
@@ -416,16 +418,15 @@ async function writeCodevalancheDesktopSettings(
           && canonicalCodevalancheDesktopSettingsDocument(current.settings) === canonicalBody) {
           return { ...current, ok: true, error: null }
         }
-        // Last write wins per key: another window changed the file since this
-        // one read it, so apply only the keys THIS save changed onto the latest
-        // document and write that. No failure message for a plain overlap.
-        if (current.ok && current.revision && !options.rebased) {
-          const base = revision ? observedSettingsDocuments.get(revision) : undefined
-          const mine = intended as unknown as Record<string, unknown>
-          const changed = Object.keys(mine).filter((key) => !base || JSON.stringify(mine[key]) !== JSON.stringify(base[key]))
-          const rebasedDocument = { ...current.settings, ...Object.fromEntries(changed.map((key) => [key, mine[key]])) }
+        // Last write wins per value: the file changed since this window read it
+        // (another window, or an answer remembered for a site), so apply only the
+        // values THIS save changed onto the latest document and write that. No
+        // failure message for a plain overlap. Without the document this save
+        // started from, its changes are unknown: that stays a conflict.
+        const base = revision ? observedSettingsDocuments.get(revision) : undefined
+        if (current.ok && current.revision && !options.rebased && base) {
           return writeCodevalancheDesktopSettings(
-            rebasedDocument as CodevalancheDesktopSettings,
+            rebaseSettingsValue(base, intended, current.settings) as CodevalancheDesktopSettings,
             fetchImpl,
             { ...options, expectedRevision: current.revision, rebased: true },
             ticket,
@@ -541,12 +542,16 @@ function rememberCodevalancheDesktopSettingsRevision(
   // revision, which is retained for an explicit, CAS-checked rebase.
   if (result.revision) {
     observedSettingsRevision = result.revision
-    if (result.ok && result.settings) {
-      observedSettingsDocuments.set(result.revision, result.settings as unknown as Record<string, unknown>)
-      if (observedSettingsDocuments.size > 8) observedSettingsDocuments.delete(observedSettingsDocuments.keys().next().value as string)
-    }
+    rememberCodevalancheDesktopSettingsDocument(result)
   }
   return result
+}
+
+/** A caller may save from a read that did not move the revision, so its document is kept either way. */
+function rememberCodevalancheDesktopSettingsDocument(result: CodevalancheDesktopSettingsClientResult): void {
+  if (!result.revision || !result.ok || !result.settings) return
+  observedSettingsDocuments.set(result.revision, result.settings as unknown as Record<string, unknown>)
+  if (observedSettingsDocuments.size > 8) observedSettingsDocuments.delete(observedSettingsDocuments.keys().next().value as string)
 }
 
 function shouldRetrySettingsWriteResponse(

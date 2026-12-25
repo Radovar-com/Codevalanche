@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 
-// Public, independently captured 0.156.1 schema and model metadata from L0.
+// Public, independently captured 0.179.0 schema and 0.156.1 model metadata from L0. See ../_fixtures/codex-wire-0.179.0/FastTurnContract.provenance.md.
 // This turn-only field is distinct from the persistent serviceTier override.
-const schema = JSON.parse(readFileSync(new URL("../_fixtures/codex-wire-0.156.1/TurnStartParams.json", import.meta.url), "utf8"))
+const schema = JSON.parse(readFileSync(new URL("../_fixtures/codex-wire-0.179.0/TurnStartParams.json", import.meta.url), "utf8"))
 export const CODEX_CAPTURED_FAST_METADATA = JSON.parse(readFileSync(new URL("../_fixtures/codex-wire-0.156.1/FastServiceTierMetadata.json", import.meta.url), "utf8"))
 assert.equal(schema.title, "TurnStartParams")
 assert.deepEqual(schema.properties.serviceTierForTurn.type, ["string", "null"])

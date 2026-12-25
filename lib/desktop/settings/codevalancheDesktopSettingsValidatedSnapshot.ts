@@ -27,11 +27,7 @@
  * and every write still carries the revision the server stated.
  */
 import type { CodevalancheDesktopSettingsClientResult } from "./codevalancheDesktopSettingsClient.ts"
-
-export type CodevalancheDesktopSettingsProfileIdentity = {
-  readonly tenantId: string
-  readonly userId: string
-}
+import type { CodevalancheAccountSubject } from "../../codevalanche/session/sessionTypes.ts"
 
 /**
  * The profile a remembered configuration belongs to, or `null` when the identity
@@ -39,7 +35,7 @@ export type CodevalancheDesktopSettingsProfileIdentity = {
  * below treats it as "no snapshot".
  */
 export function buildCodevalancheDesktopSettingsProfileKey(
-  identity: CodevalancheDesktopSettingsProfileIdentity | null | undefined,
+  identity: CodevalancheAccountSubject | null | undefined,
 ): string | null {
   const tenantId = identity?.tenantId?.trim() ?? ""
   const userId = identity?.userId?.trim() ?? ""

@@ -98,6 +98,9 @@ impl workspace_ports::BrowserOwner for Unbound {
     fn unregister(&self, _: &ProjectsContext, _: &Value, _: &str) -> ProjectsResult<()> {
         Err(unbound())
     }
+    fn hold(&self, _: &ProjectsContext, _: &Value, _: &str, _: &str, _: bool) -> ProjectsResult<bool> {
+        Err(unbound())
+    }
     fn begin(&self, _: &ProjectsContext, _: &Value, _: &str, _: &str) -> ProjectsResult<bool> {
         Err(unbound())
     }
@@ -282,6 +285,7 @@ fn compose_runtime_with_store(
         },
         Arc::new(RealClock),
     );
+    runtime.set_automatic_hold(Box::new(super::missions::veto_automatic_turn));
     super::agents_owners_ai::bind_runtime(&runtime);
     super::agents_owners_lifecycle::bind_runtime(&runtime);
     super::agents_tools_approvals::register(&runtime);
@@ -408,6 +412,27 @@ pub fn stop_conversation_runs(ctx: &codevalanche_conversations::Context, workspa
         };
         lifecycle.runtime.cancel_conversation_runs(&agent, workspace_id, conversation_id, "user");
     }
+}
+
+/// Before a Safe Reset deletes anything: no agent starts and every running one
+/// is stopped. A failure lets agents start again; nothing was deleted.
+pub fn stop_every_run_for_reset(mut projects: ProjectsContext) -> Result<(), String> {
+    super::agents_owners_host::hold_new_runs(true);
+    let runtime = RUNTIME.read().unwrap_or_else(|p| p.into_inner()).clone();
+    let Some(lifecycle) = runtime else { return Ok(()) };
+    projects.now = iso_now();
+    // The host lets go of a project only for the account it belongs to: checked
+    // for each agent, as the account that started it.
+    projects.authorization = Some(Arc::new(LocalDevWorkspaceAuthorization));
+    let ctx = codevalanche_agent_runtime::AgentContext {
+        request_id: "safe-reset".into(),
+        now: projects.now.clone(),
+        projects,
+    };
+    lifecycle.runtime.stop_every_run(&ctx).map_err(|error| {
+        super::agents_owners_host::hold_new_runs(false);
+        error.code.to_string()
+    })
 }
 
 /// FN-4's project quiescence half, bound late: while no runtime holds it

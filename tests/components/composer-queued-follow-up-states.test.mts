@@ -18,7 +18,7 @@
  * stub.
  */
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
 import test from "node:test"
@@ -45,12 +45,18 @@ const midRunMessageModel = await import("../../app/studio/_components/codevalanc
 const previewAnnotationDisplay = await import("../../app/studio/_components/previewAnnotationDisplay.ts")
 const workspaceRevisionNoticeModel = await import("../../app/studio/_components/workspaceRevisionNoticeModel.ts")
 const utils = await import("../../lib/utils.ts")
+const userFacingFailure = await import("../../lib/agent/codevalancheUserFacingFailure.ts")
+const surfaceStyles = await import("../../lib/ui/surface-styles.ts")
 
 const nodeRequire = createRequire(import.meta.url)
 const REPO_ROOT = path.join(import.meta.dirname, "..", "..")
 const PANELS_PATH = path.join(REPO_ROOT, "app", "studio", "_components", "CodevalancheStudioChatCoordinationPanels.tsx")
 const BUTTON_PATH = path.join(REPO_ROOT, "components", "ui", "button.tsx")
 const COMPOSER_SURFACE_PATH = path.join(REPO_ROOT, "app", "studio", "_components", "CodevalancheStudioComposerSurface.tsx")
+// The shared surfaces the panels now draw with (icon registry, banner, decision
+// surface and the card it sits on): real modules, compiled like the button.
+const ICONS_ROOT = path.join(REPO_ROOT, "components", "ui", "icons")
+const UI_LEAVES = ["banner", "decision-surface", "card"].map(name => path.join(REPO_ROOT, "components", "ui", name))
 
 const PASS_THROUGH: Record<string, unknown> = {
   [path.join(REPO_ROOT, "lib/localization/codevalancheStudioLocalization")]: studioLocalization,
@@ -64,6 +70,8 @@ const PASS_THROUGH: Record<string, unknown> = {
   [path.join(REPO_ROOT, "app/studio/_components/previewAnnotationDisplay")]: previewAnnotationDisplay,
   [path.join(REPO_ROOT, "app/studio/_components/workspaceRevisionNoticeModel")]: workspaceRevisionNoticeModel,
   [path.join(REPO_ROOT, "lib/utils")]: utils,
+  [path.join(REPO_ROOT, "lib/agent/codevalancheUserFacingFailure")]: userFacingFailure,
+  [path.join(REPO_ROOT, "lib/ui/surface-styles")]: surfaceStyles,
   // Unused by QueuedFollowUpPanel; the only stub in this harness.
   // The row's More menu (Astra 40 MenuSurface) is portaled only while a menu is
   // open, which a static render never does.
@@ -102,6 +110,11 @@ function loadComponentModule(absolutePath: string): Record<string, unknown> {
     if (bare === BUTTON_PATH.replace(/\.tsx$/u, "")) return loadComponentModule(BUTTON_PATH)
     // The composer surface radius classes the panel re-exports (FN): a real leaf module.
     if (bare === COMPOSER_SURFACE_PATH.replace(/\.tsx$/u, "")) return loadComponentModule(COMPOSER_SURFACE_PATH)
+    if (UI_LEAVES.includes(bare)) return loadComponentModule(bare + ".tsx")
+    if (bare === ICONS_ROOT || bare.startsWith(ICONS_ROOT + path.sep)) {
+      const file = [bare + ".tsx", bare + ".ts", path.join(bare, "index.ts")].find(candidate => existsSync(candidate))
+      if (file) return loadComponentModule(file)
+    }
     throw new Error(`Unmapped QueuedFollowUpPanel dependency: ${specifier} (from ${path.basename(absolutePath)})`)
   }
   new Function("require", "module", "exports", compiled)(runtimeRequire, moduleRecord, moduleRecord.exports)

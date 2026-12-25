@@ -235,7 +235,7 @@ test("Git follows the working copy even if responses arrive out of order", async
       await toggle.click()
       await notice.waitFor()
       assert.equal(await toggle.getAttribute("aria-pressed"), String(pressed))
-      assert.equal(await notice.innerText(), "Doar pentru această diferență. Implicit, spațiile sunt afișate.")
+      assert.equal(await notice.innerText(), "Doar pentru acest diff. Implicit, spațiile sunt afișate.")
     }
     assert.deepEqual(calls.filter(c => c.view === "diff").map(c => c.ignoreWhitespace), [null, "1", "0"])
     await selected(page, "second")
@@ -255,7 +255,7 @@ test("Git follows the working copy even if responses arrive out of order", async
     assert.equal(await toggle.getAttribute("aria-pressed"), "true")
     await toggle.click()
     assert.equal(await page.getByTestId("git-changes-ignore-whitespace-notice").innerText(),
-      "Doar pentru această diferență. Implicit, spațiile sunt ignorate.")
+      "Doar pentru acest diff. Implicit, spațiile sunt ignorate.")
     assert.equal(await toggle.getAttribute("aria-pressed"), "false")
     assert.deepEqual(calls.filter(c => c.view === "diff").map(c => c.ignoreWhitespace), [null, "0"])
     assert.deepEqual(calls.filter(c => c.body), [])
@@ -324,6 +324,33 @@ test("Git follows the working copy even if responses arrive out of order", async
     assert.equal(actions.length, 1)
     assert.equal(actions[0]?.body?.expectedBranch, null)
     assert.equal(actions[0]?.body?.expectedHeadSha, "a".repeat(40))
+    assert.deepEqual(errors, [])
+  })
+
+  await t.test("Activity names the ignored files that stopped a branch change, not Git's words", async () => {
+    const { page, errors } = await mount(undefined, call => {
+      if (call.body) return { ok: false, result: { ok: false, code: "ignored_files_in_the_way", message: "raw words of the server", files: [".env"] } }
+      const reply = answer(call) as { state?: object }
+      return reply.state ? { ...reply, state: { ...reply.state, dirty: false, unstaged: 0,
+        branches: ["main", "topic"].map(name => ({ name, kind: "local", current: name === "main", upstream: null, worktreePath: null })) } } : reply
+    })
+    await page.getByRole("button", { name: "Git branch", exact: true }).click()
+    await page.getByRole("menuitem", { name: "topic" }).click()
+    await page.getByText("it would replace yours: .env. Move or rename them, then try again.").waitFor()
+    assert.equal(await page.getByText(/raw words/).count(), 0)
+    assert.deepEqual(errors, [])
+  })
+
+  await t.test("Activity names the ignored files that stopped a pull, not Git's words", async () => {
+    const { page, calls, errors } = await mount(undefined, call => {
+      if (call.body) return { ok: false, result: { ok: false, code: "ignored_files_in_the_way", message: "raw words of the server", files: [".env"] } }
+      const reply = answer(call) as { state?: object }
+      return reply.state ? { ...reply, state: { ...reply.state, dirty: false, unstaged: 0, behind: 1, defaultBranch: "trunk", remotes: ["origin"], upstream: "origin/main" } } : reply
+    })
+    await page.getByRole("button", { name: /pull/iu }).click()
+    await page.getByText("it would replace yours: .env. Move or rename them, then try again.").waitFor()
+    assert.deepEqual(calls.flatMap(call => call.body?.action ?? []), ["pull"])
+    assert.equal(await page.getByText(/raw words/).count(), 0)
     assert.deepEqual(errors, [])
   })
 

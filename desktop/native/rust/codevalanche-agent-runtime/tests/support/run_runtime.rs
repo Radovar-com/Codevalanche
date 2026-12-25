@@ -224,6 +224,13 @@ impl ConversationOwner for Owners {
             .lock()
             .unwrap()
             .push(format!("body:{}:{}", w.role, w.text));
+        if let Some(row) = w.metadata["queueRowId"].as_str() {
+            self.log.lock().unwrap().push(format!("queue-row:{row}:{}", w.message_id));
+        }
+        Ok(())
+    }
+    fn forget(&self, _: &AgentContext, _: &RunScope, message_id: &str) -> AgentResult<()> {
+        self.log.lock().unwrap().push(format!("forget:{message_id}"));
         Ok(())
     }
 }

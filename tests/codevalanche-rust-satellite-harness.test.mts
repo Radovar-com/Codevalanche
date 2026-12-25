@@ -149,7 +149,24 @@ test("the fleet planner preserves workspace policy and pins exact Cargo args", (
   // 75 (10 Dec 2026): the fleet is ONE workspace, desktop/native/rust, since the consolidated
   // desktop domains (8168f8eedf) and the later crates; the count is still the ratchet.
   // 82 (22 Dec 2026): the crates that came with 1.1.86-1.1.89.
-  assert.equal(plan.packages.length, 82)
+  // 84 (23 Dec 2026): the two library crates of "Several PCs" that came with the
+  // 1.1.90 source, workspace members built and tested like the rest:
+  // codevalanche-remote-pc (b25a80e466, this PC as a client of another PC) and
+  // codevalanche-repo-key (32c10db13b, one private name for a project across PCs).
+  // Six libraries extracted from existing members must run in the same fleet.
+  const extracted = [
+    "codevalanche-ai-transport",
+    "codevalanche-digest-contract",
+    "codevalanche-fs-journal-atomic",
+    "codevalanche-local-ai",
+    "codevalanche-projects-core",
+    "codevalanche-text-core-glob",
+  ]
+  assert.equal(plan.packages.length, 90)
+  assert.equal(plan.packages.filter((pkg) => !extracted.includes(pkg.name)).length, 84)
+  for (const name of extracted) {
+    assert.equal(plan.packages.filter((pkg) => pkg.name === name).length, 1, name)
+  }
   // The deleted satellites are deliberately NOT named here. A first draft listed
   // them so a re-introduction would say which one came back, and
   // tests/codevalanche-dead-code-deletion-guards refused it: naming a retired
@@ -536,7 +553,11 @@ test("each migrated native tool has an obligatory suite and a source-built reade
     const satellite = listRustSatellites().find(entry => entry.id === id)
     assert.ok(satellite)
     assert.equal(satellite.alternateZeroTest, undefined)
-    assert.deepEqual(satellite.cargoBuildArgs?.slice(-2), ["-p", satellite.crates[0]])
+    // The build is scoped to the tool's own crate, optionally narrowed to its one
+    // declared binary (store-restore builds only codevalanche-store-restore).
+    const scope = satellite.cargoBuildArgs?.at(-2) === "--bin" ? satellite.cargoBuildArgs.slice(-4) : satellite.cargoBuildArgs?.slice(-2)
+    const expectedScope = scope?.length === 4 ? ["-p", satellite.crates[0], "--bin", satellite.binaries[0]] : ["-p", satellite.crates[0]]
+    assert.deepEqual(scope, expectedScope, id)
     assert.equal(satellite.contractModulePath, "lib/desktop/nativeToolContracts.ts")
     const consumer = id === "desktop-host-domain" ? "tests/settings/fn7-terminal-cli.test.mjs" : file
     const source = readFileSync(path.join(REPO_ROOT, consumer), "utf8")

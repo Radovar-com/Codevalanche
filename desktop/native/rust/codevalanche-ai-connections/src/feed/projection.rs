@@ -22,6 +22,8 @@ pub struct Slot {
     pub legacy: Option<String>,
     pub enabled: bool,
     pub fresh: bool,
+    /// A local server whose last reading failed.
+    pub silent: bool,
     #[cfg(feature = "connections")]
     pub local_generation_allowed: bool,
 }
@@ -296,7 +298,11 @@ fn account_entry(input: &Input, account: &Account) -> J {
         enabled: true,
         freshness: if input.accounts_state == "current" { "current" } else { "stale" },
     });
-    if !refs.is_empty() {
+    if account.driver == "codex" && refs.iter().any(|reference| {
+        text(reference, "source") == Some("live-discovery") && text(reference, "scope") == Some("connection")
+    }) {
+        set(&mut vector, "catalog", axis("discovered", if input.accounts_state == "current" { "current" } else { "stale" }, "owner_observation"));
+    } else if !refs.is_empty() {
         fallback_catalog(&mut vector);
     }
     let _ = &mut refs;
@@ -333,8 +339,8 @@ fn slot_entry(input: &Input, slot: &Slot) -> J {
         set(&mut vector, "policy", axis("allowed", "current", "configured_policy_allowed"));
     }
     if refs.iter().any(|reference| text(reference, "source") == Some("live-discovery")) {
-        // The installed CLI named these models itself.
-        set(&mut vector, "catalog", axis("discovered", if slot.fresh { "current" } else { "stale" }, "owner_observation"));
+        // The installed CLI (or the local server, while it answers) named these models itself.
+        set(&mut vector, "catalog", axis(if slot.silent { "stale" } else { "discovered" }, if slot.fresh && !slot.silent { "current" } else { "stale" }, "owner_observation"));
     } else if !refs.is_empty() {
         fallback_catalog(&mut vector);
     }

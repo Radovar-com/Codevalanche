@@ -85,6 +85,7 @@ pub struct Session {
     stderr_hash: Sha256,
     disposed: bool,
     direct_exit_observed: Option<Instant>,
+    exit_reported: bool,
 }
 /// A start whose helper could not be shown gone; every other start failure
 /// (`process_failed`) left nothing running.
@@ -131,6 +132,7 @@ impl Session {
             stderr_hash: Sha256::new(),
             disposed: false,
             direct_exit_observed: None,
+            exit_reported: false,
         }
     }
     pub fn spawn_metadata(launch: Launch) -> Result<Self, AdapterError> {
@@ -195,6 +197,9 @@ impl Session {
             }
         }
     }
+    pub fn has_response(&self, id: u64) -> bool {
+        self.protocol.has_response(id)
+    }
     pub fn take_response(&mut self, id: u64) -> Option<Result<Value, AdapterError>> {
         self.protocol.take_response(id).map(response_result)
     }
@@ -221,12 +226,12 @@ impl Session {
         }
     }
     /// A response without a public event is also activity. Consume at most one event.
-    pub fn poll_parked(&mut self, timeout: Duration) -> Result<(), AdapterError> {
-        if self.events.pop_front().is_none() {
-            self.pump(Some(timeout))?;
-            self.events.pop_front();
+    pub fn poll_parked(&mut self, timeout: Duration) -> Result<Option<Value>, AdapterError> {
+        if let Some(event) = self.events.pop_front() {
+            return Ok(Some(event));
         }
-        Ok(())
+        self.pump(Some(timeout))?;
+        Ok(self.events.pop_front())
     }
     /// Reads what the CLI wrote for up to `timeout` and keeps every event for
     /// `next_event`; only a response becomes visible to `take_response`.
@@ -234,6 +239,8 @@ impl Session {
         self.pump(Some(timeout))
     }
     pub fn child_exit_code(&self) -> Option<i32> { self.process.child_exit_code() }
+    /// Ends the app-server alone; what it started stays in the containment.
+    pub fn end_app_server(&mut self) -> std::io::Result<bool> { self.process.end_direct_child() }
     fn pump(&mut self, timeout: Option<Duration>) -> Result<(), AdapterError> {
         let deadline = timeout.and_then(|t| Instant::now().checked_add(t));
         loop {
@@ -250,6 +257,7 @@ impl Session {
                     self.stderr_hash.update(&bytes);
                 }
                 Ok(ProcessEvent::Exit(_)) => {
+                    self.exit_reported = true;
                     self.protocol.end();
                     self.protocol.process_closed();
                 }
@@ -285,7 +293,21 @@ impl Session {
             format!("{:x}", self.stderr_hash.clone().finalize()),
         )
     }
+    /// The helper reported that the CLI exited.
+    pub fn cli_exited(&self) -> bool {
+        self.exit_reported || self.process.child_exit_code().is_some()
+    }
     pub fn dispose(&mut self) -> Result<(), AdapterError> {
+        self.close(false)
+    }
+    /// [`Session::dispose`] when the app asked for the CLI to end, which its
+    /// runner may already have done: the connection that broke with it, or a line
+    /// it cut in half, is no failure. A CLI that had exited by itself, output
+    /// refused before and a closure not confirmed still are.
+    pub fn dispose_on_request(&mut self) -> Result<(), AdapterError> {
+        self.close(true)
+    }
+    fn close(&mut self, requested: bool) -> Result<(), AdapterError> {
         if self.disposed {
             return Ok(());
         }
@@ -301,18 +323,21 @@ impl Session {
                     self.stderr_bytes += bytes.len() as u64;
                     self.stderr_hash.update(&bytes);
                 }
-                ProcessEvent::Exit(_) => {}
+                ProcessEvent::Exit(_) => self.exit_reported = true,
             }
         }
-        self.protocol.end();
+        let cut = requested && !self.cli_exited();
+        if !cut {
+            self.protocol.end();
+        }
         let more = self.protocol.take_events();
         let admitted = admit_events(&mut self.events, more);
         self.protocol.dispose();
         admitted?;
-        if let Some(error) = self.protocol.failure() {
-            return Err(error.clone());
+        match self.protocol.failure() {
+            Some(error) if !cut || error.code != "process_failed" => Err(error.clone()),
+            _ => Ok(()),
         }
-        Ok(())
     }
     pub fn closure_confirmed(&self) -> bool {
         self.process.closure_confirmed()

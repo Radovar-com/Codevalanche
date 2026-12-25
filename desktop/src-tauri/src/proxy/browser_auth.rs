@@ -223,3 +223,7 @@ pub fn authorize(
         )),
     }
 }
+
+#[cfg(test)]
+#[path = "browser_auth_tests.rs"]
+mod fn5_tests;

@@ -2,9 +2,8 @@
 name = "codevalanche-platform-tests"
 version = "0.1.0"
 edition = "2021"
+workspace = "../astra121-pty"
 publish = false
-
-[workspace]
 
 [lib]
 path = "lib.rs"

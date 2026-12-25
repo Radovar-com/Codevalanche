@@ -1,4 +1,4 @@
-import type { createSteerClientOutbox } from "@/lib/agent/codevalancheSteerClientOutbox"
+import { STEER_CLIENT_LET_GO, type createSteerClientOutbox } from "@/lib/agent/codevalancheSteerClientOutbox"
 import type { SteerClientDraft, SteerClientResult } from "@/lib/agent/codevalancheSteerClientOutboxContract"
 import { classifyCodevalancheComposerSteerDelivery, type CodevalancheComposerSteerDelivery } from "@/lib/ai/codevalancheComposerFollowUpContract"
 import { captureAgentChatSteerClientDraft } from "./agentChatSteerClientDraft"
@@ -18,6 +18,8 @@ export function createAgentChatSteerOutboxActions(input: {
       responseOk: false, status: 409,
       error: result.reason.startsWith("steer_") ? result.reason : `steer_${result.reason}`,
     })
+    // Deleted by the person after it may have been sent: neither delivered nor free to go to the queue.
+    if (result.kind === "withdrawn" && result.reason === STEER_CLIENT_LET_GO) return "indeterminate"
     // B4: a record the outbox itself marked `withdrawn` was fenced BEFORE its
     // send (the run, account or model stopped being current while it was
     // prepared): it never left this tab, so it is a definite non-delivery and
@@ -40,10 +42,13 @@ export function createAgentChatSteerOutboxActions(input: {
   }
   return {
     adopt: publish,
-    async submit(draft: SteerClientDraft): Promise<CodevalancheComposerSteerDelivery> {
+    /** `firstSend`: this identity was never handed to the outbox before, so nothing of it can be with the agent. */
+    async submit(draft: SteerClientDraft, firstSend = false): Promise<CodevalancheComposerSteerDelivery> {
+      let kept = false
       try {
         const ticket = captureAgentChatSteerClientDraft(draft)
         const record = await input.outbox.enqueue(ticket)
+        kept = true
         const result = await input.outbox.deliver(record.key)
         // The native run may have accepted the message before its HTTP reply
         // was lost. Read that exact receipt once before announcing uncertainty.
@@ -52,7 +57,10 @@ export function createAgentChatSteerOutboxActions(input: {
           return await publish(await input.outbox.reconcile(record.key), ticket)
         }
         return await publish(result, ticket)
-      } catch { return "indeterminate" }
+      } catch {
+        // Never kept, so never sent: a definite non-delivery, and the message goes to the queue.
+        return firstSend && !kept ? "refused" : "indeterminate"
+      }
     },
     async reconcile(key: string, draft: SteerClientDraft): Promise<CodevalancheComposerSteerDelivery> {
       try {

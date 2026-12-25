@@ -195,6 +195,7 @@ pub(super) fn extra(m: &mut Message) -> Result<()> {
         "steerSegmentLead",
         "promptOrigin",
         "promptBodyKind",
+        "queueRowId",
         "status",
     ] {
         if let Some(v) = raw.get(k) {

@@ -1,8 +1,8 @@
 use codevalanche_projects::{readiness, ProjectsContext};
 use serde_json::{json, Value};
 fn setup() -> (tempfile::TempDir, ProjectsContext, Value) {
-    let parent = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../.fn1-tools/test-profiles");
+    let parent = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let dir = tempfile::tempdir_in(parent).unwrap();
     let root = dir.path().join("Projects/local-dev/cws_one");
@@ -60,6 +60,37 @@ fn native_marker_ownership_tracks_live_runs_and_retires_terminal_journals() {
         .join("active-runs/cwad_one")
         .exists());
 }
+#[test]
+fn a_gap_hides_the_run_but_only_a_contiguous_terminal_record_retires_its_marker() {
+    let (_dir, ctx, m) = setup();
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../../../tests/fixtures/fn1-projects/driver-journal.json"
+    )).unwrap();
+    let metadata = &fixture["metadata"];
+    readiness::write_active_metadata(&ctx, &m, metadata).unwrap();
+    let drivers = std::path::PathBuf::from(m["rootDir"].as_str().unwrap())
+        .join(".creator/agent-loop-drivers");
+    let id = metadata["driverRunId"].as_str().unwrap();
+    let marker = drivers.join("active-runs").join(id);
+    let journal = drivers.join(id).join("stream.jsonl");
+    let active = readiness::list_active_runs(&ctx, &m).unwrap();
+    assert_eq!(active.as_array().unwrap().len(), 1);
+    assert_eq!(active[0]["driverRunId"], id);
+
+    let lines = |last: &Value| format!("{}\n{}\n", fixture["progress"], last);
+    let mut gap = fixture["terminal"].clone();
+    gap["seq"] = json!(3);
+    std::fs::write(&journal, lines(&gap)).unwrap();
+    assert_eq!(readiness::list_active_runs(&ctx, &m).unwrap(), json!([]));
+    assert!(marker.is_file());
+
+    let complete = lines(&fixture["terminal"]);
+    std::fs::write(&journal, &complete).unwrap();
+    assert_eq!(readiness::list_active_runs(&ctx, &m).unwrap(), json!([]));
+    assert!(!marker.exists());
+    assert_eq!(std::fs::read_to_string(journal).unwrap(), complete);
+}
+
 #[test]
 fn forged_or_invalid_marker_ids_do_not_select_arbitrary_metadata() {
     let (_dir, ctx, m) = setup();

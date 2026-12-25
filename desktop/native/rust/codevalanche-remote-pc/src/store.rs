@@ -155,9 +155,9 @@ impl RemotePcStore {
         text.push('\n');
         let target = self.dir.join(file);
         let written = if private {
-            codevalanche_fs_journal::atomic::replace_private_file(&target, text.as_bytes())
+            codevalanche_fs_atomic::atomic::replace_private_file(&target, text.as_bytes())
         } else {
-            codevalanche_fs_journal::atomic::replace_file(&target, text.as_bytes())
+            codevalanche_fs_atomic::atomic::replace_file(&target, text.as_bytes())
         };
         written.map_err(|_| PcStoreFailure::Io)
     }

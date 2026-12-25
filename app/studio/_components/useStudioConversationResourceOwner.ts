@@ -8,11 +8,13 @@ import { codevalancheHeldAsks } from "@/lib/client-runtime/codevalancheHeldAsks.
 import { runCodevalancheStudioBackgroundRead } from "@/lib/ui/codevalancheStudioBackgroundReads"
 import { isDraftWorkspaceConversationId, type CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData"
+import { useStudioRequestedNewTask } from "./useStudioRequestedNewTask.ts"
 import {
   applyStudioConversationHistoryCompletion,
   buildCodevalancheStudioConversationRevision,
   buildStudioConversationResourceKey,
   buildStudioConversationSliceUrl,
+  buildStudioNewTaskSelection,
   createStudioConversationStore,
   isStudioClientConversationSwitchSettled,
   mergeStudioConversationHistoryPage,
@@ -81,6 +83,14 @@ export function useStudioConversationResourceOwner(input: {
   const searchParams = useSearchParams()
   const routeConversationId = searchParams.get("conversationId")
   const routeWorkspaceId = searchParams.get("workspaceId")
+  const { showsRequestedNewTask, endRequestedNewTask } = useStudioRequestedNewTask({ serverSelected, routeConversationId, onRequested: () => {
+    conversationRequestTicketRef.current += 1
+    conversationRequestAbortRef.current?.abort()
+    conversationRequestAbortRef.current = null
+    setClientConversationSwitch(null)
+    setPendingConversationSlice(null)
+    setPendingConversationNavigation(null)
+  } })
   const conversationRevisions = useMemo(() => {
     const revisions = new Map<string, string>()
     for (const conversation of initialSelected?.conversationSummaries ?? []) {
@@ -124,6 +134,7 @@ export function useStudioConversationResourceOwner(input: {
   const requestedHistoryRefresh = useRef<StudioSelectedWorkspacePayload["conversationReport"] | null>(null)
   const selectedBase = useMemo(
     () => {
+      if (showsRequestedNewTask && serverSelected) return buildStudioNewTaskSelection(serverSelected)
       const resolved = resolveStudioClientConversationSwitch({
         serverSelected,
         clientSwitch: clientConversationSwitch,
@@ -141,7 +152,7 @@ export function useStudioConversationResourceOwner(input: {
       })
       return restoreRememberedStudioConversationHistory(resolved.selected, conversationStoreRef.current!, key)
     },
-    [serverSelected, clientConversationSwitch, pendingConversationSlice, conversationRevisions, conversationSubject.tenantId, conversationSubject.userId],
+    [showsRequestedNewTask, serverSelected, clientConversationSwitch, pendingConversationSlice, conversationRevisions, conversationSubject.tenantId, conversationSubject.userId],
   )
   const selected = useMemo(
     () => applyStudioConversationHistoryCompletion(selectedBase, completedConversationHistory),
@@ -471,6 +482,7 @@ export function useStudioConversationResourceOwner(input: {
         deleted: target.deleted,
       })
     }
+    if (!isDraftWorkspaceConversationId(conversation.id)) endRequestedNewTask()
     if (!target.serverSummary || target.archived || target.deleted || isDraftWorkspaceConversationId(conversation.id)) return false
     const fromConversationId = serverSelected.selectedConversationId
     if (!fromConversationId) return false
@@ -507,6 +519,8 @@ export function useStudioConversationResourceOwner(input: {
   }, [serverSelected, resolveTargetConversationMeta, conversationRevisions, conversationSubject, requestConversationSlice])
 
   useEffect(() => {
+    // The route still names the conversation "+" was pressed in.
+    if (showsRequestedNewTask) return
     if (!routeConversationId) {
       // Back to /studio has a server-selected conversation of its own. A
       // previous client switch or optimistic row must not cover it.
@@ -567,7 +581,7 @@ export function useStudioConversationResourceOwner(input: {
       key,
       revision: target.revision,
     })
-  }, [routeConversationId, serverSelected, clientConversationSwitch, pendingConversationSlice, pendingConversationNavigation, conversationSubject, conversationRevisions, resolveTargetConversationMeta, requestConversationSlice])
+  }, [showsRequestedNewTask, routeConversationId, serverSelected, clientConversationSwitch, pendingConversationSlice, pendingConversationNavigation, conversationSubject, conversationRevisions, resolveTargetConversationMeta, requestConversationSlice])
 
   /**
    * A few likely destinations, warmed once the shell is idle (Lot 3, step 5).

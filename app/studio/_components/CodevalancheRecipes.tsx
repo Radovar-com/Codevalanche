@@ -216,6 +216,10 @@ export function CodevalancheRecipeEditor({
 export function CodevalancheRecipesSection() {
   useCodevalancheStudioLocalization()
   const store = useCodevalancheRecipes()
+  return <RecipeSettings key={store.scope} store={store} />
+}
+
+function RecipeSettings({ store }: { store: ReturnType<typeof useCodevalancheRecipes> }) {
   const [editing, setEditing] = useState<Recipe | null>(null)
   const [adding, setAdding] = useState<Recipe | null>(null)
   const [error, setError] = useState("")
@@ -247,7 +251,7 @@ export function CodevalancheRecipesSection() {
           </Button>
         ) : null}
       </div>
-      <p className="rounded-md bg-[var(--cv-surface-hover)] px-3 py-2 text-sm text-[var(--cv-fg-muted)]">
+      <p className="rounded-cv-control bg-[var(--cv-surface-hover)] px-3 py-2 text-sm text-[var(--cv-fg-muted)]">
         {t("studio.recipes.howToUse")}
       </p>
       <ErrorNotice text={error || store.error} />
@@ -330,7 +334,7 @@ export function CodevalancheRecipesSection() {
           </p>
           <div className="flex gap-2">
             {canAdd ? (
-              <label className="inline-flex cursor-pointer items-center rounded-md border border-[var(--cv-border-subtle)] px-3 text-sm focus-within:ring-2">
+              <label className="inline-flex cursor-pointer items-center rounded-cv-control border border-[var(--cv-border-subtle)] px-3 text-sm focus-within:ring-2">
                 {settingsT("common.import")}
                 <Input
                   className="sr-only"

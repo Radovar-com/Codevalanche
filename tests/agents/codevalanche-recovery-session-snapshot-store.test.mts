@@ -278,8 +278,21 @@ test("a newer writer may take over once its revision is genuinely ahead", () => 
   const rootDir = tempRoot("takeover")
   const store = createCodevalancheSessionSnapshotStore({ rootDir })
   store.save(sampleSnapshot({ revision: 4, writerId: "window-a" }))
-  const result = store.save(sampleSnapshot({ revision: 5, writerId: "window-b" }))
-  assert.equal(result.state, "saved")
+  const shown = { writerId: "window-a", revision: 4 }
+  assert.equal(store.save(sampleSnapshot({ revision: 4, writerId: "window-b" }), shown).state, "conflict")
+  assert.equal(store.save(sampleSnapshot({ revision: 5, writerId: "window-b" }), shown).state, "saved")
+})
+
+test("another writer never takes over without naming the record it was shown, however far ahead it is", () => {
+  const store = createCodevalancheSessionSnapshotStore({ rootDir: tempRoot("unclaimed") })
+  store.save(sampleSnapshot({ revision: 4, writerId: "window-a" }))
+  const next = sampleSnapshot({ revision: 40, writerId: "window-b" })
+  for (const claim of [undefined, { writerId: "window-a", revision: 3 }, { writerId: "window-c", revision: 4 }]) {
+    assert.equal(store.save(next, claim).state, "conflict")
+  }
+  const loaded = store.load()
+  assert.ok(loaded.state === "loaded")
+  assert.equal(loaded.snapshot.writerId, "window-a")
 })
 
 // --------------------------------------------------------------------------
@@ -357,7 +370,7 @@ test("a profile-scoped store reads another profile's session as absent and stamp
   // A record written before profiles existed (no tenantId) belongs to Guest.
   const legacy = { ...sampleSnapshot({ revision: 7, writerId: "window-legacy" }) } as Record<string, unknown>
   delete legacy.tenantId
-  createCodevalancheSessionSnapshotStore({ rootDir: root }).save(legacy as never)
+  createCodevalancheSessionSnapshotStore({ rootDir: root }).save(legacy as never, { writerId: "window-b", revision: 1 })
   const guestLoad = guest.load()
   assert.equal(guestLoad.state, "loaded")
   if (guestLoad.state !== "loaded") return

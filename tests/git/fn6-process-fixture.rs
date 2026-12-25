@@ -1,6 +1,6 @@
 use std::{
     io::{Read, Write},
-    time::Duration,
+    time::{Duration, Instant},
 };
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -26,6 +26,14 @@ fn main() {
                 std::fs::write(path, std::process::id().to_string()).unwrap();
             }
             std::thread::sleep(Duration::from_secs(30));
+        }
+        // Works for a second and a half and says so after each part.
+        "work" => {
+            let start = Instant::now();
+            while start.elapsed() < Duration::from_millis(1500) {
+                std::hint::black_box((0..1_000_000u64).fold(0, |sum, n| std::hint::black_box(sum ^ n)));
+                eprint!(".");
+            }
         }
         "child" => {
             let path = args.get(2).unwrap();

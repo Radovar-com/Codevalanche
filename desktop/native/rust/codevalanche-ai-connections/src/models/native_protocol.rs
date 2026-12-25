@@ -29,12 +29,16 @@ pub fn classify(protocol: &str, status: u16, body: &Value) -> Value {
     }
     let param = body["error"]["param"].as_str().unwrap_or("");
     let message = body["error"]["message"].as_str().unwrap_or("");
-    if status == 400
-        && body["error"]["type"] == "invalid_request_error"
-        && format!("{param} {message}")
-            .to_lowercase()
-            .contains("model")
-    {
+    // The route refused the probe itself: LM Studio and Ollama name the model.
+    // vLLM writes the same refusal with type "Bad Request", and llama-server
+    // reads `input` first: "'input' is required".
+    let told = format!("{param} {message}").to_lowercase();
+    let refused_probe = match body["error"]["type"].as_str() {
+        Some("invalid_request_error") => told.contains("model") || protocol == "responses" && told.contains("'input' is required"),
+        Some("Bad Request") => told.contains("model"),
+        _ => false,
+    };
+    if status == 400 && refused_probe {
         return json!({"kind":"confirmed","code":"","message":""});
     }
     json!({"kind":"protocol_mismatch","code":code,"message":format!("{name}. This local server did not confirm that protocol; no chat or cloud fallback was used.")})
@@ -148,6 +152,18 @@ struct Remembered {
     generation: String,
     verdict: Value,
     ordinal: u64,
+    at_ms: i64,
+}
+/// A server the person updates, or replaces at the same address, may serve the
+/// same models with an endpoint it lacked before: its refusal holds this long,
+/// not until the app is closed. What it confirmed stays until its models change.
+const REFUSAL_HOLDS_MS: i64 = 60_000;
+impl Remembered {
+    fn holds(&self, generation: &str, now_ms: i64) -> bool {
+        self.generation == generation
+            && (self.verdict["kind"] == "confirmed"
+                || (0..REFUSAL_HOLDS_MS).contains(&(now_ms - self.at_ms)))
+    }
 }
 fn remembered() -> &'static Mutex<BTreeMap<String, Remembered>> {
     static MAP: OnceLock<Mutex<BTreeMap<String, Remembered>>> = OnceLock::new();
@@ -179,7 +195,7 @@ pub(super) fn verdict(
         let mut map = remembered().lock().unwrap_or_else(|e| e.into_inner());
         if map
             .get(&key)
-            .is_some_and(|entry| entry.generation != generation)
+            .is_some_and(|entry| !entry.holds(generation, ctx.now_ms))
         {
             map.remove(&key);
         }
@@ -221,6 +237,7 @@ pub(super) fn verdict(
                 generation: generation.to_string(),
                 verdict: verdict.clone(),
                 ordinal: ORDINAL.fetch_add(1, Ordering::AcqRel),
+                at_ms: ctx.now_ms,
             },
         );
     }
@@ -296,4 +313,61 @@ pub fn observe(ctx: &Context, driver: &str, base: &str, model: &str) -> BTreeMap
         ("codex".into(), responses),
         ("claude-code".into(), messages),
     ])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{HttpResponse, HttpTransport, SecretCustody, TransportError};
+    struct NoCustody;
+    impl SecretCustody for NoCustody {
+        fn available(&self) -> bool { false }
+        fn encrypt(&self, _: &str) -> Result<Vec<u8>, String> { Err("unavailable".into()) }
+        fn decrypt(&self, _: &[u8]) -> Result<String, String> { Err("unavailable".into()) }
+    }
+    /// One server with the same model list; its two protocol endpoints answer `probe`.
+    struct Server(Mutex<(u16, Value)>);
+    impl HttpTransport for Server {
+        fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+            let (status, body) = if request.method == "GET" {
+                (200, json!({"data":[{"id":"m"}]}))
+            } else {
+                self.0.lock().unwrap().clone()
+            };
+            Ok(HttpResponse { status, headers: BTreeMap::new(), body: serde_json::to_vec(&body).unwrap() })
+        }
+    }
+    fn confirmed(protocol: &str, message: &str, kind: Value) -> bool {
+        classify(protocol, 400, &json!({"error":{"message":message,"type":kind,"param":null,"code":400}}))["kind"] == "confirmed"
+    }
+
+    #[test]
+    fn a_vllm_or_llama_server_refusal_of_the_probe_confirms_the_protocol() {
+        // vLLM's RequestValidationError handler: type is the phrase of HTTP 400.
+        let vllm = "1 validation error: {'type': 'string_type', 'loc': ('body', 'model'), 'msg': 'Input should be a valid string', 'input': 42}";
+        assert!(confirmed("messages", vllm, json!("Bad Request")));
+        assert!(confirmed("responses", vllm, json!("Bad Request")));
+        assert!(confirmed("responses", "'input' is required", json!("invalid_request_error")));
+        // Any other 400 still proves nothing.
+        assert!(!confirmed("messages", "bad path", json!("Bad Request")));
+        assert!(!confirmed("messages", vllm, Value::Null));
+        assert!(!confirmed("messages", "'input' is required", json!("invalid_request_error")));
+    }
+
+    #[test]
+    fn a_server_updated_in_place_is_asked_again_and_a_confirmed_one_is_not() {
+        let server = Arc::new(Server(Mutex::new((404, Value::Null))));
+        let dir = tempfile::tempdir().unwrap();
+        let env = BTreeMap::from([("PATH".to_owned(), String::new())]);
+        let at = |now: i64| {
+            let ctx = Context::new(dir.path().into(), env.clone(), now, server.clone(), Arc::new(NoCustody)).unwrap();
+            observe(&ctx, "lmstudio", "http://127.0.0.1:1234/v1", "m")["claude-code"]
+        };
+        assert!(!at(1_800_000_000_000), "the old server has no Messages endpoint");
+        *server.0.lock().unwrap() = (400, json!({"error":{"type":"invalid_request_error","message":"model must be a string"}}));
+        assert!(!at(1_800_000_030_000), "a refusal is not asked about on every read");
+        assert!(at(1_800_000_061_000), "the updated server is found without restarting the app");
+        *server.0.lock().unwrap() = (404, Value::Null);
+        assert!(at(1_800_000_200_000), "a confirmed endpoint is remembered");
+    }
 }

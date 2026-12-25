@@ -4,16 +4,21 @@ import { requestCodevalancheRoute } from "../../../lib/client-runtime/codevalanc
 import { subscribeToCodevalancheSession } from "../../../lib/codevalanche/session/codevalancheSessionStore.ts"
 import { notificationSessionScope } from "../../../lib/desktop/notifications/notificationStateRead.ts"
 import { codevalancheProjectsRoute, ProjectsAttentionDiscoverySchema, type ProjectsAttentionDiscovery } from "../../../lib/projects/codevalancheProjectsAttentionView.ts"
+import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import { getCodevalancheStudioProjectsAttentionStore } from "./codevalancheStudioProjectsAttentionStore.ts"
 
-type DiscoverySnapshot = Readonly<{ descriptor: ProjectsAttentionDiscovery | null; unavailable: boolean }>
+/** `retrying`: the last read failed and another one is on its way, so there is no answer yet. */
+type DiscoverySnapshot = Readonly<{ descriptor: ProjectsAttentionDiscovery | null; unavailable: boolean; retrying?: boolean }>
 const pending: DiscoverySnapshot = Object.freeze({ descriptor: null, unavailable: false })
 const unavailable: DiscoverySnapshot = Object.freeze({ descriptor: null, unavailable: true })
+const failedRead: DiscoverySnapshot = Object.freeze({ descriptor: null, unavailable: true, retrying: true })
 const readPending = () => pending
+/** A project whose Coordinator could not be looked up is asked about again while someone shows it. */
+const DISCOVERY_RETRY_MS = 5_000
 const noSession = () => null
 const noSubscription = () => () => {}
 
-type Probe = { controller: AbortController; listeners: Set<() => void>; snapshot: DiscoverySnapshot }
+type Probe = { controller: AbortController; listeners: Set<() => void>; snapshot: DiscoverySnapshot; retry?: ReturnType<typeof setTimeout> }
 const probes = new Map<string, Probe>()
 
 async function readDiscovery(workspaceId: string, conversationId: string, signal: AbortSignal): Promise<DiscoverySnapshot> {
@@ -21,7 +26,8 @@ async function readDiscovery(workspaceId: string, conversationId: string, signal
   const route = codevalancheProjectsRoute(workspaceId)
   const response = await requestCodevalancheRoute(`${route}?${query}`,
     { cache: "no-store", signal })
-  if (!response.ok) return unavailable
+  if (response.status === 401 || response.status === 403 || response.status === 404) return unavailable
+  if (!response.ok) throw new CodevalancheStudioError("projects_attention_unavailable")
   const body: unknown = await response.json()
   if (!body || typeof body !== "object" || !("ok" in body) || body.ok !== true || !("discovery" in body)) return unavailable
   const parsed = ProjectsAttentionDiscoverySchema.safeParse(body.discovery)
@@ -42,17 +48,26 @@ function subscribeDiscovery(key: string, scope: string, workspaceId: string, con
   current.listeners.add(listener)
   if (shouldRead) {
     current.snapshot = pending
+    clearTimeout(current.retry)
     const signal = current.controller.signal
-    void readDiscovery(workspaceId, conversationId, signal).catch(() => unavailable).then(snapshot => {
+    const read = (): void => void Promise.allSettled([readDiscovery(workspaceId, conversationId, signal)]).then(([answer]) => {
+      const snapshot = answer.status === "fulfilled" ? answer.value : null
       if (signal.aborted || notificationSessionScope() !== scope) return
-      current.snapshot = snapshot
+      current.snapshot = snapshot ?? failedRead
+      // A read that failed is not an answer: without another one the project's requests stay unseen until it is reopened.
+      if (!snapshot) {
+        clearTimeout(current.retry)
+        current.retry = setTimeout(read, DISCOVERY_RETRY_MS)
+      }
       for (const changed of current.listeners) changed()
     })
+    read()
   }
   return () => {
     current.listeners.delete(listener)
     if (!current.listeners.size && probes.get(key) === current) {
       probes.delete(key)
+      clearTimeout(current.retry)
       current.controller.abort()
     }
   }
@@ -72,7 +87,7 @@ export function useCodevalancheStudioProjectsAttentionDiscovery(input: {
       ? subscribeDiscovery(key, sessionScope, workspaceId, conversationId, listener) : noSubscription(),
   [key, sessionScope, workspaceId, conversationId])
   const result = useSyncExternalStore(subscribe, () => key ? probes.get(key)?.snapshot ?? pending : pending, readPending)
-  return { discovery: supplied ?? result.descriptor, unavailable: result.unavailable, sessionScope }
+  return { discovery: supplied ?? result.descriptor, unavailable: result.unavailable, retrying: result.retrying === true, sessionScope }
 }
 
 export function useCodevalancheStudioProjectsAttentionStore(discovery: ProjectsAttentionDiscovery | null) {

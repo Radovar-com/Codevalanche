@@ -31,7 +31,8 @@ const HIDDEN: &[&str] = &[
 
 /// Reviewed launches: (file, the launch line, why it opens no console window).
 const REVIEWED: &[(&str, &str, &str)] = &[
-    ("codevalanche-projects/src/git.rs", "let mut cmd = Command::new(&executable);", "spawn_background starts it after setting Git's environment and streams"),
+    ("codevalanche-projects/src/git.rs", "let mut cmd = Command::new(executable);", "started by output_within, which uses spawn_background"),
+    ("codevalanche-conversations/src/voice/media_focus.rs", "let mut command = Command::new(exe);", "started by spawn_outliving_owner, which sets CREATE_NO_WINDOW"),
     ("codevalanche-ai-connections/src/accounts/login_launch.rs", "let mut command = Command::new(program);", "#[cfg(unix)]"),
     ("codevalanche-device-preview/src/ios/simulator.rs", "std::process::Command::new(file)", "macOS only"),
     ("computer-use/codevalanche-computer-use-host/src/windows.rs", "Command::new(explorer)", "explorer.exe: a window program"),

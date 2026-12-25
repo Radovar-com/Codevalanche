@@ -95,6 +95,13 @@ fn the_service_answer_maps_to_a_plain_outcome() {
 }
 
 #[test]
+fn an_internal_build_reports_under_the_three_numbers_the_service_takes() {
+    for version in ["1.1.90", "1.1.90+3", "1.1.90-beta.1"] {
+        assert_eq!(service_version(version), "1.1.90");
+    }
+}
+
+#[test]
 fn the_function_url_needs_a_bare_https_project() {
     assert_eq!(
         function_url("https://project.example.invalid").as_deref(),
@@ -127,7 +134,7 @@ fn the_lists_match_the_page_catalog() {
     // The page's lists live in TypeScript; this pins the Rust copy to them.
     let catalog = include_str!("../../../lib/codevalanche/errorReports/codevalancheErrorReportCatalog.ts");
     let listed = |name: &str| -> Vec<String> {
-        let start = catalog.find(&format!("export const {name} = [")).expect(name);
+        let start = catalog.find(&format!("const {name} = [")).expect(name);
         let rest = &catalog[start..];
         let end = rest.find("] as const").expect("list end");
         rest[..end].split('"').skip(1).step_by(2).map(str::to_owned).collect()

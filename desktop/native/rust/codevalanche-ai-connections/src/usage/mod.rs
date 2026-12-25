@@ -10,6 +10,7 @@ pub mod history;
 pub mod claude_probe;
 pub mod antigravity_probe;
 pub mod probe;
+mod refresh;
 pub mod startup;
 mod store;
 mod windows;
@@ -50,6 +51,36 @@ pub fn credential_fingerprint(material: &str) -> Option<String> {
 pub fn codex_credential_fingerprint(home: &Path) -> Option<String> {
     crate::accounts::codex::credential_fingerprint(home)
 }
+#[derive(PartialEq, Eq)]
+struct WindowSource {
+    home: PathBuf,
+    fingerprint: String,
+    since_ms: i64,
+}
+
+/// Rollouts have no account identifier. Require a matching named login and
+/// ignore samples from before the later of the two credential writes.
+fn window_sources(ctx: &Context) -> Vec<WindowSource> {
+    use crate::accounts::{codex_home, profiles::Provider};
+    let login = |home: &Path| {
+        let fingerprint = codex_credential_fingerprint(home)?;
+        let account = codex_home::sign_in(Some(home)).account_id?;
+        let modified = std::fs::symlink_metadata(home.join("auth.json")).ok()?.modified().ok()?;
+        let since = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as i64;
+        (codex_credential_fingerprint(home)? == fingerprint).then_some((account, fingerprint, since))
+    };
+    let Some(primary) = Provider::Codex.home(ctx) else { return Vec::new() };
+    let Some((account, _, since)) = login(&primary) else { return Vec::new() };
+    let mut homes = history::codex_homes(ctx);
+    if !homes.contains(&primary) && !codex_home::is_qa_profile(ctx) {
+        homes.push(primary);
+    }
+    homes.into_iter().filter_map(|home| {
+        let (candidate, fingerprint, at) = login(&home)?;
+        (candidate == account).then_some(WindowSource { home, fingerprint, since_ms: at.max(since) })
+    }).collect()
+}
+
 /// Whose Claude quota a usage row describes: the account signed in at the
 /// Claude home (`oauthAccount.emailAddress` of its `.claude.json`), as a digest.
 ///
@@ -446,7 +477,9 @@ impl UsageService {
             Err(probe::ResetCreditRefusal::Failed) => Response::error(502, "reset_credit_failed"),
         }
     }
-    fn presentation(&self, ctx: &Context) -> Value {
+    /// `codex_only`: Codex's own card asked, so Claude is refreshed beside it
+    /// but never waited for.
+    fn presentation(&self, ctx: &Context, codex_only: bool) -> Value {
         let stored = read_bound_snapshot(ctx);
         let empty = |key: &str| {
             stored[key]["rateLimitWindows"]
@@ -454,7 +487,7 @@ impl UsageService {
                 .is_none_or(|windows| windows.is_empty())
         };
         let wait = empty("codex") && stored["codex"]["rateLimitCredits"].is_null();
-        let claude_wait = empty("anthropic-cli") && stored["anthropic-cli"]["extraUsage"].is_null();
+        let claude_wait = !codex_only && empty("anthropic-cli") && stored["anthropic-cli"]["extraUsage"].is_null();
         let limit = std::time::Duration::from_secs(3);
         // The page waits a moment for a first reading, never the whole
         // request: every other card on it was held behind it. A reading
@@ -484,7 +517,11 @@ impl UsageService {
         if request.method != "GET" {
             return Some(Response::error(405, "method_not_allowed"));
         }
-        let wants_local = request.query.get("local").is_some_and(|value| value == "1");
+        // `1` adds both histories, for the page that shows both; `codex` reads
+        // only Codex's own, so its card never waits for Claude's transcripts.
+        let local = request.query.get("local").map(String::as_str);
+        let codex_only = local == Some("codex");
+        let wants_local = codex_only || local == Some("1");
         // f94: Antigravity's quota is asked for only by its own card, and
         // only while Google's consumer-terms switch allows it.
         let antigravity_readable = crate::antigravity_policy::antigravity_limits_readable();
@@ -496,19 +533,19 @@ impl UsageService {
         let sources_before = capture_default_sources(ctx);
         let (snapshot, local) = if wants_local {
             std::thread::scope(|scope| {
-                let claude = scope.spawn(|| self.history.claude_totals(ctx));
+                let claude = (!codex_only).then(|| scope.spawn(|| self.history.claude_totals(ctx)));
                 let codex = scope.spawn(|| self.history.codex_windows(ctx));
-                let snapshot = self.presentation(ctx);
+                let snapshot = self.presentation(ctx, codex_only);
                 (
                     snapshot,
                     Some((
-                        claude.join().unwrap_or(None),
+                        claude.and_then(|totals| totals.join().unwrap_or(None)),
                         codex.join().unwrap_or_else(|_| json!([])),
                     )),
                 )
             })
         } else {
-            (self.presentation(ctx), None)
+            (self.presentation(ctx, false), None)
         };
         let (default_source_bindings, invalidated) =
             bind_default_sources(&sources_before, &capture_default_sources(ctx), &snapshot);
@@ -541,7 +578,7 @@ impl UsageService {
         if let Some((claude, codex)) = local {
             let claude = claude
                 .filter(|_| !invalidated.contains(&"anthropic-cli"))
-                .map(|value|json!({"day":value["day"],"week":value["week"],"month":value["month"],"computedAt":value["computedAt"]})).unwrap_or(Value::Null);
+                .map(|value|json!({"day":value["day"],"week":value["week"],"month":value["month"],"computedAt":value["computedAt"],"partial":value["truncated"]})).unwrap_or(Value::Null);
             let stored_windows = if codex_stored_unbound { &Value::Null } else { &snapshot["codex"]["rateLimitWindows"] };
             let codex = if !invalidated.contains(&"codex") && codex.as_array().is_some_and(|windows| !windows.is_empty()) {
                 json!({"rateLimitWindows":history::merge_windows(stored_windows,&codex)})

@@ -52,6 +52,16 @@ export type AgentChatGoalControlTarget = {
 export type AgentChatGoalControlState = {
   pendingOperationId: string | null
   retryIntent: AgentChatGoalControlTarget | null
+  /** The registry's live visit and the latest admitted write for each target. */
+  currentVisit?: AgentChatGoalScope
+  writes?: Map<string, string>
+  draft?: {
+    scope: AgentChatGoalScope
+    key: string
+    creating?: Promise<string | null>
+    conversationId?: string
+    posting?: string
+  }
 }
 
 /**
@@ -161,7 +171,7 @@ export type AgentChatGoalControlDeps = {
    * its id — or reports its own refusal and returns null. Without it a goal
    * cannot be set from a draft.
    */
-  createConversationForGoal?: (objective: string) => Promise<string | null>
+  createConversationForGoal?: (objective: string, idempotencyKey: string) => Promise<string | null>
   /** Opens the conversation `createConversationForGoal` made. */
   openConversation?: (conversationId: string) => void
   /**
@@ -211,14 +221,34 @@ const GOAL_CONTROL_ACTIONS = {
 export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
   const owns = (operationId: string, scope: AgentChatGoalScope) =>
     deps.state.pendingOperationId === operationId && deps.isScopeCurrent(scope)
-  const begin = (action: AgentChatGoalPendingAction) => {
+  const writeKey = (scope: AgentChatGoalScope) => JSON.stringify([
+    scope.workspaceId, scope.conversationId,
+    isDraftWorkspaceConversationId(scope.conversationId) ? scope.visitGeneration : null,
+  ])
+  // A visit owns the screen. A previously admitted write may also finish
+  // after navigation, while the same authority still owns the workspace.
+  const maySubmit = (operationId: string, scope: AgentChatGoalScope) => {
+    if (owns(operationId, scope)) return true
+    const current = deps.state.currentVisit ?? deps.captureScope()
+    // The registry has already fenced the authority at render. The visible
+    // chat key follows in an effect, so it cannot gate the previous write.
+    if (!deps.state.currentVisit && !deps.isScopeCurrent(current)) return false
+    return current.workspaceId === scope.workspaceId
+      && current.visitGeneration !== scope.visitGeneration
+      && deps.state.writes?.get(writeKey(scope)) === operationId
+  }
+  const begin = (action: AgentChatGoalPendingAction, scope: AgentChatGoalScope) => {
     const operationId = crypto.randomUUID()
+    deps.state.writes ??= new Map()
+    deps.state.writes.set(writeKey(scope), operationId)
     deps.state.pendingOperationId = operationId
     deps.setGoalActionPending(action)
     deps.setError(null)
     return operationId
   }
   const finish = (operationId: string, scope: AgentChatGoalScope) => {
+    const key = writeKey(scope)
+    if (deps.state.writes?.get(key) === operationId) deps.state.writes.delete(key)
     if (!owns(operationId, scope)) return
     deps.setGoalActionPending(null)
     deps.state.pendingOperationId = null
@@ -240,16 +270,17 @@ export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
       desktopRunId: deps.readDesktopRunId(),
       wasRunning: deps.readIsRunningAgent(), couldCancel: deps.readCanCancelDesktopRun(), interruption: "not_required",
     }
-    const operationId = begin(action)
+    const operationId = begin(action, scope)
     let posted = false
     let interruption = target.interruption
     try {
       if (!retrying && action !== "resume") {
         if (target.wasRunning) await deps.stopActiveRun({ ...target, scope: { ...scope, operationId } })
-        if (!owns(operationId, scope)) return { ok: false, interruption: "pending" }
-        // A new run in the same conversation is not the run this action owns.
-        const currentRunId = deps.readDesktopRunId() || deps.readActiveGoal()?.runId || null
-        if (target.couldCancel && currentRunId === target.runId) {
+        // Run readers and cancellation belong to the visible visit only.
+        const visible = owns(operationId, scope)
+        const currentRunId = visible ? deps.readDesktopRunId() || deps.readActiveGoal()?.runId || null : null
+        if (!visible) interruption = "pending"
+        else if (target.couldCancel && currentRunId === target.runId) {
           const cancelled = await deps.cancelDesktopRun({ ...target, scope: { ...scope, operationId } })
           interruption = cancelled.status
           if (cancelled.status === "failed") {
@@ -258,7 +289,7 @@ export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
           }
         } else if (target.wasRunning && currentRunId !== target.runId) interruption = "pending"
       }
-      if (!owns(operationId, scope)) return { ok: false, interruption }
+      if (!maySubmit(operationId, scope)) return { ok: false, interruption }
       posted = true
       const result = await deps.postGoalAction(target.scope.conversationId, {
         action: GOAL_CONTROL_ACTIONS[action], goalId: target.goalId,
@@ -317,28 +348,53 @@ export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
       deps.setError(createCodevalancheStudioMessage("studio.goal.openConversationFirst"))
       return { ok: false }
     }
+    if (fromDraft) {
+      // The registry keeps this visit's intent across renders. Identical
+      // titles in independent visits never share an idempotency key.
+      const prior = deps.state.draft
+      if (!prior || !deps.isScopeCurrent(prior.scope)) {
+        deps.state.draft = { scope, key: crypto.randomUUID() }
+      } else if (prior.posting === objective) {
+        return { ok: false }
+      }
+    }
+    const draft = fromDraft ? deps.state.draft : undefined
     const replacedGoal = fromDraft ? null : deps.readActiveGoal()
     const replacing = replacedGoal !== null
     const previousObjective = typeof replacedGoal?.objective === "string" ? replacedGoal.objective : null
-    const operationId = begin("set")
+    const operationId = begin("set", scope)
     try {
       let conversationId = scope.conversationId
-      if (fromDraft) {
-        const created = await deps.createConversationForGoal!(objective)
-        if (!created || !owns(operationId, scope)) return { ok: false }
-        conversationId = created
+      if (draft) {
+        if (!draft.conversationId) {
+          draft.creating ??= deps.createConversationForGoal!(objective, draft.key)
+          const created = await draft.creating
+          if (!created || !maySubmit(operationId, scope)) return { ok: false }
+          draft.conversationId = created
+        }
+        conversationId = draft.conversationId
+        draft.posting = objective
       }
       const result = await deps.postGoalAction(
         conversationId,
-        { action: "set_goal", objective },
+        { action: "set_goal", objective, ...(replacedGoal ? {
+          goalId: replacedGoal.id, expectedControlRevision: replacedGoal.controlRevision ?? 0,
+        } : {}) },
         { ...scope, conversationId, operationId },
       )
+      // A stale callback also owns the submit handler's decision to clear the
+      // command. It must not report success for a visit that no longer owns it.
+      if (!owns(operationId, scope)) return { ok: false }
       if (!result.ok) {
         // The registry reports a refusal for the conversation on screen. A
         // conversation made a moment ago is not on screen yet, so its refusal
         // would otherwise vanish.
         if (fromDraft && owns(operationId, scope)) {
-          deps.setError(result.error || createCodevalancheStudioMessage("studio.goal.notSaved"))
+          if (result.ambiguous) deps.setError(createCodevalancheStudioMessage("studio.core.goalControlUnconfirmed"))
+          else if (result.error === "goal_control_conflict") {
+            deps.setError(createCodevalancheStudioMessage("studio.core.goalControlChanged"))
+            deps.openConversation?.(conversationId)
+          } else deps.setError(result.error || createCodevalancheStudioMessage("studio.goal.notSaved"))
         }
         return { ok: false }
       }
@@ -363,6 +419,7 @@ export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
         if (fromDraft) deps.openConversation?.(conversationId)
         else deps.focusComposer(scope)
       }
+      if (draft && deps.state.draft === draft) deps.state.draft = undefined
       return { ok: true, conversationId, createdConversation: fromDraft, placedInComposer }
     } catch (error) {
       if (owns(operationId, scope)) {
@@ -370,6 +427,10 @@ export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
       }
       return { ok: false }
     } finally {
+      if (draft && owns(operationId, scope)) {
+        draft.creating = undefined
+        draft.posting = undefined
+      }
       finish(operationId, scope)
     }
   }
@@ -388,7 +449,7 @@ export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
         deps.setError(createCodevalancheStudioMessage("studio.core.stopTheActiveRunBeforeMarkingThisGoalComplete"))
         return false
       }
-      const operationId = begin("complete")
+      const operationId = begin("complete", scope)
       try {
         const result = await deps.postGoalAction(scope.conversationId, {
           action: "complete_goal", goalId: activeGoal.id, expectedUpdatedAt: activeGoal.updatedAt,

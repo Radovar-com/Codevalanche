@@ -1,6 +1,6 @@
 # Studio endurance
 
-Requires Linux `/proc`, a full clone, Node 24.18.1, npm 11.16.0 and the pinned Playwright Chromium. Uses a fresh temporary profile and repository; never uses the installed desktop profile. The source workspace and `main` are not mutated by the runner.
+Requires Linux `/proc`, a full clone, Node 24.24.0, npm 11.21.3 and the pinned Playwright Chromium. Uses a fresh temporary profile and repository; never uses the installed desktop profile. The source workspace and `main` are not mutated by the runner.
 
 ```sh
 ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci

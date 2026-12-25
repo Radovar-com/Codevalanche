@@ -1,0 +1,9 @@
+{
+  "POST /api/codevalanche-desktop/agent/runs/:param/subagents": {
+    "status": 409,
+    "body": {
+      "error": "string",
+      "ok": "boolean"
+    }
+  }
+}

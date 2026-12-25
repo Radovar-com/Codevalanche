@@ -1,6 +1,7 @@
 import { BARE_REFERENCE, isSecretAssignmentCodeInContext, isSecretAssignmentLiteral, readOwnerSecretAssignment, readOwnerSecretJsonChanges, redactSecretLikeJsonLines, redactSecretLikePlainText } from "./codevalancheSecretLikeRedaction.ts"
 import { SecretStreamView, type SecretStreamReader } from "./codevalancheSecretStreamSource.ts"
 import { CodevalancheSecretJsonPrefix } from "./codevalancheSecretJsonPrefix.ts"
+import { secretShapeBodyAccepts, STREAM_SECRET_SHAPES } from "../codevalanche/redaction/secretShapes.ts"
 
 const MARKER = "[REDACTED]"
 type Sink = (index: number, code: number) => void
@@ -63,13 +64,21 @@ class LiteralStage {
   }
 }
 
+/** A bare credential shape the stream recognizes, with its body test resolved once. */
+type StreamShape = { readonly prefix: string; readonly min: number; readonly max: number | null; readonly accepts: (code: number) => boolean }
+const STREAM_SHAPES: readonly StreamShape[] = STREAM_SECRET_SHAPES.map((shape) =>
+  ({ prefix: shape.prefix, min: shape.min, max: shape.max, accepts: secretShapeBodyAccepts(shape.body) }))
+
 class BareStage {
   readonly view: SecretStreamView
   private previousWord = false
   private prefix = ""
+  /** The shape whose whole prefix is held, counting body characters. */
+  private shape: number | null = null
   private start = 0
   private count = 0
-  private masking = false
+  /** The shape being masked past its minimum, and how many body characters it has. */
+  private masking: { shape: number; masked: number } | null = null
 
   private readonly input: SecretStreamReader
   private readonly sink: Sink
@@ -79,34 +88,49 @@ class BareStage {
     for (let index = 0; index < text.length; index += 1) this.sink(output + index, text.charCodeAt(index))
     if (text) this.previousWord = word(text.charCodeAt(text.length - 1))
   }
+  private reset() { this.prefix = ""; this.shape = null; this.count = 0 }
+  private exact(prefix: string): number | null {
+    const ordinal = STREAM_SHAPES.findIndex((shape) => shape.prefix === prefix)
+    return ordinal < 0 ? null : ordinal
+  }
   push(index: number, code: number) {
-    const character = String.fromCharCode(code)
     if (this.masking) {
-      if (/[A-Za-z0-9_-]/.test(character)) { this.view.extendReplacement(index + 1); return }
-      this.masking = false; this.previousWord = true
+      const shape = STREAM_SHAPES[this.masking.shape]!
+      if (shape.accepts(code) && (shape.max === null || this.masking.masked < shape.max)) {
+        this.masking.masked += 1
+        this.view.extendReplacement(index + 1); return
+      }
+      this.masking = null; this.previousWord = true
     }
     if (this.prefix) {
-      const expected = this.prefix.startsWith("s") ? "sk-" : "ghp_"
-      if (this.prefix.length < expected.length) {
-        if (character === expected[this.prefix.length]) { this.prefix += character; return }
-        this.pass(this.start, index); this.prefix = ""
-      } else if (/[A-Za-z0-9_-]/.test(character)) {
-        this.count += 1
-        if (this.count === 6) {
-          const output = this.view.replace(this.start, index + 1, MARKER)
-          for (let offset = 0; offset < MARKER.length; offset += 1) this.sink(output + offset, MARKER.charCodeAt(offset))
-          this.prefix = ""; this.count = 0; this.masking = true
+      if (this.shape !== null) {
+        const shape = STREAM_SHAPES[this.shape]!
+        if (shape.accepts(code)) {
+          this.count += 1
+          if (this.count === shape.min) {
+            const output = this.view.replace(this.start, index + 1, MARKER)
+            for (let offset = 0; offset < MARKER.length; offset += 1) this.sink(output + offset, MARKER.charCodeAt(offset))
+            this.masking = { shape: this.shape, masked: this.count }
+            this.reset()
+          }
+          return
         }
-        return
-      } else { this.pass(this.start, index); this.prefix = ""; this.count = 0 }
+        this.pass(this.start, index); this.reset()
+      } else {
+        const prefix = this.prefix + String.fromCharCode(code)
+        if (STREAM_SHAPES.some((shape) => shape.prefix.startsWith(prefix))) { this.prefix = prefix; this.shape = this.exact(prefix); return }
+        this.pass(this.start, index); this.reset()
+      }
     }
-    if (!this.previousWord && (character === "s" || character === "g")) { this.start = index; this.prefix = character; this.count = 0; return }
+    if (!this.previousWord && STREAM_SHAPES.some((shape) => shape.prefix.charCodeAt(0) === code)) {
+      this.start = index; this.prefix = String.fromCharCode(code); this.shape = this.exact(this.prefix); this.count = 0; return
+    }
     const output = this.view.reference(index, index + 1)
     this.sink(output, code); this.previousWord = word(code)
   }
   finish() {
     if (this.prefix) this.pass(this.start, this.input.length)
-    this.prefix = ""; this.count = 0; this.masking = false; this.previousWord = false
+    this.reset(); this.masking = null; this.previousWord = false
   }
 }
 

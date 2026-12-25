@@ -4,6 +4,9 @@
 //! lines kept), asking whether a pid is alive
 //! (`probeCodevalancheManagedLocalEngineLockOwnerLiveness`), and ending the tree
 //! (`terminateCodevalancheManagedLocalEngineSidecarTree`, then the direct child).
+use crate::provider_routes::engine::Lock;
+#[cfg(not(target_os = "linux"))]
+use codevalanche_fs_journal::process_start;
 use std::{
     collections::{BTreeMap, VecDeque},
     io::{BufRead, BufReader, Read},
@@ -246,6 +249,38 @@ pub fn liveness(pid: f64) -> Liveness {
         return Liveness::Alive;
     }
     os_liveness(pid)
+}
+
+/// The liveness of the engine that wrote this lock. After a crash its number may belong to another
+/// program, which kept the lock, and the local models with it, for as long as it ran.
+pub fn owner_liveness(lock: &Lock) -> Liveness {
+    let seen = liveness(lock.pid);
+    match u32::try_from(lock.pid as u64) {
+        Ok(pid) if seen == Liveness::Alive && is_a_stranger(pid, lock) => Liveness::Dead,
+        _ => seen,
+    }
+}
+
+/// Linux counts a process start from a clock that may be moved while the engine runs, for hours.
+/// Which program runs does not change: another executable is not the engine, nor is a program of
+/// another user that does not let its executable be read.
+#[cfg(target_os = "linux")]
+fn is_a_stranger(pid: u32, lock: &Lock) -> bool {
+    use std::os::unix::fs::MetadataExt as _;
+    // An engine whose file an update replaced still runs, under its name with this mark.
+    let name = |executable: &str| executable.trim_end_matches(" (deleted)").to_owned();
+    if let Ok(runs) = std::fs::read_link(format!("/proc/{pid}/exe")) {
+        return name(&runs.to_string_lossy()) != name(&lock.executable);
+    }
+    let owner = |path: &str| std::fs::metadata(path).ok().map(|seen| seen.uid());
+    let theirs = owner(&format!("/proc/{pid}"));
+    theirs.is_some() && theirs != owner("/proc/self")
+}
+
+/// Windows keeps the moment itself: one that started after the engine did is not the engine.
+#[cfg(not(target_os = "linux"))]
+fn is_a_stranger(pid: u32, lock: &Lock) -> bool {
+    !process_start::may_have_written(pid, None, lock.process_started_at_ms as i64)
 }
 
 #[cfg(unix)]

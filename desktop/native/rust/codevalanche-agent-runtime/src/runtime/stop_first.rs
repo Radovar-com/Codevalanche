@@ -55,8 +55,13 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     /// The agent writes `events` events back to back, each holding the gate for `write`; a Stop
-    /// arrives during the second one. Answers how many events were written before Stop had the gate.
-    fn events_written_before_stop(stand_aside: bool, events: usize, write: Duration) -> usize {
+    /// arrives after the first one. Answers how many events were written from the moment Stop asked
+    /// until it had the gate; what the agent wrote while Stop had not asked yet is not its wait.
+    fn events_written_while_stop_waited(
+        stand_aside: bool,
+        events: usize,
+        write: Duration,
+    ) -> usize {
         let gate = Arc::new(Mutex::new(()));
         let first = Arc::new(StopFirst::default());
         let written = Arc::new(AtomicUsize::new(0));
@@ -77,18 +82,26 @@ mod tests {
             std::thread::sleep(Duration::from_millis(1));
         }
         let waiting = first.waiting();
+        let asked = written.load(Ordering::SeqCst);
         let held = gate.lock().unwrap();
         drop(waiting);
-        let before_stop = written.load(Ordering::SeqCst);
+        let had = written.load(Ordering::SeqCst);
         drop(held);
         agent.join().unwrap();
-        before_stop
+        had - asked
     }
 
     #[test]
     fn a_stop_waits_for_the_write_under_way_and_no_more() {
-        let before = events_written_before_stop(true, 40, Duration::from_millis(15));
-        assert!(before <= 3, "Stop got the gate after {before} of 40 events");
+        // Five times: the gate sometimes goes to a Stop even when nothing stands aside for it.
+        let meanwhile = (0..5)
+            .map(|_| events_written_while_stop_waited(true, 12, Duration::from_millis(15)))
+            .max()
+            .unwrap();
+        assert!(
+            meanwhile <= 1,
+            "{meanwhile} events were written while Stop waited for the gate"
+        );
     }
 
     #[test]
@@ -108,7 +121,7 @@ mod tests {
     /// Not an assertion about `std`: it records what the gate did without this, on this machine.
     #[test]
     fn without_standing_aside_measured() {
-        let before = events_written_before_stop(false, 40, Duration::from_millis(15));
-        eprintln!("without standing aside, Stop got the gate after {before} of 40 events");
+        let meanwhile = events_written_while_stop_waited(false, 40, Duration::from_millis(15));
+        eprintln!("without standing aside, {meanwhile} events were written while Stop waited");
     }
 }

@@ -1,5 +1,13 @@
 //! Codex progressive disclosure. The offer and the guide must agree on which descriptions were shortened.
-use super::{text, Value};
+use super::{text, ModelChoice, Offer, RunOptions, Value};
+
+/// A Coordinator on the app's own local engine starts with its working tools.
+pub(super) fn missions_first(offer: Offer, choice: &ModelChoice, options: RunOptions) -> RunOptions {
+    if !offer.missions || choice.driver_id != codevalanche_agent_runtime::provider_routes::engine::DRIVER_ID {
+        return options;
+    }
+    options.enable("CODEVALANCHE_MISSIONS_FIRST_ENABLED")
+}
 
 pub(super) fn shortened(tool: &Value) -> Option<String> {
     // Publishing requires the check and revision rules even before the first guide lookup.

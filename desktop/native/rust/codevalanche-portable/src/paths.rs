@@ -125,6 +125,9 @@ pub fn allowed(name: &str) -> bool {
                             .and_then(|v| v.strip_suffix(".json"))
                             .is_some_and(|h| hex(h, 64))
                 }
+                ["message-reactions", file] => {
+                    file.strip_suffix(".json").is_some_and(|key| hex(key, 24))
+                }
                 ["chat-attachments", "index.json"] => true,
                 ["chat-attachments", batch, file] => {
                     batch.len() <= 96
@@ -166,6 +169,7 @@ fn descend(name: &str) -> bool {
         [WORK, _, ".creator-private"] => true,
         [WORK, _, id] => valid_workspace_id(id),
         [WORK, _, _, ".creator"] => true,
+        [WORK, _, _, ".creator", "message-reactions"] => true,
         [WORK, _, _, ".creator", "conversation-messages-v2", rest @ ..] => rest.len() <= 3,
         [WORK, _, _, ".creator", "chat-attachments", rest @ ..] => rest.len() <= 1,
         ["context-os", "conversation-turn-ledgers-v1", rest @ ..] => rest.len() <= 3,

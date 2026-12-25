@@ -43,7 +43,8 @@ impl DiscoveryCache {
             if let Some(entry) = state
                 .answers
                 .get(&key)
-                .filter(|entry| ctx.now_ms.saturating_sub(entry.at) < 300_000)
+                .filter(|entry| ctx.now_ms.saturating_sub(entry.at) < 300_000
+                    && (cache_failure || codex_catalog_error(&entry.answer).is_none()))
             {
                 return entry.answer.clone();
             }
@@ -70,6 +71,20 @@ impl DiscoveryCache {
         if answer.is_err() && cache_failure {
             if let Some(previous) = previous {
                 answer = Ok(previous);
+            }
+        } else if !cache_failure {
+            // An error is never a cache hit. Keep the last complete rows only
+            // under the very same discovery key, and retry on the next read.
+            if let Some(reason @ ("codex_metadata_request_failed" | "codex_metadata_timeout" | "codex_model_catalog_unconfirmed"))
+                = codex_catalog_error(&answer)
+            {
+                let reason = reason.to_owned();
+                if let Some(mut rows) = previous.filter(|rows| !rows.is_empty() && rows[0]["unconfirmed"] != true) {
+                    for row in &mut rows {
+                        row["catalogReadError"] = json!(reason);
+                    }
+                    answer = Ok(rows);
+                }
             }
         }
         if !ctx.secret_authority_current() {
@@ -108,13 +123,27 @@ impl DiscoveryCache {
         answer
     }
 }
+pub(super) fn codex_catalog_error(answer: &Result<Vec<Value>, String>) -> Option<&str> {
+    match answer {
+        Err(reason) => Some(reason),
+        Ok(rows) => rows.first()?.get("catalogReadError")?.as_str(),
+    }
+}
 fn discovery_key(
     ctx: &Context,
     provider: Provider,
     path: &std::path::Path,
 ) -> Result<String, String> {
-    use sha2::{Digest, Sha256};
     let home = provider.home(ctx).ok_or("native_account_unavailable")?;
+    discovery_key_at(ctx, provider, path, &home)
+}
+fn discovery_key_at(
+    ctx: &Context,
+    provider: Provider,
+    path: &std::path::Path,
+    home: &std::path::Path,
+) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
     let credential = if provider == Provider::Claude {
         crate::accounts::claude::credential_fingerprint(ctx, &home)
     } else {
@@ -137,35 +166,54 @@ fn discovery_key(
                 ctx.env("CODEVALANCHE_DESKTOP_SECRET_AUTHORITY_PATH"),
                 ctx.env("CODEVALANCHE_DESKTOP_SECRET_AUTHORITY_EPOCH")
             ))
-            .expect("native discovery scope")
+            .map_err(|_| "native_account_unavailable")?
         )
     ))
 }
 
 pub fn codex_models(ctx: &Context) -> Result<Vec<Value>, String> {
-    codex_models_with_refresh(ctx, false)
+    let force = false;
+    let home = Provider::Codex.home(ctx).ok_or("source_auth_absent")?;
+    let identity = crate::accounts::profiles::codex_identity(&home, ctx.now_ms).ok_or("source_auth_invalid")?;
+    let result = codex_models_with_refresh(ctx, &home, identity["accountRef"].as_str().ok_or("source_auth_invalid")?, force);
+    if let Some(reason) = codex_catalog_error(&result) {
+        return Err(reason.to_owned());
+    }
+    result
 }
-pub fn codex_models_with_refresh(ctx: &Context, force: bool) -> Result<Vec<Value>, String> {
+pub(super) fn codex_models_with_refresh(
+    ctx: &Context,
+    source: &std::path::Path,
+    account: &str,
+    force: bool,
+) -> Result<Vec<Value>, String> {
     static CACHE: OnceLock<DiscoveryCache> = OnceLock::new();
-    let executable =
-        process::owned_executable(ctx, Provider::Codex).ok_or("trusted_cli_unavailable")?;
-    let key = discovery_key(ctx, Provider::Codex, &executable.path)?;
+    let executable = process::owned_executable(ctx, Provider::Codex).ok_or("trusted_cli_unavailable")?;
+    let home = PreparedMetadataHome::catalog_home(ctx, source, account)?;
+    let key = discovery_key_at(ctx, Provider::Codex, &executable.path, &home)?;
     let expected = key.clone();
     let answer = CACHE
         .get_or_init(Default::default)
-        .resolve(ctx, key, force, false, 8, || discover_codex_models(ctx));
-    if discovery_key(ctx, Provider::Codex, &executable.path)? != expected {
+        .resolve(ctx, key, force, false, 8, || discover_codex_models(ctx, &home, account));
+    if discovery_key_at(ctx, Provider::Codex, &executable.path, &home)? != expected
+        || crate::accounts::profiles::codex_identity(source, ctx.now_ms).is_none_or(|v| v["accountRef"] != account)
+        || crate::accounts::profiles::codex_identity(&home, ctx.now_ms).is_none_or(|v| v["accountRef"] != account)
+        || !ctx.secret_authority_current()
+    {
         return Err("source_auth_changed".into());
     }
     answer
 }
-fn discover_codex_models(ctx: &Context) -> Result<Vec<Value>, String> {
+fn discover_codex_models(ctx: &Context, home: &std::path::Path, expected: &str) -> Result<Vec<Value>, String> {
     let owned_executable =
         process::owned_executable(ctx, Provider::Codex).ok_or("trusted_cli_unavailable")?;
     let executable = &owned_executable.path;
     let executable_proof =
         crate::accounts::claude::fingerprint(&executable).ok_or("native_cli_identity_mismatch")?;
-    let prepared = PreparedMetadataHome::prepare(ctx)?;
+    let prepared = PreparedMetadataHome::prepare_from_home(ctx, home)?;
+    if prepared.account_ref != expected {
+        return Err("source_auth_changed".into());
+    }
     prepared.assert_current()?;
     if crate::accounts::claude::fingerprint(&executable).as_deref() != Some(&executable_proof) {
         return Err("native_cli_identity_mismatch".into());
@@ -243,6 +291,29 @@ fn discover_codex_models(ctx: &Context) -> Result<Vec<Value>, String> {
         if next.is_null() {
             prepared.assert_current()?;
             drop(session);
+            prepared.assert_current()?;
+            // This home started empty. A list without a new cache can be
+            // just the CLI's bundled defaults. Never cache it as a live list.
+            let marker = prepared.home.join("models_cache.json");
+            let catalog: Option<Value> = crate::storage::read_bytes(&marker, 8 * 1024 * 1024)
+                .ok()
+                .flatten()
+                .and_then(|bytes| crate::json_compat::from_slice(&bytes).ok());
+            let confirmed = catalog.is_some_and(|doc| {
+                let slugs = doc["models"].as_array().into_iter().flatten()
+                    .filter_map(|row| row["slug"].as_str())
+                    .collect::<std::collections::BTreeSet<_>>();
+                !models.is_empty() && models.iter().all(|row| {
+                    row["id"].as_str().and_then(|id| id.strip_prefix("codex:"))
+                        .is_some_and(|slug| slugs.contains(slug))
+                })
+            });
+            if !confirmed {
+                for row in &mut models {
+                    row["unconfirmed"] = json!(true);
+                    row["catalogReadError"] = json!("codex_model_catalog_unconfirmed");
+                }
+            }
             return Ok(models);
         }
         let next = next
@@ -462,7 +533,11 @@ fn project_claude_declarations(
         let existing = claude_declared_id(row)
             .map(|id| format!("claude:{id}"))
             .and_then(|id| models.iter().find(|m| m["id"] == *id));
-        let Some(mut model) = existing.or(models.first()).cloned() else {
+        let family = format!("claude:claude-{base}-");
+        let template = existing
+            .or_else(|| models.iter().find(|m| m["id"].as_str().is_some_and(|id| id.starts_with(&family))))
+            .or(models.first());
+        let Some(mut model) = template.cloned() else {
             continue;
         };
         model["id"] = json!(format!("claude:{alias}"));
@@ -475,6 +550,17 @@ fn project_claude_declarations(
         model["storedOnly"] = json!(existing.is_some());
         model["descriptorSource"] = json!("static-snapshot");
         aliases.push(model);
+    }
+    // A conversation nobody chose a model for opens on the first row that runs,
+    // so that row is the one Claude Code itself starts on for this account.
+    let start = declared
+        .iter()
+        .find(|row| row["value"] == "default")
+        .and_then(claude_declared_id)
+        .or_else(|| declared.iter().find_map(claude_declared_id))
+        .map(|id| format!("claude:{id}"));
+    if let Some(at) = models.iter().position(|m| m["id"].as_str() == start.as_deref()) {
+        models[..=at].rotate_right(1);
     }
     models.extend(aliases);
     Ok(models)
@@ -529,41 +615,80 @@ pub(super) fn fast_mode(row: &Value) -> Option<Value> {
             return parsed;
         }
     }
-    let speeds = row["additionalSpeedTiers"]
-        .as_array()
-        .or(row["additional_speed_tiers"].as_array())?;
-    let tiers = row["serviceTiers"]
-        .as_array()
-        .or(row["service_tiers"].as_array())?;
-    for tier in tiers {
+    speed_tiers(row)
+}
+/// Every speed Codex's own picker offers for the row: its `serviceTiers`, as
+/// declared (`additionalSpeedTiers` is deprecated by the app-server and unread
+/// by Codex). "Fast" stays the primary value, for `/fast` and task runs.
+fn speed_tiers(row: &Value) -> Option<Value> {
+    let mut tiers: Vec<Value> = vec![];
+    for tier in row["serviceTiers"].as_array().or(row["service_tiers"].as_array())? {
         let (Some(id), Some(name)) = (tier["id"].as_str(), tier["name"].as_str()) else {
             continue;
         };
-        if crate::trim_ecma(id) == id
-            && !id.is_empty()
-            && id.encode_utf16().count() <= 256
-            && !crate::trim_ecma(name).is_empty()
-            && name.encode_utf16().count() <= 128
-            && speeds
-                .iter()
-                .filter_map(Value::as_str)
-                .filter(|s| !crate::trim_ecma(s).is_empty() && s.encode_utf16().count() <= 128)
-                .any(|s| {
-                    crate::trim_ecma(s).to_lowercase() == crate::trim_ecma(name).to_lowercase()
-                })
+        if id.is_empty()
+            || crate::trim_ecma(id) != id
+            || id.encode_utf16().count() > 256
+            || id == "default"
+            || crate::trim_ecma(name).is_empty()
+            || name.encode_utf16().count() > 128
+            || tiers.iter().any(|known| known["value"] == id)
         {
-            let mut fast = json!({"parameterName":"serviceTierForTurn","parameterValue":id});
-            if let Some(description) = tier["description"]
-                .as_str()
-                .filter(|s| !crate::trim_ecma(s).is_empty() && s.encode_utf16().count() <= 2048)
-            {
-                fast["description"] = json!(description);
-            }
-            return Some(fast);
+            continue;
         }
+        let mut option = json!({"value":id,"name":crate::trim_ecma(name)});
+        if let Some(description) = tier["description"]
+            .as_str()
+            .filter(|s| !crate::trim_ecma(s).is_empty() && s.encode_utf16().count() <= 2048)
+        {
+            option["description"] = json!(description);
+        }
+        tiers.push(option);
     }
-    None
+    let primary = tiers
+        .iter()
+        .find(|tier| tier["name"].as_str().is_some_and(|name| name.eq_ignore_ascii_case("fast")))
+        .or(tiers.first())?;
+    let mut fast = json!({"parameterName":"serviceTierForTurn","parameterValue":primary["value"]});
+    if let Some(description) = primary.get("description") {
+        fast["description"] = description.clone();
+    }
+    fast["tiers"] = json!(tiers);
+    Some(fast)
 }
 #[cfg(test)]
 #[path = "claude_declared_tests.rs"]
 mod claude_declared_tests;
+#[cfg(test)]
+mod speed_tier_tests {
+    use super::*;
+
+    /// The rows Codex 0.177.3 declared on a ChatGPT account, 20 Dec 2026.
+    #[test]
+    fn every_speed_codex_declares_reaches_the_model_row() {
+        let sol = json!({"additionalSpeedTiers":["fast","ultrafast"],"serviceTiers":[
+            {"id":"priority","name":"Fast","description":"2x speed, increased usage"},
+            {"id":"ultrafast","name":"Ultrafast","description":"The fastest available responses for latency-sensitive work."}]});
+        assert_eq!(fast_mode(&sol).unwrap(), json!({
+            "parameterName":"serviceTierForTurn","parameterValue":"priority","description":"2x speed, increased usage",
+            "tiers":[
+                {"value":"priority","name":"Fast","description":"2x speed, increased usage"},
+                {"value":"ultrafast","name":"Ultrafast","description":"The fastest available responses for latency-sensitive work."}]}));
+        // Codex reads only `serviceTiers`: the deprecated list may be gone, and a new speed needs no change here.
+        let next = json!({"serviceTiers":[{"id":"warp","name":"Warp"},{"id":"priority","name":"Fast"}]});
+        let next = fast_mode(&next).unwrap();
+        assert_eq!(next["parameterValue"], "priority");
+        assert_eq!(next["tiers"], json!([{"value":"warp","name":"Warp"},{"value":"priority","name":"Fast"}]));
+    }
+
+    #[test]
+    fn a_model_without_a_faster_speed_declares_none() {
+        for row in [
+            json!({}),
+            json!({"serviceTiers":[]}),
+            json!({"serviceTiers":[{"id":"","name":"Fast"},{"id":" x ","name":"Fast"},{"id":"a","name":" "},{"id":"default","name":"Standard"}]}),
+        ] {
+            assert_eq!(fast_mode(&row), None, "{row}");
+        }
+    }
+}

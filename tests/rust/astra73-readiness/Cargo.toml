@@ -8,6 +8,8 @@ publish = false
 
 [dependencies]
 codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
+# window/placement.rs saves the window place through atomic replace.
+codevalanche-fs-journal-atomic = { path = "../../../desktop/native/rust/codevalanche-fs-journal-atomic" }
 rand = "0.8"
 dunce = "1"
 thiserror = "2"

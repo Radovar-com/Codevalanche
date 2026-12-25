@@ -1,5 +1,7 @@
 import type { CodevalancheAgentStudioProjection } from "../../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { readCodevalancheAgentStudioDisplayStatus } from "../../../lib/agent/codevalancheAgentRunStatusTable.ts"
+import { isCodevalancheAppOwnFolder } from "./codevalancheStudioAppOwnFolder.ts"
+import { isProjectSidebarOwnCopy } from "./codevalancheStudioProjectSidebarGroupsModel.ts"
 
 /**
  * The live run's "Working in <folder>" line, or null. Maintainer, 5 Dec 2026: it
@@ -15,5 +17,7 @@ export function resolveCodevalancheResponseTimelineRunFolder(
   const status = readCodevalancheAgentStudioDisplayStatus(projection)
   const live = projection?.nativeRunStatus === "finished" ? null : projection
   if (!live?.runFolder || !(isRunningAgent || ["running", "running_external_agent", "waiting_remote_approval"].includes(status ?? ""))) return null
+  // An agent's own copy is named with signs, not words: the path would tell nobody where it works.
+  if (isCodevalancheAppOwnFolder(live.runFolder) || isProjectSidebarOwnCopy(live.runFolder)) return null
   return { id: `folder:${live.runId || "current"}`, path: live.runFolder }
 }

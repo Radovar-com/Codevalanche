@@ -24,8 +24,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use codevalanche_fs_journal::atomic::{move_entry, open_append, write_atomic, AtomicWriteOptions};
-use codevalanche_fs_journal::FsLimits;
+use codevalanche_fs_atomic::atomic::{move_entry, open_append, write_atomic, AtomicWriteOptions};
+use codevalanche_fs_atomic::FsLimits;
 
 use serde_json::{json, Value};
 

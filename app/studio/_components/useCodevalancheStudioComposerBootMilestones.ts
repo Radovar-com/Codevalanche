@@ -10,12 +10,14 @@ import { buildCodevalancheDesktopModelTimingDetail, buildCodevalancheDesktopInte
 import { stopCodevalancheDesktopBootRequestTracker } from "@/lib/desktop/codevalancheDesktopBootRequestsInFlight.ts"
 import { useCodevalancheStudioFirstSurfaceReadiness } from "./boot/CodevalancheStudioFirstSurfaceReadiness.tsx"
 import { admitCodevalancheStudioBootBackgroundReads } from "@/lib/ui/codevalancheStudioBackgroundReads"
-import { planCodevalancheStudioComposerHeldSendRelease } from "./codevalancheStudioComposerSubmitGate.ts"
+import { readAgentChatPersonStops } from "./containers/agentChatReturnedFollowUp.ts"
+import { isCodevalancheStudioComposerChoiceKept, planCodevalancheStudioComposerHeldSendRelease, type CodevalancheStudioComposerShownChoice } from "./codevalancheStudioComposerSubmitGate.ts"
 import {
   canReportCodevalancheStudioInteractiveMilestone,
   observeCodevalancheStudioBootReadiness,
   shouldCodevalancheStudioComposerTakeBootFocus,
 } from "./boot/codevalancheStudioComposerBootFocus.ts"
+import { translateCodevalancheStudio } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
 
 export function useCodevalancheStudioComposerBootMilestones(
@@ -184,34 +186,47 @@ const CODEVALANCHE_COMPOSER_HELD_SEND_MS = 20_000
  * SOL-24n 0015 (drum-14 on 1.1.74.17): right after a turn the composer reads
  * the model list and the AI app's permission modes again. A Send pressed in
  * those seconds is HELD, with the words in the box, and leaves by itself once
- * the composer can send -- once, through the same form submit.
+ * the composer can send -- once, through the same form submit, and only to the
+ * agent, model and account on screen when it was pressed.
  */
 export function useCodevalancheStudioComposerHeldSend(input: {
+  workspaceId: string | null
   conversationId: string
   agentPrompt: string
   canSubmitPrompt: boolean
   isRunningAgent: boolean
   isSubmittingPrompt: boolean
   composerFormRef: RefObject<HTMLFormElement | null>
+  shownChoice: CodevalancheStudioComposerShownChoice
   readComposerSubmitBlock: (promptText: string) => { wait?: boolean } | null
   explainComposerSubmitBlock: (promptText: string) => string | null
   onComposerValidationError: (message: string) => void
-}): (promptText: string) => boolean {
-  const [heldSend, setHeldSend] = useState<{ text: string; conversationId: string; since: number } | null>(null)
-  function holdComposerSend(promptText: string): boolean {
+  pendingAttachments: readonly { readonly localId: string; readonly status: string }[]
+}): (promptText: string | null) => boolean {
+  const [heldSend, setHeldSend] = useState<{ text: string; conversationId: string; since: number; files: string[]; stops: number; shown: CodevalancheStudioComposerShownChoice } | null>(null)
+  const files = input.pendingAttachments.filter((file) => file.status !== "error").map((file) => file.localId)
+  // Every Stop of this conversation counts: the goal card's, Force stop, another window's.
+  const stops = readAgentChatPersonStops(`${input.workspaceId ?? ""}:${input.conversationId}`)
+  function holdComposerSend(promptText: string | null): boolean {
+    // Stop: what was pressed before it never leaves after it.
+    if (promptText === null) { setHeldSend(null); return false }
     if (!input.readComposerSubmitBlock(promptText)?.wait) return false
-    setHeldSend((current) => current?.text === promptText && current.conversationId === input.conversationId ? current
-      : { text: promptText, conversationId: input.conversationId, since: Date.now() })
+    // Pressed again, it is for what the screen shows now; its wait and its files are still the first one's.
+    setHeldSend((current) => ({ ...(current?.text === promptText && current.conversationId === input.conversationId && current.stops === stops ? current
+      : { text: promptText, conversationId: input.conversationId, since: Date.now(), files, stops }), shown: input.shownChoice }))
     return true
   }
   const heldSendReleaseRef = useRef<() => void>(() => undefined)
   heldSendReleaseRef.current = () => {
     if (!heldSend) return
+    if (heldSend.conversationId === input.conversationId && heldSend.stops !== stops) { setHeldSend(null); return }
     const plan = planCodevalancheStudioComposerHeldSendRelease({
+      heldFileLost: heldSend.files.some((id) => !files.includes(id)),
       heldText: heldSend.text, heldConversationId: heldSend.conversationId, conversationId: input.conversationId,
       agentPrompt: input.agentPrompt, canSubmitPrompt: input.canSubmitPrompt, isRunningAgent: input.isRunningAgent,
       isSubmittingPrompt: input.isSubmittingPrompt, block: input.readComposerSubmitBlock(input.agentPrompt),
       heldForMs: Date.now() - heldSend.since, holdLimitMs: CODEVALANCHE_COMPOSER_HELD_SEND_MS,
+      choiceKept: isCodevalancheStudioComposerChoiceKept(heldSend.shown, input.shownChoice),
     })
     if (plan === "drop") { setHeldSend(null); return }
     if (plan === "submit") {
@@ -221,7 +236,7 @@ export function useCodevalancheStudioComposerHeldSend(input: {
     }
     if (plan === "hold") return
     setHeldSend(null)
-    const why = input.explainComposerSubmitBlock(input.agentPrompt)
+    const why = plan === "choose" ? translateCodevalancheStudio("studio.composer.submit.chooseModelAgain") : input.explainComposerSubmitBlock(input.agentPrompt)
     if (why) input.onComposerValidationError(why)
   }
   useEffect(() => { heldSendReleaseRef.current() })

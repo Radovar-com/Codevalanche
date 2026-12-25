@@ -42,15 +42,28 @@ test("a restored reserved request follows exact read-only request recovery until
   assert.deepEqual(query(2), { flowId, configuredConnectionId: connectionId })
 })
 
-test("not-found or malformed recovery withdraws automatic observation but retains the immutable manual retry", async t => {
+test("malformed recovery withdraws automatic observation but retains the immutable manual retry", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] })
-  for (const answer of [missing, { ...busy, authUrl: "https://private.invalid" }]) {
-    const f = fixture([busy, answer])
-    await f.actor.restorePendingIntents(); await tick(t)
-    assert.equal(f.calls.length, 2)
-    assert.equal(f.owner.read()[0]?.phase, "pending"); assert.equal(f.owner.read()[0]?.cancel, undefined)
-    assert.ok(f.owner.read()[0]?.retry); assert.equal(f.journal.read()[0]?.start.requestId, requestId)
-    await tick(t); assert.equal(f.calls.length, 2, "an absent or malformed receipt is not a live reservation")
-    assert.equal(JSON.stringify(f.owner.read()).includes("private.invalid"), false)
-  }
+  const f = fixture([busy, { ...busy, authUrl: "https://private.invalid" }])
+  await f.actor.restorePendingIntents(); await tick(t)
+  assert.equal(f.calls.length, 2)
+  assert.equal(f.owner.read()[0]?.phase, "pending"); assert.equal(f.owner.read()[0]?.cancel, undefined)
+  assert.ok(f.owner.read()[0]?.retry); assert.equal(f.journal.read()[0]?.start.requestId, requestId)
+  await tick(t); assert.equal(f.calls.length, 2, "a malformed receipt is not a live reservation")
+  assert.equal(JSON.stringify(f.owner.read()).includes("private.invalid"), false)
+})
+
+// The server's own not-found answer proves the reservation is gone and nothing is left to own.
+// The sign-in ends as failed and its marker is cleared, instead of staying pending for ever.
+test("a reservation the server no longer knows ends as failed, clears its marker and is not asked for again", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] })
+  const f = fixture([busy, missing])
+  await f.actor.restorePendingIntents()
+  assert.equal(f.owner.read()[0]?.phase, "pending"); assert.equal(f.journal.read().length, 1)
+  await tick(t)
+  assert.equal(f.calls.length, 2)
+  assert.equal(f.owner.read()[0]?.phase, "failed"); assert.equal(f.owner.read()[0]?.cancel, undefined)
+  assert.ok(f.owner.read()[0]?.message, "the person reads that it failed")
+  assert.deepEqual(f.journal.read(), [])
+  await tick(t); assert.equal(f.calls.length, 2, "an absent receipt is not a live reservation")
 })

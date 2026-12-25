@@ -7,6 +7,7 @@ use codevalanche_agent_runtime::{
         plan_stores::{
             claude_sessions::ForkResolution,
             fork_lineage,
+            handoff_facts::{HandoffFacts, RunVersion},
             handoff_history::{self, HistoryIdentity, HistoryInputs},
             handoff_materials, handoff_resolver,
             handoff_sources::{HandoffSources, RunLog},
@@ -84,6 +85,12 @@ impl HandoffSources for ShellHandoffSources {
     }
     fn journal_root(&self) -> Option<PathBuf> {
         self.journal.as_ref().map(|journal| journal.journal_root().to_path_buf())
+    }
+    fn handoff_facts(&self) -> Option<&HandoffFacts> {
+        self.journal.as_ref().map(|journal| journal.handoff_facts())
+    }
+    fn run_version(&self, run_id: &str) -> Option<RunVersion> {
+        self.journal.as_ref()?.handoff_run_version(run_id)
     }
 }
 
@@ -190,20 +197,21 @@ pub fn codex_fork(
 pub fn historical_materials(
     ctx: &AgentContext,
     scope: &RunScope,
-    choice: &codevalanche_agent_runtime::ports::ModelChoice,
+    facts: &codevalanche_agent_runtime::ports::ModelFacts,
     run_id: &str,
     selected: &[Value],
 ) -> HistoricalMaterials {
-    historical_materials_with(&ShellHandoffSources::bound(ctx, scope), ctx, scope, choice, run_id, selected)
+    historical_materials_with_facts(&ShellHandoffSources::bound(ctx, scope), ctx, scope, facts, run_id, selected)
 }
-pub fn historical_materials_with(
+pub fn historical_materials_with_facts(
     sources: &ShellHandoffSources,
     ctx: &AgentContext,
     scope: &RunScope,
-    choice: &codevalanche_agent_runtime::ports::ModelChoice,
+    facts: &codevalanche_agent_runtime::ports::ModelFacts,
     run_id: &str,
     selected: &[Value],
 ) -> HistoricalMaterials {
+    let choice = &facts.choice;
     let choice_json = json!({"driverId":choice.driver_id,"modelId":choice.model_id,"connectionId":choice.connection_id,"harnessId":choice.harness_id});
     let root_ref = format!("local:{}", scope.workspace_root.display());
     let run = handoff_resolver::ResolverRun {
@@ -215,7 +223,7 @@ pub fn historical_materials_with(
         conversation_id: &scope.conversation_id,
         workspace_root_ref: &root_ref,
         choice: &choice_json,
-        supports_images: super::agents_owners::model_sees_images(&choice.driver_id, &choice.model_id),
+        supports_images: super::agents_owners::reserved_image_support(facts),
     };
     handoff_resolver::resolve(&run, &MaterialPorts { sources, ctx }, selected)
 }

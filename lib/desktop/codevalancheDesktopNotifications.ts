@@ -1,1 +1,1 @@
-export type CodevalancheNotificationEvent = "approval" | "finished" | "failure"
+export type CodevalancheNotificationEvent = "approval" | "question" | "finished" | "failure"

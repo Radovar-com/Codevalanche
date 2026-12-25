@@ -274,14 +274,23 @@ export function reduceStudioChat(state: StudioState, action: StudioAction): Stud
           plan: action.prompt ? createInitialStudioChatPlanState() : state.chat.plan,
         },
       }
-    case "chat/setQueuedPrompts":
+    case "chat/setQueuedPrompts": {
+      const known = state.chat.returnedMessageIds ?? []
+      const returned = action.prompts.flatMap(({ queueDelivery }) =>
+        queueDelivery?.state === "paused" && queueDelivery.returnedMessageId && !known.includes(queueDelivery.returnedMessageId)
+          ? [queueDelivery.returnedMessageId] : [])
       return {
         ...state,
         chat: {
           ...state.chat,
           queuedPrompts: action.prompts,
+          ...(returned.length ? {
+            returnedMessageIds: [...known, ...returned],
+            localEntries: state.chat.localEntries.filter((entry) => !returned.includes(entry.id)),
+          } : {}),
         },
       }
+    }
     case "chat/addQueuedPrompt":
       return {
         ...state,
@@ -293,6 +302,7 @@ export function reduceStudioChat(state: StudioState, action: StudioAction): Stud
     case "chat/addLocalEntries": {
       const localEntriesById = new Map<string, StudioChatRunLocalEntry>()
       for (const entry of [...state.chat.localEntries, ...action.entries]) {
+        if (state.chat.returnedMessageIds?.includes(entry.id)) continue
         localEntriesById.set(entry.id, withCarriedSteerSegments(localEntriesById.get(entry.id), entry))
       }
       const deduplicatedEntries = Array.from(localEntriesById.values())

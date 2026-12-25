@@ -38,9 +38,7 @@ impl ActorFactory for HeldActor {
 
 /// `None`: the process's own switch, as a person's app reads it.
 fn hook_ingress(test_mode: Option<bool>) -> (Fixture, AgentIngress) {
-    let mut fixture = Fixture::new();
-    fixture.profile = dunce::canonicalize(&fixture.profile).unwrap();
-    fixture.home = dunce::canonicalize(&fixture.home).unwrap();
+    let fixture = Fixture::new();
     let mut owners = complete_owners(&fixture.root, &fixture.profile.join("journal"));
     let ports = fixture_services(&fixture.root);
     owners.ai = Some(ports.ai);
@@ -82,6 +80,7 @@ fn call(ingress: &AgentIngress, method: &str, path: &str, body: Option<&Value>) 
         issued_at_ms: 0,
         expires_at_ms: i64::MAX,
         source_version: None,
+        account_subject: None,
     };
     if !ingress.matches(uri.path()) {
         return None;

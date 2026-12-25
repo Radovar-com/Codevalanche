@@ -195,6 +195,9 @@ pub fn classify(thread: &Value, now: &Value, inactivity_ms: Option<f64>) -> Verd
     if field(thread, "pinned") == &Value::Bool(true) {
         return keep("the thread is pinned");
     }
+    if field(thread, "unread") == &Value::Bool(true) {
+        return keep("the thread is unread");
+    }
     if read_text(field(thread, "protectedByAutomationId")).is_some() {
         return keep("an enabled automation still continues this thread");
     }
@@ -327,6 +330,8 @@ fn retained_thread(conversation: &Value, active: &HashSet<String>) -> Value {
         "createdAt": conversation["createdAt"],
         "updatedAt": conversation["updatedAt"],
         "readAt": conversation["readAt"],
+        // Marking a chat unread takes `readAt` away and leaves `updatedAt` as it was.
+        "unread": !conversation["lastActivityId"].is_null() && conversation["readAt"].is_null(),
         // Archive is a single durable ledger bit; its mutation updates
         // `updatedAt`, the only archive timestamp there is.
         "archivedAt": if conversation["archived"] == true { conversation["updatedAt"].clone() } else { Value::Null },

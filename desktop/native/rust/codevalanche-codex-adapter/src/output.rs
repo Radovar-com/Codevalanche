@@ -1,13 +1,16 @@
 //! The Codex producer's emitted evidence and assistant text envelopes. Secret
 //! matcher state is isolated by native thread, turn and item identity.
+use crate::delta_tail::{without_key_files, DeltaTails};
 use crate::projection::normalize_item_type;
 use crate::{project_semantic, OutputCoalescer};
 use codevalanche_agent_process::{
-    redaction::{diagnostic, owner, owner_frame_boundaries},
+    redaction::{diagnostic, known_forms, owner, owner_frame_boundaries, FormsStream},
     secret_stream::{SecretEdit, SecretStreamReader, SecretStreamSource, SecretTextStream},
 };
 use serde_json::{json, Map, Value};
 use std::{collections::BTreeMap, rc::Rc};
+/// The format of a sub-agent thread's event in a run's journal.
+pub const SUBAGENT_THREAD_EVENT: &str = "codevalanche.codex_subagent_thread_event.v1";
 struct Context {
     key: String,
     id: usize,
@@ -16,6 +19,8 @@ struct Context {
     turn: Option<Value>,
     source: SecretStreamSource,
     stream: SecretTextStream,
+    /// Signed tokens, `Bearer` and URL passwords, which `stream` does not know.
+    forms: FormsStream,
 }
 struct Piece {
     context: usize,
@@ -32,6 +37,7 @@ pub enum ImageStoreResult {
 pub struct OutputProjector {
     batch: OutputCoalescer,
     known: Vec<String>,
+    tails: DeltaTails,
     contexts: Vec<Context>,
     completed: BTreeMap<usize, Vec<SecretEdit>>,
     pieces: Vec<Piece>,
@@ -49,6 +55,7 @@ impl OutputProjector {
         Self {
             batch: OutputCoalescer::default(),
             known,
+            tails: DeltaTails::default(),
             contexts: Vec::new(),
             completed: BTreeMap::new(),
             pieces: Vec::new(),
@@ -118,6 +125,9 @@ impl OutputProjector {
     }
     pub fn finish(&mut self) {
         self.flush();
+        for (method, params) in self.tails.finish(&self.known) {
+            self.emit_evidence(&method, params);
+        }
         while !self.contexts.is_empty() {
             self.finish_context(0);
         }
@@ -130,11 +140,11 @@ impl OutputProjector {
             );
         }
     }
-    fn emit_delta(&mut self, item_id: Option<String>, units: Vec<u16>) {
-        if units.is_empty() {
+    fn emit_delta(&mut self, item_id: Option<String>, text: String) {
+        if text.is_empty() {
             return;
         }
-        let text = String::from_utf16_lossy(&units);
+        let units: Vec<u16> = text.encode_utf16().collect();
         let mut through = 0;
         let mut boundaries = owner_frame_boundaries(&text);
         boundaries.push(units.len());
@@ -148,10 +158,27 @@ impl OutputProjector {
     }
     fn finish_context(&mut self, index: usize) {
         let mut context = self.contexts.remove(index);
-        let units = context.stream.finish();
-        self.emit_delta(context.item_id, units);
+        let rest = String::from_utf16_lossy(&context.stream.finish());
+        let text = context.forms.push(&rest) + &context.forms.flush();
+        self.emit_delta(context.item_id, text);
         self.completed.insert(context.id, context.stream.edits());
         context.stream.release();
+    }
+    fn emit_evidence(&mut self, method: &str, params: Value) {
+        let visible = visible_params(method, params, &self.known);
+        let mut raw = Map::new();
+        raw.insert("type".into(), json!(method));
+        if let Some(value) = visible.as_object() {
+            for (key, value) in value {
+                raw.insert(key.clone(), value.clone());
+            }
+        } else {
+            raw.insert("params".into(), visible);
+        }
+        let mut raw = Value::Object(raw);
+        fit_frame(&mut raw);
+        let semantic = project_semantic("codex", &raw);
+        self.events.push(json!({"kind":"evidence","entry":{"kind":"stream_json","content":crate::wire_json::stringify(&semantic),"stdoutLine":true}}));
     }
     fn emit(&mut self, method: &str, params: Value) {
         if method == "codevalanche/subagentThreadEvent" {
@@ -162,7 +189,7 @@ impl OutputProjector {
             let mut encoded = Map::new();
             encoded.insert(
                 "format".into(),
-                json!("codevalanche.codex_subagent_thread_event.v1"),
+                json!(SUBAGENT_THREAD_EVENT),
             );
             if let Some(value) = visible.as_object() {
                 for (key, value) in value {
@@ -200,20 +227,15 @@ impl OutputProjector {
                     }
                 }
             }
-            let visible = visible_params(method, params.clone(), &self.known);
-            let mut raw = Map::new();
-            raw.insert("type".into(), json!(method));
-            if let Some(value) = visible.as_object() {
-                for (key, value) in value {
-                    raw.insert(key.clone(), value.clone());
-                }
-            } else {
-                raw.insert("params".into(), visible);
+            for (waited, params) in self.tails.before(method, &params, &self.known) {
+                self.emit_evidence(&waited, params);
             }
-            let mut raw = Value::Object(raw);
-            fit_frame(&mut raw);
-            let semantic = project_semantic("codex", &raw);
-            self.events.push(json!({"kind":"evidence","entry":{"kind":"stream_json","content":crate::wire_json::stringify(&semantic),"stdoutLine":true}}));
+            if !DeltaTails::holds(method, &params) {
+                self.emit_evidence(method, params);
+            } else if let Some(params) = self.tails.push(method, params, &self.known) {
+                self.emit_evidence(method, params);
+            }
+            return;
         }
         if method == "item/agentMessage/delta" {
             let Some(delta) = params["delta"].as_str().filter(|s| !s.is_empty()) else {
@@ -242,6 +264,7 @@ impl OutputProjector {
                     turn: params.get("turnId").cloned(),
                     source: source.clone(),
                     stream: SecretTextStream::new(Rc::new(source), self.known.clone()),
+                    forms: FormsStream::default(),
                 });
                 self.contexts.len() - 1
             };
@@ -261,7 +284,8 @@ impl OutputProjector {
                 self.last_item = item_id.clone();
             }
             self.safe = None;
-            let output = context.stream.push(start, &units);
+            let output = String::from_utf16_lossy(&context.stream.push(start, &units));
+            let output = context.forms.push(&output);
             self.emit_delta(item_id, output);
         }
     }
@@ -320,7 +344,7 @@ impl OutputProjector {
             out.extend_from_slice(&text[through - piece.start..]);
             cursors.insert(piece.context, index);
         }
-        let safe = String::from_utf16_lossy(&out);
+        let safe = known_forms(&String::from_utf16_lossy(&out));
         self.safe = Some(safe.clone());
         safe
     }
@@ -373,10 +397,14 @@ fn visible_params(method: &str, mut params: Value, known: &[String]) -> Value {
             } else {
                 text.to_string()
             };
-            value[key] = json!(owner(&text, known));
+            value[key] = json!(known_forms(&owner(&text, known)));
         }
     };
-    if method == "item/commandExecution/outputDelta" {
+    if DeltaTails::holds(method, &params) {
+        // Before the names and values: a value's mask would cut the file's header.
+        if let Some(text) = params["delta"].as_str() {
+            params["delta"] = json!(without_key_files(text));
+        }
         change(&mut params, "delta", false);
     }
     for key in ["message", "explanation"] {

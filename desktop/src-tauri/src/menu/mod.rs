@@ -28,9 +28,12 @@
 //! nothing about this moved.
 
 mod keyboard_defaults;
+mod zoom;
+#[cfg(target_os = "windows")]
+pub use zoom::follow_browser_tab_zoom;
+pub use zoom::{restore_studio_zoom, studio_zoom};
 
 use std::collections::BTreeMap;
-use std::sync::Mutex;
 
 use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
@@ -40,12 +43,6 @@ use crate::MAIN_STUDIO_LABEL;
 /// The channel Studio already listens on. Renaming it would be a renderer change,
 /// and the renderer is not part of this cutover.
 pub const MENU_ACTION_EVENT: &str = "codevalanche-desktop:menu-action";
-
-/// Zoom steps, matching Electron's `zoomIn`/`zoomOut` roles closely enough that
-/// the same number of presses lands in the same place.
-const ZOOM_STEP: f64 = 1.2;
-const ZOOM_MIN: f64 = 0.25;
-const ZOOM_MAX: f64 = 5.0;
 
 /// What a menu item does when it is clicked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -715,33 +712,11 @@ impl MenuActionRoute {
     }
 }
 
-/// The shell's own menu state: the zoom factor Electron's roles kept for us.
+/// The shell's own menu state: the Studio window's zoom, and the file that
+/// brings it back at the next launch.
 #[derive(Debug)]
 pub struct MenuState {
-    zoom: Mutex<f64>,
-}
-
-impl Default for MenuState {
-    fn default() -> Self {
-        Self {
-            zoom: Mutex::new(1.0),
-        }
-    }
-}
-
-impl MenuState {
-    /// Apply a step and return the new factor, clamped.
-    pub fn step_zoom(&self, action: ShellAction) -> f64 {
-        let Ok(mut zoom) = self.zoom.lock() else {
-            return 1.0;
-        };
-        *zoom = match action {
-            ShellAction::ZoomIn => (*zoom * ZOOM_STEP).min(ZOOM_MAX),
-            ShellAction::ZoomOut => (*zoom / ZOOM_STEP).max(ZOOM_MIN),
-            _ => 1.0,
-        };
-        *zoom
-    }
+    zoom: std::sync::Mutex<zoom::ZoomState>,
 }
 
 /// Build the native menu from the template and the persisted overrides.
@@ -1197,24 +1172,5 @@ mod tests {
                 }
             }
         }
-    }
-
-    #[test]
-    fn zoom_steps_and_clamps_the_way_the_roles_it_replaces_did() {
-        let state = MenuState::default();
-        let bigger = state.step_zoom(ShellAction::ZoomIn);
-        assert!((bigger - 1.2).abs() < 1e-9);
-        let back = state.step_zoom(ShellAction::ZoomOut);
-        assert!((back - 1.0).abs() < 1e-9);
-        assert_eq!(state.step_zoom(ShellAction::ActualSize), 1.0);
-
-        for _ in 0..40 {
-            state.step_zoom(ShellAction::ZoomIn);
-        }
-        assert_eq!(state.step_zoom(ShellAction::ZoomIn), ZOOM_MAX);
-        for _ in 0..80 {
-            state.step_zoom(ShellAction::ZoomOut);
-        }
-        assert_eq!(state.step_zoom(ShellAction::ZoomOut), ZOOM_MIN);
     }
 }

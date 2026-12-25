@@ -30,7 +30,7 @@ export const CODEVALANCHE_STUDIO_SERVICE_FAILURE_MESSAGES = {
   },
   hi: {
     "studio.failure.serviceUnavailable": "यह कार्रवाई अभी उपलब्ध नहीं है। थोड़ा रुकें और दोबारा कोशिश करने से पहले देख लें कि बदलाव लागू हुआ है या नहीं।",
-    "studio.failure.requestTooLarge": "एक बार में इतना डेटा नहीं भेजा जा सकता। हर बार कम डेटा भेजें।",
+    "studio.failure.requestTooLarge": "एक बार में भेजने के लिए डेटा बहुत ज़्यादा है। एक बार में कम डेटा भेजें।",
   },
   id: {
     "studio.failure.serviceUnavailable": "Tindakan ini sedang tidak tersedia. Tunggu sebentar dan periksa apakah perubahan sudah diterapkan sebelum mencoba lagi.",
@@ -55,6 +55,10 @@ export const CODEVALANCHE_STUDIO_SERVICE_FAILURE_MESSAGES = {
   ru: {
     "studio.failure.serviceUnavailable": "Сейчас это действие недоступно. Немного подождите и проверьте, вступило ли изменение в силу, прежде чем повторить попытку.",
     "studio.failure.requestTooLarge": "Слишком много данных для одной отправки. Отправляйте данные меньшими частями.",
+  },
+  ta: {
+    "studio.failure.serviceUnavailable": "இந்தச் செயல் தற்போது கிடைக்கவில்லை. சிறிது நேரம் காத்திருந்து, மீண்டும் முயற்சிக்கும் முன் மாற்றம் நடைமுறைக்கு வந்ததா எனச் சரிபார்க்கவும்.",
+    "studio.failure.requestTooLarge": "ஒரே நேரத்தில் அனுப்ப முடியாத அளவுக்கு அதிகத் தரவு உள்ளது. ஒருமுறைக்குக் குறைவாக அனுப்பவும்.",
   },
   tr: {
     "studio.failure.serviceUnavailable": "Bu işlem şu anda kullanılamıyor. Biraz bekleyin ve yeniden denemeden önce değişikliğin uygulanıp uygulanmadığını kontrol edin.",

@@ -1,6 +1,7 @@
 "use client"
 import { memo, useCallback, useSyncExternalStore } from "react"
 import Link from "next/link"
+import { translateCodevalancheSettings } from "../../../lib/localization/codevalancheSettingsLocalization.ts"
 import { Check, Circle, X, ArrowUpRight } from "@/components/ui/icons"
 import { Button } from "../../../components/ui/button"
 import { Skeleton, SkeletonRegion } from "../../../components/ui/skeleton"
@@ -24,6 +25,9 @@ const AttentionRow = memo(function AttentionRow({ item, workspaceId, rowId }: { 
   // A Missions agent's waiting line is a fixed English sentence around its title: shown in the reader's language too.
   const labelKey = resolveProjectsAttentionLabelKey(item.label), missionsLabel = resolveMissionsAttentionLabel(item)
   const label = labelKey ? t(labelKey) : missionsLabel ? t(missionsLabel.key, { agent: missionsLabel.agent }) : item.label
+  if (item.unsupported) return <li id={rowId} data-attention-item-id={item.itemId} className="py-2">
+    <bdi>{label}</bdi> · <span role="status">{translateCodevalancheSettings("settings.voice.status.notSupported")}</span>
+  </li>
   return <li id={rowId} data-attention-item-id={item.itemId} data-request-revision={item.requestRevision}
     className="flex min-w-0 items-start gap-2 border-t border-[var(--cv-border-subtle)] py-2 first:border-t-0">
     <Icon aria-hidden className="mt-3 size-[var(--cv-icon)] shrink-0 text-[var(--cv-fg-muted)]" />
@@ -59,7 +63,10 @@ export function CodevalancheStudioProjectsAttentionBlock(input: {
     {snapshot.phase === "loading" ? <SkeletonRegion label={t("studio.core.loading")} className="space-y-2 py-3"><Skeleton className="h-5 w-4/5" /><Skeleton className="h-5 w-3/5" /></SkeletonRegion>
       : !block ? <p role="status" className="py-2 text-[var(--cv-fg-muted)]">{t("studio.projects.attention.unavailable")}</p>
       : <ul className="min-w-0">{block.items.map(item => <AttentionRow key={`${item.itemId}:${item.requestRevision}:${item.requestReceiptRef}`} item={item}
-        workspaceId={input.workspaceId} rowId={`projects-attention-${encodeURIComponent(input.surfaceId ?? "main")}-${encodeURIComponent(block.blockRef)}-${encodeURIComponent(item.itemId)}`} />)}</ul>}
+        workspaceId={input.workspaceId} rowId={`projects-attention-${encodeURIComponent(input.surfaceId ?? "main")}-${encodeURIComponent(block.blockRef)}-${encodeURIComponent(item.itemId)}`} />)}
+        {Array.from({ length: block.invalidItems ?? 0 }, (_, index) =>
+          <li key={index} className="py-2 text-[var(--cv-fg-muted)]"><span role="status">{t("studio.projects.attention.unavailable")}</span></li>)}
+      </ul>}
     {snapshot.phase === "stale" && store ? <div className="flex flex-wrap items-center gap-2 border-t border-[var(--cv-border-subtle)] pt-2">
       <p role="status" className="min-w-0 flex-1 text-platform-body-lg text-[var(--cv-fg-muted)] sm:text-platform-caption">{t("studio.projects.attention.stale")}</p>
       <Button type="button" variant="outline" className="min-h-[var(--cv-control-lg)] whitespace-normal text-platform-body-lg" onClick={() => store.retry()}>{t("studio.core.tryAgain")}</Button>

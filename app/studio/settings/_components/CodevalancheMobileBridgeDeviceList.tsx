@@ -1,5 +1,6 @@
 "use client"
 
+import { codevalancheSettingsInlineEscape } from "@/app/studio/settings/_components/codevalancheSettingsInlineEscape"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -120,6 +121,7 @@ export function CodevalancheMobileBridgeDeviceList(input: {
                         aria-label={settingsT("settings.connections.deviceNameLabel")}
                         aria-invalid={renameError ? true : undefined}
                         onChange={(event) => { setDraft(event.target.value); setRenameError(null) }}
+                        {...codevalancheSettingsInlineEscape()}
                         onKeyDown={(event) => { if (event.key === "Escape") setEditing(null) }}
                         className="min-w-0 flex-1 basis-40"
                       />

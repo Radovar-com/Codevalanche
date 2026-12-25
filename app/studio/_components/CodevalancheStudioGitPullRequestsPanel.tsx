@@ -27,9 +27,10 @@ import {
 import {
   buildCodevalancheStudioActivityPullRequestFixPrompt,
   CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT,
+  codevalancheStudioIgnoredFilesNotice,
 } from "@/app/studio/_components/codevalancheStudioActivityGitModel"
+import { pullRequestFormLeft, useCodevalancheStudioKeptGitText, type KeptPullRequestForm } from "./useCodevalancheStudioKeptGitText.ts"
 import { buildStudioConversationHref } from "@/app/studio/_components/codevalancheStudioConversationData"
-import { formatCodevalancheStudioClockTime } from "@/app/studio/_components/codevalancheStudioChatTimelineFormat" // Lot G — G1 (UI-13 remainder)
 import type { CodevalanchePullRequestDetail } from "@/lib/codevalanche/workspace/git/prReadModel"
 import { readCodevalancheStudioPullRequestListResponse } from "./codevalancheStudioPullRequestReadClient.ts"
 import { prefillCodevalancheStudioPullRequestTitle } from "./codevalancheStudioPullRequestTitlePrefill.ts"
@@ -39,17 +40,11 @@ import { CODEVALANCHE_PR_DIFF_STATS_CLIENT_READ_BUDGET_MS } from "./useCodevalan
 import { CodevalancheStudioPullRequestReviewActions } from "./CodevalancheStudioPullRequestReviewActions.tsx"
 import { CodevalancheStudioPullRequestLineComment, CodevalancheStudioPullRequestMergeAction } from "./CodevalancheStudioPullRequestMergeAndComment.tsx"
 import { canMergeCodevalancheStudioPullRequest } from "./codevalancheStudioPullRequestActionsModel.ts"
+import { describeCodevalancheStudioPullRequestWatch, type CodevalancheStudioPullRequestWatch as WatchStatus } from "./codevalancheStudioPullRequestWatch.ts"
 import { deliverPullRequestFixToConversation } from "./codevalancheStudioPullRequestFixDelivery.ts"
 import { buildShortPullRequestFormDefaults } from "./codevalancheStudioPullRequestFormDefaults.ts"
 import { requestCodevalancheWorkspace } from "./codevalancheStudioWorkspaceRequest.ts"
 import { subscribeToCodevalancheWake } from "@/lib/ui/codevalancheWakeSignal"
-
-// The merge method as a sentence in the reader's words, not the API value ("squash").
-const WATCH_MERGED_KEYS: Readonly<Record<string, "studio.git.watchMergedMerge" | "studio.git.watchMergedSquash" | "studio.git.watchMergedRebase">> = {
-  merge: "studio.git.watchMergedMerge",
-  squash: "studio.git.watchMergedSquash",
-  rebase: "studio.git.watchMergedRebase",
-}
 
 type PanelGitSettings = {
   createDraftPullRequests: boolean
@@ -57,17 +52,6 @@ type PanelGitSettings = {
   watchAndFixPullRequests: boolean
   autoMergeWhenReady: boolean
   pullRequestMergeMethod: string
-}
-
-type WatchStatus = {
-  active: boolean
-  lastTickAt: string | null
-  lastPlan: { action: string; reason?: string; method?: string } | null
-  pendingFix: { fixKey: string; prompt: string; acknowledgedAt: string | null } | null
-  /** The pull request's own conversation (R2-5); null until first opened from here. */
-  conversationId?: string | null
-  merged: { at: string; method: string } | null
-  lastError: string | null
 }
 
 const WATCH_POLL_MS = 15_000
@@ -81,7 +65,7 @@ type PrErrorOperation = keyof typeof PR_ERROR_KEYS
 
 /** Only closed codes and owned copy reach this panel. */
 export function describeCodevalancheStudioPrError(operation: PrErrorOperation, cause?: unknown, status?: number): string {
-  const record = cause && typeof cause === "object" ? cause as { code?: unknown; error?: unknown; message?: unknown; httpStatus?: unknown } : {}
+  const record = cause && typeof cause === "object" ? cause as { code?: unknown; error?: unknown; message?: unknown; httpStatus?: unknown; files?: readonly string[] } : {}
   const code = typeof record.code === "string" ? record.code
     : typeof cause === "string" ? cause : typeof record.error === "string" ? record.error : typeof record.message === "string" ? record.message : ""
   switch (code) {
@@ -102,6 +86,7 @@ export function describeCodevalancheStudioPrError(operation: PrErrorOperation, c
     case "watch_not_found":
     case "pull_request_not_found": return studioT("studio.git.prError.missing")
     case "pull_request_template_unreadable": return studioT("studio.git.prTemplate.unreadable")
+    case "ignored_files_in_the_way": return codevalancheStudioIgnoredFilesNotice(record.files) ?? studioT(PR_ERROR_KEYS[operation])
     case "status_stale":
     case "remote_conflict":
     case "repository_mismatch": return studioT("studio.git.prError.reviewChanged")
@@ -114,7 +99,8 @@ export function describeCodevalancheStudioPrError(operation: PrErrorOperation, c
 
 function createCodevalancheStudioPrError(operation: PrErrorOperation, payload: unknown, status?: number): Error & { code?: string; httpStatus?: number } {
   const code = payload && typeof payload === "object" && "code" in payload && typeof payload.code === "string" ? payload.code : undefined
-  return Object.assign(new Error(describeCodevalancheStudioPrError(operation, payload, status)), { code, httpStatus: status })
+  const files = payload && typeof payload === "object" && "files" in payload ? payload.files : undefined
+  return Object.assign(new Error(describeCodevalancheStudioPrError(operation, payload, status)), { code, files, httpStatus: status })
 }
 
 /**
@@ -145,6 +131,8 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
   const [detailReadVersion, setDetailReadVersion] = useState(0)
   const detailReadSequence = useRef(0)
   const detailReadController = useRef<AbortController | null>(null)
+  /** The pull request the person opened last: an action that ends later on another one does not bring that one back. */
+  const openNumber = useRef<number | null>(null)
   const detailOwnerActive = useRef(true)
   useEffect(() => {
     detailOwnerActive.current = true
@@ -152,7 +140,9 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
   }, [])
   /** The effective Git settings for this workspace (draft default, prefix, watch). */
   const [gitSettings, setGitSettings] = useState<PanelGitSettings | null>(null)
-  const [watch, setWatch] = useState<WatchStatus | null>(null)
+  /** `undefined` until the engine has answered: an unread watch is not a stopped one. */
+  const [watch, setWatch] = useState<WatchStatus | null | undefined>(undefined)
+  const [watchReadState, setWatchReadState] = useState<"read" | "unread">("read")
   const [watchError, setWatchError] = useState<string | null>(null)
   const [watchStopNotSavedFor, setWatchStopNotSavedFor] = useState<string | null>(null)
   const [watchBusy, setWatchBusy] = useState(false)
@@ -161,9 +151,12 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
   const router = useRouter()
   const [resolveRequested, setResolveRequested] = useState(false)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
-  const [createTitle, setCreateTitle] = useState("")
+  const { text: typed, keep: keepTyped, sending: creating, track: trackCreate } = useCodevalancheStudioKeptGitText<KeptPullRequestForm>(workspaceId, "pull-request")
+  // The states hold what the form fills in by itself; typed text stands in front of it.
+  const [filledTitle, setCreateTitle] = useState("")
+  const createTitle = typed?.title ?? filledTitle
   const formRead = useRef<AbortController | null>(null)
-  const edited = useRef({ title: false, body: false, options: false, draft: false })
+  const edited = useRef({ options: false })
   const [closedDraft, setClosedDraft] = useState(false)
   const [template, setTemplate] = useState<{ body: string; canGenerate: boolean } | null>(null)
   const [branches, setBranches] = useState({ head: "", base: "" })
@@ -180,7 +173,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     setBranches({ head: "", base: "" })
     setIsCreateOpen(true)
     void prefillCodevalancheStudioPullRequestTitle(workspaceId, (subject) => {
-      if (!signal.aborted && !edited.current.title) setCreateTitle(subject)
+      if (!signal.aborted) setCreateTitle(subject)
     })
     void (async () => {
       try {
@@ -192,7 +185,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
           return
         }
         setTemplate(draft)
-        if (!edited.current.body) setCreateBody(draft.body)
+        setCreateBody(draft.body)
       } catch {
         if (!signal.aborted) setCreateError(studioT("studio.git.prTemplate.unreadable"))
       }
@@ -227,15 +220,18 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
         setBranchMode(defaults.branchMode)
         setBranchName((current) => current === "" ? defaults.branchName : current)
         setCommitMessage((current) => current === "" ? defaults.commitMessage : current)
-        if (!edited.current.title) setCreateTitle((current) => current === "" ? defaults.title : current)
+        setCreateTitle((current) => current === "" ? defaults.title : current)
       } catch {
-        // Best-effort prefill; user can still edit manually.
+        // Best-effort prefill: the fields keep what they show, and the user can still edit manually.
+        return
       }
     })()
   }, [gitSettings?.branchPrefix, isCreateOpen, workspaceId])
-  const [createBody, setCreateBody] = useState("")
-  const [createBase, setCreateBase] = useState("")
-  const [createDraft, setCreateDraft] = useState(false)
+  const [filledBody, setCreateBody] = useState("")
+  const createBody = typed?.body ?? filledBody
+  const createBase = typed?.base ?? ""
+  const [filledDraft, setCreateDraft] = useState(false)
+  const createDraft = typed?.draft ?? filledDraft
   const [publishStaged, setPublishStaged] = useState(false)
   const [branchMode, setBranchMode] = useState<"create" | "attach">("create")
   const [branchName, setBranchName] = useState("")
@@ -245,7 +241,6 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     readonly paths: readonly string[]
   } | null>(null)
   const [stagedReviewError, setStagedReviewError] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
   const [createdUrl, setCreatedUrl] = useState<string | null>(null)
   const [lifecycleReceipt, setLifecycleReceipt] = useState<{
@@ -279,10 +274,8 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
 
   const refresh = useCallback(async () => {
     if (!workspaceId) return
+    // Only the list is read again: the open pull request keeps its own reads and actions.
     const seq = ++requestSeq.current
-    ++detailRequestSeq.current
-    detailReadSequence.current += 1
-    detailReadController.current?.abort()
     setLoading(true)
     setReadError(null)
     try {
@@ -322,7 +315,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
       .then((payload: { settings?: { effective?: PanelGitSettings } } | null) => {
         if (cancelled || !payload?.settings?.effective) return
         setGitSettings(payload.settings.effective)
-        if (!edited.current.draft) setCreateDraft(payload.settings.effective.createDraftPullRequests === true)
+        setCreateDraft(payload.settings.effective.createDraftPullRequests === true)
       })
       .catch(() => undefined)
     return () => { cancelled = true }
@@ -363,6 +356,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
       ++watchRead.current
       if (seq !== detailRequestSeq.current) return
       setWatch(next)
+      setWatchReadState("read")
       if (action === "stop") setWatchStopNotSavedFor((current) => current === watchKey ? null : current)
     } catch (error) {
       // Persistence failures remain attached to their PR even after selection
@@ -390,8 +384,10 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
         const status = await readWatch(number)
         if (!current()) return
         setWatch(status)
+        setWatchReadState("read")
       } catch {
-        if (current()) setWatch(null)
+        // The last status read stays: a failed read does not stop a watch.
+        if (current()) setWatchReadState("unread")
       }
     }
     // Ș3: the watch is read while the window is in front; hidden, the clock
@@ -520,8 +516,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
         setTemplate(null)
         setCreateError(studioT("studio.git.prTemplate.unreadable"))
       } else if (response.ok && data?.ok && typeof data.suggestion?.body === "string" && data.suggestion.body.trim()) {
-        edited.current.body = true
-        setCreateBody(data.suggestion.body)
+        keepTyped((current) => ({ ...current, body: data.suggestion.body }))
       } else setCreateError(studioT("studio.git.prTemplate.generationFailed"))
     } catch {
       if (!signal.aborted) setCreateError(studioT("studio.git.prTemplate.generationFailed"))
@@ -531,8 +526,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
   }
 
   const createPullRequest = useCallback(async () => {
-    if (!workspaceId || creating || generating || !template || formRead.current?.signal.aborted) return
-    setCreating(true)
+    if (!workspaceId || generating || !template || formRead.current?.signal.aborted) return
     setCreateError(null)
     setCreatedUrl(null)
     setLifecycleReceipt(null)
@@ -565,9 +559,9 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
             // The checkbox is a BINARY choice the user made, so both answers go
             // on the wire. Omitting `false` let the route fall back to the
             // saved `createDraftPullRequests` default and publish a draft the
-            // user had explicitly unticked (18.6). Omission still means
-            // "use the default" — for callers that genuinely say nothing.
-            draft: createDraft,
+            // user had explicitly unticked (18.6). Unread settings and an
+            // untouched box say nothing, so the route uses the saved default.
+            ...(gitSettings || typed?.draft !== undefined ? { draft: createDraft } : {}),
             ...(lifecycle ? { lifecycle } : {}),
           }),
         },
@@ -607,21 +601,19 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
         throw createCodevalancheStudioPrError("create", payload, response.status)
       }
       formRead.current?.abort()
-      edited.current = { title: false, body: false, options: false, draft: false }
+      edited.current = { options: false }
       setCreateBody("")
       setCreateTitle("")
-      setCreateBase("")
+      keepTyped((current) => pullRequestFormLeft(current, typed))
       setBranchName("")
       setCommitMessage("")
       setPublishStaged(false)
       setCreateDraft(gitSettings?.createDraftPullRequests === true)
       setCreatedUrl(payload.pullRequest.url)
       setIsCreateOpen(false)
-      await refresh()
+      void refresh()
     } catch (error) {
       setCreateError(describeCodevalancheStudioPrError("create", error))
-    } finally {
-      setCreating(false)
     }
   }, [
     branchMode,
@@ -631,10 +623,11 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     createBody,
     createDraft,
     createTitle,
-    creating,
     generating,
-    gitSettings?.createDraftPullRequests,
+    gitSettings,
     template,
+    typed,
+    keepTyped,
     publishStaged,
     reviewedStaged,
     refresh,
@@ -643,18 +636,23 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
 
   const readDetail = useCallback(async (number: number, clearCurrent: boolean) => {
     if (!workspaceId) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prChooseWorkspace, studioT("studio.git.pr.chooseWorkspace"))
+    if (clearCurrent) openNumber.current = number
+    else if (openNumber.current !== number) return
     const sequence = ++detailReadSequence.current
     // Opening a pull request fences the watch and conversation actions of the
     // previous one; re-reading the same one does not.
-    if (clearCurrent) ++detailRequestSeq.current
+    if (clearCurrent) {
+      ++detailRequestSeq.current
+      setWatch(undefined)
+      setWatchReadState("read")
+      setWatchBusy(false)
+    }
     detailReadController.current?.abort()
     const controller = new AbortController()
     detailReadController.current = controller
     let timeout: ReturnType<typeof setTimeout> | null = null
     if (clearCurrent) setDetail(null)
     setDetailError(null)
-    setWatch(null)
-    setWatchBusy(false)
     setWatchError(null)
     setWatchHandover(null)
     setResolveRequested(false)
@@ -719,20 +717,22 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
           className="space-y-2 border-b px-3 py-2"
           onSubmit={(event) => {
             event.preventDefault()
-            void createPullRequest()
+            if (!creating) void trackCreate(createPullRequest())
           }}
         >
           <Input
             aria-label={studioT("studio.remaining.pullRequestTitle")}
+            maxLength={256}
             value={createTitle}
-            onChange={(event) => { edited.current.title = true; setCreateTitle(event.target.value) }}
+            onChange={(event) => { keepTyped((current) => ({ ...current, title: event.target.value })) }}
             placeholder={studioT("studio.remaining.pullRequestTitle")}
             required
           />
           <Textarea
             aria-label={studioT("studio.remaining.pullRequestDescription")}
+            maxLength={20000}
             value={createBody}
-            onChange={(event) => { edited.current = { ...edited.current, body: true }; setCreateBody(event.target.value) }}
+            onChange={(event) => { edited.current = { ...edited.current }; keepTyped((current) => ({ ...current, body: event.target.value })) }}
             placeholder={studioT("studio.remaining.leaveBlankToUseTheRepositoryPullRequestTemplate")}
           />
           {generating || (!template && !createError) ? <span role="status">{studioT("studio.core.loading")}</span>
@@ -740,11 +740,11 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
           <Input
             aria-label={studioT("studio.remaining.baseBranch")}
             value={createBase}
-            onChange={(event) => { edited.current = { ...edited.current }; setCreateBase(event.target.value) }}
+            onChange={(event) => { edited.current = { ...edited.current }; keepTyped((current) => ({ ...current, base: event.target.value })) }}
             placeholder={studioT("studio.remaining.baseBranchOptional")}
           />
           <label className="block" data-testid="git-pull-request-draft-row">
-            <Checkbox data-testid="git-pull-request-draft" checked={createDraft} onChange={(event) => { edited.current.draft = true; setCreateDraft(event.target.checked) }} /> {gitSettings?.createDraftPullRequests ? studioT("studio.git.draftDefaultFromSettings") : studioT("studio.remaining.draft")}
+            <Checkbox data-testid="git-pull-request-draft" checked={createDraft} onChange={(event) => { keepTyped((current) => ({ ...current, draft: event.target.checked })) }} /> {gitSettings?.createDraftPullRequests ? studioT("studio.git.draftDefaultFromSettings") : studioT("studio.remaining.draft")}
           </label>
           <label className="block">
             <Checkbox
@@ -890,6 +890,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
               </Button>
             </li>
           ))}
+          {view.limitNote ? <li data-testid="git-pull-requests-older" className="px-3 py-1 text-xs">{view.limitNote}</li> : null}
         </ul>
       ) : null}
 
@@ -921,10 +922,11 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
             baseSha={detail.baseSha} headSha={detail.headSha} onCommented={() => readDetail(detail.number, false)} /> : null}
           {detail.state === "open" ? <CodevalancheStudioPullRequestReviewActions workspaceId={workspaceId!} number={detail.number} onReviewed={() => readDetail(detail.number, false)} /> : null}
           {canMergeCodevalancheStudioPullRequest(detail) ? <CodevalancheStudioPullRequestMergeAction key={`merge:${workspaceId}:${detail.number}:${gitSettings?.pullRequestMergeMethod ?? ""}`}
-            workspaceId={workspaceId!} number={detail.number} settingsMethod={gitSettings?.pullRequestMergeMethod ?? null}
-            onMerged={() => { void readDetail(detail.number, false); void refresh() }} /> : null}
+            workspaceId={workspaceId!} number={detail.number} headSha={detail.headSha} settingsMethod={gitSettings?.pullRequestMergeMethod ?? null}
+            onRefused={() => { void Promise.allSettled([readDetail(detail.number, false)]) }}
+            onMerged={() => { void Promise.allSettled([readDetail(detail.number, false), refresh()]) }} /> : null}
           <div className="mt-1 text-xs" data-testid="git-pull-request-watch" data-watch-active={watch?.active ? "true" : "false"}>
-            {!(watchBusy || detail.state !== "open") ? <Button variant="native" size="unstyled" className="cv-text-target"
+            {!(watchBusy || detail.state !== "open") && (watch !== undefined || watchStopNotSavedFor === `${workspaceId}:${detail.number}`) ? <Button variant="native" size="unstyled" className="cv-text-target"
               type="button"
               data-testid="git-pull-request-watch-toggle"
 
@@ -934,13 +936,9 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
                 ? studioT("studio.git.stopWatching")
                 : studioT("studio.git.watchPullRequest")}
             </Button> : null}
-            <StatusPill tone={watch?.active ? "accent" : "neutral"} data-testid="git-pull-request-watch-status">
-              {watch?.merged
-                ? (WATCH_MERGED_KEYS[watch.merged.method] ? studioT(WATCH_MERGED_KEYS[watch.merged.method]) : studioT("studio.git.watchMerged", { method: watch.merged.method }))
-                : watch?.active
-                  ? studioT("studio.git.watchActive", { when: watch.lastTickAt ? formatCodevalancheStudioClockTime(watch.lastTickAt) /* Lot G — G1 (UI-13 remainder) */ : studioT("studio.git.watchNotChecked") })
-                  : studioT("studio.git.watchStopped")}
-            </StatusPill>
+            {watch !== undefined ? <StatusPill tone={watch?.active ? "accent" : "neutral"} data-testid="git-pull-request-watch-status">
+              {describeCodevalancheStudioPullRequestWatch(watch)}
+            </StatusPill> : null}
             {watch?.active ? <p data-testid="git-pull-request-watch-lifetime">{studioT("studio.git.watchContinuesAfterRestart")}</p> : null}
             {watch?.active && watch.lastPlan?.action === "wait" && watch.lastPlan.reason ? (
               <p>{describeWatchReason(watch.lastPlan.reason)}</p>
@@ -966,6 +964,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
               </div>
             ) : null}
             {watch?.lastError ? <Banner tone="danger">{describeCodevalancheStudioPrError("watch", watch.lastError)}</Banner> : null}
+            {watchReadState === "unread" && !watchError ? <Banner tone="danger">{studioT("studio.git.prError.watch")}</Banner> : null}
             {watchError ? <Banner tone="danger" data-testid="git-pull-request-watch-error">{watchError}</Banner> : null}
             {!watch?.active && gitSettings && !gitSettings.watchAndFixPullRequests ? <p>{studioT("studio.git.watchDisabledHint")}</p> : null}
           </div>

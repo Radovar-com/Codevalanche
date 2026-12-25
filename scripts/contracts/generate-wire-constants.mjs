@@ -50,7 +50,8 @@ const RUST_INTEGER_RANGES = Object.freeze({
   isize: [-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
 })
 const IDENTIFIER = /^[A-Z][A-Z0-9_]*$/u
-/** A route constant names a route of the census list (audit/FN-final/routes.json). */
+/** A route constant names a route of the route catalog (contracts/workspace_routes.json, generated from the Rust routes). */
+const ROUTE_CATALOG = "contracts/workspace_routes.json"
 const ROUTE_PATH = /^\/api(?:\/[a-z0-9][a-z0-9-]*)+$/u
 const RUST_VISIBILITIES = new Set(["", "pub", "pub(crate)", "pub(super)"])
 
@@ -124,9 +125,9 @@ export function readWireConstants(root = REPO_ROOT, profile = WIRE_CONSTANTS) {
       if (entry.route !== true) throw new WireConstantRefusal(`${entry.owner}: route is true or absent`)
       if (owner.kind !== "string" || !ROUTE_PATH.test(owner.value)) throw new WireConstantRefusal(`${entry.owner}: a route constant is an /api/ path`)
       // The Next handlers are gone (L9b); a route constant must name a route of the
-      // frozen census list, every one of which has a native owner.
-      const known = JSON.parse(readFileSync(path.join(root, "audit/FN-final/routes.json"), "utf8")).routes.map((row) => row.route)
-      if (!known.includes(owner.value)) throw new WireConstantRefusal(`${entry.owner}: ${owner.value} is not a route of audit/FN-final/routes.json`)
+      // route catalog, every one of which is declared by a native owner.
+      const known = JSON.parse(readFileSync(path.join(root, ROUTE_CATALOG), "utf8")).routes.map((row) => row.path)
+      if (!known.includes(owner.value)) throw new WireConstantRefusal(`${entry.owner}: ${owner.value} is not a route of ${ROUTE_CATALOG}`)
     }
     for (const target of entry.rust ?? []) {
       const where = `${entry.owner} -> ${target.file}:${target.name}`

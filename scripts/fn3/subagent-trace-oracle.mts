@@ -14,10 +14,10 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 const userData = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "subagent-trace-oracle-")))
 process.env.CODEVALANCHE_DESKTOP_USER_DATA_DIR = userData
-const { controlCodexCliSubagent, registerCodexCliSubagentControl } = await import("../../lib/desktop/codexCliSubagentControl.ts")
+const { controlCodexCliSubagent, registerCodexCliSubagentControl } = await import("../../tests/_legacy_oracles/codexCliSubagentControl.ts")
 const log = path.join(userData, "logs", "run-trace.log")
 const settle = async () => { for (let i = 0; i < 50 && !fs.existsSync(log); i++) await new Promise((r) => setTimeout(r, 10)); await new Promise((r) => setTimeout(r, 30)) }
 

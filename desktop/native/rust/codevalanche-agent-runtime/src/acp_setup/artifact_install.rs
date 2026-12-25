@@ -154,19 +154,7 @@ fn other<E>(_: E) -> String {
     OTHER.to_owned()
 }
 fn mkdir(path: &Path) -> Result<(), String> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        std::fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(path)
-            .map_err(other)
-    }
-    #[cfg(not(unix))]
-    {
-        std::fs::create_dir_all(path).map_err(other)
-    }
+    super::install_dirs::create_tree(path).map_err(other)
 }
 fn open_new(path: &Path, mode: u32) -> std::io::Result<std::fs::File> {
     codevalanche_fs_journal::atomic::create_new_with_mode(path, mode)
@@ -177,23 +165,7 @@ fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     open_new(path, 0o600)?.write_all(bytes)
 }
 fn mkdtemp(parent: &Path, prefix: &str) -> Result<PathBuf, String> {
-    for _ in 0..16 {
-        let suffix: String = (0..6)
-            .map(|_| (b'a' + rand::random::<u8>() % 26) as char)
-            .collect();
-        let path = parent.join(format!("{prefix}{suffix}"));
-        #[cfg(unix)]
-        let created = {
-            use std::os::unix::fs::DirBuilderExt;
-            std::fs::DirBuilder::new().mode(0o700).create(&path)
-        };
-        #[cfg(not(unix))]
-        let created = std::fs::create_dir(&path);
-        if created.is_ok() {
-            return Ok(path);
-        }
-    }
-    Err(OTHER.into())
+    super::install_dirs::fresh(parent, prefix).ok_or_else(|| OTHER.to_owned())
 }
 fn link_count(meta: &std::fs::Metadata) -> u64 {
     #[cfg(unix)]

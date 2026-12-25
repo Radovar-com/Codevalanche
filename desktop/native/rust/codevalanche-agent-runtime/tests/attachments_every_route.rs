@@ -39,10 +39,13 @@ fn a_model_that_cannot_see_pictures_gets_them_as_files_and_is_told_to_say_so() {
     assert_eq!(files[0].kind, IMAGE_AS_FILE);
     assert!(files[0].bytes.is_none());
     assert_eq!(files[1].kind, "document");
-    // Claude: a mention of the file, never an image block it would fail on.
+    // Claude resolves an @ mention of a picture into an image. Only the document gets one.
     let claude = claude_content("What is wrong here?", &files).unwrap();
     let text = claude.as_str().expect("text only");
-    assert!(text.contains("@.creator/chat-attachments/native/run/annotation-1.png"), "{text}");
+    assert!(!text.contains("@.creator/chat-attachments/native/run/annotation-1.png"), "{text}");
+    assert_eq!(text, "What is wrong here?\n\n.creator/chat-attachments/native/run/annotation-1.png @.creator/chat-attachments/native/run/notes.md");
+    let picture_only = claude_content("Look", &files[..1]).unwrap();
+    assert_eq!(picture_only.as_str(), Some("Look\n\n.creator/chat-attachments/native/run/annotation-1.png"));
     // Codex: the file as a mention, never a localImage.
     let codex = codex_input("What is wrong here?", None, &files);
     assert!(codex.as_array().unwrap().iter().all(|item| item["type"] != "localImage"), "{codex}");

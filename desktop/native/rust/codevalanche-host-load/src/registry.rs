@@ -2,7 +2,7 @@
 //! (the contained agent helper). Registered when the process is captured,
 //! gone when its custody ends. Reading it costs nothing while nobody watches.
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::attribution::RunRoot;
@@ -52,12 +52,6 @@ impl Drop for RunRegistration {
 }
 
 impl RunRegistry {
-    /// The registry the app's runs are registered in.
-    pub fn global() -> Arc<RunRegistry> {
-        static GLOBAL: OnceLock<Arc<RunRegistry>> = OnceLock::new();
-        GLOBAL.get_or_init(|| Arc::new(RunRegistry::default())).clone()
-    }
-
     fn lock(&self) -> std::sync::MutexGuard<'_, Vec<Entry>> {
         self.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }

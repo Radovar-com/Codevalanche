@@ -104,6 +104,10 @@ fn main() {
             }
             Some("session/set_model") | Some("session/set_mode") => reply(json!({})),
             Some("session/prompt") => {
+                if frame["params"]["prompt"][0]["text"] == "pause for cancellation" {
+                    pending_prompt = Some(frame);
+                    continue;
+                }
                 if std::env::var_os("FN3_ACP_TOOL").is_some() {
                     emit(
                         json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session,"update":{"sessionUpdate":"tool_call","toolCallId":"t1","title":"Read","status":"pending"}}}),
@@ -127,10 +131,19 @@ fn main() {
                     }
                     continue;
                 }
-                emit(
-                    json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session,"update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":format!("answer:{}", frame["params"]["prompt"][0]["text"].as_str().unwrap_or(""))}}}}),
-                );
+                let whole = format!("answer:{}", frame["params"]["prompt"][0]["text"].as_str().unwrap_or(""));
+                let chunks = std::env::var("FN3_ACP_CHUNKS").ok().and_then(|chunks| serde_json::from_str(&chunks).ok());
+                for text in chunks.unwrap_or_else(|| vec![whole]) {
+                    emit(
+                        json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session,"update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":text}}}}),
+                    );
+                }
                 emit(json!({"jsonrpc":"2.0","id":id,"result":{"stopReason":stop}}));
+            }
+            Some("session/cancel") if pending_prompt.as_ref().is_some_and(|p|
+                p["params"]["prompt"][0]["text"] == "pause for cancellation") => {
+                let prompt = pending_prompt.take().unwrap();
+                emit(json!({"jsonrpc":"2.0","id":prompt["id"],"result":{"stopReason":"cancelled"}}));
             }
             Some("session/cancel") => break,
             Some(_) if frame.get("id").is_some() => {

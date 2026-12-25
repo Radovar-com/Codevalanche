@@ -44,9 +44,14 @@ fn raw_schemas() -> &'static Value {
         serde_json::from_str(include_str!("../input_schemas.json")).expect("captured input schemas")
     })
 }
+fn request_schema(name: &str) -> Option<&'static Value> {
+    if name == super::cancel::BODY_SCHEMA {
+        return Some(&super::cancel::REQUEST_SCHEMA);
+    }
+    raw_schemas().get(name)
+}
 fn parse_edge(name: &str, value: &Value) -> crate::AgentResult<Value> {
-    let schemas = raw_schemas();
-    match schemas.get(name) {
+    match request_schema(name) {
         Some(schema) => {
             codevalanche_projects::studio::history::parse_schema(&edge_schema(schema, value), value)
                 .map_err(Into::into)
@@ -73,17 +78,24 @@ fn never_value<'a>(schema: &Value, value: &'a Value, path: &Value) -> Option<&'a
         .is_some_and(|v| v.as_object().is_some_and(|o| o.is_empty()))
         .then_some(value)
 }
+pub(super) const INVALID_REQUEST_BODY: &str = "Invalid request body";
+pub(super) const INVALID_JSON: &str = "invalid_json";
+
 fn malformed() -> Value {
-    json!({"ok":false,"status":400,"body":{"ok":false,"error":"Invalid request body","issues":[{"code":"invalid_json","path":[],"message":"Request body is not valid JSON."}]}})
+    json!({"ok":false,"status":400,"body":{"ok":false,"error":INVALID_REQUEST_BODY,"issues":[{"code":INVALID_JSON,"path":[],"message":"Request body is not valid JSON."}]}})
 }
 pub fn object(body: &BodyState, allow_empty: bool) -> Value {
     match body {
         BodyState::Absent if allow_empty => json!({"ok":true,"body":{}}),
         BodyState::Absent | BodyState::Malformed => malformed(),
         BodyState::Json(value) if value.is_object() => json!({"ok":true,"body":value}),
-        _ => json!({"ok":false,"status":400,"body":{"ok":false,"error":"Invalid request body"}}),
+        _ => json!({"ok":false,"status":400,"body":{"ok":false,"error":INVALID_REQUEST_BODY}}),
     }
 }
+pub(super) const MAX_ISSUES: usize = 20;
+pub(super) const MAX_ISSUE_PATH: usize = 10;
+pub(super) const MAX_ISSUE_KEY_UTF16: usize = 100;
+pub(super) const MAX_ISSUE_MESSAGE_UTF16: usize = 200;
 fn bounded(value: &str, limit: usize) -> String {
     let units: Vec<_> = value.encode_utf16().collect();
     if units.len() <= limit {
@@ -114,12 +126,12 @@ pub fn schema(
                 .unwrap_or(error);
             let issues: Vec<_> = issues
                 .iter()
-                .take(20)
+                .take(MAX_ISSUES)
                 .map(|i| {
                     let mut code = text(&i["code"]);
                     let options = i["values"].as_array();
                     let message: String =
-                        if let Some(value) = never_value(&raw_schemas()[name], value, &i["path"]) {
+                        if let Some(value) = request_schema(name).and_then(|schema| never_value(schema, value, &i["path"])) {
                             code = "invalid_type";
                             let kind = match value {
                                 Value::Null => "null",
@@ -156,14 +168,14 @@ pub fn schema(
                         .as_array()
                         .into_iter()
                         .flatten()
-                        .take(10)
+                        .take(MAX_ISSUE_PATH)
                         .map(|v| {
                             v.as_str()
-                                .map(|s| json!(bounded(s, 100)))
+                                .map(|s| json!(bounded(s, MAX_ISSUE_KEY_UTF16)))
                                 .unwrap_or(v.clone())
                         })
                         .collect();
-                    json!({"code":code,"path":path,"message":bounded(&message,200)})
+                    json!({"code":code,"path":path,"message":bounded(&message,MAX_ISSUE_MESSAGE_UTF16)})
                 })
                 .collect();
             let mut body = json!({"ok":false,"error":error});
@@ -176,33 +188,7 @@ pub fn schema(
     }
 }
 pub fn approval(body: &Value) -> Value {
-    let id = text(&body["approvalId"]);
-    let scope = text(&body["scope"]);
-    let grant = text(&body["grant"]);
-    if !body.is_object()
-        || id.is_empty()
-        || id.encode_utf16().count() > 512
-        || id != js_trim(id)
-        || id.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')
-        || ![
-            "fs.write",
-            "remote.execute",
-            "terminal.exec",
-            "network",
-            "plugin.execute",
-        ]
-        .contains(&scope)
-        || !["auto", "batch", "deny"].contains(&grant)
-    {
-        return json!({"ok":false,"error":"native_approval_input_invalid"});
-    }
-    let mut approval = json!({"ok":true,"approvalId":id,"scope":scope,"grant":grant,"decision":match grant{"deny"=>"deny","batch"=>"allow_session",_=>"allow_once"}});
-    for key in ["expectedRequestEventRef", "expectedRequestRevision"] {
-        if let Some(value) = body.get(key) {
-            approval[key] = value.clone();
-        }
-    }
-    approval
+    super::approve::decision(body)
 }
 pub fn effort_level(value: Option<&Value>) -> Option<Option<String>> {
     match value {

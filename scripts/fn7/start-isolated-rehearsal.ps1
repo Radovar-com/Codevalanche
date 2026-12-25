@@ -20,7 +20,7 @@ $targetRoot = [IO.Path]::GetFullPath((Join-Path $workspace '../../_cargo-target-
 $rehearsalName = 'Codevalanche-FN7-Rehearsal'
 $overlayPath = Join-Path $metadataRoot 'tauri.fn7.debug.json'
 $defaultReceipt = Join-Path $metadataRoot 'fn7-debug-build.json'
-$nodePath = Join-Path $workspace '.fn7-tools/node-v24.18.1-win-x64/node.exe'
+$nodePath = Join-Path $workspace '.fn7-tools/node-v24.24.0-win-x64/node.exe'
 $cliPath = Join-Path $workspace 'node_modules/@tauri-apps/cli/tauri.js'
 function Assert-Within([string]$Path, [string]$Base, [string]$Code) {
     $absolute = [IO.Path]::GetFullPath($Path)
@@ -108,8 +108,8 @@ try {
         futureBuild = @{
             command = $futureCommand; workingDirectory = (Join-Path $workspace 'desktop/src-tauri')
             CARGO_TARGET_DIR = $targetRoot; configPath = $overlayPath; config = $overlay
-            preconditions = @('C drive >= 25 GB free', 'no other cargo/rustc/full EXE build', 'BuildOnly exclusive lock acquired', 'installed Rust 1.97.1 and Node 24.18.1', 'prepared local payload before launch')
-            RUSTUP_TOOLCHAIN = '1.97.1'
+            preconditions = @('C drive >= 25 GB free', 'no other cargo/rustc/full EXE build', 'BuildOnly exclusive lock acquired', 'installed Rust 1.100.1 and Node 24.24.0', 'prepared local payload before launch')
+            RUSTUP_TOOLCHAIN = '1.100.1'
         }
         manualSteps = @(
             'After 131 is complete, prepare the local debug payload and use BuildOnly. No full build is authorized under 25 GB free.'
@@ -128,8 +128,8 @@ try {
                 ($_.Name -match '^node(\.exe)?$' -and $_.CommandLine -match '(tauri(?:\.js)?.*\bbuild\b|build-codevalanche-desktop-tauri)'))
         })
         if ($busy.Count -gt 0) { throw 'build_refused_other_build_active' }
-        if ((& $nodePath --version) -cne 'v24.18.1') { throw 'node_version_mismatch' }
-        if ((& rustup run 1.97.1 rustc --version) -notmatch '^rustc 1\.97\.1\b') { throw 'rust_version_mismatch' }
+        if ((& $nodePath --version) -cne 'v24.24.0') { throw 'node_version_mismatch' }
+        if ((& rustup run 1.100.1 rustc --version) -notmatch '^rustc 1\.100\.1\b') { throw 'rust_version_mismatch' }
         [void][IO.Directory]::CreateDirectory($metadataRoot)
         $lockPath = Join-Path $metadataRoot 'fn7-full-build.lock'
         $lock = [IO.File]::Open($lockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
@@ -142,7 +142,7 @@ try {
             # Rustup/Cargo tool discovery keeps the configured toolchain homes; product data stays isolated.
             $buildEnv.RUSTUP_HOME = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $env:USERPROFILE '.rustup' }
             $buildEnv.CARGO_HOME = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
-            $buildEnv.RUSTUP_TOOLCHAIN = '1.97.1'
+            $buildEnv.RUSTUP_TOOLCHAIN = '1.100.1'
             $buildEnv.CARGO_TARGET_DIR = $targetRoot
             $buildEnv.TAURI_SIGNING_PRIVATE_KEY = ''
             $buildStarted = [DateTime]::UtcNow

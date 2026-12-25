@@ -16,6 +16,9 @@ use std::sync::{
 use std::{path::PathBuf, time::Duration};
 
 struct Guard {
+    /// The turn is over and its CLI kept. An open turn asks for the in-memory
+    /// revocations too; these tests are about the silence after it.
+    parked: AtomicBool,
     late: AtomicBool,
     full: AtomicUsize,
     quiet: AtomicUsize,
@@ -42,6 +45,9 @@ impl ActorAuthority for Guard {
         self.check()
     }
     fn idle_revocation(&self) -> Option<AgentResult<()>> {
+        if !self.parked.load(Ordering::Acquire) {
+            return Some(self.check());
+        }
         let n = self.quiet.fetch_add(1, Ordering::AcqRel);
         if n == 0 || n == 5 {
             self.first.try_send(()).unwrap();
@@ -84,6 +90,9 @@ impl ActorEventSink for Sink {
     fn commit(&self, e: Value) -> AgentResult<()> {
         if e["kind"] == "retained_frame" && e["frame"]["message"]["id"] == "after-withdrawal" {
             self.0.late.store(true, Ordering::Release);
+        }
+        if e["kind"] == "actor_parked" {
+            self.0.parked.store(true, Ordering::Release);
         }
         if e["kind"] == "native_request" {
             self.1.fetch_add(1, Ordering::AcqRel);
@@ -137,6 +146,7 @@ require('node:readline').createInterface({input:process.stdin}).on('line',line=>
     let (first, receive) = mpsc::sync_channel(1);
     let (resume, go) = mpsc::sync_channel(1);
     let grant = Arc::new(Guard {
+        parked: false.into(),
         late: false.into(),
         full: 0.into(),
         quiet: 0.into(),

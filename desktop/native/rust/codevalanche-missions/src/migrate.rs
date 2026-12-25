@@ -95,7 +95,7 @@ impl Missions {
     /// is made under it. An owner action never interleaves with the import,
     /// so the import never writes its old snapshot over a newer choice.
     pub fn migrate(&self, workspace_id: &str, tenant_id: &str, owner_id: &str, stream_id: &str, events: &[Value]) -> MissionsResult<bool> {
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         if self.store.project(workspace_id)?.is_some() {
             return Ok(false);
         }

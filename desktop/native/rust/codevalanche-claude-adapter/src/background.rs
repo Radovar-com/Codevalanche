@@ -17,6 +17,24 @@ impl Collector {
     ) {
         self.turn_result_policy = Some(Box::new(policy))
     }
+    /// Every record of the turn so far, oldest first. `snapshot` copies them all:
+    /// a caller that only follows the turn borrows them here instead.
+    pub fn events(&self) -> &[Value] {
+        &self.events
+    }
+    /// The one session this turn named, or none while it named two.
+    pub fn session_id(&self) -> Option<&str> {
+        self.session.as_deref().filter(|_| !self.session_conflict)
+    }
+    pub fn succeeded(&self) -> bool {
+        // A bound alias can match two different concrete models. The private
+        // receipt rejects that conflict even when the CLI reports success.
+        self.terminal && self.success
+            && (self.options.get("expectedIdentity").is_none() || self.model_failure.is_none())
+    }
+    pub fn background_hold_pending(&self) -> bool {
+        self.background_hold_pending && !self.native_background.is_empty()
+    }
     pub fn pending_background_tasks(&self) -> Vec<Value> {
         self.native_background
             .keys()

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { showToast } from "@/components/ui/toast"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { useCodevalancheStudioKeptGitText } from "./useCodevalancheStudioKeptGitText.ts"
 import { readCodevalancheStudioPullRequestFileStatsResponse } from "./codevalancheStudioPullRequestReadClient.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import {
@@ -16,7 +17,9 @@ import {
   CODEVALANCHE_STUDIO_PULL_REQUEST_MERGE_METHODS,
   readCodevalancheStudioPullRequestChangedPaths,
   readCodevalancheStudioPullRequestLineComment,
+  readCodevalancheStudioPullRequestMergeRefusal,
   resolveCodevalancheStudioPullRequestMergeMethod,
+  type CodevalancheStudioPullRequestLineCommentDraft,
   type CodevalancheStudioPullRequestMergeMethod,
 } from "./codevalancheStudioPullRequestActionsModel.ts"
 
@@ -51,20 +54,25 @@ async function sendMerge(request: { url: string; init: RequestInit }): Promise<{
 export function CodevalancheStudioPullRequestMergeAction(props: {
   readonly workspaceId: string
   readonly number: number
+  /** The commit of the pull request as it is shown beside this button. */
+  readonly headSha: string
   readonly settingsMethod: string | null
   readonly onMerged: (info?: { syncedDefaultBranch: string | null }) => void
+  readonly onRefused: () => void
 }) {
   const [method, setMethod] = useState<CodevalancheStudioPullRequestMergeMethod>(() => resolveCodevalancheStudioPullRequestMergeMethod(props.settingsMethod))
   const [busy, setBusy] = useState(false)
   async function merge() {
     setBusy(true)
-    const result = await sendMerge(buildCodevalancheStudioPullRequestMergeRequest(props.workspaceId, props.number, method))
+    const result = await sendMerge(buildCodevalancheStudioPullRequestMergeRequest(props.workspaceId, props.number, method, props.headSha))
+    const refusal = result.ok ? null : await readCodevalancheStudioPullRequestMergeRefusal(props.workspaceId, props.number, props.headSha)
     setBusy(false)
     const doneMessage = result.syncedDefaultBranch
       ? `${studioT("studio.git.merge.done", { number: props.number })} (${studioT("studio.git.convPr.branchUpdated", { branch: result.syncedDefaultBranch })})`
       : studioT("studio.git.merge.done", { number: props.number })
-    showToast(result.ok ? { kind: "success", message: doneMessage } : { kind: "error", message: studioT("studio.git.merge.failed") })
-    if (result.ok) props.onMerged({ syncedDefaultBranch: result.syncedDefaultBranch })
+    showToast(refusal ? { kind: "error", message: studioT(refusal) } : { kind: "success", message: doneMessage })
+    if (refusal) props.onRefused()
+    else props.onMerged({ syncedDefaultBranch: result.syncedDefaultBranch })
   }
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="git-pull-request-merge">
@@ -87,6 +95,9 @@ export function CodevalancheStudioPullRequestMergeAction(props: {
   )
 }
 
+/** `headSha` is the commit its line was typed for. */
+type KeptLineComment = CodevalancheStudioPullRequestLineCommentDraft & { readonly headSha: string }
+
 /** f30b: one inline review comment on a changed line, from the panel (GitHub shows it on the line). */
 export function CodevalancheStudioPullRequestLineComment(props: {
   readonly workspaceId: string
@@ -97,17 +108,26 @@ export function CodevalancheStudioPullRequestLineComment(props: {
 }) {
   const [open, setOpen] = useState(false)
   const [paths, setPaths] = useState<string[] | null>(null)
-  const [path, setPath] = useState("")
-  const [line, setLine] = useState("")
-  const [body, setBody] = useState("")
-  const [busy, setBusy] = useState(false)
+  const { text: kept, keep, forget, sending: busy, track } = useCodevalancheStudioKeptGitText<KeptLineComment>(props.workspaceId, `line-comment:${props.number}`)
+  // The first file is offered only for a comment begun here: one that comes back keeps its own file, or none.
+  const [begunHere, setBegunHere] = useState(false)
+  const offered = begunHere ? paths?.[0] ?? "" : ""
+  const path = !kept?.path ? offered : paths?.length === 0 || paths?.includes(kept.path) ? kept.path : ""
+  // A line that comes back on another commit can name other code: the person types it again.
+  const [lineHolds, setLineHolds] = useState(kept?.headSha === props.headSha)
+  const line = lineHolds ? kept?.line ?? "" : ""
+  const body = kept?.body ?? ""
+  function change(part: Partial<CodevalancheStudioPullRequestLineCommentDraft>) {
+    if (part.line !== undefined) setLineHolds(true)
+    keep(current => ({ line: "", body: "", ...current, path: current?.path || path, ...part,
+      headSha: part.line === undefined && current ? current.headSha : props.headSha }))
+  }
   async function start() {
     setOpen(true)
+    if (!kept) setBegunHere(true)
     try {
       const response = await readCodevalancheStudioPullRequestFileStatsResponse({ workspaceId: props.workspaceId, number: props.number, baseSha: props.baseSha, headSha: props.headSha })
-      const found = readCodevalancheStudioPullRequestChangedPaths(await response.json().catch(() => null))
-      setPaths(found)
-      setPath(current => current || found[0] || "")
+      setPaths(readCodevalancheStudioPullRequestChangedPaths(await response.json().catch(() => null)))
     } catch {
       setPaths([])
     }
@@ -115,12 +135,11 @@ export function CodevalancheStudioPullRequestLineComment(props: {
   async function submit() {
     const comment = readCodevalancheStudioPullRequestLineComment({ path, line, body })
     if (!comment) return
-    setBusy(true)
-    const ok = await send(buildCodevalancheStudioPullRequestLineCommentRequest(props.workspaceId, props.number, props.headSha, comment))
-    setBusy(false)
+    const ok = await track(send(buildCodevalancheStudioPullRequestLineCommentRequest(props.workspaceId, props.number, props.headSha, comment))
+      .then(sent => { if (sent) forget(kept); return sent }))
     showToast(ok ? { kind: "success", message: studioT("studio.git.lineComment.sent") } : { kind: "error", message: studioT("studio.git.lineComment.failed") })
     if (!ok) return
-    setBody(""); setLine(""); setOpen(false)
+    setOpen(false)
     props.onCommented()
   }
   if (!open) {
@@ -130,7 +149,7 @@ export function CodevalancheStudioPullRequestLineComment(props: {
   return (
     <div className="space-y-2" data-testid="git-pull-request-line-comment">
       {paths === null ? <p className="text-xs text-muted-foreground" role="status">{studioT("studio.git.lineComment.loadingFiles")}</p> : paths.length > 0 ? (
-        <Select value={path} onValueChange={setPath}>
+        <Select value={path} onValueChange={(value) => { if (value) change({ path: value }) }}>
           <SelectTrigger aria-label={studioT("studio.git.lineComment.file")} className="w-full" data-testid="git-pull-request-line-comment-file">
             <SelectValue />
           </SelectTrigger>
@@ -139,12 +158,12 @@ export function CodevalancheStudioPullRequestLineComment(props: {
           </SelectContent>
         </Select>
       ) : (
-        <Input aria-label={studioT("studio.git.lineComment.file")} placeholder={studioT("studio.git.lineComment.file")} value={path} onChange={(event) => setPath(event.target.value)} data-testid="git-pull-request-line-comment-path" />
+        <Input aria-label={studioT("studio.git.lineComment.file")} placeholder={studioT("studio.git.lineComment.file")} value={path} onChange={(event) => change({ path: event.target.value })} data-testid="git-pull-request-line-comment-path" />
       )}
       <Input aria-label={studioT("studio.git.lineComment.line")} placeholder={studioT("studio.git.lineComment.line")} inputMode="numeric" value={line}
-        onChange={(event) => setLine(event.target.value)} data-testid="git-pull-request-line-comment-line" />
+        onChange={(event) => change({ line: event.target.value })} data-testid="git-pull-request-line-comment-line" />
       <Textarea aria-label={studioT("studio.git.lineComment.text")} placeholder={studioT("studio.git.lineComment.text")} rows={2} maxLength={20000} value={body}
-        onChange={(event) => setBody(event.target.value)} data-testid="git-pull-request-line-comment-text" />
+        onChange={(event) => change({ body: event.target.value })} data-testid="git-pull-request-line-comment-text" />
       <div className="flex flex-wrap gap-2">
         {busy ? <span className="text-xs text-muted-foreground" role="status">{studioT("studio.git.lineComment.sending")}</span> : <>
           {ready ? <Button variant="default" size="sm" type="button" data-testid="git-pull-request-line-comment-send" onClick={() => void submit()}>{studioT("studio.git.lineComment.send")}</Button> : null}

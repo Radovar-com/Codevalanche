@@ -1378,6 +1378,37 @@
     }
 
     #[test]
+    fn an_open_slot_can_reload_after_the_quiet_period() {
+        let mut now = Instant::now();
+        let mut slot = ResidentSlot::<&str>::cold(now);
+        for delay in [250, 500, 1000, 1000] {
+            slot.circuit_breaker.record_failure(0, now, "busy".into());
+            now += Duration::from_millis(delay);
+        }
+        let opened = slot.circuit_breaker.record_failure(0, now, "busy".into());
+        slot.mark_failed("prewarm_failed");
+        assert_eq!(opened.envelope()["error"], "backing_engine_circuit_open");
+        for available in [false, true] {
+            let refused = slot.circuit_breaker.refusal(0, now + Duration::from_secs(60)).unwrap();
+            assert_eq!(refused.envelope()["retryable"], false);
+            assert!(refused.envelope()["retryAfterMs"].is_null());
+            now += Duration::from_secs(61);
+            assert!(slot.circuit_breaker.refusal(0, now).is_none());
+            if !available {
+                let failed = slot.circuit_breaker.record_failure(0, now, "still busy".into());
+                assert_eq!(failed.envelope()["circuitBreaker"]["consecutiveFailures"], 5);
+                assert!(failed.open);
+            }
+        }
+        slot.install("ready", now);
+        assert!(slot.is_resident());
+        assert!(!slot.is_degraded());
+        assert_eq!(slot.residency_document_fields()["residencyState"], "warm");
+        let later = slot.circuit_breaker.record_failure(0, now, "busy".into());
+        assert_eq!(later.envelope()["retryAfterMs"], 250);
+    }
+
+    #[test]
     fn circuit_breaker_success_resets_only_the_slot_that_became_ready() {
         let now = Instant::now();
         let mut first = ResidentSlot::new("old-first", now);

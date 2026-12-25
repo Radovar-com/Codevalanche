@@ -433,19 +433,27 @@ async fn serve(
     if let Some(reason) = unservable(native, matched.route) {
         return Err(reason);
     }
+    // One deadline for the whole request: a wait further down (a kernel host
+    // slot) gets only what the wait for this permit left of it.
+    let deadline = Instant::now() + CAPACITY_WAIT;
     let blocking = blocking_permit(native).await?;
     let context = ctx.clone();
     let uri = u.clone();
+    // Dropped with this future when the page aborts: the work sees its flag.
+    let watch = super::client_gone::Watch::new();
+    let gone = watch.flag();
     let task = tokio::task::spawn_blocking(move || {
         let _bounded = blocking;
-        retry_moved_read(true, || {
+        super::client_gone::serving_until(gone, deadline, || retry_moved_read(true, || {
             catch_unwind(AssertUnwindSafe(|| {
                 answer_blocking(&context, matched, &uri)
             }))
             .unwrap_or(Err("native_internal"))
-        })
+        }))
     });
-    let (response, credentialed) = task.await.map_err(|_| "native_internal")??;
+    let served = task.await;
+    watch.answered();
+    let (response, credentialed) = served.map_err(|_| "native_internal")??;
     Ok(envelope::finish(
         &matched,
         effective,

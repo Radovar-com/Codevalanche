@@ -52,6 +52,7 @@ import {
 import { isRecord } from "../../../lib/isRecord.ts"
 import { readAntigravityQuotaFromUsageRow, readAntigravityQuotaSnapshot } from "./codevalancheAntigravityQuota.ts"
 import { ANTIGRAVITY_CONSUMER_TOS_STRICT } from "../../../lib/ai/antigravityPolicy.ts"
+import { CODEVALANCHE_LINKED_ACCOUNT_ROUTES } from "../../../lib/desktop/onboarding/codevalancheOnboardingLinkedAccounts.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 export const CODEVALANCHE_SUBSCRIPTION_USAGE_ENDPOINTS = {
@@ -59,8 +60,8 @@ export const CODEVALANCHE_SUBSCRIPTION_USAGE_ENDPOINTS = {
   // 5 after a failure), only while Google's consumer-terms switch is off.
   usage: ANTIGRAVITY_CONSUMER_TOS_STRICT ? codevalancheRoutePath("/api/codevalanche-desktop/usage") : `${codevalancheRoutePath("/api/codevalanche-desktop/usage")}?antigravity=1`,
   inventory: codevalancheRoutePath("/api/codevalanche-desktop/providers/inventory"),
-  claudeAccounts: codevalancheRoutePath("/api/codevalanche-desktop/claude/accounts"),
-  codexAccounts: codevalancheRoutePath("/api/codevalanche-desktop/codex/accounts"),
+  claudeAccounts: CODEVALANCHE_LINKED_ACCOUNT_ROUTES["claude-code"],
+  codexAccounts: CODEVALANCHE_LINKED_ACCOUNT_ROUTES.codex,
 } as const
 
 /** Between two reads while the document stays visible. */

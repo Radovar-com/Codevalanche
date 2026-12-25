@@ -37,8 +37,18 @@ Both runtime and API use authoritative FN1 external metadata locations.
 
 Validation entry point: `node --test tests/git/fn6-preview.test.mjs`, with
 `CARGO_TARGET_DIR` explicitly pointing to the authorized external target,
-`FN6_PREVIEW_NODE` to Node 24.18.1, and `FN6_PREVIEW_VITE_FIXTURE` to a synthetic
+`FN6_PREVIEW_NODE` to Node 24.24.0, and `FN6_PREVIEW_VITE_FIXTURE` to a synthetic
 Vite 8.0.0 project whose dependencies were installed without lifecycle scripts.
 The runner checks free C: space and places all temporary profiles in the
 worktree's `.fn6-tools/tmp`. Inspector/oracle drift checks run with Node at build
 time only: `fn6-preview-inspector-asset.mjs` and `fn6-preview-html-oracle.mjs`.
+
+### Preview inspector
+
+Studio owns the overlay in workspacePreviewInspector.ts. Regenerate the three
+versioned inspector*.js assets with the existing FN6 generator
+(`node tests/git/fn6-preview-inspector-asset.mjs --write`). The static Studio
+build checks the assembled bytes against the TypeScript builder before staging.
+Cargo embeds those assets and the shared diagnostics runtime in OUT_DIR using
+only Rust. The proxy includes the resulting tag directly. No JavaScript engine
+or child process is needed to compile or inject the native inspector.

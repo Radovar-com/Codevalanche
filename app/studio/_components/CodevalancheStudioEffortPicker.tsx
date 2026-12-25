@@ -3,9 +3,12 @@
 import { DialogSurface } from "@/components/ui/dialog"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 
-import { useRef, useState } from "react"
-import { Zap } from "@/components/ui/icons"
+import { useEffect, useRef, useState } from "react"
+import { InfinityLoop, Zap } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
+import { EffortFlow } from "@/components/ui/effort-flow"
+import { EFFORT_FLOW_LEAD } from "@/components/ui/effort-flow-renderer"
+import { ChoiceList, ChoiceListItem } from "@/components/ui/choice-list"
 import { Range } from "@/components/ui/range"
 import { Switch } from "@/components/ui/switch"
 
@@ -15,11 +18,14 @@ import {
   type ChatModelIntelligenceLevel,
   type CodevalancheChatModelPolicyOption,
 } from "./codevalancheChatModelPolicy"
-import type { CodevalancheComposerFastModeAvailability } from "@/lib/ai/codevalancheComposerFastModeCapability"
+import { listCodevalancheNativeSpeedTiers, type CodevalancheComposerFastModeAvailability } from "@/lib/ai/codevalancheComposerFastModeCapability"
 import { cn } from "@/lib/utils"
 import {
-  formatCodevalancheStudioFastEffortLabel,
+  codevalancheStudioSpeedUsesMore,
   formatCodevalancheStudioReasoningControlLabel,
+  formatCodevalancheStudioSpeedDetail,
+  formatCodevalancheStudioSpeedEffortLabel,
+  formatCodevalancheStudioSpeedName,
 } from "@/lib/localization/codevalancheStudioControlLocalization"
 
 /**
@@ -46,27 +52,54 @@ import {
  * two parameters, and the trigger's own "Fast · Medium" read-out already says
  * the boost is on. The row bolt (`codevalanche-effort-picker-boost`) is gone;
  * `CODEVALANCHE_FAST_MODE_TOGGLE_TEST_ID` is the one toggle.
+ *
+ * SPEEDS (22 Dec 2026, as in the ChatGPT app). A model that declares one
+ * faster speed keeps the pill, a switch between it and Standard. A model that
+ * declares several lists them all, Standard first. The list is the harness's.
+ *
+ * THE STREAM (23 Dec 2026). The filled part of the rail is a stream that runs
+ * into the knob, at EVERY step and not only the top one: slow round bubbles at
+ * the first, faster and denser with each step, streaks, threads of light and
+ * sparks at the last. Fast speeds it up and adds a discharge; Persistent fills
+ * the whole rail. It is decoration (`EffortFlow`): the range input is the control.
+ *
+ * PERSISTENT is an effort Codex declares (`persistent`), but it is a way of
+ * working, not a step after Ultra: it has its own button at the end of the
+ * slider, only on a model that declares it. Turning it off goes back to the
+ * step the slider was on.
  */
+
+const PERSISTENT_EFFORT = "persistent"
+const ULTRA_EFFORT = "ultra"
+const CODEVALANCHE_PERSISTENT_TOGGLE_TEST_ID = "codevalanche-persistent-toggle"
+
 
 const CODEVALANCHE_EFFORT_PICKER_TEST_ID = "codevalanche-effort-picker"
 export const CODEVALANCHE_FAST_MODE_TOGGLE_TEST_ID = "codevalanche-fast-mode-toggle"
 
-/** Matches the thumb size the range input is styled with, in px. */
-const EFFORT_THUMB_SIZE_PX = 20
+/** Matches the thumb size the range input is styled with (app/studio-effort.css), in px. */
+const EFFORT_THUMB_SIZE_PX = 28
+/** Colour stops in app/studio-effort.css; the panel blends between two neighbours. */
+const EFFORT_COLOR_STOPS = 5
 
 /**
- * Where a value sits along the track, in CSS.
+ * Where a value sits along the rail, in CSS.
  *
  * A native range thumb does NOT travel the full width: its centre runs from
- * half a thumb in to half a thumb from the end, so anything drawn at a raw
- * `ratio * 100%` drifts away from the thumb — most visibly at the two ends,
- * where a percentage-positioned fill stops short of a thumb that has already
- * reached the edge. Every layer here (fill width, step dots) is expressed
- * against the same travel, so they cannot disagree.
+ * half a thumb in to half a thumb from the end, after the lead (the stream
+ * shown before the first step). Fill, dots and knob all use that same travel,
+ * so they cannot drift from the thumb. Right to left, the CSS mirrors the layer.
  */
 function trackOffsetExpression(ratio: number): string {
   const half = EFFORT_THUMB_SIZE_PX / 2
-  return `calc(${half}px + ${ratio} * (100% - ${EFFORT_THUMB_SIZE_PX}px))`
+  return `calc(${EFFORT_FLOW_LEAD + half}px + ${ratio} * (100% - ${EFFORT_FLOW_LEAD + EFFORT_THUMB_SIZE_PX}px))`
+}
+
+/** Which two colour stops the panel blends, and how much of the second. */
+function effortColorPosition(ratio: number): { readonly stop: number; readonly share: number } {
+  const position = ratio * (EFFORT_COLOR_STOPS - 1)
+  const stop = Math.min(EFFORT_COLOR_STOPS - 2, Math.floor(position))
+  return { stop, share: Math.round((position - stop) * 100) }
 }
 
 export type CodevalancheStudioEffortPickerProps = {
@@ -93,7 +126,10 @@ export type CodevalancheStudioEffortPickerProps = {
    */
   readonly fastMode?: CodevalancheComposerFastModeAvailability
   readonly fastModeEnabled?: boolean
-  readonly onFastModeChange?: (enabled: boolean) => void
+  /** The chosen speed's native value. Left out, an enabled Fast is the primary speed. */
+  readonly fastModeValue?: string | null
+  /** `value` names the speed when the model declares several. */
+  readonly onFastModeChange?: (enabled: boolean, value?: string) => void
 }
 
 export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPickerProps) {
@@ -103,6 +139,21 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
 
   const fastModeAvailable = input.fastMode?.available === true
   const fastModeEnabled = fastModeAvailable && input.fastModeEnabled === true
+  const speedCapability = input.fastMode?.available ? input.fastMode.capability : null
+  const speeds = listCodevalancheNativeSpeedTiers(speedCapability)
+  const activeSpeed = fastModeEnabled
+    ? speeds.find((speed) => speed.value === (input.fastModeValue ?? speedCapability?.parameterValue)) ?? speeds[0] ?? null
+    : null
+  const activeSpeedName = formatCodevalancheStudioSpeedName(activeSpeed)
+
+  const persistentOffered = input.levels.includes(PERSISTENT_EFFORT)
+  const persistentOn = persistentOffered && input.selected === PERSISTENT_EFFORT
+  const levels = input.levels.filter((level) => level !== PERSISTENT_EFFORT)
+  // The step to go back to when Persistent is turned off.
+  const lastStep = useRef<ChatModelIntelligenceLevel | null>(null)
+  useEffect(() => {
+    if (input.selected && input.selected !== PERSISTENT_EFFORT) lastStep.current = input.selected
+  }, [input.selected])
 
   // A model with nothing to choose between renders nothing. An effort control
   // showing one immovable option is a button that lies about being a choice.
@@ -116,38 +167,53 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
   // The scale is only drawn when there is a scale. With Fast available and a
   // single (or empty) effort contract the popover is the Fast toggle alone —
   // a one-dot track would be decoration pretending to be a control.
-  const hasEffortScale = input.levels.length >= 2
-  const selectedIndex = input.selected ? input.levels.indexOf(input.selected) : -1
+  const hasEffortScale = levels.length >= 2
+  const selectedIndex = input.selected ? levels.indexOf(input.selected) : -1
   // No level chosen for this model (or a stored one this model does not
   // declare): the harness's own default applies and nothing is sent. Say so,
   // rather than parking the slider on the first step and calling it "Low".
   const noActiveStep = hasEffortScale && selectedIndex < 0
   // A level the model still declares but the control no longer offers (a Codex
   // Max stored before the Codex app's offer) is still what is sent: name it.
-  const offScaleLevel = noActiveStep && input.selected &&
-    coerceChatModelIntelligence(input.model, input.selected) === input.selected ? input.selected : null
+  const offScaleLevel = noActiveStep && input.selected && (persistentOn
+    || coerceChatModelIntelligence(input.model, input.selected) === input.selected) ? input.selected : null
   const usesHarnessDefault = noActiveStep && !offScaleLevel
   // -1 off the scale: no step is active, so no dot, fill or knob claims one.
   const activeIndex = noActiveStep ? -1 : Math.max(selectedIndex, 0)
-  const activeLevel = input.levels[activeIndex] ?? null
+  const activeLevel = levels[activeIndex] ?? null
   const label = offScaleLevel
     ? getChatModelIntelligenceLabel(input.model, offScaleLevel)
     : usesHarnessDefault
     ? studioT("studio.core.effortDefault")
-    : activeLevel ? getChatModelIntelligenceLabel(input.model, activeLevel) : studioT("studio.control.fast")
-  const isMaxLevel = hasEffortScale && activeIndex === input.levels.length - 1
-  const activeRatio = hasEffortScale ? Math.max(activeIndex, 0) / (input.levels.length - 1) : 0
+    : activeLevel ? getChatModelIntelligenceLabel(input.model, activeLevel) : activeSpeedName
+  const isMaxLevel = persistentOn || (hasEffortScale && activeIndex === levels.length - 1)
+  const usesMore = persistentOn || (hasEffortScale && input.selected === ULTRA_EFFORT) || codevalancheStudioSpeedUsesMore(activeSpeed)
+  const activeRatio = hasEffortScale ? Math.max(activeIndex, 0) / (levels.length - 1) : 0
+  const color = effortColorPosition(persistentOn ? 1 : activeRatio)
   // The trigger has to say Fast is on. Otherwise the only evidence of an
   // active native parameter is inside a popover nobody has open.
   const triggerLabel = fastModeEnabled && hasEffortScale
-    ? formatCodevalancheStudioFastEffortLabel(label)
+    ? formatCodevalancheStudioSpeedEffortLabel(activeSpeed, label)
     : fastModeEnabled
-      ? studioT("studio.control.fast")
+      ? activeSpeedName
       : label
   const triggerDescription = formatCodevalancheStudioReasoningControlLabel(
     fastModeAvailable ? triggerLabel : label,
-    fastModeAvailable ? fastModeEnabled : null,
+    // "Fast mode is on" is true of Fast alone; another speed is already named in the label.
+    fastModeAvailable && (!activeSpeed || activeSpeed.value === speedCapability?.parameterValue) ? fastModeEnabled : null,
   )
+  // Several speeds say theirs on their own row; the single one says it here.
+  const note = [
+    speeds.length === 1 ? formatCodevalancheStudioSpeedDetail(activeSpeed) : "",
+    usesMore ? studioT("studio.control.usageFaster") : "",
+  ].filter(Boolean).join(" · ")
+
+  function togglePersistent() {
+    if (!persistentOn) return input.onSelect(PERSISTENT_EFFORT)
+    const back = [lastStep.current, input.model?.defaultReasoningEffort, levels[0]]
+      .find((level) => level && levels.includes(level))
+    if (back) input.onSelect(back)
+  }
 
   return (
     <div ref={containerRef} className="relative flex items-center gap-1">
@@ -176,7 +242,9 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
           aria-label={studioT("studio.core.reasoningEffort")}
           data-testid="codevalanche-effort-picker-panel"
           data-side={input.side ?? "top"}
-          className={cn("cv-surface-enter absolute right-0 z-40 w-[calc(var(--cv-u)*224)] max-w-[calc(100vw-var(--cv-space-8))] rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-2 shadow-[var(--shadow-lg)]", input.side === "bottom" ? "top-full mt-2" : "bottom-full mb-2", !hasEffortScale && "min-h-10")}
+          data-effort-stop={color.stop}
+          data-effort-share={color.share}
+          className={cn("cv-effort-panel cv-surface-enter absolute right-0 z-40 max-w-[calc(100vw-var(--cv-space-8))] rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-3 shadow-[var(--shadow-lg)]", input.side === "bottom" ? "top-full mt-2" : "bottom-full mb-2", !hasEffortScale && "min-h-10")}
         >
           {/* Header row (Carbon, 25 Nov 2026): Effort and the level on the
               start side, Fast as a labelled pill on the end side. The pill
@@ -189,21 +257,16 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
             {hasEffortScale ? (
               <div className="flex min-w-0 flex-wrap items-baseline gap-2">
                 <span className="text-platform-caption text-[var(--cv-fg-muted)]">{studioT("studio.core.effort")}</span>
-                {/* The level's name takes the brand colour at the top of the scale,
-                    so the header and the bar agree about what is special. */}
-                <span
-                  className={cn(
-                    "text-platform-label font-semibold",
-                    isMaxLevel ? "text-[var(--cv-accent)]" : "text-[var(--cv-fg)]",
-                  )}
-                >
+                {/* The level's name wears the stream's colour, so the header and
+                    the bar agree at every step. */}
+                <span data-default={usesHarnessDefault} className="cv-effort-level text-platform-title font-semibold">
                   {label}
                 </span>
               </div>
             ) : (
               <span className="text-platform-caption text-[var(--cv-fg-muted)]">{studioT("studio.core.fastMode")}</span>
             )}
-            {fastModeAvailable ? (
+            {fastModeAvailable && speeds.length === 1 ? (
               <Switch variant="icon"
                 type="button"
                 checked={fastModeEnabled}
@@ -211,14 +274,10 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
                 title={studioT("studio.core.fastMode")}
                 data-testid={CODEVALANCHE_FAST_MODE_TOGGLE_TEST_ID}
                 disabled={input.disabled === true}
-                onCheckedChange={input.onFastModeChange}
+                onCheckedChange={(enabled) => input.onFastModeChange?.(enabled)}
                 className={cn(
-                  "inline-flex h-[var(--cv-control-sm)] shrink-0 items-center gap-1 rounded-[var(--cv-radius-control)] border px-2 text-platform-caption font-medium transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--codevalanche-teal)] focus-visible:ring-inset",
+                  "cv-effort-switch ui-hover-surface ui-hover-tone inline-flex h-[var(--cv-control-sm)] shrink-0 items-center gap-1 rounded-full border px-2 text-platform-caption font-medium",
                   "disabled:cursor-not-allowed disabled:opacity-50",
-                  fastModeEnabled
-                    ? "border-[color-mix(in_srgb,var(--cv-accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--cv-accent)_16%,transparent)] text-[var(--cv-accent)]"
-                    : "border-[var(--cv-border-subtle)] bg-[var(--cv-surface-raised)] text-[var(--cv-fg-muted)] ui-hover-surface",
                 )}
               >
                 <Zap
@@ -226,76 +285,78 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
                   className="size-[var(--cv-icon)] shrink-0"
                   {...(fastModeEnabled ? { fill: "currentColor" } : {})}
                 />
-                <span>{studioT("studio.control.fast")}</span>
+                <span>{formatCodevalancheStudioSpeedName(speeds[0] ?? null)}</span>
               </Switch>
             ) : null}
           </div>
+
+          {speeds.length > 1 ? (
+            <ChoiceList label={studioT("studio.control.speed")} className="mt-2">
+              {[null, ...speeds].map((speed) => {
+                const selected = (speed?.value ?? null) === (activeSpeed?.value ?? null)
+                const detail = formatCodevalancheStudioSpeedDetail(speed)
+                return (
+                  <ChoiceListItem
+                    key={speed?.value ?? "standard"}
+                    data-testid="codevalanche-speed-option"
+                    data-speed={speed?.value ?? ""}
+                    data-fast-command={speed === null ? "off" : speed.value === speedCapability?.parameterValue ? "on" : undefined}
+                    disabled={input.disabled === true}
+                    label={formatCodevalancheStudioSpeedName(speed)}
+                    description={detail || undefined}
+                    selected={selected}
+                    onSelect={() => {
+                      if (selected) return
+                      if (speed) input.onFastModeChange?.(true, speed.value)
+                      else input.onFastModeChange?.(false)
+                    }}
+                  />
+                )
+              })}
+            </ChoiceList>
+          ) : null}
 
           {/* Only where there is a scale to draw. With Fast available and a
               one-step contract the popover is the toggle alone. */}
           {hasEffortScale ? (
             <>
-          <div className="mt-2 flex items-center justify-between text-platform-caption text-[var(--cv-fg-muted)]">
-            <span>{studioT("studio.core.faster")}</span>
-            <span>{studioT("studio.core.smarter")}</span>
-          </div>
-
-          <div className="relative mt-2 h-10">
+          <div className="mt-2 flex items-center gap-2">
+          <div className="cv-effort-scale relative h-10 min-w-0 flex-1">
             {/* The track and its stops are decorative; the range input on top of
                 them is the real control, so drag, arrow keys, Home/End and
                 screen-reader value announcements all come from the platform. */}
-            {/* A 16px rail stays visually proportional while the 40px range
-                overlay provides an easy mouse/touch drag target. */}
-            <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-5 -translate-y-1/2 overflow-hidden rounded-full bg-[var(--cv-surface-raised)]">
-              {/*
-                The fill is CONTINUOUS: it runs from the left edge to the thumb
-                and animates between steps. Dots alone showed which stop was
-                selected but not how far along the axis it was, so the control
-                read as six unrelated options rather than one scale.
-              */}
+            {/* The 28px rail sits in a 40px range overlay, an easy mouse and
+                touch target. The fill is CONTINUOUS from the edge to the knob;
+                the stream is painted over it. */}
+            <div aria-hidden="true" className="cv-effort-rail absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden rounded-full">
               <div
                 data-testid="codevalanche-effort-picker-fill"
                 data-effort-max={isMaxLevel ? "true" : "false"}
                 data-effort-default={usesHarnessDefault ? "true" : "false"}
                 data-fast-mode={fastModeEnabled ? "true" : "false"}
-                className={cn(
-                  "codevalanche-effort-glide h-full rounded-full",
-                  // The top effort step and an enabled native Fast setting
-                  // show particles. Only the real Fast toggle accelerates them.
-                  isMaxLevel || fastModeEnabled ? "codevalanche-effort-fill-comet" : "bg-[var(--cv-accent)]",
-                  noActiveStep ? "opacity-0" : "",
-                )}
+                data-endless={persistentOn}
+                className={cn("cv-effort-fill codevalanche-effort-glide h-full rounded-full", noActiveStep && !persistentOn ? "opacity-0" : "")}
                 style={{ width: trackOffsetExpression(activeRatio) }}
               />
             </div>
-            <div aria-hidden="true" className="absolute inset-x-0 top-1/2 h-0 -translate-y-1/2">
-              {input.levels.map((level, index) => (
-                <span
-                  key={level}
-                  style={{ left: trackOffsetExpression(index / (input.levels.length - 1)) }}
-                  className={cn(
-                    "codevalanche-effort-glide absolute top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full",
-                    index <= activeIndex
-                      ? "scale-125 bg-[var(--cv-accent-contrast)]/70"
-                      : "scale-100 bg-[var(--cv-border-strong)]",
-                  )}
-                />
-              ))}
+            <EffortFlow energy={activeRatio} filled={!noActiveStep} fast={fastModeEnabled} endless={persistentOn} />
+            <div aria-hidden="true" className={cn("cv-effort-steps absolute inset-x-0 top-1/2 h-0 -translate-y-1/2", persistentOn ? "opacity-0" : "")}>
+              <EffortSteps levels={levels} activeIndex={activeIndex} />
             </div>
             <Range
               min={0}
-              max={input.levels.length - 1}
+              max={levels.length - 1}
               step={1}
               value={Math.max(activeIndex, 0)}
               onChange={(event) => {
-                const next = input.levels[Number(event.target.value)]
+                const next = levels[Number(event.target.value)]
                 if (next && next !== input.selected) input.onSelect(next)
               }}
               // Off the scale the range already rests on the first step, so a
               // click there changes no value and fires no change event.
               onClick={(event) => {
                 if (!noActiveStep || Number(event.currentTarget.value) !== 0) return
-                const first = input.levels[0]
+                const first = levels[0]
                 if (first) input.onSelect(first)
               }}
               aria-label={studioT("studio.core.reasoningEffort")}
@@ -307,30 +368,69 @@ export function CodevalancheStudioEffortPicker(input: CodevalancheStudioEffortPi
               // expression as the fill and moving on the same curve.
               className="codevalanche-effort-thumb absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none"
             />
-            {/* The knob is the cool object the trail burns behind. At the top
-                step it takes a brand halo, which is the same light the comet's
-                head is throwing. It follows the input in the DOM so focus and
-                grab states can reach it with a sibling selector. */}
+            {/* It follows the input in the DOM so focus and grab states can
+                reach it with a sibling selector. */}
+            <div aria-hidden="true" className="cv-effort-knob-layer pointer-events-none absolute inset-0">
             <div
-              aria-hidden="true"
               data-testid="codevalanche-effort-picker-knob"
               style={{
                 left: trackOffsetExpression(activeRatio),
                 width: `${EFFORT_THUMB_SIZE_PX}px`,
                 height: `${EFFORT_THUMB_SIZE_PX}px`,
               }}
-              className={cn(
-                "codevalanche-effort-knob codevalanche-effort-glide pointer-events-none",
-                isMaxLevel ? "codevalanche-effort-thumb-lit" : "",
-                noActiveStep ? "opacity-0" : "",
-              )}
+              className={cn("codevalanche-effort-knob codevalanche-effort-glide", noActiveStep ? "opacity-0" : "")}
             />
+            </div>
+          </div>
+            {persistentOffered ? (
+              <Switch variant="icon"
+                type="button"
+                checked={persistentOn}
+                aria-label={studioT("studio.control.effort.persistent")}
+                title={studioT("studio.control.effort.persistent")}
+                data-testid={CODEVALANCHE_PERSISTENT_TOGGLE_TEST_ID}
+                disabled={input.disabled === true}
+                onCheckedChange={togglePersistent}
+                className={cn(
+                  "cv-effort-switch ui-hover-surface ui-hover-tone inline-flex size-[var(--cv-control-md)] shrink-0 items-center justify-center rounded-full border",
+                  "disabled:cursor-not-allowed disabled:opacity-50",
+                )}
+              >
+                <InfinityLoop aria-hidden="true" className="size-[var(--cv-icon)] shrink-0" />
+              </Switch>
+            ) : null}
+          </div>
+          <div className="mt-1 flex items-center justify-between text-platform-caption text-[var(--cv-fg-muted)]">
+            {/* The note takes the captions' line, so the panel keeps its height
+                and the rail never moves under the pointer. */}
+            {note ? <EffortNote text={note} /> : (
+              <>
+                <span>{studioT("studio.core.faster")}</span>
+                <span>{studioT("studio.core.smarter")}</span>
+              </>
+            )}
           </div>
             </>
           ) : null}
-
+          {note && !hasEffortScale ? <div className="mt-1 text-platform-caption text-[var(--cv-fg-muted)]"><EffortNote text={note} /></div> : null}
         </div></DialogSurface>
       ) : null}
     </div>
   )
+}
+
+function EffortNote(input: { readonly text: string }) {
+  return <p data-testid="codevalanche-effort-picker-usage">{input.text}</p>
+}
+
+/** One dot for each step of the slider, lit up to the active one. */
+function EffortSteps(input: { readonly levels: readonly ChatModelIntelligenceLevel[]; readonly activeIndex: number }) {
+  return input.levels.map((level, index) => (
+    <span
+      key={level}
+      data-passed={index <= input.activeIndex}
+      style={{ left: trackOffsetExpression(index / (input.levels.length - 1)) }}
+      className="cv-effort-step codevalanche-effort-glide absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+    />
+  ))
 }

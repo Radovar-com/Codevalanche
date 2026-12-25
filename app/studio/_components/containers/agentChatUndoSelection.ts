@@ -41,6 +41,26 @@ export type CodevalancheStudioReviewedUndoSelection = Readonly<{
   affectedPaths: readonly string[]
 }>
 
+/** What the server says the files hold after an Undo, whatever else failed after them. */
+export type CodevalancheStudioUndoRecovery = Readonly<{
+  fileChanges?: readonly unknown[]
+  recoveryReport?: Readonly<{ completedIntendedScope?: boolean }> | null
+}>
+
+/**
+ * `unchanged`: nothing says a file was written. `restored`: every file was read
+ * back with its earlier content. `unconfirmed`: files were written, and at least
+ * one does not read back as it was.
+ */
+export function readCodevalancheStudioUndoFiles(
+  accepted: boolean,
+  result: CodevalancheStudioUndoRecovery | null | undefined,
+): "unchanged" | "restored" | "unconfirmed" {
+  const report = result?.recoveryReport
+  if (!report) return accepted ? "restored" : "unchanged"
+  return report.completedIntendedScope === true ? "restored" : "unconfirmed"
+}
+
 /** The operation-undo plan shape the `agent-undo` GET returns. */
 export type CodevalancheStudioUndoPlanPayload = Readonly<{
   mode?: string
@@ -112,7 +132,9 @@ export function planCodevalancheStudioUndoRequest(input: {
     return { kind: "operation", selection, body: { reviewedSelection: selection } }
   }
 
-  if (input.fallbackSnapshotId) {
+  // The snapshot on hand is the project's latest, not this card's: restoring it
+  // would put back another turn's files. A card without its own operation says why.
+  if (input.fallbackSnapshotId && !input.card) {
     return { kind: "snapshot", body: { fallbackSnapshotId: input.fallbackSnapshotId } }
   }
 

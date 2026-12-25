@@ -148,5 +148,5 @@ test('the frozen coordinator contract agrees with both Missions declarations and
   const description = (name:string) => catalog.missions.find(tool => tool.name === name)!.description
   assert.match(description('missions_ask_owner'), /grants no other approval/u)
   assert.match(description('missions_open_pr'), /Delivery does not confirm publication/u)
-  assert.match(description('missions_propose_routine'), /grants no action approvals/u)
+  assert.match(description('missions_propose_routine'), /granting no approvals\. It never creates an automation/u)
 })

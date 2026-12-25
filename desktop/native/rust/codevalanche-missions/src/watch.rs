@@ -9,16 +9,17 @@
 //! network problems do not count: the app shows those itself). Its own
 //! agents report through the ordinary wake. A quiet project never wakes it.
 //! While the Coordinator already has `UNREAD_MAX` replies the owner has not
-//! answered, the notices wait for the owner's next message; a notice older
-//! than `WINDOW_MS` is set aside, never sent late.
+//! answered, notices wait. Requested results remain available for the next
+//! decision while watched. Other notices expire after `WINDOW_MS`.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde_json::{json, Value};
 
-use crate::engine::{hex, Missions};
+use crate::engine::Missions;
 use crate::error::MissionsResult;
 use crate::model::{InboxItem, Lifecycle, Project};
+use crate::shared_files::{keep_recent, Pair, Write, Written};
 use crate::text;
 
 /// The inbox kind of a notice: `watch:<conversation id>`.
@@ -62,8 +63,7 @@ pub struct WatchedTurn {
 #[derive(Debug, Clone)]
 struct Touch {
     title: String,
-    files: BTreeSet<String>,
-    at_ms: i64,
+    files: Written,
 }
 
 /// What the app remembers of a project's conversations between turns. It
@@ -75,9 +75,23 @@ pub(crate) struct WatchState {
     /// Agents' conversations a message from another agent just woke (`peer_lines`).
     pub(crate) peer_woken: HashSet<String>,
     /// What each agent in the project folder wrote lately (`shared_files`).
-    pub(crate) agent_files: HashMap<String, crate::shared_files::Written>,
+    pub(crate) agent_files: HashMap<String, Written>,
     /// Each agent's card warnings: the other agents that wrote the same files.
     pub(crate) shared_files: HashMap<String, Vec<crate::shared_files::SharedWith>>,
+    /// When the warnings were last held against Git (`settle_shared_files`).
+    pub(crate) shared_settled_at_ms: i64,
+}
+
+impl Missions {
+    /// One project's watch. Its lock may be held while Git is asked; the map's never is.
+    pub(crate) fn watch_of(&self, workspace_id: &str) -> std::sync::Arc<std::sync::Mutex<WatchState>> {
+        self.watch.lock().unwrap_or_else(|p| p.into_inner()).entry(workspace_id.to_owned()).or_default().clone()
+    }
+
+    /// The same, when the project has one: a read keeps nothing in memory.
+    pub(crate) fn watch_if_any(&self, workspace_id: &str) -> Option<std::sync::Arc<std::sync::Mutex<WatchState>>> {
+        self.watch.lock().unwrap_or_else(|p| p.into_inner()).get(workspace_id).cloned()
+    }
 }
 
 #[cfg(test)]
@@ -110,7 +124,7 @@ fn named(title: &str, conversation_id: &str) -> String {
     format!("\"{}\" ({})", text::row_title(title), text::link(conversation_id))
 }
 
-fn files_line(files: &[&String]) -> String {
+fn files_line(files: &[String]) -> String {
     let mut shown: Vec<String> = files.iter().take(FILES_SHOWN).map(|f| f.to_string()).collect();
     if files.len() > FILES_SHOWN {
         shown.push(format!("and {} more", files.len() - FILES_SHOWN));
@@ -216,6 +230,7 @@ impl Missions {
     pub fn observe_turn_of_run(&self, workspace_id: &str, run_id: &str, turn: WatchedTurn) -> MissionsResult<bool> {
         if let Some(agent) = self.store.agent_by_conversation(workspace_id, &turn.conversation_id)? {
             if !self.store.turn_of_run(run_id)?.is_some_and(|t| t.agent_id == agent.agent_id) {
+                self.note_direct_turn(workspace_id, run_id, &turn.conversation_id)?;
                 let _ = self.peer_woke(workspace_id, &turn.conversation_id);
                 let _ = self.self_woke(workspace_id, &turn.conversation_id);
                 return Ok(false);
@@ -233,13 +248,20 @@ impl Missions {
                 return Ok(false);
             }
         }
-        self.observe_turn(workspace_id, turn)
+        self.note_direct_turn(workspace_id, run_id, &turn.conversation_id)?;
+        self.observe_settled(workspace_id, Some(run_id), turn)
     }
 
     /// A settled turn of a conversation of the project. Queues a notice for
     /// the Coordinator when it needs the owner; returns whether it did.
     /// Never fails the turn: the caller ignores errors.
     pub fn observe_turn(&self, workspace_id: &str, turn: WatchedTurn) -> MissionsResult<bool> {
+        self.observe_settled(workspace_id, None, turn)
+    }
+
+    /// `run_id`: the settled turn waiting in the store. It is marked read in the
+    /// transaction that writes its notices, so none is lost and none is told twice.
+    fn observe_settled(&self, workspace_id: &str, run_id: Option<&str>, turn: WatchedTurn) -> MissionsResult<bool> {
         let Some(project) = self.store.project(workspace_id)? else { return Ok(false) };
         // A turn in an agent's conversation that the app did not start: the owner wrote there directly.
         if let Some(agent) = self.store.agent_by_conversation(workspace_id, &turn.conversation_id)? {
@@ -259,9 +281,11 @@ impl Missions {
         }
         let now = self.ports.now_ms();
         let conv = turn.conversation_id.as_str();
-        let mut notices = vec![];
-        let mut all = self.watch.lock().unwrap_or_else(|p| p.into_inner());
-        let state = all.entry(workspace_id.to_owned()).or_default();
+        let (mut notices, mut marks) = (vec![], vec![]);
+        let watch = self.watch_of(workspace_id);
+        let mut kept = watch.lock().unwrap_or_else(|p| p.into_inner());
+        let state = &mut *kept;
+        let failed_before = state.failures.get(conv).copied();
         let watched = project.settings.watched_conversations.iter().any(|c| c == conv);
         match &turn.end {
             TurnEnd::Finished => {
@@ -284,23 +308,20 @@ impl Missions {
         if watched && turn.end != TurnEnd::Stopped {
             notices.push((self.watched_section(&project, &turn), crate::model::EventKind::WatchNotice));
         }
-        state.touched.retain(|_, t| now - t.at_ms < WINDOW_MS);
+        state.touched.retain(|_, touch| keep_recent(&mut touch.files, now));
         let mine: BTreeSet<String> = turn.changed_files.iter().map(|f| f.trim().to_owned()).filter(|f| !f.is_empty()).collect();
         if !mine.is_empty() {
             let mut others: Vec<(&String, &Touch)> = state.touched.iter().filter(|(c, _)| c.as_str() != conv).collect();
             others.sort_by(|a, b| a.0.cmp(b.0));
             for (other, touch) in others {
-                let shared: Vec<&String> = mine
-                    .intersection(&touch.files)
-                    .filter(|file| !self.ports.committed_since(&project, file, touch.at_ms))
-                    .collect();
+                let shared = self.clashing(&project, &mine, &touch.files);
                 if shared.is_empty() {
                     continue;
                 }
-                let (a, b) = if conv < other.as_str() { (conv, other.as_str()) } else { (other.as_str(), conv) };
-                let key = hex(&format!("{a}\0{b}\0{}", shared.iter().map(|f| f.as_str()).collect::<Vec<_>>().join("\0")), 32);
-                // n10 A3 (K8.6): said once survives a restart of the app.
-                if !self.store.told_once(workspace_id, &format!("watch\0{key}"))? {
+                let pair = Pair { kind: "watch", ended: conv, ended_run: run_id, other };
+                let clash = self.clash_news(&project, &pair, &shared, &touch.files)?;
+                marks.extend(clash.marks);
+                if !clash.new {
                     continue;
                 }
                 notices.push((format!(
@@ -313,19 +334,36 @@ do not change these files yourself.",
             }
             let entry = state.touched.entry(conv.to_owned()).or_insert_with(|| Touch {
                 title: turn.title.clone(),
-                files: BTreeSet::new(),
-                at_ms: now,
+                files: Written::default(),
             });
             entry.title = turn.title.clone();
-            entry.files.extend(mine);
-            entry.at_ms = now;
+            entry.files.extend(mine.into_iter().map(|file| (file, Write { at_ms: now, run: run_id.map(str::to_owned) })));
         }
-        drop(all);
-        for (section, event) in &notices {
-            let body = notice(&turn.title, conv, section.clone(), now);
-            self.store.push_event(workspace_id, &format!("{KIND_PREFIX}{conv}"), &body, *event)?;
+        if notices.is_empty() && marks.is_empty() {
+            return Ok(false);
         }
-        Ok(!notices.is_empty())
+        let (ws, run, kind) = (workspace_id.to_owned(), run_id.map(str::to_owned), format!("{KIND_PREFIX}{conv}"));
+        let rows: Vec<_> = notices.into_iter().map(|(section, event)| (notice(&turn.title, conv, section, now), event)).collect();
+        let told = self.store.transaction(move |c, at| {
+            for (key, value) in &marks {
+                crate::store::set_told_in(c, &ws, key, value, at)?;
+            }
+            for (body, event) in &rows {
+                crate::store::insert_event_row(c, &ws, crate::model::COORDINATOR, &kind, body, Some(*event), at)?;
+            }
+            if let Some(run) = &run {
+                crate::wake_batches::settled_delivered_in(c, run, at)?;
+            }
+            Ok(!rows.is_empty())
+        });
+        if told.is_err() {
+            // The turn is read again: its failure counts once.
+            match failed_before {
+                Some(count) => state.failures.insert(conv.to_owned(), count),
+                None => state.failures.remove(conv),
+            };
+        }
+        told
     }
 
     fn watched_section(&self, project: &Project, turn: &WatchedTurn) -> String {
@@ -346,8 +384,8 @@ do not change these files yourself.",
         out
     }
 
-    /// The events a wake may take now: notices that got old are set aside,
-    /// and notices wait while the owner has `UNREAD_MAX` replies unanswered.
+    /// Requested results wait for the owner. Time-sensitive notices expire.
+    /// Both wait while the owner has `UNREAD_MAX` replies unanswered.
     /// The agents' own events are never held.
     pub(crate) fn watch_gate(&self, project: &Project, pending: Vec<InboxItem>) -> MissionsResult<Vec<InboxItem>> {
         // n10 E1: what may wake the coordinator and in which order is
@@ -358,7 +396,19 @@ do not change these files yourself.",
         let now = self.ports.now_ms();
         let (stale, pending): (Vec<InboxItem>, Vec<InboxItem>) = pending
             .into_iter()
-            .partition(|i| is_notice(i) && parsed(i)["atMs"].as_i64().is_none_or(|at| now - at >= WINDOW_MS));
+            .partition(|i| {
+                if !is_notice(i) {
+                    return false;
+                }
+                let body = parsed(i);
+                let Some(at) = body["atMs"].as_i64() else { return true };
+                let requested = i.event == Some(crate::model::EventKind::WatchNotice)
+                    && i.kind.strip_prefix(KIND_PREFIX).is_some_and(|id| {
+                        body["conversationId"].as_str() == Some(id)
+                            && project.settings.watched_conversations.iter().any(|c| c == id)
+                    });
+                !requested && now.saturating_sub(at) >= WINDOW_MS
+            });
         if !stale.is_empty() {
             self.store.mark_delivered(stale.iter().map(|i| i.id).collect(), Some(STALE.into()))?;
         }

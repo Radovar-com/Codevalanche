@@ -41,6 +41,14 @@ function markdownFenceFor(text: string): string {
   return "`".repeat(Math.max(3, longestRun + 1))
 }
 
+/** Drops the blank lines around a selection; the first line keeps its indentation, which YAML and Python read. */
+function withoutBlankEdgeLines(text: string): string {
+  const lines = text.split("\n")
+  const first = lines.findIndex((line) => line.trim())
+  const last = lines.findLastIndex((line) => line.trim())
+  return first < 0 ? "" : lines.slice(first, last + 1).join("\n")
+}
+
 export function buildCodevalancheDesktopPtyChatSelection(input: {
   sessionId: string
   title: string
@@ -51,13 +59,12 @@ export function buildCodevalancheDesktopPtyChatSelection(input: {
   const sessionId = safeMetadata(input.sessionId, "")
   if (!sessionId) return null
 
-  const normalized = Array.from(input.selectedText.replace(/\r\n?/g, "\n"))
+  const normalized = withoutBlankEdgeLines(Array.from(input.selectedText.replace(/\r\n?/g, "\n"))
     .filter((character) => {
       const code = character.charCodeAt(0)
       return code === 9 || code === 10 || (code >= 32 && code !== 127)
     })
-    .join("")
-    .trim()
+    .join(""))
   if (!normalized) return null
 
   const redacted = redactCodevalancheDesktopTerminalText(normalized)

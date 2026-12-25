@@ -30,6 +30,7 @@ mod identity;
 mod migration;
 #[path = "registry_manifest_source.rs"]
 mod manifest_source;
+mod moved;
 #[path = "registry_services.rs"]
 mod services;
 #[path = "registry_validation.rs"]
@@ -117,7 +118,7 @@ pub(crate) fn metadata_file(root: &Path, name: &str, write: bool) -> ProjectsRes
 fn conversation_list_file_stamp(root: &Path, name: &str) -> ProjectsResult<String> {
     let path = metadata_file(root, name, false)?;
     match fs::File::open(path) {
-        Ok(file) => crate::git::file_signature_parts(&file)
+        Ok(file) => crate::file_identity::file_signature_parts(&file)
             .map(|parts| format!("{parts:?}"))
             .ok_or_else(|| error(503, "conversation_list_identity_unavailable", "Conversation list identity is unavailable.")),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok("absent".into()),
@@ -328,12 +329,13 @@ pub fn create_with_identity_source(ctx: &ProjectsContext, body: &Value, source: 
 /// Archive deletion requires removal while retaining the canonical deletion authority;
 /// the deleted projects' chat lists and a deletion under way are read from it (DRUM-ZI-28n).
 pub use deletion::{deleted_project_chats, forget_deleted_project, is_being_deleted, refuse_while_deleted, remember_project_chats, requested_deletions};
+fn lock_unavailable() -> ProjectsError { error(500, "registry_lock_unavailable", "Workspace registry is unavailable.") }
 /// Bug 10: Remove project made durable before its deletion runs (see `deletion::request_deletion`).
 pub fn request_deletion(ctx: &ProjectsContext, id: &str) -> ProjectsResult<Value> {
-    deletion::request_deletion(ctx, id, crate::answer_steps::lock_timed(&REGISTRY_LOCK, "registry_lock").map_err(|_| error(500, "registry_lock_unavailable", "Workspace registry is unavailable."))?)
+    deletion::request_deletion(ctx, id, crate::answer_steps::lock_timed(&REGISTRY_LOCK, "registry_lock").map_err(|_| lock_unavailable())?)
 }
 pub fn delete_removed_with_services(ctx: &ProjectsContext, id: &str, automation: &dyn ProjectAutomationService, lifecycle: &dyn ProjectLifecycleService) -> ProjectsResult<Value> {
-    let registry = REGISTRY_LOCK.lock().map_err(|_| error(500, "registry_lock_unavailable", "Workspace registry is unavailable."))?;
+    let registry = deletion::lock_after_copies(id)?;
     deletion::delete_removed(ctx, id, automation, lifecycle, registry)
 }
 /// Returns the metadata STORAGE ROOT, without `.creator`. Metadata files are under `<result>/.creator/`.
@@ -841,8 +843,7 @@ pub fn handle_with_root_guard_and_creation_status(
             }
             Some(row)
         }).collect();
-        let mut answer = json!({"ok":true});
-        answer["workspaces"] = Value::Array(workspaces);
+        let mut answer = moved::list_answer(ctx, workspaces)?;
         // The Studio already read the registry. Reuse its full selected
         // manifest and the ordinary model preference reader. The bootstrap
         // gets its files separately and never used the manifest GET's tree.
@@ -865,6 +866,7 @@ pub fn handle_with_root_guard_and_creation_status(
         }
         return Ok(answer);
     }
+    deletion::wait_for_copies(workspace_id.filter(|_| method == "DELETE"));
     let guard = crate::answer_steps::lock_timed(&REGISTRY_LOCK, "registry_lock").map_err(|_| {
         error(
             500,
@@ -876,9 +878,7 @@ pub fn handle_with_root_guard_and_creation_status(
         return deletion::delete(ctx, id, automation, lifecycle, guard);
     }
     let _guard = guard;
-    if let Some(id) = workspace_id {
-        deletion::refuse_while_deleted(ctx, id)?;
-    }
+    workspace_id.map_or(Ok(()), |id| deletion::refuse_while_deleted(ctx, id))?;
     match (method, workspace_id) {
         ("POST", None) => {
             let mut laps = crate::answer_steps::Laps::start();

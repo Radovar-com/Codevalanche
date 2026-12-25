@@ -169,6 +169,21 @@ fn idle_resume_and_old_inbox_are_not_authority_after_restore() {
 }
 
 #[test]
+fn a_tool_requests_words_held_by_a_restore_do_not_count_as_told() {
+    let dir = tempfile::tempdir().unwrap();
+    let (engine, host) = setup(&dir);
+    start(&engine, "before", 1);
+    let a = engine.store.agents(WS).unwrap().remove(0);
+    engine.message_agent_identified(WS, &a.agent_id, "Then the docs.", false, Some("call")).unwrap();
+    engine.store.database().backup_now().unwrap();
+    drop(engine);
+    damage(&dir);
+    let (engine, _) = reopen(&dir, &host);
+    assert!(engine.store.pending_inbox(WS, &a.agent_id).unwrap().is_empty());
+    assert!(engine.store.delivered_to(WS, &a.agent_id).unwrap().is_empty());
+}
+
+#[test]
 fn normal_open_keeps_queued_work_and_revision() {
     let dir = tempfile::tempdir().unwrap();
     let (engine, host) = setup(&dir);

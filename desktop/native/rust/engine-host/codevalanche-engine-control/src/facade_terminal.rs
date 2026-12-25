@@ -163,7 +163,7 @@ impl Policy {
         // An empty pin (a Linux build without its Codex pin) never qualifies.
         let codex_sha = header("X-Codevalanche-Codex-Sha256").filter(|sha| !sha.is_empty());
         let replay_qualified = header("X-Codevalanche-Terminal-Contract") == Some("v1")
-            && ((header("X-Codevalanche-Codex-Version") == Some("0.156.1")
+            && ((header("X-Codevalanche-Codex-Version") == Some(codevalanche_engine_control::windows_packs::CODEX_VERSION)
                 && codex_sha == Some(CODEX_SHA))
                 || REPLAYED_CODEX_BINARIES.iter().any(|(version, sha)|
                 header("X-Codevalanche-Codex-Version") == Some(*version)

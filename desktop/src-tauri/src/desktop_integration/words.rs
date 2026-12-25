@@ -1,4 +1,4 @@
-//! The tray's words, in the Studio's seventeen languages.
+//! The tray's words, in the Studio's eighteen languages.
 //!
 //! The tray menu is native: it has no page and no `Accept-Language`, so it
 //! reads the operating system's preferred UI languages, the same way the
@@ -9,7 +9,7 @@
 //! Latin names inside Arabic are isolated (U+2066 … U+2069), the way the
 //! Studio's Arabic bundle does it.
 
-use crate::proxy::stopped_page::PageLanguage;
+use crate::proxy::stopped_page::{in_language, PageLanguage};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TrayWords {
@@ -72,14 +72,14 @@ const PORTUGUESE_BRAZIL: TrayWords = TrayWords {
 };
 const RUSSIAN: TrayWords = TrayWords {
     open: "Открыть Codevalanche",
-    new_conversation: "Новый диалог",
+    new_conversation: "Новая беседа",
     quick_ask: "Быстрый вопрос",
     quit: "Выйти из Codevalanche",
     working: "Агент работает",
 };
 const TURKISH: TrayWords = TrayWords {
     open: "Codevalanche'ı aç",
-    new_conversation: "Yeni konuşma",
+    new_conversation: "Yeni sohbet",
     quick_ask: "Hızlı soru",
     quit: "Codevalanche'tan çık",
     working: "Ajan çalışıyor",
@@ -101,9 +101,16 @@ const VIETNAMESE: TrayWords = TrayWords {
 const HINDI: TrayWords = TrayWords {
     open: "Codevalanche खोलें",
     new_conversation: "नई बातचीत",
-    quick_ask: "त्वरित प्रश्न",
+    quick_ask: "क्विक आस्क",
     quit: "Codevalanche से बाहर निकलें",
     working: "एजेंट काम कर रहा है",
+};
+const TAMIL: TrayWords = TrayWords {
+    open: "Codevalanche-ஐத் திறக்கவும்",
+    new_conversation: "புதிய உரையாடல்",
+    quick_ask: "விரைவுக் கேள்வி",
+    quit: "Codevalanche-இலிருந்து வெளியேறவும்",
+    working: "ஏஜென்ட் வேலை செய்கிறது",
 };
 const JAPANESE: TrayWords = TrayWords {
     open: "Codevalanche を開く",
@@ -142,25 +149,7 @@ const ARABIC: TrayWords = TrayWords {
 };
 
 pub(crate) fn tray_words(language: PageLanguage) -> &'static TrayWords {
-    match language {
-        PageLanguage::English => &ENGLISH,
-        PageLanguage::Romanian => &ROMANIAN,
-        PageLanguage::German => &GERMAN,
-        PageLanguage::Spanish => &SPANISH,
-        PageLanguage::French => &FRENCH,
-        PageLanguage::Italian => &ITALIAN,
-        PageLanguage::PortugueseBrazil => &PORTUGUESE_BRAZIL,
-        PageLanguage::Russian => &RUSSIAN,
-        PageLanguage::Turkish => &TURKISH,
-        PageLanguage::Indonesian => &INDONESIAN,
-        PageLanguage::Vietnamese => &VIETNAMESE,
-        PageLanguage::Hindi => &HINDI,
-        PageLanguage::Japanese => &JAPANESE,
-        PageLanguage::Korean => &KOREAN,
-        PageLanguage::ChineseSimplified => &CHINESE_SIMPLIFIED,
-        PageLanguage::ChineseTraditional => &CHINESE_TRADITIONAL,
-        PageLanguage::Arabic => &ARABIC,
-    }
+    in_language!(language)
 }
 
 /// The words for whoever is at this machine.
@@ -172,29 +161,9 @@ pub fn system_tray_words() -> &'static TrayWords {
 mod tests {
     use super::*;
 
-    const ALL: [PageLanguage; 17] = [
-        PageLanguage::English,
-        PageLanguage::Romanian,
-        PageLanguage::German,
-        PageLanguage::Spanish,
-        PageLanguage::French,
-        PageLanguage::Italian,
-        PageLanguage::PortugueseBrazil,
-        PageLanguage::Russian,
-        PageLanguage::Turkish,
-        PageLanguage::Indonesian,
-        PageLanguage::Vietnamese,
-        PageLanguage::Hindi,
-        PageLanguage::Japanese,
-        PageLanguage::Korean,
-        PageLanguage::ChineseSimplified,
-        PageLanguage::ChineseTraditional,
-        PageLanguage::Arabic,
-    ];
-
     #[test]
     fn every_language_has_every_word_and_only_english_is_english() {
-        for language in ALL {
+        for language in PageLanguage::ALL {
             let words = tray_words(language);
             for word in [words.open, words.new_conversation, words.quick_ask, words.quit, words.working] {
                 assert!(!word.trim().is_empty(), "{language:?}");
@@ -210,7 +179,7 @@ mod tests {
 
     #[test]
     fn the_product_name_survives_translation() {
-        for language in ALL {
+        for language in PageLanguage::ALL {
             assert!(tray_words(language).open.contains("Codevalanche"), "{language:?}");
             assert!(tray_words(language).quit.contains("Codevalanche"), "{language:?}");
         }

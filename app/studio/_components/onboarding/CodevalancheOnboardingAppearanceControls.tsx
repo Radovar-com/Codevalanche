@@ -11,7 +11,7 @@ import {
 import { cn } from "@/lib/utils"
 import {
   findCodevalancheAppearanceControlRow,
-  listCodevalancheAppearanceColorPresets,
+  listCodevalancheOnboardingAccents,
   listCodevalancheAppearanceControlRows,
 } from "@/app/studio/_components/codevalancheAppearanceSettingsModel.ts"
 import { AppearanceModeControl } from "@/app/studio/settings/_components/CodevalancheAppearanceSettingsPanel"
@@ -33,7 +33,7 @@ export function CodevalancheOnboardingAppearanceControls() {
     label: studioT("studio.onboarding.appearance.modeLabel"),
   }
   const accent = resolveCodevalancheThemePack(state, variant).seeds.accent
-  const presets = listCodevalancheAppearanceColorPresets("accent", variant)
+  const presets = listCodevalancheOnboardingAccents(state.codeThemeIds[variant], variant)
   return (
     <div data-testid="codevalanche-onboarding-appearance" className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">

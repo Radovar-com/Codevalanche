@@ -1,9 +1,10 @@
-import { readFileSync, writeFileSync } from "node:fs"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createHash } from "node:crypto"
 import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import { checkActivityContextTypes } from "./generate-activity-context-types.mjs"
 import { checkImportSourceTypes } from "./generate-import-source-types.mjs"
+import { renderAgentActions } from "./render-agent-actions.mjs"
 
 const root = new URL("../../", import.meta.url)
 const engine = "desktop/native/rust/codevalanche-agent-runtime/src/"
@@ -43,10 +44,34 @@ if (!projectionMetadata.test(originalSource)) throw new Error(`OPRIT ${source}: 
 const runStatuses = readRustStatusEnum("RunStatus")
 // P04: the statuses a Studio row draws come from the engine's `StudioStatus`, not a hand-kept list.
 const projectionStatuses = readRustStatusEnum("StudioStatus")
-const generatedSource = originalSource
+let generatedSource = originalSource
   .replace(statusMetadata, `  "runStatuses": ${JSON.stringify(runStatuses)},`)
   .replace(projectionMetadata, `  "projectionStatuses": ${JSON.stringify(projectionStatuses)},`)
+// Keep the wire projection free of local validation and scheduling policy.
+// Replace only a changed operation, preserving unrelated formatting and the route order.
+const actionDocument = json("contracts/agent-actions.json")
+const actionModule = renderAgentActions(actionDocument)
+const projection = JSON.parse(generatedSource)
+const actionIds = Object.keys(actionDocument.operations)
+for (const id of actionIds) {
+  const wire = { ...actionDocument.operations[id] }
+  delete wire.policy
+  if (isDeepStrictEqual(projection.operations[id], wire)) continue
+  const marker = '\n    "' + id + '": {'
+  const start = generatedSource.indexOf(marker)
+  const end = generatedSource.indexOf("\n    }", start + marker.length)
+  if (start < 0 || end < 0 || start !== generatedSource.lastIndexOf(marker)) {
+    throw new Error("Cannot locate unique message operation " + id)
+  }
+  const block = JSON.stringify(wire, null, 2).replaceAll("\n", "\n    ")
+  generatedSource = generatedSource.slice(0, start) + '\n    "' + id + '": ' + block + generatedSource.slice(end + 6)
+}
 const contract = JSON.parse(generatedSource)
+for (const id of actionIds) {
+  const wire = { ...actionDocument.operations[id] }
+  delete wire.policy
+  if (!isDeepStrictEqual(contract.operations[id], wire)) throw new Error("Incomplete projection of " + id)
+}
 const operations = Object.entries(contract.operations)
 const { revision } = contract
 if (!Number.isSafeInteger(revision) || revision < 1 || revision > 0xffffffff) {
@@ -175,11 +200,13 @@ function responseTypesModule() {
     generatedHeader,
     'import type { CodevalancheAgentNativeTerminalOutcome, CodevalancheAgentRunStatus } from "../generated/contracts/agent-message/index.ts"',
     'import type { CodevalancheAgentApiResponse } from "./codevalancheAgentApiResponse.ts"',
+    'import type { AgentActionResponses } from "../generated/contracts/agent-actions/index.ts"',
     "",
     "export type AgentMessageResponses = {",
   ]
   for (const [id, { response }] of operations) {
-    if (response) lines.push(`  "${id}": ${response.base ? tsType(response.base) + " & " : ""}${tsType(response)}`)
+    if (actionIds.includes(id)) lines.push(`  "${id}": AgentActionResponses["${id}"]`)
+    else if (response) lines.push(`  "${id}": ${response.base ? tsType(response.base) + " & " : ""}${tsType(response)}`)
   }
   lines.push("}", "", "export type AgentMessageSendFrames = {")
   const start = contract.operations["runs.start"]
@@ -234,6 +261,7 @@ const generatedBindings = bindings.replace(marker, routeLines.join("\n"))
   .replace(/pub const MESSAGE_CONTRACT_REVISION: u32 = \d+;/, `pub const MESSAGE_CONTRACT_REVISION: u32 = ${revision};`)
 
 const artifacts = [
+  ["lib/generated/contracts/agent-actions/index.ts", actionModule],
   [out + "index.ts", typesModule()],
   [responsesFile, responseTypesModule()],
 ]
@@ -288,5 +316,9 @@ if (check) {
   for (const [file, value] of [[source, generatedSource], [schemasFile, format(schemas)], [catalogFile, format(catalog)], [bindingsFile, generatedBindings]]) {
     if (read(file) !== value) writeFileSync(fileURLToPath(new URL(file, root)), value)
   }
-  for (const [file, value] of outputs) writeFileSync(fileURLToPath(new URL(file, root)), value)
+  for (const [file, value] of outputs) {
+    const url = new URL(file, root)
+    mkdirSync(new URL(".", url), { recursive: true })
+    writeFileSync(fileURLToPath(url), value)
+  }
 }

@@ -189,7 +189,7 @@ function ModelRows({ entry, draft, loadedTag, thinkingAvailable, onDraftChange, 
   const thinking = draft.thinking === undefined ? (entry.thinking ?? null) : draft.thinking
   const thinkingSupport = loadedTag === entry.tag ? thinkingAvailable : null
   const samplingCustom = values.sampling !== null || draft.samplingOpen === true
-  const contextHint = entry.agentContextWarning
+  const contextHint = (entry.agentContextWarning ? settingsT("settings.localModels.runtime.contextSmallForAgents") : null)
     ?? (planned ? settingsT("settings.localModels.runtime.contextFitsHint", { tokens: formatCodevalancheCount(planned) }) : null)
 
   return <>

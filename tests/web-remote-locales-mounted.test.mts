@@ -12,15 +12,15 @@ import { loadCodevalancheLocaleBundle } from '../lib/localization/codevalancheLo
 import { createCodevalancheTranslator } from '../lib/localization/codevalancheLocaleMessages.ts'
 import { createWebRemoteTranslator, WEB_REMOTE_LOCALES, type WebRemoteLocale } from '../web-remote/localization.ts'
 
-const localeFiles = { ar: 'ar', de: 'de', en: 'en', es: 'es', fr: 'fr', hi: 'hi', id: 'id', it: 'it', ja: 'ja', ko: 'ko', 'pt-BR': 'ptBR', ro: 'ro', ru: 'ru', tr: 'tr', vi: 'vi', 'zh-Hans': 'zhHans', 'zh-Hant': 'zhHant' }
+const localeFiles = { ar: 'ar', de: 'de', en: 'en', es: 'es', fr: 'fr', hi: 'hi', id: 'id', it: 'it', ja: 'ja', ko: 'ko', 'pt-BR': 'ptBR', ro: 'ro', ru: 'ru', ta: 'ta', tr: 'tr', vi: 'vi', 'zh-Hans': 'zhHans', 'zh-Hant': 'zhHant' }
 const screens = ['signin', 'mfa', 'pairing', 'matching', 'waiting', 'home', 'conversation', 'offline', 'error', 'settingsOff', 'settingsApproved', 'prompt'] as const
 type Screen = typeof screens[number]
 const extraScreens = ['settingsOff', 'settingsApproved', 'prompt', 'error'] as const
 const expectedKeys = { mfa: 'webRemote.mfaHelp', pairing: 'webRemote.codeHelp', matching: 'webRemote.compareHelp', waiting: 'webRemote.waitingHelp', home: 'webRemote.conversations', offline: 'webRemote.offlineHelp', error: 'webRemote.rateLimited', settingsOff: 'webRemote.offHelp', settingsApproved: 'webRemote.approvedBrowsers', prompt: 'webRemote.newBrowser' } as const
 const literalAgentMessage = '<img src=x onerror="window.__agentExecuted=true"> **PC agent output** [link](javascript:alert(1))'
 
-test('all 17 static bundles contain the complete 72-key inventory and preserve every placeholder', async () => {
-  assert.equal(WEB_REMOTE_LOCALES.length, 17)
+test('all 18 static bundles contain the complete 72-key inventory and preserve every placeholder', async () => {
+  assert.equal(WEB_REMOTE_LOCALES.length, 18)
   assert.equal(CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS.length, 72)
   for (const key of ["webRemote.stop", "webRemote.stopRequested", "webRemote.runUnknown"] as const) assert.ok(CODEVALANCHE_STUDIO_WEB_REMOTE_LOCALE_KEYS.includes(key))
   assert.deepEqual([...WEB_REMOTE_LOCALES].sort(), Object.keys(localeFiles).sort())
@@ -168,7 +168,7 @@ test('Web Remote keeps Send available after typing a reply', async t => {
   assert.deepEqual(errors, [])
 })
 
-test('actual shared EXE views fit all 17 locales at 390 and 1440 with real localization and native control geometry', { timeout: 600_000 }, async t => {
+test('actual shared EXE views fit all 18 locales at 390 and 1440 with real localization and native control geometry', { timeout: 600_000 }, async t => {
   const disk = statfsSync(process.cwd()), availableBytes = disk.bavail * disk.bsize
   assert.ok(availableBytes >= 15 * 1024 ** 3, 'Mandate disk floor is 15 GiB')
   const shared = await compileSharedCssLikeWebRemoteBuild()

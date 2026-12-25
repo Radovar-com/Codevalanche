@@ -2,7 +2,7 @@
 //! before it touches the filesystem — there is no operation in this file that reaches
 //! `std::fs` with a caller-supplied string.
 
-use codevalanche_fs_journal::{
+use codevalanche_fs_atomic::{
     atomic::{AtomicWrite, AtomicWriteOptions},
     FsError, FsErrorCode, FsLimits,
 };
@@ -287,7 +287,7 @@ impl ContainedFs {
         verify_contained(self.grant.root(), directory)?;
         let mut removed = 0usize;
         for name in entries {
-            if !codevalanche_fs_journal::sweep::is_abandoned_contained_stage(&name) {
+            if !codevalanche_fs_atomic::sweep::is_abandoned_contained_stage(&name) {
                 continue;
             }
             let mut components = directory.to_vec();

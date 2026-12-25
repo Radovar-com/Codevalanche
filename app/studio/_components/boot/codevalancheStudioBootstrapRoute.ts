@@ -34,3 +34,11 @@ export function canCodevalancheStudioUseMountedConversationRoute(input: MountedR
   if (!conversationId || conversationId === DRAFT_WORKSPACE_CONVERSATION_ID) return false
   return input.selected.conversationSummaries.some((conversation) => conversation.id === conversationId && !conversation.archived)
 }
+
+/** New task of the mounted project needs no answer to be shown, unless the link names a start of its own. */
+export function canCodevalancheStudioShowNewTaskUnread(input: Pick<MountedRouteInput, "search" | "selected">): boolean {
+  const requested = new URLSearchParams(input.search)
+  return Boolean(input.selected) && requested.get("workspaceId")?.trim() === input.selected?.workspace.id
+    && requested.get("conversationId") === DRAFT_WORKSPACE_CONVERSATION_ID
+    && !["project", "spec", "path"].some((key) => requested.has(key))
+}

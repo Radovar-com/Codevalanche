@@ -30,6 +30,8 @@ import type { Blockquote, Heading, Html, Nodes, Paragraph, Parent, PhrasingConte
 export type CodevalancheAssistantStructureOptions = {
   /** Prepended to every heading id; unique to the message. */
   readonly anchorPrefix?: string
+  /** Original text when the math pass supplied a length-preserving mask. */
+  readonly literalSource?: string | null
 }
 
 export const CODEVALANCHE_ASSISTANT_ALERT_TYPES = ["note", "tip", "important", "warning", "caution"] as const
@@ -50,18 +52,40 @@ export function slugifyCodevalancheAssistantHeading(text: string): string {
 
 export function remarkCodevalancheAssistantStructure(this: { parse?: (value: string) => unknown } | undefined, options: CodevalancheAssistantStructureOptions = {}) {
   const parseMarkdown = this && typeof this.parse === "function" ? this.parse.bind(this) : null
-  const parse: Parse | null = parseMarkdown ? (markdown) => stripPositions(parseMarkdown(markdown) as Root) : null
-  return (tree: Root) => {
-    const slugs = new Map<string, number>()
-    walk(tree, { parse, prefix: options.anchorPrefix ?? "", slugs })
+  const parse: Parse | null = parseMarkdown ? (markdown) => parseMarkdown(markdown) as Root : null
+  return (tree: Root, file?: { value: unknown }) => {
+    const source = String(file?.value ?? "")
+    const context: WalkContext = {
+      parse, prefix: options.anchorPrefix ?? "", slugs: new Map(), source,
+      definitions: [], references: new Set(),
+    }
+    if (!walk(tree, context, 0)) {
+      // Keep plain text before later recursive passes have to visit the same depth.
+      tree.children = [{ type: "paragraph", children: [{ type: "text", value: options.literalSource ?? source }] }]
+    } else {
+      for (const parent of context.definitions) showUnusedDefinitions(parent, context.references)
+    }
     return tree
   }
 }
 
-type WalkContext = { parse: Parse | null; prefix: string; slugs: Map<string, number> }
+type WalkContext = {
+  parse: Parse | null
+  prefix: string
+  slugs: Map<string, number>
+  source: string
+  definitions: Parent[]
+  references: Set<string>
+}
 
-function walk(node: Nodes, context: WalkContext): void {
-  if (!("children" in node)) return
+const MAX_MARKDOWN_DEPTH = 128
+
+function walk(node: Nodes, context: WalkContext, depth: number): boolean {
+  if (depth >= MAX_MARKDOWN_DEPTH) return false
+  if (node.type === "linkReference" || node.type === "imageReference") context.references.add("link:" + node.identifier)
+  if (node.type === "footnoteReference") context.references.add("note:" + node.identifier)
+  if (!("children" in node)) return true
+  if (node.type === "table") repairTableRows(node, context)
   const parent = node as Parent
   if (parent.children.some((child) => child.type === "html")) {
     if (FLOW_PARENTS.has(parent.type) || isDetails(parent)) transformFlowHtml(parent, context)
@@ -69,11 +93,87 @@ function walk(node: Nodes, context: WalkContext): void {
   }
   if (parent.children.some((child) => child.type === "blockquote")) splitAlerts(parent)
   if (parent.type === "heading") anchorHeading(parent as Heading, context)
-  for (const child of parent.children) walk(child as Nodes, context)
+  let hasDefinitions = false
+  for (const child of parent.children) {
+    if (child.type === "definition" || child.type === "footnoteDefinition") hasDefinitions = true
+    if (!walk(child as Nodes, context, depth + 1)) return false
+  }
+  if (hasDefinitions) context.definitions.push(parent)
+  return true
+}
+
+// References can precede or follow a definition. Keep used nodes for remark-rehype.
+function showUnusedDefinitions(parent: Parent, references: Set<string>): void {
+  const blocks = parent.children as RootContent[]
+  for (let index = blocks.length - 1; index >= 0; index--) {
+    const node = blocks[index]!
+    if (node.type === "definition" && !references.has("link:" + node.identifier)) {
+      const label = node.label ?? node.identifier
+      const children: PhrasingContent[] = [{ type: "text", value: "[" + label + "]: " }]
+      const address: Text = { type: "text", value: node.url }
+      children.push(/^https?:\/\//iu.test(node.url) ? { type: "link", url: node.url, children: [address] } : address)
+      if (node.title) children.push({ type: "text", value: ' "' + node.title + '"' })
+      blocks[index] = { type: "paragraph", children }
+    } else if (node.type === "footnoteDefinition" && !references.has("note:" + node.identifier)) {
+      const label: Text = { type: "text", value: "[^" + (node.label ?? node.identifier) + "]: " }
+      if (node.children[0]?.type === "paragraph") node.children[0].children.unshift(label)
+      else node.children.unshift({ type: "paragraph", children: [label] })
+      blocks.splice(index, 1, ...node.children)
+    }
+  }
 }
 
 function isDetails(node: Parent): boolean {
   return node.type === "blockquote" && node.data?.hName === "details"
+}
+
+// GFM splits on an unescaped pipe even in an inline code span. Only a
+// surplus row needs a second look. Ask the same parser where the spans are
+// outside table grammar, then use GFM's own escaped-pipe handling.
+function repairTableRows(table: Extract<Nodes, { type: "table" }>, context: WalkContext): void {
+  const width = table.children[0]?.children.length
+  if (!width) return
+  for (const row of table.children) {
+    if (row.children.length <= width) continue
+    const start = row.position?.start.offset
+    const end = row.position?.end.offset
+    if (context.parse && start !== undefined && end !== undefined) {
+      const raw = context.source.slice(start, end)
+      if (raw.includes("`")) {
+        const input = "x " + raw
+        const work: Nodes[] = [context.parse(input)]
+        const chars = input.split("")
+        let changed = false
+        while (work.length) {
+          const node = work.pop()!
+          if ("children" in node) for (const child of node.children) work.push(child)
+          if (node.type !== "inlineCode" || !node.position) continue
+          for (let i = node.position.start.offset!; i < node.position.end.offset!; i++) {
+            if (input[i] !== "|") continue
+            let escapes = 0
+            while (input[i - 1 - escapes] === "\\") escapes++
+            if (escapes % 2 === 0) {
+              chars[i] = "\\|"
+              changed = true
+            }
+          }
+        }
+        if (changed) {
+          const header = "| x ".repeat(width) + "|\n" + "| --- ".repeat(width) + "|\n"
+          const parsed = context.parse(header + chars.slice(2).join("")).children[0]
+          const repaired = parsed?.type === "table" ? parsed.children[1] : undefined
+          if (repaired && repaired.children.length >= width && repaired.children.length < row.children.length) {
+            row.children = stripPositions(repaired).children
+          }
+        }
+      }
+    }
+    // Never let the HTML conversion silently discard a trailing value.
+    const last = row.children[width - 1]!
+    for (const extra of row.children.splice(width)) {
+      last.children.push({ type: "text", value: " | " }, ...extra.children)
+    }
+  }
 }
 
 function stripPositions<T extends Nodes>(node: T): T {
@@ -205,28 +305,17 @@ function rawPhrasing(text: string): PhrasingContent[] {
 function parseBlocks(text: string, context: WalkContext): RootContent[] {
   if (!text.trim()) return []
   if (!context.parse) return [{ type: "paragraph", children: rawPhrasing(text.trim()) }]
-  const parsed = context.parse(text.trim()).children
+  const parsed = stripPositions(context.parse(text.trim())).children
   // A text piece that is itself only inline tags parses back to raw HTML:
   // draw it as a paragraph rather than handing the same block back.
   return parsed.map((node): RootContent => (node.type === "html" ? { type: "paragraph", children: rawPhrasing(node.value) } : node))
 }
 
-function parsePhrasing(text: string, context: WalkContext): PhrasingContent[] {
-  const blocks = parseBlocks(text, context)
-  const children: PhrasingContent[] = []
-  for (const block of blocks) {
-    if (children.length) children.push({ type: "text", value: " " })
-    if (block.type === "paragraph" || block.type === "heading") children.push(...block.children)
-    else if ("value" in block && typeof block.value === "string") children.push({ type: "text", value: block.value })
-  }
-  return children
-}
+type DetailsFrame = { summary: PhrasingContent[] | null; children: RootContent[] }
 
-type DetailsFrame = { summary: string | null; children: RootContent[] }
-
-function makeDetails(frame: DetailsFrame, context: WalkContext): Blockquote {
-  const summary: Paragraph[] = frame.summary !== null && frame.summary.trim()
-    ? [{ type: "paragraph", data: { hName: "summary", hProperties: {} }, children: parsePhrasing(frame.summary, context) }]
+function makeDetails(frame: DetailsFrame): Blockquote {
+  const summary: Paragraph[] = frame.summary?.length
+    ? [{ type: "paragraph", data: { hName: "summary", hProperties: {} }, children: frame.summary }]
     : []
   return { type: "blockquote", data: { hName: "details", hProperties: {} }, children: [...summary, ...(frame.children as Blockquote["children"])] }
 }
@@ -234,50 +323,66 @@ function makeDetails(frame: DetailsFrame, context: WalkContext): Blockquote {
 function transformFlowHtml(parent: Parent, context: WalkContext): void {
   const root: RootContent[] = []
   const stack: DetailsFrame[] = []
-  let summaryText: string | null = null
+  let pending: RootContent[] | null = null
   const target = () => (stack.length ? stack[stack.length - 1]!.children : root)
-  const literal = (raw: string) => target().push({ type: "html", value: raw } satisfies Html)
+  const literal = (raw: string) => (pending ?? target()).push({ type: "html", value: raw } satisfies Html)
+  const finishTitle = (closed: boolean) => {
+    if (!pending) return
+    const frame = stack[stack.length - 1]!
+    const title: PhrasingContent[] = []
+    // In a stopped or malformed summary only the leading paragraph is a title.
+    // Lists, code, tables and everything after them belong to the body.
+    let index = 0
+    for (const block of pending) {
+      if (block.type !== "paragraph" && block.type !== "heading") break
+      if (title.length) title.push({ type: "text", value: " " })
+      title.push(...block.children)
+      index++
+      if (!closed) break
+    }
+    frame.summary = title
+    frame.children.push(...pending.slice(index))
+    pending = null
+  }
   for (const child of parent.children as RootContent[]) {
     const pieces = child.type === "html" ? readFlowHtml(child.value) : null
     if (!pieces) {
-      if (summaryText !== null) summaryText += child.type === "html" ? child.value : ""
-      else target().push(child)
+      const destination = pending ?? target()
+      destination.push(child)
       continue
     }
     for (const piece of pieces) {
       if (piece.kind === "text") {
-        if (summaryText !== null) summaryText += piece.text
-        else target().push(...parseBlocks(piece.text, context))
+        const destination = pending ?? target()
+        destination.push(...parseBlocks(piece.text, context))
       } else if (piece.kind === "open") {
+        finishTitle(false)
         stack.push({ summary: null, children: [] })
       } else if (piece.kind === "close") {
-        if (summaryText !== null && stack.length) {
-          stack[stack.length - 1]!.summary = summaryText
-          summaryText = null
-        }
+        finishTitle(false)
         if (stack.length) {
           const frame = stack.pop()!
-          target().push(makeDetails(frame, context))
+          target().push(makeDetails(frame))
         } else {
           literal(piece.raw)
         }
       } else if (piece.kind === "summaryOpen") {
-        if (stack.length && stack[stack.length - 1]!.summary === null) summaryText = ""
+        if (pending) finishTitle(true)
+        else if (stack.length && stack[stack.length - 1]!.summary === null) pending = []
         else literal(piece.raw)
-      } else if (summaryText !== null) {
-        stack[stack.length - 1]!.summary = summaryText
-        summaryText = null
+      } else if (pending) {
+        finishTitle(true)
       } else {
         literal(piece.raw)
       }
     }
   }
-  if (summaryText !== null && stack.length) stack[stack.length - 1]!.summary = summaryText
+  finishTitle(false)
   // An unclosed `<details>` (a stopped run, or one still streaming) closes
   // where its container ends, as GitHub draws it.
   while (stack.length) {
     const frame = stack.pop()!
-    target().push(makeDetails(frame, context))
+    target().push(makeDetails(frame))
   }
   parent.children = root as Parent["children"]
 }

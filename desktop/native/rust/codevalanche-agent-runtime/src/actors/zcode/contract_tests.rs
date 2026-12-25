@@ -45,3 +45,15 @@ fn question_answers_use_the_offered_label_and_original_key() {
     assert_eq!(question_response(&params, &card["questions"], &answers),
         json!({"action":"accept","content":{"answers":{"Choose":["second","extra"]}}}));
 }
+
+#[test]
+fn a_question_without_words_carries_a_code_instead_of_an_english_sentence() {
+    let params = json!({"requestId":"q1","questions":[{"options":[{"label":"Yes"},{"label":"No"}]}]});
+    let card = question_card(&params).unwrap();
+    let question = &card["questions"][0];
+    assert_eq!((question["prompt"].as_str(), question["promptCode"].as_str()), (Some(""), Some("unworded")));
+    assert!(codevalanche_agent_control::questions::valid_definition(&card["questions"]), "the card is still a valid question");
+    let worded = question_card(&json!({"requestId":"q2","questions":[{"question":"Pick","options":[{"label":"Yes"}]}]})).unwrap();
+    assert_eq!(worded["questions"][0]["prompt"], "Pick");
+    assert!(worded["questions"][0].get("promptCode").is_none());
+}

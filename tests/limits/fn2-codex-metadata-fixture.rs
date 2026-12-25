@@ -1,5 +1,9 @@
 use std::io::{BufRead,Write};
 fn main() {
+    // What a test asks of this program when the app does not hand the name on.
+    if let Ok(orders)=std::fs::read_to_string(std::env::current_exe().unwrap().with_extension("orders")) {
+        for (name,value) in orders.lines().filter_map(|line|line.split_once('=')) {std::env::set_var(name,value);}
+    }
     assert_eq!(std::env::args().skip(1).collect::<Vec<_>>(),vec!["app-server","--stdio"]);
     assert!(std::env::var("OPENAI_API_KEY").is_err());
     assert!(std::env::var("NODE_OPTIONS").is_err());

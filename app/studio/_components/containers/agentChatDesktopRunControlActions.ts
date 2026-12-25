@@ -67,11 +67,17 @@ export function createAgentChatDesktopRunControlActions(ports: Ports) {
     const isCurrent = () => scopeSignal !== null && !scopeSignal?.aborted && isPublicationOwnerCurrent()
     return {
       isCurrent,
-      read: () => readAgentChatRunAfterAnswer({
+      read: (unconfirmed = false) => readAgentChatRunAfterAnswer({
         runId, poll: desktopAgentRunPollReadRef.current, isCurrent,
         readWholeRun: () => restoreCodevalancheAgentStudioRun({
           runId, isCurrent, signal: scopeSignal ?? undefined,
-          fetchImpl: (route, init) => requestCodevalancheRoute(route, { ...init, signal: scopeSignal ?? init?.signal }),
+          ...(unconfirmed ? { observeOnly: true, expectedScope: {
+            workspaceId: input.selectedWorkspace.id, conversationId: input.conversationId,
+          } } : {}),
+          fetchImpl: async (route, init) => {
+            const response = await requestCodevalancheRoute(route, { ...init, signal: scopeSignal ?? init?.signal })
+            return unconfirmed && !response.ok ? Response.error() : response
+          },
         }),
       }),
     }
@@ -213,9 +219,10 @@ export function createAgentChatDesktopRunControlActions(ports: Ports) {
       // sentence with the server's reason. The run is reread either way (TR-11), so
       // the question card is drawn as the server has it.
       // n10 V5: a field the server refused is said under that field, not on the error line.
-      if (!("problem" in outcome && outcome.problem)) input.setError(outcome.message)
-      const current = await answerRead.read().catch(() => null)
-      if (answerRead.isCurrent() && current?.projection?.runId === runId) setDesktopAgentProjection(current.projection)
+      if (!("problem" in outcome && outcome.problem)) input.setError(outcome.notice ?? outcome.message)
+      const current = await answerRead.read(outcome.unconfirmed).catch(() => null)
+      if (answerRead.isCurrent() && current?.projection?.runId === runId
+        && (!outcome.unconfirmed || current.ok)) setDesktopAgentProjection(current.projection)
       return outcome
     }
     // Lot G — G3 (TR-13d): the poll that follows the run reads it; the whole read only without one.
@@ -280,11 +287,12 @@ export function createAgentChatDesktopRunControlActions(ports: Ports) {
     if (!outcome.ok) {
       // Lot G — G1 (TR-10b): an answer nothing waits for any more (the run ended,
       // the request was answered, its agent is gone) is a sentence, not the code.
-      input.setError(outcome.message)
+      input.setError(outcome.notice ?? outcome.message)
       // Audit TR-11: a refused answer (the agent that asked is gone) leaves the
       // run as the server knows it; the card is redrawn from that.
-      const current = await answerRead.read().catch(() => null)
-      if (answerRead.isCurrent() && current?.projection?.runId === runId) setDesktopAgentProjection(current.projection)
+      const current = await answerRead.read(outcome.unconfirmed).catch(() => null)
+      if (answerRead.isCurrent() && current?.projection?.runId === runId
+        && (!outcome.unconfirmed || current.ok)) setDesktopAgentProjection(current.projection)
       return
     }
     // Lot G — G3 (TR-13d): the poll that follows the run reads it; the whole read only without one.
@@ -303,9 +311,10 @@ export function createAgentChatDesktopRunControlActions(ports: Ports) {
     if (!outcome || !answerRead.isCurrent()) return
     if (outcome.ok && outcome.nextRunId) return followHandedOffRun(runId, outcome.nextRunId, handoffRequest, ticket, isPublicationOwnerCurrent)
     if (!outcome.ok) {
-      input.setError(outcome.message) // Lot G — G1 (TR-10b, UI-14 part 2)
-      const current = await answerRead.read().catch(() => null)
-      if (answerRead.isCurrent() && current?.projection?.runId === runId) setDesktopAgentProjection(current.projection)
+      input.setError(outcome.notice ?? outcome.message) // Lot G — G1 (TR-10b, UI-14 part 2)
+      const current = await answerRead.read(outcome.unconfirmed).catch(() => null)
+      if (answerRead.isCurrent() && current?.projection?.runId === runId
+        && (!outcome.unconfirmed || current.ok)) setDesktopAgentProjection(current.projection)
       return
     }
     // Lot G — G3 (TR-13d): the poll that follows the run reads it; the whole read only without one.

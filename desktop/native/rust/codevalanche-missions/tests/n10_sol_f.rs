@@ -18,6 +18,9 @@ use std::{
 
 #[test]
 fn sol_f_01_crash_after_worker_admission_recovers_the_same_run_once() {
+    if std::env::var_os("SOL_F_CHILD_ROOT").is_some() {
+        return sol_f_child();
+    }
     let root = proof_dir("worker-admission");
     crash_at(&root, "worker-admission");
     let (m, runtime) = reopen(&root);
@@ -415,9 +418,8 @@ fn sol_f_08_three_parallel_callbacks_replayed_twice_create_one_result_each() {
     integrity(&m);
 }
 
-/// Invoked only in a new owned OS process; the parent kills it at a marker.
-#[test]
-#[ignore = "owned child entrypoint, invoked explicitly by sol_f tests"]
+/// Runs only in a new owned OS process, which `crash_at` starts as a copy of
+/// `CHILD_HOST_TEST` with `SOL_F_CHILD_ROOT` set; the parent kills it at a marker.
 fn sol_f_child() {
     let root = std::path::PathBuf::from(std::env::var_os("SOL_F_CHILD_ROOT").unwrap());
     let scenario = std::env::var("SOL_F_CHILD_SCENARIO").unwrap();

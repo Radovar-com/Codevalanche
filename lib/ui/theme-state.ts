@@ -145,7 +145,7 @@ export interface CodevalancheThemeSeedPatch {
  * truth for "which variant am I in" and no writer fights another.
  *
  * `CODEVALANCHE_THEME_PREFERENCE_STORAGE_KEY` names the provider's key so the
- * migration in `parseStoredCodevalancheThemeState` can still read an existing bare
+ * migration in `parseStoredCodevalancheThemeStateOrNull` can still read an existing bare
  * preference and carry it forward — the upgrade path survives the split.
  */
 export const CODEVALANCHE_THEME_STORAGE_KEY = "codevalanche-appearance-v1"
@@ -653,7 +653,7 @@ function normalizeCodevalancheInterfaceFont(value: string | null): string | null
 }
 
 function normalizeCodevalancheTextScale(value: unknown): number {
-  return typeof value === "number" && Number.isFinite(value) ? Math.max(90, Math.min(150, Math.round(value))) : 100
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(90, Math.min(200, Math.round(value))) : 100
 }
 
 export function normalizeCodevalancheThemeState(value: unknown): CodevalancheThemeState {
@@ -776,21 +776,14 @@ export function migrateRetiredDefaultCodevalancheSeeds(
     semantic: current.semantic,
   }
 }
-export function parseStoredCodevalancheThemeState(
-  rawValue: string | null | undefined,
-): CodevalancheThemeState {
-  return parseStoredCodevalancheThemeStateOrNull(rawValue) ?? DEFAULT_CODEVALANCHE_THEME_STATE
-}
-
 /**
- * The same read, answering `null` for bytes this store does not own.
+ * Reads a saved appearance, answering `null` for bytes this store does not own.
  *
- * The total form above is what every caller wants — an unreadable preference is
- * the shipped default, not an error. The rename fallback in
- * `codevalancheRenamedWebStorage.ts` needs the other answer: it may promote a
- * PRE-RENAME value to the canonical key only once the owning store has said the
- * bytes are readable, and a parser that answers "defaults" for garbage would
- * migrate garbage.
+ * The caller decides what an unreadable preference means: the runtime starts on
+ * the installation's default theme. The rename fallback in
+ * `codevalancheRenamedWebStorage.ts` may promote a PRE-RENAME value to the
+ * canonical key only once the owning store has said the bytes are readable,
+ * and a parser that answers "defaults" for garbage would migrate garbage.
  */
 export function parseStoredCodevalancheThemeStateOrNull(
   rawValue: string | null | undefined,

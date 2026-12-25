@@ -135,7 +135,19 @@ export function shortSidebarModelLabel(label: string | null | undefined): string
   const value = (label ?? "").trim()
   if (!value) return ""
   const stripped = value.replace(/^(Claude|Codevalanche)\s+/u, "")
-  return stripped || value
+  return plainLocalModelName(stripped || value)
+}
+
+/**
+ * A downloaded model's file name says how it was packed ("Qwen4-35B-A3B
+ * UD-IQ1_M"). The card says which model it is: "Qwen4 35B". Only a name that
+ * carries such a packing mark is touched; the hover card keeps the full one.
+ */
+function plainLocalModelName(label: string): string {
+  const packed = /[\s\-_.:](?:UD-)?(?:I?Q\d+(?:_[0-9A-Z]+)*|BF16|F16|F32)(?:…|\.gguf)?$/iu
+  if (!packed.test(label)) return label
+  const name = label.replace(packed, "").replace(/^.*\//u, "").replace(/-(?:GGUF|A\d+(?:\.\d+)?B)(?=$|[\s-])/giu, "")
+  return name.replace(/-(?=\d+(?:\.\d+)?B\b)/giu, " ").trim() || label
 }
 
 export function sidebarClosedKey(workspaceId: string, conversationId: string) {

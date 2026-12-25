@@ -15,7 +15,7 @@ const expected = {
   "studio.sideChat.startFailed": "CV-CHAT-002",
 } as const
 for (const [key, code] of Object.entries(expected)) {
-  test(`${key}: localized recovery with stable ${code} in all 17 languages`, async () => {
+  test(`${key}: localized recovery with stable ${code} in all 18 languages`, async () => {
     const texts = new Set<string>()
     for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
       const bundle = await loadCodevalancheLocaleBundle(locale)
@@ -25,7 +25,7 @@ for (const [key, code] of Object.entries(expected)) {
       assert.doesNotMatch(text as string, /Something went wrong|EACCES|TypeError|\/Users\/|[A-Z]:\\/)
       texts.add(text as string)
     }
-    assert.equal(texts.size, 17, "each language must have its own translation")
+    assert.equal(texts.size, 18, "each language must have its own translation")
   })
 }
 test("side chat catches never prefer raw HTTP/native/transport error text", () => {

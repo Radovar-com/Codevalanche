@@ -166,13 +166,86 @@ fn b3_a_request_its_cli_withdrew_or_that_timed_out_is_not_answered() {
     // A question that ran out of time.
     assert_eq!(crate::views::request_end(&[json!({"kind": "user_question.timed_out", "payload": {"requestId": "q_1"}})], "q_1"), Some("expired"));
     assert_eq!(crate::views::request_end(&[json!({"kind": "user_question.cancelled", "payload": {"requestId": "q_1"}})], "q_1"), Some("withdrawn"));
-    // Answered, or another request's end: no end of its own.
-    assert_eq!(crate::views::request_end(&[json!({"kind": "user_question.answered", "payload": {"requestId": "q_1"}})], "q_1"), None);
+    // Answered as it was answered; another request's end is not this one's.
+    assert_eq!(crate::views::request_end(&[json!({"kind": "user_question.answered", "payload": {"requestId": "q_1"}})], "q_1"), Some("answered_in_conversation"));
     assert_eq!(crate::views::request_end(&[json!({"kind": "approval.rejected", "payload": {"approvalId": "other", "reason": "Native request withdrawn by its harness."}})], "appr_1"), None);
-    assert_eq!(crate::views::request_end(&[json!({"kind": "approval.rejected", "payload": {"approvalId": "appr_1", "reason": "The owner said no."}})], "appr_1"), None);
+    assert_eq!(crate::views::request_end(&[json!({"kind": "approval.rejected", "payload": {"approvalId": "appr_1", "reason": "The owner said no."}})], "appr_1"), Some("denied"));
 
     // Answered in the conversation, with nothing in the journal saying otherwise: still answered there.
     let (missions, fake, _, _) = two_decisions(&tempfile::tempdir().unwrap());
     approve_in_conversation(&missions, &fake);
     assert_eq!(find(&decisions(&missions), "worker:run_1:appr_1")["outcome"]["action"], "answered_in_conversation");
+}
+
+/// F06-D4: a run that cannot be read for a moment is not an answer. A trace an older version closed that way
+/// opens again while its request waits; one whose answer is recorded never does.
+#[test]
+fn b3_an_unreadable_request_stays_open_and_a_wrongly_closed_one_opens_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake, _, _) = two_decisions(&dir);
+    let card = fake.w().requests.remove("run_1").unwrap();
+    assert_eq!(find(&decisions(&missions), "worker:run_1:appr_1")["state"], "open", "unreadable, not answered");
+    fake.w().requests.insert("run_1".into(), card.clone());
+
+    let close = |state: &str, action: &str| {
+        let mut old = find(&decisions(&missions), "worker:run_1:appr_1").clone();
+        old["state"] = json!(state);
+        old["outcome"] = json!({"action": action, "atMs": 7});
+        old["endedAtMs"] = json!(7);
+        missions.store.set_watch_value(WS, "decision:worker:run_1:appr_1", &old.to_string()).unwrap();
+        old["revision"].as_u64().unwrap()
+    };
+    for (state, action) in [("resolved", "answered_in_conversation"), ("replaced", "replaced")] {
+        let revision = close(state, action);
+        let view = decisions(&missions);
+        let again = find(&view, "worker:run_1:appr_1");
+        assert_eq!((&again["state"], &again["outcome"], &again["endedAtMs"]), (&json!("open"), &Value::Null, &Value::Null), "{action}");
+        assert_eq!(again["revision"], revision + 1);
+    }
+    close("resolved", "denied");
+    assert_eq!(find(&decisions(&missions), "worker:run_1:appr_1")["outcome"]["action"], "denied", "an answer is never taken back");
+
+    // Read and gone: it ended.
+    close("resolved", "replaced");
+    assert_eq!(find(&decisions(&missions), "worker:run_1:appr_1")["state"], "open");
+    fake.w().requests.insert("run_1".into(), json!([]));
+    assert_eq!(find(&decisions(&missions), "worker:run_1:appr_1")["state"], "resolved");
+}
+
+/// F06-D5, D8: two approvals of one turn wait side by side; answering one leaves the other, and each ends as it was
+/// answered in the agent's own chat.
+#[test]
+fn b3_two_approvals_of_one_turn_are_two_decisions() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake, agent, _) = two_decisions(&dir);
+    let (first, second) = (approval("run_1", "appr_1", "npm run build"), approval("run_1", "appr_2", "npm test"));
+    fake.w().requests.insert("run_1".into(), json!([first, second]));
+    assert_eq!(decisions(&missions)["open"], 3);
+    let read = |missions: &Missions| crate::tools::call(missions, WS, "read", "missions_read_agent", &crate::engine_tests::args(json!({"agent": agent})));
+    assert_eq!(read(&missions)["waitingFor"], json!([first, second]), "the Coordinator sees both, the oldest first");
+
+    fake.w().run_events.insert("run_1".into(), vec![json!({"seq": 7, "kind": "approval.batched", "runId": "run_1", "payload": {"approvalId": "appr_2"}})]);
+    fake.w().requests.insert("run_1".into(), json!([first]));
+    let view = decisions(&missions);
+    assert_eq!(find(&view, "worker:run_1:appr_1")["state"], "open");
+    assert_eq!(find(&view, "worker:run_1:appr_2")["outcome"]["action"], "approved");
+    assert_eq!(read(&missions)["waitingFor"], first);
+
+    fake.w().run_events.get_mut("run_1").unwrap().push(json!({"seq": 8, "kind": "approval.rejected", "runId": "run_1", "payload": {"approvalId": "appr_1", "reason": "Not now."}}));
+    approve_in_conversation(&missions, &fake);
+    assert_eq!(find(&decisions(&missions), "worker:run_1:appr_1")["outcome"]["action"], "denied");
+}
+
+/// F06-D9: the run's journal decides what the answer was, also for a trace that did not know it.
+#[test]
+fn b3_an_outcome_the_journal_contradicts_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake, _, _) = two_decisions(&dir);
+    approve_in_conversation(&missions, &fake);
+    assert_eq!(find(&decisions(&missions), "worker:run_1:appr_1")["outcome"]["action"], "answered_in_conversation");
+    fake.w().run_events.insert("run_1".into(), vec![json!({"seq": 7, "kind": "approval.granted", "runId": "run_1", "payload": {"approvalId": "appr_1"}})]);
+    let refused = missions.decision_outcome(WS, "worker:run_1:appr_1", None, WorkerOutcome::Denied, None).unwrap_err();
+    assert_eq!(refused.code, "missions_decision_already_resolved");
+    let kept = missions.decision_outcome(WS, "worker:run_1:appr_1", None, WorkerOutcome::Approved, None).unwrap();
+    assert_eq!(kept["outcome"]["action"], "approved");
 }

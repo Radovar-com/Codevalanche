@@ -58,6 +58,7 @@ export function CodevalancheStudioContinueAlternateModelOffer(input: {
   inventory?: CodevalancheConfiguredConnectionInventory | null
   limitFlags?: Readonly<Record<string, { severity: "reached" }>>
   busy: boolean
+  stopNotice?: import("./containers/useAlternateModelContinuation.ts").AlternateModelContinuationHandle["stopNotice"]
   onCancelResume?: () => Promise<boolean>
   onContinue: (model: CodevalancheChatModelOption) => Promise<boolean>
 }) {
@@ -106,7 +107,8 @@ export function CodevalancheStudioContinueAlternateModelOffer(input: {
             finally { clicking.current = false }
           }}>{t("studio.quota.cancelResume")}</Button> : null}
       </div> : null}
-      {cancelError && cancelError === actionId ? <p role="alert">{t("studio.remaining.automation.error.cancelFailed")}</p>
+      {input.stopNotice ? <p role="alert">{t(input.stopNotice)}</p>
+        : cancelError && cancelError === actionId ? <p role="alert">{t("studio.remaining.automation.error.cancelFailed")}</p>
         : refusedOffer && refusedOffer === actionId ? <p role="alert">{copy.refused}</p> : null}
       {candidate ? <><p className="min-w-0 flex-1">{copy.message}</p>
       <Button variant="native" size="unstyled" type="button" disabled={input.busy}

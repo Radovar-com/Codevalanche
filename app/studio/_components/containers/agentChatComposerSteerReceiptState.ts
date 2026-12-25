@@ -36,7 +36,7 @@ export function settleAgentChatComposerLocalSteerAttempt(
   current: AgentChatComposerSteerAttemptsByConversation,
   conversationKey: string,
   target: { readonly runId: string; readonly messageId: string },
-  next: { readonly state: AgentChatComposerSteerAttemptStatus["state"]; readonly retry?: () => void } | null,
+  next: { readonly state: AgentChatComposerSteerAttemptStatus["state"]; readonly retry?: () => void; readonly discard?: () => void } | null,
 ): AgentChatComposerSteerAttemptsByConversation {
   if (!conversationKey) return current
   const existing = current.get(conversationKey) ?? EMPTY_ATTEMPTS

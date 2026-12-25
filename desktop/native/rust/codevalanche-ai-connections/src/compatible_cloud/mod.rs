@@ -92,9 +92,10 @@ impl Frames for State {
     }
 }
 impl State {
-    /// `selected(reported)`: the model that answered is the one selected.
+    /// `selected(reported)`: the model that answered is the one selected. A provider that
+    /// gives a name to a dated version answers with that version ("name-2026-08-06").
     pub(crate) fn selected(&mut self, reported: Option<&Value>) -> Result<(), Failure> {
-        if reported.and_then(Value::as_str) != Some(self.model.as_str()) {
+        if !reported.and_then(Value::as_str).and_then(|name| name.strip_prefix(self.model.as_str())).is_some_and(|rest| rest.is_empty() || dated(rest)) {
             return Err(code("model_mismatch"));
         }
         self.observed = true;
@@ -136,6 +137,13 @@ impl State {
         }
         Ok(())
     }
+}
+
+/// "-YYYY-MM-DD" or "-YYYYMMDD".
+fn dated(suffix: &str) -> bool {
+    let Some(date) = suffix.strip_prefix('-') else { return false };
+    let format = if date.len() == 8 { "%Y%m%d" } else { "%Y-%m-%d" };
+    matches!(date.len(), 8 | 10) && date.starts_with("20") && chrono::NaiveDate::parse_from_str(date, format).is_ok()
 }
 
 /// A count the endpoint reported: a safe, non-negative integer.
@@ -381,5 +389,21 @@ impl Provider {
             Failure::Code(message) => TextError::Code(message),
             Failure::Other => TextError::Code(if abort.aborted() { "compatible_cloud_cancelled" } else { "compatible_cloud_request_failed" }.into()),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dated_version_of_the_selected_model_is_that_model_and_nothing_else_is() {
+        let answers = |reported: &str| State { model: "acme-large".into(), observed: false, finished: false }.selected(Some(&json!(reported))).is_ok();
+        for reported in ["acme-large", "acme-large-2026-08-06", "acme-large-20260806"] {
+            assert!(answers(reported), "{reported}");
+        }
+        for reported in ["acme", "acme-large-mini", "acme-large-2026-13-06", "acme-large-20260806-mini", "acme-large2026-08-06", "acme-large-40960000", "other-2026-08-06", ""] {
+            assert!(!answers(reported), "{reported}");
+        }
     }
 }

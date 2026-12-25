@@ -1,6 +1,6 @@
 [package]
 name = "codevalanche-desktop-shell"
-version = "1.1.90"
+version = "1.1.91"
 edition = "2021"
 publish = false
 description = "Codevalanche Tauri shell: lifecycle, authenticated loopback proxy, windows, splash and application menu."
@@ -21,7 +21,6 @@ path = "src/main.rs"
 # A seam the Astra 131 ingress harness uses to make a native route's domain
 # call panic. Never enabled by the shipped build.
 native-route-test-hooks = []
-browser-ingress-queue-fixture = []
 
 [dependencies]
 codevalanche-platform = { path = "../native/rust/codevalanche-platform", features = ["secrets"] }
@@ -73,7 +72,10 @@ aes-gcm = { workspace = true }
 base64 = { workspace = true }
 bytes = { workspace = true }
 codevalanche-process-supervisor = { path = "../native/rust/process-supervisor" }
+codevalanche-fs-journal-atomic = { path = "../native/rust/codevalanche-fs-journal-atomic" }
 codevalanche-fs-journal = { path = "../native/rust/kernel/codevalanche-fs-journal" }
+# A confirmed reset ends at the next start, before anything opens the profile.
+codevalanche-safe-reset = { path = "../native/rust/codevalanche-safe-reset" }
 # The route domains the proxy answers in-process. Without the ryu-js feature:
 # this lockfile gains no registry crate.
 codevalanche-desktop-route-domains = { path = "../native/rust/codevalanche-desktop-route-domains" }
@@ -145,6 +147,7 @@ windows = { workspace = true, features = [
 ] }
 windows-sys = { workspace = true, features = [
   "Win32_Foundation",
+  "Win32_Graphics_Dwm",
   "Win32_Graphics_Gdi",
   "Win32_Security",
   "Win32_Security_Authorization",
@@ -157,6 +160,7 @@ windows-sys = { workspace = true, features = [
   "Win32_System_JobObjects",
   "Win32_System_Pipes",
   "Win32_System_Threading",
+  "Win32_UI_HiDpi",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
@@ -175,6 +179,9 @@ libc = { workspace = true }
 # tauri and tao already build on Linux: no new crate enters the build.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"
+# The preview's frame policy (window/preview_frames.rs): the webkit2gtk tauri and
+# wry already build, with the feature tauri already asks for.
+webkit2gtk = { version = "3", features = ["v2_40"] }
 
 [dev-dependencies]
 codevalanche-bridge-tls = { path = "../native/rust/codevalanche-bridge-tls" }

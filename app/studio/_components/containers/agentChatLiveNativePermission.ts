@@ -97,17 +97,23 @@ export function withAgentChatLiveNativePermission(
   select: (permission: CodevalancheNativePermission) => void,
   readRunningRunId: () => string | null | undefined,
   report?: AgentChatLiveSettingReport,
+  /**
+   * The conversation's last run. Its Claude Code may still wait for a background command and start
+   * a turn by itself, so a pick made meanwhile goes to it too; the engine passes on a stricter one only.
+   */
+  readLastRunId?: () => string | null | undefined,
 ): (permission: CodevalancheNativePermission) => void {
   return (permission) => {
     select(permission)
-    const runId = readRunningRunId()?.trim()
+    const workingRunId = readRunningRunId()?.trim()
+    const runId = workingRunId || (permission.contractId === "claude-code" ? readLastRunId?.()?.trim() : null)
     if (!runId) return
     const previous = permissionChains.get(runId) ?? Promise.resolve()
     const sent = previous.then(() => sendAgentChatLiveNativePermission({ runId, permission }))
     const settled = sent.catch(() => null)
     permissionChains.set(runId, settled)
     void settled.then(() => { if (permissionChains.get(runId) === settled) permissionChains.delete(runId) })
-    reportWhenAnswered(settled, "permission", report)
+    if (workingRunId) reportWhenAnswered(settled, "permission", report)
   }
 }
 

@@ -1,6 +1,6 @@
 //! Native human-control projections. Only declared protocol fields become decisions.
 use crate::AgentResult;
-use codevalanche_agent_process::delete_scope::refuses_delete_outside;
+use codevalanche_agent_process::delete_scope::ProjectFolders;
 use serde_json::{json, Value};
 use std::path::Path;
 fn text(v: &Value) -> &str {
@@ -180,17 +180,18 @@ pub fn codex_question(params: &Value) -> Option<Value> {
             })
             .collect::<String>()
     );
+    use codevalanche_agent_control::questions as card;
     let raw = params["questions"]
         .as_array()
-        .filter(|a| !a.is_empty() && a.len() <= 4)?;
+        .filter(|a| !a.is_empty() && a.len() <= card::MAX_QUESTIONS)?;
     let mut questions = Vec::new();
     for (i, q) in raw.iter().enumerate() {
         if q["isSecret"] == true || !q.is_object() {
             return None;
         }
-        let prompt = bounded(&q["question"], 4000)?;
+        let prompt = bounded(&q["question"], card::MAX_PROMPT_UTF16)?;
         let options = q["options"].as_array().map(Vec::as_slice).unwrap_or(&[]);
-        if options.len() > 20 {
+        if options.len() > card::MAX_OPTIONS {
             return None;
         }
         let mut out = vec![];
@@ -199,14 +200,14 @@ pub fn codex_question(params: &Value) -> Option<Value> {
                 return None;
             }
             let mut option =
-                json!({"id":format!("option_{}",j+1),"label":bounded(&o["label"],500)?});
-            if let Some(description) = bounded(&o["description"], 2000) {
+                json!({"id":format!("option_{}",j+1),"label":bounded(&o["label"],card::MAX_LABEL_UTF16)?});
+            if let Some(description) = bounded(&o["description"], card::MAX_DESCRIPTION_UTF16) {
                 option["description"] = json!(description)
             }
             out.push(option);
         }
         let mut question = json!({"id":format!("question_{}",i+1),"prompt":prompt,"multiSelect":false,"allowOther":q["isOther"]==true||out.is_empty(),"options":out});
-        if let Some(header) = bounded(&q["header"], 160) {
+        if let Some(header) = bounded(&q["header"], card::MAX_HEADER_UTF16) {
             question["header"] = json!(header)
         }
         questions.push(question);
@@ -263,6 +264,29 @@ pub fn codex_session_offered(value: &Value) -> bool {
             })
         })
 }
+/// An agent's own text for a card, at most 2000 UTF-16 units; a cut one ends
+/// with "…", so the person knows that they do not see all of it.
+pub fn preview_text(value: &str) -> String {
+    const LIMIT: usize = 2000;
+    let mut units = 0;
+    match value.char_indices().find(|(_, c)| {
+        units += c.len_utf16();
+        units > LIMIT
+    }) {
+        Some((end, _)) => format!("{}…", &value[..end]),
+        None => value.to_owned(),
+    }
+}
+/// A place Codex names without a path (`{type:"special",value:{kind:"root"}}`):
+/// its kind, else its JSON. `None` for an entry that names nothing.
+fn codex_special_place(target: &Value) -> Option<String> {
+    let value = if target["value"].is_object() { &target["value"] } else { target };
+    let fields = value.as_object().filter(|m| !m.is_empty())?;
+    Some(match value["kind"].as_str() {
+        Some(kind) if fields.len() == 1 => kind.to_owned(),
+        _ => value.to_string(),
+    })
+}
 /// What a Codex "more access" card shows in place of a command: the access
 /// asked for, one line each (Node `describeCodexPermissionsRequest`). Allow
 /// hands these blocks back verbatim (`approval_response`), so nothing it grants
@@ -292,12 +316,15 @@ pub fn codex_permissions_preview(requested: &Value) -> Option<String> {
             let place = ["path", "pattern", "value"]
                 .iter()
                 .find_map(|k| target[*k].as_str())
-                .filter(|s| !s.is_empty());
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .or_else(|| codex_special_place(target));
             let Some(place) = place else { continue };
             let access = match text(&entry["access"]) {
                 "write" => "Write",
                 "deny" => "Deny",
-                _ => "Read",
+                "read" | "" => "Read",
+                other => other,
             };
             lines.push(format!("{access} {place}"));
         }
@@ -309,7 +336,7 @@ pub fn codex_permissions_preview(requested: &Value) -> Option<String> {
         || (fs.is_object() && lines.iter().all(|l| l == "Network access"));
     if unread {
         let raw = Value::Object(asked.clone()).to_string();
-        lines.push(raw.chars().take(2000).collect());
+        lines.push(preview_text(&raw));
     }
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
@@ -332,7 +359,7 @@ pub fn codex_approval_card(
             card["allowAlways"] = json!({"scope":if persist == "always" {"persistent"} else {"session"}});
         }
         if let Some(message) = params["message"].as_str().map(str::trim).filter(|m| !m.is_empty()) {
-            card["commandPreview"] = json!(message.chars().take(2000).collect::<String>());
+            card["commandPreview"] = json!(preview_text(message));
         }
         return ("remote.execute", card);
     }
@@ -351,11 +378,19 @@ pub fn codex_approval_card(
     let preview = if method == "item/permissions/requestApproval" {
         codex_permissions_preview(&params["permissions"])
     } else {
-        params["command"]
+        // A managed-network prompt asks for this host, with or without a command.
+        let network = &params["networkApprovalContext"];
+        let host = network["host"].as_str().filter(|s| !s.is_empty()).map(|host| match network["protocol"].as_str() {
+            Some(protocol) => format!("Network access {host} ({protocol})"),
+            None => format!("Network access {host}"),
+        });
+        let asked = params["command"]
             .as_str()
             .or_else(|| params["grantRoot"].as_str())
             .filter(|s| !s.is_empty())
-            .map(str::to_owned)
+            .map(str::to_owned);
+        let lines: Vec<String> = host.into_iter().chain(asked).collect();
+        (!lines.is_empty()).then(|| lines.join("\n"))
     };
     if let Some(preview) = preview {
         card["commandPreview"] = json!(preview)
@@ -417,10 +452,10 @@ pub(super) fn automatic_permission_response(
     protocol: &str,
     method: &str,
     params: &Value,
-    workspace: &Path,
+    project: &ProjectFolders,
     full_access: impl FnOnce() -> AgentResult<bool>,
 ) -> AgentResult<Option<Value>> {
-    if let Some(response) = native_delete_refusal(protocol, method, params, workspace) {
+    if let Some(response) = native_delete_refusal(protocol, method, params, project) {
         return Ok(Some(response));
     }
     if full_access_answers(protocol, method) && full_access()? {
@@ -433,7 +468,7 @@ fn native_delete_refusal(
     protocol: &str,
     method: &str,
     params: &Value,
-    workspace: &Path,
+    project: &ProjectFolders,
 ) -> Option<Value> {
     let command = match (protocol, method) {
         ("codex", "item/commandExecution/requestApproval") => params["command"].as_str(),
@@ -446,13 +481,14 @@ fn native_delete_refusal(
     }?;
     let cwd = params["cwd"]
         .as_str()
-        .map_or_else(|| workspace.to_path_buf(), |cwd| workspace.join(cwd));
-    if !refuses_delete_outside(command, workspace, &cwd) {
+        .map_or_else(|| project.root().to_path_buf(), |cwd| project.root().join(cwd));
+    let refuses = if params["tool_name"] == "PowerShell" { ProjectFolders::refuses_powershell_delete } else { ProjectFolders::refuses_delete };
+    if !refuses(project, command, &cwd) {
         return None;
     }
     let mut response = approval_response(protocol, method, params, "deny");
     if protocol == "claude" {
-        response["message"] = json!("terminal_command_blocked");
+        response["message"] = json!(codevalanche_agent_process::codex_delete_guard::REASON);
     }
     Some(response)
 }
@@ -554,6 +590,52 @@ pub fn codex_terminal_failure(turn: &Value) -> Option<String> {
 mod n10_pi_confirm_tests {
     use super::*;
 
+    /// Outside Windows PowerShell keeps the folder change made in `( )`; Bash does not.
+    #[cfg(not(windows))]
+    #[test]
+    fn a_powershell_command_is_judged_as_powershell_reads_it() {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path().canonicalize().unwrap().join("proj");
+        std::fs::create_dir_all(project.join("dist")).unwrap();
+        std::fs::create_dir_all(project.join("../other/dist")).unwrap();
+        let refused = |tool: &str| {
+            let params = json!({"tool_name":tool,"input":{"command":"(cd ../other && ls) && rm -rf dist"},"cwd":project});
+            native_delete_refusal("claude", "can_use_tool", &params, &ProjectFolders::new(&project, [])).is_some()
+        };
+        assert!(refused("PowerShell"));
+        assert!(!refused("Bash"));
+    }
+
+    #[test]
+    fn a_cleanup_loop_reaches_the_owner_and_a_delete_outside_says_what_to_do() {
+        let root = tempfile::tempdir().unwrap();
+        let project = root.path().canonicalize().unwrap().join("project");
+        std::fs::create_dir_all(project.join("dist")).unwrap();
+        let reply = |command: &str| {
+            let params = json!({"tool_name":"Bash","input":{"command":command}});
+            automatic_permission_response("claude", "can_use_tool", &params, &ProjectFolders::new(&project, []), || Ok(false)).unwrap()
+        };
+        assert_eq!(reply("for d in dist build; do rm -rf \"$d\"; done"), None);
+        let refused = reply("for d in dist ../other; do rm -rf \"$d\"; done").unwrap();
+        let message = refused["message"].as_str().unwrap();
+        assert!(message.starts_with("terminal_command_blocked") && message.contains("Name the files"), "{message}");
+    }
+
+    #[test]
+    fn a_delete_in_a_folder_added_to_the_project_reaches_the_owner() {
+        let root = tempfile::tempdir().unwrap();
+        let top = root.path().canonicalize().unwrap();
+        for folder in ["project", "shared/dist", "other/dist"] {
+            std::fs::create_dir_all(top.join(folder)).unwrap();
+        }
+        let project = ProjectFolders::new(&top.join("project"), [top.join("shared")]);
+        let refused = |command: &str| [("claude", "can_use_tool", json!({"tool_name":"Bash","input":{"command":command}})), ("codex", "item/commandExecution/requestApproval", json!({"command":command}))]
+            .map(|(protocol, method, params)| native_delete_refusal(protocol, method, &params, &project).is_some());
+        assert_eq!(refused("rm -r ../shared/dist"), [false; 2]);
+        assert_eq!(refused("rm -r ../other/dist"), [true; 2]);
+        assert_eq!(refused("rm -r ../shared"), [true; 2]);
+    }
+
     #[test]
     fn project_native_requests_wait_for_the_owner_even_on_full() {
         for (protocol, method) in [
@@ -561,7 +643,7 @@ mod n10_pi_confirm_tests {
             ("muse", "approval/decide/a/0"), ("opencode", "webfetch"),
             ("deepseek", "session/request_permission"),
         ] {
-            let reply = automatic_permission_response(protocol, method, &json!({}), Path::new("."), || Ok(true)).unwrap();
+            let reply = automatic_permission_response(protocol, method, &json!({}), &ProjectFolders::new(Path::new("."), []), || Ok(true)).unwrap();
             assert!(reply.is_none(), "{protocol}: an explicit request still needs the owner's answer");
         }
     }

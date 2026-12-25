@@ -522,7 +522,15 @@ function resolveFirstTaskCheck(evidence: CodevalancheOnboardingEvidence): Resolv
   // or not it left a review decision behind. With a level that approves by
   // itself there is never a decision to count, and this row said "No task run
   // yet" after dozens of runs.
-  const runConversationCount = firstTask.runConversationCount ?? 0
+  const runConversationCount = firstTask.runConversationCount
+  if (runConversationCount === undefined) {
+    // The conversation lists could not be read: that is not "no task run yet".
+    return pendingCheck("failed", null, {
+      headline: "settings.setup.check.firstTask.checking",
+      failureHeadline: "settings.setup.check.firstTask.readFailed",
+      diagnosticsRelevant: true,
+    })!
+  }
   if (runConversationCount > 0) {
     return {
       state: "satisfied",

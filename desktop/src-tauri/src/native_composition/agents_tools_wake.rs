@@ -109,6 +109,10 @@ pub fn resolve_inside(workspace_root: &str, target: &str) -> Option<String> {
     codevalanche_contained_fs::resolve_inside_real(workspace_root, target)
 }
 
+fn save(path: &std::path::Path, bytes: &[u8]) -> Result<(), ()> {
+    codevalanche_projects::fs::write_atomic(path, codevalanche_projects::fs::private_stream(|file| Ok(file.write_all(bytes)?))).map_err(|_| ())
+}
+
 impl ShellWakePorts<'_> {
     fn store(&self) -> Option<PathBuf> {
         self.user_data.map(|dir| dir.join(STORE_FILE))
@@ -124,21 +128,26 @@ impl WakePorts for ShellWakePorts<'_> {
         let raw = match std::fs::read_to_string(&path) {
             Ok(raw) => raw,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
+            // Not text at all is damage; anything else may pass (a lock, a scanner).
+            Err(error) if error.kind() == std::io::ErrorKind::InvalidData => String::new(),
             Err(_) => return Err(()),
         };
-        let parsed: Value = serde_json::from_str(&raw).map_err(|_| ())?;
+        let Ok(parsed) = serde_json::from_str::<Value>(&raw) else {
+            // Damaged: kept beside the store, never written over; the next read starts afresh.
+            let bytes = std::fs::read(&path).map_err(|_| ())?;
+            save(&path.with_extension("damaged.json"), &bytes)?;
+            self.persist(&[])?;
+            return Err(());
+        };
         Ok(parsed["entries"].as_array().into_iter().flatten().filter(|e| is_entry(e)).cloned().collect())
     }
-    fn persist(&self, entries: &[Value]) {
-        let Some(path) = self.store() else { return };
+    fn persist(&self, entries: &[Value]) -> Result<(), ()> {
+        let Some(path) = self.store() else { return Ok(()) };
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
         let text = codevalanche_projects::fs::json_stringify(&json!({"version":1,"entries":entries}), false);
-        let _ = codevalanche_projects::fs::write_atomic(
-            &path,
-            codevalanche_projects::fs::private_stream(|file| Ok(file.write_all(text.as_bytes())?)),
-        );
+        save(&path, text.as_bytes())
     }
     /// `createCodevalancheWakeQueueWriter`.
     fn deliver(&self, entry: &Value, text: &str, _reason: &str) -> Outcome {
@@ -146,9 +155,21 @@ impl WakePorts for ShellWakePorts<'_> {
         let ctx = at_now(context);
         let Ok(manifest) = registry::read_manifest(&ctx, entry["workspaceId"].as_str().unwrap_or("")) else { return Outcome::Retry };
         let conversation = entry["conversationId"].as_str().unwrap_or("");
-        let at = chrono_ms(&ctx.now);
-        let built = codevalanche_agent_runtime::peers::turn::payload(&entry["template"], &format!("{}_{at}", entry["id"].as_str().unwrap_or("")), conversation, &tools::queue_body(text), &ctx.now);
-        let Some((payload, _)) = codevalanche_agent_runtime::peers::turn::accepted(built) else { return Outcome::Gone };
+        let scope = codevalanche_agent_runtime::workspace::ports::Scope { ctx: &ctx, manifest: &manifest, conversation_id: conversation };
+        if owner.holds_automatic(&scope) {
+            return Outcome::Waits;
+        }
+        let Some(template) = owner.current_wake_template(&scope, &entry["template"]) else {
+            return Outcome::Retry;
+        };
+        // Named by the wake-up, not by the moment: one whose delivery was not
+        // recorded (a crash, a full disk) is the same message, not a second one.
+        let at = match entry["monitor"]["batch"].as_str() {
+            Some(batch) => batch.to_owned(),
+            None => chrono_ms(entry["dueAt"].as_str().unwrap_or("")).to_string(),
+        };
+        let built = codevalanche_agent_runtime::peers::turn::payload(&template, &format!("{}_{at}", entry["id"].as_str().unwrap_or("")), conversation, &tools::queue_body(text), &ctx.now);
+        let Some((payload, false)) = codevalanche_agent_runtime::peers::turn::accepted(built) else { return Outcome::Retry };
         let key = format!("wake:{}", payload["id"].as_str().unwrap_or(""));
         match codevalanche_agent_runtime::peers::turn::enqueue(&ctx, &manifest, conversation, &payload, &key, codevalanche_agent_runtime::peers::turn::WAKE_ACTOR, owner) {
             Ok(codevalanche_agent_runtime::peers::turn::Enqueued::Queued { .. }) => Outcome::Delivered,

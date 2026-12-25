@@ -254,7 +254,15 @@ async function bundle(mode: "recovery" | "running" = "recovery", initialView: Ha
     // the request anchors and the route door the recovery read goes through (the REAL modules).
     "./CodevalancheStudioElicitationCard": "exports.CodevalancheStudioElicitationCard = () => null;",
     "@/lib/agent/codevalancheAgentElicitation": await compile("lib/agent/codevalancheAgentElicitation.ts"),
+    "./codevalancheStudioRequestDrafts": await compile("app/studio/_components/codevalancheStudioRequestDrafts.ts"),
+    "@/lib/agent/codevalancheAgentStudioPendingApproval": `exports.listCodevalancheAgentStudioPendingApprovals = projection => projection?.pendingApproval ? [...(projection.olderPendingApprovals ?? []), projection.pendingApproval] : [];`,
     "./codevalancheStudioRequestAnchor": await compile("app/studio/_components/codevalancheStudioRequestAnchor.ts"),
+    "./codevalancheStudioMissingRequest.ts": await compile("app/studio/_components/codevalancheStudioMissingRequest.ts"),
+    // A link to an old message asks the transcript for it (the REAL modules; nothing is asked here).
+    "./codevalancheStudioMessageReach.ts": await compile("app/studio/_components/codevalancheStudioMessageReach.ts"),
+    "./transcript/revealRequest.ts": await compile("app/studio/_components/transcript/revealRequest.ts"),
+    // No Quick Ask window here: nothing was asked for from outside the page.
+    "@/lib/desktop/codevalancheDesktopQuickAsk.ts": "exports.readCodevalancheDesktopShellRequestRef = () => null;",
     "@/lib/client-runtime/codevalancheRouteRequest": await compile("lib/client-runtime/codevalancheRouteRequest.ts"),
     "@/lib/generated/contracts/agent-message/index.ts": await compile("lib/generated/contracts/agent-message/index.ts"),
     // The icons moved to the library's own folder (26 Nov 2026).

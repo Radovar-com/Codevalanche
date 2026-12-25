@@ -1,6 +1,5 @@
 "use client"
 
-import type { CodevalanchePreviewAnnotationTweakButton } from "@/lib/codevalanche/workspace/workspacePreviewInspectorProtocol.ts"
 import { cropCodevalancheAnnotationRealPicture } from "@/lib/codevalanche/workspace/workspacePreviewAnnotationRealCrop.ts"
 import { requestCodevalancheStudioBrowserAnnotate } from "../codevalancheStudioBrowserAnnotateShortcut.ts"
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react"
@@ -26,6 +25,7 @@ import {
   CODEVALANCHE_PREVIEW_ANNOTATION_CHIP_LIMIT,
   buildCodevalanchePreviewAnnotationChip,
   buildCodevalanchePreviewAnnotationChipMarkers,
+  isSameCodevalanchePreviewAnnotationChipTarget,
   resolveCodevalanchePreviewAnnotationPageUrl,
 } from "@/lib/codevalanche/workspace/workspacePreviewAnnotationChips.ts"
 import { resolveCodevalancheVerifiedPreviewSource } from "@/lib/codevalanche/workspace/visual/sourceBinding.ts"
@@ -43,6 +43,9 @@ import type {
   StudioAction,
   StudioInspectorState,
 } from "@/app/studio/_state/studioReducer"
+import { CodevalancheStudioAnnotationNoteCard } from "../CodevalancheStudioAnnotationNoteCard"
+import { useStudioAnnotationNote } from "./useStudioAnnotationNote.ts"
+import { useStudioAnnotationPagePointer } from "./useStudioAnnotationPagePointer.ts"
 import { requestCodevalancheWorkspace } from "../codevalancheStudioWorkspaceRequest.ts"
 
 /**
@@ -110,8 +113,6 @@ export type InspectorContainerProps = {
  * cannot answer (it navigated, or the tab closed) must not leave a request open.
  */
 const PREVIEW_ANNOTATION_CROP_DEADLINE_MS = 4_000
-// Annotation wave 2: the quick tweaks' buttons, in the order the note shows them.
-const CODEVALANCHE_PREVIEW_ANNOTATION_TWEAK_BUTTONS: readonly CodevalanchePreviewAnnotationTweakButton[] = ["color", "background", "smaller", "larger", "tighter", "looser", "squarer", "rounder", "text"]
 // Annotation wave 1: how long a page may take to take its marks off the screen before the picture is taken anyway.
 const PREVIEW_ANNOTATION_QUIET_DEADLINE_MS = 250
 
@@ -123,8 +124,9 @@ const PREVIEW_ANNOTATION_QUIET_DEADLINE_MS = 250
  * `StudioAnnotationChipsContext`): the element's label now, its cropped
  * picture and a source file known to exist as soon as they arrive. The page
  * shows a number on each element that is still a chip; a chip removed or sent
- * takes its number with it. It renders nothing: nothing docks above the page
- * or floats over it, so the page never moves under the pointer.
+ * takes its number with it. Nothing docks above the page, so it never moves
+ * under the pointer; on the project's own pages a small note opens beside the
+ * element (`CodevalancheStudioAnnotationNoteCard`), drawn by this window.
  *
  * RETIRED HERE (2026-09-25, owner decision "annotate works like Claude"): the
  * Browser panel's annotation mini composer ("Describe the change…", +, send)
@@ -146,18 +148,9 @@ export function InspectorContainer(input: InspectorContainerProps) {
   // The page the overlay talks to: the preview session's URL, or the native
   // tab's. A change means a new document, and the selection state with it.
   const pageUrl = docked ? nativeUrl : (input.session?.url ?? null)
-  // Annotation wave 1: the note is written on the page itself, but only on the
-  // project's own pages. An outside site's scripts could read what is typed
-  // there, so those pages keep the note in the composer.
+  // Annotation wave 1: beside an element of the project's own pages a note
+  // opens; on an outside site the pick hands the keyboard to the composer.
   const notesAllowed = Boolean(input.annotationWorkspaceId && pageUrl) && resolveCodevalancheAnnotationPageScope(pageUrl) === "workspace"
-  const notePlaceholder = studioT("studio.previewAnnotation.note.placeholder")
-  const noteHint = studioT("studio.previewAnnotation.note.hint")
-  // Annotation wave 2: the quick tweaks' button names, read in the same language.
-  const tweakLabelsJson = JSON.stringify(Object.fromEntries(CODEVALANCHE_PREVIEW_ANNOTATION_TWEAK_BUTTONS.map((id) => [id, studioT(`studio.previewAnnotation.tweak.${id}`)])))
-  const noteLabels = useMemo(
-    () => notesAllowed ? { placeholder: notePlaceholder, hint: noteHint, tweaks: JSON.parse(tweakLabelsJson) as Record<CodevalanchePreviewAnnotationTweakButton, string> } : null,
-    [noteHint, notePlaceholder, notesAllowed, tweakLabelsJson],
-  )
   // Which native document the overlay was last evaluated into. A navigation
   // (URL or load epoch) makes it a different document and the overlay must
   // be installed again before it can hear anything.
@@ -267,8 +260,8 @@ export function InspectorContainer(input: InspectorContainerProps) {
 
   // What the overlay should be told when a document announces itself: the
   // latest switch and markers, read at the moment the `ready` frame arrives.
-  const latestHostStateRef = useRef({ enabled: overlayEnabled, previewKey: activePreviewKey, frameScale, cropsOnPick, buildSetPinsMessage, noteLabels })
-  latestHostStateRef.current = { enabled: overlayEnabled, previewKey: activePreviewKey, frameScale, cropsOnPick, buildSetPinsMessage, noteLabels }
+  const latestHostStateRef = useRef({ enabled: overlayEnabled, previewKey: activePreviewKey, frameScale, cropsOnPick, buildSetPinsMessage })
+  latestHostStateRef.current = { enabled: overlayEnabled, previewKey: activePreviewKey, frameScale, cropsOnPick, buildSetPinsMessage }
 
   // Crops the page is rendering for a pick, by request id (D11).
   const pendingCropRequestsRef = useRef(new Map<string, { crops: Map<string, string>; finish: () => void }>())
@@ -336,7 +329,6 @@ export function InspectorContainer(input: InspectorContainerProps) {
     // A second pick must not unhide the first one's overlay mid-capture.
     if (!nativeCapture || quietWaitersRef.current.size) return fallback()
     const requestId = buildPreviewAnnotationId("annotation-quiet")
-    const box = evidence.box ?? evidence.rect
     let deadline = 0
     let frame: string | null = null
     try {
@@ -344,7 +336,7 @@ export function InspectorContainer(input: InspectorContainerProps) {
         quietWaitersRef.current.set(requestId, () => resolve(true))
         deadline = window.setTimeout(() => resolve(false), PREVIEW_ANNOTATION_QUIET_DEADLINE_MS)
       })
-      const sent = sendHostMessage({ [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true, type: "set_quiet", quiet: true, requestId, box })
+      const sent = sendHostMessage({ [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true, type: "set_quiet", quiet: true, requestId })
       if (sent && await quiet && current()) {
         window.clearTimeout(deadline)
         // The page restores its overlay after 1.5 s, including the quiet handshake.
@@ -361,7 +353,7 @@ export function InspectorContainer(input: InspectorContainerProps) {
       if (current()) sendHostMessage({ [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true, type: "set_quiet", quiet: false })
     }
     if (!current()) return null
-    const crop = frame ? await cropCodevalancheAnnotationRealPicture({ frame, rect: box, viewport: evidence.viewport }).catch(() => null) : null
+    const crop = frame ? await cropCodevalancheAnnotationRealPicture({ frame, rect: evidence.box ?? evidence.rect, viewport: evidence.viewport }).catch(() => null) : null
     return current() ? crop ?? fallback() : null
   }, [cropSession, nativeCapture, sendHostMessage])
 
@@ -408,13 +400,26 @@ export function InspectorContainer(input: InspectorContainerProps) {
     sendHostMessage({ [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true, type: "clear_selection" })
   }, [sendHostMessage])
 
+  const { note, admits: admitsPick, open: openNote, settle: settleNote, point, ...noteActions } = useStudioAnnotationNote({
+    chipSink,
+    sendHostMessage,
+    active: overlayEnabled && notesAllowed,
+  })
+  const previewIframeRef = input.previewIframeRef
+  const readSurface = useCallback(() => nativeTabId
+    ? document.querySelector(`[data-testid="codevalanche-browser-native-surface"][data-tab-id="${CSS.escape(nativeTabId)}"]`)
+    : previewIframeRef.current, [nativeTabId, previewIframeRef])
+  const readPageFrame = useCallback(() => previewIframeRef.current, [previewIframeRef])
+  useStudioAnnotationPagePointer({ active: overlayEnabled && !docked, readPage: readPageFrame, point })
+
   /**
    * A click in annotate mode: the element becomes a chip in the composer at
    * once, and its picture and verified source file follow as they arrive.
    */
-  const handleElementPicked = useCallback((evidence: CodevalanchePreviewInspectorElementEvidence) => {
+  const handleElementPicked = useCallback((evidence: CodevalanchePreviewInspectorElementEvidence, pressed: boolean) => {
     const context = latestPickContextRef.current
     if (context.mode !== "annotate" || !context.surfaceActive || !context.chipSink) return
+    if (!admitsPick(pressed)) return
     clearPageSelection()
     if (!isPreviewEvidenceCurrent(evidence, context.activePreviewKey)) {
       context.chipSink.notify(context.docked
@@ -436,14 +441,21 @@ export function InspectorContainer(input: InspectorContainerProps) {
       pageUrl: pageAddress,
       createdAt: new Date().toISOString(),
     })
-    // The note is being written on the page: the composer keeps still. A pick
-    // the arrows moved to the parent or child takes its chip's place.
-    const quiet = { quiet: context.notesAllowed }
+    // The note beside the element takes the keyboard: the composer keeps still.
+    // A pick the arrows moved to the parent or child takes its chip's place.
+    const opensNote = context.notesAllowed && Boolean(evidence.pickId)
+    const quiet = { quiet: opensNote }
     const draft = { ...chip, image: null, recheck: ownPage ? context.recheck : undefined }
     const admission = evidence.replacesPickId
       ? context.chipSink.replaceByPick(evidence.replacesPickId, draft, quiet)
       : context.chipSink.add(draft, quiet)
+    if (opensNote && context.activePreviewKey && (admission.added || admission.reason === "duplicate")) {
+      // An element marked before opens with the note it has.
+      const existing = admission.added ? null : context.chipSink.chips.find((waiting) => isSameCodevalanchePreviewAnnotationChipTarget(waiting, draft))
+      openNote(evidence, context.activePreviewKey, existing ?? null)
+    }
     if (!admission.added) {
+      if (evidence.pickId) settleNote(evidence.pickId)
       if (admission.reason === "full") {
         context.chipSink.notify(studioT("studio.previewAnnotation.turn.limitReached", {
           limit: CODEVALANCHE_PREVIEW_ANNOTATION_CHIP_LIMIT,
@@ -498,18 +510,20 @@ export function InspectorContainer(input: InspectorContainerProps) {
       : (context.realCrop ? context.realCrop(evidence, askPage) : askPage())
         .then((dataUrl) => dataUrl ? buildAnnotationFileFromDataUrl({ dataUrl, id: chip.id }) : null)
         .catch(() => null)
+    void cropPromise.then(() => { if (evidence.pickId) settleNote(evidence.pickId) })
     void Promise.all([sourcePromise, cropPromise]).then(([source, file]) => {
       const patch: StudioAnnotationChipPatch = {}
       if (source && !pick.runtimeSource) patch.source = source
       if (file) patch.image = { file, previewUrl: URL.createObjectURL(file), askBeforeSending: context.screenshots === "ask" }
       if (patch.source || patch.image) admission.update(patch)
     })
-  }, [clearPageSelection, requestElementCrop])
+  }, [admitsPick, clearPageSelection, openNote, requestElementCrop, settleNote])
 
   useEffect(() => {
     // The same frames whichever road they came by: the preview iframe's
     // `postMessage`, or the native tab's relay through the shell.
-    const handleFrameMessage = (message: CodevalanchePreviewInspectorFrameMessage) => {
+    // `pressed`: the shell saw a person press in the native tab just before it.
+    const handleFrameMessage = (message: CodevalanchePreviewInspectorFrameMessage, pressed: boolean) => {
       if (message.type === "ready") {
         input.dispatch({ type: "inspector/setReady", ready: true })
         // A preview document that just loaded - Reload, a preview restart, a
@@ -526,7 +540,6 @@ export function InspectorContainer(input: InspectorContainerProps) {
             previewKey: latest.previewKey,
             display: readHostDisplay(latest.frameScale),
             screenshots: latest.cropsOnPick,
-            notes: latest.noteLabels,
           })
           sendHostMessage(latest.buildSetPinsMessage())
         }
@@ -547,7 +560,9 @@ export function InspectorContainer(input: InspectorContainerProps) {
       }
       if (!surfaceActive) return
       if (message.type === "toggle_annotate") {
-        requestCodevalancheStudioBrowserAnnotate()
+        // Any script of the page can post this: the person has to be using the page.
+        // In a native tab the shell saw them press the chord.
+        if (pressed || isPersonInFrame(input.previewIframeRef.current)) requestCodevalancheStudioBrowserAnnotate()
         return
       }
       if (message.type === "runtime_error") {
@@ -567,18 +582,12 @@ export function InspectorContainer(input: InspectorContainerProps) {
         return
       }
       if (message.type === "element_selected") {
-        handleElementPicked(message.evidence)
+        handleElementPicked(message.evidence, pressed)
         return
       }
       if (message.type === "element_source") {
         if (latestPickContextRef.current.notesAllowed) latePickSourcesRef.current.get(message.pickId)?.(message.sourceLocation)
         return
-      }
-      if (message.type === "note_saved") {
-        const context = latestPickContextRef.current
-        if (context.notesAllowed && context.activePreviewKey) {
-          context.chipSink?.noteByPicks(context.activePreviewKey, message.pickIds, message.text, message.tweaks)
-        }
       }
     }
 
@@ -588,7 +597,7 @@ export function InspectorContainer(input: InspectorContainerProps) {
       return nativeSubscribe((event) => {
         if (event.type !== "inspector" || event.tabId !== nativeTabId) return
         if (!isCodevalanchePreviewInspectorFrameMessage(event.payload)) return
-        handleFrameMessage(event.payload)
+        handleFrameMessage(event.payload, event.pressed === true)
       })
     }
 
@@ -600,7 +609,7 @@ export function InspectorContainer(input: InspectorContainerProps) {
       if (!isCodevalanchePreviewInspectorFrameMessage(event.data)) {
         return
       }
-      handleFrameMessage(event.data)
+      handleFrameMessage(event.data, false)
     }
 
     window.addEventListener("message", handleMessage)
@@ -616,7 +625,6 @@ export function InspectorContainer(input: InspectorContainerProps) {
       documentKey: docked ? nativePageIdentity : null,
       display: readHostDisplay(frameScale),
       screenshots: cropsOnPick,
-      notes: noteLabels,
     })
     // Switching a native page on installs the overlay just now, so the
     // markers it should be drawing follow in the same breath.
@@ -628,15 +636,31 @@ export function InspectorContainer(input: InspectorContainerProps) {
     docked,
     frameScale,
     nativePageIdentity,
-    noteLabels,
     overlayEnabled,
     input.refreshKey,
     pageUrl,
     sendHostMessage,
   ])
 
-  // Nothing to draw: the chips live in the chat composer.
-  return null
+  // The chips live in the chat composer; only the note is drawn here.
+  if (!note) return null
+  return (
+    <CodevalancheStudioAnnotationNoteCard
+      note={note}
+      numbers={note.picks.flatMap((pick) => {
+        const index = waitingChips.findIndex((chip) => chip.previewKey === note.previewKey && chip.evidence.pickId === pick.pickId)
+        return index < 0 ? [] : [index + 1]
+      })}
+      readSurface={readSurface}
+      frozenPage={docked}
+      actions={noteActions}
+    />
+  )
+}
+
+/** The keyboard is in the frame, and a real key or press just reached this window or a frame in it. */
+function isPersonInFrame(frame: HTMLIFrameElement | null) {
+  return frame !== null && document.activeElement === frame && navigator.userActivation?.isActive === true
 }
 
 function readHostDisplay(frameScale: number) {

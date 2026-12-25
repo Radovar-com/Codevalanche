@@ -1,5 +1,7 @@
 "use client"
 
+import { useMemo } from "react"
+
 import type {
   CodevalancheMessageValues,
   CodevalancheTranslator,
@@ -90,10 +92,11 @@ export function useCodevalancheStudioLocalization(): Readonly<{
   t: (key: CodevalancheStudioLocaleKey, values?: CodevalancheMessageValues) => string
 }> {
   const { translator } = useCodevalancheLocalization()
-  return {
+  // One `t` per language: a new one per render re-runs every memo and effect that depends on it.
+  return useMemo(() => ({
     translator,
     t: (key, values) => translator.t(key, values),
-  }
+  }), [translator])
 }
 
 export function formatCodevalancheStudioNumber(
@@ -107,6 +110,7 @@ export function formatCodevalancheStudioNumber(
   }
 }
 
+/** The full date and time with its zone, so a time read far from where it was written is not taken for the local one. */
 export function formatCodevalancheStudioDateTime(
   value: Date | string | number,
   translator: CodevalancheTranslator = readCanonicalTranslator(),
@@ -115,12 +119,16 @@ export function formatCodevalancheStudioDateTime(
   const date = value instanceof Date ? value : new Date(value)
   if (!Number.isFinite(date.getTime())) return String(value)
   try {
-    return new Intl.DateTimeFormat(translator.formattingLocale, {
+    const at = timeZone ? { timeZone } : {}
+    const said = new Intl.DateTimeFormat(translator.formattingLocale, {
       dateStyle: "medium",
       timeStyle: "short",
       ...resolveCodevalancheHourCycleOptions(getCodevalancheTimePresentation().timeFormat),
-      ...(timeZone ? { timeZone } : {}),
+      ...at,
     }).format(date)
+    // `dateStyle` takes no zone beside it, so the zone's own short name follows.
+    const zone = new Intl.DateTimeFormat(translator.formattingLocale, { timeZoneName: "short", ...at }).formatToParts(date).find(part => part.type === "timeZoneName")?.value
+    return zone ? `${said} ${zone}` : said
   } catch {
     return date.toISOString()
   }

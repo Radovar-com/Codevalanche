@@ -14,6 +14,11 @@ use codevalanche_ai_connections::{connections_runtime::RuntimeAuthority, Context
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
+#[cfg(unix)]
+#[path = "support/child_witness.rs"]
+mod child_witness;
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
+
 struct Offline;
 impl HttpTransport for Offline {
     fn execute(&self, _: HttpRequest) -> Result<HttpResponse, TransportError> {
@@ -63,7 +68,7 @@ struct World {
 }
 fn world() -> World {
     let dir = tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").expect("FN3_TEST_ROOT")).unwrap();
-    let root = std::fs::canonicalize(dir.path()).unwrap();
+    let root = app_folder(dir.path());
     let env: BTreeMap<String, String> = [
         ("PATH", "/usr/bin".to_owned()),
         ("HOME", root.join("home").to_string_lossy().into_owned()),
@@ -192,7 +197,7 @@ fn a_connection_native_does_not_publish_is_refused_before_anything_starts() {
 fn unmanaged_routes_and_unconfigured_native_sources_keep_their_environment() {
     let (authority, _) = authority();
     let world = world();
-    // What Codevalanche holds for itself is the one thing never handed on.
+    // The application's own folder is private to the desktop process.
     let mut terminal = world.env.clone();
     terminal.remove("CODEVALANCHE_DESKTOP_USER_DATA_DIR").expect("the app has its own folder");
     let native_choice=choice("claude-code", "anthropic-cli", "0123456789abcdef0123456789abcdef");
@@ -200,14 +205,14 @@ fn unmanaged_routes_and_unconfigured_native_sources_keep_their_environment() {
     let unmanaged = launch(None, &input(&world, &unmanaged_choice, &authority)).expect("unmanaged route");
     assert!(unmanaged.connection.is_none());
     assert_eq!(unmanaged.env, terminal);
-    // n10 native rule (Maintainer, 15 Nov 2026): Claude Code over its own sign-in
-    // starts as it does in its CLI. A source the owner never configured in the
-    // app has no policy that could turn it off, so the app adds no gate; it
-    // binds no key and leaves the environment as the terminal has it. A source
-    // the owner turned off is still refused (native_source_launch,
-    // a_subscription_run_is_admitted_by_its_slots_managed_configuration).
+    // An unconfigured subscription needs no app key or lease. The CLI must
+    // use its own sign-in even when the terminal also has an API key.
+    // The disabled-source case is covered by native_source_launch.
     let account = launch(route_of("claude-code", "anthropic-cli"), &input(&world, &native_choice, &authority)).expect("the CLI's own sign-in starts");
-    assert_eq!(account.env, terminal, "nothing added to the CLI's environment");
+    let mut subscription = terminal.clone();
+    assert_eq!(subscription.remove("ANTHROPIC_API_KEY").as_deref(), Some("ambient-anthropic"));
+    assert!(!account.env.contains_key("ANTHROPIC_API_KEY"));
+    assert_eq!(account.env, subscription, "only the conflicting API key is removed");
     let run = account.connection.expect("the source is still watched for the owner's later choice");
     assert!(run.lease().is_none(), "no app key for a native sign-in");
     // The ambient API-key route remains distinct and watches its actual key.
@@ -215,5 +220,33 @@ fn unmanaged_routes_and_unconfigured_native_sources_keep_their_environment() {
     let ambient = launch(route_of("claude-code", "anthropic"), &input(&world, &choice("claude-code", "anthropic", &alias), &authority)).expect("launched");
     let run = ambient.connection.expect("the ambient key is watched");
     assert!(run.lease().is_none());
+    assert_eq!(ambient.env.get("ANTHROPIC_API_KEY").map(String::as_str), Some("ambient-anthropic"));
     assert_eq!(ambient.env, terminal);
+}
+
+/// V16: the gateway's process holds the run's vendor key and nothing the app
+/// keeps for itself, whichever of its keys the store has loaded.
+#[test]
+#[cfg(unix)]
+fn a_gateways_process_holds_only_the_runs_own_key() {
+    let (authority, _) = authority();
+    let mut world = world();
+    world.env = child_witness::inside_the_app(&world.env);
+    world.ctx.env = world.env.clone();
+    for (harness, driver, connection, allowed) in [
+        ("claude-code", "deepseek", DEEPSEEK, &["ANTHROPIC_API_KEY"][..]),
+        ("codex", "deepseek", DEEPSEEK, &["DEEPSEEK_API_KEY", "OPENAI_API_KEY"]),
+        ("claude-code", "anthropic", ANTHROPIC, &["ANTHROPIC_API_KEY"]),
+        ("codex", "openai", OPENAI, &["OPENAI_API_KEY", "CODEVALANCHE_DESKTOP_CODEX_HOME"]),
+    ] {
+        let route = route_of(harness, driver);
+        if route.is_none() && driver == "deepseek" { continue }
+        let chosen = choice(harness, driver, connection);
+        let env = launch(route, &input(&world, &chosen, &authority)).unwrap_or_else(|error| panic!("{harness}: {}", error.code)).env;
+        assert!(!env.values().any(|value| value == "synthetic-app-marker"), "{harness}/{driver}: an app value travelled");
+        let held = child_witness::reached(&env, &[]);
+        let extra: Vec<_> = held.iter().filter(|name| !allowed.contains(&name.as_str())).collect();
+        assert!(extra.is_empty(), "{harness}/{driver} was handed {extra:?}");
+        assert!(env.contains_key("V16_PERSONS_OWN"));
+    }
 }

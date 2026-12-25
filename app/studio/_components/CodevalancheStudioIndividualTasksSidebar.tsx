@@ -128,7 +128,7 @@ export function CodevalancheStudioIndividualTasksSidebar({
                 <CodevalancheStudioSidebarFocusOptions
                   options={options}
                   update={updateOptions}
-                  defaultSort="updated"
+                  defaultSort={view === "flat" ? "created" : "updated"}
                   view={onViewChange ? { value: view, onChange: onViewChange } : undefined}
                 />
                 <Button
@@ -161,6 +161,7 @@ export function CodevalancheStudioIndividualTasksSidebar({
                 workspaceId="individual-tasks"
                 cards={[...listCards, ...pinnedCards.filter(card => card.closed)]}
                 view={view}
+                sort={options}
                 emptyMessage={t("studio.projectSettings.window.barEmptyNoCoordinator")}
               />
             </div>

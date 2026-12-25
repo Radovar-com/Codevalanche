@@ -77,6 +77,7 @@ export function createAgentChatSubmitFixture(options: {
     createRunPresentationScope: () => ({ setError, setToast: () => undefined }),
     materializeDraftConversationForSubmit: async (submitted) => ({ draft: submitted, runContext: context }),
     restoreSubmittedDraftToComposer: () => undefined,
+    returnDetachedDraftToNewTask: () => undefined,
     runCodevalancheDesktopAgentProtocolDraft: async () => undefined,
     ...options.ports,
   }

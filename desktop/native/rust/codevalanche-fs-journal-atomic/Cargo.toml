@@ -1,0 +1,24 @@
+[package]
+name = "codevalanche-fs-journal-atomic"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Durable file replacement, retained directory handles and cross-process locks."
+
+[lib]
+name = "codevalanche_fs_atomic"
+
+[dependencies]
+codevalanche-fs-journal-platform = { path = "../codevalanche-platform/journal" }
+codevalanche-process-birth = { path = "../codevalanche-process-birth" }
+codevalanche-sha256 = { path = "../downloader/codevalanche-sha256" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+cap-std = { workspace = true }
+cap-fs-ext = { workspace = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { workspace = true, features = ["fs", "param"] }
+
+[lints]
+workspace = true

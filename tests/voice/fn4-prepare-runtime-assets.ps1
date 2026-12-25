@@ -58,7 +58,7 @@ $reproNode=AbsoluteEnv 'FN4_NODE_EXECUTABLE'
 $reproCargoTarget=AbsoluteEnv 'CARGO_TARGET_DIR'
 $reproTestRoot=Scoped (AbsoluteEnv 'FN4_TEST_ROOT')
 if (-not (Test-Path -LiteralPath $reproNode -PathType Leaf)) { throw 'FN4_NODE_EXECUTABLE does not exist.' }
-if ((& $reproNode --version).Trim() -ne 'v24.18.1') { throw 'FN4 requires the explicit Node v24.18.1 reference runtime.' }
+if ((& $reproNode --version).Trim() -ne 'v24.24.0') { throw 'FN4 requires the explicit Node v24.24.0 reference runtime.' }
 if (-not $VerifyOnly) { [IO.Directory]::CreateDirectory($reproTestRoot)|Out-Null }
 if (-not (Test-Path -LiteralPath $reproTestRoot -PathType Container)) { throw 'FN4_TEST_ROOT must exist in VerifyOnly.' }
 $reproTmp=Scoped (Join-Path $reproTestRoot 'tmp')

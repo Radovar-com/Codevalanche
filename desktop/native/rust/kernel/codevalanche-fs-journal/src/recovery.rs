@@ -85,6 +85,7 @@ use crate::meta::{FileKind, FileMeta};
 use crate::ops::{OpOutcome, TransactionId};
 use crate::paths::validate_within;
 
+pub(crate) mod introduced;
 pub(crate) mod replay;
 
 /// Journal segment directory inside the state directory.
@@ -95,6 +96,13 @@ pub const BLOB_DIR_NAME: &str = "blobs";
 
 /// Parent of the per-transaction staging directories.
 pub const STAGING_DIR_NAME: &str = "staging";
+
+/// Present in a transaction's staging directory from just before its first
+/// visible change until the transaction is over.
+///
+/// An `Applied` record follows its change, so the journal alone cannot tell a
+/// commit that died inside its first operation from one that never began.
+pub const COMMIT_STARTED_FILE_NAME: &str = "commit-started";
 
 /// The lock file that fences the whole root.
 pub const LOCK_FILE_NAME: &str = "root.lock";
@@ -122,10 +130,10 @@ pub enum TransactionVerdict {
     /// so there is nothing to undo — only scratch to sweep.
     ///
     /// This verdict rests on an invariant the *writer* has to keep: every
-    /// pre-image is captured before the first mutation, so a transaction with
-    /// no `Applied` record cannot have renamed anything into place. A driver
-    /// that interleaved capture with mutation would land a crash inside its
-    /// first operation here and have it swept as though nothing happened.
+    /// pre-image is captured before the first mutation, and
+    /// [`COMMIT_STARTED_FILE_NAME`] is durable before it too. A transaction
+    /// with neither the marker nor an `Applied` record cannot have renamed
+    /// anything into place.
     NeverStarted { id: TransactionId },
     /// A rollback record is durable. Somebody already undid this, and doing it
     /// again would restore pre-images over whatever has happened since.
@@ -140,8 +148,6 @@ pub enum TransactionVerdict {
 }
 
 impl TransactionVerdict {
-    /// Private: the report machinery groups by id constantly, and matching on
-    /// five variants at each call site is noise, not clarity.
     fn id(&self) -> &TransactionId {
         match self {
             Self::Complete { id, .. }
@@ -367,11 +373,13 @@ pub fn recover(
 struct Survey {
     verdicts: Vec<TransactionVerdict>,
     digests: BTreeMap<TransactionId, BTreeSet<String>>,
+    reached: BTreeMap<TransactionId, usize>,
+    /// Pre-images the sweep keeps although their transaction is closed.
+    kept: BTreeSet<String>,
     truncated_tail: bool,
     corrupt_records: usize,
 }
 
-/// The terminal record a transaction ended on, if any.
 enum Terminal {
     Commit { applied: usize, committed_at_ms: i64 },
     Rollback,
@@ -388,15 +396,29 @@ impl Terminal {
     }
 }
 
+/// Why recovery closes a transaction that noted no operation. One written
+/// before [`COMMIT_STARTED_FILE_NAME`] existed may have replaced a file and
+/// stopped before saying so, and nobody can tell: the next starts know by this
+/// reason that its pre-images stay until the journal drops it.
+const UNNOTED: &str = "recovery closed a transaction that never applied an operation";
+
 /// Everything one transaction's records add up to.
 #[derive(Default)]
 struct Facts {
     begins: usize,
     applied: usize,
+    /// The first operation without a record: the last that may have begun.
+    reached: usize,
     undos: Vec<UndoEntry>,
     custody_expectations: BTreeMap<PathBuf, Vec<Option<String>>>,
     digests: BTreeSet<String>,
     terminal: Option<Terminal>,
+    /// An earlier transaction under this id was closed before this one began.
+    reused: bool,
+    /// Pre-images of every use of this id that ended in a rollback record.
+    rolled_back: BTreeSet<String>,
+    /// Pre-images of every use of this id that recovery closed as [`UNNOTED`].
+    unnoted: BTreeSet<String>,
     /// The first structural impossibility found. First, not last: later records
     /// are already suspect once the sequence has broken, and reporting the
     /// earliest break points the operator at where the log went wrong.
@@ -418,14 +440,33 @@ fn survey(state_dir: &Path, limits: &FsLimits) -> FsResult<Survey> {
 
     let mut verdicts = Vec::with_capacity(facts.len());
     let mut digests = BTreeMap::new();
+    let mut reached = BTreeMap::new();
+    let mut kept = BTreeSet::new();
     for (id, fact) in facts {
-        verdicts.push(classify(&id, &fact, store.as_ref(), read.corrupt_records, limits));
+        let started = fact.applied > 0 || introduced::commit_started(state_dir, &id)?;
+        let verdict = classify(&id, &fact, started, store.as_ref(), read.corrupt_records, limits);
+        // Up to 1.1.90.4 nothing was marked before the first file was replaced,
+        // so what such a transaction captured may be the only copy of the old
+        // content.
+        if matches!(verdict, TransactionVerdict::NeverStarted { .. }) {
+            kept.extend(fact.undos.into_iter().filter_map(|undo| undo.blob));
+        }
+        verdicts.push(verdict);
+        kept.extend(fact.unnoted);
+        // Up to 1.1.90 a rollback record preceded the restore, so an old one does
+        // not prove it finished. Under a reused id nothing later says so either.
+        if fact.reused {
+            kept.extend(fact.rolled_back);
+        }
+        reached.insert(id.clone(), fact.reached);
         digests.insert(id, fact.digests);
     }
 
     Ok(Survey {
         verdicts,
         digests,
+        reached,
+        kept,
         truncated_tail: read.truncated_tail,
         corrupt_records: read.corrupt_records,
     })
@@ -437,10 +478,28 @@ fn survey(state_dir: &Path, limits: &FsLimits) -> FsResult<Survey> {
 /// File order is the only order trusted here. `at_ms` is evidence for a human,
 /// never an ordering key — a clock that stepped backwards mid-transaction must
 /// not be able to move a commit record in front of the operations it commits.
+///
+/// 1.1.90 gave one id to every write of a turn, or of an instant. Each of them
+/// began after the one before it was committed or rolled back, so they are
+/// separate transactions and the last one speaks for the id; [`classify`]
+/// refuses it when that one is still open.
 fn collect_facts(records: &[JournalRecord]) -> BTreeMap<TransactionId, Facts> {
     let mut facts: BTreeMap<TransactionId, Facts> = BTreeMap::new();
     for record in records {
         let entry = facts.entry(record.id().clone()).or_default();
+
+        if matches!(record, JournalRecord::Begin { .. })
+            && matches!(entry.terminal, Some(Terminal::Commit { .. } | Terminal::Rollback))
+            && entry.violation.is_none()
+        {
+            *entry = Facts {
+                digests: std::mem::take(&mut entry.digests),
+                rolled_back: std::mem::take(&mut entry.rolled_back),
+                unnoted: std::mem::take(&mut entry.unnoted),
+                reused: true,
+                ..Facts::default()
+            };
+        }
 
         if let Some(terminal) = &entry.terminal {
             let label = terminal.label();
@@ -470,7 +529,7 @@ fn collect_facts(records: &[JournalRecord]) -> BTreeMap<TransactionId, Facts> {
                     allowed_current_sha256: Vec::new(),
                 });
             }
-            JournalRecord::Applied { outcome, .. } => {
+            JournalRecord::Applied { index, outcome, .. } => {
                 entry.applied += 1;
                 if let OpOutcome::CustodyArmed { expectations, .. } = outcome {
                     for expectation in expectations {
@@ -478,13 +537,19 @@ fn collect_facts(records: &[JournalRecord]) -> BTreeMap<TransactionId, Facts> {
                             .custody_expectations
                             .insert(expectation.path.clone(), expectation.allowed_sha256.clone());
                     }
+                } else {
+                    entry.reached = index + 1;
                 }
             }
             JournalRecord::Commit { applied, at_ms, .. } => {
                 entry.terminal =
                     Some(Terminal::Commit { applied: *applied, committed_at_ms: *at_ms });
             }
-            JournalRecord::Rollback { .. } => entry.terminal = Some(Terminal::Rollback),
+            JournalRecord::Rollback { reason, .. } => {
+                let closed = if reason == UNNOTED { &mut entry.unnoted } else { &mut entry.rolled_back };
+                closed.extend(entry.undos.iter().filter_map(|undo| undo.blob.clone()));
+                entry.terminal = Some(Terminal::Rollback);
+            }
             JournalRecord::Abandoned { detail, .. } => {
                 entry.terminal = Some(Terminal::Abandoned(detail.clone()));
             }
@@ -503,6 +568,7 @@ fn collect_facts(records: &[JournalRecord]) -> BTreeMap<TransactionId, Facts> {
 fn classify(
     id: &TransactionId,
     facts: &Facts,
+    started: bool,
     store: Option<&BlobStore>,
     corrupt_records: usize,
     limits: &FsLimits,
@@ -532,6 +598,13 @@ fn classify(
                 "an earlier recovery pass abandoned this transaction: {detail}"
             ))
         }
+        // Which files the open transaction and the closed ones before it share
+        // is not known here, so nothing is undone on the strength of the id.
+        None if facts.reused => {
+            return impossible(
+                "this transaction id was used again and the last use never closed".to_owned(),
+            )
+        }
         None => {}
     }
 
@@ -547,12 +620,9 @@ fn classify(
         ));
     }
 
-    // No operation record means the executor never got past capturing
-    // pre-images, and pre-image capture completes before the first mutation.
-    // The invariant belongs to the writer: if a transaction driver ever
-    // interleaved capture with mutation, a crash inside its first operation
-    // would land here and be swept as though nothing had happened.
-    if facts.applied == 0 {
+    // Neither an operation record nor the marker that precedes the first
+    // mutation: the executor never got past capturing pre-images.
+    if !started {
         return TransactionVerdict::NeverStarted { id: id.clone() };
     }
 
@@ -668,7 +738,10 @@ fn execute_locked(
     let fresh = survey(state_dir, limits)?;
     let current: BTreeMap<&TransactionId, &TransactionVerdict> =
         fresh.verdicts.iter().map(|verdict| (verdict.id(), verdict)).collect();
-    let store = existing_blob_store(state_dir)?;
+    // While part of the journal cannot be read nothing is undone, and the only
+    // record that names a pre-image may be the unreadable one. Without a store
+    // the collector deletes nothing.
+    let store = if fresh.corrupt_records == 0 { existing_blob_store(state_dir)? } else { None };
 
     let mut report = RecoveryReport::default();
     let mut journal: Option<Journal> = None;
@@ -727,8 +800,7 @@ fn execute_locked(
             TransactionVerdict::NeverStarted { .. } => {
                 let record = JournalRecord::Rollback {
                     id: id.clone(),
-                    reason: "recovery closed a transaction that never applied an operation"
-                        .to_owned(),
+                    reason: UNNOTED.to_owned(),
                     at_ms: now_ms,
                 };
                 open_journal(&mut journal, state_dir, limits)?.append(&record)?;
@@ -736,13 +808,15 @@ fn execute_locked(
                 settled.insert(id.clone());
             }
             TransactionVerdict::NeedsRollback { undo, .. } => {
-                match roll_back(root, undo, store.as_ref(), limits) {
-                    Ok(()) => {
+                let undo = (undo.as_slice(), fresh.reached.get(id).copied().unwrap_or(0));
+                match introduced::roll_back(root, state_dir, id, undo, store.as_ref(), limits) {
+                    Ok(kept) => {
                         let record = JournalRecord::Rollback {
                             id: id.clone(),
                             reason: format!(
-                                "recovery restored {} pre-image(s) after an unfinished transaction",
-                                undo.len()
+                                "recovery restored {} pre-image(s) after an unfinished \
+                                 transaction and left {kept} path(s) as they were",
+                                undo.0.len() - kept
                             ),
                             at_ms: now_ms,
                         };
@@ -751,9 +825,7 @@ fn execute_locked(
                         settled.insert(id.clone());
                     }
                     Err(error) => {
-                        // No rollback record: the transaction is still in
-                        // flight, and the next start must find it that way and
-                        // retry rather than believe it was undone.
+                        // No rollback record, so the next start retries it.
                         report.failed.push((id.clone(), error));
                         retained.insert(id.clone());
                     }
@@ -762,9 +834,7 @@ fn execute_locked(
         }
     }
 
-    // A transaction the journal knows about but the plan never mentioned
-    // appeared after planning. It is nobody's business here, and everything it
-    // might need survives this run untouched.
+    // One that appeared after planning keeps everything it might need.
     for id in fresh.digests.keys() {
         if !settled.contains(id) {
             retained.insert(id.clone());
@@ -772,25 +842,8 @@ fn execute_locked(
     }
 
     sweep_staging(state_dir, &retained, limits, &mut report)?;
-    prune_blobs(store.as_ref(), &fresh.digests, &retained, limits, &mut report)?;
+    prune_blobs(store.as_ref(), &fresh.digests, fresh.kept, &retained, limits, &mut report)?;
     Ok(report)
-}
-
-/// Applies one transaction's undo entries in the order given.
-///
-/// Stops at the first failure and reports it. Continuing would keep writing
-/// pre-images into a tree whose earlier restore already failed, producing a
-/// half-undone state that no verdict describes.
-fn roll_back(
-    root: &Path,
-    undo: &[UndoEntry],
-    store: Option<&BlobStore>,
-    limits: &FsLimits,
-) -> FsResult<()> {
-    for entry in undo {
-        apply_undo(root, entry, store, limits)?;
-    }
-    Ok(())
 }
 
 /// Puts one path back the way the journal says it was.
@@ -877,12 +930,13 @@ fn apply_undo(
                 .unwrap_or(FileMeta::ABSENT);
             match current.kind {
                 FileKind::Absent => {}
-                FileKind::File => {
+                // A record saying "nothing was here" is not permission to
+                // delete a directory tree that is here now, so only an empty
+                // directory goes and `remove_dir` refuses the rest. That is the
+                // whole difference between an undo and a data loss.
+                FileKind::File | FileKind::Directory => {
                     replay::delete_exact(&filesystem, &target)?;
                 }
-                // A record saying "nothing was here" is not permission to
-                // delete a directory tree that is here now. Refusing is the
-                // whole difference between an undo and a data loss.
                 other => {
                     return Err(FsError::new(
                         FsErrorCode::WrongKind,
@@ -901,6 +955,17 @@ fn apply_undo(
                 .metadata(&target)?
                 .map(|metadata| crate::capability::file_meta(&metadata))
                 .unwrap_or(FileMeta::ABSENT);
+            if current.kind == FileKind::Absent {
+                // Its files have undo entries of their own.
+                replay::create_dir_with_permissions(
+                    &filesystem,
+                    &target,
+                    &entry.prior,
+                    None,
+                    crate::atomic::DEFAULT_TEMP_PREFIX,
+                )?;
+                return Ok(());
+            }
             if current.kind != FileKind::Directory {
                 return Err(FsError::new(
                     FsErrorCode::WrongKind,
@@ -991,12 +1056,12 @@ fn sweep_staging(
 fn prune_blobs(
     store: Option<&BlobStore>,
     known: &BTreeMap<TransactionId, BTreeSet<String>>,
+    mut keep: BTreeSet<String>,
     retained: &BTreeSet<TransactionId>,
     limits: &FsLimits,
     report: &mut RecoveryReport,
 ) -> FsResult<()> {
     let Some(store) = store else { return Ok(()) };
-    let mut keep: BTreeSet<String> = BTreeSet::new();
     for id in retained {
         if let Some(digests) = known.get(id) {
             keep.extend(digests.iter().cloned());
@@ -1153,6 +1218,8 @@ mod tests {
     use std::io::Write as _;
     use std::process;
     use std::sync::atomic::{AtomicU64, Ordering};
+
+    mod record_order;
 
     static SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
@@ -1605,73 +1672,6 @@ mod tests {
         };
         assert!(reason.contains("no pre-image was captured"), "{reason}");
         assert_eq!(fs::read(scratch.root().join("a.txt")).expect("read"), b"after");
-    }
-
-    #[test]
-    fn a_record_before_its_begin_is_impossible() {
-        let scratch = Scratch::new("beforebegin");
-        scratch.journal(&[applied("tx1", 0, "a.txt"), begin("tx1", &scratch.root(), 1)], &limits());
-        let plan = plan_recovery(&scratch.state(), &limits()).expect("plan");
-        let TransactionVerdict::Impossible { reason, .. } = verdict_for(&plan, "tx1") else {
-            panic!("expected Impossible");
-        };
-        assert!(reason.contains("precedes the `begin` record"), "{reason}");
-    }
-
-    #[test]
-    fn two_begins_for_one_id_are_impossible() {
-        let scratch = Scratch::new("twobegins");
-        scratch.journal(
-            &[begin("tx1", &scratch.root(), 1), begin("tx1", &scratch.root(), 1)],
-            &limits(),
-        );
-        let plan = plan_recovery(&scratch.state(), &limits()).expect("plan");
-        let TransactionVerdict::Impossible { reason, .. } = verdict_for(&plan, "tx1") else {
-            panic!("expected Impossible");
-        };
-        assert!(reason.contains("two `begin` records"), "{reason}");
-    }
-
-    #[test]
-    fn a_record_after_the_commit_is_impossible() {
-        let scratch = Scratch::new("aftercommit");
-        scratch.journal(
-            &[begin("tx1", &scratch.root(), 1), commit("tx1", 1), applied("tx1", 0, "a.txt")],
-            &limits(),
-        );
-        let plan = plan_recovery(&scratch.state(), &limits()).expect("plan");
-        let TransactionVerdict::Impossible { reason, .. } = verdict_for(&plan, "tx1") else {
-            panic!("expected Impossible, got {:?}", verdict_for(&plan, "tx1"));
-        };
-        assert!(reason.contains("follows the `commit` record"), "{reason}");
-    }
-
-    #[test]
-    fn an_abandoned_transaction_stays_impossible_forever() {
-        let scratch = Scratch::new("abandoned");
-        scratch.journal(
-            &[
-                begin("tx1", &scratch.root(), 1),
-                applied("tx1", 0, "a.txt"),
-                JournalRecord::Abandoned {
-                    id: id("tx1"),
-                    detail: "operator stopped here".to_owned(),
-                    at_ms: 1_004,
-                },
-            ],
-            &limits(),
-        );
-        let staging = scratch.staging("tx1");
-
-        let first = recover(&scratch.root(), &scratch.state(), 5_000, &limits()).expect("recover");
-        assert_eq!(first.failed.len(), 1);
-        assert!(first.failed[0].1.detail.contains("operator stopped here"));
-        assert!(staging.exists(), "an abandoned transaction keeps its evidence");
-
-        let second = recover(&scratch.root(), &scratch.state(), 6_000, &limits()).expect("recover");
-        assert_eq!(second.failed.len(), 1, "the refusal repeats rather than fading away");
-        assert_eq!(second.staging_removed, 0);
-        assert_eq!(second.blobs_pruned, 0);
     }
 
     #[test]

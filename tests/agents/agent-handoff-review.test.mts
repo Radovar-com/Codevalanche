@@ -92,11 +92,11 @@ test('no permission, no exact preview or a revoked destination never changes mod
   }
 })
 
-test('all 17 registered Studio bundles carry the full review vocabulary', async () => {
+test('all 18 registered Studio bundles carry the full review vocabulary', async () => {
   const { HANDOFF_REVIEW_KEYS }=await import('../../lib/localization/bundles/handoffReview.ts')
   const { listCodevalancheLocaleBundles }=await import('../../lib/localization/codevalancheLocaleBundleRegistry.ts')
   const bundles=await listCodevalancheLocaleBundles()
-  assert.equal(bundles.length,17)
+  assert.equal(bundles.length,18)
   for(const {locale,messages} of bundles) for(const key of HANDOFF_REVIEW_KEYS) {
     const value=messages[key]
     assert(typeof value==='string' && value.trim() && value!==key,locale+' '+key)

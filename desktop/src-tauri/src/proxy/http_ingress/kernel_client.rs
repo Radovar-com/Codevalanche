@@ -1,10 +1,12 @@
 //! The phase-2 routes (release-history, Profile, AI usage, models) answered by
 //! the kernel host Node's backends call, run as a bounded child pool of the
 //! shell. The shell sends the requests those backends send, built from the
-//! `icuProfile` Node publishes, and answers the kernel's continuation itself
-//! only inside the pinned ICU subset; every other runtime question, frame or
-//! status relays before the first response byte.
+//! `icuProfile` Node publishes, and answers the kernel's continuation itself:
+//! labels in the shell's own order (`icu_subset::shell_order_groups`), whatever
+//! the Windows region. Every other runtime question outside the pinned ICU
+//! subset, frame or status relays before the first response byte.
 use super::{
+    client_gone,
     envelope::DomainResponse,
     gate::trim,
     icu_subset,
@@ -26,7 +28,7 @@ use std::{
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver, RecvTimeoutError},
-        Mutex, OnceLock,
+        Arc, Condvar, Mutex, OnceLock,
     },
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -45,6 +47,9 @@ const KERNEL_HOST_PATH: &str = "CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH";
 #[cfg(test)]
 #[path = "kernel_release_tests.rs"]
 mod release_tests;
+#[cfg(test)]
+#[path = "kernel_pool_tests.rs"]
+mod pool_tests;
 /// The values that decide whether Node hands these routes to the kernel host.
 const OWNER_KEYS: [&str; 4] = [
     "NODE_ENV",
@@ -101,6 +106,9 @@ pub struct KernelConfig {
     child_env: Vec<(String, String)>,
     routes: Vec<NativeRoute>,
     pub models: ModelsConfig,
+    /// The zone Node reads a date without an offset in: its `TZ`, else the
+    /// system's. The sidecar starts with this same environment.
+    local_zone: String,
 }
 impl KernelConfig {
     pub fn from_values(environment: &HashMap<&str, &str>) -> Self {
@@ -144,6 +152,7 @@ impl KernelConfig {
                 Vec::new()
             },
             models: ModelsConfig::from_values(environment),
+            local_zone: icu_subset::local_zone(value("TZ")),
         }
     }
 
@@ -199,9 +208,9 @@ pub fn serve(
         .as_millis();
     let now_ms = i64::try_from(now_ms).map_err(|_| "domain_error")?;
     let response = match m.route {
-        NativeRoute::ReleaseHistory => release_history(&kernel, profile),
-        NativeRoute::Profile => usage(&kernel, UsageRoute::Profile, s, uri, profile, now_ms),
-        NativeRoute::AiUsage => usage(&kernel, UsageRoute::AiUsage, s, uri, profile, now_ms),
+        NativeRoute::ReleaseHistory => release_history(&kernel, profile, &cfg.local_zone),
+        NativeRoute::Profile => usage(&kernel, UsageRoute::Profile, s, uri, profile, now_ms, &cfg.local_zone),
+        NativeRoute::AiUsage => usage(&kernel, UsageRoute::AiUsage, s, uri, profile, now_ms, &cfg.local_zone),
         NativeRoute::Models => models(&kernel, &cfg.models),
         _ => Err("route_unknown"),
     }?;
@@ -212,7 +221,7 @@ pub fn serve(
 // Release history (`tryReadNativeDesktopReleaseHistory`)
 // ---------------------------------------------------------------------------
 
-fn release_history(kernel: &Kernel, profile: &Value) -> Result<DomainResponse, &'static str> {
+fn release_history(kernel: &Kernel, profile: &Value, local_zone: &str) -> Result<DomainResponse, &'static str> {
     let published = &profile["releaseHistory"];
     let invalid = "live_state_unsettled";
     let mut input = serde_json::Map::new();
@@ -274,7 +283,7 @@ fn release_history(kernel: &Kernel, profile: &Value) -> Result<DomainResponse, &
                     .map(|unit| unit.as_u64().and_then(|unit| u16::try_from(unit).ok()))
                     .collect::<Option<Vec<u16>>>()
                     .ok_or("domain_error")?;
-                let valid = String::from_utf16(&units).ok().and_then(|text| icu_subset::date_ms(&text)).is_some();
+                let valid = String::from_utf16(&units).ok().and_then(|text| icu_subset::date_ms_in(&text, local_zone)).is_some();
                 flags.push(Value::Bool(valid));
             }
             validity.insert(group.into(), Value::Array(flags));
@@ -331,6 +340,7 @@ fn usage(
     uri: &Uri,
     profile: &Value,
     now_ms: i64,
+    local_zone: &str,
 ) -> Result<DomainResponse, &'static str> {
     let ledger = profile["usage"]["ledgerRootPath"]
         .as_str()
@@ -364,7 +374,7 @@ fn usage(
             let date = |key: &str| -> Result<Value, &'static str> {
                 match first(key).unwrap_or("") {
                     "" => Ok(Value::Null),
-                    text => icu_subset::date_ms(text)
+                    text => icu_subset::date_ms_in(text, local_zone)
                         .and_then(icu_subset::iso_string)
                         .map(Value::from)
                         .ok_or("icu_out_of_subset"),
@@ -399,20 +409,13 @@ fn usage(
             for timestamp in directory.values("timestamps")? {
                 // `formatToParts(new Date(timestamp))` throws on an invalid
                 // date, which Node turns into a 500.
-                let instant = icu_subset::date_ms(&timestamp).ok_or("native_calendar_invalid")?;
+                let instant = icu_subset::date_ms_in(&timestamp, local_zone).ok_or("native_calendar_invalid")?;
                 let fields = codevalanche_native_host::desktop_calendar::fields(instant, calendar_zone.as_deref().unwrap_or("UTC")).ok_or("native_calendar_invalid")?;
                 primitives.push(json!({"kind": "calendar", "value": [timestamp, fields]}));
             }
         }
         let values = directory.values("collation")?;
-        let groups = if values.len() <= 1 {
-            vec![values]
-        } else if icu_subset::collator_in_subset(&profile["collator"]) {
-            icu_subset::collation_groups(&values).ok_or("icu_out_of_subset")?
-        } else {
-            return Err("icu_out_of_subset");
-        };
-        for group in groups.into_iter().filter(|group| !group.is_empty()) {
+        for group in icu_subset::shell_order_groups(values) {
             primitives.push(json!({"kind": "collation", "value": group}));
         }
         directory.write_primitives(&primitives)?;
@@ -560,33 +563,25 @@ struct Kernel<'a> {
     env: &'a [(String, String)],
 }
 impl Kernel<'_> {
-    /// A session granted `capability`: an idle one, a new one while the pool
-    /// has room, or a relay when every slot is busy.
+    /// A session granted `capability`: an idle one, or a new one once the
+    /// pool has room. A full pool queues until the request's deadline and is
+    /// `kernel_busy` only after that (see [`acquire_slot`]).
     fn checkout(&self, capability: &'static str) -> Result<Lease, &'static str> {
         let key = (self.host.to_owned(), capability);
-        {
-            let mut pools = pools();
-            let pool = pools.entry(key.clone()).or_default();
-            while let Some(session) = pool.idle.pop() {
-                if session.idle_since.elapsed() < IDLE_TIMEOUT {
-                    pool.busy += 1;
-                    return Ok(Lease {
-                        key,
-                        session: Some(session),
-                        healthy: true,
-                    });
-                }
-                session.close();
-            }
-            if pool.busy >= MAX_SESSIONS {
-                return Err("kernel_busy");
-            }
-            pool.busy += 1;
+        let gone = client_gone::current();
+        if let Some(session) = acquire_slot(&key)? {
+            return Ok(Lease {
+                key,
+                session: Some(session),
+                healthy: true,
+                gone,
+            });
         }
         let mut lease = Lease {
             key,
             session: None,
             healthy: false,
+            gone,
         };
         lease.session = Some(Session::spawn(self.host, capability, self.env)?);
         lease.healthy = true;
@@ -598,9 +593,61 @@ impl Kernel<'_> {
 struct Pool {
     idle: Vec<Session>,
     busy: usize,
+    /// Callers queued for a slot of this pool.
+    waiting: usize,
+    /// Signalled whenever a lease of this pool gives its slot back.
+    freed: Arc<Condvar>,
 }
 
 type PoolKey = (String, &'static str);
+
+
+/// How long a call made outside an ingress request (which sets no deadline)
+/// waits for a slot.
+const SLOT_WAIT_OUTSIDE_REQUEST: Duration = Duration::from_secs(10);
+/// How often a queued or running call looks whether its page went away.
+const ABANDON_CHECK: Duration = Duration::from_millis(100);
+
+/// Takes a slot of `key`'s pool: `Some` reuses an idle session, `None` means
+/// the caller spawns one. A busy pool is waited on until the deadline of the
+/// request this thread serves ([`client_gone::deadline`]), so the request
+/// never waits longer here than the ingress already allowed it in total; a
+/// request whose page went away leaves the queue instead.
+fn acquire_slot(key: &PoolKey) -> Result<Option<Session>, &'static str> {
+    let gone = client_gone::current();
+    let deadline = client_gone::deadline().unwrap_or_else(|| Instant::now() + SLOT_WAIT_OUTSIDE_REQUEST);
+    let mut pools = pools();
+    loop {
+        if gone.load(Ordering::Acquire) {
+            return Err("client_gone");
+        }
+        let pool = pools.entry(key.clone()).or_default();
+        while let Some(session) = pool.idle.pop() {
+            if session.idle_since.elapsed() < IDLE_TIMEOUT {
+                pool.busy += 1;
+                return Ok(Some(session));
+            }
+            session.close();
+        }
+        if pool.busy < MAX_SESSIONS {
+            pool.busy += 1;
+            return Ok(None);
+        }
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err("kernel_busy");
+        }
+        pool.waiting += 1;
+        let freed = pool.freed.clone();
+        pools = freed
+            .wait_timeout(pools, left.min(ABANDON_CHECK))
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .0;
+        if let Some(pool) = pools.get_mut(key) {
+            pool.waiting -= 1;
+        }
+    }
+}
 
 fn pools() -> std::sync::MutexGuard<'static, HashMap<PoolKey, Pool>> {
     static POOLS: OnceLock<Mutex<HashMap<PoolKey, Pool>>> = OnceLock::new();
@@ -628,7 +675,7 @@ fn reap_idle_sessions() {
                 pool.idle = live;
                 expired.into_iter().for_each(Session::close);
             }
-            pools.retain(|_, pool| pool.busy > 0 || !pool.idle.is_empty());
+            pools.retain(|_, pool| pool.busy > 0 || pool.waiting > 0 || !pool.idle.is_empty());
             if pools.values().all(|pool| pool.idle.is_empty()) {
                 REAPING.store(false, Ordering::Release);
                 return;
@@ -644,6 +691,8 @@ struct Lease {
     key: PoolKey,
     session: Option<Session>,
     healthy: bool,
+    /// Raised when the page that asked went away.
+    gone: Arc<AtomicBool>,
 }
 impl Lease {
     fn request(&mut self, kind: &str, input: Value, result: &str) -> Result<Value, &'static str> {
@@ -662,7 +711,9 @@ impl Lease {
             .write_all(&line)
             .and_then(|()| session.stdin.flush())
             .map_err(|_| "kernel_unavailable")?;
-        let reply = session.receive(REQUEST_TIMEOUT)?;
+        // A page that went away ends the call here: the session, mid-request,
+        // is closed with the lease and its slot is free for the next caller.
+        let reply = session.receive_unless(REQUEST_TIMEOUT, &self.gone)?;
         if reply["id"] != id {
             return Err("kernel_protocol");
         }
@@ -682,6 +733,7 @@ impl Drop for Lease {
         let mut pools = pools();
         let pool = pools.entry(self.key.clone()).or_default();
         pool.busy = pool.busy.saturating_sub(1);
+        pool.freed.notify_all();
         match session {
             Some(mut session) if self.healthy => {
                 session.idle_since = Instant::now();
@@ -786,6 +838,23 @@ impl Session {
             return Err("kernel_protocol");
         }
         Ok(())
+    }
+
+    /// [`Session::receive`], given up as `client_gone` once `gone` is raised.
+    fn receive_unless(&mut self, timeout: Duration, gone: &AtomicBool) -> Result<Value, &'static str> {
+        let deadline = Instant::now() + timeout;
+        loop {
+            if gone.load(Ordering::Acquire) {
+                return Err("client_gone");
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            match self.lines.recv_timeout(left.min(ABANDON_CHECK)) {
+                Ok(Some(line)) => return serde_json::from_slice(&line).map_err(|_| "kernel_protocol"),
+                Ok(None) | Err(RecvTimeoutError::Disconnected) => return Err("kernel_unavailable"),
+                Err(RecvTimeoutError::Timeout) if left <= ABANDON_CHECK => return Err("kernel_timeout"),
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+        }
     }
 
     fn receive(&mut self, timeout: Duration) -> Result<Value, &'static str> {

@@ -11,8 +11,13 @@ use super::{bodies::{ProxyBody, ProxyBodyError}, cookies::{self, SessionCookieJa
 pub const PATH: &str = "/__codevalanche/state-notifications/v1";
 /// The page's `STATE_SOURCES` lists the same names in the same order: a name
 /// the page does not know closes its stream (n10 S3 0043: `approvals`).
-pub const SOURCES: [&str; SOURCE_COUNT] = ["settings", "updates", "unread", "running", "automations", "automation-health", "approvals", "files", "local-ai", "journal-ready", "codex-sign-in"];
-const SOURCE_COUNT: usize = 11;
+pub const SOURCES: [&str; SOURCE_COUNT] = ["settings", "updates", "unread", "running", "automations", "automation-health", "approvals", "files", "local-ai", "journal-ready", "codex-sign-in", "browser-consent", "browser-commands"];
+const SOURCE_COUNT: usize = 13;
+/// What the agents' browser waits on: a question for the person, a command for the page. Both are
+/// queued in this process, so their owners call [`StateNotifications::announce`]; no file is watched.
+/// The page held one connection open for each until 23 Dec 2026, out of the six it has.
+pub const BROWSER_CONSENT: usize = 11;
+pub const BROWSER_COMMANDS: usize = 12;
 /// `codex-sign-in`: Codevalanche's own Codex sign-in, or the person's choice of shared history,
 /// changed. Both are files under the user data (`providers/codex-subscription/auth.json`, which the
 /// official `codex login` writes, and `codex-history-separation.json`), so they are simply watched.
@@ -227,8 +232,13 @@ mod native_profile_tests {
 }
 
 #[cfg(test)]
+#[path = "state_notifications_astra132_tests/mod.rs"]
+mod astra132_tests;
+#[cfg(test)]
 #[path = "state_notifications_h3a_tests.rs"]
 mod h3a_tests;
+#[path = "state_notifications_folders.rs"]
+mod folders;
 
 #[derive(Clone)]
 pub struct WatchSpec {
@@ -347,9 +357,14 @@ pub struct StateNotifications {
     sidecar_status: Mutex<Option<Arc<crate::sidecar_supervisor::SidecarStatus>>>,
     node_demand: Mutex<Option<std::sync::Weak<crate::sidecar_supervisor::demand::NodeDemand>>>,
     native_producer: std::sync::atomic::AtomicBool,
+    /// Changes announced in this process, on top of the ones the watcher counts.
+    announced: [std::sync::atomic::AtomicU64; SOURCE_COUNT],
     /// Whole-tree census walks since start (diagnostics; performance audit, 7 Nov 2026).
     tree_walks: Arc<std::sync::atomic::AtomicU64>,
+    folders: folders::Folders,
+    #[cfg(test)] scans_done: Arc<ScanCount>,
 }
+#[cfg(test)] use astra132_tests::scans::ScanCount;
 
 impl StateNotifications {
     pub fn start(mut specs: Vec<WatchSpec>) -> Result<Arc<Self>, &'static str> {
@@ -364,7 +379,7 @@ impl StateNotifications {
             .map_err(|_| "notification_watch_unavailable")?;
         let tree_walks = Arc::new(std::sync::atomic::AtomicU64::new(0));
         let snapshot = NotificationSnapshot { versions: [0; SOURCE_COUNT], journal_revision };
-        let broker = Arc::new(Self { epoch: uuid::Uuid::new_v4().to_string(), state: Mutex::new(Some(snapshot)), notify: Arc::new(tokio::sync::Notify::new()), producer_health: Mutex::new(None), sidecar_status: Mutex::new(None), node_demand: Mutex::new(None), native_producer: std::sync::atomic::AtomicBool::new(false), tree_walks: tree_walks.clone() });
+        let broker = Arc::new(Self { epoch: uuid::Uuid::new_v4().to_string(), state: Mutex::new(Some(snapshot)), notify: Arc::new(tokio::sync::Notify::new()), producer_health: Mutex::new(None), sidecar_status: Mutex::new(None), node_demand: Mutex::new(None), native_producer: std::sync::atomic::AtomicBool::new(false), announced: Default::default(), tree_walks: tree_walks.clone(), folders: Default::default(), #[cfg(test)] scans_done: Arc::default() });
         let weak = Arc::downgrade(&broker);
         thread::Builder::new().name("state-notifications".into()).spawn(move || {
             let mut versions = [0u64; SOURCE_COUNT];
@@ -377,6 +392,8 @@ impl StateNotifications {
             loop {
                 thread::sleep(Duration::from_millis(SCAN_MS));
                 let Some(broker) = weak.upgrade() else { break };
+                #[cfg(test)] let _scan = broker.scans_done.scan();
+                if broker.folders.let_go(&mut watches, &mut projects) { continue }
                 if !broker.producer_healthy() {
                     census_failures = 0;
                     broker.withdraw();
@@ -429,7 +446,18 @@ impl StateNotifications {
         let had_state = self.state.lock().unwrap_or_else(|p| p.into_inner()).take().is_some();
         if had_state { self.notify.notify_waiters(); }
     }
-    fn snapshot(&self) -> Option<NotificationSnapshot> { *self.state.lock().unwrap_or_else(|p|p.into_inner()) }
+    fn snapshot(&self) -> Option<NotificationSnapshot> {
+        let mut snapshot = (*self.state.lock().unwrap_or_else(|p|p.into_inner()))?;
+        for (version, announced) in snapshot.versions.iter_mut().zip(&self.announced) {
+            *version = version.saturating_add(announced.load(std::sync::atomic::Ordering::Acquire));
+        }
+        Some(snapshot)
+    }
+    /// A change its owner in this process already knows of: every open stream hears it now.
+    pub fn announce(&self, source: usize) {
+        self.announced[source].fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        self.notify.notify_waiters();
+    }
     pub fn versions(&self) -> Option<[u64; SOURCE_COUNT]> { self.snapshot().map(|snapshot| snapshot.versions) }
     /// How many scans re-walked the whole trees since start (diagnostics).
     pub fn tree_walks(&self) -> u64 { self.tree_walks.load(std::sync::atomic::Ordering::Relaxed) }
@@ -772,46 +800,8 @@ fn fingerprint_one(spec: &WatchSpec) -> Result<u64, ()> {
 }
 
 #[cfg(all(test, windows))]
-#[test]
-#[ignore = "process I/O counter requires this test to run alone"]
-fn windows_file_notifications_keep_the_full_fingerprint_with_one_query() {
-    let fixture = tempfile::tempdir().unwrap();
-    let path = fixture.path().join("signal.json");
-    let spec = WatchSpec::file(path.clone(), vec![0]);
-    let original = || fingerprint_into(&spec, &mut Vec::new()).unwrap();
-    let absent = original();
-    assert_eq!(fingerprint_one(&spec).unwrap(), absent);
-    fs::write(&path, b"{}").unwrap();
-    let present = original();
-    assert_ne!(present, absent);
-    use std::os::windows::ffi::OsStrExt;
-    use windows_sys::Win32::Storage::FileSystem::{
-        GetFileAttributesExW, GetFileExInfoStandard, WIN32_FILE_ATTRIBUTE_DATA,
-    };
-    let name: Vec<_> = path.as_os_str().encode_wide().chain([0]).collect();
-    let raw_start = h3a_tests::other_operations();
-    for _ in 0..200 {
-        let mut data = WIN32_FILE_ATTRIBUTE_DATA::default();
-        // SAFETY: name is terminated and the output has the requested format.
-        assert_ne!(unsafe { GetFileAttributesExW(name.as_ptr(), GetFileExInfoStandard, (&raw mut data).cast()) }, 0);
-    }
-    let raw = h3a_tests::other_operations() - raw_start;
-    let legacy_start = h3a_tests::other_operations();
-    for _ in 0..200 {
-        assert_eq!(original(), present);
-    }
-    let legacy = h3a_tests::other_operations() - legacy_start;
-    let before = h3a_tests::other_operations();
-    for _ in 0..200 {
-        assert_eq!(fingerprint_one(&spec).unwrap(), present);
-    }
-    let cost = h3a_tests::other_operations() - before;
-    eprintln!("200 fingerprints, {cost} Windows OtherOps, direct {raw}, legacy {legacy}");
-    assert!(cost < raw.min(400) + 100 && cost < legacy);
-    fs::write(&path, b"{ }").unwrap();
-    assert_ne!(fingerprint_one(&spec).unwrap(), present);
-    assert_eq!(fingerprint_one(&spec).unwrap(), original());
-}
+#[path = "state_notifications_file_query_tests.rs"]
+mod file_query_tests;
 fn fingerprint_into(spec: &WatchSpec, outside: &mut Vec<PathBuf>) -> Result<u64, ()> {
     let mut hash = std::collections::hash_map::DefaultHasher::new();
     let mut budget = MAX_ENTRIES;
@@ -915,8 +905,10 @@ fn fingerprint(path: &Path, recursive: bool, hash: &mut impl Hasher, budget: &mu
 
 #[cfg(all(test, windows))]
 #[test]
-#[ignore = "process I/O counter requires this test to run alone"]
 fn periodic_receipt_census_checks_every_directory_without_resolving_every_path() {
+    if h3a_tests::passed_in_a_process_of_its_own() {
+        return;
+    }
     let fixture = tempfile::tempdir().unwrap();
     let root = fixture.path();
     let mut paths = Vec::new();
@@ -952,8 +944,10 @@ fn periodic_receipt_census_checks_every_directory_without_resolving_every_path()
 
 #[cfg(all(test, windows))]
 #[test]
-#[ignore = "process I/O counter requires this test to run alone"]
 fn journal_event_does_not_rescan_untouched_steering_receipts() {
+    if h3a_tests::passed_in_a_process_of_its_own() {
+        return;
+    }
     let fixture = tempfile::tempdir().unwrap();
     let root = fixture.path();
     let journal = root.join("agent");

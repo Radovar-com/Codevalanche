@@ -3,6 +3,8 @@
 // (scripts/fn3/recover-choice-oracle.mts): the route answer, the start /
 // input / run calls, the attempt ledger, the aborted runs and the new runs' ends.
 include!("support/run_runtime.rs");
+#[path = "support/agent_message_wire.rs"]
+mod agent_message_wire;
 use codevalanche_agent_runtime::{
     http::{
         runs::{
@@ -68,10 +70,52 @@ impl NativeRunHost for CountingHost {
         static SCENES: AtomicUsize = AtomicUsize::new(0);
         let _ = &self.1;
         binding["runId"] = json!(format!("run_native_{}", SCENES.fetch_add(1, Ordering::SeqCst)));
-        Ok(Arc::new(Reservation { binding }))
+        Ok(Arc::new(HostReservation(Reservation { binding })))
     }
     fn recover(&self, c: &AgentContext, s: &RunScope, v: &Value) -> AgentResult<Arc<dyn RunReservation>> {
         self.0.recover(c, s, v)
+    }
+}
+
+/// The desktop host's rule: a run whose journal has no terminal event is not settled.
+struct HostReservation(Reservation);
+static LIVE_RUNS: Mutex<Vec<(String, std::sync::Weak<NativeRuntime>)>> = Mutex::new(Vec::new());
+impl RunReservation for HostReservation {
+    fn binding(&self) -> Value {
+        self.0.binding()
+    }
+    fn initial_policy(&self) -> AgentResult<Value> {
+        self.0.initial_policy()
+    }
+    fn assert_current(&self) -> AgentResult<()> {
+        self.0.assert_current()
+    }
+    fn request_stop(&self, answered_at_stop: bool) -> AgentResult<()> {
+        self.0.request_stop(answered_at_stop)
+    }
+    fn revoke(&self) -> AgentResult<()> {
+        self.0.revoke()
+    }
+    fn actor_authority(&self) -> Arc<dyn ActorAuthority> {
+        self.0.actor_authority()
+    }
+    fn helper_runner(&self) -> Arc<dyn codevalanche_agent_process::HelperRunner> {
+        self.0.helper_runner()
+    }
+    fn authorize_effect(&self, capability: &str, input: &Value) -> AgentResult<()> {
+        self.0.authorize_effect(capability, input)
+    }
+    fn settle(&self, closure_confirmed: bool, retained: bool) -> AgentResult<()> {
+        let run = self.binding()["runId"].clone();
+        let live = LIVE_RUNS.lock().unwrap().iter().find(|(id, _)| run == id.as_str()).and_then(|(_, rt)| rt.upgrade());
+        let open = |rt: Arc<NativeRuntime>| {
+            let last = rt.store.read_run(run.as_str().unwrap()).unwrap().pop().unwrap();
+            !matches!(last["kind"].as_str(), Some("run.finished" | "run.failed" | "run.cancelled"))
+        };
+        if live.is_some_and(open) {
+            return Err(AgentError::new(409, "native_settlement_terminal_missing", "native_settlement_terminal_missing"));
+        }
+        self.0.settle(closure_confirmed, retained)
     }
 }
 
@@ -111,7 +155,7 @@ fn scene_with_card(f: &Value, harness: &str, publish_steps: bool, card: Option<(
             conversations: owners.clone(),
             queue: owners.clone(),
             plans: owners.clone(),
-            actors: Arc::new(CompletedActor),
+            actors: match card { Some(("live" | "live_dies_on_answer", _)) => Arc::new(AsksThenDies::new(card.unwrap().0 == "live")), _ => Arc::new(CompletedActor) },
             effects: owners.clone(),
             artifacts: owners.clone(),
             receipts: Mutex::new(codevalanche_agent_control::steer::ReceiptAuthority {
@@ -140,11 +184,22 @@ fn scene_with_card(f: &Value, harness: &str, publish_steps: bool, card: Option<(
     let root = temp.path().display().to_string();
     let mut choice = f["modelChoice"].clone();
     choice["harnessId"] = json!(harness);
+    // A run on Automatic names its agent and no model anywhere.
+    let named = |mut value: Value| {
+        if f["selectedModelId"].is_null() {
+            value.as_object_mut().unwrap().remove("selectedModelId");
+        }
+        value
+    };
     let run = rt
-        .admit(&ctx, &json!({"action":"start_run","workspace":{"id":"workspace_fixture","rootRef":format!("local:{root}"),"conversationId":"conversation_fixture"},"engine":{"selectedModelId":f["selectedModelId"],"source":"manual","modelChoice":choice}}))
+        .admit(&ctx, &json!({"action":"start_run","workspace":{"id":"workspace_fixture","rootRef":format!("local:{root}"),"conversationId":"conversation_fixture"},"engine":named(json!({"selectedModelId":f["selectedModelId"],"source":"manual","modelChoice":choice}))}))
         .unwrap()
         .run_id;
-    rt.request_tool(&ctx, &run, &json!({"capabilityId":"external_agent.run","providerId":"external-agent","toolCallId":format!("external_{run}"),"toolInput":{"workspaceRoot":root,"selectedModelId":f["selectedModelId"],"modelChoice":choice,"mode":"write","nativePermission":f["nativePermission"],"prompt":f["prompt"],"displayPrompt":f["prompt"],"submittedAt":"2026-09-23T16:08:35.762Z"}})).unwrap();
+    rt.request_tool(&ctx, &run, &json!({"capabilityId":"external_agent.run","providerId":"external-agent","toolCallId":format!("external_{run}"),"toolInput":named(json!({"workspaceRoot":root,"selectedModelId":f["selectedModelId"],"modelChoice":choice,"mode":"write","nativePermission":f["nativePermission"],"prompt":f["prompt"],"displayPrompt":f["prompt"],"submittedAt":"2026-09-23T16:08:35.762Z"}))})).unwrap();
+    if let Some(("live" | "live_dies_on_answer", _)) = card {
+        LIVE_RUNS.lock().unwrap().push((run.clone(), Arc::downgrade(&rt)));
+        return Scene { _temp: temp, rt, ctx, run, root, log };
+    }
     // The lost harness: entered, its published steps, then the restart.
     let tool = rt.store.read_run(&run).unwrap().into_iter().find(|e| e["kind"] == "tool.requested").unwrap()["payload"].clone();
     let ids = json!({"toolCallId":tool["toolCallId"],"capabilityId":tool["capabilityId"],"providerId":tool["providerId"]});
@@ -204,13 +259,50 @@ fn scene_with_card(f: &Value, harness: &str, publish_steps: bool, card: Option<(
             rt.store.append(&run, "run.cancelled", &json!({"reason":"user"}), &restart).unwrap();
             return Scene { _temp: temp, rt, ctx, run, root, log };
         }
-        asked["grant"] = json!("deny");
-        asked["reason"] = json!("Native request expired because its runtime restarted.");
-        rt.store.append(&run, "approval.rejected", &asked, &restart).unwrap();
+        if ending == "allowed" {
+            // The answer was taken and waited its turn when the restart came.
+            asked["grant"] = json!("auto");
+            rt.store.append(&run, "approval.granted", &asked, &restart).unwrap();
+        } else {
+            asked["grant"] = json!("deny");
+            asked["reason"] = json!("Native request expired because its runtime restarted.");
+            rt.store.append(&run, "approval.rejected", &asked, &restart).unwrap();
+        }
     }
     append("tool.failed", &failed);
     assert_eq!(rt.state(&ctx, &run).unwrap().try_value().unwrap()["status"], "interrupted");
     Scene { _temp: temp, rt, ctx, run, root, log }
+}
+
+/// The first turn asks a question and its process dies, by itself (`before_answer`) or on
+/// receiving the answer; every later turn completes.
+struct AsksThenDies { before_answer: bool, starts: AtomicUsize }
+impl AsksThenDies {
+    fn new(before_answer: bool) -> Self {
+        Self { before_answer, starts: AtomicUsize::new(0) }
+    }
+}
+impl ActorFactory for AsksThenDies {
+    fn start(&self, resources: ActorResources, plan: codevalanche_agent_runtime::runtime::NativeActorPlan) -> AgentResult<RunningActor> {
+        if self.starts.fetch_add(1, Ordering::SeqCst) > 0 {
+            return CompletedActor.start(resources, plan);
+        }
+        let (handle, inbox) = codevalanche_agent_runtime::actors::controls::control_channel(4);
+        let (done, completion) = std::sync::mpsc::channel();
+        let before_answer = self.before_answer;
+        std::thread::spawn(move || {
+            let _ = resources.sink.commit(json!({"kind":"native_request","id":"req-1","method":"can_use_tool","params":{
+                "tool_name":"AskUserQuestion","tool_use_id":"toolu-1","input":{"questions":[{"question":"Which database?","header":"Pick","multiSelect":false,
+                    "options":[{"label":"PostgreSQL","description":"1"},{"label":"SQLite","description":"2"}]}]}}}));
+            if !before_answer {
+                // The answer comes, and the process is gone: no reply.
+                drop(inbox.commands.recv_timeout(Duration::from_secs(20)));
+            }
+            drop(inbox);
+            let _ = done.send(ActorCompletion { closure_confirmed: true, answered_at_stop: false, failure: Some("claude_cli_external_agent_failed".into()) });
+        });
+        Ok(RunningActor { handle, completion })
+    }
 }
 
 /// start / input / run answered by the same runtime, as the oracle's transport does.
@@ -502,6 +594,95 @@ fn a_different_choice_is_refused_while_one_is_carried_and_a_duplicate_joins_it()
     });
 }
 
+/// With the model on Automatic, Continue after a crash said only that the run
+/// could not be continued: the new run was refused for naming no model.
+#[test]
+fn a_run_on_automatic_cut_by_a_restart_is_continued_on_the_same_choice() {
+    let mut f = node();
+    let automatic = json!({"kind":"agent_default","connectionId":f["modelChoice"]["connectionId"],"driverId":"anthropic-cli","harnessId":"claude-code"});
+    f["modelChoice"] = automatic.clone();
+    f["selectedModelId"] = Value::Null;
+    for decision in ["continue", "repeat"] {
+        let s = scene(&f, "claude-code", false);
+        let routes = Arc::new(Routes { rt: s.rt.clone(), calls: Mutex::new(vec![]), refuse_start: false, hang_execution: false });
+        let ports = Arc::new(Ports {
+            inner: NativeRecoveryChoicePorts { runtime: s.rt.clone(), transport: RouteTransport::new(routes.clone()) },
+            aborted: Mutex::new(vec![]),
+            bound: Duration::from_secs(5),
+        });
+        let response = RunsService::new(s.rt.clone())
+            .with_recovery(ports)
+            .dispatch(&s.ctx, &AgentRequest {
+                method: "POST".into(),
+                path: format!("/api/codevalanche-desktop/agent/runs/{}/recover", s.run),
+                query: BTreeMap::new(),
+                query_pairs: vec![],
+                headers: BTreeMap::new(),
+                body: BodyState::Json(json!({"id":"again","decision":decision})),
+                cancelled: Arc::new(AtomicBool::new(false)),
+            }, &Lease)
+            .unwrap();
+        let answer: Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!(answer["ok"], true, "{decision}: {answer}");
+        let calls = routes.calls.lock().unwrap();
+        for sent in [&calls[0].1["engine"], &calls[1].1["toolInput"]] {
+            assert_eq!(sent["modelChoice"], automatic, "{decision}: {sent}");
+            assert!(sent.get("selectedModelId").is_none(), "{decision}: {sent}");
+        }
+    }
+}
+
+/// The app closed again right after a Continue, before the new run did
+/// anything: the row then answered "outcome unknown" to every later choice.
+#[test]
+fn a_choice_cut_before_its_run_did_anything_can_be_made_again() {
+    let f = node();
+    for (phase, decision) in [("admitting", "continue"), ("dispatching", "continue"), ("dispatching", "repeat"), ("dispatching", "verify")] {
+        let s = scene(&f, "claude-code", true);
+        let scope = attempts::AttemptScope {
+            tenant_id: "tenant_fixture".into(),
+            workspace_id: "workspace_fixture".into(),
+            old_run_id: s.run.clone(),
+            workspace_root: s.root.clone(),
+            metadata_root: s.ctx.projects.storage_root.clone(),
+        };
+        let mut attempt = attempts::create(&scope, "local-user", "continue", "Continue", &s.ctx.now).unwrap();
+        let mut unstarted = None;
+        if phase == "dispatching" {
+            let key = attempts::admission_key("continue", &s.run, attempt["attemptKey"].as_str().unwrap());
+            let run = s.rt.admit(&s.ctx, &json!({"action":"start_run","admissionKey":key,"workspace":{"id":"workspace_fixture","rootRef":format!("local:{}", s.root),"conversationId":"conversation_fixture"}})).unwrap().run_id;
+            s.rt.store.append(&run, "run.failed", &json!({"reason":"codevalanche_agent_run_start_timed_out"}), &s.ctx.now).unwrap();
+            attempt["targetRunId"] = json!(run);
+            unstarted = Some(run);
+        }
+        attempt["phase"] = json!(phase);
+        attempts::with_attempt(&s.ctx, &scope, |a| a.write(&attempt)).unwrap();
+        let routes = Arc::new(Routes { rt: s.rt.clone(), calls: Mutex::new(vec![]), refuse_start: false, hang_execution: false });
+        let ports = Arc::new(Ports {
+            inner: NativeRecoveryChoicePorts { runtime: s.rt.clone(), transport: RouteTransport::new(routes) },
+            aborted: Mutex::new(vec![]),
+            bound: Duration::from_secs(5),
+        });
+        let response = RunsService::new(s.rt.clone())
+            .with_recovery(ports)
+            .dispatch(&s.ctx, &AgentRequest {
+                method: "POST".into(),
+                path: format!("/api/codevalanche-desktop/agent/runs/{}/recover", s.run),
+                query: BTreeMap::new(),
+                query_pairs: vec![],
+                headers: BTreeMap::new(),
+                body: BodyState::Json(json!({"id":"again","decision":decision})),
+                cancelled: Arc::new(AtomicBool::new(false)),
+            }, &Lease)
+            .unwrap();
+        let answer: Value = serde_json::from_slice(&response.body).unwrap();
+        assert_eq!(answer["ok"], true, "{phase} {decision}: {answer}");
+        if decision != "verify" {
+            assert!(answer["nextRunId"].is_string() && answer["nextRunId"].as_str() != unstarted.as_deref(), "{phase} {decision}: {answer}");
+        }
+    }
+}
+
 /// An Allow / Deny that arrives after its agent is gone, against the retained Node
 /// approve route over the same scenarios (scripts/fn3/unwaited-approval-oracle.mts):
 /// the answer, the new turn's words, the old run's end, and that a stopped run
@@ -561,6 +742,16 @@ fn a_late_allow_or_deny_resumes_the_conversation_as_the_node_route_does() {
             answers.push(post(request));
         }
         let next = answers.iter().find_map(|(_, b)| b["nextRunId"].as_str().map(str::to_owned));
+        if label == "allow-with-the-studio-sentence" {
+            let (status, reply) = &answers[0];
+            agent_message_wire::assert_payload(
+                "approve", &agent_message_wire::contract()["operations"]["runs.approve"]["response"], reply,
+            );
+            agent_message_wire::studio_peer("screen", &json!({"runId":s.run, "input":[{
+                "method":"POST", "path":format!("/api/codevalanche-desktop/agent/runs/{}/approve", s.run),
+                "status":status, "body":reply
+            }]}));
+        }
         let mut names = vec![(s.run.clone(), "<old>".to_owned()), (s.root.clone(), "<root>".to_owned())];
         if let Some(next) = &next {
             names.push((next.clone(), "<new>".to_owned()));
@@ -655,9 +846,27 @@ fn a_late_answer_resumes_the_conversation(harness: &str, card: &str) {
     let (status, first) = post(&answer);
     assert_eq!((status, &first["ok"], &first["resumed"]), (200, &json!(true), &json!(true)), "{first}");
     let next = first["nextRunId"].as_str().expect("the turn that carries the answer").to_owned();
+    if harness == "codex" {
+        agent_message_wire::assert_payload(
+            "question", &agent_message_wire::contract()["operations"]["runs.question"]["response"], &first,
+        );
+        agent_message_wire::studio_peer("screen", &json!({"runId":s.run, "input":[{
+            "method":"POST", "path":format!("/api/codevalanche-desktop/agent/runs/{}/question", s.run),
+            "status":status, "body":first
+        }]}));
+    }
     // The double click joins the same turn.
     let (_, second) = post(&answer);
     assert_eq!(second["nextRunId"], json!(next), "{second}");
+    // Another answer to the question now closed reaches nobody, and says so.
+    let mut other = answer.clone();
+    other["answers"] = json!({"q1":{"selectedOptionIds":["lite"]}});
+    let (_, refused) = post(&other);
+    assert_eq!((&refused["ok"], &refused["error"]), (&json!(false), &json!("ask_user_question_already_settled")), "{refused}");
+    // So does the same choice without the words that came with it.
+    other["answers"] = json!({"q1":{"selectedOptionIds":["pg"]}});
+    let (_, refused) = post(&other);
+    assert_eq!((&refused["ok"], &refused["error"]), (&json!(false), &json!("ask_user_question_already_settled")), "{refused}");
     let calls = routes.calls.lock().unwrap().clone();
     let started: Vec<_> = calls.iter().filter(|(path, _)| path == "/api/codevalanche-desktop/agent/runs").collect();
     assert_eq!(started.len(), 1, "one answer starts one turn");
@@ -670,6 +879,202 @@ fn a_late_answer_resumes_the_conversation(harness: &str, card: &str) {
     wait_settled(&s.rt, &s.ctx, &next);
 }
 
+/// The agent's process ended while its question was up, with the app still open: the answer goes
+/// on in one new turn, as it does after a restart, and a second click joins it.
+#[test]
+fn an_answer_to_an_agent_that_died_while_the_app_stayed_open_is_carried_once() {
+    the_answer_of_a_live_question_is_carried_once("live");
+}
+
+/// The agent's process ended on the very answer: recorded, never received. It is carried too.
+#[test]
+fn an_answer_the_agent_died_before_receiving_is_carried_once() {
+    the_answer_of_a_live_question_is_carried_once("live_dies_on_answer");
+}
+
+fn the_answer_of_a_live_question_is_carried_once(card: &str) {
+    let f = node();
+    let s = scene_with_card(&f, "claude-code", false, Some((card, &Value::Null)));
+    let routes = Arc::new(Routes { rt: s.rt.clone(), calls: Mutex::new(vec![]), refuse_start: false, hang_execution: false });
+    let ports = Arc::new(Ports {
+        inner: NativeRecoveryChoicePorts { runtime: s.rt.clone(), transport: RouteTransport::new(routes.clone()) },
+        aborted: Mutex::new(vec![]),
+        bound: Duration::from_secs(30),
+    });
+    let service = RunsService::new(s.rt.clone()).with_recovery(ports);
+    let post = |body: &Value| {
+        let request = AgentRequest {
+            method: "POST".into(),
+            path: format!("/api/codevalanche-desktop/agent/runs/{}/question", s.run),
+            query: BTreeMap::new(),
+            query_pairs: vec![],
+            headers: BTreeMap::new(),
+            body: BodyState::Json(body.clone()),
+            cancelled: Arc::new(AtomicBool::new(false)),
+        };
+        serde_json::from_slice::<Value>(&service.dispatch(&s.ctx, &request, &Lease).unwrap().body).unwrap()
+    };
+    s.rt.execute(&s.ctx, &s.run).unwrap();
+    let state = || s.rt.state(&s.ctx, &s.run).unwrap().try_value().unwrap();
+    let expected = if card == "live" { "interrupted" } else { "waiting_user_input" };
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while state()["status"] != expected || state()["pendingUserQuestion"]["status"] != "waiting" {
+        assert!(std::time::Instant::now() < deadline, "{}", state());
+        std::thread::yield_now();
+    }
+    let question = state()["pendingUserQuestion"]["questions"][0].clone();
+    let answer = json!({"requestId":"toolu-1","answers":{question["id"].as_str().unwrap():{"selectedOptionIds":[question["options"][0]["id"]]}}});
+    let (first, second) = std::thread::scope(|scope| {
+        let clicks = [(); 2].map(|_| scope.spawn(|| post(&answer)));
+        let [first, second] = clicks.map(|click| click.join().unwrap());
+        (first, second)
+    });
+    let last = post(&answer);
+    let next = last["nextRunId"].as_str().unwrap_or_else(|| panic!("the turn that carries the answer: {first} {second} {last}")).to_owned();
+    assert!([&first, &second].iter().any(|click| click["nextRunId"] == json!(next)), "{first} {second}");
+    let calls = routes.calls.lock().unwrap().clone();
+    let started: Vec<_> = calls.iter().filter(|(path, _)| path == "/api/codevalanche-desktop/agent/runs").collect();
+    assert_eq!(started.len(), 1, "one answer starts one turn");
+    assert!(started[0].1["acceptedPrompt"].as_str().unwrap_or_default().contains("Which database?: PostgreSQL"), "{}", started[0].1);
+    wait_settled(&s.rt, &s.ctx, &next);
+}
+
+/// An answer taken while another automation worked in the same folder, and the app closed
+/// before its turn came: one new turn carries it, with nobody pressing anything again. A
+/// run the owner stopped meanwhile gets none.
+#[test]
+fn an_answer_that_waited_its_turn_through_a_restart_is_carried_once() {
+    let f = node();
+    let questions = json!([{"id":"q1","header":"Database","prompt":"Which database should I use?","multiSelect":false,"allowOther":true,
+        "options":[{"id":"pg","label":"PostgreSQL"},{"id":"lite","label":"SQLite"}]}]);
+    let native = json!({"method":"item/commandExecution/requestApproval","title":"Run command","commandPreview":"make release"});
+    let allowed = json!({"kind":"approval","body":{"approvalId":"native_codex_unwaited_1","scope":"terminal.exec","grant":"auto","resumePrompt":Value::Null}});
+    let answered = json!({"kind":"question","body":{"requestId":"native_codex_question_1","answers":{"q1":{"selectedOptionIds":["pg"],"freeText":"with the default port"}}}});
+    for (card, asked, answer, words) in [
+        ("allowed", &native, &allowed, Some("I allowed this request (Run command: make release).")),
+        ("question_answered_then_cut", &questions, &answered, Some("Which database should I use?: PostgreSQL; with the default port")),
+        ("stopped", &native, &allowed, None),
+    ] {
+        let s = scene_with_card(&f, "codex", false, Some((card, asked)));
+        let routes = Arc::new(Routes { rt: s.rt.clone(), calls: Mutex::new(vec![]), refuse_start: false, hang_execution: false });
+        let ports = Arc::new(Ports {
+            inner: NativeRecoveryChoicePorts { runtime: s.rt.clone(), transport: RouteTransport::new(routes.clone()) },
+            aborted: Mutex::new(vec![]),
+            bound: Duration::from_secs(30),
+        });
+        let service = RunsService::new(s.rt.clone()).with_recovery(ports);
+        for _ in 0..2 {
+            service.hand_over_answer(&s.ctx, &s.run, answer, false).unwrap();
+        }
+        let calls = routes.calls.lock().unwrap().clone();
+        let started: Vec<_> = calls.iter().filter(|(path, _)| path == "/api/codevalanche-desktop/agent/runs").collect();
+        assert_eq!(started.len(), usize::from(words.is_some()), "{card}: {started:?}");
+        let state = s.rt.state(&s.ctx, &s.run).unwrap().try_value().unwrap();
+        let Some(words) = words else {
+            assert_eq!(state["status"], "cancelled");
+            continue;
+        };
+        assert!(started[0].1["acceptedPrompt"].as_str().unwrap().contains(words), "{card}: {}", started[0].1["acceptedPrompt"]);
+        wait_settled(&s.rt, &s.ctx, state["recovery"]["handoffRunId"].as_str().unwrap());
+    }
+}
+
+/// Two questions the lost turn asked at once: the first answer is kept and the second question
+/// comes up; its answer starts the one turn that carries both.
+#[test]
+fn late_answers_to_two_questions_asked_at_once_go_on_in_one_turn() {
+    let f = node();
+    let question = |prompt: &str| json!([{"id":"q1","header":"Pick","prompt":prompt,"multiSelect":false,"allowOther":true,"options":[{"id":"a","label":"First"},{"id":"b","label":"Second"}]}]);
+    let s = scene_with_card(&f, "claude-code", false, Some(("question_unreconciled", &question("Which colour?"))));
+    let asked = s.rt.store.read_run(&s.run).unwrap().into_iter().find(|e| e["kind"] == "user_question.requested").unwrap();
+    let mut second = asked["payload"].clone();
+    second["requestId"] = json!("native_codex_question_2");
+    second["questions"] = question("Which size?");
+    s.rt.store.append(&s.run, "user_question.requested", &second, asked["ts"].as_str().unwrap()).unwrap();
+    let routes = Arc::new(Routes { rt: s.rt.clone(), calls: Mutex::new(vec![]), refuse_start: false, hang_execution: false });
+    let ports = Arc::new(Ports {
+        inner: NativeRecoveryChoicePorts { runtime: s.rt.clone(), transport: RouteTransport::new(routes.clone()) },
+        aborted: Mutex::new(vec![]),
+        bound: Duration::from_secs(30),
+    });
+    let service = RunsService::new(s.rt.clone()).with_recovery(ports);
+    let post = |request: &str, option: &str| {
+        let response = service
+            .dispatch(&s.ctx, &AgentRequest {
+                method: "POST".into(),
+                path: format!("/api/codevalanche-desktop/agent/runs/{}/question", s.run),
+                query: BTreeMap::new(),
+                query_pairs: vec![],
+                headers: BTreeMap::new(),
+                body: BodyState::Json(json!({"requestId":request,"answers":{"q1":{"selectedOptionIds":[option]}}})),
+                cancelled: Arc::new(AtomicBool::new(false)),
+            }, &Lease)
+            .unwrap();
+        serde_json::from_slice::<Value>(&response.body).unwrap()
+    };
+    let first = post("native_codex_question_1", "a");
+    assert_eq!((&first["ok"], first.get("nextRunId")), (&json!(true), None), "{first}");
+    assert_eq!(first["state"]["pendingUserQuestion"]["requestId"], "native_codex_question_2", "the second question is up: {first}");
+    assert!(routes.calls.lock().unwrap().is_empty(), "nothing goes on before the second answer");
+    let last = post("native_codex_question_2", "b");
+    let next = last["nextRunId"].as_str().unwrap_or_else(|| panic!("the turn that carries both: {last}")).to_owned();
+    let calls = routes.calls.lock().unwrap().clone();
+    let started: Vec<_> = calls.iter().filter(|(path, _)| path == "/api/codevalanche-desktop/agent/runs").collect();
+    assert_eq!(started.len(), 1);
+    let prompt = started[0].1["acceptedPrompt"].as_str().unwrap_or_default();
+    let (colour, size) = (prompt.find("Which colour?: First"), prompt.find("Which size?: Second"));
+    assert!(colour.is_some() && colour < size, "{prompt}");
+    wait_settled(&s.rt, &s.ctx, &next);
+}
+
+/// The agent took one of two questions back before the restart: a late answer to it is refused,
+/// not reported as kept, and the other one still carries on alone.
+#[test]
+fn a_late_answer_to_a_question_taken_back_is_refused_while_another_waits() {
+    let f = node();
+    let question = |prompt: &str| json!([{"id":"q1","header":"Pick","prompt":prompt,"multiSelect":false,"allowOther":true,"options":[{"id":"a","label":"First"},{"id":"b","label":"Second"}]}]);
+    let s = scene_with_card(&f, "claude-code", false, Some(("question_unreconciled", &question("Which colour?"))));
+    let asked = s.rt.store.read_run(&s.run).unwrap().into_iter().find(|e| e["kind"] == "user_question.requested").unwrap();
+    let at = asked["ts"].as_str().unwrap();
+    let mut second = asked["payload"].clone();
+    second["requestId"] = json!("native_codex_question_2");
+    second["questions"] = question("Which size?");
+    s.rt.store.append(&s.run, "user_question.requested", &second, at).unwrap();
+    let first = &asked["payload"];
+    s.rt.store.append(&s.run, "user_question.cancelled", &json!({"requestId":first["requestId"],"toolCallId":first["toolCallId"],"providerId":first["providerId"]}), at).unwrap();
+    let routes = Arc::new(Routes { rt: s.rt.clone(), calls: Mutex::new(vec![]), refuse_start: false, hang_execution: false });
+    let ports = Arc::new(Ports {
+        inner: NativeRecoveryChoicePorts { runtime: s.rt.clone(), transport: RouteTransport::new(routes.clone()) },
+        aborted: Mutex::new(vec![]),
+        bound: Duration::from_secs(30),
+    });
+    let service = RunsService::new(s.rt.clone()).with_recovery(ports);
+    let post = |request: &str| {
+        let response = service
+            .dispatch(&s.ctx, &AgentRequest {
+                method: "POST".into(),
+                path: format!("/api/codevalanche-desktop/agent/runs/{}/question", s.run),
+                query: BTreeMap::new(),
+                query_pairs: vec![],
+                headers: BTreeMap::new(),
+                body: BodyState::Json(json!({"requestId":request,"answers":{"q1":{"selectedOptionIds":["a"]}}})),
+                cancelled: Arc::new(AtomicBool::new(false)),
+            }, &Lease)
+            .unwrap();
+        serde_json::from_slice::<Value>(&response.body).unwrap()
+    };
+    let gone = post("native_codex_question_1");
+    assert_eq!(gone["ok"], false, "{gone}");
+    assert!(routes.calls.lock().unwrap().is_empty());
+    let next = post("native_codex_question_2")["nextRunId"].as_str().unwrap().to_owned();
+    let calls = routes.calls.lock().unwrap().clone();
+    let started: Vec<_> = calls.iter().filter(|(path, _)| path == "/api/codevalanche-desktop/agent/runs").collect();
+    assert_eq!(started.len(), 1);
+    let prompt = started[0].1["acceptedPrompt"].as_str().unwrap_or_default();
+    assert!(prompt.contains("Which size?: First") && !prompt.contains("Which colour?"), "{prompt}");
+    wait_settled(&s.rt, &s.ctx, &next);
+}
+
 /// The English sentence built for a caller that sent none, over the shapes a
 /// native request can take (`buildCodevalancheDesktopUnwaitedApprovalPrompt`).
 #[test]
@@ -678,5 +1083,58 @@ fn the_fallback_sentence_for_a_late_answer_is_the_node_one() {
     for case in oracle["prompts"].as_array().unwrap() {
         let built = codevalanche_agent_runtime::http::runs::unwaited_approval::unwaited_prompt(case["decision"] == "deny", &case["native"]);
         assert_eq!(built, case["prompt"].as_str().unwrap(), "{}", case["native"]);
+    }
+}
+
+/// The mode the person set while the lost turn worked, as its CLI took it, is
+/// the mode of the turn that carries Continue or Repeat.
+#[test]
+fn continue_and_repeat_keep_the_permission_mode_picked_while_the_lost_turn_worked() {
+    use codevalanche_agent_runtime::actors::parked;
+    struct Alive;
+    impl parked::ProcessLiveness for Alive {
+        fn alive(&self, _: u32) -> AgentResult<bool> {
+            Ok(true)
+        }
+    }
+    struct NoTrace;
+    impl parked::ParkedTrace for NoTrace {
+        fn trace(&self, _: &str, _: &str, _: Value) {}
+    }
+    let f = node();
+    let profile = tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").expect("FN3_TEST_ROOT required")).unwrap();
+    let ledger = Arc::new(parked::NativeParkedLedger::new(profile.path().into(), 7, "this-process".into(),
+        Arc::new(FixedClock(f["restartAt"].as_str().unwrap().into())), Arc::new(Alive), Arc::new(NoTrace)).unwrap());
+    parked::install_process_ledger(ledger);
+    let ledger = parked::process_ledger().unwrap();
+    let plan = json!({"contractId":"claude-code","value":"plan","native":{"permissionMode":"plan"}});
+    let full = json!({"contractId":"claude-code","value":"bypassPermissions","native":{"permissionMode":"bypassPermissions"}});
+    for (decision, picked, expected) in [("continue", Some(&plan), &plan), ("repeat", Some(&full), &f["nativePermission"]), ("repeat", Some(&plan), &plan), ("continue", None, &f["nativePermission"])] {
+        let s = scene(&f, "claude-code", true);
+        if let Some(picked) = picked {
+            ledger.note_live_permission(&s.run, picked).unwrap();
+        }
+        let routes = Arc::new(Routes { rt: s.rt.clone(), calls: Mutex::new(vec![]), refuse_start: false, hang_execution: false });
+        let ports = Arc::new(Ports {
+            inner: NativeRecoveryChoicePorts { runtime: s.rt.clone(), transport: RouteTransport::new(routes.clone()) },
+            aborted: Mutex::new(vec![]),
+            bound: Duration::from_secs(10),
+        });
+        let response = RunsService::new(s.rt.clone()).with_recovery(ports)
+            .dispatch(&s.ctx, &AgentRequest {
+                method: "POST".into(),
+                path: format!("/api/codevalanche-desktop/agent/runs/{}/recover", s.run),
+                query: BTreeMap::new(),
+                query_pairs: vec![],
+                headers: BTreeMap::new(),
+                body: BodyState::Json(json!({"id":"choice","decision":decision})),
+                cancelled: Arc::new(AtomicBool::new(false)),
+            }, &Lease)
+            .unwrap();
+        let answer = serde_json::from_slice::<Value>(&response.body).unwrap();
+        assert_eq!(answer["ok"], true, "{answer}");
+        let calls = routes.calls.lock().unwrap();
+        let (_, input) = calls.iter().find(|(path, _)| path.ends_with("/input")).expect("the new run was given its input");
+        assert_eq!(&input["toolInput"]["nativePermission"], expected, "{decision}");
     }
 }

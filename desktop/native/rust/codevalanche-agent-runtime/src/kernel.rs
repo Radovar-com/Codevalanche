@@ -144,6 +144,32 @@ fn push_to(list: &mut Value, item: Value) {
         list.push(item);
     }
 }
+/// The questions a run still waits on or has not carried on from, the one on the owner's
+/// screen first: `pendingUserQuestion`, then `queuedUserQuestions` (a turn may ask several at
+/// once; the field is there only while it does).
+pub fn open_questions(s: &Value) -> Vec<Value> {
+    Some(&s["pendingUserQuestion"])
+        .filter(|q| QuestionStatus::open(&q["status"]))
+        .into_iter()
+        .chain(array(&s["queuedUserQuestions"]))
+        .cloned()
+        .collect()
+}
+/// `pendingUserQuestion` is the oldest question that waits for its answer; without one it
+/// stays the last asked. Settled ones leave the queue.
+fn show_waiting_question(s: &mut Value) {
+    let mut open = open_questions(s);
+    open.retain(|q| QuestionStatus::open(&q["status"]));
+    if !open.is_empty() {
+        let first = open.iter().position(|q| QuestionStatus::Waiting.is(&q["status"])).unwrap_or(0);
+        s["pendingUserQuestion"] = open.remove(first);
+    }
+    if !open.is_empty() {
+        s["queuedUserQuestions"] = Value::Array(open);
+    } else if let Some(state) = s.as_object_mut() {
+        state.remove("queuedUserQuestions");
+    }
+}
 fn lineage(p: &Value, key: &str, code: &str) -> AgentResult<Value> {
     let Some(v) = p.get(key) else {
         return Ok(Value::Null);
@@ -341,7 +367,14 @@ fn apply_facts(
             q["status"] = json!(QuestionStatus::Waiting);
             q["requestedAt"] = e["ts"].clone();
             q["answers"] = Value::Null;
-            s["pendingUserQuestion"] = q;
+            if QuestionStatus::open(&s["pendingUserQuestion"]["status"]) {
+                let mut queued = array(&s["queuedUserQuestions"]).to_vec();
+                queued.push(q);
+                s["queuedUserQuestions"] = Value::Array(queued);
+                show_waiting_question(s);
+            } else {
+                s["pendingUserQuestion"] = q;
+            }
             let status = if s["cancelRequested"] == true {
                 RunStatus::CancelRequested
             } else {
@@ -353,16 +386,24 @@ fn apply_facts(
         | EventKind::UserQuestionResumeStarted
         | EventKind::UserQuestionCancelled
         | EventKind::UserQuestionTimedOut => {
-            if !s["pendingUserQuestion"].is_null()
-                && s["pendingUserQuestion"]["requestId"] == p["requestId"]
-            {
-                s["pendingUserQuestion"]["status"] = json!(QuestionStatus::after(kind));
+            let on_screen = !s["pendingUserQuestion"].is_null() && s["pendingUserQuestion"]["requestId"] == p["requestId"];
+            let question = if on_screen {
+                Some(&mut s["pendingUserQuestion"])
+            } else {
+                s.get_mut("queuedUserQuestions").and_then(Value::as_array_mut)
+                    .and_then(|queued| queued.iter_mut().find(|q| q["requestId"] == p["requestId"]))
+            };
+            if let Some(question) = question {
+                question["status"] = json!(QuestionStatus::after(kind));
                 if kind == EventKind::UserQuestionAnswered {
-                    copy(&mut s["pendingUserQuestion"], p, &["answers"]);
+                    copy(question, p, &["answers"]);
                 }
-                if kind == EventKind::UserQuestionAnswered
-                    || kind == EventKind::UserQuestionResumeStarted
-                    || RunStatus::read(s) == Some(RunStatus::WaitingUserInput)
+                show_waiting_question(s);
+                // While another question waits, the run stays as it was.
+                if !QuestionStatus::Waiting.is(&s["pendingUserQuestion"]["status"])
+                    && (kind == EventKind::UserQuestionAnswered
+                        || kind == EventKind::UserQuestionResumeStarted
+                        || RunStatus::read(s) == Some(RunStatus::WaitingUserInput))
                 {
                     let status = if s["cancelRequested"] == true {
                         RunStatus::CancelRequested
@@ -433,6 +474,9 @@ fn apply_facts(
             s["finishedAt"] = e["ts"].clone();
             s["pendingApprovalIds"] = json!([]);
             s["pendingUserQuestion"] = Value::Null;
+            if let Some(state) = s.as_object_mut() {
+                state.remove("queuedUserQuestions");
+            }
             if kind == EventKind::RunCancelled {
                 s["cancelRequested"] = json!(false);
             }

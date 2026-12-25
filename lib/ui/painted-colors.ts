@@ -15,11 +15,10 @@ export const PAINTED_COLORS = Object.freeze({
   inspectorPinWorking: "#F59E0B",
   inspectorPinWorkingInk: "#1F1300",
   inspectorPinDone: "#16A34A",
-  /** Preview inspector: the edge of a pick that is ready, and the note's ink. */
+  /** Preview inspector: the edge of a pick that is ready. */
   inspectorReadyEdge: "#288985",
-  inspectorNoteInk: "#F2F7F7",
-  /** A colour the page reports in a form the inspector cannot read. */
-  inspectorUnknownColor: "#000000",
+  /** The note's colour inputs: a colour the page reports in a form they cannot read. */
+  annotationUnknownColor: "#000000",
   /** Page editor colour inputs, when the live theme has no plain hex value. */
   pageAccentFallback: "#167866",
   pageTextFallback: "#202020",

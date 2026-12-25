@@ -1,5 +1,6 @@
 "use client"
 
+import { codevalancheSettingsInlineEscape } from "@/app/studio/settings/_components/codevalancheSettingsInlineEscape"
 import { useId, useRef, useState } from "react"
 import { Check, Eye, EyeOff, Globe, Server, X } from "@/components/ui/icons"
 import { Button } from "@/components/ui/button"
@@ -11,6 +12,7 @@ import { CodevalancheProviderOfficialAction } from "./CodevalancheProviderOffici
 import { AiConnectionAcpManualForm } from "./AiConnectionAcpManualForm"
 import { AiConnectionDedicatedFields } from "./AiConnectionDedicatedFields"
 import { normalizeCodevalancheCompatibleCloudBaseUrl } from "@/lib/ai/codevalancheCompatibleCloudEndpointPolicy"
+import { validateCodevalancheDesktopProviderBaseUrlOverride } from "@/lib/desktop/codevalancheDesktopProviderEndpointPolicy"
 import { InlineError } from "@/components/ui/screen-states"
 
 const COMPATIBLE_CLOUD_PRESETS = [
@@ -24,6 +26,10 @@ const LOCAL_ENDPOINT_PRESETS = [
   { label: "LM Studio", url: "http://127.0.0.1:1234/v1" },
   { label: "vLLM", url: "http://127.0.0.1:8000/v1" },
 ] as const
+
+/** The writer accepts a local server only at an address of this PC. Said beside the field, with the typed address
+ * kept: its refusal came back as "The action could not be completed. Try again" on a form that had closed. */
+const localEndpointRefused = (endpoint: string) => validateCodevalancheDesktopProviderBaseUrlOverride("openai-compatible-local", endpoint) !== null
 
 /** Uncontrolled secret fields never write a value attribute or a React state snapshot. */
 export function AiConnectionConnectFields({ offer, onSubmit, acpCredentials, onAddApiKey }: {
@@ -59,7 +65,9 @@ export function AiConnectionConnectFields({ offer, onSubmit, acpCredentials, onA
       if (secretRef.current) secretRef.current.value = ""
       onSubmit({ method: "api_key", label, secret, ...(runConfig ? { runConfig } : {}) })
     } else if (offer.method === "local") {
-      onSubmit({ method: "local", label, endpoint: endpointRef.current?.value.trim() ?? offer.endpoint ?? "" })
+      const endpoint = endpointRef.current?.value.trim() ?? offer.endpoint ?? ""
+      if (offer.requiresEndpoint && localEndpointRefused(endpoint)) { setInvalidEndpoint(true); endpointRef.current?.focus(); return }
+      onSubmit({ method: "local", label, endpoint })
     } else if (offer.method === "acp") onSubmit({ method: "acp", label })
     else onSubmit({ method: "official_login", label })
   }}>
@@ -117,6 +125,7 @@ export function AiConnectionConnectFields({ offer, onSubmit, acpCredentials, onA
             className={AI_CONNECTION_CONTROL_CLASS + " px-2.5 sm:min-h-[30px]"}
             onClick={() => {
               if (endpointRef.current) endpointRef.current.value = preset.url
+              setInvalidEndpoint(false)
             }}
           >
             <Server aria-hidden className="size-3.5 text-[var(--cv-fg-muted)]" />
@@ -125,7 +134,9 @@ export function AiConnectionConnectFields({ offer, onSubmit, acpCredentials, onA
         ))}
       </div>
       <label htmlFor={id + "-endpoint"} className="block text-platform-caption font-medium text-[var(--cv-fg)]">{t("settings.aiConnections.endpoint")}</label>
-      <Input ref={endpointRef} id={id + "-endpoint"} defaultValue={offer.endpoint ?? ""} type="url" autoComplete="off" required dir="ltr" className={AI_CONNECTION_FIELD_CLASS + " font-mono"} />
+      <Input ref={endpointRef} id={id + "-endpoint"} defaultValue={offer.endpoint ?? ""} type="url" autoComplete="off" required dir="ltr" className={AI_CONNECTION_FIELD_CLASS + " font-mono"}
+        aria-invalid={invalidEndpoint || undefined} aria-describedby={invalidEndpoint ? id + "-endpoint-error" : undefined} onChange={() => setInvalidEndpoint(false)} />
+      {invalidEndpoint ? <InlineError id={id + "-endpoint-error"}>{t("settings.aiConnections.localEndpointInvalid")}</InlineError> : null}
     </div> : null}
     {offer.nameField !== false ? <div className="space-y-2">
       <label htmlFor={id + "-name"} className="block text-platform-caption font-medium text-[var(--cv-fg)]">{t("settings.aiConnections.name")}</label>
@@ -137,29 +148,45 @@ export function AiConnectionConnectFields({ offer, onSubmit, acpCredentials, onA
   </form>
 }
 
+function cloudEndpointMoved(from: string, to: string): boolean {
+  try { return normalizeCodevalancheCompatibleCloudBaseUrl(to.trim()) !== normalizeCodevalancheCompatibleCloudBaseUrl(from.trim()) }
+  catch { return false }
+}
+
 export function AiConnectionActionFields({ action, onSubmit, onCancel, inlineName = false }: {
   action: Exclude<AiConnectionsAction, { input: "none" }>
-  onSubmit: (value: string) => void
+  onSubmit: (value: string, secret?: string) => void
   onCancel: () => void
   inlineName?: boolean
 }) {
   const id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [invalidEndpoint, setInvalidEndpoint] = useState(false)
+  const newKeyRef = useRef<HTMLInputElement>(null)
+  // The typed address: refused as it stands, or another one than the saved key was given to.
+  const [endpointState, setEndpointState] = useState<"ok" | "invalid" | "moved">("ok")
+  const invalidEndpoint = endpointState === "invalid", moved = endpointState === "moved"
   const secret = action.input === "secret"
+  const needsKey = (value: string) => action.input === "endpoint" && action.keyForNewEndpoint === true && cloudEndpointMoved(action.initialValue, value)
   const cloud = action.input === "endpoint" && action.publicCloud
   const label = secret ? t("settings.aiConnections.apiKey") : action.input === "endpoint" ? t(cloud ? "settings.aiConnections.compatibleCloudEndpoint" : "settings.aiConnections.endpoint") : t("settings.aiConnections.name")
-  return <form className={inlineName ? "flex min-w-0 items-center gap-2" : "space-y-3"} onKeyDown={event => {
+  return <form className={inlineName ? "flex min-w-0 items-center gap-2" : "space-y-3"} {...codevalancheSettingsInlineEscape(inlineName)} onKeyDown={event => {
     if (inlineName && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onCancel() }
   }} onSubmit={event => {
     event.preventDefault()
     const value = inputRef.current?.value ?? ""
     if (!value.trim()) { inputRef.current?.focus(); return }
     if (cloud) {
-      try { onSubmit(normalizeCodevalancheCompatibleCloudBaseUrl(value.trim())) }
-      catch { setInvalidEndpoint(true); inputRef.current?.focus() }
+      let endpoint: string
+      try { endpoint = normalizeCodevalancheCompatibleCloudBaseUrl(value.trim()) }
+      catch { setEndpointState("invalid"); inputRef.current?.focus(); return }
+      if (!needsKey(endpoint)) { onSubmit(endpoint); return }
+      const newKey = newKeyRef.current?.value.trim() ?? ""
+      if (!newKey) { setEndpointState("moved"); newKeyRef.current?.focus(); return }
+      if (newKeyRef.current) newKeyRef.current.value = ""
+      onSubmit(endpoint, newKey)
       return
     }
+    if (action.input === "endpoint" && localEndpointRefused(value.trim())) { setEndpointState("invalid"); inputRef.current?.focus(); return }
     if (secret && inputRef.current) inputRef.current.value = ""
     // Replace key trims too, for the same reason as the Add form above: a pasted key with a space at either end was
     // refused by the native store every time, with no hint why. RETIRED HERE: `secret ? value : value.trim()`.
@@ -169,9 +196,15 @@ export function AiConnectionActionFields({ action, onSubmit, onCancel, inlineNam
     <Input ref={inputRef} autoFocus={inlineName} id={id} type={secret ? "password" : action.input === "endpoint" ? "url" : "text"}
       {...(!secret && "initialValue" in action ? { defaultValue: action.initialValue } : {})}
       {...(cloud ? { maxLength: 2048, dir: "ltr" } : {})}
-      autoComplete={secret ? "new-password" : "off"} required onChange={() => setInvalidEndpoint(false)}
+      autoComplete={secret ? "new-password" : "off"} required onChange={event => setEndpointState(needsKey(event.currentTarget.value) ? "moved" : "ok")}
       aria-invalid={invalidEndpoint || undefined} aria-describedby={invalidEndpoint ? id + "-error" : undefined} className={inlineName ? "h-10 min-w-0 flex-1 text-platform-body-lg cv-ai-type-caption" : AI_CONNECTION_FIELD_CLASS} />
-    {invalidEndpoint ? <InlineError id={id + "-error"}>{t("settings.aiConnections.compatibleCloudEndpointInvalid")}</InlineError> : null}
+    {invalidEndpoint ? <InlineError id={id + "-error"}>{t(cloud ? "settings.aiConnections.compatibleCloudEndpointInvalid" : "settings.aiConnections.localEndpointInvalid")}</InlineError> : null}
+    {moved ? <div className="space-y-2">
+      <label htmlFor={id + "-new-key"} className={AI_CONNECTION_COPY_CLASS}>{t("settings.aiConnections.apiKey")}</label>
+      <Input ref={newKeyRef} id={id + "-new-key"} type="password" autoComplete="new-password" spellCheck={false} dir="ltr" required
+        aria-describedby={id + "-new-key-hint"} className={AI_CONNECTION_FIELD_CLASS} />
+      <p id={id + "-new-key-hint"} className={AI_CONNECTION_COPY_CLASS}>{t("settings.aiConnections.compatibleCloudKeyForNewEndpoint")}</p>
+    </div> : null}
     <div className={inlineName ? "flex shrink-0 items-center gap-1" : "flex flex-wrap gap-2"}>
       <Button type="submit" variant={inlineName ? "secondary" : "default"} size={inlineName ? "icon" : undefined}
         className={inlineName ? "h-10 w-10 shrink-0 rounded-cv-control" : AI_CONNECTION_CONTROL_CLASS}

@@ -4,12 +4,12 @@
 //! first without its agent. Without `reuseOwn` nothing changes.
 use codevalanche_projects::{git, ProjectsContext};
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn sandbox() -> (tempfile::TempDir, ProjectsContext, Value, PathBuf) {
     let parent = std::env::var_os("FN1_TEST_ROOT")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools"));
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tools"));
     std::fs::create_dir_all(&parent).unwrap();
     let dir = tempfile::tempdir_in(parent).unwrap();
     let root = dir.path().join("workspaces/local-dev/cws_fixture");

@@ -21,6 +21,7 @@
 import "./_helpers/codevalancheTestSandboxIsolate.mts"
 
 import assert from "node:assert/strict"
+import { AGENT_CHAT_CONTAINER_OWNERS } from "./helpers/agentChatContainerSources.mts"
 import { readFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
@@ -213,6 +214,6 @@ test("the new conversation's route is entered after its run id is stored, or at 
   assert.deepEqual(refused.calls, ["restoreDraft", "enterRoute"], "the words were put back in that conversation's box, so the person is taken there")
 
   // The container no longer enters the route itself the moment the run is launched.
-  const container = readFileSync(path.join(REPO_ROOT, "app", "studio", "_components", "containers", "AgentChatContainer.tsx"), "utf8")
+  const container = AGENT_CHAT_CONTAINER_OWNERS.map(file => readFileSync(path.join(REPO_ROOT, file), "utf8")).join("\n")
   assert.doesNotMatch(container, /if \(didStartRun\) \{\s*ensureMaterializedConversationRoute\(\)/u)
 })

@@ -410,7 +410,7 @@ Clasificarea fișierelor plate rămase este o propunere de proprietar (**BĂNUIA
 | `lib/desktop/local-models/codevalancheDesktopLocalAiAdmission.ts` | `lib/desktop/local-models/codevalancheDesktopLocalAiAdmission.ts` |
 | `lib/desktop/local-models/codevalancheDesktopLocalAiBrowse.ts` | `lib/desktop/local-models/codevalancheDesktopLocalAiBrowse.ts` |
 | `lib/desktop/local-models/codevalancheDesktopLocalAiBrowseInstalls.ts` | `lib/desktop/local-models/codevalancheDesktopLocalAiBrowseInstalls.ts` |
-| `lib/desktop/codevalancheDesktopLocalAiCatalog.ts` | Projects/Conexiuni AI: lib/desktop/codevalancheDesktopLocalEngineContextWindowProjection.ts, tests/codevalanche-engine-control-catalog-projection.test.mts |
+| `lib/desktop/codevalancheDesktopLocalAiCatalog.ts` | Projects/Conexiuni AI: lib/desktop/codevalancheDesktopLocalEngineContextWindowProjection.ts, tests/local-models/codevalanche-engine-control-catalog-projection.test.mts |
 | `lib/desktop/codevalancheDesktopLocalAiCatalogKvHeaderContract.ts` | 107: contract/tip comun |
 | `lib/desktop/local-models/codevalancheDesktopLocalAiCatalogSelfDescription.ts` | `lib/desktop/local-models/codevalancheDesktopLocalAiCatalogSelfDescription.ts` |
 | `lib/desktop/local-models/codevalancheDesktopLocalAiCatalogUpstreamPointers.ts` | `lib/desktop/local-models/codevalancheDesktopLocalAiCatalogUpstreamPointers.ts` |

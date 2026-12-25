@@ -2,10 +2,13 @@ use codevalanche_fs_journal::turn::TurnStore;
 use std::fs;
 
 fn scenario(run: impl FnOnce(&std::path::Path, &TurnStore)) {
+    // Tests start side by side, and the clock may give two of them the same moment.
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let dir = std::env::temp_dir().join(format!(
-        "cv-pair-{}-{}",
+        "cv-pair-{}-{}-{}",
         std::process::id(),
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     fs::create_dir(&dir).unwrap();
     let root = dir.join("root");

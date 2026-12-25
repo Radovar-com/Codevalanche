@@ -68,11 +68,13 @@ fn now_ms() -> i64 {
 /// keeps the owner. No writer is stopped.
 pub(crate) fn prepare(guard: &dyn TurnRecoveryGuard, store: &TurnStore, now_ms: i64) -> ProjectsResult<()> {
     let turns = store.list().map_err(|e| refused(e.code.as_str()))?;
-    let dead: Vec<u32> = turns
+    let (dead, alive): (Vec<_>, Vec<_>) = turns
         .iter()
-        .filter(|t| t.status == TurnStatus::Active && guard.owner_is_dead(t.owner_pid).unwrap_or(false))
-        .map(|t| t.owner_pid)
-        .collect();
+        .filter(|t| t.status == TurnStatus::Active)
+        .partition(|t| guard.owner_is_dead(store, t).unwrap_or(false));
+    // A number that a live turn has too says nothing by itself: recovery then knows the dead
+    // turn by its owner's start, and leaves the live one.
+    let dead: Vec<u32> = dead.iter().map(|t| t.owner_pid).filter(|pid| !alive.iter().any(|t| t.owner_pid == *pid)).collect();
     store.recover_with_dead_owners(now_ms, &dead).map_err(|e| refused(e.code.as_str()))?;
     Ok(())
 }
@@ -81,15 +83,38 @@ pub(super) fn live_overlap(run_id: &str) -> bool {
     crate::commands::authorities::update::fn3::turn_snapshot_missing(run_id) == Some("folder_held_by_another_turn")
 }
 
+/// A deleted or purged conversation can still have events in the journal.
+fn conversation_exists(ctx: &ProjectsContext, workspace: &str, conversation: &str) -> bool {
+    let chats = codevalanche_conversations::Context::new(ctx.clone());
+    codevalanche_conversations::conversations::get(&chats, workspace, conversation).is_ok_and(|row| row.is_some())
+}
+
 impl TurnMutationOwner for NativeTurnOwner {
     fn undo_blocked_by_overlap(&self, ctx: &ProjectsContext, manifest: &Value, run_id: &str) -> ProjectsResult<bool> {
         use codevalanche_agent_runtime::workspace::turns::overlap_conversation;
         let Some(journal) = super::agents::composed_journal() else { return Ok(false) };
         let Some(wid) = manifest["id"].as_str() else { return Ok(false) };
         let Some(cid) = overlap_conversation(&journal, ctx, manifest, run_id, live_overlap(run_id))? else { return Ok(false) };
-        // A deleted or purged conversation can still have events in the journal.
-        let chats = codevalanche_conversations::Context::new(ctx.clone());
-        Ok(codevalanche_conversations::conversations::get(&chats, wid, &cid).is_ok_and(|row| row.is_some()))
+        Ok(conversation_exists(ctx, wid, &cid))
+    }
+    fn commands_without_undo(&self, ctx: &ProjectsContext, manifest: &Value, run_id: &str, lost: bool) -> ProjectsResult<bool> {
+        let Some(journal) = super::agents::composed_journal() else { return Ok(false) };
+        let Some(wid) = manifest["id"].as_str() else { return Ok(false) };
+        let told = codevalanche_agent_runtime::workspace::turns::commands_conversation(&journal, ctx, manifest, run_id, lost)?;
+        Ok(told.is_some_and(|cid| conversation_exists(ctx, wid, &cid)))
+    }
+    fn undo_unavailable(&self, ctx: &ProjectsContext, manifest: &Value, run_id: &str, lost: bool) -> ProjectsResult<Option<&'static str>> {
+        let Some(journal) = super::agents::composed_journal() else { return Ok(None) };
+        let Some(wid) = manifest["id"].as_str() else { return Ok(None) };
+        let told = codevalanche_agent_runtime::workspace::turns::unavailable_conversation(&journal, ctx, manifest, run_id, lost)?;
+        Ok(told.and_then(|(reason, cid)| conversation_exists(ctx, wid, &cid).then_some(reason)))
+    }
+    fn quiet(&self) -> bool {
+        super::agents::composed_runtime().is_some_and(|runtime| runtime.quiet())
+    }
+    fn spoke_only(&self, manifest: &Value, run_id: &str) -> bool {
+        super::agents::composed_journal()
+            .is_some_and(|journal| codevalanche_agent_runtime::workspace::turns::spoke_only(&journal, manifest, run_id))
     }
     fn snapshot_checkout(&self, ctx: &ProjectsContext, manifest: &Value, run_id: &str) -> ProjectsResult<Option<std::path::PathBuf>> {
         if !run_id.starts_with(super::missions::MISSIONS_RUN) {

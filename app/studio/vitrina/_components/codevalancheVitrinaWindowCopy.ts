@@ -16,6 +16,7 @@ const copy = {
   "pt-BR": ["Janelas e sobreposições", "Resultado da confirmação", "Sucesso", "Falha e nova tentativa", "Este arquivo de exemplo é usado na prévia.", "Não foi possível excluir o arquivo de exemplo. Tente novamente.", "Arquivo de exemplo excluído."],
   ro: ["Ferestre și suprapuneri", "Rezultatul confirmării", "Succes", "Eșec și reîncercare", "Fișierul demonstrativ este folosit pentru previzualizare.", "Fișierul demonstrativ nu a putut fi șters. Încearcă din nou.", "Fișier demonstrativ șters."],
   ru: ["Окна и наложения", "Результат подтверждения", "Успех", "Сбой и повтор", "Этот учебный файл используется для предпросмотра.", "Не удалось удалить учебный файл. Повторите попытку.", "Учебный файл удалён."],
+  ta: ["சாளரங்களும் மேலடுக்குகளும்", "உறுதிப்படுத்தலின் விளைவு", "வெற்றி", "தோல்வியடைந்து மீண்டும் முயற்சி", "இந்த மாதிரிக் கோப்பு முன்னோட்டத்துக்குப் பயன்படுகிறது.", "மாதிரிக் கோப்பை நீக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.", "மாதிரிக் கோப்பு நீக்கப்பட்டது."],
   tr: ["Pencereler ve katmanlar", "Onay sonucu", "Başarılı", "Başarısızlık ve yeniden deneme", "Bu örnek dosya önizleme için kullanılır.", "Örnek dosya silinemedi. Yeniden deneyin.", "Örnek dosya silindi."],
   vi: ["Cửa sổ và lớp phủ", "Kết quả xác nhận", "Thành công", "Thất bại và thử lại", "Tệp mẫu này dùng để xem trước.", "Không thể xóa tệp mẫu. Hãy thử lại.", "Đã xóa tệp mẫu."],
   "zh-Hans": ["窗口和浮层", "确认结果", "成功", "失败并重试", "此示例文件用于预览。", "无法删除示例文件。请重试。", "示例文件已删除。"],

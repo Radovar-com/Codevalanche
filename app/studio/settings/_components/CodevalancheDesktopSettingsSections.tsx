@@ -1,4 +1,5 @@
 "use client"
+import { codevalancheNotificationChoicePatch, readCodevalancheNotificationChoice, type CodevalancheNotificationChoice } from "@/lib/desktop/codevalancheNotificationChoice"
 import { ProgressBar } from "@/components/ui/progress"
 import { CARD_SURFACE_CLASS } from "@/lib/ui/surface-styles"
 import { CodevalancheSettingsCannotSaveBanner } from "@/app/studio/settings/_components/CodevalancheDesktopSettingsAtoms"
@@ -309,6 +310,8 @@ export function CodevalancheDesktopUpdateDownloadCard(input: { readonly inline?:
   )
 }
 
+const NOTIFICATION_SELECT_CLASS = "w-[calc(var(--cv-u)*190)] shrink-0"
+
 const CODEVALANCHE_NOTIFICATION_FREQUENCY_OPTIONS: Array<{
   value: CodevalancheNotificationFrequency
   labelKey: CodevalancheSettingsTranslationKey
@@ -346,6 +349,19 @@ export function CodevalancheDesktopSettingsNotificationsSection(input: {
           disabled={disabled}
           onCheckedChange={(enabled) => patch({ enabled })}
         />
+        {input.settings.enabled ? <CodevalancheSettingsRow title={settingsT("settings.surface.notifyWhen")}>
+          <Select value={readCodevalancheNotificationChoice(input.settings)} disabled={disabled}
+            onValueChange={(value) => patch(codevalancheNotificationChoicePatch(value as CodevalancheNotificationChoice))}>
+            <SelectTrigger presentation="caption" size="default" data-testid="notification-choice"
+              aria-label={settingsT("settings.surface.notifyWhen")} className={NOTIFICATION_SELECT_CLASS}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="needed">{settingsT("settings.surface.notifyNeeded")}</SelectItem>
+              <SelectItem value="final">{settingsT("settings.surface.notifyFinal")}</SelectItem>
+              <SelectItem value="none">{settingsT("settings.surface.notifyNoSystem")}</SelectItem>
+              {readCodevalancheNotificationChoice(input.settings) === "custom" ? <SelectItem value="custom">{settingsT("settings.surface.notifyCustom")}</SelectItem> : null}
+            </SelectContent>
+          </Select>
+        </CodevalancheSettingsRow> : null}
         <CodevalancheDesktopSettingsNotificationFrequencyRow
           title={settingsT("settings.surface.needsMyApproval")}
           value={input.settings.approvalRequests}
@@ -428,7 +444,7 @@ function CodevalancheDesktopSettingsNotificationFrequencyRow(input: {
       >
         <SelectTrigger presentation="caption" size="default"
           aria-label={input.title}
-          className="w-[calc(var(--cv-u)*190)] shrink-0"
+          className={NOTIFICATION_SELECT_CLASS}
         >
           <SelectValue />
         </SelectTrigger>

@@ -1,5 +1,6 @@
 export const CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS = [
   "studio.git.privatePageStaged",
+  "studio.git.sshCommandRefused",
   "studio.git.activityPr.reviewRequested",
   "studio.git.activityPr.nextCheck",
   "studio.git.activityPr.mergeBlocked",

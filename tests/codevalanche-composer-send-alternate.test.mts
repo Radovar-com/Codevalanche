@@ -73,7 +73,7 @@ test("Queue setting: Enter queues, Ctrl+Enter steers this one message and tells 
 })
 
 test("the container lets a steer asked for on this message through, and only where the harness can steer", () => {
-  const source = readFileSync(new URL("../app/studio/_components/containers/AgentChatContainer.tsx", import.meta.url), "utf8")
+  const source = readFileSync(new URL("../app/studio/_components/containers/useAgentChatDelivery.ts", import.meta.url), "utf8")
   assert.match(source, /options\.heldAfterAnswer \|\| attempt\.mode === "now" \|\| options\.steerChosenForThisMessage\) && followUpCapability\.steerSupported/)
 })
 

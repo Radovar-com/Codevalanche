@@ -142,10 +142,10 @@ test("notice: a rollback after failed starts is recognised by its reason, nothin
   assert.equal(buildCodevalancheDesktopUpdateRollbackNoticeView(BOOT_FAILED, BOOT_FAILED.attemptId), null, "dismissed per attempt, as before")
 })
 
-const BUNDLES = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]
+const BUNDLES = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]
 
-test("notice: 'Restored the previous version' is translated in all 17 locales with both versions", async () => {
-  assert.equal(BUNDLES.length, 17)
+test("notice: 'Restored the previous version' is translated in all 18 locales with both versions", async () => {
+  assert.equal(BUNDLES.length, 18)
   const texts = new Map<string, string>()
   for (const locale of BUNDLES) {
     const source = read(`lib/localization/bundles/${locale}Studio.ts`)

@@ -15,7 +15,7 @@ use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
     sync::{
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Condvar, Mutex, MutexGuard, PoisonError,
     },
 };
@@ -31,7 +31,7 @@ use super::record::{
     approve_device, normalize_device_rename, rename_device, revoke_device, stamp_device_platform, touch_device, PublicDevice, Registry,
     LAST_SEEN_PERSIST_INTERVAL_MS,
 };
-use super::store::{load_device_registry, save_device_registry};
+use super::store::{keep_damaged_registry, read_device_registry, save_device_registry, RegistryFile};
 use crate::pairing::code::{mint_pairing_code, PendingPairing, PendingPairingSecrets, MAX_PAIRING_FAILURES_PER_CODE};
 
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -142,6 +142,8 @@ pub struct BridgeDevices {
     pub(crate) entropy: Arc<dyn Entropy>,
     pub(crate) log: Logger,
     saver: RegistrySaver,
+    /// The file is there and is not a registry: kept aside before a save.
+    damaged: AtomicBool,
     pub(crate) relay_epochs: Option<Arc<dyn RelayEpochs>>,
     audit: Option<Arc<dyn DeviceAudit>>,
     connections: Option<Arc<dyn DeviceConnections>>,
@@ -162,6 +164,7 @@ impl BridgeDevices {
             entropy: config.entropy,
             log: config.log,
             saver: config.saver.unwrap_or_else(|| Arc::new(save_device_registry)),
+            damaged: AtomicBool::new(false),
             relay_epochs: config.relay_epochs,
             audit: config.audit,
             connections: config.connections,
@@ -185,6 +188,10 @@ impl BridgeDevices {
     }
 
     pub(crate) fn save(&self, registry: &Registry) -> Result<(), RegistryWriteError> {
+        if self.damaged.load(Ordering::SeqCst) {
+            keep_damaged_registry(&self.registry_path, self.now()).map_err(RegistryWriteError)?;
+            self.damaged.store(false, Ordering::SeqCst);
+        }
         (self.saver)(&self.registry_path, registry).map_err(RegistryWriteError)
     }
 
@@ -202,14 +209,20 @@ impl BridgeDevices {
 
     // ── load ────────────────────────────────────────────────────────────────
 
-    /// Load persisted devices before the socket opens. Returns the count.
-    pub fn hydrate(&self) -> usize {
+    /// Load persisted devices before the socket opens. Returns the count; a
+    /// file that is there but cannot be read is an error, never "no devices".
+    pub fn hydrate(&self) -> std::io::Result<usize> {
         let _writing = lock(&self.mutation);
-        let loaded = load_device_registry(&self.registry_path);
+        let file = read_device_registry(&self.registry_path)?;
+        self.damaged.store(matches!(file, RegistryFile::Damaged), Ordering::SeqCst);
+        let loaded = match file {
+            RegistryFile::Read(registry) => registry,
+            RegistryFile::Absent | RegistryFile::Damaged => Registry::default(),
+        };
         let mut state = lock(&self.state);
         state.remember_persisted(&loaded);
         state.registry = loaded;
-        state.registry.devices.len()
+        Ok(state.registry.devices.len())
     }
 
     // ── reads ───────────────────────────────────────────────────────────────

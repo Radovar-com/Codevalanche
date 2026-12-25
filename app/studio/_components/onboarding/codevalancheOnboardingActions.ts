@@ -6,6 +6,7 @@ import {
   CODEVALANCHE_ONBOARDING_USAGE_BUDGET_MS,
   readCodevalancheOnboardingJsonWithin,
 } from "@/lib/desktop/onboarding/codevalancheOnboardingDeadline"
+import { codevalancheWorkspaceNameFromFolder } from "@/lib/codevalanche/workspace/workspaceFolderName"
 import type { CodevalancheOnboardingTarget } from "@/lib/desktop/onboarding/codevalancheOnboardingTargets"
 import { CODEVALANCHE_STUDIO_OPEN_SETTINGS_EVENT } from "../codevalancheStudioNavigationEvents"
 import { CODEVALANCHE_DESKTOP_FIRST_RUN_STARTER_MODEL_ID } from "@/lib/desktop/codevalancheDesktopFirstRunPath"
@@ -36,6 +37,7 @@ import {
   normalizeCodevalancheDesktopImportSourcesPayload,
   normalizeCodevalancheDesktopImportStatusPayload,
 } from "@/app/studio/settings/_components/codevalancheDesktopImportSectionModel"
+import { withCodevalancheLinkedClaudeSignIn, withCodevalancheLinkedCodexSignIn } from "@/lib/desktop/onboarding/codevalancheOnboardingLinkedAccounts"
 import type {
   CodevalancheOnboardingModelPathId,
   CodevalancheOnboardingVerificationReading,
@@ -43,6 +45,7 @@ import type {
 import { DRAFT_WORKSPACE_CONVERSATION_ID } from "@/lib/codevalanche/workspace/workspaceConversationTypes"
 import { codevalancheRouteFetch } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { readCodevalancheCodexSignInLink } from "@/lib/desktop/codevalancheCodexSignInLink"
+import { readCodevalancheServiceFailureKey } from "@/lib/localization/codevalancheLocalizedFailure.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization"
 import { presentCodevalancheDesktopLocalAiError } from "../../../../lib/ui/settings/codevalancheDesktopLocalAiErrorPresentation.ts"
@@ -322,7 +325,7 @@ export async function probeCodevalancheOnboardingModelPath(input: {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ action: "refresh" }),
-        }))
+        }).then((body) => withCodevalancheLinkedClaudeSignIn(body, readJson)))
         return { pathId: "claude", observedAt, claudeAuth, usage }
       }
       case "codex": {
@@ -330,7 +333,7 @@ export async function probeCodevalancheOnboardingModelPath(input: {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ action: "refresh" }),
-        }))
+        }).then((body) => withCodevalancheLinkedCodexSignIn(body, readJson)))
         return { pathId: "codex", observedAt, codexAuth, usage }
       }
       case "api_key": {
@@ -365,11 +368,11 @@ export async function probeCodevalancheOnboardingModelPath(input: {
 // The API-key path
 // ---------------------------------------------------------------------------
 
-/** Provider ids with a key in the keychain, or null when there is no keychain to ask. */
-export async function readCodevalancheOnboardingStoredSecretProviderIds(): Promise<readonly string[] | null> {
+/** Provider ids with a key in the keychain, null when there is no keychain to ask, "failed" when it could not be read. */
+export async function readCodevalancheOnboardingStoredSecretProviderIds(): Promise<readonly string[] | null | "failed"> {
   if (!isCodevalancheDesktopSecureSecretsAvailable()) return null
   const result = await listCodevalancheDesktopSecretRefsFromGlobal()
-  return result.ok ? result.secrets.map((secret) => secret.providerId) : []
+  return result.ok ? result.secrets.map((secret) => secret.providerId) : "failed"
 }
 
 /**
@@ -428,11 +431,7 @@ export async function registerCodevalancheOnboardingWorkspace(
   rootDir: string,
   fetchImpl: typeof fetch = codevalancheRouteFetch,
 ): Promise<CodevalancheOnboardingWorkspaceRegistration> {
-  const name = rootDir
-    .split(/[\\/]+/)
-    .map((segment) => segment.trim())
-    .filter(Boolean)
-    .at(-1) || studioT("studio.onboarding.project.defaultWorkspaceName")
+  const name = codevalancheWorkspaceNameFromFolder(rootDir) || studioT("studio.onboarding.project.defaultWorkspaceName")
   try {
     const response = await fetchImpl(codevalancheRoutePath("/api/codevalanche/workspaces"), {
       method: "POST",
@@ -454,7 +453,7 @@ export async function registerCodevalancheOnboardingWorkspace(
         ok: false,
         // Report #8: the server's reason is English text; the reader gets a
         // sentence in their language and the reason stays in the server log.
-        message: studioT("studio.onboarding.project.registerFailedNoReason"),
+        message: studioT(readCodevalancheServiceFailureKey(payload.error) ?? "studio.onboarding.project.registerFailedNoReason"),
       }
     }
     return { ok: true, workspaceId: payload.workspace.id, name, rootDir }

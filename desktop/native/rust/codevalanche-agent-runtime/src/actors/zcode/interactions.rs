@@ -2,6 +2,32 @@
 use super::text;
 use serde_json::{json, Map, Value};
 
+/// `promptCode` of a question ZCode asked without words (read by Studio's question card).
+pub(crate) const UNWORDED: &str = codevalanche_agent_control::questions::UNWORDED;
+
+pub(super) enum Kind {
+    Permission { options: Vec<Value>, allow_always: bool },
+    Plan,
+    Question,
+}
+/// One card per ZCode requestId, however many protocol ids announce it.
+pub(super) struct Interaction {
+    pub(super) kind: Kind,
+    /// Only this id can receive a new answer. The first id still identifies
+    /// the displayed card in Live::by_event.
+    pub(super) latest_id: Value,
+    pub(super) response: Option<Value>,
+    /// ZCode settled the question itself (`userInput.resolved`): its card is gone.
+    pub(super) withdrawn: bool,
+}
+
+impl Interaction {
+    pub(super) fn reannounce(&mut self, id: &Value) -> Option<Value> {
+        self.latest_id = id.clone();
+        self.response.clone()
+    }
+}
+
 /// `approvalScopeForTool`.
 pub(super) fn approval_scope(tool: &str) -> &'static str {
     match tool.to_lowercase().as_str() {
@@ -96,7 +122,14 @@ pub fn question_card(params: &Value) -> Option<Value> {
             if let Some(header) = text(&question["header"]) {
                 out["header"] = json!(header);
             }
-            out["prompt"] = json!(text(&question["question"]).or_else(|| text(&question["prompt"])).unwrap_or("ZCode asked a question without wording it."));
+            match text(&question["question"]).or_else(|| text(&question["prompt"])) {
+                Some(words) => out["prompt"] = json!(words),
+                // No words to show: the card says so in the person's language.
+                None => {
+                    out["prompt"] = json!("");
+                    out["promptCode"] = json!(UNWORDED);
+                }
+            }
             out["multiSelect"] = json!(question["multiSelect"] == true);
             out["allowOther"] = json!(true);
             out["options"] = json!(options);
@@ -108,7 +141,6 @@ pub fn question_card(params: &Value) -> Option<Value> {
 
 #[test]
 fn reannouncements_replace_the_destination_and_replay_only_settled_answers() {
-    use super::{Interaction, Kind};
     let mut card = Interaction {
         kind: Kind::Question, latest_id: json!("first"), response: None, withdrawn: false,
     };

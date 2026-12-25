@@ -11,7 +11,7 @@ export const CODEVALANCHE_BROWSER_AGENT_MESSAGES_RO: Readonly<Record<Codevalanch
   "studio.browserAgent.waitingForPermission": "{agent} așteaptă permisiunea ta",
   "studio.browserAgent.usingBrowser": "{agent} folosește browserul",
   "studio.browserAgent.takeOver": "Preia controlul",
-  "studio.browserAgent.giveBack": "Dă înapoi",
+  "studio.browserAgent.giveBack": "Dă fila înapoi",
   "studio.browserAgent.youHaveTab": "Ai preluat această filă. {agent} așteaptă până i-o dai înapoi.",
   "studio.browserAgent.waitingTakenOver": "{agent} așteaptă: ai preluat fila din browser",
   "studio.browserAgent.agentTakenOver": "Persoana a preluat această filă.",

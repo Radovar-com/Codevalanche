@@ -123,6 +123,23 @@ fn qualification_report_budget_cancels_its_native_version_process_and_keeps_othe
     );
 }
 #[test]
+fn provider_and_operations_keep_their_separate_entry_points() {
+    use codevalanche_local_ai::qualification::operations;
+    let (_root, ctx) = fixture();
+    let service = super::QualificationService::new();
+    assert!(Arc::ptr_eq(&service.gate, &super::UpdateLeaseGate::shared()));
+    let ops: operations::QualificationService = operations::QualificationService::new();
+    let request = Request::new("DELETE", "/api/codevalanche-desktop/providers/qualification", Value::Null);
+    let response = ops.handle(
+        &ctx, &request, &service.gate,
+        |_| Err("unexpected_report".into()),
+        |_, _, _| Err((500, "unexpected_sign_in".into())),
+    );
+    assert_eq!(response.map(|r| r.status), Some(405));
+    assert_eq!(service.handle(&ctx, &request).map(|r| r.status), Some(405));
+}
+
+#[test]
 fn auto_update_post_emits_one_native_log_line_per_closed_decision() {
     struct Log(std::sync::Mutex<Vec<Value>>);
     impl super::QualificationLog for Log {
@@ -198,7 +215,7 @@ fn test_node() -> std::path::PathBuf {
         .unwrap_or_else(|| {
             if cfg!(windows) {
                 std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("../../../../test-results/fn2/toolchain/node-v24.18.1-win-x64/node.exe")
+                    .join("../../../../test-results/fn2/toolchain/node-v24.24.0-win-x64/node.exe")
             } else {
                 // Resolved here: the child environment is cleared, so no PATH lookup.
                 std::env::var_os("PATH")
@@ -215,13 +232,13 @@ fn test_node() -> std::path::PathBuf {
 /// gitignored worktree toolchain; in a checkout without it (the integration
 /// worktree) every launch failed and surfaced as unrelated assertions
 /// (installed=false, detectedVersion=null, no `started` marker). The FN-2
-/// runner exports CODEVALANCHE_TEST_NODE as its own pinned v24.18.1.
+/// runner exports CODEVALANCHE_TEST_NODE as its own pinned v24.24.0.
 #[cfg(windows)]
 fn pinned_windows_node() -> std::path::PathBuf {
     let node = test_node();
     assert!(
         node.is_absolute() && node.is_file(),
-        "test Node missing at {}: set CODEVALANCHE_TEST_NODE or install test-results/fn2/toolchain/node-v24.18.1-win-x64",
+        "test Node missing at {}: set CODEVALANCHE_TEST_NODE or install test-results/fn2/toolchain/node-v24.24.0-win-x64",
         node.display()
     );
     node

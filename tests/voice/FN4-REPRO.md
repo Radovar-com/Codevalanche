@@ -1,10 +1,10 @@
 # FN4 voice fixtures and reproduction
 
-Run from the checkout root. Use Rust **1.97.1** and explicitly selected Node **24.18.1**. The preparer stores public, checksum-pinned assets inside this checkout's ignored `.fn4-tools`; it does not search user profiles, authentication stores, AppData, personal projects, or another worktree. It does not build Cargo targets or capture audio. No cleanup is performed for disk space.
+Run from the checkout root. Use Rust **1.100.1** and explicitly selected Node **24.24.0**. The preparer stores public, checksum-pinned assets inside this checkout's ignored `.fn4-tools`; it does not search user profiles, authentication stores, AppData, personal projects, or another worktree. It does not build Cargo targets or capture audio. No cleanup is performed for disk space.
 
 ## Windows x64
 
-Set `FN4_NODE_EXECUTABLE` to the absolute path of your Node 24.18.1 executable, and `CARGO_TARGET_DIR` to an explicitly chosen absolute build directory. The script requires these values; it never discovers a Node installation or chooses a Cargo target. Allocate sufficient space first. Existing local preparation uses a separate Cargo volume when the system volume is low.
+Set `FN4_NODE_EXECUTABLE` to the absolute path of your Node 24.24.0 executable, and `CARGO_TARGET_DIR` to an explicitly chosen absolute build directory. The script requires these values; it never discovers a Node installation or chooses a Cargo target. Allocate sufficient space first. Existing local preparation uses a separate Cargo volume when the system volume is low.
 
 ```powershell
 $repo = (Resolve-Path .).Path
@@ -33,8 +33,8 @@ The native runtime always uses the official DLL. Set the separately named **test
 $env:FN4_REFERENCE_ORT_LIBRARY = Join-Path $repo 'node_modules/onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll'
 Remove-Item Env:\FN4_MICROPHONE_WAV -ErrorAction SilentlyContinue
 Remove-Item Env:\FN4_PAIRED_PROOF_PATH -ErrorAction SilentlyContinue
-cargo +1.97.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --test fn4-voice-host --test fn4-voice-engine -- --test-threads=1
-cargo +1.97.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --release --test fn4-voice-inference -- --test-threads=1 --nocapture
+cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --test fn4-voice-host --test fn4-voice-engine -- --test-threads=1
+cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --release --test fn4-voice-inference -- --test-threads=1 --nocapture
 ```
 
 The inference test generates the corpus through its existing TS oracle and keeps it at `FN4_CORPUS_KEEP_DIR`. Its Windows ten-clip experiment requires the same two enabled System.Speech voices (David and Zira): four ONNX clips, four Windows speech clips, silence, and noise. Other installed-voice inventories are different experiments. WAVs remain ignored; do not add them, models, archives, or runtime binaries to Git.
@@ -43,7 +43,7 @@ For synthesis latency, coordinate an otherwise idle CPU window and record conten
 
 ```powershell
 $env:FN4_PAIRED_PROOF_PATH = Join-Path $repo 'audit/FN-4/voice-paired-local-reproduction-proof.json'
-cargo +1.97.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --release --test fn4-voice-inference -- --test-threads=1 --nocapture
+cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --release --test fn4-voice-inference -- --test-threads=1 --nocapture
 Remove-Item Env:\FN4_PAIRED_PROOF_PATH
 ```
 
@@ -62,7 +62,7 @@ $captureReceipt = Join-Path $env:FN4_TEST_ROOT ('microphone-new-'+[Guid]::NewGui
 $captureJson | Set-Content -LiteralPath $captureReceipt -Encoding utf8
 $env:FN4_MICROPHONE_WAV = $capture.wav
 $env:FN4_VOICE_PROOF_PATH = Join-Path $env:FN4_TEST_ROOT ('voice-microphone-new-'+[Guid]::NewGuid().ToString()+'.json')
-cargo +1.97.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --release --test fn4-voice-inference -- --test-threads=1 --nocapture
+cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --release --test fn4-voice-inference -- --test-threads=1 --nocapture
 ```
 
 Low signal or `hasDetectedSpeech=false` is retained as measured; it is not evidence of recognised physical speech. Never substitute a generated WAV and label it a microphone recording.
@@ -72,7 +72,7 @@ The archived real-Whisper audit used physical WAV SHA `573fe3ba546bb304a65713ae9
 ```powershell
 # This target writes its fixed audit/FN-4/voice-real-transcription-rng-reset-proof.json.
 # Use an intentional audit reproduction checkout and review the resulting diff.
-cargo +1.97.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --release --test fn4-voice-real-transcription -- --test-threads=1 --nocapture
+cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --release --test fn4-voice-real-transcription -- --test-threads=1 --nocapture
 ```
 
 The default advancing-RNG noise mismatch is preserved in `voice-real-transcription-proof.json`. The controlled test reloads the **identical** model before both requests on the same owned PID/socket; it leaves decoder defaults unchanged and records reload time separately. It does not claim default noise transcription is deterministic. Outputs are hash-only, and owned Whisper processes are stopped after the test.
@@ -82,9 +82,9 @@ The default advancing-RNG noise mismatch is preserved in `voice-real-transcripti
 Linux library cross-build was exercised separately; the following runtime reproduction recipe has not been run here. **macOS: NERULAT.** The descriptor currently covers Linux x64 and macOS arm64. The Windows preparer intentionally does not run on these systems.
 
 ```sh
-export FN4_NODE_EXECUTABLE="${FN4_NODE_EXECUTABLE:?set an absolute Node 24.18.1 executable}"
+export FN4_NODE_EXECUTABLE="${FN4_NODE_EXECUTABLE:?set an absolute Node 24.24.0 executable}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:?set an explicit absolute Cargo directory}"
-test "$("$FN4_NODE_EXECUTABLE" --version)" = v24.18.1
+test "$("$FN4_NODE_EXECUTABLE" --version)" = v24.24.0
 export FN4_TEST_ROOT="$(pwd)/.fn4-tools/profiles"
 export FN4_VOICE_ASSETS="$(pwd)/.fn4-tools/voice-assets/aafc6e32416a594460b32413efc49d7fe4ce6d46"
 export FN4_CORPUS_KEEP_DIR="$FN4_TEST_ROOT/voice-corpus"
@@ -104,8 +104,8 @@ else
   export FN4_ORT_LIBRARY_SHA256="$(shasum -a 256 "$FN4_ORT_LIBRARY" | cut -d ' ' -f 1)"
 fi
 export FN4_REFERENCE_ORT_LIBRARY='/absolute/path/to/this/checkout/reference/onnxruntime-node/library'
-cargo +1.97.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --lib
-cargo +1.97.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --release --test fn4-voice-inference -- --test-threads=1 --nocapture
+cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --lib
+cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-conversations --release --test fn4-voice-inference -- --test-threads=1 --nocapture
 ```
 
 The corpus oracle omits Windows System.Speech clips on non-Windows systems, so those counts are not the Windows ten/eleven-clip proof. The two real-transcription tests requiring the official Windows package/model manifest are explicitly gated to Windows; the actual multipart HTTP wire test remains portable with its explicit WAV fixtures. The WinMM capture test is Windows-only. Do not claim these as macOS/Linux runtime validation.

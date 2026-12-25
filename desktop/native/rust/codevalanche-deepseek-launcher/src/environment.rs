@@ -19,6 +19,8 @@ const CREDENTIALS: &[&str] = &[
     "CODEX_LOCAL_API_KEY",
     "DSH_MODEL_API_KEY",
     "CLAUDE_CODE_OAUTH_TOKEN",
+    "OPENROUTER_API_KEY",
+    "GROQ_API_KEY",
 ];
 fn own(name: &str) -> bool {
     [

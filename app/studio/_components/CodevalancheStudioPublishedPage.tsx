@@ -13,11 +13,12 @@ import { CodevalancheStudioPageComments, type PageCommentSend } from "./Codevala
 import { readPageDocument, type PageDocument, type PublishedPage } from "./codevalancheStudioPublishedPages.ts"
 import { CodevalancheStudioPageFrame } from "./CodevalancheStudioPageFrame.tsx"
 import { CodevalancheStudioPageToolbar, type PageViewMode } from "./CodevalancheStudioPageToolbar.tsx"
+import { PageDeletion } from "./CodevalancheStudioPageDeletion.tsx"
 import type { PageEditDraft } from "./useCodevalanchePageEdits"
 import { pageAddress, readPageLink } from "@/lib/codevalanche/workspace/codevalanchePageLink.ts"
 import { useStudioArtifacts } from "./CodevalancheStudioArtifactsContext.tsx"
 
-type Read = { kind: "ready"; document: PageDocument } | { kind: "loading" | "missing" | "newerApp" } | { kind: "error"; failure: ReturnType<typeof pageFailureKey> }
+type Read = { kind: "ready"; document: PageDocument } | { kind: "loading" | "missing" | "newerApp" } | { kind: "error"; failure: ReturnType<typeof pageFailureKey>; kept?: PageDocument }
 
 export function CodevalancheStudioPublishedPage({ workspaceId, page, send, compose, frameSize, inline = false, pinnedVersion, exitFrame, startComment }: { frameSize?:{width:number;height:number};pinnedVersion?:number;exitFrame?:()=>void;startComment?:boolean;inline?: boolean; workspaceId: string; page: PublishedPage; send?: PageCommentSend; compose?: (text: string) => void }) {
   const [read, setRead] = useState<Read>({ kind: "loading" })
@@ -54,9 +55,10 @@ export function CodevalancheStudioPublishedPage({ workspaceId, page, send, compo
         }
       } catch (cause) {
         const failure = pageFailureKey(cause, "studio.artifacts.error")
-        if (!controller.signal.aborted) setRead(failure === "studio.artifacts.pageNewerApp"
+        // A refresh that failed says nothing about the page already read; a version the person asked for is another page.
+        if (!controller.signal.aborted) setRead(current => failure === "studio.artifacts.pageNewerApp"
           ? { kind: "newerApp" }
-          : { kind: "error", failure })
+          : { kind: "error", failure, kept: inline || requested !== null ? undefined : current.kind === "ready" ? current.document : current.kind === "error" ? current.kept : undefined })
       }
     }
     void load()
@@ -74,8 +76,17 @@ export function CodevalancheStudioPublishedPage({ workspaceId, page, send, compo
     {requested !== null && state?.pages.some(row => row.pageId === page.pageId) ?
       <Button variant="outline" size="sm" onClick={() => state.setPageVersion(null)}>{studioT("studio.artifacts.newVersion")}</Button> : null}
   </>
-  const doc = draft?.doc ?? (read.kind === "ready" ? read.document : null)
-  if (!doc) return <Banner tone="danger" action={<Button variant="outline" size="sm" onClick={() => setRetry(n => n + 1)}>{studioT("studio.core.retry")}</Button>}>{studioT(read.kind === "error" ? read.failure : "studio.artifacts.error")}</Banner>
+  const doc = draft?.doc ?? (read.kind === "ready" ? read.document : read.kind === "error" ? read.kept : null)
+  const failure = read.kind === "error" ? read.failure : "studio.artifacts.error"
+  // The saved file no longer matches its record. The version before it can be opened and restored, and the page deleted.
+  const unverified = !inline && state !== null && failure === "studio.artifacts.pageUnverified"
+  const before = (requested ?? page.latestVersion) - 1
+  const failed = <Banner tone="danger" action={<div className="flex flex-wrap gap-1.5">
+    <Button variant="outline" size="sm" onClick={() => setRetry(n => n + 1)}>{studioT("studio.core.retry")}</Button>
+    {unverified && before > 0 ? <Button variant="outline" size="sm" data-testid="page-unverified-before" onClick={() => state.setPageVersion(before)}>{studioT("studio.core.aboutVersion", { version: before })}</Button> : null}
+    {unverified ? <PageDeletion workspaceId={workspaceId} page={page} onDeleted={() => state.removePage(page.pageId)} /> : null}
+  </div>}>{studioT(failure)}</Banner>
+  if (!doc) return failed
   const newest = Math.max(page.latestVersion, read.kind === "ready" ? read.document.latestVersion : 0, state?.selectedPage?.latestVersion ?? 0)
   const share = send && savedVersion === doc.version ? async () => {
     const prompt = studioT("studio.artifacts.editsPrompt", { page: pageAddress(doc.pageId, doc.version), version: doc.version })
@@ -94,6 +105,7 @@ export function CodevalancheStudioPublishedPage({ workspaceId, page, send, compo
         const { exportPageMarkdown } = await import("./studioPageMarkdownExport")
         await exportPageMarkdown(doc.title, await frameControl.current?.exportDocument() || doc.source)
       }}>
+    {read.kind === "error" && !draft ? failed : null}
     {notice && !draft ? <div role="status" className="truncate bg-[var(--ui-bg-muted)] px-4 py-1 text-platform-caption">{notice}</div> : null}
     <CodevalancheStudioLiveArtifact published source={mode === "source" && draft ? draft.source() : doc.source} showSource={mode === "source"}>
       <CodevalancheStudioPageComments controlRef={frameControl} exitFrame={exitFrame} startComment={startComment} key={doc.pageId} workspaceId={workspaceId} conversationId={state?.conversationId ?? null} document={doc}

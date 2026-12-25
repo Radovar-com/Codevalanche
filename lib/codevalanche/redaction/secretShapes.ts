@@ -26,9 +26,14 @@ function escapePrefix(prefix: string): string {
   return prefix.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")
 }
 
-function shapeSource(shape: ProviderShape, body: string, min: number, max: number | null): string {
+function readBodyClass(body: string): string {
   const bodyClass = BODY_CLASS[body]
   if (!bodyClass) throw new Error(`Unknown secret body class: ${body}`)
+  return bodyClass
+}
+
+function shapeSource(shape: ProviderShape, body: string, min: number, max: number | null): string {
+  const bodyClass = readBodyClass(body)
   return `${escapePrefix(shape.prefix)}${bodyClass}{${min},${max ?? ""}}`
 }
 
@@ -66,4 +71,66 @@ export const PROVIDER_TEXT_TRIGGER_SOURCE = [...new Set(
 /** Apply only value-shaped provider rules. Labels, fields and display policy belong to the caller. */
 export function maskProviderTokenShapes(text: string, patterns: readonly RegExp[], marker: string): string {
   return patterns.reduce((value, pattern) => value.replace(pattern, marker), text)
+}
+
+/** One credential shape as the native redactors apply it: prefix, body class, body length. */
+export type NativeSecretShape = {
+  readonly name: string
+  readonly prefix: string
+  readonly body: string
+  readonly min: number
+  readonly max: number | null
+}
+
+/** The shapes every native redactor masks, in catalog order (Rust `SHAPES`). */
+// `native` is `true`, or the body and length the native side uses instead (as in the Rust generator).
+const NATIVE_SECRET_SHAPES: readonly NativeSecretShape[] = (data.shapes as readonly (ProviderShape & { readonly native?: boolean | Partial<NativeSecretShape> })[])
+  .filter((shape) => shape.native)
+  .map((shape) => (typeof shape.native === "object" ? { ...shape, ...shape.native } : shape))
+  .map(({ name, prefix, body, min, max }) => ({ name, prefix, body, min, max: max ?? null }))
+
+/** The historical stream thresholds, shortest prefix first (Rust `STREAM_OVERRIDES`). */
+const STREAM_OVERRIDE_SHAPES: readonly NativeSecretShape[] = (data.shapes as readonly ProviderShape[])
+  .filter((shape) => shape.stream)
+  .map(({ name, prefix, body, min, stream }) => ({ name, prefix, body: stream!.body ?? body, min: stream!.min ?? min, max: stream!.max ?? null }))
+  .sort((a, b) => a.prefix.length - b.prefix.length)
+
+/** What a live text stream recognizes: the stream thresholds, then every other native shape. */
+export const STREAM_SECRET_SHAPES: readonly NativeSecretShape[] = [...STREAM_OVERRIDE_SHAPES, ...NATIVE_SECRET_SHAPES]
+  .filter((shape, index, all) => all.findIndex((other) => other.prefix === shape.prefix) === index)
+
+/** One test per body class, for code units read one at a time. */
+export function secretShapeBodyAccepts(body: string): (code: number) => boolean {
+  const bodyClass = readBodyClass(body)
+  const pattern = new RegExp(`^${bodyClass}$`, "u")
+  return (code) => pattern.test(String.fromCharCode(code))
+}
+
+export const NATIVE_SECRET_TRIGGER_SOURCE = NATIVE_SECRET_SHAPES.map((shape) => escapePrefix(shape.prefix)).join("|")
+
+// A token starts where no ASCII word character precedes it, as in the native finder.
+const NATIVE_SECRET_PATTERNS = NATIVE_SECRET_SHAPES.map((shape) =>
+  new RegExp(`(?<![A-Za-z0-9_])${shapeSource(shape as ProviderShape, shape.body, shape.min, shape.max)}`, "g"))
+
+/** Every native-shape token, earliest first and then longest, never overlapping. */
+export function findNativeSecretShapes(text: string): { start: number; end: number; prefixLength: number }[] {
+  const found: { start: number; end: number; prefixLength: number }[] = []
+  NATIVE_SECRET_PATTERNS.forEach((pattern, ordinal) => {
+    for (const match of text.matchAll(pattern)) {
+      found.push({ start: match.index, end: match.index + match[0].length, prefixLength: NATIVE_SECRET_SHAPES[ordinal]!.prefix.length })
+    }
+  })
+  found.sort((a, b) => a.start - b.start || b.end - a.end)
+  const kept: typeof found = []
+  for (const token of found) if (!kept.length || token.start >= kept.at(-1)!.end) kept.push(token)
+  return kept
+}
+
+/** `text` with every native-shape token replaced by `marker`. */
+export function maskNativeSecretShapes(text: string, marker: string): string {
+  const found = findNativeSecretShapes(text)
+  if (!found.length) return text
+  let out = "", copied = 0
+  for (const token of found) { out += text.slice(copied, token.start) + marker; copied = token.end }
+  return out + text.slice(copied)
 }

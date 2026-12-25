@@ -59,6 +59,7 @@ fn sink() -> RunSink {
             workspace_root: root.clone(),
             conversation_id: "c".into(),
         },
+        project: ProjectFolders::new(&root, []),
         actor_cwd: root,
         run_id: "r".into(),
         incident_id: None,
@@ -254,4 +255,23 @@ fn evidence_keeps_large_unmodified_fields_in_place() {
     assert!(pending.is_none());
     assert_eq!(entry["details"].as_str().unwrap().as_ptr(),initial);
     assert!(!entry.to_string().contains("synthetic-private-value"));
+}
+
+#[test]
+fn actor_built_cards_keep_the_scope_studio_shows() {
+    let mut sink = sink();
+    for (protocol, asked, scope) in [
+        ("pi", "plugin.execute", "remote.execute"), ("muse", "plugin.execute", "remote.execute"), ("opencode", "plugin.execute", "remote.execute"),
+        ("pi", "network", "remote.execute"), ("muse", "network", "remote.execute"), ("opencode", "network", "remote.execute"),
+        ("pi", "fs.write", "fs.write"), ("muse", "fs.write", "fs.write"), ("opencode", "fs.write", "fs.write"), ("zcode", "fs.write", "fs.write"),
+        ("pi", "terminal.exec", "terminal.exec"), ("muse", "terminal.exec", "terminal.exec"), ("opencode", "terminal.exec", "terminal.exec"), ("zcode", "terminal.exec", "terminal.exec"),
+    ] {
+        sink.protocol = protocol.into();
+        let request = json!({"harnessId":protocol,"title":"Ask","commandPreview":"input"});
+        let (shown, card) = sink.approval_card(&json!({"card":{"scope":asked,"nativeRequest":request}}));
+        assert_eq!(shown, scope, "{protocol} {asked}");
+        let mut expected = request;
+        if protocol == "pi" { expected["commandPreview"] = json!("Ask\ninput"); }
+        assert_eq!(card, expected, "{protocol} {asked}");
+    }
 }

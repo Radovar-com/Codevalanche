@@ -8,8 +8,8 @@ export const CODEVALANCHE_IOS_DEVICE_MESSAGES_ZHHANS: Readonly<Record<Codevalanc
   "studio.ios.macHelp": "Apple 的 iOS 模拟器需要安装 Xcode 的 Mac。",
   "studio.ios.model": "iPhone 机型",
   "studio.ios.rotate": "旋转",
-  "studio.ios.theme": "亮色 / 深色",
+  "studio.ios.theme": "浅色 / 深色",
   "studio.ios.type": "在当前聚焦的输入框中键入",
-  "studio.ios.send": "键入",
+  "studio.ios.send": "输入",
   "studio.ios.actionFailed": "操作未完成。预览显示的是当前屏幕，请重试。"
 }

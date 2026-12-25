@@ -130,3 +130,37 @@ fn a_turn_that_ends_while_its_question_waits_is_interrupted_and_keeps_the_questi
     assert_eq!(state["pendingUserQuestion"]["status"], "waiting", "the question stays open for the person's answer");
 }
 
+#[path = "support/agent_route_shapes.rs"]
+mod agent_route_shapes;
+#[path = "support/agent_message_wire.rs"]
+mod agent_message_wire;
+
+#[test]
+fn restart_intent_reports_a_count_and_withdrawal_has_no_count() {
+    let (_temp, runtime, ctx, _, _) = execution_fixture(Arc::new(CompletedActor), false);
+    let service = RunsService::new(runtime);
+    let record = request("POST", BodyState::Json(json!({"reason":"update"})));
+    let recorded = service.dispatch(&ctx, &record, &Lease).unwrap();
+    assert_eq!(recorded.status, 200);
+    let receipt = body(&recorded);
+    let contract = agent_message_wire::contract();
+    let schema = &contract["operations"]["runs.restartIntent"]["response"];
+    agent_message_wire::assert_payload("record", schema, &receipt);
+    assert_eq!(receipt["ok"], true);
+    assert_eq!(receipt["runs"].as_u64(), Some(0));
+    agent_route_shapes::check("POST", "restart-intent", recorded.status, &receipt);
+    let mut list = receipt.clone();
+    list["runs"] = json!([]);
+    assert!(codevalanche_projects::studio::history::parse_schema(schema, &list).is_err());
+
+    let deleted = service.dispatch(&ctx, &request("DELETE", BodyState::Absent), &Lease).unwrap();
+    assert_eq!(deleted.status, 200);
+    let withdrawn = body(&deleted);
+    agent_message_wire::assert_payload(
+        "withdraw", &contract["operations"]["runs.restartIntent.withdraw"]["response"], &withdrawn,
+    );
+    assert_eq!(withdrawn["ok"], true);
+    assert!(withdrawn.get("runs").is_none());
+    agent_route_shapes::check("DELETE", "restart-intent", deleted.status, &withdrawn);
+    agent_message_wire::studio_peer("restart", &json!({"input": [receipt, withdrawn]}));
+}

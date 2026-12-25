@@ -8,7 +8,7 @@ publish = false
 codevalanche-acp-client = { path = "../codevalanche-acp-client" }
 codevalanche-agent-control = { path = "../codevalanche-agent-control" }
 codevalanche-agent-process = { path = "../codevalanche-agent-process" }
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 codevalanche-loopback-http = { path = "../engine-host/codevalanche-loopback-http" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }

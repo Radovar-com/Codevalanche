@@ -10,10 +10,10 @@ export const CODEVALANCHE_BROWSER_AGENT_MESSAGES_AR: Readonly<Record<Codevalanch
   "studio.browserAgent.usingPage": "{agent} يستخدم هذه الصفحة",
   "studio.browserAgent.waitingForPermission": "{agent} ينتظر إذنك",
   "studio.browserAgent.usingBrowser": "{agent} يستخدم المتصفح",
-  "studio.browserAgent.takeOver": "تولَّ التحكم",
+  "studio.browserAgent.takeOver": "تولّي التحكم",
   "studio.browserAgent.giveBack": "أعِد التحكم",
-  "studio.browserAgent.youHaveTab": "هذه العلامة معك. ينتظر {agent} حتى تعيدها.",
-  "studio.browserAgent.waitingTakenOver": "{agent} ينتظر: توليت علامة تبويب المتصفح",
+  "studio.browserAgent.youHaveTab": "علامة التبويب هذه معك. ينتظر {agent} حتى تعيدها.",
+  "studio.browserAgent.waitingTakenOver": "{agent} ينتظر: توليت التحكم في علامة تبويب المتصفح",
   "studio.browserAgent.agentTakenOver": "تولّى الشخص التحكم في علامة التبويب هذه.",
   "studio.browserAgent.agentGivenBack": "أعاد الشخص علامة التبويب. ربما تغيّرت الصفحة؛ انظر إليها من جديد قبل أي إجراء.",
 }

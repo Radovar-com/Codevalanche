@@ -3,7 +3,7 @@
 //! `sessionCookie.ts` answer them.
 use super::{
     custody::{codes, js_trim, Admitted, SupabaseCustody},
-    id_token,
+    id_token, local_profile,
     store::{account_tenant_id, iso_ms, parse_ms, session_from_grant, GrantPayload},
     AccountAuthority,
 };
@@ -97,24 +97,8 @@ pub fn is_offline_request(body: &Value) -> bool {
     body.get("mode").and_then(Value::as_str) == Some("offline")
 }
 
-/// `admitOffline`: only a snapshot an online admission sealed, inside the
-/// grace window server policy allows, becomes a one-minute grant.
-pub fn admit_offline(authority: &AccountAuthority, body: &Value, now_ms: i64) -> Answer {
-    if !authority.config.accounts_oidc {
-        return refusal(404, "accounts_mode_disabled");
-    }
-    let empty = json!({});
-    let snapshot = body.get("snapshot").filter(|value| value.is_object()).unwrap_or(&empty);
-    let field = |key: &str| snapshot.get(key).and_then(text).map(str::trim).unwrap_or("");
-    let (user_id, tenant_id, issuer) = (field("userId"), field("tenantId"), field("issuer"));
+fn verified_snapshot_time(authority: &AccountAuthority, snapshot: &Value) -> Option<i64> {
     let raw_roles = snapshot.get("roles").and_then(Value::as_array);
-    let roles: Vec<String> = raw_roles
-        .map(|roles| roles.iter().filter_map(Value::as_str).filter(|r| !r.is_empty()).map(str::to_owned).collect())
-        .unwrap_or_default();
-    let last_online = snapshot.get("lastOnlineAuthAt").and_then(text).and_then(parse_ms);
-    let (Some(last_online), false) = (last_online, user_id.is_empty() || tenant_id.is_empty() || issuer.is_empty() || roles.is_empty()) else {
-        return refusal(400, "offline_snapshot_invalid");
-    };
     let seal = snapshot.get("offlineSeal").and_then(text).unwrap_or("");
     let sealed_at = snapshot.get("offlineSealedAt").and_then(text).unwrap_or("");
     let sealed_at_ms = parse_ms(sealed_at);
@@ -142,7 +126,28 @@ pub fn admit_offline(authority: &AccountAuthority, body: &Value, now_ms: i64) ->
         }
         _ => false,
     };
-    let Some(sealed_at_ms) = sealed_at_ms.filter(|_| sealed) else {
+    sealed_at_ms.filter(|_| sealed)
+}
+
+/// `admitOffline`: only a snapshot an online admission sealed, inside the
+/// grace window server policy allows, becomes a one-minute grant.
+pub fn admit_offline(authority: &AccountAuthority, body: &Value, now_ms: i64) -> Answer {
+    if !authority.config.accounts_oidc {
+        return refusal(404, "accounts_mode_disabled");
+    }
+    let empty = json!({});
+    let snapshot = body.get("snapshot").filter(|value| value.is_object()).unwrap_or(&empty);
+    let field = |key: &str| snapshot.get(key).and_then(text).map(str::trim).unwrap_or("");
+    let (user_id, tenant_id, issuer) = (field("userId"), field("tenantId"), field("issuer"));
+    let raw_roles = snapshot.get("roles").and_then(Value::as_array);
+    let roles: Vec<String> = raw_roles
+        .map(|roles| roles.iter().filter_map(Value::as_str).filter(|r| !r.is_empty()).map(str::to_owned).collect())
+        .unwrap_or_default();
+    let last_online = snapshot.get("lastOnlineAuthAt").and_then(text).and_then(parse_ms);
+    let (Some(last_online), false) = (last_online, user_id.is_empty() || tenant_id.is_empty() || issuer.is_empty() || roles.is_empty()) else {
+        return refusal(400, "offline_snapshot_invalid");
+    };
+    let Some(sealed_at_ms) = verified_snapshot_time(authority, snapshot) else {
         return refusal(403, "offline_snapshot_unsealed");
     };
     if last_online > now_ms + CLOCK_SKEW_MS || sealed_at_ms > now_ms + CLOCK_SKEW_MS {
@@ -185,6 +190,15 @@ pub fn admit_offline(authority: &AccountAuthority, body: &Value, now_ms: i64) ->
 /// who it names; the custody asks Supabase about the session behind it.
 /// `clock` is read once the credential is admitted, as Node reads it then.
 pub fn admit_online(custody: &SupabaseCustody, authority: &AccountAuthority, body: &Value, clock: &dyn Fn() -> i64) -> Answer {
+    admit_online_with_snapshot(custody, authority, body, clock, None)
+}
+
+/// Only the native vault supplies this separate argument. HTTP fields cannot
+/// provide a fallback profile, and no profile data participates in admission.
+pub(crate) fn admit_online_with_snapshot(
+    custody: &SupabaseCustody, authority: &AccountAuthority, body: &Value,
+    clock: &dyn Fn() -> i64, snapshot: Option<&Value>,
+) -> Answer {
     if !authority.config.accounts_oidc {
         return refusal(404, "accounts_mode_disabled");
     }
@@ -199,7 +213,18 @@ pub fn admit_online(custody: &SupabaseCustody, authority: &AccountAuthority, bod
     if refresh && id_token.is_empty() && !refresh_reference.is_empty() && !expected_subject.is_empty() {
         // The broker parked the renewed access token under a one-shot reference.
         let issuer = authority.config.value("CODEVALANCHE_OIDC_ISSUER_URL").unwrap_or("");
-        return online_grant(authority, custody.admit_refresh(refresh_reference, expected_subject), expected_subject, Value::Null, None, issuer, clock);
+        let admitted = custody.admit_refresh(refresh_reference, expected_subject);
+        let prior = snapshot.filter(|s| {
+            admitted.is_ok() && !issuer.is_empty()
+                && s["sub"] == expected_subject && s["userId"] == expected_subject
+                && s["tenantId"] == account_tenant_id(expected_subject)
+                && s["issuer"].as_str().is_some_and(|old| id_token::normalize_issuer(old) == id_token::normalize_issuer(issuer))
+                && verified_snapshot_time(authority, s).is_some()
+        });
+        let name = prior.and_then(|s| s.get("displayName")).and_then(Value::as_str)
+            .map_or(Value::Null, |v| Value::String(v.to_owned()));
+        let avatar = prior.and_then(|s| s.get("avatarUrl")).and_then(Value::as_str).map(str::to_owned);
+        return online_grant(authority, admitted, expected_subject, name, avatar, issuer, clock);
     }
     if id_token.is_empty() || (!refresh && expected_nonce.is_empty()) || (refresh && expected_subject.is_empty()) {
         return refusal(400, "admission_request_invalid");
@@ -353,7 +378,8 @@ pub fn redeem_grant(authority: &AccountAuthority, code: &str, now_ms: i64) -> Re
         }
     }
     let payload = authority.store.consume_grant(code, now).ok_or(Ok((refusal(401, "grant_invalid"), false)))?;
-    let session = session_from_grant(&payload, now_ms).map_err(|_| Ok((refusal(403, "offline_grace_expired"), true)))?;
+    let mut session = session_from_grant(&payload, now_ms).map_err(|_| Ok((refusal(403, "offline_grace_expired"), true)))?;
+    local_profile::open_local_partition(authority, &mut session.claims);
     let token = authority
         .store
         .sign(&session.claims, now_ms)

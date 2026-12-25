@@ -5,7 +5,7 @@ import { isCodevalancheLegacyDefaultQueuePayload } from "../../ai/codevalancheHa
 type QueuePayloadShape = { modelId?: unknown; modelChoice?: unknown }
 
 /** An exact queued row names its model; a native-default choice never does. */
-export function isWorkspacePromptQueueExactPayload(payload: QueuePayloadShape): boolean {
+function isWorkspacePromptQueueExactPayload(payload: QueuePayloadShape): boolean {
   return !isCodevalancheAgentDefaultRunChoice(payload.modelChoice) && typeof payload.modelId === "string"
 }
 

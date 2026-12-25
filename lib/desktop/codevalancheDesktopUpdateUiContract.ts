@@ -68,6 +68,10 @@ export type CodevalancheDesktopUpdateState = {
   readonly rolloutStage?: "canary" | "staged" | "general"
   /** The running version is below the signed feed's minimumVersion. Absent otherwise. */
   readonly updateRequired?: true
+  /** "paused" although nobody paused it: the app closed or the connection dropped. */
+  readonly downloadInterrupted?: true
+  /** The person cancelled this version: only they download it again. */
+  readonly downloadCancelled?: true
   /**
    * Wave 6 item 4: absent = a ready update installs when the app is closed.
    * "when-idle" only while a verified feed switched that off remotely.
@@ -128,6 +132,8 @@ export function normalizeCodevalancheDesktopUpdateState(value: unknown): Codeval
     rolloutStage: ["canary", "staged", "general"].includes(String(raw.rolloutStage))
       ? raw.rolloutStage as CodevalancheDesktopUpdateState["rolloutStage"] : "general",
     ...(raw.updateRequired === true ? { updateRequired: true as const } : {}),
+    ...(raw.downloadInterrupted === true ? { downloadInterrupted: true as const } : {}),
+    ...(raw.downloadCancelled === true ? { downloadCancelled: true as const } : {}),
     ...(raw.restartPolicy === "when-idle" ? { restartPolicy: "when-idle" as const } : {}),
   }
 }

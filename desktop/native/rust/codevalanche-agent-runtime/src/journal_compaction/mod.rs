@@ -14,11 +14,16 @@
 //!   6. verify both;
 //!   7. back on the writer thread, under the two locks: the lines appended
 //!      since the snapshot are checked and carried over verbatim, then the swap
-//!      (`swap.rs`), then the writer re-walks the swapped journal and the store
-//!      rebuilds its index from that walk before any request reads it again;
-//!   8. clean, the backup goes (it holds what the pass masked).
+//!      (`swap.rs`), then the writer goes on from the file step 6 verified, as
+//!      long as it is still that file, and the store takes over the runs that
+//!      changed (`store_staged_replay.rs`). Any doubt: the writer walks the live
+//!      journal and the store rebuilds from that before any request reads it;
+//!   8. the swapped journal is walked whole by the writer's own verification,
+//!      off its thread: people read and send meanwhile;
+//!   9. clean, the backup goes (it holds what the pass masked).
 //! A kill before 7 leaves the original untouched; a kill during 7 is finished
-//! or rolled back by the next open (`store_archive::recover`).
+//! or rolled back by the next open (`store_archive::recover`), which also
+//! walks the journal a kill during 8 left unread.
 pub(crate) mod archive;
 mod appended;
 use codevalanche_fs_journal::io_scope;

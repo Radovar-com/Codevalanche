@@ -1,7 +1,7 @@
 //! The environment an interactive PTY is allowed to receive.
 //!
-//! Ports the retired Node PTY environment allow-list exactly, list for
-//! list. It is here rather than behind a host because the PTY host protocol
+//! Started as the retired Node PTY environment allow-list; the Linux desktop
+//! session names were added on 23 Dec 2026. It is here rather than behind a host because the PTY host protocol
 //! takes the environment as an EXPLICIT `(name, value)` list and treats the
 //! empty list as an EMPTY child environment — never "inherit the host's". The
 //! decision about what goes in that list is the client's, and this is it.
@@ -18,7 +18,7 @@
 
 use std::collections::BTreeMap;
 
-/// The names a Windows shell genuinely needs. Each entry is here because
+/// The names an interactive shell genuinely needs. Each entry is here because
 /// removing it breaks something concrete, and none of them can carry a
 /// credential.
 pub const ENV_ALLOW_LIST: &[&str] = &[
@@ -62,6 +62,23 @@ pub const ENV_ALLOW_LIST: &[&str] = &[
     "SHELL",
     "TERM",
     "COLORTERM",
+    // The person's Linux desktop session: without these a command in the
+    // Terminal cannot open a window or a browser, or reach the desktop keyring.
+    // Addresses and names, never a credential. SSH_AUTH_SOCK stays withheld:
+    // it lends the use of the person's SSH keys.
+    "DBUS_SESSION_BUS_ADDRESS",
+    "DESKTOP_SESSION",
+    "DISPLAY",
+    "LOGNAME",
+    "USER",
+    "WAYLAND_DISPLAY",
+    "XAUTHORITY",
+    "XDG_CONFIG_DIRS",
+    "XDG_CURRENT_DESKTOP",
+    "XDG_DATA_DIRS",
+    "XDG_RUNTIME_DIR",
+    "XDG_SESSION_DESKTOP",
+    "XDG_SESSION_TYPE",
 ];
 
 /// Windows environment names are case-insensitive; comparing raw would let
@@ -260,6 +277,31 @@ mod tests {
         let receipt = format!("{:?}", built.receipt);
         assert!(!receipt.contains("sk-live-must-not-cross"));
         assert!(!receipt.contains("launch-secret"));
+    }
+
+    /// 23 Dec 2026: the Terminal opened on Linux without the desktop session,
+    /// so `xdg-open .` in it had no screen to open on.
+    #[test]
+    fn a_linux_shell_reaches_the_persons_desktop_session_but_not_their_ssh_agent() {
+        let session = [
+            ("DISPLAY", ":0"),
+            ("WAYLAND_DISPLAY", "wayland-0"),
+            ("XAUTHORITY", "/run/user/1000/xauth"),
+            ("XDG_RUNTIME_DIR", "/run/user/1000"),
+            ("XDG_CURRENT_DESKTOP", "ubuntu:GNOME"),
+            ("DBUS_SESSION_BUS_ADDRESS", "unix:path=/run/user/1000/bus"),
+            ("USER", "ana"),
+            ("LOGNAME", "ana"),
+        ];
+        let mut desktop: BTreeMap<String, String> =
+            session.iter().map(|(name, value)| ((*name).to_owned(), (*value).to_owned())).collect();
+        desktop.insert("SSH_AUTH_SOCK".into(), "/run/user/1000/keyring/ssh".into());
+        let built = build_environment(&desktop, &[]);
+        assert_eq!(built.receipt.withheld_names, ["SSH_AUTH_SOCK"]);
+        let env: BTreeMap<_, _> = built.entries.into_iter().collect();
+        for (name, value) in session {
+            assert_eq!(env.get(name).map(String::as_str), Some(value), "{name}");
+        }
     }
 
     #[test]

@@ -22,6 +22,8 @@ pub struct NotificationProjector {
     /// Unknown initially so the first observed Stop remains observable.
     prefill_waiting: Option<bool>,
 }
+/// The activity shown while a command waits for the deletion guard.
+const GUARD: &str = "guard";
 impl NotificationProjector {
     pub fn new(model: &str, connection: &str) -> Self {
         Self {
@@ -103,6 +105,20 @@ impl NotificationProjector {
             self.paths.insert(id.into(), json!(paths));
         }
     }
+    /// The deletion guard's check of the next command takes long enough to say
+    /// so (`waiting`), or answered.
+    pub(crate) fn guard(&mut self, waiting: bool) {
+        if waiting {
+            self.state["activePlanActivityItemId"] = json!(GUARD);
+            self.state["planActivity"] = json!({"kind":GUARD});
+        } else if self.state["activePlanActivityItemId"] == GUARD {
+            self.state["activePlanActivityItemId"] = Value::Null;
+            self.state["planActivity"] = Value::Null;
+        } else {
+            return;
+        }
+        self.plan();
+    }
     pub fn push(&mut self, method: &str, params: &Value) {
         self.remember_paths(method, params);
         let event_thread = params["threadId"]
@@ -151,6 +167,9 @@ impl NotificationProjector {
             }
         }
         if method == "turn/started" {
+            if self.usage.turn_started() {
+                self.state["usage"] = Value::Null;
+            }
             if let Some(id) = params["turn"]["id"]
                 .as_str()
                 .filter(|s| !s.is_empty())
@@ -329,6 +348,22 @@ mod tests {
         // The same reading sent twice counts once.
         projector.push("thread/tokenUsage/updated", &reading([300, 250, 20, 4], Some([1_400, 910, 130, 26])));
         assert_eq!(projector.state()["usage"], json!({"input_tokens": 400, "cached_input_tokens": 310, "output_tokens": 30, "reasoning_output_tokens": 6}));
+    }
+
+    /// Codex 0.179 sends the resumed thread's last reading again, under the
+    /// old turn's id, before `turn/started` (seen with the real program).
+    #[test]
+    fn a_resumed_thread_s_replayed_reading_is_not_counted_as_this_run_s_tokens() {
+        let mut projector = NotificationProjector::new("gpt-5.5", "connection");
+        projector.push("thread/tokenUsage/updated", &reading([700, 0, 20, 0], Some([1_500, 0, 60, 0])));
+        projector.push("turn/started", &json!({"threadId": "thread", "turn": {"id": "turn-2"}}));
+        assert!(projector.state()["usage"].is_null(), "nothing of this turn was reported yet");
+        projector.push("thread/tokenUsage/updated", &reading([800, 100, 5, 1], Some([2_300, 100, 65, 1])));
+        let own = json!({"input_tokens": 800, "cached_input_tokens": 100, "output_tokens": 5, "reasoning_output_tokens": 1});
+        assert_eq!(projector.state()["usage"], own);
+        // A second turn of the same run keeps what the first one used.
+        projector.push("turn/started", &json!({"threadId": "thread", "turn": {"id": "turn-3"}}));
+        assert_eq!(projector.state()["usage"], own);
     }
 
     #[test]

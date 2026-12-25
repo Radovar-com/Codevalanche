@@ -4,6 +4,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { mountU1a } from "../_helpers/n10U1aMount.mts"
+import { codevalancheStudioOwnerApprovalCount } from "../../app/studio/_components/codevalancheStudioOwnerApprovalsModel.ts"
 
 const posts = async (page: any, count = 1) => page.waitForFunction((n: number) => (window as any).__posts.length >= n, count, { timeout: 10_000 })
   .then(() => page.evaluate(() => (window as any).__posts))
@@ -53,6 +54,47 @@ test("n10_u1a_07_unknown_action_card_two_choices", async t => {
   assert.match(await cards.nth(2).innerText(), /De la un agent al proiectului\./)
 })
 
+// An update the Coordinator may not have got: opening "Waiting on you" or a new read of it tells nothing again; the press does, once.
+test("an unconfirmed update is told again only when the owner presses", async t => {
+  const card = (id: string, kind: string) => ({ id, kind, eventCount: 2, createdAt: "2026-12-22T10:00:00.000Z", from: ["Facturi"] })
+  const approvals = { openActions: [], ownerCards: [card("1", "delivery_unconfirmed"), card("4", "delivery_unconfirmed")] }
+  assert.equal(codevalancheStudioOwnerApprovalCount(approvals as never), 2, "the button says they wait before the list is opened")
+  const { page, errors } = await mountU1a(t, { tasks: [], approvals, panel: true })
+  const shown = page.getByTestId("owner-wake-card")
+  const open = async () => { await page.getByTestId("coordinator-decisions-toggle").click(); await shown.first().waitFor() }
+  await open()
+  await page.evaluate(copy => (window as any).__setApprovals(copy), structuredClone(approvals))
+  await page.keyboard.press("Escape")
+  await shown.first().waitFor({ state: "detached" })
+  await open()
+  assert.equal(await shown.count(), 2)
+  assert.deepEqual(await page.evaluate(() => (window as any).__posts), [], "opened twice and read again: nothing is sent")
+  await shown.first().getByTestId("owner-wake-retry").click()
+  assert.deepEqual((await posts(page)).map((post: any) => post.url), ["/api/codevalanche/workspaces/w1/projects/owner-cards/1/retry"])
+  assert.deepEqual(errors, [])
+})
+
+// Each failed try makes a new card with a new id: the app's own try is once per update, not once per card.
+test("the app tries a failed update again by itself once; the card its try leaves waits for the owner", async t => {
+  const card = (id: string, extra: object = {}) => ({ id, kind: "wake_failed", eventCount: 2, createdAt: "2026-12-23T10:00:00.000Z", ...extra })
+  const approvals = (...ownerCards: object[]) => ({ openActions: [], ownerCards })
+  assert.equal(codevalancheStudioOwnerApprovalCount(approvals(card("1")) as never), 0)
+  assert.equal(codevalancheStudioOwnerApprovalCount(approvals(card("2", { retried: true })) as never), 1, "the button says it waits")
+  const { page, errors } = await mountU1a(t, { tasks: [], approvals: approvals(card("1")) })
+  const url = (id: string) => `/api/codevalanche/workspaces/w1/projects/owner-cards/${id}/retry`
+  assert.deepEqual((await posts(page)).map((post: any) => post.url), [url("1")])
+  const shown = page.getByTestId("owner-wake-card")
+  for (const id of ["2", "3"]) {
+    await page.evaluate(copy => (window as any).__setApprovals(copy), approvals(card(id, { retried: true })))
+    await shown.first().waitFor()
+  }
+  assert.equal(await shown.count(), 1)
+  assert.deepEqual(await page.evaluate(() => (window as any).__posts.length), 1, "no try of the app's own on what it already tried")
+  await shown.getByTestId("owner-wake-retry").click()
+  assert.deepEqual((await posts(page, 2)).map((post: any) => post.url), [url("1"), url("3")])
+  assert.deepEqual(errors, [])
+})
+
 // S3's reasons why Undo is withdrawn (0036, 0037) are said in words on the merge line.
 test("n10_u1a_s3_undo_withdrawn_says_the_journal_reason", async t => {
   const { u1aTask } = await import("../_helpers/n10U1aMount.mts")
@@ -90,7 +132,7 @@ test("n10_u1a_05_approval_keys_exist_in_17_locales", async () => {
   const { CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS } = await import("../../lib/localization/codevalancheStudioCoordinatorLocaleKeys.ts")
   const fresh = CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS.filter((key: string) => /^studio\.coordinator\.(approvalCard|unknownActionCard)\.|undoReason\.(journal_unreadable|maybe_pushed)$|notice\.(profileUndemonstrated|agentNotStartedUndemonstrated|agentPushBlocked|mcpUnguarded|mcpAskOwner|mcpOff)$/.test(key))
   assert.equal(fresh.length, 35) // B1-curat: the 5 read-only mark keys are deleted; + approvalCard.addressUnreadable (S30-UI 0002), prePushHook + prePushHookUnreadable (S30-UI 0003), checkTitle/checkRuns/checkOnce (n10 U1b.2 on "ask"); B2-curat 0003; setupTitle/setupNewCopies (U-2 p9, G3b-F1)
-  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]) {
+  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
     const module = await import(`../../lib/localization/bundles/${locale}Coordinator.ts`)
     const messages = Object.values(module).find(value => value && typeof value === "object") as Record<string, unknown>
     assert.deepEqual(fresh.filter((key: string) => typeof messages[key] !== "string" || !(messages[key] as string).trim()), [], locale)
@@ -133,7 +175,7 @@ test("n10_nativ_no_read_only_mark_on_a_harness_mcp_tool_card", async () => {
   const gone = ["studio.coordinator.approvalCard.markReadOnly", "studio.coordinator.approvalCard.markedReadOnly", "studio.coordinator.approvalCard.markConfirmTitle",
     "studio.coordinator.approvalCard.markConfirmText", "studio.coordinator.approvalCard.markConfirmAction", "studio.projectSettings.window.readOnlyToolsTitle",
     "studio.projectSettings.window.readOnlyToolsHint", "studio.projectSettings.window.readOnlyToolsRemove", "studio.projectSettings.window.readOnlyToolsFailed"]
-  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]) {
+  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
     for (const bundle of ["Coordinator", "ProjectSettingsWindow"]) {
       const module = await import(`../../lib/localization/bundles/${locale}${bundle}.ts`)
       const words = Object.values(module).find(value => value && typeof value === "object") as Record<string, unknown>

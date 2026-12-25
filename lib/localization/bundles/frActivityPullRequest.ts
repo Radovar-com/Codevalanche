@@ -2,7 +2,8 @@ import type { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../c
 
 export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_FR = {
   "studio.git.privatePageStaged": "Des données de page privées sont indexées. Retirez-les de l’index dans votre client Git, puis réessayez.",
-  "studio.git.activityPr.reviewRequested": "Relecture demandée",
+  "studio.git.sshCommandRefused": "Ce projet définit sa propre commande SSH, que Codevalanche n’exécute pas. Utilisez votre client Git pour ce dépôt distant.",
+  "studio.git.activityPr.reviewRequested": "Revue demandée",
   "studio.git.activityPr.nextCheck": "Prochaine vérification",
   "studio.git.activityPr.mergeBlocked": "La fusion est bloquée",
   "studio.git.activityPr.accessRefused": "GitHub a refusé la requête. Vérifiez l’accès ou réessayez plus tard.",
@@ -30,6 +31,6 @@ export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_FR = {
   "studio.git.convPr.openedToast": "Pull request ouverte sur {branch}",
   "studio.git.diffComment.placeholder": "Écrire un commentaire de revue pour cette ligne…",
   "studio.git.diffComment.trigger": "Ajouter un commentaire sur {path} ligne {line}",
-  "studio.git.convPr.refusal.filesChanged": "Les fichiers ont changé après ta confirmation. Vérifie la nouvelle liste et confirme-la.",
-  "studio.git.convPr.refusal.protectedBranch": "La publication directe sur la branche principale n'est pas faite.",
+  "studio.git.convPr.refusal.filesChanged": "Les fichiers ont changé après votre confirmation. Vérifiez la nouvelle liste et confirmez-la.",
+  "studio.git.convPr.refusal.protectedBranch": "Codevalanche ne publie pas directement sur la branche principale.",
 } satisfies Record<(typeof CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS)[number], string>

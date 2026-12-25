@@ -1,12 +1,13 @@
 /**
  * Owner, 21 Nov 2026: "Limits left" shows the credits the account has, where
  * the provider reports them. Credits stay credits: a count, "Unlimited",
- * "Available" or "None available". Claude's extra usage shows only whether it
- * is on and the share used, never an amount of money.
+ * "Available" or "None available". Claude's usage credits show whether they are
+ * on, the share used and the amounts Claude Code counts in credits (owner,
+ * 23 Dec 2026), never an amount of money.
  */
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
-export type AiConnectionCreditsRow = { readonly id: "credits" | "extraUsage"; readonly label: string; readonly value: string }
+export type AiConnectionCreditsRow = { readonly id: "credits" | "extraUsage" | "creditLimit" | "creditsSpent"; readonly label: string; readonly value: string }
 
 /** A reading older than a day says nothing about today's balance. */
 const AI_CONNECTION_CREDITS_FRESH_MS = 24 * 60 * 60_000
@@ -48,5 +49,14 @@ export function buildAiConnectionCreditsRows(input: {
     parts.push(input.t("studio.subscriptions.extra.percentUsed", { percent: format(extra.utilization) }))
   }
   const value = parts.filter((part): part is string => part !== null).join(" · ")
-  return value ? [{ id: "extraUsage", label: input.t("studio.subscriptions.extra.label"), value }] : []
+  const rows: AiConnectionCreditsRow[] = value ? [{ id: "extraUsage", label: input.t("studio.subscriptions.extra.label"), value }] : []
+  // An amount Claude Code did not report has no row: it is unknown, not 0.
+  const amount = (id: AiConnectionCreditsRow["id"], label: string, count: unknown) => {
+    if (finite(count) && count >= 0) rows.push({ id, label: input.t(label), value: format(count) })
+  }
+  amount("creditLimit", "studio.subscriptions.extra.monthlyLimit", extra.limitCredits)
+  amount("creditsSpent", "studio.subscriptions.extra.spent", extra.spentCredits)
+  if (extra.outOfCredits === true) rows.push({ id: "credits", label: input.t("studio.subscriptions.credits.balance"), value: input.t("studio.subscriptions.credits.none") })
+  else amount("credits", "studio.subscriptions.credits.balance", extra.balanceCredits)
+  return rows
 }

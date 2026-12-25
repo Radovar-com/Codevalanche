@@ -444,3 +444,18 @@ fn value_ref(value: &JsValue, depth: usize) -> JsValue {
 pub fn pretty(value: &JsValue) -> String {
     js_json::stringify(value, true) + "\n"
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{strict, units};
+
+    /// The cases of `tests/diagnostics/home-folder-names.test.mts`.
+    #[test]
+    fn only_the_home_folder_leaves_a_text() {
+        let cases: Vec<(String, String)> =
+            serde_json::from_str(include_str!("../../../../../tests/fixtures/home-folder-names.json")).unwrap();
+        for (raw, kept) in cases {
+            assert_eq!(String::from_utf16_lossy(&strict(&units(&raw))), kept, "{raw:?}");
+        }
+    }
+}

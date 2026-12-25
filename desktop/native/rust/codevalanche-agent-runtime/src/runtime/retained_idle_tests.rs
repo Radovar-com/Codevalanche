@@ -24,6 +24,41 @@ fn a10_six_parked_without_another_start_release_two_and_protect_a_live_server() 
 }
 
 #[test]
+fn idle_codex_releases_only_its_own_server_and_requires_confirmed_closure() {
+    for confirmed in [false, true] {
+        let (handle, inbox) = control_channel(4);
+        let mut actor = physical(handle, "owner");
+        actor.choice.harness_id = "codex".into();
+        inbox.set_retained(true);
+        assert!(actor.idle_codex_for_update("owner").is_none());
+        inbox.set_turn_processes_left(Some(1));
+        assert!(actor.idle_codex_for_update("owner").is_none());
+        inbox.set_turn_processes_left(Some(0));
+        actor.note_tasks(&serde_json::json!([{"id":"task"}])).unwrap();
+        assert!(actor.idle_codex_for_update("owner").is_none());
+        actor.note_tasks(&serde_json::json!([])).unwrap();
+        assert!(actor.idle_codex_for_update("owner").is_some());
+        assert!(!actor.release_idle_codex_for_update("previous"));
+        assert!(!inbox.end_cli_requested());
+        let actor = Arc::new(actor);
+        let end = actor.clone();
+        let server = std::thread::spawn(move || {
+            let start = std::time::Instant::now();
+            while !inbox.end_cli_requested() {
+                assert!(start.elapsed() < Duration::from_secs(5));
+                std::thread::yield_now();
+            }
+            assert!(!inbox.stop_requested() && !inbox.retire_requested());
+            inbox.set_retained(false);
+            *end.closed.lock().unwrap() = Some(Closed { confirmed, answered: true, failure: None });
+            end.changed.notify_all();
+        });
+        assert_eq!(actor.release_idle_codex_for_update("owner"), confirmed);
+        server.join().unwrap();
+    }
+}
+
+#[test]
 fn a10_evicts_oldest_live_idle_actors_while_protecting_active_tasks_scope_and_ignoring_closed() {
     let now = std::time::Instant::now();
     let make_scope = |conv: &str| RunScope {

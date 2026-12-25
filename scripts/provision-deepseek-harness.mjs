@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url"
 import {
   inspectCodevalancheDesktopDeepseekHarnessCheckout,
   resolveCodevalancheDesktopDeepseekHarnessEntry,
-} from "../lib/desktop/deepseekHarnessExternalAgentProvider.ts"
+} from "./harnesses/deepseekHarnessCheckout.ts"
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const harnessRoot = path.join(repoRoot, "desktop", "harnesses", "deepseek-harness")

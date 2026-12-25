@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 
 import { buildCodevalancheResponseTimelineParts } from "../../app/studio/_components/codevalancheResponseTimelineModel.ts"
+import { parseCodevalancheAgentPlanEnvelope } from "../../lib/agent/codevalancheAgentPlanEnvelope.ts"
 
 /**
  * Plan in chat 2.1 (Maintainer, 7 Dec 2026, variant A): while the agent works the
@@ -61,4 +62,14 @@ test("the status line names the plan's current step and the plan counts its tick
     assert.ok(part && part.kind === "plan")
     assert.equal(part.lineActivity, words)
   }
+})
+
+test("a command still being checked for safety is said before the plan's step", () => {
+  const wire = { format: "codevalanche.agent_plan.v1", source: "codex_app_server", planId: "codex_plan", currentStepId: "a", updatedAt: "2026-12-23T00:00:00.000Z",
+    steps: [{ id: "a", title: "Clean the build", state: "in_progress" }], activity: { kind: "guard" } }
+  const plan = parseCodevalancheAgentPlanEnvelope(wire)
+  assert.deepEqual(plan?.activity, { kind: "guard" })
+  const part = buildCodevalancheResponseTimelineParts({ ...BASE, projection: projection(plan) }).find((entry) => entry.kind === "plan")
+  assert.ok(part && part.kind === "plan")
+  assert.equal(part.lineActivity, "Checking that a command is safe to run")
 })

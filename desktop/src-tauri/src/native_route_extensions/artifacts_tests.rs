@@ -20,6 +20,7 @@ fn session(tenant: &str) -> AdmittedSession {
         issued_at_ms: 0,
         expires_at_ms: i64::MAX,
         source_version: None,
+        account_subject: None,
     }
 }
 
@@ -112,6 +113,31 @@ fn capture_page_returns_the_requested_saved_version_at_exact_size_and_scroll() {
     assert_eq!(pixel(&request),[0,255,0]);
     request=json!({"action":"capturePage","expectedWorkspaceId":f.workspace,"pageId":id,"version":2,"width":390,"height":844});
     assert_eq!(pixel(&request),[0,0,255]);
+}
+
+#[test]
+fn a_page_without_a_style_is_pictured_with_the_reading_style_and_the_apps_colours() {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    let f = fixture();
+    let host = ProjectsContext { tenant_id: "local-dev".into(), owner_id: "local-user".into(),
+        authorization: Some(Arc::new(Admin)), ..f.base.clone() };
+    std::fs::write(f.root.join("notes.html"), "<!doctype html><p>Notes</p>").unwrap();
+    let args = json!({"title":"Meeting notes","path":"notes.html"});
+    let page = codevalanche_projects::pages::publish(&host, &f.workspace, "chat", "codex", "run-01", "call-01", &f.root, args.as_object().unwrap()).unwrap();
+    // The app's colours were sent for another project; this one was never opened.
+    let tokens: Value = serde_json::from_str(include_str!("../../../../lib/desktop/codevalanchePageTokens.json")).unwrap();
+    let colours: serde_json::Map<String, Value> = tokens.as_object().unwrap().keys().map(|key| (key.clone(), json!("rgb(18, 52, 86)"))).collect();
+    assert!(crate::native_composition::page_checker::set_themes("another-project", &json!({"light": colours.clone(), "dark": colours})));
+    let uri = format!("/api/codevalanche/workspaces/{}/artifacts", f.workspace);
+    let request = json!({"action":"capturePage","expectedWorkspaceId":f.workspace,"pageId":page["page_id"],"version":1,"width":400,"height":400});
+    let (status, _, bytes) = serve(&Artifacts::new(f.base.clone()), Method::POST, &uri, &serde_json::to_vec(&request).unwrap(), "local-dev");
+    assert_eq!(status, 200, "{}", String::from_utf8_lossy(&bytes));
+    let answer: Value = serde_json::from_slice(&bytes).unwrap();
+    let picture = STANDARD.decode(answer["png"].as_str().unwrap()).unwrap();
+    let mut png = png::Decoder::new(std::io::Cursor::new(picture)).read_info().unwrap();
+    let mut pixels = vec![0; png.output_buffer_size()];
+    png.next_frame(&mut pixels).unwrap();
+    assert_eq!(pixels[..3], [18, 52, 86], "the page has the app's background");
 }
 
 #[test]
@@ -235,6 +261,11 @@ fn published_pages_are_listed_after_restart_and_read_only_as_project_json() {
     assert_eq!(listed["pages"][0]["pageId"], id);
     assert_eq!(listed["pages"][0]["createdByRunId"],"run-01");
     assert_eq!(listed["pagesAtLimit"],false);
+    // The Pages screen reads the same pages and boards, without the project's files.
+    let (status, _, bytes) = serve(&handler, Method::GET, &format!("{route}&includePages=only"), b"", "local-dev");
+    assert_eq!(status, 200);
+    let only: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!((&only["pages"], &only["boards"], &only["documents"]), (&listed["pages"], &listed["boards"], &json!([])));
     let args2=json!({"title":"Weekly report","path":"report.html","page_id":id,"base_version":1,"summary":"New figures"});
     std::fs::write(f.root.join("report.html"),"<h1>New figures</h1>").unwrap();
     let v2=codevalanche_projects::pages::publish_checked(&host,&f.workspace,"chat","codex","run-02","call-02",&f.root,args2.as_object().unwrap(),
@@ -368,7 +399,7 @@ fn the_panel_lists_reads_and_serves_what_agents_recorded() {
     assert_eq!(paths, vec!["page.html", "docs/report.md", "gone.md"]);
     assert_eq!(listed["documents"][2]["missing"], true);
     assert_eq!(listed["documents"][1]["agent"], "claude");
-    assert_eq!(listed["canOpenExternally"], cfg!(windows) || cfg!(target_os = "macos"));
+    assert_eq!(listed["canOpenExternally"], cfg!(any(windows, target_os = "macos", target_os = "linux")));
 
     let (status, _, body) = serve(&handler, Method::GET, &format!("{base}&path=docs%2Freport.md"), b"", "local-dev");
     assert_eq!(status, 200);
@@ -433,13 +464,23 @@ fn recorded_html_and_unattributed_files_select_the_right_copy_without_confusing_
     assert_eq!(list["documents"][0]["fromAgentCopy"],true);
     assert_eq!(list["documents"][0]["size"],"<h1>Agent copy</h1>".len());
     let path="&path=report.html&pageSource=1";
-    codevalanche_projects::pages::record_html_file_scopes(&host,&f.workspace,"conv-a","native-run",&copy,
+    codevalanche_projects::pages::record_file_scopes(&host,&f.workspace,"conv-a","native-run",&copy,
         &json!({"status":"complete","updatedAtMs":123,"changes":[{"kind":"created","path":"report.html"}]})).unwrap();
     let selected=format!("{path}&artifactConversationId=conv-a&artifactFromCopy=1");
     assert_eq!(read(&selected).1["source"],"<h1>Agent copy</h1>");
     assert_eq!(read(&format!("{path}&agentConversationId=conv-a")).1["source"],"<h1>Agent copy</h1>");
     assert_eq!(read(path).1["source"],"<h1>Personal file that already existed</h1>");
     assert_eq!(read(&format!("{path}&artifactConversationId=other")).0,404);
+    let keep=|request:Value|{
+        let(status,_,body)=serve(&handler,Method::POST,&format!("/api/codevalanche/workspaces/{}/artifacts",f.workspace),&serde_json::to_vec(&request).unwrap(),"local-dev");
+        (status,serde_json::from_slice::<Value>(&body).unwrap())
+    };
+    let mut request=json!({"action":"keepAsPage","expectedWorkspaceId":f.workspace,"path":"report.html","requestId":"keep-copy-1","agentConversationId":"conv-a"});
+    let (status,kept)=keep(request.clone());
+    assert_eq!(status,200,"{kept}");
+    assert_eq!(codevalanche_projects::pages::detail(&host,&f.workspace,kept["pageId"].as_str().unwrap(),None).unwrap()["source"],"<h1>Agent copy</h1>");
+    request["agentConversationId"]=json!(1);
+    assert_eq!(keep(request).0,400);
     std::fs::rename(&copy,copy.with_extension("archived")).unwrap();
     assert_eq!(read(&selected).0,404);
     assert_eq!(read("").1["documents"][0]["missing"],true);
@@ -463,4 +504,31 @@ fn a_palette_update_requires_the_exact_authorized_project_and_all_theme_variable
     request["expectedWorkspaceId"]=json!(f.workspace);
     request["themes"]["dark"]["--page-text"]=json!("red;}body{display:none}");
     assert_eq!(post(&request,"local-dev"),400);
+    // The refusal is a code the Studio words in the person's language, never an English sentence.
+    let refusal=super::page_export::theme_style(&request["themes"]).unwrap_err();
+    assert_eq!((refusal.code.as_str(), refusal.message.as_str()), ("page_theme_invalid", "page_theme_invalid"));
+}
+
+/// Agent runs leave no history document: what their turns left on disk is the record.
+#[test]
+fn files_left_by_a_turn_are_listed_and_a_deleted_one_is_not() {
+    let f = fixture();
+    let host = ProjectsContext { tenant_id: "local-dev".into(), owner_id: "local-user".into(), authorization: Some(Arc::new(Admin)), ..f.base.clone() };
+    let conversations = codevalanche_conversations::Context::new(host.clone());
+    let chat = codevalanche_conversations::conversations::create(&conversations, &f.workspace, &json!({"title":"Writer"})).unwrap()["id"].as_str().unwrap().to_owned();
+    let answer = json!([{"id":"answer-1","conversationId":chat,"role":"assistant","title":"Writer","body":"Done","runId":"run-1","createdAt":"2026-12-23T09:00:00.000Z"}]).to_string();
+    codevalanche_conversations::messages::append_raw(&conversations, &f.workspace, &chat, &answer, codevalanche_conversations::messages::AppendAuthority::Runtime).unwrap();
+    let left = |at: u64, changes: Value| codevalanche_projects::pages::record_file_scopes(&host, &f.workspace, &chat, "run-1", &f.root, &json!({"status":"complete","updatedAtMs":at,"changes":changes})).unwrap();
+    let listed = || {
+        let manifest = codevalanche_projects::registry::read_manifest_raw(&host, &f.workspace).unwrap();
+        super::list(&host, &manifest, &f.workspace, &chat).unwrap().into_iter().filter(|d| d["conversationId"] == chat.as_str()).collect::<Vec<_>>()
+    };
+    std::fs::write(f.root.join("left.html"), "<p>Left</p>").unwrap();
+    left(1_798_000_000_000, json!([{"kind":"created","path":"left.html"},{"kind":"created","path":"code.rs"}]));
+    let rows = listed();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!((&rows[0]["path"], &rows[0]["agent"], &rows[0]["missing"]), (&json!("left.html"), &json!("Writer"), &json!(false)));
+    std::fs::remove_file(f.root.join("left.html")).unwrap();
+    left(1_798_000_000_001, json!([{"kind":"deleted","path":"left.html"}]));
+    assert_eq!(listed(), Vec::<Value>::new());
 }

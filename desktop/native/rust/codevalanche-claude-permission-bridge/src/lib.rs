@@ -85,29 +85,38 @@ pub enum Action {
     },
     Cancel(Value),
 }
+/// Catalog group, the kind its calls travel under, and the flag that offers it.
+/// The host (`host.rs`) answers the same kinds.
+const GROUPS: [(&str, &str, &str); 11] = [
+    (
+        "computer",
+        "computer_use",
+        "CODEVALANCHE_COMPUTER_USE_ENABLED",
+    ),
+    ("browser", "browser", "CODEVALANCHE_BROWSER_TOOLS_ENABLED"),
+    ("peer", "peer", "CODEVALANCHE_PEER_TOOLS_ENABLED"),
+    ("preview", "preview", "CODEVALANCHE_PREVIEW_TOOLS_ENABLED"),
+    ("android", "android", "CODEVALANCHE_ANDROID_TOOLS_ENABLED"),
+    ("wake", "wake", "CODEVALANCHE_WAKE_TOOLS_ENABLED"),
+    ("automation", "automation", "CODEVALANCHE_AUTOMATION_TOOLS_ENABLED"),
+    ("supabase", "supabase", "CODEVALANCHE_SUPABASE_ENABLED"),
+    ("missions", "missions", "CODEVALANCHE_MISSIONS_TOOLS_ENABLED"),
+    ("pages", "pages", "CODEVALANCHE_PAGE_TOOLS_ENABLED"),
+    ("reactions", "reactions", "CODEVALANCHE_REACTION_TOOL_ENABLED"),
+];
+/// The Coordinator's working order on a model that runs on this computer
+/// (`short_text.rs` `SHORT_ON_DEVICE`). Claude Code keeps an app's tools behind
+/// a search step; a local model paid about 40 seconds for it and at times
+/// never took it. These four are then offered from the first request.
+const FIRST_MISSIONS: [&str; 4] =
+    ["missions_start_agents", "missions_list_agents", "missions_read_agent", "missions_verify_agent"];
 impl BridgeSession {
     pub fn new(env: &HashMap<String, String>) -> Self {
         let catalog: Value =
             serde_json::from_str(include_str!("catalog.json")).expect("embedded catalog");
         let enabled = |key: &str| env.get(key).is_some_and(|v| v == "1");
-        let groups = [
-            (
-                "computer",
-                "computer_use",
-                "CODEVALANCHE_COMPUTER_USE_ENABLED",
-            ),
-            ("browser", "browser", "CODEVALANCHE_BROWSER_TOOLS_ENABLED"),
-            ("peer", "peer", "CODEVALANCHE_PEER_TOOLS_ENABLED"),
-            ("preview", "preview", "CODEVALANCHE_PREVIEW_TOOLS_ENABLED"),
-            ("android", "android", "CODEVALANCHE_ANDROID_TOOLS_ENABLED"),
-            ("wake", "wake", "CODEVALANCHE_WAKE_TOOLS_ENABLED"),
-            ("automation", "automation", "CODEVALANCHE_AUTOMATION_TOOLS_ENABLED"),
-            ("supabase", "supabase", "CODEVALANCHE_SUPABASE_ENABLED"),
-            ("missions", "missions", "CODEVALANCHE_MISSIONS_TOOLS_ENABLED"),
-            ("pages", "pages", "CODEVALANCHE_PAGE_TOOLS_ENABLED"),
-        ];
         let mut offered = Vec::new();
-        for (group, kind, flag) in groups {
+        for (group, kind, flag) in GROUPS {
             if !enabled(flag) {
                 continue;
             }
@@ -135,6 +144,9 @@ impl BridgeSession {
                     shortened.insert(name.to_owned());
                     names.push(Value::String(name.into()));
                 }
+            }
+            if enabled("CODEVALANCHE_MISSIONS_FIRST_ENABLED") && FIRST_MISSIONS.contains(&name) {
+                entry["_meta"] = json!({"anthropic/alwaysLoad": true});
             }
             listed.push(entry);
         }

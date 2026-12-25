@@ -36,9 +36,6 @@ export type CodevalancheStudioGitDiscardHunkPrompt = CodevalancheStudioGitDiscar
   hunkHeader: string
 }>
 
-export const CODEVALANCHE_STUDIO_GIT_DISCARD_REVIEW_CHANGED =
-  "The workspace changed while the discard confirmation was open. Review the changes again before discarding them."
-
 export function openCodevalancheStudioGitDiscardPrompt(input: {
   workspaceId: string | null
   repositoryRoot: string | undefined

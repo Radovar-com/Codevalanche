@@ -78,7 +78,7 @@ fn collect(dir: &Path, selected: &[Value], found: &mut Ids) -> ProjectsResult<()
                 return Err(error(
                     404,
                     "attachment_not_found",
-                    "Chat attachment was not found.",
+                    "attachment_not_found",
                 ));
             }
             let bytes = disk::read_verified(&path)?;
@@ -171,7 +171,7 @@ pub fn check_restored_attachments(
         return Err(error(
             404,
             "attachment_not_found",
-            "Chat attachment was not found.",
+            "attachment_not_found",
         ));
     }
     Ok(())

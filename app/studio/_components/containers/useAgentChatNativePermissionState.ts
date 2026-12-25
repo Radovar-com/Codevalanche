@@ -4,18 +4,19 @@ import { useEffect, useRef, useState } from "react"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { StudioContainerError } from "./studioContainerErrors.ts"
 import type { CodevalancheNativePermission } from "@/lib/ai/codevalancheNativePermission"
-import { revalidateCodevalancheNativePermission } from "@/lib/ai/codevalancheNativePermission"
+import { CODEVALANCHE_NATIVE_PERMISSION_HARNESS_DEFAULT_ID, revalidateCodevalancheNativePermission } from "@/lib/ai/codevalancheNativePermission"
 import type { CodevalancheDesktopRuntimeInventory } from "@/lib/desktop/codevalancheDesktopRuntimeInventory"
 import { scheduleCodevalancheDesktopRuntimeInventoryAfterFirstPaint, warmCodevalancheDesktopRuntimeInventory } from "@/lib/desktop/codevalancheDesktopRuntimeInventoryClient"
 import { runAfterCodevalancheStudioBootAdmission } from "@/lib/ui/codevalancheStudioBackgroundReads"
 import { isDraftWorkspaceConversationId } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { useCodevalancheStudioFirstSurfaceReadiness } from "@/app/studio/_components/boot/CodevalancheStudioFirstSurfaceReadiness.tsx"
-import { resolveCodevalancheStudioBootPermissionBinding } from "../codevalancheStudioNativePermissionModel.ts"
+import { readCodevalancheStudioRememberedHarnessModeId, resolveCodevalancheStudioBootPermissionBinding } from "../codevalancheStudioNativePermissionModel.ts"
 import type { CodevalancheChatModelOption } from "../codevalancheStudioModelPickerCatalog.ts"
 import type { CodevalancheRunModelChoice } from "../../../../lib/ai/codevalancheProviderContracts.ts"
 import { useAgentChatNativePermissionCatalog } from "./useAgentChatNativePermissionCatalog.ts"
 import { useAgentChatNativePermissionAdmission } from "./useAgentChatNativePermissionAdmission.ts"
-import { adoptAgentChatNativePermissionSessionSelections, releaseAgentChatNativePermissionDraftSelections,
+import { adoptAgentChatNativePermissionSessionSelections,
+  recordAgentChatNativePermissionPick, releaseAgentChatNativePermissionDraftSelections,
   type AgentChatNativePermissionSessionSelections } from "./agentChatNativePermissionSessionSelections.ts"
 import { readStoredAppNativePermissionPreference, readStoredWorkspaceNativePermissionPreference,
   resolveWorkspaceNativePermissionPreference, resolveWorkspaceNativePermissionPreferredProfileId,
@@ -90,9 +91,11 @@ export function useAgentChatNativePermissionDiscovery(ports: DiscoveryPorts) {
     currentAuthorityIdentity: modelAuthorityIdentity,
     selections: nativePermissionSelections.permissions,
   })
-  // N4 / B19: an unrestricted pick stays in the conversation it was made in.
-  const nativePermissionsByHarness: Record<string, CodevalancheNativePermission> = {}
-  for (const [harnessId, permission] of Object.entries(workspaceNativePermissionsByHarness)) {
+  // A saved conversation opens on its own mode, never on one picked in another.
+  const nativePermissionsByHarness: Record<string, CodevalancheNativePermission> = isDraftWorkspaceConversationId(input.conversationId) ? {}
+    : { ...(nativePermissionSelections.modelAuthorityIdentity === modelAuthorityIdentity ? nativePermissionSelections.conversationPicks?.[input.conversationId] : null) }
+  // A New task follows the latest pick. N4 / B19: an unrestricted one stays in the conversation it was made in.
+  for (const [harnessId, permission] of Object.entries(isDraftWorkspaceConversationId(input.conversationId) ? workspaceNativePermissionsByHarness : {})) {
     const scoped = selectConversationScopedNativePermissionSelection({
       harnessId, permission, conversationId: input.conversationId,
       selectedInConversationId: nativePermissionSelections.conversationIds?.[harnessId],
@@ -148,7 +151,7 @@ export function useAgentChatNativePermissionDiscovery(ports: DiscoveryPorts) {
   }, [])
   return { codevalancheFirstSurface, permissionDiscovery, nativePermissionCatalog,
     nativePermissionDiscoveryStatus, nativePermissionSelections, setNativePermissionSelections,
-    nativePermissionsByHarness, runtimeInventory }
+    nativePermissionsByHarness, runtimeInventory, harnessConnectionId: selectedChatModelConnectionId }
 }
 
 type PreferencePorts = {
@@ -156,7 +159,7 @@ type PreferencePorts = {
   selectedHarnessId: string | null
   nativePermissionEntryPoint: "projectless-task" | "project"
   modelAuthorityIdentity: string
-  discovery: ReturnType<typeof useAgentChatNativePermissionDiscovery>
+  discovery: Omit<ReturnType<typeof useAgentChatNativePermissionDiscovery>, "harnessConnectionId"> & { harnessConnectionId?: string | null }
   runningPrompt?: { id: string; nativePermission?: CodevalancheNativePermission | null } | null
   readReportedRunId?: () => string | null
   /**
@@ -208,6 +211,9 @@ function writeConversationPermissionMode(url: string, permissionMode: string, is
 export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
   const { input, selectedHarnessId, nativePermissionEntryPoint, modelAuthorityIdentity, discovery } = ports
   const { nativePermissionsByHarness, nativePermissionCatalog, permissionDiscovery, setNativePermissionSelections } = discovery
+  const pickedPermission = selectedHarnessId ? nativePermissionsByHarness[selectedHarnessId] ?? null : null
+  const permissionsUnread = nativePermissionCatalog?.harnessId !== selectedHarnessId
+  // The one answer the button shows and Send carries.
   const nativePermission = selectedHarnessId
     ? resolveWorkspaceNativePermissionPreference({
       harnessId: selectedHarnessId,
@@ -225,6 +231,10 @@ export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
       conversationModeId: ports.coordinatorOwn ? null : input.conversation?.permissionMode ?? null,
       entryPoint: nativePermissionEntryPoint,
       catalog: nativePermissionCatalog,
+      coordinator: ports.coordinator,
+      harnessModeId: permissionsUnread ? readCodevalancheStudioRememberedHarnessModeId({
+        harnessId: selectedHarnessId, connectionId: discovery.harnessConnectionId, workspaceRoot: input.selectedWorkspace.rootDir,
+      }) : null,
     })
     : null
   const nativePermissionPreferredProfileId = resolveWorkspaceNativePermissionPreferredProfileId({
@@ -236,19 +246,23 @@ export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
     }) : null,
     appStored: !ports.coordinator && selectedHarnessId ? readStoredAppNativePermissionPreference({ subject: input.composerDraftStorageSubject, harnessId: selectedHarnessId }) : null,
     conversationModeId: ports.coordinatorOwn ? null : input.conversation?.permissionMode ?? null, entryPoint: nativePermissionEntryPoint,
-    advertisedModeIds: permissionDiscovery.vocabulary?.profiles.map(profile => profile.id) ?? [],
+    advertisedModeIds: permissionsUnread ? null : permissionDiscovery.vocabulary?.profiles.map(profile => profile.id) ?? [],
   })
+  // What a new conversation is saved with: the person's choice, not the stricter mode sent while the CLI's modes are unread.
+  const savedModeId = pickedPermission || ports.coordinator ? null
+    : permissionsUnread ? nativePermissionPreferredProfileId : nativePermission?.value ?? null
   // A DOM gesture can select and send before React commits, and slash command
   // preparation can retain an older submit callback. The intent is synchronous;
   // each accepted send clones it once, before any asynchronous handover.
   const permissionScope = JSON.stringify([modelAuthorityIdentity, input.selectedWorkspace.id,
     input.selectedWorkspace.rootDir, input.conversationId, selectedHarnessId])
-  const permissionForSubmitRef = useRef({ scope: permissionScope, permission: nativePermission, revision: 0 })
+  const permissionForSubmitRef = useRef({ scope: permissionScope, permission: nativePermission, revision: 0, picked: Boolean(pickedPermission), savedModeId })
   const adoptedPermissionScopesRef = useRef(new Map<string, string>())
   const admittedPermissionRef = useRef<{ scope: string; revision: number; previousRunId?: string | null }>({ scope: permissionScope, revision: 0 })
   const previousIntent = permissionForSubmitRef.current
   const retainsIntent = previousIntent.scope === permissionScope || adoptedPermissionScopesRef.current.get(previousIntent.scope) === permissionScope
-  permissionForSubmitRef.current = { scope: permissionScope, permission: nativePermission, revision: retainsIntent ? previousIntent.revision : 0 }
+  permissionForSubmitRef.current = { scope: permissionScope, permission: nativePermission, revision: retainsIntent ? previousIntent.revision : 0,
+    picked: Boolean(pickedPermission), savedModeId }
   const observedPromptRef = useRef<string | null>(null)
   if (ports.runningPrompt && observedPromptRef.current !== ports.runningPrompt.id) {
     observedPromptRef.current = ports.runningPrompt.id
@@ -259,12 +273,17 @@ export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
     }
   }
   const admitted = admittedPermissionRef.current
-  const nativePermissionHasPendingSelection = permissionForSubmitRef.current.revision >
+  // The last run's report describes the CLI's own setting: once the next message carries a mode, the button shows that mode.
+  const nativePermissionHasPendingSelection = Boolean(pickedPermission)
+    || Boolean(nativePermission && nativePermission.value !== CODEVALANCHE_NATIVE_PERMISSION_HARNESS_DEFAULT_ID)
+    || permissionForSubmitRef.current.revision >
     (admitted.scope === permissionScope || adoptedPermissionScopesRef.current.get(admitted.scope) === permissionScope ? admitted.revision : 0)
-  function readNativePermissionForSubmit(): CodevalancheNativePermission | null {
+  /** `submitted`: the mode a Send under way left with. Only a newer pick replaces it, not the CLI's modes being read meanwhile. */
+  function readNativePermissionForSubmit(submitted?: CodevalancheNativePermission | null): CodevalancheNativePermission | null {
     const current = permissionForSubmitRef.current
     const matches = current.scope === permissionScope || adoptedPermissionScopesRef.current.get(permissionScope) === current.scope
-    return matches && current.permission ? structuredClone(current.permission) : null
+    if (!matches || !current.permission) return null
+    return structuredClone(submitted && !current.picked && submitted.contractId === current.permission.contractId ? submitted : current.permission)
   }
   function shouldSuppressNativePermissionReport(runId: string | null | undefined): boolean {
     const accepted = admittedPermissionRef.current
@@ -276,22 +295,30 @@ export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
     provisionalConversation: boolean,
     confirmedMode?: string,
     isAuthorityCurrent = () => true,
+    /** Once New task was opened again, its picks belong to the next message; this Send keeps the one it had. */
+    readDetachedPermission?: () => { permission: CodevalancheNativePermission | null } | null,
+    submitted?: CodevalancheNativePermission | null,
   ): Promise<CodevalancheNativePermission | null> {
+    const readPermission = () => {
+      const detached = readDetachedPermission?.()
+      return detached ? detached.permission : readNativePermissionForSubmit(submitted)
+    }
     const url = conversationPermissionUrl(conversationId)
     let savedMode = confirmedMode
     for (;;) {
       if (!isAuthorityCurrent()) return null
-      const permission = readNativePermissionForSubmit()
+      const permission = readPermission()
       if (!permission) return null
-      if (provisionalConversation && (savedMode !== permission.value || conversationPermissionWrites.has(url))) {
-        await writeConversationPermissionMode(url, permission.value, isAuthorityCurrent)
+      const modeToSave = readDetachedPermission?.() ? permission.value : permissionForSubmitRef.current.savedModeId ?? permission.value
+      if (provisionalConversation && (savedMode !== modeToSave || conversationPermissionWrites.has(url))) {
+        await writeConversationPermissionMode(url, modeToSave, isAuthorityCurrent)
         // A reopened New task can have the same scope string as an abandoned Send.
         if (!isAuthorityCurrent()) return null
-        savedMode = permission.value
+        savedMode = modeToSave
         // A newer choice made during persistence still belongs to this Send.
-        if (JSON.stringify(permission) !== JSON.stringify(readNativePermissionForSubmit())) continue
+        if (JSON.stringify(permission) !== JSON.stringify(readPermission())) continue
       }
-      admittedPermissionRef.current = { scope: permissionForSubmitRef.current.scope, revision: permissionForSubmitRef.current.revision, previousRunId: ports.readReportedRunId?.() }
+      if (!readDetachedPermission?.()) admittedPermissionRef.current = { scope: permissionForSubmitRef.current.scope, revision: permissionForSubmitRef.current.revision, previousRunId: ports.readReportedRunId?.() }
       return permission
     }
   }
@@ -305,16 +332,9 @@ export function useAgentChatNativePermissionPreference(ports: PreferencePorts) {
     const validated = revalidateCodevalancheNativePermission({
       harnessId: selectedHarnessId, value: permission, catalog: nativePermissionCatalog,
     })
-    permissionForSubmitRef.current = { scope: permissionScope, permission: structuredClone(validated), revision: permissionForSubmitRef.current.revision + 1 }
-    setNativePermissionSelections((current) => ({
-      modelAuthorityIdentity,
-      permissions: current.modelAuthorityIdentity === modelAuthorityIdentity
-        ? { ...current.permissions, [permission.contractId]: permission }
-        : { [permission.contractId]: permission },
-      conversationIds: current.modelAuthorityIdentity === modelAuthorityIdentity
-        ? { ...current.conversationIds, [permission.contractId]: input.conversationId }
-        : { [permission.contractId]: input.conversationId },
-    }))
+    permissionForSubmitRef.current = { scope: permissionScope, permission: structuredClone(validated), revision: permissionForSubmitRef.current.revision + 1, picked: true, savedModeId: null }
+    setNativePermissionSelections((current) =>
+      recordAgentChatNativePermissionPick(current, modelAuthorityIdentity, input.conversationId, permission))
     // A stale menu can outlive its catalog. Keep the attempted explicit choice
     // as refused intent, so an immediate Send cannot use the earlier mode.
     if (!validated) return

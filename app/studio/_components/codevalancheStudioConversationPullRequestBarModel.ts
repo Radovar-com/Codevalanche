@@ -67,6 +67,8 @@ export type ConversationPrSnapshot = {
   readonly state: "open" | "merged" | "closed"
   readonly draft: boolean
   readonly headBranch: string
+  /** The commit this row was read at, the one a merge is for. */
+  readonly headSha: string
   readonly baseBranch: string
   readonly mergeable: boolean
   readonly reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null
@@ -138,14 +140,19 @@ export function conversationPrCreateBranchFailure(body: unknown): string | null 
 export function projectConversationPullRequestBar(input: {
   readonly git: ConversationGitSnapshot | null
   readonly pr: ConversationPrSnapshot | null
-  readonly mergedInfo: { readonly number: number; readonly url: string; readonly syncedDefaultBranch: string | null } | null
+  readonly mergedInfo: { readonly number: number; readonly url: string; readonly headBranch?: string; readonly syncedDefaultBranch: string | null } | null
 }): ConversationPullRequestBarView {
-  if (input.mergedInfo) {
+  const merged = input.mergedInfo
+  if (merged) {
+    // The merge stays said until there is something after it to publish or merge.
+    const next = projectConversationPullRequestBar({ ...input, mergedInfo: null })
+    if (next.kind === "open_pr" && next.pr.number !== merged.number) return next
+    if (next.kind === "commit_and_pr" && (next.changedCount > 0 || next.branch !== merged.headBranch)) return next
     return {
       kind: "merged_pr",
-      prNumber: input.mergedInfo.number,
-      prUrl: input.mergedInfo.url,
-      syncedDefaultBranch: input.mergedInfo.syncedDefaultBranch,
+      prNumber: merged.number,
+      prUrl: merged.url,
+      syncedDefaultBranch: merged.syncedDefaultBranch,
       worktreeCompleted: input.git?.isWorktree === true,
     }
   }
@@ -221,7 +228,7 @@ export type CommitAndPrPipelinePorts = {
   readonly generatePrDetails?: (headBranch: string, baseBranch: string) => Promise<{ readonly title: string; readonly body: string } | null>
   readonly reviewPullRequest?: (input: { title: string; body: string; head: string; base: string; draft: boolean; commitSha?: string }) =>
     Promise<{ title: string; body: string; cancelled?: boolean } | null>
-  readonly createPullRequest: (input: { readonly title: string; readonly body: string; readonly base?: string; readonly draft: boolean }) => Promise<{ readonly url: string }>
+  readonly createPullRequest: (input: { readonly title: string; readonly body: string; readonly base?: string; readonly draft?: boolean }) => Promise<{ readonly url: string }>
   /** Pushes the current branch to its remote (the open pull request's branch). */
   readonly pushBranch?: () => Promise<void>
   readonly onStepStart?: (step: CommitAndPrStep) => void
@@ -462,7 +469,7 @@ export async function runCommitAndPrPipeline(
       title,
       body,
       base: defaultBranch,
-      draft: ports.createDraft === true,
+      draft: ports.createDraft,
     })
     return {
       ok: true,

@@ -167,9 +167,10 @@ impl ErrorReportsRoute {
     }
 }
 
-/// The app's semver as `1.1.37`; the function checks the same shape.
-fn app_version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+/// The three numbers of the app's version, `1.1.37`: the only shape the function
+/// takes, so an internal build (`1.1.37+2`) reports as the version it grew from.
+fn service_version(version: &'static str) -> &'static str {
+    version.split(['+', '-']).next().unwrap_or(version)
 }
 
 pub fn function_url(supabase_url: &str) -> Option<String> {
@@ -195,7 +196,7 @@ pub fn build(environment: &HashMap<&str, &str>) -> Option<Arc<dyn ExtensionHandl
         return None;
     }
     let service: Arc<dyn AccountService> = Arc::new(ServiceDoor::system()?);
-    Some(Arc::new(ErrorReportsRoute { service, url, publishable_key, app_version: app_version() }))
+    Some(Arc::new(ErrorReportsRoute { service, url, publishable_key, app_version: service_version(env!("CARGO_PKG_VERSION")) }))
 }
 
 impl ExtensionHandler for ErrorReportsRoute {

@@ -1,5 +1,5 @@
-//! 9 Nov 2026 (ui-1141, item 4): several projects may share ONE folder ("Mobile
-//! Cee" and "Sample Travel - West" on `Desktop\Sample Travel - West`); each
+//! 9 Nov 2026 (ui-1141, item 4): several projects may share ONE folder ("Sample
+//! Shop" and "Sample Travel - West" on `Desktop\Sample Travel - West`); each
 //! works by its own id and nothing crosses between them. The folder is only a
 //! property, never the key.
 //!

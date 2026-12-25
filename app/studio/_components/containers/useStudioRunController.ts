@@ -27,6 +27,8 @@ import {
 
 export type StudioAgentRunContext = StudioRunContextIdentity & {
   presentationConversationKey?: string | null
+  /** New task was opened again while this run was starting: its screen is no longer this run's. */
+  presentationReleased?: boolean
   preservedDraftConversationId?: string
   selectedPath: string | null
   projectContext: { projectId: string; specId: string | null } | null | undefined
@@ -62,7 +64,8 @@ export type StudioActiveRunRegistry = {
     runContext: StudioRunContextIdentity,
     controller?: AbortController | null,
   ) => boolean
-  abortAll: (reason?: unknown) => void
+  /** `keeps` names the conversations whose run must stay until its Stop has reached it. */
+  abortAll: (reason?: unknown, keeps?: (conversationKey: string) => boolean) => void
 }
 
 /**
@@ -160,11 +163,12 @@ export function createStudioActiveRunRegistry(): StudioActiveRunRegistry {
       records.delete(runContext.conversationKey)
       return true
     },
-    abortAll(reason) {
-      for (const record of records.values()) {
+    abortAll(reason, keeps) {
+      for (const [conversationKey, record] of records) {
+        if (keeps?.(conversationKey)) continue
         record.controller?.abort(reason)
+        records.delete(conversationKey)
       }
-      records.clear()
     },
   }
   return registry
@@ -368,7 +372,9 @@ export function useStudioRunController(input: {
   conversationKey: string
   selectedPath: string | null
   projectContext: { projectId: string; specId: string | null } | null | undefined
+  admissionCancelLatchRef?: { current: { hasPendingStopFor: (conversationKey: string) => boolean } }
 }) {
+  const { admissionCancelLatchRef } = input
   const currentStudioRunContext = useMemo(() => ({
     workspaceId: input.workspaceId,
     conversationId: input.conversationId,
@@ -386,9 +392,11 @@ export function useStudioRunController(input: {
 
   useEffect(() => {
     return () => {
-      activeStudioRunRegistry.abortAll(CODEVALANCHE_STUDIO_CONTEXT_CHANGED_ABORT_MESSAGE)
+      // A run stopped before it had a number is let go only once its Stop knows which run that is.
+      activeStudioRunRegistry.abortAll(CODEVALANCHE_STUDIO_CONTEXT_CHANGED_ABORT_MESSAGE,
+        (conversationKey) => admissionCancelLatchRef?.current.hasPendingStopFor(conversationKey) === true)
     }
-  }, [activeStudioRunRegistry])
+  }, [activeStudioRunRegistry, admissionCancelLatchRef])
 
   const getActiveRunContext = useCallback(function getActiveRunContext(): StudioAgentRunContext {
     return {

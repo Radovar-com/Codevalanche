@@ -13,8 +13,8 @@ test.describe('T002 — Cont dedicat', () => {
     }
     const ready = await credentialReady(root, 'account')
     if (!ready) {
-      info.annotations.push({ type: 'awaiting-data', description: 'așteaptă date de test' })
-      test.skip(true, 'așteaptă date de test')
+      info.annotations.push({ type: 'awaiting-data', description: 'așteaptă contul Google real dedicat testelor în profilul de test (login real)' })
+      test.skip(true, 'așteaptă contul Google real dedicat testelor în profilul de test (login real)')
     }
   })
   test('T002 @P1 — Conectare cu un cont real dedicat testelor', {

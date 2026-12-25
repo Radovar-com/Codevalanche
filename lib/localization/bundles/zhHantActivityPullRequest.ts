@@ -2,6 +2,7 @@ import type { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../c
 
 export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_ZH_HANT = {
   "studio.git.privatePageStaged": "私人頁面資料已暫存。請在 Git 用戶端中取消暫存這些資料，然後重試。",
+  "studio.git.sshCommandRefused": "此專案設定了自己的 SSH 指令，Codevalanche 不會執行該指令。請使用 Git 用戶端存取此遠端儲存庫。",
   "studio.git.activityPr.reviewRequested": "已要求審查",
   "studio.git.activityPr.nextCheck": "下次檢查",
   "studio.git.activityPr.mergeBlocked": "合併受阻",
@@ -24,12 +25,12 @@ export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_ZH_HANT = {
   "studio.git.convPr.resume": "從此處繼續",
   "studio.git.convPr.merged": "PR #{number} 已合併",
   "studio.git.convPr.openPr": "PR #{number} 已開啟",
-  "studio.git.convPr.prRef": "拉取請求 #{number}",
+  "studio.git.convPr.prRef": "PR #{number}",
   "studio.git.convPr.draft": "草稿",
   "studio.git.convPr.branchUpdated": "{branch} 已更新",
-  "studio.git.convPr.openedToast": "已在 {branch} 上開啟拉取請求",
-  "studio.git.diffComment.placeholder": "為此行撰寫審查評論…",
-  "studio.git.diffComment.trigger": "在 {path} 第 {line} 行新增審查評論",
+  "studio.git.convPr.openedToast": "已在 {branch} 上開啟提取要求",
+  "studio.git.diffComment.placeholder": "為此行撰寫審查留言…",
+  "studio.git.diffComment.trigger": "在 {path} 第 {line} 行新增審查留言",
   "studio.git.convPr.refusal.filesChanged": "確認後檔案有變動。請查看新清單並確認。",
-  "studio.git.convPr.refusal.protectedBranch": "不會直接發佈到主分支。",
+  "studio.git.convPr.refusal.protectedBranch": "Codevalanche 不會直接發佈到主分支。",
 } satisfies Record<(typeof CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS)[number], string>

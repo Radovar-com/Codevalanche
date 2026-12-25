@@ -114,6 +114,32 @@ fn a_signed_in_cli_binds_its_account_whoever_it_is() {
     assert_eq!(machine.bind()["error"], "claude_cli_not_signed_in");
 }
 
+/// The launch environment names the account's home and nothing else: which CLI
+/// the run starts is the owner's choice, from its setting or an official place.
+#[cfg(unix)]
+#[test]
+fn the_cli_asked_is_the_one_the_owner_chose_for_the_run() {
+    let machine = Machine::new(SIGNED_IN);
+    let mut launch = machine.env.clone();
+    let configured = launch.remove("CODEVALANCHE_CLAUDE_CLI_PATH").unwrap();
+    launch.insert("CLAUDE_CONFIG_DIR".into(), machine.root.join("home/.claude").to_string_lossy().into_owned());
+    launch.insert("HOME".into(), machine.root.join("elsewhere").to_string_lossy().into_owned());
+    let asked = |owner: BTreeMap<String, String>| {
+        machine.forget();
+        let mut context = machine.context();
+        context.env = owner;
+        bind(context, launch.clone()).map(|account| account.account_scope.unwrap().account_ref).map_err(|error| error.code)
+    };
+    assert_eq!(asked(BTreeMap::from([("CODEVALANCHE_CLAUDE_CLI_PATH".into(), configured)])).unwrap(), "person@example.com");
+    let owner_home = machine.root.join("owner");
+    let official = owner_home.join(".local/bin");
+    std::fs::create_dir_all(&official).unwrap();
+    for file in ["claude", "status.json"] {
+        std::fs::copy(machine.root.join("cli").join(file), official.join(file)).unwrap();
+    }
+    assert_eq!(asked(BTreeMap::from([("HOME".into(), owner_home.to_string_lossy().into_owned())])).unwrap(), "person@example.com");
+}
+
 #[cfg(unix)]
 #[test]
 fn a_refreshed_login_is_recorded_under_what_it_is_now() {

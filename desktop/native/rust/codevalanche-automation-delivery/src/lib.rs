@@ -11,8 +11,9 @@ mod contract;
 mod retire;
 mod schedule;
 mod store;
+mod zone_rules;
 
-pub use authority::{AutomationDeliveryAuthority, FRESH_SCHEDULE_WINDOW_MS};
+pub use authority::{AnswerAdmissionV1, AutomationDeliveryAuthority, FRESH_SCHEDULE_WINDOW_MS};
 pub use contract::*;
 pub use schedule::{latest_due_occurrence, next_occurrence};
 pub use store::AuthorityStore;

@@ -19,6 +19,9 @@ mod runtime_support;
 
 use codevalanche_missions::repo_roots::RepoChoice;
 
+#[path = "agents_worker_launch_branch_tests.rs"]
+mod launch_branch;
+
 const OWNED_MARKER: &str = "WORKER existing bytes";
 const NEIGHBOR_MARKER: &str = "NEIGHBOR existing bytes";
 const PROJECT_MARKER: &str = "MAIN owner bytes";
@@ -45,12 +48,14 @@ impl Ports for IdlePorts {
         RepoChoice::Repo { root: self.repo.clone(), relative: "app".into(), announce: false }
     }
 }
+/// What happens to the worker's copy between the model's admission and the start of its process.
+type BeforeLaunch = Box<dyn Fn() + Send + Sync>;
 struct Provider {
     probe: PathBuf,
     helper: PathBuf,
     calls: Arc<Mutex<Vec<PathBuf>>>,
     override_cwd: Option<PathBuf>,
-    change_branch: Option<PathBuf>,
+    before_launch: Option<BeforeLaunch>,
 }
 struct Model { facts: ModelFacts, cwd: PathBuf, probe: PathBuf }
 impl ModelReservation for Model {
@@ -75,8 +80,8 @@ impl NativeAiPort for Provider {
 }
 impl ActorPlanOwner for Provider {
     fn prepare(&self, _: &AgentContext, _: &RunScope, _: &dyn ModelReservation, _: &NativeToolRequest) -> AgentResult<NativeActorPlan> {
-        if let Some(checkout) = &self.change_branch {
-            git(checkout, &["switch", "-qc", "worker-changed"]);
+        if let Some(change) = &self.before_launch {
+            change();
         }
         Ok(NativeActorPlan::Claude(actors::claude::ClaudeRun { helper:self.helper.clone(), launch_options:json!({"model":"fixture-model","streamInput":true,"permissionMode":"bypassPermissions"}), collector_options:json!({}), initial_input:json!({"type":"user","message":{"role":"user","content":"Read implicit cwd and relative marker"}}), accepts_effort:false, mcp:None, parked:None, plugin:None }))
     }
@@ -281,6 +286,7 @@ fn open_project_journal(ctx: &AgentContext) -> Arc<RuntimeStore> {
 
 fn install_cwd_host(ctx: &AgentContext, store: &Arc<RuntimeStore>) -> Arc<crate::commands::authorities::update::UpdateAuthorityImpl> {
     crate::native_composition::agents_owners_host::bind_store(store.clone());
+    install_guardian();
     let update = Arc::new(crate::commands::authorities::update::UpdateAuthorityImpl::new(crate::commands::authorities::update::UpdateConfig {
         proxy_origin: String::new(), user_data_path: ctx.projects.profile_dir.clone(),
         current_version: "cwd-fixture".into(), handoff: None,
@@ -291,11 +297,22 @@ fn install_cwd_host(ctx: &AgentContext, store: &Arc<RuntimeStore>) -> Arc<crate:
     update
 }
 
-fn cwd_provider(calls: Arc<Mutex<Vec<PathBuf>>>, override_cwd: Option<PathBuf>, change_branch: Option<PathBuf>) -> Arc<Provider> {
+/// Off Windows every process starts below the turn guardian, built beside the
+/// helper. Without it no process starts at all, and a test that expects a
+/// refusal would pass for the wrong reason.
+fn install_guardian() {
+    if cfg!(windows) { return }
+    let helper = PathBuf::from(std::env::var_os("FN3_AGENT_HELPER").expect("qualified process helper required"));
+    let supervisor = helper.with_file_name("codevalanche-process-supervisor");
+    assert!(supervisor.is_file(), "build codevalanche-process-supervisor beside the helper");
+    let _ = crate::commands::authorities::update::agent_turn_custody_control::TEST_TURN_GUARDIAN.set(supervisor);
+}
+
+fn cwd_provider(calls: Arc<Mutex<Vec<PathBuf>>>, override_cwd: Option<PathBuf>, before_launch: Option<BeforeLaunch>) -> Arc<Provider> {
     let helper = PathBuf::from(std::env::var_os("FN3_AGENT_HELPER").expect("qualified process helper required"));
     let probe = helper.parent().unwrap().join("examples").join(format!("fn3_actor_probe{}",std::env::consts::EXE_SUFFIX));
     assert!(probe.is_file(), "the protocol fixture must exist");
-    Arc::new(Provider { helper, probe, calls, override_cwd, change_branch })
+    Arc::new(Provider { helper, probe, calls, override_cwd, before_launch })
 }
 
 fn cwd_runtime(root: &Path, store: &Arc<RuntimeStore>, provider: &Arc<Provider>) -> Arc<NativeRuntime> {
@@ -355,7 +372,8 @@ fn git(repo: &std::path::Path, args: &[&str]) {
 }
 
 fn make_worktree(repo: &std::path::Path, checkout: &std::path::Path, branch: &str, marker: &str) {
-    git(repo, &["worktree", "add", "-qb", branch, checkout.to_str().unwrap()]);
+    // As the app does: Git 2.56 for Windows refuses a path that starts with `\\?\`.
+    git(repo, &["worktree", "add", "-qb", branch, dunce::simplified(checkout).to_str().unwrap()]);
     std::fs::write(checkout.join("app/cwd-marker.txt"), marker).unwrap();
 }
 
@@ -418,7 +436,10 @@ fn check_desktop_cwd(test: &str, scenario: Scenario) {
     let _update = install_cwd_host(&f.ctx, &store);
     let calls = Arc::new(Mutex::new(vec![]));
     let provider = cwd_provider(calls.clone(), wrong_folder.then(|| sibling.clone()),
-        (scenario == Scenario::BranchChanged).then(|| checkout.clone()));
+        (scenario == Scenario::BranchChanged).then(|| -> BeforeLaunch {
+            let checkout = checkout.clone();
+            Box::new(move || git(&checkout, &["switch", "-qc", "worker-changed"]))
+        }));
     let new_runtime = || cwd_runtime(&root, &store, &provider);
     let rt = new_runtime();
     if first_turn { assert!(!checkout.exists()); }
@@ -456,7 +477,8 @@ fn check_desktop_cwd(test: &str, scenario: Scenario) {
     }
     if matches!(scenario, Scenario::Foreign | Scenario::BranchChanged) {
         assert!(!events.iter().any(|e| e["kind"] == "tool.resolved"), "an invalid launch reached the CLI fixture");
-        assert!(events.iter().any(|e| e["kind"] == "tool.failed" && e["payload"]["error"]["code"] == "claude_spawn_failed"), "expected refusal at spawn: {events:?}");
+        let refusal = "claude_spawn_failed";
+        assert!(events.iter().any(|e| e["kind"] == "tool.failed" && e["payload"]["error"]["code"] == refusal), "expected refusal at spawn: {events:?}");
     } else {
         assert_cwd_answer(&events, &assigned);
         assert!(rt.execution_status(&f.ctx, &run).unwrap().retained);
@@ -636,3 +658,8 @@ fn resume_after_restart(rt: &Arc<NativeRuntime>, ctx: &AgentContext, scope: &Run
     }
     outcome
 }
+
+#[path = "agents_results_list_tests.rs"]
+mod agents_results_list;
+#[path = "probe_n_shell_start_tests.rs"]
+mod probe_n_shell_start_tests;

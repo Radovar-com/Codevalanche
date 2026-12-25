@@ -47,6 +47,14 @@ impl LegacyReader {
         if let Ok(mut state)=self.0.lock(){state.archive_facts=Some(facts);}
     }
 
+    /// Takes the facts another reader's complete walk captured, if any.
+    pub(crate) fn take_archive_facts_of(&self, other: &LegacyReader) {
+        let facts = other.0.lock().ok().and_then(|mut state| state.archive_facts.take());
+        if let Some(facts) = facts {
+            self.remember_archive_facts(facts);
+        }
+    }
+
     pub(crate) fn release_archive_facts(&self) {
         if let Ok(mut state) = self.0.lock() {
             state.archive_facts = None;
@@ -163,6 +171,11 @@ impl LegacyJournalReader for LegacyReader {
             }
             s.bitmap = raw;
         }
+        Ok(())
+    }
+    fn adopt(&mut self, root: &Path, authority: &RecordVerifier) -> Result<(), String> {
+        self.begin(root, authority)?;
+        self.0.lock().map_err(|_| "legacy_reader_poisoned")?.capturing = None;
         Ok(())
     }
     fn rewritten(&mut self, line: u64, original: &str, live: &str) -> Result<bool, String> {

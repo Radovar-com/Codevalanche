@@ -218,14 +218,14 @@ fn a_failed_sign_in_streams_one_result_line_and_ends() {
 
 struct Served {
     status: u16,
-    requested: std::sync::Mutex<Vec<(String, &'static str, usize)>>,
+    requested: std::sync::Mutex<Vec<(String, &'static str, usize, u64)>>,
 }
 impl codevalanche_ai_connections::HttpTransport for Served {
     fn execute(
         &self,
         request: codevalanche_ai_connections::HttpRequest,
     ) -> Result<codevalanche_ai_connections::HttpResponse, codevalanche_ai_connections::TransportError> {
-        self.requested.lock().unwrap().push((request.url, request.purpose, request.max_bytes));
+        self.requested.lock().unwrap().push((request.url, request.purpose, request.max_bytes, request.timeout_ms));
         Ok(codevalanche_ai_connections::HttpResponse { status: self.status, headers: BTreeMap::new(), body: b"not the publisher's bytes".to_vec() })
     }
 }
@@ -248,6 +248,8 @@ fn a_publisher_binary_is_fetched_for_its_pin_and_refused_when_its_bytes_are_not_
     assert!(asked[0].0.ends_with("/opencode-windows-x64.zip"), "{}", asked[0].0);
     assert_eq!(asked[0].1, "artifact_download");
     assert_eq!(asked[0].2, 512 * 1024 * 1024 + 1);
+    // The largest build, 236 MB, arrives in time on a line of one megabit a second.
+    assert!(asked[0].3 >= 236 * 8 * 1000, "{}", asked[0].3);
     // Nothing is left in the managed folder (the digest is checked before anything is created).
     assert!(!dir.path().join("acp-installs").exists());
 

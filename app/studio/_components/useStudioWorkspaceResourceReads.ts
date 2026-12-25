@@ -1,4 +1,5 @@
-import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react"
+import { useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react"
+import type { WorkspaceRecovery } from "./codevalancheStudioWorkspaceDurability"
 import { createCodevalancheStudioMessage, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import { runCodevalancheStudioPayloadRead } from "@/lib/ui/codevalancheStudioBackgroundReads"
 import { isTransientStudioReadFailure, recoverStudioRead, readStudioJson, StudioReadFailure } from "./boot/codevalancheStudioReadRecovery.ts"
@@ -74,13 +75,24 @@ export function useStudioWorkspaceFilesRead({
 
 /** Read Preview, Activity, the newest snapshot and workspace durability. */
 export function useStudioWorkspacePanelsRead({
-  panelsRequest, resolvedPanels, setResolvedPanels, getFetch,
+  panelsRequest: initialRequest, resolvedPanels, setResolvedPanels, getFetch,
 }: {
   panelsRequest: ReturnType<typeof buildStudioWorkspacePanelsRequest>
   resolvedPanels: CodevalancheStudioResolvedWorkspacePanels
   setResolvedPanels: Dispatch<SetStateAction<CodevalancheStudioResolvedWorkspacePanels>>
   getFetch: () => typeof fetch
-}) {
+}): WorkspaceRecovery {
+  // Retry the same project/PC through the normal read budget and cancellation
+  // path. A navigation or a different snapshot cannot inherit this action.
+  const [retry, setRetry] = useState<{ identity: string; revision: number; snapshot: string | null } | null>(null)
+  const current = retry && retry.identity === initialRequest?.identity ? retry : null
+  useEffect(() => {
+    if (retry && !current) setRetry(null)
+  }, [retry, current])
+  const revision = current?.revision
+  const panelsRequest = useMemo(() => initialRequest && revision
+    ? { ...initialRequest, verifyRecovery: true, identity: JSON.stringify([initialRequest.identity, "retry", revision]) }
+    : initialRequest, [initialRequest, revision])
   const panelsInFlightRef = useRef<string | null>(null)
   useEffect(() => {
     if (!panelsRequest) return
@@ -100,6 +112,12 @@ export function useStudioWorkspacePanelsRead({
     void runCodevalancheStudioPayloadRead(() => recoverStudioRead(async signal => {
       const result = await readStudioJson<{ ok: true; panels: CodevalancheStudioWorkspacePanels }>(request.url, { signal, cache: "no-store" }, getFetch())
       if (!result.panels || typeof result.panels !== "object") throw new StudioReadFailure(200, "studio_panels_response_invalid")
+      if ("verifyRecovery" in request) {
+        const status = result.panels.workspaceDurability
+        if (!status || typeof status.interruptedMutation !== "boolean" || !Array.isArray(status.files)
+          || (status.interruptedMutation ? !["present", "corrupt", "unavailable"].includes(status.journalStatus)
+            : status.journalStatus !== "clear")) throw new StudioReadFailure(200, "studio_panels_response_invalid")
+      }
       return result
     }, { signal: controller.signal }), controller.signal)
       .then((result) => {
@@ -121,4 +139,24 @@ export function useStudioWorkspacePanelsRead({
       controller.abort()
     }
   }, [panelsRequest, resolvedPanels?.identity])
+
+  const checking = Boolean(panelsRequest && panelsRequest.identity !== resolvedPanels?.identity)
+  const panels = resolvedPanels?.resourceKey === panelsRequest?.resourceKey ? resolvedPanels?.panels : null
+  const status = panels?.workspaceDurability
+  const clear = !checking && !resolvedPanels?.unavailable && status?.interruptedMutation === false
+    && status.journalStatus === "clear"
+  return {
+    checking,
+    retry() {
+      if (!initialRequest || checking || !status?.interruptedMutation) return
+      setRetry({
+        identity: initialRequest.identity,
+        revision: (revision ?? 0) + 1,
+        snapshot: status.journalStatus === "present" ? panels?.latestWorkspaceSnapshotId ?? null : null,
+      })
+    },
+    restoreId: clear && current?.snapshot && current.snapshot === panels?.latestWorkspaceSnapshotId
+      ? current.snapshot : null,
+    dismiss: () => setRetry(value => value && { ...value, snapshot: null }),
+  }
 }

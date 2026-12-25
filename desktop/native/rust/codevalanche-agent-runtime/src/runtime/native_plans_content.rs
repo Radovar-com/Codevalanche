@@ -33,6 +33,9 @@ pub fn codex_input(prompt: &str, answer: Option<&str>, attachments: &[NativeAtta
         items.push(input)
     }
     for a in attachments {
+        if a.kind == super::paths::HISTORICAL_IMAGE_PATH {
+            continue; // Already present in the text, without a native image or mention.
+        }
         items.push(if a.kind == "image" {
             json!({"type":"localImage","path":a.absolute_path})
         } else {
@@ -75,7 +78,13 @@ fn claude_blocks(
                 continue;
             }
         }
-        mentions.push(format!("@{}", quote_path(&a.workspace_relative_path)));
+        // Claude expands @ references before the request reaches the model.
+        let path = quote_path(&a.workspace_relative_path);
+        mentions.push(if a.kind == super::paths::IMAGE_AS_FILE || a.kind == super::paths::HISTORICAL_IMAGE_PATH {
+            path
+        } else {
+            format!("@{path}")
+        });
     }
     let mentions = mentions.join(" ");
     let text = [
@@ -109,6 +118,24 @@ mod tests {
             mime_type: "image/png".into(),
             bytes: Some(bytes.to_vec()),
         }
+    }
+
+    #[test]
+    fn claude_keeps_picture_files_out_of_mentions() {
+        let mut note = picture("note.txt", b"note");
+        note.kind = "document".into();
+        note.mime_type = "text/plain".into();
+        note.bytes = None;
+        let mut files = super::super::paths::as_files(vec![picture("one.png", b"a"), picture("two files.png", b"b"), note]);
+        let prompt = super::super::paths::with_picture_note("Check".into(), &files);
+        let text = format!("{prompt}\n\none.png \"two files.png\" @note.txt");
+        assert!(prompt.contains("cannot see pictures"));
+        assert_eq!(claude_content(&prompt, &files).unwrap(), json!(text));
+        files.push(picture("live.png", b"abc"));
+        let mixed = claude_content(&prompt, &files).unwrap();
+        assert_eq!(mixed[0]["text"], text);
+        assert_eq!(mixed[1]["source"]["data"], "YWJj");
+        assert_eq!(mixed.as_array().unwrap().len(), 2);
     }
 
     #[test]

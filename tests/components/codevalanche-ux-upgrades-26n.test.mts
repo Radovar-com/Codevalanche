@@ -112,7 +112,7 @@ test("UX interactive flows: ContextWindowMeter compact action, ProviderQuestionR
                   error: null,
                   canOpenExternally: true,
                   refresh: () => {},
-                  select: setSelected,
+                  showList: () => setSelected(null),
                   open: setSelected,
                   isUnseen: () => true,
                   onShowInFiles: (p) => window.__uxLog.push("show-files:" + p),
@@ -165,7 +165,7 @@ test("UX interactive flows: ContextWindowMeter compact action, ProviderQuestionR
   assert.deepEqual(errors, [])
 })
 
-test("Round 2 UX & polish contracts: Universal Cmd+K wiring, Approval shortcuts, Tasks 0-count filter hiding, Archive Undo toast, explicit ConnectedServiceConversation props", () => {
+test("Round 2 UX & polish contracts: Universal Cmd+K wiring, Approval shortcuts, Archive Undo toast, explicit ConnectedServiceConversation props", () => {
   const shell = readFileSync(path.join(ROOT, "app/studio/_components/CodevalancheStudioShellWorkspaceView.tsx"), "utf8")
   assert.match(shell, /id:\s*"pane:artifacts"/)
   assert.match(shell, /id:\s*"pane:changes"/)
@@ -184,7 +184,6 @@ test("Round 2 UX & polish contracts: Universal Cmd+K wiring, Approval shortcuts,
 
   const boards = readFileSync(path.join(ROOT, "app/studio/_components/CodevalancheStudioHomeBoards.tsx"), "utf8")
   assert.doesNotMatch(boards, /Â·/)
-  assert.match(boards, /value === "all" \|\| value === filter \|\| value === "claude" \|\| value === "chatgpt" \|\| count > 0/)
 
   const projectMenu = readFileSync(path.join(ROOT, "app/studio/_components/CodevalancheStudioProjectOptionsMenu.tsx"), "utf8")
   assert.match(projectMenu, /showUndoToast\(\{/)

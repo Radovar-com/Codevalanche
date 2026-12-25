@@ -51,6 +51,8 @@ type CodevalancheAgentPlanActivityKind =
   | "search" | "fetch" | "web_search" | "tool" | "thinking"
   /** #141: the harness is compacting its own context (Claude Code, Codex). */
   | "compact"
+  /** The deletion guard is still checking the next command (Codex, Full access). */
+  | "guard"
 
 export type CodevalancheAgentPlanActivity = Readonly<{
   kind: CodevalancheAgentPlanActivityKind
@@ -83,7 +85,7 @@ export const AGENT_PLAN_MAX_STEPS = 60
 const AGENT_PLAN_SOURCES = new Set<CodevalancheAgentPlan["source"]>(["claude_cli", "codex_app_server", "acp_agent"])
 const AGENT_PLAN_STEP_STATES = new Set<CodevalancheAgentPlanStepState>(["pending", "in_progress", "done"])
 const AGENT_PLAN_ACTIVITY_KINDS = new Set<CodevalancheAgentPlanActivityKind>([
-  "read", "edit", "write", "run", "check", "stop", "search", "fetch", "web_search", "tool", "thinking", "compact",
+  "read", "edit", "write", "run", "check", "stop", "search", "fetch", "web_search", "tool", "thinking", "compact", "guard",
 ])
 
 export function formatCodevalancheAgentPlanEnvelope(plan: Omit<CodevalancheAgentPlan, "format">): string {

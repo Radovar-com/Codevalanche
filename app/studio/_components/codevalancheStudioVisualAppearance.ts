@@ -4,23 +4,23 @@ export type StudioVisualMotion = typeof STUDIO_VISUAL_MOTIONS[number]
 
 /** Curated studio macro photographic project covers served from /covers/*.jpg. */
 export const STUDIO_COVER_PRESETS = [
-  { id: 'amber-glass', label: 'Amber Silk', body: 'Smoked amber optical glass over obsidian', src: '/covers/amber-glass.jpg', focalX: 74, focalY: 50, tintRgb: '232, 139, 72' },
-  { id: 'sapphire-prism', label: 'Cobalt Glass', body: 'Precision sapphire calibration blocks', src: '/covers/sapphire-prism.jpg', focalX: 72, focalY: 48, tintRgb: '76, 154, 255' },
-  { id: 'jade-titanium', label: 'Jade Titanium', body: 'Brushed gunmetal & emerald jade rings', src: '/covers/jade-titanium.jpg', focalX: 72, focalY: 50, tintRgb: '47, 191, 143' },
-  { id: 'amethyst-opal', label: 'Quartz Opal', body: 'Frosted smoky-amethyst crystal ribbon', src: '/covers/amethyst-opal.jpg', focalX: 72, focalY: 48, tintRgb: '180, 128, 255' },
-  { id: 'basalt-bronze', label: 'Bronze Dunes', body: 'Sculpted basalt sand & brushed bronze', src: '/covers/basalt-bronze.jpg', focalX: 72, focalY: 48, tintRgb: '218, 152, 86' },
-  { id: 'crimson-glass', label: 'Crimson Ember', body: 'Layered ruby & obsidian optical glass', src: '/covers/crimson-glass.jpg', focalX: 72, focalY: 50, tintRgb: '230, 82, 74' },
-  { id: 'nordic-slate', label: 'Nordic Slate', body: 'Monolithic twilight slate & ocean louvers', src: '/covers/nordic-slate.jpg', focalX: 72, focalY: 50, tintRgb: '72, 168, 178' },
-  { id: 'titanium-silver', label: 'Satin Titanium', body: 'Machined silver titanium & pearl ring', src: '/covers/titanium-silver.jpg', focalX: 72, focalY: 50, tintRgb: '184, 190, 200' },
+  { id: 'amber-glass', label: 'Amber Silk', src: '/covers/amber-glass.jpg', focalX: 74, focalY: 50, tintRgb: '232, 139, 72' },
+  { id: 'sapphire-prism', label: 'Cobalt Glass', src: '/covers/sapphire-prism.jpg', focalX: 72, focalY: 48, tintRgb: '76, 154, 255' },
+  { id: 'jade-titanium', label: 'Jade Titanium', src: '/covers/jade-titanium.jpg', focalX: 72, focalY: 50, tintRgb: '47, 191, 143' },
+  { id: 'amethyst-opal', label: 'Quartz Opal', src: '/covers/amethyst-opal.jpg', focalX: 72, focalY: 48, tintRgb: '180, 128, 255' },
+  { id: 'basalt-bronze', label: 'Bronze Dunes', src: '/covers/basalt-bronze.jpg', focalX: 72, focalY: 48, tintRgb: '218, 152, 86' },
+  { id: 'crimson-glass', label: 'Crimson Ember', src: '/covers/crimson-glass.jpg', focalX: 72, focalY: 50, tintRgb: '230, 82, 74' },
+  { id: 'nordic-slate', label: 'Nordic Slate', src: '/covers/nordic-slate.jpg', focalX: 72, focalY: 50, tintRgb: '72, 168, 178' },
+  { id: 'titanium-silver', label: 'Satin Titanium', src: '/covers/titanium-silver.jpg', focalX: 72, focalY: 50, tintRgb: '184, 190, 200' },
 ] as const
 export type StudioCoverPreset = typeof STUDIO_COVER_PRESETS[number]
 export type StudioCoverPresetId = StudioCoverPreset['id']
 
 /** Living 3D-lit volumetric Pro ASCII shaders (ProAsciiCanvas). */
 export const STUDIO_PRO_ASCII_VARIANTS = [
-  { id: 'amber-dune', label: 'ASCII · Amber Dune', body: 'Living topographic silk waves in warm amber', tintRgb: '240, 162, 92' },
-  { id: 'orbital-flux', label: 'ASCII · Orbital Flux', body: 'Living harmonic dipole field in glacier cyan', tintRgb: '56, 189, 248' },
-  { id: 'aurora-prism', label: 'ASCII · Aurora Prism', body: 'Living iridescent curtain in violet & rose', tintRgb: '192, 132, 252' },
+  { id: 'amber-dune', label: 'ASCII · Amber Dune', tintRgb: '240, 162, 92' },
+  { id: 'orbital-flux', label: 'ASCII · Orbital Flux', tintRgb: '56, 189, 248' },
+  { id: 'aurora-prism', label: 'ASCII · Aurora Prism', tintRgb: '192, 132, 252' },
 ] as const
 type StudioProAsciiPreset = typeof STUDIO_PRO_ASCII_VARIANTS[number]
 export type StudioProAsciiVariant = StudioProAsciiPreset['id']

@@ -167,7 +167,7 @@ export async function rebindMovedExternalWorkspaceRoot(input: {
     throw new CodevalancheWorkspaceAdoptionError({
       code: "folder_replaced",
       message:
-        "This location now contains a different folder. Choose the moved project folder or remove the unavailable project first.",
+        "This location now contains a different folder. Open the project from the list and choose its folder there.",
       status: 409,
     })
   }

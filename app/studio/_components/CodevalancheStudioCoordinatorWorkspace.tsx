@@ -1,5 +1,6 @@
 "use client"
 import { followCodevalancheStudioRequestAnchor } from "./codevalancheStudioRequestAnchor.ts"
+import { isCodevalancheCoordinatorDecisionRef, openCodevalancheCoordinatorDecision } from "./codevalancheStudioCoordinatorDecisionOpen.ts"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { CodevalancheStudioCoordinatorContext, type CodevalancheStudioCoordinatorSurface } from "./codevalancheStudioCoordinatorContext.tsx"
@@ -13,6 +14,7 @@ import { CodevalancheStudioProjectSettingsWindow } from "./project-settings/Code
 import type { ProjectSettingsTab } from "./project-settings/codevalancheStudioProjectSettingsWindowModel.ts"
 import { useCodevalancheStudioProjectsNotifications } from "./useCodevalancheStudioProjectsNotifications.ts"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData"
+import { CodevalancheStudioTeamProvider } from "./codevalancheStudioTeamContext.tsx"
 import { CodevalancheStudioAgentWindowCoordinatorProvider } from "./CodevalancheStudioAgentWindowCoordinator.tsx"
 
 const nothing = () => {}
@@ -24,6 +26,9 @@ export type CodevalancheStudioCoordinatorWorkspaceProps = {
   workspaceRootDir?: string | null
   onViewChanges?(): void
   onOpenProjectThread?(conversationId: string, requestEventRef?: string): boolean
+  /** The project's listed conversations, for their names in the project panel. */
+  conversations?: readonly { id: string; title: string }[]
+  onOpenProjectPanel?(): void
 }
 /**
  * A coordinator conversation gets the coordinator surface around it; another conversation of a project with a
@@ -61,8 +66,14 @@ export function CodevalancheStudioCoordinatorWorkspace(input: CodevalancheStudio
   const latest = useRef(input); latest.current = input
   // An agent's thread opens as the conversation itself; a request in the coordinator's own chat scrolls to its card.
   const openThread = useCallback((conversationId: string, requestEventRef?: string) => {
-    if (!conversationId) return
+    if (!conversationId) return false
     const current = latest.current
+    // What is answered in the Activity list opens there; one that is not there any more is said to have closed.
+    if (isCodevalancheCoordinatorDecisionRef(requestEventRef)) {
+      const opened = openCodevalancheCoordinatorDecision(current.workspaceId, requestEventRef)
+      setAnchor(opened ? null : { conversationId: current.conversationId, requestEventRef })
+      return opened
+    }
     if (conversationId === current.conversationId) { setAnchor(requestEventRef ? { conversationId, requestEventRef } : null); return }
     if (current.onOpenProjectThread?.(conversationId, requestEventRef)) {
       setAnchor(requestEventRef ? { conversationId, requestEventRef } : null)
@@ -85,22 +96,25 @@ export function CodevalancheStudioCoordinatorWorkspace(input: CodevalancheStudio
   }, [])
   const onOpenFile = useCallback((path: string) => latest.current.onOpenFile(path), [])
   const onViewChanges = useCallback(() => latest.current.onViewChanges?.(), [])
+  const onOpenPanel = useCallback(() => latest.current.onOpenProjectPanel?.(), [])
   const hasViewChanges = !!input.onViewChanges
   const navigate = useCallback((target: CodevalancheProjectsThreadNavigation) => {
     if (target.workspaceId !== latest.current.workspaceId) return false
     openThread(target.conversationId, target.requestEventRef); return true
   }, [openThread])
   const surfaceError = error || snapshot?.phase === "error" || snapshot?.phase === "denied", loading = !!discovery && !overview && !surfaceError
+  const staleSinceMs = snapshot?.refreshFailed ? snapshot.readAtMs ?? null : null
   const value = useMemo<CodevalancheStudioCoordinatorSurface>(() => ({ workspaceId: input.workspaceId, workspaceName: input.workspaceName ?? "", workspaceRootDir: input.workspaceRootDir ?? null,
     conversationId: input.conversationId, summary, overview, discovery,
     composerModel, setComposerModel,
     refresh, openThread, modelPickerRequest, requestModelPicker, modelPickerOpened,
-    onSettings, onOpenFile, onViewChanges: hasViewChanges ? onViewChanges : undefined, error: surfaceError, loading }),
+    onSettings, onOpenFile, onViewChanges: hasViewChanges ? onViewChanges : undefined, error: surfaceError, loading, staleSinceMs }),
   [input.workspaceId, input.workspaceName, input.workspaceRootDir, input.conversationId, summary, overview, discovery, composerModel,
     refresh, openThread, modelPickerRequest, requestModelPicker,
-    modelPickerOpened, onSettings, onOpenFile, hasViewChanges, onViewChanges, surfaceError, loading])
+    modelPickerOpened, onSettings, onOpenFile, hasViewChanges, onViewChanges, surfaceError, loading, staleSinceMs])
   return <CodevalancheStudioCoordinatorContext.Provider value={value}>
-    <CodevalancheStudioProjectsNavigationContext.Provider value={navigate}>{input.children}</CodevalancheStudioProjectsNavigationContext.Provider>
+    <CodevalancheStudioProjectsNavigationContext.Provider value={navigate}><CodevalancheStudioTeamProvider conversations={input.conversations}
+      onOpenPanel={input.onOpenProjectPanel ? onOpenPanel : undefined}>{input.children}</CodevalancheStudioTeamProvider></CodevalancheStudioProjectsNavigationContext.Provider>
     {settingsTab ? <CodevalancheStudioPanelBoundary name="project-settings" resetKey={settingsTab}><CodevalancheStudioProjectSettingsWindow open onOpenChange={open => { if (!open) setSettingsTab(null) }} initialTab={settingsTab}
       workspace={{ id: input.workspaceId, name: input.workspaceName ?? "", rootDir: input.workspaceRootDir ?? null, coordinatorSummary: summary }}
       onChangeCoordinatorModel={() => { setSettingsTab(null); requestModelPicker(input.conversationId) }} /></CodevalancheStudioPanelBoundary> : null}

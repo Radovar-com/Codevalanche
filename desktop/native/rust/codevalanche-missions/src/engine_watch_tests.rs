@@ -30,6 +30,90 @@ fn notices(missions: &Missions) -> Vec<InboxItem> {
 }
 
 #[test]
+fn requested_result_at_the_boundary_excludes_a_cancelled_watch() {
+    let dir = tempfile::tempdir().unwrap();
+    let (m, fake) = setup(&dir);
+    fake.w().owner = Some(OwnerMessage {
+        text: "Wait for both reports.".into(), at_ms: Some(0), replies_since: 2,
+    });
+    m.set_watch(WS, None, &["cwc_keep".into(), "cwc_drop".into()], &[]).unwrap();
+    for (id, answer) in [("cwc_keep", "Report kept."), ("cwc_drop", "Report withdrawn.")] {
+        let mut report = turn(id, TurnEnd::Finished, &[]);
+        report.answer = answer.into();
+        assert!(m.observe_turn(WS, report).unwrap());
+    }
+    m.tick(WS).unwrap();
+    assert_eq!(notices(&m).len(), 2);
+    m.set_watch(WS, None, &[], &["cwc_drop".into()]).unwrap();
+    fake.advance_for_tests(watch::WINDOW_MS);
+    m.tick(WS).unwrap();
+    let remaining = notices(&m);
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].kind, "watch:cwc_keep");
+    assert!(wakes(&fake).is_empty());
+    fake.w().owner = Some(OwnerMessage { text: "Continue.".into(), at_ms: Some(0), replies_since: 0 });
+    assert!(!m.observe_turn(WS, turn("cwc_left", TurnEnd::Finished, &["src/item.ts"])).unwrap());
+    assert!(m.observe_turn(WS, turn("cwc_right", TurnEnd::Finished, &["src/item.ts"])).unwrap());
+    m.tick(WS).unwrap();
+    let delivered = wakes(&fake);
+    assert_eq!(delivered.len(), 1);
+    assert_eq!(delivered[0].prompt.matches("Report kept.").count(), 1);
+    assert!(!delivered[0].prompt.contains("Report withdrawn."));
+    assert!(notices(&m).is_empty());
+}
+
+fn delayed_requested_result(quota: bool) {
+    let dir = tempfile::tempdir().unwrap();
+    let (m, fake) = setup(&dir);
+    m.set_watch(WS, None, &["cwc_report".into()], &[]).unwrap();
+    fake.w().owner = Some(OwnerMessage {
+        text: "Tell me when the report finishes.".into(), at_ms: Some(0),
+        replies_since: if quota { 0 } else { 2 },
+    });
+    if quota {
+        fake.set("run_coord_1", Phase::QuotaPaused, "", 1);
+    }
+    // The conflict for the same conversation must still expire.
+    assert!(!m.observe_turn(WS, turn("cwc_first", TurnEnd::Finished, &["src/old.ts"])).unwrap());
+    assert!(m.observe_turn(WS, turn("cwc_report", TurnEnd::Finished, &["src/old.ts"])).unwrap());
+    m.tick(WS).unwrap();
+    assert!(wakes(&fake).is_empty());
+    assert_eq!(notices(&m).len(), 2);
+    fake.advance_for_tests(watch::WINDOW_MS + 1);
+    if quota {
+        fake.set("run_coord_1", Phase::Finished, "", 2);
+    } else {
+        fake.w().owner = Some(OwnerMessage { text: "I'm back.".into(), at_ms: Some(0), replies_since: 0 });
+    }
+    for _ in 0..3 {
+        m.tick(WS).unwrap();
+    }
+    // Informational results do not wake the coordinator by themselves.
+    assert!(wakes(&fake).is_empty());
+    assert_eq!(notices(&m).len(), 1);
+    assert!(!m.observe_turn(WS, turn("cwc_one", TurnEnd::Finished, &["src/shared.ts"])).unwrap());
+    assert!(m.observe_turn(WS, turn("cwc_two", TurnEnd::Finished, &["src/shared.ts"])).unwrap());
+    m.tick(WS).unwrap();
+    let delivered = wakes(&fake);
+    assert_eq!(delivered.iter().filter(|wake| wake.prompt.contains("cwc_report")
+        && wake.prompt.contains("I changed the checkout page.")).count(), 1);
+    assert!(notices(&m).is_empty());
+    finish_last(&fake);
+    m.tick(WS).unwrap();
+    assert_eq!(wakes(&fake).iter().filter(|wake| wake.prompt.contains("I changed the checkout page.")).count(), 1);
+}
+
+#[test]
+fn requested_result_survives_unread_replies() {
+    delayed_requested_result(false);
+}
+
+#[test]
+fn requested_result_survives_a_plan_limit() {
+    delayed_requested_result(true);
+}
+
+#[test]
 fn two_conversations_changing_the_same_uncommitted_file_wake_the_coordinator_once() {
     let dir = tempfile::tempdir().unwrap();
     let (missions, fake) = setup(&dir);
@@ -62,6 +146,43 @@ fn a_change_committed_since_or_older_than_two_hours_is_not_concurrent() {
     fake.advance_for_tests(watch::WINDOW_MS);
     assert!(!missions.observe_turn(WS, turn("cwc_c", TurnEnd::Finished, &["src/cart.rs"])).unwrap());
     assert!(notices(&missions).is_empty());
+}
+
+#[test]
+fn conversations_that_change_a_committed_file_again_are_told_again_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let ends = |missions: &Missions, conversation: &str, run: &str| {
+        missions.observe_turn_of_run(WS, run, turn(conversation, TurnEnd::Finished, &["src/pay.rs"])).unwrap()
+    };
+    assert!(!ends(&missions, "cwc_a", "run_a1"));
+    assert!(ends(&missions, "cwc_b", "run_b1"));
+    fake.advance_for_tests(60_000);
+    let now = fake.w().now;
+    fake.w().committed_at.insert("src/pay.rs".into(), now);
+    fake.advance_for_tests(24 * 60 * 60_000);
+    let missions = Missions::new(missions.store.clone(), Arc::new(fake.clone()));
+    assert!(!ends(&missions, "cwc_a", "run_a1") && !ends(&missions, "cwc_b", "run_b1"), "the same turns are not news");
+    let missions = Missions::new(missions.store.clone(), Arc::new(fake.clone()));
+    assert!(!ends(&missions, "cwc_a", "run_a2"));
+    assert!(ends(&missions, "cwc_b", "run_b2"), "a new clash after the commit");
+    assert!(!ends(&missions, "cwc_b", "run_b2"));
+}
+
+#[test]
+fn a_conversation_working_on_another_file_does_not_make_its_old_change_recent() {
+    const MINUTE: i64 = 60_000;
+    for (minutes, other_work, told) in [(119, true, true), (120, true, false), (121, true, false), (119, false, true), (120, false, false)] {
+        let dir = tempfile::tempdir().unwrap();
+        let (missions, fake) = setup(&dir);
+        missions.observe_turn(WS, turn("cwc_a", TurnEnd::Finished, &["src/pay.rs"])).unwrap();
+        fake.advance_for_tests(90 * MINUTE);
+        if other_work {
+            missions.observe_turn(WS, turn("cwc_a", TurnEnd::Finished, &["src/cart.rs"])).unwrap();
+        }
+        fake.advance_for_tests((minutes - 90) * MINUTE);
+        assert_eq!(missions.observe_turn(WS, turn("cwc_b", TurnEnd::Finished, &["src/pay.rs"])).unwrap(), told, "{minutes} minutes, other work: {other_work}");
+    }
 }
 
 #[test]

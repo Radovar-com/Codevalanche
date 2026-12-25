@@ -71,6 +71,7 @@ const BUNDLE_DEFINITIONS = Object.freeze({
   "pt-BR": { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ptBR.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_PT_BR) },
   ro: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ro.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_RO) },
   ru: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ru.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_RU) },
+  ta: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/ta.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_TA) },
   tr: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/tr.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_TR) },
   vi: { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/vi.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_VI) },
   "zh-Hans": { version: TRANSLATED_BUNDLE_VERSION, load: () => import("./bundles/zhHans.ts").then((module) => module.CODEVALANCHE_LOCALE_BUNDLE_ZH_HANS) },

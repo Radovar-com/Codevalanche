@@ -62,6 +62,8 @@ async function buildBrowserBundle(deferAbort = false): Promise<string> {
     compile(path.join(process.cwd(), "lib/ui/codevalancheStudioBackgroundReads.ts")),
   ])
   const modules: Record<string, string> = {
+    "./codevalancheRunStreamSeatPlan.ts": await compile(path.join(process.cwd(), "lib/client-runtime/codevalancheRunStreamSeatPlan.ts")),
+    "../../client-runtime/codevalancheRunStreamSeats.ts": await compile(path.join(process.cwd(), "lib/client-runtime/codevalancheRunStreamSeats.ts")),
     "@/lib/desktop/notifications/stateNotificationClient": await compile(path.join(process.cwd(), "lib/desktop/notifications/stateNotificationClient.ts")),
     react,
     "react/jsx-runtime": jsxRuntime,

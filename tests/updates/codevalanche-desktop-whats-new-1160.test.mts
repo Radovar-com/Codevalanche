@@ -25,9 +25,9 @@ test("an update from 1.1.59 to 1.1.60 still selects that version's notes card", 
   assert.equal(presentation.nextLastSeenVersion, "1.1.60")
 })
 
-test("1.1.60 has two localized sections in all 17 supported UI languages", () => {
+test("1.1.60 has two localized sections in all 18 supported UI languages", () => {
   const notes = notes1160()
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 17)
+  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
   assert.deepEqual(Object.keys(notes.copy).sort(), [...CODEVALANCHE_UI_LOCALE_TAGS].sort())
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const copy = selectCodevalancheDesktopWhatsNewCopy(notes, locale)

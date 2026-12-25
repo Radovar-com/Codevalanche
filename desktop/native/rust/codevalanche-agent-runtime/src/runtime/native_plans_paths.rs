@@ -14,6 +14,8 @@ use super::NativeAttachment;
 
 /// The kind a picture gets when the model cannot see pictures: delivered as a file.
 pub const IMAGE_AS_FILE: &str = "image-as-file";
+/// A verified earlier image retained by path after a request-size refusal.
+pub const HISTORICAL_IMAGE_PATH: &str = "historical-image-path";
 
 /// The prompt followed by the attached files' absolute paths; the prompt itself without any.
 pub fn with_file_paths(prompt: &str, attachments: &[NativeAttachment]) -> String {

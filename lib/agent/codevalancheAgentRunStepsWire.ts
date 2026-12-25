@@ -1,3 +1,4 @@
+import { RUN_QUESTION_OPTIONS } from "./codevalancheAgentRunItemReaders.ts"
 import type {
   CodevalancheAgentRunAnswerMark,
   CodevalancheAgentRunNarration,
@@ -7,7 +8,7 @@ import type {
   CodevalancheAgentRunStepStatus,
   CodevalancheAgentRunStepsSnapshot,
 } from "./codevalancheAgentRunStepModel.ts"
-import { CODEVALANCHE_AGENT_RUN_ANSWER_MARK_CHARS, CODEVALANCHE_AGENT_RUN_STEPS_FORMAT, CODEVALANCHE_AGENT_RUN_STEP_LIMITS } from "./codevalancheAgentRunStepModel.ts"
+import { CODEVALANCHE_AGENT_RUN_ANSWER_MARK_CHARS, CODEVALANCHE_AGENT_RUN_STEPS_FORMAT, CODEVALANCHE_AGENT_RUN_STEP_LIMITS, readCodevalancheAgentRunNotice } from "./codevalancheAgentRunStepModel.ts"
 import { CODEVALANCHE_AGENT_RUN_LIMIT_BUDGET_IDS, readCodevalancheAgentRunLimitNote, type CodevalancheAgentRunLimitNote } from "./codevalancheAgentRunLimitPolicy.ts"
 
 /** A run-limit note as it travels: the fold's own four fields, nothing else (and UPF S4's workspace scope). */
@@ -113,6 +114,7 @@ export function parseCodevalancheAgentRunStepsSnapshot(value: unknown): Codevala
     if (narrationChars + text.length > limits.snapshotNarrationChars + 64 * limits.narrationItems) break
     narrationChars += text.length
     const runLimit = kind === "warning" ? readCodevalancheAgentRunLimitWireNote(entry.runLimit) : null
+    const notice = kind === "warning" ? readCodevalancheAgentRunNotice(entry.notice) : null
     narration.push({
       id,
       kind: kind as CodevalancheAgentRunNarration["kind"],
@@ -122,6 +124,8 @@ export function parseCodevalancheAgentRunStepsSnapshot(value: unknown): Codevala
       ...(kind === "steer" && typeof entry.messageId === "string" && entry.messageId && entry.messageId.length <= 400 ? { messageId: entry.messageId } : {}),
       // UPF 1.5 (review F9): a run-limit warning's fields, so it is said in the person's language.
       ...(runLimit ? { runLimit } : {}),
+      // 1.1.90.3: a notice the run carried as a code, said in the person's language.
+      ...(notice ? { notice } : {}),
     })
   }
   // 13 Oct 2026 (lane A): where the answer's messages sat, bounded like the narration.
@@ -156,8 +160,9 @@ function readWireQuestions(value: unknown[], limit: number): NonNullable<Codeval
     .filter((item): item is string => typeof item === "string" && item.length > 0).map((item) => item.slice(0, limit))
   return value.slice(0, 4).filter(isRecord).map((question) => ({
     prompt: typeof question.prompt === "string" ? question.prompt.slice(0, limit) : "",
-    options: texts(question.options, 12),
-    answer: Array.isArray(question.answer) ? texts(question.answer, 13) : null,
+    options: texts(question.options, RUN_QUESTION_OPTIONS.value),
+    // The fold emits one label per selected option followed by at most one free-text answer.
+    answer: Array.isArray(question.answer) ? texts(question.answer, RUN_QUESTION_OPTIONS.value + 1) : null,
   }))
 }
 

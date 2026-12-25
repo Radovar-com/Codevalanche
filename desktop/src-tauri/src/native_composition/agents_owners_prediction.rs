@@ -27,7 +27,6 @@ use std::{
 };
 
 const TOKEN_HEADER: &str = "x-codevalanche-engine-token";
-const DEFAULT_PORT: u16 = 11540;
 /// The identity proof's own budget; the call's deadline still bounds it.
 const PROOF_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1_500);
 
@@ -42,27 +41,11 @@ fn engine_env<'a>(values: &'a BTreeMap<String, String>, name: &str) -> Option<&'
     read(name).or_else(|| name.strip_prefix("CODEVALANCHE_").and_then(|rest| read(&format!("CREATOR_{rest}"))))
 }
 
-/// `Number(raw)` for the spellings that can yield an integer: decimal (with
-/// sign, fraction, exponent) and the unsigned `0x`/`0o`/`0b` literals.
-fn js_number(raw: &str) -> Option<f64> {
-    let lower = raw.to_ascii_lowercase();
-    for (prefix, radix) in [("0x", 16), ("0o", 8), ("0b", 2)] {
-        if let Some(digits) = lower.strip_prefix(prefix) {
-            return u128::from_str_radix(digits, radix).ok().map(|n| n as f64);
-        }
-    }
-    let valid = !raw.is_empty()
-        && raw.bytes().all(|b| b.is_ascii_digit() || b"+-.eE".contains(&b))
-        && raw.bytes().any(|b| b.is_ascii_digit());
-    if valid { raw.parse::<f64>().ok() } else { None }
-}
-
-/// `resolveCodevalancheManagedLocalEnginePort`.
+/// Prediction trims with Rust's str::trim; provider routes use trim_ecma.
 pub(crate) fn engine_port(values: &BTreeMap<String, String>) -> u16 {
-    engine_env(values, "CODEVALANCHE_MANAGED_ENGINE_PORT")
-        .and_then(js_number)
-        .filter(|n| n.fract() == 0.0 && (1.0..=65535.0).contains(n))
-        .map_or(DEFAULT_PORT, |n| n as u16)
+    codevalanche_agent_runtime::provider_routes::engine::port_from_value(
+        engine_env(values, "CODEVALANCHE_MANAGED_ENGINE_PORT"),
+    )
 }
 
 /// `readCodevalancheManagedLocalEngineLock(...)?.token`: every field present

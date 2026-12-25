@@ -22,6 +22,7 @@ impl SecretCustody for NoSecrets {
 struct Endpoint {
     calls: Mutex<Vec<HttpRequest>>,
     fail: Mutex<bool>,
+    message: Mutex<Option<Value>>,
 }
 impl HttpTransport for Endpoint {
     fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
@@ -30,7 +31,7 @@ impl HttpTransport for Endpoint {
         let body = if request.method == "GET" {
             json!({ "data": [{ "id": "catalog-model" }] })
         } else if success {
-            json!({ "model": "provider-reported-model", "choices": [{ "message": { "content": "OK" } }] })
+            json!({ "model": "provider-reported-model", "choices": [{ "message": self.message.lock().unwrap().clone().unwrap_or(json!({ "content": "OK" })) }] })
         } else {
             json!({ "choices": [{ "message": { "content": "missing model identity" } }] })
         };
@@ -239,6 +240,17 @@ fn local_generation_reads_without_inference_and_preserves_only_confirmed_receipt
             "catalog-model"
         );
     }
+    for (message, status) in [
+        (json!({ "content": "", "reasoning_content": "The user wants" }), 200),
+        (json!({ "content": null, "reasoning": "The user wants" }), 200),
+        (json!({ "content": "", "reasoning_content": "" }), 502),
+    ] {
+        *transport.message.lock().unwrap() = Some(message.clone());
+        assert_eq!(request(&owner, generate.clone()).0, status, "{message}");
+    }
+    *transport.message.lock().unwrap() = None;
+    let response = request(&owner, generate.clone()).1;
+    transport.calls.lock().unwrap().truncate(2);
     *transport.fail.lock().unwrap() = true;
     assert_eq!(request(&owner, generate.clone()).0, 502);
     assert_eq!(

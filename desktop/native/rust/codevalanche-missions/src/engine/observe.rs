@@ -12,6 +12,9 @@ impl Missions {
         let Some(run_id) = agent.run_id.clone() else {
             return Ok(false);
         };
+        if agent.paused_with_project() {
+            return self.settle_held(project, agent);
+        }
         // The watchdog stopped this run and handed the agent to the owner: what
         // the stopping run does next is not news. The owner's message or
         // reopen starts a new turn.
@@ -27,10 +30,14 @@ impl Missions {
             return Ok(self.store.agent(&agent.agent_id)?.is_some_and(|now| now != before));
         }
         let now = self.ports.now_ms();
-        let observation = match self.ports.observe(&run_id) {
-            Some(o) => o,
-            None if now - agent.updated_at_ms < START_GRACE_MS => return Ok(false),
-            None => Observation {
+        let known = self.ports.observe_known(&run_id);
+        let journal_gone = matches!(known, Ok(None));
+        let observation = match known {
+            Ok(Some(o)) => o,
+            // A journal that cannot be read now is no proof that the run ended.
+            Err(()) => return Ok(false),
+            Ok(None) if now - agent.updated_at_ms < START_GRACE_MS => return Ok(false),
+            Ok(None) => Observation {
                 phase: Phase::Interrupted,
                 answer: String::new(),
                 error: None,
@@ -82,7 +89,8 @@ impl Missions {
             // fails leaves the row as it was, and the next poll posts it again
             // (a post is written once by its id).
             Phase::Waiting => {
-                if agent.state != AgentState::Waiting {
+                // A turn paused at its usage limit waited too, for nobody: its request is new.
+                if agent.state != AgentState::Waiting || agent.quota_paused() {
                     let change = move |a: &mut Agent| {
                         a.state = AgentState::Waiting;
                         a.waiting_reason = Some("approval".into());
@@ -134,6 +142,9 @@ impl Missions {
                 };
                 let end = if interrupted { crate::turns::TurnEnd::Interrupted } else { crate::turns::TurnEnd::Failed };
                 ended(end, observation.error.clone(), Some(if known { class.as_str() } else { "unclassified" }))?;
+                if interrupted && !journal_gone {
+                    self.note_app_closed(&run_id)?;
+                }
                 let restarted = agent.restarts > 0;
                 // n10 A1 (K1.4): a turn the engine did not start is only told.
                 // F3-V3 (RV2 T1): on settings that cannot be read nothing
@@ -172,7 +183,7 @@ impl Missions {
         answer: &str,
     ) -> MissionsResult<()> {
         let row = {
-            let _guard = self.serial();
+            let _guard = self.serial(workspace_id);
             let Some(agent) = self.store.agent_by_conversation(workspace_id, conversation_id)? else {
                 // A confirmed Stop for this exact coordinator turn, never a
                 // cancellation observed during a model switch or a restart.
@@ -229,7 +240,7 @@ impl Missions {
         let marked = {
             // The poll and the Stop acknowledgement can reach this same
             // follow-up. Only the write that marks this run publishes it.
-            let _guard = self.serial();
+            let _guard = self.serial(workspace_id);
             let current = self.store.agent(agent_id)?.filter(|a| {
                 a.run_id.as_deref() == Some(run_id)
                     && a.state == crate::model::AgentState::Idle && a.waiting_reason.is_none()
@@ -252,7 +263,7 @@ impl Missions {
         Ok(())
     }
 
-    fn settle_observed_turn(
+    pub(super) fn settle_observed_turn(
         &self,
         project: &Project,
         agent: &Agent,
@@ -261,6 +272,16 @@ impl Missions {
         stopped: bool,
         owner_stopped_it: bool,
     ) -> MissionsResult<()> {
+        // The owner answered a question the app's restart had cut off: their turn took this one's
+        // place, so the agent goes on with it. It did not stop, and nobody is told that it did.
+        let was_asking = agent.state == AgentState::Waiting && agent.waiting_reason.as_deref() == Some("approval");
+        let newer = if stopped { self.owner_turn_after(agent, run_id)? } else { None };
+        // A turn the owner stopped is told as stopped, also when they wrote again right after.
+        let (next, after_stop) = if was_asking && !owner_stopped_it { (newer, None) } else { (None, newer) };
+        let answer = next.as_ref().and_then(|turn| turn.answer.as_deref()).unwrap_or(answer);
+        let stopped = next.as_ref().map_or(stopped, |turn| turn.end == Some(crate::turns::TurnEnd::Stopped));
+        let next_run = next.as_ref().map(|turn| turn.run_id.clone());
+        let continued = next_run.is_some();
         let stored = (!answer.trim().is_empty()).then(|| text::bound(answer, text::ANSWER_MAX_CHARS));
         let waiting = !self.store.pending_inbox(&agent.workspace_id, &agent.agent_id)?.is_empty();
         // STOP-TINE: preserve messages waiting behind an owner's explicit Stop
@@ -269,23 +290,51 @@ impl Missions {
         let change = move |a: &mut Agent| {
             a.state = if has_more { AgentState::Queued } else { AgentState::Idle };
             a.waiting_reason = (stopped && !has_more).then(|| crate::model::STOPPED_IN_TURN.to_owned());
-            a.unread = true;
+            a.unread = !continued;
+            if let Some(run) = &next_run {
+                a.run_id = Some(run.clone());
+            }
             if stored.is_some() {
                 a.last_answer = stored.clone();
             }
         };
         let code = stopped.then_some(Code::AgentStopped);
         // The shared paths and injection signals ride on the same wake as the result.
-        let _ = self.tell_shared_files(project, agent, run_id);
-        let _ = self.tell_injection_signals(project, agent, run_id, answer);
-        self.report(project, &projected(agent, change.clone()), Some(run_id), code, Some(answer), true)?;
-        self.store.update_agent(&agent.agent_id, None, move |a| Ok(change(a)))?;
-        let end = if stopped { crate::turns::TurnEnd::Stopped } else { crate::turns::TurnEnd::Finished };
+        // One that could not be written is told on the next poll, with the turn's end.
+        self.tell_shared_files(project, agent, run_id)?;
+        if !continued {
+            self.tell_injection_signals(project, agent, run_id, answer)?;
+            self.report(project, &projected(agent, change.clone()), Some(run_id), code, Some(answer), true)?;
+        }
+        let end = if stopped || continued { crate::turns::TurnEnd::Stopped } else { crate::turns::TurnEnd::Finished };
         self.record_turn_end(run_id, end, crate::turns::TurnOutcome {
-            answer: (!answer.trim().is_empty()).then(|| answer.to_owned()),
+            answer: (!continued && !answer.trim().is_empty()).then(|| answer.to_owned()),
             ..Default::default()
         })?;
+        // Last: once the row is at rest no poll comes back to this turn.
+        self.store.update_agent(&agent.agent_id, None, move |a| Ok(change(a)))?;
+        if let Some(turn) = after_stop {
+            // Told; the agent's row now follows what the owner wrote after the Stop, like any turn of theirs.
+            self.store.update_agent(&agent.agent_id, None, move |a| {
+                if a.state == AgentState::Idle {
+                    a.waiting_reason = (turn.end == Some(crate::turns::TurnEnd::Stopped)).then(|| crate::model::STOPPED_IN_TURN.to_owned());
+                    a.run_id = Some(turn.run_id);
+                    a.unread = false;
+                    if let Some(answer) = turn.answer.filter(|answer| !answer.trim().is_empty()) {
+                        a.last_answer = Some(text::bound(&answer, text::ANSWER_MAX_CHARS));
+                    }
+                }
+                Ok(())
+            })?;
+        }
         Ok(())
+    }
+
+    /// The newest turn the owner started in the agent's chat after the turn of `run_id`.
+    fn owner_turn_after(&self, agent: &Agent, run_id: &str) -> MissionsResult<Option<crate::turns::TurnRecord>> {
+        let turns = self.store.agent_turns(&agent.workspace_id, &agent.agent_id)?;
+        let Some(this) = turns.iter().find(|turn| turn.run_id == run_id).map(|turn| turn.turn_no) else { return Ok(None) };
+        Ok(turns.into_iter().next_back().filter(|turn| turn.turn_no > this && turn.origin == crate::turns::TurnOrigin::Owner))
     }
 
     /// K9.3: a transient failure is started again once, only after a turn
@@ -294,6 +343,22 @@ impl Missions {
     /// owner's answer on the action's card, or ends `failed` and the
     /// Coordinator decides.
     pub(super) fn after_cut_off(&self, project: &Project, agent: &Agent, run_id: &str, error: &str, now: i64) -> MissionsResult<()> {
+        if self.hold_for_open_action(project, agent, run_id, error)? {
+            return Ok(());
+        }
+        // n10 A2b: the time the app was closed or the PC off is not turn time.
+        let ran = self.store.turn_of_run(run_id)?.and_then(|turn| turn.ran_ms(now));
+        if !ran.is_some_and(|ms| ms < watchdog::RESTART_TURN_MAX_MS) {
+            self.note_not_again(run_id, error, ran.is_some())?;
+            let words = text::failure_words(FailureClass::Transient, true, false, Some(text::NOT_AGAIN_LONG_TURN), error);
+            return self.fail_turn(project, agent, run_id, error, words);
+        }
+        self.restart(project, agent)
+    }
+
+    /// An action that may have left the computer, whose outcome nobody knows:
+    /// the agent waits for the owner's answer on its card, never starts again by itself.
+    pub(super) fn hold_for_open_action(&self, project: &Project, agent: &Agent, run_id: &str, error: &str) -> MissionsResult<bool> {
         let open_action = self
             .store
             .open_external_actions(&agent.workspace_id)?
@@ -306,22 +371,11 @@ impl Missions {
                 a.unread = true;
             };
             let words = text::failure_words(FailureClass::Transient, true, false, Some(text::NOT_AGAIN_ACTION_OPEN), error);
-            let _ = self.tell_shared_files(project, agent, run_id);
+            self.tell_shared_files(project, agent, run_id)?;
             self.report(project, &projected(agent, change), Some(run_id), Some(Code::AgentActionUnknown), Some(&words), true)?;
             self.store.update_agent(&agent.agent_id, None, move |a| Ok(change(a)))?;
-            return Ok(());
         }
-        // n10 A2b: the time the app was closed or the PC off is not turn time.
-        let short = self
-            .store
-            .turn_of_run(run_id)?
-            .and_then(|turn| turn.ran_ms(now))
-            .is_some_and(|ms| ms < watchdog::RESTART_TURN_MAX_MS);
-        if !short {
-            let words = text::failure_words(FailureClass::Transient, true, false, Some(text::NOT_AGAIN_LONG_TURN), error);
-            return self.fail_turn(project, agent, run_id, error, words);
-        }
-        self.restart(project, agent)
+        Ok(open_action)
     }
 
     /// n10 A2b: writes that the run's turn is alive, at most once a minute
@@ -344,13 +398,14 @@ impl Missions {
     /// The run ended in a failure the app does not start again: the agent is
     /// `failed` with the error, and the Coordinator hears `words` (K9.2).
     pub(super) fn fail_turn(&self, project: &Project, agent: &Agent, run_id: &str, error: &str, words: String) -> MissionsResult<()> {
+        self.note_not_again(run_id, error, false)?;
         let detail = error.to_owned();
         let change = move |a: &mut Agent| {
             a.state = AgentState::Failed;
             a.last_answer = Some(detail.clone());
             a.unread = true;
         };
-        let _ = self.tell_shared_files(project, agent, run_id);
+        self.tell_shared_files(project, agent, run_id)?;
         self.report(project, &projected(agent, change.clone()), Some(run_id), Some(Code::AgentFailed), Some(&words), true)?;
         self.store.update_agent(&agent.agent_id, None, move |a| Ok(change(a)))?;
         Ok(())
@@ -380,7 +435,7 @@ impl Missions {
     }
 
     /// The agent's turns that have not ended, other than its current run.
-    pub(super) fn open_turns_of(&self, workspace_id: &str, agent: &Agent) -> MissionsResult<Vec<String>> {
+    pub(crate) fn open_turns_of(&self, workspace_id: &str, agent: &Agent) -> MissionsResult<Vec<String>> {
         Ok(self
             .store
             .agent_turns(workspace_id, &agent.agent_id)?
@@ -388,6 +443,11 @@ impl Missions {
             .filter(|t| t.end.is_none() && agent.run_id.as_deref() != Some(t.run_id.as_str()))
             .map(|t| t.run_id)
             .collect())
+    }
+
+    /// The turns other than the agent's current run that may still work in its conversation.
+    pub(crate) fn other_runs_of(&self, agent: &Agent) -> MissionsResult<Vec<String>> {
+        Ok(self.open_turns_of(&agent.workspace_id, agent)?.into_iter().filter(|run| self.run_may_be_active(run)).collect())
     }
 
     /// Archive's reconcile: what still runs, by the runtime's answer now (not what was

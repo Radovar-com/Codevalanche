@@ -10,8 +10,9 @@
 //! - anything else (binary, past the bound, a symlink or directory side, a
 //!   current file that cannot be read) is named in `unrecoverablePaths`, so the
 //!   plan refuses rather than undoing part of the turn.
-//! `contentSha256` is the path's bytes on disk now (`absent` when gone): the
-//! post-state the Undo route checks before it restores anything.
+//! `contentSha256` is the path's bytes when the turn was sealed (`absent` when
+//! gone): the post-state the Undo route checks before it restores anything. An
+//! edit saved since then, while this is still being read, stays the person's.
 use codevalanche_fs_journal::turn::contents::{
     TurnChangeContents, TurnContents, TurnEntryKind, TurnEntrySide,
 };
@@ -28,8 +29,9 @@ fn portable(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
 }
 /// Every path a turn change names with the side that stood there before: a
-/// rename names its origin (which existed) and its target (which did not).
-fn before_sides(changes: &[TurnChangeContents]) -> Vec<(String, Option<usize>)> {
+/// rename names its origin (which existed) and its target (which did not). The
+/// last value is the change whose after side stands there, none for an origin.
+fn before_sides(changes: &[TurnChangeContents]) -> Vec<(String, Option<usize>, Option<usize>)> {
     let mut out = Vec::new();
     for (index, change) in changes.iter().enumerate() {
         let directory = |side: &Option<TurnEntrySide>| {
@@ -41,12 +43,13 @@ fn before_sides(changes: &[TurnChangeContents]) -> Vec<(String, Option<usize>)> 
         }
         match &change.change.from_path {
             Some(from) if change.change.kind == "renamed" => {
-                out.push((portable(from), change.before.as_ref().map(|_| index)));
-                out.push((portable(&change.change.path), None));
+                out.push((portable(from), change.before.as_ref().map(|_| index), None));
+                out.push((portable(&change.change.path), None, Some(index)));
             }
             _ => out.push((
                 portable(&change.change.path),
                 change.before.as_ref().map(|_| index),
+                Some(index),
             )),
         }
     }
@@ -80,7 +83,7 @@ pub fn undo_preimage(
     let mut files = Vec::new();
     let mut unrecoverable = Vec::new();
     let mut retained = 0usize;
-    for (path, before) in sides {
+    for (path, before, after) in sides {
         let previous = match before {
             None => Value::Null,
             Some(index)
@@ -109,14 +112,24 @@ pub fn undo_preimage(
                 continue;
             }
         };
-        let now = match current_hash(&workspace_root.join(&path)) {
+        let sealed = match after {
+            None => None,
+            Some(index) => reader.after(index).ok()?,
+        };
+        let hash = match sealed {
+            None => Ok("absent".to_owned()),
+            Some(TurnEntrySide { bytes: Some(bytes), .. }) => Ok(format!("{:x}", Sha256::digest(&bytes))),
+            // Past the read bound, or a link: only the disk can say it.
+            Some(_) => current_hash(&workspace_root.join(&path)),
+        };
+        let hash = match hash {
             Ok(hash) => hash,
             Err(_) => {
                 unrecoverable.push(path);
                 continue;
             }
         };
-        files.push(json!({"path": path, "previousContent": previous, "contentSha256": now}));
+        files.push(json!({"path": path, "previousContent": previous, "contentSha256": hash}));
     }
     if files.is_empty() && unrecoverable.is_empty() {
         return None;

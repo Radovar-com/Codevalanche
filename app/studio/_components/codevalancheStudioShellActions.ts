@@ -12,6 +12,7 @@ import {
   pickCodevalancheDesktopWorkspaceFolderFromGlobal,
   normalizeWorkspacePathForComparison,
 } from "@/lib/desktop/codevalancheDesktopModeClient"
+import { codevalancheWorkspaceNameFromFolder } from "../../../lib/codevalanche/workspace/workspaceFolderName.ts"
 import { DRAFT_WORKSPACE_CONVERSATION_ID } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import type { CodevalancheStudioShellProps } from "./codevalancheStudioShellProps"
@@ -135,11 +136,7 @@ export function createCodevalancheStudioShellActions(input: Input) {
         return
       }
 
-      const workspaceName = result.path
-        .split(/[\\/]+/)
-        .map((segment) => segment.trim())
-        .filter(Boolean)
-        .at(-1) || studioT("studio.onboarding.project.defaultWorkspaceName")
+      const workspaceName = codevalancheWorkspaceNameFromFolder(result.path) || studioT("studio.onboarding.project.defaultWorkspaceName")
 
       const response = await createCodevalancheStudioWorkspaceOnce({
         name: workspaceName,

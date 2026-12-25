@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import test, { after } from "node:test"
 import { chromium, type Browser } from "@playwright/test"
+import { exerciseQueueRecovery } from "../_helpers/agentMessageQueueRecovery.mts"
+import { exerciseMessageWindowTransition, windowContractEntry, windowContractStubs } from "../_helpers/agentMessageWindowTransition.mts"
 import { motionRegressionCss } from "../_helpers/codevalancheMotionRegression.mts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
@@ -25,7 +27,7 @@ const panelProbe = `const R=require('react');const Real=require('@/app/studio/_c
   } : p;
   return R.createElement('section',{'data-testid':'composer-'+p.conversationId,style:{display:'contents'}},R.createElement(Real,tracked))};`
 
-async function fixtureScript() {
+async function fixtureScript(wire?: string, extra = "") {
   return buildCodevalancheChromiumBundle({ sourceRevision: process.env.CODEVALANCHE_SEND_STABILITY_BASELINE, stubsBySpec: {
     "next/navigation": `exports.useRouter=()=>({push(href){
       window.__routePushes.push(href);
@@ -41,6 +43,7 @@ async function fixtureScript() {
     "lucide-react": CODEVALANCHE_ICON_STUB,
     "@/app/studio/_components/CodevalancheStudioChatPanel": panelProbe,
   }, stubsByModule: {
+    ...(wire ? windowContractStubs(wire) : {}),
     "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB + "\ntranslator.has=key=>key in COPY;",
     "app/studio/_components/CodevalancheStudioPromptTimeline": empty,
     "app/studio/_components/CodevalancheStudioComposerAnnotationChips": empty,
@@ -131,6 +134,29 @@ async function fixtureScript() {
       return new Response(new ReadableStream({start(stream) {
         const events = records => records.map(item => frame('agent_event',item)).join('');
         const releaseReceipt = () => stream.enqueue(encoder.encode(frame('send_receipt',receipt)+events(live)+frame('run_decisions',decisions)));
+        if (config.streamAcrossNavigation) {
+          // Reattachment reads exactly the journal that supplied the live SSE frames.
+          window.__sendPartialAnswer = text => {
+            const delta = record(4,'tool.stdout',{...tool,chunk:JSON.stringify({
+              format:'codevalanche.assistant_delta.v1',itemId:'in-progress',text,done:false,
+            })});
+            live.push(delta);
+            stream.enqueue(encoder.encode(events([delta])));
+          };
+          window.__cancelAfterReturn = () => {
+            const end = [record(5,'run.cancel.requested',{reason:'user'}),record(6,'run.cancelled',{reason:'user'})];
+            const journal = [...live,...end], state = replay(journal);
+            window.__boundSendFinished = {ok:true,runId,state,events:journal};
+            if (!window.__boundSendLetGo) {
+              stream.enqueue(encoder.encode(events(end)+frame('final_response',{
+                ...envelope,state,headSeq:journal.length,nativeTerminalOutcome:'cancelled',
+              })));
+              stream.close();
+            }
+            return {ok:true,requestId:'cancel-receipt',runId,stoppedRunId:runId,state,
+              queuePause:{attempted:true,paused:true,error:null}};
+          };
+        }
         if (config.steerAuthority) {
           // A steer joins a live turn after the assistant row, never in the pre-run history.
           window.__publishSteerMessage = () => {
@@ -173,12 +199,16 @@ async function fixtureScript() {
           stream.close();
         };
         window.__finishBoundSend = () => {
+          window.__boundSendFinished = {ok:true,runId,state:replay(finished),events:finished};
+          // Off screen, the window let this stream go: the end is read from the run's own events.
+          if (window.__boundSendLetGo) return;
           stream.enqueue(encoder.encode(events(finished.slice(live.length))+frame('final_response',{
             ...envelope,state:replay(finished),headSeq:finished.length,finalText:'Updated the sample.',
           })));
           stream.close();
         };
-      }}),{headers:{'content-type':'text/event-stream'}});
+        window.__boundSendReads = () => window.__boundSendFinished ?? {ok:true,runId,state:replay(live),events:live};
+      },cancel(){window.__boundSendLetGo=true}}),{headers:{'content-type':'text/event-stream'}});
     }
 
     let createdConversation, admittedReceipt, permissionWrites=0, boundSendCount=0;
@@ -281,6 +311,19 @@ async function fixtureScript() {
       if(config.retryAdmitted&&u.pathname==='/api/codevalanche-desktop/agent/admissions/receipt')return json({ok:true,status:'accepted',...admittedReceipt});
       if(config.boundSend&&u.pathname==='/api/codevalanche-desktop/agent/runs'&&method==='POST')
         return boundSend(body,config.inspectAdmissionOwnership?'run-c14-'+(++boundSendCount):undefined);
+      if (config.streamAcrossNavigation && window.__boundSendReads && u.pathname.includes('/agent/runs')) {
+        const {runId,events,state} = window.__boundSendReads();
+        const root = '/api/codevalanche-desktop/agent/runs';
+        if (method==='POST' && u.pathname===root+'/'+runId+'/cancel') return json(window.__cancelAfterReturn());
+        if (method==='GET' && u.pathname===root+'/'+runId+'/control')
+          return json({ok:true,runId,control:{status:window.__boundSendFinished?'cancelled':'running',headSeq:events.length}});
+        if (method==='GET' && u.pathname===root) {
+          const conversationId = u.searchParams.get('conversationId');
+          return json({ok:true,runs:conversationId && conversationId!=='coordinator'?[]:[
+            {runId,workspaceId:workspace.id,conversationId:'coordinator',status:state.status,lastSeq:events.length,lastTs:events.at(-1).ts},
+          ]});
+        }
+      }
       if((config.holdBoundReceipt||config.stopBeforeAdmittedRetry)&&u.pathname==='/api/codevalanche-desktop/agent/runs/run-bound-send/cancel'&&method==='POST')return json({
         ok:true,requestId:'cancel-receipt',runId:'run-bound-send',stoppedRunId:'run-bound-send',state:{status:'cancel_requested'},
       });
@@ -311,7 +354,7 @@ async function fixtureScript() {
         && method === 'GET' && u.searchParams.get('conversationId') === 'coordinator') {
         return json({ ok: true, snapshot: queuedSteerSnapshot });
       }
-      if((config.holdBoundReceipt||config.retryAdmitted)&&u.pathname==='/api/codevalanche/workspaces/workspace-fixture/prompt-queue'){
+      if((config.holdBoundReceipt||config.retryAdmitted||config.windowTransition)&&u.pathname==='/api/codevalanche/workspaces/workspace-fixture/prompt-queue'){
         const conversationId=body?.conversationId??u.searchParams.get('conversationId');
         if(body?.kind==='pause')pausedQueues.add(conversationId);
         const paused=pausedQueues.has(conversationId);
@@ -321,6 +364,7 @@ async function fixtureScript() {
       if(u.pathname==='/api/codevalanche-desktop/agent/runs'&&method==='POST')return json({ok:false,error:'fixture_stop_after_observed_admission'});
       if(u.pathname==='/api/codevalanche-desktop/agent/runs')return json({ok:true,runs:stage==='old'?[]:[{runId:'run-new',workspaceId:workspace.id,conversationId:'worker-a',status:stage==='finished'?'finished':'running_external_agent',lastSeq:stage==='finished'?6:4,lastTs:'2026-11-13T02:00:01Z'}]});
       if(u.pathname.endsWith('/harness-turn'))return json({ok:true,kept:false,running:false,runId:null});
+      if(config.holdBoundReceipt&&u.pathname.endsWith('/agent/runs/run-bound-send/events')){const read=window.__boundSendReads();return json({...read,requestId:'bound-events',events:read.events.filter(e=>e.seq>Number(u.searchParams.get('afterSeq')||0))})}
       if(u.pathname.includes('/agent/runs/run-new/events')&&!u.pathname.endsWith('/stream')){const events=journal();return json({ok:true,runId:'run-new',state:replay(events),events:events.filter(e=>e.seq>Number(u.searchParams.get('afterSeq')||0))})}
       if(u.pathname.endsWith('/agent/runs/run-new/control'))return json({ok:true,runId:'run-new',control:{status:stage==='finished'?'finished':'running',headSeq:stage==='finished'?6:4}});
       if(u.pathname.endsWith('/stream'))return new Response(new ReadableStream({start(){}}),{headers:{'Content-Type':'text/event-stream'}});
@@ -330,7 +374,10 @@ async function fixtureScript() {
     writeStoredAppModelPreference({modelId:models[0].id,reasoningEffort:null});
     const base={composerDraftStorageSubject:subject,workspaces:[workspace],selectedWorkspace:workspace,previewSession:null,workspaceModelPreference:null,selectedPath:null,intakeReport:null,agentLoopHistory:[],activityLedger:null,latestReviewCompare:null,latestReviewRunId:null,latestWorkspaceSnapshotId:null,setError:e=>window.__errors.push(e),onConversationRunStateChange:(id,state)=>window.__outcomes.push([id,state]),children:()=>null};
     function App(){const[target,setTarget]=React.useState(null),[owner,setOwner]=React.useState(subject),[revision,setRevision]=React.useState(0),[context,setContext]=React.useState({});window.__context=value=>setContext(value);window.__openWorker=(id='worker-a')=>setTarget(id);window.__changeOwner=()=>setOwner({tenantId:'tenant-other',userId:'owner-other'});window.__revision=()=>setRevision(n=>n+1);window.__advance=(next)=>{stage=next;taskRevision++;setRevision(n=>n+1)};window.__progress=()=>{taskRevision++;setRevision(n=>n+1)};React.useEffect(()=>{window.__ready=true},[]);const props={...base,composerDraftStorageSubject:owner,selectedWorkspace:{...workspace,updatedAt:'2026-11-13T00:00:0'+revision+'Z'}};const coordinator={workspaceId:workspace.id,conversationId:'coordinator',workspaceName:'Fixture',overview:{coordinatorConversationId:'coordinator',lifecycle:'active',threads:[],tasks:[{assignmentId:'agent-a',conversationId:'worker-a',taskRevision,assignmentRevision:taskRevision,state:stage==='running'?'working':'done',nativeWorking:stage==='running'}]},refresh(){},openThread(){},requestModelPicker(){},modelPickerOpened(){},onSettings(){},onOpenFile(){}};return <CodevalancheStudioCoordinatorContext.Provider value={{...coordinator,...context}}><div style={{display:"flex",alignItems:"flex-end",height:850,width:1200}}><AgentChatContainer {...props} conversationId="coordinator" conversation={report('coordinator')}/>{target?<section style={{position:'relative',display:'flex',flexDirection:'column',overflow:'hidden',minHeight:0,width:600,height:700}}><CodevalancheStudioProjectWorkerPanel {...props} target={{...owner,workspaceId:workspace.id,coordinatorConversationId:'coordinator',conversationId:target,title:target}} controls={null}/></section>:null}</div></CodevalancheStudioCoordinatorContext.Provider>}
-    createRoot(document.getElementById('root')).render(<TooltipProvider><App/>{config.queuedSteerDiscard ? <SonnerToastHost/> : null}</TooltipProvider>);
+    ${wire ? windowContractEntry : ""}
+    ${extra}
+    const content = <TooltipProvider><App/>{config.queuedSteerDiscard ? <SonnerToastHost/> : null}</TooltipProvider>;
+    createRoot(document.getElementById('root')).render(${wire ? "<StaticApplicationProviders fastBoot={false}>{content}</StaticApplicationProviders>" : "content"});
   ` })
 }
 
@@ -373,6 +420,16 @@ async function mount(t: Parameters<typeof openCodevalancheChromiumBundle>[0], co
   await page.addStyleTag({content:await motionRegressionCss()})
   return {page,errors}
 }
+
+test("a stale Studio window keeps the refused draft through a new engine generation without resubmitting", async t => {
+  browser ??= await chromium.launch({ headless: true })
+  await exerciseMessageWindowTransition(t, browser, fixtureScript)
+})
+
+test("a stale Studio window reports a queue outage after 409 and recovers without resending in the same window", async t => {
+  browser ??= await chromium.launch({ headless: true })
+  await exerciseQueueRecovery(t, browser, fixtureScript)
+})
 
 test("P03: an existing conversation's Send skips the worker guard and reaches the native POST", async t => {
   const { page, errors } = await mount(t, { traceSend: true })
@@ -822,7 +879,7 @@ test("C1.5: a late creation receipt leaves a reopened New task ready for its own
   await editorFor(page, "draft-new").fill(next)
   await page.evaluate(() => (window as any).__releaseCreation())
   await page.waitForFunction(() => (window as any).__draftSendOutcome !== undefined)
-  assert.equal(await page.evaluate(() => (window as any).__draftSendOutcome), "refused")
+  assert.equal(await page.evaluate(() => (window as any).__draftSendOutcome), "accepted", "the message was sent before the person left")
 
   assert.equal(await editorFor(page, "draft-new").inputValue(), next)
   await draft.locator("button[type=submit]").click()
@@ -837,10 +894,14 @@ test("C1.5: a late creation receipt leaves a reopened New task ready for its own
   }))
   assert.deepEqual(requests.map(({ url }: any) => url), [
     "/api/codevalanche/workspaces/workspace-fixture/conversations",
+    "/api/codevalanche-desktop/agent/runs",
     "/api/codevalanche/workspaces/workspace-fixture/conversations",
     "/api/codevalanche-desktop/agent/runs",
   ])
-  const [{ body: oldCreate }, { body: newCreate }, { body: send }] = requests
+  const [{ body: oldCreate }, { body: oldSend }, { body: newCreate }, { body: send }] = requests
+  assert.equal(oldSend.workspace.conversationId, "cwc_idem_fixture")
+  assert.equal(oldSend.acceptedPrompt, first)
+  assert.equal(oldSend.nativePermission.value, ":read-only")
   assert.equal(oldCreate.initialPrompt, first)
   assert.equal(newCreate.initialPrompt, next)
   assert.notEqual(newCreate.idempotencyKey, oldCreate.idempotencyKey)
@@ -874,13 +935,15 @@ test("C1.5: a reopened New task can Send while the creation it left is still wai
   await page.waitForFunction(() => (window as any).__creationReceipts.length === 2, undefined, { timeout: 8_000 })
 
   await page.evaluate(() => (window as any).__creationReceipts[0]())
-  await page.waitForFunction(() => (window as any).__draftSendOutcome === "refused")
+  await page.waitForFunction(() => (window as any).__draftSendOutcome === "accepted")
   await page.evaluate(() => (window as any).__creationReceipts[1]())
   await page.getByTestId("composer-cwc_fresh_fixture").waitFor()
   const requests = await page.evaluate(() => (window as any).__requests.filter(({ url, method }: any) =>
     method === "POST" && ["/api/codevalanche/workspaces/workspace-fixture/conversations", "/api/codevalanche-desktop/agent/runs"].includes(url)))
-  assert.equal(requests.length, 3)
-  const [{ body: oldCreate }, { body: newCreate }, { body: send }] = requests
+  assert.equal(requests.length, 4)
+  const [{ body: oldCreate }, { body: newCreate }, { body: oldSend }, { body: send }] = requests
+  assert.equal(oldSend.workspace.conversationId, "cwc_idem_fixture")
+  assert.equal(oldSend.acceptedPrompt, first)
   assert.equal(oldCreate.initialPrompt, first)
   assert.equal(newCreate.initialPrompt, next)
   assert.notEqual(newCreate.idempotencyKey, oldCreate.idempotencyKey)
@@ -900,7 +963,8 @@ test("C1.5: a refused creation reports only in the New task that still owns it",
   const current = "This is the New task still on screen."
   await draft.getByTestId("codevalanche-native-permission-picker").click()
   await page.locator('[role="menuitemradio"][data-permission-mode=":read-only"]').click()
-  await editor.fill("This New task is about to be left.")
+  const left = "This New task is about to be left."
+  await editor.fill(left)
   await draft.locator("button[type=submit]").click()
   await page.waitForFunction(() => (window as any).__creationReceipts?.length === 1)
 
@@ -921,7 +985,8 @@ test("C1.5: a refused creation reports only in the New task that still owns it",
   await alert.waitFor()
   await page.waitForFunction(() => (window as any).__draftSendSettlements.length === 2)
   assert.match(await alert.innerText(), /Could not create conversation \(403\)/u)
-  assert.equal(await editor.inputValue(), current)
+  // Neither message has a conversation: the current one is back in its box, never joined to the one that was left.
+  await page.waitForFunction(words => [...document.querySelectorAll("textarea")].some(box => box.value === words), current)
 
   await editor.press("Enter")
   await page.waitForFunction(() => (window as any).__creationReceipts.length === 3)
@@ -932,7 +997,7 @@ test("C1.5: a refused creation reports only in the New task that still owns it",
   assert.equal(requests.length, 4)
   const [{ body: oldCreate }, { body: activeCreate }, { body: retry }, { body: send }] = requests
   assert.notEqual(activeCreate.idempotencyKey, oldCreate.idempotencyKey)
-  assert.equal(retry.idempotencyKey, activeCreate.idempotencyKey)
+  assert.equal(retry.idempotencyKey, activeCreate.idempotencyKey, "the same words are the same message")
   assert.equal(retry.idempotencyKey, `studio-send:${send.admissionKey}`)
   assert.equal(send.workspace.conversationId, "cwc_fresh_fixture")
   assert.equal(send.acceptedPrompt, current)
@@ -982,7 +1047,7 @@ test("C1.5: a refused permission write leaves New task ready to retry the same d
 
 for (const retired of [false, true]) {
   const title = retired
-    ? "a retired New task cannot apply another draft's permission while a write is pending"
+    ? "a message whose New task was left keeps its own permission while a write is pending"
     : "a New task applies its own updated permission while a write is pending"
   test(`C1.9: ${title}`, async t => {
     const { page, errors } = await mount(t, {
@@ -1022,10 +1087,11 @@ for (const retired of [false, true]) {
       outcome: (window as any).__draftSendSettlements[0],
     }))
     assert.deepEqual(observed.writes, retired ? [":read-only"] : [":read-only", ":danger-full-access"])
-    assert.deepEqual(observed.sent, retired ? [] : [{ conversationId: "cwc_idem_fixture", nativePermission: {
-      contractId: "codex", value: ":danger-full-access", native: { permissions: ":danger-full-access" },
+    const mode = retired ? ":read-only" : ":danger-full-access"
+    assert.deepEqual(observed.sent, [{ conversationId: "cwc_idem_fixture", nativePermission: {
+      contractId: "codex", value: mode, native: { permissions: mode },
     } }])
-    assert.equal(observed.outcome, retired ? "refused" : "accepted")
+    assert.equal(observed.outcome, "accepted")
     if (retired) assert.equal(await editor.inputValue(), "Keep this other draft separate.")
     assert.deepEqual(errors, [])
   })
@@ -1251,6 +1317,190 @@ for (const outcome of ["discarded", "uncertain"] as const) {
     assert.deepEqual(posts, [{ url: "/api/codevalanche-desktop/agent/queued-steer", method: "POST",
       body: { action: "discard", workspaceId: "workspace-fixture", conversationId: "coordinator", rowId: "pqr_discard", runId: "run-old" } }])
     t.diagnostic(JSON.stringify({ outcome, post: posts[0], rowRemains: await target.isVisible(), transcriptEntries: before.transcript.length }))
+    assert.deepEqual(errors, [])
+  })
+}
+
+/**
+ * The engine's own answers while a run works: files and mode "now" on the steer
+ * route are refused before any receipt (http/runs/controls.rs, service.rs);
+ * words alone are accepted with one.
+ */
+async function mountWorkingRun(t: Parameters<typeof mount>[0], modelId = "codex:gpt-6.1-terra") {
+  const { page, errors } = await mount(t, { boundSend: true })
+  await page.evaluate(id => (window as any).__panels.coordinator.onSelectChatModelId(id), modelId)
+  await page.waitForFunction(id => (window as any).__panels.coordinator.selectedChatModelId === id, modelId)
+  await page.evaluate(() => {
+    const w = window as any, next = window.fetch
+    w.__engineLog = []; w.__engineRows = []
+    let sequence = 0, paused = false
+    window.fetch = (async (url: any, init: any = {}) => {
+      const u = new URL(String(url), location.href), method = init.method || "GET"
+      const body = typeof init.body === "string" ? JSON.parse(init.body) : null
+      if (u.pathname.endsWith("/prompt-queue")) {
+        if (body?.kind === "pause") { sequence++; paused = w.__engineRows.length > 0 }
+        if (body?.kind === "enqueue") {
+          const now = new Date().toISOString()
+          w.__engineLog.push("enqueue")
+          w.__engineRows = [...w.__engineRows, { rowId: "pqr_" + ++sequence, revision: 1, snapshotSha256: "a".repeat(64), actor: "owner-fixture",
+            createdAt: now, updatedAt: now, idempotencyKey: body.idempotencyKey, delivery: { state: "pending" }, payload: body.payload }]
+        }
+        return Response.json({ ok: true, snapshot: { workspaceId: "workspace-fixture", conversationId: body?.conversationId ?? u.searchParams.get("conversationId"),
+          queueGeneration: "pqg_fixture", sequence, rows: w.__engineRows, claims: [], steering: [], dispatchPaused: paused,
+          ...(paused ? { dispatchPauseReason: "stopped" } : {}), migration: null, capabilities: { liveInterjection: true } } })
+      }
+      if (u.pathname.endsWith("/cancel")) {
+        w.__engineLog.push("cancel")
+        const runId = u.pathname.split("/").at(-2)
+        return Response.json({ ok: true, requestId: "c", runId, stoppedRunId: runId, queuePause: { attempted: true, paused: true, error: null }, state: { runId, status: "cancelled" } })
+      }
+      if (u.pathname.endsWith("/steer") && method === "POST") {
+        w.__engineLog.push("steer")
+        const runId = u.pathname.split("/").at(-2)
+        if (body.materials?.length) return Response.json({ ok: false, runId, error: "steer_materials_unsupported" }, { status: 400 })
+        if (body.mode === "now") return Response.json({ ok: false, runId, error: "steer_now_unsupported" }, { status: 409 })
+        w.__engineSteered = [...(w.__engineSteered ?? []), body.message]
+        const sorted = (value: any): any => Array.isArray(value) ? value.map(sorted) : value && typeof value === "object"
+          ? Object.fromEntries(Object.keys(value).sort().map(key => [key, sorted(value[key])])) : value
+        const sha256 = async (value: any) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",
+          new TextEncoder().encode(JSON.stringify(sorted(value))))), byte => byte.toString(16).padStart(2, "0")).join("")
+        const run = w.__requests.find((request: any) => request.url === "/api/codevalanche-desktop/agent/runs" && request.method === "POST")
+        const scope = { tenantId: "tenant-fixture", userId: "owner-fixture", workspaceId: "workspace-fixture", conversationId: "coordinator", runId, intentId: body.messageId }
+        const now = new Date().toISOString()
+        return Response.json({ ok: true, runId, receipt: { format: "codevalanche.steer_receipt.v1", scope, key: await sha256(scope),
+          bodySha256: await sha256({ message: body.message, materials: [] }), message: body.message, materials: [],
+          attemptId: "11111111-1111-4111-8111-111111111111", phase: "accepted", createdAt: now, refusal: null, projection: "pending",
+          native: { harnessId: run.body.engine.modelChoice.harnessId, acceptedAt: now } } })
+      }
+      if (u.pathname.endsWith("/chat-attachments") && method === "POST") {
+        w.__engineLog.push("upload")
+        return Response.json({ ok: true, attachment: { id: "att-0", batchId: body.batchId, fileName: body.fileName, mimeType: body.mimeType, sizeBytes: 5, kind: "document" } })
+      }
+      return next(url, init)
+    }) as any
+  })
+  const editor = editorFor(page, "coordinator")
+  await editor.fill("First message.")
+  await editor.press("Enter")
+  await page.waitForFunction(() => (window as any).__panels.coordinator.desktopAgentProjection?.runId === "run-bound-send")
+  return { page, errors, editor }
+}
+
+test("switching away from a streaming answer and back keeps both drafts through Stop and another return", async t => {
+  const { page, errors } = await mount(t, { boundSend: true, holdBoundReceipt: true, streamAcrossNavigation: true })
+  const editor = editorFor(page, "coordinator")
+  const partial = "I am still reading the first change."
+  const prompt = "Review the first change."
+  const draftA = "Leave this follow-up unsent."
+  const draftB = "A private note in the other conversation."
+  const visit = async (id: string, expected: string) => {
+    await page.evaluate(id => (window as any).__navigatePrimary(id), id)
+    await page.waitForFunction(({ id, expected }) =>
+      document.querySelector<HTMLTextAreaElement>(`[data-testid="composer-${id}"] textarea[aria-haspopup=listbox]`)?.value === expected,
+    { id, expected }, { timeout: 8_000 })
+    if (id === "sibling") {
+      const sibling = page.getByTestId("composer-sibling")
+      assert.equal(await sibling.getByText(partial, { exact: true }).count(), 0)
+      assert.equal(await sibling.getByTestId("playlist-composer-stop").count(), 0)
+      assert.equal(await page.evaluate(() => (window as any).__panels.sibling.isRunningAgent), false)
+    }
+  }
+  const waitForLiveRun = () => page.waitForFunction(() => {
+    const panel = (window as any).__panels.coordinator
+    return panel.isRunningAgent && panel.desktopAgentProjection?.runId === "run-bound-send"
+  }, undefined, { timeout: 8_000 })
+  await editor.fill(prompt)
+  await editor.press("Enter")
+  await page.waitForFunction(() => Boolean((window as any).__releaseBoundReceipt))
+  await page.evaluate(() => (window as any).__releaseBoundReceipt())
+  await waitForLiveRun()
+  await editor.fill(draftA)
+  await editor.evaluate(input => (input as HTMLTextAreaElement).setSelectionRange(6, 10))
+  await page.evaluate(text => (window as any).__sendPartialAnswer(text), partial)
+  const answer = page.getByTestId("composer-coordinator").getByText(partial, { exact: true })
+  await answer.waitFor({ timeout: 8_000 })
+  assert.deepEqual(await editor.evaluate(input => {
+    const box = input as HTMLTextAreaElement
+    return [document.activeElement === box, box.selectionStart, box.selectionEnd, box.value]
+  }), [true, 6, 10, draftA])
+
+  await visit("sibling", "")
+  await editorFor(page, "sibling").fill(draftB)
+  await visit("coordinator", draftA)
+  await waitForLiveRun()
+  await answer.waitFor({ timeout: 8_000 })
+  assert.equal(await page.evaluate(() => (window as any).__requests.some((r: any) => r.url.endsWith("/cancel"))), false)
+  await editor.press("Escape")
+  await page.waitForFunction(() => {
+    const w = window as any
+    return w.__boundSendFinished?.state.status === "cancelled" && !w.__panels.coordinator.isRunningAgent
+  }, undefined, { timeout: 8_000 })
+  assert.equal(await editor.inputValue(), draftA)
+  await visit("sibling", draftB)
+  await visit("coordinator", draftA)
+  const observed = await page.evaluate(() => {
+    const w = window as any
+    const commands = w.__requests.filter((r: any) => r.method === "POST"
+      && (r.url.startsWith("/api/codevalanche-desktop/agent/") || r.body?.kind === "enqueue"))
+    return { mounts: w.__mounts, running: w.__panels.coordinator.isRunningAgent,
+      urls: commands.map((r: any) => r.url), sent: commands[0].body.acceptedPrompt,
+      conversation: commands[0].body.workspace.conversationId, reason: commands[1]?.body?.reason }
+  })
+  assert.deepEqual(observed, {
+    mounts: { coordinator: 1 }, running: false, sent: prompt, conversation: "coordinator", reason: "user",
+    urls: ["/api/codevalanche-desktop/agent/runs", "/api/codevalanche-desktop/agent/runs/run-bound-send/cancel"],
+  })
+  assert.deepEqual(errors, [])
+})
+
+test("Stop with words in the box stops the run at once and leaves the words there, unsent", async t => {
+  const { page, errors, editor } = await mountWorkingRun(t)
+  await editor.fill("Leave the old folder alone.")
+  await editor.press("Escape")
+  await page.waitForFunction(() => (window as any).__engineLog.length > 0)
+  assert.deepEqual(await page.evaluate(() => (window as any).__engineLog), ["cancel"], "one press stops the run; the words are neither steered nor queued")
+  // The cancel answer is applied before the box is read.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  assert.equal(await editor.inputValue(), "Leave the old folder alone.")
+  assert.deepEqual(await page.evaluate(() => (window as any).__engineLog), ["cancel"])
+  assert.deepEqual(errors, [])
+})
+
+test("a message with a file sent while the agent works waits in the queue, with its file", async t => {
+  const { page, errors, editor } = await mountWorkingRun(t)
+  const composer = page.getByTestId("composer-coordinator")
+  await composer.locator("input[type=file]").first().setInputFiles({ name: "example.txt", mimeType: "text/plain", buffer: Buffer.from("hello") })
+  await page.waitForFunction(() => (window as any).__panels.coordinator.pendingAttachments?.[0]?.status === "ready")
+  await editor.fill("Use this file.")
+  await editor.press("Enter")
+  await page.waitForFunction(() => (window as any).__engineLog.some((entry: string) => entry === "steer" || entry === "enqueue"))
+  assert.deepEqual(await page.evaluate(() => (window as any).__engineLog), ["upload", "enqueue"])
+  assert.deepEqual(await page.evaluate(() => (window as any).__engineRows.map(({ payload }: any) => [payload.body, payload.attachments.map((file: any) => file.id)])),
+    [["Use this file.", ["att-0"]]])
+  await composer.getByText("Use this file.").first().waitFor()
+  assert.equal(await editor.inputValue(), "")
+  assert.deepEqual(errors, [])
+})
+
+for (const [harnessId, modelId] of [["codex", "codex:gpt-6.1-terra"], ["claude-code", "claude:claude-sonnet-5-5"]] as const) {
+  test(`words alone still go into the running turn with Enter, and to the queue with Ctrl+Enter (${harnessId})`, async t => {
+    const { page, errors, editor } = await mountWorkingRun(t, modelId)
+    assert.equal(await page.evaluate(() => (window as any).__requests.find((request: any) =>
+      request.url === "/api/codevalanche-desktop/agent/runs" && request.method === "POST").body.engine.modelChoice.harnessId), harnessId)
+    await editor.fill("Also change the README.")
+    await editor.press("Enter")
+    await page.waitForFunction(() => (window as any).__engineLog.length > 0)
+    await page.waitForFunction(() => !(document.querySelector('[data-testid="composer-coordinator"]') as HTMLElement).innerText.includes("Sending"))
+    assert.deepEqual(await page.evaluate(() => (window as any).__engineLog), ["steer"])
+    assert.deepEqual(await page.evaluate(() => (window as any).__engineSteered), ["Also change the README."])
+    assert.equal(await editor.inputValue(), "")
+    assert.equal(await page.getByTestId("composer-coordinator").getByText("Not confirmed yet.").count(), 0)
+
+    await editor.fill("Then run the tests.")
+    await editor.press("Control+Enter")
+    await page.waitForFunction(() => (window as any).__engineLog.length > 1)
+    assert.deepEqual(await page.evaluate(() => (window as any).__engineLog), ["steer", "enqueue"])
+    assert.deepEqual(await page.evaluate(() => (window as any).__engineRows.map(({ payload }: any) => payload.body)), ["Then run the tests."])
     assert.deepEqual(errors, [])
   })
 }

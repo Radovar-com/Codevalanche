@@ -139,13 +139,12 @@ function PreferenceRead({ subject, admitted, ignoreRestoreHold, verifySessionFir
       })
       const value = await readStaticStudioRendererPreferences({ signal: controller.signal })
       if (!mayPublish()) return
-      try {
-        if (seedStaticStudioRendererPreferences(value, { tenantId, userId }, window.localStorage)) {
-          const persisted = readCodevalanchePersistedAppearanceState(window.localStorage)
-          updateCodevalancheAppearanceState(() => persisted)
-        }
-      } catch {
-        // Preference read failures use exactly the ordinary renderer defaults.
+      // Blocked storage resolves to none, and the renderer keeps exactly its ordinary defaults.
+      const storage = windowStorage()
+      const soleLocalIdentity = getCodevalancheSessionSnapshot().session?.soleLocalIdentity === true
+      if (storage && seedStaticStudioRendererPreferences(value, { tenantId, userId }, storage, soleLocalIdentity)) {
+        const persisted = readCodevalanchePersistedAppearanceState(storage)
+        updateCodevalancheAppearanceState(() => persisted)
       }
       onReady(true)
       releaseBoot()
@@ -181,4 +180,13 @@ function StaticRestoreUnavailable({ onContinueAsGuest }: { onContinueAsGuest: ()
       </Button>
     </div>
   </div>
+}
+
+/** The window's storage, or none when the browser refuses it. */
+function windowStorage(): Storage | null {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
 }

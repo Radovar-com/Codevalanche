@@ -415,6 +415,24 @@ fn n10_r9_05_a_new_program_that_does_not_start_is_replaced_by_the_kept_one() {
     assert_eq!(recover_interrupted_replacement(&other, &starts), Ok(false));
 }
 
+/// Codex was running when it was replaced, so its old file could not be removed
+/// then: the next update removes it, or every such update keeps one more copy.
+#[test]
+fn copies_kept_aside_by_earlier_updates_are_removed_once_the_program_starts() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = temp.path().join("codex.exe");
+    fs::write(&target, "0.47.0").unwrap();
+    for (tag, version) in [("abc", "0.45.0"), ("def", "0.46.0")] {
+        fs::write(aside_path(&target, tag), version).unwrap();
+    }
+    fs::write(temp.path().join("notes.txt"), "the person's").unwrap();
+    assert_eq!(recover_interrupted_replacement(&target, &probe), Ok(false));
+    let mut left = fs::read_dir(temp.path()).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect::<Vec<_>>();
+    left.sort();
+    assert_eq!(left, ["codex.exe", "notes.txt"]);
+    assert_eq!(fs::read_to_string(&target).unwrap(), "0.47.0");
+}
+
 #[cfg(unix)]
 #[test]
 fn a_link_is_not_an_installed_program() {

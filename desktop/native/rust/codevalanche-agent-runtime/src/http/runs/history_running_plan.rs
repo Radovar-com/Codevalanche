@@ -3,9 +3,9 @@
 use super::{bounded, iso, js_trim, projection_text, record, text};
 use serde_json::{json, Map, Value};
 
-const PLAN_KINDS: [&str; 12] = [
+const PLAN_KINDS: [&str; 13] = [
     "read", "edit", "write", "run", "check", "stop", "search", "fetch", "web_search", "tool",
-    "thinking", "compact",
+    "thinking", "compact", "guard",
 ];
 
 pub(super) struct Plan {
@@ -13,6 +13,20 @@ pub(super) struct Plan {
     pub(super) steps: Vec<(String, String, &'static str)>,
     pub(super) current: Option<String>,
     pub(super) activity: Value,
+    updated_at: String,
+    /// Since when `current` is the step the run says it is on.
+    pub(super) current_at: Option<String>,
+}
+
+impl Plan {
+    /// The run repeats its plan; a step that was already the current one keeps the time it was declared.
+    pub(super) fn after(mut self, before: Option<&Plan>) -> Plan {
+        self.current_at = self.current.is_some().then(|| match before {
+            Some(before) if before.current == self.current => before.current_at.clone(),
+            _ => None,
+        }.unwrap_or_else(|| self.updated_at.clone()));
+        self
+    }
 }
 
 /// `parseCodevalancheAgentPlanEnvelope`, with the presentation's redaction.
@@ -85,18 +99,25 @@ pub(super) fn plan_envelope(wire: &Value) -> Option<Plan> {
         steps,
         current,
         activity,
+        updated_at: text(&p["updatedAt"]).to_owned(),
+        current_at: None,
     })
 }
 
 /// `planStepsDone` / `planStepsTotal` right after `currentStepTitle`, only
-/// when the run published a plan with steps.
+/// when the run published a plan with steps; `currentStepAt` before them when
+/// a step is current.
 pub(super) fn with_progress(plan: Option<&Plan>, row: Value) -> Value {
     let Some(plan) = plan.filter(|p| !p.steps.is_empty()) else { return row };
     let Value::Object(fields) = row else { return row };
     let mut out = Map::new();
     for (key, value) in fields {
         let after = key == "currentStepTitle";
+        let named = after && value.is_string();
         out.insert(key, value);
+        if named {
+            out.insert("currentStepAt".into(), json!(plan.current_at));
+        }
         if after {
             out.insert("planStepsDone".into(), json!(plan.steps.iter().filter(|s| s.2 == "done").count()));
             out.insert("planStepsTotal".into(), json!(plan.steps.len()));

@@ -41,20 +41,10 @@ import { CodevalancheProfileActivityHeatmap } from "../../_components/Codevalanc
 import { ProviderOptionLabel } from "../../_components/ProviderIcon.tsx"
 import { CodevalancheProfileShareDialog } from "./CodevalancheProfileShareDialog.tsx"
 import {
-  acceptCodevalancheProfileAvatarImage,
-  beginCodevalancheProfileScopedEdit,
   buildCodevalancheProfileSettingsModel,
-  cancelCodevalancheProfileScopedEdit,
-  commitCodevalancheProfileScopedEdit,
-  createCodevalancheProfileScopedEditState,
   describeCodevalancheProfileProvider,
-  editCodevalancheProfileScopedDraft,
   formatCompactCount,
-  reportCodevalancheProfileAvatarError,
   resolveCodevalancheProfileAvatar,
-  restoreCodevalancheProfileScopedEditAfterFailedSave,
-  synchronizeCodevalancheProfileEditScope,
-  validateCodevalancheProfileAvatarFile,
   type CodevalancheProfileIdentity,
   type CodevalancheProfileProviderModel,
   type CodevalancheProfileProviderRow,
@@ -64,10 +54,23 @@ import {
   CODEVALANCHE_PROFILE_DISPLAY_NAME_MAX,
   CODEVALANCHE_PROFILE_HANDLE_MAX,
 } from "../../_components/codevalancheProfileSettingsModel.ts"
+import {
+  acceptCodevalancheProfileAvatarImage,
+  beginCodevalancheProfileAvatarRead,
+  beginCodevalancheProfileScopedEdit,
+  cancelCodevalancheProfileScopedEdit,
+  commitCodevalancheProfileScopedEdit,
+  createCodevalancheProfileScopedEditState,
+  editCodevalancheProfileScopedDraft,
+  removeCodevalancheProfileAvatarImage,
+  reportCodevalancheProfileAvatarError,
+  restoreCodevalancheProfileScopedEditAfterFailedSave,
+  synchronizeCodevalancheProfileEditScope,
+  validateCodevalancheProfileAvatarFile,
+} from "../../_components/codevalancheProfileEditModel.ts"
 import { CODEVALANCHE_PROFILE_AVATAR_TOKENS } from "../../_components/codevalancheProfileAvatarTokens.ts"
-import type {
-  CodevalancheProfileInsights,
-} from "@/lib/ai-usage/codevalancheProfileApi.ts"
+import type { CodevalancheProfileCoverage, CodevalancheProfileInsights } from "@/lib/ai-usage/codevalancheProfileApi.ts"
+import { codevalancheProfileModelLabel, describeCodevalancheProfileCoverage, isCodevalancheProfileModelUncounted } from "./codevalancheProfileCoverage"
 import { formatCodevalancheProfileShareDays } from "./codevalancheProfileShare"
 import type { CodevalancheProfileModelUsage } from "@/lib/ai-usage/codevalancheProfileStats.ts"
 import { useCodevalancheAppearance } from "@/lib/ui/codevalancheAppearanceRuntime.ts"
@@ -169,6 +172,11 @@ function CodevalancheProfileIdentityHeader(input: {
   const [editorState, setEditorState] = useState(() => createCodevalancheProfileScopedEditState(input.identity))
   const [shareOpen, setShareOpen] = useState(false)
   const avatarFileInputRef = useRef<HTMLInputElement | null>(null)
+  const avatarReadRef = useRef(0)
+  const identityRef = useRef(input.identity)
+  identityRef.current = input.identity
+  /** The last Save of each account; an older one's refusal has nothing left to restore. */
+  const lastSaveRef = useRef<Record<string, number>>({})
 
   // Re-seed only when the STORED identity really changed upstream. Without the
   // guard, a parent re-render mid-edit would throw away what the user is typing.
@@ -191,11 +199,14 @@ function CodevalancheProfileIdentityHeader(input: {
   function commit() {
     const beforeCommit = editorState
     const next = commitCodevalancheProfileScopedEdit(editorState)
+    const save = (lastSaveRef.current[beforeCommit.scopeKey] ?? 0) + 1
+    lastSaveRef.current[beforeCommit.scopeKey] = save
     setEditorState(next)
     const saved = input.onIdentityChange?.(next.editState.stored)
     if (saved && typeof saved.then === "function") {
       void saved.then((ok) => {
-        if (!ok) setEditorState((current) => restoreCodevalancheProfileScopedEditAfterFailedSave(beforeCommit, current))
+        if (ok || lastSaveRef.current[beforeCommit.scopeKey] !== save) return
+        setEditorState((current) => restoreCodevalancheProfileScopedEditAfterFailedSave(beforeCommit, current, identityRef.current))
       })
     }
   }
@@ -209,10 +220,8 @@ function CodevalancheProfileIdentityHeader(input: {
       setEditorState((current) => reportCodevalancheProfileAvatarError(current, validationError))
       return
     }
-    const readGuard = {
-      scopeKey: editorState.scopeKey,
-      fileInputRevision: editorState.fileInputRevision,
-    }
+    const readGuard = { scopeKey: editorState.scopeKey, avatarReadId: ++avatarReadRef.current }
+    setEditorState((current) => beginCodevalancheProfileAvatarRead(current, readGuard))
     const reader = new FileReader()
     reader.onload = () => {
       if (typeof reader.result !== "string") {
@@ -262,7 +271,7 @@ function CodevalancheProfileIdentityHeader(input: {
             <Input variant="bare" key={editorState.fileInputRevision} ref={avatarFileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={changeAvatarPhoto} />
             <Button type="button" size="sm" variant="secondary" onClick={() => avatarFileInputRef.current?.click()}>{settingsT("settings.profile.choosePhoto")}</Button>
             {avatar.imageUrl ? (
-              <Button type="button" size="sm" variant="ghost" onClick={() => setEditorState((current) => editCodevalancheProfileScopedDraft(current, { avatarImageDataUrl: "", avatarUsesInitials: true }))}>{settingsT("common.remove")}</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setEditorState((current) => removeCodevalancheProfileAvatarImage(current))}>{settingsT("common.remove")}</Button>
             ) : null}
           </div>
           {editorState.avatarError ? <CodevalancheProfileAvatarErrorNotice message={editorState.avatarError} /> : null}
@@ -470,6 +479,7 @@ export function CodevalancheProfileSettingsPanel(input: {
   onRetry: () => void
   models?: readonly CodevalancheProfileModelUsage[]
   insights?: CodevalancheProfileInsights
+  coverage?: CodevalancheProfileCoverage
 }) {
   const model = buildCodevalancheProfileSettingsModel(input.snapshot)
   const { state: appearanceState } = useCodevalancheAppearance()
@@ -532,6 +542,12 @@ export function CodevalancheProfileSettingsPanel(input: {
       )}
 
       <CodevalancheProfileDonorStatStrip snapshot={input.snapshot} insights={input.insights} />
+
+      {input.coverage ? (
+        <div className="flex flex-col gap-1 text-platform-caption text-[var(--cv-fg-muted)]" data-testid="codevalanche-profile-coverage">
+          {describeCodevalancheProfileCoverage(input.coverage).map((note) => <p key={note}>{note}</p>)}
+        </div>
+      ) : null}
 
       {/* Compatibility telemetry for the existing rendering contract. The
           donor-visible strip above owns layout and labels. */}
@@ -772,14 +788,14 @@ function CodevalancheProfileModelsSection(input: { onRetry: () => void; models?:
         <EmptyState message={settingsT("settings.profile.noModelActivityYet")} actionLabel={settingsT("common.refresh")} onAction={input.onRetry} />
       ) : (
         <ul className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-          {models.slice(0, 6).map((model) => (
+          {models.map((model) => (
             <li key={`${model.driverId}:${model.modelId}`} className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-3 text-platform-caption">
-                <ProviderOptionLabel provider={describeCodevalancheProfileProvider(model.driverId).driverId} label={model.modelId} className="min-w-0 truncate text-platform-caption font-normal" />
-                <span className="shrink-0 tabular-nums text-[var(--cv-fg-muted)]">{formatProfilePercent(model.percentOfTokens)}%</span>
+                <ProviderOptionLabel provider={describeCodevalancheProfileProvider(model.driverId).driverId} label={codevalancheProfileModelLabel(model)} className="min-w-0 truncate text-platform-caption font-normal" />
+                <span className="shrink-0 tabular-nums text-[var(--cv-fg-muted)]">{isCodevalancheProfileModelUncounted(model) ? "—" : `${formatProfilePercent(model.percentOfTokens)}%`}</span>
               </div>
               <div className="h-1 w-full overflow-hidden rounded-[var(--cv-radius-pill)] bg-[var(--cv-surface-raised)]">
-                <div className="h-full rounded-[var(--cv-radius-pill)] bg-[var(--cv-accent)]" style={{ width: `${Math.min(100, Math.max(2, model.percentOfTokens))}%` }} />
+                {isCodevalancheProfileModelUncounted(model) ? null : <div className="h-full rounded-[var(--cv-radius-pill)] bg-[var(--cv-accent)]" style={{ width: `${Math.min(100, Math.max(2, model.percentOfTokens))}%` }} />}
               </div>
             </li>
           ))}

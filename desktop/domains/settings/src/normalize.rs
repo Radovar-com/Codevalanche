@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use unicode_normalization::UnicodeNormalization;
 use crate::preference::{
     is_harness_default_model_id, is_harness_id, merge_stored_preference, normalize_connection_model_settings,
-    parse_nullable_preference, truthy,
+    parse_nullable_preference, truthy, git_instructions,
 };
 
 /// Default provider rows, in `createDefaultCodevalancheDesktopSettings` order,
@@ -55,13 +55,6 @@ fn trim_limit(v: &Value, n: usize) -> Text {
 }
 fn trimmed(v: &Value) -> Text {
     v.as_text().cloned().unwrap_or_default().trim_units()
-}
-fn git_instructions(v: &Value) -> Text {
-    v.as_text()
-        .cloned()
-        .unwrap_or_default()
-        .without_nuls()
-        .slice_units(0, 4000)
 }
 fn title_instructions(v: &Value) -> Text {
     let source = v.as_text().cloned().unwrap_or_default();
@@ -182,7 +175,7 @@ pub(crate) fn normalize_block(key: &str, r: &Value) -> Value {
             json!({"lastAddProjectDirectory":if absolute(p)&&js_len(p)<=4096{p}else{""}})
         }
         "localization" => {
-            json!({"uiLocale":pick(&r["uiLocale"],&["system","ar","de","en","es","fr","hi","id","it","ja","ko","pt-BR","ro","ru","tr","vi","zh-Hans","zh-Hant"],"system"),"timeFormat":pick(&r["timeFormat"],&["system","12-hour","24-hour"],"system")})
+            json!({"uiLocale":pick(&r["uiLocale"],&["system","ar","de","en","es","fr","hi","id","it","ja","ko","pt-BR","ro","ru","ta","tr","vi","zh-Hans","zh-Hant"],"system"),"timeFormat":pick(&r["timeFormat"],&["system","12-hour","24-hour"],"system")})
         }
         "power" => json!({"keepAwakeDuringActiveTasks":r["keepAwakeDuringActiveTasks"]==true}),
         "computerUse" => json!({"enabled":r["enabled"]==true}),
@@ -408,7 +401,11 @@ fn normalize_browser(r: &Value) -> Value {
     // Maintainer's rule (15 Nov 2026, "browserul fără aprobare"): an agent opens
     // a site with no approval, as in its CLI. Allow out of the box, and an
     // older file's Allow stays Allow; Ask and Block are the owner's choice.
-    let open = pick(&r["openWebsites"], &["ask", "allow", "block"], "allow");
+    // A value that is none of the three is a damaged choice, so it asks.
+    let open = match r.get("openWebsites") {
+        None if r.is_null() || r.is_object() => json!("allow"),
+        value => pick(value.unwrap_or(&Value::Null), &["ask", "allow", "block"], "ask"),
+    };
     json!({"webLinkDestination":pick(&r["webLinkDestination"],&["in_app","default_browser"],"in_app"),"localLinkDestination":pick(&r["localLinkDestination"],&["in_app","default_browser"],"in_app"),"showFullUrl":r["showFullUrl"]==true,"annotationScreenshots":pick(&r["annotationScreenshots"],&["always","ask","never"],"always"),"downloadDirectory":if absolute(&directory)&&directory.unit_len()<=1024&&!directory.contains('\0'){directory}else{Text::default()},"askWhereToSaveDownloads":r["askWhereToSaveDownloads"]==true,"openWebsites":open,"downloads":pick(&r["downloads"],&["ask","allow","block"],"block"),"siteOverrides":origins.into_values().collect::<Vec<_>>()})
 }
 fn normalize_companion(r: &Value) -> Value {
@@ -552,7 +549,7 @@ fn normalize_voice(r: &Value) -> Value {
         Some(n) if r["turnEndSilenceDefaultMigration"] != MIGRATION && n == 900. => 700,
         Some(n) => n.round().clamp(400., 3000.) as i64,
     };
-    let mut v = json!({"route":route,"cloudFallback":r["cloudFallback"]==true&&r["cloudFallbackChosen"]==true,"dictationLanguage":if ["auto","id","de","en","es","fr","it","pt","ro","tr","vi","ru","ar","hi","zh","ja","ko"].contains(&language){language}else{"auto"},"readRepliesAloud":r["readRepliesAloud"]!=false,"voiceURI":voice_uri,"speakingRate":rate,"stopWhenInterrupted":r["stopWhenInterrupted"]!=false,"turnEndSilenceMs":silence,"turnEndSilenceDefaultMigration":MIGRATION});
+    let mut v = json!({"route":route,"cloudFallback":r["cloudFallback"]==true&&r["cloudFallbackChosen"]==true,"dictationLanguage":if ["auto","id","de","en","es","fr","it","pt","ro","tr","vi","ru","ar","hi","ta","zh","ja","ko"].contains(&language){language}else{"auto"},"readRepliesAloud":r["readRepliesAloud"]!=false,"voiceURI":voice_uri,"speakingRate":rate,"stopWhenInterrupted":r["stopWhenInterrupted"]!=false,"turnEndSilenceMs":silence,"turnEndSilenceDefaultMigration":MIGRATION});
     // Off unless the person switched it themselves (24 Nov 2026): it was on
     // by default before, so a saved `true` without the mark is nobody's choice.
     if r["cloudFallbackChosen"] == true {

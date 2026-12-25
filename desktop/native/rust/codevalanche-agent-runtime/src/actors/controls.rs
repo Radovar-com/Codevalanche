@@ -86,8 +86,20 @@ struct Urgent {
     /// S4: this actor's Stop ends its turn's processes and keeps the retained
     /// CLI; only retirement (close, archive, delete, revocation) ends its Job.
     turn_scoped: AtomicBool,
+    /// 23 Dec 2026 (N10): this actor says when its CLI has ended a turn it was asked to stop.
+    confirms_stops: AtomicBool,
+    /// N10: a Stop reached an open turn and the CLI has not ended that turn yet.
+    stop_open: AtomicBool,
+    /// N10: the turn was reported and the Job is still held for what the agent left in it. Cleared
+    /// only once that Job is proven closed.
+    job_held: AtomicBool,
     /// S4: processes the last normally ended turn left running (`u32::MAX`: unknown).
     turn_left: std::sync::atomic::AtomicU32,
+    /// Background tasks of a parked CLI that it has not said have ended.
+    tasks_left: std::sync::atomic::AtomicUsize,
+    /// The permission mode the CLI said it started in, the one it said last, and
+    /// whether it ever said a change.
+    told_mode: Mutex<Option<(String, String, bool)>>,
     /// S4-A02: which run holds the actor, counted up at every hand-over to
     /// another run. Changed only under `snapshot`, where Stop is applied.
     generation: std::sync::atomic::AtomicU64,
@@ -107,6 +119,8 @@ struct HarnessPark {
 pub const HARNESS_TURN_EXPECT: std::time::Duration = std::time::Duration::from_millis(5_000);
 const HARNESS_TURN_NOTICES_MAX: usize = 16;
 const TASK_END_STATUSES: [&str; 4] = ["completed", "failed", "stopped", "killed"];
+/// See `ActorHandle::left_running`. It holds nothing of the actor open.
+pub type LeftRunning = Arc<dyn Fn() -> bool + Send + Sync>;
 #[derive(Clone)]
 pub struct ActorHandle {
     commands: mpsc::SyncSender<ControlEnvelope>,
@@ -139,7 +153,12 @@ pub fn control_channel(capacity: usize) -> (ActorHandle, ActorInbox) {
         snapshot: Mutex::new(StopState::new()),
         harness: Mutex::new(HarnessPark::default()),
         turn_scoped: AtomicBool::new(false),
+        confirms_stops: AtomicBool::new(false),
+        stop_open: AtomicBool::new(false),
+        job_held: AtomicBool::new(false),
         turn_left: std::sync::atomic::AtomicU32::new(u32::MAX),
+        tasks_left: std::sync::atomic::AtomicUsize::new(0),
+        told_mode: Mutex::new(None),
         generation: std::sync::atomic::AtomicU64::new(0),
     });
     (
@@ -181,6 +200,24 @@ impl ActorHandle {
     pub fn is_retained(&self) -> bool {
         self.urgent.retained.load(Ordering::Acquire)
     }
+    /// Whether the CLI's own word allows that it is in `taken` (the mode it took
+    /// live) or, without one, still in the mode it started in. Claude Code also
+    /// changes mode by itself: a plan approved, or "mode acceptEdits" allowed on a card.
+    pub fn may_be_in_mode(&self, taken: Option<&str>) -> bool {
+        let told = self.urgent.told_mode.lock().unwrap_or_else(|p| p.into_inner());
+        told.as_ref().is_none_or(|(started, now, _)| match taken {
+            // Claude Code answers to `manual` and reports it as `default`.
+            Some("manual") => now == "default",
+            Some(taken) => now == taken,
+            None => now == started,
+        })
+    }
+    /// The mode the CLI last said it is in, if it said one, and whether it says its
+    /// changes: what it said last is then the mode it is in.
+    pub(crate) fn told_mode(&self) -> Option<(String, bool)> {
+        let told = self.urgent.told_mode.lock().unwrap_or_else(|p| p.into_inner());
+        told.as_ref().map(|(_, now, changed)| (now.clone(), *changed))
+    }
     /// P13: the held CLI ended after a failed check; a next turn needs a new CLI.
     pub fn cli_ended(&self) -> bool {
         self.urgent.cli_ended.load(Ordering::Acquire)
@@ -202,14 +239,52 @@ impl ActorHandle {
             self.retire();
         }
     }
+    /// The next turn needs a CLI started another way: the idle one ends, and
+    /// what the agent started lives on. The actor then says `cli_ended`, or
+    /// closes when nothing is left.
+    pub(crate) fn end_idle_cli(&self) {
+        let _boundary = self.urgent.snapshot.lock().unwrap_or_else(|p| p.into_inner());
+        if !self.handed_over() {
+            self.urgent.end_cli.store(true, Ordering::Release);
+        }
+    }
     /// S4: a Stop of this actor ends only its turn's processes (the retained
     /// CLI and what started before the turn live on); `retire` ends the Job.
     pub fn stops_turn_only(&self) -> bool {
         self.urgent.turn_scoped.load(Ordering::Acquire)
     }
+    /// N10: the turn was told to stop and may still be working: its CLI has neither ended it nor
+    /// closed. The conversation is free for the owner's next words; the folder is not for another agent.
+    pub fn stop_unconfirmed(&self) -> bool {
+        self.urgent.stop_open.load(Ordering::Acquire) && self.is_alive()
+    }
+    pub(crate) fn retiring(&self) -> bool {
+        self.urgent.retire.load(Ordering::Acquire)
+    }
+    /// N10: see `Urgent::job_held`.
+    pub(crate) fn job_held(&self) -> bool {
+        self.urgent.job_held.load(Ordering::Acquire)
+    }
     /// S4: how many processes the last normally ended turn left running.
     pub fn turn_processes_left(&self) -> Option<u32> {
         Some(self.urgent.turn_left.load(Ordering::Acquire)).filter(|n| *n != u32::MAX)
+    }
+    /// Whether something the last turn left running can still write files,
+    /// asked at any later time. Not known is yes, except that Claude reports
+    /// its background commands and subagents itself: it is taken at its word
+    /// where the processes are not counted (Linux).
+    pub fn left_running(&self) -> LeftRunning {
+        let actor = self.urgent.clone();
+        Arc::new(move || {
+            let processes = || match actor.turn_left.load(Ordering::Acquire) {
+                u32::MAX => !matches!(*actor.identity.lock().unwrap_or_else(|p| p.into_inner()), Some(super::NativeIdentity::Claude { .. })),
+                left => left > 0,
+            };
+            actor.alive.load(Ordering::Acquire)
+                && (actor.cli_ended.load(Ordering::Acquire)
+                    || actor.tasks_left.load(Ordering::Acquire) > 0
+                    || processes())
+        })
     }
     /// Identity revocation, conversation retirement or host shutdown closes all descendants.
     pub fn retire(&self) {
@@ -326,6 +401,9 @@ impl ActorHandle {
         if !self.urgent.stop.load(Ordering::Acquire) {
             snapshot.trace = trace.map(super::stop_id::Trace::new);
         }
+        if self.urgent.confirms_stops.load(Ordering::Acquire) && !self.is_retained() {
+            self.urgent.stop_open.store(true, Ordering::Release);
+        }
         self.urgent.stop.store(true, Ordering::Release);
         StopSnapshot {
             answered_before_abort: answer,
@@ -427,6 +505,7 @@ impl ActorInbox {
         // A stopped turn can skip the count. Never reuse its predecessor's zero for eviction.
         self.set_turn_processes_left(None);
         self.urgent.stop.store(false, Ordering::Release);
+        self.urgent.stop_open.store(false, Ordering::Release);
         self.completed_answer.store(false, Ordering::Release);
         *snapshot = StopState::new();
     }
@@ -434,6 +513,7 @@ impl ActorInbox {
     /// `harness_turn` event when its `system/init` opens a turn of its own
     /// that a run can show.
     pub fn observe_parked_frame(&self, frame: &Value, parked: bool) -> Option<Value> {
+        self.observe_mode(frame);
         if !parked {
             return None;
         }
@@ -503,11 +583,37 @@ impl ActorInbox {
     pub(crate) fn set_turn_scoped(&self, scoped: bool) {
         self.urgent.turn_scoped.store(scoped, Ordering::Release);
     }
+    pub(crate) fn set_confirms_stops(&self) {
+        self.urgent.confirms_stops.store(true, Ordering::Release);
+    }
+    pub(crate) fn set_stop_open(&self, open: bool) {
+        self.urgent.stop_open.store(open, Ordering::Release);
+    }
+    pub(crate) fn set_job_held(&self, held: bool) {
+        self.urgent.job_held.store(held, Ordering::Release);
+    }
     pub(crate) fn set_turn_processes_left(&self, left: Option<u32>) {
         self.urgent.turn_left.store(left.unwrap_or(u32::MAX), Ordering::Release);
     }
+    pub(crate) fn set_tasks_left(&self, tasks: usize) {
+        self.urgent.tasks_left.store(tasks, Ordering::Release);
+    }
+    /// Claude Code's `init` and `status` frames carry the mode it is in.
+    pub fn observe_mode(&self, frame: &Value) {
+        let Some(mode) = frame["permissionMode"].as_str().filter(|_| frame["type"] == "system") else {
+            return;
+        };
+        let mut told = self.urgent.told_mode.lock().unwrap_or_else(|p| p.into_inner());
+        *told = Some(match told.take() {
+            Some((started, now, changed)) => (started, mode.to_owned(), changed || now != mode),
+            None => (mode.to_owned(), mode.to_owned(), false),
+        });
+    }
     pub fn set_retained(&self, retained: bool) {
         self.urgent.retained.store(retained, Ordering::Release);
+    }
+    pub(crate) fn cli_ended(&self) -> bool {
+        self.urgent.cli_ended.load(Ordering::Acquire)
     }
     pub(crate) fn end_cli_requested(&self) -> bool {
         self.urgent.end_cli.load(Ordering::Acquire)
@@ -581,6 +687,30 @@ impl Drop for ActorInbox {
     fn drop(&mut self) {
         self.closed();
     }
+}
+
+#[cfg(test)]
+#[test]
+fn what_a_kept_cli_left_running_is_asked_live_and_unknown_counts_as_running() {
+    let (handle, inbox) = control_channel(1);
+    let left = handle.left_running();
+    assert!(left(), "nobody counted yet");
+    inbox.set_turn_processes_left(Some(1));
+    assert!(left(), "a process is left");
+    inbox.set_turn_processes_left(Some(0));
+    assert!(!left());
+    inbox.set_tasks_left(1);
+    assert!(left(), "a background task is left");
+    inbox.set_tasks_left(0);
+    assert!(!left(), "the task's end is seen without another turn");
+    inbox.set_turn_processes_left(None);
+    assert!(left(), "a new turn is not counted yet");
+    inbox.set_identity(super::NativeIdentity::Claude { session_id: "session".into() });
+    assert!(!left(), "Claude reported no background task");
+    inbox.set_tasks_left(1);
+    assert!(left());
+    drop(inbox);
+    assert!(!left(), "the actor closed everything it held");
 }
 
 #[cfg(test)]

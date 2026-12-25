@@ -130,6 +130,11 @@ pub trait Ports: Send + Sync {
     fn restore_file(&self, _project: &Project, _run_id: &str, _path: &str, _folder: Option<&str>) -> MissionsResult<FileRestore> {
         Ok(FileRestore::NoSnapshot)
     }
+    /// The app holds every new run for now (Safe Reset is stopping them): a
+    /// start refused meanwhile says nothing about the agent, which keeps waiting.
+    fn starts_held(&self) -> bool {
+        false
+    }
     /// Starts a run; returns its id.
     fn start_run(&self, project: &Project, start: &RunStart) -> MissionsResult<String>;
     /// A3 0005: the project's open owner cards (failed or refused wakes)
@@ -162,6 +167,12 @@ pub trait Ports: Send + Sync {
     #[allow(clippy::result_unit_err)]
     fn observe_known(&self, run_id: &str) -> Result<Option<Observation>, ()> {
         Ok(self.observe(run_id))
+    }
+    /// N10 (23 Dec 2026): the work of this conversation goes to another agent: what its agent left
+    /// running (a background command, a kept CLI) ends, and only that. True only once that is
+    /// proven; asked again until it is. A host that keeps nothing after a turn has nothing to end.
+    fn close_conversation(&self, _project: &Project, _conversation_id: &str) -> bool {
+        true
     }
     /// Asked directly, now: whether the runtime has admitted or is running a
     /// turn in this conversation, even one Missions has not seen start yet
@@ -216,14 +227,24 @@ pub trait Ports: Send + Sync {
         Ok(vec![])
     }
     /// n10 F3b (K11.10): `docs/project-memory/<file>` as it is now; `None`
-    /// when absent or this host cannot read it.
-    fn memory_text(&self, _project: &Project, _file: &str) -> Option<String> {
-        None
+    /// when absent or this host has none. A file that is there and cannot be
+    /// read is an error: nobody takes the owner's rules for none.
+    fn memory_text(&self, _project: &Project, _file: &str) -> MissionsResult<Option<String>> {
+        Ok(None)
+    }
+    /// Whether `memory_text` reads this project's memory: then `None` is a file that is not there.
+    fn reads_memory(&self) -> bool {
+        false
+    }
+    /// The names of the project's memory files.
+    fn memory_files(&self, _project: &Project) -> Vec<String> {
+        vec![]
     }
     /// Round 3 J4: the owner's Instructions for the project (Project
-    /// settings > Memory > Instructions); `None` when this host has none.
-    fn owner_instructions(&self, _project: &Project) -> Option<String> {
-        None
+    /// settings > Memory > Instructions); `None` when this host has none, an
+    /// error when they cannot be read.
+    fn owner_instructions(&self, _project: &Project) -> MissionsResult<Option<String>> {
+        Ok(None)
     }
     /// n10 F3 (F3.3 `replaces`, F3.4): replaces a whole memory file (the
     /// rules without the one replaced, the current goal); its relative path.
@@ -260,8 +281,9 @@ pub trait Ports: Send + Sync {
     fn read_conversation(&self, _project: &Project, _conversation_id: &str, _limit: usize) -> MissionsResult<Vec<ChatRow>> {
         Ok(vec![])
     }
-    /// What a waiting agent asks the owner now, as `views::request_card` draws it.
-    fn pending_request(&self, _project: &Project, _agent: &Agent) -> Option<serde_json::Value> { None }
+    /// What a waiting agent asks the owner now, oldest first, as `views::request_cards` draws
+    /// it. `None`: it could not be read, which never means that nothing waits any more.
+    fn pending_requests(&self, _project: &Project, _agent: &Agent) -> Option<Vec<serde_json::Value>> { None }
     /// f26: passes the coordinator's answer (the runtime's answer shape) into the
     /// agent's open question `request_id`; `Err` is a sentence the model can act on.
     fn answer_question(&self, _project: &Project, _agent: &Agent, _request_id: &str, _answers: &serde_json::Value) -> Result<(), String> {
@@ -298,6 +320,11 @@ pub trait Ports: Send + Sync {
     fn project_folder(&self, _project: &Project) -> Option<String> {
         None
     }
+    /// The project's name as the owner knows it; a host that keeps no other gives its folder's.
+    fn project_name(&self, project: &Project) -> Option<String> {
+        let folder = self.project_folder(project)?;
+        folder.rsplit(['/', '\\']).find(|part| !part.is_empty()).map(str::to_owned)
+    }
     /// n10 D1.5 (native rule, 15 Nov 2026): the environment the host gives
     /// the agents' processes; the check command runs with exactly it (no
     /// more, no less). `None`: the app's own environment, inherited.
@@ -330,6 +357,9 @@ pub trait Ports: Send + Sync {
     fn step_now(&self, run_id: &str) -> Option<StepNow> {
         self.step_running_ms(run_id).map(|running_ms| StepNow { label: None, running_ms })
     }
+    /// N17: why this saved target can no longer run (`models::gone`); `None`
+    /// also when the offer cannot be read now.
+    fn target_gone(&self, _project: &Project, _target: &serde_json::Value) -> Option<String> { None }
     /// The run target of the model the coordinator named for an agent (`models::pick`).
     fn resolve_model(&self, _project: &Project, _model: &str, _effort: Option<&str>) -> MissionsResult<serde_json::Value> {
         Err(MissionsError::conflict("missions_model_unavailable", "This app cannot give an agent a model of its own."))

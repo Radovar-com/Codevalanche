@@ -1377,8 +1377,12 @@ fn notification_560_owner_retry_must_reconcile_the_original_run() {
     let card = &cards[0];
     assert!(card.event_ids.contains(&notification));
 
+    // The original waits for the owner's answer again: it is not over.
+    boundary.state.lock().unwrap().observations.insert(run.clone(), Observation {
+        phase: Phase::Waiting, answer: String::new(), error: None, seq: 5,
+    });
     let refusal = m.retry_owner_card(WS, card.id).unwrap_err();
-    assert_eq!(refusal.code, "wake_recovery_pending", "missing provider evidence must keep the original unresolved");
+    assert_eq!(refusal.code, "wake_recovery_pending", "an original that is not over stays unresolved");
     assert_eq!(m.store.open_owner_cards(WS).unwrap().len(), 1);
     assert_eq!(boundary.requests(Role::Coordinator).len(), 1);
     assert!(!queued(&m).contains(&notification));
@@ -1391,6 +1395,39 @@ fn notification_560_owner_retry_must_reconcile_the_original_run() {
     assert!(m.store.open_owner_cards(WS).unwrap().is_empty());
     assert!(m.store.delivered_by(&run).unwrap().iter().any(|item| item.id == notification));
     assert_eq!(m.wake_batch_of_run(WS, &run).unwrap().unwrap().state, WakeBatchState::Delivered);
+}
+
+/// 23 Dec 2026: a wake that failed after its model call left a card whose Try
+/// again was refused for good. The app still never sends it again by itself.
+#[test]
+fn the_owners_try_again_sends_the_updates_of_a_wake_that_ended_without_an_answer() {
+    for phase in [Phase::Failed, Phase::Interrupted] {
+        let dir = tempfile::tempdir().unwrap();
+        let (m, boundary) = setup(&dir);
+        let (_, ids) = two_events(&m, &boundary);
+        m.tick(WS).unwrap();
+        let run = boundary.state.lock().unwrap().wakes[0].clone();
+        let first = m.wake_batch_of_run(WS, &run).unwrap().unwrap();
+        boundary.state.lock().unwrap().possibly_dispatched.insert(run.clone());
+        boundary.state.lock().unwrap().observations.insert(run.clone(), Observation {
+            phase, answer: String::new(), error: None, seq: 4,
+        });
+        for _ in 0..5 {
+            boundary.advance(MIN);
+            m.tick(WS).unwrap();
+        }
+        assert_eq!(boundary.requests(Role::Coordinator).len(), 1, "{phase:?}: never sent again by itself");
+        let card = m.store.open_owner_cards(WS).unwrap().remove(0);
+
+        m.retry_owner_card(WS, card.id).unwrap();
+        m.tick(WS).unwrap();
+        assert!(m.store.open_owner_cards(WS).unwrap().is_empty());
+        assert_eq!(boundary.requests(Role::Coordinator).len(), 2, "{phase:?}: one new wake");
+        let run = boundary.state.lock().unwrap().wakes[1].clone();
+        let again = m.wake_batch_of_run(WS, &run).unwrap().unwrap();
+        assert_eq!((again.event_ids, again.family), (ids, first.family), "the same updates; what the first wake did is not done twice");
+        assert_eq!(m.retry_owner_card(WS, card.id).unwrap_err().code, "owner_card_resolved");
+    }
 }
 
 #[test]
@@ -1866,4 +1903,31 @@ fn n10_a3_0005_k6c_a_takeover_writes_to_the_record_it_took_over() {
     let titles: Vec<String> = m.store.agents(WS).unwrap().into_iter().map(|a| a.title).collect();
     assert_eq!(titles.iter().filter(|t| t.as_str() == "First").count(), 1, "{titles:?}");
     assert_eq!(titles.iter().filter(|t| t.as_str() == "Second").count(), 1, "{titles:?}");
+}
+
+/// The app closed in the middle of the owner's message; it was going to go on by itself.
+#[test]
+fn the_owners_cut_message_still_goes_on_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let (m, boundary) = setup(&dir);
+    let agent = one_agent(&m);
+    boundary.inner.set(&agent.run_id.clone().unwrap(), Phase::Finished, "The API is built.", 9);
+    boundary.inner.set("owner-run", Phase::Running, "", 2);
+    m.tick(WS).unwrap();
+    boundary.inner.set("owner-run", Phase::Finished, "ok", 3);
+    m.tick(WS).unwrap();
+    boundary.advance(MIN * 90);
+    m.on_coordinator_turn(CoordinatorTurn {
+        workspace_id: WS.into(), tenant_id: "test-tenant".into(), owner_id: "test-owner".into(),
+        coordinator_conversation_id: "cwc_test_owner".into(),
+        run_id: "owner-run-2".into(), model_id: None, words: "Build the login page.".into(), by_missions: false,
+    }).unwrap();
+    boundary.inner.set("owner-run-2", Phase::Running, "", 1);
+    m.tick(WS).unwrap();
+    boundary.state.lock().unwrap().possibly_dispatched.insert("owner-run-2".into());
+    boundary.inner.set("owner-run-2", Phase::Interrupted, "", 7);
+    let took: Vec<String> = m.store.delivered_by("owner-run-2").unwrap().into_iter().map(|i| i.body).collect();
+    let m = reopen(&dir, &boundary);
+    let resumes = m.may_resume_interrupted_after_restart(WS, "cwc_test_owner", "owner-run-2").unwrap();
+    assert!(resumes, "the owner's message is left cut; the turn had only taken {took:?}");
 }

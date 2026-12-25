@@ -545,7 +545,7 @@ impl PreviewService {
             }
         }
         let log = log_path(ctx, m, true)?;
-        codevalanche_fs_journal::atomic::write_scratch_file(&log, &[])?;
+        codevalanche_fs_atomic::atomic::write_scratch_file(&log, &[])?;
         let mut session = idle(ctx, m)?;
         session["status"] = json!("installing");
         session["startedAt"] = json!(ctx.now());

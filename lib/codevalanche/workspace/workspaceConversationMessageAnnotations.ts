@@ -22,6 +22,8 @@ import {
  *    `projects` is verified project-agent input. Only the server stamps either.
  *  - `promptBodyKind`: an explicit server-owned synthetic opening. Historical
  *    rows without this mark keep their words, even when they match a fallback.
+ *  - `queueRowId`: the queue row the prompt was before its run started. Only the
+ *    native server stamps it; a row written before it has none.
  */
 const CODEVALANCHE_CONVERSATION_MESSAGE_STEER_MARKS_MAX = 200
 const CODEVALANCHE_CONVERSATION_MESSAGE_STATUS_LABEL_MAX = 120
@@ -43,6 +45,7 @@ export const CodevalancheConversationEntryAnnotationFields = {
   steerSegmentLead: z.string().optional().catch(undefined),
   promptOrigin: z.enum(["harness_turn", "projects"]).optional().catch(undefined),
   promptBodyKind: z.literal("harness_turn_fallback").optional().catch(undefined),
+  queueRowId: z.string().min(1).max(160).optional().catch(undefined),
   projectsAttentionBlock: ProjectsAttentionMessageAnnotationSchema.optional().catch(undefined),
 }
 
@@ -113,6 +116,7 @@ type AnnotatedMessage = {
   steerSegmentLead?: string
   promptOrigin?: CodevalancheConversationPromptOrigin
   promptBodyKind?: "harness_turn_fallback"
+  queueRowId?: string
   projectsAttentionBlock?: ProjectsAttentionMessageAnnotation
 }
 
@@ -123,12 +127,14 @@ export function projectConversationMessageAnnotations(message: AnnotatedMessage)
   steerSegmentLead?: string
   promptOrigin?: CodevalancheConversationPromptOrigin
   promptBodyKind?: "harness_turn_fallback"
+  queueRowId?: string
   projectsAttentionBlock?: ProjectsAttentionMessageAnnotation
 } {
   return {
     ...(message.statusLabel ? { statusLabel: message.statusLabel } : {}),
     ...(message.promptOrigin ? { promptOrigin: message.promptOrigin } : {}),
     ...(message.promptBodyKind ? { promptBodyKind: message.promptBodyKind } : {}),
+    ...(message.queueRowId ? { queueRowId: message.queueRowId } : {}),
     ...(message.projectsAttentionBlock ? { projectsAttentionBlock: { ...message.projectsAttentionBlock } } : {}),
     ...(message.steerSegments?.length
       ? {

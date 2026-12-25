@@ -31,7 +31,7 @@ export function CodevalancheSidebarScrollingTitle({ text }: { readonly text: str
       const distance = line.scrollWidth - box.clientWidth
       if (distance <= 1) return
       line.style.width = "max-content"
-      const rtl = getComputedStyle(box).direction === "rtl"
+      const rtl = getComputedStyle(line).direction === "rtl"
       const direction = rtl ? 1 : -1
       box.style.maskImage = "linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent)"
       const travel = Math.max(1200, distance / 26 * 1000)
@@ -81,9 +81,10 @@ export function CodevalancheSidebarScrollingTitle({ text }: { readonly text: str
     }
   }, [text, reducedMotion])
 
+  // The title's own direction, so a cut takes its end, never its beginning; a short one stays on the interface's side.
   return (
     <span ref={viewport} data-sidebar-scrolling-title className="block min-w-0 flex-1 overflow-hidden">
-      <span ref={track} data-sidebar-title-track className="block truncate">{text}</span>
+      <span ref={track} data-sidebar-title-track dir="auto" className="block truncate [text-align:-webkit-match-parent]">{text}</span>
     </span>
   )
 }

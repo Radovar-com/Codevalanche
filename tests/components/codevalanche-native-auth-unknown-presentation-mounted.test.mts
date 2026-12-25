@@ -38,3 +38,22 @@ test('native authentication not observed remains distinct from an explicit signe
   assert.equal(await page.evaluate(()=>(window as unknown as {__nativeAuthUnchanged:boolean}).__nativeAuthUnchanged),true,'presentation never changes authentication evidence')
   assert.deepEqual(errors,[])
 })
+
+test('a local server reads connected while it answers and never asks for a sign-in',async t=>{
+  const {page,errors}=await mountMotionRegression(t,{stubsByModule:{
+    'lib/localization/codevalancheSettingsLocalization':`const copy=${JSON.stringify(CODEVALANCHE_SETTINGS_MESSAGES_EN)};exports.translateCodevalancheSettings=key=>copy[key]??key;exports.formatCodevalancheSettingsRelativeTime=()=>'';`,
+  },entry:`
+    import React from 'react';import {createRoot} from 'react-dom/client';
+    import {aiConnectionConfirmed,aiConnectionStatus} from '@/app/studio/settings/_components/aiConnectionsPresentation';
+    const axis=state=>({state,freshness:'unknown',reason:'owner_observation'});
+    const rows=['discovered','stale','not_loaded'].map(catalog=>({catalog,entry:{kind:'local',connectionId:'cvconn_11111111-1111-4111-8111-111111111111',driverId:'lmstudio',
+      stateVector:{mutationState:'idle',configuration:axis('saved'),install:axis('unknown'),auth:axis('unknown'),probe:axis('untested'),policy:axis('allowed'),
+        catalog:axis(catalog),role:axis('not_qualified'),credential:{saved:axis('saved'),loaded:axis('unknown')},observedAt:'2026-12-23T00:00:00.000Z'}}}));
+    createRoot(document.getElementById('root')).render(<main>{rows.map(({catalog,entry})=><output key={catalog} data-testid={catalog}>{aiConnectionStatus(entry)+' '+aiConnectionConfirmed(entry)}</output>)}</main>);
+    window.__ready=true;
+  `})
+  assert.equal(await page.getByTestId('discovered').innerText(),'Connected true')
+  assert.equal(await page.getByTestId('stale').innerText(),'Not connected false','the server stopped answering')
+  assert.equal(await page.getByTestId('not_loaded').innerText(),'Not connected false','it never answered')
+  assert.deepEqual(errors,[])
+})

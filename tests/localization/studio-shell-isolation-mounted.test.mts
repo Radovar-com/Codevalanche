@@ -85,6 +85,8 @@ test("P17: project navigation, Coordinator windows and header fail independently
     [ui+"CodevalancheStudioPaneConversationPicker"]:"exports.useCodevalancheStudioPanePickerRows=()=>({})",
     [ui+"useCodevalancheStudioProjectsAttention"]:"exports.useCodevalancheStudioProjectsAttention=()=>null",
     [ui+"useCodevalancheStudioProjectsViews"]:"exports.useCodevalancheStudioProjectsViews=()=>({snapshot:null,refresh(){}})",
+    [ui+"useCodevalancheStudioProjectDecisions"]:`exports.useCodevalancheStudioProjectDecisions=()=>{window.part("project-team")
+      return {waiting:[],waitingConversationIds:[],running:[],ownerApprovals:null,refreshOverview(){}}}`,
     [ui+"useCodevalancheStudioProjectsNotifications"]:"exports.useCodevalancheStudioProjectsNotifications=()=>{}",
     [ui+"project-settings/CodevalancheStudioProjectSettingsWindow"]:'exports.CodevalancheStudioProjectSettingsWindow=()=>window.part("project-settings")',
     [ui+"CodevalancheStudioAgentWindowCoordinator"]:"exports.CodevalancheStudioAgentWindowCoordinatorProvider=p=>p.children",
@@ -151,6 +153,20 @@ test("P17: project navigation, Coordinator windows and header fail independently
     await show("draft-new")
     assert.equal(await draft.evaluate(el=>el===document.activeElement),false)
     assert.deepEqual(errors,[])
+  })
+  await t.test("project-team: a project that cannot be summed up leaves the conversation and its draft", async child=>{
+    const {page,errors}=await openCodevalancheChromiumBundle(child,bundle,{browser})
+    child.after(()=>page.context().close())
+    page.setDefaultTimeout(5000)
+    const draft=page.locator("textarea")
+    await draft.fill("typing")
+    await page.evaluate(()=>(window as any).change({fault:"project-team"}))
+    await page.locator('[data-panel-error="project-team"]').waitFor()
+    assert.equal(await draft.inputValue(),"typing")
+    await page.evaluate(()=>(window as any).change({fault:""}))
+    await page.locator('[data-panel-error="project-team"]').getByRole("button").click()
+    await page.locator("[data-panel-error]").waitFor({state:"detached"})
+    assert.deepEqual(errors.filter(e=>!e.includes("synthetic project-team")),[])
   })
   for(const name of ["project-tabs","desktop-actions","new-project","chat-header","subscriptions","settings","project-settings"]) {
     await t.test(name, async child => {

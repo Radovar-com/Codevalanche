@@ -143,10 +143,12 @@ function FilesExample(input: { requestedPath: string | null; requestVersion: num
         newFilePath={newPath} newFileTemplate={newTemplate} newFileTitle={newTitle}
         onSelectPath={select} onChangeContent={setDraft}
         onSave={save}
-        onCreateFile={event => {
+        onCreateFile={async event => {
           event.preventDefault()
           const content = buildCodevalancheWorkspaceFileTemplate({ path: newPath, templateId: newTemplate, title: newTitle, workspaceName: "Codevalanche" })
-          if (add(newPath, content)) setNewTitle("")
+          if (!add(newPath, content)) return false
+          setNewTitle("")
+          return true
         }}
         onChangeFileSearch={setFilter} onChangeFileOperationTargetPath={setTarget} onChangeDeleteConfirmation={setDeleteText}
         onRunFileOperation={runFileOperation} onDeleteSelectedFile={deleteFile} onChangeNewFilePath={setNewPath}
@@ -284,7 +286,7 @@ function ArtifactsExample(input: { showInFiles(path: string): void; controls: Re
   return <CodevalancheStudioArtifactsView controls={input.controls} copyText={async value => { clipboard.current = value }} state={{
     workspaceId: WORKSPACE_ID, workspaceRoot: DEMO_ROOT, conversationId: CONVERSATION_ID, selected, documents: ARTIFACTS,
     file: file?.path === selected ? file : null, phase, error: false, canOpenExternally: false,
-    refresh: () => { setPhase("loading"); setReadAttempt(current => current + 1) }, select,
+    refresh: () => { setPhase("loading"); setReadAttempt(current => current + 1) }, showList: () => select(null),
     open: path => { setFile(null); setPhase("loading"); select(path); setReadAttempt(current => current + 1) },
     isUnseen: path => !seen.has(path),
     onShowInFiles: path => { if (path in DEMO_FILES) input.showInFiles(path) },

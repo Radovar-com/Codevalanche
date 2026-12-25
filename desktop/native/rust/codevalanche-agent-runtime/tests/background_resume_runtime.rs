@@ -214,3 +214,69 @@ fn the_tenant_pass_resumes_a_run_only_under_its_own_tenant() {
     // Inside the startup window the guarded pass visits nobody.
     assert!(rt.sweep_scheduler_tenants(&ctx.projects).is_empty());
 }
+
+/// F04-D7: the limit of a turn the owner started resets while the project is
+/// paused (or its agent stopped): it stays parked, and goes on after that.
+#[test]
+fn f04_a_reset_during_the_owners_pause_resumes_the_run_only_after_it() {
+    let (_temp, rt, ctx, run, ready, acquired) = parked();
+    let state = rt.state(&ctx, &run).unwrap().try_value().unwrap();
+    let place = (state["workspace"]["id"].as_str().unwrap().to_owned(), state["workspace"]["conversationId"].as_str().unwrap().to_owned());
+    let paused = Arc::new(AtomicBool::new(true));
+    let hold = paused.clone();
+    rt.set_automatic_hold(Box::new(move |workspace, conversation| Some(hold.load(Ordering::SeqCst) && (workspace, conversation) == (place.0.as_str(), place.1.as_str()))));
+    ready.store(true, Ordering::SeqCst);
+    let before = acquired.load(Ordering::SeqCst);
+    let events = rt.store.read_run(&run).unwrap();
+    for _ in 0..2 {
+        let report = rt.sweep_resumable_runs(&ctx).to_json();
+        assert_eq!((&report["skippedHeld"], &report["attempts"]), (&json!(1), &json!([])), "{report}");
+    }
+    // Opening the chat asks for the resume of the run itself.
+    rt.execute(&ctx, &run).unwrap();
+    let status = rt.execution_status(&ctx, &run).unwrap();
+    assert_eq!((status.running, status.quota_pause.unwrap()["status"].clone()), (false, json!("paused_quota")));
+    assert_eq!(acquired.load(Ordering::SeqCst), before);
+    assert_eq!(rt.store.read_run(&run).unwrap(), events, "the checkpoint is untouched");
+
+    paused.store(false, Ordering::SeqCst);
+    let report = rt.sweep_resumable_runs(&ctx).to_json();
+    assert_eq!(report["attempts"][0]["pending"], true, "{report}");
+    wait_settled(&rt, &ctx, &run);
+    assert_eq!(rt.state(&ctx, &run).unwrap().try_value().unwrap()["status"], "finished");
+}
+
+/// The limit of an automation's run resets while another automation works in the same
+/// folder: the run stays parked until that one ends, and then works alone too.
+#[test]
+fn a_reset_while_another_automation_works_in_the_folder_resumes_the_run_only_after_it() {
+    use codevalanche_agent_runtime::runtime::answer_turn::{AnswerTurn, AnswerTurns};
+    struct Folder(Arc<AtomicBool>, Arc<Mutex<Vec<(String, bool)>>>);
+    impl AnswerTurns for Folder {
+        fn arrives(&self, _: &str, _: &str, _: &Value) -> AnswerTurn {
+            if self.0.load(Ordering::SeqCst) { AnswerTurn::Waits } else { AnswerTurn::Goes }
+        }
+        fn done(&self, run_id: &str, _: &str, works: bool) {
+            self.1.lock().unwrap().push((run_id.to_owned(), works));
+        }
+        fn keeps(&self, _: &str) -> bool {
+            false
+        }
+    }
+    let (_temp, rt, ctx, run, ready, acquired) = parked();
+    let (busy, told) = (Arc::new(AtomicBool::new(true)), Arc::new(Mutex::new(vec![])));
+    rt.set_answer_turns(Box::new(Folder(busy.clone(), told.clone())));
+    ready.store(true, Ordering::SeqCst);
+    let before = acquired.load(Ordering::SeqCst);
+    let report = rt.sweep_resumable_runs(&ctx).to_json();
+    assert_eq!((&report["skippedHeld"], &report["attempts"]), (&json!(1), &json!([])), "{report}");
+    assert_eq!(acquired.load(Ordering::SeqCst), before);
+    assert_eq!(std::mem::take(&mut *told.lock().unwrap()), [(run.clone(), false)], "it holds back nobody meanwhile");
+
+    busy.store(false, Ordering::SeqCst);
+    let report = rt.sweep_resumable_runs(&ctx).to_json();
+    assert_eq!(report["attempts"][0]["pending"], true, "{report}");
+    wait_settled(&rt, &ctx, &run);
+    assert_eq!(rt.state(&ctx, &run).unwrap().try_value().unwrap()["status"], "finished");
+    assert_eq!(*told.lock().unwrap(), [(run, true)]);
+}

@@ -14,7 +14,7 @@ ryu-js = ["dep:ryu-js"]
 codevalanche-native-protocol = { path = "../codevalanche-native-protocol" }
 codevalanche-harness-registry = { path = "../codevalanche-harness-registry" }
 codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 serde_json = { workspace = true }
 ryu-js = { workspace = true, optional = true }
 

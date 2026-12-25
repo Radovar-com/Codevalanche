@@ -82,7 +82,7 @@ fn check_restored(
     codevalanche_projects::registry::check_restored_attachments(ctx, root, wid, rows, || {
         super::attachments_expiry::queue_attachment_references(root).map(|ids| ids.into_iter().collect())
     })
-    .map_err(|_| AttachmentError::new(404, "attachment_not_found", "Chat attachment was not found."))
+    .map_err(|_| AttachmentError::new(404, "attachment_not_found", super::service::ATTACHMENT_NOT_FOUND))
 }
 
 /// Phone asset reading from a canonical FN1 metadata root. It never follows a
@@ -224,7 +224,8 @@ pub fn capture_snapshot(
         let value = scope.get(key).ok_or_else(|| {
             AttachmentError::new(400, "attachment_scope_invalid", "attachment_scope_invalid")
         })?;
-        if key == "harnessConnectionId" && value.is_null() {
+        // No model is what "Automatic" says; it is bound as that, never as any model.
+        if matches!(key, "harnessConnectionId" | "modelId") && value.is_null() {
             captured_scope.insert(key.into(), Value::Null);
             continue;
         }

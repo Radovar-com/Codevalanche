@@ -36,8 +36,10 @@ struct Agent {
     admissions: Mutex<std::collections::HashSet<String>>,
     proof_unavailable: Mutex<bool>,
     start_unavailable: Mutex<bool>,
+    held: Mutex<bool>,
 }
 impl AgentExecution for Agent {
+    fn routines_held(&self, _: &Workspace) -> bool { *self.held.lock().unwrap() }
     fn pending_admission(&self, _: &AdmittedContext, _: &Workspace, lease: &DeliveryLeaseV1) -> Result<Option<String>> {
         if *self.proof_unavailable.lock().unwrap() { return Err(DomainError::new(503,"synthetic_native_custody_unavailable")); }
         // Native absence stays true when the coordinator becomes idle, until
@@ -2633,3 +2635,87 @@ fn a39_partial_stop_rejects_cancel_after_terminal_history_is_committed() {
 
 #[path = "runtime/interruption.rs"]
 mod interruption;
+#[path = "runtime/schedule_edits.rs"]
+mod schedule_edits;
+
+// F04: a project on pause starts none of its scheduled tasks; the slots that
+// passed are one run after it, and the delivery all projects share stays free.
+#[test]
+fn a_paused_projects_task_waits_and_runs_once_after_the_pause() {
+    let (p, domain, agent, _beat, context, workspace) = fixture();
+    let mut draft = body(&workspace);
+    draft["enabled"] = json!(true);
+    draft["harnessId"] = json!("codex");
+    draft["nativePermission"] = json!({"contractId":"codex","value":":danger-full-access","native":{"permissions":":danger-full-access"}});
+    draft["trigger"] = json!({"type":"schedule","preset":"hourly","time":"00:00"});
+    domain.create_mission_routine(&workspace, "held-by-pause", &draft, NOW).unwrap();
+    domain.tick(&context, NOW).unwrap();
+    const HOUR: i64 = 60 * 60 * 1_000;
+    *agent.held.lock().unwrap() = true;
+    for hour in 1..5 {
+        let beat = domain.tick(&context, NOW + hour * HOUR).unwrap();
+        assert_eq!((beat["runningCount"].as_u64(), beat["automationErrors"].as_array().map(Vec::len)), (Some(0), Some(0)), "{beat}");
+    }
+    assert!(agent.starts.lock().unwrap().is_empty(), "nothing starts during the pause");
+    *agent.held.lock().unwrap() = false;
+    *agent.running.lock().unwrap() = true;
+    for beat in 0..3 {
+        domain.tick(&context, NOW + 5 * HOUR + beat * 1_000).unwrap();
+    }
+    assert_eq!(agent.starts.lock().unwrap().len(), 1, "four missed slots are one run");
+    drop(domain);
+    std::fs::remove_dir_all(p).unwrap();
+}
+
+// A task already claimed and not yet admitted when the pause began is let go,
+// so the other projects' tasks do not wait for the pause to end.
+#[test]
+fn an_automatic_retry_not_yet_admitted_is_let_go_by_the_pause_too() {
+    let (p, d, a, _, c, w) = fixture();
+    let mut draft = body(&w);
+    draft["enabled"] = json!(true);
+    draft["harnessId"] = json!("codex");
+    draft["nativePermission"] = json!({"contractId":"codex","value":":danger-full-access","native":{"permissions":":danger-full-access"}});
+    draft["trigger"] = json!({"type":"schedule","preset":"hourly","time":"00:00"});
+    draft["retryPolicy"] = json!({"strategy":"fixed","maxAttempts":2,"baseDelayMs":1000});
+    d.create_mission_routine(&w, "failed-then-paused", &draft, NOW).unwrap();
+    d.tick(&c, NOW).unwrap();
+    const HOUR: i64 = 60 * 60 * 1_000;
+    let due = NOW + HOUR;
+    d.tick(&c, due).unwrap();
+    let first = a.starts.lock().unwrap()[0].clone();
+    terminal(&a, &first, CompletionOutcomeV1::Failed);
+    d.poll(&c, due + 2).unwrap();
+    *a.pending.lock().unwrap() = true;
+    d.tick(&c, due + 1_003).unwrap();
+    let before = a.starts.lock().unwrap().len();
+    assert_eq!(before, 2, "claimed, and not admitted yet");
+    *a.held.lock().unwrap() = true;
+    let beat = d.tick(&c, due + 6_003).unwrap();
+    assert_eq!((beat["runningCount"].as_u64(), a.starts.lock().unwrap().len()), (Some(0), before), "{beat}");
+    drop(d);
+    std::fs::remove_dir_all(p).unwrap();
+}
+
+#[test]
+fn a_claimed_task_not_yet_admitted_is_let_go_by_the_pause() {
+    let (p, domain, agent, _beat, context, workspace) = fixture();
+    let mut draft = body(&workspace);
+    draft["enabled"] = json!(true);
+    draft["harnessId"] = json!("codex");
+    draft["nativePermission"] = json!({"contractId":"codex","value":":danger-full-access","native":{"permissions":":danger-full-access"}});
+    draft["trigger"] = json!({"type":"schedule","preset":"hourly","time":"00:00"});
+    domain.create_mission_routine(&workspace, "claimed-then-paused", &draft, NOW).unwrap();
+    domain.tick(&context, NOW).unwrap();
+    const HOUR: i64 = 60 * 60 * 1_000;
+    *agent.pending.lock().unwrap() = true;
+    domain.tick(&context, NOW + HOUR).unwrap();
+    let before = agent.starts.lock().unwrap().len();
+    assert_eq!(before, 1, "claimed, and the coordinator was busy");
+    *agent.held.lock().unwrap() = true;
+    let beat = domain.tick(&context, NOW + HOUR + 5_000).unwrap();
+    assert_eq!(beat["runningCount"].as_u64(), Some(0), "{beat}");
+    assert_eq!(agent.starts.lock().unwrap().len(), before);
+    drop(domain);
+    std::fs::remove_dir_all(p).unwrap();
+}

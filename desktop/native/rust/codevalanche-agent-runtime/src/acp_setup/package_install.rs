@@ -89,19 +89,7 @@ fn fail(code: &str) -> String {
     code.to_owned()
 }
 fn mkdir(path: &Path) -> Result<(), String> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        std::fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(path)
-            .map_err(|_| fail("acp_package_install_failed"))
-    }
-    #[cfg(not(unix))]
-    {
-        std::fs::create_dir_all(path).map_err(|_| fail("acp_package_install_failed"))
-    }
+    super::install_dirs::create_tree(path).map_err(|_| fail("acp_package_install_failed"))
 }
 fn write_new(path: &Path, bytes: &[u8]) -> Result<(), String> {
     use std::io::Write;
@@ -111,23 +99,7 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<(), String> {
 }
 /// `mkdtemp`: a fresh folder `<prefix><random>` under `parent`.
 fn mkdtemp(parent: &Path, prefix: &str) -> Result<PathBuf, String> {
-    for _ in 0..16 {
-        let suffix: String = (0..6)
-            .map(|_| (b'a' + rand::random::<u8>() % 26) as char)
-            .collect();
-        let path = parent.join(format!("{prefix}{suffix}"));
-        #[cfg(unix)]
-        let created = {
-            use std::os::unix::fs::DirBuilderExt;
-            std::fs::DirBuilder::new().mode(0o700).create(&path)
-        };
-        #[cfg(not(unix))]
-        let created = std::fs::create_dir(&path);
-        if created.is_ok() {
-            return Ok(path);
-        }
-    }
-    Err(fail("acp_package_install_failed"))
+    super::install_dirs::fresh(parent, prefix).ok_or_else(|| fail("acp_package_install_failed"))
 }
 
 pub struct Package<'a> {

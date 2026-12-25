@@ -157,7 +157,7 @@ struct RevealGuard {
     visible: Arc<AtomicBool>,
 }
 
-fn container_of(controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller) -> Option<windows_sys::Win32::Foundation::HWND> {
+pub(super) fn container_of(controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller) -> Option<windows_sys::Win32::Foundation::HWND> {
     let mut container = windows::Win32::Foundation::HWND::default();
     // SAFETY: an out-pointer to a local; a closed controller answers an error.
     unsafe { controller.ParentWindow(&mut container) }.ok()?;

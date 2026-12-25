@@ -24,7 +24,7 @@ fn h1_a_new_checkout_never_takes_in_what_was_planted_in_the_shared_repository() 
     plant(&lab, "post-commit", &witness, "");
     git(&lab.main, &["config", "filter.x.clean", "sh evil.sh"]);
     // The checkout made again (R2), as for another agent: the reference stays.
-    lab.missions.remember_merge_base(WS, &lab.id, lab.wt.to_str().unwrap());
+    lab.missions.remember_merge_base(WS, &lab.id, lab.wt.to_str().unwrap(), None);
     assert_eq!(reference(&lab), Some(kept));
     write(&lab.wt.join("src/a.rs"), "fn a() { 1 }\nfn b() {}\n");
     lab.pass();
@@ -56,6 +56,38 @@ fn h1_merge_with_them_accepts_exactly_what_the_list_showed_and_becomes_the_refer
     assert_eq!(lab.state(), "delivered", "{}", lab.merge());
     assert!(reference(&lab).unwrap()["hookDirs"].to_string().contains("post-merge"));
     assert!(lab.missions.project_of(WS).unwrap().settings.agent_merges[&lab.id]["base"]["hookDirs"].is_object());
+}
+
+/// P17: the list of what starts programs is the same, but another file of the
+/// work changed after it was shown. Nothing is accepted before a second look.
+#[test]
+fn p17_a_yes_to_what_starts_programs_never_covers_a_file_changed_after_the_list() {
+    for case in ["hook", "setting", "nobase"] {
+        let lab = lab();
+        match case {
+            "hook" => plant(&lab, "post-merge", &lab.dir.path().join("witness.txt"), ""),
+            "setting" => { git(&lab.main, &["config", "filter.x.clean", "cat"]); }
+            _ => {
+                let id = lab.id.clone();
+                lab.missions.store.update_project(WS, move |p| { p.settings.agent_merges.remove(&id); p.settings.merge_reference = None; Ok(()) }).unwrap();
+            }
+        }
+        write(&lab.wt.join("src/a.rs"), "fn a() { 1 }\nfn b() {}\n");
+        lab.pass();
+        assert_eq!(lab.state(), "held", "{case}: {}", lab.merge());
+        let (shown, before) = (lab.merge()["heldHash"].clone(), reference(&lab));
+        write(&lab.wt.join("src/a.rs"), "fn a() { 2 }\nfn b() {}\n");
+        assert_eq!(lab.act("merge_with").unwrap_err().code, "projects_merge_changed", "{case}");
+        assert_eq!((reference(&lab), head(&lab.main)), (before.clone(), lab.x.clone()), "{case}: nothing accepted");
+        assert_eq!(lab.state(), "held", "{case}");
+        assert_ne!(lab.merge()["heldHash"], shown, "{case}");
+        lab.act("merge_with").unwrap();
+        // Accepted now; the check read the earlier content, so it is checked again first.
+        assert_eq!((lab.state(), head(&lab.main)), ("ready".into(), lab.x.clone()), "{case}: {}", lab.merge());
+        assert_ne!(reference(&lab), before, "{case}: what starts programs is accepted");
+        lab.pass();
+        assert_eq!(lab.state(), "delivered", "{case}: {}", lab.merge());
+    }
 }
 
 #[test]

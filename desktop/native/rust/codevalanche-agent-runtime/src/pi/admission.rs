@@ -3,10 +3,10 @@
 use super::bridge;
 use crate::{
     acp_connections::{
-        admission::{lexical, read_choice_of, SessionScope},
+        admission::SessionScope,
         environment, policy, store, tools, verify,
     },
-    dedicated::{secret_values, Credentials, API_KEY_PROVIDERS},
+    dedicated::{bound_choice, bound_workspace, session_scope, debug_admitted, has_native_parameter, secret_values, Credentials, API_KEY_PROVIDERS},
     provider_routes::env::Env,
 };
 use serde_json::Value;
@@ -41,7 +41,7 @@ pub struct Admitted {
 }
 impl std::fmt::Debug for Admitted {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Admitted").field("run_id", &self.run_id).field("connection_id", &self.connection_id).finish_non_exhaustive()
+        debug_admitted(f, &self.run_id, &self.connection_id)
     }
 }
 
@@ -61,25 +61,16 @@ fn fail(code: &str) -> String {
 /// Runs Node's checks. The error is the run's failure code.
 pub fn admit(request: &Request, credentials: &dyn Credentials) -> Result<Admitted, String> {
     let raw = request.input;
-    let accepted = read_choice_of(&request.policy_context["modelChoice"], "pi");
-    let asked = read_choice_of(&raw["modelChoice"], "pi");
-    let (Some(choice), Some(asked)) = (accepted, asked) else { return Err(fail("pi_model_binding_changed")) };
-    if choice.value != asked.value {
+    let Some(choice) = bound_choice(request.policy_context, raw, "pi") else {
         return Err(fail("pi_model_binding_changed"));
-    }
+    };
     let Some(run_id) = request.run_id.filter(|r| !r.is_empty()) else { return Err(fail("pi_run_binding_required")) };
-    let workspace_root = raw["workspaceRoot"].as_str().unwrap_or_default();
-    match request.policy_context["workspace"]["rootRef"].as_str().and_then(|d| d.strip_prefix("local:")) {
-        Some(root) if lexical(root) == lexical(workspace_root) => {}
-        _ => return Err(fail("pi_workspace_binding_changed")),
-    }
+    let workspace_root = bound_workspace(request.policy_context, raw)
+        .ok_or_else(|| fail("pi_workspace_binding_changed"))?;
     if raw["prompt"].as_str().is_none_or(|p| p.trim().is_empty()) {
         return Err(fail("pi_prompt_required"));
     }
-    let parameter = raw["nativeParameter"].as_object().is_some_and(|p| {
-        p.get("name").and_then(Value::as_str).is_some_and(|n| (1..=128).contains(&n.encode_utf16().count()))
-            && p.get("value").and_then(Value::as_str).is_some_and(|v| (1..=256).contains(&v.encode_utf16().count()))
-    });
+    let parameter = has_native_parameter(raw);
     // 1.1.37: files are delivered as paths in the prompt (`native_plans_paths.rs`), never refused.
     if !raw["reasoningEffort"].is_null()
         || parameter
@@ -161,22 +152,12 @@ pub fn admit(request: &Request, credentials: &dyn Credentials) -> Result<Admitte
     }
     bridge::prepare_profile(&home).map_err(unavailable)?;
     let secrets = secret_values(&environment);
-    let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
-    let policy_context = request.policy_context;
-    let session = SessionScope {
-        workspace_id: text(&policy_context["workspace"]["id"]),
-        conversation_id: text(&policy_context["workspace"]["conversationId"]),
-        workspace_root: lexical(workspace_root),
-        connection_id: choice.connection_id.clone(),
-        actor_kind: text(&policy_context["actor"]["kind"]),
-        actor_id: text(&policy_context["actor"]["id"]),
-        account_id: (policy_context["session"]["signedIn"] == true).then(|| policy_context["session"]["accountId"].as_str().map(str::to_owned)).flatten(),
-    };
+    let session = session_scope(request.policy_context, workspace_root, &choice.connection_id);
     let prepared = session.prepare_for(&user_data, "pi").map_err(|_| fail("pi_provider_unavailable"))?;
     // n10 NATIV (Pi V3 N2): an older connection's `--no-extensions` and the like
     // are verified as stored, then left out: Pi loads what its CLI loads.
     let mut args: Vec<String> = stored_args.into_iter().filter(|a| !crate::acp_setup::user_pi::RETIRED_ARGS.contains(&a.as_str())).collect();
-    if policy_context["missionFullAccess"] == true && !no_approve(&args) {
+    if request.policy_context["missionFullAccess"] == true && !no_approve(&args) {
         args.push("--no-approve".into());
     }
     // n10 NATIV (Pi V3): Pi runs as its CLI does; no `-e` hook gates its tools.

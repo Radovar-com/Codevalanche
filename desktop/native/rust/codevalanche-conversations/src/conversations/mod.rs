@@ -13,6 +13,8 @@ use std::{
     path::Path,
 };
 pub(crate) mod preference;
+mod archived_with_project;
+mod row_time;
 mod schema;
 mod read_mark;
 mod recap;
@@ -729,10 +731,7 @@ fn update_inner(
                 return Ok((finish(r)?, false));
             }
         }
-        if input
-            .get("expectedUpdatedAt")
-            .is_some_and(|v| r.rest["updatedAt"] != *v)
-        {
+        if !row_time::is_as_planned(input, r) {
             return Err(Error::new(
                 409,
                 "conversation_revision_conflict",
@@ -784,11 +783,12 @@ fn update_inner(
             } else {
                 None
             };
-            r.rest.insert("archiveRecord".into(),json!({"archivedAt":ctx.now()?,"reason":reason,"inactiveDays":inactive.unwrap_or(Value::Null),"originWorkspaceId":wid,"originWorkspaceName":workspace["name"].as_str().unwrap_or("").trim(),"originWorkspaceRootDir":workspace["rootDir"].as_str().unwrap_or("").trim(),"originProjectless":input["archiveOriginProjectless"]==true}));
+            let at = archived_with_project::mark(r, input, json!(ctx.now()?));
+            r.rest.insert("archiveRecord".into(),json!({"archivedAt":at,"reason":reason,"inactiveDays":inactive.unwrap_or(Value::Null),"originWorkspaceId":wid,"originWorkspaceName":workspace["name"].as_str().unwrap_or("").trim(),"originWorkspaceRootDir":workspace["rootDir"].as_str().unwrap_or("").trim(),"originProjectless":input["archiveOriginProjectless"]==true}));
         } else if input["archived"] == false {
-            r.rest.insert("archiveRecord".into(), Value::Null);
+            archived_with_project::brought_back(r);
         }
-        if !marks_read {
+        if row_time::is_activity(input) {
             r.rest.insert("updatedAt".into(), json!(ctx.now()?));
         }
         Ok((finish(r)?, true))
@@ -1025,7 +1025,7 @@ pub(crate) fn update_raw_with_list_revision(
             "readActivity",
             "archiveReason",
             "archiveInactiveDays",
-            "archiveOriginProjectless",
+            "archiveOriginProjectless", "archivedWithProject",
         ]
         .contains(&key.as_str())
         {

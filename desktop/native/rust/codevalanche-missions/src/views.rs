@@ -3,8 +3,15 @@
 //! sidebar card summary and the attention blocks. Fields that only described
 //! the old protocol's bookkeeping are `null` or empty.
 
+mod attention_list;
+pub use attention_list::{attention_rows, AttentionRows};
+pub mod attention_limits;
+mod request_risk;
+mod uri;
+
 use serde_json::{json, Map, Value};
 
+use self::uri::encode_uri_component;
 use crate::model::{Agent, AgentState, Lifecycle, Project};
 
 /// The coordinator's thread id in the public state.
@@ -108,6 +115,11 @@ fn preview(text: Option<&str>, n: usize) -> Value {
     }
 }
 
+/// The run identifies the rejection. A new run alone cannot settle it.
+pub(crate) fn corrections_ended(project: &Project, agent: &Agent) -> bool {
+    project.settings.agent_checks.get(&agent.agent_id).is_some_and(|c| c["correctionsEnded"].is_string())
+}
+
 /// The coordinator's last check of an agent whose work is finished (`verify.rs`).
 fn finished_check<'a>(project: &'a Project, agent: &Agent) -> Option<&'a Value> {
     matches!(agent.state, AgentState::Idle | AgentState::Done).then(|| project.settings.agent_checks.get(&agent.agent_id)).flatten()
@@ -129,6 +141,29 @@ fn closed_by(agent: &Agent) -> Option<&'static str> {
     }
 }
 
+/// How an agent whose turns ended stands: a passed check, the owner's own
+/// acceptance (never a test), a check that failed or could not be made, a
+/// failure, a stop, or nobody checked it yet.
+pub(crate) fn ended_as(project: &Project, agent: &Agent) -> &'static str {
+    let check = project.settings.agent_checks.get(&agent.agent_id).map(|c| check_outcome(project, &agent.agent_id, c));
+    if passed_check(project, agent) {
+        return "verified";
+    }
+    if closed_by(agent) == Some("owner") {
+        return "accepted";
+    }
+    match (agent.state, agent.waiting_reason.as_deref()) {
+        (AgentState::Failed, _) => return "failed",
+        (AgentState::Cancelled, _) | (_, Some(crate::model::STOPPED_IN_TURN)) => return "stopped",
+        _ => {}
+    }
+    match check.as_ref().and_then(Value::as_str) {
+        Some("failed") => "check_failed",
+        Some("unable") => "not_checkable",
+        _ => "to_verify",
+    }
+}
+
 pub(crate) fn passed_check(project: &Project, agent: &Agent) -> bool {
     finished_check(project, agent).is_some_and(|c| check_outcome(project, &agent.agent_id, c) == "passed")
 }
@@ -144,7 +179,7 @@ pub(crate) fn passed_check(project: &Project, agent: &Agent) -> bool {
 /// - `working`: queued, starting, working, paused at a usage limit, or a passed
 ///   result whose merge retries by itself;
 /// - `to_check`: finished, not checked yet (the Coordinator's job, not the owner's);
-/// - `can_close`: finished and checked, failed, or stopped;
+/// - `can_close`: finished and checked, a verifier that ended, failed, or stopped;
 /// - `closed`: done (closed by the Coordinator, accepted by the owner, or finished);
 /// - `deleted`: the owner deleted its conversation.
 ///
@@ -159,7 +194,7 @@ pub fn owner_status(project: &Project, agent: &Agent) -> (&'static str, Option<&
     let check = outcome.as_ref().and_then(Value::as_str);
     match agent.state {
         AgentState::Cancelled if agent.waiting_reason.as_deref() == Some(crate::model::DELETED_BY_OWNER) => ("deleted", None),
-        AgentState::Waiting if agent.quota_paused() => ("working", None),
+        AgentState::Waiting if agent.quota_paused() || agent.paused_with_project() => ("working", None),
         AgentState::Waiting if agent.waiting_reason.as_deref() == Some("watchdog") => ("needs_owner", Some("stopped_answering")),
         AgentState::Waiting => ("needs_owner", Some("approval_or_answer")),
         AgentState::Queued | AgentState::Starting | AgentState::Working => ("working", None),
@@ -171,11 +206,20 @@ pub fn owner_status(project: &Project, agent: &Agent) -> (&'static str, Option<&
         AgentState::Idle if merge == Some("waiting") && reason == Some("identity") => ("needs_owner", Some("git_identity")),
         AgentState::Idle if merge == Some("waiting") && stuck => ("needs_owner", Some("merge_stuck")),
         AgentState::Idle if merge == Some("failed") => ("needs_owner", Some("merge_failed")),
+        // 22 Dec 2026: the Coordinator passed it and the app, reading the proof
+        // again, finds it thin (a partial report, a file it did not list). The
+        // owner has nothing to settle there: those cards stayed for weeks.
+        AgentState::Idle if check == Some("unable")
+            && finished_check(project, agent).is_some_and(|c| c["outcome"] == "passed") => ("can_close", None),
         AgentState::Idle if check == Some("unable") => ("needs_owner", Some("accept_or_send_back")),
+        // F10: it failed after the corrections it may get by itself.
+        AgentState::Idle if matches!(check, Some("failed" | "stale")) && corrections_ended(project, agent) => ("needs_owner", Some("accept_or_send_back")),
         AgentState::Idle if check == Some("passed") && merge == Some("waiting") => ("working", None),
         AgentState::Idle if check == Some("passed") => ("can_close", None),
         // R4 (1.1.69.8): stopped in its turn, not "the Coordinator is checking it".
         AgentState::Idle if agent.waiting_reason.as_deref() == Some(crate::model::STOPPED_IN_TURN) => ("can_close", None),
+        // N09: a verifier is not checked itself; its answer is used in the check of the work it looked at.
+        AgentState::Idle if crate::cross::verifier_of(project, &agent.agent_id).is_some() => ("can_close", None),
         AgentState::Idle => ("to_check", None),
         AgentState::Failed | AgentState::Cancelled
             if agent.waiting_reason.as_deref() == Some(crate::model::CLOSED_BY_COORDINATOR) => ("closed", None),
@@ -280,14 +324,18 @@ pub fn attention_item(agent: &Agent, request: Option<&(u64, Value)>) -> Value {
         "requestReceiptRef": format!("missions:{}", agent.agent_id),
         "itemRevision": 1,
         "status": "unresolved",
-        "label": label.chars().take(2000).collect::<String>(),
+        "label": label.chars().take(attention_limits::ITEM_LABEL_SCALARS).collect::<String>(),
         "threadId": agent.agent_id,
         "conversationId": agent.conversation_id,
         "createdAt": iso(agent.updated_at_ms),
     });
     // The pending native request, inline (Allow/Deny or a two-choice
     // answer in the coordinator chat), identified by its journal event.
-    if let (Some((seq, card)), Some(run)) = (request, agent.run_id.as_deref()) {
+    // A question asked without words has no text to show here: the item opens
+    // the agent's chat, where its card says so (an empty prompt would make the
+    // app refuse the whole view).
+    let worded = |card: &Value| card["questions"].as_array().is_none_or(|all| all.iter().all(|q| q["prompt"].as_str().is_some_and(|p| !p.is_empty())));
+    if let (Some((seq, card)), Some(run)) = (request.filter(|(_, card)| worded(card)), agent.run_id.as_deref()) {
         item["requestRevision"] = json!(seq);
         item["requestEventRef"] = json!(format!("native-request:{run}:{seq}"));
         item["request"] = card.clone();
@@ -295,12 +343,14 @@ pub fn attention_item(agent: &Agent, request: Option<&(u64, Value)>) -> Value {
     item
 }
 
-/// How a worker's request ended without anyone answering it, from its run's
-/// journal (COR-Z, rehearsal 1.1.78.6 t09): `withdrawn` when the agent's CLI
-/// settled it itself (the runtime rejects the approval as "withdrawn by its
-/// harness", or cancels the question), `expired` when its time ran out (a
-/// question's timeout, or an approval that expired with a restarted runtime).
-/// `None` when the journal shows no such end: the request was answered.
+/// How a worker's request ended, from its run's journal: `approved` or
+/// `denied` as it was answered (in the agent's own chat too),
+/// `answered_in_conversation` for an answered question, `withdrawn` when the
+/// agent's CLI settled it itself (COR-Z, rehearsal 1.1.78.6 t09: the runtime
+/// rejects the approval as "withdrawn by its harness", or cancels the
+/// question), `expired` when its time ran out (a question's timeout, or an
+/// approval that expired with a restarted runtime). `None` when the journal
+/// shows no end of it.
 pub fn request_end(events: &[Value], request_ref: &str) -> Option<&'static str> {
     if request_ref.is_empty() {
         return None;
@@ -311,29 +361,42 @@ pub fn request_end(events: &[Value], request_ref: &str) -> Option<&'static str> 
             "approval.rejected" if p["approvalId"] == request_ref => {
                 let reason = p["reason"].as_str().unwrap_or_default();
                 if reason.starts_with("Native request withdrawn") {
-                    Some(Some("withdrawn"))
-                } else if reason.starts_with("Native request expired") {
-                    Some(Some("expired"))
+                    Some("withdrawn")
+                } else if reason.starts_with("Native request expired") || reason == "external_agent_interrupted_by_runtime_restart" {
+                    Some("expired")
                 } else {
-                    Some(None)
+                    Some("denied")
                 }
             }
-            "approval.granted" if p["approvalId"] == request_ref => Some(None),
-            "user_question.cancelled" if p["requestId"] == request_ref => Some(Some("withdrawn")),
-            "user_question.timed_out" if p["requestId"] == request_ref => Some(Some("expired")),
-            "user_question.answered" if p["requestId"] == request_ref => Some(None),
+            "approval.granted" | "approval.batched" if p["approvalId"] == request_ref => Some("approved"),
+            "user_question.cancelled" if p["requestId"] == request_ref => Some("withdrawn"),
+            "user_question.timed_out" if p["requestId"] == request_ref => Some("expired"),
+            "user_question.answered" if p["requestId"] == request_ref => Some("answered_in_conversation"),
             _ => None,
         }
-    })?
+    })
 }
 
-/// The pending request of a waiting run, as `readRequestView` shows it:
-/// the latest `approval.requested` still in `pendingApprovalIds`, or the
-/// `user_question.requested` the run still waits on. `redact` is the
-/// provider's redaction: text it changes is shown but marked incomplete.
-/// Returns the request's journal sequence and the card.
+/// Everything a run waits on the owner for, oldest first: one card per id in
+/// `pendingApprovalIds` and one per question it still waits on (one turn may ask
+/// several of either), each with its request's journal sequence. `None`: a
+/// request that waits cannot be shown from these events, not the same as none waiting.
+pub fn request_cards(events: &[Value], state: &Value, workspace_root: &str, redact: &dyn Fn(&str) -> String) -> Option<Vec<(u64, Value)>> {
+    let mut cards = attention_list::pending_events(events, state)
+        .map(|event| event_card(event?, state, workspace_root, redact))
+        .collect::<Option<Vec<_>>>()?;
+    cards.sort_by_key(|(seq, _)| *seq);
+    Some(cards)
+}
+
+/// The oldest of `request_cards`.
 pub fn request_card(events: &[Value], state: &Value, workspace_root: &str, redact: &dyn Fn(&str) -> String) -> Option<(u64, Value)> {
-    let event = events.iter().rev().find(|e| matches!(e["kind"].as_str(), Some("approval.requested" | "user_question.requested")))?;
+    request_cards(events, state, workspace_root, redact)?.into_iter().next()
+}
+
+/// One request as `readRequestView` shows it. `redact` is the provider's
+/// redaction: text it changes is shown but marked incomplete.
+fn event_card(event: &Value, state: &Value, workspace_root: &str, redact: &dyn Fn(&str) -> String) -> Option<(u64, Value)> {
     let (seq, payload, run) = (event["seq"].as_u64()?, &event["payload"], event["runId"].as_str().or(state["runId"].as_str())?);
     let mut complete = true;
     let mut clean = |value: &Value, limit: usize| -> String {
@@ -349,28 +412,24 @@ pub fn request_card(events: &[Value], state: &Value, workspace_root: &str, redac
         redacted.chars().take(limit).collect()
     };
     let card = if event["kind"] == "user_question.requested" {
-        let pending = &state["pendingUserQuestion"];
         let request_id = payload["requestId"].as_str()?;
-        if pending["status"] != "waiting" || pending["requestId"] != request_id {
-            return None;
-        }
         let questions: Vec<Value> = payload["questions"]
             .as_array()?
             .iter()
             .map(|q| {
-                let mut question = json!({"id": q["id"], "prompt": clean(&q["prompt"], 2000), "multiSelect": q["multiSelect"].as_bool().unwrap_or(false),
+                let mut question = json!({"id": q["id"], "prompt": clean(&q["prompt"], attention_limits::PROMPT_SCALARS), "multiSelect": q["multiSelect"].as_bool().unwrap_or(false),
                     "allowOther": q["allowOther"].as_bool().unwrap_or(false)});
                 if q["header"].is_string() {
-                    question["header"] = json!(clean(&q["header"], 256));
+                    question["header"] = json!(clean(&q["header"], attention_limits::HEADER_SCALARS));
                 }
                 let options: Vec<Value> = q["options"]
                     .as_array()
                     .into_iter()
                     .flatten()
                     .map(|o| {
-                        let mut option = json!({"id": o["id"], "label": clean(&o["label"], 256)});
+                        let mut option = json!({"id": o["id"], "label": clean(&o["label"], attention_limits::OPTION_LABEL_SCALARS)});
                         if o["description"].is_string() {
-                            option["description"] = json!(clean(&o["description"], 1000));
+                            option["description"] = json!(clean(&o["description"], attention_limits::OPTION_DESCRIPTION_SCALARS));
                         }
                         option
                     })
@@ -379,11 +438,11 @@ pub fn request_card(events: &[Value], state: &Value, workspace_root: &str, redac
                 question
             })
             .collect();
-        if questions.is_empty() || questions.len() > 8 {
+        if questions.is_empty() || questions.len() > attention_limits::QUESTIONS {
             return None;
         }
         // n10 V5: an MCP server's form or link, named by its server.
-        let server = payload["elicitation"]["serverName"].is_string().then(|| clean(&payload["elicitation"]["serverName"], 200));
+        let server = payload["elicitation"]["serverName"].is_string().then(|| clean(&payload["elicitation"]["serverName"], attention_limits::SERVER_NAME_SCALARS));
         let mut card = json!({"kind": "question", "runId": run, "requestId": request_id, "expiresAt": payload["expiresAt"].as_str().unwrap_or(""),
             "questions": questions, "complete": complete});
         if let Some(server) = server.filter(|_| payload["elicitation"].is_object()) {
@@ -395,17 +454,14 @@ pub fn request_card(events: &[Value], state: &Value, workspace_root: &str, redac
         card
     } else {
         let approval = payload["approvalId"].as_str()?;
-        if !state["pendingApprovalIds"].as_array().into_iter().flatten().any(|a| a == approval) {
-            return None;
-        }
         let native = &payload["nativeRequest"];
-        let command = native["commandPreview"].is_string().then(|| clean(&native["commandPreview"], 8192));
-        let cwd = native["cwd"].is_string().then(|| clean(&native["cwd"], 4096));
+        let command = native["commandPreview"].is_string().then(|| clean(&native["commandPreview"], attention_limits::COMMAND_SCALARS));
+        let cwd = native["cwd"].is_string().then(|| clean(&native["cwd"], attention_limits::CWD_SCALARS));
         let shell = (native["harnessId"] == "claude-code" && native["method"] == "Bash")
             || (native["harnessId"] == "codex" && native["method"] == "item/commandExecution/requestApproval");
         let complete = complete && shell && command.as_deref().is_some_and(|c| !c.contains('…') && !c.contains("..."));
-        let outside = cwd.as_deref().is_some_and(|cwd| outside_root(workspace_root, cwd));
-        let benign = complete && cwd.is_some() && !outside && command.as_deref().is_some_and(|c| c.len() <= 48 && simple_command(c));
+        let outside = cwd.as_deref().is_some_and(|cwd| request_risk::outside_root(workspace_root, cwd));
+        let benign = complete && cwd.is_some() && !outside && command.as_deref().is_some_and(|c| c.len() <= attention_limits::BENIGN_COMMAND_BYTES && request_risk::simple_command(c));
         let risk = if outside { "outside_project" } else if benign { "benign" } else if complete { "risky" } else { "unknown" };
         json!({"kind": "approval", "runId": run, "approvalId": approval, "scope": payload["scope"].as_str().unwrap_or("command"),
             "command": command, "cwd": cwd, "complete": complete, "risk": risk})
@@ -413,37 +469,19 @@ pub fn request_card(events: &[Value], state: &Value, workspace_root: &str, redac
     Some((seq, card))
 }
 
-/// Whether `cwd` is outside the project folder (lexically, as `relative`).
-fn outside_root(root: &str, cwd: &str) -> bool {
-    let normal = |p: &str| -> Vec<String> {
-        let mut parts: Vec<String> = vec![];
-        for part in p.split(['/', '\\']).filter(|s| !s.is_empty() && *s != ".") {
-            if part == ".." {
-                parts.pop();
-            } else {
-                parts.push(part.to_owned());
-            }
-        }
-        parts
-    };
-    let (root, cwd) = (normal(root), normal(cwd));
-    root.is_empty() || !cwd.starts_with(&root)
+/// The level the project's agents run with: full where the owner gave the
+/// project a folder, otherwise the project's own (what the host applies).
+pub fn agents_access(project: &Project) -> &str {
+    if project.settings.local_access {
+        return "autonomous";
+    }
+    project.autonomy_mode().unwrap_or("controlled")
 }
 
-/// The presentation-only list of everyday commands (`readRequestView`):
-/// installs, tests, builds, lints, type checks, `git status` and `git diff`.
-fn simple_command(command: &str) -> bool {
-    let words: Vec<&str> = command.split(' ').collect();
-    let task = |w: &str| matches!(w, "build" | "test" | "lint" | "typecheck");
-    match words.as_slice() {
-        ["npm", "install" | "ci" | "test"] => true,
-        ["npm", "run", w] => task(w),
-        ["pnpm", w] => *w == "install" || task(w),
-        ["yarn"] => true,
-        ["yarn", w] => *w == "install" || task(w),
-        ["git", "status"] | ["git", "diff"] | ["git", "diff", "--stat"] => true,
-        _ => false,
-    }
+/// What one agent is shown with: the project's level, except a verifier that may only read, which
+/// is refused every change whatever the others have (F08).
+fn shown_access<'a>(project: &'a Project, agent_id: &str) -> &'a str {
+    if crate::cross::verifier_of(project, agent_id).is_some_and(|v| v["readOnly"] == true) { "readOnly" } else { agents_access(project) }
 }
 
 /// The state the card on the left and Tasks show for an agent.
@@ -493,11 +531,10 @@ pub fn overview_with_starts(
             // An agent the coordinator gave a model of its own runs on that
             // model (`missions_start_agents` with `model`); the others run on
             // the coordinator's.
-            let model_id = project.settings.agent_targets.get(&a.agent_id)
-                .or(project.settings.agent_default_target.as_ref())
-                .and_then(|t| t["selectedModelId"].as_str())
-                .map(str::to_owned)
-                .or_else(|| project.model_id.clone());
+            let target = project.settings.agent_targets.get(&a.agent_id).or(project.settings.agent_default_target.as_ref());
+            let model_id = target.and_then(|t| t["selectedModelId"].as_str()).map(str::to_owned).or_else(|| project.model_id.clone());
+            // What was asked for; null: the model's own default.
+            let effort = target.and_then(|t| t["reasoningEffort"].as_str());
             let native_error = match a.state {
                 AgentState::Failed => json!({"outcome": "failed", "reason": preview(a.last_answer.as_deref(), 300)}),
                 _ => Value::Null,
@@ -514,7 +551,8 @@ pub fn overview_with_starts(
                 "unread": a.unread, "updatedAt": iso(a.updated_at_ms), "activeAssignment": !a.shown_state().is_closed(), "stale": false,
                 "owner": {"threadId": COORDINATOR_THREAD, "conversationId": project.coordinator_conversation_id},
                 "reopenedBy": null, "acceptedBy": null, "stoppedBy": null, "reopenNote": check.filter(|c| c["outcome"] == "failed").map(|c| c["note"].clone()), "pendingHumanDecision": null,
-                "modelId": model_id, "modelLabel": null, "providerId": null, "effort": null, "fastMode": null,
+                "modelId": model_id, "modelLabel": null, "providerId": null, "effort": effort, "fastMode": null,
+                "access": shown_access(project, &a.agent_id),
                 "agentName": a.title, "options": [],
                 "attentionItems": if a.waits_for_owner() { vec![attention_item(a, None)] } else { vec![] },
                 "nativeWorking": a.shown_state().is_running(), "nativeError": native_error,
@@ -525,6 +563,9 @@ pub fn overview_with_starts(
                 // (`missions_list_agents`): the left bar's DECISIONS reads them (SPEC-DECISIONS, 14 Nov 2026).
                 "ownerStatus": owner_status_json(project, a),
             });
+            if closed_by(a) == Some("owner") {
+                task["acceptedFiles"] = json!(project.settings.accepted_files.get(&a.agent_id));
+            }
             // n10 D2-1: a verifier is shown as one, with its agent ("Verifier for <agent>").
             if let Some(of) = crate::cross::verifier_of(project, &a.agent_id).and_then(|v| v["of"].as_str()) {
                 let title = agents.iter().find(|c| c.agent_id == of).map(|c| c.title.clone());
@@ -538,11 +579,20 @@ pub fn overview_with_starts(
                     task["check"]["verification"] = check_outcome(project, &a.agent_id, check);
                     task["check"]["staleReason"] = details["staleReason"].clone();
                     task["check"]["kind"] = details["kind"].clone();
+                    task["check"]["reason"] = check["reason"].clone();
                     task["check"]["evidence"] = details["evidence"].clone();
                 }
                 // Round 4: the app is checking a new candidate again right now.
                 if project.settings.agent_checks.get(&a.agent_id).is_some_and(|s| s["rerunning"] == true) {
                     task["check"]["rerunning"] = json!(true);
+                }
+                if corrections_ended(project, a) {
+                    task["check"]["correctionsEnded"] = json!(true);
+                }
+                if check["outcome"] == "checking" {
+                    task["check"]["checking"] = json!(true);
+                } else if !passed && crate::verify::repeatable(project, &a.agent_id).is_some() && matches!(a.state, AgentState::Idle | AgentState::Done) {
+                    task["check"]["canRepeat"] = json!(true);
                 }
             }
             // The coordinator's merge of its verified work (`merge.rs`).
@@ -553,12 +603,24 @@ pub fn overview_with_starts(
             // `choices`) is the app's own: never sent to the screen.
             if let Some(merge) = project.settings.agent_merges.get(&a.agent_id).filter(|m| m.get("state").is_some()) {
                 let mut merge = merge.clone();
+                // What the owner's choice on this card is about (N02).
+                if let Some(version) = merge.get("teamRevision").and_then(Value::as_str).or_else(|| crate::merge::shown_version(&merge)).map(str::to_owned) {
+                    merge["version"] = json!(version);
+                }
+                if merge["state"] == "held" && merge["heldAtCheck"]["hash"].is_string() && merge["heldAtCheck"]["hash"] != merge["heldHash"] {
+                    merge["heldChanged"] = json!(true);
+                }
                 if let Some(n) = merge["team"].as_array().map(Vec::len) { merge["teamSize"] = json!(n); }
                 if let Some(m) = merge.as_object_mut() {
                     m.remove("base");
                     m.remove("choices");
                     m.remove("seen");
-                    for key in ["teamCopyKey", "teamBase", "teamCandidate", "teamCheck", "teamWorktree", "teamInputs", "teamBranch", "team", "teamLeader"] {
+                    m.remove("heldAtCheck");
+                    if let Some(with) = m.get_mut("conflictWith") {
+                        *with = with.as_array().into_iter().flatten().filter_map(Value::as_str)
+                            .map(|id| json!({"assignmentId": id, "title": agents.iter().find(|a| a.agent_id == id).map(|a| &a.title)})).collect();
+                    }
+                    for key in ["conflictTip", "conflictParts", "resolvedParts", "teamCopyKey", "teamBase", "teamCandidate", "teamCheck", "teamWorktree", "teamInputs", "teamBranch", "team", "teamLeader"] {
                         m.remove(key);
                     }
                 }
@@ -577,6 +639,9 @@ pub fn overview_with_starts(
             }
             if a.quota_paused() {
                 task["waitingForLimit"] = json!(true);
+            }
+            if a.paused_with_project() {
+                task["pausedWithProject"] = json!(true);
             }
             if a.state == AgentState::Cancelled && a.waiting_reason.as_deref() == Some(crate::model::STOPPED_WITH_COORDINATOR) {
                 task["stoppedWithCoordinator"] = json!(true);
@@ -632,28 +697,25 @@ pub fn discovery(project: &Project, agents: &[Agent]) -> Value {
     })
 }
 
-// Studio validates the exact path produced by JavaScript's encodeURIComponent.
-fn encode_uri_component(text: &str) -> String {
-    let mut encoded = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
-            encoded.push(char::from(byte));
-        } else {
-            encoded.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    encoded
-}
-
 /// `ProjectsAttentionView` for the coordinator chat: one block per waiting
 /// agent, attached to the row the app wrote when it started waiting.
 /// `messages` maps an agent to that row's message id; `requests` to its
-/// run's pending request card (`request_card`), when it has one.
+/// run's pending cards (`request_cards`), one item each.
 pub fn attention(
     project: &Project,
     agents: &[Agent],
     messages: &dyn Fn(&Agent) -> Option<String>,
-    requests: &dyn Fn(&Agent) -> Option<(u64, Value)>,
+    requests: &dyn Fn(&Agent) -> Option<Vec<(u64, Value)>>,
+) -> Value {
+    attention_from_rows(project, agents, messages, &|agent| requests(agent).map(AttentionRows::strict))
+}
+
+/// Only the list route uses the partial projection. A missing source stays generic.
+pub fn attention_from_rows(
+    project: &Project,
+    agents: &[Agent],
+    messages: &dyn Fn(&Agent) -> Option<String>,
+    requests: &dyn Fn(&Agent) -> Option<AttentionRows>,
 ) -> Value {
     let blocks: Vec<Value> = agents
         .iter()
@@ -661,9 +723,9 @@ pub fn attention(
         .filter_map(|a| {
             let message = messages(a)?;
             let block = format!("missions:{}:{}", a.agent_id, a.run_id.as_deref().unwrap_or("none"));
-            let request = requests(a);
+            let items = requests(a).unwrap_or_default().items(a, &block);
             Some(json!({"blockRef": block, "messageId": message, "conversationId": project.coordinator_conversation_id,
-                "publicationReceiptRef": block, "items": [attention_item(a, request.as_ref())]}))
+                "publicationReceiptRef": block, "items": items}))
         })
         .collect();
     let revision = revision(project, agents);
@@ -671,9 +733,19 @@ pub fn attention(
 }
 
 #[cfg(test)]
+#[path = "views_card_tests.rs"]
+mod card_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
-
+    include!("views/attention_list_tests.rs");
+    #[test]
+    fn attention_label_counts_scalars() {
+        let mut agent = waiting_agent();
+        agent.title = "🟦".repeat(attention_limits::ITEM_LABEL_SCALARS + 1);
+        assert_eq!(attention_item(&agent, None)["label"], "🟦".repeat(attention_limits::ITEM_LABEL_SCALARS));
+    }
     #[test]
     fn iso_is_rfc3339_utc() {
         assert_eq!(iso(0), "1970-01-01T00:00:00.000Z");
@@ -695,7 +767,7 @@ mod tests {
         assert_eq!(urls["workspaceId"], project.workspace_id);
     }
 
-    fn waiting_agent() -> Agent {
+    pub(super) fn waiting_agent() -> Agent {
         Agent {
             agent_id: "agent_1".into(),
             workspace_id: "ws1".into(),
@@ -790,6 +862,29 @@ mod tests {
             "an answered approval has no card");
     }
 
+    /// F06-D5: a turn that asks for several approvals at once waits on each of them.
+    #[test]
+    fn every_pending_approval_of_a_turn_has_its_own_card_and_item() {
+        let same = |s: &str| s.to_owned();
+        let ask = |seq: u64, id: &str| json!({"seq": seq, "kind": "approval.requested", "runId": "run_a", "payload": {"approvalId": id, "scope": "terminal.exec",
+            "nativeRequest": {"harnessId": "codex", "method": "item/commandExecution/requestApproval", "commandPreview": format!("npm run {id}"), "cwd": "/w"}}});
+        let events = vec![ask(3, "a"), ask(4, "b"), ask(5, "c")];
+        let state = |pending: Value| json!({"runId": "run_a", "pendingApprovalIds": pending});
+        let ids = |pending: Value| request_cards(&events, &state(pending), "/w", &same)
+            .map(|cards| cards.iter().map(|(seq, card)| (*seq, card["approvalId"].as_str().unwrap().to_owned())).collect::<Vec<_>>());
+        assert_eq!(ids(json!(["c", "a"])), Some(vec![(3, "a".into()), (5, "c".into())]), "the oldest first");
+        assert_eq!(ids(json!([])), Some(vec![]), "nothing waits");
+        assert_eq!(ids(json!(["a", "lost"])), None, "one of them cannot be shown: what waits is not known");
+
+        let dir = tempfile::tempdir().unwrap();
+        let (missions, _) = crate::engine_tests::setup(&dir);
+        let project = missions.store.project(crate::engine_tests::WS).unwrap().unwrap();
+        let view = attention(&project, &[waiting_agent()], &|_| Some("posted".into()), &|_| request_cards(&events, &state(json!(["a", "b"])), "/w", &same));
+        let items = view["blocks"][0]["items"].as_array().unwrap();
+        assert_eq!(items.iter().map(|i| i["request"]["approvalId"].as_str().unwrap()).collect::<Vec<_>>(), ["a", "b"]);
+        assert_ne!(items[0]["itemId"], items[1]["itemId"]);
+    }
+
     #[test]
     fn a_question_card_carries_its_choices_and_the_item_names_its_event() {
         let events = vec![json!({"seq": 9, "kind": "user_question.requested", "runId": "run_a", "payload": {"requestId": "q_1",
@@ -808,6 +903,31 @@ mod tests {
         assert!(plain.get("request").is_none() && plain["requestRevision"] == 1);
         let answered = json!({"runId": "run_a", "pendingUserQuestion": {"status": "answered", "requestId": "q_1"}});
         assert!(request_card(&events, &answered, "/w", &|s: &str| s.to_owned()).is_none());
+    }
+
+    #[test]
+    fn two_questions_asked_at_once_are_two_cards_the_oldest_first() {
+        let asked = |seq: u64, id: &str| json!({"seq": seq, "kind": "user_question.requested", "runId": "run_a", "payload": {"requestId": id,
+            "questions": [{"id": "q", "prompt": format!("Prompt of {id}"), "options": [{"id": "a", "label": "Yes"}]}]}});
+        let events = vec![asked(9, "q_1"), asked(10, "q_2")];
+        let of = |state: Value| -> Vec<(u64, String)> {
+            let cards = request_cards(&events, &state, "/w", &|s: &str| s.to_owned()).unwrap();
+            cards.iter().map(|(seq, card)| (*seq, card["requestId"].as_str().unwrap().to_owned())).collect()
+        };
+        let state = |first: &str, id: &str, queued: Value| json!({"runId": "run_a", "pendingUserQuestion": {"status": first, "requestId": id}, "queuedUserQuestions": queued});
+        assert_eq!(of(state("waiting", "q_1", json!([{"status": "waiting", "requestId": "q_2"}]))), [(9, "q_1".to_owned()), (10, "q_2".to_owned())]);
+        assert_eq!(of(state("waiting", "q_2", json!([{"status": "answered", "requestId": "q_1"}]))), [(10, "q_2".to_owned())], "an answered one is not asked again");
+    }
+
+    /// The app refuses the whole view for one empty prompt (`ProjectsAttentionViewSchema`).
+    #[test]
+    fn an_unworded_question_never_reaches_the_attention_view_empty() {
+        let of = |card: Value| attention_item(&waiting_agent(), Some(&(7, card)));
+        let question = |prompt: &str| of(json!({"kind": "question", "questions": [{"id": "q", "prompt": prompt}]}));
+        assert!(question("").get("request").is_none(), "the item stays and opens the agent's chat");
+        assert_eq!(question("")["agentId"], question("Pick")["agentId"]);
+        assert_eq!(question("Pick")["request"]["questions"][0]["prompt"], "Pick");
+        assert_eq!(of(json!({"kind": "approval"}))["request"]["kind"], "approval");
     }
 
     /// n10 V5: an MCP server's own form waits on the owner as its own kind,

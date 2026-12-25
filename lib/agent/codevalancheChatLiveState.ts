@@ -440,6 +440,7 @@ export function decorateDesktopProtocolRunningStatusLabel(
       ? studioT("studio.run.localModelWaitingTurn", { model: waiting.modelLabel })
       : studioT("studio.run.localModelWaitingTurnUnnamed")
   }
+  if (waiting?.phase === "automation") return studioT("studio.run.answerWaitsForAutomation")
   if (waiting?.phase === "queued") {
     return waiting.modelLabel
       ? studioT("studio.run.localModelQueued", { model: waiting.modelLabel })

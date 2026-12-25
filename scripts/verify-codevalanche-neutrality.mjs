@@ -55,9 +55,9 @@ const RETIRED_PATHS = [
 // captured from the pinned native CLI and hash-pinned (`instructionsSha256`,
 // `nativeCatalogSha256`, scripts/verify-local-engine-template-fidelity.mts).
 // Codevalanche hands it to the native harness verbatim and must never rewrite
-// it, so filtering it at generation is not an option. Two of the upstream
-// instruction sentences use one retired two-word marker in its generic sense;
-// they are not the retired Codevalanche feature. Only these exact sentences are allowed: in
+// it, so filtering it at generation is not an option. One upstream
+// instruction sentence uses one retired two-word marker in its generic sense;
+// it is not the retired Codevalanche feature. Only this exact sentence is allowed: in
 // source only inside this file, and in the shipped artifact wherever the
 // bundler inlines them (they are plain ASCII, so they survive any JS/JSON
 // string encoding verbatim). Any other retired marker - including a new one in
@@ -66,7 +66,6 @@ const RETIRED_PATHS = [
 const PINNED_UPSTREAM_SOURCE = "lib/desktop/codexCliLocalEngineFallbackMetadata.generated.json"
 const PINNED_UPSTREAM_PHRASES = [
   ["unless the existing ", "design", " system requires otherwise"].join(""),
-  ["If working within an existing website or ", "design", " system, preserve the established patterns"].join(""),
 ]
 
 // The artifact scan cannot see file names the bundler chose (and the bundler

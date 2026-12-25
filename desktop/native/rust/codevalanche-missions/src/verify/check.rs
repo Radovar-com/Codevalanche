@@ -1,13 +1,13 @@
 //! Parse the coordinator's proposed check before any approval or execution.
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use super::comparison::Compare;
 use super::invalid;
 use crate::error::{MissionsError, MissionsResult};
 
 /// K6.2.
-pub const KINDS: [&str; 4] = ["command", "recompute", "cross", "read"];
+pub const KINDS: [&str; 5] = ["command", "recompute", "cross", "review", "read"];
 
 /// `check` of `missions_verify_agent` (K6).
 #[derive(Debug, Clone, PartialEq)]
@@ -47,7 +47,7 @@ pub fn parse_check(value: &Value) -> MissionsResult<CheckArg> {
         ));
     }
     let kind = object.get("kind").and_then(Value::as_str).filter(|k| KINDS.contains(k)).ok_or_else(|| {
-        invalid("check.kind is command, recompute, cross or read.")
+        invalid("check.kind is command, recompute, cross, review or read.")
     })?;
     let text = |key: &str| -> MissionsResult<Option<String>> {
         match object.get(key) {
@@ -96,6 +96,17 @@ pub fn parse_check(value: &Value) -> MissionsResult<CheckArg> {
     Ok(arg)
 }
 
+/// K6.13: what the evidence says, never "correct" or "met".
+pub(super) fn evidence_text(kind: &str, exit_code: Option<i32>) -> (String, &'static str) {
+    match kind {
+        "command" => (format!("the command exited with {}", exit_code.map_or("no code".into(), |c| c.to_string())), "missions.evidence.commandExitZero"),
+        "recompute" => ("recompute: the approved command gave the same value as the agent's report".into(), "missions.evidence.recomputeSame"),
+        "cross" => ("agreement between two models".into(), "missions.evidence.crossAgreement"),
+        "review" => ("another agent reviewed this version and found no problem".into(), "missions.evidence.review"),
+        _ => ("evaluation by reading".into(), "missions.evidence.read"),
+    }
+}
+
 #[cfg(test)]
 mod check_tests {
     use super::*;
@@ -125,5 +136,27 @@ mod check_tests {
         assert!(parse_check(&json!({"kind": "read"})).is_ok());
         assert_eq!(parse_check(&json!({"kind": "command"})).unwrap_err().code, "missions_tool_invalid");
         assert!(parse_check(&json!({"kind": "command", "command": "x", "protectedPaths": ["../etc"]})).is_err());
+    }
+}
+
+/// F06: work that did not pass waits on what its verdict says, so another
+/// verdict is another state of the agent: an "Accept" pressed on the one read
+/// before it is refused (`expected_revision`).
+pub(super) fn new_verdict(conn: &rusqlite::Connection, agent_id: &str, outcome: &str) -> rusqlite::Result<()> {
+    if outcome != "passed" {
+        conn.execute("UPDATE missions_agents SET revision = revision + 1 WHERE agent_id = ?1", [agent_id])?;
+    }
+    Ok(())
+}
+
+/// The answer to a "no" on a check command, `before` = how many asked before it.
+/// Approved meanwhile, from another window: it stays approved, so this "no" did nothing.
+/// Gone with nothing approved is what a "no" leaves.
+pub(super) fn declined(project: &crate::model::Project, request: &str, before: usize) -> MissionsResult<()> {
+    match project.settings.checks.iter().find(|c| c["requestId"] == request) {
+        Some(approved) if project.settings.check_requests.len() == before => Err(MissionsError::conflict("check_request_gone",
+            "This check command was already approved. To take the approval back, remove it in Project settings.")
+            .with_current(json!({"state": "approved", "checkId": approved["id"], "command": approved["command"]}))),
+        _ => Ok(()),
     }
 }

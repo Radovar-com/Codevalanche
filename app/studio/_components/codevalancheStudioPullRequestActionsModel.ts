@@ -1,4 +1,5 @@
 import { scopeCodevalancheAgentCopyUrl } from "./codevalancheStudioAgentCopyScope.ts"
+import { CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 /**
  * f30b: the two pull-request steps the panel lacked. "Merge #N"
@@ -34,8 +35,21 @@ function post(body: unknown): RequestInit {
   return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
 }
 
-export function buildCodevalancheStudioPullRequestMergeRequest(workspaceId: string, number: number, method: CodevalancheStudioPullRequestMergeMethod): { url: string; init: RequestInit } {
-  return { url: pullRequestUrl(workspaceId, number), init: post({ action: "merge", method }) }
+/** `headSha`: the commit the person was looking at. GitHub refuses the merge when a newer one was pushed since. */
+export function buildCodevalancheStudioPullRequestMergeRequest(workspaceId: string, number: number, method: CodevalancheStudioPullRequestMergeMethod, headSha: string): { url: string; init: RequestInit } {
+  return { url: pullRequestUrl(workspaceId, number), init: post({ action: "merge", method, headSha }) }
+}
+
+/** Why a merge was refused, as far as the pull request says it now: other commits than the ones seen, or GitHub's own rules. */
+export async function readCodevalancheStudioPullRequestMergeRefusal(workspaceId: string, number: number, seenHeadSha: string):
+Promise<"studio.snapshot.filesChanged" | "studio.git.merge.failed"> {
+  try {
+    const response = await requestCodevalancheRoute(pullRequestUrl(workspaceId, number), { cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS })
+    const now = (await response.json() as { pullRequest?: { headSha?: unknown } } | null)?.pullRequest?.headSha
+    return typeof now === "string" && now !== seenHeadSha ? "studio.snapshot.filesChanged" : "studio.git.merge.failed"
+  } catch {
+    return "studio.git.merge.failed"
+  }
 }
 
 export type CodevalancheStudioPullRequestLineCommentDraft = {

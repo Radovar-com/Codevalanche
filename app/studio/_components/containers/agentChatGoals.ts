@@ -15,6 +15,8 @@ export type AgentChatGoalsApiResult = {
   error?: string
   /** Transport/5xx/invalid success may have committed; retry the same intent. */
   ambiguous?: boolean
+  /** Refused (409) because the goal is no longer the one the person saw. */
+  conflict?: boolean
 }
 
 export async function fetchAgentChatConversationGoals(input: {
@@ -42,7 +44,7 @@ export async function postAgentChatConversationGoalAction(input: {
   workspaceId: string
   conversationId: string
   action:
-    | { action: "set_goal"; objective: string }
+    | { action: "set_goal"; objective: string; goalId?: string; expectedControlRevision?: number }
     | { action: "attach_run"; goalId?: string | null; runId: string }
     | { action: "refresh_evidence"; runId?: string | null }
     | {
@@ -72,7 +74,23 @@ export async function postAgentChatConversationGoalAction(input: {
     body: JSON.stringify(input.action),
     signal: input.signal,
   })
-  return normalizeAgentChatGoalsApiResult(response)
+  const result = await normalizeAgentChatGoalsApiResult(response)
+  const { action } = input
+  if (result.ok && action.action === "set_goal") {
+    const confirmed = (goal: CodevalancheGoalRecord | null | undefined) => Boolean(goal
+      && goal.workspaceId === input.workspaceId
+      && goal.conversationId === input.conversationId
+      && goal.status === "active" && goal.controlState === "running"
+      && goal.id && goal.id === (action.goalId ?? result.goal?.id)
+      && goal.controlRevision === (action.expectedControlRevision ?? 0) + 1
+      && goal.objective === action.objective)
+    // Only the exact committed snapshot may be placed in the composer.
+    if (!confirmed(result.goal) || !confirmed(result.activeGoal)
+        || !Array.isArray(result.goals) || !confirmed(result.goals.find(g => g?.status === "active"))) {
+      return { ok: false, goals: [], activeGoal: null, ambiguous: true }
+    }
+  }
+  return result
 }
 
 export function isAgentChatGoalRunnable(goal: CodevalancheGoalRecord | null | undefined): goal is CodevalancheGoalRecord {
@@ -90,8 +108,11 @@ async function normalizeAgentChatGoalsApiResult(response: Response): Promise<Age
       ok: false,
       goals: Array.isArray(payload.goals) ? payload.goals : [],
       activeGoal: payload.activeGoal || null,
-      error: payload.error || studioT("studio.goal.apiFailed", { status: response.status }),
+      error: payload.error === "goal_capacity_reached"
+        ? studioT("studio.goal.capacityReached")
+        : payload.error || studioT("studio.goal.apiFailed", { status: response.status }),
       ambiguous: response.status >= 500 || response.ok,
+      conflict: response.status === 409,
     }
   }
   return {

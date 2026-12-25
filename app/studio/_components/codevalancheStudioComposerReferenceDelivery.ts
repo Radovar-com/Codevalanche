@@ -23,13 +23,11 @@
  */
 
 /**
- * The exact sentence both gates use. English, like every other `setError`
- * string on this path; it moved here verbatim rather than being reworded, so
- * the composer and the run route cannot drift into two explanations of one
- * rule.
+ * The message key both gates translate, kept in one place so the composer and
+ * the run route cannot drift into two explanations of one rule.
  */
 export const CODEVALANCHE_STUDIO_COMPOSER_REFERENCE_DELIVERY_REFUSAL =
-  "The selected harness does not declare native composer-reference delivery. Attach the files directly instead."
+  "studio.notice.chat.referencesNotDelivered"
 
 export function harnessDeclaresNativeComposerReferenceDelivery(
   harnessId: string | null | undefined,

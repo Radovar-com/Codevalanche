@@ -651,7 +651,7 @@ pub fn build_permission_response(
 /// overlong list, or an entry the protocol does not describe.
 pub fn plan_envelope(update: &Value, updated_at: &str) -> Option<Value> {
     const MAX_STEPS: usize = 60;
-    const MAX_TITLE_CHARS: usize = 200;
+    const MAX_TITLE_UNITS: usize = 200;
     let entries = match update.get("sessionUpdate").and_then(Value::as_str)? {
         "plan" => update.get("entries"),
         "plan_update" => update.get("plan").and_then(|plan| plan.get("entries")),
@@ -675,7 +675,9 @@ pub fn plan_envelope(update: &Value, updated_at: &str) -> Option<Value> {
         if state == "in_progress" && current.is_null() {
             current = Value::String(id.clone());
         }
-        let title: String = title.chars().take(MAX_TITLE_CHARS).collect();
+        // The chat counts UTF-16 units and drops a plan with a longer title.
+        let mut units = 0;
+        let title: String = title.chars().take_while(|c| { units += c.len_utf16(); units <= MAX_TITLE_UNITS }).collect();
         steps.push(serde_json::json!({"id": id, "title": title, "state": state}));
     }
     Some(serde_json::json!({

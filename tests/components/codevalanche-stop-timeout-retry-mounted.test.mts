@@ -32,7 +32,7 @@ const bundle = () => buildCodevalancheChromiumBundle({
     registry.setServerRunId(context.conversationKey, "run_a");
     const latch = { current: createAgentChatAdmissionCancelLatch() };
     const noop = () => {};
-    const requests = [], stacks = [], deadlines = [], queueReads = [];
+    const requests = [], stacks = [], deadlines = [], queueReads = [], resultReads = [];
     let releaseCancel, queueSettled = false, applies = 0, failures = 0, redirects = 0;
     const nativeDeadline = AbortSignal.timeout.bind(AbortSignal);
     AbortSignal.timeout = ms => {
@@ -43,6 +43,10 @@ const bundle = () => buildCodevalancheChromiumBundle({
     };
     window.fetch = async (target, init = {}) => {
       const path = new URL(target, location.href).pathname;
+      if (path.endsWith("/events")) {
+        resultReads.push([requests.length, path, init.method, init.body ?? null]);
+        return Response.json({ ok: true, requestId: "read", runId: "run_a", state: running("run_a"), events: [] });
+      }
       if (path.endsWith("/cancel")) {
         stacks.push(new Error().stack);
         requests.push({ path, method: init.method, body: JSON.parse(init.body) });
@@ -85,7 +89,7 @@ const bundle = () => buildCodevalancheChromiumBundle({
         router: { refresh: noop }, admissionCancelLatchRef: latch,
       });
       window.__timeoutStop = {
-        status: () => ({ requests, stacks, failures, redirects, queueReads: queueReads.length, queueSettled, applies,
+        status: () => ({ requests, stacks, failures, redirects, resultReads, queueReads: queueReads.length, queueSettled, applies,
           activeRun: projectionRef.current.runId, firstAborted: first.signal.aborted, successorAborted: successor.signal.aborted }),
         throwOnRead: () => {
           Object.defineProperty(inputRef.current, "value", { configurable: true, get() { throw Error("synthetic read failure"); } });
@@ -189,6 +193,7 @@ for (const successorArrives of [false, true]) {
     t.diagnostic(before.stacks[0])
     assert.equal(before.stacks[0].match(/at handleStopAgentRun\b/gu)?.length, 1)
     assert.match(before.stacks[0], directStop)
+    assert.deepEqual(before.resultReads, [[2, "/api/codevalanche-desktop/agent/runs/run_a/events", "GET", null]])
     assert.equal(before.queueSettled, false)
     assert.equal(before.firstAborted, false)
     assert.equal(before.applies, 0)
@@ -219,6 +224,7 @@ for (const successorArrives of [false, true]) {
       await page.waitForFunction(() => (window as any).__timeoutStop.status().firstAborted, undefined, { timeout: 2_500 })
       assert.equal((await read()).applies, 1)
     }
+    assert.deepEqual((await read()).resultReads, before.resultReads)
     await page.evaluate(() => (window as any).__timeoutStop.finishQueue())
     assert.deepEqual(errors, [])
   })

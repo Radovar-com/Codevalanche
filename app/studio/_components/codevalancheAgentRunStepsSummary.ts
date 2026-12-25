@@ -1,4 +1,4 @@
-import type { CodevalancheAgentRunStep } from "@/lib/agent/codevalancheAgentRunSteps"
+import type { CodevalancheAgentRunNarration, CodevalancheAgentRunStep } from "@/lib/agent/codevalancheAgentRunSteps"
 import {
   readCodevalancheStudioFormattingLocale,
   translateCodevalancheStudio as studioT,
@@ -133,4 +133,9 @@ export function summarizeCodevalancheAgentRunSteps(steps: readonly CodevalancheA
   const text = formatCodevalancheAgentRunStepsSummary(steps, locale)
   summaryCache.set(steps, { locale, text })
   return text
+}
+
+/** What the harness itself reported about the turn, rather than what the agent said. */
+export function isHarnessNote(item: CodevalancheAgentRunNarration): boolean {
+  return item.kind === "warning" || item.kind === "compaction"
 }

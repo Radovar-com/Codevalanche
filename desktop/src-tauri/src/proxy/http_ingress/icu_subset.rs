@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::cmp::Ordering;
 
 /// The runtime the subset was pinned against; any other one relays.
-pub const NODE_VERSION: &str = "v24.18.1";
+pub const ICU_NODE: &str = "v24.18.1";
 pub const ICU_VERSION: &str = "78.3";
 pub const CLDR_VERSION: &str = "48.0";
 pub const UNICODE_VERSION: &str = "17.0";
@@ -33,7 +33,7 @@ const MS_PER_DAY: i64 = 86_400_000;
 
 /// The published runtime is the one the vectors were generated with.
 pub fn runtime_pinned(runtime: &Value) -> bool {
-    runtime["node"] == NODE_VERSION
+    runtime["node"] == ICU_NODE
         && runtime["icu"] == ICU_VERSION
         && runtime["cldr"] == CLDR_VERSION
         && runtime["unicode"] == UNICODE_VERSION
@@ -53,41 +53,23 @@ pub fn collator_in_subset(collator: &Value) -> bool {
         && collator["caseFirst"] == "false"
 }
 
-/// Native date parsing, including installer RFC3339 precision and offsets.
-/// Preserve the exact UTC fast path and use Rust calendar arithmetic for
-/// valid legacy audit dates; no runtime ICU or retired backend is required.
-pub fn date_ms(text: &str) -> Option<i64> {
-    utc_date_ms(text).or_else(|| native_date_ms(text))
+/// `Date.parse(text)` as Node reads it: a date-time without an offset is
+/// local time in `zone` (an IANA name; unknown is UTC). The exact UTC forms
+/// take a fast path; everything else goes through V8's own grammar.
+pub fn date_ms_in(text: &str, zone: &str) -> Option<i64> {
+    utc_date_ms(text).or_else(|| {
+        super::v8_date::parse(text, |wall| codevalanche_native_host::desktop_calendar::local_ms(wall, zone))
+    })
 }
 
-fn native_date_ms(text: &str) -> Option<i64> {
-    use time::{format_description::{self, well_known::Rfc3339}, Date, Month, OffsetDateTime};
-    let milliseconds = |date: OffsetDateTime| i64::try_from(date.unix_timestamp_nanos().div_euclid(1_000_000)).ok();
-    // RFC3339 permits leap seconds; the audit's Date.parse contract does not.
-    if text.get(16..19) == Some(":60") { return None; }
-    if let Ok(date) = OffsetDateTime::parse(text, &Rfc3339) { return milliseconds(date); }
-    if text.get(4..5) == Some("-") && text.get(7..8) == Some("-") {
-        let year = text.get(..4)?.parse().ok()?;
-        let month = Month::try_from(text.get(5..7)?.parse::<u8>().ok()?).ok()?;
-        let day = text.get(8..10)?.parse::<i64>().ok()?;
-        if !(1..=31).contains(&day) { return None; }
-        let date = Date::from_calendar_date(year, month, 1).ok()?.checked_add(time::Duration::days(day - 1))?;
-        let mut tail = text.get(10..)?.to_ascii_uppercase();
-        if tail.is_empty() { return milliseconds(date.midnight().assume_utc()); }
-        let next_day = tail.starts_with("T24:");
-        if next_day { tail.replace_range(1..3, "00"); }
-        let parsed = OffsetDateTime::parse(&format!("{date}{tail}"), &Rfc3339).ok()?;
-        if next_day {
-            if parsed.time() != time::Time::MIDNIGHT { return None; }
-            return milliseconds(parsed.checked_add(time::Duration::days(1))?);
-        }
-        return milliseconds(parsed);
+/// The zone Node takes as local, from the environment it was started with:
+/// `TZ` when it is set (a leading `:` as in POSIX is dropped; set but empty,
+/// or unknown, is UTC), else the system's zone, else UTC.
+pub fn local_zone(tz: Option<&str>) -> String {
+    match tz {
+        Some(zone) => zone.trim().trim_start_matches(':').to_owned(),
+        None => iana_time_zone::get_timezone().ok().filter(|zone| !zone.is_empty()).unwrap_or_else(|| "UTC".into()),
     }
-    for description in ["[month repr:short] [day padding:none] [year]", "[month repr:short] [day padding:none], [year]"] {
-        let format = format_description::parse(description).ok()?;
-        if let Ok(date) = Date::parse(text, &format) { return milliseconds(date.midnight().assume_utc()); }
-    }
-    None
 }
 
 fn utc_date_ms(text: &str) -> Option<i64> {
@@ -131,15 +113,21 @@ fn utc_date_ms(text: &str) -> Option<i64> {
     Some(date + ((hour * 60 + minute) * 60 + second) * 1000 + millis)
 }
 
-/// `Date.prototype.toISOString` for the four-digit years.
+/// `Date.prototype.toISOString`: four-digit years, else a signed six-digit
+/// year; `None` past the time value's range, where it throws.
 pub fn iso_string(ms: i64) -> Option<String> {
-    let (year, month, day) = civil_from_days(ms.div_euclid(MS_PER_DAY));
-    if !(0..=9999).contains(&year) {
+    if ms.abs() > 8_640_000_000_000_000 {
         return None;
     }
+    let (year, month, day) = civil_from_days(ms.div_euclid(MS_PER_DAY));
+    let year = match year {
+        0..=9999 => format!("{year:04}"),
+        _ if year < 0 => format!("-{:06}", -year),
+        _ => format!("+{year:06}"),
+    };
     let time = ms.rem_euclid(MS_PER_DAY);
     Some(format!(
-        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{:03}Z",
+        "{year}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{:03}Z",
         time / 3_600_000,
         time / 60_000 % 60,
         time / 1000 % 60,
@@ -176,7 +164,7 @@ pub fn time_zone_offset(zone: &str) -> Option<i64> {
 /// The Profile route's calendar primitive: the `en-US`, `h23` calendar fields
 /// of `new Date(timestamp)` at a fixed offset, as `YYYY-MM-DDTHH:mm:ss.000Z`.
 pub fn calendar(timestamp: &str, offset_minutes: i64) -> Option<String> {
-    let local = date_ms(timestamp)? + offset_minutes * 60_000;
+    let local = date_ms_in(timestamp, "UTC")? + offset_minutes * 60_000;
     let (year, month, day) = civil_from_days(local.div_euclid(MS_PER_DAY));
     if !(FIRST_GREGORIAN_YEAR..=9999).contains(&year) {
         return None;
@@ -209,6 +197,29 @@ pub fn collation_groups(values: &[String]) -> Option<Vec<Vec<String>>> {
         }
     }
     Some(groups.into_iter().map(|(_, group)| group).collect())
+}
+
+/// The order the shell answers in where no Node is left to agree with: root's
+/// for printable ASCII, every other character after it by code point. It
+/// ignores the Windows region and never refuses, so neither the region nor an
+/// accented name can take a list away. Equal values share a group.
+pub fn shell_order_groups(mut values: Vec<String>) -> Vec<Vec<String>> {
+    values.sort_by_cached_key(|value| shell_order_key(value));
+    values.chunk_by(|a, b| a == b).map(<[String]>::to_vec).collect()
+}
+
+fn shell_order_key(value: &str) -> (Vec<u32>, Vec<bool>) {
+    value
+        .chars()
+        .map(|character| {
+            let lower = character.to_ascii_lowercase();
+            let primary = PRIMARY_ORDER
+                .chars()
+                .position(|primary| primary == lower)
+                .map_or(0x80 + character as u32, |rank| rank as u32);
+            (primary, character.is_ascii_uppercase())
+        })
+        .unzip()
 }
 
 /// `localeCompare` between two printable ASCII strings.
@@ -277,7 +288,90 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
 
 #[cfg(test)]
 mod native_timestamp_tests {
-    use super::date_ms;
+    include!("../../../../../tests/_helpers/single_icu_zone.rs");
+    use super::date_ms_in;
+
+    /// The vectors were taken with Node in UTC.
+    fn date_ms(text: &str) -> Option<i64> {
+        date_ms_in(text, "UTC")
+    }
+
+    /// `TZ=<zone> node -e 'new Date("<input>").getTime()'`, Node 24.18.1 on
+    /// Linux: a date-time without an offset is local time, an ISO date alone
+    /// and anything with an offset is not.
+    #[test]
+    fn a_date_without_an_offset_is_local_time_in_two_zones_and_across_dst() {
+        let zone_name = single_icu_zone("ro-RO");
+        let eastern = zone_name.as_str();
+        for (zone, input, node) in [
+            (eastern, "2026-07-08 12:30:00", 1_783_503_000_000),
+            (eastern, "2026-07-08T12:30:00", 1_783_503_000_000),
+            (eastern, "2026-07-08 12:30", 1_783_503_000_000),
+            (eastern, "Jul 8 2026", 1_783_458_000_000),
+            (eastern, "0000-01-01 12:30:00", 946_722_600_000),
+            (eastern, "2026-07-08T24:00:00", 1_783_544_400_000),
+            (eastern, "1900-01-01T00:00:00", -2_208_995_064_000),
+            ("America/New_York", "2026-07-08 12:30:00", 1_783_528_200_000),
+            ("America/New_York", "2026-07-08T12:30:00", 1_783_528_200_000),
+            ("America/New_York", "Jul 8 2026", 1_783_483_200_000),
+            ("America/New_York", "0000-01-01 12:30:00", 946_747_800_000),
+            ("America/New_York", "2026-07-08T24:00:00", 1_783_569_600_000),
+            ("America/New_York", "1900-01-01T00:00:00", -2_208_970_800_000),
+            // Spring gap: the skipped hour is read with the offset before it.
+            (eastern, "2026-03-29 03:30:00", 1_774_747_800_000),
+            (eastern, "2026-03-29T03:30:00", 1_774_747_800_000),
+            ("America/New_York", "2026-03-08 02:30:00", 1_772_955_000_000),
+            ("America/New_York", "2026-03-08T02:30:00", 1_772_955_000_000),
+            // Autumn fold: the repeated hour is the earlier one.
+            (eastern, "2026-10-25 03:30:00", 1_792_888_200_000),
+            (eastern, "2026-10-25T03:30:00", 1_792_888_200_000),
+            ("America/New_York", "2026-11-01 01:30:00", 1_793_511_000_000),
+            ("America/New_York", "2026-11-01T01:30:00", 1_793_511_000_000),
+            // Not local: an ISO date alone, and an explicit offset.
+            (eastern, "2026-07-08", 1_783_468_800_000),
+            ("America/New_York", "2026-07-08", 1_783_468_800_000),
+            (eastern, "2026-07", 1_782_864_000_000),
+            ("America/New_York", "2026", 1_767_225_600_000),
+            (eastern, "2026-07-08T12:30:00Z", 1_783_513_800_000),
+            ("America/New_York", "2026-07-08T12:30:00Z", 1_783_513_800_000),
+        ] {
+            assert_eq!(date_ms_in(input, zone), Some(node), "{zone} {input}");
+        }
+        // V8's legacy forms, Romanian local time.
+        for (input, node) in [
+            ("Jul 8 2026 12:30:00 PM", Some(1_783_503_000_000)),
+            ("7/8/2026", Some(1_783_458_000_000)),
+            ("8 Jul 26 12:30:00", Some(1_783_503_000_000)),
+            ("July_8 2026", Some(1_783_458_000_000)),
+            ("Feb 30 2026", Some(1_772_402_400_000)),
+            ("2026-07-08 12:30:00.123", Some(1_783_503_000_123)),
+            ("2026-07-08 12:30:00 GMT", Some(1_783_513_800_000)),
+            ("2026-07-08 12:30:00 +0200", Some(1_783_506_600_000)),
+            ("Jul 8 2026 12:30:00 EST", Some(1_783_531_800_000)),
+            ("Wed Jul 08 2026 12:30:00 GMT+0300 (Eastern European Summer Time)", Some(1_783_503_000_000)),
+            ("Jul 8 2026 24:00:00", Some(1_783_544_400_000)),
+            ("2026-07-08 24:00:01", None),
+            ("2026-07-08 12:30:00 +99:99", None),
+            ("13/8/2026", None),
+            ("garbage", None),
+        ] {
+            assert_eq!(date_ms_in(input, eastern), node, "{input}");
+        }
+    }
+
+    /// Node takes `TZ` as it is set (`TZ=:Area/City` is that zone;
+    /// an empty or unknown one is UTC); only an unset one is the system's.
+    #[test]
+    fn the_local_zone_is_tz_as_node_reads_it() {
+        use super::local_zone;
+        let eastern = single_icu_zone("ro-RO");
+        assert_eq!(local_zone(Some(&format!(":{eastern}"))), eastern);
+        assert_eq!(local_zone(Some("America/New_York")), "America/New_York");
+        for zone in ["", "Not/AZone"] {
+            assert_eq!(date_ms_in("2026-07-08 12:30:00", &local_zone(Some(zone))), Some(1_783_513_800_000), "{zone:?}");
+        }
+        assert!(!local_zone(None).is_empty());
+    }
 
     #[test]
     fn installer_precision_and_offsets_preserve_millisecond_dates() {
@@ -294,6 +388,14 @@ mod native_timestamp_tests {
         assert_eq!(date_ms("Jan 1 2000"), Some(946_684_800_000));
         assert_eq!(date_ms("2000-02-31T00:00:00Z"), Some(951_955_200_000));
         assert_eq!(date_ms("2000-01-01T24:00:00Z"), Some(946_771_200_000));
+    }
+
+    #[test]
+    fn a_two_digit_year_without_the_iso_t_is_read_as_node_reads_it() {
+        // Node 24.18.1: Date.parse of these inputs (tests/fixtures/astra131/icu-vectors.json).
+        assert_eq!(date_ms("0000-01-01 12:30:00Z"), Some(946_729_800_000));
+        assert_eq!(date_ms("0000-12-31 12:30:00Z"), Some(978_265_800_000));
+        assert_eq!(date_ms("0000-01-28T12:30:00Z"), Some(-62_164_841_400_000));
     }
 
     #[test]

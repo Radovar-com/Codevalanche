@@ -478,6 +478,10 @@ export const SETTINGS_BROWSER_PLUGINS_AND_GIT_LOCALE_KEYS = [
     description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPluginsSection.tsx: Arguments",
   },
   {
+    key: "settings.plugins.addDialog.urlStart",
+    description: "Settings > Plugins > Add MCP server dialog: under the address field when the typed address does not start with http:// or https://.",
+  },
+  {
     key: "settings.plugins.addDialog.nameTaken",
     description: "Settings > Plugins > Add MCP server dialog: the server refused because a server with this name already exists. {name} is the typed name.",
     placeholders: ["name"],

@@ -136,7 +136,9 @@ export type CodevalancheKeyboardShortcutGroupId =
 type CodevalancheKeyboardShortcutRebind =
   | { readonly kind: "studio" }
   | { readonly kind: "desktop-menu" }
-  | { readonly kind: "fixed"; readonly reason: string }
+  | { readonly kind: "fixed"; readonly reason: string
+    /** The Studio's one matcher answers this chord; without it the row's own surface listens. */
+    readonly studioAnswers?: true }
 
 export type CodevalancheKeyboardShortcutRow = {
   readonly id: string

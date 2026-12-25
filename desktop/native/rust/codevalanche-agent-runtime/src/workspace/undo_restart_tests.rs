@@ -240,3 +240,124 @@ fn changed_selection_after_file_commit_keeps_redo_without_consuming_the_external
     let detail = codevalanche_projects::snapshots::read_detail(&c, &m, redo, true).unwrap();
     assert_eq!(detail["files"][0]["content"], "after");
 }
+
+/// One applied turn: `a.txt` was `before one…` and holds `after` now.
+fn undone_turn(c: &ProjectsContext, m: &Value) -> std::path::PathBuf {
+    use sha2::{Digest, Sha256};
+    let file = c.root(m).unwrap().join("a.txt");
+    std::fs::write(&file, "after").unwrap();
+    let mut entries = group(m, "one", &["a.txt"]);
+    entries[0]["postOperationState"][0]["contentSha256"] = json!(format!("{:x}", Sha256::digest(b"after")));
+    append(c, m, entries).unwrap();
+    file
+}
+
+/// Each record written after the files, unable to be written.
+#[test]
+fn a_failure_after_the_files_changed_says_what_they_hold_and_keeps_the_way_back() {
+    use crate::workspace::undo;
+    for record in ["activity.json", "snapshots", "operation-history.json"] {
+        let (_t, c, m) = workspace();
+        let file = undone_turn(&c, &m);
+        let before = history(&c, &m).unwrap()["entries"][0]["inverseOperations"][0]["content"].clone();
+        let plan = undo::plan(&c, &m, Some("one")).unwrap();
+        let request = json!({"reviewedSelection":{"workspaceId":m["id"],"conversationId":"c","runId":"one",
+            "operationRunId":plan["operationRunId"],"operationRevision":plan["operationRevision"],"affectedPaths":plan["affectedPaths"]}});
+        let metadata = c.metadata_root(&m).unwrap().join(".creator");
+        let done = if record == "operation-history.json" {
+            let blocked = Arc::new(BlockedHistory);
+            Scope::run(Some(Scope::new(blocked, "consume")), || undo::handle(&c, &m, &request))
+        } else {
+            let path = metadata.join(record);
+            let _ = std::fs::remove_file(&path);
+            let _ = std::fs::remove_dir_all(&path);
+            if record == "snapshots" { std::fs::write(&path, "in the way").unwrap() } else { std::fs::create_dir_all(&path).unwrap() }
+            undo::handle(&c, &m, &request)
+        };
+        assert_eq!(json!(std::fs::read_to_string(&file).unwrap()), before, "{record}: the files did change");
+        let done = done.unwrap_or_else(|e| panic!("{record}: the answer hides the change: {}", e.message));
+        assert!(done.status >= 400, "{record}: {:?}", done.body);
+        assert_eq!(done.body["ok"], false, "{record}");
+        assert_eq!(done.body["result"]["fileChanges"][0]["path"], "a.txt", "{record}: {:?}", done.body);
+        assert_eq!(done.body["result"]["recoveryReport"]["completedIntendedScope"], true, "{record}");
+        assert_eq!(done.body["selection"]["operationRunId"], "one", "{record}");
+        assert!(done.body.get("durableMutation").is_none(), "{record}: file contents stay out of the answer");
+        // Without a snapshot store there is nothing to go back with, and the answer says so.
+        if record == "snapshots" {
+            assert!(done.body["redoSnapshotId"].is_null());
+        } else {
+            let redo = done.body["redoSnapshotId"].as_str().unwrap_or_else(|| panic!("{record}: no way back"));
+            let detail = codevalanche_projects::snapshots::read_detail(&c, &m, redo, true).unwrap();
+            assert_eq!(detail["files"][0]["content"], "after", "{record}");
+        }
+    }
+}
+
+/// The history can no longer be replaced once its new copy is staged.
+struct BlockedHistory;
+impl Observer for BlockedHistory {
+    fn transfer(&self, _: &str, _: &Path, _: u64, _: bool, n: usize,
+        op: &mut dyn FnMut(usize) -> std::io::Result<usize>) -> std::io::Result<usize> {
+        op(n)
+    }
+    fn replaced(&self, _: &Path) {}
+    fn operation(&self, _: &str, _: &'static str) {}
+    fn stage(&self, _: &Path, target: &Path) {
+        if target.ends_with(HISTORY) {
+            let path = target.to_owned();
+            std::thread::spawn(move || {
+                std::fs::remove_file(&path).unwrap();
+                std::fs::create_dir(&path).unwrap();
+            }).join().unwrap();
+        }
+    }
+}
+
+/// An agent that changed only the line endings is undone to the exact bytes.
+#[test]
+fn undo_returns_the_line_endings_the_file_had() {
+    use crate::workspace::undo;
+    use sha2::{Digest, Sha256};
+    for (was, now) in [("one\r\ntwo\r\n", "one\nTWO\n"), ("one\ntwo\n", "one\r\nTWO\r\n"), ("one\r\ntwo\r\n", "one\r\nTWO\r\n")] {
+        let (_t, c, m) = workspace();
+        let file = c.root(&m).unwrap().join("a.txt");
+        std::fs::write(&file, now).unwrap();
+        let mut entries = group(&m, "one", &["a.txt"]);
+        entries[0]["inverseOperations"][0]["content"] = json!(was);
+        entries[0]["postOperationState"][0]["contentSha256"] = json!(format!("{:x}", Sha256::digest(now)));
+        append(&c, &m, entries).unwrap();
+        let done = undo::handle(&c, &m, &json!({})).unwrap();
+        assert_eq!(done.status, 200, "{:?}", done.body);
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), was);
+        assert_eq!(done.body["result"]["recoveryReport"]["completedIntendedScope"], true);
+    }
+}
+
+/// Reapply after Undo gives back the exact file the agent had left.
+#[test]
+fn reapplying_an_undone_change_returns_the_agents_exact_file() {
+    use crate::workspace::undo;
+    use sha2::{Digest, Sha256};
+    let mut bad = vec![];
+    for (was, now) in [("one\ntwo\n", "one\nTWO\n"), ("one\r\ntwo\r\n", "one\nTWO\n"), ("one\ntwo\n", "one\r\nTWO\r\n"),
+        ("one\r\ntwo\nthree\n", "one\nTWO\nthree\n"), ("one\ntwo\n", "one\r\nTWO\nthree\n"), ("\u{feff}one\ntwo\n", "one\nTWO\n"), ("one\n", "\u{feff}one\nTWO\n")] {
+        let (_t, c, m) = workspace();
+        let file = c.root(&m).unwrap().join("a.txt");
+        std::fs::write(&file, now).unwrap();
+        let mut entries = group(&m, "one", &["a.txt"]);
+        entries[0]["inverseOperations"][0]["content"] = json!(was);
+        entries[0]["postOperationState"][0]["contentSha256"] = json!(format!("{:x}", Sha256::digest(now)));
+        append(&c, &m, entries).unwrap();
+        let undone = undo::handle(&c, &m, &json!({})).unwrap();
+        let undone_file = std::fs::read_to_string(&file).unwrap();
+        let mut request = json!({"restoreSnapshotId": undone.body["redoSnapshotId"]});
+        let asked = undo::handle(&c, &m, &request).err().unwrap();
+        request["reviewedConflictAuthority"] = asked.details.unwrap()["conflict"]["reviewedConflictAuthority"].clone();
+        let again = undo::handle(&c, &m, &request).unwrap();
+        let held = std::fs::read_to_string(&file).unwrap();
+        let report = &again.body["result"]["recoveryReport"]["result"];
+        eprintln!("REDO was={was:?} agent={now:?} undone={undone_file:?} undo_report={} redone={held:?} report={report}", undone.body["result"]["recoveryReport"]["result"]);
+        if held != now || report != "full" { bad.push((was, now, held)); }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}

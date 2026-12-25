@@ -51,11 +51,6 @@
       "motiv": "raw HTML control on base 87376c610, before the guard",
       "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
     },
-    "app/studio/_components/CodevalancheStudioPromptTimeline.tsx": {
-      "count": 1,
-      "motiv": "raw HTML control on base 87376c610, before the guard",
-      "pachet": "the UI package that next touches this file (U1a/U1b) moves it to components/ui"
-    },
     "app/studio/_components/CodevalancheStudioSlashCommandMenu.tsx": {
       "count": 1,
       "motiv": "raw HTML control on base 87376c610, before the guard",

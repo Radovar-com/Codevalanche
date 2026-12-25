@@ -1,10 +1,12 @@
 //! Workspace conversation HTTP composition. Stores and runtime evidence keep
 //! their existing owners; request JSON cannot install either authority.
+mod reply;
+use reply::merge_ok;
 use crate::{
     activity_context, attachments, conversations, goals,
     http::{Request, Response},
     imports::http::Body,
-    messages, projection,
+    messages, projection, reactions,
     routes::{self, RouteId},
     search,
     services::NativeServices,
@@ -14,6 +16,8 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use codevalanche_conversation_import::JsString;
 use serde::Serialize;
 use serde_json::{json, Value};
+mod prompt_title;
+use prompt_title::prompt_title;
 
 const CONVERSATION_LIST_REVISION: &str = "x-codevalanche-conversation-list-revision";
 const CONVERSATION_LIST_STORAGE_STAMP: &str = "x-codevalanche-conversation-list-storage-stamp";
@@ -173,6 +177,11 @@ pub fn handle(
                     activity_context::mutate_raw(ctx, wid, &cid, &context_input(input)?)?;
                 typed_envelope(200, "context", &snapshot)
             }
+            (RouteId::Reactions, "GET") => typed_envelope(200, "reactions", &reactions::read(ctx, wid, &cid)?).map(Response::no_store),
+            (RouteId::Reactions, "PATCH") => {
+                let change: Value = serde_json::from_str(input.raw.get())?;
+                typed_envelope(200, "reactions", &reactions::change(ctx, wid, &cid, &change)?)
+            }
             (RouteId::Fork, "POST") => {
                 ctx.workspace(wid, "workspace.edit")?;
                 services.projection().sources(ctx, wid, &cid)?;
@@ -270,12 +279,17 @@ pub fn handle(
                 }
             }
             (RouteId::Report, "GET") => {
+                // `entries=all`: every entry, for a file of the whole conversation.
+                let options = match request.query.get("entries").map(String::as_str) {
+                    Some("all") => projection::ReportOptions { entry_limit: None, ..Default::default() },
+                    _ => projection::ReportOptions::default(),
+                };
                 let send_prompts = services.message_evidence().read_send_prompts(ctx, wid, &cid)?;
                 let report = projection::report_with_send_prompts(
                     ctx,
                     wid,
                     &cid,
-                    &projection::ReportOptions::default(),
+                    &options,
                     services.projection(),
                     &send_prompts,
                 )?;
@@ -314,9 +328,13 @@ pub fn handle(
                     .get("limit")
                     .map(|v| js_number(v) as usize)
                     .unwrap_or(50);
+                let find = match request.query.get("group").map(String::as_str) {
+                    Some("conversation") => search::search_by_conversation,
+                    _ => search::search_with_steps,
+                };
                 merge_ok(
                     200,
-                    search::search_with_steps(
+                    find(
                         ctx,
                         wid,
                         query,
@@ -374,12 +392,12 @@ pub fn handle(
             }
             (RouteId::GeneratedAttachments, "POST") => attachments::pick(ctx, wid, request),
             (RouteId::ProducedAttachments, "GET") => {
-                let path = request.query.get("path").map(|s| s.trim()).unwrap_or("");
                 // COR-media (1.1.78.6): video and audio answer the player's byte ranges.
                 let (status, produced) = attachments::read_produced_range(
                     ctx,
                     wid,
-                    path,
+                    request.query.get("path").map(|s| s.trim()).unwrap_or(""),
+                    request.query.get(codevalanche_projects::git::AGENT_COPY_QUERY).map(|s| s.as_str()),
                     request.header("sec-fetch-dest"),
                     request.header("range"),
                 )?;
@@ -410,14 +428,6 @@ fn envelope(status: u16, key: &str, raw: &str) -> Result<Response> {
         status,
         format!("{{\"ok\":true,{}:{raw}}}", serde_json::to_string(key)?),
     )
-}
-fn merge_ok(status: u16, value: Value) -> Result<Response> {
-    let mut fields = serde_json::Map::new();
-    fields.insert("ok".into(), json!(true));
-    if let Value::Object(values) = value {
-        fields.extend(values);
-    }
-    Response::json(status, &Value::Object(fields))
 }
 fn malformed(error: &str) -> Result<Response> {
     Response::json(
@@ -512,54 +522,6 @@ fn create_input(body: &Body) -> Result<String> {
     conversations::preference::create_fields(body, &mut fields)?;
     Ok(format!("{{{}}}", fields.join(",")))
 }
-fn prompt_title(prompt: &JsString) -> Option<JsString> {
-    if let Ok(text) = String::from_utf16(prompt.units()) {
-        return conversations::title_from_prompt(&text).map(Into::into);
-    }
-    let whitespace = |u: &u16| matches!(*u,9..=13|32|0xa0|0x1680|0x2000..=0x200a|0x2028|0x2029|0x202f|0x205f|0x3000|0xfeff);
-    let first = prompt
-        .units()
-        .split(|u| *u == 10)
-        .map(|s| JsString::from_units(s.to_vec()).trim())
-        .find(|s| !s.is_empty())?;
-    let cleaned = first
-        .units()
-        .iter()
-        .copied()
-        .skip_while(|u| whitespace(u) || [45, 42, 35, 62].contains(u))
-        .filter(|u| *u != 96)
-        .collect::<Vec<_>>();
-    let words = cleaned
-        .split(whitespace)
-        .filter(|s| !s.is_empty())
-        .take(9)
-        .collect::<Vec<_>>();
-    let mut units = Vec::new();
-    for (i, word) in words.iter().enumerate() {
-        if i > 0 {
-            units.push(32);
-        }
-        units.extend_from_slice(word);
-    }
-    let mut title = JsString::from_units(units);
-    if title.len() > 64 {
-        let mut end = 61;
-        if (0xd800..=0xdbff).contains(&title.units()[end - 1])
-            && (0xdc00..=0xdfff).contains(&title.units()[end])
-        {
-            end -= 1;
-        }
-        title = title.slice(0, end).trim_end();
-        title.push_str("...");
-    }
-    let end = title
-        .units()
-        .iter()
-        .rposition(|u| ![46, 44, 59, 58, 33, 63, 45].contains(u))
-        .map_or(0, |n| n + 1);
-    let title = title.slice(0, end).trim();
-    (!title.is_empty()).then_some(title)
-}
 fn update_input(ctx: &Context, body: &Body) -> Result<String> {
     let mut raw = select(
         body,
@@ -573,6 +535,7 @@ fn update_input(ctx: &Context, body: &Body) -> Result<String> {
             "archiveReason",
             "archiveInactiveDays",
             "archiveOriginProjectless",
+            "archivedWithProject",
             "expectedUpdatedAt",
         ],
     );
@@ -808,7 +771,7 @@ fn failure(route: RouteId, method: &str, error: Error) -> Result<Response> {
         }
     }
     if route == RouteId::Goals {
-        if error.code.starts_with("goal_control_") {
+        if error.code.starts_with("goal_control_") || error.code == "goal_capacity_reached" {
             return Response::json(
                 if error.code == "goal_control_invalid" {
                     400
@@ -1164,6 +1127,7 @@ fn validate_request(
                         enumeration("archiveReason", &["manual", "auto_inactive"], true),
                         number("archiveInactiveDays", 1., 3650., true),
                         boolean("archiveOriginProjectless", true),
+                        boolean("archivedWithProject", true),
                         Rule {
                             key: "expectedUpdatedAt",
                             kind: Kind::Date,

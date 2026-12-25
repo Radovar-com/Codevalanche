@@ -6,6 +6,7 @@ use std::{
     sync::{atomic::AtomicBool, Arc},
     time::Duration,
 };
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 const DEPTH: usize = 50_000;
 fn nested(depth: usize) -> String {
     "[".repeat(depth) + "0" + &"]".repeat(depth)
@@ -34,10 +35,9 @@ fn child(mode: &str) {
     );
 }
 fn root() -> tempfile::TempDir {
-    let tmp = std::fs::canonicalize(
+    let tmp = app_folder(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../test-results/fn2/tmp"),
-    )
-    .unwrap();
+    );
     tempfile::tempdir_in(tmp).unwrap()
 }
 struct NoEffects;

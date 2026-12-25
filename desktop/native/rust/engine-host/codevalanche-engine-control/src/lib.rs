@@ -1,5 +1,10 @@
 //! Shared native control-plane adapters.
 extern crate self as codevalanche_engine_control;
+
+mod prompt_prefix;
+pub use prompt_prefix::{
+    prompt_prefix_cache_enabled, request_prompt_prefix_reuse, REMOTE_KILL_SWITCH_SCHEMA,
+};
 pub mod artifact_lease;
 pub mod runtime_pack_lease;
 pub mod windows_packs;
@@ -46,7 +51,9 @@ mod tests {
         output
     }
 }
-fn now_ms() -> Result<u64, String> {
+
+/// Milliseconds since the Unix epoch for the control plane and its binary.
+pub fn now_ms() -> Result<u64, String> {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|value| value.as_millis().min(u128::from(u64::MAX)) as u64)
@@ -56,7 +63,7 @@ fn now_ms() -> Result<u64, String> {
 /// Minimal ISO-8601 UTC with milliseconds ("2026-08-11T18:52:55.313Z"),
 /// std-only. Days-from-epoch to civil date via the classic Howard Hinnant
 /// algorithm, which is exact over the whole u64 range used here.
-fn iso8601_utc_ms(epoch_ms: u64) -> String {
+pub fn iso8601_utc_ms(epoch_ms: u64) -> String {
     let total_seconds = epoch_ms / 1000;
     let millis = epoch_ms % 1000;
     let days = (total_seconds / 86_400) as i64;
@@ -132,13 +139,15 @@ fn os_random_bytes(buffer: &mut [u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn random_token() -> Result<String, String> {
+/// Fail closed if the operating system cannot provide the requested bytes.
+pub fn random_token() -> Result<String, String> {
     let mut bytes = [0u8; 32];
     os_random_bytes(&mut bytes)?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-fn mint_id(prefix: &str) -> String {
+/// A wire identifier used for requests, never for authentication.
+pub fn mint_id(prefix: &str) -> String {
     let mut bytes = [0u8; 16];
     if os_random_bytes(&mut bytes).is_err() {
         // Entropy exhaustion mid-request is practically unreachable; a
@@ -171,4 +180,13 @@ pub(crate) fn runtime_artifact_path(store_root: &Path, entry: &CatalogEntry) -> 
     runtime_registry_record(store_root, entry)
         .map(|record| record.artifact_path(store_root))
         .unwrap_or_else(|| transfer::final_model_dir(store_root, entry).join(&entry.file))
+}
+
+#[cfg(test)]
+mod wire_time_tests {
+    #[test]
+    fn utc_milliseconds_cross_the_leap_day_boundary() {
+        assert_eq!(super::iso8601_utc_ms(951_782_399_999), "2000-02-28T23:59:59.999Z");
+        assert_eq!(super::iso8601_utc_ms(951_782_400_000), "2000-02-29T00:00:00.000Z");
+    }
 }

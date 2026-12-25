@@ -327,6 +327,73 @@ fn n10_i1_11_no_delivery_dependency_releases() {
     assert_eq!(agent(&missions, &b).state, AgentState::Working, "nothing to deliver: B starts on the pass");
 }
 
+/// A reads or plans in its own copy and changes no file: there is nothing to
+/// deliver, so whoever waits for it starts on its pass.
+#[test]
+fn n10_i1_11b_own_copy_without_changes_releases() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    fake.w().real_repo = Some(real_repo(dir.path()));
+    busy_coordinator(&fake);
+    let answer = start(&missions, "call_ab", json!([
+        {"title": "A", "instructions": "Read the API and plan the page.", "isolation": "worktree"},
+        {"title": "B", "instructions": "Build the page from A's plan.", "after": ["A"]},
+    ]));
+    let (a, b) = (id_of(&answer, "A"), id_of(&answer, "B"));
+    assert!(agent(&missions, &a).worktree_path.is_some(), "A has its own copy");
+    finish_and_pass(&missions, &fake, &a);
+    for _ in 0..3 {
+        fake.advance_for_tests(crate::merge::RETRY_MS);
+        missions.tick(WS).unwrap();
+    }
+    let merge = missions.project_of(WS).unwrap().settings.agent_merges.get(&a).cloned();
+    let b = agent(&missions, &b);
+    assert_eq!((b.state, b.waiting_reason.as_deref()), (AgentState::Working, None), "A's delivery: {merge:?}");
+}
+
+/// The owner declined or undid A's merge: B can never get A's work by
+/// itself, so the Coordinator is told once instead of B waiting in silence.
+/// The owner merges it after all: B starts.
+#[test]
+fn n10_i1_11c_declined_or_undone_delivery_is_told_once() {
+    for (state, words) in [("declined", "chose not to merge"), ("undone", "undid the merge")] {
+        let dir = tempfile::tempdir().unwrap();
+        let (missions, fake) = setup(&dir);
+        busy_coordinator(&fake);
+        let (a, b) = a_then_b(&missions);
+        finish_and_pass(&missions, &fake, &a);
+        set_merge(&missions, &a, json!({"state": state, "branch": "projects/a", "target": "main"}));
+        for _ in 0..3 {
+            missions.tick(WS).unwrap();
+        }
+        let waiting = agent(&missions, &b);
+        assert_eq!((waiting.state, waiting.waiting_reason.as_deref()), (AgentState::Queued, Some("dependency_failed")), "{state}");
+        let said = told(&missions).into_iter().filter(|(_, body)| body.contains(words)).count();
+        assert_eq!(said, 1, "{state}: told once: {:?}", told(&missions));
+        set_merge(&missions, &a, json!({"state": "delivered", "commit": "c0ffee"}));
+        missions.tick(WS).unwrap();
+        assert_eq!(agent(&missions, &b).state, AgentState::Working, "{state}: merged after all");
+    }
+}
+
+/// A delivery that was dropped (its check changed) is not "nothing to deliver".
+#[test]
+fn n10_i1_11d_dropped_delivery_still_waits() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    fake.w().real_repo = Some(real_repo(dir.path()));
+    busy_coordinator(&fake);
+    let answer = start(&missions, "call_ab", json!([
+        {"title": "A", "instructions": "Build the API.", "isolation": "worktree"},
+        {"title": "B", "instructions": "Build the page.", "after": ["A"]},
+    ]));
+    let (a, b) = (id_of(&answer, "A"), id_of(&answer, "B"));
+    finish_and_pass(&missions, &fake, &a);
+    set_merge(&missions, &a, json!({"state": "none", "reason": "check_changed", "branch": "projects/a", "target": "main"}));
+    missions.tick(WS).unwrap();
+    assert_eq!(agent(&missions, &b).waiting_reason.as_deref(), Some("waiting_delivery"));
+}
+
 // A pre-upgrade check can have a real receipt for A but an unconfirmed claim for B.
 // Reopen the store with the original pass intact, as it would be on upgrade.
 #[test]
@@ -495,7 +562,32 @@ fn n10_i1_13_overview_task_says_after_whom_and_why() {
     let mut view = crate::views::overview(&project, &agents, false);
     missions.mark_dependencies(WS, &mut view);
     let task = |id: &str| view["tasks"].as_array().unwrap().iter().find(|t| t["assignmentId"] == id).cloned().unwrap();
-    assert_eq!(task(&b)["after"], json!([{"assignmentId": a, "title": "A"}]));
+    assert_eq!(task(&b)["after"], json!([{"assignmentId": a, "title": "A", "state": "waiting"}]));
     assert_eq!(task(&b)["queueReason"], "waiting_dependency");
     assert!(task(&a).get("after").is_none() && task(&a).get("queueReason").is_none());
+}
+
+/// N34: a task behind two agents of which one failed says which, so the screen names only that one.
+#[test]
+fn n34_a_queued_task_says_how_each_dependency_stands() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    busy_coordinator(&fake);
+    let answer = start(&missions, "call_abcd", json!([
+        {"title": "A", "instructions": "One."},
+        {"title": "B", "instructions": "Two."},
+        {"title": "C", "instructions": "Three."},
+        {"title": "D", "instructions": "All.", "after": ["A", "B", "C"]},
+    ]));
+    let (a, b, d) = (id_of(&answer, "A"), id_of(&answer, "B"), id_of(&answer, "D"));
+    finish_and_pass(&missions, &fake, &a);
+    missions.stop_agent(WS, &b, true).unwrap();
+    missions.tick(WS).unwrap();
+    let project = missions.store.project(WS).unwrap().unwrap();
+    let mut view = crate::views::overview(&project, &missions.store.agents(WS).unwrap(), false);
+    missions.mark_dependencies(WS, &mut view);
+    let task = view["tasks"].as_array().unwrap().iter().find(|t| t["assignmentId"] == d.as_str()).unwrap();
+    assert_eq!(task["queueReason"], "dependency_failed");
+    let states: Vec<_> = task["after"].as_array().unwrap().iter().map(|x| (x["title"].as_str().unwrap(), x["state"].as_str().unwrap())).collect();
+    assert_eq!(states, [("A", "ready"), ("B", "failed"), ("C", "waiting")]);
 }

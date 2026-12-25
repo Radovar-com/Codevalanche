@@ -110,7 +110,7 @@ fn a_refused_append_keeps_the_fast_path_consistent() {
 
 #[test]
 fn b2_appends_reuse_the_same_owner_lease_until_half_its_ttl_has_passed() {
-    use codevalanche_fs_journal::io_scope::{Observer, Scope};
+    use codevalanche_fs_atomic::io_scope::{Observer, Scope};
     use std::io;
     use std::sync::Mutex;
 
@@ -340,7 +340,7 @@ fn a_pending_transaction_takes_the_complete_recovery_path() {
 /// Benchmark manual, nu rulează în suita obișnuită:
 /// `cargo test --release -p codevalanche-agent-durable-writer append_cost_benchmark -- --ignored --nocapture`
 #[test]
-#[ignore]
+#[ignore = "benchmark run by hand in release mode; prints timings, checks nothing"]
 fn append_cost_benchmark() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path().join("journal");

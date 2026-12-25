@@ -990,6 +990,89 @@ fn gpu_path_proves_discrete_device_and_unprompted_crash_falls_back_to_cpu() {
     );
     host.stop(true).unwrap();
 }
+/// Starts the GPU engine, asks it for `action`, waits until the app no longer
+/// counts it, and returns what the next start runs on.
+fn next_engine_after(host: &EngineHost, action: impl FnOnce(&str, u16)) -> Value {
+    use codevalanche_conversations::voice::engine::Residency;
+    let start = || match host.ensure_running(None, &AtomicBool::new(false)).unwrap() {
+        Residency::Running(r) => r,
+        _ => panic!("expected an owned process"),
+    };
+    let first = start();
+    assert_eq!(first.engine["kind"], "gpu");
+    let url = url::Url::parse(&first.base_url).unwrap();
+    action(url.path(), first.port);
+    let begun = std::time::Instant::now();
+    while host.process_count() > 0 {
+        assert!(begun.elapsed() < std::time::Duration::from_secs(5));
+        std::thread::park_timeout(std::time::Duration::from_millis(5));
+    }
+    let next = start();
+    assert_ne!(next.pid, first.pid);
+    host.stop(true).unwrap();
+    next.engine
+}
+fn ask_engine(path: &str, port: u16, what: &str) {
+    use std::io::{Read, Write};
+    let mut socket = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    write!(
+        socket,
+        "GET {path}/{what} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"
+    )
+    .unwrap();
+    let _ = socket.set_read_timeout(Some(std::time::Duration::from_millis(100)));
+    let _ = socket.read_to_end(&mut Vec::new());
+    // The port is closed before the app looks again.
+    let begun = std::time::Instant::now();
+    while std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() {
+        assert!(begun.elapsed() < std::time::Duration::from_secs(2));
+    }
+}
+#[test]
+fn a_gpu_engine_that_loses_its_port_before_it_is_gone_still_crashed() {
+    let temp = tempfile::tempdir_in(owned()).unwrap();
+    let host = EngineHost::new(Arc::new(gpu_package(temp.path(), "gpu")));
+    let engine = next_engine_after(&host, |path, port| ask_engine(path, port, "leave"));
+    assert_eq!(engine["kind"], "cpu");
+    assert_eq!(engine["reason"], "the GPU engine exited on its own while in use");
+}
+#[test]
+fn a_stop_somebody_asked_for_is_never_a_gpu_crash() {
+    let temp = tempfile::tempdir_in(owned()).unwrap();
+    let cfg = gpu_package(temp.path(), "gpu");
+    let record = cfg.profile_root.join("codevalanche-speech-engine.json");
+    let host = EngineHost::new(Arc::new(cfg));
+    for _ in 0..3 {
+        let engine = next_engine_after(&host, |_, _| host.stop(true).unwrap());
+        assert_eq!(engine["kind"], "gpu");
+    }
+    // Two threads look at the engine all the time, as the app does, while Stop runs.
+    let done = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        for _ in 0..2 {
+            scope.spawn(|| {
+                while !done.load(std::sync::atomic::Ordering::Acquire) {
+                    host.process_count();
+                    std::thread::yield_now();
+                }
+            });
+        }
+        for _ in 0..5 {
+            let engine = next_engine_after(&host, |_, _| host.stop(true).unwrap());
+            assert_eq!(engine["kind"], "gpu");
+        }
+        done.store(true, std::sync::atomic::Ordering::Release);
+    });
+    let record: Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
+    assert_eq!(record["engine"], "gpu");
+}
+#[test]
+fn an_engine_that_hangs_without_its_port_is_stopped_and_is_no_crash() {
+    let temp = tempfile::tempdir_in(owned()).unwrap();
+    let host = EngineHost::new(Arc::new(gpu_package(temp.path(), "gpu")));
+    let engine = next_engine_after(&host, |path, port| ask_engine(path, port, "hang"));
+    assert_eq!(engine["kind"], "gpu");
+}
 #[test]
 fn gpu_refusal_is_remembered_and_next_launch_keeps_the_cpu_path() {
     use codevalanche_conversations::voice::engine::Residency;
@@ -1013,6 +1096,81 @@ fn gpu_refusal_is_remembered_and_next_launch_keeps_the_cpu_path() {
     };
     assert_eq!(next.engine["kind"], "cpu");
     assert_eq!(next.engine["remembered"], true);
+    host.stop(true).unwrap();
+}
+/// 23 Dec 2026: one slow start on a loaded computer kept voice on the processor for good.
+#[test]
+fn a_gpu_that_ran_out_of_time_is_asked_again_and_an_old_record_heals() {
+    use codevalanche_conversations::voice::engine::Residency;
+    use std::sync::atomic::{AtomicI64, Ordering};
+    let temp = tempfile::tempdir_in(owned()).unwrap();
+    let mut cfg = gpu_package(temp.path(), "gpu-busy");
+    cfg.engine_options.readiness_timeout_ms = 1000;
+    let now = Arc::new(AtomicI64::new(1_793_232_000_000));
+    let clock = now.clone();
+    cfg.clock = Arc::new(move || clock.load(Ordering::Relaxed));
+    let record = cfg.profile_root.join("codevalanche-speech-engine.json");
+    let busy = cfg
+        .whisper_package
+        .as_ref()
+        .unwrap()
+        .executable
+        .with_file_name("gpu-is-busy");
+    let host = EngineHost::new(Arc::new(cfg));
+    let start = || {
+        let engine = match host.ensure_running(None, &AtomicBool::new(false)).unwrap() {
+            Residency::Running(r) => r.engine,
+            _ => panic!("expected a running engine"),
+        };
+        host.stop(true).unwrap();
+        engine
+    };
+    let read = || serde_json::from_slice::<Value>(&std::fs::read(&record).unwrap()).unwrap();
+
+    // One miss: this run is on the processor, the next one asks the GPU again.
+    std::fs::write(&busy, b"").unwrap();
+    assert_eq!(start()["kind"], "cpu");
+    let mut old = read();
+    std::fs::remove_file(&busy).unwrap();
+    assert_eq!(start()["kind"], "gpu");
+
+    // A record written by an earlier version, which knew nothing of misses.
+    old.as_object_mut().unwrap().remove("misses");
+    std::fs::write(&record, serde_json::to_vec(&old).unwrap()).unwrap();
+    assert_eq!(start()["kind"], "gpu");
+
+    // Two in a row: no wait at every start any more, until a day has passed.
+    std::fs::write(&busy, b"").unwrap();
+    assert_eq!(start()["remembered"], false);
+    assert_eq!(start()["remembered"], false);
+    assert_eq!(start()["remembered"], true);
+    std::fs::remove_file(&busy).unwrap();
+    assert_eq!(start()["remembered"], true);
+    now.fetch_add(24 * 60 * 60 * 1000, Ordering::Relaxed);
+    assert_eq!(start()["kind"], "gpu");
+}
+#[test]
+fn a_start_called_off_says_nothing_about_the_gpu() {
+    let temp = tempfile::tempdir_in(owned()).unwrap();
+    let mut cfg = gpu_package(temp.path(), "gpu-busy");
+    cfg.engine_options.readiness_timeout_ms = 20_000;
+    let record = cfg.profile_root.join("codevalanche-speech-engine.json");
+    let exe = cfg.whisper_package.as_ref().unwrap().executable.clone();
+    std::fs::write(exe.with_file_name("gpu-is-busy"), b"").unwrap();
+    let host = EngineHost::new(Arc::new(cfg));
+    let cancel = Arc::new(AtomicBool::new(false));
+    let signal = cancel.clone();
+    let asked = exe.with_file_name("gpu-was-asked");
+    let caller = std::thread::spawn(move || {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        while !asked.exists() && std::time::Instant::now() < deadline {
+            std::thread::yield_now();
+        }
+        signal.store(true, std::sync::atomic::Ordering::Release);
+    });
+    assert!(host.ensure_running(None, &cancel).is_err());
+    caller.join().unwrap();
+    assert!(!record.exists());
     host.stop(true).unwrap();
 }
 

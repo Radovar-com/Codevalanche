@@ -7,8 +7,12 @@ import {
   resolveCodevalancheDesktopWhatsNewPresentation,
   selectCodevalancheDesktopWhatsNewCopy,
 } from "../../lib/desktop/codevalancheDesktopWhatsNew.ts"
-import { parseCodevalancheDesktopReleaseHistory } from "../../lib/desktop/updates/codevalancheDesktopReleaseHistory.ts"
+import {
+  compareCodevalancheDesktopReleaseVersions,
+  parseCodevalancheDesktopReleaseHistory,
+} from "../../lib/desktop/updates/codevalancheDesktopReleaseHistory.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
+import { displayCodevalancheDesktopVersion } from "../../scripts/codevalanche-desktop-version.mjs"
 
 function notes1161() {
   const notes = CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES.find((entry) => entry.version === "1.1.61")
@@ -29,20 +33,26 @@ test("an update from 1.1.60 selects the dated 1.1.61 notes card", () => {
   assert.equal(presentation.releaseDate, "2026-11-12")
 })
 
-test("the current app version has the newest notes and changelog entry", () => {
+// Since 25 Nov 2026 a version's What's new text can come from codevalanche.com
+// (`codevalancheDesktopWhatsNewOnline.ts`), and a version without bundled notes
+// keeps the release-history summary. The app version must still head the
+// release history, and no bundled notes may be ahead of the app or out of order.
+test("the current app version heads the release history and no bundled notes are ahead of it", () => {
   const currentVersion = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version
   const lockfile = JSON.parse(readFileSync(new URL("../../package-lock.json", import.meta.url), "utf8"))
   const entries = parseCodevalancheDesktopReleaseHistory(readFileSync(new URL("../../CHANGELOG.md", import.meta.url), "utf8"))
   assert.equal(lockfile.version, currentVersion)
   assert.equal(lockfile.packages[""].version, currentVersion)
-  assert.equal(CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES[0]?.version, currentVersion)
-  assert.equal(entries[0]?.version, currentVersion)
+  const bundled = CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES.map((notes) => notes.version)
+  assert.ok(compareCodevalancheDesktopReleaseVersions(bundled[0]!, currentVersion) <= 0, `notes for ${bundled[0]} are ahead of the app ${currentVersion}`)
+  assert.deepEqual(bundled, [...bundled].sort((a, b) => compareCodevalancheDesktopReleaseVersions(b, a)), "bundled notes are newest first")
+  assert.equal(entries[0]?.version, displayCodevalancheDesktopVersion(currentVersion))
   assert.equal(entries[0]?.isEmpty, false)
 })
 
-test("1.1.61 has three localized sections in all 17 supported UI languages", () => {
+test("1.1.61 has three localized sections in all 18 supported UI languages", () => {
   const notes = notes1161()
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 17)
+  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
   assert.deepEqual(Object.keys(notes.copy).sort(), [...CODEVALANCHE_UI_LOCALE_TAGS].sort())
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const copy = selectCodevalancheDesktopWhatsNewCopy(notes, locale)

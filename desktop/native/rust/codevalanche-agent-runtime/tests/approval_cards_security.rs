@@ -59,3 +59,50 @@ fn codex_command_card_keeps_the_command() {
     assert_eq!(card["cwd"], "C:\\ws\\app");
     assert!(card.get("allowAlways").is_none());
 }
+
+/// Codex names some places by kind (`{type:"special",value:{kind:"root"}}` in
+/// its app-server schema): the whole disk was granted with no line on the card
+/// as soon as another folder was listed beside it.
+#[test]
+fn codex_more_access_card_names_the_special_places_it_grants() {
+    let params = json!({"permissions":{"fileSystem":{"entries":[
+        {"path":{"type":"path","path":"/a"},"access":"read"},
+        {"path":{"type":"special","value":{"kind":"root"}},"access":"write"},
+        {"path":{"type":"special","value":{"kind":"project_roots","subpath":"docs"}},"access":"write"}]}}});
+    let (_, card) = codex_approval_card("codex", MORE_ACCESS, &params, &json!("/ws"));
+    let preview = card["commandPreview"].as_str().unwrap();
+    let lines: Vec<&str> = preview.lines().collect();
+    assert_eq!(lines.len(), 3, "{preview}");
+    assert_eq!(lines[..2], ["Read /a", "Write root"]);
+    assert!(lines[2].starts_with("Write ") && lines[2].contains("project_roots") && lines[2].contains("docs"), "{preview}");
+    let granted = approval_response("codex", MORE_ACCESS, &params, "auto");
+    assert_eq!(granted["permissions"]["fileSystem"], params["permissions"]["fileSystem"]);
+}
+
+/// An access word this build does not know is not called "Read".
+#[test]
+fn codex_more_access_card_does_not_call_an_unknown_access_read() {
+    let params = json!({"permissions":{"fileSystem":{"entries":[{"path":{"type":"path","path":"/a"},"access":"execute"}]}}});
+    let (_, card) = codex_approval_card("codex", MORE_ACCESS, &params, &json!("/ws"));
+    assert_eq!(card["commandPreview"], "execute /a");
+}
+
+/// A grant shown raw and cut says that it was cut.
+#[test]
+fn codex_more_access_card_says_when_it_is_cut() {
+    let params = json!({"permissions":{"fileSystem":{"mounts":["x".repeat(4000)]}}});
+    let (_, card) = codex_approval_card("codex", MORE_ACCESS, &params, &json!("/ws"));
+    assert!(card["commandPreview"].as_str().unwrap().ends_with('…'));
+}
+
+/// A managed-network prompt (`networkApprovalContext`) asks for a host, with or
+/// without a command: the card said only "Run command".
+#[test]
+fn codex_network_prompt_names_the_host() {
+    let ask = |command: serde_json::Value| {
+        let params = json!({"command":command,"cwd":"/ws","networkApprovalContext":{"host":"example.test","protocol":"https"}});
+        codex_approval_card("codex", "item/commandExecution/requestApproval", &params, &json!("/ws")).1["commandPreview"].clone()
+    };
+    assert_eq!(ask(json!(null)), "Network access example.test (https)");
+    assert_eq!(ask(json!("npm ci")), "Network access example.test (https)\nnpm ci");
+}

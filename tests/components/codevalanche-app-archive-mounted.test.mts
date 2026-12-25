@@ -65,7 +65,7 @@ test("mounted archive scopes selection, confirms deletion, preserves failed rows
           const body=route.request().postDataJSON() as Record<string, unknown>;requests.push(body)
           return route.fulfill({json:{ok:true,deleted:partial?[{workspaceId:'ws-a',conversationId:'c1'}]:body.conversationIds,failed:partial?[{workspaceId:'ws-a',conversationId:'c2'}]:[]}})
         }
-        return route.fulfill({json:{ok:true,entries:catalog,failedWorkspaceIds:[],nextCursor:null}})
+        return route.fulfill({json:{ok:true,entries:catalog,failedWorkspaceIds:[],nextCursor:null,projects:[]}})
       }
       return route.fulfill({contentType:'text/html',body:'<div id="root"></div>'})
     })
@@ -144,7 +144,7 @@ test("mounted archive deletes a General in removed and active projects, keeps a 
       const request=route.request()
       if(!request.url().includes('/api/')) return route.fulfill({contentType:'text/html',body:'<div id="root"></div>'})
       if(request.method()==='PATCH') return route.fulfill({status:500,json:{ok:false,error:'boom'}})
-      if(request.method()!=='DELETE') return route.fulfill({json:{ok:true,entries:catalog,failedWorkspaceIds:[],nextCursor:null}})
+      if(request.method()!=='DELETE') return route.fulfill({json:{ok:true,entries:catalog,failedWorkspaceIds:[],nextCursor:null,projects:[]}})
       const body=request.postDataJSON() as (typeof requests)[number];requests.push(body)
       await new Promise<void>(resolve=>{gate.release=resolve})
       // The active project's first delete meets a run still going; the retry deletes it.
@@ -234,6 +234,45 @@ test("#94: removed projects finish their deletion only on a confirmed click, and
     assert.deepEqual(deletes, [{ workspaceIds: ['cws_old1', 'cws_old2'] }])
     await section.getByText('Old one').waitFor({ state: 'detached' })
     assert.equal(await section.getByText('Old two').count(), 1, 'the refused project stays listed')
+  })
+})
+
+test("removed projects that could not be read say so, and a failed refresh keeps the rows already shown", async () => {
+  let failing = true
+  let projects = [
+    { workspaceId: 'cws_old1', name: 'Old one', kind: 'adopted', codeFolder: 'C:/code/old1', removedAt: '2026-09-01T00:00:00.000Z' },
+    { workspaceId: 'cws_old2', name: 'Old two', kind: 'adopted', codeFolder: 'C:/code/old2', removedAt: '2026-08-01T00:00:00.000Z' },
+  ]
+  await withArchivePage(async page => {
+    await page.route('http://archive.test/**', async route => {
+      const request = route.request()
+      if (!request.url().includes('/api/')) return route.fulfill({ contentType: 'text/html', body: '<div id="root"></div>' })
+      if (!request.url().includes('/archive/workspaces')) return route.fulfill({ json: { ok: true, entries: [], failedWorkspaceIds: [], nextCursor: null } })
+      if (request.method() === 'DELETE') {
+        projects = projects.filter(project => project.workspaceId !== 'cws_old1')
+        failing = true
+        return route.fulfill({ json: { ok: true, deleted: ['cws_old1'], failed: [] } })
+      }
+      // The engine's refusal: a failed domain is a 500 with no list.
+      return failing ? route.fulfill({ status: 500, json: { ok: false, error: 'archive_failed' } }) : route.fulfill({ json: { ok: true, projects, unlisted: [] } })
+    })
+    await page.goto('http://archive.test/')
+    await page.addScriptTag({ content: await bundle() })
+    await page.evaluate(`mount(${JSON.stringify(workspaces)})`)
+    const section = page.getByTestId('codevalanche-app-removed-projects')
+    await section.getByRole('alert').waitFor({ timeout: 5000 })
+    failing = false
+    await section.getByRole('button', { name: 'Refresh', exact: true }).click()
+    await section.getByText('Old one').waitFor()
+    assert.equal(await section.getByRole('alert').count(), 0)
+    await section.locator('article', { hasText: 'Old one' }).getByRole('button', { name: 'Delete', exact: true }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click()
+    await section.getByRole('alert').waitFor()
+    assert.equal(await section.getByText('Old two').count(), 1, 'the project that is still there stays listed')
+    failing = false
+    await section.getByRole('button', { name: 'Refresh', exact: true }).click()
+    await section.getByText('Old one').waitFor({ state: 'detached' })
+    assert.equal(await section.getByText('Old two').count(), 1)
   })
 })
 

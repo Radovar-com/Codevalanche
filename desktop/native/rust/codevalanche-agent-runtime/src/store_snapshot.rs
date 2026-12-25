@@ -208,16 +208,7 @@ fn collect_parts(index: &Index, legacy: &crate::store_archive::LegacyReader, syn
             runs.push(Part::Cached(kept.block.clone()));
             continue;
         }
-        let validation = run.validation.snapshot_value().ok_or_else(unknown)?;
-        let value = json!({
-            "id": id, "count": run.event_count, "summary": run.summary,
-            "control": run.control, "policyOpaque": run.policy_opaque,
-            "projection": run.projection.snapshot_value(), "validation": validation,
-            // Projects' control store consumes its control stream at boot. It has
-            // no run projection, so retain that state input, never run history.
-            "controlEvents": if run.control { json!(run.events) } else { Value::Null },
-        });
-        let text = crate::projection_legacy_strings::encode(&value, &shadows);
+        let text = run_text(id, run, &shadows)?;
         let count = run.event_count;
         if synchronous {
             let block = Details { raw: text.len(), zipped: compress_run(&text)? };
@@ -228,6 +219,29 @@ fn collect_parts(index: &Index, legacy: &crate::store_archive::LegacyReader, syn
         }
     }
     Ok(Parts { runs, details, packed, ids: json!(index.ids), event_count: event_count(index), shadows })
+}
+
+fn run_text(id: &str, run: &RunIndex, shadows: &crate::projection_legacy_strings::ShadowStrings) -> AgentResult<String> {
+    let validation = run.validation.snapshot_value().ok_or_else(unknown)?;
+    let value = json!({
+        "id": id, "count": run.event_count, "summary": run.summary,
+        "control": run.control, "policyOpaque": run.policy_opaque,
+        "projection": run.projection.snapshot_value(), "validation": validation,
+        // Projects' control store consumes its control stream at boot. It has
+        // no run projection, so retain that state input, never run history.
+        "controlEvents": if run.control { json!(run.events) } else { Value::Null },
+    });
+    Ok(crate::projection_legacy_strings::encode(&value, shadows))
+}
+
+/// Encodes a run not yet in the index, so the snapshot that first holds it
+/// does not do so under the store lock.
+pub(super) fn prepare_part(id: &str, run: &mut RunIndex) -> AgentResult<()> {
+    let shadows = run.projection.shadows.clone();
+    let text = run_text(id, run, &shadows)?;
+    let block = Details { raw: text.len(), zipped: compress_run(&text)? };
+    run.snapshot_part = Some(CachedPart { count: run.event_count, shadows, block });
+    Ok(())
 }
 
 fn compress_run(text: &str) -> std::io::Result<Arc<[u8]>> {
@@ -335,7 +349,10 @@ fn keep_parts(index: &mut Index, fresh: Vec<(String, CachedPart)>) {
     for (id, part) in fresh {
         if let Some(&i) = index.positions.get(&id) {
             let run = &mut index.runs[i].1;
-            if run.event_count == part.count {
+            // An archive pass may have rewritten the run since, with its own
+            // entry: the one encoded before must not come back.
+            let newer = run.snapshot_part.as_ref().is_some_and(|kept| kept.count == part.count && Arc::ptr_eq(&kept.shadows, &part.shadows));
+            if run.event_count == part.count && !newer {
                 run.snapshot_part = Some(part);
             }
         }
@@ -494,13 +511,18 @@ pub(super) fn initial_summary(event: &Value) -> Value {
     summary
 }
 
+/// Why a turn has no Undo, as its last event says it.
+pub(crate) const UNDO_HINTS: [&str; 4] = ["undoBlockedByOverlap", "commandsWithoutUndo", "undoCopyLate", "undoCopyNone"];
+
 pub(super) fn fold_summary(summary: &mut Value, event: &Value) {
     summary["lastTs"] = event["ts"].clone();
     let kind = event["kind"].as_str().unwrap_or_default();
     if matches!(kind, "run.finished" | "run.failed" | "run.cancelled") {
         summary["terminal"] = json!(true);
-        if event["payload"]["undoBlockedByOverlap"] == true {
-            summary["undoBlockedByOverlap"] = Value::Bool(true);
+        for hint in UNDO_HINTS {
+            if event["payload"][hint] == true {
+                summary[hint] = Value::Bool(true);
+            }
         }
     }
     if kind == "run.started" {
@@ -522,17 +544,24 @@ pub(super) fn fold_summary(summary: &mut Value, event: &Value) {
 impl RuntimeStore {
     /// Only a hint. Check the original admission and conversation visibility
     /// before showing it. A missing turn alone should never load old histories.
-    pub(crate) fn recorded_undo_overlap(&self, id: &str, workspace: &Value) -> AgentResult<bool> {
+    pub(crate) fn recorded_undo_hint(&self, id: &str, workspace: &Value, hint: &str) -> AgentResult<bool> {
         let index = self.lock()?;
         let Some(&position) = index.positions.get(id) else { return Ok(false) };
         let run = &index.runs[position].1;
         if run.control || self.writer.is_none() || run.summary["workspaceId"] != *workspace
-            || run.summary["undoBlockedByOverlap"] != true
+            || run.summary[hint] != true
         {
             return Ok(false);
         }
         self.require_verified()?;
         Ok(true)
+    }
+
+    /// The end of a run settles the hint above; until then the live owner has it.
+    /// A run this journal does not hold is not running.
+    pub(crate) fn run_ended(&self, id: &str) -> AgentResult<bool> {
+        let index = self.lock()?;
+        Ok(index.positions.get(id).is_none_or(|&position| index.runs[position].1.summary["terminal"] == true))
     }
 
     pub(super) fn require_verified(&self) -> AgentResult<()> {

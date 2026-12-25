@@ -71,7 +71,7 @@ fn read_files<'a>(folder: &'a str, paths: &'a [String]) -> impl Iterator<Item = 
 }
 
 /// `{path, sha256}` of each file under `folder` (`null` for a file that is gone).
-pub(super) fn fingerprints(folder: &str, paths: &[String]) -> Vec<Value> {
+pub(crate) fn fingerprints(folder: &str, paths: &[String]) -> Vec<Value> {
     read_files(folder, &normalized_paths(paths)).map(|(path, hash)| json!({"path": path, "sha256": hash})).collect()
 }
 
@@ -90,6 +90,25 @@ fn work_digest<'a, H: AsRef<str>>(run: &str, folder: &str, files: impl Iterator<
         }
     }
     format!("{:x}", sha.finalize())
+}
+
+/// Compare the files in the agent's change set without preparing a merge.
+/// An unreadable file cannot prove a correction.
+pub(crate) fn rejected_work(project: &crate::model::Project, agent: &crate::model::Agent) -> Option<String> {
+    let folder = agent.worktree_path.as_deref().filter(|_| project.settings.local_access)?;
+    let paths = crate::merge::review_paths(folder)?;
+    if paths.is_empty() {
+        return None;
+    }
+    let mut files = Vec::with_capacity(paths.len());
+    for path in &paths {
+        files.push((path.as_str(), match resource(folder, path) {
+            Resource::File(hash) => Some(hash),
+            Resource::Missing => None,
+            Resource::Unknown => return None,
+        }));
+    }
+    Some(work_digest("", folder, files.into_iter()))
 }
 
 pub(crate) fn same_observation(work: &Value, run: &str, folder: &str, files: &[Value]) -> bool {
@@ -119,6 +138,31 @@ pub fn files_changed(evidence: &Value) -> bool {
     })
 }
 
+/// Whether the agent's own checkout still holds the files a check covered, as
+/// they were. Not for delivery, which binds the candidate itself: this is what
+/// a person who put another version back is told. `left_out` are the files the
+/// owner kept out of the merge, whose content the app changes itself.
+pub(crate) fn own_checkout_changed(evidence: &Value, left_out: &[&Value]) -> bool {
+    let Some(folder) = evidence["folder"].as_str().filter(|f| std::path::Path::new(f).is_dir()) else { return false };
+    evidence["ownCheckout"] == true && evidence["files"].as_array().into_iter().flatten().any(|f| {
+        let path = f["path"].as_str().unwrap_or_default();
+        let kept_out = left_out.iter().filter_map(|list| list.as_array()).flatten().any(|p| p == path || p["path"] == path);
+        !path.is_empty() && !kept_out && !untouched_since(folder, path, &evidence["startedAtMs"])
+            && resource(folder, path).into_hash().or_else(|| {
+                f["sha256"].as_str()?;
+                crate::merge::current_link_hash(folder, path, evidence["candidateCommit"].as_str()?)
+            }).as_deref() != f["sha256"].as_str()
+    })
+}
+
+/// It is asked at every look at the project: a file neither made nor written
+/// since the check began is not hashed again.
+fn untouched_since(folder: &str, path: &str, began: &Value) -> bool {
+    let Some(began) = began.as_u64().map(|ms| std::time::UNIX_EPOCH + std::time::Duration::from_millis(ms)) else { return false };
+    std::fs::symlink_metadata(std::path::Path::new(folder).join(path)).is_ok_and(|meta| meta.is_file()
+        && meta.modified().is_ok_and(|at| at < began) && meta.created().is_ok_and(|at| at < began))
+}
+
 /// A candidate has both content and a base. The same tree may be recreated
 /// as a new commit, but a matching commit never excuses inconsistent metadata.
 pub fn evidence_matches(evidence: &Value, candidate: &Value) -> bool {
@@ -129,7 +173,7 @@ pub fn evidence_matches(evidence: &Value, candidate: &Value) -> bool {
         && evidence["candidateCommit"].as_str().is_some_and(|s| !s.is_empty())
 }
 
-/// Only a read or a cross can follow a rebuilt candidate by content.
+/// Only a read, a cross or a review can follow a rebuilt candidate by content.
 /// Holding files back is fine. An empty or malformed inventory proves nothing.
 pub fn evidence_covers(evidence: &Value, candidate: &Value) -> bool {
     let Some(folder) = evidence["folder"].as_str().filter(|s| !s.is_empty()) else { return false };
@@ -142,7 +186,7 @@ pub fn evidence_covers(evidence: &Value, candidate: &Value) -> bool {
     if !exact && evidence["candidateCommit"].is_string() && evidence["candidateCommit"] == candidate["commit"] {
         return false;
     }
-    if !exact && !matches!(evidence["kind"].as_str(), Some("read" | "cross")) {
+    if !exact && !matches!(evidence["kind"].as_str(), Some("read" | "cross" | "review")) {
         return false;
     }
     let recorded: std::collections::HashMap<_, _> = files.iter()
@@ -160,6 +204,7 @@ pub fn evidence_covers(evidence: &Value, candidate: &Value) -> bool {
             return (hash.is_null() && file["change"] == "deleted")
                 || hash.as_str().is_some_and(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()));
         }
-        hash.as_str().is_some_and(|expected| resource(folder, path).into_hash().as_deref() == Some(expected))
+        hash.as_str().is_some_and(|expected| resource(folder, path).into_hash()
+            .or_else(|| crate::merge::committed_file(candidate, path)).as_deref() == Some(expected))
     })
 }

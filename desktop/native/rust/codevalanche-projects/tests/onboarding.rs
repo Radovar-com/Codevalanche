@@ -7,8 +7,8 @@ fn fixture() -> Value {
     .unwrap()
 }
 fn setup() -> (tempfile::TempDir, ProjectsContext) {
-    let parent = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../.fn1-tools/test-profiles");
+    let parent = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let dir = tempfile::tempdir_in(parent).unwrap();
     let c = ProjectsContext {

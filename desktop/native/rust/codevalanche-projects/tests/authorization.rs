@@ -21,8 +21,8 @@ impl WorkspaceAuthorization for Admin {
     }
 }
 fn setup() -> (tempfile::TempDir, ProjectsContext, Value) {
-    let parent = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../.fn1-tools/test-profiles");
+    let parent = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let d = tempfile::tempdir_in(parent).unwrap();
     let c = ProjectsContext {
@@ -43,6 +43,31 @@ fn setup() -> (tempfile::TempDir, ProjectsContext, Value) {
     )
     .unwrap();
     (d, c, made["workspace"].clone())
+}
+/// A share, by either spelling, and a folder whose real place is one. Asked
+/// before the disk is, so an unreachable host is named the same way.
+#[cfg(windows)]
+#[test]
+fn a_network_folder_is_refused_by_name_and_leaves_nothing_behind() {
+    let (d, c, _) = setup();
+    let before = registry::list(&c).unwrap().len();
+    let add = |root: &str, start: Option<&str>| {
+        let mut body = json!({"name":"From the network","rootDir":root});
+        if let Some(start) = start {
+            body["startRequestId"] = json!(start);
+        }
+        registry::handle(&c, "POST", None, &Default::default(), &body)
+    };
+    for root in [r"\\localhost\no-such-share\app", "//localhost/no-such-share/app", r"\\?\UNC\localhost\no-such-share\app"] {
+        for start in [None, Some("csr_5f0c2f0e-6f0b-4a55-9d0c-0a1b2c3d4e5f")] {
+            let refused = add(root, start).unwrap_err();
+            assert_eq!((refused.status, refused.code.as_str()), (400, "network_folder_unsupported"), "{root}");
+        }
+    }
+    assert_eq!(registry::list(&c).unwrap().len(), before);
+    let local = d.path().canonicalize().unwrap().join("local");
+    std::fs::create_dir(&local).unwrap();
+    assert!(add(&local.to_string_lossy(), None).is_ok(), "a verbatim path of this computer is not the network");
 }
 #[test]
 fn native_authority_can_admit_an_admin_without_falsifying_resource_ownership() {

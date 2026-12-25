@@ -1,9 +1,11 @@
 import { missionWorkResult, type WorkResult } from "./runningWorkResult.ts"
+import { listCodevalancheAgentStudioPendingApprovals } from "../../../lib/agent/codevalancheAgentStudioPendingApproval.ts"
 import type { CodevalancheAgentStudioPendingApproval, CodevalancheAgentStudioProjection, CodevalancheAgentStudioRemoteApproval } from "../../../lib/agent/codevalancheAgentStudioProjectionTypes.ts"
 import type { CodevalancheAgentUserQuestionProjection } from "../../../lib/agent/codevalancheAgentWireTypes.ts"
 import type { CodevalancheWorkspaceConversationSummary } from "../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import type { ProjectsOverviewTask, ProjectsOverviewView, ProjectsOwnerQuestion } from "../../../lib/projects/codevalancheProjectsView.ts"
 import { codevalancheStudioRoutineProposalCards } from "./codevalancheStudioRoutineProposalModel.ts"
+import { isCodevalancheStudioCheckFailed } from "./codevalancheStudioEvidenceModel.ts"
 import { CODEVALANCHE_STUDIO_MERGE_OWNER_NEEDS } from "./codevalancheStudioMergeCardModel.ts"
 import type { OwnerApprovals } from "./codevalancheStudioOwnerApprovalsModel.ts"
 
@@ -25,14 +27,18 @@ export type DecisionsRunningItem = {
 }
 /** A waiting run as the server has it (`restoreCodevalancheAgentStudioRun`'s projection). */
 export type DecisionsRunProjection = Pick<CodevalancheAgentStudioProjection, "runId">
-  & Partial<Pick<CodevalancheAgentStudioProjection, "pendingApproval" | "pendingRemoteApproval" | "pendingUserQuestion">>
+  & Partial<Pick<CodevalancheAgentStudioProjection, "pendingApproval" | "olderPendingApprovals" | "pendingRemoteApproval" | "pendingUserQuestion">>
 
 type Base = { key: string; conversationId: string; title: string; at: string | null; /** 1-based place among this conversation's requests. */ index: number; of: number }
 export type DecisionApprovalCard = Base & { kind: "approval"; runId: string; projection: DecisionsRunProjection; approval: CodevalancheAgentStudioPendingApproval | CodevalancheAgentStudioRemoteApproval; requestRef: string | null }
 export type DecisionQuestionCard = Base & { kind: "question"; runId: string; projection: DecisionsRunProjection; question: CodevalancheAgentUserQuestionProjection; requestRef: string | null }
+/** F02: another agent does its work now, and the owner did not put this one to work again since. */
+export function codevalancheStudioTakenOver(task: Pick<ProjectsOverviewTask, "takeover" | "state">): boolean {
+  return task.takeover?.state === "started" && !["queued", "working", "waiting_on_you"].includes(task.state)
+}
 export function ownerDecisionNeed(task: ProjectsOverviewTask): DecisionOwnerNeed | null {
   const status = task.ownerStatus
-  return status?.group === "needs_owner" && status.ownerNeed && OWNER_NEEDS.has(status.ownerNeed)
+  return !codevalancheStudioTakenOver(task) && status?.group === "needs_owner" && status.ownerNeed && OWNER_NEEDS.has(status.ownerNeed)
     ? status.ownerNeed as DecisionOwnerNeed : null
 }
 
@@ -43,7 +49,7 @@ export type DecisionCoordinatorQuestionCard = Base & { kind: "coordinator_questi
 /** The same low-risk command waiting at several agents: one card, never for a higher risk. */
 type DecisionGroupCard = { kind: "group"; key: string; command: string; members: DecisionApprovalCard[] }
 export type DecisionCard = DecisionApprovalCard | DecisionQuestionCard | DecisionOwnerCard | DecisionCoordinatorQuestionCard | DecisionGroupCard
-type DecisionWorkingRow = { key: string; conversationId: string; title: string; line: "limit" | "queued" | "working" | "checking"; modelId: string | null
+type DecisionWorkingRow = { key: string; conversationId: string; title: string; line: "limit" | "queued" | "working" | "checking" | "checkFailed" | "paused" | "stopUnconfirmed"; modelId: string | null
   /** n10 I1: why a queued agent waits and for whom (the overview task's own fields). */
   queue?: Pick<ProjectsOverviewTask, "queueReason" | "after"> }
 type DecisionCloseRow = { key: string; conversationId: string; title: string; assignmentId: string }
@@ -57,14 +63,24 @@ export type DecisionsView = {
   notices: NonNullable<ProjectsOverviewView["ownerNotices"]>
   /** n10 A1a: the database's update waits; shown above everything, never counted. */
   storeNotice: ProjectsOverviewView["storeNotice"] | null
-  /** What the DECISIONS tab and the project's tab at the top both show. */
+  /** What the DECISIONS tab, the project's tab at the top and the project panel all show: the requests that wait on the owner. */
   count: number
+  /** A counted request is still being read: its card is not here yet. */
+  reading?: boolean
+  /** The Coordinator's part could not be read: what it asks the owner is unknown, not absent. */
+  overviewFailed?: boolean
+  /** The conversations that wait on the owner, the ones whose request is still being read included. */
+  waitingConversationIds: string[]
+  /** How many requests `count` counts in each of them. */
+  waitingCounts?: ReadonlyMap<string, number>
   /** n10 U1a.2 (a), (h): S3's open requests and actions nobody knows the outcome of (read-only route). */
   ownerApprovals?: OwnerApprovals | null
   /** n10 U1b.2: the check commands waiting for the owner's yes (only on "ask"); they count on the Coordinator's conversation. */
   checkRequests?: NonNullable<ProjectsOverviewView["checkRequests"]>
   /** n10 I3: the Coordinator's open scheduled-task proposals; they count on its conversation too. */
   routineProposals?: NonNullable<ProjectsOverviewView["routineProposals"]>
+  /** F02: the plan the owner asked to see before anything starts. */
+  startPlan?: ProjectsOverviewView["startPlan"]
 }
 
 const OWNER_NEEDS = new Set<string>(["accept_or_send_back", "stopped_answering", ...CODEVALANCHE_STUDIO_MERGE_OWNER_NEEDS])
@@ -94,25 +110,29 @@ export function buildCodevalancheStudioDecisions(input: {
   hidden?: ReadonlySet<string>
   /** The request occurrences the owner chose to answer individually. */
   splitApprovalKeys?: ReadonlySet<string>
+  /** The request the owner opened (`studioRunDecisionRef`): of the Coordinator's questions, that one stands on screen. */
+  followedRef?: string | null
   /** The Coordinator's overview's notices (the overview the tasks come from). */
-  overview?: (Pick<ProjectsOverviewView, "ownerNotices" | "storeNotice"> & Partial<Pick<ProjectsOverviewView, "ownerQuestions" | "coordinatorConversationId" | "checkRequests" | "routineProposals" | "ownerDecisions">>) | null
+  overview?: (Pick<ProjectsOverviewView, "ownerNotices" | "storeNotice"> & Partial<Pick<ProjectsOverviewView, "ownerQuestions" | "coordinatorConversationId" | "checkRequests" | "routineProposals" | "startPlan" | "ownerDecisions">>) | null
 }): DecisionsView {
   const titleOf = new Map(input.conversations.map(row => [row.id, row.title]))
   const order = new Map(input.conversations.map((row, index) => [row.id, index]))
   const hidden = input.hidden ?? new Set<string>()
   const running = input.running.filter(item => item.workspaceId === input.workspaceId && item.conversationId)
   const perConversation: Array<DecisionApprovalCard | DecisionQuestionCard | DecisionOwnerCard | DecisionCoordinatorQuestionCard> = []
-  const waitingConversations = new Set<string>()
+  // One rule for every number: an agent whose run waits is one request, and so is each question, check, routine and plan of the Coordinator.
+  const waitingCounts = new Map<string, number>()
+  const count = (conversationId: string, requests = 1) => { if (requests) waitingCounts.set(conversationId, (waitingCounts.get(conversationId) ?? 0) + requests) }
 
   for (const item of running) {
     if (!item.needsAttention) continue
     const conversationId = item.conversationId!
-    waitingConversations.add(conversationId)
+    if (!waitingCounts.has(conversationId)) count(conversationId)
     const projection = input.projections.get(item.runId)
     if (!projection) continue // read on its way: counted, drawn once it arrives
     const title = titleOf.get(conversationId) ?? ""
     const requests: Array<Omit<DecisionApprovalCard, "index" | "of"> | Omit<DecisionQuestionCard, "index" | "of">> = []
-    for (const approval of [projection.pendingApproval, projection.pendingRemoteApproval]) {
+    for (const approval of [...listCodevalancheAgentStudioPendingApprovals(projection), projection.pendingRemoteApproval]) {
       if (!approval || requests.some(r => r.kind === "approval" && r.approval.approvalId === approval.approvalId)) continue
       const occurrence = approval.expectedRequestRevision ?? approval.expectedRequestEventRef ?? null
       const key = `approval:${JSON.stringify([item.runId, approval.approvalId, occurrence])}`
@@ -133,7 +153,7 @@ export function buildCodevalancheStudioDecisions(input: {
   if (coordinatorId) {
     const open = (input.overview?.ownerQuestions ?? []).filter(question => question.state === "open" && question.options.length >= 2
       && !hidden.has(`coordinator_question:${question.requestId}`))
-    if (open.length) waitingConversations.add(coordinatorId)
+    count(coordinatorId, open.length)
     open.forEach((question, index) => perConversation.push({ kind: "coordinator_question", key: `coordinator_question:${question.requestId}`, question,
       conversationId: coordinatorId, title: titleOf.get(coordinatorId) ?? "", at: typeof question.atMs === "number" ? new Date(question.atMs).toISOString() : null,
       index: index + 1, of: open.length }))
@@ -141,27 +161,32 @@ export function buildCodevalancheStudioDecisions(input: {
 
   // n10 U1b.2: a check command waiting for the owner's yes is a decision on the Coordinator's conversation.
   const checkRequests = (input.overview?.checkRequests ?? []).filter(request => !hidden.has(`check:${request.id}`))
-  if (coordinatorId && checkRequests.length) waitingConversations.add(coordinatorId)
+  if (coordinatorId) count(coordinatorId, checkRequests.length)
   const routineProposals = (input.overview?.routineProposals ?? []).filter(proposal => proposal.state === "open" && !hidden.has(`routine:${proposal.requestId}`))
-  if (coordinatorId && codevalancheStudioRoutineProposalCards(routineProposals).length) waitingConversations.add(coordinatorId)
+  if (coordinatorId) count(coordinatorId, codevalancheStudioRoutineProposalCards(routineProposals).length)
+  const startPlan = input.overview?.startPlan
+  if (coordinatorId && startPlan) count(coordinatorId)
 
   const working: DecisionWorkingRow[] = []
   const canClose: DecisionCloseRow[] = []
   const missionConversations = new Set<string>()
   for (const task of input.tasks ?? []) {
     missionConversations.add(task.conversationId)
-    const status = task.ownerStatus
+    const status = task.ownerStatus && codevalancheStudioTakenOver(task) && task.ownerStatus.group !== "closed" && task.ownerStatus.group !== "deleted"
+      ? { group: "can_close" as const } : task.ownerStatus
     const title = titleOf.get(task.conversationId) ?? task.title
     const need = ownerDecisionNeed(task)
+    // The engine may say that an agent waits (`approval_or_answer`) before the running-work feed does: the same request, once.
+    if (status?.group === "needs_owner" && !waitingCounts.has(task.conversationId)) count(task.conversationId)
     if (need) {
-      waitingConversations.add(task.conversationId)
-      const key = `owner:${task.assignmentId}:${need}`
+      // A receipt for an old revision must not hide a new choice on the same task.
+      const key = `owner:${task.assignmentId}:${need}:${task.assignmentRevision}`
       if (!hidden.has(key)) perConversation.push({ kind: "owner", key, need, task, conversationId: task.conversationId,
         title, at: task.updatedAt ?? null, index: 1, of: 1 })
     } else if (status?.group === "working" || status?.group === "to_check") {
       if (!running.some(item => item.conversationId === task.conversationId && item.needsAttention)) {
         working.push({ key: `task:${task.assignmentId}`, conversationId: task.conversationId, title, modelId: task.modelId ?? null,
-          line: task.waitingForLimit ? "limit" : task.state === "queued" ? "queued" : status.group === "to_check" ? "checking" : "working",
+          line: task.stopping && task.stopUnconfirmed ? "stopUnconfirmed" : task.waitingForLimit ? "limit" : task.pausedWithProject ? "paused" : task.state === "queued" ? "queued" : status.group === "to_check" ? isCodevalancheStudioCheckFailed(task.check) ? "checkFailed" : "checking" : "working",
           ...task.state === "queued" && task.queueReason ? { queue: { queueReason: task.queueReason, after: task.after ?? [] } } : {} })
       }
     } else if (status?.group === "can_close") {
@@ -176,12 +201,20 @@ export function buildCodevalancheStudioDecisions(input: {
   }
 
   const byOrder = (a: { conversationId: string }, b: { conversationId: string }) => (order.get(a.conversationId) ?? 1e9) - (order.get(b.conversationId) ?? 1e9)
-  perConversation.sort((a, b) => byOrder(a, b) || a.index - b.index)
+  const followed = (card: typeof perConversation[number]) => card.kind === "coordinator_question" && input.followedRef === `run-decision:question:${card.question.requestId}` ? 0 : 1
+  perConversation.sort((a, b) => byOrder(a, b) || followed(a) - followed(b) || a.index - b.index)
   working.sort(byOrder)
   canClose.sort(byOrder)
 
-  // One request at a time per agent ("1 of 3"): the first one waits on screen, the rest after it.
-  const firsts = perConversation.filter((card, index) => perConversation.findIndex(other => other.conversationId === card.conversationId) === index)
+  // A read-only notice cannot be answered to advance to the next card.
+  // Show every notice alongside the first actionable request for that conversation.
+  const visibleRequests = new Set<string>()
+  const firsts = perConversation.filter(card => {
+    if (card.kind === "approval" && card.approval.scope === "unsupported") return true
+    if (visibleRequests.has(card.conversationId)) return false
+    visibleRequests.add(card.conversationId)
+    return true
+  })
   const waiting: DecisionCard[] = []
   const grouped = new Set<string>()
   for (const card of firsts) {
@@ -201,9 +234,9 @@ export function buildCodevalancheStudioDecisions(input: {
     }
     waiting.push(card)
   }
-  const notices = (input.overview?.ownerNotices ?? []).filter(notice => !hidden.has(`notice:${notice.seq}`))
-  return { waiting, working, canClose, notices, storeNotice: input.overview?.storeNotice ?? null, count: waitingConversations.size,
-    ...checkRequests.length ? { checkRequests } : {}, ...routineProposals.length ? { routineProposals } : {},
+  const notices = (input.overview?.ownerNotices ?? []).filter(notice => !notice.past && !hidden.has(`notice:${notice.seq}`))
+  return { waiting, working, canClose, notices, storeNotice: input.overview?.storeNotice ?? null, count: [...waitingCounts.values()].reduce((sum, requests) => sum + requests, 0), waitingConversationIds: [...waitingCounts.keys()], waitingCounts,
+    ...checkRequests.length ? { checkRequests } : {}, ...routineProposals.length ? { routineProposals } : {}, ...startPlan ? { startPlan } : {},
     ...input.overview?.ownerDecisions ? { ownerDecisions: input.overview.ownerDecisions } : {} }
 }
 
@@ -212,15 +245,15 @@ export function buildCodevalancheStudioDecisions(input: {
  * counts: its tasks and its own decisions (E2 questions, check requests, routine proposals).
  */
 export type DecisionsCountOverview = { tasks: readonly ProjectsOverviewTask[]; workResult?: WorkResult | null }
-  & Partial<Pick<ProjectsOverviewView, "coordinatorConversationId" | "ownerQuestions" | "checkRequests" | "routineProposals">>
+  & Partial<Pick<ProjectsOverviewView, "coordinatorConversationId" | "ownerQuestions" | "checkRequests" | "routineProposals" | "startPlan">>
 export function codevalancheStudioDecisionsCountOverview(overview: ProjectsOverviewView | null | undefined): DecisionsCountOverview | null {
   if (!overview) return null
   return { tasks: overview.tasks ?? [], ...(overview.missionResult ? { workResult: missionWorkResult(overview) } : {}), coordinatorConversationId: overview.coordinatorConversationId, ownerQuestions: overview.ownerQuestions ?? [],
-    checkRequests: overview.checkRequests ?? [], routineProposals: overview.routineProposals ?? [] }
+    checkRequests: overview.checkRequests ?? [], routineProposals: overview.routineProposals ?? [], startPlan: overview.startPlan ?? null }
 }
 
 /**
- * The number on the DECISIONS tab and on the project's tab at the top: the conversations
+ * The number on the DECISIONS tab and on the project's tab at the top: the requests
  * that wait on the owner. With no overview (a project not open in the left bar) only
  * the running-work feed is known, and that is the same count the bar would draw from it.
  */
@@ -233,7 +266,7 @@ export function countCodevalancheStudioDecisions(input: { workspaceId: string; r
 }
 
 /**
- * The project tabs at the top count what DECISIONS counts (SPEC-DECISIONS §2): the conversations
+ * The project tabs at the top count what DECISIONS counts (SPEC-DECISIONS §2): the requests
  * that wait on the owner, from the running-work feed and, for a project open in a left bar, the
  * Coordinator's owner groups, plus the project's approval cards. An unread reply is not a decision, so it no longer adds to the number.
  */
@@ -256,7 +289,7 @@ export function alignCodevalancheStudioProjectStatusesWithDecisions<S extends { 
   return out
 }
 
-/** Stands for the Coordinator's conversation of a project whose overview is not read: its decisions count once. */
+/** Stands for the Coordinator's conversation of a project whose overview is not read: its decisions are counted there. */
 const UNREAD_COORDINATOR = "\u0000coordinator"
 
 /**
@@ -270,7 +303,7 @@ export function codevalancheStudioDecisionsOverviewWithApprovals(overview: Reado
   for (const [workspaceId, copy] of approvals) {
     const coordinator = copy.coordinator
     if (overview.has(workspaceId) || !coordinator) continue
-    if (!coordinator.ownerQuestions.length && !coordinator.checkRequests.length && !coordinator.routineProposals.length) continue
+    if (!coordinator.ownerQuestions.length && !coordinator.checkRequests.length && !coordinator.routineProposals.length && !coordinator.startPlan) continue
     out ??= new Map(overview)
     out.set(workspaceId, { tasks: [], coordinatorConversationId: UNREAD_COORDINATOR, ...coordinator })
   }

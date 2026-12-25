@@ -10,10 +10,10 @@ const turn = { id: "raw-run-id-hidden", status: "complete", createdAtMs: 1, upda
   { path: "imagine binară.bin", kind: "modified" }, { path: "fișier nou.txt", kind: "created" }, { path: "mutat.txt", kind: "renamed", fromPath: "vechi.txt" },
 ] }
 
-async function mount(t: { after: (fn: () => Promise<void>) => void }, persisted: unknown = turn, running = false, options: { locale?: "en" | "ro"; readStatus?: number; controlledClock?: boolean; summary?: unknown; undoBlockedByOverlap?: boolean } = {}): Promise<Page> {
+async function mount(t: { after: (fn: () => Promise<void>) => void }, persisted: unknown = turn, running = false, options: { secondRow?: boolean; locale?: "en" | "ro"; readStatus?: number; controlledClock?: boolean; summary?: unknown; undoBlockedByOverlap?: boolean; commandsWithoutUndo?: boolean; undoUnavailable?: string; needsRestore?: boolean; posted?: (body: unknown) => { status?: number; json: unknown } } = {}): Promise<Page> {
   const locale = options.locale ?? "en"
   const messages = locale === "ro" ? CODEVALANCHE_STUDIO_MESSAGES_RO : CODEVALANCHE_STUDIO_MESSAGES_EN
-  const bundle = await build({ stdin: { contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';globalThis.__journalFlush=()=>flushSync(()=>{});import {CodevalancheStudioAgentTurnJournalRow} from './app/studio/_components/CodevalancheStudioAgentTurnJournalRow.tsx';import {TimelineSurface} from './app/studio/_components/CodevalancheResponseTimelinePrimitives.tsx';createRoot(document.getElementById('root')).render(<><div data-testid="shared-timeline-reference"><TimelineSurface tone="neutral" align="center"><span>Reference</span></TimelineSurface></div><CodevalancheStudioAgentTurnJournalRow workspaceId="w" runId="selected-run" running={${JSON.stringify(running)}}>{available => available ? null : <button>Legacy undo</button>}</CodevalancheStudioAgentTurnJournalRow></>);`, resolveDir: process.cwd(), loader: "tsx" }, bundle: true, write: false, format: "iife", jsx: "automatic", plugins: [{ name: "fixture-localization", setup(build) {
+  const bundle = await build({ stdin: { contents: `import React from 'react';import {createRoot} from 'react-dom/client';import {flushSync} from 'react-dom';globalThis.__journalFlush=()=>flushSync(()=>{});import {CodevalancheStudioAgentTurnJournalRow} from './app/studio/_components/CodevalancheStudioAgentTurnJournalRow.tsx';import {TimelineSurface} from './app/studio/_components/CodevalancheResponseTimelinePrimitives.tsx';createRoot(document.getElementById('root')).render(<><div data-testid="shared-timeline-reference"><TimelineSurface tone="neutral" align="center"><span>Reference</span></TimelineSurface></div><CodevalancheStudioAgentTurnJournalRow workspaceId="w" runId="selected-run" running={${JSON.stringify(running)}}>{available => available ? null : <button>Legacy undo</button>}</CodevalancheStudioAgentTurnJournalRow>{${!!options.secondRow} && <CodevalancheStudioAgentTurnJournalRow workspaceId="w" runId="other-run" />}</>);`, resolveDir: process.cwd(), loader: "tsx" }, bundle: true, write: false, format: "iife", jsx: "automatic", plugins: [{ name: "fixture-localization", setup(build) {
     build.onLoad({ filter: /agentTurnJournalClient\.ts$/ }, async args => {
       const source = (await readFile(args.path, "utf8")).replace("export async function readAgentTurnJournal(", "async function readAgentTurnJournalOriginal(")
       assert.ok(source.includes("async function readAgentTurnJournalOriginal("))
@@ -34,7 +34,9 @@ async function mount(t: { after: (fn: () => Promise<void>) => void }, persisted:
   t.after(() => browser.close())
   const page = await browser.newPage()
   await page.route("http://127.0.0.1/fixture", route => route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' }))
-  await page.route("**/agent-turns?*", route => route.fulfill({ status: options.readStatus ?? 200, json: "summary" in options ? { ok: true, summary: options.summary, needsRestore: false, undoBlockedByOverlap: options.undoBlockedByOverlap } : { ok: true, turn: typeof persisted === "function" ? persisted() : persisted } }))
+  await page.route("**/agent-turns?*", route => route.fulfill({ status: options.readStatus ?? 200, json: "summary" in options ? { ok: true, summary: options.summary, needsRestore: options.needsRestore ?? false, undoBlockedByOverlap: options.undoBlockedByOverlap, commandsWithoutUndo: options.commandsWithoutUndo, undoUnavailable: options.undoUnavailable } : { ok: true, turn: typeof persisted === "function" ? persisted() : persisted } }))
+  const { posted } = options
+  if (posted) await page.route("**/agent-turns", route => route.fulfill(posted(route.request().postDataJSON())))
   await page.goto("http://127.0.0.1/fixture")
   if (options.controlledClock) {
     const now = new Date("2026-11-27T10:00:00Z")
@@ -138,10 +140,53 @@ for (const holder of [true, false]) for (const running of [true, false]) {
     const page = await mount(t, null, running, { locale: "ro", summary, undoBlockedByOverlap: true })
     const note = page.getByRole("status")
     await note.waitFor({ timeout: 3000 })
-    assert.match(await note.innerText(), /simultan.*dosar/iu)
+    assert.match(await note.innerText(), /simultan.*folder/iu)
     assert.match(await note.innerText(), /nu pot fi anulate separat/iu)
     assert.equal(await page.evaluate(() => Boolean((window as any).__transientUndo)), false, "no transient legacy Undo")
     assert.equal(await page.getByRole("button").count(), 0)
+  })
+}
+
+for (const summary of [null, { status: "unavailable", counts: { created: 0, modified: 0, renamed: 0, deleted: 0 } }]) {
+  test("a command's changes without a snapshot are said, and a tool's card keeps its own Undo" + (summary ? " (snapshot lost)" : ""), async t => {
+    const page = await mount(t, null, false, { locale: "ro", summary, commandsWithoutUndo: true })
+    const note = page.getByRole("status")
+    await note.waitFor({ timeout: 3000 })
+    assert.equal(await note.innerText(), "Modificările făcute de comenzi în această tură nu pot fi anulate de aici.")
+    assert.equal(await page.getByRole("button", { name: "Legacy undo" }).count(), 1)
+    assert.equal(await page.getByRole("button").count(), 1)
+  })
+}
+
+for (const [reason, said] of [
+  ["copy_late", /nu a putut fi copiat la timp/u],
+  ["copy_none", /nu există o copie/u],
+  ["lost", /nu a putut termina înregistrarea/u],
+] as const) {
+  test("a turn that changed files and has no Undo says why: " + reason, async t => {
+    const summary = reason === "lost" ? { status: "unavailable", counts: { created: 0, modified: 0, renamed: 0, deleted: 0 } } : null
+    const page = await mount(t, null, false, { locale: "ro", summary, undoUnavailable: reason, commandsWithoutUndo: true })
+    const note = page.getByRole("status")
+    await note.waitFor({ timeout: 3000 })
+    assert.match(await note.innerText(), /^Modificările din această tură nu pot fi anulate de aici: /u)
+    assert.match(await note.innerText(), said)
+    assert.equal(await note.count(), 1)
+    // Without a copy there is nothing the card's own Undo could put back.
+    assert.equal(await page.getByRole("button", { name: "Legacy undo" }).count(), 0)
+  })
+}
+
+for (const [body, said] of [
+  [{ ok: false, error: "-", agentWorking: true }, "Un agent lucrează acum în acest proiect. Poți încerca din nou după ce termină."],
+  [{ ok: false, error: "-" }, "Modificarea nu a putut fi aplicată."],
+] as const) {
+  test("a refused undo says " + ("agentWorking" in body ? "that an agent is working" : "only that it failed when nothing more is known"), async t => {
+    const page = await mount(t, turn, false, { locale: "ro", posted: () => ({ status: 409, json: body }) })
+    await page.getByTestId("codevalanche-changed-files-undo").click()
+    const alert = page.getByRole("alert")
+    await alert.waitFor({ timeout: 3000 })
+    assert.equal(await alert.innerText(), said)
+    assert.equal(await page.getByTestId("codevalanche-changed-files-undo").count(), 1, "it can be tried again")
   })
 }
 
@@ -353,4 +398,79 @@ test("the Romanian picker filters a long list without losing selection or submit
   await page.getByRole("alert").getByText("docs/fișier-51.md").waitFor()
   assert.deepEqual(posts,[{runId:"selected-run",action:"undoSelected",revision,indices:[0,51]}])
   await choose.waitFor()
+})
+
+const halfway = (status: string) => ({ summary: { status, counts: { created: 0, modified: 3, renamed: 0, deleted: 0 } }, needsRestore: true })
+
+test("an Undo cut off when the app closed ends by itself when its conversation is opened again", async t => {
+  const posts: unknown[] = []
+  const page = await mount(t, null, false, { ...halfway("complete"), posted: body => {
+    posts.push(body)
+    return { json: { ok: true, turn: { ...turn, status: "undone" } } }
+  } })
+  const row = page.getByTestId("agent-turn-journal")
+  await row.getByRole("button", { name: "Redo" }).waitFor()
+  assert.match(await row.innerText(), /Undone/u)
+  assert.deepEqual(posts, [{ runId: "selected-run", action: "restore" }], "asked once, without a press")
+})
+
+test("an interrupted Undo that cannot end now says so and can be pressed again", async t => {
+  let tries = 0
+  const page = await mount(t, null, false, { ...halfway("complete"), posted: () => {
+    tries += 1
+    return tries === 1 ? { status: 503, json: { ok: false, error: "private" } } : { json: { ok: true, turn: { ...turn, status: "undone" } } }
+  } })
+  await page.getByRole("alert").waitFor()
+  await page.getByRole("button", { name: "Restore files?" }).click()
+  await page.getByRole("button", { name: "Redo" }).waitFor()
+  assert.equal(tries, 2)
+})
+
+test("a turn that itself stopped halfway still waits for the person", async t => {
+  const posts: unknown[] = []
+  const page = await mount(t, null, false, { ...halfway("active"), posted: body => { posts.push(body); return { json: { ok: true, turn } } } })
+  await page.getByRole("button", { name: "Restore files?" }).waitFor()
+  // Two painted frames: the row's effects have run, so a request of its own would be out.
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  assert.deepEqual(posts, [])
+})
+
+test("a later turn seals only its interrupted predecessor and offers Undo without a restore click", async t => {
+  const posts: unknown[] = []
+  const page = await mount(t, null, false, {
+    ...halfway("active"), locale: "ro", secondRow: true,
+    posted: body => { posts.push(body); return { json: { ok: true, turn: { ...turn, status: "undone" } } } },
+  })
+  const restore = page.getByRole("button", { name: "Restaurezi fișierele?", exact: true })
+  await restore.nth(1).waitFor()
+  const reads: string[] = []
+  await page.route("**/agent-turns?*", route => {
+    const run = new URL(route.request().url()).searchParams.get("runId")!
+    reads.push(run)
+    const snapshot = run === "selected-run"
+      ? { summary: { status: "complete", counts: { created: 0, modified: 15, renamed: 0, deleted: 0 } }, needsRestore: false }
+      : halfway("active")
+    return route.fulfill({ json: { ok: true, ...snapshot } })
+  })
+  const changed = (workspaceId: string | null) => page.evaluate(id => {
+    window.dispatchEvent(new CustomEvent("codevalanche:studio-workspace-files-changed", { detail: { workspaceId: id } }))
+    return new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  }, workspaceId)
+  await changed("another-workspace")
+  assert.deepEqual(reads, [])
+  await changed(null)
+  const undo = page.getByRole("button", { name: "Anulează modificările acestei ture", exact: true })
+  await undo.waitFor({ timeout: 5000 })
+  await restore.waitFor()
+  assert.deepEqual(reads.sort(), ["other-run", "selected-run"])
+  assert.deepEqual(posts, [])
+  await undo.click()
+  const confirmation = page.getByTestId("codevalanche-changed-files-undo-confirm-confirm")
+  await confirmation.waitFor()
+  assert.deepEqual(posts, [])
+  await confirmation.click()
+  await page.getByRole("button", { name: "Refă", exact: true }).waitFor()
+  assert.deepEqual(posts, [{ runId: "selected-run", action: "undo" }])
+  await restore.waitFor()
+  assert.equal(await restore.count(), 1)
 })

@@ -155,12 +155,12 @@ pub fn drop_iterative(value: Value) {
     }
 }
 /// Internal ownership guard for free JSON locals with early-return paths.
-pub(crate) struct ValueGuard(Value);
+pub struct ValueGuard(Value);
 impl ValueGuard {
-    pub(crate) fn new(value: Value) -> Self {
+    pub fn new(value: Value) -> Self {
         Self(value)
     }
-    pub(crate) fn take(&mut self) -> Value {
+    pub fn take(&mut self) -> Value {
         std::mem::replace(&mut self.0, Value::Null)
     }
 }
@@ -210,25 +210,4 @@ pub fn clone_iterative(value: &Value) -> Value {
         }
     }
     output.pop().expect("one cloned JSON root")
-}
-#[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../../tests/adapters/fn2-json-numbers.rs"
-    ));
-}
-#[cfg(test)]
-mod boundary_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../../tests/adapters/fn2-json-boundaries.rs"
-    ));
-}
-#[cfg(test)]
-mod depth_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../../../tests/adapters/fn2-json-depth.rs"
-    ));
 }

@@ -13,7 +13,7 @@ import type {
 import type { CodevalancheWorkspaceIntakeReport } from "@/lib/codevalanche/workspace/workspaceIntake.ts"
 import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/workspaceTypes.ts"
 import type { CodevalancheSideChatModelSource, CodevalancheSideChatParentModel } from "../codevalancheStudioSideChatModelRecovery"
-import type { AgentChatPreviewEvidenceSubmission } from "./agentChatPreviewEvidencePrompt"
+import type { AgentChatPreviewEvidenceSubmission } from "./agentChatPreviewEvidenceSubmission"
 import type { StudioComposerDraftStorageSubject } from "./studioComposerDraftStorage"
 
 export type AgentChatContainerRenderProps = {

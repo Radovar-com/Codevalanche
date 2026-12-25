@@ -2,7 +2,7 @@
 //! host's kernel answers and the Studio UI state writer.
 
 use codevalanche_contained_fs::Refusal as ContainmentRefusal;
-use codevalanche_fs_journal::{FsError, FsErrorCode};
+use codevalanche_fs_atomic::{FsError, FsErrorCode};
 
 pub fn fs_error(path: &str, refusal: &ContainmentRefusal) -> FsError {
     let code = match refusal {

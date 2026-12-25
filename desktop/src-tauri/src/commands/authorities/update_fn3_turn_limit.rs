@@ -16,7 +16,17 @@
 //! A folder that has since become small gets its undo back once the day is
 //! over; nothing is ever lost that the 15 s wait would have kept, because a
 //! folder that timed out never had undo in the first place.
-use codevalanche_agent_runtime::AgentResult;
+//!
+//! 23 Dec 2026 (Maintainer: 53 s before an agent started). Once a day the first
+//! message in such a folder still waited the 15 s, to learn that it is still
+//! too large. The day over, the folder is measured beside the run instead
+//! (`recheck_when_due`); the mark goes only when a snapshot fits again.
+//!
+//! 23 Dec 2026 (Maintainer: Undo missing in a project of 2,522 files). One slow
+//! moment is not a large folder: the first measuring beside a run comes after
+//! `TOO_LARGE_FIRST_CHECK`, and only a folder that fails that too waits a day.
+//! Marks made when the files were still copied one after another are not read.
+use codevalanche_agent_runtime::{actors::controls::LeftRunning, AgentResult};
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
@@ -25,14 +35,16 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-/// How long a folder that timed out is skipped before it is tried again.
+/// How long a folder that timed out is skipped before it is measured again.
 pub(super) const TOO_LARGE_RETRY: Duration = Duration::from_secs(24 * 60 * 60);
+/// How long after it first timed out a folder is measured beside a run.
+pub(super) const TOO_LARGE_FIRST_CHECK: Duration = Duration::from_secs(10 * 60);
 /// `FsError::limit_exceeded`'s code.
 pub(super) const LIMIT_EXCEEDED: &str = "limit_exceeded";
 pub(super) const FOLDER_BUSY: &str = "lock_busy";
 /// The profile file that keeps the marks across restarts.
 pub(super) const TOO_LARGE_FILE: &str = "fn3-too-large-roots.json";
-const TOO_LARGE_SCHEMA: &str = "codevalanche.fn3-too-large-roots@1";
+const TOO_LARGE_SCHEMA: &str = "codevalanche.fn3-too-large-roots@2";
 /// A profile file larger than this is not ours to parse; it is ignored.
 const TOO_LARGE_FILE_MAX_BYTES: u64 = 256 * 1024;
 /// More marks than this means something is wrong; the oldest are dropped.
@@ -57,28 +69,55 @@ impl TooLargeRoots {
     fn marks(&self) -> std::sync::MutexGuard<'_, Marks> {
         self.0.lock().unwrap_or_else(|p| p.into_inner())
     }
-    /// Whether `root` is still marked at `now`, or is a new copy of a
-    /// repository another copy of which was too large (`sibling_copies`).
-    pub(super) fn skips(&self, root: &Path, now: SystemTime) -> bool {
-        let mut marks = self.marks();
-        marks.until.retain(|_, until| *until > now);
-        if marks.until.contains_key(root) {
-            return true;
-        }
-        let Some(family) = sibling_copies(root) else { return false };
-        // 1.1.73.6 (retest 23 Nov): the first copy still waited 15.3 s although
-        // its repository, or the project folder holding it, was already marked.
-        // A copy is a disposable checkout (discarding it is its undo).
-        marks.until.contains_key(&family)
-            || family_repository(&family).is_some_and(|repo| repo.ancestors().any(|folder| marks.until.contains_key(folder)))
+    /// Whether `root` is marked, or is a new copy of a repository another copy
+    /// of which was too large (`sibling_copies`).
+    pub(super) fn skips(&self, root: &Path) -> bool {
+        marked_by(&self.marks(), root).is_some()
     }
-    /// Mark `root` until `now + TOO_LARGE_RETRY` (memory only), and with it
+    /// The day of the mark that leaves `root` without Undo is over: measure the
+    /// folder on a thread of its own (`fits`), never before the run. The mark is
+    /// renewed first, so one run a day measures it, and dropped when it fits.
+    pub(super) fn recheck_when_due(
+        &'static self,
+        root: &Path,
+        now: SystemTime,
+        store: &Path,
+        fits: impl FnOnce(&Path) -> bool + Send + 'static,
+    ) -> Option<std::thread::JoinHandle<()>> {
+        let mark = {
+            let mut marks = self.marks();
+            let mark = marked_by(&marks, root)?;
+            let until = marks.until.get_mut(&mark)?;
+            if *until > now {
+                return None;
+            }
+            *until = now + TOO_LARGE_RETRY;
+            mark
+        };
+        self.persist(store);
+        // A copies' key is no folder: this copy speaks for them.
+        let folder = if mark.is_dir() { mark.clone() } else { root.to_owned() };
+        let store = store.to_owned();
+        std::thread::Builder::new()
+            .name("undo-recheck".into())
+            .spawn(move || {
+                if fits(&folder) {
+                    let mut marks = self.marks();
+                    marks.until.remove(&mark);
+                    marks.until.remove(&folder);
+                    drop(marks);
+                    self.persist(&store);
+                }
+            })
+            .ok()
+    }
+    /// Mark `root`, to be measured from `now + TOO_LARGE_FIRST_CHECK` (memory only), and with it
     /// every other copy of the same repository.
     pub(super) fn mark(&self, root: &Path, now: SystemTime) {
         let mut marks = self.marks();
-        marks.until.insert(root.to_owned(), now + TOO_LARGE_RETRY);
+        marks.until.insert(root.to_owned(), now + TOO_LARGE_FIRST_CHECK);
         if let Some(family) = sibling_copies(root) {
-            marks.until.insert(family, now + TOO_LARGE_RETRY);
+            marks.until.insert(family, now + TOO_LARGE_FIRST_CHECK);
         }
         if marks.until.len() > TOO_LARGE_MAX_MARKS {
             if let Some(oldest) = marks.until.iter().min_by_key(|(_, until)| **until).map(|(p, _)| p.clone()) {
@@ -94,7 +133,7 @@ impl TooLargeRoots {
             return;
         }
         for (root, until) in read_marks(file) {
-            if until > now && until <= now + TOO_LARGE_RETRY {
+            if until <= now + TOO_LARGE_RETRY {
                 let entry = marks.until.entry(root).or_insert(until);
                 if *entry < until {
                     *entry = until;
@@ -102,12 +141,11 @@ impl TooLargeRoots {
             }
         }
     }
-    /// Write the live marks to a profile file. Best effort: a failed write
+    /// Write the marks to a profile file. Best effort: a failed write
     /// costs one more 15 s wait after the next restart, never the run.
-    pub(super) fn persist(&self, file: &Path, now: SystemTime) {
+    pub(super) fn persist(&self, file: &Path) {
         let body = {
-            let mut marks = self.marks();
-            marks.until.retain(|_, until| *until > now);
+            let marks = self.marks();
             let mut roots = marks
                 .until
                 .iter()
@@ -130,6 +168,44 @@ impl TooLargeRoots {
             &codevalanche_fs_journal::FsLimits::default(),
         );
     }
+}
+
+/// The mark `root` is skipped for: its own, or that of its copies or repository.
+fn marked_by(marks: &Marks, root: &Path) -> Option<PathBuf> {
+    let marked = |folder: &Path| marks.until.contains_key(folder).then(|| folder.to_owned());
+    marked(root).or_else(|| {
+        let family = sibling_copies(root)?;
+        // 1.1.73.6 (retest 23 Nov): the first copy still waited 15.3 s although
+        // its repository, or the project folder holding it, was already marked.
+        // A copy is a disposable checkout (discarding it is its undo).
+        marked(&family).or_else(|| family_repository(&family)?.ancestors().find_map(marked))
+    })
+}
+
+/// Whether an opening snapshot of `folder` fits its limit now: taken for real,
+/// into a store of its own that is thrown away. One at a time.
+///
+/// 24 Dec 2026: an ordinary project without a kept turn is measured with its
+/// copies made first, and they stay for its next turn. From zero on a busy disk
+/// it failed again, and then waited a day.
+pub(super) fn snapshot_fits(folder: &Path, user_data: &Path) -> bool {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|p| p.into_inner());
+    let lower = codevalanche_agent_runtime::journal_compaction::schedule::lower_priority;
+    let with_copies = codevalanche_fs_journal::turn::TurnStore::open(folder, user_data).ok().and_then(|turns| turns.fits_with_copies(&lower));
+    if let Some(fits) = with_copies {
+        return fits;
+    }
+    let scratch = user_data.join("fn3-undo-recheck");
+    // What a closed app left behind.
+    let _ = std::fs::remove_dir_all(&scratch);
+    let fits = super::now_ms().is_ok_and(|now| {
+        codevalanche_fs_journal::turn::TurnStore::open(folder, &scratch)
+            .and_then(|turns| turns.begin("undo-recheck", now))
+            .is_ok()
+    });
+    let _ = std::fs::remove_dir_all(&scratch);
+    fits
 }
 
 /// 1.1.73.4 (Maintainer's probe, 22 Nov 2026): each agent's own copy of a large
@@ -208,7 +284,7 @@ pub(super) fn begin_unless_too_large(
     if let Some(file) = store {
         roots.remember(file, now);
     }
-    if roots.skips(root, now) {
+    if roots.skips(root) {
         return Ok(Snapshot::Unavailable);
     }
     match begin() {
@@ -216,7 +292,7 @@ pub(super) fn begin_unless_too_large(
         Err(error) if error.code == LIMIT_EXCEEDED => {
             roots.mark(root, now);
             if let Some(file) = store {
-                roots.persist(file, now);
+                roots.persist(file);
             }
             Ok(Snapshot::Unavailable)
         }
@@ -234,19 +310,28 @@ pub(super) fn begin_unless_too_large(
 /// beside a held turn, a Missions wake), by reservation. While one is live,
 /// a turn in that folder is marked shared (`TurnStore::share_active`), so its
 /// undo never reverts that run's files (13 Nov 2026: undoing the Coordinator's
-/// turn also reverted the files its task agent wrote meanwhile).
+/// turn also reverted the files its task agent wrote meanwhile). A run whose
+/// turn ended counts while something it left running can still write.
 #[derive(Default)]
-pub(super) struct TurnlessWriters(Mutex<HashMap<PathBuf, HashSet<usize>>>);
+pub(super) struct TurnlessWriters(Mutex<HashMap<PathBuf, HashMap<usize, Option<LeftRunning>>>>);
 impl TurnlessWriters {
     pub(super) fn shared() -> &'static Self {
         static WRITERS: OnceLock<TurnlessWriters> = OnceLock::new();
         WRITERS.get_or_init(Self::default)
     }
-    fn writers(&self) -> std::sync::MutexGuard<'_, HashMap<PathBuf, HashSet<usize>>> {
+    fn writers(&self) -> std::sync::MutexGuard<'_, HashMap<PathBuf, HashMap<usize, Option<LeftRunning>>>> {
         self.0.lock().unwrap_or_else(|p| p.into_inner())
     }
     pub(super) fn enter(&self, root: &Path, writer: usize) {
-        self.writers().entry(root.to_path_buf()).or_default().insert(writer);
+        self.writers().entry(root.to_path_buf()).or_default().insert(writer, None);
+    }
+    /// The turn of `writer` ends and its process is kept: it counts while `left` says so.
+    pub(super) fn keep(&self, writer: usize, left: LeftRunning) {
+        for live in self.writers().values_mut() {
+            if let Some(kept) = live.get_mut(&writer) {
+                *kept = Some(left.clone());
+            }
+        }
     }
     /// Forgets `writer` in every folder; a no-op for one never entered.
     pub(super) fn leave(&self, writer: usize) {
@@ -256,7 +341,10 @@ impl TurnlessWriters {
         });
     }
     pub(super) fn any(&self, root: &Path) -> bool {
-        self.writers().get(root).is_some_and(|live| !live.is_empty())
+        self.writers().get_mut(root).is_some_and(|live| {
+            live.retain(|_, left| left.as_ref().is_none_or(|left| left()));
+            !live.is_empty()
+        })
     }
 }
 
@@ -265,6 +353,8 @@ impl TurnlessWriters {
 /// `NO_UNDO_KEPT` runs only; a run not here has its Undo or is unknown.
 pub(super) const FOLDER_TOO_LARGE: &str = "folder_too_large";
 pub(super) const FOLDER_HELD: &str = "folder_held_by_another_turn";
+/// No snapshot was begun: a wake, or a message to an agent process whose own turn had none.
+pub(super) const NOT_BEGUN: &str = "not_begun";
 const NO_UNDO_KEPT: usize = 512;
 fn no_undo_runs() -> std::sync::MutexGuard<'static, std::collections::VecDeque<(String, &'static str)>> {
     static RUNS: Mutex<std::collections::VecDeque<(String, &'static str)>> = Mutex::new(std::collections::VecDeque::new());

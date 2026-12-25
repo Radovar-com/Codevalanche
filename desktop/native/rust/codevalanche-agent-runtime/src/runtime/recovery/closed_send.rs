@@ -59,16 +59,26 @@ fn ends_on_a_send_result(events: &[Value], id: &str) -> bool {
         && tail.any(|event| event["kind"] == "tool.started" && matches_tool(event))
 }
 
-/// The app was killed while it stored the result: the agent's clean end (`tool.exited`, 0) is in the journal and the
-/// large write after it was rolled back. The answer is whole in the journal, so this is that write. `None` when the
-/// end is not proven clean, nothing was said, or the stored result would leave a run that nobody ends.
-fn unstored_result(id: &str, view: &Value, events: &[Value]) -> Option<Value> {
+/// The app was killed one write earlier still, in `tool.exited` itself. What is written just before it says the same:
+/// the agent's own successful end of its turn, then, as the last word, that it left nothing running (`actor_parked`).
+fn ended_without_its_exit(events: &[Value], last: &Value, tool_id: &str) -> bool {
+    last["kind"] == "evidence.added" && last["payload"]["kind"] == "harness_background" && last["payload"]["toolCallId"] == tool_id
+        && serde_json::from_str::<Value>(text(&last["payload"]["content"])).is_ok_and(|left| left["taskCount"] == 0)
+        && crate::runtime::native_final_answer::project(events, tool_id).is_some()
+}
+
+/// The app was killed while it stored the result: the agent's clean end (`tool.exited`, 0) is in the journal, or was
+/// the write cut (`ended_without_its_exit`), and the large write after it was rolled back. The answer is whole in the
+/// journal, so these are the missing writes, in order. `None` when the end is not proven clean, nothing was said, or
+/// the stored result would leave a run that nobody ends.
+fn unstored_result(id: &str, view: &Value, events: &[Value]) -> Option<Vec<(&'static str, Value)>> {
     if RunStatus::read(view) != Some(RunStatus::Running) || view["cancelRequested"] == true {
         return None;
     }
     let (at, tool) = view["toolCalls"].as_array()?.iter().enumerate().rfind(|(_, tool)| tool["status"] == "running")?;
     let last = events.iter().rfind(|e| e["kind"] != "lease.takeover")?;
-    if last["kind"] != "tool.exited" || last["payload"]["exitCode"] != 0 || last["payload"]["toolCallId"] != tool["toolCallId"] {
+    let exited = last["kind"] == "tool.exited" && last["payload"]["exitCode"] == 0 && last["payload"]["toolCallId"] == tool["toolCallId"];
+    if !exited && !ended_without_its_exit(events, last, text(&tool["toolCallId"])) {
         return None;
     }
     let mut answer = super::interrupted_answer(events, &tool["toolCallId"]);
@@ -90,14 +100,20 @@ fn unstored_result(id: &str, view: &Value, events: &[Value]) -> Option<Value> {
     let mut stored = view.clone();
     stored["toolCalls"][at]["status"] = "resolved".into();
     stored["toolCalls"][at]["output"] = payload["output"].clone();
+    let mut missing = vec![("tool.resolved", payload)];
+    if !exited {
+        let mut exit = crate::runtime::execution::identity(tool);
+        exit["exitCode"] = 0.into();
+        missing.insert(0, ("tool.exited", exit));
+    }
     let mut journal = events.to_vec();
-    journal.push(serde_json::json!({"runId":id,"kind":"tool.resolved","payload":payload}));
+    journal.extend(missing.iter().map(|(kind, payload)| serde_json::json!({"runId":id,"kind":kind,"payload":payload})));
     let ends = if super::is_received_send(events) {
         resolved_send(&stored) && ends_on_a_send_result(&journal, id)
     } else {
         unfinished_result(&stored, &journal).is_some()
     };
-    ends.then_some(payload)
+    ends.then_some(missing)
 }
 
 /// The same one missing write in a turn that no Studio Send started (Missions, an automation, the queue). Missions and
@@ -122,8 +138,10 @@ fn unfinished_result<'a>(view: &'a Value, events: &[Value]) -> Option<&'a Value>
 impl NativeRuntime {
     /// Stores that result; true when it did. Under the run transition lock, its worker known to be gone.
     pub(super) fn store_unstored_result(&self, id: &str, view: &Value, events: &[Value]) -> AgentResult<bool> {
-        let Some(payload) = unstored_result(id, view, events) else { return Ok(false) };
-        self.commit_tool(id, "tool.resolved", &payload, &self.clock.now())?;
+        let Some(missing) = unstored_result(id, view, events) else { return Ok(false) };
+        for (kind, payload) in missing {
+            self.commit_tool(id, kind, &payload, &self.clock.now())?;
+        }
         Ok(true)
     }
     /// Writes what the turn's own end writes after its result (`finish_actor`). Under the run transition lock.

@@ -29,7 +29,7 @@ export function useAgentChatDraftAttachments(
   const { selectedChatModel, selectedRunModelChoice, selectedChatModelId, selectedChatModelIntelligence } = access
 
   const {
-    composerDraftRef,
+    composerDraftRef, isComposerDraftScopeCurrent, readScopedComposerDraft,
     captureComposerDraftHydrationState,
     captureComposerDraftSubmissionState,
     takeMaterializedDraftEdit, readLeftBehindNewTaskDraft, writeMaterializedComposerDraft, isMaterializedContentCurrent,
@@ -120,7 +120,7 @@ export function useAgentChatDraftAttachments(
   }
 
   return {
-    composerDraftRef, captureComposerDraftHydrationState, captureComposerDraftSubmissionState,
+    composerDraftRef, isComposerDraftScopeCurrent, readScopedComposerDraft, captureComposerDraftHydrationState, captureComposerDraftSubmissionState,
     takeMaterializedDraftEdit, readLeftBehindNewTaskDraft, writeMaterializedComposerDraft,
     isMaterializedContentCurrent, restoreComposerDraftContent, buildComposerDraftFromCurrentChat,
     patchActiveComposerDraft, patchStoredComposerDraft, replaceNewTaskComposerDraft,

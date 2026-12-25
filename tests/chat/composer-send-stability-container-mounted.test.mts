@@ -66,11 +66,14 @@ async function fixtureScript(wire?: string, extra = "") {
     window.__panels={};window.__requests=[];window.__errors=[];window.__mounts={};window.__outcomes=[];window.__routePushes=[];
     window.__readStoredDraft=id=>readStoredComposerRunDraftState(subject,workspace.id,id,'fixture-revision')?.draft??null;
     const config=window.__fixtureConfig??{},subject={tenantId:'tenant-fixture',userId:'owner-fixture'};
+    const Drawn = ({id}) => { window.__drawn?.(id); return null };
+    const SlowRow = React.memo(({id}) => { const start=performance.now(); while(performance.now()-start<3); return null });
     const AgentChatContainer = props => {
       const [visibleConversation, setVisibleConversation] = React.useState(config.permissionReceipt?'draft-new':props.conversationId);
       const [mountVersion, remount] = React.useReducer(value=>value+1,0);
       const [creationError, setCreationError] = React.useState(null);
-      window.__navigatePrimary = setVisibleConversation;
+      // The app's own navigation is drawn in steps: an answer can arrive between the drawing and the change on screen.
+      window.__navigatePrimary = config.drawnNavigation ? id=>React.startTransition(()=>setVisibleConversation(id)) : setVisibleConversation;
       window.__remountPrimary = remount;
       window.__renderedOwner = props.composerDraftStorageSubject.userId;
       const created = config.followCreatedConversation && createdConversation?.receipt.id===visibleConversation
@@ -81,6 +84,7 @@ async function fixtureScript(wire?: string, extra = "") {
       if(config.showCreationErrors) return <>{container}<div data-testid="creation-error-banner" style={{position:'fixed',top:0,left:0}}>
         <CodevalancheStudioShellChatBanners error={creationError} workspaceDurability={null} latestWorkspaceSnapshotId={null} isRestoringSnapshot={false} onRestoreLatestSnapshot={()=>{}}/>
       </div></>;
+      if(config.drawnNavigation) return <>{container}<Drawn id={visibleConversation}/>{Array.from({length:40},(_,row)=><SlowRow key={row} id={visibleConversation}/>)}</>;
       // The desktop primary pane supplies a fixed vertical constraint. The
       // synthetic row otherwise bottom-aligns this child at its intrinsic height.
       return (config.queuedSteerDiscard || config.queueSettlementSnapshotRace) ? <div style={{display:'flex',flexDirection:'column',height:'100%',minHeight:0,minWidth:0,flex:1,overflow:'hidden'}}>
@@ -400,6 +404,11 @@ async function mount(t: Parameters<typeof openCodevalancheChromiumBundle>[0], co
         sameOwner: globalThis.__c14FirstAdmissionOwner === pendingSends,
         keys: [...pendingSends.keys()],
       });`)
+  }
+  if ("holdDraftClear" in config) for (const phase of ["before-admission", "admitted"]) {
+    const clear = `input.clearSubmittedComposerDraft(draft, runContext, "${phase}")`
+    assert.equal(script.split(clear).length, 2, "the run lifecycle empties the box at one place per phase")
+    script = script.replace(clear, `await globalThis.__beforeDraftClear?.("${phase}");\n${clear}`)
   }
   browser ??= await chromium.launch({ headless: true })
   // The fixture is 850 px tall. In a 720 px window the DOCUMENT could scroll, and it did, by 24 px, one run in
@@ -1501,6 +1510,42 @@ for (const [harnessId, modelId] of [["codex", "codex:gpt-6.1-terra"], ["claude-c
     await page.waitForFunction(() => (window as any).__engineLog.length > 1)
     assert.deepEqual(await page.evaluate(() => (window as any).__engineLog), ["steer", "enqueue"])
     assert.deepEqual(await page.evaluate(() => (window as any).__engineRows.map(({ payload }: any) => payload.body)), ["Then run the tests."])
+    assert.deepEqual(errors, [])
+  })
+}
+
+// A daily probe on Linux, 25 Dec 2026: Send, then a click on another conversation at once. The message reached the
+// agent and still stood in the box on the way back. Drawing the next conversation takes the shared draft before the
+// active conversation changes; an answer in between was compared with the other conversation's draft.
+for (const phase of ["before-admission", "admitted"]) {
+  test(`a Send answered (${phase}) while another conversation is being drawn leaves its own box empty`, async t => {
+    const { page, errors } = await mount(t, { boundSend: true, drawnNavigation: true, holdDraftClear: true })
+    const show = async (id: string) => {
+      await page.evaluate(id => (window as any).__navigatePrimary(id), id)
+      await editorFor(page, id).waitFor()
+    }
+    await show("sibling")
+    await editorFor(page, "sibling").fill("Unsent words of the other conversation")
+    await show("coordinator")
+    await editorFor(page, "coordinator").fill("Second message")
+    await page.evaluate(phase => {
+      const w = window as any
+      w.__drawnBeforeClear = new Promise<void>(resolve => { w.__drawn = (id: string) => { if (id === "sibling") resolve() } })
+      w.__beforeDraftClear = (at: string) => { if (at === phase) { w.__clearIsNext = true; return w.__drawnBeforeClear } }
+    }, phase)
+    await page.getByTestId("composer-coordinator").locator("button[type=submit]").click()
+    await page.waitForFunction(() => (window as any).__clearIsNext)
+    await show("sibling")
+    await page.waitForFunction(() => (window as any).__finishBoundSend)
+    assert.equal(await editorFor(page, "sibling").inputValue(), "Unsent words of the other conversation")
+    await page.evaluate(() => (window as any).__finishBoundSend())
+    await page.waitForTimeout(300)
+    assert.equal(await page.evaluate(() => (window as any).__readStoredDraft("coordinator").body), "", "the sent words are not saved as unsent")
+    await show("coordinator")
+    await page.waitForTimeout(300)
+    assert.equal(await editorFor(page, "coordinator").inputValue(), "")
+    assert.equal(await page.evaluate(() => (window as any).__requests.filter(({ url, method }: any) =>
+      url === "/api/codevalanche-desktop/agent/runs" && method === "POST").length), 1)
     assert.deepEqual(errors, [])
   })
 }

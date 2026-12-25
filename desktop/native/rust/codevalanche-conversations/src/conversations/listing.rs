@@ -9,6 +9,13 @@ use std::{
     sync::{Arc, Mutex, OnceLock, Weak},
 };
 
+/// An activity saved with a time that has not come yet: the computer's clock went back since.
+/// Until that time the card would keep it over every later reply, a failed one included.
+pub(super) fn ahead_of_the_clock(order: &JsString) -> bool {
+    let soon = chrono::Utc::now() + chrono::Duration::seconds(1);
+    order.to_utf8_lossy() > soon.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
 #[derive(PartialEq)]
 struct Key {
     file: PathBuf,

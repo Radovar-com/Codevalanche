@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "Modifiés",
   "studio.turnJournal.deleted": "Supprimés",
   "studio.turnJournal.renamed": "Renommés",
+  "studio.turnJournal.kept": "Ces fichiers ont peut-être changé après l’arrêt de l’application. Ils ont donc été laissés tels quels :",
   "studio.componentCopy.goalActive": "Actif",
   "studio.componentCopy.goalRunning": "En cours",
   "studio.componentCopy.custom": "Personnalisé",

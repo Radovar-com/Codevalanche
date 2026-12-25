@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "Modificate",
   "studio.turnJournal.deleted": "Șterse",
   "studio.turnJournal.renamed": "Redenumite",
+  "studio.turnJournal.kept": "Aceste fișiere s-ar putea să se fi schimbat după oprirea aplicației, așa că au rămas cum sunt:",
   "studio.componentCopy.goalActive": "Activ",
   "studio.componentCopy.goalRunning": "Rulează",
   "studio.componentCopy.custom": "Personalizat",

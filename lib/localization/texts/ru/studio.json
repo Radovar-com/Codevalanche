@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "Изменено",
   "studio.turnJournal.deleted": "Удалено",
   "studio.turnJournal.renamed": "Переименовано",
+  "studio.turnJournal.kept": "Эти файлы могли измениться после остановки приложения, поэтому они оставлены как есть:",
   "studio.componentCopy.goalActive": "Активно",
   "studio.componentCopy.goalRunning": "Выполняется",
   "studio.componentCopy.custom": "Свой размер",

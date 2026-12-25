@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "बदली गई",
   "studio.turnJournal.deleted": "हटाई गई",
   "studio.turnJournal.renamed": "नाम बदला गया",
+  "studio.turnJournal.kept": "हो सकता है कि ऐप बंद होने के बाद ये फ़ाइलें बदली हों, इसलिए इन्हें जैसा है वैसा ही छोड़ दिया गया:",
   "studio.componentCopy.goalActive": "सक्रिय",
   "studio.componentCopy.goalRunning": "चल रहा है",
   "studio.componentCopy.custom": "कस्टम",

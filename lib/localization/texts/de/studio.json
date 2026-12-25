@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "Geändert",
   "studio.turnJournal.deleted": "Gelöscht",
   "studio.turnJournal.renamed": "Umbenannt",
+  "studio.turnJournal.kept": "Diese Dateien wurden möglicherweise geändert, nachdem die App beendet wurde. Sie bleiben deshalb, wie sie sind:",
   "studio.componentCopy.goalActive": "Aktiv",
   "studio.componentCopy.goalRunning": "Läuft",
   "studio.componentCopy.custom": "Benutzerdefiniert",

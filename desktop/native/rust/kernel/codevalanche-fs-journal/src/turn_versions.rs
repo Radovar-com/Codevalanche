@@ -207,6 +207,7 @@ impl TurnStore {
             scope: vec![rel],
             outside_changes: Vec::new(),
             undone_selection: BTreeSet::new(),
+            kept: Vec::new(),
         };
         self.save(&Snapshot {
             record,

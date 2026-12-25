@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "மாற்றப்பட்டது",
   "studio.turnJournal.deleted": "நீக்கப்பட்டது",
   "studio.turnJournal.renamed": "மறுபெயரிடப்பட்டது",
+  "studio.turnJournal.kept": "செயலி நின்ற பிறகு இந்தக் கோப்புகள் மாறியிருக்கலாம், எனவே அவை உள்ளபடியே விடப்பட்டன:",
   "studio.componentCopy.goalActive": "செயலில் உள்ளது",
   "studio.componentCopy.goalRunning": "இயங்குகிறது",
   "studio.componentCopy.custom": "தனிப்பயன்",

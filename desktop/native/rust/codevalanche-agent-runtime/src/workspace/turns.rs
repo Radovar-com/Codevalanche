@@ -60,6 +60,8 @@ fn change_failure(error: FsError, store: &TurnStore, id: &str) -> NativeResponse
     }
     response
 }
+/// How many of the files that stayed as they are the row names; the rest are counted.
+const KEPT_SHOWN: usize = 20;
 /// The transcript needs aggregate counts and status. File paths and process
 /// identity remain in the journal. Old clients retain the full GET response.
 fn summary(turn: &TurnRecord) -> Option<Value> {
@@ -88,6 +90,7 @@ fn summary(turn: &TurnRecord) -> Option<Value> {
     });
     let mut summary = json!({
         "status": turn.status,
+        "kept": { "files": turn.kept.iter().take(KEPT_SHOWN).collect::<Vec<_>>(), "total": turn.kept.len() },
         "partial": !turn.undone_selection.is_empty(),
         "canSelect": matches!(turn.status, TurnStatus::Complete | TurnStatus::Undone) && turn.changes.len() > 1,
         "counts": { "created": created, "modified": modified, "deleted": deleted, "renamed": renamed }
@@ -105,6 +108,17 @@ pub fn spoke_only(journal: &crate::RuntimeStore, manifest: &Value, id: &str) -> 
     let (Ok(ended), Ok(events)) = (journal.run_ended(id), journal.read_run(id)) else { return false };
     events.first().is_some_and(|event| event["payload"]["workspace"]["id"] == manifest["id"])
         && if ended { only_answered(&events) } else { !has_worked(&events) }
+}
+
+/// When the agent of `turn` was last heard: its last output saved before anything the app wrote
+/// about the crash afterwards.
+pub fn last_sign_ms(journal: &crate::RuntimeStore, turn: &str) -> crate::AgentResult<Option<i64>> {
+    let Some(run) = journal.listed_run_ids()?.into_iter().find(|run| turn_id(run) == turn) else { return Ok(None) };
+    let said = |event: &Value| matches!(event["kind"].as_str(), Some("tool.stdout" | "tool.stderr"));
+    let ended = |event: &Value| matches!(event["kind"].as_str(), Some("tool.exited" | "tool.failed" | "run.recovery.decision"));
+    Ok(journal.read_run(&run)?.iter().take_while(|event| !ended(event)).filter(|event| said(event)).last()
+        .and_then(|event| chrono::DateTime::parse_from_rfc3339(event["ts"].as_str()?).ok())
+        .map(|at| at.timestamp_millis()))
 }
 
 /// The skip reason is keyed by run, not by project. Check the recorded
@@ -274,7 +288,9 @@ pub fn handle(
         let halfway = snapshot.is_some() && store.restore_pending(&id).unwrap_or(false);
         let (turn, shared) = snapshot.unzip();
         let needs_restore = halfway || turn.as_ref().is_some_and(|record| {
+            // A folder another run wrote in since cannot go back without losing its work.
             record.status == TurnStatus::Active
+                && shared != Some(true)
                 && owner
                     .reserve_recovery(ctx, m)
                     .is_ok_and(|guard| guard.owner_is_dead(&store, record).unwrap_or(false))
@@ -369,7 +385,8 @@ pub fn handle(
             && guard.owner_is_dead(&store, &selected).unwrap_or(false);
         super::ledger::fresh(ctx, m, "workspace.edit")?;
         let now = ctx.timestamp_millis()?;
-        return match store.recover_turn(&selected, now, owner_dead) {
+        let last_sign = if owner_dead { owner.last_sign_ms(&id)? } else { None };
+        return match store.recover_turn(&selected, now, owner_dead, last_sign) {
             Ok(turn) => Ok(NativeResponse::json(200, json!({"ok":true,"turn":turn}))),
             Err(error) => Ok(failure(error)),
         };

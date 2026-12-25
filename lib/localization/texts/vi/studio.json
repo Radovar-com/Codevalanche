@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "Đã sửa",
   "studio.turnJournal.deleted": "Đã xóa",
   "studio.turnJournal.renamed": "Đã đổi tên",
+  "studio.turnJournal.kept": "Các tệp này có thể đã thay đổi sau khi ứng dụng dừng, nên được giữ nguyên:",
   "studio.componentCopy.goalActive": "Đang hoạt động",
   "studio.componentCopy.goalRunning": "Đang chạy",
   "studio.componentCopy.custom": "Tùy chỉnh",

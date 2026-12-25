@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "Diubah",
   "studio.turnJournal.deleted": "Dihapus",
   "studio.turnJournal.renamed": "Diganti nama",
+  "studio.turnJournal.kept": "File ini mungkin berubah setelah aplikasi berhenti, jadi dibiarkan apa adanya:",
   "studio.componentCopy.goalActive": "Aktif",
   "studio.componentCopy.goalRunning": "Berjalan",
   "studio.componentCopy.custom": "Khusus",

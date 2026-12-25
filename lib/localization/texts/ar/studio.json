@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "معدّلة",
   "studio.turnJournal.deleted": "محذوفة",
   "studio.turnJournal.renamed": "أُعيدت تسميتها",
+  "studio.turnJournal.kept": "ربما تغيرت هذه الملفات بعد توقف التطبيق، لذلك بقيت كما هي:",
   "studio.componentCopy.goalActive": "نشط",
   "studio.componentCopy.goalRunning": "قيد التشغيل",
   "studio.componentCopy.custom": "مخصص",

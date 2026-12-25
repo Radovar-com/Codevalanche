@@ -63,19 +63,20 @@ fn now_ms() -> i64 {
     (time::OffsetDateTime::now_utc().unix_timestamp_nanos() / 1_000_000) as i64
 }
 
-/// Before `undo`/`redo`: the active turns whose owner is gone go back to
-/// their before-files. `ownerIsDead`: only a proven absence; uncertainty
-/// keeps the owner. No writer is stopped.
-pub(crate) fn prepare(guard: &dyn TurnRecoveryGuard, store: &TurnStore, now_ms: i64) -> ProjectsResult<()> {
+/// Before `undo`/`redo` of one turn: the active turns whose owner is gone are
+/// closed, and their files stay as they are. `ownerIsDead`: only a proven
+/// absence; uncertainty keeps the owner. No writer is stopped.
+pub(crate) fn prepare(
+    guard: &dyn TurnRecoveryGuard, store: &TurnStore, now_ms: i64,
+    last_sign_ms: impl Fn(&str) -> ProjectsResult<Option<i64>>,
+) -> ProjectsResult<()> {
+    store.settle_interrupted_restore(now_ms).map_err(|e| refused(e.code.as_str()))?;
     let turns = store.list().map_err(|e| refused(e.code.as_str()))?;
-    let (dead, alive): (Vec<_>, Vec<_>) = turns
-        .iter()
-        .filter(|t| t.status == TurnStatus::Active)
-        .partition(|t| guard.owner_is_dead(store, t).unwrap_or(false));
-    // A number that a live turn has too says nothing by itself: recovery then knows the dead
-    // turn by its owner's start, and leaves the live one.
-    let dead: Vec<u32> = dead.iter().map(|t| t.owner_pid).filter(|pid| !alive.iter().any(|t| t.owner_pid == *pid)).collect();
-    store.recover_with_dead_owners(now_ms, &dead).map_err(|e| refused(e.code.as_str()))?;
+    for turn in turns.iter().filter(|turn| turn.status == TurnStatus::Active) {
+        if guard.owner_is_dead(store, turn).unwrap_or(false) {
+            store.settle_crashed(turn, now_ms, last_sign_ms(&turn.id)?).map_err(|e| refused(e.code.as_str()))?;
+        }
+    }
     Ok(())
 }
 
@@ -146,6 +147,10 @@ impl TurnMutationOwner for NativeTurnOwner {
     fn reserve_recovery<'a>(&'a self, ctx: &ProjectsContext, manifest: &Value) -> ProjectsResult<Box<dyn TurnRecoveryGuard + 'a>> {
         self.lifecycle()?.reserve_recovery(ctx, manifest)
     }
+    fn last_sign_ms(&self, turn_id: &str) -> ProjectsResult<Option<i64>> {
+        let journal = super::agents::composed_journal().ok_or_else(|| refused("turn_native_host_unavailable"))?;
+        codevalanche_agent_runtime::workspace::turns::last_sign_ms(&journal, turn_id).map_err(|_| refused("turn_run_unavailable"))
+    }
     fn recheck(&self, ctx: &ProjectsContext, manifest: &Value, run_id: &str, store: &TurnStore, record: &TurnRecord, folder: &std::path::Path) -> ProjectsResult<Option<(bool, Vec<String>)>> {
         let Some(journal) = super::agents::composed_journal() else { return Ok(None) };
         let steps = || codevalanche_agent_runtime::steps::run_steps_for_search(&journal, run_id).ok().flatten();
@@ -154,7 +159,7 @@ impl TurnMutationOwner for NativeTurnOwner {
     fn prepare_mutation(&self, ctx: &ProjectsContext, manifest: &Value, store: &TurnStore, _turn_id: &str) -> ProjectsResult<()> {
         ctx.authorize_workspace(manifest, "workspace.edit")?;
         let guard = self.lifecycle()?.reserve_recovery(ctx, manifest)?;
-        prepare(guard.as_ref(), store, now_ms())
+        prepare(guard.as_ref(), store, now_ms(), |turn| self.last_sign_ms(turn))
     }
 }
 

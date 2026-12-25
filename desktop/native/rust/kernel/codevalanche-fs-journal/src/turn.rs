@@ -16,6 +16,7 @@ pub use versions::FileVersion;
 pub use selection::UndoChoices;
 use history::{blob_refs, RetentionEntry};
 #[path = "turn_recovery.rs"] mod turn_recovery;
+#[path = "turn_crashed.rs"] mod crashed;
 pub use retire::{old_turns_reclaimable, retire_old_turns, set_aside, set_unfinished_aside, TurnRetireReport};
 pub use prepare::{discard_unused_preparations, UndoPreparation};
 use liveness::process_alive;
@@ -79,6 +80,10 @@ pub struct TurnRecord {
     /// Nonempty only between a selective Undo and its corresponding Redo.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub undone_selection: BTreeSet<PathBuf>,
+    /// The app was killed during the turn: files changed too late, or too unclearly, to be
+    /// called the agent's. They are not in `changes`, and no Undo touches them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kept: Vec<PathBuf>,
 }
 
 /// n10-G2b.6, G2b.7: the answer of [`TurnStore::restore_path`].
@@ -446,6 +451,7 @@ impl TurnStore {
             scope,
             outside_changes: Vec::new(),
             undone_selection: BTreeSet::new(),
+            kept: Vec::new(),
         };
         self.save(&Snapshot {
             record: record.clone(),
@@ -462,15 +468,13 @@ impl TurnStore {
         Ok(record)
     }
     pub fn finish(&self, id: &str, now_ms: i64) -> FsResult<TurnRecord> {
-        self.finish_checked(id, now_ms, None)
+        let _guard = self.guard(now_ms)?;
+        self.finish_locked(id, now_ms, None)
     }
     /// A native closure proof covers one exact observed interval, never a
     /// subsequently resumed or replaced writer with the same logical id.
-    pub fn finish_if_unchanged(&self, expected: &TurnRecord, now_ms: i64) -> FsResult<TurnRecord> {
-        self.finish_checked(&expected.id, now_ms, Some(expected))
-    }
-    fn finish_checked(&self, id: &str, now_ms: i64, expected: Option<&TurnRecord>) -> FsResult<TurnRecord> {
-        let _guard = self.guard(now_ms)?;
+    fn finish_locked(&self, id: &str, now_ms: i64, crashed: Option<crashed::Crashed<'_>>) -> FsResult<TurnRecord> {
+        let expected = crashed.as_ref().map(|crashed| crashed.expected);
         // The dead owner may have been putting this turn's files back: that ends
         // first, and the turn it closed is not captured again.
         if expected.is_some() && self.settle_restore()?.is_some_and(|restored| restored == id) {
@@ -496,7 +500,9 @@ impl TurnStore {
         let (after, outside_after) = match captured {
             Ok(captured) => captured,
             Err(error) => {
-                self.abandon_snapshot(&mut snapshot, now_ms)?;
+                if crashed.as_ref().is_none_or(|crashed| crashed.or_lost) {
+                    self.abandon_snapshot(&mut snapshot, now_ms)?;
+                }
                 return Err(error);
             }
         };
@@ -510,6 +516,9 @@ impl TurnStore {
             snapshot.record.changes.clear();
             snapshot.after = None;
         } else {
+            if let Some(crashed) = crashed {
+                self.set_later_aside(&mut snapshot, &after, crashed.last_sign_ms)?;
+            }
             snapshot.record.changes = diff(&snapshot.before, &after, &snapshot.volatile);
             snapshot.after = Some(after);
         }
@@ -520,26 +529,6 @@ impl TurnStore {
             self.event(format!("finish:cleanup-deferred:{}", error.code.as_str()));
         }
         Ok(snapshot.record)
-    }
-    /// Stops recovery from treating a completed provider run with an unavailable
-    /// snapshot as an interrupted writer. This never changes workspace files.
-    pub fn abandon(&self, id: &str, now_ms: i64) -> FsResult<TurnRecord> {
-        let _guard = self.guard(now_ms)?;
-        self.require_no_pending()?;
-        let mut snapshot = self.read(id)?;
-        if snapshot.record.status == TurnStatus::Active {
-            self.abandon_snapshot(&mut snapshot, now_ms)?;
-        }
-        Ok(snapshot.record)
-    }
-    fn abandon_snapshot(&self, snapshot: &mut Snapshot, now_ms: i64) -> FsResult<()> {
-        snapshot.record.status = TurnStatus::Unavailable;
-        snapshot.record.updated_at_ms = now_ms;
-        snapshot.after = None;
-        self.save(snapshot)?;
-        self.blobs.prune(&blob_refs(&self.snapshots()?), &self.limits)?;
-        self.event("finish:unavailable-durable");
-        Ok(())
     }
     fn current_node(&self, path: &Path) -> FsResult<Option<Node>> {
         match turn_tree::read_node(&self.filesystem, path, &self.blobs, &self.limits) {
@@ -609,6 +598,16 @@ impl TurnStore {
         requested: Option<(&str, &[usize])>,
     ) -> FsResult<TurnRecord> {
         let _guard = self.guard(now_ms)?;
+        self.transition_locked(id, expected, next, now_ms, requested)
+    }
+    fn transition_locked(
+        &self,
+        id: &str,
+        expected: TurnStatus,
+        next: TurnStatus,
+        now_ms: i64,
+        requested: Option<(&str, &[usize])>,
+    ) -> FsResult<TurnRecord> {
         // Asked again after a crash, the same Undo is the one just finished.
         let resumed = self.settle_restore()?.is_some_and(|resumed| resumed == id);
         let snapshot = self.read(id)?;
@@ -860,10 +859,6 @@ impl TurnStore {
         self.forget_restore()?;
         self.event("restore:complete");
         Ok(snapshot.record)
-    }
-    fn forget_restore(&self) -> FsResult<()> {
-        atomic::remove_file_idempotent(&self.state.join("restore.json"))?;
-        atomic::sync_dir(&self.state)
     }
     fn stage_prefix(&self, intent: &RestoreIntent) -> String {
         format!(".creator-turn-{}-", &hash_bytes(intent.id.as_bytes())[..32])

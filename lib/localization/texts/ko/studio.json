@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "수정됨",
   "studio.turnJournal.deleted": "삭제됨",
   "studio.turnJournal.renamed": "이름 변경됨",
+  "studio.turnJournal.kept": "앱이 중단된 후 변경되었을 수 있는 파일이라 그대로 두었습니다:",
   "studio.componentCopy.goalActive": "활성",
   "studio.componentCopy.goalRunning": "실행 중",
   "studio.componentCopy.custom": "사용자 지정",

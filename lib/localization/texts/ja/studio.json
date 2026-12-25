@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "変更",
   "studio.turnJournal.deleted": "削除",
   "studio.turnJournal.renamed": "名前変更",
+  "studio.turnJournal.kept": "これらのファイルはアプリの停止後に変更された可能性があるため、そのまま残しました：",
   "studio.componentCopy.goalActive": "有効",
   "studio.componentCopy.goalRunning": "実行中",
   "studio.componentCopy.custom": "カスタム",

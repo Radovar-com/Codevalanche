@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "已修改",
   "studio.turnJournal.deleted": "已删除",
   "studio.turnJournal.renamed": "已重命名",
+  "studio.turnJournal.kept": "这些文件可能在应用停止后发生了更改，因此已保持原样：",
   "studio.componentCopy.goalActive": "活动中",
   "studio.componentCopy.goalRunning": "运行中",
   "studio.componentCopy.custom": "自定义",

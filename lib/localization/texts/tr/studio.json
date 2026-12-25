@@ -136,6 +136,7 @@
   "studio.turnJournal.modified": "Değiştirilen",
   "studio.turnJournal.deleted": "Silinen",
   "studio.turnJournal.renamed": "Yeniden adlandırılan",
+  "studio.turnJournal.kept": "Bu dosyalar uygulama durduktan sonra değişmiş olabilir, bu yüzden oldukları gibi bırakıldı:",
   "studio.componentCopy.goalActive": "Etkin",
   "studio.componentCopy.goalRunning": "Çalışıyor",
   "studio.componentCopy.custom": "Özel",

@@ -85,6 +85,11 @@ pub trait TurnMutationOwner: Send + Sync {
         Ok(None)
     }
     fn reserve_recovery<'a>(&'a self, ctx:&ProjectsContext, manifest:&Value) -> ProjectsResult<Box<dyn TurnRecoveryGuard+'a>>;
+    /// When the agent of this turn was last heard, by its own journal. None: nobody can say, and
+    /// what the app was killed over is then never taken back.
+    fn last_sign_ms(&self, _turn_id: &str) -> ProjectsResult<Option<i64>> {
+        Ok(None)
+    }
     /// Repeat the turn's own tests on copies of its old and new code. True when
     /// they failed before and pass now, with the tests' names; None says nothing.
     fn recheck(&self, _ctx: &ProjectsContext, _manifest: &Value, _run_id: &str, _store: &codevalanche_fs_journal::turn::TurnStore,

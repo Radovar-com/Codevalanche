@@ -142,6 +142,9 @@ impl WorkspaceFs {
         }
         Ok((directory, leaf))
     }
+    pub fn root_metadata(&self) -> FsResult<Metadata> {
+        self.directory.dir_metadata().map_err(|error| io_error(error, &self.root))
+    }
     pub fn metadata(&self, path: &Path) -> FsResult<Option<Metadata>> {
         let (parent, leaf) = match self.parent(path, false) {
             Ok(value) => value,

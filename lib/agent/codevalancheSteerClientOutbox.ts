@@ -153,14 +153,19 @@ export function createSteerClientOutbox(options: {
     const attemptId = globalThis.crypto.randomUUID()
     const claim = await update(record, current => current.phase === "prepared" ? { ...current, phase: "inflight", attemptId } : current)
     if (claim.phase !== "inflight" || claim.attemptId !== attemptId) return reconcileRecord(claim)
-    // An account switch can happen during the commit. No await between this
-    // fence and invoking send, which independently authenticates on the server.
-    if (!isCurrent(claim)) {
+    const withdraw = async (): Promise<SteerClientResult> => {
       const saved = await update(claim, current => ({ ...current, phase: "withdrawn", reason: "steer_client_authority_withdrawn" }))
       return freeze({ kind: "withdrawn", record: saved, reason: "steer_client_authority_withdrawn" })
     }
+    // An account switch can happen during the commit. No await between this
+    // fence and invoking send, which independently authenticates on the server.
+    if (!isCurrent(claim)) return withdraw()
     try { return await inspect(claim, await ack.send(claim)) }
-    catch { return unknown(claim, "steer_client_delivery_unknown") }
+    catch (error) {
+      // The port's own fence, passed while it hashed the message: nothing was requested.
+      if (error instanceof Error && error.message === "steer_client_authority_withdrawn") return withdraw()
+      return unknown(claim, "steer_client_delivery_unknown")
+    }
   }
   function canAdopt(result: SteerClientResult, ticket: SteerClientDraft) {
     const issued = liveAccepted.get(result)

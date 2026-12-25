@@ -4,6 +4,7 @@ import { chromium, type Browser } from "@playwright/test"
 import { exerciseQueueRecovery } from "../_helpers/agentMessageQueueRecovery.mts"
 import { exerciseMessageWindowTransition, windowContractEntry, windowContractStubs } from "../_helpers/agentMessageWindowTransition.mts"
 import { motionRegressionCss } from "../_helpers/codevalancheMotionRegression.mts"
+import { sol02Receipt } from "../_helpers/sol02SteerRendererHarness.mts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
 // The real worker panel mounts the real AgentChatContainer. Only visual leaves
@@ -367,6 +368,7 @@ async function fixtureScript(wire?: string, extra = "") {
       }
       if(u.pathname==='/api/codevalanche-desktop/agent/runs'&&method==='POST')return json({ok:false,error:'fixture_stop_after_observed_admission'});
       if(u.pathname==='/api/codevalanche-desktop/agent/runs')return json({ok:true,runs:stage==='old'?[]:[{runId:'run-new',workspaceId:workspace.id,conversationId:'worker-a',status:stage==='finished'?'finished':'running_external_agent',lastSeq:stage==='finished'?6:4,lastTs:'2026-11-13T02:00:01Z'}]});
+      if(window.__answerSteer&&method==='POST'&&u.pathname.endsWith('/agent/runs/run-bound-send/steer'))return json(await window.__answerSteer(body));
       if(u.pathname.endsWith('/harness-turn'))return json({ok:true,kept:false,running:false,runId:null});
       if(config.holdBoundReceipt&&u.pathname.endsWith('/agent/runs/run-bound-send/events')){const read=window.__boundSendReads();return json({...read,requestId:'bound-events',events:read.events.filter(e=>e.seq>Number(u.searchParams.get('afterSeq')||0))})}
       if(u.pathname.includes('/agent/runs/run-new/events')&&!u.pathname.endsWith('/stream')){const events=journal();return json({ok:true,runId:'run-new',state:replay(events),events:events.filter(e=>e.seq>Number(u.searchParams.get('afterSeq')||0))})}
@@ -1549,3 +1551,39 @@ for (const phase of ["before-admission", "admitted"]) {
     assert.deepEqual(errors, [])
   })
 }
+
+// The same probe, the rarer case: the message left the box for the turn that was just ending, and the refusal came
+// after the person had opened another conversation. The words were nowhere: not sent, not queued, not in the box.
+test("a message the ending turn refuses after the person left waits in the box of its own conversation", async t => {
+  const { page, errors } = await mount(t, { boundSend: true, streamAcrossNavigation: true })
+  let refuse = () => {}, asked = () => {}
+  const reached = new Promise<void>(resolve => { asked = resolve }), held = new Promise<void>(resolve => { refuse = resolve })
+  t.after(() => refuse())
+  await page.exposeFunction("__answerSteer", async (body: { messageId: string; message: string }) => {
+    asked()
+    await held
+    const receipt = sol02Receipt("run-bound-send", body.messageId, body.message, {
+      tenantId: "tenant-fixture", userId: "owner-fixture", workspaceId: "workspace-fixture", conversationId: "coordinator" })
+    return { ok: false, receipt: { ...receipt, phase: "refused", native: null, refusal: "run_not_live", projection: "pending" } }
+  })
+  const send = page.getByTestId("composer-coordinator").locator("button[type=submit]")
+  await editorFor(page, "coordinator").fill("First message")
+  await send.click()
+  await page.waitForFunction(() => (window as any).__finishBoundSend)
+  await page.waitForTimeout(500)
+  await editorFor(page, "coordinator").fill("Words for the ending turn")
+  await editorFor(page, "coordinator").press("Enter")
+  await reached
+  assert.equal(await editorFor(page, "coordinator").inputValue(), "", "the words left the box when they were sent")
+  await page.evaluate(() => (window as any).__navigatePrimary("sibling"))
+  await editorFor(page, "sibling").waitFor()
+  await page.evaluate(() => (window as any).__finishBoundSend())
+  refuse()
+  await page.waitForTimeout(500)
+  assert.equal(await editorFor(page, "sibling").inputValue(), "", "they do not land in the conversation on screen")
+  await page.evaluate(() => (window as any).__navigatePrimary("coordinator"))
+  await editorFor(page, "coordinator").waitFor()
+  await page.waitForTimeout(500)
+  assert.equal(await editorFor(page, "coordinator").inputValue(), "Words for the ending turn")
+  assert.deepEqual(errors, [])
+})

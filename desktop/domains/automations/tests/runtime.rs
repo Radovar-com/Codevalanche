@@ -2154,6 +2154,24 @@ fn n10_i3_current_model_receipt_survives_lost_ack_without_waiving_identity() {
     assert_eq!(rows.iter().find(|r|r["runId"]==lease.run_id).unwrap()["definition"]["modelId"],"current-coordinator-B");
 }
 
+/// The Coordinator moved to Automatic after the routine was made: its receipt names no model.
+#[test]
+fn a_routine_run_on_automatic_ends_and_frees_the_lease() {
+    let (_p,domain,agent,_beat,context,workspace)=fixture();
+    let mut draft=body(&workspace);draft["trigger"]=json!({"type":"schedule","preset":"hourly"});
+    domain.create_mission_routine(&workspace,"automatic",&draft,NOW).unwrap();
+    *agent.effective_model.lock().unwrap()=Some(String::new());
+    domain.tick(&context,NOW+3_600_000).unwrap();
+    let lease=domain.custody_snapshot().unwrap().active.unwrap();
+    agent.terminals.lock().unwrap().push(ExecutionTerminal{run_id:lease.run_id.clone(),delivery_id:lease.delivery_id.clone(),outcome:CompletionOutcomeV1::Success,effect_proof_id:"native-run-durable".into(),selected_model_id:String::new(),run_metadata:Default::default(),summary:None,findings:vec![],changed_paths:vec![],pending_diff_approval_id:None});
+    assert_eq!(domain.poll(&context,NOW+3_600_002).unwrap(),1);
+    assert!(domain.custody_snapshot().unwrap().active.is_none());
+    let rows=WorkspaceStore::open(&workspace).unwrap().lock().unwrap().runs().unwrap();
+    assert_eq!(rows.iter().find(|r|r["runId"]==lease.run_id).unwrap()["outcome"],"success");
+    domain.tick(&context,NOW+2*3_600_000).unwrap();
+    assert_eq!(agent.starts.lock().unwrap().len(),2,"the next slot starts");
+}
+
 #[test]
 fn n10_i3_pending_recovery_collapses_later_slots_without_second_execution() {
     let (p,domain,agent,beat,context,workspace)=fixture();

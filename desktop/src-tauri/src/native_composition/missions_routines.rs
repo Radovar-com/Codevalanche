@@ -123,8 +123,14 @@ pub fn saved_execution(
         .map_err(|e| domain::DomainError::new(503, e.to_string()))
 }
 
+/// Empty: the Coordinator was on Automatic, whose run names no model. Without
+/// it the delivery could never end, and it holds every other automation.
 pub fn receipt_selected_model(saved: &(Value, Value)) -> domain::Result<String> {
-    saved.0["engine"]["selectedModelId"]
+    let engine = &saved.0["engine"];
+    if engine.get("selectedModelId").is_none() && engine["modelChoice"]["kind"] == "agent_default" {
+        return Ok(String::new());
+    }
+    engine["selectedModelId"]
         .as_str()
         .filter(|model| !model.is_empty())
         .map(str::to_owned)
@@ -279,6 +285,21 @@ mod tests {
             json!({"engine":{"selectedModelId":""}}),
         ] {
             assert!(receipt_selected_model(&(start, json!({}))).is_err());
+        }
+    }
+    /// 25 Dec 2026: a routine made on a chosen model, run after the Coordinator went to Automatic.
+    #[test]
+    fn a_routine_of_a_coordinator_on_automatic_has_a_receipt() {
+        for (driver, harness) in [("codex", "codex"), ("anthropic-cli", "claude-code")] {
+            let choice = json!({"kind":"agent_default","connectionId":"cvconn_0123","driverId":driver,"harnessId":harness});
+            let chosen = template()["modelChoice"].clone();
+            let mut template = json!({"modelChoice":choice,"nativePermission":template()["nativePermission"]});
+            let saved = coordinator_payloads(&project(), &mut template, "/work", "Check", "delivery", "run", false).unwrap();
+            assert_eq!(receipt_selected_model(&saved).unwrap(), "");
+            // Beside a field that names nothing, or with a model's own choice, it stays malformed.
+            for engine in [json!({"selectedModelId":"","modelChoice":choice}), json!({"modelChoice":chosen})] {
+                assert!(receipt_selected_model(&(json!({"engine":engine}), json!({}))).is_err());
+            }
         }
     }
     #[test]

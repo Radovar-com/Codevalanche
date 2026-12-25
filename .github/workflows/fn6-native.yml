@@ -26,10 +26,10 @@ jobs:
       TMP: ${{ github.workspace }}/.fn6-tools/tmp
       TMPDIR: ${{ github.workspace }}/.fn6-tools/tmp
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24.24.0
       - name: Prepare isolated tool and fixture inputs

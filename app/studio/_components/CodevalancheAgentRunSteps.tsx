@@ -594,9 +594,12 @@ export const AgentRunStepRow = memo(function AgentRunStepRow({
   const subagentTask = subagent?.task?.split("\n").map((line) => line.trim()).find(Boolean) ?? null
   const showsSubagentTask = Boolean(subagentTask && subagentTask !== text)
   // 11 Oct 2026: a Claude Code agent's row opens to its task and its report,
-  // never to the delivery receipt its tool result is.
-  const claudeAgentId = step.kind === "subagent" && !subagent && runId && step.id.startsWith("claude:") ? step.id.slice("claude:".length) : null
-  const hasOutput = Boolean(step.output) || step.outputHidden || Boolean(subagent?.task || subagent?.result) || Boolean(command) || Boolean(claudeAgentId)
+  // never to the delivery receipt its tool result is. So does a Codex agent whose
+  // step has neither: today's Codex keeps the task encrypted and reports in the agent's own thread.
+  const recordId = !runId || step.kind !== "subagent" || subagent?.task || subagent?.result ? null
+    : step.id.startsWith("claude:") ? step.id.slice("claude:".length)
+      : step.id.startsWith("subagent:") ? step.id.slice("subagent:".length) : null
+  const hasOutput = Boolean(step.output) || step.outputHidden || Boolean(subagent?.task || subagent?.result) || Boolean(command) || Boolean(recordId)
   const running = step.status === "running"
   const nowMs = useNowMs(1000, { enabled: running && Boolean(step.startedAt) })
   const startedAtMs = step.startedAt ? Date.parse(step.startedAt) : Number.NaN
@@ -666,10 +669,10 @@ export const AgentRunStepRow = memo(function AgentRunStepRow({
       {step.review ? <AgentRunStepReviewNote review={step.review} /> : null}
       {hasOutput ? (
         <div id={outputId} hidden={!open}>
-          {open ? (subagent
-            ? <AgentRunSubagentDetail subagent={subagent} />
-            : claudeAgentId && runId
-              ? <AgentRunClaudeAgentDetail runId={runId} childId={claudeAgentId} running={running} />
+          {open ? (recordId && runId
+            ? <AgentRunRecordedAgentDetail runId={runId} childId={recordId} running={running} />
+            : subagent
+              ? <AgentRunSubagentDetail subagent={subagent} />
               : <AgentRunStepOutput step={step} command={command} searchQuery={searchQuery} />) : null}
         </div>
       ) : null}
@@ -729,8 +732,8 @@ function AgentRunSubagentDetail({ subagent }: { subagent: NonNullable<Codevalanc
   )
 }
 
-/** 11 Oct 2026: a Claude Code agent's task and report, from the run's own record of it. */
-function AgentRunClaudeAgentDetail({ runId, childId, running }: { runId: string; childId: string; running: boolean }) {
+/** 11 Oct 2026: an agent's task and report, from the run's own record of it. */
+function AgentRunRecordedAgentDetail({ runId, childId, running }: { runId: string; childId: string; running: boolean }) {
   const view = useCodevalancheSubagentTranscript(runId, childId, { watching: running })
   const transcript = view.transcript
   if (transcript && (transcript.prompt || transcript.report)) {

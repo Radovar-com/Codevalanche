@@ -12,7 +12,10 @@ import { chromium } from "@playwright/test"
 import ts from "typescript"
 
 import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPlatformKernel.ts"
+import { encodeCodevalancheCodexSubagentThreadEvent } from "../../lib/agent/codevalancheAgentCodexSubagentThreadEvents.ts"
 import { foldCodevalancheAgentRunSteps } from "../../lib/agent/codevalancheAgentRunSteps.ts"
+import { foldCodevalancheAgentSubagentTranscript } from "../../lib/agent/codevalancheAgentSubagentTranscripts.ts"
+import { createCodexSubagentThreadForwarder } from "../../lib/desktop/codexCliSubagentThreadForwarder.ts"
 import { projectCodevalancheHarnessSemanticEvent } from "../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts"
 import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
 
@@ -95,6 +98,45 @@ test("mounted: restored Codex steps distinguish a cancelled turn from a confirme
     assert.match(await rows.nth(1).innerText(), /Command may still be running/)
     assert.doesNotMatch(await rows.nth(1).innerText(), /Stopped|Canceled/)
     if (view === 0) { await toggle.click(); await toggle.click() }
+  }
+})
+
+// Recorded from Codex 0.179.0: its agent tools encrypt the task, and the report is only in the agent's own thread.
+test("mounted: a Codex helper agent's row opens to what it reported, live and from history", async (t) => {
+  const recorded = JSON.parse(readFileSync(path.join(ROOT, "tests/fixtures/fn3-agent-runtime/codex-v2-agent.json"), "utf8")) as {
+    notifications: { method: string; params: { threadId: string; item?: unknown } }[]
+  }
+  const run = journal("run_helper")
+  const forwarder = createCodexSubagentThreadForwarder({
+    emit: (event) => run.push("evidence.added", { toolCallId: "tc", capabilityId: "external_agent.run", providerId: "external-agent", kind: "stream_json", content: encodeCodevalancheCodexSubagentThreadEvent(event) }),
+  })
+  for (const { method, params } of recorded.notifications) {
+    if (params.threadId !== "root") { forwarder.forward(method, params, params.threadId); continue }
+    if (params.item) run.codex(method, params)
+    forwarder.observeRoot(method, params)
+  }
+  run.push("run.finished", {})
+  const browser = await chromium.launch({ headless: true, args: ["--disable-gpu"] })
+  t.after(() => browser.close())
+  for (const source of ["live", "history"]) {
+    const page = await browser.newPage()
+    await page.setContent('<div id="root"></div>')
+    await page.addScriptTag({ content: await buildBundle() })
+    if (source === "live") await page.evaluate(events => globalThis.__stepsHarness.accept(events), run.events)
+    else await page.evaluate(body => globalThis.__stepsHarness.respond("run_helper", body), {
+      ok: true, runId: "run_helper", steps: foldCodevalancheAgentRunSteps(run.events),
+      transcript: foldCodevalancheAgentSubagentTranscript(run.events, "child"),
+    })
+    await page.evaluate(() => globalThis.__stepsHarness.render({ finished: [{ runId: "run_helper", summary: "Worked for 20s" }], live: null }))
+    await page.getByTestId("codevalanche-agent-run-steps-toggle").click()
+    const row = page.locator("[data-step-kind='subagent']")
+    await row.waitFor()
+    assert.match(await row.innerText(), /card73/u)
+    assert.equal(await row.locator("button[data-step-row]").count(), 1, `${source}: the row can be opened`)
+    await row.locator("button[data-step-row]").click()
+    const detail = row.getByTestId("codevalanche-agent-run-subagent-detail")
+    await detail.waitFor({ timeout: 5_000 })
+    assert.match(await detail.innerText(), /second result failed/u, source)
   }
 })
 

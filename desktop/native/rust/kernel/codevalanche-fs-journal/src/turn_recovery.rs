@@ -54,6 +54,13 @@ impl TurnStore {
                 "a different turn has a pending restore",
             ));
         }
+        // Killed after the end was written: the files are already where they were asked to be, and
+        // what changed since is the person's. Only this note of it was left behind.
+        if self.read(&intent.id)?.record.status == intent.status {
+            self.cleanup_restore_stages(&intent)?;
+            self.forget_restore()?;
+            return Ok(Some(intent.id));
+        }
         // A durable intent may predate the internal-path exclusion.
         intent.paths.retain(|path| !is_internal_path(path));
         self.verify_tree_blobs(&intent.target, &intent.paths)?;

@@ -857,10 +857,13 @@ impl TurnStore {
         }
         self.save(&snapshot)?;
         self.event("restore:manifest-durable");
-        atomic::remove_file_idempotent(&self.state.join("restore.json"))?;
-        atomic::sync_dir(&self.state)?;
+        self.forget_restore()?;
         self.event("restore:complete");
         Ok(snapshot.record)
+    }
+    fn forget_restore(&self) -> FsResult<()> {
+        atomic::remove_file_idempotent(&self.state.join("restore.json"))?;
+        atomic::sync_dir(&self.state)
     }
     fn stage_prefix(&self, intent: &RestoreIntent) -> String {
         format!(".creator-turn-{}-", &hash_bytes(intent.id.as_bytes())[..32])

@@ -242,3 +242,25 @@ fn a_renamed_file_edited_after_the_crash_stays_one_file() {
     assert!(!folder.at("a.txt").exists());
     assert_eq!(folder.text("alt.txt").as_deref(), Some("vechi"));
 }
+/// Killed after the Undo was written down as done and before its note went away: what the person
+/// did since, even back to the agent's own words or a file removed again, is theirs.
+#[test]
+fn an_undo_already_written_down_as_done_is_not_done_again_over_the_person() {
+    for asked_again in [false, true] {
+        let folder = Folder::new("done");
+        folder.turn();
+        folder.stopped(undo, "restore:manifest-durable");
+        folder.all_old();
+        fs::write(folder.at("f0.txt"), "nou 0").unwrap();
+        fs::remove_file(folder.at("f1.txt")).unwrap();
+        let store = folder.store();
+        if asked_again {
+            assert_eq!(store.undo("turn", 4).unwrap().status, TurnStatus::Undone);
+        } else {
+            store.begin("next", 4).unwrap();
+        }
+        assert_eq!((folder.text("f0.txt").as_deref(), folder.text("f1.txt")), (Some("nou 0"), None));
+        assert!(!store.restore_pending("turn").unwrap());
+        assert_eq!(store.record("turn").unwrap().unwrap().status, TurnStatus::Undone);
+    }
+}

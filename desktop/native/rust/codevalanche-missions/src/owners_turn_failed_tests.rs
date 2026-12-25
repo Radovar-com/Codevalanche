@@ -207,3 +207,52 @@ fn a_card_left_by_a_failed_try_says_its_updates_were_already_tried() {
     };
     assert_eq!(of("Late news.")["retried"], true, "{left:?}");
 }
+
+/// 25 Dec 2026: the app dies during the owner's turn that took an update and is opened again. The owner
+/// writes at once, before the engine's first look: that look then saw only the new turn, and the update
+/// stayed with the cut one for good.
+#[test]
+fn a_turn_the_owner_starts_before_the_first_look_does_not_lose_the_update() {
+    for phase in [Phase::Interrupted, Phase::Failed] {
+        let (dir, m, fake, _) = took(EventKind::FileConflict);
+        drop(m);
+        fake.set("run_owner_1", phase, "", 9);
+        let m = Missions::new(open(&dir), Arc::new(fake.clone()));
+        owner_turn(&m, &fake, "run_owner_2");
+        for _ in 0..5 { fake.advance_for_tests(30_000); m.tick(WS).unwrap(); }
+        assert!(m.store.delivered_by("run_owner_2").unwrap().iter().any(|i| i.body == "Late news."), "{phase:?}");
+        assert_eq!((tellings(&fake), waiting(&m)), (2, 0), "{phase:?}: the cut turn, then the next one");
+        fake.set("run_owner_2", Phase::Finished, "All good.", 5);
+        outage(&m, &fake, 10);
+        assert_eq!((tellings(&fake), waiting(&m)), (2, 0), "{phase:?}: never told again");
+        assert!(m.store.open_owner_cards(WS).unwrap().is_empty());
+    }
+}
+
+/// The runtime may settle the cut turn only after the next one began, and that one may be cut too.
+#[test]
+fn every_turn_left_behind_is_looked_at_once_it_has_ended() {
+    let (dir, m, fake, _) = took(EventKind::FileConflict);
+    drop(m);
+    let m = Missions::new(open(&dir), Arc::new(fake.clone()));
+    owner_turn(&m, &fake, "run_owner_2");
+    owner_turn(&m, &fake, "run_owner_3");
+    m.tick(WS).unwrap();
+    assert_eq!(tellings(&fake), 1, "the first turn still runs");
+    fake.set("run_owner_1", Phase::Interrupted, "", 9);
+    fake.set("run_owner_2", Phase::Interrupted, "", 9);
+    for _ in 0..3 { fake.advance_for_tests(30_000); m.tick(WS).unwrap(); }
+    assert!(m.store.delivered_by("run_owner_3").unwrap().iter().any(|i| i.body == "Late news."));
+    assert_eq!((tellings(&fake), waiting(&m)), (2, 0));
+}
+
+#[test]
+fn a_turn_left_behind_that_answered_or_was_stopped_gives_nothing_back() {
+    for (phase, answer) in [(Phase::Finished, "Read it."), (Phase::Interrupted, "I read it and"), (Phase::Cancelled, "")] {
+        let (_dir, m, fake, _) = took(EventKind::FileConflict);
+        fake.set("run_owner_1", phase, answer, 9);
+        owner_turn(&m, &fake, "run_owner_2");
+        for _ in 0..5 { fake.advance_for_tests(30_000); m.tick(WS).unwrap(); }
+        assert_eq!((tellings(&fake), waiting(&m)), (1, 0), "{phase:?}");
+    }
+}

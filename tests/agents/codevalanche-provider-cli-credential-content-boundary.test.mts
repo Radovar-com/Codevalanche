@@ -144,6 +144,10 @@ const TOKEN_FIELD_LEDGER: Readonly<Record<string, string>> = {
   "desktop/src-tauri/src/fn7_host/auth/web_flow.rs": "own account: Codevalanche's own sign-in (web code exchange)",
   "desktop/native/rust/codevalanche-ai-connections/src/services/oauth.rs":
     "MCP connector OAuth the user grants Codevalanche itself",
+  // Reviewed 2026-12-25 (1.1.91): the connector refresh, moved out of oauth.rs. It reads only the connector's own
+  // record and sends the refresh token only to that record's token endpoint, after `endpoint_allowed` accepts it.
+  "desktop/native/rust/codevalanche-ai-connections/src/services/oauth/token_access.rs":
+    "MCP connector OAuth the user grants Codevalanche itself",
   "desktop/native/rust/codevalanche-agent-runtime/src/fn2_adapter.rs":
     "MCP connector OAuth the user grants Codevalanche itself (hands a connector's own token to its tool)",
   "desktop/native/rust/codevalanche-ai-connections/src/accounts/metadata_home.rs":

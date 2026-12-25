@@ -114,7 +114,11 @@ async function prepareModules() {
   const durableClient = await sourceParts("app/studio/_components/containers/studioDurableUiStateClient.ts", [
     "saveStudioWorkspaceComposerDraft", "draftWriteKey", "flushStudioWorkspaceComposerDraft",
     "flushPendingStudioDurableWrites", "workspaceUiStatePath", "durableWriteInit", "keepaliveFits",
-    "pendingDraftWrites", "draftWriteIntents", "draftBaseRevisions", "draftConflicts", "activeDraftReads", "draftWritesInFlight", "draftsTooLongToSave", "unconfirmedDraftWrites", "draftsFullAnnounced", "sameDraftOptions", "sameExecutionContext", "automaticChoiceIdentity", "readDraftWriteOutcome", "writeOverNewerRevision", "STUDIO_COMPOSER_DRAFTS_FULL_CODE",
+    "pendingDraftWrites", "draftWriteIntents", "draftBaseRevisions", "draftConflicts", "activeDraftReads", "draftWritesInFlight", "draftsTooLongToSave", "unconfirmedDraftWrites", "draftsFullAnnounced", "unansweredEdits", "readDraftWriteOutcome", "writeOverNewerRevision",
+  ])
+  // 1.1.91: judging a write's answer moved to its own module.
+  const writeOutcome = await sourceParts("app/studio/_components/containers/studioDraftWriteOutcome.ts", [
+    "STUDIO_COMPOSER_DRAFTS_FULL_CODE", "automaticChoiceIdentity", "sameDraftOptions", "sameExecutionContext", "inspectStudioDraftWrite",
   ])
   modules.durable = compile(`
     const STUDIO_DURABLE_DRAFT_DEBOUNCE_MS=250;const STUDIO_DURABLE_DRAFT_MAX_WAIT_MS=1000;const STUDIO_DURABLE_KEEPALIVE_MAX_BODY_BYTES=60000;
@@ -123,6 +127,8 @@ async function prepareModules() {
     const requestRouteWithin=(url,init)=>fetch(url,init);
     const {codevalancheRoutePath}=require('@/lib/generated/contracts/workspace-routes/index.ts');
     exports.toStudioUiComposerDraft=value=>({...value,references:value.references??[]});
+    const StudioUiComposerDraftSchema={safeParse:data=>({success:Boolean(data),data})};
+    ${Object.values(writeOutcome).join("\n")}
     ${Object.values(durableClient).join("\n")}
   `)
   modules["./studioComposerDraftStorage.ts"] = "module.exports=require('storage');"

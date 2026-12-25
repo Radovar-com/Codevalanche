@@ -506,6 +506,7 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   modules["./codevalancheStudioMidRunMessageModel"] = await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioMidRunMessageModel.ts"))
   modules["./codevalancheStudioFloatingMenuGeometry"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioFloatingMenuGeometry.ts"))
   modules["./containers/agentChatLostFollowUps"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatLostFollowUps.ts"))
+  modules["./containers/agentChatWatchedAnswer"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatWatchedAnswer.ts"))
   // n10-S5 (9c5e45f5): the lost follow-ups keep a refused start's own files through this module.
   modules["./agentChatFollowUpAttachments.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatFollowUpAttachments.ts"))
   modules["./agentChatAttachmentSnapshot.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatAttachmentSnapshot.ts"))

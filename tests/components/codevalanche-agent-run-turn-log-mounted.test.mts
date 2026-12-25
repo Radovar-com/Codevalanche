@@ -15,6 +15,7 @@ import type { CodevalancheAgentEvent } from "../../lib/agent/codevalancheAgentPl
 import { foldCodevalancheAgentRunSteps } from "../../lib/agent/codevalancheAgentRunSteps.ts"
 import { buildCodevalancheHarnessSteerDeliveredEnvelope } from "../../lib/agent/codevalancheAgentHarnessTelemetry.ts"
 import { projectCodevalancheHarnessSemanticEvent } from "../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts"
+import { operationContracts } from "../../lib/generated/contracts/agent-actions/index.ts"
 import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
 import { ROUTE_CATALOG_SPECIFIERS, routeCatalogCommonJs } from "../helpers/routeCatalogModule.mts"
 
@@ -326,6 +327,8 @@ async function buildBundle(): Promise<string> {
     "./codevalancheAgentRunKeptAnswer.ts": await compile("lib/agent/codevalancheAgentRunKeptAnswer.ts"),
     // 13 Oct 2026 (lane A): the fold's item readers (a question's options and answers) live beside it.
     "./codevalancheAgentRunItemReaders.ts": await compile("lib/agent/codevalancheAgentRunItemReaders.ts"),
+    // The question limits the item readers use: the REAL generated values, as data.
+    "../generated/contracts/agent-actions/index.ts": `exports.operationContracts = ${JSON.stringify(operationContracts)};`,
     // F05: the kept answer is read by the one reader the transcript and the projection share.
     "./codevalancheAgentRunAnswerText.ts": await compile("lib/agent/codevalancheAgentRunAnswerText.ts"),
     "@/lib/agent/codevalancheAgentRunStepsClient": await compile("lib/agent/codevalancheAgentRunStepsClient.ts"),

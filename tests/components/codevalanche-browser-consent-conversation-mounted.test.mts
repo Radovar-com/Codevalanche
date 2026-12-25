@@ -185,6 +185,8 @@ async function buildBundle(): Promise<string> {
     "./codevalancheStudioProjectSidebarGroupsModel.ts": await compile("app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"),
     "./codevalanchePlanAfterMessageModel.ts": await compile("app/studio/_components/codevalanchePlanAfterMessageModel.ts"),
     "./CodevalancheStudioDecisionCard": await compile("app/studio/_components/CodevalancheStudioDecisionCard.tsx"),
+    "./changedFilesCardModel.ts": await compile("app/studio/_components/changedFilesCardModel.ts"),
+    "@/lib/agent/codevalancheRunRecoveryRead": await compile("lib/agent/codevalancheRunRecoveryRead.ts"),
     "./codevalancheStudioRequestDrafts": await compile("app/studio/_components/codevalancheStudioRequestDrafts.ts"),
     "@/lib/agent/codevalancheAgentStudioPendingApproval": `exports.listCodevalancheAgentStudioPendingApprovals = projection => projection?.pendingApproval ? [...(projection.olderPendingApprovals ?? []), projection.pendingApproval] : [];`,
     "./codevalancheStudioRequestAnchor": await compile("app/studio/_components/codevalancheStudioRequestAnchor.ts"),

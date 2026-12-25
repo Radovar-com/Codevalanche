@@ -1,6 +1,6 @@
 {
  "schema": "codevalanche.disciplina-once-lock@1",
- "revizieInitiala": "636af4e97d477a75c74f228d32b6b327dba7d2e9",
+ "revizieInitiala": "bc248bcbf91a72420251c304c264a8e2dfc9ee94",
  "statice": {
   "desktop/domains/computer-use/src/risk.rs|fn patterns|PATTERNS": 1,
   "desktop/domains/settings/src/normalize.rs|fn providers|IDS": 1,

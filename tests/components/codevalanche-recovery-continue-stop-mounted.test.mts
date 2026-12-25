@@ -6,6 +6,7 @@ import test from "node:test"
 import { chromium } from "@playwright/test"
 import ts from "typescript"
 
+import { operationContracts } from "../../lib/generated/contracts/agent-actions/index.ts"
 import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
 
 const requireFromTest = createRequire(import.meta.url)
@@ -254,6 +255,9 @@ async function bundle(mode: "recovery" | "running" = "recovery", initialView: Ha
     // the request anchors and the route door the recovery read goes through (the REAL modules).
     "./CodevalancheStudioElicitationCard": "exports.CodevalancheStudioElicitationCard = () => null;",
     "@/lib/agent/codevalancheAgentElicitation": await compile("lib/agent/codevalancheAgentElicitation.ts"),
+    // The question limits it reads: the REAL generated values, as data.
+    "../generated/contracts/agent-actions/index.ts": `exports.operationContracts = ${JSON.stringify(operationContracts)};`,
+    "@/lib/agent/codevalancheRunRecoveryRead": await compile("lib/agent/codevalancheRunRecoveryRead.ts"),
     "./codevalancheStudioRequestDrafts": await compile("app/studio/_components/codevalancheStudioRequestDrafts.ts"),
     "@/lib/agent/codevalancheAgentStudioPendingApproval": `exports.listCodevalancheAgentStudioPendingApprovals = projection => projection?.pendingApproval ? [...(projection.olderPendingApprovals ?? []), projection.pendingApproval] : [];`,
     "./codevalancheStudioRequestAnchor": await compile("app/studio/_components/codevalancheStudioRequestAnchor.ts"),

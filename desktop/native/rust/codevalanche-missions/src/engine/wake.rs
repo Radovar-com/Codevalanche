@@ -421,8 +421,13 @@ impl Missions {
     /// before the first look, and the result stayed with the cut turn, unread, for good.
     /// Every turn left behind is now looked at once, when it has ended. What it
     /// gives back may wake the Coordinator: the owner's later turn is not that one.
-    fn left_turns_failed(&self, project: &Project) -> MissionsResult<()> {
-        for run in self.store.watch_keys(&project.workspace_id, LEFT_TURN)? {
+    pub(crate) fn left_turns_failed(&self, project: &Project) -> MissionsResult<()> {
+        let left = self.store.watch_keys(&project.workspace_id, LEFT_TURN)?;
+        if left.is_empty() { return Ok(()) }
+        let steered = self.store.steered_groups(&project.workspace_id)?;
+        for run in left {
+            // A delivery to it still has no answer: received after this look, it would be lost with the turn.
+            if steered.iter().any(|group| group.run == run && !group.set_aside) { continue }
             // Not readable now says nothing about how it ended: asked again.
             let Ok(seen) = self.ports.observe_known(&run) else { continue };
             if seen.as_ref().is_some_and(|seen| matches!(seen.phase, Phase::Running | Phase::Waiting | Phase::QuotaPaused)) {

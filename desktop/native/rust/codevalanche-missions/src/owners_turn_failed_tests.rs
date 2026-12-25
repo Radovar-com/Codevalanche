@@ -256,3 +256,20 @@ fn a_turn_left_behind_that_answered_or_was_stopped_gives_nothing_back() {
         assert_eq!((tellings(&fake), waiting(&m)), (1, 0), "{phase:?}");
     }
 }
+
+/// An update handed to the turn left behind, whose receipt comes only after the turn was seen ended.
+#[test]
+fn a_turn_left_behind_is_looked_at_after_its_last_delivery_is_settled() {
+    let (_dir, m, fake, agent) = took(EventKind::FileConflict);
+    fake.w().steer_outcome = Some(crate::steering::SteerOutcome::Unknown);
+    m.store.push_event(WS, &agent, "Second news.", EventKind::FileConflict).unwrap();
+    m.tick(WS).unwrap();
+    owner_turn(&m, &fake, "run_owner_2");
+    fake.set("run_owner_1", Phase::Interrupted, "", 9);
+    // The delivery was asked about a moment ago, with the turn still going.
+    m.left_turns_failed(&m.store.project(WS).unwrap().unwrap()).unwrap();
+    fake.w().steer_outcome = Some(crate::steering::SteerOutcome::Accepted);
+    for _ in 0..4 { fake.advance_for_tests(120_000); m.tick(WS).unwrap(); }
+    let second = m.store.delivered_by("run_owner_2").unwrap();
+    assert!(second.iter().any(|i| i.body == "Second news."), "{second:?}");
+}

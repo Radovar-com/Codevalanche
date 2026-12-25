@@ -49,7 +49,7 @@ test("T031: the complete physical Vite cache copies byte-for-byte and runs witho
   }
   assert.deepEqual(await digests(destination), await digests(source))
   const { stdout } = await promisify(execFile)(process.execPath, [path.join(destination, "vite", "bin", "vite.js"), "--version"], { cwd: workspace, windowsHide: true, timeout: 15_000 })
-  assert.match(stdout, /vite\/8\.3\.6/u)
+  assert.match(stdout, /vite\/8\.3\.7/u)
   await assert.rejects(copyViteFixtureDependencies(profileRoot, workspace))
   await assert.rejects(copyViteFixtureDependencies(profileRoot, path.join(profileRoot, "control", "outside-projects")))
 })

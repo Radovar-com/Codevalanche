@@ -3,7 +3,7 @@
  */
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { getCodevalancheLocalizationServerSnapshot, getCodevalancheLocalizationSnapshot } from "../../../lib/localization/codevalancheLocalizationRuntime.ts"
-import { MODEL_NOTICE_MESSAGES, OBSERVED_REPLY_MESSAGES } from "../../../lib/localization/codevalancheModelNoticeMessages.ts"
+import { modelNoticeCopy } from "../../../lib/localization/codevalancheModelNoticeMessages.ts"
 import { codevalancheStudioVisibleText } from "./codevalancheStudioOwnerApprovalsModel.ts"
 
 export function describeCodevalancheStudioRunFailureDetail(
@@ -20,11 +20,11 @@ export function describeCodevalancheStudioRunFailureDetail(
       || !(concrete.test(requested) || /^(?:default|best|opus|sonnet|haiku|fable|opusplan)$/u.test(requested))) return null
     const selected = requested === "default" ? studioT("studio.modelPicker.carbon.automatic") : requested
     const snapshot = typeof window === "undefined" ? getCodevalancheLocalizationServerSnapshot() : getCodevalancheLocalizationSnapshot()
-    const template = MODEL_NOTICE_MESSAGES[snapshot.translator.locale]
-    const notice = template.replace("{requested}", () => selected).replace("{reported}", () => reported)
+    const copy = modelNoticeCopy(snapshot.translator.locale)
+    const notice = copy.switched.replace("{requested}", () => selected).replace("{reported}", () => reported)
     const reply = failedDetail?.observedReply
     if (code !== "claude_cli_executed_model_mismatch" || typeof reply !== "string" || !reply.trim()) return notice
-    const label = OBSERVED_REPLY_MESSAGES[snapshot.translator.locale].replace("{reported}", () => reported)
+    const label = copy.observed.replace("{reported}", () => reported)
     return `${notice}\n\n${label}\n${reply}`
   }
   const server = failedDetail?.server

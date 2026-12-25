@@ -1,0 +1,225 @@
+{
+  "scripts": {
+    "latin": "\"Inter\", \"Segoe UI\", system-ui, sans-serif",
+    "cyrillic": "\"Inter\", \"Segoe UI\", system-ui, sans-serif",
+    "greek": "\"Inter\", \"Segoe UI\", system-ui, sans-serif",
+    "arabic": "\"Segoe UI\", \"Noto Naskh Arabic\", \"Geeza Pro\", \"Tahoma\", system-ui, sans-serif",
+    "hebrew": "\"Segoe UI\", \"Noto Sans Hebrew\", \"Arial Hebrew\", \"Tahoma\", system-ui, sans-serif",
+    "devanagari": "\"Nirmala UI\", \"Noto Sans Devanagari\", \"Kohinoor Devanagari\", system-ui, sans-serif",
+    "bengali": "\"Nirmala UI\", \"Noto Sans Bengali\", \"Kohinoor Bangla\", \"Vrinda\", system-ui, sans-serif",
+    "gujarati": "\"Nirmala UI\", \"Noto Sans Gujarati\", \"Kohinoor Gujarati\", \"Shruti\", system-ui, sans-serif",
+    "gurmukhi": "\"Nirmala UI\", \"Noto Sans Gurmukhi\", \"Gurmukhi MN\", \"Raavi\", system-ui, sans-serif",
+    "kannada": "\"Nirmala UI\", \"Noto Sans Kannada\", \"Kannada Sangam MN\", \"Tunga\", system-ui, sans-serif",
+    "malayalam": "\"Nirmala UI\", \"Noto Sans Malayalam\", \"Malayalam Sangam MN\", \"Kartika\", system-ui, sans-serif",
+    "odia": "\"Nirmala UI\", \"Noto Sans Oriya\", \"Oriya Sangam MN\", \"Kalinga\", system-ui, sans-serif",
+    "sinhala": "\"Nirmala UI\", \"Noto Sans Sinhala\", \"Sinhala Sangam MN\", \"Iskoola Pota\", system-ui, sans-serif",
+    "tamil": "\"Nirmala UI\", \"Noto Sans Tamil\", \"Tamil Sangam MN\", \"Latha\", system-ui, sans-serif",
+    "telugu": "\"Nirmala UI\", \"Noto Sans Telugu\", \"Kohinoor Telugu\", \"Gautami\", system-ui, sans-serif",
+    "thai": "\"Leelawadee UI\", \"Noto Sans Thai\", \"Thonburi\", \"Tahoma\", system-ui, sans-serif",
+    "lao": "\"Leelawadee UI\", \"Noto Sans Lao\", \"Lao Sangam MN\", system-ui, sans-serif",
+    "khmer": "\"Leelawadee UI\", \"Noto Sans Khmer\", \"Khmer Sangam MN\", system-ui, sans-serif",
+    "myanmar": "\"Myanmar Text\", \"Noto Sans Myanmar\", \"Myanmar Sangam MN\", system-ui, sans-serif",
+    "georgian": "\"Segoe UI\", \"Noto Sans Georgian\", \"Helvetica Neue\", system-ui, sans-serif",
+    "armenian": "\"Segoe UI\", \"Noto Sans Armenian\", \"Mshtakan\", system-ui, sans-serif",
+    "ethiopic": "\"Ebrima\", \"Noto Sans Ethiopic\", \"Kefa\", system-ui, sans-serif",
+    "han-simplified": "\"Microsoft YaHei\", \"PingFang SC\", \"Noto Sans SC\", \"Source Han Sans SC\", system-ui, sans-serif",
+    "han-traditional": "\"Microsoft JhengHei\", \"PingFang TC\", \"Noto Sans TC\", \"Source Han Sans TC\", system-ui, sans-serif",
+    "hangul": "\"Malgun Gothic\", \"Apple SD Gothic Neo\", \"Noto Sans KR\", system-ui, sans-serif",
+    "japanese": "\"Yu Gothic UI\", \"Hiragino Sans\", \"Noto Sans JP\", \"Meiryo\", system-ui, sans-serif"
+  },
+  "isoScripts": {
+    "Latn": "latin",
+    "Cyrl": "cyrillic",
+    "Grek": "greek",
+    "Arab": "arabic",
+    "Hebr": "hebrew",
+    "Deva": "devanagari",
+    "Beng": "bengali",
+    "Gujr": "gujarati",
+    "Guru": "gurmukhi",
+    "Knda": "kannada",
+    "Mlym": "malayalam",
+    "Orya": "odia",
+    "Sinh": "sinhala",
+    "Taml": "tamil",
+    "Telu": "telugu",
+    "Thai": "thai",
+    "Laoo": "lao",
+    "Khmr": "khmer",
+    "Mymr": "myanmar",
+    "Ethi": "ethiopic",
+    "Geor": "georgian",
+    "Armn": "armenian",
+    "Hans": "han-simplified",
+    "Hant": "han-traditional",
+    "Kore": "hangul",
+    "Jpan": "japanese"
+  },
+  "languages": [
+    {
+      "tag": "ar",
+      "englishName": "Arabic (Modern Standard)",
+      "endonym": "العربية الفصحى",
+      "direction": "rtl",
+      "script": "arabic",
+      "formattingLocale": "ar"
+    },
+    {
+      "tag": "de",
+      "englishName": "German",
+      "endonym": "Deutsch",
+      "direction": "ltr",
+      "script": "latin",
+      "formattingLocale": "de"
+    },
+    {
+      "tag": "en",
+      "englishName": "English",
+      "endonym": "English",
+      "direction": "ltr",
+      "script": "latin",
+      "formattingLocale": "en"
+    },
+    {
+      "tag": "es",
+      "englishName": "Spanish",
+      "endonym": "Español",
+      "direction": "ltr",
+      "script": "latin",
+      "formattingLocale": "es"
+    },
+    {
+      "tag": "fr",
+      "englishName": "French",
+      "endonym": "Français",
+      "direction": "ltr",
+      "script": "latin",
+      "formattingLocale": "fr"
+    },
+    {
+      "tag": "hi",
+      "englishName": "Hindi",
+      "endonym": "हिन्दी",
+      "direction": "ltr",
+      "script": "devanagari",
+      "formattingLocale": "hi"
+    },
+    {
+      "tag": "id",
+      "englishName": "Indonesian",
+      "endonym": "Bahasa Indonesia",
+      "direction": "ltr",
+      "script": "latin",
+      "formattingLocale": "id",
+      "match": [
+        "id",
+        "in"
+      ]
+    },
+    {
+      "tag": "it",
+      "englishName": "Italian",
+      "endonym": "Italiano",
+      "direction": "ltr",
+      "script": "latin",
+      "formattingLocale": "it"
+    },
+    {
+      "tag": "ja",
+      "englishName": "Japanese",
+      "endonym": "日本語",
+      "direction": "ltr",
+      "script": "japanese",
+      "formattingLocale": "ja"
+    },
+    {
+      "tag": "ko",
+      "englishName": "Korean",
+      "endonym": "한국어",
+      "direction": "ltr",
+      "script": "hangul",
+      "formattingLocale": "ko"
+    },
+    {
+      "tag": "pt-BR",
+      "englishName": "Portuguese (Brazil)",
+      "endonym": "Português (Brasil)",
+      "direction": "ltr",
+      "script": "latin",
+      "formattingLocale": "pt-BR",
+      "match": [
+        "pt"
+      ]
+    },
+    {
+      "tag": "ro",
+      "englishName": "Romanian",
+      "endonym": "Română",
+      "direction": "ltr",
+      "script": "latin",
+      "formattingLocale": "ro",
+      "match": [
+        "ro",
+        "mo"
+      ]
+    },
+    {
+      "tag": "ru",
+      "englishName": "Russian",
+      "endonym": "Русский",
+      "direction": "ltr",
+      "script": "cyrillic",
+      "formattingLocale": "ru"
+    },
+    {
+      "tag": "ta",
+      "englishName": "Tamil",
+      "endonym": "தமிழ்",
+      "direction": "ltr",
+      "script": "tamil",
+      "formattingLocale": "ta"
+    },
+    {
+      "tag": "tr",
+      "englishName": "Turkish",
+      "endonym": "Türkçe",
+      "direction": "ltr",
+      "script": "latin",
+      "formattingLocale": "tr"
+    },
+    {
+      "tag": "vi",
+      "englishName": "Vietnamese",
+      "endonym": "Tiếng Việt",
+      "direction": "ltr",
+      "script": "latin",
+      "formattingLocale": "vi"
+    },
+    {
+      "tag": "zh-Hans",
+      "englishName": "Chinese (Simplified)",
+      "endonym": "简体中文",
+      "direction": "ltr",
+      "script": "han-simplified",
+      "formattingLocale": "zh-Hans-CN",
+      "match": [
+        "zh-Hans",
+        "zh"
+      ]
+    },
+    {
+      "tag": "zh-Hant",
+      "englishName": "Chinese (Traditional)",
+      "endonym": "繁體中文",
+      "direction": "ltr",
+      "script": "han-traditional",
+      "formattingLocale": "zh-Hant-TW",
+      "match": [
+        "zh-Hant",
+        "zh-TW",
+        "zh-HK",
+        "zh-MO"
+      ]
+    }
+  ]
+}

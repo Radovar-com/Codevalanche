@@ -1,7 +1,7 @@
 //! n10 F5 (#81, #82): what an OS notification says, in the app's language.
 //!
 //! The words are the Studio's own (`studio.phoneNotification.<event>.title`
-//! and `.body`, in all eighteen bundles). `lib/desktop/
+//! and `.body`, in every language). `lib/desktop/
 //! codevalancheDesktopNotificationCopy.json` carries exactly those values,
 //! and `tests/localization/n10-f5-notification-copy.test.mts` keeps it equal
 //! to the bundles, so this file translates nothing itself. No text from the
@@ -27,22 +27,9 @@ fn copy() -> &'static Value {
     PARSED.get_or_init(|| serde_json::from_str(COPY).unwrap_or(Value::Null))
 }
 
-/// The bundle a BCP 47 tag reads: the exact tag, else by its primary subtag
-/// (Chinese by script or region, Portuguese as Brazil's). English otherwise.
+/// The offered language a BCP 47 tag reads; English when none does.
 pub fn bundle_of(tag: &str) -> &'static str {
-    const TAGS: [&str; 18] = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"];
-    let lower = tag.trim().replace('_', "-").to_ascii_lowercase();
-    if let Some(exact) = TAGS.iter().find(|t| t.to_ascii_lowercase() == lower) {
-        return exact;
-    }
-    let mut subtags = lower.split('-');
-    match subtags.next().unwrap_or_default() {
-        "zh" if subtags.any(|s| matches!(s, "hant" | "tw" | "hk" | "mo")) => "zh-Hant",
-        "zh" => "zh-Hans",
-        "pt" => "pt-BR",
-        "in" => "id",
-        primary => TAGS.iter().find(|t| **t == primary).copied().unwrap_or("en"),
-    }
+    crate::desktop_integration::languages::Language::read(tag).map_or("en", |language| language.tag())
 }
 
 /// `(title, body)` of `event` in the bundle of `tag`; `None` for an event the
@@ -81,7 +68,9 @@ pub fn payload(tag: &str, event: &str, hide_names: bool, project_name: &str) -> 
 mod tests {
     use super::*;
 
-    const LOCALES: [&str; 18] = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"];
+    fn locales() -> impl Iterator<Item = &'static str> {
+        crate::desktop_integration::languages::Language::all().map(|language| language.tag())
+    }
 
     /// n10 F5 (f5_04): the notification is in the app's language.
     #[test]
@@ -92,9 +81,9 @@ mod tests {
         assert_eq!(payload("en", "approval", true, "").unwrap().0, "Codevalanche needs approval");
         assert_eq!(bundle_of("zh-TW"), "zh-Hant");
         assert_eq!(bundle_of("zh-CN"), "zh-Hans");
-        assert_eq!(bundle_of("pt-PT"), "pt-BR");
+        assert_eq!(bundle_of("pt-BR"), "pt-BR");
         assert_eq!(bundle_of("xx"), "en");
-        for locale in LOCALES {
+        for locale in locales() {
             for event in ["approval", "question", "finished", "failure"] {
                 let (title, body) = words(locale, event).unwrap_or_else(|| panic!("{locale} {event}"));
                 assert!(!title.trim().is_empty() && !body.trim().is_empty(), "{locale} {event}");
@@ -115,7 +104,7 @@ mod tests {
         assert_eq!(body, "Agentul a terminat. Sarcina ta e gata. Deschide Codevalanche ca să vezi rezultatul.");
         let long = "w".repeat(200);
         assert_eq!(payload("en", "finished", false, &long).unwrap().0.chars().count(), NAME_MAX);
-        for locale in LOCALES {
+        for locale in locales() {
             for event in ["approval", "question", "finished", "failure"] {
                 for hide in [true, false] {
                     let (title, body) = payload(locale, event, hide, "Project").unwrap();

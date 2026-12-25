@@ -1,3 +1,4 @@
+import { vitrinaCopy } from "./codevalancheVitrinaCopy.ts"
 import type { CodevalancheUiLocaleTag } from "./codevalancheLocaleCatalog.ts"
 
 type ConversationCopy = readonly [title: string, note: string, reset: string, received: string]
@@ -21,9 +22,9 @@ const copy = {
   vi: ["Thành phần cuộc trò chuyện", "Thành phần Studio với dữ liệu mẫu cục bộ.", "Đặt lại bản xem trước", "Lựa chọn đã được ghi trong bản xem trước."],
   "zh-Hans": ["对话组件", "使用本地示例数据的 Studio 组件。", "重置预览", "选择已记录在预览中。"],
   "zh-Hant": ["對話元件", "使用本機範例資料的 Studio 元件。", "重設預覽", "選擇已記錄在預覽中。"],
-} satisfies Record<CodevalancheUiLocaleTag, ConversationCopy>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, ConversationCopy>>
 
 export function vitrinaConversationCopy(locale: CodevalancheUiLocaleTag) {
-  const [title, note, reset, received] = copy[locale]
+  const [title, note, reset, received] = vitrinaCopy(copy, locale)
   return { title, note, reset, received }
 }

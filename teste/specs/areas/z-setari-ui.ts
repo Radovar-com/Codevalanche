@@ -1,5 +1,5 @@
 // Zona Z — Setări apăsate din interfață: fiecare control, efectul lui în documentul de setări și după restart.
-// Textele sunt luate din lib/localization/bundles/enSettings.ts și roSettings.ts (aplicația poate fi în engleză sau română).
+// Textele sunt luate din lib/localization/texts/en și texts/ro (aplicația poate fi în engleză sau română).
 import { expect, type Locator } from '@playwright/test'
 import { type JourneyApp } from '../../lib/user-journeys'
 import { expectNoRawText } from './z-comun'

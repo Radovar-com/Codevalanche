@@ -20,6 +20,7 @@ import {
   type CodevalancheRemotePcRow,
 } from "@/lib/desktop/codevalancheRemotePcs"
 import { useCodevalancheRemotePcs } from "@/lib/desktop/useCodevalancheRemotePcs"
+import type { CodevalancheSettingsTranslationKey } from "@/lib/localization/codevalancheSettingsLocaleKeys"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization"
 import { CODEVALANCHE_REMOTE_PC_PLACED_KEYS, refreshCodevalancheStudioRemotePcCatalog } from "./CodevalancheStudioRemotePcViews"
 import { adoptCodevalancheStudioRemoteRun } from "./codevalancheStudioRemotePcRuns"
@@ -113,7 +114,7 @@ export function CodevalancheStudioRunOnPicker() {
   return <CodevalancheStudioRunOnPickerView pcs={pcs} value={value} onChange={setCodevalancheStudioRunOn} />
 }
 
-const CANNOT_RUN_KEYS: Record<CodevalancheRemotePcCannotRun, string> = {
+const CANNOT_RUN_KEYS: Record<CodevalancheRemotePcCannotRun, CodevalancheSettingsTranslationKey> = {
   notConnected: "settings.remotePcs.cannotRun.notConnected",
   noFreshLoad: "settings.remotePcs.cannotRun.noFreshLoad",
   busy: "settings.remotePcs.cannotRun.busy",

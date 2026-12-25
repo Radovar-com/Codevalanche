@@ -319,7 +319,7 @@ export function summarizeCodevalancheArchiveSweep(input: {
  * when they are trying to work out where something went, so it goes through the
  * bundle like every other string. Returning `{ key, values }` keeps the decision
  * ("this row was archived automatically after N inactive days") here, in tested
- * code, and the wording in `lib/localization/bundles/`.
+ * code, and the wording in `lib/localization/texts/`.
  */
 export type CodevalancheArchiveReasonMessage = {
   readonly key: string

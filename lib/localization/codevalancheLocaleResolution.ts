@@ -9,6 +9,12 @@ import {
   type CodevalancheUiLocaleTag,
 } from "./codevalancheLocaleCatalog.ts"
 import { hasCodevalancheLocaleBundle } from "./codevalancheLocaleBundleRegistry.ts"
+import {
+  matchCodevalancheSystemLocale,
+  type CodevalancheSystemLocaleMatch,
+} from "./codevalancheSystemLocaleMatch.ts"
+
+export { matchCodevalancheSystemLocale, type CodevalancheSystemLocaleMatch } from "./codevalancheSystemLocaleMatch.ts"
 
 /**
  * How a UI-language SETTING becomes the language actually on screen.
@@ -61,108 +67,6 @@ export type CodevalancheUiLocaleResolution = {
   readonly direction: CodevalancheLocaleDirection
   /** True when `requestedLocale` had to fall back to reach `resolvedLocale`. */
   readonly usesFallback: boolean
-}
-
-export type CodevalancheSystemLocaleMatch = {
-  readonly tag: CodevalancheUiLocaleTag
-  readonly kind: "exact" | "regional"
-}
-
-/**
- * Verified language-family mappings.
- *
- * Only entries whose meaning is unambiguous are listed. `pt` and `pt-PT` map to
- * `pt-BR` because Codevalanche ships one Portuguese and it is closer to any
- * Portuguese than English is — the UI still names both, so a European
- * Portuguese speaker is told which variety they are reading.
- */
-const LANGUAGE_FAMILY: Readonly<Record<string, CodevalancheUiLocaleTag>> = Object.freeze({
-  ar: "ar",
-  de: "de",
-  en: "en",
-  es: "es",
-  fr: "fr",
-  hi: "hi",
-  id: "id",
-  // Java's retired code for Indonesian, still emitted by some runtimes.
-  in: "id",
-  it: "it",
-  ja: "ja",
-  ko: "ko",
-  pt: "pt-BR",
-  ro: "ro",
-  // Moldovan is Romanian; the `mo` code was withdrawn but still appears.
-  mo: "ro",
-  ru: "ru",
-  ta: "ta",
-  tr: "tr",
-  vi: "vi",
-})
-
-/**
- * Chinese is decided by SCRIPT, and the region is only evidence about it.
- * Regions not listed fall through to Simplified, which is what CLDR's
- * likely-subtags does for a bare `zh`.
- */
-const TRADITIONAL_CHINESE_REGIONS = new Set(["TW", "HK", "MO"])
-
-type ParsedLocale = {
-  readonly language: string
-  readonly script: string | null
-  readonly region: string | null
-  readonly hadSubtags: boolean
-}
-
-function parseLocale(value: string): ParsedLocale | null {
-  const cleaned = value.trim().replace(/_/g, "-")
-  try {
-    // OS tags may include valid Unicode extensions or private-use subtags.
-    // Let the platform parse BCP 47 rather than treating every subtag as a
-    // language/script/region fragment (or rejecting singleton u/x outright).
-    const locale = new Intl.Locale(cleaned)
-    return {
-      // Retired primary codes still count as a family mapping in the UI.
-      language: cleaned.split("-")[0]!.toLowerCase(),
-      script: locale.script || null,
-      region: locale.region || null,
-      hadSubtags: cleaned.includes("-"),
-    }
-  } catch {
-    return null
-  }
-}
-
-/**
- * Map one OS locale onto an offered language, or refuse.
- *
- * Refusing is a first-class answer here: the caller needs "Polish is not
- * offered" to be distinguishable from "Polish resolved to English", because
- * only the first one has an honest sentence to show.
- */
-export function matchCodevalancheSystemLocale(value: string): CodevalancheSystemLocaleMatch | null {
-  const parsed = parseLocale(value)
-  if (!parsed) return null
-
-  if (parsed.language === "zh") {
-    if (parsed.script === "Hans") return { tag: "zh-Hans", kind: "exact" }
-    if (parsed.script === "Hant") return { tag: "zh-Hant", kind: "exact" }
-    const tag: CodevalancheUiLocaleTag = parsed.region && TRADITIONAL_CHINESE_REGIONS.has(parsed.region)
-      ? "zh-Hant"
-      : "zh-Hans"
-    return { tag, kind: "regional" }
-  }
-
-  if (parsed.language === "pt") {
-    return parsed.region === "BR"
-      ? { tag: "pt-BR", kind: "exact" }
-      : { tag: "pt-BR", kind: "regional" }
-  }
-
-  const tag = LANGUAGE_FAMILY[parsed.language]
-  if (!tag) return null
-  // A bare `de` is the offered language itself; `de-AT` is a region resolving
-  // onto it, and the UI is entitled to say which of the two happened.
-  return { tag, kind: parsed.hadSubtags || parsed.language !== tag ? "regional" : "exact" }
 }
 
 function matchCodevalancheSystemLocales(

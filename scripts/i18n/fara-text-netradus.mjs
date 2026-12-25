@@ -5,7 +5,7 @@
 //   node scripts/i18n/fara-text-netradus.mjs --scrie    scoate de pe listă ce a dispărut (doar scade)
 //
 // Oprește patru feluri de text pe care omul l-ar vedea greșit în limba lui:
-//   1. o cheie lipsă sau goală într-una din cele 17 limbi;
+//   1. o cheie lipsă sau goală într-una din limbile aplicației;
 //   2. o cheie în plus, care nu există în engleză;
 //   3. un loc de completat ({count}, {retry}...) pierdut, inventat sau stricat într-o traducere,
 //      care ar apărea pe ecran ca acoladă sau ar lăsa cifra afară;
@@ -16,6 +16,7 @@
 import fs from 'node:fs'
 import { mayOmitParameter } from '../localization/audit.mts'
 import path from 'node:path'
+import { readTexts } from '../texts/store.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const aici = path.dirname(fileURLToPath(import.meta.url))
@@ -140,7 +141,7 @@ export function descrie(problema) {
     case 'loc-stricat': return `${problema.limba}/${problema.cheie}: locul de completat ${JSON.stringify(problema.text)} e stricat și ar apărea așa pe ecran`
     case 'loc-diferit': return `${problema.limba}/${problema.cheie}: locuri de completat [${problema.gasite}] în loc de [${problema.asteptate}] ca în engleză`
     case 'cheie-in-plus': return `${problema.limba}/${problema.cheie}: cheie care nu există în engleză`
-    case 'text-direct-nou': return `text scris direct în ecran, netradus: ${id} (traduce-l în cele 17 limbi, sau trece-l pe listă cu motivul scris)`
+    case 'text-direct-nou': return `text scris direct în ecran, netradus: ${id} (traduce-l în limbile aplicației, sau trece-l pe listă cu motivul scris)`
     case 'fara-motiv': return `${id}: e pe listă fără motiv scris`
     default: return JSON.stringify(problema)
   }
@@ -153,14 +154,7 @@ async function citesteRepo(repo) {
   const afisate = new Set(constatari.filter(f => f.rendered).map(f => f.id))
   const apeluri = constatari.filter(f => f.kind === 'ui-call')
   const { CODEVALANCHE_UI_LOCALE_TAGS: limbi } = await import(pathToFileURL(path.join(repo, 'lib/localization/codevalancheLocaleCatalog.ts')).href)
-  const tulpini = { 'pt-BR': 'ptBR', 'zh-Hans': 'zhHans', 'zh-Hant': 'zhHant' }
-  const bundles = []
-  for (const limba of limbi) {
-    const modul = await import(pathToFileURL(path.join(repo, `lib/localization/bundles/${tulpini[limba] ?? limba}.ts`)).href)
-    const bundle = Object.values(modul).find(v => v && typeof v === 'object' && v.locale === limba)
-    if (!bundle) throw new Error(`nu găsesc pachetul ${limba}`)
-    bundles.push(bundle)
-  }
+  const bundles = limbi.map(locale => ({ locale, messages: readTexts(locale) }))
   return { bundles, apeluri, afisate, texteDirecte: [...new Set(texteDirecte)] }
 }
 

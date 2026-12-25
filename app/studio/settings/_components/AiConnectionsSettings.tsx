@@ -282,10 +282,10 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
         : entry.externalAgent ? codevalancheDedicatedAcpAgentLabel(entry.externalAgent.agentId) : null)
         ?? getCodevalancheDesktopAiProviderDefinition(entry.driverId)?.label ?? (entry.driverId === "kimi" ? "Kimi Code" : entry.driverId),
       category: entry.kind === "api_key" ? "api_key" : entry.kind === "local" ? "local" : entry.driverId === "kimi" ? "sign_in" : "agents",
-      accountLabel: entry.label || t("settings.aiConnections.method." + (entry.kind === "api_key" ? "api_key" : entry.method)),
+      accountLabel: entry.label || t(`settings.aiConnections.method.${entry.kind === "api_key" ? "api_key" : entry.method}`),
       methodLabel: entry.kind === "api_key" && apiKeyChatUnavailable(entry.driverId)
         ? t("settings.aiConnections.chatUnavailable")
-        : t("settings.aiConnections.method." + (entry.kind === "api_key" ? "api_key" : entry.method)),
+        : t(`settings.aiConnections.method.${entry.kind === "api_key" ? "api_key" : entry.method}`),
       environmentLabel: t("settings.aiConnections.environmentThisComputer"),
       scopeLabel: t("settings.aiConnections.scopeAllProjects"),
       catalogFreshness: currentSnapshot ? currentSnapshot.answerError ? "stale" : "current" : "unknown",

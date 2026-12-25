@@ -1,3 +1,4 @@
+import { vitrinaCopy } from "./codevalancheVitrinaCopy.ts"
 import type { CodevalancheUiLocaleTag } from "./codevalancheLocaleCatalog.ts"
 
 const labels = {
@@ -19,9 +20,9 @@ const labels = {
   vi: ["Cập nhật ứng dụng", "Trình cài đặt Windows", "Ví dụ tương tác với dữ liệu mẫu cục bộ.", "Các màn hình này do trình cài đặt Windows hiển thị. Cần chạy trong môi trường Windows biệt lập để kiểm tra giao diện.", "Các bảng trong không gian làm việc"],
   "zh-Hans": ["应用更新", "Windows 安装程序", "使用本地示例数据的交互示例。", "这些界面由 Windows 安装程序显示。视觉验证需要在隔离的 Windows 环境中运行。", "工作区面板"],
   "zh-Hant": ["應用程式更新", "Windows 安裝程式", "使用本機範例資料的互動範例。", "這些畫面由 Windows 安裝程式顯示。視覺驗證需要在隔離的 Windows 環境中執行。", "工作區面板"],
-} satisfies Record<CodevalancheUiLocaleTag, readonly [string, string, string, string, string]>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, readonly [string, string, string, string, string]>>
 
 export function vitrinaLifecycleCopy(locale: CodevalancheUiLocaleTag) {
-  const [updates, installer, sample, nativeEvidence, panels] = labels[locale]
+  const [updates, installer, sample, nativeEvidence, panels] = vitrinaCopy(labels, locale)
   return { updates, installer, sample, nativeEvidence, panels }
 }

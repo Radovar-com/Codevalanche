@@ -1,9 +1,11 @@
 import type { CodevalancheStudioLocaleKey } from "./codevalancheStudioLocaleKeys.ts"
-import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "./bundles/enStudio.ts"
+import { CODEVALANCHE_ENGLISH_TEXTS, isCodevalancheStudioTextKey } from "./codevalancheEnglishTexts.ts"
 
 type FailureTranslate = (key: CodevalancheStudioLocaleKey, values?: Readonly<Record<string, string | number>>) => string
 
-const sourceSentences = Object.entries(CODEVALANCHE_STUDIO_MESSAGES_EN as Readonly<Record<CodevalancheStudioLocaleKey, unknown>>)
+const sourceEntries = Object.entries(CODEVALANCHE_ENGLISH_TEXTS)
+  .filter(([key]) => isCodevalancheStudioTextKey(key)) as [CodevalancheStudioLocaleKey, unknown][]
+const sourceSentences = sourceEntries
   .filter((entry): entry is [CodevalancheStudioLocaleKey, string] => typeof entry[1] === "string" && /\s/u.test(entry[1]))
 const sourceKeys = new Map(sourceSentences.map(([key, sentence]) => [sentence, key]))
 // A server's refusals in its own (English) words, said in the reader's words.
@@ -62,7 +64,6 @@ export function readCodevalancheServiceFailureKey(code: unknown): CodevalancheSt
 }
 
 const serverCodeKey = (text: string) => text.split(/\r?\n/u).map((line) => serverCodeKeys.get(line.trim())).find(Boolean)
-const sourceEntries = Object.entries(CODEVALANCHE_STUDIO_MESSAGES_EN) as [CodevalancheStudioLocaleKey, unknown][]
 type CopyPattern = { expression: RegExp; names: string[] }
 type CopyVocabulary = { fingerprint: string; literals: Set<string>; patterns: CopyPattern[] }
 const vocabularies = new WeakMap<FailureTranslate, CopyVocabulary>()
@@ -231,7 +232,7 @@ export function localizeCodevalancheFailure(cause: unknown, fallback: string, tr
 }
 
 const readsSourceLanguage = (translate: FailureTranslate) => (["studio.failure.actionFailed", "studio.failure.retryHint", "studio.controls.failureWithReason"] as const)
-  .every((key) => translate(key) === CODEVALANCHE_STUDIO_MESSAGES_EN[key])
+  .every((key) => translate(key) === CODEVALANCHE_ENGLISH_TEXTS[key])
 
 /**
  * A server's refusal reason for the sentence's "Reason:" slot: a known sentence

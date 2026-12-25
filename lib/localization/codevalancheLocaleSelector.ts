@@ -44,7 +44,7 @@ export function listCodevalancheUiLocaleOptions(
 ): readonly CodevalancheUiLocaleOption[] {
   const languages = CODEVALANCHE_UI_LOCALE_TAGS.map((tag) => ({
     value: tag as CodevalancheUiLocaleSelection,
-    label: translator.t(`language.name.${tag}`),
+    label: nameCodevalancheUiLocale(tag, translator),
     translated: hasCodevalancheLocaleBundle(tag),
     direction: getCodevalancheLocaleDefinition(tag).direction,
   }))
@@ -59,6 +59,21 @@ export function listCodevalancheUiLocaleOptions(
     },
     ...languages,
   ]
+}
+
+/**
+ * A language's name in the current interface language.
+ *
+ * An authored `language.name.<tag>` wins. A language added later needs none:
+ * the platform's own CLDR data names it in every interface language, and its
+ * English name from the catalog is the floor.
+ */
+function nameCodevalancheUiLocale(tag: CodevalancheUiLocaleTag, translator: CodevalancheTranslator): string {
+  const key = `language.name.${tag}`
+  if (translator.has(key)) return translator.t(key)
+  const named = describeCodevalancheForeignLanguage(tag, translator.formattingLocale)
+  if (named === tag) return getCodevalancheLocaleDefinition(tag).englishName
+  return named.charAt(0).toLocaleUpperCase(translator.formattingLocale) + named.slice(1)
 }
 
 function buildCollator(formattingLocale: string): (left: string, right: string) => number {
@@ -106,7 +121,7 @@ export function describeCodevalancheUiLocaleResolution(
   nameForeignLanguage: CodevalancheLanguageNamer = describeCodevalancheForeignLanguage,
 ): string {
   const formattingLocale = resolveCodevalancheFormattingLocale(translator.locale)
-  const named = (tag: CodevalancheUiLocaleTag) => translator.t(`language.name.${tag}`)
+  const named = (tag: CodevalancheUiLocaleTag) => nameCodevalancheUiLocale(tag, translator)
 
   switch (resolution.source) {
     case "explicit_translated":

@@ -1,3 +1,4 @@
+import { vitrinaCopy } from "./codevalancheVitrinaCopy.ts"
 import type { CodevalancheUiLocaleTag } from "./codevalancheLocaleCatalog.ts"
 
 const fields = ["title", "search", "clear", "size", "filter", "all", "light", "dark", "copy", "copied", "copyFailed", "empty", "next", "previous", "project", "loadError", "retry", "loading", "files"] as const
@@ -23,7 +24,7 @@ const labels = {
   ko: ["아이콘", "아이콘 검색", "검색 지우기", "아이콘 크기", "카테고리", "모든 카테고리", "라이트", "다크", "import 문 복사", "복사됨", "복사할 수 없음", "일치하는 아이콘 없음", "다음", "이전", "프로젝트 아이콘", "프로젝트 아이콘을 불러올 수 없음", "다시 시도", "프로젝트 아이콘 불러오는 중", "이 아이콘을 쓰는 파일"],
   "zh-Hans": ["图标", "搜索图标", "清除搜索", "图标大小", "类别", "所有类别", "浅色", "深色", "复制导入语句", "已复制", "无法复制", "未找到图标", "下一页", "上一页", "项目图标", "无法加载项目图标", "重试", "正在加载项目图标", "使用此图标的文件"],
   "zh-Hant": ["圖示", "搜尋圖示", "清除搜尋", "圖示大小", "類別", "所有類別", "淺色", "深色", "複製匯入語句", "已複製", "無法複製", "找不到圖示", "下一頁", "上一頁", "專案圖示", "無法載入專案圖示", "重試", "正在載入專案圖示", "使用此圖示的檔案"],
-} satisfies Record<CodevalancheUiLocaleTag, Labels<typeof fields>>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, Labels<typeof fields>>>
 
 const categories = {
   en: ["Navigation", "Composer", "Files & Git", "Approvals & status", "Actions", "Media & voice", "AI & agents", "System"],
@@ -44,12 +45,12 @@ const categories = {
   ko: ["탐색", "입력창", "파일 및 Git", "승인 및 상태", "동작", "미디어 및 음성", "AI 및 에이전트", "시스템"],
   "zh-Hans": ["导航", "输入框", "文件与 Git", "审批与状态", "操作", "媒体与语音", "AI 与智能体", "系统"],
   "zh-Hant": ["導覽", "輸入框", "檔案與 Git", "核准與狀態", "操作", "媒體與語音", "AI 與代理", "系統"],
-} satisfies Record<CodevalancheUiLocaleTag, Labels<typeof categoryKeys>>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, Labels<typeof categoryKeys>>>
 
 function toRecord<Key extends string>(keys: readonly Key[], values: readonly string[]) {
   return Object.fromEntries(keys.map((key, index) => [key, values[index]])) as Record<Key, string>
 }
 
 export function vitrinaIconCopy(locale: CodevalancheUiLocaleTag) {
-  return { copy: toRecord(fields, labels[locale]), categories: toRecord(categoryKeys, categories[locale]) }
+  return { copy: toRecord(fields, vitrinaCopy(labels, locale)), categories: toRecord(categoryKeys, vitrinaCopy(categories, locale)) }
 }

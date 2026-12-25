@@ -113,7 +113,7 @@ export function CodevalancheDesktopSettingsLanguageSection(input: {
               {/* The platform's own select, not the browser's. A native
                   `<select>` hands its open list to the operating system, which
                   means it cannot be sized, cannot scroll to a chosen height and
-                  cannot animate — and with eighteen languages it opened as a
+                  cannot animate — and with this many languages it opened as a
                   column the height of the screen. */}
               <Select
                 value={input.settings.uiLocale}

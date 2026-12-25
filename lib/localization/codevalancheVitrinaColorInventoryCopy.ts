@@ -1,3 +1,4 @@
+import { vitrinaCopy } from "./codevalancheVitrinaCopy.ts"
 import type { CodevalancheUiLocaleTag } from "./codevalancheLocaleCatalog.ts"
 
 const inventoryLabels = {
@@ -19,7 +20,7 @@ const inventoryLabels = {
   vi: ["Nguồn màu", "Tìm theo màu, biến hoặc tệp. Kiểm tra nội dung đã tải và màu Windows trong ứng dụng đang chạy.", "Màu trực tiếp", "Biến", "Lớp CSS", "Trình cài đặt", "Tệp phương tiện"],
   "zh-Hans": ["颜色来源", "按颜色、变量或文件搜索。加载的内容和 Windows 系统颜色请在运行中的应用内检查。", "直接指定的颜色", "变量", "CSS 类", "安装程序", "媒体文件"],
   "zh-Hant": ["色彩來源", "依色彩、變數或檔案搜尋。載入的內容與 Windows 系統色彩可在執行中的應用程式查看。", "直接指定的色彩", "變數", "CSS 類別", "安裝程式", "媒體檔案"],
-} satisfies Record<CodevalancheUiLocaleTag, readonly [string, string, string, string, string, string, string]>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, readonly [string, string, string, string, string, string, string]>>
 
 const reviewLabels = {
   ar: ["متغيرات الواجهة المعتمدة", "ألوان تستلزم المراجعة"],
@@ -40,10 +41,10 @@ const reviewLabels = {
   vi: ["Biến giao diện chuẩn", "Màu cần rà soát"],
   "zh-Hans": ["界面标准变量", "待审查的颜色"],
   "zh-Hant": ["標準介面 token", "待檢查的色彩"],
-} satisfies Record<CodevalancheUiLocaleTag, readonly [string, string]>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, readonly [string, string]>>
 
 export function vitrinaColorInventoryCopy(locale: CodevalancheUiLocaleTag) {
-  const [title, note, literal, token, utility, native, asset] = inventoryLabels[locale]
-  const [canonical, review] = reviewLabels[locale]
+  const [title, note, literal, token, utility, native, asset] = vitrinaCopy(inventoryLabels, locale)
+  const [canonical, review] = vitrinaCopy(reviewLabels, locale)
   return { title, note, labels: { literal, token, utility, native, asset, canonical, review } }
 }

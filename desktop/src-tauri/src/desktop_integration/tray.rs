@@ -258,7 +258,7 @@ pub fn activity_observer<R: Runtime>(app: AppHandle<R>) -> ActivityObserver {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::proxy::stopped_page::PageLanguage;
+    use crate::desktop_integration::languages::language;
 
     #[test]
     fn only_the_tray_menu_ids_are_the_trays() {
@@ -280,11 +280,11 @@ mod tests {
 
     #[test]
     fn the_tooltip_says_when_an_agent_is_working() {
-        let words = crate::desktop_integration::words::tray_words(PageLanguage::English);
+        let words = language("en").tray();
         assert_eq!(tooltip(words, 0), "Codevalanche");
         assert_eq!(tooltip(words, 1), "Codevalanche \u{2014} Agent working");
         assert_eq!(tooltip(words, 3), "Codevalanche \u{2014} Agent working (3)");
-        let romanian = crate::desktop_integration::words::tray_words(PageLanguage::Romanian);
+        let romanian = language("ro").tray();
         assert_eq!(tooltip(romanian, 2), "Codevalanche \u{2014} Agentul lucrează (2)");
     }
 

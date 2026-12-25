@@ -1,3 +1,4 @@
+import { vitrinaCopy } from "./codevalancheVitrinaCopy.ts"
 import type { CodevalancheUiLocaleTag } from "./codevalancheLocaleCatalog.ts"
 
 export const VITRINA_COVERAGE_CATEGORIES = [
@@ -28,10 +29,10 @@ const coverageCopy = {
   "zh-Hans": ["界面覆盖范围", "此工作副本中的源代码引用。原生窗口需在已安装的应用中验证。", "没有匹配的文件", "无法读取源代码清单。", ["屏幕", "对话框", "菜单和弹出窗口", "面板", "输入框", "反馈", "控件", "媒体", "设计令牌", "动效", "原生窗口"]],
   "zh-Hant": ["介面覆蓋範圍", "此工作副本中的原始碼參照。原生視窗需在已安裝的應用程式中驗證。", "沒有相符的檔案", "無法讀取原始碼清單。", ["畫面", "對話方塊", "選單和彈出視窗", "窗格", "輸入框", "回饋", "控制項", "媒體", "設計 token", "動態效果", "原生視窗"]],
   ar: ["تغطية الواجهة", "مراجع الشيفرة في نسخة العمل هذه. تُفحص النوافذ الأصلية في التطبيق المثبّت.", "لا توجد ملفات مطابقة", "تعذّرت قراءة قائمة الشيفرة.", ["شاشة", "مربع حوار", "قائمة ونافذة منبثقة", "جزء", "مربع الرسالة", "رسائل وحالات", "عنصر تحكم", "وسائط", "رموز التصميم", "الحركة", "نافذة أصلية"]],
-} satisfies Record<CodevalancheUiLocaleTag, Copy>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, Copy>>
 
 export function vitrinaCoverageCopy(locale: CodevalancheUiLocaleTag) {
-  const [title, note, empty, error, categories] = coverageCopy[locale]
+  const [title, note, empty, error, categories] = vitrinaCopy(coverageCopy, locale)
   const labels = Object.fromEntries(VITRINA_COVERAGE_CATEGORIES.map((key, index) => [key, categories[index]])) as Record<Category, string>
   return { title, note, empty, error, labels }
 }
@@ -56,9 +57,9 @@ const composerCopy = {
   "zh-Hans": ["输入框", "使用示例数据体验模型选择、推理、上下文和听写。要开始免提对话，请发送草稿并停止运行。", "检查最近的更改，并概述剩余工作。", "总结这次对话中所做的更改。"],
   "zh-Hant": ["輸入框", "使用範例資料體驗模型選擇、推理、上下文和聽寫。若要開始免持對話，請傳送草稿並停止執行。", "檢查最近的變更，並概述剩餘工作。", "總結這次對話中所做的變更。"],
   ar: ["مربع الرسالة", "جرّب اختيار النموذج والتفكير والسياق والإملاء باستخدام بيانات تجريبية. لبدء التحدث دون استخدام اليدين، أرسل المسودة وأوقف التشغيل.", "راجع التغييرات الأخيرة ولخّص ما تبقّى.", "لخّص التغييرات التي أُجريت في هذه المحادثة."],
-} satisfies Record<CodevalancheUiLocaleTag, ComposerCopy>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, ComposerCopy>>
 
 export function vitrinaComposerCopy(locale: CodevalancheUiLocaleTag) {
-  const [title, description, sampleDraft, sampleDictation] = composerCopy[locale]
+  const [title, description, sampleDraft, sampleDictation] = vitrinaCopy(composerCopy, locale)
   return { title, description, sampleDraft, sampleDictation }
 }

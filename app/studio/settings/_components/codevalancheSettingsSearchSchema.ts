@@ -1,5 +1,4 @@
-import { CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS } from "../../../../lib/localization/codevalancheSettingsLocaleKeys.ts"
-import { CODEVALANCHE_LOCALE_KEY_DEFINITIONS } from "../../../../lib/localization/codevalancheLocaleKeys.ts"
+import { CODEVALANCHE_ENGLISH_TEXTS } from "../../../../lib/localization/codevalancheEnglishTexts.ts"
 import { CODEVALANCHE_SETTINGS_GROUPS } from "./codevalancheSettingsSchema.ts"
 import type { CodevalancheDesktopSettingsSection } from "../../_components/codevalancheDesktopSettingsPanelModel.ts"
 
@@ -30,8 +29,7 @@ const SECTION_PREFIXES = {
   setupGuide: ["settings.setupGuide."],
 } satisfies Partial<Record<CodevalancheDesktopSettingsSection, readonly string[]>>
 
-const ALL_KEYS: readonly string[] = (CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS as readonly { key: string }[])
-  .map(({ key }) => key).concat(CODEVALANCHE_LOCALE_KEY_DEFINITIONS.map(({ key }) => key))
+const ALL_KEYS: readonly string[] = Object.keys(CODEVALANCHE_ENGLISH_TEXTS)
 
 export const CODEVALANCHE_SETTINGS_SEARCH_KEYS = Object.fromEntries(
   Object.entries(SECTION_PREFIXES).map(([section, prefixes]) => [section, [...new Set([

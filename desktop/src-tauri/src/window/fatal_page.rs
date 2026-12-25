@@ -16,213 +16,49 @@
 //! document scans read (`window::tests`). Nothing else changes: no script, no
 //! fetch, the same policy and the same structure.
 //!
-//! WHICH LANGUAGE. N4's table: the Studio's eighteen, from the request's
+//! WHICH LANGUAGE. [`crate::desktop_integration::languages`], which also holds the words, from the request's
 //! `Accept-Language` when the engine sends one. A custom-protocol request is
 //! not promised that header, so without it the answer is the operating
 //! system's preferred UI languages, which are what WebView2 fills the header
 //! from in the first place. The window title has no request behind it, so it
 //! reads the operating system directly. Anything else reads in English.
-//!
-//! Latin names inside Arabic are isolated (U+2066 … U+2069), the way the
-//! Studio's Arabic bundle and the stopped page do it.
 
 use std::borrow::Cow;
 
-use crate::proxy::stopped_page::{in_language, PageLanguage};
+use crate::desktop_integration::languages::Language;
 
 use super::{STUDIO_FATAL_DOCUMENT, STUDIO_SKELETON_DOCUMENT};
 
-/// Every sentence of the fatal document, already escaped for HTML, and the
-/// window title with `{code}` where the failure code goes.
-struct Words {
-    heading: &'static str,
-    runtime: &'static str,
-    next: &'static str,
-    code: &'static str,
-    title: &'static str,
-}
-
-/// The sentences exactly as `studio-fatal.html` spells them.
-const ENGLISH: Words = Words {
-    heading: "Codevalanche could not finish starting",
-    runtime: "The local runtime did not come up, so the workspace cannot open. Everything this launch started has been stopped, and this window closes on its own in a few seconds.",
-    next: "Starting Codevalanche again is the next step. If it keeps happening, the details of this failure are in the log.",
-    code: "The failure code is in the window title and in <b>logs/main.log</b>, in your Codevalanche profile directory.",
-    title: "Codevalanche — startup failed ({code})",
-};
-
-/// Romanian, in the familiar register the Studio uses.
-const ROMANIAN: Words = Words {
-    heading: "Codevalanche nu a putut termina pornirea",
-    runtime: "Serviciul local al aplicației nu a pornit, așa că spațiul de lucru nu se poate deschide. Tot ce a pornit această lansare a fost oprit, iar fereastra se închide singură în câteva secunde.",
-    next: "Următorul pas este să pornești Codevalanche din nou. Dacă se tot întâmplă, detaliile acestei erori sunt în jurnal.",
-    code: "Codul erorii este în titlul ferestrei și în <b>logs/main.log</b>, în directorul profilului tău Codevalanche.",
-    title: "Codevalanche — pornirea a eșuat ({code})",
-};
-
-const GERMAN: Words = Words {
-    heading: "Codevalanche konnte den Start nicht abschließen",
-    runtime: "Der lokale Dienst der App ist nicht gestartet, deshalb kann der Arbeitsbereich nicht geöffnet werden. Alles, was dieser Start in Gang gesetzt hat, wurde beendet, und dieses Fenster schließt sich in wenigen Sekunden von selbst.",
-    next: "Als Nächstes startest du Codevalanche erneut. Wenn es immer wieder passiert, stehen die Details dieses Fehlers im Protokoll.",
-    code: "Der Fehlercode steht im Fenstertitel und in <b>logs/main.log</b> in deinem Codevalanche-Profilordner.",
-    title: "Codevalanche — Start fehlgeschlagen ({code})",
-};
-
-const SPANISH: Words = Words {
-    heading: "Codevalanche no pudo terminar de iniciarse",
-    runtime: "El servicio local de la aplicación no se inició, así que el espacio de trabajo no puede abrirse. Todo lo que puso en marcha este inicio se ha detenido, y esta ventana se cerrará sola en unos segundos.",
-    next: "El siguiente paso es volver a iniciar Codevalanche. Si sigue ocurriendo, los detalles de este fallo están en el registro.",
-    code: "El código del fallo está en el título de la ventana y en <b>logs/main.log</b>, en la carpeta de tu perfil de Codevalanche.",
-    title: "Codevalanche — no se pudo iniciar ({code})",
-};
-
-const FRENCH: Words = Words {
-    heading: "Codevalanche n’a pas pu terminer son démarrage",
-    runtime: "Le service local de l’application n’a pas démarré, l’espace de travail ne peut donc pas s’ouvrir. Tout ce que ce lancement avait démarré a été arrêté, et cette fenêtre se fermera d’elle-même dans quelques secondes.",
-    next: "Relancer Codevalanche est la prochaine étape. Si cela se reproduit, les détails de cet échec se trouvent dans le journal.",
-    code: "Le code d’échec figure dans le titre de la fenêtre et dans <b>logs/main.log</b>, dans le dossier de votre profil Codevalanche.",
-    title: "Codevalanche — échec du démarrage ({code})",
-};
-
-const ITALIAN: Words = Words {
-    heading: "Codevalanche non è riuscito a completare l’avvio",
-    runtime: "Il servizio locale dell’app non si è avviato, quindi l’area di lavoro non può aprirsi. Tutto ciò che questo avvio aveva fatto partire è stato fermato e questa finestra si chiuderà da sola tra pochi secondi.",
-    next: "Il passo successivo è avviare di nuovo Codevalanche. Se continua a succedere, i dettagli di questo errore sono nel log.",
-    code: "Il codice dell’errore è nel titolo della finestra e in <b>logs/main.log</b>, nella cartella del tuo profilo Codevalanche.",
-    title: "Codevalanche — avvio non riuscito ({code})",
-};
-
-const PORTUGUESE_BRAZIL: Words = Words {
-    heading: "O Codevalanche não conseguiu terminar de iniciar",
-    runtime: "O serviço local do app não iniciou, então o espaço de trabalho não pode abrir. Tudo o que esta inicialização começou foi interrompido, e esta janela vai fechar sozinha em alguns segundos.",
-    next: "O próximo passo é abrir o Codevalanche de novo. Se continuar acontecendo, os detalhes desta falha estão no log.",
-    code: "O código da falha está no título da janela e em <b>logs/main.log</b>, na pasta do seu perfil do Codevalanche.",
-    title: "Codevalanche — falha ao iniciar ({code})",
-};
-
-const RUSSIAN: Words = Words {
-    heading: "Codevalanche не удалось завершить запуск",
-    runtime: "Локальная служба приложения не запустилась, поэтому рабочее пространство не может открыться. Всё, что было запущено при этом старте, остановлено, а окно закроется само через несколько секунд.",
-    next: "Следующий шаг — снова запустить Codevalanche. Если это повторяется, подробности об этом сбое — в журнале.",
-    code: "Код сбоя указан в заголовке окна и в <b>logs/main.log</b> в папке вашего профиля Codevalanche.",
-    title: "Codevalanche — сбой запуска ({code})",
-};
-
-const TURKISH: Words = Words {
-    heading: "Codevalanche başlatma işlemini tamamlayamadı",
-    runtime: "Uygulamanın yerel hizmeti başlamadı, bu yüzden çalışma alanı açılamıyor. Bu başlatmanın çalıştırdığı her şey durduruldu ve bu pencere birkaç saniye içinde kendiliğinden kapanacak.",
-    next: "Sonraki adım Codevalanche’ı yeniden başlatmaktır. Bu durum tekrarlanırsa bu hatanın ayrıntıları günlüktedir.",
-    code: "Hata kodu pencere başlığında ve Codevalanche profil klasörünüzdeki <b>logs/main.log</b> dosyasındadır.",
-    title: "Codevalanche — başlatma başarısız ({code})",
-};
-
-const INDONESIAN: Words = Words {
-    heading: "Codevalanche tidak dapat menyelesaikan proses memulai",
-    runtime: "Layanan lokal aplikasi tidak berjalan, jadi ruang kerja tidak dapat dibuka. Semua yang dijalankan peluncuran ini telah dihentikan, dan jendela ini akan tertutup sendiri dalam beberapa detik.",
-    next: "Langkah berikutnya adalah memulai Codevalanche lagi. Jika terus terjadi, detail kegagalan ini ada di log.",
-    code: "Kode kegagalan ada di judul jendela dan di <b>logs/main.log</b>, di folder profil Codevalanche Anda.",
-    title: "Codevalanche — gagal memulai ({code})",
-};
-
-const VIETNAMESE: Words = Words {
-    heading: "Codevalanche không thể khởi động xong",
-    runtime: "Dịch vụ cục bộ của ứng dụng không khởi chạy được nên không thể mở không gian làm việc. Mọi thứ lần khởi chạy này đã bật đều đã được dừng, và cửa sổ này sẽ tự đóng sau vài giây.",
-    next: "Bước tiếp theo là khởi động lại Codevalanche. Nếu lỗi cứ lặp lại, chi tiết về lỗi này nằm trong nhật ký.",
-    code: "Mã lỗi nằm trong tiêu đề cửa sổ và trong <b>logs/main.log</b>, trong thư mục hồ sơ Codevalanche của bạn.",
-    title: "Codevalanche — khởi động thất bại ({code})",
-};
-
-const HINDI: Words = Words {
-    heading: "Codevalanche शुरू होना पूरा नहीं कर सका",
-    runtime: "ऐप की लोकल सेवा शुरू नहीं हुई, इसलिए वर्कस्पेस नहीं खुल सकता। इस लॉन्च ने जो कुछ भी शुरू किया था उसे बंद कर दिया गया है, और यह विंडो कुछ ही सेकंड में अपने आप बंद हो जाएगी।",
-    next: "अगला कदम Codevalanche को फिर से शुरू करना है। अगर यह बार-बार होता है, तो इस विफलता का विवरण लॉग में है।",
-    code: "विफलता कोड विंडो के शीर्षक में और आपकी Codevalanche प्रोफ़ाइल डायरेक्टरी में <b>logs/main.log</b> में है।",
-    title: "Codevalanche — शुरू नहीं हो सका ({code})",
-};
-
-const TAMIL: Words = Words {
-    heading: "Codevalanche-ஆல் முழுமையாகத் தொடங்க முடியவில்லை",
-    runtime: "செயலியின் உள்ளூர் சேவை தொடங்கவில்லை; எனவே பணியிடத்தைத் திறக்க முடியாது. இந்தத் தொடக்கம் இயக்கிய அனைத்தும் நிறுத்தப்பட்டுள்ளன; இந்தச் சாளரம் சில நொடிகளில் தானாக மூடும்.",
-    next: "அடுத்த படி Codevalanche-ஐ மீண்டும் தொடங்குவது. இது தொடர்ந்து நடந்தால், இந்தத் தோல்வியின் விவரங்கள் பதிவில் உள்ளன.",
-    code: "தோல்விக் குறியீடு சாளரத்தின் தலைப்பிலும், உங்கள் Codevalanche சுயவிவரக் கோப்புறையில் உள்ள <b>logs/main.log</b> கோப்பிலும் உள்ளது.",
-    title: "Codevalanche — தொடக்கம் தோல்வியடைந்தது ({code})",
-};
-
-const JAPANESE: Words = Words {
-    heading: "Codevalanche の起動を完了できませんでした",
-    runtime: "アプリのローカルサービスが起動しなかったため、ワークスペースを開けません。今回の起動で開始したものはすべて停止しました。このウィンドウは数秒後に自動的に閉じます。",
-    next: "次は Codevalanche をもう一度起動してください。繰り返し起きる場合、この失敗の詳細はログにあります。",
-    code: "失敗コードはウィンドウのタイトルと、Codevalanche プロファイルディレクトリ内の <b>logs/main.log</b> にあります。",
-    title: "Codevalanche — 起動に失敗しました（{code}）",
-};
-
-const KOREAN: Words = Words {
-    heading: "Codevalanche 시작을 완료하지 못했습니다",
-    runtime: "앱의 로컬 서비스가 시작되지 않아 작업 공간을 열 수 없습니다. 이번 실행에서 시작된 모든 것이 중지되었으며, 이 창은 몇 초 후 자동으로 닫힙니다.",
-    next: "다음 단계는 Codevalanche를 다시 시작하는 것입니다. 계속 발생하면 이 오류의 자세한 내용은 로그에 있습니다.",
-    code: "오류 코드는 창 제목과 Codevalanche 프로필 디렉터리의 <b>logs/main.log</b>에 있습니다.",
-    title: "Codevalanche — 시작 실패 ({code})",
-};
-
-const CHINESE_SIMPLIFIED: Words = Words {
-    heading: "Codevalanche 未能完成启动",
-    runtime: "应用的本地服务没有启动，因此无法打开工作区。本次启动开启的所有内容都已停止，此窗口将在几秒钟后自动关闭。",
-    next: "下一步是重新启动 Codevalanche。如果问题反复出现，此次失败的详细信息在日志中。",
-    code: "失败代码在窗口标题中，也在你的 Codevalanche 配置文件目录中的 <b>logs/main.log</b> 里。",
-    title: "Codevalanche — 启动失败（{code}）",
-};
-
-const CHINESE_TRADITIONAL: Words = Words {
-    heading: "Codevalanche 無法完成啟動",
-    runtime: "應用程式的本機服務沒有啟動，因此無法開啟工作區。這次啟動所開啟的一切都已停止，此視窗會在幾秒後自動關閉。",
-    next: "下一步是重新啟動 Codevalanche。如果問題一再發生，這次失敗的詳細資訊位於記錄檔中。",
-    code: "失敗代碼在視窗標題中，也在你的 Codevalanche 設定檔目錄中的 <b>logs/main.log</b>。",
-    title: "Codevalanche — 啟動失敗（{code}）",
-};
-
-const ARABIC: Words = Words {
-    heading: "تعذّر على \u{2066}Codevalanche\u{2069} إكمال بدء التشغيل",
-    runtime: "لم تبدأ الخدمة المحلية للتطبيق، لذلك لا يمكن فتح مساحة العمل. تم إيقاف كل ما بدأه هذا التشغيل، وستُغلق هذه النافذة من تلقاء نفسها خلال ثوانٍ.",
-    next: "الخطوة التالية هي تشغيل \u{2066}Codevalanche\u{2069} من جديد. إذا تكرر ذلك، فتفاصيل هذا الفشل موجودة في السجل.",
-    code: "رمز الفشل موجود في عنوان النافذة وفي <b>\u{2066}logs/main.log\u{2069}</b> داخل مجلد ملفك الشخصي في \u{2066}Codevalanche\u{2069}.",
-    title: "\u{2066}Codevalanche\u{2069} — تعذّر بدء التشغيل (\u{2066}{code}\u{2069})",
-};
-
-fn words(language: PageLanguage) -> &'static Words {
-    in_language!(language)
-}
-
 /// The window title a failed boot sets: the failure code, in `language`.
-pub(crate) fn startup_failed_title(language: PageLanguage, code: &str) -> String {
-    words(language).title.replacen("{code}", code, 1)
+pub(crate) fn startup_failed_title(language: Language, code: &str) -> String {
+    language.fatal().title.replacen("{code}", code, 1)
 }
 
 /// `template` (one of the English documents) in `language`: its `<html>` tag
 /// and, where they are present, the fatal document's sentences.
-pub(crate) fn render(template: &str, language: PageLanguage) -> String {
-    let reader = words(language);
-    let mut page = template.to_owned();
-    for (english, said) in [
-        (PageLanguage::English.html_tag(), language.html_tag()),
-        (ENGLISH.heading, reader.heading),
-        (ENGLISH.runtime, reader.runtime),
-        (ENGLISH.next, reader.next),
-        (ENGLISH.code, reader.code),
+pub(crate) fn render(template: &str, language: Language) -> String {
+    let (english, reader) = (Language::English.fatal(), language.fatal());
+    let mut page = template.replacen(Language::English.html_tag(), language.html_tag(), 1);
+    for (written, said) in [
+        (english.heading, reader.heading),
+        (english.runtime, reader.runtime),
+        (english.next, reader.next),
+        (english.code, reader.code),
     ] {
-        page = page.replacen(english, said, 1);
+        page = page.replacen(written, said, 1);
     }
     page
 }
 
 /// The operating system's languages, most preferred first.
-pub(crate) fn system_language() -> PageLanguage {
-    system_language_ranges().map_or(PageLanguage::English, |ranges| PageLanguage::negotiate(&ranges))
+pub(crate) fn system_language() -> Language {
+    system_language_ranges().map_or(Language::English, |ranges| Language::negotiate(&ranges))
 }
 
 /// The language a request for one of the shell's documents is answered in.
-fn request_language(headers: &http::HeaderMap) -> PageLanguage {
+fn request_language(headers: &http::HeaderMap) -> Language {
     if headers.contains_key(http::header::ACCEPT_LANGUAGE) {
-        PageLanguage::of_window(headers)
+        Language::of_window(headers)
     } else {
         system_language()
     }
@@ -294,6 +130,7 @@ fn posix_locale_ranges(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::desktop_integration::languages::{language, FatalWords};
 
     const FATAL: &str = include_str!("../../shell-assets/studio-fatal.html");
     const SKELETON: &str = include_str!("../../shell-assets/studio-skeleton.html");
@@ -313,26 +150,27 @@ mod tests {
     /// be in the document, once, or the swap is a guess.
     #[test]
     fn every_english_sentence_is_in_the_fatal_document_exactly_once() {
+        let english = Language::English.fatal();
         for sentence in [
-            PageLanguage::English.html_tag(),
-            ENGLISH.heading,
-            ENGLISH.runtime,
-            ENGLISH.next,
-            ENGLISH.code,
+            Language::English.html_tag(),
+            english.heading,
+            english.runtime,
+            english.next,
+            english.code,
         ] {
             assert_eq!(FATAL.matches(sentence).count(), 1, "{sentence:?}");
         }
-        assert_eq!(SKELETON.matches(PageLanguage::English.html_tag()).count(), 1);
-        assert_eq!(render(FATAL, PageLanguage::English), FATAL);
-        assert_eq!(render(SKELETON, PageLanguage::English), SKELETON);
+        assert_eq!(SKELETON.matches(Language::English.html_tag()).count(), 1);
+        assert_eq!(render(FATAL, Language::English), FATAL);
+        assert_eq!(render(SKELETON, Language::English), SKELETON);
     }
 
     /// Every language reads the same document: nothing fetched, nothing run,
     /// the policy as it was, every sentence its own.
     #[test]
     fn every_language_is_the_same_fatal_document_with_only_its_words_swapped() {
-        for language in PageLanguage::ALL {
-            let words = words(language);
+        for language in Language::all() {
+            let words = language.fatal();
             let page = render(FATAL, language);
             assert_eq!(page.matches(language.html_tag()).count(), 1, "{language:?}");
             assert!(page.contains("script-src 'none'") && page.contains("form-action 'none'"));
@@ -343,14 +181,15 @@ mod tests {
             for sentence in [words.heading, words.runtime, words.next, words.code] {
                 assert_eq!(page.matches(sentence).count(), 1, "{language:?}: {sentence:?}");
             }
-            if language != PageLanguage::English {
-                for english in [ENGLISH.heading, ENGLISH.runtime, ENGLISH.next, ENGLISH.code] {
+            if language != Language::English {
+                let english = Language::English.fatal();
+                for english in [english.heading, english.runtime, english.next, english.code] {
                     assert!(!page.contains(english), "{language:?} still says {english:?}");
                 }
             }
             // Only words move: the page minus its sentences is the template
             // minus its own.
-            let strip = |mut page: String, words: &Words, html: &str| {
+            let strip = |mut page: String, words: &FatalWords, html: &str| {
                 for sentence in [html, words.heading, words.runtime, words.next, words.code] {
                     page = page.replacen(sentence, "", 1);
                 }
@@ -358,7 +197,7 @@ mod tests {
             };
             assert_eq!(
                 strip(page, words, language.html_tag()),
-                strip(FATAL.to_owned(), &ENGLISH, PageLanguage::English.html_tag()),
+                strip(FATAL.to_owned(), Language::English.fatal(), Language::English.html_tag()),
                 "{language:?}"
             );
         }
@@ -368,10 +207,10 @@ mod tests {
     /// reader, and the mark it draws is untouched.
     #[test]
     fn the_first_frame_changes_only_its_declared_language() {
-        for language in PageLanguage::ALL {
+        for language in Language::all() {
             let page = render(SKELETON, language);
             assert_eq!(
-                page.replacen(language.html_tag(), PageLanguage::English.html_tag(), 1),
+                page.replacen(language.html_tag(), Language::English.html_tag(), 1),
                 SKELETON,
                 "{language:?}"
             );
@@ -381,14 +220,14 @@ mod tests {
     #[test]
     fn the_failed_boot_title_carries_the_code_in_every_language() {
         assert_eq!(
-            startup_failed_title(PageLanguage::English, "proxy_bind_failed"),
+            startup_failed_title(Language::English, "proxy_bind_failed"),
             "Codevalanche — startup failed (proxy_bind_failed)"
         );
-        for language in PageLanguage::ALL {
+        for language in Language::all() {
             let title = startup_failed_title(language, "proxy_bind_failed");
             assert_eq!(title.matches("proxy_bind_failed").count(), 1, "{language:?}");
             assert!(title.contains("Codevalanche") && !title.contains("{code}"), "{language:?}");
-            if language != PageLanguage::English {
+            if language != Language::English {
                 assert!(!title.contains("startup failed"), "{language:?}: {title}");
             }
         }
@@ -400,13 +239,13 @@ mod tests {
     fn the_window_hook_translates_only_the_shell_documents() {
         assert_eq!(
             served(STUDIO_FATAL_DOCUMENT, Some("ro-RO,ro;q=0.9,en;q=0.8"), FATAL),
-            render(FATAL, PageLanguage::Romanian)
+            render(FATAL, language("ro"))
         );
         assert_eq!(
             served(STUDIO_SKELETON_DOCUMENT, Some("ar-EG"), SKELETON),
-            render(SKELETON, PageLanguage::Arabic)
+            render(SKELETON, language("ar"))
         );
-        assert_eq!(served(STUDIO_FATAL_DOCUMENT, Some("nl-NL"), FATAL), FATAL);
+        assert_eq!(served(STUDIO_FATAL_DOCUMENT, Some("tlh"), FATAL), FATAL);
         // No header: the operating system's languages, as WebView2 would send.
         assert_eq!(
             served(STUDIO_FATAL_DOCUMENT, None, FATAL),
@@ -427,8 +266,8 @@ mod tests {
     }
 
     #[test]
-    fn the_operating_system_language_is_one_of_the_seventeen() {
-        assert!(PageLanguage::ALL.contains(&system_language()));
+    fn the_operating_system_language_is_one_of_the_offered() {
+        assert!(Language::all().any(|language| language == system_language()));
     }
 
     #[cfg(not(target_os = "windows"))]
@@ -436,7 +275,7 @@ mod tests {
     fn posix_locales_become_a_preference_list() {
         assert_eq!(posix_locale_ranges("ro_RO.UTF-8"), "ro_RO");
         assert_eq!(posix_locale_ranges("de_DE@euro:en_US.UTF-8"), "de_DE,en_US");
-        assert_eq!(PageLanguage::negotiate(&posix_locale_ranges("C.UTF-8")), PageLanguage::English);
-        assert_eq!(PageLanguage::negotiate(&posix_locale_ranges("zh_TW.UTF-8")), PageLanguage::ChineseTraditional);
+        assert_eq!(Language::negotiate(&posix_locale_ranges("C.UTF-8")), Language::English);
+        assert_eq!(Language::negotiate(&posix_locale_ranges("zh_TW.UTF-8")), language("zh-Hant"));
     }
 }

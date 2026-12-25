@@ -3,7 +3,6 @@ import { CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS, requestCodevalancheRoute } 
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { translateCodevalancheStudio as t, useCodevalancheStudioLocalization } from '@/lib/localization/codevalancheStudioLocalization'
 import { studioTaskIntakeCopy } from '@/lib/localization/codevalancheStudioTaskIntakeCopy'
-import { taskIntakeDuplicateCopy } from '@/lib/localization/taskIntakeDuplicateCopy'
 import { admitTaskSource, checkTaskBinding, matchesIssueRequest, taskSourceKey } from './taskIntake.ts'
 import { parseGithubTaskInput } from '@/lib/codevalanche/workspace/git/githubTaskInput.ts'
 import type { GithubTaskImport } from '@/lib/codevalanche/workspace/git/githubTask.ts'
@@ -157,7 +156,7 @@ export function useGithubTaskComposer(input: Input) {
       || !(event.target instanceof HTMLTextAreaElement) || event.target.dataset.githubComment !== undefined) return
     if (importInput(event.target.value)) { event.preventDefault(); event.stopPropagation() }
   }
-  const notice = active?.duplicateDraft === input.prompt ? taskIntakeDuplicateCopy[locale] : active?.notice ?? null
+  const notice = active?.duplicateDraft === input.prompt ? copy.duplicate : active?.notice ?? null
   return { blocked, existing: active?.existing, send, task: active?.task ?? null,
     notice, reading: active?.reading === true, importInput, onPaste, onKeyDown, remove, submitted }
 }

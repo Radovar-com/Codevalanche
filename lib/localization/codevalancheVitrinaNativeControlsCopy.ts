@@ -1,3 +1,4 @@
+import { vitrinaCopy } from "./codevalancheVitrinaCopy.ts"
 import type { CodevalancheUiLocaleTag } from "./codevalancheLocaleCatalog.ts"
 
 const copy = {
@@ -19,9 +20,9 @@ const copy = {
   vi: ["Điều khiển chuyên biệt", "Thử các điều khiển của Studio với dữ liệu mẫu cục bộ."],
   "zh-Hans": ["专用控件", "使用本地示例数据试用 Studio 中的控件。"],
   "zh-Hant": ["專用控制項", "使用本機範例資料試用 Studio 中的控制項。"],
-} satisfies Record<CodevalancheUiLocaleTag, readonly [title: string, description: string]>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, readonly [title: string, description: string]>>
 
 export function vitrinaNativeControlsCopy(locale: CodevalancheUiLocaleTag) {
-  const [title, description] = copy[locale]
+  const [title, description] = vitrinaCopy(copy, locale)
   return { title, description }
 }

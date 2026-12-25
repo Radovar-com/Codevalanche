@@ -1,3 +1,4 @@
+import { vitrinaCopy } from "@/lib/localization/codevalancheVitrinaCopy"
 import type { CodevalancheUiLocaleTag } from "@/lib/localization/codevalancheLocaleCatalog"
 
 type WindowCopy = readonly [title: string, scenario: string, succeeds: string, retry: string, description: string, failed: string, completed: string]
@@ -21,13 +22,13 @@ const copy = {
   vi: ["Cửa sổ và lớp phủ", "Kết quả xác nhận", "Thành công", "Thất bại và thử lại", "Tệp mẫu này dùng để xem trước.", "Không thể xóa tệp mẫu. Hãy thử lại.", "Đã xóa tệp mẫu."],
   "zh-Hans": ["窗口和浮层", "确认结果", "成功", "失败并重试", "此示例文件用于预览。", "无法删除示例文件。请重试。", "示例文件已删除。"],
   "zh-Hant": ["視窗與浮層", "確認結果", "成功", "失敗並重試", "此範例檔案用於預覽。", "無法刪除範例檔案。請重試。", "已刪除範例檔案。"],
-} as const satisfies Record<CodevalancheUiLocaleTag, WindowCopy>
+} satisfies Partial<Record<CodevalancheUiLocaleTag, WindowCopy>>
 
 export function vitrinaWindowTitle(locale: CodevalancheUiLocaleTag): string {
-  return copy[locale][0]
+  return vitrinaCopy(copy, locale)[0]
 }
 
 export function vitrinaWindowCopy(locale: CodevalancheUiLocaleTag) {
-  const [title, scenario, succeeds, retry, description, failed, completed] = copy[locale]
+  const [title, scenario, succeeds, retry, description, failed, completed] = vitrinaCopy(copy, locale)
   return { title, scenario, succeeds, retry, description, failed, completed }
 }

@@ -1,5 +1,5 @@
 import ts from "typescript"
-import type { CodevalancheLocaleKeyDefinition } from "../../lib/localization/codevalancheLocaleKeys.ts"
+import type { CodevalancheLocaleKeyDefinition } from "./localeKeys.ts"
 import type { CodevalancheLocaleBundle } from "../../lib/localization/codevalancheLocaleBundleContract.ts"
 import { listCodevalancheMessagePlaceholders } from "../../lib/localization/codevalancheLocaleBundleContract.ts"
 import { propozitiiNoiRust } from "../disciplina/texte-rust.mjs"

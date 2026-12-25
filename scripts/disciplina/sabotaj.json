@@ -39,7 +39,7 @@
       "ce": "propoziția în română pentru deconectarea Codex eșuată",
       "defect": "Omul vede cheia sau textul englezesc în loc de propoziția în limba lui.",
       "fel": "node",
-      "fisier": "lib/localization/bundles/roSettings.ts",
+      "fisier": "lib/localization/texts/ro/settings.json",
       "cauta": "  \"settings.dialog.codexAuthSignOutFailed\": \"Codevalanche nu a putut face deconectarea din Codex.\",\n",
       "pune": "",
       "comanda": ["node", "--experimental-strip-types", "--test", "tests/settings/codevalanche-codex-auth-failure-copy.test.mts"]

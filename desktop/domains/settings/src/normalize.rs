@@ -175,7 +175,7 @@ pub(crate) fn normalize_block(key: &str, r: &Value) -> Value {
             json!({"lastAddProjectDirectory":if absolute(p)&&js_len(p)<=4096{p}else{""}})
         }
         "localization" => {
-            json!({"uiLocale":pick(&r["uiLocale"],&["system","ar","de","en","es","fr","hi","id","it","ja","ko","pt-BR","ro","ru","ta","tr","vi","zh-Hans","zh-Hant"],"system"),"timeFormat":pick(&r["timeFormat"],&["system","12-hour","24-hour"],"system")})
+            json!({"uiLocale":pick(&r["uiLocale"],include!("../../../../lib/localization/generated/ui_locale_choices.rs"),"system"),"timeFormat":pick(&r["timeFormat"],&["system","12-hour","24-hour"],"system")})
         }
         "power" => json!({"keepAwakeDuringActiveTasks":r["keepAwakeDuringActiveTasks"]==true}),
         "computerUse" => json!({"enabled":r["enabled"]==true}),

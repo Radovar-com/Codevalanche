@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { SETTINGS_CARD_CLASS, SETTINGS_GROUP_CLASS, SETTINGS_GROUP_TITLE_CLASS, SETTINGS_ROW_DESCRIPTION_CLASS, SETTINGS_ROW_LABEL_CLASS } from "@/lib/ui/settings-layout-styles"
 import type { WebRemoteInvitation, WebRemoteOwnerCommand, WebRemoteSnapshot } from "@/lib/desktop/codevalancheDesktopWebRemoteContracts"
-import type { CodevalancheStudioWebRemoteLocaleKey } from "@/lib/localization/codevalancheStudioWebRemoteLocaleKeys"
+import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalancheStudioLocaleKeys"
 import { CodevalancheWebRemoteMatchingCode } from "../../_components/CodevalancheWebRemoteMatchingCode"
 
-export type WebRemoteTranslate = (key: CodevalancheStudioWebRemoteLocaleKey, values?: Readonly<Record<string, string | number>>) => string
+export type WebRemoteTranslate = (key: Extract<CodevalancheStudioLocaleKey, `webRemote.${string}`>, values?: Readonly<Record<string, string | number>>) => string
 export function CodevalancheDesktopWebRemoteView(input: {
   snapshot: WebRemoteSnapshot | null
   busy: boolean

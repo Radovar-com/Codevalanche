@@ -141,7 +141,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_AR: CodevalancheLocaleBundle = {
       two: "تتوزع على مشروعين.",
       few: "تتوزع على ⁦{count}⁩ مشاريع.",
       many: "تتوزع على ⁦{count}⁩ مشروعًا.",
-      other: "تتوزع على ⁦{count}⁩ مشروعًا.",
+      other: "تتوزع على ⁦{count}⁩ مشروع.",
     },
     "archive.confirm.nothingEligible": {
       zero: "لا توجد مدة خمول مطلوبة، لذلك لن تتم أرشفة أي شيء الآن.",

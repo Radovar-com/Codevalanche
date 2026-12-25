@@ -17,7 +17,7 @@ import { codevalancheStudioOwnerCardWaitsForOwner } from "./codevalancheStudioWa
 import { CodevalancheStudioSidebarDecisions } from "./CodevalancheStudioSidebarDecisions"
 import { buildStudioConversationHref, fetchWorkspaceConversationList } from "./codevalancheStudioConversationData"
 import { holdCodevalancheStudioDecisionOrder } from "./codevalancheStudioCoordinatorWorkerDockModel.ts"
-import { useCodevalancheStudioDecisionSends } from "./codevalancheStudioDecisionSends.ts"
+import { foldsCodevalancheStudioDecisionCard, useCodevalancheStudioDecisionSends } from "./codevalancheStudioDecisionSends.ts"
 import { useCodevalancheStudioProjectDecisions } from "./useCodevalancheStudioProjectDecisions.ts"
 import { CODEVALANCHE_COORDINATOR_DECISION_OPEN_EVENT, showCodevalancheCoordinatorDecision, type CoordinatorDecisionOpen } from "./codevalancheStudioCoordinatorDecisionOpen.ts"
 import { followCodevalancheStudioRequestAnchor, offerCodevalancheStudioRequestList, studioRunDecisionRef, studioTaskDecisionRef } from "./codevalancheStudioRequestAnchor.ts"
@@ -128,7 +128,7 @@ function ProjectAnswers({ project, followedRef, rows, renderRow, onOpen }: {
   const sends = useCodevalancheStudioDecisionSends()
   const prefix = `${project.id}|`
   const own = useMemo(() => sends.filter(send => send.key.startsWith(prefix)), [sends, prefix])
-  const hidden = useMemo(() => new Set(own.map(send => send.key.slice(prefix.length))), [own, prefix])
+  const hidden = useMemo(() => new Set(own.filter(foldsCodevalancheStudioDecisionCard).map(send => send.key.slice(prefix.length))), [own, prefix])
   const [named, setNamed] = useState<ReadonlyMap<string, string>>(new Map())
   useEffect(() => {
     const controller = new AbortController()

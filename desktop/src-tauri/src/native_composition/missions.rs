@@ -1197,6 +1197,7 @@ pub fn prepare(ctx: &AgentContext, scope: &RunScope, request: &NativeToolRequest
     let by_missions=request.run_id.starts_with(MISSIONS_RUN)
         || codevalanche_agent_runtime::runtime::restart_resume::is_restart_resume_input(&request.input)
         || engine.store.is_routine_run(&scope.workspace_id,&request.run_id).ok()?;
+    if !by_missions { agent_selection::automatic_replaces_a_restart(engine, &scope.workspace_id, &scope.conversation_id, &request.input); }
     let project = engine
         .on_coordinator_turn(CoordinatorTurn {
             workspace_id: scope.workspace_id.clone(),

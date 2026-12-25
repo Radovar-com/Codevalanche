@@ -109,6 +109,19 @@ fn n10_a3v2_k4_the_lookup_finds_the_run_of_the_same_request_and_no_other() {
     pick("low");
     let new_choice = ports.coordinator_wake_target(&project).unwrap().unwrap();
     assert_eq!(new_choice["reasoningEffort"], "low");
+    // Automatic picked after "Restart with another model": the restart's model is over.
+    let mut restarted = project.clone();
+    restarted.settings.coordinator_target = Some(json!({"selectedModelId":"codex:sol-fixture","modelChoice":codex,"reasoningEffort":"high","pickerAtRestart":ports.coordinator_picker_snapshot(&project).unwrap()}));
+    let chosen = ports.coordinator_wake_target(&restarted).unwrap();
+    assert_eq!(chosen, restarted.settings.coordinator_target, "until the owner picks again");
+    let automatic = json!({"kind":"agent_default","harnessId":"claude-code","connectionId":"fixture-claude","driverId":"anthropic-cli"});
+    codevalanche_conversations::conversations::update(&conversations, &f.workspace, &conversation, &json!({"modelPreference":{"modelChoice":automatic,"reasoningEffort":null}})).unwrap();
+    restarted.settings.coordinator_target = ports.coordinator_wake_target(&restarted).unwrap();
+    let (wake, wake_tool) = payloads(&restarted, &ports.template(&restarted).unwrap(), &start("missions-wake-batch:ws:3:1", "On Automatic.")).unwrap();
+    assert_eq!(wake["engine"]["modelChoice"], automatic);
+    for field in ["selectedModelId", "reasoningEffort"] {
+        assert!(wake["engine"].get(field).is_none() && wake_tool["toolInput"].get(field).is_none(), "{field}");
+    }
     let saved_project = frozen.project_as_saved(&project);
     let next_template = ports.template(&saved_project).unwrap();
     let (next_run, next_tool) = payloads(&saved_project, &next_template, &frozen.run_start()).unwrap();

@@ -14,6 +14,19 @@ fn stale_task(agent: &Agent, read: u64) -> serde_json::Value {
 }
 
 impl Missions {
+    /// The owner writes to the coordinator on Automatic, so no model chosen
+    /// before is the coordinator's any more, a restart's included. Told before
+    /// the turn is recorded: what waits for the coordinator starts after it.
+    pub fn coordinator_on_automatic(&self, workspace_id: &str, conversation_id: &str) -> MissionsResult<()> {
+        let old = |p: &Project| p.coordinator_conversation_id == conversation_id && (p.model_id.is_some() || p.settings.coordinator_target.is_some());
+        if !self.store.project(workspace_id)?.is_some_and(|p| old(&p)) { return Ok(()) }
+        self.store.update_project(workspace_id, |p| {
+            (p.model_id, p.settings.coordinator_target) = (None, None);
+            Ok(())
+        })?;
+        Ok(())
+    }
+
     /// The owner's task actions from the Overview (`POST projects {action:"task"}`).
     pub fn task_action(
         &self,

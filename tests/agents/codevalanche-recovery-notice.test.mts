@@ -115,7 +115,7 @@ test("continuing shows its progress and its outcome on the same line", () => {
   assert.equal(buildCodevalancheSessionRecoveryNotice(dismissed).visible, false)
 })
 
-test("every notice is one localized line in all 17 locales", () => {
+test("every notice is one localized line in all 18 locales", () => {
   const [, cut] = after("interrupted")
   const phases: CodevalancheRecoveryPhase[] = [
     "inspecting", "clean", "interrupted", "still_running", "reviewing", "resuming", "resumed",
@@ -128,7 +128,7 @@ test("every notice is one localized line in all 17 locales", () => {
     if (notice.visible) keys.add(notice.messageKey)
   }
   const bundles = readdirSync(new URL("../../lib/localization/bundles/", import.meta.url)).filter((name) => name.endsWith("Studio.ts"))
-  assert.equal(bundles.length, 17)
+  assert.equal(bundles.length, 18)
   for (const bundle of bundles) {
     const source = readFileSync(new URL(`../../lib/localization/bundles/${bundle}`, import.meta.url), "utf8")
     for (const key of keys) {

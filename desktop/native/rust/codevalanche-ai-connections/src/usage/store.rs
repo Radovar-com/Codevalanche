@@ -262,7 +262,7 @@ fn lock(path: &Path) -> Option<WriteLock> {
         uuid::Uuid::new_v4()
     );
     loop {
-        match codevalanche_fs_journal::atomic::create_new_handle(&path) {
+        match codevalanche_fs_atomic::atomic::create_new_handle(&path) {
             Ok(mut file) => {
                 if file
                     .write_all(token.as_bytes())
@@ -454,6 +454,11 @@ pub(crate) fn write_guarded(
     }
     if current() {
         write_supplements(&path, &keys, provider_id, patch, ctx.now_ms);
+    }
+    if patch["rateLimitWindows"].is_array() {
+        if let Some(told) = ctx.on_plan_reading {
+            told();
+        }
     }
     true
 }

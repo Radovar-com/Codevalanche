@@ -71,6 +71,12 @@ pub(super) fn not_in_use(path: &Path) -> Result<(), (&'static str, String)> {
 /// conversation's copy for good. It is moved aside, never deleted, and a
 /// fresh copy is made on the same branch.
 pub(super) fn set_aside_before_create(root: &Path, destination: Option<&Path>) -> Result<Option<PathBuf>, Value> {
+    let failed = |e: ProjectsError| json!({"ok":false,"reason":e.code,"message":e.message});
+    if let Some(path) = destination {
+        if let Some(receipt) = worktree_source::interrupted(path).map_err(failed)? {
+            return set_aside_interrupted(root, path, &receipt).map_err(failed);
+        }
+    }
     match destination.filter(|p| p.exists() && !p.join(".git").exists() && !registered_worktree(root, p)) {
         Some(path) => set_aside_leftover(path)
             .map(Some)
@@ -79,12 +85,79 @@ pub(super) fn set_aside_before_create(root: &Path, destination: Option<&Path>) -
     }
 }
 
+/// The app closed while Git was making this copy. No agent started in it, but
+/// its half registration refused every later creation. What it holds is moved
+/// aside, then Git's record of it and the branch it had just made are dropped.
+fn set_aside_interrupted(root: &Path, path: &Path, receipt: &Value) -> ProjectsResult<Option<PathBuf>> {
+    let common = root.join(run(root, &["rev-parse", "--git-common-dir"])?.trim()).canonicalize()?;
+    let administration = administration_naming(&common, path)?;
+    // An empty folder holds nothing to keep.
+    let kept = if !path.try_exists()? || std::fs::remove_dir(path).is_ok() {
+        None
+    } else {
+        Some(set_aside_leftover(path).map_err(|(reason, message)| error(reason, &message))?)
+    };
+    let made = &receipt["branch"];
+    let name = made["name"].as_str().filter(|name| named(name));
+    let commit = made["commit"].as_str().filter(|_| name.is_some());
+    forget_records(root, administration, name.unwrap_or_default(), commit, commit.is_some())?;
+    Ok(kept)
+}
+
+/// Git's own record of the checkout at `path`, also when Git stopped before
+/// it wrote the checkout's pointer.
+fn administration_naming(common: &Path, path: &Path) -> ProjectsResult<Option<(PathBuf, String)>> {
+    let records = common.join("worktrees");
+    if !records.try_exists()? { return Ok(None); }
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else { return Ok(None) };
+    // Git writes the resolved path; the copy itself may be gone already.
+    let marker = comparable(&parent.canonicalize()?.join(name).join(".git"));
+    for entry in std::fs::read_dir(records)? {
+        let admin = entry?.path();
+        let Ok(backlink) = std::fs::read_to_string(admin.join("gitdir")) else { continue };
+        if comparable(Path::new(backlink.trim_end_matches(['\r', '\n']))) == marker {
+            let identity = identity(&admin)?;
+            return Ok(Some((admin, identity)));
+        }
+    }
+    Ok(None)
+}
+
 /// Says where the leftover went, on the copy made in its place.
 pub(super) fn note_set_aside(mut made: Value, set_aside: Option<PathBuf>) -> Value {
     if let (Some(kept), Some(result)) = (set_aside, made.as_object_mut()) {
         result.insert("leftoverMovedTo".into(), json!(git_path(&kept)));
     }
     made
+}
+
+/// Whether an ignored entry of `git status` is something a tool makes again:
+/// installed packages, build output, caches. A copy is not kept for these.
+/// Anything else Git ignores (`.env`, local data) exists nowhere else.
+pub(super) fn made_again(entry: &str) -> bool {
+    use codevalanche_index_core::generated_dir::{GENERATED_DIRECTORY_NAMES, ROOT_ONLY_GENERATED_DIRECTORY_NAMES};
+    const FILES: [&str; 6] = [".ds_store", "thumbs.db", "desktop.ini", ".eslintcache", ".stylelintcache", "next-env.d.ts"];
+    let entry = entry.trim_matches('"').to_lowercase();
+    let (folders, file) = entry.rsplit_once('/').unwrap_or(("", &entry));
+    // The app's own folder may hold a conversation, and a repository is work.
+    folders.split('/').any(|name| {
+        ![".creator", ".git"].contains(&name)
+            && (GENERATED_DIRECTORY_NAMES.contains(&name) || ROOT_ONLY_GENERATED_DIRECTORY_NAMES.contains(&name))
+    }) || FILES.contains(&file) || file.ends_with(".pyc") || file.ends_with(".tsbuildinfo")
+}
+
+/// Whether a repository is kept with the copy or checked out in it.
+pub(super) fn holds_repository(path: &Path) -> ProjectsResult<bool> {
+    let own = super::run(path, &["rev-parse", "--absolute-git-dir"])?;
+    if std::fs::symlink_metadata(Path::new(own.trim_end_matches(['\r', '\n'])).join("modules")).is_ok() {
+        return Ok(true);
+    }
+    let links = super::execute_index_request(path, &super::output::INDEX, None, false, None, std::time::Duration::from_secs(30), super::Keep::Links)?;
+    Ok(String::from_utf8_lossy(&links).split('\0').any(|entry| {
+        entry.split_once('\t').is_some_and(|(head, name)| {
+            head.starts_with("160000 ") && std::fs::symlink_metadata(path.join(name).join(".git")).is_ok()
+        })
+    }))
 }
 
 /// Git dropped the registration but could not delete every file: say so,
@@ -519,7 +592,7 @@ pub(super) fn reserve_and_add(
     std::fs::create_dir(path)?;
     let owned = identity(path)?;
     if source.is_some() {
-        worktree_source::reserve(path)?;
+        worktree_source::reserve(path, initial.as_deref().filter(|_| absent).map(|commit| (branch, commit)))?;
     }
     let args = if create {
         vec!["worktree", "add", "--quiet", "-b", branch, &target, start]
@@ -527,7 +600,7 @@ pub(super) fn reserve_and_add(
         vec!["worktree", "add", "--quiet", &target, branch]
     };
     let _ = exclude_state(root);
-    let outcome = if native_checkout { native_worktree_add(root, &args) }
+    let outcome = if native_checkout { native_worktree_add(root, path, &args) }
         else { run_with_timeout(root, &args, Duration::from_secs(60)) };
     match outcome {
         Ok(_) => {
@@ -537,15 +610,29 @@ pub(super) fn reserve_and_add(
                     .and_then(|_| source.apply(path))
                     .and_then(|_| worktree_source::finish(path, &source.provenance))
                 {
+                    let _ = worktree_source::preserve(path);
                     return Ok(json!({"ok":false,"reason":"worktree_preserved","worktreePath":target,"message":error.message}));
                 }
                 result["worktreeSource"] = source.provenance.clone();
+            } else if native_checkout && worktree_source::interrupted(path)?.is_some() {
+                // Made again on the branch a cut creation left. Its open receipt
+                // would have the next start take this copy for the cut one.
+                let commit = run(path, &["rev-parse", "HEAD"])?.trim().to_owned();
+                let provenance = json!({
+                    "mode": "commit", "repository": git_path(root), "branch": branch, "commit": commit,
+                    "hasLocalChanges": false, "copiedPaths": 0, "index": "commit",
+                });
+                worktree_source::finish(path, &provenance)?;
+                result["worktreeSource"] = provenance;
             }
             Ok(result)
         }
         Err(e) if native_checkout => {
             // A smudge/hook may already have produced valuable work. Keep all
             // files, Git metadata and the branch, including after an unknown exit.
+            if source.is_some() || matches!(worktree_source::interrupted(path), Ok(Some(_))) {
+                let _ = worktree_source::preserve(path);
+            }
             Ok(json!({"ok":false,"reason":"worktree_preserved","worktreePath":target,"message":e.message}))
         }
         Err(e) => {

@@ -516,6 +516,34 @@ fn two_windows_that_opened_the_same_revision_cannot_replace_each_others_text_or_
     assert_eq!(write(cleared["draftRevision"].clone(), "B reviewed and kept", 5).unwrap()["composerDrafts"]["chat"]["body"], "B reviewed and kept");
 }
 
+/// A page that closes abruptly sends its last words while an earlier save of its own is still on
+/// the way, and is not there to answer a refusal. Those words name no revision: the time of the
+/// edit orders them, whichever arrives first, and an older text never replaces a newer one.
+#[test]
+fn the_last_words_of_a_closing_page_survive_its_own_earlier_save() {
+    for (id, last_first, last) in [("in-order", false, "last words"), ("overtaken", true, "last words"), ("sent", false, ""), ("sent-overtaken", true, "")] {
+        let (_temp, ctx) = context();
+        let project = project(&ctx, id);
+        let patch = |body: Value| studio::handle(&ctx, &project, "PATCH", "studio-ui-state", &BTreeMap::new(), &body);
+        let base = save(&ctx, &project, "chat", "seen by the page", 1)["draftRevision"].clone();
+        let earlier = json!({"conversationId":"chat","expectedDraftRevision":base,"composerDraft":{"body":"earlier save","updatedAt":"2026-11-28T00:00:02.000Z"}});
+        let closing = json!({"conversationId":"chat","composerDraft":{"body":last,"updatedAt":"2026-11-28T00:00:03.000Z"}});
+        if last_first {
+            patch(closing).unwrap();
+            // Late behind words it is refused; late behind a clear it is dropped.
+            assert_eq!(patch(earlier).err().map(|e| e.status), Some(409));
+        } else {
+            patch(earlier).unwrap();
+            patch(closing).unwrap();
+        }
+        assert_eq!(drafts(&ctx, &project)["chat"]["body"].as_str().unwrap_or(""), last, "{id}");
+        // Words this page left behind before another window wrote do not win.
+        save(&ctx, &project, "chat", "newer, from another window", 9);
+        save(&ctx, &project, "chat", "older, from the closing page", 8);
+        assert_eq!(drafts(&ctx, &project)["chat"]["body"], "newer, from another window");
+    }
+}
+
 #[test]
 fn clearing_a_conversation_that_holds_no_draft_is_never_a_conflict() {
     // Maintainer, 1.1.78: every quit after a Send asked "open in another window" with Saved: None and

@@ -18,6 +18,7 @@ function issueKey(code: unknown, issue: unknown): CodevalancheStudioArtifactsLoc
     case "invalid_publication":
       switch (issue) {
         case "board_fields": return "studio.artifacts.boardFieldsIssue"
+        case "board_too_large": return "studio.artifacts.boardTooLarge"
         case "board_frame": return "studio.artifacts.boardFrameIssue"
         case "board_page": return "studio.artifacts.boardPageIssue"
         case "board_batch": return "studio.artifacts.boardBatchLimit"

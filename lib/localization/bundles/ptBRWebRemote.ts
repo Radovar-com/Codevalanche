@@ -52,7 +52,7 @@ export const CODEVALANCHE_WEB_REMOTE_MESSAGES_PT_BR = {
   "webRemote.accessEnded": "O acesso do navegador terminou. Faça o pareamento novamente e aprove a nova solicitação no seu PC.",
   "webRemote.unavailable": "O controle remoto pela web está indisponível. Tente novamente mais tarde.",
   "webRemote.rateLimited": "Muitas solicitações. Aguarde um minuto antes de tentar novamente.",
-  "webRemote.signInFailed": "Não foi possível concluir a entrada. Verifique sua conta e tente novamente.",
+  "webRemote.signInFailed": "Não foi possível concluir o login. Verifique sua conta e tente novamente.",
   "webRemote.sendUnknown": "O PC não confirmou esta mensagem. Verifique a conversa antes de enviá-la novamente.",
   "webRemote.working": "Trabalhando…",
   "webRemote.theme": "Aparência",

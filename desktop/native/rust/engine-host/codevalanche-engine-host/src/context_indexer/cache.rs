@@ -3,7 +3,7 @@ use super::{
     indexed_file_document, io_error, is_reparse_point, normalize_path, read_snapshot_state,
     ContextIndexError, ContextIndexSnapshot, INDEX_SCHEMA_VERSION,
 };
-use codevalanche_fs_journal::atomic;
+use codevalanche_fs_atomic::atomic;
 use serde_json::json;
 use std::fs;
 use std::path::Path;
@@ -43,9 +43,9 @@ pub(super) fn persist_bounded(
     let Some(bytes) = encode_snapshot(snapshot, budget)? else {
         return Ok(());
     };
-    let limits = codevalanche_fs_journal::FsLimits {
+    let limits = codevalanche_fs_atomic::FsLimits {
         max_file_bytes: budget,
-        ..codevalanche_fs_journal::FsLimits::DEFAULT
+        ..codevalanche_fs_atomic::FsLimits::DEFAULT
     };
     let failed = |e| io_error(std::io::Error::other(e));
     let mut stage = atomic::AtomicWrite::begin_under(

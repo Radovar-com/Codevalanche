@@ -110,9 +110,9 @@ jobs:
       - name: Install pinned Rust toolchain
         shell: pwsh
         run: |
-          rustup toolchain install 1.97.1 --profile minimal
+          rustup toolchain install 1.100.1 --profile minimal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          rustup default 1.97.1
+          rustup default 1.100.1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Install the pinned Playwright Chromium
@@ -176,9 +176,9 @@ jobs:
       - name: Install pinned Rust toolchain
         shell: pwsh
         run: |
-          rustup toolchain install 1.97.1 --profile minimal
+          rustup toolchain install 1.100.1 --profile minimal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          rustup default 1.97.1
+          rustup default 1.100.1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build and test every Rust workspace

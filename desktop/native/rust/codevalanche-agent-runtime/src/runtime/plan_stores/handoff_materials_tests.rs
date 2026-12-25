@@ -243,3 +243,39 @@ fn material_history_uses_the_final_outcome_and_all_matching_evidence_in_the_same
     events.push(replacement);
     assert_eq!(run(events, true)["records"], json!([]));
 }
+
+/// The same events, sent on "Automatic": the choice and the bound scope name no model.
+fn on_automatic(event: Value) -> Value {
+    let mut event = event;
+    if event["kind"] == "run.started" {
+        event["payload"]["engine"]["modelChoice"] = json!({"kind":"agent_default","driverId":"d","connectionId":"cn","harnessId":"claude"});
+    }
+    if let Some(mut signed) = event["payload"]["content"].as_str().and_then(|c| serde_json::from_str::<Value>(c).ok()) {
+        let mut snapshot = signed["checkpoint"]["snapshot"].take();
+        snapshot["scope"]["modelId"] = Value::Null;
+        snapshot.as_object_mut().unwrap().remove("digest");
+        snapshot["digest"] = json!(sha(codevalanche_projects::fs::json_stringify(&snapshot, false)));
+        signed["checkpoint"]["snapshot"] = snapshot;
+        event["payload"]["content"] = json!(signed.to_string());
+    }
+    event
+}
+#[test]
+fn a_file_delivered_on_automatic_is_a_record_and_belongs_to_no_named_model() {
+    let events = || vec![start(), request(), checkpoint("prepared"), evidence("native-ack"), checkpoint("delivered"), outcome("tool.resolved")];
+    let automatic = run(events().into_iter().map(on_automatic).collect(), true);
+    assert_eq!(automatic["records"].as_array().unwrap().len(), 1, "{automatic}");
+    assert!(reasons(&automatic).is_empty(), "{automatic}");
+    // The files of a run on a named model are not the ones of "Automatic", nor the reverse.
+    for mixed in [0, 2] {
+        let mut events = events();
+        for (at, event) in events.iter_mut().enumerate() {
+            if (at == 0) == (mixed == 0) {
+                *event = on_automatic(event.take());
+            }
+        }
+        let refused = run(events, true);
+        assert!(refused["records"].as_array().unwrap().is_empty(), "{refused}");
+        assert!(reasons(&refused).contains(&"attachment_manifest_proof_invalid"), "{refused}");
+    }
+}

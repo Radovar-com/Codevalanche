@@ -34,6 +34,9 @@ fn main() {
             .cloned()
     };
     let mode = option("--fixture-mode").unwrap_or_else(|| "success".into());
+    if args.iter().any(|a| a == "--acp") {
+        return acp(&mode);
+    }
     let mut prompt = String::new();
     io::stdin().read_to_string(&mut prompt).unwrap();
     if let Some(path) = std::env::var_os("FN3_FIXTURE_LOG") {
@@ -139,6 +142,50 @@ fn main() {
     if mode == "nonzero" {
         std::process::exit(53)
     }
+}
+
+/// The CLI's ACP mode as 0.68 speaks it: it takes the MCP servers with the
+/// session, asks before a write and stays open after the answer.
+fn acp(mode: &str) {
+    let mut log = String::new();
+    let mut prompt = Value::Null;
+    for line in io::stdin().lines() {
+        let line = line.unwrap();
+        log.push_str(&line);
+        log.push('\n');
+        if let Some(path) = std::env::var_os("FN3_FIXTURE_LOG") {
+            scratch_write(path, &log).unwrap();
+        }
+        let frame: Value = serde_json::from_str(&line).unwrap();
+        let update = |update: Value| emit(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s","update":update}}));
+        let text = |text: &str| json!({"type":"content","content":{"type":"text","text":text}});
+        match frame["method"].as_str() {
+            Some("initialize") => emit(json!({"jsonrpc":"2.0","id":frame["id"],"result":{"protocolVersion":1}})),
+            Some("session/load") if mode == "session-gone" => emit(json!({"jsonrpc":"2.0","id":frame["id"],"error":{"code":-32603,"message":"Internal error","data":{"details":"Invalid session identifier"}}})),
+            Some("session/load") => {
+                update(json!({"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"an earlier answer"}}));
+                emit(json!({"jsonrpc":"2.0","id":frame["id"],"result":{}}));
+            }
+            Some("session/new") => emit(json!({"jsonrpc":"2.0","id":frame["id"],"result":{"sessionId":"11111111-1111-4111-8111-111111111111"}})),
+            Some("session/prompt") => {
+                prompt = frame["id"].clone();
+                if mode == "stop-before-result" {
+                    continue;
+                }
+                update(json!({"sessionUpdate":"tool_call","toolCallId":"write_file__1","title":"c.txt","kind":"edit","status":"pending"}));
+                emit(json!({"jsonrpc":"2.0","id":"ask","method":"session/request_permission","params":{"sessionId":"s","options":[{"optionId":"once","kind":"allow_once"},{"optionId":"cancel","kind":"reject_once"}]}}));
+            }
+            _ if frame["id"] == "ask" => {
+                assert_eq!(frame["result"]["outcome"]["optionId"], "cancel");
+                update(json!({"sessionUpdate":"tool_call_update","toolCallId":"write_file__1","status":"failed","content":[text("canceled")]}));
+                update(json!({"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"oracle answer"}}));
+                emit(json!({"jsonrpc":"2.0","id":prompt,"result":{"stopReason":"end_turn","usage":{"inputTokens":2,"outputTokens":1,"totalTokens":3}}}));
+            }
+            _ => {}
+        }
+    }
+    // Its MCP servers keep it open after its input ends.
+    std::thread::sleep(Duration::from_secs(120));
 }
 
 /// Probe output goes through the canonical scratch doors (P12).

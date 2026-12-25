@@ -65,6 +65,30 @@ fn every_task_action_does_what_its_name_says() {
     assert_eq!(missing.code, "projects_task_not_found");
 }
 
+/// "Accepted" is said of the contents the owner accepted, so each is kept as it was then.
+#[test]
+fn accepted_work_keeps_what_its_files_were() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("site");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("report.md"), "one").unwrap();
+    let (missions, fake) = setup(&dir);
+    fake.w().folder = Some(folder.display().to_string());
+    let id = start_one(&missions);
+    let run = missions.store.agent(&id).unwrap().unwrap().run_id.unwrap();
+    fake.w().written.insert(run, vec!["report.md".into()]);
+    finish_current(&missions, &fake, &id);
+    let task = |missions: &Missions| {
+        let (project, agents) = (missions.store.project(WS).unwrap().unwrap(), missions.store.agents(WS).unwrap());
+        crate::views::overview(&project, &agents, false)["tasks"][0].clone()
+    };
+    assert!(task(&missions).get("acceptedFiles").is_none());
+    missions.task_action(WS, &id, None, "accept_as_is", None).unwrap();
+    std::fs::write(folder.join("report.md"), "two").unwrap();
+    let hash = crate::verify::sha256_file(&{ let one = dir.path().join("one"); std::fs::write(&one, "one").unwrap(); one });
+    assert_eq!(task(&missions)["acceptedFiles"], serde_json::json!([{"path": "report.md", "sha256": hash}]));
+}
+
 /// Plan .28 §5: "Reopen" or "Verify again" sent twice for the same view (the
 /// first reply was lost) leaves one message for the agent, not two.
 #[test]

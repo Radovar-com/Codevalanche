@@ -53,7 +53,15 @@ pub(super) fn profile_row(context: &fn2::Context, provider: Provider, connection
         let named = fn2::configured::identity::configured_profiles(&env, harness).into_iter().find(|p| p.configured_connection_id == connection_id)?;
         return rows.into_iter().find(|row| row["profileId"] == named.profile_id.as_str());
     }
-    rows.into_iter().find(|row| row["connectionId"] == connection_id)
+    let row = rows.into_iter().find(|row| row["connectionId"] == connection_id)?;
+    // Resolve the default account before a same-account profile changes the
+    // environment that RunGuard will see. Explicit profiles keep their guard.
+    if provider == Provider::Claude
+        && fn2::configured::guard::default_connection_id(context, provider).as_deref() == Some(connection_id)
+    {
+        return None;
+    }
+    Some(row)
 }
 
 /// Selects the exact named account when FN-2 holds a saved profile for
@@ -77,6 +85,13 @@ pub(super) fn bind_profile_home(
         environment.insert("CLAUDE_CONFIG_DIR".into(), home.into());
     }
     Ok(true)
+}
+
+/// The one full read of a run's Codex home at admission: a CLI already held may
+/// take the turn without another start, so no home is admitted by its path alone.
+pub(super) fn admit_codex_home(context: &fn2::Context, environment: &BTreeMap<String, String>) -> AgentResult<()> {
+    let home = codex_home::env_home(environment).ok_or_else(|| refusal("native_codex_home_unavailable"))?;
+    codex_home::validate_run_home(&context.user_data, Path::new(home)).map_err(refusal)
 }
 
 /// Reads a Codex home's subscription identity the way the run will
@@ -115,7 +130,9 @@ pub(super) fn bind_codex_home(
         Some(current) => current.source.subject.as_deref() == Some(account),
         None => profiles::connection_id("codex", account) == connection_id,
     };
-    let home = codex_home::write_home_for_account(context, &source, matches_account).map_err(refusal)?;
+    let home = codex_home::run_home_for_account(context, &source, matches_account).map_err(refusal)?;
+    // The two reads that make up most of "acquire.account_bound", told apart in the start trace.
+    crate::runtime::turn_start_trace::current_step("acquire.codex_home_checked");
     if prepare.is_some_and(|prepare| !prepare(&home).as_deref().is_some_and(matches_account)) {
         return Err(refusal(codex_home::SIGN_IN_REQUIRED));
     }
@@ -132,6 +149,7 @@ pub(super) fn bind_codex_home(
 mod tests {
     use super::*;
     use crate::runtime::plan_stores::codex_threads;
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
     struct NoTransport;
     impl fn2::HttpTransport for NoTransport {
         fn execute(&self, _: fn2::HttpRequest) -> Result<fn2::HttpResponse, fn2::TransportError> {
@@ -151,6 +169,91 @@ mod tests {
         }
     }
     #[test]
+    fn named_claude_identity_remains_scoped() {
+        use std::fs;
+        let temp = tempfile::tempdir().unwrap();
+        let base = app_folder(temp.path());
+        let primary = base.join(".claude");
+        let managed = base.join("named");
+        let first = r#"{"oauthAccount":{"emailAddress":"first@example.test"}}"#;
+        let second = r#"{"oauthAccount":{"emailAddress":"another@example.test"}}"#;
+        for home in [&primary, &managed] {
+            fs::create_dir(home).unwrap();
+            fs::write(home.join(".credentials.json"), b"fixture").unwrap();
+            fs::write(home.join(".claude.json"), first).unwrap();
+        }
+        let terminal = base.join(".claude.json");
+        fs::write(&terminal, first).unwrap();
+        let observe = |home: &Path| {
+            let env = BTreeMap::from([
+                ("HOME".into(), base.display().to_string()),
+                ("CLAUDE_CONFIG_DIR".into(), home.display().to_string()),
+            ]);
+            AccountBinding::observe(Provider::Claude, home.into(), &env)
+        };
+        let active = observe(&primary);
+        let named = observe(&managed);
+        fs::write(primary.join(".credentials.json"), b"same account renewal").unwrap();
+        assert_eq!(active.change(), None);
+        fs::write(&terminal, second).unwrap();
+        fs::write(primary.join(".credentials.json"), b"replacement fixture").unwrap();
+        assert_eq!(named.change(), None);
+        assert!(observe(&managed).login.is_some());
+        assert_eq!(active.change(), Some(AccountChange::AccountUnreadable));
+        assert!(observe(&primary).login.is_none());
+        fs::write(primary.join(".claude.json"), second).unwrap();
+        assert_eq!(active.change(), Some(AccountChange::AccountChanged));
+        assert!(observe(&primary).login.is_some());
+    }
+
+    #[test]
+    fn configured_codex_offer_follows_the_saved_accounts_own_catalog() {
+        use fn2::configured::identity;
+        use std::sync::Arc;
+        let temp = tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").unwrap()).unwrap();
+        let root = app_folder(temp.path());
+        let path = root.to_str().unwrap();
+        let env = identity::Env::new(Some(path));
+        let profile = "acct_01234567";
+        std::fs::create_dir_all(root.join("codex-account-profiles").join(profile)).unwrap();
+        let configured = identity::ensure_account(&env, "codex", profile).unwrap();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../tests/fixtures/fn3-agent-runtime/codex-home-node.json"
+        )).unwrap();
+        let file = root.join("codex-account-profiles").join(profile).join("auth.json");
+        std::fs::write(&file, fixture["auth"]["ready-a"].as_str().unwrap()).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+        }
+        let ctx = fn2::Context::new(root.clone(), BTreeMap::from([
+            ("HOME".into(), path.into()), ("USERPROFILE".into(), path.into()),
+            ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), path.into())
+        ]), 1_800_000_000_000, Arc::new(NoTransport), Arc::new(NoCustody)).unwrap();
+        let first = profiles::connection_id("codex", "acct-b");
+        let saved = profiles::connection_id("codex", "acct-a");
+        let catalog = fn2::json::json!({
+            "codexModelDiscovery":{"state":"live"},
+            "connections":[{"connectionId":first,"driverId":"codex"},{"connectionId":saved,"driverId":"codex","profileId":profile}],
+            "models":[
+                {"modelChoice":{"connectionId":first,"driverId":"codex","modelId":"primary","harnessId":"codex"},
+                 "connections":[{"connectionId":first,"catalogState":"fresh"}]},
+                {"modelChoice":{"connectionId":saved,"driverId":"codex","modelId":"extra","harnessId":"codex"},
+                 "connections":[{"connectionId":saved,"catalogState":"fresh"}]}
+            ]
+        });
+        let mut choice = crate::ports::ModelChoice {
+            connection_id: configured.clone(), driver_id: "codex".into(), model_id: "extra".into(), harness_id: "codex".into(),
+        };
+        let offered = |choice: &crate::ports::ModelChoice| crate::fn2_adapter::managed::offered(&ctx, &catalog, choice);
+        assert_eq!(offered(&choice).unwrap().1["connectionId"], configured);
+        choice.model_id = "primary".into();
+        let error = offered(&choice).expect_err("the saved account never offered the primary model");
+        assert_eq!(error.code, "model_choice_not_offered");
+    }
+
+    #[test]
     fn codex_write_home_fixture_child() {
         let Some(home) = std::env::var_os("SOL14_FIXTURE_HOME") else { return };
         let home = std::path::PathBuf::from(home);
@@ -166,6 +269,69 @@ mod tests {
             assert_eq!(std::env::var_os("CODEX_HOME").as_deref(), Some(home.as_os_str()));
             std::fs::write(home.join("fixture-thread"), b"fixture wrote a thread").unwrap();
         }
+    }
+
+    #[test]
+    fn default_claude_keeps_its_home_with_a_detached_twin() {
+        use fn2::configured::guard::RunGuard;
+        use fn2::native_custody::private_acl::secure_private_path;
+        use serde_json::json;
+        use std::{fs, sync::Arc};
+
+        let temp = tempfile::tempdir().unwrap();
+        let base = app_folder(temp.path());
+        let app = base.join("data");
+        let primary = base.join(".claude");
+        let profiles_dir = app.join("claude-account-profiles");
+        let twin = profiles_dir.join("acct_0000000b");
+        let store = app.join("managed-connection-configuration");
+        for dir in [&app, &primary, &profiles_dir, &twin, &store] {
+            fs::create_dir(dir).unwrap();
+            secure_private_path(dir, true).unwrap();
+        }
+        let write = |path: std::path::PathBuf, value: serde_json::Value| {
+            fs::write(&path, format!("{value}\n")).unwrap();
+            secure_private_path(&path, false).unwrap();
+        };
+        let email = "shared@example.test";
+        for home in [&primary, &twin] {
+            write(home.join(".claude.json"), json!({"oauthAccount":{"emailAddress":email}}));
+            write(home.join(".credentials.json"), json!({"synthetic":true}));
+        }
+        let named = "cvconn_00000001-0000-4000-8000-000000000002";
+        write(twin.join("codevalanche-connection.json"), json!({
+            "schemaVersion":1, "harnessId":"claude-code", "profileId":"acct_0000000b",
+            "configuredConnectionId":named
+        }));
+        let store_id = "11111111-1111-4111-8111-111111111111";
+        write(app.join("managed-connection-configuration.anchor.json"),
+            json!({"schemaVersion":1, "storeId":store_id}));
+        write(store.join("state.json"), json!({
+            "schemaVersion":1, "storeId":store_id, "requests":[],
+            "entries":[{"connectionId":named,"sourceKey":"profile:claude-code:acct_0000000b",
+                "revision":2,"label":null,"enabledForNewRuns":false,"detached":true}]
+        }));
+        let env = BTreeMap::from([
+            ("HOME".into(), base.display().to_string()),
+            ("CLAUDE_CONFIG_DIR".into(), primary.display().to_string()),
+            ("CODEVALANCHE_CLAUDE_CLI_PATH".into(), base.join("absent").display().to_string()),
+            ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), app.display().to_string()),
+        ]);
+        let ctx = fn2::Context::new(app, env, 0, Arc::new(NoTransport), Arc::new(NoCustody)).unwrap();
+        let id = profiles::connection_id("anthropic-cli", email);
+        let allowed = |scoped: &fn2::Context, key: &str| {
+            RunGuard::capture(scoped, "anthropic-cli", Some(key)).can_dispatch_new_prompt()
+        };
+        let mut explicit = ctx.clone();
+        assert!(bind_profile_home(&ctx, Provider::Claude, named, &mut explicit.env).unwrap());
+        assert_eq!(Provider::Claude.home(&explicit), Some(twin));
+        assert!(!allowed(&explicit, named));
+        assert!(allowed(&ctx, &id));
+        let mut selected = ctx.clone();
+        bind_profile_home(&ctx, Provider::Claude, &id, &mut selected.env).unwrap();
+        assert!(allowed(&selected, &id));
+        assert_eq!(Provider::Claude.home(&selected), Some(primary));
+        assert!(profile_row(&ctx, Provider::Claude, &id).is_none());
     }
 
     #[test]
@@ -314,7 +480,7 @@ mod tests {
     fn codex_write_home_preserves_legacy_reference_and_ignores_shared_history_choice() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../tests/fixtures/fn3-agent-runtime/codex-home-node.json")).unwrap();
         let temp = tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").expect("FN3_TEST_ROOT is required")).unwrap();
-        let root = std::fs::canonicalize(temp.path()).unwrap();
+        let root = app_folder(temp.path());
         let (home, user_data) = (root.join("home"), root.join("user-data"));
         let (own, shared) = (user_data.join("providers").join("codex-subscription"), home.join(".codex"));
         let write_auth = |home: &Path, kind: &str| {
@@ -414,10 +580,13 @@ pub(super) struct AccountBinding {
     pub login: Option<String>,
     pub bound: Bound,
     named: bool,
+    default_claude: bool,
     codex_home_identity: Option<(u64, u64)>,
     /// The metadata the last identity was read at, and that identity: the
     /// account is read again only when one of its files changed.
     seen: std::sync::Mutex<Option<(String, String)>>,
+    /// The app's own removals and sign-outs at the last look (`withdrawn`).
+    withdrawals: std::sync::atomic::AtomicU64,
 }
 /// How many times an identity that cannot be read is read again, and how far apart.
 const UNREADABLE_RETRIES: u32 = 3;
@@ -432,10 +601,17 @@ fn codex_home_identity(home: &Path) -> Option<(u64, u64)> {
 
 impl AccountBinding {
     pub(super) fn observe(provider: Provider, home: std::path::PathBuf, environment: &BTreeMap<String, String>) -> Self {
+        // Counted before the account is read: what is removed after this is seen.
+        let withdrawals = profiles::withdrawals().into();
         let named = environment.get("CLAUDE_CONFIG_DIR").is_some_and(|dir| !fn2::trim_ecma(dir).is_empty());
         let login = fingerprint(provider, &home);
         let codex_home_identity = (provider == Provider::Codex).then(|| codex_home_identity(&home)).flatten();
-        let binding = Self { provider, home, login: login.clone(), bound: Bound::Login(login), named, codex_home_identity, seen: std::sync::Mutex::new(None) };
+        let default_claude = provider == Provider::Claude
+            && fn2::accounts::identity::default_claude_home(&home, environment);
+        let binding = Self {
+            provider, home, login: login.clone(), bound: Bound::Login(login), named, default_claude,
+            codex_home_identity, seen: std::sync::Mutex::new(None), withdrawals,
+        };
         // RV1 F4: a file caught mid-write at the start is read again before
         // the binding falls back to the login file (which a refresh rewrites).
         let mut identity = binding.identity();
@@ -446,11 +622,17 @@ impl AccountBinding {
             std::thread::sleep(UNREADABLE_RETRY_GAP);
             identity = binding.identity();
         }
+        if binding.conflicting_accounts() {
+            return Self { login: None, bound: Bound::Login(None), ..binding };
+        }
         let bound = match identity {
             Identity::Account(account) => Bound::Account(account),
             _ => Bound::Login(fingerprint(provider, &binding.home)),
         };
         Self { bound, ..binding }
+    }
+    fn conflicting_accounts(&self) -> bool {
+        self.default_claude && fn2::accounts::identity::conflicting_claude_accounts(&self.home)
     }
     /// The metadata of every file the identity is read from.
     fn files(&self) -> String {
@@ -472,6 +654,7 @@ impl AccountBinding {
             }
         }
         let identity = match self.provider {
+            Provider::Claude if self.conflicting_accounts() => Identity::Unreadable,
             Provider::Claude => fn2::accounts::identity::claude_identity(&self.home, self.named),
             Provider::Codex => fn2::accounts::identity::codex_identity(&self.home),
         };
@@ -481,6 +664,22 @@ impl AccountBinding {
             _ => None,
         };
         identity
+    }
+    /// [`Self::change`], asked only when the app itself removed an account or
+    /// signed one out since the last look: in memory, for every wake. What
+    /// happens outside the app is left to the checks on disk.
+    pub(super) fn withdrawn(&self) -> Option<AccountChange> {
+        let now = profiles::withdrawals();
+        if self.withdrawals.load(std::sync::atomic::Ordering::Acquire) == now {
+            return None;
+        }
+        // The turn and the owner of its run both look: a withdrawal counts as
+        // seen only once the account was read and still holds.
+        let change = self.change();
+        if change.is_none() {
+            self.withdrawals.store(now, std::sync::atomic::Ordering::Release);
+        }
+        change
     }
     /// `None` while the run's login still holds.
     /// A login or a state file caught mid-write (empty, gone for an instant,
@@ -496,6 +695,7 @@ impl AccountBinding {
                 std::thread::sleep(UNREADABLE_RETRY_GAP);
             }
             last = match &self.bound {
+                Bound::Login(_) if self.conflicting_accounts() => AccountChange::AccountUnreadable,
                 Bound::Login(observed) => match fingerprint(self.provider, &self.home) {
                     current if current == *observed => return None,
                     None => AccountChange::CredentialsMissing,

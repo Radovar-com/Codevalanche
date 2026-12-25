@@ -454,7 +454,9 @@ export function CodevalancheDesktopImportSection(props: { canManage: boolean }) 
                 </span>
               </Button>
               {historyOpen ? (
-                historyRows.length === 0 ? (
+                status === null ? (
+                  <ErrorState message={settingsT("settings.import.codevalancheCouldNotReadTheImportStatus")} retryLabel={settingsT("common.retry")} onRetry={() => setRetryKey(key => key + 1)} />
+                ) : historyRows.length === 0 ? (
                   <EmptyState message={settingsT("settings.import.noImportsYet")} actionLabel={settingsT("common.refresh")} onAction={() => setRetryKey(key => key + 1)} />
                 ) : (
                   <div className="border-t border-[var(--cv-border-subtle)]">

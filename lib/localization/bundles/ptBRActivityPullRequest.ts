@@ -2,13 +2,14 @@ import type { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../c
 
 export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_PT_BR = {
   "studio.git.privatePageStaged": "Dados privados de páginas estão preparados para o commit. Retire-os da área de preparação no seu cliente Git e tente novamente.",
+  "studio.git.sshCommandRefused": "Este projeto define seu próprio comando SSH, que o Codevalanche não executa. Use seu cliente Git para este repositório remoto.",
   "studio.git.activityPr.reviewRequested": "Revisão solicitada",
   "studio.git.activityPr.nextCheck": "Próxima verificação",
   "studio.git.activityPr.mergeBlocked": "A mesclagem está bloqueada",
   "studio.git.activityPr.accessRefused": "O GitHub recusou a solicitação. Verifique o acesso ou tente novamente mais tarde.",
   "studio.git.activityPr.rateLimited": "O GitHub está limitando as solicitações. Tente novamente mais tarde.",
   "studio.git.convPr.commitAndPr": "Commit e PR",
-  "studio.git.convPr.confirmTitle": "Arquivos para confirmar e publicar ({count}):",
+  "studio.git.convPr.confirmTitle": "Arquivos para commit e publicação ({count}):",
   "studio.git.convPr.confirmAction": "Confirmar Commit e PR",
   "studio.git.convPr.confirmDraft": "Será aberto como PR rascunho",
   "studio.git.convPr.changedFiles": "{count} arquivos alterados",

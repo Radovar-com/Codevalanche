@@ -18,6 +18,12 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+#[path = "missions_teamwork.rs"]
+mod teamwork;
+pub(crate) use teamwork::usage_view;
+mod missions_forge;
+use missions_forge::forge_summaries;
+
 pub const FLAG: &str = engine::FLAG;
 const METHODS: &[(&str, &str)] = &[("GET", "workspace.read"), ("POST", "workspace.edit")];
 const BODY_LIMIT: usize = 1024 * 1024;
@@ -107,13 +113,18 @@ fn mode_unavailable() -> ExtensionResponse {
 }
 
 /// The project of `workspace`, reading the old engine's project in first
-/// when the boot migration has not reached it yet.
-fn project_or_migrated(missions: &codevalanche_missions::Missions, ctx: &codevalanche_projects::ProjectsContext, workspace: &str) -> Option<Project> {
-    if let Some(project) = missions.store.project(workspace).ok().flatten() {
-        return Some(project);
+/// when the boot migration has not reached it yet. A store that cannot be read
+/// is an error, never "no project": the screen keeps what it had.
+fn project_or_migrated(missions: &codevalanche_missions::Missions, ctx: &codevalanche_projects::ProjectsContext, workspace: &str) -> Result<Option<Project>, MissionsError> {
+    if let Some(project) = missions.store.project(workspace)? {
+        return Ok(Some(project));
     }
     engine::migrate_once(&ctx.tenant_id, &ctx.owner_id, workspace);
-    missions.store.project(workspace).ok().flatten()
+    missions.store.project(workspace)
+}
+
+fn invalid() -> ExtensionResponse {
+    answer(400, json!({"ok": false, "error": "projects_command_invalid"}))
 }
 
 fn failure(error: &MissionsError) -> ExtensionResponse {
@@ -180,7 +191,10 @@ impl MissionsIngress {
                 Err(error) => failure(&error),
             });
         }
-        let project = project_or_migrated(&missions, ctx, workspace);
+        let project = match project_or_migrated(&missions, ctx, workspace) {
+            Ok(project) => project,
+            Err(error) => return Ok(failure(&error)),
+        };
         if matches!(view, Some("memory" | "memory_file")) {
             let read = memory_read(ctx, workspace, project.as_ref(), q);
             return Ok(match read {
@@ -197,8 +211,10 @@ impl MissionsIngress {
             };
             let discovery = match &project {
                 Some(p) if &p.coordinator_conversation_id == conversation => {
-                    let agents = missions.store.agents(workspace).unwrap_or_default();
-                    views::discovery(p, &agents)
+                    match missions.store.agents(workspace) {
+                        Ok(agents) => views::discovery(p, &agents),
+                        Err(error) => return Ok(failure(&error)),
+                    }
                 }
                 _ => Value::Null,
             };
@@ -211,12 +227,19 @@ impl MissionsIngress {
             }
             return Ok(ok(json!({"state": empty_state(), "availability": {}, "presentation": {}})));
         };
-        let agents = missions.store.agents(workspace).unwrap_or_default();
+        let agents = match missions.store.agents(workspace) {
+            Ok(agents) => agents,
+            Err(error) => return Ok(failure(&error)),
+        };
         let working = engine::ports().is_some_and(|p| p.coordinator_working(&project));
         let body = match view {
             Some("overview") => {
                 let started = missions.started_by_run(workspace).unwrap_or_default();
+                // N33: one that works on the owner's message in its own chat is shown working.
+                let agents = missions.agents_shown(agents);
                 let mut view = views::overview_with_starts(&project, &agents, working, &started);
+                name_requests(&agents, &|agent| engine::ports().and_then(|p| p.request_cards(&project, agent)).and_then(|cards| cards.into_iter().next()), &mut view);
+                teamwork::complete(&missions, &project, q, &mut view);
                 missions.mark_shared_files(workspace, &mut view);
                 // n10 F4: "possible hidden instruction in <file>" on the agent's card; a signal only.
                 missions.mark_injection_signals(workspace, &mut view);
@@ -226,6 +249,7 @@ impl MissionsIngress {
                 }
                 // n10-I1: after whom a task runs, and why a queued one waits.
                 missions.mark_dependencies(workspace, &mut view);
+                missions.mark_launched(&agents, &mut view);
                 // n10 E1 (E1.4): each working agent's step in flight, read from its run.
                 missions.mark_steps(&agents, &mut view);
                 // COR-K: each correction names the one message it corrects (older ones get theirs here).
@@ -238,18 +262,17 @@ impl MissionsIngress {
                 view["ownerDecisions"] = missions.owner_decisions_json(workspace);
                 // B5 + completion 3: the result next to the conclusion, per attempt, with proof pinned to versions.
                 view["missionResult"] = missions.mission_result_json(workspace).unwrap_or(Value::Null);
-                // §5b.7: what changed since this window's last visit (when the screen names its window).
-                if let Some(window) = q.get("visitWindowId").filter(|w| !w.is_empty() && w.len() <= 256) {
-                    view["visit"] = missions.visit_changes(workspace, &project.coordinator_conversation_id, window).unwrap_or(Value::Null);
-                }
                 view["storeNotice"] = engine::migration_hold().unwrap_or(Value::Null);
                 // n10 I3 (RV5): an unreadable proposal shows no cards, never a failed Overview.
                 view["routineProposals"] = json!(missions.routine_proposals_view(workspace));
                 json!({"view": view})
             }
             Some("library") => json!({"view": views::library(&agents)}),
+            Some(name @ ("start" | "turns")) => match teamwork::read(&missions, workspace, name, q.get("assignmentId").map(String::as_str)) {
+                Ok(view) => json!({"view": view}),
+                Err(error) => return Ok(failure(&error)),
+            },
             Some("usage") => {
-                let records = missions.store.usage(workspace).unwrap_or_default();
                 // The project's own conversations get a row by their title, archived ones too.
                 let titles: Vec<(String, String)> = codevalanche_conversations::conversations::list(&conversations(ctx), workspace, "include")
                     .unwrap_or_default()
@@ -257,7 +280,10 @@ impl MissionsIngress {
                     .filter_map(|row| Some((row["id"].as_str()?.to_owned(), row["title"].as_str().unwrap_or_default().to_owned())))
                     .collect();
                 // n10-I2: which turns run now, and the owner's budget with the plan windows.
-                json!({"view": usage_view(&missions, &project, &agents, &records, &titles)})
+                match usage_view(&missions, &project, &agents, &teamwork::usage_scope(q), &titles) {
+                    Ok(view) => json!({"view": view}),
+                    Err(error) => return Ok(failure(&error)),
+                }
             }
             Some("links") => {
                 let Some(conversation) = q.get("conversationId").filter(|c| !c.is_empty() && c.len() <= 256) else {
@@ -284,14 +310,13 @@ impl MissionsIngress {
     ) -> Result<ExtensionResponse, &'static str> {
         let Some(missions) = engine::engine() else { return Ok(unavailable()) };
         let action = body["action"].as_str().unwrap_or("");
-        let invalid = || answer(400, json!({"ok": false, "error": "projects_command_invalid"}));
         if matches!(action, "run_project_command" | "stop_project_command") {
             return Ok(match missions.manual_check(workspace, &ctx.tenant_id, &ctx.owner_id, body) {
                 Ok(last) => ok(json!({"last": last})),
                 Err(error) => failure(&error),
             });
         }
-        if matches!(action, "instructions" | "memory_file" | "memory_delete") {
+        if matches!(action, "instructions" | "memory_file" | "memory_delete" | "memory_seen") {
             let project = missions.store.project(workspace).ok().flatten();
             return Ok(match memory_write(ctx, workspace, project.as_ref(), body) {
                 Ok(Some(view)) => ok(json!({"view": view})),
@@ -329,18 +354,25 @@ impl MissionsIngress {
             if conversation != engine::coordinator_conversation(workspace) {
                 return Ok(failure(&MissionsError::conflict("projects_configure_conversation_required", "Only the coordinator conversation becomes a project.")));
             }
-            if project_or_migrated(&missions, ctx, workspace).is_none() {
-                if let Err(error) = missions.open_coordinator(workspace, &ctx.tenant_id, &ctx.owner_id, conversation) {
-                    return Ok(failure(&error));
-                }
+            let opened = project_or_migrated(&missions, ctx, workspace).and_then(|project| match project {
+                Some(_) => Ok(()),
+                None => missions.open_coordinator(workspace, &ctx.tenant_id, &ctx.owner_id, conversation).map(|_| ()),
+            });
+            if let Err(error) = opened {
+                return Ok(failure(&error));
             }
             return Ok(match missions.store.project(workspace).ok().flatten().ok_or_else(|| MissionsError::not_found("projects_mode_unavailable", "")).and_then(|p| state_body(&p)) {
                 Ok(state) => ok(json!({"state": state})),
                 Err(error) => failure(&error),
             });
         }
-        if project_or_migrated(&missions, ctx, workspace).is_none() {
-            return Ok(mode_unavailable());
+        match project_or_migrated(&missions, ctx, workspace) {
+            Ok(Some(_)) => {}
+            Ok(None) => return Ok(mode_unavailable()),
+            Err(error) => return Ok(failure(&error)),
+        }
+        if let Some(answered) = teamwork::act(&missions, workspace, action, body) {
+            return Ok(answered);
         }
         let outcome = match action {
             "answer_routine_proposal" => {
@@ -354,6 +386,13 @@ impl MissionsIngress {
                 let (Some(agent), Some(task), Some(revision)) = (body["assignmentId"].as_str(), body["taskAction"].as_str(), number("expectedTaskRevision")) else {
                     return Ok(invalid());
                 };
+                // F10: the last check's own command again; it goes on by itself.
+                if task == "repeat_check" {
+                    return Ok(match missions.repeat_check(workspace, agent) {
+                        Ok(_) => ok(json!({"started": true})),
+                        Err(error) => failure(&error),
+                    });
+                }
                 // B4: the screen's requestId is the intent's key (one effect per click).
                 let applied = missions.task_action_intent(workspace, agent, Some(revision), task, body["note"].as_str(),
                     body["requestId"].as_str().filter(|id| !id.is_empty() && id.len() <= 128));
@@ -417,14 +456,6 @@ impl MissionsIngress {
                     .answer_owner_question(workspace, request_id, answer, note)
                     .and_then(|_| missions.store.project(workspace)?.ok_or_else(|| MissionsError::not_found("projects_mode_unavailable", "")))
             }
-            // §5b.7: the owner leaves the conversation in this window: the visit marker, before "read" moves.
-            "visit_mark" => {
-                let (Some(conversation), Some(window)) = (body["conversationId"].as_str(), body["windowId"].as_str()) else { return Ok(invalid()) };
-                return Ok(match missions.visit_mark(workspace, conversation, window) {
-                    Ok(visit) => ok(json!({"visit": visit})),
-                    Err(error) => failure(&error),
-                });
-            }
             // B3: the owner's answer on a worker's request, on its own decision.
             "decision_outcome" => {
                 let (Some(id), Some(outcome)) = (
@@ -438,6 +469,12 @@ impl MissionsIngress {
                 });
             }
             "archive" => missions.archive(workspace),
+            // F04: the whole project's pause; `leave` names the agents that stay stopped on Resume.
+            "pause_project" => missions.pause_project(workspace),
+            "resume_project" => {
+                let Some(leave) = teamwork::left_stopped(body) else { return Ok(invalid()) };
+                missions.resume_project(workspace, &leave)
+            }
             // The owner's Reopen on a finished mission (the bar above the
             // coordinator's composer). Writing a message reopens it too.
             "reopen_mission" => missions.reopen_mission(workspace),
@@ -507,12 +544,12 @@ impl MissionsIngress {
         };
         let missions = engine::engine().ok_or_else(unavailable)?;
         let forbidden = || answer(403, json!({"ok": false}));
-        let project = project_or_migrated(&missions, ctx, workspace).ok_or_else(forbidden)?;
+        let project = project_or_migrated(&missions, ctx, workspace).map_err(|error| failure(&error))?.ok_or_else(forbidden)?;
         if conversation != &project.coordinator_conversation_id {
             return Err(forbidden());
         }
-        let agents = missions.store.agents(workspace).unwrap_or_default();
-        let posts = missions.store.posts(workspace).unwrap_or_default();
+        let agents = missions.store.agents(workspace).map_err(|error| failure(&error))?;
+        let posts = missions.store.posts(workspace).map_err(|error| failure(&error))?;
         let message = |agent: &codevalanche_missions::Agent| {
             posts
                 .iter()
@@ -521,8 +558,8 @@ impl MissionsIngress {
                     && (kind == "agentWaiting" || kind == "agentNeedsYou"))
                 .map(|(_, _, _, _, message, _)| message.clone())
         };
-        let requests = |agent: &codevalanche_missions::Agent| engine::ports().and_then(|p| p.request_card(&project, agent));
-        Ok(views::attention(&project, &agents, &message, &requests))
+        let requests = |agent: &codevalanche_missions::Agent| engine::ports().and_then(|p| p.attention_rows(&project, agent));
+        Ok(views::attention_from_rows(&project, &agents, &message, &requests))
     }
 }
 
@@ -606,6 +643,8 @@ pub(crate) fn memory_read(
         .map_err(|e| read_failed(e.message))?;
     let snapshot = serde_json::to_value(&snapshot).map_err(read_failed)?;
     let mut view = memory::view(&base, snapshot["projectInstructions"].as_str().unwrap_or(""), snapshot["revision"].as_u64().unwrap_or(0))?;
+    // F08: what was found again after the folder moved, and what is missing.
+    view["seen"] = memory::seen::look_again(&ctx.profile_dir, workspace, &root, &base);
     // n10 F3 (d): where the memory is, for the screen's note and its prompts.
     view["location"] = json!({"inRepo": in_repo, "folder": memory::label(&base, &root)});
     // Sol 24 Nov 2026, item 6: what the agents' own Claude Code loaded by
@@ -615,8 +654,8 @@ pub(crate) fn memory_read(
     Ok(view)
 }
 
-/// `instructions`, `memory_file` and `memory_delete`. `Ok(None)` is a
-/// malformed command (400).
+/// `instructions`, `memory_file`, `memory_delete` and `memory_seen` (the owner
+/// read what is missing and goes on). `Ok(None)` is a malformed command (400).
 pub(crate) fn memory_write(
     ctx: &codevalanche_projects::ProjectsContext,
     workspace: &str,
@@ -627,6 +666,7 @@ pub(crate) fn memory_write(
     let keys: &[&str] = match action {
         "instructions" => &["action", "conversationId", "text", "expectedRevision"],
         "memory_file" => &["action", "conversationId", "name", "content", "expectedVersion"],
+        "memory_seen" => &["action", "conversationId", "version"],
         _ => &["action", "conversationId", "name", "expectedVersion"],
     };
     let Some(object) = body.as_object().filter(|b| b.keys().all(|k| keys.contains(&k.as_str()))) else { return Ok(None) };
@@ -655,12 +695,20 @@ pub(crate) fn memory_write(
             .map_err(failed)?;
         return Ok(Some(serde_json::to_value(&snapshot).map_err(read_failed)?));
     }
+    if action == "memory_seen" {
+        let Some(version) = body["version"].as_str() else { return Ok(None) };
+        let (_, root) = workspace_folder(ctx, workspace)?;
+        let (base, _) = memory_place(ctx, workspace, &root);
+        return Ok(Some(memory::seen::accept(&ctx.profile_dir, workspace, &root, &base, version)));
+    }
     let (Some(name), Some(expected)) = (body["name"].as_str(), body["expectedVersion"].as_str()) else { return Ok(None) };
     if name.is_empty() || name.chars().count() > 128 || expected.chars().count() > 64 {
         return Ok(None);
     }
     let (manifest, root) = workspace_folder(ctx, workspace)?;
     let (base, in_repo) = memory_place(ctx, workspace, &root);
+    // A folder that moved is compared as it came, before this change.
+    memory::seen::look_again(&ctx.profile_dir, workspace, &root, &base);
     if action == "memory_file" {
         let Some(content) = body["content"].as_str().filter(|c| c.encode_utf16().count() <= memory::FILE_BYTES as usize) else { return Ok(None) };
         let (path, expected) = memory::check_save(&base, name, content, expected)?;
@@ -671,6 +719,7 @@ pub(crate) fn memory_write(
         } else {
             app_data_memory_change(&base, name, Some(content), &expected)?;
         }
+        memory::seen::look_again(&ctx.profile_dir, workspace, &root, &base);
         return Ok(Some(memory::read(&base, name)?.unwrap_or(Value::Null)));
     }
     let (path, expected) = memory::check_delete(name, expected)?;
@@ -680,6 +729,7 @@ pub(crate) fn memory_write(
     } else {
         app_data_memory_change(&base, name, None, &expected)?;
     }
+    memory::seen::forget(&ctx.profile_dir, workspace, &root, &base, name);
     Ok(Some(Value::Null))
 }
 
@@ -717,47 +767,6 @@ fn resources_read(session: &AdmittedSession, workspace: &str, project: Option<&P
 
 // ------------------------------------------------------------------- links
 
-/// The pull requests the workspace's forge knows: one list, then up to four
-/// direct reads for the ones it did not have. Any failure leaves the chips
-/// with their numbers and links only.
-fn forge_summaries(ctx: &codevalanche_projects::ProjectsContext, session: &AdmittedSession, workspace: &str, mentions: &[codevalanche_missions::links::Mention]) -> Vec<Value> {
-    let identity = codevalanche_workspace_web::ingress::AdmittedIdentity {
-        tenant_id: session.tenant_id.clone(),
-        user_id: session.user_id.clone(),
-        provider: session.provider.clone(),
-        source: session.source.name().into(),
-        jti: session.jti.clone(),
-        issued_at_ms: session.issued_at_ms,
-        expires_at_ms: session.expires_at_ms,
-    };
-    let Ok((services, mut resolved)) = codevalanche_workspace_web::ingress::resolve_mounted(&ctx.profile_dir, &identity) else { return vec![] };
-    resolved.context.projects.authorization = Some(resolved.host.workspace_authorization());
-    let encoded = percent_encoding::utf8_percent_encode(workspace, percent_encoding::NON_ALPHANUMERIC).to_string();
-    let read = |suffix: &str, number: Option<u64>| -> Option<Value> {
-        let target = format!("http://creator.invalid/api/codevalanche/workspaces/{encoded}/pull-requests{suffix}");
-        let request = codevalanche_workspace_web_core::Request::new("GET", &target, BTreeMap::new(), vec![]).ok()?;
-        let params = codevalanche_workspace_web_core::Params { workspace_id: Some(workspace.to_owned()), number: number.map(|n| n.to_string()) };
-        let response = services.github.handle(&resolved.context, &request, &params);
-        (response.status == 200).then_some(response.body)
-    };
-    let mut summaries: Vec<Value> = read("?state=all&limit=100", None)
-        .and_then(|body| body["pullRequests"].as_array().cloned())
-        .unwrap_or_default();
-    let known = |summaries: &[Value], m: &codevalanche_missions::links::Mention| {
-        summaries.iter().any(|s| {
-            s["number"].as_u64() == Some(m.number)
-                && s["url"].as_str().and_then(codevalanche_missions::links::repository_of).is_some_and(|r| r == m.repository.to_lowercase())
-        })
-    };
-    let missing: Vec<u64> = mentions.iter().filter(|m| !known(&summaries, m)).map(|m| m.number).take(codevalanche_missions::links::DIRECT_READS).collect();
-    for number in missing {
-        if let Some(summary) = read(&format!("/{number}"), Some(number)).map(|body| body["pullRequest"].clone()).filter(Value::is_object) {
-            summaries.push(summary);
-        }
-    }
-    summaries
-}
-
 /// `view=links`: a conversation of the project (the coordinator's or an
 /// agent's) gets its chips; any other conversation has none.
 fn links(
@@ -785,24 +794,6 @@ fn links(
 }
 
 /// n10 A3 0005: `GET projects/owner-cards`.
-/// n10-I2: the usage screen: the totals with which turns run now, the
-/// owner's budget and the plan windows (`planPercent`).
-pub(crate) fn usage_view(
-    missions: &codevalanche_missions::Missions,
-    project: &Project,
-    agents: &[codevalanche_missions::model::Agent],
-    records: &[codevalanche_missions::model::UsageRecord],
-    titles: &[(String, String)],
-) -> Value {
-    let running = missions.running_conversations(project, agents);
-    let mut view = codevalanche_missions::usage::view_running(project, agents, records, titles, &running);
-    if let Ok(budget) = missions.budget_view(&project.workspace_id) {
-        view["budget"] = budget["budget"].clone();
-        view["planPercent"] = budget["planPercent"].clone();
-    }
-    view
-}
-
 /// n10-I2.3: the owner's budget (`budget: null` removes it). It only shows
 /// and announces: nothing is paused, refused or stopped.
 pub(crate) fn set_budget_answer(missions: &codevalanche_missions::Missions, workspace: &str, body: &Value) -> ExtensionResponse {
@@ -816,8 +807,8 @@ pub(crate) fn set_budget_answer(missions: &codevalanche_missions::Missions, work
 }
 
 pub(crate) fn owner_cards_answer(missions: &codevalanche_missions::Missions, workspace: &str) -> ExtensionResponse {
-    match missions.store.open_owner_cards(workspace) {
-        Ok(cards) => ok(json!({"cards": cards.iter().map(|c| c.as_json()).collect::<Vec<_>>()})),
+    match missions.open_owner_cards_json(workspace) {
+        Ok(cards) => ok(json!({"cards": cards})),
         Err(error) => failure(&error),
     }
 }
@@ -967,6 +958,18 @@ impl ExtensionStream for AttentionStream {
                 return StreamFrame::Pending;
             }
             std::thread::sleep(Duration::from_millis(1_000).min(deadline.saturating_duration_since(Instant::now())));
+        }
+    }
+}
+
+/// The request each waiting agent stopped at, as in the coordinator's chat: its alert says whether the agent asks
+/// or needs approval, and opens that request.
+fn name_requests(agents: &[codevalanche_missions::Agent], request: &dyn Fn(&codevalanche_missions::Agent) -> Option<(u64, Value)>, view: &mut Value) {
+    let Some(tasks) = view["tasks"].as_array_mut() else { return };
+    for agent in agents.iter().filter(|agent| agent.waits_for_owner()) {
+        let Some(card) = request(agent) else { continue };
+        if let Some(task) = tasks.iter_mut().find(|task| task["assignmentId"] == agent.agent_id.as_str()) {
+            task["attentionItems"] = json!([views::attention_item(agent, Some(&card))]);
         }
     }
 }

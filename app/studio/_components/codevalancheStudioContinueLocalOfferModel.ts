@@ -22,6 +22,7 @@
 
 import { classifyCodevalancheModelSelection } from "../../../lib/ai/codevalancheProviderContracts.ts"
 import { isCodevalancheCloudProviderOutage } from "../../../lib/agent/codevalancheCloudProviderOutage.ts"
+import { isCodevalancheUsageLimitFailureCode } from "../../../lib/agent/codevalancheUsageLimitFailureCodes.ts"
 import { codevalancheRouteFetch } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { isCodevalancheDesktopLocalAiProvider } from "../../../lib/desktop/codevalancheDesktopProviderCatalog.ts"
 import type { CodevalancheChatModelOption } from "./codevalancheStudioModelPickerCatalog.ts"
@@ -57,7 +58,7 @@ function isCloudModelId(modelId: string): boolean {
 export function isCodevalancheContinueLocalFailure(failure: Pick<CodevalancheContinueLocalFailure, "failedModelId" | "failedReason" | "message">): boolean {
   const selection = classifyCodevalancheModelSelection(failure.failedModelId)
   const quota = selection.kind === "qualified" && ["codex", "anthropic-cli"].includes(selection.driverId)
-    && (failure.failedReason === "subscription_quota_exhausted" || failure.failedReason === "claude_cli_provider_rate_limited")
+    && isCodevalancheUsageLimitFailureCode(failure.failedReason)
   return isCloudModelId(failure.failedModelId)
     && (quota || isCodevalancheCloudProviderOutage({ failedReason: failure.failedReason, message: failure.message }))
 }

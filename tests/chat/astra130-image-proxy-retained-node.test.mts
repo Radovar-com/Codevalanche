@@ -1,24 +1,13 @@
+// The retained image group (Astra 130): with either back end selected, one
+// cache and the full 8 MiB image limit. The hash pins its first version read
+// from audit/ went with the Node route layer; what stays is the behaviour.
 import assert from "node:assert/strict"
-import { execFileSync, spawnSync } from "node:child_process"
-import { createHash } from "node:crypto"
-import { readFileSync } from "node:fs"
 import test from "node:test"
 import {
   CODEVALANCHE_EXTERNAL_IMAGE_PROXY_MAX_BYTES,
   createCodevalancheExternalImageProxy,
 } from "../../lib/desktop/codevalancheDesktopExternalImageProxy.ts"
 
-const base = "85555d4523852401c9be79dd2462b67ef07b1ab8"
-const root = new URL("../../", import.meta.url)
-const files = [
-  "lib/desktop/codevalancheDesktopExternalImageProxy.ts",
-  "app/api/codevalanche-desktop/image-proxy/route.ts",
-  "app/studio/_components/codevalancheStudioAssistantMarkdownImage.ts",
-]
-
-// SHA-256 of these exact files at `base`, recorded with the measurement. They hold
-// even in a clone that never fetched `base` (it is not on origin).
-const pinned = JSON.parse(readFileSync(new URL("audit/ASTRA-130/image-proxy-performance.json", root), "utf8")).sources as Record<string, string>
 for (const backend of ["node", "rust"]) {
   test(`retained image group: ${backend} selection preserves the one cache and full 8 MiB image limit`, async () => {
     const previous = process.env.CODEVALANCHE_DESKTOP_API_BACKEND

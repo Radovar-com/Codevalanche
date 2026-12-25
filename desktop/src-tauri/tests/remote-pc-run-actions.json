@@ -1,0 +1,104 @@
+{
+  "actions": [
+    {
+      "operation": "runs.approve",
+      "path": "remotePcs.answerApproval",
+      "command": "remote_pcs_answer_approval",
+      "valid": [
+        {"decision":"allowOnce","approvalId":"approval_2"},
+        {"decision":"allowAlways"},
+        {"decision":"deny"}
+      ],
+      "invalid": [
+        {"decision":"allow-once"},
+        {"decision":"allow-always"},
+        {"decision":"allowSession"},
+        {"decision":"unknown"},
+        {"decision":true},
+        {"approvalId":""},
+        {"approvalId":"approval 1"},
+        {"scope":"test"},
+        {"requestId":"q_1"}
+      ]
+    },
+    {
+      "operation": "runs.question",
+      "path": "remotePcs.answerQuestion",
+      "command": "remote_pcs_answer_question",
+      "valid": [
+        {"answers":{"q":{"freeText":"Example"}}},
+        {"answers":{"q":{"selectedOptionIds":["one","two"],"freeText":"Other"}}},
+        {"answers":{"q":{"selectedOptionIds":[]},"q2":{"freeText":""}}}
+      ],
+      "invalid": [
+        {"requestId":""},
+        {"requestId":"question 1"},
+        {"approvalId":"ap_1"},
+        {"answers":[]},
+        {"answers":{}},
+        {"answers":{"q":{}}},
+        {"answers":{"q":null}},
+        {"answers":{"q":{"selectedOptionIds":"one"}}},
+        {"answers":{"q":{"selectedOptionIds":[1]}}},
+        {"answers":{"q":{"freeText":null}}},
+        {"answers":{"q":{"freeText":"Example","extra":false}}}
+      ]
+    },
+    {
+      "operation": "runs.cancel",
+      "path": "remotePcs.stop",
+      "command": "remote_pcs_stop",
+      "valid": [{"runId":"run-2_3"}],
+      "invalid": [{"decision":"deny"},{"answers":{}},{"requestId":"q_1"}]
+    }
+  ],
+  "projection": {
+    "path":"remotePcs.followRun",
+    "command":"remote_pcs_follow_run",
+    "valid":[{"runId":"run_2"}],
+    "invalid":[{"approvalId":"ap_1"},{"decision":"deny"},{"answers":{}}]
+  },
+  "invalidTargets": [
+    {"pcId":"0123456789ABCDEf"},
+    {"pcId":"0123456789abcde"},
+    {"pcId":"0123456789abcdef0"},
+    {"runId":""},
+    {"runId":"a/b"},
+    {"runId":true},
+    {"commandId":"cmd_1234"}
+  ],
+  "validResults": [
+    {"ok":true,"commandId":"cmd_1234","replayed":false},
+    {"ok":false,"error":"unauthorized_sender"},
+    {"ok":false,"error":"feature_disabled"},
+    {"ok":false,"error":"host_authority_unavailable"},
+    {"ok":false,"error":"pc_unknown"},
+    {"ok":false,"error":"pc_not_connected"},
+    {"ok":false,"error":"pc_store_failed"},
+    {"ok":false,"error":"pc_command_invalid"},
+    {"ok":false,"error":"pc_command_unsent","commandId":"cmd_1234"},
+    {"ok":false,"error":"pc_command_refused","commandId":"cmd_1234"},
+    {"ok":false,"error":"pc_conversation_unknown"},
+    {"ok":false,"error":"pc_run_unknown"}
+  ],
+  "invalidResults": [
+    {"ok":false,"error":"pc_command_refused"},
+    {"ok":true,"commandId":"cmd_1234","replayed":1},
+    {"ok":true,"commandId":"cmd_123","replayed":false},
+    {"ok":true,"commandId":"cmd_1234","replayed":false,"runId":null},
+    {"ok":false,"error":"pc_run_unknown","commandId":"cmd_1234"},
+    {"ok":false,"error":"pc_read_failed"},
+    {"ok":false,"error":"future_error"},
+    {"ok":true,"error":"pc_command_unsent","commandId":"cmd_1234"}
+  ],
+  "invalidPendingFlags": [
+    {"ok":"false","error":"pc_command_unsent","commandId":"cmd_1234"},
+    {"ok":0,"error":"pc_command_refused","commandId":"cmd_1234"},
+    {"ok":null,"error":"pc_command_refused","commandId":"cmd_1234"}
+  ],
+  "followEnds": [
+    {"ok":true,"runId":"run_1","answer":"","approval":null,"question":null,"ended":"finished"},
+    {"ok":true,"runId":"run_1","answer":"","approval":null,"question":null,"ended":"failed"},
+    {"ok":true,"runId":"run_1","answer":"","approval":null,"question":null,"ended":"cancelled"}
+  ]
+}

@@ -48,6 +48,22 @@ export function normalizeStoredComposerDraftAttachment(value: unknown, workspace
   }
 }
 
+/**
+ * The uploaded files a person took out of a draft's upload batch.
+ *
+ * The server keeps them and counts them against the batch's 12 places until an
+ * upload names them as removed. That list used to live in the window only, so a
+ * reopened draft with no file in it was refused a new one (23 Dec 2026).
+ */
+export type StudioChatRemovedAttachments = { batchId: string; ids: string[] }
+
+export function readStoredRemovedAttachments(value: unknown): { removedAttachments?: StudioChatRemovedAttachments } {
+  if (!value || typeof value !== "object" || !("batchId" in value) || !("ids" in value)) return {}
+  const { batchId, ids } = value
+  return typeof batchId === "string" && batchId && Array.isArray(ids) && ids.length > 0 && ids.every((id) => typeof id === "string" && id)
+    ? { removedAttachments: { batchId, ids: [...ids] } } : {}
+}
+
 export function serializeStoredAttachment(attachment: StudioChatPendingAttachment) {
   return {
     ...attachment,

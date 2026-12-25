@@ -15,8 +15,25 @@ struct Shell {
     pgid: libc::pid_t,
     session: libc::pid_t,
     master: File,
+    /// The job the last Ctrl+C went to, while it still holds the terminal and
+    /// no line was sent since. The forced stop is for this job and no other.
+    interrupted: Option<libc::pid_t>,
 }
 impl Shell {
+    /// Ctrl+C. Only a delivered one names the job a forced stop may follow.
+    fn interrupt(&mut self) -> bool {
+        let foreground = self.foreground();
+        let delivered = self.signal_group(foreground, libc::SIGINT);
+        self.interrupted = (delivered && foreground != self.pgid).then_some(foreground);
+        delivered
+    }
+    /// The shell takes the terminal back between two commands, so a job seen
+    /// without it has ended, whichever command holds the terminal next.
+    fn forget_ended_job(&mut self) {
+        if self.interrupted.is_some_and(|job| self.foreground() != job) {
+            self.interrupted = None;
+        }
+    }
     fn foreground(&self) -> libc::pid_t {
         // SAFETY: master is our live PTY master; tcgetpgrp returns a scalar.
         unsafe { libc::tcgetpgrp(self.master.as_raw_fd()) }
@@ -257,8 +274,15 @@ fn spawn(
             if libc::setpgid(0, 0) < 0 || libc::tcsetpgrp(0, libc::getpid()) < 0 {
                 return Err(io::Error::last_os_error());
             }
-            libc::signal(libc::SIGTTOU, libc::SIG_DFL);
-            libc::signal(libc::SIGHUP, libc::SIG_DFL);
+            // Ignored and blocked signals survive exec. An app started in the
+            // background by a script (`codevalanche &`, nohup) ignores Ctrl+C,
+            // and so would every command of its terminals.
+            for signal in 1..32 {
+                libc::signal(signal, libc::SIG_DFL);
+            }
+            let mut none = std::mem::zeroed();
+            libc::sigemptyset(&mut none);
+            libc::sigprocmask(libc::SIG_SETMASK, &none, std::ptr::null_mut());
             Ok(())
         });
     }
@@ -269,6 +293,7 @@ fn spawn(
         pgid,
         session,
         master,
+        interrupted: None,
     };
     let fd = shell.master.as_raw_fd();
     let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
@@ -284,6 +309,9 @@ fn control(shell: &mut Shell, message: ClientMessage, out: &mut impl Write) -> i
             id, data_base64, ..
         } => {
             let result = base64::decode(&data_base64).is_some_and(|bytes| {
+                if codevalanche_pty_protocol::sends_a_line(&bytes) {
+                    shell.interrupted = None;
+                }
                 let deadline = Instant::now() + Duration::from_millis(500);
                 let mut remaining = bytes.as_slice();
                 while !remaining.is_empty() {
@@ -320,14 +348,23 @@ fn control(shell: &mut Shell, message: ClientMessage, out: &mut impl Write) -> i
             )
         }
         ClientMessage::Interrupt { id, .. } => {
-            let foreground = shell.foreground();
-            (id, shell.signal_group(foreground, libc::SIGINT))
+            (id, shell.interrupt())
         }
         ClientMessage::Terminate { id, session_id } => {
             let foreground = shell.foreground();
-            // The interactive shell itself remains alive. With no distinct
-            // foreground job, reporting zero is the truthful no-op.
-            if foreground == shell.pgid {
+            // Another command than the interrupted one, or none (the shell
+            // itself): it gets its own Ctrl+C, and zero says nothing was killed.
+            if shell.interrupted != Some(foreground) {
+                if !shell.interrupt() {
+                    return emit(
+                        out,
+                        HostMessage::Error {
+                            code: ErrorCode::WriteFailed,
+                            id: Some(id),
+                            session_id: None,
+                        },
+                    );
+                }
                 return emit(
                     out,
                     HostMessage::Terminated {
@@ -427,6 +464,7 @@ pub(super) fn run() -> io::Result<()> {
     let mut sequence = 0;
     let mut done = false;
     loop {
+        shell.forget_ended_job();
         match received.try_recv() {
             Ok(Some(message)) => control(&mut shell, message, &mut out)?,
             Ok(None) | Err(mpsc::TryRecvError::Disconnected) => break,

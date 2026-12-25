@@ -2,6 +2,7 @@ use super::*;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant};
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 
 #[derive(Default)]
 struct Fixture {
@@ -257,7 +258,7 @@ fn a_model_the_saved_key_lists_starts_a_run_without_an_app_release() {
         assert_eq!(authority.publish_bytes(step["body"].to_string().replace("$INC", INCARNATION).as_bytes()).status, 200);
     }
     let root = tempfile::tempdir().unwrap();
-    let home = root.path().canonicalize().unwrap();
+    let home = app_folder(root.path());
     let mut env = std::collections::BTreeMap::from([("PATH".to_owned(), String::new()), ("CODEVALANCHE_DESKTOP_CURRENT_VERSION".to_owned(), "1.1.89".to_owned())]);
     for name in ["HOME", "USERPROFILE", "CODEX_HOME", "CLAUDE_CONFIG_DIR"] {
         env.insert(name.into(), home.display().to_string());
@@ -306,4 +307,59 @@ fn a_model_the_saved_key_lists_starts_a_run_without_an_app_release() {
     }
     // A known model costs no copy of the catalog.
     assert!(Arc::ptr_eq(&known, &owner.admit_listed_model(known.clone(), "anthropic", "claude-opus-5-5")));
+}
+
+/// A new computer: the CLI's default login does not exist (`models` is empty) and
+/// Claude was connected inside the app, in the app's own profile.
+#[test]
+fn a_model_picked_on_an_account_connected_in_the_app_runs_without_a_default_cli_login() {
+    const ID: &str = "cvconn_00000002-0000-4000-8000-000000000002";
+    let root = tempfile::tempdir().unwrap();
+    let home = app_folder(root.path());
+    let profile = home.join("claude-account-profiles/acct_00000002");
+    std::fs::create_dir_all(&profile).unwrap();
+    let write = |name: &str, value: Value| std::fs::write(profile.join(name), value.to_string()).unwrap();
+    write("codevalanche-connection.json", json!({"schemaVersion":1,"harnessId":"claude-code","profileId":"acct_00000002","configuredConnectionId":ID}));
+    write(".claude.json", json!({"oauthAccount":{"emailAddress":"person@example.invalid"}}));
+    write(".credentials.json", json!({"claudeAiOauth":{"accessToken":"a","refreshToken":"r","expiresAt":4_000_000_000_000_i64,"scopes":["user:inference"]}}));
+    let settings = |enabled: bool| {
+        let path = home.join("settings.json");
+        std::fs::write(&path, json!({"schemaVersion":"1.0.0","defaultModelId":null,"defaultProviderId":null,"providers":[{"providerId":"anthropic-cli","enabled":enabled,"activation":if enabled {"enabled"} else {"disabled"}}]}).to_string()).unwrap();
+        path.display().to_string()
+    };
+    let mut env = std::collections::BTreeMap::from([
+        ("PATH".to_owned(), String::new()),
+        ("CODEVALANCHE_DESKTOP_SETTINGS_PATH".to_owned(), settings(true)),
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".to_owned(), home.display().to_string()),
+    ]);
+    for name in ["HOME", "USERPROFILE", "CODEX_HOME", "CLAUDE_CONFIG_DIR"] {
+        env.insert(name.into(), home.join("empty").display().to_string());
+    }
+    let context = fn2::Context::new(home.clone(), env, 1_800_000_000_000, Arc::new(Released), Arc::new(Fixture::default())).unwrap();
+    let metadata = |executable: bool| fn2::json_compat::from_host(&json!({
+        "models":[],
+        "catalogModels":[{"id":"claude:claude-opus-5-6","label":"Opus 5.6","provider":"anthropic-cli","providerStatus":"degraded","isStaticPlaceholder":false,
+            "harnessAvailability":[{"harnessId":"claude-code","executable":executable}]}],
+        "connections":[{"connectionId":"default","driverId":"anthropic-cli","accountRef":null,"status":{"kind":"needs-auth"}}]
+    }));
+    let pick = |connection: &str, model: &str| ModelChoice {
+        connection_id: connection.into(), driver_id: "anthropic-cli".into(), model_id: model.into(), harness_id: "claude-code".into(),
+    };
+    let offered = |executable: bool, choice: &ModelChoice| managed::offered(&context, &metadata(executable), choice);
+
+    let (model, connection) = offered(true, &pick(ID, "claude-opus-5-6")).map_err(|error| error.code).unwrap();
+    assert_eq!(model["modelChoice"], json!({"connectionId":ID,"driverId":"anthropic-cli","modelId":"claude-opus-5-6","harnessId":"claude-code"}));
+    assert_eq!(connection["connectionId"], ID);
+    // The permission list of the same account finds it too.
+    assert!(managed::saved_profile(&context, "anthropic-cli", ID).is_some());
+    assert!(managed::saved_profile(&context, "codex", ID).is_none());
+    // A model the catalog does not have, another account and a CLI that cannot run stay refused.
+    assert!(offered(true, &pick(ID, "claude-opus-9")).is_err());
+    assert!(offered(true, &pick("cvconn_00000009-0000-4000-8000-000000000009", "claude-opus-5-6")).is_err());
+    assert!(offered(false, &pick(ID, "claude-opus-5-6")).is_err());
+    settings(false);
+    assert!(offered(true, &pick(ID, "claude-opus-5-6")).is_err(), "Claude is switched off in Settings");
+    settings(true);
+    std::fs::remove_file(profile.join(".credentials.json")).unwrap();
+    assert!(offered(true, &pick(ID, "claude-opus-5-6")).is_err(), "the account is signed out");
 }

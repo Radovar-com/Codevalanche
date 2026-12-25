@@ -84,7 +84,7 @@ fn token_end(bytes: &[u8], start: usize) -> Option<usize> {
     }
     None
 }
-fn marker(stem: &str) -> Option<String> {
+pub(super) fn marker(stem: &str) -> Option<String> {
     let bytes = stem.as_bytes();
     for start in 0..bytes.len() {
         if start != 0 && !boundary(bytes[start - 1]) {
@@ -131,10 +131,7 @@ fn parameters(name: &str) -> Option<String> {
 /// A folder-per-quant repository names each folder after its quant
 /// (`UD-Q4_K_M/`, `BF16/`): that name, when it is a valid quant label.
 fn quant_folder(folder: &str) -> Option<String> {
-    (!folder.is_empty()
-        && folder.len() <= 32
-        && folder.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)))
-    .then(|| folder.to_ascii_uppercase())
+    super::valid_quant(folder).then(|| folder.to_ascii_uppercase())
 }
 fn mmproj(name: &str) -> bool {
     codevalanche_engine_control::catalog::is_vision_adapter_file(name)
@@ -180,7 +177,8 @@ fn fit(bytes: u64, fp: &Value) -> &'static str {
         max.map(|n| {
             (observed(&fp["availableVramBytes"])
                 .map(|free| free.min(n))
-                .unwrap_or(n)
+                // Nobody measured it: plan with a reserve for the desktop.
+                .unwrap_or((n - 2. * gib).max(n / 2.))
                 * 0.9)
                 .floor()
         })
@@ -359,6 +357,22 @@ mod fit_hardware_tests {
         });
         assert_eq!(fit(8 * gib, &cpu_only), "fitWithoutGPU");
     }
+
+    #[test]
+    fn fit_follows_the_measured_free_video_memory_and_keeps_a_reserve_when_unknown() {
+        let gib = 1024u64 * 1024 * 1024;
+        let with_free = |free: Value| json!({
+            "totalRamBytes": 64 * gib,
+            "availableRamBytes": 48 * gib,
+            "maxVramBytes": 16 * gib,
+            "availableVramBytes": free,
+            "gpuProbeStatus": "observed",
+        });
+        assert_eq!(fit(10 * gib, &with_free(json!(15 * gib))), "fullGPUOffload");
+        assert_eq!(fit(10 * gib, &with_free(json!(gib))), "partialGPUOffload");
+        assert_eq!(fit(10 * gib, &with_free(Value::Null)), "fullGPUOffload");
+        assert_eq!(fit(12 * gib, &with_free(Value::Null)), "partialGPUOffload");
+    }
 }
 fn word_thinking(template: &str) -> bool {
     template.match_indices("thinking").any(|(i, _)| {
@@ -416,7 +430,9 @@ pub fn record_capabilities(v: &Value) -> Value {
     )
 }
 pub fn normalize_detail(v: &Value, fp: &Value) -> Value {
-    detail_for(None, v, fp)
+    let mut detail = detail_for(None, v, fp);
+    super::assign_variants(&mut detail, |_| None);
+    detail
 }
 pub(super) fn detail_for(ctx: Option<&Context>, v: &Value, fp: &Value) -> Value {
     let Some(mut detail) = row(v) else {

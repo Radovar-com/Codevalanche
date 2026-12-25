@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 
 export const ROOT = new URL("../../", import.meta.url)
 
-const TEST_PATH = /(\.test\.|\.spec\.|_tests?\.rs$|\/tests?\.rs$|\/tests?\/|\/__tests__\/|\/examples\/|\/benches\/|\/node_modules\/|\/target\/)/
+const TEST_PATH = /(\.test\.|\.spec\.|_tests?\.rs$|_tests?\/|\/tests?\.rs$|\/tests?\/|\/__tests__\/|\/examples\/|\/benches\/|\/node_modules\/|\/target\/)/
 
 /** Source files under `dir` (repo-relative), test files left out. */
 export function sourceFiles(dir: string, extensions: RegExp, out: string[] = []): string[] {

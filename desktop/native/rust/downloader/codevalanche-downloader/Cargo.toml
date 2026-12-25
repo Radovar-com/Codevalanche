@@ -14,6 +14,6 @@ path = "src/main.rs"
 [dependencies]
 codevalanche-download-protocol = { path = "../codevalanche-download-protocol" }
 codevalanche-sha256 = { path = "../codevalanche-sha256" }
-codevalanche-fs-journal = { path = "../../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../../codevalanche-fs-journal-atomic" }
 serde_json = { workspace = true }
 fs2 = { workspace = true }

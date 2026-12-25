@@ -129,7 +129,7 @@ fn n10_r2_04_a_repository_named_by_path_inside_the_project_folder_is_taken() {
         {"title": "Out", "instructions": "x", "isolation": "worktree", "repo": elsewhere.display().to_string()}]})));
     assert_eq!(answer["code"], "repo_unknown", "{answer}");
     // Nothing reached the owner's repository.
-    assert!(repo_roots::uncommitted(&fresh).is_empty());
+    assert_eq!(repo_roots::uncommitted(&fresh), Some(vec![]));
 }
 
 /// The same probe without `isolation`: the default copy from its zone.
@@ -321,4 +321,39 @@ fn n10_r6_06_a_message_never_cancels_a_direct_turn() {
     missions.tick(WS).unwrap();
     let going = missions.store.agents(WS).unwrap().remove(0);
     assert_eq!(going.state, AgentState::Working, "the message starts once the owner's turn ended");
+}
+
+/// N33: an agent at work on the owner's message in its own chat is shown working, or waiting for
+/// the owner when that turn asks, everywhere; once it ends it is to be checked again.
+#[test]
+fn n33_an_agent_on_the_owners_direct_message_is_shown_working_or_waiting() {
+    let (_dir, missions, fake, agent) = agent_with_a_direct_turn();
+    let project = || missions.store.project(WS).unwrap().unwrap();
+    let seen = || {
+        let shown = missions.agents_shown(missions.store.agents(WS).unwrap());
+        let (summary, overview) = (crate::views::summary(&project(), &shown, false), crate::views::overview(&project(), &shown, false));
+        let list = crate::tools::call(&missions, WS, "list", "missions_list_agents", &crate::engine_tests::args(serde_json::json!({})));
+        let result = missions.mission_result_json(WS).unwrap();
+        let group = overview["tasks"][0]["ownerStatus"]["group"].as_str().unwrap().to_owned();
+        assert_eq!(list["agents"][0]["group"], group.as_str(), "the Coordinator is told the same");
+        let count = |k: &str| summary["counts"][k].as_u64().unwrap();
+        (group, result["workers"][0]["status"].as_str().unwrap().to_owned(), summary["working"].as_bool().unwrap(), [count("working"), count("waiting"), count("notVerified")])
+    };
+    let is = |group: &str, status: &str, working, counts| (group.to_owned(), status.to_owned(), working, counts);
+    assert_eq!(seen(), is("working", "working", true, [1, 0, 0]));
+    missions.tick(WS).unwrap();
+    assert!(missions.needs_maintenance().unwrap(), "the poll goes on while the turn runs");
+    let told = fake.w().changes;
+    fake.set("run_direct", Phase::Waiting, "", 2);
+    missions.tick(WS).unwrap();
+    assert!(fake.w().changes > told, "its card is written again when it asks");
+    assert_eq!(seen(), is("needs_owner", "waiting", false, [0, 1, 0]));
+    // Only shown: the engine's own state of it stays.
+    assert_eq!(missions.store.agents(WS).unwrap()[0].state, AgentState::Idle);
+
+    fake.set("run_direct", Phase::Finished, "answered", 3);
+    let told = fake.w().changes;
+    missions.on_agent_turn_finished(WS, &agent.conversation_id, "run_direct", crate::turns::TurnEnd::Finished, "answered", None, None, None, serde_json::json!({})).unwrap();
+    assert!(fake.w().changes > told);
+    assert_eq!(seen(), is("to_check", "reported", false, [0, 0, 1]));
 }

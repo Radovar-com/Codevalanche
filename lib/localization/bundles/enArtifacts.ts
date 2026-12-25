@@ -1,6 +1,7 @@
 import type { CodevalancheStudioArtifactsLocaleKey } from "../codevalancheStudioArtifactsLocaleKeys.ts"
 export const CODEVALANCHE_ARTIFACTS_MESSAGES_EN: Readonly<Record<CodevalancheStudioArtifactsLocaleKey, string>> = {
   "studio.artifacts.board": "Board",
+  "studio.artifacts.boardDamaged": "This board can’t be read. Its file was not changed.",
   "studio.artifacts.newBoard": "New board",
   "studio.artifacts.addToBoard": "Add to board",
   "studio.artifacts.fitBoard": "Fit all",
@@ -87,6 +88,7 @@ export const CODEVALANCHE_ARTIFACTS_MESSAGES_EN: Readonly<Record<CodevalancheStu
   "studio.artifacts.weight": "Font weight",
   "studio.artifacts.pages": "Pages",
   "studio.artifacts.savePage": "Save as file",
+  "studio.artifacts.savingToDownloads": "Saving to your Downloads folder.",
   "studio.artifacts.deletePage": "Delete page?",
   "studio.artifacts.newVersion": "New version",
   "studio.artifacts.checkPassed": "Page checks passed",
@@ -97,6 +99,7 @@ export const CODEVALANCHE_ARTIFACTS_MESSAGES_EN: Readonly<Record<CodevalancheStu
   "studio.artifacts.copySource": "Copy source",
   "studio.artifacts.openPage": "Open as page",
   "studio.artifacts.pageNewerApp": "This page opens in a newer version of the app.",
+  "studio.artifacts.pageDamaged": "This page can’t be read. Its file was not changed.",
   "studio.artifacts.pageMissing": "This page no longer exists.",
   "studio.artifacts.all": "All",
   "studio.artifacts.thisConversation": "This conversation",
@@ -168,6 +171,7 @@ export const CODEVALANCHE_ARTIFACTS_MESSAGES_EN: Readonly<Record<CodevalancheStu
   "studio.artifacts.pageVersionGone": "This version is no longer available.",
   "studio.artifacts.boardFrameIssue": "Check the selected pages, frame names and sizes.",
   "studio.artifacts.boardFieldsIssue": "Check the board title, frames and notes.",
+  "studio.artifacts.boardTooLarge": "The board exceeds the 64 KiB limit. Shorten or remove some notes.",
   "studio.artifacts.projectBoardLimit": "This project has reached its board limit.",
   "studio.artifacts.boardConflict": "The board has changed. Check the latest version.",
   "studio.artifacts.boardFrameDraft": "Save the page before duplicating its frame.",

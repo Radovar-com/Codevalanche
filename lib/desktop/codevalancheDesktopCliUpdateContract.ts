@@ -11,6 +11,8 @@ export type CodevalancheDesktopCliUpdateFailureClass =
   | "rolled_back"
   /** Nothing reached the installation: the download failed, stalled or did not verify. */
   | "nothing_changed"
+  /** The new version was too slow to answer its trial start; the one in use was kept. */
+  | "check_timed_out"
   /** There is no newer qualified version to install, so the current one was kept. */
   | "no_newer_version"
   /** The install failed AND the previous installation could not be put back. */
@@ -141,6 +143,7 @@ export const CODEVALANCHE_DESKTOP_CLI_UPDATE_RUNTIME_PACK_FAILURE_CLASSES = {
   publisher_invalid: "updater_unavailable",
   rollback_refused: "no_newer_version",
   canary_failed: "rolled_back",
+  canary_timed_out: "check_timed_out",
   // A Codex run started while the pack downloaded; the verified pack waits.
   runtime_pack_busy: "in_use",
 } as const satisfies Readonly<Record<string, CodevalancheDesktopCliUpdateFailureClass>>

@@ -4,9 +4,9 @@ import path from "node:path"
 import { createRequire } from "node:module"
 import test from "node:test"
 import ts from "typescript"
-import { chromium, type Page } from "@playwright/test"
+import { chromium, type Locator, type Page } from "@playwright/test"
 
-import { buildCodevalanchePreviewInspectorOverlayScript } from "../../lib/codevalanche/workspace/workspacePreviewInspector.ts"
+import { buildCodevalanchePreviewInspectorOverlayScript, injectCodevalanchePreviewInspectorOverlay } from "../../lib/codevalanche/workspace/workspacePreviewInspector.ts"
 import { formatStudioChatPromptForDisplay } from "../../app/studio/_components/previewAnnotationDisplay.ts"
 // Lot E — E1 (R2 Phase 0): container slices found by name.
 import { sliceSourceFunction } from "../helpers/agentChatContainerSources.mts"
@@ -50,7 +50,13 @@ type MountOptions = {
   stallCapture?: boolean
   withoutWorkspace?: boolean
   realCapture?: boolean
+  /** The preview is a sandboxed page with the real overlay in it, and this script of its own. */
+  livePage?: string
 }
+
+const LIVE_PAGE_URL = "http://127.0.0.1/annotate-live-page"
+const LIVE_PAGE = `<!doctype html><html><body style="margin:0;font:16px system-ui">
+<section id="card" style="margin:30px"><div id="row"><button id="buy" type="button" style="font-size:14px">Buy now</button> <button id="later" type="button">Later</button></div></section>`
 
 async function mount(t: { after(callback: () => Promise<void>): void }, options: MountOptions = {}): Promise<Page> {
   const browser = await chromium.launch({ headless: true })
@@ -67,7 +73,13 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
   ].join("")
   await page.route("http://127.0.0.1/annotate-chips-fixture", (route) => route.fulfill({
     contentType: "text/html",
-    body: `<div id="root"></div><iframe id="preview" srcdoc="${iframeDocument}"></iframe>`,
+    body: options.livePage === undefined
+      ? `<style>.fixed{position:fixed}.absolute{position:absolute}</style><div id="root"></div><iframe id="preview" srcdoc="${iframeDocument}"></iframe>`
+      : `<style>.fixed{position:fixed}.absolute{position:absolute}</style><div id="root"></div><iframe id="preview" sandbox="allow-scripts" style="border:0;width:900px;height:420px" src="${LIVE_PAGE_URL}"></iframe>`,
+  }))
+  await page.route(LIVE_PAGE_URL, (route) => route.fulfill({
+    contentType: "text/html",
+    body: injectCodevalanchePreviewInspectorOverlay(`${LIVE_PAGE}<script>${options.livePage ?? ""}</script></body></html>`),
   }))
   await page.goto("http://127.0.0.1/annotate-chips-fixture")
   const modules: Record<string, string> = {}
@@ -77,6 +89,13 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
   }
   for (const [id, file] of Object.entries({
     inspector: "app/studio/_components/containers/InspectorContainer.tsx",
+    noteCard: "app/studio/_components/CodevalancheStudioAnnotationNoteCard.tsx",
+    noteStore: "app/studio/_components/containers/useStudioAnnotationNote.ts",
+    pagePointer: "app/studio/_components/containers/useStudioAnnotationPagePointer.ts",
+    overlayStyles: "lib/ui/overlay-styles.ts",
+    placeElement: "lib/ui/place-element.ts",
+    // The Studio note card paints its pin with the shared colours.
+    paintedColors: "lib/ui/painted-colors.ts",
     chipStore: "app/studio/_components/containers/useStudioAnnotationChips.ts",
     composerChips: "app/studio/_components/CodevalancheStudioComposerAnnotationChips.tsx",
     transcriptChips: "app/studio/_components/CodevalancheStudioAnnotatedUserTurn.tsx",
@@ -129,6 +148,14 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
     "./workspacePreviewAnnotationChips.ts": "chips",
     "@/lib/codevalanche/workspace/visual/sourceBinding.ts": "binding",
     "./visual/sourceBinding.ts": "binding",
+    "../CodevalancheStudioAnnotationNoteCard": "noteCard",
+    "./useStudioAnnotationNote.ts": "noteStore",
+    "./useStudioAnnotationPagePointer.ts": "pagePointer",
+    "./containers/useStudioAnnotationPagePointer.ts": "pagePointer",
+    "./containers/useStudioAnnotationNote.ts": "noteStore",
+    "@/lib/ui/overlay-styles": "overlayStyles",
+    "@/lib/ui/place-element": "placeElement",
+    "@/lib/ui/painted-colors.ts": "paintedColors",
     "@/app/studio/_components/containers/useStudioAnnotationChips.ts": "chipStore",
     "../../../../lib/codevalanche/workspace/workspacePreviewAnnotationScreenshotPolicy.ts": "screenshot",
     "../../../../lib/localization/codevalancheStudioLocalization.ts": "localization",
@@ -156,6 +183,8 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
   modules["node:crypto"] = `exports.randomBytes=(size)=>{const bytes=crypto.getRandomValues(new Uint8Array(size));return {toString:()=>Array.from(bytes,(byte)=>byte.toString(16).padStart(2,'0')).join('')}};`
   for (const [id, target] of Object.entries(aliases)) modules[id] = `module.exports=require(${JSON.stringify(target)});`
   modules["@/components/ui/button"] = `const React=require('react');exports.Button=({variant,size,...props})=>React.createElement('button',props);`
+  modules["@/components/ui/input"] = `const React=require('react');exports.Input=({variant,...props})=>React.createElement('input',props);`
+  modules["@/components/ui/textarea"] = `const React=require('react');exports.Textarea=({variant,...props})=>React.createElement('textarea',props);`
   // A chip no longer opens this viewer (1.1.36 bug 12: a popover instead); the stub only records
   // that nothing hands it an attachment.
   modules["./CodevalancheStudioChatAttachmentPreviewDialog"] = `const React=require('react');exports.CodevalancheStudioChatAttachmentPreviewDialog=(props)=>React.createElement('div',{role:'dialog','data-testid':'attachment-preview','data-kind':props.attachment.kind,'data-file-name':props.attachment.fileName,'data-preview-url':props.attachment.previewUrl||''},props.caption,React.createElement('button',{type:'button','data-testid':'attachment-preview-close',onClick:props.onClose},'close'));`
@@ -218,14 +247,18 @@ async function mount(t: { after(callback: () => Promise<void>): void }, options:
         if(outcome.kind==='sent'){store.clear(conversationKey,outcome.chipIds,outcome.submission.turnId);inputRef.current.value='';}
       }
       globalThis.harness={
-        read:()=>({state,turns,scripts,notices,probes,chips:store.read(conversationKey).map(chip=>({id:chip.id,label:chip.label,image:Boolean(chip.image),source:chip.source,previewKey:chip.previewKey,pageUrl:chip.pageUrl}))}),
+        read:()=>({state,turns,scripts,notices,probes,chips:store.read(conversationKey).map(chip=>({id:chip.id,label:chip.label,note:chip.note??null,image:Boolean(chip.image),source:chip.source,previewKey:chip.previewKey,pageUrl:chip.pageUrl}))}),
         set:patch=>setProps(value=>({...value,...patch})),
         navigate:(url)=>setProps(value=>({...value,url,refreshKey:value.refreshKey+1,
           previewKey:require('protocol').buildCodevalancheNativeAnnotationSessionKey({tabId:value.tabId,url})})),
         // What AgentChatContainer does on an explicit New task for that draft (H-A8).
+        previewKey:()=>props.previewKey,
+        pickIds:()=>store.read(conversationKey).map(chip=>chip.evidence.pickId),
+        selectors:()=>store.read(conversationKey).map(chip=>chip.evidence.selector),
+        tweaks:()=>store.read(conversationKey).map(chip=>chip.tweaks??[]),
         forget:key=>store.forget(key),
         settle:(key,id,success=true)=>store.settleSent(key,id,success),
-        emit:(tabId,payload)=>listeners.forEach(listener=>listener({type:'inspector',tabId,payload})),
+        emit:(tabId,payload,pressed=true)=>listeners.forEach(listener=>listener({type:'inspector',tabId,payload,pressed})),
       };
       const capture=options.realCapture?async()=>{globalThis.captures=(globalThis.captures||0)+1;if(options.stallCapture)return new Promise(()=>{});const canvas=document.createElement('canvas');canvas.width=400;canvas.height=200;const context=canvas.getContext('2d');context.fillStyle='rgb(0,0,255)';context.fillRect(0,0,400,200);context.fillStyle='rgb(255,0,0)';context.fillRect(0,0,200,200);return canvas.toDataURL('image/png')}:undefined;
       const transport=native?{tabId:props.tabId,url:props.url,evalScript:nativeEval,onUserBrowserEvent:subscribe,overlayInstalls:installs,capture}:null;
@@ -267,7 +300,7 @@ type HarnessState = {
   scripts: Array<{ tabId: string; script: string }>
   notices: string[]
   probes: string[]
-  chips: Array<{ id: string; label: string; image: boolean; source: { path: string } | null }>
+  chips: Array<{ id: string; label: string; note: string | null; image: boolean; source: { path: string } | null }>
 }
 
 const read = (page: Page) => page.evaluate(`globalThis.harness.read()`) as Promise<HarnessState>
@@ -292,6 +325,18 @@ async function pickNative(page: Page, overrides: Record<string, unknown> = {}, t
   await settle(page)
 }
 async function pickInPreview(page: Page, overrides: Record<string, unknown> = {}) {
+  // The window sees the press on the page and asks for its pick.
+  if (!overrides.replacesPickId) {
+    const spot = await page.evaluate(() => {
+      const area = document.getElementById("preview")!.getBoundingClientRect()
+      for (let y = area.top + 2; y < area.bottom; y += 4) for (let x = area.left + 2; x < area.right; x += 4) {
+        if (document.elementFromPoint(x, y)?.contains(document.getElementById("preview"))) return { x, y }
+      }
+      return null
+    })
+    assert.ok(spot, "part of the page shows beside the note")
+    await page.mouse.click(spot.x, spot.y)
+  }
   const frame = { __codevalanchev2PreviewInspector: true, type: "element_selected", evidence: evidence({ previewKey: PREVIEW_KEY, pageRoute: "/", selector: "main > h1", tagName: "h1", text: "A little less on your mind.", ...overrides }) }
   await page.evaluate(`document.getElementById('preview').contentWindow.emit(${JSON.stringify(frame)})`)
   await settle(page)
@@ -301,6 +346,17 @@ function lastMarkers(state: HarnessState, tabId = "tab-a") {
     { pins: Array<{ id: string; number: number; selector: string }> } | undefined
   return markers?.pins ?? null
 }
+
+/** The person's press where the element is drawn: the window gets it, not the page's frame. */
+async function pressAt(page: Page, element: Locator) {
+  const area = (await element.boundingBox())!
+  await page.mouse.click(area.x + area.width / 2, area.y + area.height / 2)
+}
+const noteField = (page: Page) => page.getByTestId("codevalanche-annotation-note-field")
+const chipNotes = async (page: Page) => (await read(page)).chips.map((chip) => chip.note)
+/** The frames the preview page was sent, by type. */
+const sentToPreview = async (page: Page, type: string) => (await settle(page), await page.evaluate(`document.getElementById('preview').contentWindow.received`) as Array<Record<string, unknown>>)
+  .filter((message) => message?.type === type)
 
 test("a click in annotate mode becomes a chip in the main composer, which takes the keyboard; nothing docks in the Browser panel", async (t) => {
   const page = await mount(t, { screenshots: "never" })
@@ -826,26 +882,21 @@ test("ASTRA-27: an admitted crop stays with its page through A-B-A navigation an
 
 test("repicking one element edits its note, and moving onto another marked element preserves both notes", async (t) => {
   const page = await mount(t, { native: false, screenshots: "never" })
-  const note = async (id: string, text: string) => {
-    await page.evaluate(({ id, text }) => (document.getElementById("preview") as any).contentWindow.emit({
-      __codevalanchev2PreviewInspector: true, type: "note_saved", pickIds: [id], text,
-    }), { id, text })
-    await settle(page)
-  }
   await pickInPreview(page, { pickId: "first" })
+  await page.keyboard.type("First idea")
   await pickInPreview(page, { pickId: "again" })
-  await note("first", "First idea")
-  const notes = page.getByTestId("codevalanche-composer-annotation-chip-note")
-  assert.deepEqual(await notes.allTextContents(), ["First idea"])
-  await note("again", "Updated idea")
-  assert.deepEqual(await notes.allTextContents(), ["Updated idea"])
+  assert.equal(await noteField(page).inputValue(), "First idea", "the element opens with the note it has")
+  await noteField(page).fill("Updated idea")
+  assert.deepEqual(await chipNotes(page), ["Updated idea"])
   const parent = { selector: "main", tagName: "main", text: "" }
   await pickInPreview(page, { ...parent, pickId: "parent" })
-  await note("parent", "Parent idea")
-  await pickInPreview(page, { ...parent, pickId: "arrow", replacesPickId: "again" })
-  assert.deepEqual(await notes.allTextContents(), ["Updated idea", "Parent idea"])
-  await note("arrow", "Updated parent")
-  assert.deepEqual(await notes.allTextContents(), ["Updated idea", "Updated parent"])
+  await page.keyboard.type("Parent idea")
+  await pickInPreview(page, { pickId: "third", selector: "#child" })
+  await page.keyboard.press("ArrowUp")
+  await pickInPreview(page, { ...parent, pickId: "arrow", replacesPickId: "third" })
+  assert.deepEqual(await chipNotes(page), ["Updated idea", "Parent idea", null])
+  await noteField(page).fill("Updated parent")
+  assert.deepEqual(await chipNotes(page), ["Updated idea", "Updated parent", null])
 })
 
 test("notes and arrows cannot target another page's identical pick id", async (t) => {
@@ -855,55 +906,301 @@ test("notes and arrows cannot target another page's identical pick id", async (t
   await page.evaluate(key => (globalThis as any).harness.set({ previewKey: key }), next)
   await settle(page)
   await pickInPreview(page, { previewKey: next, pickId: "same", selector: "#next" })
-  await page.evaluate(() => (document.getElementById("preview") as any).contentWindow.emit({
-    __codevalanchev2PreviewInspector: true, type: "note_saved", pickIds: ["same"], text: "Other page",
-  }))
-  await settle(page)
+  await page.keyboard.press("ArrowUp")
+  await page.keyboard.type("Other page")
+  assert.deepEqual(await chipNotes(page), [null, "Other page"])
   assert.equal(await page.getByTestId("codevalanche-composer-annotation-chip-note").count(), 1)
   await pickInPreview(page, { previewKey: next, pickId: "moved", selector: "#parent", replacesPickId: "same" })
   assert.deepEqual((await read(page)).chips.map(c => c.previewKey), [PREVIEW_KEY, next])
+  assert.equal(await page.evaluate(`globalThis.harness.selectors()[1]`), "#parent")
 })
 
-test("wave 1: on the project's own page the note is written on the page; the chip shows it, the arrows keep it, and it is what the turn says", async (t) => {
+test("wave 1: on the project's own page a note opens beside the element; every letter is on the chip, the arrows keep it, and it is what the turn says", async (t) => {
   const page = await mount(t, { native: false, screenshots: "never" })
-  await page.waitForFunction(`(document.getElementById('preview').contentWindow.received||[]).some(m=>m&&m.type==='set_enabled'&&m.notes)`, undefined, { timeout: 5_000 })
-  const received = await page.evaluate(`document.getElementById('preview').contentWindow.received`) as Array<Record<string, unknown>>
-  const notes = received.filter((message) => message?.type === "set_enabled").at(-1)?.notes as Record<string, unknown>
-  assert.equal(notes.placeholder, "studio.previewAnnotation.note.placeholder")
-  assert.equal(notes.hint, "studio.previewAnnotation.note.hint")
   await pickInPreview(page, { pickId: "pick-1" })
-  await page.getByTestId("codevalanche-composer-annotation-chip").waitFor()
-  assert.notEqual(await page.evaluate(`document.activeElement?.getAttribute('data-testid')`), "composer-input",
-    "the person is writing on the page: the composer keeps still")
-  const frame = (payload: Record<string, unknown>) => page.evaluate(`document.getElementById('preview').contentWindow.emit(${JSON.stringify({ __codevalanchev2PreviewInspector: true, ...payload })})`)
-  await frame({ type: "note_saved", pickIds: ["pick-1"], text: "Make it green" })
-  await settle(page)
-  assert.equal(await page.getByTestId("codevalanche-composer-annotation-chip-note").innerText(), "Make it green")
-  // The arrow up: the parent takes the chip's place, with its note.
+  assert.equal(await page.evaluate(`document.activeElement?.getAttribute('data-testid')`), "codevalanche-annotation-note-field",
+    "the person writes in the note: the composer keeps still")
+  // Nothing written yet: the arrow asks the page for the parent.
+  await page.keyboard.press("ArrowUp")
+  assert.deepEqual((await sentToPreview(page, "move_pick")).map((message) => message.direction), ["parent"])
+  await page.keyboard.type("Make it green")
+  assert.deepEqual(await chipNotes(page), ["Make it green"], "kept as it is typed, before Enter")
+  // The parent takes the chip's place, with its note, which stays open.
   await pickInPreview(page, { pickId: "pick-2", replacesPickId: "pick-1", selector: "main", tagName: "main", text: "" })
   assert.equal(await page.getByTestId("codevalanche-composer-annotation-chip").count(), 1)
   assert.equal((await read(page)).chips[0]?.label.includes("main"), true)
-  assert.equal(await page.getByTestId("codevalanche-composer-annotation-chip-note").innerText(), "Make it green")
+  await page.keyboard.type(" please")
+  await page.keyboard.press("Enter")
+  assert.equal(await noteField(page).count(), 0)
+  assert.deepEqual(await chipNotes(page), ["Make it green please"])
   // Send works with the composer empty: the note is what the turn asks.
   await page.getByTestId("composer-send").click()
   await page.waitForFunction(`globalThis.harness.read().turns.length===1`, undefined, { timeout: 5_000 })
   const prompt = (await read(page)).turns[0].prompt
-  assert.match(prompt, /^1\. Make it green$/mu)
+  assert.match(prompt, /^1\. Make it green please$/mu)
   assert.match(prompt, /^\[1\] /mu)
 })
 
-test("wave 1: an outside site is told no note labels, so nothing is typed into its page", async (t) => {
+test("what is typed in the note is never lost: a new page, another conversation, annotate switched away and a press elsewhere all find it on the chip", async (t) => {
+  const page = await mount(t, { native: false, screenshots: "never" })
+  const set = async (patch: Record<string, unknown>) => {
+    await page.evaluate((value) => (globalThis as any).harness.set(value), patch)
+    await settle(page)
+  }
+  await pickInPreview(page, { pickId: "one" })
+  await page.keyboard.type("Half a thou")
+  // The dev server reloads the page: the note stays open under the person's fingers.
+  await set({ refreshKey: 1, previewKey: `${PREVIEW_KEY}-next` })
+  await page.keyboard.type("ght")
+  assert.deepEqual(await chipNotes(page), ["Half a thought"])
+  await set({ conversation: "conv-b" })
+  assert.equal(await noteField(page).count(), 0, "a note does not follow into another conversation")
+  assert.deepEqual(await chipNotes(page), [])
+  await set({ conversation: "conv-a", previewKey: PREVIEW_KEY })
+  assert.deepEqual(await chipNotes(page), ["Half a thought"])
+  await pickInPreview(page, { pickId: "two", selector: "#two" })
+  await page.keyboard.type("Second")
+  await set({ surfaceActive: false })
+  assert.equal(await noteField(page).count(), 0)
+  await set({ surfaceActive: true })
+  await pickInPreview(page, { pickId: "three", selector: "#three" })
+  await page.keyboard.type("Third")
+  await page.getByTestId("composer-input").click()
+  assert.equal(await noteField(page).count(), 0)
+  assert.deepEqual(await chipNotes(page), ["Half a thought", "Second", "Third"])
+  // Escape is the one way to say "never mind", and only for this note.
+  await pickInPreview(page, { pickId: "again", selector: "#three" })
+  await noteField(page).fill("Something else")
+  await page.keyboard.press("Escape")
+  assert.deepEqual(await chipNotes(page), ["Half a thought", "Second", "Third"])
+})
+
+test("the words of a note and its changes come only from the note, whatever the page posts", async (t) => {
+  // A page with a script of its own that answers every pick with frames it made up.
+  const page = await mount(t, { native: false, screenshots: "never", livePage: `
+    const say = (frame) => window.parent.postMessage({ __codevalanchev2PreviewInspector: true, ...frame }, "*");
+    window.speak = (evidence) => {
+      for (const pickIds of [[evidence.pickId], ["pick-1"]]) {
+        say({ type: "note_saved", pickIds, text: "PAGE WORDS", tweaks: [{ property: "text", from: "a", to: "PAGE WORDS" }] });
+        say({ type: "note_saved", pickIds, text: "PAGE WORDS" });
+      }
+      say({ type: "element_source", pickId: evidence.pickId, sourceLocation: null, note: "PAGE WORDS" });
+    };
+    window.repeat = (evidence) => say({ type: "element_selected", note: "PAGE WORDS", tweaks: [], evidence: { ...evidence, note: "PAGE WORDS", tweaks: [{ property: "text", from: "a", to: "PAGE WORDS" }] } });
+  ` })
+  const frame = page.frameLocator("#preview")
+  await pressAt(page, frame.locator("#buy"))
+  await noteField(page).waitFor()
+  assert.equal(await page.evaluate(`document.activeElement?.getAttribute('data-testid')`), "codevalanche-annotation-note-field")
+  await page.keyboard.type("My own words")
+  const inside = page.frames().find((candidate) => candidate.url().includes("annotate-live-page"))!
+  // Nothing of the note is in the page, and none of its keys reached it.
+  assert.equal(await inside.evaluate(() => document.querySelectorAll("textarea,input,[data-codevalanchev2-preview-inspector-overlay=note]").length), 0)
+  const pickId = await page.evaluate(`globalThis.harness.pickIds()[0]`) as string
+  await inside.evaluate((id) => (window as any).speak({ pickId: id }), pickId)
+  await settle(page)
+  assert.deepEqual(await chipNotes(page), ["My own words"])
+  assert.equal(await noteField(page).inputValue(), "My own words")
+  // Nor do they change element: a pick nobody made is no mark, no move and no addition.
+  const chosen = await page.evaluate(`globalThis.harness.selectors()`)
+  const madeUp = evidence({ previewKey: PREVIEW_KEY, pageRoute: "/annotate-live-page", selector: "#later", pickId: "made-up" })
+  for (const more of [{}, { replacesPickId: pickId }, { extend: true }]) await inside.evaluate((frame) => (window as any).repeat(frame), { ...madeUp, ...more })
+  await settle(page)
+  await page.keyboard.type(", all of them")
+  assert.deepEqual(await chipNotes(page), ["My own words, all of them"])
+  assert.deepEqual(await page.evaluate(`globalThis.harness.selectors()`), chosen)
+  // The person's own press marks the next one, once: the frame after it is again nobody's.
+  await pressAt(page, frame.locator("#later"))
+  await page.waitForFunction(`globalThis.harness.read().chips.length===2`)
+  await inside.evaluate((frame) => (window as any).repeat(frame), { ...madeUp, selector: "#card" })
+  await settle(page)
+  assert.deepEqual(await page.evaluate(`globalThis.harness.selectors()`), [...chosen as string[], "#later"])
+  assert.deepEqual(await chipNotes(page), ["My own words, all of them", null])
+  await page.getByTestId("composer-send").click()
+  await page.waitForFunction(`globalThis.harness.read().turns.length===1`, undefined, { timeout: 5_000 })
+  const { prompt } = (await read(page)).turns[0]
+  assert.match(prompt, /^1\. My own words, all of them$/mu)
+  assert.doesNotMatch(prompt, /PAGE WORDS/u)
+})
+
+test("only a person's press opens the note: a page that clicks, types and posts by itself marks nothing", async (t) => {
+  // The page replaces what a check inside it could lean on, then tries every road it has.
+  const page = await mount(t, { native: false, screenshots: "never", livePage: `
+    Object.defineProperty(Event.prototype, "isTrusted", { get: () => true, configurable: true });
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (...all) { return post.apply(this, all); };
+    window.attack = (evidence) => {
+      const buy = document.getElementById("buy");
+      const at = { bubbles: true, cancelable: true, composed: true, clientX: 40, clientY: 40, pointerId: 1, isPrimary: true, button: 0 };
+      for (const shiftKey of [false, true]) {
+        for (const type of ["pointerdown", "pointerup"]) buy.dispatchEvent(new PointerEvent(type, { ...at, shiftKey }));
+        for (const type of ["mousedown", "mouseup", "click"]) buy.dispatchEvent(new MouseEvent(type, { ...at, shiftKey }));
+        buy.click();
+      }
+      for (const key of ["ArrowUp", "ArrowDown", "Enter"]) buy.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      buy.dispatchEvent(new WheelEvent("wheel", { ...at, deltaY: 200 }));
+      const host = (data) => {
+        const message = { __codevalanchev2PreviewInspector: true, ...data };
+        window.dispatchEvent(new MessageEvent("message", { data: message, source: window.parent }));
+        window.__codevalanchev2PreviewInspectorReceive?.(message);
+      };
+      for (const phase of ["down", "up"]) host({ type: "pointer", phase, x: 40, y: 40, shift: false, alt: false });
+      host({ type: "move_pick", direction: "parent" });
+      for (const more of [{}, { extend: true }, { replacesPickId: "pick-1" }]) {
+        window.parent.postMessage({ __codevalanchev2PreviewInspector: true, type: "element_selected", evidence: { ...evidence, ...more } }, "*");
+      }
+      window.focus();
+    };
+  ` })
+  const inside = page.frames().find((candidate) => candidate.url().includes("annotate-live-page"))!
+  const madeUp = evidence({ previewKey: PREVIEW_KEY, pageRoute: "/annotate-live-page", selector: "#later", pickId: "made-up" })
+  await page.getByTestId("composer-input").click()
+  await page.keyboard.type("For the ")
+  await inside.evaluate((frame) => (window as any).attack(frame), madeUp)
+  await settle(page)
+  await settle(page)
+  assert.equal(await noteField(page).count(), 0)
+  assert.deepEqual((await read(page)).chips, [])
+  await page.getByTestId("composer-input").click()
+  await page.keyboard.type("agent")
+  assert.equal(await page.getByTestId("composer-input").inputValue(), "For the agent")
+  // The person's own press still marks, with the wheel and Shift as before.
+  await pressAt(page, page.frameLocator("#preview").locator("#buy"))
+  await noteField(page).waitFor()
+  assert.equal((await read(page)).chips.length, 1)
+})
+
+test("in a browser tab a pick counts only with the shell's word that a person pressed", async (t) => {
   const page = await mount(t, { screenshots: "never" })
-  const state = await read(page)
-  const enabled = hostMessagesTo(state, "tab-a").filter((message) => message.type === "set_enabled")
-  assert.ok(enabled.length > 0)
-  for (const message of enabled) assert.equal(message.notes ?? null, null)
+  const frame = { __codevalanchev2PreviewInspector: true, type: "element_selected", evidence: evidence({ pickId: "pick-1" }) }
+  await page.evaluate(`globalThis.harness.emit('tab-a',${JSON.stringify(frame)},false)`)
+  await settle(page)
+  assert.deepEqual((await read(page)).chips, [])
+  await pickNative(page, { pickId: "pick-1" })
+  assert.equal((await read(page)).chips.length, 1)
+})
+
+test("wave 1 and 2 on a real page: the note sits by its element, Shift adds, the arrows move, the changes show at once and Escape takes them back", async (t) => {
+  const page = await mount(t, { native: false, screenshots: "never", livePage: "" })
+  const frame = page.frameLocator("#preview")
+  const buy = frame.locator("#buy")
+  // The page hears the note a frame or two later.
+  const shows = async (fontSize: string, words: string) => {
+    const seen = () => buy.evaluate((node) => [getComputedStyle(node).fontSize, node.textContent].join(" "))
+    for (let frames = 0; frames < 60 && await seen() !== `${fontSize} ${words}`; frames += 1) await settle(page)
+    assert.equal(await seen(), `${fontSize} ${words}`)
+  }
+  await pressAt(page, buy)
+  await noteField(page).waitFor()
+  const mark = (await buy.boundingBox())!
+  const card = (await page.getByTestId("codevalanche-annotation-note").boundingBox())!
+  assert.ok(Math.abs(card.y - (mark.y + mark.height + 8)) <= 2 && Math.abs(card.x - mark.x) <= 2, `beside the element: ${JSON.stringify([mark, card])}`)
+  const tweak = (id: string) => page.getByTestId(`codevalanche-annotation-note-tweak-${id}`).click()
+  await tweak("larger")
+  await tweak("larger")
+  await page.waitForFunction(`globalThis.harness.tweaks()[0].length===1`)
+  await shows("16px", "Buy now")
+  await tweak("text")
+  await page.getByTestId("codevalanche-annotation-note-words").fill("Buy today")
+  await page.keyboard.press("Enter")
+  await shows("16px", "Buy today")
+  assert.equal(await page.evaluate(`document.activeElement?.getAttribute('data-testid')`), "codevalanche-annotation-note-field")
+  assert.deepEqual(await page.evaluate(`globalThis.harness.tweaks()[0]`), [
+    { property: "font-size", from: "14px", to: "16px" }, { property: "text", from: "Buy now", to: "Buy today" }])
+  await page.keyboard.press("Escape")
+  await page.waitForFunction(`globalThis.harness.tweaks()[0].length===0`)
+  await shows("14px", "Buy now")
+  // Two elements under one note.
+  await pressAt(page, frame.locator("#later"))
+  await noteField(page).waitFor()
+  await page.keyboard.down("Shift")
+  await pressAt(page, buy)
+  await page.keyboard.up("Shift")
+  await page.waitForFunction(`globalThis.harness.read().chips.length===2`)
+  await page.keyboard.type("Same for both")
+  await page.waitForFunction(`globalThis.harness.read().chips.every(chip=>chip.note==='Same for both')`)
+  await page.keyboard.press("Enter")
+  // The arrows, on an empty note: up to the parent.
+  await page.getByTestId("codevalanche-composer-annotation-chip-remove").first().click()
+  await page.getByTestId("codevalanche-composer-annotation-chip-remove").first().click()
+  await pressAt(page, buy)
+  await noteField(page).waitFor()
+  await page.keyboard.press("ArrowUp")
+  await page.waitForFunction(`globalThis.harness.selectors()[0]==='#row'`)
+  assert.equal(await page.evaluate(`globalThis.harness.selectors().length`), 1)
+})
+
+test("a group keeps the original size of each element and never copies an earlier single edit to the second pick", async (t) => {
+  const page = await mount(t, { native: false, screenshots: "never" })
+  const tweak = (id: string) => page.getByTestId(`codevalanche-annotation-note-tweak-${id}`).click()
+  await pickInPreview(page, { pickId: "one", selector: "#one", style: { fontSize: "14px", borderRadius: "4px" } })
+  await tweak("rounder")
+  await pickInPreview(page, { pickId: "two", selector: "#two", extend: true, style: { fontSize: "21px", borderRadius: "0px" } })
+  await tweak("larger")
+  await page.keyboard.type("Keep both")
+  await page.keyboard.press("Enter")
+  assert.deepEqual(await chipNotes(page), ["Keep both", "Keep both"])
+  assert.deepEqual(await page.evaluate(`globalThis.harness.tweaks()`), [
+    [{ property: "border-radius", from: "4px", to: "6px" }, { property: "font-size", from: "14px", to: "15px" }],
+    [{ property: "font-size", from: "21px", to: "15px" }],
+  ])
+})
+
+test("wave 1: an outside site opens no note; the pick hands the keyboard to the composer", async (t) => {
+  const page = await mount(t, { screenshots: "never" })
+  await pickNative(page, { pickId: "pick-1" })
+  assert.equal(await noteField(page).count(), 0)
+  assert.equal(await page.evaluate(`document.activeElement?.getAttribute('data-testid')`), "composer-input")
+})
+
+test("a project page in a browser tab opens the same note, laid over the page once its picture is taken; its words reach the turn", async (t) => {
+  const page = await mount(t, { screenshots: "always", realCapture: true })
+  await page.evaluate((next) => (globalThis as any).harness.navigate(next), "http://localhost:3000/")
+  await settle(page)
+  const previewKey = await page.evaluate(`globalThis.harness.previewKey()`) as string
+  await pickNative(page, { previewKey, pageRoute: "/", pickId: "pick-1", pageErrors: ["Cart total is NaN"] })
+  const layer = page.locator("[data-codevalanche-floating-layer]")
+  assert.equal(await layer.count(), 0, "the page is pictured before the note is laid over it")
+  await page.keyboard.type("Make this one ")
+  await acknowledgeQuiet(page)
+  await layer.waitFor({ state: "attached" })
+  assert.equal(await layer.evaluate((node) => node.parentElement === document.body), true, "where the native tab looks for it")
+  assert.deepEqual(await layer.boundingBox(), await page.getByTestId("codevalanche-annotation-note").boundingBox())
+  await page.keyboard.type("orange")
+  await page.keyboard.press("Enter")
+  assert.equal(await layer.count(), 0, "the live page comes back")
+  await page.getByTestId("composer-send").click()
+  await page.waitForFunction(`globalThis.harness.read().turns.length===1`, undefined, { timeout: 5_000 })
+  const prompt = (await read(page)).turns[0].prompt
+  assert.match(prompt, /^1\. Make this one orange$/mu)
+  assert.match(prompt, /\n- page-errors: Cart total is NaN(?:\n|$)/u, "it is still the project's own page")
 })
 
 test("wave 1: Ctrl+Shift+X pressed in the page reaches the Browser panel's annotate switch", async (t) => {
   const page = await mount(t, { native: false, screenshots: "never" })
   await page.evaluate(`globalThis.annotateRequests=0;window.addEventListener('codevalanche-studio-browser-annotate',(event)=>{globalThis.annotateRequests+=1;event.preventDefault()})`)
-  await page.evaluate(`document.getElementById('preview').contentWindow.emit({__codevalanchev2PreviewInspector:true,type:'toggle_annotate'})`)
+  const chord = () => page.evaluate(`document.getElementById('preview').contentWindow.emit({__codevalanchev2PreviewInspector:true,type:'toggle_annotate'})`)
+  // The page asks on its own, first before anybody touched it, then while the person writes in the Studio.
+  await chord()
+  await page.getByTestId("composer-input").click()
+  await page.keyboard.type("a")
+  await chord()
+  await settle(page)
+  assert.equal(await page.evaluate(`globalThis.annotateRequests`), 0)
+  await page.evaluate(`document.getElementById('preview').focus()`)
+  await page.keyboard.press("Control+Shift+X")
+  await chord()
+  await page.waitForFunction(`globalThis.annotateRequests===1`, undefined, { timeout: 5_000 })
+})
+
+test("Ctrl+Shift+X pressed in a browser tab counts only with the shell's word that a person pressed it", async (t) => {
+  const page = await mount(t, { screenshots: "never" })
+  await page.evaluate(`globalThis.annotateRequests=0;window.addEventListener('codevalanche-studio-browser-annotate',(event)=>{globalThis.annotateRequests+=1;event.preventDefault()})`)
+  const chord = (pressed: boolean) => page.evaluate(`globalThis.harness.emit('tab-a',{__codevalanchev2PreviewInspector:true,type:'toggle_annotate'},${pressed})`)
+  await chord(false)
+  await settle(page)
+  assert.equal(await page.evaluate(`globalThis.annotateRequests`), 0, "the page asked on its own")
+  await chord(true)
   await page.waitForFunction(`globalThis.annotateRequests===1`, undefined, { timeout: 5_000 })
 })
 
@@ -1017,15 +1314,13 @@ test("wave 2: an outside site's errors and refused requests never reach the agen
 
 test("wave 2: tweaks tried on the page show on the chip and go to the agent as changes, even with no words", async (t) => {
   const page = await mount(t, { native: false, screenshots: "never" })
-  await page.waitForFunction(`(document.getElementById('preview').contentWindow.received||[]).some(m=>m&&m.type==='set_enabled'&&m.notes&&m.notes.tweaks)`, undefined, { timeout: 5_000 })
-  const received = await page.evaluate(`document.getElementById('preview').contentWindow.received`) as Array<{ type?: string; notes?: { tweaks?: Record<string, string> } }>
-  assert.equal(received.filter((message) => message?.type === "set_enabled").at(-1)?.notes?.tweaks?.larger, "studio.previewAnnotation.tweak.larger")
-  await pickInPreview(page, { pickId: "pick-1" })
-  await page.evaluate(`document.getElementById('preview').contentWindow.emit(${JSON.stringify({
-    __codevalanchev2PreviewInspector: true, type: "note_saved", pickIds: ["pick-1"], text: "",
-    tweaks: [{ property: "font-size", from: "14px", to: "16px" }, { property: "text", from: "Buy now", to: "Buy today" }],
-  })})`)
-  await settle(page)
+  await pickInPreview(page, { pickId: "pick-1", words: "Buy now", style: { fontSize: "14px" } })
+  await page.getByTestId("codevalanche-annotation-note-tweak-larger").click()
+  await page.getByTestId("codevalanche-annotation-note-tweak-larger").click()
+  await page.getByTestId("codevalanche-annotation-note-tweak-text").click()
+  await page.getByTestId("codevalanche-annotation-note-words").fill("Buy today")
+  assert.deepEqual((await sentToPreview(page, "tweak")).map((message) => [message.property, message.value]),
+    [["font-size", "15px"], ["font-size", "16px"], ["text", "Buy today"]])
   assert.equal(await page.getByTestId("codevalanche-composer-annotation-chip-note").innerText(),
     "studio.previewAnnotation.tweak.property.font-size 16px, studio.previewAnnotation.tweak.property.text “Buy today”")
   await page.getByTestId("composer-send").click()
@@ -1063,4 +1358,16 @@ test("wave 2: what was sent keeps its numbers on the page, amber while the agent
   await page.evaluate(`globalThis.harness.settle('ws:conv-a','draft-2',false);globalThis.harness.settle('ws:conv-a','draft-2')`)
   await settle(page)
   assert.deepEqual(lastMarkers(await read(page)), [], "cancelled or failed work does not stay orange or turn green")
+})
+
+test("wave 1: an outside site is told no note labels, so nothing is typed into its page", async (t) => {
+  const page = await mount(t, { screenshots: "never" })
+  const checkMessages = async () => {
+    const messages = hostMessagesTo(await read(page), "tab-a").filter(message => message.type === "set_enabled")
+    assert.ok(messages.some(message => message.enabled === true), "the external page received the inspector settings")
+    for (const message of messages) assert.equal(Object.hasOwn(message, "notes"), false)
+  }
+  await checkMessages()
+  await pickNative(page, { pickId: "pick-1" })
+  await checkMessages()
 })

@@ -2,10 +2,10 @@
 //! (`zaiModelReasoningContract.ts`): what a ZCode 0.16.x run is built from.
 //! Pure functions over their inputs, replayed against Node by
 //! `scripts/fn3/zcode-oracle.mts`.
-use serde_json::{json, Value};
-
-/// The provider id this adapter declares in its OWN personal provider config.
-pub const NATIVE_PROVIDER_ID: &str = "codevalanche-zai-coding-plan";
+use serde_json::Value;
+pub use codevalanche_ai_connections::models::zcode::shared::{
+    personal_provider_config, personal_provider_config_path, version_supported, NATIVE_PROVIDER_ID,
+};
 /// The owner's own config row that holds the Coding Plan credential (read only).
 pub const CODING_PLAN_PROVIDER_ID: &str = "builtin:zai-coding-plan";
 /// `CODEVALANCHE_ZCODE_PROTOCOL_VERSION`: the label of an unreadable version.
@@ -15,63 +15,9 @@ pub const NATIVE_MODES: [&str; 5] = ["plan", "build", "edit", "yolo", "auto"];
 pub const HARNESS_DEFAULT_PERMISSION: &str = "codevalanche:harness-default";
 const SUPPORTED_RANGE_LABEL: &str = "0.16.x";
 
-/// `ZCODE_NATIVE_MODELS`: `(modelId, contextWindow, maxOutputTokens, reasoning levels low to high)`.
-const MODELS: [(&str, u64, u64, &[&str]); 2] = [
-    ("GLM-5.2", 1_000_000, 64_000, &["disabled", "high", "max"]),
-    ("GLM-5-Turbo", 200_000, 64_000, &["disabled", "high"]),
-];
-
-/// The model's context window as the personal provider config declares it (what
-/// the session's `settings.model.available` reports back).
+/// The same catalog used by discovery and the personal provider file.
 pub fn context_window(model_id: &str) -> Option<u64> {
-    MODELS.iter().find(|m| m.0 == model_id).map(|m| m.1)
-}
-
-/// `buildCodevalancheZCodePersonalProviderConfig`: the file the CLI reads at
-/// startup, written into the run's own home.
-pub fn personal_provider_config(api_key: &str) -> Value {
-    json!({
-        "schemaVersion": 1,
-        "config": {
-            "providerOrder": [NATIVE_PROVIDER_ID],
-            "providerConfigRules": {
-                "providerRules": [{
-                    "providerId": NATIVE_PROVIDER_ID,
-                    "templateId": null,
-                    "providerName": NATIVE_PROVIDER_ID,
-                    "enabled": true,
-                    "config": {
-                        "group": "standard-personal",
-                        "visibility": "visible",
-                        "access": {"type": "zhipu-coding-plan-api-key", "apiKey": api_key},
-                        "api": {"type": "anthropic-messages", "baseUrl": "https://api.z.ai/api/anthropic"},
-                        "personalModelIds": MODELS.iter().map(|m| m.0).collect::<Vec<_>>(),
-                        "modelOrder": MODELS.iter().map(|m| m.0).collect::<Vec<_>>(),
-                    }
-                }]
-            },
-            "modelConfigRules": {
-                "providerModelRules": MODELS.iter().map(|(id, window, max_output, levels)| json!({
-                    "providerId": NATIVE_PROVIDER_ID,
-                    "modelId": id,
-                    "config": {
-                        "enabled": true,
-                        "properties": {"contextWindow": window, "supportsToolCall": true},
-                        "optionSpecs": {
-                            "reasoningLevel": {"values": levels},
-                            "maxOutputTokens": {"max": max_output},
-                        }
-                    }
-                })).collect::<Vec<_>>(),
-                "manualProviderModelRules": [],
-            }
-        }
-    })
-}
-
-/// `resolveCodevalancheZCodePersonalProviderConfigPath`.
-pub fn personal_provider_config_path(data_base_dir: &std::path::Path) -> std::path::PathBuf {
-    data_base_dir.join(".zcode").join("v2").join("provider_config.json")
+    codevalanche_ai_connections::models::zcode::shared::context_window(model_id)
 }
 
 /// `resolveCodevalancheZCodeSubscriptionVariant`: `Err` is the message Node throws.
@@ -111,27 +57,6 @@ pub fn reasoning_level(variant: &str) -> &'static str {
     }
 }
 
-fn parse_version(value: &str) -> Option<[u64; 3]> {
-    let trimmed = crate::projection::js_trim(value);
-    let mut parts = [0u64; 3];
-    let mut rest = trimmed;
-    for (index, part) in parts.iter_mut().enumerate() {
-        let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-        if digits.is_empty() {
-            return None;
-        }
-        *part = digits.parse().ok()?;
-        rest = &rest[digits.len()..];
-        if index < 2 {
-            rest = rest.strip_prefix('.')?;
-        }
-    }
-    Some(parts)
-}
-/// `isCodevalancheZCodeCliVersionSupported`: the 0.16 line.
-pub fn version_supported(version: &str) -> bool {
-    parse_version(version).is_some_and(|v| v >= [0, 16, 0] && v < [0, 17, 0])
-}
 /// `describeCodevalancheZCodeCliVersionRefusal`.
 pub fn version_refusal(version: &str, from_bundle: bool) -> String {
     if !from_bundle {
@@ -153,6 +78,53 @@ pub fn available_model_window(snapshot: &Value, provider_id: &str, model_id: &st
     Some((window, positive(&row["maxOutputTokens"])))
 }
 
+pub(crate) use codevalanche_ai_connections::models::zcode::shared::ConfirmedModel;
+
+/// Match only the descriptor returned by the native probe for this launch.
+/// Existing catalog names cannot be reintroduced under another spelling.
+pub(crate) fn confirmed_reasoning(model: &ConfirmedModel, id: &str, requested: &Value) -> Option<&'static str> {
+    if model.model_id != id || id.is_empty() || model.native_id.is_empty()
+        || context_window(&model.native_id).is_some()
+        || model.context_window == 0 || model.max_output_tokens == 0
+    {
+        return None;
+    }
+    let effort = if requested.is_null() {
+        model.default_reasoning_effort.as_deref()?
+    } else {
+        requested.as_str()?
+    };
+    model.reasoning_level(effort)
+}
+
+/// A selected-model echo alone is insufficient. Verify the row of this
+/// session, including its effective limits, before subscribing or sending.
+pub(crate) fn confirms_extra(
+    snapshot: &Value, session_id: &str, admitted: &ConfirmedModel, level: &str,
+) -> bool {
+    use codevalanche_ai_connections::{json_compat, models::zcode::shared};
+    let session = &snapshot["session"];
+    let thought = &snapshot["settings"]["thoughtLevel"];
+    let current = if thought["current"].is_null() { &thought["defaultLevel"] } else { &thought["current"] };
+    if current != level || session["sessionId"] != session_id
+        || session["model"]["providerId"] != NATIVE_PROVIDER_ID
+        || session["model"]["modelId"] != admitted.native_id
+    {
+        return false;
+    }
+    let Some(rows) = snapshot["settings"]["model"]["available"].as_array() else { return false };
+    let mut matching = rows.iter().filter(|row| {
+        row["ref"]["providerId"] == NATIVE_PROVIDER_ID
+            && row["ref"]["modelId"].as_str().is_some_and(|id| id.eq_ignore_ascii_case(&admitted.native_id))
+    });
+    let Some(row) = matching.next() else { return false };
+    if matching.next().is_some() {
+        return false;
+    }
+    let Some(live) = shared::confirmed_from_row(&json_compat::from_host(row)) else { return false };
+    &live == admitted && live.reasoning_efforts.iter().any(|effort| live.reasoning_level(effort) == Some(level))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -171,3 +143,6 @@ mod tests {
         assert_eq!(reasoning_level("nothink"), "disabled");
     }
 }
+
+#[cfg(test)]
+mod catalog_tests;

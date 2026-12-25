@@ -54,6 +54,14 @@ pub enum ImportAppend {
 }
 
 pub trait ImportSink {
+    /// Whose projects these are, where one saved state serves several accounts.
+    fn account(&self) -> Option<&str> {
+        None
+    }
+    /// The project is there, but belongs to an account that is not signed in.
+    fn waits_for_another_account(&self, _workspace_id: &str) -> bool {
+        false
+    }
     fn workspace_exists(&mut self, workspace_id: &str) -> Result<bool, String>;
     fn create_workspace(&mut self, input: &CreateWorkspace) -> Result<String, String>;
     /// Include archived conversations; a deleted or missing conversation is false.

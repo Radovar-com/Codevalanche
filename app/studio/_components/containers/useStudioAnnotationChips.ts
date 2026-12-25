@@ -38,7 +38,6 @@ export type StudioAnnotationChip = CodevalanchePreviewAnnotationChip & {
   image: StudioAnnotationChipImage | null
   /** Host-only identity of the original measurement. Never included in evidence. */
   recheck?: { scope: string; epoch: number }
-  previousPickId?: string | null
 }
 
 export type StudioAnnotationChipPatch = {
@@ -60,7 +59,7 @@ export type StudioAnnotationChipSink = {
   /** Annotation wave 2: what this conversation last sent; drawn only while no new chip waits. */
   sent: readonly StudioAnnotationSentMark[]
   /**
-   * `quiet`: the person is writing the note on the page (annotation wave 1),
+   * `quiet`: the person is writing the note beside the element (annotation wave 1),
    * so the composer does not take the keyboard from them.
    */
   add: (chip: StudioAnnotationChip, options?: { quiet?: boolean }) => StudioAnnotationChipAdmission
@@ -69,7 +68,7 @@ export type StudioAnnotationChipSink = {
    * chip, in its place and with its note. Not found: added like a new pick.
    */
   replaceByPick: (pickId: string, chip: StudioAnnotationChip, options?: { quiet?: boolean }) => StudioAnnotationChipAdmission
-  /** Annotation wave 1: the note written on the page, on every chip of these picks. */
+  /** Annotation wave 1: the note as it now reads, on every chip of these picks. */
   noteByPicks: (previewKey: string, pickIds: readonly string[], note: string, tweaks?: StudioAnnotationChip["tweaks"]) => void
   /** A short sentence for the person (a refused pick), shown where they are looking. */
   notify: (message: string) => void
@@ -127,8 +126,7 @@ export function useStudioAnnotationChips(input: {
     const current = storeRef.current.get(conversationKey) ?? NO_CHIPS
     const result = addCodevalanchePreviewAnnotationChip(current, chip)
     if (!result.added) {
-      // The note card has a fresh id even on a duplicate click. The old card
-      // can still send its closing note just after the new selection.
+      // The note has a fresh id even on a duplicate click, and writes to it.
       if (result.reason === "duplicate" && chip.evidence.pickId) {
         const index = current.findIndex((item) => isSameCodevalanchePreviewAnnotationChipTarget(item, chip))
         if (index >= 0) {
@@ -140,7 +138,6 @@ export function useStudioAnnotationChips(input: {
             recheck: previous.previewKey === chip.previewKey && previous.recheck?.scope === chip.recheck?.scope
               ? previous.recheck : undefined,
             previewKey: chip.previewKey,
-            previousPickId: previous.previewKey === chip.previewKey ? previous.evidence.pickId : null,
             evidence: { ...previous.evidence, previewKey: chip.evidence.previewKey, pickId: chip.evidence.pickId },
           }
           storeRef.current.set(conversationKey, next)
@@ -174,12 +171,10 @@ export function useStudioAnnotationChips(input: {
   const noteByPicks = useCallback((conversationKey: string, previewKey: string, pickIds: readonly string[], note: string, tweaks?: StudioAnnotationChip["tweaks"]) => {
     const current = storeRef.current.get(conversationKey) ?? NO_CHIPS
     const ids = new Set(pickIds.filter(Boolean))
-    const text = note.trim() ? note : null
-    const matches = (chip: StudioAnnotationChip) => chip.previewKey === previewKey &&
-      (ids.has(chip.evidence.pickId ?? "") || ids.has(chip.previousPickId ?? ""))
+    const matches = (chip: StudioAnnotationChip) => chip.previewKey === previewKey && ids.has(chip.evidence.pickId ?? "")
     if (!current.some(matches)) return
     storeRef.current.set(conversationKey, current.map((chip) => matches(chip)
-      ? { ...chip, previousPickId: null, note: text ?? chip.note, tweaks: tweaks?.length ? tweaks : chip.tweaks }
+      ? { ...chip, note: note.trim() ? note : null, tweaks: tweaks ?? chip.tweaks }
       : chip))
     bump()
   }, [bump])

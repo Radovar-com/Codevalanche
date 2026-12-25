@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { useNowMs } from "@/hooks/useNowMs"
 import { Button } from "@/components/ui/button"
+import { useNowMs } from "@/hooks/useNowMs"
 import { CopyButton } from "@/components/ui/copy-button"
 import {
   isCodevalancheMobileDeviceAwaitingApproval,
@@ -45,7 +45,7 @@ const APPROVAL_POLL_MS = 3_000
  * `remotePcs` switch is on; phone access is a separate switch.
  */
 export function CodevalancheRemotePcsSection() {
-  const { enabled, pcs } = useCodevalancheRemotePcs()
+  const { enabled, pcs, unreadable } = useCodevalancheRemotePcs()
   const [now, setNow] = useState(() => Date.now())
   const [work, setWork] = useState<"idle" | "busy">("idle")
   const busy = work === "busy"
@@ -131,7 +131,9 @@ export function CodevalancheRemotePcsSection() {
           </div>
         )}
         <div className="mt-4">
-          <CodevalancheRemotePcList pcs={pcs} now={now} busy={busy} onRename={rename} onForget={(pcId) => void forget(pcId)} />
+          {unreadable
+            ? <p role="alert" className="text-platform-caption text-[var(--cv-danger)]">{settingsT("settings.cli.failure.tryAgain")}</p>
+            : <CodevalancheRemotePcList pcs={pcs} now={now} busy={busy} onRename={rename} onForget={(pcId) => void forget(pcId)} />}
         </div>
         {actionError ? <p role="alert" className="mt-2 text-platform-caption text-[var(--cv-danger)]">{actionError}</p> : null}
         {notice ? <p role="status" className="mt-2 text-platform-caption text-[var(--cv-fg-muted)]" data-testid="codevalanche-remote-pc-removed-note">{notice}</p> : null}
@@ -163,8 +165,6 @@ function CodevalancheRemotePcsHostCard() {
   const [state, setState] = useState<CodevalancheMobileBridgeState | null>(null)
   const [pcs, setPcs] = useState<CodevalancheMobileBridgeDevice[]>([])
   const [key, setKey] = useState<{ value: string; expiresAt: number } | null>(null)
-  const now = useNowMs(1_000, { enabled: key !== null })
-  const remainingMs = key ? key.expiresAt - now : null
   const [work, setWork] = useState<"idle" | "busy">("idle")
   const busy = work === "busy"
   const [error, setError] = useState<string | null>(null)
@@ -175,29 +175,34 @@ function CodevalancheRemotePcsHostCard() {
   const refresh = useCallback(async () => {
     const bridge = readCodevalancheDesktopMobileBridge()
     if (!bridge || typeof bridge.listDevices !== "function") return
-    try {
-      const [nextState, listed] = await Promise.all([localPcState(bridge), bridge.listDevices()])
-      setState(nextState)
-      if (listed.ok !== true || !Array.isArray(listed.devices)) return
-      const next = listed.devices.filter((device) => device.deviceKind === "pc")
-      setPcs(next)
-      // A key is single use: once a new computer has spent it, it is gone.
-      const known = knownRef.current
-      if (known && next.some((device) => !known.has(device.deviceId))) {
-        knownRef.current = null
-        setKey(null)
-      }
-    } catch {
-      return // The list stays as it was; the next read decides.
+    const listDevices = bridge.listDevices.bind(bridge)
+    // A failed read keeps what is shown; the next read decides.
+    const read = await Promise.resolve().then(() => Promise.all([localPcState(bridge), listDevices()])).catch(() => null)
+    if (!read) return
+    const [nextState, listed] = read
+    setState(nextState)
+    if (listed.ok !== true || !Array.isArray(listed.devices)) return
+    const next = listed.devices.filter((device) => device.deviceKind === "pc")
+    setPcs(next)
+    // A key is single use: once a new computer has spent it, it is gone.
+    const known = knownRef.current
+    if (known && next.some((device) => !known.has(device.deviceId))) {
+      knownRef.current = null
+      setKey(null)
     }
   }, [])
 
   const waiting = pcs.some(isCodevalancheMobileDeviceAwaitingApproval)
   useEffect(() => startVisibleCompletionScheduledBrowserPoll(refresh, key || waiting ? APPROVAL_POLL_MS : 15_000), [refresh, key, waiting])
 
+  // The countdown reads the app's one shared second clock; the key goes once,
+  // when it expires.
+  const nowMs = useNowMs(1_000, { enabled: key !== null })
+  const remainingMs = key ? Math.max(0, key.expiresAt - nowMs) : null
   useEffect(() => {
-    if (remainingMs !== null && remainingMs <= 0) { setKey(null); knownRef.current = null }
-  }, [remainingMs])
+    if (!key) return
+    return scheduleCancellableBrowserTimeout(() => { setKey(null); knownRef.current = null }, Math.max(0, key.expiresAt - Date.now()))
+  }, [key])
 
   const bridge = readCodevalancheDesktopMobileBridge()
   if (!bridge) return null

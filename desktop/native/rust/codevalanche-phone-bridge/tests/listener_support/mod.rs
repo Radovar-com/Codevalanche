@@ -334,18 +334,23 @@ impl AuditReader for StubAudit {
 #[derive(Default)]
 pub struct StubPush {
     pub tokens: Mutex<Vec<String>>,
+    /// The token file cannot be read or rewritten.
+    pub fail_revoke: AtomicBool,
 }
 
 impl PushTokens for StubPush {
     fn revoke(&self, device_id: &str) -> BoxFuture<Result<bool, ()>> {
+        if self.fail_revoke.load(Ordering::SeqCst) {
+            return Box::pin(async { Err(()) });
+        }
         let mut tokens = self.tokens.lock().unwrap();
         let before = tokens.len();
         tokens.retain(|id| id != device_id);
         let removed = tokens.len() != before;
         Box::pin(async move { Ok(removed) })
     }
-    fn notify(&self, _params: Value) -> BoxFuture<Value> {
-        let devices = self.tokens.lock().unwrap().len();
+    fn notify(&self, _params: Value, paired: Vec<String>) -> BoxFuture<Value> {
+        let devices = self.tokens.lock().unwrap().iter().filter(|id| paired.contains(id)).count();
         Box::pin(
             async move { json!({ "ok": true, "sent": devices, "failed": 0, "devices": devices }) },
         )

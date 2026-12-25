@@ -2,7 +2,9 @@
 //! low-disk warning. `?scope=disk` answers only the drive's free space (cheap,
 //! for the warning's check); the full answer walks the profile by category
 //! (`storage_usage`) and is kept for a minute unless `refresh=1` asks again.
-//! Read only: this route never deletes anything.
+//! Read only: this route never deletes anything. The same row answers
+//! `GET /api/codevalanche-desktop/host-load` (`native_route_host_load.rs`):
+//! the computer's load, the other read of what this computer has.
 #[path = "storage_usage.rs"]
 pub mod storage_usage;
 
@@ -32,6 +34,7 @@ pub fn build(environment: &HashMap<&str, &str>) -> Option<Arc<dyn ExtensionHandl
     if !profile.is_absolute() {
         return None;
     }
+    crate::host_load::note_profile(profile.clone());
     let model_store = ["CODEVALANCHE_MANAGED_ENGINE_MODEL_STORE", "CREATOR_MANAGED_ENGINE_MODEL_STORE"]
         .into_iter()
         .filter_map(|key| environment.get(key).map(|v| v.trim()))
@@ -99,14 +102,17 @@ impl ExtensionHandler for StorageRoute {
         &[("GET", "desktop.settings_read")]
     }
     fn matches(&self, path: &str) -> bool {
-        path == PATH
+        path == PATH || path == super::host_load::PATH
     }
     fn serve(&self, request: &ExtensionRequest<'_>) -> Result<ExtensionResponse, &'static str> {
-        let now_ms = cookies::now_ms().min(i64::MAX as u64) as i64;
-        match *request.method {
-            http::Method::GET => Ok(self.get(request.uri.query(), now_ms)),
-            _ => Err("storage_method"),
+        if *request.method != http::Method::GET {
+            return Err("storage_method");
         }
+        if request.uri.path() == super::host_load::PATH {
+            return Ok(super::host_load::HostLoadRoute.get());
+        }
+        let now_ms = cookies::now_ms().min(i64::MAX as u64) as i64;
+        Ok(self.get(request.uri.query(), now_ms))
     }
 }
 

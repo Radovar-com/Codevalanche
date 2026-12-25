@@ -39,7 +39,7 @@ export function CodevalancheStudioSearchReplacePreview(
       <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--cv-border-subtle)] px-4 py-2">
         <div className="min-w-0">
           <p className="truncate text-platform-caption font-semibold text-[var(--cv-fg)]">
-            {studioT("studio.remaining.replaceLdquo")}{plan.query}{studioT("studio.remaining.rdquoWithLdquo")}{plan.replacement}{studioT("studio.remaining.rdquo")}
+            {studioT("studio.search.replaceHeading", { query: plan.query, replacement: plan.replacement })}
           </p>
           <p
             data-testid="search-replace-preview-summary"
@@ -75,8 +75,7 @@ export function CodevalancheStudioSearchReplacePreview(
 
       <div className="flex flex-wrap gap-x-6 gap-y-1 border-b border-[var(--cv-border-subtle)] px-4 py-2 text-xs text-[var(--codevalanche-neutral-600)]">
         <span data-testid="search-replace-preview-selection">
-          {countLabel(controller.selectedMatchCount, "match", "matches")} {studioT("studio.remaining.selected2")}
-          {" "}{deselectedCount} {studioT("studio.remaining.leftOut")}
+          {studioT("studio.search.selectedAndLeftOut", { matches: countLabel(controller.selectedMatchCount, "match", "matches"), count: deselectedCount })}
         </span>
         <span data-testid="search-replace-preview-byte-impact">
           {studioT("studio.remaining.resultingByteImpact")} {formatCodevalancheStudioByteDelta(plan.totalByteDelta)}
@@ -90,7 +89,7 @@ export function CodevalancheStudioSearchReplacePreview(
           className="mx-4 mt-3"
         >
           <p className="text-xs font-medium text-[var(--cv-warning)]">
-            {countLabel(plan.refusals.length, "file")} {studioT("studio.remaining.cannotBeReplacedNothingIsAppliedWhileARefusalIsListed")}
+            {studioT("studio.search.cannotReplaceFiles", { files: countLabel(plan.refusals.length, "file") })}
           </p>
           <ul className="mt-1 space-y-1">
             {plan.refusals.map((refusal) => (
@@ -153,7 +152,7 @@ export function CodevalancheStudioSearchReplacePreview(
               ))}
               {file.hunksTruncated ? (
                 <p className="px-3 py-2 text-xs text-[var(--cv-fg-muted)]">
-                  {studioT("studio.remaining.showingTheFirst")} {file.hunks.length} {studioT("studio.remaining.of")} {file.matchCount} {studioT("studio.remaining.changesInThisFile")}
+                  {studioT("studio.search.showingFirstChanges", { shown: file.hunks.length, total: file.matchCount })}
                 </p>
               ) : null}
             </div>

@@ -57,19 +57,12 @@ function fixture(t: TestContext) {
       },
       "@/lib/codevalanche/session/codevalancheDesktopAccountSignalsClient.ts": {
         isDesktopAccountSignalsEnabled: () => false,
-        restoreDesktopAccountSignalConsent: unexpected,
-        setDesktopAccountSignalConsent: unexpected,
-        recordDesktopAccountSignalActivity: unexpected,
         sendDesktopAccountSignalFeedback: unexpected,
         isDesktopAccountSignalContextCurrent: unexpected,
       },
-      "@/lib/codevalanche/session/codevalancheDesktopAccountAnalytics": {
-        readDesktopAnalyticsConsent: () => false,
-        setDesktopAnalyticsConsent: unexpected,
-        recordDesktopAccountEvent: unexpected,
-      },
       "@/lib/codevalanche/errorReports/codevalancheErrorReports.ts": {
         clearCodevalancheErrorReportQueue: unexpected,
+        readCodevalancheErrorReportsConsent: () => false,
         readLastCodevalancheErrorReport: unexpected,
         setCodevalancheErrorReportsConsent: unexpected,
       },

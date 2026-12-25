@@ -192,10 +192,13 @@ impl MobileBridgeAuthorityImpl {
             // read of a file this shell owns, and it answers with the transport
             // off — otherwise "disable remote access" would also mean "lose the
             // list you revoke from", which is the opposite of the guarantee.
-            "mobileBridge.listDevices" => json!({
-                "ok": true,
-                "devices": read_device_registry(&registry_path(&self.core.config.user_data_path)),
-            }),
+            "mobileBridge.listDevices" => {
+                match read_paired_devices(&registry_path(&self.core.config.user_data_path)) {
+                    Ok(devices) => json!({ "ok": true, "devices": devices }),
+                    // Never "no devices": a paired phone is still paired.
+                    Err(_) => Self::offline_refusal(),
+                }
+            }
             _ => Self::offline_refusal(),
         }
     }

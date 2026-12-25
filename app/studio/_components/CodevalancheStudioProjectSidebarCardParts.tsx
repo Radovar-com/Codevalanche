@@ -9,7 +9,7 @@ import { translateCodevalancheStudio as t } from "@/lib/localization/codevalanch
 import { resolveProviderBrandId } from "@/lib/ui/provider-brand-identity"
 import { ProviderIcon } from "./ProviderIcon"
 import type { SidebarCardSignal } from "./codevalancheStudioSidebarCardModel.ts"
-import { middleTruncateProjectSidebarPath, projectSidebarFolderName, type ProjectSidebarStatus } from "./codevalancheStudioProjectSidebarGroupsModel.ts"
+import { isProjectSidebarOwnCopy, middleTruncateProjectSidebarPath, projectSidebarFolderName, type ProjectSidebarStatus } from "./codevalancheStudioProjectSidebarGroupsModel.ts"
 
 /** What a card inside a project shows beyond the shared card (SPEC-BARA-STANGA "Card"). */
 export type CodevalancheStudioProjectCardFacts = {
@@ -109,10 +109,11 @@ export function CodevalancheStudioProjectSidebarErrorChip() {
 export function CodevalancheStudioProjectSidebarPlaceRow({ place }: { place: CodevalancheStudioProjectCardFacts["place"] }) {
   if (!place) return null
   const shown = place.kind === "folder" ? projectSidebarFolderName(place.full) : middleTruncateProjectSidebarPath(place.full)
+  const ownCopy = isProjectSidebarOwnCopy(place.full)
   const PlaceIcon = place.kind === "agent" ? Compass : place.kind === "fork" ? GitFork : place.kind === "folder" ? Folder : GitBranch
   return <span className="cv-sbc-r2">
     <span className="cv-sbc-wt" data-testid="sidebar-card-branch" data-place={place.kind} title={place.full}>
-      <PlaceIcon aria-hidden="true" /><bdi dir="ltr">{shown}</bdi>
+      <PlaceIcon aria-hidden="true" />{ownCopy ? <bdi>{t("studio.coordinator.team.ownCopy")}</bdi> : <bdi dir="ltr">{shown}</bdi>}
     </span>
   </span>
 }
@@ -126,6 +127,11 @@ export type CodevalancheStudioProjectCardSource = { status: ProjectSidebarStatus
 import type { CodevalancheStudioTellableAgent } from "./codevalancheStudioTellCoordinator.ts"
 export const CodevalancheStudioProjectCardContext = createContext<ReadonlyMap<string, CodevalancheStudioProjectCardSource> | null>(null)
 export const useCodevalancheStudioProjectCardSource = (conversationId: string) => useContext(CodevalancheStudioProjectCardContext)?.get(conversationId) ?? null
+
+/** A branch the Coordinator named for an agent's own copy: its name is a code, so the person reads what it is. */
+export function projectSidebarBranchLabel(branch: string | null): string | null {
+  return branch?.startsWith("projects/worker-") ? t("studio.projectSettings.window.barOwnCopy") : branch
+}
 
 /** The place row's icon follows who works there: an agent (compass), a fork, the person's branch, or only a folder. */
 export function projectSidebarPlaceOf(input: { source: CodevalancheStudioProjectCardSource; branch: string | null; forked: boolean }): CodevalancheStudioProjectCardFacts["place"] {

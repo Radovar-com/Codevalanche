@@ -7,8 +7,12 @@ import {
   resolveCodevalancheDesktopWhatsNewPresentation,
   selectCodevalancheDesktopWhatsNewCopy,
 } from "../../lib/desktop/codevalancheDesktopWhatsNew.ts"
-import { parseCodevalancheDesktopReleaseHistory } from "../../lib/desktop/updates/codevalancheDesktopReleaseHistory.ts"
+import {
+  compareCodevalancheDesktopReleaseVersions,
+  parseCodevalancheDesktopReleaseHistory,
+} from "../../lib/desktop/updates/codevalancheDesktopReleaseHistory.ts"
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
+import { displayCodevalancheDesktopVersion } from "../../scripts/codevalanche-desktop-version.mjs"
 
 function notes1162() {
   const notes = CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES.find((entry) => entry.version === "1.1.62")
@@ -32,21 +36,23 @@ test("an update from 1.1.61 selects the dated 1.1.62 card once", () => {
   }), { kind: "noop" })
 })
 
-test("the 1.1.62 package and lockfile select the newest nonempty release notes", () => {
+// 1.1.62 was the last version whose notes ship in the installer; later
+// versions take theirs from codevalanche.com or the release history.
+test("1.1.62 stays the newest bundled notes, and the package, lockfile and release history agree", () => {
   const currentVersion = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version
   const lockfile = JSON.parse(readFileSync(new URL("../../package-lock.json", import.meta.url), "utf8"))
   const entries = parseCodevalancheDesktopReleaseHistory(readFileSync(new URL("../../CHANGELOG.md", import.meta.url), "utf8"))
-  assert.equal(currentVersion, "1.1.62")
+  assert.ok(compareCodevalancheDesktopReleaseVersions(currentVersion, "1.1.62") >= 0, currentVersion)
   assert.equal(lockfile.version, currentVersion)
   assert.equal(lockfile.packages[""].version, currentVersion)
   assert.equal(CODEVALANCHE_DESKTOP_WHATS_NEW_NOTES[0], notes1162())
-  assert.equal(entries[0]?.version, currentVersion)
+  assert.equal(entries[0]?.version, displayCodevalancheDesktopVersion(currentVersion))
   assert.equal(entries[0]?.isEmpty, false)
 })
 
 test("the four 1.1.62 changes have their own copy in every supported UI language", () => {
   const notes = notes1162()
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 17)
+  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length, 18)
   assert.deepEqual(Object.keys(notes.copy).sort(), [...CODEVALANCHE_UI_LOCALE_TAGS].sort())
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const copy = selectCodevalancheDesktopWhatsNewCopy(notes, locale)

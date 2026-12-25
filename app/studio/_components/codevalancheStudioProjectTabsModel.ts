@@ -5,6 +5,8 @@
  * tab counts are rules, unit-tested without React.
  */
 
+import { isCodevalancheAppOwnFolder } from "./codevalancheStudioAppOwnFolder.ts"
+
 export const CODEVALANCHE_STUDIO_PROJECT_TABS_HOME = "home"
 const MAX_TABS = 200
 const MAX_CLOSED = 12
@@ -320,4 +322,13 @@ export function nameCodevalancheStudioSameNamedTabs(rows: readonly { name: strin
     const count = differs(1) ? 1 : differs(2) ? 2 : 0
     return count ? `${row.name} · ${last(own, count)}` : row.name
   })
+}
+
+/**
+ * The same rule for a list of projects: only names that repeat gain their folder. A folder
+ * the app made for itself is named by an internal id, so it tells the person nothing.
+ */
+export function nameCodevalancheStudioSameNamedProjects<T extends { readonly name: string; readonly rootDir?: string }>(projects: readonly T[]): T[] {
+  const names = nameCodevalancheStudioSameNamedTabs(projects.map(({ name, rootDir }) => ({ name, folder: rootDir && !isCodevalancheAppOwnFolder(rootDir) ? rootDir : null })))
+  return projects.map((project, index) => names[index] === project.name ? project : { ...project, name: names[index]! })
 }

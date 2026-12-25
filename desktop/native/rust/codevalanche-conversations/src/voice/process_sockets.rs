@@ -115,6 +115,17 @@ fn observe(pid: u32) -> Result<Vec<(IpAddr, u16)>> {
     }
     Ok(result)
 }
+/// One listing of the socket register. A kernel without IPv6 has no tcp6
+/// file: no listeners there. Any other failure stays a failure.
+#[cfg(any(target_os = "linux", test))]
+fn register(folder: &std::path::Path, name: &str) -> std::io::Result<String> {
+    match std::fs::read_to_string(folder.join(name)) {
+        Err(error) if name == "tcp6" && error.kind() == std::io::ErrorKind::NotFound => {
+            Ok(String::new())
+        }
+        read => read,
+    }
+}
 #[cfg(target_os = "linux")]
 fn observe(pid: u32) -> Result<Vec<(IpAddr, u16)>> {
     let mut inodes = std::collections::BTreeSet::new();
@@ -132,7 +143,12 @@ fn observe(pid: u32) -> Result<Vec<(IpAddr, u16)>> {
     }
     let mut result = Vec::new();
     for (ipv6, name) in [(false, "tcp"), (true, "tcp6")] {
-        let source = std::fs::read_to_string(format!("/proc/{pid}/net/{name}"))?;
+        let source = register(
+            &std::path::Path::new("/proc")
+                .join(pid.to_string())
+                .join("net"),
+            name,
+        )?;
         for line in source.lines().skip(1) {
             let fields = line.split_whitespace().collect::<Vec<_>>();
             if fields.len() < 10 || fields[3] != "0A" || !inodes.contains(fields[9]) {
@@ -195,4 +211,21 @@ fn observe(pid: u32) -> Result<Vec<(IpAddr, u16)>> {
         }
     }
     Ok(result)
+}
+#[cfg(test)]
+mod tests {
+    use super::register;
+
+    #[test]
+    fn only_a_missing_tcp6_register_counts_as_no_listeners() {
+        let net = tempfile::tempdir().unwrap();
+        assert_eq!(register(net.path(), "tcp6").unwrap(), "");
+        assert_eq!(
+            register(net.path(), "tcp").unwrap_err().kind(),
+            std::io::ErrorKind::NotFound
+        );
+        // Present but unreadable as a file: still an error, for tcp6 too.
+        std::fs::create_dir(net.path().join("tcp6")).unwrap();
+        assert!(register(net.path(), "tcp6").is_err());
+    }
 }

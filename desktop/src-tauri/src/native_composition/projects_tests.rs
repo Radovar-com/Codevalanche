@@ -23,13 +23,22 @@ const USER: &str = "local-user";
 #[derive(Default)]
 struct Fn3 {
     calls: Mutex<Vec<String>>,
+    recorded: std::sync::Condvar,
 }
 impl Fn3 {
     fn record(&self, call: &str) {
         self.calls.lock().unwrap().push(call.into());
+        self.recorded.notify_all();
     }
     fn called(&self, call: &str) -> bool {
         self.calls.lock().unwrap().iter().any(|c| c == call)
+    }
+    /// For a call that another thread makes: returns as soon as it is recorded.
+    fn called_from_another_thread(&self, call: &str) -> bool {
+        let calls = self.calls.lock().unwrap();
+        let limit = std::time::Duration::from_secs(60);
+        let (_calls, ended) = self.recorded.wait_timeout_while(calls, limit, |calls| !calls.iter().any(|c| c == call)).unwrap();
+        !ended.timed_out()
     }
 }
 impl RecoveryHost for Fn3 {
@@ -264,6 +273,7 @@ fn send(ingress: &ProjectsIngress, method: &str, target: &str, body: Value) -> R
         issued_at_ms: 0,
         expires_at_ms: i64::MAX,
         source_version: None,
+        account_subject: None,
     };
     let method = ::http::Method::from_bytes(method.as_bytes()).unwrap();
     let uri: ::http::Uri = target.parse().unwrap();
@@ -492,14 +502,33 @@ fn one_positive_request_per_route_family_through_the_composed_host() {
     assert_eq!(plan["ok"], true, "{plan}");
     assert!(fixture.fn3.called("liveness") && fixture.fn3.called("changed_files"));
 
-    // Deletion: the scheduler store is consulted and FN-3 quiesces the project.
+    // Deletion answers once the request is kept; the scheduler store is consulted and FN-3 quiesces the project on the deletion's own thread.
     let deleted = ok(&ingress, "DELETE", &base, Value::Null, 200);
     assert_eq!(deleted["result"]["ok"], true, "{deleted}");
-    assert!(fixture.fn3.called("quiesce_project"));
+    assert!(fixture.fn3.called_from_another_thread("quiesce_project"));
 }
 
 #[test]
 fn projects_route_and_settings_writer_share_the_explicit_document_for_twenty_races() {
+    // These twenty requests consume the full process-wide allowance. Keep
+    // the real limit and all races, in a process with its own request history.
+    const CHILD: &str = "CV_PROJECT_RACE_CASE";
+    let thread = std::thread::current();
+    let case = thread.name().unwrap();
+    if std::env::var(CHILD).as_deref() != Ok(case) {
+        let run = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", case, "--nocapture", "--color", "never"])
+            .env(CHILD, case)
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&run.stdout);
+        assert!(
+            run.status.success() && log.contains("test result: ok. 1 passed; 0 failed; 0 ignored;"),
+            "{log}\n{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        return;
+    }
     use codevalanche_desktop_domain_api::settings::{LosslessValue, SettingsEnvironment, SettingsStore};
     use std::{fs, sync::Barrier};
 

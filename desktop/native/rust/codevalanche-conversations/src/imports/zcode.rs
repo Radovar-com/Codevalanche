@@ -132,6 +132,7 @@ fn read_rows(db: &Connection) -> rusqlite::Result<Vec<ExternalConversation>> {
                 },
                 project_dir: None,
                 source_path: None,
+                branches: None,
                 created_at: Some(iso(row.get(2)?)),
                 updated_at: Some(iso(row.get(3)?)),
                 messages: Vec::new(),
@@ -146,6 +147,7 @@ fn read_rows(db: &Connection) -> rusqlite::Result<Vec<ExternalConversation>> {
                 role: row.get(6)?,
                 text: JsString::from(text),
                 external_id: message.into(),
+                paired_external_id: None,
                 created_at: iso(row.get(5)?),
                 model: None,
             });

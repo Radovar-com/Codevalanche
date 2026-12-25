@@ -38,6 +38,7 @@ pub enum RouteId {
     Goals,
     Handoff,
     Messages,
+    Reactions,
     Report,
     Search,
 }
@@ -77,6 +78,7 @@ Definition{id:RouteId::Fork,path:"/api/codevalanche/workspaces/[workspaceId]/con
 Definition{id:RouteId::Goals,path:"/api/codevalanche/workspaces/[workspaceId]/conversations/[conversationId]/goals",methods:&["GET", "POST"]},
 Definition{id:RouteId::Handoff,path:"/api/codevalanche/workspaces/[workspaceId]/conversations/[conversationId]/handoff",methods:&["GET"]},
 Definition{id:RouteId::Messages,path:"/api/codevalanche/workspaces/[workspaceId]/conversations/[conversationId]/messages",methods:&["DELETE", "POST"]},
+Definition{id:RouteId::Reactions,path:"/api/codevalanche/workspaces/[workspaceId]/conversations/[conversationId]/reactions",methods:&["GET", "PATCH"]},
 Definition{id:RouteId::Report,path:"/api/codevalanche/workspaces/[workspaceId]/conversations/[conversationId]/report",methods:&["GET"]},
 Definition{id:RouteId::Search,path:"/api/codevalanche/workspaces/[workspaceId]/conversations/search",methods:&["GET"]},
 ];

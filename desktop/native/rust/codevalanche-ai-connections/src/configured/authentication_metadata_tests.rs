@@ -106,9 +106,8 @@ fn verify(f: &Fixture, observer: &Observer) -> bool {
 
 fn accepts_large_metadata(named: bool) {
     let f = fixture(named);
-    // The source store already admits plain metadata up to 1 MiB. A normal
-    // project/history payload must not erase its small noncredential subject.
-    fs::write(&f.metadata, metadata("synthetic-subject", 607 * 1024)).unwrap();
+    // Years of project history must not erase its small noncredential subject.
+    fs::write(&f.metadata, metadata("synthetic-subject", 6 * 1024 * 1024)).unwrap();
     let decoy = if named {
         PathBuf::from(f.ctx.env("HOME").unwrap()).join(".claude.json")
     } else {
@@ -143,13 +142,13 @@ fn named_claude_subject_within_the_admitted_metadata_bound_verifies() {
 #[test]
 fn metadata_limit_is_inclusive_and_oversized_replacement_cannot_reuse_a_receipt() {
     let f = fixture(false);
-    fs::write(&f.metadata, metadata("synthetic-subject", 1024 * 1024)).unwrap();
+    fs::write(&f.metadata, metadata("synthetic-subject", MAX_CLAUDE_METADATA as usize)).unwrap();
     let observer = observer();
     assert!(
         verify(&f, &observer),
-        "metadata at the existing 1 MiB bound is accepted"
+        "metadata at the bound is accepted"
     );
-    fs::write(&f.metadata, metadata("synthetic-subject", 1024 * 1024 + 1)).unwrap();
+    fs::write(&f.metadata, metadata("synthetic-subject", MAX_CLAUDE_METADATA as usize + 1)).unwrap();
     assert!(resolve_source(&f.ctx, &f.target).is_none());
     assert!(!verify(&f, &observer));
     assert!(

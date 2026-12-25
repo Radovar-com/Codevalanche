@@ -14,6 +14,8 @@ fn tokens() -> Vec<String> {
         format!("{}{}", "xoxb-", "1234567890-abcdefghij"),
         format!("{}{}", "AKIA", "IOSFODNN7EXAMPLE"),
         format!("{}{}", "glpat-", "abcdefghij0123456789xy"),
+        format!("{}{}", "xai-", "A1b2C3d4E5f6G7h8I9j0".repeat(4)),
+        format!("{}{}", "gsk_", "A1b2C3d4E5f6G7h8I9j0K1l2M3".repeat(2)),
     ]
 }
 

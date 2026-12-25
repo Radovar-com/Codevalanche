@@ -14,7 +14,7 @@ export const CODEVALANCHE_STUDIO_ANDROID_MESSAGES_IT = {
   "studio.android.space": "Spazio su disco necessario",
   "studio.android.location": "Percorso di installazione",
   "studio.android.license": "Contratti di licenza Google",
-  "studio.android.accept": "Ho letto e accetto gli accordi Google mostrati sopra.",
+  "studio.android.accept": "Ho letto e accetto i contratti Google mostrati sopra.",
   "studio.android.install": "Installa il dispositivo Android",
   "studio.android.cancel": "Annulla",
   "studio.android.start": "Avvia dispositivo",

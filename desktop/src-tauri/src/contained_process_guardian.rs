@@ -31,11 +31,9 @@ struct Shared {
 /// Live guardians by process identity, so a read-only closure query that only
 /// carries the identity (as the Windows named Job does) reaches the exact
 /// guardian this owner launched. Weak: the registry never extends a lifetime.
-static LIVE_GUARDIANS: std::sync::OnceLock<Mutex<BTreeMap<uuid::Uuid, (std::sync::Weak<Shared>, u32)>>> =
-    std::sync::OnceLock::new();
+static LIVE_GUARDIANS: Mutex<BTreeMap<uuid::Uuid, (std::sync::Weak<Shared>, u32)>> = Mutex::new(BTreeMap::new());
 fn live_guardians() -> std::sync::MutexGuard<'static, BTreeMap<uuid::Uuid, (std::sync::Weak<Shared>, u32)>> {
     LIVE_GUARDIANS
-        .get_or_init(|| Mutex::new(BTreeMap::new()))
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }

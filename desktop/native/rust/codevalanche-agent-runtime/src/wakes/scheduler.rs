@@ -23,6 +23,9 @@ pub enum Outcome {
     Delivered,
     Gone,
     Retry,
+    /// F04: not now, by the owner's word (project paused, agent stopped):
+    /// tried again like `Retry`, for as long as that lasts.
+    Waits,
 }
 /// `isConversationLive`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,7 +41,8 @@ pub trait WakePorts {
     fn now(&self) -> i64;
     /// The persisted entries; `Err` = the store could not be read.
     fn load(&self) -> Result<Vec<Value>, ()>;
-    fn persist(&self, entries: &[Value]);
+    /// `Err` = not on disk: what was saved before is still there.
+    fn persist(&self, entries: &[Value]) -> Result<(), ()>;
     /// `reason` is the wake reason (`timer`, `catch_up`, `monitor_line`, `monitor_exit`).
     fn deliver(&self, entry: &Value, text: &str, reason: &str) -> Outcome;
     fn is_live(&self, entry: &Value) -> Live;
@@ -80,6 +84,9 @@ impl Default for Limits {
 const MAX_BUFFERED_LINES: usize = 100;
 const MAX_LINE_CHARS: usize = 500;
 const MAX_READ_BYTES: u64 = 256 * 1024;
+/// What the agent is told when its wake-up is not on disk (nothing is pending then).
+const UNSAVED: &str = "it could not be saved, so nothing was scheduled; try again";
+const UNREADABLE: &str = "the saved wake-ups cannot be read right now, so nothing was changed; try again";
 /// `Number.NEGATIVE_INFINITY` as a time.
 const LONG_AGO: i64 = i64::MIN / 4;
 
@@ -112,11 +119,30 @@ struct MonitorRuntime {
     last_delivered_at: i64,
     partial: String,
     ended: Option<MonitorEnd>,
-    ended_at: Option<i64>,
+    /// The lines, omitted and unjudged counts of a delivery that may already be
+    /// in the queue: asked again exactly as it was, so what came since is not
+    /// taken for delivered with it.
+    attempt: Option<(usize, usize, usize)>,
+}
+impl MonitorRuntime {
+    /// What was read and not delivered yet: saved with the offset that passed it.
+    fn undelivered(&self) -> Option<Value> {
+        let empty = self.buffer.is_empty() && self.omitted == 0 && self.unjudged == 0 && self.partial.is_empty();
+        (!empty).then(|| json!({"lines":self.buffer,"omitted":self.omitted,"unjudged":self.unjudged,"partial":self.partial}))
+    }
+    fn restore(&mut self, saved: &Value) {
+        let count = |key: &str| saved[key].as_u64().unwrap_or(0) as usize;
+        self.buffer = saved["lines"].as_array().into_iter().flatten().filter_map(|l| l.as_str().map(str::to_owned)).collect();
+        self.omitted = count("omitted");
+        self.unjudged = count("unjudged");
+        self.partial = s(&saved["partial"]).to_owned();
+        let batch = (self.buffer.len(), self.omitted, self.unjudged);
+        self.attempt = (batch != (0, 0, 0)).then_some(batch);
+    }
 }
 impl Default for MonitorRuntime {
     fn default() -> Self {
-        Self { buffer: vec![], omitted: 0, unjudged: 0, last_line_at: 0, last_delivered_at: 0, partial: String::new(), ended: None, ended_at: None }
+        Self { buffer: vec![], omitted: 0, unjudged: 0, last_line_at: 0, last_delivered_at: 0, partial: String::new(), ended: None, attempt: None }
     }
 }
 
@@ -147,9 +173,15 @@ pub struct Scheduler {
     entries: Map<String, Value>,
     timers: HashMap<String, Armed>,
     monitors: HashMap<String, MonitorRuntime>,
+    /// Each entry that could not be delivered: its last try and how long it
+    /// has really been tried. Only that counts for the undelivered bound, not
+    /// time the app was closed, the PC slept or the owner held the entry.
+    tried: HashMap<String, (i64, i64)>,
     /// The poll's due time and arming order.
     poll_due: Option<(i64, u64)>,
     last_live_check: i64,
+    /// When a save that failed is tried again.
+    save_due: Option<i64>,
     resumed: bool,
     load_reliable: bool,
     stopped: bool,
@@ -158,17 +190,39 @@ pub struct Scheduler {
 
 impl Scheduler {
     pub fn new(limits: Limits) -> Self {
-        Self { limits, entries: Map::new(), timers: HashMap::new(), monitors: HashMap::new(), poll_due: None, last_live_check: 0, resumed: false, load_reliable: false, stopped: false, order: 0 }
+        Self { limits, entries: Map::new(), timers: HashMap::new(), monitors: HashMap::new(), tried: HashMap::new(), poll_due: None, last_live_check: 0, save_due: None, resumed: false, load_reliable: false, stopped: false, order: 0 }
     }
 
     fn same_conversation(entry: &Value, binding: &Binding) -> bool {
         entry["ownerKey"] == binding.owner_key.as_str() && entry["workspaceId"] == binding.workspace_id.as_str() && entry["conversationId"] == binding.conversation_id.as_str()
     }
     fn snapshot(&self) -> Vec<Value> {
-        self.entries.values().cloned().collect()
+        let saved = |(id, entry): (&String, &Value)| {
+            let mut entry = entry.clone();
+            if let Some(undelivered) = self.monitors.get(id).and_then(MonitorRuntime::undelivered) {
+                entry["monitor"]["undelivered"] = undelivered;
+            }
+            entry
+        };
+        self.entries.iter().map(saved).collect()
     }
-    fn persist(&self, p: &dyn WakePorts) {
-        p.persist(&self.snapshot());
+    /// Saves what is pending now; a save that fails is tried again by the clock.
+    fn persist(&mut self, p: &dyn WakePorts) -> bool {
+        let saved = p.persist(&self.snapshot()).is_ok();
+        self.save_due = (!saved).then(|| p.now() + self.limits.retry);
+        saved
+    }
+    /// Whether an entry that was not delivered is kept for another try.
+    fn keep_trying(&mut self, p: &dyn WakePorts, id: &str, outcome: Outcome) -> bool {
+        if outcome == Outcome::Waits {
+            self.tried.remove(id);
+            return true;
+        }
+        let now = p.now();
+        let (last, spent) = self.tried.entry(id.to_owned()).or_insert((now, 0));
+        *spent += now.saturating_sub(*last).clamp(0, self.limits.retry);
+        *last = now;
+        *spent < self.limits.undelivered
     }
     fn has_monitors(&self) -> bool {
         self.entries.values().any(|e| e["kind"] == "monitor")
@@ -177,6 +231,7 @@ impl Scheduler {
         self.entries.shift_remove(id);
         self.timers.remove(id);
         self.monitors.remove(id);
+        self.tried.remove(id);
         if !self.has_monitors() {
             self.poll_due = None;
         }
@@ -218,7 +273,7 @@ impl Scheduler {
             &p.envelope_id(),
         );
         let outcome = if live == Live::Unknown { Outcome::Retry } else { p.deliver(&entry, &text, if reason == TimerReason::CatchUp { "catch_up" } else { "timer" }) };
-        if outcome == Outcome::Retry && p.now() - parse_ms(&entry["dueAt"]) < self.limits.undelivered {
+        if matches!(outcome, Outcome::Retry | Outcome::Waits) && self.keep_trying(p, id, outcome) {
             self.arm(p, id, self.limits.retry, reason);
             return;
         }
@@ -306,12 +361,15 @@ impl Scheduler {
     }
 
     fn deliver_monitor(&mut self, p: &dyn WakePorts, id: &str, exit: bool) {
-        let Some(entry) = self.entries.get(id).cloned() else { return };
+        let Some(mut entry) = self.entries.get(id).cloned() else { return };
         let monitor = &entry["monitor"];
         let target = if monitor["target"]["kind"] == "file" { format!("file {}", s(&monitor["target"]["path"])) } else { format!("process {}", monitor["target"]["pid"]) };
         let runtime = self.monitors.entry(id.to_owned()).or_default();
-        let lines = runtime.buffer.clone();
-        let (omitted, unjudged, ended, ended_at) = (runtime.omitted, runtime.unjudged, runtime.ended, runtime.ended_at);
+        let (count, omitted, unjudged) = runtime.attempt.unwrap_or((runtime.buffer.len(), runtime.omitted, runtime.unjudged));
+        // The end is told after a batch that may already be in the queue.
+        let exit = exit && runtime.attempt.is_none();
+        let lines = runtime.buffer[..count.min(runtime.buffer.len())].to_vec();
+        let ended = runtime.ended;
         let fired = iso(p.now());
         let text = tools::turn_text(
             &TurnInput::Monitor {
@@ -328,11 +386,14 @@ impl Scheduler {
             },
             &p.envelope_id(),
         );
+        // The same lines asked again are the same delivery; other lines never are.
+        let batch = json!([entry["monitor"]["sent"], exit, lines, omitted, unjudged]).to_string();
+        entry["monitor"]["batch"] = json!(codevalanche_agent_control::sha256_text(&batch)[..16]);
         let outcome = p.deliver(&entry, &text, if exit { "monitor_exit" } else { "monitor_line" });
-        if outcome == Outcome::Retry {
+        self.monitors.entry(id.to_owned()).or_default().attempt = (outcome == Outcome::Retry && !exit).then_some((count, omitted, unjudged));
+        if matches!(outcome, Outcome::Retry | Outcome::Waits) {
             // An ended monitor that still cannot deliver after the bound is dropped.
-            let ended_at = ended_at.unwrap_or(i64::MAX).min(parse_ms(&monitor["expiresAt"]));
-            if ended.is_some() && p.now() - ended_at >= self.limits.undelivered {
+            if ended.is_some() && !self.keep_trying(p, id, outcome) {
                 self.drop_entry(id);
                 self.persist(p);
                 return;
@@ -349,6 +410,9 @@ impl Scheduler {
         runtime.last_delivered_at = now;
         if outcome == Outcome::Gone || exit {
             self.drop_entry(id);
+        } else {
+            let sent = entry["monitor"]["sent"].as_u64().unwrap_or(0) + 1;
+            self.entries[id]["monitor"]["sent"] = json!(sent);
         }
         self.persist(p);
     }
@@ -401,9 +465,6 @@ impl Scheduler {
             if runtime.ended.is_none() && expires <= now {
                 runtime.ended = Some(MonitorEnd::Expired);
             }
-            if runtime.ended.is_some() && runtime.ended_at.is_none() {
-                runtime.ended_at = Some(now);
-            }
             if runtime.ended.is_some() {
                 self.deliver_monitor(p, &id, true);
                 continue;
@@ -425,12 +486,15 @@ impl Scheduler {
 
     /// When the next timer or poll is due.
     pub fn next_due(&self) -> Option<i64> {
-        self.timers.values().map(|a| a.due).chain(self.poll_due.map(|(due, _)| due)).min()
+        self.timers.values().map(|a| a.due).chain(self.poll_due.map(|(due, _)| due)).chain(self.save_due).min()
     }
 
     /// Runs everything due at `p.now()`: timers in due order (ties in arming
     /// order), the poll in its place among them.
     pub fn tick(&mut self, p: &dyn WakePorts) {
+        if !self.stopped && self.save_due.is_some_and(|due| due <= p.now()) {
+            self.persist(p);
+        }
         loop {
             if self.stopped {
                 return;
@@ -504,7 +568,9 @@ impl Scheduler {
             return failure(format!("delaySeconds must be an integer from {MIN_DELAY_SECONDS} to {MAX_DELAY_SECONDS}"));
         };
         let Some(note) = Self::note(arguments) else { return failure("reason is required (at most 2000 characters)") };
-        self.resume(p);
+        if !self.resume(p) {
+            return failure(UNREADABLE);
+        }
         if self.count_for(binding, "timer") >= self.limits.max_timers {
             return failure(format!("this conversation already has {} pending wake-ups; cancel one first", self.limits.max_timers));
         }
@@ -517,8 +583,11 @@ impl Scheduler {
         entry.insert("dueAt".into(), json!(iso(now + delay * 1_000)));
         let entry = Value::Object(entry);
         self.entries.insert(id.clone(), entry.clone());
+        if !self.persist(p) {
+            self.drop_entry(&id);
+            return failure(UNSAVED);
+        }
         self.arm(p, &id, delay * 1_000, TimerReason::Timer);
-        self.persist(p);
         let mut result = Self::describe(&entry);
         result.insert("message".into(), json!(format!("Wake-up scheduled for {}.", s(&entry["dueAt"]))));
         json!({"ok":true,"result":result})
@@ -563,7 +632,9 @@ impl Scheduler {
         let Some(max_minutes) = max_minutes else {
             return failure(format!("maxMinutes must be an integer from 1 to {MONITOR_MAX_MINUTES}"));
         };
-        self.resume(p);
+        if !self.resume(p) {
+            return failure(UNREADABLE);
+        }
         if self.stopped {
             return failure("process_monitor_disabled");
         }
@@ -593,9 +664,12 @@ impl Scheduler {
         entry.insert("monitor".into(), json!({"target":target,"filter":filter,"expiresAt":iso(now + max_minutes * 60_000),"offset":offset}));
         let entry = Value::Object(entry);
         self.entries.insert(id.clone(), entry.clone());
-        self.monitors.entry(id).or_default().last_delivered_at = LONG_AGO;
+        self.monitors.entry(id.clone()).or_default().last_delivered_at = LONG_AGO;
+        if !self.persist(p) {
+            self.drop_entry(&id);
+            return failure(UNSAVED);
+        }
         self.ensure_polling(p);
-        self.persist(p);
         let mut result = Self::describe(&entry);
         result.insert("message".into(), json!("Monitor started."));
         json!({"ok":true,"result":result})
@@ -603,35 +677,50 @@ impl Scheduler {
 
     /// `wake_cancel`.
     pub fn cancel(&mut self, p: &dyn WakePorts, binding: &Binding, id: Option<&Value>) -> Value {
-        self.resume(p);
+        if !self.resume(p) {
+            return failure(UNREADABLE);
+        }
         let found = id.and_then(Value::as_str).and_then(|id| self.entries.get(id)).filter(|e| Self::same_conversation(e, binding)).map(|e| s(&e["id"]).to_owned());
         let Some(id) = found else { return failure("no pending wake-up or monitor of this conversation has that id") };
+        let rest: Vec<Value> = self.snapshot().into_iter().filter(|e| e["id"] != id.as_str()).collect();
+        if p.persist(&rest).is_err() {
+            return failure("the change could not be saved, so it was not cancelled; try again");
+        }
         self.drop_entry(&id);
-        self.persist(p);
         json!({"ok":true,"result":{"id":id,"cancelled":true}})
     }
 
     /// `wake_list`.
     pub fn list(&mut self, p: &dyn WakePorts, binding: &Binding) -> Value {
-        self.resume(p);
+        if !self.resume(p) {
+            return failure(UNREADABLE);
+        }
         let pending: Vec<Value> = self.entries.values().filter(|e| Self::same_conversation(e, binding)).map(|e| Value::Object(Self::describe(e))).collect();
         json!({"ok":true,"result":{"pending":pending}})
     }
 
-    /// Re-arms what was persisted; the first call loads.
-    pub fn resume(&mut self, p: &dyn WakePorts) {
+    /// Re-arms what was persisted; the first call that can read it loads.
+    /// `false`: it cannot be read now. Nothing is saved over it, and the next
+    /// call reads again.
+    pub fn resume(&mut self, p: &dyn WakePorts) -> bool {
         if self.resumed {
-            return;
+            return true;
         }
+        // The second read is for a damaged file, which the first one set aside.
+        let Ok(loaded) = p.load().or_else(|_| p.load()) else {
+            self.load_reliable = false;
+            return false;
+        };
         self.resumed = true;
-        let loaded = p.load();
-        self.load_reliable = loaded.is_ok();
+        self.load_reliable = true;
         let now = p.now();
-        for entry in loaded.unwrap_or_default() {
+        for mut entry in loaded {
             let id = s(&entry["id"]).to_owned();
             if self.entries.contains_key(&id) {
                 continue;
             }
+            // Kept beside the entry from here on (`snapshot` puts it back).
+            let undelivered = entry.get_mut("monitor").and_then(Value::as_object_mut).and_then(|m| m.shift_remove("undelivered"));
             self.entries.insert(id.clone(), entry.clone());
             if entry["kind"] == "timer" && entry["dueAt"].is_string() {
                 let due = parse_ms(&entry["dueAt"]);
@@ -643,19 +732,25 @@ impl Scheduler {
             } else if entry["kind"] == "monitor" && entry["monitor"].is_object() {
                 let runtime = self.monitors.entry(id).or_default();
                 runtime.last_delivered_at = LONG_AGO;
+                if let Some(undelivered) = &undelivered {
+                    runtime.restore(undelivered);
+                }
                 // Saved by an earlier process: the id may name another process now.
                 if entry["monitor"]["target"]["kind"] == "process" {
                     runtime.ended = Some(MonitorEnd::Restarted);
-                    runtime.ended_at = Some(now);
                 }
             }
         }
         self.ensure_polling(p);
+        true
     }
 
     /// Every pending entry of one conversation goes (it was closed or deleted).
     pub fn cancel_conversation(&mut self, p: &dyn WakePorts, workspace_id: &str, conversation_id: &str) -> usize {
-        self.resume(p);
+        // One that cannot be read now goes at its next check: its conversation is gone.
+        if !self.resume(p) {
+            return 0;
+        }
         let ids: Vec<String> = self
             .entries
             .iter()
@@ -675,6 +770,7 @@ impl Scheduler {
         self.stopped = true;
         self.timers.clear();
         self.poll_due = None;
+        self.save_due = None;
     }
 
     /// Diagnostics: the entries now, and whether the last load was complete.

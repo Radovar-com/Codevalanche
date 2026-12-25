@@ -36,6 +36,16 @@ impl HandoffSources for Conversation {
 
 impl Conversation {
     fn read(&self, choice: &ModelChoice, run: &str) -> Value {
+        let history = self.history(choice, run);
+        assert_eq!(history["completeHistory"], true);
+        assert_eq!(
+            history["messages"].as_array().unwrap().len(),
+            self.rows.len()
+        );
+        history
+    }
+
+    fn history(&self, choice: &ModelChoice, run: &str) -> Value {
         let identity = HistoryIdentity {
             workspace_id: "workspace".into(),
             conversation_id: "conversation".into(),
@@ -51,7 +61,7 @@ impl Conversation {
             local_window: Some(Box::new(|_, _| Some(4096))),
             ..Default::default()
         };
-        let history = handoff_history::read(
+        handoff_history::read(
             &HistoryInputs {
                 identity: &identity,
                 destination: &destination,
@@ -63,13 +73,7 @@ impl Conversation {
             self,
         )
         .unwrap()
-        .unwrap();
-        assert_eq!(history["completeHistory"], true);
-        assert_eq!(
-            history["messages"].as_array().unwrap().len(),
-            self.rows.len()
-        );
-        history
+        .unwrap()
     }
 
     fn record(
@@ -128,7 +132,8 @@ impl Conversation {
 }
 
 const CLAUDE: &str = "11111111-1111-4111-8111-111111111111";
-const CODEX: &str = "native-owned-thread";
+// Must match the thread actually returned by the Codex fixture on thread/start.
+pub(super) const CODEX: &str = "fixture-thread";
 
 #[test]
 fn switch_roundtrip_claude_codex_local_claude_uses_only_unseen_context() {
@@ -429,3 +434,6 @@ fn switch_does_not_consume_a_delivery_receipt_from_a_different_tool() {
         }
     }
 }
+
+#[path = "continuity_gaps.rs"]
+mod continuity_gaps;

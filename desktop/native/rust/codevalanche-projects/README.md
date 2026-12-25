@@ -48,8 +48,8 @@ GitHub/AI operations retain their respective native owners.
 
 ## Verification
 
-With Rust 1.97.1 and an explicitly set `CARGO_TARGET_DIR`, run
-`cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-projects`.
+With Rust 1.100.1 and an explicitly set `CARGO_TARGET_DIR`, run
+`cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-projects`.
 Native tests exercise Windows paths, junctions, process identities, Credential
 Manager, durable writes and frozen fixtures. The acceptance matrix and integration prerequisites are recorded
 in [the audit](../../../../audit/FN-1.md).

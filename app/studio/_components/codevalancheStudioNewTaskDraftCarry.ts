@@ -27,12 +27,14 @@ import { buildStudioChatAttachmentBatchId } from "./containers/studioChatAttachm
 import { clearStudioComposerDraftState, writeStudioComposerDraftStateDurably } from "./containers/studioComposerDraftContinuityActions.ts"
 import {
   buildStudioChatComposerDraft,
+  clearStoredComposerRunDraftState,
   readStoredComposerRunDraftState,
   type StudioChatComposerRunDraft,
   type StudioComposerDraftStorageSubject,
 } from "./containers/studioComposerDraftStorage.ts"
 import { CodevalancheComposerExecutionContextSchema } from "../../../lib/codevalanche/workspace/workspaceExecutionContextSchema.ts"
-import type { CodevalancheComposerExecutionContext } from "../../../lib/codevalanche/workspace/workspaceExecutionContext.ts"
+import { codevalancheExecutionPathKey, type CodevalancheComposerExecutionContext } from "../../../lib/codevalanche/workspace/workspaceExecutionContext.ts"
+import { readCodevalancheStudioProjectFolders } from "./codevalancheStudioProjectFolders.ts"
 
 export type CodevalancheStudioNewTaskDraftCarryPorts = {
   /** Only what decides "B already has its own draft" is read back. */
@@ -44,7 +46,11 @@ export type CodevalancheStudioNewTaskDraftCarryPorts = {
 const defaultPorts: CodevalancheStudioNewTaskDraftCarryPorts = {
   readTarget: (subject, workspaceId, conversationId) => readStoredComposerRunDraftState(subject, workspaceId, conversationId, "")?.draft ?? null,
   write: writeStudioComposerDraftStateDurably,
-  clear: clearStudioComposerDraftState,
+  // The draft has moved, even one the previous New task had left there, which the shared clear keeps.
+  clear: (subject, workspaceId, conversationId) => {
+    clearStoredComposerRunDraftState(subject, workspaceId, conversationId)
+    clearStudioComposerDraftState(subject, workspaceId, conversationId)
+  },
 }
 
 export type CodevalancheStudioNewTaskDraftCarryResult = "nothing_to_carry" | "target_has_draft" | "carried" | "carried_files_kept"
@@ -61,7 +67,11 @@ export function carryCodevalancheStudioNewTaskDraft(input: {
   pendingAttachmentCount: number
 }, ports: CodevalancheStudioNewTaskDraftCarryPorts = defaultPorts): CodevalancheStudioNewTaskDraftCarryResult {
   if (!input.subject || !input.sourceWorkspaceId || input.sourceWorkspaceId === input.targetWorkspaceId) return "nothing_to_carry"
-  const additionalFolderPaths = input.executionContext?.additionalFolderPaths ?? []
+  // A's project folders were given to A alone; only folders the person added to this task move with it.
+  const sourceProjectFolders = new Set(input.carryEmptyFolders === true ? []
+    : readCodevalancheStudioProjectFolders(input.sourceWorkspaceId).map(codevalancheExecutionPathKey))
+  const additionalFolderPaths = (input.executionContext?.additionalFolderPaths ?? [])
+    .filter(folder => !sourceProjectFolders.has(codevalancheExecutionPathKey(folder)))
   // Never carry a workspace-specific Git checkout/worktree across workspaces.
   const carriedContext: CodevalancheComposerExecutionContext | undefined = additionalFolderPaths.length > 0
     ? { additionalFolderPaths: [...additionalFolderPaths], environment: null }

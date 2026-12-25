@@ -12,6 +12,7 @@ import type { CodevalancheComposerExecutionContext } from "@/lib/codevalanche/wo
 import { subscribeToCodevalancheSessionScope } from "@/lib/codevalanche/session/codevalancheSessionStore.ts"
 import { notificationSessionScope } from "@/lib/desktop/notifications/notificationStateRead.ts"
 import { ensureStudioEngineWorkspaceBranches, type StudioWorkspaceBranchesDisplay, type StudioWorkspaceBranchLabels } from "./codevalancheStudioEngineState.ts"
+import { isCodevalancheAppOwnFolder } from "./codevalancheStudioAppOwnFolder"
 import { isSameCheckout, shortBranchName } from "./codevalancheStudioEnvironmentPickerModel"
 import { codevalancheWorkspaceBranchGeneration, subscribeCodevalancheWorkspaceBranchRead } from "./codevalancheStudioWorkspaceBranchEvent"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
@@ -31,6 +32,17 @@ const MODEL_ID_LABEL_ALIASES: Readonly<Record<string, string>> = {
 /** Labels never promote an opaque stored identity into visible model copy. */
 export function codevalancheConversationModelLabel(modelId: string, connectionId?: string | null,
   snapshot: CodevalancheDesktopModelsAuthoritySnapshot | null = readCodevalancheDesktopModelsAuthoritySnapshot()): string {
+  return knownModelLabel(modelId, connectionId, snapshot) ?? studioT("studio.projects.overview.modelUnknown")
+}
+
+/** N32: the model a provider named itself, often without the provider in front: its known name, else the name it gave. */
+export function codevalancheConfirmedModelLabel(confirmed: string, requested: string | null | undefined): string {
+  const named = classifyCodevalancheModelSelection(confirmed), asked = classifyCodevalancheModelSelection(requested ?? "")
+  if (named.kind !== "unqualified" || !named.raw) return codevalancheConversationModelLabel(confirmed)
+  return (asked.kind === "qualified" ? knownModelLabel(`${requested!.trim().split(":", 1)[0]}:${named.raw}`, null, readCodevalancheDesktopModelsAuthoritySnapshot()) : null) ?? named.raw
+}
+
+function knownModelLabel(modelId: string, connectionId: string | null | undefined, snapshot: CodevalancheDesktopModelsAuthoritySnapshot | null): string | null {
   const requested = classifyCodevalancheModelSelection(modelId)
   const matchesId = (id: string) => {
     if (id === modelId) return true
@@ -69,7 +81,7 @@ export function codevalancheConversationModelLabel(modelId: string, connectionId
     ? `anthropic:${modelId.slice("claude:".length)}`
     : modelId.startsWith("anthropic-cli:") ? `anthropic:${modelId.slice("anthropic-cli:".length)}`
     : modelId.startsWith("codex:") ? `openai:${modelId.slice("codex:".length)}` : modelId
-  return MODEL_LABELS.get(modelId) ?? MODEL_LABELS.get(pickerModelId) ?? MODEL_ID_LABEL_ALIASES[modelId] ?? studioT("studio.projects.overview.modelUnknown")
+  return MODEL_LABELS.get(modelId) ?? MODEL_LABELS.get(pickerModelId) ?? MODEL_ID_LABEL_ALIASES[modelId] ?? null
 }
 
 const noModelsSnapshot = () => null
@@ -169,14 +181,14 @@ export function useStudioWorkspaceBranches(workspaceId: string, rootDir: string,
 /**
  * The branch a card works on: the worktree its composer chose when it chose
  * one, otherwise the project's own checkout. Nothing is invented: a folder
- * without Git, or an answer that has not come yet, shows no branch.
+ * without Git, the app's own folder, or an answer that has not come yet, shows no branch.
  */
 export function useCodevalancheStudioSidebarBranch(input: {
   workspace: Pick<CodevalancheWorkspaceSummary, "id" | "rootDir" | "gitInitialized"> | null
   environment?: CodevalancheComposerExecutionContext["environment"] | null
 }): string | null {
   const workspaceId = input.workspace?.id ?? "", rootDir = input.workspace?.rootDir ?? ""
-  const enabled = !!input.workspace?.gitInitialized && !!rootDir
+  const enabled = !!input.workspace?.gitInitialized && !!rootDir && !isCodevalancheAppOwnFolder(rootDir)
   const environment = input.environment ?? null
   const chosenBranch = environment?.kind === "new-worktree" ? environment.branch : null
   const worktreePath = environment?.kind === "existing-worktree" ? environment.path : null

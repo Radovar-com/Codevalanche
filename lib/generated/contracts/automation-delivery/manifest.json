@@ -1,8 +1,8 @@
 {
   "sources": {
-    "desktop/native/rust/codevalanche-automation-delivery/src/contract.rs": "e08641e1bd5cdcaf41e202825e602d5d73e4928a216ddfcfca3a3ad11c66faa2",
+    "desktop/native/rust/codevalanche-automation-delivery/src/contract.rs": "25b26cf52342a78a588698388d86fff67bd5ce6db93b44cbbc3db0a6d9c91c7e",
     "desktop/native/rust/codevalanche-automation-delivery/tests/contract_schema_export.rs": "621e8153dcbc017486dc0f9215cdc5a33634dae54fe16392ada0c3e073075323",
-    "desktop/native/rust/codevalanche-automation-delivery/Cargo.toml": "4c077165072cb682dc33af87983e944e932e9812402f57e605194bd408f6e5a9",
+    "desktop/native/rust/codevalanche-automation-delivery/Cargo.toml": "bbde3220156780c83b25427b5e6f447014acbee0ff39d24bb4774754056667ce",
     "scripts/contracts/generate-rust-boundaries.mjs": "584a967833f8a2e752cb35c8822840a48e9c34351827ef669603f90b3696897a"
   },
   "schemaHash": "38b17017ca2bfc1ca91eba2c144d836a7dc4e13bce03433005b44a1424ede93d",

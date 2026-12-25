@@ -1,10 +1,4 @@
-/** Only ordinary desktop answer parts carry this provenance. Status, approval
- * and error messages stay outside the interruption policy. */
-export type VoiceAnswerOrigin = {
-  readonly runId: string
-  readonly beforeSteer?: string
-  readonly takenSteerIds?: readonly string[]
-}
+import type { VoiceAnswerOrigin } from "../../contracts/voice/codevalancheVoiceReplyContract.ts"
 
 // The effect of a match is strictly local: yield the audio floor. No transport
 // cancellation, permission, change of tools, or alteration of the transcript.

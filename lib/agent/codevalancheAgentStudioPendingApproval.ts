@@ -1,3 +1,5 @@
+import { isRecord } from "../isRecord.ts"
+import { isApprovalId, isApprovalScope } from "../generated/contracts/agent-actions/index.ts"
 import { readVercelConfirmation } from "../desktop/codevalancheDesktopVercelView.ts"
 import type {
   CodevalancheAgentApprovalPayload,
@@ -9,7 +11,7 @@ import { redactCodevalancheAgentStudioProjectionText } from "./codevalancheAgent
 import { readCodevalancheAgentStudioAllowAlways } from "./codevalancheAgentStudioAllowAlways.ts"
 import { requestOccurrence } from "./codevalancheAgentHumanRequestOccurrence.ts"
 import { isCodevalancheAgentPreviewStartApproval } from "./codevalancheAgentPreviewStartApproval.ts"
-import type { CodevalancheAgentStudioPendingApproval } from "./codevalancheAgentStudioProjectionTypes.ts"
+import type { CodevalancheAgentStudioPendingApproval, CodevalancheAgentStudioProjection } from "./codevalancheAgentStudioProjectionTypes.ts"
 import {
   readCommandFromToolInput,
   readStringField,
@@ -39,7 +41,7 @@ export function findCodevalancheAgentStudioRestartClosedApproval(
   if (state.status !== "interrupted" || state.recovery?.handoffRunId) return null
   const closed: string[] = []
   for (const event of events) {
-    const payload = event.payload as Partial<CodevalancheAgentApprovalPayload> & { reason?: unknown } | null
+    const payload = isRecord(event.payload) ? event.payload : null
     const approvalId = typeof payload?.approvalId === "string" ? payload.approvalId : ""
     if (!approvalId) continue
     if (event.kind === "approval.rejected" && payload?.nativeRequest && typeof payload.reason === "string"
@@ -49,7 +51,8 @@ export function findCodevalancheAgentStudioRestartClosedApproval(
       if (index >= 0) closed.splice(index, 1)
     }
   }
-  return closed.length ? findCodevalancheAgentStudioPendingApproval({ ...state, pendingApprovalIds: closed }, events) : null
+  const card = closed.length ? findCodevalancheAgentStudioPendingApproval({ ...state, pendingApprovalIds: closed }, events) : null
+  return card && { ...card, asksAgain: true }
 }
 
 // Enriched approval view for the trust surface: pairs the pending approval
@@ -62,74 +65,122 @@ export function findCodevalancheAgentStudioPendingApproval(
   const pending = new Set(state.pendingApprovalIds)
   if (pending.size === 0) return null
   for (const event of [...events].reverse()) {
+    const approval = presentPendingApproval(event, pending, state, events)
+    if (approval) return approval
+  }
+  // An id on its own cannot identify the permission being requested.
+  const id = state.pendingApprovalIds.find(id => typeof id === "string" && id.length > 0)
+  return id ? unsupportedApproval(id) : null
+}
+
+function unsupportedApproval(id: string, event?: CodevalancheAgentEvent): CodevalancheAgentStudioPendingApproval {
+  return {
+    ...(event ? requestOccurrence(event) : {}),
+    approvalId: redactCodevalancheAgentStudioProjectionText(id),
+    scope: "unsupported", commandPreview: null, cwd: null, timeoutMs: null,
+  }
+}
+
+/**
+ * The approvals of the same turn that still wait beside the latest one (`findCodevalancheAgentStudioPendingApproval`),
+ * oldest first: an agent may ask for several at once. Each is paired with what was asked up to its own request.
+ */
+export function findCodevalancheAgentStudioOlderPendingApprovals(
+  state: ApprovalPresentationState,
+  events: readonly CodevalancheAgentEvent[],
+): CodevalancheAgentStudioPendingApproval[] {
+  const pending = new Set(state.pendingApprovalIds)
+  const waiting: CodevalancheAgentStudioPendingApproval[] = []
+  if (pending.size < 2) return waiting
+  for (let index = events.length - 1; index >= 0 && pending.size > 0; index -= 1) {
+    const event = events[index]!
     if (event.kind !== "approval.requested") continue
-    const payload = event.payload as Partial<CodevalancheAgentApprovalPayload>
-    if (payload.scope !== "fs.write" && payload.scope !== "remote.execute" && payload.scope !== "terminal.exec" && payload.scope !== "plugin.execute") continue
-    const approvalId = typeof payload.approvalId === "string" ? payload.approvalId : ""
-    if (!pending.has(approvalId)) continue
-    if (payload.scope === "plugin.execute") {
-      if (
-        payload.capabilityId !== "mcp.call" ||
-        typeof payload.toolCallId !== "string" ||
-        typeof payload.riskKey !== "string" ||
-        !payload.riskKey.startsWith("mcp.call:v1:")
-      ) continue
-      const mcpCall = state.toolCalls.find((toolCall) => (
-        toolCall.toolCallId === payload.toolCallId &&
-        toolCall.capabilityId === "mcp.call" &&
-        toolCall.providerId === payload.providerId &&
-        toolCall.status === "requested"
-      ))
-      const mcpInput = mcpCall?.input as { serverId?: unknown; toolName?: unknown } | undefined
-      if (typeof mcpInput?.serverId !== "string" || typeof mcpInput.toolName !== "string") continue
-      return {
-        ...requestOccurrence(event),
-        approvalId: redactCodevalancheAgentStudioProjectionText(approvalId),
-        scope: "plugin.execute",
-        commandPreview: null,
-        cwd: null,
-        timeoutMs: null,
-        capabilityId: "mcp.call",
-        riskKey: redactCodevalancheAgentStudioProjectionText(payload.riskKey),
-        mcpServerId: redactCodevalancheAgentStudioProjectionText(mcpInput.serverId),
-        mcpToolName: redactCodevalancheAgentStudioProjectionText(mcpInput.toolName),
-      }
-    }
-    const terminalInput = payload.scope === "terminal.exec"
-      ? findLatestPendingTerminalToolInput(state, events)
-      : null
-    const nativeRequest = payload.nativeRequest
-    const computerUse = readCodevalancheAgentStudioComputerUseApproval(nativeRequest)
-    const allowAlways = readCodevalancheAgentStudioAllowAlways(nativeRequest)
+    const approval = presentPendingApproval(event, pending, state, events.slice(0, index + 1))
+    if (!approval) continue
+    if (isRecord(event.payload) && typeof event.payload.approvalId === "string") pending.delete(event.payload.approvalId)
+    waiting.unshift(approval)
+  }
+  const missing = [...pending].filter(id => typeof id === "string" && id.length > 0)
+  // When there are no events the first missing id is already the primary card.
+  return [...(waiting.length ? missing : missing.slice(1)).map(id => unsupportedApproval(id)), ...waiting.slice(0, -1)]
+}
+
+/** Every approval a projection waits on, oldest first. */
+export function listCodevalancheAgentStudioPendingApprovals(
+  projection: Partial<Pick<CodevalancheAgentStudioProjection, "pendingApproval" | "olderPendingApprovals">> | null | undefined,
+): CodevalancheAgentStudioPendingApproval[] {
+  return projection?.pendingApproval ? [...projection.olderPendingApprovals ?? [], projection.pendingApproval] : []
+}
+
+/** The card of one `approval.requested` event that is still pending, or null for any other event. */
+function presentPendingApproval(
+  event: CodevalancheAgentEvent,
+  pending: ReadonlySet<string>,
+  state: ApprovalPresentationState,
+  events: readonly CodevalancheAgentEvent[],
+): CodevalancheAgentStudioPendingApproval | null {
+  if (event.kind !== "approval.requested") return null
+  const payload = event.payload as Partial<CodevalancheAgentApprovalPayload> | null
+  if (typeof payload?.approvalId !== "string" || !payload.approvalId || !pending.has(payload.approvalId)) return null
+  const approvalId = payload.approvalId
+  const unsupported = () => unsupportedApproval(approvalId, event)
+  if (!isApprovalScope(payload.scope)) return unsupported()
+  if (!isApprovalId(approvalId)) return unsupported()
+  const native = payload.nativeRequest
+  if (native != null && (typeof native !== "object" || Array.isArray(native)
+    || (native.commandPreview != null && typeof native.commandPreview !== "string")
+    || (native.cwd != null && typeof native.cwd !== "string"))) return unsupported()
+  if (payload.scope === "plugin.execute") {
+    if (
+      payload.capabilityId !== "mcp.call" ||
+      typeof payload.toolCallId !== "string" ||
+      typeof payload.riskKey !== "string" ||
+      !payload.riskKey.startsWith("mcp.call:v1:")
+    ) return unsupported()
+    const mcpCall = state.toolCalls.find((toolCall) => (
+      toolCall.toolCallId === payload.toolCallId &&
+      toolCall.capabilityId === "mcp.call" &&
+      toolCall.providerId === payload.providerId &&
+      toolCall.status === "requested"
+    ))
+    const mcpInput = mcpCall?.input
+    if (!isRecord(mcpInput) || typeof mcpInput.serverId !== "string" || typeof mcpInput.toolName !== "string") return unsupported()
     return {
       ...requestOccurrence(event),
       approvalId: redactCodevalancheAgentStudioProjectionText(approvalId),
-      scope: payload.scope,
-      commandPreview: nativeRequest?.commandPreview || terminalInput?.command
-        ? redactCodevalancheAgentStudioProjectionText(nativeRequest?.commandPreview || terminalInput?.command || "")
-        : null,
-      cwd: nativeRequest?.cwd || terminalInput?.cwd
-        ? redactCodevalancheAgentStudioProjectionText(nativeRequest?.cwd || terminalInput?.cwd || "")
-        : null,
-      timeoutMs: terminalInput?.timeoutMs ?? null,
-      ...(nativeRequest?.method === "vercel.publish" && readVercelConfirmation(nativeRequest.vercel) ? {vercel:readVercelConfirmation(nativeRequest.vercel)!} : {}),
-      ...(computerUse ? { computerUse } : {}),
-      ...(allowAlways ? { allowAlways } : {}),
-      ...(nativeRequest?.denyReason === true ? { denyReason: true as const } : {}),
-      ...(nativeRequest?.masked === true ? { maskedText: true as const } : {}),
-      ...(isCodevalancheAgentPreviewStartApproval(nativeRequest) ? { previewStart: true as const } : {}),
+      scope: "plugin.execute",
+      commandPreview: null,
+      cwd: null,
+      timeoutMs: null,
+      capabilityId: "mcp.call",
+      riskKey: redactCodevalancheAgentStudioProjectionText(payload.riskKey),
+      mcpServerId: redactCodevalancheAgentStudioProjectionText(mcpInput.serverId),
+      mcpToolName: redactCodevalancheAgentStudioProjectionText(mcpInput.toolName),
     }
   }
-  const fallback = state.pendingApprovalIds.find(
-    (id) => id.includes("fs_write") || id.includes("remote_execute") || id.includes("terminal_exec") || id.includes("native_codex"),
-  )
-  if (!fallback) return null
+  const terminalInput = payload.scope === "terminal.exec"
+    ? findLatestPendingTerminalToolInput(state, events)
+    : null
+  const nativeRequest = payload.nativeRequest
+  const computerUse = readCodevalancheAgentStudioComputerUseApproval(nativeRequest)
+  const allowAlways = readCodevalancheAgentStudioAllowAlways(nativeRequest)
   return {
-    approvalId: redactCodevalancheAgentStudioProjectionText(fallback),
-    scope: fallback.includes("fs_write") ? "fs.write" : fallback.includes("terminal_exec") || fallback.includes("native_codex") ? "terminal.exec" : "remote.execute",
-    commandPreview: null,
-    cwd: null,
-    timeoutMs: null,
+    ...requestOccurrence(event),
+    approvalId: redactCodevalancheAgentStudioProjectionText(approvalId),
+    scope: payload.scope,
+    commandPreview: nativeRequest?.commandPreview || terminalInput?.command
+      ? redactCodevalancheAgentStudioProjectionText(nativeRequest?.commandPreview || terminalInput?.command || "")
+      : null,
+    cwd: nativeRequest?.cwd || terminalInput?.cwd
+      ? redactCodevalancheAgentStudioProjectionText(nativeRequest?.cwd || terminalInput?.cwd || "")
+      : null,
+    timeoutMs: terminalInput?.timeoutMs ?? null,
+    ...(nativeRequest?.method === "vercel.publish" && readVercelConfirmation(nativeRequest.vercel) ? {vercel:readVercelConfirmation(nativeRequest.vercel)!} : {}),
+    ...(computerUse ? { computerUse } : {}),
+    ...(allowAlways ? { allowAlways } : {}),
+    ...(nativeRequest?.denyReason === true ? { denyReason: true as const } : {}),
+    ...(nativeRequest?.masked === true ? { maskedText: true as const } : {}),
+    ...(isCodevalancheAgentPreviewStartApproval(nativeRequest) ? { previewStart: true as const } : {}),
   }
 }
 

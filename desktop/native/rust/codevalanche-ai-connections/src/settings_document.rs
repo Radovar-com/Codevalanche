@@ -4,31 +4,31 @@ use codevalanche_settings_domain::{SettingsEnvironment, SettingsSnapshot, Settin
 use serde_json::Value;
 use std::path::Path;
 
-pub(crate) use codevalanche_settings_domain::SettingsReadError as ReadError;
+pub use codevalanche_settings_domain::SettingsReadError as ReadError;
 
 const EXPLICIT_PATH: &str = "CODEVALANCHE_DESKTOP_SETTINGS_PATH";
 #[cfg(feature = "local-ai")]
 const USER_DATA: &str = "CODEVALANCHE_DESKTOP_USER_DATA_DIR";
 const PACKAGED_RESOURCES: &str = "CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH";
 
-pub(crate) struct Snapshot(SettingsSnapshot);
+pub struct Snapshot(SettingsSnapshot);
 
 impl Snapshot {
-    pub(crate) fn is_from_file(&self) -> bool {
+    pub fn is_from_file(&self) -> bool {
         self.0.source == SettingsSource::File
     }
 
-    pub(crate) fn value(&self) -> Value {
+    pub fn value(&self) -> Value {
         json_compat::from_host(&self.0.settings.to_serde_lossy())
     }
 
     #[cfg(feature = "local-ai")]
-    pub(crate) fn revision(&self) -> &str {
+    pub fn revision(&self) -> &str {
         &self.0.revision
     }
 }
 
-pub(crate) fn environment(ctx: &Context) -> Option<SettingsEnvironment> {
+pub fn environment(ctx: &Context) -> Option<SettingsEnvironment> {
     if !ctx.user_data.is_absolute() {
         return None;
     }
@@ -51,13 +51,13 @@ pub(crate) fn path(ctx: &Context) -> Option<std::path::PathBuf> {
     environment(ctx)?.settings_path()
 }
 
-pub(crate) fn read(ctx: &Context) -> Result<Snapshot, ReadError> {
+pub fn read(ctx: &Context) -> Result<Snapshot, ReadError> {
     let environment = environment(ctx).ok_or(ReadError::Unavailable)?;
     SettingsStore::new(environment).read_strict().map(Snapshot)
 }
 
 #[cfg(feature = "local-ai")]
-pub(crate) fn read_declared_file(ctx: &Context) -> Option<Value> {
+pub fn read_declared_file(ctx: &Context) -> Option<Value> {
     if ctx.env(EXPLICIT_PATH).is_none() {
         let declared = ctx.env(USER_DATA).map(crate::trim_ecma).map(Path::new)?;
         if declared != ctx.user_data.as_path() {

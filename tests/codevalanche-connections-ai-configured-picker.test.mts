@@ -3,6 +3,24 @@ import assert from "node:assert/strict"
 import { draftContinuityModelProvenanceScope, draftContinuityModelProvenanceSource } from "./helpers/draftContinuityModelProvenance.mts"
 import test from "node:test"
 import * as selection from "../app/studio/_components/containers/agentChatNativeDefaultSelection.ts"
+import { addCodevalancheConfiguredKeyModels } from "../lib/desktop/codevalancheDesktopConfiguredKeyModels.ts"
+
+test("an OpenAI key does not borrow the saved Codex account's private model list", () => {
+  const answer = {
+    models: [
+      { id:"codex:gpt-7-base", provider:"codex", connections:[{isActive:true}] },
+      { id:"codex:gpt-7-extra", provider:"codex", connections:[{isActive:false}] },
+      { id:"openai:gpt-6", provider:"openai", providerStatus:"ready",
+        modelChoice:{driverId:"openai", harnessId:"codex", modelId:"gpt-6"},
+        harnessAvailability:[{harnessId:"codex",executable:true}] },
+    ],
+    configuredConnectionInventory:{ entries:[{ kind:"api_key", driverId:"openai",
+      modelReferences:["openai:gpt-7-base","openai:gpt-7-extra"].map(modelId => ({ modelId, source:"live-discovery" })) }] },
+  }
+  addCodevalancheConfiguredKeyModels(answer as unknown as Parameters<typeof addCodevalancheConfiguredKeyModels>[0])
+  assert.deepEqual(answer.models.filter(row => row.provider === "openai").map(row => row.id), ["openai:gpt-6", "openai:gpt-7-base"])
+})
+
 const a = "cvconn_65487525-1420-43ac-8bc3-909a53dad001"
 const b = "cvconn_65487525-1420-43ac-8bc3-909a53dad002"
 const automatic = { kind:"agent_default", connectionId:a,driverId:"codex",harnessId:"codex" }
@@ -102,7 +120,7 @@ test("A7 new-chat terminal effect retains the prior native default while invento
   const chat = { chatModelsStatus: "live", chatModelOptions: [{ id: "codex:prior-default", modelChoice: { connectionId: "a".repeat(32), driverId: "codex", harnessId: "codex", modelId: "prior-default" } }], chatConfiguredConnectionInventory: inventory }
   const scope = {
     useEffect: (body: () => void, deps: unknown[]) => { dependencies.push(deps); body() },
-    isActiveConversationChatStateCurrent: true, chat,
+    isActiveConversationChatStateCurrent: true, chat, mayOpenOnDefaultModel: true,
     unresolvedAutomaticScope: { current: null }, activeConversationKey: "workspace:draft-new",
     locallyRestoredComposerModelRef: { current: false }, composerDraftRef: { current: null },
     terminalDefaultChatModelId: "codex:prior-default", resolveAgentChatConfiguredInitialSelection: () => null,

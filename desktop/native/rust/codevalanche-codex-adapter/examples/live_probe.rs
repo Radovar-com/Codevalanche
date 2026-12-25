@@ -144,7 +144,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let status = terminal
         .and_then(|e| e["params"]["turn"]["status"].as_str())
         .unwrap_or("unknown");
-    codevalanche_fs_journal::atomic::write_scratch_file(
+    codevalanche_fs_atomic::atomic::write_scratch_file(
         std::path::Path::new(&args[5]),
         &serde_json::to_vec_pretty(
             &json!({"input":input,"snapshot":snapshot,"closureConfirmed":session.closure_confirmed(),"status":status}),

@@ -3,6 +3,11 @@ use super::{upcast, EventKind};
 use crate::projection::*;
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
+mod kernel_rules;
+use kernel_rules::{canonical_time, increment, valid_operation, wire};
+#[path = "kernel_identifiers.rs"]
+mod identifiers;
+use identifiers::{identifier, instance_id};
 
 #[derive(Default, Clone)]
 pub(crate) struct ValidationState {
@@ -22,6 +27,8 @@ pub(crate) struct ValidationState {
     operations: HashMap<String, Value>,
     modes: HashMap<String, bool>,
     question: Option<(Value, String)>,
+    /// Asked on the same tool call while `question` waited, oldest first.
+    queued_questions: Vec<(Value, String)>,
     operation_owner: Option<String>,
     cancel_epoch: u64,
     budget: Value,
@@ -53,7 +60,7 @@ struct TrialUndo {
     approval: Option<(String, Option<Value>)>,
     operation: Option<(String, Option<Value>)>,
     mode: Option<(String, Option<bool>)>,
-    question: Option<Option<(Value, String)>>,
+    question: Option<(Option<(Value, String)>, Vec<(Value, String)>)>,
     operation_owner: Option<String>,
     cancel_epoch: u64,
     budget_seq: Option<Value>,
@@ -86,6 +93,7 @@ impl ValidationState {
             operations,
             modes,
             question,
+            queued_questions,
             operation_owner,
             cancel_epoch,
             budget,
@@ -131,6 +139,10 @@ impl ValidationState {
             Value::Null => None,
             project => Some(super::projects::ProjectDomain::from_snapshot(project)?),
         };
+        // Absent from a cursor kept before a run could ask several questions at once.
+        if let Some(queued) = value.get_mut("queued_questions") {
+            state.queued_questions = serde_json::from_value(queued.take()).ok()?;
+        }
         if state.count != expected_count
             || state.lifecycle_index.len() != state.lifecycle.len()
             || state
@@ -396,11 +408,15 @@ impl ValidationState {
                     && q["toolCallId"] == p["toolCallId"]
                     && q["requestId"] != p["requestId"]
             });
-            let occupied = self
-                .question
-                .as_ref()
-                .is_some_and(|(_, phase)| phase != "settled")
-                && !follows;
+            let open = self.question.as_ref().filter(|(_, phase)| phase != "settled" && !follows);
+            // One turn may ask several questions at once: each under its own id, on the
+            // tool call the open one is on, while that one is not carried on from yet.
+            let beside = open.is_some_and(|(q, phase)| {
+                phase != "resuming"
+                    && q["toolCallId"] == p["toolCallId"]
+                    && std::iter::once(q).chain(self.queued_questions.iter().map(|(q, _)| q)).all(|q| q["requestId"] != p["requestId"])
+            });
+            let occupied = open.is_some() && !beside;
             let requested = p["toolCallId"]
                 .as_str()
                 .and_then(|id| self.requests.get(id));
@@ -412,14 +428,21 @@ impl ValidationState {
                 self.errors
                     .push(format!("user_question_request_invalid:{seq}"));
             } else {
-                self.question = Some((
-                    selected(p, &["requestId", "toolCallId", "providerId"]),
-                    "waiting".into(),
-                ));
+                let asked = (selected(p, &["requestId", "toolCallId", "providerId"]), "waiting".into());
+                if beside {
+                    self.queued_questions.push(asked);
+                } else {
+                    self.question = Some(asked);
+                }
             }
         }
         if ek.is_some_and(EventKind::settles_question) {
-            let matches = self.question.as_ref().is_some_and(|(q, phase)| {
+            let queued = self.queued_questions.iter().position(|(q, _)| q["requestId"] == p["requestId"]);
+            let question = match queued {
+                Some(at) => self.queued_questions.get_mut(at),
+                None => self.question.as_mut(),
+            };
+            let matches = question.as_ref().is_some_and(|(q, phase)| {
                 phase != "settled"
                     && ["requestId", "toolCallId", "providerId"]
                         .iter()
@@ -432,13 +455,19 @@ impl ValidationState {
             if !matches {
                 self.errors
                     .push(format!("user_question_identity_mismatch:{kind}:{seq}"));
-            } else if let Some((_, phase)) = &mut self.question {
+            } else if let Some((_, phase)) = question {
                 *phase = match ek {
                     Some(EventKind::UserQuestionAnswered) => "answered",
                     Some(EventKind::UserQuestionResumeStarted) => "resuming",
                     _ => "settled",
                 }
                 .into();
+                // One that is over gives its place to the oldest of the others.
+                let over = |(_, phase): &(Value, String)| phase == "resuming" || phase == "settled";
+                self.queued_questions.retain(|q| !over(q));
+                if !self.queued_questions.is_empty() && self.question.as_ref().is_some_and(over) {
+                    self.question = Some(self.queued_questions.remove(0));
+                }
             }
         }
         if ek.is_some_and(EventKind::ends_tool) {
@@ -567,7 +596,7 @@ impl ValidationState {
             operation: tool_trial.map(|id| (id.into(), self.operations.get(id).cloned())),
             mode: tool_trial.map(|id| (id.into(), self.modes.get(id).copied())),
             question: if question_touched {
-                Some(self.question.clone())
+                Some((self.question.clone(), self.queued_questions.clone()))
             } else {
                 None
             },
@@ -603,7 +632,7 @@ impl ValidationState {
         restore(&mut self.operations, undo.operation);
         restore(&mut self.modes, undo.mode);
         if let Some(question) = undo.question {
-            self.question = question;
+            (self.question, self.queued_questions) = question;
         }
         self.operation_owner = undo.operation_owner;
         self.cancel_epoch = undo.cancel_epoch;
@@ -809,113 +838,10 @@ fn closed(v: &Value, keys: &[&str]) -> bool {
     v.as_object()
         .is_some_and(|m| m.len() == keys.len() && keys.iter().all(|k| m.contains_key(*k)))
 }
-fn matches(v: &Value, re: &str) -> bool {
-    v.as_str()
-        .is_some_and(|s| regex::Regex::new(re).unwrap().is_match(s))
-}
-fn wire(v: &Value) -> bool {
-    v.as_str().is_some_and(|s| {
-        s.len() <= 128
-            && (s == "0"
-                || s.as_bytes()
-                    .first()
-                    .is_some_and(|b| b.is_ascii_digit() && *b != b'0')
-                    && s.bytes().all(|b| b.is_ascii_digit()))
-    })
-}
-fn canonical_time(v: &Value) -> bool {
-    v.as_str().is_some_and(|s| {
-        chrono::DateTime::parse_from_rfc3339(s).is_ok_and(|t| {
-            t.with_timezone(&chrono::Utc)
-                .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
-                == s
-        })
-    })
-}
 fn valid_ref(s: &str) -> bool {
     !s.is_empty()
         && s.encode_utf16().count() <= 512
         && !s.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')
-}
-fn valid_operation(o: &Value) -> bool {
-    let p = &o["payload"];
-    let a = &p["authority"];
-    let b = &p["budget"];
-    closed(
-        o,
-        &[
-            "schemaVersion",
-            "ownerId",
-            "runtimeInstanceId",
-            "generation",
-            "seq",
-            "occurredAt",
-            "payload",
-        ],
-    ) && o["schemaVersion"] == 1
-        && matches(&o["ownerId"], r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
-        && matches(
-            &o["runtimeInstanceId"],
-            r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-        )
-        && wire(&o["generation"])
-        && wire(&o["seq"])
-        && canonical_time(&o["occurredAt"])
-        && closed(
-            p,
-            &[
-                "version",
-                "operationId",
-                "authority",
-                "budget",
-                "deadlineAt",
-                "cancelEpoch",
-                "outcome",
-            ],
-        )
-        && p["version"] == 1
-        && matches(&p["operationId"], r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$")
-        && closed(a, &["state", "grantRef"])
-        && ["not_required", "not_evaluated", "granted", "denied"].contains(&text(&a["state"]))
-        && (a["grantRef"].is_null() || a["grantRef"].as_str().is_some_and(valid_ref))
-        && ((a["state"] == "granted") == !a["grantRef"].is_null())
-        && closed(b, &["snapshotEventSeq", "exhausted"])
-        && b["exhausted"].is_boolean()
-        && (b["snapshotEventSeq"].is_null() || wire(&b["snapshotEventSeq"]))
-        && (p["deadlineAt"].is_null() || canonical_time(&p["deadlineAt"]))
-        && wire(&p["cancelEpoch"])
-        && [
-            "pending",
-            "success",
-            "rejected",
-            "cancelled",
-            "timed_out",
-            "failed",
-            "interrupted",
-        ]
-        .contains(&text(&p["outcome"]))
-}
-fn increment(s: &str) -> Result<String, ()> {
-    let mut d = s.as_bytes().to_vec();
-    let mut carry = true;
-    for n in d.iter_mut().rev() {
-        if !carry {
-            break;
-        }
-        if *n == b'9' {
-            *n = b'0';
-        } else {
-            *n += 1;
-            carry = false;
-        }
-    }
-    if carry {
-        d.insert(0, b'1');
-    }
-    if d.len() > 128 {
-        return Err(());
-    }
-    String::from_utf8(d).map_err(|_| ())
 }
 fn outcome<'a>(ek: Option<EventKind>, code: &str) -> &'a str {
     if ek == Some(EventKind::ToolResolved) {
@@ -983,7 +909,7 @@ mod core_validation_trials {
     fn snapshot(state: &ValidationState) -> Value {
         let mut runs: Vec<_> = state.runs.iter().collect();
         runs.sort();
-        json!({"count":state.count,"first":state.first_started,"started":state.started,"contract":state.contract,"cancel":state.cancel,"terminal":state.terminal,"errors":state.errors,"diagnostics":state.diagnostics,"runs":runs,"lifecycle":state.lifecycle,"lifecycleIndex":ordered(&state.lifecycle_index),"requests":ordered(&state.requests),"approvals":ordered(&state.approvals),"operations":ordered(&state.operations),"modes":ordered(&state.modes),"question":state.question,"owner":state.operation_owner,"cancelEpoch":state.cancel_epoch,"budget":state.budget,"budgetSeq":state.budget_seq,"trial":state.trial_active})
+        json!({"count":state.count,"first":state.first_started,"started":state.started,"contract":state.contract,"cancel":state.cancel,"terminal":state.terminal,"errors":state.errors,"diagnostics":state.diagnostics,"runs":runs,"lifecycle":state.lifecycle,"lifecycleIndex":ordered(&state.lifecycle_index),"requests":ordered(&state.requests),"approvals":ordered(&state.approvals),"operations":ordered(&state.operations),"modes":ordered(&state.modes),"question":state.question,"queued":state.queued_questions,"owner":state.operation_owner,"cancelEpoch":state.cancel_epoch,"budget":state.budget,"budgetSeq":state.budget_seq,"trial":state.trial_active})
     }
     #[test]
     fn trial_verdict_matches_whole_fold_and_restores_every_touched_collection() {
@@ -1053,5 +979,61 @@ mod core_validation_trials {
             state.question.as_ref().unwrap().0,
             json!({"requestId":"question_meta","toolCallId":"tool_meta","providerId":"fixture"})
         );
+    }
+
+    /// Two questions a turn asked at once, then the state after them.
+    fn asked_twice(fixture: &Value) -> (ValidationState, impl Fn(u64, &str, Value) -> Value) {
+        let mut state = ValidationState::new();
+        let run = fixture["journalEvents"][0]["runId"].clone();
+        let event = move |seq: u64, kind: &str, payload: Value| json!({"v":1,"runId":run,"seq":seq,"ts":"2026-10-28T13:00:00.000Z","kind":kind,"payloadV":1,"payload":payload});
+        state.advance(&fixture["journalEvents"][0]);
+        for (seq, tool) in [(2, "tool_a"), (3, "tool_b")] {
+            state.advance(&event(seq, "tool.requested", json!({"toolCallId":tool,"capabilityId":"fixture.echo","providerId":"fixture","input":{},"cancelPolicy":"boundary_only"})));
+        }
+        for (seq, id) in [(4, "q_1"), (5, "q_2")] {
+            state.advance(&event(seq, "user_question.requested", question(id, "tool_a")));
+        }
+        (state, event)
+    }
+    fn question(id: &str, tool: &str) -> Value {
+        json!({"requestId":id,"toolCallId":tool,"providerId":"fixture","questions":[{"id":"q"}]})
+    }
+    fn core_fixture() -> Value {
+        serde_json::from_str(include_str!("../../../../../tests/fixtures/fn3-agent-runtime/core-node.json")).unwrap()
+    }
+    #[test]
+    fn several_questions_wait_only_under_their_own_ids_on_one_tool_call() {
+        let (mut state, event) = asked_twice(&core_fixture());
+        assert_eq!(state.errors, Vec::<String>::new());
+        let question_errors = |state: &mut ValidationState, kind: &str, payload: Value| {
+            let before = snapshot(state);
+            let verdict = state.trial(&event(6, kind, payload));
+            assert_eq!(snapshot(state), before, "a refused or tried event leaves nothing behind");
+            verdict.to_string().contains("user_question_")
+        };
+        for (id, tool) in [("q_1", "tool_a"), ("q_2", "tool_a"), ("q_3", "tool_b"), ("bad id", "tool_a")] {
+            assert!(question_errors(&mut state, "user_question.requested", question(id, tool)), "{id} on {tool}");
+        }
+        assert!(!question_errors(&mut state, "user_question.requested", question("q_3", "tool_a")));
+        assert!(question_errors(&mut state, "user_question.answered", question("q_9", "tool_a")), "an id nobody asked");
+        assert!(question_errors(&mut state, "user_question.answered", question("q_2", "tool_b")), "another tool call");
+        assert!(question_errors(&mut state, "user_question.resume_started", question("q_2", "tool_a")), "before its answer");
+        state.advance(&event(6, "user_question.answered", question("q_2", "tool_a")));
+        state.advance(&event(7, "user_question.resume_started", question("q_2", "tool_a")));
+        assert!(question_errors(&mut state, "user_question.answered", question("q_2", "tool_a")), "answered once");
+        state.advance(&event(8, "user_question.cancelled", question("q_1", "tool_a")));
+        assert_eq!(state.errors, Vec::<String>::new());
+    }
+    #[test]
+    fn a_saved_cursor_keeps_the_second_question_and_an_older_one_still_loads() {
+        let (state, event) = asked_twice(&core_fixture());
+        let saved = state.snapshot_value().unwrap();
+        let mut read = ValidationState::from_snapshot(&mut saved.clone(), 5).unwrap();
+        assert_eq!(snapshot(&read), snapshot(&state));
+        read.advance(&event(6, "user_question.answered", question("q_2", "tool_a")));
+        assert_eq!(read.errors, Vec::<String>::new());
+        let mut older = saved;
+        older.as_object_mut().unwrap().remove("queued_questions");
+        assert!(ValidationState::from_snapshot(&mut older, 5).unwrap().queued_questions.is_empty());
     }
 }

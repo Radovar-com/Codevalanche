@@ -207,6 +207,7 @@ const KNOWN_FAILURE_SENTENCE_KEYS: ReadonlyMap<string, CodevalancheAgentFailureC
   ["native_source_context_changed", "studio.runStatus.failureAccountChanged"],
   ["native_source_reference_required", "studio.runStatus.failureAccountChanged"],
   ["connection_binding_unavailable", "studio.runStatus.failureAccountChanged"],
+  ["automation_connection_binding_unavailable", "studio.runStatus.failureAccountChanged"],
   ["connection_run_lease_stale", "studio.runStatus.failureAccountChanged"],
   ["native_default_invalid_choice", "studio.runStatus.failureModelBinding"],
   ["native_default_attestation_required", "studio.runStatus.failureModelBinding"],
@@ -214,6 +215,7 @@ const KNOWN_FAILURE_SENTENCE_KEYS: ReadonlyMap<string, CodevalancheAgentFailureC
   // Connections: the external agents (ACP, Muse, OpenCode, Pi) refuse with their own codes and no
   // words beside them, so each one reads as the sentence of its class instead of the bare code.
   ...externalAgentRefusalCodes(),
+  ["codex_delete_guard_busy", "studio.runStatus.failureCodexGuardBusy"],
   ["native_codex_home_unavailable", "studio.runStatus.failureCodexHome"],
   ["workspace_execution_context_refused", "studio.runStatus.failureWorkspacePreparation"],
   ["claude_cli_external_agent_failed", "studio.runStatus.failureClaudeEndedUnexplained"],
@@ -231,6 +233,7 @@ const KNOWN_FAILURE_SENTENCE_KEYS: ReadonlyMap<string, CodevalancheAgentFailureC
   ["claude_cli_rate_limited", "studio.runStatus.failureClaudeRateLimited"],
   ["codex_cli_rate_limited", "studio.runStatus.failureRateLimited"],
   ["lock_busy", "studio.runStatus.failureFolderBusy"],
+  ["agent_work_place_changed", "studio.runStatus.failureWorkPlaceChanged"],
   ["durable_writer_event_too_large", "studio.runStatus.failureRecordTooLarge"],
   ["claude_cli_too_old_for_model", "studio.runStatus.failureClaudeTooOld"],
   ["local_terminal_not_enabled", "studio.runStatus.failureLocalTerminalDisabled"],
@@ -331,6 +334,7 @@ export const CODEVALANCHE_AGENT_FAILURE_CLASS_SENTENCES = {
   "studio.runStatus.failureCompactArguments": "The compact command does not accept additional arguments.",
   // Lot E — E4 (F16): a turn that ended without an answer, for either harness.
   "studio.runStatus.failureNoAnswer": "The model finished without writing an answer, so the task did not complete. Try again.",
+  "studio.runStatus.failureCodexGuardBusy": "The PC is very busy, so the deletion guard for Full access did not start in time, not even on a second try. Nothing was run. Wait a moment, then send the message again.",
   "studio.runStatus.failureCodexHome": "Codevalanche could not verify the Codex folder. Wait a moment and try again.",
   "studio.runStatus.failureWorkspacePreparation": "Codevalanche couldn't get this task's folder ready.",
   // Item 1b (7 Oct 2026): Codevalanche's own delivery check, never the harness's
@@ -363,6 +367,8 @@ export const CODEVALANCHE_AGENT_FAILURE_CLASS_SENTENCES = {
   "studio.runStatus.failureRateLimited": "The provider is limiting requests right now, so the run stopped. Wait a few minutes and try again, or choose another model.",
   // 1.1.67 real-app proof (13 Nov 2026): another agent held the folder's undo turn.
   "studio.runStatus.failureFolderBusy": "Another agent is working in this folder right now, so this run did not start. Try again when it finishes.",
+  // V19 (23 Dec 2026): the copy or its branch changed between the send and the start (`update_fn3.rs`).
+  "studio.runStatus.failureWorkPlaceChanged": "This agent's working copy or its branch changed just before it started, so it did not start and nothing was changed. Your message was kept. Send it again to start on the current branch.",
   // Bug 7 (5 Dec 2026): the journal refused a record too large to keep.
   "studio.runStatus.failureRecordTooLarge": "Part of this run was too large to record, so the run stopped. Try again with fewer or smaller attachments.",
   "studio.runStatus.failureClaudeTooOld": "This model needs a newer Claude CLI than the one installed. Update the CLI, or pick another model.",
@@ -425,7 +431,11 @@ export const CODEVALANCHE_AGENT_FAILURE_CLASS_SENTENCES = {
   // N1-02 (13 Oct 2026): a follow-up whose native session the AI app no longer
   // has. Not "try again": the same session fails the same way every time.
   "studio.runStatus.failureSessionGone": "The AI app no longer has this conversation's session, so it can't continue it. Start a new task to go on.",
+  "studio.runStatus.failureCodexSettingsLinked": "Codex's settings file (config.toml), yours or the project's, is a link or sits in a linked folder. With the Automatic model a task can't start that way. Put the real file in its place, or choose a model.",
+  "studio.runStatus.failureClaudeSettingsLinked": "Claude Code's settings file (settings.json / settings.local.json), yours or the project's, is a link or sits in a linked folder. With the Automatic model a task can't start that way. Put the real file in its place, or choose a model.",
   "studio.runStatus.failureLocalEngine": "The local model server could not start or did not answer. Check it under Local Models, then try again, or choose another model.",
+  "studio.runStatus.failureLocalTurnReleased": "This work went on after its turn had ended and the local model had been released, so it stopped before it was finished. Send a message to continue.",
+  "studio.runStatus.failureLocalRequestTooLarge": "This request exceeded the local 8 MiB limit. Your chat and files are saved. Send a new message here to continue with recent text and file paths for earlier images. Attach any image you want the model to see again.",
   "studio.runStatus.failurePathRefused": "The run tried to use a path outside this project, or a protected one, so it was stopped.",
   "studio.runStatus.failureFileUnavailable": "A file or folder the run needed could not be found or read, so the run stopped. Try again.",
   "studio.runStatus.failureRunRecord": "Codevalanche could not keep this run's record consistent, so the run stopped. Try again; if it keeps happening, restart Codevalanche.",
@@ -447,6 +457,7 @@ export const CODEVALANCHE_AGENT_FAILURE_CLASS_SENTENCES = {
   "studio.runStatus.failureResponseInvalid": "The AI provider's answer could not be read. Try again, or choose another model.",
   "studio.runStatus.failureAttachmentsUnsupported": "This AI app can't take attached files. Send the message without them, or choose another AI app.",
   "studio.runStatus.failureKeyRejected": "The AI provider did not accept your API key. Check the key under Your AIs, then try again.",
+  "studio.runStatus.failureVerifierReadOnly": "A read-only check needs a Codex model, but this run used another AI app. Choose a Codex model for the checker, then try again.",
   "studio.runStatus.failureRunRetired": "This run was started by an older version of Codevalanche and can't be continued. Start the task again to run it with the current agent.",
   "studio.runStatus.failureUnknown": "Send your message again. The run stopped before it could finish. [CV-RUN-001]",
 } as const
@@ -475,6 +486,8 @@ const FAILURE_CLASS_PATTERNS: ReadonlyArray<readonly [CodevalancheAgentFailureCl
 const EXACT_FAILURE_CLASS_CODES: ReadonlyMap<string, CodevalancheAgentFailureClassKey> = new Map([
   ["claude_model_id_invalid", "studio.runStatus.failureClaudeModelId"],
   ["native_cli_identity_mismatch", "studio.runStatus.failureNativeRuntimeIdentity"],
+  ["native_default_claude_settings_linked", "studio.runStatus.failureClaudeSettingsLinked"],
+  ["native_default_codex_settings_linked", "studio.runStatus.failureCodexSettingsLinked"],
   // N1-02 (R3 F6): the lost native session, one sentence for every harness (N1-05: Gemini's).
   ["codex_cli_thread_not_found", "studio.runStatus.failureSessionGone"],
   ["claude_cli_session_not_found", "studio.runStatus.failureSessionGone"],
@@ -525,6 +538,8 @@ const EXACT_FAILURE_CLASS_CODES: ReadonlyMap<string, CodevalancheAgentFailureCla
   // transcript does, not "the AI provider could not be reached".
   ["codevalanche_engine_host_not_ready", "studio.runStatus.failureLocalEngine"],
   ["codevalanche_engine_host_handshake_timeout", "studio.runStatus.failureLocalEngine"],
+  ["local_engine_turn_released", "studio.runStatus.failureLocalTurnReleased"],
+  ["local_engine_request_too_large", "studio.runStatus.failureLocalRequestTooLarge"],
   // W6 item 10: the engine's own endings of ONE local answer.
   ["codevalanche_local_answer_incomplete", "studio.runStatus.failureLocalAnswerCap"],
   ["codevalanche_local_response_repetition", "studio.runStatus.failureLocalAnswerRepetition"],

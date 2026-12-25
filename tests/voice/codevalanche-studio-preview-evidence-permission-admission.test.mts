@@ -36,7 +36,6 @@ import {
   readAgentChatPreviewEvidenceRefusalMessage,
 } from "../../app/studio/_components/containers/agentChatPreviewEvidenceSubmission.ts"
 import { hasCurrentCodevalancheStudioNativePermission } from "../../app/studio/_components/codevalancheStudioComposerSubmitGate.ts"
-import { isCodevalancheAgentDefaultRunChoice } from "../../lib/agent/codevalancheAgentRunSelection.ts"
 
 const ROOT = process.cwd()
 const CONTAINER_PATH = path.join(ROOT, "app/studio/_components/containers/useAgentChatSidePanel.ts")
@@ -114,8 +113,6 @@ async function browserPanelSendHarness(input: {
     nativePermission: permission,
     permissionDiscovery: { isPolicyCurrent: () => input.policyCurrent, status: input.discoveryStatus },
     hasCurrentCodevalancheStudioNativePermission,
-    // Connections: an annotation never runs on the captured Automatic choice (it needs an exact model).
-    isCodevalancheAgentDefaultRunChoice,
     refuseAgentChatPreviewEvidenceForPermission,
     nativePermissionAdmission: { read: () => readAgentChatNativePermissionAdmission(snapshot) },
     input: { conversationId: "conversation-a", setError: (message: string | null) => { log.errors.push(message) } },
@@ -415,5 +412,6 @@ test("mounted: a missing explicit permission refuses failed discovery and bounds
   await page.evaluate(() => admissionProbe.set({ status: "error" }))
   assert.equal(await page.evaluate(() => admissionProbe.wait(150)), "unavailable")
   await page.evaluate(() => admissionProbe.set({ status: "loading" }))
+  await page.getByText("loading", { exact: true }).waitFor()
   assert.equal(await page.evaluate(() => admissionProbe.wait(150)), "still_checking")
 })

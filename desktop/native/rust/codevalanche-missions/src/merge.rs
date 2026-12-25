@@ -60,6 +60,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+use crate::engine::owed::{self, OwedLine};
 use crate::engine::{hex, Missions};
 use crate::error::{MissionsError, MissionsResult};
 use crate::model::EventKind;
@@ -67,19 +68,32 @@ use crate::model::{Agent, AgentState, Lifecycle, Project};
 use crate::text;
 
 // Parts of the merge by step; each keeps its items, reached here as before.
+mod line;
 pub(crate) mod team;
 pub use team::applied_team_checkout;
 mod candidate_paths;
+mod copy_base;
+pub use copy_base::worktree_base;
+mod approved;
 mod checkout;
+mod delivery_check;
+use delivery_check::tracked_status;
 pub use checkout::{changed_in_checkout, checkout_at};
+pub(crate) use checkout::{checked_links, committed_file, current_link_hash, holds_tree, review_paths};
 #[cfg(test)]
 mod checkout_tests;
 mod git_process;
+pub(crate) mod hold;
+pub(crate) use hold::RuleIn;
 mod step0;
 mod undo;
 pub(crate) use git_process::*;
 pub(crate) use step0::*;
 pub use undo::*;
+mod inspect;
+use inspect::glob;
+pub use inspect::secret_content;
+pub(crate) use inspect::conflict_diffs;
 
 /// Quiet notes to the coordinator about merges: they wait for its next wake.
 pub const KIND_PREFIX: &str = "merge:";
@@ -205,27 +219,35 @@ fn rules() -> &'static Rules {
     RULES.get_or_init(|| serde_json::from_str(include_str!("data/held_paths.json")).expect("data/held_paths.json is valid"))
 }
 
-/// `*` matches any run of characters; nothing else is special.
-fn glob(pattern: &str, text: &str) -> bool {
-    let (p, t): (Vec<char>, Vec<char>) = (pattern.chars().collect(), text.chars().collect());
-    let (mut pi, mut ti, mut star, mut mark) = (0, 0, None, 0);
-    while ti < t.len() {
-        if pi < p.len() && p[pi] != '*' && p[pi] == t[ti] {
-            pi += 1;
-            ti += 1;
-        } else if pi < p.len() && p[pi] == '*' {
-            star = Some(pi);
-            mark = ti;
-            pi += 1;
-        } else if let Some(s) = star {
-            pi = s + 1;
-            mark += 1;
-            ti = mark;
-        } else {
-            return false;
-        }
+/// What starts programs in the repository of the project folder `main` and,
+/// with `w`, as the agent's checkout sees it, now: `(shared, own)` (RV2
+/// round 3, H1). Shared: the settings that start programs as git reads them
+/// in F and in W, the `include` entries of the repository's config, its
+/// `info/attributes`, and the files of every hooks folder outside W. Own: the
+/// files of the hooks folder inside W (`core.hooksPath` such as `.husky/_`).
+/// Only `git config`, `git rev-parse` and file reads.
+fn programs_snapshot(main: &Path, w: Option<&Path>) -> Result<(Value, Value), String> {
+    let common = common_dir(main).ok_or("The repository's git folder could not be read.")?;
+    let includes: Vec<String> = config_list(main, &["--local"])?.into_iter()
+        .filter(|(key, _)| key.starts_with("include.") || key.starts_with("includeif."))
+        .map(|(key, value)| format!("{key} = {value}")).collect();
+    let attributes = match std::fs::read(common.join("info").join("attributes")) {
+        Ok(bytes) => format!("{:x}", Sha256::digest(&bytes)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(error) => return Err(error.to_string()),
+    };
+    let (mut shared_dirs, mut own_dirs) = (serde_json::Map::new(), serde_json::Map::new());
+    let main_hooks = hooks_dir(main)?;
+    shared_dirs.insert(main_hooks.display().to_string(), json!(hook_files(&main_hooks)));
+    let mut shared = json!({"execF": exec_snapshot(main)?, "includes": includes, "attributes": attributes});
+    if let Some(w) = w {
+        let dir = hooks_dir(w)?;
+        let files = json!(hook_files(&dir));
+        if inside(&dir, w) { own_dirs.insert(dir.display().to_string(), files); } else { shared_dirs.insert(dir.display().to_string(), files); }
+        shared["execW"] = json!(exec_snapshot(w)?);
     }
-    p[pi..].iter().all(|c| *c == '*')
+    shared["hookDirs"] = Value::Object(shared_dirs);
+    Ok((shared, json!({"hookDirs": own_dirs})))
 }
 
 fn file_name(lower: &str) -> &str {
@@ -242,25 +264,6 @@ pub fn secret_like(path: &str) -> bool {
     (rules.env_names.iter().any(|p| glob(p, name)) && !example)
         || (rules.names.iter().any(|p| glob(p, name)) && !rules.except_names.iter().any(|e| e == name))
         || rules.path_suffixes.iter().any(|s| lower.ends_with(s.as_str()))
-}
-
-/// Content that is a key or token whatever the file is called.
-pub fn secret_content(bytes: &[u8]) -> bool {
-    let rules = &rules().secret_content;
-    let text = String::from_utf8_lossy(bytes);
-    if text.contains(rules.private_key_block.0.as_str()) && text.contains(rules.private_key_block.1.as_str()) {
-        return true;
-    }
-    rules.tokens.iter().any(|token| {
-        let ok = |c: char| match token.chars.as_str() {
-            "upperDigit" => c.is_ascii_uppercase() || c.is_ascii_digit(),
-            _ => c.is_ascii_alphanumeric() || c == '_' || c == '-',
-        };
-        text.match_indices(token.prefix.as_str()).any(|(at, _)| {
-            let before = text[..at].chars().next_back();
-            before.map_or(true, |c| !c.is_ascii_alphanumeric()) && text[at + token.prefix.len()..].chars().take_while(|c| ok(*c)).count() >= token.min
-        })
-    })
 }
 
 /// Git hooks and their configuration: a file the agent changes here runs
@@ -304,37 +307,6 @@ fn inside(dir: &Path, w: &Path) -> bool {
     real(dir).starts_with(real(w))
 }
 
-/// What starts programs in the repository of the project folder `main` and,
-/// with `w`, as the agent's checkout sees it, now: `(shared, own)` (RV2
-/// round 3, H1). Shared: the settings that start programs as git reads them
-/// in F and in W, the `include` entries of the repository's config, its
-/// `info/attributes`, and the files of every hooks folder outside W. Own: the
-/// files of the hooks folder inside W (`core.hooksPath` such as `.husky/_`).
-/// Only `git config`, `git rev-parse` and file reads.
-fn programs_snapshot(main: &Path, w: Option<&Path>) -> Result<(Value, Value), String> {
-    let common = common_dir(main).ok_or("The repository's git folder could not be read.")?;
-    let includes: Vec<String> = config_list(main, &["--local"])?.into_iter()
-        .filter(|(key, _)| key.starts_with("include.") || key.starts_with("includeif."))
-        .map(|(key, value)| format!("{key} = {value}")).collect();
-    let attributes = match std::fs::read(common.join("info").join("attributes")) {
-        Ok(bytes) => format!("{:x}", Sha256::digest(&bytes)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(error) => return Err(error.to_string()),
-    };
-    let (mut shared_dirs, mut own_dirs) = (serde_json::Map::new(), serde_json::Map::new());
-    let main_hooks = hooks_dir(main)?;
-    shared_dirs.insert(main_hooks.display().to_string(), json!(hook_files(&main_hooks)));
-    let mut shared = json!({"execF": exec_snapshot(main)?, "includes": includes, "attributes": attributes});
-    if let Some(w) = w {
-        let dir = hooks_dir(w)?;
-        let files = json!(hook_files(&dir));
-        if inside(&dir, w) { own_dirs.insert(dir.display().to_string(), files); } else { shared_dirs.insert(dir.display().to_string(), files); }
-        shared["execW"] = json!(exec_snapshot(w)?);
-    }
-    shared["hookDirs"] = Value::Object(shared_dirs);
-    Ok((shared, json!({"hookDirs": own_dirs})))
-}
-
 fn seen_hash(shared: &Value, own: &Value) -> String {
     format!("{:x}", Sha256::digest(json!([shared, own["hookDirs"]]).to_string().as_bytes()))[..32].to_owned()
 }
@@ -347,22 +319,6 @@ pub fn programs_seen(worktree: &str) -> Option<String> {
     Some(seen_hash(&shared, &own))
 }
 
-/// What the app keeps when it makes an agent's checkout (K5.1): the branch
-/// it was made from, its commit, the hooks path, the files of its own hooks
-/// folder, and the project's `reference` (taken now when the project has
-/// none yet, RV2 round 3 H1). `None` when `worktree` is not a git checkout
-/// or cannot be read: the agent then has no base, and its merge is held (H6).
-pub fn worktree_base(worktree: &str, reference: Option<&Value>) -> Option<Value> {
-    let w = Path::new(worktree);
-    let main = main_folder(w)?;
-    let branch = current_branch(&main)?;
-    let sha = rev(w, "HEAD")?;
-    let hooks_path = git(w, &["config", "core.hooksPath"], Run::Plain).ok().filter(|h| !h.is_empty());
-    let (shared, own) = programs_snapshot(&main, Some(w)).ok()?;
-    Some(json!({"branch": branch, "sha": sha, "hooksPath": hooks_path, "hookDirs": own["hookDirs"], "worktree": w.display().to_string(),
-        "reference": reference.cloned().unwrap_or(shared)}))
-}
-
 // ------------------------------------------------------------- prepare
 
 fn failed(branch: &str, target: &str, (code, message): (i32, String)) -> GitMerge {
@@ -372,32 +328,6 @@ fn failed(branch: &str, target: &str, (code, message): (i32, String)) -> GitMerg
 
 fn git_failed(branch: &str, target: &str, message: String) -> GitMerge {
     GitMerge::Failed { branch: branch.into(), target: target.into(), message, reason: "git" }
-}
-
-/// Conflict files are read in W before abort; links and oversized/binary
-/// content get an honest unavailable preview rather than following outside W.
-pub(crate) fn conflict_diffs(worktree: &Path, files: &[String]) -> Vec<Value> {
-    use std::io::Read;
-    files.iter().map(|path| {
-        let file = worktree.join(path);
-        let read = || -> Option<String> {
-            let root = worktree.canonicalize().ok()?;
-            if !file.canonicalize().ok()?.starts_with(&root) { return None; }
-            let meta = std::fs::symlink_metadata(&file).ok()?;
-            if !meta.file_type().is_file() || meta.len() > HELD_SIZE_BYTES { return None; }
-            let mut bytes = Vec::new();
-            std::fs::File::open(file).ok()?.take(HELD_SIZE_BYTES + 1).read_to_end(&mut bytes).ok()?;
-            if bytes.len() as u64 > HELD_SIZE_BYTES || bytes.contains(&0) { return None; }
-            String::from_utf8(bytes).ok()
-        };
-        match read() {
-            Some(text) => {
-                let total = text.lines().count();
-                json!({"path":path,"text":text.lines().take(200).collect::<Vec<_>>().join("\n"),"remaining":total.saturating_sub(200),"unavailable":false})
-            }
-            None => json!({"path":path,"text":"","remaining":0,"unavailable":true}),
-        }
-    }).collect()
 }
 
 /// Makes the candidate (K5.2). `base`: what was kept when W was made (K5.1);
@@ -453,27 +383,32 @@ fn prepare_locked(w: &Path, main: &Path, branch: &str, title: &str, base: Option
     // (H3/H4); what cannot be read is held (H6).
     let (programs_reason, config) = program_rows(Some(w), main, base);
     if programs_reason == "nobase" {
-        let hash = list_hash(w, &config);
+        let hash = approved::shown_hash(w, &x, &config, true);
         return held(branch, &target, "nobase", config, hash, None);
     }
     // Changed hook files alone change nothing `git status` runs (its hooks
     // path is the app's empty folder): only settings and attributes do.
-    let settings_changed = config.iter().any(|(p, _)| config_row_key(p).is_some() || p == ".git/info/attributes" || p.starts_with(UNREADABLE_ROW));
+    let settings_changed = approved::changes_settings(&config);
     let mut list = match changes(w, &mb, !settings_changed) {
         Ok(list) => list,
         Err(message) => return git_failed(branch, &target, message),
     };
     let mut with: BTreeSet<String> = BTreeSet::new();
+    // The last list the owner answered, with the name of what they saw.
+    let mut answered: Option<(Vec<(String, &'static str)>, String)> = None;
     let mut hooks = hook_rows(w, &mb, &list, base, &config);
     for round in 0..2 {
         if hooks.is_empty() {
             break;
         }
-        let hash = list_hash(w, &hooks);
+        let hash = approved::shown_hash(w, &x, &hooks, false);
         match choices[&hash].as_str() {
             // What starts programs is accepted only by changing the project's
             // reference ("Merge with them", round 3 H1), never by a choice.
-            Some("with") if !hooks.iter().any(|(_, why)| *why == PROGRAMS) => with.extend(hooks.iter().map(|(p, _)| p.clone())),
+            Some("with") if !hooks.iter().any(|(_, why)| *why == PROGRAMS) => {
+                with.extend(hooks.iter().map(|(p, _)| p.clone()));
+                answered = Some((hooks.clone(), hash));
+            }
             Some("without") if depth == 0 => {
                 if let Err(message) = put_hooks_back(w, &x, &mb, &hooks, base, &hash) {
                     return git_failed(branch, &target, message);
@@ -513,7 +448,7 @@ fn prepare_locked(w: &Path, main: &Path, branch: &str, title: &str, base: Option
     }
     let mut without: BTreeSet<String> = BTreeSet::new();
     if !secrets.is_empty() {
-        let hash = list_hash(w, &secrets);
+        let hash = approved::shown_hash(w, &x, &secrets, false);
         match choices[&hash].as_str() {
             Some("with") => with.extend(secrets.iter().map(|(p, _)| p.clone())),
             Some("without") => without.extend(secrets.iter().map(|(p, _)| p.clone())),
@@ -522,6 +457,7 @@ fn prepare_locked(w: &Path, main: &Path, branch: &str, title: &str, base: Option
                 return held(branch, &target, if in_history { "committed" } else { "files" }, secrets, hash, Some(list.len()));
             }
         }
+        answered = Some((secrets, hash));
     }
 
     // Step b, before anything is committed: F is still on the base branch.
@@ -540,6 +476,14 @@ fn prepare_locked(w: &Path, main: &Path, branch: &str, title: &str, base: Option
         if let Err(error) = with_paths(w, &["add"], &leftovers) {
             let _ = read(w, &["reset", "-q"]);
             return git_failed(branch, &target, error.1);
+        }
+        // Written while the files were being taken: not what the owner answered about.
+        if let Some((rows, saw)) = answered {
+            let now = approved::shown_hash(w, &x, &rows, false);
+            if now != saw {
+                let _ = read(w, &["reset", "-q"]);
+                return held(branch, &target, if rows.iter().any(|(_, why)| *why == "hooks") { "hooks" } else { "files" }, rows, now, None);
+            }
         }
         if read(w, &["diff", "--cached", "--quiet"]).is_err() {
             if let Err(error) = git(w, &["commit", "-q", "-m", &format!("{message} (agent's work)")], Run::Hooks) {
@@ -600,7 +544,7 @@ fn prepare_locked(w: &Path, main: &Path, branch: &str, title: &str, base: Option
     }
     late.retain(|(path, _)| !with.contains(path) && !without.contains(path));
     if !late.is_empty() {
-        let hash = list_hash(w, &late);
+        let hash = approved::shown_hash(w, &x, &late, false);
         return held(branch, &target, "files", late, hash, Some(delivered.len()));
     }
     let Some(excluded) = candidate_paths::exclusions(delivered, &without) else {
@@ -656,12 +600,6 @@ fn pushes_over_of(merge: &Value) -> Vec<String> {
     merge["pushesOver"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
 }
 
-/// Only after program_rows: status can run the project's clean filters.
-/// Keep both names of a rename, in the agent and owner checkouts alike.
-fn tracked_status(dir: &Path) -> Result<Vec<u8>, (i32, String)> {
-    git_run(dir, &["status", "--porcelain=v1", "-z", "--untracked-files=no", "--no-renames"], None, Run::Read)
-}
-
 /// Delivers the candidate into F (K5.4 b-d); the caller checked the agent
 /// is idle (K5.4 a, runtime part). `base`: what was kept when W was made.
 pub fn deliver(candidate: &Value, branch: &str, base: Option<&Value>) -> GitMerge {
@@ -691,7 +629,7 @@ pub fn deliver(candidate: &Value, branch: &str, base: Option<&Value>) -> GitMerg
     // reference by now ("Merge with them", round 3 H1): any row is new.
     let (reason, rows) = program_rows(w.is_dir().then_some(w.as_path()), main, base);
     if !rows.is_empty() || reason == "nobase" {
-        let hash = list_hash(if w.is_dir() { &w } else { main }, &rows);
+        let hash = if w.is_dir() { approved::shown_hash(&w, &x, &rows, reason == "nobase") } else { list_hash(main, &rows) };
         return held(branch, &target, reason, rows, hash, candidate["files"].as_array().map(Vec::len));
     }
     // a. W still holds exactly the candidate.
@@ -712,7 +650,8 @@ pub fn deliver(candidate: &Value, branch: &str, base: Option<&Value>) -> GitMerg
     let now = rev(main, "HEAD");
     // 1.1.70 Astra #7: the fast-forward already happened (the app stopped
     // between it and recording the delivery): it is this merge, with Undo.
-    if now.as_deref() == Some(c.as_str()) {
+    // So it is when the owner committed on top of it meanwhile.
+    if now.as_deref() == Some(c.as_str()) || is_ancestor(main, &c, "HEAD") {
         return GitMerge::Merged { branch: branch.into(), target, before: x, commit: c };
     }
     if now.as_deref() != Some(x.as_str()) {
@@ -739,6 +678,9 @@ pub fn deliver(candidate: &Value, branch: &str, base: Option<&Value>) -> GitMerg
         if !files.is_empty() {
             return GitMerge::Waiting { branch: branch.into(), target, reason, files };
         }
+    }
+    if let Some(failure) = delivery_check::link_failure(&w, candidate, branch, &target) {
+        return failure;
     }
     // d. Fast-forward only. Whatever git answers, a folder on C is delivered
     // (RV2 C8: a slow `post-merge` hook of the owner runs after the move).
@@ -781,13 +723,26 @@ pub fn protected_touched(candidate: &Value, protected: &[String]) -> Vec<String>
 
 // ------------------------------------------------------------- the engine side
 
+/// What a merge card shows, as one value: the held list, what a conflict is
+/// with, or the version that
+/// waits (or waited). The card sends it back with the owner's choice.
+pub(crate) fn shown_version(merge: &Value) -> Option<&str> {
+    match (merge["state"].as_str(), merge["reason"].as_str()) {
+        (Some("held"), _) => merge["heldHash"].as_str(),
+        (Some("waiting"), Some("conflict")) => merge["conflictTip"].as_str(),
+        _ => merge["candidate"]["commit"].as_str(),
+    }
+}
+
 /// The owner's actions on a merge card (U1a.2).
 pub const OWNER_ACTIONS: [&str; 7] = ["merge_deliver", "merge_decline", "merge_without", "merge_with", "merge_retry", "merge_cancel", "merge_again"];
 
 /// Fields a new merge state keeps from the one before.
 /// `revert`: the reverse commit of the last "Undo merge" (rule 5), so a
 /// "Merge again" retried later still reverses it in W (`prepare_after`).
-const KEPT: [&str; 6] = ["team", "base", "choices", "remote", "publication", "revert"];
+/// `resolvedParts`: the other members' work this one carries since it ended a
+/// conflict with them (`merge/team.rs`).
+const KEPT: [&str; 7] = ["team", "base", "choices", "remote", "publication", "revert", "resolvedParts"];
 
 impl Missions {
     /// K5.1: what the app keeps about an agent's checkout when it makes it.
@@ -799,7 +754,7 @@ impl Missions {
     /// checkout (RV2 round 3, H1): a later checkout never takes in what an
     /// agent left there. Nothing kept (an error) leaves the agent with no
     /// base, and its merge is held (H6).
-    pub(crate) fn remember_merge_base(&self, workspace_id: &str, agent_id: &str, worktree: &str) {
+    pub(crate) fn remember_merge_base(&self, workspace_id: &str, agent_id: &str, worktree: &str, from: Option<&str>) {
         // RV1 F1: the new checkout is the app's; a pass follows it. 1.1.73.4
         // (Maintainer's probe, 22 Nov 2026): only an agent with a passed check has
         // one to follow. Reading every file of the project folder and of the new
@@ -809,7 +764,7 @@ impl Missions {
             let _ = self.follow_the_apps_change(workspace_id, agent_id, before, crate::merge::work_fingerprint(Path::new(worktree)));
         }
         let reference = self.project_of(workspace_id).ok().and_then(|p| p.settings.merge_reference);
-        let base = worktree_base(worktree, reference.as_ref());
+        let base = worktree_base(worktree, reference.as_ref(), from);
         let id = agent_id.to_owned();
         let _ = self.store.update_project(workspace_id, move |p| {
             let entry = p.settings.agent_merges.entry(id).or_insert_with(|| json!({}));
@@ -922,6 +877,15 @@ impl Missions {
         let choices = previous.as_ref().map(|p| p["choices"].clone()).unwrap_or(Value::Null);
         let seen = programs_seen(worktree);
         let reverted = previous.as_ref().and_then(|p| p["revert"].as_str()).map(str::to_owned);
+        // N04: read before the candidate is made, which keeps the content and
+        // not the history: it merged what it was in conflict with.
+        let previous = previous.map(|mut p| {
+            if p["conflictTip"].as_str().is_some_and(|tip| is_ancestor(Path::new(worktree), tip, "HEAD")) {
+                let parts = [&p["resolvedParts"], &p["conflictParts"]].into_iter().filter_map(Value::as_array).flatten().cloned().collect::<Vec<_>>();
+                p["resolvedParts"] = json!(parts);
+            }
+            p
+        });
         let outcome = self.following_the_apps_change(&project.workspace_id, &agent.agent_id, || Ok(prepare_after(worktree, &agent.title, base.as_ref(), &choices, reverted.as_deref())))?;
         let team = previous.as_ref().is_some_and(|p| p["team"].is_array());
         if let (true, GitMerge::Ready { branch, candidate, .. }) = (then_deliver && !team, &outcome) {
@@ -935,6 +899,15 @@ impl Missions {
             return self.deliver_now(project, agent, Some(stored), candidate.clone(), branch.clone());
         }
         let mut state = self.state_of(&outcome, previous.as_ref(), "prepare");
+        // N02: the held list its check left, so that another content is said to
+        // be another one, also after the app was closed.
+        let checked = &project.settings.agent_checks.get(&agent.agent_id).map_or(Value::Null, |c| c["atMs"].clone());
+        let first = previous.as_ref().map(|p| &p["heldAtCheck"]).filter(|first| first["check"] == *checked && first["hash"].is_string());
+        if let Some(first) = first {
+            state["heldAtCheck"] = first.clone();
+        } else if state["state"] == "held" {
+            state["heldAtCheck"] = json!({"check": checked, "hash": state["heldHash"]});
+        }
         if state.is_null() {
             return Ok(None);
         }
@@ -1061,18 +1034,24 @@ impl Missions {
     fn store_merge(&self, project: &Project, agent: &Agent, previous: Option<&Value>, state: Value, line: bool) -> MissionsResult<Value> {
         let kind = state["state"].as_str().unwrap_or_default().to_owned();
         let same = previous.is_some_and(|p| p["state"] == state["state"] && p["reason"] == state["reason"] && p["files"] == state["files"] && p["heldHash"] == state["heldHash"]);
-        let (id, stored) = (agent.agent_id.clone(), state.clone());
+        self.store_merge_telling(project, agent, state, Some(kind.as_str()).filter(|kind| line && !same && *kind != "none"))
+    }
+
+    /// Stores a merge state and, with it, that the line `tell` is owed; then tells it.
+    fn store_merge_telling(&self, project: &Project, agent: &Agent, state: Value, tell: Option<&str>) -> MissionsResult<Value> {
+        let line = tell.map(|kind| OwedLine::new(agent, kind, &state, self.ports.now_ms()));
+        let (id, ws, stored) = (agent.agent_id.clone(), project.workspace_id.clone(), state.clone());
         let previous = project.settings.agent_merges.get(&agent.agent_id).cloned();
-        let project = self.store.update_project(&project.workspace_id, move |p| {
+        let project = self.store.update_project_with(&project.workspace_id, move |p, conn, now| {
             if previous.as_ref().is_some_and(|m| m["team"].is_array()) && p.settings.agent_merges.get(&id) != previous.as_ref() {
                 return Err(team::changed());
             }
             team::withdraw_review(p, &stored);
             p.settings.agent_merges.insert(id, stored);
-            Ok(())
+            line.map_or(Ok(()), |line| line.keep(conn, &ws, now))
         })?;
-        if line && !same && kind != "none" {
-            self.merge_line(&project, agent, &kind, &state)?;
+        if tell.is_some() {
+            self.tell_lines_now(&project.workspace_id);
         }
         self.ports.changed(&project);
         Ok(state)
@@ -1103,6 +1082,16 @@ impl Missions {
         if active || admitted || !matches!(agent.state, AgentState::Idle | AgentState::Done) {
             return self.merge_stale(project, agent, previous, &branch, "new_turn");
         }
+        if let Some(waiting) = self.wait_for_owner(project, agent, previous.as_ref(), &candidate, &branch)? {
+            return Ok(Some(waiting));
+        }
+        // Until what git did is stored: `retry_merges` never takes it for one the app lost.
+        let Some(delivering) = self.begin_delivery(&agent.agent_id) else { return Ok(previous) };
+        // Another caller merged this very candidate meanwhile: said once.
+        if let Some(done) = self.project_of(&project.workspace_id)?.settings.agent_merges.get(&agent.agent_id)
+            .filter(|m| m["state"] == "delivered" && m["candidate"] == candidate && previous.as_ref() != Some(*m)) {
+            return Ok(Some(done.clone()));
+        }
         let base = Self::kept_base(project, previous.as_ref());
         // RV2 X1: which pushes were over BEFORE the delivery, read before it
         // starts (the branch moves before `deliver` returns). Unreadable:
@@ -1113,6 +1102,7 @@ impl Missions {
         // made: step 0 again, which holds it on the owner's card (RV2 R1).
         if let GitMerge::Held { .. } = outcome {
             if self.merge_may_run(project, agent) && agent.worktree_path.as_deref().is_some_and(|w| Path::new(w).is_dir()) {
+                drop(delivering);
                 return self.prepare_and_store(project, agent, previous, false);
             }
         }
@@ -1126,6 +1116,7 @@ impl Missions {
         if let GitMerge::Waiting { reason: "target_advanced", .. } = outcome {
             if self.merge_may_run(project, agent) && agent.worktree_path.as_deref().is_some_and(|w| Path::new(w).is_dir()) {
                 // The card says the branch moved on after the check (RV2, C6).
+                drop(delivering);
                 let once = previous.as_ref().is_none_or(|p| p["remade"] != true);
                 let mut again = previous.clone().unwrap_or_else(|| json!({}));
                 again["remade"] = json!(true);
@@ -1158,6 +1149,7 @@ impl Missions {
         if stored["state"] == "delivered" {
             // All it changed is in the project's branch now. G3b: its copy
             // stays; merging is not an explicit owner cleanup action.
+            self.held_merge_done(agent)?;
         }
         Ok(Some(stored))
     }
@@ -1167,6 +1159,7 @@ impl Missions {
     fn merge_stale(&self, project: &Project, agent: &Agent, previous: Option<Value>, branch: &str, reason: &str) -> MissionsResult<Option<Value>> {
         // n10 D1 (K6.9): the check row says it no longer counts, and why.
         self.mark_stale(&project.workspace_id, &agent.agent_id, reason)?;
+        self.forget_merge_agreement(agent)?;
         let id = agent.agent_id.clone();
         self.store.update_project(&project.workspace_id, move |p| {
             if p.settings.agent_checks.get(&id).is_some_and(|c| c["outcome"] == "passed") {
@@ -1175,9 +1168,7 @@ impl Missions {
             Ok(())
         })?;
         let state = self.state_of(&GitMerge::Stale { branch: branch.into(), target: previous.as_ref().and_then(|p| p["target"].as_str()).unwrap_or_default().into() }, previous.as_ref(), "deliver");
-        let stored = self.store_merge(project, agent, previous.as_ref(), state, false)?;
-        self.merge_line(&self.project_of(&project.workspace_id)?, agent, "stale", &stored)?;
-        Ok(Some(stored))
+        self.store_merge_telling(project, agent, state, Some("stale")).map(Some)
     }
 
     /// From `tick`, outside the engine's lock: pending deliveries of an agent
@@ -1185,78 +1176,140 @@ impl Missions {
     /// ones are tried again (K5.10); one card for a long wait on the owner's
     /// files; the undo offer of delivered ones is kept current (K13.3).
     pub(crate) fn retry_merges(&self, project: &Project) -> MissionsResult<bool> {
-        let now = self.ports.now_ms();
+        let mut failure = crate::engine::FirstFailure::default();
         let mut changed = false;
         for (id, merge) in project.settings.agent_merges.clone() {
-            let state = merge["state"].as_str().unwrap_or_default();
-            if matches!(state, "waiting" | "held") && merge["heldAfterRestore"] == true {
-                continue;
+            changed |= failure.keep(self.retry_merge(project, id, merge)).unwrap_or(false);
+        }
+        failure.said().map(|()| changed)
+    }
+
+    /// One agent's part of `retry_merges`; its failure never holds the others.
+    fn retry_merge(&self, project: &Project, id: String, merge: Value) -> MissionsResult<bool> {
+        let now = self.ports.now_ms();
+        let mut changed = false;
+        let state = merge["state"].as_str().unwrap_or_default();
+        if matches!(state, "waiting" | "held") && merge["heldAfterRestore"] == true {
+            return Ok(false);
+        }
+        let Some(agent) = self.store.agent(&id)? else { return Ok(false) };
+        let passed = self.passed_now(project, &id);
+        if merge["team"].is_array() && state != "delivered" { return Ok(false); }
+        // The app fell (or could not write) right after git moved the branch: the
+        // work is in, and only its record is missing. Whatever came since (a
+        // commit of the owner, a new turn, a check that no longer counts) does
+        // not change that, so it is recorded before any of them is looked at.
+        if state == "ready" && (!passed || now - merge["atMs"].as_i64().unwrap_or(0) >= RETRY_MS) && self.merged_unrecorded(&agent, &merge)? {
+            return self.record_merged(project, &agent, &merge);
+        }
+        if matches!(state, "ready" | "held" | "waiting") && !passed {
+            // N01: a check that runs now, or runs again on a candidate made
+            // again, answers for itself: read after the pass went stale.
+            let current = self.project_of(&project.workspace_id)?;
+            if current.settings.agent_checks.get(&id).is_some_and(|c| c["outcome"] == "checking" || c["rerunning"] == true)
+                || current.settings.agent_merges.get(&id) != Some(&merge) || self.passed_now(&current, &id) {
+                return Ok(false);
             }
-            let Some(agent) = self.store.agent(&id)? else { continue };
-            let passed = self.passed_now(&project, &id);
-            if merge["team"].is_array() && state != "delivered" { continue; }
-            if matches!(state, "ready" | "held" | "waiting") && !passed {
+            let mut next = merge.clone();
+            next["state"] = json!("none");
+            // The check failed on these very files: nothing changed after it.
+            let failed = current.settings.agent_checks.get(&id).is_some_and(|c| c["outcome"] == "failed");
+            next["reason"] = json!(if failed { "check_failed" } else { "check_changed" });
+            next["atMs"] = json!(now);
+            self.store_merge(project, &agent, Some(&merge), next, false)?;
+            return Ok(true);
+        }
+        let due = now - merge["triedMs"].as_i64().unwrap_or(0) >= RETRY_MS;
+        match state {
+            // N01: dropped while its check changed, and passed since: nothing
+            // else would ever take it up. A check that just passed delivers it itself.
+            "none" if passed && matches!(merge["reason"].as_str(), Some("check_changed" | "check_failed")) && now - merge["atMs"].as_i64().unwrap_or(0) >= RETRY_MS
+                && project.settings.agent_checks.get(&id).is_some_and(|c| c["rerunning"] != true && now - c["atMs"].as_i64().unwrap_or(0) >= RETRY_MS) => {
+                let current = self.project_of(&project.workspace_id)?;
+                if current.settings.agent_merges.get(&id) == Some(&merge) {
+                    changed |= self.merge_after_check(&project.workspace_id, &id)?.is_some_and(|after| after["state"] != "none");
+                }
+            }
+            "waiting" if merge["reason"] == "dirty" && now - merge["atMs"].as_i64().unwrap_or(now) >= STUCK_MS && merge.get("stuckCard").is_none() => {
                 let mut next = merge.clone();
-                next["state"] = json!("none");
-                next["reason"] = json!("check_changed");
-                next["atMs"] = json!(now);
-                self.store_merge(project, &agent, Some(&merge), next, false)?;
+                next["stuckCard"] = json!(now);
+                let project = self.project_of(&project.workspace_id)?;
+                self.store_merge_telling(&project, &agent, next, Some("stuck"))?;
                 changed = true;
-                continue;
             }
-            let due = now - merge["triedMs"].as_i64().unwrap_or(0) >= RETRY_MS;
-            match state {
-                "waiting" if merge["reason"] == "dirty" && now - merge["atMs"].as_i64().unwrap_or(now) >= STUCK_MS && merge.get("stuckCard").is_none() => {
-                    let mut next = merge.clone();
-                    next["stuckCard"] = json!(now);
-                    let project = self.project_of(&project.workspace_id)?;
-                    self.store_merge(&project, &agent, Some(&merge), next.clone(), false)?;
-                    self.merge_line(&self.project_of(&project.workspace_id)?, &agent, "stuck", &next)?;
-                    changed = true;
-                }
-                "waiting" if due && merge["reason"] != "conflict" => {
-                    let project = self.project_of(&project.workspace_id)?;
-                    let before = merge.clone();
-                    let after = if merge["stage"] == "deliver" {
-                        let branch = merge["branch"].as_str().unwrap_or_default().to_owned();
-                        self.deliver_now(&project, &agent, Some(merge.clone()), merge["candidate"].clone(), branch).unwrap_or(None)
-                    } else if self.merge_may_run(&project, &agent) {
-                        self.prepare_and_store(&project, &agent, Some(merge.clone()), false)?
-                    } else {
-                        None
-                    };
-                    changed |= after.is_some_and(|a| a["state"] != before["state"]);
-                }
-                "held" if due && self.merge_may_run(project, &agent) => {
-                    let after = self.prepare_and_store(&self.project_of(&project.workspace_id)?, &agent, Some(merge.clone()), false)?;
-                    changed |= after.is_some_and(|a| a["state"] != "held");
-                }
-                // Probe A4 (1.1.69.7): a reason that may pass (another branch,
-                // staged changes) is computed again, so the offer comes back.
-                "delivered" if due && (merge["undo"]["offered"] == true || merge["undo"]["reason"].as_str().is_some_and(undo_waits)) => {
-                    // Z2: the app fell while git made the reverse commit of "Undo merge".
-                    if self.undone_while_down(&project.workspace_id, &agent, &merge)? {
-                        changed = true;
-                        continue;
-                    }
-                    // RV1 r4-2: a journal that cannot be read (a database held
-                    // before its migration) withdraws the offer for this merge
-                    // and the rest of the list goes on.
-                    let offer = match self.store.possibly_pushed_commits(&project.workspace_id, &pushes_over_of(&merge)) {
-                        Ok(pushed) => undo_or_revert_offer(merge["folder"].as_str().unwrap_or_default(), merge["target"].as_str().unwrap_or_default(), merge["commit"].as_str().unwrap_or_default(), &pushed),
-                        Err(_) => Err("journal_unreadable"),
-                    };
-                    let mut next = merge.clone();
-                    next["undo"] = undo_value(&offer);
-                    next["triedMs"] = json!(now);
-                    changed |= merge["undo"] != next["undo"];
-                    let id = id.clone();
-                    self.store.update_project(&project.workspace_id, move |p| { p.settings.agent_merges.insert(id, next); Ok(()) })?;
-                }
-                _ => {}
+            "waiting" if due && merge["reason"] != "conflict" => {
+                let project = self.project_of(&project.workspace_id)?;
+                let before = merge.clone();
+                let after = if merge["stage"] == "deliver" {
+                    let branch = merge["branch"].as_str().unwrap_or_default().to_owned();
+                    self.deliver_now(&project, &agent, Some(merge.clone()), merge["candidate"].clone(), branch).unwrap_or(None)
+                } else if self.merge_may_run(&project, &agent) {
+                    self.prepare_and_store(&project, &agent, Some(merge.clone()), false)?
+                } else {
+                    None
+                };
+                changed |= after.is_some_and(|a| a["state"] != before["state"]);
             }
+            "held" if due && self.merge_may_run(project, &agent) => {
+                let after = self.prepare_and_store(&self.project_of(&project.workspace_id)?, &agent, Some(merge.clone()), false)?;
+                changed |= after.is_some_and(|a| a["state"] != "held");
+            }
+            // Probe A4 (1.1.69.7): a reason that may pass (another branch,
+            // staged changes) is computed again, so the offer comes back.
+            "delivered" if due && (merge["undo"]["offered"] == true || merge["undo"]["reason"].as_str().is_some_and(undo_waits)) => {
+                // Z2: the app fell while git made the reverse commit of "Undo merge".
+                if self.undone_while_down(&project.workspace_id, &agent, &merge)? {
+                    return Ok(true);
+                }
+                // RV1 r4-2: a journal that cannot be read (a database held
+                // before its migration) withdraws the offer for this merge
+                // and the rest of the list goes on.
+                let offer = match self.store.possibly_pushed_commits(&project.workspace_id, &pushes_over_of(&merge)) {
+                    Ok(pushed) => undo_or_revert_offer(merge["folder"].as_str().unwrap_or_default(), merge["target"].as_str().unwrap_or_default(), merge["commit"].as_str().unwrap_or_default(), &pushed),
+                    Err(_) => Err("journal_unreadable"),
+                };
+                let mut next = merge.clone();
+                next["undo"] = undo_value(&offer);
+                next["triedMs"] = json!(now);
+                changed |= merge["undo"] != next["undo"];
+                let id = id.clone();
+                self.store.update_project(&project.workspace_id, move |p| { p.settings.agent_merges.insert(id, next); Ok(()) })?;
+            }
+            _ => {}
         }
         Ok(changed)
+    }
+
+    /// Whether the candidate that reads "ready" is in the base branch already.
+    fn merged_unrecorded(&self, agent: &Agent, merge: &Value) -> MissionsResult<bool> {
+        // One that waits for the owner's "Merge" was given to git only after it.
+        if merge["asksOwner"] == true && !self.owner_agreed(agent)? {
+            return Ok(false);
+        }
+        let field = |key: &str| merge["candidate"][key].as_str().unwrap_or_default();
+        let (main, commit, branch) = (Path::new(field("folder")), field("commit"), field("baseBranch"));
+        Ok(!commit.is_empty() && !branch.is_empty() && main.is_dir() && is_ancestor(main, commit, &format!("refs/heads/{branch}")))
+    }
+
+    /// Records the merge of [`Self::merged_unrecorded`], with its line. Which
+    /// pushes were over before it is not known, so none counts as over.
+    fn record_merged(&self, project: &Project, agent: &Agent, merge: &Value) -> MissionsResult<bool> {
+        let Some(_delivering) = self.begin_delivery(&agent.agent_id) else { return Ok(false) };
+        let project = self.project_of(&project.workspace_id)?;
+        if project.settings.agent_merges.get(&agent.agent_id) != Some(merge) {
+            return Ok(false);
+        }
+        let field = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+        let candidate = &merge["candidate"];
+        let merged = GitMerge::Merged { branch: field(&merge["branch"]), target: field(&candidate["baseBranch"]), before: field(&candidate["target"]), commit: field(&candidate["commit"]) };
+        self.store_merge(&project, agent, Some(merge), self.state_of(&merged, Some(merge), "deliver"), true)?;
+        self.held_merge_done(agent)?;
+        Ok(true)
+    }
+
+    fn begin_delivery(&self, agent_id: &str) -> Option<Delivering<'_>> {
+        let mut all = self.delivering.lock().unwrap_or_else(|p| p.into_inner());
+        all.insert(agent_id.to_owned()).then(|| Delivering { missions: self, agent_id: agent_id.to_owned() })
     }
 
     /// The owner's choice on a conflict: "mine" (they resolve it themselves) or
@@ -1271,24 +1324,39 @@ impl Missions {
         let mut next = merge.clone();
         next["state"] = json!(state);
         next["atMs"] = json!(self.ports.now_ms());
-        let id = agent.agent_id.clone();
-        let expected = merge.clone();
-        let project = self.store.update_project(workspace_id, move |p| {
-            if p.settings.agent_merges.get(&id) != Some(&expected) { return Err(team::changed()); }
-            p.settings.agent_merges.insert(id, next.clone());
-            Ok(())
-        })?;
-        self.merge_line(&project, agent, state, &merge)?;
+        let line = OwedLine::new(agent, state, &merge, self.ports.now_ms());
+        let (id, ws, expected) = (agent.agent_id.clone(), workspace_id.to_owned(), merge.clone());
+        let choose = move |conn: &rusqlite::Connection, now: i64| {
+            crate::store::change_project_in(conn, &ws, now, |p, _, _| {
+                if p.settings.agent_merges.get(&id) != Some(&expected) { return Err(team::changed()); }
+                p.settings.agent_merges.insert(id, next);
+                Ok(())
+            })?;
+            line.keep(conn, &ws, now)
+        };
         if choice == "mine" {
-            self.ports.changed(&project);
+            self.store.transaction(choose)?;
+            self.tell_lines_now(workspace_id);
+            self.ports.changed(&self.project_of(workspace_id)?);
             return Ok(self.store.agent(&agent.agent_id)?.unwrap_or_else(|| agent.clone()));
         }
         let files: Vec<String> = merge["files"].as_array().into_iter().flatten().filter_map(|f| f.as_str().map(str::to_owned)).collect();
-        Ok(self.message_agent(workspace_id, &agent.agent_id, &resolve_message(merge["target"].as_str().unwrap_or("main"), &files), false)?.0)
+        let mut message = resolve_message(merge["target"].as_str().unwrap_or("main"), &files);
+        if let Some(titles) = self.conflict_titles(&merge)? {
+            message = format!("\"{}\" is the work of {titles}, not merged yet.\n\n{message}", merge["target"].as_str().unwrap_or_default());
+        }
+        // The choice is taken in the transaction that leaves the agent its task:
+        // without it nobody resolves the conflict, and the card has no button left.
+        let (agent, delivery) = self.message_agent_claiming_with(workspace_id, &agent.agent_id, &message, false, None, None, Some(Box::new(choose)), false)?;
+        if let crate::engine::Delivery::Failed(reason) = delivery {
+            return Err(MissionsError::conflict("projects_merge_action_unavailable", reason));
+        }
+        self.tell_lines_now(workspace_id);
+        Ok(agent)
     }
 
-    /// The owner's actions on the merge cards (U1a.2 b, c, d, j).
-    pub fn merge_owner(&self, workspace_id: &str, agent: &Agent, action: &str) -> MissionsResult<Agent> {
+    /// `merge_owner` without what a refusal undoes.
+    fn merge_owner_choice(&self, workspace_id: &str, agent: &Agent, action: &str) -> MissionsResult<Agent> {
         let project = self.project_of(workspace_id)?;
         let merge = project.settings.agent_merges.get(&agent.agent_id).cloned().unwrap_or(Value::Null);
         let state = merge["state"].as_str().unwrap_or_default().to_owned();
@@ -1297,6 +1365,12 @@ impl Missions {
         }
         let refuse = || Err(MissionsError::conflict("projects_merge_action_unavailable", "This merge is not waiting for that choice now."));
         let branch = merge["branch"].as_str().unwrap_or_default().to_owned();
+        match action {
+            "merge_deliver" => self.owner_agrees_to_merge(agent, Some(&merge["candidate"]))?,
+            "merge_with" | "merge_without" | "merge_again" => self.owner_agrees_to_merge(agent, None)?,
+            "merge_decline" | "merge_cancel" => self.forget_merge_agreement(agent)?,
+            _ => {}
+        }
         match action {
             "merge_deliver" if state == "ready" => { self.deliver_now(&project, agent, Some(merge.clone()), merge["candidate"].clone(), branch)?; }
             // A failed merge (a refusing hook, its time limit, git) is tried again from the start.
@@ -1332,6 +1406,9 @@ impl Missions {
                     if merge["whole"] != true {
                         return refuse();
                     }
+                    if !self.still_shown(agent, &merge) {
+                        self.show_again(&project, agent, merge.clone())?;
+                    }
                     let Some(rest) = self.accept_programs(&project, agent, &merge)? else {
                         return Err(MissionsError::conflict("projects_merge_changed",
                             "What can start programs changed since this list was made, so nothing was accepted or merged. Read the new list first."));
@@ -1361,37 +1438,6 @@ impl Missions {
             _ => return refuse(),
         }
         Ok(self.store.agent(&agent.agent_id)?.unwrap_or_else(|| agent.clone()))
-    }
-
-    /// "Merge with them" on a held list of what starts programs (RV2 round 3,
-    /// H1/H3/H7): what is there now becomes the project's reference and this
-    /// agent's own base, only while it is exactly what the list was made from
-    /// (`seen`); otherwise a new list and `None`. The only way the reference
-    /// changes. `Some(hash)`: the hash of the list's other rows.
-    fn accept_programs(&self, project: &Project, agent: &Agent, merge: &Value) -> MissionsResult<Option<Option<String>>> {
-        let Some(worktree) = agent.worktree_path.as_deref() else { return Ok(None) };
-        let w = Path::new(worktree);
-        let now = main_folder(w).and_then(|main| programs_snapshot(&main, Some(w)).ok().map(|now| (main, now)));
-        let Some((main, (shared, own))) = now.filter(|(_, (shared, own))| merge["seen"].as_str() == Some(seen_hash(shared, own).as_str())) else {
-            self.prepare_and_store(project, agent, Some(merge.clone()), false)?;
-            return Ok(None);
-        };
-        let rest: Vec<(String, &'static str)> = merge["held"].as_array().into_iter().flatten().filter(|r| r["programs"] != true)
-            .filter_map(|r| Some((r["path"].as_str()?.to_owned(), if r["why"] == "hooks" { "hooks" } else { return None })))
-            .collect();
-        let rest = (!rest.is_empty()).then(|| list_hash(w, &rest));
-        // A base for an agent that had none: its branch and commit as now.
-        let mut base = merge.get("base").filter(|b| b.is_object()).cloned().unwrap_or_else(|| json!({
-            "branch": current_branch(&main), "sha": rev(w, "HEAD"), "hooksPath": git(w, &["config", "core.hooksPath"], Run::Plain).ok().filter(|h| !h.is_empty()),
-            "worktree": worktree}));
-        base["hookDirs"] = own["hookDirs"].clone();
-        let id = agent.agent_id.clone();
-        self.store.update_project(&project.workspace_id, move |p| {
-            p.settings.merge_reference = Some(shared);
-            p.settings.agent_merges.entry(id).or_insert_with(|| json!({}))["base"] = base;
-            Ok(())
-        })?;
-        Ok(Some(rest))
     }
 
     fn merge_settle(&self, project: &Project, agent: &Agent, merge: &Value, state: &str) -> MissionsResult<()> {
@@ -1440,87 +1486,25 @@ impl Missions {
         Ok(self.store.agent(&agent.agent_id)?.unwrap_or_else(|| agent.clone()))
     }
 
-    /// One line in the coordinator chat, and a quiet note for its next wake.
-    fn merge_line(&self, project: &Project, agent: &Agent, kind: &str, merge: &Value) -> MissionsResult<()> {
-        if project.lifecycle != Lifecycle::Active {
-            return Ok(());
+    /// The members a team's conflict is with, by the titles the owner knows.
+    fn conflict_titles(&self, merge: &Value) -> MissionsResult<Option<String>> {
+        let mut titles = vec![];
+        for id in merge["conflictWith"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            titles.extend(self.store.agent(id)?.map(|a| a.title));
         }
-        let reason = merge["reason"].as_str().unwrap_or_default();
-        let key = match kind {
-            "delivered" | "merged" => "merged",
-            "waiting" if reason == "conflict" => "mergeConflict",
-            "conflict" => "mergeConflict",
-            "waiting" => "mergeWaiting",
-            "owner" => "mergeYours",
-            "resolving" => "mergeResolving",
-            "held" => "mergeHeld",
-            "undone" => "mergeUndone",
-            "ready" => "mergeReady",
-            "declined" => "mergeDeclined",
-            "stuck" => "mergeStuck",
-            "stale" => "mergeStale",
-            _ => "mergeFailed",
-        };
-        // What the owner can do on the card, only what is possible now (K13.3).
-        let actions: Vec<&str> = match key {
-            "mergeReady" => vec!["merge_deliver", "merge_decline"],
-            // What starts programs changed outside the project, or nothing was kept:
-            // only the owner's "Merge with them" accepts it (round 3, H3/H4/H7).
-            // A list that could not be shown whole is never accepted (RV2 round 4).
-            "mergeHeld" if merge["whole"] != true && (merge["reason"] == "nobase" || merge["held"].as_array().is_some_and(|h| h.iter().any(|r| r["programs"] == true))) => vec!["merge_decline"],
-            "mergeHeld" if matches!(reason, "outside" | "nobase") => vec!["merge_with", "merge_decline"],
-            // Outside the agent's copy it may be the owner's own: never left out (RV2 round 6, V1).
-            "mergeHeld" if merge["held"].as_array().is_some_and(|h| h.iter().any(|r| r["programs"] == true && r["shared"] != false)) => vec!["merge_with", "merge_decline"],
-            "mergeHeld" => vec!["merge_without", "merge_with", "merge_decline"],
-            "mergeStuck" => vec!["merge_retry", "merge_cancel"],
-            "mergeWaiting" => vec!["merge_retry", "merge_cancel"],
-            "mergeConflict" => vec!["merge_mine", "merge_coordinator"],
-            "mergeUndone" | "mergeDeclined" => vec!["merge_again"],
-            "merged" => vec!["merge_undo"],
-            _ => vec![],
-        };
-        let data = json!({"branch": merge["branch"], "target": merge["target"], "files": merge["files"], "reason": merge["reason"],
-            "held": merge["held"], "remade": merge["remade"], "actions": actions, "teamRevision": merge["teamRevision"]});
-        let now = self.ports.now_ms();
-        let mut post_id = format!("{key}:{}:{now}", agent.agent_id);
-        if let Some(revision) = merge["teamRevision"].as_str() {
-            post_id.push_str(&format!(":{revision}"));
-        }
-        let message_id = format!("agent-coordination:missions:{}", hex(&format!("{}\0{post_id}", project.workspace_id), 32));
-        let row = format!("[codevalanche:missions.{key}] {data}");
-        self.ports.post(project, &message_id, &text::row_body(agent, "", &row))?;
-        self.store.record_post_with_wake(&post_id, &project.workspace_id, &agent.agent_id, None, key, &message_id, None)?;
-        let (branch, target) = (merge["branch"].as_str().unwrap_or_default(), merge["target"].as_str().unwrap_or_default());
-        let files = merge["files"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join(", ");
-        let note = match key {
-            "merged" => format!("\"{}\" is merged: its work is one commit on \"{target}\", locally (not pushed).", agent.title),
-            "mergeReady" if merge["remade"] == true => format!("\"{}\": \"{target}\" moved on after its check, so its work was made again on top of it as one commit, ready to merge. Check it again: a passed check merges it by itself. Do not merge it yourself.", agent.title),
-            "mergeReady" => format!("\"{}\" is verified and ready to merge into \"{target}\" as one commit. It waits for the owner's \"Merge\" on the card. Do not merge it yourself.", agent.title),
-            "mergeConflict" => format!("\"{}\": its branch \"{branch}\" conflicts with \"{target}\" ({files}); nothing was merged. The owner chooses who resolves it.", agent.title),
-            "mergeWaiting" => match reason {
-                "identity" => format!("\"{}\" waits to be merged: git has no name and email set (user.name, user.email), and the app never invents one. Ask the owner to set them; it is tried again by itself after.", agent.title),
-                "base_moved" => format!("\"{}\" waits to be merged: the project folder is not on \"{target}\", the branch its copy was made from. It is tried again by itself once it is back.", agent.title),
-                "target_advanced" => format!("\"{}\" was not merged: \"{target}\" moved on since it was checked. Check it again; nothing was changed.", agent.title),
-                "untracked_collision" | "ignored_collision" => format!("\"{}\" waits to be merged: it would overwrite files of the owner that git does not track ({files}). Nothing was changed. Tell the owner; it is tried again by itself once they are moved aside.", agent.title),
-                _ => format!("\"{}\" waits to be merged: the owner has unsaved changes in files it changes ({files}). Nothing was changed; it is tried again by itself.", agent.title),
-            },
-            "mergeStuck" => format!("\"{}\" has waited more than 10 minutes on the owner's unsaved changes ({files}). The owner chooses: try again, or give up the merge.", agent.title),
-            "mergeHeld" => match reason {
-                "hooks" => format!("\"{}\" was NOT merged: git hooks or the settings that start programs changed ({files}), by an agent or by the owner; they would run with the owner's rights. Nothing was committed. Only the owner may choose; never merge it yourself, and never say the agent did it.", agent.title),
-                "outside" => format!("\"{}\" was NOT merged: the owner's own git settings outside this project changed since the project's reference was kept ({files}), for example a tool they installed. Nothing was committed. If the change is theirs, \"Merge with them\" merges it; never merge it yourself.", agent.title),
-                "nobase" => format!("\"{}\" was NOT merged: it started before this version of the app, so nothing was kept to compare what starts programs in git against. Nothing was committed. The owner checks it and chooses \"Merge with them\" or declines; never merge it yourself.", agent.title),
-                "committed" => format!("\"{}\" was NOT merged: a commit on its branch holds files that look secret, too large, or new build output ({files}), even if a later commit removed them. Nothing was merged. The owner chooses on the card; never merge it yourself.", agent.title),
-                _ => format!("\"{}\" was NOT merged: its work holds files that look secret, too large, or new build output ({files}). Nothing was committed. The owner chooses on the card; never commit them yourself.", agent.title),
-            },
-            "mergeUndone" => format!("The owner undid the merge of \"{}\" into \"{target}\"; its branch \"{branch}\" is kept. It is not merged again unless the owner asks.", agent.title),
-            "mergeDeclined" => format!("The owner chose not to merge \"{}\". It is not merged again unless the owner asks.", agent.title),
-            "mergeStale" => format!("\"{}\" was not merged: its work changed since it was checked, or it has a turn starting. Its check no longer counts; check it again when it has answered.", agent.title),
-            "mergeYours" => format!("The owner resolves the conflict of \"{}\" themselves; do not merge it.", agent.title),
-            "mergeResolving" => format!("The owner let you handle the conflict of \"{}\": it now merges \"{target}\" into its branch and resolves it. When it answers, verify it again.", agent.title),
-            _ => format!("\"{}\" could not be merged: {}", agent.title, merge["note"].as_str().unwrap_or_default()),
-        };
-        self.store.push_event(&project.workspace_id, &format!("{KIND_PREFIX}{}", agent.agent_id), &note, event_of_merge(key, reason))?;
-        Ok(())
+        Ok((!titles.is_empty()).then(|| titles.join(", ")))
+    }
+}
+
+/// An agent whose work is being merged now (`Missions::delivering`).
+struct Delivering<'a> {
+    missions: &'a Missions,
+    agent_id: String,
+}
+
+impl Drop for Delivering<'_> {
+    fn drop(&mut self) {
+        self.missions.delivering.lock().unwrap_or_else(|p| p.into_inner()).remove(&self.agent_id);
     }
 }
 

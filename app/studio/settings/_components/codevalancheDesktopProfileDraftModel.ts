@@ -1,5 +1,7 @@
 import type { CodevalancheSession } from "../../../../lib/codevalanche/session/useCodevalancheSession.ts"
 import {
+  codevalancheDesktopAccountProfileScope,
+  findCodevalancheDesktopAccountProfile,
   normalizeCodevalancheDesktopProfileSettings,
   resolveCodevalancheDesktopAccountProfile,
   type CodevalancheDesktopProfileSettings,
@@ -25,8 +27,7 @@ export function buildCodevalancheDesktopProfileDraft(
     (session?.displayName || "").trim() || (session?.email || "").trim(),
   )
   const storedAccount = session
-    ? normalized.accountProfiles?.[JSON.stringify([session.tenantId.trim(), session.userId.trim()])]
-      ?? normalized.accountProfiles?.[`${session.tenantId.trim()}/${session.userId.trim()}`]
+    ? findCodevalancheDesktopAccountProfile(normalized, session)
     : null
   const useGuestIdentity = !normalized.fullName
     && !subjectHasIdentity
@@ -70,7 +71,7 @@ export function serializeCodevalancheDesktopProfileDraft(
 ): string {
   const normalized = normalizeCodevalancheDesktopProfileDraft(profile, session)
   return JSON.stringify({
-    subject: session ? [session.tenantId, session.userId] : null,
+    subject: session ? codevalancheDesktopAccountProfileScope(session) : null,
     fullName: normalized.fullName,
     handle: normalized.handle,
     avatarInitials: normalized.avatarInitials,

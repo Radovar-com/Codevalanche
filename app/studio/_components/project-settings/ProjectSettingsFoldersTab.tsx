@@ -36,13 +36,26 @@ export function ProjectSettingsFoldersTab(input: {
   const merged = useMemo(() => mergeProjectSettingsFolders({ principal: input.workspace.rootDir, project: projectFolders,
     mission: input.configuration?.preapprovedFolderPaths ?? [] }), [input.workspace.rootDir, projectFolders, input.configuration?.preapprovedFolderPaths])
   const canPick = typeof (globalThis as { codevalancheDesktop?: { pickWorkspaceFolder?: unknown } }).codevalancheDesktop?.pickWorkspaceFolder === "function"
-  // The coordinator's own list can be written only while it is on (a stopped one keeps what it had).
+  // A folder is added to the coordinator's own list only while it is on; removing one always reaches that list.
   const writesCoordinator = input.coordinator === "on" && !!input.configuration
   async function save(next: string[]) {
     if (!writeCodevalancheStudioProjectFolders(input.workspace.id, next)) { setNotice({ kind: "saveFailed" }); return false }
     setProjectFolders(next)
     if (writesCoordinator && await input.changeConfiguration({ preapprovedFolderPaths: next }) === false) { setNotice({ kind: "saveFailed" }); return false }
     return true
+  }
+  // The list is also the coordinator's permission: a folder is shown as removed only once the coordinator no longer has it.
+  async function remove(folder: string) {
+    setNotice(null)
+    if (input.coordinator !== "none" && !input.configuration) { setNotice({ kind: "saveFailed" }); return }
+    const next = merged.added.filter(value => value !== folder), mission = input.configuration?.preapprovedFolderPaths ?? []
+    const kept = mission.filter(value => projectSettingsFolderRefusal(value, { principal: folder, added: [] }) !== "already")
+    if (writesCoordinator || kept.length < mission.length) {
+      const saved = await input.changeConfiguration({ preapprovedFolderPaths: writesCoordinator ? next : kept })
+      if (saved !== true) { if (saved === false) setNotice({ kind: "saveFailed" }); return }
+    }
+    if (!writeCodevalancheStudioProjectFolders(input.workspace.id, next)) { setNotice({ kind: "saveFailed" }); return }
+    setProjectFolders(next)
   }
   async function add() {
     if (picking || input.pending) return
@@ -74,7 +87,7 @@ export function ProjectSettingsFoldersTab(input: {
             : notice.kind === "saveFailed" ? t("studio.projectSettings.window.foldersSaveFailed") : t("studio.projectSettings.window.folderAddFailed")}</p> : null}
       <ul className="min-w-0" data-testid="project-settings-folder-list">
         {merged.principal ? <ProjectSettingsFolderRow folder={merged.principal} principal /> : null}
-        {merged.added.map(folder => <ProjectSettingsFolderRow key={folder} folder={folder} onRemove={input.pending ? undefined : () => { setNotice(null); void save(merged.added.filter(value => value !== folder)) }} />)}
+        {merged.added.map(folder => <ProjectSettingsFolderRow key={folder} folder={folder} onRemove={input.pending ? undefined : () => void remove(folder)} />)}
       </ul>
       {atLimit ? <p data-testid="project-settings-folders-limit" className="border-t border-[var(--cv-border-subtle)] px-4 py-3 text-platform-caption text-[var(--cv-fg-secondary)]">{t("studio.projectSettings.window.folderLimit")}</p> : null}
     </div>

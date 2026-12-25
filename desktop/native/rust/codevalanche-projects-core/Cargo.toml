@@ -1,0 +1,23 @@
+[package]
+name = "codevalanche-projects-core"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Project file operations, native identity and answer timing."
+
+[dependencies]
+codevalanche-platform = { path = "../codevalanche-platform" }
+codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
+serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
+ryu-js = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Wdk_Foundation", "Wdk_Storage_FileSystem", "Win32_System_IO"] }
+
+[dev-dependencies]
+codevalanche-platform = { path = "../codevalanche-platform", features = ["hidden-file-fixture"] }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

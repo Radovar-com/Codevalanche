@@ -3,6 +3,8 @@
 
 use super::*;
 
+mod owner_stop;
+
 impl Missions {
     /// `missions_start_agents`: one agent per item, queued, started within the
     /// parallel limit. Idempotent per tool call (`call_id`).
@@ -41,19 +43,20 @@ impl Missions {
         if items.is_empty() || items.len() > AGENTS_PER_CALL {
             return Err(invalid(format!("Give between 1 and {AGENTS_PER_CALL} agents.")));
         }
+        let most = if call_id.starts_with(crate::takeover::KIND_PREFIX) { crate::takeover::TASK_MAX } else { INSTRUCTIONS_MAX };
         for (_, title, instructions) in &items {
             if title.trim().is_empty() || title.chars().count() > TITLE_MAX {
                 return Err(invalid(format!("Each agent needs a title of 1 to {TITLE_MAX} characters.")));
             }
-            if instructions.trim().is_empty() || instructions.chars().count() > INSTRUCTIONS_MAX {
+            if instructions.trim().is_empty() || instructions.chars().count() > most {
                 return Err(invalid(format!(
-                    "Each agent needs instructions of 1 to {INSTRUCTIONS_MAX} characters."
+                    "Each agent needs instructions of 1 to {most} characters."
                 )));
             }
         }
         // Network work must never hold the engine lock used by Stop/messages.
         self.prepare_remotes_before_start(workspace_id, call_id, items.len())?;
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let project = self.project_of(workspace_id)?;
         // F3-V3: no new agent on settings that cannot be read.
         if project.settings.unreadable {
@@ -65,6 +68,7 @@ impl Missions {
                 "This project is archived; agents cannot be started.",
             ));
         }
+        self.takeover_still_free(workspace_id, call_id)?;
         self.reopen_if_finished(&project)?;
         let mut made = vec![];
         for (index, title, instructions) in items {
@@ -104,6 +108,7 @@ impl Missions {
             self.store.record_call(workspace_id, &agent.agent_id, call_id)?;
         }
         if let Some(run) = run_id.map(str::trim).filter(|r| !r.is_empty()) {
+            self.agents_work_for(workspace_id, run, &made)?;
             for agent in &made {
                 self.store.record_post_with_wake(
                     &format!("{STARTED_POST}:{}", agent.agent_id),
@@ -123,24 +128,12 @@ impl Missions {
             .collect()
     }
 
-    /// An agent by id, conversation id, conversation link or exact title.
+    /// An agent by id, conversation id, conversation link or title (`agent_choice.rs`).
     pub fn resolve(&self, workspace_id: &str, reference: &str) -> MissionsResult<Agent> {
         let reference = reference.trim();
         let reference = reference.strip_prefix(text::LINK_PREFIX).unwrap_or(reference);
         let agents = self.store.agents(workspace_id)?;
-        let found = agents
-            .iter()
-            .find(|a| a.agent_id == reference || a.conversation_id == reference)
-            .or_else(|| {
-                let same: Vec<&Agent> = agents.iter().filter(|a| a.title.eq_ignore_ascii_case(reference)).collect();
-                (same.len() == 1).then(|| same[0])
-            });
-        found.cloned().ok_or_else(|| {
-            MissionsError::not_found(
-                "missions_agent_not_found",
-                "There is no agent with that id in this project. Call missions_list_agents for the ids.",
-            )
-        })
+        crate::agent_choice::pick(|| self.project_of(workspace_id).ok().and_then(|p| self.ports.project_name(&p)), &agents, reference).cloned()
     }
 
     /// `missions_message_agent`.
@@ -155,20 +148,21 @@ impl Missions {
     pub(crate) fn message_agent_claiming(
         &self, workspace_id: &str, reference: &str, message: &str, correction: bool, identity: Option<&str>, claim: Option<u64>,
     ) -> MissionsResult<(Agent, Delivery)> {
-        self.message_agent_claiming_with(workspace_id, reference, message, correction, identity, claim, None)
+        self.message_agent_claiming_with(workspace_id, reference, message, correction, identity, claim, None, false)
     }
 
     /// `message_agent_claiming` with one more write in the transaction that leaves the message.
+    /// `owner`: the words are the owner's own, written on the agent's task; the agent and its chat are told so.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn message_agent_claiming_with(
         &self, workspace_id: &str, reference: &str, message: &str, correction: bool, identity: Option<&str>, claim: Option<u64>,
-        extra: Option<crate::store::InTransaction>,
+        extra: Option<crate::store::InTransaction>, owner: bool,
     ) -> MissionsResult<(Agent, Delivery)> {
         self.retry_lessons(workspace_id);
         if message.trim().is_empty() || message.chars().count() > MESSAGE_MAX {
             return Err(invalid(format!("The message must have 1 to {MESSAGE_MAX} characters.")));
         }
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let project = self.project_of(workspace_id)?;
         let agent = self.resolve(workspace_id, reference)?;
         // n10 F1.7: words that cannot reach the agent are not queued, and the
@@ -179,14 +173,20 @@ impl Missions {
         if agent.waiting_reason.as_deref() == Some(crate::model::DELETED_BY_OWNER) {
             return Ok((agent, Delivery::Failed(NOT_DELIVERED_DELETED)));
         }
+        if let Some(delivery) = self.known_delivery(&project, &agent, message, identity)? {
+            return Ok((self.store.agent(&agent.agent_id)?.unwrap_or(agent), delivery));
+        }
         // SOL-24n 0035 (D20, Maintainer's yes 25 Nov 2026): the coordinator, woken by the owner's Stop, sent
-        // "Proceeding with the next task" and started the agent again. Until the owner writes to the
-        // coordinator after the stop, the coordinator's words do not reach it. 0036: only the coordinator's
+        // "Proceeding with the next task" and started the agent again. Until the owner starts this agent
+        // again, the coordinator's words do not reach it. 0036: only the coordinator's
         // tool call carries an identity; the owner's own Reopen and "Verify again" go through here too.
         if identity.is_some() && self.owner_stop_unanswered(&project, &agent)? {
             return Ok((agent, Delivery::Failed(NOT_DELIVERED_STOPPED_BY_OWNER)));
         }
-        let kind = if correction { "correction" } else { "queue" };
+        if self.taken_over_now(workspace_id, &agent)? || identity.is_some() && self.taken_over(workspace_id, &agent)? {
+            return Ok((agent, Delivery::Failed(NOT_DELIVERED_TAKEN_OVER)));
+        }
+        let kind = if owner { crate::model::OWNER_WORDS } else if correction { "correction" } else { "queue" };
         if correction {
             if let Some(delivery) = self.correction_delivery(&project, &agent, message, identity)? {
                 return Ok((self.store.agent(&agent.agent_id)?.unwrap_or(agent), delivery));
@@ -213,12 +213,17 @@ impl Missions {
                 })))
             }
         };
-        let inbox_id = self.store.push_inbox_claiming_with(workspace_id, &agent.agent_id, kind, message, claim, requeue, project.finished(), extra)?;
+        let receipt = identity.map(|id| crate::steering::waiting_receipt(&crate::steering::message_intent(workspace_id, &agent.agent_id, id)));
+        let inbox_id = self.store.push_inbox_claiming_with(workspace_id, &agent.agent_id, kind, message, claim, requeue, project.finished(), extra, receipt)?;
         #[cfg(test)]
         if crate::store::CRASH_AFTER_MESSAGE_KEPT.lock().unwrap_or_else(|p| p.into_inner()).as_deref() == Some(message) {
             return Err(MissionsError::conflict("test_fault", "the app stopped right after the message was kept"));
         }
-        let delivery = if delivery == Delivery::Started && project.settings.unreadable { Delivery::HeldUnreadable } else { delivery };
+        let delivery = match delivery {
+            Delivery::Started if project.settings.unreadable => Delivery::HeldUnreadable,
+            Delivery::Started if self.paused(workspace_id)? => Delivery::HeldPaused,
+            other => other,
+        };
         if delivery == Delivery::Queued {
             self.post_waiting_message(&project, &agent, inbox_id, message);
         }
@@ -243,6 +248,33 @@ impl Missions {
     pub fn list_agents(&self, workspace_id: &str) -> MissionsResult<Vec<Agent>> {
         self.project_of(workspace_id)?;
         self.store.agents(workspace_id)
+    }
+
+    /// N33: the agents as the screens and the Coordinator are told of them: one that works on a
+    /// message the owner sent in its own chat is working, or waits for the owner when that turn
+    /// asks something. The engine does not follow such a turn, so the store keeps the agent as it
+    /// was before it. Only for reading: never write one of these back.
+    pub fn agents_shown(&self, agents: Vec<Agent>) -> Vec<Agent> {
+        agents.into_iter().map(|mut agent| {
+            let phase = if matches!(agent.state, AgentState::Starting | AgentState::Working | AgentState::Waiting) || agent.stopping() { None } else { self.direct_turn_phase(&agent) };
+            let (state, reason) = match phase {
+                Some(Phase::Running) => (AgentState::Working, None),
+                Some(Phase::Waiting) => (AgentState::Waiting, None),
+                Some(Phase::QuotaPaused) => (AgentState::Waiting, Some("quota".to_owned())),
+                _ => return agent,
+            };
+            (agent.state, agent.waiting_reason) = (state, reason);
+            agent
+        }).collect()
+    }
+
+    /// Where such a turn is, while the ledger has it open. The runtime is asked only then.
+    fn direct_turn_phase(&self, agent: &Agent) -> Option<Phase> {
+        let turn = self.direct_turn_of(agent).ok()??;
+        if turn.ended_at_ms.is_some() || turn.agent_id != agent.agent_id {
+            return None;
+        }
+        Some(self.ports.observe(&turn.run_id)?.phase)
     }
 
     /// The owner's latest words, marked for an agent (`attach_owner_message`).
@@ -304,14 +336,14 @@ impl Missions {
     }
 
     /// `missions_read_agent`: the agent, its last `limit` rows and, while it waits, its
-    /// request, which is no chat row: the coordinator could not see it (ui-1145).
-    pub fn read_agent(&self, workspace_id: &str, reference: &str, limit: Option<usize>) -> MissionsResult<(Agent, Vec<ChatRow>, Option<serde_json::Value>)> {
+    /// requests, which are no chat rows: the coordinator could not see them (ui-1145).
+    pub fn read_agent(&self, workspace_id: &str, reference: &str, limit: Option<usize>) -> MissionsResult<(Agent, Vec<ChatRow>, Vec<serde_json::Value>)> {
         let project = self.project_of(workspace_id)?;
         let agent = self.resolve(workspace_id, reference)?;
         let limit = limit.unwrap_or(READ_DEFAULT).clamp(1, READ_MAX);
         let rows = self.ports.read_conversation(&project, &agent.conversation_id, limit)?;
-        let request = (agent.state == AgentState::Waiting).then(|| self.ports.pending_request(&project, &agent)).flatten();
-        Ok((agent, rows, request))
+        let requests = (agent.state == AgentState::Waiting).then(|| self.ports.pending_requests(&project, &agent)).flatten().unwrap_or_default();
+        Ok((agent, rows, requests))
     }
 
     /// `missions_stop_agent` (and the owner's stop/skip). An owner's stop is
@@ -321,20 +353,37 @@ impl Missions {
     }
 
     pub(super) fn stop_agent_at_revision(&self, workspace_id: &str, reference: &str, by_owner: bool, revision: Option<u64>) -> MissionsResult<Agent> {
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
+        self.stop_agent_held(workspace_id, reference, by_owner, revision)
+    }
+
+    /// The same, for a caller that holds the project's lock.
+    pub(crate) fn stop_agent_held(&self, workspace_id: &str, reference: &str, by_owner: bool, revision: Option<u64>) -> MissionsResult<Agent> {
         let project = self.project_of(workspace_id)?;
         let agent = self.resolve(workspace_id, reference)?;
         if revision.is_some_and(|r| r != agent.revision) {
             return Err(MissionsError::conflict("projects_task_revision_stale", "This agent changed since the view was read."));
         }
-        let stopped = self.stop_locked(&agent, |run| self.ports.cancel(run), None)?;
+        let ended = self.settle_ended_before_stop(&project, &agent)?;
+        let had_ended = ended.is_some();
+        if by_owner && !had_ended {
+            self.store.owe_stop(&agent)?;
+        }
+        let stopped = match ended {
+            Some(ended) => ended,
+            None => self.stop_locked(&agent, |run| self.ports.cancel(run), None)?,
+        };
         if by_owner {
             // SOL-24n 0036: Stop on the card leaves the agent cancelled with no mark of who stopped it.
             if let Some(run) = stopped.run_id.as_deref() {
                 self.store.add_turn_fact(run, OWNER_STOPPED_AT_FACT, serde_json::json!(self.ports.now_ms()))?;
+            } else {
+                // Stopped before its first turn: there is no turn to keep the time on.
+                self.store.set_watch_value(workspace_id, &format!("{OWNER_STOPPED_AT_FACT}:{}", stopped.agent_id), &self.ports.now_ms().to_string())?;
             }
-            if !stopped.stopping() {
-                self.report(&project, &stopped, stopped.run_id.as_deref(), Some(Code::AgentStopped), None, true)?;
+            // It is stopped whether or not the Coordinator can be told now: the next poll tells it.
+            if let Err(error) = self.tell_owed_news(&project) {
+                eprintln!("missions_stop_owed code={}", error.code);
             }
         }
         // B3: the stopped agent's open requests end with it (their traces stay).
@@ -343,90 +392,6 @@ impl Missions {
         self.deliver_coordinator(&project)?;
         self.ports.changed(&project);
         Ok(stopped)
-    }
-
-    /// SOL-24n 0036: the owner stopped this agent (Stop in its chat, or on its card) and has not
-    /// written to the coordinator since. The stop's time is its turn's end, or the time recorded
-    /// by the card's Stop, never `updated_at_ms`: marking the agent read moves that.
-    pub(crate) fn owner_stop_unanswered(&self, project: &Project, agent: &Agent) -> MissionsResult<bool> {
-        let turn = match agent.run_id.as_deref() {
-            Some(run) => self.store.turn_of_run(run)?,
-            None => None,
-        };
-        let stopped_at = if agent.state == AgentState::Idle && agent.waiting_reason.as_deref() == Some(crate::model::STOPPED_IN_TURN) {
-            Some(turn.as_ref().and_then(|t| t.ended_at_ms).unwrap_or(agent.updated_at_ms))
-        } else if agent.state == AgentState::Cancelled {
-            turn.as_ref()
-                .and_then(|t| t.facts.get(OWNER_STOPPED_AT_FACT)?.as_array()?.iter().filter_map(serde_json::Value::as_i64).max())
-        } else if agent.state == AgentState::Idle && agent.waiting_reason.is_none() {
-            // 1.1.76.2 (D20 "stopped", 27 Nov 2026): the stopped turn was one the owner started by
-            // writing in the agent's chat. The engine does not follow such a turn (the agent stays
-            // Idle on it), so its end never marked the agent `stopped_in_turn`, and four seconds
-            // after the owner's Stop the coordinator's "Proceed with the next step" started the agent
-            // again. The ledger, or the runtime when the ledger has not caught up, says it was stopped.
-            self.direct_turn_stopped_at(agent)?
-        } else {
-            None
-        };
-        let Some(stopped_at) = stopped_at else { return Ok(false) };
-        Ok(!self.ports.owner_message(project).and_then(|owner| owner.at_ms).is_some_and(|at| at > stopped_at))
-    }
-
-    /// The agent's current run, when it is a turn the engine did not start and the agent's own CLI
-    /// did not start either: the owner (or a peer) wrote in the agent's chat (`direct_turn`).
-    pub(super) fn direct_turn_of(&self, agent: &Agent) -> MissionsResult<Option<crate::turns::TurnRecord>> {
-        let Some(run) = agent.run_id.as_deref() else { return Ok(None) };
-        Ok(self.store.turn_of_run(run)?.filter(|turn| !turn.origin.engine_owned() && turn.origin != crate::turns::TurnOrigin::Harness))
-    }
-
-    /// Whether such a turn is running now.
-    pub(super) fn direct_turn_running(&self, agent: &Agent) -> MissionsResult<bool> {
-        Ok(self.direct_turn_of(agent)?.is_some_and(|turn| turn.ended_at_ms.is_none() && self.run_is_active(&turn.run_id)))
-    }
-
-    /// When such a turn was stopped (Stop in the agent's chat: nobody else stops a turn the engine
-    /// does not follow without marking the agent). The ledger's end when it has one; otherwise the
-    /// runtime's word, as of now: the ledger writes the end on a later poll.
-    pub(crate) fn direct_turn_stopped_at(&self, agent: &Agent) -> MissionsResult<Option<i64>> {
-        let Some(turn) = self.direct_turn_of(agent)? else { return Ok(None) };
-        Ok(match turn.end {
-            Some(crate::turns::TurnEnd::Stopped) => Some(turn.ended_at_ms.unwrap_or(agent.updated_at_ms)),
-            Some(_) => None,
-            None => self.ports.observe(&turn.run_id).is_some_and(|seen| seen.phase == Phase::Cancelled).then(|| self.ports.now_ms()),
-        })
-    }
-
-    pub(crate) fn stop_locked(&self, agent: &Agent, cancel: impl FnOnce(&str), why: Option<&'static str>) -> MissionsResult<Agent> {
-        let mut ending = false;
-        // 1.1.70 review #5: an Idle agent may be running a turn the owner
-        // started in its chat (`direct_turn` keeps it Idle with that run):
-        // Stop stops that run too, not only the agent's row.
-        let direct = agent.run_id.as_deref().is_some_and(|run| self.run_may_be_active(run));
-        if agent.state.is_running() || agent.state == AgentState::Waiting || direct {
-            if let Some(run) = agent.run_id.as_deref() {
-                cancel(run);
-                ending = self.run_may_be_active(run);
-                if !ending {
-                    self.record_turn_end(run, crate::turns::TurnEnd::Stopped, crate::turns::TurnOutcome::default())?;
-                }
-            }
-        }
-        self.store.discard_pending(&agent.workspace_id, &agent.agent_id)?;
-        let now = self.ports.now_ms();
-        self.store.update_agent(&agent.agent_id, None, move |a| {
-            a.state = AgentState::Cancelled;
-            // Deletion already retired the conversation. Its durable mark must
-            // keep refusing messages even while the runtime winds down.
-            a.waiting_reason = if ending && why != Some(crate::model::DELETED_BY_OWNER) {
-                Some(STOPPING.to_owned())
-            } else {
-                why.map(str::to_owned)
-            };
-            if ending {
-                a.last_activity_at_ms = Some(now);
-            }
-            Ok(())
-        })
     }
 
     /// `missions_close_agents`: the owner asked the coordinator to close
@@ -441,10 +406,20 @@ impl Missions {
         references: &[String],
         stop_running: bool,
     ) -> MissionsResult<(Vec<Agent>, Vec<(String, String)>)> {
+        self.close_agents_from(workspace_id, references, stop_running, false)
+    }
+
+    fn close_agents_from(
+        &self,
+        workspace_id: &str,
+        references: &[String],
+        stop_running: bool,
+        by_owner: bool,
+    ) -> MissionsResult<(Vec<Agent>, Vec<(String, String)>)> {
         if references.is_empty() || references.len() > CLOSE_MAX {
             return Err(invalid(format!("Give 1 to {CLOSE_MAX} agents to close.")));
         }
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let project = self.project_of(workspace_id)?;
         let mut closed = vec![];
         let mut skipped = vec![];
@@ -457,6 +432,12 @@ impl Missions {
                 }
             };
             if closed.iter().any(|a: &Agent| a.agent_id == agent.agent_id) {
+                continue;
+            }
+            if !by_owner && (crate::views::corrections_ended(&project, &agent)
+                || crate::views::owner_status(&project, &agent).1 == Some("accept_or_send_back"))
+            {
+                skipped.push((agent.title.clone(), "owner_accept_or_send_back".into()));
                 continue;
             }
             let active = matches!(
@@ -473,6 +454,11 @@ impl Missions {
                     "It is still working or waiting. Ask the owner; to close it anyway, call again with stop_running: true.".into(),
                 ));
                 continue;
+            }
+            // Read before the stop below cancels anything.
+            let mut stopped_at = self.owner_stopped_at(&project, &agent)?;
+            if stopped_at.is_none() && active {
+                stopped_at = self.unseen_stop_at(&agent)?;
             }
             if active {
                 if self.stop_locked(&agent, |run| self.ports.cancel(run), None)?.stopping() {
@@ -498,6 +484,13 @@ impl Missions {
                 closed.push(kept);
                 continue;
             }
+            // 22 Dec 2026: "done" no longer shows that the owner stopped the agent.
+            // Its time is kept (or an older one forgotten), so close, then reopen,
+            // does not start an agent the owner stopped.
+            if stopped_at.is_some() || self.kept_owner_stop(workspace_id, &agent.agent_id)?.is_some() {
+                self.store.set_watch_value(workspace_id, &format!("{OWNER_STOPPED_AT_FACT}:{}", agent.agent_id),
+                    &stopped_at.map(|at| at.to_string()).unwrap_or_default())?;
+            }
             let done = self.store.update_agent(&agent.agent_id, None, |a| {
                 a.state = AgentState::Done;
                 a.waiting_reason = Some(crate::model::CLOSED_BY_COORDINATOR.into());
@@ -517,8 +510,8 @@ impl Missions {
     /// The Studio owner's explicit Close, separate from a Coordinator tool.
     /// A still-admitted or uncertain process keeps its checkout.
     pub fn close_agents_by_owner(&self, workspace_id: &str, references: &[String]) -> MissionsResult<(Vec<Agent>, Vec<(String, String)>)> {
-        let (closed, skipped) = self.close_agents(workspace_id, references, false)?;
-        let _guard = self.serial();
+        let (closed, skipped) = self.close_agents_from(workspace_id, references, false, true)?;
+        let _guard = self.serial(workspace_id);
         let project = self.project_of(workspace_id)?;
         let mut kept = Vec::new();
         for agent in closed {
@@ -557,7 +550,7 @@ impl Missions {
         if title.is_empty() || title.chars().count() > TITLE_MAX {
             return Err(invalid(format!("The title must have 1 to {TITLE_MAX} characters.")));
         }
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let project = self.project_of(workspace_id)?;
         let agent = self.resolve(workspace_id, reference)?;
         let renamed = self.store.update_agent(&agent.agent_id, None, move |a| {

@@ -30,6 +30,11 @@ impl MissionsError {
             current: None,
         }
     }
+    /// A refusal only the owner's screens read: they say it in the app's
+    /// language from its code, so it carries no sentence of its own.
+    pub fn refused(status: u16, code: &'static str) -> Self {
+        Self::new(status, code, code)
+    }
     pub fn invalid(code: &'static str, message: impl Into<String>) -> Self {
         Self::new(400, code, message)
     }

@@ -42,7 +42,7 @@ import {
   buildStudioChatPromptDraftId,
 } from "./studioComposerDraftStorage"
 import type { StudioChatRunPromptDraft } from "./studioComposerRunDraftStorage.ts"
-import type { StudioChatComposerRunDraftPatch } from "./studioComposerRunDraftModel.ts"
+import type { ActiveComposerDraftEdit } from "./useStudioComposerDraft.ts"
 import { isCodevalancheAgentDefaultRunChoice } from "../../../../lib/agent/codevalancheAgentRunSelection.ts"
 import { buildAgentChatRunChoiceSelection } from "./agentChatNativeDefaultSelection.ts"
 import { buildAgentChatLifecyclePromptDraft } from "./agentChatLifecycleDraft"
@@ -78,7 +78,7 @@ import {
   type CodevalancheComposerFastModeSubmission,
 } from "../codevalancheComposerFastModeBinding.ts"
 
-type ComposerDraftPatch = StudioChatComposerRunDraftPatch
+type ComposerDraftPatch = ActiveComposerDraftEdit
 
 type StudioComposerFeedbackToast = {
   kind: "success"
@@ -359,7 +359,15 @@ export function useStudioComposerController(input: {
   // the same words after an outcome nobody could confirm: same identity, so
   // the server answers from its record instead of adding a second row (lane
   // L2-A, round 5).
-  async function handleQueueAgentPrompt(fastModeSubmission: CodevalancheComposerFastModeSubmission | null, promptOverride?: string, capturedAt?: string, observe?: { startupSteer?: StudioChatPromptDraft["startupSteer"]; nativePermission?: StudioChatPromptDraft["nativePermission"]; githubTaskContext?: string; onAdmitted?: (draftId: string) => void; onAttempted?: (draft: StudioChatRunPromptDraft) => void; reuseDraft?: StudioChatRunPromptDraft; executionContext?: StudioChatPromptDraft["executionContext"]; composerContext?: Pick<StudioChatState, "pendingChatAttachments" | "composerReferences">; composerBody?: string; exactAttachments?: readonly StudioChatPendingAttachment[] }) {
+  //
+  // `observe.draftId` is the identity a bubble kept for its message (Send again).
+  //
+  // `observe.notAnEdit`: this message is its own, also while a queued row is being edited in the box.
+  // `observe.boxIsNewer`: it did not come from the box, so what the box holds stays there.
+  async function handleQueueAgentPrompt(fastModeSubmission: CodevalancheComposerFastModeSubmission | null, promptOverride?: string, capturedAt?: string, observe?: {
+    dispatchAfterAdmission?: Dispatch<StudioAction>
+    sourceIsVisible?: () => boolean
+    startupSteer?: StudioChatPromptDraft["startupSteer"]; nativePermission?: StudioChatPromptDraft["nativePermission"]; githubTaskContext?: string; onAdmitted?: (draftId: string) => void; onAttempted?: (draft: StudioChatRunPromptDraft) => void; reuseDraft?: StudioChatRunPromptDraft; executionContext?: StudioChatPromptDraft["executionContext"]; composerContext?: Pick<StudioChatState, "pendingChatAttachments" | "composerReferences">; composerBody?: string; exactAttachments?: readonly StudioChatPendingAttachment[]; draftId?: string; notAnEdit?: boolean; boxIsNewer?: boolean; stopsAtSend?: number }) {
     const sendPermission = structuredClone(observe && Object.hasOwn(observe, "nativePermission")
       ? observe.nativePermission ?? null : input.readNativePermissionForSubmit ? input.readNativePermissionForSubmit() : input.nativePermission)
     const composerContext = observe?.composerContext ?? input.chat
@@ -375,7 +383,7 @@ export function useStudioComposerController(input: {
       input.setError(studioT(hasFiles ? "studio.composer.queue.filesNeedMessage" : "studio.composer.queue.messageRequired"))
       return
     }
-    const editingPromptId = editingQueuedPromptIdRef.current
+    const editingPromptId = observe?.notAnEdit ? null : editingQueuedPromptIdRef.current
     const editingQueuedPrompt = editingPromptId
       ? input.readQueuedPrompts().find((prompt) => prompt.id === editingPromptId) ?? null
       : null
@@ -458,7 +466,7 @@ export function useStudioComposerController(input: {
           isRunningAgent: input.chat.isRunningAgent,
         })
       : buildAgentChatQueuedRunPromptDraftWithPermission({
-          id: buildStudioChatPromptDraftId(),
+          id: observe?.draftId ?? buildStudioChatPromptDraftId(),
           conversationId: input.conversationId,
           body: submittedPrompt,
           createdAt: capturedAt ?? new Date().toISOString(),
@@ -544,12 +552,12 @@ export function useStudioComposerController(input: {
       // The box holds the person's words, without the Figma block sent after them.
       body: observe?.composerBody ?? submittedPrompt,
     })
-    const isSubmittedComposerCurrent = () => composerBodyRevisionRef.current === submittedBodyRevision
+    const isSubmittedComposerCurrent = () => !observe?.boxIsNewer && composerBodyRevisionRef.current === submittedBodyRevision
       && buildStudioQueuedPromptEditComposerFingerprint(queuedEditComposerStateRef.current) === submittedComposerFingerprint
     // The native worker can consume a row between polls. Recheck a local
     // refusal once, with the original submission already captured. Replays
     // still ask the server about their own draft, even if its row is visible.
-    if (!reusedDraft) {
+    if (!reusedDraft && !observe?.draftId) {
       const checkQueue = () => {
         const waiting = input.readQueuedPrompts().filter(prompt => !isAgentChatHeldQueuedPrompt(prompt))
         const dedupe = enqueueStudioComposerFollowUp<StudioComposerFollowUpLike>(waiting, queuedDraft)
@@ -579,7 +587,7 @@ export function useStudioComposerController(input: {
     input.setError(null)
     observe?.onAttempted?.(queuedDraft)
     return await runStudioQueuedPromptEnqueue({
-      enqueue: () => input.queueAuthority.enqueue(queuedDraft, "back"),
+      enqueue: () => input.queueAuthority.enqueue(queuedDraft, "back", { repeated: observe?.draftId === queuedDraft.id, stopsAtSend: observe?.stopsAtSend }),
       onAdmitted: () => {
         // A replay may admit an older payload. Only its files/references were
         // delivered; new context stays visible and survives draft persistence.
@@ -590,16 +598,24 @@ export function useStudioComposerController(input: {
         }).filter((file) => !admittedFileIds.has(file.localId))
         const admittedReferences = new Set(queuedDraft.references ?? [])
         const retainedReferences = input.chat.composerReferences.filter((reference) => !admittedReferences.has(reference))
-        if (isSubmittedComposerCurrent()) {
-          input.dispatch({ type: "chat/setPrompt", prompt: "" })
-          input.dispatch({ type: "chat/setComposerReferences", references: retainedReferences })
+        const dispatch = observe?.dispatchAfterAdmission ?? input.dispatch
+        if (observe?.sourceIsVisible?.() !== false && isSubmittedComposerCurrent()) {
+          dispatch({ type: "chat/setPrompt", prompt: "" })
+          dispatch({ type: "chat/setComposerReferences", references: retainedReferences })
           input.patchActiveComposerDraft({
             body: "", attachments: retainedFiles, references: retainedReferences,
             attachmentBatchId: retainedFiles[0]?.batchId ?? input.chat.attachmentBatchId,
           })
+        } else if (admittedFileIds.size > 0 && !observe?.boxIsNewer) {
+          // Handover already cleared the words. A render or another edit can
+          // invalidate the full reset while these files still belong to the row.
+          input.patchActiveComposerDraft(current => {
+            const attachments = current.attachments.filter(file => !admittedFileIds.has(file.localId))
+            return attachments.length === current.attachments.length ? null : { attachments }
+          })
         }
-        if (admittedFileIds.size > 0) {
-          input.dispatch({ type: "chat/removePendingAttachments", localIds: [...admittedFileIds] })
+        if (admittedFileIds.size > 0 && !observe?.boxIsNewer) {
+          dispatch({ type: "chat/removePendingAttachments", localIds: [...admittedFileIds] })
         }
         // Q4 (QA night, 25 Sep 2026): the queued row IS the confirmation, as in
         // Codex and Claude Code. The toast that said so sat over the composer's
@@ -731,9 +747,8 @@ export function useStudioComposerController(input: {
         () => input.queueAuthority.promoteByPromptId(promptId),
       )
     }
-    editingQueuedPromptIdRef.current = null
-    loadQueuedPromptIntoComposer(promptId, studioT("studio.queue.readyToEdit"))
-    return true
+    // RETIRED HERE: with no run going, the row left the queue for the box, over the draft in it.
+    return runQueuedPromptCommand("promote", () => undefined, () => input.queueAuthority.promoteByPromptId(promptId))
   }
 
   function handleEditQueuedPrompt(promptId: string) {

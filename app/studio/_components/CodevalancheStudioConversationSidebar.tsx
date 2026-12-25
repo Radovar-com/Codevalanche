@@ -2,13 +2,13 @@
 import type { CodevalancheStudioConversationSidebarProps, CodevalancheStudioOverlay, CodevalancheStudioSimpleOverlay } from "./codevalancheStudioConversationSidebarProps"
 import { clearStudioComposerDraftState } from "./containers/studioComposerDraftContinuityActions.ts"
 
-import { readCodevalancheStudioProjectPins } from "./codevalancheStudioProjectPins.ts"
+import { followCodevalancheStudioProjectPins } from "./codevalancheStudioProjectPins.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
-
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { useRouter } from "next/navigation"
 import { useCodevalancheStudioBootHold } from "@/app/studio/_components/boot/CodevalancheStudioBootGate"
 import { useCodevalancheStudioFirstSurfaceReadiness } from "./boot/CodevalancheStudioFirstSurfaceReadiness"
+import { holdCodevalancheNewTaskKeys, holdCodevalancheNewTaskKeysUntilMade } from "./useCodevalancheStudioPanelFocusReturn"
 import { DRAFT_WORKSPACE_CONVERSATION_ID, type CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { dispatchCodevalancheStudioNewChatRequested } from "@/app/studio/_components/codevalancheStudioNewChatEvent"
 import { resolveCodevalancheStudioNewTaskTarget } from "@/app/studio/_components/codevalancheStudioNewTaskTarget"
@@ -17,6 +17,7 @@ import { useCodevalancheStudioSidebarRoving } from "./useCodevalancheStudioSideb
 import { CodevalancheStudioSidebarAccountMenu } from "@/app/studio/_components/CodevalancheStudioSidebarAccountMenu"
 import { CodevalancheStudioSidebarOverlays } from "./CodevalancheStudioSidebarOverlays"
 import { CodevalancheStudioSidebarListsView } from "./CodevalancheStudioSidebarListsView"
+import { CodevalancheStudioGuestProjectsRow } from "./CodevalancheStudioGuestProjectsRow"
 import { CodevalancheStudioProfileLists } from "./CodevalancheStudioLocalProfiles"
 import { createCodevalancheStudioSidebarProjectActions } from "./codevalancheStudioSidebarProjectActions"
 import {
@@ -130,7 +131,7 @@ export function CodevalancheStudioConversationSidebar({
   const [searchQuery, setSearchQuery] = useState("")
   const newConversationPointerActivationRef = useRef<string | null>(null)
   const [pinnedProjectIds, setPinnedProjectIds] = useState<Record<string, true>>({})
-  useEffect(() => { setPinnedProjectIds(readCodevalancheStudioProjectPins()) }, [])
+  useEffect(() => followCodevalancheStudioProjectPins(setPinnedProjectIds), [])
   const {
     projectActionError, setProjectActionError,
     openingCoordinatorFor, setOpeningCoordinatorFor, openingCoordinatorRef,
@@ -184,8 +185,6 @@ export function CodevalancheStudioConversationSidebar({
     () => hideCodevalancheStudioUnusedSideChatConversations(organizerConversations),
     [organizerConversations],
   )
-  // Report 4: a reply in a project the user is not in reaches that folder.
-  useCodevalancheStudioSidebarUnreadRefresh({ enabled: organizerReadsEnabled, conversationsByWorkspace: visibleOrganizerConversations, loadWorkspaceConversations })
   // DEFERRED: a cross-workspace read for a column the user is not typing into.
   // It keeps the cover up so the sidebar arrives settled rather than as bones,
   // and it no longer decides whether the composer beside it accepts a key.
@@ -200,6 +199,7 @@ export function CodevalancheStudioConversationSidebar({
     return () => window.clearTimeout(timer)
   }, [releaseBootGate, organizerPreferencesSettled, firstSurface.revealed, hasPendingWorkspaceConversations])
   const { liveRunKeys, attention: sidebarAttention, transientStates: conversationTransientStates } = useCodevalancheStudioSidebarLiveRuns(windowTransientStates, { subject: composerDraftStorageSubject, onCoordinatorSummaryChange: () => router.refresh() })
+  useCodevalancheStudioSidebarUnreadRefresh({ enabled: organizerReadsEnabled, liveRunKeys, conversationsByWorkspace: visibleOrganizerConversations, loadWorkspaceConversations })
   const [organizerRefreshNonce, setOrganizerRefreshNonce] = useState(0)
   useEffect(() => {
     const onProjectCreated = () => setOrganizerRefreshNonce((nonce) => nonce + 1)
@@ -265,7 +265,7 @@ export function CodevalancheStudioConversationSidebar({
   const searchTasks = studioOverlay.kind === "search" && !!studioOverlay.tasks
   const searchWorkspaces = useMemo(() => searchTasks ? [...taskWorkspaces] : searchProjectId ? workspaces.filter((workspace) => workspace.id === searchProjectId) : workspaces, [searchTasks, taskWorkspaces, searchProjectId, workspaces])
   const { retrySearch, searchResultsQuery, conversationSearchResults, searchResultsWindow, isSearchLoading, isBodySearchLoading,
-    searchLoadError, isSearchCoverageComplete, isSearchIncomplete, isSearchPending,
+    searchLoadError, isSearchCoverageComplete, isSearchIncomplete, isSearchLimited, isSearchPending,
   } = useCodevalancheStudioSidebarSearchResults({ workspaces: searchWorkspaces, selectedWorkspaceId: selectedWorkspace.id, conversations, searchOpen, searchQuery })
 
   // Maintainer, 2 Nov: with the switch on, a board covers the chat and a project opened from it owns this column.
@@ -458,6 +458,7 @@ export function CodevalancheStudioConversationSidebar({
       ?? (lastMade && !lastMadeEntry ? { workspace: { id: lastMade.workspaceId }, conversation: lastMade.conversation } : null)
     if (unused) {
       revealCodevalancheStudioTaskStart(null)
+      holdCodevalancheNewTaskKeys({ workspaceId: unused.workspace.id, conversationId: unused.conversation.id })
       onNavigateWorkspace?.({ workspaceId: unused.workspace.id, workspaceName: unused.conversation.title,
         conversationId: unused.conversation.id, conversationTitle: unused.conversation.title })
       router.push(buildStudioConversationHref(unused.workspace.id, unused.conversation.id))
@@ -465,7 +466,7 @@ export function CodevalancheStudioConversationSidebar({
     }
     setIsCreatingIndividualTask(true)
     try {
-      const created = await createCodevalancheStudioProjectlessTask({ title: studioT("studio.core.newTask") })
+      const created = await holdCodevalancheNewTaskKeysUntilMade(createCodevalancheStudioProjectlessTask({ title: studioT("studio.core.newTask") }))
       lastMadeProjectlessTaskRef.current = created
       revealCodevalancheStudioTaskStart(null)
       setOrganizerRefreshNonce((nonce) => nonce + 1)
@@ -711,6 +712,7 @@ export function CodevalancheStudioConversationSidebar({
     organizerHydrated,
     organizerState,
     setOrganizerState,
+    setError: setProjectActionError,
   })
 
   const account = <CodevalancheStudioSidebarAccountMenu
@@ -773,12 +775,13 @@ export function CodevalancheStudioConversationSidebar({
       }} />
       </CodevalancheStudioProfileLists>
       </CodevalancheStudioSidebarCardEnvironmentProvider>
+      <CodevalancheStudioGuestProjectsRow onOpen={() => setIsLogoutConfirmOpen(true)} />
       {!navigationRail && account}
       <CodevalancheStudioSidebarOverlays {...{
         workspaces, selectedWorkspace, selectedConversationId, onNewProject: onNewProjectDoor, setError,
-        retrySearch, searchResultsQuery, router, searchOpen, searchInProject: !!searchProjectId || searchTasks, searchInTasks: searchTasks, newBarEnabled, automationsBoardOpen: homeBoard === "automations", automationsOpen, searchQuery, setSearchQuery,
+        retrySearch, searchResultsQuery, router, searchOpen, searchInProject: !!searchProjectId || searchTasks, searchInTasks: searchTasks, newBarEnabled, automationsBoardOpen: homeBoard === "automations", pagesBoardOpen: homeBoard === "pages", archivedProjects, navigateToProjectLanding, canonicalConversationsForWorkspace, automationsOpen, searchQuery, setSearchQuery,
         searchResultsWindow, conversationSearchResults, projectWorkspaces, isSearchLoading: isSearchLoading || isSearchPending, isBodySearchLoading,
-        searchLoadError, isSearchCoverageComplete, isSearchIncomplete, closeStudioOverlay, setSimpleOverlayOpen, projectPendingRename, setProjectPendingRename,
+        searchLoadError, isSearchCoverageComplete, isSearchIncomplete, isSearchLimited, closeStudioOverlay, setSimpleOverlayOpen, projectPendingRename, setProjectPendingRename,
         projectRenameValue, setProjectRenameValue, isRenamingProject, handleRenameProject, archivedPendingDelete,
         setArchivedPendingDelete, isDeletingArchivedConversation, handleDeleteArchivedConversation, projectPendingRemoval, setProjectPendingRemoval,
         isRemovingProject, handleRemoveProject, projectPendingArchive, setProjectPendingArchive, isArchivingProjectChats,

@@ -18,6 +18,7 @@ mod single_instance_launch;
 mod boot_preparation_lifecycle;
 pub mod commands;
 mod contained_process;
+mod default_theme;
 pub mod contract;
 // W6-TRAY (items 21-23): tray icon, global Quick Ask, codevalanche:// links.
 pub mod desktop_integration;
@@ -160,6 +161,8 @@ pub fn run() {
         // any thread or child exists.
         std::env::set_var("CODEVALANCHE_DESKTOP_USER_DATA_DIR", &user_data_path);
     }
+    // Before main.log: a new profile is one nothing has written to yet.
+    default_theme::settle_at_launch(&user_data_path);
     // main.log comes up before anything that can fail (fail-open: stderr), then the
     // boot panic hook, so even a panic before the error journal leaves its box (P28).
     logging::init_file_logging(&user_data_path);
@@ -180,15 +183,13 @@ pub fn run() {
     if second_launch {
         logging::info("second launch: handing it to the running instance", None);
     } else {
-        logging::boot_event(
-            "main.start",
-            "ok",
-            Some(serde_json::json!({
-                "packaged": bootstrap::packaged_resources_dir().is_some(),
-                "platform": electron_platform_name(),
-                "appVersion": commands::authorities::resolve_packaged_current_version(bootstrap::packaged_resources_dir().as_deref()),
-            })),
-        );
+        logging::boot_event("main.start", "ok", Some(serde_json::json!({
+            "packaged": bootstrap::packaged_resources_dir().is_some(),
+            "platform": electron_platform_name(),
+            "appVersion": commands::authorities::resolve_packaged_current_version(bootstrap::packaged_resources_dir().as_deref()),
+        })));
+        // Only the app that owns the profile, and before it opens anything in it.
+        commands::authorities::safe_reset::finish_at_start(&user_data_path);
     }
     // Lot F — F3: the names the seal removed (never a value), now that there is a log.
     release_seal::log(&release_seal);
@@ -206,10 +207,8 @@ pub fn run() {
     }
     let keymap_store = MenuKeymapStore::new(&user_data_path);
     let menu_accelerators = keymap_store.accelerators();
-    // Each initialization script is its own statement: joined with a bare newline, one that starts with "("
-    // is read as a call of the one before it (27 Nov 2026: a TypeError on every load outside probe mode, and
-    // the skeleton's caption script never ran).
-    let bridge = format!("{}\n;{}", desktop_host_bridge_script(), playlist_mode::initialization_script());
+    let bridge = commands::authorities::safe_reset::window_script(&user_data_path)
+        + &default_theme::studio_scripts(&desktop_host_bridge_script(), &playlist_mode::initialization_script());
     let window_user_data = user_data_path.clone();
     // Q65: the Studio window's placement is saved once more on the way out.
     let close_placement_profile = user_data_path.clone();
@@ -378,7 +377,7 @@ pub fn run() {
             host_bridge::user_browser_eval_script,
             host_bridge::user_browser_navigate_tab,
             host_bridge::user_browser_traverse_history,
-            host_bridge::user_browser_set_tab_bounds,
+            host_bridge::user_browser_set_tab_bounds, host_bridge::user_browser_set_tab_cutouts,
             host_bridge::user_browser_set_tab_visibility,
             commands::voice_synthesis::voice_synthesis_list_voices,
             commands::voice_synthesis::voice_synthesis_speak,
@@ -522,11 +521,9 @@ pub fn run() {
             // failure left with no surface, and deliberately so — a shell that
             // cannot create a webview cannot create a second one to apologise
             // with, which is exactly what the splash used to be here.
-            if let Err(error) = StudioWindow::create_first_frame(
-                app.handle(),
-                handoff,
-                &bridge,
-                &window_user_data,
+            if let Err(error) = window::builder_platform::once_the_last_browser_has_gone(
+                || StudioWindow::create_first_frame(app.handle(), handoff.clone(), &bridge, &window_user_data),
+                std::thread::sleep,
             ) {
                 boot_preparations.close();
                 crate::shell_log!(Error, "studio_window_failed:{error}");
@@ -706,8 +703,7 @@ fn request_studio_shutdown(
 ) -> Result<window::close_shutdown::RequestOutcome, String> {
     let close = app.state::<window::close_shutdown::CloseShutdown>().inner().clone();
     let handle = app.clone();
-    let failed_app = app.clone();
-    let windowless_app = app.clone();
+    let (failed_app, windowless_app) = (app.clone(), app.clone());
     close.request_close(
         hide,
         hold,
@@ -715,12 +711,13 @@ fn request_studio_shutdown(
             logging::info("studio close cleanup started", None);
             cancel_boot_preparation(&handle);
             stop_everything(&handle);
-            if let Some(registered) = handle.try_state::<commands::authorities::RegisteredAuthorities>() {
-                registered.drain_terminal_for_quit()?;
-            }
-            if let Some(journal) = native_composition::agents::composed_journal() {
-                journal.drain_for_shutdown()?;
-            }
+            commands::authorities::safe_reset::unless_reset(|| {
+                if let Some(registered) = handle.try_state::<commands::authorities::RegisteredAuthorities>() {
+                    registered.drain_terminal_for_quit()?;
+                }
+                if let Some(journal) = native_composition::agents::composed_journal() { journal.drain_for_shutdown()?; }
+                Ok(())
+            })?;
             // Owner, 10 Oct 2026: a ready update installs at quit, only after a
             // COMPLETED teardown and never at session end (`launch_install_on_quit`).
             if !window::teardown::session_is_ending() {
@@ -1342,9 +1339,9 @@ fn attach_runtime(
             // `host_bridge::subscription_emitter`.
             frame_sink: host_bridge::subscription_emitter(app.clone(), pty_channel),
             power_event_sink: host_bridge::subscription_emitter(app.clone(), power_channel),
-            account_auth_state_sink: host_bridge::subscription_emitter(
-                app.clone(),
-                account_auth_channel,
+            account_auth_state_sink: window::controls::raising_after_sign_in(
+                app,
+                host_bridge::subscription_emitter(app.clone(), account_auth_channel),
             ),
             cli_update_progress_sink: host_bridge::subscription_emitter(
                 app.clone(),

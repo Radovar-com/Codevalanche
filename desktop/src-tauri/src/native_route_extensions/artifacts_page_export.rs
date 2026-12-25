@@ -32,7 +32,7 @@ fn refused() -> ProjectsError {
     ProjectsError::new(
         400,
         "page_theme_invalid",
-        "The page theme could not be verified.",
+        "page_theme_invalid",
     )
 }
 fn value_ok(name: &str, s: &str) -> bool {

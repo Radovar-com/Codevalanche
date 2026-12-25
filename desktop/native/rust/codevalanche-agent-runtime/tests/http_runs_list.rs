@@ -1,5 +1,7 @@
 // GET /agent/runs and GET /agent/running against the retained Node owners
 // (scripts/fn3/runs-list-oracle.mts).
+#[path = "support/agent_message_wire.rs"]
+mod agent_message_wire;
 #[allow(dead_code)]
 mod runtime_fixture {
     include!("support/run_runtime.rs");
@@ -231,18 +233,30 @@ fn native_run_history_keeps_diff_presentation_and_reports_lifecycle_through_sett
     };
     let active = read_row();
     assert_eq!(active["status"], "external_diff_decided");
+    let listed = service.dispatch(&ctx, &get(RUNS, &[], &[]), &Lease).unwrap();
     assert_eq!(active["nativeRunStatus"], "running", "the diff precedes run.finished");
-    let running_row = || {
+    let contract = agent_message_wire::contract();
+    let running_list = || {
         let response = service.dispatch(&ctx, &get(RUNNING, &[], &[]), &Lease).expect("native running list");
         assert_eq!(response.status, 200);
-        body(&response)["runs"]
+        let payload = body(&response);
+        agent_message_wire::assert_payload(
+            "runs.running.response",
+            &contract["operations"]["runs.running"]["response"],
+            &payload,
+        );
+        payload
+    };
+    let running_row = |payload: &Value| {
+        payload["runs"]
             .as_array()
             .unwrap()
             .iter()
             .find(|row| row["runId"] == run.as_str())
             .cloned()
     };
-    let running = running_row().expect("the signed run remains listed until run.finished");
+    let working = running_list();
+    let running = running_row(&working).expect("the signed run remains listed until run.finished");
     assert_eq!(running["status"], active["nativeRunStatus"]);
     assert_eq!(running["summary"], active["summary"]);
     let legacy = history::running(
@@ -257,7 +271,12 @@ fn native_run_history_keeps_diff_presentation_and_reports_lifecycle_through_sett
     assert_eq!(finished["status"], "external_diff_decided");
     assert_eq!(finished["nativeRunStatus"], "finished");
     assert_eq!(finished["lastSeq"].as_u64(), active["lastSeq"].as_u64().map(|seq| seq + 1));
-    assert!(running_row().is_none(), "the signed run leaves Running work after run.finished");
+    let settled = running_list();
+    assert!(running_row(&settled).is_none(), "the signed run leaves Running work after run.finished");
+    agent_message_wire::studio_peer("running", &json!({"input": [working, settled]}));
+    agent_message_wire::studio_peer("screen", &json!({"runId":run, "input":[{
+        "method":"GET", "path":RUNS, "status":listed.status, "body":body(&listed)
+    }]}));
 
     let before_reload = service.history_runs_read_from_journal();
     service.forget_history_kept_in_memory();
@@ -462,6 +481,17 @@ fn running_keeps_the_journal_revision_of_the_current_native_approval() {
     assert_eq!(replacement["attentionRevision"], second["seq"]);
     assert_ne!(replacement["attentionRevision"], replacement["lastSeq"]);
     assert_ne!(replacement_etag, initial_etag);
+    assert!(replacement.get("attentionCount").is_none(), "one approval waits");
+
+    // An older approval of the same turn waits beside the latest: its end is seen on the row.
+    let mut older = approval.clone();
+    older["approvalId"] = json!("fixture_older");
+    append("approval.requested", &older);
+    let both = read(&service).0;
+    assert_eq!((&both["attentionId"], &both["attentionCount"]), (&json!("fixture_older"), &json!(2)));
+    older["grant"] = json!("deny");
+    append("approval.rejected", &older);
+    assert!(read(&service).0.get("attentionCount").is_none());
 
     let unsigned_root = temp.path().join("unsigned-journal");
     std::fs::create_dir(&unsigned_root).unwrap();
@@ -485,7 +515,7 @@ fn running_keeps_the_journal_revision_of_the_current_native_approval() {
     append("approval.rejected", &rejection);
     assert!(read(&service).0.get("attentionRevision").is_none());
     let mut unknown = approval;
-    unknown["scope"] = json!("network");
+    unknown["scope"] = json!("fixture.unknown");
     append("approval.requested", &unknown);
     assert!(read(&service).0.get("attentionRevision").is_none(), "a previously displayed occurrence cannot supply the new revision");
 }
@@ -718,4 +748,125 @@ fn a_list_over_two_hundred_settled_runs_reads_each_conversation_once() {
     assert!(listed >= 200, "every settled run is still listed: {listed}");
     assert!(reads <= 10, "{reads} scope reads over {listed} runs: one per conversation, not one per run");
     assert!(elapsed < std::time::Duration::from_secs(5), "{elapsed:?}");
+}
+
+/// A run at work, in this caller's own root, whose only tool takes output.
+fn at_work() -> (tempfile::TempDir, Arc<NativeRuntime>, AgentContext, String, Value) {
+    let (temp, runtime, ctx, _, _) =
+        runtime_fixture::execution_fixture(Arc::new(runtime_fixture::CompletedActor), false);
+    let now = runtime.clock.now();
+    let mut start = node()["events"][0]["payload"].clone();
+    replace_root(&mut start, "local:/fixture", &format!("local:{}", temp.path().display()));
+    let tool = json!({"toolCallId": "tool_fixture", "capabilityId": "external_agent.run",
+        "providerId": "external-agent", "input": {"prompt": "x"}, "cancelPolicy": "boundary_only"});
+    runtime.store.append("run_at_work", "run.started", &start, &now).unwrap();
+    runtime.store.append("run_at_work", "tool.requested", &tool, &now).unwrap();
+    (temp, runtime, ctx, "run_at_work".into(), tool)
+}
+
+/// Reads after every event, so the list is built from what it kept, and each
+/// answer is held against one that replays the whole run.
+#[test]
+fn running_answers_the_same_after_every_event_as_a_whole_replay() {
+    let (_temp, runtime, ctx, run, tool) = at_work();
+    let now = runtime.clock.now();
+    let out = |line: Value| ("tool.stdout", json!({"toolCallId": tool["toolCallId"], "chunk": line.to_string()}));
+    let child = |id: &str, status: &str| out(json!({"format": "codevalanche.child_activity.v1", "source": "claude_cli",
+        "childId": id, "label": "Reads the code", "status": status}));
+    let plan = |second: &str| out(json!({"format": "codevalanche.agent_plan.v1", "source": "claude_cli",
+        "planId": "plan", "updatedAt": now, "currentStepId": "2", "steps": [
+            {"id": "1", "title": "Read", "state": "done"}, {"id": "2", "title": second, "state": "in_progress"}]}));
+    let approval = |id: &str| json!({"approvalId": id, "scope": "remote.execute", "toolCallId": tool["toolCallId"],
+        "capabilityId": tool["capabilityId"], "providerId": tool["providerId"], "boundary": "run",
+        "nativeRequest": {"harnessId": "codex", "method": "fixture.request"}});
+    let denied = |id: &str| { let mut p = approval(id); p["grant"] = json!("deny"); p };
+    let steps = [
+        out(json!({"type": "assistant"})),
+        child("one", "working"),
+        plan("Write"),
+        ("approval.requested", approval("first")),
+        child("two", "working"),
+        ("approval.rejected", denied("first")),
+        child("one", "finished"),
+        ("approval.requested", approval("second")),
+        ("approval.requested", approval("third")),
+        ("approval.rejected", denied("third")),
+        plan("Check"),
+        ("run.checkpointed", json!({})),
+        ("run.cancel.requested", json!({"reason": "user_requested"})),
+    ];
+    let service = RunsService::new(runtime.clone());
+    let mut seen = std::collections::BTreeSet::new();
+    for (kind, payload) in steps {
+        runtime.store.append(&run, kind, &payload, &now).unwrap();
+        let answer = body(&service.dispatch(&ctx, &get(RUNNING, &[], &[]), &Lease).unwrap());
+        let mut row = answer["runs"].as_array().unwrap().iter().find(|row| row["runId"] == run.as_str()).cloned().unwrap_or(Value::Null);
+        let whole = history::running_with(
+            &runtime.store.read_run(&run).unwrap(), answer["serverNowMs"].as_i64().unwrap(),
+            history::STALE_AFTER_MS, &|_| true,
+        ).unwrap();
+        // Only the live route attests the approval's revision.
+        if let Some(row) = row.as_object_mut() {
+            row.shift_remove("attentionRevision");
+        }
+        assert_eq!(row, whole["items"][0], "after {kind}");
+        seen.insert(json!([row["status"], row["activeChildCount"], row["currentStepTitle"], row["attentionId"]]).to_string());
+    }
+    assert!(seen.len() >= 9, "the steps must change the row: {seen:?}");
+}
+
+/// F01: "said by the agent, just now" is the time it declared the step, not its last event.
+#[test]
+fn running_says_since_when_the_run_is_on_its_step() {
+    let (_temp, runtime, ctx, run, tool) = at_work();
+    let service = RunsService::new(runtime.clone());
+    let on = |step: Option<&str>, at: &str| {
+        let line = json!({"format": "codevalanche.agent_plan.v1", "source": "claude_cli", "planId": "plan", "updatedAt": at, "currentStepId": step,
+            "steps": [{"id": "1", "title": "Read", "state": "in_progress"}, {"id": "2", "title": "Write", "state": "pending"}]});
+        runtime.store.append(&run, "tool.stdout", &json!({"toolCallId": tool["toolCallId"], "chunk": line.to_string()}), &runtime.clock.now()).unwrap();
+        let answer = body(&service.dispatch(&ctx, &get(RUNNING, &[], &[]), &Lease).unwrap());
+        answer["runs"].as_array().unwrap().iter().find(|row| row["runId"] == run.as_str()).unwrap()["currentStepAt"].clone()
+    };
+    let (first, later, last) = ("2026-12-23T10:00:00.000Z", "2026-12-23T10:05:00.000Z", "2026-12-23T10:09:00.000Z");
+    assert_eq!(on(Some("1"), first), first);
+    assert_eq!(on(Some("1"), later), first, "the plan said again is no new step");
+    assert_eq!(on(Some("2"), later), later);
+    assert_eq!(on(None, last), Value::Null, "no step is named");
+    assert_eq!(on(Some("2"), last), last);
+}
+
+/// 22 Dec 2026: every read replayed every active run from its first event
+/// (0.66 s with eight agents on long turns), and it is asked on every change.
+#[test]
+fn running_does_not_read_a_long_turn_again_for_one_new_event() {
+    let (_temp, runtime, ctx, run, tool) = at_work();
+    let now = runtime.clock.now();
+    let line = json!({"type": "assistant", "text": "x".repeat(2_000)}).to_string();
+    let append = || runtime.store.append(&run, "tool.stdout", &json!({"toolCallId": tool["toolCallId"], "chunk": line}), &now).unwrap();
+    for _ in 0..1_500 {
+        append();
+    }
+    let service = RunsService::new(runtime.clone());
+    let read = || {
+        let from = std::time::Instant::now();
+        assert_eq!(service.dispatch(&ctx, &get(RUNNING, &[], &[]), &Lease).unwrap().status, 200);
+        from.elapsed()
+    };
+    let first = read();
+    let next = (0..5).map(|_| { append(); read() }).min().unwrap();
+    assert!(next * 4 < first, "first read {first:?}, after one event {next:?}");
+}
+
+/// The state keeps the last 64 KiB of a tool's output. Cut through an emoji,
+/// that tail made the whole list refuse, for a row which never shows it.
+#[test]
+fn running_lists_a_run_whose_output_tail_was_cut_through_an_emoji() {
+    let (_temp, runtime, ctx, run, tool) = at_work();
+    let now = runtime.clock.now();
+    let service = RunsService::new(runtime.clone());
+    for chunk in ["\u{1F600}".repeat(20_000), "\u{1F600}".repeat(20_000), "a".into(), "a".into()] {
+        runtime.store.append(&run, "tool.stdout", &json!({"toolCallId": tool["toolCallId"], "chunk": chunk}), &now).unwrap();
+        let response = service.dispatch(&ctx, &get(RUNNING, &[], &[]), &Lease).unwrap();
+        assert_eq!(response.status, 200, "{}", String::from_utf8_lossy(&response.body));
+    }
 }

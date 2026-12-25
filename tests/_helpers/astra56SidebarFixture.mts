@@ -37,7 +37,8 @@ export function astra56SidebarInput({ count = 50, nested = false } = {}) {
       "app/studio/_components/useCodevalancheStudioAutomationRunVisibility": `exports.useCodevalancheStudioAutomationRunVisibility=()=>({});exports.filterCodevalancheStudioAutomationRunEntries=rows=>rows;`,
       // The hook returns the live run keys with the transient states it settled (steering stage 4).
       "app/studio/_components/useCodevalancheStudioSidebarLiveRuns": `exports.useCodevalancheStudioSidebarLiveRuns=(transientStates)=>({liveRunKeys:new Set(),attention:new Map(),transientStates});`,
-      "app/studio/_components/useCodevalancheStudioSidebarUnreadRefresh": `exports.useCodevalancheStudioSidebarUnreadRefresh=()=>{};`,
+      // Only the reading of unread marks is left out: the automation half is the real hook.
+      "app/studio/_components/useCodevalancheStudioSidebarUnreadRefresh": `const {useCodevalancheStudioSidebarAutomationRefresh}=require('@/app/studio/_components/useCodevalancheStudioSidebarAutomationRefresh');exports.useCodevalancheStudioSidebarUnreadRefresh=input=>useCodevalancheStudioSidebarAutomationRefresh(input);`,
       "app/studio/_components/containers/studioDurableUiStateClient": `exports.hydrateStudioAppSidebarOrganizerState=async()=>({status:'ready',value:null});exports.decideStudioSidebarOrganizerHydration=()=>({mirrorAllowed:true,publishAllowed:false});exports.saveStudioAppSidebarOrganizerState=()=>{};exports.saveStudioAppSidebarOrganizerStateConfirmed=async()=>true;exports.saveStudioWorkspaceComposerDraft=()=>{};exports.toStudioUiComposerDraft=value=>value;`,
     },
   }

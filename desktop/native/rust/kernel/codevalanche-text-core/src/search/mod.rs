@@ -15,7 +15,7 @@
 //! * [`regex`] — a Thompson-construction NFA simulation. Linear in input
 //!   length by construction; no capture-group backtracking, no lookaround.
 
-pub mod glob;
+pub use codevalanche_text_glob::glob;
 pub mod literal;
 pub mod regex;
 

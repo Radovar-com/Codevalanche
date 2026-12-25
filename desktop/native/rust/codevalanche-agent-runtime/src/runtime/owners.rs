@@ -24,6 +24,10 @@ pub struct AdmissionRequest {
     pub requested_run_id: Option<String>,
     pub admission_request_id: String,
     pub request_sha256: String,
+    /// The start came by the owner's own route, directly or from their queued
+    /// message (`OWNER_ROUTE_MARK`). A timer, another agent's message, the
+    /// app's own turns and the engine's runs are never that.
+    pub by_owner: bool,
 }
 /// A native owner may attest that its refusal preceded creation of the reservation.
 /// Unclassified errors include a lost reply after the native operation committed.
@@ -117,12 +121,20 @@ pub trait RunReservation: Send + Sync {
     }
     fn authorize_effect(&self, capability: &str, input: &Value) -> AgentResult<()>;
     fn settle(&self, closure_confirmed: bool, retained: bool) -> AgentResult<()>;
+    /// Before a `settle` that keeps the process: `left` says at any later time
+    /// whether what the turn left running can still write files.
+    fn keeps_process(&self, _left: crate::actors::controls::LeftRunning) {}
     /// True once the host refused this run's process before creating one and
     /// the run owns no other process (its own or an adopted writer's). Nothing
     /// is left open, so the failed start needs no closure proof: it is filed
     /// with its own code, its turn closes and its folder is free again.
     fn never_started(&self) -> bool {
         false
+    }
+    /// The code a start the host refused is filed with, when the host knows
+    /// more than the agent does. Read only once `never_started` is true.
+    fn start_refusal(&self) -> Option<&'static str> {
+        None
     }
 }
 #[derive(Clone, Debug)]
@@ -171,6 +183,11 @@ pub trait ConversationOwner: Send + Sync {
     ) -> AgentResult<RunScope>;
     /// Idempotent by message_id; an error must not be turned into a published success.
     fn persist(&self, ctx: &AgentContext, write: &TranscriptWrite) -> AgentResult<()>;
+    /// Takes one row the runtime wrote out of the transcript: the message went
+    /// back to the queue. A row that is not there is already gone.
+    fn forget(&self, _: &AgentContext, _: &RunScope, _message_id: &str) -> AgentResult<()> {
+        Ok(())
+    }
     /// A committed answer or an intentional removal must both suppress
     /// recovery. Owners without this evidence cannot authorize a repair.
     fn recorded_run_replies(&self, _: &AgentContext, _: &RunScope, ids: &[&str]) -> AgentResult<Vec<bool>> {
@@ -211,6 +228,16 @@ pub enum NativeActorPlan {
     Deepseek(crate::actors::deepseek::DeepseekRun),
     Gemini(crate::actors::gemini::GeminiRun),
 }
+impl NativeActorPlan {
+    /// The folders the person added to the project, where a delete is judged.
+    pub(super) fn added_folders(&self) -> Vec<std::path::PathBuf> {
+        match self {
+            Self::Codex(run) => run.added_folders(),
+            Self::Claude(run) => run.added_folders(),
+            _ => vec![],
+        }
+    }
+}
 pub trait ActorPlanOwner: Send + Sync {
     fn prepare(
         &self,
@@ -230,6 +257,10 @@ pub trait ActorPlanOwner: Send + Sync {
     /// The incumbent's native request preparers (`prepareNativeRequest`), run
     /// once before material preparation and `prepare`; total by contract.
     fn prepare_request(&self, _ctx: &AgentContext, _scope: &RunScope, _request: &mut NativeToolRequest) {}
+    /// The run's turn was refused before any actor read it: what
+    /// `prepare_request` took for it goes back for the person's retry, which
+    /// is a new run.
+    fn give_back_request(&self, _ctx: &AgentContext, _scope: &RunScope, _run_id: &str) {}
     /// #183: what the prepared run's fork announces once its session is
     /// ready (`super::fork_announcement`); taken once per run.
     fn take_fork_announcement(&self, _run_id: &str) -> Option<super::fork_announcement::ForkAnnouncement> {
@@ -266,6 +297,7 @@ impl ActorFactory for NativeActors {
 
 /// Execution primitives owned by filesystem, terminal, browser and other native FNs.
 /// FN3 surrounds every invocation with canonical admission and durable lifecycle events.
+#[derive(Clone)]
 pub struct NativeToolRequest {
     pub run_id: String,
     pub tool_call_id: String,
@@ -316,6 +348,11 @@ pub trait NativeEffectOwner: Send + Sync {
 pub trait NativeRunArtifacts: Send + Sync {
     /// Only a native refusal caused by another turn, after any zone fallback.
     fn undo_blocked_by_overlap(&self, _run_id: &str) -> bool { false }
+    /// The turn ran without a snapshot because the folder's could not be taken in time.
+    fn undo_snapshot_missing(&self, _run_id: &str) -> bool { false }
+    /// The turn ran without a snapshot because none was begun for it: a wake, or a message to an
+    /// agent process whose own turn had none.
+    fn undo_snapshot_not_begun(&self, _run_id: &str) -> bool { false }
     /// Observes retained writers without closing their custody interval. None
     /// means no final write-safety observation is available, never no changes.
     fn observe_retained_write_safety(
@@ -330,7 +367,13 @@ pub trait NativeRunArtifacts: Send + Sync {
         scope: &RunScope,
         run_id: &str,
     ) -> AgentResult<Value>;
+    /// A turn whose process is kept ended, and what it left on disk is captured.
+    /// Its writers stay open, so this proves nothing about write safety.
+    fn kept_turn_captured(&self, _ctx: &AgentContext, _scope: &RunScope, _run_id: &str) {}
     fn read_diff(&self, ctx: &AgentContext, scope: &RunScope, run_id: &str) -> AgentResult<Value>;
+    /// The diff of an ended run whose process was kept, read from its sealed
+    /// turn also after a restart. None while it is not sealed or no longer kept.
+    fn read_kept_diff(&self, _ctx: &AgentContext, _scope: &RunScope, _run_id: &str) -> Option<Value> { None }
     fn read_mutation_evidence(
         &self,
         ctx: &AgentContext,

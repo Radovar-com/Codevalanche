@@ -24,11 +24,73 @@ fn limit_exceeded_runs_without_a_turn_and_skips_the_folder_for_a_day() {
     assert_eq!(skipped.unwrap(), Snapshot::Unavailable);
     // Another folder is not affected.
     assert_eq!(begin_unless_too_large(&roots, other, later, None, || Ok(())).unwrap(), Snapshot::Taken);
-    // Once the day is over the folder is tried again, and a capture that
-    // fits gives the run its undo back.
-    let retry = start + TOO_LARGE_RETRY;
-    assert_eq!(begin_unless_too_large(&roots, root, retry, None, || Ok(())).unwrap(), Snapshot::Taken);
-    assert!(!roots.skips(root, retry));
+}
+
+/// Maintainer, 23 Dec 2026: the first message of the day in a large project waited
+/// 15 s to learn that it is still too large.
+#[test]
+fn the_day_over_no_message_waits_and_the_folder_is_measured_beside_it() {
+    let roots: &'static TooLargeRoots = Box::leak(Box::default());
+    let profile = tempfile::tempdir().unwrap();
+    let store = profile.path().join(TOO_LARGE_FILE);
+    let root = Path::new("/w/large");
+    let start = SystemTime::now();
+    begin_unless_too_large(roots, root, start, Some(&store), limit_exceeded).unwrap();
+    assert!(roots.recheck_when_due(root, start, &store, |_| panic!("measured within the day")).is_none());
+    let next_day = start + TOO_LARGE_RETRY;
+    let first = begin_unless_too_large(roots, root, next_day, Some(&store), || panic!("the message waited"));
+    assert_eq!(first.unwrap(), Snapshot::Unavailable);
+    // Still too large: skipped for another day, measured once.
+    roots.recheck_when_due(root, next_day, &store, |_| false).unwrap().join().unwrap();
+    assert!(roots.recheck_when_due(root, next_day, &store, |_| panic!("measured twice")).is_none());
+    assert!(roots.skips(root));
+    // Small again: the next message has its Undo, after a restart too.
+    let day_after = next_day + TOO_LARGE_RETRY;
+    roots.recheck_when_due(root, day_after, &store, |_| true).unwrap().join().unwrap();
+    assert_eq!(begin_unless_too_large(roots, root, day_after, Some(&store), || Ok(())).unwrap(), Snapshot::Taken);
+    let restarted = TooLargeRoots::default();
+    restarted.remember(&store, day_after);
+    assert!(!restarted.skips(root));
+}
+
+#[test]
+fn measuring_a_folder_with_a_kept_turn_leaves_nothing_behind() {
+    let base = tempfile::tempdir().unwrap();
+    let (folder, profile) = (base.path().join("project"), base.path().join("profile"));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::create_dir_all(&profile).unwrap();
+    std::fs::write(folder.join("a.txt"), b"a").unwrap();
+    let turns = codevalanche_fs_journal::turn::TurnStore::open(&folder, &profile).unwrap();
+    turns.begin("run", 1).unwrap();
+    turns.finish("run", 2).unwrap();
+    let kept = files_below(&profile);
+    std::fs::write(folder.join("b.txt"), b"b").unwrap();
+    assert!(snapshot_fits(&folder, &profile));
+    assert!(!snapshot_fits(&base.path().join("gone"), &profile));
+    assert_eq!(files_below(&profile), kept);
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 2);
+}
+fn files_below(folder: &Path) -> std::collections::BTreeSet<PathBuf> {
+    std::fs::read_dir(folder).unwrap().flatten().flat_map(|entry| {
+        let path = entry.path();
+        if path.is_dir() { files_below(&path) } else { [path].into() }
+    }).collect()
+}
+
+/// A busy disk: from zero the project would fail again and wait a day. Its copies are made
+/// first and stay, so the next message finds them. They have the preparation's limits.
+#[test]
+fn measuring_an_ordinary_project_leaves_its_copies_for_the_next_turn() {
+    let base = tempfile::tempdir().unwrap();
+    let (folder, profile) = (base.path().join("project"), base.path().join("profile"));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::create_dir_all(&profile).unwrap();
+    std::fs::write(folder.join("a.txt"), b"a").unwrap();
+    assert!(snapshot_fits(&folder, &profile));
+    let left = files_below(&profile);
+    assert!(left.iter().any(|path| path.ends_with("prepared")), "{left:?}");
+    assert!(left.iter().any(|path| path.components().any(|part| part.as_os_str() == "blobs")), "{left:?}");
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
 }
 
 #[test]
@@ -43,7 +105,7 @@ fn any_other_begin_failure_still_refuses_and_marks_nothing() {
     let now = SystemTime::now();
     let error = begin_unless_too_large(&roots, root, now, None, || Err(unavailable("stale_baseline"))).unwrap_err();
     assert_eq!(error.code, "stale_baseline");
-    assert!(!roots.skips(root, now));
+    assert!(!roots.skips(root));
 }
 
 #[test]
@@ -53,7 +115,7 @@ fn a_folder_another_agent_holds_runs_without_undo_and_marks_nothing() {
     let now = SystemTime::now();
     let busy = begin_unless_too_large(&roots, root, now, None, || Err(unavailable("lock_busy"))).unwrap();
     assert_eq!(busy, Snapshot::Unavailable, "the run goes on instead of ending with no answer");
-    assert!(!roots.skips(root, now), "the next run in that folder takes its undo again");
+    assert!(!roots.skips(root), "the next run in that folder takes its undo again");
     assert_eq!(begin_unless_too_large(&roots, root, now, None, || Ok(())).unwrap(), Snapshot::Taken);
 }
 
@@ -74,10 +136,11 @@ fn a_restart_remembers_the_folder_and_does_not_wait_again() {
     let later = now + Duration::from_secs(60 * 60);
     let skipped = begin_unless_too_large(&after, root, later, Some(&store), || panic!("waited again after a restart"));
     assert_eq!(skipped.unwrap(), Snapshot::Unavailable);
-    // And it still expires: after the day, the folder is tried again.
+    // Nor days later: the folder is measured beside the run then.
     let fresh = TooLargeRoots::default();
-    let retry = now + TOO_LARGE_RETRY;
-    assert_eq!(begin_unless_too_large(&fresh, root, retry, Some(&store), || Ok(())).unwrap(), Snapshot::Taken);
+    let days = now + TOO_LARGE_RETRY * 3;
+    let skipped = begin_unless_too_large(&fresh, root, days, Some(&store), || panic!("waited again days later"));
+    assert_eq!(skipped.unwrap(), Snapshot::Unavailable);
 }
 
 #[test]
@@ -88,17 +151,17 @@ fn a_missing_foreign_or_broken_profile_file_remembers_nothing() {
     let missing = profile.path().join("absent").join(TOO_LARGE_FILE);
     let roots = TooLargeRoots::default();
     roots.remember(&missing, now);
-    assert!(!roots.skips(root, now));
+    assert!(!roots.skips(root));
     for body in [
         "not json".to_string(),
         serde_json::json!({"schema": "something-else", "roots": [{"root": "/w/large", "untilMs": u64::MAX / 2}]}).to_string(),
-        serde_json::json!({"schema": "codevalanche.fn3-too-large-roots@1", "roots": [{"root": "", "untilMs": 1}]}).to_string(),
+        serde_json::json!({"schema": TOO_LARGE_SCHEMA, "roots": [{"root": "", "untilMs": 1}]}).to_string(),
     ] {
         let file = profile.path().join(format!("{}.json", body.len()));
         std::fs::write(&file, body).unwrap();
         let roots = TooLargeRoots::default();
         roots.remember(&file, now);
-        assert!(!roots.skips(root, now));
+        assert!(!roots.skips(root));
     }
 }
 
@@ -113,27 +176,52 @@ fn a_profile_mark_beyond_the_retry_window_is_not_trusted() {
     let until_ms = far.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
     std::fs::write(
         &file,
-        serde_json::json!({"schema": "codevalanche.fn3-too-large-roots@1", "roots": [{"root": "/w/large", "untilMs": until_ms}]}).to_string(),
+        serde_json::json!({"schema": TOO_LARGE_SCHEMA, "roots": [{"root": "/w/large", "untilMs": until_ms}]}).to_string(),
     )
     .unwrap();
     let roots = TooLargeRoots::default();
     roots.remember(&file, now);
-    assert!(!roots.skips(Path::new("/w/large"), now));
+    assert!(!roots.skips(Path::new("/w/large")));
+}
+
+/// 23 Dec 2026: a project of 2,522 files timed out once and had no Undo for a day.
+#[test]
+fn one_slow_moment_does_not_cost_a_folder_its_undo_for_a_day() {
+    let roots: &'static TooLargeRoots = Box::leak(Box::default());
+    let profile = tempfile::tempdir().unwrap();
+    let store = profile.path().join(TOO_LARGE_FILE);
+    let (root, start) = (Path::new("/w/ordinary"), SystemTime::now());
+    begin_unless_too_large(roots, root, start, Some(&store), limit_exceeded).unwrap();
+    let soon = start + Duration::from_secs(10 * 60);
+    roots.recheck_when_due(root, soon, &store, |_| true).expect("measured again soon").join().unwrap();
+    assert_eq!(begin_unless_too_large(roots, root, soon, Some(&store), || Ok(())).unwrap(), Snapshot::Taken);
 }
 
 #[test]
-fn an_expired_mark_is_not_written_back() {
+fn a_mark_of_the_slower_snapshot_is_not_read() {
+    let profile = tempfile::tempdir().unwrap();
+    let file = profile.path().join(TOO_LARGE_FILE);
+    let now = SystemTime::now();
+    let until = unix_ms(now + Duration::from_secs(3600)).unwrap();
+    let marks = serde_json::json!({"schema": "codevalanche.fn3-too-large-roots@1", "roots": [{"root": "/w/ordinary", "untilMs": until}]});
+    std::fs::write(&file, marks.to_string()).unwrap();
+    let roots = TooLargeRoots::default();
+    roots.remember(&file, now);
+    assert!(!roots.skips(Path::new("/w/ordinary")));
+}
+
+#[test]
+fn a_mark_past_its_day_is_kept_for_the_next_start() {
     let profile = tempfile::tempdir().unwrap();
     let file = profile.path().join(TOO_LARGE_FILE);
     let now = SystemTime::now();
     let roots = TooLargeRoots::default();
     roots.mark(Path::new("/w/old"), now);
     roots.mark(Path::new("/w/new"), now + TOO_LARGE_RETRY);
-    roots.persist(&file, now + TOO_LARGE_RETRY + Duration::from_secs(1));
-    let written: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
-    let kept = written["roots"].as_array().unwrap();
-    assert_eq!(kept.len(), 1);
-    assert_eq!(kept[0]["root"], "/w/new");
+    roots.persist(&file);
+    let restarted = TooLargeRoots::default();
+    restarted.remember(&file, now + TOO_LARGE_RETRY + Duration::from_secs(1));
+    assert!(restarted.skips(Path::new("/w/old")) && restarted.skips(Path::new("/w/new")));
 }
 
 struct Fixture {
@@ -174,7 +262,10 @@ impl Fixture {
     }
     /// A Missions wake in the coordinator conversation, as the run host issues one.
     fn wake(&self, name: &str, folder: &str) -> Arc<DesktopRunReservation> {
-        self.reservation_as(name, folder, Arc::new(Evidence), true)
+        self.wake_with_evidence(name, folder, Arc::new(Evidence))
+    }
+    fn wake_with_evidence(&self, name: &str, folder: &str, evidence: Arc<dyn NativeRunEvidence>) -> Arc<DesktopRunReservation> {
+        self.reservation_as(name, folder, evidence, true)
     }
     fn reservation_as(&self, name: &str, folder: &str, evidence: Arc<dyn NativeRunEvidence>, wake: bool) -> Arc<DesktopRunReservation> {
         use super::super::super::super::update_backend_operations::{
@@ -720,8 +811,12 @@ fn persist_large_folder_mark(fixture: &Fixture, root: &Path) {
 }
 
 fn retained_wake_fixture() -> (Fixture, Arc<DesktopRunReservation>, codevalanche_agent_process::AgentProcess) {
+    retained_wake_fixture_with_evidence(Arc::new(Evidence))
+}
+
+fn retained_wake_fixture_with_evidence(evidence: Arc<dyn NativeRunEvidence>) -> (Fixture, Arc<DesktopRunReservation>, codevalanche_agent_process::AgentProcess) {
     let fixture = Fixture::new().expect("native fixture authority");
-    let wake = fixture.wake("retained-limit-wake", "small");
+    let wake = fixture.wake_with_evidence("retained-limit-wake", "small", evidence);
     let process = codevalanche_agent_process::AgentProcess::spawn_with_helper_runner(
         codevalanche_agent_process::Launch {
             helper: PathBuf::from(std::env::var_os("FN3_AGENT_HELPER").expect("explicit fixture helper required")),
@@ -852,7 +947,7 @@ fn owner_after_wake_respects_snapshot_limit(marked: bool) {
     assert_eq!(inherited, Some(wake.inner.binding.clone()), "custody stays with the captured writer");
     assert!(fixture.turns("small").is_empty());
     assert_eq!(owner.close_turn().unwrap(), Value::Null);
-    assert!(TooLargeRoots::shared().skips(&owner.inner.snapshot_root, SystemTime::now()));
+    assert!(TooLargeRoots::shared().skips(&owner.inner.snapshot_root));
     assert!(fixture.folder("profile").join(TOO_LARGE_FILE).is_file());
 }
 
@@ -915,7 +1010,7 @@ fn retained_owner_after_wake_runs_without_undo_beside_an_unrelated_active_snapsh
     process.stop_and_drain().unwrap();
     assert_eq!(code, None, "the woken agent is not refused");
     assert!(owner.inner.turnless.load(Ordering::Acquire), "it runs without its own undo");
-    assert!(!TooLargeRoots::shared().skips(&owner.inner.snapshot_root, SystemTime::now()));
+    assert!(!TooLargeRoots::shared().skips(&owner.inner.snapshot_root));
     assert_eq!(fixture.turns("small").len(), 1, "the active snapshot is not replaced");
 }
 
@@ -967,6 +1062,28 @@ fn a_start_the_authority_refuses_leaves_nothing_open_and_the_folder_free() {
     let next = fixture.reservation("after-refusal", "small");
     next.request(&launch(fixture.folder("small"))).expect("the folder is free");
     assert_eq!(fixture.turns("small").iter().filter(|turn| turn.status == TurnStatus::Active).count(), 1);
+}
+
+/// N50: a Stop pressed while the agent's process was being created left "Run interrupted", with a
+/// question for the owner, although the process was proven gone.
+#[cfg(unix)]
+#[test]
+fn a_stop_while_the_process_is_created_leaves_a_proven_closure() {
+    let Some(fixture) = Fixture::new() else { return };
+    let supervisor = PathBuf::from(std::env::var_os("FN3_AGENT_HELPER").expect("FN3_AGENT_HELPER required"))
+        .with_file_name("codevalanche-process-supervisor");
+    let _ = crate::commands::authorities::update::agent_turn_custody_control::TEST_TURN_GUARDIAN.set(supervisor);
+    let run = fixture.reservation_with_evidence("stopped-start", "small", Arc::new(TerminalEvidence));
+    let mut cli = Command::new("/bin/sleep");
+    cli.arg("30").current_dir(fixture.folder("small")).env_clear();
+    let request = run.request(&cli).unwrap();
+    run.inner.foreground_stopped.store(true, Ordering::Release);
+    let (started, acknowledged) = mpsc::sync_channel(1);
+    let stopped = run.run_request(request, Duration::from_secs(20), 1024, &AtomicBool::new(false), started);
+    assert!(acknowledged.recv().unwrap().is_err(), "it never ran");
+    assert!(run.inner.process.lock().unwrap().is_some(), "control: a process had been created");
+    assert!(run.inner.closure_confirmed.load(Ordering::Acquire));
+    assert!(matches!(stopped, Err(ProbeError::Spawn)), "a closure proven is not told as unknown: {stopped:?}");
 }
 
 #[test]
@@ -1036,6 +1153,147 @@ fn a_wake_beside_the_owner_s_turn_takes_that_turn_s_undo_away() {
     drop(wake);
 }
 
+/// The journal has the end of this turn's run.
+struct EndedTurn(String);
+impl NativeRunEvidence for EndedTurn {
+    fn verified_log_id(&self) -> AgentResult<String> { Ok("fn3-fixture-journal".into()) }
+    fn settlement(&self, _: &Value) -> AgentResult<NativeSettlementEvidence> {
+        Err(unavailable("fixture_settlement_not_requested"))
+    }
+    fn turn_ended(&self, turn_id: &str) -> bool { self.0 == turn_id }
+}
+
+/// 23 Dec 2026, on Linux with 1.1.90.4: in a project outside Git the wake that followed an agent's
+/// answer began 30 ms before the agent's turn closed, and an agent that worked alone had no Undo.
+#[test]
+fn a_wake_lets_the_turn_of_an_agent_that_has_answered_close_with_its_undo() {
+    let Some(fixture) = Fixture::new() else { return };
+    let agent = fixture.reservation("agent-alone", "small");
+    agent.begin_snapshot().expect("the agent's turn");
+    std::fs::write(fixture.folder("small").join("agent.txt"), "the agent's").unwrap();
+    let wake = fixture.wake_with_evidence("wake-after", "small", Arc::new(EndedTurn(agent.inner.turn_id.clone())));
+    let closed = std::thread::scope(|scope| {
+        let closing = scope.spawn(|| {
+            std::thread::park_timeout(std::time::Duration::from_millis(150));
+            agent.close_turn().unwrap()
+        });
+        wake.begin_snapshot().expect("the wake starts");
+        closing.join().unwrap()
+    });
+    assert_ne!(closed["changes"], json!([]), "its Undo is lost though nobody wrote beside it");
+    assert!(wake.inner.turnless.load(Ordering::Acquire));
+}
+
+/// Whether a chat's own turn in `small`, writing one file, can be undone.
+fn a_chat_turn_can_be_undone(fixture: &Fixture, name: &str) -> bool {
+    let chat = fixture.reservation(name, "small");
+    chat.begin_snapshot().expect("the chat's turn");
+    std::fs::write(fixture.folder("small").join(format!("{name}.txt")), name).unwrap();
+    chat.close_turn().unwrap()["changes"] != json!([])
+}
+
+/// 23 Dec 2026: the Coordinator's CLI is kept after a wake. Idle, it writes
+/// nothing, yet every other chat in the project went on losing its Undo.
+#[test]
+fn a_kept_wake_whose_turn_settled_leaves_other_chats_their_undo() {
+    use codevalanche_agent_runtime::{actors::parked::RetainedHandoffAuthority, runtime::RunReservation};
+    let (fixture, wake, mut process) = retained_wake_fixture_with_evidence(Arc::new(TerminalEvidence));
+    let beside = a_chat_turn_can_be_undone(&fixture, "beside-the-wake");
+    wake.keeps_process(Arc::new(|| false));
+    RunReservation::settle(wake.as_ref(), false, true).expect("the wake's turn ends, its CLI stays");
+    let after = a_chat_turn_can_be_undone(&fixture, "after-the-wake");
+    // The next wake adopts the idle CLI and writes again.
+    let next = fixture.wake_with_evidence("next-wake", "small", Arc::new(TerminalEvidence));
+    drop(host::DesktopHandoff { previous: wake.clone(), next: next.clone() }.transfer().expect("handoff"));
+    let beside_next = a_chat_turn_can_be_undone(&fixture, "beside-the-next");
+    next.keeps_process(Arc::new(|| false));
+    RunReservation::settle(next.as_ref(), false, true).expect("the next wake's turn ends");
+    let after_next = a_chat_turn_can_be_undone(&fixture, "after-the-next");
+    process.stop_and_drain().unwrap();
+    assert_eq!((beside, after, beside_next, after_next), (false, true, false, true));
+}
+
+/// 23 Dec 2026: a command a wake left in the background went on writing after
+/// the wake's turn ended, and another chat's Undo took its files away.
+#[test]
+fn what_a_wake_left_running_is_not_reverted_by_another_chat_s_undo() {
+    use codevalanche_agent_runtime::runtime::RunReservation;
+    let (fixture, wake, mut process) = retained_wake_fixture_with_evidence(Arc::new(TerminalEvidence));
+    let small = fixture.folder("small");
+    std::fs::write(small.join("a.txt"), "the person's text").unwrap();
+    let running = Arc::new(AtomicBool::new(true));
+    wake.keeps_process(Arc::new({
+        let running = running.clone();
+        move || running.load(Ordering::Acquire)
+    }));
+    RunReservation::settle(wake.as_ref(), false, true).expect("the wake's turn ends, its command goes on");
+
+    let chat = fixture.reservation("beside-the-command", "small");
+    chat.begin_snapshot().expect("the chat's turn");
+    std::fs::write(small.join("chat.txt"), "chat").unwrap();
+    std::fs::write(small.join("a.txt"), "the command's text").unwrap();
+    std::fs::write(small.join("report.txt"), "the command's report").unwrap();
+    let closed = chat.close_turn().unwrap();
+    let _refused = codevalanche_fs_journal::turn::TurnStore::open(&small, &fixture.folder("profile")).unwrap()
+        .undo(&chat.inner.turn_id, now_ms().unwrap() + 1);
+    let kept = std::fs::read_to_string(small.join("a.txt")).unwrap();
+    let report = small.join("report.txt").exists();
+    // Nothing starts the agent again: the command's end alone gives Undo back.
+    running.store(false, Ordering::Release);
+    let after = a_chat_turn_can_be_undone(&fixture, "after-the-command");
+    process.stop_and_drain().unwrap();
+    assert_eq!((kept.as_str(), report), ("the command's text", true), "the chat's Undo took the command's files away");
+    assert_eq!(closed["changes"], json!([]));
+    assert!(after, "Undo is back once nothing the wake left can write");
+}
+
+/// Nobody said whether the kept CLI left something running: no Undo beside it.
+#[test]
+fn a_kept_wake_nobody_can_vouch_for_leaves_other_chats_no_undo() {
+    use codevalanche_agent_runtime::runtime::RunReservation;
+    let (fixture, wake, mut process) = retained_wake_fixture_with_evidence(Arc::new(TerminalEvidence));
+    RunReservation::settle(wake.as_ref(), false, true).unwrap();
+    let after = a_chat_turn_can_be_undone(&fixture, "after-the-unknown");
+    process.stop_and_drain().unwrap();
+    assert!(!after);
+}
+
+/// Two wakes in a row, then the owner writes: what the first wake left running
+/// is the owner's own CLI's work by then, not a run beside the owner's turn.
+#[test]
+fn the_owner_s_prompt_keeps_its_undo_after_two_wakes_of_the_same_cli() {
+    use codevalanche_agent_runtime::{actors::parked::RetainedHandoffAuthority, runtime::RunReservation};
+    let (fixture, first, mut process) = retained_wake_fixture_with_evidence(Arc::new(TerminalEvidence));
+    first.keeps_process(Arc::new(|| true));
+    RunReservation::settle(first.as_ref(), false, true).unwrap();
+    let second = fixture.wake_with_evidence("second-in-a-row", "small", Arc::new(TerminalEvidence));
+    drop(host::DesktopHandoff { previous: first.clone(), next: second.clone() }.transfer().expect("handoff"));
+    second.keeps_process(Arc::new(|| true));
+    RunReservation::settle(second.as_ref(), false, true).unwrap();
+    let owner = fixture.reservation("owner-after-two", "small");
+    drop(host::DesktopHandoff { previous: second.clone(), next: owner.clone() }.transfer().expect("handoff"));
+    std::fs::write(fixture.folder("small").join("mine.txt"), "mine").unwrap();
+    process.stop_and_drain().unwrap();
+    assert_ne!(owner.close_turn().unwrap()["changes"], json!([]));
+}
+
+/// The same CLI kept after the owner's own turn: a wake that adopts it writes
+/// without a turn, so a chat's Undo beside it would revert the wake's files.
+#[test]
+fn a_wake_that_adopts_the_owner_s_kept_writer_is_seen_by_turns_beside_it() {
+    use codevalanche_agent_runtime::{actors::parked::RetainedHandoffAuthority, runtime::RunReservation};
+    let (fixture, owner, mut session, _) = parked_codex_fixture_with_evidence(Arc::new(TerminalEvidence));
+    RunReservation::settle(owner.as_ref(), false, true).unwrap();
+    let wake = fixture.wake_with_evidence("wake-after-owner", "small", Arc::new(TerminalEvidence));
+    drop(host::DesktopHandoff { previous: owner.clone(), next: wake.clone() }.transfer().expect("handoff"));
+    let beside = a_chat_turn_can_be_undone(&fixture, "beside-the-wake");
+    wake.keeps_process(Arc::new(|| false));
+    RunReservation::settle(wake.as_ref(), false, true).unwrap();
+    let after = a_chat_turn_can_be_undone(&fixture, "after-the-wake");
+    session.dispose().unwrap();
+    assert_eq!((beside, after), (false, true));
+}
+
 /// n10 H3.4: a run without Undo is remembered with why, for the agent's card;
 /// the newest runs only.
 #[test]
@@ -1069,7 +1327,7 @@ fn n11696_a_zoned_run_in_a_folder_marked_too_large_gets_its_zone_alone() {
     assert_eq!(zone_alone_after(skipped, true, || Err(unavailable("lock_busy"))), Snapshot::Unavailable);
     assert_eq!(zone_alone_after(Snapshot::Taken, true, || panic!("begun twice")), Snapshot::Taken);
     // The mark of the whole folder stays: a run without a zone still skips it.
-    assert!(roots.skips(root, now));
+    assert!(roots.skips(root));
 }
 
 
@@ -1087,6 +1345,8 @@ fn desktop_cwd_m10_ordinary_project_replacement_before_spawn_is_refused() {
     let mut cli = Command::new(executable);
     cli.args(["/d", "/c", "echo started>spawn-marker.txt"]).current_dir(&root).env_clear();
     let request = run.request(&cli).unwrap();
+    // Git still reads the folder for Undo: a real start waits for that too.
+    assert!(crate::native_composition::agents_owners_write_safety::wait_before_first_write("fn3-root-replaced-run", || false));
     std::fs::rename(&root, fixture.folder("displaced")).unwrap();
     std::fs::rename(replacement, &root).unwrap();
     assert_ne!(codevalanche_projects::registry::capture_folder_identity(&root).unwrap(), original_id);

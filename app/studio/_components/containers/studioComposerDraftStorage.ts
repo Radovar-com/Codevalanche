@@ -1,3 +1,4 @@
+import { markLocalFallback } from "../../../../lib/client-runtime/codevalancheLocalFallback.ts"
 import { readStudioComposerContentIntent } from "./studioComposerContentIntent.ts"
 import { normalizeStoredQueuedNativeParameterIntent } from "./studioComposerDraftNativeParameterStorage.ts"
 import { CodevalancheComposerExecutionContextSchema } from "../../../../lib/codevalanche/workspace/workspaceExecutionContextSchema.ts"
@@ -14,7 +15,7 @@ import { announceCodevalancheDurableRendererPreference } from "../../../../lib/u
 
 import type { ChatModelIntelligenceLevel } from "../codevalancheChatModelPolicy.ts"
 import { buildStudioChatAttachmentBatchId } from "./studioChatAttachmentModel.ts"
-import { normalizeStoredComposerDraftAttachment } from "./studioComposerDraftAttachmentStorage.ts"
+import { normalizeStoredComposerDraftAttachment, readStoredRemovedAttachments, type StudioChatRemovedAttachments } from "./studioComposerDraftAttachmentStorage.ts"
 import { normalizeComposerRunDraft, resolveComposerDraftWebStorage, readComposerRunDraftStorage, writeComposerRunDraftStorage, clearComposerRunDraftStorage, serializePreservedComposerDraftForStorage, describeComposerRunDraftStorageSelection, legacyComposerDraftMayReplace, legacyQueuedDraftsMayClear, type StudioChatComposerRunDraft } from "./studioComposerRunDraftStorage.ts"
 export { serializeComposerRunDraftForStorage, readCodevalancheStudioComposerRunDraftPersistedDetail } from "./studioComposerRunDraftStorage.ts"
 export type { StudioChatComposerRunDraft } from "./studioComposerRunDraftStorage.ts"
@@ -26,23 +27,18 @@ import type { CodevalancheModelChoice, CodevalancheRunModelChoice } from "../../
 import { serializeCodevalancheRunModelChoice } from "../../../../lib/ai/codevalancheAgentDefaultChoice.ts"
 import { isCodevalancheHarnessDefaultModelId } from "../../../../lib/ai/codevalancheHarnessDefaultModel.ts"
 import {
-  createCodevalancheNativePermissionFromCatalog,
-  createCodevalancheHarnessDefaultNativePermission,
   normalizeCodevalancheNativePermission,
-  revalidateCodevalancheNativePermission,
-  type CodevalancheNativePermissionCatalog,
   type CodevalancheNativePermission,
 } from "../../../../lib/ai/codevalancheNativePermission.ts"
 import {
   isCodevalancheStudioUnrestrictedPermissionMode,
-  resolveCodevalancheStudioPermissionModeSelection,
-  type CodevalancheStudioPermissionModeEntryPoint,
 } from "../codevalancheStudioPermissionModes.ts"
 import {
   readRenamedWebStorageValue,
   resolveCodevalancheLegacyWebStorageKey,
   resolveCodevalancheWindowWebStorage,
 } from "../../../../lib/ui/codevalancheRenamedWebStorage.ts"
+import type { CodevalancheAccountSubject } from "../../../../lib/codevalanche/session/sessionTypes.ts"
 
 export const STUDIO_CHAT_CONVERSATION_DRAFT_STORAGE_PREFIX = "codevalanche-studio:composer-draft:v2:"
 export const STUDIO_CHAT_QUEUED_PROMPTS_STORAGE_PREFIX = "codevalanche-studio:queued-prompts:"
@@ -62,10 +58,7 @@ function writeNativePermissionPreference(key: string, serialized: string) {
   announceCodevalancheDurableRendererPreference(key, serialized)
 }
 
-export type StudioComposerDraftStorageSubject = {
-  tenantId: string
-  userId: string
-}
+export type StudioComposerDraftStorageSubject = CodevalancheAccountSubject
 
 export type StudioChatWorkspaceModelPreference = {
   modelId: string
@@ -101,7 +94,7 @@ export type StudioChatComposerDraft = {
   /** Identity of a submitted draft available for exact resubmission. */
   pendingAdmissionKey?: string
   pendingAdmissionCreatedAt?: string
-  pendingAdmissionReceipt?: true
+  pendingAdmissionReceipt?: true; copyOf?: string; leftBehind?: true // `copyOf`: the sent message whose words this box still holds, edited or not, until it is emptied. `leftBehind`: the next New task shows this box as it is.
   retryAdmittedRunId?: string
   body: string
   createdAt: string
@@ -112,6 +105,7 @@ export type StudioChatComposerDraft = {
   workspaceRevision: string
   attachments: StudioChatPendingAttachment[]
   attachmentBatchId: string
+  removedAttachments?: StudioChatRemovedAttachments
   modelId: string
   /** Selection-time connection identity, revalidated by the server. */
   modelChoice?: CodevalancheModelChoice
@@ -319,7 +313,7 @@ export function writeStoredWorkspaceNativePermissionPreference(input: {
       JSON.stringify(permission),
     )
   } catch {
-    // Preference persistence is best-effort; the active picker remains authoritative.
+    markLocalFallback("draft.permission")
   }
 }
 
@@ -354,91 +348,11 @@ export function writeStoredAppNativePermissionPreference(input: {
       JSON.stringify(permission),
     )
   } catch {
-    // Preference persistence is best-effort; the active picker remains authoritative.
+    markLocalFallback("draft.permission")
   }
 }
 
-function readStoredPermissionModeId(
-  stored: StudioChatWorkspaceNativePermissionStoredPreference | null | undefined,
-): string | null {
-  if (!stored) return null
-  if ("kind" in stored) return stored.kind === "native" ? stored.permission.value : null
-  return stored.value
-}
-
-/** A remembered choice is presentation only until a fresh catalog allows it. */
-export function resolveWorkspaceNativePermissionPreferredProfileId(input: {
-  harnessId: string | null
-  explicitlySelected: CodevalancheNativePermission | null | undefined
-  stored: StudioChatWorkspaceNativePermissionStoredPreference | null | undefined
-  appStored: StudioChatWorkspaceNativePermissionStoredPreference | null | undefined
-  conversationModeId: string | null
-  entryPoint: CodevalancheStudioPermissionModeEntryPoint
-  advertisedModeIds: readonly string[]
-}): string | null {
-  const explicit = normalizeCodevalancheNativePermission(input.explicitlySelected, input.harnessId)
-  if (explicit) return explicit.value
-  return resolveCodevalancheStudioPermissionModeSelection({
-    harnessId: input.harnessId, advertisedModeIds: input.advertisedModeIds,
-    entryPoint: input.entryPoint, conversationModeId: input.conversationModeId,
-    workspaceModeId: readStoredPermissionModeId(input.stored), appModeId: readStoredPermissionModeId(input.appStored),
-  }).modeId
-}
-
-/**
- * The composer never opens on "no selection". Precedence, highest first:
- *
- *   the mode picked in THIS session
- *     -> the conversation's own remembered mode
- *     -> the workspace's last used mode for that harness
- *     -> the app-wide last used mode for that harness
- *     -> the harness's own setting (#54, owner 11 Oct 2026: for Claude Code,
- *        Codex and ZCode the internal "nothing picked" selection, which
- *        launches with no permission of Codevalanche's at all and which the
- *        picker shows as the mode the harness reports, never as a row)
- *
- * The entry point decides how much of the chain applies: a brand-new project
- * has no workspace history to inherit, and a task with no project starts at
- * the harness default.
- */
-export function resolveWorkspaceNativePermissionPreference(input: {
-  harnessId: string | null | undefined
-  explicitlySelected: CodevalancheNativePermission | null | undefined
-  stored: StudioChatWorkspaceNativePermissionStoredPreference | null | undefined
-  appStored?: StudioChatWorkspaceNativePermissionStoredPreference | null
-  conversationModeId?: string | null
-  entryPoint?: CodevalancheStudioPermissionModeEntryPoint
-  catalog: CodevalancheNativePermissionCatalog | null | undefined
-}): CodevalancheNativePermission | null {
-  if (!input.harnessId) return null
-  const explicit = revalidateCodevalancheNativePermission({
-    catalog: input.catalog,
-    harnessId: input.harnessId,
-    value: input.explicitlySelected,
-  })
-  if (explicit) return explicit
-  if (input.explicitlySelected) return null
-  const catalog = input.catalog?.harnessId === input.harnessId && input.catalog.providerSupported
-    ? input.catalog
-    : null
-  const selection = resolveCodevalancheStudioPermissionModeSelection({
-    harnessId: input.harnessId,
-    advertisedModeIds: catalog?.profiles.filter((profile) => profile.allowed).map((profile) => profile.id) ?? [],
-    entryPoint: input.entryPoint ?? "project",
-    conversationModeId: input.conversationModeId ?? null,
-    workspaceModeId: readStoredPermissionModeId(input.stored),
-    appModeId: readStoredPermissionModeId(input.appStored),
-  })
-  const resolved = selection.modeId
-    ? createCodevalancheNativePermissionFromCatalog({
-      catalog,
-      harnessId: input.harnessId,
-      profileId: selection.modeId,
-    })
-    : null
-  // Profile not (yet) readable: send as the harness default and let the CLI decide.
-  return resolved ?? createCodevalancheHarnessDefaultNativePermission(input.harnessId)
-}
+export { resolveWorkspaceNativePermissionPreference, resolveWorkspaceNativePermissionPreferredProfileId } from "./studioWorkspaceNativePermissionPreference.ts"
 
 /**
  * N4 / B19: a mode picked in this session stays with the conversation it was
@@ -520,7 +434,7 @@ export function writeStoredWorkspaceModelPreference(
     // answer available to the next one that has none.
     window.localStorage.setItem(getAppModelPreferenceStorageKey(), JSON.stringify(normalized))
   } catch {
-    // Preference persistence is best-effort; the active picker remains authoritative.
+    markLocalFallback("draft.model")
   }
 }
 
@@ -536,15 +450,15 @@ export function writeStoredWorkspaceModelPreference(
  * not.
  */
 export function writeStoredAppModelPreference(
-  preference: StudioChatWorkspaceModelPreference,
+  preference: StudioChatWorkspaceModelPreference | null,
 ) {
   if (typeof window === "undefined") return
   const normalized = normalizeStoredWorkspaceModelPreference(preference)
-  if (!normalized || isCodevalancheHarnessDefaultModelId(normalized.modelId)) return
+  if (preference && (!normalized || isCodevalancheHarnessDefaultModelId(normalized.modelId))) return
   try {
     window.localStorage.setItem(getAppModelPreferenceStorageKey(), JSON.stringify(normalized))
   } catch {
-    // Preference persistence is best-effort; the active picker remains authoritative.
+    markLocalFallback("draft.model")
   }
 }
 
@@ -606,7 +520,7 @@ export function writeStoredWorkspaceRunModelPreference(
     window.localStorage.setItem(getWorkspaceModelPreferenceStorageKey(workspaceId), serialized)
     window.localStorage.setItem(getAppModelPreferenceStorageKey(), serialized)
   } catch {
-    // As with exact preferences, a blocked cache grants no execution authority.
+    markLocalFallback("draft.model")
   }
 }
 
@@ -728,12 +642,16 @@ export function writeStoredComposerDraftState(
       getComposerDraftStorageKey(subject, workspaceId, conversationId),
       JSON.stringify(stored),
     )
-    window.dispatchEvent(new CustomEvent(
-      CODEVALANCHE_STUDIO_COMPOSER_DRAFT_PERSISTED_EVENT,
-      { detail: { workspaceId, conversationId, ...describeComposerRunDraftStorageSelection(stored) } },
-    ))
+    try {
+      window.dispatchEvent(new CustomEvent(
+        CODEVALANCHE_STUDIO_COMPOSER_DRAFT_PERSISTED_EVENT,
+        { detail: { workspaceId, conversationId, ...describeComposerRunDraftStorageSelection(stored) } },
+      ))
+    } catch {
+      markLocalFallback("draft.notify")
+    }
   } catch {
-    // Draft persistence is best-effort; the live composer state remains authoritative.
+    markLocalFallback("draft.write")
   }
 }
 
@@ -753,7 +671,7 @@ export function clearStoredComposerDraftState(
     if (!legacyComposerDraftMayReplace(storage.getItem(getComposerDraftStorageKey(subject, workspaceId, conversationId)))) return
     storage.removeItem(getComposerDraftStorageKey(subject, workspaceId, conversationId))
   } catch {
-    // Draft cleanup is best-effort; failed storage access should not block a run.
+    markLocalFallback("draft.clear")
   }
 }
 
@@ -801,13 +719,14 @@ export function normalizeStoredComposerDraft(
       })
       : [],
     attachmentBatchId,
+    ...readStoredRemovedAttachments(candidate.removedAttachments),
     modelId: typeof candidate.modelId === "string" && candidate.modelId.trim()
       ? candidate.modelId
       : "",
     ...(modelChoice?.success ? { modelChoice: modelChoice.data } : {}),
     ...(executionContext?.success ? { executionContext: executionContext.data } : {}),
     reasoningEffort: normalizeStoredComposerDraftReasoning(candidate.reasoningEffort),
-    mode: normalizeStoredComposerDraftMode(candidate.mode),
+    mode: normalizeStoredComposerDraftMode(candidate.mode), ...(typeof candidate.copyOf === "string" && candidate.copyOf ? { copyOf: candidate.copyOf } : {}), ...(candidate.leftBehind === true ? { leftBehind: true as const } : {}),
     ...(typeof candidate.pendingAdmissionKey === "string" && candidate.pendingAdmissionKey.trim()
       ? {
           pendingAdmissionKey: candidate.pendingAdmissionKey.trim(),
@@ -942,11 +861,16 @@ function purgeLegacyComposerDraft(workspaceId: string, conversationId: string) {
   const suffix = `${workspaceId}:${conversationId}`
   // The v1 draft shape is not readable by the v2 normalizer under either
   // spelling, so both the current and the pre-rename v1 keys are dropped.
-  window.localStorage.removeItem(`${LEGACY_STUDIO_CHAT_CONVERSATION_DRAFT_STORAGE_PREFIX}${suffix}`)
-  const renamedV1Prefix = resolveCodevalancheLegacyWebStorageKey(
-    LEGACY_STUDIO_CHAT_CONVERSATION_DRAFT_STORAGE_PREFIX,
-  )
-  if (renamedV1Prefix) window.localStorage.removeItem(`${renamedV1Prefix}${suffix}`)
+  const prefix = LEGACY_STUDIO_CHAT_CONVERSATION_DRAFT_STORAGE_PREFIX
+  for (const spelling of [prefix, resolveCodevalancheLegacyWebStorageKey(prefix)]) {
+    if (!spelling) continue
+    try {
+      window.localStorage.removeItem(`${spelling}${suffix}`)
+    } catch {
+      // An inaccessible v1 store must not block the active in-memory draft.
+      markLocalFallback("draft.purge")
+    }
+  }
 }
 
 const deletedConversations = new Set<string>()
@@ -968,20 +892,34 @@ export function forgetDeletedConversationComposerDrafts(workspaceId: string, con
     const suffix = `:${encodeURIComponent(workspaceId)}:${encodeURIComponent(conversationId)}`
     const queued = getQueuedPromptsStorageKey(workspaceId, conversationId)
     let removed = 0
-    for (const storage of [resolveComposerDraftWebStorage(), window.localStorage, window.sessionStorage]) {
-      if (!storage) continue
+    for (const resolve of [resolveComposerDraftWebStorage, () => window.localStorage, () => window.sessionStorage]) {
+      let storage: Storage | null
       const doomed: string[] = []
-      for (let index = 0; index < storage.length; index++) {
-        const key = storage.key(index)
-        if (!key) continue
-        if ((key.startsWith(STUDIO_CHAT_CONVERSATION_DRAFT_STORAGE_PREFIX) && key.endsWith(suffix)) || key === queued) doomed.push(key)
+      try {
+        storage = resolve()
+        if (!storage) continue
+        for (let index = 0; index < storage.length; index++) {
+          const key = storage.key(index)
+          if (!key) continue
+          if ((key.startsWith(STUDIO_CHAT_CONVERSATION_DRAFT_STORAGE_PREFIX) && key.endsWith(suffix)) || key === queued) doomed.push(key)
+        }
+      } catch {
+        markLocalFallback("draft.clear")
+        continue
       }
-      for (const key of doomed) storage.removeItem(key)
-      removed += doomed.length
+      for (const key of doomed) {
+        try {
+          storage.removeItem(key)
+          removed++
+        } catch {
+          markLocalFallback("draft.clear")
+        }
+      }
     }
     purgeLegacyComposerDraft(workspaceId, conversationId)
     return removed
   } catch {
+    markLocalFallback("draft.clear")
     return 0
   }
 }
@@ -995,7 +933,7 @@ export function clearStoredQueuedPromptsState(workspaceId: string, conversationI
     if (!legacyQueuedDraftsMayClear(window.localStorage.getItem(getQueuedPromptsStorageKey(workspaceId, conversationId)))) return
     window.localStorage.removeItem(getQueuedPromptsStorageKey(workspaceId, conversationId))
   } catch {
-    // Queue cleanup is best-effort; failed storage access should not block chat.
+    markLocalFallback("draft.queue")
   }
 }
 

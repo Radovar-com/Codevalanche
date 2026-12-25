@@ -21,7 +21,7 @@ function nativeViews() {
   }
   const targetDir = testTarget === undefined ? undefined : path.normalize(testTarget)
   const targetArgs = targetDir === undefined ? [] : ["--target-dir", targetDir]
-  const output = execFileSync("cargo", ["+1.97.1", "test", "--locked", "--offline",
+  const output = execFileSync("cargo", ["+1.100.1", "test", "--locked", "--offline",
     "--manifest-path", path.join(CODEVALANCHE_TEST_REPO_ROOT, "desktop/native/rust/Cargo.toml"),
     ...targetArgs, "--jobs", "3", "-p", "codevalanche-missions", "--lib", "--", "--exact", "--nocapture",
     "engine_tests::owner_actions_tests::verification_scope_bridge_emits_real_persisted_footer_stages",
@@ -232,11 +232,12 @@ for(const direction of ['ltr','rtl'] as const)test(`actual scoped owner activity
   assert.equal(await editor(page,ids.coordinator).inputValue(),'Coordinator unsent draft')
   assert.equal(await page.evaluate(id=>(window as any).__mounts[id],ids.worker),1)
   assert.equal(await page.evaluate(()=>(window as any).__requests.filter(r=>r.url.includes('/agent/runs')&&r.method!=='GET').length),0,'observation never admits or controls a native run; scoped draft persistence is separate')
-  const writes=await page.evaluate(()=>(window as any).__requests.filter(r=>r.method!=='GET').map(r=>({method:r.method,path:new URL(r.url,location.href).pathname})))
-  const allowed=new Set(['POST /api/codevalanche-desktop/diagnostics/boot-timeline','PATCH /api/codevalanche/workspaces/ws1/studio-ui-state'])
+  const writes=await page.evaluate(()=>(window as any).__requests.filter(r=>r.method!=='GET').map(r=>({method:r.method,path:new URL(r.url,location.href).pathname+(r.body?.action?`#${r.body.action}`:'')})))
+  // Opening a conversation gets Undo ready: it copies files for later and starts nothing.
+  const allowed=new Set(['POST /api/codevalanche/workspaces/ws1/agent-turns#prepare','POST /api/codevalanche-desktop/diagnostics/boot-timeline','PATCH /api/codevalanche/workspaces/ws1/studio-ui-state'])
   const unexpected=(rows:typeof writes)=>rows.filter(r=>!allowed.has(r.method+' '+r.path))
   assert.deepEqual(unexpected(writes),[],JSON.stringify(writes))
-  assert.equal(unexpected([{method:'POST',path:'/api/codevalanche-desktop/agent/runs'},{method:'POST',path:'/api/codevalanche-desktop/agent/runs/run_owner_new/control'},{method:'PATCH',path:'/api/codevalanche/workspaces/foreign/studio-ui-state'}]).length,3,'the exact fixture persistence allowance cannot authorize native effects or foreign writes')
+  assert.equal(unexpected([{method:'POST',path:'/api/codevalanche-desktop/agent/runs'},{method:'POST',path:'/api/codevalanche-desktop/agent/runs/run_owner_new/control'},{method:'PATCH',path:'/api/codevalanche/workspaces/foreign/studio-ui-state'},{method:'POST',path:'/api/codevalanche/workspaces/ws1/agent-turns#begin'},{method:'POST',path:'/api/codevalanche/workspaces/ws1/agent-turns'}]).length,5,'the exact fixture persistence allowance cannot authorize native effects or foreign writes')
   console.log('Observed isolated persistence paths',JSON.stringify(writes))
   assert.deepEqual(errors,[])
 })

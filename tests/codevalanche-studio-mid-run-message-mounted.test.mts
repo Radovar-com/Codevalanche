@@ -75,7 +75,7 @@ test("mounted: a sent message waiting for the turn is a plain user bubble; a hel
   assert.equal(await first.locator("button[disabled]").count(), 0, "no disabled controls")
   assert.equal(await page.getByText(EN["studio.core.steerQueuedFollowUp"], { exact: true }).count(), 0, "no per-row Steer")
 
-  await first.getByTestId("codevalanche-mid-run-message-edit").click()
+  await first.getByRole("button", { name: EN["studio.midRun.edit"], exact: true }).click()
   assert.deepEqual(await page.evaluate(() => globalThis.__midRunHarness.calls), [["edit", "q-1"]])
 
   // The first message's menu: it is already next, so Move later and Delete.
@@ -225,16 +225,12 @@ test("mounted (SOL-24n 0026, drum-22): a waiting row whose run already drew its 
   }
   // Nothing started yet: the three wait.
   assert.deepEqual(await shown([]), ["Q1", "Q2", "Q3"])
-  // Q1's run drew its own bubble (server row or the watched run's first event): Q1 is that bubble.
-  assert.deepEqual(await shown([{ role: "user", body: "Q1", runId: "run_2", createdAt: "2026-11-24T21:01:50.123Z" }]), ["Q2", "Q3"])
-  // The same through the local copy's moment.
-  assert.deepEqual(await shown([{ role: "user", body: "Q1", runId: "run_2", createdAt: "2026-11-24T21:01:58.000Z", localEntry: { createdAt: "2026-11-24T21:01:50.123Z" } }]), ["Q2", "Q3"])
-  // The same words said earlier, at another moment, are another message: Q1 still waits.
-  assert.deepEqual(await shown([{ role: "user", body: "Q1", runId: "run_1", createdAt: "2026-11-24T20:00:00.000Z" }]), ["Q1", "Q2", "Q3"])
-  // A bubble not bound to a run (the person's own copy, not a started turn) does not take the row's place.
-  assert.deepEqual(await shown([{ role: "user", body: "Q1", runId: null, createdAt: "2026-11-24T21:01:50.123Z" }]), ["Q1", "Q2", "Q3"])
-  // An answer with those words is not the row.
-  assert.deepEqual(await shown([{ role: "assistant", body: "Q1", runId: "run_2", createdAt: "2026-11-24T21:01:50.123Z" }]), ["Q1", "Q2", "Q3"])
+  // Q1's prompt is in the conversation, re-dated to its start: Q1 is that bubble (the saved prompt, or the watched run's own).
+  assert.deepEqual(await shown([{ role: "user", runId: "run_2", serverEntry: { queueRowId: "pqr_1" } }]), ["Q2", "Q3"])
+  assert.deepEqual(await shown([{ role: "user", runId: "run_2", localEntry: { queueRowId: "pqr_1" } }]), ["Q2", "Q3"])
+  // Another run's prompt, or an answer, is not the row, whatever its words.
+  assert.deepEqual(await shown([{ role: "user", runId: "run_1" }]), ["Q1", "Q2", "Q3"])
+  assert.deepEqual(await shown([{ role: "assistant", runId: "run_2", serverEntry: { queueRowId: "pqr_1" } }]), ["Q1", "Q2", "Q3"])
   assert.deepEqual(errors, [])
 })
 
@@ -282,6 +278,8 @@ async function buildBundle(): Promise<string> {
     "./codevalancheStudioComposerFollowUpQueueModel": await compile("app/studio/_components/codevalancheStudioComposerFollowUpQueueModel.ts"),
     "./codevalancheStudioFloatingMenuGeometry": await compile("app/studio/_components/codevalancheStudioFloatingMenuGeometry.ts"),
     "./codevalancheStudioChatPanelShared": await compile("app/studio/_components/codevalancheStudioChatPanelShared.ts"),
+    // Names a project from its folder, for another part of the shared module.
+    "../../../lib/codevalanche/workspace/workspaceFolderName.ts": `exports.codevalancheWorkspaceNameFromFolder = () => { throw new Error("unexpected project name"); };`,
     "@/lib/localization/codevalancheStudioLocalization": translator,
     "../../../lib/localization/codevalancheStudioLocalization.ts": translator,
     "./containers/agentChatQueuedPromptOperations.ts": queueLimit,
@@ -323,11 +321,14 @@ async function buildBundle(): Promise<string> {
       const input = {
         conversationId: "c", selectedWorkspace: { id: "w", rootDir: "/w" }, conversation: null,
         queuedPrompts: [
-          { id: "q-1", body: "uite capturile", createdAt: "2026-10-24T10:00:00.000Z", attachments: [file("image.png", "ready"), file("broken.png", "error")], queueDelivery: { state: "paused" } },
-          { id: "q-2", body: "and the README", createdAt: "2026-10-24T10:01:00.000Z", attachments: [], queueDelivery: { state: "paused" } },
+          { id: "q-1", queueRowId: "pqr_q1", queueRowRevision: 1, body: "uite capturile", createdAt: "2026-10-24T10:00:00.000Z", attachments: [file("image.png", "ready"), file("broken.png", "error")], queueDelivery: { state: "paused" } },
+          { id: "q-2", queueRowId: "pqr_q2", queueRowRevision: 1, body: "and the README", createdAt: "2026-10-24T10:01:00.000Z", attachments: [], queueDelivery: { state: "paused" } },
           { id: "q-3", body: "also the tests", createdAt: "2026-10-24T10:02:00.000Z", attachments: [], queueDelivery: { state: "queued" } },
         ],
-        onEditQueuedPrompt: record("edit"), onRemoveQueuedPrompt: record("remove"), onMakeQueuedPromptNext: record("makeNext"),
+        // The row's own editor (tested in waiting-message-actions): here only where it stands.
+        renderWaitingMessageActions: (row) => row.queueDelivery.state === "paused"
+          ? React.createElement("button", { type: "button", onClick: () => record("edit")(row.id) }, "Edit") : null,
+        onEditQueuedPrompt: () => { throw new Error("no waiting message goes into the box") }, onRemoveQueuedPrompt: record("remove"), onMakeQueuedPromptNext: record("makeNext"),
         onMoveQueuedPrompt: record("move"),
       };
       globalThis.__midRunHarness = {
@@ -355,7 +356,7 @@ async function buildBundle(): Promise<string> {
         renderDrained: (turns) => root.render(React.createElement(CodevalancheStudioQueuedMessageBubbles, {
           chatTranscriptSurfaceId: "s", openAttachmentPreview: () => {}, conversationTurns: turns,
           input: { ...input, queuedPrompts: ["Q1", "Q2", "Q3"].map((body, index) => ({
-            id: "d-" + (index + 1), body, createdAt: "2026-11-24T21:01:5" + index + ".123Z", attachments: [], queueDelivery: { state: "queued" },
+            id: "d-" + (index + 1), queueRowId: "pqr_" + (index + 1), body, createdAt: "2026-11-24T21:01:5" + index + ".123Z", attachments: [], queueDelivery: { state: "queued" },
           })) },
         })),
         // The rows at the bottom of a scrolling transcript, under a long earlier conversation.
@@ -404,6 +405,6 @@ declare global {
     bubbles: Array<{ role: string; body: string; hideMessageActions: boolean; attachments: string[] }>
     calls: string[][]
     loseOne: () => void
-    renderDrained: (turns: Array<{ role: string; body: string; runId?: string | null; createdAt?: string | null; localEntry?: { createdAt?: string | null } | null }>) => void
+    renderDrained: (turns: Array<{ role: string; runId?: string | null; serverEntry?: { queueRowId?: string } | null; localEntry?: { queueRowId?: string } | null }>) => void
   }
 }

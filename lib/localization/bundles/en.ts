@@ -218,6 +218,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_EN: CodevalancheLocaleBundle = {
     "language.name.pt-BR": "Portuguese (Brazil)",
     "language.name.ro": "Romanian",
     "language.name.ru": "Russian",
+    "language.name.ta": "Tamil",
     "language.name.tr": "Turkish",
     "language.name.vi": "Vietnamese",
     "language.name.zh-Hans": "Chinese (Simplified)",

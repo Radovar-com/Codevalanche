@@ -36,6 +36,11 @@
       "sha256": "ca2abdf695884c77ea4b4a5b64ca7b732d9d9dbade4eebc1c2e76c53e9e3bc83",
       "provenance": "crates.io memchr 2.8.3 UNLICENSE (same author and licence pair as ripgrep)"
     },
+    "React-MIT": {
+      "file": "React-LICENSE.txt",
+      "sha256": "cf9b17822d1fcd4ff32ccbe14183386fb3adf6f2ff92dc184130823f7fc28173",
+      "provenance": "facebook/react LICENSE, the repository package.json names for babel-plugin-react-compiler (https://github.com/facebook/react/blob/main/LICENSE); byte for byte the LICENSE of the npm package react 19.3.1"
+    },
     "dlopen2-MIT": {
       "file": "dlopen2-LICENSE.txt",
       "sha256": "26633be0c19e2e61e709a8c61d7fce2baa352ae3278d42846abe229a6bd68d4f",
@@ -220,6 +225,17 @@
       ],
       "reason": "the published package ships no licence file; radix-ui/primitives is MIT",
       "reviewed": "2026-10-13, lane N13 (task #169)"
+    },
+    {
+      "ecosystem": "npm",
+      "name": "babel-plugin-react-compiler",
+      "license": "MIT",
+      "resolution": "canonical-text",
+      "texts": [
+        "React-MIT"
+      ],
+      "reason": "the published package ships no licence file; its source files and package.json name the MIT licence of facebook/react, vendored here with its copyright line",
+      "reviewed": "2026-12-23; upstream text verified"
     },
     {
       "ecosystem": "npm",
@@ -560,9 +576,13 @@
       "license": "MIT AND LicenseRef-ONNX-Runtime-ThirdPartyNotices",
       "homepage": "https://github.com/microsoft/onnxruntime",
       "note": "libonnxruntime.so.1 1.30.0 from onnxruntime-node (bin/napi-v6/linux/x64), shipped by the Linux package as libonnxruntime.so.1.30.0",
-      "resolution": "pending",
-      "reason": "the Linux library's build revision has not been matched to the 1.30.0 LICENSE and ThirdPartyNotices texts reviewed for onnxruntime.dll; confirm the revision on the Linux build host and switch this entry to canonical-text with the same texts",
-      "reviewed": "2026-12-17; Linux package preparation, revision not yet verified"
+      "resolution": "canonical-text",
+      "reason": "the shipped libonnxruntime.so.1 names the same 1.30.0 build revision as onnxruntime.dll, so Microsoft's LICENSE and ThirdPartyNotices for that release cover it",
+      "reviewed": "2026-12-23; build info of the locked package's Linux x64 library names revision f2c39fe",
+      "texts": [
+        "ONNX-Runtime-1.30.0-LICENSE",
+        "ONNX-Runtime-1.30.0-ThirdPartyNotices"
+      ]
     },
     {
       "id": "sharp-libvips",

@@ -7,7 +7,7 @@ publish = false
 
 [dependencies]
 codevalanche-platform-core = { path = "../../native/rust/codevalanche-platform/core" }
-codevalanche-fs-journal = { path = "../../native/rust/kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../../native/rust/codevalanche-fs-journal-atomic" }
 codevalanche-native-secret-store = { path = "../../native/rust/codevalanche-native-secret-store" }
 codevalanche-native-host = { path = "../../native/rust/codevalanche-native-host" }
 codevalanche-settings-domain = { path = "../settings" }

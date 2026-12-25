@@ -19,7 +19,8 @@ const ENTRY = `import React from 'react';import {createRoot} from 'react-dom/cli
 // Maintainer, 13 Nov 2026: Delete is permanent. The confirmation says plainly it cannot be undone,
 // and warns first when the agent is still working (deleting stops it).
 // 24 Nov 2026: it promises only what happens. The chat leaves Codevalanche's own history,
-// and the session files Claude Code and Codex saved for it leave this computer too.
+// and of the session files Claude Code and Codex saved, only those Codevalanche can prove are its own
+// (codevalanche-conversations archive/cli_copies.rs). A shared history or an old backup may keep the chat.
 test("the delete confirmation says it cannot be undone, and warns when the agent is still working", async t => {
   const { page, errors } = await mountMotionRegression(t, {
     stubsByModule: { "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB },
@@ -29,8 +30,9 @@ test("the delete confirmation says it cannot be undone, and warns when the agent
   const text = async () => (await dialog.textContent()) ?? ""
   assert.match(await text(), /cannot be undone/, "says it is permanent")
   assert.match(await text(), /messages and attachments are removed from Codevalanche's own history/)
-  assert.match(await text(), /The session files Claude Code and Codex saved for deleted chats are removed from this computer too\./, "says what else goes")
-  assert.doesNotMatch(await text(), /keep their own record/, "the tools' session files are deleted now")
+  assert.match(await text(), /deletes only the local copies of Claude Code and Codex sessions it can identify as its own\. External histories and older backups may still contain deleted chats\./, "says what else goes, and what may stay")
+  assert.doesNotMatch(await text(), /keep their own record/, "the tools' own copies are deleted now")
+  assert.doesNotMatch(await text(), /are removed from this computer too/, "a session file Codevalanche does not own stays")
   if (SHOTS) await dialog.screenshot({ path: path.join(SHOTS, "delete-chat-en.png") })
   assert.doesNotMatch(await text(), /erased|permanent|for good/i, "no promise beyond what happens")
   assert.doesNotMatch(await text(), /still working/, "an idle chat gets no warning")
@@ -49,7 +51,7 @@ test("the delete confirmation says the same in the reader's language", async t =
   await dialog.waitFor()
   const text = (await dialog.textContent()) ?? ""
   assert.match(text, /sunt scoase din istoricul propriu al Codevalanche\. Nu se poate anula\./u)
-  assert.match(text, /Fișierele de sesiune salvate de Claude Code și Codex pentru conversațiile șterse sunt scoase și ele de pe acest computer\./u)
+  assert.match(text, /șterge doar copiile locale ale sesiunilor Claude Code și Codex pe care le poate identifica drept proprii\. Istoricul extern și copiile de siguranță mai vechi pot păstra conversațiile șterse\./u)
   if (SHOTS) await dialog.screenshot({ path: path.join(SHOTS, "delete-chat-ro.png") })
   assert.deepEqual(errors, [])
 })

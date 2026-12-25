@@ -31,7 +31,7 @@ test("the Linux sentence is declared and translated in all 17 locales", () => {
   const key = "settings.computerUse.unavailableOnLinux"
   const declared = new Set((CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS as readonly { key: string }[]).map((entry) => entry.key))
   assert.ok(declared.has(key))
-  for (const locale of ["en", "ro", "de", "es", "fr", "it", "ptBR", "ru", "tr", "ar", "hi", "id", "ja", "ko", "vi", "zhHans", "zhHant"]) {
+  for (const locale of ["en", "ro", "de", "es", "fr", "it", "ptBR", "ru", "ta", "tr", "ar", "hi", "id", "ja", "ko", "vi", "zhHans", "zhHant"]) {
     const bundle = readFileSync(new URL(`../../lib/localization/bundles/${locale}Settings.ts`, import.meta.url), "utf8")
     assert.match(bundle, new RegExp(`"${key.replaceAll(".", "\\.")}": "[^"]+"`, "u"), locale)
   }

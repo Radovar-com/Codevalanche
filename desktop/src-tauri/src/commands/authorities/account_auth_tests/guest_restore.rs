@@ -273,6 +273,8 @@
         for transient in [
             "account_status_unavailable",
             "sidecar_unreachable",
+            "credential_authority_timeout",
+            "credential_authority_unavailable",
             "network_error",
             "idp_unavailable",
             "account_store_unavailable",
@@ -418,6 +420,48 @@
         assert_eq!(frames[1]["user"]["tenantId"], json!("acct-1"));
         assert_eq!(frames[1]["offline"]["active"], json!(true));
         assert_eq!(discards.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn discovery_outage_keeps_the_offline_identity_after_boot_settles() {
+        let backend = ScriptedRestoreBackend::staging(
+            offline_session(),
+            Err("discovery_unavailable".to_owned()),
+        );
+        let (published, frames) = std::sync::mpsc::channel();
+        let authority = AccountAuthAuthorityImpl::new(AccountAuthConfig::with_backend(
+            backend.clone(),
+            Arc::new(move |frame| {
+                let _ = published.send(frame);
+            }),
+        ));
+        authority.restore_at_boot();
+
+        // Offline success is provisional. The transient decision clears the operation
+        // without publishing another frame. Only the worker and its drain keep the
+        // publisher alive after we release the authority and retain its machine.
+        let deadline = Instant::now() + RESTORE_RETRY_PAUSE * (RESTORE_ATTEMPTS - 1)
+            + Duration::from_secs(10);
+        let machine = Arc::clone(&authority.machine);
+        drop(authority);
+        loop {
+            assert!(Instant::now() < deadline, "boot restore did not settle");
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            match frames.recv_timeout(remaining) {
+                Ok(_) => continue,
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => panic!("boot restore did not settle"),
+            }
+        }
+        let machine = machine.lock().unwrap();
+        assert!(machine.operation.is_none(), "boot restore did not settle");
+        let state = machine.state.clone();
+        assert_eq!(state["phase"], json!("success"), "{state}");
+        assert_eq!(state["user"]["tenantId"], json!("acct-1"));
+        assert_eq!(state["offline"]["active"], json!(true));
+        assert_eq!(state["offline"]["graceUntil"], json!("2026-09-19T00:00:00.000Z"));
+        assert_eq!(backend.discards.load(Ordering::SeqCst), 0);
+        assert_eq!(backend.calls(), RESTORE_ATTEMPTS);
     }
 
     #[test]
@@ -589,5 +633,40 @@
                 authority.invoke("accountAuth.signOut", &Value::Null);
             });
             assert_eq!(authority.read_state()["mode"], Value::Null, "Cancel hid logout on overlap {attempt}");
+        }
+    }
+
+    // Maintainer, 22 Dec 2026: after the last click in the browser the app comes
+    // forward by itself; nothing else may take the screen.
+    #[test]
+    fn only_a_finished_browser_sign_in_brings_the_app_forward() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let (sunk, raised) = (Arc::clone(&seen), Arc::clone(&seen));
+        let sink = raising_state_sink(
+            Arc::new(move |_| sunk.lock().unwrap().push("frame")),
+            Arc::new(move || raised.lock().unwrap().push("raise")),
+        );
+        let frame = |phase: &str, mode: Option<&str>, code: Option<&str>| {
+            json!({ "phase": phase, "mode": mode, "errorCode": code })
+        };
+        for mode in ["signin", "signup", "google", "apple", "github"] {
+            sink(frame("success", Some(mode), None));
+            // The state is delivered first, so the window appears signed in.
+            assert_eq!(std::mem::take(&mut *seen.lock().unwrap()), ["frame", "raise"], "{mode}");
+        }
+        sink(frame("error", Some("signin"), Some("exchange_invalid")));
+        assert_eq!(std::mem::take(&mut *seen.lock().unwrap()), ["frame", "raise"]);
+        for quiet in [
+            frame("success", Some("restore"), None),
+            frame("success", Some("skip"), None),
+            frame("error", Some("restore"), Some("idp_unavailable")),
+            frame("error", Some("signin"), Some("timeout")),
+            frame("waiting_browser", Some("signin"), None),
+            frame("admitting", Some("signin"), None),
+            frame("idle", Some("signin"), None),
+            frame("idle", None, None),
+        ] {
+            sink(quiet.clone());
+            assert_eq!(std::mem::take(&mut *seen.lock().unwrap()), ["frame"], "{quiet}");
         }
     }

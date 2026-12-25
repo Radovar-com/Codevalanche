@@ -64,6 +64,8 @@ export const CODEVALANCHE_LIVE_VISUAL_FRAME_CONTENT_SECURITY_POLICY = [
 const CODEVALANCHE_LIVE_VISUAL_RENDER_MESSAGE = "cv-visual-render"
 
 /** Frame -> parent: the drawn document's height. The only message the parent accepts. */
+/** Ctrl+wheel inside a frame, for the window's zoom; read by useCodevalancheWheelZoom. */
+export const CODEVALANCHE_FRAME_WHEEL_ZOOM_MESSAGE = "cv-frame-wheel-zoom"
 const CODEVALANCHE_LIVE_VISUAL_HEIGHT_MESSAGE = "cv-visual-height"
 
 /** Larger sources stay code: a visual is a figure, not an application. */
@@ -152,6 +154,10 @@ const CODEVALANCHE_LIVE_VISUAL_HEIGHT_REPORTER = [
   "    if (document.body) observer.observe(document.body);",
   "  }",
   "  window.addEventListener(\"load\", measure);",
+  // document.open() dropped the shell's own listener (frame_wheel_zoom.js) with the empty page.
+  "  window.addEventListener(\"wheel\", function (event) {",
+  `    if (event.isTrusted && event.ctrlKey && !event.defaultPrevented) window.top.postMessage({ type: ${JSON.stringify(CODEVALANCHE_FRAME_WHEEL_ZOOM_MESSAGE)}, delta: event.wheelDeltaY }, "*");`,
+  "  }, { passive: true });",
   "  measure();",
   "  setTimeout(measure, 250);",
   "})();</script>",

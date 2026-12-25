@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { composerStopTransport } from "../_helpers/composerStopTransport.mts"
+import { noteAgentChatPersonStop } from "../../app/studio/_components/containers/agentChatReturnedFollowUp.ts"
 import { prepareCodevalancheAgentRunCancel, requestCodevalancheAgentRunCancel } from "../../lib/agent/codevalancheAgentProtocolClient.ts"
 import { createRequestId } from "../../lib/observability/requestId.ts"
 import test from "node:test"
@@ -487,6 +488,7 @@ test("Stop during draft admission pauses only the materialized conversation and 
     prepareCodevalancheAgentRunCancel, requestCodevalancheAgentRunCancel,
     recovery: undefined,
     admissionCancelLatchRef: { current: latch },
+    noteAgentChatPersonStop,
     createRequestId,
     codevalancheRouteFetch: composerStopTransport(async ({ runId }) => {
       cancelled.push(runId)
@@ -592,6 +594,7 @@ test("production submit, protocol start, and Stop preserve one attempt across ma
       CHAT_RESET: "chat/resetRunningProgress", CHAT_PENDING: "chat/setPendingPrompt",
       emitCodevalancheDesktopUserQuestionNotification: () => {},
       pauseAgentChatConversationQueue: async (scope: unknown) => { paused.push(scope) },
+      noteAgentChatPersonStop,
       createRequestId, isCodevalancheDesktopAgentRunLiveStatus, createCodevalancheStudioMessage,
       AGENT_CHAT_STOP_UNCONFIRMED_MESSAGE,
       codevalancheRouteFetch: composerStopTransport(async ({ runId }) => {
@@ -711,6 +714,7 @@ test("the actual composer Stop handler cancels a restored server run without an 
     watchDurableStop: undefined,
     prepareCodevalancheAgentRunCancel, requestCodevalancheAgentRunCancel,
     recovery: undefined,
+    noteAgentChatPersonStop,
     createRequestId,
     codevalancheRouteFetch: composerStopTransport(async ({ runId }) => { cancelled.push(runId); return { ok: true, state: { status: "cancelled" } } }),
     cancelAgentChatConversationQueueForRun: async ({ serverRunId }: { serverRunId: string }) => { disposed.push(serverRunId) },
@@ -755,6 +759,7 @@ test("Stop persists the captured queue scope while admission has no server run I
     activeConversationKey: "workspace:A",
     getActiveRunContext: () => ({ workspaceId: "workspace", conversationId: "A", conversationKey: "workspace:A" }),
     pauseAgentChatConversationQueue: (scope: unknown) => { scopes.push(scope); return pending },
+    noteAgentChatPersonStop,
     createRequestId,
     activeStudioRunRegistry: { getServerRunId: () => null }, desktopAgentProjection: null, readDesktopAgentProjection: () => null,
     readPendingHandoffRunId: () => null,
@@ -911,6 +916,7 @@ for (const confirmed of [true, false]) test(`the actual goal Stop response canno
     watchDurableStop: undefined,
     prepareCodevalancheAgentRunCancel, requestCodevalancheAgentRunCancel,
     recovery: undefined,
+    noteAgentChatPersonStop,
     createRequestId,
     codevalancheRouteFetch: composerStopTransport(async ({ runId }) => { cancellations.push(runId); return response }),
     admissionCancelLatchRef: { current: createAgentChatAdmissionCancelLatch() },

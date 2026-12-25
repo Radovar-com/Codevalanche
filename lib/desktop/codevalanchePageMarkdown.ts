@@ -81,6 +81,8 @@ export function convertCodevalanchePageToMarkdown(document: Document, title: str
     if (tag === "strong" || tag === "b") return wrap(inner(), "**")
     if (tag === "em" || tag === "i") return wrap(inner(), "*")
     if (tag === "s" || tag === "del") return wrap(inner(), "~~")
+    // Markdown has no mark of its own for these, and without one 10<sup>6</sup> reads as 106.
+    if (tag === "sup" || tag === "sub") return wrap(inner(), `<${tag}>`, `</${tag}>`)
     if (tag === "code") return "`" + (el.textContent ?? "").replace(/`/gu, "'") + "`"
     if (tag === "a") {
       const href = el.getAttribute("href") ?? ""
@@ -91,9 +93,9 @@ export function convertCodevalanchePageToMarkdown(document: Document, title: str
     return inner()
   }
 
-  function wrap(text: string, mark: string) {
+  function wrap(text: string, mark: string, end = mark) {
     const trimmed = text.trim()
-    return trimmed ? `${mark}${trimmed}${mark}` : ""
+    return trimmed ? `${mark}${trimmed}${end}` : ""
   }
 
   function list(el: Element, indent: string): string {
@@ -115,8 +117,22 @@ export function convertCodevalanchePageToMarkdown(document: Document, title: str
   }
 
   function table(el: Element): string {
+    // Markdown has no joined cells: the places one covers stay empty, so every value keeps its own column.
+    const covered: number[] = []
     const rows = Array.from(el.querySelectorAll("tr")).filter(row => row.closest("table") === el)
-      .map(row => Array.from(row.children).filter(c => c.localName === "td" || c.localName === "th").map(c => cell(inline(c))))
+      .map(row => {
+        const cells: string[] = []
+        const skipCovered = () => { while (covered[cells.length]! > 0) { covered[cells.length]!--; cells.push("") } }
+        for (const c of Array.from(row.children)) {
+          if (c.localName !== "td" && c.localName !== "th") continue
+          skipCovered()
+          const { colSpan, rowSpan } = c as HTMLTableCellElement
+          const words = cell(inline(c))
+          for (let i = 0; i < colSpan; i++) { covered[cells.length] = rowSpan - 1; cells.push(i ? "" : words) }
+        }
+        skipCovered()
+        return cells
+      })
       .filter(row => row.length)
     if (!rows.length) return ""
     const width = Math.max(...rows.map(row => row.length))

@@ -7,6 +7,7 @@ import { CODEVALANCHE_STUDIO_BROWSER_ANNOTATE_EVENT } from "./codevalancheStudio
 import { CodevalancheStudioPublish } from "./CodevalancheStudioPublish"
 
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization.ts"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import type { AgentChatContainerRenderProps } from "@/app/studio/_components/containers/AgentChatContainer"
 import { InspectorContainer } from "@/app/studio/_components/containers/InspectorContainer"
@@ -37,7 +38,7 @@ import { useCodevalancheStudioBrowserConsentRequests } from "./codevalancheStudi
 import { buildCodevalancheStudioBrowserPanelActiveSession } from "./codevalancheStudioBrowserPanelActiveSession"
 import { useCodevalancheStudioNativeServerReachability } from "./useCodevalancheStudioNativeServerReachability"
 import { requireCodevalancheStudioBrowserScreenshotBlob } from "./codevalancheStudioBrowserScreenshot"
-import { formatCodevalancheStudioBrowserFailure } from "./codevalancheStudioBrowserFailureMessage"
+import { formatCodevalancheStudioBrowserFailure, type CodevalancheStudioBrowserRefusedTab } from "./codevalancheStudioBrowserFailureMessage"
 import { formatCodevalancheVisibleFailureSentence } from "@/lib/agent/codevalancheUserFacingFailure"
 import { createDefaultCodevalancheStudioPreviewViewportState, isCodevalancheStudioHttpBrowserUrl, isCodevalancheStudioLocalBrowserUrl, normalizeCodevalancheStudioBrowserUrl, readCodevalancheStudioBrowserJson, readStoredCodevalancheStudioPreviewViewport, writeStoredCodevalancheStudioPreviewViewport } from "./CodevalancheStudioBrowserPanelModel"
 // Written in parallel against lib/codevalanche/browser/codevalancheUserBrowserContracts.ts;
@@ -50,7 +51,7 @@ import {
   type CodevalancheUserBrowserHistoryForgotten,
 } from "./codevalancheStudioUserBrowserHistory"
 import { recordCodevalancheStudioBrowserTitle, recordCodevalancheStudioBrowserVisit } from "./codevalancheStudioBrowserVisitRecorder"
-import { loadCodevalancheStudioBrowserProjectData, useCodevalancheStudioBrowserNavigation } from "./useCodevalancheStudioBrowserNavigation"
+import { loadCodevalancheStudioBrowserProjectData, useCodevalancheStudioBrowserNavigation, type CodevalancheStudioBrowserDataReadFailed } from "./useCodevalancheStudioBrowserNavigation"
 import { codevalancheStudioBrowserConversationTabs as conversationTabs, readCodevalancheDesktopUserBrowserBridge } from "./codevalancheStudioBrowserConversationTabs"
 import { useCodevalancheStudioBrowserPanelFigma } from "./useCodevalancheStudioBrowserPanelFigma"
 import { CodevalancheStudioBrowserCaptureReview, CodevalancheStudioBrowserConsentBanner, CodevalancheStudioBrowserContent, CodevalancheStudioBrowserDataPanel, CodevalancheStudioBrowserProblemsPanel, CodevalancheStudioBrowserTabStrip, CodevalancheStudioBrowserToolbar, CodevalancheStudioBrowserViewportToolbar, useCodevalancheUserBrowserEventSubscription } from "./CodevalancheStudioBrowserPanelView"
@@ -75,6 +76,7 @@ import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspac
  */
 export type CodevalancheStudioBrowserPanelProps = {
   selectedWorkspaceId: string
+  selectedWorkspaceRoot?: string
   /** Owner, 12 Oct 2026: the open tabs are the conversation's; kept under this key (absent: the project). */
   tabsScopeKey?: string
   /** The conversation the tabs are; only addresses for it (or for none) are taken. */
@@ -151,7 +153,9 @@ function CodevalancheStudioBrowserWorkspacePanel(
   const pendingTabNavigationBaselineRef = useRef(new Map<string, { navigation: CodevalancheUserBrowserTabNavigation; url: string }>())
   const [navigationIntentEpoch, setNavigationIntentEpoch] = useState(0)
   const [nativeHistory, setNativeHistory] = useState<ReadonlyMap<string, { canGoBack: boolean; canGoForward: boolean }>>(() => new Map())
-  const [userBrowserBridge, setUserBrowserBridge] = useState<CodevalancheDesktopUserBrowserBridge | null>(null)
+  // Undefined until it was read; null when this window has none.
+  const [readUserBrowserBridge, setUserBrowserBridge] = useState<CodevalancheDesktopUserBrowserBridge | null | undefined>(undefined)
+  const userBrowserBridge = readUserBrowserBridge ?? null, userBrowserBridgeRead = readUserBrowserBridge !== undefined
   const [viewport, setViewport] = useState(() =>
     readStoredCodevalancheStudioPreviewViewport(input.selectedWorkspaceId),
   )
@@ -164,9 +168,9 @@ function CodevalancheStudioBrowserWorkspacePanel(
   const [isSendingCapture, setIsSendingCapture] = useState(false)
   const isSendingCaptureRef = useRef(false)
   const [browserNotice, setBrowserNotice] = useState<string | null>(null)
+  const refusedTabRef = useRef<CodevalancheStudioBrowserRefusedTab | null>(null)
   const [isCapturingScreenshot, setIsCapturingScreenshot] = useState(false)
   const [isProblemsPanelOpen, setIsProblemsPanelOpen] = useState(false)
-  const [menuInsetEnd, setMenuInsetEnd] = useState(0)
   // Settings > Browser, read from the settings authority and re-read when it
   // publishes a change. Null until the first read lands: the chrome renders
   // with the shipped defaults and the full-URL toggle stays hidden.
@@ -190,7 +194,24 @@ function CodevalancheStudioBrowserWorkspacePanel(
     }
   }
   const [serverDownloads, setServerDownloads] = useState<readonly CodevalancheDesktopBrowserDownloadEntry[]>([])
+  const [dataReadFailed, setDataReadFailed] = useState<CodevalancheStudioBrowserDataReadFailed>({ history: false, downloads: false })
   const [dataPanelMode, setDataPanelMode] = useState<"history" | "downloads" | null>(null)
+  const cancelProjectDataReadRef = useRef<() => void>(() => {})
+  const readProjectData = () => {
+    cancelProjectDataReadRef.current()
+    cancelProjectDataReadRef.current = loadCodevalancheStudioBrowserProjectData({
+      workspaceId: input.selectedWorkspaceId,
+      scopeRef: historyScopeRef,
+      setServerHistory,
+      setServerDownloads,
+      setReadFailed: setDataReadFailed,
+    })
+  }
+  /** The agent and finished downloads add rows too: a drawer opens on what the project has now. */
+  function toggleDataPanel(mode: "history" | "downloads") {
+    if (dataPanelMode !== mode) readProjectData()
+    setDataPanelMode(dataPanelMode === mode ? null : mode)
+  }
   // Consent prompts the agent's browser is waiting on. The poll is the shared
   // one (codevalancheStudioBrowserConsentWatch.ts): held while the panel is
   // mounted, as before, and also by the conversation while its run is live,
@@ -276,7 +297,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
     setNativeLoadEpochs,
     setNavigationIntentEpoch,
     setBrowserNotice,
-    setServerDownloads,
+    onReadProjectData: readProjectData,
     isAnsweringConsent,
     setIsAnsweringConsent,
     onRefreshPreview: input.onRefreshPreview,
@@ -316,7 +337,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
     nativeReachability,
   })
   const annotationEligibility = figma.annotateUnavailableReason
-    ? { eligible: false as const, reason: figma.annotateUnavailableReason }
+    ? { eligible: false as const, reasonKey: "studio.figma.annotateUnavailable" as const }
     : resolveCodevalanchePreviewAnnotationEligibility({
       browserUrl: activeBrowserUrl,
       inspectorEnabled: input.previewInspectorEnabled,
@@ -330,7 +351,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
   const nativeAnnotationKey = annotationEligibility.eligible && annotationEligibility.transport === "native"
     ? annotationEligibility.previewKey
     : null
-  const annotationBlockedReason = annotationEligibility.eligible ? null : annotationEligibility.reason
+  const annotationBlockedReason = annotationEligibility.eligible ? null : studioT(annotationEligibility.reasonKey)
   // Capture answers the same question as annotate - is the frame on screen the
   // running workspace preview - but it does not depend on the inspector build
   // flag, so the rule is asked with that gate already satisfied.
@@ -340,7 +361,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
     previewSession: input.previewState.session,
   })
   const previewLaunchKey = captureEligibility.eligible ? captureEligibility.previewKey : null
-  const captureBlockedReason = captureEligibility.eligible ? null : captureEligibility.reason
+  const captureBlockedReason = captureEligibility.eligible ? null : studioT(captureEligibility.reasonKey)
 
   // The bridge is discovered without consulting the capability bit: the first
   // secure native create is what is allowed to prove that capability.
@@ -369,12 +390,13 @@ function CodevalancheStudioBrowserWorkspacePanel(
   // Server-side history and downloads for this project. The renderer's
   // localStorage is a warm cache that the per-boot Studio origin empties at
   // every restart; these rows are the ones that survive.
-  useEffect(() => loadCodevalancheStudioBrowserProjectData({
-    workspaceId: input.selectedWorkspaceId,
-    scopeRef: historyScopeRef,
-    setServerHistory,
-    setServerDownloads,
-  }), [input.selectedWorkspaceId])
+  useEffect(() => {
+    setServerHistory([])
+    setServerDownloads([])
+    setDataReadFailed({ history: false, downloads: false })
+    readProjectData()
+    return () => cancelProjectDataReadRef.current()
+  }, [input.selectedWorkspaceId])
 
   // Audit N2: history cleared or removed anywhere (Settings, or this panel)
   // leaves this panel's copy of the server rows too, so the address bar stops
@@ -417,6 +439,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
       rememberBrowserTitle: (workspaceId, tabId, url, title) => recordCodevalancheStudioBrowserTitle({ visits: tabVisits, scopeRef: historyScopeRef, workspaceId, tabId, url, title, setServerHistory }),
       inheritTabOrigin: tabVisits.inherit,
       rollbackPendingTabNavigation,
+      refusedTabRef,
     }),
   )
 
@@ -468,13 +491,14 @@ function CodevalancheStudioBrowserWorkspacePanel(
   }, [])
 
   // Annotate mode cannot outlive the preview it was opened against: a stop, a
-  // restart, or a walk to another tab closes it and says why.
+  // restart, or a walk to another tab closes it and says why. A panel that just
+  // opened has not looked for the app's browser yet: that is no reason.
   useEffect(() => {
-    if (!annotationBlockedReason || input.inspectorState.mode !== "annotate") return
+    if (!userBrowserBridgeRead || !annotationBlockedReason || input.inspectorState.mode !== "annotate") return
     input.previewDispatch({ type: "inspector/setMode", mode: null })
     input.previewDispatch({ type: "inspector/clearSelection" })
     setBrowserNotice(annotationBlockedReason)
-  }, [annotationBlockedReason, input.inspectorState.mode, input.previewDispatch])
+  }, [annotationBlockedReason, input.inspectorState.mode, input.previewDispatch, userBrowserBridgeRead])
 
   useEffect(() => {
     if (previewProblems.activeProblems.length === 0) {
@@ -483,8 +507,9 @@ function CodevalancheStudioBrowserWorkspacePanel(
   }, [previewProblems.activeProblems.length])
 
   function handleNativeBrowserRefusal(tabId: string, error: string) {
-    rollbackPendingTabNavigation(tabId)
+    const backTo = rollbackPendingTabNavigation(tabId)
     if (tabsStateRef.current.activeTabId === tabId) {
+      refusedTabRef.current = { tabId, backTo }
       setBrowserNotice(formatCodevalancheStudioBrowserFailure("navigation", { code: error }))
     }
   }
@@ -511,6 +536,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
   async function handleRemoveHistoryEntry(entry: CodevalancheDesktopBrowserHistoryEntry) {
     const ok = await removeCodevalancheDesktopBrowserHistoryEntryViaApi({ workspaceId: entry.workspaceId, url: entry.url })
     if (ok) forgetCodevalancheUserBrowserHistory({ workspaceId: entry.workspaceId, url: entry.url }) // Audit N2
+    else setBrowserNotice(settingsT("settings.browser.clearDataFailed"))
   }
 
   async function handleTakeScreenshot() {
@@ -567,7 +593,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
 
   async function handleCaptureViewport() {
     if (!captureEligibility.eligible || isCapturingScreenshot) {
-      if (!captureEligibility.eligible) setBrowserNotice(captureEligibility.reason)
+      if (!captureEligibility.eligible) setBrowserNotice(studioT(captureEligibility.reasonKey))
       return
     }
     const size = resolveCodevalanchePreviewViewportSize(viewport.selection)
@@ -709,7 +735,7 @@ function CodevalancheStudioBrowserWorkspacePanel(
   function handleToggleAnnotate() {
     // Leaving annotate mode always works; entering it needs a page on screen.
     if (input.inspectorState.mode !== "annotate" && !annotationEligibility.eligible) {
-      setBrowserNotice(annotationEligibility.reason)
+      setBrowserNotice(studioT(annotationEligibility.reasonKey))
       return
     }
     input.previewDispatch({ type: "inspector/toggleMode", mode: "annotate" })
@@ -799,9 +825,8 @@ function CodevalancheStudioBrowserWorkspacePanel(
         onNewTab={nav.handleNewTab}
         showFullUrl={browserSettings?.showFullUrl}
         onToggleFullUrl={() => void handleToggleFullUrl()}
-        onShowHistory={() => setDataPanelMode((current) => (current === "history" ? null : "history"))}
-        onShowDownloads={() => setDataPanelMode((current) => (current === "downloads" ? null : "downloads"))}
-        onMenuInsetChange={setMenuInsetEnd}
+        onShowHistory={() => toggleDataPanel("history")}
+        onShowDownloads={() => toggleDataPanel("downloads")}
       />
       {activeTab?.kind === "preview" ? <CodevalancheStudioPublish workspaceId={input.selectedWorkspaceId} /> : null}
       {pendingConsents.map((request) => (
@@ -818,6 +843,8 @@ function CodevalancheStudioBrowserWorkspacePanel(
           history={serverHistory}
           sharedHistory={supportsSecondSession}
           downloads={serverDownloads}
+          readFailed={dataReadFailed[dataPanelMode]}
+          onRetry={readProjectData}
           onOpenUrl={(url) => {
             setDataPanelMode(null)
             nav.handleOpenUrlFromHome(url)
@@ -888,6 +915,8 @@ function CodevalancheStudioBrowserWorkspacePanel(
         activities={browserAgent.activities}
         waitingRunIds={browserAgent.waitingRunIds}
         workspaceId={input.selectedWorkspaceId}
+        workspaceRoot={input.selectedWorkspaceRoot}
+        conversationId={input.conversationId}
         userBrowserBridge={userBrowserBridge}
         navigationIntents={nativeNavigationIntents}
         visibilityCoordinator={input.visibilityCoordinator}
@@ -913,7 +942,6 @@ function CodevalancheStudioBrowserWorkspacePanel(
           : undefined}
         onOpenPreviewTabFromHome={nav.handleOpenPreviewTabFromHome}
         onOpenPreviewInPageTab={nav.handleOpenPreviewInPageTab}
-        menuInsetEnd={menuInsetEnd}
         onCloseDrawer={() => setIsProblemsPanelOpen(false)}
         figmaStart={figma.start}
         drawer={isProblemsPanelOpen ? (

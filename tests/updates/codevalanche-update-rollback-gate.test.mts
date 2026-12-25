@@ -34,6 +34,7 @@ const CHAIN_SOURCES = [
   "desktop/src-tauri/src/lib.rs",
   "scripts/codevalanche-tauri-install-rollback-scenarios.mjs",
   "scripts/codevalanche-update-rollback-windows-scenario.mjs",
+  "scripts/codevalanche-update-rollback-profile.mjs",
   "scripts/codevalanche-update-rollback-inventory.mjs",
   "scripts/stage-codevalanche-rehearsal-payload-from-installer.mjs",
   "desktop/native/rust/codevalanche-conversations/tests/profile_rollback.rs",

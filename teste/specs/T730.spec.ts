@@ -8,7 +8,7 @@ const LENGTH = L('Enter a description of 1–4,000 characters.', 'Scrie o descri
 const CONFIRM = L('Please review the description and confirm that you want to send it.', 'Recitește descrierea și confirmă că vrei s-o trimiți.')
 const CATEGORIES: [RegExp, RegExp][] = [
   [L('Account or Provider', 'Cont sau furnizor'), Lpart('sign-in, account, billing', 'autentificare, cont, facturare')],
-  [L('Local AI', 'AI locală'), Lpart('local model issue', 'problema modelului local')],
+  [L('Local AI', 'AI local'), Lpart('local model issue', 'problema modelului local')],
   [L('App performance or stability', 'Performanța sau stabilitatea aplicației'), Lpart('slow, stuck, frozen', 'lent, blocat, înghețat')],
   [L('Device connection', 'Conectarea dispozitivului'), Lpart('phone or device connection', 'conectare a telefonului')],
   [L('Feature Request', 'Solicitare de funcționalitate'), Lpart('feature you’d like', 'funcționalitatea dorită')],

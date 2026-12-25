@@ -14,7 +14,9 @@ import {
   translateCodevalancheStudio as studioT,
 } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import {
+  appendCodevalancheStudioGitHistory,
   buildCodevalancheStudioGitHistoryUrl,
+  buildCodevalancheStudioGitOlderHistoryUrl,
   readCodevalancheStudioGitHistory,
   shortCodevalancheStudioGitSha,
   type CodevalancheStudioGitCommitFiles,
@@ -30,28 +32,51 @@ function CommitMeta({ commit }: { readonly commit: CodevalancheStudioGitHistoryC
   return <>{shortCodevalancheStudioGitSha(commit.sha)} · {studioT("studio.git.changes.historyMeta", { author: commit.author, when: formatCodevalancheStudioDateTime(commit.createdAt) })}</>
 }
 
-export function CodevalancheStudioGitHistory({ workspaceId, fetchImpl = requestCodevalancheRoute }: {
+export function CodevalancheStudioGitHistory({ workspaceId, readKey = 0, fetchImpl = requestCodevalancheRoute }: {
   readonly workspaceId: string
+  /** Moves when the person asks for the list again. */
+  readonly readKey?: number
   readonly fetchImpl?: (route: string, init?: CodevalancheRouteRequestInit) => Promise<Response>
 }) {
   const [history, setHistory] = useState<Loaded<readonly CodevalancheStudioGitHistoryCommit[]>>({ state: "loading" })
   const [commit, setCommit] = useState<CodevalancheStudioGitHistoryCommit | null>(null)
   const [files, setFiles] = useState<Loaded<CodevalancheStudioGitCommitFiles> | null>(null)
-  const [open, setOpen] = useState<{ path: string; patch: string | null } | null>(null)
+  const [open, setOpen] = useState<{ path: string; patch: string | null; failed?: boolean } | null>(null)
   const seq = useRef(0)
+  /** Older commits than the list shows: none, some to ask for, being read, or not read. */
+  const [older, setOlder] = useState<"none" | "more" | "loading" | "failed">("none")
+  const listSeq = useRef(0)
 
   const loadHistory = useCallback(async () => {
+    const mine = ++listSeq.current
     setHistory({ state: "loading" })
     try {
       const response = await fetchImpl(buildCodevalancheStudioGitHistoryUrl(workspaceId), { cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
-      const body = await response.json() as { ok?: boolean; history?: unknown }
+      const body = await response.json() as { ok?: boolean; history?: unknown; more?: unknown }
+      if (mine !== listSeq.current) return
+      setOlder(body.more === true ? "more" : "none")
       setHistory(response.ok && body.ok ? { state: "ready", value: readCodevalancheStudioGitHistory(body.history) } : { state: "failed" })
     } catch {
-      setHistory({ state: "failed" })
+      if (mine === listSeq.current) setHistory({ state: "failed" })
     }
   }, [workspaceId, fetchImpl])
 
-  useEffect(() => { void loadHistory() }, [loadHistory])
+  const showOlder = async (shown: readonly CodevalancheStudioGitHistoryCommit[]) => {
+    const mine = listSeq.current
+    setOlder("loading")
+    try {
+      const response = await fetchImpl(buildCodevalancheStudioGitOlderHistoryUrl(workspaceId, shown.length), { cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
+      const body = await response.json() as { ok?: boolean; history?: unknown; more?: unknown }
+      if (mine !== listSeq.current) return
+      if (!response.ok || !body.ok) { setOlder("failed"); return }
+      setHistory({ state: "ready", value: appendCodevalancheStudioGitHistory(shown, readCodevalancheStudioGitHistory(body.history)) })
+      setOlder(body.more === true ? "more" : "none")
+    } catch {
+      if (mine === listSeq.current) setOlder("failed")
+    }
+  }
+
+  useEffect(() => { void loadHistory() }, [loadHistory, readKey])
 
   const openCommit = async (chosen: CodevalancheStudioGitHistoryCommit) => {
     const mine = ++seq.current
@@ -70,16 +95,15 @@ export function CodevalancheStudioGitHistory({ workspaceId, fetchImpl = requestC
 
   const openFile = async (path: string) => {
     if (!commit) return
-    const mine = seq.current
+    const mine = ++seq.current
     setOpen({ path, patch: null })
     try {
       const response = await fetchImpl(buildCodevalancheStudioGitHistoryUrl(workspaceId, commit.sha, path), { cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
       const body = await response.json() as { ok?: boolean; diff?: { patch: string } }
       if (mine !== seq.current) return
-      setOpen(response.ok && body.ok && body.diff ? { path, patch: body.diff.patch } : null)
-      if (!(response.ok && body.ok)) setFiles({ state: "failed" })
+      setOpen(response.ok && body.ok && body.diff ? { path, patch: body.diff.patch } : { path, patch: null, failed: true })
     } catch {
-      if (mine === seq.current) { setOpen(null); setFiles({ state: "failed" }) }
+      if (mine === seq.current) setOpen({ path, patch: null, failed: true })
     }
   }
 
@@ -123,7 +147,7 @@ export function CodevalancheStudioGitHistory({ workspaceId, fetchImpl = requestC
             ))}
           </ul>
         ) : null}
-        {open ? (open.patch === null
+        {open?.failed ? <ErrorState presentation="panel" testId="git-history-file-error" message={studioT("studio.git.readDiffFailed")} retryLabel={studioT("studio.core.retry")} onRetry={() => void openFile(open.path)} /> : open ? (open.patch === null
           ? <LoadingState label={studioT("studio.remaining.loadingChanges")} />
           : <CodevalancheStudioDiff patch={open.patch} path={open.path} viewportTestId="git-history-diff" />) : null}
       </div>
@@ -147,6 +171,14 @@ export function CodevalancheStudioGitHistory({ workspaceId, fetchImpl = requestC
           </Button>
         </li>
       ))}
+      {older === "none" ? null : (
+        <li className="flex flex-col items-start gap-1 px-3 py-1.5">
+          {older === "failed" ? <p role="alert" className={META}>{studioT("studio.git.changes.historyFailed")}</p> : null}
+          <Button variant="ghost" size="sm" type="button" data-testid="git-history-older" disabled={older === "loading"} onClick={() => void showOlder(history.value)}>
+            {studioT(older === "failed" ? "studio.core.retry" : "studio.core.showMore")}
+          </Button>
+        </li>
+      )}
     </ul>
   )
 }

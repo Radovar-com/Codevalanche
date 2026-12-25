@@ -1,5 +1,7 @@
 // Native `/run`, `/run/stream` and `/recover` over the shared completion composer.
 include!("support/run_runtime.rs");
+#[path = "support/agent_route_shapes.rs"]
+mod agent_route_shapes;
 #[path = "support/agent_message_wire.rs"]
 mod agent_message_wire;
 use codevalanche_agent_runtime::{
@@ -216,6 +218,55 @@ impl ActorFactory for GatedActor {
 }
 
 #[test]
+fn studio_reads_native_events_detail_steps_effort_and_stop() {
+    use codevalanche_agent_durable_writer::worker_leases::WorkerLeases;
+    use codevalanche_agent_runtime::RuntimeClock;
+
+    let (_temp, rt, ctx, run, _) = execution_fixture(Arc::new(CompletedActor), false);
+    // GET events reconciles abandoned starts. The fixture journal has a fixed
+    // date, so keep its pending tool owned until the real Stop request.
+    let leases = WorkerLeases::current(rt.store.journal_root()).unwrap();
+    let lease = leases
+        .claim(&run, rt.store.owner_id(), "fixture_runtime", &RealClock.now())
+        .unwrap();
+    let before_read = rt.store.head_sequence(&run).unwrap();
+    let service = RunsService::new(rt.clone());
+    let mut replies = Vec::new();
+    let mut capture = |asked: AgentRequest| {
+        let response = service.dispatch(&ctx, &asked, &Lease).unwrap();
+        let value = body(&response);
+        assert_eq!(response.status, 200, "{}: {value}", asked.path);
+        assert_eq!(value["ok"], true, "{}: {value}", asked.path);
+        if asked.path.ends_with("/effort") {
+            agent_route_shapes::check("POST", "runs/:param/effort", response.status, &value);
+        }
+        replies.push(json!({
+            "path":asked.path, "method":asked.method, "status":response.status, "body":value
+        }));
+    };
+    capture(request("GET", path(&run, "events"), None));
+    assert_eq!(rt.store.head_sequence(&run).unwrap(), before_read, "reading a live start changed its journal");
+    let events = rt.store.read_run(&run).unwrap();
+    let mut detail = request("GET", path(&run, "events/detail"), None);
+    detail.query_pairs.extend([
+        ("pageVersion".into(), "1".into()),
+        ("seq".into(), events[0]["seq"].to_string()),
+        ("offset".into(), "0".into()),
+    ]);
+    if let Some(log_id) = events[0]["payload"]["nativeRunBinding"]["journalLogId"].as_str() {
+        detail.query_pairs.push(("journalLogId".into(), log_id.into()));
+    }
+    capture(detail);
+    capture(request("GET", path(&run, "steps"), None));
+    capture(request("POST", path(&run, "effort"), Some(json!({
+        "effort":"high","modelChoice":{"connectionId":"fixture","modelId":"gpt-5","harnessId":"codex"}
+    }))));
+    capture(request("POST", path(&run, "cancel"), Some(json!({"id":"stop_fixture"}))));
+    assert_eq!(leases.release(&lease).unwrap(), "released");
+    agent_message_wire::studio_peer("screen", &json!({"runId":run, "input":replies}));
+}
+
+#[test]
 fn plain_run_waits_for_the_whole_cycle_and_answers_the_settled_state() {
     let (_temp, rt, ctx, run, _) = execution_fixture(Arc::new(CompletedActor), false);
     let service = RunsService::new(rt.clone());
@@ -229,6 +280,9 @@ fn plain_run_waits_for_the_whole_cycle_and_answers_the_settled_state() {
     assert_eq!(response.status, 200);
     let answer = body(&response);
     assert_eq!(answer["requestId"], "client_run");
+    agent_message_wire::studio_peer("screen", &json!({"runId":run, "input":[{
+        "method":"POST", "path":path(&run,"run"), "status":response.status, "body":answer
+    }]}));
     assert_eq!(answer["ok"], true, "{answer}");
     assert_eq!(answer["runId"], json!(run));
     assert_eq!(
@@ -731,6 +785,13 @@ fn recover_binds_the_native_choice_and_never_reads_a_client_handoff() {
         .dispatch(&ctx, &request("GET", path(&run, "recover"), None), &Lease)
         .unwrap();
     assert_eq!(body(&get), json!({"ok":true,"outcomeUnknown":false,"choices":[]}));
+    agent_route_shapes::check("GET", "runs/:param/recover", get.status, &body(&get));
+    agent_message_wire::studio_peer("recovery", &json!({"runId":run, "input":{
+        "path":path(&run,"recover"), "body":body(&get)
+    }}));
+    agent_message_wire::assert_payload(
+        "recoveryState", &agent_message_wire::contract()["operations"]["runs.recoveryState"]["response"], &body(&get),
+    );
     interrupt(&rt, &run);
     let (status, carried) =
         post(json!({"id":"r3","decision":"continue","handoffRunId":"attacker_run"}));
@@ -760,6 +821,9 @@ fn recover_stop_closes_an_interrupted_run_without_a_next_run() {
     let answer = body(&response);
     assert_eq!(answer["ok"], true, "{answer}");
     assert_eq!(answer["state"]["status"], "cancelled");
+    agent_message_wire::studio_peer("screen", &json!({"runId":run, "input":[{
+        "method":"POST", "path":path(&run,"recover"), "status":response.status, "body":answer
+    }]}));
     assert!(answer.get("nextRunId").is_none());
 }
 

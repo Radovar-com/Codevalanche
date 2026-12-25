@@ -1,5 +1,6 @@
 //! Goal ledger. Evidence is advisory; completion requires a principal attestation.
 mod evidence;
+mod keep;
 use crate::{attachments::disk, Context, Error, Result};
 pub use evidence::{GoalEvidence, Observation, RunEvidenceRequest};
 use serde_json::{json, Value};
@@ -163,8 +164,7 @@ fn load(root: &Path, wid: &str) -> Result<Vec<Value>> {
     for goal in &mut goals {
         validate_goal(goal)?
     }
-    goals.sort_by(|a, b| text(b, "updatedAt").cmp(text(a, "updatedAt")));
-    goals.truncate(500);
+    keep::newest(&mut goals);
     Ok(goals)
 }
 fn save(root: &Path, wid: &str, goals: &mut Vec<Value>) -> Result<()> {
@@ -176,8 +176,7 @@ fn save(root: &Path, wid: &str, goals: &mut Vec<Value>) -> Result<()> {
         unique.retain(|g: &Value| g["id"] != goal["id"]);
         unique.push(goal)
     }
-    unique.sort_by(|a, b| text(b, "updatedAt").cmp(text(a, "updatedAt")));
-    unique.truncate(500);
+    keep::newest(&mut unique);
     *goals = unique;
     disk::write_json(root, FILE, &json!({"workspaceId":wid,"goals":goals}))
 }
@@ -209,6 +208,30 @@ fn optional(v: &Value, k: &str) -> Value {
         .cloned()
         .unwrap_or(Value::Null)
 }
+/// Under the ledger lock, an unversioned request is create-only. It must
+/// never restart a held goal or replace a target reviewed in another window.
+fn verify_set_target(body: &Value, active: Option<&Value>) -> Result<()> {
+    match (body.get("goalId"), body.get("expectedControlRevision")) {
+        (None, None) => {}
+        (Some(id), Some(revision)) if id.is_null() && revision.as_u64() == Some(0) => {}
+        (Some(id), Some(revision))
+            if id.as_str().is_some_and(|s| !s.is_empty() && s.chars().count() <= 120)
+                && revision.as_u64().is_some_and(|v| v <= MAX_SAFE) =>
+        {
+            return if active.is_some_and(|g| g["id"] == *id && g["controlRevision"] == *revision) {
+                Ok(())
+            } else {
+                Err(control_error("goal_control_conflict"))
+            };
+        }
+        _ => return Err(control_error("goal_control_invalid")),
+    }
+    if active.is_some() {
+        return Err(control_error("goal_control_conflict"));
+    }
+    Ok(())
+}
+
 fn validate_request(body: &Value) -> Result<()> {
     let invalid = || Error::new(400, "", "Invalid goal action request.");
     let bounded = |k: &str, max: usize, required: bool| -> bool {
@@ -265,7 +288,7 @@ pub fn action(
         let mut goals = load(&root, wid)?;
         let now = ctx.now()?;
         let actor = &ctx.projects.owner_id;
-        let matches = |g: &&Value| g["workspaceId"] == wid && g["conversationId"] == cid;
+        let matches = |g: &Value| g["workspaceId"] == wid && g["conversationId"] == cid;
         let mut written = None;
         match text(body, "action") {
             "set_goal" => {
@@ -273,17 +296,11 @@ pub fn action(
                 if objective.trim().is_empty() {
                     return Err(Error::new(500, "", "Goal objective is required."));
                 }
-                let active = goals
-                    .iter()
-                    .filter(matches)
-                    .position(|g| g["status"] == "active")
-                    .and_then(|_| {
-                        goals.iter().position(|g| {
-                            g["workspaceId"] == wid
-                                && g["conversationId"] == cid
-                                && g["status"] == "active"
-                        })
-                    });
+                let active = goals.iter().position(|g| matches(g) && g["status"] == "active");
+                verify_set_target(body, active.map(|index| &goals[index]))?;
+                if active.is_none() && !keep::has_room(&goals) {
+                    return Err(control_error("goal_capacity_reached"));
+                }
                 let mut g=active.map(|i|goals[i].clone()).unwrap_or_else(||json!({"id":format!("goal_{}",ctx.next_id()),"objective":objective,"status":"active","controlState":"running","controlRevision":0,"controlReceipts":[],"createdAt":now,"updatedAt":now,"completedAt":null,"blockedAt":null,"blockedReason":null,"pausedAt":null,"stoppedAt":null,"actorId":actor,"workspaceId":wid,"conversationId":cid,"workspaceRootRef":format!("local:{}",ctx.workspace(wid,"workspace.read").ok().and_then(|m|m["rootDir"].as_str().map(String::from)).unwrap_or_default()),"completionRule":{"status":"complete","requiresObjectiveAchieved":true,"requiresNoRequiredWorkRemaining":true,"requiresEvidenceAudit":true},"blockedRule":{"status":"blocked","consecutiveBlockedTurnsRequired":3,"requiresSameBlockingCondition":true,"requiresNoMeaningfulProgressAvailable":true},"evidenceRefs":[],"relatedRunIds":[],"latestProgressSummary":"Goal created.","consecutiveBlockedTurnCount":0,"blockingCondition":null}));
                 g["objective"] = json!(objective);
                 g["actorId"] = json!(actor);

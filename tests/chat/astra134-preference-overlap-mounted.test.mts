@@ -4,7 +4,8 @@ import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from 
 
 const identity = (tenantId = 'a') => ({ ok: true, session: { tenantId, userId: 'user', displayName: null, email: null, avatarUrl: null, authProvider: 'local', identitySource: 'local', entitlementsSource: 'local', sourceVersion: null, globalRoles: [], projectRoles: {}, apps: [], requestId: 'r', identityAdapter: 'local', enterpriseRequired: false } })
 const preferences = { ok: true, studioUiState: { schemaVersion: 1, tenantId: 'a', userId: 'user', rendererPreferences: { theme: 'dark' }, updatedAt: '2026-10-28T00:00:00.000Z' } }
-const entry = (enabled: boolean, restore: boolean) => `
+const entry = (enabled: boolean, restore: boolean, deny = false) => `
+if(${deny}) Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('denied','SecurityError')}});
 import React from 'react';
 import { unstable_IdlePriority, unstable_scheduleCallback } from 'scheduler';
 window.afterPreferenceWork=()=>new Promise(resolve=>unstable_scheduleCallback(unstable_IdlePriority,resolve));
@@ -23,8 +24,8 @@ window.finishRestore=()=>{window.bridgeFrame={phase:'success'};for(const fn of w
 createRoot(document.getElementById('root')).render(<StaticStudioBootstrapProvider enabled={${enabled}}><StaticStudioRendererPreferencesGate><ThemeProvider><CodevalancheStudioClientBootstrap parallelReads={${enabled}} /></ThemeProvider></StaticStudioRendererPreferencesGate></StaticStudioBootstrapProvider>);
 window.__ready=true;
 `
-async function mount(t: test.TestContext, enabled = true, restore = false) {
-  const bundle = await buildCodevalancheChromiumBundle({ entry: entry(enabled, restore), stubsBySpec: {
+async function mount(t: test.TestContext, enabled = true, restore = false, deny = false) {
+  const bundle = await buildCodevalancheChromiumBundle({ entry: entry(enabled, restore, deny), stubsBySpec: {
     'next/navigation': `const router={replace:()=>{}};exports.useSearchParams=()=>new URLSearchParams('');exports.useRouter=()=>router;exports.notFound=()=>null;`,
   }, stubsByModule: {
     'app/studio/_components/CodevalancheStudioShell': `const React=require('react');const {useTheme}=require('@/lib/theme-provider');exports.CodevalancheStudioShell=props=>React.createElement('output',{'data-tenant':props.composerDraftStorageSubject.tenantId},props.selected.selectedConversationId+' '+useTheme().theme);`,
@@ -110,4 +111,14 @@ test('native restore and canonical session verification precede every prepared a
   assert.equal(await page.evaluate(url => window.requests.some(row => row.url === url), listUrl), true)
   assert.equal(await page.locator('output').count(), 0)
   assert.deepEqual(errors, [])
+})
+
+test('a window that refuses its storage still opens the Studio with the ordinary defaults', async t => {
+  const { page } = await mount(t, false, false, true)
+  await page.waitForFunction(() => window.requests.length > 0)
+  await page.evaluate(({ sessionUrl, payload }) => window.finish(sessionUrl, payload), { sessionUrl, payload: identity() })
+  await page.waitForFunction(() => window.requests.some(row => row.url === '/api/codevalanche/studio-ui-state'))
+  await page.evaluate(({ prefsUrl, preferences }) => window.finish(prefsUrl, preferences), { prefsUrl, preferences })
+  // The preference cover lifts: selection starts only once the gate is ready.
+  await page.waitForFunction(url => window.requests.some(row => row.url === url), listUrl)
 })

@@ -108,6 +108,7 @@ type DiscoverQuantState = {
   readonly job: {
     readonly status: "queued" | "running" | "paused" | "succeeded" | "failed" | "canceled"
     readonly percent: number | null
+    readonly resumable?: boolean
     readonly error: string | null
   } | null
   /** Lot C · C2: present only for a file the engine starts through a reviewed profile. */
@@ -139,6 +140,8 @@ type DiscoverDetail = {
 
 type DiscoverSort = "best" | "downloads" | "updated"
 
+/** The most one search asks for, and the most the engine gives (browse_reads.rs, `search`). */
+const DISCOVER_SEARCH_LIMIT = 50
 const DISCOVER_TRANSFER_FALLBACK_MS = 5_000
 const DISCOVER_TRANSFER_SAFETY_READ_MS = 30_000
 
@@ -270,6 +273,10 @@ function presentDiscoverFailure(
   fallbackKey: "settings.localModels.discover.listUnavailable" | "settings.localModels.discover.detailUnavailable" | "settings.localModels.discover.installFailed" | "settings.localModels.discover.cancelFailed",
 ): DiscoverError {
   const named = createCodevalancheDesktopLocalAiErrorMessage(cause)
+  // The list and the details come from Hugging Face, never from the engine: with no internet the person was told
+  // "The local model engine is unavailable. Check its status."
+  const fromTheHub = fallbackKey === "settings.localModels.discover.listUnavailable" || fallbackKey === "settings.localModels.discover.detailUnavailable"
+  if (fromTheHub && (named.key as string) === "errors.localModels.unavailable") return createCodevalancheSettingsMessage(fallbackKey)
   if ((named.key as string) !== "errors.localModels.failed") return named
   const fallback = settingsT(fallbackKey)
   return humanizeCodevalancheDesktopLocalAiIssue(raw, fallback) ?? fallback
@@ -299,7 +306,9 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
   const [quantStates, setQuantStates] = useState<readonly DiscoverQuantState[]>([])
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<DiscoverError | null>(null)
-  const [installError, setInstallError] = useState<DiscoverError | null>(null)
+  const [installErrorEntry, setInstallErrorEntry] = useState<{ readonly repoId: string; readonly error: DiscoverError } | null>(null)
+  // A refusal belongs to the model it was asked for, also when another one was opened before the answer.
+  const installError = installErrorEntry && installErrorEntry.repoId === detail?.repoId ? installErrorEntry.error : null
   const [installingFiles, setInstallingFiles] = useState<readonly string[]>([])
   const [cancelingFiles, setCancelingFiles] = useState<readonly string[]>([])
   const searchRequestRef = useRef<AbortController | null>(null)
@@ -354,7 +363,7 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
     setRowsLoading(true)
     setRowsError(null)
     try {
-      const params = new URLSearchParams({ op: "search", q: query.trim(), sort: activeSort })
+      const params = new URLSearchParams({ op: "search", q: query.trim(), sort: activeSort, limit: String(DISCOVER_SEARCH_LIMIT) })
       const response = await requestCodevalancheDesktopLocalAiBrowse(params, { cache: "no-store", signal: listRequest.signal })
       const payload = await response.json().catch(() => ({})) as { ok?: boolean; rows?: DiscoverSearchRow[]; error?: string }
       if (listRequest.signal.aborted) return
@@ -397,7 +406,6 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
     setSelectedRepoId(repoId)
     setDetailLoading(true)
     setDetailError(null)
-    setInstallError(null)
     try {
       const params = new URLSearchParams({ op: "detail", repo: repoId })
       const response = await requestCodevalancheDesktopLocalAiBrowse(params, { cache: "no-store", signal: request.signal })
@@ -455,8 +463,9 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
     }
   }, [applyQuantStates, detail, detailLoading, selectedRepoId])
 
-  const installQuant = useCallback(async (option: DiscoverQuantOption) => {
+  const installQuant = useCallback(async (option: DiscoverQuantOption, interrupted?: DiscoverQuantState) => {
     if (!detail) return
+    const setInstallError = (error: DiscoverError | null) => setInstallErrorEntry(error ? { repoId: detail.repoId, error } : null)
     setInstallError(null)
     if (!option.sha256) {
       setInstallError(createCodevalancheSettingsMessage("settings.localModels.discover.noDigestRefusal"))
@@ -495,7 +504,11 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
       const response = await requestCodevalancheDesktopLocalAi("", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(interrupted ? {
+          action: interrupted.job?.status === "paused" ? "resume" : "retry",
+          modelId: interrupted.modelId,
+          confirmationToken: CODEVALANCHE_LOCAL_MODEL_DOWNLOAD_CONFIRMATION_TOKEN,
+        } : {
           action: "install_browse_model",
           confirmationToken: CODEVALANCHE_LOCAL_MODEL_DOWNLOAD_CONFIRMATION_TOKEN,
           artifact: {
@@ -539,7 +552,8 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
   // COR-L (owner, 5 Dec 2026): a started download can be canceled from its
   // row. No question first; the engine stops the transfer and removes the
   // partial file, and the row offers Download again.
-  const cancelQuant = useCallback(async (state: DiscoverQuantState) => {
+  const cancelQuant = useCallback(async (repoId: string, state: DiscoverQuantState) => {
+    const setInstallError = (error: DiscoverError | null) => setInstallErrorEntry(error ? { repoId, error } : null)
     setInstallError(null)
     setCancelingFiles((current) => current.includes(state.file) ? current : [...current, state.file])
     try {
@@ -615,7 +629,8 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
             <span>
               {rowsMode === "staff-picks"
                 ? settingsT("settings.localModels.discover.staffPicksHeading")
-                : settingsT("settings.localModels.discover.resultsHeading", { count: rows.length })}
+                : settingsT(rows.length >= DISCOVER_SEARCH_LIMIT ? "settings.localModels.discover.firstResultsHeading"
+                  : "settings.localModels.discover.resultsHeading", { count: rows.length })}
             </span>
             {rowsLoading ? (
               <Spinner className="size-[var(--cv-icon)]" />
@@ -812,6 +827,8 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
                     ? state.job
                     : null
                   const isStartingInstall = installingFiles.includes(option.file)
+                  const interrupted = state?.job?.status === "paused"
+                    || (state?.job?.status === "failed" && state.job.resumable === true) ? state : undefined
                   return (
                     <div
                       key={option.file}
@@ -860,7 +877,7 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
                           </StatusPill>
                           <CodevalancheDesktopLocalAiCancelDownloadButton
                             pending={cancelingFiles.includes(option.file)}
-                            onCancel={() => { void cancelQuant(state) }}
+                            onCancel={() => { void cancelQuant(detail.repoId, state) }}
                             data-testid={`local-ai-discover-cancel-${option.quant}`}
                           />
                         </span>
@@ -873,6 +890,22 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
                         // digest is never downloaded, so the row says why instead.
                         <span className="text-platform-caption text-[var(--cv-fg-muted)]" data-testid={`local-ai-discover-no-digest-${option.quant}`}>
                           {settingsT("settings.localModels.discover.noDigestRefusal")}
+                        </span>
+                      ) : interrupted ? (
+                        <span className="inline-flex items-center gap-2">
+                          {interrupted.job?.status === "paused"
+                            ? settingsT("settings.localModels.library.paused", { percent: interrupted.job.percent ?? 0 })
+                            : interrupted.job?.percent != null ? `${interrupted.job.percent}%` : null}
+                          <Button size="sm" variant="outline" disabled={isStartingInstall || cancelingFiles.includes(option.file)}
+                            data-testid={`local-ai-discover-continue-${option.quant}`}
+                            onClick={() => void installQuant(option, interrupted)}>
+                            {settingsT(interrupted.job?.status === "paused" ? "settings.common.resume" : "common.retry")}
+                          </Button>
+                          <CodevalancheDesktopLocalAiCancelDownloadButton
+                            pending={isStartingInstall || cancelingFiles.includes(option.file)}
+                            onCancel={() => { void cancelQuant(detail.repoId, interrupted) }}
+                            data-testid={`local-ai-discover-cancel-${option.quant}`}
+                          />
                         </span>
                       ) : (
                         <Button
@@ -889,6 +922,11 @@ export function CodevalancheDesktopLocalAiDiscoverPane({
                           {settingsT("settings.localModels.discover.download")}
                         </Button>
                       )}
+                      {state?.job?.status === "failed" && !state.installed && !isStartingInstall ? (
+                        <span role="status" className="basis-full break-words text-platform-caption text-[var(--cv-danger)]" data-testid={`local-ai-discover-failed-${option.quant}`}>
+                          {humanizeCodevalancheDesktopLocalAiIssue(state.job.error, null) || settingsT("settings.localModels.downloadFailed")}
+                        </span>
+                      ) : null}
                     </div>
                   )
                 })}

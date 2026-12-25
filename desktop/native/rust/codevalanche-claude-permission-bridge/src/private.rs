@@ -173,10 +173,11 @@ pub fn harden(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Read from the process token each time: three token calls, next to the
+/// file-system work of the directory it protects.
 #[cfg(windows)]
-unsafe fn current_user_sid() -> io::Result<&'static str> {
+unsafe fn current_user_sid() -> io::Result<String> {
     use std::ptr::null_mut;
-    use std::sync::OnceLock;
     use windows_sys::Win32::{
         Foundation::{CloseHandle, LocalFree},
         Security::{
@@ -185,10 +186,6 @@ unsafe fn current_user_sid() -> io::Result<&'static str> {
         },
         System::Threading::{GetCurrentProcess, OpenProcessToken},
     };
-    static SID: OnceLock<String> = OnceLock::new();
-    if let Some(sid) = SID.get() {
-        return Ok(sid.as_str());
-    }
     let mut token = null_mut();
     if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
         return Err(io::Error::last_os_error());
@@ -219,8 +216,7 @@ unsafe fn current_user_sid() -> io::Result<&'static str> {
     }
     let sid = String::from_utf16_lossy(std::slice::from_raw_parts(sid_text, count));
     LocalFree(sid_text.cast());
-    let _ = SID.set(sid);
-    Ok(SID.get().expect("initialized user SID").as_str())
+    Ok(sid)
 }
 
 #[cfg(all(test, windows))]

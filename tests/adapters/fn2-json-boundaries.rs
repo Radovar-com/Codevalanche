@@ -1,5 +1,6 @@
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, path::Path, sync::Arc};
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 mod oracle {
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -31,10 +32,9 @@ impl crate::HttpTransport for Fixture {
     }
 }
 fn context() -> (tempfile::TempDir, crate::Context) {
-    let tmp = std::fs::canonicalize(
+    let tmp = app_folder(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../test-results/fn2/tmp"),
-    )
-    .unwrap();
+    );
     let root = tempfile::tempdir_in(tmp).unwrap();
     let ctx = crate::Context::new(
         root.path().to_path_buf(),

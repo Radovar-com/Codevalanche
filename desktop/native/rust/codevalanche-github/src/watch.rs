@@ -77,7 +77,16 @@ pub fn watch_plan(detail: &Value, settings: &Value, memory: &Value) -> Value {
     if yes(&detail["draft"]) {
         return wait("draft");
     }
-    if rollup == "none" {
+    // Older summaries counted a neutral conclusion as a pass. Require the actual
+    // success on this read before submitting a request for the observed commit.
+    let summary = &detail["checks"];
+    if rollup != "passing"
+        || summary["passing"].as_u64().unwrap_or(0) == 0
+        || !summary["checks"].as_array().is_some_and(|rows| {
+            rows.iter().any(|row| row["state"] == "success")
+                && rows.iter().all(|row| matches!(text(&row["state"]), "success" | "neutral" | "stale" | "skipped"))
+        })
+    {
         return wait("no_checks");
     }
     if detail["reviewDecision"] == "changes_requested" {
@@ -91,8 +100,9 @@ pub fn watch_plan(detail: &Value, settings: &Value, memory: &Value) -> Value {
     }
     json!({"action":"merge", "method":settings["pullRequestMergeMethod"]})
 }
-pub fn watch_merge_args(number: &Value, method: &str) -> Value {
-    json!(["pr", "merge", string(number), format!("--{method}")])
+/// GitHub merges only this commit: one pushed after it was read is refused.
+pub fn watch_merge_args(number: &Value, method: &str, head: &str) -> Value {
+    json!(["pr", "merge", string(number), format!("--{method}"), "--match-head-commit", head])
 }
 
 pub trait WatchClock {
@@ -448,6 +458,11 @@ impl WatchRegistry {
                 merge_request: None,
             };
         }
+        // One try is for one commit: with a newer one GitHub may answer otherwise.
+        let memory = &mut self.entries[index].1.status["memory"];
+        if yes(&memory["mergeAttempted"]) && memory["mergeHead"].is_string() && memory["mergeHead"] != detail["headSha"] {
+            memory["mergeAttempted"] = json!(false);
+        }
         let plan = watch_plan(&detail, &settings, &self.entries[index].1.status["memory"]);
         let pending = &self.entries[index].1.status["pendingFix"];
         if !pending.is_null()
@@ -487,8 +502,10 @@ impl WatchRegistry {
             }
             "merge" => {
                 self.entries[index].1.status["memory"]["mergeAttempted"] = json!(true);
+                self.entries[index].1.status["memory"]["mergeHead"] = detail["headSha"].clone();
                 let mut request = self.entries[index].1.target.clone();
                 request["method"] = plan["method"].clone();
+                request["headSha"] = detail["headSha"].clone();
                 return TickCompletion {
                     status: self.entries[index].1.status.clone(),
                     merge_request: Some(request),
@@ -836,7 +853,7 @@ pub fn keep_aside(path: &std::path::Path) -> bool {
     let Ok(bytes) = std::fs::read(path) else { return false };
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let aside = path.with_file_name(format!("{name}.corrupt"));
-    if aside.is_dir() || codevalanche_fs_journal::atomic::replace_file(&aside, &bytes).is_err() {
+    if aside.is_dir() || codevalanche_fs_atomic::atomic::replace_file(&aside, &bytes).is_err() {
         return false;
     }
     if let Some(dir) = path.parent().and_then(|d| std::fs::read_dir(d).ok()) {
@@ -948,7 +965,7 @@ pub fn dispatch_pure(operation: &str, input: &Value) -> Value {
             text(&input["cause"]),
             text(&input["instructions"])
         )),
-        "mergeArgs" => watch_merge_args(&input["number"], text(&input["method"])),
+        "mergeArgs" => watch_merge_args(&input["number"], text(&input["method"]), text(&input["headSha"])),
         "readDocument" => read_document(text(&input["raw"])),
         "serialize" => json!(serialize(
             input["entries"]

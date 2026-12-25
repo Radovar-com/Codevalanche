@@ -24,6 +24,9 @@ use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
+#[cfg(unix)]
+#[path = "support/child_witness.rs"]
+mod child_witness;
 static SERIAL: Mutex<()> = Mutex::new(());
 
 fn oracle() -> Value {
@@ -402,4 +405,42 @@ fn p27_zcode_rpc_refusal_is_distinct_from_a_successful_write() {
     scenario["script"]["replies"]["session/stop"] = json!([{"error":true}]);
     let ran = run_scenario(&scenario);
     assert_eq!(ran.frames.iter().filter(|v| v["method"] == "session/stop").count(), 1);
+}
+
+/// V16: ZCode's app-server is given the plan key by the actor's own request,
+/// never through its environment.
+#[test]
+#[cfg(unix)]
+fn zcodes_process_holds_nothing_of_the_apps_own() {
+    let person = BTreeMap::from([("PATH".to_owned(), "/usr/bin:/bin".to_owned())]);
+    let child = codevalanche_agent_runtime::zcode::install::safe_environment(&child_witness::inside_the_app(&person));
+    assert_eq!(child_witness::reached(&child, &[]), Vec::<String>::new());
+    assert!(child.contains_key("V16_PERSONS_OWN"));
+}
+
+#[test]
+fn a_zcode_card_whose_input_is_cut_says_so() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let oracle = oracle();
+    let long = oracle["runs"].as_array().unwrap().iter().find_map(|run| {
+        let mut run = run.clone();
+        let steps = run["script"].to_string();
+        (steps.contains("interaction/requestPermission") && run["decisions"].is_array()).then(|| {
+            fn widen(value: &mut Value) {
+                if value["method"] == "interaction/requestPermission" {
+                    value["params"]["input"] = json!({"command": format!("echo {} && rm -rf /srv", "a".repeat(3000))});
+                }
+                match value {
+                    Value::Array(items) => items.iter_mut().for_each(widen),
+                    Value::Object(map) => map.values_mut().for_each(widen),
+                    _ => {}
+                }
+            }
+            widen(&mut run["script"]);
+            run
+        })
+    }).expect("a scenario with a permission card");
+    let ran = run_scenario(&long);
+    let preview = ran.cards[0]["approval"]["nativeRequest"]["commandPreview"].as_str().unwrap();
+    assert!(preview.ends_with('…'), "the end of the command is missing and nothing says so");
 }

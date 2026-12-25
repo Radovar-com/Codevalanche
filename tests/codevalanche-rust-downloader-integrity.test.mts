@@ -41,7 +41,7 @@ import { ensureRustBinaryBuilt } from "./helpers/rustBuildOrFail.mts"
 const rustWorkspaceDir = path.join(process.cwd(), "desktop", "native", "rust")
 const downloaderExe =
   process.env.CODEVALANCHE_RUST_DOWNLOADER_EXE ??
-  path.join(rustWorkspaceDir, "target", "release", "codevalanche-downloader.exe")
+  path.join(rustWorkspaceDir, "target", "release", process.platform === "win32" ? "codevalanche-downloader.exe" : "codevalanche-downloader")
 
 /**
  * There is no unavailable case left.

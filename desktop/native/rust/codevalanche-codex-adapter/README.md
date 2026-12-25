@@ -13,10 +13,10 @@ The host owns credential provenance, executable trust, approval/user-question ha
 
 ## Dependencies and tests
 
-Depends on the shared process/streaming-redaction library plus workspace-managed `serde`, `serde_json`, `sha2`, `chrono`, `url` and `ryu-js`. Tests live in `tests/agents/fn3a-codex*` and execute the existing TypeScript functions with exact Node 24.18.1. Set `FN3A_NODE` or `FN3A_NODE_EXE`, use the local qualified runtime when present, or provide the exact Node version on PATH.
+Depends on the shared process/streaming-redaction library plus workspace-managed `serde`, `serde_json`, `sha2`, `chrono`, `url` and `ryu-js`. Tests live in `tests/agents/fn3a-codex*` and execute the existing TypeScript functions with exact Node 24.24.0. Set `FN3A_NODE` or `FN3A_NODE_EXE`, use the local qualified runtime when present, or provide the exact Node version on PATH.
 
 ```powershell
-cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-codex-adapter
+cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-codex-adapter
 ```
 
 Set an external `CARGO_TARGET_DIR`. Tests compare existing recordings, actual offline CLI fixture output and a composed event stream against the TypeScript producer; they also cover malformed protocol, final-tail validation, scoped deadlines, late acknowledgements, output timing, subagents and redaction.

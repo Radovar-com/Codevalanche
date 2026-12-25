@@ -243,8 +243,17 @@ fn backup_fixture(fixture: &Fixture) {
     copy_dir(&fixture.state, &fixture.base.join("baseline-state"));
 }
 
+/// The folder itself stays: turns belong to it, and a new folder at its place would have none.
 fn reset_fixture(fixture: &Fixture) {
-    fs::remove_dir_all(&fixture.root).unwrap();
+    for entry in fs::read_dir(&fixture.root).unwrap().map(Result::unwrap) {
+        let path = entry.path();
+        if entry.file_type().unwrap().is_dir() {
+            fs::remove_dir_all(path).unwrap();
+        } else if fs::remove_file(&path).is_err() {
+            // A link to a folder, on Windows.
+            fs::remove_dir(path).unwrap();
+        }
+    }
     fs::remove_dir_all(&fixture.state).unwrap();
     copy_dir(&fixture.base.join("baseline-root"), &fixture.root);
     copy_dir(&fixture.base.join("baseline-state"), &fixture.state);
@@ -291,7 +300,7 @@ fn run_child(
     log: &Path,
 ) -> std::process::ExitStatus {
     Command::new(worker_executable())
-        .args(["--exact", "turn_crash_child", "--ignored", "--nocapture"])
+        .args(["--exact", &current_test(), "--nocapture"])
         .env("CV_TURN_CHILD_ROOT", &fixture.root)
         .env("CV_TURN_CHILD_STATE", &fixture.state)
         .env("CV_TURN_CHILD_OP", operation)
@@ -317,8 +326,35 @@ fn install_crash_observer(store: &mut TurnStore, stop_at: usize, log: PathBuf) {
     })));
 }
 
-#[test]
-#[ignore = "subprocess fixture; invoked by crash campaign"]
+/// A crash campaign re-runs the test that started it in a new process with
+/// `CV_TURN_CHILD_ROOT` set; that copy plays only the child's part.
+fn crash_child_requested() -> bool {
+    if std::env::var_os("CV_TURN_CHILD_ROOT").is_none() {
+        return false;
+    }
+    turn_crash_child();
+    true
+}
+
+/// The points this run crashes at: all of them, or with `CV_TURN_PART=k/n` the
+/// k-th and every n-th after it, so n runs side by side cover each point once.
+fn campaign_points(count: usize) -> impl Iterator<Item = usize> {
+    let part = std::env::var("CV_TURN_PART").ok();
+    let (first, step) = part.as_deref().map_or((1, 1), |part| {
+        let (first, step) = part.split_once('/').expect("CV_TURN_PART is k/n");
+        (first.parse::<usize>().unwrap(), step.parse::<usize>().unwrap())
+    });
+    assert!((1..=step.min(count)).contains(&first), "part {first} of {step} has points");
+    let points = (first..=count).step_by(step);
+    eprintln!("ASTRA117 part {first} of {step}: {} of {count} points", points.clone().count());
+    points
+}
+
+/// The libtest name of the running test, so its child copy runs only it.
+fn current_test() -> String {
+    std::thread::current().name().expect("libtest names each test thread").to_owned()
+}
+
 fn turn_crash_child() {
     let root = PathBuf::from(std::env::var_os("CV_TURN_CHILD_ROOT").unwrap());
     let state = PathBuf::from(std::env::var_os("CV_TURN_CHILD_STATE").unwrap());
@@ -362,7 +398,10 @@ fn turn_crash_child() {
 
 #[test]
 fn crashes_during_external_turn_restore_whole_before_tree_at_180_distinct_mutations() {
-    for point in 1..=EXTERNAL_POINTS {
+    if crash_child_requested() {
+        return;
+    }
+    for point in campaign_points(EXTERNAL_POINTS) {
         let fixture = Fixture::new("external");
         seed(&fixture.root, EXTERNAL_POINTS / 3);
         let before = bytes_tree(&fixture.root);
@@ -382,6 +421,9 @@ fn crashes_during_external_turn_restore_whole_before_tree_at_180_distinct_mutati
 
 #[test]
 fn crashes_at_every_undo_boundary_recover_to_exactly_before_or_after() {
+    if crash_child_requested() {
+        return;
+    }
     let probe = Fixture::new("undo-probe");
     seed(&probe.root, 120);
     let before = bytes_tree(&probe.root);
@@ -405,7 +447,7 @@ fn crashes_at_every_undo_boundary_recover_to_exactly_before_or_after() {
         labels.len(),
         "undo boundary names identify distinct mutations"
     );
-    for point in 1..=labels.len() {
+    for point in campaign_points(labels.len()) {
         reset_fixture(&probe);
         let status = run_child(&probe, "undo", point, &probe.base.join("events"));
         assert_eq!(status.code(), Some(91), "undo boundary {point}: {}", labels[point - 1]);
@@ -432,6 +474,9 @@ fn prepare_sweep(fixture: &Fixture) {
 
 #[test]
 fn crashes_at_every_sweep_boundary_preserve_workspace_and_remaining_undo_images() {
+    if crash_child_requested() {
+        return;
+    }
     let probe = Fixture::new("sweep-probe");
     prepare_sweep(&probe);
     let expected = bytes_tree(&probe.root);
@@ -445,7 +490,7 @@ fn crashes_at_every_sweep_boundary_preserve_workspace_and_remaining_undo_images(
         labels.len(),
         "sweep boundary names identify distinct retired records"
     );
-    for point in 1..=labels.len() {
+    for point in campaign_points(labels.len()) {
         reset_fixture(&probe);
         let status = run_child(&probe, "sweep", point, &probe.base.join("events"));
         assert_eq!(status.code(), Some(91), "sweep boundary {point}: {}", labels[point - 1]);
@@ -639,6 +684,9 @@ fn one_gib_file_round_trip_is_streamed_and_byte_exact() {
 
 #[test]
 fn kill_during_streaming_undo_removes_its_partially_written_workspace_staging_file() {
+    if crash_child_requested() {
+        return;
+    }
     let fixture = Fixture::new("streaming-undo");
     let path = fixture.root.join("large file.bin");
     for name in [".creator-tmp-unrelated", ".creator-turn-unrelated"] {
@@ -665,7 +713,7 @@ fn kill_during_streaming_undo_removes_its_partially_written_workspace_staging_fi
         "the interrupted stream must actually be included in the turn's undo");
 
     let mut child = Command::new(worker_executable())
-        .args(["--exact", "turn_crash_child", "--ignored", "--nocapture"])
+        .args(["--exact", &current_test(), "--nocapture"])
         .env("CV_TURN_CHILD_ROOT", &fixture.root)
         .env("CV_TURN_CHILD_STATE", &fixture.state)
         .env("CV_TURN_CHILD_OP", "undo")

@@ -53,6 +53,11 @@ export function holdAgentChatSteerFilesFor(messageId: string, conversationKey: s
   holdAgentChatSteerFiles(conversationKey, localIds)
 }
 
+/** The files riding this steered message now. */
+export function readAgentChatSteerFilesFor(messageId: string): readonly string[] {
+  return byMessage.get(messageId)?.localIds ?? []
+}
+
 /** The message has its answer: its files are released, and returned (null when it carried none). */
 export function settleAgentChatSteerFilesFor(messageId: string): { conversationKey: string; localIds: readonly string[] } | null {
   const held = byMessage.get(messageId)

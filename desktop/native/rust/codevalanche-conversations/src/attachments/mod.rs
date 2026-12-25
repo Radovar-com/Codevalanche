@@ -301,6 +301,7 @@ pub fn collect_expired(ctx: &Context, wid: &str) -> Result<Value> {
     disk::with_ledger_lock(&root, INDEX, || collect_inner(ctx, wid, &root))
 }
 pub(crate) fn queue_references(root: &Path) -> Option<BTreeSet<String>> {
+    let unsent = codevalanche_projects::studio::ui::unsent_files(root)?;
     let directory = disk::path(root, "prompt-queues", false).ok()?;
     fn listing(path: &Path) -> Option<Vec<String>> {
         let mut names = Vec::new();
@@ -326,7 +327,7 @@ pub(crate) fn queue_references(root: &Path) -> Option<BTreeSet<String>> {
     }
     for _ in 0..3 {
         let before = listing(&directory)?;
-        let mut ids = BTreeSet::new();
+        let mut ids: BTreeSet<String> = unsent.iter().cloned().collect();
         let mut changed = false;
         for name in &before {
             let path = disk::path(root, &format!("prompt-queues/{name}"), false).ok()?;

@@ -20,6 +20,8 @@ struct Fields {
     generation: Option<u32>,
     released_conversation_ids: Option<Vec<String>>,
     identity_version: Option<u8>,
+    branch: Option<JsString>,
+    branches: Option<Vec<ImportRecord>>,
 }
 impl<'de> Deserialize<'de> for ImportRecord {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
@@ -44,6 +46,8 @@ impl<'de> Deserialize<'de> for ImportRecord {
             generation: fields.generation,
             released_conversation_ids: fields.released_conversation_ids,
             identity_version: fields.identity_version,
+            branch: fields.branch,
+            branches: fields.branches,
             field_order: order,
         })
     }
@@ -65,6 +69,10 @@ impl Serialize for ImportRecord {
                 "updatedAt" => map.serialize_entry(key, &self.updated_at)?,
                 "releasedConversationIds" => {
                     map.serialize_entry(key, &self.released_conversation_ids)?
+                }
+                "branch" if self.branch.is_some() => map.serialize_entry(key, &self.branch)?,
+                "branches" if self.branches.is_some() => {
+                    map.serialize_entry(key, &self.branches)?
                 }
                 _ => {}
             }

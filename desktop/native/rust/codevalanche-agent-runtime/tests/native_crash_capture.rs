@@ -248,3 +248,39 @@ fn mission_worker_snapshots_use_separate_checkouts_but_same_checkout_stays_exclu
     assert_eq!(std::fs::read(checkout_b.join("file.txt")).unwrap(), b"worker B\n");
     assert_eq!(std::fs::read(project.join("file.txt")).unwrap(), b"before\n");
 }
+#[test]
+fn a_restore_cut_off_by_a_second_crash_ends_before_the_next_message() {
+    use codevalanche_fs_journal::turn::TurnObserver;
+    let (_temporary, root, profile, mut turns) = fixture(0);
+    let dead = turns.record("old-run").unwrap().unwrap();
+    turns.set_observer(Some(TurnObserver::new(|point| assert!(point != "recovery:intent-durable", "simulated crash"))));
+    let restore = std::panic::AssertUnwindSafe(|| turns.recover_turn(&dead, 2, true));
+    assert!(std::panic::catch_unwind(restore).is_err());
+    drop(turns);
+    let turns = TurnStore::open(&root, &profile).unwrap();
+    capture::begin_after_closed_crash(&turns, "new-run", 3, std::process::id(), &[], true, |_| Ok(())).unwrap();
+    assert_eq!(std::fs::read(root.join("file.txt")).unwrap(), b"before\n");
+    assert_eq!(turns.record("old-run").unwrap().unwrap().status, TurnStatus::Interrupted);
+    assert_eq!(turns.record("new-run").unwrap().unwrap().status, TurnStatus::Active);
+}
+/// The app came back after a crash with the process number it had. The dead process' turn is
+/// closed like any other dead owner's, and only with the closure proof.
+#[test]
+#[cfg(any(windows, target_os = "linux"))]
+fn a_dead_turn_with_this_process_own_number_is_closed_only_with_its_proof() {
+    let owner = std::process::id();
+    let (_temporary, _root, profile, turns) = fixture(owner);
+    let manifest = std::fs::read_dir(profile.join("agent-turns")).unwrap()
+        .map(|state| state.unwrap().path().join("turns/old-run.json")).find(|path| path.exists()).unwrap();
+    let mut saved: serde_json::Value = serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();
+    saved["ownerStart"] = "0".repeat(64).into();
+    std::fs::write(&manifest, saved.to_string()).unwrap();
+    let refused = capture::begin_after_closed_crash(&turns, "new-run", 2, owner, &[], true, |_| {
+        Err(AgentError::new(409, "turn_custody_writer_alive", "a writer is left"))
+    }).unwrap_err();
+    assert_eq!(refused.code, "turn_custody_writer_alive");
+    assert_eq!(turns.record("old-run").unwrap().unwrap().status, TurnStatus::Active);
+    capture::begin_after_closed_crash(&turns, "new-run", 3, owner, &[], true, |_| Ok(())).unwrap();
+    assert_eq!(turns.record("old-run").unwrap().unwrap().status, TurnStatus::Complete);
+    assert_eq!(turns.record("new-run").unwrap().unwrap().status, TurnStatus::Active);
+}

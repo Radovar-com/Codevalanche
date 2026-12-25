@@ -12,7 +12,6 @@
   "desktop/native/rust/codevalanche-agent-runtime/src/acp_setup/package_install.rs|impl InstallRunner for ProcessRunner::run|5a3b53023ee206b9f1e1": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/acp_setup/probe.rs|probe|824194102f236951788a": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/acp_setup/user_antigravity.rs|spawn_version|824194102f236951788a": 1,
-  "desktop/native/rust/codevalanche-agent-runtime/src/actors/codex_delete_guard.rs|verify_execution|d1086894bad1f6d9f899": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/invocation.rs|impl QualifiedProgram for InProcessProgram::base_command|4f885864ecaa34726984": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/invocation.rs|impl QualifiedProgram for UserProgram::base_command|d196ff9387856313e0a3": 1,
   "desktop/native/rust/codevalanche-agent-runtime/src/muse/program.rs|impl QualifiedProgram for MuseProgram::base_command|0392ec59af129fac69f4": 1,

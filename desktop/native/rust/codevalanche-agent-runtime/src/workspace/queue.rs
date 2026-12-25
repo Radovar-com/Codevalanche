@@ -45,7 +45,7 @@ fn migrate(ctx:&ProjectsContext,m:&Value,conversation:&str)->ProjectsResult<()> 
     if quarantine.is_some(){held.check()?;let revalidated=ledger::fresh(ctx,m,"workspace.read")?;if ctx.metadata_root(&revalidated)?!=root{return Err(ProjectsError::new(409,"","Workspace root changed."));}if std::fs::read(&source_path).is_ok_and(|v|v==bytes){std::fs::remove_file(&source_path)?;}}
     held.finish()?;Ok(())
 }
-fn refusal(reason:&str)->ProjectsError{ProjectsError::new(if reason.starts_with("stale_"){409}else if reason=="row_not_found"{404}else{422},"prompt_queue_refusal",reason)}
+pub(crate) fn refusal(reason:&str)->ProjectsError{ProjectsError::new(if reason.starts_with("stale_"){409}else if reason=="row_not_found"{404}else{422},"prompt_queue_refusal",reason)}
 fn state(row:&Value)->&str{row["delivery"]["state"].as_str().unwrap_or("pending")}
 /// Ș1 (28 nov): the queue document comes from disk. Its arrays, numbers and
 /// names are read through these, never with `unwrap()`: a document the
@@ -63,6 +63,47 @@ fn parse_document(raw:&Value)->ProjectsResult<Value>{ledger::parse("queue",raw).
 /// The new message no longer waits behind it, and its words are not re-sent
 /// without the person asking.
 pub fn held(row:&Value)->bool{row["held"]==true}
+/// Given back by the agent at Stop, and nobody pressed Send on it yet.
+fn withdrawn(row:&Value)->bool{held(row)&&row["idempotencyKey"].as_str().is_some_and(|key|key.starts_with(crate::runtime::WITHDRAWN_KEY_PREFIX))}
+/// F04: a row nobody asked for now: an agent's timer or monitor, or another
+/// agent's message (`peers::turn`). A claim writes its claimant as the row's
+/// actor, so the row's own key says it too.
+pub fn automatic(row:&Value)->bool{
+    use crate::peers::turn::{PEER_ACTOR,WAKE_ACTOR};
+    [PEER_ACTOR,WAKE_ACTOR].iter().any(|actor|row["actor"]==*actor)
+        ||row["idempotencyKey"].as_str().is_some_and(|key|key.starts_with("wake:")||key.starts_with("peer-message:"))
+}
+// Explicit retries are the owner's turn, but still carry the timer's saved selection.
+// Keep that distinction in the row key across claims, which replace the actor.
+const REQUESTED_WAKE: &str = "requested-wake:";
+fn from_wake(row: &Value) -> bool {
+    row["actor"] == crate::peers::turn::WAKE_ACTOR
+        || row["idempotencyKey"].as_str().is_some_and(|key| key.starts_with("wake:") || key.starts_with(REQUESTED_WAKE))
+}
+fn request_unchanged(row: &mut Value, intent: &Value) {
+    let wake = from_wake(row);
+    becomes_owners(row, intent);
+    if wake {
+        // The request receipt still uses the caller's key, independently of this row.
+        row["idempotencyKey"] = json!(format!("{REQUESTED_WAKE}{}", row["rowId"].as_str().unwrap_or_default()));
+    }
+}
+/// A claim must still match the exact snapshot the dispatcher prepared.
+pub(super) fn wake_is_current(row: &Value, scope: &Scope<'_>, owner: &dyn QueueRunOwner) -> bool {
+    if !from_wake(row) {
+        return true;
+    }
+    let saved = &row["payload"];
+    let Some(current) = owner.current_wake_template(scope, saved) else { return false };
+    ["modelId", "modelChoice", "mode", "nativePermission", "reasoningEffort", "executionContext"]
+        .iter().all(|key| current[*key] == saved[*key])
+}
+fn becomes_owners(row:&mut Value,i:&Value){row["actor"]=i["actor"].clone();row["idempotencyKey"]=i["idempotencyKey"].clone();}
+pub(super) fn has_automatic(snapshot:&Value)->bool{["rows","claims"].iter().any(|key|list(&snapshot[*key]).iter().any(automatic))}
+pub(super) fn only_automatic_waits(snapshot:&Value)->bool{let rows=list(&snapshot["rows"]);!rows.is_empty()&&rows.iter().all(automatic)}
+/// The rows that wait for a hold to end, seen as held: no reader starts them,
+/// and the rows behind them go on. A view only, never written to the ledger.
+pub(super) fn hold_automatic(snapshot:&mut Value){for row in snapshot["rows"].as_array_mut().into_iter().flatten().filter(|row|automatic(row)){row["held"]=json!(true);}}
 pub fn empty(workspace:&Value,conversation:&str,now:&str)->Value{json!({"draftTransfer":null,"draftTransferReceipts":[],"materializationOrigin":null,"version":6,"workspaceId":workspace,"conversationId":conversation,"queueGeneration":"pqg_0","sequence":0,"dispatchPaused":false,"rows":[],"appliedRequests":[],"migration":null,"pathMigration":null,"legacyConflict":null,"updatedAt":now})}
 fn normalize(raw:Option<Value>,m:&Value,conversation:&str,now:&str)->ProjectsResult<Value>{
     let mut doc=parse_document(&raw.unwrap_or_else(||empty(&m["id"],conversation,now)))?;
@@ -71,8 +112,11 @@ fn normalize(raw:Option<Value>,m:&Value,conversation:&str,now:&str)->ProjectsRes
     unpause_orphan(&mut doc);Ok(doc)
 }
 fn unpause_orphan(doc: &mut Value) {
+    // A Stop holds what may start by itself; a message it already set aside never does,
+    // and a message written after the Stop must not wait behind it.
+    let stopped = doc["dispatchPauseReason"] == PAUSE_STOPPED;
     let waiting = list(&doc["rows"]).iter().any(|r|
-        state(r) == "pending" || (state(r) == "claimed" && r["delivery"]["startedAt"].is_null()));
+        (state(r) == "pending" && !(stopped && withdrawn(r))) || (state(r) == "claimed" && r["delivery"]["startedAt"].is_null()));
     if !waiting { doc["dispatchPaused"] = json!(false); }
     // Astra's re-check (4 Dec): a queue written by the build of 4 Dec morning
     // (500d7447cb) may carry the sign-in wait in the file itself, which .28
@@ -152,8 +196,13 @@ fn valid_permission(value:&Value)->bool{
         _=>false,
     }
 }
+/// "Automatic" names no model and a whole agent-default choice; every other row names its model.
+fn names_its_model(v:&Value)->bool{
+    if v["modelChoice"]["kind"]=="agent_default"{!super::queue_coalesce::payload_blocked(v)}else{v["modelId"].is_string()}
+}
 pub fn valid_payload_schema(raw:&Value)->bool {
     let Ok(v)=ledger::parse("payload",raw) else{return false};
+    if !names_its_model(&v){return false;}
     if reference_prompt(v["body"].as_str().unwrap_or(""),&v["references"]).is_none() || !valid_permission(&v["nativePermission"]) || (v["queuePayloadVersion"]==2)!=v.get("nativePermission").is_some() || (v["nativePermission"].is_object()&&v["modelChoice"]["harnessId"]!=v["nativePermission"]["contractId"]) || v.get("nativeParameter").is_some()!=v.get("nativeParameterBindingKey").is_some(){return false;}
     let mut ids=std::collections::BTreeSet::new();for a in v["attachments"].as_array().into_iter().flatten(){if let Some(id)=a["id"].as_str(){if !ids.insert(id){return false;}}} ids.len()<=12
 }
@@ -172,7 +221,7 @@ fn payload(raw:&Value,conversation:&str)->ProjectsResult<Value>{
     // `body` is the zod schema's (code points); `displayBody` is `.length` (UTF-16 units), checked below.
     if raw["body"].as_str().is_some_and(|s|codevalanche_ai_connections::zod_len(s)>80_000){return Err(refusal("body_too_long"));}
     let value=ledger::parse("payload",&raw).map_err(|_|refusal("invalid_payload"))?;
-    if reference_prompt(value["body"].as_str().unwrap_or(""),&value["references"]).is_none(){return Err(refusal("invalid_payload"));}
+    if !names_its_model(&value)||reference_prompt(value["body"].as_str().unwrap_or(""),&value["references"]).is_none(){return Err(refusal("invalid_payload"));}
     if (value["queuePayloadVersion"]==2)!=value.get("nativePermission").is_some(){return Err(refusal("invalid_payload"));}
     if !valid_permission(&value["nativePermission"]){return Err(refusal("invalid_payload"));}
     if value["nativePermission"].is_object()&&value["modelChoice"]["harnessId"]!=value["nativePermission"]["contractId"]{return Err(refusal("invalid_payload"));}
@@ -233,22 +282,31 @@ fn change_waiting(doc: &Value, row: &mut Value, intent: &Value, now: &str) -> Pr
 }
 
 /// Pure reducer kept public for differential conservation against Node.
-pub fn reduce(doc:&Value,i:&Value,now:&str,status:Status,evidence:Evidence,ids:&mut dyn FnMut(&str)->String)->ProjectsResult<Value>{
+pub fn reduce(doc:&Value,i:&Value,now:&str,status:Status,evidence:Evidence,ids:&mut dyn FnMut(&str)->String)->ProjectsResult<Value>{reduce_held(doc,i,now,status,evidence,false,ids)}
+/// `automatic_waits`: the conversation holds the turns nobody asked for now (F04).
+fn reduce_held(doc:&Value,i:&Value,now:&str,status:Status,evidence:Evidence,automatic_waits:bool,ids:&mut dyn FnMut(&str)->String)->ProjectsResult<Value>{
     let mut next=doc.clone();let mut rows=list(&doc["rows"]).to_vec();let kind=i["kind"].as_str().unwrap_or("");let idx=rows.iter().position(|r|r["rowId"]==i["rowId"]);
     let pending=|r:&&Value|state(r)=="pending";
     let blocked=|r:&Value|super::queue_coalesce::payload_blocked(&r["payload"]);
+    let waits=|r:&Value|automatic_waits&&automatic(r);
     // A blocked row stays visible (with Remove) but never acquires a delivery.
     if ["claim","start_claim","rebind_claim","reserve_steer"].contains(&kind)&&idx.is_some_and(|at|blocked(&rows[at])){return Err(refusal("invalid_payload"));}
     if matches!(kind, "claim" | "coalesce" | "reserve_steer") && idx.is_some_and(|at| {
-        held(&rows[at]) || (state(&rows[at]) == "pending"
+        held(&rows[at]) || (kind != "reserve_steer" && waits(&rows[at])) || (state(&rows[at]) == "pending"
             && rows[..=at].iter().any(|r| r["editing"] == true && !held(r)))
     }) {
         return Err(refusal("head_not_claimable"));
     }
     let live_claim=|r:&Value|state(r)=="claimed"&&(super::queue_coalesce::truthy(&r["delivery"]["startedAt"])||super::queue_coalesce::truthy(&r["delivery"]["serverRunId"])||!blocked(r));
-    let runnable_head=rows.iter().position(|r|state(r)=="pending"&&!blocked(r)&&!held(r));
+    let runnable_head=rows.iter().position(|r|state(r)=="pending"&&!blocked(r)&&!held(r)&&!waits(r));
     match kind{
-        "pause"=>pause(&mut next,pause_reason_for(i["idempotencyKey"].as_str())),"resume"=>{
+        "pause"=>{
+            let reason=pause_reason_for(i["idempotencyKey"].as_str());
+            pause(&mut next,reason);
+            // A message on its way into the turn the person stops may come back here after the Stop.
+            // It waits then, in sight, for "Send": no other row may be left to keep the queue paused.
+            if reason==PAUSE_STOPPED{for row in rows.iter_mut().filter(|r|state(r)=="steering"&&!held(r)){row["held"]=json!(true);row["revision"]=bump(&row["revision"]);row["updatedAt"]=json!(now);}}
+        },"resume"=>{
             // 1.1.70 review #14: a resume sent for one pause (a held message
             // the live turn could not take after a failed run) never lifts a
             // later one: a Stop pressed meanwhile stays.
@@ -266,10 +324,27 @@ pub fn reduce(doc:&Value,i:&Value,now:&str,status:Status,evidence:Evidence,ids:&
             // An ended session holds nothing either: the new message joins the
             // line, and the line leaves in order once the person signs in again.
             if doc["dispatchPaused"]==true&&doc["dispatchPauseReason"]!=PAUSE_STOPPED{
-                for old in rows.iter_mut().filter(|r|state(r)=="pending"&&!held(r)){old["held"]=json!(true);old["revision"]=bump(&old["revision"]);old["updatedAt"]=json!(now);}
+                for old in rows.iter_mut().filter(|r| state(r) == "pending" && !held(r)) {
+                    old["held"] = json!(true);
+                    // The queue sequence fences the old delivery state. Holding a row
+                    // does not change the edit reservation that identifies its drafts.
+                    if old["editing"] != true {
+                        old["revision"] = bump(&old["revision"]);
+                    }
+                    old["updatedAt"] = json!(now);
+                }
                 next["dispatchPaused"]=json!(false);clear_pause_reason(&mut next);
             }
             if i["priority"]=="front"{let at=rows.iter().position(|r|state(r)=="pending").unwrap_or(rows.len());rows.insert(at,row);}else{rows.push(row);}
+        },
+        // A message the agent gave back unread at Stop (`runtime::steer_withdrawal`).
+        // It was sent before every row that still waits, and only the person starts it.
+        "restore_steer"=>{
+            let p=payload(&i["payload"],payload_scope(doc,&i["payload"]))?;
+            let at=rows.iter().position(|r|state(r)=="pending"&&!withdrawn(r)).unwrap_or(rows.len());
+            let mut row=json!({"rowId":ids("pqr"),"revision":1,"snapshotSha256":payload_hash(&p),"actor":i["actor"],"createdAt":now,"updatedAt":now,"idempotencyKey":i["idempotencyKey"],"delivery":{"state":"pending"},"held":true,"payload":p});
+            if !doc["materializationOrigin"].is_null(){row["materializedConversationId"]=doc["conversationId"].clone();}
+            rows.insert(at,row);
         },
         "begin_edit"|"save_edit"|"cancel_edit"|"edit"|"remove"|"move"|"promote"|"retry"=>{
             let at=idx.ok_or_else(||refusal("row_not_found"))?;
@@ -283,8 +358,7 @@ pub fn reduce(doc:&Value,i:&Value,now:&str,status:Status,evidence:Evidence,ids:&
                 retry["snapshotSha256"] = json!(payload_hash(&retry["payload"]));
                 retry["delivery"] = json!({"state":"pending"});
                 retry["revision"] = json!(1);
-                retry["actor"] = i["actor"].clone();
-                retry["idempotencyKey"] = i["idempotencyKey"].clone();
+                request_unchanged(&mut retry, i);
                 retry["createdAt"] = json!(now);
                 retry["updatedAt"] = json!(now);
                 rows.insert(0, retry);
@@ -296,15 +370,18 @@ pub fn reduce(doc:&Value,i:&Value,now:&str,status:Status,evidence:Evidence,ids:&
             if state(&rows[at])!="pending"{return Err(refusal("claimed_row_immutable"));}
             if matches!(kind,"begin_edit"|"save_edit"|"cancel_edit") {
                 change_waiting(doc, &mut rows[at], i, now)?;
+                if kind == "save_edit" { becomes_owners(&mut rows[at], i); }
             } else if (rows[at]["editing"] == true && kind != "remove")
                 || (kind == "remove" && (rows[at]["editing"] == true || i.get("expectedRowRevision").is_some())
                     && rows[at]["revision"] != i["expectedRowRevision"]) {
                 return Err(refusal("stale_row_revision"));
-            } else if kind=="edit"{if rows[at]["revision"]!=i["expectedRowRevision"]{return Err(refusal("stale_row_revision"));}let p=payload(&i["payload"],payload_scope(doc,&i["payload"]))?;rows[at]["payload"]=p.clone();rows[at]["snapshotSha256"]=json!(payload_hash(&p));rows[at]["revision"]=bump(&rows[at]["revision"]);rows[at]["actor"]=i["actor"].clone();rows[at]["updatedAt"]=json!(now);}
+            } else if kind=="edit"{if rows[at]["revision"]!=i["expectedRowRevision"]{return Err(refusal("stale_row_revision"));}let p=payload(&i["payload"],payload_scope(doc,&i["payload"]))?;rows[at]["payload"]=p.clone();rows[at]["snapshotSha256"]=json!(payload_hash(&p));rows[at]["revision"]=bump(&rows[at]["revision"]);becomes_owners(&mut rows[at],i);rows[at]["updatedAt"]=json!(now);}
             else if kind=="remove"{rows.remove(at);}else{
                 // SOL-24n 0009: Retry / Send next is the person asking for a held row.
                 if (kind=="retry"||kind=="promote")&&held(&rows[at]){if let Some(o)=rows[at].as_object_mut(){o.shift_remove("held");}rows[at]["revision"]=bump(&rows[at]["revision"]);rows[at]["updatedAt"]=json!(now);}
-                let slots:Vec<usize>=rows.iter().enumerate().filter(|(_,r)|state(r)=="pending").map(|(i,_)|i).collect();let mut ordered:Vec<Value>=slots.iter().map(|i|rows[*i].clone()).collect();let from=slots.iter().position(|n|*n==at).unwrap();let target=if kind=="move"{i["targetIndex"].as_u64().unwrap_or(u64::MAX) as usize}else{0};if target>=ordered.len(){return Err(refusal("invalid_move"));}let row=ordered.remove(from);ordered.insert(target,row);for (at,row) in slots.into_iter().zip(ordered){rows[at]=row;}
+                // F04: and for one that waits only because nobody had asked for it now.
+                if (kind=="retry"||kind=="promote")&&waits(&rows[at]){request_unchanged(&mut rows[at],i);rows[at]["revision"]=bump(&rows[at]["revision"]);rows[at]["updatedAt"]=json!(now);}
+                let slots:Vec<usize>=rows.iter().enumerate().filter(|(_,r)|state(r)=="pending").map(|(i,_)|i).collect();let mut ordered:Vec<Value>=slots.iter().map(|i|rows[*i].clone()).collect();let Some(from)=slots.iter().position(|n|*n==at) else{return Err(refusal("invalid_move"));};let target=if kind=="move"{i["targetIndex"].as_u64().unwrap_or(u64::MAX) as usize}else{0};if target>=ordered.len(){return Err(refusal("invalid_move"));}let row=ordered.remove(from);ordered.insert(target,row);for (at,row) in slots.into_iter().zip(ordered){rows[at]=row;}
                 if kind == "retry" || (kind == "promote" && doc["dispatchPauseReason"] == PAUSE_PREVIOUS_FAILED) {
                     next["dispatchPaused"] = json!(false);
                     clear_pause_reason(&mut next);
@@ -314,7 +391,7 @@ pub fn reduce(doc:&Value,i:&Value,now:&str,status:Status,evidence:Evidence,ids:&
         "claim"=>{
             if doc["dispatchPaused"]==true{return Err(refusal("queue_paused"));}
             if rows.iter().any(live_claim)||runnable_head.is_none_or(|at|rows[at]["rowId"]!=i["rowId"]){return Err(refusal("head_not_claimable"));}
-            let row=&mut rows[idx.unwrap()];row["revision"]=bump(&row["revision"]);row["actor"]=i["actor"].clone();row["updatedAt"]=json!(now);row["delivery"]=json!({"state":"claimed","claimId":i["claimId"],"claimantId":i["claimantId"],"claimedAt":now,"leaseExpiresAt":lease_expiry(now),"startedAt":null,"serverRunId":null,"serverRunKind":null});
+            let Some(row)=idx.and_then(|at|rows.get_mut(at)) else{return Err(refusal("head_not_claimable"));};row["revision"]=bump(&row["revision"]);row["actor"]=i["actor"].clone();row["updatedAt"]=json!(now);row["delivery"]=json!({"state":"claimed","claimId":i["claimId"],"claimantId":i["claimantId"],"claimedAt":now,"leaseExpiresAt":lease_expiry(now),"startedAt":null,"serverRunId":null,"serverRunKind":null});
         },
         // B7/P5: the follow-ups right behind the runnable head folded into it,
         // re-derived from this document and refused unless the dispatcher named
@@ -464,7 +541,9 @@ pub fn apply_as(ctx:&ProjectsContext,m:&Value,conversation:&str,raw:&Value,owner
     }
     let relative=path(conversation)?;let now=ctx.timestamp()?;let i=canonical_intent(raw,actor)?;
     let scope=Scope{ctx,manifest:m,conversation_id:conversation};
-    let _admission=if ["claim","coalesce","release_claim","clear"].contains(&i["kind"].as_str().unwrap_or("")){Some(owner.admission_guard(&scope)?)}else{None};
+    let _admission=if ["claim","coalesce","release_claim","clear","retry","promote"].contains(&i["kind"].as_str().unwrap_or("")){Some(owner.admission_guard(&scope)?)}else{None};
+    // Asked before the ledger's lock is taken: the answer is another store's.
+    let automatic_waits=["claim","coalesce","start_claim","retry","promote"].contains(&i["kind"].as_str().unwrap_or(""))&&owner.holds_automatic(&scope);
     let outcome=update(ctx,m,conversation,&relative,"workspace.edit",|raw|{
         let mut doc=normalize(raw,m,conversation,&now)?;
         if conversation=="draft-new"{if !doc["draftTransfer"].is_null(){return Err(ProjectsError::new(409,"draft_queue_route","").with_details(json!({"target":null})));}if let Some(target)=committed_target(ctx,m,&doc,i["expectedGeneration"].as_str().unwrap_or(""))?{return Err(ProjectsError::new(409,"draft_queue_route","").with_details(json!({"target":target})));}}
@@ -483,6 +562,11 @@ pub fn apply_as(ctx:&ProjectsContext,m:&Value,conversation:&str,raw:&Value,owner
         // A fold exists only to be claimed next: it needs the claim's proof
         // that no direct run occupies the conversation.
         if kind=="claim"||kind=="coalesce"||kind=="clear"&&list(&doc["rows"]).iter().any(|r|state(r)=="claimed"&&["startedAt","serverRunId","serverRunKind"].iter().all(|k|r["delivery"][*k].is_null())){if owner.occupied(&scope)?{return Err(refusal("conversation_run_active"));}}
+        // Check the saved selection before changing ownership and again at claim.
+        if matches!(kind, "claim" | "retry" | "promote") && row.is_some_and(|r| !wake_is_current(r, &scope, owner)) {
+            return Err(refusal("head_not_claimable"));
+        }
+        if kind=="start_claim"&&automatic_waits&&row.is_some_and(|r|automatic(r)&&r["delivery"]["serverRunId"].is_null()){return Err(refusal("queue_paused"));}
         if kind=="start_claim"{
             let r=row.ok_or_else(||refusal("claim_not_owned"))?;if !owned(r,&i){return Err(refusal("claim_not_owned"));}let already_bound=!r["delivery"]["startedAt"].is_null()&&r["delivery"]["serverRunId"]==i["serverRunId"]&&r["delivery"]["serverRunKind"]==i["serverRunKind"];if !already_bound&&(i["serverRunKind"]=="agent_loop"||!owner.verify_start_binding(&scope,r,i["serverRunId"].as_str().unwrap_or(""),i["serverRunKind"].as_str().unwrap_or(""))?){return Err(refusal("run_binding_mismatch"));}
         }
@@ -492,7 +576,7 @@ pub fn apply_as(ctx:&ProjectsContext,m:&Value,conversation:&str,raw:&Value,owner
         let status=if ["complete_claim","release_claim","cancel_conversation"].contains(&kind){match(run_id,run_kind){(Some(id),Some(kind))=>owner.run_status(&scope,id,kind)?,_=>Status::Unknown}}else{Status::Unknown};
         let evidence=if kind=="release_claim"&&status==Status::Unknown{match row{Some(r) if owned(r,&i)&&r["delivery"]["serverRunId"]==i["serverRunId"]&&r["delivery"]["leaseExpiresAt"].as_str().and_then(|s|chrono::DateTime::parse_from_rfc3339(s).ok()).is_none_or(|t|t<=chrono::DateTime::parse_from_rfc3339(&now).unwrap())=>owner.recovery_evidence(&scope,r)?,_=>Evidence::Unknown}}else{Evidence::Unknown};
         let disposition=if kind=="release_claim"&&status==Status::Unknown&&evidence==Evidence::NoLiveRun{row.map(|r|json!({"kind":"claim_settled_unknown","serverRunId":r["delivery"]["serverRunId"],"rowId":r["rowId"],"claimId":r["delivery"]["claimId"],"settledAt":now,"evidence":"no_live_run"}))}else if kind=="cancel_conversation"&&[Status::CancelRequested,Status::Cancelled].contains(&status){Some(json!({"kind":"conversation_cancelled","serverRunId":i["serverRunId"],"removedRowIds":list(&doc["rows"]).iter().map(|r|r["rowId"].clone()).collect::<Vec<_>>()}))}else{None};
-        let mut next=reduce(&doc,&i,&now,status,evidence,&mut|prefix|format!("{prefix}_{}",ledger::uuid()))?;unpause_orphan(&mut next);next["sequence"]=bump(&doc["sequence"]);next["updatedAt"]=json!(now);
+        let mut next=reduce_held(&doc,&i,&now,status,evidence,automatic_waits,&mut|prefix|format!("{prefix}_{}",ledger::uuid()))?;unpause_orphan(&mut next);next["sequence"]=bump(&doc["sequence"]);next["updatedAt"]=json!(now);
         let outcome_hash=hash(&json!([next["queueGeneration"],next["sequence"],list(&next["rows"]).iter().map(|r|r["rowId"].clone()).collect::<Vec<_>>() ]));
         let mut receipt=json!({"idempotencyKey":i["idempotencyKey"],"requestSha256":request_hash,"intentKind":kind,"sequence":next["sequence"],"outcomeSha256":outcome_hash,"appliedAt":now});if let Some(row)=i.get("rowId"){receipt["rowId"]=row.clone();}if let Some(d)=&disposition{receipt["disposition"]=d.clone();}
         let mut applied:Vec<Value>=list(&doc["appliedRequests"]).iter().filter(|a|a["idempotencyKey"]!=i["idempotencyKey"]).cloned().collect();applied.push(receipt);if applied.len()>64{applied.drain(..applied.len()-64);}next["appliedRequests"]=json!(applied);
@@ -500,6 +584,10 @@ pub fn apply_as(ctx:&ProjectsContext,m:&Value,conversation:&str,raw:&Value,owner
     });
     let outcome=match outcome{Ok(outcome)=>outcome,Err(error) if error.code=="draft_queue_route"=>{drop(_admission);if let Some(target)=error.details.as_ref().and_then(|d|d["target"].as_str()){return apply_as(ctx,m,target,raw,owner,actor);}finish_transfer(ctx,m)?;return apply_as(ctx,m,conversation,raw,owner,actor);},Err(error)=>return Err(error)};
     if ["complete_claim","release_claim","retry","resume","promote","enqueue","save_edit","cancel_edit","remove"].contains(&raw["kind"].as_str().unwrap_or("")) && outcome["snapshot"]["claims"].as_array().is_some_and(|v|v.is_empty()) && outcome["snapshot"]["rows"].as_array().is_some_and(|v|!v.is_empty()) && outcome["snapshot"]["dispatchPaused"]==false {owner.wake(&scope);}
+    // A wait that ended before this Stop answers for nothing after it.
+    if raw["kind"]=="pause"{owner.take_ended_hold(&scope);}
+    // A Stop with only automatic rows left in line: its hold is remembered, so its end lets them go.
+    if outcome["snapshot"]["dispatchPaused"]==true&&only_automatic_waits(&outcome["snapshot"]){owner.holds_automatic(&scope);}
     Ok(outcome)
 }
 fn assert_origin(ctx:&ProjectsContext,m:&Value,doc:&Value)->ProjectsResult<()> {
@@ -591,7 +679,7 @@ pub fn materialize_draft(ctx:&ProjectsContext,m:&Value,generation:&str,sequence:
         if !source["draftTransfer"].is_null(){if source["draftTransfer"]["generation"]!=generation{return Err(ProjectsError::new(500,"","workspace_prompt_queue_materialization_lineage_mismatch"));}return Ok((source.clone(),source));}
         if source["queueGeneration"]!=generation||source["sequence"]!=sequence{return Err(ProjectsError::new(409,"","workspace_prompt_queue_materialization_stale"));}
         let rows=list(&source["rows"]);if rows.is_empty()||rows.iter().any(|r|state(r)!="pending"){return Err(ProjectsError::new(500,"","workspace_prompt_queue_materialization_requires_pending_rows"));}
-        let first=&rows[0]["payload"];let request=super::ports::DraftConversationRequest{idempotency_key:format!("prompt-queue-draft:{generation}"),title:match first["displayBody"].as_str(){Some(v)=>v,None=>name(&first["body"])?}.into(),model_id:name(&first["modelId"])?.into(),reasoning_effort:first["reasoningEffort"].as_str().map(str::to_owned),permission_value:first["nativePermission"]["value"].as_str().map(str::to_owned)};
+        let first=&rows[0]["payload"];let request=super::ports::DraftConversationRequest{idempotency_key:format!("prompt-queue-draft:{generation}"),title:match first["displayBody"].as_str(){Some(v)=>v,None=>name(&first["body"])?}.into(),model_id:first["modelId"].as_str().map(str::to_owned),reasoning_effort:first["reasoningEffort"].as_str().map(str::to_owned),permission_value:first["nativePermission"]["value"].as_str().map(str::to_owned)};
         let target=owner.create(ctx,m,&request)?;source["draftTransfer"]=json!({"generation":generation,"sequence":sequence,"targetConversationId":target});Ok((source.clone(),source))
     })?;
     if let Some(replay)=replay{return Ok(replay);}
@@ -603,7 +691,7 @@ pub fn materialize_draft(ctx:&ProjectsContext,m:&Value,generation:&str,sequence:
 pub fn verify_run_request_against_payload(row:&Value, request:&Value)->bool {
     let Some(body)=row["body"].as_str() else{return false};
     let expected=match reference_prompt(body,&row["references"]){Some(v)=>v,None=>return false};
-    let display=row["displayBody"].as_str().map(str::trim).filter(|s|!s.is_empty()).unwrap_or(body);
+    let display=row["displayBody"].as_str().map(crate::projection::js_trim).filter(|s|!s.is_empty()).unwrap_or(body);
     let ids:Vec<Value>=row["attachments"].as_array().into_iter().flatten().filter_map(|a|a["id"].as_str().filter(|s|!s.is_empty()).map(|s|json!(s))).collect();
     let same=|key:&str|request.get(key)==row.get(key);
     let same_nullable=|key:&str|request.get(key).unwrap_or(&Value::Null)==row.get(key).unwrap_or(&Value::Null);
@@ -630,7 +718,7 @@ pub(crate) fn reference_prompt(body:&str,refs:&Value)->Option<String>{
             _=>return None,
         }
     }
-    let context=lines.join("\n");let trimmed=body.trim();Some(if trimmed.is_empty(){context}else{format!("{trimmed}\n\n{context}")})
+    let context=lines.join("\n");let trimmed=crate::projection::js_trim(body);Some(if trimmed.is_empty(){context}else{format!("{trimmed}\n\n{context}")})
 }
 
 /// Ș1 (28 nov): a queue document that is not what the code expects (an array

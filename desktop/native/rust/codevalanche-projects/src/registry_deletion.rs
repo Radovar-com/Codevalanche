@@ -1,5 +1,6 @@
 //! Code-preserving project deletion with link-free staging and durable internal deletion intent.
 use super::*;
+use crate::files::owners::CopyClaim;
 use sha2::{Digest, Sha256};
 fn hash(s: impl AsRef<[u8]>) -> String {
     format!("{:x}", Sha256::digest(s.as_ref()))
@@ -391,6 +392,15 @@ pub fn refuse_while_deleted(ctx: &ProjectsContext, id: &str) -> ProjectsResult<(
     }
     Ok(())
 }
+/// A copy of this project being made ends first (N13). Waited for before the registry lock, so the
+/// other projects do not wait too.
+pub(super) fn wait_for_copies(id: Option<&str>) {
+    drop(id.map(|id| CopyClaim::take([CopyClaim::project(id)])));
+}
+pub(super) fn lock_after_copies(id: &str) -> ProjectsResult<std::sync::MutexGuard<'static, ()>> {
+    wait_for_copies(Some(id));
+    super::REGISTRY_LOCK.lock().map_err(|_| super::lock_unavailable())
+}
 fn delete_with_requirement(ctx: &ProjectsContext, id: &str, automation: &dyn ProjectAutomationService, lifecycle: &dyn ProjectLifecycleService, removed_only: bool, registry: std::sync::MutexGuard<'static, ()>) -> ProjectsResult<Value> {
     refuse_while_deleted(ctx, id)?;
     // 28 Nov 2026: one deletion held the app 54 s; each step's time goes to the slow-answer line.
@@ -411,10 +421,11 @@ fn delete_with_requirement(ctx: &ProjectsContext, id: &str, automation: &dyn Pro
         }
     }
     laps.lap("settle_runs");
-    // Lock order is registry -> shared Files mutation owner -> compatible workspace lease.
+    // Lock order is registry -> the claim of copies being made -> shared Files mutation owner -> compatible workspace lease.
     // All metadata below is raw: calling durability/ctx.manifest while holding Files would recurse.
     // Only this project's share of the owner (DRUM-ZI-28n): other projects and
     // the notifications read on while this one is deleted.
+    let _copies = CopyClaim::take([CopyClaim::project(id)]);
     let _files_guard = crate::files::project_mutation_lock(id);
     let key = (ctx.tenant_id.clone(), id.to_owned());
     deleting().insert(key.clone());

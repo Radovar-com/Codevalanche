@@ -259,7 +259,7 @@
       "criticalScenarios": [
         {
           "scenarioId": "CF05-materialize",
-          "test": "tests/codevalanche-studio-follow-up-while-materializing.test.mts",
+          "test": "tests/chat/codevalanche-studio-follow-up-while-materializing.test.mts",
           "level": "seam",
           "scope": "Real queue/admission; ports controlled."
         }
@@ -380,13 +380,15 @@
     {
       "id": "CF08",
       "name": "Browser and navigation",
-      "owner": "lib/desktop/codevalancheDesktopBrowserSessions.ts",
-      "contractVersion": 1,
+      "owner": "desktop/src-tauri/src/window/user_browser_windows.rs",
+      "contractVersion": 2,
       "reviewRequired": true,
-      "changeReason": "Initial mandate contract",
+      "changeReason": "The owner file was retired; the native window owner now holds the tab, its profile, the page address and the snapshot generation. Scenarios, levels and invariants unchanged.",
       "sourcePaths": [
         "lib/desktop/codevalancheDesktopBrowserConsent.ts",
-        "desktop/src-tauri/src/window/user_browser_agent.js"
+        "desktop/src-tauri/src/window/user_browser_agent.js",
+        "desktop/src-tauri/src/window/user_browser_windows.rs",
+        "desktop/native/rust/browser-runtime/src/lib.rs"
       ],
       "states": [
         "created",
@@ -623,14 +625,15 @@
     {
       "id": "CF13",
       "name": "Automations",
-      "owner": "lib/desktop/codevalancheDesktopAutomationSchedulerEngine.ts",
-      "contractVersion": 2,
+      "owner": "desktop/domains/automations/src/runtime.rs",
+      "contractVersion": 3,
       "reviewRequired": true,
-      "changeReason": "Retarget CF13-slot from the uncalled TS planner to source-built Rust calendar/Authority and the public native JSON door; preserve live TS cooldown/next-run and delivery scenario.",
+      "changeReason": "The owner file was retired; the native automation runtime now ticks, claims through the Authority, starts the run and settles it. Scenarios, levels and invariants unchanged. Version 2 retargeted CF13-slot from the uncalled TS planner to the source-built Rust calendar/Authority and the public native JSON door.",
       "sourcePaths": [
         "lib/desktop/codevalancheDesktopAutomationStore.ts",
         "desktop/native/rust/codevalanche-automation-delivery/src/authority.rs",
-        "desktop/native/rust/codevalanche-automation-delivery/src/schedule.rs"
+        "desktop/native/rust/codevalanche-automation-delivery/src/schedule.rs",
+        "desktop/domains/automations/src/runtime.rs"
       ],
       "states": [
         "scheduled",
@@ -922,7 +925,7 @@
         },
         {
           "scenarioId": "CF18-power",
-          "test": "tests/codevalanche-desktop-power-sources.test.mts",
+          "test": "tests/adapters/codevalanche-desktop-power-sources.test.mts",
           "level": "seam",
           "scope": "Real ownership/cleanup rules."
         }

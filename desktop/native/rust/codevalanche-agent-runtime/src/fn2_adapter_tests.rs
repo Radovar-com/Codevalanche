@@ -462,3 +462,107 @@ fn metadata_requires_a_matching_account_on_the_selected_driver_and_connection() 
 
 #[path = "fn2_acquire_models_tests.rs"]
 mod acquisition_tests;
+
+/// Audit of 22 Dec 2026: "Automatic" leaves by its own door, so it was handed
+/// the app's whole environment while an exact model was not. The agent process
+/// of either choice sees the person's terminal and nothing the app holds.
+#[test]
+fn an_automatic_run_is_handed_nothing_the_app_holds() {
+    use codevalanche_ai_connections::{configured::{fsx, identity}, native_custody::private_acl::secure_private_path};
+    struct Network;
+    impl fn2::HttpTransport for Network { fn execute(&self, _: fn2::HttpRequest) -> Result<fn2::HttpResponse, fn2::TransportError> { Err(fn2::TransportError::Upstream) } }
+    struct Custody;
+    impl fn2::SecretCustody for Custody {
+        fn available(&self) -> bool { false }
+        fn encrypt(&self, _: &str) -> Result<Vec<u8>, String> { Err("unavailable".into()) }
+        fn decrypt(&self, _: &[u8]) -> Result<String, String> { Err("unavailable".into()) }
+    }
+    struct Held;
+    impl InvocationLease for Held { fn assert_current(&self) -> AgentResult<()> { Ok(()) } }
+    struct Authority;
+    impl ModelInvocationAuthority for Authority {
+        fn reserve(&self, _: &AgentContext, _: &AcquireModel, _: &ModelFacts) -> AgentResult<InvocationAdmission> { Ok(InvocationAdmission::Ready(Box::new(Held))) }
+    }
+    impl ThirdPartyMaterialPort for Authority {
+        fn acquire(&self, _: &fn2::Context, _: &AcquireModel, _: &ModelFacts) -> AgentResult<Box<dyn QualifiedProgram>> { panic!("a native program") }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let (profile, home, work) = (dir.path().join("profile"), dir.path().join("claude-home"), dir.path().join("work"));
+    for path in [&profile, &home] { fsx::ensure_private_directory(path).unwrap(); }
+    std::fs::create_dir(&work).unwrap();
+    for (name, text) in [(".claude.json", r#"{"oauthAccount":{"emailAddress":"primary@example.test"}}"#), (".credentials.json", r#"{"synthetic":true}"#)] {
+        std::fs::write(home.join(name), text).unwrap();
+        secure_private_path(&home.join(name), false).unwrap();
+    }
+    let cli = dir.path().join("claude.exe");
+    std::fs::write(&cli, b"synthetic").unwrap();
+    #[cfg(unix)]
+    std::fs::set_permissions(&cli, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    let show = |path: &std::path::Path| path.to_str().unwrap().to_owned();
+    let connection = identity::ensure_slot(&identity::Env::new(Some(&show(&profile))), "claude-primary").unwrap();
+    let delta = json!({"v": 1, "original": {"NODE_ENV": "development"}, "added": ["PORT", "HOSTNAME", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"]}).to_string();
+    let env = [
+        ("HOME", show(dir.path())), ("USERPROFILE", show(dir.path())), ("CODEX_HOME", show(dir.path())), ("CLAUDE_CONFIG_DIR", show(&home)),
+        ("CODEVALANCHE_CLAUDE_CLI_PATH", show(&cli)), ("CODEVALANCHE_DESKTOP_USER_DATA_DIR", show(&profile)),
+        ("CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA", delta), ("CODEVALANCHE_DESKTOP_LAUNCH_TOKEN", "app-token".into()),
+        ("NODE_ENV", "production".into()), ("PORT", "56963".into()), ("HOSTNAME", "127.0.0.1".into()),
+        ("ANTHROPIC_API_KEY", "app-anthropic".into()), ("OPENAI_API_KEY", "app-openai".into()),
+        ("PERSONS_OWN", "kept".into()),
+    ].into_iter().map(|(name, value)| (name.to_owned(), value)).chain(std::env::var("SystemRoot").map(|root| ("SystemRoot".to_owned(), root))).collect();
+    let context = fn2::Context::new(profile.clone(), env, 1_800_000_000_000, Arc::new(Network), Arc::new(Custody)).unwrap();
+    let port = Fn2AiPort::new(Arc::new(AiConnections::new(&context)), context, Arc::new(Authority), Arc::new(Authority)).unwrap();
+    let ctx = AgentContext { projects: codevalanche_projects::ProjectsContext { storage_root: dir.path().join("workspaces"), profile_dir: profile, home_dir: dir.path().into(), tenant_id: "t".into(), owner_id: "o".into(), now: "2026-12-22T18:00:00Z".into(), authorization: None }, request_id: "r".into(), now: "2026-12-22T18:00:00Z".into() };
+    let choice = json!({"kind": "agent_default", "connectionId": connection, "driverId": "anthropic-cli", "harnessId": "claude-code"});
+    let request = AcquireModel {
+        choice: ModelChoice { connection_id: connection, driver_id: "anthropic-cli".into(), model_id: String::new(), harness_id: "claude-code".into() },
+        native_default: Some(NativeDefault { choice: choice.clone(), owned: choice, harness_turn: false, workspace_root: Some(show(&work)) }),
+        effort: None, native_permission: None, workspace: work, workspace_id: "w".into(), conversation_id: "c".into(), provider_request: json!({}), stop: Default::default(), notice: None,
+    };
+    let run = match port.acquire(&ctx, &request) { Ok(ModelAdmission::Ready(run)) => run, Ok(_) => panic!("paused"), Err(error) => panic!("{}", error.code) };
+    let env = run.launch_material(&[]).unwrap().environment;
+    for name in ["CODEVALANCHE_DESKTOP_LAUNCH_TOKEN", "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA", "PORT", "HOSTNAME", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"] {
+        assert!(!env.contains_key(name), "Automatic was handed {name}");
+    }
+    let has = |name: &str| env.get(name).map(String::as_str);
+    assert_eq!((has("NODE_ENV"), has("PERSONS_OWN")), (Some("development"), Some("kept")));
+    assert_eq!(has("CLAUDE_CONFIG_DIR"), home.to_str(), "still the account it was admitted under");
+
+    // Settings kept through a link: the start names that file, not a general failure.
+    let (kept, project) = (dir.path().join("kept-elsewhere.json"), request.workspace.join(".claude"));
+    std::fs::write(&kept, b"{}").unwrap();
+    std::fs::create_dir(&project).unwrap();
+    std::fs::hard_link(&kept, project.join("settings.json")).unwrap();
+    assert_eq!(port.acquire(&ctx, &request).err().unwrap().code, "native_default_claude_settings_linked");
+}
+
+/// V16: the Codex that lists permissions, and the Claude that lists its
+/// commands, are the person's CLIs too: they hold none of the app's keys.
+#[test]
+fn a_metadata_process_is_never_handed_what_the_app_holds_for_itself() {
+    use codevalanche_ai_connections::native_custody::secrets_store::PROVIDER_ENV_VARS;
+    struct Offline;
+    impl fn2::HttpTransport for Offline {
+        fn execute(&self, _: fn2::HttpRequest) -> Result<fn2::HttpResponse, fn2::TransportError> {
+            Err(fn2::TransportError::Upstream)
+        }
+    }
+    impl fn2::SecretCustody for Offline {
+        fn available(&self) -> bool { false }
+        fn encrypt(&self, _: &str) -> Result<Vec<u8>, String> { Err("unavailable".into()) }
+        fn decrypt(&self, _: &[u8]) -> Result<String, String> { Err("unavailable".into()) }
+    }
+    let app: Vec<&str> = PROVIDER_ENV_VARS.iter().map(|(_, name)| *name).collect();
+    let own = ["CODEVALANCHE_SESSION_SECRET", "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN", "CODEVALANCHE_NEW_SECRET_NOBODY_LISTED"];
+    let mut env: std::collections::BTreeMap<String, String> = app.iter().chain(&own).map(|name| ((*name).to_owned(), "synthetic".to_owned())).collect();
+    env.insert("CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA".into(), json!({"v": 1, "added": app, "original": {}}).to_string());
+    env.insert("CODEX_HOME".into(), "/homes/codex".into());
+    env.insert("MY_OWN_VARIABLE".into(), "mine".into());
+    let context = fn2::Context::new(std::env::temp_dir(), env, 0, std::sync::Arc::new(Offline), std::sync::Arc::new(Offline)).unwrap();
+    for provider in [Provider::Codex, Provider::Claude] {
+        let given = metadata_child_environment(provider, &mut context.clone());
+        let leaked: Vec<&String> = given.keys().filter(|name| app.contains(&name.as_str()) || name.starts_with("CODEVALANCHE_")).collect();
+        assert!(leaked.is_empty(), "{} was handed {leaked:?}", if provider == Provider::Codex { "Codex" } else { "Claude" });
+        assert_eq!(given.get("MY_OWN_VARIABLE").map(String::as_str), Some("mine"));
+        assert_eq!(given.get("CODEX_HOME").map(String::as_str), Some("/homes/codex"), "it still reads the same home");
+    }
+}

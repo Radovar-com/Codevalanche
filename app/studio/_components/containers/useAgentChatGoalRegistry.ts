@@ -24,12 +24,15 @@ const CONTROL_CONFLICTS = new Set(["goal_control_conflict", "goal_control_intent
 
 export function useAgentChatGoalRegistry(input: UseAgentChatGoalRegistryInput) {
   const key = JSON.stringify([input.authorityIdentity, input.workspaceId, input.conversationId])
-  const owner = useRef({ key, generation: 0, mounted: true })
+  const authority = JSON.stringify([input.authorityIdentity, input.workspaceId])
+  const owner = useRef({ key, authority, generation: 0, mounted: true })
   const goalControlStateRef = useRef<AgentChatGoalControlState>({ pendingOperationId: null, retryIntent: null })
   if (owner.current.key !== key) {
-    owner.current = { key, generation: owner.current.generation + 1, mounted: true }
+    if (owner.current.authority !== authority) goalControlStateRef.current.writes?.clear()
+    owner.current = { key, authority, generation: owner.current.generation + 1, mounted: true }
     goalControlStateRef.current.pendingOperationId = null
     goalControlStateRef.current.retryIntent = null
+    goalControlStateRef.current.draft = undefined
   }
   // A callback belongs to the visit that rendered it. Reading the live owner
   // here would let an old A callback borrow the generation of a later A visit.
@@ -37,6 +40,7 @@ export function useAgentChatGoalRegistry(input: UseAgentChatGoalRegistryInput) {
   const captureGoalScope = (): AgentChatGoalScope => ({
     workspaceId: input.workspaceId, conversationId: input.conversationId, visitGeneration: visitOwner.generation,
   })
+  goalControlStateRef.current.currentVisit = captureGoalScope()
   const isGoalScopeCurrent = (scope: AgentChatGoalScope) => owner.current.mounted
     && owner.current.key === JSON.stringify([input.authorityIdentity, scope.workspaceId, scope.conversationId])
     && owner.current.generation === scope.visitGeneration
@@ -107,7 +111,7 @@ export function useAgentChatGoalRegistry(input: UseAgentChatGoalRegistryInput) {
     }
     if (!isGoalScopeCurrent(scope)) return result
     if (result.ok) apply(scope, result)
-    else if (CONTROL_CONFLICTS.has(result.error || "")) {
+    else if (CONTROL_CONFLICTS.has(result.error || "") || action.action === "complete_goal" && result.conflict) {
       // Conflict replies carry no snapshot. Refresh the same operation/visit,
       // never whichever conversation happens to be selected when this settles.
       await refreshConversationGoals({ scope })
@@ -132,8 +136,10 @@ export function useAgentChatGoalRegistry(input: UseAgentChatGoalRegistryInput) {
       // visit while the aborted initial fetch remains fenced by its signal.
       visitOwner.mounted = false
       if (owner.current === visitOwner) {
+        goalControlStateRef.current.writes?.clear()
         goalControlStateRef.current.pendingOperationId = null
         goalControlStateRef.current.retryIntent = null
+        goalControlStateRef.current.draft = undefined
       }
     }
   }, [key])

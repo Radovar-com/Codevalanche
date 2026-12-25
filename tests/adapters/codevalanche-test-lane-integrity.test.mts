@@ -198,6 +198,11 @@ const NEW_OFFICIAL_LANES = {
       "tests/chat/codevalanche-conversation-delete-selection.test.mts",
       "tests/settings/codevalanche-desktop-settings-read-cancellation.test.mts",
       // Reviewer N1 (2026-09-13): Stop aborts before the queue pause; a pause failure is reported, not a 500.
+      "tests/updates/codevalanche-codex-engine-update-retry.test.mts",
+      "tests/adapters/codevalanche-desktop-power-sources.test.mts",
+      "tests/voice/codevalanche-voice-host-speaker.test.mts",
+      "tests/settings/codevalanche-desktop-menu-keyboard-mounted.test.mts",
+      "tests/localization/codevalanche-settings-live-locale-mounted.test.mts",
     ],
   },
   "test:diagnostics": {
@@ -217,6 +222,7 @@ const NEW_OFFICIAL_LANES = {
       "tests/chat/codevalanche-onboarding-composer-permission-wiring.test.mts",
       "tests/agents/codevalanche-onboarding-navigation-recovery.test.mts",
       "tests/settings/codevalanche-onboarding-permissions.test.mts",
+      "tests/localization/codevalanche-onboarding-locale-accessibility-mounted.test.mts",
     ],
   },
   "test:recovery": {

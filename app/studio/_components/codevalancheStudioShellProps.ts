@@ -1,4 +1,5 @@
-import type { CodevalancheStudioWorkspaceDurabilityStatus } from "./codevalancheStudioWorkspaceDurability"
+import type { CodevalancheStudioMessage } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import type { buildCodevalancheStudioWorkspaceDurabilityStatus } from "./codevalancheStudioWorkspaceDurability"
 import type { CodevalancheWorkspaceIntakeReport } from "@/lib/codevalanche/workspace/workspaceIntake.ts"
 import type {
   CodevalancheWorkspaceActivityLedgerReport,
@@ -52,6 +53,8 @@ export type CodevalancheStudioShellProps = {
      */
     selectedPathRequested: boolean
     selectedFileContent: string | null
+    /** The conversation whose agent copy these files are from; null or absent for the project folder. */
+    agentCopy?: string | null
     selectedFileUnsupported: { kind: "binary" | "not_utf8" | "too_large"; sizeBytes: number } | null
     /** Null until the panels resource (see `panelsRequestUrl`) answers. */
     previewSession: CodevalancheWorkspacePreviewSession | null
@@ -61,7 +64,7 @@ export type CodevalancheStudioShellProps = {
     latestWorkspaceSnapshotId: string | null
     /** The run the workspace-scoped latest review belongs to, when resolvable. */
     latestReviewRunId: string | null
-    workspaceDurability: CodevalancheStudioWorkspaceDurabilityStatus | null
+    workspaceDurability: CodevalancheStudioWorkspacePanels["workspaceDurability"]
     intakeReport: CodevalancheWorkspaceIntakeReport | null
     /** Live or archived: a project that ever opened a conversation no longer shows its brief. */
     projectHasConversations?: boolean
@@ -94,12 +97,14 @@ export type CodevalancheStudioShellProps = {
    * keeps the sidebar and tabs usable instead of freezing the whole window.
    */
   routePending?: boolean
+  /** Said once, in the message line of the page the window came to by itself; the next action clears it. */
+  arrivalNotice?: CodevalancheStudioMessage | null
 }
 
 export type CodevalancheStudioWorkspacePanels = {
   previewSession: CodevalancheWorkspacePreviewSession | null
   latestWorkspaceSnapshotId: string | null
-  workspaceDurability: CodevalancheStudioWorkspaceDurabilityStatus | null
+  workspaceDurability: ReturnType<typeof buildCodevalancheStudioWorkspaceDurabilityStatus> | null
   activityLedgerReport: CodevalancheWorkspaceActivityLedgerReport | null
 }
 
@@ -110,6 +115,7 @@ export type CodevalancheStudioWorkspaceFiles = {
   treeTruncated?: boolean
   selectedPath: string | null
   selectedFileContent: string | null
+  agentCopy?: string | null
   selectedFileUnsupported: { kind: "binary" | "not_utf8" | "too_large"; sizeBytes: number } | null
   intakeReport: CodevalancheWorkspaceIntakeReport
 }

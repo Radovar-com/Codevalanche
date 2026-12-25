@@ -178,3 +178,14 @@ fn switch_rejects_steer_receipts_from_another_tenant_or_user() {
         assert_eq!(error.code, "steer_handoff_native_binding_mismatch");
     }
 }
+
+/// Given back unread at Stop: the agent never saw it, and it is sent again only by the person.
+#[test]
+fn a_message_given_back_at_stop_is_not_part_of_the_history() {
+    let (kept, returned) = (receipt("i1", "go left", "claude"), receipt("i2", "go right", "claude"));
+    let pages = Pages(vec![(vec![kept, returned], None)]);
+    let evidence = codevalanche_claude_adapter::steer_withdrawn_envelope("r1", "i2", "2026-10-29T10:00:02.000Z").to_string();
+    let another_run = codevalanche_claude_adapter::steer_withdrawn_envelope("r0", "i1", "2026-10-29T10:00:02.000Z").to_string();
+    let messages = steer_messages(&pages, &owner(), &[("r1".into(), meta(vec![evidence, another_run]))]).unwrap();
+    assert_eq!(messages.iter().map(|m| m["body"].as_str().unwrap()).collect::<Vec<_>>(), ["go left"]);
+}

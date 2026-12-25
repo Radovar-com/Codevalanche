@@ -35,7 +35,7 @@
     },
     {
       "id": "projects.fs.checked_path.read",
-      "locuri": ["desktop/native/rust/codevalanche-projects/src/fs.rs#checked_path"],
+      "locuri": ["desktop/native/rust/codevalanche-projects-core/src/fs.rs#checked_path"],
       "radacina": "rădăcina proiectului",
       "operatii": ["citire (Files, Compare, notificări, conformitate)"],
       "politica": "Rădăcina fizică verificată, „..” și peste 240 de unități UTF-16 refuzate, apoi contained-fs ReadOnly.",
@@ -43,7 +43,7 @@
     },
     {
       "id": "projects.fs.checked_path.write",
-      "locuri": ["desktop/native/rust/codevalanche-projects/src/fs.rs#checked_path"],
+      "locuri": ["desktop/native/rust/codevalanche-projects-core/src/fs.rs#checked_path"],
       "radacina": "rădăcina proiectului",
       "operatii": ["scriere", "mutare", "lease", "stare .creator"],
       "politica": "Ca la citire, cu contained-fs ReadWrite.",
@@ -51,7 +51,7 @@
     },
     {
       "id": "projects.git.checked_discard_path",
-      "locuri": ["desktop/native/rust/codevalanche-projects/src/git.rs#checked_discard_path"],
+      "locuri": ["desktop/native/rust/codevalanche-projects/src/git/safety.rs#checked_discard_path"],
       "radacina": "rădăcina depozitului",
       "operatii": ["ștergerea unui fișier neurmărit la Discard", "hash pentru identitatea revizuită"],
       "politica": "Cale relativă fără ., .., literă de unitate sau opțiune Git; fiecare părinte existent e verificat: legătură sau ieșire din rădăcina fizică = refuz. Ultima componentă nu e urmată: ștergerea scoate intrarea însăși, hash-ul compară semnătura deschiderii fără urmare.",

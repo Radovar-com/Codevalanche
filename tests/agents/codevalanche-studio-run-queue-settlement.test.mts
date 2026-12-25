@@ -162,6 +162,7 @@ type RestoreResult = { ok: boolean; quotaCheckpoint?: unknown; projection: { run
 
 type HarnessOptions = {
   onTurnSettled?: (key: string, id: string, success: boolean) => void
+  onUnwatchedRunEnded?: (runId: string) => void
   /** The conversation on screen; the run's own by default. */
   activeConversationKey?: string
   /** Whether this window's run registry has a live run for the conversation. */
@@ -206,6 +207,7 @@ function createHarness(options: HarnessOptions = {}) {
   const ports: AgentChatQueueSettlementPorts = {
     ...state.ports,
     onTurnSettled: options.onTurnSettled,
+    onUnwatchedRunEnded: options.onUnwatchedRunEnded,
     input: {
       selectedWorkspace: { rootDir: options.rootDir ?? WORKSPACE_ROOT },
       setError: (message: unknown) => { log.push(["setError", message]) },
@@ -679,6 +681,20 @@ test("restoreClaimedQueueRun: a taken-over run is stored as the conversation's r
   assert.equal(after.claim?.claimId, CLAIM.claimId)
   assert.equal(after.observedRunId, QUEUED_RUN)
   assert.equal(await after.start, true, "a run the server started counts as acknowledged")
+})
+
+// A message queued with a file, answered at once: its run had ended before this
+// window first read it, and the conversation showed neither it nor the answer.
+test("restoreClaimedQueueRun: a run already ended at its first read asks for its turn; a live one is watched instead", async () => {
+  for (const [status, asked] of [["finished", [QUEUED_RUN]], ["failed", [QUEUED_RUN]], ["cancelled", [QUEUED_RUN]], ["running", []]] as const) {
+    for (const inFlight of [false, true]) {
+      const ended: string[] = []
+      const harness = createHarness({ inFlight, restore: readRun(status), settleSnapshot: snapshot({ rows: [] }), onUnwatchedRunEnded: runId => ended.push(runId) })
+      harness.settlement.restoreClaimedQueueRun(snapshot({ claims: [startedClaim()] }), KEY, TICKET)
+      await waitForFinish(harness)
+      assert.deepEqual(ended, inFlight ? [] : [...asked], `${status}, driven here: ${inFlight}`)
+    }
+  }
 })
 
 test("restoreClaimedQueueRun: a taken-over run that finished completes its claim; one that failed or was stopped releases it", async () => {

@@ -77,7 +77,7 @@ export function verificaIntrareaTrimite(harta) {
 // The crossing needs an imported binding, a live call expression and the
 // generated route itself. Quoted examples and commented code are not calls.
 function importedCall(file, text, specifier, name, matches) {
-  const source = ts.createSourceFile(file,text,ts.ScriptTarget.Latest)
+  const source = ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true)
   const declaration = source.statements.find(s => ts.isImportDeclaration(s)
     && s.moduleSpecifier.text === specifier && !s.importClause?.isTypeOnly)
   const bindings = declaration?.importClause?.namedBindings
@@ -107,71 +107,274 @@ function constValue(id, checker) {
       && (decl.parent.flags & ts.NodeFlags.Const)) return decl.initializer
 }
 
-function routeBinding(access, name) {
-  return ts.isElementAccessExpression(access) && ts.isIdentifier(access.expression)
-    && access.expression.text === name && ts.isStringLiteralLike(access.argumentExpression)
-    && access.argumentExpression.text === 'runs.cancel' && access.expression
+// A Stop witness must reach the returned receipt through the live transport.
+// Resolve symbols, not identifier spellings. Nested functions cannot supply a return.
+function sameBinding(a, b, checker) {
+  if (!a || !b || !ts.isIdentifier(a) || !ts.isIdentifier(b)) return false
+  const symbol = checker.getSymbolAtLocation(a)
+  return Boolean(symbol && symbol === checker.getSymbolAtLocation(b))
 }
 
-// Stop prepares a request once and passes its path and init together to fetch.
-// Follow actual bindings, including aliases, so a detached route or a shadowed
-// variable cannot validate the link. Restrict this to the two live request shapes.
-function preparedCancel(call, name, checker) {
-  const [path, init] = call.arguments
-  if (!path || !ts.isPropertyAccessExpression(path) || path.name.text !== 'path'
-      || !ts.isIdentifier(path.expression) || !init || !ts.isObjectLiteralExpression(init)) return false
-  const [spread, ...rest] = init.properties
-  if (!spread || !ts.isSpreadAssignment(spread)
-      || rest.some(p => !ts.isShorthandPropertyAssignment(p) || p.name.text !== 'signal')) return false
-  const options = spread.expression
-  if (!ts.isPropertyAccessExpression(options) || options.name.text !== 'init'
-      || !ts.isIdentifier(options.expression)
-      || checker.getSymbolAtLocation(options.expression) !== checker.getSymbolAtLocation(path.expression)) return false
-  const value = constValue(path.expression, checker)
-  if (!value || !ts.isConditionalExpression(value) || !ts.isCallExpression(value.whenTrue)) return false
-  const { condition, whenTrue, whenFalse } = value
-  const same = (left, right) => left && right && ts.isIdentifier(left) && ts.isIdentifier(right)
-    && checker.getSymbolAtLocation(left) && checker.getSymbolAtLocation(left) === checker.getSymbolAtLocation(right)
-  if (!ts.isBinaryExpression(condition) || condition.operatorToken.kind !== ts.SyntaxKind.InKeyword
-      || condition.left.text !== 'runId' || !same(condition.right, whenTrue.arguments[0])
-      || !ts.isPropertyAccessExpression(whenFalse) || whenFalse.name.text !== 'started'
-      || !same(condition.right, whenFalse.expression)) return false
-  const prepare = checker.getSymbolAtLocation(whenTrue.expression)?.valueDeclaration
-  if (!prepare || !ts.isFunctionDeclaration(prepare) || !prepare.body
-      || prepare.name?.text !== 'prepareCodevalancheAgentRunCancel') return false
+function receiver(node, key) {
+  if (node && ts.isPropertyAccessExpression(node) && !node.questionDotToken && node.name.text === key) return node.expression
+}
+
+function field(object, key) {
+  if (!object || !ts.isObjectLiteralExpression(object)
+      || object.properties.some(p => !p.name || ts.isComputedPropertyName(p.name))) return
+  const matches = object.properties.filter(p => p.name.text === key)
+  if (matches.length === 1 && ts.isPropertyAssignment(matches[0])) return matches[0].initializer
+}
+
+function onlyReturn(fn) {
   const returns = []
   function collect(node) {
     if (ts.isFunctionLike(node)) return
     if (ts.isReturnStatement(node)) returns.push(node.expression)
-    else ts.forEachChild(node,collect)
+    else ts.forEachChild(node, collect)
   }
-  collect(prepare.body)
-  if (returns.length !== 1) return false
-  function property(object, field) {
-    if (!object || !ts.isObjectLiteralExpression(object)
-        || object.properties.some(p => !p.name || ts.isComputedPropertyName(p.name))) return
-    const props = object.properties.filter(p => p.name.text === field)
-    return props.length === 1 && ts.isPropertyAssignment(props[0]) ? props[0].initializer : undefined
-  }
-  const routeCall = property(returns[0], 'path')
-  const method = property(property(returns[0], 'init'), 'method')
-  if (!routeCall || !ts.isCallExpression(routeCall) || !ts.isPropertyAccessExpression(routeCall.expression)
-      || routeCall.expression.name.text !== 'path' || !method || !ts.isPropertyAccessExpression(method)
-      || method.name.text !== 'method') return false
-  const run = routeCall.arguments[0]
-  if (!run || !ts.isPropertyAccessExpression(run) || run.name.text !== 'runId'
-      || !same(run.expression, prepare.parameters[0]?.name)) return false
-  const route = constValue(routeCall.expression.expression, checker)
-  return route && route === constValue(method.expression, checker) && routeBinding(route, name)
+  if (fn?.body) collect(fn.body)
+  return returns.length === 1 ? returns[0] : undefined
 }
 
-function cancelCall(call, name, checker) {
-  if (!ts.isIdentifier(call.expression) || call.expression.text !== 'fetchImpl') return false
-  const arg = call.arguments[0]
-  if (!arg || !ts.isCallExpression(arg) || !ts.isPropertyAccessExpression(arg.expression)) {
-    return preparedCancel(call, name, checker)
+function exported(node) {
+  return node && ts.isSourceFile(node.parent) && node.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)
+}
+
+function localFunction(id, name, checker) {
+  if (!id || !ts.isIdentifier(id)) return
+  const fn = checker.getSymbolAtLocation(id)?.valueDeclaration
+  if (fn && ts.isFunctionDeclaration(fn) && fn.body && fn.name?.text === name && ts.isSourceFile(fn.parent)) return fn
+}
+
+function called(expr, count) {
+  return expr && ts.isCallExpression(expr) && !expr.questionDotToken && expr.arguments.length === count
+}
+
+function hasRunId(condition, input, checker) {
+  return ts.isBinaryExpression(condition) && condition.operatorToken.kind === ts.SyntaxKind.InKeyword
+    && ts.isStringLiteralLike(condition.left) && condition.left.text === 'runId'
+    && sameBinding(condition.right, input, checker)
+}
+
+function preparedCancel(call, name, checker) {
+  const action = receiver(call.expression, 'read')
+  if (!action || !ts.isIdentifier(action) || action.text !== name || !called(call, 2)) return false
+  const same = (a, b) => sameBinding(a, b, checker)
+  const fn = ts.findAncestor(call, ts.isFunctionLike)
+  if (!fn || !ts.isFunctionDeclaration(fn) || !exported(fn)
+      || fn.name?.text !== 'requestCodevalancheAgentRunCancel') return false
+  const result = onlyReturn(fn)
+  const read = result && constValue(result, checker)
+  if (!read || !ts.isAwaitExpression(read) || read.expression !== call) return false
+  const request = receiver(call.arguments[0], 'runId')
+  const response = constValue(call.arguments[1], checker)
+  if (!request || !ts.isIdentifier(request) || !response || !ts.isAwaitExpression(response)
+      || !called(response.expression, 1)) return false
+  const recover = response.expression.arguments[0]
+  if (!ts.isArrowFunction(recover) || !ts.isBlock(recover.body) || recover.body.statements.length !== 2) return false
+  const [check, rethrow] = recover.body.statements
+  if (!ts.isExpressionStatement(check) || !called(check.expression, 0)
+      || !receiver(check.expression.expression, 'throwIfAborted')
+      || !ts.isThrowStatement(rethrow) || !same(rethrow.expression, recover.parameters[0]?.name)) return false
+  const pendingId = receiver(response.expression.expression, 'catch')
+  const pending = pendingId && constValue(pendingId, checker)
+  if (!pending || !ts.isConditionalExpression(pending)) return false
+  const input = fn.parameters[0]?.name
+  const { condition, whenTrue, whenFalse: send } = pending
+  if (!ts.isBinaryExpression(condition) || condition.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken
+      || !ts.isBinaryExpression(condition.left) || condition.left.operatorToken.kind !== ts.SyntaxKind.EqualsEqualsEqualsToken
+      || !ts.isNumericLiteral(condition.left.right) || condition.left.right.text !== '1'
+      || !ts.isPrefixUnaryExpression(condition.right) || condition.right.operator !== ts.SyntaxKind.ExclamationToken
+      || !hasRunId(ts.skipOuterExpressions(condition.right.operand), input, checker)
+      || !same(receiver(whenTrue, 'pending'), input)) return false
+  const loop = ts.findAncestor(call, ts.isForStatement)
+  if (!loop || !loop.initializer || !ts.isVariableDeclarationList(loop.initializer)
+      || !same(condition.left.left, loop.initializer.declarations[0]?.name)) return false
+  const outer = fn.body.statements.at(-1)
+  if (fn.body.statements.length !== 2 || !ts.isTryStatement(outer)
+      || outer.tryBlock.statements.length !== 1 || outer.tryBlock.statements[0] !== loop
+      || loop.condition || loop.initializer.declarations[0]?.initializer?.text !== '1') return false
+  const block = result.parent.parent
+  if (!ts.isBlock(block) || block.statements.at(-1) !== result.parent
+      || !ts.isTryStatement(block.parent) || block.parent.tryBlock !== block
+      || block.parent.parent !== loop.statement
+      || ![pending, response, read].every((expr, i) => ts.findAncestor(expr, ts.isVariableStatement) === block.statements[i])) return false
+  if (!called(send, 2) || !same(send.expression, fn.parameters[1]?.name)
+      || !same(receiver(send.arguments[0], 'path'), request) || !ts.isObjectLiteralExpression(send.arguments[1])) return false
+  const props = send.arguments[1].properties
+  if (props.length !== 2 || !ts.isSpreadAssignment(props[0]) || !same(receiver(props[0].expression, 'init'), request)
+      || !ts.isShorthandPropertyAssignment(props[1]) || props[1].name.text !== 'signal') return false
+  const choice = constValue(request, checker)
+  if (!choice || !ts.isConditionalExpression(choice) || !hasRunId(choice.condition, input, checker)
+      || ts.findAncestor(choice, ts.isVariableStatement) !== fn.body.statements[0]
+      || !same(receiver(choice.whenFalse, 'started'), input) || !called(choice.whenTrue, 3)
+      || !choice.whenTrue.arguments.every((arg, i) => same(arg, fn.parameters[[0, 2, 3][i]]?.name))) return false
+  const prepare = localFunction(choice.whenTrue.expression, 'prepareCodevalancheAgentRunCancel', checker)
+  if (!exported(prepare)) return false
+  const ready = onlyReturn(prepare)
+  const original = prepare.parameters[0]?.name
+  const value = receiver(field(ready, 'path'), 'path')
+  const init = field(ready, 'init')
+  if (!same(receiver(field(ready, 'runId'), 'runId'), original)
+      || !same(receiver(field(init, 'method'), 'method'), value)
+      || !same(receiver(field(init, 'body'), 'body'), value)) return false
+  const built = constValue(value, checker)
+  return called(built, 2) && same(receiver(built.expression, 'prepare'), action)
+    && same(receiver(built.arguments[0], 'runId'), original)
+    && ts.isObjectLiteralExpression(built.arguments[1]) && action
+}
+
+// Require the two live HTTP refusal paths. A decoder name alone cannot prove
+// that a failed transport cannot attest to a run or queue effect.
+function binary(node, operator) {
+  return node && ts.isBinaryExpression(node) && node.operatorToken.kind === operator
+}
+
+function singleVariable(statement) {
+  if (!ts.isVariableStatement(statement)) return
+  const declarations = statement.declarationList.declarations
+  if (declarations.length === 1 && ts.isIdentifier(declarations[0].name)) return declarations[0].name
+}
+
+function missing(node, value, checker) {
+  return ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken
+    && sameBinding(node.operand, value, checker)
+}
+
+function refusalMatch(call, values, receipt, key, checker) {
+  if (!called(call, 1) || !sameBinding(receiver(receiver(call.expression, 'some'), key), values, checker)) return false
+  const fn = call.arguments[0]
+  if (!ts.isArrowFunction(fn) || fn.parameters.length !== 1 || fn.modifiers?.length) return false
+  const test = fn.body
+  const parameter = fn.parameters[0].name
+  if (key === 'terminalErrorPrefix') {
+    return called(test, 1) && ts.isPropertyAccessExpression(test.expression)
+      && test.expression.questionDotToken && test.expression.name.text === 'startsWith'
+      && sameBinding(receiver(test.expression.expression, 'error'), receipt, checker)
+      && sameBinding(test.arguments[0], parameter, checker)
   }
-  return arg.expression.name.text === 'path' && routeBinding(arg.expression.expression, name)
+  return binary(test, ts.SyntaxKind.EqualsEqualsEqualsToken)
+    && sameBinding(receiver(test.left, 'error'), receipt, checker) && sameBinding(test.right, parameter, checker)
+}
+
+function refusedEffects(condition, values, receipt, checker) {
+  const tests = []
+  while (binary(condition, ts.SyntaxKind.BarBarToken)) {
+    tests.unshift(condition.right)
+    condition = condition.left
+  }
+  const fields = ['state', 'queuePause', 'answerKept', 'stoppedRunId', 'successorKept']
+  return sameBinding(receiver(condition, 'ok'), receipt, checker) && tests.length === fields.length + 2
+    && fields.every((key, i) => binary(tests[i], ts.SyntaxKind.ExclamationEqualsEqualsToken)
+      && sameBinding(receiver(tests[i].left, key), receipt, checker)
+      && ts.isIdentifier(tests[i].right) && tests[i].right.text === 'undefined')
+    && refusalMatch(tests.at(-2), values, receipt, 'terminalErrorPrefix', checker)
+    && refusalMatch(tests.at(-1), values, receipt, 'targetStartedAfterPress', checker)
+}
+
+function cancelResponse(fn, checker) {
+  if (!fn || fn.parameters.length !== 3 || fn.body.statements.length !== 5 || fn.modifiers?.length
+      || fn.asteriskToken || fn.parameters.some(p => p.dotDotDotToken || p.initializer)) return false
+  const [decoded, guard, policy, refusal, end] = fn.body.statements
+  const receipt = singleVariable(decoded)
+  const inner = receipt && constValue(receipt, checker)
+  const returnsReceipt = node => ts.isReturnStatement(node) && sameBinding(node.expression, receipt, checker)
+  if (!called(inner, 2) || !localFunction(inner.expression, 'inspectCancel', checker)
+      || !inner.arguments.every((arg, i) => sameBinding(arg, fn.parameters[i].name, checker))
+      || !ts.isIfStatement(guard) || guard.elseStatement || !returnsReceipt(guard.thenStatement)
+      || !binary(guard.expression, ts.SyntaxKind.BarBarToken) || !missing(guard.expression.left, receipt, checker)
+      || !sameBinding(guard.expression.right, fn.parameters[2].name, checker) || !returnsReceipt(end)) return false
+  const values = singleVariable(policy)
+  const table = values && receiver(receiver(constValue(values, checker), 'values'), 'policy')
+  if (!table || !ts.isElementAccessExpression(table) || table.questionDotToken
+      || !ts.isStringLiteralLike(table.argumentExpression) || table.argumentExpression.text !== 'runs.cancel'
+      || !ts.isIdentifier(table.expression) || table.expression.text !== 'operationContracts'
+      || !constValue(table.expression, checker)) return false
+  return ts.isIfStatement(refusal) && !refusal.elseStatement && ts.isReturnStatement(refusal.thenStatement)
+    && refusal.thenStatement.expression?.kind === ts.SyntaxKind.NullKeyword
+    && refusedEffects(refusal.expression, values, receipt, checker)
+}
+
+function readsResponse(fn, checker) {
+  if (!fn || fn.parameters.length !== 2 || fn.body.statements.length !== 5 || fn.asteriskToken
+      || fn.parameters.some(p => p.dotDotDotToken || p.initializer)) return false
+  const [payload, parse, decoded, guard, end] = fn.body.statements
+  const response = fn.parameters[0].name
+  const value = singleVariable(payload)
+  if (!value || !ts.isTryStatement(parse) || parse.finallyBlock || parse.tryBlock.statements.length !== 1
+      || parse.catchClause?.block.statements.length !== 2) return false
+  const reset = parse.catchClause.block.statements[1]
+  if (!ts.isExpressionStatement(reset) || !binary(reset.expression, ts.SyntaxKind.EqualsToken)
+      || !sameBinding(reset.expression.left, value, checker) || reset.expression.right.kind !== ts.SyntaxKind.NullKeyword) return false
+  const read = parse.tryBlock.statements[0]
+  const assign = ts.isExpressionStatement(read) && read.expression
+  if (!binary(assign, ts.SyntaxKind.EqualsToken) || !sameBinding(assign.left, value, checker)
+      || !ts.isAwaitExpression(assign.right) || !called(assign.right.expression, 0)
+      || !sameBinding(receiver(assign.right.expression.expression, 'json'), response, checker)) return false
+  const receipt = singleVariable(decoded)
+  const decode = receipt && constValue(receipt, checker)
+  if (!called(decode, 1) || !sameBinding(decode.expression, fn.parameters[1].name, checker)
+      || !sameBinding(decode.arguments[0], value, checker)
+      || !ts.isReturnStatement(end) || !sameBinding(end.expression, receipt, checker)
+      || !ts.isIfStatement(guard) || guard.elseStatement || !ts.isBlock(guard.thenStatement)
+      || guard.thenStatement.statements.length !== 1 || !binary(guard.expression, ts.SyntaxKind.BarBarToken)
+      || !missing(guard.expression.left, receipt, checker)) return false
+  if (!ts.isParenthesizedExpression(guard.expression.right)) return false
+  const test = guard.expression.right.expression
+  const reject = guard.thenStatement.statements[0]
+  if (!ts.isReturnStatement(reject) || !reject.expression || !ts.isAsExpression(reject.expression)) return false
+  const fallback = reject.expression.expression
+  return binary(test, ts.SyntaxKind.AmpersandAmpersandToken) && sameBinding(receiver(test.left, 'ok'), receipt, checker)
+    && binary(test.right, ts.SyntaxKind.ExclamationEqualsEqualsToken)
+    && sameBinding(receiver(test.right.left, 'ok'), response, checker) && test.right.right.kind === ts.SyntaxKind.TrueKeyword
+    && field(fallback, 'ok')?.kind === ts.SyntaxKind.FalseKeyword
+    && field(fallback, 'error')?.text === 'invalid_agent_protocol_response'
+}
+
+// Follow the generated operation through its actual route table and decoder.
+function generatedCancel(call, name, checker) {
+  if (!called(call, 2) || receiver(call.expression, 'assign')?.text !== 'Object') return false
+  const decl = call.parent
+  if (!ts.isVariableDeclaration(decl) || decl.name.text !== 'cancelRun' || !exported(decl.parent.parent)
+      || constValue(decl.name, checker) !== call) return false
+  const same = (a, b) => sameBinding(a, b, checker)
+  const prepare = field(call.arguments[1], 'prepare')
+  const read = localFunction(field(call.arguments[1], 'read'), 'readCancelRun', checker)
+  if (!prepare || !ts.isArrowFunction(prepare) || !called(prepare.body, 3) || !read) return false
+  const [id, run, input] = prepare.body.arguments
+  if (!ts.isStringLiteralLike(id) || id.text !== 'runs.cancel' || !same(run, prepare.parameters[0]?.name)
+      || !same(input, prepare.parameters[1]?.name)) return false
+  const builder = localFunction(prepare.body.expression, 'prepare', checker)
+  const output = onlyReturn(builder)
+  const path = field(output, 'path')
+  if (!builder || !called(path, 1) || !same(path.arguments[0], builder.parameters[1]?.name)) return false
+  const body = output.properties.filter(p => p.name?.text === 'body')
+  if (body.length !== 1 || !ts.isShorthandPropertyAssignment(body[0])) return false
+  const bodyBinding = checker.getShorthandAssignmentValueSymbol(body[0])?.valueDeclaration
+  const encoded = bodyBinding && ts.isVariableDeclaration(bodyBinding) && constValue(bodyBinding.name, checker)
+  if (!called(encoded, 1) || receiver(encoded.expression, 'stringify')?.text !== 'JSON'
+      || !same(encoded.arguments[0], builder.parameters[2]?.name)) return false
+  const routeId = receiver(path.expression, 'path')
+  if (!same(routeId, receiver(field(output, 'method'), 'method'))) return false
+  const route = constValue(routeId, checker)
+  if (!route || !ts.isElementAccessExpression(route) || !ts.isIdentifier(route.expression)
+      || route.expression.text !== name || !same(route.argumentExpression, builder.parameters[0]?.name)) return false
+  const receipt = onlyReturn(read)
+  if (!called(receipt, 2) || !same(receipt.arguments[0], read.parameters[1]?.name)) return false
+  const reader = localFunction(receipt.expression, 'read', checker)
+  const decode = receipt.arguments[1]
+  if (read.parameters.length !== 2 || read.body.statements.length !== 1 || read.asteriskToken
+      || read.parameters.some(p => p.dotDotDotToken || p.initializer)
+      || !readsResponse(reader, checker)
+      || !ts.isArrowFunction(decode) || decode.modifiers?.length || decode.parameters.length !== 1
+      || decode.parameters[0].dotDotDotToken || decode.parameters[0].initializer || !called(decode.body, 3)) return false
+  const [runId, payload, status] = decode.body.arguments
+  return same(runId, read.parameters[0].name) && same(payload, decode.parameters[0].name)
+    && binary(status, ts.SyntaxKind.EqualsEqualsEqualsToken) && status.right.kind === ts.SyntaxKind.TrueKeyword
+    && same(receiver(status.left, 'ok'), receipt.arguments[0])
+    && cancelResponse(localFunction(decode.body.expression, 'inspectCancelResponse', checker), checker)
+    && route.expression
 }
 
 function cancelDefinition(file, text) {
@@ -180,15 +383,17 @@ function cancelDefinition(file, text) {
     && s.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword))
   const declaration = exported.flatMap(s => [...s.declarationList.declarations])
     .find(d => d.name.text === 'agentMessageRoutes')
-  const prop = (obj,key) => obj?.properties?.find(p => p.name?.text === key)?.initializer
-  const route = prop(declaration?.initializer && ts.skipOuterExpressions(declaration.initializer), 'runs.cancel')
-  const fn = prop(route,'path')
-  if (prop(route,'method')?.text !== 'POST' || !fn || !ts.isArrowFunction(fn)) return false
+  const route = field(declaration?.initializer && ts.skipOuterExpressions(declaration.initializer), 'runs.cancel')
+  const fn = field(route, 'path')
+  const method = field(route, 'method')
+  if (!method || !ts.isStringLiteralLike(method) || method.text !== 'POST'
+      || !fn || !ts.isArrowFunction(fn) || fn.parameters.length !== 1) return false
   const plus = node => ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken
   if (!plus(fn.body) || !plus(fn.body.left)) return false
   const encode = fn.body.left.right
   return fn.body.left.left.text === '/api/codevalanche-desktop/agent/runs/'
-    && ts.isCallExpression(encode) && encode.expression.text === 'encodeURIComponent'
+    && called(encode, 1) && ts.isIdentifier(encode.expression) && encode.expression.text === 'encodeURIComponent'
+    && ts.isIdentifier(encode.arguments[0])
     && encode.arguments[0]?.text === fn.parameters[0]?.name.text && fn.body.right.text === '/cancel'
 }
 
@@ -235,10 +440,12 @@ function referinteNative(a, b, citeste, testOnly) {
   if (cheie === 'agentjs>shell') {
     const src = din('codevalancheAgentProtocolClient.ts'), dst = la('proxy/http_ingress/mod.rs')
     const route = 'lib/generated/contracts/agent-message/index.ts'
-    return importedCall(src, citeste(src), '../generated/contracts/agent-message/index.ts', 'agentMessageRoutes', cancelCall)
+    const actions = 'lib/generated/contracts/agent-actions/index.ts'
+    return importedCall(src, citeste(src), '../generated/contracts/agent-actions/index.ts', 'cancelRun', preparedCancel)
+      && importedCall(actions, citeste(actions), '../agent-message/index.ts', 'agentMessageRoutes', generatedCancel)
       && cancelDefinition(route, citeste(route))
       && rust(dst).includes('AGENT_STOP: &str = "/api/codevalanche-desktop/agent/runs/[runId]/cancel"')
-      && rust(dst).includes('matched.definition.path != AGENT_STOP') && [src, dst, route]
+      && rust(dst).includes('matched.definition.path != AGENT_STOP') && [src, dst, route, actions]
   }
   if (cheie === 'lproj>shell') {
     const src = din('codevalancheProjectsAttentionView.ts'), dst = la('native_route_extensions/missions.rs')

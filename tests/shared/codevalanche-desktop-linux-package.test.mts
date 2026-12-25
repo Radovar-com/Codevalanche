@@ -68,6 +68,8 @@ test("the Linux payload is the Windows map minus the declared Windows-only entri
     "codevalanche-claude-permission-bridge",
     CODEVALANCHE_DESKTOP_LINUX_ONNXRUNTIME_DESTINATION,
   ]) assert.ok(destinations.has(required), `missing on Linux: ${required}`)
+  // Without its host the Terminal panel can only ask for a reinstall.
+  assert.equal(linux.resources["../../.creator/pty-host-package/"], "resources/native/")
   assert.equal(
     CODEVALANCHE_DESKTOP_LINUX_ONNXRUNTIME_DESTINATION,
     "resources/runtime/onnxruntime/x86_64-unknown-linux-gnu/lib/libonnxruntime.so.1.30.0",
@@ -115,16 +117,16 @@ test("the .deb metadata comes from tauri.linux.conf.json", () => {
 })
 
 function writeCodexFixture(root: string, overrides: { installedOs?: string[], lockIntegrity?: string } = {}) {
-  writeFileSync(path.join(root, "package.json"), JSON.stringify({ dependencies: { "@openai/codex": "0.156.1" } }))
+  writeFileSync(path.join(root, "package.json"), JSON.stringify({ dependencies: { "@openai/codex": "0.179.0" } }))
   writeFileSync(path.join(root, "package-lock.json"), JSON.stringify({
     packages: {
       "node_modules/@openai/codex": {
-        optionalDependencies: { "@openai/codex-linux-x64": "npm:@openai/codex@0.156.1-linux-x64" },
+        optionalDependencies: { "@openai/codex-linux-x64": "npm:@openai/codex@0.179.0-linux-x64" },
       },
       "node_modules/@openai/codex-linux-x64": {
         name: "@openai/codex",
-        version: "0.156.1-linux-x64",
-        resolved: "https://registry.npmjs.org/@openai/codex/-/codex-0.156.1-linux-x64.tgz",
+        version: "0.179.0-linux-x64",
+        resolved: "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-linux-x64.tgz",
         integrity: overrides.lockIntegrity ?? "sha512-fixture",
         os: ["linux"],
         cpu: ["x64"],
@@ -135,7 +137,7 @@ function writeCodexFixture(root: string, overrides: { installedOs?: string[], lo
   mkdirSync(path.join(platformRoot, "vendor", "x86_64-unknown-linux-musl", "bin"), { recursive: true })
   writeFileSync(path.join(platformRoot, "package.json"), JSON.stringify({
     name: "@openai/codex",
-    version: "0.156.1-linux-x64",
+    version: "0.179.0-linux-x64",
     os: overrides.installedOs ?? ["linux"],
     cpu: ["x64"],
   }))

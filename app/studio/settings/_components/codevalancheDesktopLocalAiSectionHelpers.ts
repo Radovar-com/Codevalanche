@@ -384,13 +384,19 @@ export type CodevalancheDesktopLocalAiImportPathVerdict =
   | { readonly ok: true; readonly sourcePath: string }
   | { readonly ok: false; readonly error: string }
 
+/** The typed path without the quotes that Windows' own "Copy as path" puts around it. */
+function cleanCodevalancheDesktopLocalAiImportPath(rawPath: string): string {
+  const path = rawPath.trim()
+  return path.length > 1 && path.startsWith('"') && path.endsWith('"') ? path.slice(1, -1).trim() : path
+}
+
 /**
  * Client-side refusals that never deserve a round-trip: an empty path and a
  * file that is not a .gguf. Everything else (existence, readability, GGUF
  * magic) is the backend's verdict — the disk is its authority, not ours.
  */
 export function validateCodevalancheDesktopLocalAiImportPath(rawPath: string): CodevalancheDesktopLocalAiImportPathVerdict {
-  const sourcePath = rawPath.trim()
+  const sourcePath = cleanCodevalancheDesktopLocalAiImportPath(rawPath)
   if (sourcePath.length === 0) {
     return { ok: false, error: settingsT("settings.localModels.enterFullGgufPath") }
   }
@@ -419,7 +425,7 @@ export function buildCodevalancheDesktopLocalAiImportRequestBody(
   const trimmedLabel = typeof label === "string" ? label.trim() : ""
   return {
     action: "import_model",
-    sourcePath: sourcePath.trim(),
+    sourcePath: cleanCodevalancheDesktopLocalAiImportPath(sourcePath),
     ...(trimmedLabel.length > 0 ? { label: trimmedLabel } : {}),
   }
 }

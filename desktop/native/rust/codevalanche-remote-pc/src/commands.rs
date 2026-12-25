@@ -192,6 +192,10 @@ fn path_word(value: &str) -> Result<String, PcWriteFailure> {
     Ok(encode_component(value))
 }
 
+fn stop_path(run_id: &str) -> Result<String, PcWriteFailure> {
+    Ok(format!("/companion/runs/{}/cancel", path_word(run_id)?))
+}
+
 /// The body with `commandId` added.
 fn with_command(body: Value, command_id: &str) -> String {
     let mut body = body;
@@ -220,8 +224,23 @@ impl RemotePcs {
 
     /// Stop a run on `pc`.
     pub async fn stop_run(&self, pc: &str, run_id: &str, command_id: &str) -> Result<WriteReply, PcWriteFailure> {
-        let path = format!("/companion/runs/{}/cancel", path_word(run_id)?);
-        self.command(pc, command_id, CommandKind::Stop, path, with_command(json!({}), command_id)).await
+        let reply = self.command(pc, command_id, CommandKind::Stop, stop_path(run_id)?, with_command(json!({}), command_id)).await?;
+        if reply.ok() {
+            self.settle_stops(pc, run_id);
+        }
+        Ok(reply)
+    }
+
+    /// The run is known to have been stopped or to have ended: an earlier
+    /// Stop of it whose answer was lost has nothing left to confirm.
+    pub(crate) fn settle_stops(&self, pc: &str, run_id: &str) {
+        let Ok(path) = stop_path(run_id) else { return };
+        let stops = |write: &PendingWrite| write.pc == pc && write.kind == CommandKind::Stop && write.request.as_ref().is_some_and(|(to, _)| *to == path);
+        let settled: Vec<(String, Arc<PendingWrite>)> =
+            self.pending.lock().iter().filter(|(_, write)| stops(write)).map(|(id, write)| (id.clone(), Arc::clone(write))).collect();
+        for (id, write) in &settled {
+            self.finish(id, Some(write));
+        }
     }
 
     /// Answer an approval the run on `pc` asked for. `scope` is the one the

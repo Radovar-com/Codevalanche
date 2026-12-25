@@ -14,7 +14,7 @@ pub(super) fn remember(
     now: i64, options: &CompactionOptions, minimum: u64, inventory: u64,denominator:u64,limit:u64,written:u64,
 ) -> CResult<()> {
     if root.join(ledger::LEDGER).exists() || root.join(swap::BACKUPS_DIR).exists() { return Ok(()); }
-    let due = walked.runs.values().filter(|r| r.terminal && r.pending_approvals.is_empty() && r.pending_question.is_none())
+    let due = walked.runs.values().filter(|r| r.terminal && r.pending_approvals.is_empty() && r.pending_questions.is_empty())
         .filter_map(|r| super::parse_iso(&r.last_ts)).map(|ts| ts.saturating_add(options.retain_ms)).filter(|t| *t > now).min();
     let mut held: Vec<_> = held.iter().collect();
     held.sort();

@@ -12,6 +12,7 @@ import {
   fillCodevalancheDesktopChangelogPlaceholder,
 } from "../../scripts/write-codevalanche-desktop-release-notes.mjs"
 import { parseCodevalancheDesktopReleaseHistory } from "../../lib/desktop/updates/codevalancheDesktopReleaseHistory.ts"
+import { displayCodevalancheDesktopVersion } from "../../scripts/codevalanche-desktop-version.mjs"
 
 
 // RETIRED at the 2026-08-30 Electron deletion: the update-policy marker parse
@@ -189,7 +190,7 @@ test("the shipped changelog matches the app version and preserves launch history
   assert.ok(!REAL_CHANGELOG.split(/\r?\n/u).includes(CODEVALANCHE_DESKTOP_CHANGELOG_PLACEHOLDER_HEADING))
   const entries = parseCodevalancheDesktopReleaseHistory(REAL_CHANGELOG)
   const currentVersion = JSON.parse(readFileSync("package.json", "utf8")).version
-  assert.equal(entries[0]?.version, currentVersion)
+  assert.equal(entries[0]?.version, displayCodevalancheDesktopVersion(currentVersion))
   assert.deepEqual(entries.filter(entry => ["1.1.0", "1.0.1", "1.0.0"].includes(entry.version)).map(entry => entry.version), ["1.1.0", "1.0.1", "1.0.0"])
   assert.equal(entries[0]?.isEmpty, false)
   const launch = parseCodevalancheDesktopReleaseNotes({ version: "1.0.0", releaseDate: "2026-10-20", notes: extractCodevalancheDesktopReleaseNotesSection(REAL_CHANGELOG, "1.0.0") })

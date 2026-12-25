@@ -39,7 +39,7 @@ export const CODEVALANCHE_WEB_REMOTE_MESSAGES_RO = {
   "webRemote.conversations": "Conversații",
   "webRemote.noConversations": "Încă nu există conversații pe acest PC.",
   "webRemote.connected": "PC conectat",
-  "webRemote.offline": "S-a întrerupt legătura cu PC-ul",
+  "webRemote.offline": "S-a întrerupt conexiunea cu PC-ul",
   "webRemote.offlineHelp": "Verifică dacă ai Codevalanche deschis pe PC. Dacă ai retras accesul, asociază din nou acest browser.",
   "webRemote.retry": "Verifică din nou",
   "webRemote.signOut": "Deconectează-te",
@@ -71,7 +71,7 @@ export const CODEVALANCHE_WEB_REMOTE_MESSAGES_RO = {
   "webRemote.codeInvalid": "Codul este greșit sau a expirat. Fă un cod nou pe PC.",
   "webRemote.stop": "Oprește",
   "webRemote.stopRequested": "Am cerut oprirea. Aștept confirmarea de la PC.",
-  "webRemote.runUnknown": "Starea activității este neconfirmată.",
+  "webRemote.runUnknown": "Starea sarcinii nu este confirmată.",
   "webRemote.partFailed": "Această parte nu a putut fi afișată. Restul ferestrei funcționează în continuare.",
   "webRemote.tryAgain": "Încearcă din nou",
 } as const satisfies Readonly<Record<CodevalancheStudioWebRemoteLocaleKey, CodevalancheLocaleMessage>>

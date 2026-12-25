@@ -356,12 +356,8 @@ fn startup_reply_recovery_retries_transient_faults_in_the_same_runtime() {
     verify_final_reply_recovery(true);
 }
 
-fn verify_final_reply_recovery(interrupt_recovery: bool) {
-    use codevalanche_agent_runtime::http::{runs::service::RunsService, AgentRequest};
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-
+fn reply_workspace(now: &str) -> (tempfile::TempDir, codevalanche_projects::ProjectsContext, Value) {
     let tmp = tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").unwrap()).unwrap();
-    let now = "2026-11-19T13:00:00.000Z";
     let projects = codevalanche_projects::ProjectsContext {
         storage_root: tmp.path().join("projects"),
         profile_dir: tmp.path().join("profile"),
@@ -374,6 +370,26 @@ fn verify_final_reply_recovery(interrupt_recovery: bool) {
     let made = codevalanche_projects::registry::handle(
         &projects, "POST", None, &Default::default(), &json!({"name":"Synthetic interrupted final reply"}),
     ).unwrap();
+    (tmp, projects, made)
+}
+
+fn running_after_restart(runtime: &Arc<NativeRuntime>, ctx: &AgentContext) -> Value {
+    use codevalanche_agent_runtime::http::{runs::service::RunsService, AgentRequest};
+    runtime.mark_studio_interactive();
+    let response = RunsService::new(runtime.clone()).dispatch(ctx, &AgentRequest {
+        method: "GET".into(), path: "/api/codevalanche-desktop/agent/running".into(), query: Default::default(),
+        query_pairs: vec![], headers: Default::default(), body: codevalanche_agent_runtime::workspace::BodyState::Absent,
+        cancelled: Default::default(),
+    }, &StartupLease).unwrap();
+    assert_eq!(response.status, 200);
+    serde_json::from_slice(&response.body).unwrap()
+}
+
+fn verify_final_reply_recovery(interrupt_recovery: bool) {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+    let now = "2026-11-19T13:00:00.000Z";
+    let (tmp, projects, made) = reply_workspace(now);
     let wid = made["workspace"]["id"].as_str().unwrap();
     let root = std::path::PathBuf::from(made["workspace"]["rootDir"].as_str().unwrap());
     let ctx = AgentContext { projects: projects.clone(), request_id: "final-reply-restart".into(), now: now.into() };
@@ -505,15 +521,7 @@ fn verify_final_reply_recovery(interrupt_recovery: bool) {
                 messages::RuntimeMessageEvidence::recover_finished_replies_on_startup(&evidence, &bound);
             }
         }
-        reopened.mark_studio_interactive();
-        let service = RunsService::new(reopened.clone());
-        let response = service.dispatch(&ctx, &AgentRequest {
-            method: "GET".into(), path: "/api/codevalanche-desktop/agent/running".into(), query: Default::default(),
-            query_pairs: vec![], headers: Default::default(),
-            body: codevalanche_agent_runtime::workspace::BodyState::Absent,
-            cancelled: Arc::new(AtomicBool::new(false)),
-        }, &StartupLease).unwrap();
-        assert_eq!(response.status, 200);
+        running_after_restart(&reopened, &ctx);
         let recovered = reopened.store.read_run_full(&run).unwrap();
         assert_eq!(recovered.iter().filter(|event| event["kind"] == "run.finished").count(), 1);
         assert_eq!(recovered, events);
@@ -548,6 +556,113 @@ fn verify_final_reply_recovery(interrupt_recovery: bool) {
     assert!(messages::list(&transcript, wid, &cid).unwrap().iter().all(|row| row.run_id.as_deref() != Some(run.as_str())));
     assert!(assistant_calls.lock().unwrap().is_empty());
     assert_eq!(calls.load(Ordering::SeqCst), 3);
+}
+
+#[path = "support/resolved_studio_reply.rs"]
+mod resolved_studio_reply;
+
+/// The application closed between the durable external result and the run's
+/// terminal event. The tool answered, but the run never reported success.
+#[test]
+fn resolved_studio_reply_survives_restart_before_run_finished_without_reexecution() {
+    resolved_studio_reply::messages_first();
+}
+
+/// A stopped reply whose transcript row could not be written: the words the
+/// agent had already said are put back at the next start, once, above what was
+/// written after the Stop. A row the person removed stays removed.
+#[test]
+fn the_part_said_before_a_stop_survives_a_failed_transcript_write() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize};
+    const PART: &str = "The part written before the Stop.";
+    struct StoppedActor(Arc<AtomicUsize>);
+    impl ActorFactory for StoppedActor {
+        fn start(&self, resources: ActorResources, _: NativeActorPlan) -> AgentResult<RunningActor> {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let (handle, inbox) = codevalanche_agent_runtime::actors::controls::control_channel(4);
+            let (done, completion) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let delta = json!({"format":"codevalanche.assistant_delta.v1","source":"claude_cli","itemId":"part","text":PART,"done":false});
+                resources.sink.commit(json!({"kind":"stdout","text":format!("{delta}\n")})).unwrap();
+                while !inbox.stop_requested() {
+                    std::thread::park_timeout(std::time::Duration::from_millis(5));
+                }
+                done.send(ActorCompletion { closure_confirmed: true, answered_at_stop: false, failure: Some("cancelled".into()) }).unwrap();
+            });
+            Ok(RunningActor { handle, completion })
+        }
+    }
+    let tmp = tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").unwrap()).unwrap();
+    let now = "2026-11-19T13:00:00.000Z";
+    let projects = codevalanche_projects::ProjectsContext {
+        storage_root: tmp.path().join("projects"),
+        profile_dir: tmp.path().join("profile"),
+        home_dir: tmp.path().join("home"),
+        tenant_id: "local-dev".into(),
+        owner_id: "fixture-user".into(),
+        now: now.into(),
+        authorization: None,
+    };
+    let made = codevalanche_projects::registry::handle(&projects, "POST", None, &Default::default(), &json!({"name":"Stopped reply"})).unwrap();
+    let wid = made["workspace"]["id"].as_str().unwrap();
+    let root = std::path::PathBuf::from(made["workspace"]["rootDir"].as_str().unwrap());
+    let ctx = AgentContext { projects: projects.clone(), request_id: "stopped-reply".into(), now: now.into() };
+    let transcript = Context::new(projects);
+    let cid = conversations::create(&transcript, wid, &json!({"title":"Stopped"})).unwrap()["id"].as_str().unwrap().to_owned();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let write_fault = Arc::new(AtomicBool::new(false));
+    let config = JournalConfig { root_dir: tmp.path().join("journal"), owner_id: "fixture-owner".into(), external_key: None, created_at: now.into() };
+    let open = |blocked| {
+        let mut services = fixture_services(&root);
+        services.actors = Arc::new(StoppedActor(calls.clone()));
+        services.conversations = Arc::new(InterruptedReplyWrite {
+            inner: Conversations { root: root.clone() }, blocked,
+            retry_conversation: cid.clone(), archive_fault: Default::default(), write_fault: write_fault.clone(),
+            assistant_calls: Default::default(), reply_probes: Default::default(),
+        });
+        NativeRuntime::new(RuntimeStore::open(config.clone()).unwrap(), services, Arc::new(RealClock))
+    };
+    let replies = || messages::list(&transcript, wid, &cid).unwrap().into_iter().filter(|row| row.role == "assistant").collect::<Vec<_>>();
+    let runtime = open(true);
+    let run = runtime.admit(&ctx, &json!({"action":"start_run","serverRunId":"run_stopped_reply","admissionKey":"stopped-reply-key",
+        "workspace":{"id":wid,"rootRef":format!("local:{}",root.display()),"conversationId":cid},
+        "goal":"Synthetic prompt","acceptedPrompt":"Synthetic prompt",
+        "engine":{"selectedModelId":"fixture-model","modelChoice":{"connectionId":"fixture","driverId":"opaque","modelId":"fixture-model","harnessId":"claude-code"}}})).unwrap().run_id;
+    runtime.request_tool(&ctx, &run, &json!({"toolCallId":"reply-tool","capabilityId":"external_agent.run","providerId":"external-agent",
+        "toolInput":{"prompt":"Synthetic prompt","modelChoice":{"connectionId":"fixture","driverId":"opaque","modelId":"fixture-model","harnessId":"claude-code"}}})).unwrap();
+    runtime.execute(&ctx, &run).unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while !runtime.store.read_run(&run).unwrap().iter().any(|event| event.to_string().contains(PART)) {
+        assert!(std::time::Instant::now() < deadline, "the fixture reply was not journaled");
+        std::thread::park_timeout(std::time::Duration::from_millis(5));
+    }
+    runtime.cancel(&ctx, &run, "user").unwrap();
+    let settled = wait_settled(&runtime, &ctx, &run);
+    assert_eq!(settled.transcript_projection_error.as_deref(), Some("fixture_transcript_interrupted"));
+    assert_eq!(runtime.state(&ctx, &run).unwrap().try_value().unwrap()["status"], "cancelled");
+    let events = runtime.store.read_run_full(&run).unwrap();
+    let stopped_at = events.iter().find(|event| event["kind"] == "run.cancel.requested").and_then(|event| event["ts"].as_str().map(str::to_owned));
+    assert!(replies().is_empty());
+    drop(runtime);
+
+    // The first attempt after the restart fails too, and is made again.
+    write_fault.store(true, std::sync::atomic::Ordering::SeqCst);
+    for restart in 1..=2 {
+        let reopened = open(false);
+        for _ in 0..2 {
+            reopened.recover_finished_run_replies_at_startup(&ctx, None);
+        }
+        let rows = replies();
+        assert_eq!(rows.len(), 1, "the stopped reply after restart {restart}");
+        assert_eq!(rows[0].id, format!("desktop-run-assistant:{run}"));
+        assert_eq!(rows[0].body.to_utf8_lossy(), PART);
+        assert_eq!(Some(rows[0].created_at.as_str()), stopped_at.as_deref(), "it stays above what was written after the Stop");
+        assert_eq!(reopened.store.read_run_full(&run).unwrap(), events, "only the row is written");
+    }
+    messages::remove_runs(&transcript, wid, &cid, &[run.clone()]).unwrap();
+    open(false).recover_finished_run_replies_at_startup(&ctx, None);
+    assert!(replies().is_empty(), "a removed reply does not come back");
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
 }
 
 /// SOL-24n 0014 (drum-14 on 1.1.74.15): the owner's message steered into a

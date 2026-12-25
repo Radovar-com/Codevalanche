@@ -289,6 +289,8 @@ pub(super) fn minimum_control_writes(
 /// `writeBackup`: a byte copy of the committed `events.jsonl`, verified by
 /// reading it back against the live bytes, with the head, anchor, manifest
 /// and ledger beside it, then its label. Returns the dir and the copy's sha256.
+/// `prefix`: the digest so far of the reusable copy this pass read back, and
+/// of the unchanged live bytes it names; only what follows is read.
 pub(crate) fn write_backup(
     root: &Path,
     anchor: &Path,
@@ -298,6 +300,7 @@ pub(crate) fn write_backup(
     now_ms: i64,
     verified:Option<(&str,Option<&str>,Option<&str>)>,
     mirror:Option<&mut dyn FnMut(&mut io_scope::File)->CResult<()>>,
+    prefix:Option<&Sha256>,
     signer:&RecordVerifier,
     fault:&super::Fault,
 ) -> CResult<(PathBuf, String)> {
@@ -343,8 +346,16 @@ pub(crate) fn write_backup(
         file.sync_all().map_err(|e| e.to_string())?;
     }
     fault.at("backup-copy-synced")?;
-    let copied = sha256_of_file(&copy, events_bytes)?;
-    let live=match verified {Some((digest,_,_))=>digest.to_owned(),None=>sha256_of_file(&root.join("events.jsonl"),events_bytes)?};
+    let digest_of = |path: &Path| -> CResult<String> {
+        let (mut digest, known) = prefix.map_or((Sha256::new(), 0), |digest| (digest.clone(), from));
+        copy_range(path, known, events_bytes, |chunk| {
+            digest.update(chunk);
+            Ok(())
+        })?;
+        Ok(format!("{:x}", digest.finalize()))
+    };
+    let copied = digest_of(&copy)?;
+    let live=match verified {Some((digest,_,_))=>digest.to_owned(),None=>digest_of(&root.join("events.jsonl"))?};
     if copied != live {
         fault.at("backup-rejected-before-debit")?;
         return Err("codevalanche_agent_journal_compaction_backup_mismatch".into());

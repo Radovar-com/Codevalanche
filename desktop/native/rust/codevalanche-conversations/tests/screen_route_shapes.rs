@@ -105,7 +105,8 @@ fn call(ctx: &Context, services: &Services, method: &str, path: &str, query: &[(
 fn screen_workspace() -> (tempfile::TempDir, Context, Services, String) {
     let parent = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
-    let dir = tempfile::tempdir_in(parent).unwrap();
+    // A profile root spelled with `..` is refused by the profile reader.
+    let dir = tempfile::tempdir_in(parent.canonicalize().unwrap()).unwrap();
     let projects = ProjectsContext {
         storage_root: dir.path().join("Projects"),
         profile_dir: dir.path().join("profile"),
@@ -194,6 +195,7 @@ fn screen_reads_keep_their_response_shape() {
         ("/api/codevalanche/workspaces/:param/conversation", format!("{base}/conversation"), vec![("conversationId", conversation_id.as_str())]),
         ("/api/codevalanche/workspaces/:param/conversations/:param/activity-context", format!("{conversation}/activity-context"), vec![]),
         ("/api/codevalanche/workspaces/:param/conversations/:param/goals", format!("{conversation}/goals"), vec![]),
+        ("/api/codevalanche/workspaces/:param/conversations/:param/reactions", format!("{conversation}/reactions"), vec![]),
         ("/api/codevalanche/workspaces/:param/conversations/:param/export", format!("{conversation}/export"), vec![]),
         ("/api/codevalanche/workspaces/:param/conversations/:param/report", format!("{conversation}/report"), vec![]),
         ("/api/codevalanche/workspaces/:param/chat-attachments", format!("{base}/chat-attachments"), vec![("conversationId", conversation_id.as_str())]),
@@ -220,6 +222,7 @@ fn screen_reads_keep_their_response_shape() {
         ]})),
         ("DELETE", "/api/codevalanche/workspaces/:param/conversations/:param/messages", format!("{conversation}/messages"), json!({"runId": "shape-contract-run"})),
         ("PATCH", "/api/codevalanche/workspaces/:param/conversations/:param/activity-context", format!("{conversation}/activity-context"), json!({"expectedRevision": revision, "mutation": {"kind": "set_notes", "text": "Shape contract notes"}})),
+        ("PATCH", "/api/codevalanche/workspaces/:param/conversations/:param/reactions", format!("{conversation}/reactions"), json!({"target": "answer:shape-contract-run", "emoji": "like", "on": true})),
         ("POST", "/api/codevalanche/workspaces/:param/conversations/:param/goals", format!("{conversation}/goals"), json!({"action": "set_goal", "objective": "Keep the shape"})),
     ];
     let mut answers = vec![
@@ -252,4 +255,72 @@ fn screen_reads_keep_their_response_shape() {
     .expect("missing contracts/workspace_route_shapes/conversations.json")
     .replace("\r\n", "\n");
     assert_eq!(encoded, committed, "a screen read changed shape or stopped answering: look at the screens that read it, then regenerate (see the comment above)");
+}
+
+struct Finished;
+impl messages::RuntimeMessageEvidence for Finished {
+    fn run_status(&self, _: &str, _: &str) -> Result<Option<String>> { Ok(Some("completed".into())) }
+    fn terminal_settlement(&self, _: &str, _: &str, _: &str) -> Result<Option<messages::NativeSettlement>> { Ok(None) }
+}
+
+/// The sources, the proof and "Compare variants" under the Coordinator's answer
+/// find their turn by the run saved with it. The entries a reopened chat reads
+/// are kept as `tests/fixtures/coordinator-answer-entries.json`, which the
+/// screen's own test (`tests/chat/coordinator-answer-sources-transcript.test.mts`)
+/// draws. Regenerate with `COORDINATOR_ANSWER_ENTRIES_OUT=<that file>`.
+#[test]
+fn a_saved_answer_is_read_back_with_the_run_that_wrote_it() {
+    let (_dir, ctx, services, wid) = screen_workspace();
+    let base = format!("/api/codevalanche/workspaces/{wid}");
+    let (_, chat) = call(&ctx, &services, "POST", &format!("{base}/conversations"), &[], json!({"title": "Coordinator"}));
+    let cid = chat["conversation"]["id"].as_str().unwrap();
+    // As `agents_owners_transcript::message` writes them; the first is from before answers kept their run.
+    let row = |id: &str, role: &str, body: &str, at: &str, run: Option<&str>| {
+        let model = "gpt-5.6-codex";
+        let mut row = json!({"id": id, "conversationId": cid, "role": role, "title": if role == "user" { "Prompt" } else { model }, "body": body, "createdAt": at, "modelId": model});
+        if let Some(run) = run { row["runId"] = json!(run) }
+        serde_json::from_value::<messages::Message>(row).unwrap()
+    };
+    messages::append_runtime(&ctx, &wid, cid, &[
+        row("older-answer", "assistant", "An older summary.", "2026-11-28T10:00:00.000Z", None),
+        row("desktop-run-user:run_told", "user", "Where are we?", "2026-11-28T10:01:00.000Z", Some("run_told")),
+        row("desktop-run-assistant:run_told", "assistant", "Both agents finished.", "2026-11-28T10:02:00.000Z", Some("run_told")),
+    ], &Finished).unwrap();
+    let (status, read) = call(&ctx, &services, "GET", &format!("{base}/conversation"), &[("conversationId", cid)], Value::Null);
+    assert_eq!(status, 200, "{read}");
+    let entries = read["report"]["entries"].to_string().replace(cid, "coord").replace(&wid, "w1");
+    let encoded = format!("{}\n", serde_json::to_string_pretty(&serde_json::from_str::<Value>(&entries).unwrap()).unwrap());
+    if let Ok(out) = std::env::var("COORDINATOR_ANSWER_ENTRIES_OUT") {
+        std::fs::write(out, encoded).unwrap();
+        return;
+    }
+    let kept = std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/coordinator-answer-entries.json")).unwrap();
+    assert_eq!(encoded, kept.replace("\r\n", "\n"));
+}
+
+/// "Export as Markdown" asks for `entries=all`; a screen that does not still
+/// gets the newest 80 and is told there are more.
+#[test]
+fn a_report_asked_for_whole_brings_every_message_in_order() {
+    let (_dir, ctx, services, wid) = screen_workspace();
+    let base = format!("/api/codevalanche/workspaces/{wid}");
+    let (_, chat) = call(&ctx, &services, "POST", &format!("{base}/conversations"), &[], json!({"title": "Long"}));
+    let cid = chat["conversation"]["id"].as_str().unwrap();
+    let rows: Vec<Value> = (1..=205).map(|n| json!({"id": format!("m{n:03}"), "role": "user", "title": "Prompt", "body": format!("M{n}"),
+        "createdAt": format!("2026-11-28T10:{:02}:{:02}.000Z", n / 60, n % 60)})).collect();
+    let conversation = format!("{base}/conversations/{cid}");
+    for page in rows.chunks(20) {
+        let (status, saved) = call(&ctx, &services, "POST", &format!("{conversation}/messages"), &[], json!({"messages": page}));
+        assert_eq!(status, 201, "{saved}");
+    }
+    let bodies = |query: &[(&str, &str)]| {
+        let (status, read) = call(&ctx, &services, "GET", &format!("{conversation}/report"), query, Value::Null);
+        assert_eq!(status, 200, "{read}");
+        let report = &read["report"];
+        let bodies: Vec<String> = report["entries"].as_array().unwrap().iter().map(|e| e["body"].as_str().unwrap().to_owned()).collect();
+        (bodies, report["entryTotal"].as_u64().unwrap(), report["entriesTruncated"].as_bool().unwrap())
+    };
+    let every: Vec<String> = (1..=205).map(|n| format!("M{n}")).collect();
+    assert_eq!(bodies(&[("entries", "all")]), (every.clone(), 205, false));
+    assert_eq!(bodies(&[]), (every[125..].to_vec(), 205, true));
 }

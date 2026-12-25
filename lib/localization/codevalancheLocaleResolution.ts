@@ -94,6 +94,7 @@ const LANGUAGE_FAMILY: Readonly<Record<string, CodevalancheUiLocaleTag>> = Objec
   // Moldovan is Romanian; the `mo` code was withdrawn but still appears.
   mo: "ro",
   ru: "ru",
+  ta: "ta",
   tr: "tr",
   vi: "vi",
 })

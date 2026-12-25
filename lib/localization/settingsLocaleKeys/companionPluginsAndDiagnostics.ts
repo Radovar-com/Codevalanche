@@ -150,6 +150,10 @@ export const SETTINGS_COMPANION_PLUGINS_AND_DIAGNOSTICS_LOCALE_KEYS = [
     placeholders: ["name"],
   },
   {
+    key: "settings.plugins.confirmDisconnect.googleConsent",
+    description: "Warn that revoking shared Google consent can also sign out the other service.",
+  },
+  {
     key: "settings.plugins.removed",
     description: "Settings › Plugins: status line after a plugin or MCP server was removed; it names the plugin.",
     placeholders: ["name"],
@@ -575,9 +579,7 @@ export const SETTINGS_COMPANION_PLUGINS_AND_DIAGNOSTICS_LOCALE_KEYS = [
   { key: "settings.feedback.notConfirmed", description: "Feedback form: the service did not confirm it received the feedback." },
   { key: "settings.restore.willChangeCount", description: "Restore defaults card: how many preferences the restore will change, when more than one.", placeholders: ["count"], plural: true },
   { key: "settings.feedback.account.receivedWithoutReference", description: "Confirmed account feedback delivery without an invented reference ID." },
-  { key: "settings.feedback.account.identifiedAnalyticsPrivacy", description: "Privacy text for the single switch when a confirmed account context is present: account activity with confirmed consent + anonymous error reports." },
   { key: "settings.feedback.account.identifiedSendPrivacy", description: "Privacy text for reviewed account-linked feedback, keeping technical reports local." },
-  { key: "settings.feedback.account.analyticsSaving", description: "Pending account analytics consent; activity remains off until correlated server acknowledgement." },
   { key: "settings.feedback.signInToSend", description: "Feedback form: Submit pressed without a signed-in account and no other delivery; local reports stay available." },
   { key: "settings.feedback.rateLimited", description: "Feedback form: the account service refused because several messages were sent in a short time; the text is kept." },
   { key: "settings.feedback.notAccepted", description: "Feedback form: the account service refused the text itself (empty after filtering or too long); the text is kept." },
@@ -632,6 +634,7 @@ export const SETTINGS_COMPANION_PLUGINS_AND_DIAGNOSTICS_LOCALE_KEYS = [
   { key: "settings.localModels.runtime.guardrailsRowHint", description: "Local Models > Runtime (app/studio/settings/_components/CodevalancheDesktopLocalAiRuntimePane.tsx): one line under the loading guardrails row before a mode is chosen" },
   { key: "settings.localModels.runtime.freeRamLabel", description: "Local Models > Runtime (app/studio/settings/_components/CodevalancheDesktopLocalAiRuntimePane.tsx): row label: free system memory right now" },
   { key: "settings.localModels.runtime.freeVramLabel", description: "Local Models > Runtime (app/studio/settings/_components/CodevalancheDesktopLocalAiRuntimePane.tsx): row label: free graphics memory right now" },
+  { key: "settings.localModels.runtime.contextSmallForAgents", description: "Settings > Local Models, one model (app/studio/settings/_components/CodevalancheDesktopLocalAiModelSettings.tsx): under the context row, when the planned window is below 32K tokens" },
   { key: "settings.localModels.runtime.contextFitsHint", description: "Local Models > Runtime (app/studio/settings/_components/CodevalancheDesktopLocalAiRuntimePane.tsx): one line under the context row: the context this PC's memory plan fits for the model", placeholders: ["tokens"] },
   { key: "settings.localModels.runtime.kvCacheRowHint", description: "Local Models > Runtime (app/studio/settings/_components/CodevalancheDesktopLocalAiRuntimePane.tsx): one line under the KV cache row: what the non-automatic choice costs" },
   { key: "settings.localModels.runtime.responseCapRowHint", description: "Local Models > Runtime (app/studio/settings/_components/CodevalancheDesktopLocalAiRuntimePane.tsx): one line under the answer length limit row" },

@@ -403,22 +403,11 @@ fn launch_args_admitted(args: &[String]) -> bool {
     }
 }
 
-/// The guard's `hooks.PreToolUse` and `hooks.state` values: the one `^Bash$`
-/// handler running the agent-process helper's `--codex-delete-guard`, trusted
-/// by a sha256, nothing else on either line.
+/// The guard's `hooks.PreToolUse` and `hooks.state` values, exactly as the
+/// native actor writes them: the one shell and patch handler running the agent-process
+/// helper's `--codex-delete-guard`, trusted by a sha256, nothing else.
 fn deletion_guard_hook(hook: &str, state: &str) -> bool {
-    const HOOK: &str = r#"hooks.PreToolUse=[{matcher="^Bash$",hooks=[{type="command",command="#;
-    const HOOK_END: &str = ",timeout=5}]}]";
-    const STATE: &str = r#"hooks.state={"C:\\<session-flags>\\config.toml:pre_tool_use:0:0"={trusted_hash="sha256:"#;
-    let command = hook.strip_prefix(HOOK).and_then(|rest| {
-        let mut values = serde_json::Deserializer::from_str(rest).into_iter::<String>();
-        let command = values.next()?.ok()?;
-        (rest[values.byte_offset()..] == *HOOK_END).then_some(command)
-    });
-    let hash = state.strip_prefix(STATE).and_then(|rest| rest.strip_suffix("\"}}"));
-    command.is_some_and(|command| {
-        command.contains(&format!("{} ", codevalanche_agent_process::codex_delete_guard::ARGUMENT))
-    }) && hash.is_some_and(|hash| hash.len() == 64 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+    codevalanche_agent_runtime::actors::codex_is_session_hook(hook, state)
 }
 
 fn child_environment(
@@ -558,6 +547,11 @@ mod tests {
         assert!(launch_args_admitted(&[]));
         assert!(launch_args_admitted(&protocol));
         assert!(launch_args_admitted(&full), "{full:?}");
+        // Without the refusal on a failed hook it is not the guard's own.
+        let mut open = full.clone();
+        open[5] = open[5].replace(",onFailure=\"block\"", "");
+        assert_ne!(open, full);
+        assert!(!launch_args_admitted(&open), "{open:?}");
     }
 
     #[test]
@@ -574,8 +568,12 @@ mod tests {
             // The guard's hook, but another command or more flags after it.
             protocol.iter().cloned().chain(guard.iter().cloned()).chain(["-c".to_owned(), "sandbox_mode=\"danger-full-access\"".to_owned()]).collect(),
             protocol.iter().cloned().chain(guard.iter().enumerate().map(|(i, a)| if i == 3 { a.replace("--codex-delete-guard", "--other") } else { a.clone() })).collect(),
-            protocol.iter().cloned().chain(guard.iter().enumerate().map(|(i, a)| if i == 3 { a.replace("^Bash$", ".*") } else { a.clone() })).collect(),
+            protocol.iter().cloned().chain(guard.iter().enumerate().map(|(i, a)| if i == 3 { a.replace("^(Bash|apply_patch)$", ".*") } else { a.clone() })).collect(),
             protocol.iter().cloned().chain(guard.iter().enumerate().map(|(i, a)| if i == 5 { a.replace("trusted_hash", "other") } else { a.clone() })).collect(),
+            // Another time limit, another handler or other text after the guard's own.
+            protocol.iter().cloned().chain(guard.iter().enumerate().map(|(i, a)| if i == 3 { a.replace("timeout=600", "timeout=5") } else { a.clone() })).collect(),
+            protocol.iter().cloned().chain(guard.iter().enumerate().map(|(i, a)| if i == 3 { a.replace("}]}]", "},{type=\"command\",command=\"x\"}]}]") } else { a.clone() })).collect(),
+            protocol.iter().cloned().chain(guard.iter().enumerate().map(|(i, a)| if i == 5 { format!("{a},x=1") } else { a.clone() })).collect(),
             guard.clone(),
         ];
         for args in refused {

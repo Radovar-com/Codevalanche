@@ -1,6 +1,7 @@
 "use client"
 
 import { CodevalancheWelcomeView } from "./CodevalancheWelcomeView"
+import { CodevalancheAccountWorkNotice } from "@/app/studio/_components/CodevalancheAccountWorkNotice"
 import { CodevalancheStudioError } from "../studio/_components/codevalancheStudioErrors.ts"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
@@ -344,8 +345,10 @@ export function LoginModal({ overSession = false }: { readonly overSession?: boo
   // watched). A modal shown later — e.g. after a session re-read failed — must
   // not spin "Completing sign-in…" forever on a phase that finished long ago
   // (owner, 0.2.7187, 2026-09-12).
+  // Waiting for the browser is not busy: a person who closed it too early picks
+  // a way in again with one click, and the new attempt replaces the old one.
   const busy =
-    isWaiting || isFinishing || authState.phase === "restoring"
+    isFinishing || authState.phase === "restoring"
     || (authState.phase === "success" && (isSkipping || flowSeenRef.current))
   // Both desktop and web render from the operator's resolved configuration.
   // The web endpoint publishes only booleans/provider names, never IdP secrets.
@@ -442,6 +445,7 @@ export function LoginModal({ overSession = false }: { readonly overSession?: boo
   return <CodevalancheWelcomeView studioT={studioT} dialogRef={dialogRef} primaryActionRef={primaryActionRef}
     showGoogle={showGoogle} showApple={showApple} showGithub={showGithub}
     busy={busy} isSkipping={isSkipping} isWaiting={isWaiting} isFinishing={isFinishing} canSkip={canSkip}
+    subtitle={<>{studioT("studio.account.welcomeSubtitle")}<CodevalancheAccountWorkNotice /></>}
     welcomeNotice={welcomeNotice ? studioT(welcomeNotice) : null} noticeTestId={localError ? "welcome-error" : "welcome-session-expired"}
     startAccountAuth={startAccountAuth} skipForNow={skipForNow}
     bridge={bridge} applyBridgeResult={applyBridgeResult} setLocalError={setLocalError} canSignup={canSignup}

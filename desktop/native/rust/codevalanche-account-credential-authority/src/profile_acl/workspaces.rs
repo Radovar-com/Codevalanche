@@ -362,7 +362,7 @@ pub(super) fn write_saved_descriptor(saved: &Path, directory: &Path, descriptor:
     for unit in text.encode_utf16() {
         bytes.extend_from_slice(&unit.to_le_bytes());
     }
-    codevalanche_fs_journal::atomic::replace_file(saved, &bytes).map_err(|_| {
+    codevalanche_fs_atomic::atomic::replace_file(saved, &bytes).map_err(|_| {
         let _ = fs::remove_file(saved);
         AclError::SaveFailed
     })

@@ -1,0 +1,133 @@
+/* The reasoning-effort picker: colours, rail, knob and its two buttons.
+
+   THE COLOURS. Five stops from calm to full, each with a tail, a middle, a head
+   and a drifting light. The canvas (components/ui/effort-flow.tsx) reads them
+   and blends between stops; the panel blends the same stops in CSS from
+   `data-effort-stop` and `--cv-effort-share`, so the level's name, the buttons
+   and the stream always agree. */
+.cv-effort-panel {
+  --cv-effort-rail: 28px;
+  --cv-effort-lead: 36px; /* stream shown before the first step; effort-flow-renderer.ts draws from the same */
+  width: calc(var(--cv-u) * 304);
+}
+.cv-effort-panel, .cv-effort-panel[data-effort-stop="0"] {
+  --cv-effort-from: var(--cv-effort-0-middle); --cv-effort-to: var(--cv-effort-1-middle);
+  --cv-effort-from-head: var(--cv-effort-0-head); --cv-effort-to-head: var(--cv-effort-1-head);
+}
+.cv-effort-panel[data-effort-stop="1"] {
+  --cv-effort-from: var(--cv-effort-1-middle); --cv-effort-to: var(--cv-effort-2-middle);
+  --cv-effort-from-head: var(--cv-effort-1-head); --cv-effort-to-head: var(--cv-effort-2-head);
+}
+.cv-effort-panel[data-effort-stop="2"] {
+  --cv-effort-from: var(--cv-effort-2-middle); --cv-effort-to: var(--cv-effort-3-middle);
+  --cv-effort-from-head: var(--cv-effort-2-head); --cv-effort-to-head: var(--cv-effort-3-head);
+}
+.cv-effort-panel[data-effort-stop="3"] {
+  --cv-effort-from: var(--cv-effort-3-middle); --cv-effort-to: var(--cv-effort-4-middle);
+  --cv-effort-from-head: var(--cv-effort-3-head); --cv-effort-to-head: var(--cv-effort-4-head);
+}
+/* The share of the next stop: every remainder a scale of two to seven steps can have. */
+.cv-effort-panel[data-effort-share="20"] { --cv-effort-share: 20%; }
+.cv-effort-panel[data-effort-share="33"] { --cv-effort-share: 33%; }
+.cv-effort-panel[data-effort-share="40"] { --cv-effort-share: 40%; }
+.cv-effort-panel[data-effort-share="60"] { --cv-effort-share: 60%; }
+.cv-effort-panel[data-effort-share="67"] { --cv-effort-share: 67%; }
+.cv-effort-panel[data-effort-share="80"] { --cv-effort-share: 80%; }
+.cv-effort-panel[data-effort-share="100"] { --cv-effort-share: 100%; }
+.cv-effort-panel[data-effort-stop] {
+  --cv-effort-tone: color-mix(in oklab, var(--cv-effort-to) var(--cv-effort-share, 0%), var(--cv-effort-from));
+  --cv-effort-tone-head: color-mix(in oklab, var(--cv-effort-to-head) var(--cv-effort-share, 0%), var(--cv-effort-from-head));
+  /* The same colour as words: pulled toward the theme's text so it stays readable on any panel. */
+  --cv-effort-ink: color-mix(in oklab, var(--cv-effort-tone) 82%, var(--ui-text-primary));
+}
+.dark .cv-effort-panel[data-effort-stop] { --cv-effort-ink: color-mix(in oklab, var(--cv-effort-tone-head) 80%, var(--ui-text-primary)); }
+
+.cv-effort-level { color: var(--cv-effort-ink); transition: color 300ms cubic-bezier(0.32, 0.72, 0, 1); }
+.cv-effort-level[data-default="true"] { color: var(--cv-fg); }
+
+/* Fast and Persistent are one pair: quiet glass when off, the level's own colour when on. */
+.cv-effort-switch {
+  --cv-hover-tone-bg: color-mix(in srgb, var(--cv-effort-tone) 14%, transparent);
+  --cv-hover-tone-border: color-mix(in srgb, var(--cv-effort-tone) 45%, transparent);
+  border-color: var(--cv-border-subtle);
+  background: color-mix(in srgb, var(--ui-text-primary) 5%, transparent);
+  color: var(--cv-fg-secondary);
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+}
+.cv-effort-switch[data-state="checked"] {
+  border-color: transparent;
+  background: linear-gradient(120deg, var(--cv-effort-tone), color-mix(in oklab, var(--cv-effort-tone-head) 22%, var(--cv-effort-tone)));
+  color: white;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--cv-effort-tone-head) 45%, transparent);
+}
+
+.cv-effort-rail { height: var(--cv-effort-rail); background: color-mix(in srgb, var(--ui-text-primary) 9%, transparent); box-shadow: inset 0 1px 2px color-mix(in srgb, black 22%, transparent); }
+/* Under the canvas: the same colours, so the rail is right before the first frame. */
+.cv-effort-fill { background: linear-gradient(90deg, var(--cv-effort-tone), var(--cv-effort-tone-head)); }
+.cv-effort-fill[data-endless="true"] { width: 100% !important; }
+.cv-effort-flow {
+  position: absolute;
+  pointer-events: none;
+  inset-inline-start: -14px;
+  top: calc(50% - var(--cv-effort-rail) / 2 - 14px);
+  width: calc(100% + 28px);
+  height: calc(var(--cv-effort-rail) + 28px);
+}
+
+/* The native range owns the interaction and paints nothing: its thumb jumps
+   between values and cannot be animated. The visible knob is its sibling,
+   placed by the same travel as the fill and moving on the same curve. */
+/* The lead is padding: a press there still lands on the first step. */
+.codevalanche-effort-thumb[data-slot="range"] { box-sizing: border-box; margin: 0; padding: 0; padding-inline-start: var(--cv-effort-lead); }
+.codevalanche-effort-thumb::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--cv-radius-pill);
+  background: transparent;
+}
+.codevalanche-effort-thumb::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: var(--cv-radius-pill); background: transparent; }
+/* The picker draws its own rail; the shared range's track would cross it. */
+.codevalanche-effort-thumb[data-slot="range"]::-webkit-slider-runnable-track { background: transparent; }
+.codevalanche-effort-thumb[data-slot="range"]::-moz-range-track { background: transparent; }
+
+.codevalanche-effort-glide {
+  transition-property: width, left, transform, box-shadow, background-color, opacity;
+  transition-duration: 300ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.codevalanche-effort-knob { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.codevalanche-effort-knob::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: var(--cv-radius-pill);
+  background: radial-gradient(circle at 36% 30%, white 0 34%, color-mix(in oklab, var(--cv-effort-tone-head) 20%, white) 100%);
+  box-shadow: 0 1px 4px color-mix(in srgb, black 38%, transparent), 0 0 10px color-mix(in srgb, var(--cv-effort-tone-head) 55%, transparent);
+}
+.codevalanche-effort-thumb:focus-visible ~ .cv-effort-knob-layer .codevalanche-effort-knob::before { outline: 2px solid var(--ui-text-primary); outline-offset: 3px; }
+.codevalanche-effort-thumb:hover ~ .cv-effort-knob-layer .codevalanche-effort-knob { transform: translate(-50%, -50%) scale(1.07); }
+.codevalanche-effort-thumb:active ~ .cv-effort-knob-layer .codevalanche-effort-knob { transform: translate(-50%, -50%) scale(1.16); }
+
+.cv-effort-step { width: 4px; height: 4px; background: color-mix(in srgb, var(--ui-text-primary) 38%, transparent); }
+.cv-effort-step[data-passed="true"] { background: rgba(255, 255, 255, 0.5); }
+
+/* Right to left, the native range runs from the right. The layers drawn around
+   it are mirrored; the input itself keeps its own direction and keys. */
+[dir="rtl"] .cv-effort-scale > :is(.cv-effort-rail, .cv-effort-steps, .cv-effort-knob-layer) { direction: ltr; scale: -1 1; }
+
+/* The composer's own read-out at the top step. */
+.codevalanche-effort-ultra-label {
+  background: linear-gradient(100deg, color-mix(in oklab, var(--cv-effort-4-middle) 66%, var(--ui-text-primary)) 0%, color-mix(in oklab, var(--cv-effort-4-head) 66%, var(--ui-text-primary)) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .codevalanche-effort-glide, .cv-effort-level, .cv-effort-switch { transition-duration: 1ms; }
+}
+html[data-reduce-motion="true"] :is(.codevalanche-effort-glide, .cv-effort-level, .cv-effort-switch) { transition-duration: 1ms; }

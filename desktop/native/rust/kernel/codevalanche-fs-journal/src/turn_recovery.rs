@@ -1,7 +1,23 @@
 //! Recovery for one explicit user action is narrower than host restart recovery.
 use super::*;
 
+impl Snapshot {
+    /// After a crash the system gives the owner's number to another program, which is not the
+    /// owner. An owner whose start cannot be read stays alive.
+    pub(super) fn owner_alive(&self) -> bool {
+        let pid = self.record.owner_pid;
+        process_alive(pid)
+            && crate::process_start::may_have_written(pid, self.owner_start.as_deref(), self.record.updated_at_ms)
+    }
+}
+
 impl TurnStore {
+    /// Whether the process that owns this turn still runs, not another one with its number.
+    pub fn owner_alive(&self, turn: &TurnRecord) -> FsResult<bool> {
+        let snapshot = self.read(&turn.id)?;
+        Ok(snapshot.record.owner_pid == turn.owner_pid && snapshot.owner_alive())
+    }
+
     /// The caller holds the project's recovery reservation. Recheck the exact
     /// interval under the writer lock so a resumed writer cannot be rolled back.
     pub fn recover_turn(
@@ -43,8 +59,128 @@ impl TurnStore {
         self.verify_tree_blobs(&intent.target, &intent.paths)?;
         // Only a previously interrupted replay can have unpublished stages.
         self.cleanup_restore_stages(&intent)?;
+        self.keep_later_edits(&mut intent)?;
         self.apply_intent(&intent)?;
         Ok(Some(intent.id))
+    }
+
+    /// Whether an Undo or Redo of this turn stopped halfway. Whoever ran it is
+    /// gone, since it would still hold the lock this takes.
+    pub fn restore_pending(&self, id: &str) -> FsResult<bool> {
+        let _guard = self.guard(clock_ms())?;
+        let pending = self.state.join("restore.json");
+        if !pending.try_exists().map_err(io_error)? {
+            return Ok(false);
+        }
+        let intent: RestoreIntent = read_json(&pending, &self.limits)?;
+        Ok(intent.id == id)
+    }
+
+    /// Ends an Undo, Redo or restore cut off by a crash, for a caller that has
+    /// to look at the turns before it begins its own.
+    pub fn settle_interrupted_restore(&self, now_ms: i64) -> FsResult<()> {
+        let _guard = self.guard(now_ms)?;
+        self.settle_restore().map(drop)
+    }
+
+    /// Under the writer lock, before a new interval or another Undo: an Undo
+    /// or Redo cut off by a crash goes to its end first. Left halfway, it kept
+    /// the folder mixed and refused every later turn.
+    pub(super) fn settle_restore(&self) -> FsResult<Option<String>> {
+        if self.state.join("rekey.json").exists() || self.state.join("handoff.json").exists() {
+            self.require_no_pending()?;
+        }
+        self.resume_restore(None).map_err(|error| match error.code {
+            // An intent that cannot be read is never guessed at: it still refuses.
+            FsErrorCode::JournalCorrupt => state_error("recover interrupted restore before continuing"),
+            _ => error,
+        })
+    }
+
+    /// A file edited after the crash holds neither the old nor the new
+    /// content: it stays as the person left it, and the rest is finished.
+    fn keep_later_edits(&self, intent: &mut RestoreIntent) -> FsResult<()> {
+        let mut kept = BTreeSet::new();
+        for path in &intent.paths {
+            let actual = self.current_node(path)?;
+            if actual.is_some()
+                && !node_matches_replay(actual.as_ref(), intent.source.get(path))
+                && !node_matches_replay(actual.as_ref(), intent.target.get(path))
+            {
+                kept.insert(path.clone());
+            }
+        }
+        // Where the restore was to take a file back to is the person's now, and
+        // its other name is already gone: that name gets it back, or its
+        // content would be nowhere in the folder.
+        let mut stays = BTreeSet::new();
+        for change in diff(&intent.source, &intent.target, &intent.volatile) {
+            let Some(from) = change.from_path.filter(|_| kept.contains(&change.path)) else { continue };
+            if self.current_node(&from)?.is_some() {
+                continue;
+            }
+            for path in from.ancestors().filter(|path| !path.as_os_str().is_empty()) {
+                if let Some(node) = intent.source.get(path).filter(|_| !intent.target.contains_key(path)) {
+                    intent.target.insert(path.to_path_buf(), node.clone());
+                    stays.insert(path.to_path_buf());
+                }
+            }
+        }
+        self.verify_tree_blobs(&intent.target, &stays)?;
+        let changes = self.read(&intent.id)?.record.changes;
+        // A renamed file is one file: its two names stay or go back together.
+        for change in &changes {
+            if let Some(from) = &change.from_path {
+                if kept.contains(from) || kept.contains(&change.path) {
+                    kept.extend([from, &change.path].map(|path| path.clone()).into_iter().filter(|path| intent.paths.contains(path) && !stays.contains(path)));
+                }
+            }
+        }
+        // A folder this restore would remove stays while it holds a kept file
+        // or one that was not there; children come before their parents.
+        for path in intent.paths.iter().rev() {
+            let folder = |node: Option<&Node>| node.is_some_and(|n| n.kind == NodeKind::Directory);
+            if folder(intent.target.get(path))
+                || !folder(intent.source.get(path))
+                || !folder(self.current_node(path)?.as_ref())
+            {
+                continue;
+            }
+            for name in self.filesystem.names(path)? {
+                let child = path.join(name);
+                if kept.contains(&child) || !intent.paths.contains(&child) {
+                    kept.insert(path.clone());
+                    break;
+                }
+            }
+        }
+        if kept.is_empty() {
+            return Ok(());
+        }
+        // Where the person put a file, nothing can be put back below it.
+        let mut below = BTreeSet::new();
+        for path in &intent.paths {
+            for parent in path.ancestors().skip(1).filter(|parent| kept.contains(*parent)) {
+                if self.current_node(parent)?.is_some_and(|n| n.kind != NodeKind::Directory) {
+                    below.insert(path.clone());
+                }
+            }
+        }
+        kept.extend(below);
+        intent.paths.retain(|path| !kept.contains(path));
+        if intent.status == TurnStatus::Undone {
+            // The record says which files went back, as after a chosen Undo.
+            let chosen = std::mem::take(&mut intent.selection);
+            intent.selection = changes
+                .into_iter()
+                .map(|change| change.path)
+                .filter(|path| (chosen.is_empty() || chosen.contains(path)) && !kept.contains(path) && !stays.contains(path))
+                .collect();
+            if intent.selection.is_empty() {
+                intent.status = TurnStatus::Complete;
+            }
+        }
+        Ok(())
     }
 
     fn interrupt(&self, snapshot: Snapshot, now_ms: i64) -> FsResult<()> {
@@ -86,11 +222,12 @@ impl TurnStore {
             report.completed.push(id);
         }
         for owner in self.owners()? {
-            if !dead_owners.contains(&owner.owner_pid) && process_alive(owner.owner_pid) {
+            let snapshot = self.read(&owner.id)?;
+            if !dead_owners.contains(&owner.owner_pid) && snapshot.owner_alive() {
                 report.active.push(owner.id);
                 continue;
             }
-            self.interrupt(self.read(&owner.id)?, now_ms)?;
+            self.interrupt(snapshot, now_ms)?;
             report.interrupted.push(owner.id);
         }
         Ok(report)

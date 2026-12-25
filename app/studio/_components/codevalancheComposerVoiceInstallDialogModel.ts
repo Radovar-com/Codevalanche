@@ -29,6 +29,7 @@ import {
   type CodevalancheVoiceModelVariant,
 } from "../../../lib/codevalanche/voice/codevalancheVoiceModelCatalog.ts"
 import type { CodevalancheComposerVoiceAffordance } from "./codevalancheComposerVoiceModel.ts"
+import { localizeCodevalancheVoiceVariant } from "../../../lib/localization/codevalancheVoiceVariantCopy.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 
 // ---------------------------------------------------------------------------
@@ -252,17 +253,18 @@ export function buildCodevalancheVoiceInstallDialogCopy(
   variant: CodevalancheVoiceModelVariant | null = selectCodevalancheVoiceInstallDialogVariant(),
 ): CodevalancheVoiceInstallDialogCopy {
   const gate = variant === null ? null : isCodevalancheVoiceModelInstallable(variant)
+  const shown = variant === null ? null : localizeCodevalancheVoiceVariant(variant)
   return {
     title: studioT("studio.remaining.voice.title"),
     lead: studioT("studio.remaining.voice.lead"),
     points: codevalancheVoiceInstallDialogPoints(),
     variantId: variant?.id ?? null,
-    variantLabel: variant?.label ?? null,
+    variantLabel: shown?.label ?? null,
     downloadSizeLine:
       variant === null
         ? null
         : studioT("studio.remaining.voice.downloadSize", { size: variant.approximateSizeLabel }),
-    languageNote: variant?.languageNotes ?? null,
+    languageNote: shown?.languageNotes ?? null,
     blockedReason:
       variant === null
         ? studioT("studio.remaining.voice.noEngine")

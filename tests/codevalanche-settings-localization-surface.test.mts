@@ -57,6 +57,8 @@ const SETTINGS_PRODUCTION_FILES = [
   "app/studio/settings/_components/aiConnectionLimitsSource.ts",
   "app/studio/settings/_components/aiConnectionPageModel.ts",
   "app/studio/settings/_components/AiConnectionSavedResets.tsx",
+  "app/studio/settings/_components/AiConnectionClaudeResets.tsx",
+  "app/studio/settings/_components/aiConnectionPaceWarningModel.ts",
   "app/studio/settings/_components/aiConnectionSavedResetsModel.ts",
   // Your AIs round 2 (#7): the AI's program on one line under the connection's name.
   "app/studio/settings/_components/AiConnectionCliLine.tsx",
@@ -92,6 +94,7 @@ const SETTINGS_PRODUCTION_FILES = [
   "app/studio/settings/_components/codevalancheDesktopLocalAiSectionActions.ts",
   "app/studio/settings/_components/codevalancheDesktopSettingsPanelTypes.ts",
   "app/studio/settings/_components/codevalancheSettingsErrors.ts",
+  "app/studio/settings/_components/codevalancheSettingsInlineEscape.ts",
   "app/studio/settings/_components/aiConnectionsOperationOwner.ts",
   "app/studio/settings/_components/aiConnectionsOrder.ts",
   "app/studio/settings/_components/aiConnectionsPendingIntentJournal.ts",
@@ -175,6 +178,9 @@ const SETTINGS_PRODUCTION_FILES = [
   "app/studio/settings/_components/CodevalancheDesktopSettingsLimitsSection.tsx",
   "app/studio/settings/_components/CodevalancheDesktopSettingsLocalAiSection.tsx",
   "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx",
+  "app/studio/settings/_components/DesktopDeferredSettingsSection.tsx",
+  "app/studio/settings/_components/desktopSettingsSections.tsx",
+  "app/studio/settings/_components/desktopSettingsSectionState.ts",
   "app/studio/settings/_components/codevalancheDesktopSettingsFailure.ts",
   "app/studio/settings/_components/codevalancheDesktopSettingsNavigation.ts",
   "app/studio/settings/_components/CodevalancheDesktopSettingsPluginDetails.tsx",
@@ -215,6 +221,7 @@ const SETTINGS_PRODUCTION_FILES = [
   "app/studio/settings/_components/CodevalancheKeyboardShortcutRecorder.tsx",
   "app/studio/settings/_components/CodevalancheKeyboardShortcutsPanel.tsx",
   "app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx",
+  "app/studio/settings/_components/codevalancheProfileCoverage.ts",
   "app/studio/settings/_components/codevalancheProfileShare.ts",
   "app/studio/settings/_components/CodevalancheProfileShareDialog.tsx",
   "app/studio/settings/_components/CodevalancheProviderOfficialAction.tsx",
@@ -241,6 +248,8 @@ const SETTINGS_PRODUCTION_FILES = [
   // New Settings file (12 Oct 2026): the pointer reorder the provider list and
   // the favorites share. It holds no copy - every label stays at its callers.
   "app/studio/settings/_components/useCodevalancheSettingsPointerReorder.ts",
+  // The save-focus hook the Settings sections share. It holds no copy.
+  "app/studio/settings/_components/useCodevalancheSettingsSaveFocus.ts",
   "app/studio/settings/page.tsx",
   // Codevalanche's own Codex sign-in row on the Codex page (3377df635).
   "app/studio/settings/_components/CodexOwnHistorySignInRow.tsx",
@@ -357,6 +366,9 @@ const SETTINGS_TECHNICAL_LITERAL_ALLOWLIST: ReadonlyArray<{
     value: "mt-1 max-w-[calc(var(--cv-u)*448)] text-platform-caption text-[var(--cv-fg-muted)]",
     reason: "Unchanged row-note CSS moved with the common row; class names are not interface copy",
   },
+  { file: "app/studio/settings/_components/AiConnectionClaudeResets.tsx", value: "studio.subscriptions.claudeResets.title", reason: "Locale resource key passed to studioT(), not authored copy." },
+  { file: "app/studio/settings/_components/AiConnectionClaudeResets.tsx", value: "studio.subscriptions.claudeResets.confirmTitle", reason: "Locale resource key passed to studioT(), not authored copy." },
+  { file: "app/studio/settings/_components/AiConnectionClaudeResets.tsx", value: "studio.subscriptions.claudeResets.continue", reason: "Locale resource key passed to studioT(), not authored copy." },
   { file: "app/studio/settings/_components/aiConnectionCreditsModel.ts", value: "studio.subscriptions.credits.balance", reason: "Locale resource key passed to t() for the Limits left credits row label, not authored copy." },
   { file: "app/studio/settings/_components/aiConnectionCreditsModel.ts", value: "studio.subscriptions.extra.label", reason: "Locale resource key passed to t() for the Limits left credits row label, not authored copy." },
   {
@@ -1093,6 +1105,7 @@ test("every direct locale explains CLI update failures in its own words, without
   const reasons = [
     ["rolledBack", true],
     ["nothingChanged", false],
+    ["checkTimedOut", false],
     ["noNewerVersion", true],
     ["restoreFailed", true],
     ["untrustedInstall", true],

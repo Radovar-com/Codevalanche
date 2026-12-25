@@ -1,4 +1,6 @@
 use super::*;
+/// What a folder that took the place of a project's own says; the Studio's words for it are `studio.failure.folderReplaced`.
+pub(super) const REPLACED: &str = "This location now contains a different folder. Open the project from the list and choose its folder there.";
 pub fn register(root: &Path) -> ProjectsResult<Value> {
     static REGISTERED: std::sync::OnceLock<Mutex<BTreeMap<String, Value>>> =
         std::sync::OnceLock::new();
@@ -91,11 +93,7 @@ pub fn verify(root: &Path, expected: Option<&Value>) -> ProjectsResult<Value> {
                 Path::new(text(&actual, "realPath")),
             )
         {
-            return Err(error(
-                409,
-                "folder_replaced",
-                "This location now contains a different folder. Choose the moved project folder or remove the unavailable project first.",
-            ));
+            return Err(error(409, "folder_replaced", REPLACED));
         }
     }
     Ok(actual)

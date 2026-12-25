@@ -1,9 +1,14 @@
+import { isDecisionTimeout, limitApprovalReason } from "../../../../lib/agent/codevalancheAgentApprovalInput.ts"
+import { isApprovalId, isApprovalScope, operationContracts } from "../../../../lib/generated/contracts/agent-actions/index.ts"
+import type { AgentMessageResponses } from "../../../../lib/agent/codevalancheAgentMessage.generated.ts"
+import { listCodevalancheAgentStudioPendingApprovals } from "../../../../lib/agent/codevalancheAgentStudioPendingApproval.ts"
 import type { CodevalancheAgentStudioProjection } from "../../../../lib/agent/codevalancheAgentStudioProjection.ts"
 import type { CodevalancheAgentHumanResponseExpectedRequest } from "../../../../lib/agent/codevalancheAgentHumanResponseProvenance.ts"
 import type { CodevalancheAgentElicitationAnswer, CodevalancheAgentUserQuestionAnswers } from "../../../../lib/agent/codevalancheAgentWireTypes.ts"
 import { answerCodevalancheAgentElicitation, answerCodevalancheAgentUserQuestion, approveCodevalancheAgentRun, rejectCodevalancheAgentRunApproval } from "../../../../lib/agent/codevalancheAgentProtocolClient.ts"
 import { createCodevalancheStudioMessage, translateCodevalancheStudioMessage, type CodevalancheStudioDisplayMessage, type CodevalancheStudioLocaleKey } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
-import { describeAgentChatAnswerRefusal, describeAgentChatQuestionRefusal } from "./agentChatRunRefusalMessage.ts"
+import { truncateCodevalancheText } from "../../../../lib/codevalanche/text/codevalancheTextBoundary.ts"
+import { describeAgentChatAnswerRefusal, describeAgentChatQuestionRefusal, isAgentChatInvalidForm } from "./agentChatRunRefusalMessage.ts"
 import { formatCodevalancheStudioFailure, readCodevalancheStudioFailureReason } from "../codevalancheStudioFailureMessage.ts"
 
 /**
@@ -13,7 +18,7 @@ import { formatCodevalancheStudioFailure, readCodevalancheStudioFailureReason } 
  * either place is the same request, fenced to the card that was on screen.
  */
 
-type Projection = Pick<CodevalancheAgentStudioProjection, "runId" | "pendingApproval" | "pendingRemoteApproval" | "pendingUserQuestion">
+type Projection = Pick<CodevalancheAgentStudioProjection, "runId" | "pendingApproval" | "olderPendingApprovals" | "pendingRemoteApproval" | "pendingUserQuestion">
 type FetchLike = typeof fetch
 /** The protocol calls; tests hand in their own. */
 export type CodevalancheAgentAnswerClient = {
@@ -28,16 +33,18 @@ const PROTOCOL_CLIENT: CodevalancheAgentAnswerClient = {
 }
 
 function answerTransportFailure(error: unknown): { ok: false; error: string; details?: never } {
-  if (error instanceof Error && "code" in error && error.code === "native_request_timeout") {
-    return { ok: false, error: error.code }
-  }
+  if (isDecisionTimeout(error)) return { ok: false, error: "native_request_timeout" }
   throw error
 }
 
+function unconfirmedAnswer(runId: string) {
+  return { ok: false, runId, notNeeded: false, unconfirmed: true,
+    message: createCodevalancheStudioMessage("studio.failure.appBusy"),
+    notice: createCodevalancheStudioMessage("studio.composer.steer.unconfirmed") } as const
+}
+
 function describeAnswerFailure(error: string | undefined, fallback: CodevalancheStudioLocaleKey) {
-  return error === "native_request_timeout"
-    ? createCodevalancheStudioMessage("studio.failure.appBusy")
-    : formatCodevalancheStudioFailure(fallback, readCodevalancheStudioFailureReason(error))
+  return formatCodevalancheStudioFailure(fallback, readCodevalancheStudioFailureReason(error))
 }
 
 // Capture the rendered card's immutable occurrence, never a newer lookup at click time.
@@ -48,26 +55,26 @@ const codevalancheAgentAnswerExpectation = (card?: CodevalancheAgentHumanRespons
 
 /** The answer as the new turn carries it when nobody waits for it any more (the server decides). */
 function codevalancheAgentUnwaitedAnswerPrompt(projection: Projection | null, approvalId: string, scope: string, allowed: boolean): string {
-  const card = [projection?.pendingApproval].find(card => card?.approvalId === approvalId)
+  const card = listCodevalancheAgentStudioPendingApprovals(projection).find(card => card.approvalId === approvalId)
   const label = translateCodevalancheStudioMessage(createCodevalancheStudioMessage(scope === "terminal.exec"
     ? "studio.runCard.approval.scopeTerminal" : scope === "fs.write" ? "studio.runCard.approval.scopeFileChanges" : "studio.runCard.approval.scopeRemote"))
   const preview = card?.previewStart ? null : card?.commandPreview || card?.computerUse?.application || card?.mcpToolName
   // eslint-disable-next-line no-control-regex
   const line = (preview ? `${label}: ${preview}` : label).replace(/[\u0000-\u001f\u007f\s]+/gu, " ").trim()
-  const action = line.length > 100 ? `${line.slice(0, 99)}…` : line
+  const limit: { readonly value: number; readonly unit: "utf16" } = operationContracts["runs.approve"].policy.limits.resumeAction
+  const action = line.length > limit.value ? `${truncateCodevalancheText(line, limit.value - 1)}…` : line
   return translateCodevalancheStudioMessage(createCodevalancheStudioMessage(
     allowed ? "studio.recovery.allowedPrompt" : "studio.recovery.declinedPrompt", { action }))
 }
 
-const codevalancheAgentResumedRunId = (response: unknown) => {
-  const next = (response as { ok?: unknown; resumed?: unknown; nextRunId?: unknown } | null)
-  return next?.ok === true && next.resumed === true && typeof next.nextRunId === "string" && next.nextRunId ? next.nextRunId : null
+function codevalancheAgentResumedRunId(response: AgentMessageResponses["runs.approve" | "runs.question"] | ReturnType<typeof answerTransportFailure>) {
+  return response.ok && response.resumed === true && response.nextRunId ? response.nextRunId : null
 }
 
 export type CodevalancheAgentAnswerOutcome =
   | { ok: true; runId: string; nextRunId: string | null }
   /** `notNeeded`: nothing waits for it any more (answered elsewhere, ended, expired). */
-  | { ok: false; runId: string; message: CodevalancheStudioDisplayMessage; notNeeded: boolean }
+  | { ok: false; runId: string; message: CodevalancheStudioDisplayMessage; notNeeded: boolean; unconfirmed?: true; notice?: CodevalancheStudioDisplayMessage }
 
 export type CodevalancheAgentApprovalChoice = "once" | "always" | "deny"
 
@@ -85,10 +92,13 @@ export async function sendCodevalancheAgentApprovalAnswer(input: {
   const client = { ...PROTOCOL_CLIENT, ...input.client }
   const runId = input.projection.runId
   if (!runId || !input.approvalId) return null
-  const card = [input.projection.pendingApproval, input.projection.pendingRemoteApproval]
-    .find(card => card?.approvalId === input.approvalId && card.scope === input.scope)
-  const allowed = input.choice !== "deny"
-  const reason = !allowed && card && "denyReason" in card && card.denyReason ? input.reason?.trim().slice(0, 1000) : undefined
+  if (!isApprovalScope(input.scope) || !isApprovalId(input.approvalId)) return null
+  const card = [...listCodevalancheAgentStudioPendingApprovals(input.projection), input.projection.pendingRemoteApproval]
+    .find(card => card?.approvalId === input.approvalId)
+  if (!card || card.scope !== input.scope) return null
+  const allowed = input.choice === "once" || input.choice === "always"
+  if (!allowed && input.choice !== "deny") return null
+  const reason = !allowed && card && "denyReason" in card && card.denyReason ? limitApprovalReason(input.reason?.trim() ?? "") : undefined
   const resumePrompt = codevalancheAgentUnwaitedAnswerPrompt(input.projection, input.approvalId, input.scope, allowed)
   const response = await (allowed
     ? client.approve({ runId, approvalId: input.approvalId, scope: input.scope,
@@ -100,6 +110,7 @@ export async function sendCodevalancheAgentApprovalAnswer(input: {
   if (nextRunId) return { ok: true, runId, nextRunId }
   if (response.ok) return { ok: true, runId, nextRunId: null }
   // Lot G — G1 (TR-10b): an answer nothing waits for any more is a sentence, not the code.
+  if (response.error === "native_request_timeout") return unconfirmedAnswer(runId)
   const notNeeded = describeAgentChatAnswerRefusal(response)
   return { ok: false, runId, notNeeded: !!notNeeded, message: notNeeded
     ?? describeAnswerFailure(response.error, allowed ? "studio.runRefusal.approveFailed" : "studio.runRefusal.denyFailed") }
@@ -124,6 +135,7 @@ export async function sendCodevalancheAgentQuestionAnswer(input: {
   const nextRunId = codevalancheAgentResumedRunId(response)
   if (nextRunId) return { ok: true, runId, nextRunId, requestId }
   if (response.ok) return { ok: true, runId, nextRunId: null, requestId }
+  if (response.error === "native_request_timeout") return { ...unconfirmedAnswer(runId), requestId }
   const notNeeded = describeAgentChatQuestionRefusal(response)
   return { ok: false, runId, requestId, notNeeded: !!notNeeded, message: notNeeded
     ?? describeAnswerFailure(response.error, "studio.runRefusal.questionFailed") }
@@ -147,8 +159,9 @@ export async function sendCodevalancheAgentElicitationAnswer(input: {
   const response = await ({ ...PROTOCOL_CLIENT, ...input.client }).elicitation({ runId, requestId, elicitation: input.answer,
     ...codevalancheAgentAnswerExpectation(question) }, input.fetchImpl).catch(answerTransportFailure)
   if (response.ok) return { ok: true, runId, nextRunId: null, requestId }
+  if (response.error === "native_request_timeout") return { ...unconfirmedAnswer(runId), requestId }
   const notNeeded = describeAgentChatQuestionRefusal(response)
-  const field = response.error === "elicitation_content_invalid" && typeof response.details?.field === "string" ? response.details.field : null
+  const field = isAgentChatInvalidForm(response.error) && typeof response.details?.field === "string" ? response.details.field : null
   return { ok: false, runId, requestId, notNeeded: !!notNeeded,
     ...(field !== null ? { problem: { field, rule: typeof response.details?.rule === "string" ? response.details.rule : "invalid" } } : {}),
     message: notNeeded ?? describeAnswerFailure(response.error, "studio.runRefusal.questionFailed") }

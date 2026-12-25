@@ -4,7 +4,7 @@ import test from "node:test"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
-import { buildCodevalancheResponseTimelineParts } from "../../app/studio/_components/codevalancheResponseTimelineModel.ts"
+import { buildCodevalancheResponseTimelineParts, describeCodevalancheRunFileSafety } from "../../app/studio/_components/codevalancheResponseTimelineModel.ts"
 import { readCodevalancheAgentRunFolder } from "../../lib/agent/codevalancheChatStudioPresentation.ts"
 
 const { FolderRow } = await import("../../app/studio/_components/CodevalancheResponseTimelineRunRows.tsx")
@@ -53,4 +53,20 @@ test("the line shows the whole path in the reader's words", () => {
   const html = renderToStaticMarkup(createElement(FolderRow, { part: { kind: "folder", id: "folder:run_1", path: COPY } }))
   assert.match(html, /data-testid="codevalanche-run-folder-line"/u)
   assert.ok(html.includes(`Working in ${COPY}`), html)
+})
+
+test("a file left empty that git still holds is shown with the command, and blames nobody", () => {
+  const shown = describeCodevalancheRunFileSafety([
+    { kind: "emptied_unrestored", path: "art.psd", reason: "left_to_git" },
+    { kind: "emptied_unrestored", path: "draft.md", reason: "unsaved_changes_before_run" },
+  ])
+  assert.deepEqual(shown.summary, ["Left empty by this run: 2 files"])
+  assert.deepEqual(shown.lines[0], {
+    id: "emptied_unrestored:art.psd",
+    path: "art.psd",
+    text: "Left empty by this run: 1 file",
+    restoreCommand: "git restore -- art.psd",
+  })
+  assert.match(shown.lines[1]!.text, /unsaved changes before the run/u)
+  assert.equal(shown.lines[1]!.restoreCommand, null)
 })

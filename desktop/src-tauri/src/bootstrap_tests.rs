@@ -623,26 +623,26 @@ fn the_node_gate_forgives_a_patch_digit_on_a_developer_machine_and_nowhere_else(
         NodeVersionVerdict::Exact,
     );
 
-    // The case that blocked developers: same major.minor, older patch.
+    // The case that blocked developers: same major.minor, another patch.
     assert_eq!(
-        node_version_verdict("v24.18.0", NodeProvenance::Host),
+        node_version_verdict("v24.24.1", NodeProvenance::Host),
         NodeVersionVerdict::HostPatchDrift,
     );
-    // ...and a newer patch, which is the same distance from the pin.
+    // ...and a patch further away, which is the same line.
     assert_eq!(
-        node_version_verdict("v24.18.9", NodeProvenance::Host),
+        node_version_verdict("v24.24.9", NodeProvenance::Host),
         NodeVersionVerdict::HostPatchDrift,
     );
 
     // The packaged runtime is held to the byte.
     assert_eq!(
-        node_version_verdict("v24.18.0", NodeProvenance::Packaged),
+        node_version_verdict("v24.24.1", NodeProvenance::Packaged),
         NodeVersionVerdict::Mismatch,
     );
 
     // The tolerance is one digit wide and no wider: a different minor or a
     // different major still refuses on a developer machine.
-    for reported in ["v24.17.1", "v24.19.0", "v25.18.1", "v23.18.1"] {
+    for reported in ["v24.23.1", "v24.25.0", "v25.18.1", "v23.18.1"] {
         assert_eq!(
             node_version_verdict(reported, NodeProvenance::Host),
             NodeVersionVerdict::Mismatch,
@@ -653,14 +653,14 @@ fn the_node_gate_forgives_a_patch_digit_on_a_developer_machine_and_nowhere_else(
     // An answer that is not a Node version string can only ever fail. A
     // parser that returned Some() for these would WIDEN the gate, which is
     // the failure mode worth pinning.
-    for reported in ["", "24.18.0", "v24.18", "vNEXT", "v24.x.1", "node v24.18.1"] {
+    for reported in ["", "24.18.0", "v24.18", "vNEXT", "v24.x.1", "node v24.24.0"] {
         assert_eq!(
             node_version_verdict(reported, NodeProvenance::Host),
             NodeVersionVerdict::Mismatch,
             "{reported:?} must not pass the host gate",
         );
     }
-    assert_eq!(node_version_line("v24.18.1"), Some((24, 18)));
+    assert_eq!(node_version_line("v24.24.0"), Some((24, 24)));
     assert_eq!(node_version_line("v24.18"), None);
 }
 

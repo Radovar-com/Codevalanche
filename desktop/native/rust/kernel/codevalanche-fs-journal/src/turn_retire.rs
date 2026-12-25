@@ -30,7 +30,7 @@ pub fn old_turns_reclaimable(state_base: &Path, keep_latest: usize) -> FsResult<
     Ok(total)
 }
 
-fn turn_states(state_base: &Path) -> FsResult<Vec<PathBuf>> {
+pub(super) fn turn_states(state_base: &Path) -> FsResult<Vec<PathBuf>> {
     let entries = match fs::read_dir(state_base.join("agent-turns")) {
         Ok(entries) => entries,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
@@ -61,10 +61,87 @@ pub fn retire_old_turns(state_base: &Path, keep_latest: usize) -> FsResult<TurnR
     Ok(report)
 }
 
+/// The name of the folder that keeps the turns of `root`, a resolved path.
+pub(super) fn state_key(root: &Path) -> String {
+    hash_bytes(root.to_string_lossy().as_bytes())
+}
+
+/// Another folder now stands at `root` for the same project (a copy, a backup put back). The turns
+/// kept for this place were captured in the folder before it: a turn or an Undo cut off there would be
+/// finished over files it never saw. They are moved beside, where only [`retire_old_turns`] sees them.
+///
+/// Older agent copies stand inside the project (`.creator-worktrees/<agent>`) and keep their turns
+/// under their own path, so a backup that holds them brings back the same places too.
+///
+/// The turns that name another folder than the one there now stay: this one never opens them. One that
+/// still runs refuses the folder all the same: its agent may write here by the full path.
+pub fn set_aside(root: &Path, state_base: &Path, now_ms: i64) -> FsResult<()> {
+    set_aside_where(root, state_base, now_ms, |place, state| {
+        refuse_running(state, now_ms)?;
+        let there = crate::capability::WorkspaceFs::open(place)?.folder_identity()?;
+        Ok(folder::named(state)?.is_none_or(|owner| owner == there))
+    })
+}
+
+/// A project's folder has come to `root` from another place. What an older version left unfinished here
+/// names no folder, and was captured in the one that stood here before: it goes beside too.
+pub fn set_unfinished_aside(root: &Path, state_base: &Path, now_ms: i64) -> FsResult<()> {
+    set_aside_where(root, state_base, now_ms, |_, state| {
+        Ok(folder::named(state)?.is_none() && folder::unfinished(state)?)
+    })
+}
+
+fn set_aside_where(
+    root: &Path, state_base: &Path, now_ms: i64, goes: impl Fn(&Path, &Path) -> FsResult<bool>,
+) -> FsResult<()> {
+    let root = fs::canonicalize(root).map_err(io_error)?;
+    let mut places = vec![root.clone()];
+    match fs::read_dir(root.join(".creator-worktrees")) {
+        Ok(copies) => {
+            for copy in copies {
+                let copy = copy.map_err(io_error)?;
+                if copy.file_type().map_err(io_error)?.is_dir() {
+                    places.push(fs::canonicalize(copy.path()).map_err(io_error)?);
+                }
+            }
+        }
+        Err(error) if matches!(error.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory) => {}
+        Err(error) => return Err(io_error(error)),
+    }
+    let mut leaving = Vec::new();
+    // All are looked at before the first is moved: a refusal changes nothing.
+    for place in &places {
+        let state = state_base.join("agent-turns").join(state_key(place));
+        if state.join("turns").is_dir() && goes(place, &state)? {
+            refuse_running(&state, now_ms)?;
+            leaving.push(state);
+        }
+    }
+    for state in leaving {
+        let aside = state.with_extension(format!("replaced-{now_ms}"));
+        fs::rename(&state, aside).map_err(io_error)?;
+    }
+    Ok(())
+}
+
+fn refuse_running(state: &Path, now_ms: i64) -> FsResult<()> {
+    let store = TurnStore::state_only(state)?;
+    let guard = store.guard(now_ms)?;
+    // A turn that cannot be read belongs to nobody who could still finish it.
+    let files = fs::read_dir(store.state.join("turns")).map_err(io_error)?;
+    let running = files.flatten().filter_map(|file| store.read_snapshot(&file.path()).ok())
+        .any(|turn| turn.record.status == TurnStatus::Active && turn.owner_alive());
+    if running {
+        return Err(FsError::new(FsErrorCode::LockBusy, "a turn is still running in this folder"));
+    }
+    // Windows does not move a folder with an open file in it: nothing stays open here.
+    guard.release()
+}
+
 impl TurnStore {
     /// A store over one folder's turn state alone, for retirement: it never
     /// reads or writes the work folder (its root is the state itself).
-    fn state_only(state: &Path) -> FsResult<Self> {
+    pub(super) fn state_only(state: &Path) -> FsResult<Self> {
         let state = fs::canonicalize(state).map_err(io_error)?;
         let filesystem = crate::capability::WorkspaceFs::open(&state)?;
         let blobs = BlobStore::open(&state.join("blobs"))?;

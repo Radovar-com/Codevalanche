@@ -20,6 +20,14 @@ export function writeCodevalancheStudioProjectPins(pins: Record<string, true>): 
   announceCodevalancheDurableRendererPreference(CODEVALANCHE_STUDIO_PROJECT_PINS_STORAGE_KEY, serialized)
 }
 
+/** Shows the pins now, and again when another window or a late read of what the account has saved puts others in the storage. */
+export function followCodevalancheStudioProjectPins(show: (pins: Record<string, true>) => void): () => void {
+  show(readCodevalancheStudioProjectPins())
+  const storage = (event: StorageEvent) => { if (event.key === CODEVALANCHE_STUDIO_PROJECT_PINS_STORAGE_KEY) show(readCodevalancheStudioProjectPins()) }
+  window.addEventListener("storage", storage)
+  return () => window.removeEventListener("storage", storage)
+}
+
 /** Ș6 FINAL-8b: a stored value that is not a list is copied to `<key>:unreadable-<ms>` before it is written over. */
 function keepUnreadablePinsAside(storage: Pick<Storage, "getItem" | "setItem">, now = Date.now()): void {
   let raw: string | null

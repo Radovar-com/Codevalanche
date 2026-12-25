@@ -20,6 +20,7 @@ use std::{
 /// owner keeps `OtherOwners`' explicit refusal for its operations.
 #[derive(Clone, Default)]
 pub struct ForeignOwners {
+    pub autosync_guard: Option<domain::imports::AutosyncGuard>,
     pub run_evidence: Option<Arc<crate::native_composition::fn4_run_evidence::EvidenceFactory>>,
     pub archive_policy: Option<Arc<dyn ArchivePolicy>>,
     pub cloud: Option<Arc<dyn voice::CloudTargetOwner>>,
@@ -176,7 +177,7 @@ impl Factory {
                 cloud: bound.cloud,
                 dialogue: None,
             },
-        )?);
+        )?.with_autosync_guard(bound.autosync_guard.unwrap_or_else(|| Arc::new(|_| Some(false)))));
         hosts.insert(key, host.clone());
         Ok(host)
     }

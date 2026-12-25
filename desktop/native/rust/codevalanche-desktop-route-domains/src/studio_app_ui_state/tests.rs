@@ -40,7 +40,7 @@ impl Fixture {
     }
     fn seed(&self, document: &Value) {
         fs::create_dir_all(self.current().parent().unwrap()).unwrap();
-        codevalanche_fs_journal::atomic::write_scratch_file(&self.current(), document.to_string().as_bytes()).unwrap();
+        codevalanche_fs_atomic::atomic::write_scratch_file(&self.current(), document.to_string().as_bytes()).unwrap();
     }
 }
 impl Drop for Fixture {
@@ -562,6 +562,17 @@ fn board_views_preference_is_kept_for_the_next_boot() {
 }
 
 #[test]
+fn project_panel_place_is_kept_for_the_next_boot() {
+    // F01: a project's panel opens where it was left, also after a restart.
+    let f = Fixture::new();
+    let key = "codevalanche-studio:project-panel:v1";
+    let value = r#"[["w1",{"destination":"threads","scope":"project","state":"working","model":null,"query":"","top":120,"row":null}]]"#;
+    let result = f.call("PATCH", json!({"rendererPreferences":{key:value}}));
+    assert_eq!(result["status"], 200);
+    assert_eq!(result["body"]["studioUiState"]["rendererPreferences"][key], value);
+}
+
+#[test]
 fn screen_reader_level_is_kept_for_the_next_boot() {
     // f72, 21 Nov 2026: how much the screen reader is told survives a restart.
     let f = Fixture::new();
@@ -703,3 +714,43 @@ fn save_keeps_hidden_preference_attribute_and_unicode_path() {
 }
 
 mod save_process_tests { include!("save_process_tests.rs"); }
+/// Audit 6, point 4: a page that closed sent B without waiting for A, and A
+/// arrived last.
+#[test]
+fn an_older_save_that_arrives_last_does_not_replace_the_newer_one() {
+    const PINS: &str = "codevalanche-studio:pinned-projects:v1";
+    const ICONS: &str = "codevalanche-studio:project-icons:v1";
+    let f = Fixture::new();
+    let save = |writer: &str, preferences: Value, revisions: Value| {
+        let answer = f.call("PATCH", json!({"rendererPreferences": preferences,
+            "writeOrder": {"writer": writer, "revisions": revisions}}));
+        assert_eq!(answer["status"], 200);
+        answer["body"]["studioUiState"]["rendererPreferences"].clone()
+    };
+    save("page", json!({PINS: "[\"A\",\"B\"]"}), json!({PINS: 7}));
+    // The older save still brings what only it carries.
+    let kept = save("page", json!({PINS: "[\"A\"]", ICONS: "{}"}), json!({PINS: 6, ICONS: 5}));
+    assert_eq!(kept, json!({PINS: "[\"A\",\"B\"]", ICONS: "{}"}));
+    // Nothing left of it: the document stays, and the answer is what is saved.
+    assert_eq!(save("page", json!({PINS: null}), json!({PINS: 6})), kept);
+    assert_eq!(f.call("GET", Value::Null)["body"]["studioUiState"]["rendererPreferences"], kept);
+    // The same save again, a newer one, another installation's count and a save without numbers.
+    save("page", json!({PINS: "[\"same\"]"}), json!({PINS: 7}));
+    save("page", json!({PINS: "[\"newer\"]"}), json!({PINS: 8}));
+    assert_eq!(save("other", json!({PINS: "[\"other\"]"}), json!({PINS: 1}))[PINS], "[\"other\"]");
+    let plain = f.call("PATCH", json!({"rendererPreferences": {PINS: "[]"}, "writeOrder": "unreadable"}));
+    assert_eq!(plain["body"]["studioUiState"]["rendererPreferences"][PINS], "[]");
+}
+
+#[test]
+fn the_sidebar_and_another_profile_keep_their_own_order() {
+    let (f, other) = (Fixture::new(), Fixture::new());
+    let save = |f: &Fixture, state: &str, revision: u64| {
+        f.call("PATCH", json!({"sidebarOrganizerState": state,
+            "writeOrder": {"writer": "page", "revisions": {"sidebarOrganizerState": revision}}}))
+            ["body"]["studioUiState"]["sidebarOrganizerState"].clone()
+    };
+    assert_eq!(save(&f, "B", 2), "B");
+    assert_eq!(save(&f, "A", 1), "B");
+    assert_eq!(save(&other, "A", 1), "A");
+}

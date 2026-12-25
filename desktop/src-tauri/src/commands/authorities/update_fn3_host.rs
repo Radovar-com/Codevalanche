@@ -36,6 +36,10 @@ pub struct NativeSettlementEvidence {
 pub trait NativeRunEvidence: Send + Sync {
     fn verified_log_id(&self) -> AgentResult<String>;
     fn settlement(&self, binding: &Value) -> AgentResult<NativeSettlementEvidence>;
+    /// Whether the run of this folder turn has its terminal event in the journal.
+    fn turn_ended(&self, _turn_id: &str) -> bool {
+        false
+    }
 }
 
 fn execution_folder_digest(
@@ -634,6 +638,9 @@ impl RunReservation for DesktopRunReservation {
         }
         Ok(())
     }
+    fn keeps_process(&self, left: codevalanche_agent_runtime::actors::controls::LeftRunning) {
+        super::turn_limit::TurnlessWriters::shared().keep(Arc::as_ptr(&self.inner) as usize, left);
+    }
     fn never_started(&self) -> bool {
         self.inner.never_started.load(Ordering::Acquire)
     }
@@ -757,6 +764,7 @@ impl DesktopHandoff {
             }
             // The workspace and project assignment may have changed during
             // the scan, which does not hold a workspace or update lock.
+            self.next.let_ended_turn_close();
             old.validate_execution_folder()?;
             self.next.inner.validate_execution_folder()?;
         } else {
@@ -802,6 +810,10 @@ impl DesktopHandoff {
             // Its custody chain above is complete all the same.
             self.next.inner.turnless.store(true, Ordering::Release);
             super::turn_limit::trace_unavailable(&self.next.inner.binding.run_id, "handoff");
+            self.next.write_without_turn();
+            // The CLI and what it left running are the next run's from here on.
+            super::turn_limit::TurnlessWriters::shared()
+                .leave(std::sync::Arc::as_ptr(&self.previous.inner) as usize);
         } else {
             self.handoff_turn()?;
         }
@@ -856,6 +868,7 @@ impl DesktopHandoff {
             // A wake adopting a settled writer starts no interval: the folder
             // stays free for the owner's conversations (`Reservation::wake`).
             super::turn_limit::trace_unavailable(&self.next.inner.binding.run_id, "wake");
+            self.next.write_without_turn();
         } else {
             // Settlement already sealed the previous foreground interval.
             // A new interval still refuses any other genuinely active writer.

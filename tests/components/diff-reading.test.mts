@@ -1,5 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
+import { parseDiffPatch } from "../../app/studio/_components/codevalancheStudioDiffModel.ts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
 test("changes-only folds short context on request and restores the reading preference, never truncating a preview", async t => {
@@ -43,4 +44,12 @@ test("changes-only folds short context on request and restores the reading prefe
   await only.click()
   assert.match((await full.textContent())!, /afterContext/)
   assert.deepEqual(errors, [])
+})
+
+test("a picture's diff does not show its encoded bytes", () => {
+  const text = ["diff --git a/z.txt b/z.txt", "--- a/z.txt", "+++ b/z.txt", "@@ -1 +1 @@", "-GIT binary patch", "+kept"]
+  const patch = ["diff --git a/a.png b/a.png", "index 1..2", "GIT binary patch", "literal 9", "zcmeAS@N?(olHy", "", "literal 0", "HcmV?d00001", "", ...text, ""].join("\n")
+  assert.deepEqual(parseDiffPatch(patch).map(row => row.value), [
+    "diff --git a/a.png b/a.png", "index 1..2", "GIT binary patch", ...text.slice(0, 4), "GIT binary patch", "kept",
+  ])
 })

@@ -17,6 +17,7 @@ use std::{
 #[derive(Default)]
 struct Owner {
     wakes: AtomicUsize,
+    held: std::sync::atomic::AtomicBool,
 }
 struct Guard;
 impl ports::QueueAdmissionGuard for Guard {}
@@ -38,6 +39,12 @@ impl ports::QueueRunOwner for Owner {
     }
     fn wake(&self, _: &Scope<'_>) {
         self.wakes.fetch_add(1, Ordering::SeqCst);
+    }
+    fn current_wake_template(&self, _: &Scope<'_>, saved: &Value) -> Option<Value> {
+        Some(saved.clone())
+    }
+    fn holds_automatic(&self, _: &Scope<'_>) -> bool {
+        self.held.load(Ordering::SeqCst)
     }
 }
 
@@ -162,7 +169,7 @@ fn the_store_is_private_keeps_only_whole_rows_and_round_trips_what_the_scheduler
     rows.push(json!({"id":"broken","kind":"timer"}));
     rows.push(json!({"id":"m","kind":"monitor","ownerKey":"k","workspaceId":"w","workspaceRoot":"/r","conversationId":"c","note":"n","createdAt":"t","template":{},
         "monitor":{"target":{"kind":"process","pid":"12"},"expiresAt":"t","offset":0,"filter":null}}));
-    ports.persist(&rows);
+    ports.persist(&rows).unwrap();
     let loaded = ports.load().unwrap();
     assert_eq!(loaded.len(), 2);
     assert_eq!(&loaded[..], &saved[..]);
@@ -197,6 +204,11 @@ fn a_delivery_is_an_enqueue_under_the_wake_actor_and_liveness_is_fn4s() {
             "note":"check","createdAt":"2026-10-30T12:00:00.000Z","dueAt":"2026-10-30T12:10:00.000Z","template":template})
     };
 
+    // F04: in a paused project, or for an agent its owner stopped, nothing is queued and nothing is lost.
+    owner.held.store(true, Ordering::SeqCst);
+    assert_eq!(ports.deliver(&entry(&kept, &key), "Codevalanche: your wake-up is due.", "timer"), Outcome::Waits);
+    assert!(queue::read(&ctx, &manifest, &kept).unwrap()["rows"].as_array().unwrap().is_empty());
+    owner.held.store(false, Ordering::SeqCst);
     assert_eq!(ports.deliver(&entry(&kept, &key), "Codevalanche: your wake-up is due.", "timer"), Outcome::Delivered);
     let queued = queue::read(&ctx, &manifest, &kept).unwrap();
     let rows = queued["rows"].as_array().unwrap();
@@ -318,3 +330,6 @@ fn archive_and_delete_cancel_the_conversations_wake_ups_at_once_and_persist_it()
     // touched, and the route's retirement never fails.
     assert_eq!(cancel_conversation(Some(&profile), "w", "kept"), 0);
 }
+
+#[path = "agents_tools_wake_loss_tests.rs"]
+mod loss;

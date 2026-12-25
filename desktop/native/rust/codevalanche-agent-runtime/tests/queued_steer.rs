@@ -2,6 +2,8 @@
 // and the reserve / deliver / settle operation of `_queuedSteerAuthority.ts`
 // over the native prompt queue ledger.
 include!("support/run_runtime.rs");
+#[path = "support/agent_message_wire.rs"]
+mod agent_message_wire;
 use codevalanche_agent_runtime::{
     http::{runs::service::RunsService, AgentRequest},
     runtime::queued_steer::{self as qs, SteerChannel},
@@ -99,6 +101,12 @@ fn queued_steer_delivered_settles_the_row_away_and_records_the_words_once() {
     assert_eq!(body["ok"], true);
     assert_eq!(body["status"], "delivered");
     assert_eq!(body["messageId"], "desktop-run-steer:run_q:d1");
+    let contract = agent_message_wire::contract();
+    let schema = &contract["operations"]["runs.queuedSteer"]["request"];
+    agent_message_wire::assert_payload("queue", schema, &steer(&w, &row, "prompt-1", "d1"));
+    agent_message_wire::studio_peer("screen", &json!({"runId":"run_q", "input":[{
+        "method":"POST", "path":PATH, "status":status, "body":body
+    }]}));
     assert_eq!(body["createdAt"], "2026-10-28T13:00:05.000Z");
     assert_eq!(body["body"], "and also this");
     assert!(body["snapshot"]["rows"].as_array().unwrap().is_empty() && body["snapshot"]["steering"].as_array().unwrap().is_empty());

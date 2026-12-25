@@ -9,6 +9,7 @@ import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalanc
 import { SETTINGS_ROW_DESCRIPTION_CLASS, SETTINGS_ROW_LABEL_CLASS } from "@/lib/ui/settings-layout-styles"
 import type { ProjectsUsageBudget, ProjectsUsagePlanPercent, ProjectsUsagePlanWindow } from "../../../../lib/projects/codevalancheProjectsView.ts"
 import { classifyProviderRateLimitWindow } from "../../settings/_components/anthropicUsageCardModel.ts"
+import { usageOfLimitPercent } from "./codevalancheStudioProjectSettingsWindowModel.ts"
 import { requestCodevalancheStudioProjectsAction } from "../codevalancheStudioProjectsSettingsModel.ts"
 
 type Kind = ProjectsUsageBudget["kind"]
@@ -18,32 +19,35 @@ const CONNECTION_NAMES: Readonly<Record<string, string>> = { "anthropic-cli": "C
 
 /**
  * C-I1 (15 Nov): a plan window as "Your AIs" names it, with its AI and what is used now:
- * "Claude · Weekly limit · 62% used now". Codex's "primary"/"secondary" are slots, never a name: with no
+ * "Claude · Weekly limit · 62% used now"; an old reading says no "now". Codex's "primary"/"secondary" are slots, never a name: with no
  * length reported they read "Plan limit". No raw id is shown.
  */
-function codevalancheStudioBudgetWindowLabel(window: ProjectsUsagePlanWindow, t: (key: string, values?: Record<string, string | number>) => string): string {
+export function codevalancheStudioBudgetWindowLabel(window: ProjectsUsagePlanWindow & { stale?: boolean }, t: (key: string, values?: Record<string, string | number>) => string): string {
+  return [budgetWindowName(window, t), t(window.stale ? `${K}budgetWindowUsed` : `${K}budgetWindowUsedNow`, { used: usageOfLimitPercent(window.usedPercent / 100) })].join(" · ")
+}
+
+function budgetWindowName(window: Pick<ProjectsUsagePlanWindow, "connection" | "window" | "windowMinutes">, t: (key: string) => string): string {
   const kind = classifyProviderRateLimitWindow(window.window, typeof window.windowMinutes === "number" ? window.windowMinutes : null)
   const name = kind.kind === "fiveHour" ? t(`${K}budgetWindowFiveHour`)
     : kind.kind === "weekly" || kind.kind === "weeklyAllModels" ? t(`${K}budgetWindowWeekly`)
     : kind.kind === "weeklyModel" ? `${t(`${K}budgetWindowWeekly`)} · ${kind.model}` : t(`${K}budgetWindow`)
-  const connection = CONNECTION_NAMES[window.connection]
-  return [connection, name, t(`${K}budgetWindowUsedNow`, { used: Math.round(window.usedPercent) })].filter(Boolean).join(" · ")
+  return [CONNECTION_NAMES[window.connection], name].filter(Boolean).join(" · ")
 }
 
 /** What one budget reads as: "50K of 200K tokens (25%)" or "40% of 80% of the plan". */
-function codevalancheStudioBudgetUsedText(budget: Pick<ProjectsUsageBudget, "kind" | "limit" | "used" | "percent">,
+function codevalancheStudioBudgetUsedText(budget: Pick<ProjectsUsageBudget, "kind" | "limit" | "used">,
   t: (key: string, values?: Record<string, string | number>) => string, locale?: string): string | null {
   if (budget.used === null) return null
-  if (budget.kind === "planPercent") return t(`${K}budgetUsedPlan`, { used: Math.round(budget.used), limit: Math.round(budget.limit) })
+  if (budget.kind === "planPercent") return t(`${K}budgetUsedPlan`, { used: usageOfLimitPercent(budget.used / 100), limit: Math.round(budget.limit) })
   const compact = (() => { try { return new Intl.NumberFormat(locale || undefined, { notation: "compact", maximumFractionDigits: 1 }) } catch { return new Intl.NumberFormat() } })()
-  const percent = budget.percent ?? (budget.limit > 0 ? budget.used / budget.limit : 0)
-  return t(`${K}budgetUsedTokens`, { used: compact.format(budget.used), limit: compact.format(budget.limit), percent: `${Math.round(percent * 100)}%` })
+  return t(`${K}budgetUsedTokens`, { used: compact.format(budget.used), limit: compact.format(budget.limit), percent: `${usageOfLimitPercent(budget.limit > 0 ? budget.used / budget.limit : 0)}%` })
 }
 
 /**
  * n10 I2 (Maintainer's table, row 12): the owner's budget for this project, in tokens or in % of the plan.
  * It only announces (80%, 100%) and never stops or pauses anything. The % kind is absent, not disabled,
- * when the plan's percent cannot be read, and a line says why. Only the owner sets it, here.
+ * when the plan's percent cannot be read, and a line says why; a budget already in % stays as it was saved.
+ * Only the owner sets it, here.
  */
 export function ProjectSettingsBudget(input: { workspaceId: string; budget: ProjectsUsageBudget | null; plan: ProjectsUsagePlanPercent | undefined; onChanged(): void }) {
   const { t, translator } = useCodevalancheStudioLocalization()
@@ -51,9 +55,14 @@ export function ProjectSettingsBudget(input: { workspaceId: string; budget: Proj
   const plan = input.plan?.available ? input.plan : null
   const windows = useMemo(() => (plan?.windows ?? []).filter(window => typeof window?.id === "string" && window.id && Number.isFinite(window.usedPercent)), [plan])
   const canPercent = windows.length > 0
-  const [kind, setKind] = useState<Kind>(input.budget?.kind === "planPercent" && canPercent ? "planPercent" : "tokens")
+  // The saved window, when the plan has no reading for it now: the budget keeps it until the owner chooses another.
+  const saved = input.budget?.kind === "planPercent" ? input.budget.window ?? null : null
+  const unread = saved !== null && !windows.some(window => window.id === saved)
+  // Null until the owner chooses, so readings that come or go under the open form change nothing.
+  const [chosenKind, setKind] = useState<Kind | null>(null), [chosenWindow, setPlanWindow] = useState<string | null>(null)
+  const kind = chosenKind ?? input.budget?.kind ?? "tokens"
+  const planWindow = chosenWindow ?? saved ?? windows[0]?.id ?? ""
   const [limit, setLimit] = useState(input.budget ? String(input.budget.limit) : "")
-  const [planWindow, setPlanWindow] = useState(input.budget?.window && windows.some(window => window.id === input.budget!.window) ? input.budget.window : windows[0]?.id ?? "")
   const [error, setError] = useState<"invalid" | "failed" | null>(null), [busy, setBusy] = useState(false)
 
   async function send(budget: Record<string, unknown> | null) {
@@ -77,10 +86,12 @@ export function ProjectSettingsBudget(input: { workspaceId: string; budget: Proj
     </div>
     {input.budget ? <p data-testid="project-budget-used" className="tabular-nums text-[var(--cv-fg)]">
       {used}{since ? <span className="text-[var(--cv-fg-secondary)]"> · {t("studio.projectSettings.window.budgetSince", { when: since })}</span> : null}</p> : null}
-    {canPercent ? <SegmentedControl<Kind> role="radiogroup" ariaLabel={t("studio.projectSettings.window.budgetKind")} value={kind}
+    {input.budget?.estimatedRuns ? <p data-testid="project-budget-estimated" className={SETTINGS_ROW_DESCRIPTION_CLASS}>{t("studio.coordinator.usage.estimated", { count: input.budget.estimatedRuns })}</p> : null}
+    {canPercent || kind === "planPercent" || saved ? <SegmentedControl<Kind> role="radiogroup" ariaLabel={t("studio.projectSettings.window.budgetKind")} value={kind}
       onValueChange={value => { setKind(value); setError(null) }}
-      options={[{ value: "tokens", label: t("studio.projectSettings.window.budgetKindTokens") }, { value: "planPercent", label: t("studio.projectSettings.window.budgetKindPlan") }]} />
-      : <p className={SETTINGS_ROW_DESCRIPTION_CLASS} data-testid="project-budget-plan-unavailable">
+      options={[{ value: "tokens", label: t("studio.projectSettings.window.budgetKindTokens") }, { value: "planPercent", label: t("studio.projectSettings.window.budgetKindPlan") }]} /> : null}
+    {unread ? <p className={SETTINGS_ROW_DESCRIPTION_CLASS} data-testid="project-budget-plan-kept">{t("studio.projectSettings.window.budgetPlanKept")}</p>
+      : canPercent ? null : <p className={SETTINGS_ROW_DESCRIPTION_CLASS} data-testid="project-budget-plan-unavailable">
         {t(input.plan && !input.plan.available && input.plan.reason === "no_reading" ? "studio.projectSettings.window.budgetPlanNoReading" : "studio.projectSettings.window.budgetPlanUnavailable")}</p>}
     {kind === "planPercent" ? <p className={SETTINGS_ROW_DESCRIPTION_CLASS}>{t("studio.projectSettings.window.budgetPlanAccount")}</p> : null}
     <div className="flex flex-wrap items-center gap-2">
@@ -92,7 +103,7 @@ export function ProjectSettingsBudget(input: { workspaceId: string; budget: Proj
       <span className="text-[var(--cv-fg-secondary)]">{kind === "planPercent" ? "%" : t("studio.projectSettings.window.budgetTokensUnit")}</span>
       {kind === "planPercent" ? <Select value={planWindow} onValueChange={setPlanWindow}>
         <SelectTrigger data-testid="project-budget-window" className="w-auto min-w-[calc(var(--cv-u)*160)]" aria-label={t("studio.projectSettings.window.budgetWindow")}><SelectValue /></SelectTrigger>
-        <SelectContent>{windows.map(window => <SelectItem key={window.id} value={window.id}>{codevalancheStudioBudgetWindowLabel(window, say)}</SelectItem>)}</SelectContent>
+        <SelectContent>{unread ? <SelectItem value={saved}>{budgetWindowName({ connection: saved.split("/")[0], window: saved.slice(saved.indexOf("/") + 1) }, say)}</SelectItem> : null}{windows.map(window => <SelectItem key={window.id} value={window.id}>{codevalancheStudioBudgetWindowLabel(window, say)}</SelectItem>)}</SelectContent>
       </Select> : null}
       <Button type="button" size="sm" data-testid="project-budget-save" aria-busy={busy || undefined} onClick={save}>{t("studio.projectSettings.window.budgetSave")}</Button>
       {input.budget ? <Button type="button" size="sm" variant="ghost" data-testid="project-budget-remove" aria-busy={busy || undefined}

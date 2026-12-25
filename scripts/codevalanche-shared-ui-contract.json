@@ -28,23 +28,6 @@
   },
   "exceptions": [
     {
-      "id": "native-30",
-      "path": "app/studio/_components/CodevalancheStudioPromptTimeline.tsx",
-      "baselineLine": 220,
-      "selector": {
-        "tag": "button",
-        "owner": "CodevalancheStudioPromptTimeline",
-        "fingerprint": "f6fd5eede94486257e5687397e078d90128000b7c7e8f5e67c1faf69ffb9e41c",
-        "occurrence": 1,
-        "contextFingerprint": "a52c9a9ca41ebb032006e3a059c297e66d91cd75aad495efe94680156a1afe07"
-      },
-      "context": "PromptTimeline tiny scroll/focus/hover navigation marker",
-      "mounting": "module-reachable",
-      "evidence": "M-FE W01 re-review 2026-10-15: tick keeps hover/focus/scroll handlers; localized name; geometry h-1.5/w-6. One scale 2026-11-16: the tick owns its band of the rail, h-3/w-6 (h-2 past 20 prompts); handlers and name unchanged.",
-      "kind": "domain-composite-or-preview",
-      "reason": "Prompt-timeline tick (a 12 px band, 8 px on a long conversation) is a specialized navigation marker; hover/focus anchor and scrollToPrompt behavior determine geometry."
-    },
-    {
       "id": "native-31",
       "path": "app/studio/_components/CodevalancheStudioSlashCommandMenu.tsx",
       "baselineLine": 44,

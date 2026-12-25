@@ -1922,6 +1922,18 @@ fn terminal_details_are_dormant_until_the_run_is_requested() {
         let mut n = 0;
         store.for_each_listed_run_state(|v| n = v["evidence"].as_array().unwrap().len()).unwrap();
         assert_eq!(n, 1);
+        // The reader that needs only the header leaves the details packed; the
+        // one that asks for this run by its status gets the whole state.
+        let full = store.list_runs().unwrap().remove(0);
+        for (status, whole) in [("finished", false), ("failed", true)] {
+            let mut seen = Value::Null;
+            store.for_each_listed_run_state_where(|header| header["status"] == status, |v| seen = v.clone()).unwrap();
+            assert_eq!(seen == full, whole, "{status}");
+            assert_eq!(seen["toolCalls"].is_array(), whole, "{status}");
+            for key in ["runId", "status", "actor", "workspace"] {
+                assert_eq!(seen[key], full[key], "{key}");
+            }
+        }
         assert!(resident() < 8192);
         let wire = store.projection_through("run_fixture", 6).unwrap().unwrap();
         assert_eq!(wire.json_stringify(), expected);
@@ -1930,26 +1942,43 @@ fn terminal_details_are_dormant_until_the_run_is_requested() {
     }
 }
 
+/// The live journal as a pass that rewrote `rewritten` would have staged it.
+fn staged_live(store: &RuntimeStore, config: &JournalConfig, rewritten: &[&str]) -> StagedReplay {
+    let mut staged = store.stage_replay(rewritten.iter().map(|run| (*run).to_owned()).collect()).unwrap();
+    for line in std::fs::read(config.root_dir.join("events.jsonl")).unwrap().split_inclusive(|c| *c == b'\n') {
+        staged.push(line, serde_json::from_slice(line).unwrap()).unwrap();
+    }
+    staged.finish().unwrap();
+    staged
+}
+/// Publishes it as the swap would, over files that did not move.
+fn publish_live(store: &RuntimeStore, config: &JournalConfig, staged: StagedReplay, sha256: [u8; 32]) -> Published {
+    let events = codevalanche_agent_durable_writer::FileVersion::read(&config.root_dir.join("events.jsonl")).unwrap();
+    let ((), published) = store
+        .publish_swap(move |journal| {
+            let swap = VerifiedSwap { staged, head: journal.head().clone(), events, old_bytes: events.bytes(), sha256 };
+            ((), Swapped::Verified(Box::new(swap)))
+        })
+        .unwrap();
+    published.unwrap()
+}
+
 #[test]
 fn staged_publication_refuses_a_different_replay_or_a_broken_signature() {
     for tamper_audit in [false, true] {
         let (_tmp, config) = fixture();
         let store = RuntimeStore::open_for_desktop(config.clone()).unwrap();
         seed(&store);
-        let bytes = std::fs::read(config.root_dir.join("events.jsonl")).unwrap();
-        let mut staged = store.stage_replay(bytes.len() as u64).unwrap();
+        let staged = staged_live(&store, &config, &["run_fixture"]);
+        let sha256 = if tamper_audit { staged.sha256() } else { [0; 32] };
+        let published = publish_live(&store, &config, staged, sha256);
+        assert!(matches!(published, Published::Check(_)), "the writer goes on from files it knows");
+        // Served meanwhile, but never taken for verified.
+        assert_eq!(store.read_run("run_fixture").unwrap().len(), 1);
         if tamper_audit {
-            for line in bytes.split_inclusive(|c| *c == b'\n') {
-                staged.push(line, serde_json::from_slice(line).unwrap()).unwrap();
-            }
-            let path = config.root_dir.join("events.audit.jsonl");
-            let mut raw = std::fs::read(&path).unwrap();
-            let at = raw.windows(7).position(|w| w == b"\"mac\":\"").unwrap() + 7;
-            raw[at] = if raw[at] == b'a' { b'b' } else { b'a' };
-            std::fs::write(path, raw).unwrap();
+            tamper(&config);
         }
-        let ((), verdict) = store.publish_swap(move |_| ((), true, Some(staged))).unwrap();
-        let error = verdict.unwrap().unwrap_err();
+        let error = store.finish_published(published).unwrap_err();
         if !tamper_audit {
             assert_eq!(error, "journal_staged_replay_mismatch");
         } else {
@@ -1959,21 +1988,83 @@ fn staged_publication_refuses_a_different_replay_or_a_broken_signature() {
     }
 }
 
+fn tamper(config: &JournalConfig) {
+    let path = config.root_dir.join("events.audit.jsonl");
+    let mut raw = std::fs::read(&path).unwrap();
+    let at = raw.windows(7).position(|w| w == b"\"mac\":\"").unwrap() + 7;
+    raw[at] = if raw[at] == b'a' { b'b' } else { b'a' };
+    std::fs::write(path, raw).unwrap();
+}
+
+/// Files that moved since the writer vouched for them are walked before
+/// anything is served from them, on the spot.
 #[test]
-fn staged_publication_rebuilds_if_another_history_was_loaded() {
+fn staged_publication_walks_files_the_writer_does_not_know() {
+    let (_tmp, config) = fixture();
+    let store = RuntimeStore::open_for_desktop(config.clone()).unwrap();
+    seed(&store);
+    let staged = staged_live(&store, &config, &["run_fixture"]);
+    let sha256 = staged.sha256();
+    tamper(&config);
+    let Published::Walked(Err(error)) = publish_live(&store, &config, staged, sha256) else { panic!("not walked") };
+    assert!(error.contains("signature") || error.contains("mac"), "{error}");
+    assert!(store.run_summary_scopes().is_err());
+}
+
+#[test]
+fn staged_publication_keeps_what_was_loaded_or_added_since() {
     let (_tmp, config) = fixture();
     let store = RuntimeStore::open_for_desktop(config.clone()).unwrap();
     seed(&store);
     checkpoint(&store);
     drop(store);
-    let store = RuntimeStore::open_for_desktop(config).unwrap();
+    let store = RuntimeStore::open_for_desktop(config.clone()).unwrap();
     verify(&store);
-    assert!(store.stage_replay(u64::MAX).is_none());
-    let stale = store.stage_replay(0).unwrap();
+    let staged = staged_live(&store, &config, &["run_fixture"]);
+    let sha256 = staged.sha256();
+    // Another history was loaded since.
     assert_eq!(store.read_run("run_fixture").unwrap().len(), 1);
-    let ((), verdict) = store.publish_swap(move |_| ((), true, Some(stale))).unwrap();
-    assert_eq!(verdict, Some(Ok(())));
+    let published = publish_live(&store, &config, staged, sha256);
+    assert!(matches!(published, Published::Check(_)));
+    assert_eq!(store.finish_published(published), Ok(()));
     assert_eq!(store.list_all_events_for_wire().unwrap().len(), 1);
+    // A staged run that moved on is not put back as it was.
+    let staged = staged_live(&store, &config, &["run_fixture"]);
+    let sha256 = staged.sha256();
+    store.append("run_fixture", "run.checkpointed", &json!({"text": "later"}), &config.created_at).unwrap();
+    let published = publish_live(&store, &config, staged, sha256);
+    assert!(matches!(published, Published::Walked(Ok(()))));
+    assert_eq!(store.read_run("run_fixture").unwrap().len(), 2);
+}
+
+/// Two whole indexes were held at once (624 MB on 200,000 events): a pass
+/// stages only the runs it rewrote, and past a limit without their histories.
+#[test]
+fn a_staged_replay_that_would_keep_much_text_drops_the_histories() {
+    for (rewritten, held) in [(true, true), (true, false), (false, true)] {
+        let (_tmp, config) = fixture();
+        let store = RuntimeStore::open_for_desktop(config.clone()).unwrap();
+        seed(&store);
+        let line = |n: usize, kind: &str, payload: Value| {
+            json!({"v":1,"runId":"run_big","seq":n,"kind":kind,"ts":config.created_at,"payload":payload})
+        };
+        let runs = if rewritten { vec!["run_big".to_owned()] } else { Vec::new() };
+        let mut staged = store.stage_replay(runs.into_iter().collect()).unwrap();
+        if held {
+            staged.hold("run_big");
+        }
+        let started = json!({"actor":{"id":"fixture","kind":"local_user"},"workspace":{"id":"w","rootRef":"r"},"permissionSnapshot":[]});
+        let mut events = vec![line(1, "run.started", started)];
+        events.extend((2..6).map(|n| line(n, "run.checkpointed", json!({"text": "x".repeat(900_000)}))));
+        for event in events {
+            staged.push(event.to_string().as_bytes(), event.clone()).unwrap();
+        }
+        // Under the limit so far; the next event goes over it.
+        assert_eq!(staged.holds_history("run_big"), rewritten && held);
+        let next = line(6, "run.checkpointed", json!({"text": "y".repeat(900_000)}));
+        staged.push(next.to_string().as_bytes(), next.clone()).unwrap();
+        assert!(!staged.holds_history("run_big"), "rewritten {rewritten}, held {held}");
+    }
 }
 
 #[test]

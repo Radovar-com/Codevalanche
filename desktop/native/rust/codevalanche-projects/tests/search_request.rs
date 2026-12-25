@@ -233,3 +233,64 @@ fn search_request_defaults_flags_filters_and_truncation() {
     assert_eq!(report["matchCount"], 1);
     assert_eq!(report["truncationReason"], "match_cap");
 }
+
+/// "Whole word" in Studio promises whole words, and Replace All acts on what it
+/// finds: search, preview, apply and undo all follow the same matches.
+#[test]
+fn whole_word_replace_all_leaves_words_with_diacritics_alone() {
+    const TEXT: &str = "pat pată patru pat_1 pat2 (pat), „pat” ăpat pata\u{306} pat\u{306} Pat îpat pat\n\
+                        и пат патрон pat東 東pat\n";
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("project");
+    for folder in [root.clone(), dir.path().join("projects"), dir.path().join("home")] {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+    std::fs::write(root.join("cuvinte.txt"), TEXT).unwrap();
+    std::fs::write(root.join("doar-bucati.txt"), "pată spată\n").unwrap();
+    let ctx = ProjectsContext {
+        storage_root: dir.path().join("projects"),
+        profile_dir: dir.path().join("profile"),
+        home_dir: dir.path().join("home"),
+        tenant_id: "fixture".into(),
+        owner_id: "owner".into(),
+        now: "2026-12-23T00:00:00.000Z".into(),
+        authorization: None,
+    };
+    let manifest = codevalanche_projects::registry::handle(
+        &ctx,
+        "POST",
+        None,
+        &Query::new(),
+        &json!({"name":"Cuvinte","rootDir":root}),
+    )
+    .unwrap()["workspace"]
+        .clone();
+    let find = |word: &str, case: &str| {
+        search::search(&ctx, &manifest, &query(&[("query", word), ("wholeWord", "1"), ("caseSensitive", case)]))
+            .unwrap()
+    };
+    assert_eq!(find("пат", "1")["matchCount"], 1);
+    assert_eq!(find("pată", "1")["matchCount"], 2, "one in each file");
+    assert_eq!(find("pat", "0")["matchCount"], 5, "Pat too, without case");
+
+    let report = find("pat", "1");
+    assert_eq!(report["matchCount"], 4, "{report}");
+    let file = &report["files"][0];
+    assert_eq!((report["files"].as_array().unwrap().len(), &file["path"]), (1, &json!("cuvinte.txt")));
+    let selections = file["matches"].as_array().unwrap().iter().map(|hit| {
+        json!({"path":file["path"],"preimageSha256":file["contentSha256"],"startOffset":hit["startOffset"],"endOffset":hit["endOffset"],"byteStart":hit["byteStart"],"byteEnd":hit["byteEnd"],"matchText":hit["matchText"]})
+    }).collect::<Vec<_>>();
+    let mut request = json!({"query":"pat","replacement":"birou","selections":selections,"dirtyPaths":[]});
+    let plan = search::plan(&ctx, &manifest, &request).unwrap();
+    assert_eq!(plan["matchCount"], 4);
+    request["expectedPlanSha256"] = plan["planSha256"].clone();
+    let applied = search::apply(&ctx, &manifest, &request).unwrap();
+    let read = || std::fs::read_to_string(root.join("cuvinte.txt")).unwrap();
+    assert_eq!(
+        read(),
+        "birou pată patru pat_1 pat2 (birou), „birou” ăpat pata\u{306} pat\u{306} Pat îpat birou\n\
+         и пат патрон pat東 東pat\n"
+    );
+    search::undo(&ctx, &manifest, &json!({"undoSnapshotId":applied["undoSnapshotId"]})).unwrap();
+    assert_eq!(read(), TEXT);
+}

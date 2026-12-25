@@ -1,5 +1,7 @@
 use super::*;
 use serde_json::{json, Value};
+#[cfg(feature = "local-ai")]
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 mod oracle {
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -256,10 +258,9 @@ fn wire_nonfinite_nullable_settings_are_rejected_and_null_retains_original_clear
             panic!("no credentials in numeric settings fixture")
         }
     }
-    let tmp = std::fs::canonicalize(
+    let tmp = app_folder(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../test-results/fn2/tmp"),
-    )
-    .unwrap();
+    );
     for case in corpus()["numericValidatorCases"].as_array().unwrap() {
         let profile = tempfile::tempdir_in(&tmp).unwrap();
         let ctx = crate::Context::new(

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import assert from "node:assert/strict"
 import test from "node:test"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
@@ -30,6 +31,7 @@ globalThis.fetch=async(url)=>{
   const match=/^\\/api\\/codevalanche\\/workspaces\\/([^/?]+)(.*)$/.exec(path);
   if(!match) return json({ok:false,error:'unknown'},404);
   const id=decodeURIComponent(match[1]), rest=match[2], project=globalThis.projects.find(p=>p.id===id);
+  if(id==='cws_moved') return json(globalThis.folderAnswer.body,globalThis.folderAnswer.status);
   if(!project) return json({ok:false,error:'workspace_not_found'},404);
   if(id==='cws_new'&&(globalThis.settling??0)>0){globalThis.settling--;return json({ok:false,error:'workspace_busy'},409);}
   const conversationId=id==='cws_old'?'cwc_old':'cwc_coordinator';
@@ -192,5 +194,24 @@ test("an old link to a project that no longer exists goes Home; a missing conver
   await page.evaluate(() => globalThis.shellRouter.push('/studio?workspaceId=cws_old&conversationId=cwc_nope'))
   await page.waitForFunction(() => document.querySelector('output')?.textContent === 'missing:conversation', undefined, { timeout: 15_000 })
   assert.equal(await page.evaluate(() => globalThis.params.get('workspaceId')), 'cws_old')
+  assert.deepEqual(errors, [])
+})
+
+// 23 Dec 2026, in the built app: choosing a project whose folder had been replaced waited about 8 s,
+// then opened the project before it, with no word about why.
+test("a project whose folder was moved or replaced says so at once and stays chosen", async t => {
+  const { page, errors } = await openCodevalancheChromiumBundle(t, await fixture())
+  // The engine's own answers, whole: `http_flow.rs` proves that these are what it sends for a moved and a replaced folder.
+  const answers = JSON.parse(readFileSync(new URL("../fixtures/project-folder-refusals.json", import.meta.url), "utf8"))
+  for (const code of ["folder_replaced", "folder_unavailable"]) {
+    await page.evaluate(() => globalThis.route('workspaceId=cws_old&conversationId=cwc_old'))
+    await page.waitForFunction(() => document.querySelector('output')?.textContent === 'cws_old/cwc_old')
+    await page.evaluate(answer => {
+      globalThis.folderAnswer = answer
+      globalThis.shellRouter.push('/studio?workspaceId=cws_moved&conversationId=cwc_x')
+    }, answers[code])
+    await page.waitForFunction(() => document.querySelector('output')?.textContent === 'missing:workspace', undefined, { timeout: 3000 })
+    assert.equal(await page.evaluate(() => globalThis.params.get('workspaceId')), 'cws_moved')
+  }
   assert.deepEqual(errors, [])
 })

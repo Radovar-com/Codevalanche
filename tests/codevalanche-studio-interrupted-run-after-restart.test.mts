@@ -15,6 +15,7 @@
  * Only the network is a fixture: it answers the way the desktop routes do.
  */
 import assert from "node:assert/strict"
+import { AGENT_CHAT_CONTAINER_OWNERS } from "./helpers/agentChatContainerSources.mts"
 import fs from "node:fs/promises"
 import { existsSync } from "node:fs"
 import path from "node:path"
@@ -236,7 +237,8 @@ type ContainerSlices = {
 async function readContainerSlices(): Promise<ContainerSlices> {
   const source = await fs.readFile(path.join(root, RUN_OBSERVATION), "utf8")
   const tree = ts.createSourceFile(RUN_OBSERVATION, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-  const containerSource = await fs.readFile(path.join(root, CONTAINER), "utf8")
+  const containerSource = (await Promise.all(AGENT_CHAT_CONTAINER_OWNERS.map(file =>
+    fs.readFile(path.join(root, file), "utf8")))).join("\n")
   const containerTree = ts.createSourceFile(CONTAINER, containerSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const controlsSource = await fs.readFile(path.join(root, RUN_CONTROLS), "utf8")
   const controlsTree = ts.createSourceFile(RUN_CONTROLS, controlsSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
@@ -377,6 +379,7 @@ async function openConversation(input: {
       restoreCodevalancheAgentStudioRun({ ...options, fetchImpl: options.fetchImpl ?? (input.routes.fetchImpl as never) }),
     handoff: createAgentChatRunHandoffOwner().forScope(CONVERSATION_KEY),
     observationScopeKey: openedRunHydration.buildAgentChatDesktopRunOpenRestoreKey(CONVERSATION_KEY, EPOCH),
+    observeLiveRun: Boolean(input.observeCoordinatorWorkerRun),
     chat: { selectedChatModelId: "deepseek-flash" },
     directRunServerRunIdsRef: { current: new Map() },
     harnessTelemetryByConversationRef: { current: new Map() },
@@ -741,6 +744,55 @@ test("the selector only ever names the conversation's newest run, and never disp
   assert.equal(isAgentChatRunAnswerMissingFromTranscript({ runId: LOST_RUN, entries: persistedTurnEntries }), false)
 })
 
+// N88: the thread was open at the kill, so the lost run's id was stored; the project engine then
+// started the agent again and its new run answered. Repeat on the old row sent the task again.
+const RESTARTED_RUN = "run_n88_restarted"
+const restartedRunEvents = (end: "finished" | "failed" | "interrupted") => [
+  runStarted(RESTARTED_RUN, 31),
+  journalEvent(RESTARTED_RUN, 2, 31, "tool.requested", { ...external, cancelPolicy: "boundary_only", input: { prompt: PROMPT, workspaceRoot: WORKSPACE_ROOT } }),
+  journalEvent(RESTARTED_RUN, 3, 32, "tool.started", external),
+  ...(end === "interrupted"
+    ? [journalEvent(RESTARTED_RUN, 4, 39, "tool.failed", { ...external, error: { code: "external_agent_interrupted_by_runtime_restart", message: "The worker did not survive the previous process." } })]
+    : end === "failed"
+      ? [journalEvent(RESTARTED_RUN, 4, 39, "tool.failed", { ...external, error: { code: "provider_failed", message: "provider_failed" } }), journalEvent(RESTARTED_RUN, 5, 39, "run.failed", { reason: "provider_failed" })]
+      : [journalEvent(RESTARTED_RUN, 4, 39, "tool.finished", { ...external, output: { assistantMessage: "DONE" } }), journalEvent(RESTARTED_RUN, 5, 39, "run.finished", { reason: "completed" })]),
+]
+const restartedTurnEntries = [...persistedTurnEntries,
+  reportEntry({ kind: "user", body: PROMPT, runId: RESTARTED_RUN, second: 31 }),
+  reportEntry({ kind: "agent", body: "DONE", runId: RESTARTED_RUN, second: 39 })]
+
+for (const observeCoordinatorWorkerRun of [false, true]) for (const end of ["finished", "failed"] as const) {
+  test(`N88: a newer run that ${end} takes the old interrupted row's place, for good (agent's thread: ${observeCoordinatorWorkerRun})`, async (t) => {
+    installWindow(t)
+    writeStoredDesktopAgentRunId(WORKSPACE_ID, CONVERSATION_ID, WORKSPACE_ROOT, LOST_RUN, IDENTITY)
+    const routes = createDesktopRoutes({ journal: { [LOST_RUN]: lostRunEvents(), [RESTARTED_RUN]: restartedRunEvents(end) } })
+    for (const visit of ["first", "next"]) {
+      const opened = await openConversation({ routes, entries: restartedTurnEntries, observeCoordinatorWorkerRun })
+      assert.equal(opened.state.projection?.runId, RESTARTED_RUN, `${visit} open`)
+      assert.equal(opened.state.projection?.status, end)
+      assert.deepEqual(timelineParts(opened.state.projection).filter((part) => part.kind === "recovery"), [])
+      assert.equal(readStoredDesktopAgentRunId(WORKSPACE_ID, CONVERSATION_ID, WORKSPACE_ROOT, IDENTITY), RESTARTED_RUN)
+      opened.unmount()
+    }
+    assert.equal(eventRequests(routes, LOST_RUN).length, 1, "the next open goes straight to the newer run")
+    assert.deepEqual(routes.requests.filter((request) => request.method !== "GET"), [], "nothing is started")
+  })
+}
+
+test("N88: a run that is still the last one, or whose restart was cut too, keeps its interrupted row", async (t) => {
+  installWindow(t)
+  for (const [journal, shown] of [
+    [{ [OLDER_RUN]: olderFinishedRunEvents(), [LOST_RUN]: lostRunEvents() }, LOST_RUN],
+    [{ [LOST_RUN]: lostRunEvents(), [RESTARTED_RUN]: restartedRunEvents("interrupted") }, RESTARTED_RUN],
+  ] as const) {
+    writeStoredDesktopAgentRunId(WORKSPACE_ID, CONVERSATION_ID, WORKSPACE_ROOT, LOST_RUN, IDENTITY)
+    const opened = await openConversation({ routes: createDesktopRoutes({ journal: { ...journal } }), entries: restartedTurnEntries })
+    assert.equal(opened.state.projection?.runId, shown)
+    assert.deepEqual(timelineParts(opened.state.projection).map((part) => part.kind), ["recovery"])
+    opened.unmount()
+  }
+})
+
 for (const nativeRunStatus of ["running", "cancel_requested", "finished", "future_status", undefined] as const) {
   test(`the cold-open selector respects ${nativeRunStatus ?? "legacy"} history for an applied diff`, async () => {
     const newest = { ...historyItem(olderFinishedRunEvents()), runId: "run_h102_applied_diff",
@@ -985,6 +1037,23 @@ test("B6: terminal hydration requires the exact native prompt, workspace, conver
   const newer = { ...finished, runId: "newer-run", lastTs: "2026-09-23T03:00:00.000Z" }
   assert.equal(select({ ...input, runHistory: [finished, newer] }), null, "an older represented run does not replace the newest one")
   assert.equal(select({ ...runningHistory, runHistory: [...runningHistory.runHistory, newer], projection: { ...running, status: "finished" } }), null)
+})
+
+test("opening an automation's conversation while it waits shows its approval, though no window started it", async t => {
+  installWindow(t)
+  const runId = "run_automation_0123456789abcdef"
+  const events = [
+    runStarted(runId, 5),
+    journalEvent(runId, 2, 5, "tool.requested", { ...external, cancelPolicy: "boundary_only", input: { prompt: PROMPT, workspaceRoot: WORKSPACE_ROOT } }),
+    journalEvent(runId, 3, 6, "tool.started", external),
+    journalEvent(runId, 4, 7, "approval.requested", { approvalId: "automation-approval", scope: "terminal.exec",
+      grant: "ask", boundary: "provider", nativeRequest: { harnessId: "codex", method: "item/commandExecution/requestApproval", commandPreview: "git status" } }),
+  ]
+  const routes = createDesktopRoutes({ journal: { [runId]: events } })
+  const opened = await openConversation({ routes, entries: [reportEntry({ kind: "user", body: PROMPT, runId, second: 5 })] })
+  assert.equal(opened.state.projection?.runId, runId)
+  assert.equal(opened.state.projection?.pendingApproval?.expectedRequestEventRef, `native-request:${runId}:4`)
+  assert.deepEqual(routes.requests.filter(request => request.method !== "GET"), [])
 })
 
 test("B6: a late claim's first terminal read refreshes its missing R14 answer and terminal history for the row's steps", async (t) => {

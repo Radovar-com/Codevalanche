@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { markLocalFallback } from "../../../../lib/client-runtime/codevalancheLocalFallback.ts"
 import type { QuotaPause } from "../../../../lib/agent/codevalancheQuotaPause.ts"
 import type { CodevalancheChatModelOption } from "../codevalancheStudioModelPickerCatalog.ts"
 import type { CodevalancheNativePermission } from "../../../../lib/ai/codevalancheNativePermission.ts"
@@ -28,6 +29,8 @@ export type AlternateModelContinuationHandle = {
   quotaPause?: QuotaPause
   offer: AlternateModelOffer | null
   busy: boolean
+  stopNotice?: "studio.core.agentBackgroundWorkStoppedUnconfirmed" | "studio.core.queueRetryUnconfirmed"
+    | "studio.runRefusal.queuePauseFailed"
   onCancelResume?: () => Promise<boolean>
   onContinue: (model: CodevalancheChatModelOption) => Promise<boolean>
 }
@@ -48,9 +51,15 @@ export function useAlternateModelContinuation(input: Input): AlternateModelConti
   const committing = useRef(new Set<() => void>())
   const clicking = useRef(false)
   const confirmedStops = useRef(new Set<string>())
+  const retryStop = useRef<{ key: string; requestId: string; current: () => boolean } | null>(null)
+  const [stopNotice, setStopNotice] = useState<{
+    scope: string; message: NonNullable<AlternateModelContinuationHandle["stopNotice"]>
+  } | null>(null)
   const [cancelledRun, setCancelledRun] = useState<string | null>(null)
   const pause = currentQuotaPause(input)
   const quotaPause = pause?.runId === cancelledRun ? undefined : pause
+  const stopScope = JSON.stringify([input.workspaceId, input.conversationId, input.authorityIdentity,
+    quotaPause?.runId ?? offer?.runId, quotaPause?.toolCallId, offer?.failureCode])
 
   useEffect(() => {
     latest.current = input
@@ -83,36 +92,88 @@ export function useAlternateModelContinuation(input: Input): AlternateModelConti
   }, [])
 
   async function cancelSource(source: Pick<AlternateModelOffer, "runId" | "workspaceId" | "conversationId" | "failureCode">
-    & { toolCallId?: string }, current: () => boolean, reason: string) {
-    const { getCodevalancheAgentRunEvents, requestCodevalancheAgentRunCancel } =
-      await import("../../../../lib/agent/codevalancheAgentProtocolClient.ts")
-    const { readCodevalancheAgentSubscriptionQuotaDetails } =
-      await import("../../../../lib/agent/codevalancheAgentSubscriptionQuotaContract.ts")
-    if (!current()) return { ok: false, status: "unknown", queuePaused: false }
-    const before = await getCodevalancheAgentRunEvents(source.runId)
-    const state = before.state
-    const lastCall = state?.toolCalls.at(-1)
-    const failedQuota = state?.status === "failed" && isAlternateModelUsageFailure(source.failureCode)
+    & { toolCallId?: string }, current: () => boolean, reason?: string) {
+    const refused = { ok: false, status: "unknown", queuePaused: false }
+    if (!current()) return refused
+    setStopNotice(null)
+    const [
+      { createCodevalancheAgentProtocolRequestId, requestCodevalancheAgentRunCancel },
+      { readCodevalancheAgentSubscriptionQuotaDetails },
+      { readCodevalancheAgentStopResult },
+      { stopAgentChatDesktopRun },
+      { operationContracts },
+    ] = await Promise.all([
+      import("../../../../lib/agent/codevalancheAgentProtocolClient.ts"),
+      import("../../../../lib/agent/codevalancheAgentSubscriptionQuotaContract.ts"),
+      import("../../../../lib/agent/codevalancheAgentStopResult.ts"),
+      import("./agentChatStopRunActions.ts"),
+      import("../../../../lib/generated/contracts/agent-actions/index.ts"),
+    ])
+    if (!current()) return refused
+    const codes = operationContracts["runs.cancel"].policy.values
+    const { runId } = source
+    let before: Awaited<ReturnType<typeof readCodevalancheAgentStopResult>>
+    try {
+      before = await readCodevalancheAgentStopResult(runId)
+    } catch {
+      if (current()) markLocalFallback("stop.preflight")
+      return refused
+    }
+    const state = before?.state
+    if (!current() || !state || state.workspace?.id !== source.workspaceId
+      || state.workspace.conversationId !== source.conversationId
+      || !Array.isArray(state.toolCalls) || !Array.isArray(state.pendingApprovalIds)) return refused
+    const lastCall = state.toolCalls.at(-1)
+    const failedQuota = reason !== undefined && state.status === "failed" && isAlternateModelUsageFailure(source.failureCode)
       && state.failedReason === source.failureCode
-    const previouslyStopped = state?.status === "cancelled" && confirmedStops.current.has(source.runId)
-    const pausedQuota = !source.failureCode && state?.status === "running" && lastCall?.status === "resolved"
+    const previouslyStopped = !source.failureCode && state.status === codes.confirmedStatus[0] && confirmedStops.current.has(stopScope)
+    const pausedQuota = !source.failureCode && state.status === "running" && lastCall?.status === "resolved"
       && !state.cancelRequested && (!source.toolCallId || lastCall.toolCallId === source.toolCallId)
       && Boolean(readCodevalancheAgentSubscriptionQuotaDetails(lastCall.output))
-      && !state.toolCalls.some(call => call.status === "requested" || call.status === "running")
+      && !state.toolCalls.some(call => !call || call.status === "requested" || call.status === "running")
       && state.pendingApprovalIds.length === 0
-    if (!current() || !before.ok || before.runId !== source.runId
-      || state?.workspace?.id !== source.workspaceId || state.workspace.conversationId !== source.conversationId
-      || (!pausedQuota && !failedQuota && !previouslyStopped)) {
-      return { ok: false, status: "unknown", queuePaused: false }
-    }
-    const stopped = await requestCodevalancheAgentRunCancel({ runId: source.runId, reason, autoCancelIfSafe: true })
-    const queuePause = "queuePause" in stopped ? stopped.queuePause as { paused?: boolean } | null : null
-    if (failedQuota) return { ok: stopped.runId === source.runId, status: "failed", queuePaused: queuePause?.paused === true }
-    if (previouslyStopped) return { ok: stopped.runId === source.runId, status: "cancelled", queuePaused: queuePause?.paused === true }
-    if (stopped.ok && stopped.runId === source.runId && stopped.state?.status === "cancelled") confirmedStops.current.add(source.runId)
-    return { ok: stopped.ok && stopped.runId === source.runId,
-      status: stopped.state?.status ?? "unknown", queuePaused: queuePause?.paused === true }
+    if (!pausedQuota && !failedQuota && !previouslyStopped) return refused
 
+    const key = JSON.stringify([stopScope, reason ?? codes.defaultReason[0]])
+    const previous = retryStop.current
+    const requestId = previous?.key === key && previous.current()
+      ? previous.requestId : createCodevalancheAgentProtocolRequestId("req_cancel")
+    // The generated client rejects terminal and queue evidence from unsuccessful HTTP replies.
+    const response = requestCodevalancheAgentRunCancel({ runId, requestId, reason, autoCancelIfSafe: true })
+    // Only the shared Stop interpreter may reread the run after the last timeout.
+    const [outcome, [delivery]] = await Promise.all([
+      stopAgentChatDesktopRun({ runId, response }),
+      Promise.allSettled([response]),
+    ])
+    if (!current()) return refused
+    if (delivery.status === "rejected") markLocalFallback("stop.receipt")
+    const receipt = delivery.status === "fulfilled" ? delivery.value : undefined
+    retryStop.current = receipt ? null : { key, requestId, current }
+    if (!failedQuota && outcome.stopped && (!receipt || receipt.runId === runId)) {
+      confirmedStops.current.add(stopScope)
+    }
+    if (!receipt || outcome.pending) {
+      // The events journal can confirm the run, never the queue pause.
+      setStopNotice({ scope: stopScope, message: outcome.stopped
+        ? "studio.core.queueRetryUnconfirmed" : "studio.core.agentBackgroundWorkStoppedUnconfirmed" })
+      return refused
+    }
+    if (receipt.runId !== runId || receipt.answerKept) return refused
+
+    const status = failedQuota ? "failed" : codes.confirmedStatus[0]
+    const event = (failedQuota ? "run.failed" : "run.cancelled") satisfies
+      keyof typeof import("../../../../lib/generated/contracts/agent-message/index.ts").agentMessageRunEventLabels
+    const alreadyEnded = (failedQuota || previouslyStopped) && outcome.ended
+      && receipt.error === codes.terminalErrorPrefix[0] + runId + ":" + event
+      && (!receipt.state || receipt.state.status === status)
+    const confirmed = receipt.ok && (failedQuota ? receipt.state?.status === status : outcome.stopped)
+    if (!confirmed && !alreadyEnded) return refused
+    if (!receipt.queuePause?.attempted || !receipt.queuePause.paused) {
+      setStopNotice({ scope: stopScope, message: receipt.queuePause?.attempted
+        ? "studio.runRefusal.queuePauseFailed" : "studio.core.queueRetryUnconfirmed" })
+      return refused
+    }
+    return { ok: true, status, queuePaused: true }
   }
 
   async function onCancelResume(): Promise<boolean> {
@@ -129,13 +190,11 @@ export function useAlternateModelContinuation(input: Input): AlternateModelConti
     clicking.current = true
     setBusy(true)
     try {
-      const result = await cancelSource(source, current, "user")
-      if (!result.ok || result.status !== "cancelled" || !result.queuePaused) return false
-      if (alive.current) setCancelledRun(source.runId)
-      if (current()) {
-        activeOffer.current = null
-        setOffer(null)
-      }
+      const result = await cancelSource(source, current)
+      if (!current() || !result.ok || !result.queuePaused) return false
+      setCancelledRun(source.runId)
+      activeOffer.current = null
+      setOffer(null)
       return true
     } finally {
       clicking.current = false
@@ -211,5 +270,6 @@ export function useAlternateModelContinuation(input: Input): AlternateModelConti
   }
 
   const stalePause = offer?.quotaReset !== undefined && input.currentRun !== undefined && offer.runId !== quotaPause?.runId
-  return { offer: stalePause ? null : offer, quotaPause, busy, onContinue, onCancelResume }
+  return { offer: stalePause ? null : offer, quotaPause, busy, onContinue, onCancelResume,
+    stopNotice: stopNotice?.scope === stopScope ? stopNotice.message : undefined }
 }

@@ -17,6 +17,12 @@ pub mod validation;
 pub mod authorities {
     pub use crate::pty_plan;
 }
+// pty_env asks the QA playlist mode to move the agent's home. That mode needs
+// the webview and is off outside a playlist run, where the real call does
+// nothing; this harness is never a playlist run.
+pub mod playlist_mode {
+    pub fn project_agent_user_profile(_: &mut std::collections::BTreeMap<String, String>) {}
+}
 #[path = "../../../../desktop/src-tauri/src/commands/authorities/pty_plan.rs"]
 pub mod pty_plan;
 

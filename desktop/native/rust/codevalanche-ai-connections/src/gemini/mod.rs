@@ -114,13 +114,7 @@ impl GeminiClient {
             .or_else(|| c.env("GOOGLE_GENAI_USE_VERTEXAI"))
             .is_some_and(|value| value.trim().eq_ignore_ascii_case("true"));
         Ok(Self {
-            context: Context {
-                user_data: c.user_data.clone(),
-                env: c.env.clone(),
-                now_ms: c.now_ms,
-                transport: c.transport.clone(),
-                custody: c.custody.clone(),
-            },
+            context: c.clone(),
             key: key.into(),
             vertex,
             redaction: "[REDACTED]",

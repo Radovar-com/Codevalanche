@@ -10,7 +10,9 @@ import { useCodevalancheStudioLocalization } from "../../../lib/localization/cod
 import { CodevalancheStudioProjectsAgentMention } from "./CodevalancheStudioProjectsAgentMention.tsx"
 import { CodevalancheStudioAgentTurnJournalRow } from "./CodevalancheStudioAgentTurnJournalRow.tsx"
 import type { CodevalancheMissionsEvent, CodevalancheMissionsEventKey } from "./codevalancheStudioPeerMessagePresentation.ts"
-import { codevalancheStudioRemoteLine } from "./codevalancheStudioRemoteLine.ts"
+import { codevalancheStudioFailureText } from "./codevalancheStudioTeamText.ts"
+import { describeCodevalancheStudioAgentFailure } from "./codevalancheStudioFailureMessage.ts"
+import { codevalancheStudioMissionsEventSentence } from "./codevalancheStudioMissionsEventSentence.ts"
 
 import { codevalancheStudioMergeCard, type MergeCardAction } from "./codevalancheStudioMergeCardModel.ts"
 import { CodevalancheStudioMergeCard } from "./CodevalancheStudioMergeCard.tsx"
@@ -69,30 +71,33 @@ const SLOT = "\u0000"
 export function CodevalancheStudioCoordinatorEventRow(input: { event: CodevalancheMissionsEvent; createdAt?: string | null }) {
   const { t } = useCodevalancheStudioLocalization()
   const { event } = input, look = LOOK[event.key]
+  const reason = useCodevalancheStudioFailedReason(event, input.createdAt)
   const merge = event.merge
   if (event.key === "mergeReady" && merge?.teamRevision) return <TeamReview conversationId={event.agentConversationId} revision={merge.teamRevision} />
-  const key = event.key === "mergeWaiting" && merge?.reason === "detached" ? "mergeWaitingDetached"
-    : event.key === "mergeWaiting" && merge?.reason === "identity" ? "mergeWaitingIdentity"
-    : event.key === "mergeWaiting" && merge?.reason && merge.reason !== "dirty" ? "mergeWaitingOther"
-    : event.key === "mergeHeld" && merge?.reason === "committed" ? "mergeHeldCommitted"
-    : event.key === "mergeHeld" && merge?.reason === "hooks" ? "mergeHeldHooks"
-    : event.key === "mergeHeld" && merge?.reason === "outside" ? "mergeHeldOutside"
-    : event.key === "mergeHeld" && merge?.reason === "nobase" ? "mergeHeldNoBase"
-    : event.key === "mergeHeld" && merge?.reason === "collision" ? "mergeHeldCollision" : event.key
-  const sentence = t(`studio.coordinator.event.${key}`, { agent: SLOT, to: event.toTitle ?? "", text: event.text ?? "",
-    status: codevalancheStudioRemoteLine(event.remote).map(line => t(line.key, line.values)).join(" · "),
-    branch: merge?.branch ?? "", target: merge?.target ?? "", files: merge?.files.join(", ") ?? "",
-    path: event.file?.path ?? "", turn: String(event.file?.turn ?? "") })
+  const sentence = codevalancheStudioMissionsEventSentence(event, SLOT, t)
   const [before, ...rest] = sentence.split(SLOT)
   const pill = <CodevalancheStudioProjectsAgentMention mark={false} conversationId={event.agentConversationId}>{event.agentTitle}</CodevalancheStudioProjectsAgentMention>
   const line = <EventLine data-testid="coordinator-event" data-chat-row={event.key === "fileRestored" && event.file?.undo ? undefined : "line"} data-event={event.key} icon={look.icon} tone={look.tone}
     time={eventTime(input.createdAt, false)} timeLabel={eventTime(input.createdAt, true)}
     action={event.key === "agentFailed" ? <CodevalancheStudioRetryFailedAgent conversationId={event.agentConversationId} /> : null}>
-    <bdi>{before}</bdi>{rest.length ? <>{pill}<bdi>{rest.join("")}</bdi></> : null}
+    <bdi>{before}</bdi>{rest.length ? <>{pill}<bdi>{rest.join("")}</bdi></> : null}{reason ? <span data-testid="coordinator-event-reason">: <bdi>{reason}</bdi></span> : null}
   </EventLine>
   // The file put back is a turn of the journal: its Undo and Redo, as under an agent's turn.
   if (event.key === "fileRestored" && event.file?.undo) return <div data-chat-row="line">{line}<CodevalancheStudioFileRestoredUndo undo={event.file.undo} /></div>
   return line
+}
+
+/** N29: why the agent failed, while it still is; the line of a failure from before its latest turn does not take the new reason. */
+function useCodevalancheStudioFailedReason(event: CodevalancheMissionsEvent, createdAt: string | null | undefined): string | null {
+  const surface = useCodevalancheStudioCoordinator(), { t } = useCodevalancheStudioLocalization()
+  if (event.key !== "agentFailed") return null
+  const task = surface?.overview?.tasks?.find(item => item.conversationId === event.agentConversationId)
+  const error = task?.nativeError
+  // The app closed on it: said on the line of that failure, not on an earlier one's.
+  const closed = codevalancheStudioFailureText(error ?? null, t)
+  if (closed) return createdAt && typeof error?.atMs === "number" && Date.parse(createdAt) >= error.atMs ? closed : null
+  if (error?.outcome !== "failed" || createdAt && task?.started?.atMs && Date.parse(createdAt) < task.started.atMs) return null
+  return describeCodevalancheStudioAgentFailure(error.reason, t)
 }
 
 // Historical chat rows can never act on a newer review.

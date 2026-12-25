@@ -357,16 +357,18 @@ function drawCodevalancheProfileShareText(
   x: number,
   y: number,
   maxWidth: number,
+  /** Always drawn whole after the text, which gives up the room for it. */
+  suffix = "",
 ): void {
-  if (context.measureText(value).width <= maxWidth) {
-    context.fillText(value, x, y)
+  if (context.measureText(value + suffix).width <= maxWidth) {
+    context.fillText(value + suffix, x, y)
     return
   }
   let truncated = value
-  while (truncated.length > 1 && context.measureText(`${truncated}…`).width > maxWidth) {
+  while (truncated.length > 1 && context.measureText(`${truncated}…${suffix}`).width > maxWidth) {
     truncated = truncated.slice(0, -1)
   }
-  context.fillText(`${truncated}…`, x, y)
+  context.fillText(`${truncated}…${suffix}`, x, y)
 }
 
 function drawCodevalancheProfileShareCard(
@@ -458,13 +460,12 @@ function drawCodevalancheProfileShareCard(
   context.fill()
   context.fillStyle = "#0f172a"
   context.font = "400 17px system-ui, sans-serif"
-  const providerValue = data.topProvider === null
-    ? "—"
-    : `${data.topProvider.label.slice(0, 10).trimEnd()}${data.topProvider.percent === null ? "" : ` ${Math.round(data.topProvider.percent)}%`}`
-  context.fillText(providerValue, providerX + 24, 386)
+  const providerPercent = data.topProvider?.percent == null ? "" : ` ${Math.round(data.topProvider.percent)}%`
+  drawCodevalancheProfileShareText(context, data.topProvider?.label ?? "—", providerX + 24, 386,
+    CODEVALANCHE_PROFILE_SHARE_CARD_WIDTH - 24 - (providerX + 24), providerPercent)
   context.fillStyle = "#94a3b8"
   context.font = "400 13px system-ui, sans-serif"
-  context.fillText("top provider", providerX, 409)
+  context.fillText(settingsT("settings.profileShare.topProvider"), providerX, 409)
 }
 
 export async function renderCodevalancheProfileSharePng(

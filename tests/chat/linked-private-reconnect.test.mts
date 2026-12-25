@@ -265,5 +265,5 @@ test("credential-shaped targets cannot enter the message or its export",async t=
 })
 
 test("all supported locales explain the shared Vercel connection",()=>{
-  assert.equal(new Set(CODEVALANCHE_UI_LOCALE_TAGS.map(tag=>vercelReconnectCopy(tag).trim())).size,17)
+  assert.equal(new Set(CODEVALANCHE_UI_LOCALE_TAGS.map(tag=>vercelReconnectCopy(tag).trim())).size,18)
 })

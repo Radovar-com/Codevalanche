@@ -62,9 +62,42 @@ pub(super) fn acquire_facts(
     Ok((facts, scope))
 }
 
+/// A run nobody watches (`exactConnection`, an automation) stays on the account it was
+/// saved with. A person's choice may be carried to the connection that replaced its own
+/// (`replaced_primary_connection`); here that could be another account, so the run is
+/// refused. The id of a CLI login not read yet names no account, and is carried as before.
+pub(super) fn keep_exact_connection(ctx: &fn2::Context, request: &AcquireModel, facts: &ModelFacts) -> AgentResult<()> {
+    let choice = &request.choice;
+    let replaced = facts.connection["connectionId"] != choice.connection_id
+        && saved_profile(ctx, &choice.driver_id, &choice.connection_id).is_none()
+        && choice.connection_id != crate::runtime::plan_stores::codex_threads::connection_id(&choice.driver_id, None);
+    if replaced && request.provider_request["input"]["exactConnection"] == true {
+        return Err(super::refusal("automation_connection_binding_unavailable"));
+    }
+    Ok(())
+}
+
 /// `offered_model`, then (for a managed id on a route that binds a lease) any
 /// model the provider's default connection offers.
 pub(super) fn offered(ctx: &fn2::Context, metadata: &fn2::json::Value, choice: &ModelChoice) -> AgentResult<(Value, Value)> {
+    if choice.driver_id == "codex" && choice.harness_id == "codex"
+        && choice.connection_id.starts_with("cvconn_") && metadata["codexModelDiscovery"].is_object()
+    {
+        // Once the catalog is per account, a provider-wide match cannot prove
+        // another profile offered this model. Use the existing exact lookup.
+        let legacy = fn2::feed::codex_catalog_connection(ctx, &choice.connection_id)
+            .ok_or_else(|| super::refusal("model_choice_not_offered"))?;
+        let scoped = ModelChoice { connection_id: legacy.clone(), ..choice.clone() };
+        let (mut model, mut connection) = super::offered_model_on(metadata, &scoped)?;
+        if model["connections"].as_array().is_some_and(|peers| peers.iter().any(|peer| {
+            peer["connectionId"] == legacy && peer["catalogState"] == "unread"
+        })) {
+            return Err(super::refusal("model_choice_not_offered"));
+        }
+        model["modelChoice"]["connectionId"] = json!(choice.connection_id);
+        connection["connectionId"] = json!(choice.connection_id);
+        return Ok((model, connection));
+    }
     let direct = super::offered_model(metadata, choice);
     // Node has no catalog check on the connection: the lease is captured at
     // launch and an id native does not publish is refused there with its own code.
@@ -83,6 +116,7 @@ pub(super) fn offered(ctx: &fn2::Context, metadata: &fn2::json::Value, choice: &
             })
         })
         .map(fn2::json_compat::to_host)
+        .or_else(|| signed_in_profile_model(ctx, metadata, choice))
         .ok_or_else(|| AgentError::new(409, "model_choice_not_offered", "model_choice_not_offered"))?;
     let mut connection = metadata["connections"]
         .as_array()
@@ -91,6 +125,45 @@ pub(super) fn offered(ctx: &fn2::Context, metadata: &fn2::json::Value, choice: &
         .unwrap_or_else(|| json!({"driverId": choice.driver_id}));
     connection["connectionId"] = json!(choice.connection_id);
     Ok((model, connection))
+}
+
+/// The saved profile `connection` names, of an account signed in inside the app.
+/// It is not a row of the feed while the CLI's default login is missing.
+pub(super) fn saved_profile(ctx: &fn2::Context, driver: &str, connection: &str) -> Option<fn2::json::Value> {
+    let provider = match driver {
+        "codex" => super::Provider::Codex,
+        "anthropic-cli" => super::Provider::Claude,
+        _ => return None,
+    };
+    super::accounts::profile_row(ctx, provider, connection)
+}
+
+/// The catalog's own row for a model picked on an account signed in only inside
+/// the app. `models` keeps what the CLI's default login can run, so on a new
+/// computer, where that login does not exist, it is empty and every model of the
+/// connected account was refused. The account's own login answers instead; one
+/// that is signed out, a provider switched off and a harness that cannot run
+/// here stay refused.
+fn signed_in_profile_model(ctx: &fn2::Context, metadata: &fn2::json::Value, choice: &ModelChoice) -> Option<Value> {
+    if !matches!((choice.driver_id.as_str(), choice.harness_id.as_str()), ("codex", "codex") | ("anthropic-cli", "claude-code")) {
+        return None;
+    }
+    let profile = saved_profile(ctx, &choice.driver_id, &choice.connection_id)?;
+    if profile["signedIn"] != true && profile["credentialPresent"] != true
+        || fn2::models::activation_refusal(ctx, &choice.driver_id).is_some()
+    {
+        return None;
+    }
+    let row = metadata["catalogModels"].as_array()?.iter().find(|row| {
+        row["provider"] == choice.driver_id
+            && row["isStaticPlaceholder"] != true
+            && row["id"].as_str().and_then(|id| id.split_once(':')).is_some_and(|(_, model)| model == choice.model_id)
+            && row["harnessAvailability"].as_array().is_some_and(|rows| rows.iter().any(|one| one["harnessId"] == choice.harness_id && one["executable"] == true))
+    })?;
+    let mut model = fn2::json_compat::to_host(row);
+    model["providerStatus"] = json!("ready");
+    model["modelChoice"] = json!({"connectionId":choice.connection_id,"driverId":choice.driver_id,"modelId":choice.model_id,"harnessId":choice.harness_id});
+    Some(model)
 }
 
 /// Whether `choice` names the configured identity of the native source it runs

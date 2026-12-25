@@ -1,11 +1,12 @@
 "use client"
-import { memo, useEffect, useInsertionEffect, useRef, type Dispatch, type SetStateAction } from "react"
+import { memo, useEffect, useInsertionEffect, useRef } from "react"
 import { CodevalancheStudioModelPicker } from "@/app/studio/_components/CodevalancheStudioModelPicker"
 import { CodevalancheStudioEffortPicker } from "@/app/studio/_components/CodevalancheStudioEffortPicker"
 import { ContextWindowMeter } from "@/app/studio/_components/ContextWindowMeter"
 import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
 import { getChatModelDefaultIntelligence, type ChatModelIntelligenceLevel, type CodevalancheChatModelPolicyOption } from "./codevalancheChatModelPolicy"
 import { coordinatorEffortToLift, liftCoordinatorEffortOnce } from "./codevalancheCoordinatorEffort.ts"
+import type { CodevalancheComposerSpeedSelectionSetter } from "./codevalancheComposerFastModeBinding"
 import type { CodevalancheComposerFastModeAvailability } from "@/lib/ai/codevalancheComposerFastModeCapability"
 import { coerceCodevalancheComposerEffortToContract, recomputeCodevalancheComposerEffortContract } from "@/lib/ai/codevalancheComposerFastModeCapability"
 import { useCodevalancheModelFavorites } from "./useCodevalancheModelFavorites"
@@ -24,8 +25,9 @@ type ModelControlsInput = {
   selectedChatModelPolicyOption: CodevalancheChatModelPolicyOption | null
   fastModeAvailability: CodevalancheComposerFastModeAvailability
   fastModeEnabled: boolean
+  fastModeValue: string | null
   fastModeBindingKey: string | null
-  setFastModeEnabledBindingKey: Dispatch<SetStateAction<string | null>>
+  setFastModeSelection: CodevalancheComposerSpeedSelectionSetter
   retainedContextOccupancy: Parameters<typeof ContextWindowMeter>[0]["contextOccupancy"]
   isNewConversationDraft: boolean
   compaction?: Parameters<typeof ContextWindowMeter>[0]["compaction"]
@@ -73,7 +75,7 @@ export function CodevalancheStudioComposerModelControls(options: ModelControlsIn
   const next = {
     ...options,
     input,
-    setFastModeEnabledBindingKey: action("fastMode", () => latest.current.setFastModeEnabledBindingKey),
+    setFastModeSelection: action("fastMode", () => latest.current.setFastModeSelection),
     compaction: options.compaction ? {
       ...options.compaction,
       onArm: action("compaction.arm", () => latest.current.compaction?.onArm),
@@ -98,7 +100,7 @@ function CodevalancheStudioComposerModelControlsView(options: ModelControlsViewI
   const toggleModelFavorite = useCodevalancheModelFavoritesToggle(modelFavorites)
   const {
     input, selectedChatModelEffortLevels, selectedChatModelBaseEffortLevels, selectedChatModelPolicyOption,
-    fastModeAvailability, fastModeEnabled, fastModeBindingKey, setFastModeEnabledBindingKey,
+    fastModeAvailability, fastModeEnabled, fastModeValue, fastModeBindingKey, setFastModeSelection,
     retainedContextOccupancy, isNewConversationDraft,
   } = options
   const effortScope = JSON.stringify([input.selectedWorkspace?.id, input.conversationId, fastModeBindingKey])
@@ -173,16 +175,21 @@ function CodevalancheStudioComposerModelControlsView(options: ModelControlsViewI
         onSelect={input.onSelectChatModelIntelligence}
         fastMode={fastModeAvailability}
         fastModeEnabled={fastModeEnabled}
-        onFastModeChange={(enabled) => {
-          if (!fastModeBindingKey) return
-          setFastModeEnabledBindingKey(enabled ? fastModeBindingKey : null)
+        fastModeValue={fastModeValue}
+        onFastModeChange={(enabled, value) => {
+          if (!fastModeBindingKey || !fastModeAvailability.available) return
+          setFastModeSelection(enabled
+            ? { bindingKey: fastModeBindingKey, value: value ?? fastModeAvailability.capability.parameterValue }
+            : null)
+          // From one faster speed to another the effort contract is the same.
+          if (enabled && fastModeEnabled) return
           // Re-seat the selected effort against the contract the toggle
           // just produced. Without this a level the new contract does
           // not list would stay selected and be sent to the harness.
           const nextContract = recomputeCodevalancheComposerEffortContract({
             baseLevels: selectedChatModelBaseEffortLevels,
             baseDefaultLevel: selectedChatModelPolicyOption?.defaultReasoningEffort ?? null,
-            capability: fastModeAvailability.available ? fastModeAvailability.capability : null,
+            capability: fastModeAvailability.capability,
             fastEnabled: enabled,
           })
           const prior = previousEffortRef.current

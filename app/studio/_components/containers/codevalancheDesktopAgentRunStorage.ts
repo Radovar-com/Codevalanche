@@ -59,11 +59,14 @@ export function isCodevalancheDesktopAgentRunLiveStatus(status: string | null | 
  * A run waiting for an approval or an answer emits no events while it waits --
  * that is the whole point of waiting. Silence is therefore not evidence about
  * such a run, and no elapsed-time heuristic may be applied to it.
+ *
+ * A run that was cut off or ended waits for no answer, though its state keeps
+ * its last question: it must not keep a newer run's live one off the screen.
  */
 export function isCodevalancheDesktopAgentProjectionAwaitingPerson(
   projection: CodevalancheAgentStudioProjection | null,
 ): boolean {
-  if (!projection) return false
+  if (!projection || hasCodevalancheAgentRunStatusCapability(readCodevalancheAgentStudioLifecycleStatus(projection), "endedForConversation")) return false
   return Boolean(projection.pendingApproval)
     || Boolean(projection.pendingRemoteApproval)
     || Boolean(projection.pendingUserQuestion)

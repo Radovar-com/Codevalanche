@@ -31,7 +31,7 @@ async function openHarness(kind: "about" | "reset" | "updates" | "card", locale 
   factories["@/components/ui/switch"] = `const R=require('react');exports.Switch=p=>R.createElement('button',{'data-action':p['data-action'],role:'switch','aria-label':p['aria-label'],'aria-checked':p.checked,disabled:p.disabled,onClick:()=>p.onCheckedChange(!p.checked)});`
   factories["@/components/ui/confirm-dialog"] = `exports.ConfirmDialog=()=>null;`
   factories["@/components/ui/checkbox"] = compile(await source("components/ui/checkbox.tsx"))
-  factories["@/lib/localization/codevalancheSettingsLocaleKeys"] = `exports.asCodevalancheSettingsTranslationKey=k=>k;`
+  factories["@/lib/localization/codevalancheSettingsTranslationKey"] = `exports.asCodevalancheSettingsTranslationKey=k=>k;`
   factories["@/lib/ui/settings-layout-styles"] = compile(await source("lib/ui/settings-layout-styles.ts"))
   factories["@/lib/ui/surface-styles"] = compile(await source("lib/ui/surface-styles.ts"))
   const messages = locale === "ro" ? CODEVALANCHE_LOCALE_BUNDLE_RO.messages : CODEVALANCHE_LOCALE_BUNDLE_EN.messages
@@ -67,8 +67,8 @@ async function openHarness(kind: "about" | "reset" | "updates" | "card", locale 
     host.__calls = []
     host.__unsafe = false
     host.codevalancheDesktop = { openExternal: async (url: string) => { host.__calls.push(["external", url]); return { ok: true } }, safeReset: {
-      preview: async (paths: string[]) => { host.__calls.push(["preview", paths]); return { ok: true, plan: { schemaVersion: 1, planId, targets: host.__unsafe ? [{ path: "C:\\project", category: "selected_project", kind: "directory", fingerprint: "project" }] : [{ path: "C:\\state\\settings.json", category: "settings", kind: "file", fingerprint: "settings" }], preserved: [], refused: [] } } },
-      apply: async (paths: string[], id: string) => { host.__calls.push(["apply", paths, id]); return { ok: true, report: { schemaVersion: 1, planId, completed: true, removed: [], preserved: [], refused: [] } } },
+      preview: async (paths: string[]) => { host.__calls.push(["preview", paths]); return { ok: true, plan: { schemaVersion: 1, planId, targets: host.__unsafe ? [{ path: "C:\\project", category: "selected_project", kind: "directory", fingerprint: "project" }] : [{ path: "C:\\state\\settings.json", category: "settings", kind: "file", fingerprint: "settings" }], preserved: [{ path: "C:\\state\\webview2", category: "settings", reason: "window_storage_preserved" }], refused: [] } } },
+      apply: async (paths: string[], id: string) => { host.__calls.push(["apply", paths, id]); return { ok: true, report: { schemaVersion: 1, planId, completed: true, removed: [{ path: "C:\\state\\agent-turns", category: "conversation_state", reason: "removed_at_next_start" }], preserved: [], refused: [] } } },
     } }
   })
   await page.route("http://w2-settings.test/**", route => route.fulfill({ contentType: "text/html", body: `<!doctype html><meta charset="utf-8"><div id="root"></div><script>${script.replaceAll("</script", "<\\/script")}</script>` }))
@@ -148,4 +148,90 @@ test("W2 mounted real update card supports inline presentation without the dupli
   assert.doesNotMatch(await card.getAttribute("class") ?? "", /(?:^|\s)(?:rounded-xl|border|p-5)(?:\s|$)/)
   assert.equal(await card.getByRole("button", { name: "Check for updates" }).count(), 1)
   assert.equal(await card.getByText("Update download", { exact: true }).count(), 0)
+})
+test("W2 mounted reset says what is only removed at the next start", async t => {
+  for (const [locale, bundle] of [["en", CODEVALANCHE_LOCALE_BUNDLE_EN], ["ro", CODEVALANCHE_LOCALE_BUNDLE_RO]] as const) {
+    const h = await openHarness("reset", locale); t.after(h.close)
+    const sentence = h.page.getByText(String(bundle.messages["settings.restore.restAtNextStart"]), { exact: true })
+    await h.page.locator("[data-action=preview-safe-reset]").click()
+    // What stays is said before the plan is confirmed.
+    await h.page.getByText(String(bundle.messages["settings.restore.reason.windowStorage"]), { exact: true }).waitFor({ timeout: 5_000 })
+    await h.page.locator("[data-action=confirm-safe-reset-plan]").click()
+    assert.equal(await sentence.count(), 0)
+    await h.page.locator("[data-action=apply-safe-reset]").click()
+    await sentence.waitFor({ timeout: 5_000 })
+  }
+})
+test("W2 mounted reset brings its answer, a refusal or the report, into view", async t => {
+  for (const [answer, shown] of [
+    [{ ok: false, error: "shutdown_incomplete" }, "shutdown_incomplete"],
+    [null, String(CODEVALANCHE_LOCALE_BUNDLE_EN.messages["settings.restore.resetCompleted"])],
+  ] as const) {
+    const h = await openHarness("reset"); t.after(h.close)
+    await h.page.setViewportSize({ width: 900, height: 420 })
+    await h.page.evaluate(answer => {
+      const bridge = (globalThis as unknown as { codevalancheDesktop: { safeReset: { preview: (paths: string[]) => Promise<{ plan: { targets: unknown[] } }>; apply: unknown } } }).codevalancheDesktop.safeReset
+      const preview = bridge.preview
+      bridge.preview = async paths => {
+        const outcome = await preview(paths)
+        outcome.plan.targets = Array.from({ length: 30 }, (_, index) => ({ path: `C:\\state\\${index}`, category: "cache", kind: "file", fingerprint: String(index) }))
+        return outcome
+      }
+      if (answer) bridge.apply = async () => answer
+    }, answer)
+    await h.page.locator("[data-action=preview-safe-reset]").click()
+    await h.page.locator("[data-action=confirm-safe-reset-plan]").click()
+    await h.page.locator("[data-action=apply-safe-reset]").click()
+    const text = h.page.getByText(shown)
+    await text.waitFor({ timeout: 5_000 })
+    assert.equal(await text.count(), 1)
+    const box = await text.boundingBox()
+    // The page scrolls by whole pixels.
+    assert.ok(box && box.y > -1 && box.y + box.height < 421, `${shown} is off screen: ${JSON.stringify(box)}`)
+  }
+})
+test("W2 mounted reset shows the new list when what it deletes changed, and applies it once confirmed", async t => {
+  const h = await openHarness("reset"); t.after(h.close)
+  await h.page.evaluate(() => {
+    type Bridge = { preview: (paths: string[]) => Promise<{ plan: { planId: string; targets: unknown[] } }>; apply: (paths: string[], id: string) => Promise<unknown> }
+    const bridge = (globalThis as unknown as { codevalancheDesktop: { safeReset: Bridge } }).codevalancheDesktop.safeReset
+    const { preview, apply } = bridge
+    let previews = 0
+    bridge.preview = async paths => {
+      const outcome = await preview(paths)
+      previews += 1
+      if (previews > 1) {
+        outcome.plan.planId = "b".repeat(64)
+        outcome.plan.targets.push({ path: "C:\\state\\pty-transcripts", category: "conversation_state", kind: "directory", fingerprint: "new" })
+      }
+      return outcome
+    }
+    bridge.apply = async (paths, id) => {
+      const outcome = await apply(paths, id)
+      return id === "b".repeat(64) ? outcome : { ok: false, error: "plan_confirmation_mismatch" }
+    }
+  })
+  await h.page.locator("[data-action=preview-safe-reset]").click()
+  await h.page.locator("[data-action=confirm-safe-reset-plan]").click()
+  await h.page.locator("[data-action=apply-safe-reset]").click()
+  await h.page.getByText(String(CODEVALANCHE_LOCALE_BUNDLE_EN.messages["settings.restore.planChanged"]), { exact: true }).waitFor({ timeout: 5_000 })
+  assert.equal(await h.page.getByText("plan_confirmation_mismatch").count(), 0)
+  assert.equal(await h.page.getByText("C:\\state\\pty-transcripts", { exact: true }).count(), 1)
+  assert.equal(await h.page.locator("[data-action=confirm-safe-reset-plan]").isChecked(), false)
+  await h.page.locator("[data-action=confirm-safe-reset-plan]").click()
+  await h.page.locator("[data-action=apply-safe-reset]").click()
+  await h.page.getByText(String(CODEVALANCHE_LOCALE_BUNDLE_EN.messages["settings.restore.resetCompleted"])).waitFor({ timeout: 5_000 })
+})
+test("W2 mounted reset stopped by a file in use names the file and does not say the app closes", async t => {
+  const h = await openHarness("reset"); t.after(h.close)
+  await h.page.evaluate(() => {
+    const bridge = (globalThis as unknown as { codevalancheDesktop: { safeReset: { apply: unknown } } }).codevalancheDesktop.safeReset
+    bridge.apply = async () => ({ ok: true, report: { schemaVersion: 1, planId: "a".repeat(64), completed: false, removed: [], preserved: [],
+      refused: [{ path: "C:\\state\\settings.json", category: "settings", reason: "delete_failed:32" }] } })
+  })
+  await h.page.locator("[data-action=preview-safe-reset]").click()
+  await h.page.locator("[data-action=confirm-safe-reset-plan]").click()
+  await h.page.locator("[data-action=apply-safe-reset]").click()
+  await h.page.getByText("Reset could not delete settings.json. Close other programs that may be using it, then reset again.", { exact: true }).waitFor({ timeout: 5_000 })
+  assert.equal(await h.page.getByText("will close after", { exact: false }).count(), 0)
 })

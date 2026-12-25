@@ -165,7 +165,7 @@ impl TerminalInstallation {
             ];
             for (name, bytes) in files {
                 let path = directory.join(name);
-                let mut file = codevalanche_fs_journal::atomic::create_new_handle(&path)
+                let mut file = codevalanche_fs_atomic::atomic::create_new_handle(&path)
                     .map_err(|_| "terminal_installation_invalid")?;
                 crate::private_acl::secure_private_path(&path, false)
                     .map_err(|_| "terminal_installation_invalid")?;
@@ -185,7 +185,7 @@ impl TerminalInstallation {
             let bytes =
                 serde_json::to_vec(&manifest).map_err(|_| "terminal_installation_invalid")?;
             let path = directory.join("installation.json");
-            let mut file = codevalanche_fs_journal::atomic::create_new_handle(&path)
+            let mut file = codevalanche_fs_atomic::atomic::create_new_handle(&path)
                 .map_err(|_| "terminal_installation_invalid")?;
             crate::private_acl::secure_private_path(&path, false)
                 .map_err(|_| "terminal_installation_invalid")?;

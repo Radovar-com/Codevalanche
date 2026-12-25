@@ -1,9 +1,10 @@
 //! Counts come from the check process, never from a report, a note, or the
 //! Coordinator's optional count. Unknown formats still have an exit status.
+use super::other_runners::OtherRunners;
 use serde_json::{json, Value};
 
 #[derive(Default)]
-struct Totals {
+pub(super) struct Totals {
     passed: u64,
     failed: u64,
     cancelled: u64,
@@ -12,7 +13,7 @@ struct Totals {
 }
 
 impl Totals {
-    fn add(&mut self, passed: u64, failed: u64, cancelled: u64, skipped: u64) {
+    pub(super) fn add(&mut self, passed: u64, failed: u64, cancelled: u64, skipped: u64) {
         self.passed = self.passed.saturating_add(passed);
         self.failed = self.failed.saturating_add(failed);
         self.cancelled = self.cancelled.saturating_add(cancelled);
@@ -103,18 +104,35 @@ impl Node {
     }
 }
 
+/// `line` without its colours: a runner told to colour its output still counts.
+fn plain(line: &str) -> std::borrow::Cow<'_, str> {
+    if !line.contains('\u{1b}') {
+        return line.into();
+    }
+    let mut parts = line.split("\u{1b}[");
+    let mut out = parts.next().unwrap_or_default().to_owned();
+    for part in parts {
+        let end = part.find(|c: char| c.is_ascii_alphabetic()).map_or(part.len(), |at| at + 1);
+        out.push_str(&part[end..]);
+    }
+    out.into()
+}
+
 pub(super) fn summaries(bytes: &[u8]) -> Option<Value> {
     let mut totals = Totals::default();
     let mut node = Node::default();
+    let mut others = OtherRunners::default();
     for line in bytes.split(|b| *b == b'\n') {
         let Ok(line) = std::str::from_utf8(line) else {
             continue;
         };
+        let line = plain(line);
         let line = line.trim();
         if let Some((passed, failed, ignored)) = rust_summary(line) {
             totals.add(passed, failed, 0, ignored);
         } else {
             node.line(line, &mut totals);
+            others.line(line, &mut totals);
         }
     }
     totals.result()

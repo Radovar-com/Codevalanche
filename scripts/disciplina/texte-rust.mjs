@@ -21,7 +21,7 @@ export const FISIER_LISTA = path.join(aici, 'texte-rust-lista.json')
 const REPO_LISTA = path.resolve(aici, '../..')
 const CALE_LISTA = 'scripts/disciplina/texte-rust-lista.json'
 // Ultima recalibrare aprobată a inventarului, după mutările istorice între fișiere.
-const LISTA_INITIALA = 'cdd0adbb76a6f2fc2248a8e7f49acefd0ae22198'
+const LISTA_INITIALA = 'd79675bf89bd3d398dbaf2fe86ffb799ee71f886'
 
 // Un literal care arată a propoziție: începe cu majusculă, are cel puțin trei spații.
 const PROPOZITIE = /"((?:[^"\\]|\\.)*)"/g
@@ -49,7 +49,7 @@ export function imparte(lista) {
   }
   return parti
 }
-const FISIER_DE_TEST = /(?:^|\/)(?:tests?|benches|examples|fixtures?)\/|_tests?\.rs$|(?:^|\/)tests?\.rs$|^tests\/|^teste\//
+const FISIER_DE_TEST = /(?:^|\/)(?:tests?|benches|examples|fixtures?)\/|_tests\/|_tests?\.rs$|(?:^|\/)tests?\.rs$|^tests\/|^teste\//
 
 const INCEPE_TEST = /^\s*#\[cfg\((?:all\()?test\b/
 // Pentru numărat acolade: fără șiruri, caractere și comentarii de rând.

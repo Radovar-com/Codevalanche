@@ -1,12 +1,13 @@
 import type { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../codevalancheStudioActivityPullRequestLocaleKeys.ts"
 
 export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_HI = {
-  "studio.git.privatePageStaged": "निजी पेज का डेटा स्टेज किया गया है। अपने Git क्लाइंट में उसे अनस्टेज करें और फिर कोशिश करें।",
+  "studio.git.privatePageStaged": "निजी पेज का डेटा स्टेज किया गया है। अपने Git क्लाइंट में उसे अनस्टेज करें और फिर से कोशिश करें।",
+  "studio.git.sshCommandRefused": "यह प्रोजेक्ट अपना SSH कमांड तय करता है, जिसे Codevalanche नहीं चलाता। इस रिमोट के लिए अपने Git क्लाइंट का उपयोग करें।",
   "studio.git.activityPr.reviewRequested": "समीक्षा का अनुरोध",
   "studio.git.activityPr.nextCheck": "अगली जाँच",
   "studio.git.activityPr.mergeBlocked": "मर्ज रुका हुआ है",
   "studio.git.activityPr.accessRefused": "GitHub ने अनुरोध अस्वीकार कर दिया। ऐक्सेस जाँचें या बाद में दोबारा कोशिश करें।",
-  "studio.git.activityPr.rateLimited": "GitHub अनुरोधों की संख्या सीमित कर रहा है। बाद में फिर कोशिश करें।",
+  "studio.git.activityPr.rateLimited": "GitHub अनुरोधों की संख्या सीमित कर रहा है। बाद में फिर से कोशिश करें।",
   "studio.git.convPr.commitAndPr": "कमिट और PR",
   "studio.git.convPr.confirmTitle": "कमिट और प्रकाशित करने के लिए फ़ाइलें ({count}):",
   "studio.git.convPr.confirmAction": "कमिट और PR की पुष्टि करें",
@@ -18,7 +19,7 @@ export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_HI = {
   "studio.git.convPr.step.commit_message": "कमिट संदेश बन रहा है…",
   "studio.git.convPr.step.commit": "कमिट किया जा रहा है…",
   "studio.git.convPr.step.pr_description": "PR शीर्षक और विवरण बन रहा है…",
-  "studio.git.convPr.step.create_pr": "ब्रांच पुश और PR खोला जा रहा है…",
+  "studio.git.convPr.step.create_pr": "ब्रांच पुश हो रही है और PR खुल रहा है…",
   "studio.git.convPr.step.push": "बदलाव PR में पुश किए जा रहे हैं…",
   "studio.git.convPr.failedAt": "{step} पर विफल: {reason}",
   "studio.git.convPr.resume": "फिर से शुरू करें",

@@ -7,6 +7,8 @@ import { registerRepositoryImportResolution } from "./_helpers/sessionTestHelper
 registerRepositoryImportResolution()
 const { resolveCodevalancheStudioPanelComposerModelState } = await import("../app/studio/_components/codevalancheStudioComposerNoModelNotice.ts")
 
+const { resolveWorkspaceNativePermissionPreference } = await import("../app/studio/_components/containers/studioComposerDraftStorage.ts")
+
 const choice = { kind: "agent_default", connectionId: "cvconn_65487525-1420-43ac-8bc3-909a53dad001", driverId: "codex", harnessId: "codex" } as const
 
 test("5 Automatic picker and Send share the captured harness and permission refusal stays visible", () => {
@@ -24,9 +26,15 @@ test("5 Automatic picker and Send share the captured harness and permission refu
   }; ts.forEachChild(node, visit) }
   visit(tree)
   assert.equal(new Function("input", "selectedPermissionHarnessId", "return " + expression)(input, harness), "codex")
+  // With nothing picked by hand the composer carries the harness default until the catalog is read.
+  const permission = resolveWorkspaceNativePermissionPreference({ harnessId: harness, explicitlySelected: null, stored: null, catalog: null })
+  assert.ok(permission)
   const reason = input => resolveCodevalancheStudioPanelComposerModelState(input, true, null).composerModelReason
-  assert.equal(reason(input), null, "a pending or failed permission read never refuses Send")
-  assert.equal(reason({ ...input, nativePermissionDiscoveryStatus: "error" }), null)
+  assert.equal(reason({ ...input, nativePermission: permission }), null, "a pending or failed permission read never refuses Send")
+  assert.equal(reason({ ...input, nativePermission: permission, nativePermissionDiscoveryStatus: "error" }), null)
+  // A mode picked by hand that could not be confirmed leaves no permission: Send says why it waits.
+  assert.equal(reason({ ...input, nativePermission: null })?.message.key, "studio.permission.status.checking.description")
+  assert.equal(reason({ ...input, nativePermission: null, nativePermissionDiscoveryStatus: "error" })?.message.key, "studio.permission.status.unavailable.description")
 })
 
 test("Automatic requests the permission catalog by harness and connection without a model or configuration proof", async () => {

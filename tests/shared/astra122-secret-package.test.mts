@@ -5,18 +5,42 @@ import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:f
 import os from "node:os"
 import path from "node:path"
 import test from "node:test"
+import ts from "typescript"
+
+// Every file the preparation script reaches through relative imports, as
+// repository paths, so the isolated tree follows the script when it gains an
+// import instead of failing on a hand-kept list.
+async function relativeImportClosure(entry: string): Promise<string[]> {
+  const seen = new Set<string>()
+  const pending = [path.normalize(entry)]
+  while (pending.length) {
+    const file = pending.pop()!
+    if (seen.has(file)) continue
+    seen.add(file)
+    for (const { fileName } of ts.preProcessFile(await readFile(file, "utf8"), true, true).importedFiles) {
+      if (fileName.startsWith(".")) pending.push(path.relative(process.cwd(), path.resolve(path.dirname(file), fileName)))
+    }
+  }
+  return [...seen].sort()
+}
 
 // The compiler boundary is substituted; the real preparation script and its
 // copy/hash/manifest behavior run in an isolated tree. This is no native build.
-test("Linux packaging accepts the host and preserves staged executable bytes and hash", async () => {
-  const root = await mkdtemp(path.join(os.tmpdir(), "astra122-secret-package-"))
+// Linux only: the compiler stand-in is a "#!node" script found on PATH as
+// "cargo", and the manifest must say linux.
+test("Linux packaging accepts the host and preserves staged executable bytes and hash", { skip: process.platform === "linux" ? false : "Linux packaging runs on a Linux host" }, async () => {
+  // Inside the checkout (.creator/ is ignored), so the copied scripts still
+  // resolve their packages (zod, through lib/config) from its node_modules.
+  await mkdir(path.resolve(".creator"), { recursive: true })
+  const root = await mkdtemp(path.join(path.resolve(".creator"), "astra122-secret-package-"))
   try {
-    await mkdir(path.join(root, "scripts")); await mkdir(path.join(root, "bin")); await mkdir(path.join(root, "desktop/native/rust"), { recursive: true })
-    for (const name of ["prepare-codevalanche-account-credential-authority-package.mjs", "codevalanche-desktop-cargo-target.mjs", "codevalanche-desktop-build-env.mjs"]) {
-      await copyFile(path.resolve("scripts", name), path.join(root, "scripts", name))
+    await mkdir(path.join(root, "bin")); await mkdir(path.join(root, "desktop/native/rust"), { recursive: true })
+    for (const file of await relativeImportClosure("scripts/prepare-codevalanche-account-credential-authority-package.mjs")) {
+      await mkdir(path.dirname(path.join(root, file)), { recursive: true })
+      await copyFile(path.resolve(file), path.join(root, file))
     }
     const cargo = path.join(root, "bin", "cargo")
-    await writeFile(cargo, `#!${process.execPath}\nconst fs=require('node:fs'); const path=require('node:path'); fs.mkdirSync(path.join(process.env.CARGO_TARGET_DIR,'release'),{recursive:true}); fs.writeFileSync(path.join(process.env.CARGO_TARGET_DIR,'release','codevalanche-account-credential-authority'),'compiler-fixture-binary'); fs.writeFileSync(path.join(process.cwd(),'cargo-args.json'),JSON.stringify(process.argv.slice(2)));\n`)
+    await writeFile(cargo, `#!${process.execPath}\nconst fs=process.getBuiltinModule('node:fs'); const path=process.getBuiltinModule('node:path'); fs.mkdirSync(path.join(process.env.CARGO_TARGET_DIR,'release'),{recursive:true}); fs.writeFileSync(path.join(process.env.CARGO_TARGET_DIR,'release','codevalanche-account-credential-authority'),'compiler-fixture-binary'); fs.writeFileSync(path.join(process.cwd(),'cargo-args.json'),JSON.stringify(process.argv.slice(2)));\n`)
     await chmod(cargo, 0o700)
     const result = spawnSync(process.execPath, [path.join(root, "scripts/prepare-codevalanche-account-credential-authority-package.mjs")], { encoding: "utf8", env: { PATH: path.join(root, "bin"), CARGO_TARGET_DIR: path.join(root, "target") } })
     assert.equal(result.status, 0, result.stderr)

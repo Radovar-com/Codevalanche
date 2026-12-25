@@ -1,11 +1,11 @@
 {
-  "sourceVersion": "1.64.1",
+  "sourceVersion": "1.66.1",
   "browsers": [
     {
       "name": "chromium",
       "directoryName": "chromium",
-      "revision": "1248",
-      "browserVersion": "156.0.8078.4",
+      "revision": "1260",
+      "browserVersion": "161.0.8219.4",
       "executables": {
         "win-x64": "chrome-win64/chrome.exe",
         "mac-x64": "chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
@@ -17,8 +17,8 @@
     {
       "name": "chromium-headless-shell",
       "directoryName": "chromium_headless_shell",
-      "revision": "1248",
-      "browserVersion": "156.0.8078.4",
+      "revision": "1260",
+      "browserVersion": "161.0.8219.4",
       "executables": {
         "win-x64": "chrome-headless-shell-win64/chrome-headless-shell.exe",
         "mac-x64": "chrome-headless-shell-mac-x64/chrome-headless-shell",

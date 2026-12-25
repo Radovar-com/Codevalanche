@@ -69,6 +69,54 @@ impl QueueRunOwner for NativeRuntime {
             .conversation_gone(&context(scope), &run)
             .map_err(project_error)
     }
+    fn current_wake_template(&self, scope: &ports::Scope<'_>, saved: &Value) -> Option<Value> {
+        use super::restart_resume::no_wider;
+        use crate::http::runs::edge::permission_mode;
+        let target = self.workspace_scope(scope).ok()?;
+        // Journal order includes ties and survives a restart. Never fall back
+        // to an older choice if the latest turn cannot be authorized or read.
+        let id = self.store.listed_header_ids(|s| {
+            s["workspace"]["id"] == target.workspace_id
+                && s["workspace"]["conversationId"] == target.conversation_id
+        }).ok()?.pop()?;
+        let state = self.state(&context(scope), &id).ok()?;
+        state.assert_policy_known().ok()?;
+        let view = state.logic_view();
+        if !same_scope(view, &target) || !view["degradedEvents"].as_array()?.is_empty() {
+            return None;
+        }
+        let mut current = crate::peers::service::wake_template(view)?;
+        let harness = current["modelChoice"]["harnessId"].as_str()?;
+        if saved["modelChoice"]["harnessId"] != harness {
+            return None;
+        }
+        let live = crate::actors::parked::process_ledger()
+            .map(|ledger| ledger.live_permission(&id)).transpose().ok()?.flatten();
+        let mut level = &current["nativePermission"];
+        if level.is_null() && saved["nativePermission"].is_null() && live.is_none() {
+            return (!crate::workspace::queue_authority::requires_native_permission_selection(Some(harness)))
+                .then_some(current);
+        }
+        permission_mode(level, harness)?;
+        for bound in live.iter().chain(std::iter::once(&saved["nativePermission"])) {
+            permission_mode(bound, harness)?;
+            if !no_wider(bound, level) {
+                if !no_wider(level, bound) {
+                    return None;
+                }
+                level = bound;
+            }
+        }
+        let permission = level.clone();
+        current["nativePermission"] = permission;
+        Some(current)
+    }
+    fn holds_automatic(&self, scope: &ports::Scope<'_>) -> bool {
+        self.holds_automatic_turn(scope.manifest["id"].as_str().unwrap_or(""), scope.conversation_id)
+    }
+    fn take_ended_hold(&self, scope: &ports::Scope<'_>) -> bool {
+        NativeRuntime::take_ended_hold(self, scope.manifest["id"].as_str().unwrap_or(""), scope.conversation_id)
+    }
     fn run_status(
         &self,
         scope: &ports::Scope<'_>,

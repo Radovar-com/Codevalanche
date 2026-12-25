@@ -22,10 +22,11 @@ const defaultFetch: RowFetch = (url, init) => requestCodevalancheRoute(url, { ..
 /** Shown exactly while Codevalanche still shares Codex's history and has no own sign-in. */
 async function needsSignIn(fetchImpl: RowFetch, signal: AbortSignal): Promise<boolean | null> {
   const response = await fetchImpl(CODEX_HISTORY_SEPARATION_ENDPOINT, { method: "GET", cache: "no-store", signal })
-  const body = await response.json() as { ok?: unknown; separated?: unknown; ownSignIn?: unknown; sharedChosen?: unknown }
+  const body = await response.json() as { ok?: unknown; separated?: unknown; ownSignIn?: unknown; sharedChosen?: unknown; needsSignIn?: unknown }
   if (!response.ok || body?.ok !== true) return null
   if (typeof body.separated !== "boolean" || typeof body.ownSignIn !== "boolean" || typeof body.sharedChosen !== "boolean") return null
-  return body.separated === false && body.ownSignIn === false && body.sharedChosen === false
+  if (body.needsSignIn !== undefined && typeof body.needsSignIn !== "boolean") return null
+  return body.needsSignIn !== false && !body.separated && !body.ownSignIn && !body.sharedChosen
 }
 
 /**

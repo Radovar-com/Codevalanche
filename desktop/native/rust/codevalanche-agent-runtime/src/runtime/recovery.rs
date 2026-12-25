@@ -2,6 +2,8 @@ use super::transitions::{fail, text};
 use super::*;
 use crate::kernel::RunStatus;
 use codevalanche_agent_durable_writer::worker_leases::WorkerLeases;
+mod closed_send;
+pub(super) use closed_send::resolved_send;
 fn uncertain(state: &Value) -> Option<&Value> {
     state["toolCalls"]
         .as_array()?
@@ -13,17 +15,24 @@ fn native(state: &Value) -> bool {
         t["capabilityId"] == "external_agent.run" && t["providerId"] == "external-agent"
     })
 }
+/// The choice of a run left on Automatic: it names an agent and never a model.
+fn on_automatic(state: &Value) -> Option<&Value> {
+    [&state["engine"]["modelChoice"], &uncertain(state)?["input"]["modelChoice"]].into_iter().find(|choice| choice["kind"] == "agent_default")
+}
 fn source(state: &Value) -> bool {
     native(state)
         && uncertain(state).is_some_and(|t| {
             !text(&t["input"]["prompt"]).trim().is_empty()
                 && (!text(&t["input"]["selectedModelId"]).trim().is_empty()
-                    || !text(&state["engine"]["selectedModelId"]).trim().is_empty())
+                    || !text(&state["engine"]["selectedModelId"]).trim().is_empty()
+                    || on_automatic(state).is_some())
         })
         && text(&state["workspace"]["rootRef"])
             .strip_prefix("local:")
             .is_some_and(|s| !s.trim().is_empty())
 }
+/// The format of a plan line in an agent's output.
+pub(super) const AGENT_PLAN: &str = "codevalanche.agent_plan.v1";
 fn plans(state: &Value, events: &[Value]) -> Vec<Value> {
     events
         .iter()
@@ -34,7 +43,7 @@ fn plans(state: &Value, events: &[Value]) -> Vec<Value> {
         .flat_map(|e| text(&e["payload"]["chunk"]).lines())
         .filter_map(|line| serde_json::from_str::<Value>(line).ok())
         .filter(|p| {
-            p["format"] == "codevalanche.agent_plan.v1"
+            p["format"] == AGENT_PLAN
                 && matches!(text(&p["source"]), "claude_cli" | "codex_app_server" | "acp_agent")
                 && p["steps"].is_array()
                 && !text(&p["planId"]).is_empty()
@@ -229,6 +238,13 @@ impl NativeRuntime {
         // The startup Send owner can still drive the same received command. A
         // claimed attempt without native proof stays unknown across a restart.
         let received_send = events.first().is_some_and(|e| e["payload"]["sendAdmissionKey"].is_string());
+        if let Some(ctx) = ctx.filter(|_| received_send && resolved_send(s)) {
+            state.assert_policy_known()?;
+            if self.stop_closed_send(ctx, id, &events, sequence)? {
+                return self.read_state_snapshot(id);
+            }
+            return Ok((state, sequence));
+        }
         if let (Some(ctx), [only]) = (ctx, events.as_slice()) {
             if received_send && RunStatus::read(s) == Some(RunStatus::Running) {
                 // Best effort: a refused repair (a locked transcript, a full
@@ -300,11 +316,10 @@ impl NativeRuntime {
                 }
             }
             let mut payload = json!({"toolCallId":tool["toolCallId"],"capabilityId":tool["capabilityId"],"providerId":tool["providerId"],"error":{"code":"external_agent_interrupted_by_runtime_restart","message":"Codevalanche restarted while the external agent was running."}});
-            if received_send && tool["toolCallId"] == format!("external_{id}") {
-                let answer = interrupted_answer(&events, &tool["toolCallId"]);
-                if !answer.trim().is_empty() {
-                    payload["output"] = json!({"assistantMessage":answer});
-                }
+            // N16: whoever started the turn (a Send, Missions, an automation).
+            let answer = interrupted_answer(&events, &tool["toolCallId"]);
+            if !answer.trim().is_empty() {
+                payload["output"] = json!({"assistantMessage":answer});
             }
             self.commit_tool(id, "tool.failed", &payload, &self.clock.now())?;
             outcome_unknown |= !parked;
@@ -476,9 +491,15 @@ pub fn recovery_run_request(state: &Value, decision: &str, display_prompt: &str)
     }
     let selected = owned(get("selectedModelId"))
         .map(|s| js_trim(&s).to_owned())
-        .or_else(|| state["engine"]["selectedModelId"].as_str().map(js_trim).filter(|s| !s.is_empty()).map(str::to_owned))?;
+        .or_else(|| state["engine"]["selectedModelId"].as_str().map(js_trim).filter(|s| !s.is_empty()).map(str::to_owned));
+    let automatic = on_automatic(state).filter(|_| selected.is_none());
+    if selected.is_none() && automatic.is_none() {
+        return None;
+    }
     let choice = get("modelChoice");
-    let model_choice = if !state["engine"]["modelChoice"].is_null() {
+    let model_choice = if let Some(automatic) = automatic {
+        automatic.clone()
+    } else if !state["engine"]["modelChoice"].is_null() {
         state["engine"]["modelChoice"].clone()
     } else if choice.is_object()
         && ["connectionId", "driverId", "modelId"].iter().all(|k| choice[*k].is_string())
@@ -525,7 +546,9 @@ pub fn recovery_run_request(state: &Value, decision: &str, display_prompt: &str)
     out.insert("conversationId".into(), Some(state["workspace"]["conversationId"].clone()).filter(|v| !v.is_null()).unwrap_or(Value::Null));
     out.insert("prompt".into(), json!(execution_prompt));
     out.insert("displayPrompt".into(), json!(if repeat { visible.as_str() } else { display_prompt }));
-    out.insert("selectedModelId".into(), json!(selected));
+    if let Some(selected) = selected {
+        out.insert("selectedModelId".into(), json!(selected));
+    }
     out.insert("modelChoice".into(), model_choice);
     out.insert("reasoningEffort".into(), effort);
     out.insert("mode".into(), json!(mode));

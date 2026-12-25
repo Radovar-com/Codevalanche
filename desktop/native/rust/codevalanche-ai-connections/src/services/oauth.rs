@@ -12,10 +12,14 @@ use std::{
     time::{Duration, Instant},
 };
 mod http;
+mod refreshed;
+mod token_access;
+use refreshed::{save_refreshed, unsaved};
 pub(crate) use http::{request, request_cancellable};
 use http::{discovery_challenge, json_get};
 #[path = "oauth_status.rs"]
 mod status;
+use status::OAUTH_REFUSALS;
 
 #[derive(Clone)]
 pub struct ConnectorDefinition {
@@ -60,7 +64,7 @@ fn event(c: &Context, id: &str, step: &str, outcome: &str, status: Option<&str>)
                 let destination = path.with_file_name(format!("connectors.log.{n}"));
                 if crate::storage::read_bytes(&source, 20 * 1024 * 1024)?.is_some() {
                     remove_file(&destination)?;
-                    codevalanche_fs_journal::atomic::move_entry(&source, &destination).map_err(|_| "profile_write_failed")?;
+                    codevalanche_fs_atomic::atomic::move_entry(&source, &destination).map_err(|_| "profile_write_failed")?;
                 }
             }
             previous.clear();
@@ -437,11 +441,9 @@ fn token_cancellable(
         })?;
     let body: Value = crate::json_compat::from_slice(&r.body).unwrap_or(Value::Null);
     if !(200..300).contains(&r.status) {
-        if refresh
-            && (400..500).contains(&r.status)
-            && r.status != 429
-            && !["slow_down", "temporarily_unavailable"].contains(&text(&body["error"]))
-        {
+        // Only the token endpoint's own OAuth refusal ends a sign-in. A status
+        // alone proves nothing: a proxy or a filter on the way answers 4xx too.
+        if refresh && OAUTH_REFUSALS.contains(&text(&body["error"])) {
             return Err("refresh_rejected".into());
         }
         return Err(failure.into());
@@ -627,6 +629,9 @@ fn update(c: &Context, mutate: impl FnOnce(&mut BTreeMap<String, Value>)) -> Res
     write_store_locked(c, &records).map_err(|_| "store_unavailable".into())
 }
 pub(crate) fn connector_lock(c: &Context, id: &str) -> Arc<Mutex<()>> {
+    // A revocation can affect both Google grants. Serialize it with either
+    // connector's refresh or replacement, without acquiring a second lock.
+    let id = if id == "google-drive" { "gmail" } else { id };
     lock_for(c.user_data.join(format!(".connector-lock-{id}")))
 }
 fn revoke(c: &Context, record: &Value) -> String {
@@ -666,6 +671,23 @@ fn revoke(c: &Context, record: &Value) -> String {
         .is_ok_and(|r| (200..300).contains(&r.status))
         {
             okay = false
+        }
+    }
+    // A second revocation may fail after the first already took effect.
+    // Do not infer the person's identity from a display label or client ID.
+    if endpoint == "https://oauth2.googleapis.com/revoke"
+        && record["issuer"] == "https://accounts.google.com"
+    {
+        let peer = match text(&record["connectorId"]) {
+            "gmail" => Some("google-drive"),
+            "google-drive" => Some("gmail"),
+            _ => None,
+        };
+        if let Some(id) = peer {
+            let client = text(&record["clientId"]);
+            // Only a definitive refusal by the peer's own token endpoint
+            // changes its sign-in state. The revocation result stays separate.
+            let _ = Services::token_locked(c, id, None, Some(client));
         }
     }
     if okay { "yes" } else { "no" }.into()
@@ -726,8 +748,13 @@ impl Services {
                 pending.push(p.connector.clone())
             }
         }
-        let records = read_store(c).unwrap_or_default();
-        status::project(&records, pending)
+        let stored = read_store(c);
+        // A damaged store starts over on the next sign-in; a locked one still
+        // holds sign-ins that cannot be read now.
+        let available = !matches!(&stored, Err(e) if e != "malformed");
+        let mut snapshot = status::project(&stored.unwrap_or_default(), pending);
+        snapshot["storeAvailable"] = available.into();
+        snapshot
     }
     pub(crate) fn connectors(&self, c: &Context, r: &Request, client_gone: Option<Arc<AtomicBool>>) -> Response {
         if r.method == "GET" {
@@ -842,16 +869,6 @@ impl Services {
         let _guard = lock.lock().unwrap_or_else(|p| p.into_inner());
         self.access_token_locked(c, id)
     }
-    pub(crate) fn access_token_cancellable(
-        &self,
-        c: &Context,
-        id: &str,
-        cancel: &crate::Cancellation,
-    ) -> Result<String, String> {
-        let lock = connector_lock(c, id);
-        let _guard = lock.lock().unwrap_or_else(|p| p.into_inner());
-        self.access_token_locked_cancellable(c, id, Some(cancel))
-    }
     pub(crate) fn access_token_locked(&self, c: &Context, id: &str) -> Result<String, String> {
         self.access_token_locked_cancellable(c, id, None)
     }
@@ -859,98 +876,10 @@ impl Services {
         &self,
         c: &Context,
         id: &str,
-        cancel: Option<&crate::Cancellation>,
+        // The caller's own signal, and the one that ends a refresh already sent.
+        cancel: Option<(&Cancellation, &Cancellation)>,
     ) -> Result<String, String> {
-        if cancel.is_some_and(crate::Cancellation::is_cancelled) {
-            return Err("request_cancelled".into());
-        }
-        if !c.secret_authority_current() {
-            return Err("unavailable".into());
-        }
-        let records = read_store(c).map_err(|_| "unavailable")?;
-        let record = records.get(id).ok_or("needs_sign_in")?;
-        if record["state"] == "needs_sign_in" {
-            return Err("needs_sign_in".into());
-        }
-        let access = record["accessToken"].as_str();
-        let expiry = millis(&record["expiresAt"]);
-        let still = access.is_some() && expiry.is_none_or(|t| t > c.now_ms);
-        if let Some(access) = access {
-            if expiry.is_none_or(|t| t - c.now_ms > 900000) {
-                return Ok(access.into());
-            }
-        }
-        let mark = || {
-            update(c, |rs| {
-                if let Some(r) = rs.get_mut(id) {
-                    for k in ["accessToken", "refreshToken", "expiresAt"] {
-                        r[k] = Value::Null
-                    }
-                    r["state"] = "needs_sign_in".into();
-                    r["updatedAt"] = stamp(c.now_ms).into()
-                }
-            })
-        };
-        let refresh = text(&record["refreshToken"]);
-        if refresh.is_empty() {
-            if still {
-                return Ok(access.unwrap().into());
-            }
-            let _ = mark();
-            return Err("needs_sign_in".into());
-        }
-        if !endpoint_allowed(text(&record["tokenEndpoint"]), text(&record["resourceUrl"])) {
-            let _ = mark();
-            return Err("needs_sign_in".into());
-        }
-        match token_cancellable(
-            c,
-            record,
-            &[
-                ("grant_type", "refresh_token"),
-                ("refresh_token", refresh),
-                ("resource", text(&record["resource"])),
-            ],
-            true,
-            cancel,
-        ) {
-            Ok(tokens) => {
-                if cancel.is_some_and(crate::Cancellation::is_cancelled) {
-                    return Err("request_cancelled".into());
-                }
-                event(c, id, "refresh", "ok", Some("2xx"));
-                update(c, |rs| {
-                    if let Some(r) = rs.get_mut(id) {
-                        r["accessToken"] = tokens["accessToken"].clone();
-                        if tokens["refreshToken"].is_string() {
-                            r["refreshToken"] = tokens["refreshToken"].clone()
-                        }
-                        r["expiresAt"] = tokens["expiresAt"].clone();
-                        if r["accountLabel"].is_null() {
-                            r["accountLabel"] = tokens["accountLabel"].clone()
-                        }
-                        r["state"] = "connected".into();
-                        r["updatedAt"] = stamp(c.now_ms).into()
-                    }
-                })
-                .map_err(|_| "unavailable")?;
-                Ok(text(&tokens["accessToken"]).into())
-            }
-            Err(e) if e == "request_cancelled" => Err(e),
-            Err(e) if e == "refresh_rejected" => {
-                event(c, id, "refresh", "needs_sign_in", Some("4xx"));
-                let _ = mark();
-                Err("needs_sign_in".into())
-            }
-            Err(_) => {
-                event(c, id, "refresh", "unavailable", None);
-                if still {
-                    Ok(access.unwrap().into())
-                } else {
-                    Err("unavailable".into())
-                }
-            }
-        }
+        Self::token_locked(c, id, cancel, None)
     }
     fn pending_for_change(&self) -> Result<std::sync::MutexGuard<'_, BTreeMap<String, Arc<Pending>>>, &'static str> {
         self.shared.pending.lock().map_err(|_| "store_unavailable")

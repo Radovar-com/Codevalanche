@@ -289,7 +289,7 @@ export function CodevalancheAppearanceSettingsPanel(input: { platform?: "desktop
             return <AppearanceRow key={id} row={{ id, kind: id === "textScale" ? "number" : "toggle", label,
               description: settingsT(settingsKey(`settings.appearance.comfort.${id}.description`)), disabled: false, disabledReason: null }}>
               {id === "textScale" ? (
-                <AppearanceNumberControl value={state.textScalePercent} min={90} max={150} stepSize={10} unit="%" commitOnBlur ariaLabel={label}
+                <AppearanceNumberControl value={state.textScalePercent} min={90} max={200} stepSize={10} unit="%" commitOnBlur ariaLabel={label}
                   onChange={(value) => updateState((current) => ({ ...current, textScalePercent: value }))}
                   onReset={state.textScalePercent !== 100 ? () => updateState((current) => ({ ...current, textScalePercent: 100 })) : undefined} />
               ) : <Switch aria-label={label} checked={state[id]} onCheckedChange={(checked) => updateState((current) => ({ ...current, [id]: checked }))} />}

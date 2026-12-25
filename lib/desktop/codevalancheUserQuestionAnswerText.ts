@@ -1,3 +1,5 @@
+import { operationContracts } from "../generated/contracts/agent-actions/index.ts"
+import { validQuestionId } from "../agent/codevalancheAgentUserQuestionId.ts"
 import type { CodevalancheAgentProviderRequest } from "../agent/codevalancheAgentPlatformKernel.ts"
 
 /**
@@ -26,7 +28,10 @@ export function buildCodevalancheUserQuestionAnswerText(
   resume: NonNullable<CodevalancheAgentProviderRequest["userQuestionResume"]>,
   errorPrefix: string,
 ): string {
-  if (!/^[A-Za-z0-9_-]{1,160}$/u.test(resume.requestId.trim())) {
+  const { limits } = operationContracts["runs.question"].policy
+  const answerLimit: { readonly value: number; readonly unit: "utf16" } = limits.renderedAnswer
+  const lineLimit: { readonly value: number; readonly unit: "items" } = limits.questions
+  if (!validQuestionId(resume.requestId.trim())) {
     throw new Error(`${errorPrefix}_identity_invalid`)
   }
   if (Object.keys(resume.answers).some((id) => !resume.questions.some((question) => question.id === id))) {
@@ -42,9 +47,10 @@ export function buildCodevalancheUserQuestionAnswerText(
     }).join(", ")
     const freeText = answer.freeText?.trim() || ""
     const value = [selected, freeText].filter(Boolean).join("; ")
-    if (!value || value.length > 4_000) throw new Error(`${errorPrefix}_answer_invalid`)
-    return [`${question.prompt}: ${value}`]
+    if (!value || value.length > answerLimit.value) throw new Error(`${errorPrefix}_answer_invalid`)
+    // An unworded question (promptCode "unworded") is answered by its value alone.
+    return [question.prompt.trim() ? `${question.prompt}: ${value}` : value]
   })
-  if (lines.length === 0 || lines.length > 4) throw new Error(`${errorPrefix}_answer_invalid`)
+  if (lines.length === 0 || lines.length > lineLimit.value) throw new Error(`${errorPrefix}_answer_invalid`)
   return lines.join("\n")
 }

@@ -120,7 +120,7 @@ impl NativeRuntime {
     /// that waits on the person is not the agent failing; it is written as an
     /// interruption, and the answer, given later, continues the conversation in a
     /// new turn (`resume_after_unwaited_question`). Not for a person's Stop or a
-    /// closed or cancelling run, and not for a question already answered.
+    /// closed or cancelling run, and not for a question whose answer the agent took.
     pub(super) fn waiting_person_interruption(
         &self,
         run_id: &str,
@@ -132,8 +132,11 @@ impl NativeRuntime {
         if failed == "cancelled"
             || tool["capabilityId"] != "external_agent.run"
             || tool["providerId"] != "external-agent"
-            || state["pendingUserQuestion"]["status"] != "waiting"
             || state["pendingUserQuestion"]["elicitation"].is_object()
+            // An answer that waits its turn has not reached the agent either.
+            || (state["pendingUserQuestion"]["status"] != "waiting"
+                && !self.answer_kept(run_id)
+                && !self.undelivered_answer(run_id, &state["pendingUserQuestion"]))
         {
             return None;
         }

@@ -5,6 +5,7 @@ use std::io::{BufRead, BufReader};
 use std::net::{TcpListener, TcpStream};
 use std::time::Duration;
 
+const DROPPED: &str = "The connection dropped and the reply stopped. After reconnecting, check what the agent did before sending the request again.";
 const PART: &str = "Un răspuns început — 你好!";
 const LOST: &str = "claude_cli_connection_lost";
 
@@ -113,9 +114,9 @@ fn check(cut: &str) {
         assert_eq!(reply.id, format!("desktop-run-assistant:{RUN}"));
         assert_eq!(reply.run_status.as_deref(), Some("failed"));
         if partial {
-            assert_eq!(reply.body.to_utf8_lossy(), PART);
+            assert_eq!(reply.body.to_utf8_lossy(), format!("{PART}\n\n{DROPPED}"), "its words, then why they stopped");
         } else {
-            assert_eq!(reply.body.to_utf8_lossy(), "The connection dropped and the reply stopped. After reconnecting, check what the agent did before sending the request again.");
+            assert_eq!(reply.body.to_utf8_lossy(), DROPPED);
         }
     }
 }
@@ -195,7 +196,7 @@ fn explicit_follow_up_after_reconnect_is_delivered_once_even_if_its_receipt_is_l
             if cut.contains("fragment") {
                 assert_eq!(
                     rows.iter()
-                        .filter(|row| row.message.body.to_utf8_lossy() == PART)
+                        .filter(|row| row.message.body.to_utf8_lossy() == format!("{PART}\n\n{DROPPED}"))
                         .count(),
                     1
                 );

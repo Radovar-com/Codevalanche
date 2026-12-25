@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useSyncExternalStore, type FormEvent } from "react"
+import { useEffect, useMemo, useRef, useSyncExternalStore, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -147,12 +147,18 @@ async function runCodevalancheStudioElsewhere(input: {
   readonly projectRoot: string
   readonly modelId: string
   readonly text: string
+  /** Whether this new task is still the one on screen: only then can its message be sent here. */
+  readonly canSendHere: () => boolean
 }): Promise<CodevalancheStudioRunElsewhereOutcome> {
   const client = readCodevalancheRemotePcsClient()
   if (!client) return "sendHere"
   const result = await client.startRun(input.target, input.projectRoot, input.modelId, input.text)
   const said = describeCodevalancheStudioRunElsewhere(result)
   if (result.ok && result.ranOn === "thisPc") {
+    if (!input.canSendHere()) {
+      showToast({ kind: "error", message: settingsT("settings.remotePcs.startFailed") })
+      return "keep"
+    }
     if (said) showToast({ kind: "notice", message: said.message })
     return "sendHere"
   }
@@ -197,19 +203,35 @@ export function useCodevalancheStudioRunOnSubmit(
 ): (event: FormEvent<HTMLFormElement>) => void {
   const { runOn: target } = useCodevalancheStudioRunOn()
   const sendHereOnceRef = useRef(false)
+  // The other PC is being asked: the same message must not start a second run.
+  const askingRef = useRef(false)
+  const latestRef = useRef({ input, newTask })
+  useEffect(() => { latestRef.current = { input, newTask } })
+  // Only a new task can go elsewhere. Anything else keeps the composer's own
+  // submit as the form's handler: React reaches the run entry directly, and
+  // the draft is read once, inside it, where a failed read cancels the native
+  // navigation and keeps the words (P03).
+  if (!newTask) return submitHere as (event: FormEvent<HTMLFormElement>) => void
   return (event) => {
-    const text = (input.chatInputRef.current?.value ?? input.agentPrompt).trim()
+    // The draft is read only when the message could leave this PC.
+    const mayGoElsewhere = input.pendingAttachments.length === 0 && target !== "thisPc" && !sendHereOnceRef.current
+    const text = mayGoElsewhere ? (input.chatInputRef.current?.value ?? input.agentPrompt).trim() : ""
     const projectRoot = input.selectedWorkspace?.rootDir ?? ""
     const modelId = input.selectedChatModel?.id ?? ""
-    const elsewhere = newTask && input.pendingAttachments.length === 0 && target !== "thisPc" && !!text && !!projectRoot && !!modelId
-    if (!elsewhere || sendHereOnceRef.current) {
+    const elsewhere = mayGoElsewhere && !!text && !!projectRoot && !!modelId
+    if (!elsewhere) {
       sendHereOnceRef.current = false
       void submitHere(event)
       return
     }
     event.preventDefault()
+    if (askingRef.current) return
+    askingRef.current = true
     const form = event.currentTarget
-    void runCodevalancheStudioElsewhere({ target, projectRoot, modelId, text }).then((outcome) => {
+    void runCodevalancheStudioElsewhere({ target, projectRoot, modelId, text, canSendHere: () => {
+      const now = latestRef.current
+      return form.isConnected && now.newTask && now.input.selectedWorkspace?.rootDir === projectRoot
+    } }).then((outcome) => {
       if (outcome === "sendHere") {
         sendHereOnceRef.current = true
         // A submit event, not requestSubmit(): the composer's own handler
@@ -217,8 +239,10 @@ export function useCodevalancheStudioRunOnSubmit(
         // follows an awaited call outside a user gesture.
         form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }))
       } else if (outcome === "sentElsewhere") {
-        input.onChangeAgentPrompt("")
+        // Words typed while the other PC was asked stay.
+        const now = latestRef.current.input
+        if ((now.chatInputRef.current?.value ?? now.agentPrompt).trim() === text) now.onChangeAgentPrompt("")
       }
-    })
+    }).finally(() => { askingRef.current = false })
   }
 }

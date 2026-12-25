@@ -393,11 +393,15 @@ type CodevalancheAgentUserQuestionOption = {
   id: string
   label: string
   description?: string
+  /** Said by the asker on its own (the Coordinator). An agent says it in the label: `readCodevalancheRecommendedOption`. */
+  recommended?: boolean
 }
 export type CodevalancheAgentUserQuestion = {
   id: string
   header?: string
   prompt: string
+  /** "unworded": the harness asked without words; `prompt` is empty and the card says so in the person's language. */
+  promptCode?: "unworded"
   multiSelect: boolean
   allowOther: boolean
   options: CodevalancheAgentUserQuestionOption[]
@@ -503,7 +507,10 @@ export type CodevalancheAgentRunState = {
   claimWaivers: CodevalancheAgentClaimWaiverGrant[]
   budget: CodevalancheRunBudgetState
   externalDiffDecisions: CodevalancheAgentExternalDiffDecisionProjection[]
+  /** The oldest question that waits for its answer; without one, the last asked. */
   pendingUserQuestion: CodevalancheAgentUserQuestionProjection | null
+  /** The others one turn asked at once, still open. Absent when there are none. */
+  queuedUserQuestions?: CodevalancheAgentUserQuestionProjection[]
   pendingApprovalIds: string[]
   cancelRequested: boolean
   finishedAt: string | null

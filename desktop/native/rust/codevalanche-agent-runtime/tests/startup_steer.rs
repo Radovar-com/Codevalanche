@@ -27,6 +27,7 @@ struct ColdActor {
     gate: (Mutex<bool>, Condvar),
     entered: AtomicBool,
     delayed_turn: bool,
+    silent_open: bool,
     handle: Mutex<Option<actors::ActorHandle>>,
 }
 impl ColdActor {
@@ -61,6 +62,12 @@ impl ActorFactory for ColdActor {
             env.insert(
                 "FN3_FIXTURE_TURN_START_GATE".into(),
                 root.join("turn-start-ready").display().to_string(),
+            );
+        }
+        if self.silent_open {
+            env.insert(
+                "FN3_FIXTURE_SILENT_ONCE".into(),
+                format!("initialize|{}", root.join("opening").display()),
             );
         }
         let mut resources = actor_support::resources_with_environment(
@@ -103,14 +110,18 @@ struct World {
     actor: Arc<ColdActor>,
 }
 fn world() -> World {
-    world_with_turn_gate(false)
+    world_with(false, false)
 }
 fn world_with_turn_gate(delayed_turn: bool) -> World {
+    world_with(delayed_turn, false)
+}
+fn world_with(delayed_turn: bool, silent_open: bool) -> World {
     let actor = Arc::new(ColdActor {
         root: Mutex::default(),
         gate: Default::default(),
         entered: AtomicBool::new(false),
         delayed_turn,
+        silent_open,
         handle: Mutex::new(None),
     });
     let (temp, rt, mut ctx, _, _) = support::execution_fixture(actor.clone(), false);
@@ -579,15 +590,44 @@ fn startup_drain_waits_for_the_actual_native_turn_start_ack() {
 #[test]
 fn n10_p16_app_quit_with_a_cli_kept_after_stop_does_not_hang() {
     let w = world();
+    w.actor.ready();
+    // Only a Stop of an open turn keeps the CLI; one while it opens ends it.
+    actor_support::wait_until(|| handle(&w).is_some_and(|a| a.live_input_ready()));
     finish(&w);
+    let kept = handle(&w).unwrap();
     assert!(
-        w.actor.handle.lock().unwrap().is_some(),
+        kept.is_alive(),
         "regula nativă: după Stop, CLI-ul rămâne pornit"
     );
     assert!(
         Arc::strong_count(&w.rt) > 1,
         "the kept CLI still reports to this runtime (the case the quit must not wait on)"
     );
+    quits(&w);
+    // Close the kept CLI so the fixture's process does not outlive the test.
+    kept.retire();
+}
+
+/// The same quit after a Stop given while Codex was still opening: no CLI is
+/// kept, and one that never answered cannot hold the quit open either.
+#[test]
+fn app_quit_after_a_stop_while_codex_was_opening_does_not_hang() {
+    let w = world_with(false, true);
+    w.actor.ready();
+    actor_support::wait_until(|| w.temp.path().join("opening").is_file());
+    finish(&w);
+    quits(&w);
+    actor_support::wait_until(|| handle(&w).is_some_and(|a| !a.is_alive()));
+    let sent = std::fs::read_to_string(w.temp.path().join("native-stdin.log")).unwrap_or_default();
+    assert!(!sent.contains("turn/start"), "the stopped message was never sent: {sent}");
+}
+
+fn handle(w: &World) -> Option<actors::ActorHandle> {
+    w.actor.handle.lock().unwrap().clone()
+}
+
+/// The journal's terminal barrier, as the app's quit takes it.
+fn quits(w: &World) {
     let journal = w.rt.clone();
     let (done, barrier) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
@@ -596,11 +636,6 @@ fn n10_p16_app_quit_with_a_cli_kept_after_stop_does_not_hang() {
     let drained = barrier.recv_timeout(Duration::from_secs(5));
     assert!(
         matches!(drained, Ok(Ok(()))),
-        "închiderea aplicației nu rămâne agățată de un CLI păstrat după Stop: {drained:?}"
+        "închiderea aplicației nu rămâne agățată după Stop: {drained:?}"
     );
-    // Close the kept CLI so the fixture's process does not outlive the test.
-    let kept = w.actor.handle.lock().unwrap().take();
-    if let Some(kept) = kept {
-        kept.retire();
-    }
 }

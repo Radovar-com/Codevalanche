@@ -36,6 +36,7 @@ import type {
   CodevalancheAgentToolResolvedPayload,
   CodevalancheAgentToolStartedPayload,
   CodevalancheAgentUserQuestionAnsweredPayload,
+  CodevalancheAgentUserQuestionProjection,
   CodevalancheAgentUserQuestionRequestedPayload,
 } from "./codevalancheAgentPlatformKernel.ts"
 import { normalizeCodevalancheToolPolicyPermissionMode } from "./codevalancheAgentToolPolicyResolver.ts"
@@ -409,40 +410,45 @@ function applyCodevalancheChatKernelEventFacts(
 
   if (event.kind === "user_question.requested") {
     const payload = event.payload as CodevalancheAgentUserQuestionRequestedPayload
-    next.pendingUserQuestion = {
+    const question: CodevalancheAgentUserQuestionProjection = {
       ...payload,
       status: "waiting",
       requestedAt: event.ts,
       answers: null,
+    }
+    if (questionIsOpen(next.pendingUserQuestion)) {
+      next.queuedUserQuestions = [...next.queuedUserQuestions ?? [], question]
+      showWaitingQuestion(next)
+    } else {
+      next.pendingUserQuestion = question
     }
     // N1-07: N1-03's rule for a question the harness had in flight at Stop.
     next.status = next.cancelRequested ? "cancel_requested" : "waiting_user_input"
     return next
   }
 
-  if (event.kind === "user_question.answered") {
-    const payload = event.payload as CodevalancheAgentUserQuestionAnsweredPayload
-    if (next.pendingUserQuestion?.requestId === payload.requestId) {
-      next.pendingUserQuestion = { ...next.pendingUserQuestion, status: "answered", answers: payload.answers }
-      next.status = next.cancelRequested ? "cancel_requested" : "running" // N1-07 (TR-11)
-    }
-    return next
-  }
-
-  if (event.kind === "user_question.resume_started") {
-    if (next.pendingUserQuestion?.requestId === (event.payload as { requestId: string }).requestId) {
-      next.pendingUserQuestion.status = "resuming"
-      next.status = next.cancelRequested ? "cancel_requested" : "running" // N1-07 (TR-11)
-    }
-    return next
-  }
-
-  if (event.kind === "user_question.cancelled" || event.kind === "user_question.timed_out") {
-    if (next.pendingUserQuestion?.requestId === (event.payload as { requestId: string }).requestId) {
-      next.pendingUserQuestion.status = event.kind === "user_question.cancelled" ? "cancelled" : "timed_out"
+  if (event.kind === "user_question.answered" || event.kind === "user_question.resume_started"
+    || event.kind === "user_question.cancelled" || event.kind === "user_question.timed_out") {
+    const payload = event.payload as { requestId: string }
+    const question = next.pendingUserQuestion?.requestId === payload.requestId
+      ? next.pendingUserQuestion
+      : next.queuedUserQuestions?.find((queued) => queued.requestId === payload.requestId)
+    if (question) {
+      if (event.kind === "user_question.answered") {
+        question.status = "answered"
+        question.answers = (event.payload as CodevalancheAgentUserQuestionAnsweredPayload).answers
+      } else {
+        question.status = event.kind === "user_question.resume_started" ? "resuming"
+          : event.kind === "user_question.cancelled" ? "cancelled" : "timed_out"
+      }
+      showWaitingQuestion(next)
+      // While another question waits, the run stays as it was.
       // #56: a question withdrawn while its turn still runs (no Stop) leaves that turn running;
-      // N1-07: one withdrawn after Stop leaves the run cancelling.
-      if (next.status === "waiting_user_input") next.status = next.cancelRequested ? "cancel_requested" : "running"
+      // N1-07 (TR-11): one answered or withdrawn after Stop leaves the run cancelling.
+      const withdrawn = event.kind === "user_question.cancelled" || event.kind === "user_question.timed_out"
+      if (next.pendingUserQuestion?.status !== "waiting" && (!withdrawn || next.status === "waiting_user_input")) {
+        next.status = next.cancelRequested ? "cancel_requested" : "running"
+      }
     }
     return next
   }
@@ -574,7 +580,24 @@ function applyCodevalancheChatKernelEventFacts(
 function standDownFromTheUser(state: CodevalancheAgentRunState): CodevalancheAgentRunState {
   state.pendingApprovalIds = []
   state.pendingUserQuestion = null
+  delete state.queuedUserQuestions
   return state
+}
+
+/** The owner has not answered it yet, or its answer has not reached the agent. */
+function questionIsOpen(question: CodevalancheAgentUserQuestionProjection | null): question is CodevalancheAgentUserQuestionProjection {
+  return question?.status === "waiting" || question?.status === "answered"
+}
+
+/** `show_waiting_question` of kernel.rs: the oldest waiting question is the pending one; settled ones leave the queue. */
+function showWaitingQuestion(state: CodevalancheAgentRunState): void {
+  const open = [state.pendingUserQuestion, ...state.queuedUserQuestions ?? []].filter(questionIsOpen)
+  if (open.length > 0) {
+    const first = Math.max(0, open.findIndex((question) => question.status === "waiting"))
+    state.pendingUserQuestion = open.splice(first, 1)[0]!
+  }
+  if (open.length > 0) state.queuedUserQuestions = open
+  else delete state.queuedUserQuestions
 }
 
 function normalizeCodevalancheAgentParentRunId(value: unknown): string | null {

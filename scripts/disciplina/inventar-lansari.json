@@ -28,8 +28,8 @@
   "se-opreste-cu-pipa": "Copilul citește stdin de la aplicație și se oprește singur când țeava se rupe: ieșirea sau căderea aplicației îl încheie."
  },
  "ocoliri": [
-  { "fisier": "desktop/native/rust/codevalanche-conversations/src/voice/media_focus.rs", "apel": "directa", "numar": 1, "categorie": "se-opreste-cu-pipa", "dovada": "desktop/native/rust/codevalanche-conversations/src/voice/media_focus.rs:113" },
   { "fisier": "desktop/native/rust/codevalanche-conversations/src/voice/process.rs", "apel": "directa", "numar": 1, "categorie": "job-propriu", "dovada": "desktop/native/rust/codevalanche-conversations/src/voice/process.rs:642" },
+  { "fisier": "desktop/native/rust/codevalanche-conversations/src/voice/media_focus.rs", "apel": "spawn_outliving_owner", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/native/rust/codevalanche-conversations/src/voice/media_focus.rs:127" },
   { "fisier": "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows.rs", "apel": "directa", "numar": 2, "categorie": "supravietuieste-intentionat", "dovada": "desktop/native/rust/computer-use/codevalanche-computer-use-host/src/windows.rs:885" },
   { "fisier": "desktop/src-tauri/src/commands/authorities/update_handoff_installer_launch.rs", "apel": "spawn_outside_package", "numar": 1, "categorie": "supravietuieste-intentionat", "dovada": "desktop/native/rust/process-supervisor/tests/p34_package_breakaway.rs" },
   { "fisier": "desktop/src-tauri/src/commands/authorities/install_rollback_recovery.rs", "apel": "spawn_outside_package_held", "numar": 2, "categorie": "supravietuieste-intentionat", "dovada": "desktop/native/rust/process-supervisor/tests/p34_outliving_child_desktop.rs" },

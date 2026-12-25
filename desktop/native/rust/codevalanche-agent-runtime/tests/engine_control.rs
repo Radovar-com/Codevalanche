@@ -108,6 +108,43 @@ fn sample_lock(generation: f64) -> Lock {
     }
 }
 
+/// A crashed engine's number, given out again to a program that runs (here: this one), does not keep
+/// its lock; an engine that runs and will not identify itself still does.
+#[cfg(any(windows, target_os = "linux"))]
+#[test]
+fn a_stranger_with_the_dead_engine_s_number_is_not_the_engine() {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as f64;
+    let runs = std::env::current_exe().unwrap().to_string_lossy().into_owned();
+    let own = |started, executable: &str| Lock {
+        pid: f64::from(std::process::id()),
+        process_started_at_ms: started,
+        executable: executable.into(),
+        ..sample_lock(3.0)
+    };
+    assert_eq!(control::process::owner_liveness(&own(now, &runs)), Liveness::Alive);
+    let long_ago = now - 86_400_000.0;
+    assert_eq!(control::process::owner_liveness(&own(long_ago, "/opt/engine-control")), Liveness::Dead);
+    // On Linux the clock may have been moved since the engine started: the time proves nothing.
+    #[cfg(target_os = "linux")]
+    {
+        assert_eq!(control::process::owner_liveness(&own(long_ago, &runs)), Liveness::Alive);
+        // Another user's program, whose executable cannot be read. Where every program is ours
+        // (a small container) there is none to ask about.
+        use std::os::unix::fs::MetadataExt as _;
+        let ours = std::fs::metadata("/proc/self").unwrap().uid();
+        let theirs = std::fs::read_dir("/proc").unwrap().flatten().find_map(|entry| {
+            let pid = entry.file_name().to_str()?.parse::<u32>().ok().filter(|pid| *pid > 1)?;
+            (entry.metadata().ok()?.uid() != ours).then_some(pid)
+        });
+        if let Some(pid) = theirs {
+            let lock = Lock { pid: f64::from(pid), ..own(now, "/opt/engine-control") };
+            assert_eq!(control::process::owner_liveness(&lock), Liveness::Dead);
+        }
+    }
+    let reclaimed = control::decide_ownership(true, false, Liveness::Dead, Fingerprint::Match);
+    assert_eq!(reclaimed, control::Ownership::Reclaimable { reason: "owner_pid_gone", spawnable: true });
+}
+
 /// The oracle's scratch tree, rebuilt: the same fake control planes.
 fn fake_tree(root: &Path) {
     let fake = root.join("fake");

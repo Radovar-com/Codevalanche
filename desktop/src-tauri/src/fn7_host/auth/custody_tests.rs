@@ -451,6 +451,7 @@ fn the_broker_parks_and_revokes_through_the_shells_custody() {
             client_id: "desktop".into(),
             scopes: vec!["openid".into()],
             registration_path: None,
+            start_url: None,
             enabled_brokers: vec![],
             idp_hints: HashMap::new(),
             fixed_callback_port: None,
@@ -678,15 +679,15 @@ fn e3_1_a_refused_recheck_thread_still_answers_every_waiter() {
         let (custody, reference) = (custody.clone(), reference.clone());
         std::thread::spawn(move || custody.verify_without_waiting(Some(&reference), "s"))
     };
-    // The starter's recheck is in flight: the entry and its job hold it.
-    holders_reach(&custody, &reference, 2);
+    // The starter's recheck is in flight: the entry, its job and the starter hold it.
+    holders_reach(&custody, &reference, 3);
     let (answers, answered) = mpsc::channel();
     for _ in 0..2 {
         let (custody, reference, answers) = (custody.clone(), reference.clone(), answers.clone());
         std::thread::spawn(move || answers.send(custody.verify(Some(&reference), "s")).unwrap());
     }
     // Both waiters joined that recheck before its thread is refused.
-    holders_reach(&custody, &reference, 4);
+    holders_reach(&custody, &reference, 5);
     go.send(()).unwrap();
     assert_eq!(starter.join().unwrap(), Err(UNCONFIRMED));
     for waiter in 0..2 {
@@ -700,4 +701,60 @@ fn e3_1_a_refused_recheck_thread_still_answers_every_waiter() {
     gate.release();
     assert_eq!(custody.verify(Some(&reference), "s").unwrap(), confirmed_user("s"));
     assert_eq!(gate.calls.load(Ordering::SeqCst), 1);
+}
+
+/// One admitted session whose next account-function and provider answers are scripted.
+fn rechecked(answers: &[(u16, &str)]) -> (Arc<SupabaseCustody>, Arc<Scripted>, Arc<AtomicU64>, String) {
+    let service = Arc::new(Scripted::default());
+    let at = Arc::new(AtomicU64::new(1_000_000f64.to_bits()));
+    let custody = SupabaseCustody::new(v1(), service.clone(), fixed_clock(&at), inline());
+    custody.remember_tokens(Some("id"), Some("access"), &Value::Null);
+    let answer = |status: u16, body: &str| json!({"status": status, "body": body});
+    service.answers.lock().unwrap().push_back(answer(200, &confirmed_user("s").to_string()));
+    let reference = custody.admit_identity("id", "s").unwrap().reference;
+    service.answers.lock().unwrap().extend(answers.iter().map(|(status, body)| answer(*status, body)));
+    (custody, service, at, reference)
+}
+
+const UNSETTLED: &str = r#"{"error":"Invalid authentication"}"#;
+
+/// The live account function answers 401 whenever its question to the
+/// provider fails, an outage included. Three of those in a row used to end the
+/// session (and at a renewal, clear the saved sign-in).
+#[test]
+fn a_provider_outage_behind_the_account_function_never_signs_out() {
+    let outage = (503, r#"{"msg":"upstream"}"#);
+    let (custody, _, at, reference) =
+        rechecked(&[(401, UNSETTLED), outage, (401, UNSETTLED), outage, (401, UNSETTLED), (200, "{}")]);
+    for step in 1..=4 {
+        at.store((1_000_000f64 + 20_000.0 * f64::from(step)).to_bits(), Ordering::SeqCst);
+        assert_eq!(custody.verify(Some(&reference), "s").unwrap(), confirmed_user("s"), "signed out at recheck {step}");
+    }
+}
+
+#[test]
+fn a_renewal_during_a_provider_outage_reports_unavailable_and_revokes_nothing() {
+    let (custody, service, _, _) = rechecked(&[(401, UNSETTLED), (502, "<html>")]);
+    custody.remember_tokens(Some("renewed"), Some("fresh"), &Value::Null);
+    service.requests.lock().unwrap().clear();
+    assert_eq!(custody.admit_identity("renewed", "s").err(), Some(codes::STATUS_UNAVAILABLE));
+    assert!(service.requests.lock().unwrap().iter().all(|request| request["method"] == "GET"), "the renewed session was revoked");
+}
+
+/// Signed out from another computer: the provider itself says so, and it holds.
+#[test]
+fn a_session_the_provider_ended_is_still_signed_out() {
+    let ended = (403, r#"{"error_code":"session_not_found"}"#);
+    let (custody, _, at, reference) = rechecked(&[(401, UNSETTLED), ended, (401, UNSETTLED), ended]);
+    for step in 1..=2 {
+        at.store((1_000_000f64 + 20_000.0 * f64::from(step)).to_bits(), Ordering::SeqCst);
+        let _ = custody.verify(Some(&reference), "s");
+    }
+    assert_eq!(custody.verify(Some(&reference), "s").err(), Some(codes::SESSION_EXPIRED));
+    let (custody, _, at, reference) = rechecked(&[(401, r#"{"error":"Session revoked"}"#), (401, r#"{"error":"Session revoked"}"#)]);
+    for step in 1..=2 {
+        at.store((1_000_000f64 + 20_000.0 * f64::from(step)).to_bits(), Ordering::SeqCst);
+        let _ = custody.verify(Some(&reference), "s");
+    }
+    assert_eq!(custody.verify(Some(&reference), "s").err(), Some(codes::SESSION_EXPIRED));
 }

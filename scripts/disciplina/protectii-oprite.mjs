@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Inventarul protecțiilor oprite: ce gard există, dar nu păzește, și până când.
 //
-//   node scripts/disciplina/protectii-oprite.mjs [--azi AAAA-LL-ZZ] [--fara-locale] [--json]
+//   node scripts/disciplina/protectii-oprite.mjs [--azi AAAA-LL-ZZ] [--fara-locale] [--fata-de <commit>] [--json]
 //
 // --fara-locale: sare protecțiile care țin doar de copia de pe disc (cârligele git). Îl dă verificarea de pe
 // GitHub, unde setarea nu există. Vine ca argument, nu citit din mediu: uneltele nu citesc variabile pe ascuns.
@@ -91,6 +91,19 @@ function verificaRegistrul(protectii, repornite) {
   return probleme
 }
 
+/** Față de baza schimbării, cifra unei protecții oprite poate doar să scadă, iar termenul nu se mută mai departe. */
+export function judecaIntinderi(protectii, vechi) {
+  const probleme = []
+  for (const v of vechi) {
+    const n = protectii.find(p => p.id === v.id)
+    if (!n) continue
+    if (typeof v.maxim === 'number' && !(n.maxim <= v.maxim)) probleme.push(`${v.id}: plafonul a fost ridicat de la ${v.maxim} la ${n.maxim ?? 'nimic'}`)
+    if (n.repornire > v.repornire) probleme.push(`${v.id}: termenul a fost mutat de la ${v.repornire} la ${n.repornire}`)
+    if (JSON.stringify(n.masura) !== JSON.stringify(v.masura)) probleme.push(`${v.id}: felul de a număra s-a schimbat`)
+  }
+  return probleme
+}
+
 /** `azi` e AAAA-LL-ZZ; fără el nu se judecă dacă „adaugata” e în viitor. */
 export function formaProtectiilor(protectii, azi, repornite) {
   const probleme = repornite ? verificaRegistrul(protectii, repornite) : []
@@ -143,6 +156,12 @@ function main(argv) {
   const protectii = citesteProtectii()
   const repornite = citesteRepornite()
   const forma = formaProtectiilor(protectii, azi, repornite)
+  const j = argv.indexOf('--fata-de'), baza = j >= 0 ? argv[j + 1] : undefined
+  if (baza && !/^0+$/u.test(baza)) {
+    const r = spawnSync('git', ['show', `${baza}:scripts/disciplina/protectii-oprite.json`], { cwd: repo, encoding: 'utf8' })
+    if (r.status !== 0) forma.push(`--fata-de ${baza}: inventarul protecțiilor oprite nu poate fi citit acolo`)
+    else forma.push(...judecaIntinderi(protectii, JSON.parse(r.stdout).protectii))
+  }
   if (forma.length) { for (const p of forma) console.error(`OPRIT: ${p}`); return 1 }
   const rezultate = protectii.map(p => ({ id: p.id, ce: p.ce, repornire: p.repornire, ...judeca(p, masoara(p.masura), azi) }))
   const faraLocale = argv.includes('--fara-locale')

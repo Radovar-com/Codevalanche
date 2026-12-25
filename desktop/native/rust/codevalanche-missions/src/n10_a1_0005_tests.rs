@@ -309,7 +309,7 @@ fn n10_a1_0006_n1_a_note_lost_to_an_app_exit_after_the_close_comes_on_the_next_p
     f.set("owner-run", Phase::Finished, "what the owner got", 2);
     let before = owner_notes(&f);
     {
-        let _guard = m.serial();
+        let _guard = m.serial(WS);
         let (closed, _) = m.reconcile_open_turns(WS).unwrap();
         assert_eq!(closed.len(), 1, "closed, and the app stops here");
     }

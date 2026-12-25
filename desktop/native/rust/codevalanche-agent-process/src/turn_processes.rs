@@ -150,7 +150,9 @@ pub fn clock() -> u64 {
     unsafe { GetSystemTimePreciseAsFileTime(&mut now) };
     (u64::from(now.dwHighDateTime) << 32) | u64::from(now.dwLowDateTime)
 }
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub use linux::{clock, count};
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn clock() -> u64 {
     0
 }
@@ -191,13 +193,15 @@ pub fn adopted_start(read: Option<TurnBegan>, own_turn_running: bool, parked_at:
 /// The helper's side of one request. S37-05 (RV2 R1): each request is
 /// answered on its own thread, so a request whose owner already gave up
 /// (a slow count past its 500 ms) never holds back the next one. The reply's
-/// first number (processes ended) is always 0. Returns false for a malformed
-/// request.
+/// first number (processes ended) is always 0. `answered` wakes the helper's
+/// loop once the reply is queued: after the CLI exits that loop sleeps for
+/// seconds, longer than the owner waits. Returns false for a malformed request.
 pub fn serve(
     bytes: &[u8],
     root: u32,
     count: fn(u32, TurnBegan) -> u32,
     answers: &std::sync::mpsc::SyncSender<Vec<u8>>,
+    answered: impl FnOnce() + Send + 'static,
 ) -> bool {
     let Some((began, id)) = parse_numbered_request(bytes) else { return false };
     let answers = answers.clone();
@@ -207,6 +211,7 @@ pub fn serve(
             Some(id) => numbered_reply(id, ended, left),
             None => reply(ended, left),
         });
+        answered();
     });
     true
 }
@@ -249,9 +254,19 @@ pub fn own_job_pids() -> Option<Vec<u32>> {
 pub fn count(root: u32, began: TurnBegan) -> u32 {
     windows::count(root, began)
 }
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn count(_: u32, _: TurnBegan) -> u32 {
     UNKNOWN
+}
+
+/// `began`, never before the CLI's own start: what the Job held before the CLI
+/// (the helper's console host) was not started by the agent.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+fn since_the_cli(began: TurnBegan, cli: Option<u64>) -> TurnBegan {
+    match cli {
+        Some(started) if started > began.since => TurnBegan::at(started),
+        _ => began,
+    }
 }
 
 /// What the helper could read of one pid its Job listed.
@@ -350,6 +365,10 @@ pub(crate) fn members_of<I: Inventory>(inventory: &mut I, me: u32, root: u32, be
     None
 }
 
+#[cfg(target_os = "linux")]
+#[path = "turn_processes_linux.rs"]
+mod linux;
+
 #[cfg(windows)]
 mod windows {
     use super::{TurnBegan, UNKNOWN};
@@ -443,8 +462,15 @@ mod windows {
         super::members_of(&mut Job, me, root, began)
     }
 
+    /// The helper holds the CLI's handle, so its pid still names it after it exits.
+    fn started(root: u32) -> Option<u64> {
+        use super::Inventory;
+        Job.open(root).and_then(|cli| created(cli.handle))
+    }
+
     pub fn count(root: u32, began: TurnBegan) -> u32 {
-        turn_members(root, began).map_or(UNKNOWN, |members| members.len() as u32)
+        let cli = started(root);
+        turn_members(root, super::since_the_cli(began, cli)).map_or(UNKNOWN, |members| members.len() as u32)
     }
 }
 
@@ -457,6 +483,19 @@ mod tests {
 
     fn seen(listed_again: bool, opened: bool, alive: bool, created: Option<u64>) -> Seen {
         Seen { listed_again, opened, alive, created }
+    }
+
+    /// Audit of 22 Dec 2026: "everything the agent left" also counted the
+    /// helper's own console host, so nothing left was never the answer.
+    #[test]
+    fn what_was_there_before_the_cli_is_not_the_agents() {
+        let everything = since_the_cli(TurnBegan::at(0), Some(1_000));
+        let (host, server) = (seen(true, true, true, Some(900)), seen(true, true, true, Some(1_500)));
+        assert_eq!(turn_of(&[host], everything), Some(vec![]));
+        assert_eq!(turn_of(&[host, server], everything), Some(vec![1]));
+        let turn = TurnBegan { old_before: 1_200, since: 1_400 };
+        assert_eq!(since_the_cli(turn, Some(1_000)), turn, "a turn's own start stays");
+        assert_eq!(since_the_cli(turn, None), turn);
     }
 
     /// The ordinary cases: a live turn process counts; one from before the
@@ -892,13 +931,13 @@ mod tests {
         }
         let (answers, answered) = std::sync::mpsc::sync_channel(64);
         let started = std::time::Instant::now();
-        assert!(serve(&numbered_request(TurnBegan::at(1), 1), 7, slow_count, &answers));
-        assert!(serve(&numbered_request(TurnBegan::at(2), 2), 7, slow_count, &answers));
+        assert!(serve(&numbered_request(TurnBegan::at(1), 1), 7, slow_count, &answers, || {}));
+        assert!(serve(&numbered_request(TurnBegan::at(2), 2), 7, slow_count, &answers, || {}));
         let first = answered.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(parse_numbered_reply(&first), Some((Some(2), 0, 0)), "the next request waited for the abandoned count (S37-05 R1)");
         assert!(started.elapsed() < Duration::from_millis(400), "the next request took {:?}", started.elapsed());
         assert_eq!(parse_numbered_reply(&answered.recv_timeout(Duration::from_secs(5)).unwrap()), Some((Some(1), 0, 0)));
-        assert!(!serve(&[9, 9], 7, slow_count, &answers), "a malformed request is refused");
+        assert!(!serve(&[9, 9], 7, slow_count, &answers, || {}), "a malformed request is refused");
     }
 
     /// S37-02: a request carries its number and the reply echoes it; the
@@ -957,27 +996,5 @@ mod tests {
 }
 
 #[cfg(test)]
-mod n10_nativ_shim_tests {
-    use super::cli_under_shim;
-
-    fn row(pid: u32, parent: u32, name: &str) -> (u32, u32, String) {
-        (pid, parent, name.to_owned())
-    }
-
-    /// RV1 N1: a child of the shim that is not in the helper's Job (a reused
-    /// pid, another program's process) is never ended.
-    #[test]
-    fn n10_nativ_only_the_cli_in_our_job_is_ended_under_a_shim() {
-        let all = [row(10, 1, "cmd.exe"), row(11, 10, "node.exe"), row(12, 10, "node.exe"), row(13, 11, "server.exe")];
-        assert_eq!(cli_under_shim(&all, 10, &[1, 10, 11, 13]), vec![11], "doar procesele din Job-ul nostru se opresc (regula: nu oprim procesele altcuiva)");
-        assert!(cli_under_shim(&all, 10, &[]).is_empty(), "fara Job citit, nu se opreste nimic de sub shim");
-    }
-
-    #[test]
-    fn n10_nativ_a_root_that_is_not_a_shim_ends_nothing_else() {
-        let all = [row(10, 1, "node.exe"), row(11, 10, "server.exe")];
-        assert!(cli_under_shim(&all, 10, &[10, 11]).is_empty(), "fara shim, se opreste doar CLI-ul (regula nativa)");
-        let shim = [row(10, 1, "CMD.EXE"), row(11, 10, "node.exe")];
-        assert_eq!(cli_under_shim(&shim, 10, &[10, 11]), vec![11]);
-    }
-}
+#[path = "turn_processes_shim_tests.rs"]
+mod n10_nativ_shim_tests;

@@ -5,15 +5,24 @@ import { translateCodevalancheStudio as studioT, type CodevalancheStudioLocaleKe
 // importantly, what it must refuse to say.
 
 import type {
-  CodevalanchePullRequestChecksRollup,
+  CodevalanchePullRequestCheck,
+  CodevalanchePullRequestCheckBucket,
+  CodevalanchePullRequestCheckResults,
   CodevalanchePullRequestDetail,
   CodevalanchePullRequestSummary,
 } from "@/lib/codevalanche/workspace/git/prReadModel"
-import { normalizeCodevalanchePullRequestOid } from "../../../lib/codevalanche/workspace/git/prReadModel.ts"
+import {
+  codevalanchePullRequestCheckBucket,
+  normalizeCodevalanchePullRequestOid,
+  summarizeCodevalanchePullRequestChecks,
+} from "../../../lib/codevalanche/workspace/git/prReadModel.ts"
 import type { CodevalanchePullRequestFileStat } from "../../../lib/codevalanche/workspace/git/prReadModel.ts"
 import { adaptCodevalanchePullRequestDiffStatEntries } from "../../../lib/codevalanche/workspace/diff-stats/diffStatAdapters.ts"
 import { buildCodevalancheDiffStatsSnapshot } from "../../../lib/codevalanche/workspace/diff-stats/buildDiffStats.ts"
 import type { CodevalancheDiffStatCounts, CodevalancheDiffStatsReason, CodevalancheDiffStatsSnapshot } from "../../../lib/codevalanche/workspace/diff-stats/diffStatTypes.ts"
+
+/** The most the route lists in one read; without `limit` it stops at 30 and says nothing. */
+export const CODEVALANCHE_STUDIO_PULL_REQUEST_LIST_LIMIT = 100
 
 export type CodevalancheStudioPullRequestRow = {
   readonly number: number
@@ -37,6 +46,8 @@ export type CodevalancheStudioPullRequestsView =
       readonly rows: readonly CodevalancheStudioPullRequestRow[]
       readonly summary: string
       readonly empty: boolean
+      /** Said when the read came back full: there may be older ones it does not hold. */
+      readonly limitNote?: string
     }
   | {
       readonly kind: "unavailable"
@@ -103,6 +114,7 @@ export function buildCodevalancheStudioPullRequestsView(input: {
     summary: rows.length === 0
       ? studioT("studio.git.pr.noneOpen")
       : studioT("studio.count.pullRequests", { count: rows.length }),
+    ...(rows.length >= CODEVALANCHE_STUDIO_PULL_REQUEST_LIST_LIMIT ? { limitNote: studioT("studio.git.listLimit", { count: rows.length }) } : {}),
   }
 }
 
@@ -125,26 +137,34 @@ export type CodevalancheStudioPullRequestChecksPill = {
 }
 
 /**
- * The pill a reviewer reads. It shows the rollup the read model computed and
- * never recomputes it from the raw states: `cancelled` counting as failing is a
- * decision that belongs in one place.
- *
- * A rollup of `none` is "no checks ran", which is NOT green. Painting it green
- * would tell a reviewer that a pull request with zero CI passed CI.
+ * Preserve failing and pending verdicts. For completed checks, distinguish real
+ * successes from neutral conclusions that older summaries counted as passes.
  */
 export function describeCodevalancheStudioPullRequestChecks(
   detail: CodevalanchePullRequestDetail,
 ): CodevalancheStudioPullRequestChecksPill {
   const checks = detail.checks
-  const rollup: CodevalanchePullRequestChecksRollup = checks.rollup
-  if (rollup === "none") return { label: studioT("studio.git.pr.noChecks"), tone: "neutral" }
-  if (rollup === "failing") {
-    return { label: studioT("studio.git.pr.checksFailing", { failing: checks.failing, total: checks.total }), tone: "failing" }
+  const rows: CodevalanchePullRequestCheckResults = summarizeCodevalanchePullRequestChecks(checks.checks)
+  const total = Math.max(checks.total, rows.total)
+  if (checks.rollup === "failing" || rows.rollup === "failing") {
+    const failing = Math.max(checks.failing, rows.failing)
+    return { label: studioT("studio.git.pr.checksFailing", { failing, total }), tone: "failing" }
   }
-  if (rollup === "pending") {
-    return { label: studioT("studio.git.pr.checksPending", { pending: checks.pending, total: checks.total }), tone: "pending" }
+  if (checks.rollup === "pending" || rows.rollup === "pending" || checks.total !== rows.total) {
+    const pending = Math.max(checks.pending, rows.pending, Math.abs(checks.total - rows.total))
+    return { label: studioT("studio.git.pr.checksPending", { pending, total }), tone: "pending" }
   }
-  return { label: studioT("studio.git.pr.checksPassing", { passing: checks.passing, total: checks.total }), tone: "passing" }
+  if (checks.rollup === "passing" && rows.rollup === "passing" && checks.passing > 0) {
+    return { label: studioT("studio.git.pr.checksPassing", { passing: rows.passing, total }), tone: "passing" }
+  }
+  const stale = rows.checks.filter((check) => check.state === "stale").length
+  const skipped = rows.skipped - stale
+  const label = [
+    skipped && `${studioT("studio.git.check.skipped")} ${skipped}`,
+    stale && `${studioT("studio.git.check.stale")} ${stale}`,
+    rows.neutral && `${studioT("studio.git.check.neutral")} ${rows.neutral}`,
+  ].filter(Boolean).join(" · ")
+  return { label: label || studioT("studio.git.pr.noChecks"), tone: "neutral" }
 }
 
 /**
@@ -169,6 +189,8 @@ export function describeCodevalancheStudioPullRequestMergeability(
 export function readCodevalancheStudioPullRequestFixInput(detail: CodevalanchePullRequestDetail) {
   const reviewComments = (detail.reviewComments ?? [])
     .filter((comment) => typeof comment?.body === "string" && comment.body.trim())
+    // The conversation and the comments on lines come as two lists; the fix prompt keeps the newest of both.
+    .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""))
     .map((comment) => ({ path: comment.path ?? null, line: comment.line ?? null, body: comment.body }))
   return {
     number: detail.number,
@@ -176,16 +198,20 @@ export function readCodevalancheStudioPullRequestFixInput(detail: CodevalanchePu
     headBranch: detail.headRefName,
     baseBranch: detail.baseRefName,
     conflictState: detail.mergeability,
-    failedChecks: detail.checks.checks.filter((check) => check.bucket === "failing")
+    failedChecks: detail.checks.checks.filter((check: CodevalanchePullRequestCheck) => {
+      const bucket: CodevalanchePullRequestCheckBucket = codevalanchePullRequestCheckBucket(check.state)
+      return bucket === "failing"
+    })
       .map((check) => ({ name: check.name, detailsUrl: check.detailsUrl, workflowName: check.workflowName })),
     reviewComments,
+    reviewCommentsIncomplete: detail.reviewCommentsIncomplete === true,
   }
 }
 
 /** Like Activity: a conflict, a failing check or a reviewer's comment is something to resolve. */
 export function canAskAgentToResolveCodevalancheStudioPullRequest(detail: CodevalanchePullRequestDetail): boolean {
   const input = readCodevalancheStudioPullRequestFixInput(detail)
-  return input.conflictState === "conflicting" || detail.checks.rollup === "failing" || input.reviewComments.length > 0
+  return input.conflictState === "conflicting" || detail.checks.rollup === "failing" || input.failedChecks.length > 0 || input.reviewComments.length > 0
 }
 
 export function describeCodevalancheStudioPullRequestReview(detail: CodevalanchePullRequestDetail): string {

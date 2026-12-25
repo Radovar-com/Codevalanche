@@ -60,6 +60,22 @@
    "cate": 1,
    "motiv": "„Încearcă din nou” pe cardul coordonatorului poate porni rularea lui; un termen care ar expira primul ar spune „a eșuat” despre o reluare reușită."
   },
+  "app/studio/_components/CodevalancheStudioConversationPullRequestBar.tsx": {
+   "cate": 1,
+   "motiv": "Trimiterea ramurii înaintea unui pull request: prima trimitere a unui proiect mare durează multe minute; motorul o oprește după două minute de tăcere."
+  },
+  "app/studio/_components/useCodevalancheStudioActivityGit.ts": {
+   "cate": 1,
+   "motiv": "Fetch, pull și push: durează cât au de mutat; motorul le oprește după două minute de tăcere. Celelalte scrieri păstrează termenul ușii."
+  },
+  "app/studio/_components/codevalancheStudioNewHub.ts": {
+   "cate": 1,
+   "motiv": "Clonarea unui proiect de pe GitHub: durează cât e de mare; motorul o oprește după două minute de tăcere, iar omul o poate anula."
+  },
+  "app/studio/settings/_components/aiConnectionsAcpSetupFlow.ts": {
+   "cate": 1,
+   "motiv": "Instalarea unui agent dedicat descarcă până la 236 MB; motorul o oprește după un minut de tăcere sau după o oră cu totul."
+  },
   "app/studio/_components/containers/useAgentChatRunningReview.ts": {
    "cate": 1,
    "motiv": "Observatorul de stare limitează deja citirea, inclusiv corpul răspunsului; un al doilea termen ar concura cu al lui."

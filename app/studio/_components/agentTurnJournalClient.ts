@@ -34,8 +34,12 @@ function endpoint(workspaceId: string) {
   return codevalancheRoutePath("/api/codevalanche/workspaces/:param/agent-turns", workspaceId)
 }
 
+/** Why a turn that may have changed files has no Undo: its folder was not copied in time, no copy was begun, or its changes could not be recorded. */
+type UndoUnavailable = "copy_late" | "copy_none" | "lost"
+const isUndoUnavailable = (value: unknown): value is UndoUnavailable => value === "copy_late" || value === "copy_none" || value === "lost"
+
 type Counts = Record<AgentTurnChange["kind"], number>
-export type TurnSummary = Pick<AgentTurnJournal, "status" | "needsRestore"> & { counts: Counts; total: number; canSelect?: boolean; partial?: boolean; undoBlockedByOverlap?: boolean; tests?: boolean }
+export type TurnSummary = Pick<AgentTurnJournal, "status" | "needsRestore"> & { counts: Counts; total: number; canSelect?: boolean; partial?: boolean; undoBlockedByOverlap?: boolean; commandsWithoutUndo?: boolean; undoUnavailable?: UndoUnavailable; tests?: boolean }
 
 function emptyCounts(): Counts {
   return { created: 0, modified: 0, deleted: 0, renamed: 0 }
@@ -151,6 +155,12 @@ async function loadJournal(url: string, fetcher: Fetch, signal: AbortSignal | un
       if (!result) return { status: "unavailable" as const, counts: emptyCounts(), total: 0, undoBlockedByOverlap: true }
       if (!result.total && (result.status === "active" || result.status === "complete")) return { ...result, undoBlockedByOverlap: true }
     }
+    // No snapshot of this turn, and it may have changed files. Older turns say it for their commands alone.
+    const undoUnavailable = isUndoUnavailable(value.undoUnavailable) ? value.undoUnavailable : undefined
+    if ((undoUnavailable || value.commandsWithoutUndo === true) && value.needsRestore === false && (!result || result.status === "unavailable")) {
+      return { ...(result ?? { status: "unavailable" as const, counts: emptyCounts(), total: 0 }),
+        ...(undoUnavailable ? { undoUnavailable } : { commandsWithoutUndo: true }) }
+    }
     return result
   }
   // Older engines return a full turn. Validate it before reducing it.
@@ -237,8 +247,13 @@ export async function readUndoChoices(workspaceId: string, runId: string, signal
   return { revision, changes, selectable }
 }
 
+/** The copies the folder's first turn needs are made while its message is written; the engine decides whether any are. */
+export function requestAgentTurnPreparation(workspaceId: string) {
+  return requestRouteWithin(endpoint(workspaceId), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "prepare" }) })
+}
+
 export async function changeAgentTurnJournal(workspaceId: string, runId: string, action: "undo" | "redo" | "restore" | UndoSelection, fetcher: Fetch = requestRouteWithin): Promise<
-  { ok: true; turn: AgentTurnJournal } | { ok: false; conflicts: string[] }
+  { ok: true; turn: AgentTurnJournal } | { ok: false; conflicts: string[]; agentWorking?: boolean }
 > {
   const key = keyFor(workspaceId, runId)
   invalidate(key)
@@ -252,7 +267,8 @@ export async function changeAgentTurnJournal(workspaceId: string, runId: string,
     const response = await fetcher(endpoint(workspaceId), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
     const value = await response.json()
     if (response.ok && value?.ok === true) return { ok: true, turn: readTurn(value.turn) }
-    return { ok: false, conflicts: response.status === 409 && Array.isArray(value?.conflicts) ? value.conflicts.filter(isTurnPath) : [] }
+    return { ok: false, conflicts: response.status === 409 && Array.isArray(value?.conflicts) ? value.conflicts.filter(isTurnPath) : [],
+      ...(response.status === 409 && value?.agentWorking === true ? { agentWorking: true } : {}) }
   } finally {
     invalidate(key)
   }

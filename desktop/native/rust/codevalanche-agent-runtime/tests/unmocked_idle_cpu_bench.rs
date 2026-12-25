@@ -135,7 +135,7 @@ fn process_cpu_100ns() -> (u64, u64) {
 }
 
 #[test]
-#[ignore]
+#[ignore = "CPU benchmark run by hand on an idle machine; idles 10 s and measures process CPU"]
 fn unmocked_idle_cpu_five_retained_conversations() {
     let temp = support::temporary();
     let manifest = temp.path().join("manifest.json");
@@ -403,7 +403,7 @@ impl ModelReservation for UnthrottledDiskModel {
 }
 
 #[test]
-#[ignore]
+#[ignore = "CPU benchmark run by hand on an idle machine; the unthrottled control for the one above"]
 fn unmocked_idle_cpu_control_fa67_model_unthrottled() {
     let temp = support::temporary();
     let manifest = temp.path().join("manifest.json");

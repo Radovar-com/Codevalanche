@@ -22,6 +22,7 @@ import {
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { TimelineButton, TimelineSurface } from "./CodevalancheResponseTimelinePrimitives"
 import { openInDefaultBrowser } from "./codevalancheStudioLocalLinkOpen"
+import { useStudioRequestDraft } from "./codevalancheStudioRequestDrafts"
 
 /** What a send returned that the card shows under a field (the server named it). */
 export type CodevalancheStudioElicitationSendResult = void | { problem?: { field: string; rule: string } }
@@ -53,11 +54,13 @@ export function CodevalancheStudioElicitationCard(input: {
    * when it leaves, so an undone click opens nothing. Elsewhere Open link opens it at once.
    */
   opensLinkOnSend?: boolean
+  /** Keeps the unsent values while the card is off screen. */
+  draftKey?: string
   onAnswer: (answer: CodevalancheAgentElicitationAnswer) => CodevalancheStudioElicitationSendResult | Promise<CodevalancheStudioElicitationSendResult>
 }) {
   const { elicitation } = input
   const compact = useCompactDecisionCards()
-  const [values, setValues] = useState<CodevalancheAgentElicitationValues>(() => codevalancheAgentElicitationInitialValues(elicitation.fields))
+  const [values, setValues] = useStudioRequestDraft<CodevalancheAgentElicitationValues>(input.draftKey, () => codevalancheAgentElicitationInitialValues(elicitation.fields), input.isSubmitting)
   const [problem, setProblem] = useState<CodevalancheAgentElicitationProblem | { field: string; rule: string } | null>(null)
   const set = (name: string, value: string | boolean | undefined) => {
     setValues(current => ({ ...current, [name]: value }))

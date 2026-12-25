@@ -10,7 +10,55 @@ impl Index {
     }
 }
 
+/// What `read_run_added` answers, all from the same committed index entry.
+pub(crate) struct RunAdded {
+    /// The events after the first `from`.
+    pub events: Vec<Value>,
+    /// The count the caller asked from, or 0 when the run holds fewer: read it anew.
+    pub from: usize,
+    /// The run's state now, `None` when nothing was added. Tool `stdout`/`stderr` are left out and
+    /// each evidence entry keeps only its `toolCallId`.
+    pub state: Option<Value>,
+    pub shadows: Arc<crate::projection_legacy_strings::ShadowStrings>,
+}
+
+/// A run's state without the output bodies, which grow with the turn.
+fn state_without_output(state: &Value) -> Value {
+    let without = |value: &Value, keep: &dyn Fn(&str) -> bool| match value.as_object() {
+        Some(fields) => {
+            Value::Object(fields.iter().filter(|(key, _)| keep(key)).map(|(k, v)| (k.clone(), v.clone())).collect())
+        }
+        None => value.clone(),
+    };
+    let each = |rows: &Value, keep: &dyn Fn(&str) -> bool| {
+        rows.as_array().map(|rows| rows.iter().map(|row| without(row, keep)).collect::<Value>())
+    };
+    let mut light = without(state, &|key| !matches!(key, "toolCalls" | "evidence"));
+    if let Some(tools) = each(&state["toolCalls"], &|key| !matches!(key, "stdout" | "stderr")) {
+        light["toolCalls"] = tools;
+    }
+    if let Some(evidence) = each(&state["evidence"], &|key| key == "toolCallId") {
+        light["evidence"] = evidence;
+    }
+    light
+}
+
 impl RuntimeStore {
+    /// The events a run gained after its first `from`, with its state. `None` for a run the store
+    /// does not have. For a caller that keeps its own fold of a run still at work.
+    pub(crate) fn read_run_added(&self, id: &str, from: usize) -> AgentResult<Option<RunAdded>> {
+        let mut index = self.lock()?;
+        self.hydrate_history(&mut index, id)?;
+        let shadows = self.legacy.shadows()?;
+        let Some(run) = index.positions.get(id).map(|i| &index.runs[*i].1).filter(|run| !run.events.is_empty()) else {
+            return Ok(None);
+        };
+        let from = if from <= run.events.len() { from } else { 0 };
+        let events = run.events[from..].to_vec();
+        let state = if events.is_empty() { None } else { Some(state_without_output(run.complete()?.logic_view())) };
+        Ok(Some(RunAdded { events, from, state, shadows }))
+    }
+
     /// Kernel run projections in journal first-seen order; only durable events contribute.
     pub fn list_runs(&self) -> AgentResult<Vec<Value>> {
         let index = self.lock()?;
@@ -29,6 +77,19 @@ impl RuntimeStore {
     /// may be null. Use for_each_listed_run_state for full calculated state.
     pub fn for_each_listed_run_header(&self, mut read: impl FnMut(&Value)) -> AgentResult<()> {
         self.for_each_listed_policy(|projection| read(projection.logic_view()))
+    }
+    /// As `for_each_listed_run_state`, but a run's evidence and tools are unpacked only when
+    /// `details` asks for them from its header (status, scope). Otherwise both may be null.
+    pub(crate) fn for_each_listed_run_state_where(
+        &self, details: impl Fn(&Value) -> bool, mut read: impl FnMut(&Value),
+    ) -> AgentResult<()> {
+        let index = self.lock()?;
+        let retired = self.legacy.retired()?;
+        for (_, run) in index.listed(&retired) {
+            let header = run.projection.logic_view();
+            if details(header) { read(run.complete()?.logic_view()) } else { read(header) }
+        }
+        Ok(())
     }
     /// The listed runs' ids, in the same order, for the runs whose state `keep` accepts
     /// (28 Nov 2026). Ten readers copied every run's whole projection to learn its id; one of

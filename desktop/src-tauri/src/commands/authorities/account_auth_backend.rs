@@ -1,8 +1,6 @@
-use std::io::{BufRead, BufReader, Write};
-use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde_json::{json, Value};
 
@@ -15,9 +13,17 @@ use super::sidecar_http::{request_private_json, SidecarHttpError};
 use crate::proxy::cookies::{self, SessionCookieJar};
 #[path = "account_session_renewal.rs"]
 mod account_session_renewal;
+#[cfg(test)]
+#[path = "account_bootstrap_tests/renewal_receipts.rs"]
+mod renewal_receipts_tests;
 use account_session_renewal::RenewalGrantReceipts;
 #[path = "account_auth_native_client.rs"]
 pub mod native_client;
+#[path = "account_auth_loopback.rs"]
+mod loopback;
+pub use loopback::LoopbackCallbackFactory;
+#[path = "account_auth_periodic_renewal.rs"]
+mod periodic_renewal;
 
 #[derive(Debug, Clone)]
 pub struct BrokerConfiguration {
@@ -58,6 +64,7 @@ pub struct Admission {
 }
 
 pub trait OidcBrokerClient: Send + Sync {
+    fn take_session_loss(&self) -> bool { false }
     fn begin(&self, mode: &str, redirect_uri: &str) -> Result<AuthorizationPlan, String>;
     fn exchange(
         &self,
@@ -88,6 +95,9 @@ pub trait OidcBrokerClient: Send + Sync {
     fn admit_refresh_by_reference(&self, refresh_reference: &str, expected_subject: &str) -> Result<Admission, String> {
         let _ = (refresh_reference, expected_subject);
         Err("exchange_invalid".to_owned())
+    }
+    fn admit_stored_reference(&self, reference: &str, subject: &str, _snapshot: &Value) -> Result<Admission, String> {
+        self.admit_refresh_by_reference(reference, subject)
     }
     fn establish_session(&self, grant_code: &str) -> Result<(), String>;
     fn destroy_session(&self) -> Result<(), String>;
@@ -282,10 +292,22 @@ fn decode_stored_credential(response: &Value) -> Result<StoredCredential, String
     })
 }
 
+/// The authority's answers for a file no retry will open (`vault_io.rs`).
+fn vault_unreadable_for_good(code: &str) -> bool {
+    matches!(code, "corrupted" | "decrypt_failed" | "envelope_binding_mismatch" | "envelope_clock_invalid")
+}
+
 fn decode_pending_sign_out(response: &Value) -> Result<Option<PendingSignOut>, String> {
     if response.get("ok") != Some(&json!(true)) {
         return match response.get("code").and_then(Value::as_str) {
             Some("missing") => Ok(None),
+            // The record exists only while a sign-out is unfinished. One that
+            // will never open again still says that much: finish it the strict
+            // way (clear the credential), instead of refusing every later
+            // sign-in on this computer.
+            Some(code) if vault_unreadable_for_good(code) => {
+                Ok(Some(PendingSignOut { id_token: None, credential_clear_required: true }))
+            }
             Some(code) if valid_error_code(code) => Err(code.to_owned()),
             _ => Err("sign_out_pending_read_failed".to_owned()),
         };
@@ -712,192 +734,6 @@ fn valid_error_code(value: &str) -> bool {
         })
 }
 
-#[derive(Debug, Default)]
-pub struct LoopbackCallbackFactory;
-
-impl CallbackFactory for LoopbackCallbackFactory {
-    fn bind(&self, fixed_port: Option<u16>) -> Result<Box<dyn CallbackSession>, String> {
-        let listener = TcpListener::bind(("127.0.0.1", fixed_port.unwrap_or(0)))
-            .map_err(|_| "callback_unavailable".to_owned())?;
-        listener
-            .set_nonblocking(true)
-            .map_err(|_| "callback_unavailable".to_owned())?;
-        let port = listener
-            .local_addr()
-            .map_err(|_| "callback_unavailable".to_owned())?
-            .port();
-        Ok(Box::new(LoopbackCallbackSession {
-            listener,
-            redirect_uri: format!("http://127.0.0.1:{port}/codevalanche/oidc/callback"),
-        }))
-    }
-}
-
-struct LoopbackCallbackSession {
-    listener: TcpListener,
-    redirect_uri: String,
-}
-
-impl LoopbackCallbackSession {
-    fn handle(mut socket: TcpStream, expected_state: &str) -> Result<Option<String>, String> {
-        socket
-            .set_read_timeout(Some(Duration::from_secs(2)))
-            .map_err(|_| "callback_unavailable".to_owned())?;
-        let mut reader = BufReader::new(&mut socket);
-        let mut request_line = String::new();
-        reader
-            .read_line(&mut request_line)
-            .map_err(|_| "callback_unavailable".to_owned())?;
-        let mut bytes_read = request_line.len();
-        if bytes_read > 8 * 1024 {
-            return Err("callback_unavailable".to_owned());
-        }
-        loop {
-            let mut header = String::new();
-            reader
-                .read_line(&mut header)
-                .map_err(|_| "callback_unavailable".to_owned())?;
-            bytes_read = bytes_read.saturating_add(header.len());
-            if bytes_read > 8 * 1024 {
-                return Err("callback_unavailable".to_owned());
-            }
-            if header == "\r\n" || header == "\n" || header.is_empty() {
-                break;
-            }
-        }
-        drop(reader);
-        let target = request_line
-            .split_whitespace()
-            .nth(1)
-            .ok_or_else(|| "callback_unavailable".to_owned())?;
-        let parsed = url::Url::parse(&format!("http://127.0.0.1{target}"))
-            .map_err(|_| "callback_unavailable".to_owned())?;
-        let params: std::collections::BTreeMap<String, String> =
-            parsed.query_pairs().into_owned().collect();
-        let accepted = parsed.path() == "/codevalanche/oidc/callback"
-            && params.get("state").map(String::as_str) == Some(expected_state);
-        let (status, outcome) = if !accepted {
-            ("400 Bad Request", Ok(None))
-        } else if params.contains_key("error") {
-            ("400 Bad Request", Err("idp_declined".to_owned()))
-        } else if let Some(code) = params.get("code").filter(|code| !code.is_empty()) {
-            // The browser is sent on to the product's own page rather than left
-            // on a 127.0.0.1 URL: the last thing the user sees is Codevalanche,
-            // not a loopback address (owner, 2026-09-09). The HTML body stays
-            // as the fallback for a client that does not follow the redirect.
-            ("302 Found", Ok(Some(code.clone())))
-        } else {
-            ("400 Bad Request", Err("exchange_rejected".to_owned()))
-        };
-        let (body, location) = if status == "302 Found" {
-            (OIDC_CALLBACK_ACCEPTED_PAGE, format!("location: {OIDC_CALLBACK_SIGNED_IN_URL}\r\n"))
-        } else {
-            (OIDC_CALLBACK_REJECTED_PAGE, String::new())
-        };
-        // `body` travels as an ARGUMENT, never as part of the format string, so
-        // the braces in its inline CSS are bytes and not placeholders.
-        // `str::len` is the UTF-8 byte length, which is what content-length is.
-        let _ = write!(
-            socket,
-            "HTTP/1.1 {status}\r\n{location}content-type: text/html; charset=utf-8\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
-            body.len()
-        );
-        outcome
-    }
-}
-
-/// One document, two messages. A macro rather than `format!` so both pages are
-/// `&'static str` constants with no runtime formatting of a body full of braces.
-/// Defined before its two uses: `macro_rules!` is textually scoped.
-macro_rules! oidc_callback_page {
-    ($message:literal) => {
-        concat!(
-            "<!doctype html>\n",
-            "<html lang=\"en\">\n",
-            "<head>\n",
-            "<meta charset=\"utf-8\">\n",
-            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n",
-            "<meta name=\"color-scheme\" content=\"dark\">\n",
-            "<title>Codevalanche</title>\n",
-            "<style>\n",
-            "html,body{margin:0;min-height:100%;background:#0B0F14;color:#E6EDF3;",
-            "font:16px/1.5 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;}\n",
-            "body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;box-sizing:border-box;}\n",
-            "main{max-width:420px;text-align:center;}\n",
-            "h1{margin:0 0 12px;font-size:20px;font-weight:600;letter-spacing:.01em;}\n",
-            "p{margin:0 0 24px;color:#9FB0C0;}\n",
-            "button{appearance:none;border:1px solid #2A3644;border-radius:8px;background:#141B24;color:#E6EDF3;",
-            "font:inherit;font-size:14px;padding:8px 16px;cursor:pointer;}\n",
-            "button:hover{background:#1B2431;}\n",
-            "button:focus-visible{outline:2px solid #5AB0FF;outline-offset:2px;}\n",
-            "</style>\n",
-            "</head>\n",
-            "<body>\n",
-            "<main>\n",
-            "<h1>Codevalanche</h1>\n",
-            "<p>", $message, "</p>\n",
-            "<button type=\"button\" onclick=\"window.close()\">Close this window</button>\n",
-            "</main>\n",
-            "<script>setTimeout(function(){try{window.close()}catch(e){}},1500)</script>\n",
-            "</body>\n",
-            "</html>\n"
-        )
-    };
-}
-
-/// The page the system browser lands on after the identity provider redirects
-/// back to the loopback listener.
-///
-/// Self-contained on purpose: the listener answers exactly one request and
-/// closes, so the page can reference nothing — no stylesheet, no font, no
-/// script file — and every byte it needs is in this constant. The ground is the
-/// product's own (`#0B0F14`), the copy tells the user what happened and where
-/// to go, and the script tries to close the tab itself a moment later; a
-/// browser that refuses to close a tab it did not open leaves the button.
-const OIDC_CALLBACK_ACCEPTED_PAGE: &str =
-    oidc_callback_page!("You're signed in. You can return to Codevalanche.");
-
-/// Where an accepted callback sends the browser: the product's signed-in page.
-/// Fixed to the public site on purpose — never derived from the request.
-const OIDC_CALLBACK_SIGNED_IN_URL: &str = "https://codevalanche.com/account/signed-in/";
-
-/// The same page for the refused branch (bad state, provider error, no code).
-const OIDC_CALLBACK_REJECTED_PAGE: &str =
-    oidc_callback_page!("Sign-in was rejected. Return to Codevalanche and try again.");
-
-impl CallbackSession for LoopbackCallbackSession {
-    fn redirect_uri(&self) -> &str {
-        &self.redirect_uri
-    }
-
-    fn wait_for_code(
-        &self,
-        expected_state: &str,
-        cancellation: &CancellationToken,
-    ) -> Result<String, String> {
-        let deadline = Instant::now() + Duration::from_secs(5 * 60);
-        loop {
-            if cancellation.is_cancelled() {
-                return Err("operation_canceled".to_owned());
-            }
-            if Instant::now() >= deadline {
-                return Err("timeout".to_owned());
-            }
-            match self.listener.accept() {
-                Ok((socket, _)) => {
-                    if let Some(code) = Self::handle(socket, expected_state)? {
-                        return Ok(code);
-                    }
-                }
-                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                    std::thread::sleep(Duration::from_millis(20));
-                }
-                Err(_) => return Err("callback_unavailable".to_owned()),
-            }
-        }
-    }
-}
-
 #[derive(Default)]
 struct BackendMutation {
     generation: u64,
@@ -926,6 +762,7 @@ pub struct ProductionAccountAuthBackend {
     mutation: Mutex<BackendMutation>,
     mutation_wake: Condvar,
     refresh_at: Mutex<Option<u64>>,
+    renewal_observer: Mutex<Option<account_auth::RenewalObserver>>,
 }
 
 pub fn connect_production_backend(
@@ -981,6 +818,7 @@ impl ProductionAccountAuthBackend {
             mutation: Mutex::new(BackendMutation::default()),
             mutation_wake: Condvar::new(),
             refresh_at: Mutex::new(None),
+            renewal_observer: Mutex::new(None),
         }
     }
 
@@ -1195,7 +1033,7 @@ impl ProductionAccountAuthBackend {
             self.broker.admit_refresh(&tokens.id_token, subject)
         } else {
             match tokens.refresh_reference.as_deref() {
-                Some(reference) => self.broker.admit_refresh_by_reference(reference, subject),
+                Some(reference) => self.broker.admit_stored_reference(reference, subject, &lease.stored.identity_snapshot),
                 None => Err("exchange_invalid".to_owned()),
             }
         };
@@ -1241,19 +1079,6 @@ impl ProductionAccountAuthBackend {
         result
     }
 
-    fn renew_stored_session(&self, due: Option<u64>) -> Result<Option<Value>, String> {
-        let token = CancellationToken::new();
-        let Some(lease) = self.begin_renewal(due, &token, false, &mut |_| {})? else { return Ok(None); };
-        let result = self.run_renewal(&lease, &token, true, false);
-        if result.is_err() {
-            let mutation = self.mutation.lock().map_err(|_| "credential_store_unavailable".to_owned())?;
-            if Self::lease_current(&mutation, &lease, &token) {
-                *self.refresh_at.lock().map_err(|_| "credential_store_unavailable".to_owned())? = Some(unix_now_ms() + 60_000);
-            }
-        }
-        result.map(Some)
-    }
-
     /// The periodic renewal only. The boot-time restore used to live here as
     /// a blocking call inside authority registration, invisible to the state
     /// machine: a session it re-established was never PUBLISHED, so the
@@ -1271,12 +1096,6 @@ impl ProductionAccountAuthBackend {
                 backend.renew_if_due(unix_now_ms());
             }
         });
-    }
-
-    /// Claim one renewal under the mutation lock; remote calls run under its
-    /// lease so every other renewal skips this expiry while Guest can withdraw.
-    fn renew_if_due(&self, now_ms: u64) -> bool {
-        !matches!(self.renew_stored_session(Some(now_ms)), Ok(None))
     }
 
     fn pending_completion_current(&self, mutation: &BackendMutation, completion: &PendingCompletion, token: &CancellationToken) -> Result<bool, String> {
@@ -1396,6 +1215,10 @@ impl ProductionAccountAuthBackend {
 }
 
 impl AccountAuthBackend for ProductionAccountAuthBackend {
+    fn observe_renewals(&self, observer: account_auth::RenewalObserver) {
+        if let Ok(mut slot) = self.renewal_observer.lock() { *slot = Some(observer); }
+    }
+
     fn continue_as_guest(&self) -> Result<(), String> {
         self.continue_as_guest_cancellable(&CancellationToken::new())
     }
@@ -1496,7 +1319,10 @@ impl AccountAuthBackend for ProductionAccountAuthBackend {
         self.withdraw_renewal(&mut mutation);
         if let Ok(mut deadline) = self.refresh_at.lock() { *deadline = None; }
         let loaded = self.vault.load();
-        let readable = loaded.is_ok() || loaded.as_ref().err().is_some_and(|reason| reason == VAULT_NOTHING_STORED);
+        let readable = match &loaded {
+            Ok(_) => true,
+            Err(reason) => reason == VAULT_NOTHING_STORED || vault_unreadable_for_good(reason),
+        };
         let stored = loaded.ok();
         // A staged logout withdraws this credential even if the OS refuses its
         // first clear. A delayed rotation may not reinstall it after retry.

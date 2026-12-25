@@ -1,6 +1,7 @@
 use super::transitions::text;
 use super::*;
 use crate::kernel::RunStatus;
+use codevalanche_ai_connections::feed::default_run::{CLAUDE_SETTINGS_LINKED, CODEX_SETTINGS_LINKED};
 
 // Cheap candidate check for the startup index. The journal must still prove
 // this was a committed Studio Send and the exact tool that failed.
@@ -12,6 +13,14 @@ pub(super) fn failed_external_turn(state: &Value) -> bool {
                 && tool["providerId"] == "external-agent"
                 && tool["toolCallId"].as_str().and_then(|id| id.strip_prefix("external_"))
                     == state["runId"].as_str()
+        }))
+}
+
+/// A stopped run whose agent had started: it may have said something by then.
+pub(super) fn stopped_external_turn(state: &Value) -> bool {
+    RunStatus::read(state) == Some(RunStatus::Cancelled)
+        && state["toolCalls"].as_array().is_some_and(|tools| tools.iter().any(|tool| {
+            matches!(text(&tool["status"]), "failed" | "resolved") && tool["capabilityId"] == "external_agent.run"
         }))
 }
 
@@ -53,6 +62,9 @@ impl NativeRuntime {
         let answer = if answer.is_empty() {
             unanswered = unanswered_failure(state);
             unanswered.as_ref()
+        } else if let Some(told) = answer_with_failure(state, answer) {
+            unanswered = told.into();
+            unanswered.as_ref()
         } else {
             answer
         };
@@ -68,7 +80,7 @@ impl NativeRuntime {
         // P14: a stopped turn's reply is dated at the Stop. The conversation's
         // next message may be admitted while this run still winds down, and
         // the history is ordered by date: the stopped reply stays above it.
-        if RunStatus::read(state) == Some(RunStatus::Cancelled) {
+        if matches!(RunStatus::read(state), Some(RunStatus::Cancelled | RunStatus::Interrupted)) {
             // The replacement prompt is already stored at the time of Stop.
             // Date the recovered text at the interruption so it sorts before it.
             if let Some(at) = state["recovery"]["interruptedAt"].as_str() {
@@ -99,9 +111,14 @@ impl NativeRuntime {
         retained:bool,
     ) -> AgentResult<Value> {
         let safety = if retained{self.services.artifacts.observe_retained_write_safety(ctx,scope,id)?}else{Some(self.services.artifacts.close_write_safety(ctx, scope, id)?)};
-        let diff = match self.services.artifacts.read_diff(ctx, scope, id) {
-            Ok(diff) => diff,
-            Err(error) => {
+        // A kept process's turn is sealed after its answer is published: in a
+        // large project the sealing takes seconds, and the person does not wait
+        // for it. `complete_kept_turn` and `fill_kept_diff` bring the diff then.
+        let kept = retained && safety.is_none();
+        let diff = match (!kept).then(|| self.services.artifacts.read_diff(ctx, scope, id)) {
+            None => json!({"artifactId":"diff_external_agent","format":"unified_diff","content":"","unavailable":true}),
+            Some(Ok(diff)) => diff,
+            Some(Err(error)) => {
                 let mut diagnostic = super::execution::identity(tool);
                 diagnostic["kind"] = json!("diagnostic");
                 diagnostic["content"] = json!(format!("External agent diff unavailable: {}", error.message));
@@ -109,10 +126,11 @@ impl NativeRuntime {
                 json!({"artifactId":"diff_external_agent","format":"unified_diff","content":"","unavailable":true})
             }
         };
-        let evidence = self
-            .services
-            .artifacts
-            .read_mutation_evidence(ctx, scope, id, &diff)?;
+        let evidence = if kept {
+            super::owners::MutationEvidence { undo_preimage: None, workspace_mutation_audit: None }
+        } else {
+            self.services.artifacts.read_mutation_evidence(ctx, scope, id, &diff)?
+        };
         let events = self.store.read_run(id)?;
         let count = events.iter()
             .filter(|e| e["kind"] == "evidence.added")
@@ -130,7 +148,7 @@ impl NativeRuntime {
                 answer
             };
             output["assistantTranscript"] = json!(bounded_transcript);
-            output["assistantMessage"] = json!(final_answer.text);
+            output["assistantMessage"] = json!(codevalanche_agent_process::redaction::answer(&final_answer.text));
             output["nativeFinalAnswer"] = final_answer.provenance;
         }
         if let Some(safety)=safety{output["workspaceWriteSafety"]=safety;}
@@ -142,6 +160,42 @@ impl NativeRuntime {
         }
         Ok(output)
     }
+    /// After a kept process's turn is sealed: its Undo group goes into the
+    /// project's operation history. The run is already published, so a failure
+    /// here only leaves that group out.
+    pub(super) fn complete_kept_turn(&self, ctx: &AgentContext, scope: &RunScope, id: &str) {
+        let Ok(state) = self.state_unchecked(id) else { return };
+        let Some(mut tool) = kept_tool(state.logic_view()).map(|(_, tool)| tool.clone()) else { return };
+        let artifacts = &self.services.artifacts;
+        let diff = artifacts.read_diff(ctx, scope, id).unwrap_or_else(|_| tool["output"]["diffArtifact"].clone());
+        // Read over a missing diff too: it closes the run's observation window.
+        let Ok(evidence) = artifacts.read_mutation_evidence(ctx, scope, id, &diff) else { return };
+        tool["output"]["diffArtifact"] = diff;
+        if let Some(preimage) = evidence.undo_preimage {
+            tool["output"]["undoPreimage"] = preimage;
+        }
+        let turn = json!({"runId":id,"status":state.logic_view()["status"],"toolCalls":[tool]});
+        let _ = crate::workspace::undo_record::record_native_turn(&ctx.projects, &scope.workspace_id, &turn, &self.clock.now());
+    }
+    /// The run as a person reads it: the diff its journal could not hold yet,
+    /// taken from the turn's own snapshot.
+    pub(crate) fn fill_kept_diff(&self, ctx: &AgentContext, mut state: crate::kernel::WireProjection) -> crate::kernel::WireProjection {
+        let view = state.logic_view();
+        let (true, Some((index, _))) = (super::transitions::ended(view), kept_tool(view)) else { return state };
+        let Ok(scope) = self.authorize_state(ctx, view) else { return state };
+        let Some(diff) = self.services.artifacts.read_kept_diff(ctx, &scope, text(&view["runId"])) else { return state };
+        if !crate::projection_legacy_strings::contains_shadows(&diff, &state.shadows) {
+            std::sync::Arc::make_mut(&mut state.state)["toolCalls"][index]["output"]["diffArtifact"] = diff;
+        }
+        state
+    }
+}
+
+/// The run's last answered agent call when its diff was not there to record.
+fn kept_tool(state: &Value) -> Option<(usize, &Value)> {
+    state["toolCalls"].as_array()?.iter().enumerate().rev()
+        .find(|(_, tool)| tool["capabilityId"] == "external_agent.run" && tool["status"] == "resolved")
+        .filter(|(_, tool)| tool["output"]["diffArtifact"]["unavailable"] == true)
 }
 
 /// The sentence a run that ended without an answer leaves in the transcript.
@@ -158,7 +212,9 @@ impl NativeRuntime {
 pub(crate) fn unanswered_failure(state: &Value) -> std::borrow::Cow<'static, str> {
     let reason = text(&state["failedReason"]);
     match reason {
+        crate::provider_routes::engine::BODY_LIMIT => return crate::provider_routes::engine::BODY_LIMIT_MESSAGE.into(),
         "claude_cli_connection_lost" => return CONNECTION_LOST_SENTENCE.into(),
+        super::claude_failure::PROVIDER_UNAVAILABLE_CODE => return PROVIDER_UNAVAILABLE_SENTENCE.into(),
         "codex_cli_rate_limited" | "claude_cli_rate_limited" => return PROVIDER_RATE_LIMITED_SENTENCE.into(),
         "codevalanche_engine_host_not_ready" | "local_engine_unavailable" | "codevalanche_local_engine_unreachable" => {
             return LOCAL_ENGINE_NOT_STARTED_SENTENCE.into()
@@ -183,6 +239,11 @@ pub(crate) fn unanswered_failure(state: &Value) -> std::borrow::Cow<'static, str
         }
         // 1.1.67 real-app proof: another agent's turn held the folder.
         "lock_busy" => return FOLDER_BUSY_SENTENCE.into(),
+        // V19: the worker's copy or branch changed between its send and its start.
+        "agent_work_place_changed" => return WORK_PLACE_CHANGED_SENTENCE.into(),
+        // Automatic refuses a linked settings file: the person can put the real one back.
+        CLAUDE_SETTINGS_LINKED => return CLAUDE_SETTINGS_LINKED_SENTENCE.into(),
+        CODEX_SETTINGS_LINKED => return CODEX_SETTINGS_LINKED_SENTENCE.into(),
         // Bug 7 (5 Dec 2026): a record the journal refused as too large ended
         // the run, and the chat said only "no answer".
         "durable_writer_event_too_large" => return EVENT_TOO_LARGE_SENTENCE.into(),
@@ -226,6 +287,17 @@ pub(crate) fn unanswered_failure(state: &Value) -> std::borrow::Cow<'static, str
         None => UNANSWERED_SENTENCE.into(),
     }
 }
+/// An answer that broke off part way: its words, then why it stopped, as the
+/// last paragraph. `None` when no cause is known; "ended without producing an
+/// answer" would be untrue under one.
+fn answer_with_failure(state: &Value, answer: &str) -> Option<String> {
+    if RunStatus::read(state) != Some(RunStatus::Failed) {
+        return None;
+    }
+    let reason = unanswered_failure(state);
+    (reason != UNANSWERED_SENTENCE && !answer.contains(reason.as_ref()))
+        .then(|| format!("{}\n\n{reason}", answer.trim_end()))
+}
 fn failed_tool_messages<'a>(state: &'a Value, reason: &'a str) -> impl Iterator<Item = &'a str> + 'a {
     state["toolCalls"]
         .as_array()
@@ -260,6 +332,8 @@ pub(crate) const USAGE_LIMIT_SENTENCE: &str =
 pub(crate) const UNANSWERED_SENTENCE: &str = "The run ended without producing an answer. Try again.";
 // Stable transcript copy, localized by studio.runStatus.failureConnectionLost.
 const CONNECTION_LOST_SENTENCE: &str = "The connection dropped and the reply stopped. After reconnecting, check what the agent did before sending the request again.";
+/// `studio.runStatus.failureProviderUnavailable`, the same English bytes.
+const PROVIDER_UNAVAILABLE_SENTENCE: &str = "The AI provider could not be reached right now. Try again in a moment, or choose another model.";
 pub(crate) const LOCAL_ENGINE_NOT_STARTED_SENTENCE: &str =
     "The local model's engine could not start, so the run stopped before it began. Try again; if it keeps happening, restart Codevalanche.";
 pub(crate) const LOCAL_ENGINE_REFUSED_SENTENCE: &str =
@@ -268,6 +342,14 @@ pub(crate) const MODEL_NOT_OFFERED_SENTENCE: &str =
     "This model is not available for this conversation right now, so the run did not start. Pick it again in the model menu, or choose another model.";
 pub(crate) const FOLDER_BUSY_SENTENCE: &str =
     "Another agent is working in this folder right now, so this run did not start. Try again when it finishes.";
+/// Kept word for word as `failureWorkPlaceChanged` in the app's own copy.
+const WORK_PLACE_CHANGED_SENTENCE: &str =
+    "This agent's working copy or its branch changed just before it started, so it did not start and nothing was changed. Your message was kept. Send it again to start on the current branch.";
+/// `failureClaudeSettingsLinked` and `failureCodexSettingsLinked`, the same English bytes.
+const CLAUDE_SETTINGS_LINKED_SENTENCE: &str =
+    "Claude Code's settings file (settings.json / settings.local.json), yours or the project's, is a link or sits in a linked folder. With the Automatic model a task can't start that way. Put the real file in its place, or choose a model.";
+const CODEX_SETTINGS_LINKED_SENTENCE: &str =
+    "Codex's settings file (config.toml), yours or the project's, is a link or sits in a linked folder. With the Automatic model a task can't start that way. Put the real file in its place, or choose a model.";
 pub(crate) const EVENT_TOO_LARGE_SENTENCE: &str =
     "Part of this run was too large to record, so the run stopped. Try again with fewer or smaller attachments.";
 pub(crate) const PROVIDER_RATE_LIMITED_SENTENCE: &str =
@@ -276,6 +358,26 @@ pub(crate) const PROVIDER_RATE_LIMITED_SENTENCE: &str =
 #[cfg(test)]
 mod unanswered_failure_tests {
     use super::*;
+
+    #[test]
+    fn oversized_local_turn_explains_the_next_send_even_after_partial_output() {
+        let state = json!({"status":"failed","failedReason":"local_engine_request_too_large"});
+        assert_eq!(unanswered_failure(&state), "This request exceeded the local 8 MiB limit. Your chat and files are saved. Send a new message here to continue with recent text and file paths for earlier images. Attach any image you want the model to see again.");
+        let partial = answer_with_failure(&state, "A partial answer").unwrap();
+        assert!(partial.starts_with("A partial answer\n\n"));
+        assert!(partial.contains("8 MiB"));
+        assert!(answer_with_failure(&state, &partial).is_none());
+    }
+
+    #[test]
+    fn an_answer_that_broke_off_says_why_under_its_words() {
+        let down = json!({"status":"failed","failedReason":"claude_cli_provider_unavailable"});
+        let told = answer_with_failure(&down, "Starting work. ").unwrap();
+        assert_eq!(told, format!("Starting work.\n\n{PROVIDER_UNAVAILABLE_SENTENCE}"));
+        assert_eq!(answer_with_failure(&down, &told), None, "said once");
+        assert_eq!(answer_with_failure(&json!({"status":"failed","failedReason":"codex_native_turn_failed"}), "Words"), None, "no known cause");
+        assert_eq!(answer_with_failure(&json!({"status":"cancelled","failedReason":"claude_cli_provider_unavailable"}), "Words"), None);
+    }
 
     #[test]
     fn a_run_the_provider_rate_limited_says_so_instead_of_no_answer() {
@@ -301,6 +403,15 @@ mod unanswered_failure_tests {
     fn a_run_another_agent_kept_out_of_the_folder_says_so() {
         let busy = json!({"status":"failed","failedReason":"lock_busy","toolCalls":[{"status":"failed","error":{"code":"lock_busy","message":"lock_busy"}}]});
         assert_eq!(unanswered_failure(&busy), FOLDER_BUSY_SENTENCE);
+        let moved = json!({"failedReason": "agent_work_place_changed"});
+        assert_eq!(unanswered_failure(&moved), WORK_PLACE_CHANGED_SENTENCE);
+    }
+
+    #[test]
+    fn a_first_message_on_automatic_says_which_settings_file_is_a_link() {
+        let refused = |code: &str| json!({"status":"failed","failedReason":code,"toolCalls":[{"status":"failed","error":{"code":code,"message":code}}]});
+        assert_eq!(unanswered_failure(&refused("native_default_claude_settings_linked")), CLAUDE_SETTINGS_LINKED_SENTENCE);
+        assert_eq!(unanswered_failure(&refused("native_default_codex_settings_linked")), CODEX_SETTINGS_LINKED_SENTENCE);
     }
 
     /// Check of 1.1.56: the two local-model failures the owner hit, as the

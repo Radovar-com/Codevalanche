@@ -18,6 +18,20 @@ mod agents_tools {
         pub cancelled: Arc<dyn Fn() -> bool + Send + Sync>,
     }
 }
+// `execute` reads the live browser authority for its consent registry. The
+// tests drive `execute_on` / `execute_with_owned` with an explicit host, so
+// there is no authority here, exactly as before the shell has created one.
+mod web {
+    pub struct NoBrowserAuthority;
+    impl NoBrowserAuthority {
+        pub fn consent_store(&self) -> codevalanche_browser_runtime::consent::ConsentStore {
+            unreachable!("no browser authority exists in this harness")
+        }
+    }
+    pub fn browser_authority() -> Option<NoBrowserAuthority> {
+        None
+    }
+}
 mod agents_tools_preview {
     use super::agents_tools::ToolCall;
     use codevalanche_agent_runtime::AgentContext;
@@ -112,6 +126,8 @@ mod tests {
         let host = Host {
             broker: &broker,
             settings: &|| json!({"openWebsites":"ask"}),
+            // No browser authority here, so an Ask site has no one to ask.
+            consents: None,
         };
         let resolve = |_: &AgentContext, call: &ToolCall, url: &str| {
             service
@@ -185,8 +201,24 @@ mod tests {
         super::agents_tools_browser::forget(&call.run_id);
     }
 
+    /// The Chromium the browser tests use: the explicit one, else the one the
+    /// repository's Playwright resolves (it honours PLAYWRIGHT_BROWSERS_PATH, as
+    /// the Node browser tests do).
+    fn test_chromium() -> String {
+        if let Ok(explicit) = std::env::var("CODEVALANCHE_TEST_OWNED_PREVIEW_CHROMIUM") {
+            return explicit;
+        }
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..");
+        let out = std::process::Command::new("node")
+            .current_dir(repo)
+            .args(["--input-type=module", "-e", "const { chromium } = await import('@playwright/test'); process.stdout.write(chromium.executablePath())"])
+            .output()
+            .expect("node runs");
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8(out.stdout).unwrap()
+    }
+
     #[test]
-    #[ignore = "requires the existing pinned headless Chromium binary"]
     fn owned_preview_browser_actions_close_before_the_proxy_port_releases() {
         use std::{
             io::{BufRead, BufReader},
@@ -211,8 +243,8 @@ mod tests {
                 Ok(())
             }
         }
-        let executable = std::env::var("CODEVALANCHE_TEST_OWNED_PREVIEW_CHROMIUM").unwrap();
-        assert!(std::path::Path::new(&executable).is_file());
+        let executable = test_chromium();
+        assert!(std::path::Path::new(&executable).is_file(), "Chromium missing: {executable}");
         let (_temp, ctx, manifest) = preview_fixture::fixture(false);
         let id = manifest["id"].as_str().unwrap();
         let root = PathBuf::from(manifest["rootDir"].as_str().unwrap());
@@ -263,6 +295,8 @@ field.addEventListener("keydown", event => {
         let host = Host {
             broker: &broker,
             settings: &|| json!({"openWebsites":"ask"}),
+            // No browser authority here, so an Ask site has no one to ask.
+            consents: None,
         };
         let resolve = |_: &AgentContext, call: &ToolCall, url: &str| {
             service

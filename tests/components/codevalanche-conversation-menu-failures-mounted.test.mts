@@ -187,3 +187,27 @@ test("rename keeps the draft and shows the specific service remedy on each submi
   assert.equal(calls, replies.length)
   assert.deepEqual(actual, replies.map(([, , message]) => message))
 })
+
+test("a link the clipboard refused says so, and a copied one stays quiet", async t => {
+  const page = await openPage(t)
+  await page.evaluate(() => {
+    (window as any).copied = []
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => {
+      if ((window as any).refuse) throw new DOMException("Write permission denied.", "NotAllowedError")
+      ;(window as any).copied.push(text)
+    } } })
+    document.execCommand = () => false
+  })
+  const copy = async () => {
+    await openMenu(page)
+    await page.getByRole("menuitem", { name: RO["studio.peerMessage.copyLink"] }).click()
+  }
+  await copy()
+  await page.waitForFunction(() => (window as any).copied.length === 1)
+  assert.equal(await page.getByRole("alert").count(), 0)
+  await page.evaluate(() => { (window as any).refuse = true })
+  await copy()
+  const alert = page.getByRole("alert")
+  await alert.waitFor({ timeout: 5000 })
+  assert.equal(await alert.innerText(), RO["studio.remaining.couldNotCopyLink"])
+})

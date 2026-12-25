@@ -96,7 +96,9 @@ impl PairingRegistry for RegistryAdapter {
         Box::pin(async move {
             tokio::task::spawn_blocking(move || devices.hydrate())
                 .await
-                .map_err(|_| "registry_unreadable")
+                .ok()
+                .and_then(Result::ok)
+                .ok_or("registry_unreadable")
         })
     }
     fn device_count(&self) -> usize {

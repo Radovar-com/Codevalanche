@@ -50,9 +50,11 @@ test("a code without its own sentence, a sentence, or nothing at all falls back 
 
 test("the Settings dialog no longer copies the route's English message onto the screen", () => {
   const dialog = read("app/studio/_components/CodevalancheStudioSettingsDialog.tsx")
-  const start = dialog.indexOf('requestCodevalancheRoute("/api/codevalanche-desktop/codex/auth"')
+  const start = dialog.indexOf('requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche-desktop/codex/auth")')
   assert.ok(start > 0)
-  const request = dialog.slice(start, dialog.indexOf("const refreshed =", start))
+  const end = dialog.indexOf("const refreshed =", start)
+  assert.ok(end > start)
+  const request = dialog.slice(start, end)
   assert.match(request, /codevalancheCodexAuthFailureKey\(payload\.error\)/u)
   assert.doesNotMatch(request, /payload\.message \|\|/u)
   assert.doesNotMatch(request, /"Could not update Codex sign-in\."/u)

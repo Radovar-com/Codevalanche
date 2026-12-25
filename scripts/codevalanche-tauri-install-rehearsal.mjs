@@ -612,7 +612,7 @@ function launchIsolated(mainExe, profileDir, options) {
   // Same class of gap, same treatment: `resolve_node_executable()` checks its env
   // seam and then PATH, and never looks at the packaged runtime — so a packaged
   // launch resolves whatever Node is on PATH (v24.18.0 on this host) and dies
-  // with `boot_failed:node_version_mismatch` against the required v24.18.1. Using
+  // with `boot_failed:node_version_mismatch` against the required v24.24.0. Using
   // the seam here proves the packaged binary is the correct one; the missing
   // packaged candidate is reported to the shell's owner.
   // Plant a PRE-RENAME workspace before the app boots, so the round's

@@ -1,5 +1,5 @@
 /* Only this empty, disposable host receives the source. The server serves fixed assets exclusively. */
-window.drawPageChecks = function (source, tokens, palettes, capture) {
+window.drawPageChecks = function (source, tokens, palettes, capture, defaults) {
   const frames = [], results = [];
   const modes = capture ? [capture.theme] : ["light","dark"];
   const widths = capture ? [capture.width] : [1200,390];
@@ -7,7 +7,9 @@ window.drawPageChecks = function (source, tokens, palettes, capture) {
   for (const mode of modes) {
     document.documentElement.classList.toggle("dark", mode === "dark");
     const style = getComputedStyle(document.documentElement);
-    const css = ":root{color-scheme:" + mode + ";" + Object.entries(tokens).map(([key,token]) => {
+    // A picture shows the page as Studio does: with its reading style when it brings none.
+    const reading = capture && !/<(?:style|link)\b/iu.test(source) ? defaults.style.join("\n") : "";
+    const css = reading + ":root{color-scheme:" + mode + ";" + Object.entries(tokens).map(([key,token]) => {
       const value = palettes?.[mode]?.[key] || style.getPropertyValue(token).trim() || (key === "--page-font" ? getComputedStyle(document.body).fontFamily
         : key === "--page-font-mono" ? getComputedStyle(document.querySelector("code")).fontFamily : "");
       return key + ":" + value;

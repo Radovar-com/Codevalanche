@@ -17,21 +17,28 @@ import { useCallback } from "react"
 import { codevalancheRouteFetch } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { requestCodevalancheAgentRunCancel } from "../../../lib/agent/codevalancheAgentProtocolClient.ts"
 import { stopAgentChatDesktopRun } from "./containers/agentChatStopRunActions.ts"
+import { noteAgentChatPersonStop } from "./containers/agentChatReturnedFollowUp.ts"
+import { readStudioEngineRunningWork } from "./codevalancheStudioEngineState.ts"
 import { resolveCodevalancheHostLoadStopTarget } from "./codevalancheHostLoadStopTarget.ts"
 import type { CodevalancheHostLoadStopTarget } from "./codevalancheHostLoadModel.ts"
 import type { CodevalancheHostLoadHeavyRun } from "./codevalancheHostLoadSource.ts"
 import { CODEVALANCHE_RUNNING_WORK_NOTICE_POLL_MS, useCodevalancheRunningWork } from "./useCodevalancheRunningWork.ts"
 
-export type CodevalancheHostLoadForceStopOutcome = "stopped" | "stopping" | "failed"
+export type CodevalancheHostLoadForceStopOutcome = "stopped" | "ended" | "stopping" | "unconfirmed" | "failed"
 
 export type CodevalancheHostLoadForceStop = (runId: string) => Promise<CodevalancheHostLoadForceStopOutcome>
 
 export const forceStopCodevalancheHostLoadRun: CodevalancheHostLoadForceStop = async (runId) => {
+  // As at the composer's Stop: a message still on its way to this turn goes back to the person.
+  const run = readStudioEngineRunningWork().items.find(item => item.runId === runId)
+  if (run?.workspaceId && run.conversationId) noteAgentChatPersonStop(`${run.workspaceId}:${run.conversationId}`)
   const outcome = await stopAgentChatDesktopRun({
     runId,
-    response: requestCodevalancheAgentRunCancel({ runId, reason: "user", autoCancelIfSafe: true }, codevalancheRouteFetch),
+    response: requestCodevalancheAgentRunCancel({ runId, autoCancelIfSafe: true }, codevalancheRouteFetch),
   })
-  if (outcome.stopped || outcome.ended) return "stopped"
+  if (outcome.stopped) return "stopped"
+  if (outcome.ended) return "ended"
+  if (outcome.timedOut) return "unconfirmed"
   if (outcome.pending) return "stopping"
   return "failed"
 }

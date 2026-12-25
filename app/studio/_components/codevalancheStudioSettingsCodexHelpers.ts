@@ -31,10 +31,26 @@ export function shouldOpenCodevalancheDesktopCodexAuthWindow(action: Codevalanch
     || action === "codex_switch_account"
 }
 
+export function codexDeviceChallenge(payload: { authUrl?: unknown; userCode?: unknown }) {
+  if (payload.authUrl !== "https://auth.openai.com/codex/device"
+    || typeof payload.userCode !== "string"
+    || !/^[A-Z0-9]{4}-[A-Z0-9]{4,5}$/.test(payload.userCode)) return null
+  return { url: payload.authUrl, code: payload.userCode }
+}
+
 export function resolveCodevalancheDesktopCodexActivationIntent(
   action: CodevalancheDesktopCodexAuthAction,
+  receipt?: {
+    ok?: boolean; error?: string | null
+    auth?: { providerId?: string; status?: string; authenticated?: boolean } | null
+  } | null,
 ): CodevalancheDesktopSubscriptionActivationIntent | null {
-  if (action === "codex_logout") return "logout"
+  if (action === "codex_logout") {
+    // A verified sign-out belongs to the primary account. Keep the shared route for its peers.
+    const auth = receipt?.auth
+    return receipt?.ok === true && receipt.error === null && auth?.providerId === "codex"
+      && auth.status === "not_signed_in" && auth.authenticated === false ? null : "logout"
+  }
   if (action === "codex_enable") return "authenticated_login"
   if (shouldPollCodevalancheDesktopCodexAuthAction(action)) return "authenticated_login"
   // Passive refreshes preserve the user's explicit provider toggle.

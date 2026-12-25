@@ -7,7 +7,7 @@ import { HookFixture, settle } from "../_helpers/codevalancheSettingsOwnershipHa
 import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
 import { createCodevalancheTranslator } from "../../lib/localization/codevalancheLocaleMessages.ts"
 import { translateCodevalancheSettingsMessage } from "../../lib/localization/codevalancheSettingsLocalization.ts"
-import { buildCodevalancheVoiceVariantRows, createCodevalancheVoiceEngineFailureMessage, shouldPollCodevalancheVoiceEngine } from "../../app/studio/settings/_components/codevalancheDesktopSettingsVoiceSectionModel.ts"
+import { buildCodevalancheVoiceVariantRows, codevalancheVoiceEngineActions, createCodevalancheVoiceEngineFailureMessage, shouldPollCodevalancheVoiceEngine } from "../../app/studio/settings/_components/codevalancheDesktopSettingsVoiceSectionModel.ts"
 import { normalizeCodevalancheDesktopVoiceSettings } from "../../lib/desktop/voice/codevalancheDesktopVoiceSettings.ts"
 import { statusForCodevalancheVoiceInstallRefusal } from "../../lib/codevalanche/voice/codevalancheVoiceEngineInstall.ts"
 import { CODEVALANCHE_VOICE_MODEL_VARIANTS } from "../../lib/codevalanche/voice/codevalancheVoiceModelCatalog.ts"
@@ -40,6 +40,7 @@ function engineFixture() {
       normalizeCodevalancheDesktopVoiceSettings, shouldPollCodevalancheVoiceEngine, createCodevalancheVoiceEngineFailureMessage,
       // 5 Dec 2026 (P18): the section asks through the route client with a limit.
       requestCodevalancheRoute,
+      codevalancheVoiceEngineActions,
       CODEVALANCHE_VOICE_ENGINE_ENDPOINT: "/voice-engine", CODEVALANCHE_VOICE_POLL_INTERVAL_MS: 5000,
       CODEVALANCHE_VOICE_DESTINATIONS_CHANGED_EVENT: "voice-destinations",
       CODEVALANCHE_VOICE_MODE_SHORTCUT_ROW_ID: "voice-mode", CODEVALANCHE_DESKTOP_SECRET_PROVIDERS: [],

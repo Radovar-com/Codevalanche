@@ -12,4 +12,4 @@ Un catch cu comentariu explicativ apare în `documentedCatches`; un comentariu g
 
 Plafonul și gardianul sunt cod revizuibil; o schimbare deliberată a checkerului poate schimba politica și trebuie analizată în review. Fără istoric Git disponibil, rămâne activ plafonul sigilat, iar comparația cu baseline-urile commit-uite nu este disponibilă. Avertismentele nu demonstrează un defect: candidații cu același mesaj sau aceeași formă de clasă sunt marcați **BĂNUIALĂ** și necesită verificarea semanticii și a consumatorilor.
 
-Verificare rapidă: `node --test tests/local-models/astra110-hygiene.test.mjs`, apoi `node scripts/astra110/check.mjs`; pe această gazdă au durat împreună aproximativ patru secunde. Folosește Node 24.18.1, fixat de repository.
+Verificare rapidă: `node --test tests/local-models/astra110-hygiene.test.mjs`, apoi `node scripts/astra110/check.mjs`; pe această gazdă au durat împreună aproximativ patru secunde. Folosește Node 24.24.0, fixat de repository.

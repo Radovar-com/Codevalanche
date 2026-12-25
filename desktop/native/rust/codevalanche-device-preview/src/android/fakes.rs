@@ -173,12 +173,12 @@ pub fn write_sdk(root: &Path, images: &[&str]) {
     for tool in [format!("emulator/emulator{suffix}"), format!("platform-tools/adb{suffix}")] {
         let path = root.join(tool);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        codevalanche_fs_journal::atomic::write_scratch_file(&path, b"").unwrap();
+        codevalanche_fs_atomic::atomic::write_scratch_file(&path, b"").unwrap();
     }
     for image in images {
         let path = image.split(';').fold(root.join("system-images"), |path, part| path.join(part)).join("source.properties");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        codevalanche_fs_journal::atomic::write_scratch_file(&path, b"Pkg.Revision=1\n").unwrap();
+        codevalanche_fs_atomic::atomic::write_scratch_file(&path, b"Pkg.Revision=1\n").unwrap();
     }
 }
 
@@ -205,7 +205,7 @@ pub fn world(images: Option<&[&str]>) -> World {
     for (name, file, body) in [("web", "index.html", "<!doctype html>"), ("mobile", "app.json", r#"{"expo":{"name":"demo"}}"#)] {
         let root = dir.path().join("projects").join(name);
         std::fs::create_dir_all(&root).unwrap();
-        codevalanche_fs_journal::atomic::write_scratch_file(&root.join(file), body.as_bytes()).unwrap();
+        codevalanche_fs_atomic::atomic::write_scratch_file(&root.join(file), body.as_bytes()).unwrap();
         roots.insert(name.to_owned(), root);
     }
     let deps = Arc::new(FakeDeps::default());

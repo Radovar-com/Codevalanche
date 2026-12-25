@@ -15,7 +15,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-use codevalanche_host_load::{HostLoad, RunKind, RunRegistration, RunRegistry, RunTag};
+use codevalanche_host_load::{HostLoad, RunKind, RunRegistration, RunTag};
 
 /// The Tauri event carrying each new `HostLoadSnapshot` to the Studio.
 pub const HOST_LOAD_EVENT: &str = "codevalanche-desktop:host-load";
@@ -127,7 +127,7 @@ pub struct RunPlace {
 /// run leaves the heaviest list when the returned guard is dropped.
 pub fn register_agent_run(pid: u32, place: RunPlace) -> RunRegistration {
     let title_place = place.clone();
-    RunRegistry::global().register(
+    service().registry().register(
         pid,
         RunTag {
             run_id: Some(place.run_id),
@@ -166,7 +166,7 @@ mod tests {
                 folder: Some(std::env::temp_dir()),
             },
         );
-        let registry = RunRegistry::global();
+        let registry = service().registry();
         let root = registry.roots().into_iter().find(|r| r.pid == pid).expect("registered");
         assert_eq!(root.run_id.as_deref(), Some("run_host_load_probe"));
         assert_eq!(root.conversation_id.as_deref(), Some("conv_probe"));

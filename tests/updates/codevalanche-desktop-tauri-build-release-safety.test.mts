@@ -18,6 +18,7 @@ import {
 } from "../../scripts/codevalanche-desktop-tauri-release-binding.mjs"
 import { verifyCodevalancheDesktopNsisArtifact } from "../../scripts/verify-codevalanche-desktop-nsis-artifact.mjs"
 import { writeCleanDefenderScanReceiptFixture } from "../_helpers/codevalancheDesktopDefenderReceiptFixture.mjs"
+import { writeGreenDailyProbeReceiptFixtures } from "../_helpers/codevalancheDailyProbeReceiptFixture.mjs"
 
 const HEAD = "a".repeat(40)
 const SHA512 = Buffer.alloc(64, 7).toString("base64")
@@ -565,9 +566,19 @@ async function createPublisherFixture(t: TestContext) {
   const installerSha512 = createHash("sha512").update(installerBytes).digest("base64")
   await writeFile(installerPath, installerBytes)
   writeCleanDefenderScanReceiptFixture(root, installerPath)
+  writeGreenDailyProbeReceiptFixtures(root, HEAD)
+  // Like GitHub, the fake keeps each uploaded asset's SHA-256 and reports it when
+  // the publisher reads the release's assets back before publishing (step 4a).
   await writeFile(fakeGhPath, [
-    'import { appendFileSync } from "node:fs"',
-    'appendFileSync(process.env.CODEVALANCHE_TEST_GH_LOG, `${JSON.stringify(process.argv.slice(2))}\\n`, "utf8")',
+    'import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs"',
+    'import { createHash } from "node:crypto"',
+    'import path from "node:path"',
+    'const a = process.argv.slice(2)',
+    'appendFileSync(process.env.CODEVALANCHE_TEST_GH_LOG, `${JSON.stringify(a)}\\n`, "utf8")',
+    'const store = `${process.env.CODEVALANCHE_TEST_GH_LOG}.assets.json`',
+    'const assets = existsSync(store) ? JSON.parse(readFileSync(store, "utf8")) : {}',
+    'if (a[0] === "release" && a[1] === "upload") { (assets[a[2]] ??= {})[path.basename(a[3])] = createHash("sha256").update(readFileSync(a[3])).digest("hex"); writeFileSync(store, JSON.stringify(assets)) }',
+    'if (a[0] === "release" && a[1] === "view" && a.at(-1) === "assets") process.stdout.write(JSON.stringify({ assets: Object.entries(assets[a[2]] ?? {}).map(([name, sha256]) => ({ name, digest: `sha256:${sha256}` })) }))',
     "",
   ].join("\n"), "utf8")
   await writeFile(fakeGitPath, "process.stdout.write(\"\")\n", "utf8")

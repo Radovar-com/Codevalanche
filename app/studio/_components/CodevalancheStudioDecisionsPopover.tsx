@@ -48,7 +48,7 @@ export function CodevalancheStudioDecisionsPopover({ anchor, count, open, onOpen
 
   return createPortal(<AnchoredPopover label={title} open={open} onOpenChange={setOpen} openOnHover={false}
     side="bottom" align="end" testId="coordinator-decisions-panel"
-    className="flex w-[min(22.5rem,calc(100vw-1.5rem))] max-h-[min(25rem,max(15rem,48dvh),var(--radix-popper-available-height))] flex-col overflow-hidden p-0"
+    className="flex w-[var(--ui-decisions-popover-width)] max-h-[var(--ui-decisions-popover-max-height)] flex-col overflow-hidden p-0"
     content={<>
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--cv-border-subtle)] px-3 py-2">
         <h2 ref={heading} tabIndex={-1} className={"text-platform-body font-semibold " + PLATFORM_FOCUS_RING_INSET_CLASS}>{title}</h2>

@@ -7,7 +7,7 @@
 //! The settle wake Node asks for after a write that left the queue idle with
 //! rows is `queue::apply_as`'s own `owner.wake` (same condition).
 use super::service::WakeOutcome;
-use crate::workspace::{ports::QueueRunOwner, queue};
+use crate::workspace::{ports::{QueueRunOwner, Scope}, queue};
 use codevalanche_projects::{ProjectsContext, ProjectsResult};
 use serde_json::{json, Value};
 
@@ -62,14 +62,15 @@ pub fn enqueue(ctx: &ProjectsContext, manifest: &Value, conversation_id: &str, p
         let snapshot = queue::read(ctx, manifest, conversation_id)?;
         let intent = json!({"kind":"enqueue","expectedGeneration":snapshot["queueGeneration"],"expectedSequence":snapshot["sequence"],
             "idempotencyKey":key,"actor":actor,"priority":"back","payload":payload});
+        let queued = |snapshot: &Value| Enqueued::Queued {
+            claims: snapshot["claims"].as_array().is_some_and(|c| !c.is_empty()),
+            paused: snapshot["dispatchPaused"] == true,
+        };
         match queue::apply_as(ctx, manifest, conversation_id, &intent, owner, actor) {
-            Ok(outcome) => {
-                let snapshot = &outcome["snapshot"];
-                return Ok(Enqueued::Queued {
-                    claims: snapshot["claims"].as_array().is_some_and(|c| !c.is_empty()),
-                    paused: snapshot["dispatchPaused"] == true,
-                });
-            }
+            Ok(outcome) => return Ok(queued(&outcome["snapshot"])),
+            // The key names one message: the queue already took it, only its
+            // time and envelope differ. Never told as "not queued", never twice.
+            Err(error) if error.code == "prompt_queue_refusal" && error.message == "idempotency_conflict" => return Ok(queued(&snapshot)),
             Err(error) if error.code == "prompt_queue_refusal" => {
                 if error.message != "stale_generation" && error.message != "stale_sequence" {
                     return Ok(Enqueued::Refused(error.message));
@@ -89,8 +90,13 @@ pub fn queue_peer_turn(ctx: &ProjectsContext, manifest: &Value, request: &super:
     }
     let built = payload(&request.template, &format!("peer_{}", request.message_id), &request.conversation_id, &request.prompt, now);
     let Some((payload, _)) = accepted(built) else { return Ok(WakeOutcome::NotQueued("selection_unavailable".into())) };
+    let held = owner.holds_automatic(&Scope { ctx, manifest, conversation_id: &request.conversation_id });
     Ok(match enqueue(ctx, manifest, &request.conversation_id, &payload, &format!("peer-message:{}", request.message_id), PEER_ACTOR, owner)? {
-        Enqueued::Queued { claims, paused } => WakeOutcome::Queued { recipient_busy: claims || paused, recipient_paused: paused },
+        Enqueued::Queued { claims, paused } => {
+            // Unwritten, the message only goes on counting as one nobody has.
+            let _ = super::coordination::handed_over(ctx, manifest, &request.message_id, now);
+            WakeOutcome::Queued { recipient_busy: claims || paused || held, recipient_paused: paused, recipient_held: held }
+        }
         Enqueued::Refused(reason) => WakeOutcome::NotQueued(reason),
         Enqueued::Busy => WakeOutcome::NotQueued("queue_busy".into()),
     })

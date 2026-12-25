@@ -32,6 +32,12 @@ pub const APP_KIND_PREFIX: &str = "app:";
 pub const NOTICE_80: &str = "budget.reached_80";
 pub const NOTICE_100: &str = "budget.reached_100";
 
+/// `missions_watch_state` key: when the plan window last announced about
+/// resets (ms). Older builds ignore it.
+const PERIOD: &str = "budget-period";
+/// Two readings of one window can name its reset a little apart.
+const SAME_RESET_MS: i64 = 10 * 60_000;
+
 /// The owner's budget of a project.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Budget {
@@ -87,17 +93,28 @@ impl MissionsStore {
         })
     }
 
-    fn mark_budget_told(&self, workspace_id: &str, step: u64, at_ms: i64) -> MissionsResult<()> {
+    /// The marks of `budget`, the owner's line and the Coordinator's note in
+    /// one write: a crash keeps all three or none. `read`: the marks this pass
+    /// saw. `false` when the owner set another budget meanwhile, or another
+    /// pass told this step first: nothing is said.
+    fn tell_budget(&self, workspace_id: &str, budget: Budget, read: (Option<i64>, Option<i64>), period: Option<i64>, line: (&'static str, Value), note: (String, String)) -> MissionsResult<bool> {
         let ws = workspace_id.to_owned();
-        let sql = if step >= 100 {
-            "UPDATE missions_budgets SET told_100_at_ms = ?2, told_80_at_ms = COALESCE(told_80_at_ms, ?2) WHERE workspace_id = ?1"
-        } else {
-            "UPDATE missions_budgets SET told_80_at_ms = ?2 WHERE workspace_id = ?1"
-        };
-        self.transaction(move |conn, _| {
-            conn.execute(sql, params![ws, at_ms])?;
-            Ok(())
-        })
+        Ok(self.database().write(move |w| {
+            let (conn, now) = (w.connection(), w.now_ms());
+            let marked = conn.execute("UPDATE missions_budgets SET told_80_at_ms = ?2, told_100_at_ms = ?3 WHERE workspace_id = ?1 AND since_ms = ?4 \
+                 AND told_80_at_ms IS ?5 AND told_100_at_ms IS ?6",
+                params![ws, budget.told_80_at_ms, budget.told_100_at_ms, budget.since_ms, read.0, read.1])?;
+            if marked == 0 {
+                return Ok(false);
+            }
+            conn.execute("DELETE FROM missions_watch_state WHERE workspace_id = ?1 AND key = ?2", params![ws, PERIOD])?;
+            if let Some(period) = period {
+                conn.execute("INSERT INTO missions_watch_state (workspace_id, key, value, updated_at_ms) VALUES (?1, ?2, ?3, ?4)", params![ws, PERIOD, period.to_string(), now])?;
+            }
+            crate::store::insert_event_row(conn, &ws, COORDINATOR, &note.0, &note.1, Some(crate::model::EventKind::AppSignal), now)?;
+            w.append_event(&crate::owner_notices::stream(&ws), line.0, &line.1)?;
+            Ok(true)
+        })?)
     }
 }
 
@@ -133,19 +150,58 @@ pub fn plan_connection(model_id: &str) -> (String, Option<&'static str>) {
 /// The plan windows the usage store has for `connection`, fresh at `now_ms`:
 /// `[{id, connection, window, windowMinutes, usedPercent, observedAt, resetsAt}]`.
 fn windows(snapshot: &Value, connection: &str, now_ms: i64) -> Vec<Value> {
+    readings(snapshot, connection, now_ms).into_iter().filter(|w| w["stale"] == false).map(|mut w| {
+        if let Some(w) = w.as_object_mut() {
+            w.remove("stale");
+        }
+        w
+    }).collect()
+}
+
+/// [`windows`] with the old readings too, each marked `stale` (F09: shown with their age, never counted on).
+/// One read before its window reset says nothing about the window that runs now (as `limits`).
+fn readings(snapshot: &Value, connection: &str, now_ms: i64) -> Vec<Value> {
     snapshot[connection]["rateLimitWindows"]
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(|w| {
             let used = w["usedPercent"].as_f64().filter(|u| u.is_finite() && *u >= 0.0)?;
-            let observed = w["observedAt"].as_i64().filter(|at| *at <= now_ms && now_ms - at <= PLAN_FRESH_MS)?;
+            let observed = w["observedAt"].as_i64().filter(|at| *at <= now_ms)?;
             let name = w["windowName"].as_str().filter(|n| !n.is_empty())?;
+            let resets = reset_ms(w);
+            let stale = now_ms - observed > PLAN_FRESH_MS || resets.is_some_and(|at| at <= now_ms);
             Some(json!({"id": format!("{connection}/{name}"), "connection": connection, "window": name,
-                "windowMinutes": w["windowMinutes"].as_u64(), "usedPercent": used.min(100.0),
-                "observedAt": crate::views::iso(observed), "resetsAt": w["resetsAt"].as_f64().map(|s| crate::views::iso((s * 1000.0) as i64))}))
+                "windowMinutes": w["windowMinutes"].as_u64(), "usedPercent": used.min(100.0), "stale": stale,
+                "observedAt": crate::views::iso(observed), "resetsAt": resets.map(crate::views::iso)}))
         })
         .collect()
+}
+
+/// Whether a notice of this kind is a line about the budget.
+pub(crate) fn is_line(kind: &Value) -> bool {
+    kind == NOTICE_80 || kind == NOTICE_100
+}
+
+fn reset_ms(window: &Value) -> Option<i64> {
+    window["resetsAt"].as_f64().map(|s| (s * 1000.0) as i64)
+}
+
+/// The stored reading of the plan window a budget watches.
+fn watched<'a>(budget: &Budget, snapshot: &'a Value) -> Option<&'a Value> {
+    let (connection, name) = budget.plan_window.as_deref().filter(|_| budget.kind == "planPercent")?.split_once('/')?;
+    snapshot[connection]["rateLimitWindows"].as_array()?.iter().find(|w| w["windowName"] == name)
+}
+
+/// Whether `window` is already another period than the one last announced
+/// (at `told_ms`, about a window that reset at `period`). A window that names
+/// no reset is over once its whole length has passed.
+fn another_period(window: &Value, told_ms: i64, period: Option<i64>) -> bool {
+    let Some(observed) = window["observedAt"].as_i64() else { return false };
+    match period {
+        Some(ended) => observed >= ended || reset_ms(window).is_some_and(|at| at > ended + SAME_RESET_MS),
+        None => window["windowMinutes"].as_i64().is_some_and(|minutes| observed >= told_ms + minutes * 60_000),
+    }
 }
 
 /// The connections the project ran on: its records, its coordinator's
@@ -206,6 +262,15 @@ fn use_of(budget: &Budget, records: &[UsageRecord], snapshot: &Value, now_ms: i6
     }
 }
 
+/// The runs counted whole in a token budget, their re-reads unreported: with
+/// any, its use is an estimate, and can be too high.
+fn estimated_runs(budget: &Budget, records: &[UsageRecord]) -> usize {
+    if budget.kind != "tokens" {
+        return 0;
+    }
+    records.iter().filter(|r| r.recorded_at_ms >= budget.since_ms && r.cache_read.is_none()).count()
+}
+
 fn budget_json(budget: &Budget) -> Value {
     json!({"kind": budget.kind, "limit": budget.amount, "window": budget.plan_window, "since": budget.since_ms})
 }
@@ -219,7 +284,9 @@ impl Missions {
     /// I2.3: the owner's budget, from the owner's route only: `{kind:
     /// "tokens", limit}` or `{kind: "planPercent", limit: 1..=100, window}`;
     /// `null` removes it (no limit, as before). Setting it again (a raise)
-    /// counts from now (I2.4) and may announce again.
+    /// counts from now (I2.4) and may announce again. The same budget sent
+    /// again changes nothing, and the window it already watches may be kept
+    /// while the plan has no reading.
     pub fn set_budget(&self, workspace_id: &str, input: &Value) -> MissionsResult<Value> {
         let project = self.project_of(workspace_id)?;
         let invalid = |m: &str| MissionsError::invalid("projects_budget_invalid", m);
@@ -228,6 +295,7 @@ impl Missions {
             self.ports.changed(&project);
             return self.budget_view(workspace_id);
         }
+        let current = self.store.budget(workspace_id)?;
         let limit = input["limit"].as_u64().filter(|n| *n >= 1).ok_or_else(|| invalid("The budget needs a whole number above 0."))?;
         let (kind, window) = match input["kind"].as_str() {
             Some("tokens") => ("tokens", None),
@@ -239,7 +307,8 @@ impl Missions {
                 let records = self.store.usage(workspace_id)?;
                 let offered: Vec<Value> = plans(&project, &records, &self.plan_snapshot(), self.ports.now_ms())
                     .into_iter().flat_map(|p| p["windows"].as_array().cloned().unwrap_or_default()).collect();
-                if !offered.iter().any(|w| w["id"] == window.as_str()) {
+                let watched = current.as_ref().is_some_and(|b| b.plan_window.as_deref() == Some(window.as_str()));
+                if !watched && !offered.iter().any(|w| w["id"] == window.as_str()) {
                     return Err(MissionsError::invalid("projects_plan_percent_unavailable",
                         "This plan window has no reading for the project's connections; choose a budget in tokens."));
                 }
@@ -247,6 +316,9 @@ impl Missions {
             }
             _ => return Err(invalid("kind is tokens or planPercent.")),
         };
+        if current.is_some_and(|b| b.kind == kind && b.amount == limit && b.plan_window == window) {
+            return self.budget_view(workspace_id);
+        }
         self.store.put_budget(workspace_id, Some(Budget {
             kind: kind.into(),
             amount: limit,
@@ -279,28 +351,58 @@ impl Missions {
             None => json!({"available": true, "windows": windows}),
             Some(reason) => json!({"available": false, "reason": reason}),
         };
-        Ok(json!({"budget": budget, "planPercent": plan_percent}))
+        let readings: Vec<Value> = connections(&project, &records).into_iter().filter_map(|(_, plan)| plan).flat_map(|plan| readings(&snapshot, plan, now)).collect();
+        Ok(json!({"budget": budget, "planPercent": plan_percent, "planReadings": readings}))
     }
 
     fn budget_line(&self, workspace_id: &str, records: &[UsageRecord], snapshot: &Value, now: i64) -> MissionsResult<Option<Value>> {
         Ok(self.store.budget(workspace_id)?.map(|b| {
             let (used, percent) = use_of(&b, records, snapshot, now);
             let mut line = budget_json(&b);
-            line["used"] = used;
             // A share of the budget, 0..1 (more past 100%); `null` without a reading.
-            line["percent"] = percent.map_or(Value::Null, |p| json!(p as f64 / 100.0));
+            line["percent"] = json!(percent.and(used.as_f64()).map(|used| used / b.amount as f64));
+            line["used"] = used;
+            line["estimatedRuns"] = json!(estimated_runs(&b, records));
             line
         }))
+    }
+
+    /// When the budget whose last announcement still holds was set (`since`);
+    /// `None` without a budget, or once the plan began another period.
+    pub(crate) fn budget_period_told(&self, workspace_id: &str) -> MissionsResult<Option<i64>> {
+        let Some(budget) = self.store.budget(workspace_id)? else { return Ok(None) };
+        let Some(told) = budget.told_100_at_ms.max(budget.told_80_at_ms) else { return Ok(None) };
+        if budget.kind != "planPercent" {
+            return Ok(Some(budget.since_ms));
+        }
+        let period = self.period_told(workspace_id)?;
+        let over = period.is_some_and(|ended| ended <= self.ports.now_ms())
+            || watched(&budget, &self.plan_snapshot()).is_some_and(|window| another_period(window, told, period));
+        Ok((!over).then_some(budget.since_ms))
+    }
+
+    fn period_told(&self, workspace_id: &str) -> MissionsResult<Option<i64>> {
+        Ok(self.store.watch_value(workspace_id, PERIOD)?.and_then(|at| at.parse().ok()))
     }
 
     /// I2.5 under the native rule: at 80% and at 100% of the budget, once
     /// each, one notice line for the owner and one note to the Coordinator.
     /// Nothing else: no turn is refused, paused or stopped.
     pub(crate) fn budget_tick(&self, project: &Project) -> MissionsResult<()> {
-        let Some(budget) = self.store.budget(&project.workspace_id)? else { return Ok(()) };
+        let Some(mut budget) = self.store.budget(&project.workspace_id)? else { return Ok(()) };
+        let read = (budget.told_80_at_ms, budget.told_100_at_ms);
         let records = self.store.usage(&project.workspace_id)?;
         let now = self.ports.now_ms();
-        let (used, Some(percent)) = use_of(&budget, &records, &self.plan_snapshot(), now) else { return Ok(()) };
+        let snapshot = self.plan_snapshot();
+        let (used, Some(percent)) = use_of(&budget, &records, &snapshot, now) else { return Ok(()) };
+        let window = watched(&budget, &snapshot);
+        if let (Some(window), Some(told)) = (window, budget.told_100_at_ms.max(budget.told_80_at_ms)) {
+            let period = self.period_told(&project.workspace_id)?;
+            // The plan began another period: its thresholds are announced again.
+            if another_period(window, told, period) {
+                (budget.told_80_at_ms, budget.told_100_at_ms) = (None, None);
+            }
+        }
         let step = if percent >= 100 && budget.told_100_at_ms.is_none() {
             100
         } else if percent >= INFORM_PERCENT && budget.told_80_at_ms.is_none() && budget.told_100_at_ms.is_none() {
@@ -310,19 +412,23 @@ impl Missions {
         };
         let kind = if step >= 100 { NOTICE_100 } else { NOTICE_80 };
         let notice = json!({"textKey": format!("studio.projects.{kind}"), "budgetKind": budget.kind, "used": used, "limit": budget.amount,
-            "window": budget.plan_window, "since": budget.since_ms});
-        let stream = crate::owner_notices::stream(&project.workspace_id);
-        self.store.database().write(move |w| w.append_event(&stream, kind, &notice))?;
+            "window": budget.plan_window, "since": budget.since_ms, "estimatedRuns": estimated_runs(&budget, &records)});
         let what = match budget.kind.as_str() {
             "planPercent" => format!("the plan window {} is at {used}% used, {percent}% of the owner's threshold of {}%",
                 budget.plan_window.as_deref().unwrap_or(""), budget.amount),
-            _ => format!("{used} new tokens of the owner's budget of {}, {percent}%", budget.amount),
+            _ => match estimated_runs(&budget, &records) {
+                0 => format!("{used} new tokens of the owner's budget of {}, {percent}%", budget.amount),
+                runs => format!("about {used} new tokens of the owner's budget of {}, {percent}% (an estimate that can be too high: {runs} runs did not report what they re-read)", budget.amount),
+            },
         };
         let text = crate::text::budget_note(&what, step);
         let body = json!({"title": "Budget", "conversationId": project.coordinator_conversation_id, "text": text, "atMs": now}).to_string();
-        self.store.push_inbox(&project.workspace_id, COORDINATOR, &format!("{APP_KIND_PREFIX}budget:{step}"), &body)?;
-        self.store.mark_budget_told(&project.workspace_id, step, now)?;
-        self.ports.changed(project);
+        let period = window.and_then(reset_ms);
+        budget.told_80_at_ms = budget.told_80_at_ms.or(Some(now));
+        budget.told_100_at_ms = budget.told_100_at_ms.or((step >= 100).then_some(now));
+        if self.store.tell_budget(&project.workspace_id, budget, read, period, (kind, notice), (format!("{APP_KIND_PREFIX}budget:{step}"), body))? {
+            self.ports.changed(project);
+        }
         Ok(())
     }
 

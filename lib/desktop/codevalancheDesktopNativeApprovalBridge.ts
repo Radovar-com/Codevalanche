@@ -1,6 +1,9 @@
-import type { AgentMessageRequests } from "../generated/contracts/agent-message/index.ts"
+import { isRecord } from "../isRecord.ts"
+import { isApprovalId, isApprovalScope, operationContracts, type ApprovalScope as CodevalancheDesktopNativeApprovalScope } from "../generated/contracts/agent-actions/index.ts"
 
-export type CodevalancheDesktopNativeApprovalDecision = "allow_once" | "allow_session" | "deny"
+const { approvalGrants, approvalDecisions, invalidInputErrors } = operationContracts["runs.approve"].policy.values
+
+export type CodevalancheDesktopNativeApprovalDecision = typeof approvalDecisions[number]
 
 export type CodevalancheDesktopNativeApprovalRequest = Readonly<{
   runId: string
@@ -17,20 +20,16 @@ export type CodevalancheDesktopNativeApprovalRequest = Readonly<{
   signal?: AbortSignal
 }>
 
-export type CodevalancheDesktopNativeApprovalScope =
-  | "fs.write"
-  | "remote.execute"
-  | "terminal.exec"
-  | "network"
-  | "plugin.execute"
-
-export type CodevalancheDesktopNativeApprovalGrant = AgentMessageRequests["runs.approve"]["grant"]
+export type { CodevalancheDesktopNativeApprovalScope }
+export type CodevalancheDesktopNativeApprovalGrant = typeof approvalGrants[number]
 
 export type CodevalancheDesktopNativeApprovalDecisionInput = Readonly<{
   approvalId: string
   scope: CodevalancheDesktopNativeApprovalScope
   grant: CodevalancheDesktopNativeApprovalGrant
   decision: CodevalancheDesktopNativeApprovalDecision
+  expectedRequestEventRef?: unknown
+  expectedRequestRevision?: unknown
 }>
 
 type PendingNativeApproval = CodevalancheDesktopNativeApprovalRequest & {
@@ -114,47 +113,24 @@ export function resolveCodevalancheDesktopNativeApproval(input: {
 
 export function parseCodevalancheDesktopNativeApprovalDecisionInput(
   value: unknown,
-): { ok: true } & CodevalancheDesktopNativeApprovalDecisionInput | { ok: false; error: "native_approval_input_invalid" } {
+): { ok: true } & CodevalancheDesktopNativeApprovalDecisionInput | ReturnType<typeof invalidApprovalInput> {
   if (!isRecord(value)) return invalidApprovalInput()
-  const approvalId = typeof value.approvalId === "string" ? value.approvalId : ""
-  const scope = value.scope
-  const grant = value.grant
-  if (
-    !approvalId
-    || approvalId.length > 512
-    || approvalId !== approvalId.trim()
-    // Refusing control characters in an approval id is the guard's purpose; the
-    // rule assumes a control character in a pattern is an accident.
-    // eslint-disable-next-line no-control-regex
-    || /[\u0000-\u001f\u007f]/u.test(approvalId)
-    || !isCodevalancheDesktopNativeApprovalScope(scope)
-    || (grant !== "auto" && grant !== "batch" && grant !== "deny")
-  ) {
-    return invalidApprovalInput()
-  }
+  const { approvalId, scope } = value
+  if (!isApprovalId(approvalId) || !isApprovalScope(scope)) return invalidApprovalInput()
+  // Both lists are emitted in the same order from the engine's grant enum.
+  const index = approvalGrants.findIndex(candidate => candidate === value.grant)
+  const grant = approvalGrants[index], decision = approvalDecisions[index]
+  if (grant === undefined || decision === undefined) return invalidApprovalInput()
   return {
-    ok: true,
-    approvalId,
-    scope,
-    grant,
-    decision: grant === "deny" ? "deny" : grant === "batch" ? "allow_session" : "allow_once",
+    ok: true, approvalId, scope, grant, decision,
+    // Preserve supplied legacy values, including null, for the occurrence check.
+    ...(Object.hasOwn(value, "expectedRequestEventRef") ? { expectedRequestEventRef: value.expectedRequestEventRef } : {}),
+    ...(Object.hasOwn(value, "expectedRequestRevision") ? { expectedRequestRevision: value.expectedRequestRevision } : {}),
   }
 }
 
-function isCodevalancheDesktopNativeApprovalScope(value: unknown): value is CodevalancheDesktopNativeApprovalScope {
-  return value === "fs.write"
-    || value === "remote.execute"
-    || value === "terminal.exec"
-    || value === "network"
-    || value === "plugin.execute"
-}
-
-function invalidApprovalInput(): { ok: false; error: "native_approval_input_invalid" } {
-  return { ok: false, error: "native_approval_input_invalid" }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
+function invalidApprovalInput(): { ok: false; error: typeof invalidInputErrors[0] } {
+  return { ok: false, error: invalidInputErrors[0] }
 }
 
 export function clearCodevalancheDesktopNativeApprovalsForTest(): void {

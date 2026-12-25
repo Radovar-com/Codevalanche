@@ -5,6 +5,7 @@
 //!
 //! GET with no `path` lists the documents agents already recorded in this
 //! workspace. The project is never scanned for files. The sources are:
+//! the files each finished agent turn left (`pages::files_left`),
 //! assistant turns' file changes, assistant activity entries' file changes,
 //! agent-loop runs' changed paths, and agent attachments on assistant
 //! messages. A record whose path is refused (credential or internal file,
@@ -316,6 +317,13 @@ pub fn records(ctx: &ProjectsContext, manifest: &Value, workspace_id: &str) -> R
             }
         }
     }
+    // What each finished turn left on disk: agent runs write none of the records above.
+    let chats: std::collections::BTreeSet<String> = messages.iter().filter_map(|m| text(&m["conversationId"])).map(str::to_owned).collect();
+    for (chat, path, left) in codevalanche_projects::pages::files_left(ctx, workspace_id, &chats.into_iter().collect::<Vec<_>>())? {
+        let agent = owners.get(text(&left["runId"]).unwrap_or("")).map(|(_, a)| a.clone()).unwrap_or_default();
+        let at = left["observedAtMs"].as_i64().map(codevalanche_missions::views::iso).unwrap_or_default();
+        push(&json!(path), chat, agent, &json!(at));
+    }
     Ok(out)
 }
 
@@ -451,7 +459,7 @@ impl Artifacts {
         ctx.owner_id = session.user_id.clone();
         let refused = |error| super::projects::response(codevalanche_projects::http::error_response(error));
         ctx.now = super::fn4::canonical_now().map_err(|_| {
-            refused(ProjectsError::new(500, "projects_clock", "The project clock is unavailable."))
+            refused(ProjectsError::new(500, "projects_clock", "projects_clock"))
         })?;
         ctx.authorization = Some(Arc::new(crate::native_composition::projects_owners::LocalDevWorkspaceAuthorization));
         let manifest = codevalanche_projects::registry::read_manifest(&ctx, workspace).map_err(refused)?;
@@ -527,13 +535,15 @@ impl Artifacts {
         }
         let Some(path) = query.get("path") else {
             let conversation = query.get("conversationId").map(String::as_str).unwrap_or("");
-            let pages = if query.get("includePages").is_some_and(|value| value == "1") {
+            // "only": the Pages screen asks every project at once and shows no loose files, so their scan is skipped.
+            let pages_only = query.get("includePages").is_some_and(|value| value == "only");
+            let pages = if pages_only || query.get("includePages").is_some_and(|value| value == "1") {
                 match codevalanche_projects::pages::list(&ctx, workspace) {
                     Ok(rows) => Some(rows),
                     Err(error) => return super::projects::response(codevalanche_projects::http::error_response(error)),
                 }
             } else { None };
-            return match list(&ctx, &manifest, workspace, conversation) {
+            return match if pages_only { Ok(Vec::new()) } else { list(&ctx, &manifest, workspace, conversation) } {
                 Ok(documents) => {
                     let mut result = json!({"ok": true, "workspaceId": workspace, "documents": documents, "canOpenExternally": can_open()});
                     if let Some(rows) = pages {
@@ -601,7 +611,7 @@ impl Artifacts {
             };
             let Some(themes)=body.get("themes") else {return refused(false)};
             codevalanche_projects::pages::browser_export(ctx,workspace,page_id,version,|source|page_export::standalone(source,themes))
-                .and_then(|file| if open_externally(&file){Ok(())} else {Err(ProjectsError::new(400,"artifact_open_failed","The browser could not open the page."))})
+                .and_then(|file| if open_externally(&file){Ok(())} else {Err(ProjectsError::new(400,"artifact_open_failed","artifact_open_failed"))})
         };
         match result {Ok(())=>answer(200,json!({"ok":true,"workspaceId":workspace,"pageId":page_id}),false),
             Err(e)=>super::projects::response(codevalanche_projects::http::error_response(e))}
@@ -670,8 +680,9 @@ impl Artifacts {
             if object.get("action").and_then(Value::as_str)==Some("keepAsPage") {
                 // "Keep as page" for a working-folder .html (path B), a click in Studio.
                 let (Some(path),Some(request))=(object.get("path").and_then(Value::as_str),object.get("requestId").and_then(Value::as_str)) else {return refused(false)};
-                if object.len()!=4 || object.get("expectedWorkspaceId").and_then(Value::as_str)!=Some(workspace) {return refused(false);}
-                return match codevalanche_projects::pages::keep_file_as_page(&ctx,workspace,path,request,
+                let copy=object.get("agentConversationId");
+                if copy.is_some_and(|v|!v.is_string()) || object.len()!=4+usize::from(copy.is_some()) || object.get("expectedWorkspaceId").and_then(Value::as_str)!=Some(workspace) {return refused(false);}
+                return match codevalanche_projects::pages::keep_file_as_page_from(&ctx,workspace,path,request,copy.and_then(Value::as_str),
                     |source| check_person_page(workspace, source)) {
                     Ok(receipt)=>answer(200,json!({"ok":true,"workspaceId":workspace,"pageId":receipt["page_id"],"version":receipt["version"]}),false),
                     Err(e)=>super::projects::response(codevalanche_projects::http::error_response(e)),

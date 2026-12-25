@@ -7,12 +7,17 @@
 #[path = "turn_capture.rs"] mod capture;
 #[path = "turn_liveness.rs"] mod liveness;
 #[path = "turn_retire.rs"] mod retire;
+#[path = "turn_folder.rs"] mod folder;
+#[path = "turn_prepare.rs"] mod prepare;
 #[path = "turn_history.rs"] mod history;
 #[path = "turn_selection.rs"] mod selection;
+#[path = "turn_versions.rs"] mod versions;
+pub use versions::FileVersion;
 pub use selection::UndoChoices;
 use history::{blob_refs, RetentionEntry};
 #[path = "turn_recovery.rs"] mod turn_recovery;
-pub use retire::{old_turns_reclaimable, retire_old_turns, TurnRetireReport};
+pub use retire::{old_turns_reclaimable, retire_old_turns, set_aside, set_unfinished_aside, TurnRetireReport};
+pub use prepare::{discard_unused_preparations, UndoPreparation};
 use liveness::process_alive;
 
 use crate::{
@@ -90,6 +95,10 @@ pub enum PathRestore {
 #[serde(rename_all = "camelCase")]
 struct Snapshot {
     record: TurnRecord,
+    /// The start of the process `owner_pid` names: a crash frees that number for a stranger.
+    /// Missing in older manifests.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    owner_start: Option<String>,
     before: Tree,
     after: Option<Tree>,
     #[serde(default)]
@@ -192,13 +201,13 @@ impl TurnStore {
                 "turn state must be outside workspace",
             ));
         }
-        let key = hash_bytes(root.to_string_lossy().as_bytes());
-        let state = base.join("agent-turns").join(key);
+        let limits = Self::limits();
+        let filesystem = crate::capability::WorkspaceFs::open(&root)?;
+        let place = base.join("agent-turns").join(retire::state_key(&root));
+        let state = folder::state_of(place, &filesystem.folder_identity()?, &limits)?;
         fs::create_dir_all(state.join("turns"))
             .map_err(|e| FsError::from_io(&e, Some(&state), "cannot create turn manifests"))?;
         let blobs = BlobStore::open(&state.join("blobs"))?;
-        let limits = Self::limits();
-        let filesystem = crate::capability::WorkspaceFs::open(&root)?;
         let store = Self {
             root,
             filesystem,
@@ -313,14 +322,8 @@ impl TurnStore {
     }
 
     fn collect_snapshots<T>(&self, project: impl Fn(Snapshot) -> T) -> FsResult<Vec<T>> {
-        let mut out = Vec::new();
-        for entry in fs::read_dir(self.state.join("turns")).map_err(io_error)? {
-            let path = entry.map_err(io_error)?.path();
-            if path.extension().and_then(|x| x.to_str()) == Some("json") {
-                out.push(project(self.read_snapshot(&path)?));
-            }
-        }
-        Ok(out)
+        let (out, damaged) = self.readable_snapshots(project)?;
+        damaged.map_or(Ok(out), Err)
     }
     pub fn list(&self) -> FsResult<Vec<TurnRecord>> {
         let _guard = self.guard(clock_ms())?;
@@ -359,6 +362,7 @@ impl TurnStore {
         self.begin_inner(id, now_ms, owner_pid, zone, false)
     }
     fn begin_inner(&self, id: &str, now_ms: i64, owner_pid: u32, scope: Vec<PathBuf>, watch_outside: bool) -> FsResult<TurnRecord> {
+        let _beginning = prepare::Beginning::of(&self.state);
         let _guard = self.guard(now_ms)?;
         let path = self.manifest(id)?;
         if path.exists() {
@@ -371,10 +375,23 @@ impl TurnStore {
                             "turn is owned by another process",
                         ));
                     }
+                    // The app came back under the number it had: this process owns the turn
+                    // now, and recovery must not take it for a stranger's.
+                    let start = crate::process_start::fingerprint(owner_pid);
+                    if start.is_some() && prior.owner_start != start {
+                        prior.owner_start = start;
+                        self.save(&prior)?;
+                    }
                     return Ok(prior.record);
                 }
                 TurnStatus::Complete => {
-                    self.require_no_pending()?;
+                    // Read again: the restore just ended may have undone this turn.
+                    if self.settle_restore()?.is_some() {
+                        prior = self.read(id)?;
+                        if prior.record.status != TurnStatus::Complete {
+                            return Err(state_error("cannot resume an undone or interrupted turn"));
+                        }
+                    }
                     if self.owners()?.iter().any(|s| {
                         s.id != id && scopes_overlap(&s.scope, &prior.record.scope)
                     }) {
@@ -385,6 +402,7 @@ impl TurnStore {
                     }
                     prior.record.status = TurnStatus::Active;
                     prior.record.owner_pid = owner_pid;
+                    prior.owner_start = crate::process_start::fingerprint(owner_pid);
                     prior.record.updated_at_ms = now_ms;
                     self.save(&prior)?;
                     self.event("begin:resumed-durable");
@@ -393,7 +411,7 @@ impl TurnStore {
                 _ => return Err(state_error("cannot resume an undone or interrupted turn")),
             }
         }
-        self.require_no_pending()?;
+        self.settle_restore()?;
         let history = self.snapshots()?;
         if history.iter().any(|s| s.record.status == TurnStatus::Active && scopes_overlap(&s.record.scope, &scope)) {
             return Err(FsError::new(
@@ -401,8 +419,22 @@ impl TurnStore {
                 "another turn is active in this work folder",
             ));
         }
-        self.sweep_index(now_ms, history)?;
-        let (before, volatile, outside_before) = self.begin_capture_in(&scope, watch_outside)?;
+        // Copies made ahead have no turn yet: the sweep would delete them now.
+        let prepared = history.is_empty() && self.take_prepared();
+        if !prepared {
+            self.sweep_index(now_ms, history)?;
+        }
+        let started = std::time::Instant::now();
+        let (before, volatile, outside_before) = match self.begin_capture_in(&scope, watch_outside) {
+            // Prepared copies that are damaged, or that fill the room the changed files need,
+            // cost the time they saved, never the turn. Out of time, there is no second try.
+            Err(error) if prepared && (error.code != FsErrorCode::LimitExceeded
+                || started.elapsed() < turn_tree::turn_begin_capture_limit() / 2) => {
+                self.sweep_index(now_ms, Vec::new())?;
+                self.begin_capture_in(&scope, watch_outside)?
+            }
+            captured => captured?,
+        };
         self.check_quota()?;
         let record = TurnRecord {
             id: id.into(),
@@ -417,6 +449,7 @@ impl TurnStore {
         };
         self.save(&Snapshot {
             record: record.clone(),
+            owner_start: crate::process_start::fingerprint(owner_pid),
             before,
             after: None,
             rekeyed_from: None,
@@ -438,6 +471,11 @@ impl TurnStore {
     }
     fn finish_checked(&self, id: &str, now_ms: i64, expected: Option<&TurnRecord>) -> FsResult<TurnRecord> {
         let _guard = self.guard(now_ms)?;
+        // The dead owner may have been putting this turn's files back: that ends
+        // first, and the turn it closed is not captured again.
+        if expected.is_some() && self.settle_restore()?.is_some_and(|restored| restored == id) {
+            return Ok(self.read(id)?.record);
+        }
         self.require_no_pending()?;
         let mut snapshot = self.read(id)?;
         if expected.is_some_and(|expected| expected != &snapshot.record) {
@@ -556,89 +594,6 @@ impl TurnStore {
         }
         Ok(true)
     }
-    /// n10-G2b.6, G2b.7: one path back to its content before turn `id`.
-    /// Only when the path is now exactly as that turn left it (else
-    /// `ChangedSince`, nothing touched), and only from a snapshot that holds
-    /// it (else `NoSnapshot`). The restore is itself a completed turn,
-    /// `restore_id`, so its undo brings the turn's content back.
-    pub fn restore_path(&self, id: &str, restore_id: &str, path: &Path, now_ms: i64) -> FsResult<PathRestore> {
-        let rel = SafeRelPath::parse(path)?.as_path().to_path_buf();
-        let _guard = self.guard(now_ms)?;
-        self.require_no_pending()?;
-        if !self.manifest(id)?.exists() {
-            return Ok(PathRestore::NoSnapshot);
-        }
-        if self.manifest(restore_id)?.exists() {
-            return Err(state_error("that restore turn already exists"));
-        }
-        let snapshot = self.read(id)?;
-        let Some(after) = snapshot.after.as_ref().filter(|_| matches!(snapshot.record.status, TurnStatus::Complete | TurnStatus::Undone)) else {
-            return Ok(PathRestore::NoSnapshot);
-        };
-        if is_internal_path(&rel) || !in_scope(&rel, &snapshot.record.scope) || is_volatile(&snapshot.volatile, &rel) {
-            return Ok(PathRestore::NoSnapshot);
-        }
-        if [snapshot.before.get(&rel), after.get(&rel)].iter().flatten().any(|node| node.kind == NodeKind::Directory) {
-            return Err(FsError::new(FsErrorCode::WrongKind, "restore one file at a time").with_path(&rel));
-        }
-        if self.owners()?.iter().any(|s| in_scope(&rel, &s.scope)) {
-            return Err(FsError::new(FsErrorCode::LockBusy, "a turn is still editing this file"));
-        }
-        let current = self.current_node(&rel)?;
-        if current.as_ref() != after.get(&rel) {
-            return Ok(PathRestore::ChangedSince);
-        }
-        // The file and the folders it needs that are gone now.
-        let mut source = Tree::new();
-        let mut target = Tree::new();
-        let mut paths = BTreeSet::new();
-        if let Some(node) = &current {
-            source.insert(rel.clone(), node.clone());
-        }
-        if let Some(node) = snapshot.before.get(&rel) {
-            target.insert(rel.clone(), node.clone());
-            for parent in rel.ancestors().skip(1).filter(|p| !p.as_os_str().is_empty()) {
-                match self.current_node(parent)? {
-                    Some(_) => break,
-                    None => {
-                        let folder = snapshot.before.get(parent).cloned().ok_or_else(|| corrupt("restore parent folder is not in the snapshot"))?;
-                        target.insert(parent.to_path_buf(), folder);
-                        paths.insert(parent.to_path_buf());
-                    }
-                }
-            }
-        }
-        paths.insert(rel.clone());
-        self.verify_tree_blobs(&target, &paths)?;
-        let record = TurnRecord {
-            id: restore_id.into(),
-            status: TurnStatus::Active,
-            created_at_ms: now_ms,
-            updated_at_ms: now_ms,
-            owner_pid: std::process::id(),
-            changes: diff(&source, &target, &Volatile::new()),
-            scope: vec![rel],
-            outside_changes: Vec::new(),
-            undone_selection: BTreeSet::new(),
-        };
-        self.save(&Snapshot {
-            record,
-            before: source.clone(),
-            after: Some(target.clone()),
-            rekeyed_from: None,
-            volatile: Volatile::new(),
-            shared: false,
-            outside_before: Stamps::new(),
-            outside_unwatched: false,
-        })?;
-        let intent = RestoreIntent {
-            existing_stages: BTreeSet::new(), selection: BTreeSet::new(), id: restore_id.into(),
-            source, target, paths, status: TurnStatus::Complete, at_ms: now_ms, volatile: Volatile::new(),
-        };
-        let intent = self.persist_restore(intent)?;
-        self.event("restore-path:intent-durable");
-        self.apply_intent(&intent).map(PathRestore::Restored)
-    }
     pub fn undo(&self, id: &str, now_ms: i64) -> FsResult<TurnRecord> {
         self.transition(id, TurnStatus::Complete, TurnStatus::Undone, now_ms, None)
     }
@@ -654,8 +609,12 @@ impl TurnStore {
         requested: Option<(&str, &[usize])>,
     ) -> FsResult<TurnRecord> {
         let _guard = self.guard(now_ms)?;
-        self.require_no_pending()?;
+        // Asked again after a crash, the same Undo is the one just finished.
+        let resumed = self.settle_restore()?.is_some_and(|resumed| resumed == id);
         let snapshot = self.read(id)?;
+        if resumed && requested.is_none() {
+            return Ok(snapshot.record);
+        }
         // n10-G2b: only a turn active where this one changed files waits.
         if self.owners()?.iter().any(|s| {
             s.id != snapshot.record.id && scopes_overlap(&s.scope, &snapshot.record.scope)

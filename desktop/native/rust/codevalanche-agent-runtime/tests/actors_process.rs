@@ -354,12 +354,9 @@ fn deepseek_runs_in_process_with_no_node() {
         completed,
         sink.0.lock().unwrap()
     );
-    assert!(sink
-        .0
-        .lock()
-        .unwrap()
-        .iter()
-        .any(|e| e.to_string().contains("fixture deepseek answer")));
+    // The end of a word may come on its own: it can be the start of a key.
+    let shown: String = sink.0.lock().unwrap().iter().filter_map(|e| e["value"]["text"].as_str()).collect();
+    assert_eq!(shown, "fixture deepseek answer");
     let private = sink.1.lock().unwrap();
     assert_eq!(private.len(), 1);
     assert!(
@@ -591,6 +588,42 @@ fn claude_full_requires_ack_before_first_prompt_or_live_upgrade() {
         assert!(events.iter().all(|event| event["kind"] != "native_hook"));
     }
 }
+/// On the local engine a helper agent stays in the turn, a deletion asked
+/// through it is still refused in Full, and Stop ends the turn with it.
+#[test]
+fn claude_on_the_local_engine_keeps_helpers_in_the_turn_and_the_delete_guard() {
+    for (probe, mode) in [("local-full", "bypassPermissions"), ("local-ask", "default"), ("local-refused", "default"), ("local-stop", "default")] {
+        let temp = support::temporary();
+        let (runner, _, release) = support::runner();
+        release.send(true).unwrap();
+        let sink = Arc::new(support::Sink::default());
+        let mut environment = support::environment();
+        environment.insert("FN3_FIXTURE_LOCAL_HELPERS".into(), probe.into());
+        let mut resources = support::resources_with_environment(temp.path(), runner, sink.clone(), environment);
+        resources.model = Arc::new(support::LocalModel(resources.model.clone()));
+        let actor = actors::claude::spawn(resources, actors::claude::ClaudeRun {
+            helper: support::helper(),
+            launch_options: json!({"model":"fixture-model","streamInput":true,"permissionMode":mode,"extraArgs":["claude"]}),
+            collector_options: json!({}),
+            initial_input: json!({"type":"user"}),
+            accepts_effort: true,
+            mcp: None,
+            parked: None,
+            plugin: None,
+        }, 4);
+        if probe == "local-stop" {
+            support::wait_until(|| sink.0.lock().unwrap().iter().any(|event| event.to_string().contains("helper at work")));
+            actor.handle.stop();
+        }
+        let done = actor.completion.recv_timeout(Duration::from_secs(10)).unwrap();
+        assert!(done.closure_confirmed, "{probe}: {done:?}");
+        if probe != "local-stop" {
+            assert!(done.failure.is_none(), "{probe}: {done:?}");
+            assert_eq!(sink.1.lock().unwrap()[0].answer, "helper checked", "{probe}");
+        }
+    }
+}
+
 #[test]
 fn codex_late_native_steer_ack_is_indeterminate_then_available_for_reconciliation() {
     let temp = support::temporary();
@@ -993,5 +1026,215 @@ fn acp_actor_a_turn_the_agent_cancelled_itself_is_not_a_completed_answer() {
     );
 }
 
+/// As `acp_connection`: the chunks go to the journal as they come.
+#[test]
+fn acp_actor_a_key_cut_between_two_chunks_is_not_written_down() {
+    let temp = support::temporary();
+    let (runner, _, release) = support::runner();
+    release.send(true).unwrap();
+    let sink = Arc::new(support::Sink::default());
+    let key = ["Qx7", "vB2", "nLk9"].concat();
+    let (start, end) = key.split_at(5);
+    let mut env = support::environment();
+    env.insert("FN3_ACP_CHUNKS".into(), json!(["Set API_KEY=", start, format!("{end} && npm start\nDone, task")]).to_string());
+    let resources = support::resources_with_environment(temp.path(), runner, sink.clone(), env);
+    let actor = actors::acp::spawn(
+        resources,
+        actors::acp::AcpRun {
+            helper: support::helper(),
+            args: vec!["acp".into()],
+            initialize: json!({"protocolVersion":1,"clientCapabilities":{}}),
+            session: json!({"cwd":temp.path(),"mcpServers":[]}),
+            prompt: json!({"prompt":[{"type":"text","text":"fixture"}]}),
+        },
+        4,
+    );
+    let done = actor.completion.recv_timeout(Duration::from_secs(15)).unwrap();
+    assert!(done.failure.is_none(), "{:?}", done);
+    let events = sink.0.lock().unwrap();
+    let written = format!("{events:?}");
+    assert!(!written.contains(start) && !written.contains(end), "{written}");
+    let shown: String = events.iter().filter_map(|event| event["params"]["update"]["content"]["text"].as_str()).collect();
+    assert_eq!(shown, "Set API_KEY=[REDACTED] && npm start\nDone, task");
+    assert_eq!(shown, sink.1.lock().unwrap()[0].answer);
+}
+
+/// V13: what the agent still said when the run had already failed is read when
+/// its process is ended; a key cut in it is masked as during the turn.
+#[test]
+fn acp_actor_a_key_cut_in_what_is_read_after_the_end_is_not_written_down() {
+    /// Refuses the first chunk, late enough for the others to be waiting.
+    struct Refuses(Arc<support::Sink>);
+    impl actors::ActorEventSink for Refuses {
+        fn result(&self, result: actors::ActorResult) -> codevalanche_agent_runtime::AgentResult<()> {
+            self.0.result(result)
+        }
+        fn commit(&self, event: Value) -> codevalanche_agent_runtime::AgentResult<()> {
+            if event["params"]["update"]["content"]["text"] == "First. " {
+                let begun = std::time::Instant::now();
+                while begun.elapsed() < Duration::from_millis(600) {
+                    std::thread::park_timeout(Duration::from_millis(50));
+                }
+                return Err(codevalanche_agent_runtime::AgentError::new(500, "fixture_refused", "refused"));
+            }
+            self.0.commit(event)
+        }
+    }
+    let temp = support::temporary();
+    let (runner, _, release) = support::runner();
+    release.send(true).unwrap();
+    let sink = Arc::new(support::Sink::default());
+    let key = format!("{}{}", "xai-", "aB3xQ9mK2pL7vR4t".repeat(4));
+    let (start, end) = key.split_at(30);
+    let mut env = support::environment();
+    env.insert("FN3_ACP_CHUNK_MS".into(), "100".into());
+    env.insert("FN3_ACP_CHUNKS".into(), json!(["First. ", format!("Use {start}"), format!("{end} and then go on.")]).to_string());
+    let mut resources = support::resources_with_environment(temp.path(), runner, sink.clone(), env);
+    resources.sink = Arc::new(Refuses(sink.clone()));
+    let actor = actors::acp::spawn(
+        resources,
+        actors::acp::AcpRun {
+            helper: support::helper(),
+            args: vec!["acp".into()],
+            initialize: json!({"protocolVersion":1,"clientCapabilities":{}}),
+            session: json!({"cwd":temp.path(),"mcpServers":[]}),
+            prompt: json!({"prompt":[{"type":"text","text":"fixture"}]}),
+        },
+        4,
+    );
+    let done = actor.completion.recv_timeout(Duration::from_secs(15)).unwrap();
+    assert_eq!(done.failure.as_deref(), Some("fixture_refused"), "{:?}", done);
+    let events = sink.0.lock().unwrap();
+    let written = format!("{events:?}");
+    assert!(!written.contains(&end[10..]) && !written.contains(&start[10..]), "{written}");
+    let shown: String = events.iter().filter_map(|event| event["params"]["update"]["content"]["text"].as_str()).collect();
+    assert!(shown.starts_with("Use ") && shown.ends_with(" and then go on."), "{shown}");
+}
+
+/// V13: the answer is shown while it is written. The first chunk is there long
+/// before the agent ends, for the agent whose chunks are held for keys too.
+#[test]
+fn the_first_words_are_shown_while_the_agent_still_writes() {
+    struct Timed(Arc<support::Sink>, std::sync::Mutex<Vec<(std::time::Instant, String)>>);
+    impl actors::ActorEventSink for Timed {
+        fn result(&self, result: actors::ActorResult) -> codevalanche_agent_runtime::AgentResult<()> {
+            self.0.result(result)
+        }
+        fn commit(&self, event: Value) -> codevalanche_agent_runtime::AgentResult<()> {
+            let text = event["params"]["update"]["content"]["text"].as_str().or(event["content"]["text"].as_str());
+            if let Some(text) = text.filter(|text| !text.is_empty()) {
+                self.1.lock().unwrap().push((std::time::Instant::now(), text.to_owned()));
+            }
+            self.0.commit(event)
+        }
+    }
+    let chunks: Vec<String> = (0..10).map(|n| format!("Word {n}, ")).collect();
+    for agent in ["acp", "claude"] {
+        let temp = support::temporary();
+        let (runner, _, release) = support::runner();
+        release.send(true).unwrap();
+        let sink = Arc::new(Timed(Arc::new(support::Sink::default()), Default::default()));
+        let mut env = support::environment();
+        env.insert("FN3_ACP_CHUNK_MS".into(), "100".into());
+        env.insert("FN3_ACP_CHUNKS".into(), json!(chunks).to_string());
+        let mut resources = support::resources_with_environment(temp.path(), runner, sink.0.clone(), env);
+        resources.sink = sink.clone();
+        let actor = if agent == "acp" {
+            actors::acp::spawn(resources, actors::acp::AcpRun {
+                helper: support::helper(),
+                args: vec!["acp".into()],
+                initialize: json!({"protocolVersion":1,"clientCapabilities":{}}),
+                session: json!({"cwd":temp.path(),"mcpServers":[]}),
+                prompt: json!({"prompt":[{"type":"text","text":"fixture"}]}),
+            }, 4)
+        } else {
+            actors::claude::spawn(resources, actors::claude::ClaudeRun {
+                helper: support::helper(),
+                launch_options: json!({"model":"fixture-model","streamInput":true,"extraArgs":["claude"]}),
+                collector_options: json!({}),
+                initial_input: json!({"type":"user","message":{"role":"user","content":"fixture"}}),
+                accepts_effort: true,
+                mcp: None,
+                parked: None,
+                plugin: None,
+            }, 4)
+        };
+        let done = actor.completion.recv_timeout(Duration::from_secs(15)).unwrap();
+        let end = std::time::Instant::now();
+        assert!(done.failure.is_none(), "{agent}: {done:?}");
+        let shown = sink.1.lock().unwrap();
+        assert_eq!(shown.iter().map(|(_, text)| text.as_str()).collect::<String>(), chunks.concat(), "{agent}");
+        let ahead = end - shown[0].0;
+        println!("{agent}: {} fragments; the first {:?} came {} ms before the end", shown.len(), shown[0].1, ahead.as_millis());
+        assert!(shown[0].1.starts_with("Word 0") && shown.len() > 3, "{agent}: {shown:?}");
+        assert!(ahead > Duration::from_millis(700), "{agent}: {ahead:?}");
+    }
+}
+
 #[path = "support/stop_trace.rs"]
 mod stop_trace;
+/// 1.1.90.3: when the owner-only folder for the run's `mcp.json` cannot be
+/// made, Claude Code still starts, without `--mcp-config`, and the run carries
+/// the code the conversation turns into a sentence in the person's language.
+#[test]
+fn claude_starts_without_mcp_config_and_says_so_when_the_private_settings_cannot_be_written() {
+    use codevalanche_agent_runtime::runtime::plugin_launch;
+    let temp = support::temporary();
+    // A file where the private folder must go: nothing can be written under it.
+    let blocked = temp.path().join("harness-private");
+    std::fs::write(&blocked, b"not a folder").unwrap();
+    let plan = json!({"pluginDirs":[],"strictMcp":true,
+        "mcpServers":{"Docs":{"type":"stdio","command":"fixture-server","args":[]}}});
+    let launch = plugin_launch::prepare_claude(&plan, Some(&blocked));
+    assert!(!launch.extra_args.iter().any(|arg| arg == "--mcp-config"), "{:?}", launch.extra_args);
+    assert!(launch.extra_args.iter().any(|arg| arg == "--strict-mcp-config"), "the other arguments stay");
+    assert_eq!(launch.run.notice, Some(plugin_launch::CONNECTORS_UNAVAILABLE));
+    assert_eq!(plugin_launch::CONNECTORS_UNAVAILABLE, "connectors_unavailable");
+
+    let args_file = temp.path().join("cli-args.txt");
+    let mut environment = support::environment();
+    environment.insert("FN3_FIXTURE_ARGS".into(), args_file.to_string_lossy().into_owned());
+    let (runner, _, release) = support::runner();
+    release.send(true).unwrap();
+    let sink = Arc::new(support::Sink::default());
+    let resources = support::resources_with_environment(temp.path(), runner, sink.clone(), environment);
+    let mut extra_args = vec!["claude".to_owned()];
+    extra_args.extend(launch.extra_args.iter().cloned());
+    let actor = actors::claude::spawn(
+        resources,
+        actors::claude::ClaudeRun {
+            helper: support::helper(),
+            launch_options: json!({"model":"fixture-model","streamInput":true,"extraArgs":extra_args}),
+            collector_options: json!({}),
+            initial_input: json!({"type":"user","message":{"role":"user","content":"fixture"}}),
+            accepts_effort: true,
+            mcp: None,
+            parked: None,
+            plugin: Some(launch.run),
+        },
+        4,
+    );
+    support::wait_until(|| sink.0.lock().unwrap().iter().any(|e| e["kind"] == "native_request"));
+    actor
+        .handle
+        .submit(ControlCommand::Respond {
+            id: json!("permission-fixture"),
+            result: json!({"behavior":"allow","updatedInput":{"command":"fixture"}}),
+            error: None,
+        })
+        .unwrap()
+        .recv_timeout(Duration::from_secs(3))
+        .unwrap();
+    let completed = actor.completion.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(completed.failure.is_none(), "{:?}", completed);
+    let started = std::fs::read_to_string(&args_file).unwrap();
+    // The launcher's own empty inline config stays; the run's `mcp.json` is not there.
+    let lines: Vec<&str> = started.lines().collect();
+    let configs: Vec<&str> = lines.windows(2).filter(|w| w[0] == "--mcp-config").map(|w| w[1]).collect();
+    assert_eq!(configs, [r#"{"mcpServers":{}}"#], "{started}");
+    assert!(!started.contains("mcp.json") && !started.contains("Docs"), "{started}");
+    let events = sink.0.lock().unwrap();
+    let notices: Vec<&Value> = events.iter().filter(|e| e["kind"] == "evidence" && e["entry"]["notice"].is_string()).collect();
+    assert_eq!(notices.len(), 1, "said once: {events:?}");
+    assert_eq!(notices[0]["entry"], json!({"kind":"summary","content":"connectors_unavailable","notice":"connectors_unavailable"}));
+}

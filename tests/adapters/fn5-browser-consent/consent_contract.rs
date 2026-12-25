@@ -362,6 +362,44 @@ fn pre_aborted_request_is_not_registered_and_new_store_reconciles_old_cursor() {
 }
 
 #[test]
+fn an_always_answer_the_full_site_list_cannot_hold_is_not_reported_as_remembered() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.json");
+    let rows: Vec<Value> = (0..200)
+        .map(|index| json!({"origin":format!("https://site-{index}.test"),"openWebsites":"allow","downloads":"inherit"}))
+        .collect();
+    let full = json!({"schemaVersion":"1.0.0","providers":[],"browser":{"openWebsites":"ask","siteOverrides":rows}});
+    fs::write(&path, serde_json::to_vec(&full).unwrap()).unwrap();
+    let profile = ProfileContext::new(path.clone());
+    let store = ConsentStore::new();
+    let ticket = store.request(input());
+
+    let refused = post(&store, &ticket.request.id, "allow_always", &profile);
+    assert_eq!(refused.status, 409);
+    assert_eq!(
+        body(refused),
+        json!({"ok":false,"error":"browser_consent_not_remembered"})
+    );
+    assert_eq!(store.list(None).len(), 1, "nothing was allowed yet");
+    assert_eq!(
+        body(post(&store, &ticket.request.id, "block_always", &profile)),
+        json!({"ok":true,"remembered":false})
+    );
+    assert_eq!(ticket.wait().decision, "block_always");
+    let disk: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    assert_eq!(disk["browser"], full["browser"]);
+
+    // A site that is already on the full list still takes a new answer.
+    let mut known = input();
+    known.origin = "https://site-7.test".into();
+    let ticket = store.request(known);
+    assert_eq!(
+        body(post(&store, &ticket.request.id, "block_always", &profile)),
+        json!({"ok":true,"remembered":true})
+    );
+}
+
+#[test]
 fn remembered_overrides_bound_200_and_apply_origin_and_kind_independently() {
     let mut raw = json!({"openWebsites":"ask","downloads":"block","siteOverrides":[]});
     for index in 0..200 {
@@ -510,4 +548,23 @@ fn fractional_timeout_uses_date_timeclip_and_overflow_timer_uses_node_clamp() {
     let ticket = store.request(request);
     assert_eq!(ticket.wait().answered_by, "timeout");
     assert!(started.elapsed() < Duration::from_secs(1));
+}
+
+/// 23 Dec 2026: the app tells the page of a question the moment it is asked and of its answer,
+/// so the page holds no connection open to wait for either.
+#[test]
+fn every_change_of_the_pending_list_is_told_once() {
+    let store = ConsentStore::new();
+    let told = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = told.clone();
+    store.on_change(move || {
+        count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    });
+    let seen = || told.load(std::sync::atomic::Ordering::SeqCst);
+    let ticket = store.request(RequestInput::new("open", "workspace", "https://example.com", "https://example.com/"));
+    assert_eq!(seen(), 1, "a question asked");
+    assert!(store.cancel(&ticket.request.id));
+    assert_eq!(seen(), 2, "a question gone");
+    assert!(!store.cancel(&ticket.request.id));
+    assert_eq!(seen(), 2, "nothing changed");
 }

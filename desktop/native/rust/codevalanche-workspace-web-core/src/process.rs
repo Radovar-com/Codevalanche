@@ -21,6 +21,9 @@ pub struct CommandSpec {
     pub env: BTreeMap<String, String>,
     pub input: Vec<u8>,
     pub timeout_ms: u64,
+    /// `timeout_ms` counts from the last thing the command said, not from its
+    /// start: for a transfer that reports its progress.
+    pub ends_on_silence: bool,
     pub max_output: usize,
 }
 impl CommandSpec {
@@ -32,6 +35,7 @@ impl CommandSpec {
             env: BTreeMap::new(),
             input: vec![],
             timeout_ms: 30_000,
+            ends_on_silence: false,
             max_output: 8 * 1024 * 1024,
         }
     }
@@ -189,6 +193,7 @@ fn capture(
     total: Arc<AtomicUsize>,
     overflow: Arc<AtomicBool>,
     limit: usize,
+    heard: Arc<Mutex<Instant>>,
 ) -> thread::JoinHandle<Vec<u8>> {
     thread::spawn(move || {
         let mut out = Vec::new();
@@ -197,6 +202,7 @@ fn capture(
             match pipe.read(&mut chunk) {
                 Ok(0) => break,
                 Ok(n) => {
+                    *heard.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
                     let prior = total.fetch_add(n, Ordering::AcqRel);
                     let allowed = limit.saturating_sub(prior).min(n);
                     out.extend_from_slice(&chunk[..allowed]);
@@ -317,6 +323,7 @@ impl ProcessService for NativeProcessService {
                 Stdio::piped()
             });
         let mut process = OwnedProcess::launch(&mut command)?;
+        let heard = Arc::new(Mutex::new(Instant::now()));
         let total = Arc::new(AtomicUsize::new(0));
         let overflow = Arc::new(AtomicBool::new(false));
         let stdout = capture(
@@ -328,6 +335,7 @@ impl ProcessService for NativeProcessService {
             total.clone(),
             overflow.clone(),
             spec.max_output,
+            heard.clone(),
         );
         let stderr = capture(
             process
@@ -338,6 +346,7 @@ impl ProcessService for NativeProcessService {
             total,
             overflow.clone(),
             spec.max_output,
+            heard.clone(),
         );
         let writer = process.child.stdin.take().map(|mut pipe| {
             let input = spec.input.clone();
@@ -362,7 +371,12 @@ impl ProcessService for NativeProcessService {
                 ));
                 break;
             }
-            if Instant::now() >= deadline {
+            let expired = if spec.ends_on_silence {
+                heard.lock().unwrap_or_else(|e| e.into_inner()).elapsed() >= Duration::from_millis(spec.timeout_ms)
+            } else {
+                Instant::now() >= deadline
+            };
+            if expired {
                 failure = Some(error(
                     "process_timed_out",
                     "The native command did not finish before its deadline.",
@@ -439,7 +453,7 @@ impl ProcessService for NativeProcessService {
                 }
             }
         }
-        let log = codevalanche_fs_journal::atomic::open_with_options(log_path, |options| {
+        let log = codevalanche_fs_atomic::atomic::open_with_options(log_path, |options| {
             options.create(true).write(true).read(true);
             #[cfg(unix)]
             {

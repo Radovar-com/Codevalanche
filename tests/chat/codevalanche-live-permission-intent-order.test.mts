@@ -49,6 +49,26 @@ test("B-PERM-04 controls: serial picks preserve order; no running run sends noth
   } finally { globalThis.fetch = originalFetch }
 })
 
+test("a Claude Code pick after the turn ended goes to the last run, which may still wait in the background, without a note", async () => {
+  const originalFetch = globalThis.fetch
+  const sent: string[] = [], reports: unknown[] = []
+  globalThis.fetch = (async (url, options) => {
+    sent.push(`${String(url).includes("perm-last-run")} ${JSON.parse(String(options?.body)).permission.value}`)
+    return Response.json({ ok: true, applied: "live" })
+  }) as typeof fetch
+  try {
+    let last: string | null = null
+    const pick = withAgentChatLiveNativePermission(() => {}, () => null, value => reports.push(value), () => last)
+    pick(permission("default")); await tick()
+    last = "perm-last-run"
+    pick({ contractId: "codex", value: ":read-only", native: {} } as never); await tick()
+    assert.deepEqual(sent, [])
+    pick(permission("default")); await tick(); await tick()
+    assert.deepEqual(sent, ["true default"])
+    assert.deepEqual(reports, [], "no turn runs, so nothing is said about one")
+  } finally { globalThis.fetch = originalFetch }
+})
+
 test("B-PERM-04 controls: unrelated runs do not block each other", async () => {
   const originalFetch = globalThis.fetch
   const requests: Array<{ url: string; answer: (response: Response) => void }> = []

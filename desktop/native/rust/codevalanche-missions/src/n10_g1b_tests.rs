@@ -251,3 +251,21 @@ fn n10_g1b_01b_coordinator_agents_get_their_own_copy_not_the_shared_folder() {
     let read = start(&w, "call_4", json!([{"title": "Read", "instructions": "Read it.", "isolation": "folder"}]));
     assert_eq!(read["ok"], true, "{read}");
 }
+
+/// 23 Dec 2026: a verifier works in the repository of the agent it checks.
+#[test]
+fn a_verifier_gets_its_copy_from_its_agents_repository() {
+    let project = tempfile::tempdir().unwrap();
+    repo(&project.path().join("a"));
+    let b = repo(&project.path().join("site"));
+    let w = world(project.path());
+    crate::engine_tests::n10_d2_tests::with_models(&w.host.fake);
+    let answer = start(&w, "call_1", json!([{"title": "Web", "instructions": "Do the site.", "isolation": "worktree", "repo": shown(&b), "model": "claude:claude-sonnet-5-5"}]));
+    assert_eq!(answer["ok"], true, "{answer}");
+    let web = w.agents().remove(0);
+    w.finish(&web);
+    let started = tools::call(&w.missions, WS, "call_2", "missions_start_verifier", &args(json!({"agent": web.agent_id, "model": "gpt-6-luna"})));
+    assert_eq!(started["ok"], true, "{started}");
+    let made = w.host.made.lock().unwrap().clone();
+    assert_eq!((made.len(), &made[1].0), (2, &b), "{made:?}");
+}

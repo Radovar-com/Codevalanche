@@ -90,7 +90,7 @@
     if (value.type === 'closed') return exact(['type', 'tabId']) && userBrowserId(value.tabId, 128)
     // Owner, 12 Oct 2026: the page named itself (its browsing-history entry).
     if (value.type === 'titleChanged') return exact(['type', 'tabId', 'url', 'title']) && userBrowserId(value.tabId, 128) && value.url !== 'about:blank' && userBrowserNavigationUrl(value.url) && typeof value.title === 'string' && value.title.length > 0 && value.title.length <= 512 && !value.title.includes('\0')
-    if (value.type === 'inspector') return exact(['type', 'tabId', 'payload']) && userBrowserId(value.tabId, 128) && !!value.payload && typeof value.payload === 'object' && !Array.isArray(value.payload)
+    if (value.type === 'inspector') return exact(['type', 'tabId', 'payload', 'pressed']) && typeof value.pressed === 'boolean' && userBrowserId(value.tabId, 128) && !!value.payload && typeof value.payload === 'object' && !Array.isArray(value.payload)
     return false
   }
 
@@ -293,6 +293,7 @@
       navigateTab: (tabId, url) => call('user_browser_navigate_tab', { tabId, url }),
       traverseHistory: (tabId, direction) => call('user_browser_traverse_history', { tabId, direction }),
       setTabBounds: (tabId, bounds) => call('user_browser_set_tab_bounds', { tabId, bounds }),
+      setTabCutouts: (tabId, cutouts) => call('user_browser_set_tab_cutouts', { tabId, cutouts }),
       setTabVisibility: (tabId, visible) => call('user_browser_set_tab_visibility', { tabId, visible }),
       closeTab: (tabId) => call('user_browser_close_tab', { tabId }),
       evalScript: (tabId, script) => call('user_browser_eval_script', { tabId, script }),

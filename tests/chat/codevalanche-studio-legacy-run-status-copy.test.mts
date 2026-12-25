@@ -371,7 +371,7 @@ test("a run the provider rate-limited says so in every locale, without a code", 
   assert.ok(rust.includes(JSON.stringify(english)), "the runtime writes the same English bytes the Studio recognises")
   const { localizeCodevalancheRunStatusBody } = await import("../../lib/localization/codevalancheRunStatusCopy.ts")
   assert.equal(formatCodevalancheAgentUserFacingError("codex_cli_rate_limited"), english)
-  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant"] as const
+  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"] as const
   const seen = new Set<string>()
   for (const locale of locales) {
     const sentence = createCodevalancheTranslator(locale as never).t("studio.runStatus.failureRateLimited")
@@ -397,7 +397,7 @@ test("a run another agent kept out of the folder says so in every locale, withou
   const rust = readFileSync(new URL("../../desktop/native/rust/codevalanche-agent-runtime/src/runtime/transcript.rs", import.meta.url), "utf8")
   assert.ok(rust.includes(JSON.stringify(english)), "the runtime writes the same English bytes the Studio recognises")
   assert.equal(formatCodevalancheAgentUserFacingError("lock_busy"), english)
-  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant"] as const
+  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"] as const
   const seen = new Set<string>()
   for (const locale of locales) {
     const sentence = createCodevalancheTranslator(locale as never).t("studio.runStatus.failureFolderBusy")
@@ -421,7 +421,7 @@ test("a run stopped on a record too large to keep says so in every locale, witho
   const rust = readFileSync(new URL("../../desktop/native/rust/codevalanche-agent-runtime/src/runtime/transcript.rs", import.meta.url), "utf8")
   assert.ok(rust.includes(JSON.stringify(english)), "the runtime writes the same English bytes the Studio recognises")
   assert.equal(formatCodevalancheAgentUserFacingError("durable_writer_event_too_large"), english)
-  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant"] as const
+  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"] as const
   const seen = new Set<string>()
   for (const locale of locales) {
     const sentence = createCodevalancheTranslator(locale as never).t("studio.runStatus.failureRecordTooLarge")
@@ -445,7 +445,7 @@ test("a Claude turn on a spent plan window says the limit is reached in every lo
   const english = CODEVALANCHE_AGENT_FAILURE_CLASS_SENTENCES["studio.runStatus.failureUsageLimit"]
   const rust = readFileSync(new URL("../../desktop/native/rust/codevalanche-agent-runtime/src/runtime/transcript.rs", import.meta.url), "utf8")
   assert.ok(rust.includes(JSON.stringify(english)), "the runtime writes the same English bytes the Studio recognises")
-  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant"] as const
+  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"] as const
   const seen = new Set<string>()
   for (const locale of locales) {
     const sentence = createCodevalancheTranslator(locale as never).t("studio.runStatus.failureUsageLimit")

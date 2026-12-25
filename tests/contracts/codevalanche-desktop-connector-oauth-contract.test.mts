@@ -39,6 +39,7 @@ import {
   type ConnectorTestAuthServer,
   type ConnectorTestAuthServerOptions,
 } from "../fixtures/codevalancheConnectorTestAuthServer.mts"
+import { stageCodevalancheTestSecretCustody } from "../_helpers/codevalancheTestSecretCustody.mts"
 
 // The connector service reaches the in-repo authorization server on 127.0.0.1
 // through the egress door's loopback identity lane, which exists only under
@@ -72,7 +73,7 @@ async function withProfile(
     sourceLabel: "127.0.0.1",
   }
   const deps: CodevalancheConnectorServiceDeps = {
-    env: { CODEVALANCHE_DESKTOP_USER_DATA_DIR: root },
+    env: { CODEVALANCHE_DESKTOP_USER_DATA_DIR: root, ...await stageCodevalancheTestSecretCustody(root) },
     definitions: [definition],
     log: (event) => logs.push(event),
   }

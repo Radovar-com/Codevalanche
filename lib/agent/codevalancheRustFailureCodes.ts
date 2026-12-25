@@ -35,6 +35,8 @@ export const CODEVALANCHE_RUST_FAILURE_CODE_ENTRIES: readonly Entry[] = [
   ...codes("studio.mission.closed.detail", ["missions_conversation_archived"]),
   // A Claude Code run whose connection stayed down past the limit (`actors/claude.rs`).
   ...codes("studio.runStatus.failureConnectionLost", ["claude_cli_connection_lost"]),
+  // Claude's own service was down or overloaded (`runtime/claude_failure.rs`).
+  ...codes("studio.runStatus.failureProviderUnavailable", ["claude_cli_provider_unavailable"]),
   // The store, opened by an older build after a newer one migrated it (`codevalanche-store/src/error.rs`).
   ...codes("studio.runStatus.failureDataFromNewerVersion", ["store.error.schema_too_new"]),
   ...codes("studio.runStatus.failureDataNotSaved", ["store.error.sqlite", "store.error.json", "store.error.invalid_input", "store.error.writer_panicked"]),
@@ -82,7 +84,7 @@ export const CODEVALANCHE_RUST_FAILURE_CODE_ENTRIES: readonly Entry[] = [
   ...codes("studio.runStatus.failureStoppedOrTimedOut", ["zcode_native_cancelled"]),
   ...codes("studio.runStatus.agentProcessNotConfirmedClosed", ["zcode_native_cleanup_unverified"]),
   ...codes("studio.runStatus.failureModelBinding", ["zcode_native_exact_binding_required", "zcode_native_model_unsupported", "zcode_native_parameter_unsupported"]),
-  ...codes("studio.runStatus.failureNativePermissionInvalid", ["zcode_native_permission_invalid"]),
+  ...codes("studio.runStatus.failureNativePermissionInvalid", ["zcode_native_permission_invalid", "missions_access_changed"]),
   ...codes("studio.runStatus.failureConnectionUnavailable", ["zcode_native_unavailable"]),
   // The hosted text routes (`text_models/zai.rs`, `grok.rs`, `gemini/`).
   ...codes("studio.runStatus.failureConnectionApiKeyRequired", ["zai_api_key_missing", "grok_api_key_missing", "gemini_key_missing"]),
@@ -95,6 +97,10 @@ export const CODEVALANCHE_RUST_FAILURE_CODE_ENTRIES: readonly Entry[] = [
     "gemini_request_failed", "gemini_endpoint_invalid",
   ]),
   ...codes("studio.runStatus.failureStreamState", ["agent_stream_state_invalid"]),
+  // A Claude Code answer and its telemetry the run journal did not take whole (`actors/claude.rs`).
+  ...codes("studio.runStatus.failureRunRecord", ["claude_result_commit_incomplete"]),
+  // A mission checker that must run read-only on Codex, started on another AI app (`runtime/native_plans.rs`).
+  ...codes("studio.runStatus.failureVerifierReadOnly", ["verifier_read_only_unavailable"]),
   ...codes("studio.runStatus.failureResponseInvalid", ["grok_response_invalid"]),
   // The shared chat-completions family (DeepSeek, Moonshot, Meta, Z.ai; `text_models/chat_family_contract.rs`, `zai.rs`).
   ...codes("studio.runStatus.failureKeyRejected", ["auth_rejected"]),

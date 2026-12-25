@@ -1,6 +1,7 @@
 //! Final delivery for Pi, Muse and OpenCode, after native cancellation and cleanup.
 //! Only the adapter can decide whether a native cancellation counts as Stop.
 use super::{outcome, ActorEventSink, ActorResult, NativeIdentity};
+use serde_json::{json, Value};
 
 /// Return the same failure code to the completion channel as to the run owner.
 /// Missing closure evidence invalidates an answer, but never replaces the
@@ -9,6 +10,7 @@ pub(super) fn report(
     sink: &dyn ActorEventSink,
     identity: Option<NativeIdentity>,
     turn: Result<Option<String>, String>,
+    usage: Option<Value>,
     closure_confirmed: bool,
     cleanup_error: &'static str,
 ) -> Option<String> {
@@ -22,10 +24,28 @@ pub(super) fn report(
         identity,
         answer,
         outcome: outcome(&status, stopped),
-        usage: None,
+        usage,
         context: None,
     });
     status.err()
+}
+
+/// Adds one model request to a turn's tokens. `read` answers input without
+/// the cached prompt, output with the reasoning, cache read, cache written
+/// and reasoning. A request that says nothing, or only zeros (a provider that
+/// does not count), adds nothing.
+pub(crate) fn add_usage(turn: &mut Option<Value>, request: &Value, read: impl Fn(&Value) -> [Option<u64>; 5]) {
+    let counts = read(request);
+    if counts.iter().flatten().all(|count| *count == 0) || counts[0].is_none() || counts[1].is_none() {
+        return;
+    }
+    let usage = turn.get_or_insert_with(|| json!({}));
+    let fields = ["inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens", "reasoningOutputTokens"];
+    for (field, count) in fields.into_iter().zip(counts) {
+        if let Some(count) = count {
+            usage[field] = json!(usage[field].as_u64().unwrap_or(0).saturating_add(count));
+        }
+    }
 }
 
 #[cfg(test)]
@@ -79,11 +99,13 @@ mod tests {
                 ] {
                     let sink = Capture::default();
                     let id = NativeIdentity::Acp { session_id: "fixture".into() };
-                    let failure = report(&sink, Some(id.clone()), turn, closed, cleanup);
+                    let failure = report(&sink, Some(id.clone()), turn, Some(json!({"inputTokens": 7})), closed, cleanup);
                     let results = sink.0.lock().unwrap();
                     assert_eq!(results.len(), 1);
                     assert!(results[0].identity == Some(id));
                     assert_eq!(results[0].answer, answer);
+                    // A turn that failed or was stopped used its tokens too.
+                    assert_eq!(results[0].usage, Some(json!({"inputTokens": 7})));
                     assert!(results[0].outcome == expected, "{timeout}, closed={closed}");
                     let code = match expected {
                         ActorOutcome::Failed(code) => Some(code),

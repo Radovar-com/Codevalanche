@@ -11,17 +11,17 @@ import type { CSSProperties, Dispatch, PointerEvent, ReactNode, RefObject, SetSt
 import { AgentChatContainer } from "./containers/AgentChatContainer"
 import { translateCodevalancheStudio as studioT, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import { Banner } from "@/components/ui/banner"
-import { CodevalancheStudioDisplayMessageText } from "./CodevalancheStudioFailureText" // #191
+import { CodevalancheStudioDisplayMessageText, isCodevalancheStudioDeletedProjectNotice } from "./CodevalancheStudioFailureText" // #191
 import { CODEVALANCHE_ARCHIVED_CONVERSATION_READ_ONLY_NOTICE_KEY } from "./codevalancheArchivedThreadsModel"
 import { selectCodevalancheProjectIntakeBrief } from "./codevalancheStudioProjectIntakeBrief"
 import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData"
-import { useCodevalancheStudioPanePickerRows } from "./CodevalancheStudioPaneConversationPicker"
+import { useCodevalancheStudioMainConversationPicker } from "./useCodevalancheStudioMainConversationPicker.ts"
 import { buildStudioChatConversationKey } from "./containers/studioConversationChatState"
 import { updateStudioConversationTransientState, type StudioConversationTransientState } from "./containers/studioConversationProjectionState"
 import { CodevalancheSessionRecoveryPanel } from "./CodevalancheSessionRecoveryPanel"
 import { CODEVALANCHE_STUDIO_BOARD_SLOT_ID } from "./CodevalancheStudioHomeBoards"
-import { useCodevalancheStudioNewBarEnabled } from "./CodevalancheStudioProjectTabBar"
+import { useCodevalancheStudioWorkspaceTree } from "./useCodevalancheStudioWorkspaceTreeKey"
 import { useCodevalancheStudioHomeBoards } from "./codevalancheStudioHomeBoardsStore.ts"
 const HIDDEN_WHILE_BOARD_COVERS: ReadonlySet<string> = new Set(["toggle-sidebar"])
 import { CodevalancheSessionSaveIndicator } from "./CodevalancheSessionSaveIndicator"
@@ -30,8 +30,11 @@ import { CodevalancheStudioConversationSidebar } from "./CodevalancheStudioConve
 import { CodevalancheStudioShellLayoutFrame } from "./CodevalancheStudioShellLayoutFrame"
 import { CodevalancheStudioProfileChat } from "./CodevalancheStudioLocalProfiles"
 import { CodevalancheStudioSidebarResizeHandle } from "./CodevalancheStudioSidebarResizeHandle"
-import { CodevalancheStudioShellChatHeader, CodevalancheStudioShellChatBanners } from "./CodevalancheStudioShellChatHeader"
+import { CodevalancheStudioDraftCoordinatorHeader, CodevalancheStudioShellChatHeader, CodevalancheStudioShellChatBanners } from "./CodevalancheStudioShellChatHeader"
 import { CodevalancheStudioSideChatPanel } from "./CodevalancheStudioSideChatPanel"
+import { CodevalancheStudioProjectPane } from "./CodevalancheStudioProjectPane"
+import { useCodevalancheStudioResultsPlace } from "./useCodevalancheStudioResultsPlace.ts"
+import { codevalancheStudioPresentKinds } from "./codevalancheStudioPresentKinds.ts"
 import { CodevalancheStudioProjectWorkerPanel } from "./CodevalancheStudioProjectWorkerPanel"
 import { useCodevalancheStudioProjectWorker } from "./useCodevalancheStudioProjectWorker"
 import { requestCodevalancheProjectWorkerOpen, type CodevalancheProjectWorkerOpenRequest } from "./codevalancheStudioProjectWorkerOpenRequest"
@@ -62,17 +65,15 @@ import { usePreviewController } from "./containers/PreviewContainer"
 import { useFileEditorController } from "./containers/FileEditorContainer"
 import { useCodevalancheStudioSideChat } from "./containers/useCodevalancheStudioSideChat"
 import { useCodevalancheStudioWorkspaceSnapshotRestore } from "./useCodevalancheStudioWorkspaceSnapshotRestore"
+import type { WorkspaceRecovery } from "./codevalancheStudioWorkspaceDurability"
+import { buildWorkspaceRecoveryControls } from "./CodevalancheStudioWorkspaceDurabilityBanner"
 import { openCodevalancheReleaseHistory } from "./codevalancheStudioExternalLinkOpen"
 import { useCodevalancheStudioAndroidPresence } from "./useCodevalancheStudioAndroidPresence"
-import type { CodevalancheStudioPaneKind } from "./codevalancheStudioPaneRegistry"
 import { openCodevalancheStudioNewProject } from "./codevalancheStudioNewProjectDoor"
 import { setCodevalancheStudioAgentCopyScope } from "./codevalancheStudioAgentCopyScope.ts"
 import { codevalancheStudioPaneLatestReview, useCodevalancheStudioAgentPaneCopyConversation } from "./codevalancheStudioAgentPaneScope.ts"
 import { CodevalancheStudioPanelBoundary } from "./CodevalancheStudioPanelBoundary"
 import { CodevalancheDesktopWhatsNewGate, CodevalancheStudioAutomationsDialog, CodevalancheStudioCommandPalette } from "./CodevalancheStudioShellLazyParts"
-
-const ANDROID_PRESENT: readonly CodevalancheStudioPaneKind[] = Object.freeze(["android"])
-const NO_KINDS_PRESENT: readonly CodevalancheStudioPaneKind[] = Object.freeze([])
 
 const CodevalancheStudioPaneContent = dynamic<CodevalancheStudioPaneContentProps>(
   () => import("./CodevalancheStudioPaneContent").then((module) => module.CodevalancheStudioPaneContent),
@@ -141,6 +142,7 @@ type Props = {
   fileEditorController: ReturnType<typeof useFileEditorController>
   sideChat: ReturnType<typeof useCodevalancheStudioSideChat>
   durabilitySnapshotRestore: ReturnType<typeof useCodevalancheStudioWorkspaceSnapshotRestore>
+  recovery: WorkspaceRecovery
   filesLoading: boolean
   filesUnavailable?: boolean
   onRetryFiles?: () => void
@@ -181,7 +183,7 @@ type Props = {
 export function CodevalancheStudioShellWorkspaceView(input: Props) {
   const tabContextRequest = useCodevalancheStudioTabContextMenu()
   // The board lives with the sidebar's data and folds away with it.
-  const newBarEnabled = useCodevalancheStudioNewBarEnabled()
+  const { newBarEnabled, workspaceTreeKey } = useCodevalancheStudioWorkspaceTree(`${input.selectedWorkspace.id}:${input.selectedWorkspace.rootDir}`)
   const { board: homeBoard } = useCodevalancheStudioHomeBoards()
   const boardCoversChat = newBarEnabled && !!homeBoard
   const {
@@ -196,7 +198,7 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
     panes, sideChatAttention, changedFileCount, composerHostRef,
     automationsReturnFocusRef, paletteReturnFocusRef, sessionRecovery,
     sessionAutosave, previewController, fileEditorController, sideChat,
-    durabilitySnapshotRestore, filesLoading, filesUnavailable, onRetryFiles, error, setError, voiceModelSelection,
+    durabilitySnapshotRestore, recovery, filesLoading, filesUnavailable, onRetryFiles, error, setError, voiceModelSelection,
     setVoiceModelSelection, isSettingsOpen, handleSettingsOpenChange, settingsReturnFocusRef, settingsSection,
     isActivityAutomationsOpen, setIsActivityAutomationsOpen, isCommandPaletteOpen,
     setIsCommandPaletteOpen, isPinnedSummaryActive, setIsPinnedSummaryActive, isEditingConversationTitle, setIsEditingConversationTitle,
@@ -263,16 +265,13 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
     const conversation = conversationSummaries.find(row => row.id === conversationId)
     openProjectWorker({ workspaceId: target.workspaceId, coordinatorConversationId: target.coordinatorConversationId, conversationId, title: conversation?.title ?? "" })
   }
-  // A project's conversation open in the Coordinator's place has the task pane's picker as its title, so the
-  // way back to the Coordinator is always on screen (SPEC-DECISIONS §4, decided 14 Nov 2026). A row opens here.
-  const mainPickerCoordinatorId = !coordinatorMode && !isDraftConversation && selectedConversation
-    ? coordinatorSummary?.coordinatorConversationId ?? null : null
-  const mainPicker = useCodevalancheStudioPanePickerRows({ workspaceId: selectedWorkspace.id, coordinatorId: mainPickerCoordinatorId,
-    conversations: conversationSummaries, enabled: !!mainPickerCoordinatorId })
+  const { projectCoordinatorId, mainPickerCoordinatorId, mainPicker } = useCodevalancheStudioMainConversationPicker({ workspaceId: selectedWorkspace.id,
+    coordinatorMode, coordinatorSummary, conversations: conversationSummaries, taskOpen: !isDraftConversation && !!selectedConversation })
   function chooseMainConversation(conversationId: string) {
     const conversation = conversationSummaries.find(row => row.id === conversationId)
     if (!conversation || !openMainConversation(conversation)) router.push(buildStudioConversationHref(selectedWorkspace.id, conversationId))
   }
+  const backToCoordinator = projectCoordinatorId ? () => chooseMainConversation(projectCoordinatorId) : null
   // The Simulator: its button only while relevant, and every agent action opens its pane.
   const android = useCodevalancheStudioAndroidPresence({ workspaceId: selectedWorkspace.id, conversationId: selectedConversationId,
     agentRunning: visibleConversationTransientStates[selectedConversationId] === "running",
@@ -331,12 +330,13 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
     const target = readCodevalancheStudioBrowserAgentTabFocus()
     if (target?.workspaceId === selectedWorkspace.id && target.conversationId === selectedConversationId) panes.open("browser")
   }, [selectedWorkspace.id, selectedConversationId, panes.open])
+  const results = useCodevalancheStudioResultsPlace(selectedWorkspace.id, panes, !!projectWorker.target)
+  const recoveryControls = buildWorkspaceRecoveryControls(selected, recovery, durabilitySnapshotRestore)
   // The new bar keeps the sidebar across projects and rebuilds only the column beside it; the old one rebuilds it all, as it always did.
   return (
-    <CodevalancheStudioArtifactsProvider key={newBarEnabled ? undefined : `${selectedWorkspace.id}:${selectedWorkspace.rootDir}`} workspaceId={selectedWorkspace.id} workspaceRoot={selectedWorkspace.rootDir}
-      settledTurn={settledTurn} paneOpen={panes.openKinds.includes("artifacts")}
-      conversationId={selectedConversationId} visible={panes.openKinds.includes("artifacts") && (!panes.layout.maximized || panes.layout.maximized === "artifacts")}
-      onOpen={() => panes.open("artifacts")} onShowInFiles={path => { void fileEditorController.onSelectPath(path); panes.open("files") }}>
+    <CodevalancheStudioArtifactsProvider key={workspaceTreeKey} workspaceId={selectedWorkspace.id} workspaceRoot={selectedWorkspace.rootDir}
+      settledTurn={settledTurn} paneOpen={results.open} conversationId={selectedConversationId} visible={results.visible} conversations={conversationSummaries}
+      onOpen={() => { if (!results.inPanel) panes.open("artifacts") }} onShowInFiles={path => { void fileEditorController.onSelectPath(path); panes.open("files") }}>
     <CodevalancheStudioDecisionsHeaderProvider>
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--codevalanche-studio-app-bg)]">
       <CodevalancheStudioPanelBoundary name="title-bar" resetKey={selectedWorkspace.id}>{desktopTitleBar}</CodevalancheStudioPanelBoundary>
@@ -420,6 +420,7 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
           workspaceId: selectedWorkspace.id, coordinatorConversationId: coordinatorSummary?.coordinatorConversationId ?? "",
           conversationId, title: conversationSummaries.find(row => row.id === conversationId)?.title ?? studioT("studio.core.tasks"), requestEventRef,
         })}
+        conversations={conversationSummaries} onOpenProjectPanel={projectWorker.openPanel}
         onComposerModelChange={setCoordinatorDisplayModel}
         discovery={selected?.conversationReport?.projectsAttentionDiscovery}
         coordinatorMode={coordinatorMode} workspaceName={selectedWorkspace.name} coordinatorSummary={coordinatorSummary}
@@ -436,7 +437,7 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
           <CodevalancheStudioPanelBoundary name="pane-bar"><CodevalancheStudioPaneBar
             selectedWorkspaceId={selectedWorkspace.id}
             onOpenBrowserAgent={openBrowserAgent}
-            presentKinds={android.present ? ANDROID_PRESENT : NO_KINDS_PRESENT}
+            presentKinds={codevalancheStudioPresentKinds({ android: android.present, project: coordinatorMode })}
             unofferedKinds={panes.unofferedKinds}
             androidAgentUsing={android.agentUsing}
             openKinds={panes.openKinds}
@@ -500,13 +501,12 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
           sidePanelExpanded={panes.layout.maximized !== null}
           onRevealChatComposer={panes.restore}
           chatHeader={<CodevalancheStudioPanelBoundary name="chat-header" resetKey={effectiveSelectedConversationId}><CodevalancheStudioCoordinatorChatHeader banners={<CodevalancheStudioShellChatBanners error={error}
-              workspaceDurability={selected?.workspaceDurability || null} latestWorkspaceSnapshotId={selected?.latestWorkspaceSnapshotId || null}
-              isRestoringSnapshot={durabilitySnapshotRestore.isRestoring}
-              onRestoreLatestSnapshot={(snapshotId) => void durabilitySnapshotRestore.restoreLatestSnapshot(snapshotId)} />} fallback={isDraftConversation ? (
+              {...recoveryControls} />} fallback={isDraftConversation ? (
             <>
+              {backToCoordinator ? <CodevalancheStudioDraftCoordinatorHeader title={selectedConversationTitle} onOpen={backToCoordinator} /> : null}
               {/* Keep start provenance in internal diagnostics only (owner, 2026-08-26). */}
               {error ? (
-                <Banner tone="danger" className="mx-auto mt-3 w-full max-w-3xl">
+                <Banner tone={isCodevalancheStudioDeletedProjectNotice(error) ? "neutral" : "danger"} className="mx-auto mt-3 w-full max-w-3xl">
                   <CodevalancheStudioDisplayMessageText message={error} />
                 </Banner>
               ) : null}
@@ -519,15 +519,14 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
               selectedConversationTitle={selectedConversationTitle}
               conversationSummaries={conversationSummaries}
               conversationPicker={mainPickerCoordinatorId ? { ...mainPicker, onChoose: chooseMainConversation } : null}
+              onBackToCoordinator={backToCoordinator}
               projectContext={projectContext}
               conversationTitleInputRef={conversationTitleInputRef}
               conversationTitleDraft={conversationTitleDraft}
               isEditingConversationTitle={isEditingConversationTitle}
               isSavingConversationTitle={isSavingConversationTitle}
               error={error}
-              workspaceDurability={selected?.workspaceDurability || null}
-              latestWorkspaceSnapshotId={selected?.latestWorkspaceSnapshotId || null}
-              isRestoringSnapshot={durabilitySnapshotRestore.isRestoring}
+              {...recoveryControls}
               isPinnedSummaryActive={isPinnedSummaryActive}
               conversationId={selectedConversationId}
               report={selected?.conversationReport || null}
@@ -544,7 +543,6 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
                 setError(null)
                 setIsEditingConversationTitle(true)
               }}
-              onRestoreLatestSnapshot={(snapshotId) => void durabilitySnapshotRestore.restoreLatestSnapshot(snapshotId)}
               onTogglePinnedSummary={() => setIsPinnedSummaryActive((current) => !current)}
               onOpenChanges={() => openFilesSurface("changes")}
               onOpenEditorView={() => openFilesSurface("files")}
@@ -582,14 +580,15 @@ export function CodevalancheStudioShellWorkspaceView(input: Props) {
                 ...(projectWorker.target && visibleConversationTransientStates[projectWorker.target.conversationId] === "running" ? ["worker" as const] : []),
               ]}
               renderPane={(kind, chrome) => (
-                kind === "worker" ? projectWorker.target ? <CodevalancheStudioProjectWorkerPanel
+                kind === "worker" ? !projectWorker.target ? <CodevalancheStudioProjectPane controls={chrome.controls} gone={projectWorker.gone} onNoticed={projectWorker.back}
+                  onShowCoordinator={() => { if (panes.narrow) void panes.close("worker") }} renderProps={{ onSubmitPreviewEvidencePrompt, onAddTerminalSelectionToChat, currentModelSelection, pageCommentsToComposer }} /> : <CodevalancheStudioProjectWorkerPanel
                   {...sharedChatProps}
                   target={projectWorker.target} controls={chrome.controls} visible={!chrome.hidden && !chatCovered}
                   readOnlyReason={isOpeningWorkspace || isOpeningConversation ? studioT("studio.core.loadingChatHistory") : null}
                   latestWorkspaceSnapshotId={selected?.latestWorkspaceSnapshotId ?? null}
-                  latestReview={paneLatestReview} onOpenCodeReview={openCodeReview}
+                  latestReview={paneLatestReview} onOpenCodeReview={openCodeReview} onBack={projectWorker.back}
                   conversations={conversationSummaries} onChooseConversation={chooseProjectWorkerConversation} coordinatorShownBeside={coordinatorMode}
-                /> : null :
+                /> :
                 <CodevalancheStudioPaneContent
                   kind={kind}
                   name={chrome.name}

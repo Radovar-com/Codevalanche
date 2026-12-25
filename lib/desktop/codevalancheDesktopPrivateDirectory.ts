@@ -18,16 +18,18 @@ const ACL_SCRIPT = [
   "  if (!$item.Exists -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { exit 1 }",
   "  $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User",
   "  $inherit = [Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [Security.AccessControl.InheritanceFlags]::ObjectInherit",
-  // Read without the audit section and persist only modified sections through
-  // .NET: Set-Acl requests SACL privileges on a protected directory.
-  "  $acl = [IO.Directory]::GetAccessControl($dir)",
+  // A fresh descriptor, never the one read back: .NET refuses to edit a DACL
+  // that is not in canonical order, and such a DACL is inherited from any
+  // parent whose rules some other tool wrote out of order. Only the sections
+  // set here are persisted, so no SACL privilege is requested.
+  "  $acl = [Security.AccessControl.DirectorySecurity]::new()",
   // Re-writing an owner that is already us needs WRITE_OWNER, which a
   // folder created under a broad parent (C:\x, Modify-only) does not grant.
-  "  if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value) { $acl.SetOwner($sid) }",
+  "  $owner = [IO.Directory]::GetAccessControl($dir, [Security.AccessControl.AccessControlSections]::Owner).GetOwner([Security.Principal.SecurityIdentifier])",
+  "  if ($owner.Value -ne $sid.Value) { $acl.SetOwner($sid) }",
   "  $acl.SetAccessRuleProtection($true, $false)",
-  "  foreach ($old in @($acl.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]))) { $acl.RemoveAccessRuleSpecific($old) }",
   "  $rule = [Security.AccessControl.FileSystemAccessRule]::new($sid, [Security.AccessControl.FileSystemRights]::FullControl, $inherit, [Security.AccessControl.PropagationFlags]::None, [Security.AccessControl.AccessControlType]::Allow)",
-  "  $acl.SetAccessRule($rule)",
+  "  $acl.AddAccessRule($rule)",
   "  [IO.Directory]::SetAccessControl($dir, $acl)",
   "  $check = [IO.Directory]::GetAccessControl($dir)",
   "  $rules = @($check.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]))",

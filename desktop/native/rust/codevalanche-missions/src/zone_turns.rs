@@ -28,14 +28,16 @@ use serde_json::{json, Value};
 use crate::engine::{hex, FileRestore, Missions};
 use crate::error::{MissionsError, MissionsResult};
 use crate::model::{Agent, Project, COORDINATOR};
-use crate::turns::TurnRecord;
+use crate::turns::{patch_facts_in, TurnRecord};
 use crate::zones::{contains, zone_of};
 
 /// The fact a turn carries until its files were looked at.
 pub(crate) const FILES_PENDING: &str = "files_pending";
-/// The fact of a turn whose `agents-log.md` line waits for its files: the
-/// agent's title (round 4, "files: none" on turn 2).
+/// The fact of a turn whose `agents-log.md` line is not in the file yet (it
+/// waits for its files, or could not be written): the agent's title.
 pub(crate) const LOG_PENDING: &str = "log_pending";
+/// One line at a time: the end of a turn and a poll never both write it.
+static LOG_LINES: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// How long after its end a turn waits for the journal to close it.
 pub const FILES_WAIT_MS: i64 = 10 * 60 * 1000;
 /// Files kept in one fact and named in one notice.
@@ -98,30 +100,46 @@ impl Missions {
 
     /// One poll: every ended turn still waiting for its files.
     pub(crate) fn settle_turn_files(&self, project: &Project) -> MissionsResult<()> {
+        let mut failure = crate::engine::FirstFailure::default();
+        let mut log_writable = true;
         for row in self.store.pending_turn_files(&project.workspace_id)? {
-            self.settle_one(project, &row)?;
-            self.log_when_settled(project, &row)?;
+            if row.facts.get(FILES_PENDING).is_some() && failure.keep(self.settle_one(project, &row)).is_none() {
+                continue;
+            }
+            // A log that cannot be written now refuses the next lines too: all wait, in order.
+            if log_writable {
+                log_writable = self.log_when_settled(project, &row).is_ok();
+            }
         }
-        Ok(())
+        failure.said()
     }
 
-    /// The `agents-log.md` line a turn kept back until its files were looked
-    /// at: written once, with the files the journal saw it change.
+    /// The `agents-log.md` line a turn still owes, once its files were looked
+    /// at, with the files the journal saw it change.
     fn log_when_settled(&self, project: &Project, row: &TurnRecord) -> MissionsResult<()> {
-        let Some(title) = row.facts[LOG_PENDING].as_str().map(str::to_owned) else { return Ok(()) };
+        if row.facts.get(LOG_PENDING).is_none() {
+            return Ok(());
+        }
         let Some(now) = self.store.turn_of_run(&row.run_id)? else { return Ok(()) };
         if now.facts.get(FILES_PENDING).is_some() {
             return Ok(());
         }
-        self.store.patch_turn_facts(&row.run_id, |facts| remove(facts, LOG_PENDING))?;
         let files = match (self.ports.turn_files(project, &row.run_id), self.store.agent(&row.agent_id)?) {
             (Some(turn), Some(agent)) if turn.finished => {
                 self.own_turn_paths(project, &agent, &row.run_id, turn.inside.into_iter().chain(turn.outside).collect())?
             }
             _ => vec![],
         };
-        self.write_log_line(project, &now, &title, &files);
-        Ok(())
+        self.write_owed_log_line(project, &row.run_id, &files, true)
+    }
+
+    /// Writes the line `run_id`'s turn owes, and only then that it is written.
+    pub(crate) fn write_owed_log_line(&self, project: &Project, run_id: &str, files: &[String], again: bool) -> MissionsResult<()> {
+        let _one = LOG_LINES.lock().unwrap_or_else(|p| p.into_inner());
+        let Some(row) = self.store.turn_of_run(run_id)? else { return Ok(()) };
+        let Some(title) = row.facts[LOG_PENDING].as_str() else { return Ok(()) };
+        self.write_log_line(project, &row, title, files, again)?;
+        self.store.patch_turn_facts(run_id, |facts| remove(facts, LOG_PENDING))
     }
 
     fn settle_one(&self, project: &Project, row: &TurnRecord) -> MissionsResult<()> {
@@ -140,9 +158,9 @@ impl Missions {
         }
         // G2a.2 / proba 11: what changed in the turn that no agent wrote.
         let by_others = self.changed_by_others(project, &agent, row, &files)?;
+        // Facts, notes and passes are written together, with the mark that ends this look.
+        let mut notes = vec![];
         if !by_others.is_empty() {
-            let kept = by_others.clone();
-            self.store.patch_turn_facts(&row.run_id, move |facts| facts[BY_OTHERS] = json!(kept))?;
             let note = format!(
                 "During \"{}\"'s turn {}, files it did not write itself changed in its folder: {}. The owner or another program may have changed them, \
 or a command the agent ran did. Nothing was stopped or undone; read them before you rely on that turn.",
@@ -151,10 +169,22 @@ or a command the agent ran did. Nothing was stopped or undone; read them before 
                 files_line(&by_others)
             );
             // G2a.2: a `decide` event, "file changed by someone else".
-            self.store.push_event(&project.workspace_id, &format!("{KIND_PREFIX}{}", agent.agent_id), &note, crate::model::EventKind::FileConflict)?;
+            notes.push((note, Some(crate::model::EventKind::FileConflict)));
         }
+        let (run, kind) = (row.run_id.clone(), format!("{KIND_PREFIX}{}", agent.agent_id));
+        let others_files = by_others.clone();
+        let looked_at = move |facts: &mut Value| {
+            remove(facts, FILES_PENDING);
+            if !others_files.is_empty() {
+                facts[BY_OTHERS] = json!(others_files);
+            }
+        };
+        let ws = project.workspace_id.clone();
         if !files.scoped {
-            self.store.patch_turn_facts(&row.run_id, |facts| remove(facts, FILES_PENDING))?;
+            self.store.transaction(move |c, at| {
+                patch_facts_in(c, &run, looked_at)?;
+                push_notes(c, &ws, &kind, &notes, at)
+            })?;
             if !by_others.is_empty() {
                 self.ports.changed(project);
             }
@@ -210,13 +240,6 @@ or a command the agent ran did. Nothing was stopped or undone; read them before 
         }
         let outside = out_of_zone.clone();
         let conflicted: BTreeSet<String> = conflicts.iter().flat_map(|(_, _, files)| files.iter().cloned()).collect();
-        self.store.patch_turn_facts(&row.run_id, move |facts| {
-            remove(facts, FILES_PENDING);
-            if !outside.is_empty() {
-                facts["out_of_zone"] = json!(outside);
-            }
-            add(facts, "write_conflict", &conflicted);
-        })?;
         if !out_of_zone.is_empty() {
             let note = format!(
                 "\"{}\" changed files outside its zone ({}): {}. Nothing was stopped or undone. Decide whether that is right; \
@@ -225,14 +248,13 @@ if another agent should own them, tell them both.",
                 zone.join(", "),
                 files_line(&out_of_zone)
             );
-            self.store.push_inbox(&project.workspace_id, COORDINATOR, &format!("{KIND_PREFIX}{}", agent.agent_id), &note)?;
+            notes.push((note, None));
         }
+        let mut theirs: Vec<(String, BTreeSet<String>)> = vec![];
+        let mut no_pass: Vec<(String, u64)> = vec![];
         for (other, turn, both) in conflicts {
-            let theirs: BTreeSet<String> = both.iter().cloned().collect();
-            self.store.patch_turn_facts(&turn.run_id, move |facts| add(facts, "write_conflict", &theirs))?;
-            for (id, turn_no) in [(&agent.agent_id, row.turn_no), (&other.agent_id, turn.turn_no)] {
-                self.store.stale_turn_passes(&project.workspace_id, id, turn_no, now)?;
-            }
+            theirs.push((turn.run_id.clone(), both.iter().cloned().collect()));
+            no_pass.extend([(agent.agent_id.clone(), row.turn_no), (other.agent_id.clone(), turn.turn_no)]);
             let note = format!(
                 "\"{}\" (turn {}) and \"{}\" (turn {}) both changed {} while they worked at the same time, and neither one's \
 zone holds it alone. Nothing was stopped. Neither turn can be marked passed: read the file, then send the agent who \
@@ -243,8 +265,24 @@ should own it another turn to check it.",
                 turn.turn_no,
                 files_line(&both)
             );
-            self.store.push_inbox(&project.workspace_id, COORDINATOR, &format!("{KIND_PREFIX}{}", agent.agent_id), &note)?;
+            notes.push((note, None));
         }
+        self.store.transaction(move |c, at| {
+            patch_facts_in(c, &run, |facts| {
+                looked_at(facts);
+                if !outside.is_empty() {
+                    facts["out_of_zone"] = json!(outside);
+                }
+                add(facts, "write_conflict", &conflicted);
+            })?;
+            for (run, files) in &theirs {
+                patch_facts_in(c, run, |facts| add(facts, "write_conflict", files))?;
+            }
+            for (id, turn_no) in &no_pass {
+                stale_turn_passes_in(c, &ws, id, *turn_no, now)?;
+            }
+            push_notes(c, &ws, &kind, &notes, at)
+        })?;
         self.ports.changed(project);
         Ok(())
     }
@@ -317,6 +355,23 @@ should own it another turn to check it.",
             )),
         }
     }
+}
+
+/// n10-G2b.7: a pass given to turn `turn_no` no longer stands (a write conflict was found after it).
+fn stale_turn_passes_in(c: &rusqlite::Connection, workspace_id: &str, agent_id: &str, turn_no: u64, now: i64) -> rusqlite::Result<()> {
+    c.execute(
+        "UPDATE missions_checks SET stale_at_ms = ?4 WHERE workspace_id = ?1 AND agent_id = ?2 AND turn_no = ?3 \
+         AND outcome IN ('passed', 'passed_legacy') AND stale_at_ms IS NULL",
+        rusqlite::params![workspace_id, agent_id, turn_no as i64, now],
+    )?;
+    Ok(())
+}
+
+fn push_notes(c: &rusqlite::Connection, ws: &str, kind: &str, notes: &[(String, Option<crate::model::EventKind>)], at: i64) -> MissionsResult<()> {
+    for (note, event) in notes {
+        crate::store::insert_event_row(c, ws, COORDINATOR, kind, note, *event, at)?;
+    }
+    Ok(())
 }
 
 fn remove(facts: &mut Value, key: &str) {

@@ -9,6 +9,7 @@ import {
   type AndroidImage,
 } from "@/lib/android/codevalancheAndroidContracts.ts"
 import type { AndroidInstallPlan } from "@/lib/android/codevalancheAndroidInstall.ts"
+import { codevalancheRunStreamSeats } from "@/lib/client-runtime/codevalancheRunStreamSeats.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest.ts"
 import { beginCodevalancheAndroidStatusStream } from "./codevalancheStudioAndroidPresence.ts"
 import { buildCodevalancheAndroidDeviceUrl } from "./useCodevalancheStudioAndroidPresence.ts"
@@ -29,11 +30,15 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
   const [status, setStatus] = useState<Status>({ phase: "idle" }),
     [frame, setFrame] = useState<AndroidFrame | null>(null),
     [plan, setPlan] = useState<AndroidInstallPlan | null>(null),
-    [error, setError] = useState<AndroidErrorCode | null>(null),
+    [failure, setFailure] = useState<{ code: AndroidErrorCode; fromRead: boolean } | null>(null),
     [pending, setPending] = useState(0)
   const generation = useRef(0),
     mutation = useRef(0),
     requests = useRef(new Set<AbortController>())
+  const setError = useCallback((code: AndroidErrorCode | null) => setFailure(code ? { code, fromRead: false } : null), [])
+  // A status read that failed says so until one succeeds; what an action answered stays until the next action.
+  const setReadError = useCallback((code: AndroidErrorCode | null) => setFailure((current) =>
+    current && !current.fromRead ? current : code ? { code, fromRead: true } : null), [])
   const previousPhase = useRef<Status["phase"]>("idle")
   const request = useCallback(
     async (body?: Record<string, unknown>): Promise<Answer | null> => {
@@ -56,9 +61,10 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
         const answer = (await response.json()) as Answer
         if (epoch !== generation.current || actionEpoch !== mutation.current) return null
         if (!answer.ok) {
-          setError(ANDROID_ERROR_CODES.includes(answer.code!) ? answer.code! : "unavailable")
+          (body ? setError : setReadError)(ANDROID_ERROR_CODES.includes(answer.code!) ? answer.code! : "unavailable")
           return null
         }
+        if (!body) setReadError(null)
         if (answer.status) {
           if (previousPhase.current === "installing" && answer.status.phase !== "installing" && answer.status.sdkRoot)
             setPlan(null)
@@ -69,14 +75,14 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
         return answer
       } catch {
         if (!controller.signal.aborted && epoch === generation.current && actionEpoch === mutation.current)
-          setError("transport")
+          (body ? setError : setReadError)("transport")
         return null
       } finally {
         requests.current.delete(controller)
         if (body && epoch === generation.current) setPending((count) => Math.max(0, count - 1))
       }
     },
-    [url],
+    [url, setError, setReadError],
   )
   useEffect(() => {
     generation.current++
@@ -94,7 +100,7 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
       held.forEach((controller) => controller.abort())
       held.clear()
     }
-  }, [request])
+  }, [request, setError])
   useEffect(() => {
     // Running: the stream carries the status. Otherwise read again, faster while
     // something moves, so a device an agent starts (`android_device`) appears.
@@ -116,6 +122,7 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
     if (status.phase !== "running") return
     const epoch = generation.current
     const presence = beginCodevalancheAndroidStatusStream(url)
+    const releaseSeat = codevalancheRunStreamSeats.holdFixed()
     // Ș3: the browser re-opens a dropped stream by itself, except when the
     // engine closes it outright; then the stream re-opens after 1 s, 2 s, 4 s …
     // at most 30 s, and a frame that arrives resets the wait.
@@ -173,9 +180,10 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
       if (reopen !== null) clearTimeout(reopen)
       source?.close()
       presence.close()
+      releaseSeat()
       setFrame(null)
     }
-  }, [status.phase, url])
+  }, [status.phase, url, setError])
   const start = async (imageId?: string) => {
     setStatus((previous) => ({ ...previous, phase: "starting" }))
     return request({ action: "start", accepted: true, ...(imageId ? { imageId } : {}) })
@@ -192,7 +200,7 @@ export function useCodevalancheAndroidDevice(workspaceId: string, conversationId
     status,
     frame,
     plan,
-    error: error ?? status.error ?? null,
+    error: failure?.code ?? status.error ?? null,
     pending: pending > 0,
     request,
     start,

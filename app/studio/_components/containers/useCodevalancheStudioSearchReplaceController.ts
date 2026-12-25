@@ -106,9 +106,11 @@ export function useCodevalancheStudioSearchReplaceController(
     searchKeyRef.current = searchKey
   }
   const previewTicketRef = useRef(0)
+  // Only unsaved files among the results change what a preview replaces.
+  const dirtyResults = JSON.stringify((state.report?.files ?? []).map(file => file.path).filter(path => dirtyPaths.includes(path)))
   const previewKey = JSON.stringify([
     workspaceId, searchKey, state.replacement,
-    state.deselectedMatchIds, state.deselectedPaths, dirtyPaths,
+    state.deselectedMatchIds, state.deselectedPaths, dirtyResults,
   ])
   const previewKeyRef = useRef(previewKey)
   const previewReportRef = useRef(state.report)
@@ -117,6 +119,8 @@ export function useCodevalancheStudioSearchReplaceController(
     previewKeyRef.current = previewKey
     previewReportRef.current = state.report
   }
+  // The late answer of a retired preview is dropped, so the panel must not wait for it.
+  useEffect(() => { dispatch({ type: "planOutdated" }) }, [dirtyResults])
   useEffect(() => {
     workspaceGenerationRef.current += 1
     workspaceAbortRef.current?.abort()
@@ -272,16 +276,20 @@ export function useCodevalancheStudioSearchReplaceController(
     const selections = buildCodevalancheStudioSearchReplaceSelections({ state, dirtyPaths })
 
     const request = openRequest()
+    const showApplied = (result: AppliedReplacement) => dispatch({
+      type: "applySucceeded",
+      sourceReport: state.report,
+      applied: {
+        runId: result.runId,
+        undoSnapshotId: result.undoSnapshotId,
+        changedPaths: result.changedPaths,
+        fileCount: result.plan.fileCount,
+        matchCount: result.plan.matchCount,
+      },
+    })
     dispatch({ type: "applyStarted" })
     try {
-      const applied = await postSearchReplace<{
-        result: {
-          runId: string
-          undoSnapshotId: string
-          changedPaths: string[]
-          plan: CodevalancheWorkspaceReplacementPlan
-        }
-      }>({
+      const applied = await postSearchReplace<{ result: AppliedReplacement }>({
         workspaceId,
         signal: request.signal,
         body: {
@@ -294,20 +302,15 @@ export function useCodevalancheStudioSearchReplaceController(
         },
       })
       if (!request.isCurrent(applied as unknown as Record<string, unknown>)) return
-      dispatch({
-        type: "applySucceeded",
-        sourceReport: state.report,
-        applied: {
-          runId: applied.result.runId,
-          undoSnapshotId: applied.result.undoSnapshotId,
-          changedPaths: applied.result.changedPaths,
-          fileCount: applied.result.plan.fileCount,
-          matchCount: applied.result.plan.matchCount,
-        },
-      })
+      showApplied(applied.result)
       await onRetryWorkspaceRead()
     } catch (error) {
       if (!request.isCurrent()) return
+      // Something failed after the files changed: they are shown as changed, with their undo.
+      if (error instanceof SearchReplaceRequestError && error.applied) {
+        showApplied(error.applied)
+        void onRetryWorkspaceRead()
+      }
       dispatch({ type: "failed", error: readErrorMessage(error, studioT("studio.search.replaceFailed")) })
     }
   }, [dirtyPaths, onRetryWorkspaceRead, state, workspaceId])
@@ -328,6 +331,9 @@ export function useCodevalancheStudioSearchReplaceController(
           action: "undo",
           undoSnapshotId: applied.undoSnapshotId,
           acknowledgeExternalChanges: Boolean(undoInput.acknowledgeExternalChanges),
+          ...(undoInput.acknowledgeExternalChanges && state.undoReviewedState
+            ? { reviewedStateSha256: state.undoReviewedState }
+            : {}),
         },
       })
       if (!request.isCurrent(undone as unknown as Record<string, unknown>)) return
@@ -336,12 +342,12 @@ export function useCodevalancheStudioSearchReplaceController(
     } catch (error) {
       if (!request.isCurrent()) return
       if (error instanceof SearchReplaceRequestError && error.code === "undo_stale") {
-        dispatch({ type: "undoRefusedAsStale", divergedPaths: error.divergedPaths })
+        dispatch({ type: "undoRefusedAsStale", divergedPaths: error.divergedPaths, reviewedState: error.reviewedState })
         return
       }
       dispatch({ type: "failed", error: readErrorMessage(error, studioT("studio.search.replaceFailed")) })
     }
-  }, [onRetryWorkspaceRead, state.applied, workspaceId])
+  }, [onRetryWorkspaceRead, state.applied, state.undoReviewedState, workspaceId])
 
   return {
     state,
@@ -360,15 +366,27 @@ export function useCodevalancheStudioSearchReplaceController(
   }
 }
 
+type AppliedReplacement = {
+  runId: string
+  undoSnapshotId: string
+  changedPaths: string[]
+  plan: CodevalancheWorkspaceReplacementPlan
+}
+
 class SearchReplaceRequestError extends Error {
   readonly code: string
   readonly divergedPaths: string[]
+  readonly reviewedState: string | null
+  /** The replacement that was written although the request failed. */
+  readonly applied: AppliedReplacement | null
 
-  constructor(message: string, code: string, divergedPaths: string[]) {
+  constructor(message: string, code: string, divergedPaths: string[], reviewedState: string | null, applied: AppliedReplacement | null) {
     super(message)
     this.name = "SearchReplaceRequestError"
     this.code = code
     this.divergedPaths = divergedPaths
+    this.reviewedState = reviewedState
+    this.applied = applied
   }
 }
 
@@ -391,13 +409,15 @@ async function postSearchReplace<T>(input: {
     },
   )
   const payload = await response.json().catch(() => null) as
-    | (Record<string, unknown> & { ok?: boolean; error?: string; code?: string; divergedPaths?: string[] })
+    | (Record<string, unknown> & { ok?: boolean; error?: string; code?: string; divergedPaths?: string[]; reviewedStateSha256?: string; result?: AppliedReplacement })
     | null
   if (!response.ok || !payload?.ok) {
     throw new SearchReplaceRequestError(
       typeof payload?.error === "string" ? payload.error : studioT("studio.search.replaceFailed"),
       typeof payload?.code === "string" ? payload.code : "unknown",
       Array.isArray(payload?.divergedPaths) ? payload.divergedPaths : [],
+      typeof payload?.reviewedStateSha256 === "string" ? payload.reviewedStateSha256 : null,
+      payload?.result?.undoSnapshotId ? payload.result : null,
     )
   }
   return payload as T

@@ -56,6 +56,45 @@ impl Drop for Stop {
 }
 
 #[test]
+fn disabling_autosync_retires_other_watchers_of_the_profile() {
+    let dir = root();
+    let other = root();
+    let ids = Arc::new(AtomicUsize::new(0x33700));
+    let service = |path: &Path, tenant: &str, owner: &str| {
+        ImportService::new(context(path, tenant, owner, ids.clone()), roots(path))
+            .with_stop_flag(Arc::new(AtomicBool::new(false)))
+    };
+    let boot = service(dir.path(), "local-dev", "local-user");
+    let settings = service(dir.path(), "tenant", "owner");
+    let unrelated = service(other.path(), "local-dev", "local-user");
+    let _stop = Stop(vec![boot.runtime(), settings.runtime(), unrelated.runtime()]);
+    boot.set_autosync(true).unwrap();
+    unrelated.set_autosync(true).unwrap();
+    assert_eq!(settings.ensure_started(false), "started");
+    assert!(boot.runtime().health().running);
+    boot.runtime().schedule("codex");
+    settings.set_autosync(false).unwrap();
+
+    let status: serde_json::Value = serde_json::from_str(&boot.status().unwrap()).unwrap();
+    assert_eq!(status["autosync"]["enabled"], false);
+    assert_eq!(status["sync"]["running"], false);
+    assert!(boot.runtime().watched_paths().is_empty());
+    assert!(!settings.runtime().health().running);
+    assert!(unrelated.runtime().health().running);
+    assert_eq!(boot.ensure_started(true), "disabled");
+
+    // Explicit imports remain available and leave the profile switch off.
+    std::fs::create_dir_all(&settings.roots.codex).unwrap();
+    std::fs::write(settings.roots.codex.join("rollout-manual.jsonl"), concat!(
+        "{\"type\":\"session_meta\",\"payload\":{\"id\":\"manual\"}}\n",
+        "{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"manual only\"}]}}\n"
+    )).unwrap();
+    let runs = settings.run(Some("codex"), "manual").unwrap();
+    assert_eq!(runs[0].messages_imported, 1);
+    assert!(!settings.store.load().autosync.enabled);
+}
+
+#[test]
 fn same_profile_runtimes_are_isolated_by_tenant_and_owner() {
     let dir = root();
     let ids = Arc::new(AtomicUsize::new(1));

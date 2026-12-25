@@ -49,6 +49,7 @@ pub struct NativeHost {
     owners: OwnerBindings,
     voice: VoiceHost,
     imports: Mutex<BTreeMap<(String, String), Arc<ImportService>>>,
+    autosync_guard: crate::imports::AutosyncGuard,
     stopped: Arc<AtomicBool>,
 }
 impl NativeHost {
@@ -75,13 +76,23 @@ impl NativeHost {
             ));
         }
         let voice = VoiceHost::new(config.voice.clone())?;
+        let authorization = owners.authorization.clone();
         Ok(Self {
             config,
             owners,
             voice,
             imports: Mutex::new(BTreeMap::new()),
+            autosync_guard: Arc::new(move |ctx| {
+                Some(authorization.authorize(ctx, "desktop.settings_read").is_ok())
+            }),
             stopped: Arc::new(AtomicBool::new(false)),
         })
+    }
+    /// The shell also owns the current partition. Never replace the host check.
+    pub fn with_autosync_guard(mut self, current: crate::imports::AutosyncGuard) -> Self {
+        let authorized = self.autosync_guard.clone();
+        self.autosync_guard = Arc::new(move |ctx| if authorized(ctx)? { current(ctx) } else { Some(false) });
+        self
     }
     fn profile(&self, ctx: &Context) -> Result<()> {
         if self.stopped.load(Ordering::Acquire) {
@@ -200,10 +211,10 @@ impl NativeServices for NativeHost {
             .or_insert_with(|| {
                 let mut admitted = ctx.clone();
                 admitted.projects.authorization = Some(self.workspace_authorization());
-                Arc::new(
-                    ImportService::new_live(admitted, self.config.import_roots.clone())
-                        .with_stop_flag(self.stopped.clone()),
-                )
+                let mut service = ImportService::new_live(admitted, self.config.import_roots.clone())
+                    .with_stop_flag(self.stopped.clone());
+                service.autosync_guard = Some(self.autosync_guard.clone());
+                Arc::new(service)
             })
             .clone())
     }

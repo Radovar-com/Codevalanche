@@ -99,7 +99,77 @@ pub fn draft(v: &Value) -> Option<Value> {
         }
         out["executionContext"] = ex.clone();
     }
+    if let Some(unsent) = v.get("unsentMessage") {
+        if !unsent.is_object() || fs::json_stringify(unsent, false).len() > MAX_UNSENT_BYTES {
+            return None;
+        }
+        out["unsentMessage"] = unsent.clone();
+    }
+    // A list this build cannot read costs the files, never the words.
+    if let Some(files) = v.get("attachments").and_then(draft_files) {
+        out["attachments"] = files;
+    }
+    if let Some(removed) = v.get("removedAttachments").and_then(removed_files) {
+        out["removedAttachments"] = removed;
+    }
     Some(out)
+}
+/// Same bounds as `StudioUiDraftAttachmentSchema` (studioUiStateDocument.ts): both sides must keep or drop the same lists.
+const MAX_DRAFT_FILES: usize = 64;
+/// The uploaded files of a draft, by id. Their bytes are in the project's attachment store.
+fn draft_files(v: &Value) -> Option<Value> {
+    let count = |v: &Value| v.as_u64().filter(|n| *n <= 9_007_199_254_740_991);
+    let rows = v.as_array().filter(|rows| rows.len() <= MAX_DRAFT_FILES)?;
+    rows.iter().map(|row| {
+        let mut file = json!({"sizeBytes": count(&row["sizeBytes"])?});
+        for (key, max) in [("localId", 200), ("id", 200), ("batchId", 200), ("fileName", 1000), ("mimeType", 200)] {
+            file[key] = json!(string(row, key, None, 1, max, false)?);
+        }
+        let kind = row["kind"].as_str().filter(|kind| matches!(*kind, "image" | "document"))?;
+        file["kind"] = json!(kind);
+        if let Some(paste) = row.get("largePaste") {
+            file["largePaste"] = json!({"charCount": count(&paste["charCount"])?, "lineCount": count(&paste["lineCount"])?, "byteCount": count(&paste["byteCount"])?});
+        }
+        Some(file)
+    }).collect::<Option<Vec<_>>>().map(Value::from)
+}
+/// The uploaded files the person took out of the draft's batch, where they still hold a place.
+fn removed_files(v: &Value) -> Option<Value> {
+    let batch = string(v, "batchId", None, 1, 200, false)?;
+    let ids = v["ids"].as_array().filter(|ids| ids.len() <= MAX_DRAFT_FILES)?;
+    ids.iter().all(|id| id.as_str().is_some_and(|id| !id.is_empty() && chars(id) <= 200))
+        .then(|| json!({"batchId": batch, "ids": ids}))
+}
+/// What a message needs to be sent again, beside its words: the text as it went out and its files' ids.
+const MAX_UNSENT_BYTES: usize = 512 * 1024;
+/// A message that did not get through waits beside its conversation's draft, under
+/// `<conversation>#unsent:<id>` (agentChatLostFollowUpStorage.ts). It belongs to that conversation:
+/// Delete chat takes both.
+pub fn conversation_of(key: &str) -> &str {
+    key.split_once("#unsent:").or_else(|| key.split_once(EDIT_MARK))
+        .map_or(key, |(conversation, _)| conversation)
+}
+/// The files of saved drafts and of messages that wait for Send again, by id, from a project's
+/// `.creator` folder: they do not expire like a file nobody sent. A deleted conversation keeps none,
+/// even when a rollback brought its draft back. None when a file cannot be read, so nothing expires.
+pub fn unsent_files(creator: &std::path::Path) -> Option<std::collections::HashSet<String>> {
+    let load = |name: &str| match std::fs::read(creator.join(name)) {
+        Ok(bytes) => serde_json::from_slice::<Value>(&bytes).ok(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Some(Value::Null),
+        Err(_) => None,
+    };
+    let doc = load("studio-ui-state.json")?;
+    let deletions = load("archive-deletions.json")?;
+    let deleted: std::collections::HashSet<&str> = deletions.as_array().into_iter().flatten()
+        .filter_map(|row| row["conversationId"].as_str()).collect();
+    let drafts = doc["composerDrafts"].as_object().into_iter().flatten();
+    Some(drafts
+        .filter(|(key, _)| !deleted.contains(conversation_of(key)))
+        .flat_map(|(_, draft)| [&draft["attachments"], &draft["unsentMessage"]["attachments"]])
+        .filter_map(Value::as_array)
+        .flatten()
+        .filter_map(|file| file["id"].as_str().map(str::to_owned))
+        .collect())
 }
 /// Plan fundație A2 (3 Dec 2026): a save that would carry the file past [WRITE_BUDGET], or add a
 /// draft past [MAX_DRAFTS], is refused whole before anything is written. Letting the oldest other
@@ -156,6 +226,7 @@ pub fn read(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
     let (mut doc, _) = read_stored(ctx, m)?;
     restore_choices(&load_side(ctx, m)?, &mut doc);
     hide_deleted(ctx, m, &mut doc, None)?;
+    expose_edit(&mut doc, None);
     Ok(doc)
 }
 
@@ -165,7 +236,7 @@ fn hide_deleted(
     ctx: &ProjectsContext, m: &Value, doc: &mut Value, target: Option<&str>,
 ) -> ProjectsResult<bool> {
     let drafts = doc["composerDrafts"].as_object_mut()
-        .ok_or_else(|| ProjectsError::new(500, "invalid_json", "Unreadable draft recovery state."))?;
+        .ok_or_else(|| ProjectsError::new(500, "invalid_json", "invalid_json"))?;
     if target.is_none() && drafts.is_empty() { return Ok(false); }
     let file = ctx.metadata_root(m)?.join(".creator/archive-deletions.json");
     if !file.try_exists()? { return Ok(false); }
@@ -177,8 +248,8 @@ fn hide_deleted(
     let rows: Vec<Row> = serde_json::from_slice(&fs::read_verified(&file)?)?;
     let mut retired = false;
     for row in rows {
-        drafts.remove(&row.id);
-        retired |= target == Some(row.id.as_str());
+        drafts.retain(|key, _| conversation_of(key) != row.id);
+        retired |= target.map(conversation_of) == Some(row.id.as_str());
     }
     Ok(retired)
 }
@@ -186,11 +257,29 @@ fn hide_deleted(
 /// [READ_LIMIT], or another schema): that file is read as empty, and is moved aside before a save
 /// writes over it.
 fn read_stored(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<(Value, bool)> {
+    read_stored_for(ctx, m, None, None)
+}
+
+fn read_stored_for(
+    ctx: &ProjectsContext, m: &Value, edit: Option<&str>, source: Option<&str>,
+) -> ProjectsResult<(Value, bool)> {
+    let invalid_edit = || ProjectsError::new(409, "waiting_edit_read_failed", "waiting_edit_read_failed");
     ctx.root(m)?;
     let path = ctx.metadata_root(m)?.join(".creator/studio-ui-state.json");
     let (value, unreadable) = match std::fs::metadata(&path) {
         Ok(meta) if meta.len() <= READ_LIMIT => match fs::read_json(&path) {
             Ok(v) => {
+                if let Some(key) = edit {
+                    if std::iter::once(key).chain(source).any(|id| {
+                        v["composerDrafts"].get(id).is_some_and(|entry| draft(entry).is_none())
+                    })
+                        || v.get("composerDraftClearedAt").is_some_and(|rows| {
+                            !rows.as_object().is_some_and(|map| map.values().all(datetime))
+                        })
+                    {
+                        return Err(invalid_edit());
+                    }
+                }
                 let value = normalize(v, &m["id"]);
                 let unreadable = value.is_none();
                 (value, unreadable)
@@ -202,6 +291,7 @@ fn read_stored(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<(Value, bool)
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (None, false),
         Err(e) => return Err(e.into()),
     };
+    if edit.is_some() && unreadable { return Err(invalid_edit()); }
     let doc = value.unwrap_or(empty(&m["id"], &ctx.timestamp()?));
     Ok((doc, unreadable))
 }
@@ -213,7 +303,7 @@ fn load_side(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
     let Some(text) = publication::side(&ctx.metadata_root(m)?)? else { return Ok(json!({})) };
     let side: Value = serde_json::from_str(&text)
         .ok().filter(Value::is_object)
-        .ok_or_else(|| ProjectsError::new(500, "invalid_json", "Unreadable draft recovery state."))?;
+        .ok_or_else(|| ProjectsError::new(500, "invalid_json", "invalid_json"))?;
     // The first format was a flat map from conversation to choice.
     Ok(if side.get("choices").is_none() && side.get("clearedAt").is_none() {
         json!({"choices":side})
@@ -324,6 +414,119 @@ pub fn handle(ctx: &ProjectsContext, m: &Value, method: &str, body: &Value) -> P
     handle_for_conversation(ctx, m, method, body, None)
 }
 
+// Separate from #unsent: entries, which the UI offers to send again.
+const EDIT_MARK: &str = "#queue-edit:";
+
+// The front end addresses the exact reservation. Only the trusted project
+// context determines which profile and account own its copy on disk.
+fn edit_key(ctx: &ProjectsContext, name: &str) -> ProjectsResult<String> {
+    use sha2::{Digest, Sha256};
+    let (parent, token) = name.split_once(EDIT_MARK).unwrap_or_default();
+    if parent.is_empty() || parent.contains('#') || token.len() != 64
+        || !token.bytes().all(|c| c.is_ascii_hexdigit()) || chars(name) > 200 {
+        return Err(ProjectsError::new(400, "invalid_request", "Invalid edit key."));
+    }
+    let mut hash = Sha256::new();
+    for field in [ctx.profile_dir.as_os_str().as_encoded_bytes(), ctx.tenant_id.as_bytes(),
+        ctx.owner_id.as_bytes(), name.as_bytes()] {
+        hash.update((field.len() as u64).to_le_bytes());
+        hash.update(field);
+    }
+    Ok(format!("{parent}{EDIT_MARK}{:x}", hash.finalize()))
+}
+
+fn expose_edit(doc: &mut Value, requested: Option<(&str, &str)>) {
+    if let Some(rows) = doc["composerDrafts"].as_object_mut() {
+        let own = requested.and_then(|(name, stored)| rows.shift_remove(stored).map(|d| (name, d)));
+        rows.retain(|key, _| !key.contains(EDIT_MARK));
+        if let Some((name, draft)) = own { rows.insert(name.to_owned(), draft); }
+    }
+    if let Some(clears) = doc.get_mut("composerDraftClearedAt").and_then(Value::as_object_mut) {
+        clears.retain(|key, _| !key.contains(EDIT_MARK));
+    }
+    if let Some(ids) = doc.get_mut("unresolvedDraftChoices").and_then(Value::as_array_mut) {
+        ids.retain(|key| !key.as_str().is_some_and(|id| id.contains(EDIT_MARK)));
+    }
+}
+
+fn invalid_update() -> ProjectsError {
+    ProjectsError::new(400, "invalid_request", "Invalid Studio UI state update.")
+}
+
+fn draft_changed() -> ProjectsError {
+    ProjectsError::new(409, "studio_composer_draft_conflict", "The conversation draft changed.")
+}
+
+struct EditMove<'a> {
+    source: String,
+    revision: &'a Value,
+    old_digest: &'a str,
+    new_digest: &'a str,
+}
+
+fn edit_move<'a>(
+    ctx: &ProjectsContext, destination: &'a str, body: &'a Value,
+) -> ProjectsResult<EditMove<'a>> {
+    let request = &body["moveWaitingEditFrom"];
+    let source = request["conversationId"].as_str().ok_or_else(invalid_update)?;
+    let revision = &request["expectedDraftRevision"];
+    let (parent, old_digest) = source.split_once(EDIT_MARK).ok_or_else(invalid_update)?;
+    let (other, new_digest) = destination.split_once(EDIT_MARK).ok_or_else(invalid_update)?;
+    if parent != other || parent.trim() != parent || source == destination
+        || !request.as_object().is_some_and(|o| o.len() == 2)
+        || !revision.as_str().is_some_and(|s| s.starts_with("draft:"))
+        || !body.get("expectedDraftRevision").is_some_and(Value::is_null)
+        || body["composerDraft"]["workspaceRevision"].as_str() != Some(new_digest)
+    {
+        return Err(invalid_update());
+    }
+    Ok(EditMove { source: edit_key(ctx, source)?, revision, old_digest, new_digest })
+}
+
+impl EditMove<'_> {
+    // Caller holds the workspace guard. Nothing on disk changes until both keys
+    // have been checked and the final document fits the existing publication budget.
+    fn apply(&self, doc: &mut Value, side: &Value, destination: &str, requested: &Value) -> ProjectsResult<()> {
+        let source = self.source.as_str();
+        if side.get("clearedAt").is_some_and(|marks| {
+            !marks.is_object() || [source, destination].iter().any(|key| marks.get(*key).is_some_and(|at| !datetime(at)))
+        }) {
+            return Err(draft_changed());
+        }
+        if source == destination || !draft_revision(doc, side, destination).is_null()
+            || &draft_revision(doc, side, source) != self.revision
+        {
+            return Err(draft_changed());
+        }
+        let mut saved = doc["composerDrafts"].get(source).cloned().ok_or_else(draft_changed)?;
+        let text = saved["body"].as_str().ok_or_else(draft_changed)?;
+        let valid = match saved["mode"].as_str() {
+            Some("queue-edit") => !text.trim().is_empty(),
+            Some("queue-edit-blank") => text.strip_prefix('=').is_some_and(|s| s.trim().is_empty()),
+            _ => false,
+        };
+        if !valid || saved["workspaceRevision"].as_str() != Some(self.old_digest) {
+            return Err(draft_changed());
+        }
+        // Preserve the saved value, including intentional blank text. A stale
+        // reader must not supply a different correction under the same revision.
+        let cleared = if millis(&saved["updatedAt"]) > millis(&requested["updatedAt"]) {
+            saved["updatedAt"].clone()
+        } else {
+            requested["updatedAt"].clone()
+        };
+        saved["workspaceRevision"] = json!(self.new_digest);
+        saved["updatedAt"] = requested["updatedAt"].clone();
+        if &saved != requested { return Err(draft_changed()); }
+        let entries = doc["composerDrafts"].as_object_mut().ok_or_else(draft_changed)?;
+        if entries.len() > MAX_DRAFTS { return Err(full()); }
+        entries.shift_remove(source);
+        entries.insert(destination.to_owned(), saved);
+        doc["composerDraftClearedAt"][source] = cleared;
+        Ok(())
+    }
+}
+
 pub fn handle_for_conversation(
     ctx: &ProjectsContext,
     m: &Value,
@@ -331,18 +534,46 @@ pub fn handle_for_conversation(
     body: &Value,
     read_id: Option<&str>,
 ) -> ProjectsResult<Value> {
+    let name = if method == "PATCH" { body["conversationId"].as_str() } else { read_id };
+    let transfer = if body.get("moveWaitingEditFrom").is_some() {
+        if method != "PATCH" { return Err(invalid_update()); }
+        Some(edit_move(ctx, name.ok_or_else(invalid_update)?, body)?)
+    } else { None };
+    if let Some(name) = name.filter(|id| id.contains(EDIT_MARK)) {
+        let stored = edit_key(ctx, name)?;
+        let mut scoped = body.clone();
+        if method == "PATCH" { scoped["conversationId"] = json!(stored); }
+        let mut reply = handle_stored(ctx, m, method, &scoped, Some(&stored), transfer.as_ref())?;
+        if method == "GET" { reply["waitingEditMove"] = json!(true); }
+        expose_edit(&mut reply, Some((name, &stored)));
+        return Ok(reply);
+    }
+    let mut reply = handle_stored(ctx, m, method, body, read_id, None)?;
+    expose_edit(&mut reply, None);
+    Ok(reply)
+}
+
+fn handle_stored(
+    ctx: &ProjectsContext,
+    m: &Value,
+    method: &str,
+    body: &Value,
+    read_id: Option<&str>,
+    transfer: Option<&EditMove<'_>>,
+) -> ProjectsResult<Value> {
     if method == "PATCH" {
         super::validation::validate(body)?;
     }
     let _guard = files::MutationGuard::for_drafts(m);
     if method == "PATCH" { publication::recover(&ctx.metadata_root(m)?)?; }
-    let (mut doc, unreadable) = read_stored(ctx, m)?;
+    let edit = read_id.filter(|key| key.contains(EDIT_MARK));
+    let (mut doc, unreadable) = read_stored_for(ctx, m, edit, transfer.map(|t| t.source.as_str()))?;
     let side = load_side(ctx, m)?;
     restore_choices(&side, &mut doc);
     let target = body["conversationId"].as_str().map(str::trim);
     let retired = hide_deleted(ctx, m, &mut doc, target)?;
     if method == "PATCH" {
-        let invalid = || ProjectsError::new(400, "invalid_request", "Invalid Studio UI state update.");
+        let invalid = invalid_update;
         let conversation = string(body, "conversationId", None, 1, 200, true).ok_or_else(invalid)?;
         let raw = body.get("composerDraft").ok_or_else(invalid)?;
         let draft = if raw.is_null() {
@@ -354,11 +585,24 @@ pub fn handle_for_conversation(
         let clearing = draft.as_ref().is_none_or(|d| {
             d["body"].as_str().unwrap_or("").trim().is_empty()
                 && d["references"].as_array().is_none_or(|a| a.is_empty())
+                && d["attachments"].as_array().is_none_or(|a| a.is_empty())
                 && d["executionContext"]["environment"].is_null()
                 && d["executionContext"]["additionalFolderPaths"]
                     .as_array()
                     .is_none_or(|a| a.is_empty())
         });
+        if let Some(transfer) = transfer {
+            if retired || clearing { return Err(draft_changed()); }
+            let copy = draft.as_ref().ok_or_else(invalid)?;
+            if ["attachments", "removedAttachments"].iter().any(|k| raw.get(*k) != copy.get(*k)) {
+                return Err(invalid());
+            }
+            transfer.apply(&mut doc, &side, &conversation, copy)?;
+            doc["updatedAt"] = json!(now);
+            persist(ctx, m, &doc, &side, unreadable)?;
+            return Ok(json!({"ok":true,"workspaceId":m["id"],"composerDrafts":doc["composerDrafts"],
+                "draftRevision":draft_revision(&doc, &side, &conversation),"waitingEditMoved":true}));
+        }
         let written = draft
             .as_ref()
             .and_then(|d| d["updatedAt"].as_str())
@@ -377,6 +621,11 @@ pub fn handle_for_conversation(
         let written_time = time(written).ok_or_else(invalid)?;
         let had_draft = doc["composerDrafts"].get(&conversation).is_some();
         let same_time = previous == Some(written_time);
+        // A retired edit reservation is never reusable, even by an older
+        // writer omitting the precondition or naming the clear itself.
+        if edit.is_some() && !clearing && !had_draft && cleared.is_some() {
+            return Err(draft_changed());
+        }
         if let Some(expected) = body.get("expectedDraftRevision").filter(|_| !retired) {
             let current = draft_revision(&doc, &side, &conversation);
             let already_saved = if clearing {
@@ -394,8 +643,12 @@ pub fn handle_for_conversation(
             // that holds none overwrite nothing either. Refusing them sent a Send's words on a second
             // round trip after a reload, and a kill in between lost them (probe T03, 1.1.85.2).
             let saw_no_draft = expected.is_null() || expected.as_str().is_some_and(|r| r.starts_with("clear:"));
-            if &current != expected && !(clearing && !had_draft) && !(saw_no_draft && !had_draft) {
-                return Err(ProjectsError::new(409, "studio_composer_draft_conflict", "The conversation draft changed.")
+            // An explicit edit cancellation is a boundary. A recovery that read an
+            // empty destination must never write through a subsequent clear.
+            let empty_equivalent = !conversation.contains(EDIT_MARK)
+                && !had_draft && (clearing || saw_no_draft);
+            if &current != expected && !empty_equivalent {
+                return Err(draft_changed()
                     .with_details(json!({"draftRevision": current, "currentDraft": doc["composerDrafts"][&conversation]})));
             }
         }
@@ -458,13 +711,17 @@ pub fn forget(ctx: &ProjectsContext, m: &Value, conversations: &[&str]) -> Proje
     let now = ctx.timestamp()?;
     let mut gone = 0;
     let mut changed = false;
-    for id in conversations {
-        if doc["composerDrafts"].as_object_mut().unwrap().remove(*id).is_some() {
+    let unsent: Vec<String> = doc["composerDrafts"].as_object().into_iter().flatten()
+        .map(|(key, _)| key)
+        .filter(|key| conversation_of(key) != key.as_str() && conversations.contains(&conversation_of(key)))
+        .cloned().collect();
+    for id in conversations.iter().copied().chain(unsent.iter().map(String::as_str)) {
+        if doc["composerDrafts"].as_object_mut().unwrap().remove(id).is_some() {
             gone += 1;
         } else if side_cleared(&side, &doc, id).is_some() {
             continue;
         }
-        doc["composerDraftClearedAt"][*id] = json!(now);
+        doc["composerDraftClearedAt"][id] = json!(now);
         changed = true;
     }
     if changed {

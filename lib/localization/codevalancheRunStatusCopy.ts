@@ -28,6 +28,8 @@ import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "./bundles/enStudio.ts"
 const CONVERSATION_LIMIT_KEYS = [
   "studio.conversationAdvisory.stopped", "studio.conversationAdvisory.reset", "studio.conversationAdvisory.resetUnknown", "studio.conversationAdvisory.resetPassed",
   "studio.conversationAdvisory.wait", "studio.conversationAdvisory.resumesAutomatically", "studio.conversationAdvisory.limit", "studio.conversationAdvisory.weekly", "studio.conversationAdvisory.session",
+  "studio.conversationAdvisory.closeToLimit", "studio.conversationAdvisory.closeToFiveHour", "studio.conversationAdvisory.closeToWeekly",
+  "studio.conversationAdvisory.keepWorking",
 ] as const
 
 export type CodevalancheRunStatusKey =
@@ -70,6 +72,10 @@ export type CodevalancheRunStatusKey =
   | "studio.runStatus.interruptedContinued"
   | "studio.runStatus.interruptedRepeated"
   | "studio.runStatus.interruptedChecked"
+  | "studio.runStatus.stoppedWithoutAnswer"
+  | "studio.runStatus.interruptedWithoutAnswer"
+  | "studio.runStatus.stopRequestedWithoutAnswer"
+  | "studio.runStatus.closedWithoutAnswer"
   // Lot C — C1 (Q11): the changed-files list of a turn in a project without git.
   | "studio.runStatus.changedFilesWithoutGit"
   // Lot D — D6 (Q84): the "No files changed" receipt; (Q83) a vendor's endings.
@@ -88,6 +94,7 @@ export type CodevalancheRunStatusKey =
   // Lot E — E4 (F16): a turn that ended without an answer, for either harness.
   | "studio.runStatus.failureNoAnswer"
   | "studio.runStatus.failureCodexHome"
+  | "studio.runStatus.failureCodexGuardBusy"
   | "studio.runStatus.failureWorkspacePreparation"
   // Item 1b (7 Oct 2026): the attachment Codex never confirmed -- a notice on a
   // completed turn, and the sentence for runs recorded as failed before that.
@@ -130,12 +137,15 @@ const CODEVALANCHE_RUN_FAILURE_CODE_SENTENCE_KEYS = [
   "studio.runStatus.failureClaudeRateLimited",
   "studio.runStatus.failureRateLimited",
   "studio.runStatus.failureFolderBusy",
+  "studio.runStatus.failureWorkPlaceChanged",
   "studio.runStatus.failureRecordTooLarge",
   // 22 Dec 2026: the rest of `transcript.rs` `unanswered_failure`'s sentences,
   // written alone in English; read in the reader's language (a paired PC too).
   "studio.runStatus.failureUnanswered",
   "studio.runStatus.failureLocalEngineNotStarted",
   "studio.runStatus.failureLocalEngineRefused",
+  "studio.runStatus.failureLocalTurnReleased",
+  "studio.runStatus.failureLocalRequestTooLarge",
   "studio.runStatus.failureModelNotOffered",
   "studio.runStatus.failureClaudeTooOld",
   "studio.runStatus.failureLocalTerminalDisabled",
@@ -180,6 +190,8 @@ const CODEVALANCHE_RUN_FAILURE_CODE_SENTENCE_KEYS = [
   "studio.runStatus.failureHarnessStopped",
   "studio.runStatus.failureSessionUnconfirmed",
   "studio.runStatus.failureSessionGone",
+  "studio.runStatus.failureCodexSettingsLinked",
+  "studio.runStatus.failureClaudeSettingsLinked",
   "studio.runStatus.failureLocalEngine",
   "studio.runStatus.failurePathRefused",
   "studio.runStatus.failureFileUnavailable",
@@ -202,6 +214,7 @@ const CODEVALANCHE_RUN_FAILURE_CODE_SENTENCE_KEYS = [
   "studio.runStatus.failureAttachmentsUnsupported",
   "studio.runStatus.failureRunRetired",
   "studio.runStatus.failureKeyRejected",
+  "studio.runStatus.failureVerifierReadOnly",
   "studio.runStatus.failureUnknown",
 ] as const
 
@@ -242,6 +255,10 @@ export const CODEVALANCHE_RUN_STATUS_KEYS: readonly CodevalancheRunStatusKey[] =
   "studio.runStatus.interruptedContinued",
   "studio.runStatus.interruptedRepeated",
   "studio.runStatus.interruptedChecked",
+  "studio.runStatus.stoppedWithoutAnswer",
+  "studio.runStatus.interruptedWithoutAnswer",
+  "studio.runStatus.stopRequestedWithoutAnswer",
+  "studio.runStatus.closedWithoutAnswer",
   // Lot C — C1 (Q11).
   "studio.runStatus.changedFilesWithoutGit",
   // Lot D — D6 (Q84, Q83).
@@ -260,6 +277,7 @@ export const CODEVALANCHE_RUN_STATUS_KEYS: readonly CodevalancheRunStatusKey[] =
   // Lot E — E4 (F16).
   "studio.runStatus.failureNoAnswer",
   "studio.runStatus.failureCodexHome",
+  "studio.runStatus.failureCodexGuardBusy",
   "studio.runStatus.failureWorkspacePreparation",
   // Item 1b.
   "studio.runStatus.failureAttachmentNotConfirmed",
@@ -354,6 +372,12 @@ const LOCALIZABLE_BODY_KEYS: readonly CodevalancheRunStatusKey[] = [
   "studio.runStatus.interruptedContinued",
   "studio.runStatus.interruptedRepeated",
   "studio.runStatus.interruptedChecked",
+  // Written alone by `transcript.rs` and `abandoned_settlement.rs` when a run
+  // ended with no answer; read in the reader's language.
+  "studio.runStatus.stoppedWithoutAnswer",
+  "studio.runStatus.interruptedWithoutAnswer",
+  "studio.runStatus.stopRequestedWithoutAnswer",
+  "studio.runStatus.closedWithoutAnswer",
   "studio.runStatus.runFailedBecause",
   "studio.runStatus.automationNoFindings",
   "studio.runStatus.automationProposedChange",
@@ -377,13 +401,19 @@ const LOCALIZABLE_BODY_KEYS: readonly CodevalancheRunStatusKey[] = [
   // (transcript.rs `unanswered_failure`); read in the reader's language.
   "studio.runStatus.failureRateLimited",
   "studio.runStatus.failureFolderBusy",
+  "studio.runStatus.failureWorkPlaceChanged",
   "studio.runStatus.failureRecordTooLarge",
   // 22 Dec 2026: the rest of `transcript.rs` `unanswered_failure`'s sentences,
   // written alone in English; read in the reader's language (a paired PC too).
   "studio.runStatus.failureUnanswered",
+  "studio.runStatus.failureProviderUnavailable",
   "studio.runStatus.failureLocalEngineNotStarted",
   "studio.runStatus.failureLocalEngineRefused",
+  "studio.runStatus.failureLocalTurnReleased",
+  "studio.runStatus.failureLocalRequestTooLarge",
   "studio.runStatus.failureModelNotOffered",
+  "studio.runStatus.failureClaudeSettingsLinked",
+  "studio.runStatus.failureCodexSettingsLinked",
   "studio.runStatus.failureConnectionLost",
   // Drum zi 28 Nov 2026: written alone for a Claude turn on a spent plan window.
   "studio.runStatus.failureUsageLimit",
@@ -425,6 +455,7 @@ export const CODEVALANCHE_RUN_FAILURE_CLASS_KEYS = [
   // Lot E — E4 (F16): a turn that ended without an answer, for either harness.
   "studio.runStatus.failureNoAnswer",
   "studio.runStatus.failureCodexHome",
+  "studio.runStatus.failureCodexGuardBusy",
   "studio.runStatus.failureWorkspacePreparation",
   "studio.runStatus.failureAttachmentNotConfirmed",
   "studio.runStatus.failureHarnessUpdating",

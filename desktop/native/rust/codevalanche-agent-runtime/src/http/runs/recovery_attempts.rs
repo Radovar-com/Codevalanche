@@ -33,7 +33,7 @@ const PHASES: [&str; 10] = [
 const TERMINAL_PHASES: [&str; 2] = ["closed", "stopped"];
 const ATTEMPT_LIMIT: usize = 200;
 const TERMINAL_RETENTION_MS: i64 = 7 * 24 * 60 * 60 * 1_000;
-const LOCK_TIMEOUT: Duration = Duration::from_secs(30);
+pub(super) const LOCK_TIMEOUT: Duration = Duration::from_secs(30);
 /// Schema key order: the incumbent publishes the zod-parsed entry.
 const KEYS: [&str; 15] = [
     "format",

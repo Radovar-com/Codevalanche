@@ -19,12 +19,11 @@ if (args.includes('--version') || args.includes('-v')) {
 } else if (args.includes('--help') || args.includes('-h')) {
   process.stdout.write('Usage: claude [options]\n--permission-mode <mode> (choices: "default", "acceptEdits", "bypassPermissions", "plan")\n--input-format <format> (choices: text, stream-json)\n--output-format <format> (choices: text, json, stream-json)\n')
 } else {
-  let initialized = false, hooks = {}, sequence = 0, tail = Promise.resolve()
+  let hooks = {}, sequence = 0, tail = Promise.resolve()
   const callbacks = new Map()
   const respond = (requestId, response) => send({ type: 'control_response', response: { subtype: 'success', request_id: requestId, response } })
   const emitInit = () => {
     send({ type: 'system', subtype: 'init', session_id: sessionId, parent_tool_use_id: null, cwd: process.cwd(), model, tools: [], mcp_servers: [], slash_commands: [], permissionMode: argument('--permission-mode') || 'default', claude_code_version: version, apiKeySource: 'none', uuid: randomUUID() })
-    initialized = true
   }
   const stopHook = async () => {
     const callbackId = hooks.Stop?.[0]?.hookCallbackIds?.[0]
@@ -37,7 +36,7 @@ if (args.includes('--version') || args.includes('-v')) {
     })
   }
   const turn = async frame => {
-    if (!initialized) emitInit()
+    emitInit() // Claude Code opens every turn with an init, not only the first.
     const content = frame.message?.content
     const prompt = typeof content === 'string' ? content : Array.isArray(content) ? content.filter(item => item?.type === 'text').map(item => item.text).join('\n') : ''
     const index = /ASTRA126-PROMPT-(\d+)/u.exec(prompt)?.[1] || String(++sequence)

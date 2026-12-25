@@ -10,10 +10,9 @@
  * Keys are the voice mode's owner ids, `${workspaceId}:${conversationId}`.
  */
 
-const marks = new Map<string, number>()
+import type { VoicePlaybackPlace } from "../../contracts/voice/codevalancheVoiceReplyContract.ts"
 
-/** Only numeric playback coordinates, never the text or a run identifier. */
-export type VoicePlaybackPlace = { readonly part: number; readonly words: number }
+const marks = new Map<string, number>()
 
 export function withVoicePlaybackPlace(prompt: string, place?: VoicePlaybackPlace): string {
   if (!place || prompt.trimStart().startsWith("/") || !Number.isSafeInteger(place.part)

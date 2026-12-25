@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { bazaRebazata } from './gard-nou.mjs'
+import { bazaDeJudecat } from './gard-nou.mjs'
 
 const booleanHookPattern = String.raw`useState(<boolean>)?\((true|false)\)|useState<boolean>\(`
 export const statesRegistryFile = 'scripts/disciplina/garduri/stari-react.json'
@@ -188,7 +188,7 @@ function main(args) {
   const base = option('--fata-de')
   if (base) {
     // Baza e starea de la care registrul a pornit din nou: plafoanele nu se compară cu ea, dar depășirile se văd.
-    const result = check(repo, bazaRebazata(repo, base, 'stari-react') ? 'HEAD' : base)
+    const result = check(repo, bazaDeJudecat(repo, base, 'stari-react') ?? 'HEAD')
     console.log(JSON.stringify(result, null, 2))
     for (const [label, entries] of [
       ['plafon ridicat față de bază', result.raisedCeiling],

@@ -97,6 +97,47 @@ fn n10_sol_f01_02_a_follow_up_keeps_its_message_and_a_later_one_waits_for_the_ne
     assert_eq!(m.store.agent_turns(WS, &agent.agent_id).unwrap().len(), 2);
 }
 
+/// The lost start was of an agent that had waited for another. It started, so
+/// it waits no more: a later message reaches it even if the other one is
+/// opened again, and what changes in the other one is still told.
+#[test]
+fn n10_sol_f01_02b_an_agent_found_running_no_longer_waits_for_others() {
+    use serde_json::json;
+    let dir = tempfile::tempdir().unwrap();
+    let (m, fake) = setup(&dir);
+    fake.w().git = false;
+    fake.set("run_coord_1", Phase::Running, "", 1);
+    let call = |m: &Missions, id: &str, tool: &str, args: serde_json::Value| {
+        let answer = tools::call(m, WS, id, tool, &crate::engine_tests::args(args));
+        assert_eq!(answer["ok"], true, "{answer}");
+        answer
+    };
+    call(&m, "ab", "missions_start_agents", json!({"agents": [
+        {"title": "A", "instructions": "Build the API."},
+        {"title": "B", "instructions": "Build the page.", "after": ["A"]},
+    ]}));
+    m.tick(WS).unwrap();
+    let find = |m: &Missions, title: &str| m.store.agents(WS).unwrap().into_iter().find(|a| a.title == title).unwrap();
+    let a = find(&m, "A");
+    fake.finish(a.run_id.as_deref().unwrap());
+    m.tick(WS).unwrap();
+    fake.w().stop_after_agent_admission = true;
+    stops(|| {
+        call(&m, "ok", "missions_verify_agent", json!({"agent": a.agent_id, "outcome": "passed", "note": "Read it.", "covers": "its task", "check": {"kind": "read"}}));
+        for _ in 0..3 {
+            m.tick(WS).unwrap();
+        }
+    });
+    drop(m);
+    let m = reopen(&dir, &fake);
+    let b = find(&m, "B");
+    assert_eq!((b.state, b.run_id.as_deref()), (AgentState::Starting, None), "the app stopped while B started");
+    m.tick(WS).unwrap();
+    assert_eq!(find(&m, "B").state, AgentState::Working);
+    let on = m.store.dependencies(WS, &b.agent_id).unwrap();
+    assert!(on.iter().all(|d| d.started_at_ms.is_some()), "B started: {on:?}");
+}
+
 #[test]
 fn n10_sol_f01_03_a_start_never_admitted_goes_back_to_the_queue_and_starts_once() {
     let dir = tempfile::tempdir().unwrap();

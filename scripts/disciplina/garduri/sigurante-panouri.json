@@ -14,6 +14,7 @@
   "app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx",
   "web-remote/ui/WebRemoteApp.tsx",
   "desktop/studio-static/app/studio/layout.tsx",
+  "desktop/studio-static/components/StaticWindowCompanions.tsx",
   "app/studio/_components/CodevalancheStudioCoordinatorWorkspace.tsx",
   "web-remote/ui/WebRemoteConversationView.tsx"
  ],
@@ -37,15 +38,16 @@
   "desktop/studio-static/app/page.tsx": "redirecționare spre Studio",
   "desktop/studio-static/app/studio/page.tsx": "pornește CodevalancheStaticStudioPage și Shell, urmărite prin montările de mai jos",
   "desktop/studio-static/app/studio/settings/page.tsx": "redirecționare, panoul de setări e urmărit separat",
-  "desktop/studio-static/app/studio/quick-ask/page.tsx": "reexportă pagina Quick Ask cu protecție în CodevalancheQuickAskSurface",
-  "desktop/studio-static/app/studio/computer-use-bar/page.tsx": "bară de control într-o fereastră separată cu o singură suprafață",
-  "desktop/studio-static/app/studio/computer-use-glow/page.tsx": "contur într-o fereastră separată transparentă, fără interacțiuni",
-  "desktop/studio-static/app/studio/computer-use-pip/page.tsx": "previzualizare într-o fereastră separată cu o singură suprafață"
+  "desktop/studio-static/app/(windows)/layout.tsx": "ferestrele mici: montează doar StaticWindowCompanions, urmărit mai jos",
+  "desktop/studio-static/app/(windows)/studio/quick-ask/page.tsx": "reexportă pagina Quick Ask cu protecție în CodevalancheQuickAskSurface",
+  "desktop/studio-static/app/(windows)/studio/computer-use-bar/page.tsx": "bară de control într-o fereastră separată cu o singură suprafață",
+  "desktop/studio-static/app/(windows)/studio/computer-use-pip/page.tsx": "previzualizare într-o fereastră separată cu o singură suprafață"
  },
  "faraSiguranta": {},
- "minim": 93,
+ "minim": 95,
  "montari": {
   "desktop/studio-static/app/studio/layout.tsx": {
+   "preferences-mirror": "CodevalancheDurableRendererPreferencesMirror",
    "error-reports": "CodevalancheErrorReportsBoot",
    "onboarding": "CodevalancheOnboardingGate",
    "quit": "CodevalancheStudioQuitGate",
@@ -54,7 +56,8 @@
    "storage": "CodevalancheStorageHost",
    "ui-state-picker": "CodevalancheStudioUiStatePicker"
   },
-  "desktop/studio-static/components/StaticStudioLayoutChrome.tsx": {
+  "desktop/studio-static/components/StaticWindowCompanions.tsx": {
+   "error-reports": "CodevalancheErrorReportsBoot",
    "preferences-mirror": "CodevalancheDurableRendererPreferencesMirror"
   },
   "app/studio/layout.tsx": {

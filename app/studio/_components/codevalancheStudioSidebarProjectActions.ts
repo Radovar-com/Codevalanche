@@ -125,6 +125,7 @@ export function createCodevalancheStudioSidebarProjectActions(input: Input) {
         conversations?: Array<{
           id: string
           lastActivityId?: string | null
+          lastActivityOrder?: string | null
           readAt?: string | null
         }>
         error?: string
@@ -136,13 +137,24 @@ export function createCodevalancheStudioSidebarProjectActions(input: Input) {
       }
       const results = await settleCodevalancheStudioProjectChatMutations(payload.conversations
         .filter((conversation) => conversation.lastActivityId && conversation.readAt === null),
-        (conversation) => mutateConversation({
-          workspaceId,
-          conversationId: conversation.id,
-          body: { read: true },
-        }))
-      const failure = results.find((result) => result.status === "rejected")
-      if (failure?.status === "rejected") throw failure.reason
+        async (conversation) => {
+          // A worker can start after a new answer, even for the same run.
+          // Bind the PATCH to both fields from the original list.
+          const { lastActivityId: id, lastActivityOrder: order } = conversation
+          if (typeof id !== "string" || !id || (order !== null && (typeof order !== "string" || !order))) {
+            return false
+          }
+          await mutateConversation({
+            workspaceId,
+            conversationId: conversation.id,
+            body: { read: true, readActivity: { id, order } },
+          })
+          return true
+        })
+      if (results.some((result) => result.status === "rejected" || result.value !== true)) {
+        setProjectActionError(studioT("studio.controls.projectMenu.markReadFailed"))
+        return
+      }
       router.refresh()
     } catch {
       setProjectActionError(studioT("studio.controls.projectMenu.markReadFailed")) // Lot G — G1 (UI-11, UI-14)

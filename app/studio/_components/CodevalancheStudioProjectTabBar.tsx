@@ -51,6 +51,7 @@ import {
   readCodevalancheStudioProjectTabs,
   readCodevalancheStudioProjectTabsDemoEnabled,
   readCodevalancheStudioProjectTabsServerSnapshot,
+  recallCodevalancheStudioMissingWorkspace,
   subscribeCodevalancheStudioProjectTabs,
   updateCodevalancheStudioProjectTabs,
 } from "./codevalancheStudioProjectTabsStore.ts"
@@ -195,8 +196,8 @@ const TabButtons = memo(function TabButtons({
       style={{ touchAction: "pan-y" }} onDragStart={event => event.preventDefault()} onKeyDown={event => tabReorderKey(event, tabId)}
       onClick={() => { hideCard(); select(tabId) }}>
       {task ? <MessageSquare aria-hidden className="cv-tab-home-icon" /> : <CodevalancheStudioProjectIcon workspaceId={workspaceId} size={16} fallbackName={name} />}
-      {tail ? <span className="cv-tab-name" data-split=""><span className="cv-tab-name-head">{head}</span><span className="cv-tab-name-tail">{tail}</span></span>
-        : <span className="cv-tab-name">{name}</span>}
+      {tail ? <span dir="auto" className="cv-tab-name" data-split=""><span className="cv-tab-name-head">{head}</span><span className="cv-tab-name-tail">{tail}</span></span>
+        : <span dir="auto" className="cv-tab-name">{name}</span>}
       <StatusMark status={{ waiting, errors, working }} label={statusLabel} />
     </Button>
     <Button variant="native" size="unstyled" type="button" className="cv-tab-close" data-testid="project-tab-close" title={closeLabel}
@@ -226,6 +227,11 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
   const archivedProjects = useCodevalancheStudioArchivedProjects()
   const projects = useMemo(() => workspaces.filter((workspace) => !workspace.reservedRole && workspace.id !== tasksHome?.id && !(workspace.id in archivedProjects)), [archivedProjects, tasksHome?.id, workspaces])
   const projectById = useMemo(() => new Map(projects.map((workspace) => [workspace.id, workspace])), [projects])
+  // Listed or not, a project whose folder is not where it was says so.
+  const hasFolder = useCallback((workspaceId: string) => {
+    const project = projectById.get(workspaceId)
+    return !!project && !project.folderProblem
+  }, [projectById])
   const tabNames = useMemo(() => nameCodevalancheStudioSameNamedTabs(state.tabs.map((tab) => tab.kind === "task" ? { name: tab.name, folder: null }
     : { name: projectById.get(tab.workspaceId)?.name ?? tab.name, folder: projectById.get(tab.workspaceId)?.rootDir ?? null })), [projectById, state.tabs])
   // Drumul zilei (28 Nov 2026): tabs whose names start alike keep the part that tells them apart.
@@ -283,6 +289,7 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
     if (selectedProject && (!homeBoards.board || restoringSelection)) openCodevalancheStudioBoardProject(selectedProject.id)
     else if (restoringSelection) { closeCodevalancheStudioHomeBoard(); leaveCodevalancheStudioBoardProject() }
     if (selectedProject || selectedTaskTab) initialSelection.current = false
+    if (selectedProject) recallCodevalancheStudioMissingWorkspace(selectedProject.id)
     updateCodevalancheStudioProjectTabs((current) => {
       if (selectedProject && !homeBoards.board) {
         return openCodevalancheStudioProjectTab(current, { workspaceId: selectedProject.id, name: selectedProject.name, conversationId: selectedConversationId })
@@ -303,15 +310,15 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
   const taskStatusOf = activity.taskStatusOf
   const statusOf = useCallback((workspaceId: string): CodevalancheStudioProjectTabStatus => {
     const status = projectStatusOf(workspaceId)
-    // A project the registry no longer lists keeps its tab, and says so in red.
-    return projectById.has(workspaceId) ? status : { ...status, errors: Math.max(status.errors, 1) }
-  }, [projectById, projectStatusOf])
+    // Its tab stays, and says so in red.
+    return hasFolder(workspaceId) ? status : { ...status, errors: Math.max(status.errors, 1) }
+  }, [hasFolder, projectStatusOf])
   const describe = useCallback((workspaceId: string, status: CodevalancheStudioProjectTabStatus) => {
-    if (!projectById.has(workspaceId)) return studioT("studio.projectTabs.folderMissing")
+    if (!hasFolder(workspaceId)) return studioT("studio.projectTabs.folderMissing")
     if (status.errors) return studioT("studio.projectTabs.errors", { count: status.errors })
     if (status.waiting) return studioT("studio.projectTabs.waiting", { count: status.waiting })
     return status.working ? studioT("studio.projectTabs.working") : ""
-  }, [projectById, studioT])
+  }, [hasFolder, studioT])
 
   const openHome = useCallback(() => {
     cancelNavigation()
@@ -392,7 +399,7 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
     select: selectTab,
     onLastProjectClosed: setCodevalancheStudioLastClosedProject,
     onFailure: () => showToast({ kind: "error", message: closePresentationRef.current.studioT("studio.projectTabs.closeStopFailed") }),
-    isWorkspaceGone: workspaceId => !workspacesRef.current.some(workspace => workspace.id === workspaceId),
+    isWorkspaceGone: workspaceId => !workspacesRef.current.some(workspace => workspace.id === workspaceId && !workspace.folderProblem),
   }))
   const closeScope = JSON.stringify(closeScopeRef.current)
   // Hiding the bar can reveal the chat without clearing the remembered board. Never carry a close into another profile.
@@ -660,7 +667,7 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
             <Button variant="native" size="unstyled" type="button" role="tab" className="cv-tab-main" data-testid="project-tab-opening" aria-selected aria-busy="true"
               aria-label={`${openingTab.workspaceName}: ${studioT("studio.core.openingProject")}`} title={studioT("studio.core.openingProject")} data-segment="" tabIndex={0}>
               <CodevalancheStudioProjectIcon workspaceId={openingTab.workspaceId} size={16} fallbackName={openingTab.workspaceName} />
-              <span className="cv-tab-name">{openingTab.workspaceName}</span>
+              <span dir="auto" className="cv-tab-name">{openingTab.workspaceName}</span>
               <AgentStatusDot state="working" label={studioT("studio.core.openingProject")} decorative />
             </Button>
           </div>
@@ -668,7 +675,7 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
         {active === OPEN_PAGE_TAB ? (
           <div role="presentation" className="cv-tab" data-active>
             <Button variant="native" size="unstyled" type="button" role="tab" className="cv-tab-main" data-testid="project-tab-open-page" aria-selected data-segment="" tabIndex={0}>
-              <span className="cv-tab-name">{studioT("studio.projectTabs.openPage")}</span>
+              <span dir="auto" className="cv-tab-name">{studioT("studio.projectTabs.openPage")}</span>
             </Button>
             <Button variant="native" size="unstyled" type="button" className="cv-tab-close" data-testid="project-tab-open-page-close" title={studioT("studio.projectTabs.closeTab")}
               aria-label={studioT("studio.projectTabs.closeTab")} onClick={closeOpenPage}>
@@ -714,10 +721,11 @@ function ProjectTabBar({ identityKey, workspaces, selectedWorkspaceId, selectedC
         </div>
         <CodevalancheStudioProjectTabMenuContext.Provider value={tabMenu}>{desktopActions}</CodevalancheStudioProjectTabMenuContext.Provider>
       </div>
-      {card && cardTab ? <LiveProjectCard workspaceId={card.workspaceId} left={card.left} top={card.top}
+      {/* On the body, where a Browser page beneath it is opened for it (codevalancheUserBrowserFloatingCover.ts). */}
+      {card && cardTab ? createPortal(<LiveProjectCard workspaceId={card.workspaceId} left={card.left} top={card.top}
         name={tabNames[state.tabs.indexOf(cardTab)] ?? projectById.get(card.workspaceId)?.name ?? cardTab.name}
-        problem={projectById.has(card.workspaceId) ? "" : studioT("studio.projectTabs.folderMissing")}
-        unread={activity.unread} openConversationId={cardTab.conversationId} /> : null}
+        problem={hasFolder(card.workspaceId) ? "" : studioT("studio.projectTabs.folderMissing")}
+        unread={activity.unread} openConversationId={cardTab.conversationId} />, document.body) : null}
     </nav>
   )
   return slot ? createPortal(bar, slot) : bar

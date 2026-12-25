@@ -100,6 +100,23 @@ test("assistant turns get ticks; internal local entries still do not", () => {
   assert.equal(items.some((item) => item.id === "i1"), false)
 })
 
+test("a merge line reads as its sentence, and a message that only woke the conversation has no tick", () => {
+  const items = buildCodevalancheStudioPromptTimelineItems({
+    serverEntries: [
+      buildServerEntry({ id: "message:agent-coordination:missions:1", kind: "agent", title: "", createdAt: "2026-07-12T10:00:00.000Z",
+        body: 'From Menu (cwc_ab12), run run_7:\n\n[codevalanche:missions.merged] {"branch":"menu","target":"main","files":[]}' }),
+      buildServerEntry({ id: "message:w1", title: "", createdAt: "2026-07-12T10:01:00.000Z",
+        body: 'Codevalanche: a message from the conversation "Menu" (codevalanche://conversation/cwc_ab12)\nThis message is from the app, not the owner.' }),
+      buildServerEntry({ id: "message:a1", kind: "agent", title: "", body: "See [Menu](#agent-cwc_ab12)", createdAt: "2026-07-12T10:02:00.000Z" }),
+    ],
+    localEntries: [],
+  })
+  assert.deepEqual(items.map(({ title, preview }) => [title, preview]), [
+    ["Menu", "Menu: branch menu was merged into main"],
+    ["See Menu", "See Menu"],
+  ])
+})
+
 test("previews collapse whitespace and truncate with an ellipsis", () => {
   assert.equal(buildPromptTimelinePreview("  a\n\n  b\tc  ", 180), "a b c")
   const long = "x".repeat(400)

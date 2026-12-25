@@ -165,7 +165,14 @@ impl ConversationOwner for Fn4RunConversations {
     /// by the store for the exact `desktop-run-<role>:<runId>` ids only, and
     /// the store's own dedupe keeps a repeated write idempotent.
     fn persist(&self, ctx: &AgentContext, write: &TranscriptWrite) -> AgentResult<()> {
-        transcript::persist(ctx, write)
+        transcript::persist(ctx, write).inspect_err(|error| {
+            // The run's own result is safe; recovery adds the row later. Until
+            // then this line is the only trace of why the chat lacks it.
+            eprintln!("[codevalanche] The {} row of run {} could not be saved in its conversation: {}", write.role, write.run_id, error.code);
+        })
+    }
+    fn forget(&self, ctx: &AgentContext, scope: &RunScope, message_id: &str) -> AgentResult<()> {
+        Ok(messages::remove_runtime_row(&store(ctx), &scope.workspace_id, &scope.conversation_id, message_id)?)
     }
     fn recorded_run_replies(&self, ctx: &AgentContext, scope: &RunScope, runs: &[&str]) -> AgentResult<Vec<bool>> {
         Ok(messages::recorded_run_replies(&store(ctx), &scope.workspace_id, &scope.conversation_id, runs)?)
@@ -350,10 +357,16 @@ fn accepts_image_attachment(driver: &str, model: &str, sees_images: bool) -> boo
     if driver == "creator-local" { sees_images } else { model_sees_images(driver, model) }
 }
 
+pub(super) fn reserved_image_support(facts: &ModelFacts) -> bool {
+    facts.local_image_input().unwrap_or_else(|| {
+        accepts_image_attachment(&facts.choice.driver_id, &facts.choice.model_id, false)
+    })
+}
+
 pub struct ModelImageSupport;
 impl ImageSupportOwner for ModelImageSupport {
     fn supports_images(&self, _: &AgentContext, facts: &ModelFacts) -> AgentResult<ImageSupport> {
-        Ok(if accepts_image_attachment(&facts.choice.driver_id, &facts.choice.model_id, facts.model["seesImages"] == true) {
+        Ok(if reserved_image_support(facts) {
             ImageSupport::Supported
         } else {
             ImageSupport::Unsupported

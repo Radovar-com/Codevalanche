@@ -111,8 +111,27 @@ impl Missions {
         run_id: &str,
         origin: crate::turns::TurnOrigin,
     ) -> MissionsResult<()> {
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let Some(agent) = self.store.agent_by_conversation(workspace_id, conversation_id)? else { return Ok(()) };
+        if origin != crate::turns::TurnOrigin::Owner && agent.run_id.as_deref() != Some(run_id) && self.holds_automatic_turn(workspace_id, conversation_id) {
+            return self.refuse_automatic_turn(workspace_id, conversation_id, run_id, origin);
+        }
+        // F04: one held by the owner's pause works for them now, and a resume leaves it to them.
+        let held = agent.paused_with_project() && agent.run_id.as_deref() != Some(run_id);
+        let agent = if held {
+            self.close_held_turn(&self.project_of(workspace_id)?, &agent)?;
+            self.store.agent(&agent.agent_id)?.unwrap_or(agent)
+        } else {
+            agent
+        };
+        // F04: the owner writes to an agent that was stopped: it works for them now, so Stop, the
+        // pause and a takeover reach this turn. The stopped one is closed first.
+        let taken_up = origin == crate::turns::TurnOrigin::Owner && agent.state == crate::model::AgentState::Cancelled
+            && agent.waiting_reason.as_deref() != Some(crate::model::DELETED_BY_OWNER);
+        if taken_up && agent.stopping() && !self.settle_stopping(&self.project_of(workspace_id)?, &agent)? {
+            return self.record_turn_start(workspace_id, conversation_id, run_id, origin, None).map(|_| ());
+        }
+        let agent = if taken_up { self.store.agent(&agent.agent_id)?.unwrap_or(agent) } else { agent };
         self.record_turn_start(workspace_id, conversation_id, run_id, origin, None)?;
         // Sol 24 Nov 2026: an agent whose run failed (an app update cut it)
         // and that the owner continued in its own window works again; its
@@ -121,7 +140,7 @@ impl Missions {
         let failed_and_continued = agent.state == crate::model::AgentState::Failed
             && agent.waiting_reason.as_deref() != Some(crate::model::DELETED_BY_OWNER);
         if agent.run_id.as_deref() == Some(run_id)
-            || !(matches!(agent.state, crate::model::AgentState::Idle | crate::model::AgentState::Done) || failed_and_continued)
+            || !(matches!(agent.state, crate::model::AgentState::Idle | crate::model::AgentState::Done) || failed_and_continued || taken_up || agent.paused_with_project())
         {
             return Ok(());
         }
@@ -139,6 +158,17 @@ impl Missions {
         Ok(())
     }
 
+    /// F04: a turn nobody asked for now that began while the owner's pause or Stop stands
+    /// (the queue already keeps it back): it is written down and stopped, and the agent stays as it was.
+    fn refuse_automatic_turn(&self, workspace_id: &str, conversation_id: &str, run_id: &str, origin: crate::turns::TurnOrigin) -> MissionsResult<()> {
+        self.record_turn_start(workspace_id, conversation_id, run_id, origin, None)?;
+        self.ports.cancel(run_id);
+        if !self.run_may_be_active(run_id) {
+            self.record_stopped_run(run_id)?;
+        }
+        Ok(())
+    }
+
     /// A turn the agent's own CLI started by itself (Claude Code wakes a
     /// parked child when its background wait ends; Maintainer, 14 Nov 2026). It is
     /// the agent's work: the agent counts as working on that run, so the poll
@@ -146,8 +176,12 @@ impl Missions {
     /// watch never reads it as the owner writing there. Nothing is stopped or
     /// interrupted. Returns whether the agent took the run.
     pub fn on_agent_self_turn(&self, workspace_id: &str, conversation_id: &str, run_id: &str) -> MissionsResult<bool> {
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let Some(agent) = self.store.agent_by_conversation(workspace_id, conversation_id)? else { return Ok(false) };
+        if agent.run_id.as_deref() != Some(run_id) && self.holds_automatic_turn(workspace_id, conversation_id) {
+            self.refuse_automatic_turn(workspace_id, conversation_id, run_id, crate::turns::TurnOrigin::Harness)?;
+            return Ok(false);
+        }
         // n10 A1 (K1): every turn of the agent's conversation is in the ledger.
         self.record_turn_start(workspace_id, conversation_id, run_id, crate::turns::TurnOrigin::Harness, None)?;
         if agent.run_id.as_deref() == Some(run_id) || !matches!(agent.state, crate::model::AgentState::Idle | crate::model::AgentState::Done) {
@@ -179,10 +213,14 @@ impl Missions {
     /// conversation: while its project is active. A conversation that is no
     /// project's: yes (the runtime's own rules decide).
     pub fn may_resume_after_restart(&self, workspace_id: &str, conversation_id: &str) -> MissionsResult<bool> {
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         // A restored copy can predate the whole team. The runtime can reach
         // this check before the independent journal is ready to identify it.
         if conversation_id.starts_with("cwc_idem_") && self.store.restore_pending()? {
+            return Ok(false);
+        }
+        // F04: the owner's pause outlives a restart of the app.
+        if self.store.pause_of(workspace_id)?.is_some() {
             return Ok(false);
         }
         let Some(agent) = self.store.agent_by_conversation(workspace_id, conversation_id)? else {
@@ -193,7 +231,7 @@ impl Missions {
                 _ => true,
             });
         };
-        if agent.state != crate::model::AgentState::Idle {
+        if agent.state != crate::model::AgentState::Idle || self.taken_over(workspace_id, &agent)? {
             return Ok(false);
         }
         if agent.waiting_reason.as_deref().is_some_and(|r| {
@@ -222,9 +260,9 @@ impl Missions {
     /// [`Missions::may_resume_after_restart`] apply.
     pub fn may_resume_interrupted_after_restart(&self, workspace_id: &str, conversation_id: &str, run_id: &str) -> MissionsResult<bool> {
         {
-            let _guard = self.serial();
+            let _guard = self.serial(workspace_id);
             if self.store.turn_of_run(run_id)?.is_some_and(|turn| turn.origin.engine_owned())
-                || !self.store.delivered_by(run_id)?.is_empty()
+                || self.store.delivered_by(run_id)?.iter().any(|i| !crate::unverified::is_recall(i))
                 || self.store.is_routine_run(workspace_id, run_id)?
             {
                 return Ok(false);
@@ -247,12 +285,15 @@ impl Missions {
             return self.merge_choice(workspace_id, agent, choice);
         }
         // The merge cards (n10-S1, U1a.2): Merge, Don't merge, with or without the held files, try again, give up, merge again.
+        if let "merge_this" | "merge_other" = action {
+            return self.keep_one_variant(workspace_id, agent, action == "merge_this", note);
+        }
         if crate::merge::OWNER_ACTIONS.contains(&action) {
             if self.project_of(workspace_id)?.settings.agent_merges.get(&agent.agent_id).is_some_and(|m| m["team"].is_array())
                 && !matches!(action, "merge_with" | "merge_without") {
                 return self.team_choice(workspace_id, agent, action, note);
             }
-            return self.merge_owner(workspace_id, agent, action);
+            return self.merge_owner(workspace_id, agent, action, note);
         }
         // "Undo merge" on the merged line (1.1.69.2).
         if action == "merge_undo" {
@@ -265,9 +306,19 @@ impl Missions {
         let agent = match what {
             OwnerAction::Closed => {
                 let project = self.project_of(workspace_id)?;
-                if self.ports.conversation_admitted(&project, &agent.conversation_id) == Some(false) {
+                let agent = if self.ports.conversation_admitted(&project, &agent.conversation_id) == Some(false) {
                     self.release_unchanged_checkout(&project, agent.clone())?
-                } else { agent.clone() }
+                } else { agent.clone() };
+                // Closing it answers "accept it or send it back": its card must not stay.
+                if crate::views::owner_status(&project, &agent).1 == Some("accept_or_send_back") {
+                    let closed = self.accepted(workspace_id, &agent, Some(agent.revision), |a| {
+                        a.state = crate::model::AgentState::Done;
+                        (a.unread, a.waiting_reason) = (false, Some(crate::model::ACCEPTED_BY_OWNER.into()));
+                        Ok(())
+                    })?;
+                    self.ports.changed(&project);
+                    closed
+                } else { agent }
             }
             OwnerAction::Renamed => self.rename_agent(workspace_id, &agent.agent_id, note.unwrap_or_default())?,
             OwnerAction::Reopened => {
@@ -297,7 +348,7 @@ impl Missions {
     /// marked deleted, so no message restarts it). The runs were
     /// stopped by the delete itself. Not a project agent: nothing to do.
     pub fn on_conversation_deleted(&self, workspace_id: &str, conversation_id: &str) -> MissionsResult<()> {
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let Some(agent) = self.store.agent_by_conversation(workspace_id, conversation_id)? else { return Ok(()) };
         use crate::model::AgentState;
         let ended = matches!(agent.state, AgentState::Done | AgentState::Failed | AgentState::Cancelled);
@@ -326,7 +377,7 @@ impl Missions {
         if action == OwnerAction::Wrote {
             return self.owner_wrote(workspace_id, reference, detail, None);
         }
-        self.owner_note(workspace_id, reference, action, detail.map(|d| text::bound(d, 200)), crate::model::EventKind::OwnerAction)
+        self.owner_note(workspace_id, reference, action, detail.map(|d| text::bound(d, 200)), crate::model::EventKind::OwnerAction, None)
     }
 
     /// n10 E1 (K8.3): the owner wrote to an agent. The event carries the
@@ -334,10 +385,11 @@ impl Missions {
     /// id (the run of the owner's turn) and whether it was cut; the whole
     /// message stays in the agent's conversation, read with
     /// `missions_read_agent`. `words` is `None` when the host cannot give
-    /// them (the coordinator is told to read the conversation).
+    /// them (the coordinator is told to read the conversation). With an id it
+    /// is told once, whoever says it first and however often it is tried.
     pub fn owner_wrote(&self, workspace_id: &str, reference: &str, words: Option<&str>, message_id: Option<&str>) -> MissionsResult<()> {
         let detail = words.map(|w| wrote_detail(w, message_id));
-        self.owner_note(workspace_id, reference, OwnerAction::Wrote, detail, crate::model::EventKind::OwnerWrote)
+        self.owner_note(workspace_id, reference, OwnerAction::Wrote, detail, crate::model::EventKind::OwnerWrote, message_id)
     }
 
     /// n10 E1 (K8.1, K8.3): the owner's message to an agent was admitted on
@@ -347,47 +399,57 @@ impl Missions {
     /// A conversation that is no agent's: nothing to tell.
     pub fn on_owner_message(&self, workspace_id: &str, conversation_id: &str, run_id: &str, words: &str) -> MissionsResult<()> {
         let Some(agent) = self.store.agent_by_conversation(workspace_id, conversation_id)? else { return Ok(()) };
-        let mark = format!("{OWNER_MESSAGE_POST}:{run_id}");
-        if self.store.has_post(&mark)? {
-            return Ok(());
-        }
-        self.owner_wrote(workspace_id, &agent.agent_id, Some(words), Some(run_id))?;
-        self.store.record_post(&mark, workspace_id, &agent.agent_id, Some(run_id), OWNER_MESSAGE_POST, run_id)?;
-        Ok(())
-    }
-
-    /// Whether the owner's message of `run_id` was already told (K1.5: once).
-    pub(crate) fn owner_message_told(&self, run_id: &str) -> MissionsResult<bool> {
-        self.store.has_post(&format!("{OWNER_MESSAGE_POST}:{run_id}"))
+        self.owner_wrote(workspace_id, &agent.agent_id, Some(words), Some(run_id))
     }
 
     /// The owner's action as a row in the coordinator's chat (a message code
     /// the Studio translates), once per `occurrence`.
     pub(crate) fn post_owner_row(&self, project: &crate::model::Project, agent: &Agent, action: OwnerAction, occurrence: &str) -> MissionsResult<()> {
+        let (post_id, message_id) = self.show_owner_row(project, agent, action, occurrence)?;
+        self.store.record_post_with_wake(&post_id, &project.workspace_id, &agent.agent_id, None, action.key(), &message_id, None)?;
+        Ok(())
+    }
+
+    /// The row itself, not recorded yet: its record's id and its message's.
+    fn show_owner_row(&self, project: &crate::model::Project, agent: &Agent, action: OwnerAction, occurrence: &str) -> MissionsResult<(String, String)> {
         let workspace_id = &project.workspace_id;
         let post_id = format!("{}:{}:{occurrence}", action.key(), agent.agent_id);
         let message_id = format!("agent-coordination:missions:{}", hex(&format!("{workspace_id}\0{post_id}"), 32));
         let marker = format!("[codevalanche:missions.{}]", action.key());
         self.ports.post(project, &message_id, &text::row_body(agent, "", &marker))?;
-        self.store.record_post_with_wake(&post_id, workspace_id, &agent.agent_id, None, action.key(), &message_id, None)?;
-        Ok(())
+        Ok((post_id, message_id))
     }
 
-    fn owner_note(&self, workspace_id: &str, reference: &str, action: OwnerAction, detail: Option<String>, event: crate::model::EventKind) -> MissionsResult<()> {
+    /// `run`: the turn of the owner's message, which is told once (K1.5): its
+    /// mark, the row's record and the note are one transaction.
+    fn owner_note(&self, workspace_id: &str, reference: &str, action: OwnerAction, detail: Option<String>, event: crate::model::EventKind, run: Option<&str>) -> MissionsResult<()> {
+        let mark = run.map(|run| (format!("{OWNER_MESSAGE_POST}:{run}"), run.to_owned()));
+        if let Some((mark, _)) = &mark {
+            if self.store.has_post(mark)? {
+                return Ok(());
+            }
+        }
         let project = self.project_of(workspace_id)?;
         let agent = self.resolve(workspace_id, reference)?;
         if project.lifecycle != Lifecycle::Active || project.coordinator_run_id.is_none() {
+            if let Some((mark, run)) = mark {
+                self.store.record_post(&mark, workspace_id, &agent.agent_id, Some(&run), OWNER_MESSAGE_POST, &run)?;
+            }
             return Ok(());
         }
-        let now = self.ports.now_ms();
-        self.post_owner_row(&project, &agent, action, &now.to_string())?;
-        self.store.push_event(
-            workspace_id,
-            &format!("{KIND_PREFIX}{}", agent.agent_id),
-            &action.for_model(&agent.title, detail.as_deref()),
-            event,
-        )?;
-        Ok(())
+        let occurrence = run.map_or_else(|| self.ports.now_ms().to_string(), str::to_owned);
+        let (post_id, message_id) = self.show_owner_row(&project, &agent, action, &occurrence)?;
+        let (ws, id, note) = (workspace_id.to_owned(), agent.agent_id, action.for_model(&agent.title, detail.as_deref()));
+        self.store.transaction(move |c, now| {
+            if let Some((mark, run)) = &mark {
+                if !crate::store::insert_post(c, mark, &ws, &id, Some(run), OWNER_MESSAGE_POST, run, now)? {
+                    return Ok(());
+                }
+            }
+            crate::store::insert_post(c, &post_id, &ws, &id, None, action.key(), &message_id, now)?;
+            crate::store::insert_event_row(c, &ws, crate::model::COORDINATOR, &format!("{KIND_PREFIX}{id}"), &note, Some(event), now)?;
+            Ok(())
+        })
     }
 }
 

@@ -21,17 +21,21 @@
 use super::transitions::text;
 use super::*;
 use crate::workspace::queue;
+use codevalanche_agent_control::steer::definite_refusal;
 use codevalanche_projects::{registry, ProjectsError, ProjectsResult};
 
-/// The refusals the harness itself reported: the message was NOT taken.
-const HARNESS_REPORTED_REFUSALS: &[&str] = &[
-    "run_not_live",
-    "message_empty",
-    "message_identity_required",
-    "message_identity_conflict",
-    "stdin_closed",
-    "turn_rejected",
-];
+/// What a steer that was not accepted is reported as: the receipt's own
+/// definite refusal (the message was NOT taken), or an unknown delivery.
+pub(crate) fn reported_refusal(outcome: &Value) -> &str {
+    let reason = text(&outcome["reason"]);
+    if outcome["status"] == "refused" && definite_refusal(reason) {
+        reason
+    } else if reason == "steer_message_identity_conflict" {
+        "message_identity_conflict"
+    } else {
+        "delivery_indeterminate"
+    }
+}
 pub const ROW_HAS_ATTACHMENTS: &str = "steer_row_has_attachments";
 pub const ROW_IS_SESSION_COMMAND: &str = "steer_row_is_session_command";
 
@@ -136,15 +140,7 @@ impl SteerChannel for NativeSteerChannel<'_> {
         if outcome["status"] == "accepted" && receipt["native"].is_object() {
             return json!({"ok":true,"harnessId":receipt["native"]["harnessId"],"durableReceipt":receipt});
         }
-        let reason = outcome["reason"].as_str().unwrap_or("");
-        let error = if outcome["status"] == "refused" && HARNESS_REPORTED_REFUSALS.contains(&reason) {
-            reason
-        } else if reason == "steer_message_identity_conflict" {
-            "message_identity_conflict"
-        } else {
-            "delivery_indeterminate"
-        };
-        let mut dispatch = json!({"ok":false,"error":error});
+        let mut dispatch = json!({"ok":false,"error":reported_refusal(&outcome)});
         if receipt.is_object() {
             dispatch["durableReceipt"] = receipt.clone();
         }
@@ -253,18 +249,26 @@ impl Bound<'_> {
         ) else {
             return;
         };
+        let delivery_id = message_id.rsplit(':').next().unwrap_or("");
+        if self.runtime.steer_was_withdrawn(run_id, delivery_id) {
+            return;
+        }
         let _ = self.runtime.services.conversations.persist(
             self.ctx,
             &TranscriptWrite {
-                scope,
+                scope: scope.clone(),
                 run_id: run_id.into(),
                 message_id: message_id.into(),
                 role: "user".into(),
                 text: body.into(),
                 created_at: created_at.into(),
-                metadata: json!({"title":"Prompt","modelId":model_id}),
+                // "Automatic" names no model.
+                metadata: json!({"title":"Prompt","modelId":Some(model_id).filter(|id| !id.is_empty())}),
             },
         );
+        if self.runtime.steer_was_withdrawn(run_id, delivery_id) {
+            let _ = self.runtime.forget_sent_steer(self.ctx, &scope, run_id, delivery_id);
+        }
     }
     #[allow(clippy::too_many_arguments)]
     fn settle(
@@ -413,12 +417,14 @@ impl Bound<'_> {
             };
             return self.settle(&steer_id, delivery_id, run_id, &body, &model_id, resolution, reason, evidence.get("durableReceipt"));
         }
+        self.runtime.note_steer_source(run_id, delivery_id, &row["payload"]);
         let dispatch = self.channel.deliver(run_id, &body, delivery_id);
         let (resolution, reason) = if dispatch["ok"] == true {
             ("delivered", None)
         } else {
+            self.runtime.drop_steer_source(run_id, delivery_id);
             let error = text(&dispatch["error"]).to_owned();
-            (if HARNESS_REPORTED_REFUSALS.contains(&error.as_str()) { "refused" } else { "uncertain" }, Some(error))
+            (if definite_refusal(&error) { "refused" } else { "uncertain" }, Some(error))
         };
         self.settle(&steer_id, delivery_id, run_id, &body, &model_id, resolution, reason, dispatch.get("durableReceipt"))
     }

@@ -316,6 +316,22 @@ export function studioChatModelDiscoveryAnswerNeedsRevalidation(response: {
 }
 
 /**
+ * The model the composer holds lives on a local server (LM Studio, vLLM...) that
+ * did not answer, so the list came without it. The host rests on that answer: it
+ * has no reason to repeat a read for a server the person may never start. This
+ * conversation has one. Without asking again its model stayed "no longer in the
+ * model list" and Send stayed refused after the server was back.
+ */
+function studioChatModelDiscoverySelectionAwaitsServer(response: {
+  readonly models?: readonly { readonly id: string }[] | null
+  readonly providerCatalogs?: readonly { readonly providerId: string; readonly error?: string | null }[] | null
+}, selectedModelId: string | null): boolean {
+  if (selectedModelId === null || response.models?.some((model) => model.id === selectedModelId)) return false
+  return response.providerCatalogs?.some((entry) =>
+    Boolean(entry.error) && selectedModelId.startsWith(`${entry.providerId}:`)) === true
+}
+
+/**
  * A transport failure (a non-ok status, or a thrown fetch) is not an answer:
  * the authority never spoke. The owner hit two 401s 13 ms apart mid-session on
  * 2026-09-10T20:18:42 and the composer lost every model until the app was
@@ -492,18 +508,20 @@ export function createStudioChatModelDiscovery(input: StudioChatModelDiscoveryIn
       revalidationGeneration = generation
       revalidationPolls = 0
     }
+    const selectedModelId = readSelectedModelId()
+    const revalidating = studioChatModelDiscoveryAnswerNeedsRevalidation(desktopModels.response)
     if (
-      !studioChatModelDiscoveryAnswerNeedsRevalidation(desktopModels.response)
+      !revalidating && !studioChatModelDiscoverySelectionAwaitsServer(desktopModels.response, selectedModelId)
       || revalidationPolls >= STUDIO_CHAT_MODEL_DISCOVERY_REVALIDATION_MAX_POLLS
     ) {
       return
     }
-    const selectedModelId = readSelectedModelId()
     const modelIds = new Set((desktopModels.response.models ?? []).map((model) => model.id))
     const delayMs = resolveStudioChatModelDiscoveryRevalidationDelayMs({
       attempt: revalidationPolls,
       providerCatalogUnsettled: studioChatModelDiscoveryHasUnsettledProvider(desktopModels.response),
-      selectionMissing: selectedModelId !== null && !modelIds.has(selectedModelId),
+      // The short ladder is for a list the host is correcting now; a server that is off keeps the flat cadence.
+      selectionMissing: revalidating && selectedModelId !== null && !modelIds.has(selectedModelId),
     })
     revalidationPolls += 1
     cancelScheduledPoll?.()
@@ -810,6 +828,7 @@ export function createStudioChatModelDiscovery(input: StudioChatModelDiscoveryIn
       return true
     }
     const unsettled = studioChatModelDiscoveryAnswerNeedsRevalidation(answer)
+      || studioChatModelDiscoverySelectionAwaitsServer(answer, readSelectedModelId())
     // Retire only this catalog reader's older HTTP/polls. Run authority and accepted work are untouched.
     if (!unsettled) cancelPending()
     const listed = Array.isArray(answer.models) ? answer.models : []

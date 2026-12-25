@@ -30,7 +30,7 @@ tokio-rustls = { version = "0.26", default-features = false, features = ["ring",
 codevalanche-bridge-tls = { path = "../codevalanche-bridge-tls" }
 # part a (listener):
 # part b (pairing, registry):
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation"] }
 # part c (policy, events):
 regex = { workspace = true }

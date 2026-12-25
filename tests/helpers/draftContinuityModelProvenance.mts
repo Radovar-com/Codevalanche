@@ -29,6 +29,9 @@ export function draftContinuityModelProvenanceScope(): Record<string, unknown> {
   return {
     filledInModelRef: { current: null },
     pendingAppModelChoiceRef: { current: null },
+    // The saved choice was read and there is none: the only answer that opens on the default.
+    mayOpenOnDefaultModel: true,
+    setSavedModelAnswer() {},
     readAgentChatSavedConversationModel,
     CodevalancheRunModelChoiceSchema,
     captureComposerDraftHydrationState: () => ({ isContentCurrent: () => true, isModelCurrent: () => true }),

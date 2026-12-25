@@ -16,6 +16,7 @@ import {
   type CodevalancheActivityInboxModuleId,
   type CodevalancheActivityInboxPreferences,
 } from "../../../lib/ui/activity-inbox-preferences.ts"
+import { CODEVALANCHE_ACTIVITY_OVERLAY_SESSION_AUTO_OPEN } from "./codevalancheStudioActivityOverlayAutoOpen.ts"
 
 /**
  * React binding over the canonical Activity Inbox preference schema.
@@ -100,14 +101,16 @@ function publishPreferences(next: CodevalancheActivityInboxPreferences) {
 
 export type CodevalancheStudioActivitySettingsBinding = {
   readonly preferences: CodevalancheActivityInboxPreferences
+  /** False on the first render, while `preferences` still holds the defaults. */
+  readonly preferencesRead: boolean
   readonly setModuleVisible: (moduleId: CodevalancheActivityInboxModuleId, visible: boolean) => void
   readonly setPanelDefaultOpen: (open: boolean) => void
 }
 
 export function useCodevalancheStudioActivitySettings(): CodevalancheStudioActivitySettingsBinding {
-  const [preferences, setPreferences] = useState<CodevalancheActivityInboxPreferences>(
-    CODEVALANCHE_ACTIVITY_INBOX_DEFAULT_PREFERENCES,
-  )
+  // Null until the stored document was read.
+  const [read, setPreferences] = useState<CodevalancheActivityInboxPreferences | null>(null)
+  const preferences = read ?? CODEVALANCHE_ACTIVITY_INBOX_DEFAULT_PREFERENCES, preferencesRead = read !== null
   // The write path reads the current document from here rather than from a
   // state updater: an updater that also wrote storage and dispatched an event
   // would do both twice under React's double-invocation in development.
@@ -155,10 +158,11 @@ export function useCodevalancheStudioActivitySettings(): CodevalancheStudioActiv
   }, [adopt])
 
   const setPanelDefaultOpen = useCallback((open: boolean) => {
+    CODEVALANCHE_ACTIVITY_OVERLAY_SESSION_AUTO_OPEN.spend()
     const next = setCodevalancheActivityInboxPanelDefaultOpen(preferencesRef.current, open)
     adopt(next)
     publishPreferences(next)
   }, [adopt])
 
-  return { preferences, setModuleVisible, setPanelDefaultOpen }
+  return { preferences, preferencesRead, setModuleVisible, setPanelDefaultOpen }
 }

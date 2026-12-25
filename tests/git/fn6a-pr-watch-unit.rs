@@ -70,7 +70,8 @@ fn provider_reads_only_the_repository_and_pr_number_and_hands_repairs_to_compose
 fn refused_merge_is_attempted_once_through_the_injected_port() {
     let f = fixture();
     let mut detail = f["detail"].clone();
-    detail["checks"]["rollup"] = json!("passing");
+    detail["checks"] = check_summary(&["SUCCESS"]);
+    detail["headSha"] = json!("a".repeat(40));
     let mut provider = Provider {
         detail,
         reads: Rc::new(RefCell::new(Vec::new())),
@@ -92,6 +93,113 @@ fn refused_merge_is_attempted_once_through_the_injected_port() {
         f["target"]["repositoryPath"]
     );
     assert_eq!(merger.requests[0]["method"], "squash");
+    assert_eq!(merger.requests[0]["headSha"], "a".repeat(40), "only the commit whose checks were read");
+    // The one try was for that commit: a newer one is tried once too.
+    provider.detail["headSha"] = json!("b".repeat(40));
+    registry.tick(&f["target"], &mut provider, &mut settings, &mut merger);
+    registry.tick(&f["target"], &mut provider, &mut settings, &mut merger);
+    assert_eq!(merger.requests.len(), 2);
+    assert_eq!(merger.requests[1]["headSha"], "b".repeat(40));
+}
+
+fn check_summary(states: &[&str]) -> Value {
+    let rows = Value::Array(states.iter().enumerate().map(|(i, state)| {
+        let status = match *state {
+            "QUEUED" | "IN_PROGRESS" => *state,
+            _ => "COMPLETED",
+        };
+        let conclusion = (status == "COMPLETED" && *state != "MISSING").then_some(state);
+        json!({"__typename":"CheckRun","name":format!("check-{i}"),"status":status,"conclusion":conclusion})
+    }).collect());
+    crate::model::summarize(&crate::model::checks(&rows).unwrap())
+}
+
+#[test]
+fn watch_checks_require_a_positive_result_even_on_an_approved_pull_request() {
+    let f = fixture();
+    let mut detail = f["detail"].clone();
+    detail["reviewDecision"] = json!("approved");
+    for (states, rollup, passing, action) in [
+        (&[][..], "none", 0, "wait"),
+        (&["SKIPPED"], "none", 0, "wait"),
+        (&["STALE"], "none", 0, "wait"),
+        (&["NEUTRAL"], "none", 0, "wait"),
+        (&["SKIPPED", "STALE", "NEUTRAL"], "none", 0, "wait"),
+        (&["MISSING"], "pending", 0, "wait"),
+        (&["SUCCESS", ""], "pending", 1, "wait"),
+        (&["SUCCESS", "QUEUED"], "pending", 1, "wait"),
+        (&["SUCCESS", "SKIPPED", "STALE", "NEUTRAL"], "passing", 1, "merge"),
+        (&["SUCCESS", "CANCELLED"], "failing", 1, "start_fix"),
+        (&["FAILURE", "IN_PROGRESS"], "failing", 0, "start_fix"),
+    ] {
+        let checks = check_summary(states);
+        detail["checks"] = checks.clone();
+        let plan = watch_plan(&detail, &f["settings"], &f["memory"]);
+        assert_eq!(checks["total"], states.len(), "{states:?}");
+        assert_eq!(checks["rollup"], rollup, "{states:?}");
+        assert_eq!(checks["passing"], passing, "{states:?}");
+        assert_eq!(checks["neutral"], states.iter().filter(|s| **s == "NEUTRAL").count());
+        assert_eq!(checks["skipped"], states.iter().filter(|s| matches!(**s, "STALE" | "SKIPPED")).count());
+        assert_eq!(plan["action"], action, "{states:?}");
+    }
+    detail["checks"] = check_summary(&["SUCCESS"]);
+    detail["reviewDecision"] = json!("changes_requested");
+    assert_eq!(watch_plan(&detail, &f["settings"], &f["memory"])["reason"], "review_changes_requested");
+}
+
+#[test]
+fn watch_checks_cannot_use_an_old_green_rollup_without_a_success() {
+    let f = fixture();
+    let mut detail = f["detail"].clone();
+    for state in ["SKIPPED", "STALE", "NEUTRAL"] {
+        detail["checks"] = check_summary(&[state]);
+        detail["checks"]["rollup"] = json!("passing");
+        if state == "NEUTRAL" {
+            detail["checks"]["passing"] = json!(1);
+            detail["checks"]["checks"][0]["bucket"] = json!("passing");
+        }
+        assert_eq!(watch_plan(&detail, &f["settings"], &f["memory"])["action"], "wait", "{state}");
+    }
+}
+
+#[test]
+fn watch_checks_need_a_conclusion_even_when_the_status_says_completed() {
+    let rows = json!([
+        {"name":"waiting","status":"COMPLETED"},
+        {"__typename":"StatusContext","context":"test","state":"SUCCESS"},
+        {"__typename":"StatusContext","context":"lint","state":"PENDING"}
+    ]);
+    let checks = crate::model::checks(&rows).unwrap();
+    assert_eq!(checks[0]["state"], "expected");
+    assert_eq!(checks[1]["state"], "success");
+    assert_eq!(checks[2]["state"], "queued");
+    let summary = crate::model::summarize(&checks);
+    assert_eq!(summary["passing"], 1);
+    assert_eq!(summary["pending"], 2);
+    assert_eq!(summary["rollup"], "pending");
+}
+
+#[test]
+fn watch_checks_wait_then_send_one_request_for_the_same_commit_only_when_enabled() {
+    let f = fixture();
+    for enabled in [true, false] {
+        let mut provider = Provider { detail: f["detail"].clone(), reads: Rc::new(RefCell::new(Vec::new())) };
+        provider.detail["headSha"] = json!("c".repeat(40));
+        provider.detail["reviewDecision"] = json!("approved");
+        let mut settings = Settings(f["settings"].clone());
+        settings.0["autoMergeWhenReady"] = json!(enabled);
+        let mut merger = Merger { requests: vec![] };
+        let mut registry = WatchRegistry::new(Box::new(Clock), None, 1000, 2000);
+        registry.start(&f["target"]);
+        for state in ["STALE", "IN_PROGRESS", "SUCCESS"] {
+            provider.detail["checks"] = check_summary(&["SKIPPED", state]);
+            registry.tick(&f["target"], &mut provider, &mut settings, &mut merger);
+            assert_eq!(merger.requests.len(), usize::from(enabled && state == "SUCCESS"), "{state}");
+        }
+        if enabled {
+            assert_eq!(merger.requests[0]["headSha"], provider.detail["headSha"]);
+        }
+    }
 }
 
 // Ș6 FINAL-8 (28 Nov 2026): one entry this build cannot read no longer empties the whole list, and

@@ -56,7 +56,7 @@ fn parse(data: &[u8]) -> ProjectsResult<Vec<ConversationDeletion>> {
         return Err(error(
             500,
             "archive_deletions_invalid",
-            "Invalid archive deletion record.",
+            "archive_deletions_invalid",
         ));
     }
     Ok(rows)
@@ -138,7 +138,7 @@ pub fn snapshot_deletion_ids(
         .collect::<BTreeSet<_>>();
     if let Some(saved) = read(&record(ctx, wid)?)? {
         if parse(&saved)?.iter().any(|row| !ids.contains(&row.conversation_id)) {
-            return Err(error(409, "archive_deletions_stale", "Stale workspace deletion record."));
+            return Err(error(409, "archive_deletions_stale", "archive_deletions_stale"));
         }
     }
     Ok(ids)

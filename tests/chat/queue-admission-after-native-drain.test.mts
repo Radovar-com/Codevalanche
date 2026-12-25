@@ -114,6 +114,13 @@ test("ordinary follow-ups and retries do not add a queue read", async () => {
   }
 })
 
+test("a kept message asks the queue under its own identity, even beside its own waiting row", async () => {
+  const c = queue([old])
+  assert.equal(await c.render().handleQueueAgentPrompt(null, words, undefined, { draftId: old.id }), true)
+  assert.deepEqual(c.queued.map(draft => draft.id), [old.id])
+  assert.equal(c.reads(), 0)
+})
+
 test("a deferred queue read from A cannot announce a duplicate in B or send there, and A can retry", async () => {
   const c = queue()
   const gate = Promise.withResolvers<void>()
@@ -153,6 +160,7 @@ test("a deferred queue read from A cannot announce a duplicate in B or send ther
   assert.equal(sendAgentChatLostFollowUpAgain(lost[0].id), true)
   assert.equal(sendAgentChatLostFollowUpAgain(lost[0].id), false)
   assert.deepEqual(c.queued.map(draft => draft.body), [words])
+  assert.equal(c.queued[0].id, lost[0].send.draftId, "Send again asks under the identity the bubble kept")
   assert.equal(readAgentChatLostFollowUps("ws", "conv").length, 0)
   assert.deepEqual(c.errors.filter(Boolean), [], "B never receives an error from A's expired scope")
 })

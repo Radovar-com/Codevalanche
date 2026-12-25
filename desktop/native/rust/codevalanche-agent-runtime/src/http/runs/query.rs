@@ -59,9 +59,10 @@ pub fn page(pairs: &Pairs) -> Value {
         None => json!("size_invalid"),
     }
 }
+pub(super) const READ_ID_MAX_SCALARS: usize = 512;
 pub fn read_id(value: &str) -> bool {
     !value.is_empty()
-        && codevalanche_ai_connections::zod_len(value) <= 512
+        && codevalanche_ai_connections::zod_len(value) <= READ_ID_MAX_SCALARS
         && !value.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}')
 }
 pub fn detail(pairs: &Pairs) -> Value {

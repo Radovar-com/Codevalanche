@@ -128,12 +128,22 @@ impl FileMeta {
         }
     }
 
+    /// True when putting `prior` back would change nothing these fields record.
+    /// The modification time is left out: a restore does not put it back.
+    /// Says nothing about the content, which only a digest can.
+    pub(crate) fn is_restored_to(&self, prior: &Self) -> bool {
+        self.kind == prior.kind
+            && self.size == prior.size
+            && self.read_only == prior.read_only
+            && self.executable == prior.executable
+    }
+
     /// True when `other` could plausibly be the same content: same kind, same
     /// size, same mtime.
     ///
     /// "Plausibly" is the honest word. A filesystem with one-second mtime
     /// resolution can hide an edit that preserved the size. That is exactly why
-    /// [`Precondition::ContentHash`](crate::ops::Precondition::ContentHash)
+    /// `Precondition::ContentHash`
     /// exists and why this method is never used to guard a small text file.
     pub fn matches(&self, other: &Self) -> bool {
         self.kind == other.kind && self.size == other.size && self.modified_ms == other.modified_ms

@@ -1,5 +1,6 @@
 //! Terminal answer selection from the provider's structured evidence. Live
 //! deltas and the complete provider transcript remain unchanged.
+use codevalanche_claude_adapter::STEER_PICKED_UP_FORMAT;
 use serde_json::{json, Value};
 
 pub(super) struct FinalAnswer {
@@ -7,40 +8,86 @@ pub(super) struct FinalAnswer {
     pub provenance: Value,
 }
 
+fn next_claude_turn(event: &Value) -> bool {
+    let Some(line) = event["payload"]["chunk"].as_str() else { return false };
+    if !line.contains(STEER_PICKED_UP_FORMAT) {
+        return false;
+    }
+    let Ok(pickup) = serde_json::from_str::<Value>(line) else { return false };
+    pickup["format"] == STEER_PICKED_UP_FORMAT && pickup["source"] == "claude_cli"
+        && event["runId"].is_string() && pickup["runId"] == event["runId"]
+        && pickup["sameTurn"] == false && pickup["evidence"]["kind"] == "native_user_message_replay"
+        && pickup["messageId"].as_str().is_some_and(|id| !id.is_empty())
+}
+
 pub(super) fn project(events: &[Value], tool_call_id: &str) -> Option<FinalAnswer> {
     if tool_call_id.is_empty() || events.iter().any(|event| event["kind"] == "run.cancel_requested") {
         return None;
     }
-    let mut selected = None;
+    let mut selected: Option<FinalAnswer> = None;
+    let mut continuation = codevalanche_claude_adapter::ContinuedAnswer::default();
+    let mut previous_session: Option<String> = None;
+    let mut follow_up = false;
     for event in events {
         let payload = &event["payload"];
-        if event["kind"] != "evidence.added" || payload["kind"] != "stream_json"
-            || payload["capabilityId"] != "external_agent.run" || payload["toolCallId"] != tool_call_id
-        {
+        if payload["capabilityId"] != "external_agent.run" || payload["toolCallId"] != tool_call_id {
             continue;
         }
         let Some(seq) = event["seq"].as_u64().filter(|seq| *seq > 0) else { continue };
+        if event["kind"] == "tool.stdout" && previous_session.is_some() && next_claude_turn(event) {
+            follow_up = true;
+        }
+        if event["kind"] != "evidence.added" || payload["kind"] != "stream_json" {
+            continue;
+        }
         let Some(content) = payload["content"].as_str() else { continue };
-        let Ok(frame) = serde_json::from_str::<Value>(content) else { continue };
+        let Ok(frame) = serde_json::from_str::<Value>(content) else {
+            continuation = Default::default();
+            continue;
+        };
         let semantic = frame["schema"] == "codevalanche.harness_semantic_event.v1";
         let raw = if semantic { &frame["raw"] } else { &frame };
         let (source, body) = if semantic && frame["harnessId"] == "codex"
             && raw["type"] == "item/completed" && raw["item"]["type"] == "agentMessage"
             && raw["item"]["phase"] == "final_answer"
         {
+            continuation = Default::default();
+            previous_session = None;
+            follow_up = false;
             ("codex_final_answer", raw["item"]["text"].as_str().map(str::to_owned))
         } else if (!semantic || matches!(frame["harnessId"].as_str(), Some("claude" | "claude-code")))
-            && raw["type"] == "result" && raw["parent_tool_use_id"].is_null()
+            && raw["parent_tool_use_id"].is_null()
         {
+            if raw["type"] != "result" {
+                continuation.observe_root(raw);
+                continue;
+            }
+            let parts = std::mem::take(&mut continuation);
             if raw["is_error"] == true {
                 selected = None;
+                previous_session = None;
+                follow_up = false;
                 continue;
             }
             if raw["is_error"] != false || (raw["origin"]["kind"] == "task-notification" && raw["num_turns"] == 0) {
                 continue;
             }
-            let body = raw.get("structured_output").map(Value::to_string)
+            let session = raw["session_id"].as_str().filter(|id| !id.is_empty()
+                && raw.get("structured_output").is_none()
+                && raw["result"].as_str().is_some_and(|s| !s.trim().is_empty()));
+            let append = std::mem::take(&mut follow_up)
+                && session.is_some() && session == previous_session.as_deref();
+            previous_session = session.map(str::to_owned);
+            let mut body = raw.get("structured_output").map(Value::to_string)
+                .or_else(|| parts.complete(raw))
                 .or_else(|| raw["result"].as_str().map(str::to_owned));
+            if append {
+                if let (Some(mut first), Some(next)) = (selected.take(), body.as_ref()) {
+                    first.text.push_str("\n\n");
+                    first.text.push_str(next);
+                    body = Some(first.text);
+                }
+            }
             ("claude_result", body)
         } else {
             continue;
@@ -95,3 +142,6 @@ mod tests {
         assert!(project(&[json!({"kind":"run.cancel_requested"}), result], "root").is_none());
     }
 }
+
+#[cfg(test)]
+mod pickup_tests;

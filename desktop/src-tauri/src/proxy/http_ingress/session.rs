@@ -146,6 +146,16 @@ pub struct AdmittedSession {
     /// The cookie's `sourceVersion` when it is a string: for an online account
     /// the custody reference its sign-out withdraws.
     pub source_version: Option<String>,
+    /// The account's own id when it opens the local partition, whose
+    /// `user_id` is the partition's owner (`fn7_auth::local_profile`).
+    pub account_subject: Option<String>,
+}
+
+impl AdmittedSession {
+    /// Who the account service knows this session's user as.
+    pub fn account_subject(&self) -> &str {
+        self.account_subject.as_deref().unwrap_or(&self.user_id)
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -210,13 +220,13 @@ pub fn admit_with(
         let verdict = match custody {
             // The shell holds the custody: `verifySupabaseDesktopSession` itself.
             Some(custody) => custody
-                .verify_without_waiting(source_version, &session.user_id)
+                .verify_without_waiting(source_version, session.account_subject())
                 .map(|_| ())
                 .map_err(|_| "online_session_unverified"),
             // Node holds it: only what Node published for the cookie.
             None => {
                 let held = live.and_then(|register| register.read(LiveKey::SupabaseSessions, Instant::now()));
-                online_session_confirmed(held.as_ref().map(|read| &read.value), source_version, &session.user_id, now_ms)
+                online_session_confirmed(held.as_ref().map(|read| &read.value), source_version, session.account_subject(), now_ms)
             }
         };
         if let Err(reason) = verdict {
@@ -338,6 +348,7 @@ fn admitted_session(envelope: &Map<String, Value>) -> Option<(AdmittedSession, O
         issued_at_ms,
         expires_at_ms: parse_iso_ms(text("expiresAt")?)?,
         source_version: text("sourceVersion").map(str::to_owned),
+        account_subject: text("accountSubject").filter(|subject| !subject.is_empty()).map(str::to_owned),
     };
     Some((session, text("sourceVersion")))
 }

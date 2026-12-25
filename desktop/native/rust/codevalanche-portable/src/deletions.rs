@@ -81,7 +81,7 @@ fn verify_deletions(
             let doc: Value = serde_json::from_slice(&archive::bytes(&root.join(name))?)?;
             if let Some(drafts) = doc.get("composerDrafts") {
                 for id in drafts.as_object().ok_or("drafts")?.keys() {
-                    check(!ids.contains(id))?;
+                    check(!ids.contains(codevalanche_projects::studio::ui::conversation_of(id)))?;
                 }
             }
         } else if tail == "conversations.json"

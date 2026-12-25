@@ -15,7 +15,7 @@ The native bridge embeds `src/catalog.json`. Run `node tests/agents/fn3a-permiss
 Verification from the repository root:
 
 ```powershell
-cargo +1.97.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-claude-permission-bridge
+cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-claude-permission-bridge
 node --test tests/agents/fn3a-permission-differential.test.mts
 ```
 

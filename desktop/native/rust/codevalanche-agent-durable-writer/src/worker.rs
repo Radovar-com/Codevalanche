@@ -636,12 +636,12 @@ impl WriterClient {
             }
             self.sender.clone().ok_or("durable_writer_closed")?
         };
-        let scope = codevalanche_fs_journal::io_scope::Scope::current().map(|s| s.worker());
+        let scope = codevalanche_fs_atomic::io_scope::Scope::current().map(|s| s.worker());
         let (reply, answer) = mpsc::sync_channel(1);
         sender
             .send(Command::Exclusive(Box::new(
                 move |journal: &mut Journal| {
-                    let _ = reply.send(codevalanche_fs_journal::io_scope::Scope::run(scope, || work(journal)));
+                    let _ = reply.send(codevalanche_fs_atomic::io_scope::Scope::run(scope, || work(journal)));
                 },
             )))
             .map_err(|_| "durable_writer_closed".to_owned())?;

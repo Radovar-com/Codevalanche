@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { splitPageLinks } from "@/lib/codevalanche/workspace/codevalanchePageLink.ts"
 import { CodevalancheStudioPageLink } from "./CodevalancheStudioPageLink.tsx"
 
-const CHIP_CLASS = "inline-flex max-w-full items-center gap-1 rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] px-2 py-0 align-baseline text-platform-caption text-[var(--cv-fg)]"
+const CHIP_CLASS = "inline-flex max-w-full items-center gap-1 rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)] bg-[color-mix(in_srgb,currentColor_8%,transparent)] px-2 py-0 align-baseline text-platform-caption text-[var(--cv-fg)]"
 
 /** Another conversation of this project, named by title. A click opens it. */
 export function CodevalancheConversationLinkChip(input: { title: string; conversationId: string }) {

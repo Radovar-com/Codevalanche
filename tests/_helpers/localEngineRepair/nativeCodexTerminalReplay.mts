@@ -6,14 +6,14 @@ import { rm } from "node:fs/promises"
 import http from "node:http"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { CODEVALANCHE_DESKTOP_CODEX_CLI_TRUSTED_CLI_SHA256_BY_TARGET } from "../../../lib/desktop/codevalancheDesktopCodexCliIdentity.ts"
+import { CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION, CODEVALANCHE_DESKTOP_CODEX_CLI_TRUSTED_CLI_SHA256_BY_TARGET } from "../../../lib/desktop/codevalancheDesktopCodexCliIdentity.ts"
 import { buildCodevalancheDesktopCodexCliAppServerArgs } from "../../../lib/desktop/codevalancheDesktopCodexCliAppServerContract.ts"
 import { createCodevalancheCodexLocalEngineHome } from "../../../lib/desktop/local-models/codexCliLocalEngineHome.ts"
 import { qualifyCodexLocalTerminalRuntime } from "../../../lib/desktop/codexCliLocalTerminalContract.ts"
 import { CODEVALANCHE_TEST_SANDBOX_PARENT, isCodevalancheSandboxPathConfined } from "../codevalancheTestSandboxProbe.mts"
 
 /**
- * Drives the BUNDLED Codex 0.156.1 app-server against an in-process fake of the
+ * Drives the BUNDLED Codex app-server against an in-process fake of the
  * engine-control facade's Responses wire, with the production argv and the
  * production-written managed-local home (config + immutable catalog).
  *
@@ -87,7 +87,7 @@ export async function replayNativeCodex(scenario: ReplayScenario, mode: "baselin
         // Recorded, not asserted here: a throw in a server callback would kill the test process.
         const expect = (name: string, actual: unknown, wanted: unknown) => { if (actual !== wanted) headerProblems.push(`${name}=${String(actual)}`) }
         expect("x-codevalanche-terminal-contract", req.headers["x-codevalanche-terminal-contract"], "v1")
-        expect("x-codevalanche-codex-version", req.headers["x-codevalanche-codex-version"], "0.156.1")
+        expect("x-codevalanche-codex-version", req.headers["x-codevalanche-codex-version"], CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION)
         expect("x-codevalanche-codex-sha256", req.headers["x-codevalanche-codex-sha256"], trustedSha256)
         expect("x-codevalanche-instance-binding", req.headers["x-codevalanche-instance-binding"], JSON.stringify(binding))
         expect("x-codevalanche-run-id", req.headers["x-codevalanche-run-id"], runId)
@@ -166,7 +166,7 @@ export async function replayNativeCodex(scenario: ReplayScenario, mode: "baselin
     // The production home writer: the same config, catalog and child env keys a managed-local run gets.
     localHome = await createCodevalancheCodexLocalEngineHome({ baseUrl: `http://127.0.0.1:${port}`, token: "isolated-fake-facade", modelTag: "replay-model",
       rootDir: root, modelContextWindow: binding.contextWindowTokens,
-      ...(mode === "honest" ? { instanceBinding: binding, managedRunId: runId, managedTerminalContract: qualifyCodexLocalTerminalRuntime({ version: "0.156.1", sha256: trustedSha256 }) } : {}) })
+      ...(mode === "honest" ? { instanceBinding: binding, managedRunId: runId, managedTerminalContract: qualifyCodexLocalTerminalRuntime({ version: CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION, sha256: trustedSha256 }) } : {}) })
     const configToml = readFileSync(path.join(localHome.home, "config.toml"), "utf8")
     // Allowlist: neither credentials nor the owner's user/config directories reach the native child.
     const env: NodeJS.ProcessEnv = { SystemRoot: process.env.SystemRoot, PATH: process.env.PATH, CODEX_HOME: localHome.home, USERPROFILE: root, HOME: root, APPDATA: root, LOCALAPPDATA: root, TEMP: root, TMP: root,

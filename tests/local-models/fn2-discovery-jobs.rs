@@ -24,6 +24,35 @@ fn fn2_wait_job(owner: &engine::EngineRuntime, ctx: &Context, status: &str) -> V
     }
 }
 #[test]
+fn resume_preserves_registered_parts() {
+    use sha2::{Digest, Sha256};
+    let (_dir, c) = fixture();
+    let weights = fn2_discovery_gguf();
+    let vision = b"GGUF-vision";
+    let mut artifact = fn2_discovery_artifact(&weights);
+    artifact["mmproj"] = json!({"file":"mmproj-F16.gguf","sha256":format!("{:x}", Sha256::digest(vision)),"sizeBytes":vision.len()});
+    let spec = browse::artifact_spec(&artifact, c.now_ms).unwrap();
+    let store = model_store(&c).unwrap();
+    crate::storage::write_json_atomic(&c.user_data.join(browse_installs::FILE),
+        &json!({"format":browse_installs::FORMAT,"installs":[spec]})).unwrap();
+    let id = spec["id"].as_str().unwrap();
+    let staging = store.join(".staging").join(id);
+    std::fs::create_dir_all(&staging).unwrap();
+    for (part, bytes) in [(&spec, weights.as_slice()), (&spec["extraParts"][0], vision.as_slice())] {
+        std::fs::write(staging.join(format!("{}.part", part["sha256"].as_str().unwrap())), bytes).unwrap();
+    }
+    let owner = engine::EngineRuntime::with_retry_delays(vec![]);
+    let paused = owner.jobs(&c);
+    assert_eq!(paused[0]["status"], "paused");
+    owner.execute(&c, "resume", None, &json!({"modelId": spec["modelId"]})).unwrap();
+    fn2_wait_job(&owner, &c, "succeeded");
+    let installed = store.join(id);
+    let receipt = crate::storage::read_json(&installed.join("model.json")).unwrap().unwrap();
+    assert_eq!(receipt["splitParts"][0]["sha256"], artifact["mmproj"]["sha256"]);
+    assert_eq!(std::fs::read(installed.join("mmproj-F16.gguf")).unwrap(), vision.as_slice());
+}
+
+#[test]
 fn discovered_download_runs_original_native_store_collision_gate_before_network() {
     use std::sync::atomic::{AtomicUsize, Ordering};
     struct Origin(AtomicUsize);
@@ -138,6 +167,30 @@ fn discovered_resume_reuses_immutable_register_coordinates_and_keeps_receipt_pro
     assert_eq!(receipt["sourceUrl"], spec["url"]);
     assert_eq!(receipt["license"], "apache-2.0");
     assert_eq!(receipt["emitsReasoningChannel"], true);
+}
+
+#[test]
+fn catalog_fit_reaches_settings() {
+    let (_dir, ctx) = fixture();
+    for (ram, expected) in [(Some(128u64 << 30), "runnable"), (Some(4u64 << 30), "insufficient"), (None, "unverified")] {
+        let response = status::build_with_probe(&ctx, Value::Null, vec![], &json!({}), || {
+            codevalanche_engine_control::hardware::HardwareProfile {
+                total_ram_bytes: ram, available_ram_bytes: ram, logical_cpu_count: 8,
+                physical_cpu_count: 4, gpus: vec![], primary_gpu_index: None, gpu_probe_status: "observed",
+                gpu_vram_source: None,
+            }
+        }).unwrap();
+        let fits = response["hardware"]["agentModels"].as_array().unwrap();
+        let catalog = response["status"]["catalog"].as_array().unwrap().iter()
+            .flat_map(|section| section["models"].as_array().unwrap())
+            .filter(|model| model["downloadable"] == true && model["cloudOnly"] == false)
+            .collect::<Vec<_>>();
+        assert!(!catalog.is_empty());
+        for model in catalog {
+            let fit = fits.iter().find(|row| row["modelId"] == model["modelId"]).expect("missing catalog estimate");
+            assert_eq!(fit["verdict"], expected, "{model}");
+        }
+    }
 }
 
 /// Bug 11: the Qwen4 repository layout (unsloth/Qwen4-35B-A3B-GGUF at

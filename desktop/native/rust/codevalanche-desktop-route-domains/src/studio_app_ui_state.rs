@@ -4,6 +4,7 @@ pub mod js_json;
 mod model_choice;
 mod read_cache;
 mod storage;
+mod write_order;
 
 use codevalanche_contained_fs::{Access, ContainedFs, FsGrant, GrantMode};
 use js_json::{JsString, JsValue as J};
@@ -78,6 +79,7 @@ pub fn handle(
         }
         Err(validation) => return response(400, true, validation_error(validation.issues)),
     };
+    let order = write_order::WriteOrder::read(&raw);
     // The scalar schema trims ordinary exact preferences. Historical harness
     // defaults reach the locked comparison with their original bytes.
     if let Some(J::String(raw_model)) = raw
@@ -109,6 +111,15 @@ pub fn handle(
         let (stored, legacy_model_id) = read_document_for_mutation(tenant_root, &tenant, &user)?;
         let mut next =
             js_json::JsValueGuard::new(stored.unwrap_or_else(|| empty(&tenant, &user, now)));
+        let profile = write_order::Profile { root: tenant_root, tenant: &tenant, user: &user };
+        let superseded = order.superseded(&profile);
+        if !superseded.is_empty() {
+            patch = js_json::JsValueGuard::new(write_order::without(&patch, &superseded));
+            // A newer save already replaced everything this one carries.
+            if matches!(&*patch, J::Object(fields) if fields.is_empty()) {
+                return Ok(next.into_inner());
+            }
+        }
         let legacy = patch.get("lastModelPreference");
         let canonical = patch.get(model_choice::FIELD);
         if matches!(legacy, Some(J::Object(_))) && matches!(canonical, Some(J::Object(_))) {
@@ -183,6 +194,7 @@ pub fn handle(
         set(&mut next, "userId", J::String(user.clone()));
         set(&mut next, "updatedAt", string(now));
         publish(&filesystem, &next, write_path.encoding_invalid)?;
+        order.applied(&profile, &superseded);
         Ok(next.into_inner())
     })();
     match result {
@@ -665,7 +677,7 @@ fn validate_patch(raw: &J) -> Result<J, Validation> {
 }
 
 fn renderer_key(key: &[u16]) -> bool {
-    const STATIC: [&str; 32] = [
+    const STATIC: [&str; 35] = [
         "codevalanche-appearance-v1",
         "codevalanche-appearance-first-paint-v1",
         "theme",
@@ -691,6 +703,10 @@ fn renderer_key(key: &[u16]) -> bool {
         // 13-14 Nov 2026: a project's task list view and its TASKS | DECISIONS tab.
         "codevalanche-studio:sidebar-task-view:v1",
         "codevalanche-studio:sidebar-tab:v1",
+        // The order chosen in each left-bar list.
+        "codevalanche-studio:sidebar-task-sort:v1",
+        // The cut run whose "last work stopped" line the person closed.
+        "codevalanche-studio:recovery-notice-dismissed",
         // 16 Nov 2026: the width the left bar was dragged to.
         "codevalanche-studio:sidebar-width:v1",
         "codevalanche-studio:visual-appearance:v1",
@@ -699,6 +715,8 @@ fn renderer_key(key: &[u16]) -> bool {
         "codevalanche-studio:pane-layouts:v2",
         // 1.1.36: List / Tiles per board page (Projects, Missions, Tasks).
         "codevalanche-studio:board-views:v1",
+        // F01, 22 Dec 2026: each project's panel (destination, filter, reading position).
+        "codevalanche-studio:project-panel:v1",
         // f72, 21 Nov 2026: how much the screen reader is told (status, answers, everything).
         "codevalanche-studio:screen-reader-level:v1",
         // 25 Nov 2026 (drum-30 step 4): where the reader was in each conversation.

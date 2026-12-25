@@ -19,26 +19,39 @@ import { readPageDocument, type PageDocument, type PageVersion } from "./codeval
 
 type Difference = { label: string; before?: string; after?: string }
 const color = (style: string) => /(?:^|;)\s*(?:color|background(?:-color)?|--[a-z0-9_-]+)\s*:\s*(#[0-9a-f]{6})\b/iu.exec(style)?.[1]
-const compact = (value: string | undefined) => value?.replace(/\s+/gu, " ").trim().slice(0, 120)
+const EXCERPT = 120
+const plain = (value: string | undefined) => value?.replace(/\s+/gu, " ").trim()
+const compact = (value: string | undefined) => plain(value)?.slice(0, EXCERPT)
+/** The part of two long texts where they first differ, so the change itself is on screen. */
+function excerpts(before = "", after = "") {
+  let at = 0
+  while (at < before.length && before[at] === after[at]) at++
+  const start = Math.max(before.length, after.length) <= EXCERPT ? 0 : Math.max(0, at - EXCERPT / 3)
+  const cut = (value: string) => value && `${start ? "…" : ""}${value.slice(start, start + EXCERPT)}${value.length > start + EXCERPT ? "…" : ""}`
+  return { before: cut(before), after: cut(after) }
+}
 const versionLabel = (version: number) => t("studio.core.aboutVersion", { version })
 
 // Compare the saved HTML, not the live DOM. Script output can change between frames
 // without the agent having changed it. Keep the two interactive previews authoritative.
 function differences(left: PageIndex, right: PageIndex) {
   const rows: Difference[] = []
+  // Something was added, taken out or replaced: the rows below cannot name it.
+  let unnamed = false
+  const matched = new Set<string>()
   const byAnchor = new Map<string, ReturnType<PageIndex["targets"]["get"]>>()
   for (const target of left.targets.values()) {
     const name = target.node.attrs.find(a => a.name === "data-cv-anchor")?.value
     if (name) byAnchor.set(name, target)
   }
   for (const target of right.targets.values()) {
-    if (rows.length >= 12) break
     const attr = (name: string) => target.node.attrs.find(a => a.name === name)?.value
     const anchor = attr("data-cv-anchor")
     const old = anchor ? byAnchor.get(anchor) : left.targets.get(target.selector)
-    if (!old || old.node.tagName !== target.node.tagName) continue
-    const before = compact(old.text), after = compact(target.text)
-    if (before !== after && (before || after)) rows.push({ label: t("studio.artifacts.text"), before, after })
+    if (!old || old.node.tagName !== target.node.tagName) { unnamed = true; continue }
+    matched.add(old.selector)
+    const before = plain(old.text), after = plain(target.text)
+    if (before !== after && (before || after)) rows.push({ label: t("studio.artifacts.text"), ...excerpts(before, after) })
     if (old.field && target.field && old.field.value !== target.field.value) {
       rows.push({ label: target.field.label, before: compact(old.field.value), after: compact(target.field.value) })
     }
@@ -52,14 +65,14 @@ function differences(left: PageIndex, right: PageIndex) {
         before: `(${oldBox.x}, ${oldBox.y}) ${oldBox.w}×${oldBox.h}`, after: `(${box.x}, ${box.y}) ${box.w}×${box.h}` })
     } else {
       const was = color(previousStyle), now = color(style)
-      rows.push({ label: [t("studio.artifacts.appearance"), frame || after].filter(Boolean).join(" · "),
+      rows.push({ label: [t("studio.artifacts.appearance"), frame || compact(target.text)].filter(Boolean).join(" · "),
         ...(was !== now ? { before: was, after: now } : {}) })
     }
   }
-  return rows
+  return { rows, unnamed: unnamed || matched.size < left.targets.size }
 }
 
-type Read = { version: number; source: string; changes: Difference[] } | "loading" | ReturnType<typeof pageFailureKey>
+type Read = { version: number; source: string; changes: Difference[]; unnamed: boolean } | "loading" | ReturnType<typeof pageFailureKey>
 
 export function CodevalancheStudioPageComparison({ workspaceId, document: doc, versions }: {
   workspaceId: string
@@ -80,14 +93,14 @@ export function CodevalancheStudioPageComparison({ workspaceId, document: doc, v
       const response = await readStudioPage(workspaceId, query, controller.signal)
       const before = readPageDocument(await pageResult(response), workspaceId, pageId, version)
       if (!before || !isCodevalanchePageSource(before.source)) throw Error()
-      let changes: Difference[] = []
+      let changes: Difference[] = [], unnamed = true
       // Never block a comparison of large documents on a second pair of syntax trees.
       if (before.source.length + source.length <= 512 * 1024) {
         const { indexEditablePage } = await import("@/lib/desktop/codevalanchePageEdits")
         if (controller.signal.aborted) return
-        changes = differences(indexEditablePage(before.source), indexEditablePage(source))
+        ({ rows: changes, unnamed } = differences(indexEditablePage(before.source), indexEditablePage(source)))
       }
-      if (!controller.signal.aborted) setRead({ version, source: before.source, changes })
+      if (!controller.signal.aborted) setRead({ version, source: before.source, changes, unnamed })
     }
     void load().catch(cause => { if (!controller.signal.aborted) setRead(pageFailureKey(cause, "studio.artifacts.error")) }).finally(() => window.clearTimeout(timeout))
     return () => { controller.abort(); window.clearTimeout(timeout) }
@@ -127,7 +140,6 @@ export function CodevalancheStudioPageComparison({ workspaceId, document: doc, v
       </div>
       {ready.source !== source && <ul data-testid="page-comparison-differences" aria-live="polite"
         className="cv-page-changes shrink-0 divide-y divide-[var(--ui-border-subtle)] overflow-y-auto border-t border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)] px-3">
-        {!ready.changes.length && <li className="py-2 text-[var(--ui-text-muted)]">{t("studio.artifacts.compareCode")}</li>}
         {ready.changes.map(({ label, before, after }, i) => <li key={i} className="flex flex-wrap items-baseline gap-x-2 py-2 [overflow-wrap:anywhere]">
           <span className="text-[var(--ui-text-muted)]">{label}</span>
           {before && /^#[0-9a-f]{6}$/iu.test(before) && <svg aria-hidden className="size-2.5" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill={before} /></svg>}
@@ -135,6 +147,7 @@ export function CodevalancheStudioPageComparison({ workspaceId, document: doc, v
           {after && /^#[0-9a-f]{6}$/iu.test(after) && <svg aria-hidden className="size-2.5" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill={after} /></svg>}
           {after && <ins className="font-medium no-underline" dir="auto">{after}</ins>}
         </li>)}
+        {(ready.unnamed || !ready.changes.length) && <li className="py-2 text-[var(--ui-text-muted)]">{t("studio.artifacts.compareCode")}</li>}
       </ul>}
     </>}
   </section>

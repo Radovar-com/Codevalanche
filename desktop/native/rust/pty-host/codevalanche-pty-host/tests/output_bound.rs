@@ -17,37 +17,36 @@ use common::{baseline_child_env, HostClient};
 use codevalanche_pty_protocol::MAX_SESSION_BUFFER_BYTES;
 use serde_json::json;
 
-/// The name passed to this test binary when it is re-spawned under ConPTY.
-const FIREHOSE_FIXTURE: &str = "output_bound_firehose_fixture";
 const FIREHOSE_ENV: &str = "CODEVALANCHE_OUTPUT_BOUND_FIREHOSE";
 const FIREHOSE_ENV_VALUE: &str = "enabled-by-parent-test";
 
-/// Opens this integration test binary as the child, with its ignored fixture
-/// writing directly to stdout. Unlike a `cmd.exe` loop, this is not dependent
-/// on shell interpretation speed, but it still traverses the real ConPTY,
-/// host reader, bounded ring, and host stdout pipe.
+/// Opens this integration test binary as the child: it re-runs only the
+/// calling test, which sees `FIREHOSE_ENV` and writes directly to stdout.
+/// Unlike a `cmd.exe` loop, this is not dependent on shell interpretation
+/// speed, but it still traverses the real ConPTY, host reader, bounded ring,
+/// and host stdout pipe.
 fn open_firehose(client: &mut HostClient, id: u64) -> serde_json::Value {
     let fixture = std::env::current_exe().expect("the integration-test executable is available");
     let fixture = fixture
         .to_str()
         .expect("the integration-test executable path is valid UTF-8");
+    let test = std::thread::current().name().expect("libtest names each test thread").to_owned();
     let mut env = baseline_child_env();
     env.push((FIREHOSE_ENV.to_string(), FIREHOSE_ENV_VALUE.to_string()));
     client.open_with_env(
         id,
         fixture,
-        &["--ignored", "--exact", FIREHOSE_FIXTURE, "--nocapture"],
+        &["--exact", &test, "--nocapture"],
         120,
         30,
         &env,
     )
 }
 
-/// A real child producer for the pressure assertions above. It runs only when
-/// `open_firehose` starts this test binary inside the pseudoconsole.
-#[test]
-#[ignore = "spawned by output-bound pressure tests"]
-fn output_bound_firehose_fixture() {
+/// A real child producer for the pressure assertions below. Each pressure
+/// test calls this first; it takes over only when `open_firehose` started this
+/// test binary inside the pseudoconsole, and then never returns.
+fn firehose_if_spawned() {
     if std::env::var(FIREHOSE_ENV).as_deref() != Ok(FIREHOSE_ENV_VALUE) {
         return;
     }
@@ -65,6 +64,7 @@ fn output_bound_firehose_fixture() {
 
 #[test]
 fn a_chatty_child_cannot_grow_the_host_without_limit() {
+    firehose_if_spawned();
     let mut client = HostClient::start();
     client.handshake();
     let opened = open_firehose(&mut client, 1);
@@ -162,6 +162,7 @@ fn a_chatty_child_cannot_grow_the_host_without_limit() {
 
 #[test]
 fn dropped_bytes_are_confessed_on_the_wire_not_hidden() {
+    firehose_if_spawned();
     let mut client = HostClient::start();
     client.handshake();
     let opened = open_firehose(&mut client, 1);

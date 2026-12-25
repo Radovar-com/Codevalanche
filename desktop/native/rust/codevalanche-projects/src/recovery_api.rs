@@ -127,7 +127,7 @@ pub fn save_snapshot(ctx: &ProjectsContext, body: &Value) -> Value {
     if decoded["ok"] != true {
         return json!({"ok":false,"error":format!("invalid_snapshot:{}",decoded["reason"].as_str().unwrap_or("not_an_object"))});
     }
-    let result = RecoveryStore::new(ctx).save(&decoded["snapshot"]);
+    let result = RecoveryStore::new(ctx).save_claiming(&decoded["snapshot"], &body["takeOver"]);
     let mut output = json!({"ok":result["state"]!="failed"});
     if result["state"] == "failed" {
         output["error"] = result["reason"].clone()
@@ -264,19 +264,30 @@ fn actionable_plan(
     }
     Ok(report.clone())
 }
+/// `shown_run_id` is the run the person saw when they chose Continue. Autosave
+/// may have moved the saved session to another interrupted run since (they
+/// opened another conversation); that run is never continued in its place.
 pub fn continue_session(
     ctx: &ProjectsContext,
     token: &str,
+    shown_run_id: &str,
     host: &dyn RecoveryHost,
 ) -> ProjectsResult<Value> {
     let token = token.trim();
     if token.is_empty() {
         return Err(ProjectsError::new(400, "", "resume_token_required"));
     }
+    let shown_run_id = shown_run_id.trim();
+    if shown_run_id.is_empty() {
+        return Err(ProjectsError::new(400, "", "resume_run_required"));
+    }
     let report = actionable_plan(ctx, host, "continue_safely")?;
     let run_id = report["runId"]
         .as_str()
         .ok_or_else(|| ProjectsError::new(409, "", "no_run_to_continue"))?;
+    if run_id != shown_run_id {
+        return Err(ProjectsError::new(409, "", "recovery_run_changed"));
+    }
     let result = resume_once(ctx, run_id, token, || {
         let result = host.continue_run(ctx, run_id)?;
         if result["ok"] == false {

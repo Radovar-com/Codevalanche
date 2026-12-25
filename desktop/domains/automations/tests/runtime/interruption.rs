@@ -88,6 +88,22 @@ fn canceled_terminal_while_asleep_is_not_rewritten_as_retryable_failure() {
 }
 
 #[test]
+fn a_run_closed_by_the_restart_keeps_that_reason_in_its_history() {
+    let (p, d, agent, _, c, w) = fixture();
+    scheduled(&d, &c, &w);
+    d.tick(&c, SLOT).unwrap();
+    let first = agent.starts.lock().unwrap()[0].clone();
+    terminal(&agent, &first, CompletionOutcomeV1::Canceled);
+    agent.terminals.lock().unwrap()[0].run_metadata.insert("interruptedByRestart".into(), json!(true));
+    d.poll(&c, SLOT + 5_000).unwrap();
+    let rows = WorkspaceStore::open(&w).unwrap().lock().unwrap().runs().unwrap();
+    assert_eq!(rows[0]["outcome"], "canceled");
+    assert_eq!(rows[0]["interruptedByRestart"], true);
+    drop(d);
+    std::fs::remove_dir_all(p).unwrap();
+}
+
+#[test]
 fn process_gone_after_admission_is_no_proof_of_failure() {
     let (p, d, agent, _, c, w) = fixture();
     scheduled(&d, &c, &w);
@@ -1232,4 +1248,80 @@ fn hundred_schedules_unchanged_then_one_due_and_one_damaged_cache() {
     assert_eq!(agent.starts.lock().unwrap().len(), 1);
     drop(d);
     std::fs::remove_dir_all(p).unwrap();
+}
+
+/// F04-D8: the owner's own automations wait for the pause too: the slots that
+/// passed are one run after it, and "run now" still runs during it.
+#[test]
+fn f04_the_owners_automation_waits_for_the_pause_and_runs_once_after_it() {
+    const HOUR: i64 = 60 * 60_000;
+    let (p, d, agent, _, c, w) = fixture();
+    let path = scheduled(&d, &c, &w);
+    d.tick(&c, NOW).unwrap();
+    *agent.held.lock().unwrap() = true;
+    for hour in 0..4 {
+        let beat = d.tick(&c, SLOT + hour * HOUR).unwrap();
+        assert_eq!((beat["fired"].clone(), beat["automationErrors"].clone()), (json!([]), json!([])), "{beat}");
+    }
+    assert!(agent.starts.lock().unwrap().is_empty(), "nothing starts by itself during the pause");
+
+    let now = SLOT + 3 * HOUR + 60_000;
+    let asked = d.handle(req(&c, "POST", &format!("{path}/run"), json!({"workspaceRoot":w.root}), now));
+    assert_eq!(asked.status, 200, "{}", asked.body);
+    let manual = agent.starts.lock().unwrap()[0].clone();
+    assert!(manual.lease.identity.scheduled_for_ms().is_none(), "the owner asked for it");
+    terminal(&agent, &manual, CompletionOutcomeV1::Success);
+    d.poll(&c, now + 1).unwrap();
+
+    *agent.held.lock().unwrap() = false;
+    for beat in 0..3 {
+        d.tick(&c, now + HOUR / 2 + beat * 1_000).unwrap();
+        let last = agent.starts.lock().unwrap().last().unwrap().clone();
+        terminal(&agent, &last, CompletionOutcomeV1::Success);
+        d.poll(&c, now + HOUR / 2 + beat * 1_000 + 1).unwrap();
+    }
+    assert_eq!(agent.starts.lock().unwrap().len(), 2, "four missed slots are one run");
+    drop(d);
+    std::fs::remove_dir_all(p).unwrap();
+}
+
+/// A failed run's automatic retry waits too; and a slot the app had claimed but
+/// not started when it closed is let go when it opens again on a paused project.
+#[test]
+fn f04_the_pause_holds_the_owners_retries_and_unstarted_claims() {
+    let (p, d, agent, _, c, w) = fixture();
+    scheduled(&d, &c, &w);
+    d.tick(&c, SLOT).unwrap();
+    let first = agent.starts.lock().unwrap()[0].clone();
+    terminal(&agent, &first, CompletionOutcomeV1::Failed);
+    d.poll(&c, SLOT + 1).unwrap();
+    *agent.held.lock().unwrap() = true;
+    d.tick(&c, SLOT + 5_000).unwrap();
+    assert_eq!(agent.starts.lock().unwrap().len(), 1, "no retry during the pause");
+    *agent.held.lock().unwrap() = false;
+    d.tick(&c, SLOT + 6_000).unwrap();
+    assert_eq!(agent.starts.lock().unwrap().len(), 2, "the retry comes after it");
+    drop(d);
+    std::fs::remove_dir_all(p).unwrap();
+
+    for held in [false, true] {
+        let (p, d, agent, _, c, w) = fixture();
+        scheduled(&d, &c, &w);
+        d.tick(&c, SLOT).unwrap();
+        drop(d);
+        {
+            let g = WorkspaceStore::open(&w).unwrap().lock().unwrap();
+            let mut row = g.runs().unwrap()[0].clone();
+            row["admissionState"] = json!("pending");
+            row.as_object_mut().unwrap().remove("agentRunId");
+            g.upsert_run(row).unwrap();
+        }
+        *agent.held.lock().unwrap() = held;
+        let d = reopen(&p, &w, &agent);
+        d.poll(&c, SLOT + 1_000).unwrap();
+        assert_eq!(agent.starts.lock().unwrap().len(), if held { 1 } else { 2 }, "held {held}");
+        assert_eq!(d.custody_snapshot().unwrap().active.is_none(), held);
+        drop(d);
+        std::fs::remove_dir_all(p).unwrap();
+    }
 }

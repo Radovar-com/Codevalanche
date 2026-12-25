@@ -49,7 +49,7 @@ test("Vitrina exercises Studio conversation components with local data", async (
   await expect(submit).toBeDisabled()
   await question.getByRole("checkbox", { name: /^Windows/ }).click()
   await question.getByRole("checkbox", { name: /^Linux/ }).click()
-  await question.getByRole("radio", { name: "Stable", exact: true }).click()
+  await question.getByRole("radio", { name: /^Stable Recommended$/ }).click()
   await submit.click()
   await expect(question.getByRole("status")).toBeVisible()
   await question.getByRole("button", { name: "Reset preview" }).click()

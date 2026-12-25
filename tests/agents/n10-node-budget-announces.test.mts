@@ -3,7 +3,7 @@
  * run that reaches its own step or token limit, or its project's token budget,
  * is ANNOUNCED (one `budget.updated` line in the turn) and keeps going. Nothing
  * asks the run to stop: no Stop request, no abort, no cancelled run. The words
- * on screen say so, in all 17 languages, and never promise a stop.
+ * on screen say so, in all 18 languages, and never promise a stop.
  */
 import assert from "node:assert/strict"
 import fs from "node:fs"
@@ -156,12 +156,12 @@ test("the limit watch asks for nothing: its signals carry no stop reason", () =>
   }))
 })
 
-test("the words for a reached limit or budget say it keeps going, in all 17 languages; no key promises a stop", async () => {
+test("the words for a reached limit or budget say it keeps going, in all 18 languages; no key promises a stop", async () => {
   const reached = ["studio.steps.runLimit.stepsReached", "studio.steps.runLimit.tokensReached", "studio.steps.workspaceBudget.tokensReached"]
   const warnings = ["studio.steps.runLimit.stepsWarning", "studio.steps.runLimit.tokensWarning", "studio.steps.workspaceBudget.tokensWarning"]
   const gone = ["studio.steps.runLimit.stepsStopped", "studio.steps.runLimit.tokensStopped", "studio.steps.workspaceBudget.tokensStopped"]
   const bundles = await listCodevalancheLocaleBundles()
-  assert.equal(bundles.length, 17)
+  assert.equal(bundles.length, 18)
   const english = bundles.find((bundle) => bundle.locale === "en")!
   for (const bundle of bundles) {
     for (const key of [...reached, ...warnings]) {
@@ -174,7 +174,8 @@ test("the words for a reached limit or budget say it keeps going, in all 17 lang
     for (const key of gone) assert.equal(bundle.messages[key], undefined, `${bundle.locale}/${key} is gone`)
   }
   for (const key of [...reached, ...warnings]) assert.doesNotMatch(english.messages[key]!, STOP_WORDS, `en/${key}: ${english.messages[key]}`)
-  const ui = fs.readFileSync(path.resolve(import.meta.dirname, "../../app/studio/_components/CodevalancheAgentRunSteps.tsx"), "utf8")
+  const ui = ["CodevalancheAgentRunSteps.tsx", "codevalancheAgentRunNotice.ts"]
+    .map((file) => fs.readFileSync(path.resolve(import.meta.dirname, "../../app/studio/_components", file), "utf8")).join("\n")
   for (const key of reached) assert.ok(ui.includes(key), `the turn's line uses ${key}`)
   for (const key of gone) assert.ok(!ui.includes(key), `the turn's line no longer uses ${key}`)
 })

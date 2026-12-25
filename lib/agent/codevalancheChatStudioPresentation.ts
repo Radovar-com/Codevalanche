@@ -16,7 +16,7 @@ import type { AgentMessageSendFrames } from "./codevalancheAgentMessage.generate
 import { isCodevalancheProviderDriverId } from "../ai/providerIdentity.ts"
 import { isCodevalancheAgentDefaultRunChoice } from "../ai/codevalancheProviderContracts.ts"
 import { findPendingRemoteApproval, projectHumanQuestionRequest, requestOccurrence } from "./codevalancheAgentHumanRequestOccurrence.ts"
-import { findCodevalancheAgentStudioPendingApproval } from "./codevalancheAgentStudioPendingApproval.ts"
+import { findCodevalancheAgentStudioOlderPendingApprovals, findCodevalancheAgentStudioPendingApproval } from "./codevalancheAgentStudioPendingApproval.ts"
 import { readCodevalancheAgentNativeFinalAnswer } from "./codevalancheAgentRunAnswerText.ts"
 import {
   adaptCodexContextWindowToOccupancyReport,
@@ -156,6 +156,7 @@ export function presentCodevalancheAgentStudioCoreProjection(
     }),
     pendingRemoteApproval,
     pendingApproval,
+    ...(facts.olderPendingApprovals.length ? { olderPendingApprovals: facts.olderPendingApprovals } : {}),
     pendingUserQuestion: projectHumanQuestionRequest(state.pendingUserQuestion, input.events || []),
     externalDiff,
     externalDiffDecision,
@@ -206,6 +207,7 @@ export function presentCodevalancheAgentStudioSendDecisions(
   const approval = findCodevalancheAgentStudioPendingApproval(approvalState, approvalEvents)
   const pendingRemoteApproval = remote?.expectedRequestRevision ? remote : null
   const pendingApproval = approval?.expectedRequestRevision ? approval : null
+  const olderPendingApprovals = findCodevalancheAgentStudioOlderPendingApprovals(approvalState, approvalEvents)
   const { externalDiff, externalDiffDecision, proofCard } = previous
   const { runningExternalToolCallId } = decisions
   const status = projectStudioStatus({
@@ -216,6 +218,7 @@ export function presentCodevalancheAgentStudioSendDecisions(
     && (event.payload as CodevalancheAgentPlanProposedPayload | null)?.planId === decisions.planId)
   return {
     ...previous, status, runningExternalToolCallId, pendingRemoteApproval, pendingApproval,
+    ...(olderPendingApprovals.length || previous.olderPendingApprovals ? { olderPendingApprovals } : {}),
     pendingUserQuestion: presentSendQuestion(decisions.question, events),
     planProposal: buildCodevalancheAgentStudioPlanProposal((plan?.payload as CodevalancheAgentPlanProposedPayload | undefined) ?? null),
     summary: summarizeCodevalancheAgentStudioProjectionStatus(status, externalDiff, proofCard, externalDiffDecision, {
@@ -290,6 +293,7 @@ export function presentCodevalancheAgentStudioProjection(
     planProposal,
     pendingRemoteApproval,
     pendingApproval,
+    ...(core.olderPendingApprovals ? { olderPendingApprovals: core.olderPendingApprovals } : {}),
     pendingUserQuestion: core.pendingUserQuestion,
     externalDiff,
     externalDiffDecision,

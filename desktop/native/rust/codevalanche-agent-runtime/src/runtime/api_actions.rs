@@ -51,10 +51,10 @@ fn payload_errors(payload: &Value, now: &str) -> Vec<&'static str> {
         }
         "answer_user_question" => {
             if !truthy(&payload["requestId"]) {
-                errors.push("missing_user_question_request_id");
+                errors.push(codevalanche_agent_control::questions::MISSING_REQUEST);
             }
             if !payload["answers"].is_object() && !payload["answers"].is_array() && !payload["elicitation"].is_object() {
-                errors.push("missing_user_question_answers");
+                errors.push(codevalanche_agent_control::questions::MISSING_ANSWERS);
             }
         }
         "recover_run" => {
@@ -123,7 +123,8 @@ impl NativeRuntime {
             )
         }) {
             return Err(fail(&format!(
-                "run_terminal:{id}:{}",
+                "{}{id}:{}",
+                super::TERMINAL_ERROR_PREFIX,
                 text(&terminal["kind"])
             )));
         }
@@ -158,9 +159,8 @@ impl NativeRuntime {
             // Appended unconditionally: the journal validator refuses a duplicate.
             self.commit(id, "run.cancel.requested", &json!({"reason":reason}), &ctx.now)?;
             let state = self.state_unchecked(id)?.logic_view().clone();
-            let pending = state["pendingUserQuestion"].clone();
-            let mut withdrawn = None;
-            if matches!(text(&pending["status"]), "waiting" | "answered") {
+            let mut withdrawn = Vec::new();
+            for pending in crate::kernel::open_questions(&state) {
                 let request_id = text(&pending["requestId"]);
                 self.commit(id,"user_question.cancelled",&json!({"requestId":pending["requestId"],"toolCallId":pending["toolCallId"],"providerId":pending["providerId"]}),&ctx.now)?;
                 let live = self
@@ -171,11 +171,11 @@ impl NativeRuntime {
                     .is_some();
                 if live {
                     self.deliver_harness_question(id, request_id, None);
-                    withdrawn = self
+                    withdrawn.extend(self
                         .native_requests
                         .lock()
                         .map_err(|_| fail("run_owner_poisoned"))?
-                        .remove(&(id.to_string(), request_id.to_string()));
+                        .remove(&(id.to_string(), request_id.to_string())));
                 } else {
                     // Nobody waits in this process: the waiting turn's tool ends.
                     let tool = self.state_unchecked(id)?.logic_view()["toolCalls"]
@@ -204,7 +204,7 @@ impl NativeRuntime {
             self.settle_cancel_terminal(id, &ctx.now)?;
             withdrawn
         };
-        if let Some(native) = withdrawn {
+        for native in withdrawn {
             // A withdrawn live question ends the native prompt in the harness's
             // own words, exactly as the incumbent bridges answer it.
             let (result, error) = if native["_protocol"] == "codex" && native["method"] == super::native_controls::CODEX_MCP_ELICITATION {
@@ -270,7 +270,7 @@ impl NativeRuntime {
         let settle_requested = |terminal: &str| -> AgentResult<()> {
             for tool in tools.iter().filter(|tool| tool["status"] == "requested") {
                 let (code, message) = if terminal == "cancelled" {
-                    ("run_cancelled_before_tool_start", "The run was cancelled before this tool started.")
+                    ("run_cancelled_before_tool_start", crate::invocation::CANCELLED_BEFORE_TOOL_START)
                 } else {
                     ("run_failed_before_tool_start", "The run failed before this tool started.")
                 };

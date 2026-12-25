@@ -19,6 +19,9 @@ import { dirname, join } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..")
+export const API_PREFIX = "/api/"
+export const DESKTOP_PREFIX = API_PREFIX + "codevalanche-desktop/"
+export const AGENT_PREFIX = DESKTOP_PREFIX + "agent/"
 export const CONTRACT_FILE = "contracts/workspace_routes.json"
 export const TYPES_FILE = "lib/generated/contracts/workspace-routes/index.ts"
 const GENERATED_DIR = "lib/generated/contracts/workspace-routes/"
@@ -32,7 +35,8 @@ const DESKTOP_DOMAIN_ROUTE_SOURCE = "desktop/domains/api/src/routes.rs"
 const STORAGE_ROUTE_SOURCE = "desktop/src-tauri/src/native_route_storage.rs"
 const ARTIFACTS_ROUTE_SOURCE = "desktop/src-tauri/src/native_route_extensions/artifacts.rs"
 const TEMPLATE_SLOT = /\$\{(?:[^{}]|\{[^{}]*\})*\}/gu
-const NOT_PRODUCT = /\.(?:test|spec)\.|(?:^|\/)(?:tests?|__tests__|examples|fixtures)\/|_tests?\.rs$|(?:^|\/)tests?\.rs$|\.generated\./u
+// A Rust test module may also live in a `<module>_tests/` folder next to its module.
+const NOT_PRODUCT = /\.(?:test|spec)\.|(?:^|\/)(?:tests?|__tests__|examples|fixtures)\/|_tests?\.rs$|_tests?\/|(?:^|\/)tests?\.rs$|\.generated\./u
 const WORKSPACE_CALL = /requestCodevalancheWorkspace\(\s*[^,()]+(?:\([^()]*\))?[^,()]*,\s*([`'"])(\/[^`'"]*)\1/gu
 const GLUED_QUERY = /`(\/api\/[\w/${}.-]*?[\w-])\$\{\w+\}`/gu
 // A screen that builds its address from this catalog names the route in catalog form.
@@ -167,7 +171,7 @@ export async function buildWorkspaceRoutes(root = ROOT, read = path => readWorks
   // and an address with its query glued on (`/folders${query}`).
   const product = files.filter(path => !NOT_PRODUCT.test(path))
   const rust = product.filter(path => path.startsWith("desktop/") && path.endsWith(".rs"))
-    .map(path => [path, read(path)]).filter(([, code]) => code?.includes("/api/"))
+    .map(path => [path, read(path)]).filter(([, code]) => code?.includes(API_PREFIX))
   const ui = product.filter(path => !path.startsWith("desktop/") && /\.(?:tsx?|jsx?|mjs)$/u.test(path)).flatMap(path => {
     const code = read(path) ?? ""
     const built = [
@@ -195,6 +199,7 @@ export async function buildWorkspaceRoutes(root = ROOT, read = path => readWorks
   const conversationActivityRequests = {
     codevalancheWorkspaceConversationMessagesRequests: workspaceConversationRoute(conversationRoutes, "Messages"),
     codevalancheWorkspaceConversationActivityContextRequests: workspaceConversationRoute(conversationRoutes, "ActivityContext"),
+    codevalancheWorkspaceConversationReactionsRequests: workspaceConversationRoute(conversationRoutes, "Reactions"),
   }
   for (const { path } of [
     ...Object.values(conversationOperations),

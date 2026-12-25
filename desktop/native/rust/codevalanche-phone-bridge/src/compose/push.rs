@@ -35,9 +35,9 @@ impl PushTokens for ExpoPushStore {
         let (store, device_id) = (Arc::clone(&self.store), device_id.to_owned());
         Box::pin(async move { store.revoke(&device_id).await.map_err(|_| ()) })
     }
-    fn notify(&self, params: Value) -> BoxFuture<Value> {
+    fn notify(&self, params: Value, paired: Vec<String>) -> BoxFuture<Value> {
         let (store, sender) = (Arc::clone(&self.store), Arc::clone(&self.sender));
-        Box::pin(async move { notify_phones(Some(&store), &sender, &params).await })
+        Box::pin(async move { notify_phones(Some(&store), &sender, &params, &paired).await })
     }
 }
 
@@ -111,7 +111,7 @@ mod tests {
         let registry = dir.path().join("bridge").join("devices.json");
         std::fs::create_dir_all(registry.parent().unwrap()).unwrap();
         let store = ExpoPushStore::beside(&registry);
-        assert_eq!(store.notify(json!({"event":"finished","runId":"run_1"})).await["sent"], json!(0));
+        assert_eq!(store.notify(json!({"event":"finished","runId":"run_1","title":"Rulare încheiată","body":"Agentul a terminat."}), Vec::new()).await["sent"], json!(0));
         store.register("dev_0123456789abcdef", TOKEN, "ios").await.unwrap();
         assert!(resolve_push_tokens_path(&registry).is_file());
         assert_eq!(store.revoke("dev_0123456789abcdef").await, Ok(true));

@@ -141,6 +141,7 @@ export function buildAgentChatWatchedRunUserEntry(input: {
   return {
     id: `desktop-run-user:${input.runId}`, role: "user", title: "You", body,
     createdAt: request.data.submittedAt, modelId, runId: input.runId,
+    ...(payload?.workspace?.queueClaim ? { queueRowId: payload.workspace.queueClaim.rowId } : {}),
   }
 }
 

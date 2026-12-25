@@ -1,7 +1,7 @@
 // Stop a separate process inside the real Studio PATCH handler, after the
 // bytes reach the sibling stage but before the destination is replaced.
 use super::*;
-use codevalanche_fs_journal::io_scope::{Observer, Scope};
+use codevalanche_fs_atomic::io_scope::{Observer, Scope};
 use std::io::{self, BufRead, Read, Write};
 use std::process::{Child, Command, Stdio};
 use std::sync::Arc;

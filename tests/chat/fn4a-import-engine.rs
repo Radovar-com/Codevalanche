@@ -105,12 +105,14 @@ fn conversation(id: &str, count: usize) -> ExternalConversation {
         created_at: Some(NOW.into()),
         updated_at: Some(NOW.into()),
         source_path: Some("/fixtures/source.json".into()),
+        branches: None,
         messages: (0..count)
             .map(|i| ExternalMessage {
                 role: if i % 2 == 0 { "user" } else { "assistant" }.into(),
                 text: format!("message {i}").into(),
                 created_at: NOW.into(),
                 external_id: format!("m{i}").into(),
+                paired_external_id: None,
                 model: None,
             })
             .collect(),
@@ -760,4 +762,247 @@ fn empty_legacy_external_id_does_not_adopt_a_previous_mirror() {
     assert_eq!(result.conversations_imported, 1);
     assert_eq!(state.conversations.len(), 2);
     assert_eq!(sink.conversations.len(), 2);
+}
+
+/// The source holds `total` messages and the copy follows it; then more arrive.
+fn followed(total: usize) -> (ImportState, MemorySink) {
+    let (mut state, mut sink) = (ImportState::default(), MemorySink::default());
+    materialize(&mut state, &[conversation("a", total)], &mut sink, NOW).unwrap();
+    (state, sink)
+}
+fn sync_a(state: &mut ImportState, sink: &mut MemorySink, id: &str, count: usize) -> codevalanche_conversation_import::engine::SyncResult {
+    force_sync(state, "w1", id, true, Some(&conversation("a", count)), sink, NOW, "cir_test").unwrap()
+}
+fn bodies(sink: &MemorySink, id: &str) -> Vec<JsString> {
+    sink.messages[id].iter().map(|m| m.body.clone()).collect()
+}
+fn numbered(range: std::ops::Range<usize>) -> Vec<JsString> {
+    range.map(|n| format!("message {n}").into()).collect()
+}
+
+#[test]
+fn a_followed_conversation_takes_every_new_message_before_it_is_up_to_date() {
+    for new in [99, 100, 101, 151, 1000] {
+        let (mut state, mut sink) = followed(1);
+        let upstream = conversation("a", 1 + new);
+        let seen = resolve_provenance(&state, "w1", "c1", &mut sink, Some(&upstream), true).unwrap().unwrap();
+        assert_eq!(seen.pending_upstream_message_count, new, "{new} counted");
+        let first = sync_a(&mut state, &mut sink, "c1", 1 + new);
+        assert_eq!((first.outcome.as_str(), first.messages_imported), ("fast_forwarded", new), "{new} new");
+        assert_eq!(bodies(&sink, "c1"), numbered(0..1 + new), "{new} new, in order, once");
+        assert_eq!(sync_a(&mut state, &mut sink, "c1", 1 + new).outcome, "up_to_date");
+        // The automatic sync decides the same way.
+        let (mut state, mut sink) = followed(1);
+        let outcome = materialize(&mut state, &[upstream], &mut sink, NOW).unwrap();
+        assert_eq!((outcome.conversations_updated, outcome.messages_imported), (1, new));
+    }
+}
+
+#[test]
+fn a_followed_conversation_never_reaches_back_past_its_first_import() {
+    let (mut state, mut sink) = followed(500);
+    assert_eq!(bodies(&sink, "c1"), numbered(400..500), "a first import keeps its limit");
+    assert_eq!(sync_a(&mut state, &mut sink, "c1", 500).outcome, "up_to_date");
+    assert_eq!(sync_a(&mut state, &mut sink, "c1", 651).messages_imported, 151);
+    assert_eq!(bodies(&sink, "c1"), numbered(400..651));
+    // A saved record forgets its oldest identities: they are not asked for again.
+    assert_eq!(sync_a(&mut state, &mut sink, "c1", 1500).messages_imported, 849);
+    let mut saved = bounded_state(&state);
+    assert_eq!(sync_a(&mut saved, &mut sink, "c1", 1500).outcome, "up_to_date");
+    assert_eq!(sync_a(&mut saved, &mut sink, "c1", 1700).messages_imported, 200);
+    assert_eq!(bodies(&sink, "c1"), numbered(400..1700));
+}
+
+#[test]
+fn messages_an_older_build_skipped_are_recovered_at_the_next_sync() {
+    let (mut state, mut sink) = followed(152);
+    // What the older build left: the first message, then the last hundred.
+    let first = ImportMessage {
+        id: codevalanche_conversation_import::message_id("claude-code", &JsString::from("a"), &JsString::from("m0"), 1, Some(2)),
+        body: "message 0".into(),
+        ..sink.messages["c1"][0].clone()
+    };
+    sink.messages.get_mut("c1").unwrap().insert(0, first);
+    state.conversations.get_mut(&JsString::from("claude-code:a")).unwrap().imported_external_ids.insert(0, "m0".into());
+    let healed = sync_a(&mut state, &mut sink, "c1", 152);
+    assert_eq!((healed.outcome.as_str(), healed.messages_imported), ("fast_forwarded", 51));
+    let mut all = bodies(&sink, "c1");
+    all.sort();
+    let mut expected = numbered(0..152);
+    expected.sort();
+    assert_eq!(all, expected);
+    assert_eq!(sync_a(&mut state, &mut sink, "c1", 152).outcome, "up_to_date");
+}
+
+#[test]
+fn an_interrupted_catch_up_resumes_without_a_gap_or_a_repeat() {
+    let (mut state, mut sink) = followed(1);
+    sink.chunks.clear();
+    sink.fail_append = Some(4);
+    let upstream = conversation("a", 152);
+    assert!(force_sync(&mut state, "w1", "c1", true, Some(&upstream), &mut sink, NOW, "cir_test").is_err());
+    assert_eq!(sink.messages["c1"].len(), 61, "three groups of twenty were written");
+    sink.fail_append = None;
+    assert_eq!(sync_a(&mut state, &mut sink, "c1", 152).outcome, "fast_forwarded");
+    assert_eq!(bodies(&sink, "c1"), numbered(0..152));
+    assert_eq!(sync_a(&mut state, &mut sink, "c1", 152).outcome, "up_to_date");
+}
+
+#[test]
+fn a_copy_with_a_local_reply_continues_in_a_new_copy_without_a_gap() {
+    let (mut state, mut sink) = followed(1);
+    let local = ImportMessage { id: "local".into(), ..sink.messages["c1"][0].clone() };
+    sink.messages.get_mut("c1").unwrap().push(local);
+    let before = sink.messages["c1"].clone();
+    let result = sync_a(&mut state, &mut sink, "c1", 152);
+    assert_eq!((result.outcome.as_str(), result.messages_imported), ("forked", 151));
+    assert_eq!(sink.messages["c1"], before);
+    assert_eq!(bodies(&sink, "c2"), numbered(1..152), "everything the old copy misses");
+    assert_eq!(sync_a(&mut state, &mut sink, "c2", 152).outcome, "up_to_date");
+}
+
+#[test]
+fn a_source_with_new_identities_still_brings_everything_since_the_last_look() {
+    let (mut state, mut sink) = followed(300);
+    let mut upstream = conversation("a", 451);
+    for (n, message) in upstream.messages.iter_mut().enumerate() {
+        message.external_id = format!("rewritten-{n}").into();
+        message.created_at = if n < 300 { "2026-10-28T11:00:00.000Z" } else { "2026-10-28T13:00:00.000Z" }.into();
+    }
+    let result = force_sync(&mut state, "w1", "c1", true, Some(&upstream), &mut sink, NOW, "cir_test").unwrap();
+    assert_eq!(result.messages_imported, 151);
+    assert_eq!(bodies(&sink, "c1").split_off(100), numbered(300..451));
+}
+
+/// A ChatGPT export of one conversation, `(id, parent)` in order, with `open` on screen.
+fn tree(nodes: &[(&str, &str)], open: &str) -> ExternalConversation {
+    let mapping: serde_json::Map<_, _> = nodes.iter().enumerate().map(|(step, (id, parent))| {
+        let children: Vec<_> = nodes.iter().filter(|(_, p)| p == id).map(|(child, _)| child).collect();
+        let role = if id.starts_with('p') || id.starts_with('q') { "user" } else { "assistant" };
+        ((*id).to_owned(), serde_json::json!({"id":id,"parent":(!parent.is_empty()).then_some(parent),"children":children,
+            "message":{"id":id,"author":{"role":role},"content":{"content_type":"text","parts":[id]},"create_time":1_700_000_000 + step}}))
+    }).collect();
+    let entry = serde_json::json!({"id":"C","title":"Colours","create_time":1_700_000_000,"mapping":mapping,"current_node":open});
+    codevalanche_conversation_import::normalize_entry(&entry, 0.0).unwrap()
+}
+/// One question with two answers; the second one was continued.
+const COLOURS: [(&str, &str); 5] = [("p", ""), ("a", "p"), ("b", "p"), ("q", "b"), ("r", "q")];
+
+/// Imports each open message in turn, restarting the app in between.
+fn import_open(state: &mut ImportState, sink: &mut MemorySink, nodes: &[(&str, &str)], open: &[&str]) -> Vec<(String, Vec<JsString>)> {
+    open.iter().map(|leaf| {
+        let outcome = materialize(state, &[tree(nodes, leaf)], sink, NOW).unwrap();
+        assert_eq!(outcome.errors, Vec::<JsString>::new());
+        *state = serde_json::from_str(&serde_json::to_string(&bounded_state(state)).unwrap()).unwrap();
+        let current = record(state, "chatgpt-export:C").conversation_id.clone();
+        let shown = bodies(sink, &current);
+        (current, shown)
+    }).collect()
+}
+fn shown(conversation: &str, messages: &[&str]) -> (String, Vec<JsString>) {
+    (conversation.into(), messages.iter().map(|m| (*m).into()).collect())
+}
+
+#[test]
+fn another_open_answer_gets_its_own_copy_and_going_back_finds_the_first() {
+    let (mut state, mut sink) = (ImportState::default(), MemorySink::default());
+    let steps = import_open(&mut state, &mut sink, &COLOURS, &["a", "r", "a", "a", "r"]);
+    let (first, second) = (shown("c1", &["p", "a"]), shown("c2", &["p", "b", "q", "r"]));
+    assert_eq!(steps, [first.clone(), second.clone(), first.clone(), first, second]);
+    assert_eq!(sink.conversations.len(), 2, "no copy is made twice");
+    assert_eq!(sink.creates[1].forked_from_conversation_id.as_deref(), Some("c1"));
+    // An answer written later goes to the copy of its own branch.
+    let mut later = COLOURS.to_vec();
+    later.extend([("q2", "a"), ("a2", "q2")]);
+    assert_eq!(import_open(&mut state, &mut sink, &later, &["a2", "r"]),
+        [shown("c1", &["p", "a", "q2", "a2"]), shown("c2", &["p", "b", "q", "r"])]);
+}
+
+#[test]
+fn a_branch_that_only_grows_or_is_opened_earlier_stays_in_one_copy() {
+    let (mut state, mut sink) = (ImportState::default(), MemorySink::default());
+    let steps = import_open(&mut state, &mut sink, &COLOURS, &["p", "b", "r", "r", "b", "r"]);
+    assert_eq!(steps[1], shown("c1", &["p", "b"]));
+    assert!(steps[2..].iter().all(|step| *step == shown("c1", &["p", "b", "q", "r"])), "{steps:?}");
+    assert_eq!(sink.conversations.len(), 1);
+}
+
+#[test]
+fn another_branch_leaves_local_messages_where_the_person_wrote_them() {
+    let (mut state, mut sink) = (ImportState::default(), MemorySink::default());
+    import_open(&mut state, &mut sink, &COLOURS, &["a"]);
+    let local = ImportMessage { id: "local".into(), body: "mine".into(), ..sink.messages["c1"][0].clone() };
+    sink.messages.get_mut("c1").unwrap().push(local);
+    let mine = shown("c1", &["p", "a", "mine"]);
+    let steps = import_open(&mut state, &mut sink, &COLOURS, &["r", "a", "r"]);
+    assert_eq!(steps, [shown("c2", &["p", "b", "q", "r"]), mine.clone(), shown("c2", &["p", "b", "q", "r"])]);
+    // More of that branch: the person's copy is released, as for any other source.
+    let mut later = COLOURS.to_vec();
+    later.push(("q2", "a"));
+    assert_eq!(import_open(&mut state, &mut sink, &later, &["q2", "r"]),
+        [shown("c3", &["p", "a", "q2"]), shown("c2", &["p", "b", "q", "r"])]);
+    assert_eq!(bodies(&sink, "c1"), mine.1);
+    let found = |sink: &mut MemorySink, id: &str| resolve_provenance(&state, "w1", id, sink, None, false).unwrap().unwrap().tracking;
+    assert_eq!([found(&mut sink, "c1"), found(&mut sink, "c2"), found(&mut sink, "c3")], [false, true, true]);
+}
+
+#[test]
+fn a_copy_an_older_build_mixed_is_left_as_it_is_beside_a_clean_one() {
+    let (mut state, mut sink) = (ImportState::default(), MemorySink::default());
+    import_open(&mut state, &mut sink, &COLOURS, &["a"]);
+    let mut mixed = tree(&COLOURS, "r");
+    mixed.branches = None;
+    materialize(&mut state, &[mixed], &mut sink, NOW).unwrap();
+    let before = bodies(&sink, "c1");
+    assert_eq!(before, ["p", "a", "b", "q", "r"]);
+    let steps = import_open(&mut state, &mut sink, &COLOURS, &["r", "a", "r"]);
+    assert_eq!(steps, [shown("c2", &["p", "b", "q", "r"]), shown("c3", &["p", "a"]), shown("c2", &["p", "b", "q", "r"])]);
+    assert_eq!(bodies(&sink, "c1"), before);
+}
+
+/// A question answered twice, each answer continued by thirty messages.
+fn long_branches() -> Vec<(&'static str, &'static str)> {
+    let mut nodes = vec![("p", "")];
+    for side in ["a", "b"] {
+        let mut parent = "p";
+        for n in 0..30 {
+            let id: &'static str = Box::leak(format!("{side}{n}").into_boxed_str());
+            nodes.push((id, parent));
+            parent = id;
+        }
+    }
+    nodes
+}
+fn whole_branch(side: &str) -> Vec<JsString> {
+    std::iter::once("p".into()).chain((0..30).map(|n| format!("{side}{n}").into())).collect()
+}
+
+#[test]
+fn an_import_cut_short_never_mixes_with_the_branch_opened_next() {
+    let nodes = long_branches();
+    // What was already imported when the import of the first branch was cut short.
+    for already in [None, Some("p"), Some("b29")] {
+        let (mut state, mut sink) = (ImportState::default(), MemorySink::default());
+        import_open(&mut state, &mut sink, &nodes, already.as_slice());
+        sink.fail_append = Some(sink.chunks.len() + 2);
+        let cut = materialize(&mut state, &[tree(&nodes, "a29")], &mut sink, NOW).unwrap();
+        assert_eq!(cut.errors, ["chatgpt-export:C: append failed"], "{already:?}");
+        sink.fail_append = None;
+        let steps = import_open(&mut state, &mut sink, &nodes, &["b29", "a29", "b29", "a29"]);
+        for (step, side) in steps.iter().zip(["b", "a", "b", "a"]) {
+            assert_eq!(step.1, whole_branch(side), "after {already:?}");
+        }
+        assert_eq!((&steps[0].0, &steps[1].0), (&steps[2].0, &steps[3].0));
+        assert_eq!(sink.conversations.len(), 2, "what was cut short is finished, not repeated: {already:?}");
+    }
+}
+
+#[test]
+fn a_branch_the_person_deleted_is_not_brought_back() {
+    let (mut state, mut sink) = (ImportState::default(), MemorySink::default());
+    import_open(&mut state, &mut sink, &COLOURS, &["a", "r"]);
+    sink.deleted.insert("c1".into());
+    materialize(&mut state, &[tree(&COLOURS, "a")], &mut sink, NOW).unwrap();
+    assert_eq!(sink.conversations.len(), 2);
+    assert_eq!(import_open(&mut state, &mut sink, &COLOURS, &["r"]), [shown("c2", &["p", "b", "q", "r"])]);
 }

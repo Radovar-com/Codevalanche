@@ -88,6 +88,11 @@ impl HostLoad {
         }
     }
 
+    /// The registry this service names heavy runs from.
+    pub fn registry(&self) -> &Arc<RunRegistry> {
+        &self.inner.registry
+    }
+
     fn lock(&self) -> MutexGuard<'_, State> {
         self.inner.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
@@ -305,13 +310,31 @@ mod tests {
 
     #[test]
     fn a_renewed_lease_keeps_sampling() {
+        // Renewals are paced by the samples themselves, never by a fixed
+        // pause: a lease short enough to lapse under a slow scheduler would
+        // test the machine, not the renewal. Each probe made is one start of
+        // the sampling thread, so a lapse between renewals would show as two.
         let samples = Arc::new(AtomicU64::new(0));
-        let load = service(&samples);
+        let starts = Arc::new(AtomicU64::new(0));
+        let (counter, started) = (samples.clone(), starts.clone());
+        let load = HostLoad::new(
+            "pc".into(),
+            Arc::new(move || {
+                started.fetch_add(1, Ordering::SeqCst);
+                Box::new(Counting(counter.clone())) as Box<dyn Probe>
+            }),
+            Arc::new(Vec::new),
+            Arc::new(RunRegistry::default()),
+            Timing { warmup: Duration::from_millis(10), interval: Duration::from_millis(20), used_paths_every: 5 },
+        );
         for _ in 0..6 {
-            load.watch("bridge", Duration::from_millis(100));
-            std::thread::sleep(Duration::from_millis(50));
+            let seen = samples.load(Ordering::SeqCst);
+            load.watch("bridge", Duration::from_secs(30));
+            assert!(eventually(|| samples.load(Ordering::SeqCst) > seen), "sampling goes on after a renewal");
         }
         assert!(load.sampling());
+        assert_eq!(load.watchers(), 1, "a renewal replaces the lease, it does not add one");
+        assert_eq!(starts.load(Ordering::SeqCst), 1, "renewals never restart the sampling thread");
         load.unwatch("bridge");
         assert!(eventually(|| !load.sampling()));
     }

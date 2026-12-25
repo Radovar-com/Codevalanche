@@ -220,7 +220,7 @@ pub(super) fn begin_mutation(root: &Path) -> Result<(ContainedFs, File), String>
     // The target changes identity on every save. Lock a stable sibling
     // across the read, merge and commit. Closing the process releases it.
     let path = private.join("studio-ui-state.lock");
-    let lease = codevalanche_fs_journal::atomic::open_lock_under(filesystem.root(), &path)
+    let lease = codevalanche_fs_atomic::atomic::open_lock_under(filesystem.root(), &path)
         .map_err(|error| format!("fs/{}: {}", error.code.as_str(), error.detail))?;
     let start = std::time::Instant::now();
     loop {
@@ -228,7 +228,7 @@ pub(super) fn begin_mutation(root: &Path) -> Result<(ContainedFs, File), String>
             Ok(()) => return Ok((filesystem, lease)),
             Err(fs::TryLockError::WouldBlock) if start.elapsed() < std::time::Duration::from_secs(3) => {
                 #[cfg(test)]
-                codevalanche_fs_journal::io_scope::operation("studio_ui_state_would_block");
+                codevalanche_fs_atomic::io_scope::operation("studio_ui_state_would_block");
                 std::thread::sleep(std::time::Duration::from_millis(10));
             }
             Err(_) => return Err("studio_ui_state_busy".into()),

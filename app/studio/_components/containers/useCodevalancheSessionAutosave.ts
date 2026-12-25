@@ -11,8 +11,8 @@ import {
   type CodevalancheSessionAutosaveRemoteOutcome,
   type CodevalancheSessionAutosaveStatus,
 } from "@/lib/codevalanche/recovery/sessionAutosaveCoordinator.ts"
-import type { CodevalancheSessionSnapshotSave, CodevalancheSessionSnapshotStore } from "@/lib/codevalanche/recovery/sessionSnapshotStore.ts"
-import { decideCodevalancheSessionOwnership } from "@/lib/codevalanche/recovery/sessionWriterIdentity.ts"
+import type { CodevalancheSessionSnapshotSave, CodevalancheSessionSnapshotStore, CodevalancheSessionTakeOver } from "@/lib/codevalanche/recovery/sessionSnapshotStore.ts"
+import { decideCodevalancheSessionOwnership, observeSessionWriter, type SessionWriterLease } from "@/lib/codevalanche/recovery/sessionWriterIdentity.ts"
 import type { CodevalancheSessionSnapshot } from "@/lib/codevalanche/recovery/sessionSnapshotContract.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -21,6 +21,9 @@ import { codevalancheRoutePath } from "../../../../lib/generated/contracts/works
 const requestRouteWithin = codevalancheRouteFetchWithin()
 
 const SNAPSHOT_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/session-recovery/snapshot")
+
+/** How many times one save asks again after this window's own record turned out to be ahead. */
+const STALE_SAVE_RETRIES = 3
 
 /**
  * Autosaves the open session through the durable endpoint.
@@ -42,7 +45,10 @@ export function useCodevalancheSessionAutosave(input: {
   enabled?: boolean
   recoveredSnapshot?: Pick<CodevalancheSessionSnapshot, "writerId" | "revision"> | null
 }) {
-  const enabled = input.enabled ?? true
+  const [writer, setWriter] = useState<SessionWriterLease | null>(null)
+  useEffect(() => observeSessionWriter(window, input.writerId, setWriter), [input.writerId])
+  const enabled = (input.enabled ?? true) && writer !== null
+  const writerId = writer?.id ?? input.writerId
   const [status, setStatusState] = useState<CodevalancheSessionAutosaveStatus | null>(null)
   // Every keystroke marks the same "dirty" state again. Keeping the previous
   // object when nothing in it changed spares the shell that owns this hook a
@@ -55,7 +61,7 @@ export function useCodevalancheSessionAutosave(input: {
     statusRef.current = next
     setStatusState(next)
   }, [])
-  const pendingRef = useRef<CodevalancheSessionSnapshot | null>(null)
+  const pendingRef = useRef<{ snapshot: CodevalancheSessionSnapshot; takeOver?: CodevalancheSessionTakeOver } | null>(null)
 
   const coordinator = useMemo(() => {
     // A store facade over the endpoint. It only hands the built snapshot to
@@ -63,8 +69,8 @@ export function useCodevalancheSessionAutosave(input: {
     // network round trip away. `reconcile` replaces it with what the server
     // actually did, which is what the user ends up seeing.
     const store: CodevalancheSessionSnapshotStore = {
-      save: (snapshot) => {
-        pendingRef.current = snapshot
+      save: (snapshot, takeOver) => {
+        pendingRef.current = { snapshot, takeOver }
         return { state: "saved", revision: snapshot.revision, savedAt: snapshot.savedAt }
       },
       load: () => ({ state: "empty" }),
@@ -73,25 +79,28 @@ export function useCodevalancheSessionAutosave(input: {
     }
     return createCodevalancheSessionAutosaveCoordinator({
       store,
-      writerId: input.writerId,
+      writerId,
       nowMs: () => Date.now(),
       remote: true,
     })
-  }, [input.writerId])
+  }, [writerId])
 
-  const claimedOnceRef = useRef(false)
+  const lastRequestRef = useRef(0)
   const transmit = useCallback(async (keepalive: boolean): Promise<{ outcome: CodevalancheSessionSnapshotSave; requestRevision: number } | null> => {
-    const snapshot = pendingRef.current
-    if (!snapshot) return null
+    const pending = pendingRef.current
+    if (!pending) return null
+    const { snapshot, takeOver } = pending
     pendingRef.current = null
+    lastRequestRef.current = snapshot.revision
     try {
       const response = await requestRouteWithin(SNAPSHOT_ENDPOINT, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(snapshot),
+        body: JSON.stringify({ ...snapshot, takeOver }),
         keepalive,
       })
       const body = await response.json()
+      if (body?.ok && body.state === "saved") writer?.saved()
       return {
         outcome: body?.ok ? body as CodevalancheSessionSnapshotSave : { state: "failed", reason: String(body?.error ?? "save_failed") },
         requestRevision: snapshot.revision,
@@ -99,19 +108,20 @@ export function useCodevalancheSessionAutosave(input: {
     } catch (error) {
       return { outcome: { state: "failed", reason: error instanceof Error ? error.message : String(error) }, requestRevision: snapshot.revision }
     }
-  }, [])
+  }, [writer])
 
-  const flush = useCallback(
-    async (options: { force?: boolean; keepalive?: boolean } = {}) => {
+  /** One save. Answers the revision it asked for when this window's own record was already past it. */
+  const saveOnce = useCallback(
+    async (options: { force?: boolean; keepalive?: boolean }): Promise<number | null> => {
       const local = options.force ? coordinator.flush() : coordinator.flushIfDue()
       if (local.state === "clean" || local.state === "deferred") {
         setStatus(coordinator.status())
-        return
+        return null
       }
       const remote = await transmit(options.keepalive ?? false)
       if (!remote) {
         setStatus(coordinator.status())
-        return
+        return null
       }
       // The coordinator is told what the server actually did, so the revision
       // counter and the displayed state both track what landed. Patching the
@@ -119,33 +129,44 @@ export function useCodevalancheSessionAutosave(input: {
       // the record, and every later save would be refused as stale.
       const reconciled = coordinator.reconcile(toRemoteOutcome(remote.outcome), remote.requestRevision)
 
-      // A conflict against a writer that has not touched the record in well
-      // over a minute is this window's own crashed predecessor. Adopting it is
-      // what stops recovery from becoming the reason saving never resumes; a
-      // genuinely active writer keeps its conflict and the user decides.
+      // A recent crash can leave a fresh record. Conversely, an idle open
+      // window can own a very old one. First-launch migration applies only
+      // to the exact record read at startup. The endpoint checks it again.
       if (remote.outcome.state === "conflict") {
-        const ownership = decideCodevalancheSessionOwnership({
-          storedSavedAt: remote.outcome.stored.savedAt,
-          nowMs: Date.now(),
-        })
-        // A window's FIRST conflict is claimed regardless of age. The desktop
-        // app has one studio window; a record held by another writer at this
-        // window's first save is its crashed predecessor (owner, 2026-09-02:
-        // "Another window has this session" after a render failure forced a
-        // restart), and the seconds-old timestamp that predecessor left behind
-        // must not turn every restart into a banner. A second window that is
-        // really alive gets its own one-time claim and the banner from then on.
-        const firstClaim = !claimedOnceRef.current
-        if ((ownership.decision === "adopt" || firstClaim) && coordinator.takeOverConflict().state === "saved") {
-          claimedOnceRef.current = true
+        const { writerId: previous, savedAt } = remote.outcome.stored
+        const age = decideCodevalancheSessionOwnership({ storedSavedAt: savedAt, nowMs: Date.now() })
+        const recoveredExactRecord = input.recoveredSnapshot?.writerId === previous
+          && input.recoveredSnapshot.revision === remote.outcome.stored.revision
+        const earlierRun = remote.outcome.earlierRun === true
+        if ((earlierRun || age.reason !== "clock_unusable") && await writer?.released(previous, recoveredExactRecord, earlierRun)
+          && lastRequestRef.current === remote.requestRevision
+          && coordinator.status().conflictingWriterId === previous
+          && coordinator.takeOverConflict().state === "saved") {
           const adopted = await transmit(options.keepalive ?? false)
           setStatus(adopted ? coordinator.reconcile(toRemoteOutcome(adopted.outcome), adopted.requestRevision) : coordinator.status())
-          return
+          return adopted?.outcome.state === "stale" ? adopted.requestRevision : null
         }
       }
       setStatus(reconciled)
+      return remote.outcome.state === "stale" && remote.requestRevision === lastRequestRef.current ? remote.requestRevision : null
     },
-    [coordinator, setStatus, transmit],
+    [coordinator, input.recoveredSnapshot, setStatus, transmit, writer],
+  )
+
+  const flush = useCallback(
+    async (options: { force?: boolean; keepalive?: boolean } = {}) => {
+      // A late save of this window's own previous page (sent as it reloaded) can
+      // put the record ahead of the revision this page read. The coordinator has
+      // adopted the newer revision, but nothing else would send the held work
+      // before the next edit, so it goes again now, with whatever is newest. A
+      // record that stays ahead is said, with Try again, never left silent.
+      let behind = await saveOnce(options)
+      for (let retry = 0; behind !== null && retry < STALE_SAVE_RETRIES; retry += 1) {
+        behind = await saveOnce({ ...options, force: true })
+      }
+      if (behind !== null) setStatus(coordinator.reconcile({ state: "failed", reason: "session_record_ahead" }, behind))
+    },
+    [coordinator, saveOnce, setStatus],
   )
 
   const selectionRef = useRef<{ coordinator: typeof coordinator; key: string } | null>(null)
@@ -184,7 +205,9 @@ export function useCodevalancheSessionAutosave(input: {
     }
     const remote = await transmit(false)
     setStatus(remote ? coordinator.reconcile(toRemoteOutcome(remote.outcome), remote.requestRevision) : coordinator.status())
-  }, [coordinator, setStatus, transmit])
+    // An earlier claim whose answer was lost had already landed: the record is ours, save onto it.
+    if (remote?.outcome.state === "stale") await flush({ force: true })
+  }, [coordinator, flush, setStatus, transmit])
 
   return { status: status ?? coordinator.status(), flush, retry, takeOver }
 }

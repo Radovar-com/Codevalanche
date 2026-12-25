@@ -28,13 +28,7 @@ impl Missions {
     pub fn peer_line(&self, workspace_id: &str, from_conversation_id: &str, to_conversation_id: &str, body: &str) -> MissionsResult<bool> {
         let Some(project) = self.store.project(workspace_id)? else { return Ok(false) };
         let Some(to) = self.store.agent_by_conversation(workspace_id, to_conversation_id)? else { return Ok(false) };
-        self.watch
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .entry(workspace_id.to_owned())
-            .or_default()
-            .peer_woken
-            .insert(to.conversation_id.clone());
+        self.watch_of(workspace_id).lock().unwrap_or_else(|p| p.into_inner()).peer_woken.insert(to.conversation_id.clone());
         let Some(from) = self.store.agent_by_conversation(workspace_id, from_conversation_id)? else { return Ok(false) };
         let body = body.trim();
         if project.lifecycle != Lifecycle::Active || project.coordinator_run_id.is_none() || body.is_empty() {
@@ -57,10 +51,7 @@ impl Missions {
 
     /// The recipient's turn after a message from another agent: true once.
     pub(crate) fn peer_woke(&self, workspace_id: &str, conversation_id: &str) -> bool {
-        self.watch
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .get_mut(workspace_id)
-            .is_some_and(|state| state.peer_woken.remove(conversation_id))
+        self.watch_if_any(workspace_id)
+            .is_some_and(|watch| watch.lock().unwrap_or_else(|p| p.into_inner()).peer_woken.remove(conversation_id))
     }
 }

@@ -15,3 +15,5 @@ rand = "0.8"
 http = "1"
 uuid = { version = "1", features = ["v4", "serde"] }
 url = "2"
+# The prompt-queue wake reads the runtime's session-expired refusal name.
+codevalanche-agent-runtime = { path = "../../../desktop/native/rust/codevalanche-agent-runtime" }

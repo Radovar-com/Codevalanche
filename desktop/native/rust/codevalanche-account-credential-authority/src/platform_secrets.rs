@@ -10,6 +10,19 @@ const PREFIX: &[u8] = b"v20";
 #[cfg(target_os = "macos")]
 const APPLICATION: &str = "creator-desktop";
 
+/// Codes that say only that the keyring gave no answer, nothing about the vault.
+pub(crate) fn keyring_did_not_answer(code: &str) -> bool {
+    matches!(
+        code,
+        "secret_custody_service_unavailable"
+            | "secret_custody_service_timeout"
+            | "secret_custody_unlock_dismissed"
+            | "secret_custody_unlock_timeout"
+            | "keychain_unavailable"
+            | "local_state_read_failed"
+    )
+}
+
 /// Only authenticated ciphertext is produced. Legacy Mac CBC is read-only.
 pub struct NativeSecretCustody {
     key: [u8; 32],
@@ -47,11 +60,17 @@ impl NativeSecretCustody {
                 legacy_password: password,
             })
         }
-        #[cfg(target_os = "linux")]
+        #[cfg(all(target_os = "linux", not(test)))]
         {
             Ok(Self {
                 key: linux::master_key(user_data_path, create)?,
             })
+        }
+        // Tests have no desktop keyring: the profile's key is a file they own,
+        // and removing it is a keyring that no longer holds the key.
+        #[cfg(all(target_os = "linux", test))]
+        {
+            tests::file_key(user_data_path, create).map(|key| Self { key })
         }
         #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         {
@@ -138,8 +157,24 @@ pub(crate) fn execute(request: super::Request) -> Result<super::Response, String
 }
 
 #[cfg(target_os = "linux")]
+#[cfg_attr(test, allow(dead_code))]
 #[path = "platform_secrets_linux.rs"]
 mod linux;
+
+/// Waits up to `timeout` for a save to need the person: `true` once custody
+/// is waiting for them to unlock the system keyring (Linux Secret Service),
+/// `false` when no save needs that.
+pub fn wait_for_unlock_prompt(timeout: std::time::Duration) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        linux::wait_for_unlock_prompt(timeout)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = timeout;
+        false
+    }
+}
 
 #[cfg(test)]
 #[path = "platform_secrets_tests.rs"]

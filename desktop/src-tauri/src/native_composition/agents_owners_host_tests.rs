@@ -72,6 +72,7 @@ impl Fixture {
             requested_run_id: requested.map(str::to_owned),
             admission_request_id: format!("adm_{conversation}_{}", requested.unwrap_or("direct")),
             request_sha256: "a".repeat(64),
+            by_owner: false,
         }
     }
     fn purge(&self, conversation: &str) {
@@ -290,14 +291,18 @@ fn archive_and_new_admission_exclude_each_other_on_the_real_conversation_gate() 
     drop(archiving);
     assert_eq!(observed.recv_timeout(Duration::from_secs(3)).unwrap().as_deref(), Some("missions_conversation_archived"));
     join.join().unwrap();
-    let enter = |conversation| {
+    let enter_as = |conversation, by_owner| {
         let native = admission();
         let ctx = fixture.ctx();
-        let request = fixture.request(conversation, None);
+        let request = AdmissionRequest { by_owner, ..fixture.request(conversation, None) };
         let _guard = native.lock(&ctx, &request.scope).unwrap();
         native.grant(&ctx, &request).err().map(|e| e.code)
     };
+    let enter = |conversation| enter_as(conversation, false);
     assert_eq!(enter("coordinator").as_deref(), Some("missions_conversation_archived"), "a fresh retry");
+    // N31: the owner's own message is received; it is the recorded turn that turns the coordinator on.
+    assert_eq!(enter_as("coordinator", true), None);
+    assert_eq!(store.project(&fixture.workspace).unwrap().unwrap().lifecycle, Lifecycle::Archived);
     assert_eq!(enter("ordinary-chat"), None);
     store.update_project(&fixture.workspace, |p| { p.lifecycle=Lifecycle::Active; Ok(()) }).unwrap();
     assert_eq!(enter("coordinator"), None);

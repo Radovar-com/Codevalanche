@@ -33,10 +33,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use codevalanche_fs_journal::atomic;
+use codevalanche_fs_atomic::atomic;
 use codevalanche_sha256::{to_hex, Sha256};
 
 use crate::catalog::CatalogEntry;
+#[path = "transfer_batch.rs"]
+mod batch;
+use self::batch::run_transfer_core;
+#[path = "transfer_space.rs"]
+mod space;
 
 const IO_CHUNK_BYTES: usize = 64 * 1024;
 
@@ -200,7 +205,7 @@ pub fn add_installed_part(
         }
     } else {
         let request = TransferRequest { entry: &part_entry, model_store_root, control, receipt_extras: None };
-        if let Err(outcome) = stage_part(&request, |_, _| {}, Some(source)) {
+        if let Err(outcome) = stage_part(&request, |_, _| {}, Some(source), &mut space::Reservation::default(), 0) {
             return outcome;
         }
         let partial = staging_partial_path(model_store_root, &part_entry);
@@ -222,115 +227,13 @@ pub fn add_installed_part(
     TransferOutcome::Published { sha256: part_entry.sha256 }
 }
 
-/// Bug 11: every part of the artifact (the first, then a split set's further
-/// parts) is staged, resumed and verified on its own, exactly as a single
-/// file is; only when all are verified are they published together, so a
-/// reader sees no part or every part.
-fn run_transfer_core(
-    request: &TransferRequest<'_>,
-    mut on_progress: impl FnMut(u64, u64),
-    source: Option<Arc<dyn DownloadSource>>,
-) -> TransferOutcome {
-    let entry = request.entry;
-    let parts: Vec<CatalogEntry> = std::iter::once(entry.clone())
-        .chain(entry.extra_parts.iter().map(|part| CatalogEntry {
-            file: part.file.clone(),
-            size_bytes: part.size_bytes,
-            sha256: part.sha256.clone(),
-            download_url: part.download_url.clone(),
-            extra_parts: Vec::new(),
-            ..entry.clone()
-        }))
-        .collect();
-    let total: u64 = parts
-        .iter()
-        .map(|part| part.size_bytes)
-        .fold(0u64, u64::saturating_add);
-    let total_outstanding: u64 = parts
-        .iter()
-        .map(|part| {
-            let partial = staging_partial_path(request.model_store_root, part);
-            let existing = fs::metadata(&partial)
-                .map(|meta| meta.len())
-                .ok()
-                .filter(|len| *len <= part.size_bytes)
-                .unwrap_or(0);
-            part.size_bytes.saturating_sub(existing)
-        })
-        .fold(0u64, u64::saturating_add);
-    if total_outstanding > 0 {
-        if let Some(free) = free_space_bytes(request.model_store_root) {
-            if free < total_outstanding {
-                return TransferOutcome::disk_full(Some(total_outstanding), Some(free), "");
-            }
-        }
-    }
-    let split = parts.len() > 1;
-    let mut staged = Vec::with_capacity(parts.len());
-    let mut before = 0u64;
-    for part in &parts {
-        let part_request = TransferRequest {
-            entry: part,
-            model_store_root: request.model_store_root,
-            control: Arc::clone(&request.control),
-            receipt_extras: None,
-        };
-        let offset = before;
-        let outcome = stage_part(
-            &part_request,
-            |done, size| if split { on_progress(offset + done, total) } else { on_progress(done, size) },
-            source.clone(),
-        );
-        match outcome {
-            Ok(verified) => staged.push((staging_partial_path(request.model_store_root, part), part, verified)),
-            Err(outcome) => return outcome,
-        }
-        before += part.size_bytes;
-    }
-    if request.control.cancel.load(Ordering::Acquire) {
-        for (partial, _, _) in &staged {
-            let _ = fs::remove_file(partial);
-        }
-        let _ = fs::remove_dir(
-            request
-                .model_store_root
-                .join(crate::registry::STAGING_DIR)
-                .join(&entry.id),
-        );
-        return TransferOutcome::Canceled;
-    }
-    if request.control.pause.load(Ordering::Acquire) {
-        return TransferOutcome::Paused;
-    }
-    let verified = staged[0].2.clone();
-    match publish(request, &staged) {
-        Ok(()) => TransferOutcome::Published { sha256: verified },
-        Err(PublishFailure { canceled: true, .. }) => {
-            for (partial, _, _) in &staged {
-                let _ = fs::remove_file(partial);
-            }
-            let _ = fs::remove_dir(
-                request
-                    .model_store_root
-                    .join(crate::registry::STAGING_DIR)
-                    .join(&entry.id),
-            );
-            TransferOutcome::Canceled
-        }
-        Err(PublishFailure { detail, disk_full_error: true, .. }) => TransferOutcome::disk_full(
-            Some(total),
-            free_space_bytes(request.model_store_root),
-            &detail,
-        ),
-        Err(PublishFailure { detail, .. }) => TransferOutcome::refused("publish_failed", detail),
-    }
-}
-
 /// One file staged and verified: its verified digest, or the outcome that ends the transfer.
 fn stage_part(
     request: &TransferRequest<'_>,
     mut on_progress: impl FnMut(u64, u64),
     source: Option<Arc<dyn DownloadSource>>,
+    reservation: &mut space::Reservation,
+    later_parts: u64,
 ) -> Result<String, TransferOutcome> {
     let entry = request.entry;
     if entry.sha256.len() != 64 || !entry.sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -383,21 +286,12 @@ fn stage_part(
             0
         }
     };
-    on_progress(completed, entry.size_bytes);
-
-    // F-05 PREFLIGHT: the artifact size is a known fact and the free space on
-    // the staging volume is measurable, so a transfer that CANNOT fit is
-    // refused before a socket opens rather than after tens of minutes of
-    // bytes. Measured-only: when the OS does not answer for the volume, the
-    // transfer proceeds and the write-path classification still catches it.
-    let outstanding = entry.size_bytes.saturating_sub(completed);
-    if outstanding > 0 {
-        if let Some(free) = free_space_bytes(&staging_dir) {
-            if free < outstanding {
-                return Err(TransferOutcome::disk_full(Some(outstanding), Some(free), ""));
-            }
-        }
+    // Reserve all remaining parts together, replacing this transfer's earlier estimate.
+    let needed = entry.size_bytes.saturating_sub(completed).saturating_add(later_parts);
+    if let Err((required, free)) = reservation.set(&staging_dir, needed) {
+        return Err(TransferOutcome::disk_full(Some(required), free, ""));
     }
+    on_progress(completed, entry.size_bytes);
 
     if completed < entry.size_bytes {
         let outcome = stream_remaining(
@@ -407,6 +301,7 @@ fn stage_part(
             &mut completed,
             &mut on_progress,
             source,
+            reservation,
         );
         match outcome {
             StreamOutcome::Complete => {}
@@ -551,6 +446,7 @@ fn stream_remaining(
     request: &TransferRequest<'_>, partial_path: &Path, hasher: &mut Sha256,
     completed: &mut u64, on_progress: &mut impl FnMut(u64, u64),
     source: Option<Arc<dyn DownloadSource>>,
+    reservation: &mut space::Reservation,
 ) -> StreamOutcome {
     let entry = request.entry;
     let receiver = download_pump(request, *completed, source);
@@ -578,11 +474,15 @@ fn stream_remaining(
         match chunk {
             DownloadChunk::Head { status, content_range } => {
                 if *completed > 0 && status == 200 {
+                    let discarded = *completed;
                     *hasher = Sha256::new(); *completed = 0;
                     if let Err(error) = fs::remove_file(partial_path) {
                         if error.kind() != std::io::ErrorKind::NotFound {
                             return StreamOutcome::refused("storage_failed", format!("discarding stale partial: {error}"));
                         }
+                    }
+                    if let Err((required, free)) = reservation.restart(staging_volume(partial_path), discarded) {
+                        return StreamOutcome::disk_full(Some(required), free, "");
                     }
                 } else if status == 206 {
                     let range = content_range.as_deref().and_then(|value| value.strip_prefix("bytes "))
@@ -610,12 +510,16 @@ fn stream_remaining(
                     return StreamOutcome::refused("oversize_body", format!("origin sent more than the declared {} bytes", entry.size_bytes));
                 }
                 let Some(file) = &mut file else { return StreamOutcome::refused("transport_failed", "download bytes arrived before headers".into()); };
+                if let Err((needed, free)) = reservation.refresh(staging_volume(partial_path)) {
+                    return StreamOutcome::disk_full(Some(needed), free, "");
+                }
                 if let Err(error) = file.write_all(&chunk) {
                     if is_disk_full(&error) {
                         return StreamOutcome::disk_full(Some(entry.size_bytes.saturating_sub(*completed)), free_space_bytes(staging_volume(partial_path)), &error.to_string());
                     }
                     return StreamOutcome::refused("storage_failed", format!("writing staging partial: {error}"));
                 }
+                reservation.written(chunk.len() as u64);
                 hasher.update(&chunk); *completed += chunk.len() as u64;
                 on_progress(*completed, entry.size_bytes);
             }
@@ -847,12 +751,25 @@ fn staging_volume(partial_path: &Path) -> &Path {
     partial_path.parent().unwrap_or(partial_path)
 }
 
+#[cfg(test)]
+thread_local! {
+    static TEST_DISK_FREE: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) };
+}
+
+pub(crate) fn free_space_bytes(path: &Path) -> Option<u64> {
+    #[cfg(test)]
+    if let Some(free) = TEST_DISK_FREE.with(|value| value.get()) {
+        return Some(free);
+    }
+    platform_free_space(path)
+}
+
 /// Free bytes AVAILABLE TO THIS USER on the volume holding `path`, or None
 /// when the OS does not answer. None is a measurement failure, never a zero:
 /// a guessed zero would refuse every download on a platform this build cannot
 /// interrogate.
 #[cfg(windows)]
-pub(crate) fn free_space_bytes(path: &Path) -> Option<u64> {
+fn platform_free_space(path: &Path) -> Option<u64> {
     use std::os::windows::ffi::OsStrExt;
 
     #[link(name = "kernel32")]
@@ -889,10 +806,22 @@ pub(crate) fn free_space_bytes(path: &Path) -> Option<u64> {
     (ok != 0).then_some(available)
 }
 
-#[cfg(not(windows))]
-pub(crate) fn free_space_bytes(_path: &Path) -> Option<u64> {
-    // This binary ships on Windows; elsewhere the preflight is honestly absent
-    // rather than guessed, and the write-path classification still applies.
+#[cfg(unix)]
+fn platform_free_space(path: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let directory = path.ancestors().find(|candidate| candidate.is_dir())?;
+    let name = std::ffi::CString::new(directory.as_os_str().as_bytes()).ok()?;
+    let mut info = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+    // SAFETY: name is terminated and the output is read only after statvfs succeeds.
+    let info = unsafe {
+        if libc::statvfs(name.as_ptr(), info.as_mut_ptr()) != 0 { return None; }
+        info.assume_init()
+    };
+    u64::try_from(u128::from(info.f_bavail) * u128::from(info.f_frsize)).ok()
+}
+
+#[cfg(not(any(unix, windows)))]
+fn platform_free_space(_path: &Path) -> Option<u64> {
     None
 }
 
@@ -1103,6 +1032,51 @@ mod tests {
         assert_eq!(receipt.extra_parts[0].size_bytes, second.len() as u64);
         assert_eq!(receipt.total_size_bytes(), total, "total_size_bytes sums all shards");
         let _ = std::fs::remove_dir_all(&temp);
+    }
+
+    #[test]
+    fn concurrent_downloads_share_free_space() {
+        use std::sync::atomic::AtomicUsize;
+        struct Offline(AtomicUsize);
+        impl DownloadSource for Offline {
+            fn open(&self, _: &str, _: u64, _: u64) -> Result<DownloadResponse, String> {
+                self.0.fetch_add(1, Ordering::SeqCst);
+                Err("synthetic transport stopped".into())
+            }
+        }
+        struct Reset;
+        impl Drop for Reset {
+            fn drop(&mut self) { TEST_DISK_FREE.with(|value| value.set(None)); }
+        }
+        let _reset = Reset;
+        let gib = 1u64 << 30;
+        TEST_DISK_FREE.with(|value| value.set(Some(40 * gib)));
+        let temp = std::env::temp_dir().join(format!("cec-space-{}", std::process::id()));
+        let origin = Arc::new(Offline(AtomicUsize::new(0)));
+        let run = |name: &str, size: u64, progress: &mut dyn FnMut(u64, u64)| {
+            let mut model = entry(&"a".repeat(64), size);
+            model.id = name.into();
+            let request = TransferRequest { entry: &model, model_store_root: &temp,
+                control: TransferControl::new(), receipt_extras: None };
+            run_transfer_with_source(&request, progress, origin.clone())
+        };
+        // At the first progress callback the outer transfer is admitted but has written nothing.
+        let mut second = None;
+        let first = run("first", 25 * gib, &mut |_, _| {
+            if second.is_none() {
+                second = Some(run("second", 25 * gib, &mut |_, _| {}));
+            }
+        });
+        assert!(matches!(first, TransferOutcome::Refused { code: "transport_failed", .. }));
+        assert!(matches!(second, Some(TransferOutcome::Refused {
+            code: "disk_full", disk: Some(DiskShortfall { needed_bytes: Some(needed), free_bytes: Some(free) }), ..
+        }) if needed == 51 * gib && free == 40 * gib));
+        assert_eq!(origin.0.load(Ordering::SeqCst), 1);
+        assert!(matches!(run("almost-full", 40 * gib - gib / 2, &mut |_, _| {}),
+            TransferOutcome::Refused { code: "disk_full", .. }));
+        assert!(matches!(run("after-release", 25 * gib, &mut |_, _| {}),
+            TransferOutcome::Refused { code: "transport_failed", .. }));
+        assert_eq!(origin.0.load(Ordering::SeqCst), 2);
     }
 
     #[test]

@@ -2,6 +2,8 @@ import { CodevalancheConnectionInstanceIdSchema } from "../../../../lib/ai/codev
 import { createCodevalancheSettingsMessage as message } from "../../../../lib/localization/codevalancheSettingsLocalization.ts"
 import type { AiConnectionsOwnedCompletion } from "./aiConnectionsOperationOwner.ts"
 import { isCodevalancheStudioError } from "../../_components/codevalancheStudioErrors.ts"
+import { CODEVALANCHE_ROUTE_NO_LIMIT, type CodevalancheRouteRequestInit } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import type { CodevalancheAcpSetupRequest } from "../../../../lib/desktop/codevalancheDesktopAcpSetup.ts"
 
 const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   acp_authentication_required: "settings.aiConnections.acpAuthenticationRequired",
@@ -11,6 +13,12 @@ const ERROR_MESSAGES: Readonly<Record<string, string>> = {
 }
 const BUSY_ATTEMPTS = 3
 const isBusy = (error: unknown) => isCodevalancheStudioError(error, "desktop_provider_settings_busy")
+
+/** The request of a setup. A dedicated agent is a large download first: the engine ends one that stopped moving. */
+export function aiConnectionsAcpSetupInit(request: CodevalancheAcpSetupRequest): CodevalancheRouteRequestInit {
+  return { ...(request.kind === "dedicated" ? CODEVALANCHE_ROUTE_NO_LIMIT : {}),
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request) }
+}
 
 /**
  * One ACP / OpenCode / Pi setup, ending in a result the operation owner can settle (review A1-02).

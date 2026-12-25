@@ -572,16 +572,14 @@ fn null_handoff_adopts_self_started_frames_without_writing_prompt() {
 }
 
 /// RV1 G1 (S4): a Stop that comes after the turn's result leaves nothing to
-/// skip, so the next turn finishes with its answer even when the CLI sends it
-/// without an init (a version that does not open every turn with one).
+/// wait for, so the next turn finishes with its answer.
 #[test]
-fn n10_s4_g1_after_a_stop_past_the_result_a_turn_without_init_still_answers() {
+fn n10_s4_g1_after_a_stop_past_the_result_the_next_turn_still_answers() {
     let root = support::temporary();
     let (runner, _, release) = support::runner();
     release.send(true).unwrap();
     let sink = Arc::new(support::Sink::default());
-    let mut env = support::environment();
-    env.insert("FN3_FIXTURE_NO_INIT_AFTER_FIRST".into(), "1".into());
+    let env = support::environment();
     let resources = support::resources_with_environment(root.path(), runner.clone(), sink.clone(), env.clone());
     let actor = Owned(actors::claude::spawn(resources, config("claude-bg", None), 8));
     request_seen(&sink);

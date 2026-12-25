@@ -37,30 +37,30 @@ export const ON_DEMAND_RUNTIME_PACK_SOURCES = Object.freeze([
   Object.freeze({
     format: "codevalanche-runtime-pack-source/v1",
     packId: "codex-cli-win32-x64",
-    descriptorFile: "codex-cli-0.156.1-win32-x64.codevalanche-runtime-pack.json",
-    descriptorSha256: "d605bb0f8ba3dcf47c752dff6f4045642f9ae9c71e01087db4ec421ccc2bf287",
+    descriptorFile: "codex-cli-0.179.0-win32-x64.codevalanche-runtime-pack.json",
+    descriptorSha256: "778342f72ee6ca2cd8dbddc80d3a44875ee7a84fcf75f424cd868bc1c0480d36",
     archive: Object.freeze({
-      file: "openai-codex-0.156.1-win32-x64.tgz",
+      file: "openai-codex-0.179.0-win32-x64.tgz",
       format: "tgz",
       payloadRoot: "package/vendor/x86_64-pc-windows-msvc",
-      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.156.1-win32-x64.tgz",
-      sizeBytes: 158_968_314,
-      sha256: "306b193cac338678135c126f06af5d155b0846d68de136147db922bb8296478c",
-      sha512: "MJyLxbBs2zzp5kbaR/99Zwe7SmbrwUkveTcT+ayYlO48V0nYh0eU+h2lalBwvC7VJ/ya/bXnUtISJfJKhGCD/g==",
+      url: "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-win32-x64.tgz",
+      sizeBytes: 171_569_812,
+      sha256: "af7baa2ba1106e278cb26da29cb6e3f9b7fc8d358e6ed5363aa3a50313889799",
+      sha512: "+5PWoSzczP4pq5IiBTSSyQme0kbpYBRYqKbpZ8lxkH3InEa93WlHhYEAJ/yWem1zE2/YboHeF4hgoSC8Aj+mdg==",
     }),
     publisher: Object.freeze({
       kind: "authenticode+npm",
       package: "@openai/codex",
-      version: "0.156.1-win32-x64",
+      version: "0.179.0-win32-x64",
       npmKeyId: "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
-      npmSignature: "MEUCICg1+xfaSx17CEBbnquYZN2hlLPXx8oTb7Wb6AMqP883AiEAmwtK3nimkC79hWNocB+oSiqSYjJnhXg/UXM0jkTsumE=",
+      npmSignature: "MEUCID4uw2xAh/LDtTED85BrISZinR8hXUBzTC4v2KfaxBjKAiEA2GtZokuiQxcvyHu4bUFS7hUzKFxDUU4FExKyVqT1dYM=",
       npmPublicKeySpki: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W++7aUPzvMTrezH6Ycx3c+HOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g==",
       // Signer UNCHANGED (subject 308ceaf9…); the leaf certificate is NEW again in
-      // 0.156.1 (50ed3a9a…; was e64a08aa… for 0.156.0, f62f01ce… for 0.155.1,
+      // 0.179.0 (4345fbc3…; was 50ed3a9a… for 0.156.1, e64a08aa… for 0.156.0, f62f01ce… for 0.155.1,
       // fbf156a1… for 0.154.0), measured with
       // readCodevalancheProcessSupervisorAuthenticodeIdentity on the verified tarball.
       subjectSha256: "308ceaf94b7784108ba3dc76bd87a6614ce5d4ab73b3d0857f1ce828598dbcb3",
-      thumbprintSha256: "50ed3a9aed7f369600207e5a5f1ad6c18adfe255c909508980701b6fa43880ed",
+      thumbprintSha256: "4345fbc3f2e203b3a7f7ec543e3fbe865524991f959ea34aeb3c07bddf2f3ada",
     }),
   }),
   Object.freeze({

@@ -31,6 +31,7 @@ use std::time::Duration;
 
 use codevalanche_pty_protocol::{HostMessage, MAX_OUTPUT_CHUNK_BYTES};
 
+use crate::process_list::{is_same_command, read_again, still_running, Created, ProcessIdentity};
 use crate::registry::{ManagedSession, SessionStatsView};
 use crate::ring::BoundedOutputRing;
 use crate::win::*;
@@ -78,9 +79,28 @@ pub struct PtySession {
     shared: Arc<Shared>,
     alive: Arc<AtomicBool>,
     closed: AtomicBool,
+    /// The command the last Ctrl+C reached, until a line is sent: what the
+    /// forced stop may kill. `None` when there was none or it was not readable.
+    interrupted: Mutex<Option<Vec<ProcessIdentity>>>,
 }
 
 impl PtySession {
+    fn set_interrupted(&self, command: Option<Vec<ProcessIdentity>>) {
+        *self
+            .interrupted
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = command;
+    }
+
+    /// The processes the shell itself started and that still run, in order.
+    fn running_command(&self) -> Option<Vec<ProcessIdentity>> {
+        read_again(|| {
+            let members = job_process_ids(self.session_job.0)?;
+            let children = child_process_ids(self.pid)?;
+            still_running(children.into_iter().filter(|pid| members.contains(pid)), process_created)
+        })
+    }
+
     #[expect(
         clippy::expect_used,
         reason = "a poisoned internal handle or ring mutex indicates a broken lifecycle invariant; refusing continuation avoids using inconsistent native state"
@@ -152,6 +172,65 @@ fn job_process_ids(job: HANDLE) -> Option<Vec<u32>> {
         return None;
     }
     crate::process_list::process_ids(buffer.assigned, buffer.listed, &buffer.ids)
+}
+
+/// Every process whose parent is `parent`. `None` when the list is unreadable.
+fn child_process_ids(parent: u32) -> Option<Vec<u32>> {
+    // SAFETY: the snapshot takes no pointers; a valid handle is owned here and
+    // closed once below.
+    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    if snapshot == INVALID_HANDLE_VALUE {
+        return None;
+    }
+    let mut entry = PROCESSENTRY32W {
+        dwSize: DWORD::try_from(std::mem::size_of::<PROCESSENTRY32W>()).unwrap_or(0),
+        cntUsage: 0,
+        th32ProcessID: 0,
+        th32DefaultHeapID: 0,
+        th32ModuleID: 0,
+        cntThreads: 0,
+        th32ParentProcessID: 0,
+        pcPriClassBase: 0,
+        dwFlags: 0,
+        szExeFile: [0; 260],
+    };
+    let mut children = Vec::new();
+    // SAFETY: entry is a writable, fully initialised record that names its own
+    // size, and the snapshot stays open for the whole walk.
+    let mut more = unsafe { Process32FirstW(snapshot, &mut entry) };
+    let readable = more != 0;
+    while more != 0 {
+        if entry.th32ParentProcessID == parent {
+            children.push(entry.th32ProcessID);
+        }
+        // SAFETY: as above.
+        more = unsafe { Process32NextW(snapshot, &mut entry) };
+    }
+    // SAFETY: the owned snapshot handle, closed exactly once.
+    unsafe { CloseHandle(snapshot) };
+    readable.then_some(children)
+}
+
+/// When this process was created, which its number alone does not say.
+fn process_created(pid: u32) -> Created {
+    let mut times = [FILETIME::default(); 4];
+    let [created, exited, kernel, user] = &mut times;
+    // SAFETY: a non-NULL handle is owned until CloseHandle, and the four
+    // outputs are distinct writable records.
+    let read = unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            // Only this answer says that nothing has that number.
+            return if GetLastError() == ERROR_INVALID_PARAMETER { Created::Ended } else { Created::Unreadable };
+        }
+        let read = GetProcessTimes(handle, created, exited, kernel, user);
+        CloseHandle(handle);
+        read
+    };
+    if read == 0 {
+        return Created::Unreadable;
+    }
+    Created::At(u64::from(created.dwHighDateTime) << 32 | u64::from(created.dwLowDateTime))
 }
 
 /// Creates a job object whose closure kills everything inside it.
@@ -488,6 +567,7 @@ pub fn spawn(
             shared: Arc::clone(&shared),
             alive: Arc::new(AtomicBool::new(true)),
             closed: AtomicBool::new(false),
+            interrupted: Mutex::new(None),
         });
 
         start_reader_thread(SendHandle(output_read), Arc::clone(&shared));
@@ -685,6 +765,9 @@ impl ManagedSession for PtySession {
         if !self.is_alive() {
             return false;
         }
+        if codevalanche_pty_protocol::sends_a_line(bytes) {
+            self.set_interrupted(None);
+        }
         let handle = self.input_write.lock().expect("input mutex poisoned");
         if *handle == INVALID_HANDLE_VALUE {
             return false;
@@ -735,7 +818,11 @@ impl ManagedSession for PtySession {
     /// command does not. `terminate_foreground` is the escalation for a child
     /// that has decided to ignore its own console.
     fn interrupt(&self) -> bool {
-        self.write_bytes(&[0x03])
+        // Read before the Ctrl+C, which may end the command at once.
+        let command = self.running_command();
+        let delivered = self.write_bytes(&[0x03]);
+        self.set_interrupted(command.filter(|_| delivered));
+        delivered
     }
 
     /// ESCALATION: kills the foreground command tree and keeps the shell.
@@ -746,12 +833,21 @@ impl ManagedSession for PtySession {
     /// collected, while a `taskkill /T` sweep would miss it.
     ///
     /// Everything in the job EXCEPT this session's own shell is the foreground
-    /// tree. Returning `Some(0)` is a real answer — "nothing was running" — and
-    /// is deliberately distinguishable from `None`, which means the job could
-    /// not be read at all.
+    /// tree. It is killed only while the command that got the Ctrl+C is still
+    /// the one running: any other gets its own Ctrl+C and the answer `Some(0)`,
+    /// deliberately distinguishable from `None`, which means the job could not
+    /// be read or the Ctrl+C could not be sent.
     fn terminate_foreground(&self) -> Option<u32> {
         if !self.is_alive() {
             return None;
+        }
+        let interrupted = self
+            .interrupted
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if !is_same_command(interrupted.as_deref(), self.running_command().as_deref()) {
+            return self.interrupt().then_some(0);
         }
         let members = job_process_ids(self.session_job.0)?;
         let mut terminated = 0u32;
@@ -829,110 +925,5 @@ impl ManagedSession for PtySession {
     clippy::expect_used,
     reason = "Win32 fixture creation and known UTF-16 fixture decoding must succeed before assertions"
 )]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn containment_is_available_on_this_platform() {
-        // Deliberately does NOT call establish_containment(): that would put
-        // the TEST process into a kill-on-close job and closing the handle
-        // would terminate the test runner. Creating the job proves the OS
-        // support that establish_containment() depends on.
-        let job = create_kill_on_close_job().expect("kill-on-close job must be creatable");
-        // SAFETY: handle we just created and own; nothing has joined the job.
-        unsafe { CloseHandle(job) };
-    }
-
-    #[test]
-    fn the_containment_flag_is_actually_set_in_the_limits() {
-        // Pins the drill target: if the flag stops being set, this is the
-        // cheapest thing that notices.
-        let limits = kill_on_close_limits();
-        assert_eq!(
-            limits.BasicLimitInformation.LimitFlags & JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-            "kill-on-job-close is the whole containment guarantee"
-        );
-    }
-
-    #[test]
-    fn coord_conversion_preserves_console_dimensions() {
-        let size = coord(120, 40);
-        assert_eq!((size.X, size.Y), (120, 40));
-    }
-
-    fn pairs(entries: &[(&str, &str)]) -> Vec<(String, String)> {
-        entries
-            .iter()
-            .map(|(name, value)| (name.to_string(), value.to_string()))
-            .collect()
-    }
-
-    fn decode_block(block: &[u16]) -> String {
-        String::from_utf16(block).expect("blocks built here are valid UTF-16")
-    }
-
-    #[test]
-    fn the_empty_environment_builds_an_empty_block_not_an_inherit() {
-        // Two NULs: a terminated block with zero entries. NEVER a NULL pointer
-        // — a NULL lpEnvironment is a full inherit of the host's credentials.
-        assert_eq!(build_environment_block(&[]), vec![0u16, 0u16]);
-    }
-
-    #[test]
-    fn the_block_carries_exactly_the_declared_pairs() {
-        let block = build_environment_block(&pairs(&[("PATH", "C:\\bin"), ("B", "2")]));
-        let decoded = decode_block(&block);
-        assert_eq!(decoded, "B=2\0PATH=C:\\bin\0\0");
-    }
-
-    #[test]
-    fn the_block_is_sorted_case_insensitively_by_name() {
-        // The environment-block contract: unsorted blocks make the child's
-        // GetEnvironmentVariable lookups unreliable.
-        let block = build_environment_block(&pairs(&[("b", "2"), ("A", "1"), ("C", "3")]));
-        assert_eq!(decode_block(&block), "A=1\0b=2\0C=3\0\0");
-    }
-
-    #[test]
-    fn entries_no_block_can_represent_are_refused_not_mangled() {
-        assert!(environment_entries_are_valid(&pairs(&[
-            ("GOOD", "value"),
-            ("ALSO_GOOD", "")
-        ])));
-        assert!(
-            !environment_entries_are_valid(&pairs(&[("", "value")])),
-            "an empty name is unparseable in a block"
-        );
-        assert!(
-            !environment_entries_are_valid(&pairs(&[("BAD=NAME", "value")])),
-            "a '=' inside a name makes the entry ambiguous"
-        );
-        assert!(
-            !environment_entries_are_valid(&pairs(&[("NAME", "va\0lue")])),
-            "an embedded NUL truncates the whole block"
-        );
-        assert!(
-            !environment_entries_are_valid(&pairs(&[("NA\0ME", "value")])),
-            "an embedded NUL in a name truncates the whole block"
-        );
-    }
-
-    #[test]
-    fn spawn_refuses_a_malformed_environment_before_touching_the_os() {
-        // The backstop inside spawn itself: no job, no pipe and no process may
-        // exist by the time the refusal comes back.
-        let sink: FrameSink = Arc::new(|_message| {});
-        let result = spawn(
-            "env-backstop".to_string(),
-            "cmd.exe",
-            &[],
-            None,
-            80,
-            25,
-            &pairs(&[("BAD=NAME", "value")]),
-            sink,
-        );
-        assert_eq!(result.err(), Some(SpawnError::Spawn));
-    }
-}
+#[path = "conpty_tests.rs"]
+mod tests;

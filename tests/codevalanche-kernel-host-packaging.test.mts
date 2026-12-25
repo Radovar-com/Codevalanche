@@ -149,10 +149,12 @@ test("the Next sidecar finds the packaged binary, where process.resourcesPath is
   // alone left the packaged branch dead in the only process that needed it,
   // and the resolver fell through to a checkout path that is not on an
   // installed machine.
+  // The value must be absolute for the machine that reads it, so it is this host's.
+  const resources = path.resolve(path.parse(process.cwd()).root, "Program Files", "Codevalanche", "resources")
   const candidates = codevalancheKernelHostCandidatePaths({
-    env: { [CODEVALANCHE_PACKAGED_RESOURCES_PATH_ENV]: String.raw`C:\Program Files\Codevalanche\resources` },
-    repoRoot: "C:/checkout",
-    platform: "win32",
+    env: { [CODEVALANCHE_PACKAGED_RESOURCES_PATH_ENV]: resources },
+    repoRoot: path.resolve("checkout"),
+    platform: process.platform,
     // No resourcesPath: this is what the sidecar actually sees.
   })
   assert.ok(

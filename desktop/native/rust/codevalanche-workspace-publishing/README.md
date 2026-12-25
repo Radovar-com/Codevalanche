@@ -12,7 +12,7 @@ Vercel resources paginate with bounded, non-repeating cursors (`/v2/user`, `/v2/
 
 Run from the worktree with TEMP/TMP/TMPDIR set to `.fn6-tools/tmp`, `CARGO_TARGET_DIR` set to the approved external target, and at least 8 GiB free on C before compilation:
 
-- `cargo +1.97.1 test --locked --offline --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-publishing`
+- `cargo +1.100.1 test --locked --offline --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-publishing`
 
 The Vercel tests run against a local synthetic REST server (`tests/git/l8-fake-http.rs`, `tests/git/l8-vercel-fake.rs`) that asserts the exact requests; they perform no release or real deployment and use only synthetic temporary profiles, own DPAPI labels, and injected verification results. The JSON corpus records incumbent static detection, findings, file ordering, Pages commands/state/results, strict logs, deployment URLs, and Windows source digests. Windows regressions exercise junctions and hard links. The live ingress hook remains the host's responsibility.
 

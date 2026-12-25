@@ -42,6 +42,86 @@ fn acp_connection_shows_only_shell_calls() {
     assert_eq!(fold_run_steps(&events).unwrap()["steps"], json!([]));
 }
 
+#[test]
+fn question_history_keeps_late_choices_and_one_free_text() {
+    use codevalanche_agent_control::questions::{valid_answers, valid_definition, MAX_OPTIONS};
+    use serde_json::json;
+
+    let event = |seq: usize, kind: &str, payload: Value| {
+        json!({
+            "v": 1, "seq": seq, "runId": "r", "ts": "2026-10-13T08:00:00.000Z",
+            "kind": kind, "payloadV": 1, "payload": payload
+        })
+    };
+    let options = |count: usize| {
+        (1..=count)
+            .map(|n| json!({"id": format!("o{n}"), "label": format!("Choice {n}")}))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(MAX_OPTIONS, 20);
+    for (count, selected, free) in [
+        (12, vec![12], ""),
+        (13, vec![13], ""),
+        (20, vec![20], ""),
+        (20, vec![20, 1, 13], ""),
+        (20, (1..=20).rev().collect(), "Other"),
+    ] {
+        let questions = json!([{
+            "id": "q", "prompt": "Which?", "options": options(count),
+            "multiSelect": selected.len() > 1, "allowOther": true
+        }]);
+        let ids: Vec<_> = selected.iter().map(|n| format!("o{n}")).collect();
+        let mut answers = json!({"q": {"selectedOptionIds": ids}});
+        if !free.is_empty() {
+            answers["q"]["freeText"] = json!(free);
+        }
+        assert!(valid_definition(&questions));
+        assert!(valid_answers(&questions, &answers));
+        let events = [
+            event(1, "run.started", json!({})),
+            event(2, "user_question.requested", json!({
+                "requestId": "ask", "toolCallId": "tc", "providerId": "external-agent",
+                "expiresAt": "2026-10-13T09:00:00.000Z", "questions": questions
+            })),
+            event(3, "user_question.answered", json!({
+                "requestId": "ask", "toolCallId": "tc", "providerId": "external-agent",
+                "answers": answers
+            })),
+            event(4, "run.finished", json!({"status": "finished"})),
+        ];
+        let (status, body) = answer(&events, "r", &[]);
+        assert_eq!(status, 200);
+        let body: Value = serde_json::from_str(&body).unwrap();
+        let step = &body["steps"]["steps"][0];
+        let labels: Vec<_> = (1..=count).map(|n| format!("Choice {n}")).collect();
+        let mut expected: Vec<_> = (1..=count)
+            .filter(|n| selected.contains(n))
+            .map(|n| format!("Choice {n}"))
+            .collect();
+        if !free.is_empty() {
+            expected.push(free.to_owned());
+        }
+        assert_eq!(step["kind"], "question");
+        assert_eq!(step["status"], "done");
+        assert_eq!(step["questions"][0]["answer"], json!(expected));
+        assert_eq!(step["questions"][0]["options"], json!(labels));
+    }
+    let oversized = json!([{"id": "q", "prompt": "Which?", "options": options(21)}]);
+    assert!(!valid_definition(&oversized));
+    // A malformed historical event must still be bounded when read without live validation.
+    let malformed = [
+        event(1, "run.started", json!({})),
+        event(2, "user_question.requested", json!({"requestId": "ask", "questions": oversized})),
+    ];
+    let (status, body) = answer(&malformed, "r", &[]);
+    assert_eq!(status, 200);
+    let body: Value = serde_json::from_str(&body).unwrap();
+    let row = &body["steps"]["steps"][0]["questions"][0];
+    assert_eq!(row["options"].as_array().unwrap().len(), MAX_OPTIONS);
+    assert_eq!(row["options"][19], "Choice 20");
+    assert_eq!(row.get("answer"), Some(&Value::Null));
+}
+
 fn first_difference(left: &str, right: &str) -> String {
     let at = left
         .char_indices()

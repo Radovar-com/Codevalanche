@@ -164,7 +164,7 @@ fn resolver_precedence_and_estimated_flag() {
     assert_eq!(resolve_with("claude:claude-opus-5-5", "claude-code", None, None, store), w(Some(900_000), false, false, WindowSource::Learned));
     // Learned outranks Codex's bundled catalog; an entry with no maxOutputTokens field is dropped.
     assert_eq!(resolve_with("codex:gpt-5.5", "codex", None, None, store), w(Some(333_000), false, false, WindowSource::Learned));
-    assert_eq!(resolve_with("codex:gpt-5.4", "codex", None, None, store), w(Some(258_400), false, false, WindowSource::Native));
+    assert_eq!(resolve_with("codex:gpt-5.4", "codex", None, None, store), w(Some(258_400), false, true, WindowSource::Native));
     assert_eq!(resolve_with("codex:gpt-daybreak-red-latest", "codex", None, None, None), w(Some(353_400), false, false, WindowSource::Native));
     // The harness's own naming.
     assert_eq!(resolve_with("anthropic-cli:claude-fable-5-1[1m]", "claude-code", None, None, None), w(Some(1_000_000), false, false, WindowSource::Native));

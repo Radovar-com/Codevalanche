@@ -19,7 +19,7 @@ import { assertCodevalancheDedicatedAgentExecutable } from "../../lib/desktop/co
 import { readCodevalancheRunModelChoice } from "../../lib/ai/codevalancheAgentDefaultChoice.ts"
 import { codevalancheExternalAgentRoute } from "../../lib/desktop/codevalancheDedicatedAcpAgent.ts"
 
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 const root = path.resolve(import.meta.dirname, "../..")
 const out = path.join(root, "tests/fixtures/fn3-agent-runtime/acp-connections-node.json")
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "acp-oracle-")))

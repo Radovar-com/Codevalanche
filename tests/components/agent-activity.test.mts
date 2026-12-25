@@ -110,3 +110,49 @@ test("the result links to its coordinator and shows the failed worker, refusal a
   assert.ok(changed.includes("7 done") && changed.includes("2 failed"), changed)
   assert.deepEqual(errors, [])
 })
+
+test("a link to the Coordinator's second question, followed before the project is read, opens the list at that question", async t => {
+  const script = await buildCodevalancheChromiumBundle({
+    stubsByModule: {
+      "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
+      "components/ui/icons": CODEVALANCHE_ICON_STUB,
+      "app/studio/_components/useCodevalancheRunningWork": "const none={items:[]};exports.refreshCodevalancheRunningWork=async()=>{};exports.useCodevalancheRunningWork=()=>none;",
+      "app/studio/_components/useCodevalancheStudioProjectsAttention": "const found={};exports.useCodevalancheStudioProjectsAttention=()=>found;exports.useCodevalancheStudioProjectsAttentionDiscovery=()=>({discovery:found,unavailable:false,retrying:false});",
+      "app/studio/_components/useCodevalancheStudioProjectsViews": "exports.useCodevalancheStudioProjectsOverviewVersion=()=>0;exports.useCodevalancheStudioProjectsViews=()=>({snapshot:window.snapshot,refresh(){}});",
+    },
+    entry: `
+      import React from "react"
+      import {createRoot} from "react-dom/client"
+      import {AgentActivity} from "@/app/studio/_components/AgentActivity"
+      import {followCodevalancheStudioRequestLink} from "@/app/studio/_components/codevalancheStudioRequestAnchor"
+      window.fetch=async()=>Response.json({ok:true,settings:{},conversations:[],openActions:[]})
+      const ask=(requestId,question)=>({requestId,question,state:"open",recommended:0,atMs:1,options:[{label:"Yes",consequence:"It starts."},{label:"No",consequence:"It waits."}]})
+      const overview={coordinatorConversationId:"leader",tasks:[],ownerQuestions:[ask("q1","Which bank?"),ask("q2","Which color?")],
+        checkRequests:[{id:"chk1",command:"npm test",cwd:null}]}
+      window.snapshot={phase:"ready",overview}
+      window.opened=[]
+      window.follow=ref=>followCodevalancheStudioRequestLink("/studio?workspaceId=a&conversationId=leader#projects-native-request-"+encodeURIComponent(ref))
+      const projects=[{id:"a",name:"A",coordinatorSummary:{coordinatorConversationId:"leader"}}]
+      const root=createRoot(document.getElementById("root"))
+      window.show=known=>root.render(<AgentActivity projects={projects} running={[]} overview={known?new Map([["a",overview]]):new Map()} approvals={new Map()} onOpen={row=>window.opened.push([row.conversationId,row.ref??null])}/>)
+      window.show(false)
+      window.__ready=true
+    `,
+  })
+  const { page, errors } = await openCodevalancheChromiumBundle(t, script, { viewport: { width: 700, height: 720 } })
+  page.setDefaultTimeout(4000)
+  const focused = (text: string) => page.waitForFunction(text => document.activeElement?.getAttribute("data-testid") === "decision-request-title" && document.activeElement.textContent?.includes(text), text)
+  await page.evaluate(() => Reflect.get(window, "follow")("run-decision:question:q2"))
+  assert.equal(await page.getByTestId("agent-activity-panel").count(), 0)
+  await page.evaluate(() => Reflect.get(window, "show")(true))
+  await focused("Which color?")
+  assert.equal(await page.getByTestId("decision-card-of").innerText(), "2 of 2")
+  // A command to approve has its card there too; the list was open already.
+  await page.evaluate(() => Reflect.get(window, "follow")("run-decision:approval:chk1"))
+  await page.waitForFunction(() => !!document.activeElement?.closest('[data-run-decision-ref="run-decision:approval:chk1"]'))
+  // From the card back to the conversation, without leading here again.
+  await page.getByTestId("decision-card-title").click()
+  assert.deepEqual(await page.evaluate(() => Reflect.get(window, "opened")), [["leader", null]])
+  assert.equal(await page.getByTestId("agent-activity-panel").count(), 0)
+  assert.deepEqual(errors, [])
+})

@@ -1,10 +1,10 @@
 use codevalanche_projects::{notifications, registry, ProjectsContext};
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, fs, path::PathBuf};
+use std::{collections::BTreeMap, fs, path::Path};
 
 #[test]
 fn malformed_existing_notification_index_fails_and_stopped_marker_is_removed() {
-    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tmp");
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tmp");
     fs::create_dir_all(&base).unwrap();
     let t = tempfile::tempdir_in(base).unwrap();
     let c = ProjectsContext {
@@ -82,7 +82,7 @@ fn malformed_existing_notification_index_fails_and_stopped_marker_is_removed() {
 }
 
 fn inbox_priority_fixture() -> (tempfile::TempDir, ProjectsContext, String) {
-    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tmp");
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tmp");
     fs::create_dir_all(&base).unwrap();
     let t = tempfile::tempdir_in(base).unwrap();
     let ctx = ProjectsContext {

@@ -26,6 +26,7 @@ import {
   resolveCodevalancheStudioActivityGitActionGate,
   resolveCodevalancheStudioActivityVisibleGitActions,
 } from "./codevalancheStudioActivityGitModel.ts"
+import { selectCodevalancheStudioServerOnlyBranches } from "./codevalancheStudioGitBranchesModel.ts"
 import { useCodevalancheStudioActivityGit, type CodevalancheStudioActivityGitMutationInput } from "./useCodevalancheStudioActivityGit.ts"
 import { useOptionalCodevalancheStudioActivitySnapshot } from "./codevalancheStudioActivitySnapshot.tsx"
 import { useCodevalancheStudioNativeActivityPullRequest } from "./useCodevalancheStudioNativeActivityPullRequest.ts"
@@ -35,6 +36,10 @@ import { useCodevalancheStudioAgentCopyConversation } from "./codevalancheStudio
 import { requestCodevalancheWorkspace } from "./codevalancheStudioWorkspaceRequest.ts"
 
 type ActivityGitProps = { workspaceId: string; enabled?: boolean }
+
+export function CodevalancheDefaultBranchQuestion(input: { readonly branch: string }) {
+  return <p>{studioT("studio.git.defaultBranchConfirm", { branch: input.branch })}</p>
+}
 
 export function CodevalancheStudioActivityGitSection(input: ActivityGitProps) {
   // A default-branch confirmation and its message belong to this particular copy.
@@ -68,8 +73,10 @@ function ActivityGitControls({ workspaceId, enabled = true }: ActivityGitProps) 
   } : null
   type Target = NonNullable<typeof target>
   const [pendingMutation, setPendingMutation] = useState<{ mutation: CodevalancheStudioActivityGitMutationInput; target: Target } | null>(null)
-  const [branchPrefix, setBranchPrefix] = useState<string | null>(null)
-  const [forcePush, setForcePush] = useState(false)
+  /** Null until they were read; a failed read is tried again with the next state of the repository. */
+  const [gitSettings, setGitSettings] = useState<{ branchPrefix: string | null; forcePush: boolean } | null>(null)
+  const branchPrefix = gitSettings?.branchPrefix ?? null
+  const forcePush = gitSettings?.forcePush === true
   const dismissResult = useRef(git.dismissResult)
   dismissResult.current = git.dismissResult
   useEffect(() => {
@@ -105,27 +112,30 @@ function ActivityGitControls({ workspaceId, enabled = true }: ActivityGitProps) 
     document.addEventListener("keydown", onEscape, true)
     return () => document.removeEventListener("keydown", onEscape, true)
   }, [branchOpen, commitOpen, enabled, pendingMutation, git.cancelConfirmation])
+  const settingsAttempt = gitSettings ? null : state
   useEffect(() => {
     if (!enabled || !workspaceId || !state?.initialized) return
     let cancelled = false
     void requestCodevalancheWorkspace(workspaceId, `/git?view=settings`, { cache: "no-store" })
       .then((response) => response.json().catch(() => null))
       .then((payload: { settings?: { effective?: { branchPrefix?: string; forcePushWithLease?: boolean } } } | null) => {
-        if (cancelled) return
-        const prefix = payload?.settings?.effective?.branchPrefix
-        setBranchPrefix(typeof prefix === "string" && prefix ? prefix : null)
-        setForcePush(payload?.settings?.effective?.forcePushWithLease === true)
+        const effective = payload?.settings?.effective
+        if (cancelled || !effective) return
+        setGitSettings({ branchPrefix: effective.branchPrefix || null, forcePush: effective.forcePushWithLease === true })
       }).catch(() => {})
     return () => { cancelled = true }
-  }, [enabled, workspaceId, state?.initialized])
+  }, [enabled, workspaceId, state?.initialized, settingsAttempt])
   const busy = git.client.phase === "running" || git.client.phase === "loading"
   const controlsBusy = busy || Boolean(pendingMutation)
   const branchesAvailable = state?.metadataAvailability?.branches !== false && state?.metadataAvailability?.worktrees !== false
   const actions = resolveCodevalancheStudioActivityVisibleGitActions(state, { busy: controlsBusy })
   const createdBranch = state ? resolveCodevalancheStudioActivityBranchCreation(state, branchName, branchPrefix) : null
-  const checkoutBranches = state?.branches.filter((branch) => branch.kind === "local"
-    && (!branchName.trim() || branch.name.toLocaleLowerCase().includes(branchName.trim().toLocaleLowerCase()))
-    && resolveCodevalancheStudioActivityGitActionGate(state, "checkout_branch", { branchName: branch.name }).allowed) ?? []
+  const localBranches = state?.branches.filter((branch) => branch.kind === "local") ?? []
+  const serverBranches = selectCodevalancheStudioServerOnlyBranches(
+    state?.branches.filter((branch) => branch.kind === "remote") ?? [], (branch) => branch.name, localBranches)
+  const checkoutBranches = state ? [...localBranches, ...serverBranches].filter((branch) =>
+    (!branchName.trim() || branch.name.toLocaleLowerCase().includes(branchName.trim().toLocaleLowerCase()))
+    && resolveCodevalancheStudioActivityGitActionGate(state, "checkout_branch", { branchName: branch.name }).allowed) : []
 
   async function execute(mutation: CodevalancheStudioActivityGitMutationInput, confirmedTarget?: Target) {
     const gate = resolveCodevalancheStudioActivityGitActionGate(state, mutation.action, {
@@ -210,7 +220,7 @@ function ActivityGitControls({ workspaceId, enabled = true }: ActivityGitProps) 
             </Button> : null}
             {branchPrefix ? <p className="text-platform-caption text-[var(--cv-fg-muted)]" data-testid="activity-git-branch-prefix-hint">{studioT("studio.git.branchPrefixHint", { prefix: branchPrefix })}</p> : null}
             {/* Local changes block every checkout: say why the list is empty instead of leaving it blank. */}
-            {state.dirty && checkoutBranches.length === 0 && state.branches.some((branch) => branch.kind === "local" && !branch.current)
+            {state.dirty && checkoutBranches.length === 0 && [...localBranches, ...serverBranches].some((branch) => !branch.current)
               ? <EmptyState variant="inline" className="text-platform-caption text-[var(--cv-fg-muted)]" testId="activity-git-branch-dirty-reason" message={studioT("studio.git.switchBranchNeedsCleanTree")} /> : null}
           </div>
           {checkoutBranches.length > 0 ? <DropdownMenuSeparator /> : null}
@@ -259,7 +269,7 @@ function ActivityGitControls({ workspaceId, enabled = true }: ActivityGitProps) 
       </span>
     </Banner> : null}
     {pendingMutation ? <Card variant="inset" padding="sm" ref={confirmation} data-codevalanche-activity-portal className="mx-2">
-      <p>{studioT("studio.remaining.thisActionChangesTheDefaultBranch")} {state.defaultBranch}{studioT("studio.remaining.continue")}</p>
+      <CodevalancheDefaultBranchQuestion branch={state.defaultBranch ?? ""} />
       <div className="mt-2 flex flex-wrap gap-2">
         <Button variant="ghost" size="sm" type="button" onClick={() => { const { mutation, target } = pendingMutation; setPendingMutation(null); void execute(mutation, target) }}>{studioT("studio.remaining.continue2")}</Button>
         <Button variant="ghost" size="sm" type="button" onClick={() => { setPendingMutation(null); git.cancelConfirmation() }}>{studioT("studio.core.cancel")}</Button>
@@ -396,6 +406,7 @@ function PullRequestCard(input: {
       conflictState: pullRequest!.conflictState,
       failedChecks,
       reviewComments: pullRequest!.comments.map((comment) => ({ path: comment.path, line: comment.line, body: comment.body })),
+      reviewCommentsIncomplete: pullRequest!.reviewCommentsIncomplete === true,
     })
     window.dispatchEvent(new CustomEvent(CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, {
       detail: {

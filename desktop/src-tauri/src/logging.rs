@@ -39,7 +39,7 @@ use std::sync::{
 use std::thread::JoinHandle;
 use std::time::Instant;
 
-use codevalanche_fs_journal::atomic::{move_entry, open_append, open_scratch_file, write_scratch_file};
+use codevalanche_fs_atomic::atomic::{move_entry, open_append, open_scratch_file, write_scratch_file};
 use serde_json::Value;
 
 #[path = "logging_privacy.rs"]

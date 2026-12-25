@@ -40,6 +40,7 @@ export function useConnectedServiceConversation(workspaceId: string | null, conv
       hasCurrentAvailability = false
       clearTimeout(timer)
       timer = undefined
+      let refused = false
       try {
         const route = codevalancheRoutePath("/api/codevalanche-desktop/connected-services")
         const query = new URLSearchParams({ workspaceId, conversationId })
@@ -59,13 +60,18 @@ export function useConnectedServiceConversation(workspaceId: string | null, conv
         if (actions.some((row: ConnectedServiceAction) => [row.target, row.link ?? ""].some(text =>
           /\bBearer\s+\S|\b(?:access_token|token|password|secret|api[_-]?key)\s*[:=]\s*\S/iu.test(text)
           || redactSecretLikePlainText(text, { policy: "diagnostic" }) !== text
-        ))) throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.connectedServicesInvalidResponse, "")
+        ))) {
+          refused = true
+          throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.connectedServicesInvalidResponse, "")
+        }
         if (!controller.signal.aborted && generation === turn) {
           hasCurrentAvailability = true
           setSnapshot({key,actions,available,failed:false,folderMissing:false})
         }
       } catch {
-        if (!controller.signal.aborted && generation === turn) setSnapshot({key,actions:[],available:[],failed:true,folderMissing:false})
+        // What was done stays done after a failed read: only the availability is
+        // unknown. A response refused for a credential still clears the rows.
+        if (!controller.signal.aborted && generation === turn) setSnapshot(previous => ({key,actions:!refused && previous?.key === key ? previous.actions : [],available:[],failed:true,folderMissing:false}))
       } finally {
         if (generation === turn && isActive && !controller.signal.aborted) timer = setTimeout(read, 5000)
       }

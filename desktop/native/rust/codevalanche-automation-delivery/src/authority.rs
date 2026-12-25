@@ -1,5 +1,7 @@
+mod answers;
 mod completion;
-
+mod parked;
+pub use answers::AnswerAdmissionV1;
 use sha2::{Digest, Sha256};
 
 use crate::contract::{
@@ -203,7 +205,7 @@ impl AutomationDeliveryAuthority {
         self.ensure_admittable(authority_id, fingerprint)?;
 
         if let (Some(source_index), false) = (self.due_retry_source_index(authority_id, now_ms)?, self.record(authority_id)?.projection.cooldown_until_ms.is_some_and(|until| until > now_ms)) {
-            if self.state.active.is_some() {
+            if self.state.claim_blocked(authority_id) {
                 self.commit_clock(now_ms);
                 return Err(AuthorityError::new(
                     "active_lease_exists",
@@ -271,7 +273,7 @@ impl AutomationDeliveryAuthority {
             }
         };
 
-        let skip_reason = if self.state.active.is_some() {
+        let skip_reason = if self.state.claim_blocked(authority_id) {
             Some("previous_run_running")
         } else if cooldown_until_ms.is_some_and(|until| until > now_ms) {
             Some("cooldown")
@@ -370,7 +372,7 @@ impl AutomationDeliveryAuthority {
         self.validate_clock(now_ms)?;
         self.reconcile_expired_internal(now_ms)?;
         self.ensure_admittable(authority_id, fingerprint)?;
-        if self.state.active.is_some() {
+        if self.state.claim_blocked(authority_id) {
             return Err(AuthorityError::new(
                 "active_lease_exists",
                 "one global delivery is already leased",
@@ -870,14 +872,6 @@ impl AutomationDeliveryAuthority {
                 .flatten(),
         });
         Ok(())
-    }
-
-    /// New projections and expiry notifications cannot spend the active lease's terminal slot.
-    fn occupied_projection_slots(&self) -> usize {
-        self.state
-            .projections
-            .len()
-            .saturating_add(usize::from(self.state.active.is_some()))
     }
 
     fn ensure_projection_capacity(&self, needed: usize) -> AuthorityResult<()> {

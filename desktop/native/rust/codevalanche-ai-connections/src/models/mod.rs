@@ -20,7 +20,7 @@ mod native;
 mod codex_metadata_source_tests;
 #[cfg(all(test, feature = "connections"))]
 #[path = "codex_lists_agree_test.rs"]
-mod codex_lists_agree_test;
+pub(crate) mod codex_lists_agree_test;
 mod native_pair;
 mod native_protocol;
 mod projection;
@@ -33,6 +33,28 @@ pub const MODELS_PATH: &str = "/api/codevalanche-desktop/models";
 pub(crate) struct Selection<'a> {
     pub driver: &'a str,
     pub local_claude: Option<(&'a str, &'a str)>,
+    /// A message is starting an agent on this choice: it never waits for a list the app already holds.
+    pub run: Option<RunChoice<'a>>,
+}
+#[derive(Clone, Copy)]
+pub(crate) struct RunChoice<'a> {
+    pub driver: &'a str,
+    pub harness: &'a str,
+    pub connection: &'a str,
+    pub model: &'a str,
+}
+impl RunChoice<'_> {
+    /// Whether the run may start from `payload`, the last list read: not when it says the choice
+    /// is signed out or its program not ready, nor when its provider was switched off since.
+    fn starts_from(&self, ctx: &Context, payload: &Value) -> bool {
+        fn listed<'v>(value: &'v Value, key: &str) -> &'v [Value] { value[key].as_array().map(Vec::as_slice).unwrap_or_default() }
+        activation_refusal(ctx, self.driver).is_none_or(|(code, _)| code != "provider_disabled")
+            && !listed(payload, "connections").iter().any(|row| row["connectionId"] == self.connection && row["signedIn"] == false)
+            && !listed(payload, "models").iter().any(|row| {
+                row["modelChoice"]["driverId"] == self.driver && row["modelChoice"]["modelId"] == self.model
+                    && !listed(row, "harnessAvailability").iter().any(|one| one["harnessId"] == self.harness && one["executable"] == true)
+            })
+    }
 }
 #[derive(Default, Clone)]
 pub struct ModelsService {
@@ -106,7 +128,8 @@ impl ModelsService {
         previous: &Value,
         providers: &[String],
         clis: &[String],
-    ) -> Option<Value> {
+        mut plan_rows: Option<Vec<Value>>,
+    ) -> Option<inventory::Reading> {
         let definitions = self.shipped()?["providers"].as_array()?;
         let settings = evidence::Settings::load(ctx);
         let old_rows = previous["providers"].as_array()?;
@@ -116,7 +139,14 @@ impl ModelsService {
             let id = definition["id"].as_str()?;
             let old = old_rows.iter().find(|r| r["providerId"] == id)?;
             let runtime = if providers.iter().any(|p| p == id) {
-                evidence::runtime(ctx, definition)
+                if id == "zai-plan" {
+                    let mut rows = Vec::new();
+                    let runtime = evidence::runtime_with_catalog(ctx, definition, Some(&mut rows));
+                    plan_rows = (runtime["connection"]["kind"] == "runnable").then_some(rows);
+                    runtime
+                } else {
+                    evidence::runtime(ctx, definition)
+                }
             } else {
                 old["runtime"].clone()
             };
@@ -161,12 +191,13 @@ impl ModelsService {
         }
         #[cfg(not(feature = "qualification"))]
         let _ = clis;
-        Some(projection::inventory_with_report(
+        let inventory = projection::inventory_with_report(
             ctx,
             &settings,
             &observations,
             Some(&json!({"clis":qualified})),
-        ))
+        );
+        Some((inventory, plan_rows))
     }
     pub fn handle(&self, ctx: &Context, request: &Request) -> Option<Response> {
         let route = crate::routes::lookup(&request.path)?;
@@ -242,6 +273,24 @@ impl ModelsService {
         ctx: &Context,
         request: &Request,
         driver: Option<&str>,
+    ) -> Result<(Value, Option<String>), Response> {
+        self.compute_with_plan(ctx, request, driver, &mut None)
+    }
+    fn compute_inventory(
+        &self,
+        ctx: &Context,
+        request: &Request,
+    ) -> Result<inventory::Reading, Response> {
+        let mut plan_rows = None;
+        let (inventory, _) = self.compute_with_plan(ctx, request, None, &mut plan_rows)?;
+        Ok((inventory, plan_rows))
+    }
+    fn compute_with_plan(
+        &self,
+        ctx: &Context,
+        request: &Request,
+        driver: Option<&str>,
+        plan_rows: &mut Option<Vec<Value>>,
     ) -> Result<(Value, Option<String>), Response> {
         let route = crate::routes::lookup(&request.path)
             .ok_or_else(|| Response::error(500, "native_route_owner_missing"))?;
@@ -334,7 +383,7 @@ impl ModelsService {
                 }
             }
         }
-        let live_inventory = if !inventory && scoped.is_none() {
+        let (live_inventory, held_plan) = if !inventory && scoped.is_none() {
             self.inventory_cache.authority(
                 self,
                 ctx,
@@ -342,7 +391,7 @@ impl ModelsService {
             )
         } else {
             None
-        };
+        }.map_or((None, None), |(inventory, rows)| (Some(inventory), rows));
         let native_catalogs = !inventory && !status;
         let runtime = |def: &Value| {
             live_inventory.as_ref()?["providers"].as_array()?
@@ -350,7 +399,7 @@ impl ModelsService {
                 .map(|row| &row["runtime"]).filter(|v| !v.is_null())
         };
         let observe = |definition: &Value| {
-            evidence::observe(
+            let mut item = evidence::observe(
                 ctx,
                 &settings,
                 definition,
@@ -370,7 +419,11 @@ impl ModelsService {
                 } else {
                     None
                 },
-            )
+            );
+            if native_catalogs && definition["id"] == "zai-plan" && runtime(definition).is_some() {
+                details::restore_coding_plan(&mut item, held_plan.as_deref());
+            }
+            item
         };
         let mut observations = if native_catalogs && settings.ready {
             native_pair::collect(defs, |def| {
@@ -389,6 +442,9 @@ impl ModelsService {
             }
         }
         if inventory {
+            *plan_rows = observations.iter_mut()
+                .find(|item| item.id() == "zai-plan" && item.runtime["connection"]["kind"] == "runnable")
+                .map(|item| std::mem::take(&mut item.discovered));
             return Ok((projection::inventory(ctx, &settings, &observations), None));
         }
         if status {

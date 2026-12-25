@@ -77,6 +77,9 @@ impl Store<'_> {
                 && !run.is_empty()
                 && m.id == format!("desktop-run-user:{run}")
                 && !m.extra.contains_key("promptOrigin")
+                // A queued message has no copy here without its run: the same
+                // words in a row without one are another message.
+                && !m.extra.contains_key("queueRowId")
             {
                 if let Some(i) = (0..merged.len()).rev().find(|i| {
                     !adopted.contains(i)

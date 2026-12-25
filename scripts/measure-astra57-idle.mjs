@@ -58,7 +58,7 @@ async function sample(roots, ms) {
 
 export async function measureIdle({serverRoot=path.resolve('.next/standalone'),output,soakMs=0,sampleMs=30_000,settleMs=60_000,headless=false,check=false}={}) {
  assert.equal(process.platform,'linux','Linux /proc is required')
- assert.equal(process.version,'v24.18.1','Use repository Node version')
+ assert.equal(process.version,'v24.24.0','Use repository Node version')
  if(output)await mkdir(path.dirname(output),{recursive:true})
  const profile=await mkdtemp(path.join(os.tmpdir(),'astra57-idle-'))
  const secret=randomBytes(32).toString('hex'), launch=randomBytes(32).toString('hex')

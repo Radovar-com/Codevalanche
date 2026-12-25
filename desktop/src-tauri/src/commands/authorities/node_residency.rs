@@ -3,6 +3,9 @@
 use super::*;
 #[path = "node_automation_clock.rs"]
 pub mod automation_clock;
+#[cfg(test)]
+#[path = "node_automation_clock_tests/mod.rs"]
+mod automation_clock_tests;
 use crate::sidecar_supervisor::demand::{IdleObservation, NodeDemand};
 
 impl RegisteredAuthorities {
@@ -35,44 +38,11 @@ impl RegisteredAuthorities {
             Arc::new(move || session_jar.current(crate::proxy::cookies::now_ms())),
         );
         let account = self.account_auth.clone();
-        demand.set_readiness_probe(Arc::new(move || {
-            let state = account.invoke("accountAuth.onState", &Value::Null);
-            if state["ok"] != true
-                || matches!(
-                    state["state"]["phase"].as_str(),
-                    None | Some("restoring" | "waiting_browser" | "exchanging" | "admitting")
-                )
-            {
-                return Ok(false);
-            }
-            let cookie = jar.current_bound(crate::proxy::cookies::now_ms());
-            if state["state"]["user"].is_object() && cookie.is_none() {
-                return Ok(false);
-            }
-            let response = sidecar_http::request_private_ready_json(
-                &ready_config.sidecar_origin,
-                &ready_config.launch_token,
-                &ready_config.admission_secret,
-                cookie.as_ref().map(|(cookie, _)| cookie.as_str()),
-                Duration::from_secs(3),
-            );
-            let Ok(response) = response else {
-                return Ok(false);
-            };
-            let Some(body) = response.body else {
-                return Ok(false);
-            };
-            Ok(response.status == 200
-                && body.as_object().is_some_and(|row| row.len() == 3)
-                && body["schema"] == "codevalanche.node-lifecycle-ready@1"
-                && body["backendReady"] == true
-                && body["sessionReady"] == true
-                // The private request may overlap an account action. Its
-                // proof belongs to the exact state and jar lifecycle context
-                // captured above, including clear/re-adopt of equal bytes.
-                && account.invoke("accountAuth.onState", &Value::Null) == state
-                && jar.current_bound(crate::proxy::cookies::now_ms()) == cookie)
-        }));
+        demand.set_readiness_probe(ready_probe(
+            Arc::new(move || account.invoke("accountAuth.onState", &Value::Null)),
+            jar,
+            ready_config,
+        ));
         let pty = self.pty.clone();
         let mobile = self.mobile_bridge.clone();
         let update = self.update.clone();
@@ -143,3 +113,55 @@ impl RegisteredAuthorities {
         }));
     }
 }
+
+/// Whether Node is ready for the account state and session cookie the shell
+/// holds now: the private ready proof counts only if neither the account
+/// state nor the jar's lifecycle context changed while it was asked.
+fn ready_probe(
+    account: Arc<dyn Fn() -> Value + Send + Sync>,
+    jar: Arc<crate::proxy::cookies::SessionCookieJar>,
+    ready_config: Arc<BackendBootstrapConfig>,
+) -> crate::sidecar_supervisor::demand::ReadinessProbe {
+    Arc::new(move || {
+        let state = account();
+        if state["ok"] != true
+            || matches!(
+                state["state"]["phase"].as_str(),
+                None | Some("restoring" | "waiting_browser" | "exchanging" | "admitting")
+            )
+        {
+            return Ok(false);
+        }
+        let cookie = jar.current_bound(crate::proxy::cookies::now_ms());
+        if state["state"]["user"].is_object() && cookie.is_none() {
+            return Ok(false);
+        }
+        let response = sidecar_http::request_private_ready_json(
+            &ready_config.sidecar_origin,
+            &ready_config.launch_token,
+            &ready_config.admission_secret,
+            cookie.as_ref().map(|(cookie, _)| cookie.as_str()),
+            Duration::from_secs(3),
+        );
+        let Ok(response) = response else {
+            return Ok(false);
+        };
+        let Some(body) = response.body else {
+            return Ok(false);
+        };
+        Ok(response.status == 200
+            && body.as_object().is_some_and(|row| row.len() == 3)
+            && body["schema"] == "codevalanche.node-lifecycle-ready@1"
+            && body["backendReady"] == true
+            && body["sessionReady"] == true
+            // The private request may overlap an account action. Its
+            // proof belongs to the exact state and jar lifecycle context
+            // captured above, including clear/re-adopt of equal bytes.
+            && account() == state
+            && jar.current_bound(crate::proxy::cookies::now_ms()) == cookie)
+    })
+}
+
+#[cfg(test)]
+#[path = "node_residency_ready_tests.rs"]
+mod ready_tests;

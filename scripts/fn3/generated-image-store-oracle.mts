@@ -9,7 +9,7 @@ import os from "node:os"
 import path from "node:path"
 import { resolveCodevalancheGeneratedImageStoreRoot, storeCodevalancheGeneratedImageSync } from "../../lib/codevalanche/workspace/workspaceProducedAttachments.ts"
 import { keepCodexGeneratedImageOnce } from "../../lib/desktop/codexCliRunOutputCoalescer.ts"
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "fn3-images-oracle-")))
 const store = path.join(root, "generated-images")

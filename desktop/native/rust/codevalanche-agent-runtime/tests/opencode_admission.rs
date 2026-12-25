@@ -13,6 +13,9 @@ use std::{collections::BTreeMap, path::Path};
 
 const PASSWORD: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
+#[path = "support/child_witness.rs"]
+mod child_witness;
+
 fn oracle() -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/fn3-agent-runtime/opencode-admission-node.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
@@ -50,6 +53,7 @@ fn a_managed_key_reaches_only_the_run_environment_and_its_redaction_list() {
         ("PATH".to_owned(), temp.path().join("bin").to_string_lossy().into_owned()),
         ("OPENAI_API_KEY".to_owned(), "ambient-personal-key".to_owned()),
     ]);
+    let env = child_witness::inside_the_app(&env);
     let workspace = temp.path().join("work");
     let ask = |credentials: &dyn Credentials| {
         admission::admit(
@@ -65,6 +69,8 @@ fn a_managed_key_reaches_only_the_run_environment_and_its_redaction_list() {
     assert!(admitted.secrets.contains(&PASSWORD.to_owned()));
     let shown = format!("{admitted:?}");
     assert!(!shown.contains("synthetic-dedicated-key-0001") && !shown.contains(PASSWORD));
+    // V16: of all the app holds, the child has the leased key alone.
+    assert_eq!(child_witness::reached(&admitted.environment, &[]), ["OPENAI_API_KEY"]);
     // Without a connections owner every key binding is refused.
     assert_eq!(ask(&codevalanche_agent_runtime::dedicated::NoCredentials).unwrap_err(), "acp_key_binding_unqualified");
 }

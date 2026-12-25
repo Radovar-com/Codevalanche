@@ -6,13 +6,13 @@ use crate::{
 };
 use serde_json::Value;
 use std::sync::LazyLock;
-static ASSIGN: LazyLock<regex::Regex> = LazyLock::new(|| {
-    regex::Regex::new(r"(?i)\b((?:[A-Z][A-Z0-9_]*_)?(?:API_KEY|TOKEN|SECRET|PASSWORD)\s*=\s*)")
-        .unwrap()
+static ASSIGN: LazyLock<Option<regex::Regex>> = LazyLock::new(|| {
+    regex::Regex::new(r"(?i)(?-u:\b)((?:[A-Z][A-Z0-9_]*_)?(?:API_KEY|TOKEN|SECRET|PASSWORD)\s*=\s*)")
+        .ok()
 });
-static TOKENS: LazyLock<regex::Regex> = LazyLock::new(|| {
-    regex::Regex::new(r"\b(?:sk-[A-Za-z0-9_-]{6,}|ghp_[A-Za-z0-9_-]{6,}|AIza[A-Za-z0-9_-]{35})")
-        .unwrap()
+static TOKENS: LazyLock<Option<regex::Regex>> = LazyLock::new(|| {
+    regex::Regex::new(r"(?-u:\b)(?:sk-[A-Za-z0-9_-]{6,}|ghp_[A-Za-z0-9_-]{6,}|AIza[A-Za-z0-9_-]{35})")
+        .ok()
 });
 pub fn public_value(value: &Value) -> Value {
     if value["kind"] == "run.started" && value["payload"].get("studioSendV1").is_some() {
@@ -137,9 +137,13 @@ fn api_units(units: &[u16]) -> Vec<u16> {
     output
 }
 fn plain(raw: &str) -> String {
+    // Without its rules the text is hidden whole, never shown as it is.
+    let (Some(assign), Some(tokens)) = (ASSIGN.as_ref(), TOKENS.as_ref()) else {
+        return "[REDACTED]".into();
+    };
     let mut result = String::new();
     let mut copied = 0;
-    for found in ASSIGN.captures_iter(raw) {
+    for found in assign.captures_iter(raw) {
         let whole = found.get(0).unwrap();
         if whole.start() < copied {
             continue;
@@ -220,7 +224,7 @@ fn plain(raw: &str) -> String {
     }
     result.push_str(&raw[copied..]);
     // Then every other vendor shape from the one shared list.
-    codevalanche_redaction::mask(&TOKENS.replace_all(&result, "[REDACTED]"))
+    codevalanche_redaction::mask(&tokens.replace_all(&result, "[REDACTED]"))
 }
 fn token_end(raw: &str, start: usize) -> usize {
     let bytes = raw.as_bytes();
@@ -294,6 +298,111 @@ mod vendor_tokens {
         for token in tokens() {
             let out = public_value(&Value::String(format!("push {token} now")));
             assert_eq!(out, Value::String("push [REDACTED] now".into()));
+        }
+    }
+    /// Chinese and Japanese put no space before a key; a word start is ASCII here.
+    #[test]
+    fn a_key_straight_after_a_letter_of_any_script_is_masked() {
+        let key = format!("{}{}", "sk-", "Ab1Cd2Ef3Gh4");
+        assert_eq!(public_value(&Value::String(format!("密钥是{key} 。"))), "密钥是[REDACTED] 。");
+        assert_eq!(public_value(&Value::String("密钥是MY_TOKEN=Ab1Cd2Ef3Gh4 。".into())), "密钥是MY_TOKEN=[REDACTED] 。");
+        assert_eq!(public_value(&Value::String("disk-Ab1Cd2Ef3Gh4".into())), "disk-Ab1Cd2Ef3Gh4");
+    }
+}
+
+/// 1.1.90.3: the journal keeps `tool.resolved`'s `output.diffArtifact` bytes
+/// as written, because the workspace audit, the settled diff decision and the
+/// interface bind them by SHA-256. What leaves the runtime is masked here:
+/// `runs.read` (the whole body, `service::encoded`), `runs.events` and
+/// `runs.events.detail` (each event), which are also the only doors a paired
+/// phone or browser reads through. Every shape of the shared catalogue is
+/// checked on the diff a run would carry. Fake tokens are assembled at run time.
+#[cfg(test)]
+mod diff_artifact_on_the_wire {
+    use super::public_json;
+    use codevalanche_redaction::{Body, TokenShape, SHAPES, STREAM_OVERRIDES};
+    use serde_json::{json, Value};
+
+    fn sample(shape: &TokenShape) -> String {
+        let alphabet = match shape.body {
+            Body::UpperDigit => "AB12CD34EF56GH78",
+            _ => "aB3xQ9mK2pL7vR4t",
+        };
+        let length = shape.max.unwrap_or(shape.min + 8);
+        let body: String = alphabet.chars().cycle().take(length).collect();
+        format!("{}{}", shape.prefix, body)
+    }
+    fn tokens() -> Vec<(String, String)> {
+        let mut all: Vec<(String, String)> = SHAPES.iter().chain(STREAM_OVERRIDES).map(|s| (s.name.to_owned(), sample(s))).collect();
+        all.push(("google-api-key".into(), format!("{}{}", "AIza", "Sy0123456789abcdefghijABCDEFGHIJ_-x")));
+        all
+    }
+    fn diff(line: &str) -> String {
+        format!("diff --git a/config/app.env b/config/app.env\n--- a/config/app.env\n+++ b/config/app.env\n@@ -0,0 +1,2 @@\n+# settings\n+{line}\n")
+    }
+    fn artifact(content: &str) -> Value {
+        json!({"artifactId":"diff_t1","format":"unified_diff","content":content,"omittedCreatedPaths":[]})
+    }
+    fn read_body(content: &str) -> String {
+        json!({"requestId":"q","ok":true,"runId":"run-1","state":{"runId":"run-1","status":"finished","toolCalls":[
+            {"toolCallId":"t1","capabilityId":"external_agent.run","providerId":"external-agent","status":"resolved",
+             "output":{"worktreePath":"/w","exitCode":0,"diffArtifact":artifact(content),"evidenceCount":0}}]}}).to_string()
+    }
+    fn resolved_event(content: &str) -> String {
+        json!({"v":1,"runId":"run-1","seq":7,"ts":"2026-12-23T10:00:00.000Z","kind":"tool.resolved","payloadV":1,
+            "payload":{"toolCallId":"t1","output":{"diffArtifact":artifact(content)}}}).to_string()
+    }
+    fn wire_content(raw: &str, pointer: &str) -> String {
+        let value: Value = serde_json::from_str(raw).unwrap();
+        value.pointer(pointer).and_then(Value::as_str).unwrap_or_else(|| panic!("{pointer} in {raw}")).to_owned()
+    }
+    fn assert_masked(name: &str, token: &str, out: &str) {
+        assert!(!out.contains(token), "{name}: the raw token left the runtime: {out}");
+        assert!(out.contains("[REDACTED]"), "{name}: {out}");
+        // The diff stays a diff: its paths and lines are still there.
+        assert!(out.starts_with("diff --git a/config/app.env b/config/app.env\n"), "{name}: {out}");
+        assert!(out.contains("\n+# settings\n"), "{name}: {out}");
+    }
+
+    #[test]
+    fn every_catalogue_shape_in_a_run_diff_is_masked_in_runs_read() {
+        for (name, token) in tokens() {
+            let raw = public_json(&read_body(&diff(&format!("VENDOR {token}")))).unwrap();
+            let out = wire_content(&raw, "/state/toolCalls/0/output/diffArtifact/content");
+            assert_masked(&name, &token, &out);
+        }
+    }
+
+    #[test]
+    fn every_catalogue_shape_in_a_resolved_event_is_masked_in_runs_events() {
+        for (name, token) in tokens() {
+            let raw = public_json(&resolved_event(&diff(&format!("VENDOR {token}")))).unwrap();
+            let out = wire_content(&raw, "/payload/output/diffArtifact/content");
+            assert_masked(&name, &token, &out);
+        }
+    }
+
+    /// The door itself: `runs.read` and `runs.events` answer through
+    /// `service::encoded`, whose body is the masked one.
+    #[test]
+    fn the_runs_read_response_body_carries_no_raw_diff_token() {
+        let token = format!("{}{}", "github_pat_", "A1b2".repeat(10));
+        let state: Value = serde_json::from_str(&read_body(&diff(&format!("VENDOR {token}")))).unwrap();
+        let event = resolved_event(&diff(&format!("VENDOR {token}")));
+        let response = super::super::super::service::encoded(200, json!({"requestId":"q","ok":true,"runId":"run-1"}),
+            None, &[("state", state["state"].to_string()), ("events", format!("[{event}]"))], true).unwrap();
+        let body = String::from_utf8(response.body).unwrap();
+        assert!(!body.contains(&token), "{body}");
+        assert_eq!(body.matches("[REDACTED]").count(), 2, "{body}");
+    }
+
+    #[test]
+    fn an_assigned_secret_in_a_run_diff_is_masked_on_the_wire() {
+        for line in ["API_KEY=plain0secret0value0123", "export GITHUB_TOKEN=\"plain0secret0value0123\"", "DB_PASSWORD='plain0secret0value0123'"] {
+            for raw in [public_json(&read_body(&diff(line))).unwrap(), public_json(&resolved_event(&diff(line))).unwrap()] {
+                assert!(!raw.contains("plain0secret0value0123"), "{line}: {raw}");
+                assert!(raw.contains("[REDACTED]"), "{line}: {raw}");
+            }
         }
     }
 }

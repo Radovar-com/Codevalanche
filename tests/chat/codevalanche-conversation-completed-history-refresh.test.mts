@@ -223,6 +223,7 @@ async function loadHooks(resource: typeof productResource) {
     "@/lib/ui/browserTimer": { scheduleCancellableBrowserTimeout: () => { throw new Error("prefetch must not run in this scenario") } },
     "@/lib/ui/codevalancheStudioBackgroundReads": { runCodevalancheStudioBackgroundRead: () => { throw new Error("prefetch must not run in this scenario") } },
     "@/lib/codevalanche/workspace/workspaceConversationTypes.ts": conversationTypes,
+    "./useStudioRequestedNewTask.ts": { useStudioRequestedNewTask: () => ({ showsRequestedNewTask: false, endRequestedNewTask() {} }) },
     "./codevalancheStudioConversationData": { buildStudioConversationHref: (w: string, c: string) => `/studio?workspaceId=${w}&conversationId=${c}` },
     "./containers/studioConversationResource": resource,
     "./containers/useStudioConversationHistory": history,

@@ -48,8 +48,9 @@ for (const width of [640, 1280, 1920]) {
     assert.doesNotMatch(await edited.innerText(), /Turn changes|Saved|Modified:/, "real coordinator edits keep only an actionable control")
     await edited.getByRole("button", { name: "Undo this turn’s changes", exact: true }).click()
     await edited.getByRole("button", { name: "Redo", exact: true }).waitFor({ timeout: 1500 })
-    assert.deepEqual(await page.evaluate(() => (window as any).__journalActions), [{ runId: "coordinator-edits", action: "undo" }])
-    assert.equal(await page.locator('[data-case="coordinator-restore"]').getByRole("button", { name: /Restore/ }).count(), 1)
+    // The Undo a crash cut off is taken to its end as the conversation opens; the other one is the person's click.
+    assert.deepEqual(await page.evaluate(() => (window as any).__journalActions), [{ runId: "coordinator-restore", action: "restore" }, { runId: "coordinator-edits", action: "undo" }])
+    assert.equal(await page.locator('[data-case="coordinator-restore"]').getByRole("button", { name: /Restore/ }).count(), 0, "a finished restore asks for nothing more")
     assert.deepEqual(errors, [])
     if (process.env.CODEVALANCHE_USAGE_CAPTURE_DIR) await page.screenshot({ path: path.join(process.env.CODEVALANCHE_USAGE_CAPTURE_DIR, `coordinator-clean-chat-${width}.png`) })
   })

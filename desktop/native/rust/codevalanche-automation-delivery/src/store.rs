@@ -8,7 +8,7 @@ use crate::authority::{state_epoch, validate_projection, validate_retry_policy};
 use crate::contract::{
     AuthorityError, AuthorityProjectionEventV1, AuthorityResult, AuthorityStateV1,
     CompletionOutcomeV1, DeliveryIdentityV1, DeliveryKindV1, DeliveryLeaseV1, RetrySourceV1,
-    RetryStrategyV1, LEASE_DURATION_MS, MAX_AUTHORITIES, MAX_PROJECTIONS, MAX_RETRY_SOURCES_GLOBAL,
+    RetryStrategyV1, LEASE_DURATION_MS, MAX_ANSWERS, MAX_ANSWER_BYTES, MAX_AUTHORITIES, MAX_PARKED, MAX_PROJECTIONS, MAX_RETRY_SOURCES_GLOBAL,
     MAX_RETRY_SOURCES_PER_AUTHORITY, MAX_STATE_BYTES,
 };
 
@@ -96,7 +96,7 @@ impl AuthorityStore {
                 "authority document exceeds 8 MiB and is never truncated or evicted",
             ));
         }
-        codevalanche_fs_journal::atomic::replace_file(&self.state_path, &serialized)
+        codevalanche_fs_atomic::atomic::replace_file(&self.state_path, &serialized)
             .map_err(|error| AuthorityError::new("state_write_failed", error.to_string()))?;
         Ok(())
     }
@@ -165,7 +165,10 @@ fn validate_state(state: &AuthorityStateV1) -> AuthorityResult<()> {
         || state.projection_generation < state.generation
         || state.authorities.len() > MAX_AUTHORITIES
         || state.projections.len() > MAX_PROJECTIONS
-        || (state.active.is_some() && state.projections.len() >= MAX_PROJECTIONS)
+        || state.parked.len() > MAX_PARKED
+        || state.answers.len() > MAX_ANSWERS
+        || state.answers.iter().any(|answer| answer.body.len() > MAX_ANSWER_BYTES)
+        || state.projections.len().saturating_add(state.leases().count()) > MAX_PROJECTIONS
     {
         return Err(AuthorityError::new(
             "state_corrupt",
@@ -231,6 +234,16 @@ fn validate_state(state: &AuthorityStateV1) -> AuthorityResult<()> {
     validate_projection_events(state)?;
     if let Some(active) = &state.active {
         validate_active_lease(state, active)?;
+    }
+    let mut held: BTreeSet<_> = state.active.iter().map(|active| &active.delivery_id).collect();
+    let mut waiting = BTreeSet::new();
+    for parked in &state.parked {
+        validate_delivery_lease(state, &parked.lease)?;
+        validate_claimed_lease(state, &parked.lease)?;
+        require_state(
+            held.insert(&parked.lease.delivery_id) && waiting.insert(parked.lease.authority_id.as_str()),
+            "an automation has two waiting deliveries",
+        )?;
     }
     Ok(())
 }
@@ -450,6 +463,10 @@ fn validate_active_lease(
         generation == state.generation,
         "active fence does not match the current generation",
     )?;
+    validate_claimed_lease(state, active)
+}
+
+fn validate_claimed_lease(state: &AuthorityStateV1, active: &DeliveryLeaseV1) -> AuthorityResult<()> {
     if let Some(claimed) = claimed_lease(state, &active.delivery_id) {
         require_state(
             active.authority_id == claimed.authority_id
@@ -703,46 +720,19 @@ struct FileLock {
 impl FileLock {
     #[cfg(windows)]
     fn acquire(path: &Path, timeout: Duration) -> AuthorityResult<Self> {
-        use std::os::windows::io::AsRawHandle;
-        use windows_sys::Win32::Storage::FileSystem::{
-            LockFileEx, LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY,
-        };
-        use windows_sys::Win32::System::IO::OVERLAPPED;
-
-        let file = codevalanche_fs_journal::atomic::open_lock_file(path)
+        let file = codevalanche_fs_atomic::atomic::open_lock_file(path)
             .map_err(|error| io_error("lock_unavailable", error))?;
-        let started = Instant::now();
-        loop {
-            let mut overlapped: OVERLAPPED = OVERLAPPED::default();
-            // SAFETY: File owns a live synchronous handle. OVERLAPPED is
-            // initialized with offset zero and remains writable for the call;
-            // FAIL_IMMEDIATELY prevents a pending operation retaining it.
-            let locked = unsafe {
-                LockFileEx(
-                    file.as_raw_handle(),
-                    LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
-                    0,
-                    u32::MAX,
-                    u32::MAX,
-                    &mut overlapped,
-                )
-            };
-            if locked != 0 {
-                return Ok(Self { file });
-            }
-            if started.elapsed() >= timeout {
-                return Err(AuthorityError::new(
-                    "lock_timeout",
-                    "authority lock was not acquired within five seconds",
-                ));
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        Self::acquire_opened(file, timeout, || {
+            AuthorityError::new(
+                "lock_timeout",
+                "authority lock was not acquired within five seconds",
+            )
+        })
     }
 
     #[cfg(not(windows))]
     fn acquire(path: &Path, timeout: Duration) -> AuthorityResult<Self> {
-        let file = codevalanche_fs_journal::atomic::open_lock_file(path)
+        let file = codevalanche_fs_atomic::atomic::open_lock_file(path)
             .map_err(|error| io_error("lock_unavailable", error))?;
         let marker = path.with_extension("exclusive");
         let started = Instant::now();
@@ -780,27 +770,8 @@ impl FileLock {
 }
 
 #[cfg(windows)]
-impl Drop for FileLock {
-    fn drop(&mut self) {
-        use std::os::windows::io::AsRawHandle;
-        use windows_sys::Win32::Storage::FileSystem::UnlockFileEx;
-        use windows_sys::Win32::System::IO::OVERLAPPED;
-
-        let mut overlapped: OVERLAPPED = OVERLAPPED::default();
-        // SAFETY: this File still owns the successfully locked synchronous
-        // handle. The initialized OVERLAPPED names the same offset-zero range
-        // and remains writable until UnlockFileEx returns.
-        unsafe {
-            UnlockFileEx(
-                self.file.as_raw_handle(),
-                0,
-                u32::MAX,
-                u32::MAX,
-                &mut overlapped,
-            );
-        }
-    }
-}
+#[path = "../../shared/windows_store_lock.rs"]
+mod windows_store_lock;
 
 #[cfg(not(windows))]
 impl Drop for FileLock {
@@ -832,11 +803,11 @@ fn claim_compatible_marker(marker: &Path) -> AuthorityResult<bool> {
         .as_nanos();
     let candidate = marker.with_extension(format!("candidate.{}.{nonce}", std::process::id()));
     let result = (|| {
-        codevalanche_fs_journal::atomic::create_new_file(&candidate, CONTENT)
+        codevalanche_fs_atomic::atomic::create_new_file(&candidate, CONTENT)
             .map_err(|error| io_error("lock_unavailable", error))?;
         // Publish complete ownership bytes atomically and without overwriting
         // a legacy writer that raced us. A crash cannot publish an empty marker.
-        match codevalanche_fs_journal::atomic::link_new(&candidate, marker) {
+        match codevalanche_fs_atomic::atomic::link_new(&candidate, marker) {
             Ok(()) => Ok(true),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
             Err(error) => Err(io_error("lock_unavailable", error)),

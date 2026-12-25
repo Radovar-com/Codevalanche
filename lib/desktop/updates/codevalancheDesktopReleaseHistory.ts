@@ -11,7 +11,7 @@ type ParsedCodevalancheDesktopVersion = {
   readonly major: number
   readonly minor: number
   readonly patch: number
-  /** A test build's fourth number (1.1.71.3 is the 3rd test build after 1.1.71); 0 for a release. */
+  /** A test build's fourth number (1.1.71.3, declared as 1.1.71+3, is the 3rd test build after 1.1.71); 0 for a release. */
   readonly build: number
   readonly prerelease: readonly string[]
 }
@@ -40,15 +40,16 @@ export type CodevalancheDesktopWhatsNewState =
 
 function parseCodevalancheDesktopVersion(value: string): ParsedCodevalancheDesktopVersion | null {
   const match = String(value || "").trim().match(
-    /^v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*))?$/,
+    /^v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*))?(?:\+(\d+))?$/,
   )
-  if (!match) return null
-  const numbers = [match[1], match[2], match[3], match[4] ?? "0"].map((segment) => Number(segment))
+  if (!match || (match[4] !== undefined && match[6] !== undefined)) return null
+  const fourth = match[4] ?? match[6]
+  const numbers = [match[1], match[2], match[3], fourth ?? "0"].map((segment) => Number(segment))
   if (numbers.some((segment) => !Number.isSafeInteger(segment) || segment < 0)) return null
   const [major = 0, minor = 0, patch = 0, build = 0] = numbers
   const prerelease = match[5] ? match[5].split(".") : []
   return {
-    normalized: `${major}.${minor}.${patch}${match[4] !== undefined ? `.${build}` : ""}${match[5] ? `-${match[5]}` : ""}`,
+    normalized: `${major}.${minor}.${patch}${fourth !== undefined ? `.${build}` : ""}${match[5] ? `-${match[5]}` : ""}`,
     major,
     minor,
     patch,

@@ -28,9 +28,6 @@ function formatAgentChatLocalEntrySyncFailureMessage(): string {
   return studioT("studio.run.lastMessageNotSynced")
 }
 
-const AGENT_CHAT_REGENERATE_DELETE_FAILURE_MESSAGE =
-  "Regenerated answer saved, but the old turn could not be removed from the server yet."
-
 /**
  * Conversation persistence is an acknowledged outbox sync, not part of the
  * model run's terminal state. Callers must release their running UI as soon as
@@ -131,7 +128,7 @@ export async function replaceAgentChatRegeneratedTurnAfterSuccessfulRun(input: {
   if (!deleted) {
     input.onToast({
       kind: "error",
-      message: AGENT_CHAT_REGENERATE_DELETE_FAILURE_MESSAGE,
+      message: studioT("studio.notice.chat.oldTurnNotRemoved"),
     })
     return
   }

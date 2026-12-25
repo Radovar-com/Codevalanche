@@ -122,3 +122,46 @@ fn remote_pcs_scoped_state_refuses_mixed_replies() {
         assert_eq!(dispatch(&Reply(wrong), STATE, &request)["error"], "mobile_bridge_result_invalid", "{field}");
     }
 }
+
+/// What the screen gets with remote access off passes the same contract check
+/// as a running bridge's answer, so the owner can see and revoke a phone.
+#[test]
+fn the_offline_device_list_reaches_the_screen_through_the_contract() {
+    let profile = tempfile::tempdir().expect("profile");
+    let registry = registry_path(profile.path());
+    std::fs::create_dir_all(registry.parent().expect("parent")).expect("registry dir");
+    std::fs::write(
+        &registry,
+        serde_json::to_string(&json!({
+            "version": 1,
+            "devices": [{
+                "deviceId": "dev_0123456789abcdef", "secret": "a".repeat(64), "name": "Owner iPhone",
+                "createdAt": 1_700_000_000_000i64, "lastSeenAt": 1_700_000_100_000i64,
+            }],
+        }))
+        .expect("registry json"),
+    )
+    .expect("write registry");
+    let authority = inert_authority(profile.path());
+    let listed = dispatch(&Shell(&authority), "mobileBridge.listDevices", &Value::Null);
+    assert_eq!(
+        listed,
+        json!({ "ok": true, "devices": [{
+            "deviceId": "dev_0123456789abcdef", "name": "Owner iPhone",
+            "createdAt": 1_700_000_000_000i64, "lastSeenAt": 1_700_000_100_000i64,
+        }] })
+    );
+    authority.shutdown();
+}
+
+/// A registry that is there and cannot be read is not an empty one.
+#[test]
+fn an_unreadable_offline_device_list_is_an_error_and_never_no_devices() {
+    let profile = tempfile::tempdir().expect("profile");
+    let authority = inert_authority(profile.path());
+    let list = || dispatch(&Shell(&authority), "mobileBridge.listDevices", &Value::Null);
+    assert_eq!(list(), json!({ "ok": true, "devices": [] }), "nothing was ever paired");
+    std::fs::create_dir_all(registry_path(profile.path())).expect("a folder where the file belongs");
+    assert_eq!(list(), json!({ "ok": false, "error": "bridge_not_ready" }));
+    authority.shutdown();
+}

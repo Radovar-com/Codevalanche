@@ -173,6 +173,6 @@ mod tests {
 #[cfg(windows)]
 mod liveness;
 #[cfg(windows)]
-pub use liveness::process_alive;
+pub use liveness::{birth, process_alive};
 mod write_through;
 pub use write_through::{move_no_replace_write_through, replace_write_through};

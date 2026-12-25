@@ -89,7 +89,7 @@ test("A3-02: approval tokens in the Projects attention list read as sentences; t
 test("the new copy exists, translated, in every Studio bundle", async () => {
   const keys = ["studio.runCard.approval.scopePreviewStart", "studio.runCard.approval.previewStartDetail",
     "studio.projects.attention.requestTerminal", "studio.projects.attention.requestFileChanges", "studio.projects.attention.requestTool",
-    "studio.projects.attention.requestPreviewStart", "studio.projects.attention.requestApproval"]
+    "studio.projects.attention.requestPreviewStart", "studio.projects.attention.requestApproval", "studio.runCard.approval.asksAgain"]
   const dir = path.join(process.cwd(), "lib/localization/bundles")
   const files = readdirSync(dir).filter((name) => name.endsWith("Studio.ts"))
   assert.ok(files.length >= 17)

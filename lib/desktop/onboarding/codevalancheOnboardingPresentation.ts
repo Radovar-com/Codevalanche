@@ -141,7 +141,7 @@ export function describeCodevalancheOnboardingCheckForScreenReader(
     check.headline,
     check.detail,
   ]
-  if (check.evidenceLine) parts.push(`Observed: ${check.evidenceLine}.`)
+  if (check.evidenceLine) parts.push(check.evidenceLine)
   return parts
     .map((part) => part.trim())
     .filter((part) => part.length > 0)

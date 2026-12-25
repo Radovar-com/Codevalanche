@@ -7,8 +7,15 @@ edition.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
+# Owns the rule for where a journal's signed anchor lies.
+codevalanche-agent-durable-writer = { path = "../codevalanche-agent-durable-writer" }
 # Ș1 (28 nov): the single write door.
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
+
+[dev-dependencies]
+# The app's own writers of what lies in the project store, for the tests.
+codevalanche-desktop-route-domains = { path = "../codevalanche-desktop-route-domains" }
+codevalanche-projects = { path = "../codevalanche-projects" }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

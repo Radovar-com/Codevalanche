@@ -395,8 +395,8 @@ pub(crate) fn resolve_workspace(
 }
 /// [`resolve_workspace`] restricted to one registered workspace when the
 /// caller names it. Without the name the first project registered on the
-/// folder wins, so a second project on the same folder (9 Nov 2026: "Mobile
-/// Cee" and "Sample Travel - West") was refused its own permission modes.
+/// folder wins, so a second project on the same folder (9 Nov 2026: "Sample
+/// Shop" and "Sample Travel - West") was refused its own permission modes.
 pub(crate) fn resolve_workspace_named(
     ctx: &AgentContext,
     root: &str,

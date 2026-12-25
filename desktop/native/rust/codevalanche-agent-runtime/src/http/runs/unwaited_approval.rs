@@ -18,7 +18,7 @@ use super::service::RunsService;
 use crate::{
     projection::{js_trim, text},
     runtime::controls::current_approval_request,
-    AgentContext,
+    AgentContext, AgentResult,
 };
 use serde_json::Value;
 
@@ -30,15 +30,45 @@ const EXPIRED_REASONS: [&str; 2] = [
     "Native request expired because its runtime restarted.",
     "external_agent_interrupted_by_runtime_restart",
 ];
-const PROMPT_MAX_UNITS: usize = 200;
-const ACTION_MAX_UNITS: usize = 100;
+pub(super) const PROMPT_MAX_UNITS: usize = 200;
+pub(super) const ACTION_MAX_UNITS: usize = 100;
 /// `studio.recovery.allowedPrompt` / `declinedPrompt` in the English bundle: what
 /// a caller that sent no sentence of its own gets.
 const ALLOWED_PROMPT: &str = "I allowed this request ({action}). Continue where you left off.";
 const DECLINED_PROMPT: &str =
     "I declined this request ({action}). Do not do it; continue another way.";
 
+/// What became of an answer nobody waits for any more.
+pub(super) enum LateAnswer {
+    /// The run of the new turn that carries it.
+    Carried(String),
+    /// Kept on its run: the same turn asked something else, still not answered, and one
+    /// new turn carries every answer.
+    Kept,
+    /// Refused: the question is closed, its turn went on with other words.
+    AlreadyAnswered,
+}
+
 impl RunsService {
+    /// Gives an answer that waited its turn (`runtime/answer_turn.rs`): to the agent that
+    /// still stands, or, when it is gone, into the one new turn a late answer gets. An
+    /// error means nothing was tried; the answer is asked for again later.
+    pub fn hand_over_answer(&self, ctx: &AgentContext, id: &str, answer: &Value, live: bool) -> AgentResult<()> {
+        self.runtime.store.read_run(id)?;
+        if live && self.runtime.deliver_answer(ctx, id, answer).is_ok() {
+            return Ok(());
+        }
+        let body = &answer["body"];
+        let carried = match text(&answer["kind"]) {
+            "approval" => self.resume_after_unwaited_approval(ctx, id, body, body["grant"] == "deny", true).is_some(),
+            "question" => self.resume_after_unwaited_question(ctx, id, body).is_some(),
+            _ => true,
+        };
+        if !carried {
+            crate::runtime::run_trace::trace(id, "kept_answer_not_carried", serde_json::json!({"live": live}));
+        }
+        Ok(())
+    }
     /// Whether this approval was asked of a native agent (a request a harness or
     /// tool put to the person), which only that agent can receive the answer to.
     pub(super) fn asked_natively(&self, id: &str, approval: &str) -> bool {
@@ -100,7 +130,7 @@ impl RunsService {
     /// where it must be refused as before: no such question, a form (its
     /// server, not the agent, waited for it), answers the card does not allow,
     /// one answered already, or a run that cannot carry Continue.
-    pub(super) fn resume_after_unwaited_question(&self, ctx: &AgentContext, id: &str, body: &Value) -> Option<String> {
+    pub(super) fn resume_after_unwaited_question(&self, ctx: &AgentContext, id: &str, body: &Value) -> Option<LateAnswer> {
         let ports = self.recovery.as_deref()?;
         let _ = self.runtime.reconcile(ctx, id);
         let events = self.runtime.store.read_run(id).ok()?;
@@ -110,7 +140,18 @@ impl RunsService {
         if asked["payload"]["elicitation"].is_object() || !codevalanche_agent_control::questions::valid_answers(questions, &body["answers"]) {
             return None;
         }
-        let handed_off = events.iter().any(|e| e["kind"] == "run.recovery.decision" && e["payload"]["handoffRunId"].is_string());
+        let handed_to = events.iter().rev().filter(|e| e["kind"] == "run.recovery.decision").find_map(|e| e["payload"]["handoffRunId"].as_str());
+        let handed_off = handed_to.is_some();
+        // The second click of one answer joins the turn that carries it. Another
+        // answer reaches nobody: it is refused, never taken in silence.
+        if let Some(carried) = handed_to.and_then(|next| self.words_of(next)) {
+            let answer = serde_json::json!({"requestId": request, "questions": questions, "answers": body["answers"]});
+            let words = codevalanche_agent_control::questions::answer_text(&answer, "ask_user_question").ok()?;
+            // Whole lines: a shorter answer is not the longer one it begins.
+            if !format!("\n{carried}\n").contains(&format!("\n{words}\n")) {
+                return Some(LateAnswer::AlreadyAnswered);
+            }
+        }
         // SOL-24n 0008: an answer recorded and then cut by a restart before its
         // turn went on (no resume started) never reached the agent; it is carried.
         let cut_at = events.iter().rposition(|e| {
@@ -127,13 +168,33 @@ impl RunsService {
         if answered_before && !handed_off {
             return None;
         }
-        let answers = codevalanche_agent_control::questions::answer_text(
-            &serde_json::json!({"requestId": request, "questions": questions, "answers": body["answers"]}),
-            "ask_user_question",
-        )
-        .ok()?;
-        let opening = resume_prompt(&body["resumePrompt"]).unwrap_or_else(|| ANSWERED_PROMPT.to_owned());
-        self.carry_continue(ports, ctx, id, &format!("{opening}\n{answers}"), true)
+        let state = self.runtime.state(ctx, id).ok()?;
+        let mut open = crate::kernel::open_questions(state.logic_view());
+        if open.iter().any(|q| q["requestId"] != request && q["status"] == "waiting" && !q["elicitation"].is_object()) {
+            // One the agent took back, or whose answer it refused, is not kept: nobody will read it.
+            let asked = open.iter().find(|q| q["requestId"] == request)?;
+            if asked["status"] == "waiting" {
+                self.runtime.record_question_answer(ctx, id, body).ok()?;
+            }
+            return Some(LateAnswer::Kept);
+        }
+        open.retain(|q| q["requestId"] != request && q["status"] == "answered");
+        open.sort_by_key(|q| events.iter().position(|e| e["kind"] == "user_question.requested" && e["payload"]["requestId"] == q["requestId"]));
+        open.push(serde_json::json!({"requestId": request, "questions": questions, "answers": body["answers"]}));
+        let mut prompt = resume_prompt(&body["resumePrompt"]).unwrap_or_else(|| ANSWERED_PROMPT.to_owned());
+        for question in &open {
+            prompt.push('\n');
+            prompt.push_str(&codevalanche_agent_control::questions::answer_text(question, "ask_user_question").ok()?);
+        }
+        self.carry_continue(ports, ctx, id, &prompt, true).map(LateAnswer::Carried)
+    }
+
+    /// The words a run was started with, or `None` while it has no model call yet.
+    fn words_of(&self, run: &str) -> Option<String> {
+        let events = self.runtime.store.read_run(run).ok()?;
+        let call = events.iter().find(|e| e["kind"] == "tool.requested" && e["payload"]["capabilityId"] == "external_agent.run")?;
+        let input = &call["payload"]["input"];
+        Some(format!("{}\n{}", text(&input["displayPrompt"]), text(&input["prompt"])))
     }
 }
 
@@ -237,4 +298,16 @@ fn js_replace_once(template: &str, pattern: &str, replacement: &str) -> String {
     }
     out.push_str(after);
     out
+}
+
+#[test]
+fn approval_resume_prompt_applies_the_declared_limit_after_trim() {
+    let pair = "\u{1f642}";
+    let full = pair.repeat(PROMPT_MAX_UNITS / 2);
+    let prompt = |s: &str| resume_prompt(&Value::String(s.into()));
+    assert_eq!(prompt(&format!("\u{feff}{full}\u{3000}")), Some(full.clone()));
+    assert_eq!(prompt(&format!("{full}x")), None);
+    for bad in [" ", "a\nb", "\u{feff}", "a\u{7f}b"] {
+        assert_eq!(prompt(bad), None);
+    }
 }

@@ -9,6 +9,8 @@ publish = false
 [dependencies]
 codevalanche-desktop-domain-api = { path = "../../../desktop/domains/api" }
 codevalanche-desktop-host-domain = { path = "../../../desktop/domains/host" }
+# fn7_host/config.rs refuses reparse points through the platform paths helper.
+codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
 serde_json = "1"
 url = "2"
 time = { version = "0.3", features = ["formatting"] }

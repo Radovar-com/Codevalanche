@@ -191,18 +191,24 @@ test("an owner the reader cannot evaluate is refused, never defaulted", (t) => {
   /300 does not fit u8/u)
 })
 
-test("a route constant is refused unless the census route list names it", (t) => {
+test("a route constant is refused unless the route catalog names it", (t) => {
   const target = { file: "reader/src/main_wire_constants.generated.rs", includedBy: "reader/src/main.rs", name: "ROUTE", type: "&str" }
   const entry = { family: "fixture.route", owner: "lib/route.ts:ROUTE", route: true, rust: [target] }
-  const census = (routes: string[]) => JSON.stringify({ routes: routes.map((route) => ({ route, methods: ["GET"] })) })
-  const routed = { ...FIXTURE_SOURCES, "lib/route.ts": "export const ROUTE = \"/api/fixture/download\"\n", "audit/FN-final/routes.json": census(["/api/other"]) }
+  const census = (routes: string[]) => JSON.stringify({ revision: 1, routes: routes.map((route) => ({ path: route, params: 0, rust: "crate/src/lib.rs" })) })
+  const routed = { ...FIXTURE_SOURCES, "lib/route.ts": "export const ROUTE = \"/api/fixture/download\"\n", "contracts/workspace_routes.json": census(["/api/other"]) }
   assert.throws(() => buildWireConstantArtifacts(fixtureRoot(t, routed), [entry]),
-    /\/api\/fixture\/download is not a route of audit\/FN-final\/routes\.json/u)
-  const handled = fixtureRoot(t, { ...routed, "audit/FN-final/routes.json": census(["/api/fixture/download"]) })
+    /\/api\/fixture\/download is not a route of contracts\/workspace_routes\.json/u)
+  const handled = fixtureRoot(t, { ...routed, "contracts/workspace_routes.json": census(["/api/fixture/download"]) })
   assert.match(buildWireConstantArtifacts(handled, [entry]).files.get(target.file)!, /\nconst ROUTE: &str = "\/api\/fixture\/download";\n/u)
   assert.throws(() => buildWireConstantArtifacts(fixtureRoot(t, { ...routed, "lib/route.ts": "export const ROUTE = \"api/fixture\"\n" }), [entry]),
     /a route constant is an \/api\/ path/u)
   assert.throws(() => buildWireConstantArtifacts(handled, [{ ...entry, route: "yes" }]), /route is true or absent/u)
+  // Typed through the route catalog: a parameterless codevalancheRoutePath("...") is its literal path; anything else is refused.
+  const typed = fixtureRoot(t, { ...routed, "contracts/workspace_routes.json": census(["/api/fixture/download"]), "lib/route.ts": "export const ROUTE = codevalancheRoutePath(\"/api/fixture/download\")\n" })
+  assert.match(buildWireConstantArtifacts(typed, [entry]).files.get(target.file)!, /\nconst ROUTE: &str = "\/api\/fixture\/download";\n/u)
+  for (const call of ['codevalancheRoutePath("/api/fixture/:param", id)', 'codevalancheRoutePath(PATH)', 'otherRoutePath("/api/fixture/download")']) {
+    assert.throws(() => buildWireConstantArtifacts(fixtureRoot(t, { ...routed, "lib/route.ts": `export const ROUTE = ${call}\n` }), [entry]), /is not an integer literal expression/u, call)
+  }
 })
 
 // ---------------------------------------------------------------------------

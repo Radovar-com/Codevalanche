@@ -1,7 +1,12 @@
 import type { AgentLoopModelRoutingMetadata } from "../ai/modelRoutingPersistedTypes.ts"
 import type { CodevalancheNativePermission } from "../ai/codevalancheNativePermission.ts"
 
-type CodevalancheDesktopAutomationSchedulePreset = "hourly" | "daily" | "weekdays" | "weekly"
+import type {
+  DeliveryKindV1,
+  MisfirePolicyV1 as CodevalancheDesktopAutomationMisfirePolicy,
+  RetryStrategyV1 as CodevalancheDesktopAutomationRetryStrategy,
+  SchedulePresetV1 as CodevalancheDesktopAutomationSchedulePreset,
+} from "../generated/contracts/automation-delivery/types.ts"
 
 export type CodevalancheDesktopAutomationTrigger =
   | { readonly type: "manual" }
@@ -70,7 +75,7 @@ export interface CodevalancheDesktopAutomationOccurrenceEntry extends Codevalanc
  * machine slept. `skip` records the miss truthfully; `run_once` fires at most
  * one catch-up for the newest missed slot. There is no "replay everything".
  */
-export type CodevalancheDesktopAutomationMisfirePolicy = "skip" | "run_once"
+export type { CodevalancheDesktopAutomationMisfirePolicy }
 
 export interface CodevalancheDesktopAutomationCooldownPolicy {
   readonly enabled: boolean
@@ -102,7 +107,7 @@ type CodevalancheDesktopAutomationRunMode = "worktree" | "local"
  */
 export type CodevalancheDesktopAutomationKind = "agent" | "thread_retention"
 
-export type CodevalancheDesktopAutomationRetryStrategy = "none" | "fixed" | "exponential"
+export type { CodevalancheDesktopAutomationRetryStrategy }
 
 export interface CodevalancheDesktopAutomationRetryPolicy {
   readonly strategy: CodevalancheDesktopAutomationRetryStrategy
@@ -208,7 +213,8 @@ interface CodevalancheDesktopAutomationRetentionUndoReceipt {
   }[]
 }
 
-type CodevalancheDesktopAutomationTriggerFired = "manual" | "schedule" | "catch_up" | "retry"
+// Native delivery calls the scheduled trigger "scheduled". Studio stores it as "schedule".
+type CodevalancheDesktopAutomationTriggerFired = Exclude<DeliveryKindV1, "scheduled"> | "schedule"
 
 /** Stable native identities only; lease fences remain owned by the native authority. */
 export interface CodevalancheDesktopAutomationNativeAuthorityIdentity {

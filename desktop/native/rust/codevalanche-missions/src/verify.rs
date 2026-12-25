@@ -24,19 +24,30 @@
 
 use serde_json::{json, Map, Value};
 
+mod line;
 mod check;
 mod comparison;
 mod file_evidence;
+mod initial_evidence;
+mod review;
 mod test_changes;
+mod work;
 
-use check::{protected_path, runs_command};
+use check::{evidence_text, protected_path, runs_command};
+use work::Ctx;
 pub use check::{parse_check, CheckArg, KINDS};
 pub use comparison::{compare_results, Compare, CompareRefusal};
 pub use file_evidence::*;
+pub use review::CORRECTIONS_MAX;
+pub(crate) use review::{repeatable, reviewer_prompt};
 
 use crate::engine::{Delivery, Missions, NOTE_MAX};
 use crate::error::{MissionsError, MissionsResult};
 use crate::model::{Agent, AgentState, Project};
+
+/// Why a command said nothing about the work: it could not run. Another
+/// command or a review may answer for it; reading may not.
+const COMMAND_NOT_FOUND: &str = "command_not_found";
 
 pub const OUTCOMES: [&str; 3] = ["passed", "failed", "unable"];
 /// K5.4 b: a candidate made again on a target that moved on is checked again
@@ -85,16 +96,6 @@ fn candidate_changed(worktree: &str, candidate: &Value) -> bool {
     !crate::merge::checkout_at(worktree, candidate["commit"].as_str().unwrap_or_default(), &held)
 }
 
-/// K6.13: what the evidence says, never "correct" or "met".
-fn evidence_text(kind: &str, exit_code: Option<i32>) -> (String, &'static str) {
-    match kind {
-        "command" => (format!("the command exited with {}", exit_code.map_or("no code".into(), |c| c.to_string())), "missions.evidence.commandExitZero"),
-        "recompute" => ("recompute: the approved command gave the same value as the agent's report".into(), "missions.evidence.recomputeSame"),
-        "cross" => ("agreement between two models".into(), "missions.evidence.crossAgreement"),
-        _ => ("evaluation by reading".into(), "missions.evidence.read"),
-    }
-}
-
 /// Whether the newest check of the agent has evidence that does not stand
 /// for `candidate` (n10 D1: then it is checked again before delivery).
 impl Missions {
@@ -120,28 +121,6 @@ pub fn coordinator_full(project: &Project) -> bool {
     project.settings.local_access || project.autonomy_mode() == Some("autonomous")
 }
 
-/// What one verification run works on.
-#[derive(Debug, Clone)]
-struct Ctx {
-    agent: Agent,
-    turn_no: Option<u64>,
-    run_id: Option<String>,
-    rev: u64,
-    covers: String,
-    note: String,
-    tests: Option<u64>,
-    check: CheckArg,
-    /// The approved entry of `checks` used (command, recompute).
-    entry: Option<Value>,
-    round: u64,
-    /// The agent's newest turn when the check started (a later one makes
-    /// the result stale; one already there when it started does not).
-    seen_turn: Option<u64>,
-    report: Option<Value>,
-    failed_agent_test: bool,
-    observed_work: Option<Value>,
-}
-
 /// What the evidence ran on.
 #[derive(Debug, Clone, Default)]
 struct Target {
@@ -157,6 +136,7 @@ struct Target {
 struct Ran {
     outcome: &'static str,
     reason: Option<&'static str>,
+    submodule: Option<String>,
     evidence: Value,
 }
 
@@ -218,7 +198,7 @@ impl Missions {
             ("passed", None) => {
                 return Err(MissionsError::invalid(
                     "check_missing",
-                    "passed needs check (its kind: command, recompute, cross or read) and covers. What the agent says it ran is not evidence: the app runs the check or attaches the files.",
+                    "passed needs check (its kind: command, recompute, cross, review or read) and covers. What the agent says it ran is not evidence: the app runs the check or attaches the files.",
                 ))
             }
             (_, Some(check)) => Some(parse_check(check)?),
@@ -231,7 +211,7 @@ impl Missions {
         if covers.is_some_and(|c| c.chars().count() > NOTE_MAX) {
             return Err(invalid(format!("covers must have at most {NOTE_MAX} characters.")));
         }
-        let guard = self.serial();
+        let guard = self.serial(workspace_id);
         let agent = self.resolve(workspace_id, reference)?;
         // SOL-G P14: the Coordinator's own count never overrides the agent's report.
         if outcome == "passed" {
@@ -280,7 +260,7 @@ impl Missions {
         }
         if let Some(run) = agent.run_id.as_deref() {
             if self.store.steer_unconfirmed(workspace_id, &agent.agent_id, run)? {
-                return Err(invalid(format!("\"{}\" has an input whose delivery is not confirmed yet. Check it after delivery is resolved.", agent.title)));
+                return Err(invalid(format!("\"{}\" has a message whose delivery is not confirmed. If its answer shows it did what the message asked, or did not get it, send it a new message about that and check the next answer; otherwise wait for the owner, who has a card about it.", agent.title)));
             }
         }
         // K2.1: the same projection the tools and cards read.
@@ -312,6 +292,8 @@ impl Missions {
                     format!("\"{}\" already passed for this turn and this content. A second pass changes nothing.", agent.title),
                 ));
             }
+            // F10: what the app saw fail on this version is not read away.
+            self.refuse_weaker_proof(&project, &rows, checked.as_ref(), &agent, &check, entry.as_ref())?;
             // K6.5, D1.1: recompute compares with the agent's own report.
             if check.kind == "recompute" && self.reported_result(workspace_id, &agent.agent_id)?.is_none() {
                 return Err(MissionsError::invalid(
@@ -350,13 +332,26 @@ impl Missions {
             drop(guard);
             return self.check_with_evidence(workspace_id, ctx, previous);
         }
+        // F10: failed work goes back by itself a limited number of times.
+        let pending = crate::views::corrections_ended(&project, &agent);
+        let goes_back = outcome == "failed" && !pending && self.take_correction(workspace_id, &agent)?;
+        let ended = outcome == "failed" && !goes_back;
+        let round = round - u64::from(ended);
         let mut check = json!({"outcome": outcome, "note": note, "tests": tests, "round": round, "atMs": self.ports.now_ms()});
+        if let Some(previous) = previous.as_ref().filter(|_| pending) {
+            check["correctionsEnded"] = previous["correctionsEnded"].clone();
+        } else if ended {
+            check["correctionsEnded"] = json!(agent.run_id);
+        }
+        let rejected = if pending { previous.as_ref().and_then(|c| c.get("work")).cloned() }
+            else if ended { rejected_work(&project, &agent).map(Value::String) } else { None };
         // n10-NATIV B1-A1-revert: what was verified, so only a change of the
         // agent's files makes it checked again (not a message).
         if let Some(work) = (outcome == "passed").then(|| self.project_of(workspace_id).ok().and_then(|p| self.files_now(&p, &agent))).flatten() {
             check["work"] = json!(work);
         }
-        let (id, stored) = (agent.agent_id.clone(), check.clone());
+        let (id, mut stored) = (agent.agent_id.clone(), check.clone());
+        if let Some(work) = rejected { stored["work"] = work; }
         let (ws, rev) = (workspace_id.to_owned(), agent.requirement_rev);
         let (turn_no, run) = (checked.as_ref().map(|t| t.turn_no as i64), checked.as_ref().map(|t| t.run_id.clone()));
         let (row_outcome, row_note, at) = (outcome.to_owned(), note.map(str::to_owned), check["atMs"].as_i64());
@@ -367,13 +362,16 @@ impl Missions {
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
                 rusqlite::params![ws, id, turn_no, run, rev as i64, row_outcome, row_note, tests.map(|t| t as i64), round as i64, at, now],
             )?;
+            check::new_verdict(conn, &id, &row_outcome)?;
             p.settings.agent_checks.insert(id, stored);
             Ok(())
         })?;
         drop(guard); // Failed checks can call the serial message path below.
-        if outcome == "failed" {
-            let (agent, _): (Agent, Delivery) =
-                self.message_agent(workspace_id, &agent.agent_id, &round_message(round, note.unwrap_or_default()), false)?;
+        if goes_back {
+            let checks = self.store.agent_checks(workspace_id, &agent.agent_id)?;
+            let proof = review::failed_proof(&checks, checked.as_ref().map(|t| t.turn_no));
+            let message = format!("{}{proof}", round_message(round, note.unwrap_or_default()));
+            let (agent, _): (Agent, Delivery) = self.message_agent(workspace_id, &agent.agent_id, &message, false)?;
             return Ok((agent, check));
         }
         self.ports.changed(&project);
@@ -415,6 +413,7 @@ impl Missions {
         let request_id = format!("chkreq_{}", crate::engine::hex(&format!("{command}\0{protected:?}\0{cwd:?}"), 12));
         let request = json!({"id": request_id, "command": command, "cwd": cwd, "timeoutSec": timeout, "proposedProtectedPaths": protected,
             "agentId": agent.agent_id, "atMs": now});
+        let new = !project.settings.check_requests.iter().any(|r| r["id"] == request["id"]);
         let stored = request.clone();
         let project = self.store.update_project(&project.workspace_id, move |p| {
             if !p.settings.check_requests.iter().any(|r| r["id"] == stored["id"]) {
@@ -423,6 +422,9 @@ impl Missions {
             Ok(())
         })?;
         self.ports.changed(&project);
+        if new {
+            self.ports.owner_cards_changed(&project.workspace_id);
+        }
         Err(MissionsError::conflict(
             "needs_owner_approval",
             format!("The owner must approve this check command first (exact text: {command:?}). The app asked them on a card; nothing ran. Check again with the same command after their yes, or use another kind of check."),
@@ -452,6 +454,7 @@ impl Missions {
             Ok(())
         })?;
         self.ports.changed(&project);
+        self.ports.owner_cards_changed(workspace_id);
         Ok(false)
     }
 
@@ -480,9 +483,11 @@ impl Missions {
                     if let Some(kind) = r["kind"].as_str() {
                         id = format!("chk_{}", crate::engine::hex(&format!("{kind}\0{id}"), 12));
                     }
-                    if !p.settings.checks.iter().any(|c| c["id"] == id.as_str()) {
+                    if let Some(entry) = p.settings.checks.iter_mut().find(|c| c["id"] == id.as_str()) {
+                        entry["requestId"] = json!(request);
+                    } else {
                         let mut entry = json!({"id": id, "command": r["command"], "cwd": r["cwd"], "timeoutSec": r["timeoutSec"],
-                            "protectedPaths": protected, "approvedAt": now, "approvedBy": "owner"});
+                            "protectedPaths": protected, "approvedAt": now, "approvedBy": "owner", "requestId": request});
                         // RV4 N1: an approved setup command stays one (G3b-F1).
                         if let Some(kind) = r["kind"].as_str() {
                             entry["kind"] = json!(kind);
@@ -495,8 +500,9 @@ impl Missions {
             "check_decline" => {
                 let request = field("requestId")?;
                 self.store.update_project(workspace_id, move |p| {
+                    let before = p.settings.check_requests.len();
                     p.settings.check_requests.retain(|r| r["id"] != request.as_str());
-                    Ok(())
+                    check::declined(p, &request, before)
                 })?
             }
             "remove_check" => {
@@ -509,6 +515,7 @@ impl Missions {
             _ => return Err(MissionsError::invalid("projects_command_invalid", "Unknown check action.")),
         };
         self.ports.changed(&project);
+        self.ports.owner_cards_changed(workspace_id);
         Ok(project)
     }
 
@@ -591,31 +598,16 @@ impl Missions {
         // A held or waiting checkout has fingerprints but no candidate commit.
         let candidate = target.candidate.as_ref().unwrap_or(&Value::Null);
         let entry = ctx.entry.as_ref().unwrap_or(&Value::Null);
-        let protected: Vec<String> = entry["protectedPaths"].as_array().into_iter().flatten().filter_map(|p| p.as_str().map(str::to_owned)).collect();
-        let touched = if target.candidate.is_some() {
-            crate::merge::protected_touched(candidate, &protected)
-        } else {
-            target.files.iter().filter_map(|f| f["path"].as_str()).filter(|f| protected.iter().any(|p| if p.ends_with('/') { f.starts_with(p.as_str()) } else { f == p })).map(str::to_owned).collect()
+        let mut evidence = match self.initial_evidence(project, ctx, target, started, candidate, entry) {
+            Ok(evidence) => evidence,
+            Err(unavailable) => return Ok(unavailable),
         };
-        let mut evidence = json!({
-            "workspaceId": project.workspace_id, "agentId": ctx.agent.agent_id,
-            "turnNo": ctx.turn_no, "runId": ctx.run_id, "requirementRev": ctx.rev, "kind": ctx.check.kind, "covers": ctx.covers,
-            "checkId": entry["id"], "command": entry["command"],
-            "cwd": target.cwd, "protectedPaths": protected, "changedTests": touched,
-            "candidateCommit": candidate["commit"], "candidateTree": candidate["tree"], "targetSha": candidate["target"],
-            "files": target.files, "folder": target.folder,
-            "startedAtMs": started, "runner": "app", "ownCheckout": ctx.agent.worktree_path.is_some(),
-        });
-        if ctx.run_id.is_some() && !target.files.is_empty() {
-            evidence["claimContext"] = json!({"zone": self.agent_zone(project, &ctx.agent),
-                "held": target.pending_held, "excluded": candidate["heldExcluded"]});
-        }
         if let Some(work) = &ctx.observed_work {
             let same = ctx.run_id.as_deref().zip(target.folder.as_deref()).is_some_and(|(run, folder)|
                 same_observation(work, run, folder, &target.files));
             if !same {
                 evidence["endedAtMs"] = json!(self.ports.now_ms());
-                return Ok(Ran { outcome: "unable", reason: Some("file_changed"), evidence });
+                return Ok(Ran { outcome: "unable", reason: Some("file_changed"), submodule: None, evidence });
             }
         }
         // Only a path in a Git diff can prove a deletion. Failed reads of
@@ -630,6 +622,8 @@ impl Missions {
                         matches!(resource(folder, path), Resource::Missing))
                     {
                         file["change"] = json!("deleted");
+                    } else if let Some(hash) = file["path"].as_str().and_then(|path| crate::merge::committed_file(candidate, path)) {
+                        file["sha256"] = json!(hash);
                     }
                 }
             }
@@ -677,11 +671,12 @@ impl Missions {
                     (outcome, reason) = ("unable", Some("not_started"));
                 } else if changed {
                     (outcome, reason) = ("unable", Some("candidate_changed_during_check"));
-                } else if crate::check_runner::command_not_found(ran.exit_code, &ran.output_tail) {
+                } else if crate::check_runner::command_not_found(ran.exit_code, &ran.output_tail)
+                    || ran.exit_code != Some(0) && ran.tests.is_none() && crate::check_runner::script_not_found(&ran.output_tail) {
                     // R4 (1.1.69.8): the check's own command does not exist
                     // in its shell: the check could not run, the agent's
                     // round is not failed for it.
-                    (outcome, reason) = ("unable", Some("command_not_found"));
+                    (outcome, reason) = ("unable", Some(COMMAND_NOT_FOUND));
                 } else if ran.exit_code != Some(0) {
                     outcome = "failed";
                 } else if ran.error.is_some() {
@@ -706,6 +701,15 @@ impl Missions {
                     e.extend(extra);
                 }
             }
+            "review" => {
+                let (accepted, extra) = self.review_evidence(project, &ctx.agent, &ctx.check, target)?;
+                if !accepted {
+                    (outcome, reason) = ("failed", Some("review_rejected"));
+                }
+                if let Some(e) = evidence.as_object_mut() {
+                    e.extend(extra);
+                }
+            }
             _ => {}
         }
         if outcome == "passed" {
@@ -723,7 +727,7 @@ impl Missions {
         if evidence["endedAtMs"].is_null() {
             evidence["endedAtMs"] = json!(self.ports.now_ms());
         }
-        Ok(Ran { outcome, reason, evidence })
+        Ok(Ran { outcome, reason, submodule: None, evidence })
     }
 
     /// D2 (K6.6): the verifier's result compared with the candidate's, as
@@ -737,6 +741,7 @@ impl Missions {
         let project = self.project_of(workspace_id)?;
         let previous_merge = project.settings.agent_merges.get(&ctx.agent.agent_id).cloned();
         let outcome = self.check_target(&project, &ctx, previous_merge).and_then(|target| {
+            self.refuse_unchanged_failure(&project, &ctx, &target)?;
             self.run_evidence(&project, &ctx, &target).map(|ran| (target, ran))
         });
         let (target, ran) = match outcome {
@@ -760,7 +765,7 @@ impl Missions {
             if let Some(mut merge) = self.deliver_after_check(workspace_id, &agent.agent_id, Some(&mut check))? {
                 if merge["team"].is_array() {
                     if let Some(m) = merge.as_object_mut() {
-                        for field in ["teamCopyKey", "teamBase", "teamCandidate", "base", "seen", "choices", "teamInputs", "team", "teamWorktree"] {
+                        for field in ["conflictTip", "conflictParts", "resolvedParts", "teamCopyKey", "teamBase", "teamCandidate", "base", "seen", "choices", "teamInputs", "team", "teamWorktree"] {
                             m.remove(field);
                         }
                     }
@@ -775,8 +780,11 @@ impl Missions {
     /// K6.3 step 5: the result counts only if the turn and the candidate are
     /// still those it ran on; else it is stale. A message that came meanwhile
     /// voids nothing (n10-NATIV B1-A1-revert).
-    fn apply_check(&self, workspace_id: &str, ctx: Ctx, target: &Target, mut ran: Ran) -> MissionsResult<(Agent, Value)> {
-        let _guard = self.serial();
+    fn apply_check(&self, workspace_id: &str, mut ctx: Ctx, target: &Target, mut ran: Ran) -> MissionsResult<(Agent, Value)> {
+        if let (Some(reason), Some(path)) = (ran.reason, ran.submodule.as_deref()) {
+            ctx.note = crate::text::bound(&format!("{reason}: {path}\n{}", ctx.note), NOTE_MAX);
+        }
+        let _guard = self.serial(workspace_id);
         let now = self.ports.now_ms();
         let agent = self.store.agent(&ctx.agent.agent_id)?.unwrap_or_else(|| ctx.agent.clone());
         let turns = self.store.agent_turns(workspace_id, &agent.agent_id)?;
@@ -815,6 +823,13 @@ impl Missions {
             let mut summary = json!({"outcome": ran.outcome, "note": ctx.note, "tests": tests, "round": ctx.round,
                 "atMs": now, "kind": ctx.check.kind, "covers": ctx.covers, "reason": ran.reason,
                 "staleReason": stale_reason, "work": work.filter(|_| ran.outcome == "passed")});
+            // F10: the owner's repeat that fails again leaves the decision with them.
+            if ran.outcome != "passed" || stale_reason.is_some() {
+                if let Some(previous) = p.settings.agent_checks.get(&id).filter(|c| c["correctionsEnded"].is_string()) {
+                    summary["correctionsEnded"] = previous["correctionsEnded"].clone();
+                    summary["work"] = previous["work"].clone();
+                }
+            }
             // Only tests has an explicit null in the check contract.
             if let Some(fields) = summary.as_object_mut() {
                 fields.retain(|k, v| k == "tests" || !v.is_null());
@@ -823,8 +838,9 @@ impl Missions {
                 "INSERT INTO missions_checks (workspace_id, agent_id, turn_no, run_id, requirement_rev, outcome, note, tests, round, at_ms, created_at_ms, \
                  kind, evidence_json, stale_at_ms, stale_reason) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
                 rusqlite::params![ws, id, turn, ctx.run_id, rev, ran.outcome, ctx.note, tests.map(|t| t as i64),
-                    ctx.round as i64, now, created, ctx.check.kind, ran.evidence.to_string(), stale_reason.map(|_| now), stale_reason],
+                    ctx.round as i64, now, created, crate::cross::stored_kind(&ctx.check.kind), ran.evidence.to_string(), stale_reason.map(|_| now), stale_reason],
             )?;
+            check::new_verdict(conn, &id, ran.outcome)?;
             p.settings.agent_checks.insert(id, summary);
             Ok(())
         })?;
@@ -884,6 +900,24 @@ impl Missions {
             let reruns = summary["reruns"].as_u64().unwrap_or(0);
             let kind = last.kind.clone().unwrap_or_default();
             let reason = if state["remade"] == true { "target_moved" } else { "candidate_changed" };
+            let evidence = last.evidence.clone().unwrap_or(Value::Null);
+            let entry = project.settings.checks.iter().find(|c| c["id"] == evidence["checkId"]).cloned();
+            // N01: said before the pass goes stale, so the clock never takes
+            // the wait for this check as a candidate nobody wants.
+            let again = runs_command(&kind) && reruns < RERUNS_MAX && entry.is_some();
+            if again {
+                let id = agent_id.to_owned();
+                self.store.update_project(workspace_id, move |p| {
+                    if let Some(s) = p.settings.agent_checks.get_mut(&id) {
+                        s["reruns"] = json!(reruns + 1);
+                        // Round 4 (17 Nov 2026): while the app checks the new candidate
+                        // again, the screen says so instead of a "Merge?" card that
+                        // flashes and merges by itself a few seconds later.
+                        s["rerunning"] = json!(true);
+                    }
+                    Ok(())
+                })?;
+            }
             self.mark_stale(workspace_id, agent_id, reason)?;
             if let Some(check) = reply.as_deref_mut() {
                 check["outcome"] = json!("stale");
@@ -894,7 +928,9 @@ impl Missions {
                     &format!("\"{}\": the branch it merges into moved on after its check, and its work was made again on top of it. The app checked it again {reruns} time(s) and it moved on again, or its check cannot be run again by the app. Decide: check it again yourself, or tell the owner.", agent.title))?;
                 return Ok(Some(state));
             }
-            let evidence = last.evidence.clone().unwrap_or(Value::Null);
+            if !again {
+                return Ok(Some(state));
+            }
             let check = json!({"kind": kind, "checkId": evidence["checkId"]});
             let current = self.store.agent_turns(workspace_id, agent_id)?.pop();
             let ctx = Ctx {
@@ -906,44 +942,30 @@ impl Missions {
                 note: last.note.clone().unwrap_or_default(),
                 tests: last.tests.map(|t| t as u64),
                 check: parse_check(&check)?,
-                entry: project.settings.checks.iter().find(|c| c["id"] == evidence["checkId"]).cloned(),
+                entry,
                 round: last.round.unwrap_or(1) as u64,
                 seen_turn: last.turn_no,
                 failed_agent_test: current.as_ref().is_some_and(crate::mission_result::failed_agent_test),
                 observed_work: current.as_ref().and_then(|t| t.facts.get("observedWork")).cloned(),
                 report: current.and_then(|t| t.report),
             };
-            if ctx.entry.is_none() {
-                return Ok(Some(state));
-            }
             let target = Target { cwd: agent.worktree_path.clone(), candidate: Some(state["candidate"].clone()),
                 files: fingerprints(agent.worktree_path.as_deref().unwrap_or_default(), &candidate_files(&state["candidate"])),
                 // checked_turn bound this receipt to the same run before the owner chose the deliverable subset.
                 pending_held: serde_json::from_value(evidence["claimContext"]["held"].clone()).unwrap_or_default(),
                 folder: agent.worktree_path.clone() };
-            let id = agent_id.to_owned();
-            self.store.update_project(workspace_id, move |p| {
-                if let Some(s) = p.settings.agent_checks.get_mut(&id) {
-                    s["reruns"] = json!(reruns + 1);
-                    // Round 4 (17 Nov 2026): while the app checks the new candidate
-                    // again, the screen says so instead of a "Merge?" card that
-                    // flashes and merges by itself a few seconds later.
-                    s["rerunning"] = json!(true);
-                }
-                Ok(())
-            })?;
             self.ports.changed(&self.project_of(workspace_id)?);
             let ran = self.run_evidence(&project, &ctx, &target);
-            let id = agent_id.to_owned();
-            self.store.update_project(workspace_id, move |p| {
-                if let Some(s) = p.settings.agent_checks.get_mut(&id).and_then(Value::as_object_mut) {
-                    s.remove("rerunning");
-                }
-                Ok(())
-            })?;
             let ran = match ran {
                 Ok(ran) => ran,
                 Err(error) => {
+                    let id = agent_id.to_owned();
+                    self.store.update_project(workspace_id, move |p| {
+                        if let Some(s) = p.settings.agent_checks.get_mut(&id).and_then(Value::as_object_mut) {
+                            s.remove("rerunning");
+                        }
+                        Ok(())
+                    })?;
                     self.check_line(&project, &agent, "checkDecide", json!({"reason": error.code}), &format!("\"{}\": its check run again on the new candidate was refused: {}", agent.title, error.message))?;
                     return Ok(Some(state));
                 }
@@ -967,24 +989,6 @@ impl Missions {
                 Ok(())
             })?;
         }
-    }
-
-    /// Once per start of the app: no check is rerunning yet, whatever an
-    /// earlier run of the app left stored (`rerunning`).
-    pub(crate) fn clear_stale_rechecks(&self, workspace_id: &str) -> MissionsResult<()> {
-        let project = self.project_of(workspace_id)?;
-        if !project.settings.agent_checks.values().any(|s| s.get("rerunning").is_some()) {
-            return Ok(());
-        }
-        self.store.update_project(workspace_id, |p| {
-            for summary in p.settings.agent_checks.values_mut() {
-                if let Some(summary) = summary.as_object_mut() {
-                    summary.remove("rerunning");
-                }
-            }
-            Ok(())
-        })?;
-        Ok(())
     }
 
     /// K6.9: the agent's newest pass no longer counts, with its reason.
@@ -1011,17 +1015,8 @@ impl Missions {
             return Ok(());
         }
         for agent in self.store.agents(&project.workspace_id)? {
-            if agent.state != AgentState::Idle {
-                continue;
-            }
-            let turns = self.store.agent_turns(&project.workspace_id, &agent.agent_id)?;
-            let Some(last) = turns.last().filter(|t| t.end == Some(crate::turns::TurnEnd::Finished)) else { continue };
+            let Some(last) = self.unverified_turn(project, &agent)? else { continue };
             if now - last.ended_at_ms.unwrap_or(now) < UNVERIFIED_REMINDER_MS {
-                continue;
-            }
-            let checks = self.store.agent_checks(&project.workspace_id, &agent.agent_id)?;
-            let verification = crate::dimensions::verification_of(&checks, agent.requirement_rev);
-            if !matches!(verification.as_str(), "unverified" | "stale") || checks.last().is_some_and(|c| c.turn_no == Some(last.turn_no) && c.outcome != "passed") {
                 continue;
             }
             let post_id = format!("agentUnverified:{}:{}", agent.agent_id, last.turn_no);
@@ -1031,24 +1026,6 @@ impl Missions {
             self.check_line_id(project, &agent, "agentUnverified", &post_id, json!({"turn": last.turn_no}),
                 &format!("\"{}\" ended {} minutes ago and waits for its check (missions_verify_agent).", agent.title, (now - last.ended_at_ms.unwrap_or(now)) / 60_000))?;
         }
-        Ok(())
-    }
-
-    /// A row in the coordinator chat and a note in its inbox (as `merge_line`).
-    pub(crate) fn check_line(&self, project: &Project, agent: &Agent, key: &str, data: Value, note: &str) -> MissionsResult<()> {
-        let post_id = format!("{key}:{}:{}", agent.agent_id, self.ports.now_ms());
-        self.check_line_id(project, agent, key, &post_id, data, note)
-    }
-
-    fn check_line_id(&self, project: &Project, agent: &Agent, key: &str, post_id: &str, data: Value, note: &str) -> MissionsResult<()> {
-        if project.lifecycle != crate::model::Lifecycle::Active {
-            return Ok(());
-        }
-        let message_id = format!("agent-coordination:missions:{}", crate::engine::hex(&format!("{}\0{post_id}", project.workspace_id), 32));
-        let row = format!("[codevalanche:missions.{key}] {data}");
-        self.ports.post(project, &message_id, &crate::text::row_body(agent, "", &row))?;
-        self.store.record_post_with_wake(post_id, &project.workspace_id, &agent.agent_id, None, key, &message_id, None)?;
-        self.store.push_inbox(&project.workspace_id, crate::model::COORDINATOR, &format!("{CHECK_KIND_PREFIX}{}", agent.agent_id), note)?;
         Ok(())
     }
 }

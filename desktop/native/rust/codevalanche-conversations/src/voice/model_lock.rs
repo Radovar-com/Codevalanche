@@ -29,7 +29,7 @@ impl ModelLock {
             })?;
         std::fs::create_dir(&candidate)?;
         codevalanche_projects::fs::write_atomic(&candidate.join("owner.json"),format!("{}\n",json!({"format":"codevalanche-process-generation-lock/v1","pid":std::process::id(),"processStartFingerprint":fingerprint,"nonce":nonce,"createdAt":chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis,true)})).as_bytes())?;
-        let publish = || codevalanche_fs_journal::atomic::move_entry(&candidate, &lock);
+        let publish = || codevalanche_fs_atomic::atomic::move_entry(&candidate, &lock);
         if publish().is_err() {
             if !lock.exists() {
                 let _ = std::fs::remove_dir_all(&candidate);
@@ -103,7 +103,7 @@ impl ModelLock {
                 if valid { "stale" } else { "corrupt" },
                 suffix
             ));
-            if codevalanche_fs_journal::atomic::move_entry(&lock, &quarantine).is_err() || publish().is_err() {
+            if codevalanche_fs_atomic::atomic::move_entry(&lock, &quarantine).is_err() || publish().is_err() {
                 let _ = std::fs::remove_dir_all(&candidate);
                 return Err(refusal("install-busy","Another Codevalanche window is already installing or removing this speech engine. Wait for it to finish."));
             }

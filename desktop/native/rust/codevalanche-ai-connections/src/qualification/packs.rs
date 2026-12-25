@@ -6,9 +6,9 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 pub use codevalanche_engine_control::windows_packs;
 const CODEX: &str = if windows_packs::ARM64 {
-    include_str!("../../../../../runtime-packs/codex-cli-0.156.1-win32-arm64.codevalanche-runtime-pack.json")
+    include_str!("../../../../../runtime-packs/codex-cli-0.179.0-win32-arm64.codevalanche-runtime-pack.json")
 } else {
-    include_str!("../../../../../runtime-packs/codex-cli-0.156.1-win32-x64.codevalanche-runtime-pack.json")
+    include_str!("../../../../../runtime-packs/codex-cli-0.179.0-win32-x64.codevalanche-runtime-pack.json")
 };
 const LLAMA: &str = if windows_packs::ARM64 {
     include_str!("../../../../../runtime-packs/llama-cpp-b12977-arm64.codevalanche-runtime-pack.json")
@@ -23,6 +23,12 @@ pub fn descriptor(id: &str) -> Result<Value, String> {
         _ => return Err("runtime_pack_not_approved".into()),
     })
     .map_err(|_| "descriptor_invalid".into())
+}
+/// Whether a Codex descriptor is an older release than the one this app ships.
+pub fn behind_bundled_codex(descriptor: &Value) -> bool {
+    descriptor["engineVersion"].as_str().is_some_and(|version| {
+        super::manifest::version_core(version) < super::manifest::version_core(windows_packs::CODEX_VERSION)
+    })
 }
 pub fn verify_pack_signature(raw: &str, sig: &str) -> bool {
     let der = KEY
@@ -111,8 +117,11 @@ pub fn lease_payload(v: &Value, root: &Path) -> Result<Vec<std::fs::File>, Strin
             Ok(Some(_)) => {}
             _ => return Err("payload_invalid".into()),
         };
-        let mut handle = codevalanche_engine_control::artifact_lease::open_immutable_read(&path)
-            .map_err(|_| "payload_invalid")?;
+        #[cfg(not(test))]
+        let opened = codevalanche_engine_control::artifact_lease::open_immutable_read(&path);
+        #[cfg(test)]
+        let opened = super::update_stand::open_for_lease(&path);
+        let mut handle = opened.map_err(|_| "payload_invalid")?;
         let size = row["sizeBytes"].as_u64().ok_or("payload_invalid")?;
         if handle.metadata().map_err(|_| "payload_invalid")?.len() != size {
             return Err("payload_invalid".into());
@@ -120,7 +129,7 @@ pub fn lease_payload(v: &Value, root: &Path) -> Result<Vec<std::fs::File>, Strin
         let expected = row["sha256"].as_str().unwrap_or_default();
         // The file is held open against replacement now; an identical file
         // this app already hashed to the same sum is not read again.
-        let identity = crate::accounts::claude::fingerprint(&path);
+        let identity = crate::executable::fingerprint(&path);
         if identity.as_deref().is_some_and(|identity| verified::holds(&path, identity, expected)) {
             leases.push(handle);
             continue;
@@ -212,7 +221,7 @@ pub(crate) fn validate_pointer(ctx: &Context, id:&str, pointer: &Value) -> Resul
     }
     let mut expected = descriptor(id)?;
     let mut thumbprint =
-        "50ed3a9aed7f369600207e5a5f1ad6c18adfe255c909508980701b6fa43880ed".to_owned();
+        "4345fbc3f2e203b3a7f7ec543e3fbe865524991f959ea34aeb3c07bddf2f3ada".to_owned();
     #[cfg(feature = "local-ai")]
     if pointer["descriptor"] != expected && id == windows_packs::LLAMA {
         expected = crate::local_ai::runtime_packs::channel::anchored(&root)?;
@@ -237,7 +246,7 @@ pub(crate) fn validate_pointer(ctx: &Context, id:&str, pointer: &Value) -> Resul
         .iter()
         .map(|row| {
             let path = root.join(row["file"].as_str().ok_or("payload_invalid")?);
-            crate::accounts::claude::fingerprint(&path).ok_or("payload_invalid")
+            crate::executable::fingerprint(&path).ok_or("payload_invalid")
         })
         .collect::<Result<Vec<_>, _>>()?;
     let key = serde_json::to_string(&serde_json::json!([
@@ -274,6 +283,10 @@ pub(crate) fn validate_pointer(ctx: &Context, id:&str, pointer: &Value) -> Resul
 }
 pub fn verify_npm_signature(version: &str, sha512: &str, signature: &str) -> bool {
     let key="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W++7aUPzvMTrezH6Ycx3c+HOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g==";
+    #[cfg(test)]
+    let stand = super::update_stand::held();
+    #[cfg(test)]
+    let key = stand.as_ref().map_or(key, |stand| stand.npm_key.as_str());
     let Ok(key) = base64::engine::general_purpose::STANDARD.decode(key) else {
         return false;
     };
@@ -290,6 +303,12 @@ pub fn verify_npm_signature(version: &str, sha512: &str, signature: &str) -> boo
         .is_ok()
 }
 pub fn verify_codex_publisher(ctx: &Context, path: &Path, thumbprint: &str) -> Result<(), String> {
+    #[cfg(test)]
+    if let Some(stand) = super::update_stand::held() {
+        let program = std::fs::read(path).map_err(|_| "publisher_invalid")?;
+        let known = stand.signed_programs.contains(&format!("{:x}", Sha256::digest(program)));
+        return known.then_some(()).ok_or_else(|| "publisher_invalid".into());
+    }
     if !cfg!(windows) {
         return Err("publisher_invalid".into());
     }
@@ -357,9 +376,26 @@ mod verified_payload_tests {
         let root = temp.path().join("pack");
         let descriptor = pack(&root, b"first build of the tool");
         let path = root.join("bin/tool.exe");
-        assert!(crate::accounts::claude::fingerprint(&path).is_some(), "a plain file has an identity");
+        #[cfg(target_os = "linux")]
+        let lease_fixture = {
+            use super::super::update_stand;
+            use codevalanche_engine_control::artifact_lease::open_immutable_read;
+
+            // Verify the native refusal before exercising the cache with a plain handle.
+            assert!(update_stand::held().is_none());
+            assert!(matches!(
+                open_immutable_read(&path),
+                Err(err) if err.kind() == std::io::ErrorKind::Unsupported
+            ));
+            assert!(matches!(
+                lease_payload(&descriptor, &root),
+                Err(code) if code == "payload_invalid"
+            ));
+            update_stand::scoped_empty_stand()
+        };
+        assert!(crate::executable::fingerprint(&path).is_some(), "a plain file has an identity");
         lease_payload(&descriptor, &root).expect("verified once");
-        let identity = crate::accounts::claude::fingerprint(&path).unwrap();
+        let identity = crate::executable::fingerprint(&path).unwrap();
         let sum = descriptor["payload"][0]["sha256"].as_str().unwrap();
         assert!(verified::holds(&path, &identity, sum), "the verdict is kept for this exact file");
         assert!(!verified::holds(&path, &identity, "0000"), "another expected sum is not this verdict");
@@ -370,6 +406,15 @@ mod verified_payload_tests {
         std::fs::write(&path, b"other build of the tool!").unwrap();
         let changed = json!({"payload":[{"file":"bin/tool.exe","sizeBytes":24,"sha256":sum}]});
         assert_eq!(lease_payload(&changed, &root).unwrap_err(), "payload_invalid");
+        #[cfg(target_os = "linux")]
+        {
+            drop(lease_fixture);
+            assert!(super::super::update_stand::held().is_none());
+            assert!(matches!(
+                super::super::update_stand::open_for_lease(&path),
+                Err(err) if err.kind() == std::io::ErrorKind::Unsupported
+            ));
+        }
     }
 
     /// A measurement, not a check (without the variable it returns at once): run by hand with

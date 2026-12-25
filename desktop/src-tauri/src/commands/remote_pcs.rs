@@ -92,6 +92,8 @@ pub const WRITE_ERRORS: &[&str] = &[
 /// The longest message a Send carries, and the bounds of a streamed answer.
 pub const MESSAGE_MAX_CHARS: usize = 100_000;
 pub const ANSWER_MAX_CHARS: usize = 2_000_000;
+/// The size of one page of run events: the command to allow is never cut.
+pub const APPROVAL_COMMAND_MAX: usize = 262_144;
 const QUESTIONS_MAX: usize = 20;
 const OPTIONS_MAX: usize = 50;
 const DECISIONS: &[&str] = &["allowOnce", "allowAlways", "deny"];
@@ -313,7 +315,7 @@ fn is_approval(value: &Value) -> bool {
         && is_word_id(approval.get("approvalId"))
         && approval.get("allowAlways").is_some_and(Value::is_boolean)
         && approval.get("title").is_none_or(|title| is_text(Some(title), 500))
-        && approval.get("command").is_none_or(|command| is_text(Some(command), 4_000))
+        && approval.get("command").is_none_or(|command| is_text(Some(command), APPROVAL_COMMAND_MAX))
 }
 
 fn is_question(value: &Value) -> bool {
@@ -325,10 +327,11 @@ fn is_question(value: &Value) -> bool {
                 && questions.len() <= QUESTIONS_MAX
                 && questions.iter().all(|item| {
                     item.as_object().is_some_and(|item| {
-                        has_exact_keys(item, &["id", "prompt", "multiSelect", "allowOther", "options"], &["header"])
+                        has_exact_keys(item, &["id", "prompt", "multiSelect", "allowOther", "options"], &["header", "promptCode"])
                             && is_text(item.get("id"), 160)
                             && is_text(item.get("prompt"), 4_000)
                             && item.get("header").is_none_or(|header| is_text(Some(header), 200))
+                            && item.get("promptCode").is_none_or(|code| code == "unworded")
                             && item.get("multiSelect").is_some_and(Value::is_boolean)
                             && item.get("allowOther").is_some_and(Value::is_boolean)
                             && item.get("options").and_then(Value::as_array).is_some_and(|options| {
@@ -465,7 +468,10 @@ fn validate_object(path: &str, object: &Map<String, Value>) -> bool {
                 && is_time(object.get("readAt"))
                 || !ok && is_failure(object, PC_ERRORS)
         }
-        "remotePcs.send" | "remotePcs.stop" | "remotePcs.answerApproval" | "remotePcs.answerQuestion" | "remotePcs.resend" => is_write_result(object),
+        "remotePcs.send" | "remotePcs.resend" => is_write_result(object),
+        "remotePcs.stop" | "remotePcs.answerApproval" | "remotePcs.answerQuestion" => {
+            object.get("ok").is_some_and(Value::is_boolean) && is_write_result(object)
+        }
         "remotePcs.discard" => ok && has_exact_keys(object, &["ok"], &[]) || !ok && is_failure(object, PC_ERRORS),
         "remotePcs.startRun" => is_start_result(object),
         "remotePcs.pendingCommands" => {

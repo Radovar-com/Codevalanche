@@ -1,9 +1,4 @@
-import {
-  createEngineLoadPlanApiCredential,
-  type EngineLoadPlan,
-  type EngineLoadPlanApiCredential,
-  type EngineLoadPlanEngine,
-} from "../../ai/engineLoadPlan.ts"
+import type { EngineLoadPlanEngine } from "../../ai/engineLoadPlan.ts"
 
 /**
  * Rust is the only backing-engine host. The former engine-host selector env
@@ -31,13 +26,4 @@ export const CODEVALANCHE_MANAGED_LOCAL_ENGINE_HOST_SELECTION: CodevalancheManag
   engine: "llama-server",
   authority: "rust-engine-host",
   startsRustEngineHost: true,
-}
-
-/** Mint the ephemeral credential carried in the Rust host's load-plan document. */
-export function mintCodevalancheManagedLlamaServerLaunchCredential(
-  plan: EngineLoadPlan,
-): { readonly plan: EngineLoadPlan; readonly credential: EngineLoadPlanApiCredential } {
-  if (plan.apiCredential) return { plan, credential: plan.apiCredential }
-  const credential = createEngineLoadPlanApiCredential()
-  return { plan: { ...plan, apiCredential: credential }, credential }
 }

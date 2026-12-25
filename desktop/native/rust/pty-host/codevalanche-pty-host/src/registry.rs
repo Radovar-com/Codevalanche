@@ -32,8 +32,9 @@ pub trait ManagedSession: Send + Sync {
     fn write_bytes(&self, bytes: &[u8]) -> bool;
     fn resize(&self, cols: u16, rows: u16) -> bool;
     fn interrupt(&self) -> bool;
-    /// Kills the foreground command tree, keeping the shell. `Some(count)` —
-    /// zero included — is an answer; `None` is "could not tell".
+    /// Kills the foreground command tree, keeping the shell, if it is the
+    /// command the last `interrupt` reached. Any other command is interrupted
+    /// instead, and the answer is zero. `None` is "could not be done".
     fn terminate_foreground(&self) -> Option<u32>;
     fn close(&self);
     /// A close acknowledgement requires completed cleanup. Backends with

@@ -326,3 +326,152 @@ fn a_canonical_workspace_matches_the_actual_git_repository_anchor() {
         "Git root={repository:?}, canonical workspace={workspace:?}"
     );
 }
+
+/// `*.dat` has a filter in the attributes. The project names its programs, or
+/// nobody does, as the app sees it when only the person's settings do. Returns
+/// what the file holds after a turn that empties it, and what the report says.
+/// The files are committed before the filter is named: the setup starts none.
+fn emptied(named: Option<&str>, file: &str, committed: bool, turn: impl Fn(&Path)) -> (String, String) {
+    let (_dir, root) = repo();
+    sh_git(&root, &["config", "core.autocrlf", "false"]);
+    write(&root, ".gitattributes", &format!("*.dat filter={}\n", named.unwrap_or("shape")));
+    for file in [".gitattributes", "a.dat", "a.txt"] {
+        if file != ".gitattributes" {
+            write(&root, file, "as stored\n");
+        }
+        // Older than the index, so Git needs no second look at the content.
+        let old = std::time::SystemTime::now() - Duration::from_secs(86_400);
+        std::fs::File::options().write(true).open(root.join(file)).unwrap().set_modified(old).unwrap();
+    }
+    if committed {
+        sh_git(&root, &["add", "."]);
+        sh_git(&root, &["commit", "-qm", "base"]);
+    }
+    let started = root.join(".git/started");
+    if let Some(name) = named {
+        for key in ["clean", "smudge"] {
+            sh_git(&root, &["config", &format!("filter.{name}.{key}"), "echo x >> \"$(git rev-parse --git-dir)/started\"; cat"]);
+        }
+        sh_git(&root, &["config", &format!("filter.{name}.required"), "true"]);
+    }
+    let baseline = begin(&root).unwrap();
+    turn(&root);
+    write(&root, file, "");
+    let _ = std::fs::remove_file(&started);
+    let report = finish(&baseline);
+    assert!(!started.exists(), "a filter was started for {file}");
+    let entry = |list: &str| report[list].as_array().unwrap().iter().find(|entry| entry["path"] == file).cloned();
+    let said = match (entry("restoredEmptiedPaths"), entry("unrestoredEmptiedPaths")) {
+        (Some(_), None) => "put back".to_owned(),
+        (None, Some(entry)) => entry["reason"].as_str().unwrap().to_owned(),
+        other => panic!("{other:?}"),
+    };
+    (std::fs::read_to_string(root.join(file)).unwrap(), said)
+}
+
+fn left_empty() -> (String, String) {
+    (String::new(), "left_to_git".to_owned())
+}
+
+#[test]
+fn an_emptied_file_without_a_filter_is_put_back_in_a_project_that_names_one() {
+    for named in [None, Some("shape"), Some("lfs")] {
+        assert_eq!(emptied(named, "a.txt", true, |_| {}), ("as stored\n".to_owned(), "put back".to_owned()), "{named:?}");
+    }
+}
+
+#[test]
+fn an_emptied_file_never_gets_the_stored_form_when_only_the_person_names_its_filter() {
+    assert_eq!(emptied(None, "a.dat", true, |_| {}), left_empty());
+}
+
+#[test]
+fn an_emptied_file_with_a_filter_of_the_project_is_left_to_git() {
+    for named in ["shape", "lfs"] {
+        assert_eq!(emptied(Some(named), "a.dat", true, |_| {}), left_empty(), "{named}");
+    }
+}
+
+#[test]
+fn a_filter_the_turn_plants_or_takes_away_leaves_the_emptied_file() {
+    let plant = |root: &Path| write(root, ".gitattributes", "*.txt filter=shape\n");
+    let take = |root: &Path| write(root, ".gitattributes", "");
+    let stage = |root: &Path| {
+        take(root);
+        sh_git(root, &["add", ".gitattributes"]);
+    };
+    let commit = |root: &Path| {
+        stage(root);
+        sh_git(root, &["commit", "-qm", "turn"]);
+    };
+    let own = |root: &Path| write(root, ".git/info/attributes", "*.dat !filter\n");
+    for named in [None, Some("shape")] {
+        assert_eq!(emptied(named, "a.txt", true, plant), left_empty(), "planted");
+        assert_eq!(emptied(named, "a.dat", true, take), left_empty(), "taken from the folder");
+        assert_eq!(emptied(named, "a.dat", true, stage), left_empty(), "staged");
+        assert_eq!(emptied(named, "a.dat", true, commit), left_empty(), "committed");
+        assert_eq!(emptied(named, "a.dat", true, own), left_empty(), "the repository's own file");
+    }
+}
+
+/// Git holds an older content here: the report must not hide what was lost.
+#[test]
+fn unsaved_changes_of_a_file_with_a_filter_are_reported_as_lost() {
+    for named in [false, true] {
+        let (_dir, root) = repo();
+        write(&root, ".gitattributes", "*.dat filter=shape\n");
+        write(&root, "a.dat", "as stored\n");
+        sh_git(&root, &["add", "."]);
+        sh_git(&root, &["commit", "-qm", "base"]);
+        if named {
+            sh_git(&root, &["config", "filter.shape.smudge", "cat"]);
+        }
+        write(&root, "a.dat", "changed before the run, never committed\n");
+        let baseline = begin(&root).unwrap();
+        write(&root, "a.dat", "");
+        let report = finish(&baseline);
+        assert_eq!(report["unrestoredEmptiedPaths"], json!([{"path": "a.dat", "reason": "unsaved_changes_before_run"}]), "{named}");
+    }
+}
+
+#[test]
+fn before_the_first_commit_an_emptied_file_is_put_back_when_no_filter_is_named() {
+    let stage = |root: &Path| sh_git(root, &["add", "a.txt"]);
+    assert_eq!(emptied(None, "a.txt", false, stage), ("as stored\n".to_owned(), "put back".to_owned()));
+}
+
+#[test]
+fn before_the_first_commit_an_emptied_file_is_left_when_a_filter_is_named() {
+    let stage = |root: &Path| sh_git(root, &["add", "a.txt"]);
+    assert_eq!(emptied(Some("shape"), "a.txt", false, stage), left_empty());
+}
+
+#[test]
+fn an_old_git_that_cannot_ask_about_a_commit_leaves_only_what_a_named_filter_puts_in_doubt() {
+    for (version, old) in [
+        ("git version 2.25.1\n", true),
+        ("git version 2.39.5 (Apple Git-154)\n", true),
+        ("git version 2.40.0\n", false),
+        ("git version 2.56.0.windows.4\n", false),
+        ("git version 3.0.0\n", false),
+        ("something else", false),
+    ] {
+        assert_eq!(too_old(version), old, "{version}");
+    }
+    let (_dir, root) = repo();
+    write(&root, ".gitattributes", "*.dat filter=shape\n");
+    write(&root, "a.txt", "text\n");
+    write(&root, "a.dat", "data\n");
+    sh_git(&root, &["add", "."]);
+    sh_git(&root, &["commit", "-qm", "base"]);
+    let baseline = begin(&root).unwrap();
+    let asks = |path: &str, commit: Option<&str>| uses_filter_since(&baseline.anchor, path, commit);
+    assert_eq!(asks("a.txt", None), Some(false));
+    assert_eq!(asks("a.dat", None), Some(true));
+    // A question that was asked and failed is a doubt with or without a filter.
+    assert_eq!(asks("a.txt", Some("no-such-commit")), None);
+    sh_git(&root, &["config", "filter.shape.smudge", "cat"]);
+    assert_eq!(asks("a.txt", None), None);
+    assert_eq!(asks("a.dat", None), Some(true));
+    assert_eq!(asks("a.txt", baseline.head_before.as_deref()), Some(false));
+}

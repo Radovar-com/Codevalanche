@@ -67,11 +67,11 @@ export const CODEVALANCHE_LOCALE_BUNDLE_ES: CodevalancheLocaleBundle = {
     ...CODEVALANCHE_SETTINGS_MESSAGES_ES,
     ...CODEVALANCHE_STUDIO_MESSAGES_ES,
     "common.reset": "Restablecer",
-    "common.tryAgain": "Intentar de nuevo",
+    "common.tryAgain": "Reintentar",
 
     "settings.languageAndTime.title": "Idioma y hora",
     "settings.languageAndTime.unavailable":
-      "Codevalanche no pudo abrir el almacenamiento seguro de configuraciones, por lo que estas opciones aún no se pueden guardar.",
+      "Codevalanche no pudo abrir el almacenamiento seguro de ajustes, por lo que estas opciones aún no se pueden guardar.",
 
     "settings.language.label": "Idioma de la interfaz",
     "settings.language.option.system": "Idioma del sistema",
@@ -115,10 +115,10 @@ export const CODEVALANCHE_LOCALE_BUNDLE_ES: CodevalancheLocaleBundle = {
     },
     "settings.archive.after.option.custom": "Personalizado",
     "settings.archive.custom.label": "Días de inactividad",
-    "settings.archive.custom.error.empty": "Ingresa un número de días.",
-    "settings.archive.custom.error.notWholeDays": "Ingresa un número entero de días, sin decimales.",
+    "settings.archive.custom.error.empty": "Escribe un número de días.",
+    "settings.archive.custom.error.notWholeDays": "Escribe un número entero de días, sin decimales.",
     "settings.archive.custom.error.outOfRange": "Elige entre {min} y {max} días.",
-    "settings.archive.autoArchive.saveFailed": "No se pudo guardar la configuración de autoarchivado de Codevalanche.",
+    "settings.archive.autoArchive.saveFailed": "Codevalanche no pudo guardar el ajuste de archivado automático.",
 
     "archive.confirm.title": "¿Comenzar a archivar ahora?",
     "archive.confirm.count": {
@@ -140,7 +140,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_ES: CodevalancheLocaleBundle = {
     "archive.confirm.reversible":
       "Puedes desarchivar cualquiera desde Chats archivados. No se elimina nada ni se mueve ningún archivo.",
     "archive.confirm.confirm": "Archivar",
-    "archive.confirm.cancel": "No ahora",
+    "archive.confirm.cancel": "Ahora no",
     "archive.sweep.summary": {
       one: "Se archivó {count} conversación inactiva.",
       other: "Se archivaron {count} conversaciones inactivas.",
@@ -152,12 +152,12 @@ export const CODEVALANCHE_LOCALE_BUNDLE_ES: CodevalancheLocaleBundle = {
     "archive.sweep.undo": "Deshacer",
 
     "archive.reason.autoInactive": {
-      one: "Archivado automáticamente tras {count} día inactivo",
-      other: "Archivado automáticamente tras {count} días inactivos",
+      one: "Archivada automáticamente tras {count} día de inactividad",
+      other: "Archivada automáticamente tras {count} días de inactividad",
     },
     "archive.reason.autoInactiveUnknownDays":
-      "Archivado automáticamente por inactividad. El umbral en ese momento no se registró.",
-    "archive.reason.manual": "Archivado por ti",
+      "Archivada automáticamente por inactividad. No se registró el umbral de ese momento.",
+    "archive.reason.manual": "Archivada por ti",
     "archive.reason.unrecorded": "Archivada antes de que Codevalanche registrara los motivos, por lo que el motivo es desconocido.",
 
     "archive.list.search.label": "Buscar conversaciones archivadas",
@@ -173,10 +173,10 @@ export const CODEVALANCHE_LOCALE_BUNDLE_ES: CodevalancheLocaleBundle = {
       one: "{count} conversación",
       other: "{count} conversaciones",
     },
-    "archive.list.group.collapse": "Colapsar o expandir {group}",
+    "archive.list.group.collapse": "Contraer o expandir {group}",
     "archive.list.row.projectUnavailable": "Proyecto no disponible",
     "archive.list.row.createdAt": "Creada el {time}",
-    "archive.list.row.archivedAt": "Archivado {time}",
+    "archive.list.row.archivedAt": "Archivada {time}",
     "archive.list.row.lastChangedAt": "Última modificación {time}",
     "archive.list.empty": "No hay nada archivado.",
     "archive.list.emptySearch": "Ninguna conversación archivada coincide con tu búsqueda.",
@@ -184,19 +184,19 @@ export const CODEVALANCHE_LOCALE_BUNDLE_ES: CodevalancheLocaleBundle = {
       one: "{count} seleccionada",
       other: "{count} seleccionadas",
     },
-    "archive.list.unarchiveSelected": "Desarchivar seleccionado",
+    "archive.list.unarchiveSelected": "Desarchivar seleccionadas",
     "archive.list.unarchive": "Desarchivar",
     "archive.list.unarchiving": "Restaurando…",
     "archive.list.refused": {
       one: "{count} no se pudo restaurar porque su proyecto falta.",
       other: "{count} no se pudieron restaurar porque sus proyectos faltan.",
     },
-    "archive.list.loadFailed": "Codevalanche no pudo leer el archivo.",
+    "archive.list.loadFailed": "Codevalanche no pudo leer las conversaciones archivadas.",
     "archive.list.partialLoad": {
       one: "No se pudo leer {count} proyecto. Todo lo demás aparece a continuación.",
       other: "No se pudieron leer {count} proyectos. Todo lo demás aparece a continuación.",
     },
-    "archive.list.loading": "Leyendo el archivo…",
+    "archive.list.loading": "Leyendo las conversaciones archivadas…",
 
     "settings.updates.automaticDownload.label": "Actualizar automáticamente",
     "settings.updates.automaticDownload.descriptionOneClick":
@@ -218,6 +218,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_ES: CodevalancheLocaleBundle = {
     "language.name.pt-BR": "Portugués (Brasil)",
     "language.name.ro": "Rumano",
     "language.name.ru": "Ruso",
+    "language.name.ta": "Tamil",
     "language.name.tr": "Turco",
     "language.name.vi": "Vietnamita",
     "language.name.zh-Hans": "Chino (simplificado)",

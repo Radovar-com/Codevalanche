@@ -47,6 +47,7 @@
   },
   "GET /api/codevalanche-desktop/codex/history-separation": {
     "body": {
+      "needsSignIn": "boolean",
       "ok": "boolean",
       "ownSignIn": "boolean",
       "separated": "boolean",
@@ -117,9 +118,13 @@
       },
       "hardware": {
         "agentModels": [
-          "empty"
+          {
+            "label": "string",
+            "modelId": "string",
+            "verdict": "string"
+          }
         ],
-        "availableRamBytes": "null",
+        "availableRamBytes": "number",
         "availableVramBytes": "null",
         "gpuDriverVersion": "null",
         "gpuName": "null",
@@ -131,9 +136,9 @@
         "recommendedModelIds": [
           "empty"
         ],
-        "relaxedBudgetBytes": "null",
+        "relaxedBudgetBytes": "number",
         "tier": "string",
-        "totalRamBytes": "null",
+        "totalRamBytes": "number",
         "totalRamGb": "number",
         "totalVramBytes": "null"
       },
@@ -146,6 +151,7 @@
         ],
         "engineVersion": "null",
         "entrypointPath": "null",
+        "installProgress": "null",
         "installable": "boolean",
         "packId": "string",
         "reason": "string",
@@ -176,7 +182,31 @@
           "source": "string"
         }
       ],
-      "modelIndex": "null",
+      "modelIndex": {
+        "entries": [
+          {
+            "agent": {
+              "contextWindowTokens": "number",
+              "qualityTier": "number",
+              "speedTier": "number"
+            },
+            "architecture": "string",
+            "emitsReasoningChannel": "boolean",
+            "file": "string",
+            "id": "string",
+            "label": "string",
+            "license": "string",
+            "modelId": "string",
+            "quant": "string",
+            "repo": "string",
+            "revision": "string",
+            "role": "string",
+            "sha256": "string",
+            "sizeBytes": "number",
+            "tag": "string"
+          }
+        ]
+      },
       "modelRuntimeSettings": [
         "empty"
       ],

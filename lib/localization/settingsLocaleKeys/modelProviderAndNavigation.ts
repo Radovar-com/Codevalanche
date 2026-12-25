@@ -466,6 +466,38 @@ export const SETTINGS_MODEL_PROVIDER_AND_NAVIGATION_LOCALE_KEYS = [
     description: "Settings UI copy used in app/studio/settings/_components/CodevalancheProfileSettingsPanel.tsx: No model activity yet.",
   },
   {
+    key: "settings.profile.countingSince",
+    description: "Settings UI copy used in app/studio/settings/_components/codevalancheProfileCoverage.ts: Counting since {date}. Earlier answers are not in these figures.",
+    placeholders: ["date"],
+  },
+  {
+    key: "settings.profile.countingResumed",
+    description: "Settings UI copy used in app/studio/settings/_components/codevalancheProfileCoverage.ts: Counting since {since}. Answers between {until} and {since} were not counted.",
+    placeholders: ["since", "until"],
+  },
+  {
+    key: "settings.profile.countingNotStarted",
+    description: "Settings UI copy used in app/studio/settings/_components/codevalancheProfileCoverage.ts: Counting starts with your next answer. Earlier answers were not counted.",
+  },
+  {
+    key: "settings.profile.countingStoppedAfter",
+    description: "Settings UI copy used in app/studio/settings/_components/codevalancheProfileCoverage.ts: Answers after {until} were not counted. Counting starts again with your next answer.",
+    placeholders: ["until"],
+  },
+  {
+    key: "settings.profile.answersWithoutCount",
+    description: "Settings UI copy used in app/studio/settings/_components/codevalancheProfileCoverage.ts: Answers whose agent gave no token count: {agents}. They are not in the token totals.",
+    placeholders: ["agents"],
+  },
+  {
+    key: "settings.profile.notIncluded",
+    description: "Settings UI copy used in app/studio/settings/_components/codevalancheProfileCoverage.ts: Not included: tokens used by the helpers that Codex, Pi and OpenCode start, and by short background requests such as chat titles.",
+  },
+  {
+    key: "settings.profile.tokensNotReported",
+    description: "Settings UI copy used in app/studio/settings/_components/codevalancheProfileCoverage.ts: token count not given",
+  },
+  {
     key: "settings.profileShare.composerOpenedImageCopyUnavailableUseSaveTo",
     description: "Settings UI copy used in app/studio/settings/_components/CodevalancheProfileShareDialog.tsx: Composer opened. Image copy unavailable; use Save to attach it.",
   },
@@ -626,10 +658,6 @@ export const SETTINGS_MODEL_PROVIDER_AND_NAVIGATION_LOCALE_KEYS = [
     description: "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: encrypted on this device",
   },
   {
-    key: "settings.providers.keyExpectedItToStartWith",
-    description: "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: key (expected it to start with",
-  },
-  {
     key: "settings.providers.loadingProviderSettings",
     description: "Settings UI copy used in app/studio/settings/_components/AiProviderFamiliesSection.tsx: Loading provider settings…",
   },
@@ -719,10 +747,8 @@ export const SETTINGS_MODEL_PROVIDER_AND_NAVIGATION_LOCALE_KEYS = [
     key: "settings.providers.theStoredKeyWasRemovedButCodevalancheCould",
     description: "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: The stored key was removed, but Codevalanche could not reload its AI runtime, so provider settings could not be synchronized. Restart Codevalanche before running another model.",
   },
-  {
-    key: "settings.providers.thisDoesnTLookLikeA",
-    description: "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: This doesn't look like a",
-  },
+  { key: "settings.providers.keyHintMismatch", description: "Warning under an API key field when the pasted key does not start as this provider's keys do.", placeholders: ["prefix", "provider"] },
+  { key: "settings.navigation.loadingSection", description: "Announced while a Settings section loads; section is the section's name in the menu.", placeholders: ["section"] },
   {
     key: "settings.providers.title",
     description: "Settings UI copy used in app/studio/settings/_components/AiProviderFamiliesSection.tsx, app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: AI Providers",
@@ -743,10 +769,6 @@ export const SETTINGS_MODEL_PROVIDER_AND_NAVIGATION_LOCALE_KEYS = [
   {
     key: "settings.providers.viewOfficialZcodeSetupInstructions",
     description: "Settings UI copy used in app/studio/settings/_components/AiProviderApiKeyConnectionRow.tsx: View official ZCode setup instructions",
-  },
-  {
-    key: "settings.providers.youCanStillSaveIt",
-    description: "Settings UI copy used in app/studio/settings/_components/ApiKeysSection.tsx: ). You can still save it.",
   },
   {
     key: "settings.providers.yourOsSecureStorageIsnTAvailableSo",

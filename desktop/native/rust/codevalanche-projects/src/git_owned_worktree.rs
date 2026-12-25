@@ -28,7 +28,7 @@ pub fn handle_owned_worktree_in_with_settings(
     let repo = repo.canonicalize()?;
     let path = owned_worktree_path(ctx, m, conversation);
     match body["action"].as_str() {
-        Some("worktree-create") => create_owned_worktree(&repo, &place, body, Some(&path), || {
+        Some("worktree-create") => create_owned_worktree(m, &repo, &place, body, Some(&path), || {
             settings_owner::settings_from_path(ctx, m, settings_path)
         }),
         Some("worktree-remove") => {

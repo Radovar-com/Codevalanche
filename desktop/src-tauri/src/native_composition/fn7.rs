@@ -35,14 +35,9 @@
 //!   the backend, the CORS headers and the origin policy before the domain and
 //!   the provider is the shell's account token custody; the domain stays
 //!   unbound here so this row never answers them without that front half.
-//! - Adoption (L9): bound to [`GuestAdoption`]. The domain answers every
-//!   session that is not a v2 online account itself (no offer; a move is
-//!   `account_session_required`). Only a v2 account (`supabase-account`
-//!   source with an `acct-` tenant) reaches the authority, and no build of
-//!   this app enables account v2 (`next.config.mjs` defaults it to off and a
-//!   release ignores the environment), so that path is unreachable; were it
-//!   reached, Guest's projects are never moved and the answer is the route's
-//!   own failure.
+//! - Adoption (L9): bound to [`GuestAdoption`], which has nothing to offer: an
+//!   account without work of its own opens Guest's partition itself
+//!   (`fn7_auth::local_profile`), so no project is ever moved between them.
 use super::{fn7_owners, web};
 use crate::fn7_host::{
     cleanup, Collaborators, LocalServersPorts, SettingsPorts, TerminalCommandPorts,
@@ -191,15 +186,15 @@ pub fn runtime_owners(environment: &HashMap<&str, &str>) -> Option<fn7_owners::R
     })
 }
 
-/// Guest -> account adoption without a projects mover: see the module doc.
+/// Guest -> account adoption: nothing to move, see the module doc.
 pub struct GuestAdoption;
 
 impl codevalanche_desktop_host_domain::adoption::AdoptionAuthority for GuestAdoption {
     fn describe(&self, _: &codevalanche_desktop_host_domain::adoption::AdoptionIdentity) -> Result<serde_json::Value, ()> {
-        Err(())
+        Ok(serde_json::json!({"workspaceCount": 0, "conversationCount": 0, "offered": false}))
     }
     fn inventory(&self, _: &codevalanche_desktop_host_domain::adoption::AdoptionIdentity) -> Result<codevalanche_desktop_host_domain::adoption::AdoptionInventory, ()> {
-        Err(())
+        Ok(codevalanche_desktop_host_domain::adoption::AdoptionInventory { claimable_count: 0, unclaimable: vec![] })
     }
     fn adopt(&self, _: &codevalanche_desktop_host_domain::adoption::AdoptionIdentity) -> Result<serde_json::Value, ()> {
         Err(())

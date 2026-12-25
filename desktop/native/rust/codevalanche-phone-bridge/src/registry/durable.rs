@@ -132,7 +132,7 @@ pub fn write_file_atomic_durable(path: &Path, bytes: &[u8]) -> io::Result<()> {
 
 #[cfg(windows)]
 fn publish_application_record(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    use codevalanche_fs_journal::{atomic::AtomicWrite, FsErrorCode};
+    use codevalanche_fs_atomic::{atomic::AtomicWrite, FsErrorCode};
     // `path.resolve(filePath) !== filePath` refuses the native path in Node; a
     // path with `..` or `.` components takes the portable writer instead.
     if path.components().any(|component| matches!(component, std::path::Component::ParentDir | std::path::Component::CurDir)) {

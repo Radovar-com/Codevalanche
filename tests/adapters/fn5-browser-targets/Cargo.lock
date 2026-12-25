@@ -153,7 +153,7 @@ name = "codevalanche-browser-data"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "ryu-js",
  "serde",
  "serde_json",
@@ -164,7 +164,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codevalanche-fs-journal"
+name = "codevalanche-fs-journal-atomic"
 version = "0.1.0"
 dependencies = [
  "cap-fs-ext",
@@ -172,7 +172,7 @@ dependencies = [
  "codevalanche-fs-journal-platform",
  "codevalanche-process-birth",
  "codevalanche-sha256",
- "codevalanche-text-core",
+ "rustix",
  "serde",
  "serde_json",
 ]
@@ -195,14 +195,6 @@ dependencies = [
 [[package]]
 name = "codevalanche-sha256"
 version = "0.1.0"
-
-[[package]]
-name = "codevalanche-text-core"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
 
 [[package]]
 name = "core-foundation-sys"

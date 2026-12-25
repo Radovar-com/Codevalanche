@@ -125,6 +125,15 @@ fn api(
     }
     Ok(value)
 }
+/// The published site's Pages facts: a site GitHub no longer has is a failed deployment, to be published again.
+fn pages_api(ctx: &Context, req: &Request, endpoint: &str) -> Result<Value> {
+    match request(ctx, req, endpoint, "GET", None)? {
+        (0, value) => Ok(value),
+        (404, _) => Err(err("deployFailed")),
+        (403, _) => Err(err("rights")),
+        _ => Err(err("githubFailed")),
+    }
+}
 fn account(ctx: &Context, req: &Request) -> Result<Value> {
     if gh(
         ctx,
@@ -292,14 +301,8 @@ fn status(service: &PublishingService, ctx: &Context, req: &Request, m: &Value) 
     let inner = (|| -> Result<bool> {
         check_repo(ctx, req, &state)?;
         let repo = state["repo"].as_str().unwrap();
-        let pages = api(ctx, req, &format!("repos/{repo}/pages"), "GET", None)?;
-        let build = api(
-            ctx,
-            req,
-            &format!("repos/{repo}/pages/builds/latest"),
-            "GET",
-            None,
-        )?;
+        let pages = pages_api(ctx, req, &format!("repos/{repo}/pages"))?;
+        let build = pages_api(ctx, req, &format!("repos/{repo}/pages/builds/latest"))?;
         let (owner, name) = repo.split_once('/').unwrap();
         let expected = format!(
             "https://{}.github.io/{}",
@@ -331,7 +334,7 @@ fn status(service: &PublishingService, ctx: &Context, req: &Request, m: &Value) 
     match inner {
         Ok(live) => result["pending"] = json!(!live),
         Err(e) if e.code == "destinationChanged" => return Err(e),
-        Err(_) => result["code"] = json!("deployFailed"),
+        Err(e) => result["code"] = json!(e.code),
     };
     Ok(result)
 }

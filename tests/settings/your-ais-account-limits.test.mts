@@ -104,7 +104,7 @@ test("Your AIs opens the requested account directly and reuses only its own usag
   await summary.getByText(/52% left/).waitFor()
   assert.doesNotMatch(await usage.innerText(), /9%|64%|77%/)
   const path = "/api/codevalanche-desktop/usage"
-  assert.deepEqual(await calls(), [path + "?local=1", path + "?local=1", path])
+  assert.deepEqual(await calls(), [path + "?local=codex", path + "?local=codex", path])
   await page.evaluate("window.mode='old'")
   await select(1)
   await usage.getByText(/out of date|last use/i).first().waitFor()

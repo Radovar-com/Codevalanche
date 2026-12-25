@@ -6,6 +6,7 @@ use std::{
     sync::{mpsc, Arc, Mutex},
     time::{Duration, Instant},
 };
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 
 struct Offline;
 impl SecretCustody for Offline {
@@ -97,7 +98,7 @@ fn verification_deadline_ends_even_when_transport_ignores_its_timeout() {
     let root =
         tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").expect("owned test root")).unwrap();
     let ctx = Context::new(
-        root.path().canonicalize().unwrap(),
+        app_folder(root.path()),
         Default::default(),
         1_700_000_000_000,
         transport.clone(),
@@ -105,10 +106,7 @@ fn verification_deadline_ends_even_when_transport_ignores_its_timeout() {
     )
     .unwrap();
     let observer = Observer::new(Catalog::new(60_000, 3_000, Arc::new(|| 1_700_000_000_000)));
-    let verifier = Verifier {
-        observer: observer.clone(),
-        authority: authority.clone(),
-    };
+    let verifier = Verifier::new(observer.clone(), authority.clone());
     let retry_ctx = ctx.clone();
     let retry_request = request.clone();
     let (answer, received) = mpsc::sync_channel(1);
@@ -123,10 +121,7 @@ fn verification_deadline_ends_even_when_transport_ignores_its_timeout() {
     // Retry while the old transport is still blocked: the actual route must
     // issue a fresh HTTP read instead of returning its cached failed receipt.
     let retry = reply.as_ref().ok().map(|_| {
-        Verifier {
-            observer: observer.clone(),
-            authority,
-        }
+        Verifier::new(observer.clone(), authority)
         .serve(&retry_ctx, &retry_request)
     });
     // Always release the test producer before an assertion, including RED.
@@ -216,7 +211,7 @@ fn authentication_deadline_preserves_known_catalog_and_retry_wins_over_late_prob
     ]
     .into();
     let ctx = Context::new(
-        root.path().canonicalize().unwrap(),
+        app_folder(root.path()),
         environment,
         1_700_000_000_000,
         Arc::new(Offline),

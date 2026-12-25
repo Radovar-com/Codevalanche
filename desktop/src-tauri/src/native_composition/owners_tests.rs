@@ -36,6 +36,40 @@ fn context(root: &std::path::Path) -> Context {
 }
 
 #[test]
+fn provisional_guest_waits_for_a_settled_import_destination() {
+    use crate::proxy::cookies::{SessionAuthority, SessionCookieJar};
+    let temp = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(temp.path()).unwrap();
+    let mut guest = context(&root);
+    let synthetic = "local-import-synthetic-session-for-tests";
+    let values = BTreeMap::from([
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), guest.projects.profile_dir.display().to_string()),
+        ("CODEVALANCHE_SESSION_SECRET".into(), synthetic.into()),
+        ("CODEVALANCHE_IDENTITY_ADAPTER".into(), "desktop-cookie".into()),
+        ("NODE_ENV".into(), "production".into()),
+        ("CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH".into(), root.join("unused").display().to_string()),
+    ]);
+    let jar = Arc::new(SessionCookieJar::new(SessionAuthority::local_owner(synthetic)));
+    let allowed = autosync_guard(&values, &jar);
+    assert_eq!(allowed(&guest), None);
+    let decision = Arc::new(Mutex::new(None));
+    let read = decision.clone();
+    assert!(jar.guest_autosync.set(Box::new(move || *read.lock().unwrap())).is_ok());
+    assert_eq!(allowed(&guest), None);
+    *decision.lock().unwrap() = Some(false);
+    assert_eq!(allowed(&guest), Some(false));
+    *decision.lock().unwrap() = Some(true);
+    assert_eq!(allowed(&guest), Some(true));
+    guest.projects.owner_id = "another-owner".into();
+    assert_eq!(allowed(&guest), Some(false));
+    guest.projects.owner_id = "local-user".into();
+    guest.projects.tenant_id = "another-tenant".into();
+    assert_eq!(allowed(&guest), Some(false));
+    drop(jar);
+    assert_eq!(allowed(&context(&root)), Some(false));
+}
+
+#[test]
 fn archive_policy_reads_fn7_settings_and_the_automation_ledger() {
     let temp = tempfile::tempdir().unwrap();
     let root = dunce::canonicalize(temp.path()).unwrap();
@@ -280,6 +314,7 @@ fn fn4_row_relays_the_archive_plan_until_fn3_run_evidence_is_bound() {
         issued_at_ms: 1,
         expires_at_ms: i64::MAX,
         source_version: None,
+        account_subject: None,
     };
     let uri: http::Uri = "http://127.0.0.1:9/api/codevalanche-desktop/archive/sweep-plan"
         .parse()
@@ -343,4 +378,33 @@ fn history_paging_follows_the_signed_kill_switch() {
     assert!(!owner.enabled(&ctx).unwrap());
     std::fs::write(crate::remote_features::remote_kill_switch_path(temp.path()), state(false)).unwrap();
     assert!(owner.enabled(&ctx).unwrap());
+}
+
+#[test]
+fn provisional_guest_waits_for_a_slow_restore() {
+    use crate::proxy::cookies::{SessionAuthority, SessionCookieJar};
+    let temp = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(temp.path()).unwrap();
+    let guest = context(&root);
+    let synthetic = "local-import-synthetic-session-for-tests";
+    let values = BTreeMap::from([
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), guest.projects.profile_dir.display().to_string()),
+        ("CODEVALANCHE_SESSION_SECRET".into(), synthetic.into()),
+        ("CODEVALANCHE_IDENTITY_ADAPTER".into(), "desktop-cookie".into()),
+        ("NODE_ENV".into(), "production".into()),
+        ("CODEVALANCHE_DESKTOP_KERNEL_HOST_PATH".into(), root.join("unused").display().to_string()),
+    ]);
+    let jar = Arc::new(SessionCookieJar::new(SessionAuthority::local_owner(synthetic)));
+    let allowed = autosync_guard(&values, &jar);
+    // The local session is valid, but the account owner has not finished restoring.
+    let pending = Arc::new(Mutex::new(None));
+    let state = pending.clone();
+    assert!(jar.guest_autosync.set(Box::new(move || *state.lock().unwrap())).is_ok());
+    for _ in 0..3 {
+        assert_eq!(allowed(&guest), None, "a provisional Guest must wait for restoration");
+    }
+    // A settled account owns the catch-up even before another callback observes it.
+    *pending.lock().unwrap() = Some(false);
+    assert_eq!(allowed(&guest), Some(false));
+    assert!(!guest.projects.storage_root.exists());
 }

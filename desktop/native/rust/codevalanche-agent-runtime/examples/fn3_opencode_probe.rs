@@ -53,7 +53,12 @@ static TURNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::n
 fn play(state: Arc<State>) {
     let turn = TURNS.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
     std::thread::spawn(move || {
-        for step in state.script["steps"].as_array().cloned().unwrap_or_default() {
+        let steps = if turn == 2 && state.script["secondSteps"].is_array() {
+            &state.script["secondSteps"]
+        } else {
+            &state.script["steps"]
+        };
+        for step in steps.as_array().cloned().unwrap_or_default() {
             if let Some(event) = step.get("emit") {
                 let event = if turn == 1 { event.clone() } else {
                     serde_json::from_str(&event.to_string().replace("\"msg_a1\"", &format!("\"msg_a{turn}\"")).replace("\"prt_1\"", &format!("\"prt_{turn}\""))).unwrap()

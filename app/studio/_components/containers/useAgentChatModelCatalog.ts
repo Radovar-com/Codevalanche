@@ -10,7 +10,7 @@ import { CODEVALANCHE_DESKTOP_PROVIDER_RUNTIME_CHANGED_EVENT } from "@/app/studi
 import { fetchCodevalancheDesktopModels } from "@/lib/desktop/codevalancheDesktopModelPickerClient"
 import { codevalancheRouteFetch, requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { buildCodevalancheDesktopSettingsProfileKey } from "@/lib/desktop/settings/codevalancheDesktopSettingsValidatedSnapshot"
-import { useStudioChatPublishedModels } from "./useStudioChatPublishedModels.ts"
+import { useStudioChatOpeningModelsRead, useStudioChatPublishedModels } from "./useStudioChatPublishedModels.ts"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
 import { subscribeToCodevalancheWake } from "@/lib/ui/codevalancheWakeSignal" // Lot C — C8
 import { createStudioChatModelDiscovery, type StudioChatModelDiscoveryInput } from "./studioChatModelDiscovery.ts"
@@ -44,7 +44,7 @@ export function useAgentChatModelCatalog({
   abortStaleModelAuthorityContinuations,
 }: {
   readonly input: Pick<AgentChatContainerProps, "composerDraftStorageSubject" | "selectedWorkspace">
-  readonly chat: Pick<StudioChatState, "selectedChatModelId" | "isRunningAgent">
+  readonly chat: Pick<StudioChatState, "selectedChatModelId" | "selectedChatRunChoice" | "isRunningAgent" | "chatModelsReadOnlyPresentation" | "chatModelsStatus" | "chatModelOptions" | "chatConfiguredConnectionInventory">
   readonly dispatch: StudioChatModelDiscoveryInput["dispatch"]
   readonly codevalancheFirstSurface: { readonly identityAdmitted: boolean }
   readonly activeConversationKey: string
@@ -87,6 +87,7 @@ export function useAgentChatModelCatalog({
     readonly isCancelled?: () => boolean
     readonly fresh?: boolean
   }) => modelDiscovery.loadCodevalancheChatModels(options), [modelDiscovery])
+  useStudioChatOpeningModelsRead({ enabled: codevalancheFirstSurface.identityAdmitted, chat, load: loadCodevalancheChatModels })
   // D7: the catalog is a read taken ON BEHALF OF the identity, and on a boot
   // with a stored account the session endpoint answers Guest several seconds
   // before the shell has re-established the real tenant. Fenced on the layout's

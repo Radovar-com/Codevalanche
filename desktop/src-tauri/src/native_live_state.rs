@@ -170,7 +170,7 @@ impl Sources {
         let mut profile = json!({
             "protocolVersion": 1,
             "runtime": {
-                "node": icu_subset::NODE_VERSION,
+                "node": icu_subset::ICU_NODE,
                 "icu": icu_subset::ICU_VERSION,
                 "unicode": icu_subset::UNICODE_VERSION,
                 "cldr": icu_subset::CLDR_VERSION,
@@ -248,6 +248,14 @@ impl Sources {
             _ => Value::Null,
         }
     }
+}
+
+/// The usage ledger the Usage page reads for this environment. Without a
+/// profile or a configured folder there is none to write to.
+pub fn usage_ledger_root(env: &BTreeMap<String, String>) -> Option<PathBuf> {
+    let sources = Sources::new(env.clone(), std::env::current_dir().ok()?);
+    let known = ["AI_USAGE_LEDGER_ROOT", "CODEVALANCHE_DESKTOP_USER_DATA_DIR"].iter().any(|key| sources.get(key).is_some_and(|value| !js_trim(value).is_empty()));
+    known.then(|| sources.ledger_root_path()).flatten().map(PathBuf::from)
 }
 
 /// The remote kill switch as FN-7's owners read it: the profile's live

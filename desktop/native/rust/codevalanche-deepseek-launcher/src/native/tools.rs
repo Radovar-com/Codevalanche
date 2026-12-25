@@ -244,7 +244,7 @@ impl ToolHost {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        codevalanche_fs_journal::atomic::write_workspace_file(&path, content.as_bytes()).map_err(|e| e.to_string())?;
+        codevalanche_fs_atomic::atomic::write_workspace_file(&path, content.as_bytes()).map_err(|e| e.to_string())?;
         Ok(format!("wrote {} bytes", content.len()))
     }
 
@@ -262,7 +262,7 @@ impl ToolHost {
             return Err(format!("old_text occurs {count} times; make it unique or set replace_all"));
         }
         let updated = if all { text.replace(old, new) } else { text.replacen(old, new, 1) };
-        codevalanche_fs_journal::atomic::write_workspace_file(&path, updated.as_bytes()).map_err(|e| e.to_string())?;
+        codevalanche_fs_atomic::atomic::write_workspace_file(&path, updated.as_bytes()).map_err(|e| e.to_string())?;
         Ok(format!("replaced {} occurrence(s)", if all { count } else { 1 }))
     }
 

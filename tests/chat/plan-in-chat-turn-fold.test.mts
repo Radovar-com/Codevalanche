@@ -155,7 +155,7 @@ test("a compact turn preserves warnings, steers, reviews and unresolved work eve
 test("the turn toggle is localized in all Studio languages", async () => {
   const { CODEVALANCHE_STUDIO_PLAN_IN_CHAT_MESSAGES: messages } = await import("../../lib/localization/bundles/planInChat.ts")
   const { CODEVALANCHE_STUDIO_PLAN_IN_CHAT_LOCALE_KEYS: keys } = await import("../../lib/localization/codevalancheStudioPlanInChatLocaleKeys.ts")
-  assert.equal(Object.keys(messages).length, 17)
+  assert.equal(Object.keys(messages).length, 18)
   for (const key of ["studio.planInChat.compact", "studio.planInChat.detailed"] as const) {
     assert.ok(keys.includes(key))
     for (const bundle of Object.values(messages)) assert.ok(bundle[key].trim())

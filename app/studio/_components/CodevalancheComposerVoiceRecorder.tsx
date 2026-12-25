@@ -88,6 +88,7 @@ import type {
 } from "@/lib/codevalanche/voice/codevalancheVoiceTranscriptionContract.ts"
 import {
   appendCodevalancheVoiceTranscriptToDraft,
+  describeCodevalancheVoiceRecordingStopped,
   detectCodevalancheComposerVoiceCapability,
   normalizeCodevalancheVoiceTranscriptWhitespace,
   resolveCodevalancheComposerVoiceAffordance,
@@ -680,7 +681,7 @@ export function CodevalancheComposerVoiceRecorder(input: CodevalancheComposerVoi
         kind: "refused",
         message:
           affordance.state === "disabled"
-            ? studioT("studio.voice.recordingStopped", { reason: affordance.disabledReason.replace(/[.。]\s*$/u, "") })
+            ? describeCodevalancheVoiceRecordingStopped(affordance.disabledReason)
             : studioT("studio.voice.recordingUnavailable"),
         retryable: false,
       })

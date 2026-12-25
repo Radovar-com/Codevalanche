@@ -18,6 +18,8 @@ pub const CERTIFICATE_VALIDITY_DAYS: i64 = 3_650;
 pub enum BridgeTlsErrorV1 {
     RootNotAbsolute(String),
     StoreIo(String),
+    /// The stored pair is there and could not be read this time.
+    IdentityUnreadable(String),
     GenerateFailed(String),
 }
 
@@ -26,6 +28,7 @@ impl BridgeTlsErrorV1 {
         match self {
             Self::RootNotAbsolute(_) => "root_not_absolute",
             Self::StoreIo(_) => "store_io",
+            Self::IdentityUnreadable(_) => "identity_unreadable",
             Self::GenerateFailed(_) => "certificate_generate_failed",
         }
     }
@@ -34,6 +37,7 @@ impl BridgeTlsErrorV1 {
         match self {
             Self::RootNotAbsolute(detail)
             | Self::StoreIo(detail)
+            | Self::IdentityUnreadable(detail)
             | Self::GenerateFailed(detail) => detail,
         }
     }
@@ -131,6 +135,10 @@ mod tests {
                 "root_not_absolute",
             ),
             (BridgeTlsErrorV1::StoreIo(String::new()), "store_io"),
+            (
+                BridgeTlsErrorV1::IdentityUnreadable(String::new()),
+                "identity_unreadable",
+            ),
             (
                 BridgeTlsErrorV1::GenerateFailed(String::new()),
                 "certificate_generate_failed",

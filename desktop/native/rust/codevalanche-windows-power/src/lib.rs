@@ -335,7 +335,7 @@ pub fn write_ledger(path: &Path, ledger: &PowerLedger) -> Result<(), String> {
         fs::create_dir_all(parent).map_err(|error| format!("ledger_parent_failed: {error}"))?;
     }
     let bytes = serde_json::to_vec_pretty(ledger).map_err(|_| "ledger_serialize_failed".to_string())?;
-    codevalanche_fs_journal::atomic::replace_file(path, &bytes)
+    codevalanche_fs_atomic::atomic::replace_file(path, &bytes)
         .map_err(|error| format!("ledger_write_failed: {error}"))?;
     Ok(())
 }

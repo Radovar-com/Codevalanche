@@ -151,8 +151,10 @@ fn generate(ctx: &Context, endpoint: &str, model: &str) -> Option<Value> {
         format!("{endpoint}/chat/completions"),
         Some(body),
     )?;
-    let text = answer["choices"][0]["message"]["content"].as_str()?;
-    if text.trim().is_empty() {
+    // Eight tokens do not reach a thinking model's answer: what it thought is its generation
+    // (`reasoning_content` in LM Studio and llama.cpp, `reasoning` in vLLM).
+    let message = &answer["choices"][0]["message"];
+    if !["content", "reasoning_content", "reasoning"].iter().any(|field| message[*field].as_str().is_some_and(|text| !text.trim().is_empty())) {
         return None;
     }
     Some(json!({ "model": model_name(&answer["model"])?, "observedAtMs": fsx::now_ms() as u64 }))

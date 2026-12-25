@@ -7,15 +7,49 @@ use serde_json::{json, Map, Value};
 
 use super::native_controls::CODEX_MCP_ELICITATION;
 
-const MAX_FIELDS: usize = 20;
-const MAX_TEXT: usize = 4000;
+pub(crate) const MAX_FIELDS: usize = 20;
+pub(crate) const MAX_TEXT: usize = 4000;
+pub(crate) const MAX_SERVER_UTF16: usize = 200;
+pub(crate) const MAX_URL_BYTES: usize = 4096;
+pub(crate) const MAX_NAME_BYTES: usize = 200;
+pub(crate) const MAX_TITLE_UTF16: usize = 500;
+pub(crate) const MAX_DESCRIPTION_UTF16: usize = 2000;
+pub(crate) const MAX_ENUM_BYTES: usize = 500;
+pub(crate) const MAX_ENUM_ITEMS: usize = 50;
+pub(crate) const MAX_INPUT_SCALARS: u64 = MAX_TEXT as u64 * 4;
+
+const EMAIL: &str = "email";
+const URI: &str = "uri";
+const DATE: &str = "date";
+const DATE_TIME: &str = "date-time";
+pub(crate) const FORMATS: [&str; 4] = [EMAIL, URI, DATE, DATE_TIME];
+// Shared by the editor and the runtime. Only the syntax is a pattern:
+// both readers also check that the calendar date exists.
+pub(crate) const EMAIL_PATTERN: &str = r"^[^@\p{White_Space}\uFEFF]+@[^@\p{White_Space}\uFEFF]+\.[^.@\p{White_Space}\uFEFF]+$";
+pub(crate) const DATE_PATTERN: &str = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$";
+pub(crate) const DATE_TIME_PATTERN: &str = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt](?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9](?:\.[0-9]+)?)?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?$";
+
+const ACCEPT: &str = "accept";
+const DECLINE: &str = "decline";
+const CANCEL: &str = "cancel";
+pub(crate) const ACTIONS: [&str; 3] = [ACCEPT, DECLINE, CANCEL];
+pub(crate) const CLOSED: &str = "elicitation_closed";
+pub(crate) const CONTENT_INVALID: &str = "elicitation_content_invalid";
+
+const UNSUPPORTED: &str = "unsupported";
+const CONTENT: &str = "content";
+const UNKNOWN: &str = "unknown";
+const INVALID: &str = "invalid";
+const REQUIRED: &str = "required";
+const ACTION: &str = "action";
+pub(crate) const RULES: [&str; 6] = [UNSUPPORTED, CONTENT, UNKNOWN, INVALID, REQUIRED, ACTION];
 
 /// A form or URL elicitation the owner answers. A tool approval
 /// (`_meta.codex_approval_kind = "mcp_tool_call"`) keeps its approval card.
 pub fn relayed(method: &str, params: &Value) -> bool {
     method == CODEX_MCP_ELICITATION
         && params["_meta"]["codex_approval_kind"] != "mcp_tool_call"
-        && bounded(&params["serverName"], 200).is_some()
+        && bounded(&params["serverName"], MAX_SERVER_UTF16).is_some()
         && matches!(mode(params), Some("form" | "url"))
 }
 
@@ -36,7 +70,7 @@ pub fn card(params: &Value, request_id: &str) -> Value {
     let mut card = json!({
         "requestId": request_id,
         "harnessId": "codex",
-        "serverName": bounded(&params["serverName"], 200).unwrap_or_default(),
+        "serverName": bounded(&params["serverName"], MAX_SERVER_UTF16).unwrap_or_default(),
         "message": bounded(&params["message"], MAX_TEXT).unwrap_or_default(),
         "mode": mode,
     });
@@ -58,7 +92,7 @@ pub fn card(params: &Value, request_id: &str) -> Value {
 }
 
 fn web_link(url: &str) -> bool {
-    url.len() <= 4096
+    url.len() <= MAX_URL_BYTES
         && (url.starts_with("https://") || url.starts_with("http://"))
         && !url.chars().any(|c| c.is_control() || c.is_whitespace())
 }
@@ -79,16 +113,20 @@ fn fields(schema: &Value) -> Option<Vec<Value>> {
     let required: Vec<&str> = schema["required"].as_array().map(|r| r.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
     let mut out = Vec::new();
     for (name, property) in properties {
-        if name.is_empty() || name.len() > 200 {
+        if name.is_empty() || name.len() > MAX_NAME_BYTES {
             return None;
         }
         let mut field = json!({"name": name, "required": required.contains(&name.as_str())});
-        for (key, max) in [("title", 500), ("description", 2000)] {
+        for (key, max) in [("title", MAX_TITLE_UTF16), ("description", MAX_DESCRIPTION_UTF16)] {
             if let Some(text) = bounded(&property[key], max) {
                 field[key] = json!(text);
             }
         }
         let options = enum_options(property);
+        // A declared choice that cannot be represented is not a text input.
+        if options.is_none() && ["enum", "oneOf", "anyOf"].iter().any(|key| property.get(*key).is_some()) {
+            return None;
+        }
         let kind = match (property["type"].as_str(), &options) {
             (Some("string") | None, Some(_)) => "enum",
             (Some("string"), None) => "string",
@@ -111,7 +149,7 @@ fn fields(schema: &Value) -> Option<Vec<Value>> {
                 field[key] = property[key].clone();
             }
         }
-        if let Some(format) = property["format"].as_str().filter(|f| matches!(*f, "email" | "uri" | "date" | "date-time")) {
+        if let Some(format) = property["format"].as_str().filter(|f| FORMATS.contains(f)) {
             field["format"] = json!(format);
         }
         if !property["default"].is_null() && valid_value(&field, &property["default"]) {
@@ -125,8 +163,11 @@ fn fields(schema: &Value) -> Option<Vec<Value>> {
 /// `enum` (with `enumNames`), or `oneOf`/`anyOf` of `{const, title}`.
 fn enum_options(property: &Value) -> Option<Vec<Value>> {
     let option = |value: &Value, label: Option<&str>| -> Option<Value> {
-        let value = value.as_str().filter(|v| !v.is_empty() && v.len() <= 500)?;
-        Some(json!({"value": value, "label": label.filter(|l| !l.trim().is_empty()).unwrap_or(value)}))
+        let value = value.as_str().filter(|v| !v.is_empty() && v.len() <= MAX_ENUM_BYTES)?;
+        let label = label
+            .filter(|s| !s.trim().is_empty() && s.encode_utf16().count() <= MAX_TITLE_UTF16)
+            .unwrap_or(value);
+        Some(json!({"value": value, "label": label}))
     };
     let out: Option<Vec<Value>> = if let Some(values) = property["enum"].as_array() {
         let names = property["enumNames"].as_array();
@@ -136,7 +177,22 @@ fn enum_options(property: &Value) -> Option<Vec<Value>> {
     } else {
         return None;
     };
-    out.filter(|o| !o.is_empty() && o.len() <= 50)
+    out.filter(|o| !o.is_empty() && o.len() <= MAX_ENUM_ITEMS)
+}
+
+fn format_ok(format: Option<&str>, text: &str) -> bool {
+    let matches = |pattern: &str| regex::Regex::new(pattern).is_ok_and(|re| re.is_match(text));
+    match format {
+        Some(EMAIL) => matches(EMAIL_PATTERN),
+        Some(URI) => url::Url::parse(text).is_ok(),
+        Some(DATE | DATE_TIME) => {
+            let pattern = if format == Some(DATE) { DATE_PATTERN } else { DATE_TIME_PATTERN };
+            matches(pattern) && text.get(..10).is_some_and(|date| {
+                chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").is_ok()
+            })
+        }
+        _ => true,
+    }
 }
 
 fn valid_value(field: &Value, value: &Value) -> bool {
@@ -145,7 +201,10 @@ fn valid_value(field: &Value, value: &Value) -> bool {
         Some("enum") => field["options"].as_array().is_some_and(|o| o.iter().any(|o| o["value"] == *value)),
         Some("string") => value.as_str().is_some_and(|s| {
             let n = s.chars().count() as u64;
-            field["minLength"].as_u64().is_none_or(|m| n >= m) && field["maxLength"].as_u64().is_none_or(|m| n <= m) && n <= MAX_TEXT as u64 * 4
+            n <= MAX_INPUT_SCALARS
+                && field["minLength"].as_u64().is_none_or(|m| n >= m)
+                && field["maxLength"].as_u64().is_none_or(|m| n <= m)
+                && format_ok(field["format"].as_str(), s)
         }),
         Some(kind @ ("number" | "integer")) => value.as_f64().is_some_and(|n| {
             (kind == "number" || value.is_i64() || value.is_u64())
@@ -160,52 +219,70 @@ fn valid_value(field: &Value, value: &Value) -> bool {
 /// that is missing or does not fit, and why, so the card can say which one.
 pub fn response(card: &Value, action: &str, content: &Value) -> Result<Value, (String, &'static str)> {
     match action {
-        "decline" | "cancel" => Ok(json!({"action": action, "content": null})),
-        "accept" if card["unsupported"] == true => Err((String::new(), "unsupported")),
-        "accept" if card["mode"] == "url" => Ok(json!({"action": "accept", "content": null})),
-        "accept" => {
+        DECLINE | CANCEL => Ok(json!({"action": action, "content": null})),
+        ACCEPT if card["unsupported"] == true => Err((String::new(), UNSUPPORTED)),
+        ACCEPT if card["mode"] == "url" => Ok(json!({"action": ACCEPT, "content": null})),
+        ACCEPT => {
             let given = match content {
                 Value::Null => Map::new(),
                 Value::Object(map) => map.clone(),
-                _ => return Err((String::new(), "content")),
+                _ => return Err((String::new(), CONTENT)),
             };
             let fields = card["fields"].as_array().cloned().unwrap_or_default();
             if let Some(unknown) = given.keys().find(|k| !fields.iter().any(|f| f["name"] == k.as_str())) {
-                return Err((unknown.clone(), "unknown"));
+                return Err((unknown.clone(), UNKNOWN));
             }
             let mut out = Map::new();
             for field in &fields {
                 let name = field["name"].as_str().unwrap_or_default();
-                match given.get(name).filter(|v| !v.is_null()) {
+                let raw = given.get(name).filter(|v| !v.is_null());
+                let cleaned;
+                let submitted = match raw.and_then(Value::as_str) {
+                    Some(text) if field["type"] == "string" => {
+                        if text.chars().count() as u64 > MAX_INPUT_SCALARS {
+                            return Err((name.to_owned(), INVALID));
+                        }
+                        let text = crate::projection::js_trim(text);
+                        // Keep the existing distinction between a missing required key
+                        // and an explicitly submitted but invalid value.
+                        if text.is_empty() && field["required"] == true {
+                            return Err((name.to_owned(), INVALID));
+                        }
+                        cleaned = Value::String(text.to_owned());
+                        (!text.is_empty()).then_some(&cleaned)
+                    }
+                    _ => raw,
+                };
+                match submitted {
                     Some(value) if valid_value(field, value) => {
                         out.insert(name.to_owned(), value.clone());
                     }
-                    Some(_) => return Err((name.to_owned(), "invalid")),
-                    None if field["required"] == true => return Err((name.to_owned(), "required")),
+                    Some(_) => return Err((name.to_owned(), INVALID)),
+                    None if field["required"] == true => return Err((name.to_owned(), REQUIRED)),
                     None => {}
                 }
             }
-            Ok(json!({"action": "accept", "content": out}))
+            Ok(json!({"action": ACCEPT, "content": out}))
         }
-        _ => Err((String::new(), "action")),
+        _ => Err((String::new(), ACTION)),
     }
 }
 
 /// The card's answer reached a request that is gone (settled, or its run
 /// ended): one refusal the card reads.
 pub fn closed() -> crate::AgentError {
-    crate::AgentError::new(409, "elicitation_closed", "elicitation_closed")
+    crate::AgentError::new(409, CLOSED, CLOSED)
 }
 
 /// `run_terminal`, bare (`mutable_state`) or with its run and kind
 /// (`run_terminal:{id}:{kind}`, the Agent API's open-state check).
 pub fn run_ended(code: &str) -> bool {
-    code == "run_terminal" || code.starts_with("run_terminal:")
+    code == super::RUN_TERMINAL || code.starts_with(super::TERMINAL_ERROR_PREFIX)
 }
 
 /// What Codex gets when the run stops before the owner answered: MCP's cancel.
 pub fn withdrawn() -> Value {
-    json!({"action": "cancel", "content": null})
+    json!({"action": CANCEL, "content": null})
 }
 
 /// The journaled request: the card under `elicitation`, plus one plain
@@ -216,7 +293,7 @@ pub fn request(params: &Value, native_id: &Value) -> Value {
     let id: String = format!("codex_elicitation_{native}")
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
-        .take(160)
+        .take(codevalanche_agent_control::questions::MAX_ID_ASCII_BYTES)
         .collect();
     let card = card(params, &id);
     let prompt = [&card["message"], &card["serverName"]]

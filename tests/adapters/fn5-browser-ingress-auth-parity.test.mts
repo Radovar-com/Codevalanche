@@ -18,7 +18,7 @@ test("FN5 native browser RBAC preserves actual Node AuthorizationService", () =>
     }
   }
   const target = process.env.CARGO_TARGET_DIR ?? path.resolve(process.cwd(), "../../_cargo-target-fn")
-  execFileSync("cargo", ["+1.97.1", "build", "--manifest-path", "tests/adapters/fn5-browser-ingress/auth-harness/Cargo.toml", "--bin", "auth-probe"], { env: { ...process.env, CARGO_TARGET_DIR: target }, stdio: "pipe" })
+  execFileSync("cargo", ["+1.100.1", "build", "--manifest-path", "tests/adapters/fn5-browser-ingress/auth-harness/Cargo.toml", "--bin", "auth-probe"], { env: { ...process.env, CARGO_TARGET_DIR: target }, stdio: "pipe" })
   const output = execFileSync(path.join(target, "debug", process.platform === "win32" ? "auth-probe.exe" : "auth-probe"), [], { input: operations.map(v => JSON.stringify(v)).join("\n") + "\n", encoding: "utf8" }).trim().split(/\r?\n/).map(v => JSON.parse(v))
   for (let i = 0; i < operations.length; i++) assert.deepEqual(output[i], expected[i], `Node/Rust RBAC parity case ${i}`)
 })

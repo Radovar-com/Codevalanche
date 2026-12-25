@@ -90,7 +90,8 @@ export function FrameImage({ workspaceId, pageId, version, width, height, w, h, 
         } finally { bitmap.close() }
       }).catch(() => { /* Keep the title when a capture is unavailable. */ })
     })
-    observer.observe(node)
+    // WebKit never reports an SVG group as visible, only the picture around it.
+    observer.observe(node.ownerSVGElement ?? node)
     return () => { observer.disconnect(); pending?.abort() }
   }, [identity, workspaceId, pageId, version, width, height])
   return <g ref={target}>

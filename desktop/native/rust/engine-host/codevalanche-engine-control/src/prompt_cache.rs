@@ -10,7 +10,7 @@
 
 use codevalanche_sha256::{to_hex, Sha256};
 use serde::{Deserialize, Serialize};
-use codevalanche_fs_journal::atomic;
+use codevalanche_fs_atomic::atomic;
 use std::fs::{self, OpenOptions};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -457,7 +457,7 @@ fn is_index_stage(name: &str) -> bool {
 }
 
 fn write_index(root: &Path, index: &CacheIndex) -> Result<(), PromptCacheStorageError> {
-    use codevalanche_fs_journal::{atomic::{AtomicWrite, AtomicWriteOptions}, FsLimits};
+    use codevalanche_fs_atomic::{atomic::{AtomicWrite, AtomicWriteOptions}, FsLimits};
     let bytes = serde_json::to_vec(index).map_err(|_| PromptCacheStorageError::Io)?;
     if bytes.len() > MAX_INDEX_BYTES || index.entries.len() > MAX_INDEX_ENTRIES {
         return Err(PromptCacheStorageError::Oversize);
@@ -639,7 +639,7 @@ mod s1_concurrent_replace_tests {
                         .filter(|n| {
                             let staged = target.with_file_name(format!("staged-{writer}-{n}"));
                             fs::write(&staged, vec![b'x'; 4000]).unwrap();
-                            let refused = codevalanche_fs_journal::atomic::replace_writable_from(&staged, &target).is_err();
+                            let refused = codevalanche_fs_atomic::atomic::replace_writable_from(&staged, &target).is_err();
                             let _ = fs::remove_file(&staged);
                             refused
                         })

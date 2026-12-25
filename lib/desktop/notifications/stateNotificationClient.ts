@@ -1,5 +1,7 @@
+import { codevalancheRunStreamSeats } from "../../client-runtime/codevalancheRunStreamSeats.ts"
+
 /** One native invalidation stream per renderer. Payloads carry no application data. */
-export const STATE_SOURCES = ['settings', 'updates', 'unread', 'running', 'automations', 'automation-health', 'approvals', 'files', 'local-ai', 'journal-ready', 'codex-sign-in'] as const
+export const STATE_SOURCES = ['settings', 'updates', 'unread', 'running', 'automations', 'automation-health', 'approvals', 'files', 'local-ai', 'journal-ready', 'codex-sign-in', 'browser-consent', 'browser-commands'] as const
 export const STATE_NOTIFICATION_WATCHDOG_MS = 15_000
 export type StateSource = typeof STATE_SOURCES[number]
 type WireHandlers = { message: (data: string) => void; error: () => void }
@@ -158,7 +160,8 @@ export function getStateNotificationClient() {
       const channel = new EventSource('/__codevalanche/state-notifications/v1')
       channel.onmessage = event => handlers.message(event.data)
       channel.onerror = handlers.error
-      return () => channel.close()
+      const releaseSeat = codevalancheRunStreamSeats.holdFixed()
+      return () => { channel.close(); releaseSeat() }
     },
   })
   if (typeof window !== 'undefined') window.addEventListener('codevalanche-desktop-settings-changed', () => shared?.forget('settings'))

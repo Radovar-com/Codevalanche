@@ -115,7 +115,7 @@ fn append_runtime_line(path: &std::path::Path, line: &str) {
     static LOG_WRITE_LOCK: std::sync::OnceLock<Mutex<()>> = std::sync::OnceLock::new();
     let _guard = LOG_WRITE_LOCK.get_or_init(|| Mutex::new(())).lock();
     rotate_if_large(path, BACKING_LOG_MAX_BYTES);
-    if let Ok(mut file) = codevalanche_fs_journal::atomic::open_append(path) {
+    if let Ok(mut file) = codevalanche_fs_atomic::atomic::open_append(path) {
         let _ = writeln!(file, "{line}");
     }
 }
@@ -332,7 +332,7 @@ pub(super) fn append_backing_log(launch_id: &str, argv: &[String], reason: &str,
         argv.join(" "),
         if tail.is_empty() { "(nothing)" } else { tail },
     );
-    if let Ok(mut file) = codevalanche_fs_journal::atomic::open_append(std::path::Path::new(&path)) {
+    if let Ok(mut file) = codevalanche_fs_atomic::atomic::open_append(std::path::Path::new(&path)) {
         let _ = file.write_all(entry.as_bytes());
     }
 }
@@ -347,7 +347,7 @@ pub(super) fn rotate_if_large(path: &std::path::Path, limit: u64) {
         let mut older = path.as_os_str().to_owned();
         older.push(".1");
         // A locked source must leave both generations available.
-        let _ = codevalanche_fs_journal::atomic::move_entry(path, std::path::Path::new(&older));
+        let _ = codevalanche_fs_atomic::atomic::move_entry(path, std::path::Path::new(&older));
     }
 }
 

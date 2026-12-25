@@ -12,13 +12,14 @@
 //! The engine token and the lease token never enter an error, a trace or a
 //! message; they live in the reservation's environment and its known secrets.
 use super::env::Env;
-use codevalanche_loopback_http::proof;
 use codevalanche_ai_connections::{trim_ecma, HttpTransport, TransportError};
+mod endpoint;
 mod http;
-use http::{auth, get, get_with_headers, post};
+pub use endpoint::{endpoint_trusted, identity_proven, proven_token};
+use endpoint::{endpoint_observation, proven_lock};
+use http::{auth, get, post};
 use serde_json::{json, Value};
 use std::{
-    collections::BTreeMap,
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -68,12 +69,29 @@ fn js_number(raw: &str) -> Option<f64> {
     if valid { raw.parse::<f64>().ok() } else { None }
 }
 
-/// `resolveCodevalancheManagedLocalEnginePort`.
-pub fn port(env: &Env) -> u16 {
-    engine_env(env, "CODEVALANCHE_MANAGED_ENGINE_PORT")
-        .and_then(js_number)
+/// Convert a value after its owner applies the appropriate whitespace and
+/// legacy environment-name rules. This function never reads the environment.
+pub fn port_from_value(raw: Option<&str>) -> u16 {
+    raw.and_then(js_number)
         .filter(|n| n.fract() == 0.0 && (1.0..=65535.0).contains(n))
         .map_or(DEFAULT_PORT, |n| n as u16)
+}
+
+/// `resolveCodevalancheManagedLocalEnginePort`.
+pub fn port(env: &Env) -> u16 {
+    port_from_value(engine_env(env, "CODEVALANCHE_MANAGED_ENGINE_PORT"))
+}
+
+#[cfg(test)]
+#[test]
+fn port_conversion_does_not_repeat_the_callers_whitespace_policy() {
+    assert_eq!(port_from_value(None), DEFAULT_PORT);
+    for raw in ["0", "65536", "1.5", " 80", "\u{feff}81", "\u{85}82"] {
+        assert_eq!(port_from_value(Some(raw)), DEFAULT_PORT, "{raw:?}");
+    }
+    for (raw, expected) in [("1", 1), ("0xFFFF", 65535), ("0o10", 8), ("0B11", 3), ("4e2", 400)] {
+        assert_eq!(port_from_value(Some(raw)), expected);
+    }
 }
 
 /// `resolveCodevalancheManagedLocalEngineBaseUrl`: the one place the endpoint is composed.
@@ -168,65 +186,6 @@ pub fn health_identity_matches(lock: &Lock, health: &Value) -> bool {
         && lock.process_started_at_ms == started
         && health["executable"] == lock.executable
         && health["executableIdentity"] == lock.executable_identity
-}
-
-fn base_port(base: &str) -> Option<u16> {
-    url::Url::parse(base.trim_end_matches('/')).ok().and_then(|url| url.port_or_known_default())
-}
-
-/// A fresh challenge: 256 random bits.
-fn random_challenge() -> String {
-    use rand::RngCore;
-    let mut bytes = [0u8; 32];
-    rand::rngs::OsRng.fill_bytes(&mut bytes);
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-/// The identity proof (`codevalanche_loopback_http::proof`): an unauthenticated
-/// health read carrying a fresh random challenge must be refused exactly as
-/// before (401 `engine_unauthorized`) AND carry the HMAC only the engine this
-/// app started can compute, with the per-launch key the app gave it at spawn.
-/// No credential is sent. A port nobody here started an engine on (no key) or
-/// whose occupant cannot answer is not the engine, whatever else it says.
-pub fn identity_proven(transport: &dyn HttpTransport, base: &str) -> bool {
-    let base = base.trim_end_matches('/');
-    let Some(key) = base_port(base).and_then(proof::key_for) else { return false };
-    let challenge = random_challenge();
-    let headers: BTreeMap<String, String> = [(proof::CHALLENGE_HEADER.to_owned(), challenge.clone())].into_iter().collect();
-    match get_with_headers(transport, &format!("{base}/api/health"), headers, PROBE_TIMEOUT_MS) {
-        Ok((401, Some(body), response)) if body["error"] == "engine_unauthorized" => {
-            let presented = response.iter().find(|(name, _)| name.eq_ignore_ascii_case(proof::PROOF_HEADER)).map(|(_, value)| value.as_str());
-            proof::answered(&key, &challenge, presented)
-        }
-        _ => false,
-    }
-}
-
-/// The lock's token, for the engine on `base` only once it has proven it is the
-/// one this app started. Every sender of the engine token goes through here.
-pub fn proven_token(transport: &dyn HttpTransport, base: &str, engine_root: &Path) -> Option<String> {
-    proven_lock(transport, base, engine_root).map(|lock| lock.token)
-}
-
-fn proven_lock(transport: &dyn HttpTransport, base: &str, engine_root: &Path) -> Option<Lock> {
-    let lock = read_lock(engine_root)?;
-    if base_port(base).map(f64::from) != Some(lock.port) || !identity_proven(transport, base) {
-        return None;
-    }
-    Some(lock)
-}
-
-/// `isCodevalancheManagedLocalEngineEndpointTrusted`: the lock names this
-/// port, the occupant proves it holds the key this app gave its engine
-/// (before any secret is sent), and the authenticated health document is the
-/// lock's own process.
-pub fn endpoint_trusted(transport: &dyn HttpTransport, base: &str, engine_root: &Path) -> bool {
-    let base = base.trim_end_matches('/');
-    let Some(lock) = proven_lock(transport, base, engine_root) else { return false };
-    match get(transport, &format!("{base}/api/health"), auth(&lock.token), PROBE_TIMEOUT_MS) {
-        Ok((status, Some(body))) if (200..300).contains(&status) => health_identity_matches(&lock, &body),
-        _ => false,
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -385,8 +344,10 @@ pub fn normalize(value: Option<&Value>, engine_reachable: bool, status_read: Sta
 /// `readCodevalancheDesktopLocalAiRuntimeState`: no lock is an unreachable
 /// engine; a read past its deadline is "timed out", never "stopped".
 pub fn read_state(transport: &dyn HttpTransport, base: &str, engine_root: &Path) -> RuntimeState {
-    let Some(token) = client_token(transport, base, engine_root) else {
-        return RuntimeState::stopped(false, StatusRead::Unavailable);
+    let token = match proven_lock(transport, base, engine_root) {
+        Ok(lock) => lock.token,
+        Err(StatusRead::TimedOut) => return RuntimeState::unknown(),
+        Err(_) => return RuntimeState::stopped(false, StatusRead::Unavailable),
     };
     match get(transport, &format!("{base}/api/runtime/status"), auth(&token), STATUS_TIMEOUT_MS) {
         Ok((status, payload)) if (200..300).contains(&status) => {
@@ -770,9 +731,15 @@ impl DeathWatch {
     }
 }
 
+pub(crate) const BODY_LIMIT: &str = "local_engine_request_too_large";
+pub(crate) const BODY_LIMIT_MESSAGE: &str = "This request exceeded the local 8 MiB limit. Your chat and files are saved. Send a new message here to continue with recent text and file paths for earlier images. Attach any image you want the model to see again.";
+
 /// F-7 (Claude Code on the local route): the first permanent transport frame
 /// ends the run, worded as Node words it.
 pub fn non_retryable_refusal(code: Option<&str>, reason: &str) -> (String, String) {
+    if code == Some("request_too_large") {
+        return (BODY_LIMIT.into(), BODY_LIMIT_MESSAGE.into());
+    }
     if code == Some("slot_queue_full") {
         return (
             "slot_queue_full".into(),
@@ -830,7 +797,8 @@ impl EngineHold {
         let ended: Ended = Arc::new(Mutex::new(None));
         let probe_transport = transport.clone();
         let (base, root) = (grant.base.clone(), grant.engine_root.clone());
-        let probe: Arc<dyn Fn() -> Option<bool> + Send + Sync> = Arc::new(move || Some(endpoint_trusted(probe_transport.as_ref(), &base, &root)));
+        let probe: Arc<dyn Fn() -> Option<bool> + Send + Sync> =
+            Arc::new(move || endpoint_observation(probe_transport.as_ref(), &base, &root));
         Self {
             lease,
             binding,
@@ -871,6 +839,11 @@ impl EngineHold {
                 code: read.observed_code.clone(),
                 reason: read.redacted_message.clone(),
             });
+            if read.observed_code.as_deref() == Some(BODY_LIMIT) {
+                let mut ended = self.ended.lock().unwrap_or_else(|e| e.into_inner());
+                ended.get_or_insert_with(|| (BODY_LIMIT.into(), BODY_LIMIT_MESSAGE.into()));
+                return;
+            }
             if read.local_slot_queue_full && !self.refused.swap(true, Ordering::AcqRel) {
                 let mut ended = self.ended.lock().unwrap_or_else(|e| e.into_inner());
                 ended.get_or_insert_with(|| non_retryable_refusal(Some("slot_queue_full"), ""));
@@ -885,6 +858,9 @@ impl EngineHold {
             let mut ended = self.ended.lock().unwrap_or_else(|e| e.into_inner());
             if ended.is_none() {
                 *ended = Some(non_retryable_refusal(frame["code"].as_str(), &reason));
+                if frame["code"] == "request_too_large" {
+                    return;
+                }
             }
         }
         self.watch.observe_retry(frame["attempt"].as_u64(), reason);
@@ -918,7 +894,15 @@ impl EngineHold {
         if !self.revalidate_before_spawn {
             return Ok(());
         }
-        let current = read_state(self.transport.as_ref(), &self.base, &self.engine_root);
+        let read = || read_state(self.transport.as_ref(), &self.base, &self.engine_root);
+        let mut current = read();
+        if current.status_read == StatusRead::TimedOut {
+            // One fresh proof and status read, never a cached binding.
+            current = read();
+            if current.status_read == StatusRead::TimedOut {
+                return Err("local_engine_unavailable");
+            }
+        }
         if instance_matches(&self.binding, &current, &self.tag) { Ok(()) } else { Err("local_engine_instance_changed") }
     }
     /// The engine grant and the lease token: redacted from everything the run publishes.

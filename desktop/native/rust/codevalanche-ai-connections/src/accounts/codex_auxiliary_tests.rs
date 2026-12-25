@@ -184,7 +184,9 @@ fn codex_auxiliary_auth_actions_keep_terminal_credentials_and_write_to_the_app()
     let (code, refresh) = fixture.action("refresh");
     assert_eq!(code, 200);
     assert_eq!(refresh["auth"]["authenticated"], true);
+    let withdrawals = crate::accounts::profiles::withdrawals();
     let (code, logout) = fixture.action("logout");
+    assert!(crate::accounts::profiles::withdrawals() > withdrawals, "open turns are told");
     assert_eq!(code, 200);
     assert_eq!(logout["auth"]["authenticated"], false);
     assert!(

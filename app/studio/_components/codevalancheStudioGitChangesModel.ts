@@ -81,6 +81,7 @@ export function buildCodevalancheStudioGitChangesDiffStats(snapshot: Codevalanch
 
 export type CodevalancheStudioGitChangeRow = {
   readonly path: string
+  readonly renamedFrom: string | null
   readonly group: CodevalancheStudioGitChangeGroup
   /** Stable across groups so a file present in two groups keeps two rows. */
   readonly rowKey: string
@@ -192,6 +193,11 @@ const CODEVALANCHE_STUDIO_GIT_NOT_INSTALLED_CODE = "git_not_installed"
 /** Git's own download page; the panel opens it in the system browser. */
 export const CODEVALANCHE_STUDIO_GIT_INSTALL_URL = "https://git-scm.com/downloads"
 
+/** Refusals that say there is no repository here to show; any other failed read says nothing about the last one. */
+export function isCodevalancheStudioGitRepositoryAbsent(code: string | null | undefined): boolean {
+  return code === "inside_another_repository" || code === CODEVALANCHE_STUDIO_GIT_NOT_INSTALLED_CODE || code === CODEVALANCHE_STUDIO_GIT_NOT_A_REPOSITORY_CODE
+}
+
 export function resolveCodevalancheStudioGitChangesPanelState(input: {
   readonly loading: boolean
   readonly hasSnapshot: boolean
@@ -296,6 +302,7 @@ function toRow(
 ): CodevalancheStudioGitChangeRow {
   return {
     path: entry.path,
+    renamedFrom: entry.renamedFrom,
     group,
     rowKey: `${group}:${entry.path}`,
     label: entry.renamedFrom ? `${entry.renamedFrom} → ${entry.path}` : entry.path,

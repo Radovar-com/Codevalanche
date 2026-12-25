@@ -59,14 +59,42 @@ export function resolveCodevalancheLegacyWebStorageKey(currentKey: string): stri
   return null
 }
 
-function readWebStorageItem(
-  storage: CodevalancheRenamedWebStorage,
-  key: string,
-): string | null {
+/**
+ * Where a best-effort read or write finds its storage: the storage itself, or
+ * a getter, because merely touching `localStorage` throws when it is blocked.
+ */
+type CodevalancheWebStorageSource =
+  | CodevalancheRenamedWebStorage
+  | (() => CodevalancheRenamedWebStorage | null | undefined)
+  | null
+  | undefined
+
+function resolveWebStorageSource(source: CodevalancheWebStorageSource): CodevalancheRenamedWebStorage | null {
+  return (typeof source === "function" ? source() : source) ?? null
+}
+
+/** One key, or `null` when it is absent or the storage is missing or refuses the read. */
+export function readCodevalancheWebStorageItem(source: CodevalancheWebStorageSource, key: string): string | null {
   try {
-    return storage.getItem(key)
+    return resolveWebStorageSource(source)?.getItem(key) ?? null
   } catch {
     return null
+  }
+}
+
+/**
+ * Stores one key and answers whether the storage took it. `false` (missing,
+ * full, blocked or private-mode storage) means the value lasts only as long as
+ * the caller's own memory of it; no caller treats it as a failure to show.
+ */
+export function writeCodevalancheWebStorageItem(source: CodevalancheWebStorageSource, key: string, value: string): boolean {
+  try {
+    const storage = resolveWebStorageSource(source)
+    if (!storage) return false
+    storage.setItem(key, value)
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -89,7 +117,7 @@ export function readRenamedWebStorageValue<T>(input: {
   const storage = input.storage
   if (!storage) return null
 
-  const current = readWebStorageItem(storage, input.key)
+  const current = readCodevalancheWebStorageItem(storage, input.key)
   if (current !== null) return input.validate(current)
 
   const legacyKey = input.legacyKey === undefined
@@ -97,20 +125,17 @@ export function readRenamedWebStorageValue<T>(input: {
     : input.legacyKey
   if (!legacyKey || legacyKey === input.key) return null
 
-  const legacy = readWebStorageItem(storage, legacyKey)
+  const legacy = readCodevalancheWebStorageItem(storage, legacyKey)
   if (legacy === null) return null
 
   const value = input.validate(legacy)
   if (value === null) return null
 
-  try {
-    // Verbatim: the legacy bytes already validated, and re-serializing the
-    // projection would drop anything the current validator does not model.
-    storage.setItem(input.key, legacy)
-  } catch {
-    // Quota or blocked storage: the value is still correct for this session,
-    // and the next read will simply find the legacy key again.
-  }
+  // Verbatim: the legacy bytes already validated, and re-serializing the
+  // projection would drop anything the current validator does not model. A
+  // refused write (quota, blocked storage) keeps the value correct for this
+  // session, and the next read simply finds the legacy key again.
+  writeCodevalancheWebStorageItem(storage, input.key, legacy)
   return value
 }
 

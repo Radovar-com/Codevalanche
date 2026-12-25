@@ -1,9 +1,9 @@
 //! Speed audit item 8 (2026-11-08): the unread scan opens every project once.
 use super::*;
-use std::path::PathBuf;
+use std::path::Path;
 
 fn context() -> (tempfile::TempDir, ProjectsContext) {
-    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tmp");
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tmp");
     std::fs::create_dir_all(&base).unwrap();
     let t = tempfile::tempdir_in(base).unwrap();
     let c = ProjectsContext {

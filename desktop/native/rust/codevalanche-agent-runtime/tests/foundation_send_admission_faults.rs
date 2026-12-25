@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 include!("support/run_runtime.rs");
+#[path = "support/agent_message_wire.rs"]
+mod agent_message_wire;
 extern crate self as dunce;
 pub use std::fs::canonicalize;
 #[path = "../../../../src-tauri/src/native_composition/fn4_run_evidence.rs"]
@@ -163,9 +165,9 @@ fn first_studio_slice_reads_a_committed_prompt_with_a_live_or_dead_search_holder
     let dead = read(&bank);
     assert!(started.elapsed().as_secs() < 15, "recovery waited for stale expiry");
     assert_undispatched(&bank, "GET after holder exit");
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
-        // The orphan no longer has a handle blocking the sideline rename.
+        // The orphan no longer has a handle blocking the sideline rename, nor the kernel's lock on Linux.
         // GET can repair the transcript as soon as the search lease is free.
         assert!(!lock.try_exists().unwrap(), "GET released the reclaimed search lease");
         assert_eq!(bank.user_ids(), [prompt_id.clone()]);
@@ -174,7 +176,7 @@ fn first_studio_slice_reads_a_committed_prompt_with_a_live_or_dead_search_holder
         assert_eq!(bank.user_ids(), [prompt_id]);
         assert_undispatched(&bank, "repeated GET after holder exit");
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         // These platforms wait for the lease to age before reclaiming it.
         assert_eq!(std::fs::metadata(&lock).unwrap().modified().unwrap(), orphan_mtime);
@@ -941,7 +943,8 @@ fn stopped_draft_repair_and_lookup_return_the_same_journal_facts() {
     bank.admit_without_dispatch(":read-only");
     let runs = bank.runtime.store.list_runs().unwrap();
     let run = runs[0]["runId"].as_str().expect("own reservation");
-    let (_, before) = bank.post(RECEIPT, bank.scope.clone());
+    let (status, before) = bank.post(RECEIPT, bank.scope.clone());
+    assert_eq!(status, 200);
     assert_eq!(before.get("stopRequestedSeq"), Some(&Value::Null));
     assert_eq!(before.get("stopConfirmedSeq"), Some(&Value::Null));
     let (status, stopped) = bank.post(&format!("{RUNS}/{run}/cancel"), json!({"reason":"user"}));
@@ -962,10 +965,22 @@ fn stopped_draft_repair_and_lookup_return_the_same_journal_facts() {
     assert_eq!(receipt.get("claimSeq"), Some(&Value::Null));
     let (_, replayed) = bank.send(":read-only");
     assert_eq!(replayed["receipt"], *receipt);
-    let (_, lookup) = bank.post(RECEIPT, bank.scope.clone());
+    let (status, lookup) = bank.post(RECEIPT, bank.scope.clone());
+    assert_eq!(status, 200);
     for (field, value) in receipt.as_object().unwrap() {
         assert_eq!(lookup.get(field), Some(value), "{field}");
     }
+    let contract = agent_message_wire::contract();
+    for payload in [&before, &lookup] {
+        agent_message_wire::assert_payload(
+            "admissions.receipt.response",
+            &contract["operations"]["admissions.receipt"]["response"],
+            payload,
+        );
+    }
+    agent_message_wire::studio_peer("receipt", &json!({
+        "runId": run, "input": {"scope": bank.scope, "before": before, "after": lookup}
+    }));
     assert_eq!(bank.reserves(), 1);
     assert_eq!(bank.user_ids().len(), 1);
 }

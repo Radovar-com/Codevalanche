@@ -122,19 +122,18 @@ export type CodevalancheProfileHeatmapCell = {
   readonly date: string
   readonly tokens: number
   readonly runs: number
+  /** Runs of the day whose agent gave no token count. */
+  readonly unreportedRuns?: number
 }
 
-export type CodevalancheProfileProviderUsage = {
-  readonly driverId: string
-  readonly tokens: number
-  readonly runs: number
-}
+export type CodevalancheProfileProviderTotals = Omit<CodevalancheProfileModelUsage, "modelId" | "percentOfTokens">
 
 export type CodevalancheProfileModelUsage = {
   readonly driverId: string
   readonly modelId: string
   readonly tokens: number
   readonly runs: number
+  readonly unreportedRuns?: number
   /** Share of lifetime tokens, one decimal. */
   readonly percentOfTokens: number
 }
@@ -317,7 +316,7 @@ export function computeCodevalancheProfileHeatmap(
  */
 export function computeCodevalancheProfileProviderUsage(
   rows: readonly CodevalancheProfileLedgerRow[],
-): readonly CodevalancheProfileProviderUsage[] {
+): readonly CodevalancheProfileProviderTotals[] {
   const byDriver = new Map<string, DayBucket>()
   for (const row of admitCodevalancheProfileRows(rows)) {
     const existing = byDriver.get(row.driverId)

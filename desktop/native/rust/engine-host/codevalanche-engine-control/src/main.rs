@@ -53,7 +53,14 @@ mod local_response_guard;
 mod orphans;
 #[allow(dead_code)]
 mod prompt_cache;
-mod prompt_prefix;
+mod prompt_prefix {
+    pub(crate) use codevalanche_engine_control::{
+        prompt_prefix_cache_enabled, request_prompt_prefix_reuse,
+    };
+
+    #[cfg(test)]
+    mod tests;
+}
 mod registry;
 mod runtime;
 mod runtime_settings;
@@ -75,7 +82,8 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::UNIX_EPOCH;
+use codevalanche_engine_control::{iso8601_utc_ms, mint_id, now_ms, random_token};
 
 use serde_json::{json, Value};
 
@@ -1279,14 +1287,33 @@ enum BodyRefusal {
 
 const MAX_BODY_BYTES: u64 = 8 * 1024 * 1024;
 
+#[cfg(test)]
+#[test]
+fn oversized_message_has_a_distinct_refusal() {
+    let mut body = br#"{"messages":[{"role":"user","content":[{"type":"image","source":{"data":"AA=="}}]}]}"#.to_vec();
+    body.resize(MAX_BODY_BYTES as usize, b' ');
+    assert!(matches!(read_checked_from(&mut body.as_slice()), Ok((_, bytes)) if bytes as u64 == MAX_BODY_BYTES));
+    body.push(b' ');
+    for classify in [facade_anthropic::body_refusal, facade_responses::body_refusal] {
+        let over = read_checked_from(&mut body.as_slice()).err().expect("size refusal");
+        let (status, _, code, _) = classify(over);
+        assert_eq!((status, code), (413, "request_too_large"));
+        let malformed = read_checked_from(&mut &b"{"[..]).err().expect("syntax refusal");
+        assert_eq!(classify(malformed).0, 400);
+    }
+}
+
 /// The facade body reader: same 8MiB cap as `read_json_body`, but typed. Reads
 /// one byte past the cap so an exactly-at-limit body still parses while an
 /// over-limit body is REPORTED as oversized instead of being silently
 /// truncated into a parse error.
 fn read_json_body_checked(request: &mut tiny_http::Request) -> Result<(Value, usize), BodyRefusal> {
+    read_checked_from(request.as_reader())
+}
+
+fn read_checked_from(reader: &mut dyn Read) -> Result<(Value, usize), BodyRefusal> {
     let mut raw = Vec::new();
-    request
-        .as_reader()
+    reader
         .take(MAX_BODY_BYTES + 1)
         .read_to_end(&mut raw)
         .map_err(|_| BodyRefusal::Malformed)?;
@@ -1302,21 +1329,6 @@ fn read_json_body_checked(request: &mut tiny_http::Request) -> Result<(Value, us
     serde_json::from_slice(&raw)
         .map(|body| (body, received_bytes))
         .map_err(|_| BodyRefusal::Malformed)
-}
-
-/// A fresh wire identifier: `<prefix>_<32 hex chars>` from the OS CSPRNG (the
-/// same entropy door as the auth token — no uuid dependency needed for ids
-/// whose only jobs are uniqueness and unguessability).
-fn mint_id(prefix: &str) -> String {
-    let mut bytes = [0u8; 16];
-    if os_random_bytes(&mut bytes).is_err() {
-        // Entropy exhaustion mid-request is practically unreachable; a
-        // process-unique fallback keeps the id usable without inventing
-        // randomness that was not there.
-        return format!("{prefix}_{}_{}", std::process::id(), now_ms().unwrap_or(0));
-    }
-    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
-    format!("{prefix}_{hex}")
 }
 
 /// Start-on-demand + target resolution, the exact sequence `handle_openai_chat`
@@ -1738,7 +1750,7 @@ fn write_private_text_durable(path: &Path, content: &str) -> Result<(), String> 
     {
         // The canonical private door stages at 0600 and publishes at 0600, so
         // an older lock created with the default mode does not keep it.
-        codevalanche_fs_journal::atomic::replace_private_file(path, content.as_bytes())
+        codevalanche_fs_atomic::atomic::replace_private_file(path, content.as_bytes())
             .map_err(|error| format!("write_failed: {}: {error}", path.display()))
     }
     #[cfg(not(unix))]
@@ -1761,102 +1773,32 @@ fn write_engine_json(config: &Config) -> Result<(), String> {
 }
 
 fn write_text_durable(path: &Path, content: &str) -> Result<(), String> {
-    codevalanche_fs_journal::atomic::replace_file(path, content.as_bytes())
+    codevalanche_fs_atomic::atomic::replace_file(path, content.as_bytes())
         .map_err(|error| format!("write_failed: {}: {error}", path.display()))
 }
 
-// -------------------------------------------------------------------- time
-
-fn now_ms() -> Result<u64, String> {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|value| value.as_millis().min(u128::from(u64::MAX)) as u64)
-        .map_err(|_| "clock_before_epoch".to_string())
-}
-
-/// Minimal ISO-8601 UTC with milliseconds ("2026-08-11T18:52:55.313Z"),
-/// std-only. Days-from-epoch to civil date via the classic Howard Hinnant
-/// algorithm, which is exact over the whole u64 range used here.
-fn iso8601_utc_ms(epoch_ms: u64) -> String {
-    let total_seconds = epoch_ms / 1000;
-    let millis = epoch_ms % 1000;
-    let days = (total_seconds / 86_400) as i64;
-    let seconds_of_day = total_seconds % 86_400;
-    let (year, month, day) = civil_from_days(days);
-    let hour = seconds_of_day / 3600;
-    let minute = (seconds_of_day % 3600) / 60;
-    let second = seconds_of_day % 60;
-    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{millis:03}Z")
-}
-
-fn civil_from_days(days_from_epoch: i64) -> (i64, u32, u32) {
-    let z = days_from_epoch + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = (z - era * 146_097) as u64;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let year = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
-    (if month <= 2 { year + 1 } else { year }, month, day)
-}
-
-// ------------------------------------------------------------------ entropy
-
-/// Fill `buffer` from the OS CSPRNG — the same direct `BCryptGenRandom` FFI as
-/// codevalanche-engine-host, for the same reason: the dependency list of a trust
-/// component is trust surface, and bcrypt.dll is already in every Windows
-/// process's trust base. Fail-closed: an entropy error refuses startup — a
-/// control plane with a guessable token is worse than none.
-#[cfg(windows)]
-fn os_random_bytes(buffer: &mut [u8]) -> Result<(), String> {
-    #[link(name = "bcrypt")]
-    extern "system" {
-        fn BCryptGenRandom(
-            algorithm: *mut core::ffi::c_void,
-            buffer: *mut u8,
-            length: u32,
-            flags: u32,
-        ) -> i32;
+#[cfg(test)]
+#[test]
+fn image_history_overflow_keeps_the_limit_and_the_next_read_intact() {
+    assert_eq!(MAX_BODY_BYTES, 8 * 1024 * 1024);
+    let mut payload = Vec::new();
+    payload.extend_from_slice(br#"{"messages":[{"role":"user","content":["#);
+    for i in 0..2 {
+        if i > 0 { payload.push(b','); }
+        payload.extend_from_slice(br#"{"type":"image","source":{"type":"base64","media_type":"image/png","data":""#);
+        payload.resize(payload.len() + 4 * 1024 * 1024, b'A');
+        payload.extend_from_slice(br#""}}"#);
     }
-    const BCRYPT_USE_SYSTEM_PREFERRED_RNG: u32 = 0x0000_0002;
-    let length = u32::try_from(buffer.len())
-        .map_err(|_| "auth_token_entropy_request_too_large".to_string())?;
-    // SAFETY: pointer/length describe the caller's live mutable buffer; the
-    // algorithm handle must be null with the system-preferred-RNG flag; the
-    // call writes at most `length` bytes.
-    let status = unsafe {
-        BCryptGenRandom(
-            std::ptr::null_mut(),
-            buffer.as_mut_ptr(),
-            length,
-            BCRYPT_USE_SYSTEM_PREFERRED_RNG,
-        )
-    };
-    if status == 0 {
-        Ok(())
-    } else {
-        Err(format!(
-            "auth_token_entropy_unavailable: BCryptGenRandom NTSTATUS 0x{status:08x}"
-        ))
-    }
-}
-
-#[cfg(not(windows))]
-fn os_random_bytes(buffer: &mut [u8]) -> Result<(), String> {
-    use std::io::Read;
-    let mut file = fs::File::open("/dev/urandom")
-        .map_err(|error| format!("auth_token_entropy_unavailable: {error}"))?;
-    file.read_exact(buffer)
-        .map_err(|error| format!("auth_token_entropy_unavailable: {error}"))?;
-    Ok(())
-}
-
-fn random_token() -> Result<String, String> {
-    let mut bytes = [0u8; 32];
-    os_random_bytes(&mut bytes)?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    payload.extend_from_slice(br#"]},{"role":"user","content":"hello"}]}"#);
+    let mut source = payload.as_slice();
+    let refusal = read_checked_from(&mut source).err().expect("over-limit image history");
+    assert_eq!(payload.len() - source.len(), MAX_BODY_BYTES as usize + 1);
+    let (status, _, code, _) = facade_anthropic::body_refusal(refusal);
+    let fresh = br#"{"messages":[{"role":"user","content":"hello"}]}"#;
+    let (doc, count) = read_checked_from(&mut &fresh[..]).ok().expect("fresh message");
+    assert_eq!(count, fresh.len());
+    assert_eq!(doc["messages"][0]["content"], "hello");
+    assert_eq!((status, code), (413, "request_too_large"));
 }
 
 // -------------------------------------------------------------------- tests

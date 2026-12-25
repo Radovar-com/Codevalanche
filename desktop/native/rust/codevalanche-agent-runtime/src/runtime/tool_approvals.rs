@@ -193,6 +193,23 @@ impl NativeRuntime {
     pub fn run_choice(&self, run_id: &str) -> Option<crate::ports::ModelChoice> {
         self.owned.lock().unwrap_or_else(|p| p.into_inner()).get(run_id).and_then(|run| run.choice.clone())
     }
+    /// Only the current run's matching reservation can supply a local image capability.
+    pub fn run_local_image_input(&self, id: &str, choice: &crate::ports::ModelChoice) -> Option<bool> {
+        let model = {
+            let runs = self.owned.lock().ok()?;
+            let run = runs.get(id)?;
+            if run.choice.as_ref() != Some(choice) || !run.executing
+                || run.stop_requested.load(std::sync::atomic::Ordering::SeqCst)
+            {
+                return None;
+            }
+            run.model.clone()?
+        };
+        let facts = model.facts();
+        if &facts.choice != choice { return None; }
+        model.assert_current().ok()?;
+        facts.local_image_input()
+    }
     /// Keeps a tool's result on its run as an artifact record (`recordCodevalancheVercelResult`):
     /// attached to the run's running tool, under the provider the record names.
     pub fn record_tool_evidence(&self, run_id: &str, provider_id: &str, content: &str) -> AgentResult<()> {

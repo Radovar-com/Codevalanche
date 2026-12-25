@@ -25,3 +25,23 @@ pub fn process_alive(pid: u32) -> Option<bool> {
     unsafe { CloseHandle(handle) };
     match wait { 0 => Some(false), 258 => Some(true), _ => None }
 }
+
+/// The birth stamp of the process with this number, or `None` when it cannot be read.
+#[cfg(windows)]
+pub fn birth(pid: u32) -> Option<u64> {
+    use std::ffi::c_void;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> *mut c_void;
+        fn CloseHandle(handle: *mut c_void) -> i32;
+    }
+    if pid == 0 { return None; }
+    // SAFETY: OpenProcess takes scalar arguments only (PROCESS_QUERY_LIMITED_INFORMATION), and a
+    // returned handle is either null or owned by this call site.
+    let handle = unsafe { OpenProcess(0x1000, 0, pid) };
+    if handle.is_null() { return None; }
+    let stamp = crate::birth_from_handle(handle);
+    // SAFETY: This is the one close of the handle acquired above, after it was read.
+    unsafe { CloseHandle(handle) };
+    stamp.ok()?.parse().ok()
+}

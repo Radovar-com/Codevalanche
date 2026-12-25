@@ -50,9 +50,9 @@ function FromBox({ icon, from, time, timeLabel, lines = 2, showAllLabel, showLes
     {more ? <ShowMore open={open} aria-controls={bodyId} aria-label={label} title={label} onClick={() => setOpen(value => !value)} /> : null}
   </> : undefined
   return (
-    <ChatCard data-slot="from-box" data-variant={variant} density={variant === "hero" ? "default" : "compact"}
+    <ChatCard data-slot="from-box" data-variant={variant}
       icon={icon} title={from} meta={time ? <time>{time}</time> : null} metaTitle={timeLabel} actions={headerActions}
-      className={cn(variant === "hero" && "[&>header>[aria-hidden]]:text-[var(--cv-accent)]", className)}
+      className={cn("[&>[data-slot=chat-card-body]]:mt-[var(--cv-space-2)] [&>[data-slot=chat-card-footer]]:mt-[var(--cv-space-2)]", variant === "hero" && "[&>header>[aria-hidden]]:text-[var(--cv-accent)]", className)}
       footer={chips} {...props}>
       <div id={bodyId} ref={ref} data-slot="from-box-body" data-open={open ? "" : undefined}
         className={cn("cv-clamped", lines === 3 ? "[--cv-clamp-size:3lh]" : "[--cv-clamp-size:2lh]",

@@ -4,10 +4,10 @@
 //! in a race, so these tests pin every answer a caller can see, through both
 //! the absolute-root and the relative-root branch.
 use codevalanche_projects::fs::checked_path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn base() -> tempfile::TempDir {
-    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tmp");
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tmp");
     std::fs::create_dir_all(&base).unwrap();
     tempfile::tempdir_in(base).unwrap()
 }

@@ -297,6 +297,14 @@
       "zone": [
         "rebazari-liste"
       ]
+    },
+    {
+      "rev": "fad5db2fd5acc86b3eae089a5d317bf99b6b957c",
+      "zone": [
+        "selector-model",
+        "design-tokens",
+        "icoane"
+      ]
     }
   ]
 }

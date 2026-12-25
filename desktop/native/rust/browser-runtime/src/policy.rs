@@ -3,10 +3,12 @@
 use crate::{BrowserAnswer, BrowserAuthority, BrowserCancellation, BrowserRequest};
 use chrono::{SecondsFormat, Utc};
 use codevalanche_browser_consent::{
-    browser_directory_json, normalize_browser_settings_json, normalize_site_origin,
-    resolve_site_consent, ConsentAnswer, ConsentStore, ConsentTicket, RequestInput,
+    browser_directory_json, normalize_browser_settings, normalize_browser_settings_json,
+    normalize_site_origin, resolve_site_consent, ConsentAnswer, ConsentStore, ConsentTicket,
+    RequestInput,
 };
 use codevalanche_browser_data::Utf16String;
+use codevalanche_settings_domain::SettingsReadError;
 use serde_json::{json, Value};
 use std::{
     fs::{self, File},
@@ -164,11 +166,20 @@ fn consent_timeout(input: &Value) -> Option<f64> {
 }
 impl BrowserAuthority {
     pub(crate) fn browser_settings(&self) -> Value {
-        normalize_browser_settings_json(self.raw_browser_settings().as_deref().unwrap_or("null"))
+        let read = self.read_raw_browser_settings();
+        normalize_browser_settings(
+            &self
+                .settings
+                .website_choice(read.map(|raw| normalize_browser_settings_json(&raw))),
+        )
     }
     fn raw_browser_settings(&self) -> Option<String> {
+        self.read_raw_browser_settings().ok()
+    }
+    fn read_raw_browser_settings(&self) -> Result<String, SettingsReadError> {
         let text = self.settings.browser_policy_document()?;
-        let fields = codevalanche_browser_data::parse_fields(text.trim_start_matches('\u{feff}'))?;
+        let fields = codevalanche_browser_data::parse_fields(text.trim_start_matches('\u{feff}'))
+            .ok_or(SettingsReadError::Corrupt)?;
         if codevalanche_browser_data::field_utf(&fields, "schemaVersion")
             .and_then(|value| value.to_unicode())
             .as_deref()
@@ -177,15 +188,13 @@ impl BrowserAuthority {
                 .get("providers")
                 .is_some_and(|raw| raw.get().starts_with('['))
         {
-            return None;
+            return Err(SettingsReadError::Corrupt);
         }
-        Some(
-            fields
-                .get("browser")
-                .map(|raw| raw.get())
-                .unwrap_or("null")
-                .to_owned(),
-        )
+        Ok(fields
+            .get("browser")
+            .map(|raw| raw.get())
+            .unwrap_or("null")
+            .to_owned())
     }
     pub(crate) fn persistent_run_cancel(
         &self,
@@ -747,7 +756,7 @@ fn copy_unique(source: &Path, directory: &Path, filename: &str) -> io::Result<(P
         } else {
             format!("{name}-{}{extension}", Uuid::new_v4())
         });
-        let mut target_file = match codevalanche_fs_journal::atomic::create_new_handle(&target) {
+        let mut target_file = match codevalanche_fs_atomic::atomic::create_new_handle(&target) {
             Ok(file) => file,
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
             Err(error) => return Err(error),
@@ -840,5 +849,78 @@ mod tests {
         let invalid = BrowserAuthority::from_values(&environment).unwrap();
         assert!(invalid.profile.settings_path.is_none());
         assert!(invalid.raw_browser_settings().is_none());
+    }
+
+    fn website_mode(contents: &[&[u8]]) -> Vec<String> {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("settings.json");
+        let environment = HashMap::from([(
+            "CODEVALANCHE_DESKTOP_USER_DATA_DIR".to_owned(),
+            root.path().to_str().unwrap().to_owned(),
+        )]);
+        let authority = BrowserAuthority::from_values(&environment).unwrap();
+        let mode = || {
+            let settings = authority.browser_settings();
+            resolve_site_consent(&settings, "openWebsites", Some("https://a.example"))
+        };
+        let mut seen = vec![mode()];
+        for bytes in contents {
+            fs::write(&path, bytes).unwrap();
+            seen.push(mode());
+        }
+        seen
+    }
+    const DAMAGED: [&[u8]; 6] = [
+        br#"{"schemaVersion":"1.0.0","providers":[],"browser":{"openWeb"#,
+        b"",
+        b"\xff\xfe{}",
+        b"[]",
+        b"\"text\"",
+        br#"{"schemaVersion":"2.0.0","providers":[],"browser":{"openWebsites":"allow"}}"#,
+    ];
+
+    #[test]
+    fn a_missing_settings_file_opens_websites_and_saved_choices_are_followed() {
+        let saved = |mode: &str| {
+            format!(r#"{{"schemaVersion":"1.0.0","providers":[],"browser":{{"openWebsites":"{mode}"}}}}"#)
+        };
+        let (allow, ask, block) = (saved("allow"), saved("ask"), saved("block"));
+        assert_eq!(
+            website_mode(&[
+                br#"{"schemaVersion":"1.0.0","providers":[]}"#,
+                allow.as_bytes(),
+                ask.as_bytes(),
+                block.as_bytes(),
+            ]),
+            ["allow", "allow", "allow", "ask", "block"]
+        );
+    }
+
+    /// The damaged file may hold Block or Ask, so the person is asked.
+    #[test]
+    fn a_settings_file_that_cannot_be_read_never_allows_a_website() {
+        for damaged in DAMAGED {
+            let shown = String::from_utf8_lossy(damaged);
+            assert_eq!(website_mode(&[damaged]), ["allow", "ask"], "{shown}");
+        }
+        for unknown in [r#""BLOCK""#, r#""""#, "null", "false", "{}"] {
+            let saved = format!(
+                r#"{{"schemaVersion":"1.0.0","providers":[],"browser":{{"openWebsites":{unknown}}}}}"#
+            );
+            assert_eq!(website_mode(&[saved.as_bytes()]), ["allow", "ask"], "{unknown}");
+        }
+    }
+
+    #[test]
+    fn a_block_read_earlier_is_kept_when_the_settings_file_is_damaged() {
+        let block = br#"{"schemaVersion":"1.0.0","providers":[],"browser":{"openWebsites":"block"}}"#;
+        let site = br#"{"schemaVersion":"1.0.0","providers":[],"browser":{"siteOverrides":[{"origin":"https://a.example","openWebsites":"block"}]}}"#;
+        let ask = br#"{"schemaVersion":"1.0.0","providers":[],"browser":{"openWebsites":"ask"}}"#;
+        for damaged in DAMAGED {
+            let shown = String::from_utf8_lossy(damaged);
+            assert_eq!(website_mode(&[block, damaged]), ["allow", "block", "block"], "{shown}");
+            assert_eq!(website_mode(&[site, damaged]), ["allow", "block", "block"], "{shown}");
+            assert_eq!(website_mode(&[ask, damaged]), ["allow", "ask", "ask"], "{shown}");
+        }
     }
 }

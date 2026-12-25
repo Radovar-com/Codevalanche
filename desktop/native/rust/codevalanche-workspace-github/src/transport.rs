@@ -113,7 +113,7 @@ pub(crate) fn client<'a>(
 }
 /// Reads and watcher merges retain gh's incumbent choice among configured
 /// remotes. Only task/create/import operations carry an explicit repository.
-fn workspace_run(
+pub(crate) fn workspace_run(
     ctx: &Context,
     req: &Request,
     root: &Path,
@@ -166,32 +166,16 @@ pub(crate) fn get(
     let value = read_pr_json(ctx, req, root, &model::view_args(&json!(number))?)?;
     model::detail(&value)
 }
-/// f30 (pas 2, lot 3): the conversation and inline review comments of one PR,
-/// as Activity reads them, so the PR panel's "Ask agent to resolve" hands the
-/// agent the reviewer's words. Best effort: a failed read is no comments.
-pub(crate) fn comments(ctx: &Context, req: &Request, root: &Path, number: u64) -> Value {
-    let mut all = Vec::new();
-    for (review, kind) in [(false, "issue"), (true, "review")] {
-        let read = codevalanche_github::args::comments_args(number, review)
-            .and_then(|args| workspace_run(ctx, req, root, &args, 15000))
-            .ok()
-            .and_then(|result| serde_json::from_str::<Value>(&result.stdout).ok());
-        if let Some(list) = read {
-            all.extend(codevalanche_github::activity::comments(&list, kind));
-        }
-    }
-    Value::Array(all)
-}
 pub(crate) fn merge(
     ctx: &Context,
     req: &Request,
     root: &Path,
     number: u64,
-    method: &str,
+    (method, head): (&str, &str),
 ) -> Result<(), GithubError> {
     let args: Vec<String> = serde_json::from_value(codevalanche_github::watch::watch_merge_args(
         &json!(number),
-        method,
+        method, head,
     ))
     .map_err(|_| GithubError::request("pull_request_merge_method_invalid"))?;
     workspace_run(ctx, req, root, &args, 60000)?;
@@ -296,13 +280,13 @@ pub(crate) fn fast_forward_local_default_branch(
     .ok()
     .map(|s| s.trim().to_owned());
     if current_head.as_deref() == Some(default_branch) {
-        let dirty = checked_git(ctx, req, root, &["status", "--porcelain=v1"], None, 15000)
+        let dirty = status(root, 15000)
             .map(|s| !s.trim().is_empty())
             .unwrap_or(true);
         if dirty {
             return json!({"defaultBranch": default_branch, "synced": false, "reason": "working_tree_dirty"});
         }
-        let merged = checked_git(ctx, req, root, &["merge", "--ff-only", &remote_ref], None, 30000).is_ok();
+        let merged = checked_git(ctx, req, root, &["merge", "--ff-only", "--no-overwrite-ignore", "--no-verify-signatures", &remote_ref], None, 30000).is_ok();
         return if merged {
             json!({"defaultBranch": default_branch, "synced": true})
         } else {
@@ -447,6 +431,16 @@ pub(crate) fn fixed_repository(
     }
     Ok(repo.into())
 }
+/// The changed files. Reading them starts the filters a project names, and
+/// those of the repositories inside it, so this is the read that does not.
+fn status(root: &Path, timeout: u64) -> Result<String, GithubError> {
+    codevalanche_projects::git::run_with_timeout(
+        root,
+        &["status", "--porcelain=v1", "-z"],
+        std::time::Duration::from_millis(timeout),
+    )
+    .map_err(|e| GithubError::new("provider_failed", e.message))
+}
 pub(crate) fn create_client<'a>(
     ctx: &'a Context,
     req: &'a Request,
@@ -463,14 +457,7 @@ pub(crate) fn create_client<'a>(
     .map_err(|_| GithubError::request("github_pull_request_head_unready"))?
     .trim()
     .to_owned();
-    let status = checked_git(
-        ctx,
-        req,
-        root,
-        &["status", "--porcelain=v1", "-z"],
-        None,
-        30000,
-    )?;
+    let status = status(root, 30000)?;
     if head.is_empty()
         || status.split('\0').any(|s| {
             s.starts_with("UU ")
@@ -654,57 +641,6 @@ pub(crate) fn lifecycle_inspection(
         json!({"nameWithOwner":name,"url":value["url"],"visibility":if value["isPrivate"]==true{"private"}else{"public"},"defaultBranch":branch["name"]}),
     )
 }
-pub(crate) fn fill_template(root: &Path, body: &mut Value) -> Result<Value, GithubError> {
-    use std::io::Read;
-    let unreadable = || GithubError::new("pull_request_template_unreadable", "pull_request_template_unreadable");
-    let explicit = body.get("body").is_some();
-    let mut template = Value::Null;
-    let mut content = String::new();
-    for (directory, relative) in [(".github", ".github"), ("root", ""), ("docs", "docs")] {
-        let dir = root.join(relative);
-        match std::fs::symlink_metadata(&dir) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound && !relative.is_empty() => continue,
-            Ok(meta) if !meta.is_dir() && !meta.is_symlink() => continue,
-            Err(_) => return Err(unreadable()),
-            _ => {}
-        }
-        codevalanche_projects::fs::assert_physical_directory(&dir).map_err(|_| unreadable())?;
-        let mut names = Vec::new();
-        for entry in std::fs::read_dir(&dir).map_err(|_| unreadable())? {
-            let entry = entry.map_err(|_| unreadable())?;
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if name.to_ascii_lowercase().strip_prefix("pull_request_template")
-                .is_some_and(|s| ["", ".md", ".markdown", ".txt"].contains(&s))
-                && !entry.file_type().map_err(|_| unreadable())?.is_dir()
-            {
-                names.push(name);
-            }
-        }
-        names.sort_by_key(|s| (s.to_ascii_lowercase(), s.clone()));
-        if let Some(name) = names.first() {
-            let path = codevalanche_projects::fs::checked_path(&dir, name, false)
-                .map_err(|_| unreadable())?;
-            if !path.is_file() {
-                return Err(unreadable());
-            }
-            // Same limit as the PR body. Refuse before generation, checkout
-            // or push, even when the editor has since supplied custom text.
-            std::fs::File::open(&path).map_err(|_| unreadable())?
-                .take(80_001).read_to_string(&mut content).map_err(|_| unreadable())?;
-            if content.contains('\0') || content.encode_utf16().count() > 20_000 {
-                return Err(unreadable());
-            }
-            let relative = if relative.is_empty() { name.clone() } else { format!("{relative}/{name}") };
-            template = json!({"kind":"single","relativePath":relative,"name":null,"directory":directory});
-            break;
-        }
-    }
-    if explicit && body["body"] != content {
-        return Ok(Value::Null);
-    }
-    body["body"] = json!(content);
-    Ok(template)
-}
 /// Every new Git invocation uses the native host's approved executable and a
 /// closed argv assembled by this domain. Ambient credentials/config are absent.
 pub(crate) fn git(
@@ -728,7 +664,7 @@ pub(crate) fn switch_branch(
         ctx,
         req,
         root,
-        &["switch", branch],
+        &["switch", "--no-overwrite-ignore", branch],
         None,
         30000,
         &BTreeMap::from([("GIT_REFLOG_ACTION".into(), marker.into())]),
@@ -765,6 +701,9 @@ pub(crate) fn read_tree_index(
     }
     Ok(())
 }
+fn filters_unverified() -> GithubError {
+    GithubError::new("provider_failed", "Git filter configuration could not be verified.")
+}
 fn git_environment_path(path: &Path) -> String {
     let value = path.to_string_lossy();
     #[cfg(windows)]
@@ -792,10 +731,11 @@ fn git_env(
     extra: &BTreeMap<String, String>,
 ) -> Result<codevalanche_workspace_web_core::CommandOutput, GithubError> {
     codevalanche_projects::fs::assert_physical_directory(root).map_err(boundary::unknown)?;
-    if args
+    let mut named = std::collections::BTreeSet::new();
+    let changes_files = args
         .first()
-        .is_some_and(|s| ["switch", "checkout", "reset"].contains(s))
-    {
+        .is_some_and(|s| ["switch", "checkout", "reset", "merge"].contains(s));
+    if changes_files || args.first() == Some(&"update-ref") {
         let filters = git_env(
             ctx,
             req,
@@ -804,31 +744,43 @@ fn git_env(
                 "config",
                 "--includes",
                 "--name-only",
+                "--null",
                 "--get-regexp",
-                r"^filter\..*\.(clean|smudge|process)$",
+                r"^(filter\..*\.(clean|smudge|process)|hook\..*|branch\..*\.mergeoptions)$",
             ],
             None,
             30000,
             &BTreeMap::new(),
         )?;
         if filters.exit_code != Some(1) && filters.exit_code != Some(0) {
-            return Err(GithubError::new(
-                "provider_failed",
-                "Git filter configuration could not be verified.",
-            ));
+            return Err(filters_unverified());
+        }
+        for key in filters.stdout.split('\0').filter(|key| !key.is_empty() && !key.starts_with("filter.")) {
+            let Some((name, _)) = key.rsplit_once('.').filter(|(name, _)| name.contains('.')) else { continue };
+            // A name with `=` cannot be turned off on the command line.
+            if name.contains('=') || name.chars().any(char::is_control) {
+                return Err(filters_unverified());
+            }
+            named.insert(if name.starts_with("hook.") { format!("{name}.enabled=false") } else { format!("{name}.mergeOptions=") });
         }
         let drivers = filters
             .stdout
-            .lines()
+            .split('\0')
+            .filter(|key| key.starts_with("filter."))
             .map(|s| s.split('.').skip(1).collect::<Vec<_>>())
             .filter_map(|mut p| {
                 p.pop();
                 (!p.is_empty()).then(|| p.join("."))
             })
             .collect::<std::collections::BTreeSet<_>>();
-        if !drivers.is_empty() {
+        if changes_files && !drivers.is_empty() {
             return Err(GithubError::new("external_filter_blocked",format!("This repository requires Git filters ({}). Codevalanche cannot run these filters safely. Use your Git client for this operation.",drivers.into_iter().collect::<Vec<_>>().join(", "))));
         }
+    }
+    if args
+        .first()
+        .is_some_and(|s| ["switch", "checkout", "reset"].contains(s))
+    {
         let top = git_env(
             ctx,
             req,
@@ -864,6 +816,9 @@ fn git_env(
         "gc.auto=0".into(),
         "maintenance.auto=false".into(),
         "commit.gpgSign=false".into(),
+        "merge.verifySignatures=false".into(),
+        "merge.autoStash=false".into(),
+        "log.showSignature=false".into(),
         "credential.helper=".into(),
         "credential.interactive=false".into(),
         "core.askPass=false".into(),
@@ -875,6 +830,9 @@ fn git_env(
         "http.followRedirects=false".into(),
     ] {
         spec.args.extend(["-c".into(), setting])
+    }
+    for setting in named {
+        spec.args.extend(["-c".into(), setting]);
     }
     spec.env = ctx
         .command_env()
@@ -895,6 +853,9 @@ fn git_env(
         ("GIT_TERMINAL_PROMPT", "0"),
         ("GIT_OPTIONAL_LOCKS", "0"),
         ("GIT_ATTR_NOSYSTEM", "1"),
+        // Every remote here is https; the others can start a program that
+        // the project names, also for an object left out of a partial clone.
+        ("GIT_ALLOW_PROTOCOL", "http:https"),
         ("GIT_PAGER", ""),
         ("LC_ALL", "C"),
     ] {
@@ -939,8 +900,20 @@ fn git_env(
             .push(format!("--work-tree={}", root.to_string_lossy()));
     }
     let mut actual = args.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    // While it moves data it says so, and only silence ends it: how long a
+    // whole transfer takes depends on the repository and the connection.
+    let transfer = args.first().is_some_and(|s| ["clone", "push"].contains(s));
+    if transfer {
+        actual.insert(1, "--progress".into());
+        spec.ends_on_silence = true;
+    }
     if let Some(exclude) = page_exclusion {
         actual.extend(["--", "."].into_iter().chain(exclude).map(str::to_owned));
+    }
+    if args.first() == Some(&"switch") {
+        // The list it prints at the end asks for the status of each
+        // repository inside this one, with that repository's settings.
+        actual.insert(1, "--quiet".into());
     }
     if args
         .first()
@@ -956,6 +929,9 @@ fn git_env(
         .run(&spec, &req.cancelled)
         .map_err(|e| GithubError::new("provider_unavailable", redact(ctx, &e.message)))?;
     output.stdout = redact(ctx, &output.stdout);
+    if transfer {
+        output.stderr = codevalanche_projects::git::transfer_messages(&output.stderr);
+    }
     output.stderr = redact(ctx, &output.stderr);
     Ok(output)
 }

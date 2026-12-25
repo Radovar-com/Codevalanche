@@ -3,19 +3,102 @@ use crate::{fs, ProjectsContext, ProjectsError, ProjectsResult};
 use codevalanche_fs_journal::lock::{try_acquire_directory, DirectoryLockGuard, DirectoryReleaseError};
 use serde_json::{json, Value};
 use std::{
+    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::{mpsc, Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
+/// The files are already changed: say so beside whatever failed after them.
+pub(super) fn with_durable_mutation(mut error: ProjectsError, result: &Value) -> ProjectsError {
+    let mut details = error.details.take().and_then(|v| v.as_object().cloned()).unwrap_or_default();
+    details.insert("durableMutation".into(), result.clone());
+    error.details = Some(Value::Object(details));
+    error
+}
 pub enum LeaseReleaseError { CleanupOnly(ProjectsError), Uncertain(ProjectsError) }
 impl LeaseReleaseError { pub fn into_error(self)->ProjectsError{match self{Self::CleanupOnly(e)|Self::Uncertain(e)=>e}} }
+const OWNER_PREFIX: &str = "codevalanche-workspace-mutation:pid-";
+/// How long a release retries a record that a scanner or a backup holds open.
+/// The lock folder stays held meanwhile, and a page write also holds
+/// `mutation_lock()`, which stops the writes of every project. Another app
+/// waits two seconds for the folder: this time, the last attempt and up to half
+/// a second for the closing lease file must fit in them.
+const RELEASE_RETRY: Duration = Duration::from_millis(1200);
+
+/// The owner ids of this process's leases that have not ended.
+static LIVE: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+/// Keeps an owner id in [`LIVE`]. Dropping it is the only way out, so a panic
+/// or an early return cannot leave the id of an ended lease behind.
+struct LiveOwner(String);
+impl LiveOwner {
+    fn new(id: String) -> Self {
+        LIVE.lock().unwrap_or_else(|e| e.into_inner()).insert(id.clone());
+        Self(id)
+    }
+}
+impl Drop for LiveOwner {
+    fn drop(&mut self) {
+        LIVE.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.0);
+    }
+}
+/// Whether a record names a lease of this very process that has ended and only
+/// could not delete its record. The process id alone proves nothing: a lease
+/// kept through a relocation is live, and ids are reused.
+fn ended_here(record: &Value) -> bool {
+    let pid = std::process::id();
+    record["ownerPid"] == pid
+        && record["ownerId"].as_str().is_some_and(|owner| {
+            owner.starts_with(&format!("{OWNER_PREFIX}{pid}:boot-"))
+                && !LIVE.lock().unwrap_or_else(|e| e.into_inner()).contains(owner)
+        })
+        && record["ownerProcessStartFingerprint"].as_str().is_some_and(|recorded| {
+            crate::recovery::process_fingerprint(pid).as_deref() == Some(recorded)
+        })
+}
+/// Deletes this lease's own record. One that stays held past [`RELEASE_RETRY`]
+/// is a leftover for the next lease; one that is missing or names another
+/// owner means that this lease was lost.
+fn remove_own_record(path: &Path, owner: &str) -> Result<(), LeaseReleaseError> {
+    let started = Instant::now();
+    loop {
+        let last = started.elapsed() >= RELEASE_RETRY;
+        let error = match fs::read_json(path) {
+            Ok(v) if v["ownerId"] == owner => match delete_record(path) {
+                Ok(()) => return Ok(()),
+                Err(e) => ProjectsError::from(e),
+            },
+            Ok(_) => {
+                return Err(LeaseReleaseError::Uncertain(ProjectsError::new(
+                    500,
+                    "",
+                    "workspace_lease_heartbeat_lost",
+                )))
+            }
+            Err(e) => e,
+        };
+        if error.code != "io_error" || error.status == 404 {
+            return Err(LeaseReleaseError::Uncertain(error));
+        }
+        if last {
+            return Err(LeaseReleaseError::CleanupOnly(error));
+        }
+        thread::sleep(Duration::from_millis(25));
+    }
+}
+fn delete_record(path: &Path) -> std::io::Result<()> {
+    #[cfg(test)]
+    if tests::deletion_denied() {
+        return Err(std::io::ErrorKind::PermissionDenied.into());
+    }
+    std::fs::remove_file(path)
+}
 pub struct DirectoryLease {
     guard: Arc<Mutex<Option<DirectoryLockGuard>>>,
     failure: Arc<Mutex<Option<String>>>,
     stop: Option<mpsc::Sender<()>>,
     thread: Option<thread::JoinHandle<()>>,
-    lease_file: Option<(PathBuf, String)>,
+    lease_file: Option<(PathBuf, LiveOwner)>,
     acquired_ms: i64,
     started: Instant,
 }
@@ -144,6 +227,7 @@ impl DirectoryLease {
             };
             if let Some(prior) = prior
                 .filter(|p| p["v"] == 1 && p["ownerId"].as_str().is_some_and(|s| !s.is_empty()))
+                .filter(|p| !ended_here(p))
             {
                 let owner = prior["ownerId"].as_str().unwrap();
                 let expiry = prior["expiresAt"].as_str().unwrap_or("");
@@ -185,7 +269,7 @@ impl DirectoryLease {
             }
         }
         let owner = format!(
-            "codevalanche-workspace-mutation:pid-{}:boot-{}",
+            "{OWNER_PREFIX}{}:boot-{}",
             std::process::id(),
             uuid::Uuid::new_v4()
         );
@@ -195,6 +279,7 @@ impl DirectoryLease {
         if let Some(fingerprint) = crate::recovery::process_fingerprint(std::process::id()) {
             lease["ownerProcessStartFingerprint"] = json!(fingerprint);
         }
+        let owner = LiveOwner::new(owner);
         fs::write_json(&path, &lease)?;
         held.lease_file = Some((path, owner));
         Ok(held)
@@ -211,6 +296,15 @@ impl DirectoryLease {
     }
     pub fn finish(mut self) -> ProjectsResult<()> { self.release() }
     pub fn finish_classified(mut self) -> Result<(), LeaseReleaseError> { self.release_classified() }
+    /// Ends the lease of a save whose outcome is already settled. A lock that
+    /// could not be cleaned up does not undo it; the next lease takes a leftover
+    /// record back.
+    pub(super) fn finish_settled(self) -> ProjectsResult<()> {
+        match self.finish_classified() {
+            Ok(()) | Err(LeaseReleaseError::CleanupOnly(_)) => Ok(()),
+            Err(LeaseReleaseError::Uncertain(error)) => Err(error),
+        }
+    }
     /// Keep the live-owner lease record while releasing the directory handle
     /// before the registry atomically stages its metadata root. Peers still
     /// refuse the live lease, including after expiry; liveness governs takeover.
@@ -261,24 +355,16 @@ impl DirectoryLease {
             .unwrap_or_else(|e| e.into_inner())
             .take()
             .map(|m| ProjectsError::new(500, "", m));
-        if let Some((path, owner)) = self.lease_file.take() {
-            match fs::read_json(&path) {
-                Ok(v) if v["ownerId"] == owner => {
-                    if let Err(e) = std::fs::remove_file(path) {
-                        error = Some(e.into());
-                    }
-                }
-                Ok(_) => {
-                    error = Some(ProjectsError::new(
-                        500,
-                        "",
-                        "workspace_lease_heartbeat_lost",
-                    ))
-                }
-                Err(e) => error = Some(e),
-            }
-        }
         let mut cleanup=None;
+        if let Some((path, owner)) = self.lease_file.take() {
+            match remove_own_record(&path, &owner.0) {
+                Ok(()) => {}
+                Err(LeaseReleaseError::Uncertain(e)) => error = Some(e),
+                Err(LeaseReleaseError::CleanupOnly(e)) => cleanup = Some(e),
+            }
+            // The holder's work is done and its record settled: `owner` leaves
+            // the live set here, before the lock folder lets anyone else in.
+        }
         if let Some(g) = self.guard.lock().unwrap_or_else(|e| e.into_inner()).take() {
             if let Err(e) = g.release_classified() {
                 match e {DirectoryReleaseError::Uncertain(e)=>error=Some(ProjectsError::new(500,"",e.to_string())),DirectoryReleaseError::CleanupOnly(e)=>cleanup=Some(ProjectsError::new(500,"",e.to_string()))}
@@ -328,3 +414,7 @@ impl Drop for DirectoryLease {
         let _ = self.release();
     }
 }
+
+#[cfg(test)]
+#[path = "files_lease_tests.rs"]
+mod tests;

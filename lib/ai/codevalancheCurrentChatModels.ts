@@ -30,7 +30,9 @@ const NOT_CHAT_WORDS: ReadonlySet<string> = new Set([
   "embedding", "embeddings", "embed", "image", "images", "imagen", "dall", "veo", "sora",
   "search", "computer", "rerank", "ocr", "robotics", "lyria", "banana", "aqa",
 ])
-/** OpenAI variants the provider no longer serves for chat. */
+/** Retirements in the November catalog describe only the generations reviewed then. */
+const OPENAI_REVIEWED_GPT: readonly number[] = [6, 1]
+const OPENAI_REVIEWED_O = 4
 const OPENAI_RETIRED_VARIANTS: ReadonlySet<string> = new Set(["nano", "codex", "chat", "latest", "spark", "instruct", "preview", "turbo"])
 /** The oldest OpenAI GPT generation still current. */
 const OPENAI_OLDEST_CURRENT: readonly number[] = [5, 2]
@@ -71,11 +73,14 @@ function compareVersions(left: readonly number[], right: readonly number[]): num
 
 function openAiVerdict(bare: string): CodevalancheChatModelVerdict | null {
   if (/^gpt-oss(?:-|$)/u.test(bare)) return "current"
+  const reasoning = /^o(\d+)(?:-|$)/u.exec(bare)
+  if (reasoning && Number(reasoning[1]) > OPENAI_REVIEWED_O) return "current"
   if (/^(?:o\d|chatgpt-|codex-|text-|davinci|babbage|curie|ada)/u.test(bare)) return "retired"
   const gpt = /^gpt-(\d+(?:\.\d+)?)[a-z]*(?:-(.*))?$/u.exec(bare)
   if (!gpt) return null
   const version = gpt[1]!.split(".").map(Number)
   if (compareVersions(version, OPENAI_OLDEST_CURRENT) < 0) return "retired"
+  if (compareVersions(version, OPENAI_REVIEWED_GPT) > 0) return "current"
   return parts(gpt[2] ?? "").some(word => OPENAI_RETIRED_VARIANTS.has(word)) ? "retired" : "current"
 }
 

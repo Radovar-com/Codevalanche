@@ -1,13 +1,13 @@
 # Browser selector utility
 
-Source: playwright-core 1.64.1, generated injectedScriptSource from the locked installed package.
+Source: playwright-core 1.66.1, generated injectedScriptSource from the locked installed package.
 License: Apache-2.0; LICENSE and NOTICE are included unchanged.
 
 Only the generated browser utility is included. No server bundle, SDK, Node driver, host callback or runtime package loading is used. The Rust CDP owner installs the utility in its isolated JavaScript world with no custom selector engines, and calls its parser/query methods.
 
-Unmodified injected-script.js SHA-256: 852e40f938e72e6129b6c9a8bde3f4cc6cfe5cecb5ac734b6b06c8ad1fde42bf
+Unmodified injected-script.js SHA-256: c4a5431a065449d30ad2c2cfa4e886cdeb9911671f945463c77a917f2588adbe
 
-Reproduce: Node 24.18.1 tests/adapters/fn5-browser-cdp-vendor.mjs.
+Reproduce: node tests/adapters/fn5-browser-cdp-vendor.mjs.
 
 Static keyboard-layout.json and mac-editing-commands.json are data-only extractions from the same pinned package. Keyboard layout applies the source alias/character description expansion; no server classes or modules are shipped.
 

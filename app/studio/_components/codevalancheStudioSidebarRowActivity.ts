@@ -83,6 +83,31 @@ export function listCodevalancheStudioSidebarWorkingConversations(
     .map((item) => item.conversationId?.trim()).filter((id): id is string => !!id))
 }
 
+/**
+ * A run can work in a conversation its project's list has never read: an
+ * automation opens a new one by itself. Those projects are read again, once per
+ * run of each conversation, so the running card shows up while it works. A list
+ * still to come is judged when it arrives: its read may have begun before the
+ * conversation was there.
+ */
+export function planCodevalancheStudioSidebarLiveRunRefresh(input: {
+  liveRunKeys: ReadonlySet<string>
+  conversationsByWorkspace: Readonly<Record<string, readonly { id: string }[] | undefined>>
+  /** Conversations a refresh was already asked for. */
+  requested: ReadonlySet<string>
+}): { workspaceIds: string[]; requested: Set<string> } {
+  const workspaceIds = new Set<string>()
+  const requested = new Set<string>()
+  for (const key of input.liveRunKeys) {
+    const [workspaceId = "", conversationId] = key.split("\u0000")
+    const list = input.conversationsByWorkspace[workspaceId]
+    if (!list || list.some((conversation) => conversation.id === conversationId)) continue
+    requested.add(key)
+    if (!input.requested.has(key)) workspaceIds.add(workspaceId)
+  }
+  return { workspaceIds: [...workspaceIds], requested }
+}
+
 export function readCodevalancheStudioSidebarLiveRunKeys(key: string): ReadonlySet<string> {
   return new Set(key ? key.split("\n") : [])
 }

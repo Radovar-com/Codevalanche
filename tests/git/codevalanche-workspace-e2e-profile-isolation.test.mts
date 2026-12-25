@@ -34,12 +34,19 @@ const REFUSAL = "Refusing to start the browser-test server"
 
 type Sandbox = { root: string; home: string; appData: string; realProfile: string; throwaway: string; tmp: string }
 
+/** Where the installed app keeps its profile on this platform: `profile` in `codevalanche-platform/src/paths.rs`. */
+function installedProfile(home: string, appData: string): string {
+  if (process.platform === "win32") return path.join(appData, "creator-desktop")
+  if (process.platform === "darwin") return path.join(home, "Library", "Application Support", "creator-desktop")
+  return path.join(home, ".creator-desktop")
+}
+
 function sandbox(t: { after: (callback: () => void) => void }): Sandbox {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "codevalanche-e2e-isolation-"))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
   const home = path.join(root, "home")
   const appData = path.join(home, "AppData", "Roaming")
-  const realProfile = path.join(appData, "creator-desktop")
+  const realProfile = installedProfile(home, appData)
   const throwaway = path.join(root, "throwaway")
   const tmp = path.join(root, "tmp")
   for (const directory of [realProfile, path.join(home, "AppData", "Local"), throwaway, tmp]) fs.mkdirSync(directory, { recursive: true })

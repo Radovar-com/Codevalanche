@@ -1,13 +1,18 @@
-//! Linux: Codex's own `tmp/arg0` alias links do not make its home unusable.
+//! Unix: Codex's own alias links under `tmp/arg0` or, since 0.179.0, `tmp/arg0-<system>` do not make its home unusable.
 use super::*;
 
 #[test]
 fn codex_alias_links_under_tmp_arg0_are_not_a_foreign_link_but_links_elsewhere_still_are() {
-    let base = std::env::temp_dir().join(format!("cv-arg0-{}", std::process::id()));
+    alias_links_are_scratch("arg0");
+    alias_links_are_scratch(&format!("arg0-{}", std::env::consts::OS));
+}
+
+fn alias_links_are_scratch(folder: &str) {
+    let base = std::env::temp_dir().join(format!("cv-{folder}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&base);
     let root = base.join("app");
     let home = root.join("providers").join("codex-subscription");
-    let aliases = home.join("tmp").join("arg0").join("codex-arg0AbC123");
+    let aliases = home.join("tmp").join(folder).join("codex-arg0AbC123");
     fs::create_dir_all(&aliases).unwrap();
     let codex = base.join("codex");
     fs::write(&codex, b"fixture").unwrap();
@@ -22,9 +27,9 @@ fn codex_alias_links_under_tmp_arg0_are_not_a_foreign_link_but_links_elsewhere_s
     assert_eq!(validate_run_home(&root, &home), Err(WRITE_HOME_UNAVAILABLE));
     assert!(super::super::process::validate_codex_auxiliary_home(&root, &home).is_err());
     fs::remove_file(home.join("tmp").join("stray")).unwrap();
-    // `tmp/arg0` itself must be a real directory, not a link.
-    fs::remove_dir_all(home.join("tmp").join("arg0")).unwrap();
-    std::os::unix::fs::symlink(&base, home.join("tmp").join("arg0")).unwrap();
+    // The folder itself must be a real directory, not a link.
+    fs::remove_dir_all(home.join("tmp").join(folder)).unwrap();
+    std::os::unix::fs::symlink(&base, home.join("tmp").join(folder)).unwrap();
     assert_eq!(validate_run_home(&root, &home), Err(WRITE_HOME_UNAVAILABLE));
     assert!(super::super::process::validate_codex_auxiliary_home(&root, &home).is_err());
     let _ = fs::remove_dir_all(&base);

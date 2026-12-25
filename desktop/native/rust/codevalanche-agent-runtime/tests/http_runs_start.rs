@@ -85,6 +85,7 @@ impl NativeRunHost for EchoHost {
         self.0.lock_admission(c, s)
     }
     fn reserve(&self, c: &AgentContext, r: &AdmissionRequest) -> AgentResult<Arc<dyn RunReservation>> {
+        self.0.log.lock().unwrap().push(format!("by-owner:{}", r.by_owner));
         let reserved = self.0.reserve(c, r)?;
         let mut binding = reserved.binding();
         binding["runId"] = json!(r.requested_run_id.as_deref().unwrap_or(&r.run_id));
@@ -424,7 +425,8 @@ impl codevalanche_agent_runtime::workspace::queue_authority::QueueRunBinding for
     ) -> codevalanche_projects::ProjectsResult<Value> {
         self.calls.lock().unwrap().push(format!("start_claim:{server_run}"));
         let scope = codevalanche_agent_runtime::workspace::ports::Scope { ctx, manifest, conversation_id: conversation };
-        if !owner.verify_start_binding(&scope, &json!({}), server_run, "desktop_agent")? {
+        let row = self.snapshot.lock().unwrap()["claims"][0].clone();
+        if !owner.verify_start_binding(&scope, &row, server_run, "desktop_agent")? {
             return Ok(json!({"ok":false,"error":"workspace_prompt_queue_run_binding_mismatch"}));
         }
         let snapshot = json!({"dispatchPaused":false,"claims":[{"rowId":binding["rowId"],"snapshotSha256":binding["snapshotSha256"],"delivery":{"state":"claimed","claimId":binding["claimId"],"claimantId":binding["claimantId"],"startedAt":"2026-10-29T10:00:01.000Z","serverRunId":server_run,"serverRunKind":"desktop_agent"}}]});
@@ -490,6 +492,8 @@ fn a_queued_start_binds_its_claimed_row_and_adopts_the_run_already_started_for_i
     assert_eq!(first["payload"]["workspace"]["queueClaim"], binding);
     assert_eq!(first["payload"]["workspace"]["queueRequest"], request);
     assert_eq!(started["requestId"], "req_q2");
+    // The prompt it leaves in the conversation names the row it was.
+    assert!(f.log.lock().unwrap().contains(&format!("queue-row:pqr_row_1:desktop-run-user:{run}")));
     // The same row and bytes again adopt that run instead of starting another.
     let runs = f.runtime.store.list_runs_for_wire().unwrap().len();
     let (status, _, again) = answer(&f.post(&service(&q), body("req_q3", "model-one", &request)).unwrap());
@@ -500,6 +504,27 @@ fn a_queued_start_binds_its_claimed_row_and_adopts_the_run_already_started_for_i
     other["displayPrompt"] = json!("Something else");
     let (status, _, conflict) = answer(&f.post(&service(&q), body("req_q4", "model-one", &other)).unwrap());
     assert_eq!((status, conflict), (409, json!({"requestId":"req_q4","ok":false,"error":"workspace_prompt_queue_run_binding_mismatch"})));
+}
+
+/// F04: a queued timer or another agent's message is no turn of the owner's:
+/// its run carries its own mark, so Missions does not read it as their words.
+#[test]
+fn f04_an_automatic_queued_row_is_not_admitted_as_the_owners() {
+    for (key, mark) in [("enqueue-1", "owner_route"), ("wake:wake_1", "automatic_queue"), ("peer-message:cacc_1", "automatic_queue")] {
+        let f = fixture();
+        let binding = json!({"rowId":"pqr_row_1","claimantId":"claimant-a","claimId":"claim-1","snapshotSha256":"a".repeat(64)});
+        let request = json!({"prompt":"Queued prompt","displayPrompt":"Queued prompt","submittedAt":"2026-10-29T10:00:00.000Z","modelId":"model-one","mode":"write","attachmentIds":[]});
+        let q = Arc::new(FakeQueue { verified: true, calls: Mutex::new(vec![]), snapshot: Mutex::new(json!({"claims":[{"rowId":"pqr_row_1","actor":"local-user","idempotencyKey":key}]})) });
+        let service = RunsService::new(f.runtime.clone()).with_start(Arc::new(StartOwners {
+            conversations: Some(f.conversations.clone()), queue_binding: Some(q), queue_owner: Some(Arc::new(FakeQueueOwner)),
+        }));
+        let body = json!({"id":"req_f04","goal":"Queued prompt","acceptedPrompt":"Queued prompt","engine":{"selectedModelId":"model-one"},"workspace":{"id":f.workspace_id,"rootRef":format!("local:{}", f.root),"conversationId":"conv_q","queueClaim":binding,"queueRequest":request}});
+        let (status, _, started) = answer(&f.post(&service, BodyState::Json(body)).unwrap());
+        assert_eq!(status, 200, "{started}");
+        assert_eq!(f.start_event(started["runId"].as_str().unwrap())["payload"]["admittedVia"], mark, "{key}");
+        // N31: the host is told the same before it grants the run.
+        assert!(f.log.lock().unwrap().contains(&format!("by-owner:{}", mark == "owner_route")), "{key}");
+    }
 }
 
 #[test]

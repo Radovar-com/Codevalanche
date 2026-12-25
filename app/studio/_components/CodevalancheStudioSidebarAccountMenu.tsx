@@ -13,12 +13,12 @@ import {
   Smartphone,
   Sparkles,
   CircleUser as UserCircle,
+  FolderOpen,
   UserPlus,
 } from "@/components/ui/icons"
 
 import {
   buildCodevalancheStudioAccountDisplay,
-  fetchCodevalancheStudioAccountSettings,
   type CodevalancheStudioAccountSettings,
 } from "@/app/studio/_components/codevalancheStudioAccountDisplay"
 import { CodevalancheStudioAccountRestoreNotice } from "@/app/studio/_components/CodevalancheStudioAccountRestoreNotice"
@@ -28,6 +28,8 @@ import { CodevalancheStudioSidebarSetupNotice } from "@/app/studio/_components/C
 import { CodevalancheStudioSidebarHostPressureNotice } from "@/app/studio/_components/CodevalancheStudioSidebarHostPressureNotice"
 import { forceStopCodevalancheHostLoadRun, useCodevalancheHostLoadStopTarget } from "@/app/studio/_components/codevalancheHostLoadForceStop"
 import type { CodevalancheDesktopSettingsSection } from "@/app/studio/_components/codevalancheDesktopSettingsPanelModel"
+import { normalizeCodevalancheDesktopProfileSettings } from "@/lib/desktop/codevalancheDesktopSettings"
+import { CODEVALANCHE_DESKTOP_SETTINGS_CHANGED_EVENT, createCodevalancheDesktopSettingsReader, settingsClient } from "@/lib/desktop/settings/index.ts"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -40,6 +42,7 @@ import { useCodevalancheSession } from "@/lib/codevalanche/session/useCodevalanc
 import { useCodevalancheMobileBridgeStatus } from "@/app/studio/_components/useCodevalancheMobileBridgeStatus"
 import { useCodevalanchePhoneCompanionEnabled } from "@/app/studio/_components/useCodevalanchePhoneCompanionFeature"
 import { requestCodevalancheAccountEntry } from "@/lib/codevalanche/session/codevalancheAccountEntryClient"
+import { CodevalancheAccountWorkNotice } from "@/app/studio/_components/CodevalancheAccountWorkNotice"
 import { resolveFeedbackServiceOrigin } from "@/lib/codevalanche/session/codevalancheServiceOrigin.ts"
 import { recordDesktopAccountEvent } from "@/lib/codevalanche/session/codevalancheDesktopAccountAnalytics"
 import {
@@ -97,20 +100,20 @@ export function CodevalancheStudioSidebarAccountMenu(input: {
   )
 
   useEffect(() => {
-    let active = true
-
-    async function refreshAccountSettings() {
-      const nextSettings = await fetchCodevalancheStudioAccountSettings(codevalancheRouteFetch)
-      if (active) setAccountSettings(nextSettings)
-    }
-
-    void refreshAccountSettings()
-    window.addEventListener("codevalanche-desktop-settings-changed", refreshAccountSettings)
+    // A failed read answers with default settings; the reader drops it, so the
+    // name and photo stay, and an older answer never replaces a newer one.
+    const reader = createCodevalancheDesktopSettingsReader({
+      read: () => settingsClient.fetchCodevalancheDesktopSettings(codevalancheRouteFetch),
+      select: (result) => normalizeCodevalancheDesktopProfileSettings(result.settings.profile),
+      publish: setAccountSettings,
+    })
+    void reader.load()
+    window.addEventListener(CODEVALANCHE_DESKTOP_SETTINGS_CHANGED_EVENT, reader.handleChanged)
     return () => {
-      active = false
-      window.removeEventListener("codevalanche-desktop-settings-changed", refreshAccountSettings)
+      reader.cancel()
+      window.removeEventListener(CODEVALANCHE_DESKTOP_SETTINGS_CHANGED_EVENT, reader.handleChanged)
     }
-  }, [])
+  }, [session?.tenantId, session?.userId])
 
   const notices = <>
       {accountError ? <p role="alert" className="px-2 py-1 text-xs text-[var(--cv-danger)]">{accountError}</p> : null}
@@ -239,11 +242,19 @@ export function CodevalancheStudioSidebarAccountMenu(input: {
             </DropdownMenuItem>
             <DropdownMenuSeparator className="my-1" />
             {accountDisplay.isSignedIn ? (
-              <DropdownMenuItem className="h-8 rounded-[var(--cv-radius-control)] text-platform-label" onSelect={input.onLogout}>
-                <LogOut className="size-[var(--cv-icon)]" />{studioT("studio.core.logOut")}
-              </DropdownMenuItem>
+              <>
+                {session?.guestProjects ? (
+                  <DropdownMenuItem className="h-8 rounded-[var(--cv-radius-control)] text-platform-label" onSelect={input.onLogout}>
+                    <FolderOpen className="size-[var(--cv-icon)]" />{studioT("studio.account.seeGuestProjects")}
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem className="h-8 rounded-[var(--cv-radius-control)] text-platform-label" onSelect={input.onLogout}>
+                  <LogOut className="size-[var(--cv-icon)]" />{studioT("studio.core.logOut")}
+                </DropdownMenuItem>
+              </>
             ) : (
               <>
+                <CodevalancheAccountWorkNotice />
                 <DropdownMenuItem className="h-8 rounded-[var(--cv-radius-control)] text-platform-label" onSelect={() => void requestCodevalancheAccountEntry("signin").then(showAccountEntryResult)}>
                   <UserCircle className="size-[var(--cv-icon)]" />{studioT("studio.core.signIn")}
                 </DropdownMenuItem>

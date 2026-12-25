@@ -1,57 +1,8 @@
-//! The producer's observed filesystem decides which HTML opens, even after its copy disappears.
-use super::{artifact_kind, project, records, safe_artifact_path, Kind, Record};
-use codevalanche_projects::{git, pages, registry, ProjectsContext, ProjectsError, ProjectsResult};
+//! The producer's observed filesystem decides which file opens, even after its copy disappears.
+use super::{artifact_kind, project, records, safe_artifact_path, Record};
+use codevalanche_projects::{git, pages::{ConversationFiles, FilePlace}, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::Value;
 use std::collections::BTreeMap;
-
-pub(super) struct Selection {
-    pub manifest: Option<Value>,
-    pub copy: bool,
-}
-impl Selection {
-    fn project(m: &Value) -> Self {
-        Self {
-            manifest: Some(m.clone()),
-            copy: false,
-        }
-    }
-}
-
-struct Conversation {
-    scoped: Value,
-    identity: Option<Value>,
-    witnesses: BTreeMap<String, Value>,
-}
-impl Conversation {
-    fn load(ctx: &ProjectsContext, manifest: &Value, ws: &str, chat: &str) -> ProjectsResult<Self> {
-        let scoped = git::scope_to_agent_copy(ctx, manifest.clone(), Some(chat));
-        let identity = if git::scoped_to_agent_copy(&scoped) {
-            registry::capture_folder_identity(&ctx.root(&scoped)?)
-        } else {
-            None
-        };
-        Ok(Self {
-            scoped,
-            identity,
-            witnesses: pages::html_file_scopes(ctx, ws, chat)?,
-        })
-    }
-    fn selection(&self, manifest: &Value, path: &str) -> Selection {
-        match self.witnesses.get(path) {
-            Some(witness) if witness["kind"] == "project" => Selection::project(manifest),
-            Some(witness) => Selection {
-                copy: true,
-                manifest: (witness["kind"] == "copy"
-                    && self.identity.as_ref() == Some(&witness["identity"]))
-                .then(|| self.scoped.clone()),
-            },
-            None => Selection {
-                copy: git::scoped_to_agent_copy(&self.scoped),
-                manifest: Some(self.scoped.clone()),
-            },
-        }
-    }
-}
 
 pub(super) fn group(
     ctx: &ProjectsContext,
@@ -59,22 +10,22 @@ pub(super) fn group(
     ws: &str,
     rows: Vec<Record>,
     active: &str,
-) -> ProjectsResult<Vec<(Record, Selection)>> {
+) -> ProjectsResult<Vec<(Record, FilePlace)>> {
     let mut cache = BTreeMap::new();
     let mut groups: BTreeMap<String, Vec<Record>> = BTreeMap::new();
     for row in rows {
         let mut key = String::new();
-        if artifact_kind(&row.path) == Some(Kind::Html) {
+        if artifact_kind(&row.path).is_some() {
             let Some(path) = safe_artifact_path(&row.path) else {
                 continue;
             };
             let chat = match cache.entry(row.conversation_id.clone()) {
                 std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
                 std::collections::btree_map::Entry::Vacant(e) => {
-                    e.insert(Conversation::load(ctx, manifest, ws, &row.conversation_id)?)
+                    e.insert(ConversationFiles::load(ctx, manifest, ws, &row.conversation_id)?)
                 }
             };
-            if chat.selection(manifest, &path).copy {
+            if chat.place(&path).copy {
                 key = row.conversation_id.clone();
             }
         }
@@ -84,8 +35,8 @@ pub(super) fn group(
     for (key, rows) in groups {
         for row in project(&rows, active) {
             let selection = cache.get(&key).filter(|_| !key.is_empty()).map_or_else(
-                || Selection::project(manifest),
-                |chat| chat.selection(manifest, &row.path),
+                || FilePlace { manifest: Some(manifest.clone()), copy: false },
+                |chat| chat.place(&row.path),
             );
             out.push((row, selection));
         }
@@ -112,11 +63,11 @@ pub(super) fn select(
         ProjectsError::new(
             400,
             "artifact_scope_invalid",
-            "The requested artifact scope is invalid.",
+            "artifact_scope_invalid",
         )
     };
     let missing =
-        || ProjectsError::new(404, "artifact_missing", "This file is no longer available.");
+        || ProjectsError::new(404, "artifact_missing", "artifact_missing");
     if record.is_none() && files.is_none() && require_copy.is_none() {
         return Ok(manifest.clone());
     }
@@ -138,10 +89,7 @@ pub(super) fn select(
     }) {
         return Err(missing());
     }
-    if artifact_kind(&path) != Some(Kind::Html) {
-        return Ok(manifest.clone());
-    }
-    let choice = Conversation::load(ctx, manifest, ws, chat)?.selection(manifest, &path);
+    let choice = ConversationFiles::load(ctx, manifest, ws, chat)?.place(&path);
     if require_copy.is_some() && !choice.copy {
         return Err(missing());
     }

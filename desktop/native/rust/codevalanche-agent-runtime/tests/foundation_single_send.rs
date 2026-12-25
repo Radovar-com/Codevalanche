@@ -218,8 +218,11 @@ fn record(ledger: &Path, event: Value) {
     file.sync_data().unwrap();
 }
 
-#[test]
-#[ignore = "child process of the Send fixture"]
+/// The test whose child copy plays the recording actor: `RecordingActor`
+/// re-runs this test binary with only this test and `F6_ACTOR_LEDGER` set.
+const ACTOR_HOST_TEST: &str = "one_send_preserves_the_execution_prompt_and_native_permission";
+
+/// The actor's side of the Send fixture, run in that child process.
 fn recording_actor_process() {
     let ledger = PathBuf::from(std::env::var_os("F6_ACTOR_LEDGER").unwrap());
     let mut payload: Value = serde_json::from_reader(std::io::stdin().lock()).unwrap();
@@ -244,7 +247,7 @@ impl ActorFactory for RecordingActor {
             panic!("expected the recording plan")
         };
         let mut child = Command::new(std::env::current_exe()?)
-            .args(["--ignored", "--exact", "recording_actor_process"])
+            .args(["--exact", ACTOR_HOST_TEST])
             .env("F6_ACTOR_LEDGER", &self.0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -715,6 +718,9 @@ fn replay(kind: Replay, lose_reply: bool) {
 
 #[test]
 fn one_send_preserves_the_execution_prompt_and_native_permission() {
+    if std::env::var_os("F6_ACTOR_LEDGER").is_some() {
+        return recording_actor_process();
+    }
     let bank = Bank::new();
     let runtime = bank.open();
     let reply = bank.send(&runtime, "one-send", "wire-one-send");

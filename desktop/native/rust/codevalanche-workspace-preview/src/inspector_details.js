@@ -348,171 +348,7 @@
     return file ? { file, line: null, column: null } : null;
   }
 
-  const NOTE_INK = "#F2F7F7";
-  const NOTE_MAX_CHARS = 2000;
-  const NOTE_WIDTH_PX = 288;
-  // The host's words for the card, in the person's language; null: no card on this page.
-  let noteLabels = null;
-  // The open card: its host node, the textarea, and the picks the note is about.
-  let noteCard = null;
   let textRangeNodes = [];
-
-  function buildNoteCard() {
-    const host = document.createElement("div");
-    host.setAttribute(OVERLAY_ATTRIBUTE, "note");
-    host.style.position = "fixed";
-    host.style.zIndex = "2147483647";
-    host.style.width = NOTE_WIDTH_PX + "px";
-    host.style.left = "0px";
-    host.style.top = "0px";
-    let root = host;
-    try { root = host.attachShadow({ mode: "closed" }); } catch { root = host; }
-    const card = document.createElement("div");
-    card.setAttribute("style", [
-      "box-sizing:border-box", "width:100%", "padding:8px 10px 6px", "border-radius:10px",
-      "background:rgb(" + RING_RGB + ")", "color:" + NOTE_INK, "box-shadow:0 8px 24px rgba(0,0,0,.28), 0 0 0 1px rgba(" + ACCENT_RGB + ",.45)",
-      "font:13px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif", "text-align:left", "direction:auto",
-    ].join(";"));
-    const row = document.createElement("div");
-    row.setAttribute("style", "display:flex;align-items:flex-start;gap:8px");
-    const badge = document.createElement("span");
-    badge.setAttribute("style", [
-      "flex:none", "min-width:18px", "height:18px", "margin-top:2px", "padding:0 5px", "box-sizing:border-box", "border-radius:9px",
-      "background:" + ACCENT, "color:" + ACCENT_INK, "font:600 11px/18px system-ui,sans-serif", "text-align:center",
-    ].join(";"));
-    const field = document.createElement("textarea");
-    field.setAttribute("rows", "1");
-    field.setAttribute("maxlength", String(NOTE_MAX_CHARS));
-    field.setAttribute("spellcheck", "true");
-    field.setAttribute("dir", "auto");
-    field.setAttribute("style", [
-      "flex:1", "min-width:0", "min-height:20px", "max-height:120px", "margin:0", "padding:1px 0", "border:0", "outline:0", "resize:none",
-      "background:transparent", "color:inherit", "font:inherit", "overflow:auto",
-    ].join(";"));
-    const hint = document.createElement("div");
-    hint.setAttribute("style", "margin-top:4px;color:rgba(242,247,247,.62);font-size:11px;line-height:1.3");
-    row.appendChild(badge);
-    row.appendChild(field);
-    card.appendChild(row);
-    card.appendChild(hint);
-    // Annotation wave 2: the quick visual tweaks, under the note.
-    const tweaks = buildTweakRow(card);
-    root.appendChild(card);
-    // Keys typed in the note are the note's: the page under it never hears them.
-    for (const type of ["keydown", "keyup", "keypress", "input", "beforeinput", "paste", "copy", "cut", "compositionstart", "compositionend"]) {
-      field.addEventListener(type, (event) => {
-        if (type === "keydown") handleNoteKey(event);
-        event.stopPropagation();
-      });
-    }
-    field.addEventListener("input", () => {
-      field.style.height = "auto";
-      field.style.height = Math.min(120, field.scrollHeight) + "px";
-    });
-    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "dblclick"]) {
-      host.addEventListener(type, (event) => event.stopPropagation());
-    }
-    document.documentElement.appendChild(host);
-    return { host, field, badge, hint, tweaks, picks: [] };
-  }
-
-  // The number the chip will carry: the host numbers chips in the order they were added.
-  function guessNoteNumber(pickId) {
-    const known = pins.find((pin) => pin && pin.pickId === pickId);
-    return known ? known.number : pins.length + 1;
-  }
-
-  function openNoteCard(pickId, element, keepText) {
-    if (!noteLabels || !(element instanceof Element)) return;
-    if (!noteCard) noteCard = buildNoteCard();
-    // A new pick while a note is open keeps what was written for the last one.
-    if (!keepText) closeNoteCard(true);
-    // The arrows moved the pick: a tweak was made on the element it left.
-    else revertTweaks();
-    const text = keepText ? noteCard.field.value : "";
-    noteCard.picks = [{ pickId, element }];
-    refreshTweakRow();
-    noteCard.field.value = text;
-    noteCard.field.setAttribute("placeholder", noteLabels.placeholder || "");
-    noteCard.field.setAttribute("aria-label", noteLabels.placeholder || "");
-    noteCard.hint.textContent = noteLabels.hint || "";
-    noteCard.badge.textContent = String(guessNoteNumber(pickId));
-    noteCard.host.style.display = "block";
-    layoutNoteCard();
-    try { noteCard.field.focus({ preventScroll: true }); } catch { noteCard.field.focus(); }
-  }
-
-  // Shift+click: one more element under the same note.
-  function extendNoteCard(pickId, element) {
-    if (!noteCard || noteCard.host.style.display === "none") return false;
-    noteCard.picks.push({ pickId, element });
-    noteCard.badge.textContent = noteCard.picks.map((pick) => guessNoteNumber(pick.pickId)).join("+");
-    refreshTweakRow();
-    layoutNoteCard();
-    try { noteCard.field.focus({ preventScroll: true }); } catch { noteCard.field.focus(); }
-    return true;
-  }
-
-  function isNoteCardOpen() {
-    return Boolean(noteCard && noteCard.host.style.display !== "none" && noteCard.picks.length);
-  }
-
-  // Keep: the words go to the host for every pick of the card; close: the card goes, its words kept or not.
-  function closeNoteCard(keep) {
-    if (!isNoteCardOpen()) return;
-    const text = noteCard.field.value.replace(/\s+$/, "").slice(0, NOTE_MAX_CHARS);
-    if (keep) {
-      const wordsOnly = [];
-      for (const pick of noteCard.picks) {
-        const tweaks = readTweaks(pick.element);
-        if (tweaks.length) post({ type: "note_saved", pickIds: [pick.pickId], text, tweaks });
-        else if (text.trim()) wordsOnly.push(pick.pickId);
-      }
-      if (wordsOnly.length) post({ type: "note_saved", pickIds: wordsOnly, text });
-    }
-    // Kept, the page keeps showing the tweaks; dropped, they are undone.
-    if (keep) forgetTweaks(); else revertTweaks();
-    noteCard.picks = [];
-    noteCard.field.value = "";
-    noteCard.field.style.height = "auto";
-    noteCard.host.style.display = "none";
-    try { noteCard.field.blur(); } catch { /* nothing focused */ }
-  }
-
-  // Below the element when it fits, else above, else inside the top of the window; always inside it.
-  function layoutNoteCard() {
-    if (!isNoteCardOpen()) return;
-    const anchor = noteCard.picks[noteCard.picks.length - 1].element;
-    if (!anchor || !anchor.isConnected) return;
-    const rect = anchor.getBoundingClientRect();
-    const width = Math.min(NOTE_WIDTH_PX, Math.max(160, window.innerWidth - 16));
-    noteCard.host.style.width = width + "px";
-    const height = noteCard.host.getBoundingClientRect().height || 64;
-    const left = clampNumber(rect.left, 8, Math.max(8, window.innerWidth - width - 8));
-    let top = rect.bottom + 8;
-    if (top + height > window.innerHeight - 8) top = rect.top - height - 8;
-    if (top < 8) top = clampNumber(rect.top + 8, 8, Math.max(8, window.innerHeight - height - 8));
-    noteCard.host.style.left = Math.round(left) + "px";
-    noteCard.host.style.top = Math.round(top) + "px";
-  }
-
-  function handleNoteKey(event) {
-    if (event.isComposing) return;
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      closeNoteCard(true);
-      return;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closeNoteCard(false);
-      return;
-    }
-    if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !noteCard.field.value && noteCard.picks.length === 1) {
-      event.preventDefault();
-      navigatePick(event.key === "ArrowUp" ? "parent" : "child");
-    }
-  }
 
   // The next element up or down from the current pick that a person can see;
   // down follows the point the person pressed, so it goes back the way it came.
@@ -536,8 +372,7 @@
       if (!next) next = children[0] || null;
     }
     if (!next) return false;
-    const previous = noteCard && noteCard.picks.length === 1 ? noteCard.picks[0].pickId : lastPickId;
-    selectElement(next, null, null, { replacesPickId: previous, keepNote: true });
+    selectElement(next, null, null, { replacesPickId: lastPickId });
     return true;
   }
 
@@ -617,84 +452,9 @@
     return { element: holder, quote, box: { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height } };
   }
 
-  const UNKNOWN_COLOR = "#000000";
-  // The element whose words are being edited in place, or null.
-  let tweakEditing = null;
-  // Track each target separately, including targets added by Shift after the first edit.
+  const TWEAK_PROPERTIES = ["color", "background-color", "font-size", "padding", "border-radius", "text"];
+  // What each changed element showed before, by property.
   let tweakState = new Map();
-
-  const TWEAKS = [
-    { id: "color", glyph: "A", kind: "color", property: "color" },
-    { id: "background", glyph: "\u25A3", kind: "color", property: "background-color" },
-    { id: "smaller", glyph: "A\u2212", kind: "step", property: "font-size", step: -1 },
-    { id: "larger", glyph: "A+", kind: "step", property: "font-size", step: 1 },
-    { id: "tighter", glyph: "\u2192\u2190", kind: "step", property: "padding", step: -2 },
-    { id: "looser", glyph: "\u2190\u2192", kind: "step", property: "padding", step: 2 },
-    { id: "squarer", glyph: "\u25A1", kind: "step", property: "border-radius", step: -2 },
-    { id: "rounder", glyph: "\u25CB", kind: "step", property: "border-radius", step: 2 },
-    { id: "text", glyph: "\u270E", kind: "text" },
-  ];
-
-  function tweakTargets() {
-    return noteCard ? noteCard.picks.map((pick) => pick.element).filter((element) => element instanceof Element && element.isConnected) : [];
-  }
-
-  function buildTweakRow(card) {
-    const row = document.createElement("div");
-    row.setAttribute("style", "display:flex;gap:2px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(242,247,247,.14)");
-    const buttons = new Map();
-    for (const tweak of TWEAKS) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = tweak.glyph;
-      button.setAttribute("data-tweak", tweak.id);
-      button.setAttribute("style", [
-        "flex:none", "min-width:26px", "height:24px", "padding:0 4px", "border:0", "border-radius:6px", "cursor:pointer",
-        "background:rgba(242,247,247,.08)", "color:inherit", "font:600 12px/24px system-ui,sans-serif",
-      ].join(";"));
-      if (tweak.kind === "color") {
-        const picker = document.createElement("input");
-        picker.type = "color";
-        picker.setAttribute("tabindex", "-1");
-        picker.setAttribute("style", "position:absolute;width:0;height:0;opacity:0;pointer-events:none");
-        picker.addEventListener("input", () => applyTweak(tweak.property, picker.value));
-        picker.addEventListener("change", focusNoteField);
-        button.addEventListener("click", () => {
-          const first = tweakTargets()[0];
-          if (first) picker.value = toHexColor(window.getComputedStyle(first).getPropertyValue(tweak.property));
-          try { picker.showPicker(); } catch { picker.click(); }
-        });
-        row.appendChild(picker);
-      } else if (tweak.kind === "step") {
-        button.addEventListener("click", () => {
-          stepTweak(tweak.property, tweak.step);
-          focusNoteField();
-        });
-      } else {
-        button.addEventListener("click", startTweakText);
-      }
-      buttons.set(tweak.id, button);
-      row.appendChild(button);
-    }
-    card.appendChild(row);
-    return { row, buttons };
-  }
-
-  // The words of the host's language on each button, and the text button only where there are words to edit.
-  function refreshTweakRow() {
-    if (!noteCard || !noteCard.tweaks) return;
-    const labels = noteLabels && noteLabels.tweaks;
-    noteCard.tweaks.row.style.display = labels ? "flex" : "none";
-    if (!labels) return;
-    for (const [id, button] of noteCard.tweaks.buttons) {
-      const label = typeof labels[id] === "string" ? labels[id] : "";
-      button.setAttribute("title", label);
-      button.setAttribute("aria-label", label);
-    }
-    const targets = tweakTargets();
-    const textual = targets.length === 1 && targets[0].childElementCount === 0 && Boolean((targets[0].textContent || "").trim());
-    noteCard.tweaks.buttons.get("text").style.display = textual ? "" : "none";
-  }
 
   // A shorthand write can erase a mix of inline longhands and priorities.
   function originalStyles(element, property) {
@@ -704,107 +464,38 @@
     return names.map((name) => ({ name, value: element.style.getPropertyValue(name), priority: element.style.getPropertyPriority(name) }));
   }
 
-  function rememberOriginal(property) {
-    const targets = tweakTargets();
-    if (!targets.length) return null;
+  function rememberOriginal(element, property) {
     const entry = tweakState.get(property) || { originals: [] };
-    for (const element of targets) {
-      if (entry.originals.some((original) => original.element === element)) continue;
-      entry.originals.push({
-        element,
-        from: property === "text" ? element.textContent : window.getComputedStyle(element).getPropertyValue(property),
-        to: null,
-        editable: element.getAttribute("contenteditable"),
-        styles: property === "text" ? [] : originalStyles(element, property),
-      });
-    }
     tweakState.set(property, entry);
-    return entry;
+    if (entry.originals.some((original) => original.element === element)) return;
+    entry.originals.push({
+      element,
+      from: property === "text" ? element.textContent : null,
+      styles: property === "text" ? [] : originalStyles(element, property),
+    });
   }
 
-  function applyTweak(property, value) {
-    const entry = rememberOriginal(property);
-    if (!entry) return;
-    for (const original of entry.originals) original.element.style.setProperty(property, value, "important");
-    for (const original of entry.originals) original.to = window.getComputedStyle(original.element).getPropertyValue(property);
-    layoutNoteCard();
-  }
-
-  function stepTweak(property, step) {
-    const first = tweakTargets()[0];
-    if (!first) return;
-    const computed = window.getComputedStyle(first);
-    const longhand = property === "padding" ? "padding-top" : property === "border-radius" ? "border-top-left-radius" : property;
-    const current = parseFloat(computed.getPropertyValue(longhand)) || 0;
-    applyTweak(property, Math.max(0, Math.round(current + step)) + "px");
-  }
-
-  function startTweakText() {
-    const target = tweakTargets()[0];
-    if (!target || tweakEditing) return;
-    rememberOriginal("text");
-    tweakEditing = target;
-    try { target.setAttribute("contenteditable", "plaintext-only"); } catch { target.setAttribute("contenteditable", "true"); }
-    target.focus({ preventScroll: true });
-    try {
-      const range = document.createRange();
-      range.selectNodeContents(target);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-    } catch { /* the words stay as they are */ }
-  }
-
-  function isTweakEditingTarget(target) {
-    return Boolean(tweakEditing && target instanceof Node && (target === tweakEditing || tweakEditing.contains(target)));
-  }
-
-  // Enter keeps the new words, Escape puts the old ones back; the note takes the keyboard again.
-  function finishTweakText(keep) {
-    const target = tweakEditing;
-    if (!target) return;
-    tweakEditing = null;
-    const entry = tweakState.get("text")?.originals.find((original) => original.element === target);
-    if (entry) {
-      if (entry.editable === null) target.removeAttribute("contenteditable");
-      else target.setAttribute("contenteditable", entry.editable);
-      if (keep && target.textContent !== entry.from) entry.to = target.textContent;
-      else {
-        target.textContent = entry.from;
-        tweakState.delete("text");
-      }
+  function applyTweak(pickIds, property, value) {
+    if (!Array.isArray(pickIds) || TWEAK_PROPERTIES.indexOf(property) === -1 || typeof value !== "string") return;
+    for (const pickId of pickIds) {
+      const element = picks.get(pickId) && picks.get(pickId).element;
+      if (!(element instanceof Element) || !element.isConnected) continue;
+      // Words are changed only where there are words and nothing else.
+      if (property === "text" && element.childElementCount > 0) continue;
+      rememberOriginal(element, property);
+      if (property === "text") element.textContent = value;
+      else element.style.setProperty(property, value, "important");
     }
-    layoutNoteCard();
-    focusNoteField();
-  }
-
-  // The keyboard goes back to the note after a button, so Enter and Escape still answer.
-  function focusNoteField() {
-    if (noteCard) { try { noteCard.field.focus({ preventScroll: true }); } catch { noteCard.field.focus(); } }
-  }
-
-  // What changed, for the note: only what really moved, each short.
-  function readTweaks(element) {
-    if (tweakEditing) finishTweakText(true);
-    const out = [];
-    for (const [property, group] of tweakState) {
-      const entry = group.originals.find((original) => original.element === element);
-      if (!entry || entry.to === null || entry.to === entry.from) continue;
-      const limit = property === "text" ? 300 : 80;
-      out.push({ property, from: sanitizeText(entry.from, limit) || "", to: sanitizeText(entry.to, limit) || "" });
-    }
-    return out.slice(0, 8);
   }
 
   // Kept: the page keeps showing the change, and the next note starts clean.
-  function forgetTweaks() {
-    if (tweakEditing) finishTweakText(true);
-    tweakState = new Map();
+  function endTweaks(keep) {
+    if (keep) tweakState = new Map();
+    else revertTweaks();
   }
 
   // Dropped: every element shows what it showed before.
   function revertTweaks() {
-    if (tweakEditing) finishTweakText(false);
     for (const [property, entry] of tweakState) {
       for (const original of entry.originals) {
         if (!original.element.isConnected) continue;
@@ -817,10 +508,4 @@
       }
     }
     tweakState = new Map();
-  }
-
-  function toHexColor(value) {
-    const match = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(String(value || ""));
-    if (!match) return UNKNOWN_COLOR;
-    return "#" + [match[1], match[2], match[3]].map((part) => Math.max(0, Math.min(255, Number(part))).toString(16).padStart(2, "0")).join("");
   }

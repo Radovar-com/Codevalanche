@@ -76,7 +76,8 @@ function rustDesktopLog({ shapes, desktopLog }) {
 
 if (!argument || check) {
   const catalog = JSON.parse(fs.readFileSync(new URL("../../contracts/redaction/shapes.json", import.meta.url), "utf8"))
-  const native = catalog.shapes.filter((shape) => shape.native === true)
+  const native = catalog.shapes.filter((shape) => shape.native)
+    .map((shape) => shape.native === true ? shape : { ...shape, ...shape.native })
   const stream = catalog.shapes.filter((shape) => shape.stream)
     .map(({ name, prefix, stream }) => ({ name, prefix, ...stream }))
     .sort((a, b) => a.prefix.length - b.prefix.length)
@@ -86,7 +87,8 @@ if (!argument || check) {
     throw new Error("Overlapping native stream redaction prefixes")
   }
   // Browser visits each rule in order. Preview compiles one alternation.
-  // Both retain ASCII word boundaries, while the agent uses Unicode boundaries.
+  // Every pattern keeps the ASCII word boundary of the TypeScript rules: Rust
+  // reads a bare \b as Unicode and leaves a key after a letter such as "是".
   const workspace = providerTokenPatterns("workspace").map(({ source }) => source.slice("\\b".length))
   const preview = `(?-u:\\b)(?:${workspace.join("|")})`
   const agent = [...providerTokenPatterns("owner"), ...providerTokenPatterns("agentProvider")]
@@ -109,7 +111,7 @@ if (!argument || check) {
     `pub const PREVIEW_VENDOR_PATTERN: &str = ${JSON.stringify(preview)};`,
     "",
     "/// Agent vendor rules, starting with the owner rules.",
-    rustPatternList("AGENT_VENDOR_PATTERNS", agent.map(({ source }) => source)),
+    rustPatternList("AGENT_VENDOR_PATTERNS", agent.map(({ source }) => source.replace(/^\\b/u, "(?-u:\\b)"))),
     `pub const AGENT_OWNER_VENDOR_PREFIX_LENGTHS: &[usize] = &[${ownerPrefixLengths.join(", ")}];`,
     "",
     rustDesktopLog(catalog),

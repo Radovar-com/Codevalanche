@@ -142,6 +142,7 @@ const ARGUMENTS = {
   "userBrowser.navigateTab": ["tab-1", "https://example.com/"],
   "userBrowser.traverseHistory": ["tab-1", "back"],
   "userBrowser.setTabBounds": ["tab-1", { x: 12, y: 24, width: 640, height: 480 }],
+  "userBrowser.setTabCutouts": ["tab-1", [{ x: 12, y: 24, width: 256, height: 420, radius: 12 }]],
   "userBrowser.setTabVisibility": ["tab-1", false],
   "userBrowser.closeTab": ["tab-1"],
   "userBrowser.evalScript": ["tab-1", "window.__codevalancheInspector.post({ type: \"ready\" })"],

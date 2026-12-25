@@ -42,6 +42,72 @@ function fixture(terminal = false) {
   return { runId, events, state, requests, release, fetchImpl, held }
 }
 
+test("opening a resolved provider before the run ends shows its answer only in the same visible watched turn", async () => {
+  const { selectWatchedAnswer } = await import("../../app/studio/_components/containers/agentChatWatchedAnswer.ts")
+  const live = await import("../../app/studio/_components/containers/agentChatWatchedRunLive.ts")
+  const handlers = await import("../../app/studio/_components/containers/agentChatRunEventHandlers.ts")
+  const { createInitialStudioState, studioReducer } = await import("../../app/studio/_state/studioReducer.ts")
+  const { projectCodevalancheStudioConversationReadModel } = await import("../../app/studio/_components/containers/codevalancheStudioConversationProjection.ts")
+  const { runId, events: all } = fixture(true)
+  const events = [...all.slice(0, 3), { ...all.at(-2), seq: 4 }]
+  assert.equal(events.at(-1).kind, "tool.resolved")
+  const state = replayCodevalancheAgentRunState(events)
+  const ledger = createCodevalancheAgentStudioRunEventLedger(runId)
+  let page = createInitialStudioState({ previewSession: null })
+  const telemetry = handlers.createAgentChatHarnessTelemetry()
+  const handleEvent = (assistantEntryId: string, event: CodevalancheAgentEvent) => handlers.applyAgentChatDesktopProtocolStreamEvent({
+    conversationKey: "ws:worker", assistantEntryId, event, telemetry, getConversationChatState: () => page.chat,
+    dispatchChatActionForConversation: (_key, action) => { page = studioReducer(page, action) },
+  })
+  const fetchImpl = async () => Response.json({ ok: true, runId, state, events })
+  const result = await restoreCodevalancheAgentStudioRun({
+    runId, ledger, fetchImpl, expectedScope: { workspaceId: "ws", conversationId: "worker" },
+    onNewEvents: appended => live.drawAgentChatWatchedRunEvents({
+      runId, ledger, events: appended, fallbackModelId: "synthetic:model", handleEvent,
+      hasEntry: id => page.chat.localEntries.some(e => e.id === id),
+      putEntry: entry => { page = studioReducer(page, { type: "chat/addLocalEntries", entries: [entry] }) },
+      resetRunTelemetry: () => handlers.resetAgentChatHarnessTelemetryForRun(telemetry, runId),
+    }),
+  })
+  assert.equal(result.ok, true)
+  assert.equal(result.projection.assistantMessage, "Final facts")
+  const entry = page.chat.localEntries.find(e => e.role === "assistant")!
+  assert.equal(entry.id, live.buildAgentChatWatchedRunAssistantEntryId(runId))
+  const prompt = { id: "message:desktop-run-user:" + runId, kind: "user", relatedId: runId, title: "You", body: "Question", createdAt: entry.createdAt }
+  const stored = { ...prompt, id: "message:desktop-run-agent:" + runId, kind: "agent", title: "Assistant", body: "Durable answer" }
+  const view = (answer: Pick<typeof result.projection, "runId" | "assistantMessage"> = result.projection,
+    local = [entry], serverEntries: any[] = [prompt], visible = (_row: any) => true) =>
+    projectCodevalancheStudioConversationReadModel({ serverEntries, isServerChatTurn: visible,
+      localEntries: selectWatchedAnswer(local, serverEntries, answer.runId, answer.assistantMessage, visible),
+    }).turns.filter(turn => turn.role === "assistant")
+  const shown = view()
+  assert.deepEqual(shown.map(t => t.body), ["Final facts"])
+  assert.equal(shown[0]!.localEntry?.body, "Final facts")
+  assert.equal(shown[0]!.liveStatus, entry.status)
+  assert.equal(shown[0]!.terminalVerdict, null)
+  assert.equal(entry.body, "", "the stream remains empty")
+  assert.equal(view({ ...result.projection, runId: "other" })[0]!.body, "")
+  assert.equal(view({ runId, assistantMessage: null })[0]!.body, "")
+  assert.equal(view(result.projection, [{ ...entry, id: "submitted-here" }])[0]!.body, "")
+  assert.equal(view(result.projection, [{ ...entry, status: "done" }])[0]!.body, "")
+  assert.equal(view(result.projection, [entry], [prompt, stored], row => row.kind === "user")[0]!.body, "")
+  assert.equal(view(result.projection, [entry], [prompt], () => false)[0]!.body, "")
+  for (const rows of [[], [{ ...prompt, relatedId: "other" }], [{ ...prompt, id: "other" }]]) {
+    assert.equal(view(result.projection, [entry], rows)[0]!.body, "")
+  }
+  const owned = [entry, { ...entry, id: "owner", title: "Context compacted", body: "Owned here" }]
+  assert.equal(selectWatchedAnswer(owned, [prompt] as any, runId, "Final facts", () => true), owned)
+  const wrong = await restoreCodevalancheAgentStudioRun({ runId, fetchImpl, expectedScope: { workspaceId: "other", conversationId: "worker" } })
+  assert.equal(wrong.ok, false)
+  assert.equal(view(wrong.projection)[0]!.body, "")
+  handleEvent(entry.id, { ...events.at(-1), seq: 5, kind: "tool.stdout", payload: { toolCallId: "native",
+    chunk: JSON.stringify({ format: "codevalanche.assistant_delta.v1", text: "Stream only", done: false }) } })
+  const replacement = page.chat.localEntries.find(e => e.id === entry.id)!
+  assert.equal(replacement.body, "Stream only")
+  assert.deepEqual(view(result.projection, [replacement]).map(t => t.body), ["Stream only"])
+  assert.deepEqual(view(result.projection, [entry], [prompt, stored]).map(t => t.body), ["Durable answer"])
+})
+
 test("opening 14k events publishes verified live state and contiguous progress before page two, then reaches the head once", async () => {
   const f = fixture(), ledger = createCodevalancheAgentStudioRunEventLedger(f.runId), progress: number[] = [], snapshots: any[] = []
   const pending = restoreCodevalancheAgentStudioRun({ runId: f.runId, fetchImpl: f.fetchImpl, pageEvents: {}, ledger,

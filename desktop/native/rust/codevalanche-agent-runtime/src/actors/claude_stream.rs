@@ -31,18 +31,18 @@ impl ClaudeBytes {
         event: ProcessEvent,
         ctx: &mut FrameIngress<'_>,
     ) -> Result<(), String> {
-        self.receive(event, ctx, || Ok(true))
+        self.receive(event, ctx, |_| Ok(true))
     }
     pub(super) fn receive(
         &mut self,
         event: ProcessEvent,
         ctx: &mut FrameIngress<'_>,
-        mut check: impl FnMut() -> Result<bool, String>,
+        mut check: impl FnMut(&mut FrameIngress<'_>) -> Result<bool, String>,
     ) -> Result<(), String> {
         match event {
             ProcessEvent::Stdout(bytes) => {
                 self.stdout.feed(&bytes, false, |text| {
-                    if check()? {
+                    if check(ctx)? {
                         ctx.line(text)
                     } else {
                         Ok(())
@@ -50,7 +50,7 @@ impl ClaudeBytes {
                 })?;
             }
             ProcessEvent::Stderr(bytes) => {
-                if check()? {
+                if check(ctx)? {
                     ctx.collector
                         .ingest_stderr(&self.stderr.push(&bytes, false)?);
                 }
@@ -62,20 +62,20 @@ impl ClaudeBytes {
     pub(super) fn finish(
         &mut self,
         ctx: &mut FrameIngress<'_>,
-        mut check: impl FnMut() -> Result<bool, String>,
+        mut check: impl FnMut(&mut FrameIngress<'_>) -> Result<bool, String>,
     ) -> Result<(), String> {
         self.stdout.feed(
             &[],
             true,
             |text| {
-                if check()? {
+                if check(ctx)? {
                     ctx.line(text)
                 } else {
                     Ok(())
                 }
             },
         )?;
-        if !self.stderr.pending.is_empty() && check()? {
+        if !self.stderr.pending.is_empty() && check(ctx)? {
             ctx.collector.ingest_stderr(&self.stderr.push(&[], true)?);
         }
         Ok(())

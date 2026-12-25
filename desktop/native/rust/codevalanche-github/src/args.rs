@@ -25,6 +25,7 @@ fn number(s: &str) -> bool {
     matches(r"^[1-9][0-9]{0,9}$", s)
 }
 pub const FILES_MAX_PAGES: u64 = 30;
+pub const COMMENTS_MAX_PAGES: u64 = 10;
 /// `buildCodevalancheGhPullRequestFilesArgs`: the contextual PR-files read, with
 /// `{owner}/{repo}` left for `gh` to fill from the bound repository.
 pub fn files_args(number: u64, page: u64) -> Result<Vec<String>> {
@@ -41,10 +42,10 @@ pub fn files_args(number: u64, page: u64) -> Result<Vec<String>> {
     ])
 }
 /// f30 (pas 2, lot 3): the PR panel's comment read, the same two lists Activity
-/// reads for its branch (`issues/N/comments`, `pulls/N/comments`), 30 each, with
+/// reads for its branch (`issues/N/comments`, `pulls/N/comments`), page by page, with
 /// `{owner}/{repo}` left for `gh` to fill from the bound repository.
-pub fn comments_args(number: u64, review: bool) -> Result<Vec<String>> {
-    if number == 0 || number > 9_999_999_999 {
+pub fn comments_args(number: u64, review: bool, page: u64) -> Result<Vec<String>> {
+    if number == 0 || number > 9_999_999_999 || page < 1 || page > COMMENTS_MAX_PAGES {
         return Err(GithubError::request(
             "PR number is outside the bounded read shape",
         ));
@@ -54,7 +55,7 @@ pub fn comments_args(number: u64, review: bool) -> Result<Vec<String>> {
         "api".into(),
         "--method".into(),
         "GET".into(),
-        format!("repos/{{owner}}/{{repo}}/{list}/{number}/comments?per_page=30"),
+        format!("repos/{{owner}}/{{repo}}/{list}/{number}/comments?per_page=100&page={page}"),
     ])
 }
 /// f30b: a path inside the repository as GitHub names it: relative, no `.`/`..`
@@ -129,7 +130,7 @@ pub fn assert_allowed(args: &[String], repository: Option<&str>) -> Result<()> {
                 r"^repos/\{owner\}/\{repo\}/pulls/[1-9][0-9]{0,9}/files\?per_page=100&page=(?:[1-9]|[12][0-9]|30)$",
                 a(3),
             ) || matches(
-                r"^repos/\{owner\}/\{repo\}/(?:issues|pulls)/[1-9][0-9]{0,9}/comments\?per_page=30$",
+                r"^repos/\{owner\}/\{repo\}/(?:issues|pulls)/[1-9][0-9]{0,9}/comments\?per_page=100&page=(?:[1-9]|10)$",
                 a(3),
             )) {
             Ok(())
@@ -307,7 +308,8 @@ pub fn assert_allowed(args: &[String], repository: Option<&str>) -> Result<()> {
         2
     };
     if verb == "merge" {
-        return if args.len() == 4 && matches!(a(3), "--merge" | "--squash" | "--rebase") {
+        return if args.len() == 6 && matches!(a(3), "--merge" | "--squash" | "--rebase")
+            && a(4) == "--match-head-commit" && matches(r"^[a-f0-9]{40}$", a(5)) {
             Ok(())
         } else {
             Err(GithubError::request("gh_pr_merge_shape_blocked"))
@@ -369,19 +371,20 @@ mod f30_comments_tests {
     #[test]
     fn f30_the_pr_panel_reads_both_comment_lists_and_nothing_wider() {
         for review in [false, true] {
-            let args = comments_args(42, review).unwrap();
+            let args = comments_args(42, review, 1).unwrap();
             assert!(assert_allowed(&args, None).is_ok(), "{args:?}");
         }
         assert_eq!(
-            comments_args(42, true).unwrap()[3],
-            "repos/{owner}/{repo}/pulls/42/comments?per_page=30"
+            comments_args(42, true, 10).unwrap()[3],
+            "repos/{owner}/{repo}/pulls/42/comments?per_page=100&page=10"
         );
-        assert!(comments_args(0, true).is_err());
+        assert!(comments_args(0, true, 1).is_err());
+        assert!(comments_args(42, true, 11).is_err());
         for path in [
-            "repos/{owner}/{repo}/pulls/42/comments?per_page=100",
-            "repos/{owner}/{repo}/pulls/42/reviews?per_page=30",
-            "repos/{owner}/{repo}/issues/42/comments?per_page=30&since=x",
-            "repos/other/repo/issues/42/comments?per_page=30",
+            "repos/{owner}/{repo}/pulls/42/comments?per_page=100&page=11",
+            "repos/{owner}/{repo}/pulls/42/reviews?per_page=100&page=1",
+            "repos/{owner}/{repo}/issues/42/comments?per_page=100&page=1&since=x",
+            "repos/other/repo/issues/42/comments?per_page=100&page=1",
         ] {
             let args: Vec<String> = ["api", "--method", "GET", path].map(String::from).into();
             assert!(assert_allowed(&args, None).is_err(), "{path}");

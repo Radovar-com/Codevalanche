@@ -55,7 +55,7 @@ test("nothing moves without a live turn, after the person's own Stop, or when th
 })
 
 test("the chat container hands the held messages over through the queue's own Steer and Resume", () => {
-  const container = fs.readFileSync("app/studio/_components/containers/AgentChatContainer.tsx", "utf8")
+  const container = fs.readFileSync("app/studio/_components/containers/useAgentChatDelivery.ts", "utf8")
   const at = container.indexOf("useAgentChatQueuedRowsIntoLiveRun({")
   assert.ok(at > 0, "the container wires the live-run hand-over")
   const call = container.slice(at, container.indexOf("\n", at))

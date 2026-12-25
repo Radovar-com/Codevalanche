@@ -3,7 +3,10 @@ use super::*;
 use crate::journal;
 use crate::meta::hash_bytes;
 
+mod edited_between_starts;
 mod lifecycle_and_limits;
+mod rollback_crashes;
+mod unchanged_files;
 
 
 /// A scratch workspace that removes itself even when a test fails, and can

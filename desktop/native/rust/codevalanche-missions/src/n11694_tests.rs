@@ -124,3 +124,68 @@ fn n10_r4_07_an_owner_choice_reaches_the_coordinators_live_turn_and_wakes_nothin
     missions.tick(WS).unwrap();
     assert_eq!(fake.w().started.len(), starts, "no Coordinator turn for a quiet choice");
 }
+
+/// 23 Dec 2026: an agent's update that went into the owner's own turn was
+/// watched as a wake (there had been none yet), so the app stopped the
+/// owner's turn when the owner wrote again, or after five quiet minutes.
+#[test]
+fn n11902_the_owners_turn_that_took_an_update_is_never_stopped_by_the_app() {
+    for writes_again in [true, false] {
+        let dir = tempfile::tempdir().unwrap();
+        let (missions, fake) = setup(&dir);
+        update_in_the_owners_turn(&missions, &fake);
+        fake.w().owner_queued = writes_again;
+        for _ in 0..3 {
+            fake.advance_for_tests(6 * 60_000);
+            missions.tick(WS).unwrap();
+        }
+        assert!(!fake.w().cancels.iter().any(|run| run == "run_coord_1"), "writes again {writes_again}: {:?}", fake.w().cancels);
+    }
+}
+
+/// 23 Dec 2026: an update taken by the owner's own turn was lost when that
+/// turn failed after an earlier wake: nothing looked at it again. It now
+/// comes back as a failed wake's updates do.
+#[test]
+fn n11902_an_update_in_an_owners_turn_that_fails_is_not_lost() {
+    for earlier_wake in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let (missions, fake) = setup(&dir);
+        if earlier_wake {
+            crate::engine_tests::start(&missions, "call_0", 1);
+            fake.set("run_coord_1", crate::engine::Phase::Finished, "Ok.", 1);
+            fake.set("run_1", crate::engine::Phase::Finished, "Done.", 2);
+            missions.tick(WS).unwrap();
+            fake.advance_for_tests(31_000);
+            missions.tick(WS).unwrap();
+            let wake = missions.store.project(WS).unwrap().unwrap().coordinator_run_id.unwrap();
+            assert_ne!(wake, "run_coord_1", "the coordinator was woken");
+            fake.set(&wake, crate::engine::Phase::Finished, "Ok.", 3);
+            missions.tick(WS).unwrap();
+            missions.store.update_project(WS, |p| { p.coordinator_run_id = Some("run_coord_1".into()); Ok(()) }).unwrap();
+        }
+        update_in_the_owners_turn(&missions, &fake);
+        fake.set("run_coord_1", crate::engine::Phase::Failed, "", 9);
+        for _ in 0..3 {
+            fake.advance_for_tests(31_000);
+            missions.tick(WS).unwrap();
+        }
+        let told_again = fake.w().started.iter().any(|(_, start)| start.role == crate::engine::Role::Coordinator && start.prompt.contains("Late news"));
+        let waiting = missions.store.pending_inbox(WS, crate::model::COORDINATOR).unwrap().iter().any(|i| i.body.contains("Late news"));
+        assert!(told_again || waiting || !missions.store.open_owner_cards(WS).unwrap().is_empty(), "earlier wake {earlier_wake}: the update waits, is told again or is on the owner's card");
+    }
+}
+
+/// One update, taken by the owner's live turn (`run_coord_1`).
+fn update_in_the_owners_turn(missions: &crate::Missions, fake: &crate::engine_tests::Fake) {
+    if missions.store.agents(WS).unwrap().is_empty() {
+        crate::engine_tests::start(missions, "call_1", 1);
+    }
+    let agent = missions.store.agents(WS).unwrap().remove(0);
+    fake.set("run_coord_1", crate::engine::Phase::Running, "", 5);
+    fake.w().steer_ok = true;
+    missions.store.push_event(WS, &format!("{}{}", crate::merge::KIND_PREFIX, agent.agent_id),
+        "Late news.", crate::model::EventKind::OwnerAction).unwrap();
+    missions.tick(WS).unwrap();
+    assert!(fake.w().steers.iter().any(|(run, text)| run == "run_coord_1" && text.contains("Late news")), "the live turn took it: {:?}", fake.w().steers);
+}

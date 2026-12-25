@@ -453,3 +453,63 @@ fn p27_muse() { traced_stop("muse", "turn/cancel", "accepted"); }
 fn p27_opencode() { traced_stop("opencode", "POST /session/{id}/abort", "accepted"); }
 #[test]
 fn p27_opencode_false_is_not_an_acknowledgement() { traced_stop("opencode", "POST /session/{id}/abort", "refused"); }
+
+fn handoff_after_stop(provider: &str, abort_ok: bool) {
+    let (temp, actor, first) = start_scripted(provider, false, false, true, |script| {
+        script["secondSteps"] = json!([script["steps"][0], {"stop":true}]);
+        script["abortOk"] = json!(abort_ok);
+        script["onAbort"] = json!([{"emit":{"type":"agent_settled","aborted":true}}]);
+        script["onCancel"] = json!([{"emit":{"jsonrpc":"2.0","method":"turn/completed",
+            "params":{"sessionId":"sess-muse-1","turnId":"turn-2","terminal":"cancelled"}}}]);
+    });
+    support::wait_until(|| actor.handle.is_retained() && completed(&first));
+    let adopt = |turn: usize, sink| {
+        let handoff = actors::TurnHandoff {
+            resources: resources_for(temp.path(), provider, sink),
+            authority: Box::new(Transfer),
+            prompt: json!({"prompt":format!("fixture {turn}"), "runId":format!("fixture-run-{turn}")}),
+            mcp: None,
+        };
+        actor.handle.submit(actors::ControlCommand::TurnHandoff(Box::new(handoff)))
+            .unwrap().recv_timeout(Duration::from_secs(6))
+    };
+    let middle = Arc::new(support::Sink::default());
+    assert_eq!(adopt(2, middle.clone()), Ok(actors::ControlReply::Accepted));
+    support::wait_until(|| temp.path().join("frames.stop").exists());
+    assert!(!actor.handle.stop().answered_before_abort);
+    support::wait_until(|| actor.handle.is_retained() && middle.1.lock().unwrap().iter()
+        .any(|r| r.outcome == ActorOutcome::Stopped));
+
+    let next = Arc::new(support::Sink::default());
+    let reply = adopt(3, next.clone());
+    if matches!(&reply, Ok(actors::ControlReply::Accepted)) {
+        support::wait_until(|| !next.1.lock().unwrap().is_empty());
+    }
+    actor.handle.retire();
+    assert!(actor.completion.recv_timeout(Duration::from_secs(10)).unwrap().closure_confirmed);
+    if !abort_ok {
+        assert_eq!(reply, Ok(actors::ControlReply::Refused("opencode_cancel_unconfirmed".into())));
+        assert!(next.1.lock().unwrap().is_empty());
+        let frames = std::fs::read_to_string(temp.path().join("frames.log")).unwrap();
+        assert_eq!(frames.matches("/prompt_async").count(), 2);
+        return;
+    }
+    assert_eq!(reply, Ok(actors::ControlReply::Accepted), "{provider}");
+    let results = next.1.lock().unwrap();
+    assert!(!results.is_empty());
+    assert!(results.iter().all(|r| r.outcome == ActorOutcome::Completed), "{provider}");
+    assert!(results.iter().all(|r| r.answer == "fixture answer"), "{provider}");
+    assert_eq!(std::fs::read_to_string(temp.path().join("launches.txt")).unwrap().lines().count(), 1);
+}
+
+#[test]
+fn opencode_completes_after_confirmed_stop() { handoff_after_stop("opencode", true); }
+
+#[test]
+fn pi_completes_after_confirmed_stop() { handoff_after_stop("pi", true); }
+
+#[test]
+fn muse_completes_after_confirmed_stop() { handoff_after_stop("muse", true); }
+
+#[test]
+fn opencode_does_not_send_after_unconfirmed_stop() { handoff_after_stop("opencode", false); }

@@ -21,8 +21,6 @@
   "lib/agent/codevalancheAgentRunWorkerLeaseAwaitable.ts|setInterval|20a9283787f739ce0738": 1,
   "lib/codevalanche/workspace/workspaceProcessTree.ts|setInterval|6664ec2e7306c15ca202": 1,
   "lib/desktop/codevalancheDesktopComputerUseHost.ts|setInterval|bc64380b5f73a6139645": 1,
-  "lib/desktop/codevalancheDesktopLiveStatePublisher.ts|setInterval|bfd34a3c2a9c586326d2": 1,
-  "lib/desktop/codevalancheHostLoad.ts|setInterval|3309e2ed89237c9129df": 1,
-  "lib/desktop/codevalancheHostLoad.ts|setInterval|5ea47558b40fa36f0847": 1
+  "lib/desktop/codevalancheDesktopLiveStatePublisher.ts|setInterval|bfd34a3c2a9c586326d2": 1
  }
 }

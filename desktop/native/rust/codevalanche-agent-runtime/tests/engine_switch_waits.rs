@@ -144,3 +144,44 @@ fn a_load_the_engine_gave_up_on_says_so_in_seconds_not_after_three_minutes() {
     }
     assert!(engine.clock.get() <= 10_000, "said within seconds: {} ms", engine.clock.get());
 }
+
+#[test]
+fn approved_round_precedes_a_waiting_model_switch() {
+    use codevalanche_agent_runtime::provider_routes::engine::turns::{in_line, take_turn};
+    use std::{sync::mpsc, time::Duration};
+
+    let held = take_turn(LFM, &|| false, &mut |_, _| {}).unwrap();
+    held.yield_place();
+    let switching = take_turn(GEMMA, &|| false, &mut |_, _| {}).unwrap();
+    let engine = Engine {
+        busy_reads: Cell::new(u32::MAX),
+        started: RefCell::new(Vec::new()),
+        clock: Cell::new(0),
+        cancel_after: None,
+    };
+    assert!(engine::other_model_answering(&engine.read(), GEMMA));
+
+    // The engine cannot switch until the approved conversation finishes.
+    let (send, receive) = mpsc::channel();
+    let approval = std::thread::spawn(move || {
+        held.rejoin();
+        let _ = send.send(held);
+    });
+    let resumed = match receive.recv_timeout(Duration::from_secs(5)) {
+        Ok(ticket) => ticket,
+        Err(error) => {
+            drop(switching);
+            approval.join().unwrap();
+            panic!("the held round could not resume before the model switch: {error}");
+        }
+    };
+    approval.join().unwrap();
+    assert_eq!(in_line(), 2);
+    assert!(engine.started.borrow().is_empty());
+    engine.busy_reads.set(0);
+    drop(resumed);
+    assert!(matches!(engine::wait_model_ready(&input(), &engine), Ready::Ok { .. }));
+    assert_eq!(*engine.started.borrow(), vec![input().model_id.to_owned()]);
+    drop(switching);
+    assert_eq!(in_line(), 0);
+}

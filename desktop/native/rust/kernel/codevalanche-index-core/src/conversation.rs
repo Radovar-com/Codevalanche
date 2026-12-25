@@ -5,8 +5,10 @@
 //! conjunction, original-text snippets, stable ordering, and offset paging.
 
 use serde::{Deserialize, Serialize};
-use unicode_general_category::{get_general_category, GeneralCategory};
-use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
+use unicode_normalization::{
+    char::{canonical_combining_class, decompose_canonical},
+    UnicodeNormalization,
+};
 
 use crate::error::{IndexError, IndexResult};
 
@@ -142,66 +144,24 @@ fn tokenize(query: &str) -> Vec<Vec<u16>> {
         .collect()
 }
 
-fn normalize(value: &str) -> String {
-    default_lowercase(value.trim_matches(is_javascript_whitespace))
+/// The one folded form of conversation text: the search index stores it, a
+/// query is reduced to it, and a match is located in it. Default lowercase
+/// (a capital sigma that ends a word becomes the final one, as in
+/// JavaScript), then no accents.
+pub fn normalize(value: &str) -> String {
+    value
+        .trim_matches(is_javascript_whitespace)
+        .to_lowercase()
         .nfd()
-        .filter(|character| !(('\u{0300}'..='\u{036f}').contains(character)))
+        .filter(|character| !is_dropped_mark(*character))
         .collect()
 }
 
-/// JavaScript's default lowercase has one context-sensitive, non-locale rule:
-/// Greek capital sigma becomes final sigma after a cased letter when no cased
-/// letter follows. Rust's per-scalar lowercase intentionally has no context,
-/// so preserve the product's existing whole-string decision here.
-fn default_lowercase(value: &str) -> String {
-    let characters = value.chars().collect::<Vec<_>>();
-    let mut lowered = String::with_capacity(value.len());
-    for (index, character) in characters.iter().copied().enumerate() {
-        if character == '\u{03a3}' && is_final_sigma(&characters, index) {
-            lowered.push('\u{03c2}');
-        } else {
-            lowered.extend(character.to_lowercase());
-        }
-    }
-    lowered
+fn is_dropped_mark(character: char) -> bool {
+    ('\u{0300}'..='\u{036f}').contains(&character)
 }
 
-fn is_final_sigma(characters: &[char], index: usize) -> bool {
-    let cased_before = characters[..index]
-        .iter()
-        .rev()
-        .copied()
-        .find(|character| !is_case_ignorable(*character))
-        .is_some_and(is_cased);
-    let cased_after = characters[index + 1..]
-        .iter()
-        .copied()
-        .find(|character| !is_case_ignorable(*character))
-        .is_some_and(is_cased);
-    cased_before && !cased_after
-}
-
-fn is_cased(character: char) -> bool {
-    character.to_lowercase().ne(character.to_uppercase())
-}
-
-fn is_case_ignorable(character: char) -> bool {
-    is_combining_mark(character)
-        || matches!(
-            get_general_category(character),
-            GeneralCategory::NonspacingMark
-                | GeneralCategory::EnclosingMark
-                | GeneralCategory::Format
-                | GeneralCategory::ModifierLetter
-                | GeneralCategory::ModifierSymbol
-        )
-        || matches!(
-            character,
-            '\'' | '.' | ',' | ':' | '\u{00b7}' | '\u{0387}' | '\u{05f4}' | '\u{2019}' | '\u{2027}'
-        )
-}
-
-fn is_javascript_whitespace(character: char) -> bool {
+pub fn is_javascript_whitespace(character: char) -> bool {
     matches!(
         character,
         '\u{0009}'..='\u{000d}'
@@ -219,22 +179,15 @@ fn is_javascript_whitespace(character: char) -> bool {
 }
 
 fn find_match(source: &str, tokens: &[Vec<u16>]) -> Option<SourceMatch> {
-    let decision = normalize(source).encode_utf16().collect::<Vec<_>>();
-    if !tokens.iter().all(|token| find_units(&decision, token).is_some()) {
-        return None;
-    }
-
-    // Deliberately mirrors the incumbent's per-code-point location map. The
-    // match decision above remains whole-string normalization; if contextual
-    // lowercasing makes the locator differ, the hit survives and anchors at 0.
     let mapped = normalize_with_map(source);
-    let earliest = tokens
-        .iter()
-        .filter_map(|token| find_units(&mapped.units, token).map(|index| (index, token.len())))
-        .min_by_key(|(index, _)| *index);
-    let Some((start, length)) = earliest else {
-        return Some(SourceMatch { start: 0, end: 0 });
-    };
+    let mut earliest: Option<(usize, usize)> = None;
+    for token in tokens {
+        let index = find_units(&mapped.units, token)?;
+        if earliest.is_none_or(|(first, _)| index < first) {
+            earliest = Some((index, token.len()));
+        }
+    }
+    let (start, length) = earliest?;
     let source_length = source.encode_utf16().count();
     let end_unit = start.saturating_add(length);
     let source_start = mapped.source_index_by_unit.get(start).copied().unwrap_or(0);
@@ -246,21 +199,42 @@ fn find_match(source: &str, tokens: &[Vec<u16>]) -> Option<SourceMatch> {
     Some(SourceMatch { start: source_start, end: source_end })
 }
 
+/// [`normalize`] of the untrimmed text, with the place in `source` every unit
+/// came from. A token holds no whitespace, so the trim changes no match.
 fn normalize_with_map(source: &str) -> NormalizedWithMap {
-    let mut units = Vec::new();
-    let mut source_index_by_unit = Vec::new();
+    // Only the whole text says which sigma ends a word; every other letter
+    // lowers by itself, to as many characters as it does here.
+    let lowered = source.to_lowercase();
+    let mut lowered = lowered.chars();
+    let mut parts: Vec<(char, usize)> = Vec::with_capacity(source.len());
     let mut source_index = 0;
     for character in source.chars() {
-        let lowered = character.to_lowercase().collect::<String>();
-        for normalized in lowered.nfd().filter(|part| !(('\u{0300}'..='\u{036f}').contains(part))) {
-            let mut encoded = [0_u16; 2];
-            let encoded = normalized.encode_utf16(&mut encoded);
-            units.extend_from_slice(encoded);
-            source_index_by_unit.extend(std::iter::repeat_n(source_index, encoded.len()));
+        for part in lowered.by_ref().take(character.to_lowercase().count()) {
+            decompose_canonical(part, |part| parts.push((part, source_index)));
         }
         source_index += character.len_utf16();
     }
+    // NFD also puts each run of marks in canonical order.
+    for marks in parts.chunk_by_mut(|left, right| is_mark(left.0) && is_mark(right.0)) {
+        if marks.len() > 1 {
+            marks.sort_by_key(|(mark, _)| canonical_combining_class(*mark));
+        }
+    }
+    let mut units = Vec::with_capacity(parts.len());
+    let mut source_index_by_unit = Vec::with_capacity(parts.len());
+    for (part, index) in parts {
+        if !is_dropped_mark(part) {
+            let mut encoded = [0_u16; 2];
+            let encoded = part.encode_utf16(&mut encoded);
+            units.extend_from_slice(encoded);
+            source_index_by_unit.extend(std::iter::repeat_n(index, encoded.len()));
+        }
+    }
     NormalizedWithMap { units, source_index_by_unit }
+}
+
+fn is_mark(character: char) -> bool {
+    canonical_combining_class(character) != 0
 }
 
 fn find_units(haystack: &[u16], needle: &[u16]) -> Option<usize> {
@@ -297,4 +271,26 @@ fn build_snippet(source: &str, found: SourceMatch) -> (String, usize, usize) {
 
 fn is_low_surrogate(unit: u16) -> bool {
     (0xdc00..=0xdfff).contains(&unit)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_located_text_is_the_indexed_text() {
+        let romanian = "ȘCOALĂ,BUCURES\u{0326}TI İstanbul Å \u{212b} \u{1e9e}ß";
+        let composed = romanian.replace("S\u{0326}", "Ș");
+        for text in [
+            "ΚΟΣΜΟΣ,ΑΘΗΝΑ ΚΟΣΜΟΣ.ΑΘΗΝΑ ΟΣ Σ ΑΣ\u{0301}",
+            composed.as_str(),
+            romanian,
+            // Marks that NFD reorders, inside one letter and across two.
+            "a\u{0301}\u{0323}\u{05b0} \u{05d1}\u{05bc}\u{05b0} e\u{0483}\u{0323}",
+            "한국어 😀 क्\u{093c} \u{0f73}\u{0f71}",
+        ] {
+            let folded = normalize(text).encode_utf16().collect::<Vec<_>>();
+            assert_eq!(normalize_with_map(text).units, folded, "{text}");
+        }
+    }
 }

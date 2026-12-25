@@ -100,7 +100,10 @@ test("a reference added in the composer survives a durable draft round trip", ()
 })
 
 test("the container writes a composer reference change THROUGH to the durable draft", () => {
-  const container = read("containers", "AgentChatContainer.tsx")
+  const container = [
+    read("containers", "useAgentChatDelivery.ts"),
+    read("containers", "AgentChatContainer.tsx"),
+  ].join("\n")
   // Lot E — E1 (R2 Phase 0): the function itself, found by name, instead of a
   // fixed 400-character window from its first line.
   const handler = sliceSourceFunction(container, "handleChangeComposerReferences")
@@ -190,10 +193,11 @@ test("CLEAR ON SWITCH: a conversation switch replaces the reference set with the
   // 900-character window.
   const hydration = sliceSourceStatementsFrom(draftContinuity, "const activeDraft = ")
 
-  assert.match(hydration, /dispatch\(\{ type: "chat\/setPrompt", prompt: activeDraft\.body \}\)/)
+  // A message on its way to its own conversation (`leaving`) is not shown a second time here, nor are its references.
+  assert.match(hydration, /const shownBody = leaving \? "" : activeDraft\.body\n\s*dispatch\(\{ type: "chat\/setPrompt", prompt: shownBody \}\)/)
   assert.match(
     hydration,
-    /type: "chat\/setComposerReferences",\n\s*references: readStudioComposerReferenceSpellings\(activeDraft\),/,
+    /type: "chat\/setComposerReferences",\n\s*references: leaving \? \[\] : readStudioComposerReferenceSpellings\(activeDraft\),/,
     "without this, the previous conversation's quotes ride into the next message",
   )
 })
@@ -216,7 +220,10 @@ test("CLEAR ON SWITCH, behaviourally: hydrating from a reference-free draft empt
 })
 
 test("CLEAR ON SEND: the container clears both chat state and the stored draft", () => {
-  const container = read("containers", "AgentChatContainer.tsx")
+  const container = [
+    read("containers", "useAgentChatDelivery.ts"),
+    read("containers", "AgentChatContainer.tsx"),
+  ].join("\n")
   // Lot E — E1 (R2 Phase 0): the function itself, found by name, instead of a
   // fixed 700-character window from its first line.
   const clear = sliceSourceFunction(container, "clearComposerReferencesForConversation")

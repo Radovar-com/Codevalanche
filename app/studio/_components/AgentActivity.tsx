@@ -11,15 +11,18 @@ import { PLATFORM_FOCUS_RING_INSET_CLASS } from "@/lib/ui/interaction-styles"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import type { CodevalancheRunningWorkItem } from "@/lib/agent/codevalancheAgentRunningWork.ts"
 import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/schemas/manifest.ts"
+import { nameCodevalancheStudioSameNamedProjects } from "./codevalancheStudioProjectTabsModel.ts"
 import { countCodevalancheStudioDecisions, ownerDecisionNeed, type DecisionsCountOverview } from "./codevalancheStudioDecisionsModel.ts"
+import { codevalancheStudioOwnerCardWaitsForOwner } from "./codevalancheStudioWakeGaveUpCardModel"
 import { CodevalancheStudioSidebarDecisions } from "./CodevalancheStudioSidebarDecisions"
 import { buildStudioConversationHref, fetchWorkspaceConversationList } from "./codevalancheStudioConversationData"
 import { holdCodevalancheStudioDecisionOrder } from "./codevalancheStudioCoordinatorWorkerDockModel.ts"
 import { useCodevalancheStudioDecisionSends } from "./codevalancheStudioDecisionSends.ts"
 import { useCodevalancheStudioProjectDecisions } from "./useCodevalancheStudioProjectDecisions.ts"
-import { followCodevalancheStudioRequestAnchor, studioRunDecisionRef, studioTaskDecisionRef } from "./codevalancheStudioRequestAnchor.ts"
+import { CODEVALANCHE_COORDINATOR_DECISION_OPEN_EVENT, showCodevalancheCoordinatorDecision, type CoordinatorDecisionOpen } from "./codevalancheStudioCoordinatorDecisionOpen.ts"
+import { followCodevalancheStudioRequestAnchor, offerCodevalancheStudioRequestList, studioRunDecisionRef, studioTaskDecisionRef } from "./codevalancheStudioRequestAnchor.ts"
 
-type Project = Pick<CodevalancheWorkspaceSummary, "id" | "name" | "coordinatorSummary">
+type Project = Pick<CodevalancheWorkspaceSummary, "id" | "name" | "coordinatorSummary"> & Partial<Pick<CodevalancheWorkspaceSummary, "rootDir">>
 type Input = {
   projects: readonly Project[]
   running: readonly Pick<CodevalancheRunningWorkItem, "workspaceId" | "conversationId" | "needsAttention" | "attentionId"
@@ -80,7 +83,7 @@ function activityRows({ projects, running, overview, approvals }: Input, pending
   for (const project of projects) {
     const view = overview.get(project.id)
     const coordinator = project.coordinatorSummary?.coordinatorConversationId
-    if (coordinator && (approvals.get(project.id) || (view && (view.ownerQuestions?.length || view.checkRequests?.length || view.routineProposals?.length) && countCodevalancheStudioDecisions({
+    if (coordinator && (approvals.get(project.id) || (view && (view.ownerQuestions?.length || view.checkRequests?.length || view.routineProposals?.length || view.startPlan) && countCodevalancheStudioDecisions({
       workspaceId: project.id, running: [], overview: { ...view, tasks: [], coordinatorConversationId: coordinator },
     })))) put(project, coordinator, project.name, "owner")
     const report = view?.workResult
@@ -109,9 +112,17 @@ function activityRows({ projects, running, overview, approvals }: Input, pending
   return Array.from(rows.values()).sort((a,b) => rank(a) - rank(b))
 }
 
+/** Does the Coordinator of this project hold the request, on a card of this list? */
+function holdsRequest(view: DecisionsCountOverview | undefined, ref: string) {
+  const id = /^run-decision:(?:approval|question):(.+)$/.exec(ref)?.[1]
+  return !!view && !!id && (!!view.ownerQuestions?.some(question => question.requestId === id && question.state === "open" && question.options.length >= 2)
+    || !!view.checkRequests?.some(request => request.id === id) || !!view.routineProposals?.some(proposal => proposal.requestId === id && proposal.state === "open")
+    || view.startPlan?.planId === id)
+}
+
 /** One project's requests, answered here with the same cards as in its Coordinator's panel. */
-function ProjectAnswers({ project, rows, renderRow, onOpen }: {
-  project: Project; rows: readonly Row[]; renderRow: (row: Row) => ReactNode; onOpen: (row: Pick<Row, "workspaceId" | "workspaceName" | "conversationId" | "conversationTitle" | "ref">) => void
+function ProjectAnswers({ project, followedRef, rows, renderRow, onOpen }: {
+  project: Project; /** The request a link or a row led here: its card takes the focus once it is drawn. */ followedRef: string | null; rows: readonly Row[]; renderRow: (row: Row) => ReactNode; onOpen: (row: Pick<Row, "workspaceId" | "workspaceName" | "conversationId" | "conversationTitle" | "ref">) => void
 }) {
   const [split, setSplit] = useState<ReadonlySet<string>>(() => new Set())
   const sends = useCodevalancheStudioDecisionSends()
@@ -129,21 +140,30 @@ function ProjectAnswers({ project, rows, renderRow, onOpen }: {
   const titles = new Map(rows.map(row => [row.conversationId, named.get(row.conversationId)?.trim() || row.conversationTitle]))
   const titlesKey = JSON.stringify([...titles])
   const conversations = useMemo(() => (JSON.parse(titlesKey) as [string, string][]).map(([id, title]) => ({ id, title })), [titlesKey])
-  const view = useCodevalancheStudioProjectDecisions({ project, conversations, hidden, splitApprovalKeys: split, active: true })
+  const view = useCodevalancheStudioProjectDecisions({ project, conversations, hidden, splitApprovalKeys: split, followedRef, active: true })
   const coordinatorId = project.coordinatorSummary?.coordinatorConversationId ?? null
+  const section = useRef<HTMLElement>(null), reached = useRef<string | null>(null)
+  useEffect(() => {
+    if (!followedRef || reached.current === followedRef) return
+    const title = section.current?.querySelector<HTMLElement>(`[data-run-decision-ref="${CSS.escape(followedRef)}"] [data-testid="decision-request-title"]`)
+    if (!title) return
+    reached.current = followedRef
+    title.scrollIntoView({ block: "center" }); title.focus({ preventScroll: true })
+  })
   // A request whose card is not here (still being read, or unreadable) keeps the row that opens it.
   const answered = new Set([...own.map(send => send.conversationId),
     ...view.waiting.flatMap(card => card.kind === "group" ? card.members.map(member => member.conversationId) : [card.conversationId])])
-  if (coordinatorId && (view.checkRequests?.length || view.routineProposals?.length || view.ownerApprovals?.openActions.length)) answered.add(coordinatorId)
+  if (coordinatorId && (view.checkRequests?.length || view.routineProposals?.length || view.startPlan || view.ownerApprovals?.openActions.length || view.ownerApprovals?.ownerCards?.some(codevalancheStudioOwnerCardWaitsForOwner))) answered.add(coordinatorId)
   const open = (conversationId: string, ref: string | null) => onOpen({ workspaceId: project.id, workspaceName: project.name,
     conversationId, conversationTitle: titles.get(conversationId) ?? project.name, ref: ref ?? undefined })
-  return <section aria-label={project.name} data-testid="agent-activity-project" data-workspace-id={project.id} className="grid gap-2">
+  return <section ref={section} aria-label={project.name} data-testid="agent-activity-project" data-workspace-id={project.id} className="grid gap-2">
     <h3 className="truncate px-1 text-platform-caption font-medium text-[var(--cv-fg-muted)]">{project.name}</h3>
     <CodevalancheStudioSidebarDecisions answersOnly workspaceId={project.id} view={view} elsewhere={[]} onOpenProject={() => {}}
       hrefOf={conversationId => buildStudioConversationHref(project.id, conversationId)}
       onOpenConversation={(event, conversationId, ref) => {
         if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return
-        event.preventDefault(); open(conversationId, ref)
+        // The Coordinator's own card is this one: its title opens the conversation, not this list again.
+        event.preventDefault(); open(conversationId, conversationId === coordinatorId ? null : ref)
       }}
       expandGroup={keys => setSplit(current => new Set([...current, ...keys]))}
       refreshOverview={view.refreshOverview} coordinatorConversationId={coordinatorId} />
@@ -153,7 +173,8 @@ function ProjectAnswers({ project, rows, renderRow, onOpen }: {
 
 export function AgentActivity(input: Input & { onOpen: (row: Pick<Row, "workspaceId" | "workspaceName" | "conversationId" | "conversationTitle" | "ref">) => void }) {
   const { t } = useCodevalancheStudioLocalization()
-  const { projects, running, overview, approvals } = input
+  const { running, overview, approvals } = input
+  const projects = useMemo(() => nameCodevalancheStudioSameNamedProjects(input.projects), [input.projects])
   const [revision, refresh] = useReducer(value => value + 1, 0)
   const { rows, pending } = useMemo(() => {
     const pending = new Map<string, string>()
@@ -171,8 +192,26 @@ export function AgentActivity(input: Input & { onOpen: (row: Pick<Row, "workspac
   const cancel = useRef<(() => void) | undefined>(undefined)
   useEffect(() => () => cancel.current?.(), [])
   const [panel, setPanel] = useState<"open" | "closed">("closed")
+  const [followed, setFollowed] = useState<{ workspaceId: string; ref: string } | null>(null)
+  useEffect(() => offerCodevalancheStudioRequestList(({ workspaceId, conversationId, requestEventRef }) => {
+    if (projects.find(project => project.id === workspaceId)?.coordinatorSummary?.coordinatorConversationId !== conversationId
+      || !holdsRequest(overview.get(workspaceId), requestEventRef)) return false
+    setFollowed({ workspaceId, ref: requestEventRef }); setPanel("open")
+    return true
+  }), [projects, overview])
   const shown = panel === "open"
   const heading = useRef<HTMLHeadingElement>(null)
+  // A link to one request (the summary of what changed) opens the list at its card.
+  const [wanted, setWanted] = useState<CoordinatorDecisionOpen | null>(null)
+  useEffect(() => {
+    const onWanted = (event: Event) => {
+      const { detail } = event as CustomEvent<CoordinatorDecisionOpen>
+      if (!rows.some(row => urgent(row) && row.workspaceId === detail.workspaceId)) return
+      event.preventDefault(); setWanted({ ...detail }); setPanel("open")
+    }
+    window.addEventListener(CODEVALANCHE_COORDINATOR_DECISION_OPEN_EVENT, onWanted)
+    return () => window.removeEventListener(CODEVALANCHE_COORDINATOR_DECISION_OPEN_EVENT, onWanted)
+  }, [rows])
   const sends = useCodevalancheStudioDecisionSends()
   // An answer just given keeps its line (and Undo) while the panel is open, even when nothing else waits.
   // The most pressing project leads when the panel opens; after that nothing moves under the pointer.
@@ -185,10 +224,19 @@ export function AgentActivity(input: Input & { onOpen: (row: Pick<Row, "workspac
   const visible = rows.length > 0 || shown && answering.length > 0
   useEffect(() => { if (!visible) setPanel("closed") }, [visible])
   useEffect(() => {
-    if (!shown) return
+    if (!shown) { setFollowed(null); return }
+    if (followed) return
     const frame = requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(frame)
-  }, [shown])
+  }, [shown, followed])
+  useEffect(() => {
+    if (!shown) { setWanted(null); return }
+    if (!wanted) return
+    let stop = () => {}
+    // After the list's own title took the focus.
+    const frame = requestAnimationFrame(() => { stop = showCodevalancheCoordinatorDecision(wanted) })
+    return () => { cancelAnimationFrame(frame); stop() }
+  }, [shown, wanted])
   if (!visible) return null
   const count = rows.filter(urgent).length
   const title = count ? t("studio.projectTabs.waiting", { count }) : t("studio.core.activity")
@@ -219,7 +267,7 @@ export function AgentActivity(input: Input & { onOpen: (row: Pick<Row, "workspac
     content={<>
       <h2 ref={heading} tabIndex={-1} className={"shrink-0 px-3 py-2 text-platform-body font-semibold " + PLATFORM_FOCUS_RING_INSET_CLASS}>{t("studio.core.activity")}</h2>
       <div className="grid min-h-0 gap-3 overflow-y-auto overscroll-contain px-2 pb-2">
-        {answering.map(project => <ProjectAnswers key={project.id} project={project} renderRow={renderRow} onOpen={open}
+        {answering.map(project => <ProjectAnswers key={project.id} project={project} followedRef={followed?.workspaceId === project.id ? followed.ref : null} renderRow={renderRow} onOpen={open}
           rows={rows.filter(row => urgent(row) && row.workspaceId === project.id)} />)}
         {others.length ? <div className="grid">{others.map(renderRow)}</div> : null}
       </div>

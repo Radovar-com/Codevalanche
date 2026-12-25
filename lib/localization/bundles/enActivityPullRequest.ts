@@ -2,6 +2,7 @@ import type { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../c
 
 export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_EN = {
   "studio.git.privatePageStaged": "Private page data is staged. Unstage it in your Git client, then retry.",
+  "studio.git.sshCommandRefused": "This project sets its own SSH command, which Codevalanche does not run. Use your Git client for this remote.",
   "studio.git.activityPr.reviewRequested": "Review requested",
   "studio.git.activityPr.nextCheck": "Next check",
   "studio.git.activityPr.mergeBlocked": "Merge is blocked",

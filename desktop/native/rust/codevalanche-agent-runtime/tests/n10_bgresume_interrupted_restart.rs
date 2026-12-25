@@ -244,3 +244,29 @@ fn n10_bgresume_interrupted_03_never_for_a_veto_a_stop_a_newer_message_or_a_cut_
     assert!(rt.resume_work_stopped_by_restart(&ledger, &scope).unwrap().is_empty());
     assert_eq!(conversation_runs(&rt).len(), 1);
 }
+
+/// The owner had answered an automation's agent and the answer waited its turn when the
+/// app closed: the turn that carries the answer is the one that goes on, not a resume
+/// that knows nothing of it.
+#[test]
+fn a_turn_whose_answer_is_still_on_its_way_is_not_resumed_without_it() {
+    use codevalanche_agent_runtime::runtime::answer_turn::{AnswerTurn, AnswerTurns};
+    struct Kept(String);
+    impl AnswerTurns for Kept {
+        fn arrives(&self, _: &str, _: &str, _: &Value) -> AnswerTurn {
+            AnswerTurn::Free
+        }
+        fn done(&self, _: &str, _: &str, _: bool) {}
+        fn keeps(&self, run_id: &str) -> bool {
+            run_id == self.0
+        }
+    }
+    let tenants = vec!["tenant_fixture".to_owned()];
+    let (_temp, rt, ctx, run, ledger) = interrupted();
+    rt.set_answer_turns(Box::new(Kept(run.clone())));
+    let scope = ResumeScope { base: &ctx.projects, tenants: &tenants, veto: &|_, _| false, interrupted_veto: Some(&|_, _, _| false) };
+    let outcomes = rt.resume_work_stopped_by_restart(&ledger, &scope).unwrap();
+    assert!(outcomes.is_empty(), "{outcomes:?}");
+    assert_eq!(conversation_runs(&rt).len(), 1, "nothing started");
+    assert_eq!(rt.state(&ctx, &run).unwrap().try_value().unwrap()["status"], "interrupted");
+}

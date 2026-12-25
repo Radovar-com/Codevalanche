@@ -8,7 +8,7 @@ use std::io::Write;
 use std::time::{Duration, Instant};
 
 const ID: &str = "cvconn_00000000-0000-4000-8000-000000000001";
-const BUCKET: &str = "v24.18.1-x64-cf738c9d";
+const BUCKET: &str = "v24.24.0-x64-964aae3f";
 
 fn open_session(root: &Path) {
     prepare_for(
@@ -185,7 +185,7 @@ fn disk_budget_real_node_rebuilds_evicted_bytecode_on_restart() {
         std::env::var_os("P16_NODE")
             .or_else(|| std::env::var_os("FN3_TEST_NODE"))
             .or_else(|| std::env::var_os("FN3_NODE"))
-            .expect("supply the pinned Node v24.18.1 via P16_NODE or FN3_NODE"),
+            .expect("supply the pinned Node v24.24.0 via P16_NODE or FN3_NODE"),
     );
     assert!(node.is_absolute());
     let dir = tempfile::tempdir().unwrap();
@@ -199,7 +199,7 @@ fn disk_budget_real_node_rebuilds_evicted_bytecode_on_restart() {
     }
     fs::write(
         dir.path().join("run.cjs"),
-        "if (process.version !== 'v24.18.1') throw Error(process.version); for (let i=0;i<32;i++) if (require('./part'+i+'.cjs') !== i) throw Error('bad exports');",
+        "if (process.version !== 'v24.24.0') throw Error(process.version); for (let i=0;i<32;i++) if (require('./part'+i+'.cjs') !== i) throw Error('bad exports');",
     )
     .unwrap();
     for pass in 0..5 {

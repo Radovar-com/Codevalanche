@@ -103,7 +103,7 @@ export function mutateConversation(input: Parameters<typeof sendConversationMuta
 async function sendConversationMutation(input: {
   workspaceId: string
   conversationId: string
-  body: { title?: string; pinned?: boolean; archived?: boolean; read?: boolean; readActivity?: { id: string | null; order: string | null } }
+  body: { title?: string; pinned?: boolean; archived?: boolean; archivedWithProject?: boolean; read?: boolean; readActivity?: { id: string | null; order: string | null } }
   /**
    * Cancellation, for the callers that are driven by the wake signal (owner
    * review of plan P3). The signal a wake hands an admitted task has to reach
@@ -171,6 +171,8 @@ function conversationReadBody<T>(result: StudioRequestResult<T>): Partial<T> {
 export async function fetchWorkspaceConversationList(input: {
   workspaceId: string
   signal: AbortSignal
+  /** Without it the archived ones are left out. */
+  includeArchived?: boolean
 }): Promise<CodevalancheWorkspaceConversationSummary[]> {
   // studioRequest: a list read that never answers ends at the 15 s limit as a
   // refusal instead of leaving the tab or header waiting for good.
@@ -178,7 +180,7 @@ export async function fetchWorkspaceConversationList(input: {
     ok?: boolean
     conversations?: CodevalancheWorkspaceConversationSummary[]
     error?: string
-  }>(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", input.workspaceId), { signal: input.signal })
+  }>(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", input.workspaceId) + (input.includeArchived ? "?archived=include" : ""), { signal: input.signal })
   const payload = conversationReadBody(result)
   if (!result.ok || !payload.ok || !Array.isArray(payload.conversations)) {
     throw new CodevalancheStudioConversationRequestError({
@@ -300,6 +302,8 @@ export function clampConversationSearchQuery(query: string): string {
 // project, each one re-running the whole match. It now asks for the route's
 // largest page and stops after 5: the same 1000 hits in a quarter of the
 // requests, and a query with fewer hits still costs one.
+// The engine sends each conversation once, by its best hit: the limit counts
+// conversations, so a long one cannot use it up and hide the older ones.
 const CONVERSATION_BODY_SEARCH_MAX_PAGES = 5, CONVERSATION_BODY_SEARCH_PAGE_SIZE = 200
 
 type WorkspaceSearchHits = CodevalancheWorkspaceConversationSearchPage["results"]
@@ -310,14 +314,15 @@ type WorkspaceSearchPageResponse = Partial<Pick<CodevalancheWorkspaceConversatio
 
 /**
  * Complete server-side body search for one workspace: pages through the
- * search route's opaque cursors and returns the flat hit list. Unlike the
+ * search route's opaque cursors and returns one hit per conversation. Unlike the
  * historical report-based path, this covers EVERY conversation body in the
  * workspace regardless of any client-side report cap.
  */
 export async function fetchWorkspaceConversationBodySearch(
   workspaceId: string,
   query: string,
-  options: { signal?: AbortSignal } = {},
+  /** `onLimited`: the walk stopped at its page bound with more matches left on the server. */
+  options: { signal?: AbortSignal; onLimited?: () => void } = {},
 ): Promise<WorkspaceSearchHits> {
   const entries: WorkspaceSearchHits = []
   const seen = new Set<string>()
@@ -330,7 +335,7 @@ export async function fetchWorkspaceConversationBodySearch(
   }
   let cursor: string | null = null
   for (let page = 0; page < CONVERSATION_BODY_SEARCH_MAX_PAGES; page += 1) {
-    const searchParams = new URLSearchParams({ q: clampConversationSearchQuery(query), limit: String(CONVERSATION_BODY_SEARCH_PAGE_SIZE) })
+    const searchParams = new URLSearchParams({ q: clampConversationSearchQuery(query), limit: String(CONVERSATION_BODY_SEARCH_PAGE_SIZE), group: "conversation" })
     if (cursor) searchParams.set("cursor", cursor)
     const result = await studioRequest<WorkspaceSearchPageResponse>(`${buildWorkspaceConversationSearchApiPath(workspaceId)}?${searchParams.toString()}`, { signal: options.signal, timeoutMs: remaining() })
     remaining()
@@ -346,6 +351,7 @@ export async function fetchWorkspaceConversationBodySearch(
     if (seen.has(cursor)) throw createCodevalancheStudioRequestError({}, studioT("studio.search.messagesFailed"))
     seen.add(cursor)
   }
+  if (cursor) options.onLimited?.()
   return entries
 }
 

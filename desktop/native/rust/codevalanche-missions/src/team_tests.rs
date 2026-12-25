@@ -548,3 +548,129 @@ fn team_late_discard_does_not_decline_a_new_conflict() {
         .unwrap();
     assert_eq!(merge_state(&m, second)["state"], "declined");
 }
+
+impl Team {
+    /// What agent `i` does in a new turn, then its check with `echo ok`.
+    fn works_again(&self, i: usize, work: impl FnOnce(&Path)) -> Value {
+        work(&self.copies[i]);
+        let run = self.m.store.agent(&self.ids[i]).unwrap().unwrap().run_id.unwrap();
+        self.fake.w().now += 1;
+        let at = self.fake.w().now as u64;
+        self.fake.set(&run, Phase::Finished, "done", at);
+        self.m.tick(WS).unwrap();
+        let answer = verify(&self.m, command_pass(&self.ids[i], "echo ok", json!([])));
+        assert_eq!(answer["ok"], true, "{answer}");
+        answer
+    }
+    fn deliver(&self) {
+        let (id, result) = self.decision();
+        self.m.task_action(WS, &id, None, "merge_deliver", result["version"].as_str()).unwrap();
+    }
+    fn shown(&self, i: usize) -> Value {
+        let p = self.m.project_of(WS).unwrap();
+        let view = views::overview(&p, &self.m.store.agents(WS).unwrap(), false);
+        view["tasks"].as_array().unwrap().iter().find(|t| t["assignmentId"] == self.ids[i].as_str()).unwrap()["merge"].clone()
+    }
+}
+
+/// N04: "Let the coordinator" on a team's conflict ends it: the agent merges the
+/// other's work into its own, and what it carries is not merged twice.
+#[test]
+fn n04_a_conflict_the_coordinator_resolved_becomes_one_review() {
+    let t = Team::new(2);
+    t.finish(true);
+    t.check("echo ok");
+    let tip = merge_state(&t.m, &t.ids[1])["conflictTip"].as_str().unwrap().to_owned();
+    t.m.task_action(WS, &t.ids[1], None, "merge_coordinator", None).unwrap();
+    let answer = t.works_again(1, |copy| {
+        let out = std::process::Command::new("git").current_dir(copy).args(["merge", "-q", &tip]).output().unwrap();
+        assert!(!out.status.success(), "control: they conflict");
+        std::fs::write(copy.join("checkout.txt"), "part 0 and part 1\n").unwrap();
+        git(copy, &["add", "-A"]);
+        git(copy, &["commit", "-q", "-m", "both"]);
+    });
+    assert_eq!(answer["check"]["merge"]["state"], "ready", "{answer}");
+    assert_eq!(head(&t.main), t.before, "it still waits for the owner");
+    t.deliver();
+    assert_eq!(std::fs::read_to_string(t.main.join("checkout.txt")).unwrap(), "part 0 and part 1\n");
+}
+
+#[test]
+fn n04_the_owner_keeps_one_of_two_variants_of_the_same_thing() {
+    for (action, kept, out) in [("merge_this", 1, 0), ("merge_other", 0, 1)] {
+        let t = Team::new(2);
+        t.finish(true);
+        t.check("echo ok");
+        let card = t.shown(1);
+        assert_eq!(card["conflictWith"], json!([{"assignmentId": t.ids[0], "title": "Task 0"}]), "{card}");
+        assert!(!card.to_string().contains("conflictTip"), "{card}");
+        let line = t.fake.w().posts.iter().rev().find(|(_, b)| b.contains("missions.mergeConflict")).unwrap().1.clone();
+        assert!(line.contains("Task 0") && line.contains("merge_this"), "the line names the other agent: {line}");
+        assert!(t.m.task_action(WS, &t.ids[1], None, action, Some("another")).is_err(), "a card of another conflict");
+        t.m.task_action(WS, &t.ids[1], None, action, card["version"].as_str()).unwrap();
+        assert_eq!(head(&t.main), t.before);
+        assert_eq!(merge_state(&t.m, &t.ids[out])["state"], "declined");
+        assert_eq!(merge_state(&t.m, &t.ids[kept])["state"], "ready");
+        t.deliver();
+        assert_eq!(std::fs::read_to_string(t.main.join("checkout.txt")).unwrap(), format!("part {kept}\n"));
+        assert_eq!(std::fs::read_to_string(t.copies[out].join("checkout.txt")).unwrap(), format!("part {out}\n"), "what was left out stays");
+    }
+}
+
+#[test]
+fn n04_the_rest_of_the_team_goes_on_without_the_variant_left_out() {
+    let t = Team::new(3);
+    for (copy, (file, text)) in t.copies.iter().zip([("checkout.txt", "a\n"), ("checkout.txt", "b\n"), ("other.txt", "c\n")]) {
+        std::fs::write(copy.join(file), text).unwrap();
+    }
+    for i in 1..=3 {
+        t.fake.set(&format!("run_{i}"), Phase::Finished, "done", 2);
+    }
+    t.m.tick(WS).unwrap();
+    t.check("echo ok");
+    t.m.task_action(WS, &t.ids[1], None, "merge_this", None).unwrap();
+    assert_eq!(t.decision().1["teamSize"], 2);
+    t.deliver();
+    assert_eq!(std::fs::read_to_string(t.main.join("checkout.txt")).unwrap(), "b\n");
+    assert!(t.main.join("other.txt").exists());
+}
+
+/// N05: another model may review one part of a team's work.
+#[test]
+fn n05_a_part_of_a_team_can_be_reviewed() {
+    let t = Team::new(2);
+    crate::engine_tests::n10_d2_tests::with_models(&t.fake);
+    t.finish(false);
+    let review = |call: &str| {
+        let started = tools::call(&t.m, WS, call, "missions_start_verifier", &args(json!({"agent": t.ids[0], "model": "gpt-6-luna", "review": true})));
+        assert_eq!(started["ok"], true, "{started}");
+        started["agent"]["id"].as_str().unwrap().to_owned()
+    };
+    // Before any check, and again of the part already made.
+    review("r1");
+    t.check("echo ok");
+    let part = merge_state(&t.m, &t.ids[0])["candidate"].clone();
+    let second = review("r2");
+    let material = t.m.project_of(WS).unwrap().settings.verifiers[&second]["material"].clone();
+    assert_eq!((&material["commit"], &material["tree"]), (&part["commit"], &part["tree"]), "the version made, not another one");
+    assert_eq!(merge_state(&t.m, &t.ids[0])["candidate"], part);
+}
+
+/// "Don't merge" on a held card of a team's part. The screen now sends the version
+/// that card showed with every choice (N02), and this one took none.
+#[test]
+fn dont_merge_on_a_held_part_of_a_team_takes_the_version_the_card_showed() {
+    let t = Team::new(2);
+    std::fs::write(t.copies[1].join(".env"), "A=1\n").unwrap();
+    t.finish(false);
+    for id in &t.ids {
+        verify(&t.m, command_pass(id, "echo ok", json!([])));
+    }
+    let card = t.shown(1);
+    assert_eq!(card["state"], "held", "control: {card}");
+    let version = card["version"].as_str();
+    assert!(version.is_some(), "{card}");
+    assert!(t.m.task_action(WS, &t.ids[1], None, "merge_decline", Some("another")).is_err(), "a card of another version");
+    t.m.task_action(WS, &t.ids[1], None, "merge_decline", version).unwrap();
+    assert_eq!(merge_state(&t.m, &t.ids[1])["state"], "declined");
+}

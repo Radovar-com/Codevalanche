@@ -30,7 +30,7 @@ async function preview(page: Page, link: string) {
 
 test("all 17 interface languages explain why a repeated send stopped", () => {
   const labels = CODEVALANCHE_UI_LOCALE_TAGS.map(tag => taskIntakeDuplicateCopy[tag].trim())
-  assert.equal(new Set(labels).size, 17)
+  assert.equal(new Set(labels).size, 18)
   assert.ok(labels.every(Boolean))
 })
 

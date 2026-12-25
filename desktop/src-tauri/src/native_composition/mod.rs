@@ -27,7 +27,9 @@ pub mod agents_owners_quota;
 pub mod agents_owners_turns;
 pub mod agents_owners_write_safety;
 pub mod agents_queue;
+pub mod agents_run_alerts;
 pub mod agents_tools;
+mod agents_tools_allowed;
 pub mod agents_tools_android;
 pub mod agents_tools_approvals;
 pub mod agents_tools_browser;
@@ -35,12 +37,18 @@ pub mod agents_tools_computer;
 pub mod agents_tools_peer;
 pub mod agents_tools_preview;
 pub mod agents_tools_supabase;
+pub mod agents_tools_reactions;
 pub mod agents_tools_wake;
 pub mod agents_upkeep;
 pub mod agents_automations;
 pub mod agents_automations_archive;
 pub mod agents_automations_housekeeping;
+pub mod agents_automations_restart;
+pub mod agents_automations_answers;
+pub mod agents_automations_notifications;
+pub mod agents_automations_waiting;
 pub mod agents_automations_retention;
+pub(crate) mod browser_announcements;
 pub mod codex_sandbox;
 pub mod fn4_archive_evidence;
 pub mod fn4_run_evidence;
@@ -63,7 +71,10 @@ pub mod shared_owners;
 pub mod upload_heavy;
 pub mod web;
 mod text_telemetry;
+pub mod usage_ledger;
 mod web_generation;
+#[cfg(test)]
+mod child_environment_tests;
 
 /// The WEB bootstrap call: before the ingress is built and before Node is
 /// spawned, so every row finds its owner and the sidecar learns what moved.
@@ -72,7 +83,7 @@ pub fn compose_at_boot(
     jar: &std::sync::Arc<crate::proxy::cookies::SessionCookieJar>,
 ) {
     web::compose_at_boot(values, jar);
-    owners::compose_at_boot(values);
+    owners::compose_at_boot(values, jar);
     fn7::compose_at_boot(values);
     // FN-7's account authority: before the ingress rows and the account bridge
     // read it.

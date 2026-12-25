@@ -3,7 +3,7 @@
 //!
 //! ## What the person saw (installed 0.2.7821, 25 Sep 2026)
 //!
-//! Projects ▸ + ("Open Local Workspace") opened its folder picker at the
+//! Projects ▸ + ("Choose a folder") opened its folder picker at the
 //! screen's top-left corner, (0,0)-(960,540). Win32 showed `owner=0`, and the
 //! Studio window stayed enabled: the picker was not modal and could fall behind
 //! the window. Three dialogs were built from `app.dialog()` with no parent —

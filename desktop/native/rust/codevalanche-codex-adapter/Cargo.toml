@@ -13,10 +13,12 @@ chrono = { workspace = true, features = ["std"] }
 url.workspace = true
 ryu-js.workspace = true
 codevalanche-agent-process = { path = "../codevalanche-agent-process" }
+codevalanche-redaction = { path = "../codevalanche-redaction" }
+regex.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 
 [[test]]
 name = "projection"
@@ -45,6 +47,10 @@ path = "../../../../tests/agents/fn3a-codex-coalescer.rs"
 [[test]]
 name = "output"
 path = "../../../../tests/agents/fn3a-codex-output.rs"
+
+[[test]]
+name = "output_every_cut"
+path = "../../../../tests/agents/fn3a-codex-output-every-cut.rs"
 
 [[test]]
 name = "adapter"

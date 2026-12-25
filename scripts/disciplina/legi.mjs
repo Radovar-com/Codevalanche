@@ -6,6 +6,7 @@
 // Oprește (ieșire 1) când:
 //   - o lege spune că are gard, dar fișierul gardului nu există;
 //   - un plafon e depășit (numărul poate doar să scadă);
+//   - cu --fata-de: numărul e mai mare decât la baza schimbării, chiar dacă încape sub plafon;
 //   - o componentă mare a crescut sau a apărut una nouă peste prag;
 //   - cu --fata-de: un plafon a fost ridicat, o lege a dispărut sau a coborât o treaptă față de acel commit
 //     (altfel plafonul se putea ridica în același commit cu codul care îl depășește).
@@ -24,7 +25,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { verificaIstoriculListei } from './gard-nou.mjs'
-import { bazaRebazata } from './gard-nou.mjs'
+import { bazaDeJudecat } from './gard-nou.mjs'
 
 import { faraIdentitatiImport } from './identitati-import.mjs'
 
@@ -124,6 +125,11 @@ export function judecaRidicari(legi, vechi) {
 export function judecaPlafon(lege, numar) {
   if (numar > lege.plafon.maxim) return { ok: false, mesaj: `${lege.id}: ${numar}, plafonul e ${lege.plafon.maxim}. ${lege.lege}` }
   return { ok: true, scade: numar < lege.plafon.maxim ? `${lege.id}: ${numar}, plafonul poate coborî de la ${lege.plafon.maxim}` : null }
+}
+
+/** Locul rămas liber sub plafon nu e loc de umplut: o schimbare nu lasă mai multe decât a găsit la bază. */
+export function judecaCrestere(lege, numar, laBaza) {
+  return numar > laBaza ? [`${lege.id}: a crescut de la ${laBaza} la ${numar} față de baza schimbării. ${lege.lege}`] : []
 }
 
 /** Plafonul pe fiecare fișier: `perechi` e ce s-a numărat ([fișier, număr]), `maxime` e lista. */
@@ -230,9 +236,10 @@ function main(argv) {
   const m = masoara(repo, rev)
   const probleme = formaLegilor(legi), note = [], cifre = {}, parti = {}
   const fataDeCerut = opt('fata-de')
-  // Baza e starea de la care plafoanele au fost pornite din nou (config/rebazari-liste.json): nu se compară cu ea.
-  const fataDe = bazaRebazata(repo, fataDeCerut, 'legi') ? undefined : fataDeCerut
-  let legiLaBaza
+  // Când plafoanele au fost pornite din nou după bază (config/rebazari-liste.json), se compară cu acea pornire.
+  const fataDe = bazaDeJudecat(repo, fataDeCerut, 'legi')
+  let legiLaBaza, masuraLaBaza
+  const plafoaneLaBaza = new Map()
   // GitHub dă un șir de zerouri pentru „înainte” la o ramură nouă: acolo nu există cu ce compara.
   if (fataDe && !/^0+$/.test(fataDe)) {
     if (!m.eCommit(fataDe)) probleme.push(`--fata-de ${fataDe}: nu e un commit cunoscut aici`)
@@ -240,6 +247,8 @@ function main(argv) {
       const vechi = m.registrulLa(fataDe)
       if (vechi) {
         legiLaBaza = new Set(vechi.filter(lege => lege.linii).map(lege => lege.id))
+        masuraLaBaza = masoara(repo, fataDe)
+        for (const v of vechi) if (v.plafon) plafoaneLaBaza.set(v.id, v)
         const r = judecaRidicari(legi, vechi); probleme.push(...r.probleme); note.push(...r.note)
         for (const v of vechi) {
           const n = legi.find(lege => lege.id === v.id)
@@ -269,6 +278,11 @@ function main(argv) {
       const r = judecaPlafon(lege, numar)
       if (!r.ok) probleme.push(r.mesaj)
       else if (r.scade) note.push(r.scade)
+      const veche = plafoaneLaBaza.get(lege.id)
+      if (r.ok && veche && masura(veche) === masura(lege)) {
+        try { probleme.push(...judecaCrestere(lege, numar, masuraLaBaza.aparitii(veche.plafon))) }
+        catch (cauza) { probleme.push(`${lege.id}: nu a putut fi numărată la bază (${String(cauza.message).split('\n')[0]})`) }
+      }
     }
     if (lege.linii) {
       const liniiLaBaza = legiLaBaza?.has(lege.id) ? m.linii(lege.linii, fataDe) : undefined

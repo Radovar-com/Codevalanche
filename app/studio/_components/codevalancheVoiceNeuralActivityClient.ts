@@ -39,13 +39,16 @@ export function focusDesktopVoiceMedia(view: Window, request = requestCodevalanc
     keepalive: !active,
     timeoutMs: 2000,
   })
+  /** Whether the host said it will never hold media focus for this session. */
+  async function refused() {
+    const response = await send(true)
+    if (response.ok && (await response.json()).supported === false) return true
+    return [400, 401, 403, 404].includes(response.status)
+  }
   async function renew() {
     if (finished) return
-    try {
-      const response = await send(true)
-      if (response.ok && (await response.json()).supported === false) return
-      if ([400, 401, 403, 404].includes(response.status)) return
-    } catch { /* Optional, independent of capture and playback. */ }
+    // Optional, independent of capture and playback: a lost request is simply renewed again.
+    if (await refused().catch(() => false)) return
     if (!finished) timer = view.setTimeout(renew, 2500)
   }
   function release() {

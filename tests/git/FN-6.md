@@ -1,6 +1,6 @@
 # FN-6 native web tests
 
-Run with Rust 1.97.1 and Node 24.18.1 after `npm ci`. Set an absolute external
+Run with Rust 1.100.1 and Node 24.24.0 after `npm ci`. Set an absolute external
 `CARGO_TARGET_DIR`; wrappers fail clearly when it is absent. On Windows check
 at least 8 GiB free on C: before each compilation. Never build into this checkout.
 An explicitly authorized low-space run may set `FN6_ALLOW_LOW_DISK=1` to bypass
@@ -13,8 +13,8 @@ with Vite 8.0.0 installed for the current platform. The retained FN6a detector
 uses `FN6A_NODE_EXECUTABLE`. Do not reuse Windows dependencies on Linux/macOS.
 
 ```sh
-cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core -p codevalanche-workspace-github -p codevalanche-workspace-preview -p codevalanche-workspace-publishing -p codevalanche-workspace-web --all-features --tests
-cargo +1.97.1 test --locked --manifest-path tests/rust/astra131-ingress/Cargo.toml --test fn6-ingress-http
+cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core -p codevalanche-workspace-github -p codevalanche-workspace-preview -p codevalanche-workspace-publishing -p codevalanche-workspace-web --all-features --tests
+cargo +1.100.1 test --locked --manifest-path tests/rust/astra131-ingress/Cargo.toml --test fn6-ingress-http
 node --experimental-strip-types --test tests/git/fn6-route-ownership.test.mts tests/git/fn6-watch-ownership.test.mts tests/git/fn6-github-differential.test.mts
 node --experimental-strip-types tests/git/fn6-publish-recordings.mts
 node tests/git/fn6-preview-html-oracle.mjs
@@ -62,7 +62,7 @@ The HTTP target compiles the production proxy, registration table and adapter
 in the existing GUI-free harness. It tests positive static lifecycle, method
 ownership, bodies/chunks, session fences and terminal errors after writes.
 Its ordinary tests omit the ignored census. The formal census is explicitly
-opt-in: set `FN6_RUN_CENSUS=1` and `FN6_CENSUS_NODE` to the explicit Node24.18.1 executable, then run the `fn6_ingress_census_600s_idle_and_600s_chat`
+opt-in: set `FN6_RUN_CENSUS=1` and `FN6_CENSUS_NODE` to the explicit Node24.24.0 executable, then run the `fn6_ingress_census_600s_idle_and_600s_chat`
 ignored test as named in its source. It measures 600 seconds of idle polls and
 600 seconds of persisted synthetic chat through an explicit isolated Node
 fixture. It proves headless HTTP ownership; it does not claim an installed

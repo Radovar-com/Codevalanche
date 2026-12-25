@@ -10,6 +10,7 @@
  * Pure and prop-free on purpose: it is the one thing both call sites read, and
  * a test can state the rule without mounting a composer.
  */
+import type { CodevalancheRunModelChoice } from "../../../lib/ai/codevalancheProviderContracts.ts"
 import { isCodevalancheNativePermissionHarnessId, normalizeCodevalancheNativePermission } from "../../../lib/ai/codevalancheNativePermission.ts"
 
 export function resolveCodevalancheStudioComposerSendStop(input: {
@@ -110,12 +111,16 @@ export function explainCodevalancheStudioComposerSubmitBlock(input: Codevalanche
   // That read passes by itself, so the Send is held and leaves on its own, as
   // between turns; only a wait that never ends says why. Nothing else is said
   // mid-turn (owner, 30 Oct 2026).
+  // A file still uploading passes by itself too, in a turn and between turns: the
+  // Send is held and leaves with the file. RETIRED HERE: Enter during a turn did
+  // nothing and said nothing, and between turns it asked for a second press.
+  const waitsForUpload = input.hasUploadingAttachments && !input.readOnlyReason && !input.blockingNotice
+  if (waitsForUpload) return { kind: "message", key: "studio.composer.submit.waitForUploads", wait: true }
   if (input.isRunningAgent) {
     if (input.readOnlyReason || input.nativePermissionReady || !(input.permissionChecking || input.modelsLoading)) return null
     return input.modelReason ? { kind: "text", text: input.modelReason, wait: true } : { kind: "message", key: "studio.composer.submit.modelsLoading", wait: true }
   }
   if (input.readOnlyReason) return { kind: "text", text: input.readOnlyReason }
-  if (input.hasUploadingAttachments) return { kind: "message", key: "studio.composer.submit.waitForUploads" }
   if (input.blockingNotice) return { kind: "text", text: input.blockingNotice }
   // SOL-24n 0015: what passes by itself (`wait`) holds the Send, which then
   // leaves on its own once the composer can send (drum-14 on 1.1.74.17: one
@@ -128,12 +133,50 @@ export function explainCodevalancheStudioComposerSubmitBlock(input: Codevalanche
   return { kind: "message", key: "studio.composer.submit.chooseModel" }
 }
 
+/** What the composer showed beside the words: who answers, how hard it thinks, what it may do. */
+export type CodevalancheStudioComposerShownChoice = {
+  readonly modelId?: string | null
+  readonly choice?: CodevalancheRunModelChoice | null
+  readonly effort?: string | null
+  readonly permission?: unknown
+  /** New task, or an empty conversation read to the end: no model of its own can still arrive. */
+  readonly noModelOfItsOwn?: boolean
+}
+
+function shownBinding(choice: CodevalancheRunModelChoice): string {
+  return JSON.stringify([choice.driverId, choice.modelId ?? null, choice.harnessId ?? null, choice.connectionId])
+}
+
+/**
+ * Is what the composer shows now what it showed when Send was pressed? What
+ * was still loading then (the account behind a model's name, its effort, the
+ * permission mode) may appear; what was already on screen may not change. No
+ * model on screen yet: New task, or an empty conversation without a model of
+ * its own, takes the person's saved one (the default only when none was ever
+ * saved); a conversation that may still get its own asks.
+ */
+export function isCodevalancheStudioComposerChoiceKept(
+  shown: CodevalancheStudioComposerShownChoice,
+  now: CodevalancheStudioComposerShownChoice,
+): boolean {
+  if (!shown.choice && !shown.modelId) return now.noModelOfItsOwn === true
+  if (shown.choice ? !now.choice || shownBinding(shown.choice) !== shownBinding(now.choice)
+    : shown.modelId !== now.modelId) return false
+  return (!shown.effort || shown.effort === now.effort)
+    && (!shown.permission || JSON.stringify(shown.permission) === JSON.stringify(now.permission))
+}
+
 /**
  * What a held Send (SOL-24n 0015) does now: leaves through the form submit,
- * is dropped (other words, another conversation), keeps waiting, or -- its
- * wait spent -- says why it cannot go.
+ * is dropped (other words, another conversation, a file it lost), keeps waiting, or -- its
+ * wait spent -- says why it cannot go. It never leaves for another agent than
+ * the one on screen when it was pressed: a start showed one model, read the
+ * list, and the words went to another agent and account (23 Dec 2026). Then
+ * they stay in the box and the person chooses ("choose").
  */
 export function planCodevalancheStudioComposerHeldSendRelease(input: {
+  /** A file it was pressed with failed to upload, or was taken out: it never leaves without it. */
+  readonly heldFileLost?: boolean
   readonly heldText: string
   readonly heldConversationId: string
   readonly conversationId: string
@@ -144,12 +187,14 @@ export function planCodevalancheStudioComposerHeldSendRelease(input: {
   readonly block: { readonly wait?: boolean } | null
   readonly heldForMs: number
   readonly holdLimitMs: number
-}): "submit" | "drop" | "hold" | "explain" {
+  readonly choiceKept: boolean
+}): "submit" | "drop" | "hold" | "explain" | "choose" {
+  if (input.heldFileLost) return "drop"
   if (input.heldConversationId !== input.conversationId || input.agentPrompt.trim() !== input.heldText.trim()) return "drop"
   // Leaving while what it waits for still lasts would be refused again, and held
   // again on every render (T02: a turn's Send held during the permission read).
   if (input.block?.wait) return input.heldForMs < input.holdLimitMs ? "hold" : "explain"
   // A turn that started meanwhile takes it too: the same submit steers or queues it.
-  if (input.canSubmitPrompt || (input.isRunningAgent && !input.isSubmittingPrompt)) return "submit"
+  if (input.canSubmitPrompt || (input.isRunningAgent && !input.isSubmittingPrompt)) return input.choiceKept ? "submit" : "choose"
   return input.heldForMs < input.holdLimitMs ? "hold" : "explain"
 }

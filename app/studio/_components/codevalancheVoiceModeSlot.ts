@@ -26,6 +26,8 @@ export type CodevalancheVoiceModeSlotSnapshot = {
   readonly mood: VoiceLiveMood
   /** Listening is paused (the person turned the microphone off, or is typing). */
   readonly paused: boolean
+  /** The speech engine is still loading. */
+  readonly preparing?: boolean
   /** Starts voice mode; null when the selected model cannot hold a hands-free turn. */
   readonly start: (() => void) | null
   readonly prepare?: () => () => void
@@ -61,7 +63,7 @@ function subscribe(listener: () => void) {
 
 function same(a: CodevalancheVoiceModeSlotSnapshot | undefined, b: CodevalancheVoiceModeSlotSnapshot | null): boolean {
   if (!a || !b) return !a && !b
-  return a.running === b.running && a.mood === b.mood && a.paused === b.paused
+  return a.running === b.running && a.mood === b.mood && a.paused === b.paused && a.preparing === b.preparing
     && (a.start === null) === (b.start === null) && a.start === b.start && a.prepare === b.prepare && a.stop === b.stop
     && a.readLevel === b.readLevel && a.shortcutLabel === b.shortcutLabel && a.stopTitle === b.stopTitle && a.noticeId === b.noticeId
     && a.setTyping === b.setTyping && a.isSpoken === b.isSpoken
@@ -104,19 +106,21 @@ export function resolveCodevalancheVoiceModeMood(voice: {
 /** The composer's placeholder while voice mode runs (null: the normal one). */
 export const CODEVALANCHE_VOICE_MODE_PLACEHOLDER_KEYS = {
   starting: "studio.remaining.voiceMode.ui.placeholderStarting",
+  preparing: "studio.remaining.voiceMode.ui.placeholderPreparing",
   listening: "studio.remaining.voiceMode.ui.placeholderListening",
   thinking: "studio.remaining.voiceMode.ui.placeholderThinking",
   speaking: "studio.remaining.voiceMode.ui.placeholderSpeaking",
   paused: "studio.remaining.voiceMode.ui.paused",
 } as const
 
-export function resolveCodevalancheVoiceModePlaceholderKey(slot: Pick<CodevalancheVoiceModeSlotSnapshot, "running" | "mood" | "paused"> | null):
+export function resolveCodevalancheVoiceModePlaceholderKey(slot: Pick<CodevalancheVoiceModeSlotSnapshot, "running" | "mood" | "paused" | "preparing"> | null):
   (typeof CODEVALANCHE_VOICE_MODE_PLACEHOLDER_KEYS)[keyof typeof CODEVALANCHE_VOICE_MODE_PLACEHOLDER_KEYS] | null {
   if (!slot?.running) return null
   if (slot.mood === "starting") return CODEVALANCHE_VOICE_MODE_PLACEHOLDER_KEYS.starting
   if (slot.mood === "speaking") return CODEVALANCHE_VOICE_MODE_PLACEHOLDER_KEYS.speaking
   if (slot.paused && slot.mood !== "typing") return CODEVALANCHE_VOICE_MODE_PLACEHOLDER_KEYS.paused
   if (slot.mood === "thinking") return CODEVALANCHE_VOICE_MODE_PLACEHOLDER_KEYS.thinking
+  if (slot.preparing) return CODEVALANCHE_VOICE_MODE_PLACEHOLDER_KEYS.preparing
   return CODEVALANCHE_VOICE_MODE_PLACEHOLDER_KEYS.listening
 }
 

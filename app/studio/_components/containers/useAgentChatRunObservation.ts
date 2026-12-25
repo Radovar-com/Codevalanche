@@ -8,6 +8,7 @@ import type { StudioAction, StudioChatState } from "@/app/studio/_state/studioRe
 import type { CodevalancheAgentEvent } from "@/lib/agent/codevalancheAgentWireTypes.ts"
 import type { CodevalancheWorkspaceConversationReport, CodevalancheWorkspaceManifest } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import { isCodevalancheAgentStudioRestoreDefinitive, restoreCodevalancheAgentStudioRun } from "@/lib/agent/codevalancheAgentStudioClient"
+import { codevalancheRunStreamSeats } from "@/lib/client-runtime/codevalancheRunStreamSeats.ts"
 import { resolveCodevalancheDesktopStudioWorkspaceRoot } from "@/lib/desktop/codevalancheDesktopStudioWorkspace"
 import { getStateNotificationClient } from "@/lib/desktop/notifications/stateNotificationClient.ts"
 import { pendingDesktopJournalVerifications } from "@/lib/desktop/codevalancheDesktopQuickAsk.ts"
@@ -24,6 +25,7 @@ import { createAgentChatSettledRunTranscriptReader, type AgentChatSettledRunTran
 import { readAgentChatKeptTurnRunIds } from "./agentChatRunLifecycleEntries.ts"
 import { persistStudioChatWatchedRunSteerCut } from "./agentChatLocalEntriesOwner"
 import { useAgentChatHarnessTurnDiscovery } from "./useAgentChatHarnessTurnDiscovery.ts"
+import { useAgentChatAutomationRunFollow } from "./useAgentChatAutomationRunFollow.ts"
 import type { AgentChatRunPollRead } from "./agentChatRunReadAfterAnswer.ts"
 import { isOlderAgentChatHandoffProjection, type AgentChatRunHandoff } from "./agentChatRunHandoff.ts"
 import type { AgentChatHarnessTelemetry } from "./agentChatRunEventHandlers"
@@ -36,6 +38,8 @@ type RunObservationPorts = Pick<RunActions, "desktopAgentProjection" | "readDesk
   "setDesktopAgentProjectionForConversation" | "desktopAgentRunHistory" | "refreshDesktopAgentRunHistory"> & {
   input: { selectedWorkspace: Pick<CodevalancheWorkspaceManifest, "id" | "rootDir">;
     conversationId: string; conversation: CodevalancheWorkspaceConversationReport | null; observeCoordinatorWorkerRun?: boolean
+    /** The run the app reports live for this conversation, whoever started it. */
+    liveRunId?: string | null
     requestedNativeRunId?: string | null
     onConversationRunStateChange?: (conversationId: string, state: "running" | "completed" | "idle") => void }
   activeConversationKey: string
@@ -67,7 +71,16 @@ export function useAgentChatRunObservation(ports: RunObservationPorts) {
     dispatchChatActionForConversation, handleCodevalancheDesktopProtocolStreamEvent,
     getActiveRunContext, queueClaimLedgerRef, reportRunOutcome, desktopAgentProjection, readDesktopAgentProjection, setDesktopAgentProjection,
     setDesktopAgentProjectionForConversation, desktopAgentRunHistory, refreshDesktopAgentRunHistory, handoff } = ports
+  const followAutomationRun = useAgentChatAutomationRunFollow({ liveRunId: input.liveRunId, runHistory: desktopAgentRunHistory, refreshRunHistory: refreshDesktopAgentRunHistory })
+  const observeLiveRun = input.observeCoordinatorWorkerRun || followAutomationRun
   const pendingHandoff = handoff?.read() ?? null
+  // The runs of the conversation on screen are the ones read live.
+  const screenPlaceRef = useRef({})
+  useEffect(() => {
+    const place = screenPlaceRef.current
+    codevalancheRunStreamSeats.show(place, activeConversationKey)
+    return () => codevalancheRunStreamSeats.show(place, null)
+  }, [activeConversationKey])
   const desktopRunIdUrlAuthorityRef = useRef<string | null>(null)
   // H102: the open (conversation + authority epoch) whose stored-run-id restore
   // below has answered. The history hydration after it waits for this, so the
@@ -305,7 +318,7 @@ export function useAgentChatRunObservation(ports: RunObservationPorts) {
       conversationId: input.conversationId,
       projection: desktopAgentProjection,
       runHistory: desktopAgentRunHistory,
-      observeLive: input.observeCoordinatorWorkerRun,
+      observeLive: observeLiveRun,
       isAlreadyAttempted: (candidate) => attempts.has(`${conversationKey}\u001f${candidate}`),
     })
     const terminalRunId = openRunId ? null : selectAgentChatUnobservedTerminalRunToHydrate({
@@ -393,7 +406,7 @@ export function useAgentChatRunObservation(ports: RunObservationPorts) {
     desktopRunOpenRestoreSettledKey,
     input.conversation?.entries,
     input.conversationId,
-    input.observeCoordinatorWorkerRun,
+    observeLiveRun,
     input.selectedWorkspace.id,
     input.selectedWorkspace.rootDir,
     modelAuthorityEpoch,
@@ -636,7 +649,7 @@ export function useAgentChatRunObservation(ports: RunObservationPorts) {
       },
     }
     desktopAgentRunPollReadRef.current = pollRead
-    const live = drawsWatchedRun() ? startAgentChatWatchedRunLive({
+    const startLive = () => startAgentChatWatchedRunLive({
       ledger, catchUp: refreshOnSignal, observe: observeAgentChatWatchedRun(runId, change => {
         if (change.runId === runId && drawsWatchedRun()) requestProjectsActionRefresh?.()
       }),
@@ -645,12 +658,21 @@ export function useAgentChatRunObservation(ports: RunObservationPorts) {
         drawWatchedRunEvents(events)
       },
       onProjectionEvent: pollRead.invalidate,
-    }) : null
-    if (!live) void refresh()
+    })
+    // Without a seat, the reads below keep the run current until it gets one.
+    let live: ReturnType<typeof startLive> | null = null
+    const attach = (seated: boolean) => {
+      if (!seated || !drawsWatchedRun()) { live?.stop(); live = null }
+      else live ??= startLive()
+    }
+    const seat = drawsWatchedRun() ? codevalancheRunStreamSeats.claim({ conversationKey: watchedConversationKey, onChange: attach }) : null
+    if (seat?.seated()) attach(true)
+    else void refresh()
     return () => {
       cancelled = true
       activeRead?.controller.abort()
       window.clearTimeout(safetyReadTimer)
+      seat?.release()
       live?.stop()
       if (desktopAgentRunPollReadRef.current === pollRead) desktopAgentRunPollReadRef.current = null // Lot G — G3 (TR-13d)
     }

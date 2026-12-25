@@ -11,7 +11,7 @@ const PATTERNS: &[&str] = &[
     // journal compaction: VITEZA 2, 8 Nov 2026). This entry only finds headers.
     r"-----BEGIN ((?:[A-Z]+ )*)PRIVATE KEY-----",
     r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{8,}(?![A-Za-z0-9_-])",
-    r"(?i)\b(bearer)(\s+)([A-Za-z0-9._~+/-]{16,}=*)(?![A-Za-z0-9._~+/=-])",
+    r"(?i)(?<![A-Za-z0-9_])(bearer)(\s+)([A-Za-z0-9._~+/-]{16,}=*)(?![A-Za-z0-9._~+/=-])",
     r#"(?i)("(?:[A-Za-z0-9_.-]*(?:password|passwd|passphrase)|pwd)")(\s*:\s*)"((?:[^"\\\n]|\\[^\n]){1,4096})""#,
     r#"(?i)(\\"(?:[A-Za-z0-9_.-]*(?:password|passwd|passphrase)|pwd)\\")(\s*:\s*)\\"([^"\\\n]{1,4096})\\""#,
     // The look-behind `(?<![A-Za-z0-9])` is a consumed boundary (group 1)
@@ -28,7 +28,7 @@ const PATTERNS: &[&str] = &[
     r"(?<![A-Z0-9])(AKIA|ASIA)[A-Z0-9]{16}(?![A-Z0-9])",
     // The password of a URL (`https://user:PAT@host`, `postgres://u:p@db`):
     // such a secret carries no vendor prefix any other pattern knows.
-    r"(?i)\b([a-z][a-z0-9+.-]{1,20}://[^\s/:@]{1,256}:)([^\s/@]{3,4096})(@)",
+    r"(?i)((?:\b|[^\x00-\x7F])[a-z][a-z0-9+.-]{1,20}://[^\s/:@]{1,256}:)([^\s/@]{3,4096})(@)",
 ];
 /// Texts longer than this are masked with [`LARGE_TEXT_BACKTRACK_LIMIT`].
 ///
@@ -42,32 +42,46 @@ const PATTERNS: &[&str] = &[
 /// only the budget has to grow with it.
 pub const LARGE_TEXT_BYTES: usize = 64 * 1024;
 pub const LARGE_TEXT_BACKTRACK_LIMIT: usize = 4_000_000_000;
-fn compile(limit: Option<usize>) -> Result<Vec<Regex>, String> {
-    PATTERNS
-        .iter()
-        .map(|p| {
-            let mut builder = fancy_regex::RegexBuilder::new(p);
-            if let Some(limit) = limit {
+/// Every pattern, each compiled by the first text that can match it. The four
+/// for passwords and addresses take most of the time and memory, and the first
+/// text with an address (often a permission request) waited for all of them.
+struct Compiled {
+    limit: Option<usize>,
+    slots: [OnceLock<Result<Regex, String>>; PATTERNS.len()],
+}
+impl Compiled {
+    fn new(limit: Option<usize>) -> Self {
+        Self { limit, slots: [const { OnceLock::new() }; PATTERNS.len()] }
+    }
+    fn get(&self, i: usize) -> Result<&Regex, String> {
+        let (slot, pattern) = self.slots.get(i).zip(PATTERNS.get(i)).ok_or("journal_mask_pattern_unknown")?;
+        slot.get_or_init(|| {
+            let mut builder = fancy_regex::RegexBuilder::new(pattern);
+            if let Some(limit) = self.limit {
                 builder.backtrack_limit(limit);
             }
             builder.build().map_err(|e| e.to_string())
-        })
-        .collect()
+        }).as_ref().map_err(Clone::clone)
+    }
+    #[cfg(test)]
+    fn ready(&self) -> Vec<usize> {
+        (0..PATTERNS.len()).filter(|i| self.slots[*i].get().is_some()).collect()
+    }
 }
 /// An archive pass can need both compiled sets even if ordinary appends
 /// never need either. Share with concurrent users, but let the last owning
 /// verifier release archive-only patterns when its pass ends.
 #[derive(Default)]
 pub(crate) struct Patterns {
-    small: OnceLock<Result<Arc<Vec<Regex>>, String>>,
-    large: OnceLock<Result<Arc<Vec<Regex>>, String>>,
+    small: OnceLock<Arc<Compiled>>,
+    large: OnceLock<Arc<Compiled>>,
 }
 static APPENDS: Patterns = Patterns { small: OnceLock::new(), large: OnceLock::new() };
 
 impl Patterns {
-    fn for_text(&self, len: usize) -> Result<&Vec<Regex>, String> {
-        static SMALL: Mutex<Weak<Vec<Regex>>> = Mutex::new(Weak::new());
-        static LARGE: Mutex<Weak<Vec<Regex>>> = Mutex::new(Weak::new());
+    fn for_text(&self, len: usize) -> &Compiled {
+        static SMALL: Mutex<Weak<Compiled>> = Mutex::new(Weak::new());
+        static LARGE: Mutex<Weak<Compiled>> = Mutex::new(Weak::new());
         let (slot, shared, limit) = if len <= LARGE_TEXT_BYTES {
             (&self.small, &SMALL, None)
         } else {
@@ -76,17 +90,17 @@ impl Patterns {
         slot.get_or_init(|| {
             let mut weak = shared.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(existing) = weak.upgrade() {
-                return Ok(existing);
+                return existing;
             }
-            let patterns = Arc::new(compile(limit)?);
+            let patterns = Arc::new(Compiled::new(limit));
             *weak = Arc::downgrade(&patterns);
-            Ok(patterns)
-        }).as_deref().map_err(Clone::clone)
+            patterns
+        })
     }
 }
 
 #[cfg(test)]
-fn patterns() -> Result<&'static Vec<Regex>, String> {
+fn patterns() -> &'static Compiled {
     APPENDS.for_text(0)
 }
 fn masked(s: &str) -> bool {
@@ -179,6 +193,11 @@ fn mask_private_keys(
     out.push_str(&text[copied..]);
     Ok(out)
 }
+/// Whether the quoted-password patterns can match; `lower` has ASCII letters
+/// only lowered. They also take `ſ` for an `s`.
+fn names_a_password(lower: &str) -> bool {
+    ["password", "passwd", "passphrase", "pwd", "ſ"].iter().any(|s| lower.contains(s))
+}
 /// Node's cheap gate (`TRIGGER`): a text with none of these is left exactly
 /// as it is, so a pattern no trigger names (`"pwd": "…"`) never runs alone.
 fn triggered(text: &str) -> Result<bool, String> {
@@ -193,22 +212,63 @@ fn triggered(text: &str) -> Result<bool, String> {
     .map_err(|_| "journal_mask_pattern_limit".to_owned())
 }
 pub fn mask_text(text: &str, secret: &str) -> Result<String, String> {
-    mask_text_with(text, secret, &APPENDS)
+    let masked = mask_text_with(text, secret, &APPENDS)?;
+    Ok(mask_vendor_shapes(masked, secret))
+}
+/// What is written now is also masked by the shared list of vendor keys
+/// (`contracts/redaction/shapes.json`), so a vendor added there is not left
+/// clear here. A compaction of older lines keeps to the patterns above.
+fn mask_vendor_shapes(text: String, secret: &str) -> String {
+    if !codevalanche_redaction::has_trigger(&text) {
+        return text;
+    }
+    let found = codevalanche_redaction::find(&text);
+    if found.is_empty() {
+        return text;
+    }
+    let tag = tagger(secret);
+    let (mut out, mut end) = (String::with_capacity(text.len()), 0);
+    for token in found {
+        out.push_str(&text[end..token.start + token.prefix_len]);
+        out.push_str(&tag(&text[token.start..token.end]));
+        end = token.end;
+    }
+    out.push_str(&text[end..]);
+    out
+}
+fn tagger(secret: &str) -> impl Fn(&str) -> String {
+    let key = hmac(secret.as_bytes(), b"codevalanche-journal-secret-mask-v1");
+    move |s| format!("…[masked·{}]", &hex(&hmac(&key, s.as_bytes()))[..8])
 }
 fn mask_text_with(text: &str, secret: &str, patterns: &Patterns) -> Result<String, String> {
+    mask_text_by(text, secret, patterns, true)
+}
+/// An answer the agent's stream already hid by what stands around a value
+/// (`password =`, `Bearer`, an address). The patterns here for those know no
+/// code: `password = request.form.password` in a finished answer was damaged.
+/// Only what is a key by its own shape is masked once more.
+fn mask_answer(text: &str, secret: &str) -> Result<String, String> {
+    let masked = mask_text_by(text, secret, &APPENDS, false)?;
+    Ok(mask_vendor_shapes(masked, secret))
+}
+fn mask_text_by(text: &str, secret: &str, patterns: &Patterns, by_name: bool) -> Result<String, String> {
     if text.is_empty() || !triggered(text)? {
         return Ok(text.to_owned());
     }
-    let key = hmac(secret.as_bytes(), b"codevalanche-journal-secret-mask-v1");
-    let tag = |s: &str| format!("…[masked·{}]", &hex(&hmac(&key, s.as_bytes()))[..8]);
+    let tag = tagger(secret);
     let mut out = text.to_owned();
-    for (i, re) in patterns.for_text(text.len())?.iter().enumerate() {
+    let patterns = patterns.for_text(text.len());
+    for i in 0..PATTERNS.len() {
+        if !by_name && matches!(i, 2..=5 | 13) {
+            continue;
+        }
         let lower = out.to_ascii_lowercase();
         let relevant = match i {
             0 => out.contains("PRIVATE KEY"),
             1 => out.contains("eyJ"),
             2 => lower.contains("bearer"),
-            3 | 4 => out.contains('"'),
+            3 => out.contains('"') && names_a_password(&lower),
+            4 => out.contains("\\\"") && names_a_password(&lower),
             5 => ["password", "passwd", "passphrase"]
                 .iter()
                 .any(|s| lower.contains(s)),
@@ -221,12 +281,13 @@ fn mask_text_with(text: &str, secret: &str, patterns: &Patterns) -> Result<Strin
             10 => out.contains("xox"),
             11 => out.contains("AIza"),
             12 => out.contains("AKIA") || out.contains("ASIA"),
-            13 => out.contains("://"),
+            13 => out.contains("://") && out.contains('@'),
             _ => false,
         };
         if !relevant {
             continue;
         }
+        let re = patterns.get(i)?;
         if i == 0 {
             out = mask_private_keys(&out, re, &tag)?;
             continue;
@@ -297,10 +358,29 @@ fn mask_text_with(text: &str, secret: &str, patterns: &Patterns) -> Result<Strin
     Ok(out)
 }
 pub fn mask_event(value: &Value, secret: &str) -> Result<Value, String> {
-    mask_event_with(value, secret, &APPENDS)
+    let mut out = mask_event_by(value, &|text| mask_text(text, secret))?;
+    // Copies of what an agent or its protocol said, kept for explaining a run
+    // and read back by nothing: written masked too.
+    if value["kind"] == "evidence.added"
+        && matches!(value["payload"]["kind"].as_str(), Some("native_event" | "native_tool_request" | "diagnostic"))
+    {
+        if let Some(content) = value["payload"]["content"].as_str() {
+            out["payload"]["content"] = json!(mask_text(content, secret)?);
+        }
+    }
+    // The final answer is masked where the agent's stream ends; here it is once
+    // more, whatever way it came to the journal.
+    for field in ["assistantMessage", "assistantTranscript"] {
+        if let Some(answer) = value["payload"]["output"][field].as_str() {
+            out["payload"]["output"][field] = json!(mask_answer(answer, secret)?);
+        }
+    }
+    Ok(out)
 }
 pub(crate) fn mask_event_with(value: &Value, secret: &str, patterns: &Patterns) -> Result<Value, String> {
-    let mask = |text: &str| mask_text_with(text, secret, patterns);
+    mask_event_by(value, &|text| mask_text_with(text, secret, patterns))
+}
+fn mask_event_by(value: &Value, mask: &dyn Fn(&str) -> Result<String, String>) -> Result<Value, String> {
     let kind = value["kind"].as_str().unwrap_or("");
     let mut out = value.clone();
     if codevalanche_projects_lead::canonical::is_control_kind(kind) {
@@ -469,7 +549,7 @@ mod viteza_tests {
             "no key here at all".to_owned(),
             "-----BEGIN PRIVATE KEY----- and never an end".to_owned(),
         ];
-        let header = &patterns().unwrap()[0];
+        let header = patterns().get(0).unwrap();
         for text in cases {
             assert_eq!(
                 mask_private_keys(&text, header, &tag).unwrap(),
@@ -505,7 +585,7 @@ mod viteza_tests {
     #[test]
     fn passwords_are_masked_exactly_as_before() {
         let old = Regex::new(OLD_PASSWORD).unwrap();
-        let new = &patterns().unwrap()[5];
+        let new = patterns().get(5).unwrap();
         for text in [
             "password=hunter22",
             "DB_PASSWORD = s3cr3t-value; next",
@@ -593,5 +673,111 @@ mod large_text_tests {
     fn a_short_text_keeps_the_default_budget() {
         let masked = mask_text("key AKIAABCDEFGHIJKLMNOP", "k").unwrap();
         assert!(masked.starts_with("key AKIA…[masked·"), "{masked}");
+    }
+}
+
+/// A compaction reads lines that are already on disk with the rule they were
+/// written under: a mask added for new lines never changes them.
+#[cfg(test)]
+mod older_lines {
+    use super::{mask_event, mask_event_with, Patterns};
+    use serde_json::json;
+
+    #[test]
+    fn a_compaction_leaves_what_only_the_newer_masks_know() {
+        let key = format!("{}{}", "xai-", "aB3xQ9mK2pL7vR4t".repeat(5));
+        let known = format!("{}{}", "sk-", "aB3xQ9mK2pL7vR4t".repeat(3));
+        let tool = |kind: &str, payload| json!({"v":1,"runId":"r","seq":3,"kind":kind,"payload":payload});
+        let (chunk, answer) = (format!("API_KEY=plain {key}"), format!("answer {known}"));
+        for event in [
+            tool("tool.stdout", json!({"chunk": chunk})),
+            tool("evidence.added", json!({"kind":"stream_json","content": chunk})),
+            tool("evidence.added", json!({"kind":"native_event","content": answer})),
+            tool("tool.requested", json!({"input":{"prompt": answer}})),
+            tool("tool.resolved", json!({"output":{"assistantMessage": answer,"assistantTranscript": answer}})),
+        ] {
+            assert_eq!(mask_event_with(&event, "k", &Patterns::default()).unwrap(), event);
+        }
+        // What it always masked it still masks, the same way as a new line.
+        let old = tool("tool.stdout", json!({"chunk": known}));
+        let masked = mask_event_with(&old, "k", &Patterns::default()).unwrap();
+        assert_ne!(masked, old);
+        assert_eq!(masked, mask_event(&old, "k").unwrap());
+        assert_eq!(mask_event_with(&masked, "k", &Patterns::default()).unwrap(), masked);
+    }
+}
+
+/// The committed answer is what the person reads after the run ends.
+#[cfg(test)]
+mod finished_answers {
+    use super::mask_event;
+    use serde_json::json;
+
+    #[test]
+    fn code_in_a_finished_answer_stays_and_a_key_does_not() {
+        let answered = |text: &str| {
+            let event = json!({"v":1,"runId":"r","seq":3,"kind":"tool.resolved",
+                "payload":{"output":{"assistantMessage":text,"assistantTranscript":text}}});
+            let output = mask_event(&event, "k").unwrap()["payload"]["output"].clone();
+            assert_eq!(output["assistantMessage"], output["assistantTranscript"]);
+            output["assistantMessage"].as_str().unwrap().to_owned()
+        };
+        for code in [
+            "password = request.form.password",
+            "const password = process.env.DB_PASSWORD;",
+            "password=os.environ.get('X')",
+            "password = hash_password(raw)",
+        ] {
+            assert_eq!(answered(code), code);
+        }
+        for key in [format!("sk-{}", "aB3xQ9mK2pL7vR4t".repeat(3)), format!("ghp_{}", "aB3xQ9mK2pL7vR4t".repeat(3)),
+            format!("xai-{}", "aB3xQ9mK2pL7vR4t".repeat(5))] {
+            let shown = answered(&format!("use {key} here"));
+            assert!(!shown.contains(&key[8..]) && shown.starts_with("use ") && shown.ends_with(" here"), "{shown}");
+        }
+    }
+}
+
+/// The first text of a kind waits only for the patterns it can match.
+#[cfg(test)]
+mod first_use {
+    use super::{mask_text_with, Patterns, PATTERNS};
+
+    #[test]
+    fn an_address_alone_compiles_no_password_pattern() {
+        let fresh = Patterns::default();
+        let text = r#"{"command":"curl http://127.0.0.1:3000/a","note":"no key"}"#;
+        // Its own set: the shared one may be filled by another test.
+        let _ = fresh.large.set(std::sync::Arc::new(super::Compiled::new(None)));
+        let _ = fresh.small.set(std::sync::Arc::new(super::Compiled::new(None)));
+        assert_eq!(mask_text_with(text, "k", &fresh).unwrap(), text);
+        assert_eq!(fresh.for_text(0).ready(), Vec::<usize>::new());
+        let masked = mask_text_with("see https://user:s3cr3tvalue@host/a", "k", &fresh).unwrap();
+        assert!(!masked.contains("s3cr3tvalue"), "{masked}");
+        assert_eq!(fresh.for_text(0).ready(), [13]);
+    }
+
+    /// A pattern is passed over only when it cannot match: each one, run on
+    /// its own, finds nothing in a text whose masked form is the text itself.
+    #[test]
+    fn a_pattern_passed_over_would_have_found_nothing() {
+        let key = "aB3xQ9mK2pL7vR4t";
+        let samples = [
+            format!(r#"{{"password":"{key}"}} ://"#), format!(r#"{{\"passwd\":\"{key}\"}} ://"#),
+            format!(r#"sk- "pwd":"{key}""#), format!(r#"sk- "PWD" : "{key}""#),
+            format!("sk- \"pa\u{17f}\u{17f}word\":\"{key}\""), format!("PassPhrase = {key}"),
+            format!("HTTPS://me:{key}@host"), format!("a://b c@d"), format!("Bearer {key}{key}"),
+            format!("sk-{key}{key}"), format!("xoxb-{key}"), format!("AKIA{}", "A1B2C3D4E5F6G7H8"),
+        ];
+        for text in samples {
+            let set = Patterns::default();
+            let masked = mask_text_with(&text, "k", &set).unwrap();
+            if masked != text { continue; }
+            for i in 1..PATTERNS.len() {
+                let found = set.for_text(0).get(i).unwrap().is_match(&text).unwrap();
+                // Index 5 has always looked for the plain names only.
+                assert!(!found || i == 5, "pattern {i} was passed over on {text}");
+            }
+        }
     }
 }

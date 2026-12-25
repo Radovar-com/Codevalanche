@@ -16,3 +16,7 @@ base64 = "0.22"
 thiserror = "2"
 libc = "0.2"
 codevalanche-fs-journal = { path = "../../../desktop/native/rust/kernel/codevalanche-fs-journal" }
+
+[dev-dependencies]
+# The shell's contained-process guardian tests, compiled here with the module.
+tempfile = "3"

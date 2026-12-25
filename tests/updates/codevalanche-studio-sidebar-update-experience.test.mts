@@ -54,7 +54,7 @@ type UpdateState = {
 test("actual Sidebar and About share idle-only countdown, Later and one native launch", async (t) => {
   const typescript = runtimeRequire("typescript") as typeof import("typescript")
   const identities = Object.fromEntries(await Promise.all(["playwright", "react", "react-dom", "scheduler", "typescript"].map(async name => [name, JSON.parse(await fs.readFile(runtimeRequire.resolve(name+"/package.json"),"utf8")).version])))
-  assert.deepEqual(identities, { playwright:"1.64.1", react:"19.3.1", "react-dom":"19.3.1", scheduler:"0.28.0", typescript:"5.9.3" })
+  assert.deepEqual(identities, { playwright:"1.66.1", react:"19.3.1", "react-dom":"19.3.1", scheduler:"0.28.0", typescript:"5.9.3" })
   const bundle = await buildBrowserBundle(typescript)
   const state: UpdateState = { status:"ready_to_install", currentVersion:"0.1.0", latestVersion:"0.2.0", bytesDownloaded:4096, totalBytes:4096, resumed:false, failureCode:"", enabled:true }
   const server = createServer((request,response) => {

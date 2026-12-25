@@ -19,7 +19,7 @@
   },
   "de": {
     "approval": {
-      "title": "Codevalanche braucht deine Genehmigung",
+      "title": "Codevalanche braucht deine Freigabe",
       "body": "Eine Änderung wartet auf deine Prüfung."
     },
     "question": {
@@ -100,16 +100,16 @@
     },
     "finished": {
       "title": "एजेंट ने काम पूरा किया",
-      "body": "आपका काम पूरा हो गया। नतीजा देखने के लिए Codevalanche खोलें।"
+      "body": "आपका कार्य पूरा हो गया। नतीजा देखने के लिए Codevalanche खोलें।"
     },
     "failure": {
-      "title": "कुछ विफल हो गया",
+      "title": "कुछ विफल रहा",
       "body": "पिछला रन पूरा नहीं हुआ। क्या हुआ यह देखने के लिए Codevalanche खोलें।"
     }
   },
   "id": {
     "approval": {
-      "title": "Codevalanche memerlukan persetujuan Anda",
+      "title": "Codevalanche memerlukan persetujuan",
       "body": "Sebuah perubahan menunggu tinjauan Anda."
     },
     "question": {
@@ -136,10 +136,10 @@
     },
     "finished": {
       "title": "L'agente ha finito",
-      "body": "Il tuo compito è completato. Apri Codevalanche per esaminare il risultato."
+      "body": "La tua attività è completata. Apri Codevalanche per esaminare il risultato."
     },
     "failure": {
-      "title": "Qualcosa non è andato a buon fine",
+      "title": "Qualcosa è andato storto",
       "body": "L'ultima esecuzione non è stata completata. Apri Codevalanche per vedere cosa è successo."
     }
   },
@@ -167,7 +167,7 @@
       "body": "변경 사항이 검토를 기다리고 있습니다."
     },
     "question": {
-      "title": "에이전트에게 질문이 있습니다",
+      "title": "에이전트가 질문했습니다",
       "body": "실행이 답변을 기다리고 있습니다."
     },
     "finished": {
@@ -217,7 +217,7 @@
   },
   "ru": {
     "approval": {
-      "title": "Codevalanche нужно ваше подтверждение",
+      "title": "Codevalanche нужно ваше одобрение",
       "body": "Изменение ждёт вашей проверки."
     },
     "question": {
@@ -225,12 +225,30 @@
       "body": "Запуск ждёт вашего ответа."
     },
     "finished": {
-      "title": "Агент закончил",
+      "title": "Агент завершил работу",
       "body": "Задача выполнена. Откройте Codevalanche, чтобы посмотреть результат."
     },
     "failure": {
       "title": "Что-то пошло не так",
       "body": "Последний запуск не завершился. Откройте Codevalanche, чтобы узнать, что произошло."
+    }
+  },
+  "ta": {
+    "approval": {
+      "title": "Codevalanche-க்கு ஒப்புதல் தேவை",
+      "body": "ஒரு மாற்றம் உங்கள் மதிப்பாய்வுக்காகக் காத்திருக்கிறது."
+    },
+    "question": {
+      "title": "ஏஜென்ட்டிடம் ஒரு கேள்வி உள்ளது",
+      "body": "ஓர் இயக்கம் உங்கள் பதிலுக்காகக் காத்திருக்கிறது."
+    },
+    "finished": {
+      "title": "ஏஜென்ட் முடித்தது",
+      "body": "உங்கள் பணி முடிந்தது. முடிவை மதிப்பாய்வு செய்ய Codevalanche-ஐத் திறக்கவும்."
+    },
+    "failure": {
+      "title": "ஏதோ தோல்வியடைந்தது",
+      "body": "கடைசி இயக்கம் முடியவில்லை. என்ன நடந்தது எனக் காண Codevalanche-ஐத் திறக்கவும்."
     }
   },
   "tr": {
@@ -239,11 +257,11 @@
       "body": "Bir değişiklik incelemenizi bekliyor."
     },
     "question": {
-      "title": "Aracının bir sorusu var",
+      "title": "Ajanın bir sorusu var",
       "body": "Bir çalıştırma yanıtınızı bekliyor."
     },
     "finished": {
-      "title": "Aracı işini bitirdi",
+      "title": "Ajan işini bitirdi",
       "body": "Göreviniz tamamlandı. Sonucu incelemek için Codevalanche'ı açın."
     },
     "failure": {
@@ -254,11 +272,11 @@
   "vi": {
     "approval": {
       "title": "Codevalanche cần bạn phê duyệt",
-      "body": "Một thay đổi đang chờ bạn xem xét."
+      "body": "Một thay đổi đang chờ bạn xem lại."
     },
     "question": {
       "title": "Tác nhân có một câu hỏi",
-      "body": "Một lượt chạy đang chờ câu trả lời của bạn."
+      "body": "Một lần chạy đang chờ câu trả lời của bạn."
     },
     "finished": {
       "title": "Tác nhân đã xong",
@@ -266,13 +284,13 @@
     },
     "failure": {
       "title": "Đã xảy ra lỗi",
-      "body": "Lượt chạy gần nhất chưa hoàn tất. Mở Codevalanche để xem chuyện gì đã xảy ra."
+      "body": "Lần chạy gần nhất chưa hoàn tất. Mở Codevalanche để xem chuyện gì đã xảy ra."
     }
   },
   "zh-Hans": {
     "approval": {
       "title": "Codevalanche 需要你的批准",
-      "body": "有一项更改等待你审阅。"
+      "body": "有一项更改等待你审查。"
     },
     "question": {
       "title": "智能体有一个问题",
@@ -290,7 +308,7 @@
   "zh-Hant": {
     "approval": {
       "title": "Codevalanche 需要你的核准",
-      "body": "有一項變更正等待你審閱。"
+      "body": "有一項變更正等待你審查。"
     },
     "question": {
       "title": "代理有一個問題",
@@ -298,7 +316,7 @@
     },
     "finished": {
       "title": "代理已完成",
-      "body": "你的工作已完成。開啟 Codevalanche 查看結果。"
+      "body": "你的任務已完成。開啟 Codevalanche 查看結果。"
     },
     "failure": {
       "title": "發生錯誤",

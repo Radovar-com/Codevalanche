@@ -16,6 +16,7 @@ import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatP
 import type { ComposerPredictionContext } from "./useComposerPrediction"
 import { resolveCodevalancheStudioComposerSendStop } from "./codevalancheStudioComposerSubmitGate"
 import { AgentChatComposerStopContext } from "./containers/agentChatStopRunActions"
+import { useCodevalancheStudioComposerRecipient } from "./useCodevalancheStudioComposerRecipient"
 
 type Props = {
   input: Pick<CodevalancheStudioChatPanelProps, "onChangeAgentPrompt" | "chatInputRef" | "agentPrompt" | "recoveryContinuePending" | "isSubmittingPrompt" | "isRunningAgent" | "isPendingInitialStartNow"> & {
@@ -60,12 +61,13 @@ type EditorHandlers = CodevalancheStudioComposerTextareaHandlers & {
   stopOrRedirect: Props["stopOrRedirect"]
 }
 
-function editorPlaceholder(input_: Props) {
+function editorPlaceholder(input_: Props, recipient: string | null) {
   const { composerReadOnlyReason, input, isNewConversationDraft, slashMenuCommands } = input_
   return composerReadOnlyReason ? "" : (input_.placeholderOverride ?? (input.selectedWorkspace
     // While the agent works the box is still open (owner mockup, 24 Oct 2026).
     ? input.isRunningAgent && !isNewConversationDraft
-      ? buildCodevalancheStudioComposerRunningPlaceholder({ capability: input.followUpCapability, t: studioT })
+      ? [recipient, buildCodevalancheStudioComposerRunningPlaceholder({ capability: input.followUpCapability, t: studioT })].filter(Boolean).join(" ")
+      : recipient ? recipient
       : isNewConversationDraft
       ? studioT(resolveCodevalancheStudioNewTaskPlaceholderKey({ commands: slashMenuCommands }))
       // A task with no project (Codevalanche's own task storage, a
@@ -85,6 +87,7 @@ export function CodevalancheStudioComposerEditorRow(input_: Props) {
     slashCommandMenuOpen, syncAgentPromptFromTextarea, stopOrRedirect, predictionContext,
     voiceSendSlot = null,
   } = input_
+  const recipient = useCodevalancheStudioComposerRecipient(input.selectedWorkspace?.id ?? null, input_.isNewConversationDraft ? null : input.conversationId ?? null)
   const handlers: EditorHandlers = {
     onChangeAgentPrompt: input.onChangeAgentPrompt, syncAgentPromptFromTextarea,
     setSlashCommandTriggerFromTextarea, handlePasteAttachment, handleComposerKeyDown,
@@ -107,7 +110,7 @@ export function CodevalancheStudioComposerEditorRow(input_: Props) {
     [scope, running, terminalKey, facts, blocked])
   return <EditorLine
     textareaHandlersRef={textareaHandlersRef} chatInputRef={input.chatInputRef} agentPrompt={input.agentPrompt}
-    label={input_.labelOverride ?? studioT("studio.core.describeProjectChanges")} placeholder={editorPlaceholder(input_)}
+    label={input_.labelOverride ?? recipient ?? studioT("studio.core.describeProjectChanges")} placeholder={editorPlaceholder(input_, recipient)}
     stopLabel={studioT("studio.core.stopGenerating")} sendLabel={studioT("studio.core.sendMessage")}
     sendingLabel={studioT("studio.core.sendingMessage")} hasStop={Boolean(input.onStopAgentRun)}
     predictionContext={prediction} sendStop={sendStop} slashMenuId={input_.slashMenuId}

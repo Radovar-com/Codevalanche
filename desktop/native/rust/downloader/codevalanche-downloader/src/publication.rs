@@ -104,7 +104,7 @@ pub(super) fn ensure_single_link(_file: &std::fs::File) -> io::Result<()> {
 }
 
 /// One atomic no-replace rename on every platform, write-through on Windows: the canonical
-/// door in `codevalanche_fs_journal::atomic` (execution 36).
+/// door in `codevalanche_fs_atomic::atomic` (execution 36).
 pub(super) fn rename_no_replace(source: &Path, destination: &Path) -> io::Result<()> {
-    codevalanche_fs_journal::atomic::move_entry_no_replace(source, destination)
+    codevalanche_fs_atomic::atomic::move_entry_no_replace(source, destination)
 }

@@ -180,6 +180,29 @@ fn safe_url(v: &Value) -> Value {
     }
     Value::Null
 }
+/// The most GitHub gives on one page.
+const PER_PAGE: usize = 100;
+const MAX_PAGES: usize = 10;
+/// The rows of a list that has more than one page: GitHub gives the oldest
+/// comments first, and a check that failed can be on any page. What was read
+/// before a page that fails stays in `first`.
+fn all_pages(first: &mut Value, key: Option<&str>, mut read: impl FnMut(usize) -> Result<Value>) -> Result<()> {
+    fn rows<'a>(page: &'a mut Value, key: Option<&str>) -> Option<&'a mut Vec<Value>> {
+        match key {
+            Some(key) => page.get_mut(key)?.as_array_mut(),
+            None => page.as_array_mut(),
+        }
+    }
+    let mut full = rows(first, key).is_some_and(|rows| rows.len() == PER_PAGE);
+    for page in 2..=MAX_PAGES {
+        if !full { break }
+        let mut next = read(page)?;
+        let more = rows(&mut next, key).ok_or_else(|| GithubError::payload("github_pull_request_shape_invalid"))?;
+        full = more.len() == PER_PAGE;
+        if let Some(all) = rows(first, key) { all.append(more) }
+    }
+    Ok(())
+}
 /// One GitHub comments list as Activity and the PR panel show it (f30).
 pub fn comments(value: &Value, kind: &str) -> Vec<Value> {
     value.as_array().into_iter().flatten().filter(|v|v.is_object()&&positive(&v["id"])).map(|v|json!({"id":v["id"],"kind":kind,"author":if s(&v["user"]["login"]).is_empty(){"unknown"}else{s(&v["user"]["login"])},"body":crate::error::utf16_prefix(s(&v["body"]),2000),"url":safe_url(&v["html_url"]),"createdAt":optional(&v["created_at"]),"path":if kind=="review"{optional(&v["path"])}else{Value::Null},"line":if kind=="review"&&positive(&v["line"]){v["line"].clone()}else{Value::Null}})).collect()
@@ -268,31 +291,36 @@ pub fn read(
             return Err(GithubError::payload("github_pull_request_shape_invalid"));
         }
         let sha = s(&detail["head"]["sha"]);
-        let requests = [
-            request(&format!(
-                "commits/{}/check-runs?per_page=30",
-                encode_component(sha)
-            )),
-            request(&format!("issues/{number}/comments?per_page=30")),
-            request(&format!("pulls/{number}/comments?per_page=30")),
+        let lists = [
+            format!("commits/{}/check-runs", encode_component(sha)),
+            format!("issues/{number}/comments"),
+            format!("pulls/{number}/comments"),
         ];
+        let requests = lists.each_ref().map(|list| request(&format!("{list}?per_page={PER_PAGE}")));
         let mut responses = transport.get_many(&requests).into_iter();
-        let checks = parse(
+        let mut checks = parse(
             responses
                 .next()
                 .ok_or_else(|| GithubError::payload("github_pull_request_shape_invalid"))?,
         )?;
-        let issue = parse(
+        let mut issue = parse(
             responses
                 .next()
                 .ok_or_else(|| GithubError::payload("github_pull_request_shape_invalid"))?,
         )?;
-        let review = parse(
+        let mut review = parse(
             responses
                 .next()
                 .ok_or_else(|| GithubError::payload("github_pull_request_shape_invalid"))?,
         )?;
+        let mut rest = |list: usize, first: &mut Value, key: Option<&str>| {
+            all_pages(first, key, |page| parse(transport.get(&request(&format!("{}?per_page={PER_PAGE}&page={page}", lists[list])))))
+        };
+        // Without all its checks the rest would look green; without its last
+        // comments the pull request is still the one to show.
+        rest(0, &mut checks, Some("check_runs"))?;
         let checks = check_runs(&checks)?;
+        let incomplete = [rest(1, &mut issue, None), rest(2, &mut review, None)].iter().any(|read| read.is_err());
         let mut all = comments(&issue, "issue");
         all.extend(comments(&review, "review"));
         all.sort_by(|a, b| s(&a["createdAt"]).cmp(s(&b["createdAt"])));
@@ -323,6 +351,9 @@ pub fn read(
         });
         if let Some(reviewers) = requested_reviewers(&detail) {
             pull_request["requestedReviewers"] = json!(reviewers);
+        }
+        if incomplete {
+            pull_request["reviewCommentsIncomplete"] = json!(true);
         }
         if s(&detail["mergeable_state"]).eq_ignore_ascii_case("blocked") {
             pull_request["mergeBlocked"] = json!(true);

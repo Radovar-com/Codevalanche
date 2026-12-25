@@ -27,7 +27,7 @@ import { isRecord } from "../isRecord.ts"
  * turn -- the person's answer, built below -- continues the same thread.
  */
 
-export type CodexCliRelayedUserQuestion = {
+export type CodexCliRelayedQuestions = {
   readonly requestId: string
   readonly questions: CodevalancheAgentUserQuestion[]
 }
@@ -43,7 +43,7 @@ const MAX_OPTIONS = 20
  * secret answer would be written into the run's journal, so it is refused as
  * before.
  */
-export function readCodexCliUserQuestion(params: unknown): CodexCliRelayedUserQuestion | null {
+export function readCodexCliUserQuestion(params: unknown): CodexCliRelayedQuestions | null {
   if (!isRecord(params) || !Array.isArray(params.questions)) return null
   const itemId = readBoundedText(params.itemId, 150)
   const requestId = itemId ? `codex_${itemId.replace(/[^A-Za-z0-9_-]/gu, "_")}` : null
@@ -90,7 +90,7 @@ export function readCodexCliUserQuestion(params: unknown): CodexCliRelayedUserQu
  */
 export function buildCodexCliUserQuestionResponse(
   params: unknown,
-  question: CodexCliRelayedUserQuestion,
+  question: CodexCliRelayedQuestions,
   answers: CodevalancheAgentUserQuestionAnswers,
 ): { answers: Record<string, { answers: string[] }> } {
   const raw = isRecord(params) && Array.isArray(params.questions) ? params.questions : []

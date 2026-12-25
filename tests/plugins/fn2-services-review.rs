@@ -234,11 +234,10 @@ fn services_review_registry_crash_worker() {
     let Some(root) = std::env::var_os("FN2_SERVICES_CRASH_ROOT") else {
         return;
     };
-    let root = std::fs::canonicalize(root).unwrap();
-    let allowed = std::fs::canonicalize(
+    let root = app_folder(root);
+    let allowed = app_folder(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../test-results/fn2/tmp"),
-    )
-    .unwrap();
+    );
     assert!(
         root.starts_with(allowed),
         "synthetic worktree profile required"

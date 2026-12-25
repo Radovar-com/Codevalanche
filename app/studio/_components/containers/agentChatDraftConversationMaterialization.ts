@@ -1,9 +1,10 @@
+import { withoutCodevalancheStudioProjectFolders } from "../codevalancheStudioOwnFolderContext.ts"
 import { captureCodevalancheBrowserDraftMaterialization } from "../codevalancheStudioBrowserDraftMaterialization.ts"
 import { translateCodevalancheStudio as studioT, type CodevalancheStudioDisplayMessage } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { createCodevalancheStudioRequestError, presentCodevalancheStudioFailure } from "../codevalancheStudioFailureMessage.ts" // #155 (b), #191
 import type { StudioAction } from "../../_state/studioReducer.ts"
 import type { StudioChatRunPromptDraft, StudioChatComposerRunDraft } from "./studioComposerRunDraftStorage.ts"
-import type { StudioChatComposerRunDraftPatch } from "./studioComposerRunDraftModel.ts"
+import { patchStudioChatComposerRunDraft, type StudioChatComposerRunDraftPatch } from "./studioComposerRunDraftModel.ts"
 import { copyAgentChatDraftRunSelection } from "./agentChatDesktopProtocolRunSelection.ts"
 import { isCodevalancheAgentDefaultRunChoice } from "../../../../lib/agent/codevalancheAgentRunSelection.ts"
 import {
@@ -63,6 +64,7 @@ export type AgentChatMaterializedDraft = {
 export type MaterializeAgentChatDraftConversationInput = {
   draft: StudioChatRunPromptDraft
   workspaceId: string
+  workspaceRootDir?: string | null
   currentAttachmentBatchId: string
   fetchImpl: typeof fetch
   getActiveRunContext: () => AgentChatMaterializedRunContext
@@ -87,6 +89,9 @@ export async function materializeAgentChatDraftConversationForSubmit(
   if (!isDraftWorkspaceConversationId(input.draft.conversationId)) return null
   const draft = isCodevalancheAgentDefaultRunChoice(input.draft.modelChoice) ? structuredClone(input.draft) : input.draft
   const permissionMode = readCodevalancheNativePermissionLaunchValue(draft.nativePermission?.value)
+  const composerAtSend = input.buildComposerDraftFromCurrentChat({ body: "" })
+  // The person may open another conversation meanwhile: its file and task are not this message's.
+  const sourceContext = input.getActiveRunContext()
   const browserMaterialization = captureCodevalancheBrowserDraftMaterialization(input.workspaceId, draft.conversationId ?? DRAFT_WORKSPACE_CONVERSATION_ID)
   try {
     const { path, method } = codevalancheCreateWorkspaceConversationRequest(input.workspaceId)
@@ -126,21 +131,27 @@ export async function materializeAgentChatDraftConversationForSubmit(
     browserMaterialization?.(conversationId)
     const materializedDraft = { ...draft, conversationId }
     const runContext: AgentChatMaterializedRunContext = {
-      ...input.getActiveRunContext(),
+      ...sourceContext,
       conversationId,
       conversationKey: buildStudioChatConversationKey(input.workspaceId, conversationId),
     }
+    const ownPatch: StudioChatComposerRunDraftPatch = {
+      body: "",
+      executionContext: composerAtSend.executionContext ? draft.executionContext
+        : withoutCodevalancheStudioProjectFolders(draft.executionContext, { id: input.workspaceId, rootDir: input.workspaceRootDir }),
+      ...copyAgentChatDraftRunSelection(draft),
+      reasoningEffort: draft.reasoningEffort,
+      mode: draft.mode,
+      attachments: draft.attachments,
+      attachmentBatchId: draft.attachmentBatchId || input.currentAttachmentBatchId,
+      workspaceRevision: draft.workspaceRevision,
+    }
+    const composerNow = input.buildComposerDraftFromCurrentChat(ownPatch)
+    // New task may hold the next message by now. The conversation's own copy
+    // carries the identity and references of the message that made it.
     const conversationDraft = {
-      ...input.buildComposerDraftFromCurrentChat({
-        body: "",
-        executionContext: draft.executionContext,
-        ...copyAgentChatDraftRunSelection(draft),
-        reasoningEffort: draft.reasoningEffort,
-        mode: draft.mode,
-        attachments: draft.attachments,
-        attachmentBatchId: draft.attachmentBatchId || input.currentAttachmentBatchId,
-        workspaceRevision: draft.workspaceRevision,
-      }),
+      ...(composerNow.id === composerAtSend.id ? composerNow
+        : patchStudioChatComposerRunDraft({ draft: composerAtSend, patch: ownPatch })),
       body: "",
     }
     if (input.writeStoredComposerDraftState(input.workspaceId, conversationId, conversationDraft) === "preserved") {

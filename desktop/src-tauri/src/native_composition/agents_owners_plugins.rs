@@ -194,7 +194,11 @@ pub fn claude(sources: Option<&PluginSources>, scope: &RunScope, repository_sett
     };
     let plan = plugin_launch::node_order(&launch["plan"]);
     let prepared = plugin_launch::prepare_claude(&plan, private_root.as_deref());
-    ClaudePlugins { extra_args: prepared.extra_args, registry, run: Some(prepared.run) }
+    // A profile whose private directory could not be made owner-only: the
+    // plan above left the connected-service sign-ins out, so say so.
+    let lost_private_root = sources.user_data.is_some() && private_root.is_none() && plan["mcpServers"].as_object().is_some_and(|servers| !servers.is_empty());
+    let run = prepared.run.with_notice(lost_private_root.then_some(plugin_launch::CONNECTORS_UNAVAILABLE));
+    ClaudePlugins { extra_args: prepared.extra_args, registry, run: Some(run) }
 }
 
 /// f97: an ACP agent's share of the person's servers: the ones Claude Code
@@ -223,7 +227,7 @@ pub struct CodexPlugins {
 /// or the plugin registry's fallback to the user's home.
 pub fn codex(sources: Option<&PluginSources>, scope: &RunScope, model: &dyn ModelReservation) -> AgentResult<(CodexPlugins, Option<PathBuf>)> {
     let Some(sources) = sources else { return Ok((no_codex_plugins(PluginRegistryState::NoRegistry), None)) };
-    let env = model.launch_material(&[])?.environment;
+    let env = model.planned_launch(&[])?.environment;
     let home = codevalanche_ai_connections::accounts::codex_home::env_home(&env).map(PathBuf::from);
     Ok((codex_with_environment(sources, scope, &env)?, home))
 }

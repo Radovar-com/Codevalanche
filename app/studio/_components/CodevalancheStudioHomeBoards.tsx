@@ -11,7 +11,6 @@ import type { CodevalancheStudioLocaleKey } from "@/lib/localization/codevalanch
 import { ProjectCover } from "./CodevalancheStudioVisualPicker"
 import { CodevalancheStudioProjectIcon } from "./CodevalancheStudioProjectIcon"
 import { CodevalancheStudioBoardProjectCard } from "./CodevalancheStudioBoardProjectCard"
-import { ProviderIcon } from "./ProviderIcon"
 import { useCodevalancheStudioProjectStatuses } from "./CodevalancheStudioProjectTabBar"
 import type { CodevalancheStudioProjectTabStatus } from "./codevalancheStudioProjectTabsModel.ts"
 import { formatCodevalancheStudioTimeAgo } from "./codevalancheStudioProjectTabCardModel.ts"
@@ -19,22 +18,19 @@ import type { CodevalancheStudioOpenBoardEntry } from "./codevalancheStudioHomeB
 import { useCodevalancheStudioBoardView, type CodevalancheStudioBoardView } from "./codevalancheStudioBoardViewPreference.ts"
 import {
   classifyCodevalancheStudioBoardActivity,
-  groupCodevalancheStudioConversationBoard,
+  columnsCodevalancheStudioConversationBoard,
   listCodevalancheStudioConversationBoard,
   listCodevalancheStudioOpenBoard,
   listCodevalancheStudioProjectBoard,
-  matchesCodevalancheStudioConversationBoardFilter,
   matchesCodevalancheStudioProjectBoardFilter,
   type CodevalancheStudioBoardActivity,
-  type CodevalancheStudioConversationBoardFilter,
-  type CodevalancheStudioConversationBoardGroup,
+  type CodevalancheStudioConversationBoardColumn,
   type CodevalancheStudioConversationBoardItem,
-  type CodevalancheStudioConversationBoardSort,
   type CodevalancheStudioOpenBoardFilter,
   type CodevalancheStudioProjectBoardFilter,
   type CodevalancheStudioProjectBoardSort,
 } from "./codevalancheStudioHomeBoardsModel.ts"
-import { BusyIndicator } from "@/components/ui/screen-states"
+import { BusyIndicator, EmptyState } from "@/components/ui/screen-states"
 import { Button } from "@/components/ui/button"
 import { SearchField } from "@/components/ui/search-field"
 import { ChipGroup } from "@/components/ui/chip-group"
@@ -49,9 +45,9 @@ export { CODEVALANCHE_STUDIO_BOARD_SLOT_ID }
 const ACTIVITY_KEY: Record<CodevalancheStudioBoardActivity, CodevalancheStudioLocaleKey> = {
   now: "studio.boards.activeNow", today: "studio.boards.activeToday", week: "studio.boards.activeWeek", quiet: "studio.boards.activeQuiet",
 }
-const GROUP_KEY: Record<CodevalancheStudioConversationBoardGroup, CodevalancheStudioLocaleKey> = {
-  waiting: "studio.boards.filterWaiting", today: "studio.boards.groupToday", week: "studio.boards.groupWeek", older: "studio.boards.groupOlder",
-}
+const COLUMNS: readonly (readonly [CodevalancheStudioConversationBoardColumn, CodevalancheStudioLocaleKey])[] = [
+  ["waiting", "studio.boards.filterWaiting"], ["working", "studio.boards.filterWorking"], ["done", "studio.coordinator.sidebar.tabClosed"],
+]
 
 export function BoardFrame(input: { testId: string; title: string; subtitle?: string; action?: ReactNode; tools?: ReactNode; children: ReactNode; embedded?: boolean }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -144,6 +140,8 @@ export type CodevalancheStudioProjectBoardEntry = Pick<CodevalancheWorkspaceSumm
   lastActivityAt: string | null
   /** Its coordinator is on. */
   coordinator?: boolean
+  /** Its folder was moved, removed or replaced; the card says so where the counts are. */
+  folderMissing?: boolean
   /** Archived from Project settings (listed only under "Archived"). */
   archived?: boolean
 }
@@ -217,7 +215,7 @@ export function CodevalancheStudioProjectsBoardView(input: ProjectsBoardProps & 
     const activity = at ? classifyCodevalancheStudioBoardActivity(at, nowMs) : "quiet"
     return activity === "quiet" ? null : studioT(ACTIVITY_KEY[activity])
   }
-  const details = (item: (typeof items)[number]) => [
+  const details = (item: (typeof items)[number]) => item.folderMissing ? studioT("studio.projectTabs.folderMissing") : [
     item.conversationCount === null ? null : studioT("studio.boards.conversationCount", { count: item.conversationCount }),
     projectActivityLabel(item.lastActivityAt),
   ].filter(Boolean).join(" · ")
@@ -286,60 +284,35 @@ export function CodevalancheStudioConversationsBoard(input: TasksPanelProps) {
 }
 
 function TasksPanel(input: TasksPanelProps) {
-  const [view, setView] = useCodevalancheStudioBoardView("tasks")
-  return <CodevalancheStudioConversationsBoardView {...input} view={view} setView={setView} />
+  return <CodevalancheStudioConversationsBoardView {...input} />
 }
 
 export function CodevalancheStudioConversationsBoardView({
-  conversations, onNew, creating, onOpenArchived, error, view, setView, embedded,
-}: ConversationsBoardProps & BoardViewControls) {
+  conversations, onNew, creating, onOpenArchived, error, embedded,
+}: ConversationsBoardProps & { embedded?: boolean }) {
   const { t: studioT } = useCodevalancheStudioLocalization()
   const [search, setSearch] = useState("")
-  const [filter, setFilter] = useState<CodevalancheStudioConversationBoardFilter>("all")
-  const [sort, setSort] = useState<CodevalancheStudioConversationBoardSort>("newest")
-  const shown = listCodevalancheStudioConversationBoard(conversations, { filter, sort, search })
-  const filters = ([
-    { value: "all", label: studioT("studio.boards.filterAll") },
-    { value: "waiting", label: studioT("studio.boards.filterWaiting") },
-    { value: "working", label: studioT("studio.boards.filterWorking") },
-    { value: "claude", label: "Claude", icon: <ProviderIcon provider="anthropic" /> },
-    { value: "chatgpt", label: "ChatGPT", icon: <ProviderIcon provider="codex" symbol /> },
-  ] as const).map(option => ({ ...option,
-    count: conversations.filter(item => matchesCodevalancheStudioConversationBoardFilter(item, option.value)).length }))
-    .filter(({ value, count }) => value === "all" || value === filter || value === "claude" || value === "chatgpt" || count > 0)
-  const grid = (items: readonly CodevalancheStudioConversationBoardEntry[]) =>
-    <div className={view === "grid" ? "cv-board-cards" : "flex min-w-0 flex-col gap-2"} data-board-view={view}>{items.map((item) => // A sidebar card starts on pointer down, and what that raises over the main area would take the click from it.
-      <div key={item.key} data-testid="board-conversation" onPointerDownCapture={(event) => event.stopPropagation()}>{item.card}</div>)}</div>
+  const shown = listCodevalancheStudioConversationBoard(conversations, search)
+  const columns = columnsCodevalancheStudioConversationBoard(shown)
+  // A sidebar card starts on pointer down, and what that raises over the main area would take the click from it.
+  const card = (item: CodevalancheStudioConversationBoardEntry) =>
+    <div key={item.key} className="min-w-0" data-testid="board-conversation" onPointerDownCapture={(event) => event.stopPropagation()}>{item.card}</div>
+  const failure = error ? <p role="alert" data-testid="board-conversations-error" className="text-platform-caption text-[var(--cv-danger)]">{error}</p> : null
+  const archived = onOpenArchived ? <Button variant="outline" type="button" data-testid="board-archived" onClick={onOpenArchived}><Archive aria-hidden="true" />{studioT("studio.core.archivedChats")}</Button> : null
   if (conversations.length === 0) return <BoardFrame embedded={embedded} testId="board-conversations" title={studioT("studio.boards.conversations")} subtitle={studioT("studio.boards.conversationsSubtitle")}>
-    {error ? <p role="alert" data-testid="board-conversations-error" className="text-platform-caption text-[var(--cv-danger)]">{error}</p> : null}
-    <BoardFirst kind="task" onCreate={onNew} creating={creating}
-      secondary={onOpenArchived ? <Button variant="outline" type="button" data-testid="board-archived" onClick={onOpenArchived}><Archive aria-hidden="true" />{studioT("studio.core.archivedChats")}</Button> : null} />
+    {failure}
+    <BoardFirst kind="task" onCreate={onNew} creating={creating} secondary={archived} />
   </BoardFrame>
-  const tools = <>
-    <BoardSearch value={search} onChange={setSearch} placeholder={studioT("studio.boards.searchConversations")} />
-    <ChipGroup value={filter} onValueChange={setFilter} options={filters} ariaLabel={studioT("studio.boards.conversations")} />
-    <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
-      {onOpenArchived ? <Button variant="outline" size="sm" type="button" data-testid="board-archived" onClick={onOpenArchived}><Archive aria-hidden="true" />{studioT("studio.core.archivedChats")}</Button> : null}
-      <div className="flex min-w-0 items-center gap-2">
-        <Button variant="outline" size="sm" type="button" data-testid="board-sort" onClick={() => setSort(sort === "newest" ? "name" : "newest")}>
-          {studioT(sort === "newest" ? "studio.boards.sortNewest" : "studio.boards.sortName")} <ArrowUpDown size="sm" />
-        </Button>
-        <SegmentedControl value={view} onValueChange={setView} ariaLabel={studioT("studio.boards.conversations")} options={[
-          { value: "grid", label: studioT("studio.boards.viewGrid"), icon: <LayoutGrid aria-hidden className="size-[var(--cv-icon)]" />, testId: "board-task-view-grid" },
-          { value: "list", label: studioT("studio.boards.viewList"), icon: <List aria-hidden className="size-[var(--cv-icon)]" />, testId: "board-task-view-list" },
-        ]} />
-      </div>
-    </div>
-  </>
   return <BoardFrame embedded={embedded} testId="board-conversations" title={studioT("studio.boards.conversations")} subtitle={studioT("studio.boards.conversationsSubtitle")}
-    action={onNew ? <BoardNew onClick={onNew} disabled={creating} label={studioT("studio.core.newTask")} /> : null} tools={tools}>
-    {error ? <p role="alert" data-testid="board-conversations-error" className="text-platform-caption text-[var(--cv-danger)]">{error}</p> : null}
-    {shown.length === 0 ? <BoardEmpty label={studioT("studio.boards.noConversations")} canClear={!!search || filter !== "all"} onClear={() => { setSearch(""); setFilter("all") }} />
-      : sort === "name" ? grid(shown)
-      : groupCodevalancheStudioConversationBoard(shown, Date.now()).map(({ group, items }) => <section key={group} className="flex min-w-0 flex-col gap-2" data-testid={`board-group-${group}`}>
-        <div className="flex items-center gap-2"><CardTitle as="h3" className="text-platform-caption">{studioT(GROUP_KEY[group])}</CardTitle><StatusPill>{items.length}</StatusPill></div>
-        {grid(items)}
-      </section>)}
+    action={onNew ? <BoardNew onClick={onNew} disabled={creating} label={studioT("studio.core.newTask")} /> : null}
+    tools={<><BoardSearch value={search} onChange={setSearch} placeholder={studioT("studio.boards.searchConversations")} />{archived ? <div className="ms-auto">{archived}</div> : null}</>}>
+    {failure}
+    {shown.length === 0 ? <BoardEmpty label={studioT("studio.boards.noConversations")} canClear={!!search} onClear={() => setSearch("")} />
+      : <div className="cv-tb-columns">{COLUMNS.map(([column, label]) => <section key={column} className="cv-tb-column" data-column={column} data-empty={columns[column].length === 0 ? "" : undefined}
+        data-testid={`board-column-${column}`} aria-label={studioT(label)}>
+        <h3>{studioT(label)}<span>{columns[column].length}</span></h3>
+        {columns[column].length > 0 ? columns[column].map(card) : <EmptyState variant="inline" className="cv-tb-empty" message={studioT("studio.coordinator.sidebar.emptyTab")} />}
+      </section>)}</div>}
   </BoardFrame>
 }
 

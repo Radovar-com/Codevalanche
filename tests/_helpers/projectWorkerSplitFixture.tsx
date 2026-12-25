@@ -37,7 +37,7 @@ function App() {
     <CodevalancheStudioPaneWorkspace panes={panes} sidebarCollapsed={false} bar={<CodevalancheStudioPaneBar openKinds={panes.openKinds} badges={{ changedFileCount: null, terminalBusy: false, sideChatUnread: false }} onToggle={panes.toggle} />}>
       <div ref={composerHostRef} data-testid="coordinator-chat" style={{ display: "flex", minHeight: 0, flex: 1, flexDirection: "column" }}><Main /></div>
       <CodevalancheStudioPaneHost panes={panes} names={{ worker: worker.target?.title }} renderPane={(kind, chrome) => kind === "worker" && worker.target
-        ? <CodevalancheStudioProjectWorkerPanel target={worker.target} controls={chrome.controls} composerDraftStorageSubject={subject} workspaces={[]} selectedWorkspace={{ id: workspaceId } as never} previewSession={null} workspaceModelPreference={null} intakeReport={null} latestWorkspaceSnapshotId={null} /> : null} />
+        ? <CodevalancheStudioProjectWorkerPanel target={worker.target} controls={chrome.controls} composerDraftStorageSubject={subject} workspaces={[]} selectedWorkspace={{ id: workspaceId } as never} previewSession={null} workspaceModelPreference={null} intakeReport={null} latestWorkspaceSnapshotId={null} /> : <div data-testid="project-list"><p role="status">{worker.gone ? `Gone: ${worker.gone}` : ""}</p>{chrome.controls}</div>} />
     </CodevalancheStudioPaneWorkspace>
   </div></TooltipProvider>
 }

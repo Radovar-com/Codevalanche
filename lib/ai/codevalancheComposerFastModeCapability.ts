@@ -23,6 +23,8 @@
  * system preamble asking a model to hurry.
  */
 
+import type { CodevalancheNativeSpeedTier } from "./codevalancheNativeSpeedTypes.ts"
+
 /**
  * A native fast-mode declaration, as published by the harness for one exact
  * model binding.
@@ -46,6 +48,23 @@ export type CodevalancheNativeFastModeCapability = {
   readonly defaultEffortWhenEnabled?: string | null
   /** Optional harness-authored one-liner for the toggle's helper text. */
   readonly description?: string | null
+  /**
+   * Every speed the harness declares for this model beside its standard one,
+   * in its own order. Absent on a harness (or an older saved list) that
+   * declares only the one value above.
+   */
+  readonly tiers?: readonly CodevalancheNativeSpeedTier[]
+}
+
+/** The speeds a declaration offers, the primary one included. */
+export function listCodevalancheNativeSpeedTiers(
+  capability: CodevalancheNativeFastModeCapability | null | undefined,
+): readonly CodevalancheNativeSpeedTier[] {
+  if (!capability) return []
+  const tiers = (capability.tiers ?? []).filter((tier) => isPresent(tier.value))
+  return tiers.length > 0
+    ? tiers
+    : [{ value: capability.parameterValue, name: null, description: capability.description }]
 }
 
 /** One exact harness-owned request field. Fast mode never rewrites prompt text. */
@@ -206,17 +225,18 @@ export function coerceCodevalancheComposerEffortToContract(
 /**
  * The exact native parameter to transmit for the current Fast state.
  *
- * Returns null when Fast is off or unavailable — an absent parameter, not a
+ * Returns null when Fast is off, unavailable, or the chosen speed is no longer
+ * declared — an absent parameter, not a
  * falsy one. Sending `fast: false` to a harness that never declared the
  * parameter is still Codevalanche inventing a request field.
  */
 export function buildCodevalancheComposerFastModeParameter(input: {
   readonly availability: CodevalancheComposerFastModeAvailability
-  readonly fastEnabled: boolean
+  /** The chosen speed's native value; null is the harness's standard speed. */
+  readonly value: string | null
 }): CodevalancheComposerNativeParameter | null {
-  if (!input.fastEnabled || !input.availability.available) return null
-  return {
-    name: input.availability.capability.parameterName,
-    value: input.availability.capability.parameterValue,
-  }
+  const { availability, value } = input
+  if (value === null || !availability.available) return null
+  if (!listCodevalancheNativeSpeedTiers(availability.capability).some((tier) => tier.value === value)) return null
+  return { name: availability.capability.parameterName, value }
 }

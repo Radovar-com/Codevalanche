@@ -27,7 +27,7 @@ pub struct ToolCall {
 
 use super::{
     agents_tools_android as android, agents_tools_browser as browser, agents_tools_computer as computer, agents_tools_peer as peer, agents_tools_preview as preview,
-    agents_tools_supabase as supabase, agents_tools_wake as wake,
+    agents_tools_reactions as reactions, agents_tools_supabase as supabase, agents_tools_wake as wake, agents_tools_allowed::pre_allowed_names,
 };
 use codevalanche_agent_runtime::{
     peers::service::Enablement,
@@ -46,13 +46,17 @@ mod progressive;
 pub use progressive::summarize;
 pub(crate) use progressive::account_offer;
 
+#[path = "agents_tools_offer.rs"]
+mod offer;
+use offer::run_images;
+
 #[path = "agents_tools_pages.rs"]
 mod pages;
 
 /// The bridge's own catalog: every tool's MCP definition (name, description,
 /// schema), the one-line summaries and the guide, as the MCP server lists them.
 const CATALOG: &str = include_str!("../../../native/rust/codevalanche-claude-permission-bridge/src/catalog.json");
-fn catalog() -> &'static Value {
+pub(super) fn catalog() -> &'static Value {
     static CATALOG_VALUE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     CATALOG_VALUE.get_or_init(|| serde_json::from_str(CATALOG).expect("embedded catalog"))
 }
@@ -73,26 +77,19 @@ pub struct ToolEnv {
     /// The app owner's switches for messaging between conversations (off
     /// unless read from the process environment).
     pub peers: Enablement,
-    /// Where the installed Gemini CLI keeps its system settings and defaults
-    /// (`GEMINI_CLI_SYSTEM_SETTINGS_PATH`, `GEMINI_CLI_SYSTEM_DEFAULTS_PATH`).
-    pub gemini_settings: (Option<String>, Option<String>),
     /// `resolveCodevalancheStudioApprovalStoreRoot`: where a conversation's
     /// consent to Supabase changes is kept.
     pub studio_approvals: Option<PathBuf>,
+    /// Where the finished answers' tokens are counted (Settings > Usage & Stats).
+    pub usage: Option<std::sync::Arc<super::usage_ledger::UsageLedger>>,
 }
 impl ToolEnv {
     pub fn from_values(values: &std::collections::BTreeMap<String, String>) -> Self {
         Self {
-            user_data: values
-                .get("CODEVALANCHE_DESKTOP_USER_DATA_DIR")
-                .map(|dir| PathBuf::from(dir.trim()))
-                .filter(|dir| dir.is_absolute()),
+            user_data: values.get("CODEVALANCHE_DESKTOP_USER_DATA_DIR").map(|dir| PathBuf::from(dir.trim())).filter(|dir| dir.is_absolute()),
             peers: Enablement::from_values(values),
-            gemini_settings: (
-                values.get("GEMINI_CLI_SYSTEM_SETTINGS_PATH").cloned().filter(|v| !v.is_empty()),
-                values.get("GEMINI_CLI_SYSTEM_DEFAULTS_PATH").cloned().filter(|v| !v.is_empty()),
-            ),
             studio_approvals: supabase::FileApprovalDocuments::from_values(values).map(|store| store.root),
+            usage: super::usage_ledger::UsageLedger::from_values(values).map(std::sync::Arc::new),
         }
     }
     /// `isCodevalancheFeatureRemotelyDisabled`: no profile reads no file, so
@@ -132,32 +129,11 @@ pub struct Offer {
     pub android: bool,
     /// Publish local HTML as a project page from the admitted run.
     pub pages: bool,
+    /// One emoji under the person's message (`agents_tools_reactions`): only
+    /// for the harnesses that call it without asking the person first.
+    pub reactions: bool,
 }
 impl Offer {
-    /// The run's hosts, read now: Computer Use while this process owns its
-    /// runtime, it is switched on and the run's model reads screenshots; the
-    /// browser while the Studio serves this project (its screenshot only for
-    /// a model that reads images, Lot E5); the preview while its native owner
-    /// is composed; messaging while the app owner's switches leave it on and
-    /// the runtime owns the journal. Without the run's model (a call answered after the run
-    /// left this runtime), the browser keeps the incumbent's absent
-    /// `modelSeesImages` and Computer Use fails closed.
-    pub fn resolve(env: &ToolEnv, scope: &RunScope, choice: Option<&ModelChoice>) -> Self {
-        let sees = choice.is_none_or(|choice| computer::model_sees_images(Some(&choice.driver_id), Some(&choice.model_id)));
-        let offer = Self {
-            browser: browser::offer(&scope.workspace_id, sees),
-            preview: preview::offer(&scope.workspace_id, &scope.workspace_root),
-            peer: super::agents::composed_runtime().is_some() && peer::offer(&env.peers, &scope.workspace_id),
-            wake: Self::wake(env),
-            supabase: supabase::available(env.user_data.as_deref()),
-            computer: computer::offered(choice),
-            automation: super::agents_automations::owned(),
-            missions: super::missions::offered(scope),
-            android: android::offer(scope),
-            pages: choice.is_some() && scope.conversation_id != super::missions::coordinator_conversation(&scope.workspace_id),
-        };
-        if super::missions::is_coordinator(scope) { offer.for_coordinator() } else { offer }
-    }
     /// The Coordinator starts light (owner, 10 Nov 2026): its Missions tools
     /// and nothing else of the app's. No peer messages, wake-ups or monitors,
     /// so a wake never starts another wake; no browser, preview, computer,
@@ -174,7 +150,7 @@ impl Offer {
     }
     /// No family that prepares the Claude bridge (computer use, browser,
     /// peer, preview, wake): the Supabase tools alone never do
-    /// (`claudeCliExternalAgentProvider.ts:584`).
+    /// (`claudeCliExternalAgentProvider.ts:584`), nor does the emoji one.
     pub fn is_empty(&self) -> bool {
         !self.computer && self.browser.is_none() && self.preview.is_none() && !self.peer && self.wake.is_none() && !self.automation && !self.missions && !self.android && !self.pages
     }
@@ -230,6 +206,9 @@ fn offered_mcp(offer: Offer) -> Vec<Value> {
     }
     if offer.pages {
         tools.extend(catalog_entries("pages").cloned());
+    }
+    if offer.reactions {
+        tools.extend(catalog_entries("reactions").cloned());
     }
     tools
 }
@@ -288,7 +267,7 @@ pub fn codex_run_tools(offer: Offer, progressive: bool, native_namespace: bool) 
     codex_dynamic_tools(offer, progressive)
 }
 
-fn text(value: &Value) -> &str {
+pub(super) fn text(value: &Value) -> &str {
     value.as_str().unwrap_or("")
 }
 
@@ -405,7 +384,9 @@ fn computer_codex(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, request: 
     let (true, false, Some(turn_id)) = (family("computer", tool), js_trim(&request.run_id).is_empty(), turn_id) else {
         return rpc_error(-32602, "Invalid Codevalanche Computer Use tool call.");
     };
-    if !computer::offered(run_choice(&request.run_id).as_ref()) {
+    let choice = run_choice(&request.run_id);
+    let images = choice.as_ref().and_then(|choice| run_images(&request.run_id, choice));
+    if !computer::offered_with_images(choice.as_ref(), images) {
         return rpc_error(-32602, "Computer Use is not available in this run.");
     }
     let arguments = params["arguments"].as_object().cloned().unwrap_or_default();
@@ -458,7 +439,8 @@ fn family(group: &str, name: &str) -> bool {
 pub fn execute_codex(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, request: &NativeToolRequest, actor: Option<(&Path, &ModelChoice)>) -> AgentResult<NativeEffectResult> {
     let params = &request.input;
     let tool = text(&params["tool"]);
-    if !progressive::valid_call(params, || Offer::resolve(env, scope, actor.map(|(_, choice)| choice))) {
+    let images = actor.and_then(|(_, choice)| run_images(&request.run_id, choice));
+    if !progressive::valid_call(params, || Offer::resolve_with_images(env, scope, actor.map(|(_, choice)| choice), images)) {
         return Err(AgentError::new(409, "native_dynamic_tool_unavailable", super::agents_owners_plans::UNOWNED_TOOL_CALL));
     }
     if supabase::is_tool(tool) {
@@ -483,10 +465,16 @@ pub fn execute_codex(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, reques
         // every dynamic call during this actor turn and cannot identify a publication.
         let rpc_id = peer::request_id(&request.operation["nativeRequestId"]);
         let call_id = params["callId"].as_str().filter(|s| !s.is_empty()).unwrap_or(&rpc_id);
-        let result = pages::execute(ctx, scope, choice, pages::accepts_images(choice, None), cwd, &request.run_id, call_id, tool, &params["arguments"]);
+        let result = pages::execute(ctx, scope, choice, pages::accepts_images(choice, images), cwd, &request.run_id, call_id, tool, &params["arguments"]);
         return Ok(NativeEffectResult::Output(pages::codex(result)));
     }
-    let offer = Offer::resolve(env, scope, run_choice(&request.run_id).as_ref());
+    if family("reactions", tool) && actor.is_some_and(|(_, choice)| reactions::offered(&choice.harness_id)) {
+        return Ok(NativeEffectResult::Output(reactions::codex(&reactions::execute(ctx, scope, &request.run_id, &params["arguments"]))));
+    }
+    let selected = run_choice(&request.run_id);
+    let images = selected.as_ref().filter(|choice| actor.is_some_and(|(_, current)| current == *choice))
+        .and(images);
+    let offer = Offer::resolve_with_images(env, scope, selected.as_ref(), images);
     let chosen = if offer.preview.is_some() && family("preview", tool) {
         Some(Family::Preview)
     } else if offer.wake.is_some() && family("wake", tool) {
@@ -570,12 +558,18 @@ pub fn execute_codex(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, reques
     Ok(NativeEffectResult::Output(spill(env, projected, chosen.spill(), &call.tool, &call.run_id)))
 }
 
+pub(super) fn reserved_tool_images(facts: &codevalanche_agent_runtime::ports::ModelFacts) -> bool {
+    facts.local_image_input().unwrap_or_else(||
+        computer::model_sees_images(Some(&facts.choice.driver_id), Some(&facts.choice.model_id)))
+}
+
 /// The Claude run's MCP bridge (`prepareCodevalancheDesktopClaudePermissionBridge`):
 /// the offered families' flags for the bridge's own server, and the handler
 /// that answers its calls. `None` when no family is offered or the bridge's
 /// server is not shipped beside the app, exactly the list the run had before.
-pub fn mcp(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, run_id: &str, choice: &ModelChoice, acp_images: Option<bool>) -> Option<McpPrimitives> {
-    bridge(env, ctx, scope, run_id, choice, Harness::Claude, acp_images)
+pub fn mcp(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, run_id: &str, facts: &codevalanche_agent_runtime::ports::ModelFacts, acp_images: Option<bool>) -> Option<McpPrimitives> {
+    let page_images = acp_images.unwrap_or_else(|| reserved_tool_images(facts));
+    bridge(env, ctx, scope, run_id, &facts.choice, Harness::Claude, Some(page_images), facts.local_image_input())
 }
 
 /// The Gemini CLI's overlay MCP server (`geminiCliExternalAgentProvider.ts`):
@@ -583,7 +577,7 @@ pub fn mcp(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, run_id: &str, ch
 /// preview, Supabase or computer-use one, and no progressive disclosure; with
 /// neither host there is no server at all.
 pub fn gemini_mcp(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, run_id: &str, choice: &ModelChoice) -> Option<McpPrimitives> {
-    bridge(env, ctx, scope, run_id, choice, Harness::Gemini, None)
+    bridge(env, ctx, scope, run_id, choice, Harness::Gemini, None, None)
 }
 
 /// Whose bridge: Claude Code's (every family) or the Gemini CLI's.
@@ -648,15 +642,19 @@ pub fn bridge_flags(env: &ToolEnv, offer: Offer, harness: Harness, mut options: 
     if offer.pages {
         options = options.enable("CODEVALANCHE_PAGE_TOOLS_ENABLED");
     }
+    if offer.reactions {
+        options = options.enable("CODEVALANCHE_REACTION_TOOL_ENABLED");
+    }
     if harness == Harness::Claude && shortens(env, offer) {
         options.flags.insert("CODEVALANCHE_PROGRESSIVE_TOOLS".into(), "1".into());
     }
     options
 }
 
-fn bridge(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, run_id: &str, choice: &ModelChoice, harness: Harness, acp_images: Option<bool>) -> Option<McpPrimitives> {
+fn bridge(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, run_id: &str, choice: &ModelChoice, harness: Harness, acp_images: Option<bool>, local_images: Option<bool>) -> Option<McpPrimitives> {
     let source = PeerSource::composed(ctx);
-    let mut offer = harness.narrow(Offer::resolve(env, scope, Some(choice)));
+    // Keep the ACP page probe separate from the desktop and browser decision.
+    let mut offer = harness.narrow(Offer::resolve_with_images(env, scope, Some(choice), local_images));
     // Only the Claude provider hands its bridge the Computer Use host; the
     // Gemini CLI's bridge never offers it (`Harness::narrow` drops it as well).
     offer.computer &= choice.harness_id == CLAUDE_HARNESS;
@@ -677,14 +675,16 @@ fn bridge(env: &ToolEnv, ctx: &AgentContext, scope: &RunScope, run_id: &str, cho
     // `createCodevalancheEmbeddedBrowserHost` for this run (a Codex run binds
     // on its first call, its plan carrying no run id).
     if offer.browser.is_some() {
-        browser::bind(run_id, &scope.workspace_id, computer::model_sees_images(Some(&choice.driver_id), Some(&choice.model_id)));
+        let sees = local_images.unwrap_or_else(||
+            computer::model_sees_images(Some(&choice.driver_id), Some(&choice.model_id)));
+        browser::bind(run_id, &scope.workspace_id, sees);
     }
     // `resolveCodevalancheDesktopClaudePermissionPrivateRoot`: the profile's
     // `harness-private`; without a profile there is no bridge.
     let profile = env.user_data.as_ref()?.to_string_lossy().into_owned();
     let environment = HashMap::from([("CODEVALANCHE_DESKTOP_USER_DATA_DIR".to_owned(), profile)]);
     let base = codevalanche_claude_permission_bridge::host::ensure_private_root(&environment)?;
-    let options = bridge_flags(env, offer, harness, RunOptions::new(base, executable, run_id));
+    let options = progressive::missions_first(offer, choice, bridge_flags(env, offer, harness, RunOptions::new(base, executable, run_id)));
     Some(McpPrimitives { options, callback: mcp_handler(env.clone(), Some((ctx.clone(), (choice.clone(), pages::accepts_images(choice, acp_images)))), scope.clone(), run_id.into(), offer, source) })
 }
 
@@ -702,29 +702,11 @@ fn shortens(env: &ToolEnv, offer: Offer) -> bool {
 /// offered (their own consent is the app and risky-action questions,
 /// `listCodevalancheComputerUseClaudeAllowedToolNames`), then the guide's when
 /// the bridge lists it (reading our own text never needs a prompt).
-pub fn claude_pre_allowed(env: &ToolEnv, scope: &RunScope, choice: &ModelChoice) -> Vec<String> {
-    let offer = Offer::resolve(env, scope, Some(choice));
+pub fn claude_pre_allowed(env: &ToolEnv, scope: &RunScope, facts: &codevalanche_agent_runtime::ports::ModelFacts) -> Vec<String> {
+    let offer = Offer::resolve_with_images(env, scope, Some(&facts.choice), facts.local_image_input());
     let bridged = !offer.is_empty() && env.user_data.is_some() && bridge_path().is_some_and(|path| path.is_file());
-    pre_allowed_names(offer.computer, bridged && shortens(env, offer))
+    pre_allowed_names(offer.computer, bridged && shortens(env, offer), bridged && offer.reactions)
 }
-/// n10 S3 (K7.5, test 11): the only names Claude may call without asking.
-/// The guide is read-only; a Computer Use tool's consent is the app's own
-/// question per target app (K7.13: a terminal, a browser or a risky action
-/// always reaches the person). Nothing else is ever pre-allowed.
-fn pre_allowed_names(computer: bool, guide: bool) -> Vec<String> {
-    let mut names = Vec::new();
-    if computer {
-        names = computer::claude_allowed(computer_names());
-    }
-    if guide {
-        names.push(format!("mcp__codevalanche_permission__{GUIDE}"));
-    }
-    names
-}
-fn computer_names() -> impl Iterator<Item = String> {
-    catalog()["computer"].as_array().into_iter().flatten().map(|tool| text(&tool["name"]).to_owned())
-}
-
 /// `handlePermission`: one call of the bridge's server, answered by the family
 /// the run offered; the incumbent's thrown codes for anything else.
 pub fn mcp_handler(env: ToolEnv, actor: Option<(AgentContext, (ModelChoice, bool))>, scope: RunScope, run_id: String, offer: Offer, peers: Option<PeerSource>) -> ToolHandler {
@@ -736,6 +718,11 @@ pub fn mcp_handler(env: ToolEnv, actor: Option<(AgentContext, (ModelChoice, bool
                 .filter(|_| offer.pages && family("pages", &tool) && !cancellation.is_cancelled());
             let (ctx, (choice, images)) = binding.ok_or_else(|| "page_tool_unavailable".to_owned())?;
             return Ok(pages::mcp(pages::execute(ctx, &scope, choice, *images, &scope.workspace_root, &run_id, text(&body["callId"]), &tool, &body["arguments"])));
+        }
+        if body["kind"] == "reactions" {
+            let ctx = ctx.as_ref().filter(|_| offer.reactions && family("reactions", &tool) && !cancellation.is_cancelled())
+                .ok_or_else(|| "reaction_tool_unavailable".to_owned())?;
+            return Ok(reactions::mcp(&reactions::execute(ctx, &scope, &run_id, &body["arguments"])));
         }
         if body["kind"] == "supabase" && supabase::is_tool(&tool) {
             let arguments = body["arguments"].as_object().cloned().unwrap_or_default();

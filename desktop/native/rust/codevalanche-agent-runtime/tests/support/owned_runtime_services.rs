@@ -18,6 +18,13 @@ fn fixture_with_native_lock(protocol: &'static str,start_once:bool,announce:bool
     fixture_with_extra(protocol,start_once,announce,native_lock,|_|Vec::new())
 }
 fn fixture_with_extra(protocol: &'static str,start_once:bool,announce:bool,native_lock:bool,extra:impl Fn(&std::path::Path)->Vec<(&'static str,String)>) -> Fixture {
+    fixture_with_model(protocol, start_once, announce, native_lock, extra, |model| model)
+}
+fn fixture_with_model(
+    protocol: &'static str, start_once: bool, announce: bool, native_lock: bool,
+    extra: impl Fn(&std::path::Path) -> Vec<(&'static str, String)>,
+    wrap: impl FnOnce(Arc<dyn ModelReservation>) -> Arc<dyn ModelReservation>,
+) -> Fixture {
     let root = native_support::temporary();
     let ordinary = Arc::new(Owners { root: root.path().into(), log: Arc::new(Mutex::new(vec![])) });
     let (runner, _, release) = native_support::runner();
@@ -34,7 +41,7 @@ fn fixture_with_extra(protocol: &'static str,start_once:bool,announce:bool,nativ
     environment.insert("FN3_FIXTURE_PENDING_CHUNKS".into(), "1".into());
     for (name,value) in extra(root.path()) { environment.insert(name.into(), value); }
     let resources = native_support::resources_with_environment(root.path(), runner, Arc::new(native_support::Sink::default()), environment);
-    let process = Arc::new(ProcessOwner { model:resources.model, runner:resources.runner, authority:resources.authority, protocol, transfers:Arc::new(std::sync::atomic::AtomicUsize::new(0)) });
+    let process = Arc::new(ProcessOwner { model:wrap(resources.model), runner:resources.runner, authority:resources.authority, protocol, transfers:Arc::new(std::sync::atomic::AtomicUsize::new(0)) });
     let now = "2026-10-28T13:00:00.000Z";
     let store = RuntimeStore::open(JournalConfig { root_dir:root.path().join("journal"), owner_id:"fixture-owner".into(), external_key:None, created_at:now.into() }).unwrap();
     let rt = NativeRuntime::new(store, RuntimeServices {
@@ -252,11 +259,19 @@ fn owned_http_native_stop_and_project_close_are_scoped_and_keep_answers() {
     }
 }
 
+#[path = "stopping_every_run.rs"]
+mod stopping_every_run;
+
+/// Two Full turns share one app-server. Moving to Ask needs one launched
+/// without Full's deletion guard: the idle one ends and a fresh one
+/// resumes the thread, never beside it; what the agent started keeps running.
+/// Back to Full is the same step the other way. Before 1.1.90.2 that turn failed (`codex_retained_session_binding_mismatch`).
 #[test]
 fn codex_turn_two_uses_the_original_active_thread_writer() {
-    let f=fixture_with_native_lock("codex-full-locked",true,false,true);
+    // On Full the CLI asks nothing (`approvalPolicy: "never"`), as the real one.
+    let f=fixture_with_extra("codex-full-locked",true,false,true,|_|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into())]);
     let mut runs:Vec<String>=vec![];
-    for turn in 0..3 {
+    for turn in 0..4 {
         let mut ctx=f.ctx.clone();ctx.request_id=format!("locked-native-turn-{turn}");
         let run=f.rt.admit(&ctx,&json!({"action":"start_run","workspace":{"id":"workspace_a","rootRef":format!("local:{}",f._root.path().display()),"conversationId":"conversation_native_lock"},"goal":"Native locked writer turn"})).unwrap().run_id;
         f.rt.request_tool(&ctx,&run,&json!({"capabilityId":"external_agent.run","providerId":"external-agent","toolInput":{"prompt":"Native locked writer turn","probePermission":if turn==2{"ask"}else{"full"},"modelChoice":{"connectionId":"fixture-account","driverId":"fixture-driver","modelId":"fixture-model","harnessId":"fixture-harness"}}})).unwrap();
@@ -268,33 +283,265 @@ fn codex_turn_two_uses_the_original_active_thread_writer() {
             f.rt.approve(&ctx,&run,&json!({"approvalId":approval["approvalId"],"scope":approval["scope"],"grant":"deny"})).unwrap();
         }
         let deadline=std::time::Instant::now()+Duration::from_secs(15);
-        while f.rt.execution_status(&ctx,&run).unwrap().running { assert!(std::time::Instant::now()<deadline,"native locked-writer turn did not finish");std::thread::sleep(Duration::from_millis(10)); }
+        while f.rt.execution_status(&ctx,&run).unwrap().running { assert!(std::time::Instant::now()<deadline,"native locked-writer turn {turn} did not finish: {:?}",f.rt.store.read_run(&run).unwrap().iter().map(|e|e["kind"].clone()).collect::<Vec<_>>());std::thread::sleep(Duration::from_millis(10)); }
         let state=f.rt.state(&ctx,&run).unwrap().try_value().unwrap();
         if state["status"]!="finished" {let _=f.rt.close_workspace(&ctx,"workspace_a");}
-        assert_eq!(state["status"],"finished","a second process cannot resume a thread with its original writer alive");
+        assert_eq!(state["status"],"finished","turn {turn} of one kept Codex thread: {:?}",f.rt.store.read_run(&run).unwrap().last());
         assert_eq!(f.rt.store.read_run(&run).unwrap().iter().filter(|event|event["kind"]=="approval.requested").count(),if turn==2{1}else{0});
         let text=f.rt.store.read_run(&run).unwrap().iter().filter(|event|event["kind"]=="tool.stdout").filter_map(|event|event["payload"]["chunk"].as_str()).collect::<String>();
-        assert!(text.contains(&format!("number-{}",turn+1)),"each turn's streamed answer must reach its own new run sink");
-        if turn>0 { assert!(!f.rt.store.read_run(&runs[0]).unwrap().iter().any(|event|event["payload"]["chunk"].as_str().is_some_and(|text|text.contains(&format!("number-{}",turn+1))))); }
+        // The fixture counts the turns of its own process.
+        let number=if turn>=2{1}else{turn+1};
+        assert!(text.contains(&format!("number-{number}")),"each turn's streamed answer must reach its own new run sink");
+        if number>1 { assert!(!f.rt.store.read_run(&runs[0]).unwrap().iter().any(|event|event["payload"]["chunk"].as_str().is_some_and(|text|text.contains(&format!("number-{}",turn+1))))); }
         runs.push(run);
     }
-    assert_eq!(std::fs::read_to_string(f._root.path().join("native-launches.txt")).unwrap().lines().count(),1,"both turns must use one physical app-server");
+    assert_eq!(std::fs::read_to_string(f._root.path().join("native-launches.txt")).unwrap().lines().count(),3,"both Full turns must use one physical app-server");
     let frames:Vec<Value>=std::fs::read_to_string(f._root.path().join("native-requests.jsonl")).unwrap().lines().map(|line|serde_json::from_str(line).unwrap()).collect();
-    assert_eq!(frames.iter().filter(|frame|frame["method"]=="initialize").count(),1);
-    assert_eq!(frames.iter().filter(|frame|frame["method"]=="thread/resume").count(),0);
-    assert_eq!(frames.iter().filter(|frame|frame["method"]=="turn/start").count(),3);
+    assert_eq!(frames.iter().filter(|frame|frame["method"]=="initialize").count(),3);
+    assert_eq!(frames.iter().filter(|frame|frame["method"]=="thread/resume").count(),2);
+    assert_eq!(frames.iter().filter(|frame|frame["method"]=="turn/start").count(),4);
     let starts=frames.iter().filter(|frame|frame["method"]=="turn/start").collect::<Vec<_>>();
     assert_eq!(starts[1]["params"]["permissions"],":danger-full-access");
     assert_eq!(starts[2]["params"]["permissions"],":read-only");
     assert_eq!(starts[2]["params"]["approvalPolicy"],"on-request");
+    assert_eq!(starts[3]["params"]["permissions"],":danger-full-access");
+    assert_eq!(starts[3]["params"]["approvalPolicy"],"never");
     assert!(frames.iter().any(|frame|frame["result"]["decision"]=="decline"),"Ask Deny must reach the original native writer");
     let address=std::fs::read_to_string(&f.address_file).unwrap();assert!(http(&address));
     f.rt.cancel(&f.ctx,&runs[0],"stale previous turn Stop").unwrap();assert!(http(&address),"an adopted current owner must survive stale old-run Stop");
-    f.rt.cancel(&f.ctx,&runs[2],"current conversation Stop").unwrap();
+    f.rt.cancel(&f.ctx,&runs[3],"current conversation Stop").unwrap();
     // S4: the server started with the CLI (before the turn) outlives Stop;
     // closing the agent ends it.
     survives_stop(&[&address],"codex: Stop ended a server started before the turn (S4.5)");
-    f.rt.revoke(&runs[2]).unwrap();native_support::wait_until(||!http(&address));
+    // The ended app-server's containment stays with the last turn it ran.
+    f.rt.revoke(&runs[3]).unwrap();f.rt.revoke(&runs[1]).unwrap();native_support::wait_until(||!http(&address));
+}
+
+/// Every way to and from Full, with a message after each move: the turn is
+/// answered on the same thread, in its own mode, and each app-server that runs
+/// a Full turn is asked for its deletion guard and has it trusted.
+/// Before 1.1.90.2 the message after any of these moves failed
+/// (`codex_retained_session_binding_mismatch`).
+#[test]
+fn codex_moves_to_and_from_full_in_every_direction() {
+    let mut wrong=vec![];
+    for modes in [["ask","full","ask"],["auto","full","auto"],["full","ask","full"],["full","auto","full"]] {
+        let f=fixture_with_extra("codex-full-locked",true,false,true,|_|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into())]);
+        let mut runs:Vec<String>=vec![];
+        for (turn,mode) in modes.iter().enumerate() {
+            let mut ctx=f.ctx.clone();ctx.request_id=format!("codex-move-{turn}");
+            let run=f.rt.admit(&ctx,&json!({"action":"start_run","workspace":{"id":"workspace_a","rootRef":format!("local:{}",f._root.path().display()),"conversationId":"conversation_moves"},"goal":"Moving turn"})).unwrap().run_id;
+            f.rt.request_tool(&ctx,&run,&json!({"capabilityId":"external_agent.run","providerId":"external-agent","toolInput":{"prompt":"Moving turn","probePermission":mode,"modelChoice":{"connectionId":"fixture-account","driverId":"fixture-driver","modelId":"fixture-model","harnessId":"fixture-harness"}}})).unwrap();
+            let _=f.release.try_send(true);
+            let started=f.rt.execute(&ctx,&run);
+            until_answered(&f,&ctx,&run,"deny");
+            let status=f.rt.state(&ctx,&run).unwrap().try_value().unwrap()["status"].clone();
+            runs.push(run.clone());
+            if status!="finished" {
+                wrong.push(format!("{modes:?}, message {}: {status} {:?} {}",turn+1,started.err().map(|e|e.code),f.rt.store.read_run(&run).unwrap().last().unwrap()["payload"]));
+                break;
+            }
+        }
+        if runs.len()==modes.len() {
+            let frames:Vec<Value>=std::fs::read_to_string(f._root.path().join("native-requests.jsonl")).unwrap().lines().map(|line|serde_json::from_str(line).unwrap()).collect();
+            let sent:Vec<_>=frames.iter().filter(|frame|frame["method"]=="turn/start").map(|frame|frame["params"]["permissions"].as_str().unwrap()).collect();
+            let expected:Vec<_>=modes.iter().map(|mode|match *mode{"ask"=>":read-only","auto"=>":workspace",_=>":danger-full-access"}).collect();
+            assert_eq!(sent,expected,"{modes:?}");
+            // The handshake refuses a Full app-server whose guard is not trusted.
+            let guards=frames.iter().filter(|frame|frame["method"]=="hooks/list").count();
+            let full=modes.iter().filter(|mode|**mode=="full").count();
+            assert_eq!(guards,full,"{modes:?}");
+        }
+        for run in runs { let _=f.rt.revoke(&run); }
+    }
+    assert!(wrong.is_empty(),"{wrong:#?}");
+}
+
+/// One message of a kept Codex conversation; `more` is added to the tool input.
+fn begin_kept_turn(f:&Fixture,tag:&str,more:Value)->(AgentContext,String) {
+    let mut ctx=f.ctx.clone();ctx.request_id=format!("codex-kept-{tag}");
+    let run=f.rt.admit(&ctx,&json!({"action":"start_run","workspace":{"id":"workspace_a","rootRef":format!("local:{}",f._root.path().display()),"conversationId":"conversation_kept"},"goal":"Kept turn"})).unwrap().run_id;
+    let mut input=json!({"prompt":"Kept turn","modelChoice":{"connectionId":"fixture-account","driverId":"fixture-driver","modelId":"fixture-model","harnessId":"fixture-harness"}});
+    input.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+    f.rt.request_tool(&ctx,&run,&json!({"capabilityId":"external_agent.run","providerId":"external-agent","toolInput":input})).unwrap();
+    let _=f.release.try_send(true);
+    let _=f.rt.execute(&ctx,&run);
+    (ctx,run)
+}
+fn answered(f:&Fixture,ctx:&AgentContext,run:&str,why:&str) {
+    until_answered(f,ctx,run,"deny");
+    let last=f.rt.store.read_run(run).unwrap().last().unwrap()["payload"].clone();
+    assert_eq!(f.rt.state(ctx,run).unwrap().try_value().unwrap()["status"],"finished","{why}: {last}");
+}
+fn native_requests(f:&Fixture)->Vec<Value> {
+    std::fs::read_to_string(f._root.path().join("native-requests.jsonl")).unwrap_or_default().lines().filter_map(|line|serde_json::from_str(line).ok()).collect()
+}
+fn native_launches(f:&Fixture)->usize { std::fs::read_to_string(f._root.path().join("native-launches.txt")).unwrap().lines().count() }
+
+/// The instructions Codex gets with a conversation change (a Coordinator's new
+/// goal). They go with the message, so the kept app-server takes it; when they
+/// end, the model is told once.
+#[test]
+fn codex_gets_changed_instructions_with_the_message_on_the_kept_app_server() {
+    let f=fixture_with_extra("codex-full-locked",true,false,true,|_|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into())]);
+    let mut runs=vec![];
+    for (turn,text) in [None,Some("goal A"),Some("goal B"),None,None].into_iter().enumerate() {
+        let (ctx,run)=begin_kept_turn(&f,&format!("instructions-{turn}"),text.map_or(json!({}),|text|json!({"probeInstructions":text})));
+        answered(&f,&ctx,&run,&format!("message {} with {text:?}",turn+1));
+        runs.push(run);
+    }
+    let sent:Vec<_>=native_requests(&f).iter().filter(|frame|frame["method"]=="turn/start").map(|frame|frame["params"]["collaborationMode"]["settings"]["developer_instructions"].clone()).collect();
+    assert_eq!(sent,[Value::Null,json!("goal A"),json!("goal B"),json!("The earlier collaboration_mode instructions in this conversation no longer apply."),Value::Null]);
+    assert_eq!(native_launches(&f),1,"no restart for new instructions");
+    for run in runs { let _=f.rt.revoke(&run); }
+}
+
+/// What only a launch passes to Codex changed (its folders, its plugins): the
+/// idle app-server ends and a fresh one resumes the thread; each message is
+/// sent once and what the agent started keeps running. Before, every message
+/// after the change failed (`codex_retained_session_binding_mismatch`).
+#[test]
+fn codex_answers_after_its_launch_changes() {
+    let f=fixture_with_extra("codex-full-locked",true,false,true,|_|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into())]);
+    let mut runs=vec![];
+    for (turn,text) in [Some("one"),Some("two"),Some("two"),None].into_iter().enumerate() {
+        let (ctx,run)=begin_kept_turn(&f,&format!("launch-{turn}"),text.map_or(json!({}),|text|json!({"probeLaunch":text})));
+        answered(&f,&ctx,&run,&format!("message {} with {text:?}",turn+1));
+        runs.push(run);
+    }
+    let frames=native_requests(&f);
+    assert_eq!(frames.iter().filter(|frame|frame["method"]=="turn/start").count(),4,"each message is sent once");
+    let resumed:Vec<_>=frames.iter().filter(|frame|frame["method"]=="thread/resume").map(|frame|frame["params"]["config"]["probe.launch"].clone()).collect();
+    assert_eq!(resumed,[json!("two"),Value::Null],"a changed launch starts again; the same one keeps the app-server");
+    assert_eq!(native_launches(&f),3);
+    assert!(http(&std::fs::read_to_string(&f.address_file).unwrap()),"what the agent started keeps running");
+    for run in runs { let _=f.rt.revoke(&run); }
+}
+
+#[test]
+fn idle_codex_resumes_the_thread_after_project_environment_changes() {
+    struct ProjectModel {
+        inner: Arc<dyn ModelReservation>,
+        variable: Arc<Mutex<Option<String>>>,
+    }
+    impl ModelReservation for ProjectModel {
+        fn facts(&self) -> &ModelFacts { self.inner.facts() }
+        fn assert_current(&self) -> AgentResult<()> { self.inner.assert_current() }
+        fn launch_material(&self, args: &[String]) -> AgentResult<LaunchMaterial> {
+            let mut launch = self.inner.launch_material(args)?;
+            if let Some(value) = self.variable.lock().unwrap().clone() {
+                launch.environment.insert("FIXTURE_PROJECT_COLOR".into(), value);
+            }
+            Ok(launch)
+        }
+    }
+
+    let variable = Arc::new(Mutex::new(None));
+    let f = fixture_with_model(
+        "codex-full-locked", true, false, true,
+        |_| vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL", "1".into())],
+        |inner| Arc::new(ProjectModel { inner, variable: variable.clone() }),
+    );
+    let mut runs = Vec::new();
+    for (index, (color, launches)) in [
+        (None, 1), (Some("blue"), 2), (Some("blue"), 2), (Some("green"), 3), (None, 4),
+    ].into_iter().enumerate() {
+        *variable.lock().unwrap() = color.map(str::to_owned);
+        let tag = format!("project-environment-{index}");
+        let (ctx, run) = begin_kept_turn(&f, &tag, json!({}));
+        answered(&f, &ctx, &run, &tag);
+        runs.push(run);
+        assert_eq!(native_launches(&f), launches, "{tag}");
+    }
+    let frames = native_requests(&f);
+    assert_eq!(frames.iter().filter(|m| m["method"] == "turn/start").count(), runs.len());
+    let resumed: Vec<_> = frames.iter().filter(|m| m["method"] == "thread/resume")
+        .map(|m| m["params"]["threadId"].as_str()).collect();
+    assert_eq!(resumed, vec![Some("fixture-thread"); 3]);
+    for run in runs { let _ = f.rt.revoke(&run); }
+}
+
+/// Stop while Codex still opens, on a new chat (`initialize`) and on an
+/// earlier one (`thread/resume`): that app-server has no thread to take a later
+/// message on, so it ends. Before, it stayed open unused, and on an earlier
+/// chat it held the thread, so the next messages failed.
+#[test]
+fn codex_stopped_while_opening_ends_and_the_next_message_is_answered() {
+    for method in ["initialize","thread/resume"] {
+        let f=fixture_with_extra("codex-full-locked",true,false,true,|root|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into()),("FN3_FIXTURE_SILENT_ONCE",format!("{method}|{}",root.join("asked").display()))]);
+        // An earlier chat: its thread exists before this app started.
+        if method=="thread/resume" { std::fs::write(f._root.path().join("native-thread.lock"),"").unwrap(); }
+        let (ctx,stopped)=begin_kept_turn(&f,"stopped",json!({}));
+        let deadline=std::time::Instant::now()+Duration::from_secs(30);
+        while !f._root.path().join("asked").is_file() { assert!(std::time::Instant::now()<deadline,"{method} was not asked");std::thread::sleep(Duration::from_millis(10)); }
+        f.rt.cancel(&ctx,&stopped,"user Stop while opening").unwrap();
+        until_answered(&f,&ctx,&stopped,"deny");
+        assert!(!f.rt.execution_status(&ctx,&stopped).unwrap().retained,"{method}: an app-server without a thread was kept");
+        let (ctx,next)=begin_kept_turn(&f,"next",json!({}));
+        answered(&f,&ctx,&next,&format!("the message after a Stop at {method}"));
+        assert_eq!(native_launches(&f),2,"{method}");
+        assert_eq!(native_requests(&f).iter().filter(|frame|frame["method"]=="turn/start").count(),1,"{method}: the stopped message was never sent");
+        let _=f.rt.revoke(&next);
+    }
+}
+
+/// The Stop of an answered Full turn is not the next turn's: when the deletion
+/// guard has to prove itself again (its helper file changed), the kept
+/// app-server still takes the next message.
+#[cfg(windows)]
+#[test]
+fn codex_full_takes_a_message_after_a_stop_when_its_guard_is_proven_again() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let f=fixture_with_extra("codex-full-locked",true,false,true,|_|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into())]);
+    let (ctx,first)=begin_kept_turn(&f,"guard-1",json!({}));
+    answered(&f,&ctx,&first,"the first message");
+    f.rt.cancel(&ctx,&first,"user Stop after the answer").unwrap();
+    // FILE_WRITE_ATTRIBUTES: the helper is running.
+    std::fs::File::options().access_mode(0x100).open(native_support::helper()).unwrap().set_modified(std::time::SystemTime::now()).unwrap();
+    let (ctx,next)=begin_kept_turn(&f,"guard-2",json!({}));
+    answered(&f,&ctx,&next,"the message after the Stop");
+    assert_eq!(native_launches(&f),1,"the kept app-server took it");
+    let _=f.rt.revoke(&next);
+}
+
+/// Stop after `turn/start` was sent and before Codex answered it: the turn runs
+/// inside Codex but has no id yet. With the id, Codex is told to stop it and the
+/// app-server stays. Before, nothing was sent and the turn went on unseen.
+#[test]
+fn codex_stop_before_the_turn_has_an_id_interrupts_it_once_it_has_one() {
+    let f=fixture_with_extra("codex-full-locked",true,false,true,|root|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into()),("FN3_FIXTURE_INTERRUPT_KEEPS_CLI","1".into()),("FN3_FIXTURE_TURN_START_GATE",root.join("answer-turn").display().to_string())]);
+    let (ctx,stopped)=stop_an_unanswered_turn(&f);
+    native_support::wait_until(||f.rt.state(&ctx,&stopped).unwrap().try_value().unwrap()["status"]=="cancel_requested");
+    std::fs::write(f._root.path().join("answer-turn"),"").unwrap();
+    until_answered(&f,&ctx,&stopped,"deny");
+    native_support::wait_until(||native_requests(&f).iter().any(|frame|frame["method"]=="turn/interrupt"));
+    let interrupts:Vec<_>=native_requests(&f).into_iter().filter(|frame|frame["method"]=="turn/interrupt").map(|frame|frame["params"].clone()).collect();
+    assert_eq!(interrupts,[json!({"threadId":"fixture-thread","turnId":"fixture-turn-1"})]);
+    assert_eq!(f.rt.state(&ctx,&stopped).unwrap().try_value().unwrap()["status"],"cancelled");
+    let (ctx,next)=begin_kept_turn(&f,"next",json!({}));
+    answered(&f,&ctx,&next,"the message after the Stop");
+    assert_eq!(native_launches(&f),1,"the app-server stays");
+    let _=f.rt.revoke(&next);
+}
+
+/// The same Stop when Codex never answers: its app-server ends, so the turn
+/// cannot go on unseen, and the next message resumes the thread in a fresh one.
+#[test]
+fn codex_stop_of_a_turn_that_never_gets_an_id_ends_the_app_server() {
+    let f=fixture_with_extra("codex-full-locked",true,false,true,|root|vec![("FN3_FIXTURE_CLI_MODE_FAITHFUL","1".into()),("FN3_FIXTURE_INTERRUPT_KEEPS_CLI","1".into()),("FN3_FIXTURE_TURN_START_GATE",root.join("answer-turn").display().to_string())]);
+    let (ctx,stopped)=stop_an_unanswered_turn(&f);
+    until_answered(&f,&ctx,&stopped,"deny");
+    std::fs::write(f._root.path().join("answer-turn"),"").unwrap();
+    let (ctx,next)=begin_kept_turn(&f,"next",json!({}));
+    answered(&f,&ctx,&next,"the message after the Stop");
+    assert_eq!(native_launches(&f),2,"the silent app-server was kept");
+    let _=f.rt.revoke(&next);
+}
+fn stop_an_unanswered_turn(f:&Fixture)->(AgentContext,String) {
+    let (ctx,run)=begin_kept_turn(f,"unanswered",json!({}));
+    native_support::wait_until(||native_requests(f).iter().any(|frame|frame["method"]=="turn/start"));
+    f.rt.cancel(&ctx,&run,"user Stop").unwrap();
+    (ctx,run)
 }
 
 /// S4 (#07), n10 NATIV / B2-stop2 (native rule, no-kill rule): the ACP
@@ -519,20 +766,23 @@ fn begin_conversation(f:&Fixture,tag:&str,ask:bool,conversation:&str)->(AgentCon
 }
 /// Answers the turn's permission questions until it ends; it must finish.
 fn settle(f:&Fixture,ctx:&AgentContext,run:&str) {
-    let deadline=std::time::Instant::now()+Duration::from_secs(15);
-    let mut answered=std::collections::BTreeSet::new();
-    while f.rt.execution_status(ctx,run).unwrap().running {
+    until_answered(f,ctx,run,"auto");
+    assert_eq!(f.rt.state(ctx,run).unwrap().try_value().unwrap()["status"],"finished");
+}
+/// Gives `grant` to each permission question, once, until the turn ends.
+fn until_answered(f:&Fixture,ctx:&AgentContext,run:&str,grant:&str) {
+    let answered=std::cell::RefCell::new(std::collections::BTreeSet::new());
+    native_support::wait_until(|| {
+        let mut answered=answered.borrow_mut();
         for event in f.rt.store.read_run(run).unwrap() {
             if event["kind"]=="approval.requested" {
                 let id=event["payload"]["approvalId"].as_str().unwrap_or("").to_owned();
                 let scope=event["payload"]["scope"].as_str().unwrap_or("terminal.exec").to_owned();
-                if answered.insert(id.clone()) { let _=f.rt.approve(ctx,run,&json!({"approvalId":id,"scope":scope,"grant":"auto"})); }
+                if !answered.contains(&id) && f.rt.approve(ctx,run,&json!({"approvalId":id,"scope":scope,"grant":grant})).is_ok() { answered.insert(id); }
             }
         }
-        assert!(std::time::Instant::now()<deadline,"the turn did not settle: {}",f.rt.state(ctx,run).unwrap().try_value().unwrap());
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    assert_eq!(f.rt.state(ctx,run).unwrap().try_value().unwrap()["status"],"finished");
+        !f.rt.execution_status(ctx,run).unwrap().running
+    });
 }
 fn turn(f:&Fixture,tag:&str)->String { let (ctx,run)=begin_turn(f,tag,false); settle(f,&ctx,&run); run }
 fn press(f:&Fixture,run:&str,stop:CodexStop)->String {
@@ -586,9 +836,9 @@ fn n10_s4_14_two_turns_one_cli_stop_keeps_both_turns_codex() { two_turns_stop_en
 /// (its process lives, it still runs and finishes), nor is the CLI.
 fn stale_coordinator_stop_leaves_the_new_turn(protocol:&'static str) {
     let f=two_turn_fixture(protocol);
-    // On Windows only Full carries the session hook. The open second turn
+    // Only Full carries the session hook. The open second turn
     // needs Ask, so settle the first one under Ask as well.
-    let (ctx,first)=begin_turn(&f,"stale-1",cfg!(windows) && protocol=="codex-full-locked");
+    let (ctx,first)=begin_turn(&f,"stale-1",protocol=="codex-full-locked");
     settle(&f,&ctx,&first);
     let a=turn_server(&f,1);
     let (ctx,second)=begin_turn(&f,"stale-2",true);
@@ -610,6 +860,89 @@ fn stale_coordinator_stop_leaves_the_new_turn(protocol:&'static str) {
 fn n10_s4_15_stale_coordinator_stop_leaves_the_new_turn_claude() { stale_coordinator_stop_leaves_the_new_turn("claude"); }
 #[test]
 fn n10_s4_16_stale_coordinator_stop_leaves_the_new_turn_codex() { stale_coordinator_stop_leaves_the_new_turn("codex-full-locked"); }
+
+/// N10 (23 Dec 2026): two agents wrote the same file, because the journal says "cancelled" from the
+/// press on. Whoever gives the work to another agent reads here that the CLI has not ended the turn.
+#[test]
+fn a_stopped_claude_turn_is_unconfirmed_until_its_cli_ends_it_or_is_closed() {
+    let seen=|f:&Fixture,run:&str|f.rt.hosted_run_observation(run).unwrap().unwrap();
+    let open=|f:&Fixture|{
+        let (ctx,run)=begin_turn(f,"unconfirmed",true);
+        native_support::wait_until(||f.rt.state(&ctx,&run).unwrap().try_value().unwrap()["status"]=="waiting_approval");
+        assert!(!seen(f,&run).stop_unconfirmed);
+        run
+    };
+    let f=fixture_with_extra("claude",true,false,false,|_|vec![("FN3_FIXTURE_INTERRUPT_IGNORED","1".into()),("FN3_FIXTURE_NO_RESULT_ON_DENY","1".into())]);
+    let run=open(&f);
+    assert_eq!(press(&f,&run,CodexStop::Coordinator),"ok");
+    two_s_after(std::time::Instant::now());
+    let after=seen(&f,&run);
+    assert_eq!((after.state["status"].as_str(),after.stop_unconfirmed),(Some("cancelled"),true));
+    f.rt.end_unconfirmed_stop(&run);
+    native_support::wait_until(||!seen(&f,&run).stop_unconfirmed);
+    // One that ends its turn confirms the Stop by itself, and is kept.
+    let f=two_turn_fixture("claude");
+    let run=open(&f);
+    assert_eq!(press(&f,&run,CodexStop::Coordinator),"ok");
+    native_support::wait_until(||!seen(&f,&run).stop_unconfirmed);
+    f.rt.end_unconfirmed_stop(&run);
+    two_s_after(std::time::Instant::now());
+    assert!(f.rt.execution_status(&f.ctx,&run).unwrap().retained,"a confirmed Stop keeps the CLI");
+    f.rt.revoke(&run).unwrap();
+}
+
+/// N10: a Stop keeps what the agent started; giving its work to another agent closes it, proven,
+/// with the CLI that would have woken by itself. Another conversation's stay.
+fn taking_over_closes_what_the_agent_left_running(protocol:&'static str,stopped:bool) {
+    let f=two_turn_fixture(protocol);
+    let first=turn(&f,"taken-1");
+    // The ACP fixture starts its server with the CLI.
+    let server=if protocol=="acp" {
+        native_support::wait_until(||f.address_file.exists());
+        std::fs::read_to_string(&f.address_file).unwrap()
+    } else { turn_server(&f,1) };
+    let last=if stopped {
+        let (ctx,second)=begin_turn(&f,"taken-2",true);
+        native_support::wait_until(||f.rt.state(&ctx,&second).unwrap().try_value().unwrap()["status"]=="waiting_approval");
+        assert_eq!(press(&f,&second,CodexStop::Coordinator),"ok");
+        native_support::wait_until(||!f.rt.hosted_run_observation(&second).unwrap().unwrap().running);
+        second
+    } else { first };
+    survives_stop(&[&server],"a Stop, or the end of a turn, keeps what the agent started");
+    let close=|conversation:&str|f.rt.close_conversation(&f.ctx.projects,"workspace_a",conversation,Duration::from_secs(10));
+    assert!(close("conversation_b"),"nothing is open there");
+    assert!(http(&server),"{protocol}: another conversation's processes were closed");
+    let mut stranger=f.ctx.projects.clone();
+    stranger.owner_id=STRANGER.into();
+    f.rt.close_conversation(&stranger,"workspace_a","conversation_a",Duration::ZERO);
+    assert!(http(&server),"{protocol}: a stranger closed it");
+    assert!(close("conversation_a"),"{protocol}: proven closed");
+    assert!(!http(&server),"{protocol}: it said closed and the background process still answers");
+    assert!(!f.rt.execution_status(&f.ctx,&last).unwrap().retained,"{protocol}: the CLI is still kept");
+    assert!(close("conversation_a"),"{protocol}: asked again");
+}
+#[test]
+fn n10_taking_over_closes_what_a_stopped_claude_left_running() { taking_over_closes_what_the_agent_left_running("claude",true); }
+#[test]
+fn n10_taking_over_closes_what_a_finished_claude_left_running() { taking_over_closes_what_the_agent_left_running("claude",false); }
+#[test]
+fn n10_taking_over_closes_what_a_stopped_codex_left_running() { taking_over_closes_what_the_agent_left_running("codex-full-locked",true); }
+#[test]
+fn n10_taking_over_closes_what_a_finished_codex_left_running() { taking_over_closes_what_the_agent_left_running("codex-full-locked",false); }
+
+#[test]
+fn n10_taking_over_closes_what_a_finished_acp_agent_left_running() { taking_over_closes_what_the_agent_left_running("acp",false); }
+
+/// N10: a turn that still works is not closed under the owner.
+#[test]
+fn n10_a_working_turn_is_not_closed_by_a_takeover() {
+    let f=two_turn_fixture("claude");
+    let (ctx,run)=begin_turn(&f,"working",true);
+    native_support::wait_until(||f.rt.state(&ctx,&run).unwrap().try_value().unwrap()["status"]=="waiting_approval");
+    assert!(!f.rt.close_conversation(&f.ctx.projects,"workspace_a","conversation_a",Duration::from_secs(1)));
+    assert!(f.rt.hosted_run_observation(&run).unwrap().unwrap().running,"the turn goes on");
+    press(&f,&run,CodexStop::Coordinator);
+}
 
 /// RV1 scenario 4: a caller without the right to the run asks for the
 /// Coordinator's Stop: refused, and nothing is stopped. The run's owner can.
@@ -722,7 +1055,7 @@ fn stop_open_turn_then_next_turn_finishes(protocol:&'static str) {
     assert!(held,"{protocol}: the Stop closed the CLI kept for the conversation");
     native_support::wait_until(||!f.rt.execution_status(&ctx,&first).unwrap().running);
     // Reuse the interrupted Ask session, without requesting a new Full transport.
-    let (ctx2,second)=begin_turn(&f,"open-2",cfg!(windows) && protocol=="codex-full-locked");
+    let (ctx2,second)=begin_turn(&f,"open-2",protocol=="codex-full-locked");
     settle(&f,&ctx2,&second);
     let events=f.rt.store.read_run(&second).unwrap().iter().map(Value::to_string).collect::<String>();
     assert!(!events.contains("Request interrupted"),"{protocol}: the stopped turn's tail was read as the next turn's");
@@ -757,7 +1090,7 @@ fn stop_is_the_clis_own_interrupt(protocol:&'static str,open:bool) {
     assert!(held,"{protocol} open={open}: dupa Stop, CLI-ul trebuie sa ramana pornit (regula nativa, nu omoram munca agentului)");
     native_support::wait_until(||!f.rt.execution_status(&f.ctx,&first).unwrap().running);
     // The next turn inherits the same policy as the interrupted turn.
-    let (ctx,second)=begin_turn(&f,"nativ-2",open && cfg!(windows) && protocol=="codex-full-locked");
+    let (ctx,second)=begin_turn(&f,"nativ-2",open && protocol=="codex-full-locked");
     settle(&f,&ctx,&second);
     assert_eq!(launches(&f),1,"{protocol} open={open}: urmatoarea tura trebuie sa ruleze in acelasi CLI");
     assert!(http(&a),"{protocol} open={open}: serverul din fundal traieste si dupa tura urmatoare");
@@ -804,8 +1137,8 @@ fn erased_chat_releases_worker(early: bool) {
         erased();
         erased();
     }
-    native_support::wait_until(|| !lease.try_exists().unwrap() && !http(&server));
-    assert!(!f.rt.execution_status(&ctx, &id).unwrap().retained);
+    // The actor lets go of the run just after its lease and server are gone.
+    native_support::wait_until(|| !lease.try_exists().unwrap() && !http(&server) && !f.rt.execution_status(&ctx, &id).unwrap().retained);
     let events = f.rt.store.read_run(&id).unwrap();
     assert_eq!(events.iter().filter(|row| row["kind"] == "run.cancelled").count(), 1);
     assert!(!events.iter().any(|row| row["kind"] == "run.finished"));

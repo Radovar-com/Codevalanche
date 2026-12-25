@@ -11,6 +11,26 @@ export type AgentChatNativePermissionSessionSelections = {
   modelAuthorityIdentity: string
   permissions: Record<string, CodevalancheNativePermission>
   conversationIds: Record<string, string>
+  /** The last pick made in each saved conversation, or the one it was started with as a New task. */
+  conversationPicks?: Record<string, Record<string, CodevalancheNativePermission>>
+}
+
+/** Records a pick made in `conversationId`: the session's latest, and that conversation's own. */
+export function recordAgentChatNativePermissionPick(
+  current: AgentChatNativePermissionSessionSelections,
+  modelAuthorityIdentity: string,
+  conversationId: string,
+  permission: CodevalancheNativePermission,
+): AgentChatNativePermissionSessionSelections {
+  const kept = current.modelAuthorityIdentity === modelAuthorityIdentity ? current : null
+  return {
+    modelAuthorityIdentity,
+    permissions: { ...kept?.permissions, [permission.contractId]: permission },
+    conversationIds: { ...kept?.conversationIds, [permission.contractId]: conversationId },
+    // Every New task has the same id, so none has a pick of its own to come back to.
+    conversationPicks: isDraftWorkspaceConversationId(conversationId) ? { ...kept?.conversationPicks }
+      : { ...kept?.conversationPicks, [conversationId]: { ...kept?.conversationPicks?.[conversationId], [permission.contractId]: permission } },
+  }
 }
 
 /**
@@ -25,13 +45,18 @@ export function adoptAgentChatNativePermissionSessionSelections<T extends AgentC
 ): T {
   if (!fromConversationId.trim() || !toConversationId.trim() || fromConversationId === toConversationId) return current
   const conversationIds = { ...current.conversationIds }
+  const picks = { ...current.conversationPicks?.[toConversationId] }
   let changed = false
-  for (const [harnessId, selectedIn] of Object.entries(conversationIds)) {
-    if (selectedIn !== fromConversationId) continue
-    conversationIds[harnessId] = toConversationId
+  for (const [harnessId, permission] of Object.entries(current.permissions)) {
+    const pickedHere = conversationIds[harnessId] === fromConversationId
+    // The New task was shown the latest restricted pick too, wherever it was made: it is now this conversation's.
+    if (!pickedHere && (!isDraftWorkspaceConversationId(fromConversationId)
+      || isCodevalancheStudioUnrestrictedPermissionMode({ harnessId, modeId: permission.value }))) continue
+    if (pickedHere) conversationIds[harnessId] = toConversationId
+    picks[harnessId] = permission
     changed = true
   }
-  return changed ? { ...current, conversationIds } : current
+  return changed ? { ...current, conversationIds, conversationPicks: { ...current.conversationPicks, [toConversationId]: picks } } : current
 }
 
 /**

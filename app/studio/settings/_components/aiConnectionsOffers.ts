@@ -9,6 +9,7 @@ import { createCodevalancheSettingsMessage as message, translateCodevalancheSett
 import { findCodevalancheHarness } from "../../../../lib/ai/codevalancheHarnessRegistry.ts"
 import { hasCodevalancheDesktopCliRowBoundSignInExecutable } from "../../../../lib/desktop/codevalancheDesktopCliQualification.ts"
 import { resolveCodevalancheProviderOfficialActionFamily } from "./codevalancheProviderOfficialActions.ts"
+import { apiKeyChatUnavailable } from "./aiConnectionsApiKeyRoute.ts"
 
 type Cli = Pick<CodevalancheDesktopRuntimeInventoryCli, "cliId" | "state" | "executablePath" | "signInExecutablePath" | "compatibility" | "label">
 function installed(cli: Cli) {
@@ -36,7 +37,7 @@ export function buildAiConnectionsOffers(input: Input): readonly AiConnectionsOf
   const offers: AiConnectionsOffer[] = []
   if (input.apiAvailable) for (const provider of providers) {
     const id = CODEVALANCHE_CONNECTION_CREDENTIAL_PROVIDER_IDS.find(id => id === provider.id)
-    if (provider.kind !== "remote_api" || !id || id === "openai-compatible-cloud") continue
+    if (provider.kind !== "remote_api" || !id || apiKeyChatUnavailable(id)) continue
     const officialFamily = resolveCodevalancheProviderOfficialActionFamily(provider.id)
     offers.push({ id: `api:${id}`, driverId: provider.id, category: "api_key", title: id === "anthropic" ? t("settings.aiConnections.anthropicApiKeyTitle") : provider.label,
       description: message("settings.aiConnections.connectDescription"), method: "api_key", supportsAdditional: true,
@@ -44,13 +45,6 @@ export function buildAiConnectionsOffers(input: Input): readonly AiConnectionsOf
       existingConnectionIds: input.entries.filter(entry => entry.kind === "api_key" && entry.driverId === id).map(entry => entry.connectionId),
       connect: values => values.method === "api_key" ? input.createApi(id, values.label, values.secret) : Promise.reject(new Error("connection_method_mismatch")) })
   }
-  if (input.apiAvailable) offers.push({ id: "api:openai-compatible-cloud", driverId: "openai-compatible-cloud", category: "api_key",
-    title: t("settings.aiConnections.compatibleCloudTitle"), description: message("settings.aiConnections.compatibleCloudDescription"),
-    method: "api_key", requiresEndpoint: true, advancedOnly: true, supportsAdditional: true,
-    existingConnectionIds: existing("openai-compatible-cloud"),
-    connect: values => values.method === "api_key" && values.runConfig
-      ? input.createApi("openai-compatible-cloud", values.label, values.secret, values.runConfig)
-      : Promise.reject(new Error("connection_method_mismatch")) })
   for (const cli of input.clis) {
     if (!installed(cli)) continue
     if (cli.cliId === "codex" || cli.cliId === "claude") {

@@ -78,6 +78,7 @@ export async function followAgentChatDesktopRunToTerminal(input: {
     projection?: CodevalancheAgentStudioProjection | null
     restoreState?: string
     nativeRunStatus?: CodevalancheAgentRunStatus
+    quotaCheckpoint?: unknown
   }>
   isCurrent: () => boolean
   signal?: AbortSignal
@@ -88,7 +89,7 @@ export async function followAgentChatDesktopRunToTerminal(input: {
   intervalMs?: number
   waitingIntervalMs?: number
   maxAttempts?: number
-}): Promise<"terminal" | "stale" | "exhausted" | "gone"> {
+}): Promise<"terminal" | "stale" | "exhausted" | "gone" | "paused"> {
   const sleep = input.sleep ?? ((ms: number) => new Promise<void>((resolve) => {
     if (input.signal?.aborted) { resolve(); return }
     const finish = () => {
@@ -121,6 +122,8 @@ export async function followAgentChatDesktopRunToTerminal(input: {
     // account's). That answer is about the RUN, not the read: asking again for an hour kept the
     // conversation "working" with nothing that could ever arrive.
     if (restored.restoreState === "gone" || restored.restoreState === "unauthorized") return "gone"
+    // Paused on its quota: nothing moves until the reset, and the caller says so.
+    if (restored.quotaCheckpoint) return "paused"
     const projection = restored.ok ? restored.projection ?? null : null
     if (!projection || projection.runId !== input.runId) continue
     if (!input.isCurrent()) return "stale"

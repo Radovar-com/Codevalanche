@@ -4,7 +4,7 @@
 // -------------------------------------------
 // Codex used to reach an installed app ONLY as an on-demand runtime pack: a
 // 150 MB npm tarball described by
-// `desktop/runtime-packs/codex-cli-0.156.1-win32-x64.codevalanche-runtime-pack.json`
+// `desktop/runtime-packs/codex-cli-0.179.0-win32-x64.codevalanche-runtime-pack.json`
 // and activated through `lib/ai/runtimePackActivation.ts`. Two facts made that
 // a dead end in the shipped product, both measured against the running
 // 0.2.0-dev build:
@@ -23,7 +23,7 @@
 //
 // The owner chose to ship the binary rather than add a download button, so this
 // puts it in the installer. The bytes are the ones npm already resolved for the
-// pinned `@openai/codex@0.156.1` dependency — the SAME build the runtime pack
+// pinned `@openai/codex@0.179.0` dependency — the SAME build the runtime pack
 // describes, taken from the lockfile-pinned platform package rather than
 // downloaded again at build time.
 //
@@ -58,7 +58,7 @@ import { getEnvironment } from "../lib/config/environment.ts"
 const repoRoot = fileURLToPath(new URL("..", import.meta.url))
 
 const CODEX_PACKAGE_NAME = "@openai/codex"
-const CODEX_PACKAGE_VERSION = "0.156.1"
+const CODEX_PACKAGE_VERSION = "0.179.0"
 /** The platform package npm installs for the pinned `@openai/codex`. */
 const { arch, platform, triple: CODEX_TARGET_TRIPLE } = windowsTarget()
 const CODEX_PLATFORM_PACKAGE = `@openai/codex-${platform}`
@@ -66,12 +66,12 @@ const CODEX_PLATFORM_PACKAGE_NAME = "@openai/codex"
 const CODEX_PLATFORM_VERSION = `${CODEX_PACKAGE_VERSION}-${platform}`
 const CODEX_PLATFORM_RESOLVED = `https://registry.npmjs.org/@openai/codex/-/codex-${CODEX_PLATFORM_VERSION}.tgz`
 const CODEX_PLATFORM_INTEGRITY = arch === "arm64"
-  ? "sha512-e5DsyOHlKWulTBz/neIczpcYLQDqtaLtBj2lgncOgeQw5mlAQVZHlGvKsoKVcEPUKLb8opIMJBxXi6cz3JJ4hg=="
-  : "sha512-MJyLxbBs2zzp5kbaR/99Zwe7SmbrwUkveTcT+ayYlO48V0nYh0eU+h2lalBwvC7VJ/ya/bXnUtISJfJKhGCD/g=="
+  ? "sha512-qD1noukqopmXQG7PXztLkEGFQGVZGck+AsR5wOgyzHL3nmSHzTkD58IEh1eFwHCOuj4fYcTdLDno6lqc1d51hQ=="
+  : "sha512-+5PWoSzczP4pq5IiBTSSyQme0kbpYBRYqKbpZ8lxkH3InEa93WlHhYEAJ/yWem1zE2/YboHeF4hgoSC8Aj+mdg=="
 const CODEX_DESCRIPTOR_FILE = `codex-cli-${CODEX_PLATFORM_VERSION}.codevalanche-runtime-pack.json`
 const CODEX_DESCRIPTOR_SHA256 = arch === "arm64"
-  ? "1b166615284d06e5a2df0be92d56e29c70505f659e44ef136d50b17a27e35e63"
-  : "d605bb0f8ba3dcf47c752dff6f4045642f9ae9c71e01087db4ec421ccc2bf287"
+  ? "8537fe9825a2075e7d9cfc5e78e64cb6c2358d4031af3cfcc7df0f1aab8e7928"
+  : "778342f72ee6ca2cd8dbddc80d3a44875ee7a84fcf75f424cd868bc1c0480d36"
 export const CODEVALANCHE_CODEX_CLI_HASH_CHUNK_BYTES = 1024 * 1024
 /** Relative to the staged root — the one file the resolver runs. */
 export const CODEVALANCHE_CODEX_CLI_ENTRYPOINT = "bin/codex.exe"

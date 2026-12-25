@@ -1,6 +1,6 @@
 use std::{path::Path, time::Duration};
 
-use codevalanche_fs_journal::{atomic::AtomicWrite, FsErrorCode};
+use codevalanche_fs_atomic::{atomic::AtomicWrite, FsErrorCode};
 use napi::{
     bindgen_prelude::{AsyncTask, Buffer},
     Env, Result, Task,

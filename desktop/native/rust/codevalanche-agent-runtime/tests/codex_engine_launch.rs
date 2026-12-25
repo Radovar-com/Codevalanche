@@ -14,6 +14,8 @@
 //! Node's death sentence).
 #[path = "support/actors.rs"]
 mod support;
+#[path = "support/codex_answer_journal.rs"]
+mod answer_journal;
 use codevalanche_agent_runtime::{
     actors::{self, codex::{CodexOperation, CodexRun, CodexStartup, ThreadAction}, ActorOutcome, ActorResources},
     ports::{BoundUsage, CodexRound, LaunchMaterial, LocalEngineContext, ModelChoice, ModelFacts, ModelReservation},
@@ -35,7 +37,7 @@ const LEASE: &str = "synthetic-lease-token-0006";
 const PORT: u16 = 11_793;
 const IDENTITY_KEY: &str = "synthetic-identity-key-for-the-codex-engine-01";
 const TAG: &str = "deepseek-r1:14b";
-const PIN: &str = "70bcb05f9bf1a4e7306edd0cd1b57d02af3267ad02a34b26f45c8c4bb20a3301";
+const PIN: &str = "a6820f2e507da17ca63f7d27b0ab1dae8481895f99f8f3192924c6c0fddd2213";
 
 struct NoCustody;
 impl SecretCustody for NoCustody {
@@ -162,7 +164,7 @@ fn choice() -> ModelChoice {
 }
 fn admit(world: &World) -> (BTreeMap<String, String>, engine::EngineHold) {
     assert!(matches!(launch::route_of("codex", engine::DRIVER_ID), Some(launch::Route::Engine)));
-    let trusted = codex_managed::TrustedRuntime { version: "0.156.1".into(), sha256: PIN.into() };
+    let trusted = codex_managed::TrustedRuntime { version: codevalanche_ai_connections::qualification::packs::windows_packs::CODEX_VERSION.into(), sha256: PIN.into() };
     let (env, hold) = launch::engine_environment_with(
         &launch::LaunchInput {
             ctx: &world.ctx,
@@ -307,7 +309,7 @@ fn run_with(world: &World, env: BTreeMap<String, String>, hold: engine::EngineHo
             initialize: json!({"clientInfo": {"name": "fixture", "version": "1"}}),
             thread: ThreadAction::Start(json!({"cwd": workspace, "model": TAG, "config": round.thread_config, "ephemeral": false})),
             turn: json!({"input": [{"type": "text", "text": "fix the bug"}]}),
-            startup: CodexStartup { api_key: None, discover_permissions: false, read_personal_config: false, fork_fallback_tools: vec![], local_prompt_tokens: prompt_tokens, fresh_on_missing: None },
+            startup: CodexStartup { api_key: None, discover_permissions: false, read_personal_config: false, fork_fallback_tools: vec![], local_prompt_tokens: prompt_tokens, fresh_on_missing: None, follow_default_model: false },
             operation: CodexOperation::Turn,
             known_secrets: vec![TOKEN.into(), LEASE.into()],
             base_time_ms: 0,
@@ -357,7 +359,7 @@ fn a_codex_run_over_the_managed_engine_runs_with_the_rounds_headers_and_releases
     assert!(config.contains("env_key = \"CODEVALANCHE_LOCAL_ENGINE_API_KEY\""));
     assert!(config.contains(&format!("\"X-Codevalanche-Run-Id\" = \"{}\"", engine::opaque_id("run-codex-1"))));
     assert!(config.contains("\"X-Codevalanche-Round-Contract\" = \"v1\""));
-    assert!(config.contains(&format!("\"X-Codevalanche-Codex-Version\" = \"0.156.1\", \"X-Codevalanche-Codex-Sha256\" = \"{PIN}\"")), "the terminal contract names the trusted binary");
+    assert!(config.contains(&format!("\"X-Codevalanche-Codex-Version\" = \"{}\", \"X-Codevalanche-Codex-Sha256\" = \"{PIN}\"", codevalanche_ai_connections::qualification::packs::windows_packs::CODEX_VERSION)), "the terminal contract names the trusted binary");
     assert!(config.contains("stream_max_retries = 0") && config.contains("model_context_window = 8192"));
     assert!(!config.contains(TOKEN) && !config.contains(LEASE), "no secret on disk");
     let catalogs: Vec<String> = std::fs::read_dir(&home).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with("local-model-catalog-")).collect();
@@ -705,7 +707,7 @@ fn the_loading_notice_speaks_once_while_the_model_loads() {
     world.engine.0.lock().unwrap().starting_reads = 2;
     let lines = Mutex::new(Vec::<String>::new());
     let notice = |line: &str| lines.lock().unwrap().push(line.to_owned());
-    let trusted = codex_managed::TrustedRuntime { version: "0.156.1".into(), sha256: PIN.into() };
+    let trusted = codex_managed::TrustedRuntime { version: codevalanche_ai_connections::qualification::packs::windows_packs::CODEX_VERSION.into(), sha256: PIN.into() };
     let (_env, hold) = launch::engine_environment_with(
         &launch::LaunchInput {
             ctx: &world.ctx,
@@ -737,4 +739,64 @@ fn the_loading_notice_speaks_once_while_the_model_loads() {
     assert_eq!(envelope["modelLabel"], "DeepSeek R1 Distill Qwen 14B");
     assert!(envelope["elapsedMs"].as_u64().is_some());
     drop(hold);
+}
+
+mod completed_message {
+    use super::*;
+    const TURN: &str = "fixture-turn";
+    const FIRST: &str = "Verification complete.";
+    const FULL: &str = "Verification complete. Tests did NOT pass.";
+
+    fn delta(text: &str) -> Value {
+        json!({"method":"item/agentMessage/delta","params":{
+            "threadId":"fixture-thread","turnId":TURN,"itemId":"m-fixture-turn","delta":text}})
+    }
+
+    fn result(messages: Vec<Value>) -> String {
+        let w = world();
+        let (env, hold) = admit(&w);
+        let mut frames = vec![turn_started(TURN)];
+        frames.extend(messages);
+        frames.push(completed(TURN));
+        let out = run(&w, env, hold, Some(&frames));
+        assert_eq!(out.failure, None);
+        assert_no_secret_published(&out);
+        let res = out.result.expect("a terminal actor result");
+        assert!(matches!(res.outcome, ActorOutcome::Completed));
+        res.answer
+    }
+
+    #[test]
+    fn missing_phase_keeps_the_rest_of_a_single_answer() {
+        let mut done = message(TURN, Value::Null, FULL);
+        done["params"]["item"].as_object_mut().unwrap().remove("phase");
+        assert_eq!(result(vec![delta(FIRST), done]), FULL);
+    }
+
+    #[test]
+    fn null_phase_without_a_delta_still_returns_the_answer() {
+        assert_eq!(result(vec![message(TURN, Value::Null, FULL)]), FULL);
+    }
+
+    #[test]
+    fn a_complete_stream_is_not_repeated_or_replaced_with_unrelated_text() {
+        for text in [FULL, "A different answer"] {
+            assert_eq!(result(vec![delta(FULL), message(TURN, Value::Null, text)]), FULL);
+        }
+    }
+
+    #[test]
+    fn the_final_body_uses_the_same_visible_text_policy() {
+        let answer = result(vec![delta(FIRST), message(TURN, Value::Null, &format!("{FIRST} {LEASE} Done."))]);
+        assert!(answer.starts_with(FIRST) && answer.ends_with("Done."));
+    }
+
+    #[test]
+    fn progress_another_item_or_another_turn_cannot_supply_a_tail() {
+        let mut other = message(TURN, Value::Null, FULL);
+        other["params"]["item"]["id"] = json!("elsewhere");
+        for msg in [message(TURN, json!("commentary"), FULL), other, message("different", Value::Null, FULL)] {
+            assert_eq!(result(vec![delta(FIRST), msg]), FIRST);
+        }
+    }
 }

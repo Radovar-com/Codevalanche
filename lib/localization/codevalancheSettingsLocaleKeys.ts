@@ -10,6 +10,7 @@ import { SETTINGS_IMPORT_RESULTS_AND_APPEARANCE_LOCALE_KEYS } from "./settingsLo
 import { SETTINGS_CLI_VOICE_AND_FEEDBACK_LOCALE_KEYS } from "./settingsLocaleKeys/cliVoiceAndFeedback.ts"
 import { SETTINGS_MODEL_LIBRARY_AND_COMPUTER_USE_LOCALE_KEYS } from "./settingsLocaleKeys/modelLibraryAndComputerUse.ts"
 import { SETTINGS_BROWSER_PLUGINS_AND_GIT_LOCALE_KEYS } from "./settingsLocaleKeys/browserPluginsAndGit.ts"
+import { SETTINGS_PLUGIN_KEYRING_LOCALE_KEYS } from "./settingsLocaleKeys/pluginKeyring.ts"
 import { SETTINGS_COMPANION_PLUGINS_AND_DIAGNOSTICS_LOCALE_KEYS } from "./settingsLocaleKeys/companionPluginsAndDiagnostics.ts"
 import { SETTINGS_LIMITS_AI_CONNECTIONS_AND_STORAGE_LOCALE_KEYS } from "./settingsLocaleKeys/limitsAiConnectionsAndStorage.ts"
 
@@ -26,6 +27,7 @@ export const CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS = [
   ...SETTINGS_CLI_VOICE_AND_FEEDBACK_LOCALE_KEYS,
   ...SETTINGS_MODEL_LIBRARY_AND_COMPUTER_USE_LOCALE_KEYS,
   ...SETTINGS_BROWSER_PLUGINS_AND_GIT_LOCALE_KEYS,
+  ...SETTINGS_PLUGIN_KEYRING_LOCALE_KEYS,
   ...SETTINGS_COMPANION_PLUGINS_AND_DIAGNOSTICS_LOCALE_KEYS,
   ...SETTINGS_LIMITS_AI_CONNECTIONS_AND_STORAGE_LOCALE_KEYS,
 ] as const
@@ -41,10 +43,4 @@ export type CodevalancheSettingsTranslationKey = CodevalancheSettingsLocaleKey
   | "time.relative.hoursAgo"
   | "time.relative.daysAgo"
 
-export function asCodevalancheSettingsTranslationKey(key: string): CodevalancheSettingsTranslationKey {
-  // This is the explicit escape hatch for keys assembled from a closed runtime
-  // registry. Unknown values intentionally flow to the core translator, whose
-  // missing-key contract renders the exact key visibly instead of crashing.
-  // Literal call sites still use the strict union on settingsT directly.
-  return key as CodevalancheSettingsTranslationKey
-}
+export { asCodevalancheSettingsTranslationKey } from "./codevalancheSettingsTranslationKey.ts"

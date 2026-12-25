@@ -16,7 +16,7 @@ The checked-in oracles come from the retained TypeScript implementations:
   deadline derivation. Command strings in this script are data; they are never
   executed.
 
-Use the pinned Node 24.18.1 development runtime to capture these oracles, after
+Use the pinned Node 24.24.0 development runtime to capture these oracles, after
 setting `FN3_TEST_ROOT` to an absolute, explicitly owned temporary directory.
 The captures do not invoke model providers or use personal authentication.
 
@@ -32,7 +32,7 @@ $env:FN3_AGENT_HELPER = Join-Path $env:CARGO_TARGET_DIR 'debug/codevalanche-agen
 $env:FN3_ACTOR_FIXTURE = Join-Path $env:CARGO_TARGET_DIR 'debug/examples/fn3_actor_probe.exe'
 $env:FN3_SYSTEM_ROOT = $env:SystemRoot
 $env:FN3_NODE = Join-Path (Get-Location) '.fn3-tools/node.exe'
-cargo +1.97.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-runtime --locked --offline
+cargo +1.100.1 test --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-agent-runtime --locked --offline
 ```
 
 Build the helper and protocol fixture separately if they are absent. On other

@@ -17,7 +17,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $lacat = Join-Path $env:LOCALAPPDATA 'codevalanche-ui-probe.lock'
-$node = 'E:\work\tools\node\node-v24.18.1-win-x64\node.exe'
+$node = 'E:\work\tools\node\node-v24.24.0-win-x64\node.exe'
 $proba = 'E:\work\fixtures\mesaje\proba'
 $stamp = (Get-Date).ToUniversalTime().ToString('ddHHmmss')
 $nume = "$Eticheta-$stamp"

@@ -101,9 +101,10 @@ impl PtyAuthorityImpl {
     ///
     /// One call, two possible frames. The FIRST press is always a real Ctrl+C,
     /// which is what a user means and what every well-behaved command answers.
-    /// A press that arrives after the bounded grace, while the same command is
-    /// still there, escalates to `terminate`: the foreground tree is killed and
-    /// the shell is kept. That is the same escalation a person performs by
+    /// A press that arrives after the bounded grace escalates to `terminate`:
+    /// the foreground tree is killed and the shell is kept, if the command that
+    /// got the first Ctrl+C is still the one running. Only the host sees that,
+    /// so only the host decides it; a later command gets a plain Ctrl+C. That is the same escalation a person performs by
     /// instinct — press Ctrl+C, wait, press it again — expressed once, in the
     /// authority, so every caller of `pty.interrupt` gets it rather than only
     /// the caller that remembered to implement it.
@@ -119,8 +120,8 @@ impl PtyAuthorityImpl {
         let step = self.record_interrupt(session_id);
         json!({
             "ok": self.control(session_id, interrupt_frame(step)),
-            // Reported because the caller and the user should be able to tell a
-            // Ctrl+C from a kill after the fact.
+            // What this press ASKED for. The host still refuses the kill when
+            // another command runs by now.
             "escalated": step == InterruptStep::Escalate,
         })
     }
@@ -129,7 +130,7 @@ impl PtyAuthorityImpl {
     /// An unknown session answers `Interrupt`; `control` refuses it a moment
     /// later, and inventing an escalation for a session that does not exist
     /// would be a worse answer than the refusal.
-    fn record_interrupt(&self, session_id: &str) -> InterruptStep {
+    pub(super) fn record_interrupt(&self, session_id: &str) -> InterruptStep {
         let Ok(mut state) = self.state.lock() else {
             return InterruptStep::Interrupt;
         };
@@ -142,12 +143,10 @@ impl PtyAuthorityImpl {
                 .last_interrupt_at
                 .map(|at| now.saturating_duration_since(at)),
         );
-        session.last_interrupt_at = match step {
-            // After a kill there is nothing left to escalate to, so the clock
-            // is cleared rather than left armed against the next command.
-            InterruptStep::Escalate => None,
-            InterruptStep::Interrupt => Some(now),
-        };
+        // The clock knows presses, not commands. It stays armed: the host may
+        // have answered this press with a plain Ctrl+C, and it alone keeps the
+        // next command safe from the one after.
+        session.last_interrupt_at = Some(now);
         step
     }
 

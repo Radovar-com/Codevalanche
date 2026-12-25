@@ -549,7 +549,7 @@ fn spawn_merge(
                 &req,
                 &root,
                 input["number"].as_f64().unwrap() as u64,
-                input["method"].as_str().unwrap(),
+                (input["method"].as_str().unwrap(), input["headSha"].as_str().unwrap_or("")),
             )
             .map_err(watch_error)
         })();

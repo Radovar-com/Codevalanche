@@ -170,7 +170,14 @@ pub fn build_companion_goal_action_body(raw: &Value, _params: &Params) -> Result
             let Some(objective) = is_text(raw.get("objective"), GOAL_OBJECTIVE_MAX).filter(|o| !super::js::js_trim(o).is_empty()) else {
                 return refuse("goal_objective_invalid");
             };
-            Ok(json!({ "action": "set_goal", "objective": objective }))
+            let mut body = json!({ "action": "set_goal", "objective": objective });
+            if raw.contains_key("goalId") || raw.contains_key("expectedControlRevision") {
+                let revision = raw.get("expectedControlRevision").and_then(|r| count(r, 0));
+                let (Some(goal), Some(revision)) = (goal, revision) else { return refuse("goal_action_invalid") };
+                body["goalId"] = json!(goal);
+                body["expectedControlRevision"] = json!(revision);
+            }
+            Ok(body)
         }
         "attach_run" => {
             let Some(run) = run_id.and_then(Value::as_str).filter(|r| c::run_id(r)) else { return refuse("goal_action_invalid") };
@@ -321,4 +328,21 @@ pub fn is_queue_goal_upstream_write_allowed(upstream_path: &str) -> bool {
     upstream_path == "/api/codevalanche-desktop/agent/queued-steer"
         || is_goals_upstream(upstream_path)
         || upstream_workspace_rest(upstream_path) == Some("prompt-queue")
+}
+
+#[test]
+fn goal_edit_preconditions_reach_the_owner_as_a_pair() {
+    let params = Params::default();
+    let relay = |body: Value| build_companion_goal_action_body(&body, &params);
+    let initial = json!({"action":"set_goal","objective":"Start"});
+    assert_eq!(relay(initial.clone()).unwrap(), initial);
+    let edit = json!({"action":"set_goal","objective":"Change","goalId":"goal_a","expectedControlRevision":4});
+    assert_eq!(relay(edit.clone()).unwrap(), edit);
+    for input in [
+        json!({"action":"set_goal","objective":"Change","goalId":"goal_a"}),
+        json!({"action":"set_goal","objective":"Change","expectedControlRevision":4}),
+        json!({"action":"set_goal","objective":"Change","goalId":"goal_a","expectedControlRevision":-1}),
+    ] {
+        assert_eq!(relay(input).unwrap_err(), "goal_action_invalid");
+    }
 }

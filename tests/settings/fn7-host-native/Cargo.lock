@@ -259,7 +259,7 @@ dependencies = [
  "aes-gcm",
  "base64 0.23.1",
  "cbc",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-process-supervisor",
  "libc",
  "pbkdf2",
@@ -278,7 +278,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "chrono-tz",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "serde",
  "serde_json",
  "sha2",
@@ -292,7 +292,7 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "codevalanche-automation-delivery",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-harness-registry",
  "fs2",
  "serde",
@@ -306,7 +306,7 @@ dependencies = [
 name = "codevalanche-cli-discovery"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-platform",
  "serde",
  "serde_json",
@@ -364,7 +364,7 @@ dependencies = [
 name = "codevalanche-contained-fs"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "serde",
  "serde_json",
  "windows-sys 0.61.2",
@@ -389,7 +389,7 @@ name = "codevalanche-desktop-host-domain"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-native-host",
  "codevalanche-native-secret-store",
  "codevalanche-platform-core",
@@ -409,7 +409,7 @@ name = "codevalanche-desktop-route-domains"
 version = "0.1.0"
 dependencies = [
  "codevalanche-contained-fs",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-harness-registry",
  "codevalanche-native-protocol",
  "ryu-js",
@@ -417,7 +417,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "codevalanche-digest-contract"
+version = "0.1.0"
+
+[[package]]
 name = "codevalanche-fs-journal"
+version = "0.1.0"
+dependencies = [
+ "cap-fs-ext",
+ "cap-std",
+ "codevalanche-fs-journal-atomic",
+ "codevalanche-process-birth",
+ "codevalanche-sha256",
+ "codevalanche-text-core-glob",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "codevalanche-fs-journal-atomic"
 version = "0.1.0"
 dependencies = [
  "cap-fs-ext",
@@ -425,7 +443,7 @@ dependencies = [
  "codevalanche-fs-journal-platform",
  "codevalanche-process-birth",
  "codevalanche-sha256",
- "codevalanche-text-core",
+ "rustix",
  "serde",
  "serde_json",
 ]
@@ -462,7 +480,7 @@ dependencies = [
 name = "codevalanche-index-core"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-sha256",
  "codevalanche-text-core",
  "serde",
@@ -513,7 +531,7 @@ dependencies = [
 name = "codevalanche-native-protocol"
 version = "0.1.0"
 dependencies = [
- "codevalanche-sha256",
+ "codevalanche-digest-contract",
  "serde",
  "serde_json",
 ]
@@ -525,7 +543,7 @@ dependencies = [
  "aes-gcm",
  "base64 0.23.1",
  "codevalanche-account-credential-authority",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "libc",
  "rand",
  "serde_json",
@@ -561,7 +579,7 @@ version = "0.1.0"
 name = "codevalanche-process-supervisor"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "libc",
  "serde",
  "serde_json",
@@ -576,7 +594,7 @@ dependencies = [
  "chrono",
  "codevalanche-contained-fs",
  "codevalanche-desktop-route-domains",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-harness-registry",
  "codevalanche-native-secret-store",
  "codevalanche-platform-core",
@@ -599,8 +617,16 @@ version = "0.1.0"
 name = "codevalanche-text-core"
 version = "0.1.0"
 dependencies = [
+ "codevalanche-text-core-glob",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "codevalanche-text-core-glob"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -890,6 +916,7 @@ dependencies = [
  "codevalanche-computer-use-protocol",
  "codevalanche-desktop-domain-api",
  "codevalanche-desktop-host-domain",
+ "codevalanche-platform",
  "dunce",
  "serde_json",
  "tempfile",

@@ -1,6 +1,82 @@
 use super::*;
 use serde_json::json;
 
+#[test]
+fn malformed_choice_fields_never_turn_into_free_text() {
+    for property in [
+        json!({"type":"string","enum":[]}),
+        json!({"type":"string","enum":["x".repeat(MAX_ENUM_BYTES + 1)]}),
+        json!({"type":"string","anyOf":vec![json!({"const":"x"}); MAX_ENUM_ITEMS + 1]}),
+        json!({"type":"string","oneOf":[{"title":"Missing value"}]}),
+    ] {
+        let card = card_of(json!({"type":"object","properties":{"answer":property}}));
+        assert_eq!(card["unsupported"], true);
+        assert_eq!(response(&card, "accept", &json!({"answer":"x"})), Err((String::new(), UNSUPPORTED)));
+        assert!(response(&card, "decline", &Value::Null).is_ok());
+    }
+}
+
+#[test]
+fn submitted_strings_match_the_editor_for_blank_and_formatted_fields() {
+    for (format, good, bad) in [
+        ("date", "2024-02-29", "2023-02-29"),
+        ("date-time", "2024-02-29T23:59:59-03:30", "2024-03-01T10:15:00+05:60"),
+        ("email", "a+b@example.invalid", "a b@example.invalid"),
+        ("uri", "urn:fixture:hello", "/relative"),
+    ] {
+        let card = card_of(json!({"type":"object","required":["answer"],"properties":{
+            "answer":{"type":"string","format":format,"default":bad},
+            "extra":{"type":"string"}
+        }}));
+        let submitted = json!({"answer":format!("\u{feff} {good}\t"),"extra":"\u{a0}"});
+        assert_eq!(response(&card, "accept", &submitted),
+            Ok(json!({"action":"accept","content":{"answer":good}})));
+        assert!(card["fields"][0].get("default").is_none());
+        for value in ["", " ", "\u{a0}", bad] {
+            let result = response(&card, "accept", &json!({"answer":value}));
+            assert_eq!(result, Err(("answer".to_owned(), INVALID)));
+        }
+        assert_eq!(response(&card, "accept", &json!({})), Err(("answer".to_owned(), REQUIRED)));
+    }
+}
+
+#[test]
+fn enum_labels_keep_their_text_through_the_utf16_limit_then_use_the_value() {
+    let edge = "\u{1f7e6}".repeat(250);
+    assert_eq!(edge.encode_utf16().count(), 500);
+    let over = format!("{edge}x");
+    let padded = format!(" {} ", "x".repeat(498));
+    let padded_over = format!(" {padded}");
+    for (label, expected) in [
+        (edge.as_str(), edge.as_str()),
+        (padded.as_str(), padded.as_str()),
+        (over.as_str(), "v"),
+        (padded_over.as_str(), "v"),
+        (" \t ", "v"),
+        ("", "v"),
+    ] {
+        for property in [
+            json!({"type":"string","enum":["v"],"enumNames":[label]}),
+            json!({"oneOf":[{"const":"v","title":label}]}),
+            json!({"anyOf":[{"const":"v","title":label}]}),
+        ] {
+            let projected = card_of(json!({
+                "type":"object","required":["choice"],"properties":{"choice":property}
+            }));
+            assert_eq!(projected["fields"][0]["type"], "enum");
+            assert_eq!(
+                projected["fields"][0]["options"],
+                json!([{"value":"v","label":expected}])
+            );
+            let content = json!({"choice":"v"});
+            assert_eq!(
+                response(&projected, "accept", &content),
+                Ok(json!({"action":"accept","content":content}))
+            );
+        }
+    }
+}
+
 fn form(schema: Value) -> Value {
     json!({"threadId":"t","turnId":"u","serverName":"github","mode":"form","message":"Which repository?","requestedSchema":schema})
 }

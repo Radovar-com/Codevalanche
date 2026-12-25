@@ -12,13 +12,13 @@ import { settleAgentChatComposerLocalSteerAttempt, type AgentChatComposerSteerAt
 type AgentChatSteerPresentationPhase = "sending" | "delivered" | "unconfirmed" | "withdrawn"
 
 export type AgentChatSteerPresentation = {
-  /** `retry` rides an `unconfirmed` line only: Send again under the same identity. */
+  /** `retry` and `discard` ride an `unconfirmed` line only: Send again under the same identity, or Delete. */
   project: (attempt: CodevalancheComposerSteerAttempt, phase: AgentChatSteerPresentationPhase, retry?: () => void,
     /** The files riding it, shown on its bubble from `sending` on. */
-    files?: readonly StudioChatEntryAttachmentSummary[], capturedAt?: string) => void
+    files?: readonly StudioChatEntryAttachmentSummary[], capturedAt?: string, discard?: () => void) => void
   /** The box of the message's own conversation, as it is now. */
   readPrompt: () => string
-  /** Put the words back into that box (only ever called when it is empty). */
+  /** Write that box again: the words that came back, beside anything typed there since. */
   restorePrompt: (message: string) => void
   /** Leave that box empty (only ever called while it holds exactly the sent words). */
   clearPrompt: () => void
@@ -50,7 +50,7 @@ export function createAgentChatSteerPresentation(input: {
     input.patchStoredComposerDraft(conversationId, { body: prompt, pendingAdmissionKey: undefined })
   }
   return {
-    project(attempt, phase, retry, files, capturedAt) {
+    project(attempt, phase, retry, files, capturedAt, discard) {
       const entryId = `desktop-run-steer:${attempt.runId}:${attempt.messageId}`
       if (phase === "sending" && !input.getConversationChatState(conversationKey).localEntries.some((entry) => entry.id === entryId)) {
         // No run id on the entry, on purpose, exactly like the steer route's own
@@ -73,7 +73,7 @@ export function createAgentChatSteerPresentation(input: {
       if (phase === "withdrawn") input.dispatchChatActionForConversation(conversationKey, { type: "chat/removeLocalEntries", entryIds: [entryId] })
       input.setReceipts((current) => settleAgentChatComposerLocalSteerAttempt(current, conversationKey, attempt,
         phase === "withdrawn" || phase === "delivered" ? null
-          : phase === "unconfirmed" ? { state: "unconfirmed", ...(retry ? { retry } : {}) } : { state: "sending" }))
+          : phase === "unconfirmed" ? { state: "unconfirmed", ...(retry ? { retry } : {}), ...(discard ? { discard } : {}) } : { state: "sending" }))
     },
     readPrompt: () => isOpen()
       ? input.chatInputRef.current?.value ?? input.getConversationChatState(conversationKey).agentPrompt

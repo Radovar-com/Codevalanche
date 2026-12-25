@@ -14,6 +14,8 @@ import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from 
 
 const NOW = Date.parse("2026-12-18T10:00:00Z")
 
+const UNWORDED_QUESTION = "The agent asked a question without wording it. Choose an option or write your answer."
+
 const LOAD = {
   overall: "elevated",
   cpuPercent: 93.4,
@@ -75,7 +77,7 @@ function build(): Promise<string> {
       const config: any = { enabled: true, pcs: [], connect: null, check: [], catalog: null, pairingKey: null, devices: [], send: [], follow: [], followWaiters: [], resend: [], forgetConfirmed: true };
       const write = () => ({ ok: true, commandId: "cmd_0123456789", replayed: false });
       const remotePcs = {
-        list: async () => { calls.push(["list"]); return { ok: true, enabled: config.enabled, pcs: config.enabled ? config.pcs : [] }; },
+        list: async () => { calls.push(["list"]); if (config.listResult) return config.listResult; return { ok: true, enabled: config.enabled, pcs: config.enabled ? config.pcs : [] }; },
         connect: async (key: string) => { calls.push(["connect", key]); return config.connect; },
         check: async (pcId: string) => { calls.push(["check", pcId]); const next = config.check.shift(); if (next && next.ok && next.pc) config.pcs = [next.pc]; return next || { ok: true, pc: config.pcs[0] }; },
         rename: async (pcId: string, name: string) => { calls.push(["rename", pcId, name]); config.pcs = config.pcs.map((pc: any) => pc.id === pcId ? { ...pc, name } : pc); return { ok: true }; },
@@ -181,6 +183,17 @@ test("with the switch off, Computers draws nothing at all", async (t) => {
   assert.deepEqual(errors, [])
 })
 
+test("a saved list that cannot be read says so, and the computers show once it can", async (t) => {
+  const { page, errors } = await open(t, "settings", { listResult: { ok: false, error: "host_authority_unavailable" }, pcs: PCS })
+  await page.getByRole("alert").getByText("Something went wrong, and the cause is not known. Try again.").waitFor()
+  assert.equal(await page.getByTestId("codevalanche-remote-pcs-empty").count(), 0)
+  await page.evaluate(() => (globalThis as any).__pcs.configure({ listResult: null }))
+  await page.clock.runFor(5_500)
+  await page.getByText("Birou", { exact: true }).waitFor()
+  assert.equal(await page.getByRole("alert").count(), 0)
+  assert.deepEqual(errors, [])
+})
+
 test("phone access is a separate switch: Computers still draws with it on", async (t) => {
   const { page, errors } = await open(t, "settings", { phoneCompanionEnabled: true, pcs: PCS })
   await page.getByText("Birou", { exact: true }).waitFor()
@@ -188,13 +201,13 @@ test("phone access is a separate switch: Computers still draws with it on", asyn
   assert.deepEqual(errors, [])
 })
 
-test("all 17 languages draw Computers in their own words", async (t) => {
+test("all 18 languages draw Computers in their own words", async (t) => {
   const { page, errors, text } = await open(t, "settings", { pcs: [PCS[0]] })
   const languages = [
     ["en", "Other computers"], ["ro", "Alte calculatoare"], ["de", "Andere Computer"], ["fr", "Autres ordinateurs"],
-    ["es", "Otros ordenadores"], ["it", "Altri computer"], ["pt-BR", "Outros computadores"], ["tr", "Diğer bilgisayarlar"],
+    ["es", "Otros equipos"], ["it", "Altri computer"], ["pt-BR", "Outros computadores"], ["tr", "Diğer bilgisayarlar"],
     ["ru", "Другие компьютеры"], ["id", "Komputer lain"], ["vi", "Máy tính khác"], ["ja", "ほかのコンピューター"],
-    ["ko", "다른 컴퓨터"], ["zh-Hans", "其他电脑"], ["zh-Hant", "其他電腦"], ["ar", "أجهزة كمبيوتر أخرى"], ["hi", "दूसरे कंप्यूटर"],
+    ["ko", "다른 컴퓨터"], ["zh-Hans", "其他电脑"], ["zh-Hant", "其他電腦"], ["ar", "أجهزة كمبيوتر أخرى"], ["hi", "दूसरे कंप्यूटर"], ["ta", "மற்ற கணினிகள்"],
   ]
   for (const [locale, others] of languages) {
     await page.evaluate(async (locale) => {
@@ -374,6 +387,19 @@ test("this PC makes a one-use key and allows the computer that pasted it", async
   assert.deepEqual(errors, [])
 })
 
+test("the key's countdown follows the clock and the key goes when it expires", async (t) => {
+  const { page, errors, text } = await open(t, "settings", { pcs: [], pairingKey: "cva-pair:eyJ2IjoxfQ" })
+  await page.getByRole("button", { name: "Let a computer connect" }).click()
+  await page.getByText("cva-pair:eyJ2IjoxfQ").waitFor()
+  assert.match(await text(), /Expires in 5:00/)
+  await page.clock.runFor(61_000)
+  assert.match(await text(), /Expires in 3:59/)
+  await page.clock.runFor(240_000)
+  assert.doesNotMatch(await text(), /cva-pair:eyJ2IjoxfQ/, "the expired key is gone")
+  assert.doesNotMatch(await text(), /Expires in/)
+  assert.deepEqual(errors, [])
+})
+
 async function openConversation(t: test.TestContext, overrides: Record<string, unknown>) {
   const opened = await open(t, "studio", { pcs: PCS, catalog: CATALOG, ...overrides })
   const { page } = opened
@@ -509,6 +535,11 @@ test("a message runs on the other PC: Stop, an approval and a question are answe
   await cover.getByRole("button", { name: "Answer" }).click()
   await page.waitForFunction(() => (globalThis as any).__pcs.calls.some((call: any[]) => call[0] === "answerQuestion"))
   assert.deepEqual(await callsOf(page, "answerQuestion"), [["answerQuestion", "0123456789abcdef", "run_1", "q_1", { q: { selectedOptionIds: ["a"] } }]])
+
+  // A question without words says so, and still takes an answer.
+  await page.evaluate(() => (globalThis as any).__pcs.follow({ ok: true, runId: "run_1", answer: "Two tests fail.", approval: null, question: { requestId: "q_2", questions: [{ id: "q", prompt: "", promptCode: "unworded", multiSelect: false, allowOther: true, options: [{ id: "a", label: "Yes" }] }] }, ended: null }))
+  await cover.getByText(UNWORDED_QUESTION).waitFor()
+  await cover.getByRole("radiogroup", { name: UNWORDED_QUESTION }).waitFor()
 
   await page.getByTestId("codevalanche-remote-stop").click()
   await page.waitForFunction(() => (globalThis as any).__pcs.calls.some((call: any[]) => call[0] === "stop"))
@@ -708,6 +739,19 @@ test("a refused Stop keeps following the run and prevents a second send", async 
   await box.fill("Another")
   await box.press("Enter")
   assert.equal((await callsOf(page, "send")).length, 1)
+  assert.deepEqual(errors, [])
+})
+
+test("a Stop whose answer was lost says it is unconfirmed, not that nothing was sent", async (t) => {
+  const { page, errors } = await openConversation(t, {
+    send: [{ ok: true, commandId: "cmd_111111111", replayed: false, runId: "run_1" }],
+    stopResult: { ok: false, error: "pc_command_unsent", commandId: "cmd_222222222" },
+  })
+  const box = page.getByRole("textbox", { name: "Message the agent on Birou" })
+  await box.fill("Start")
+  await box.press("Enter")
+  await page.getByTestId("codevalanche-remote-stop").click()
+  await expect(page.getByTestId("codevalanche-remote-note")).toHaveText("Stop unconfirmed on Birou. Check before trying again.")
   assert.deepEqual(errors, [])
 })
 

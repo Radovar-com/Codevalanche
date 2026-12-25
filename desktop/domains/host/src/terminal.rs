@@ -542,7 +542,7 @@ pub fn run(profile: &Path, args: &[String], cwd: &Path, language: &str) -> Resul
 }
 
 pub fn private_write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    use codevalanche_fs_journal::{atomic::{replace_writable_file_with, AtomicWriteOptions}, FsLimits};
+    use codevalanche_fs_atomic::{atomic::{replace_writable_file_with, AtomicWriteOptions}, FsLimits};
     let parent = path
         .parent()
         .ok_or_else(|| std::io::Error::other("private path unavailable"))?;

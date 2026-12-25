@@ -162,31 +162,12 @@ pub fn normalize_pairing_host_name(value: Option<&str>) -> Option<String> {
     Some(name.to_owned())
 }
 
+#[path = "../../../shared/computer_host_name.rs"]
+mod system;
+
 /// This PC's name, as Node's `os.hostname()` gives it (Windows: the DNS host
 /// name, `GetComputerNameExW(ComputerNameDnsHostname)`), or `None`.
-pub fn computer_host_name() -> Option<String> {
-    #[cfg(windows)]
-    {
-        use windows_sys::Win32::System::SystemInformation::{ComputerNameDnsHostname, GetComputerNameExW};
-        let mut buffer = [0u16; 256];
-        let mut size = buffer.len() as u32;
-        // SAFETY: the buffer and its length in UTF-16 units are valid for the call.
-        if unsafe { GetComputerNameExW(ComputerNameDnsHostname, buffer.as_mut_ptr(), &mut size) } != 0 {
-            let name = String::from_utf16_lossy(&buffer[..size as usize]);
-            if !name.is_empty() {
-                return Some(name);
-            }
-        }
-        std::env::var("COMPUTERNAME").ok().filter(|name| !name.is_empty())
-    }
-    #[cfg(not(windows))]
-    {
-        ["/proc/sys/kernel/hostname", "/etc/hostname"]
-            .iter()
-            .find_map(|path| std::fs::read_to_string(path).ok().map(|text| text.trim().to_owned()).filter(|name| !name.is_empty()))
-            .or_else(|| std::env::var("HOSTNAME").ok().filter(|name| !name.is_empty()))
-    }
-}
+pub use system::computer_host_name;
 
 /// `buildLanPairingEnvelope`, with the optional `hostName` after `expiresAt`
 /// and the optional relay block appended last (as `host.mjs` adds it). Returns the exact JSON text for the QR.

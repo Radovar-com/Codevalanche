@@ -1,6 +1,6 @@
 pub mod platform_secrets;
 
-#[cfg(any(windows, target_os = "macos", test))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux", test))]
 mod vault_io;
 
 #[cfg(windows)]
@@ -12,23 +12,25 @@ use {
     rand::RngCore,
 };
 #[cfg(any(windows, target_os = "macos"))]
-use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
-#[cfg(any(windows, target_os = "macos"))]
+use base64::engine::general_purpose::STANDARD;
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use base64::Engine as _;
-#[cfg(any(windows, target_os = "macos"))]
-use codevalanche_fs_journal::{
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+use codevalanche_fs_atomic::{
     atomic::{replace_writable_file_with, AtomicWriteOptions},
     FsLimits,
 };
 use serde::{Deserialize, Serialize};
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use serde_json::json;
 use serde_json::{Map, Value};
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use sha2::{Digest, Sha256};
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use std::fs;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -41,18 +43,22 @@ pub mod profile_acl;
 /// Linux: the profile root and its directories as mode 0700.
 #[cfg(target_os = "linux")]
 mod profile_mode_linux;
+#[cfg(target_os = "linux")]
+mod vault_cipher_linux;
+#[cfg(target_os = "linux")]
+use vault_cipher_linux::{decrypt_v10, encrypt_v10};
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 const VAULT_VERSION: i64 = 3;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 const LEGACY_VAULT_VERSION: i64 = 2;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 const PENDING_VERSION: i64 = 2;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 const CLOCK_SKEW_MS: i64 = 5 * 60 * 1000;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 const TOKEN_FILE: &str = "creator-account-tokens.json";
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 const PENDING_FILE: &str = "creator-account-sign-out-pending.json";
 
 #[derive(Debug, Deserialize)]
@@ -105,7 +111,7 @@ impl Response {
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 #[derive(Clone)]
 struct Binding {
     install_id: String,
@@ -113,7 +119,7 @@ struct Binding {
     client_id: String,
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 impl Binding {
     fn from_request(request: &Request) -> Self {
         Self {
@@ -144,30 +150,9 @@ pub fn execute(request: Request) -> Result<Response, String> {
     {
         execute_windows(request)
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         execute_secure_platform(request)
-    }
-    #[cfg(target_os = "linux")]
-    {
-        // The account vault has no Linux store yet, so nothing can have been
-        // stored: reads answer "nothing stored" (a guest boot restores cleanly
-        // instead of failing with `sign_out_incomplete`), clears have nothing
-        // to clear, and every write still refuses with `platform_unsupported`.
-        match request.operation.as_str() {
-            "hardenProfileDirectories" => {
-                Ok(Response::success(profile_mode_linux::harden(&request.user_data_path)))
-            }
-            "presence" => Ok(Response::success(serde_json::json!({ "present": false }))),
-            "list" => Ok(Response::success(
-                serde_json::json!({ "activeAccountRef": null, "accounts": [] }),
-            )),
-            "load" | "loadSignOutPending" => Ok(Response::refusal("missing")),
-            "clear" | "clearAll" | "clearSignOutPending" => {
-                Ok(Response::success(serde_json::json!({})))
-            }
-            _ => Err("platform_unsupported".into()),
-        }
     }
     #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     {
@@ -181,7 +166,7 @@ fn execute_windows(request: Request) -> Result<Response, String> {
     execute_secure_platform(request)
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn execute_secure_platform(request: Request) -> Result<Response, String> {
     let binding = Binding::from_request(&request);
     let store = Store::new(&request.user_data_path, &request.application_name)?;
@@ -193,17 +178,15 @@ fn execute_secure_platform(request: Request) -> Result<Response, String> {
             &store,
             &binding,
             request.payload.ok_or("payload_missing")?,
-            request.now_ms,
         ),
         "load" => load_tokens(&store, &binding, request.now_ms),
-        "clear" => clear_active(&store, &binding, request.now_ms),
+        "clear" => clear_active(&store, &binding),
         "clearAll" => remove_file(&store.token_path, "token_store_clear_failed"),
-        "list" => list_accounts(&store, &binding, request.now_ms),
+        "list" => list_accounts(&store, &binding),
         "select" => select_account(
             &store,
             &binding,
             request.account_ref.as_deref().ok_or("account_not_found")?,
-            request.now_ms,
         ),
         "saveSignOutPending" => {
             save_pending(&store, &binding, request.payload.ok_or("payload_missing")?)
@@ -216,11 +199,15 @@ fn execute_secure_platform(request: Request) -> Result<Response, String> {
         "hardenProfileDirectories" => Ok(profile_acl::harden_response(&request.user_data_path)),
         #[cfg(windows)]
         "restoreProfileDirectories" => Ok(profile_acl::restore_response(&request.user_data_path)),
+        #[cfg(target_os = "linux")]
+        "hardenProfileDirectories" => {
+            Ok(Response::success(profile_mode_linux::harden(&request.user_data_path)))
+        }
         _ => Err("unsupported_operation".into()),
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 struct Store {
     user_data: PathBuf,
     application_name: String,
@@ -229,7 +216,7 @@ struct Store {
     pending_path: PathBuf,
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 impl Store {
     fn new(user_data: &Path, application_name: &str) -> Result<Self, String> {
         let auth_dir = user_data.join("auth");
@@ -260,7 +247,11 @@ impl Store {
             .and_then(Value::as_str)
             .ok_or("corrupted")?;
         let plaintext = decrypt_v10(&self.user_data, &self.application_name, encrypted)
-            .map_err(|_| "decrypt_failed")?;
+            // A keyring that did not answer says nothing about the vault.
+            .map_err(|error| match platform_secrets::keyring_did_not_answer(&error) {
+                true => "token_store_read_failed",
+                false => "decrypt_failed",
+            })?;
         serde_json::from_slice(&plaintext).map_err(|_| "corrupted".into())
     }
 
@@ -291,7 +282,7 @@ impl Store {
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn account_ref(issuer: &str, subject: &str) -> Option<String> {
     if subject.is_empty() {
         return None;
@@ -303,7 +294,7 @@ fn account_ref(issuer: &str, subject: &str) -> Option<String> {
     Some(format!("acct_{}", URL_SAFE_NO_PAD.encode(hash.finalize())))
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn normalize_credential(tokens: &Value, binding: &Binding) -> Result<Value, String> {
     let refresh = tokens
         .get("refreshToken")
@@ -329,7 +320,8 @@ fn normalize_credential(tokens: &Value, binding: &Binding) -> Result<Value, Stri
     }))
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+/// Asked only to trust a saved sign-in: a wrong clock never costs a saved account or a sign-out.
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn validate_clock(value: &Value, now_ms: Option<i64>) -> bool {
     let Some(raw) = value.get("lastOnlineAuthAt").and_then(Value::as_str) else {
         return true;
@@ -340,8 +332,8 @@ fn validate_clock(value: &Value, now_ms: Option<i64>) -> bool {
     parsed <= now_ms.unwrap_or_else(epoch_ms) + CLOCK_SKEW_MS
 }
 
-#[cfg(any(windows, target_os = "macos"))]
-fn validate_vault(vault: &Value, binding: &Binding, now_ms: Option<i64>) -> Result<(), String> {
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+fn validate_vault(vault: &Value, binding: &Binding) -> Result<(), String> {
     if vault.get("version").and_then(Value::as_i64) != Some(VAULT_VERSION)
         || !binding.matches(vault)
     {
@@ -376,9 +368,6 @@ fn validate_vault(vault: &Value, binding: &Binding, now_ms: Option<i64>) -> Resu
         {
             return Err("corrupted".into());
         }
-        if !validate_clock(credential, now_ms) {
-            return Err("envelope_clock_invalid".into());
-        }
     }
     let active = vault.get("activeAccountRef");
     if let Some(active) = active.and_then(Value::as_str) {
@@ -389,11 +378,10 @@ fn validate_vault(vault: &Value, binding: &Binding, now_ms: Option<i64>) -> Resu
     Ok(())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn read_vault(
     store: &Store,
     binding: &Binding,
-    now_ms: Option<i64>,
 ) -> Result<(Value, bool), String> {
     let outer: Value = serde_json::from_slice(&vault_io::read_vault_bytes(|| fs::read(&store.token_path))?)
         .map_err(|_| "corrupted")?;
@@ -410,9 +398,6 @@ fn read_vault(
         && value.get("version").and_then(Value::as_i64) == Some(LEGACY_VAULT_VERSION)
     {
         let credential = normalize_credential(&value, binding).map_err(|_| "corrupted")?;
-        if !validate_clock(&credential, now_ms) {
-            return Err("envelope_clock_invalid".into());
-        }
         value = json!({ "version": VAULT_VERSION, "installId": binding.install_id, "issuer": binding.issuer, "clientId": binding.client_id, "activeAccountRef": credential["accountRef"], "accounts": [credential] });
         store
             .write_envelope(
@@ -424,20 +409,19 @@ fn read_vault(
             .map_err(|_| "migration_failed")?;
         return Ok((value, true));
     }
-    validate_vault(&value, binding, now_ms)?;
+    validate_vault(&value, binding)?;
     Ok((value, false))
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn save_tokens(
     store: &Store,
     binding: &Binding,
     tokens: Value,
-    now_ms: Option<i64>,
 ) -> Result<Response, String> {
     let credential = normalize_credential(&tokens, binding)?;
     let reference = credential["accountRef"].as_str().unwrap().to_string();
-    vault_io::with_vault_for_save(read_vault(store, binding, now_ms), |previous| {
+    vault_io::with_vault_for_save(read_vault(store, binding), &store.token_path, |previous| {
         let mut accounts = previous
             .get("accounts")
             .and_then(Value::as_array)
@@ -458,9 +442,9 @@ fn save_tokens(
     })
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn load_tokens(store: &Store, binding: &Binding, now_ms: Option<i64>) -> Result<Response, String> {
-    let (vault, migrated) = read_vault(store, binding, now_ms)?;
+    let (vault, migrated) = read_vault(store, binding)?;
     let active = vault
         .get("activeAccountRef")
         .and_then(Value::as_str)
@@ -473,15 +457,24 @@ fn load_tokens(store: &Store, binding: &Binding, now_ms: Option<i64>) -> Result<
                 .find(|e| e.get("accountRef").and_then(Value::as_str) == Some(active))
         })
         .ok_or("corrupted")?;
+    if !validate_clock(credential, now_ms) {
+        return Err("envelope_clock_invalid".into());
+    }
     Ok(Response::success(
         json!({ "accountRef": active, "tokens": { "refreshToken": credential["refreshToken"], "idToken": credential.get("idToken"), "identitySnapshot": credential["identitySnapshot"], "lastOnlineAuthAt": credential.get("lastOnlineAuthAt") }, "migrated": migrated }),
     ))
 }
 
-#[cfg(any(windows, target_os = "macos"))]
-fn clear_active(store: &Store, binding: &Binding, now_ms: Option<i64>) -> Result<Response, String> {
-    let (mut vault, _) = match read_vault(store, binding, now_ms) {
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+fn clear_active(store: &Store, binding: &Binding) -> Result<Response, String> {
+    let (mut vault, _) = match read_vault(store, binding) {
         Err(e) if e == "missing" => return Ok(Response::success(json!({}))),
+        // Signing out of a vault nobody can open: there is no account in it to
+        // keep, and refusing would hold the sign-out (and every later sign-in)
+        // open forever.
+        Err(e) if vault_io::unreadable_for_good(&e) => {
+            return remove_file(&store.token_path, "token_store_clear_failed");
+        }
         other => other?,
     };
     let active = vault
@@ -506,13 +499,12 @@ fn clear_active(store: &Store, binding: &Binding, now_ms: Option<i64>) -> Result
     Ok(Response::success(json!({})))
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn list_accounts(
     store: &Store,
     binding: &Binding,
-    now_ms: Option<i64>,
 ) -> Result<Response, String> {
-    let (vault, _) = match read_vault(store, binding, now_ms) {
+    let (vault, _) = match read_vault(store, binding) {
         Err(e) if e == "missing" => {
             return Ok(Response::success(
                 json!({ "activeAccountRef": null, "accounts": [] }),
@@ -532,14 +524,13 @@ fn list_accounts(
     ))
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn select_account(
     store: &Store,
     binding: &Binding,
     reference: &str,
-    now_ms: Option<i64>,
 ) -> Result<Response, String> {
-    let (mut vault, _) = read_vault(store, binding, now_ms)?;
+    let (mut vault, _) = read_vault(store, binding)?;
     if !vault["accounts"]
         .as_array()
         .unwrap()
@@ -558,7 +549,7 @@ fn select_account(
     Ok(Response::success(json!({ "accountRef": reference })))
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn save_pending(store: &Store, binding: &Binding, pending: Value) -> Result<Response, String> {
     let strings = |key: &str, legacy: &str| -> Vec<String> {
         let mut values = Vec::new();
@@ -605,7 +596,7 @@ fn save_pending(store: &Store, binding: &Binding, pending: Value) -> Result<Resp
     ))
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn load_pending(store: &Store, binding: &Binding) -> Result<Response, String> {
     let value = store.read_envelope(&store.pending_path, &[1, PENDING_VERSION])?;
     if !matches!(
@@ -650,7 +641,7 @@ fn load_pending(store: &Store, binding: &Binding) -> Result<Response, String> {
     ))
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn string_list(value: &Value, key: &str, legacy: &str) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(array) = value.get(key).and_then(Value::as_array) {
@@ -668,7 +659,7 @@ fn string_list(value: &Value, key: &str, legacy: &str) -> Vec<String> {
     out
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn remove_file(path: &Path, failure: &str) -> Result<Response, String> {
     match fs::remove_file(path) {
         Ok(()) => Ok(Response::success(json!({}))),
@@ -736,7 +727,10 @@ fn encrypt_v10(
     _application_name: &str,
     plaintext: Vec<u8>,
 ) -> Result<String, String> {
-    if let Some(key) = master_key(user_data)? {
+    // A `Local State` key that can no longer be opened (Windows account
+    // password reset, damaged file) seals nothing: the credential is then
+    // protected by DPAPI directly, the form used where no `Local State` exists.
+    if let Some(key) = master_key(user_data).unwrap_or(None) {
         let mut out = b"v10".to_vec();
         let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| "encryption_failed")?;
         let mut nonce = [0u8; 12];
@@ -836,7 +830,7 @@ fn dpapi(bytes: &[u8], protect: bool) -> Result<Vec<u8>, String> {
     Ok(result)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn harden_acl(path: &Path) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     fs::set_permissions(path, fs::Permissions::from_mode(0o600))
@@ -1173,7 +1167,7 @@ fn macos_decrypt_with_password(password: &[u8], encrypted: &[u8]) -> Result<Vec<
     Ok(clear.to_vec())
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn epoch_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1181,7 +1175,7 @@ fn epoch_ms() -> i64 {
         .as_millis() as i64
 }
 
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn chrono_like_epoch_ms(value: &str) -> Result<i64, ()> {
     let parsed = time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc3339)
         .map_err(|_| ())?;
@@ -1512,10 +1506,14 @@ mod tests {
     }
 }
 
+#[cfg(all(test, any(windows, target_os = "linux")))]
+#[path = "vault_recovery_tests.rs"]
+mod vault_recovery_tests;
+
 #[cfg(test)]
 mod persisted_cbc_vectors {
     use super::*;
-    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    use base64::engine::general_purpose::STANDARD;
 
     // Chromium safeStorage: PBKDF2-HMAC-SHA1, saltysalt, 1003 iterations,
     // AES-128-CBC, a space-filled IV, PKCS#7 padding and the v10 prefix.

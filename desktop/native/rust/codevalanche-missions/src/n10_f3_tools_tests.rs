@@ -87,15 +87,17 @@ fn n10_f3_16_goal_changes_only_with_owner_source() {
 
 #[test]
 fn n10_f3_08_agent_header_memory_block() {
-    let rules = (0..40).map(|i| format!("- 2026-11-{:02} [owner_decision, message m{i}]: RULE_{i:02} {}", 1 + i % 28, "keep it ".repeat(6))).collect::<Vec<_>>().join("\n");
+    let rules = (0..400).map(|i| format!("- 2026-11-{:02} [owner_decision, message m{i}]: RULE_{i:03} {}", 1 + i % 28, "keep it ".repeat(12))).collect::<Vec<_>>().join("\n");
     let log = (0..9).map(|i| format!("- 2026-11-15 [app_fact, agent a{i}]: LOG_{i} done")).collect::<Vec<_>>().join("\n");
-    let block = text::agent_memory_block(Some(&rules), Some(&log));
+    let (block, parts) = text::agent_memory_block(Some(&rules), Some(&log));
     // SOL-24n 0033: the goal is the owner's words to the coordinator; an agent never reads it as its order.
     assert!(!block.contains("Project goal"), "{block}");
     assert!(!block.contains("\nGoal: "), "{block}");
     let rules_part = &block[block.find("Owner's rules").unwrap()..block.find("<<<UNTRUSTED").unwrap()];
-    assert!(rules_part.len() <= text::AGENT_RULES_MAX_BYTES && text::AGENT_RULES_MAX_BYTES == 1_536, "{} bytes", rules_part.len());
-    assert!(rules_part.contains("RULE_39") && !rules_part.contains("RULE_00"), "newest first");
+    assert!(rules_part.len() <= text::AGENT_RULES_MAX_BYTES && text::AGENT_RULES_MAX_BYTES == 32 * 1024, "{} bytes", rules_part.len());
+    assert!(rules_part.contains("RULE_399") && !rules_part.contains("RULE_000"), "newest first");
+    assert_eq!((parts[0].bytes, parts[0].total), (rules_part.len(), 400), "the bytes counted are the bytes sent");
+    assert!(rules_part.contains(&format!("[{} older rules did not fit here.", 400 - parts[0].included)), "{rules_part}");
     let logged: Vec<usize> = (0..9).filter(|i| block.contains(&format!("LOG_{i} "))).collect();
     assert_eq!(logged, vec![4, 5, 6, 7, 8], "exactly the 5 newest log lines");
     let fenced = &block[block.find("<<<UNTRUSTED source=\"agents-log.md\">>>").unwrap()..];

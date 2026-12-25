@@ -3127,6 +3127,7 @@
               "toolName": "Bash"
             },
             "currentStepTitle": "Set API_KEY=[REDACTED]",
+            "currentStepAt": "2026-10-29T09:00:00.000Z",
             "planStepsDone": 0,
             "planStepsTotal": 2,
             "activeChildCount": 0,
@@ -3280,6 +3281,7 @@
             "attentionId": null,
             "currentActivity": null,
             "currentStepTitle": "First",
+            "currentStepAt": "2026-10-29T09:00:00.000Z",
             "planStepsDone": 0,
             "planStepsTotal": 1,
             "activeChildCount": 0,
@@ -3436,6 +3438,7 @@
             "attentionId": null,
             "currentActivity": null,
             "currentStepTitle": "Test",
+            "currentStepAt": "2026-10-29T09:00:00.000Z",
             "planStepsDone": 2,
             "planStepsTotal": 4,
             "activeChildCount": 0,

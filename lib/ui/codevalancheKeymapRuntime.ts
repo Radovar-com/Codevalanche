@@ -19,7 +19,7 @@ import {
   type CodevalancheKeyboardBinding,
   type CodevalancheKeyboardKeymap,
 } from "./keyboard-keymap.ts"
-import { readRenamedWebStorageValue } from "./codevalancheRenamedWebStorage.ts"
+import { readRenamedWebStorageValue, writeCodevalancheWebStorageItem } from "./codevalancheRenamedWebStorage.ts"
 
 /**
  * The one live copy of the user's keymap.
@@ -147,14 +147,8 @@ function commit(edit: (current: CodevalancheKeyboardKeymap) => CodevalancheKeybo
 function applySnapshot(next: CodevalancheKeyboardKeymap): void {
   snapshot = next
   revision += 1
-  const storage = readStorage()
-  if (storage) {
-    try {
-      storage.setItem(CODEVALANCHE_KEYBOARD_KEYMAP_STORAGE_KEY, serializeCodevalancheKeyboardKeymap(next))
-    } catch {
-      // A full or blocked storage must not lose the change for this session.
-    }
-  }
+  // A full or blocked storage must not lose the change for this session: the snapshot above keeps it.
+  writeCodevalancheWebStorageItem(readStorage(), CODEVALANCHE_KEYBOARD_KEYMAP_STORAGE_KEY, serializeCodevalancheKeyboardKeymap(next))
   notify()
 }
 

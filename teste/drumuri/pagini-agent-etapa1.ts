@@ -121,7 +121,7 @@ export async function copyPageAddress(app: StachetaApp, expected: string) {
   const p = app.page
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(p.url()).origin })
   await pageMenu(app)
-  await p.getByRole('menuitem', { name: /^(Copy link|Copiere link)$/iu }).click()
+  await p.getByRole('menuitem', { name: /^(Copy link|Copiază linkul)$/iu }).click()
   // Only report a boolean on failure; unrelated system clipboard contents are never logged.
   await expect.poll(() => p.evaluate(async wanted => await navigator.clipboard.readText() === wanted, expected)).toBe(true)
 }

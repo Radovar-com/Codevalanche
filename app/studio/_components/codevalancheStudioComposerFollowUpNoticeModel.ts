@@ -218,6 +218,8 @@ export type CodevalancheStudioComposerSteerStatus = Readonly<{
    * a delivery that did happen is answered "delivered" and never repeated.
    */
   retry?: () => void
+  /** Beside `retry`: Delete, for a message the person no longer wants. */
+  discard?: () => void
 }>
 
 export type CodevalancheStudioComposerFollowUpNotice = Readonly<{
@@ -314,6 +316,7 @@ export function buildCodevalancheStudioComposerFollowUpNotice(input: {
       state: status.state,
       sameTurn: status.sameTurn,
       ...(status.retry ? { retry: status.retry } : {}),
+      ...(status.discard ? { discard: status.discard } : {}),
       text,
     })]
   })

@@ -79,9 +79,11 @@ export function CodevalancheDesktopWhatsNewGate(input: CodevalancheDesktopWhatsN
       .then(async (response) => {
         const body = await response.json().catch(() => null) as CodevalancheDesktopReleaseHistoryApiResult | null
         if (!response.ok || body?.ok !== true) return
+        // A test build has its own notes: 1.1.90.2 to 1.1.90.4 is an update too.
+        const currentVersion = body.displayVersion || body.currentVersion
         const state = resolveCodevalancheDesktopWhatsNewPresentation({
           entries: body.entries,
-          currentVersion: body.currentVersion,
+          currentVersion,
           lastSeenVersion: readLastSeenRelease(),
         })
         if (state.kind === "silent-bootstrap") {
@@ -100,7 +102,7 @@ export function CodevalancheDesktopWhatsNewGate(input: CodevalancheDesktopWhatsN
         if (state.kind === "show") {
           setVisibleRelease({
             kind: "summary",
-            currentVersion: body.currentVersion,
+            currentVersion,
             entry: state.currentEntry,
             nextLastSeenVersion: state.nextLastSeenVersion,
           })

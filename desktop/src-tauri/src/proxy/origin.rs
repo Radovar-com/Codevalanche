@@ -32,13 +32,14 @@
 //!
 //! THE RECORD is `<profile>/webview2/main-studio-origin.json`, beside the
 //! browser profile whose storage it keys, so the two are cleared together. It
-//! is read once per launch and written only when an origin is minted.
+//! is tried first on each launch and written only when an origin is minted.
 //!
 //! WHEN THE RECORDED ADDRESS CANNOT BE BOUND (another program holds the port,
-//! or Windows reserved it), the shell mints a new pair, records it and says so
-//! in `main.log` (`studio_origin_rehomed`, and `originSource` on
-//! `boot.proxy.ready`). That one launch opens on empty storage; the next one is
-//! stable again. Minted ports come from [`MINTED_PORTS`], below the Windows
+//! or Windows reserved it), the shell uses a separate fallback record when
+//! there is a Studio data directory. Each launch tries the original first.
+//! The alternate origin has its own storage and is reused during conflicts.
+//! Without a browser store there is no data to recover and the move sticks.
+//! Minted ports come from [`MINTED_PORTS`], below the Windows
 //! dynamic range (49152+), where ephemeral ports and the Hyper-V/WinNAT
 //! reservations that move between reboots live.
 
@@ -78,8 +79,7 @@ pub enum OriginSource {
     /// There was no usable record (first launch, or a record this shell would
     /// not have written); a new origin was minted and recorded.
     Minted,
-    /// The recorded origin could not be bound; a new one was minted and
-    /// recorded. The one origin change a person can see.
+    /// The recorded origins were busy, so this launch uses a new address.
     Rehomed,
 }
 
@@ -118,8 +118,19 @@ pub(super) fn bind_studio_listener(record: Option<&Path>) -> Result<BoundOrigin,
             source: OriginSource::PerLaunch,
         });
     };
-    let source = match read_record(record) {
-        Ok(address) => match TcpListener::bind(address) {
+    let mut target = record.to_path_buf();
+    let mut source = OriginSource::Minted;
+    let mut remaining = BIND_ATTEMPTS;
+    while remaining > 0 {
+        let address = match read_record(&target) {
+            Ok(address) => address,
+            Err(RecordState::Missing) => break,
+            Err(RecordState::Unusable(reason)) => {
+                crate::shell_log!(Warn, "studio_origin_record_unusable:{reason}");
+                break;
+            }
+        };
+        match TcpListener::bind(address) {
             Ok(listener) => {
                 return Ok(BoundOrigin {
                     listener,
@@ -129,17 +140,26 @@ pub(super) fn bind_studio_listener(record: Option<&Path>) -> Result<BoundOrigin,
             }
             Err(error) => {
                 crate::shell_log!(Warn, "studio_origin_rehomed:{address}:{error}");
-                OriginSource::Rehomed
+                source = OriginSource::Rehomed;
             }
-        },
-        Err(RecordState::Missing) => OriginSource::Minted,
-        Err(RecordState::Unusable(reason)) => {
-            crate::shell_log!(Warn, "studio_origin_record_unusable:{reason}");
-            OriginSource::Minted
         }
-    };
+        // Only a missing browser directory proves there is no store to keep.
+        // On an uncertain read preserve both copies of the old address.
+        if target == record && record.parent().is_some_and(|parent| {
+            matches!(parent.join(crate::MAIN_STUDIO_LABEL).try_exists(), Ok(false))
+        }) {
+            break;
+        }
+        remaining -= 1;
+        target = record.with_file_name(format!(
+            "main-studio-origin-{}-{}.json", address.ip(), address.port()
+        ));
+    }
     let (listener, address) = bind_fresh(|| thread_rng().gen_range(MINTED_PORTS))?;
-    if let Err(error) = write_record(record, address) {
+    // A chain of unavailable fallback addresses must not displace a saved one.
+    if remaining == 0 {
+        crate::shell_log!(Warn, "studio_origin_fallback_limit");
+    } else if let Err(error) = write_record(&target, address) {
         // This launch is served all the same; the next one mints again.
         crate::shell_log!(Warn, "studio_origin_record_unwritable:{error}");
     }
@@ -282,6 +302,110 @@ mod tests {
             (again.source, again.address),
             (OriginSource::Recorded, recorded(&record))
         );
+    }
+
+    #[test]
+    fn studio_storage_keeps_its_preferred_and_temporary_origins() {
+        let profile = tempfile::tempdir().unwrap();
+        let record = studio_origin_record(profile.path());
+        let preferred = bind_studio_listener(Some(&record)).unwrap();
+        let home = preferred.address;
+        std::fs::create_dir_all(crate::window::webview_data_directory(
+            profile.path(),
+            crate::MAIN_STUDIO_LABEL,
+        )).unwrap();
+        let original = std::fs::read(&record).unwrap();
+
+        // Leave the first listener bound for two launches.
+        let temporary = bind_studio_listener(Some(&record)).unwrap();
+        let away = temporary.address;
+        assert_ne!(home, away);
+        assert_eq!(temporary.source, OriginSource::Rehomed);
+        drop(temporary);
+        assert_eq!(bind_studio_listener(Some(&record)).unwrap().address, away);
+        assert_eq!(std::fs::read(&record).unwrap(), original, "preserve the preferred record");
+        assert_eq!(std::fs::read(backup_record(&record)).unwrap(), original);
+
+        drop(preferred);
+        let back = bind_studio_listener(Some(&record)).unwrap();
+        assert_eq!(back.address, home);
+        assert_eq!(back.source, OriginSource::Recorded);
+        // A later collision can still reach work saved at the other address.
+        assert_eq!(bind_studio_listener(Some(&record)).unwrap().address, away);
+    }
+
+    #[test]
+    fn returning_to_each_origin_restores_only_that_profiles_saved_drafts() {
+        let profile = tempfile::tempdir().unwrap();
+        let other = tempfile::tempdir().unwrap();
+        let launch = || {
+            let record = studio_origin_record(profile.path());
+            bind_studio_listener(Some(&record)).unwrap()
+        };
+        let draft = |root: &Path, address: SocketAddrV4| {
+            crate::window::webview_data_directory(root, crate::MAIN_STUDIO_LABEL)
+                .join(format!("draft-{}-{}", address.ip(), address.port()))
+        };
+        let other_record = studio_origin_record(other.path());
+        let independent = bind_studio_listener(Some(&other_record)).unwrap();
+        let independent_address = independent.address;
+        written(&draft(other.path(), independent_address), "separate");
+        let main = launch();
+        let home = main.address;
+        written(&draft(profile.path(), home), "original");
+        let alternate = launch();
+        let away = alternate.address;
+        assert_ne!(home, away);
+        assert!(!draft(profile.path(), away).exists());
+        written(&draft(profile.path(), away), "temporary");
+        drop(alternate);
+        let alternate = launch();
+        assert_eq!(alternate.address, away);
+        let edited = draft(profile.path(), alternate.address);
+        assert_eq!(std::fs::read_to_string(&edited).unwrap(), "temporary");
+        written(&edited, "edited while away");
+        let third = launch();
+        assert_ne!(third.address, home);
+        assert_ne!(third.address, away);
+        drop(third);
+        drop(alternate);
+        drop(main);
+
+        for _ in 0..2 {
+            let returned = launch();
+            assert_eq!(returned.address, home, "preferred origin after release");
+            let again = launch();
+            assert_eq!(again.address, away, "first alternate after release");
+            for (bound, expected) in [(&returned, "original"), (&again, "edited while away")] {
+                let path = draft(profile.path(), bound.address);
+                assert_eq!(std::fs::read_to_string(path).unwrap(), expected);
+                assert!(!draft(other.path(), bound.address).exists());
+            }
+        }
+        drop(independent);
+        let reopened = bind_studio_listener(Some(&other_record)).unwrap();
+        assert_eq!(reopened.address, independent_address);
+        let path = draft(other.path(), reopened.address);
+        assert_eq!(std::fs::read_to_string(path).unwrap(), "separate");
+    }
+
+    #[test]
+    fn a_busy_origin_recovered_from_backup_survives_the_next_launch() {
+        let profile = tempfile::tempdir().unwrap();
+        let record = studio_origin_record(profile.path());
+        let main = bind_studio_listener(Some(&record)).unwrap();
+        let home = main.address;
+        std::fs::create_dir_all(crate::window::webview_data_directory(
+            profile.path(),
+            crate::MAIN_STUDIO_LABEL,
+        )).unwrap();
+        written(&record, "{");
+        let away = bind_studio_listener(Some(&record)).unwrap();
+        assert_ne!(away.address, home);
+        drop(away);
+        drop(main);
+        assert_eq!(recorded(&backup_record(&record)), home, "preserve the last valid copy");
+        assert_eq!(bind_studio_listener(Some(&record)).unwrap().address, home);
     }
 
     #[test]

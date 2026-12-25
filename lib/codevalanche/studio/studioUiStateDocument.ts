@@ -89,6 +89,10 @@ export const STUDIO_DURABLE_RENDERER_PREFERENCE_KEYS = [
   // TASKS | DECISIONS tab (`codevalancheStudioProjectSidebarTab.ts`), kept across restarts.
   "codevalanche-studio:sidebar-task-view:v1",
   "codevalanche-studio:sidebar-tab:v1",
+  // The order chosen in each left-bar list (`codevalancheStudioSidebarFocusSort.ts`).
+  "codevalanche-studio:sidebar-task-sort:v1",
+  // The cut run whose "last work stopped" line the person closed (`containers/codevalancheRecoveryNoticeDismissed.ts`).
+  "codevalanche-studio:recovery-notice-dismissed",
   // Owner, 16 Nov 2026: the width the left bar was dragged to (`useCodevalancheStudioSidebarResize.ts`).
   "codevalanche-studio:sidebar-width:v1",
   "codevalanche-studio:visual-appearance:v1",
@@ -97,6 +101,8 @@ export const STUDIO_DURABLE_RENDERER_PREFERENCE_KEYS = [
   "codevalanche-studio:new-bar:v1",
   // Maintainer, 8 Nov 2026: List / Tiles on Projects, Missions and Tasks (`codevalancheStudioBoardViewPreference.ts`).
   "codevalanche-studio:board-views:v1",
+  // F01, 22 Dec 2026: each project's panel: its destination, filter and reading position (`codevalancheStudioTeamPlace.ts`).
+  "codevalanche-studio:project-panel:v1",
   // f72, 21 Nov 2026: how much the screen reader is told (`codevalancheStudioScreenReaderPreference.ts`).
   "codevalanche-studio:screen-reader-level:v1",
   // Maintainer, 25 Nov 2026 (drum-30 step 4): where the reader was in each conversation (`transcript/readingPositionsDurable.ts`).
@@ -170,15 +176,33 @@ export const StudioUiModelPreferenceSchema = z.object({
 
 export type StudioUiModelPreference = z.infer<typeof StudioUiModelPreferenceSchema>
 
+const DraftFileId = z.string().min(1).max(200)
+/** One uploaded file of a draft, by its ids; the bytes are in the project's attachment store. Bounds as in `studio_ui.rs`. */
+const StudioUiDraftAttachmentSchema = z.object({
+  localId: DraftFileId,
+  id: DraftFileId,
+  batchId: DraftFileId,
+  fileName: z.string().min(1).max(1000),
+  mimeType: z.string().min(1).max(200),
+  sizeBytes: z.number().int().nonnegative(),
+  kind: z.enum(["image", "document"]),
+  largePaste: z.object({
+    charCount: z.number().int().nonnegative(),
+    lineCount: z.number().int().nonnegative(),
+    byteCount: z.number().int().nonnegative(),
+  }).optional(),
+})
+const STUDIO_UI_STATE_MAX_DRAFT_FILES = 64
+
 /**
  * The durable composer draft.
  *
- * DECISION (recorded): pending ATTACHMENTS are deliberately NOT durable. An
- * attachment in the composer is a client-side staging handle whose bytes live
- * in the browser; writing the handle to the server would restore a reference to
- * something the next boot cannot resolve, which is worse than restoring the
- * text alone. Reference SPELLINGS are durable — they are text the user typed —
- * and are round-tripped verbatim exactly as the localStorage cache does.
+ * DECISION (23 Dec 2026): UPLOADED attachments are durable, by their server
+ * ids. They were left out as "a client-side staging handle", so a restart kept
+ * the words and lost the files, although the server still held them. A file
+ * whose upload has not finished has no id and is not saved. Reference SPELLINGS
+ * are durable — they are text the user typed — and are round-tripped verbatim
+ * exactly as the localStorage cache does.
  */
 const StudioUiExactComposerDraftSchema = z.object({
   executionContext: CodevalancheComposerExecutionContextSchema.optional(),
@@ -190,6 +214,12 @@ const StudioUiExactComposerDraftSchema = z.object({
     .max(STUDIO_UI_STATE_MAX_DRAFT_REFERENCES)
     .prefault([]),
   workspaceRevision: z.string().trim().max(200).prefault(""),
+  /** What a message that did not get through needs to be sent again; its words are `body` (agentChatLostFollowUpStorage.ts). */
+  unsentMessage: z.record(z.string(), z.unknown()).optional(),
+  /** Tolerant: a list this build cannot read costs the files, never the words. */
+  attachments: z.array(StudioUiDraftAttachmentSchema).max(STUDIO_UI_STATE_MAX_DRAFT_FILES).optional().catch(undefined),
+  /** Uploaded files taken out of the draft: they still hold their places in its batch (`StudioChatRemovedAttachments`). */
+  removedAttachments: z.object({ batchId: DraftFileId, ids: z.array(DraftFileId).max(STUDIO_UI_STATE_MAX_DRAFT_FILES) }).optional().catch(undefined),
   updatedAt: z.string().datetime(),
 })
 
@@ -305,7 +335,7 @@ export function normalizeStudioWorkspaceUiStateDocument(
 
 /** A draft with nothing in it is an ABSENCE, not a value worth persisting. */
 export function isEmptyStudioUiComposerDraft(draft: StudioUiComposerDraft): boolean {
-  return draft.body.trim().length === 0 && draft.references.length === 0
+  return draft.body.trim().length === 0 && draft.references.length === 0 && !draft.attachments?.length
     && !draft.executionContext?.environment && !(draft.executionContext?.additionalFolderPaths.length)
 }
 

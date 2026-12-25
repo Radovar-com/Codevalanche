@@ -8,12 +8,12 @@
  * The same lists are enforced again by the shell route
  * (`native_route_error_reports.rs`) and by the Supabase function
  * (`supabase/error-reports/functions/codevalanche-error-reports/validation.mjs`).
- * Change all three together; `tests/error-reports/catalog-parity.test.mts`
+ * Change all three together; `tests/diagnostics/error-report-catalog-parity.test.mts`
  * keeps them equal.
  */
 import { readCodevalancheAgentFailureSentenceKey, type CodevalancheAgentFailureClassKey } from "../../agent/codevalancheAgentErrorPresentation.ts"
 
-export const CODEVALANCHE_ERROR_REPORT_CODES = [
+const CODEVALANCHE_ERROR_REPORT_CODES = [
   "AGENT_START_FAILED",
   "AGENT_RUN_FAILED",
   "PROVIDER_CONNECTION_LOST",
@@ -30,7 +30,7 @@ export const CODEVALANCHE_ERROR_REPORT_CODES = [
   "UNKNOWN",
 ] as const
 
-export const CODEVALANCHE_ERROR_REPORT_SCREENS = [
+const CODEVALANCHE_ERROR_REPORT_SCREENS = [
   "home",
   "new_task",
   "conversation",
@@ -44,7 +44,7 @@ export const CODEVALANCHE_ERROR_REPORT_SCREENS = [
   "other",
 ] as const
 
-export const CODEVALANCHE_ERROR_REPORT_STEPS = [
+const CODEVALANCHE_ERROR_REPORT_STEPS = [
   "start_app",
   "load_screen",
   "start_agent",
@@ -58,7 +58,7 @@ export const CODEVALANCHE_ERROR_REPORT_STEPS = [
   "other",
 ] as const
 
-export const CODEVALANCHE_ERROR_REPORT_AI_KINDS = [
+const CODEVALANCHE_ERROR_REPORT_AI_KINDS = [
   "codex",
   "claude_code",
   "gemini",

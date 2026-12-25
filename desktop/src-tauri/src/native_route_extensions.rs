@@ -181,15 +181,11 @@ pub mod storage;
 // n10 H2.5: Settings > Disk space, the three rows and the owner's "Delete".
 #[path = "native_route_disk_space.rs"]
 pub mod disk_space;
-// PC resources (18 Dec 2026): the phone bridge's signed host-load read.
+// PC resources (18 Dec 2026): the phone bridge's signed host-load read,
+// answered by the Storage row.
 #[path = "native_route_host_load.rs"]
 pub mod host_load;
 const STORAGE: &[Registration] = &[
-    Registration {
-        name: "host_load",
-        flag: host_load::FLAG,
-        build: host_load::build,
-    },
     Registration {
         name: "storage",
         flag: storage::FLAG,
@@ -253,6 +249,8 @@ const FN1: &[Registration] = &[Registration {
 pub mod agents;
 #[path = "native_route_extensions/artifacts.rs"]
 pub mod artifacts;
+#[path = "native_route_extensions/artifact_versions.rs"]
+pub mod artifact_versions;
 const FN3: &[Registration] = &[
     Registration {
         name: "agents",

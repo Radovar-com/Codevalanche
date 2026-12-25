@@ -211,7 +211,7 @@ pub fn reduce_approval(payload: &Value) -> Option<Value> {
     if let Some(title) = native.and_then(|native| native.get("title")).and_then(Value::as_str).map(|title| cut(title, 500)).filter(|title| !title.is_empty()) {
         approval["title"] = Value::String(title);
     }
-    if let Some(command) = native.and_then(|native| native.get("commandPreview")).and_then(Value::as_str).map(|command| cut(command, 4_000)).filter(|command| !command.is_empty()) {
+    if let Some(command) = native.and_then(|native| native.get("commandPreview")).and_then(Value::as_str).map(|command| cut(command, crate::commands::remote_pcs::APPROVAL_COMMAND_MAX)).filter(|command| !command.is_empty()) {
         approval["command"] = Value::String(command);
     }
     Some(approval)
@@ -254,6 +254,10 @@ pub fn reduce_question(payload: &Value) -> Option<Value> {
             });
             if let Some(header) = text(item.get("header"), 200).filter(|text| !text.is_empty()) {
                 question["header"] = Value::String(header);
+            }
+            // Asked without words: the card here words it in this person's language.
+            if item.get("promptCode").and_then(Value::as_str) == Some("unworded") {
+                question["promptCode"] = json!("unworded");
             }
             Some(question)
         })
@@ -542,8 +546,9 @@ impl RemotePcsAuthority {
         let now = Instant::now();
         let removals = pcs.pending_removals().unwrap_or_default().into_iter()
             .filter(|id| self.due(id, now)).collect::<Vec<_>>();
-        let due: Vec<PcView> = pcs
-            .list()
+        // An unreadable list is an error, never "no computers".
+        let Ok(views) = pcs.try_list() else { return refusal("host_authority_unavailable") };
+        let due: Vec<PcView> = views
             .into_iter()
             .filter(|view| !matches!(view.state, PcPresence::Revoked | PcPresence::NotApproved | PcPresence::UpdateHost))
             .filter(|view| self.due(&view.id, now))
@@ -581,7 +586,8 @@ impl RemotePcsAuthority {
                 self.paced(&id, answering, Instant::now());
             }
         }
-        let rows: Vec<Value> = pcs.list().iter().map(|view| row(view, self.load_of(&pcs, &view.id))).collect();
+        let Ok(views) = pcs.try_list() else { return refusal("host_authority_unavailable") };
+        let rows: Vec<Value> = views.iter().map(|view| row(view, self.load_of(&pcs, &view.id))).collect();
         json!({ "ok": true, "enabled": true, "pcs": rows })
     }
 
@@ -665,11 +671,11 @@ impl RemotePcsAuthority {
                 let answers = request.get("answers").cloned().unwrap_or(Value::Null);
                 let command_id = new_command_id();
                 let pcs = self.pcs();
-                let (pc, id, run_for_call) = (pc_id.clone(), command_id.clone(), run.clone());
-                let result = write_result(&command_id, self.block_on(async move { pcs.answer_question(&pc, &run_for_call, &request_id, answers, &id).await }));
+                let (pc, id, run_for_call, asked) = (pc_id.clone(), command_id.clone(), run.clone(), request_id.clone());
+                let result = write_result(&command_id, self.block_on(async move { pcs.answer_question(&pc, &run_for_call, &asked, answers, &id).await }));
                 if result["ok"] == Value::Bool(true) {
                     if let Some(follow) = lock(&self.follows).get_mut(&follow_key(&pc_id, &run)) {
-                        follow.question = None;
+                        follow.settle_question(&json!(request_id));
                     }
                 }
                 result
@@ -856,11 +862,11 @@ impl RemotePcsAuthority {
         };
         let command_id = new_command_id();
         let pcs = self.pcs();
-        let (pc, id, run_for_call) = (pc_id.to_owned(), command_id.clone(), run.clone());
-        let result = write_result(&command_id, self.block_on(async move { pcs.answer_approval(&pc, &run_for_call, &approval_id, &scope, decision, &id).await }));
+        let (pc, id, run_for_call, asked) = (pc_id.to_owned(), command_id.clone(), run.clone(), approval_id.clone());
+        let result = write_result(&command_id, self.block_on(async move { pcs.answer_approval(&pc, &run_for_call, &asked, &scope, decision, &id).await }));
         if result["ok"] == Value::Bool(true) {
             if let Some(follow) = lock(&self.follows).get_mut(&key) {
-                follow.approval = None;
+                follow.settle_approval(&json!(approval_id));
             }
         }
         result

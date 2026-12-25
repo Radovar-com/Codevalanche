@@ -173,12 +173,25 @@ async function buildBundle(): Promise<string> {
     "tailwind-merge": await fs.readFile(runtimeRequire.resolve("tailwind-merge"), "utf8"),
     // Real production modules.
     timeline: await compile("app/studio/_components/CodevalancheResponseTimeline.tsx"),
+    // Emoji reactions (22 Dec 2026) have their own mounted test; here no step is one.
+    "./codevalancheMessageReactions.ts": "exports.isCodevalancheReactionTool = () => false;",
     "./codevalancheResponseTimelineModel": await compile("app/studio/_components/codevalancheResponseTimelineModel.ts"),
     "./codevalancheAgentRunStepExit.ts": await compile("app/studio/_components/codevalancheAgentRunStepExit.ts"),
+    "./codevalancheUnifiedDiffText.ts": await compile("app/studio/_components/codevalancheUnifiedDiffText.ts"),
+    "../../../lib/agent/codevalancheAgentUnifiedDiffPaths.ts": await compile("lib/agent/codevalancheAgentUnifiedDiffPaths.ts"),
     "./codevalancheResponseTimelineRunFolder.ts": await compile("app/studio/_components/codevalancheResponseTimelineRunFolder.ts"),
+    "./codevalancheStudioProjectSidebarGroupsModel.ts": await compile("app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"),
+    "./codevalancheStudioAppOwnFolder.ts": await compile("app/studio/_components/codevalancheStudioAppOwnFolder.ts"),
+    "./codevalancheStudioProjectSidebarGroupsModel.ts": await compile("app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"),
     "./codevalanchePlanAfterMessageModel.ts": await compile("app/studio/_components/codevalanchePlanAfterMessageModel.ts"),
     "./CodevalancheStudioDecisionCard": await compile("app/studio/_components/CodevalancheStudioDecisionCard.tsx"),
+    "./codevalancheStudioRequestDrafts": await compile("app/studio/_components/codevalancheStudioRequestDrafts.ts"),
+    "@/lib/agent/codevalancheAgentStudioPendingApproval": `exports.listCodevalancheAgentStudioPendingApprovals = projection => projection?.pendingApproval ? [...(projection.olderPendingApprovals ?? []), projection.pendingApproval] : [];`,
     "./codevalancheStudioRequestAnchor": await compile("app/studio/_components/codevalancheStudioRequestAnchor.ts"),
+    "./codevalancheStudioMissingRequest.ts": await compile("app/studio/_components/codevalancheStudioMissingRequest.ts"),
+    // A link to an old message asks the transcript for it (the REAL modules; nothing is asked here).
+    "./codevalancheStudioMessageReach.ts": await compile("app/studio/_components/codevalancheStudioMessageReach.ts"),
+    "./transcript/revealRequest.ts": await compile("app/studio/_components/transcript/revealRequest.ts"),
     "@/components/ui/status": await compile("components/ui/status.tsx"),
     "@/lib/ui/conversation-styles": await compile("lib/ui/conversation-styles.ts"),
     // Live defect #18: the timeline model looks the reader's words up for its stored English labels.

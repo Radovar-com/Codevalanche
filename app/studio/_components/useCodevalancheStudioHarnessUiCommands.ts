@@ -82,12 +82,14 @@ export function useCodevalancheStudioHarnessUiCommands({
     else if (target === "permissions" || target === "effort" || target === "cwd" || target === "worktree") harnessCommandButton(target)?.click()
     else if (target === "fast") {
       if (/^(on|off)$/iu.test(args) && /^on$/iu.test(args) === fastModeEnabled) return true
-      if (!composerFormRef.current?.querySelector('button[data-testid="codevalanche-fast-mode-toggle"]')) {
+      // One declared speed is the pill; several are a list, where /fast picks Fast or goes back to Standard.
+      const speedSelector = `button[data-testid="codevalanche-fast-mode-toggle"],button[data-fast-command="${fastModeEnabled ? "off" : "on"}"]`
+      if (!composerFormRef.current?.querySelector(speedSelector)) {
         harnessCommandButton("effort")?.click()
         await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()))
       }
       if (currentCommandBindingRef.current !== commandBinding) return false
-      const toggle = composerFormRef.current?.querySelector<HTMLButtonElement>('button[data-testid="codevalanche-fast-mode-toggle"]')
+      const toggle = composerFormRef.current?.querySelector<HTMLButtonElement>(speedSelector)
       if (!toggle || toggle.disabled) return false
       toggle.click()
     } else if (target === "diff") input.onReviewRunningChanges()

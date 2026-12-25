@@ -20,6 +20,10 @@ type Dependencies = {
   readonly save: (change: AiProviderFamiliesSectionProviderSave) => Promise<void>
 }
 
+export function apiKeyChatUnavailable(driverId: string): boolean {
+  return driverId === "meta" || driverId === "openai-compatible-cloud"
+}
+
 /** The compatible cloud API has no provider route: it only ever runs by its own instance. */
 const routed = (providerId: string) => providerId !== "openai-compatible-cloud"
 
@@ -50,9 +54,10 @@ export function withAiConnectionsApiKeyRoute(dependencies: Dependencies) {
     try { await dependencies.save(change(target, enabled)); return true } catch { return false } finally { switching.delete(providerId) }
   }
   return {
-    /** Switches on the route of every provider with a key its provider accepted. */
+    /** Verification alone cannot enable a provider without a chat transport. */
     async reconcile(): Promise<void> {
-      const verified = new Set(dependencies.entries().filter(entry => entry.kind === "api_key" && entry.stateVector.probe.state === "verified"
+      const verified = new Set(dependencies.entries().filter(entry => entry.kind === "api_key"
+        && !apiKeyChatUnavailable(entry.driverId) && entry.stateVector.probe.state === "verified"
         && entry.stateVector.credential.saved.state === "saved" && entry.stateVector.policy.state === "allowed").map(entry => entry.driverId))
       for (const providerId of verified) await switchRoute(providerId, true)
     },

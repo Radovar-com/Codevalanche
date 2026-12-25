@@ -10,7 +10,14 @@
  * non-modal popover left no mark at all: the ring's card, portalled to the body
  * and opening left from the pane bar, sat under the page.
  *
- * What happens now, for ANY floating layer that shares a pixel with the page:
+ * Owner, 23 Dec 2026: the page visibly went away and came back around every
+ * menu. A layer over the page now opens the page's window exactly where the
+ * layer is (`setTabCutouts`, a window region): the layer shows through and
+ * takes its own clicks, and the page beside it stays live, never hidden,
+ * resized or pictured.
+ *
+ * What follows remains for a layer that wants a still page (the annotation
+ * note) and for a shell that cannot open the window:
  *  1. the page is pictured as it is on screen (the shell's own capture of that
  *     tab, the one an agent's `browser_screenshot` uses), while it stays live;
  *  2. the picture is laid in the page's place, under the native window;
@@ -28,6 +35,8 @@
  * (the page would blink to blank under every tooltip).
  */
 
+import type { CodevalancheDesktopHostUserBrowserCutout } from "../../desktop/host-contract/codevalancheDesktopHostUserBrowserSchemas.ts"
+
 type Rectangle = {
   readonly x: number
   readonly y: number
@@ -38,9 +47,10 @@ type Rectangle = {
 /**
  * The floating layers: every Radix popper (tooltip, hover card, popover,
  * dropdown and context menu, select list), each portalled to the body inside
- * this wrapper, and any other surface that marks itself as one.
+ * this wrapper, the model picker's menu, and any other surface that marks
+ * itself as one.
  */
-export const CODEVALANCHE_USER_BROWSER_FLOATING_LAYER_SELECTOR = "[data-radix-popper-content-wrapper], [data-codevalanche-floating-layer]"
+export const CODEVALANCHE_USER_BROWSER_FLOATING_LAYER_SELECTOR = "[data-radix-popper-content-wrapper], [data-codevalanche-floating-layer], [data-testid=\"codevalanche-model-picker-menu\"]"
 
 /** A layer and the page must share at least this much in both directions: touching edges are not covering. */
 const MIN_COVER_PX = 1
@@ -53,37 +63,79 @@ function intersect(left: Rectangle, right: Rectangle): Rectangle | null {
   return width > 0 && height > 0 ? { x, y, width, height } : null
 }
 
-/** Does any floating layer reach over the page's place? Geometry only: a layer elsewhere changes nothing. */
-export function isCodevalancheUserBrowserSurfaceCoveredByFloatingLayer(input: {
-  readonly surface: Rectangle | null
-  readonly layers: readonly Rectangle[]
-}): boolean {
-  const surface = input.surface
-  if (!surface || !(surface.width > 0 && surface.height > 0)) return false
-  return input.layers.some((layer) => {
-    if (![layer.x, layer.y, layer.width, layer.height].every(Number.isFinite)) return false
-    const shared = intersect(surface, layer)
-    return shared !== null && shared.width >= MIN_COVER_PX && shared.height >= MIN_COVER_PX
-  })
+/** What the layers ask of one page's window: openings to be seen through, or that the page stands still. */
+export type CodevalancheUserBrowserFloatingLayers = {
+  readonly freeze: boolean
+  readonly cutouts: readonly CodevalancheDesktopHostUserBrowserCutout[]
 }
+
+/** The shell takes at most this many openings; more layers than this at once freeze the page instead. */
+const MAX_CUTOUTS = 16
+const MAX_CUTOUT_RADIUS = 64
 
 type FloatingLayerElement = {
   getBoundingClientRect: () => Rectangle
+  getAttribute?: (name: string) => string | null
   /** Radix hides a popper whose anchor scrolled away with an inline `visibility: hidden`. */
   readonly style?: { readonly visibility?: string }
+  /** The surface inside a Radix popper's wrapper: it says when the layer is on its way out. */
+  readonly firstElementChild?: { getAttribute?: (name: string) => string | null } | null
+}
+
+/** The annotation note asks for a still page; every other layer only wants to be seen. */
+function wantsStillPage(layer: FloatingLayerElement): boolean {
+  return layer.getAttribute?.("data-codevalanche-floating-layer") === "annotation-note"
+}
+
+/** Closing layers count as gone, so the page is back whole before the layer leaves an empty opening behind. */
+function isLayerShown(layer: FloatingLayerElement): boolean {
+  return layer.style?.visibility !== "hidden" && layer.firstElementChild?.getAttribute?.("data-state") !== "closed"
+}
+
+/** Which layers reach over the page's place, and what each asks for. Geometry only: a layer elsewhere changes nothing. */
+function readCodevalancheUserBrowserFloatingLayers(input: {
+  readonly surface: Rectangle | null
+  readonly layers: readonly { readonly rectangle: Rectangle; readonly radius: number; readonly freeze: boolean }[]
+  /** False: this shell cannot open the page's window, so any layer over the page freezes it. */
+  readonly canCut: boolean
+}): CodevalancheUserBrowserFloatingLayers {
+  const surface = input.surface
+  if (!surface || !(surface.width > 0 && surface.height > 0)) return { freeze: false, cutouts: [] }
+  let freeze = false
+  const cutouts: CodevalancheDesktopHostUserBrowserCutout[] = []
+  for (const { rectangle, radius, freeze: still } of input.layers) {
+    if (![rectangle.x, rectangle.y, rectangle.width, rectangle.height].every(Number.isFinite)) continue
+    const shared = intersect(surface, rectangle)
+    if (!shared || shared.width < MIN_COVER_PX || shared.height < MIN_COVER_PX) continue
+    if (still || !input.canCut) {
+      freeze = true
+      continue
+    }
+    // The whole layer, not the shared part: its corners stay its own where it crosses the page's edge.
+    const x = Math.max(0, Math.floor(rectangle.x))
+    const y = Math.max(0, Math.floor(rectangle.y))
+    cutouts.push({
+      x,
+      y,
+      width: Math.ceil(rectangle.x + rectangle.width) - x,
+      height: Math.ceil(rectangle.y + rectangle.height) - y,
+      radius: Number.isFinite(radius) ? Math.min(MAX_CUTOUT_RADIUS, Math.max(0, Math.round(radius))) : 0,
+    })
+  }
+  return cutouts.length > MAX_CUTOUTS ? { freeze: true, cutouts: [] } : { freeze, cutouts }
 }
 
 /**
- * Watches the floating layers against one page's place and reports when that
- * changes. At rest it costs one observer of the body's own children (where
- * every portal lands); while any layer is open it follows them frame by frame,
- * because a layer moves as it is positioned and the page may resize under it,
- * and it stops with the last one.
+ * Watches the floating layers against one page's place and reports when what
+ * they ask changes. At rest it costs one observer of the body's own children
+ * (where every portal lands); while any layer is open it follows them frame by
+ * frame, because a layer moves as it is positioned and the page may resize
+ * under it, and it stops with the last one.
  */
-export function observeCodevalancheUserBrowserFloatingLayers(input: {
+export function observeCodevalancheUserBrowserFloatingLayers<Layer extends FloatingLayerElement>(input: {
   readonly document: {
     readonly body: unknown
-    querySelectorAll: (selector: string) => ArrayLike<FloatingLayerElement>
+    querySelectorAll: (selector: string) => ArrayLike<Layer>
   }
   /** The page's placeholder; the native window is laid where it meets its container. */
   readonly surface: {
@@ -96,9 +148,12 @@ export function observeCodevalancheUserBrowserFloatingLayers(input: {
   } | null
   readonly requestAnimationFrame: (callback: () => void) => number
   readonly cancelAnimationFrame: (frameId: number) => void
-  readonly onChange: (covered: boolean) => void
+  /** Asked on every read: a shell that refuses an opening once is not asked again. */
+  readonly canCut: () => boolean
+  readonly readRadius: (layer: Layer) => number
+  readonly onChange: (layers: CodevalancheUserBrowserFloatingLayers) => void
 }): () => void {
-  let covered = false
+  let last = JSON.stringify({ freeze: false, cutouts: [] })
   let frameId: number | null = null
   let stopped = false
   const read = () => {
@@ -107,12 +162,18 @@ export function observeCodevalancheUserBrowserFloatingLayers(input: {
     const layers = Array.from(input.document.querySelectorAll(CODEVALANCHE_USER_BROWSER_FLOATING_LAYER_SELECTOR))
     const container = input.surface.parentElement?.getBoundingClientRect()
     const own = input.surface.getBoundingClientRect()
-    const next = isCodevalancheUserBrowserSurfaceCoveredByFloatingLayer({
+    const next = readCodevalancheUserBrowserFloatingLayers({
       surface: container ? intersect(own, container) : own,
-      layers: layers.filter((layer) => layer.style?.visibility !== "hidden").map((layer) => layer.getBoundingClientRect()),
+      layers: layers.filter(isLayerShown).map((layer) => ({
+        rectangle: layer.getBoundingClientRect(),
+        radius: input.readRadius(layer),
+        freeze: wantsStillPage(layer),
+      })),
+      canCut: input.canCut(),
     })
-    if (next !== covered) {
-      covered = next
+    const key = JSON.stringify(next)
+    if (key !== last) {
+      last = key
       input.onChange(next)
     }
     if (layers.length > 0) schedule()
@@ -129,6 +190,47 @@ export function observeCodevalancheUserBrowserFloatingLayers(input: {
     observer?.disconnect()
     if (frameId !== null) input.cancelAnimationFrame(frameId)
     frameId = null
+  }
+}
+
+/**
+ * Hands one page's openings to the shell, one call at a time and always the
+ * newest: a layer that moves for ten frames never queues ten calls. A refusal
+ * ends it (`onRefused`), and the page is frozen under its layers instead.
+ */
+export function createCodevalancheUserBrowserCutoutSender(input: {
+  readonly send: (cutouts: readonly CodevalancheDesktopHostUserBrowserCutout[]) => Promise<{ readonly ok: boolean }>
+  readonly onRefused: () => void
+}): { set: (cutouts: readonly CodevalancheDesktopHostUserBrowserCutout[]) => void; dispose: () => void } {
+  let applied = "[]"
+  let wanted: readonly CodevalancheDesktopHostUserBrowserCutout[] = []
+  let sending = false
+  let disposed = false
+  const next = () => {
+    const key = JSON.stringify(wanted)
+    if (sending || key === applied) return
+    sending = true
+    void Promise.resolve().then(() => input.send(wanted)).then((answer) => answer.ok, () => false).then((ok) => {
+      sending = false
+      if (ok) applied = key
+      // A closed tab refuses too; its page is gone, and nothing is left to open.
+      else if (!disposed) return input.onRefused()
+      else return
+      next()
+    })
+  }
+  return {
+    set(cutouts) {
+      if (disposed) return
+      wanted = cutouts
+      next()
+    },
+    dispose() {
+      if (disposed) return
+      disposed = true
+      wanted = []
+      next()
+    },
   }
 }
 

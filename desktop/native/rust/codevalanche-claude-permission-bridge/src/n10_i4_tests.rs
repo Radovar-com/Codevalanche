@@ -32,6 +32,26 @@ fn coordinator_tool_list_fits_the_small_turn_budget() {
     }
 }
 
+#[test]
+fn a_local_coordinator_gets_its_four_working_tools_without_a_search() {
+    let list = |first: &str| {
+        let env = HashMap::from([
+            ("CODEVALANCHE_MISSIONS_TOOLS_ENABLED".into(), "1".into()),
+            ("CODEVALANCHE_MISSIONS_FIRST_ENABLED".into(), first.into()),
+        ]);
+        let Action::Reply(reply) = BridgeSession::new(&env).prepare(r#"{"id":1,"method":"tools/list"}"#) else {
+            panic!("missing tool list");
+        };
+        reply["result"]["tools"].as_array().unwrap().clone()
+    };
+    let marked: Vec<_> = list("1").into_iter().filter(|tool| tool["_meta"]["anthropic/alwaysLoad"] == true).collect();
+    let names: Vec<_> = marked.iter().map(|tool| tool["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["missions_start_agents", "missions_list_agents", "missions_read_agent", "missions_verify_agent"]);
+    // They are read on every turn, so they stay small.
+    assert!(serde_json::to_vec(&marked).unwrap().len() <= 6_400);
+    assert!(list("0").iter().all(|tool| tool.get("_meta").is_none()));
+}
+
 /// 17 Nov 2026: the shortened descriptions had lost these rules.
 #[test]
 fn coordinator_tool_descriptions_keep_their_rules() {

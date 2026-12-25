@@ -96,6 +96,41 @@ fn fake(rows: Vec<Value>, runs: Vec<(&str, Vec<Value>)>) -> Fake {
 }
 
 #[test]
+fn only_a_verified_local_size_refusal_marks_the_next_handoff() {
+    let identity = identity(Some("next"));
+    let destination = json!({"harnessId":"codex","connectionId":"conn_codex","driverId":"creator-local"});
+    let window = handoff_window::WindowSources::default();
+    let inputs = HistoryInputs { identity:&identity, destination:&destination,
+        selected_model_id:"creator-local:gpt-5", verify_manifest:&|_| false, steer:None, window:&window };
+    for (actor, code, followed, expected) in [
+        (USER, "local_engine_request_too_large", false, true),
+        (USER, "context_window_exceeded", false, false),
+        ("other", "local_engine_request_too_large", false, false),
+        (USER, "local_engine_request_too_large", true, false),
+    ] {
+        let mut events = codex_run("past", actor, "Compare the piers", "thread");
+        events[0]["payload"]["engine"]["modelChoice"]["driverId"] = json!("creator-local");
+        events.truncate(2);
+        events.push(event("past", 3, "tool.failed", json!({"toolCallId":"tool_1",
+            "capabilityId":"external_agent.run","providerId":"external-agent",
+            "error":{"code":code,"message":"size refusal"}})));
+        events.push(event("past", 4, "run.failed", json!({"reason":code})));
+        let mut rows = vec![row("user", "past", "local_engine_request_too_large", false)];
+        let mut runs = vec![("past", events)];
+        if followed {
+            let mut ok = codex_run("later", USER, "Next question", "new-thread");
+            ok[0]["payload"]["engine"]["modelChoice"]["driverId"] = json!("creator-local");
+            ok[0]["ts"] = json!("2026-10-29T10:00:01.100Z");
+            rows.push(row("user", "later", "Next question", false));
+            runs.push(("later", ok));
+        }
+        let history = read(&inputs, &fake(rows, runs)).unwrap().unwrap();
+        if expected { assert_eq!(history["localBodyLimit"]["modelId"], "gpt-5"); }
+        assert_eq!(history["localBodyLimit"]["runId"] == "past", expected);
+    }
+}
+
+#[test]
 fn an_accepted_run_hands_off_its_prompt_and_canonical_answer() {
     let history = read_with(
         &fake(
@@ -195,6 +230,9 @@ fn the_session_identity_reads_keys_and_reports_redactions() {
     assert!(!is_redacted("redacted"));
     assert!(is_command(" /compact now"));
     assert!(!is_command("/ x"));
+    assert!(is_command("/plugin:name src/a.rs"));
+    assert!(!is_command("/etc/hosts is wrong"));
+    assert!(!is_command("// TODO explain"));
 }
 
 /// Owner, 12 Nov 2026: a hands-free turn sent straight to the agent kept the hidden

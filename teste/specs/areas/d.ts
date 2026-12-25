@@ -203,7 +203,7 @@ export async function holdQueue(app: JourneyApp, code: string) {
   await app.page.getByTestId(ids.sidebar).getByRole('button', { name: /^(Settings|Setări)$/u }).click()
   await app.page.locator('#codevalanche-settings-tab-general').click()
   await app.page.getByTestId('codevalanche-composer-follow-up-behavior').click()
-  await app.page.getByRole('option', { name: /^(Queue|Pune la coadă)$/u }).click()
+  await app.page.getByRole('option', { name: /^(Queue|Pune în coadă)$/u }).click()
   await expect.poll(async () => (await api(app, '/api/codevalanche-desktop/settings')).settings.composer.followUpBehavior).toBe('queue')
   await openConversation(app, w)
   await selectPermission(app, 'codex', 'ask')

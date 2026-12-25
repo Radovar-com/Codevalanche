@@ -13,22 +13,14 @@ import {
 } from "../../lib/codevalanche/workspace/workspacePreviewInspectorProtocol.ts"
 
 /**
- * Annotation wave 1 (Maintainer, 17 Dec 2026): the note is written on the page,
- * next to the element, and Enter keeps it. The arrows move the pick to its
- * parent or child, Shift+click puts several elements under one note, Alt+drag
- * marks words, and an element inside an open shadow root is picked itself,
- * not its host. A page given no note labels (an outside site) shows no card.
+ * Annotation wave 1 (Maintainer, 17 Dec 2026), the page's side of the note: the
+ * page says which element was picked, moves the pick to its parent or child,
+ * marks words with Alt+drag, looks inside open shadow roots, and shows the
+ * changes it is asked to show. It holds no note and no words of the person.
  */
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..")
 const PREVIEW_KEY = "workspace-fixture|launch-1|http://127.0.0.1:4300"
-const NOTE_HOST = '[data-codevalanchev2-preview-inspector-overlay="note"]'
-const TWEAK_ORDER = ["color", "background", "smaller", "larger", "tighter", "looser", "squarer", "rounder", "text"] as const
-const NOTES = {
-  placeholder: "What should change here?",
-  hint: "Enter keeps it",
-  tweaks: Object.fromEntries(TWEAK_ORDER.map((id) => [id, id])) as Record<(typeof TWEAK_ORDER)[number], string>,
-}
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>note</title>
 <style>body{margin:0;font:16px system-ui,sans-serif}section{margin:40px;padding:16px;border:1px solid #ccc}button{margin:8px}</style>
 <script>
@@ -83,7 +75,7 @@ after(async () => {
   await new Promise<void>((resolve) => server?.close(() => resolve()))
 })
 
-async function open(notes: typeof NOTES | null = NOTES) {
+async function open() {
   const page = await browser.newPage({ viewport: { width: 900, height: 700 } })
   const errors: string[] = []
   page.on("pageerror", (error) => errors.push(error.message))
@@ -96,12 +88,17 @@ async function open(notes: typeof NOTES | null = NOTES) {
       enabled: true,
       previewKey: PREVIEW_KEY,
       screenshots: false,
-      notes,
     } satisfies Omit<CodevalanchePreviewInspectorHostMessage, typeof CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY>] as const,
   )
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   return { page, errors }
 }
+
+const post = (page: Page, payload: Record<string, unknown>) => page.evaluate(([key, message]) => new Promise<void>((resolve) => {
+  window.postMessage({ ...(message as Record<string, unknown>), [key as string]: true }, "*")
+  // Heard by the overlay before this answer comes.
+  window.addEventListener("message", () => resolve(), { once: true })
+}), [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY, payload] as const)
 
 async function messages(page: Page): Promise<CodevalanchePreviewInspectorFrameMessage[]> {
   const raw = await page.evaluate(() => (window as typeof window & { __messages?: unknown[] }).__messages ?? [])
@@ -130,54 +127,24 @@ async function clickCenter(page: Page, selector: string, modifiers: ("Shift" | "
   for (const key of modifiers) await page.keyboard.up(key)
 }
 
-const noteVisible = (page: Page) => page.evaluate((selector) => {
-  const host = document.querySelector(selector) as HTMLElement | null
-  return Boolean(host && host.style.display !== "none")
-}, NOTE_HOST)
-
-test("a click opens the note beside the element, and Enter keeps what was written for that pick", async () => {
+test("a click names the element and its words, and nothing to write in is put on the page", async () => {
   const { page, errors } = await open()
   try {
     await clickCenter(page, "#buy")
-    const picked = await waitFor(page, "element_selected")
-    assert.equal(picked.evidence.id, "buy")
-    assert.equal(await noteVisible(page), true)
-    await page.keyboard.type("Make it green")
-    await page.keyboard.press("Enter")
-    const saved = await waitFor(page, "note_saved")
-    assert.deepEqual(saved.pickIds, [picked.evidence.pickId])
-    assert.equal(saved.text, "Make it green")
-    assert.equal(await noteVisible(page), false)
-    // The page itself never heard the keys typed into the note.
+    const picked = (await waitFor(page, "element_selected")).evidence
+    assert.equal(picked.id, "buy")
+    assert.equal(picked.words, "Buy now")
+    assert.equal(picked.extend, undefined)
+    await clickCenter(page, "#later", ["Shift"])
+    assert.equal((await waitFor(page, "element_selected", 2)).evidence.extend, true, "Shift: one more under the open note")
+    assert.equal(await page.evaluate(() => document.querySelectorAll("textarea, input").length), 0)
     assert.deepEqual(errors, [])
   } finally {
     await page.close()
   }
 })
 
-test("Escape closes the note without keeping it, and a page given no labels shows no note at all", async () => {
-  const { page } = await open()
-  try {
-    await clickCenter(page, "#buy")
-    await waitFor(page, "element_selected")
-    await page.keyboard.type("Never mind")
-    await page.keyboard.press("Escape")
-    assert.equal(await noteVisible(page), false)
-    assert.equal((await messages(page)).some((message) => message.type === "note_saved"), false)
-  } finally {
-    await page.close()
-  }
-  const outside = await open(null)
-  try {
-    await clickCenter(outside.page, "#buy")
-    await waitFor(outside.page, "element_selected")
-    assert.equal(await noteVisible(outside.page), false)
-  } finally {
-    await outside.page.close()
-  }
-})
-
-test("the arrows move the pick to its parent and back to its child, in the same chip", async () => {
+test("the pick moves to its parent and back to its child, by the page's arrows or when the note asks", async () => {
   const { page } = await open()
   try {
     await clickCenter(page, "#buy")
@@ -185,34 +152,12 @@ test("the arrows move the pick to its parent and back to its child, in the same 
     await page.keyboard.press("ArrowUp")
     const parent = (await waitFor(page, "element_selected", 2)).evidence
     assert.equal(parent.id, "row")
+    assert.equal(parent.words, null, "it holds elements, not only words")
     assert.equal(parent.replacesPickId, first.pickId)
-    await page.keyboard.press("ArrowDown")
+    await post(page, { type: "move_pick", direction: "child" })
     const child = (await waitFor(page, "element_selected", 3)).evidence
     assert.equal(child.id, "buy")
     assert.equal(child.replacesPickId, parent.pickId)
-    // The note is still open, for the element the arrows landed on.
-    assert.equal(await noteVisible(page), true)
-    await page.keyboard.type("Bigger")
-    await page.keyboard.press("Enter")
-    assert.deepEqual((await waitFor(page, "note_saved")).pickIds, [child.pickId])
-  } finally {
-    await page.close()
-  }
-})
-
-test("Shift+click puts a second element under the same note", async () => {
-  const { page } = await open()
-  try {
-    await clickCenter(page, "#buy")
-    await waitFor(page, "element_selected")
-    await clickCenter(page, "#later", ["Shift"])
-    await waitFor(page, "element_selected", 2)
-    const [one, two] = await picks(page)
-    assert.equal(two.id, "later")
-    await page.keyboard.type("Same color for both")
-    await page.keyboard.press("Enter")
-    const saved = await waitFor(page, "note_saved")
-    assert.deepEqual(saved.pickIds, [one.pickId, two.pickId])
   } finally {
     await page.close()
   }
@@ -249,6 +194,39 @@ test("Alt+drag marks words, and the pick carries exactly those words", async () 
   }
 })
 
+test("the pointer told by the note's window marks as the page's own does: press, Shift, box, words, shadow root; the wheel scrolls what is under it", async () => {
+  const { page, errors } = await open()
+  await page.evaluate(() => { document.body.insertAdjacentHTML("afterbegin", '<div id="list" style="height:60px;overflow:auto"><p style="height:300px;margin:0">list</p></div>'); document.body.style.paddingBottom = "2000px" })
+  const at = async (selector: string, dx = 0.5, dy = 0.5) => {
+    const area = (await page.locator(selector).boundingBox())!
+    return { x: area.x + area.width * dx, y: area.y + area.height * dy }
+  }
+  const tell = (phase: string, point: { x: number; y: number }, keys: Record<string, unknown> = {}) => post(page, { type: "pointer", phase, ...point, shift: false, alt: false, ...keys })
+  const drag = async (from: { x: number; y: number }, to: { x: number; y: number }, keys = {}) => {
+    await tell("down", from, keys)
+    await tell("move", to, keys)
+    await tell("up", to, keys)
+  }
+  const last = async () => (await picks(page)).at(-1)!
+  await drag(await at("#buy"), await at("#buy"))
+  assert.equal((await last()).selector, "#buy")
+  await drag(await at("#later"), await at("#later"), { shift: true })
+  assert.deepEqual([(await last()).selector, (await last()).extend], ["#later", true])
+  await drag(await at("#buy", -0.05, -0.1), await at("#later", 1.05, 1.1))
+  assert.ok((await last()).box)
+  await drag(await at("#copy", 0.01), await at("#copy", 0.2), { alt: true })
+  assert.match((await last()).quote ?? "", /quick/u)
+  await drag(await at("#shadow-host", 0.05), await at("#shadow-host", 0.05))
+  assert.equal((await last()).text, "Inside shadow")
+  assert.equal((await picks(page)).length, 5)
+  await tell("wheel", await at("#list"), { deltaX: 0, deltaY: 40 })
+  assert.deepEqual(await page.evaluate(() => [document.getElementById("list")!.scrollTop, window.scrollY]), [40, 0])
+  await tell("wheel", await at("#buy"), { deltaX: 0, deltaY: 120 })
+  assert.equal(await page.evaluate(() => window.scrollY), 120)
+  assert.deepEqual(errors, [])
+  await page.close()
+})
+
 test("an element inside an open shadow root is picked itself, not the root's host", async () => {
   const { page } = await open()
   try {
@@ -283,6 +261,8 @@ test("Ctrl+Shift+X in the page asks the host to switch annotate mode; outside an
     await page.keyboard.press("Control+Shift+X")
     await waitFor(page, "toggle_annotate", 2)
     assert.equal(await page.evaluate(() => (window as typeof window & { __pageHeard?: number }).__pageHeard), 1)
+    // Only the person's own keys count: a page cannot press the chord for them.
+    await page.evaluate(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "X", code: "KeyX", ctrlKey: true, shiftKey: true })) })
     // A page that uses the chord itself (it cancels it) keeps it.
     await page.evaluate(() => window.addEventListener("keydown", (event) => { if (event.code === "KeyX") event.preventDefault() }, true))
     await page.keyboard.press("Control+Shift+X")
@@ -297,29 +277,16 @@ test("set_quiet takes the overlay's marks off the screen for the shell's picture
   const { page } = await open()
   try {
     await clickCenter(page, "#buy")
-    const picked = (await waitFor(page, "element_selected")).evidence
+    await waitFor(page, "element_selected")
     const marksShown = () => page.evaluate(() => Array.from(document.querySelectorAll("[data-codevalanchev2-preview-inspector-overlay]"))
-      .filter((node) => node.getAttribute("data-codevalanchev2-preview-inspector-overlay") !== "note" && node instanceof HTMLElement && node.tagName !== "STYLE")
+      .filter((node) => node instanceof HTMLElement && node.tagName !== "STYLE")
       .some((node) => getComputedStyle(node as HTMLElement).visibility !== "hidden" && (node as HTMLElement).getBoundingClientRect().width > 0))
     assert.equal(await marksShown(), true, "the hover outline is on the element before")
-    const post = (payload: Record<string, unknown>) => page.evaluate(([key, message]) => window.postMessage({ ...(message as Record<string, unknown>), [key as string]: true }, "*"), [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY, payload] as const)
-    // A box far from the note: the note stays where the person is typing.
-    await post({ type: "set_quiet", quiet: true, requestId: "q1", box: picked.rect })
+    await post(page, { type: "set_quiet", quiet: true, requestId: "q1" })
     assert.equal((await waitFor(page, "quiet_ready")).requestId, "q1")
     assert.equal(await marksShown(), false)
-    assert.equal(await page.evaluate((selector) => (document.querySelector(selector) as HTMLElement).style.visibility, NOTE_HOST), "")
-    await post({ type: "set_quiet", quiet: false })
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+    await post(page, { type: "set_quiet", quiet: false })
     assert.equal(await marksShown(), true)
-    // A box the note covers: the note leaves the picture too, and comes back on its own.
-    const card = await page.evaluate((selector) => {
-      const rect = (document.querySelector(selector) as HTMLElement).getBoundingClientRect()
-      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
-    }, NOTE_HOST)
-    await post({ type: "set_quiet", quiet: true, requestId: "q2", box: card })
-    await waitFor(page, "quiet_ready", 2)
-    assert.equal(await page.evaluate((selector) => (document.querySelector(selector) as HTMLElement).style.visibility, NOTE_HOST), "hidden")
-    await page.waitForFunction((selector) => (document.querySelector(selector) as HTMLElement).style.visibility === "", NOTE_HOST, { timeout: 3_000 })
   } finally {
     await page.close()
   }
@@ -346,100 +313,43 @@ test("wave 2: a pick says where it sits, the page's last errors and the requests
   }
 })
 
-// The note is in a closed shadow root: its buttons are pressed where they are drawn.
-async function pressTweak(page: Page, id: (typeof TWEAK_ORDER)[number]) {
-  const host = await page.evaluate((selector) => {
-    const rect = (document.querySelector(selector) as HTMLElement).getBoundingClientRect()
-    return { left: rect.left, bottom: rect.bottom }
-  }, NOTE_HOST)
-  const index = TWEAK_ORDER.indexOf(id)
-  await page.mouse.click(host.left + 10 + index * 28 + 13, host.bottom - 6 - 12)
-}
-
-test("a group keeps the original size of each element and never copies an earlier single edit to the second pick", async () => {
-  const { page } = await open()
-  try {
-    await page.evaluate(() => {
-      document.getElementById("buy")!.style.fontSize = "14px"
-      document.getElementById("later")!.style.fontSize = "21px"
-    })
-    await clickCenter(page, "#buy")
-    await pressTweak(page, "rounder")
-    await clickCenter(page, "#later", ["Shift"])
-    await pressTweak(page, "larger")
-    await page.keyboard.type("Keep both")
-    await page.keyboard.press("Enter")
-    await waitFor(page, "note_saved")
-    const [one, two] = await picks(page)
-    const saved = (await messages(page)).filter(m => m.type === "note_saved")
-    const changes = (id: string) => saved.find(m => m.pickIds.includes(id))?.tweaks
-    assert.deepEqual(changes(two.pickId!)?.map(t => [t.property, t.from, t.to]), [["font-size", "21px", "15px"]])
-    assert.equal(changes(one.pickId!)?.find(t => t.property === "font-size")?.from, "14px")
-    assert.equal(saved.every(m => m.text === "Keep both"), true)
-  } finally { await page.close() }
-})
-
-test("Escape preserves inline longhands and the original editing state", async () => {
+test("a change shows on every element it names, and taking it back restores longhands, words and a clean style", async () => {
   const { page } = await open()
   try {
     await page.evaluate(() => {
       const button = document.getElementById("buy")!
       button.style.setProperty("padding-left", "19px", "important")
       button.style.setProperty("border-top-right-radius", "8px")
-      button.setAttribute("contenteditable", "false")
     })
     await clickCenter(page, "#buy")
-    await pressTweak(page, "looser")
-    await pressTweak(page, "rounder")
-    await pressTweak(page, "text")
-    await page.keyboard.type("Other")
-    await page.keyboard.press("Escape")
-    await page.keyboard.press("Escape")
+    await clickCenter(page, "#later", ["Shift"])
+    await waitFor(page, "element_selected", 2)
+    const [one, two] = await picks(page)
+    const pickIds = [one.pickId, two.pickId]
+    const shown = (id: string) => page.evaluate((key) => {
+      const node = document.getElementById(key)!
+      const style = getComputedStyle(node)
+      return [style.fontSize, style.paddingLeft, style.borderTopRightRadius, node.textContent]
+    }, id)
+    const before = [await shown("buy"), await shown("later")]
+    await post(page, { type: "tweak", pickIds, property: "font-size", value: "21px" })
+    await post(page, { type: "tweak", pickIds, property: "padding", value: "3px" })
+    await post(page, { type: "tweak", pickIds, property: "border-radius", value: "5px" })
+    await post(page, { type: "tweak", pickIds: [one.pickId], property: "text", value: "Buy today" })
+    // Only the properties a note has buttons for.
+    await post(page, { type: "tweak", pickIds, property: "display", value: "none" })
+    assert.deepEqual([await shown("buy"), await shown("later")], [["21px", "3px", "5px", "Buy today"], ["21px", "3px", "5px", "Later"]])
+    await post(page, { type: "tweaks_end", keep: false })
+    assert.deepEqual([await shown("buy"), await shown("later")], before)
     assert.deepEqual(await page.evaluate(() => {
       const button = document.getElementById("buy")!
-      return [button.style.paddingLeft, button.style.getPropertyPriority("padding-left"),
-        button.style.borderTopRightRadius, button.getAttribute("contenteditable"), button.textContent]
-    }), ["19px", "important", "8px", "false", "Buy now"])
-  } finally { await page.close() }
-})
-
-test("wave 2: the quick tweaks change the element on the page, travel with the note as from and to, and Escape undoes them", async () => {
-  const { page } = await open()
-  try {
-    await clickCenter(page, "#buy")
-    const picked = (await waitFor(page, "element_selected")).evidence
-    const before = await page.evaluate(() => getComputedStyle(document.getElementById("buy")!).fontSize)
-    await pressTweak(page, "larger")
-    await pressTweak(page, "larger")
-    await pressTweak(page, "rounder")
-    const after = await page.evaluate(() => getComputedStyle(document.getElementById("buy")!).fontSize)
-    // Two steps up, on whole pixels: 13.33px becomes 15px.
-    assert.equal(after, `${Math.round(parseFloat(before)) + 2}px`, "the page shows the change at once")
-    // The words, edited in place: Enter keeps them and gives the keyboard back to the note.
-    await pressTweak(page, "text")
-    await page.keyboard.type("Buy today")
-    await page.keyboard.press("Enter")
-    assert.equal(await page.evaluate(() => document.getElementById("buy")!.textContent), "Buy today")
-    assert.equal((await picks(page)).length, 1, "clicks and keys in the words never picked anything")
-    await page.keyboard.press("Enter")
-    const saved = await waitFor(page, "note_saved")
-    assert.deepEqual(saved.pickIds, [picked.pickId])
-    assert.equal(saved.text, "")
-    assert.deepEqual(saved.tweaks?.map((tweak) => tweak.property).sort(), ["border-radius", "font-size", "text"])
-    const size = saved.tweaks!.find((tweak) => tweak.property === "font-size")!
-    assert.deepEqual([size.from, size.to], [before, after])
-    assert.deepEqual(saved.tweaks!.find((tweak) => tweak.property === "text"), { property: "text", from: "Buy now", to: "Buy today" })
-    // Kept: the page keeps showing it.
-    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("buy")!).fontSize), after)
-    // A second note, tweaked and dropped: everything goes back.
-    await clickCenter(page, "#later")
-    await waitFor(page, "element_selected", 2)
-    const laterBefore = await page.evaluate(() => getComputedStyle(document.getElementById("later")!).padding)
-    await pressTweak(page, "looser")
-    assert.notEqual(await page.evaluate(() => getComputedStyle(document.getElementById("later")!).padding), laterBefore)
-    await page.keyboard.press("Escape")
-    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("later")!).padding), laterBefore)
-    assert.equal(await page.evaluate(() => document.getElementById("later")!.getAttribute("style")), null, "no trace left on the element")
+      return [button.style.paddingLeft, button.style.getPropertyPriority("padding-left"), button.style.borderTopRightRadius, document.getElementById("later")!.getAttribute("style")]
+    }), ["19px", "important", "8px", null], "no trace left")
+    // Kept: the page keeps showing it, and a later note does not undo it.
+    await post(page, { type: "tweak", pickIds, property: "font-size", value: "21px" })
+    await post(page, { type: "tweaks_end", keep: true })
+    await post(page, { type: "tweaks_end", keep: false })
+    assert.equal((await shown("later"))[0], "21px")
   } finally {
     await page.close()
   }
@@ -450,14 +360,12 @@ test("wave 2: a number's color says where its request is: ready, being worked on
   try {
     await clickCenter(page, "#buy")
     const picked = (await waitFor(page, "element_selected")).evidence
-    await page.keyboard.press("Escape")
-    const post = (payload: Record<string, unknown>) => page.evaluate(([key, message]) => window.postMessage({ ...(message as Record<string, unknown>), [key as string]: true }, "*"), [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY, payload] as const)
     const badge = () => page.evaluate(() => {
       const node = document.querySelector('[data-codevalanchev2-preview-inspector-overlay="pin-badge"]') as HTMLElement | null
       return node ? { state: node.getAttribute("data-pin-state"), background: getComputedStyle(node).backgroundColor, shown: node.style.display !== "none" } : null
     })
     for (const [state, expected] of [[null, "ready"], ["working", "working"], ["done", "done"]] as const) {
-      await post({ type: "set_pins", pins: [{ id: "c1", number: 1, selector: "#buy", pickId: picked.pickId, ...(state ? { state } : {}) }] })
+      await post(page, { type: "set_pins", pins: [{ id: "c1", number: 1, selector: "#buy", pickId: picked.pickId, ...(state ? { state } : {}) }] })
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       const shown = await badge()
       assert.equal(shown?.shown, true)

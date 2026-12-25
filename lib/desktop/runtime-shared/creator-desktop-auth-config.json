@@ -12,6 +12,7 @@
       "offline_access"
     ],
     "registrationPath": "/oauth/authorize",
+    "startUrl": "https://codevalanche.com/account/start/",
     "idpHints": {},
     "callbackPath": "/codevalanche/oidc/callback",
     "fixedCallbackPort": 43121,

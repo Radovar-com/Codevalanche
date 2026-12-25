@@ -48,7 +48,7 @@ fn main() {
             query: &fields, headers: &fields, body: &serde_json::to_vec(&body).unwrap(),
         }, &signal, &owners).expect("native route response");
         if answer.status == 200 {
-            codevalanche_fs_journal::atomic::write_scratch_file(std::path::Path::new(case["out"].as_str().expect("out path")), &answer.body).expect("write WAV");
+            codevalanche_fs_atomic::atomic::write_scratch_file(std::path::Path::new(case["out"].as_str().expect("out path")), &answer.body).expect("write WAV");
         }
         println!("{}", json!({"out": case["out"], "status": answer.status,
             "error": if answer.status == 200 { Value::Null } else { json!(String::from_utf8_lossy(&answer.body)) }}));

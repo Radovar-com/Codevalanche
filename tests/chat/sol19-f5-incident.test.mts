@@ -23,9 +23,17 @@ test("a Studio draft keeps one incident through a lost Start reply and its retry
   }
   const lost = await runNativeDefaultTransportFixture(draft, undefined, () => { throw new Error("lost Start reply") })
   const retried = await runNativeDefaultTransportFixture(structuredClone(draft))
-  assert.equal(lost.requests.length, 1)
-  // One send carries the start and the tool input together (the start + input pair is gone).
-  assert.equal(retried.requests.length, 1, JSON.stringify(retried.errors))
+  // One send carries the start and the tool input together. What follows an unanswered send only
+  // asks the engine whether it took that same admission key; the message is never posted again.
+  for (const { requests, errors } of [lost, retried]) {
+    assert.deepEqual(requests.map(({ url }) => url), [
+      "/api/codevalanche-desktop/agent/runs",
+      "/api/codevalanche-desktop/agent/admissions/receipt",
+    ], JSON.stringify(errors))
+    assert.deepEqual(requests[1].body, {
+      admissionKey: "draft-f5-fixture", workspaceId: "workspace", workspaceRoot: "C:/fixture-workspace", conversationId: "conversation",
+    })
+  }
   const start = retried.requests[0].body
   assert.equal(start.incidentId, "draft-f5-fixture")
   assert.equal(start.admissionKey, "draft-f5-fixture")

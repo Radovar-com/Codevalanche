@@ -111,6 +111,12 @@ pub fn turn_envelope(source: &str, label: Option<&str>, elapsed_ms: u64) -> Stri
     }))
 }
 
+/// The owner's answer was received; another automation works in the project, and this
+/// run goes on after it ends (`runtime/answer_turn.rs`).
+pub fn automation_envelope() -> String {
+    stringify(&json!({"format": WAITING_FORMAT, "source": "claude_cli", "phase": "automation", "elapsedMs": 0}))
+}
+
 /// How often the model-loading notice may speak (`now() - lastLoading >= 5000`).
 pub const LOADING_BEAT_MS: u64 = 5_000;
 

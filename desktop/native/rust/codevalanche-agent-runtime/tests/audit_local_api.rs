@@ -271,9 +271,14 @@ mod start_race {
     const PORT: u16 = 11_894;
     const TOKEN: &str = "synthetic-engine-token-audit-0003";
 
+    // The engine writes its own start and its own executable; a record whose process is another one is a stranger's.
+    fn started_at_ms() -> u64 {
+        static STARTED: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+        *STARTED.get_or_init(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64)
+    }
     fn lock_json(executable: &Path) -> serde_json::Value {
         json!({
-            "pid": std::process::id(), "port": PORT, "generation": 3, "processStartedAtMs": 1_700_000_000_000u64,
+            "pid": std::process::id(), "port": PORT, "generation": 3, "processStartedAtMs": started_at_ms(),
             "token": TOKEN, "startedAt": "2026-11-07T00:00:00.000Z", "script": "engine-control",
             "engineName": "node-llama-cpp", "executable": executable.to_string_lossy(), "executableIdentity": "unavailable",
         })
@@ -301,7 +306,7 @@ mod start_race {
             }
             if path == "/api/health" && request.headers.get(engine::TOKEN_HEADER).map(String::as_str) == Some(TOKEN) {
                 let health = json!({"ok": true, "engineName": "node-llama-cpp", "pid": std::process::id(), "generation": 3,
-                    "processStartedAtMs": 1_700_000_000_000u64, "executable": self.executable.to_string_lossy(), "executableIdentity": "unavailable"});
+                    "processStartedAtMs": started_at_ms(), "executable": self.executable.to_string_lossy(), "executableIdentity": "unavailable"});
                 return Ok(HttpResponse { status: 200, headers: Default::default(), body: serde_json::to_vec(&health).unwrap() });
             }
             Ok(HttpResponse { status: 401, headers: Default::default(), body: br#"{"error":"engine_unauthorized"}"#.to_vec() })
@@ -347,8 +352,8 @@ mod start_race {
     #[test]
     fn a_failed_second_start_never_strands_the_engine_this_app_already_runs() {
         let dir = tempfile::tempdir().unwrap();
-        let executable = dir.path().join("codevalanche-engine-control.exe");
-        std::fs::write(&executable, b"synthetic").unwrap();
+        // This process stands for the engine.
+        let executable = std::env::current_exe().unwrap();
         let user_data = dir.path().join("user-data");
         let root = user_data.join("codevalanche-engine");
         let engine = Arc::new(Engine { key: Mutex::new(None), stalled: AtomicBool::new(false), executable: executable.clone() });
@@ -422,6 +427,7 @@ mod codex_api_key_home {
     use serde_json::{json, Value};
     use sha2::{Digest, Sha256};
     use std::{collections::BTreeMap, path::Path, sync::Arc};
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 
     struct Offline;
     impl HttpTransport for Offline {
@@ -455,7 +461,7 @@ mod codex_api_key_home {
     }
     fn world() -> World {
         let dir = tempfile::tempdir().unwrap();
-        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let root = app_folder(dir.path());
         let shared = root.join("home").join(".codex");
         std::fs::create_dir_all(&shared).unwrap();
         std::fs::create_dir_all(root.join("user-data")).unwrap();

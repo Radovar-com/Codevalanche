@@ -19,10 +19,13 @@ use crate::watchdog;
 mod agents;
 mod checkouts;
 mod observe;
+pub(crate) mod owed;
 mod retire;
 mod ports;
 mod start;
 mod owner_task;
+mod passes;
+mod pause;
 mod tick;
 mod wake;
 
@@ -160,6 +163,9 @@ pub struct ChatRow {
 }
 
 pub use ports::Ports;
+pub use passes::Polled;
+pub(crate) use passes::{in_pass, serial_held_here};
+pub(crate) use tick::FirstFailure;
 
 /// n10 E1 (E1.4): a run's step in flight.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -201,6 +207,8 @@ pub enum Delivery {
     /// F3-V3 (RV2 N1): the project's settings cannot be read, so no turn
     /// starts; the message waits in the inbox until the owner resets them.
     HeldUnreadable,
+    /// F04: the owner put the project on pause; the message waits for its end.
+    HeldPaused,
     /// n10 F1.7: the words cannot reach the agent, and why (for the model).
     Failed(&'static str),
 }
@@ -212,7 +220,8 @@ pub const NOT_DELIVERED_DELETED: &str = "the owner deleted this agent's conversa
 /// SOL-24n 0036: turn fact holding when the owner pressed Stop on the agent's card.
 pub(crate) const OWNER_STOPPED_AT_FACT: &str = "ownerStoppedAtMs";
 /// 1.1.82 (notes as facts): what the app does, with no order in it.
-pub const NOT_DELIVERED_STOPPED_BY_OWNER: &str = "the owner stopped this agent and has not written to you since, so the app keeps it stopped; it takes your words again after the owner's next message to you";
+pub const NOT_DELIVERED_STOPPED_BY_OWNER: &str = "the owner stopped this agent, so the app keeps it stopped until the owner starts it again themselves: by writing in its conversation or reopening it from its thread. What they write to you does not start it; if they want it to go on, tell them so in one line";
+pub const NOT_DELIVERED_TAKEN_OVER: &str = "another agent took over this work and is at it now; write to that one (missions_list_agents)";
 pub const NOT_DELIVERED_ARCHIVED: &str = "this project is archived, so no agent runs in it";
 pub const NOT_DELIVERED_SUPERSEDED: &str = "the agent's turn changed before these words were confirmed, so they were not sent again; read the agent before sending them again";
 
@@ -257,7 +266,7 @@ const START_GRACE_MS: i64 = 60_000;
 /// agent waking up.
 pub const NUDGE_ECHO_EVENTS: u64 = 8;
 /// A restart whose old run is still stopping after this is cancelled again.
-const RESTART_STOP_MS: i64 = 30_000;
+pub(crate) const RESTART_STOP_MS: i64 = 30_000;
 /// The poll runs every two seconds. A longer gap between two polls of a
 /// project means the PC slept (or the app was frozen): that time is not the
 /// agents' silence.
@@ -283,10 +292,12 @@ pub const LIMIT_PAUSE_MS: i64 = 30 * 60_000;
 /// short turn cut off from outside (counts as its one restart), or again
 /// after a usage-limit pause (does not).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Again {
+pub(crate) enum Again {
     First,
     CutOff,
     Limit,
+    /// After the owner's pause of the project (F04): not a restart either.
+    Pause,
 }
 
 /// Historical progress-only wake interval, kept as a clock advance in tests.
@@ -321,9 +332,12 @@ pub(crate) fn wake_group(pending: Vec<crate::model::InboxItem>) -> Option<Vec<cr
 pub struct Missions {
     pub store: MissionsStore,
     pub ports: Arc<dyn Ports>,
-    lock: Mutex<()>,
+    locks: passes::ProjectLocks,
+    passes: passes::Passes,
     routine_reconcile_errors: Mutex<HashMap<String,String>>,
     pub(crate) manual_checks: Mutex<HashMap<String, crate::project_commands::ManualCheck>>,
+    /// The agents whose check the owner is running again (`repeat_check`).
+    pub(crate) repeating: Mutex<std::collections::HashSet<String>>,
     /// Each project's latest wake: its progress and its failures in a row.
     wakes: Mutex<HashMap<String, WakeWatch>>,
     /// n10 A3: the unconfirmed wake groups already looked up since the start.
@@ -340,7 +354,7 @@ pub struct Missions {
     /// Tool calls and owner actions only queue agents; the poll starts them.
     launch_on_poll: std::sync::atomic::AtomicBool,
     /// What the Coordinator remembers of each project's other conversations.
-    pub(crate) watch: Mutex<HashMap<String, crate::watch::WatchState>>,
+    pub(crate) watch: Mutex<HashMap<String, Arc<Mutex<crate::watch::WatchState>>>>,
     /// Whether each project's coordinator was working at the last poll: the
     /// sidebar card is written again when that turns (a turn that ends
     /// without changing any agent still ends "Working…").
@@ -350,9 +364,17 @@ pub struct Missions {
     pub(crate) late_seen: Mutex<HashMap<String, i64>>,
     /// Bounded receipt lookup advances past unresolved rows on later polls.
     pub(crate) steer_cursor: Mutex<HashMap<String, i64>>,
+    /// The last delivery each project's running coordinator refused, by identity.
+    pub(crate) steer_refused: Mutex<HashMap<String, String>>,
+    /// Projects whose deliveries were looked at once since the app started.
+    pub(crate) steers_resumed: Mutex<std::collections::HashSet<String>>,
+    /// When each unconfirmed delivery to a coordinator is asked about next.
+    pub(crate) steer_looks: Mutex<HashMap<String, crate::coordinator_steer::NextLook>>,
     /// n10 A1 (K12.6): projects whose JSON checks were reconciled with the
     /// ledger since the app started.
     legacy_reconciled: Mutex<std::collections::HashSet<String>>,
+    /// N33: where each project's open turns of the owner were at the last poll.
+    pub(crate) direct_shown: Mutex<std::collections::HashMap<String, Vec<(String, Phase)>>>,
     /// n10 E1 (K8.8): projects whose coordinator had its first wake since
     /// the app started (that wake carries the summary).
     resumed: Mutex<std::collections::HashSet<String>>,
@@ -367,6 +389,8 @@ pub struct Missions {
     /// 1.1.73.4: agents whose own copy a poll is making now (`prepare_checkouts`),
     /// so an overlapping poll neither makes it twice nor starts the agent first.
     pub(crate) preparing: Mutex<std::collections::HashSet<String>>,
+    /// Agents whose work is being merged now, until what git did is stored.
+    pub(crate) delivering: Mutex<std::collections::HashSet<String>>,
     /// n10 Z9 (RV5 N1): each agent's polls in a row on which the runtime
     /// could not be asked about a start the app may have lost.
     lookup_misses: Mutex<HashMap<String, u32>>,
@@ -377,6 +401,8 @@ pub struct Missions {
 enum WakeStop {
     /// The owner wrote: their message goes first.
     Owner,
+    /// The owner paused the project: the same updates come back with its resume.
+    Pause,
     /// No new step for `WAKE_SILENT_MS`.
     Silent,
 }
@@ -440,39 +466,17 @@ fn projected(agent: &Agent, change: impl FnOnce(&mut Agent)) -> Agent {
     next
 }
 
-thread_local! {
-    /// How many `serial()` guards this thread holds (`serial_held_here`).
-    static SERIAL_HELD: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
-/// The engine's one lock, held by this thread.
-pub(crate) struct SerialGuard<'a> {
-    _guard: MutexGuard<'a, ()>,
-}
-
-impl Drop for SerialGuard<'_> {
-    fn drop(&mut self) {
-        SERIAL_HELD.with(|held| held.set(held.get().saturating_sub(1)));
-    }
-}
-
-/// 1.1.70.2 hang (18 Nov 2026): whether this thread already holds the
-/// engine's lock. A host port the engine calls under it (`start_run`, whose
-/// run asks the host for the agent's folder on the same thread) must not
-/// take it again: `std::sync::Mutex` is not reentrant, so it waits forever.
-pub(crate) fn serial_held_here() -> bool {
-    SERIAL_HELD.with(|held| held.get() > 0)
-}
-
 impl Missions {
     pub fn new(store: MissionsStore, ports: Arc<dyn Ports>) -> Self {
         let started_ms = ports.now_ms();
         let missions = Missions {
             store,
             ports,
-            lock: Mutex::new(()),
+            locks: passes::ProjectLocks::default(),
+            passes: passes::Passes::default(),
             routine_reconcile_errors: Mutex::default(),
             manual_checks: Mutex::default(),
+            repeating: Mutex::default(),
             wakes: Mutex::default(),
             wake_lookups: Mutex::default(),
             follow_ups_logged: Mutex::default(),
@@ -484,11 +488,16 @@ impl Missions {
             coordinator_seen: Mutex::default(),
             late_seen: Mutex::default(),
             steer_cursor: Mutex::default(),
+            steer_refused: Mutex::default(),
+            steers_resumed: Mutex::default(),
+            steer_looks: Mutex::default(),
             legacy_reconciled: Mutex::default(),
+            direct_shown: Mutex::default(),
             resumed: Mutex::default(),
             begun_here: Mutex::default(),
             started_ms,
             preparing: Mutex::default(),
+            delivering: Mutex::default(),
             lookup_misses: Mutex::default(),
         };
         // RV2b on r4b: a recheck an earlier run of the app was doing when it
@@ -512,11 +521,15 @@ impl Missions {
             ("follow_ups_logged", n(&self.follow_ups_logged, |m| m.len())),
             ("last_poll", n(&self.last_poll, |m| m.len())),
             ("alive_stamps", n(&self.alive_stamps, |m| m.len())),
-            ("watch", n(&self.watch, |m| m.values().map(|w| 1 + w.rows()).sum())),
+            ("watch", n(&self.watch, |m| m.values().map(|w| 1 + n(w, |w| w.rows())).sum())),
             ("coordinator_seen", n(&self.coordinator_seen, |m| m.len())),
             ("late_seen", n(&self.late_seen, |m| m.len())),
             ("steer_cursor", n(&self.steer_cursor, |m| m.len())),
+            ("steer_refused", n(&self.steer_refused, |m| m.len())),
+            ("steers_resumed", n(&self.steers_resumed, |m| m.len())),
+            ("steer_looks", n(&self.steer_looks, |m| m.len())),
             ("legacy_reconciled", n(&self.legacy_reconciled, |m| m.len())),
+            ("direct_shown", n(&self.direct_shown, |m| m.len())),
             ("resumed", n(&self.resumed, |m| m.len())),
             ("begun_here", n(&self.begun_here, |m| m.len())),
             ("lookup_misses", n(&self.lookup_misses, |m| m.len())),
@@ -532,17 +545,11 @@ impl Missions {
     }
 
     /// `schedule` from a tool call or an owner action.
-    fn schedule_soon(&self, project: &Project) -> MissionsResult<()> {
+    pub(crate) fn schedule_soon(&self, project: &Project) -> MissionsResult<()> {
         if self.launch_on_poll.load(std::sync::atomic::Ordering::Relaxed) {
             return Ok(());
         }
         self.schedule(project)
-    }
-
-    pub(crate) fn serial(&self) -> SerialGuard<'_> {
-        let guard = self.lock.lock().unwrap_or_else(|p| p.into_inner());
-        SERIAL_HELD.with(|held| held.set(held.get() + 1));
-        SerialGuard { _guard: guard }
     }
 
     pub(crate) fn project_of(&self, workspace_id: &str) -> MissionsResult<Project> {
@@ -574,7 +581,7 @@ impl Missions {
             migrated_from: None,
         })?;
         let (run, model) = (turn.run_id.clone(), turn.model_id.clone().filter(|_| !turn.by_missions));
-        let project = self.store.update_project_with(&turn.workspace_id, move |p, db, _| {
+        let project = self.store.update_project_with(&turn.workspace_id, move |p, db, now| {
             if p.tenant_id != turn.tenant_id
                 || p.owner_id != turn.owner_id
                 || p.coordinator_conversation_id != turn.coordinator_conversation_id
@@ -589,6 +596,7 @@ impl Missions {
             if p.coordinator_run_id.is_none() && p.settings.goal.trim().is_empty() && !turn.by_missions {
                 p.settings.goal = goal;
             }
+            crate::requests::turn_in(db, now, &p.workspace_id, &run, turn.by_missions)?;
             p.coordinator_run_id = Some(run);
             if let Some(model) = model {
                 // The owner picked another model in the chat: that choice
@@ -622,6 +630,12 @@ impl Missions {
         if !turn.by_missions && previous.coordinator_run_id.is_none() {
             self.write_first_goal(&project);
         }
+        // Best effort: a reminder never refuses the owner's turn.
+        if !turn.by_missions {
+            if let Err(error) = self.recall_unverified(&project) {
+                eprintln!("missions_recall_unverified code={}", error.code);
+            }
+        }
         self.ports.changed(&project);
         Ok(project)
     }
@@ -637,7 +651,7 @@ impl Missions {
         }
         // Only into the goal.md the project was created with (K11.12): an
         // absent file, or one the host cannot read, is never written over.
-        let Some(kept) = self.ports.memory_text(project, "goal.md") else { return };
+        let Ok(Some(kept)) = self.ports.memory_text(project, "goal.md") else { return };
         if kept.lines().any(|l| l.starts_with("- ")) {
             return;
         }
@@ -703,7 +717,13 @@ impl Missions {
         wake: bool,
     ) -> MissionsResult<()> {
         let kind = code.map(Code::key).unwrap_or("result");
-        let post_id = format!("{kind}:{}:{}", agent.agent_id, run_id.unwrap_or("none"));
+        // A start that was refused has no run: each refusal is its own news.
+        let occurrence = match (run_id, code) {
+            (Some(run), _) => run.to_owned(),
+            (None, Some(Code::AgentFailed)) => format!("start-{}", agent.revision),
+            (None, _) => "none".to_owned(),
+        };
+        let post_id = format!("{kind}:{}:{occurrence}", agent.agent_id);
         if self.store.has_post(&post_id)? {
             return Ok(());
         }
@@ -786,7 +806,7 @@ impl Missions {
     /// the mission open: the refusal names that work, and archiving again
     /// later goes through once it has ended. Archiving twice is the same.
     pub fn archive(&self, workspace_id: &str) -> MissionsResult<Project> {
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let project = self.project_of(workspace_id)?;
         if project.lifecycle == Lifecycle::Archived {
             return Ok(project);
@@ -861,15 +881,22 @@ impl Missions {
     /// batch is closed so the next wake is built with the settings of now,
     /// RV2 K5) and the coordinator is woken at once.
     pub fn retry_owner_card(&self, workspace_id: &str, id: i64) -> MissionsResult<crate::wake_batches::OwnerCard> {
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let project = self.project_of(workspace_id)?;
         let card = self.store.owner_cards(workspace_id)?.into_iter().find(|c| c.id == id);
         let confirm_original = if let Some(card) = card.as_ref().filter(|c| !c.resolved && c.kind == crate::wake_batches::OwnerCardKind::WakeFailed) {
-            let completed = self.ports.observe(&card.reference).is_some_and(|seen| {
+            let seen = self.ports.observe(&card.reference);
+            let completed = seen.as_ref().is_some_and(|seen| {
                 !matches!(seen.phase, Phase::Running | Phase::Waiting | Phase::QuotaPaused)
                     && (seen.phase == Phase::Finished || !seen.answer.trim().is_empty())
             });
-            if !completed && !self.ports.wake_proven_not_dispatched(&card.reference) {
+            // A run that ended without an answer has nothing more to say, even
+            // if its model call was made: the owner's own "Try again" sends its
+            // updates again. The app never does so by itself (`settle_wake`).
+            // What the run already did is kept under the batch's family, so the
+            // new wake is told of it and does not do it twice (K8.11).
+            let ended = seen.is_some_and(|seen| matches!(seen.phase, Phase::Failed | Phase::Interrupted | Phase::Cancelled));
+            if !completed && !ended && !self.ports.wake_proven_not_dispatched(&card.reference) {
                 return Err(MissionsError::conflict("wake_recovery_pending", "The original run is still awaiting reconciliation."));
             }
             completed
@@ -887,16 +914,30 @@ impl Missions {
                 }
             }
         }
-        let taken = match self.store.take_owner_card(workspace_id, id, confirm_original)? {
+        let gone = || MissionsError::not_found("owner_card_not_found", "This card is not in the project any more.");
+        let unconfirmed = card.as_ref().filter(|c| !c.resolved && c.kind == crate::wake_batches::OwnerCardKind::DeliveryUnconfirmed).map(|c| c.reference.clone());
+        if let Some(row) = unconfirmed.as_deref().map(|intent| self.store.unconfirmed_words(workspace_id, intent)).transpose()?.flatten() {
+            self.retry_unconfirmed_words(&project, &row)?;
+            return card.ok_or_else(gone);
+        }
+        let arrived_in = match &unconfirmed {
+            Some(intent) => self.unconfirmed_group_arrived(workspace_id, intent)?,
+            None => None,
+        };
+        let taken = match self.store.take_owner_card(workspace_id, id, confirm_original, arrived_in)? {
             crate::wake_batches::CardRetry::Taken(card) => card,
             crate::wake_batches::CardRetry::NotFound => {
-                return Err(MissionsError::not_found("owner_card_not_found", "This card is not in the project any more."))
+                return Err(gone())
             }
             crate::wake_batches::CardRetry::Resolved => {
                 return Err(MissionsError::conflict("owner_card_resolved", "This card was already handled."))
             }
         };
+        if let Some(intent) = &unconfirmed {
+            self.store.forget_group(workspace_id, intent)?;
+        }
         self.ports.owner_cards_changed(workspace_id);
+        self.let_given_back_wake(workspace_id)?;
         let project = self.project_of(workspace_id)?;
         self.deliver_coordinator(&project)?;
         self.ports.changed(&project);
@@ -904,7 +945,7 @@ impl Missions {
     }
 
     pub fn restart_coordinator(&self, workspace_id: &str, target: Option<crate::resources::Target>) -> MissionsResult<Project> {
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let project = self.project_of(workspace_id)?;
         let selection = if let Some(target) = target {
             let mut selected = target.to_json();
@@ -918,6 +959,7 @@ impl Missions {
                 self.ports.cancel(run);
             }
         }
+        self.let_given_back_wake(workspace_id)?;
         let project = self.store.update_project(workspace_id, move |p| {
             p.lifecycle = Lifecycle::Active;
             if let Some((model_id, target)) = selection {

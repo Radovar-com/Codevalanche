@@ -399,6 +399,8 @@ mod git_visibility;
 mod versions;
 #[path="pages_boards_tests.rs"]
 mod boards;
+#[path = "pages_journal_tests.rs"]
+mod journal;
 
 #[test]
 fn working_html_rejections_match_for_keep_read_and_publish() {
@@ -440,4 +442,41 @@ fn oversized_page_export_does_not_replace_the_original() {
         "error": "The exported page is too large."
     }));
     assert_eq!(read_version(&f.ctx, &f.workspace, id, Some(1)).unwrap(), original);
+}
+
+#[test]
+fn a_damaged_page_is_listed_as_damaged_beside_the_good_ones_and_its_file_stays() {
+    let f = Fixture::new();
+    let good = f.publish("1", "call", &f.args()).unwrap();
+    let mut args = f.args();
+    args["title"] = json!("Cut short");
+    let bad = f.publish("2", "call", &args).unwrap()["page_id"].as_str().unwrap().to_owned();
+    let good_row = list(&f.ctx, &f.workspace).unwrap().into_iter().find(|row| row["pageId"] == good["page_id"]).unwrap();
+    let file = f.root().join(&bad).join("pagina.json");
+    let whole = disk::read_to_string(&file).unwrap();
+    let changed = |key: &str, value: Value| {
+        let mut doc: Value = serde_json::from_str(&whole).unwrap();
+        doc[key] = value;
+        doc.to_string()
+    };
+    // Cut short by a sudden stop, emptied, and readable but no longer this page.
+    for (content, title) in [
+        (whole[..whole.len() / 2].to_owned(), Value::Null),
+        (String::new(), Value::Null),
+        ("null".into(), Value::Null),
+        ("{}".into(), Value::Null),
+        (changed("title", json!(7)), Value::Null),
+        (changed("versions", json!([])), json!("Cut short")),
+        (changed("pageId", json!("another")), json!("Cut short")),
+        (changed("kind", json!(null)), json!("Cut short")),
+        (changed("kind", json!("later")).replace("\"latestVersion\":1", "\"latestVersion\":null"), json!("Cut short")),
+    ] {
+        disk::write(&file, &content).unwrap();
+        // The place it takes still counts: the row stays, last, and the good one is as before.
+        let damaged = json!({"pageId":bad,"title":title,"damaged":true});
+        assert_eq!(list(&f.ctx, &f.workspace).unwrap(), [good_row.clone(), damaged], "{content}");
+        assert_eq!(disk::read_to_string(&file).unwrap(), content);
+    }
+    disk::remove_file(&file).unwrap();
+    assert_eq!(list(&f.ctx, &f.workspace).unwrap(), [good_row]);
 }

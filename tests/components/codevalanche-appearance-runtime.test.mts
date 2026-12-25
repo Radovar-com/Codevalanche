@@ -12,6 +12,7 @@ import {
 } from "../../lib/ui/codevalancheAppearanceRuntime.ts"
 import {
   DEFAULT_CODEVALANCHE_THEME_STATE,
+  getCodevalancheCodeThemeSeeds,
   serializeCodevalancheThemeState,
   setCodevalancheChatFontSize,
   setCodevalancheNativeFontSmoothing,
@@ -22,6 +23,9 @@ import {
   setCodevalancheUiDensity,
   updateCodevalancheThemeSeeds,
 } from "../../lib/ui/theme-state.ts"
+import {
+  listCodevalancheOnboardingAccents,
+} from "../../app/studio/_components/codevalancheAppearanceSettingsModel.ts"
 import { CODEVALANCHE_THEME_BOOT_SCRIPT } from "../../lib/theme-script-source.ts"
 
 const REPO_ROOT = path.join(import.meta.dirname, "..", "..")
@@ -393,4 +397,75 @@ test("first paint restores the complete cached variant projection before React h
   assert.equal(root.styleValues.get("--codevalanche-code-font-family"), "ui-monospace, SFMono-Regular, \"SF Mono\", Menlo, Consolas, \"Codevalanche Linux Mono\", \"Ubuntu Sans Mono\", \"Ubuntu Mono\", \"Liberation Mono\", monospace")
   assert.equal(root.styleValues.get("--type-body"), "18px")
   assert.equal(root.styleValues.get("--codevalanche-density-row-height"), "2rem")
+})
+
+function withInstallDefault<T>(theme: string | undefined, run: () => T): T {
+  if (theme === undefined) return run()
+  Reflect.set(globalThis, "codevalancheDefaultTheme", theme)
+  try {
+    return run()
+  } finally {
+    Reflect.deleteProperty(globalThis, "codevalancheDefaultTheme")
+  }
+}
+
+function bootScriptPaint(input: { theme?: string; saved?: string; systemDark: boolean }) {
+  const root = createFakeRoot()
+  vm.runInNewContext(CODEVALANCHE_THEME_BOOT_SCRIPT, {
+    Number,
+    document: { documentElement: root },
+    localStorage: { getItem: (key: string) => (key === "codevalanche-appearance-v1" ? input.saved ?? null : null) },
+    navigator: { platform: "Win32" },
+    window: { matchMedia: () => ({ matches: input.systemDark }), codevalancheDefaultTheme: input.theme },
+  })
+  return root
+}
+
+test("a new installation starts on Onyx in the system's mode, from the first paint on", () => {
+  for (const systemDark of [false, true]) {
+    const variant = systemDark ? "dark" : "light"
+    const fixture = createEnvironment({ systemDark })
+    const snapshot = withInstallDefault("onyx", () => createCodevalancheAppearanceRuntime(fixture.environment).getSnapshot())
+    const firstPaint = bootScriptPaint({ theme: "onyx", systemDark })
+
+    assert.equal(snapshot.state.preference, "system")
+    assert.equal(snapshot.variant, variant)
+    assert.deepEqual(snapshot.state.codeThemeIds, { light: "onyx", dark: "onyx" })
+    assert.equal(fixture.root.attributes.get("data-studio-palette"), "preset")
+    assert.equal(firstPaint.attributes.get("data-codevalanche-code-theme"), "onyx")
+    // The first paint and the running app agree, so nothing changes colour in between.
+    for (const name of ["--ui-bg-page", "--ui-text-primary", "--ui-brand-accent", "--codevalanche-studio-titlebar-bg", "--codevalanche-studio-sidebar-bg"]) {
+      assert.ok(firstPaint.styleValues.get(name), name)
+      assert.equal(firstPaint.styleValues.get(name), fixture.root.styleValues.get(name), `${variant} ${name}`)
+    }
+  }
+})
+
+test("an installation from before Onyx keeps Codevalanche when no theme was ever saved", () => {
+  for (const systemDark of [false, true]) {
+    const fixture = createEnvironment({ systemDark })
+    const snapshot = createCodevalancheAppearanceRuntime(fixture.environment).getSnapshot()
+
+    assert.deepEqual(snapshot.state, DEFAULT_CODEVALANCHE_THEME_STATE)
+    assert.equal(bootScriptPaint({ systemDark }).attributes.get("data-codevalanche-code-theme"), "codevalanche")
+  }
+})
+
+test("a saved theme wins over the one the installation starts on", () => {
+  const saved = serializeCodevalancheThemeState(DEFAULT_CODEVALANCHE_THEME_STATE)
+  const fixture = createEnvironment({ appearance: saved })
+  const snapshot = withInstallDefault("onyx", () => createCodevalancheAppearanceRuntime(fixture.environment).getSnapshot())
+
+  assert.deepEqual(snapshot.state.codeThemeIds, { light: "codevalanche", dark: "codevalanche" })
+  assert.equal(bootScriptPaint({ theme: "onyx", saved, systemDark: true }).attributes.get("data-codevalanche-code-theme"), "codevalanche")
+})
+
+test("the first-run setup shows the accent of the theme in use among its choices", () => {
+  for (const variant of ["light", "dark"] as const) {
+    for (const id of ["onyx", "codevalanche"]) {
+      const accents = listCodevalancheOnboardingAccents(id, variant)
+      assert.ok(accents.some((preset) => preset.value === getCodevalancheCodeThemeSeeds(id, variant).accent), `${id} ${variant}`)
+      assert.ok(accents.length <= 8, "a row of at most eight swatches")
+    }
+  }
 })

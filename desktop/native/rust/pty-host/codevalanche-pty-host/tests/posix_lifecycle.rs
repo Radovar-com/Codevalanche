@@ -31,7 +31,12 @@ fn process_is_running(pid: u32) -> bool {
 }
 impl Host {
     fn new() -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_codevalanche-pty-host"))
+        Self::started_by(&mut Command::new(env!(
+            "CARGO_BIN_EXE_codevalanche-pty-host"
+        )))
+    }
+    fn started_by(command: &mut Command) -> Self {
+        let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
@@ -107,6 +112,45 @@ fn posix_terminal_opens_before_output_and_accepts_input_and_resize() {
         }
     }
     assert!(String::from_utf8_lossy(&bytes).contains("answer=hello"));
+}
+
+/// 23 Dec 2026: with the app started in the background by a script, Ctrl+C
+/// stopped nothing, and the command went only at the forced stop, seconds later.
+#[test]
+fn a_shell_hears_the_signals_the_app_was_started_without() {
+    use std::os::unix::process::CommandExt;
+    let mut command = Command::new(env!("CARGO_BIN_EXE_codevalanche-pty-host"));
+    unsafe {
+        command.pre_exec(|| {
+            libc::signal(libc::SIGINT, libc::SIG_IGN);
+            let mut blocked = std::mem::zeroed();
+            libc::sigemptyset(&mut blocked);
+            libc::sigaddset(&mut blocked, libc::SIGQUIT);
+            libc::sigprocmask(libc::SIG_BLOCK, &blocked, std::ptr::null_mut());
+            Ok(())
+        });
+    }
+    for signal in ["INT", "QUIT"] {
+        let mut host = Host::started_by(&mut command);
+        host.open(&format!(
+            "/bin/sh -c 'kill -{signal} $$; echo deaf'; echo end"
+        ));
+        let mut bytes = Vec::new();
+        loop {
+            let frame = host.next();
+            if frame["type"] == "output" {
+                let data = frame["dataBase64"].as_str().unwrap();
+                bytes.extend(codevalanche_pty_protocol::base64::decode(data).unwrap());
+            }
+            if frame["type"] == "exited" {
+                break;
+            }
+        }
+        assert!(
+            !String::from_utf8_lossy(&bytes).contains("deaf"),
+            "{signal} did not reach the command"
+        );
+    }
 }
 
 #[test]
@@ -195,12 +239,15 @@ fn interrupt_and_terminate_keep_the_interactive_shell_available() {
     std::thread::sleep(Duration::from_millis(100));
     host.send(json!({"type":"interrupt","id":3,"sessionId":session}));
     assert_eq!(host.until("ack")["id"], 3);
-    write(&mut host, 4, "sleep 30\n");
+    // The forced stop answers a Ctrl+C this same command did not obey.
+    write(&mut host, 4, "sh -c 'trap \"\" INT; exec sleep 30'\n");
     assert_eq!(host.until("ack")["id"], 4);
     std::thread::sleep(Duration::from_millis(100));
-    host.send(json!({"type":"terminate","id":5,"sessionId":session}));
+    host.send(json!({"type":"interrupt","id":5,"sessionId":session}));
+    assert_eq!(host.until("ack")["id"], 5);
+    host.send(json!({"type":"terminate","id":6,"sessionId":session}));
     assert!(host.until("terminated")["terminated"].as_u64().unwrap() >= 1);
-    write(&mut host, 6, "printf 'STILL_AVAILABLE\\n'\n");
+    write(&mut host, 7, "printf 'STILL_AVAILABLE\\n'\n");
     let mut text = String::new();
     loop {
         let output = host.until("output");
@@ -322,4 +369,143 @@ fn close_refuses_to_confirm_cleanup_when_the_guardian_cannot_spawn_cleanup_tools
         process_is_running(background)
     );
     assert_eq!(response["code"], "terminate_failed");
+}
+
+/// One interactive shell whose commands report themselves on the screen.
+struct Terminal {
+    host: Host,
+    session: String,
+    screen: String,
+    next_id: u64,
+}
+
+impl Terminal {
+    fn open() -> Self {
+        let mut host = Host::new();
+        let session = host.open("PS1=; exec /bin/sh -i")["sessionId"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        Self {
+            host,
+            session,
+            screen: String::new(),
+            next_id: 2,
+        }
+    }
+    fn ask(&mut self, mut frame: Value) -> Value {
+        let id = self.next_id;
+        self.next_id += 1;
+        frame["id"] = json!(id);
+        frame["sessionId"] = json!(self.session);
+        self.host.send(frame);
+        loop {
+            let answer = self.host.next();
+            self.show(&answer);
+            if answer["id"] == id {
+                return answer;
+            }
+        }
+    }
+    fn show(&mut self, frame: &Value) {
+        if frame["type"] == "output" {
+            let data = frame["dataBase64"].as_str().unwrap();
+            self.screen.push_str(&String::from_utf8_lossy(
+                &codevalanche_pty_protocol::base64::decode(data).unwrap(),
+            ));
+        }
+    }
+    fn type_text(&mut self, text: &str) {
+        let data = codevalanche_pty_protocol::base64::encode(text.as_bytes());
+        assert_eq!(self.ask(json!({"type":"write","dataBase64":data}))["type"], "ack");
+    }
+    fn wait_for(&mut self, text: &str) {
+        while !self.screen.contains(text) {
+            let frame = self.host.next();
+            self.show(&frame);
+        }
+    }
+    fn ctrl_c(&mut self) {
+        assert_eq!(self.ask(json!({"type":"interrupt"}))["type"], "ack");
+    }
+    fn forced_stop(&mut self) -> Value {
+        self.ask(json!({"type":"terminate"}))["terminated"].clone()
+    }
+}
+
+/// A command that says it started, says when it hears Ctrl+C, and goes on. The
+/// shell computes the words, so the echo of the typed line never matches.
+fn stubborn(name: &str) -> String {
+    format!("sh -c 'trap \"echo {name}_heard_$((1+1))\" INT; echo {name}_up_$((1+1)); while :; do sleep 0.05; done'\n")
+}
+
+/// Astra, audit 5 (23 Dec 2026): the forced stop was tied to the tab. Ctrl+C on
+/// one command, then a first Ctrl+C on the next one, killed the next one.
+#[test]
+fn a_command_started_after_the_ctrl_c_gets_a_ctrl_c_and_never_the_forced_stop() {
+    let mut terminal = Terminal::open();
+    terminal.type_text("sh -c 'echo first_up_$((1+1)); exec sleep 30'\n");
+    terminal.wait_for("first_up_2");
+    terminal.ctrl_c();
+    terminal.type_text(&stubborn("second"));
+    terminal.wait_for("second_up_2");
+    assert_eq!(terminal.forced_stop(), 0, "{}", terminal.screen);
+    terminal.wait_for("second_heard_2");
+    // That was the new command's own Ctrl+C: the next request may force it.
+    assert!(terminal.forced_stop().as_u64().unwrap() >= 1);
+}
+
+#[test]
+fn a_command_typed_ahead_of_the_ctrl_c_is_a_new_command_too() {
+    let mut terminal = Terminal::open();
+    terminal.type_text("sh -c 'echo first_up_$((1+1)); exec sleep 30'\n");
+    terminal.wait_for("first_up_2");
+    terminal.type_text(&stubborn("second"));
+    terminal.ctrl_c();
+    terminal.wait_for("second_up_2");
+    assert_eq!(terminal.forced_stop(), 0, "{}", terminal.screen);
+    terminal.wait_for("second_heard_2");
+}
+
+/// A shell inside the terminal's shell, a remote one or an interpreter runs the
+/// next command in the same process: the Enter that sent it is what tells.
+#[test]
+fn a_line_sent_after_the_ctrl_c_withdraws_the_forced_stop() {
+    let mut terminal = Terminal::open();
+    terminal.type_text("sh -c 'trap \"echo inner_heard_$((1+1))\" INT; echo inner_up_$((1+1)); while :; do read line; echo ran_$line; done'\n");
+    terminal.wait_for("inner_up_2");
+    terminal.ctrl_c();
+    terminal.wait_for("inner_heard_2");
+    terminal.type_text("next\n");
+    terminal.wait_for("ran_next");
+    assert_eq!(terminal.forced_stop(), 0, "{}", terminal.screen);
+}
+
+#[test]
+fn the_same_command_that_ignored_the_ctrl_c_is_forced_to_stop() {
+    let mut terminal = Terminal::open();
+    terminal.type_text(&stubborn("only"));
+    terminal.wait_for("only_up_2");
+    // A held key repeats the Ctrl+C: still the same command.
+    for _ in 0..5 {
+        terminal.ctrl_c();
+    }
+    terminal.wait_for("only_heard_2");
+    assert!(terminal.forced_stop().as_u64().unwrap() >= 1);
+    terminal.type_text("echo shell_is_back_$((1+1))\n");
+    terminal.wait_for("shell_is_back_2");
+}
+
+#[test]
+fn a_ctrl_c_in_one_terminal_forces_nothing_in_another() {
+    let (mut one, mut two) = (Terminal::open(), Terminal::open());
+    for (terminal, name) in [(&mut one, "one"), (&mut two, "two")] {
+        terminal.type_text(&stubborn(name));
+        terminal.wait_for(&format!("{name}_up_2"));
+    }
+    one.ctrl_c();
+    one.wait_for("one_heard_2");
+    assert_eq!(two.forced_stop(), 0, "{}", two.screen);
+    two.wait_for("two_heard_2");
+    assert!(one.forced_stop().as_u64().unwrap() >= 1);
 }

@@ -21,7 +21,7 @@ fn bounded(value: &str, limit: usize) -> bool {
         && value.encode_utf16().all(|u| u >= 32 && u != 127)
 }
 /// `path.resolve` for an absolute path: lexical `.`/`..` removal only.
-fn resolve(path: &Path) -> String {
+pub(super) fn lexical_path(path: &Path) -> PathBuf {
     let mut out = PathBuf::new();
     for component in path.components() {
         match component {
@@ -32,7 +32,11 @@ fn resolve(path: &Path) -> String {
             other => out.push(other.as_os_str()),
         }
     }
-    out.to_string_lossy().into_owned()
+    out
+}
+
+pub(crate) fn resolve(path: &Path) -> String {
+    lexical_path(path).to_string_lossy().into_owned()
 }
 /// `JSON.stringify` of an array of strings and nulls.
 fn stringify(items: &[Value]) -> String {

@@ -5,6 +5,7 @@ import { startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTime
 
 import { useContext, useEffect, useState } from "react"
 import { useAgentChatBlockingSlot } from "./containers/agentChatBlockingSlot"
+import { studioRequestDraftKeys } from "./codevalancheStudioRequestDrafts"
 import { AgentChatStopFeedbackContext, presentAgentChatStopFeedback } from "./containers/agentChatStopFeedback"
 import type {
   CodevalancheAgentElicitationAnswer,
@@ -55,9 +56,7 @@ import {
 import { studioRequestAnchorId, studioRunDecisionRef } from "./codevalancheStudioRequestAnchor"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { agentMessageRoutes } from "@/lib/generated/contracts/agent-message/index.ts"
-import type { AgentMessageResponses } from "@/lib/agent/codevalancheAgentMessage.generated.ts"
-
-type RecoveryStateAnswer = AgentMessageResponses["runs.recoveryState"]
+import { readRecoveryStateAnswer, type RecoveryStateAnswer } from "@/lib/agent/codevalancheRunRecoveryRead"
 
 /**
  * H112: a recovery choice answers `"did_not_start"` when it did not happen
@@ -133,12 +132,15 @@ export function CodevalancheResponseTimeline(input: {
   workspaceId?: string | null
   /** Lane ST: with `workspaceId`, names the conversation whose live run's steps show under the status line. */
   conversationId?: string | null
+  /** The account, project and conversation an unsent answer is kept for; without it, it lasts as long as its row. */
+  requestDraftScope?: string | null
   /** Plan in chat 4.1: a message of the person's is delivered to this run and not read yet. */
   unreadMidRunMessage?: boolean
   /** Plan in chat 4.2: a message of the person's is on its way to this run or with it, not read yet. */
   midRunMessageWaiting?: boolean
 }) {
   const [pendingAction, setPendingAction] = useState<string | null>(null)
+  const requestDrafts = studioRequestDraftKeys(input.requestDraftScope, input.projection)
   // H112: the recovery row whose last choice did not start. Cleared by the next choice.
   const [recoveryNoticePartId, setRecoveryNoticePartId] = useState<string | null>(null)
   const [recoveryRead, setRecoveryRead] = useState<{ key: string; choices: RecoveryStateAnswer["choices"] } | null>(null)
@@ -217,9 +219,10 @@ export function CodevalancheResponseTimeline(input: {
           setRecoveryRead({ key: recoveryReadKey, choices: [] })
           return
         }
-        const result = await response.json() as RecoveryStateAnswer
-        if (cancelled || !response.ok || !result.ok) return
-        if (result.choices !== undefined && !Array.isArray(result.choices)) return
+        const payload = await response.json() as RecoveryStateAnswer
+        if (cancelled || !response.ok) return
+        const result = readRecoveryStateAnswer(payload)
+        if (!result) return
         setRecoveryRead({ key: recoveryReadKey, choices: result.choices })
         setRecoveryNoticePartId(current => result.outcomeUnknown
           ? `unknown:${recoveryPartId}`
@@ -286,7 +289,7 @@ export function CodevalancheResponseTimeline(input: {
             // record the moment it resolves and stops being a part.
             const blocksTheRun = part.kind === "provider-question" || part.kind === "approval" || part.kind === "browser-consent"
             const requestCard = part.kind === "provider-question" ? part.question : part.kind === "approval"
-              ? [input.projection?.pendingApproval, input.projection?.pendingRemoteApproval]
+              ? [...input.projection?.olderPendingApprovals ?? [], input.projection?.pendingApproval, input.projection?.pendingRemoteApproval]
                 .find(card => card?.approvalId === part.approvalId && card.scope === part.scope) : null
             // Activity knows the request ID. Keep the native occurrence as the
             // canonical deep link and expose the other name on the same card.
@@ -305,6 +308,7 @@ export function CodevalancheResponseTimeline(input: {
               workspaceId={workspaceId}
               conversationId={input.conversationId || null}
               providerDriverId={runProviderDriverId}
+              requestDrafts={requestDrafts}
               pendingAction={pendingAction}
               revertState={input.revertState}
               onRunAction={runAction}
@@ -340,6 +344,7 @@ function TimelinePart(input: {
   workspaceId: string | null
   conversationId: string | null
   providerDriverId: CodevalancheProviderDriverId | null
+  requestDrafts: ReturnType<typeof studioRequestDraftKeys>
   pendingAction: string | null
   revertState: CodevalancheDesktopAgentRevertUiState | null
   onRunAction: (key: string, action: () => void | Promise<void>) => void
@@ -432,6 +437,8 @@ function TimelinePart(input: {
   if (part.kind === "approval") {
     return (
       <ApprovalRow
+        key={input.requestDrafts.approvals.get(part.approvalId)}
+        draftKey={input.requestDrafts.approvals.get(part.approvalId)}
         part={part}
         pendingAction={input.pendingAction}
         onRunAction={input.onRunAction}
@@ -461,6 +468,8 @@ function TimelinePart(input: {
       const key = `provider-question:${part.question.requestId}`
       return (
         <CodevalancheStudioElicitationCard
+          key={input.requestDrafts.question}
+          draftKey={input.requestDrafts.question}
           elicitation={elicitation}
           isSubmitting={input.pendingAction === key}
           onAnswer={(answer) => new Promise<CodevalancheStudioElicitationSendResult>(resolve => input.onRunAction(key, async () => {
@@ -471,6 +480,8 @@ function TimelinePart(input: {
     }
     return (
       <ProviderQuestionRow
+        key={input.requestDrafts.question}
+        draftKey={input.requestDrafts.question}
         question={part.question}
         isSubmitting={input.pendingAction === `provider-question:${part.question.requestId}`}
         onSubmit={(answers) => input.onRunAction(

@@ -5,6 +5,7 @@ import test from "node:test"
 
 import {
   HOST_LOAD_EVENT,
+  HOST_LOAD_RENEW_MS,
   parseHostLoadSnapshot,
   readCodevalancheHostLoadBridge,
   watchCodevalancheHostLoad,
@@ -64,12 +65,18 @@ function fakeBridge() {
 }
 
 function manualTimers() {
-  let tick: (() => void) | null = null
+  let due: (() => void) | null = null
   let cleared = false
+  const delays: number[] = []
   return {
-    timers: { setInterval: (run: () => void) => ((tick = run), 1), clearInterval: () => void (cleared = true) },
-    tick: () => tick?.(),
+    schedule: (run: () => void, ms: number) => {
+      due = run
+      delays.push(ms)
+      return () => { if (due === run) { due = null; cleared = true } }
+    },
+    tick: () => { const run = due; due = null; run?.() },
     cleared: () => cleared,
+    delays,
   }
 }
 
@@ -79,7 +86,7 @@ test("watching takes a lease, renews it, delivers snapshots and gives the lease 
   const shell = fakeBridge()
   const clock = manualTimers()
   const seen: HostLoadSnapshot[] = []
-  const stop = watchCodevalancheHostLoad(shell.bridge, (s) => seen.push(s), { timers: clock.timers })
+  const stop = watchCodevalancheHostLoad(shell.bridge, (s) => seen.push(s), { schedule: clock.schedule })
   await settle()
   assert.deepEqual(shell.calls, ["watch:new"])
   assert.equal(seen.length, 1, "the current snapshot comes first")
@@ -89,6 +96,10 @@ test("watching takes a lease, renews it, delivers snapshots and gives the lease 
   clock.tick()
   await settle()
   assert.deepEqual(shell.calls, ["watch:new", "watch:w1"], "the renewal keeps the same lease")
+  clock.tick()
+  await settle()
+  assert.deepEqual(shell.calls, ["watch:new", "watch:w1", "watch:w1"], "each renewal books the next one")
+  assert.deepEqual(clock.delays, [HOST_LOAD_RENEW_MS, HOST_LOAD_RENEW_MS, HOST_LOAD_RENEW_MS], "one renewal booked at a time, every 10 s")
   stop()
   await settle()
   assert.deepEqual(shell.calls.at(-1), "unwatch:w1")
@@ -100,7 +111,7 @@ test("watching takes a lease, renews it, delivers snapshots and gives the lease 
 test("stopping before the lease answered still gives it back", async () => {
   const shell = fakeBridge()
   const clock = manualTimers()
-  const stop = watchCodevalancheHostLoad(shell.bridge, () => assert.fail("no delivery after stop"), { timers: clock.timers })
+  const stop = watchCodevalancheHostLoad(shell.bridge, () => assert.fail("no delivery after stop"), { schedule: clock.schedule })
   stop()
   await settle()
   assert.deepEqual(shell.calls, ["watch:new", "unwatch:w1"])
@@ -117,7 +128,7 @@ test("a delayed watch reply cannot replace a live sample or allocate a second pe
   const shell = fakeBridge()
   const clock = manualTimers()
   const seen: number[] = []
-  const stop = watchCodevalancheHostLoad(shell.bridge, s => seen.push(s.cpu.usedPercent), { timers: clock.timers })
+  const stop = watchCodevalancheHostLoad(shell.bridge, s => seen.push(s.cpu.usedPercent), { schedule: clock.schedule })
   try {
     clock.tick()
     shell.push({ ...snapshot, sampledAt: snapshot.sampledAt + 2_000, cpu: { usedPercent: 12 } })
@@ -136,7 +147,7 @@ test("a refused watch retries on the next tick without using the refused snapsho
   const stop = watchCodevalancheHostLoad({
     ...shell.bridge,
     watch: async id => ++attempts === 1 ? { ok: false, watcherId: "refused", snapshot } : shell.bridge.watch(id),
-  }, item => seen.push(item), { timers: clock.timers })
+  }, item => seen.push(item), { schedule: clock.schedule })
   await settle()
   assert.deepEqual(seen, [])
   clock.tick()
@@ -156,7 +167,7 @@ test("a failed renewal releases the pending request and retries the same lease",
       if (++attempts === 2) throw new Error("synthetic transport failure")
       return shell.bridge.watch(id)
     },
-  }, () => {}, { timers: clock.timers })
+  }, () => {}, { schedule: clock.schedule })
   await settle()
   clock.tick()
   await settle()

@@ -9,7 +9,7 @@ export type CodevalanchePtyWriter = (data: string) => void | Promise<void>
 type Frame<Notice> = { data: string; fromOffset: number; toOffset: number; notice?: Notice; droppedBytes?: number; replayFromOffset?: number; checkpointOffset?: number | null; kind: "live" | "replay" }
 /** One retained replay, one bounded live window, and at most one 32 KiB sink write. */
 export function createCodevalancheDesktopPtyDelivery<Notice = unknown>(input: {
-  onNotice: (notice: Notice, droppedBytes: number) => void
+  onNotice: (notice: Notice, droppedBytes: number, kind: "live" | "replay") => void
   onFailure: (safeCursor: number) => void
   onResync: () => void
   onProgress?: () => void
@@ -27,7 +27,7 @@ export function createCodevalancheDesktopPtyDelivery<Notice = unknown>(input: {
   async function run(generation: number) {
     while (queue.length > 0 && writer && generation === epoch) {
       const frame = queue[0]!
-      if (frame.notice) input.onNotice(frame.notice, frame.droppedBytes ?? 0)
+      if (frame.notice) input.onNotice(frame.notice, frame.droppedBytes ?? 0, frame.kind)
       safeCursor = Math.max(safeCursor, frame.fromOffset)
       replayCursor = Math.max(replayCursor, frame.replayFromOffset ?? frame.fromOffset)
       let offset = frame.fromOffset

@@ -10,6 +10,8 @@ import {
   type CodevalancheOnboardingWalkStateDetail,
 } from "@/app/studio/_components/onboarding/CodevalancheOnboardingGate"
 import { loadCodevalancheOnboardingRecord } from "@/app/studio/_components/onboarding/codevalancheOnboardingStore"
+import { codevalancheRouteFetch } from "@/lib/client-runtime/codevalancheRouteRequest"
+import { isCodevalancheOnboardingLinkedAccountSignedIn } from "@/lib/desktop/onboarding/codevalancheOnboardingLinkedAccounts"
 import { selectCodevalancheStudioStartHarness } from "@/app/studio/_components/codevalancheStudioStartHarnessModel"
 import { subscribeCodevalancheDesktopProviderRuntimeChanged } from "@/app/studio/settings/_components/codevalancheDesktopProviderRuntimeEvents"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
@@ -80,7 +82,16 @@ export function CodevalancheStudioSidebarSetupNotice() {
           return
         }
         const selection = selectCodevalancheStudioStartHarness({ inventory: result.inventory, loaded: true })
-        setAiReady(selection.state === "detected" || selection.state === "connection")
+        if (selection.state === "detected" || selection.state === "connection") {
+          setAiReady(true)
+          return
+        }
+        // An account linked inside Codevalanche has a sign-in the inventory does not look at.
+        const linked = await Promise.all((selection.state === "none" ? selection.found : []).map((found) =>
+          (found.harnessId === "claude-code" || found.harnessId === "codex")
+            && isCodevalancheOnboardingLinkedAccountSignedIn(found.harnessId, async (path, init) =>
+              (await codevalancheRouteFetch(path, { cache: "no-store", ...init, signal: controller.signal })).json())))
+        if (!controller.signal.aborted) setAiReady(linked.includes(true))
       } catch {
         if (!controller.signal.aborted) setAiReady(null)
       }

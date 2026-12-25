@@ -34,6 +34,7 @@ const cases = [
 test("P17: a widget failure, repeated typing and retry preserve the real editor, caret and draft", async t => {
   const modules: Record<string,string> = {
     "./codevalancheStudioNewTaskFolderActions":compile("app/studio/_components/codevalancheStudioNewTaskFolderActions.ts"),
+    "./useCodevalancheStudioNewTaskScreen":compile("app/studio/_components/useCodevalancheStudioNewTaskScreen.ts"),
     "../generated/contracts/workspace-routes/index.ts":compile("lib/generated/contracts/workspace-routes/index.ts"),
     "@/lib/client-runtime/codevalancheRouteRequest": "module.exports=require('../../../lib/client-runtime/codevalancheRouteRequest.ts')",
     "../../../../lib/client-runtime/codevalancheRouteRequest.ts":"module.exports=require('../../../lib/client-runtime/codevalancheRouteRequest.ts')",

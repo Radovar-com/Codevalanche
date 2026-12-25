@@ -110,7 +110,7 @@ checksum = "6e4de3bc4ea267985becf712dc6d9eed8b04c953b3fcfb339ebc87acd9804901"
 name = "codevalanche-engine-control"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-loopback-http",
  "codevalanche-platform",
  "codevalanche-process-supervisor",
@@ -125,7 +125,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "codevalanche-fs-journal"
+name = "codevalanche-fs-journal-atomic"
 version = "0.1.0"
 dependencies = [
  "cap-fs-ext",
@@ -133,7 +133,7 @@ dependencies = [
  "codevalanche-fs-journal-platform",
  "codevalanche-process-birth",
  "codevalanche-sha256",
- "codevalanche-text-core",
+ "rustix",
  "serde",
  "serde_json",
 ]
@@ -175,7 +175,7 @@ version = "0.1.0"
 name = "codevalanche-process-supervisor"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "libc",
  "serde",
  "serde_json",
@@ -186,14 +186,6 @@ dependencies = [
 [[package]]
 name = "codevalanche-sha256"
 version = "0.1.0"
-
-[[package]]
-name = "codevalanche-text-core"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
 
 [[package]]
 name = "core-foundation"

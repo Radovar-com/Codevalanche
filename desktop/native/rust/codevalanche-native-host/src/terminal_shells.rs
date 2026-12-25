@@ -17,11 +17,16 @@ pub fn read(platform: &str, cwd: &Path, environment: &Environment) -> Value {
             ("git-bash", "Git Bash"),
         ],
         "darwin" => &[("zsh", "Zsh"), ("bash", "Bash")],
+        // The login shell first: "Auto" opens the first one listed.
+        "linux" if exact_env(environment, "SHELL").ends_with(&[47, 122, 115, 104]) => {
+            &[("zsh", "Zsh"), ("bash", "Bash")]
+        }
+        "linux" => &[("bash", "Bash"), ("zsh", "Zsh")],
         _ => &[],
     };
     for &(shell, label) in order {
-        let executable = if platform == "darwin" {
-            mac_candidates(shell, environment)
+        let executable = if matches!(platform, "darwin" | "linux") {
+            posix_candidates(shell, environment)
                 .into_iter()
                 .find(|candidate| exists(cwd, candidate))
         } else {
@@ -212,7 +217,7 @@ fn windows_shell(shell: &str, environment: &Environment, cwd: &Path) -> Option<U
 fn lowercase(value: &[u16]) -> String {
     String::from_utf16_lossy(value).to_lowercase()
 }
-fn mac_candidates(shell: &str, environment: &Environment) -> Vec<Units> {
+fn posix_candidates(shell: &str, environment: &Environment) -> Vec<Units> {
     let declared = trim(exact_env(environment, "SHELL"));
     let mut candidates = vec![];
     let shell_units: Units = shell.encode_utf16().collect();
@@ -470,13 +475,39 @@ mod tests {
 
     #[test]
     fn unsupported_platform_never_invents_a_shell() {
-        let response = read("linux", std::path::Path::new("/"), &[]);
+        let response = read("freebsd", std::path::Path::new("/"), &[]);
         assert_eq!(response["status"], 200);
         assert_eq!(response["noStore"], true);
         assert_eq!(
             response["bodyJson"],
-            "{\"ok\":true,\"platform\":\"linux\",\"shells\":[]}"
+            "{\"ok\":true,\"platform\":\"freebsd\",\"shells\":[]}"
         );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_lists_its_installed_shells_with_the_login_shell_first() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = std::env::temp_dir().join(format!("terminal-shells-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        for name in ["bash", "zsh"] {
+            let file = folder.join(name);
+            std::fs::write(&file, "").unwrap();
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let path = folder.to_str().unwrap();
+        let listed = |shell: &str| {
+            let environment = [("PATH", path.to_owned()), ("SHELL", format!("{path}/{shell}"))]
+                .map(|(name, value)| (name.to_owned(), value.encode_utf16().collect()));
+            let body = read("linux", Path::new("/"), &environment)["bodyJson"].as_str().unwrap().to_owned();
+            serde_json::from_str::<Value>(&body).unwrap()["shells"].clone()
+        };
+        let zsh = listed("zsh");
+        assert_eq!((&zsh[0]["shell"], &zsh[1]["shell"]), (&json!("zsh"), &json!("bash")));
+        assert_eq!(zsh[0]["executablePath"], format!("{path}/zsh"));
+        assert_eq!(listed("bash")[0]["shell"], "bash");
+        assert_eq!(listed("fish")[0]["shell"], "bash");
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

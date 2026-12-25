@@ -411,6 +411,9 @@ impl Drop for OwnedChild {
     }
 }
 
+/// The test that becomes `sol_f_child` when it runs with `SOL_F_CHILD_ROOT` set.
+pub const CHILD_HOST_TEST: &str = "sol_f_01_crash_after_worker_admission_recovers_the_same_run_once";
+
 pub fn crash_at(root: &Path, scenario: &str) {
     let stdout = fs::File::create(root.join("child.stdout.log")).unwrap();
     let stderr = fs::File::create(root.join("child.stderr.log")).unwrap();
@@ -418,7 +421,7 @@ pub fn crash_at(root: &Path, scenario: &str) {
     use std::os::windows::process::CommandExt;
     cmd.creation_flags(0x08000000);
     let mut child = OwnedChild(
-        cmd.args(["--exact", "sol_f_child", "--ignored", "--nocapture"])
+        cmd.args(["--exact", CHILD_HOST_TEST, "--nocapture"])
             .env("SOL_F_CHILD_ROOT", root)
             .env("SOL_F_CHILD_SCENARIO", scenario)
             .stdout(Stdio::from(stdout))

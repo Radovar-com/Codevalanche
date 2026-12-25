@@ -486,67 +486,131 @@
         "minLength": 1
       },
       "modelChoice": {
-        "type": "object",
-        "properties": {
-          "connectionId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "driverId": {
-            "type": "string",
-            "enum": [
-              "openai",
-              "codex",
-              "anthropic",
-              "anthropic-cli",
-              "gemini",
-              "deepseek",
-              "grok",
-              "zai",
-              "zai-plan",
-              "moonshot",
-              "meta",
-              "creator-local",
-              "lmstudio",
-              "openai-compatible-local"
-            ]
-          },
-          "modelId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 256
-          },
-          "harnessId": {
-            "type": "string",
-            "enum": [
-              "claude-code",
-              "codex",
-              "deepseek-harness",
-              "gemini-cli",
-              "zcode",
-              "grok"
-            ]
-          },
-          "harnessConnectionId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "options": {
+        "anyOf": [
+          {
             "type": "object",
-            "propertyNames": {
-              "type": "string"
+            "properties": {
+              "connectionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "driverId": {
+                "type": "string",
+                "enum": [
+                  "openai",
+                  "codex",
+                  "anthropic",
+                  "anthropic-cli",
+                  "gemini",
+                  "deepseek",
+                  "grok",
+                  "zai",
+                  "zai-plan",
+                  "moonshot",
+                  "meta",
+                  "creator-local",
+                  "lmstudio",
+                  "openai-compatible-local",
+                  "openai-compatible-cloud",
+                  "acp",
+                  "opencode",
+                  "pi",
+                  "muse"
+                ]
+              },
+              "modelId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "harnessId": {
+                "type": "string",
+                "enum": [
+                  "claude-code",
+                  "codex",
+                  "deepseek-harness",
+                  "gemini-cli",
+                  "zcode",
+                  "grok",
+                  "opencode",
+                  "pi",
+                  "muse",
+                  "acp"
+                ]
+              },
+              "harnessConnectionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "options": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
             },
-            "additionalProperties": {}
+            "required": [
+              "connectionId",
+              "driverId",
+              "modelId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "agent_default"
+              },
+              "connectionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "driverId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "harnessId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "harnessConnectionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "nativeDefaultRef": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "configurationRevision": {
+                "type": "number"
+              },
+              "options": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "kind",
+              "connectionId",
+              "driverId",
+              "harnessId"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "connectionId",
-          "driverId",
-          "modelId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "reasoningEffort": {
         "anyOf": [
@@ -716,7 +780,6 @@
       "body",
       "createdAt",
       "attachments",
-      "modelId",
       "reasoningEffort",
       "mode"
     ],
@@ -934,9 +997,14 @@
                 {
                   "type": "object",
                   "properties": {
-                    "state": { "type": "string", "const": "failed" }
+                    "state": {
+                      "type": "string",
+                      "const": "failed"
+                    }
                   },
-                  "required": ["state"],
+                  "required": [
+                    "state"
+                  ],
                   "additionalProperties": false
                 },
                 {
@@ -1397,67 +1465,131 @@
                   "minLength": 1
                 },
                 "modelChoice": {
-                  "type": "object",
-                  "properties": {
-                    "connectionId": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 128
-                    },
-                    "driverId": {
-                      "type": "string",
-                      "enum": [
-                        "openai",
-                        "codex",
-                        "anthropic",
-                        "anthropic-cli",
-                        "gemini",
-                        "deepseek",
-                        "grok",
-                        "zai",
-                        "zai-plan",
-                        "moonshot",
-                        "meta",
-                        "creator-local",
-                        "lmstudio",
-                        "openai-compatible-local"
-                      ]
-                    },
-                    "modelId": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 256
-                    },
-                    "harnessId": {
-                      "type": "string",
-                      "enum": [
-                        "claude-code",
-                        "codex",
-                        "deepseek-harness",
-                        "gemini-cli",
-                        "zcode",
-                        "grok"
-                      ]
-                    },
-                    "harnessConnectionId": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 128
-                    },
-                    "options": {
+                  "anyOf": [
+                    {
                       "type": "object",
-                      "propertyNames": {
-                        "type": "string"
+                      "properties": {
+                        "connectionId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "driverId": {
+                          "type": "string",
+                          "enum": [
+                            "openai",
+                            "codex",
+                            "anthropic",
+                            "anthropic-cli",
+                            "gemini",
+                            "deepseek",
+                            "grok",
+                            "zai",
+                            "zai-plan",
+                            "moonshot",
+                            "meta",
+                            "creator-local",
+                            "lmstudio",
+                            "openai-compatible-local",
+                            "openai-compatible-cloud",
+                            "acp",
+                            "opencode",
+                            "pi",
+                            "muse"
+                          ]
+                        },
+                        "modelId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 256
+                        },
+                        "harnessId": {
+                          "type": "string",
+                          "enum": [
+                            "claude-code",
+                            "codex",
+                            "deepseek-harness",
+                            "gemini-cli",
+                            "zcode",
+                            "grok",
+                            "opencode",
+                            "pi",
+                            "muse",
+                            "acp"
+                          ]
+                        },
+                        "harnessConnectionId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "options": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        }
                       },
-                      "additionalProperties": {}
+                      "required": [
+                        "connectionId",
+                        "driverId",
+                        "modelId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "agent_default"
+                        },
+                        "connectionId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "driverId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "harnessId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "harnessConnectionId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "nativeDefaultRef": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "configurationRevision": {
+                          "type": "number"
+                        },
+                        "options": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "connectionId",
+                        "driverId",
+                        "harnessId"
+                      ],
+                      "additionalProperties": false
                     }
-                  },
-                  "required": [
-                    "connectionId",
-                    "driverId",
-                    "modelId"
-                  ],
-                  "additionalProperties": false
+                  ]
                 },
                 "reasoningEffort": {
                   "anyOf": [
@@ -1627,7 +1759,6 @@
                 "body",
                 "createdAt",
                 "attachments",
-                "modelId",
                 "reasoningEffort",
                 "mode"
               ],

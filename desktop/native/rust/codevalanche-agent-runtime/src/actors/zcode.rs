@@ -4,8 +4,9 @@
 //! this actor is the client Node ran: create or resume a session, verify the
 //! model, mode and reasoning it reports, remember the session, subscribe, send
 //! the prompt, wait for the turn's terminal event, read the answer.
+mod handshake;
 mod interactions;
-use interactions::{allow_always_rules, approval_scope, permission_response};
+use interactions::{allow_always_rules, approval_scope, permission_response, Interaction, Kind};
 pub use interactions::{question_card, question_response};
 
 use super::{controls::*, *};
@@ -55,7 +56,7 @@ impl ZCodeRun {
     /// with the one to resume).
     pub fn reuse_key(&self) -> Vec<String> {
         let a = &self.admitted;
-        vec!["zcode".into(), self.helper.display().to_string(), a.connection_id.clone(), a.cwd.display().to_string(), a.model_id.into(),
+        vec!["zcode".into(), self.helper.display().to_string(), a.connection_id.clone(), a.cwd.display().to_string(), a.model_id.clone(),
             format!("{:?}", a.mode), format!("{:?}", a.reasoning_level), a.home.display().to_string(), a.binding.clone(),
             self.can_ask.to_string(), self.mcp.is_some().to_string()]
     }
@@ -106,41 +107,8 @@ enum Purpose {
     Probe,
 }
 
-enum Kind {
-    Permission { options: Vec<Value>, allow_always: bool },
-    Plan,
-    Question,
-}
-/// One card per ZCode requestId, however many protocol ids announce it.
-struct Interaction {
-    kind: Kind,
-    /// Only this id can receive a new answer. The first id still identifies
-    /// the displayed card in Live::by_event.
-    latest_id: Value,
-    response: Option<Value>,
-    /// ZCode settled the question itself (`userInput.resolved`): its card is gone.
-    withdrawn: bool,
-}
-
-impl Interaction {
-    fn reannounce(&mut self, id: &Value) -> Option<Value> {
-        self.latest_id = id.clone();
-        self.response.clone()
-    }
-}
-
 fn text(value: &Value) -> Option<&str> {
     value.as_str().filter(|s| !s.trim().is_empty())
-}
-fn utf16_prefix(value: &str, limit: usize) -> String {
-    let mut count = 0;
-    value
-        .chars()
-        .take_while(|c| {
-            count += c.len_utf16();
-            count <= limit
-        })
-        .collect()
 }
 
 /// `assistantText`: the current turn's answer in a session snapshot.
@@ -218,7 +186,9 @@ struct Live<'a> {
     run: &'a ZCodeRun,
     /// B2-stop4: the run whose turn this is (a later run takes the held CLI).
     resources: ActorResources,
+    checks: super::idle_check::IdleCheck,
     turn: Option<(String, String)>,
+    catalog_handoff: Option<Box<dyn codevalanche_agent_process::SetupGuard>>,
     inbox: &'a ActorInbox,
     process: AgentProcess,
     client: Client,
@@ -234,7 +204,7 @@ struct Live<'a> {
     probing: bool,
     terminal: Option<Terminal>,
     streamed: String,
-    pending_text: String,
+    pending_text: super::assistant_delta::Pending,
     active_turn: Option<String>,
     user_message: Option<String>,
     fatal: Option<String>,
@@ -308,61 +278,6 @@ impl<'a> Live<'a> {
         Ok(())
     }
 
-    fn open(&mut self) -> Step_ {
-        let admitted = &self.run.admitted;
-        let binding = &admitted.binding;
-        let workspace = json!({"workspacePath": admitted.cwd, "workspaceIdentity": binding, "workspaceKey": binding});
-        let model = json!({"providerId": contract::NATIVE_PROVIDER_ID, "modelId": admitted.model_id, "options": {"reasoningLevel": self.reasoning}});
-        let servers = self.run.mcp.as_ref().map(|owner| {
-            let server = owner.server();
-            let env: Vec<Value> = server["env"].as_object().into_iter().flatten().map(|(name, value)| json!({"name": name, "value": value})).collect();
-            json!([{"name": "codevalanche_peer", "command": server["command"], "args": server["args"], "env": env, "isolation": "session"}])
-        });
-        let (method, mut params) = match &admitted.session_id {
-            Some(id) => ("session/resume", json!({"sessionId": id, "workspace": workspace, "thoughtLevel": self.reasoning})),
-            None => {
-                let mut params = json!({"workspace": workspace, "model": model, "thoughtLevel": self.reasoning});
-                if let Some(mode) = &admitted.mode {
-                    params["mode"] = json!(mode);
-                }
-                params["persistence"] = json!("immediate");
-                ("session/create", params)
-            }
-        };
-        if let Some(servers) = servers {
-            params["mcpServers"] = servers;
-        }
-        self.main(Step::Open, method, params)
-    }
-    fn model(&self) -> Value {
-        json!({"providerId": contract::NATIVE_PROVIDER_ID, "modelId": self.run.admitted.model_id, "options": {"reasoningLevel": self.reasoning}})
-    }
-
-    /// The model, mode and reasoning the session reports are the ones asked for.
-    fn verify(&mut self) -> Step_ {
-        let admitted = &self.run.admitted;
-        let session = &self.snapshot["session"];
-        if session["model"]["modelId"] != admitted.model_id
-            || session["model"]["providerId"] != contract::NATIVE_PROVIDER_ID
-            || admitted.mode.as_ref().is_some_and(|mode| session["mode"] != mode.as_str())
-        {
-            return Err(Fail::thrown("zcode_native_selection_mismatch"));
-        }
-        let thought = &self.snapshot["settings"]["thoughtLevel"];
-        let current = if thought["current"].is_null() { &thought["defaultLevel"] } else { &thought["current"] };
-        if current != self.reasoning {
-            return Err(Fail::thrown("zcode_native_reasoning_mismatch"));
-        }
-        for message in self.snapshot["messages"].as_array().into_iter().flatten() {
-            if let Some(id) = message["info"]["messageId"].as_str() {
-                self.baseline.insert(id.to_owned());
-            }
-        }
-        session::write_session(&admitted.home, &admitted.binding, self.session()).map_err(|m| Fail::thrown(m))?;
-        let params = json!({"sessionId": self.session(), "deliveryKind": "desktop-continuous", "includeSnapshot": false});
-        self.main(Step::Subscribe, "session/subscribe", params)
-    }
-
     fn on_response(&mut self, id: u64, result: Result<Value, crate::zcode::protocol::RpcError>) -> Step_ {
         let purpose = self.purposes.remove(&id);
         match purpose {
@@ -431,6 +346,9 @@ impl<'a> Live<'a> {
                         }
                     }
                 }
+                if self.run.admitted.extra.is_some() {
+                    self.resources.assert_current().map_err(|e| Fail::thrown(e.code))?;
+                }
                 let (content, input) = (self.prompt_text(), self.run_id());
                 self.main(Step::Send, "session/send", json!({"sessionId": sid, "inputId": input, "content": content}))
             }
@@ -495,6 +413,10 @@ impl<'a> Live<'a> {
         }
         // Raw deltas could split a credential across separate evidence records.
         if kind != "model.streaming" || payload["kind"] == "tool_call" {
+            if payload["kind"] == "tool_call" {
+                // What was written before the tool is shown before it.
+                self.emit_text("", true)?;
+            }
             let mut event = Map::new();
             event.insert("harnessId".into(), json!("zcode"));
             if let Some(object) = params.as_object() {
@@ -586,7 +508,7 @@ impl<'a> Live<'a> {
                 "method": method,
                 "title": self.cleanse(&tool),
                 "cwd": self.run.admitted.cwd,
-                "commandPreview": utf16_prefix(&self.cleanse(&input.to_string()), 2000),
+                "commandPreview": crate::runtime::native_controls::preview_text(&self.cleanse(&input.to_string())),
             });
             if let Some(rules) = &offer {
                 card["allowAlways"] = json!({"scope": "persistent", "rules": rules.iter().map(|r| self.cleanse(r)).collect::<Vec<_>>()});
@@ -629,7 +551,7 @@ impl<'a> Live<'a> {
                     "method": method,
                     "title": self.cleanse(text(&params["toolName"]).unwrap_or("ZCode plan approval")),
                     "cwd": self.run.admitted.cwd,
-                    "commandPreview": utf16_prefix(&self.cleanse(&input.to_string()), 2000),
+                    "commandPreview": crate::runtime::native_controls::preview_text(&self.cleanse(&input.to_string())),
                 });
                 let mut shown = params.clone();
                 shown["reason"] = json!(self.cleanse(text(&params["prompt"]).unwrap_or("ZCode asked to leave plan mode and start making changes.")));
@@ -695,6 +617,7 @@ impl<'a> Live<'a> {
 
     fn serve_commands(&mut self) -> Step_ {
         while let Ok(message) = self.inbox.commands.try_recv() {
+            self.checks.command(&self.resources, &message).map_err(Fail::thrown)?;
             match message.command {
                 ControlCommand::Respond { id, result, .. } => {
                     self.commit(json!({"kind":"decision","id":id,"result":result}))?;
@@ -711,7 +634,7 @@ impl<'a> Live<'a> {
 
     /// One pass: bytes in, notifications and requests served, timers checked.
     fn pump(&mut self) -> Step_ {
-        self.resources.assert_current().map_err(|e| Fail::thrown(e.code))?;
+        self.checks.open_turn(&self.resources).map_err(Fail::thrown)?;
         self.serve_commands()?;
         let mut inbound = Vec::new();
         for (id, method) in self.client.expire(Instant::now()) {
@@ -741,6 +664,11 @@ impl<'a> Live<'a> {
             Err(_) => return Err(self.process_closed()),
         }
         for message in inbound {
+            // Only the turn's own events go by the last check: a request of ZCode, and
+            // an answer the next request follows from, take a full one first.
+            if !matches!(message, Inbound::Notification { .. }) {
+                self.checks.now(&self.resources).map_err(Fail::thrown)?;
+            }
             match message {
                 Inbound::Response { id, result, .. } => self.on_response(id, result)?,
                 Inbound::Notification { method, params } => self.on_notification(&method, &params)?,
@@ -751,6 +679,7 @@ impl<'a> Live<'a> {
             if Instant::now() >= deadline && !self.admitted && self.terminal.is_none() && !self.probing {
                 self.admission_deadline = None;
                 self.probing = true;
+                self.checks.now(&self.resources).map_err(Fail::thrown)?;
                 let sid = self.session().to_owned();
                 self.send("session/read", json!({"sessionId": sid}), Purpose::Probe)?;
             }
@@ -829,6 +758,12 @@ impl<'a> Live<'a> {
             return Err(Fail::thrown("zcode_handoff_invalid"));
         };
         turn.resources.assert_current().map_err(|e| Fail::thrown(e.code))?;
+        if self.run.admitted.extra.is_some() {
+            let next = turn.resources.model.zcode().ok_or_else(|| Fail::thrown("zcode_handoff_invalid"))?;
+            if !self.run.admitted.same_catalog_session(next, self.session()) {
+                return Err(Fail::thrown("zcode_native_selection_mismatch"));
+            }
+        }
         let _guard = turn.authority.transfer().map_err(|e| Fail::thrown(e.code))?;
         turn.resources.model.assert_current().map_err(|e| Fail::thrown(e.code))?;
         let _sending = turn.resources.model.hold_prompt().map_err(|e| Fail::thrown(e.code))?;
@@ -843,15 +778,21 @@ impl<'a> Live<'a> {
         self.admission_deadline = None;
         self.terminal = None;
         self.streamed.clear();
-        self.pending_text.clear();
+        self.pending_text = Default::default();
         self.active_turn = None;
         self.user_message = None;
         self.final_read = None;
         self.pending_question = None;
         let sid = self.session().to_owned();
-        let (content, input) = (self.prompt_text(), self.run_id());
-        self.main(Step::Send, "session/send", json!({"sessionId": sid, "inputId": input, "content": content}))?;
+        if self.run.admitted.extra.is_some() {
+            self.main(Step::Read, "session/read", json!({"sessionId": sid}))?;
+            self.catalog_handoff = Some(_guard);
+        } else {
+            let (content, input) = (self.prompt_text(), self.run_id());
+            self.main(Step::Send, "session/send", json!({"sessionId": sid, "inputId": input, "content": content}))?;
+        }
         self.resources = turn.resources;
+        self.checks = Default::default();
         self.inbox.adopted();
         Ok(())
     }
@@ -908,6 +849,7 @@ impl<'a> Live<'a> {
                 }
             }
         }
+        self.checks.now(&self.resources).map_err(Fail::thrown)?;
         let sid = self.session().to_owned();
         self.main(Step::FinalRead, "session/read", json!({"sessionId": sid}))?;
         while self.final_read.is_none() {
@@ -950,21 +892,23 @@ pub fn spawn(resources: ActorResources, config: ZCodeRun, capacity: usize) -> Ru
         let outcome = (|| -> Result<(), Fail> {
             resources.assert_current().map_err(|e| Fail::thrown(e.code))?;
             // 0.16.x reads providers from files at startup. Written into this task's own home.
-            session::write_owned_file(&admitted.home, &config_path, &contract::personal_provider_config(&key)).map_err(|m| Fail::thrown(m))?;
+            let provider = match admitted.extra_model() {
+                Some(extra) => codevalanche_ai_connections::models::zcode::shared::personal_provider_config_with_extra(&key, Some(extra)),
+                None => contract::personal_provider_config(&key),
+            };
+            session::write_owned_file(&admitted.home, &config_path, &provider).map_err(|m| Fail::thrown(m))?;
+            drop(provider);
             let reasoning = admitted.reasoning_level.clone().map_err(Fail::thrown)?;
-            let launch = resources.model.launch_material(&[]).map_err(|e| Fail::thrown(e.code))?.into_launch(config.helper.clone());
             // n10 NATIV / B2-stop2: Stop is the session's own stop; the
             // runner ends the Job only on close, owned or not.
-            let runner = inbox.runner_deferring_stop(resources.runner.clone());
-            let process = super::started(&mut closure, if resources.sink.retain_idle_process() {
-                AgentProcess::spawn_with_helper_runner_retaining_children(launch, runner, resources.setup_gate())
-            } else { AgentProcess::spawn_with_helper_runner(launch, runner, resources.setup_gate()) })
-                .map_err(|e| { super::spawn_failure_diagnostic(resources.sink.as_ref(), "zcode", &e); Fail::thrown("zcode_protocol_process_spawn_failed") })?;
-            // n10 H3.1: the CLI process started.
-            resources.sink.process_started();
+            let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
+                .map_err(|e| Fail::thrown(e.code))?;
+            let process = cli.start(&resources, "zcode", &mut closure).map_err(|_| Fail::thrown("zcode_protocol_process_spawn_failed"))?;
             let mut live = Live {
                 run: &config,
                 resources: resources.share(),
+                checks: Default::default(),
+                catalog_handoff: None,
                 turn: None,
                 inbox: &inbox,
                 process,
@@ -981,7 +925,7 @@ pub fn spawn(resources: ActorResources, config: ZCodeRun, capacity: usize) -> Ru
                 probing: false,
                 terminal: None,
                 streamed: String::new(),
-                pending_text: String::new(),
+                pending_text: Default::default(),
                 active_turn: None,
                 user_message: None,
                 fatal: None,
@@ -994,6 +938,8 @@ pub fn spawn(resources: ActorResources, config: ZCodeRun, capacity: usize) -> Ru
             };
             let mut driven = live.drive();
             'turns: loop {
+                // However the turn ended, what waited is shown.
+                let _ = live.emit_text("", true);
                 // n10 NATIV / B2-stop2: after ZCode's own `session/stop` the CLI
                 // and what the agent started are held, as after an answer.
                 let held_answer = match &driven {
@@ -1013,6 +959,7 @@ pub fn spawn(resources: ActorResources, config: ZCodeRun, capacity: usize) -> Ru
                             Ok(()) => {
                                 let _ = reply.try_send(ControlReply::Accepted);
                                 driven = live.await_turn();
+                                drop(live.catalog_handoff.take());
                                 continue 'turns;
                             }
                             Err(refused) => {
@@ -1104,3 +1051,6 @@ pub fn spawn(resources: ActorResources, config: ZCodeRun, capacity: usize) -> Ru
 
 #[cfg(test)]
 mod contract_tests;
+
+#[cfg(test)]
+mod catalog_actor_tests;

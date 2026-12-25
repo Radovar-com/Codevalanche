@@ -99,11 +99,12 @@
     "userBrowser.navigateTab",
     "userBrowser.onUserBrowserEvent",
     "userBrowser.setTabBounds",
+    "userBrowser.setTabCutouts",
     "userBrowser.setTabVisibility",
     "userBrowser.traverseHistory",
     "voiceSynthesis.listVoices",
     "voiceSynthesis.speak",
     "windowMaterial.set"
   ],
-  "descriptorSignature": "697359df6eb1f1f1e4cb70ad97825f0512060bb59477270fc7f1524567f4f1c8"
+  "descriptorSignature": "4c0a1d0c20b31c3bea6eff48f374a9819932acdae4423cc6b65a8cded1d44aef"
 }

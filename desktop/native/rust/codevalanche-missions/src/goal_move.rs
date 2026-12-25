@@ -127,7 +127,7 @@ impl Missions {
                 GoalMoved::Moved
             }
         };
-        let guard = self.serial();
+        let guard = self.serial(workspace_id);
         let cleared = self.store.update_project(workspace_id, move |p| {
             // Only the goal that was copied: an edit made meanwhile stays.
             if p.settings.goal == goal {

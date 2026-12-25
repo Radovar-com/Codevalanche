@@ -2,7 +2,7 @@
 use super::{fail, permission, Continuity, NativeAttachment, NativePlans};
 use crate::{
     actors::{
-        gemini::{build_args, GeminiRun},
+        gemini::{build_args, AcpTurn, GeminiRun},
         mcp::McpOwner,
     },
     ports::ModelReservation,
@@ -43,64 +43,50 @@ pub(super) fn prepare(
     let mut prompt = prompt.to_owned();
     let mut directories = directories.to_vec();
     let mut copies = None;
-    if let Some((mentions, folder)) = files::mentions(ctx, &request.run_id, attachments)? {
+    let mut named = vec![];
+    // The app's own tools need ACP: the headless CLI takes no server from us.
+    let offered = owner.sources.gemini_mcp(ctx, scope, model, request)?;
+    if let Some((files, folder)) = files::copies(ctx, &request.run_id, attachments)? {
         if !native.file_mentions {
             return Err(fail("gemini_cli_attachment_transport_unqualified"));
         }
-        if !prompt.is_empty() {
-            prompt.push_str("\n\n")
+        if offered.is_some() {
+            named = files;
+        } else {
+            if !prompt.is_empty() {
+                prompt.push_str("\n\n")
+            }
+            prompt.push_str(&files::mentions(&files)?);
         }
-        prompt.push_str(&mentions);
         directories.push(folder.path().to_path_buf());
         copies = Some(folder);
     }
-    if prompt.trim().is_empty() {
+    if prompt.trim().is_empty() && named.is_empty() {
         return Err(fail("gemini_cli_prompt_required"));
     }
     if prompt.len() > 8 * 1024 * 1024 {
         return Err(fail("gemini_cli_prompt_too_large"));
     }
-    let mut options = json!({"model":native.wire_model,"prompt":prompt,"promptViaStdin":true,"includeDirectories":&directories});
+    let mut options = json!({"acp":offered.is_some(),"model":native.wire_model,"prompt":prompt,"promptViaStdin":true,"includeDirectories":&directories});
     if let Some(resume) = &resume {
         options["resumeSessionId"] = json!(resume)
     }
     if let Some(mode) = mode {
         options["approvalMode"] = json!(mode)
     }
-    let mut environment_overlay = BTreeMap::new();
-    let mcp = if let Some(mut primitive) = owner.sources.gemini_mcp(ctx, scope, model, request)? {
-        primitive.options.base_settings = owner.sources.gemini_defaults(scope).map_err(|_| {
-            crate::AgentError::new(
-                409,
-                "gemini_peer_settings_unavailable",
-                "Gemini peer tools could not preserve the installed CLI's native defaults; the task was not started.",
-            )
-        })?;
+    let (mcp, acp) = if let Some(mut primitive) = offered {
         let scope_json = serde_json::to_string(&[&scope.workspace_id, &scope.conversation_id])
             .map_err(|_| fail("gemini_peer_scope_invalid"))?;
         let name = format!(
             "cvpeer_{}",
             &codevalanche_agent_control::sha256_text(&scope_json)[..16]
         );
-        if primitive.options.base_settings["mcpServers"]
-            .get(&name)
-            .is_some()
-        {
-            return Err(fail("gemini_peer_server_name_collision"));
-        }
         primitive.options.run_id = request.run_id.clone();
-        primitive.options.server_name = name;
+        primitive.options.server_name = name.clone();
         let mcp = McpOwner::prepare(primitive.options, primitive.callback)?;
-        environment_overlay.insert(
-            "GEMINI_CLI_SYSTEM_DEFAULTS_PATH".into(),
-            mcp.config_path()
-                .to_str()
-                .ok_or_else(|| fail("native_path_unrepresentable"))?
-                .into(),
-        );
-        Some(mcp)
+        (Some(mcp), Some(AcpTurn { cwd: scope.workspace_root.clone(), files: named, server_name: name }))
     } else {
-        None
+        (None, None)
     };
     Ok(NativeActorPlan::Gemini(GeminiRun {
         helper: owner.helper.clone(),
@@ -110,8 +96,12 @@ pub(super) fn prepare(
         selected_model: native.wire_model,
         resume_session_id: resume,
         known_secrets: {let mut values=owner.sources.known_secrets(ctx, model)?;values.extend_from_slice(model.private_environment_values());values},
-        environment_overlay,
+        // The CLI starts itself again as a child, for more memory, and Stop and the
+        // end of a turn end only the first: the second worked on after a Stop, and
+        // over ACP it stayed open after every answer.
+        environment_overlay: BTreeMap::from([("GEMINI_CLI_NO_RELAUNCH".into(), "true".into())]),
         mcp,
+        acp,
         attachments: copies,
     }))
 }

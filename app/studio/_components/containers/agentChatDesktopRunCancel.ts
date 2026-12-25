@@ -14,6 +14,8 @@
  * refusal path can be exercised without mounting the container.
  */
 
+import type { cancelCodevalancheAgentStudioRun } from "../../../../lib/agent/codevalancheAgentStudioClient.ts"
+import { isCodevalancheStopTimeout } from "../../../../lib/agent/codevalancheAgentStopResult.ts"
 import type { CodevalancheAgentStudioProjection } from "../../../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { createCodevalancheStudioMessage, translateCodevalancheStudio as studioT, type CodevalancheStudioDisplayMessage } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { presentCodevalancheFailure, toCodevalancheFailureNotice } from "../../../../lib/agent/codevalancheUserFacingFailure.ts" // #191
@@ -50,12 +52,8 @@ function isCodevalancheDesktopAgentRunCancelConfirmed(status: string | null | un
   return hasCodevalancheAgentRunStatusCapability(status, "endedForConversation")
 }
 
-type CancelClientResult = {
-  ok: boolean
-  error?: string | null
-  projection: CodevalancheAgentStudioProjection
-  queuePause?: { attempted: boolean; paused: boolean; error: string | null }
-}
+type CancelClientResult = Pick<Awaited<ReturnType<typeof cancelCodevalancheAgentStudioRun>>,
+  "ok" | "error" | "projection" | "queuePause" | "answerKept">
 
 export type CancelCodevalancheDesktopAgentRunInput = {
   projection: CodevalancheAgentStudioProjection | null
@@ -100,12 +98,17 @@ export async function cancelCodevalancheDesktopAgentRun(
       if (result.queuePause?.attempted && !result.queuePause.paused) {
         input.setError(createCodevalancheStudioMessage("studio.runRefusal.queuePauseFailed"))
       }
-      outcome = isCodevalancheDesktopAgentRunCancelConfirmed(readCodevalancheAgentStudioLifecycleStatus(result.projection))
+      outcome = !result.answerKept && isCodevalancheDesktopAgentRunCancelConfirmed(readCodevalancheAgentStudioLifecycleStatus(result.projection))
         ? { status: "confirmed" }
         : { status: "pending" }
     }
   } catch (error) {
     if (!input.isAuthorityCurrent()) return { status: "pending" }
+    if (isCodevalancheStopTimeout(error)) {
+      const message = createCodevalancheStudioMessage("studio.core.agentBackgroundWorkStoppedUnconfirmed")
+      input.setError(message)
+      return { status: "pending", error: message }
+    }
     const message = toCodevalancheFailureNotice(presentCodevalancheFailure(error, studioT("studio.runRefusal.cancelFailed")))
     input.setError(message)
     outcome = { status: "failed", error: message }

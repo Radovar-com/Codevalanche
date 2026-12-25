@@ -7,7 +7,7 @@ import { codevalancheStudioPanesFixtureStubs } from "../_helpers/codevalancheStu
 // Coordinator lives in the worker pane, not in the route. Deleting it removed its card but left the pane, its title
 // and its words (they even came back at scroll). The pane now closes with the chat it shows. The route path
 // (a chat already open as the main conversation) is covered by CodevalancheConversationOptionsMenu's navigation.
-test("deleting the chat shown beside the Coordinator closes its pane; deleting another chat leaves it", async t => {
+test("deleting the chat shown beside the Coordinator goes back to the project's list and says so; deleting another chat leaves it", async t => {
   const stubs = codevalancheStudioPanesFixtureStubs()
   Object.assign(stubs.stubsByModule, {
     "app/studio/_components/CodevalancheAppIconBadge": "exports.useAppIconBadgeCurrentConversation=()=>{};",
@@ -28,9 +28,10 @@ test("deleting the chat shown beside the Coordinator closes its pane; deleting a
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
   assert.equal(await page.getByText("Secret words of a").count(), 1, "another chat's deletion, or a rename, leaves the pane")
   await deleted("a")
-  await page.getByTestId("codevalanche-pane-worker").waitFor({ state: "detached", timeout: 3000 })
+  // F01 (22 Dec 2026): the pane is the project's; without the chat it shows the project's list and names what left.
+  await page.getByTestId("project-list").getByText("Gone: Worker a").waitFor({ timeout: 3000 })
   assert.equal(await page.getByText("Secret words of a").count(), 0, "the deleted chat's words are gone, from the page and its accessibility tree")
-  assert.equal(await page.getByText("Worker a").count(), 0, "and its title")
+  assert.equal(await page.getByText("Worker a", { exact: true }).count(), 0, "and its title")
   assert.equal(await page.getByRole("textbox", { name: "Coordinator composer" }).inputValue(), "Keep this coordinator draft", "the Coordinator stays as it was")
   assert.deepEqual(errors, [])
 })

@@ -94,6 +94,17 @@ test("blank terminal selections cannot create chat context", async () => {
   )
 })
 
+test("a selected block reaches the chat with the indentation it had", async () => {
+  const { buildCodevalancheDesktopPtyChatSelection: build } = await loadSelectionModule()
+  const text = (selectedText: string) => build!({ sessionId: "terminal-a1b2c3d4", title: "bash", selectedText })!.text
+  assert.equal(text("  host: localhost\r\n  port: 80\r\n"), "  host: localhost\n  port: 80")
+  assert.equal(text("\n   \n\tif ready:\n\t\trun()\n\n\treturn 1\n \n"), "\tif ready:\n\t\trun()\n\n\treturn 1")
+  assert.equal(text("    API_TOKEN=synthetic-value\n    next"), "    API_TOKEN=<redacted>\n    next")
+
+  const long = build!({ sessionId: "terminal-a1b2c3d4", title: "bash", selectedText: `    ${"x".repeat(1_998)}` })!
+  assert.deepEqual([long.text.length, long.truncated], [2_000, true], "the indentation counts toward the limit")
+})
+
 test("the mounted terminal exposes one explicit selection-to-composer action", async () => {
   const repoRoot = path.resolve(import.meta.dirname, "../..")
   const [surface, paneContent, chatContainer] = await Promise.all([

@@ -12,6 +12,15 @@ import { resolveCodevalancheStudioModelPickerAnchor, type CodevalancheStudioMode
 import { planCodevalancheModelFavoriteToggle } from "../../_components/useCodevalancheModelFavoritesToggle"
 import { PREVIEW_CONTEXT, PREVIEW_DEFAULT_MODEL, PREVIEW_FAVORITES, PREVIEW_MODELS } from "./codevalancheComposerGalleryFixtures"
 
+const PREVIEW_SPEEDS = {
+  parameterName: "serviceTierForTurn",
+  parameterValue: "priority",
+  tiers: [
+    { value: "priority", name: "Fast", description: "2x speed, increased usage" },
+    { value: "ultrafast", name: "Ultrafast", description: "The fastest available responses for latency-sensitive work." },
+  ],
+}
+
 export function CodevalancheVitrinaComposerModelControls({ model, select, onOpenChange, isRunning }: {
   model: CodevalancheChatModelOption
   select: (model: CodevalancheChatModelOption) => void
@@ -24,7 +33,7 @@ export function CodevalancheVitrinaComposerModelControls({ model, select, onOpen
   const [view, setView] = useState<"root" | "models">("root")
   const [favorites, setFavorites] = useState(PREVIEW_FAVORITES)
   const [effort, setEffort] = useState<string | null>(PREVIEW_DEFAULT_MODEL.defaultReasoningEffort)
-  const [fast, setFast] = useState(false)
+  const [speed, setSpeed] = useState<string | null>(null)
   const nextFavorite = useRef(0)
   const policy = toCodevalancheChatModelPolicyOption(model)
   const levels = getChatModelAvailableIntelligence(policy)
@@ -33,7 +42,7 @@ export function CodevalancheVitrinaComposerModelControls({ model, select, onOpen
     accountRef: model.modelChoice?.connectionId,
     modelId: model.modelChoice?.modelId,
     harnessId: model.modelChoice?.harnessId,
-    nativeFastMode: model.id === PREVIEW_DEFAULT_MODEL.id ? { parameterName: "serviceTierForTurn", parameterValue: "fast" } : null,
+    nativeFastMode: model.id === PREVIEW_DEFAULT_MODEL.id ? PREVIEW_SPEEDS : null,
     nativeParameterWriter: true,
     harnessVerified: true,
   })
@@ -43,7 +52,7 @@ export function CodevalancheVitrinaComposerModelControls({ model, select, onOpen
     if (!next) return
     select(next)
     setEffort(level ?? next.defaultReasoningEffort ?? null)
-    if (next.id !== model.id) setFast(false)
+    if (next.id !== model.id) setSpeed(null)
   }
 
   return (
@@ -92,7 +101,8 @@ export function CodevalancheVitrinaComposerModelControls({ model, select, onOpen
       />
       <CodevalancheStudioEffortPicker
         side="top" model={policy} levels={levels} selected={effort} onSelect={setEffort}
-        fastMode={fastMode} fastModeEnabled={fast} onFastModeChange={setFast}
+        fastMode={fastMode} fastModeEnabled={speed !== null} fastModeValue={speed}
+        onFastModeChange={(enabled, value) => setSpeed(enabled ? value ?? PREVIEW_SPEEDS.parameterValue : null)}
       />
       <ContextWindowMeter
         selectedModelId={model.id} selectedModelChoice={model.modelChoice}

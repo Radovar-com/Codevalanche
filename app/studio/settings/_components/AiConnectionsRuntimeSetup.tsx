@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { translateCodevalancheSettings as t } from "@/lib/localization/codevalancheSettingsLocalization"
+import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { offersCodevalancheDesktopCliInAppSignIn, type CodevalancheDesktopCliId } from "@/lib/desktop/codevalancheDesktopCliQualification"
 import type { CodevalancheDesktopRuntimeInventoryCli } from "@/lib/desktop/codevalancheDesktopRuntimeInventory"
 import { isCodevalancheDesktopHostCliUpdateProgressEvent, type CodevalancheDesktopHostCliUpdateProgressEvent as Progress } from "@/lib/desktop/host-contract/codevalancheDesktopHostCliUpdateSchemas"
@@ -28,24 +29,26 @@ export type AiConnectionsRuntimeSetupProps = {
   allowPrimarySignIn?: boolean
   /** The last row of the same card ("Update CLIs automatically"), with the rows' own padding. */
   footer?: ReactNode
+  /** The first read of the programs is still running: none are known, and none have failed. */
+  reading?: boolean
 }
-type Operation = { phase: "pending" | "complete" | "failed" | "restart"; kind: "install" | "update" | "pack" | "docs"; baseline: number; operationId?: string }
+type CliSetupOperation = { phase: "pending" | "complete" | "failed" | "restart"; kind: "install" | "update" | "pack" | "docs"; baseline: number; operationId?: string }
 // Keeps unknown browser ACKs owned across Settings navigation; native progress remains the proof.
-const operations = new Map<CodevalancheDesktopCliId, Operation>()
+const operations = new Map<CodevalancheDesktopCliId, CliSetupOperation>()
 const listeners = new Set<() => void>()
 const publish = () => { for (const listener of listeners) listener() }
 /** The operation a CLI row or a connection's CLI line started, shared so both show the same "working" and outcome. */
-export function readAiConnectionsCliOperation(cliId: string): Readonly<Operation> | null { return operations.get(cliId as CodevalancheDesktopCliId) ?? null }
+export function readAiConnectionsCliOperation(cliId: string): Readonly<CliSetupOperation> | null { return operations.get(cliId as CodevalancheDesktopCliId) ?? null }
 export function subscribeAiConnectionsCliOperations(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener) } }
 /**
  * One owner for an install, update or guide a CLI row or a connection's CLI line starts: one at a time per CLI,
  * and an uncertain bridge answer never certifies that it stopped.
  */
-export async function runAiConnectionsCliOperation(cliId: string, kind: Operation["kind"], baseline: number,
+export async function runAiConnectionsCliOperation(cliId: string, kind: CliSetupOperation["kind"], baseline: number,
   invoke: () => Promise<{ ok: boolean; error: string | null; pendingRestart?: boolean }>, after: { changed: () => Promise<void>; recover: () => Promise<void> }) {
   const id = cliId as CodevalancheDesktopCliId
   if (operations.get(id)?.phase === "pending" || operations.get(id)?.phase === "restart") return
-  const operation: Operation = { phase: "pending", kind, baseline }
+  const operation: CliSetupOperation = { phase: "pending", kind, baseline }
   operations.set(id, operation); publish()
   try {
     const result = await invoke()
@@ -53,10 +56,15 @@ export async function runAiConnectionsCliOperation(cliId: string, kind: Operatio
     if (result.ok) {
       operation.phase = result.pendingRestart ? "restart" : "complete"; publish()
       if (kind !== "docs") await after.changed()
-    } else if (kind === "docs" || kind === "pack" && result.error !== "codex_runtime_pack_install_failed") {
+    } else if (kind === "docs" || kind === "pack") {
       operation.phase = "failed"; publish()
+      // A pack has no progress to wait for: after a lost answer the version on screen is read again, and the engine refuses a second install while one runs.
+      if (result.error === "codex_runtime_pack_install_failed") await after.changed()
     } else await after.recover() // An uncertain bridge ACK never certifies an install stopped.
-  } catch { /* No raw failure output and no synthetic completion or cancellation. */ }
+  } catch {
+    // No raw failure output and no synthetic completion or cancellation; only what has no progress to wait for ends here.
+    if (operation.phase === "pending" && (kind === "docs" || kind === "pack")) { operation.phase = "failed"; publish() }
+  }
 }
 type Bridge = { codevalancheDesktop?: {
   openExternal?: unknown; cliUpdates?: { install?: unknown; update?: unknown; getState?: unknown; onProgress?: (callback: (frame: unknown) => void) => () => void }
@@ -69,7 +77,7 @@ const states = { ready: "settings.cli.state.ready", installed: "settings.cli.sta
 const working = (progress?: Pick<Progress, "phase">) => progress && ["validating", "updating", "rechecking"].includes(progress.phase)
 
 /** The existing runtime owners, presented as flat repair rows beside configured connections. */
-export function AiConnectionsRuntimeSetup({ clis, onChanged, fetchImpl, allowPrimarySignIn = true, footer }: AiConnectionsRuntimeSetupProps) {
+export function AiConnectionsRuntimeSetup({ clis, onChanged, fetchImpl, allowPrimarySignIn = true, footer, reading = false }: AiConnectionsRuntimeSetupProps) {
   const [progress, setProgress] = useState<Partial<Record<CodevalancheDesktopCliId, Progress>>>({})
   const [recovered, setRecovered] = useState(false), [checking, setChecking] = useState(false)
   const [signingIn, setSigningIn] = useState<string | null>(null)
@@ -132,7 +140,7 @@ export function AiConnectionsRuntimeSetup({ clis, onChanged, fetchImpl, allowPri
       if (result.ok) { watchCodevalancheStudioCliSignIn(); await changed() }
     } finally { setSigningIn(null) }
   }
-  const run = (cli: AiConnectionsRuntimeCli, kind: Operation["kind"], invoke: () => Promise<{ ok: boolean; error: string | null; pendingRestart?: boolean }>) =>
+  const run = (cli: AiConnectionsRuntimeCli, kind: CliSetupOperation["kind"], invoke: () => Promise<{ ok: boolean; error: string | null; pendingRestart?: boolean }>) =>
     runAiConnectionsCliOperation(cli.cliId, kind, progressRef.current[cli.cliId]?.sequence ?? 0, invoke, { changed, recover })
   return <section className={SETTINGS_GROUP_CLASS} data-testid="ai-connections-runtime-setup">
     <header className="flex flex-wrap items-center justify-between gap-2">
@@ -140,7 +148,7 @@ export function AiConnectionsRuntimeSetup({ clis, onChanged, fetchImpl, allowPri
       {checking ? <span role="status" className={COPY}>{t("common.checking")}</span>
         : <Button type="button" variant="ghost" className={CONTROL} data-testid="ai-runtime-refresh" onClick={() => void refresh()}>{t("settings.cli.harness.check")}</Button>}
     </header>
-    {!clis.length ? <p role="status" className={COPY}>{t("settings.aiConnections.operationFailed")}</p> : null}
+    {!clis.length ? <p role="status" className={COPY}>{t(reading ? "common.checking" : "settings.aiConnections.operationFailed")}</p> : null}
     <ul className={SETTINGS_CARD_CLASS + " divide-y divide-[var(--cv-border-subtle)]"}>
       {clis.map(cli => {
         const operation = operations.get(cli.cliId), native = progress[cli.cliId]
@@ -193,7 +201,10 @@ export function AiConnectionsRuntimeSetup({ clis, onChanged, fetchImpl, allowPri
           {explanation ? <p className={COPY}>{explanation}</p> : null}
           {updateCommand ? <p className={COPY + " select-text break-all"} data-testid={`ai-runtime-update-command-${cli.cliId}`}>{t("settings.aiConnections.cliUpdateCommand", { command: updateCommand })}</p> : null}
           {status ? <p role="status" className={COPY} data-testid={`ai-runtime-status-${cli.cliId}`}>{status}</p> : null}
-          {signInNotice?.cliId === cli.cliId ? <p role="status" className={COPY}>{t(signInNotice.failed ? "settings.cli.signInDidNotStart" : "settings.cli.signInOpenedOutside", { label: cli.label })}</p> : null}
+          {signInNotice?.cliId === cli.cliId ? <p role="status" className={COPY}>{signInNotice.failed ? t("settings.cli.signInDidNotStart", { label: cli.label })
+            // Claude Code and Codex continue in the browser; Gemini and Kimi in a window of their own.
+            : cli.cliId === "claude" || cli.cliId === "codex" ? studioT("studio.onboarding.models.signInOpened")
+              : t("settings.cli.signInOpenedOutside", { label: cli.label })}</p> : null}
           {signInNotice?.cliId === cli.cliId && !signInNotice.failed ? <CodevalancheSignInLinkFallback url={signInNotice.authUrl ?? null} /> : null}
         </li>
       })}

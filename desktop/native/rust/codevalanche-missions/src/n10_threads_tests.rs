@@ -258,7 +258,7 @@ fn n10_threads_04_agents_get_their_own_copies_and_start_at_once() {
     }
     assert_eq!(w.agent_starts(), 3);
     // Nothing reached the owner's folder: it is as it was.
-    assert!(repo_roots::uncommitted(&root).is_empty(), "{:?}", repo_roots::uncommitted(&root));
+    assert_eq!(repo_roots::uncommitted(&root), Some(vec![]));
     // "folder" keeps one in the project folder, like the CLI.
     w.start("call_2", vec![json!({"title": "Read only", "instructions": "Count the files.", "isolation": "folder"})]);
     let reader = w.agent("Read only");

@@ -74,7 +74,7 @@ import {
   CodevalancheStudioActivityPullRequestSection,
 } from "./CodevalancheStudioActivityGitSection"
 import { buildCodevalancheStudioPinnedActivitySections } from "./codevalancheStudioPinnedActivitySummaryModel"
-import { CODEVALANCHE_ACTIVITY_OVERLAY_SESSION_AUTO_OPEN } from "./codevalancheStudioActivityOverlayAutoOpen"
+import { useCodevalancheActivityOverlayAutoOpen } from "./codevalancheStudioActivityOverlayAutoOpen"
 import type { StudioConversationTransientState } from "./containers/studioConversationProjectionState"
 import { useCodevalancheStudioActivitySettings } from "./codevalancheStudioActivitySettings"
 import { useCodevalancheOverlayMenuPresence } from './codevalancheStudioOverlayMenuPresence.ts'
@@ -88,6 +88,7 @@ import {
   type CodevalancheActivityOutput,
 } from "./CodevalancheStudioActivityConversationSections.tsx"
 import { openCodevalancheStudioLocalLink } from "./codevalancheStudioLocalLinkOpen"
+import { isCodevalancheAppOwnFolder } from "./codevalancheStudioAppOwnFolder"
 import { isCodevalancheStudioLocalHttpLink } from "./codevalancheStudioBrowserOpenRequest"
 import { openCodevalancheStudioExternalUrl } from "./codevalancheStudioExternalLinkOpen"
 import { publishCodevalancheTranscriptRevealRequest } from "./transcript/revealRequest"
@@ -151,7 +152,7 @@ export function CodevalancheStudioPinnedActivitySummary(input: {
   // also keeps the button from floating over the panel's content, and keeps
   // the panel out from under the native window controls.
   const [panelViewport, setPanelViewport] = useState<CodevalancheStudioActivityPanelLayout | null>(null)
-  const { preferences, setModuleVisible } = useCodevalancheStudioActivitySettings()
+  const { preferences, preferencesRead, setModuleVisible } = useCodevalancheStudioActivitySettings()
   const activityRead = useCodevalancheStudioActivitySnapshot({ workspaceId: input.workspaceId, workspaceRoot: input.workspaceRoot, enabled: input.open })
   const environment = activityRead.snapshot?.activity ?? null
   const environmentUnavailable = activityRead.freshness === "unavailable"
@@ -166,11 +167,12 @@ export function CodevalancheStudioPinnedActivitySummary(input: {
   // first project load. A project switch remounts this component; it must not
   // reopen the overlay over the conversation. See
   // codevalancheStudioActivityOverlayAutoOpen.ts.
-  useEffect(() => {
-    if (input.open) return
-    if (!CODEVALANCHE_ACTIVITY_OVERLAY_SESSION_AUTO_OPEN.claim(preferences.panelDefaultOpen)) return
-    input.onOpenChange(true)
-  }, [input.onOpenChange, input.open, preferences.panelDefaultOpen])
+  useCodevalancheActivityOverlayAutoOpen({
+    open: input.open,
+    panelDefaultOpen: preferences.panelDefaultOpen,
+    preferencesRead,
+    onOpenChange: input.onOpenChange,
+  })
 
   // Layout effect so the first open frame already paints at the measured
   // anchor instead of flashing at the fallback position.
@@ -259,7 +261,7 @@ export function CodevalancheStudioPinnedActivitySummary(input: {
   const outputs: CodevalancheActivityOutput[] = [
     ...(input.previewSession?.status === "running" && input.previewSession.url
       ? [{ kind: "server" as const, key: "server:preview", url: input.previewSession.url, label: localServerAddress(input.previewSession.url) }] : []),
-    ...buildCodevalancheStudioEnvironmentOutputRows(input.report).slice(0, 3)
+    ...buildCodevalancheStudioEnvironmentOutputRows(input.report)
       .map((output) => ({ kind: "file" as const, key: `file:${output.path}`, path: output.path, label: output.name })),
   ]
   const codevalancheSections = buildCodevalancheStudioPinnedActivitySections(input.activityLedgerReport)
@@ -914,6 +916,6 @@ export function CodevalancheActivityExtensions(input: {
 
 function workspaceFolderName(value: string) {
   const name = value.replace(/[\\/]+$/, "").split(/[\\/]/).at(-1)
-  return !name || /^cws_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(name)
+  return !name || isCodevalancheAppOwnFolder(name)
     ? studioT("studio.remaining.project") : name
 }

@@ -3,10 +3,28 @@ use codevalanche_conversation_import::{
     title_from_text, ExternalConversation, ExternalMessage, JsString,
 };
 use std::path::Path;
+/// What Claude Code writes into a person's message on its own.
+const ADDED_TAGS: [&str; 6] = [
+    "command-name",
+    "command-message",
+    "command-args",
+    "local-command-stdout",
+    "local-command-stderr",
+    "system-reminder",
+];
+/// Only a text that is nothing else: the same tags inside what a person wrote stay.
+fn added_by_claude_code(text: &JsString) -> bool {
+    let text = text.to_utf8_lossy();
+    let text = text.trim();
+    ["<command-name>", "<local-command-stdout>", "<system-reminder>"].iter().any(|tag| text.starts_with(tag))
+        && after_tags(text, &ADDED_TAGS).is_empty()
+}
 pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
+    parse_bytes(path, &std::fs::read(path).ok()?, mtime)
+}
+pub(super) fn parse_bytes(path: &Path, bytes: &[u8], mtime: &str) -> Option<ExternalConversation> {
     let session = path_js(Path::new(path.file_stem()?));
-    let bytes = std::fs::read(path).ok()?;
-    let raw = String::from_utf8_lossy(&bytes);
+    let raw = String::from_utf8_lossy(bytes);
     let mut messages = Vec::new();
     let mut title = None;
     let mut project = None;
@@ -43,16 +61,8 @@ pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
             continue;
         };
         let envelope = row.get("message");
-        let text = text_parts(envelope.get("content"), &["text"]).trim();
-        if text.is_empty()
-            || [
-                "<command-name>",
-                "<local-command-stdout>",
-                "<system-reminder>",
-            ]
-            .iter()
-            .any(|s| text.starts_with(s))
-        {
+        let text = text_parts_without(envelope.get("content"), &["text"], added_by_claude_code).trim();
+        if text.is_empty() {
             continue;
         }
         let external_id = row
@@ -81,13 +91,16 @@ pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
             None
         };
         if role == "user" && first_user.is_none() {
-            first_user = Some(text.clone());
+            let shown = text.to_utf8_lossy();
+            let asked = after_tags(&shown, &ADDED_TAGS);
+            first_user = Some(if asked.len() == shown.len() { text.clone() } else { asked.into() });
         }
         messages.push(ExternalMessage {
             role: role.into(),
             text,
             created_at,
             external_id,
+            paired_external_id: None,
             model,
         });
     }
@@ -110,5 +123,6 @@ pub fn parse(path: &Path, mtime: &str) -> Option<ExternalConversation> {
         updated_at: Some(messages.last()?.created_at.clone()),
         messages,
         source_path: absolute_source_path(path),
+        branches: None,
     })
 }

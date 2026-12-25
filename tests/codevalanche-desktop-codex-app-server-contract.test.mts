@@ -436,6 +436,7 @@ test("the shipped 0.154.0 app-server is read by this contract exactly as 0.153.4
         parameterName: CODEX_TURN_FAST_PARAMETER.name,
         parameterValue: "priority",
         description: "2x speed, increased usage",
+        tiers: [{ value: "priority", name: "Fast", description: "2x speed, increased usage" }],
       },
     },
     // A model with empty tiers advertises NO fast mode — the absence has to
@@ -480,8 +481,9 @@ test("the shipped 0.154.0 app-server is read by this contract exactly as 0.153.4
  * (`CODEVALANCHE_DESKTOP_CODEX_MODEL_CAPABILITIES`), so nothing the product
  * offers disappeared. The two rows kept here are the fast-mode branches that
  * still exist: one advertised tier, and a model that lists TWO service tiers
- * (`priority` "Fast" and `ultrafast` "Ultrafast") while advertising only
- * `fast` — the unadvertised tier must never be offered.
+ * (`priority` "Fast" and `ultrafast` "Ultrafast") while the
+ * deprecated `additionalSpeedTiers` names only `fast`. Codex's own picker
+ * reads `serviceTiers`, so both are offered.
  */
 const CODEX_0_155_1_RECORDED_INITIALIZE = {
   userAgent: "codevalanche/0.155.1 (Windows 10.0.26200; x86_64) unknown (codevalanche; 0.2.0)",
@@ -592,10 +594,11 @@ test("the shipped 0.155.1 app-server is read by this contract exactly as 0.154.0
         parameterName: CODEX_TURN_FAST_PARAMETER.name,
         parameterValue: "priority",
         description: "2x speed, increased usage",
+        tiers: [{ value: "priority", name: "Fast", description: "2x speed, increased usage" }],
       },
     },
-    // Two service tiers, one advertised: only the advertised "Fast" tier maps
-    // to the composer's fast mode; "Ultrafast" is never offered.
+    // Two service tiers: "Fast" stays the primary speed and both declared
+    // speeds are offered, as in Codex.
     {
       id: "gpt-5.6-sol",
       displayName: "GPT-5.6-Sol",
@@ -605,6 +608,7 @@ test("the shipped 0.155.1 app-server is read by this contract exactly as 0.154.0
         parameterName: CODEX_TURN_FAST_PARAMETER.name,
         parameterValue: "priority",
         description: "1.5x speed, increased usage",
+        tiers: [{ value: "priority", name: "Fast", description: "1.5x speed, increased usage" }, { value: "ultrafast", name: "Ultrafast", description: "The fastest available responses for latency-sensitive work." }],
       },
     },
   ])
@@ -758,9 +762,10 @@ test("the shipped 0.156.0 app-server is read by this contract exactly as 0.155.1
         parameterName: CODEX_TURN_FAST_PARAMETER.name,
         parameterValue: "priority",
         description: "2x speed, increased usage",
+        tiers: [{ value: "priority", name: "Fast", description: "2x speed, increased usage" }],
       },
     },
-    // Still two service tiers, one advertised: "Ultrafast" is never offered.
+    // Still two service tiers: both are offered.
     {
       id: "gpt-5.6-sol",
       displayName: "GPT-5.6-Sol",
@@ -770,6 +775,7 @@ test("the shipped 0.156.0 app-server is read by this contract exactly as 0.155.1
         parameterName: CODEX_TURN_FAST_PARAMETER.name,
         parameterValue: "priority",
         description: "1.5x speed, increased usage",
+        tiers: [{ value: "priority", name: "Fast", description: "1.5x speed, increased usage" }, { value: "ultrafast", name: "Ultrafast", description: "The fastest available responses for latency-sensitive work." }],
       },
     },
   ])
@@ -809,7 +815,7 @@ test("the shipped 0.156.0 app-server is read by this contract exactly as 0.155.1
  * snapshot rows. New VALUES in existing fields the reader never reads:
  * `defaultServiceTier: "priority"` on GPT-6 Sol/Luna, `upgrade`/`upgradeInfo`
  * on GPT-5.6 Sol/Terra pointing to `gpt-6-sol`, reworded descriptions. The
- * unadvertised "Ultrafast" tier moved to GPT-5.6 Sol, whose row is kept here so
+ * "Ultrafast" tier moved to GPT-5.6 Sol, whose row is kept here so
  * the reader is seen ignoring it.
  */
 const CODEX_0_156_1_RECORDED_INITIALIZE = {
@@ -928,13 +934,11 @@ const CODEX_0_156_1_RECORDED_PERMISSION_PROFILE_LIST = {
 } as const
 
 test("the shipped 0.156.1 app-server is read by this contract exactly as 0.156.0 was", () => {
-  // The pinned build's own handshake must carry the pinned version, or the
-  // recording is not of the shipped CLI.
-  assert.equal(typeof CODEX_0_156_1_RECORDED_INITIALIZE.userAgent, "string")
-  assert.match(
-    CODEX_0_156_1_RECORDED_INITIALIZE.userAgent,
-    new RegExp(`/${CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION.replaceAll(".", "\\.")} `, "u"),
-  )
+  // While 0.156.1 was the pinned build this line compared the recording with
+  // CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION; that pin check now lives on the
+  // 0.179.0 recording below, and this one keeps proving the 0.156.1 recording
+  // names its own release.
+  assert.match(CODEX_0_156_1_RECORDED_INITIALIZE.userAgent, /\/0\.156\.1 /u)
 
   assert.deepEqual(
     readCodevalancheDesktopCodexCliAccountState(CODEX_0_156_1_RECORDED_ACCOUNT_READ),
@@ -954,6 +958,7 @@ test("the shipped 0.156.1 app-server is read by this contract exactly as 0.156.0
         parameterName: CODEX_TURN_FAST_PARAMETER.name,
         parameterValue: "priority",
         description: "2x speed, increased usage",
+        tiers: [{ value: "priority", name: "Fast", description: "2x speed, increased usage" }],
       },
     },
     // `defaultServiceTier` is new VALUE in an old field, and the reader does
@@ -967,9 +972,10 @@ test("the shipped 0.156.1 app-server is read by this contract exactly as 0.156.0
         parameterName: CODEX_TURN_FAST_PARAMETER.name,
         parameterValue: "priority",
         description: "1.5x speed",
+        tiers: [{ value: "priority", name: "Fast", description: "1.5x speed" }],
       },
     },
-    // Two service tiers, one advertised: "Ultrafast" is never offered, and the
+    // Two service tiers, both offered, and the
     // upgrade pointer changes nothing the reader decides.
     {
       id: "gpt-5.6-sol",
@@ -980,6 +986,7 @@ test("the shipped 0.156.1 app-server is read by this contract exactly as 0.156.0
         parameterName: CODEX_TURN_FAST_PARAMETER.name,
         parameterValue: "priority",
         description: "1.5x speed, increased usage",
+        tiers: [{ value: "priority", name: "Fast", description: "1.5x speed, increased usage" }, { value: "ultrafast", name: "Ultrafast", description: "The fastest available responses for latency-sensitive work." }],
       },
     },
   ])
@@ -1000,5 +1007,194 @@ test("the shipped 0.156.1 app-server is read by this contract exactly as 0.156.0
       droppedEntryCount: 0,
       nextCursor: null,
     },
+  )
+})
+
+/**
+ * RECORDED FROM THE BUNDLED 0.179.0 BINARY, 2026-12-23: `bin/codex.exe` from
+ * the public `@openai/codex@0.179.0-win32-x64` package, started as
+ * `app-server --stdio` with an empty throwaway `CODEX_HOME` and NO account.
+ *
+ * WHAT MOVED against 0.156.1: `account/read` gained `userId`, GPT-6.3 Astra
+ * advertises an audio input and a seventh effort (`persistent`), and five newer
+ * model ids lead the unauthenticated catalogue.
+ */
+const CODEX_0_179_0_RECORDED_INITIALIZE = {
+  "userAgent": "codevalanche/0.179.0 (Windows 10.0.26300; x86_64) unknown (codevalanche; 0.2.0)",
+  "codexHome": "<throwaway CODEX_HOME>",
+  "platformFamily": "windows",
+  "platformOs": "windows"
+} as const
+
+const CODEX_0_179_0_RECORDED_ACCOUNT_READ = {"account":null,"userId":null,"requiresOpenaiAuth":true,"workspaceRouting":null} as const
+
+const CODEX_0_179_0_RECORDED_MODEL_LIST = {
+  "data": [
+    {
+      "id": "gpt-6.3-astra",
+      "model": "gpt-6.3-astra",
+      "upgrade": null,
+      "upgradeInfo": null,
+      "availabilityNux": null,
+      "displayName": "GPT-6.3-Astra",
+      "description": "Our most capable and intuitive model.",
+      "modelSpecialty": null,
+      "hidden": false,
+      "supportedReasoningEfforts": [
+        {
+          "reasoningEffort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "reasoningEffort": "medium",
+          "description": "Balances speed and reasoning depth for everyday tasks"
+        },
+        {
+          "reasoningEffort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        },
+        {
+          "reasoningEffort": "xhigh",
+          "description": "Extra high reasoning depth for complex problems"
+        },
+        {
+          "reasoningEffort": "max",
+          "description": "Maximum reasoning depth for the hardest problems"
+        },
+        {
+          "reasoningEffort": "ultra",
+          "description": "Maximum reasoning with automatic task delegation"
+        },
+        {
+          "reasoningEffort": "persistent",
+          "description": "Keep working on long-running tasks"
+        }
+      ],
+      "defaultReasoningEffort": "low",
+      "inputModalities": [
+        "text",
+        "image",
+        "audio"
+      ],
+      "supportsPersonality": false,
+      "multiAgentVersion": "v2",
+      "additionalSpeedTiers": [
+        "fast"
+      ],
+      "serviceTiers": [
+        {
+          "id": "priority",
+          "name": "Fast",
+          "description": "2x speed, increased usage"
+        }
+      ],
+      "defaultServiceTier": null,
+      "availableAccessPrograms": null,
+      "isDefault": true
+    },
+    {
+      "id": "gpt-5.5",
+      "model": "gpt-5.5",
+      "upgrade": "gpt-6-sol",
+      "upgradeInfo": {
+        "model": "gpt-6-sol",
+        "upgradeCopy": null,
+        "modelLink": null,
+        "migrationMarkdown": "Meet GPT-6 Sol\n\nOur latest Sol is more intelligent and more efficient so your usage limits go further. This model is a great daily driver for complex tasks, especially coding.\n",
+        "retirementAt": null
+      },
+      "availabilityNux": null,
+      "displayName": "GPT-5.5",
+      "description": "Legacy coding model.",
+      "modelSpecialty": null,
+      "hidden": false,
+      "supportedReasoningEfforts": [
+        {
+          "reasoningEffort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "reasoningEffort": "medium",
+          "description": "Balances speed and reasoning depth for everyday tasks"
+        },
+        {
+          "reasoningEffort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        },
+        {
+          "reasoningEffort": "xhigh",
+          "description": "Extra high reasoning depth for complex problems"
+        }
+      ],
+      "defaultReasoningEffort": "medium",
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "supportsPersonality": false,
+      "multiAgentVersion": null,
+      "additionalSpeedTiers": [
+        "fast"
+      ],
+      "serviceTiers": [
+        {
+          "id": "priority",
+          "name": "Fast",
+          "description": "1.5x speed, increased usage"
+        }
+      ],
+      "defaultServiceTier": null,
+      "availableAccessPrograms": null,
+      "isDefault": false
+    }
+  ],
+  "nextCursor": null
+} as const
+
+const CODEX_0_179_0_RECORDED_PERMISSION_PROFILE_LIST = {
+  "data": [
+    {
+      "id": ":read-only",
+      "description": null,
+      "allowed": true
+    },
+    {
+      "id": ":workspace",
+      "description": null,
+      "allowed": true
+    },
+    {
+      "id": ":danger-full-access",
+      "description": null,
+      "allowed": true
+    }
+  ],
+  "nextCursor": null
+} as const
+
+test("the shipped 0.179.0 app-server is read by this contract exactly as 0.156.1 was", () => {
+  // The pinned build's own handshake must carry the pinned version, or the
+  // recording is not of the shipped CLI.
+  assert.match(
+    CODEX_0_179_0_RECORDED_INITIALIZE.userAgent,
+    new RegExp(`/${CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION.replaceAll(".", "\\.")} `, "u"),
+  )
+  assert.deepEqual(
+    readCodevalancheDesktopCodexCliAccountState(CODEX_0_179_0_RECORDED_ACCOUNT_READ),
+    { authenticated: false, authMode: null },
+  )
+
+  const models = readCodevalancheDesktopCodexModelListPage(CODEX_0_179_0_RECORDED_MODEL_LIST)
+  assert.equal(models.droppedEntryCount, 0)
+  assert.equal(models.nextCursor, null)
+  assert.deepEqual(models.entries.map((entry) => [entry.id, entry.supportedReasoningEfforts, entry.defaultReasoningEffort]), [
+    ["gpt-6.3-astra", ["low", "medium", "high", "xhigh", "max", "ultra", "persistent"], "low"],
+    ["gpt-5.5", ["low", "medium", "high", "xhigh"], "medium"],
+  ])
+  assert.equal(models.entries[0]?.nativeFastMode?.parameterValue, "priority")
+
+  assert.deepEqual(
+    readCodevalancheDesktopCodexPermissionProfileListPage(CODEX_0_179_0_RECORDED_PERMISSION_PROFILE_LIST),
+    { entries: CODEX_0_179_0_RECORDED_PERMISSION_PROFILE_LIST.data, droppedEntryCount: 0, nextCursor: null },
   )
 })

@@ -21,6 +21,9 @@ struct Project {
 pub(super) struct Scope {
     projects: BTreeMap<PathBuf, Project>,
     homes: Vec<PathBuf>,
+    /// Metadata folders of projects that cannot be opened now, such as one
+    /// whose own folder is on a drive that is not connected.
+    away: Vec<PathBuf>,
 }
 
 impl Scope {
@@ -29,8 +32,16 @@ impl Scope {
         let mut homes = elsewhere::homes(&ctx.projects.profile_dir, &deleted);
         homes.extend(elsewhere::unmarked_leftovers(&ctx.projects.profile_dir));
         let mut projects = BTreeMap::new();
+        let mut away = Vec::new();
         for (wid, ids) in deleted {
             let Ok(root) = ctx.metadata_root(&wid, "workspace.read") else {
+                away.extend(
+                    ctx.projects
+                        .workspace_dir(&wid)
+                        .into_iter()
+                        // By its real path, as the queue names what waits.
+                        .filter_map(|dir| dir.canonicalize().ok()),
+                );
                 continue;
             };
             let Ok(root) = root.canonicalize() else {
@@ -45,7 +56,11 @@ impl Scope {
                 },
             );
         }
-        Self { projects, homes }
+        Self {
+            projects,
+            homes,
+            away,
+        }
     }
 
     /// Keep a locked store or home in the queue. Files are grouped by project
@@ -63,7 +78,11 @@ impl Scope {
             .iter_mut()
             .find(|(root, _)| path.starts_with(root.join(".creator")))
         else {
-            return false;
+            // Nothing can be checked now, so nothing is erased and nothing forgotten.
+            return self
+                .away
+                .iter()
+                .any(|root| path.starts_with(root.join(".creator")));
         };
         let Ok(relative) = path.strip_prefix(root) else {
             return false;

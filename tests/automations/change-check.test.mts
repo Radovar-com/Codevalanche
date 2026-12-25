@@ -20,7 +20,7 @@ const item = {
 }
 
 test("the change check is translated in all 17 studio languages", () => {
-  assert.equal(Object.keys(AUTOMATION_CHANGE_MESSAGES).length, 17)
+  assert.equal(Object.keys(AUTOMATION_CHANGE_MESSAGES).length, 18)
   for (const messages of Object.values(AUTOMATION_CHANGE_MESSAGES)) {
     for (const key of AUTOMATION_CHANGE_KEYS) assert.ok(messages[key]?.trim(), key)
   }

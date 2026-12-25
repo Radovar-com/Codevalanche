@@ -28,7 +28,9 @@ Notes on licenses that are not simply permissive:
 
 ## Brand artwork and voice resources
 
-This edition uses original letter badges for the provider list and four import tiles. The four companion sheets are original geometric illustrations. These drawings are distributed with the project under Apache-2.0. Product names identify their respective services. See [trademarks](TRADEMARKS.md).
+The [provider and agent marks](app/studio/_components/ProviderBrandGlyphs.tsx) are the vendors' own files, unchanged or cropped to the symbol, and their sources are listed at the top of that file. The four tiles in `public/brand/import` are the icons of [ZCode](https://github.com/zai-org/ZCode/blob/HEAD/packages/desktop/build/icon.png), [T3 Code](https://github.com/pingdotgg/t3code/blob/HEAD/assets/prod/logo.svg), [Orca](https://github.com/stablyai/orca/blob/HEAD/resources/icon.png) and [Synara](https://github.com/Emanuele-web04/synara/blob/HEAD/apps/desktop/resources/icon.png). All of these marks are trademarks of their owners. They are used only to identify the services and apps they name, do not imply endorsement or partnership, and are not covered by this project's Apache-2.0 license.
+
+The four companion sheets are original geometric illustrations, distributed with the project under Apache-2.0. See [trademarks](TRADEMARKS.md).
 
 The [import dialog](app/studio/settings/_components/ImportSourceLogo.tsx)
 uses the Codex and Cursor paths from `@lobehub/icons-static-svg` 1.107.0.
@@ -316,6 +318,7 @@ pins the upstream Supertonic and Silero revisions. The [two preview clips](publi
 | ansi-styles | 4.3.0 | MIT |
 | aria-hidden | 1.2.6 | MIT |
 | atomic-sleep | 1.0.0 | MIT |
+| babel-plugin-react-compiler | 1.0.0 | MIT |
 | bail | 2.0.2 | MIT |
 | base64-js | 1.5.1 | MIT |
 | baseline-browser-mapping | 2.11.32 | Apache-2.0 |

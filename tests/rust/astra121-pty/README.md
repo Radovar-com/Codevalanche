@@ -3,9 +3,9 @@
 Run from the repository root with the pinned toolchain:
 
 ```sh
-cargo +1.97.1 test --manifest-path tests/rust/astra121-pty/Cargo.toml --locked --no-fail-fast
-cargo +1.97.1 clippy --manifest-path tests/rust/astra121-pty/Cargo.toml --locked --all-targets -- -D warnings
-cargo +1.97.1 test --manifest-path desktop/native/rust/pty-host/Cargo.toml --locked --no-fail-fast
+cargo +1.100.1 test --manifest-path tests/rust/astra121-pty/Cargo.toml --locked --no-fail-fast
+cargo +1.100.1 clippy --manifest-path tests/rust/astra121-pty/Cargo.toml --locked --all-targets -- -D warnings
+cargo +1.100.1 test --manifest-path desktop/native/rust/pty-host/Cargo.toml --locked --no-fail-fast
 python3 audit/ASTRA-121/checks/harness-dependency-parity.py
 ```
 

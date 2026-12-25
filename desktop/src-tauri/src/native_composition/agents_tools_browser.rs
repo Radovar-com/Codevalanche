@@ -310,8 +310,9 @@ fn configured() -> &'static Mutex<Option<BTreeMap<String, String>>> {
     &VALUES
 }
 
-/// `readCodevalancheDesktopBrowserSettings`: a missing or unreadable file
-/// reads as the defaults (`openWebsites: "ask"`).
+/// `readCodevalancheDesktopBrowserSettings`: a missing file reads as the
+/// defaults. A file that cannot be read keeps the Ask or Block read earlier,
+/// and asks when there is none ([`settings::SettingsStore::website_choice`]).
 fn read_browser_settings() -> Value {
     let values = configured().lock().unwrap_or_else(|p| p.into_inner()).clone();
     let mut environment = settings::SettingsEnvironment { platform: std::env::consts::OS.into(), ..Default::default() };
@@ -324,13 +325,21 @@ fn read_browser_settings() -> Value {
             environment.values.insert(key.into(), value);
         }
     }
-    environment
+    let read = environment
         .settings_path()
-        .and_then(|path| std::fs::read(path).ok())
-        .and_then(|bytes| settings::parse_settings(&String::from_utf8_lossy(&bytes)).ok())
-        .map(|parsed| parsed.settings["browser"].clone())
-        .filter(Value::is_object)
-        .unwrap_or(Value::Null)
+        .ok_or(settings::SettingsReadError::Missing)
+        .and_then(|path| {
+            std::fs::read(path).map_err(|error| match error.kind() {
+                std::io::ErrorKind::NotFound => settings::SettingsReadError::Missing,
+                _ => settings::SettingsReadError::Unavailable,
+            })
+        })
+        .and_then(|bytes| {
+            settings::parse_settings(&String::from_utf8_lossy(&bytes))
+                .map_err(|_| settings::SettingsReadError::Corrupt)
+        })
+        .map(|parsed| parsed.settings["browser"].clone());
+    settings::SettingsStore::new(environment).website_choice(read)
 }
 
 /// `normalizeCodevalancheDesktopBrowserSiteOrigin`.
@@ -388,16 +397,18 @@ fn open_overrides(settings: &Value) -> Vec<(String, &str)> {
 /// `resolveCodevalancheDesktopBrowserSiteConsent(settings, "openWebsites", origin)`
 /// over `normalizeCodevalancheDesktopBrowserSettings`. Maintainer's rule (15 Nov
 /// 2026, "browserul fără aprobare"): Allow out of the box, and an older
-/// file's Allow stays Allow; Ask and Block are the owner's own choice.
+/// file's Allow stays Allow; Ask and Block are the owner's own choice. A saved
+/// value that is none of the three is a damaged choice, so it asks.
 fn open_mode<'s>(settings: &'s Value, origin: &str) -> &'s str {
     let remembered = open_overrides(settings)
         .into_iter()
         .find(|(known, _)| known == origin)
         .map(|(_, decision)| decision)
         .filter(|decision| matches!(*decision, "allow" | "block"));
-    remembered.unwrap_or(match settings["openWebsites"].as_str() {
-        Some(mode @ ("allow" | "block" | "ask")) => mode,
-        _ => "allow",
+    remembered.unwrap_or(match settings.get("openWebsites").map(Value::as_str) {
+        None => "allow",
+        Some(Some(mode @ ("allow" | "block"))) => mode,
+        Some(_) => "ask",
     })
 }
 
@@ -713,7 +724,8 @@ fn host_request(host: &Host, call: &ToolCall, envelope: Map<String, Value>, reli
         }
         let tab = envelope.get("tabId").and_then(Value::as_str).unwrap_or("").to_owned();
         let last = if relisting { None } else { seen(run_id, &tab) };
-        from_seen = last.as_deref().is_some_and(|url| may_open(url).is_none());
+        let seen_refusal = last.as_deref().and_then(&may_open);
+        from_seen = last.is_some() && seen_refusal.is_none();
         if from_seen {
             expected_url = last.unwrap_or_default();
         } else {
@@ -730,6 +742,12 @@ fn host_request(host: &Host, call: &ToolCall, envelope: Map<String, Value>, reli
             let Some(url) = url.filter(|_| truthy(listing.get("ok"))) else {
                 return failure("embedded_browser_site_unavailable");
             };
+            // The person refused this site a moment ago and the tab is still on
+            // it: answer that refusal instead of asking the same question again.
+            let same_site = last.as_deref().and_then(site_origin).is_some_and(|seen| site_origin(&url) == Some(seen));
+            if let Some(refused) = seen_refusal.filter(|_| same_site) {
+                return refused;
+            }
             if let Some(refused) = may_open(&url) {
                 return refused;
             }

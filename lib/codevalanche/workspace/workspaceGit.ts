@@ -38,6 +38,7 @@ import fs from "node:fs/promises"
 import { createExclusiveFile } from "../../../desktop/bridge/durable-file-io.mjs"
 import path from "node:path"
 import { ensureCodevalancheAppStateExcludedFromGit } from "./git/codevalancheAppStateGitExclude.ts"
+import { climbsCodevalancheWorkspacePath } from "./workspacePathPolicyShared.ts"
 import { requireCodevalancheUserGitIdentity } from "./git/codevalancheSterileGitConfig.ts"
 import { readCodevalancheGitTrackedPatchFingerprint } from "./git/codevalancheSterileGit.ts"
 
@@ -948,9 +949,8 @@ export async function selectStageableWorkspaceGitPaths(
 }
 
 function normalizeGitPaths(paths: string[] | undefined) {
-  return [...new Set((paths || [])
-    .map((candidate) => candidate.replace(/\\/g, "/"))
-    .filter((candidate) => candidate.trim().length > 0 && !candidate.startsWith("/") && !candidate.includes("..")))]
+  return [...new Set((paths || []).map((candidate) => candidate.replace(/\\/g, "/"))
+    .filter((candidate) => candidate.trim().length > 0 && !candidate.startsWith("/") && !climbsCodevalancheWorkspacePath(candidate)))]
 }
 
 // ls-files and diff have no pathspec-from-file input. Leave room for the

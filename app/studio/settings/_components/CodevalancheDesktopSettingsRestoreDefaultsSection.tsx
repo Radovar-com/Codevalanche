@@ -46,7 +46,7 @@ export function CodevalancheDesktopSettingsRestoreDefaultsSection(input: {
   readonly settings: CodevalancheDesktopSettings | null
   readonly canSaveSettings: boolean
   readonly settingsBlockedReason?: string | null
-  readonly onSettingsRestore: (next: CodevalancheDesktopSettings) => Promise<void> | void
+  readonly onSettingsRestore: (next: CodevalancheDesktopSettings) => Promise<boolean> | void
 }) {
   const appearance = useCodevalancheAppearance()
   const keymap = useCodevalancheKeymap()
@@ -101,7 +101,7 @@ export function CodevalancheDesktopSettingsRestoreDefaultsSection(input: {
         alreadyDefault: [],
         unresolved: [],
         canRestore: false,
-        disabledReason: "Codevalanche is still reading this device's settings.",
+        disabledReason: settingsT("settings.restore.codevalancheIsStillReadingThisDeviceSSettings"),
         affectedStores: [],
       }
 
@@ -156,7 +156,9 @@ export function CodevalancheDesktopSettingsRestoreDefaultsSection(input: {
         }
       }
       if (stores.has("desktopSettings")) {
-        await input.onSettingsRestore(next.desktopSettings)
+        if (await input.onSettingsRestore(next.desktopSettings) === false) {
+          setErrorMessage(settingsT("settings.restore.codevalancheCouldNotRestoreTheseDefaults"))
+        }
       }
     } catch (error) {
       setErrorMessage(presentCodevalancheFailure(error, settingsT("settings.restore.codevalancheCouldNotRestoreTheseDefaults")))
@@ -168,7 +170,7 @@ export function CodevalancheDesktopSettingsRestoreDefaultsSection(input: {
   const blockedReason = !input.settings
     ? settingsT("settings.restore.codevalancheIsStillReadingThisDeviceSSettings")
     : plan.affectedStores.includes("desktopSettings") && !input.canSaveSettings
-      ? input.settingsBlockedReason || "Codevalanche could not open secure settings storage, so nothing can be written yet."
+      ? input.settingsBlockedReason || settingsT("settings.navigation.secureSettingsStorageUnavailable")
       : null
 
   // Owner, 12 Oct 2026: a reset control appears only once something on this screen

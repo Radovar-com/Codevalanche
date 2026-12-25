@@ -45,10 +45,7 @@ fn truncate(s: &str, max: usize) -> (String, bool) {
 fn patterns() -> Option<&'static [Regex]> {
     static P: OnceLock<Option<Vec<Regex>>> = OnceLock::new();
     P.get_or_init(|| {
-        // JavaScript whitespace includes FEFF and excludes U+0085.
-        // Raw artifacts reach this rule without whitespace normalization.
-        let whitespace = r"\x09-\x0d\x20\u{00a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
-        let assignment = format!(r#"((?i-u:\b(?:[A-Z][A-Z0-9_]*_)?(?:API_KEY|TOKEN|SECRET|PASSWORD))[{whitespace}]*=[{whitespace}]*)[^{whitespace}"',;]+"#);
+        let assignment = codevalanche_redaction::browser_assignment();
         std::iter::once(assignment.as_str())
             .chain(codevalanche_redaction::BROWSER_VENDOR_PATTERNS.iter().copied())
             .map(Regex::new)
@@ -815,6 +812,22 @@ mod vendor_tokens {
         for token in tokens() {
             let out = bounded_redacted_text(&json!(format!("push {token} now")), 1000);
             assert_eq!(out["text"], json!("push [REDACTED] now"));
+        }
+    }
+}
+
+#[cfg(test)]
+mod assignment_regression {
+    use super::redact_patterns;
+
+    #[test]
+    fn raw_assignments_keep_js_whitespace_and_stop_at_commas() {
+        for key in ["API_KEY", "DEMO_TOKEN", "secret", "LAB_PASSWORD"] {
+            let input = format!("{key}\u{feff}=\u{a0}sample,rest");
+            let expected = format!("{key}\u{feff}=\u{a0}[REDACTED],rest");
+            assert_eq!(redact_patterns(input), expected);
+            let nel = format!("{key}\u{85}=sample");
+            assert_eq!(redact_patterns(nel.clone()), nel);
         }
     }
 }

@@ -4,6 +4,8 @@ pub fn title_from_prompt(prompt: &str) -> Option<String> {
         .lines()
         .map(messages::trim_js_str)
         .find(|s| !s.is_empty())?;
+    // Masked before it is cut to a title: half a key has no shape to know it by.
+    let first = crate::copies::text(first);
     let cleaned = first
         .trim_start_matches(|c: char| {
             c == '-' || c == '*' || c == '#' || c == '>' || messages::js_whitespace(c)

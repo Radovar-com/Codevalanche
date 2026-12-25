@@ -40,6 +40,7 @@ import {
   buildAutomationCooldownFromForm,
   buildAutomationFormFromItem,
   buildAutomationRetryPolicyFromForm,
+  buildAutomationTimingPatchFromForm,
   buildAutomationTriggerFromForm,
   CodevalancheStudioAutomationForm,
   EMPTY_AUTOMATION_FORM,
@@ -65,6 +66,7 @@ import {
   runCodevalancheStudioAutomationNow,
   updateCodevalancheStudioAutomation,
   type CodevalancheStudioAutomationListItem,
+  type CodevalancheStudioAutomationRead,
   type CodevalancheStudioAutomationSchedulerHealth,
 } from "./codevalancheStudioAutomationsData"
 import { buildCodevalancheStudioAutomationScopes } from "./codevalancheStudioAutomationScope"
@@ -74,8 +76,6 @@ const LIST_REFRESH_IDLE_MS = 12_000
 const LIST_REFRESH_RUNNING_MS = 5_000
 /** Runs and skipped/deferred occurrences shown when a card's history is open. */
 const EXPANDED_HISTORY_LIMIT = 20
-
-type AutomationListRead = { phase: "loading" | "ready" } | { phase: "failed"; error: string }
 
 type CodevalancheStudioAutomationsDialogProps = {
   returnFocusRef?:RefObject<HTMLElement|null>
@@ -137,7 +137,7 @@ function AutomationsDialogBody({
 
   const [items, setItems] = useState<CodevalancheStudioAutomationListItem[]>([])
   const [health, setHealth] = useState<CodevalancheStudioAutomationSchedulerHealth | null>(null)
-  const [listRead, setListRead] = useState<AutomationListRead>({ phase: "ready" })
+  const [listRead, setListRead] = useState<CodevalancheStudioAutomationRead>({ phase: "ready" })
   const listError = listRead.phase === "failed" ? listRead.error : null
   const [actionError, setActionError] = useState<string | null>(null)
   const [actionErrorDetail, setActionErrorDetail] = useState<string | null>(null)
@@ -146,10 +146,14 @@ function AutomationsDialogBody({
   const [form, setForm] = useState<AutomationFormState | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [models, setModels] = useState<CodevalancheChatModelOption[]>([])
+  const [modelsRead, setModelsRead] = useState<"loading" | "failed" | "ready">("loading")
+  const [modelsRetry, setModelsRetry] = useState(0)
 
   const [expandedRunsFor, setExpandedRunsFor] = useState<string | null>(null)
   const [expandedRuns, setExpandedRuns] = useState<CodevalancheDesktopAutomationRun[]>([])
   const [expandedOccurrences, setExpandedOccurrences] = useState<CodevalancheDesktopAutomationOccurrenceEntry[]>([])
+  const [historyRead, setHistoryRead] = useState<CodevalancheStudioAutomationRead>({ phase: "loading" })
+  const [historyAttempt, setHistoryAttempt] = useState(0)
   const [pendingRunId, setPendingRunId] = useState<string | null>(null)
   const [pendingCancelId, setPendingCancelId] = useState<string | null>(null)
   const [pendingRetryRunId, setPendingRetryRunId] = useState<string | null>(null)
@@ -203,13 +207,20 @@ function AutomationsDialogBody({
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
+    setModelsRead("loading")
     void fetchCodevalancheDesktopModels(codevalancheRouteFetch, { signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return
+      // Only an answer can say that no AI is connected; a failed read keeps the last list.
+      if (result.error !== null) {
+        setModelsRead("failed")
+        return
+      }
       // Stored-only rows resolve a saved automation; the form never offers them.
       setModels(mergeCodevalancheStudioStoredOnlyModels(result.response))
+      setModelsRead("ready")
     })
     return () => controller.abort()
-  }, [open])
+  }, [open, modelsRetry])
 
   useEffect(() => {
     if (!open) {
@@ -231,13 +242,16 @@ function AutomationsDialogBody({
       limit: EXPANDED_HISTORY_LIMIT,
     }).then((result) => {
       if (cancelled) return
+      // A failed read keeps the entries of the last one that answered.
+      if (!result.ok) return setHistoryRead({ phase: "failed", error: result.error ?? "" })
+      setHistoryRead({ phase: "ready" })
       setExpandedRuns(result.runs)
       setExpandedOccurrences(result.occurrences)
     })
     return () => {
       cancelled = true
     }
-  }, [open, workspaceRoot, workspaceId, expandedRunsFor, items])
+  }, [open, workspaceRoot, workspaceId, expandedRunsFor, items, historyAttempt])
 
   function reportActionError(message: string | null, detail?: string) {
     setActionError(message)
@@ -288,8 +302,6 @@ function AutomationsDialogBody({
     try {
       const trigger = buildAutomationTriggerFromForm(form)
       const stopCondition = trigger.type === "schedule" ? form.stopCondition.trim() || null : null
-      const retryPolicy = buildAutomationRetryPolicyFromForm(form)
-      const cooldown = buildAutomationCooldownFromForm(form)
       const misfirePolicy = form.misfirePolicy
       const result = form.editingId
         ? await updateCodevalancheStudioAutomation({
@@ -307,9 +319,8 @@ function AutomationsDialogBody({
             harnessId: form.harnessId,
             reasoningEffort,
             nativePermission: form.nativePermission} : {}),
-            retryPolicy,
             misfirePolicy,
-            cooldown,
+            ...buildAutomationTimingPatchFromForm(form),
           },
         })
         : await createCodevalancheStudioAutomation({
@@ -326,9 +337,9 @@ function AutomationsDialogBody({
           harnessId: form.harnessId,
           reasoningEffort,
           nativePermission: form.nativePermission,
-          retryPolicy,
+          retryPolicy: buildAutomationRetryPolicyFromForm(form),
           misfirePolicy,
-          cooldown,
+          cooldown: buildAutomationCooldownFromForm(form),
         })
       if (!result.ok) {
         reportActionError(describeCodevalancheStudioAutomationSaveError(result.error), result.error)
@@ -546,6 +557,8 @@ function AutomationsDialogBody({
               form={form}
               setForm={editForm}
               models={models}
+              modelsRead={modelsRead}
+              onRetryModels={() => setModelsRetry((count) => count + 1)}
               isSaving={isSaving}
               error={actionError}
               errorDetail={actionErrorDetail}
@@ -598,14 +611,21 @@ function AutomationsDialogBody({
             onToggleRuns={(automationId) => {
               setExpandedRuns([])
               setExpandedOccurrences([])
-              setExpandedRunsFor(automationId)
+              setHistoryRead({ phase: "loading" })
+              setExpandedRunsFor(automationId === expandedRunsFor ? null : automationId)
             }}
+            historyRead={historyRead}
+            onRetryHistory={() => { setHistoryRead({ phase: "loading" }); setHistoryAttempt(attempt => attempt + 1) }}
             onToggleEnabled={(item, enabled) => void handleToggleEnabled(item, enabled)}
             onRunNow={(item, decision) => void handleRunNow(item, decision)}
             onCancelRun={(item) => void handleCancelRun(item)}
             onRetryRun={(item, run, options) => void handleRetryRun(item, run, options)}
             onEdit={(item) => editForm(buildAutomationFormFromItem(item))}
-            onDelete={setDeleteTarget}
+            onDelete={(item) => {
+              // The confirmation shows why ITS delete failed, never an earlier action's refusal.
+              reportActionError(null)
+              setDeleteTarget(item)
+            }}
             onOpenRun={openConversationForRun}
           />
 

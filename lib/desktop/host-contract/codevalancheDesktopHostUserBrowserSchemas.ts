@@ -1,3 +1,4 @@
+import type { CodevalancheDesktopHostUserBrowserEvent } from "../../generated/contracts/user-browser-event/index.ts"
 import { readExactSerializableRecord } from "./readExactSerializableRecord.ts"
 
 export type CodevalancheDesktopHostUserBrowserBounds = {
@@ -37,6 +38,11 @@ export type CodevalancheDesktopHostUserBrowserSetTabVisibilityRequest = {
   readonly visible: boolean
 }
 
+/** One opening in the tab's window, in the page's own whole pixels (`radius` rounds its corners). */
+export type CodevalancheDesktopHostUserBrowserCutout = CodevalancheDesktopHostUserBrowserBounds & {
+  readonly radius: number
+}
+
 export type CodevalancheDesktopHostUserBrowserCloseTabRequest = {
   readonly tabId: string
 }
@@ -66,21 +72,8 @@ export type CodevalancheDesktopHostUserBrowserLifecycleResult =
   | { readonly ok: true }
   | { readonly ok: false; readonly error: CodevalancheDesktopHostUserBrowserLifecycleError }
 
-export type CodevalancheDesktopHostUserBrowserEvent =
-  | { readonly type: "created"; readonly tabId: string; readonly workspaceDigest: string }
-  | { readonly type: "loadStarted" | "loadFinished" | "sameDocumentNavigation" | "navigationDenied" | "downloadRefused" | "openUrlRequested" | "popupDenied"; readonly tabId: string; readonly url: string }
-  | { readonly type: "historyChanged"; readonly tabId: string; readonly canGoBack: boolean; readonly canGoForward: boolean }
-  | { readonly type: "permissionDenied"; readonly tabId: string; readonly permissionKind: number }
-  | { readonly type: "boundsChanged"; readonly tabId: string; readonly bounds: CodevalancheDesktopHostUserBrowserBounds }
-  | { readonly type: "visibilityChanged"; readonly tabId: string; readonly visible: boolean }
-  | { readonly type: "closed"; readonly tabId: string }
-  /** A frame the page-side inspector relayed; the inspector protocol validates it. */
-  | { readonly type: "inspector"; readonly tabId: string; readonly payload: Readonly<Record<string, unknown>> }
-  /**
-   * The page named itself (owner, 12 Oct 2026): its title, with the http(s)
-   * page the tab was on when it did. Bounded by the shell before it emits.
-   */
-  | { readonly type: "titleChanged"; readonly tabId: string; readonly url: string; readonly title: string }
+/** The shell's own event union; `pressed`: the shell saw a person press in that tab just before this frame. */
+export type { CodevalancheDesktopHostUserBrowserEvent }
 
 const WORKSPACE_ID_PATTERN = /^[a-zA-Z0-9_.:-]{1,160}$/
 const TAB_ID_PATTERN = /^[a-zA-Z0-9_.:-]{1,128}$/
@@ -220,8 +213,8 @@ export function isCodevalancheDesktopHostUserBrowserEvent(value: unknown): value
   const visible = readExactSerializableRecord(value, ["type", "tabId", "visible"])
   if (visible?.type === "visibilityChanged" && isExactId(visible.tabId, TAB_ID_PATTERN) && typeof visible.visible === "boolean") return true
 
-  const inspector = readExactSerializableRecord(value, ["type", "tabId", "payload"])
-  if (inspector?.type === "inspector" && isExactId(inspector.tabId, TAB_ID_PATTERN) && isPlainEventPayload(inspector.payload)) return true
+  const inspector = readExactSerializableRecord(value, ["type", "tabId", "payload", "pressed"])
+  if (inspector?.type === "inspector" && typeof inspector.pressed === "boolean" && isExactId(inspector.tabId, TAB_ID_PATTERN) && isPlainEventPayload(inspector.payload)) return true
 
   const titled = readExactSerializableRecord(value, ["type", "tabId", "url", "title"])
   if (titled?.type === "titleChanged" && isExactId(titled.tabId, TAB_ID_PATTERN)
@@ -240,6 +233,7 @@ export const CODEVALANCHE_DESKTOP_HOST_USER_BROWSER_CUTOVER_SCHEMA_IDS = Object.
   "userBrowser.navigateTab": Object.freeze(["CodevalancheDesktopHostUserBrowserNavigateTabRequest", "CodevalancheDesktopHostUserBrowserLifecycleResult"]),
   "userBrowser.traverseHistory": Object.freeze(["CodevalancheDesktopHostUserBrowserTraverseHistoryRequest", "CodevalancheDesktopHostUserBrowserLifecycleResult"]),
   "userBrowser.setTabBounds": Object.freeze(["CodevalancheDesktopHostUserBrowserSetTabBoundsRequest", "CodevalancheDesktopHostUserBrowserLifecycleResult"]),
+  "userBrowser.setTabCutouts": Object.freeze(["CodevalancheDesktopHostUserBrowserSetTabCutoutsRequest", "CodevalancheDesktopHostUserBrowserLifecycleResult"]),
   "userBrowser.setTabVisibility": Object.freeze(["CodevalancheDesktopHostUserBrowserSetTabVisibilityRequest", "CodevalancheDesktopHostUserBrowserLifecycleResult"]),
   "userBrowser.closeTab": Object.freeze(["CodevalancheDesktopHostUserBrowserCloseTabRequest", "CodevalancheDesktopHostUserBrowserLifecycleResult"]),
   "userBrowser.onUserBrowserEvent": Object.freeze(["CodevalancheDesktopHostUserBrowserSubscribeRequest", "CodevalancheDesktopHostUserBrowserEvent"]),

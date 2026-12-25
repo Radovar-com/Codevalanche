@@ -13,7 +13,8 @@
 //! (`scripts/fn3/connections-runtime-oracle.mts`) drives Node's real class and
 //! this one through the same frames and compares every answer and every
 //! revocation that fired.
-use host_json::{json, Map, Value};
+use host_json::{json, Map};
+pub(crate) use host_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,

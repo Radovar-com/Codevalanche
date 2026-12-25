@@ -2,12 +2,13 @@ import { CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS, requestCodevalancheRoute } 
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 import {CodevalanchePullRequestError,normalizeCodevalanchePullRequestOid} from '../../../lib/codevalanche/workspace/git/prReadModel.ts'
 import {translateCodevalancheStudio as studioT} from '../../../lib/localization/codevalancheStudioLocalization.ts'
+import { CODEVALANCHE_STUDIO_PULL_REQUEST_LIST_LIMIT } from "./codevalancheStudioGitPullRequestsModel.ts"
 import { scopeCodevalancheAgentCopyUrl } from "./codevalancheStudioAgentCopyScope.ts"
 
-/** The panel keeps ownership of JSON parsing, typed refusals and loading state. */
+/** The panel keeps ownership of JSON parsing, typed refusals and loading state. 100 is the most the route gives; without it it gives 30. */
 export async function readCodevalancheStudioPullRequestListResponse(workspaceId:string):Promise<Response>{
  const path = codevalancheRoutePath("/api/codevalanche/workspaces/:param/pull-requests", workspaceId)
- return requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(`${path}?state=open`),{method:'GET',cache:'no-store',timeoutMs:CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS})
+ return requestCodevalancheRoute(scopeCodevalancheAgentCopyUrl(`${path}?state=open&limit=${CODEVALANCHE_STUDIO_PULL_REQUEST_LIST_LIMIT}`),{method:'GET',cache:'no-store',timeoutMs:CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS})
 }
 
 /** Read-only comparison transport; the server resolves and verifies the repository. */

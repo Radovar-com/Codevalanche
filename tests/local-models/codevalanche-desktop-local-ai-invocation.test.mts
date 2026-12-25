@@ -593,9 +593,11 @@ test("invokeCodevalancheDesktopLocalAiModel retries engine start while recoverin
   const mockFetch = async (url: string) => {
     if (url.endsWith("/api/health")) {
       healthCalls += 1
+      // The old port finishes closing on its own a few probes after the failed start.
+      const ready = ensureCalls >= 2 && healthCalls >= 4
       return {
-        ok: ensureCalls >= 3,
-        json: async () => ({ ok: ensureCalls >= 3 }),
+        ok: ready,
+        json: async () => ({ ok: ready }),
       }
     }
     assert.equal(url, "http://localhost/api/chat")
@@ -630,8 +632,10 @@ test("invokeCodevalancheDesktopLocalAiModel retries engine start while recoverin
   assert.equal(result.ok, true)
   assert.equal(result.text, "Recovered after repeated engine start")
   assert.equal(chatCalls, 2)
-  assert.ok(healthCalls >= 2)
-  assert.ok(ensureCalls >= 3)
+  assert.ok(healthCalls >= 4, "recovery keeps watching health after the failed start")
+  // ASTRA-89: the recovery asks for exactly one automatic start (the first is
+  // the pre-request start); a failed one must not become a restart loop.
+  assert.equal(ensureCalls, 2)
 })
 
 test("invokeCodevalancheDesktopLocalAiModel retries once after Codevalanche Local load-timeout restart", async () => {

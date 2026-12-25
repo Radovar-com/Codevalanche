@@ -39,7 +39,7 @@ function owner(file, packages) {
 // Keep reverse dependencies across target platforms and outside the workspace.
 export function planRust(files, changed) {
   const manifests = new Map(), roots = new Map(), packages = new Map()
-  const reverse = new Map(), inputs = new Map()
+  const reverse = new Map(), inputs = new Map(), includedBy = new Map()
   const add = (map, key, file) => {
     if (!map.has(key)) map.set(key, new Set())
     map.get(key).add(file)
@@ -93,13 +93,34 @@ export function planRust(files, changed) {
     const source = owner(file, packages)
     if (!source) continue
     const literals = /(?:include(?:_str|_bytes)?!\s*\(\s*|#\s*\[\s*path\s*=\s*)r?#*"([^"\n]+)"/gu
-    for (const m of text.matchAll(literals)) add(inputs, from(file, m[1]), source)
-    for (const m of text.matchAll(/env!\("CARGO_MANIFEST_DIR"\)\s*,\s*"([^"]+)"/gu)) add(inputs, from(source,m[1]),source)
+    const record = target => {
+      add(inputs, target, source)
+      add(includedBy, target, file)
+    }
+    for (const m of text.matchAll(literals)) record(from(file, m[1]))
+    for (const m of text.matchAll(/env!\("CARGO_MANIFEST_DIR"\)\s*,\s*"([^"]+)"/gu)) record(from(source,m[1]))
+    // A module imported from another crate may have both flat and directory
+    // children. A path override can also resolve them next to the source file.
+    const modules = /^\s*(?:pub(?:\([^)\n]*\))?\s+)?mod\s+([a-zA-Z_]\w*)\s*;/gmu
+    for (const m of text.matchAll(modules)) {
+      for (const folder of ['', path.basename(file, '.rs')]) {
+        add(includedBy, from(file, path.join(folder, m[1] + '.rs')), file)
+        add(includedBy, from(file, path.join(folder, m[1], 'mod.rs')), file)
+      }
+    }
   }
 
   const queue = new Set(), covered = [], unknown = []
   for (const file of changed) {
     const direct = new Set(inputs.get(file))
+    // Keep the on-disk owner and every crate that includes the file indirectly.
+    const sources = new Set([file])
+    for (const source of sources) {
+      for (const reader of includedBy.get(source) ?? []) {
+        sources.add(reader)
+        for (const target of inputs.get(reader) ?? []) direct.add(target)
+      }
+    }
     const manifest = manifestAt(path.dirname(file))
     const metadata = /(?:^|\/)Cargo\.(?:lock|toml)$/u.test(file)
     if (metadata) {
@@ -144,7 +165,7 @@ export function selectRust(root, paths, changed) {
     try { files[file] = readFileSync(path.join(root.replaceAll('\\','/'),file), 'utf8') }
     catch (error) { if (error.code !== 'ENOENT') throw error }
   }
-  const grep = spawnSync('git',['grep','--untracked','-I','-l','-z','-E','include(_str|_bytes)?!|#[[:space:]]*\\[[[:space:]]*path|CARGO_MANIFEST_DIR','--','*.rs'],
+  const grep = spawnSync('git',['grep','--untracked','-I','-l','-z','-E','include(_str|_bytes)?!|#[[:space:]]*\\[[[:space:]]*path|CARGO_MANIFEST_DIR|mod[[:space:]]+[[:alnum:]_]+[[:space:]]*;','--','*.rs'],
     { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26, windowsHide: true })
   if (grep.error || ![0,1].includes(grep.status)) throw grep.error ?? new Error(grep.stderr)
   // Git finds candidate files. Read them whole so multiline includes and

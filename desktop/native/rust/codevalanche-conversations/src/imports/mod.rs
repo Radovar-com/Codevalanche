@@ -33,6 +33,9 @@ use std::{
 type RuntimeKey = (PathBuf, String, String, usize);
 static SYNC: OnceLock<Mutex<HashMap<RuntimeKey, autosync::Autosync>>> = OnceLock::new();
 
+/// None defers a source while its owner is being resolved. Some(false) retires this attempt.
+pub type AutosyncGuard = Arc<dyn Fn(&Context) -> Option<bool> + Send + Sync>;
+
 /// Native HTTP passes an already authenticated, host-owned Context and roots.
 /// Raw JSON strings preserve JsString across the final response boundary.
 #[derive(Clone)]
@@ -42,6 +45,7 @@ pub struct ImportService {
     pub store: StateStore,
     clock: Option<Arc<dyn Fn() -> String + Send + Sync>>,
     stop_flag: Option<Arc<AtomicBool>>,
+    pub(crate) autosync_guard: Option<AutosyncGuard>,
 }
 impl ImportService {
     pub fn new(ctx: Context, roots: SourceRoots) -> Self {
@@ -52,6 +56,7 @@ impl ImportService {
             store,
             clock: None,
             stop_flag: None,
+            autosync_guard: None,
         }
     }
     /// Production services may outlive the authenticated request which made them.
@@ -106,7 +111,7 @@ impl ImportService {
         // its durable identities. The existing engine owns all state changes.
         run.id = self.next_id();
         if let Some(saved) = state.history.first_mut() {
-            saved.id = run.id.clone();
+            *saved = run.clone();
         }
     }
     pub fn runtime(&self) -> autosync::Autosync {
@@ -125,10 +130,10 @@ impl ImportService {
             ))
             .or_insert_with(|| {
                 let service = self.clone();
-                autosync::Autosync::new(
+                autosync::Autosync::with_epoch(
                     self.roots.clone(),
-                    Arc::new(move |source| {
-                        let _ = service.run(Some(source), "autosync");
+                    Arc::new(move |source, epoch| {
+                        let _ = service.run_at_epoch(Some(source), "autosync", Some(epoch));
                     }),
                 )
             })
@@ -248,10 +253,11 @@ impl ImportService {
             autosync: &state.autosync,
             sync: self.runtime().health(),
             sources: &state.sources,
-            mapped_conversation_count: state.conversations.len(),
+            mapped_conversation_count: state.conversations.values().flat_map(ImportRecord::copies).count(),
             released_conversation_count: state
                 .conversations
                 .values()
+                .flat_map(ImportRecord::copies)
                 .map(|r| r.released_conversation_ids.as_ref().map_or(0, Vec::len))
                 .sum(),
             history: &state.history,
@@ -279,7 +285,17 @@ impl ImportService {
                         runtime.start_when_live(true, self.stop_flag.as_deref());
                     }
                 } else {
-                    runtime.stop();
+                    // The switch belongs to the store. Retire every generation
+                    // for this profile, including boot callbacks not yet running.
+                    let siblings: Vec<_> = SYNC.get_or_init(Default::default)
+                        .lock().unwrap_or_else(|e| e.into_inner())
+                        .iter()
+                        .filter(|(key, _)| key.0 == self.store.path)
+                        .map(|(_, service)| service.clone())
+                        .collect();
+                    for sibling in siblings {
+                        sibling.stop();
+                    }
                 }
                 Ok(())
             },
@@ -292,8 +308,34 @@ impl ImportService {
         encode(&Response { ok: true, autosync })
     }
     pub fn run(&self, source: Option<&str>, mode: &str) -> Result<Vec<ImportRun>> {
+        self.run_at_epoch(source, mode, None)
+    }
+    fn run_at_epoch(
+        &self,
+        source: Option<&str>,
+        mode: &str,
+        epoch: Option<&autosync::BootEpoch>,
+    ) -> Result<Vec<ImportRun>> {
         self.check_live()?;
-        self.store.transaction(|state| {
+        let stale = || {
+            if mode != "autosync" { return false; }
+            if self.is_stopped() || epoch.is_some_and(|token| !self.runtime().epoch_is_current(token)) {
+                return true;
+            }
+            let Some(guard) = &self.autosync_guard else { return false };
+            match guard(&self.ctx) {
+                Some(current) => !current,
+                None => {
+                    if let Some(id) = source { self.runtime().schedule(id); }
+                    true
+                }
+            }
+        };
+        self.store.transaction_optional(|state| {
+            // A watcher can wait behind a profile switch or a stop.
+            if stale() {
+                return Ok((Vec::new(), false));
+            }
             let mut runs = Vec::new();
             for id in sources::SCAN_SOURCE_IDS {
                 if source.is_some_and(|s| s != id) {
@@ -325,7 +367,29 @@ impl ImportService {
                     runs.push(run);
                     continue;
                 }
-                let rows = self.roots.list(id, engine::source_since_ms(state, id));
+                let looked = state.sources.get(id).cloned();
+                let (rows, unread, unreadable, oversized) = match self.roots.scan(id, engine::source_since_ms(state, id)) {
+                    Ok(mut scan) => {
+                        if id == "claude-code" && !scan.rows.is_empty() {
+                            let owned = crate::archive::cli_copies::bound_claude_sessions(
+                                &ctx.projects.profile_dir,
+                            );
+                            scan.rows.retain(|row| {
+                                !owned.contains(&row.external_id.to_utf8_lossy())
+                                    || state.conversations.contains_key(
+                                        &codevalanche_conversation_import::conversation_key(id, &row.external_id),
+                                    )
+                            });
+                        }
+                        (Ok(scan.rows), scan.unread, scan.unreadable, scan.oversized)
+                    }
+                    Err(error) => (Err(error), None, 0, 0),
+                };
+                // The actor can also change while reading the source.
+                if stale() {
+                    let save = !runs.is_empty();
+                    return Ok((runs, save));
+                }
                 let mut run = engine::run_source(
                     state,
                     id,
@@ -335,10 +399,25 @@ impl ImportService {
                     &now,
                     "",
                 );
+                let left_out = unreadable + oversized;
+                run.conversations_skipped = (left_out > 0).then_some(left_out);
+                if unread.is_some() || unreadable > 0 {
+                    // What could be read is in; the next run looks again from the same moment.
+                    match looked {
+                        Some(looked) => state.sources.insert(id.into(), looked),
+                        None => state.sources.shift_remove(id),
+                    };
+                }
+                if let Some(error) = unread {
+                    run.error.get_or_insert_with(|| error.into());
+                    if let Some(kept) = state.history.first_mut() {
+                        kept.error.clone_from(&run.error);
+                    }
+                }
                 self.finish_run_identity(state, &mut run);
                 runs.push(run);
             }
-            Ok(runs)
+            Ok((runs, true))
         })
     }
     pub fn run_response(&self, source: Option<&str>) -> Result<String> {
@@ -405,8 +484,8 @@ impl ImportService {
                 "",
             )
             .map_err(|e| failure(&e))?;
-            self.finish_run_identity(state, &mut run);
             run.conversations_skipped = (skipped > 0).then_some(skipped);
+            self.finish_run_identity(state, &mut run);
             Ok(run)
         })
     }
@@ -471,13 +550,25 @@ impl ImportService {
             let supports = record
                 .as_ref()
                 .is_some_and(|r| sources::SCAN_SOURCE_IDS.contains(&r.source_id.as_str()));
-            let upstream = record
-                .as_ref()
-                .filter(|_| supports && tracking)
-                .and_then(|r| {
-                    self.roots
-                        .find(&r.source_id, &r.external_id, r.source_path.as_ref())
-                });
+            let upstream = match record.as_ref().filter(|_| supports && tracking) {
+                Some(r) => match self.roots.find_or_unread(
+                    &r.source_id,
+                    &r.external_id,
+                    r.source_path.as_ref(),
+                ) {
+                    Ok(upstream) => upstream,
+                    // Not "no longer exists": the app says it could not read it.
+                    Err(_) => {
+                        let result = SyncResult {
+                            outcome: "source_unavailable".into(),
+                            tracking_conversation_id: cid.into(),
+                            ..Default::default()
+                        };
+                        return Ok((result, false));
+                    }
+                },
+                None => None,
+            };
             let mut sink = sink::NativeImportSink::new(&ctx);
             let result = engine::force_sync(
                 state,
@@ -515,13 +606,11 @@ impl ImportService {
     }
 }
 fn find_record<'a>(state: &'a ImportState, wid: &str, cid: &str) -> Option<&'a ImportRecord> {
-    state.conversations.values().find(|r| {
-        r.workspace_id == wid
-            && (r.conversation_id == cid
-                || r.released_conversation_ids
-                    .as_ref()
-                    .is_some_and(|ids| ids.iter().any(|id| id == cid)))
-    })
+    state
+        .conversations
+        .values()
+        .flat_map(ImportRecord::copies)
+        .find(|r| r.workspace_id == wid && r.is_or_was(cid))
 }
 pub(crate) fn encode<T: Serialize>(value: &T) -> Result<String> {
     serde_json::to_string(value).map_err(|e| failure(&e.to_string()))

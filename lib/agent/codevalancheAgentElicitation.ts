@@ -1,3 +1,4 @@
+import { operationContracts } from "../generated/contracts/agent-actions/index.ts"
 import type {
   CodevalancheAgentElicitation,
   CodevalancheAgentElicitationField,
@@ -10,16 +11,24 @@ import type {
  * half-drawn form, and a link that is not plain http(s) is never offered to open.
  */
 
-const MAX_FIELDS = 20
+const { limits, values: rules } = operationContracts["runs.question"].policy
+const items = (limit: { readonly value: number; readonly unit: "items" }) => limit.value
+const units = (limit: { readonly value: number; readonly unit: "utf16" }) => limit.value
+const inputLimit: { readonly value: number; readonly unit: "unicodeScalars" } = limits.elicitationInput
+const utf8 = new TextEncoder()
+function byteText(value: unknown, limit: { readonly value: number; readonly unit: "bytes" }) {
+  return typeof value === "string" && value.length && value.length <= limit.value
+    && utf8.encode(value).byteLength <= limit.value ? value : undefined
+}
 const TYPES = new Set(["string", "number", "integer", "boolean", "enum"])
-const FORMATS = new Set(["email", "uri", "date", "date-time"])
+const FORMATS = new Set<string>(rules.elicitationFormats)
 
 const text = (value: unknown, max: number) => typeof value === "string" && value.length > 0 && value.length <= max ? value : undefined
 const finite = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : undefined
 
 /** The link to open, only as a plain http(s) URL (no spaces, no credentials in it). */
 function readCodevalancheAgentElicitationUrl(value: unknown): string | null {
-  if (typeof value !== "string" || value.length > 8192 || /\s/u.test(value)) return null
+  if (typeof value !== "string" || !byteText(value, limits.elicitationUrl) || /\s/u.test(value)) return null
   try {
     const url = new URL(value)
     return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password && url.hostname ? url.href : null
@@ -36,19 +45,19 @@ export function codevalancheAgentElicitationUrlHost(url: string): string {
 function readField(value: unknown): CodevalancheAgentElicitationField | null {
   if (!value || typeof value !== "object") return null
   const raw = value as Record<string, unknown>
-  const name = text(raw.name, 200)
+  const name = byteText(raw.name, limits.elicitationFieldName)
   if (!name || typeof raw.type !== "string" || !TYPES.has(raw.type)) return null
   const type = raw.type as CodevalancheAgentElicitationField["type"]
   const field: CodevalancheAgentElicitationField = { name, type, required: raw.required === true }
-  const title = text(raw.title, 500), description = text(raw.description, 2000)
+  const title = text(raw.title, units(limits.elicitationTitle)), description = text(raw.description, units(limits.elicitationDescription))
   if (title) field.title = title
   if (description) field.description = description
   if (type === "enum") {
-    if (!Array.isArray(raw.options) || raw.options.length === 0 || raw.options.length > 50) return null
+    if (!Array.isArray(raw.options) || raw.options.length === 0 || raw.options.length > items(limits.elicitationOptions)) return null
     const options = raw.options.map(option => {
       const entry = option as Record<string, unknown> | null
-      const optionValue = text(entry?.value, 500)
-      return optionValue ? { value: optionValue, label: text(entry?.label, 500) ?? optionValue } : null
+      const optionValue = byteText(entry?.value, limits.elicitationOptionValue)
+      return optionValue ? { value: optionValue, label: text(entry?.label, units(limits.elicitationTitle)) ?? optionValue } : null
     })
     if (options.some(option => !option)) return null
     field.options = options as { value: string; label: string }[]
@@ -67,9 +76,9 @@ function readField(value: unknown): CodevalancheAgentElicitationField | null {
 export function readCodevalancheAgentElicitation(value: unknown): CodevalancheAgentElicitation | null {
   if (!value || typeof value !== "object") return null
   const raw = value as Record<string, unknown>
-  const requestId = text(raw.requestId, 160), serverName = text(raw.serverName, 200)
+  const requestId = byteText(raw.requestId, limits.questionId), serverName = text(raw.serverName, units(limits.elicitationServer))
   if (!requestId || !serverName) return null
-  const message = typeof raw.message === "string" ? raw.message.slice(0, 4000) : ""
+  const message = typeof raw.message === "string" ? raw.message.slice(0, units(limits.elicitationMessage)) : ""
   const mode: CodevalancheAgentElicitation["mode"] = raw.mode === "url" ? "url" : "form"
   const base = { requestId, serverName, message, mode, fields: [] as CodevalancheAgentElicitationField[], url: null }
   if (raw.unsupported === true) return { ...base, unsupported: true }
@@ -77,7 +86,7 @@ export function readCodevalancheAgentElicitation(value: unknown): CodevalancheAg
     const url = readCodevalancheAgentElicitationUrl(raw.url)
     return url ? { ...base, url, unsupported: false } : { ...base, unsupported: true }
   }
-  if (!Array.isArray(raw.fields) || raw.fields.length > MAX_FIELDS) return { ...base, unsupported: true }
+  if (!Array.isArray(raw.fields) || raw.fields.length > items(limits.elicitationFields)) return { ...base, unsupported: true }
   const fields = raw.fields.map(readField)
   if (fields.some(field => !field)) return { ...base, unsupported: true }
   return { ...base, fields: fields as CodevalancheAgentElicitationField[], unsupported: false }
@@ -101,14 +110,20 @@ export function codevalancheAgentElicitationInitialValues(fields: readonly Codev
   return values
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
-const DATE = /^\d{4}-\d{2}-\d{2}$/u
+const EMAIL = new RegExp(rules.elicitationEmailPattern[0], "u")
+const DATE = new RegExp(rules.elicitationDatePattern[0], "u")
+const DATE_TIME = new RegExp(rules.elicitationDateTimePattern[0], "u")
 
 function formatOk(format: CodevalancheAgentElicitationField["format"], value: string) {
   if (format === "email") return EMAIL.test(value)
   if (format === "uri") { try { return !!new URL(value).protocol } catch { return false } }
-  if (format === "date") return DATE.test(value) && !Number.isNaN(Date.parse(value))
-  if (format === "date-time") return !Number.isNaN(Date.parse(value))
+  if (format === "date" || format === "date-time") {
+    if (!(format === "date" ? DATE : DATE_TIME).test(value)) return false
+    // Date.parse alone silently rolls a short month's excess days into the next month.
+    const calendar = value.slice(0, 10)
+    const date = new Date(calendar + "T00:00:00Z")
+    return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === calendar
+  }
   return true
 }
 
@@ -151,6 +166,7 @@ export function buildCodevalancheAgentElicitationContent(
     const length = [...written].length
     if (field.minLength !== undefined && length < field.minLength) return fail("minLength")
     if (field.maxLength !== undefined && length > field.maxLength) return fail("maxLength")
+    if (length > inputLimit.value) return fail("invalid")
     if (!formatOk(field.format, written)) return fail("invalid")
     content[field.name] = written
   }

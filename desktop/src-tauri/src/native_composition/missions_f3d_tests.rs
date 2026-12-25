@@ -117,7 +117,7 @@ fn n10_f3_17_app_data_root_leaves_repo_clean() {
             });
         }
     });
-    let index = m.ports.memory_text(&project, "MEMORY.md").unwrap();
+    let index = m.ports.memory_text(&project, "MEMORY.md").unwrap().unwrap();
     for agent in 0..5 {
         assert!(index.contains(&format!("- agent {agent} note")), "{index}");
     }
@@ -239,12 +239,25 @@ fn n10_f3_22_project_memory_is_isolated() {
     let prompt_b = crate::native_composition::missions::coordinator_memory(profile, &m.root(&b), &b);
     assert!(prompt_b.exists, "B has its memory");
     assert!(!prompt_b.block.contains("SECRET-A") && !prompt_b.label.contains(&a), "{prompt_b:?}");
-    assert!(!m.ports.memory_text(&project_b, "rules.md").unwrap().contains("SECRET-A"));
-    assert!(m.ports.memory_text(&project_b, "rules.md").unwrap().contains("- B rule"));
+    assert!(!m.ports.memory_text(&project_b, "rules.md").unwrap().unwrap().contains("SECRET-A"));
+    assert!(m.ports.memory_text(&project_b, "rules.md").unwrap().unwrap().contains("- B rule"));
     let read = crate::native_route_extensions::missions::memory_read(&m.f.ctx.projects, &b, Some(&project_b),
         &BTreeMap::from([("view".into(), "memory_file".into()), ("name".into(), "rules.md".into())]))
         .unwrap();
     assert!(!read.to_string().contains("SECRET-A"), "{read}");
+}
+
+/// F08: rules that are there and cannot be read are an error for whoever
+/// starts an agent, never "the owner has no rules".
+#[test]
+fn rules_that_cannot_be_read_are_not_taken_for_none() {
+    let m = Memory::new();
+    let ws = m.f.workspace.clone();
+    let project = m.open(&ws);
+    assert_eq!(m.ports.memory_text(&project, "no-such-file.md").unwrap(), None);
+    std::fs::write(m.app_data_folder(&ws).join("rules.md"), b"- Never deploy \xff\n").unwrap();
+    assert_eq!(m.ports.memory_text(&project, "rules.md").unwrap_err().code, "missions_memory_unreadable");
+    assert!(m.ports.memory_files(&project).contains(&"rules.md".to_owned()));
 }
 
 /// RV5 N1: a save on the Memory screen while the Coordinator keeps noting
@@ -280,7 +293,7 @@ fn n10_f3_17c_a_screen_save_never_overwrites_a_note_appended_meanwhile() {
             assert!(saved > 0, "some saves went through");
         });
     });
-    let index = m.ports.memory_text(&project, "MEMORY.md").unwrap();
+    let index = m.ports.memory_text(&project, "MEMORY.md").unwrap().unwrap();
     let lost: Vec<usize> = (0..300).filter(|n| !index.contains(&format!("- coordinator note {n}\n"))).collect();
     assert!(lost.is_empty(), "notes lost under a save: {lost:?}");
 }
@@ -304,6 +317,50 @@ fn n10_f3_17d_a_screen_delete_is_kept_not_removed() {
         .map(|d| d.flatten().filter_map(|e| std::fs::read_to_string(e.path()).ok()).collect())
         .unwrap_or_default();
     assert_eq!(kept, ["- keep me\n"], "the deleted text can be brought back");
+}
+
+/// F08: over the real ports and Memory routes, a project whose folder was moved says what was
+/// found and what is missing; a file deleted in the app is not missing, and the owner's
+/// "OK" ends it.
+#[test]
+fn a_moved_project_folder_says_what_memory_was_found_and_what_is_missing() {
+    use crate::native_route_extensions::missions::{memory_read, memory_write};
+    let m = Memory::new();
+    let ws = m.f.workspace.clone();
+    let ctx = &m.f.ctx.projects;
+    let from = ctx.profile_dir.join("moved-before");
+    let docs = from.join(memory::ROOT);
+    std::fs::create_dir_all(&docs).unwrap();
+    std::fs::write(docs.join("MEMORY.md"), "# Project memory\n\n- kept\n").unwrap();
+    let made = registry::read_manifest(ctx, &ws).unwrap();
+    let set_root = |root: &Path| {
+        let mut manifest = made.clone();
+        manifest["rootDir"] = json!(root);
+        let kept = ctx.workspace_dir(&ws).unwrap().join(".creator");
+        let pointer = json!({"schemaVersion": 2, "rootDir": root, "rootIdentity": registry::capture_folder_identity(root).unwrap()});
+        std::fs::write(kept.join("workspace-root.json"), pointer.to_string()).unwrap();
+        std::fs::write(kept.join("workspace.json"), manifest.to_string()).unwrap();
+    };
+    set_root(&from);
+    let conversation = Fn4RunConversations.create(&m.f.ctx, &ws, None).unwrap();
+    let project = m.missions.open_coordinator(&ws, &ctx.tenant_id, &ctx.owner_id, &conversation).unwrap();
+    let view = || memory_read(ctx, &ws, Some(&project), &BTreeMap::from([("view".into(), "memory".into())])).unwrap();
+    let write = |body: Value| memory_write(ctx, &ws, Some(&project), &body).unwrap();
+    m.ports.append_memory(&project, "decisions.md", "- SQLite").unwrap();
+    let saved = write(json!({"action": "memory_file", "name": "old.md", "content": "x", "expectedVersion": "absent"})).unwrap();
+    write(json!({"action": "memory_delete", "name": "old.md", "expectedVersion": saved["version"]}));
+    assert_eq!(view()["seen"], Value::Null, "nothing moved, and the deleted file is not missing");
+
+    let to = ctx.profile_dir.join("moved-after");
+    std::fs::rename(&from, &to).unwrap();
+    std::fs::remove_file(to.join(memory::ROOT).join("decisions.md")).unwrap();
+    set_root(&to);
+    m.ports.append_memory(&project, "agents-log.md", "- a turn after the move").unwrap();
+    let told = view()["seen"].clone();
+    assert_eq!((&told["moved"], &told["missing"], &told["changed"]), (&json!("project"), &json!(["decisions.md"]), &json!([])));
+    assert_eq!(told["found"][0], "MEMORY.md", "the app's own line after the move is no difference: {told}");
+    assert_eq!(write(json!({"action": "memory_seen", "version": told["version"]})), Some(Value::Null));
+    assert_eq!(view()["seen"], Value::Null);
 }
 
 /// The same pattern as the other memory ports: taking an entry out (a
@@ -370,4 +427,378 @@ fn a_delivered_coordinator_message_is_saved_in_the_agents_chat() {
     let kept: Vec<_> = rows.iter().filter(|r| r.id == "missions-delivered:run_1:intent_1").collect();
     assert_eq!(kept.len(), 1, "one row, however often it is written");
     assert!(serde_json::to_value(kept[0]).unwrap()["body"].as_str().unwrap().contains("partea ta: P5"));
+}
+
+fn record_wake_turn(f: &Fixture, runtime: &NativeRuntime, chat: &str, run: &str, input: &Value) {
+    let scope = Fn4RunConversations.read_scope(&f.ctx, &f.workspace, Some(chat), None).unwrap();
+    let append = |kind: &str, payload: Value| {
+        runtime.store.append(run, kind, &payload, &f.ctx.now).unwrap();
+    };
+    append("run.started", json!({"actor":{"id":scope.actor_id,"kind":"local_user"},
+        "workspace":scope.workspace(),"permissionSnapshot":[],"engine":{"modelChoice":input["modelChoice"]}}));
+    append("tool.requested", json!({"toolCallId":"tool_wake","capabilityId":"external_agent.run",
+        "providerId":"external-agent","input":input,"cancelPolicy":"boundary_only"}));
+    append("tool.resolved", json!({"toolCallId":"tool_wake","capabilityId":"external_agent.run",
+        "providerId":"external-agent","output":{"summary":"Done"}}));
+    append("run.finished", json!({"reason":"completed"}));
+}
+
+fn wake_input(connection: &str, model: &str, level: &str) -> Value {
+    json!({"selectedModelId":format!("anthropic-cli:{model}"),"mode":"write",
+        "modelChoice":{"connectionId":connection,"driverId":"anthropic-cli","modelId":model,"harnessId":"claude-code"},
+        "nativePermission":{"contractId":"claude-code","value":level,"native":{"permissionMode":level}}})
+}
+
+#[test]
+fn wake_delivery_respects_the_current_conversation_policy() {
+    use crate::native_composition::agents_tools_wake::{owner_key, ShellWakePorts};
+    use codevalanche_agent_runtime::{peers::service::wake_template, wakes::scheduler::{Outcome, WakePorts}, workspace::{queue_dispatch, queue_tick, queue_transport}};
+
+    let Memory { f, ports, .. } = Memory::new();
+    let runtime = ports.runtime.as_ref();
+    let ctx = &f.ctx.projects;
+    let create = || Fn4RunConversations.create(&f.ctx, &f.workspace, None).unwrap();
+    let chat = create();
+    let key = owner_key(&ctx.tenant_id, &ctx.owner_id);
+    let contexts = std::collections::HashMap::from([(key.clone(), ctx.clone())]);
+    let wakes = ShellWakePorts { contexts: &contexts, user_data: None, owner: Some(runtime) };
+    let old = wake_input("previous", "claude-sonnet", "bypassPermissions");
+    let mut current = wake_input("current", "claude-opus", "default");
+    current["reasoningEffort"] = json!("high");
+    let record = |id: &str, input: &Value| record_wake_turn(&f, runtime, &chat, id, input);
+    record("run_source", &old);
+    let saved = wake_template(&json!({"toolCalls":[{"capabilityId":"external_agent.run","input":old}]})).unwrap();
+    let mut entry = json!({"kind":"monitor","id":"wake_0123456789abcdef","ownerKey":key,"workspaceId":f.workspace,
+        "conversationId":chat,"workspaceRoot":f.manifest["rootDir"],"template":saved,"monitor":{"batch":"a1"}});
+    // Equal timestamps: journal order decides, within this conversation only.
+    record("run_current", &current);
+    record_wake_turn(&f, runtime, &create(), "run_other", &old);
+    let read = || queue::read(ctx, &f.manifest, &chat).unwrap();
+    assert_eq!(wakes.deliver(&entry, "First line", "monitor_line"), Outcome::Delivered);
+    let first = read();
+    assert_eq!(first["rows"].as_array().unwrap().len(), 1);
+    let request = queue_dispatch::prepare_dispatch(&first["rows"][0]).unwrap();
+    assert_eq!(request["nativePermission"], current["nativePermission"]);
+    assert_eq!(request["modelChoice"], current["modelChoice"]);
+    assert_eq!(request["modelId"], current["selectedModelId"]);
+    assert_eq!(request["reasoningEffort"], "high");
+
+    let input = queue_tick::run_input(&request, &json!({"claimId":"claim-wake"}), &f.manifest["rootDir"], &f.workspace, &chat);
+    let body = queue_transport::input_body(&input, "run_woken", "req_wake").unwrap();
+    assert_eq!(body["toolInput"]["nativePermission"], current["nativePermission"]);
+    assert_eq!(body["toolInput"]["modelChoice"], current["modelChoice"]);
+    assert_eq!(body["toolInput"]["selectedModelId"], current["selectedModelId"]);
+    assert_eq!(body["toolInput"]["reasoningEffort"], "high");
+
+    // A new batch is a new decision. An older queued row must not start unchanged.
+    let plan = wake_input("current", "claude-opus", "plan");
+    record("run_plan", &plan);
+    let claim = json!({"kind":"claim","conversationId":chat,"rowId":first["rows"][0]["rowId"],
+        "expectedGeneration":first["queueGeneration"],"expectedSequence":first["sequence"],
+        "claimId":"claim-wake","claimantId":"studio","idempotencyKey":"claim-wake"});
+    assert_eq!(queue::apply(ctx, &f.manifest, &chat, &claim, runtime).unwrap_err().message, "head_not_claimable");
+    assert_eq!(read()["claims"], json!([]));
+    entry["monitor"]["batch"] = json!("a2");
+    assert_eq!(wakes.deliver(&entry, "Next line", "monitor_line"), Outcome::Delivered);
+    assert_eq!(queue_dispatch::prepare_dispatch(&read()["rows"][1]).unwrap()["nativePermission"], plan["nativePermission"]);
+
+    // A timer cannot gain the wider access of a later owner message.
+    record("run_wider", &old);
+    let timer = json!({"kind":"timer","id":"wake_123456789abcdef0","ownerKey":key,"workspaceId":f.workspace,
+        "conversationId":chat,"workspaceRoot":f.manifest["rootDir"],"dueAt":"2026-10-29T10:01:00.000Z",
+        "template":wake_template(&json!({"toolCalls":[{"capabilityId":"external_agent.run","input":current}]})).unwrap()});
+    assert_eq!(wakes.deliver(&timer, "Timer due", "timer"), Outcome::Delivered);
+    let request = queue_dispatch::prepare_dispatch(&read()["rows"][2]).unwrap();
+    assert_eq!(request["modelChoice"], old["modelChoice"]);
+    assert_eq!(request["nativePermission"], current["nativePermission"]);
+    let other_harness = json!({"selectedModelId":"codex:example","mode":"write",
+        "modelChoice":{"connectionId":"other","driverId":"codex","modelId":"example","harnessId":"codex"},
+        "nativePermission":{"contractId":"codex","value":":read-only","native":{"permissions":":read-only"}}});
+    record("run_switch", &other_harness);
+    entry["monitor"]["batch"] = json!("switch");
+    assert_eq!(wakes.deliver(&entry, "Changed harness", "monitor_line"), Outcome::Retry);
+    record("run_incomplete", &json!({}));
+    entry["monitor"]["batch"] = json!("a3");
+    assert_eq!(wakes.deliver(&entry, "Last line", "monitor_line"), Outcome::Retry);
+    assert_eq!(read()["rows"].as_array().unwrap().len(), 3);
+
+    // The very same row is claimable when the selection matches again.
+    record("run_restored", &current);
+    let mut again = claim;
+    again["expectedSequence"] = read()["sequence"].clone();
+    queue::apply(ctx, &f.manifest, &chat, &again, runtime).unwrap();
+    assert_eq!(read()["claims"][0]["snapshotSha256"], first["rows"][0]["snapshotSha256"]);
+}
+
+#[test]
+fn wake_delivery_respects_the_current_conversation_policy_without_confirmed_permission() {
+    use crate::native_composition::agents_tools_wake::{owner_key, ShellWakePorts};
+    use codevalanche_agent_runtime::{peers::service::wake_template, wakes::scheduler::{Outcome, WakePorts}};
+
+    let Memory { f, ports, .. } = Memory::new();
+    let runtime = ports.runtime.as_ref();
+    let ctx = &f.ctx.projects;
+    let chat = Fn4RunConversations.create(&f.ctx, &f.workspace, None).unwrap();
+    let key = owner_key(&ctx.tenant_id, &ctx.owner_id);
+    let contexts = std::collections::HashMap::from([(key.clone(), ctx.clone())]);
+    let wakes = ShellWakePorts { contexts: &contexts, user_data: None, owner: Some(runtime) };
+    let input = wake_input("current", "claude-sonnet", "default");
+    record_wake_turn(&f, runtime, &chat, "run_confirmed", &input);
+    let template = wake_template(&json!({"toolCalls":[{"capabilityId":"external_agent.run","input":input}]})).unwrap();
+    let mut entry = json!({"kind":"monitor","id":"wake_0123456789abcdef","ownerKey":key,"workspaceId":f.workspace,
+        "conversationId":chat,"workspaceRoot":f.manifest["rootDir"],"template":template,"monitor":{"batch":"first"}});
+    assert_eq!(wakes.deliver(&entry, "First line", "monitor_line"), Outcome::Delivered);
+    let read = || queue::read(ctx, &f.manifest, &chat).unwrap();
+    let first = read();
+    assert_eq!(first["rows"].as_array().unwrap().len(), 1);
+    // Keep the model and connection. Only the current permission is missing.
+    let mut missing = input.clone();
+    missing.as_object_mut().unwrap().remove("nativePermission");
+    record_wake_turn(&f, runtime, &chat, "run_missing_permission", &missing);
+    let claim = json!({"kind":"claim","conversationId":chat,"rowId":first["rows"][0]["rowId"],
+        "expectedGeneration":first["queueGeneration"],"expectedSequence":first["sequence"],
+        "claimId":"claim-missing","claimantId":"studio","idempotencyKey":"claim-missing"});
+    let attempt = queue::apply(ctx, &f.manifest, &chat, &claim, runtime);
+    entry["monitor"]["batch"] = json!("next");
+    let outcome = wakes.deliver(&entry, "Next line", "monitor_line");
+    assert_eq!(read()["claims"], json!([]));
+    assert_eq!(attempt.unwrap_err().message, "head_not_claimable");
+    assert_eq!(outcome, Outcome::Retry);
+    assert_eq!(read()["rows"], first["rows"]);
+    // A legacy entry without an access snapshot cannot borrow current access.
+    record_wake_turn(&f, runtime, &chat, "run_current_again", &input);
+    entry["template"].as_object_mut().unwrap().remove("nativePermission");
+    entry["monitor"]["batch"] = json!("legacy");
+    assert_eq!(wakes.deliver(&entry, "Legacy line", "monitor_line"), Outcome::Retry);
+    assert_eq!(read()["rows"], first["rows"]);
+    assert_eq!(read()["claims"], json!([]));
+}
+
+/// F04-D1: over the real engine, runtime, queue and wake store: a paused
+/// project starts no turn from an agent's timer or another agent's message,
+/// loses none, and Resume asks for them at once.
+#[test]
+fn f04_a_paused_project_keeps_timers_and_peer_messages_until_resume() {
+    use crate::native_composition::agents_tools_wake::{owner_key, ShellWakePorts};
+    use codevalanche_agent_runtime::{peers::turn, wakes::scheduler::{Outcome, WakePorts}, workspace::{queue, queue_tick}};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let Memory { f, ports, missions } = Memory::new();
+    let missions = Arc::new(missions);
+    let runtime = ports.runtime.clone();
+    let engine = missions.clone();
+    runtime.set_automatic_hold(Box::new(move |workspace, conversation| engine.automatic_turn_hold(workspace, conversation).ok()));
+    let ctx = f.ctx.projects.clone();
+    let ws = f.workspace.clone();
+    let project = missions.open_coordinator(&ws, &ctx.tenant_id, &ctx.owner_id, &crate::native_composition::missions::coordinator_conversation(&ws)).unwrap();
+    let chat = ports.create_conversation(&project, "Agent F04", "agent-f04").unwrap();
+    let manifest = registry::read_manifest(&ctx, &ws).unwrap();
+    let template = json!({"modelId":"claude-sonnet","reasoningEffort":null,"mode":"write",
+        "modelChoice":{"connectionId":"a","driverId":"anthropic-cli","modelId":"claude-sonnet","harnessId":"claude-code"}});
+    let key = owner_key(&ctx.tenant_id, &ctx.owner_id);
+    let contexts = std::collections::HashMap::from([(key.clone(), ctx.clone())]);
+    let wakes = ShellWakePorts { contexts: &contexts, user_data: None, owner: Some(runtime.as_ref()) };
+    let input = wake_input("a", "claude-sonnet", "default");
+    record_wake_turn(&f, &runtime, &chat, "run_before_pause", &input);
+    let mut timer = json!({"id":"wake_0123456789abcdef","kind":"timer","ownerKey":key,"workspaceId":ws,"conversationId":chat,"template":template});
+    timer["template"]["nativePermission"] = input["nativePermission"].clone();
+    let peer = |id: &str| {
+        let payload = turn::payload(&template, &format!("peer_{id}"), &chat, "Use the new token.", &ctx.now);
+        turn::enqueue(&ctx, &manifest, &chat, &payload, &format!("peer-message:{id}"), turn::PEER_ACTOR, runtime.as_ref()).unwrap()
+    };
+    let claim = |id: &str| {
+        let now = queue::read(&ctx, &manifest, &chat).unwrap();
+        let intent = json!({"kind":"claim","claimantId":"studio","claimId":id,"rowId":now["rows"][0]["rowId"],"idempotencyKey":id,
+            "expectedGeneration":now["queueGeneration"],"expectedSequence":now["sequence"]});
+        queue::apply(&ctx, &manifest, &chat, &intent, runtime.as_ref()).map(|_| ()).map_err(|error| error.message)
+    };
+    static ASKED: AtomicUsize = AtomicUsize::new(0);
+    queue_tick::set_settle_wake_requester(Arc::new(|| { ASKED.fetch_add(1, Ordering::SeqCst); }));
+
+    peer("before");
+    missions.pause_project(&ws).unwrap();
+    assert_eq!(wakes.deliver(&timer, "due", "timer"), Outcome::Waits);
+    peer("during");
+    assert_eq!(queue::read(&ctx, &manifest, &chat).unwrap()["rows"].as_array().unwrap().len(), 2, "the messages are kept");
+    assert_eq!(claim("studio_1"), Err("head_not_claimable".to_owned()));
+    queue_tick::await_settle_wake();
+    let asked = ASKED.load(Ordering::SeqCst);
+
+    missions.resume_project(&ws, &[]).unwrap();
+    queue_tick::await_settle_wake();
+    assert!(ASKED.load(Ordering::SeqCst) > asked, "Resume looks at what waited now");
+    assert_eq!(claim("studio_2"), Ok(()));
+    assert_eq!(wakes.deliver(&timer, "due", "timer"), Outcome::Delivered);
+}
+
+/// A9: the queue as a Stop leaves it, over the real engine, runtime, ledger and
+/// wakeup. Only the start of a run is counted instead of made.
+mod stopped_queue {
+    use super::*;
+    use crate::native_composition::agents_queue::Fn4QueueDrafts;
+    use codevalanche_agent_runtime::{peers::turn, workspace::{ports::{DraftConversationOwner, QueueRunOwner}, queue, queue_tick::{self, QueueTickPorts}}};
+    use codevalanche_projects::{ProjectsContext, ProjectsResult};
+    use std::sync::Mutex;
+
+    struct Tick {
+        runtime: Arc<NativeRuntime>,
+        chat: String,
+        started: Mutex<Vec<String>>,
+    }
+    impl QueueTickPorts for Tick {
+        fn queue_owner(&self) -> Arc<dyn QueueRunOwner> {
+            self.runtime.clone()
+        }
+        fn conversations(&self, _: &ProjectsContext, _: &Value) -> ProjectsResult<Vec<String>> {
+            Ok(vec![self.chat.clone()])
+        }
+        fn drafts(&self) -> Arc<dyn DraftConversationOwner> {
+            Arc::new(Fn4QueueDrafts)
+        }
+        fn run_worker_active(&self, _: &str) -> bool {
+            false
+        }
+        fn start(&self, _: &ProjectsContext, input: &Value) -> Option<String> {
+            self.started.lock().unwrap().push(input["prompt"].as_str().unwrap_or("").to_owned());
+            None
+        }
+        fn input(&self, _: &ProjectsContext, _: &str, _: &Value) -> bool {
+            true
+        }
+        fn run(&self, _: &ProjectsContext, _: &str, requested: &dyn Fn()) -> bool {
+            requested();
+            true
+        }
+        fn clock(&self) -> queue_tick::Clock {
+            Arc::new(|| "2026-12-24T08:00:00.000Z".to_owned())
+        }
+    }
+
+    struct Place {
+        f: Fixture,
+        ports: Arc<ShellPorts>,
+        missions: Arc<Missions>,
+        manifest: Value,
+        tick: Arc<Tick>,
+    }
+    impl Place {
+        fn new() -> Self {
+            let Memory { f, ports, missions } = Memory::new();
+            let missions = Arc::new(missions);
+            let engine = missions.clone();
+            ports.runtime.set_automatic_hold(Box::new(move |workspace, conversation| engine.automatic_turn_hold(workspace, conversation).ok()));
+            let p = &f.ctx.projects;
+            let project = missions.open_coordinator(&f.workspace, &p.tenant_id, &p.owner_id, &crate::native_composition::missions::coordinator_conversation(&f.workspace)).unwrap();
+            let chat = ports.create_conversation(&project, "Agent A9", "agent-a9").unwrap();
+            let manifest = registry::read_manifest(&f.ctx.projects, &f.workspace).unwrap();
+            let tick = Arc::new(Tick { runtime: ports.runtime.clone(), chat, started: Mutex::default() });
+            Place { f, ports, missions, manifest, tick }
+        }
+        fn ctx(&self) -> &ProjectsContext {
+            &self.f.ctx.projects
+        }
+        fn now(&self) -> Value {
+            queue::read(self.ctx(), &self.manifest, &self.tick.chat).unwrap()
+        }
+        fn apply(&self, mut intent: Value) {
+            let now = self.now();
+            intent["conversationId"] = json!(self.tick.chat);
+            intent["expectedGeneration"] = now["queueGeneration"].clone();
+            intent["expectedSequence"] = now["sequence"].clone();
+            queue::apply(self.ctx(), &self.manifest, &self.tick.chat, &intent, self.ports.runtime.as_ref()).unwrap();
+        }
+        fn payload(&self, id: &str) -> Value {
+            let template = json!({"modelId":"opaque/model","reasoningEffort":null,"mode":"write",
+                "modelChoice":{"connectionId":"conn","driverId":"gemini","modelId":"opaque/model","harnessId":"gemini-cli"}});
+            turn::payload(&template, id, &self.tick.chat, id, &self.ctx().now)
+        }
+        fn from_an_agent(&self, id: &str) {
+            turn::enqueue(self.ctx(), &self.manifest, &self.tick.chat, &self.payload(id), &format!("peer-message:{id}"), turn::PEER_ACTOR, self.ports.runtime.as_ref()).unwrap();
+        }
+        fn from_the_owner(&self, id: &str) {
+            self.apply(json!({"kind":"enqueue","idempotencyKey":format!("owner-{id}"),"priority":"back","payload":self.payload(id)}));
+        }
+        fn stop(&self) {
+            self.apply(json!({"kind":"pause","idempotencyKey":format!("stop-{}", self.now()["sequence"])}));
+        }
+        /// One wakeup; the prompts it started.
+        fn wake(&self) -> Vec<String> {
+            let (done, answered) = std::sync::mpsc::channel();
+            queue_tick::tick(self.ctx(), self.tick.clone(), "123e4567-e89b-12d3-a456-426614174000", self.tick.clock(),
+                Box::new(move |result: Result<Value, &'static str>| { let _ = done.send(result.is_ok()); }));
+            assert!(answered.recv_timeout(std::time::Duration::from_secs(30)).unwrap(), "the wakeup answers");
+            queue_tick::await_settle_wake();
+            std::mem::take(&mut self.tick.started.lock().unwrap())
+        }
+        /// The project's state cannot be read while `f` runs, then it can again.
+        fn unreadable<T>(&self, f: impl FnOnce() -> T) -> T {
+            let sql = |statement: &'static str| self.missions.store.transaction(move |conn, _| Ok(conn.execute_batch(statement)?)).unwrap();
+            sql("ALTER TABLE missions_watch_state RENAME TO unreadable");
+            assert!(self.missions.store.pause_of(&self.f.workspace).is_err(), "the read fails");
+            let out = f();
+            sql("ALTER TABLE unreadable RENAME TO missions_watch_state");
+            self.missions.store.pause_of(&self.f.workspace).expect("it reads again");
+            out
+        }
+    }
+
+    #[test]
+    fn a9_a_read_that_failed_once_is_not_the_owners_leave_to_go_on_after_stop() {
+        for owners in [false, true] {
+            let place = Place::new();
+            place.from_an_agent("from an agent");
+            if owners {
+                place.from_the_owner("mine");
+            }
+            place.stop();
+            assert_eq!(place.wake(), Vec::<String>::new(), "control: every read works");
+            assert_eq!(place.unreadable(|| place.wake()), Vec::<String>::new());
+            for _ in 0..2 {
+                assert_eq!(place.wake(), Vec::<String>::new(), "nobody asked to go on (owner's message too: {owners})");
+            }
+            // Something else changes in the project.
+            place.ports.runtime.release_ended_holds(&place.f.workspace);
+            assert_eq!(place.wake(), Vec::<String>::new());
+            assert_eq!(place.now()["dispatchPauseReason"], "stopped");
+        }
+    }
+
+    #[test]
+    fn a9_a_read_that_fails_at_the_stop_itself_starts_nothing_later() {
+        let place = Place::new();
+        place.from_an_agent("from an agent");
+        place.unreadable(|| place.stop());
+        assert_eq!(place.wake(), Vec::<String>::new());
+        assert_eq!(place.now()["dispatchPauseReason"], "stopped");
+    }
+
+    #[test]
+    fn a9_the_owners_resume_still_lets_the_agents_messages_go_after_a_failed_read() {
+        let place = Place::new();
+        let ws = place.f.workspace.clone();
+        place.from_an_agent("from an agent");
+        place.missions.pause_project(&ws).unwrap();
+        place.stop();
+        assert_eq!(place.wake(), Vec::<String>::new());
+        assert_eq!(place.unreadable(|| place.wake()), Vec::<String>::new());
+        assert_eq!(place.wake(), Vec::<String>::new(), "still paused");
+        place.missions.resume_project(&ws, &[]).unwrap();
+        assert_eq!(place.wake(), ["from an agent"]);
+    }
+
+    /// A pause that ended with nothing left in line answers for no later Stop.
+    #[test]
+    fn a9_a_resume_from_before_the_stop_does_not_undo_it() {
+        let place = Place::new();
+        let ws = place.f.workspace.clone();
+        place.from_an_agent("old");
+        place.missions.pause_project(&ws).unwrap();
+        assert_eq!(place.wake(), Vec::<String>::new());
+        place.apply(json!({"kind":"clear","idempotencyKey":"clear-1"}));
+        place.missions.resume_project(&ws, &[]).unwrap();
+        assert_eq!(place.wake(), Vec::<String>::new());
+        place.from_an_agent("new");
+        place.stop();
+        assert_eq!(place.wake(), Vec::<String>::new());
+        assert_eq!(place.now()["dispatchPauseReason"], "stopped");
+    }
 }

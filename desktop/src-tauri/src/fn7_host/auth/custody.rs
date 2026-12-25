@@ -27,7 +27,7 @@
 //! not JSON, a `null` body), this answers `account_status_unavailable`: Node's
 //! classifiers (`classifyCodevalancheSessionVerificationFailure`, admission's
 //! public reasons) read both as an unavailability, never as a revocation.
-use super::broker::public_address;
+use super::broker::account_address;
 use codevalanche_desktop_host_domain::auth::{AccountTokenCustody, OidcFailure, OidcTokens};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
@@ -259,7 +259,7 @@ fn header_value(value: &str) -> Option<String> {
 }
 
 /// The governed HTTPS door for the account service, as Node's `remote_api`
-/// class: https only, every resolved address public and pinned, no redirect,
+/// class: https only, connecting only to pinned account addresses, no redirect,
 /// a deadline, and a byte bound enforced while reading.
 pub struct ServiceDoor {
     connector: Arc<native_tls::TlsConnector>,
@@ -279,8 +279,8 @@ impl AccountService for ServiceDoor {
         }
         let host = url.host_str().ok_or(())?.to_owned();
         let port = url.port_or_known_default().ok_or(())?;
-        let addresses: Vec<SocketAddr> = (host.as_str(), port).to_socket_addrs().map_err(|_| ())?.collect();
-        if addresses.is_empty() || !addresses.iter().all(|address| public_address(&address.ip())) {
+        let addresses: Vec<SocketAddr> = (host.as_str(), port).to_socket_addrs().map_err(|_| ())?.filter(|address| account_address(&address.ip())).collect();
+        if addresses.is_empty() {
             return Err(());
         }
         // An empty bearer or key sends no header at all (the What's new file on
@@ -584,7 +584,7 @@ impl SupabaseCustody {
             })
             .map_err(|_| codes::STATUS_UNAVAILABLE)?;
         if !(200..300).contains(&response.status) {
-            return Err(if matches!(response.status, 401 | 403) { codes::SESSION_REVOKED } else { codes::STATUS_UNAVAILABLE });
+            return Err(if self.session_ended(&response, token, &target) { codes::SESSION_REVOKED } else { codes::STATUS_UNAVAILABLE });
         }
         // `response.json()`: UTF-8 decoded with replacement, a leading BOM dropped.
         let text = String::from_utf8_lossy(&response.body);

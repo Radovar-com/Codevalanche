@@ -2,8 +2,8 @@ use codevalanche_projects::{fs, registry, ProjectsContext};
 use serde_json::json;
 #[test]
 fn manifest_open_persists_the_original_canonical_rewrite_triggers() {
-    let parent = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../.fn1-tools/test-profiles");
+    let parent = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let d = tempfile::tempdir_in(parent).unwrap();
     let ctx = ProjectsContext {

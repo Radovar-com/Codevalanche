@@ -45,7 +45,21 @@ fn title(path: &str) -> String {
         title_case(&filename)
     }
 }
+/// The templates are TypeScript, and two of them are JSX: a note, a style sheet
+/// or a script in another language starts empty instead of holding a page.
+fn fits(path: &str, kind: &str) -> bool {
+    let name = path.to_ascii_lowercase();
+    match name.rsplit('/').next().and_then(|file| file.rsplit_once('.')).map(|(_, extension)| extension) {
+        Some("tsx") => true,
+        Some("ts" | "mts" | "cts") => kind == "contract",
+        Some("jsx" | "js") => kind != "contract" && kind != "component",
+        _ => false,
+    }
+}
 pub fn build(path: &str, kind: &str, given: Option<&str>) -> String {
+    if !fits(path, kind) {
+        return String::new();
+    }
     let title = given
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -80,4 +94,19 @@ pub fn build(path: &str, kind: &str, given: Option<&str>) -> String {
  "component"=>{if !symbol.ends_with("Component"){symbol.push_str("Component");}format!("import type {{ ReactNode }} from \"react\"\ntype {symbol}Props = {{\n  title?: string\n  children?: ReactNode\n}}\n\nexport function {symbol}({{ title = {}, children }}: {symbol}Props) {{\n  return (\n    <section className=\"hero-card hero-card--narrow\">\n      <p className=\"eyebrow\">Reusable component</p>\n      <h1>{{title}}</h1>\n      <p className=\"lede\">\n        This component was created as a reusable implementation artifact for developer handoff.\n      </p>\n      {{children ? <div className=\"flow-form\">{{children}}</div> : null}}\n    </section>\n  )\n}}\n",serde_json::to_string(&title).unwrap())},
  "contract"=>{if !symbol.ends_with("Contract"){symbol.push_str("Contract");}let base=symbol.trim_end_matches("Contract");format!("export const {base}States = {{\n  entry: \"entry\",\n  review: \"review\",\n  complete: \"complete\",\n}} as const\n\nexport const {base}ValidationRules = {{\n  reference: {{\n    rule: \"required\",\n    value: true,\n    message: {},\n  }},\n}} as const\n\nexport type {base}State = keyof typeof {base}States\n",serde_json::to_string(&format!("{title} requires a reference value.")).unwrap())},
  _=>format!("export default function GeneratedRoutePage() {{\n  return (\n    <main className=\"page-shell\">\n      <section className=\"hero-card hero-card--narrow\">\n        <p className=\"eyebrow\">Implementation artifact</p>\n        <h1>{}</h1>\n        <p className=\"lede\">\n          This route was created as real Tier 2 source code and can be extended by the agent or a developer.\n        </p>\n      </section>\n    </main>\n  )\n}}\n",title.replace('&',"&amp;").replace('<',"&lt;").replace('>',"&gt;"))}
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_new_file_holds_a_template_only_in_the_language_of_the_template() {
+        for (path, kind) in [("docs/notes.md", "route_page"), ("main.py", "component"), ("Makefile", "contract"),
+            (".env.d/app", "route_page"), ("lib/util.ts", "route_page"), ("a.css", "route_page")] {
+            assert_eq!(super::build(path, kind, None), "", "{path}");
+        }
+        for (path, kind) in [("app/a/page.tsx", "route_page"), ("pages/a.JS", "route_page"), ("ui/Card.tsx", "component"),
+            ("lib/flow.ts", "contract")] {
+            assert!(super::build(path, kind, None).contains("export "), "{path}");
+        }
+    }
 }

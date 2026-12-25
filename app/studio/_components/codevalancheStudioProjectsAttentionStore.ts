@@ -1,6 +1,7 @@
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
-import { ProjectsAttentionDiscoverySchema, ProjectsAttentionViewSchema, type ProjectsAttentionDiscovery, type ProjectsAttentionView,
-  type ProjectsAttentionRevisionHint } from "../../../lib/projects/codevalancheProjectsAttentionView.ts"
+import { codevalancheRunStreamSeats } from "../../../lib/client-runtime/codevalancheRunStreamSeats.ts"
+import { ProjectsAttentionDiscoverySchema, ProjectsAttentionViewSchema, readProjectsAttentionView,
+  type ProjectsAttentionDiscovery, type ProjectsAttentionView, type ProjectsAttentionRevisionHint } from "../../../lib/projects/codevalancheProjectsAttentionView.ts"
 import { CODEVALANCHE_AGENT_PROTOCOL_SSE_PROJECTION_BUFFER_CHAR_LIMIT } from "../../../lib/agent/codevalancheAgentProtocolStreamClient.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import { notificationSessionScope } from "../../../lib/desktop/notifications/notificationStateRead.ts"
@@ -29,6 +30,8 @@ const SYSTEM_CLOCK: ProjectsAttentionClock = {
 const UNAVAILABLE: ProjectsAttentionClientSnapshot = Object.freeze({ phase: "stale", view: null })
 export const readPendingStudioProjectsAttention = () => EMPTY_STUDIO_PROJECTS_ATTENTION
 export const readUnavailableStudioProjectsAttention = () => UNAVAILABLE
+// A stream hint carries only the view revisions. Ignore additional frame fields.
+const revisionHint = ProjectsAttentionViewSchema.pick({ registryRevision: true, materializationRevision: true }).strip()
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value)
 function authorization(response: Response) {
   if (response.status === 401 || response.status === 403) throw new ProjectsAttentionAuthorizationError(response.status)
@@ -46,6 +49,7 @@ function defaultTransport(descriptor: ProjectsAttentionDiscovery, clock: Project
     observe(input) {
       const controller = new AbortController(), abort = () => controller.abort(input.signal.reason)
       input.signal.addEventListener("abort", abort, { once: true })
+      const releaseSeat = codevalancheRunStreamSeats.holdFixed()
       // The setup deadline ends at headers. The open event stream keeps its lifetime signal.
       const handshake = clock.schedule(() => {
         if (controller.signal.aborted) return
@@ -73,11 +77,8 @@ function defaultTransport(descriptor: ProjectsAttentionDiscovery, clock: Project
               const frame = buffer.slice(0, separator.index); buffer = buffer.slice(separator.index + separator[0].length)
               const data = frame.split(/\r?\n/u).filter(line => line.startsWith("data:")).map(line => line.slice(5).trimStart()).join("\n")
               if (!data) continue
-              const value: unknown = JSON.parse(data)
-              if (record(value) && Number.isSafeInteger(value.registryRevision) && Number(value.registryRevision) >= 0
-                && Number.isSafeInteger(value.materializationRevision) && Number(value.materializationRevision) >= 0) {
-                input.onHint({ registryRevision: Number(value.registryRevision), materializationRevision: Number(value.materializationRevision) })
-              }
+              const hint = revisionHint.safeParse(JSON.parse(data))
+              if (hint.success) input.onHint(hint.data)
             }
           }
           if (!controller.signal.aborted) throw new CodevalancheStudioError("projects_attention_stream_ended")
@@ -87,6 +88,7 @@ function defaultTransport(descriptor: ProjectsAttentionDiscovery, clock: Project
         clock.cancel(handshake)
         input.signal.removeEventListener("abort", abort)
         controller.abort()
+        releaseSeat()
       }
     },
   }
@@ -144,7 +146,7 @@ export function createCodevalancheStudioProjectsAttentionStore(raw: ProjectsAtte
       do {
         again = false
         try {
-          const next = ProjectsAttentionViewSchema.parse(await transport.read(current.signal))
+          const next = readProjectsAttentionView(await transport.read(current.signal))
           if (current.signal.aborted || ticket !== generation || denied || !listeners.size || !isCurrentSession()) return
           if (next.blocks.some(block => block.conversationId !== descriptor.conversationId)
             || new Set(next.blocks.map(block => block.blockRef)).size !== next.blocks.length) throw new CodevalancheStudioError("projects_attention_view_scope_mismatch")

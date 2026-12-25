@@ -27,6 +27,9 @@ pub struct BrowserIngress {
     auth: Option<Arc<BrowserAuth>>,
     gate: Option<Arc<http_ingress::HttpIngress>>,
     session_epoch: Arc<Mutex<Option<Option<uuid::Uuid>>>>,
+    /// Requests handed to the authority under their recorded session.
+    #[cfg(test)]
+    pub(super) handed_over: std::sync::atomic::AtomicUsize,
 }
 /// A browser producer's actor and the existing jar's verified identity lease.
 /// Only native admission can construct this value; payload claims cannot.
@@ -51,6 +54,8 @@ impl BrowserIngress {
             auth: BrowserAuth::from_values(environment).map(Arc::new),
             gate: http_ingress::HttpIngress::from_values(Some("1"), environment),
             session_epoch: Arc::new(Mutex::new(None)),
+            #[cfg(test)]
+            handed_over: Default::default(),
         })
     }
     pub fn handles(&self, path: &str) -> bool {
@@ -515,6 +520,8 @@ pub(super) async fn serve(
                 Err(answer) => answer,
             }
         } else {
+            #[cfg(test)]
+            browser.handed_over.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             browser
                 .authority
                 .answer_with_cancel(domain_request, worker_cancel)
@@ -655,8 +662,9 @@ fn request_id(incoming: &HeaderMap) -> HeaderValue {
     HeaderValue::from_str(value).expect("normalized request id")
 }
 
-#[cfg(all(debug_assertions, feature = "browser-ingress-queue-fixture"))]
-#[path = "../../../../tests/adapters/fn5-browser-ingress/queued_mutation_fixture.rs"]
-mod queue_fixture;
-#[cfg(all(debug_assertions, feature = "browser-ingress-queue-fixture"))]
-pub(crate) use queue_fixture::assert_queued_browser_mutation;
+#[cfg(test)]
+#[path = "browser_queue_tests.rs"]
+mod queue_tests;
+#[cfg(test)]
+#[path = "browser_transport_tests.rs"]
+mod transport_tests;

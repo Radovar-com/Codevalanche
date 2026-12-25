@@ -53,6 +53,7 @@ pub fn native_observation_pip_controller(
                 return json!({ "ok": false, "error": "computer_use_pip_url_invalid" });
             };
             match WebviewWindowBuilder::new(&app, COMPUTER_USE_PIP_LABEL, WebviewUrl::External(url))
+                .initialization_script(crate::default_theme::initialization_script())
                 .title("Codevalanche Computer Use")
                 .inner_size(440.0, 320.0)
                 .min_inner_size(320.0, 220.0)

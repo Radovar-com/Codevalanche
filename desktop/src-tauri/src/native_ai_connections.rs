@@ -20,6 +20,9 @@ pub const FLAG: &str = "CODEVALANCHE_DESKTOP_RUST_AI_CONNECTIONS";
 mod activity;
 #[path = "native_ai_connections_scope.rs"]
 mod scope;
+#[cfg(test)]
+#[path = "native_ai_connections_tests/mod.rs"]
+mod fn2_tests;
 
 // Open custody only when a domain needs it. A registration alone must not
 // create a profile, unlock credentials or change an existing Local State.
@@ -35,6 +38,9 @@ impl SecretCustody for ProfileCustody {
     }
     fn decrypt(&self, value: &[u8]) -> Result<String, String> {
         NativeCustody::open(&self.0, false)?.decrypt(value)
+    }
+    fn wait_for_unlock_prompt(&self, timeout: std::time::Duration) -> bool {
+        codevalanche_account_credential_authority::platform_secrets::wait_for_unlock_prompt(timeout)
     }
 }
 
@@ -119,6 +125,21 @@ impl NativeAiConnections {
             .expect("owner bound to its profile")
     }
 }
+/// Which step of a new Codex's trial start failed: the person's answer is the
+/// same for all of them. Fixed words and times, no path.
+fn log_codex_trial(failure: &codevalanche_ai_connections::local_ai::runtime_packs::CodexTrialFailure) {
+    crate::logging::log(
+        crate::logging::Level::Warn,
+        "codex update trial failed",
+        Some(serde_json::json!({
+            "step": failure.step,
+            "code": failure.code,
+            "stepMs": failure.step_ms,
+            "trialMs": failure.trial_ms,
+            "limitMs": failure.limit_ms,
+        })),
+    );
+}
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -164,7 +185,7 @@ pub fn prepare(values: &HashMap<&str, &str>) -> Option<Arc<NativeAiConnections>>
         }
     }
     let transport = NativeTransport::from_environment(&env).ok()?;
-    let context = Context::new(
+    let mut context = Context::new(
         profile.clone(),
         env,
         now_ms(),
@@ -172,6 +193,10 @@ pub fn prepare(values: &HashMap<&str, &str>) -> Option<Arc<NativeAiConnections>>
         Arc::new(ProfileCustody(profile.clone())),
     )
     .ok()?;
+    // N78: the plan is also used outside a resting project, so its budget is looked
+    // at when a new reading is stored, not at the project's next activity.
+    context.on_plan_reading = Some(crate::native_composition::missions::wake_poll);
+    context.on_codex_trial_failed = Some(log_codex_trial);
     let activity = Arc::new(activity::ActivityPort::default());
     let mut connections = AiConnections::new(&context)
         .with_activity(activity.clone())

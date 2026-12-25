@@ -133,6 +133,9 @@ pub(crate) fn bound_pass(check: &CheckRecord, turn: &TurnRecord) -> bool {
         Some("cross") => ev["candidateRunId"] == turn.run_id && present("verifierRunId")
             && ev["verifierRunId"] != turn.run_id && present("verifier") && ev["verifier"] != turn.agent_id
             && present("candidateResult") && present("verifierResult"),
+        Some("review") => ev["candidateRunId"] == turn.run_id && present("verifierRunId")
+            && ev["verifierRunId"] != turn.run_id && present("verifier") && ev["verifier"] != turn.agent_id
+            && ev["problems"].as_array().is_some_and(Vec::is_empty),
         Some("read") => present("covers") && check.note.as_deref().is_some_and(|s| !s.trim().is_empty()),
         _ => false,
     }
@@ -273,11 +276,13 @@ fn current_status(agent: &Agent, verified: bool) -> &'static str {
 }
 
 /// An earlier attempt, as it ended.
-fn earlier_status(turn: &TurnRecord, verified: bool) -> &'static str {
+fn earlier_status(turn: &TurnRecord, verified: bool, check_failed: bool) -> &'static str {
     if verified {
         return "verified";
     }
     match turn.end {
+        // F05: its check found it wrong: that attempt failed, whatever its run said.
+        _ if check_failed => "failed",
         Some(TurnEnd::Stopped) => "stopped",
         Some(TurnEnd::Failed) => "failed",
         _ => "reported",
@@ -288,7 +293,7 @@ impl Missions {
     /// `view.missionResult` (contract INTERFATA-B-C.md §3–4).
     pub fn mission_result_json(&self, workspace_id: &str) -> MissionsResult<Value> {
         let project = self.project_of(workspace_id)?;
-        let agents = self.store.agents(workspace_id)?;
+        let agents = self.agents_shown(self.store.agents(workspace_id)?);
         let conclusion = self
             .ports
             .read_conversation(&project, &project.coordinator_conversation_id, 20)
@@ -301,11 +306,13 @@ impl Missions {
         // already keeps (no new state). A turn recorded before the ledger had times gives none: the screen then
         // shows no duration rather than a guess.
         let (mut started_at_ms, mut ended_at_ms): (Option<i64>, Option<i64>) = (None, None);
+        let mut worked = Vec::new();
         let mut snapshot = Snapshot::new();
         let project_folder = self.ports.project_folder(&project);
         for agent in &agents {
             let turns = self.store.agent_turns(workspace_id, &agent.agent_id)?;
             for turn in &turns {
+                worked.extend(turn.started_at_ms.zip(turn.ended_at_ms));
                 started_at_ms = match (started_at_ms, turn.started_at_ms) { (Some(a), Some(b)) => Some(a.min(b)), (a, b) => a.or(b) };
                 ended_at_ms = match (ended_at_ms, turn.ended_at_ms) { (Some(a), Some(b)) => Some(a.max(b)), (a, b) => a.or(b) };
             }
@@ -318,6 +325,8 @@ impl Missions {
             let pass_of = |turn: &TurnRecord| {
                 by_turn.get(&turn.turn_no).copied().filter(|c| bound_pass(c, turn))
             };
+            // The check that found an attempt wrong, while no later one took its place.
+            let failed_check = |turn: &TurnRecord| by_turn.get(&turn.turn_no).filter(|c| c.outcome == "failed" && c.run_id.as_deref() == Some(turn.run_id.as_str())).map(|c| c.id);
             let current_pass = turns.last().and_then(pass_of)
                 .filter(|c| c.stale_at_ms.is_none() && c.requirement_rev == Some(agent.requirement_rev));
             let version = current_pass.and_then(|c| {
@@ -330,8 +339,10 @@ impl Missions {
                     if ev["candidateCommit"].is_string() || matches!(c.kind.as_deref(), Some("command" | "recompute")) {
                         let rebuilt = ev["candidateCommit"] != candidate["commit"];
                         if rebuilt {
-                            if !matches!(c.kind.as_deref(), Some("read" | "cross"))
-                                || !crate::verify::evidence_covers(ev, candidate) {
+                            // A command counts for the same content on the same base (N08),
+                            // when the commit it ran on is really that content.
+                            let read = matches!(c.kind.as_deref(), Some("read" | "cross" | "review"));
+                            if !crate::verify::evidence_covers(ev, candidate) || !read && !crate::merge::holds_tree(ev, candidate) {
                                 return None;
                             }
                         } else if !crate::verify::evidence_matches(ev, candidate) {
@@ -345,7 +356,8 @@ impl Missions {
                         if agent.worktree_path.is_none() {
                             // A released checkout can only follow the app's recorded delivery.
                             let state = merge.filter(|s| s["state"] == "delivered"
-                                && s["commit"].is_string() && s["commit"] == ev["candidateCommit"]
+                                && s["commit"].is_string() && (s["commit"] == ev["candidateCommit"]
+                                    || s["commit"] == s["candidate"]["commit"] && crate::verify::evidence_matches(ev, &s["candidate"]))
                                 && s["candidate"]["target"] == ev["targetSha"])?;
                             delivered = Some(state["candidate"]["folder"].as_str()?);
                         } else if agent.worktree_path.as_deref() != ev["folder"].as_str() {
@@ -377,22 +389,50 @@ impl Missions {
                 .rev()
                 .map(|t| {
                     let pass = pass_of(t);
-                    json!({"attempt": t.turn_no, "runId": t.run_id, "status": earlier_status(t, pass.is_some()),
+                    json!({"attempt": t.turn_no, "runId": t.run_id, "status": earlier_status(t, pass.is_some(), failed_check(t).is_some()),
                         "proof": pass.map(|c| render_proof(&agent.agent_id, c, &mut snapshot, None))})
                 }));
             let run = turns.last().map(|t| &t.run_id);
             let latest = turns.last();
             let tests = latest.map(|turn| tests_for(turn, by_turn.get(&attempt).copied(), current_proof.is_some()));
-            workers.push(json!({
+            let mut worker = json!({
                 "tests": tests,
                 "reportStatus": latest.and_then(|t| t.report.as_ref()).and_then(|r| r["status"].as_str()),
                 "agentId": agent.agent_id, "title": agent.title, "conversationId": agent.conversation_id,
                 "attempt": attempt, "runId": run, "status": status,
                 "proof": current_proof,
                 "previous": previous,
-            }));
+            });
+            // Its work ended and its check failed: said apart, the status is the run's.
+            if let Some(check) = latest.and_then(failed_check).filter(|_| status == "reported") {
+                worker["failedCheckId"] = json!(check);
+            }
+            workers.push(worker);
         }
         Ok(json!({"conclusion": conclusion, "counts": counts, "workers": workers,
-            "work": {"startedAtMs": started_at_ms, "endedAtMs": ended_at_ms}}))
+            "work": {"startedAtMs": started_at_ms, "endedAtMs": ended_at_ms, "workedMs": time_worked(worked)}}))
     }
+}
+
+/// How long at least one agent was working: turns side by side count once, and
+/// the hours between two rounds (or with the app closed) do not count.
+fn time_worked(mut turns: Vec<(i64, i64)>) -> Option<i64> {
+    turns.sort_unstable();
+    let mut until = turns.first()?.0;
+    let mut total = 0;
+    for (from, to) in turns {
+        total += (to - from.max(until)).max(0);
+        until = until.max(to);
+    }
+    Some(total)
+}
+
+#[cfg(test)]
+#[test]
+fn the_time_worked_leaves_out_the_pause_between_two_rounds() {
+    let minute = 60_000;
+    assert_eq!(time_worked(vec![]), None);
+    // Three agents side by side for 2 minutes, then one more minute an hour and a half later.
+    let turns = vec![(92 * minute, 93 * minute), (0, 2 * minute), (0, minute), (minute, 2 * minute)];
+    assert_eq!(time_worked(turns), Some(3 * minute));
 }

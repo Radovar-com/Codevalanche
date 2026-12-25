@@ -66,9 +66,15 @@ test("only the keydown edge acts, so one press is never two interrupts", () => {
   }
 })
 
+test("Ctrl+Shift+C copies a selection and never interrupts", () => {
+  for (const key of ["C", "c"]) {
+    assert.equal(resolveCodevalancheStudioPtyKeyAction(keyEvent({ key, shiftKey: true }), { hasSelection: true }), "copy-selection")
+    assert.equal(resolveCodevalancheStudioPtyKeyAction(keyEvent({ key, shiftKey: true }), { hasSelection: false }), "passthrough")
+  }
+})
+
 test("every other chord reaches xterm untouched", () => {
   const untouched: Array<[string, Partial<CodevalancheStudioPtyKeyEvent>]> = [
-    ["Ctrl+Shift+C, the terminal's own copy binding", { shiftKey: true }],
     ["Ctrl+Alt+C", { altKey: true }],
     ["Ctrl+Meta+C", { metaKey: true }],
     ["a bare c", { ctrlKey: false }],
@@ -87,7 +93,7 @@ test("every other chord reaches xterm untouched", () => {
   }
 })
 
-test("the mapping is total: it answers with one of exactly four actions", () => {
+test("the mapping is total: it answers with one of exactly five actions", () => {
   // A resolver that can return undefined would make the surface's `=== "copy"`
   // branch decide by accident.
   const actions = new Set<string>()
@@ -107,7 +113,7 @@ test("the mapping is total: it answers with one of exactly four actions", () => 
       }
     }
   }
-  assert.deepEqual([...actions].sort(), ["copy", "find", "interrupt", "passthrough"])
+  assert.deepEqual([...actions].sort(), ["copy", "copy-selection", "find", "interrupt", "passthrough"])
 })
 
 test("Ctrl+F opens find in the output; with Shift, Alt or on keyup it stays the shell's", () => {

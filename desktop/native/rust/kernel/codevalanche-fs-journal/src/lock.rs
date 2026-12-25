@@ -50,7 +50,6 @@
 use std::fs::{self, File, FileTimes, Metadata, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
@@ -62,7 +61,15 @@ use crate::meta::system_time_to_millis;
 
 #[path = "lock_directory_identity.rs"]
 mod directory_identity;
-use directory_identity::{directory_identity, DirectoryIdentity};
+use directory_identity::{directory_identity, directory_sideline, restore_directory, DirectoryIdentity};
+#[path = "lock_directory_life.rs"]
+mod directory_life;
+#[path = "lock/reclaim.rs"]
+mod reclaim;
+use reclaim::reclaim;
+pub use reclaim::{is_held, say_held};
+#[path = "lock/sighting.rs"]
+mod sighting;
 
 /// First sleep between acquisition attempts.
 const BACKOFF_START_MS: u64 = 5;
@@ -95,8 +102,6 @@ const MAX_IMMEDIATE_RETRIES: u32 = 8;
 /// Suffix for the sideline name a stale lock is renamed to before reclamation.
 const STALE_SUFFIX: &str = ".stale";
 
-static DIRECTORY_SIDELINE_SEQUENCE: AtomicU64 = AtomicU64::new(1);
-
 /// Who claims to be holding a root, in enough detail for a human to go find
 /// them.
 ///
@@ -124,6 +129,9 @@ struct LockRecord {
     #[serde(flatten)]
     owner: LockOwner,
     heartbeat_ms: i64,
+    /// Which process with that number ([`crate::process_start`]); older versions neither write nor mind it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    process: Option<String>,
 }
 
 /// What a single look at the lock path saw.
@@ -197,7 +205,7 @@ impl LockGuard {
             FsError::new(FsErrorCode::LockBroken, "lock guard has already been released")
                 .with_path(&self.path)
         })?;
-        let record = LockRecord { owner: self.owner.clone(), heartbeat_ms: now_ms };
+        let record = LockRecord::of(self.owner.clone(), now_ms);
         write_record(file, &record, &self.path)
     }
 
@@ -219,8 +227,11 @@ impl LockGuard {
         }
         // Close our own handle first. On Windows the lock file is opened
         // denying delete sharing, so leaving it open would make our own
-        // `remove_file` lose to ourselves.
-        drop(self.file.take());
+        // `remove_file` lose to ourselves. On Unix the open file is what says that this holder runs
+        // (`say_held`), so it stays until the name is gone.
+        let _kept = self.file.take();
+        #[cfg(windows)]
+        drop(_kept);
 
         // Never delete a lock this process no longer owns. A stalled holder
         // whose lock was reclaimed must not, on waking, delete the reclaimer's
@@ -358,7 +369,7 @@ impl DirectoryLockGuard {
                 Err(error) => return Err(error),
             };
             if holds_more {return Err(FsError::new(FsErrorCode::LockBroken,"directory lock is not empty; refusing to erase foreign evidence").with_path(&self.path));}
-            drop(handle);
+            let _kept=directory_life::keep_until_sidelined(handle);
             let aside=directory_sideline(&self.path,"release");
             // Execution 36 (1.1.78.6 pre2, 4 workers started within a second): since the lease file
             // closed this holder holds nothing. The folder is empty and nothing in it is open, so on
@@ -468,10 +479,18 @@ fn inspect_contended_directory_lock(
     // rename below, so the rename itself tells a live holder from a dead one, at any age. Waiting
     // for the age refused every save behind a crashed holder's lock for `stale_ms` (30 s for the
     // task list), and forever under a clock that the holder's own writes keep in the future.
-    // Elsewhere nothing holds the directory, so the age stays the only evidence.
-    if young && !cfg!(windows) {
+    // On Linux a holder that says it holds the folder is asked the same way (`directory_life`);
+    // for any other the age stays the only evidence.
+    let abandoned = match directory_life::ask(lock_path, &judged) {
+        directory_life::Life::Runs => return Ok(None),
+        directory_life::Life::Gone(folder) => Some(folder),
+        directory_life::Life::Untold => None,
+    };
+    if young && abandoned.is_none() && !cfg!(windows) {
         return Ok(None);
     }
+    // Its holder may have refreshed it after the look above; now nobody can.
+    let judged_mtime = abandoned.as_ref().map_or(Ok(judged_mtime), |held| modified_millis(&held.now, lock_path))?;
 
     let aside = directory_sideline(lock_path, "stale");
     match crate::atomic::move_entry(lock_path, &aside) {
@@ -518,10 +537,7 @@ fn inspect_contended_directory_lock(
     let emptied = match remove_dead_holder_lease(&aside) {
         Ok(emptied) => emptied,
         // Carried away by a racing rename of the same folder (see above): not ours any more.
-        Err(error)
-            if error.code == FsErrorCode::NotFound
-                || (cfg!(windows) && error.code == FsErrorCode::PermissionDenied) =>
-        {
+        Err(error) if error.code == FsErrorCode::NotFound || denied_on_windows(&error) => {
             return Ok(None)
         }
         Err(error) => return Err(error),
@@ -607,8 +623,13 @@ fn vanished(error: &io::Error) -> bool {
         || (cfg!(windows) && error.kind() == io::ErrorKind::PermissionDenied)
 }
 
+/// The same answer once it is an [`FsError`]: on Windows it may mean "being removed right now".
+fn denied_on_windows(error: &FsError) -> bool {
+    cfg!(windows) && error.code == FsErrorCode::PermissionDenied
+}
+
 fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<DirectoryLockGuard> {
-    fs::create_dir(lock_path).map_err(|error| {
+    let marked = directory_life::create(lock_path).map_err(|error| {
         // Windows answers "path not found" while a peer's rename of this very name is in flight,
         // and "access denied" while a peer's removed folder still holds the name (several
         // workers starting at once). The parent is there, so the name is contended.
@@ -646,10 +667,11 @@ fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<Directory
                 error
             }
         })?;
-        if delete_on_close_sentinel.is_some() {
+        let held = directory_life::hold(&handle, lock_path, marked)?;
+        if delete_on_close_sentinel.is_some() || !held {
             let ours = directory_identity(&handle.metadata()?);
             let named = fs::symlink_metadata(lock_path).map(|observed| directory_identity(&observed));
-            if named.ok() != Some(ours) {
+            if !held || named.ok() != Some(ours) {
                 lost_to_contender = true;
                 return Err(io::Error::from(io::ErrorKind::AlreadyExists));
             }
@@ -665,8 +687,8 @@ fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<Directory
         })
     })();
     // A folder that was moved away before this attempt opened it is not at `lock_path` any more:
-    // what is there now belongs to someone else.
-    if result.is_err() && !lost_to_contender {
+    // what is there now belongs to someone else. A marked one may be too, and is free to take.
+    if result.is_err() && !lost_to_contender && !marked {
         let _ = fs::remove_dir(lock_path);
     }
     result
@@ -772,19 +794,6 @@ fn lock_folder_holds_more_than_a_closing_lease(path: &Path) -> FsResult<bool> {
     }
 }
 
-fn directory_sideline(path: &Path, action: &str) -> PathBuf {
-    let sequence = DIRECTORY_SIDELINE_SEQUENCE.fetch_add(1, AtomicOrdering::Relaxed);
-    let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(format!(".{action}-{}-{sequence}", std::process::id()));
-    path.with_file_name(name)
-}
-
-fn restore_directory(aside: &Path, path: &Path) {
-    if !path.exists() {
-        let _ = crate::atomic::move_entry(aside, path);
-    }
-}
-
 /// Takes the lock, waiting up to `limits.lock_wait_ms` for a peer to finish.
 ///
 /// `now_ms` is the caller's clock, used for the recorded heartbeat and for the
@@ -801,6 +810,16 @@ pub fn acquire(
     now_ms: i64,
     limits: &FsLimits,
 ) -> FsResult<LockGuard> {
+    acquire_looking(lock_path, label, now_ms, limits, probe)
+}
+
+fn acquire_looking(
+    lock_path: &Path,
+    label: &str,
+    now_ms: i64,
+    limits: &FsLimits,
+    mut look: impl FnMut(&Path) -> FsResult<Option<Sighting>>,
+) -> FsResult<LockGuard> {
     let started = Instant::now();
     let budget = Duration::from_millis(limits.lock_wait_ms);
     let mut backoff_ms = BACKOFF_START_MS;
@@ -816,10 +835,20 @@ pub fn acquire(
         // A `LockBroken` here is deliberately not retried: an unreadable lock
         // will still be unreadable in ten seconds, and the caller needs to see
         // the real reason rather than a timeout that hides it.
-        let sighting = probe(lock_path)?;
+        let sighting = match look(lock_path) {
+            // On Windows the file of a holder that is just releasing answers "access denied" until
+            // it is gone: waited for like a held lock, and reported once the budget is spent.
+            Err(error) if denied_on_windows(&error) && started.elapsed() < budget => {
+                let left = budget.saturating_sub(started.elapsed());
+                thread::sleep(left.min(Duration::from_millis(backoff_ms)));
+                backoff_ms = (backoff_ms * 2).min(BACKOFF_CAP_MS);
+                continue;
+            }
+            seen => seen?,
+        };
         let progressed = match &sighting {
             None => true,
-            Some(seen) => seen.reclaimable(now_ms, limits) && reclaim(lock_path, &seen.raw),
+            Some(seen) => seen.reclaimable(now_ms, limits) && reclaim(lock_path, seen),
         };
         if progressed && immediate_retries < MAX_IMMEDIATE_RETRIES {
             immediate_retries += 1;
@@ -910,116 +939,42 @@ fn platform_liveness(_pid: u32) -> Liveness {
     Liveness::Unknown
 }
 
-impl Sighting {
-    /// Whether reclamation may be *attempted* against this lock.
-    ///
-    /// Age is the first gate on platforms where rename cannot prove liveness:
-    /// a heartbeat inside `lock_stale_ms` means the holder was running moments
-    /// ago. A heartbeat in the future — a skewed clock, or a peer whose
-    /// `now_ms` runs ahead of ours — is not age at all and never justifies a
-    /// steal.
-    ///
-    /// Liveness is the second gate, and it is where the three-valued
-    /// [`Liveness`] earns its existence:
-    ///
-    /// * `Alive` refuses, permanently. A process we can *prove* is running
-    ///   keeps its lock no matter how long it has been quiet.
-    /// * `Dead` permits. We proved the holder is gone.
-    /// * `Unknown` on Windows permits the attempt immediately and decides
-    ///   nothing. The decision moves to [`reclaim`], where the rename is
-    ///   refused by the kernel while the holder lives and succeeds only once
-    ///   its handles are closed — evidence, not a guess, and stronger than a
-    ///   heartbeat quarantine. On platforms where an open file does not block
-    ///   rename, `Unknown` still requires age.
-    ///
-    /// A record-less file (a crash between create and first write) has no pid
-    /// to consult. Windows can again use the live handle's delete-sharing
-    /// denial immediately; elsewhere age remains its only gate.
-    fn reclaimable(&self, now_ms: i64, limits: &FsLimits) -> bool {
-        #[cfg(windows)]
-        {
-            match &self.record {
-                Some(record) if liveness(record.owner.pid) == Liveness::Unknown => return true,
-                None => return true,
-                _ => {}
-            }
-        }
-
-        let Ok(age_ms) = u64::try_from(now_ms.saturating_sub(self.heartbeat_ms)) else {
-            // The heartbeat is in the future: a clock skew, or a holder that
-            // started after us. Never reclaim on the strength of that.
-            return false;
+/// Creates the lock file, or says why not: `None` when someone holds the name, else the error.
+///
+/// Every refusal is judged by one look at the name. Two looks could disagree, when the holder let
+/// go in between, and a lock that had just become free was then reported as an error.
+fn claim(
+    mut create: impl FnMut() -> io::Result<File>,
+    mut exists: impl FnMut() -> bool,
+) -> Result<File, Option<io::Error>> {
+    let mut pause = Duration::from_millis(1);
+    let mut retries = 0;
+    loop {
+        let error = match create() {
+            Ok(file) => return Ok(file),
+            Err(error) => error,
         };
-        if age_ms < limits.lock_stale_ms {
-            return false;
+        // NTFS answers a losing `create_new` with ERROR_FILE_EXISTS even when the winner holds the
+        // file with a restrictive share mode (measured, not assumed). Network redirectors are not
+        // so consistent and can report a sharing violation instead, so a permission failure
+        // against a lock file that demonstrably exists is read as contention — the caller gets
+        // `LockBusy` naming the holder rather than a bare "access denied".
+        let denied = error.kind() == io::ErrorKind::PermissionDenied;
+        if error.kind() == io::ErrorKind::AlreadyExists || (denied && exists()) {
+            return Err(None);
         }
-        match &self.record {
-            Some(record) => liveness(record.owner.pid) != Liveness::Alive,
-            None => true,
+        // Execution 36: a holder that just released leaves its file delete-pending for a moment on
+        // Windows; creating it then answers access denied although the file is already gone by the
+        // time `exists()` looks. That is the release in flight, so the create is retried briefly
+        // before the denial is believed. A denial that lasts with no file there is the real thing:
+        // an unwritable directory, which no amount of waiting fixes.
+        if !(cfg!(windows) && denied && retries < 8) {
+            return Err(Some(error));
         }
+        std::thread::sleep(pause);
+        pause = (pause * 2).min(Duration::from_millis(20));
+        retries += 1;
     }
-}
-
-/// Moves a stale lock aside so the name can be claimed again.
-///
-/// The rename, not the delete, is what makes concurrent reclamation safe. Two
-/// reclaimers can both decide a lock is stale; only one of them can rename it,
-/// and even if both somehow reach the `create_new` that follows, that call is
-/// the real arbiter and exactly one of them wins it. Deleting in place would
-/// give both a clear field and let both create their own lock in sequence.
-///
-/// Two further hazards are closed here:
-///
-/// * **Stomping a fresh lock.** A reclaimer that judged the file stale, then
-///   paused while the holder released and a third process took the lock, would
-///   rename away a brand-new lock. So the moved file is compared against the
-///   bytes that were actually judged, and put back if they differ.
-/// * **A live holder on Windows.** The holder's own handle denies delete
-///   sharing, so the rename fails with a sharing violation and this returns
-///   `false`. That is the strongest liveness evidence available to this crate
-///   on the platform where [`is_process_alive`] is blind, and it is enforced by
-///   the kernel rather than inferred.
-///
-/// Returns `true` when the name is now free to race for.
-fn reclaim(lock_path: &Path, judged: &[u8]) -> bool {
-    let aside = stale_sibling(lock_path);
-    match crate::atomic::move_entry(lock_path, &aside) {
-        Ok(()) => {}
-        // Someone else already cleared it; the name is free either way.
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return true,
-        Err(_) => return false,
-    }
-
-    let moved = match fs::read(&aside) {
-        Ok(bytes) => bytes,
-        Err(_) => {
-            restore(&aside, lock_path);
-            return false;
-        }
-    };
-    if moved != judged {
-        restore(&aside, lock_path);
-        return false;
-    }
-
-    // Best effort: the sideline copy is evidence, not state. A leftover
-    // `.stale` file is overwritten by the next reclaim and never consulted.
-    let _ = fs::remove_file(&aside);
-    true
-}
-
-fn restore(aside: &Path, lock_path: &Path) {
-    if crate::atomic::move_entry(aside, lock_path).is_err() {
-        // Someone claimed the name while we held the file aside. Their lock is
-        // the live one; ours is a copy of a corpse.
-        let _ = fs::remove_file(aside);
-    }
-}
-
-fn stale_sibling(lock_path: &Path) -> PathBuf {
-    let mut name = lock_path.file_name().unwrap_or_default().to_os_string();
-    name.push(STALE_SUFFIX);
-    lock_path.with_file_name(name)
 }
 
 /// The single atomic claim, plus the record that makes the claim legible.
@@ -1038,50 +993,16 @@ fn create_locked(lock_path: &Path, label: &str, now_ms: i64) -> Result<LockGuard
         }
     });
 
-    let mut opened = open();
-    // Execution 36: a holder that just released leaves its file delete-pending for a moment on
-    // Windows; creating it then answers access denied although the file is already gone by the
-    // time `exists()` looks. That is the release in flight, not an unwritable directory, so the
-    // create is retried briefly before the denial is believed.
-    let mut pause = std::time::Duration::from_millis(1);
-    for _ in 0..8 {
-        match &opened {
-            Err(error) if cfg!(windows) && error.kind() == io::ErrorKind::PermissionDenied && !lock_path.exists() => {
-                std::thread::sleep(pause);
-                pause = (pause * 2).min(std::time::Duration::from_millis(20));
-                opened = open();
-            }
-            _ => break,
+    let file = claim(open, || lock_path.exists()).map_err(|refusal| match refusal {
+        Some(error) => {
+            Attempt::Fatal(FsError::from_io(&error, Some(lock_path), "could not create lock file"))
         }
-    }
-    let file = match opened {
-        Ok(file) => file,
-        Err(error) => {
-            let held = error.kind() == io::ErrorKind::AlreadyExists
-                // NTFS answers a losing `create_new` with ERROR_FILE_EXISTS
-                // even when the winner holds the file with a restrictive share
-                // mode (measured, not assumed). Network redirectors are not so
-                // consistent and can report a sharing violation instead, so a
-                // permission failure against a lock file that demonstrably
-                // exists is read as contention — the caller gets `LockBusy`
-                // naming the holder rather than a bare "access denied". A
-                // permission failure with no file there is the real thing: an
-                // unwritable directory, which no amount of waiting fixes.
-                || (error.kind() == io::ErrorKind::PermissionDenied && lock_path.exists());
-            return Err(if held {
-                Attempt::Held
-            } else {
-                Attempt::Fatal(FsError::from_io(
-                    &error,
-                    Some(lock_path),
-                    "could not create lock file",
-                ))
-            });
-        }
-    };
+        None => Attempt::Held,
+    })?;
+    say_held(&file);
 
     let owner = LockOwner { pid: std::process::id(), started_ms: now_ms, label: label.to_owned() };
-    let record = LockRecord { owner: owner.clone(), heartbeat_ms: now_ms };
+    let record = LockRecord::of(owner.clone(), now_ms);
     if let Err(error) = write_record(&file, &record, lock_path) {
         // We own the name and cannot describe ourselves in it. Leaving it would
         // fence the root off from everyone, including us.
@@ -1182,8 +1103,12 @@ fn busy_error(lock_path: &Path, sighting: Option<&Sighting>) -> FsError {
     FsError::new(FsErrorCode::LockBusy, detail).with_path(lock_path)
 }
 
+// The path keeps the files below beside this one: by default they are looked for through a
+// `lock/tests` folder that is not there, which Unix refuses, so these tests never ran on Linux.
 #[cfg(test)]
+#[path = "."]
 mod tests {
+    use super::reclaim::stale_sibling;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Barrier};
     use std::time::SystemTime;
@@ -1450,7 +1375,7 @@ mod tests {
         // Reading the record stays possible, so a waiter can still say who is
         // in the way.
         assert_eq!(read_owner(&path).expect("read").expect("owner").label, "live-holder");
-        assert!(!reclaim(&path, b"anything"), "reclaim must fail against a live holder");
+        assert!(!reclaim(&path, &judged(b"anything")), "reclaim must fail against a live holder");
         assert!(path.exists());
 
         guard.release().expect("release");
@@ -1558,6 +1483,10 @@ mod tests {
         assert_eq!(error.code, FsErrorCode::LockBusy);
     }
 
+    fn judged(raw: &[u8]) -> Sighting {
+        Sighting { raw: raw.to_vec(), record: serde_json::from_slice(raw).ok(), heartbeat_ms: 0 }
+    }
+
     #[test]
     fn reclaim_puts_back_a_lock_it_did_not_judge() {
         let scratch = Scratch::new("stomp");
@@ -1568,7 +1497,7 @@ mod tests {
         // what is on disk, so the rename must be undone.
         assert!(!reclaim(
             &path,
-            b"{\"pid\":9,\"startedMs\":0,\"label\":\"old\",\"heartbeatMs\":0}\n"
+            &judged(b"{\"pid\":9,\"startedMs\":0,\"label\":\"old\",\"heartbeatMs\":0}\n")
         ));
         assert!(path.exists(), "the fresh lock must be put back");
         assert_eq!(read_owner(&path).expect("read").expect("owner").pid, 7);
@@ -1708,6 +1637,11 @@ mod tests {
         assert!(path.join("foreign-owner").exists(), "foreign evidence was deleted");
     }
 
-    #[path = "../../lock_directory_tests.rs"]
+    #[path = "lock_directory_tests.rs"]
     mod directory_tests;
+    #[cfg(target_os = "linux")]
+    #[path = "lock_directory_life_tests.rs"]
+    mod directory_life_tests;
+    #[path = "lock_release_tests.rs"]
+    mod release_tests;
 }

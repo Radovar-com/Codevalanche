@@ -54,8 +54,12 @@ fn merge_and_one_line_comment_pass_the_gh_guard_and_nothing_wider_does() {
     use serde_json::json;
     let sha = "a".repeat(40);
     for method in ["merge", "squash", "rebase"] {
-        let merge: Vec<String> = serde_json::from_value(watch_merge_args(&json!(7), method)).unwrap();
+        let merge: Vec<String> = serde_json::from_value(watch_merge_args(&json!(7), method, &sha)).unwrap();
+        assert_eq!(merge[4..], ["--match-head-commit".to_owned(), sha.clone()], "GitHub merges only the commit that was read");
         assert!(assert_allowed(&merge, None).is_ok(), "{merge:?}");
+        assert!(assert_allowed(&merge[..4], None).is_err(), "a merge of whatever is there now");
+        let unread: Vec<String> = serde_json::from_value(watch_merge_args(&json!(7), method, "")).unwrap();
+        assert!(assert_allowed(&unread, None).is_err());
     }
     let built = line_comment_args(7, "src/calc.js", 3, &sha, "Use a const here").unwrap();
     assert_eq!(built[3], "repos/{owner}/{repo}/pulls/7/comments");

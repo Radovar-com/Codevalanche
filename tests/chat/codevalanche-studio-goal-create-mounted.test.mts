@@ -129,3 +129,188 @@ test('mounted: from an empty draft the goal lands on the created conversation, w
  assert.deepEqual(state.outcomes,[{ok:true,conversationId:'conv-new',createdConversation:true,placedInComposer:true}])
  assert.deepEqual(state.events,['place:conv-new','open:conv-new'],'the new conversation is seeded before it opens')
 })
+
+test("draft goal from the Studio keyboard has one create while Enter repeats across renders", async t => {
+  const { onboardingBrowserBundle } = await import("../components/onboardingBrowserFixture.mts")
+  const browser = await chromium.launch({headless:true})
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const errors: string[] = []
+  page.on("pageerror",e=>errors.push(e.message))
+  await page.route("**/*",route=>route.request().url()==="http://127.0.0.1/goal-keyboard"
+    ? route.fulfill({contentType:"text/html",body:'<div id="root"></div>'})
+    : route.abort())
+  const localization="exports.createCodevalancheStudioMessage=key=>({key});exports.translateCodevalancheStudio=k=>k"
+  const bundle=await onboardingBrowserBundle(`
+    import React from 'react'
+    import {createRoot} from 'react-dom/client'
+    import {useCodevalancheStudioComposerSubmitActions} from '@/app/studio/_components/useCodevalancheStudioComposerSubmitActions'
+    import {createAgentChatGoalControl} from '@/app/studio/_components/containers/agentChatGoalControl'
+    import {createAgentChatGoalConversation} from '@/app/studio/_components/containers/agentChatGoalConversation'
+    import {useAgentChatGoalRegistry} from '@/app/studio/_components/containers/useAgentChatGoalRegistry'
+    const local={id:'creator-local:dense',label:'Dense',modelChoice:{driverId:'creator-local',modelId:'dense',connectionId:'local-A',harnessId:'codex'}}
+    const creation=[],posts=[],opened=[],problems=[]
+    window.proof={creation,posts,opened,problems}
+    let release
+    const hold=new Promise(r=>release=r)
+    window.releaseCreate=release
+    const setError=e=>{if(e)problems.push(e)}
+    window.fetch=async (url,options)=>{
+      const body=JSON.parse(options.body)
+      if(url.endsWith('/conversations')){
+        creation.push(body)
+        await hold
+        return Response.json({conversation:{id:'conversation-'+creation.length}},{status:201})
+      }
+      if(!url.endsWith('/goals'))throw Error(url)
+      posts.push({url,body})
+      const goal={id:'goal_new',conversationId:'conversation-1',workspaceId:'workspace',status:'active',
+          controlState:'running',controlRevision:1,objective:body.objective}
+      return Response.json({ok:true,activeGoal:goal,goal,goals:[goal]},{status:201})
+    }
+    function Composer(){
+      const form=React.useRef(null),text=React.useRef(null),empty=React.useRef(null),owner=React.useRef({id:'fixture'})
+      const [body,setBody]=React.useState('')
+      const key=React.useRef('workspace:draft-new')
+      const registry=useAgentChatGoalRegistry({workspaceId:'workspace',conversationId:'draft-new',authorityIdentity:'synthetic',activeConversationKeyRef:key,setError})
+      const control=createAgentChatGoalControl({state:registry.goalControlState,
+        captureScope:registry.captureGoalScope,isScopeCurrent:registry.isGoalScopeCurrent,
+        readActiveGoal:()=>registry.activeGoal,readIsRunActive:()=>false,hasBlockingExclusiveRun:()=>false,
+        setGoalActionPending:registry.setGoalActionPending,setStudioFeedbackToast:()=>{},setError,
+        postGoalAction:registry.postGoalActionForConversation,
+        createConversationForGoal:async (objective,idempotencyKey)=>{
+          const result=await createAgentChatGoalConversation({workspaceId:'workspace',objective,idempotencyKey,fetchImpl:window.fetch})
+          return result.ok?result.conversationId:null
+        },
+        openConversation:id=>opened.push(id),
+      })
+      const actions=useCodevalancheStudioComposerSubmitActions({input:{selectedWorkspace:{id:'workspace'},conversationId:'draft-new',onSetConversationGoal:control.setGoal,selectedChatModel:local,agentPrompt:body,chatInputRef:text,chatModelsStatus:'live',onChangeAgentPrompt:setBody,onComposerValidationError:()=>{},onStopAgentRun:()=>{},onRunAgentLoop:event=>{event.preventDefault();throw new Error('unexpected chat submission')}},composerKeymap:{},composerDensityScale:1,composerFormRef:form,fileInputRef:empty,folderInputRef:empty,voiceFinishRef:empty,voiceModeOwnerRef:owner,composerTriggerMenu:null,dismissComposerTriggerMenu:()=>{},focusComposerAt:()=>{},executeSlashCommand:()=>{},selectComposerWorkspace:()=>{},slashCommandOptions:[],slashCommandActiveIndex:0,slashCommandMenuOpen:false,slashCommandMenuRef:empty,setSlashCommandActiveIndex:()=>{},setSlashCommandTrigger:()=>{},isNewConversationDraft:true,isVoiceRecording:false,canSubmitPrompt:true,canQueuePrompt:false,canSubmitComposerPrompt:value=>value.trim().length>0,composerReadOnlyReason:null,composerReferenceBlockingNotice:null,composerAttachmentAffordance:{disabledReason:null},hasUploadingAttachments:false,fastModeAvailability:{available:false,bindingKey:null},fastModeBindingKey:null,fastModeEnabled:false,handleAdoptFolder:()=>{},handleCreateContextWorkspace:()=>{},selectDraftConversationWorkspace:()=>{},pendingFolderPath:null,setPendingFolderPath:()=>{},composerExecutionContext:{kind:'workspace'},setEnvironmentSelection:()=>{},previewAttachment:()=>{},closeAttachmentPreview:()=>{},adjustAttachmentPreviewZoom:()=>{}});
+      return <form ref={form} onSubmit={actions.handleComposerFormSubmit}><textarea ref={text} value={body} onChange={e=>setBody(e.target.value)} onKeyDown={actions.handleComposerKeyDown}/><button type='submit'>Send</button></form>;
+
+    }
+    createRoot(document.getElementById('root')).render(<Composer/>)
+  `, {
+    "./useCodevalancheStudioComposerEditorLayout":"exports.useCodevalancheStudioComposerEditorLayout=()=>{}",
+    "./useCodevalancheChatAttachmentPreview":"exports.useCodevalancheChatAttachmentPreviewLifecycle=()=>{}",
+    "./CodevalancheComposerVoiceRecorder":"exports.finishCodevalancheVoiceRecordingThenSubmit=()=>{throw Error('voice')}",
+    "./studioConversationChatState":"exports.buildStudioChatConversationKey=(w,c)=>w+':'+c",
+    "@/lib/client-runtime/codevalancheRouteRequest.ts":"exports.codevalancheRouteFetch=(...args)=>window.fetch(...args)",
+    "../../../../lib/client-runtime/codevalancheRouteRequest.ts":"exports.codevalancheRouteFetch=(...args)=>window.fetch(...args)",
+    "@/lib/localization/codevalancheStudioLocalization.ts":localization,
+    "../../../../lib/localization/codevalancheStudioLocalization.ts":localization,
+  })
+  await page.goto("http://127.0.0.1/goal-keyboard")
+  await page.addScriptTag({content:bundle})
+  const box=page.getByRole("textbox")
+  await box.fill("/goal Ship this page")
+  await box.press("Enter")
+  await page.waitForFunction(()=>(window as any).proof.creation.length===1)
+  await box.press("Enter")
+  await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+  const pending=await page.evaluate(()=>(window as any).proof)
+  await page.evaluate(()=>(window as any).releaseCreate())
+  await page.waitForFunction(()=>(window as any).proof.opened.length>0)
+  const proof=await page.evaluate(()=>(window as any).proof)
+  assert.deepEqual(errors,[])
+  assert.deepEqual(proof.problems,[])
+  assert.equal(pending.creation.length,1)
+  assert.equal(pending.posts.length,0)
+  assert.equal(proof.creation.length,1)
+  assert.ok(proof.creation[0].idempotencyKey)
+  assert.equal(proof.posts.length,1)
+  assert.match(proof.posts[0].url,/\/conversation-1\/goals$/)
+  assert.equal(proof.posts[0].body.objective,"Ship this page")
+  assert.deepEqual(proof.opened,["conversation-1"])
+})
+
+test("mounted: competing goal edits post the reviewed revision and the loser sees the winner", async t=>{
+  const page=await mount(t,"a")
+  const before=goal({objective:"Initial"})
+  await page.waitForFunction(()=>globalThis.__goalCreateHarness.read().requests.length===1)
+  await page.evaluate(g=>globalThis.__goalCreateHarness.respond(0,{ok:true,activeGoal:g,goals:[g]}),before)
+  await flush(page)
+  await page.evaluate(()=>{
+    globalThis.__goalCreateHarness.setGoal("First")
+    globalThis.__goalCreateHarness.setGoal("Second")
+  })
+  await flush(page)
+  const sent=(await read(page)).requests.slice(1).map(r=>r.body)
+  assert.deepEqual(sent,["First","Second"].map(objective=>({
+    action:"set_goal",objective,goalId:"goal_new",expectedControlRevision:1,
+  })))
+  const winner=goal({objective:"First",controlRevision:2})
+  await page.evaluate(g=>{
+    globalThis.__goalCreateHarness.respond(1,{ok:true,activeGoal:g,goals:[g],goal:g},201)
+    globalThis.__goalCreateHarness.respond(2,{ok:false,error:"goal_control_conflict"},409)
+  },winner)
+  await flush(page)
+  assert.equal((await read(page)).requests[3]?.method,"GET")
+  await page.evaluate(g=>globalThis.__goalCreateHarness.respond(3,{ok:true,activeGoal:g,goals:[g]}),winner)
+  await flush(page)
+  const done=await read(page)
+  assert.deepEqual(done.toasts,[])
+  assert.deepEqual(done.errors,[{key:"studio.core.goalControlChanged"}])
+  assert.equal(done.active?.objective,"First")
+  assert.equal(done.pending,null)
+})
+
+test("mounted: a mismatching successful reply never confirms a different objective",async t=>{
+  const page=await mount(t,"a")
+  await page.waitForFunction(()=>globalThis.__goalCreateHarness.read().requests.length===1)
+  await page.evaluate(()=>globalThis.__goalCreateHarness.respond(0,{ok:true,goals:[],activeGoal:null}))
+  await flush(page)
+  await page.evaluate(()=>globalThis.__goalCreateHarness.setGoal("Requested"))
+  await flush(page)
+  await page.evaluate(g=>globalThis.__goalCreateHarness.respond(1,{ok:true,activeGoal:g,goals:[g],goal:g},201),goal())
+  await flush(page)
+  const done=await read(page)
+  assert.deepEqual(done.toasts,[])
+  assert.deepEqual(done.placements,[])
+  assert.deepEqual(done.errors,[{key:"studio.core.goalControlUnconfirmed"}])
+  assert.deepEqual(done.outcomes,[{ok:false}])
+  assert.equal(done.active,null)
+})
+
+test("mounted: late failure after the newer save won cannot clear it or claim another confirmation",async t=>{
+  const page=await mount(t,"a")
+  await page.waitForFunction(()=>globalThis.__goalCreateHarness.read().requests.length===1)
+  await page.evaluate(()=>globalThis.__goalCreateHarness.respond(0,{ok:true,activeGoal:null,goals:[]}))
+  await flush(page)
+  await page.evaluate(()=>{
+    globalThis.__goalCreateHarness.setGoal("First")
+    globalThis.__goalCreateHarness.setGoal("Second")
+  })
+  await flush(page)
+  const winner=goal({objective:"Second"})
+  await page.evaluate(g=>globalThis.__goalCreateHarness.respond(2,{ok:true,activeGoal:g,goals:[g],goal:g},201),winner)
+  await flush(page)
+  await page.evaluate(()=>globalThis.__goalCreateHarness.respond(1,{ok:false,error:"goal_control_conflict"},409))
+  await flush(page)
+  const done=await read(page)
+  assert.equal(done.requests.length,3)
+  assert.deepEqual(done.toasts,["studio.goal.setInComposer"])
+  assert.deepEqual(done.errors,[])
+  assert.equal(done.active?.objective,"Second")
+  assert.equal(done.pending,null)
+})
+
+test("mounted: a capacity refusal on a new draft and an existing conversation is explicit",async t=>{
+  for(const id of ["draft-new","a"]){
+    const page=await mount(t,id)
+    if(id==="a"){
+      await page.waitForFunction(()=>globalThis.__goalCreateHarness.read().requests.length===1)
+      await page.evaluate(()=>globalThis.__goalCreateHarness.respond(0,{ok:true,activeGoal:null,goals:[]}))
+      await flush(page)
+    }
+    await page.evaluate(()=>globalThis.__goalCreateHarness.setGoal("New"))
+    await flush(page)
+    await page.evaluate(i=>globalThis.__goalCreateHarness.respond(i,{ok:false,error:"goal_capacity_reached"},409),id==="a"?1:0)
+    await flush(page)
+    const done=await read(page)
+    assert.deepEqual(done.errors,["studio.goal.capacityReached"])
+    assert.deepEqual(done.toasts,[])
+    assert.deepEqual(done.opened,[])
+    assert.equal(done.active,null)
+    assert.equal(done.pending,null)
+  }
+})

@@ -40,8 +40,8 @@ impl recovery::RecoveryHost for Host {
     }
 }
 fn setup() -> (tempfile::TempDir, ProjectsContext) {
-    let parent = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../.fn1-tools/test-profiles");
+    let parent = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let dir = tempfile::tempdir_in(parent).unwrap();
     let c = ProjectsContext {
@@ -81,11 +81,11 @@ fn native_continue_rereads_the_report_and_executes_the_owning_native_agent_once(
     let read = recovery::read_plan(&c, &host);
     assert_eq!(read["plan"]["run"]["disposition"], "interrupted");
     assert_eq!(
-        recovery::continue_session(&c, "once", &host).unwrap()["state"],
+        recovery::continue_session(&c, "once", "run_1", &host).unwrap()["state"],
         "performed"
     );
     assert_eq!(
-        recovery::continue_session(&c, "once", &host).unwrap()["state"],
+        recovery::continue_session(&c, "once", "run_1", &host).unwrap()["state"],
         "already_performed"
     );
     assert_eq!(host.resumes.load(Ordering::SeqCst), 1);
@@ -96,6 +96,97 @@ fn native_continue_rereads_the_report_and_executes_the_owning_native_agent_once(
         ))
         .unwrap()["end-full"]["body"]
     );
+}
+/// Whatever revision a window has counted up to, delayed and repeated saves
+/// included, another window's record changes hands only on a claim that names it.
+#[test]
+fn a_record_changes_windows_only_on_a_claim_that_names_it() {
+    let (_d, c) = setup();
+    recovery::save_snapshot(&c, &snapshot());
+    let stored = || recovery::RecoveryStore::new(&c).load()["snapshot"].clone();
+    let held = stored();
+    let mut other = snapshot();
+    other["writerId"] = json!("window_two");
+    for revision in [1, 2, 40] {
+        other["revision"] = json!(revision);
+        for claim in [
+            Value::Null,
+            json!(true),
+            json!({"writerId":"window_one"}),
+            json!({"writerId":"window_one","revision":2}),
+            json!({"writerId":"window_two","revision":1}),
+        ] {
+            other["takeOver"] = claim;
+            let refused = recovery::save_snapshot(&c, &other);
+            assert_eq!((&refused["state"], &refused["stored"]), (&json!("conflict"), &held), "{other}");
+            assert_eq!(stored(), held);
+        }
+    }
+    other["takeOver"] = json!({"writerId":"window_one","revision":1});
+    assert_eq!(recovery::save_snapshot(&c, &other)["state"], "saved");
+    assert_eq!(stored()["writerId"], "window_two");
+    assert!(stored().get("takeOver").is_none());
+    // The window that lost it is refused in turn, and the holder saves on.
+    let mut first = snapshot();
+    first["revision"] = json!(41);
+    assert_eq!(recovery::save_snapshot(&c, &first)["state"], "conflict");
+    other["revision"] = json!(41);
+    other.as_object_mut().unwrap().remove("takeOver");
+    assert_eq!(recovery::save_snapshot(&c, &other)["state"], "saved");
+}
+/// The windows of an earlier run closed with it. Once a window of this run has
+/// saved, a refused save says nothing of the kind.
+#[test]
+fn a_refused_save_tells_a_record_of_an_earlier_run() {
+    let (_d, c) = setup();
+    assert_eq!(recovery::save_snapshot(&c, &snapshot())["state"], "saved");
+    // The same file under a profile this process has not saved to, as after a restart.
+    let (_other, restarted) = setup();
+    let folder = |c: &ProjectsContext| recovery::RecoveryStore::new(c).directory().to_owned();
+    std::fs::create_dir_all(folder(&restarted)).unwrap();
+    std::fs::copy(folder(&c).join("current.json"), folder(&restarted).join("current.json")).unwrap();
+    let mut other = snapshot();
+    other["writerId"] = json!("window_two");
+    assert_eq!(recovery::save_snapshot(&c, &other)["earlierRun"], false);
+    // Asking again, or reading, does not make the record this run's.
+    recovery::RecoveryStore::new(&restarted).load();
+    for _ in 0..2 {
+        let refused = recovery::save_snapshot(&restarted, &other);
+        assert_eq!((&refused["state"], &refused["earlierRun"]), (&json!("conflict"), &json!(true)));
+    }
+    other["revision"] = json!(2);
+    other["takeOver"] = json!({"writerId":"window_one","revision":1});
+    assert_eq!(recovery::save_snapshot(&restarted, &other)["state"], "saved");
+    let mut third = snapshot();
+    third["writerId"] = json!("window_three");
+    assert_eq!(recovery::save_snapshot(&restarted, &third)["earlierRun"], false);
+}
+/// Two conversations of one project each hold a cut run. The notice shows run_1;
+/// opening the other conversation autosaves run_2 before the click lands.
+#[test]
+fn continue_never_resumes_a_run_other_than_the_one_shown() {
+    let (_d, c) = setup();
+    recovery::save_snapshot(&c, &snapshot());
+    assert_eq!(recovery::read_plan(&c, &scripted("interrupted"))["plan"]["run"]["runId"], "run_1");
+    let mut moved = snapshot();
+    moved["revision"] = json!(2);
+    moved["run"]["runId"] = json!("run_2");
+    assert_eq!(recovery::save_snapshot(&c, &moved)["state"], "saved");
+
+    let host = Host { resumes: AtomicUsize::new(0) };
+    // The click, a double click and a retry after a lost answer: none starts run_2.
+    for _ in 0..3 {
+        let refused = recovery::continue_session(&c, "once", "run_1", &host).unwrap_err();
+        assert_eq!((refused.status, refused.message.as_str()), (409, "recovery_run_changed"));
+    }
+    let unnamed = recovery::continue_session(&c, "once", " ", &host).unwrap_err();
+    assert_eq!((unnamed.status, unnamed.message.as_str()), (400, "resume_run_required"));
+    assert_eq!(host.resumes.load(Ordering::SeqCst), 0);
+    // Once the notice shows run_2, the same window's token continues it, once.
+    let continued = recovery::continue_session(&c, "once", "run_2", &host).unwrap();
+    assert_eq!(continued["result"]["runId"], "run_2");
+    assert_eq!(recovery::continue_session(&c, "once", "run_2", &host).unwrap()["state"], "already_performed");
+    assert_eq!(host.resumes.load(Ordering::SeqCst), 1);
 }
 #[test]
 fn a_run_the_store_does_not_know_offers_nothing_and_cannot_continue() {
@@ -131,7 +222,7 @@ fn a_run_the_store_does_not_know_offers_nothing_and_cannot_continue() {
     // ui-1141 (9 Nov 2026): no run in the store means nothing was cut.
     assert_eq!(read["plan"]["run"]["disposition"], "clean");
     assert_eq!(read["plan"]["run"]["availableActions"], json!([]));
-    assert!(recovery::continue_session(&c, "once", &Missing).is_err());
+    assert!(recovery::continue_session(&c, "once", "run_1", &Missing).is_err());
 }
 
 /// Speed audit item 6 (2026-11-08): the Studio's boot asks only which project

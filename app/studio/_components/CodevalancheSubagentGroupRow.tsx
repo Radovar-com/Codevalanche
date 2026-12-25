@@ -23,8 +23,7 @@ import {
 } from "./codevalancheSubagentPresentation"
 import { useCodevalancheSubagentSummaries } from "./codevalancheSubagentTranscriptStore"
 import { Input } from "@/components/ui/input"
-import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
-import { codevalancheAgentSubagentRequests } from "@/lib/generated/contracts/workspace-routes"
+import { sendSubagentControl } from "@/lib/agent/codevalancheSubagentControlClient"
 
 /**
  * The run's agents in the transcript, as ONE quiet line (owner, 11 Oct 2026,
@@ -183,10 +182,7 @@ function SubagentTreeRow(input: {
     if (!controlRunId) return false
     setSending(true)
     setFailed(false)
-    const request = codevalancheAgentSubagentRequests.POST(controlRunId)
-    const ok = await requestCodevalancheRoute(request.path, {
-      method: request.method, headers: { "content-type": "application/json" }, body: JSON.stringify({ childId: view.childId, ...body }),
-    }).then(response => response.ok, () => false)
+    const ok = await sendSubagentControl(controlRunId, view.childId, body)
     setSending(false)
     setFailed(!ok)
     return ok

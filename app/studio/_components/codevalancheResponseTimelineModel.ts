@@ -1,8 +1,12 @@
+import { isApprovalId, isApprovalScope } from "../../../lib/generated/contracts/agent-actions/index.ts"
 import { formatCodevalancheDuration as formatSharedDuration } from "../../../lib/localization/codevalancheDisplayFormat.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { describeCodevalancheStudioRunFailureDetail } from "./codevalancheStudioRunFailureDetail.ts"
 import { localizeCodevalancheLiveStatusLabel } from "./codevalancheLiveStatusLabels.ts"
+import { isCodevalancheReactionTool } from "./codevalancheMessageReactions.ts"
 import { codexCommandMayStillRun } from "./codevalancheAgentRunStepExit.ts"
+import { summarizeCompare } from "./changedFilesCardModel.ts"
+import { normalizeUnifiedDiffPath, parseVisibleUnifiedDiffHunkCounts } from "./codevalancheUnifiedDiffText.ts"
 import { resolveCodevalancheResponseTimelineRunFolder } from "./codevalancheResponseTimelineRunFolder.ts"
 import { describeCodevalancheShellCommand, readCodevalancheApprovalPreviewText } from "../../../lib/agent/codevalancheAgentShellCommandDisplay.ts"
 import { hasCodevalancheAgentRunStatusCapability, readCodevalancheAgentStudioDisplayStatus, readCodevalancheAgentStudioLifecycleStatus } from "../../../lib/agent/codevalancheAgentRunStatusTable.ts"
@@ -76,7 +80,7 @@ export type CodevalancheResponseTimelinePart =
       kind: "approval"
       id: string
       approvalId: string
-      scope: "fs.write" | "remote.execute" | "terminal.exec" | "plugin.execute"
+      scope: CodevalancheAgentStudioPendingApproval["scope"]
       scopeLabel: string
       riskLabel: string
       commandPreview: string | null
@@ -144,6 +148,7 @@ export type CodevalancheResponseTimelinePart =
     }
   | {
       kind: "review"
+      partial?: number
       id: string
       fileCount: number
       addedLineCount: number
@@ -230,6 +235,9 @@ export function buildCodevalancheResponseTimelineParts(input: {
       choices: projection.recoveryChoices ?? ["stop"],
       checkLines: describeCodevalancheRecoveryCheck(projection.recovery.finding),
     })
+  }
+  for (const older of projection?.pendingApproval ? projection.olderPendingApprovals ?? [] : []) {
+    parts.push(buildApprovalPart(older, null)!)
   }
   const approval = buildApprovalPart(projection?.pendingApproval ?? null, projection?.pendingRemoteApproval ?? null)
   if (approval) {
@@ -473,6 +481,8 @@ function describeCodevalancheLiveActivity(input: {
   planSteps?: NonNullable<CodevalancheAgentStudioProjection["agentPlan"]>["steps"] | null
   runningStatusLabel: string
 }): string | null {
+  // A command held back until it is found safe is the reason nothing moves.
+  if (input.planActivity?.kind === "guard") return describeCodevalancheActivityPlainly(input.planActivity) ?? null
   const current = input.planSteps?.find((step) => step.state === "in_progress")?.title.replace(/\s+/gu, " ").trim()
   if (current) return current
   const described = describeCodevalancheActivityPlainly(input.planActivity)
@@ -516,10 +526,12 @@ function describeCodevalancheActivityPlainly(
     case "fetch":
     case "web_search": return studioT("studio.planInChat.activity.web")
     case "thinking": return studioT("studio.planInChat.activity.thinking")
+    case "guard": return studioT("studio.planInChat.activity.guard")
     case "tool": {
       const toolName = activity.toolName?.trim() || ""
       if (!toolName) return undefined
       if (CODEVALANCHE_BROWSER_TOOL_NAME.test(toolName)) return studioT("studio.core.agentPlanActivityBrowser")
+      if (isCodevalancheReactionTool(toolName)) return studioT("studio.reactions.step")
       return studioT("studio.core.agentPlanActivityTool", { tool: humanizeCodevalancheToolName(toolName) })
     }
     default: {
@@ -654,11 +666,13 @@ export function formatCodevalancheAgentPlanActivity(
     case "thinking": return studioT("studio.core.agentPlanActivityThinking")
     // #141: the harness compacting its own context, which takes a minute or more.
     case "compact": return studioT("studio.core.agentPlanActivityCompacting")
+    case "guard": return studioT("studio.planInChat.activity.guard")
     case "tool": {
       // A tool reads as what it does, never as its wire name
       // ("mcp__codevalanche_permission__browser_open", owner, 30 Oct 2026).
       if (!toolName) return null
       if (CODEVALANCHE_BROWSER_TOOL_NAME.test(toolName)) return studioT("studio.core.agentPlanActivityBrowser")
+      if (isCodevalancheReactionTool(toolName)) return studioT("studio.reactions.step")
       const tool = humanizeCodevalancheToolName(toolName)
       return target
         ? studioT("studio.core.agentPlanActivityToolWithTarget", { tool, target })
@@ -736,19 +750,23 @@ export function buildApprovalPart(
   pendingApproval: CodevalancheAgentStudioPendingApproval | null,
   pendingRemoteApproval: CodevalancheAgentStudioRemoteApproval | null,
 ): Extract<CodevalancheResponseTimelinePart, { kind: "approval" }> | null {
-  if (!pendingApproval && !pendingRemoteApproval) return null
+  const card = pendingApproval ?? pendingRemoteApproval
+  if (!card) return null
+  if (!isApprovalScope(card.scope) || !isApprovalId(card.approvalId)) {
+    return { kind: "approval", id: `approval:${card.approvalId}`, approvalId: card.approvalId,
+      scope: "unsupported", scopeLabel: formatApprovalScope("unsupported"), riskLabel: "",
+      commandPreview: null, cwd: null, remoteOnly: false, detail: null }
+  }
   return {
     kind: "approval",
-    id: `approval:${pendingApproval?.approvalId || pendingRemoteApproval?.approvalId || "remote"}`,
-    approvalId: pendingApproval?.approvalId || pendingRemoteApproval?.approvalId || "",
-    scope: pendingApproval?.scope || pendingRemoteApproval?.scope || "remote.execute",
-    scopeLabel: formatApprovalScope(
-      pendingApproval?.scope || pendingRemoteApproval?.scope || "remote.execute",
-      pendingApproval,
-    ),
-    riskLabel: pendingApproval?.previewStart ? studioT("studio.runCard.approval.riskHigh") : formatApprovalRisk(pendingApproval?.scope || pendingRemoteApproval?.scope || "remote.execute"),
+    id: `approval:${card.approvalId}`,
+    approvalId: card.approvalId,
+    scope: card.scope,
+    scopeLabel: formatApprovalScope(card.scope, pendingApproval),
+    riskLabel: pendingApproval?.previewStart ? studioT("studio.runCard.approval.riskHigh") : formatApprovalRisk(card.scope),
     commandPreview: pendingApproval?.previewStart || !pendingApproval?.commandPreview ? null : readCodevalancheApprovalPreviewText(pendingApproval.commandPreview), // a preview start's "command" is our tool's name
-    detail: pendingApproval?.previewStart ? studioT("studio.runCard.approval.previewStartDetail") : null,
+    detail: [pendingApproval?.previewStart ? studioT("studio.runCard.approval.previewStartDetail") : null,
+      pendingApproval?.asksAgain ? studioT("studio.runCard.approval.asksAgain") : null].filter(Boolean).join(" ") || null,
     cwd: pendingApproval?.cwd || null,
     remoteOnly: !pendingApproval && Boolean(pendingRemoteApproval),
     vercel: pendingApproval?.vercel ?? null,
@@ -932,55 +950,21 @@ function projectVisibleUnifiedDiffHunks(
   return result
 }
 
-function parseVisibleUnifiedDiffHunkCounts(
-  line: string,
-): { oldRemaining: number; newRemaining: number } | null {
-  const match = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/u.exec(line)
-  if (!match) return null
-  return {
-    oldRemaining: match[1] === undefined ? 1 : Number(match[1]),
-    newRemaining: match[2] === undefined ? 1 : Number(match[2]),
-  }
-}
-
-function normalizeUnifiedDiffPath(value: string) {
-  const trimmed = value.trim().replace(/^"|"$/g, "")
-  if (trimmed === "/dev/null") return trimmed
-  return trimmed.replace(/^[ab]\//, "")
-}
-
 function buildRunningReviewPart(
   compare: CodevalancheWorkspaceRunningReview | null,
   elapsedMs: number,
 ): Extract<CodevalancheResponseTimelinePart, { kind: "review" }> | null {
   const summary = summarizeCompare(compare)
-  if (summary.fileCount <= 0) return null
+  if (summary.fileCount <= 0 && !summary.partial) return null
   return {
     kind: "review",
     id: "review:running",
+    ...(summary.partial ? { partial: summary.partial } : {}),
     fileCount: summary.fileCount,
     addedLineCount: summary.addedLineCount,
     deletedLineCount: summary.deletedLineCount,
     durationLabel: formatTimelineDuration(elapsedMs),
   }
-}
-
-// Exported for the run-plan HUD, which shows the same live +added/-deleted counts
-// above the composer that the timeline's running review row shows in-thread.
-export function summarizeCompare(compare: CodevalancheWorkspaceRunningReview | null) {
-  if (!compare) return { fileCount: 0, addedLineCount: 0, deletedLineCount: 0 }
-  if ("firstChangedPath" in compare) {
-    const { fileCount, addedLineCount, deletedLineCount } = compare
-    return { fileCount, addedLineCount, deletedLineCount }
-  }
-  const totals = { fileCount: compare.summary.changedFileCount || compare.files.length, addedLineCount: 0, deletedLineCount: 0 }
-  for (const file of compare.files) {
-    const added = file.previewLines.filter((line) => line.type === "add").length
-    const deleted = file.previewLines.filter((line) => line.type === "remove").length
-    totals.addedLineCount += added || Math.max(0, file.lineDelta)
-    totals.deletedLineCount += deleted || Math.max(0, -file.lineDelta)
-  }
-  return totals
 }
 
 /**
@@ -1018,10 +1002,11 @@ function formatRunningDetail(sourceLabel: string, displayLabel: string) {
 }
 
 function formatApprovalScope(
-  scope: "fs.write" | "remote.execute" | "terminal.exec" | "plugin.execute",
+  scope: CodevalancheAgentStudioPendingApproval["scope"],
   approval?: CodevalancheAgentStudioPendingApproval | null,
 ) {
   // Lot G — G1 (UI-05): the approval card's scope in the reader's language.
+  if (scope === "unsupported") return studioT("studio.steps.kind.approval")
   if (approval?.previewStart) return studioT("studio.runCard.approval.scopePreviewStart")
   if (scope === "terminal.exec") return studioT("studio.runCard.approval.scopeTerminal")
   if (scope === "fs.write") return studioT("studio.runCard.approval.scopeFileChanges")
@@ -1034,8 +1019,9 @@ function formatApprovalScope(
   return studioT("studio.runCard.approval.scopeRemote")
 }
 
-function formatApprovalRisk(scope: "fs.write" | "remote.execute" | "terminal.exec" | "plugin.execute") {
+function formatApprovalRisk(scope: CodevalancheAgentStudioPendingApproval["scope"]) {
   // Lot G — G1 (UI-05): and its risk.
+  if (scope === "unsupported") return ""
   if (scope === "terminal.exec") return studioT("studio.runCard.approval.riskMedium")
   if (scope === "fs.write") return studioT("studio.runCard.approval.riskWritesFiles")
   if (scope === "plugin.execute") return studioT("studio.runCard.approval.riskCritical")
@@ -1092,8 +1078,10 @@ export function describeCodevalancheRunFileSafety(entries: readonly Codevalanche
             ? studioT("studio.runCard.fileSafety.emptiedRestoredHint", { bytes: String(entry.restoredBytes) })
             : entry.reason === "never_committed"
               ? studioT("studio.runCard.fileSafety.emptiedNeverCommittedHint")
-              : studioT("studio.runCard.fileSafety.emptiedUnsavedHint"),
-      restoreCommand: entry.kind === "deleted_tracked" ? `git restore -- ${entry.path}` : null,
+              : entry.reason === "left_to_git"
+                ? studioT("studio.runCard.fileSafety.emptied", { count: 1 })
+                : studioT("studio.runCard.fileSafety.emptiedUnsavedHint"),
+      restoreCommand: entry.kind === "deleted_tracked" || entry.kind === "emptied_unrestored" && entry.reason === "left_to_git" ? `git restore -- ${entry.path}` : null,
     })),
   }
 }

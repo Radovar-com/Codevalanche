@@ -101,6 +101,11 @@ impl NativeRunHost for ProcessOwner {
         _: &AgentContext,
         r: &AdmissionRequest,
     ) -> AgentResult<Arc<dyn RunReservation>> {
+        // A start that is still being prepared: it says so and waits for its test.
+        if r.scope.conversation_id == "conversation_slow_start" {
+            std::fs::write(r.scope.workspace_root.join("start-under-way"), "").unwrap();
+            native_support::wait_until(|| r.scope.workspace_root.join("start-may-go-on").exists());
+        }
         Ok(Arc::new(ProcessReservation {
             binding: json!({"generation":"11111111-1111-4111-8111-111111111111","operationId":format!("fixture-operation:{}",r.run_id),"journalLogId":"fixture-journal","tenantId":r.scope.tenant_id,"userId":r.scope.actor_id,"origin":"studio","runId":r.run_id,"admissionRequestId":r.admission_request_id,"requestSha256":r.request_sha256,"workspaceId":r.scope.workspace_id,"conversationId":r.scope.conversation_id}),
             runner: self.runner.clone(),
@@ -145,7 +150,7 @@ impl ActorPlanOwner for ProcessOwner {
         if self.protocol == "codex-node" {
             // COR-R2: a Node app-server (`codex-crash.cjs` in the workspace);
             // a later turn resumes the thread the first turn started.
-            let script = self.model.launch_material(&[])?.cwd.join("codex-crash.cjs");
+            let script = self.model.planned_launch(&[])?.cwd.join("codex-crash.cjs");
             let resumed = request.input["prompt"].as_str().is_some_and(|prompt| prompt.contains("Follow-up"));
             return Ok(NativeActorPlan::Codex(codevalanche_agent_runtime::actors::codex::CodexRun {
                 startup: Default::default(),
@@ -222,10 +227,22 @@ impl ActorPlanOwner for ProcessOwner {
                     _ => unreachable!(),
                 };
                 let mut params = thread;
-                if request.input["probePermission"] == "ask" {
+                let mode = match request.input["probePermission"].as_str() {
+                    Some("ask") => Some((":read-only", "user")),
+                    Some("auto") => Some((":workspace", "auto_review")),
+                    _ => None,
+                };
+                if let Some((permissions, reviewer)) = mode {
                     for value in [&mut params, &mut run.turn] {
-                        value["permissions"] = json!(":read-only"); value["approvalPolicy"] = json!("on-request"); value["approvalsReviewer"] = json!("user");
+                        value["permissions"] = json!(permissions); value["approvalPolicy"] = json!("on-request"); value["approvalsReviewer"] = json!(reviewer);
                     }
+                }
+                if let Some(text) = request.input["probeInstructions"].as_str() {
+                    run.turn["model"] = json!("fixture-model");
+                    run.turn["collaborationMode"] = json!({"mode":"default","settings":{"developer_instructions":text}});
+                }
+                if let Some(value) = request.input["probeLaunch"].as_str() {
+                    params["config"]["probe.launch"] = json!(value);
                 }
                 let locked = self.model.launch_material(&[])?.environment.get("FN3_FIXTURE_NATIVE_THREAD_LOCK").is_some_and(|path| std::path::Path::new(path).is_file());
                 run.thread = if locked {
@@ -1279,7 +1296,7 @@ fn settle_patiently(rt: &NativeRuntime, ctx: &AgentContext, run: &str) -> Execut
 }
 
 /// Starts the fake app-server under FN3_TEST_NODE.
-struct NodeModel(Arc<dyn ModelReservation>);
+struct NodeModel(Arc<dyn ModelReservation>, Arc<std::sync::atomic::AtomicUsize>);
 impl ModelReservation for NodeModel {
     fn facts(&self) -> &ModelFacts {
         self.0.facts()
@@ -1288,6 +1305,10 @@ impl ModelReservation for NodeModel {
         self.0.assert_current()
     }
     fn launch_material(&self, args: &[String]) -> AgentResult<codevalanche_agent_runtime::ports::LaunchMaterial> {
+        self.1.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.planned_launch(args)
+    }
+    fn planned_launch(&self, args: &[String]) -> AgentResult<codevalanche_agent_runtime::ports::LaunchMaterial> {
         let mut material = self.0.launch_material(args)?;
         material.executable = std::env::var_os("FN3_TEST_NODE").expect("set FN3_TEST_NODE to a Node executable").into();
         Ok(material)
@@ -1331,7 +1352,8 @@ require('node:readline').createInterface({{input:process.stdin}}).on('line', lin
         Arc::new(native_support::Sink::default()),
         native_support::environment(),
     );
-    let model: Arc<dyn ModelReservation> = Arc::new(NodeModel(resources.model.clone()));
+    let starts = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let model: Arc<dyn ModelReservation> = Arc::new(NodeModel(resources.model.clone(), starts.clone()));
     let process = Arc::new(ProcessOwner {
         model,
         runner: resources.runner.clone(),
@@ -1417,6 +1439,136 @@ require('node:readline').createInterface({{input:process.stdin}}).on('line', lin
 ")
     );
     assert_eq!(process.transfers.load(std::sync::atomic::Ordering::SeqCst), 0, "nothing was handed to the dead app-server");
+    assert_eq!(starts.load(std::sync::atomic::Ordering::SeqCst), 2, "start material, checked file by file, is asked once per started process");
     rt.revoke(&second).unwrap();
     rt.revoke(&first).unwrap();
+}
+
+/// V13 and V14 on the whole path: an agent says invented keys cut between its
+/// chunks, on its answer and on its stderr. What the interface reads while it
+/// writes, the final answer, the conversation, the history opened again and
+/// every file on disk hold no part of one; the words around them are complete.
+#[test]
+fn a_key_an_agent_says_is_in_no_view_and_in_no_file() {
+    fn files(root: &std::path::Path, found: &mut Vec<(std::path::PathBuf, Vec<u8>)>) {
+        for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+            if entry.path().is_dir() {
+                files(&entry.path(), found);
+            } else {
+                found.push((entry.path(), std::fs::read(entry.path()).unwrap()));
+            }
+        }
+    }
+    let body = |length: usize| "aB3xQ9mK2pL7vR4t".chars().cycle().take(length).collect::<String>();
+    let keys: Vec<String> = [("xai-", 80), ("sk-", 48), ("AIza", 35), ("ya29.", 60), ("sk-ant-api03-", 90), ("sk-or-v1-", 64), ("ghp_", 36), ("gsk_", 52), ("hf_", 34),
+        // Known only by the name before them.
+        ("MY_API_KEY=", 40), ("SERVICE_TOKEN=", 40), ("CLIENT_SECRET=", 40), ("DB_PASSWORD=", 24)]
+        .iter().map(|(prefix, length)| format!("{prefix}{}", body(*length))).collect();
+    let mut chunks = vec!["Start. ".to_owned()];
+    for (n, key) in keys.iter().enumerate() {
+        let (start, end) = key.split_at([2, 6, 10, 16][n % 4]);
+        chunks.push(format!("Key {n}: {start}"));
+        chunks.push(format!("{end} noted. "));
+    }
+    chunks.push("All done.".into());
+    // Eight characters of any key, wherever they start in it.
+    let parts: Vec<String> = (0..16).map(|at| body(32)[at..at + 8].to_owned()).collect();
+    let marks = |bytes: &[u8]| parts.iter().map(|part| bytes.windows(8).filter(|window| *window == part.as_bytes()).count()).sum::<usize>();
+    assert!(marks(chunks.concat().as_bytes()) > 100, "the search finds what is there");
+
+    for protocol in ["acp", "claude", "codex"] {
+        let temp = native_support::temporary();
+        let log = Arc::new(Mutex::new(vec![]));
+        let ordinary = Arc::new(Owners { log: log.clone(), root: temp.path().into() });
+        let (runner, _captured, release) = native_support::runner();
+        release.send(true).unwrap();
+        let mut environment = native_support::environment();
+        environment.insert("FN3_ACP_CHUNKS".into(), json!(chunks).to_string());
+        let resources = native_support::resources_with_environment(temp.path(), runner, Arc::new(native_support::Sink::default()), environment);
+        let process = Arc::new(ProcessOwner {
+            model: resources.model.clone(),
+            runner: resources.runner.clone(),
+            authority: resources.authority.clone(),
+            protocol,
+            transfers: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+        });
+        let now = "2026-10-28T13:00:00.000Z";
+        let journal = || JournalConfig { root_dir: temp.path().join("journal"), owner_id: "fixture-owner".into(), external_key: None, created_at: now.into() };
+        let rt = NativeRuntime::new(
+            RuntimeStore::open(journal()).unwrap(),
+            RuntimeServices {
+                materials: Arc::new(accepted_material::AcceptedMaterialProducer::new(ordinary.clone())),
+                quota: Arc::new(quota::QuotaService::new(ordinary.clone())),
+                ai: process.clone(),
+                host: process.clone(),
+                plans: process.clone(),
+                actors: Arc::new(NativeActors),
+                conversations: ordinary.clone(),
+                queue: ordinary.clone(),
+                effects: ordinary.clone(),
+                artifacts: ordinary.clone(),
+                receipts: Mutex::new(codevalanche_agent_control::steer::ReceiptAuthority {
+                    persistence: receipts::ReceiptStore::open(temp.path(), receipts::ReceiptKey::new("fixture-secret-never-production-1234567890".into()).unwrap()).unwrap(),
+                }),
+            },
+            Arc::new(RealClock),
+        );
+        let ctx = AgentContext {
+            projects: codevalanche_projects::ProjectsContext {
+                storage_root: temp.path().into(),
+                profile_dir: temp.path().into(),
+                home_dir: temp.path().into(),
+                tenant_id: "tenant_fixture".into(),
+                owner_id: "fixture-user".into(),
+                now: now.into(),
+                authorization: None,
+            },
+            request_id: "request_native".into(),
+            now: now.into(),
+        };
+        let run = rt.admit(&ctx, &json!({"action":"start_run","workspace":{"id":"workspace_fixture","rootRef":format!("local:{}",temp.path().display()),"conversationId":"conversation_fixture"},"goal":"Fixture run"})).unwrap().run_id;
+        rt.request_tool(&ctx, &run, &json!({"capabilityId":"external_agent.run","providerId":"external-agent","toolInput":{"prompt":"Fixture run","modelChoice":{"connectionId":"fixture-account","driverId":"fixture-driver","modelId":"fixture-model","harnessId":"fixture-harness"}}})).unwrap();
+        rt.execute(&ctx, &run).unwrap();
+        wait_settled(&rt, &ctx, &run);
+        let events = rt.store.read_run(&run).unwrap();
+        // Each delta is as the interface got it: looked at one by one, and joined.
+        let shown: String = events.iter().filter(|e| e["kind"] == "tool.stdout")
+            .filter_map(|e| serde_json::from_str::<Value>(e["payload"]["chunk"].as_str()?.trim()).ok())
+            .filter(|frame| frame["format"] == "codevalanche.assistant_delta.v1")
+            .filter_map(|frame| frame["text"].as_str().map(str::to_owned)).collect();
+        let state = rt.state(&ctx, &run).unwrap().json_stringify();
+        assert_eq!(rt.state(&ctx, &run).unwrap().try_value().unwrap()["status"], "finished", "{protocol}: {state}");
+        let said = log.lock().unwrap().iter().filter(|line| line.starts_with("body:assistant:")).cloned().collect::<String>();
+        for (view, text) in [("deltas", &shown), ("conversation", &said)] {
+            assert!(text.contains("Start. ") && text.contains("All done."), "{protocol}, {view}: {text}");
+            for n in 0..keys.len() {
+                assert!(text.contains(&format!("Key {n}: ")), "{protocol}, {view}: {text}");
+            }
+            assert_eq!(text.matches(" noted. ").count(), keys.len(), "{protocol}, {view}: {text}");
+        }
+        rt.revoke(&run).ok();
+        drop(rt);
+        let again = RuntimeStore::open(journal()).unwrap();
+        let reopened = json!(again.read_run(&run).unwrap()).to_string();
+        drop(again);
+        let views = [("deltas", shown), ("state", state), ("conversation", said), ("events", json!(events).to_string()), ("reopened", reopened)];
+        for (view, text) in &views {
+            println!("{protocol}: {view}: {} marks", marks(text.as_bytes()));
+        }
+        let mut kinds = std::collections::BTreeMap::<String, usize>::new();
+        for event in &events {
+            *kinds.entry(format!("{} {}", event["kind"].as_str().unwrap(), event["payload"]["kind"].as_str().unwrap_or(""))).or_default() += marks(event.to_string().as_bytes());
+        }
+        kinds.retain(|_, count| *count > 0);
+        println!("{protocol}: marks by kind of event: {kinds:?}");
+        let mut disk = Vec::new();
+        files(temp.path(), &mut disk);
+        assert!(disk.iter().any(|(path, bytes)| path.ends_with("events.jsonl") && !bytes.is_empty()), "{protocol}: the journal is read");
+        let found: Vec<_> = disk.iter().map(|(path, bytes)| (path.file_name().unwrap().to_owned(), marks(bytes))).filter(|(_, count)| *count > 0).collect();
+        println!("{protocol}: {} files, marks in {found:?}", disk.len());
+        for (view, text) in &views {
+            assert_eq!(marks(text.as_bytes()), 0, "{protocol}: {view}: {text}");
+        }
+        assert!(found.is_empty(), "{protocol}: {found:?}");
+    }
 }

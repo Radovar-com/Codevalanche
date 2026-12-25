@@ -434,6 +434,33 @@
     "reconstructed": []
   },
   {
+    "source": "tests/_fixtures/codex-wire-0.179.0/AccountRateLimitsUpdatedNotification.json",
+    "sha256": "4757c1a0845ecbf595deefbafcf66bb1744935003ac7b13192a6ec2b6726ba70",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-wire-0.179.0/ThreadTokenUsageUpdatedNotification.json",
+    "sha256": "aba4f6c7e4a19b2b842c08ee793b57000c07dafd57b922ad0d8e7c76609108c2",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
+    "source": "tests/_fixtures/codex-wire-0.179.0/TurnStartParams.json",
+    "sha256": "606203c364ec1d37c2327a2109713bb581db2320ab7c862f870d765a57e54b0f",
+    "fixture": true,
+    "unresolved": [],
+    "excludedReason": "Non-stream schema, provenance or calibration metadata; inventoried but not counted as a replayed flow.",
+    "frames": [],
+    "reconstructed": []
+  },
+  {
     "source": "tests/_helpers/codevalancheNativeRunRepairFixture.mts",
     "sha256": "6aae8758b2a543c7cca1916bd07e28dec49513059e09230eecb5d9b873f76e8d",
     "fixture": false,
@@ -1196,26 +1223,26 @@
   },
   {
     "source": "tests/agents/n10-node-budget-announces.test.mts",
-    "sha256": "cc5d22671f1c3d9346f71d9d2396fe622cd60628268bd53af57a2938a2854081",
+    "sha256": "21f6ab1b97199763a78dc4ddce27c0aa1834f9cef8916059de31abe27ebc37d2",
     "fixture": false,
     "unresolved": [
       {
-        "line": 183,
+        "line": 184,
         "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
       },
       {
-        "line": 191,
+        "line": 192,
         "reason": "Dynamic leaves replaced with deterministic schema placeholders; never executed or claimed as original values."
       }
     ],
     "frames": [],
     "reconstructed": [
       {
-        "line": 183,
+        "line": 184,
         "sha256": "ddade55849ffeda53e25c51a17b1c8b4e7672061ea61c35d633ff87dd1a5a48f"
       },
       {
-        "line": 191,
+        "line": 192,
         "sha256": "55d6dc0b277d373f61d3e1cb6cb770513c14773e5383295f4ee89831cfbd6b8a"
       }
     ]
@@ -2095,36 +2122,36 @@
   },
   {
     "source": "tests/codevalanche-desktop-agent-studio-projection.test.mts",
-    "sha256": "5228cb6ea476a186f28661804e8ee535f0a4927fde82cde919f0d1523a8591c9",
+    "sha256": "c07918a8b3b959ae5228099c31326468af6e524015a6945e0cac0ccea6a2aeb9",
     "fixture": false,
     "unresolved": [],
     "frames": [
       {
-        "line": 1659,
+        "line": 1660,
         "sha256": "1f4df78e6dc7a0f1eb694525e38fc6a35f04f525b23c0470b9480006c3d0ba81"
       },
       {
-        "line": 1688,
+        "line": 1689,
         "sha256": "fddc1b1cd0c7b349d9c8e9e891aa750415e30539c0ee25b6ad933475fc59de3d"
       },
       {
-        "line": 1767,
+        "line": 1768,
         "sha256": "b03d7ff1ebee3f0f795f27d8ad4e5c3f1d6bd9bdb50489ede525cc21f93a3180"
       },
       {
-        "line": 1798,
+        "line": 1799,
         "sha256": "90d161d4cdbc53b3dfc3448f4e22c73f2a161a9932520a811feb38f4e7ef726e"
       },
       {
-        "line": 1829,
+        "line": 1830,
         "sha256": "d7ba29c256a1cfb18d5fede6880060b294c3adecc0042a8db171e949c2126a76"
       },
       {
-        "line": 1906,
+        "line": 1907,
         "sha256": "ada212b710a6c47a604382824ba911354fef7293bdb7e3676cdeeb8ff036718d"
       },
       {
-        "line": 1935,
+        "line": 1936,
         "sha256": "93eab9075527478b62d833376c462006255303ae9f2f4b6b17b1418b86fadcc7"
       }
     ],
@@ -3590,7 +3617,7 @@
   },
   {
     "source": "tests/codevalanche-studio-interrupted-run-after-restart.test.mts",
-    "sha256": "c27fc318547430d44080a82e52759a60427f43ea8eda02c914c31a4933de5c62",
+    "sha256": "1d2c6f9235ff396c920146b2aa5232fb5eb6ff2245082b6be84769ff7e5812bb",
     "fixture": false,
     "unresolved": [],
     "frames": [
@@ -3600,6 +3627,10 @@
       },
       {
         "line": 805,
+        "sha256": "dd5a5f7eb028590c653586c95075146ba3bde5790da31de84cb6abc18cf2c09c"
+      },
+      {
+        "line": 998,
         "sha256": "dd5a5f7eb028590c653586c95075146ba3bde5790da31de84cb6abc18cf2c09c"
       }
     ],
@@ -3711,12 +3742,12 @@
   },
   {
     "source": "tests/codevalanche-watched-run-restoration-settlement.test.mjs",
-    "sha256": "36f4d4dafeb5620c2e535f701774de7e5a83d20ea56c31ec8c1032303a9a6a5e",
+    "sha256": "ed4109ccd67a1eacd37dc8a78dc91d8b5b1784b36455024fd1ac11cee77cb88f",
     "fixture": false,
     "unresolved": [],
     "frames": [
       {
-        "line": 100,
+        "line": 104,
         "sha256": "6bfdcf22006ae4f74573aa08c9e56a91ad45e7502182ac6bf4003a26d31635bc"
       }
     ],
@@ -4046,7 +4077,7 @@
   },
   {
     "source": "tests/fixtures/fn3-agent-runtime/codex-temp-home-node.json",
-    "sha256": "66f6f7893cfbbf6b991bce76b38f10b0f313b0978503d0d6a58d4fbd3012e608",
+    "sha256": "9da4755c4f7f1d70f4cc0d94f131b05cdca05ee6432853da877333bfa1ac9726",
     "fixture": true,
     "unresolved": [],
     "excludedReason": "Helper/data fixture without native wire frames; inventoried but not counted as a replayed flow.",

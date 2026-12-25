@@ -21,7 +21,9 @@ const ANCHORED_POPOVER_OPEN_DELAY_MS = 300
  * pins it open until one of those.
  *
  * The trigger is the single child (it receives the handlers and the aria
- * wiring); the panel content comes from `content`. Non-modal: focus stays
+ * wiring); the panel content comes from `content`. A panel whose choice ends
+ * it (a picker) passes `content` as a function and calls `close` after the
+ * choice, so its owner needs no open state of its own. Non-modal: focus stays
  * where it is, and the page behind keeps working.
  */
 export function AnchoredPopover({
@@ -37,7 +39,7 @@ export function AnchoredPopover({
   testId,
 }: {
   children: React.ReactElement<React.HTMLAttributes<HTMLElement>>
-  content: React.ReactNode
+  content: React.ReactNode | ((panel: { close: () => void }) => React.ReactNode)
   /** The panel's accessible name. */
   label: string
   side?: "top" | "bottom" | "left" | "right"
@@ -132,11 +134,11 @@ export function AnchoredPopover({
               onPointerLeave={(event) => { if (event.pointerType !== "touch") hoverOut() }}
               className={cn(
                 PLATFORM_OVERLAY_CONTENT_CLASS,
-                "cv-surface z-[var(--z-popover)] w-[min(24rem,calc(100vw-1.5rem))] max-h-[min(32rem,var(--radix-popper-available-height))] overflow-y-auto",
+                "cv-surface z-[var(--z-popover)] w-[var(--ui-popover-width)] max-h-[var(--ui-popover-max-height)] overflow-y-auto",
                 className,
               )}
             >
-              {content}
+              {typeof content === "function" ? content({ close: () => setOpen(false) }) : content}
             </PopperContent>
           </DismissableLayer>
         </Portal>

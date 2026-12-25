@@ -3,6 +3,7 @@
 //! sequence counts per code point. Each value sits at the schema's limit or
 //! one past it; the Rust owner must take or refuse it exactly as zod does.
 use serde_json::{json, Value};
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 
 fn cases(prefix: &str) -> Vec<(String, Vec<(String, bool)>)> {
     let fixture: Value = serde_json::from_str(include_str!("../../../../../tests/fixtures/fn3-agent-runtime/zod-length-node.json")).unwrap();
@@ -47,7 +48,7 @@ impl codevalanche_ai_connections::SecretCustody for NoCustody {
 fn fn2_routes_measure_strings_as_zod_does() {
     use codevalanche_ai_connections as fn2;
     let temp = tempfile::tempdir().unwrap();
-    let root = std::fs::canonicalize(temp.path()).unwrap();
+    let root = app_folder(temp.path());
     let home = root.join("home");
     std::fs::create_dir_all(&home).unwrap();
     let env = std::collections::BTreeMap::from([

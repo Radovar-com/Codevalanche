@@ -35,7 +35,7 @@ fn cache_executable(root: &std::path::Path, revision: &str, headless: bool) -> P
 #[test]
 fn browser_cache_uses_exact_pinned_revision_and_explicit_override() {
     let root = fixture_root();
-    for revision in ["1234", "1248", "9999"] {
+    for revision in ["1234", "1260", "9999"] {
         for headless in [false, true] {
             let path = cache_executable(&root, revision, headless);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -50,7 +50,7 @@ fn browser_cache_uses_exact_pinned_revision_and_explicit_override() {
     for headless in [false, true] {
         assert_eq!(
             authority.executable(headless),
-            Some(cache_executable(&root, "1248", headless))
+            Some(cache_executable(&root, "1260", headless))
         );
     }
     env.insert(
@@ -302,6 +302,143 @@ fn scoped_request(action: &str) -> BrowserRequest {
     request.subject.roles = vec!["viewer".into()];
     request
 }
+
+fn browser_data_fixture() -> (Arc<BrowserAuthority>, PathBuf) {
+    let authority = scoped_authority("actor", None);
+    let profile = authority.profile_directory().unwrap();
+    let original = authority.storage_root.join("tenant/workspace/.creator/workspace.json");
+    let mut manifest: Value = serde_json::from_slice(&std::fs::read(original).unwrap()).unwrap();
+    let second = authority.storage_root.join("second/other");
+    std::fs::create_dir_all(second.join(".creator")).unwrap();
+    manifest["id"] = json!("other");
+    manifest["tenantId"] = json!("second");
+    manifest["ownerId"] = json!("second-owner");
+    manifest["rootDir"] = json!(second);
+    std::fs::write(second.join(".creator/workspace.json"), manifest.to_string()).unwrap();
+    for (workspace, time) in [
+        ("workspace", "2026-10-28T12:01:00.000Z"),
+        ("other", "2026-10-28T12:02:00.000Z"),
+    ] {
+        let entry = json!({
+            "workspaceId": workspace, "url": "https://example.test/shared", "id": workspace,
+            "title": workspace, "filename": "sample.txt", "startedAt": time, "status": "saved"
+        });
+        assert!(codevalanche_browser_data::record_history_at(&profile, &entry, time));
+        assert!(codevalanche_browser_data::record_download(&profile, &entry));
+    }
+    (authority, profile)
+}
+
+fn browser_data_request(route: &str, method: &str, query: &[(&str, &str)]) -> BrowserRequest {
+    let mut request = runtime_request(Value::Null, None);
+    request.method = method.into();
+    request.path = format!("/api/codevalanche-desktop/browser/{route}");
+    request.query = query.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+    request
+}
+
+#[test]
+fn history_and_downloads_only_list_visible_workspaces() {
+    let (authority, _) = browser_data_fixture();
+    for route in ["history", "downloads"] {
+        let read = |request| {
+            let reply = authority.answer(request);
+            assert_eq!(reply.status, 200);
+            let payload: Value = serde_json::from_slice(&reply.body).unwrap();
+            payload["entries"].as_array().unwrap().iter()
+                .map(|row| row["workspaceId"].clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(read(browser_data_request(route, "GET", &[])), vec![json!("workspace")]);
+        assert_eq!(read(browser_data_request(route, "GET", &[("limit", "1")])), vec![json!("workspace")]);
+        assert!(read(browser_data_request(route, "GET", &[("workspaceId", "other")])).is_empty());
+        let mut next = browser_data_request(route, "GET", &[]);
+        next.subject.tenant_id = "second".into();
+        next.subject.user_id = "second-owner".into();
+        assert_eq!(read(next), vec![json!("other")]);
+    }
+}
+
+#[test]
+fn clearing_visible_browser_data_preserves_unrelated_rows() {
+    for (route, file, query) in [
+        ("history", "browser-history.json", vec![]),
+        ("history", "browser-history.json", vec![("url", "https://example.test/shared")]),
+        ("downloads", "browser-downloads.json", vec![]),
+    ] {
+        let (authority, profile) = browser_data_fixture();
+        let rows = || serde_json::from_slice::<Vec<Value>>(&std::fs::read(profile.join(file)).unwrap()).unwrap();
+        let before = rows();
+        let other = before.iter().find(|row| row["workspaceId"] == "other").unwrap().clone();
+        let scoped = browser_data_request(route, "DELETE", &[("workspaceId", "other")]);
+        assert_eq!(authority.answer(scoped).status, 200);
+        assert_eq!(rows(), before);
+        assert_eq!(authority.answer(browser_data_request(route, "DELETE", &query)).status, 200);
+        assert_eq!(rows(), vec![other]);
+    }
+}
+
+fn ambiguous_browser_rows(route: &str, file: &str, clear: bool) {
+    // At write time only tenant/workspace exists with this id. A second tenant
+    // later creates its own workspace using the same id but a different root.
+    let (authority, profile) = browser_data_fixture();
+    let original = authority.storage_root.join("second/other/.creator/workspace.json");
+    let mut second: Value = serde_json::from_slice(&std::fs::read(original).unwrap()).unwrap();
+    let root = authority.storage_root.join("second/workspace");
+    std::fs::create_dir_all(root.join(".creator")).unwrap();
+    second["id"] = json!("workspace");
+    second["rootDir"] = json!(root);
+    std::fs::write(root.join(".creator/workspace.json"), second.to_string()).unwrap();
+    let make = |method: &str, query: &[(&str, &str)]| {
+        let mut request = browser_data_request(route, method, query);
+        request.subject.tenant_id = "second".into();
+        request.subject.user_id = "second-owner".into();
+        request
+    };
+    let path = profile.join(file);
+    let read = || serde_json::from_slice::<Vec<Value>>(&std::fs::read(&path).unwrap()).unwrap();
+    let before = read();
+    assert_eq!(before.len(), 2);
+    assert!(before.iter().any(|row| row["workspaceId"] == "workspace"));
+    let own = authority.answer(make("GET", &[("workspaceId", "other")]));
+    assert_eq!(own.status, 200);
+    let visible: Value = serde_json::from_slice(&own.body).unwrap();
+    assert_eq!(visible["entries"].as_array().unwrap().len(), 1);
+    assert_eq!(visible["entries"][0]["workspaceId"], "other");
+    let reply = authority.answer(make(if clear { "DELETE" } else { "GET" }, &[("workspaceId", "workspace")]));
+    if clear {
+        assert_eq!(read(), before, "ambiguous {route} deletion crossed tenants");
+    }
+    if reply.status == 200 {
+        if !clear {
+            let payload: Value = serde_json::from_slice(&reply.body).unwrap();
+            assert!(payload["entries"].as_array().unwrap().is_empty(), "ambiguous {route} disclosed");
+        }
+    } else {
+        assert!(matches!(reply.status, 403 | 404), "unexpected {route} response");
+    }
+    assert_eq!(read(), before);
+}
+
+#[test]
+fn ambiguous_history_cannot_be_read_by_the_second_tenant() {
+    ambiguous_browser_rows("history", "browser-history.json", false);
+}
+
+#[test]
+fn ambiguous_downloads_cannot_be_read_by_the_second_tenant() {
+    ambiguous_browser_rows("downloads", "browser-downloads.json", false);
+}
+
+#[test]
+fn ambiguous_history_cannot_be_cleared_by_the_second_tenant() {
+    ambiguous_browser_rows("history", "browser-history.json", true);
+}
+
+#[test]
+fn ambiguous_downloads_cannot_be_cleared_by_the_second_tenant() {
+    ambiguous_browser_rows("downloads", "browser-downloads.json", true);
+}
+
 #[test]
 fn private_workspace_owner_viewer_is_allowed_without_a_global_owner_role() {
     let authority = scoped_authority("actor", None);

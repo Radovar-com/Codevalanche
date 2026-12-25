@@ -1,6 +1,18 @@
 import assert from "node:assert/strict"
-import test from "node:test"
-import { createAgentChatSubmitFixture } from "./_helpers/agentChatSubmitFixture.mts"
+import test, { mock } from "node:test"
+
+// The engine delivers neither files nor stop-and-redirect today, so the shipped
+// capability is off (codevalancheHarnessRuntimeAdapterMetadata.ts). These tests keep
+// the window's side of an engine that does; what ships now is in
+// tests/chat/composer-send-stability-container-mounted.test.mts.
+const observer = await import("../lib/ai/codevalancheHarnessRuntimeAdapterObserver.ts")
+mock.module("../lib/ai/codevalancheHarnessRuntimeAdapterObserver.ts", { namedExports: {
+  hasCodevalancheHarnessNativeFollowUpInputAdapter: observer.hasCodevalancheHarnessNativeFollowUpInputAdapter,
+  hasCodevalancheHarnessNativeQuestionResumeAdapter: observer.hasCodevalancheHarnessNativeQuestionResumeAdapter,
+  hasCodevalancheHarnessNativeParameterWriter: observer.hasCodevalancheHarnessNativeParameterWriter,
+  readCodevalancheHarnessLiveInputExtras: () => ({ steerAttachments: true, steerNow: true }),
+} })
+const { createAgentChatSubmitFixture } = await import("./_helpers/agentChatSubmitFixture.mts")
 
 /**
  * Stop (or Esc) with words in the box stops the turn and sends them as the

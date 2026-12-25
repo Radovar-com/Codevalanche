@@ -10,10 +10,13 @@
  * in-repo protected MCP endpoint, which accepts only the token it issued.
  * Where the bundled Codex CLI is present, `codex mcp list --json` is run with
  * exactly those arguments and that environment in an isolated CODEX_HOME to
- * show Codex itself reads the header as a bearer token (no model call).
+ * show Codex itself reads the connector as the private stdio broker, and that
+ * broker, started as Codex read it, reaches the service with the bearer (no
+ * model call).
  */
 import assert from "node:assert/strict"
-import { execFile } from "node:child_process"
+import { once } from "node:events"
+import { execFile, spawn } from "node:child_process"
 import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import os from "node:os"
@@ -21,6 +24,7 @@ import path from "node:path"
 import test from "node:test"
 
 import { buildClaudeCliArgs } from "../../compat/motor-node/retained-claude/lib/desktop/claudeCliRunHelpers.ts"
+import { getEnvironment } from "../../lib/config/environment.ts"
 import { buildCodevalancheDesktopCodexCliAppServerArgs } from "../../lib/desktop/codevalancheDesktopCodexCliAppServerContract.ts"
 import {
   beginCodevalancheConnectorConnect,
@@ -46,6 +50,7 @@ import {
   writeCodevalancheDesktopPluginRegistry,
   type CodevalancheDesktopPluginEntry,
 } from "../../lib/desktop/codevalancheDesktopPluginRegistry.ts"
+import { stageCodevalancheTestSecretCustody } from "../_helpers/codevalancheTestSecretCustody.mts"
 import { withEnv } from "../_helpers/sessionTestHelpers.mts"
 
 // The connector service reaches the in-repo authorization server on 127.0.0.1
@@ -55,7 +60,9 @@ Object.assign(process.env, { NODE_ENV: process.env.NODE_ENV || "test" })
 
 
 const ROOT = path.join(import.meta.dirname, "../..")
-const BUNDLED_CODEX = path.join(ROOT, ".creator", "codex-cli-package", "bin", "codex.exe")
+// The bundled CLI by default; CODEVALANCHE_TEST_CODEX_EXE points the live
+// probe at another codex binary (the same variable the other live Codex probes read).
+const BUNDLED_CODEX = getEnvironment().CODEVALANCHE_TEST_CODEX_EXE?.trim() || path.join(ROOT, ".creator", "codex-cli-package", "bin", "codex.exe")
 
 type Context = {
   root: string
@@ -75,8 +82,9 @@ async function withConnected(options: ConnectorTestAuthServerOptions, run: (cont
     iconId: "generic",
     sourceLabel: "127.0.0.1",
   }
+  const custody = await stageCodevalancheTestSecretCustody(root)
   const deps: CodevalancheConnectorServiceDeps = {
-    env: { CODEVALANCHE_DESKTOP_USER_DATA_DIR: root },
+    env: { CODEVALANCHE_DESKTOP_USER_DATA_DIR: root, ...custody },
     definitions: [definition],
     log: () => undefined,
   }
@@ -85,6 +93,7 @@ async function withConnected(options: ConnectorTestAuthServerOptions, run: (cont
     // temporary profile only.
     await withEnv({
       CODEVALANCHE_DESKTOP_USER_DATA_DIR: root,
+      ...custody,
       CODEVALANCHE_DESKTOP_SETTINGS_PATH: undefined,
     }, async () => {
       const begun = await beginCodevalancheConnectorConnect({ connectorId: "testsvc" }, deps)
@@ -222,46 +231,99 @@ test("Codex: the header rides the connector's private broker config, never argv 
   })
 })
 
-test("the bundled Codex CLI reads that launch as a bearer-token server (isolated CODEX_HOME, no model call)", {
+test("the bundled Codex CLI reads that launch as the private stdio broker, and the broker it starts carries the bearer (isolated CODEX_HOME, no model call)", {
   skip: process.platform !== "win32" || !existsSync(BUNDLED_CODEX) ? "bundled codex.exe not present" : false,
   timeout: 60_000,
 }, async () => {
   await withConnected({}, async (context) => {
     const launch = await codexLaunch()
-    const codexHome = path.join(context.root, "codex-home-probe")
-    await mkdir(codexHome, { recursive: true })
-    // The probe's own argv: the TOML projection of the definition the launch
-    // sends over JSON-RPC, so `mcp list` reads the same server.
-    const args = ["mcp", "list", "--json", ...launch.plan.codexConfigOverrides.flatMap((value) => ["-c", value])]
-    const env: Record<string, string> = {
-      SYSTEMROOT: process.env.SYSTEMROOT ?? process.env.SystemRoot ?? "C:\\Windows",
-      PATH: path.join(process.env.SYSTEMROOT ?? "C:\\Windows", "System32"),
-      CODEX_HOME: codexHome,
-      USERPROFILE: codexHome,
-      HOME: codexHome,
-      ...launch.plan.codexSecretEnv,
-    }
-    const output = await new Promise<string>((resolve, reject) => {
-      execFile(BUNDLED_CODEX, args, { env, timeout: 45_000, windowsHide: true }, (error, stdout) => {
-        if (error) reject(error)
-        else resolve(stdout)
+    try {
+      const codexHome = path.join(context.root, "codex-home-probe")
+      await mkdir(codexHome, { recursive: true })
+      // The probe's own argv: the TOML projection of the definition the launch
+      // sends over JSON-RPC, so `mcp list` reads the same server.
+      const args = ["mcp", "list", "--json", ...launch.plan.codexConfigOverrides.flatMap((value) => ["-c", value])]
+      const env: Record<string, string> = {
+        SYSTEMROOT: process.env.SYSTEMROOT ?? process.env.SystemRoot ?? "C:\\Windows",
+        PATH: path.join(process.env.SYSTEMROOT ?? "C:\\Windows", "System32"),
+        CODEX_HOME: codexHome,
+        USERPROFILE: codexHome,
+        HOME: codexHome,
+        ...launch.plan.codexSecretEnv,
+      }
+      const output = await new Promise<string>((resolve, reject) => {
+        execFile(BUNDLED_CODEX, args, { env, timeout: 45_000, windowsHide: true }, (error, stdout) => {
+          if (error) reject(error)
+          else resolve(stdout)
+        })
       })
-    })
-    const servers = JSON.parse(output.slice(output.indexOf("["))) as Array<{
-      name: string
-      enabled: boolean
-      transport: { type: string; url: string; env_http_headers: Record<string, string> | null }
-      auth_status: string
-    }>
-    const server = servers.find((candidate) => candidate.name === "Test_Service")
-    assert.ok(server, output)
-    assert.equal(server!.enabled, true)
-    assert.equal(server!.transport.type, "streamable_http")
-    assert.equal(server!.transport.url, context.server.resourceUrl)
-    assert.deepEqual(Object.keys(server!.transport.env_http_headers ?? {}), ["Authorization"])
-    assert.equal(server!.auth_status, "bearer_token", "Codex would try its own sign-in instead of the header")
-    const record = await storedRecord(context.deps)
-    assert.doesNotMatch(args.join(" "), new RegExp(record!.accessToken!, "u"))
+      const servers = JSON.parse(output.slice(output.indexOf("["))) as Array<{
+        name: string
+        enabled: boolean
+        transport: { type: string; command?: string; args?: string[]; env?: Record<string, string> | null; env_vars?: string[]; url?: string }
+        auth_status: string
+      }>
+      const server = servers.find((candidate) => candidate.name === "Test_Service")
+      assert.ok(server, output)
+      assert.equal(server!.enabled, true)
+      // N1 (15 Oct 2026): Codex no longer gets the URL and a header variable;
+      // it starts a private broker over stdio that alone holds the credential.
+      assert.equal(server!.transport.type, "stdio", "Codex reads the connector as a direct HTTP server, not the private broker")
+      assert.equal(server!.transport.url, undefined)
+      assert.equal(server!.transport.command, process.execPath)
+      const brokerArgs = server!.transport.args ?? []
+      assert.equal(brokerArgs.length, 2, output)
+      assert.equal(path.basename(brokerArgs[0]!), "broker.cjs")
+      assert.equal(path.dirname(brokerArgs[1]!), path.dirname(brokerArgs[0]!), "the broker config is not in the launch's private folder")
+      assert.equal(server!.transport.env ?? null, null, "Codex hands the broker an environment block")
+      assert.deepEqual(server!.transport.env_vars ?? [], [], "Codex forwards a credential variable to the broker")
+      assert.notEqual(server!.auth_status, "not_logged_in", "Codex would try its own sign-in instead of the broker's header")
+      const record = await storedRecord(context.deps)
+      assert.doesNotMatch(args.join(" "), new RegExp(record!.accessToken!, "u"))
+      assert.doesNotMatch(output, new RegExp(record!.accessToken!, "u"), "Codex sees the token")
+
+      // Start the broker exactly as Codex read it, with no credential in its
+      // environment, and speak MCP to it over stdio: the protected endpoint
+      // must see the stored bearer.
+      const authorizedBefore = context.server.counters.mcpAuthorized
+      const rejectedBefore = context.server.counters.mcpRejected
+      const broker = spawn(server!.transport.command!, brokerArgs, {
+        env: { SYSTEMROOT: env.SYSTEMROOT!, PATH: env.PATH! },
+        stdio: ["pipe", "pipe", "pipe"],
+        windowsHide: true,
+      })
+      try {
+        const reply = await new Promise<string>((resolve, reject) => {
+          let buffered = "", errors = ""
+          const timer = setTimeout(() => reject(new Error(`no reply from the broker: ${errors}`)), 20_000)
+          broker.stderr.on("data", (chunk: Buffer) => { errors += chunk.toString("utf8") })
+          broker.stdout.on("data", (chunk: Buffer) => {
+            buffered += chunk.toString("utf8")
+            const end = buffered.indexOf("\n")
+            if (end >= 0) { clearTimeout(timer); resolve(buffered.slice(0, end)) }
+          })
+          broker.on("error", (error) => { clearTimeout(timer); reject(error) })
+          broker.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } })}\n`)
+        })
+        const message = JSON.parse(reply) as { id: number; result?: { serverInfo?: { name: string } }; error?: unknown }
+        assert.equal(message.error, undefined, reply)
+        assert.equal(message.result?.serverInfo?.name, "connector-test", reply)
+        assert.equal(context.server.counters.mcpAuthorized, authorizedBefore + 1, "the broker did not reach the service with the bearer")
+        assert.equal(context.server.counters.mcpRejected, rejectedBefore, "the service refused the broker's credential")
+        assert.equal(context.server.acceptedBearers.at(-1), `Bearer ${record!.accessToken}`)
+      } finally {
+        broker.stdin.end()
+        // Closing stdin ends the broker; one that is still running after 5 s is killed.
+        if (broker.exitCode === null && broker.signalCode === null) {
+          await once(broker, "exit", { signal: AbortSignal.timeout(5_000) }).catch(async () => {
+            broker.kill()
+            if (broker.exitCode === null && broker.signalCode === null) await once(broker, "exit")
+          })
+        }
+      }
+    } finally {
+      await launch.cleanup()
+    }
   })
 })
 
@@ -340,7 +402,7 @@ test("the token goes only to the URL it was issued for, and only to rows the lau
   await withConnected({}, async (context) => {
     // The row's URL now lives in private custody (S-01, 17 Oct 2026), so it
     // moves through the registry's own reader/writer, not a raw file edit.
-    const env = { CODEVALANCHE_DESKTOP_USER_DATA_DIR: context.root }
+    const env = context.deps.env!
     const rewrite = async (change: (entry: CodevalancheDesktopPluginEntry) => CodevalancheDesktopPluginEntry) => {
       const { document } = await readCodevalancheDesktopPluginRegistry(env)
       const next = { ...document, entries: document.entries.map((entry) => entry.id === "mcp:catalog:test-service" ? change(entry) : entry) }

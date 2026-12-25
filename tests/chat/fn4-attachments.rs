@@ -162,6 +162,21 @@ fn produced_intermediate_junction_is_refused() {
     fs::remove_dir(junction).unwrap();
 }
 #[test]
+fn a_produced_picture_is_read_from_the_copy_of_the_thread_that_shows_it() {
+    let (_temp, ctx, wid) = fixture();
+    let manifest = ctx.workspace(&wid, "workspace.read").unwrap();
+    let copy = codevalanche_projects::git::owned_worktree_path(&ctx.projects, &manifest, "conv-a");
+    fs::create_dir_all(&copy).unwrap();
+    fs::write(copy.join(".git"), "gitdir: fixture").unwrap();
+    fs::write(copy.join("shot.png"), b"copy").unwrap();
+    fs::write(ctx.projects.root(&manifest).unwrap().join("shot.png"), b"project").unwrap();
+    let read = |conversation| attachments::read_produced_range(&ctx, &wid, "shot.png", conversation, None, None).unwrap().1.bytes;
+    assert_eq!(read(Some("conv-a")), b"copy");
+    assert_eq!(read(Some("conv-b")), b"project");
+    assert_eq!(read(None), b"project");
+    assert!(attachments::read_produced_range(&ctx, &wid, "../shot.png", Some("conv-a"), None, None).is_err());
+}
+#[test]
 fn expiry_retains_holds_consumed_rows_and_unknown_queue_references() {
     let (_temp, mut ctx, wid) = fixture();
     let a = attachments::upload(&ctx, &wid, &request()).unwrap();

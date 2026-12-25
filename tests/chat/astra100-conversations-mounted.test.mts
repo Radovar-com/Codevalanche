@@ -100,7 +100,7 @@ for(const locale of ['en','ro','ar'])for(const theme of ['light','dark'])test(`r
   await page.getByRole('textbox').last().fill(locale==='ro'?'scurt, în română':locale==='ar'?'قصيرة، بالعربية':'short, in English',{timeout:2000})
   await page.getByRole('textbox').last().press('Tab')
   await page.locator('[data-codevalanche-sidebar-row="chat-0"]').click({button:'right'})
-  await page.getByRole('menuitem',{name:locale==='ro'?'Fixează conversația':locale==='ar'?'تثبيت الدردشة':'Pin chat',exact:true}).waitFor({state:'visible',timeout:2000})
+  await page.getByRole('menuitem',{name:locale==='ro'?'Fixează conversația':locale==='ar'?'تثبيت المحادثة':'Pin chat',exact:true}).waitFor({state:'visible',timeout:2000})
   await page.keyboard.press('Escape')
   await page.mouse.move(1150,700)
   await page.getByRole('textbox').last().focus()

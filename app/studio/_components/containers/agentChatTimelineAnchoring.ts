@@ -223,15 +223,27 @@ export const AGENT_CHAT_END_HOLD_MAX_PX = AGENT_CHAT_FOLLOW_DISTANCE_PX
  * that room first; the reservation is released when the next turn is sent, the
  * conversation changes or the reader jumps to the end, and it never exceeds
  * `cap`, so a large card leaving still lets the view move.
+ *
+ * Only content can shrink. The column always fills the viewport, so a viewport
+ * that gets shorter (an approval card opening above the composer) lowers the
+ * scroll height of a short conversation too; held as lost content, that pushed
+ * the sent message off a mostly empty screen (23 Dec 2026). A viewport change
+ * reserves nothing new, and a transcript that then fits needs no room at all.
  */
 export function resolveAgentChatEndHold(input: {
   heldTotal: number | null
   scrollHeight: number
   spacer: number
   cap?: number
+  viewport?: { height: number; heldHeight: number | null }
 }): { spacer: number; heldTotal: number } {
   const cap = input.cap ?? AGENT_CHAT_END_HOLD_MAX_PX
   const natural = Math.max(0, input.scrollHeight - Math.max(0, input.spacer))
+  const { height, heldHeight } = input.viewport ?? { height: 0, heldHeight: null }
+  if (heldHeight !== null && heldHeight !== height) {
+    const kept = natural <= height ? 0 : Math.min(cap, Math.max(0, input.spacer))
+    return { spacer: kept, heldTotal: natural + kept }
+  }
   const spacer = input.heldTotal === null
     ? 0
     : Math.min(cap, Math.max(0, input.heldTotal - natural))

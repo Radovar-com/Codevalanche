@@ -161,10 +161,13 @@ export function createAgentChatGoalControlWiring(deps: {
     ),
     // Lane L2-C: a goal set from an empty draft first gets a conversation of
     // its own, titled from the goal, which opens once the goal is on it.
-    createConversationForGoal: async (objective) => {
-      const created = await createAgentChatGoalConversation({ workspaceId: input.selectedWorkspace.id, objective, fetchImpl: codevalancheRouteFetch })
+    createConversationForGoal: async (objective, idempotencyKey) => {
+      const scope = captureGoalScope()
+      const created = await createAgentChatGoalConversation({
+        workspaceId: input.selectedWorkspace.id, objective, idempotencyKey, fetchImpl: codevalancheRouteFetch,
+      })
       if (created.ok) return created.conversationId
-      input.setError(created.error)
+      if (isGoalScopeCurrent(scope)) input.setError(created.error)
       return null
     },
     openConversation: (conversationId) => {

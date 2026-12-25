@@ -1,5 +1,19 @@
 use super::*;
 
+/// The keyring stand-in of the Linux tests (see `NativeSecretCustody::open`).
+#[cfg(target_os = "linux")]
+pub(super) fn file_key(user_data: &Path, create: bool) -> Result<[u8; 32], String> {
+    let path = user_data.join("test-keyring");
+    if let Ok(refusal) = std::fs::read_to_string(user_data.join("test-keyring-refuses")) {
+        return Err(refusal);
+    }
+    if create && !path.exists() {
+        std::fs::write(&path, rand::random::<[u8; 32]>()).unwrap();
+    }
+    let key = std::fs::read(&path).map_err(|_| "secret_custody_key_unavailable")?;
+    key.try_into().map_err(|_| "secret_custody_key_malformed".into())
+}
+
 #[test]
 fn authenticated_blobs_round_trip_empty_unicode_and_reject_tamper() {
     let custody = NativeSecretCustody {
@@ -39,4 +53,11 @@ fn another_native_key_cannot_open_a_copied_profile_blob() {
     assert!(other
         .decrypt(&owner.encrypt("copied-secret").unwrap())
         .is_err());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_locked_keyring_is_not_one_without_the_key() {
+    assert_eq!(linux::absent_unless_locked(false), Ok(None));
+    assert_eq!(linux::absent_unless_locked(true), Err("secret_custody_service_unavailable".into()));
 }

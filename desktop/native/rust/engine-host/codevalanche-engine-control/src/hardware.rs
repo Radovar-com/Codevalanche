@@ -54,6 +54,15 @@ impl HardwareProfile {
             .map(|gpu| gpu.vram_bytes)
     }
 
+    /// Video memory that is free right now on the card models are placed on,
+    /// read from the live Windows counter. `None` means nobody measured it: no
+    /// discrete card, a counter that did not answer, two cards that cannot be
+    /// told apart, or another system. It is never derived from the total.
+    pub fn available_vram_bytes(&self) -> Option<u64> {
+        let total = self.max_vram_bytes()?;
+        free_vram_bytes(total, dedicated_vram_in_use(&self.primary_gpu()?.name))
+    }
+
     pub fn tier(&self) -> &'static str {
         let vram = self.max_vram_bytes().unwrap_or(0);
         let ram = self.total_ram_bytes.unwrap_or(0);
@@ -97,7 +106,7 @@ impl HardwareProfile {
             "totalRamBytes": self.total_ram_bytes,
             "availableRamBytes": self.available_ram_bytes,
             "maxVramBytes": max_vram,
-            "availableVramBytes": max_vram.map(|v| v.saturating_sub(2 * GIB).max(v / 2)),
+            "availableVramBytes": self.available_vram_bytes(),
             "gpuProbeStatus": self.gpu_probe_status,
             "hasUnreadableVram": false,
             "fingerprintId": fp_id,
@@ -107,7 +116,6 @@ impl HardwareProfile {
     pub fn status_hardware_json(&self, agent_models: Vec<Value>) -> Value {
         let primary = self.primary_gpu();
         let total_vram = self.max_vram_bytes();
-        let avail_vram = total_vram.map(|v| v.saturating_sub(2 * GIB).max(v / 2));
         let total_ram_gb = self.total_ram_bytes.map(|b| (b as f64 / GIB as f64).round() as u64).unwrap_or(0);
         let relaxed_budget = guardrail_budget_bytes("relaxed", None, self);
         let gpu_vram_label = total_vram.map(|b| {
@@ -122,7 +130,7 @@ impl HardwareProfile {
             "totalRamBytes": self.total_ram_bytes,
             "totalVramBytes": total_vram,
             "availableRamBytes": self.available_ram_bytes,
-            "availableVramBytes": avail_vram,
+            "availableVramBytes": self.available_vram_bytes(),
             "relaxedBudgetBytes": relaxed_budget,
             "totalRamGb": total_ram_gb,
             "logicalCpuCount": self.logical_cpu_count,
@@ -136,6 +144,24 @@ impl HardwareProfile {
             "recommendedModelIds": [],
             "tier": self.tier(),
         })
+    }
+}
+
+/// More memory in use than the card has is not a reading of this card.
+fn free_vram_bytes(total: u64, in_use: Option<u64>) -> Option<u64> {
+    in_use.and_then(|used| total.checked_sub(used))
+}
+
+/// Dedicated memory every program together holds on this card.
+fn dedicated_vram_in_use(gpu_name: &str) -> Option<u64> {
+    #[cfg(windows)]
+    {
+        windows_gpu::Adapter::find(gpu_name)?.dedicated()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = gpu_name;
+        None
     }
 }
 
@@ -592,6 +618,33 @@ mod tests {
         assert_eq!(cores_within_affinity(3, 0b010011, mixed.into_iter()), Some(2));
         assert_eq!(cores_within_affinity(2, 63, mixed.into_iter()), Some(2));
         assert_eq!(cores_within_affinity(6, 0, mixed.into_iter()), None);
+    }
+
+    #[test]
+    fn free_video_memory_is_what_the_card_reports_or_unknown_never_a_guess() {
+        assert_eq!(free_vram_bytes(16 * GIB, Some(15 * GIB)), Some(GIB));
+        assert_eq!(free_vram_bytes(16 * GIB, Some(16 * GIB)), Some(0));
+        assert_eq!(free_vram_bytes(16 * GIB, None), None);
+        assert_eq!(free_vram_bytes(16 * GIB, Some(17 * GIB)), None);
+        // No system has this card, so nobody can measure what is free on it.
+        let hw = profile_with(&[("Synthetic card that is not installed", 16, false)]);
+        assert_eq!(hw.max_vram_bytes(), Some(16 * GIB));
+        for report in [hw.browse_fingerprint_json(), hw.status_hardware_json(Vec::new())] {
+            assert_eq!(report["availableVramBytes"], Value::Null);
+        }
+    }
+
+    /// On a Windows computer with one discrete card this prints the live
+    /// reading and how long it took. Elsewhere there is nothing to measure.
+    #[test]
+    fn the_free_video_memory_of_this_computer_stays_within_its_card() {
+        let hw = probe_system();
+        let started = std::time::Instant::now();
+        let free = hw.available_vram_bytes();
+        println!("total={:?} free={free:?} read in {:?}", hw.max_vram_bytes(), started.elapsed());
+        if let Some(free) = free {
+            assert!(hw.max_vram_bytes().is_some_and(|total| free <= total));
+        }
     }
 
     #[test]

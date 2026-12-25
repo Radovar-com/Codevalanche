@@ -1,0 +1,128 @@
+{
+  "ar": {
+    "chooseFolder": "اختيار مجلد",
+    "addFolder": "إضافة مجلد",
+    "addFiles": "إضافة صور وملفات",
+    "supportedFiles": "الملفات المدعومة",
+    "allFiles": "كل الملفات"
+  },
+  "de": {
+    "chooseFolder": "Ordner auswählen",
+    "addFolder": "Ordner hinzufügen",
+    "addFiles": "Fotos & Dateien hinzufügen",
+    "supportedFiles": "Unterstützte Dateien",
+    "allFiles": "Alle Dateien"
+  },
+  "en": {
+    "chooseFolder": "Choose a folder",
+    "addFolder": "Add folder",
+    "addFiles": "Add photos & files",
+    "supportedFiles": "Supported files",
+    "allFiles": "All files"
+  },
+  "es": {
+    "chooseFolder": "Elegir una carpeta",
+    "addFolder": "Añadir carpeta",
+    "addFiles": "Añadir fotos y archivos",
+    "supportedFiles": "Archivos compatibles",
+    "allFiles": "Todos los archivos"
+  },
+  "fr": {
+    "chooseFolder": "Choisir un dossier",
+    "addFolder": "Ajouter un dossier",
+    "addFiles": "Ajouter des photos et des fichiers",
+    "supportedFiles": "Fichiers pris en charge",
+    "allFiles": "Tous les fichiers"
+  },
+  "hi": {
+    "chooseFolder": "फ़ोल्डर चुनें",
+    "addFolder": "फ़ोल्डर जोड़ें",
+    "addFiles": "फ़ोटो और फ़ाइलें जोड़ें",
+    "supportedFiles": "समर्थित फ़ाइलें",
+    "allFiles": "सभी फ़ाइलें"
+  },
+  "id": {
+    "chooseFolder": "Pilih folder",
+    "addFolder": "Tambah folder",
+    "addFiles": "Tambah foto & file",
+    "supportedFiles": "File yang didukung",
+    "allFiles": "Semua file"
+  },
+  "it": {
+    "chooseFolder": "Scegli una cartella",
+    "addFolder": "Aggiungi cartella",
+    "addFiles": "Aggiungi foto e file",
+    "supportedFiles": "File supportati",
+    "allFiles": "Tutti i file"
+  },
+  "ja": {
+    "chooseFolder": "フォルダーを選択",
+    "addFolder": "フォルダーを追加",
+    "addFiles": "写真とファイルを追加",
+    "supportedFiles": "対応ファイル",
+    "allFiles": "すべてのファイル"
+  },
+  "ko": {
+    "chooseFolder": "폴더 선택",
+    "addFolder": "폴더 추가",
+    "addFiles": "사진 및 파일 추가",
+    "supportedFiles": "지원되는 파일",
+    "allFiles": "모든 파일"
+  },
+  "pt-BR": {
+    "chooseFolder": "Escolher uma pasta",
+    "addFolder": "Adicionar pasta",
+    "addFiles": "Adicionar fotos e arquivos",
+    "supportedFiles": "Arquivos compatíveis",
+    "allFiles": "Todos os arquivos"
+  },
+  "ro": {
+    "chooseFolder": "Alege un folder",
+    "addFolder": "Adaugă folder",
+    "addFiles": "Adaugă fotografii și fișiere",
+    "supportedFiles": "Fișiere acceptate",
+    "allFiles": "Toate fișierele"
+  },
+  "ru": {
+    "chooseFolder": "Выбрать папку",
+    "addFolder": "Добавить папку",
+    "addFiles": "Добавить фото и файлы",
+    "supportedFiles": "Поддерживаемые файлы",
+    "allFiles": "Все файлы"
+  },
+  "ta": {
+    "chooseFolder": "கோப்புறையைத் தேர்ந்தெடுக்கவும்",
+    "addFolder": "கோப்புறையைச் சேர்க்கவும்",
+    "addFiles": "படங்களையும் கோப்புகளையும் சேர்க்கவும்",
+    "supportedFiles": "ஆதரிக்கப்படும் கோப்புகள்",
+    "allFiles": "எல்லாக் கோப்புகளும்"
+  },
+  "tr": {
+    "chooseFolder": "Klasör seç",
+    "addFolder": "Klasör ekle",
+    "addFiles": "Fotoğraf ve dosya ekle",
+    "supportedFiles": "Desteklenen dosyalar",
+    "allFiles": "Tüm dosyalar"
+  },
+  "vi": {
+    "chooseFolder": "Chọn thư mục",
+    "addFolder": "Thêm thư mục",
+    "addFiles": "Thêm ảnh & tệp",
+    "supportedFiles": "Tệp được hỗ trợ",
+    "allFiles": "Tất cả tệp"
+  },
+  "zh-Hans": {
+    "chooseFolder": "选择文件夹",
+    "addFolder": "添加文件夹",
+    "addFiles": "添加照片和文件",
+    "supportedFiles": "支持的文件",
+    "allFiles": "所有文件"
+  },
+  "zh-Hant": {
+    "chooseFolder": "選擇資料夾",
+    "addFolder": "新增資料夾",
+    "addFiles": "新增照片與檔案",
+    "supportedFiles": "支援的檔案",
+    "allFiles": "所有檔案"
+  }
+}

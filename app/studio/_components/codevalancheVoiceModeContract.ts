@@ -18,7 +18,7 @@ import type { CodevalancheVoiceModePreferences } from "./codevalancheVoiceModePr
  * every render; the machine decides whether it has already dealt with it.
  */
 export type CodevalancheVoiceModeReply = {
-  readonly answer?: import("../../../lib/codevalanche/voice/codevalancheVoiceInterruption.ts").VoiceAnswerOrigin
+  readonly answer?: import("../../../lib/contracts/voice/codevalancheVoiceReplyContract.ts").VoiceAnswerOrigin
   readonly replyId: string
   readonly text: string
   /**
@@ -42,7 +42,7 @@ export type CodevalancheVoiceSubmission = {
 }
 export const CODEVALANCHE_VOICE_MODE_HANDED_HOLD_MS = 2_500
 export type CodevalancheVoiceModeSendContext = {
-  playbackPlace?: import("../../../lib/codevalanche/voice/codevalancheVoiceHandsFreeConversations.ts").VoicePlaybackPlace
+  playbackPlace?: import("../../../lib/contracts/voice/codevalancheVoiceReplyContract.ts").VoicePlaybackPlace
   capturedAt: string
   sourceSessionId: string
   submissionToken: string
@@ -52,7 +52,7 @@ export type CodevalancheVoiceModeSendContext = {
 }
 
 export type CodevalancheVoiceModeInput = {
-  readonly playbackPlace?: () => import("../../../lib/codevalanche/voice/codevalancheVoiceHandsFreeConversations.ts").VoicePlaybackPlace | undefined
+  readonly playbackPlace?: () => import("../../../lib/contracts/voice/codevalancheVoiceReplyContract.ts").VoicePlaybackPlace | undefined
   /** Task that owns this microphone session and its pending asynchronous work. */
   readonly ownerId?: string
   /** Whether the composer can offer voice mode at all (workspace selected). */
@@ -81,7 +81,7 @@ export type CodevalancheVoiceModeInput = {
     languageTag?: string | null
   }): Promise<CodevalancheVoiceTranscriptionResult>
   /** Loads the speech-to-text engine now; called when hands-free starts and while it runs. */
-  warm?(): void
+  warm?(): void | Promise<unknown>
   /** Decodes one short sample on the engine on this computer and returns how long it took; absent for a cloud route. */
   probeDecode?(clip: { wav: Uint8Array; durationMs: number; signal?: AbortSignal }): Promise<number | null>
   /** Hands a finished utterance to the composer, which sends it. */
@@ -113,6 +113,8 @@ export type CodevalancheVoiceModeSpeechProgress = {
 export type CodevalancheVoiceModeSurface = {
   readonly active: boolean
   readonly starting?: boolean
+  /** The speech engine on this computer is still loading: what is said now is kept and written once it is ready. */
+  readonly enginePreparing?: boolean
   /** Another conversation in this window is in voice mode: this one offers no start (`codevalancheVoiceModeOneAtATime.ts`). */
   readonly busyElsewhere?: boolean
   readonly phase: CodevalancheVoiceConversationPhase

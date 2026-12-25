@@ -1,7 +1,7 @@
 [
   {
     "name": "missions_start_agents",
-    "description": "Start tasks. Get IDs, links, states or errors and alerts on completion, blockers or owner needs.",
+    "description": "Start tasks. Returns IDs, links, states or errors. Alerts on end, blockers, owner needs.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -52,7 +52,14 @@
                   "commit",
                   "local"
                 ],
-                "description": "Default HEAD. Use local only on explicit owner request. Report returned repo, branch, commit and local edits."
+                "description": "Default HEAD. local only on explicit owner request. Report returned repo, branch, commit, local edits."
+              },
+              "merge": {
+                "type": "string",
+                "enum": [
+                  "ask_owner"
+                ],
+                "description": "Only if the owner asked to approve merges."
               },
               "isolation": {
                 "type": "string",
@@ -60,7 +67,7 @@
                   "worktree",
                   "folder"
                 ],
-                "description": "Default Git copy if known. worktree requires one, folder reads or works outside Git. Verified copies merge locally, empty ones drop."
+                "description": "Default Git copy if known. worktree needs one, folder reads or works outside Git. Verified copies merge locally, empty drop."
               },
               "files": {
                 "type": "array",
@@ -95,7 +102,13 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 1000,
-                "description": "Repo path/name for worktree isolation. Defaults to owner's choice. Ambiguity returns options."
+                "description": "Path/name for worktree isolation. Default owner's choice. Ambiguity returns options."
+              },
+              "result": {
+                "type": "string"
+              },
+              "check": {
+                "type": "string"
               }
             },
             "required": [
@@ -107,7 +120,11 @@
         },
         "attach_owner_message": {
           "type": "boolean",
-          "description": "Include latest owner text verbatim."
+          "description": "Quote latest owner text."
+        },
+        "proposal": {
+          "type": "boolean",
+          "description": "Owner wants the plan first: starts nothing, needs result and check."
         }
       },
       "required": [
@@ -124,7 +141,7 @@
   },
   {
     "name": "missions_message_agent",
-    "description": "Follow up or restart idle agent. Returns delivery, queue or failure reason.",
+    "description": "Follow up or restart idle agent. Returns delivery, queue or failure.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -145,11 +162,11 @@
             "queue",
             "correction"
           ],
-          "description": "Default live if possible, else next turn. queue waits. correction steers if supported, else queues first."
+          "description": "Default live if possible, else next turn. queue waits. correction steers if supported, else queues."
         },
         "attach_owner_message": {
           "type": "boolean",
-          "description": "Include latest owner text verbatim."
+          "description": "Quote latest owner text."
         },
         "steps": {
           "type": "array",
@@ -177,7 +194,7 @@
   },
   {
     "name": "missions_list_agents",
-    "description": "Group by owner need, work, checks and closure. See links, merges, measured context and read-only ownerTasks.",
+    "description": "Grouped by owner need, work, checks, closure, with links, merges, context and read-only ownerTasks.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -192,7 +209,7 @@
   },
   {
     "name": "missions_read_agent",
-    "description": "Read status, recent messages oldest first, turn answer, measured context and usage. Missing data is unknown, never estimate.",
+    "description": "Read status, recent messages oldest first, turn answer, measured context, usage. Missing is unknown, never estimate.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -206,7 +223,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 100,
-          "description": "Latest, default 20."
+          "description": "Default 20."
         },
         "turn": {
           "type": "integer",
@@ -258,7 +275,7 @@
   },
   {
     "name": "missions_remember",
-    "description": "Save a sourced note once. Rules and goal require an exact owner decision quote. Otherwise use MEMORY.md.",
+    "description": "Save a sourced note once. Rules and goal need an exact owner quote.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -279,22 +296,29 @@
             "coordinator_note",
             "lesson"
           ],
-          "description": "Default coordinator_note. Sourced lessons go to lessons.md and never grant permission or decisions."
+          "description": "Default coordinator_note. Lessons: lessons.md, never grant permission or decisions."
         },
         "sourceMessageId": {
           "type": "string",
           "maxLength": 256,
-          "description": "Required owner_decision source."
+          "description": "Needed for owner_decision."
         },
         "quote": {
           "type": "string",
           "maxLength": 4000,
-          "description": "Exact owner_decision quote, 20+ chars."
+          "description": "Exact quote, 20+ chars."
+        },
+        "merge": {
+          "type": "string",
+          "enum": [
+            "ask_owner"
+          ],
+          "description": "If merges need the owner's yes: hold all. Already in Instructions or rules.md: quote only."
         },
         "replaces": {
           "type": "string",
           "maxLength": 4000,
-          "description": "Old rules.md decision to archive."
+          "description": "Old rule to archive."
         }
       },
       "required": [
@@ -345,7 +369,7 @@
   },
   {
     "name": "missions_reopen_agent",
-    "description": "Restart closed, stopped or finished agents in place. For open agents use missions_message_agent.",
+    "description": "Restart closed, stopped or finished agents. If open, use missions_message_agent.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -447,7 +471,7 @@
             "minLength": 1,
             "maxLength": 300
           },
-          "description": "Chat links to remove."
+          "description": "Chat links."
         }
       },
       "additionalProperties": false
@@ -461,7 +485,7 @@
   },
   {
     "name": "missions_list_models",
-    "description": "List runnable models, IDs, harnesses, efforts, account, location and capabilities before switching.",
+    "description": "List runnable models: IDs, harness, efforts, account, location, capabilities.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -511,15 +535,22 @@
           "minimum": 0,
           "maximum": 100000
         },
+        "merge": {
+          "type": "string",
+          "enum": [
+            "ask_owner"
+          ],
+          "description": "As at start."
+        },
         "covers": {
           "type": "string",
           "minLength": 1,
           "maxLength": 4000,
-          "description": "Required on pass. State what was proved."
+          "description": "On pass: what was proved."
         },
         "check": {
           "type": "object",
-          "description": "Required on pass.\ncommand: run in agent folder, record exit and output.\nrecompute: compare output with claim.\ncross: independent model review.\nread: if no matching command, use read and name inspected changes in covers.",
+          "description": "Required on pass.\ncommand: run in agent folder, record exit, output.\nrecompute: compare output with claim.\ncross: blind verifier agrees.\nreview: reviewer's verdict.\nread: no matching command, name changes read in covers.",
           "properties": {
             "kind": {
               "type": "string",
@@ -527,6 +558,7 @@
                 "command",
                 "recompute",
                 "cross",
+                "review",
                 "read"
               ]
             },
@@ -559,8 +591,7 @@
             },
             "verifier": {
               "type": "string",
-              "minLength": 1,
-              "description": "Cross model."
+              "minLength": 1
             },
             "compare": {
               "type": "string",
@@ -600,7 +631,7 @@
   },
   {
     "name": "missions_correct",
-    "description": "Correct one exact earlier line in place. The owner sees both versions.",
+    "description": "Correct one exact earlier line. Owner sees both versions.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -632,7 +663,7 @@
   },
   {
     "name": "missions_get_usage",
-    "description": "Read project, thread and model tokens, cache, budget, plan windows and recent Coordinator usage. Missing is unknown. Budgets advise only.",
+    "description": "Read tokens by project, thread, model, Coordinator, cache, budget, plan windows. Missing is unknown. Budgets advise only.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -647,7 +678,7 @@
   },
   {
     "name": "missions_ask_owner",
-    "description": "Ask an irreversible or goal-changing choice in DECISIONS. Nonblocking, does not expire. Reply starts a turn and grants no other approval.",
+    "description": "Ask the owner's choices on a card, not in chat. Nonblocking, does not expire. Reply starts a turn, grants no other approval.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -687,7 +718,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 3,
-          "description": "Zero-based index."
+          "description": "Index you recommend, from 0."
         }
       },
       "required": [
@@ -706,7 +737,7 @@
   },
   {
     "name": "missions_wait_agent",
-    "description": "Wait without a model turn. Returns next completed turn or timeout and state.",
+    "description": "Wait without a model turn for the next completed turn or timeout.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -740,7 +771,7 @@
   },
   {
     "name": "missions_read_owner",
-    "description": "Read latest owner messages and times. Keep source IDs private when citing decisions.",
+    "description": "Read latest owner messages and times. Keep source IDs private.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -762,7 +793,7 @@
   },
   {
     "name": "missions_start_verifier",
-    "description": "Request a blind check on another model when direct checks fail. For a read-only verifier use readOnly=true with Codex or ask the owner. Never substitute a regular agent. Compare via cross. Verifier cannot deliver.",
+    "description": "Another model redoes the task blind, or with review=true judges the finished version. readOnly=true needs Codex, else ask owner. Cannot deliver.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -779,11 +810,14 @@
         },
         "readOnly": {
           "type": "boolean",
-          "description": "Restrict writing on every turn. Requires a distinct Codex model."
+          "description": "Distinct Codex model only."
         },
         "effort": {
           "type": "string",
           "maxLength": 40
+        },
+        "review": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -899,7 +933,7 @@
   },
   {
     "name": "missions_propose_routine",
-    "description": "Propose a local schedule for owner review. Acceptance schedules the Coordinator with native permissions and grants no action approvals. This tool never creates an automation.",
+    "description": "Propose a local schedule for owner review. If accepted it wakes the Coordinator with native permissions granting no approvals. It never creates an automation.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -936,7 +970,7 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 7,
-              "description": "Weekly, Mon=1 to Sun=7. Default 1."
+              "description": "Mon=1 to Sun=7, default 1."
             }
           },
           "required": [
@@ -976,7 +1010,7 @@
   },
   {
     "name": "missions_save_result",
-    "description": "Save project text with source and time for reuse.",
+    "description": "Save text with its source for reuse.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1004,7 +1038,7 @@
   },
   {
     "name": "missions_list_results",
-    "description": "List project results with provenance.",
+    "description": "List saved results with source.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1025,7 +1059,7 @@
   },
   {
     "name": "missions_read_result",
-    "description": "Read full saved project text and provenance by ID.",
+    "description": "Read one saved result in full by ID.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1048,7 +1082,7 @@
   },
   {
     "name": "missions_answer_agent",
-    "description": "Resume a helper by answering its question from task and owner words. Only the owner handles approvals and forms.",
+    "description": "Resume a helper by answering from task and owner words. Only the owner handles approvals and forms.",
     "inputSchema": {
       "type": "object",
       "properties": {

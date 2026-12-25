@@ -14,13 +14,18 @@ pub fn agent_folders(project: &Project, template: &Value) -> Vec<String> {
         return vec![];
     }
     let mut folders = project.settings.preapproved_folder_paths.clone();
-    let coordinator = template["executionContext"]["additionalFolderPaths"].as_array().into_iter().flatten();
-    for folder in coordinator.filter_map(Value::as_str).map(str::trim).filter(|f| !f.is_empty()) {
-        if !folders.iter().any(|known| known == folder) {
-            folders.push(folder.to_owned());
+    for folder in named_folders(template) {
+        if !folders.contains(&folder) && !project.settings.folder_removed(&folder) {
+            folders.push(folder);
         }
     }
     folders
+}
+
+/// The folders a turn's input names.
+pub(super) fn named_folders(input: &Value) -> Vec<String> {
+    let named = input["executionContext"]["additionalFolderPaths"].as_array().into_iter().flatten();
+    named.filter_map(Value::as_str).map(str::trim).filter(|f| !f.is_empty()).map(str::to_owned).collect()
 }
 
 fn unavailable(message: impl Into<String>) -> MissionsError {
@@ -67,6 +72,12 @@ pub(super) fn listed(ports: &ShellPorts, project: &Project) -> MissionsResult<Ve
 pub(super) fn resolve(ports: &ShellPorts, project: &Project, model: &str, effort: Option<&str>) -> MissionsResult<Value> {
     let own = ports.template(project).ok().and_then(|t| t["modelChoice"]["connectionId"].as_str().map(str::to_owned));
     models::pick(&entries(&ports.base.profile_dir, project)?, model, effort, own.as_deref()).map(|target| target.to_json())
+}
+
+/// Why an agent's saved model or effort can no longer run; a list that cannot
+/// be read now says nothing.
+pub(super) fn gone(ports: &ShellPorts, project: &Project, target: &Value) -> Option<String> {
+    models::gone(&entries(&ports.base.profile_dir, project).ok()?, target)
 }
 
 /// The coordinator's template with an agent's own model in its place: the
@@ -151,9 +162,44 @@ pub(super) fn plan_usage() -> Value {
     codevalanche_ai_connections::json_compat::to_host(&codevalanche_ai_connections::usage::read_bound_snapshot(&context))
 }
 
+/// N14: a run waits up to minutes for its copy, and the owner may withdraw the access meanwhile.
+/// The folders a run Missions started for an agent may have now, never more than it asked for;
+/// refused when it asked for a wider mode than the project's present one, or that cannot be read.
+/// `None`: not such a run.
+pub fn current_folders(scope: &RunScope, tool_call_id: &str, input: &Value) -> AgentResult<Option<Vec<String>>> {
+    if !tool_call_id.starts_with(&format!("missions_external_{MISSIONS_RUN}")) {
+        return Ok(None);
+    }
+    let Some((_, project, _)) = recorded_worker(scope)? else { return Ok(None) };
+    let own = &input["nativePermission"];
+    let harness = own["contractId"].as_str().unwrap_or("");
+    let asked = MODES.iter().position(|mode| own["value"].as_str().is_some_and(|value| autonomy_profile(harness, mode) == Some(value)));
+    let mode = effective_agent_autonomy(&project);
+    if project.settings.unreadable || (autonomy_profile(harness, mode).is_some() && asked > mode_rank(mode)) {
+        return Err(AgentError::new(409, "missions_access_changed", "missions_access_changed"));
+    }
+    let allowed = agent_folders(&project, input);
+    Ok(Some(named_folders(input).into_iter().filter(|folder| allowed.contains(folder)).collect()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 23 Dec 2026: the Coordinator's last turn still names a folder the owner
+    /// took out; nobody gets it back.
+    #[test]
+    fn a_folder_the_owner_took_out_comes_back_to_nobody() {
+        let template = json!({"executionContext": {"additionalFolderPaths": ["/code/api", "/data/shared", " "]}});
+        let mut taken_out = project("automatic");
+        taken_out.settings.local_access = true;
+        assert_eq!(agent_folders(&taken_out, &template), ["/code/api", "/data/shared"]);
+        taken_out.settings.removed_folder_paths = vec!["/data/shared/".into(), "/code/api".into()];
+        assert!(agent_folders(&taken_out, &template).is_empty());
+        let mut turn = template.clone();
+        apply_coordinator_access(&taken_out, &mut turn);
+        assert_eq!(turn["executionContext"]["additionalFolderPaths"], json!([]));
+    }
 
     /// 23 Nov 2026 (Google's consumer terms, switch on): the coordinator's
     /// model list leaves Antigravity out and an agent's run on it is refused;

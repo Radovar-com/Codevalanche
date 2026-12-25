@@ -4,6 +4,11 @@ edition.workspace = true
 version.workspace = true
 
 [dependencies]
-codevalanche-fs-journal = { path = "../../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../../codevalanche-fs-journal-atomic" }
 serde_json = { workspace = true }
 tiny_http = { workspace = true }
+
+## Test support only, so an example: no product build makes or ships it.
+[[example]]
+name = "scripted-llama-server"
+path = "test_support/scripted_llama_server.rs"

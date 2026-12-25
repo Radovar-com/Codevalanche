@@ -1,9 +1,9 @@
 mod support;
 use codevalanche_projects::{registry, ProjectsContext};
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, fs, path::PathBuf};
+use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
 fn fixture() -> (tempfile::TempDir, ProjectsContext) {
-    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tmp");
+    let base = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tmp");
     fs::create_dir_all(&base).unwrap();
     let canonical = base.canonicalize().unwrap();
     let spelling = canonical.to_string_lossy();

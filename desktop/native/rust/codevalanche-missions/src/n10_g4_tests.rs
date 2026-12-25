@@ -314,7 +314,7 @@ fn n10_g4_06_conflict_card_lists_files_and_diff() {
         &r.main,
         &["worktree", "add", "-qb", "worker", wt.to_str().unwrap()],
     );
-    let base = crate::merge::worktree_base(wt.to_str().unwrap(), None).unwrap();
+    let base = crate::merge::worktree_base(wt.to_str().unwrap(), None, None).unwrap();
     commit(&wt, "a.txt", "agent-a\n");
     commit(&wt, "b.txt", "agent-b\n");
     commit(&r.main, "a.txt", "owner-a\n");
@@ -965,4 +965,33 @@ fn n10_g4_20_fetch_runs_no_owner_hook_and_no_auto_maintenance() {
     assert!(args.windows(2).any(|w| w[0] == "-c" && w[1].starts_with("core.hooksPath=")), "{args:?}");
     let fetch = args.iter().position(|a| a == "fetch").unwrap();
     assert!(args.iter().take(fetch).filter(|a| a.as_str() == "-c").count() >= 4, "settings come before the fetch: {args:?}");
+}
+
+/// The Coordinator reads the checks again when a note tells it they failed:
+/// a note at each read would wake it for ever on the same red checks.
+#[test]
+fn n10_g4_21_the_same_red_checks_are_told_once() {
+    let dir = std::mem::ManuallyDrop::new(tempfile::tempdir().unwrap());
+    let (m, fake) = setup(&dir);
+    fake.set("run_coord_1", crate::Phase::Running, "", 1);
+    let answer = start(&m, "pr-once", 1);
+    let id = answer["agents"][0]["id"].as_str().unwrap().to_owned();
+    let saved = id.clone();
+    m.store.update_project(WS, move |p| {
+        p.settings.agent_merges.insert(saved, json!({"publication": {"repository":"publish.example/team/project", "branch":"cv/x"}}));
+        Ok(())
+    }).unwrap();
+    let checks = |head: &str, conclusion: &str| {
+        fake.w().pr_answer = crate::remote::classify_pr(json!({"number":7,"headRefOid":head,"statusCheckRollup":[{"conclusion":conclusion}]}));
+        m.read_pr_status(WS, &id).unwrap();
+        m.store.pending_inbox(WS, crate::model::COORDINATOR).unwrap().iter().filter(|i| i.kind.starts_with("decide:pr:")).count()
+    };
+    assert_eq!(checks("a", "FAILURE"), 1);
+    assert_eq!(checks("a", "FAILURE"), 1, "the same red checks");
+    fake.w().pr_answer = json!({"available": false});
+    m.read_pr_status(WS, &id).unwrap();
+    assert_eq!(checks("a", "FAILURE"), 1, "GitHub did not answer in between");
+    assert_eq!(checks("b", "FAILURE"), 2, "another commit");
+    assert_eq!(checks("b", "SUCCESS"), 2);
+    assert_eq!(checks("b", "FAILURE"), 3, "red again after green");
 }

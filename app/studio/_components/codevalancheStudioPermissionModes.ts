@@ -75,6 +75,13 @@ export type CodevalancheStudioPermissionModePresentation = {
   readonly tone: CodevalancheStudioPermissionModeTone
 }
 
+const CLAUDE_MANUAL: CodevalancheStudioPermissionModePresentation = {
+  labelKey: "studio.permission.claude.manual.label",
+  descriptionKey: "studio.permission.claude.manual.description",
+  icon: "manual",
+  tone: "neutral",
+}
+
 const CLAUDE_BYPASS: CodevalancheStudioPermissionModePresentation = {
   labelKey: "studio.permission.claude.bypass.label",
   descriptionKey: "studio.permission.claude.fullAccess.description",
@@ -144,12 +151,9 @@ const PERMISSION_MODE_PRESENTATION: Readonly<Record<string, CodevalancheStudioPe
     icon: "auto",
     tone: "neutral",
   },
-  "claude-code:manual": {
-    labelKey: "studio.permission.claude.manual.label",
-    descriptionKey: "studio.permission.claude.manual.description",
-    icon: "manual",
-    tone: "neutral",
-  },
+  "claude-code:manual": CLAUDE_MANUAL,
+  // The same mode under the name an older Claude Code lists it by.
+  "claude-code:default": CLAUDE_MANUAL,
   "claude-code:acceptEdits": {
     labelKey: "studio.permission.claude.acceptEdits.label",
     descriptionKey: "studio.permission.claude.acceptEdits.description",
@@ -252,7 +256,8 @@ export function listCodevalancheStudioPermissionModeIds(input: {
   const advertised = input.advertisedModeIds.filter((id) => !hidden.has(id) && id !== CODEVALANCHE_NATIVE_PERMISSION_HARNESS_DEFAULT_ID)
   if (input.harnessId !== "claude-code") return advertised
   const advertisedSet = new Set(advertised)
-  const ordered = CODEVALANCHE_CLAUDE_PERMISSION_MODE_ORDER.filter((id) => advertisedSet.has(id))
+  const askId = !advertisedSet.has("manual") && advertisedSet.has("default") ? "default" : "manual"
+  const ordered = CODEVALANCHE_CLAUDE_PERMISSION_MODE_ORDER.map((id) => id === "manual" ? askId : id).filter((id) => advertisedSet.has(id))
   const orderedSet = new Set<string>(ordered)
   // A mode Claude Code adds later still appears — after the five it names —
   // rather than vanishing because this table has not been updated yet.
@@ -286,6 +291,43 @@ export function isCodevalancheStudioUnrestrictedPermissionMode(input: {
   return describeCodevalancheStudioPermissionModePresentation({ harnessId: input.harnessId, modeId: input.modeId })?.tone === "warning"
 }
 
+/**
+ * How much each mode lets through without the person, least first: 0 and 1 are
+ * the modes at least as strict as asking. A mode not here (a custom profile, a
+ * mode added later) cannot be compared.
+ */
+const PERMISSION_MODE_WIDTH: Readonly<Record<string, number>> = {
+  "claude-code:plan": 0, "claude-code:default": 1, "claude-code:manual": 1, "claude-code:acceptEdits": 2,
+  "claude-code:auto": 3, "claude-code:dontAsk": 4, "claude-code:bypassPermissions": 4,
+  "codex:never:read-only": 0, "codex::read-only": 1, "codex:on-request:read-only": 1, "codex::workspace": 2,
+  "codex:never:workspace-write": 3, "codex:never:danger-full-access": 4, "codex::danger-full-access": 4,
+  "gemini-cli:plan": 0, "gemini-cli:default": 1, "gemini-cli:auto_edit": 2, "gemini-cli:yolo": 4,
+  "zcode:plan": 0,
+}
+
+/** The mode in which a CLI asks, under the name every version of it takes (the phone's `safe_mode`). */
+const PERMISSION_ASKING_MODE: Readonly<Record<string, string>> = {
+  "claude-code": "default", codex: ":read-only", "gemini-cli": "default",
+}
+
+/**
+ * What may be sent for a remembered mode while the CLI's own list is unread: a
+ * mode at least as strict as asking as it is; a wider one only up to the CLI's
+ * own setting, or its asking mode when that setting is not known.
+ */
+function confineUnreadPermissionMode(harnessId: string, modeId: string, harnessModeId: string | null): string {
+  const width = (id: string | null): number | undefined => id ? PERMISSION_MODE_WIDTH[`${harnessId}:${id}`] : undefined
+  const remembered = width(modeId)
+  if (modeId === CODEVALANCHE_NATIVE_PERMISSION_HARNESS_DEFAULT_ID || (remembered !== undefined && remembered <= 1)) return modeId
+  const asking = PERMISSION_ASKING_MODE[harnessId]
+  if (!asking) return CODEVALANCHE_NATIVE_PERMISSION_HARNESS_DEFAULT_ID
+  const own = width(harnessModeId)
+  if (!harnessModeId || own === undefined) return asking
+  if (own <= 1) return harnessModeId
+  if (remembered === undefined) return asking
+  return own <= remembered ? harnessModeId : modeId
+}
+
 export type CodevalancheStudioPermissionModeEntryPoint =
   /** A saved conversation, or a new conversation inside an existing project. */
   | "project"
@@ -308,6 +350,8 @@ export function resolveCodevalancheStudioPermissionModeSelection(input: {
   readonly conversationModeId?: string | null
   readonly workspaceModeId?: string | null
   readonly appModeId?: string | null
+  /** Set while the CLI's modes are unread: nothing is advertised, and the remembered mode is confined. */
+  readonly unread?: { readonly harnessModeId: string | null }
 }): { readonly modeId: string | null; readonly source: CodevalancheStudioPermissionModeSource } {
   const advertised = new Set(input.advertisedModeIds)
   const listed = listCodevalancheStudioPermissionModeIds({
@@ -332,11 +376,12 @@ export function resolveCodevalancheStudioPermissionModeSelection(input: {
   for (const candidate of candidates) {
     // A remembered mode is honoured even when it is no longer LISTED, which is
     // what keeps a stored `dontAsk` working without putting it back on the menu.
-    if (candidate.modeId && advertised.has(candidate.modeId)) {
+    if (candidate.modeId && (input.unread || advertised.has(candidate.modeId))) {
       // N4 / B19: an unrestricted mode is never inherited from the workspace
       // or the app; only the conversation that picked it keeps it.
       if (candidate.source !== "conversation"
         && isCodevalancheStudioUnrestrictedPermissionMode({ harnessId: input.harnessId, modeId: candidate.modeId })) continue
+      if (input.unread) return { modeId: confineUnreadPermissionMode(input.harnessId ?? "", candidate.modeId, input.unread.harnessModeId), source: candidate.source }
       return { modeId: candidate.modeId, source: candidate.source }
     }
   }

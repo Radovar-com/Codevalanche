@@ -6,6 +6,8 @@ edition = "2021"
 [dependencies]
 codevalanche-browser-consent = { path = "../../../desktop/native/rust/browser-consent" }
 codevalanche-browser-data = { path = "../../../desktop/native/rust/browser-data" }
+codevalanche-fs-journal-atomic = { path = "../../../desktop/native/rust/codevalanche-fs-journal-atomic" }
+codevalanche-settings-domain = { path = "../../../desktop/domains/settings" }
 serde_json = "1"
 chrono = { version = "=0.4.45", features = ["clock"] }
 uuid = { version = "1", features = ["v4"] }

@@ -8,7 +8,7 @@
 //! data), no cookie, no account token, no installation id, no app version,
 //! over the governed HTTPS door (public addresses only, no redirect, a
 //! deadline, a byte bound). The answer is rebuilt from a closed shape: short
-//! plain-text strings for the 17 UI languages only. Nothing in it becomes HTML
+//! plain-text strings for the 18 UI languages only. Nothing in it becomes HTML
 //! or a link; the page renders it as text.
 use crate::fn7_auth::custody::{AccountService, ServiceDoor, ServiceRequest};
 use crate::proxy::http_ingress::extensions::{ExtensionHandler, ExtensionRequest, ExtensionResponse};
@@ -27,7 +27,8 @@ const MAX_NOTES: usize = 20;
 const MAX_SECTIONS: usize = 8;
 /// The UI languages (`lib/localization/codevalancheLocaleCatalog.ts`).
 pub const LOCALES: &[&str] = &[
-    "ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant",
+    "ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans",
+    "zh-Hant",
 ];
 
 /// Plain text: no control characters, no markup brackets, bounded length.

@@ -298,6 +298,27 @@ mod tests {
     }
 
     #[test]
+    fn the_watch_read_starts_no_filter_of_the_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("work");
+        std::fs::create_dir(&root).unwrap();
+        git(&root, &["init", "-q"]);
+        std::fs::write(root.join("a.txt"), "same\n").unwrap();
+        git(&root, &["-c", "core.autocrlf=false", "add", "a.txt"]);
+        let marker = dir.path().join("started");
+        let command = format!("echo x >> \"{}\"; cat", marker.to_string_lossy().replace('\\', "/"));
+        git(&root, &["config", "filter.trap.clean", &command]);
+        std::fs::create_dir_all(root.join(".git/info")).unwrap();
+        std::fs::write(root.join(".git/info/attributes"), "*.txt filter=trap\n").unwrap();
+        std::fs::write(root.join("a.txt"), "diff\n").unwrap();
+        let state = status(&root).unwrap();
+        assert!(!marker.exists(), "the planted program ran");
+        assert!(state.porcelain.contains("AM a.txt"), "the change is hidden: {state:?}");
+        std::process::Command::new("git").arg("status").current_dir(&root).output().unwrap();
+        assert!(marker.exists(), "the fixture's filter never runs");
+    }
+
+    #[test]
     fn fresh_waits_once_for_an_idle_folder_and_never_for_one_still_reading() {
         let poll = GitPoll::new(|root: &Path| {
             if root.ends_with("slow") {

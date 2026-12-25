@@ -27,3 +27,16 @@ export function subscribeCodevalancheStudioWorkspaceFilesChanged(
   window.addEventListener(CODEVALANCHE_STUDIO_WORKSPACE_FILES_CHANGED_EVENT, listener)
   return () => window.removeEventListener(CODEVALANCHE_STUDIO_WORKSPACE_FILES_CHANGED_EVENT, listener)
 }
+
+// A later answer can seal a crashed turn without changing any workspace file.
+type PersistedJournalTurn = { workspaceId: string; conversationId: string; runId: string }
+const journalListeners = new Set<(turn: PersistedJournalTurn) => void>()
+
+export function announcePersistedTurn(turn: PersistedJournalTurn) {
+  for (const listener of journalListeners) listener(turn)
+}
+
+export function subscribeToPersistedTurns(listener: (turn: PersistedJournalTurn) => void) {
+  journalListeners.add(listener)
+  return () => { journalListeners.delete(listener) }
+}

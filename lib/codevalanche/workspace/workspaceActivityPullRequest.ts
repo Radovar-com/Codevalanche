@@ -32,6 +32,8 @@ type CodevalancheWorkspaceActivityPullRequest = {
   mergeBlocked?: boolean
   checks: CodevalancheWorkspaceActivityPullRequestCheck[]
   requestedReviewers?: string[]
+  /** The last pages of comments could not be read. */
+  reviewCommentsIncomplete?: boolean
   comments: CodevalancheWorkspaceActivityPullRequestComment[]
   commentCount: number
   reviewCommentCount: number

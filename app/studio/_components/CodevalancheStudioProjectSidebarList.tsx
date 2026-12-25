@@ -12,6 +12,7 @@ import { groupProjectSidebarCards, nextProjectSidebarGroupWindow, projectSidebar
   type ProjectSidebarCard, type ProjectSidebarGroupId } from "./codevalancheStudioProjectSidebarGroupsModel.ts"
 import { useCodevalancheStudioSidebarFoldedGroups } from "./codevalancheStudioProjectSidebarFoldedGroups.ts"
 import { orderProjectSidebarFlat, type ProjectSidebarView } from "./codevalancheStudioProjectSidebarView.ts"
+import type { FocusOptions } from "./CodevalancheStudioSidebarFocusOptions"
 import { applyProjectSidebarLayout, isProjectSidebarFrozen, projectSidebarRegroupOffset, settleProjectSidebarLayout, PROJECT_SIDEBAR_REGROUP_MS,
   PROJECT_SIDEBAR_SETTLE_MS, type ProjectSidebarHeldLayout } from "./codevalancheStudioStableTaskGrouping.ts"
 
@@ -27,11 +28,12 @@ export type ProjectSidebarListCard = ProjectSidebarCard<string> & { render(): Re
 /**
  * The cards as drawn: groups and order hold still while the pointer is over the sidebar or the person
  * acted anywhere in the app in the last few seconds (an approval in the chat included), and regroup once
- * when calm (Maintainer, 13 Nov 2026). Each row's own status stays live.
+ * when calm (Maintainer, 13 Nov 2026). Each row's own status stays live. A sort the person just chose is
+ * what they are waiting for, so it lets go of the held order at once.
  */
-function useStableProjectSidebarCards(cards: readonly ProjectSidebarListCard[], rootRef: RefObject<HTMLDivElement | null>) {
+function useStableProjectSidebarCards(cards: readonly ProjectSidebarListCard[], rootRef: RefObject<HTMLDivElement | null>, sortKey: string) {
   const [, rerender] = useReducer((count: number) => count + 1, 0)
-  const hovered = useRef(false), lastActionAt = useRef<number | null>(null), held = useRef<ProjectSidebarHeldLayout | null>(null)
+  const hovered = useRef(false), lastActionAt = useRef<number | null>(null), held = useRef<ProjectSidebarHeldLayout | null>(null), heldSort = useRef(sortKey)
   const calmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     const root = rootRef.current
@@ -58,9 +60,28 @@ function useStableProjectSidebarCards(cards: readonly ProjectSidebarListCard[], 
     }
   }, [rootRef])
   const frozen = isProjectSidebarFrozen({ hovered: hovered.current, lastActionAt: lastActionAt.current, now: Date.now() })
-  const layout = settleProjectSidebarLayout(held.current, cards, frozen)
+  const layout = settleProjectSidebarLayout(heldSort.current === sortKey ? held.current : null, cards, frozen)
+  heldSort.current = sortKey
   held.current = layout
   return { cards: applyProjectSidebarLayout(cards, layout), frozen }
+}
+
+/**
+ * The flat list with the pointer on its rows: a row that arrives above would put another one under the pointer, and the
+ * click would open that one. It waits after the others, and takes its place on top once the pointer leaves the rows.
+ * The page says where the pointer is: over a row's menu, which is drawn elsewhere, no leave comes. A sort just chosen
+ * is what the person waits for, so it does not wait.
+ */
+function useHeldFlatOrder(sortKey: string) {
+  const rows = useRef<HTMLDivElement | null>(null), drawn = useRef<readonly string[]>([]), drawnSort = useRef(sortKey)
+  const [, redraw] = useReducer((count: number) => count + 1, 0)
+  const hold = <C extends { item: string }>(cards: readonly C[]): readonly C[] => {
+    const place = new Map(drawnSort.current === sortKey && rows.current?.matches(":hover") ? drawn.current.map((item, index) => [item, index]) : [])
+    const held = place.size ? [...cards].sort((a, b) => (place.get(a.item) ?? place.size) - (place.get(b.item) ?? place.size)) : cards
+    drawn.current = held.map(card => card.item); drawnSort.current = sortKey
+    return held
+  }
+  return { hold, rows: { ref: rows, onPointerLeave: redraw } }
 }
 
 /** When the list regroups, each row glides from where it was (FLIP, 200 ms); none under reduced motion. */
@@ -100,12 +121,16 @@ export function CodevalancheStudioProjectSidebarList(input: {
   emptyMessage: string
   /** Grouped by status (default) or one flat list, newest first, that never reorders on status (Maintainer, 13 Nov 2026). */
   view?: ProjectSidebarView
+  /** What "Sort by" says; `cards` already come in this order. */
+  sort?: Pick<FocusOptions, "sort" | "direction">
 }) {
   const { folded, toggle } = useCodevalancheStudioSidebarFoldedGroups(input.workspaceId)
   const [opened, setOpened] = useState<Partial<Record<ProjectSidebarGroupId, number>>>({})
   const [showClosed, setShowClosed] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const { cards } = useStableProjectSidebarCards(input.cards, rootRef)
+  const sortKey = input.sort ? `${input.sort.sort}:${input.sort.direction}` : ""
+  const { cards } = useStableProjectSidebarCards(input.cards, rootRef, sortKey)
+  const flat = useHeldFlatOrder(sortKey)
   const byId = new Map(cards.map(card => [card.item, card]))
   const { groups, closed } = groupProjectSidebarCards(cards)
   useProjectSidebarRegroupGlide(rootRef, groups.map(group => `${group.id}:${group.items.join(",")}`).join("|"))
@@ -128,10 +153,12 @@ export function CodevalancheStudioProjectSidebarList(input: {
   </section>
 
   if (input.view === "flat") {
-    const open = orderProjectSidebarFlat(cards.filter(card => !card.closed))
+    const openCards = cards.filter(card => !card.closed)
+    // The list's own order waits only for a pointer on its rows: a new task is on top at once. Another sort takes the order the cards came in.
+    const open = flat.hold(!input.sort || (input.sort.sort === "created" && input.sort.direction === "desc") ? orderProjectSidebarFlat(openCards) : openCards)
     return <div ref={rootRef} data-testid="sidebar-project-list" data-view="flat">
       {open.length === 0 ? <EmptyState variant="inline" as="div" className="cv-sb-empty" message={input.emptyMessage} />
-        : <div data-testid="sidebar-project-flat" className="cv-sb-cards cv-sb-cards--compact">{open.map(card => render(card.item))}</div>}
+        : <div data-testid="sidebar-project-flat" {...flat.rows} className="cv-sb-cards cv-sb-cards--compact">{open.map(card => render(card.item))}</div>}
       {closed.length ? <Button variant="native" size="unstyled" type="button" data-testid="sidebar-project-closed-row"
         className={cn("cv-sb-group-head cv-sb-closed-row", PLATFORM_FOCUS_RING_INSET_CLASS)} onClick={() => setShowClosed(true)}>
         <span className="cv-sb-group-title">{t("studio.projectSettings.window.barClosed")}</span>

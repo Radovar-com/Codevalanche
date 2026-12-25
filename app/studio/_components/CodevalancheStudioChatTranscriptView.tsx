@@ -14,6 +14,7 @@ import { ChatMessage } from "./CodevalancheStudioChatTimeline"
 import { CodevalancheStudioTranscriptSurface } from "./CodevalancheStudioChatMessageView"
 import { useCodevalancheStudioCoordinator } from "./codevalancheStudioCoordinatorContext.tsx"
 import { CodevalancheStudioCoordinatorEmpty, shouldShowCoordinatorGreeting } from "./CodevalancheStudioCoordinatorNotices.tsx"
+import { CodevalancheStudioThreadNotStarted } from "./CodevalancheStudioThreadNotStarted.tsx"
 import { CodevalancheStudioCoordinatorActivity } from "./CodevalancheStudioCoordinatorActivity.tsx"
 import { CodevalancheStudioCoordinatorWorkedLine } from "./CodevalancheStudioCoordinatorWorkedLine.tsx"
 import { CodevalancheStudioTranscriptCollapsedHistory } from "./transcript/CodevalancheStudioTranscriptCollapsedHistory"
@@ -22,14 +23,16 @@ import { planTranscriptForkPresentation } from "./transcript/timelineRowModel"
 import { CodevalancheStudioDeferredChatTranscriptMount } from "./CodevalancheStudioDeferredChatTranscriptMount"
 import { CodevalancheStudioRunStatusAnnouncer } from "./CodevalancheStudioRunStatusAnnouncer"
 import { CodevalancheStudioReadAloudPreferences } from "./CodevalancheStudioReadAloud.tsx"
+import { CodevalancheStudioMessageReactionsProvider } from "./CodevalancheStudioMessageReactions"
 import { CodevalancheVoiceModeLiveBubbles } from "./CodevalancheVoiceModeChat"
 import { useCodevalancheVoiceModeLive, useCodevalancheVoiceModeShowsChat } from "./codevalancheVoiceModeLive.ts"
-import { selectStudioComposerFollowUpListedRows } from "./codevalancheStudioComposerFollowUpQueueModel"
+import { selectStudioQueuedRowsNotYetInConversation } from "./codevalancheStudioComposerFollowUpQueueModel"
 import { STUDIO_ROUND_ICON_BUTTON_CLASS } from "./codevalancheStudioChatPanelShared"
 import { buildChatMessageAttachments, formatLatestAgentRunChatBody } from "./codevalancheStudioChatPanelModel"
 import type { renderCodevalancheStudioConversationTurn } from "./codevalancheStudioChatTranscriptRow"
 import { CodevalancheStudioTranscriptTurnRows } from "./transcript/CodevalancheStudioTranscriptTurnRows"
 import { CodevalancheStudioLostMessageBubbles, CodevalancheStudioMidRunQuietContext, CodevalancheStudioQueuedMessageBubbles } from "./CodevalancheStudioMidRunMessage"
+import { useCodevalancheStudioShowsLostMessage } from "./useCodevalancheStudioNewTaskScreen"
 import { buildCodevalancheStudioComposerFollowUpNotice } from "./codevalancheStudioComposerFollowUpNoticeModel"
 import { buildStudioChatConversationKey } from "./containers/studioConversationChatState"
 import { getCodevalancheStudioModelDriverId } from "./codevalancheStudioModelPickerGroups"
@@ -37,6 +40,7 @@ import { useCodevalancheChatAttachmentPreviewState } from "./useCodevalancheChat
 import type { StudioComposerQuoteReference } from "./codevalancheStudioComposerReferenceModel"
 import type { CodevalancheStudioChatPanelProps } from "./codevalancheStudioChatPanelProps"
 import { resolveCodevalancheLiveStepsRunId } from "../../../lib/agent/codevalancheAgentRunStatusTable.ts"
+import { forgetSettledStudioRequestDrafts, studioRequestDraftScope } from "./codevalancheStudioRequestDrafts"
 import { hasCodevalancheUnreadMidRunMessage } from "./codevalancheStudioMidRunMessageModel"
 
 // Only this control subscribes to speech while the reader is away from the end.
@@ -112,6 +116,10 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
     transcriptOriginLabelByEntryId, transcriptOriginPresentation, transcriptWindow,
     visibleConversationTurns, visibleLocalEntries,
   } = input_
+  const requestDraftScope = studioRequestDraftScope(input.composerDraftStorageSubject, input.selectedWorkspace?.id, input.conversationId)
+  useEffect(() => {
+    if (requestDraftScope) forgetSettledStudioRequestDrafts(requestDraftScope, input.desktopAgentProjection)
+  }, [requestDraftScope, input.desktopAgentProjection])
   const liveStepsRunId = resolveCodevalancheLiveStepsRunId(input.desktopAgentProjection, input.admittedDesktopRunId)
   // Maintainer, 5 Dec 2026: "Working in <folder>" opens the live run -- above its answer, not under a message sent while it worked.
   const liveRunFolder = useMemo(() => {
@@ -131,8 +139,8 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
   const touchedWorkspaceId = input.selectedWorkspace?.id ?? null
   useEffect(() => {
     if (!touchedWorkspaceId || !input.conversationId) return
-    publishCodevalancheStudioConversationTouchedFiles(touchedWorkspaceId, input.conversationId, collectCodevalancheStudioConversationTouchedFiles(conversationEntries))
-  }, [touchedWorkspaceId, input.conversationId, conversationEntries])
+    publishCodevalancheStudioConversationTouchedFiles(touchedWorkspaceId, input.conversationId, collectCodevalancheStudioConversationTouchedFiles(conversationEntries), input.historyOlderRemaining)
+  }, [touchedWorkspaceId, input.conversationId, conversationEntries, input.historyOlderRemaining])
   const coordinator = useCodevalancheStudioCoordinator()
   const coordinatorConversation = !!coordinator && coordinator.workspaceId === input.selectedWorkspace?.id
     && coordinator.conversationId === input.conversationId
@@ -147,12 +155,14 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
   const voiceOwnerId = `${input.selectedWorkspace?.id ?? ""}:${input.conversationId}`
   // A new, still empty conversation shows the chat while voice mode runs, so the live bubble has its place.
   const voiceShowsChat = useCodevalancheVoiceModeShowsChat(voiceOwnerId)
-  const isNewConversationDraft = isDraftConversation && !voiceShowsChat
+  // So does New task while a message that could not start stands in it.
+  const showsLostMessage = useCodevalancheStudioShowsLostMessage(input)
+  const isNewConversationDraft = isDraftConversation && !voiceShowsChat && !showsLostMessage
   const shownVoiceMessages = useMemo(() => {
     if (!voiceShowsChat) return []
     const rows = renderedConversationTurns.filter(turn => turn.role === "user")
       .map(turn => ({ text: turn.body, createdAt: turn.localEntry?.createdAt ?? turn.createdAt }))
-    for (const row of selectStudioComposerFollowUpListedRows(input.queuedPrompts)) {
+    for (const row of selectStudioQueuedRowsNotYetInConversation(input.queuedPrompts, renderedConversationTurns)) {
       rows.push({ text: row.body, createdAt: row.createdAt })
     }
     if (input.pendingPrompt && input.pendingPromptCreatedAt && !pendingPromptAlreadyInConversation) {
@@ -182,6 +192,8 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
   </Fragment>
   return (
         <CodevalancheStudioReadAloudPreferences.Provider value={input_.readAloudVoice}>
+        <CodevalancheStudioMessageReactionsProvider workspaceId={input.selectedWorkspace?.id ?? input.conversation?.workspaceId ?? null}
+          conversationId={isDraftConversation ? null : input.conversationId} liveRunId={liveStepsRunId}>
         <CodevalancheStudioMidRunQuietContext.Provider value={voiceShowsChat}>
         <CodevalancheStudioTranscriptSurface isNewConversationDraft={isNewConversationDraft}
           scrollRef={input.chatScrollRef} onScroll={input.onScroll} onWheel={input.onWheel}
@@ -244,9 +256,9 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
                   aiReviewDecisions={input.aiReviewDecisions}
                   aiReviewComments={input.aiReviewComments}
                 />
-              ) : !hasVisibleThreadContent && !coordinatorConversation && !voiceShowsChat ? (
+              ) : !hasVisibleThreadContent && !coordinatorConversation && !voiceShowsChat && !showsLostMessage ? (
                 <div className="flex h-full min-h-[var(--cv-size-chat-transcript-view-min-h)] items-center justify-center px-4 text-center">
-                  <div>
+                  <CodevalancheStudioThreadNotStarted workspaceId={input.selectedWorkspace?.id} conversationId={input.conversationId}><div>
                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--cv-surface-raised)] text-[var(--cv-fg-muted)]">
                       <Sparkles className="h-5 w-5" />
                     </div>
@@ -258,7 +270,7 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
                         ? studioT("studio.core.askTheAgentAnythingAboutThisProject")
                         : studioT("studio.core.createAWorkspaceOrSelectOneThenChatWithTheAgentHere")}
                     </p>
-                  </div>
+                  </div></CodevalancheStudioThreadNotStarted>
                 </div>
               ) : null}
               {/* S6: the legacy source-decision diagnostics (ProjectIntake /
@@ -448,6 +460,7 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
                 onBackgroundWorkAction={input.onBackgroundWorkAction}
                 workspaceId={input.selectedWorkspace?.id ?? null}
                 conversationId={input.conversationId}
+                requestDraftScope={requestDraftScope}
                 unreadMidRunMessage={hasCodevalancheUnreadMidRunMessage(followUpNotice?.sent ?? [], input.desktopAgentProjection?.runId ?? liveStepsRunId)}
                 midRunMessageWaiting={hasCodevalancheUnreadMidRunMessage(followUpNotice?.sent ?? [], input.desktopAgentProjection?.runId ?? liveStepsRunId, { onItsWay: true })}
               />
@@ -455,6 +468,7 @@ export const CodevalancheStudioChatTranscriptView = memo(function CodevalancheSt
             {input.isRunningAgent ? null : ownerWaitingBubbles}
             </CodevalancheStudioTranscriptSurface>
         </CodevalancheStudioMidRunQuietContext.Provider>
+        </CodevalancheStudioMessageReactionsProvider>
         </CodevalancheStudioReadAloudPreferences.Provider>
   )
 })

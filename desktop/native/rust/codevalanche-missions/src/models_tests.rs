@@ -494,3 +494,59 @@ fn an_agent_with_no_effort_named_runs_the_models_own_default_written_out() {
     assert_eq!(pick(&entries, "luna", Some(" "), None).unwrap().reasoning_effort.as_deref(), Some("high"));
     assert_eq!(pick(&entries, "luna", Some("xhigh"), None).unwrap().reasoning_effort.as_deref(), Some("xhigh"), "a named effort wins");
 }
+
+/// N17: an agent that waits (the project is on pause), on a model or effort its account stopped offering meanwhile.
+fn waiting_then(change: impl FnOnce(&mut Vec<Entry>)) -> (tempfile::TempDir, Missions, Fake, Agent) {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = with_models(&dir);
+    missions.pause_project(WS).unwrap();
+    let agents = json!([{"title": "Read it", "instructions": "Read.", "model": "luna", "effort": "high"}]);
+    let queued = tools::call(&missions, WS, "call_2", "missions_start_agents", &args(json!({"agents": agents})));
+    assert_eq!(queued["ok"], true, "{queued}");
+    let id = queued["agents"][0]["id"].as_str().unwrap().to_owned();
+    assert_eq!(missions.store.agent(&id).unwrap().unwrap().state, AgentState::Queued);
+    change(&mut fake.w().models);
+    missions.resume_project(WS, &[]).unwrap();
+    missions.tick(WS).unwrap();
+    let agent = missions.store.agent(&id).unwrap().unwrap();
+    (dir, missions, fake, agent)
+}
+
+#[test]
+fn a_queued_agent_never_starts_on_an_effort_or_model_no_longer_offered() {
+    let luna = |models: &Vec<Entry>| models.iter().position(|e| e.model_id == "codex:gpt-6-luna").unwrap();
+    // Another model of the same account is still listed, and this one on another account.
+    let sibling = move |models: &mut Vec<Entry>| {
+        let mut other = models[luna(models)].clone();
+        other.model_id = "codex:gpt-6-sol".into();
+        other.summary["model"]["label"] = json!("GPT-6 Sol");
+        other.model_choice["modelId"] = json!("gpt-6-sol");
+        models.push(other);
+    };
+    let gone_effort = waiting_then(|models| { let at = luna(models); models[at].efforts = vec!["low".into(), "medium".into()]; });
+    let gone_model = waiting_then(|models| { sibling(models); let at = luna(models); models[at].model_choice["connectionId"] = json!("conn_other"); });
+    let denied = waiting_then(|models| { let at = luna(models); models[at].allowed = false; models[at].summary["entitlement"] = json!("denied"); });
+    for ((_dir, missions, fake, agent), says) in [(gone_effort, "It offers: low, medium."), (gone_model, "codex:gpt-6-sol"), (denied, "claude:claude-sonnet-5-5")] {
+        assert_eq!((agent.state, agent.run_id.as_deref()), (AgentState::Failed, None));
+        let why = agent.last_answer.clone().unwrap();
+        assert!(why.contains("codex:gpt-6-luna") && why.contains(says), "{why}");
+        assert!(!fake.prompts().iter().any(|p| p.contains("Read.")), "nothing started for it");
+        let target = missions.agent_target(&missions.store.project(WS).unwrap().unwrap(), &agent.conversation_id).unwrap();
+        assert_eq!((target["selectedModelId"].as_str(), target["reasoningEffort"].as_str()), (Some("codex:gpt-6-luna"), Some("high")), "the choice is not changed on the quiet");
+    }
+}
+
+#[test]
+fn a_queued_agent_still_starts_when_its_offer_is_there_or_cannot_be_read_now() {
+    let unread = |reason: &'static str| move |models: &mut Vec<Entry>| for entry in models.iter_mut() {
+        entry.allowed = false;
+        entry.efforts.clear();
+        entry.summary["workerDispatch"]["reason"] = json!(reason);
+    };
+    let cases: [Box<dyn FnOnce(&mut Vec<Entry>)>; 4] =
+        [Box::new(|_| {}), Box::new(|models| models.clear()), Box::new(unread("catalog_not_observed")), Box::new(unread("connection_readiness_unknown"))];
+    for change in cases {
+        let (_dir, _missions, _fake, agent) = waiting_then(change);
+        assert_eq!(agent.state, AgentState::Working, "{:?}", agent.last_answer);
+    }
+}

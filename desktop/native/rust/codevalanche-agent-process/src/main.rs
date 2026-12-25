@@ -6,7 +6,7 @@ use codevalanche_agent_process::{
 use std::{
     io::{self, Read, Write},
     net::{Ipv4Addr, TcpStream},
-    process::{Command, Stdio},
+    process::{Child, Command, ExitStatus, Stdio},
     sync::{
         atomic::{AtomicUsize, Ordering},
         mpsc, Arc, Mutex, Weak,
@@ -37,7 +37,7 @@ fn end_own_group_when_owner_is_gone() {}
 /// the process group. On Windows an npm `.cmd` shim runs the CLI as the
 /// child of cmd.exe, so the shim's own children (the CLI) end too; what the
 /// CLI itself started stays.
-fn end_cli(child: &mut std::process::Child) {
+fn end_cli(child: &mut Child) {
     #[cfg(windows)]
     shim::end_cli_under_shim(child.id());
     let _ = child.kill();
@@ -114,6 +114,56 @@ mod shim {
         }
         // SAFETY: opened above.
         unsafe { CloseHandle(shim) };
+    }
+}
+
+/// Something waits for the helper's loop: output, input that failed, an owner's
+/// request, an answer, a port report, or the end of the CLI.
+type Wake = (Mutex<bool>, std::sync::Condvar);
+
+/// The longest the loop sleeps when nothing woke it. Everything it serves
+/// wakes it, so this is only a safety net.
+const QUIET: Duration = Duration::from_secs(5);
+/// How often it looks for the CLI's exit when nothing can wait for that exit.
+const EXIT_UNWATCHED: Duration = Duration::from_millis(50);
+
+fn notify_wake(wake: &Wake) {
+    if let Ok(mut pending) = wake.0.lock() {
+        *pending = true;
+        wake.1.notify_one();
+    }
+}
+
+fn wait_for_wake(wake: &Wake, timeout: Duration) {
+    if let Ok(mut pending) = wake.0.lock() {
+        if !*pending {
+            let (mut guard, _) = wake.1.wait_timeout(pending, timeout).unwrap_or_else(|e| e.into_inner());
+            *guard = false;
+        } else {
+            *pending = false;
+        }
+    }
+}
+
+/// Runs `serve` whenever something wakes the loop, until the CLI has exited.
+/// `serve` says whether more is already waiting. The exit itself is a wake:
+/// asking for it every 50 ms cost each idle agent about 4% of a core.
+fn until_the_cli_exits(
+    child: &mut Child,
+    wake: &Arc<Wake>,
+    mut serve: impl FnMut(&mut Child) -> io::Result<bool>,
+) -> io::Result<ExitStatus> {
+    let exited = wake.clone();
+    let watched = codevalanche_platform::child_exit::on_exit(child, move || notify_wake(&exited)).is_ok();
+    let pause = if watched { QUIET } else { EXIT_UNWATCHED };
+    loop {
+        let more = serve(child)?;
+        if let Some(status) = child.try_wait()? {
+            return Ok(status);
+        }
+        if !more {
+            wait_for_wake(wake, pause);
+        }
     }
 }
 
@@ -348,13 +398,7 @@ fn run() -> io::Result<()> {
     let mut child = codevalanche_process_supervisor::spawn_background(&mut command)?;
     let input = child.stdin.take();
     let (send, events) = mpsc::sync_channel::<(u8, Vec<u8>)>(64);
-    let wake = Arc::new((Mutex::new(false), std::sync::Condvar::new()));
-    let notify_wake = |wake: &Arc<(Mutex<bool>, std::sync::Condvar)>| {
-        if let Ok(mut pending) = wake.0.lock() {
-            *pending = true;
-            wake.1.notify_one();
-        }
-    };
+    let wake = Arc::new(Wake::default());
     for (kind, mut pipe) in [
         (
             1,
@@ -470,7 +514,8 @@ fn run() -> io::Result<()> {
             let handled = match kind {
                 turn_processes::FRAME => {
                     let Some((answers, root)) = &turn_control else { return false };
-                    turn_processes::serve(&bytes, *root, turn_processes::count, answers)
+                    let answered = owner_wake_inner.clone();
+                    turn_processes::serve(&bytes, *root, turn_processes::count, answers, move || notify_wake(&answered))
                 }
                 1 => queue_child_input(&stdin_held, &stdin_send, Some(bytes)),
                 END_DIRECT_CHILD if retain_containment_after_exit && bytes.is_empty() => signal(&end_child_send),
@@ -485,32 +530,17 @@ fn run() -> io::Result<()> {
         notify_wake(&owner_wake);
     });
     drop(send);
-    let wait_for_wake = |timeout: Duration| {
-        if let Ok(mut pending) = wake.0.lock() {
-            if !*pending {
-                let (mut guard, _) = wake.1.wait_timeout(pending, timeout).unwrap_or_else(|e| e.into_inner());
-                *guard = false;
-            } else {
-                *pending = false;
-            }
-        }
-    };
-    let status = loop {
+    let status = until_the_cli_exits(&mut child, &wake, |child| {
         let more = flush(&mut socket, &control, &ports, &events)?;
         if lost.try_recv().is_ok() {
             end_own_group_when_owner_is_gone();
             let _ = child.kill();
         }
         if end_child.try_recv().is_ok() {
-            end_cli(&mut child);
+            end_cli(child);
         }
-        if let Some(status) = child.try_wait()? {
-            break status;
-        }
-        if !more {
-            wait_for_wake(Duration::from_millis(50));
-        }
-    };
+        Ok(more)
+    })?;
     if observe_direct_child_exit {
         write_frame(&mut socket, 4, &status.code().unwrap_or(1).to_le_bytes())?;
     }
@@ -527,7 +557,7 @@ fn run() -> io::Result<()> {
                 Err(mpsc::TryRecvError::Empty) => {}
             }
             if !more {
-                wait_for_wake(Duration::from_secs(5));
+                wait_for_wake(&wake, QUIET);
             }
         }
         return Ok(());
@@ -535,7 +565,11 @@ fn run() -> io::Result<()> {
     for (kind, bytes) in events {
         write_frame(&mut socket, kind, &bytes)?;
     }
-    write_frame(&mut socket, 3, &status.code().unwrap_or(1).to_le_bytes())
+    write_frame(&mut socket, 3, &status.code().unwrap_or(1).to_le_bytes())?;
+    // Windows resets a connection its process left open, and an owner that had
+    // not read everything yet lost the CLI's last output and its exit.
+    let _ = socket.shutdown(std::net::Shutdown::Write);
+    Ok(())
 }
 type PendingPortReport = Mutex<Option<Vec<u8>>>;
 
@@ -579,8 +613,8 @@ fn flush(
     Ok(true)
 }
 fn main() {
-    if let Some(workspace) = codevalanche_agent_process::codex_delete_guard::workspace_argument() {
-        codevalanche_agent_process::codex_delete_guard::run(&workspace);
+    if let Some((workspace, command_folder)) = codevalanche_agent_process::codex_delete_guard::arguments() {
+        codevalanche_agent_process::codex_delete_guard::run(&workspace, command_folder);
         return;
     }
     match codevalanche_agent_process::heavy_commands::run_if_shim() {
@@ -593,6 +627,8 @@ fn main() {
     }
 }
 
+#[cfg(test)]
+mod exit_tests;
 #[cfg(test)]
 mod tests {
     use super::*;

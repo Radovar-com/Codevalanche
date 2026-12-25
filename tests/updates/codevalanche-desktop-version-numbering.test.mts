@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url"
 
 import {
   CODEVALANCHE_DESKTOP_VERSION_MIRRORS,
+  codevalancheDesktopTestBuildInstaller,
   compareCodevalancheDesktopReleaseNumbers,
   composeCodevalancheDesktopArtifactVersion,
   displayCodevalancheDesktopVersion,
@@ -214,6 +215,13 @@ test("a test build carries a fourth number that people read as 1.1.69.1 and the 
   const changelog = "## v1.1.69.1 — 2026-11-14\n\n- Test build notes.\n\n## v1.1.69 — 2026-11-13\n\n- Public notes.\n"
   assert.equal(extractCodevalancheDesktopReleaseNotesSection(changelog, "1.1.69+1"), "- Test build notes.")
   assert.equal(extractCodevalancheDesktopReleaseNotesSection(changelog, "1.1.69"), "- Public notes.")
+})
+
+test("only a test build is packed the quick way; a public installer keeps what tauri.conf.json says", () => {
+  assert.deepEqual(codevalancheDesktopTestBuildInstaller("1.1.90+2"), { compression: "zlib" })
+  assert.deepEqual(codevalancheDesktopTestBuildInstaller("1.1.90"), {})
+  assert.throws(() => codevalancheDesktopTestBuildInstaller("1.1"), /desktop-version/u)
+  assert.equal(JSON.parse(readFileSync(path.join(repoRoot, "desktop/src-tauri/tauri.conf.json"), "utf8")).bundle.windows.nsis.compression, "lzma")
 })
 
 test("the bump script gives the next test build its fourth number with --build", () => {

@@ -116,7 +116,7 @@ fn checkout_agent(missions: &Missions, fake: &Fake, main: &Path, worktree: &Path
         a.worktree_path = Some(path.clone());
         Ok(())
     }).unwrap();
-    missions.remember_merge_base(WS, &id, worktree.to_str().unwrap());
+    missions.remember_merge_base(WS, &id, worktree.to_str().unwrap(), None);
     fake.set("run_coord_1", Phase::Running, "", 1);
     fake.set("run_1", Phase::Finished, answer, 2);
     missions.tick(WS).unwrap();
@@ -354,6 +354,109 @@ fn n10_d1_08_target_advanced_reverifies_on_merged_result() {
     // R4: "checking again" is said only while the rerun runs.
     let project = missions.store.project(crate::engine_tests::WS).unwrap().unwrap();
     assert!(project.settings.agent_checks[&id].get("rerunning").is_none(), "{}", project.settings.agent_checks[&id]);
+}
+
+/// N01: the clock ticks while the check runs, first on the work and then on the
+/// candidate made again. It must not drop the candidate the check is about.
+#[test]
+fn n01_the_clock_during_a_check_that_runs_again_never_leaves_the_work_unmerged() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, worktree) = repo(dir.path());
+    let (missions, fake) = setup(&dir);
+    std::fs::write(worktree.join("stripe.txt"), "x\n").unwrap();
+    let id = checkout_agent(&missions, &fake, &main, &worktree, "done");
+    let (runs, go, m) = (dir.path().join("runs.txt"), dir.path().join("go"), main.display());
+    let (r, g) = (runs.display(), go.display());
+    // The owner commits during the first run; each run ends when "go<n>" is there.
+    let command = script(dir.path(), "slow", &format!(
+        "echo run >> '{r}'\nn=$(wc -l < '{r}' | tr -d ' ')\nif [ $n -eq 1 ]; then git -C '{m}' -c user.name=O -c user.email=o@example.com commit -q --allow-empty -m owner; fi\nwhile [ ! -e '{g}'$n ]; do sleep 0.05; done"),
+        &format!("echo run>> \"{r}\"\nset n=0\nfor /f \"usebackq delims=\" %%l in (\"{r}\") do set /a n+=1\nif %n% EQU 1 git -C \"{m}\" -c user.name=O -c user.email=o@example.com commit -q --allow-empty -m owner\n:wait\nif exist \"{g}%n%\" exit /b 0\nping -n 2 127.0.0.1 > nul\ngoto wait"));
+    std::thread::scope(|scope| {
+        let checking = scope.spawn(|| verify(&missions, command_pass(&id, &command, json!(["tests/"]))));
+        for run in 1..=2 {
+            let started = Instant::now();
+            while !runs.exists() || count_lines(&runs) < run {
+                assert!(started.elapsed() < Duration::from_secs(60) && !checking.is_finished(), "run {run} never started");
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            fake.advance_for_tests(crate::merge::RETRY_MS + 1);
+            missions.tick(WS).unwrap();
+            assert_eq!(merge_state(&missions, &id)["state"], "ready", "run {run}: {}", merge_state(&missions, &id));
+            std::fs::write(dir.path().join(format!("go{run}")), "").unwrap();
+        }
+        let answer = checking.join().unwrap();
+        assert_eq!(answer["check"]["outcome"], "passed", "{answer}");
+    });
+    assert_eq!(merge_state(&missions, &id)["state"], "delivered", "{}", merge_state(&missions, &id));
+    assert!(main.join("stripe.txt").exists());
+}
+
+/// N08: the same content in a commit made again keeps its passed command.
+#[test]
+fn n08_a_rebuilt_commit_with_the_same_content_stays_verified() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, worktree) = repo(dir.path());
+    let (missions, fake) = setup(&dir);
+    std::fs::write(worktree.join("stripe.txt"), "x\n").unwrap();
+    let id = checkout_agent(&missions, &fake, &main, &worktree, "done");
+    let answer = verify(&missions, command_pass(&id, "echo ok", json!(["tests/"])));
+    assert_eq!(answer["check"]["outcome"], "passed", "{answer}");
+    let verified = || missions.mission_result_json(WS).unwrap()["counts"]["verified"].clone();
+    assert_eq!(verified(), 1, "control");
+    let set = |commit: &str, tree: &str| {
+        let (id, commit, tree) = (id.clone(), commit.to_owned(), tree.to_owned());
+        missions.store.update_project(WS, move |p| {
+            let merge = p.settings.agent_merges.get_mut(&id).unwrap();
+            (merge["candidate"]["commit"], merge["candidate"]["tree"]) = (json!(commit), json!(tree));
+            Ok(())
+        }).unwrap();
+    };
+    let tree = merge_state(&missions, &id)["candidate"]["tree"].as_str().unwrap().to_owned();
+    set(&"b".repeat(40), &tree);
+    assert_eq!(verified(), 1, "the same content");
+    set(&"b".repeat(40), &"c".repeat(40));
+    assert_eq!(verified(), 0, "other content");
+}
+
+/// N01: work an earlier build left "check changed" with a passed check.
+#[test]
+fn n01_passed_work_left_as_check_changed_is_merged_by_the_clock() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, worktree) = repo(dir.path());
+    let (missions, fake) = setup(&dir);
+    std::fs::write(worktree.join("checkout.txt"), "the agent's card\n").unwrap();
+    let id = checkout_agent(&missions, &fake, &main, &worktree, "done");
+    std::fs::write(main.join("checkout.txt"), "the owner is editing\n").unwrap();
+    verify(&missions, read_pass(&id));
+    std::fs::write(main.join("checkout.txt"), "card\n").unwrap();
+    missions.store.update_project(WS, { let id = id.clone(); move |p| {
+        let merge = p.settings.agent_merges.get_mut(&id).unwrap();
+        (merge["state"], merge["reason"]) = (json!("none"), json!("check_changed"));
+        Ok(())
+    } }).unwrap();
+    missions.tick(WS).unwrap();
+    assert_eq!(merge_state(&missions, &id)["state"], "none", "not while the check may still be delivering it");
+    fake.advance_for_tests(crate::merge::RETRY_MS);
+    missions.tick(WS).unwrap();
+    assert_eq!(merge_state(&missions, &id)["state"], "delivered", "{}", merge_state(&missions, &id));
+}
+
+/// N77: a merge dropped because the check failed says so, not that files changed.
+#[test]
+fn n77_a_merge_dropped_by_a_failed_check_says_the_check_failed() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, worktree) = repo(dir.path());
+    let (missions, fake) = setup(&dir);
+    std::fs::write(worktree.join("stripe.txt"), "x\n").unwrap();
+    std::fs::write(worktree.join(".env"), "KEY=1\n").unwrap();
+    let id = checkout_agent(&missions, &fake, &main, &worktree, "done");
+    let command = script(dir.path(), "fails", "exit 1", "exit /b 1");
+    let answer = verify(&missions, command_pass(&id, &command, json!([])));
+    assert_eq!(answer["check"]["outcome"], "failed", "{answer}");
+    assert_eq!(merge_state(&missions, &id)["state"], "held", "control: {}", merge_state(&missions, &id));
+    missions.tick(WS).unwrap();
+    let merge = merge_state(&missions, &id);
+    assert_eq!((merge["state"].as_str(), merge["reason"].as_str()), (Some("none"), Some("check_failed")), "{merge}");
 }
 
 #[test]
@@ -742,6 +845,129 @@ fn n10_d1_22_unverified_reminder_once() {
     let _ = id;
 }
 
+/// A verifier's own turn asks for no check: neither the reminder after 10
+/// minutes nor the owner's next message names it.
+#[test]
+fn a_verifier_is_never_said_to_wait_for_its_check() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, _) = repo(dir.path());
+    let (missions, fake) = setup(&dir);
+    let id = folder_agent(&missions, &fake, &main, "done");
+    let of = id.clone();
+    missions.store.update_project(WS, move |p| { p.settings.verifiers.insert(of, json!({"of": "agent_x"})); Ok(()) }).unwrap();
+    fake.set("run_coord_1", Phase::Finished, "", 3);
+    fake.advance_for_tests(90 * 60_000);
+    missions.tick(WS).unwrap();
+    missions.recall_unverified(&missions.project_of(WS).unwrap()).unwrap();
+    assert_eq!(reminder_places(&missions, &fake, &id), (0, 0, 0));
+}
+
+/// The inbox refuses the Coordinator's rows of `kind` until [`accept_inbox`].
+fn refuse_inbox(missions: &Missions) {
+    missions.store.transaction(|conn, _| {
+        conn.execute_batch(
+            "CREATE TRIGGER reject_reminder BEFORE INSERT ON missions_inbox
+             WHEN NEW.recipient = 'coordinator' AND NEW.kind LIKE 'check:%'
+             BEGIN SELECT RAISE(ABORT, 'test inbox write failed'); END;",
+        )?;
+        Ok(())
+    }).unwrap();
+}
+
+fn accept_inbox(missions: &Missions) {
+    missions.store.transaction(|conn, _| Ok(conn.execute_batch("DROP TRIGGER reject_reminder;")?)).unwrap();
+}
+
+/// The reminders in each place: the conversation's rows, the receipts, and
+/// every note the Coordinator's inbox ever got (waiting and taken).
+fn reminder_places(missions: &Missions, fake: &Fake, id: &str) -> (usize, usize, usize) {
+    let kind = format!("check:{id}");
+    let mut notes = missions.store.pending_inbox(WS, crate::COORDINATOR).unwrap();
+    notes.extend(missions.store.delivered_to(WS, crate::COORDINATOR).unwrap());
+    let rows = fake.w().posts.iter().filter(|(_, b)| b.contains("missions.agentUnverified]")).count();
+    let receipts = missions.store.posts(WS).unwrap().iter().filter(|p| p.3 == "agentUnverified").count();
+    (rows, receipts, notes.iter().filter(|n| n.kind == kind).count())
+}
+
+/// The Coordinator took the agent's answer and its turn ended.
+fn coordinator_free(missions: &Missions, fake: &Fake) {
+    fake.set("run_coord_1", Phase::Finished, "", 3);
+    missions.tick(WS).unwrap();
+    let run = missions.project_of(WS).unwrap().coordinator_run_id.unwrap();
+    fake.set(&run, Phase::Finished, "", 4);
+    missions.tick(WS).unwrap();
+}
+
+#[test]
+fn a_reminder_whose_note_was_not_kept_is_told_after_a_restart_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, _) = repo(dir.path());
+    let (missions, fake) = setup(&dir);
+    let id = folder_agent(&missions, &fake, &main, "done");
+    coordinator_free(&missions, &fake);
+    refuse_inbox(&missions);
+    fake.advance_for_tests(11 * 60_000);
+    assert!(missions.tick(WS).is_err());
+    assert_eq!(reminder_places(&missions, &fake, &id), (1, 0, 0), "no receipt for a note that was not kept");
+    accept_inbox(&missions);
+    drop(missions);
+
+    let missions = Missions::new(open(&dir), Arc::new(fake.clone()));
+    missions.tick(WS).unwrap();
+    missions.tick(WS).unwrap();
+    assert_eq!(reminder_places(&missions, &fake, &id), (1, 1, 1), "the same row, one receipt, one note");
+    // The Coordinator took it: never told again.
+    let world = fake.w();
+    let wakes = world.started.iter().filter(|(_, s)| s.role == crate::engine::Role::Coordinator && s.prompt.contains("waits for its check")).count();
+    assert_eq!(wakes, 1);
+    drop(world);
+    let run = missions.project_of(WS).unwrap().coordinator_run_id.unwrap();
+    fake.set(&run, Phase::Finished, "", 4);
+    for _ in 0..3 {
+        fake.advance_for_tests(11 * 60_000);
+        missions.tick(WS).unwrap();
+    }
+    assert_eq!(reminder_places(&missions, &fake, &id), (1, 1, 1), "not again after it was taken");
+}
+
+#[test]
+fn an_agent_checked_before_the_reminder_is_tried_again_is_not_reminded() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, _) = repo(dir.path());
+    let (missions, fake) = setup(&dir);
+    let id = folder_agent(&missions, &fake, &main, "done");
+    coordinator_free(&missions, &fake);
+    refuse_inbox(&missions);
+    fake.advance_for_tests(11 * 60_000);
+    assert!(missions.tick(WS).is_err());
+    accept_inbox(&missions);
+    assert_eq!(verify(&missions, read_pass(&id))["ok"], true);
+    fake.advance_for_tests(11 * 60_000);
+    missions.tick(WS).unwrap();
+    assert_eq!(reminder_places(&missions, &fake, &id).2, 0, "nothing waits for a check any more");
+}
+
+#[test]
+fn two_passes_at_once_remind_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let (main, _) = repo(dir.path());
+    let (missions, fake) = setup(&dir);
+    let id = folder_agent(&missions, &fake, &main, "done");
+    coordinator_free(&missions, &fake);
+    fake.advance_for_tests(11 * 60_000);
+    let project = missions.project_of(WS).unwrap();
+    let start = std::sync::Barrier::new(2);
+    std::thread::scope(|scope| {
+        for _ in 0..2 {
+            scope.spawn(|| {
+                start.wait();
+                missions.remind_unverified(&project).unwrap();
+            });
+        }
+    });
+    assert_eq!(reminder_places(&missions, &fake, &id), (1, 1, 1));
+}
+
 #[test]
 fn no_reminder_right_after_the_coordinator_answered() {
     // 1.1.73.4 (Maintainer's probe, 22 Nov 2026, 18:01:31): a reminder 14 s after the
@@ -856,7 +1082,7 @@ fn n10_d1_26_verification_tool_explains_the_four_kinds_on_demand() {
     for kind in ["command", "recompute", "cross", "read"] {
         assert_eq!(block.lines().filter(|l| l.contains(&format!("{kind}:"))).count(), 1, "{kind} has its line");
     }
-    assert!(block.contains("no matching command, use read"), "{block}");
+    assert!(block.contains("read: no matching command"), "{block}");
 }
 
 #[test]
@@ -997,7 +1223,7 @@ fn n10_d1_35_reading_the_checkout_never_runs_the_agents_filter() {
 fn sol_c_candidate(dir: &Path) -> (PathBuf, PathBuf, Value, Value) {
     let (main, worktree) = repo(dir);
     std::fs::write(worktree.join("stripe.txt"), "inspected\n").unwrap();
-    let base = crate::merge::worktree_base(worktree.to_str().unwrap(), None).unwrap();
+    let base = crate::merge::worktree_base(worktree.to_str().unwrap(), None, None).unwrap();
     let candidate = match crate::merge::prepare(worktree.to_str().unwrap(), "SOL-C", Some(&base), &Value::Null) {
         crate::merge::GitMerge::Ready { candidate, .. } => candidate,
         other => panic!("{other:?}"),
@@ -1095,7 +1321,7 @@ fn n10_d1_38_an_agent_starts_at_once_while_a_long_check_runs() {
     let begun = Instant::now();
     while !std::fs::read_to_string(&log).is_ok_and(|t| t.contains("start")) {
         assert!(begun.elapsed() < Duration::from_secs(10), "the check never started");
-        std::thread::sleep(Duration::from_millis(20));
+        std::thread::park_timeout(Duration::from_millis(20));
     }
     let before = fake.w().started.len();
     let at = Instant::now();
@@ -1774,3 +2000,9 @@ fn retry22_failed_second_check_replaces_the_original_success_in_the_reply() {
 
 #[path = "evidence_changes_tests.rs"]
 mod evidence_changes_tests;
+
+#[path = "review_tests.rs"]
+mod review_tests;
+
+#[path = "probe_n_merge_tests.rs"]
+mod probe_n_merge_tests;

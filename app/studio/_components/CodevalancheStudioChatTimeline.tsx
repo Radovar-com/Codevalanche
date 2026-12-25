@@ -2,7 +2,6 @@
 
 import Link from "next/link"
 
-import { WorkReview } from "./WorkReview"
 import { CodevalancheVisualProofCard } from "./CodevalancheVisualProof"
 
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
@@ -14,6 +13,7 @@ import {
 import { useCodevalancheStudioAutoOpenLocalPreview } from "./codevalancheStudioAutoOpenLocalPreview.ts"
 import { Button } from "@/components/ui/button"
 import { CodevalancheStudioReadAloud } from "./CodevalancheStudioReadAloud.tsx"
+import { CodevalancheStudioMessageReactionButton, CodevalancheStudioMessageReactionChips } from "./CodevalancheStudioMessageReactions"
 import { CodevalancheStudioProjectsAttentionBlock } from "./CodevalancheStudioProjectsAttentionBlock"
 import type { ProjectsAttentionDiscovery } from "../../../lib/projects/codevalancheProjectsAttentionView.ts"
 import type { ProjectsAttentionMessageAnnotation } from "../../../lib/codevalanche/workspace/workspaceProjectsAttentionMessageAnnotation.ts"
@@ -52,6 +52,7 @@ import { CodevalancheFigmaLogo } from "./CodevalancheFigmaLogo"
 import { readAgentHandoffMarker, readAgentHandoffState, type AgentHandoffState } from "./agentHandoffMarker"
 import { CodevalancheStudioAgentTurnJournalRow } from "./CodevalancheStudioAgentTurnJournalRow"
 import { ChangedFilesCard } from "./CodevalancheStudioChangedFilesCard"
+import { CODEVALANCHE_WORKSPACE_UNDO_TRANSACTION_MAX_PATHS } from "@/lib/codevalanche/workspace/operations/undoLimits.ts"
 import { AgentRunStepsDisclosure } from "./CodevalancheAgentRunSteps"
 import { AgentTurnActivity, useCodevalancheAgentTurnActivity } from "./CodevalancheAgentTurnActivity"
 import { describeCodevalancheFinishedTurn, describeCodevalancheFinishedTurnPiece, hasCodevalancheAgentTurnActivity, sliceCodevalancheAgentTurnActivityTimeline, type CodevalancheAgentTurnActivityWindow } from "./codevalancheAgentTurnActivityModel"
@@ -59,6 +60,7 @@ import { useCodevalancheStudioCoordinator } from "./codevalancheStudioCoordinato
 import { applyCodevalancheCoordinatorCorrections } from "./codevalancheStudioCoordinatorCorrections.ts"
 import { useCodevalancheStudioFromCoordinatorRow } from "./CodevalancheStudioFromCoordinator"
 import { useCodevalancheCoordinatorStepsPlan } from "./useCodevalancheCoordinatorStepsPlan.ts"
+import { CodevalancheStudioAnswerSources } from "./CodevalancheStudioAnswerSources"
 import { CodevalancheStudioFromAgentBox } from "./CodevalancheStudioFromAgentBox"
 import { CodevalancheStudioToAgentLine } from "./CodevalancheStudioToAgentLine.tsx"
 import { useCodevalancheCoordinatorShowSteps } from "@/lib/ui/codevalancheCoordinatorStepsPreference.ts"
@@ -103,6 +105,8 @@ export type CodevalancheStudioChatMessageProps = {
    */
   visualProofRunId?: string | null
   hideMessageActions?: boolean
+  /** The message its emoji reactions stand under (`codevalancheMessageReactionTarget`); unset draws none. */
+  reactionTarget?: string | null
   /**
    * Item 2: the whole answer, when this bubble shows only its last piece. The
    * one Copy/Branch footer stands for the answer, so it acts on all of it.
@@ -173,7 +177,6 @@ export type CodevalancheStudioChatMessageProps = {
    * selection state lives in this file. A selection module here would have a
    * producer on one side and a consumer on the other and belong to neither.
    */
-  prepareWorkReview?: (request: string) => boolean
   onQuoteSelection?: (reference: StudioComposerQuoteReference) => void
   workspaceId: string
   workspaceRoot?: string | null
@@ -255,11 +258,15 @@ export function ChatMessage(input: CodevalancheStudioChatMessageProps) {
     <CodevalancheStudioFromAgentBox id={input.id} conversationId={input.conversationId} from={input.fromAgent} body={input.body} createdAt={input.createdAt} /></div>
   if (input.toAgent && coordinator?.conversationId === input.conversationId) return <div data-chat-row="line" id={buildScopedTranscriptAnchorId(input.surfaceId || DEFAULT_TRANSCRIPT_SURFACE_ID, input.id)}>
     <CodevalancheStudioToAgentLine conversationId={input.conversationId} to={input.toAgent} body={input.body} createdAt={input.createdAt} /></div>
+  // F03: under the Coordinator's finished answer, the exact threads it was told about. The run is the one saved with the answer
+  // (`visualProofRunId`): `workspaceAgentRun` comes from the project's older loop history, which a desktop run is not in.
+  const sources = input.role === "assistant" && coordinator?.conversationId === input.conversationId && input.visualProofRunId
+    && !input.isStreaming && !input.hideMessageActions ? <CodevalancheStudioAnswerSources runId={input.visualProofRunId} /> : null
   // ...and the message says so above it, small: "(corrected)" (SPEC-SINCRONIZARE S3).
   // COR-K: a stable hook for the probe on the one message a correction changed (the stored body is untouched).
   if (corrected !== null) return <div data-testid="coordinator-corrected-message" data-message-id={input.id} data-created-at={input.createdAt ?? undefined}>
     <RichChatMessage {...input} body={corrected} messageBody={input.messageBody ?? input.body}
-      originLabel={input.originLabel ?? studioT("studio.coordinator.correctedTag")} /></div>
+      originLabel={input.originLabel ?? studioT("studio.coordinator.correctedTag")} />{sources}</div>
   if (fromCoordinator?.replace) return <div id={buildScopedTranscriptAnchorId(input.surfaceId || DEFAULT_TRANSCRIPT_SURFACE_ID, input.id)}>{fromCoordinator.replace}</div>
   if (fromCoordinator?.after && !input.literalText) return <><RichChatMessage {...input} />{fromCoordinator.after}</>
   if (input.literalText) return <CodevalancheStudioChatMessageView messageId={input.id} role={input.role} literalText={input.body} voiceReplyId={input.voiceReplyId}
@@ -267,8 +274,7 @@ export function ChatMessage(input: CodevalancheStudioChatMessageProps) {
   // The Coordinator's answer names, small above it, the agent it is about, or how many (Maintainer, 16 Nov 2026, as Claude's project chat).
   const about = input.role === "assistant" && !input.originLabel && coordinator?.conversationId === input.conversationId
     ? readCodevalancheCoordinatorAnswerAgents(input.body) : []
-  if (about.length) return <RichChatMessage {...input} originLabel={about.length === 1 ? about[0]! : studioT("studio.coordinator.reports.topicMany", { count: about.length })} />
-  return <RichChatMessage {...input} />
+  return <><RichChatMessage {...input} {...about.length ? { originLabel: about.length === 1 ? about[0]! : studioT("studio.coordinator.reports.topicMany", { count: about.length }) } : {}} />{sources}</>
 }
 function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
   const { state } = useCodevalancheAppearance()
@@ -405,6 +411,9 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
       steps: coordinatorPlan ? null : input.agentRun?.tasks ?? null,
     })
     : null
+  const awaiting = !isUser && input.isStreaming === true && !input.body.trim() && !activity.timeline && !finishedTurn && attachments.length === 0
+    && input.changedFileDiffs.length === 0 && !input.originLabel && !input.forkDividerLabel && !input.errorMessage
+    && (shownStatusPresentation.status === null || shownStatusPresentation.status === "thinking" || shownStatusPresentation.status === "responding")
   const renderAnswerBody = (piece: { text: string; start: number; first: boolean; last: boolean; streaming: boolean } | null) => {
     const requestPrompt = input.workspaceAgentRun?.displayPrompt || input.workspaceAgentRun?.prompt || null
     // A quote names its characters in the whole answer, wherever the piece starts.
@@ -447,10 +456,10 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
     )
   }
   return (
-    <CodevalancheStudioChatMessageView messageId={input.id} role={input.role} rootRef={activity.observeRef} streaming={input.isStreaming}
+    <CodevalancheStudioChatMessageView messageId={input.id} role={input.role} rootRef={activity.observeRef} streaming={input.isStreaming} awaiting={awaiting}
       anchorId={buildScopedTranscriptAnchorId(surfaceId, input.id)} terminalVerdict={input.terminalVerdict}
       voiceReplyId={input.voiceReplyId}
-      runStatus={input.agentRun?.status} forkDividerLabel={input.forkDividerLabel}
+      runStatus={input.agentRun?.status} runId={input.workspaceAgentRun?.id || input.agentRun?.id} forkDividerLabel={input.forkDividerLabel}
       handoffDivider={handoffMarker ? { ...handoffMarker, label: studioT("studio.handoff.contextHandoff"), stateLabel: describeAgentHandoffState(readAgentHandoffState(input.agentRun?.status)) } : null}>
           {shouldShowTitle ? (
             <p className={["text-platform-caption font-semibold text-[var(--codevalanche-neutral-900)]", isUser ? "text-right" : ""].join(" ")}>
@@ -586,9 +595,9 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
           )}
 
           {!isUser && showChangeReview ? (
-            <CodevalancheStudioAgentTurnJournalRow key={`${input.workspaceId}:${input.visualProofRunId ?? ""}`} workspaceId={input.workspaceId} runId={input.visualProofRunId ?? ""} running={input.isStreaming === true} compact={coordinatorConversation}>
+            <CodevalancheStudioAgentTurnJournalRow key={`${input.workspaceId}:${input.visualProofRunId ?? ""}`} workspaceId={input.workspaceId} conversationId={input.conversationId} runId={input.visualProofRunId ?? ""} running={input.isStreaming === true} compact={coordinatorConversation}>
             {hasJournal => input.changedPaths.length > 0 ? <ChangedFilesCard
-              hideUndo={hasJournal}
+              hideUndo={hasJournal || input.changedPaths.length > CODEVALANCHE_WORKSPACE_UNDO_TRANSACTION_MAX_PATHS}
               id={changedFilesCardId}
               messageId={input.id}
               changedPaths={input.changedPaths}
@@ -624,6 +633,9 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
             <RecoveryHunkSnapshotCard id={recoveryHunkSnapshotCardId} files={coordinationFileDiffs} />
           ) : null}
 
+          {input.reactionTarget && !input.isStreaming && !input.hideMessageActions
+            ? <CodevalancheStudioMessageReactionChips target={input.reactionTarget} align={isUser ? "end" : "start"} /> : null}
+
           {/*
             No Copy / Branch row for a message that is still being written: an
             empty one left a zero-height message whose only content was this
@@ -639,14 +651,9 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
           <div className="relative h-0 [@media(hover:none)]:h-auto" data-testid="studio-chat-message-actions-slot">
           <div
             data-testid="studio-chat-message-actions"
-            className={["absolute inset-x-0 top-0 z-[1] flex h-[var(--cv-control-sm)] items-center gap-[var(--cv-space-1)] opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:opacity-100", isUser ? "justify-end" : "justify-start"].join(" ")}
+            className={["absolute inset-x-0 top-0 z-[1] flex h-[var(--cv-control-sm)] items-center gap-[var(--cv-space-1)] opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:opacity-100", isUser ? "justify-end" : "-ms-[var(--cv-chat-actions-inset)] justify-start"].join(" ")}
           >
             {isUser ? actionTimestamp : null}
-            {!isUser && input.visualProofRunId && input.prepareWorkReview ? (
-              <WorkReview key={input.visualProofRunId} runId={input.visualProofRunId}
-                scope={input.conversationId ? JSON.stringify([input.workspaceId, input.conversationId]) : undefined}
-                createdAt={input.createdAt} paths={input.changedPaths} prepare={input.prepareWorkReview} />
-            ) : null}
             {/* Small and quiet (Maintainer, 10 Nov 2026: the icons were too big). */}
             <Button
               variant="ghost"
@@ -665,6 +672,12 @@ function RichChatMessage(input: CodevalancheStudioChatMessageProps) {
               writtenAt={input.createdAt}
               runtimeWrittenTranscript={input.runtimeWrittenTranscript}
               hasRuntimeGeneratedNormalSuccessReceipt={input.hasRuntimeGeneratedNormalSuccessReceipt}
+              buttonClass={CHAT_MESSAGE_ACTION_BUTTON_CLASS}
+              iconClass={CHAT_MESSAGE_ACTION_ICON_CLASS}
+            /> : null}
+            {!isUser && input.reactionTarget ? <CodevalancheStudioMessageReactionButton
+              target={input.reactionTarget}
+              excerpt={input.messageBody ?? input.body}
               buttonClass={CHAT_MESSAGE_ACTION_BUTTON_CLASS}
               iconClass={CHAT_MESSAGE_ACTION_ICON_CLASS}
             /> : null}

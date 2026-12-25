@@ -35,6 +35,24 @@ const structured=[
  ['ababa','baba'],[' ',' leading-key tail'],['{"x":"a","y":"b"}\r\n','next'],['TOKEN=\\','unquoted body'],
 ] as string[][]
 for(const [index,chunks]of structured.entries())for(const known of [[],['opaque-key'],[' leading-key'],['aba','bab']])test(`secret stream structured${index} keys${known.join('/')}`,()=>assert.deepEqual(native(chunks,known),reference(chunks,known)))
+// Every native credential shape, split at every point: both sides hold and hide it alike.
+const digits = '1234567890'
+const letters = 'ABCDEFGHIJKLMNOP'
+const alphabet = 'abcdefghijklmnopqrstuvwxyz'
+const longSample = alphabet + '0123456789'
+const vendor=[
+  `github_pat_11${letters.slice(0,7)}0123456789_abcdef`,
+  `gho_${alphabet.slice(0,20)}`, `glpat-${alphabet.slice(0,20)}`,
+  `xoxb-${digits}-abcdef`, `AKIA${letters}2`, `ASIA${letters}Q`,
+  `hf_${alphabet}12345`, `sk_live_${alphabet.slice(0,16)}`,
+  `rk_live_${alphabet.slice(0,16)}`, `npm_${longSample}`,
+]
+for(const secret of vendor)test(`secret stream vendor shape at every split: ${secret.slice(0,12)}`,()=>{
+ const text=`key ${secret} end`
+ for(let split=1;split<text.length;split+=1){const chunks=[text.slice(0,split),text.slice(split)];assert.deepEqual(native(chunks,[]),reference(chunks,[]),`split ${split}`)}
+ const chars=[...text];const result=reference(chars,[]);assert.deepEqual(native(chars,[]),result)
+ assert.equal(String.fromCharCode(...result.outputs.flat(),...result.finish).includes(secret.slice(0,6)),false)
+})
 test("secret stream deterministic chunk fuzz preserves every emission and source edit",()=>{
  let seed=0x31a7
  for(let iteration=0;iteration<24;iteration++){

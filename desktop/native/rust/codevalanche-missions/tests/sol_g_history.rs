@@ -199,8 +199,8 @@ impl Ports for Fake {
             .unwrap_or_default();
         Ok(rows[rows.len().saturating_sub(limit)..].to_vec())
     }
-    fn pending_request(&self, _: &Project, agent: &Agent) -> Option<Value> {
-        self.w().requests.get(agent.run_id.as_deref()?).cloned()
+    fn pending_requests(&self, _: &Project, agent: &Agent) -> Option<Vec<Value>> {
+        self.w().requests.get(agent.run_id.as_deref()?).cloned().map(|request| vec![request])
     }
     fn remove_unchanged_worktree(&self, _: &Project, path: &str) -> bool {
         let mut w = self.w();

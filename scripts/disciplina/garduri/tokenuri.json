@@ -177,7 +177,6 @@
   "[\"app/studio/_components/CodevalancheStudioDiffStatsPopover.tsx\",\"inline-style\",\"{{width:'31%'}}\"]": 2,
   "[\"app/studio/_components/CodevalancheStudioDiffStatsPopover.tsx\",\"inline-style\",\"{{width:'38%'}}\"]": 1,
   "[\"app/studio/_components/CodevalancheStudioEffortPicker.tsx\",\"arbitrary\",\"max-w-[calc(100vw-var(--cv-space-8))]\"]": 1,
-  "[\"app/studio/_components/CodevalancheStudioEffortPicker.tsx\",\"arbitrary\",\"w-[calc(var(--cv-u)*224)]\"]": 1,
   "[\"app/studio/_components/CodevalancheStudioGoalCard.tsx\",\"arbitrary\",\"leading-[1.5]\"]": 3,
   "[\"app/studio/_components/CodevalancheStudioHandoffDivider.tsx\",\"arbitrary\",\"max-w-[80%]\"]": 1,
   "[\"app/studio/_components/CodevalancheStudioHomeBoards.tsx\",\"arbitrary\",\"grid-cols-[34px_minmax(0,2fr)_minmax(0,1fr)_minmax(90px,auto)]\"]": 1,

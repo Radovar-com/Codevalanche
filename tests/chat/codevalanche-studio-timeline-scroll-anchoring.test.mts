@@ -573,6 +573,20 @@ test("the end hold keeps a followed transcript from dropping when its end shrink
   assert.deepEqual(hold, { spacer: AGENT_CHAT_END_HOLD_MAX_PX, heldTotal: 8000 + AGENT_CHAT_END_HOLD_MAX_PX })
 })
 
+// 23 Dec 2026: an approval card made the viewport 200 px shorter; the column, which fills it, went with it.
+test("the end hold reserves nothing for a viewport that changed height", () => {
+  const { resolveAgentChatEndHold } = timelineAnchoring
+  assert.deepEqual(
+    resolveAgentChatEndHold({ heldTotal: 700, scrollHeight: 500, spacer: 0, viewport: { height: 500, heldHeight: 700 } }),
+    { spacer: 0, heldTotal: 500 }, "a short conversation still fits")
+  assert.deepEqual(
+    resolveAgentChatEndHold({ heldTotal: 710, scrollHeight: 520, spacer: 10, viewport: { height: 500, heldHeight: 700 } }),
+    { spacer: 10, heldTotal: 520 }, "room already held stays, none is added")
+  assert.deepEqual(
+    resolveAgentChatEndHold({ heldTotal: 8436, scrollHeight: 8406, spacer: 0, viewport: { height: 500, heldHeight: 500 } }),
+    { spacer: 30, heldTotal: 8436 }, "with the same viewport, lost content is still held")
+})
+
 test("the end hold runs before paint and is released by a new turn", async () => {
   const hookSource = await fs.readFile(SCROLL_CONTROLLER_PATH, "utf8")
   assert.match(hookSource, /new ResizeObserver\(\(\) => \{[\s\S]{0,900}holdEndAgainstShrink\(node\)[\s\S]{0,80}if \(frame !== null\) return/,

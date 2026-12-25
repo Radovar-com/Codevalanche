@@ -10,7 +10,7 @@
 //!   * the renderer's HTML titlebar menu
 //!     (`app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx`), which is
 //!     what a Windows user sees since the native menu bar was dropped there; and
-//!   * the renderer keymap (`lib/ui/keyboard-shortcuts.ts`), which owns the
+//!   * the renderer keymap (`lib/ui/keyboard-shortcut-catalog.ts`), which owns the
 //!     rebindable accelerators.
 //!
 //! These tests pin the CONSISTENCY between them — a native menu action the
@@ -47,7 +47,7 @@ fn read_repo_file(relative: &str) -> String {
 }
 
 const TITLEBAR: &str = "app/studio/_components/CodevalancheStudioDesktopTitleBar.tsx";
-const KEYMAP: &str = "lib/ui/keyboard-shortcuts.ts";
+const KEYMAP: &str = "lib/ui/keyboard-shortcut-catalog.ts";
 const DESKTOP_MENU_KEYS: &str = "lib/ui/keyboard-desktop-menu.ts";
 
 /// The shell's own documents, which is what the splash pins below now read.

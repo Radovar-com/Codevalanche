@@ -66,6 +66,21 @@ fn label(row: &Value) -> String {
         trimmed(context["workspaceNameSnapshot"].as_str().unwrap_or("")).to_owned()
     }
 }
+/// The project an answer belongs to: its workspace, whatever it was called at
+/// the time. Older answers without one have only the name, and stay apart: the
+/// same name may since belong to another project.
+fn project_key(row: &Value) -> Option<(bool, String)> {
+    let id = trimmed(row["context"]["workspaceId"].as_str().unwrap_or("")).to_owned();
+    let key = if id.is_empty() { (false, label(row)) } else { (true, id) };
+    (!key.1.is_empty()).then_some(key)
+}
+/// One project's prompts, under the last name it was worked on with.
+#[derive(Default)]
+struct Project {
+    title: String,
+    named_at: String,
+    prompts: BTreeSet<String>,
+}
 fn effort(row: &Value) -> String {
     trimmed(
         row["metadata"]["providerExecution"]["executedReasoningEffort"]
@@ -77,12 +92,21 @@ fn effort(row: &Value) -> String {
 fn provider(row: &Value) -> String {
     let raw = text(row, "provider");
     let value = trimmed(&raw);
-    if value.is_empty() {
-        "unknown".to_owned()
+    if value.is_empty() || value == "unknown" {
+        agent(row).unwrap_or("unknown").to_owned()
     } else {
         value.to_owned()
     }
 }
+/// The agent of an answer whose provider the ledger has no name for, from the
+/// writer's own anchor (`worker:<agent>:<run>`).
+fn agent(row: &Value) -> Option<&'static str> {
+    let anchor = row["metadata"]["requestIdAnchor"].as_str()?;
+    let named = anchor.strip_prefix("worker:")?.split(':').next()?;
+    ["acp", "pi", "opencode", "muse"].into_iter().find(|agent| *agent == named)
+}
+/// The writer in the desktop shell (`native_composition::usage_ledger`).
+const RECORDER: &str = "codevalanche-native-usage/v1";
 fn model(row: &Value) -> String {
     let raw = text(row, "modelId");
     let value = trimmed(&raw);
@@ -125,17 +149,22 @@ fn finalize(continuation: &Value, calendar: &Value, ranks: &Value) -> Value {
     let mut by_provider: BTreeMap<String, (f64, u64)> = BTreeMap::new();
     let mut by_model: BTreeMap<(String, String), (f64, u64)> = BTreeMap::new();
     let mut model_order = vec![];
-    let mut project_order = vec![];
     let mut total_tokens = 0.0;
     let mut total_runs = 0u64;
     let mut hours: BTreeMap<u32, u64> = BTreeMap::new();
     let mut seen_hours = BTreeSet::new();
-    let mut projects: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut projects: BTreeMap<(bool, String), Project> = BTreeMap::new();
     let mut efforts: BTreeMap<String, u64> = BTreeMap::new();
     let mut seen_efforts = BTreeSet::new();
     let mut prompts = BTreeSet::new();
     let mut unbound = 0u64;
     let mut threads = BTreeSet::new();
+    // What the figures do not cover (`coverage`).
+    let mut unreported: BTreeMap<String, u64> = BTreeMap::new();
+    let mut unreported_days: BTreeMap<i64, u64> = BTreeMap::new();
+    let mut unreported_models: BTreeMap<(String, String), u64> = BTreeMap::new();
+    let mut counting_since: Option<i64> = None;
+    let mut earlier_until: Option<i64> = None;
     for row in rows {
         let original = text(row, "createdAt");
         let timestamp = timestamps.get(&original).unwrap_or(&original);
@@ -147,11 +176,23 @@ fn finalize(continuation: &Value, calendar: &Value, ranks: &Value) -> Value {
             let bucket = by_day.entry(day).or_default();
             bucket.0 += tokens;
             bucket.1 += 1;
+            if !ai_usage::reported(row) {
+                *unreported_days.entry(day).or_default() += 1;
+            }
+            if row["metadata"]["recorderVersion"] == RECORDER {
+                counting_since = Some(counting_since.map_or(day, |since| since.min(day)));
+            } else {
+                earlier_until = Some(earlier_until.map_or(day, |until| until.max(day)));
+            }
         }
         // Provider/model statistics use the admitted original UTC date, as before.
         if day_key(&original).is_some() {
             let p = provider(row);
             let m = model(row);
+            if !ai_usage::reported(row) {
+                *unreported.entry(p.clone()).or_default() += 1;
+                *unreported_models.entry((p.clone(), m.clone())).or_default() += 1;
+            }
             let bucket = by_provider.entry(p.clone()).or_default();
             bucket.0 += tokens;
             bucket.1 += 1;
@@ -168,12 +209,13 @@ fn finalize(continuation: &Value, calendar: &Value, ranks: &Value) -> Value {
                 *hours.entry(hour).or_default() += 1;
             }
         }
-        let project = label(row);
-        if !project.is_empty() {
-            if !projects.contains_key(&project) {
-                project_order.push(project.clone());
+        if let Some(key) = project_key(row) {
+            let project = projects.entry(key).or_default();
+            project.prompts.insert(id.clone());
+            let title = label(row);
+            if !title.is_empty() && original >= project.named_at {
+                (project.title, project.named_at) = (title, original.clone());
             }
-            projects.entry(project).or_default().insert(id.clone());
         }
         let e = effort(row);
         if !e.is_empty() && seen_efforts.insert(id) {
@@ -220,7 +262,7 @@ fn finalize(continuation: &Value, calendar: &Value, ranks: &Value) -> Value {
         (today - 273..=today)
             .map(|day| {
                 let (tokens, runs) = by_day.get(&day).copied().unwrap_or_default();
-                json!({"date":date(day),"tokens":tokens,"runs":runs})
+                json!({"date":date(day),"tokens":tokens,"runs":runs,"unreportedRuns":unreported_days.get(&day).copied().unwrap_or(0)})
             })
             .collect::<Vec<_>>()
     } else {
@@ -228,7 +270,7 @@ fn finalize(continuation: &Value, calendar: &Value, ranks: &Value) -> Value {
     };
     let mut providers: Vec<_> = by_provider
         .iter()
-        .map(|(driver, (tokens, runs))| json!({"driverId":driver,"tokens":tokens,"runs":runs}))
+        .map(|(driver, (tokens, runs))| json!({"driverId":driver,"tokens":tokens,"runs":runs,"unreportedRuns":unreported.get(driver).copied().unwrap_or(0)}))
         .collect();
     providers.sort_by(|a, b| {
         number(b, "tokens")
@@ -238,7 +280,7 @@ fn finalize(continuation: &Value, calendar: &Value, ranks: &Value) -> Value {
             })
     });
     let provider_total = by_provider.values().map(|(tokens, _)| tokens).sum::<f64>();
-    let mut models:Vec<_>=model_order.iter().map(|key|{let(tokens,runs)=&by_model[key];(key,(tokens,runs))}).map(|((driver,model),(tokens,runs))|json!({"driverId":driver,"modelId":model,"tokens":tokens,"runs":runs,"percentOfTokens":percentage(*tokens,provider_total)})).collect();
+    let mut models:Vec<_>=model_order.iter().map(|key|{let(tokens,runs)=&by_model[key];(key,(tokens,runs))}).map(|((driver,model),(tokens,runs))|json!({"driverId":driver,"modelId":model,"tokens":tokens,"runs":runs,"unreportedRuns":unreported_models.get(&(driver.clone(),model.clone())).copied().unwrap_or(0),"percentOfTokens":percentage(*tokens,provider_total)})).collect();
     models.sort_by(|a, b| {
         number(b, "tokens")
             .total_cmp(&number(a, "tokens"))
@@ -261,21 +303,33 @@ fn finalize(continuation: &Value, calendar: &Value, ranks: &Value) -> Value {
         .max_by(|(ah, a), (bh, b)| a.cmp(b).then_with(|| bh.cmp(ah)))
         .map(|(hour, _)| json!(hour))
         .unwrap_or(Value::Null);
-    project_order.sort_by(|a, b| {
-        projects[b]
-            .len()
-            .cmp(&projects[a].len())
-            .then_with(|| rank(a).cmp(&rank(b)))
-    });
-    let project = project_order
-        .first()
-        .map(|title| json!({"title":title,"promptCount":projects[title].len()}))
+    let project = projects
+        .values()
+        .filter(|project| !project.title.is_empty())
+        .min_by(|a, b| {
+            b.prompts
+                .len()
+                .cmp(&a.prompts.len())
+                .then_with(|| rank(&a.title).cmp(&rank(&b.title)))
+        })
+        .map(|project| json!({"title":project.title,"promptCount":project.prompts.len()}))
         .unwrap_or(Value::Null);
     let effort_total = efforts.values().sum::<u64>() as f64;
     let top_effort=efforts.iter().max_by(|(ak,a),(bk,b)|a.cmp(b).then_with(||rank(bk).cmp(&rank(ak)))).map(|(effort,count)|json!({"effort":effort,"percent":((*count as f64/effort_total)*100.0).round()})).unwrap_or(Value::Null);
-    let stats = json!({"totalRuns":total_runs,"totalTokens":total_tokens,"activeDays":by_day.len(),"currentStreakDays":current,"longestStreakDays":longest,"firstActivityDate":by_day.first_key_value().map(|(day,_)|date(*day)),"lastActivityDate":by_day.last_key_value().map(|(day,_)|date(*day))});
+    // Nothing counted is not "0": a figure nobody measured has no value.
+    let known = |value: Value| if rows.is_empty() { Value::Null } else { value };
+    let total_tokens = if rows.iter().any(ai_usage::reported) { json!(total_tokens) } else { Value::Null };
+    let stats = json!({"totalRuns":known(json!(total_runs)),"totalTokens":total_tokens,"activeDays":known(json!(by_day.len())),"currentStreakDays":known(json!(current)),"longestStreakDays":known(json!(longest)),"firstActivityDate":by_day.first_key_value().map(|(day,_)|date(*day)),"lastActivityDate":by_day.last_key_value().map(|(day,_)|date(*day))});
+    let mut unreported: Vec<_> = unreported.into_iter().collect();
+    unreported.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let coverage = json!({
+        "countingSince": counting_since.map(date),
+        "earlierUntil": earlier_until.map(date),
+        "unreportedRuns": unreported.iter().map(|(_, runs)| runs).sum::<u64>(),
+        "unreportedBy": unreported.iter().map(|(driver, runs)| json!({"driverId":driver,"runs":runs})).collect::<Vec<_>>(),
+    });
     ai_usage::success(
-        json!({"ok":true,"profile":{"subject":continuation["subject"],"snapshot":{"kind":"ready","stage":"full","stats":stats,"heatmap":heatmap,"providers":providers},"models":models,"insights":{"topProvider":top_provider,"peakDay":peak,"mostActiveHour":hour,"mostWorkedProject":project,"topReasoning":top_effort,"totalThreads":threads.len(),"totalPrompts":prompts.len() as u64+unbound}}}),
+        json!({"ok":true,"profile":{"subject":continuation["subject"],"snapshot":{"kind":"ready","stage":"full","stats":stats,"heatmap":heatmap,"providers":providers},"coverage":coverage,"models":models,"insights":{"topProvider":top_provider,"peakDay":peak,"mostActiveHour":hour,"mostWorkedProject":project,"topReasoning":top_effort,"totalThreads":known(json!(threads.len())),"totalPrompts":known(json!(prompts.len() as u64+unbound))}}}),
     )
 }
 pub fn handle(input: &Value) -> Value {
@@ -328,6 +382,68 @@ pub fn handle(input: &Value) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn answer(at: &str, provider: &str, anchor: &str, status: &str, tokens: u64) -> Value {
+        json!({"id":at,"createdAt":at,"provider":provider,"modelId":"m","usageStatus":status,"tokenCompleteness":if status=="unavailable"{"none"}else{"complete"},
+            "totalTokens":tokens,"context":{"runId":at},"metadata":{"recorderVersion":RECORDER,"requestIdAnchor":anchor}})
+    }
+    fn profile(rows: Vec<Value>) -> Value {
+        let response = finalize(&json!({"rows":rows,"subject":{},"today":"2026-12-24"}), &json!([]), &json!([]));
+        serde_json::from_str::<Value>(response["bodyJson"].as_str().unwrap()).unwrap()["profile"].clone()
+    }
+
+    #[test]
+    fn an_empty_ledger_has_no_figures_not_zeros() {
+        let profile = profile(vec![]);
+        for figure in ["totalRuns", "totalTokens", "activeDays", "currentStreakDays", "longestStreakDays"] {
+            assert!(profile["snapshot"]["stats"][figure].is_null(), "{figure}");
+        }
+        assert_eq!(profile["coverage"], json!({"countingSince":null,"earlierUntil":null,"unreportedRuns":0,"unreportedBy":[]}));
+    }
+
+    #[test]
+    fn an_answer_without_counts_is_named_and_never_counted_as_zero_tokens() {
+        let silent = profile(vec![answer("2026-12-23T10:00:00.000Z", "unknown", "worker:acp:r1", "unavailable", 0)]);
+        assert!(silent["snapshot"]["stats"]["totalTokens"].is_null());
+        assert_eq!(silent["snapshot"]["stats"]["totalRuns"], 1);
+        assert_eq!(silent["snapshot"]["providers"][0], json!({"driverId":"acp","tokens":0,"runs":1,"unreportedRuns":1}));
+
+        let mut earlier = answer("2026-11-02T10:00:00.000Z", "codex", "worker:codex:r0", "complete", 50);
+        earlier["metadata"]["recorderVersion"] = json!("ai-usage-recorder-v1");
+        let mixed = profile(vec![
+            earlier,
+            answer("2026-12-23T10:00:00.000Z", "unknown", "worker:pi:r1", "complete", 7),
+            answer("2026-12-24T10:00:00.000Z", "unknown", "worker:muse:r2", "unavailable", 0),
+        ]);
+        assert_eq!(mixed["snapshot"]["stats"]["totalTokens"], 57);
+        assert_eq!(mixed["coverage"], json!({"countingSince":"2026-12-23","earlierUntil":"2026-11-02","unreportedRuns":1,"unreportedBy":[{"driverId":"muse","runs":1}]}));
+        let today = mixed["snapshot"]["heatmap"].as_array().unwrap().last().unwrap().clone();
+        assert_eq!(today, json!({"date":"2026-12-24","tokens":0,"runs":1,"unreportedRuns":1}));
+    }
+    /// Audit 6, point 6: a rename split one project in two, and a name used
+    /// again made one of two projects.
+    #[test]
+    fn the_most_worked_project_is_one_workspace_whatever_its_name_was() {
+        let work = |rows: &[(&str, &str, usize)]| {
+            let mut at = 0;
+            let rows = rows.iter().flat_map(|(id, name, prompts)| std::iter::repeat_n((*id, *name), *prompts)).map(|(id, name)| {
+                at += 1;
+                let mut row = answer(&format!("2026-12-23T10:{at:02}:00.000Z"), "codex", "worker:codex:r", "complete", 1);
+                row["context"]["workspaceId"] = if id.is_empty() { Value::Null } else { json!(id) };
+                row["context"]["projectNameSnapshot"] = json!(name);
+                row
+            });
+            profile(rows.collect())["insights"]["mostWorkedProject"].clone()
+        };
+        assert_eq!(work(&[("a", "Demo", 2), ("a", "Nova", 2), ("c", "Core", 3)]), json!({"title":"Nova","promptCount":4}));
+        assert_eq!(work(&[("a", "Demo", 2), ("b", "Demo", 2), ("c", "Core", 3)]), json!({"title":"Core","promptCount":3}));
+        // Without an id only the name is known, and it is not added to a project that has one.
+        assert_eq!(work(&[("", "Demo", 2), ("a", "Demo", 2), ("c", "Core", 3)]), json!({"title":"Core","promptCount":3}));
+        assert_eq!(work(&[("", "Demo", 4), ("a", "Demo", 3)]), json!({"title":"Demo","promptCount":4}));
+        // An answer that kept no name still counts for its project.
+        assert_eq!(work(&[("a", "Demo", 2), ("a", "", 2), ("c", "Core", 3)]), json!({"title":"Demo","promptCount":4}));
+        assert_eq!(work(&[("a", "", 2)]), Value::Null);
+    }
     #[test]
     fn gregorian_calendar_roundtrip() {
         for day in [-719468, 0, 20590, 2932896] {

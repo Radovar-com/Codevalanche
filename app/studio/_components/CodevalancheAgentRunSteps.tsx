@@ -50,7 +50,9 @@ import {
   rememberCodevalancheAgentRunStepsExpanded,
   useCodevalancheAgentRunStepsExpanded,
 } from "./CodevalancheAgentRunStepsHeader"
-import { summarizeCodevalancheAgentRunSteps } from "./codevalancheAgentRunStepsSummary"
+import { isHarnessNote, summarizeCodevalancheAgentRunSteps } from "./codevalancheAgentRunStepsSummary"
+import { describeCodevalancheAgentRunWarning } from "./codevalancheAgentRunNotice.ts"
+import { isCodevalancheReactionTool } from "./codevalancheMessageReactions.ts"
 import { watchObservedRunningWork } from "./codevalancheObservedRunningWork"
 import { useCodevalancheSubagentTranscript } from "./codevalancheSubagentTranscriptStore"
 import { runningWorkStreamEnabled } from "./useCodevalancheRunningWork"
@@ -297,6 +299,7 @@ export function AgentRunStepsLiveSlot({
    */
   underStatusLine?: boolean
 }) {
+  "use memo"
   if (!runLive || !projectionRunId) return null
   return underStatusLine
     ? <AgentRunStepsUnderStatusLine key={projectionRunId} runId={projectionRunId} />
@@ -412,11 +415,6 @@ function AgentRunStepsLiveDisclosure({ runId }: { runId: string }) {
       </div>
     </div>
   )
-}
-
-/** What the harness itself reported about the turn, rather than what the agent said. */
-function isHarnessNote(item: CodevalancheAgentRunNarration): boolean {
-  return item.kind === "warning" || item.kind === "compaction"
 }
 
 /**
@@ -584,7 +582,7 @@ export const AgentRunStepRow = memo(function AgentRunStepRow({
   // command it stands for is the row's title and the top line of its detail.
   const description = liveCommand ? null : step.description?.trim() || null
   const command = description && step.label ? step.label : null
-  const text = description || step.label || step.toolName || kindLabel
+  const text = isCodevalancheReactionTool(step.toolName) ? studioT("studio.reactions.step") : description || step.label || step.toolName || kindLabel
   // 9 Oct 2026 ("exactly like Claude"): the kind is a visible, muted word in
   // front of what the step acted on -- "Read file app/page.tsx", "Command npm
   // test" -- unless the kind is all the row has to say, or the row already
@@ -765,29 +763,6 @@ function describeCodevalancheNativeCompaction(text: string): string {
     : `${label} · ${studioT("studio.steps.compaction.tokensBefore", { tokens: note.tokensBefore })}`
 }
 
-/**
- * UPF 1.5, review E1-BUDGET F9: the run's own step or token limit, warned or
- * reached, in the person's language and with where to change it ("Close to
- * this run's step limit: 8,000 of 10,000. The limit only informs; the run
- * keeps going. ..."). n10 I2: a reached limit or budget never stops the run,
- * so the words never say it did.
- */
-function describeCodevalancheAgentRunLimitNote(note: NonNullable<CodevalancheAgentRunNarration["runLimit"]>): string {
-  if (note.scope === "workspace") { // UPF S4: the token budget the person set on the project
-    const counts = { current: formatCodevalancheCompactTokens(note.current), limit: formatCodevalancheCompactTokens(note.limit) }
-    return studioT(note.severity === "blocked" ? "studio.steps.workspaceBudget.tokensReached" : "studio.steps.workspaceBudget.tokensWarning", counts)
-  }
-  const where = studioT("studio.steps.runLimit.where")
-  if (note.metric === "steps") {
-    return studioT(note.severity === "blocked" ? "studio.steps.runLimit.stepsReached" : "studio.steps.runLimit.stepsWarning", { current: note.current, limit: note.limit, where })
-  }
-  return studioT(note.severity === "blocked" ? "studio.steps.runLimit.tokensReached" : "studio.steps.runLimit.tokensWarning", {
-    current: formatCodevalancheCompactTokens(note.current),
-    limit: formatCodevalancheCompactTokens(note.limit),
-    where,
-  })
-}
-
 function hasCodevalancheAgentRunCompaction(snapshot: CodevalancheAgentRunStepsSnapshot | null): boolean {
   return (snapshot?.narration ?? []).some((item) => item.kind === "compaction")
 }
@@ -825,7 +800,7 @@ export function AgentRunNarrationRow({ narration }: { narration: CodevalancheAge
         <Warning aria-hidden="true" className="mt-1 size-[var(--cv-icon)] shrink-0 text-[var(--cv-warning)]" />
         <span className="sr-only">{studioT("studio.steps.warning")}</span>
         <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-platform-caption leading-[1.5] text-[var(--cv-warning)]">
-          {narration.runLimit ? describeCodevalancheAgentRunLimitNote(narration.runLimit) : narration.text}
+          {describeCodevalancheAgentRunWarning(narration)}
         </p>
       </li>
     )

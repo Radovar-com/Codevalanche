@@ -13,6 +13,7 @@ use std::{
         Arc,
     },
 };
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 pub const TINY_PNG_BASE64:&str="iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 pub fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -87,7 +88,7 @@ impl SecretCustody for NoSecrets {
 pub fn context(transport: Arc<dyn HttpTransport>) -> (tempfile::TempDir, Context) {
     let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../test-results/fn2/tmp");
     std::fs::create_dir_all(&base).unwrap();
-    let root = tempfile::tempdir_in(std::fs::canonicalize(base).unwrap()).unwrap();
+    let root = tempfile::tempdir_in(app_folder(base)).unwrap();
     let ctx = Context::new(
         root.path().to_path_buf(),
         BTreeMap::new(),

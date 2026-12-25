@@ -141,5 +141,9 @@ test("the Node phone bridge host is gone from the tree and the shell cannot spaw
   const bootstrap = read(`${srcTauri}/src/bootstrap.rs`)
   assert.doesNotMatch(bootstrap, /\bfn resolve_node_executable\b/u, "bootstrap resolves a Node again")
   const authorities = read(`${srcTauri}/src/commands/authorities/mod.rs`)
-  assert.match(authorities, /in_process_host: Some\(mobile_bridge::rust_host::rust_bridge_factory\(\)\)/u, "the shell no longer hosts the Rust bridge")
+  // The shell builds its bridge config in rust_host::shell_config, which hosts the Rust bridge in process.
+  assert.match(authorities, /let bridge_config = mobile_bridge::rust_host::shell_config\(/u, "the shell no longer builds the Rust bridge config")
+  const rustHost = read(`${mobileBridge}/rust_host.rs`)
+  const shellConfig = rustHost.slice(rustHost.indexOf("pub(crate) fn shell_config("), rustHost.indexOf("pub fn rust_bridge_factory("))
+  assert.match(shellConfig, /in_process_host: Some\(rust_bridge_factory\(kinds\)\),/u, "the shell no longer hosts the Rust bridge")
 })

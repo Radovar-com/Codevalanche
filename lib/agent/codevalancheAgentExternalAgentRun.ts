@@ -77,8 +77,9 @@ export type CodevalancheAgentExternalAgentEmptiedFile = {
    *     anywhere in git. A Codevalanche workspace is `git init`-only until
    *     something commits, so every file a model writes into a fresh
    *     workspace lands in this case.
+   *   - `left_to_git`: git holds the content; a filter applies, or may.
    */
-  readonly reason: "unsaved_changes_before_run" | "never_committed"
+  readonly reason: "unsaved_changes_before_run" | "never_committed" | "left_to_git"
 }
 
 /**

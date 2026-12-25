@@ -12,6 +12,7 @@ const KNOWN_CODES = [
   "projects_task_transition_invalid", "projects_task_input_unavailable",
   "projects_task_human_decision_required", "projects_task_decision_stale",
   "projects_settings_unreadable",
+  "missions_takeover_cannot_start", "missions_takeover_too_long", "missions_takeover_gone", "missions_check_not_repeatable",
   // Plan fundație B1: Close mission waits until its work has stopped.
   "projects_archive_unconfirmed",
   "project_control_data_not_json",
@@ -420,6 +421,8 @@ const KNOWN_CODES = [
   "projects_workspace_scope_invalid",
   // n10 E2.3: a second answer to the Coordinator's question; the first one stands.
   "missions_question_already_answered",
+  // F02: why a plan did not start as chosen; its card says each in words and keeps the plan.
+  "missions_plan_changed", "missions_plan_cannot_start", "missions_plan_agent_gone", "missions_plan_invalid", "dependency_cycle", "dependency_invalid",
 ] as const
 export type ProjectsErrorCode = typeof KNOWN_CODES[number]
 const known = new Set<string>(KNOWN_CODES)
@@ -454,9 +457,11 @@ export class CodevalancheProjectsClientError extends Error {
   readonly messageKey: ProjectsErrorMessageKey
   /** Plan fundație B1: the owner's own names for the work still running (agent titles, or `coordinator`). */
   readonly stillRunning: readonly string[]
-  constructor(failure: ReturnType<typeof projectCodevalancheProjectsError>, stillRunning: readonly string[] = []) {
+  /** What the refused choice was about, as it is now: the engine's own object, read by whoever shows it. */
+  readonly current: unknown
+  constructor(failure: ReturnType<typeof projectCodevalancheProjectsError>, stillRunning: readonly string[] = [], current: unknown = null) {
     super(failure.error); this.name = "CodevalancheProjectsClientError"
-    this.code = failure.error; this.messageKey = failure.messageKey; this.stillRunning = stillRunning
+    this.code = failure.error; this.messageKey = failure.messageKey; this.stillRunning = stillRunning; this.current = current
   }
 }
 /** Unknown server text and unrecognized translation keys never enter the UI. */
@@ -464,7 +469,8 @@ export function readCodevalancheProjectsResponseError(payload: unknown, fallback
   const error = payload && typeof payload === "object" && "error" in payload ? payload.error : null
   const listed = payload && typeof payload === "object" && "stillRunning" in payload && Array.isArray(payload.stillRunning) ? payload.stillRunning : []
   const stillRunning = listed.filter((name): name is string => typeof name === "string" && name.length > 0 && name.length <= 200).slice(0, 50)
-  return new CodevalancheProjectsClientError(projectCodevalancheProjectsError(error, fallback), stillRunning)
+  return new CodevalancheProjectsClientError(projectCodevalancheProjectsError(error, fallback), stillRunning,
+    payload && typeof payload === "object" && "current" in payload ? payload.current : null)
 }
 export function readCodevalancheProjectsErrorMessageKey(error: unknown): ProjectsErrorMessageKey {
   return error instanceof CodevalancheProjectsClientError ? error.messageKey

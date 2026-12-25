@@ -37,19 +37,15 @@
 
 #![forbid(unsafe_code)]
 
-pub mod atomic;
-pub mod io_scope;
+pub use codevalanche_fs_atomic::{
+    atomic, error, io_scope, limits, lock, meta, paths, process_start, sweep,
+};
+use codevalanche_fs_atomic::journal_support as capability;
+
 pub mod blobs;
-mod capability;
-pub mod error;
 pub mod journal;
-pub mod limits;
-pub mod lock;
-pub mod meta;
 pub mod ops;
-pub mod paths;
 pub mod recovery;
-pub mod sweep;
 pub mod txn;
 pub mod turn;
 mod turn_tree;

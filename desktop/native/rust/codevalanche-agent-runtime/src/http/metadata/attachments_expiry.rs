@@ -77,9 +77,10 @@ pub(super) fn queue_attachment_references(
 ) -> Option<std::collections::HashSet<String>> {
     use codevalanche_projects::fs;
     use std::collections::HashSet;
+    let unsent = codevalanche_projects::studio::ui::unsent_files(&fs::checked_path(root, ".creator", false).ok()?)?;
     let dir = fs::checked_path(root, ".creator/prompt-queues", false).ok()?;
     if !dir.exists() {
-        return Some(HashSet::new());
+        return Some(unsent);
     }
     let list = || -> Option<Vec<String>> {
         let mut names = Vec::new();
@@ -99,7 +100,7 @@ pub(super) fn queue_attachment_references(
     };
     for _ in 0..3 {
         let names = list()?;
-        let mut ids = HashSet::new();
+        let mut ids: HashSet<String> = unsent.clone();
         let mut missing = false;
         for name in &names {
             let path =

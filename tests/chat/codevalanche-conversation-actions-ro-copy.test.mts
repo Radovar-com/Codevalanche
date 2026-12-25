@@ -11,6 +11,10 @@ const DIALOGS = "app/studio/_components/CodevalancheConversationOptionsDialogs.t
 
 test("both conversation menus show natural Romanian action labels", async () => {
   const source = await fs.readFile(path.join(ROOT, MENU), "utf8")
+  // A menu writes an action once more for a conversation closed in its project, so each menu is read on its own.
+  const [, dropdown = "", context = ""] = source.split(/^export function CodevalancheConversationOptions(?:Context)?Menu\(/mu)
+  const menus = { "...": dropdown, "right-click": context }
+  assert.ok(dropdown.includes("<DropdownMenuContent") && context.includes("<ContextMenu.Content"))
   const labels = {
     pinChat: "Fixează conversația",
     unpinChat: "Anulează fixarea conversației",
@@ -25,7 +29,7 @@ test("both conversation menus show natural Romanian action labels", async () => 
   for (const [name, expected] of Object.entries(labels)) {
     const key = `studio.remaining.${name}` as keyof typeof CODEVALANCHE_STUDIO_MESSAGES_RO
     assert.equal(CODEVALANCHE_STUDIO_MESSAGES_RO[key], expected, key)
-    assert.equal(source.split(`studioT("${key}")`).length - 1, 2, `${key} must serve both menus`)
+    for (const [menu, body] of Object.entries(menus)) assert.ok(body.includes(`studioT("${key}")`), `${key} must serve the ${menu} menu`)
   }
 })
 
@@ -37,7 +41,7 @@ test("Rename, Archive and Delete dialogs use Romanian copy", async () => {
     "studio.controls.confirm.archiveChatTitle": "Arhivezi această conversație?",
     "studio.controls.confirm.archiveChatDescription": "Conversația dispare din lista principală. O poți restaura din Conversații arhivate.",
     "studio.controls.confirm.deleteChatTitle": "Ștergi această conversație?",
-    "studio.controls.confirm.deleteChatDescription": "Conversația, mesajele și atașamentele ei sunt scoase din istoricul propriu al Codevalanche. Nu se poate anula. Fișierele de sesiune salvate de Claude Code și Codex pentru conversațiile șterse sunt scoase și ele de pe acest computer. Fișierele salvate în proiect rămân pe disc.",
+    "studio.controls.confirm.deleteChatDescription": "Conversația, mesajele și atașamentele ei sunt scoase din istoricul propriu al Codevalanche. Nu se poate anula. Codevalanche șterge doar copiile locale ale sesiunilor Claude Code și Codex pe care le poate identifica drept proprii. Istoricul extern și copiile de siguranță mai vechi pot păstra conversațiile șterse. Fișierele salvate în proiect rămân pe disc.",
   } as const
 
   for (const [key, expected] of Object.entries(labels)) {

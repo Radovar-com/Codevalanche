@@ -2,8 +2,10 @@
 
 import { useState } from "react"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
+import { CodevalancheAccountWorkNotice } from "@/app/studio/_components/CodevalancheAccountWorkNotice"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
+import { useCodevalancheSession } from "@/lib/codevalanche/session/useCodevalancheSession.ts"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -20,6 +22,7 @@ export function CodevalancheLogoutConfirmDialog(input: {
   onOpenChange: (open: boolean) => void
 }) {
   const { t: studioT } = useCodevalancheStudioLocalization()
+  const { session } = useCodevalancheSession()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState<string | null>(null)
 
@@ -72,13 +75,15 @@ export function CodevalancheLogoutConfirmDialog(input: {
         input.onOpenChange(open)
       }}
       title={studioT("studio.logout.title")}
-      description={studioT("studio.logout.description")}
+      description={studioT(session?.guestProjects ? "studio.logout.guestProjects" : "studio.logout.description")}
       confirmLabel={studioT("studio.core.logOut")}
       pendingLabel={studioT("studio.logout.pending")}
       isPending={isLoggingOut}
       error={logoutError}
       onConfirm={() => void handleConfirm()}
       testId="logout-confirm-dialog"
-    />
+    >
+      {input.open ? <CodevalancheAccountWorkNotice /> : null}
+    </ConfirmDialog>
   )
 }

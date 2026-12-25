@@ -275,6 +275,10 @@ export const SETTINGS_CLI_VOICE_AND_FEEDBACK_LOCALE_KEYS = [
     description: "Why a CLI install or update failed: the download failed, stalled or could not be verified, so nothing on disk was changed. Tells the person to check the connection and retry.",
   },
   {
+    key: "settings.cli.failure.checkTimedOut",
+    description: "Why a Codex update failed: the new version was downloaded, but its trial start did not finish within the time limit, so the version in use was kept. Not a failed safety check. Tells the person to try again.",
+  },
+  {
     key: "settings.cli.failure.noNewerVersion",
     description: "Why a CLI update did nothing: Codevalanche installs only versions it has qualified, and there is none newer than the installed one yet. The installed version was kept.",
     placeholders: ["label"],

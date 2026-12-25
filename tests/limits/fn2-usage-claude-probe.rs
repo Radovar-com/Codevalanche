@@ -49,6 +49,21 @@ fn the_cli_answer_gives_the_weekly_limit_and_invents_no_five_hour_window() {
     assert_eq!(windows[0]["usedPercent"], 7.5);
     assert_eq!(windows[1]["resetsAt"], Value::Null);
 }
+/// The credits Claude Code 2.1.357 reported on 23 Dec 2026 for credits left on with
+/// none remaining: Anthropic's page showed the switch on and a 120-credit month.
+#[test]
+fn credits_left_on_with_none_remaining_are_not_shown_as_off() {
+    let answer = |extra: &str| -> Value {
+        crate::json_compat::from_str(&format!(r#"{{"rate_limits":{{"extra_usage":{extra},"spend":{{"cap":{{"money":null,"credits":{{"amount_minor":12000,"exponent":2}}}},"spent":{{"money":null,"credits":{{"amount_minor":50,"exponent":2}}}},"balance":null}}}}}}"#)).unwrap()
+    };
+    let empty = extra_usage(&answer(r#"{"is_enabled":false,"monthly_limit":12000,"used_credits":50,"utilization":0,"disabled_reason":"out_of_credits","user_disabled":false,"spend_limit_reached":false}"#), 7);
+    assert_eq!(empty, json!({"enabled":true,"monthlyLimit":12000,"usedCredits":50,"utilization":0,"outOfCredits":true,
+        "limitCredits":120.0,"spentCredits":0.5,"balanceCredits":null,"observedAt":7}));
+    let off = extra_usage(&answer(r#"{"is_enabled":false,"disabled_reason":"out_of_credits","user_disabled":true}"#), 7);
+    assert_eq!(off["enabled"], false, "the person turned them off");
+    let organization = extra_usage(&answer(r#"{"is_enabled":false,"disabled_reason":"org_level_disabled","user_disabled":false}"#), 7);
+    assert_eq!(organization["enabled"], false);
+}
 #[test]
 fn an_api_key_sign_in_has_no_plan_limits() {
     let answer: Value = crate::json_compat::from_str(r#"{"subscription_type":null,"rate_limits_available":false,"rate_limits":null}"#).unwrap();
@@ -85,7 +100,7 @@ fn stand_in_cli(root: &std::path::Path) -> std::path::PathBuf {
             .is_ok_and(|status| status.success())
     };
     assert!(
-        build("rustup", &["run", "1.97.1", "rustc"]) || build("rustc", &[]),
+        build("rustup", &["run", "1.100.1", "rustc"]) || build("rustc", &[]),
         "the stand-in Claude CLI must build"
     );
     std::fs::write(root.join("answer.json"), REAL_ANSWER).unwrap();
@@ -130,7 +145,7 @@ fn opening_the_usage_page_reads_claude_limits_without_a_message() {
     assert_eq!(row["rateLimitWindows"][0]["windowName"], "seven_day");
     assert_eq!(row["rateLimitWindows"][0]["usedPercent"], 52.0);
     assert_eq!(row["planTier"], "max");
-    assert_eq!(row["extraUsage"], json!({"enabled":false,"monthlyLimit":12000,"usedCredits":0,"utilization":0,"observedAt":ctx.now_ms}));
+    assert_eq!(row["extraUsage"], json!({"enabled":false,"monthlyLimit":12000,"usedCredits":0,"utilization":0,"outOfCredits":false,"limitCredits":null,"spentCredits":null,"balanceCredits":null,"observedAt":ctx.now_ms}));
     assert_eq!(
         read_bound_snapshot(&ctx)["anthropic-cli"]["rateLimitWindows"][0]["usedPercent"],
         52.0,

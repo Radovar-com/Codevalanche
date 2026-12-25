@@ -9,6 +9,6 @@ export function measurementCustodyExecutable(env = process.env) {
   return path.join(measurementCustodyTarget(env), 'release', 'astra126-custody-probe' + (process.platform === 'win32' ? '.exe' : ''))
 }
 export function ensureMeasurementCustodyProbe(env = process.env) {
-  execFileSync('cargo', ['+1.97.1', 'build', '--release', '--locked', '--manifest-path', path.resolve('scripts/astra126/full-chat/custody-probe/Cargo.toml')], { env: { ...process.env, ...env, CARGO_TARGET_DIR: measurementCustodyTarget(env) }, stdio: 'pipe', timeout: 120000 })
+  execFileSync('cargo', ['+1.100.1', 'build', '--release', '--locked', '--manifest-path', path.resolve('scripts/astra126/full-chat/custody-probe/Cargo.toml')], { env: { ...process.env, ...env, CARGO_TARGET_DIR: measurementCustodyTarget(env) }, stdio: 'pipe', timeout: 120000 })
   return measurementCustodyExecutable(env)
 }

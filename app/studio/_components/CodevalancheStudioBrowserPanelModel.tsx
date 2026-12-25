@@ -106,23 +106,9 @@ export function CodevalancheStudioBrowserMoreMenu(input: {
   onToggleFullUrl?: () => void
   onShowHistory?: () => void
   onShowDownloads?: () => void
-  onOpenChange?: (open: boolean) => void
-  /** The open menu's measured size, so a native page can yield the strip it floats over (report 16). */
-  onContentSizeChange?: (size: { width: number; height: number }) => void
 }) {
-  let menuSizeObserver: ResizeObserver | null = null
-  function observeMenuContent(element: HTMLDivElement | null) {
-    menuSizeObserver?.disconnect()
-    menuSizeObserver = null
-    if (!element || !input.onContentSizeChange) return
-    const reportSize = () => input.onContentSizeChange?.({ width: Math.ceil(element.offsetWidth), height: Math.ceil(element.offsetHeight) })
-    reportSize()
-    if (typeof ResizeObserver === "undefined") return
-    menuSizeObserver = new ResizeObserver(reportSize)
-    menuSizeObserver.observe(element)
-  }
   return (
-    <DropdownMenu modal={false} onOpenChange={input.onOpenChange}>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button variant="native" size="unstyled"
           type="button"
@@ -133,7 +119,7 @@ export function CodevalancheStudioBrowserMoreMenu(input: {
           <MoreVertical className="size-[var(--cv-icon)]" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent ref={observeMenuContent} align="end" sideOffset={8} className="w-64">
+      <DropdownMenuContent align="end" sideOffset={8} className="w-64">
         <DropdownMenuItem disabled={!input.canActOnActiveUrl} onSelect={input.onForceReload}>
           {studioT("studio.remaining.forceReload")}
         </DropdownMenuItem>

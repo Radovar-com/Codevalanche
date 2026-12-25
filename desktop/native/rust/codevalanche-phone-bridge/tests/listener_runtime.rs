@@ -76,6 +76,9 @@ async fn keeps_a_bridge_with_no_identity_on_loopback_and_refuses_to_pair_it() {
     assert_state_envelope(&state, "start without TLS");
     assert_eq!(state["status"], "ready");
     assert_eq!(state["boundHost"], "127.0.0.1");
+    // The socket itself, not only the reported host: no TLS, no network.
+    let bound = runtime.local_addr().expect("listening");
+    assert!(bound.ip().is_loopback(), "without TLS the bridge bound {bound}");
     assert_eq!(state["pairing"], "requires_tls");
     assert_eq!(
         state["endpoints"],
@@ -482,6 +485,33 @@ async fn makes_a_revocation_drop_the_push_token_with_the_access() {
             .dispatch("notifyPhones", json!({ "kind": "run_completed" }))
             .await["devices"],
         0
+    );
+    runtime.stop().await;
+}
+
+/// The access is gone but the phone's push token is still on disk: the owner
+/// is told, with the same answer when it is asked again, until it is deleted.
+#[tokio::test]
+async fn a_push_token_that_could_not_be_deleted_is_not_reported_as_a_clean_revocation() {
+    let profile = tempfile::tempdir().unwrap();
+    let push = Arc::new(StubPush::default());
+    push.tokens.lock().unwrap().push("dev_0123456789abcdef".into());
+    push.fail_revoke.store(true, Ordering::SeqCst);
+    let components = Arc::new(StubComponents { push: Some(Arc::clone(&push)), ..StubComponents::default() });
+    components.registry.devices.lock().unwrap().push(json!({ "deviceId": "dev_0123456789abcdef", "name": "Phone" }));
+    let runtime = runtime_with(Arc::clone(&components));
+    runtime.start(start_params(profile.path(), reserve_port())).await;
+    let params = json!({ "deviceId": "dev_0123456789abcdef" });
+    let left = json!({ "ok": false, "error": "push_token_revoke_failed", "accessRevoked": true, "deviceCount": 0 });
+    assert_eq!(runtime.dispatch("revokeDevice", params.clone()).await, left);
+    assert_eq!(runtime.get_state()["deviceCount"], 0, "the access itself is revoked");
+    assert_eq!(runtime.dispatch("revokeDevice", params.clone()).await, left);
+    let told = runtime.dispatch("notifyPhones", json!({ "kind": "run_completed" })).await;
+    assert_eq!(told["devices"], 0, "a removed phone is never notified, even while its token is still here");
+    push.fail_revoke.store(false, Ordering::SeqCst);
+    assert_eq!(
+        runtime.dispatch("revokeDevice", params).await,
+        json!({ "ok": true, "deviceCount": 0, "accessAlreadyRevoked": true, "pushTokenRemoved": true })
     );
     runtime.stop().await;
 }

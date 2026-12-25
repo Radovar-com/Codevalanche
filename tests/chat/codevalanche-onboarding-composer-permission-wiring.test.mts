@@ -31,7 +31,7 @@ const CONTAINER = "app/studio/_components/containers/AgentChatContainer.tsx"
 const PERMISSION_STATE = "app/studio/_components/containers/useAgentChatNativePermissionState.ts"
 
 function containerSource(): string {
-  return readFileSync(path.join(ROOT, CONTAINER), "utf8")
+  return [CONTAINER, "app/studio/_components/containers/useAgentChatModelAccess.ts"].map(file => readFileSync(path.join(ROOT, file), "utf8")).join("\n")
 }
 
 function permissionStateSource(): string {

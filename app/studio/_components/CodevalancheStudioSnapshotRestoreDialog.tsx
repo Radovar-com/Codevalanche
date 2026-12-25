@@ -28,6 +28,16 @@ export function CodevalancheStudioSnapshotRestoreDialog(input: {
           <span className="mt-3 block max-h-60 overflow-auto rounded-md bg-[var(--cv-surface-raised)] p-3 font-mono text-xs">
             {review.authority.conflicts.map((file) => <span key={file.path} className="block break-all">{file.path}</span>)}
           </span>
+          {error?.fileChecks?.length ? (
+            <span className="mt-2 block max-h-40 overflow-auto text-xs">
+              {error.fileChecks.map(file => (
+                <span key={file.path} className="block break-all" data-file-verified={file.verified}>
+                  {studioT(file.verified ? "studio.controls.changes.statusVerified" : "studio.controls.changes.statusNeedsReview")}
+                  {" · "}<span className="font-mono">{file.path}</span>
+                </span>
+              ))}
+            </span>
+          ) : null}
         </span>
       ) : undefined}
       confirmLabel={studioT("studio.snapshot.restoreConfirm")}

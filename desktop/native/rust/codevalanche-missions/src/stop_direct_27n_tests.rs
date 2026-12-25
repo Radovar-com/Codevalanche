@@ -44,11 +44,13 @@ fn the_coordinators_words_after_the_owner_stopped_their_own_turn_do_not_start_th
     assert_eq!(fake.agent_starts_since(started_before), 0, "no new turn, also once the ledger wrote the end");
     let (_, again) = missions.message_agent_identified(WS, &id, "Continue now.", false, Some(COORD)).unwrap();
     assert_eq!(again, Delivery::Failed(NOT_DELIVERED_STOPPED_BY_OWNER), "nor after the ledger caught up");
-    // The owner asks the coordinator after the stop: the words reach the agent again.
+    // The owner writes to the coordinator after the stop: the agent still waits for the owner (F04).
     let at = missions.store.agent(&id).unwrap().unwrap().updated_at_ms + 60_000;
     fake.w().owner = Some(OwnerMessage { text: "Continue it.".into(), at_ms: Some(at), replies_since: 0 });
-    let (_, delivery) = missions.message_agent_identified(WS, &id, "Continue from where you stopped.", false, Some(COORD)).unwrap();
-    assert_eq!(delivery, Delivery::Started);
+    let (_, held) = missions.message_agent_identified(WS, &id, "Continue from where you stopped.", false, Some(COORD)).unwrap();
+    assert_eq!(held, Delivery::Failed(NOT_DELIVERED_STOPPED_BY_OWNER));
+    let (_, delivery) = missions.message_agent(WS, &id, "Continue from where you stopped.", false).unwrap();
+    assert_eq!(delivery, Delivery::Started, "the owner's own words start it");
 }
 
 #[test]

@@ -6,11 +6,13 @@ import { STUDIO_REQUEST_TIMEOUT_MS, studioRequestSignal } from "@/lib/client-run
 import { getStateNotificationClient } from "@/lib/desktop/notifications/stateNotificationClient.ts"
 import { subscribeCodevalancheStudioWorkspaceFilesChanged } from "./codevalancheStudioWorkspaceFilesEvent.ts"
 import { pageFailureKey, pageResult } from "./codevalancheStudioPageFailures.ts"
+import { takeCodevalancheStudioPageOpen, useCodevalancheStudioPageOpenRequest } from "./codevalancheStudioPageOpenRequest.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
-import { readBoards, type StudioBoard } from "./studioBoard.ts"
-import { readPublishedPages, type PublishedPage } from "./codevalancheStudioPublishedPages.ts"
+import { readBoards, readDamagedBoards, type DamagedBoard, type StudioBoard } from "./studioBoard.ts"
+import { readDamagedPages, readPublishedPages, type DamagedPage, type PublishedPage } from "./codevalancheStudioPublishedPages.ts"
 import { readCodevalancheStudioAgentCopyConversation } from "./codevalancheStudioAgentCopyScope.ts"
-import { projectWorkspaceArtifacts, safeArtifactPath, artifactKind, type WorkspaceArtifact, type WorkspaceArtifactDocument } from "@/lib/codevalanche/workspace/workspaceArtifactsModel.ts"
+import { projectWorkspaceArtifacts, safeArtifactPath, artifactKind, workspaceArtifactKey, workspaceArtifactRecordKey, type WorkspaceArtifact, type WorkspaceArtifactDocument } from "@/lib/codevalanche/workspace/workspaceArtifactsModel.ts"
+import type { ResultComparison } from "./codevalancheStudioResultVersions.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
@@ -18,7 +20,7 @@ const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL
 
 const ARTIFACT_FALLBACK_MS = 5_000
 
-function observeArtifactRead(
+export function observeArtifactRead(
   source: "running" | "files" | null,
   workspaceId: string,
   read: (signal: AbortSignal) => Promise<boolean>,
@@ -106,39 +108,50 @@ function observeArtifactRead(
   }
 }
 
-export type ArtifactsInput = { settledTurn?: number; workspaceId: string; workspaceRoot: string; conversationId: string | null; visible: boolean; paneOpen?: boolean; onOpen(): void; onShowInFiles(path: string): void }
+/** The file on screen: which one it is (`key`), its path, and what the engine needs to read exactly that one. */
+type ArtifactSelection = { key: string; path: string; origin: Record<string, string> }
+
+export type ArtifactsInput = { settledTurn?: number; workspaceId: string; workspaceRoot: string; conversationId: string | null; visible: boolean; paneOpen?: boolean; onOpen(): void; onShowInFiles(path: string): void
+  /** The project's conversations, to name the thread a copy or a comment belongs to. */
+  conversations?: readonly { readonly id: string; readonly title: string }[] }
 export function useCodevalancheStudioArtifacts(input: ArtifactsInput) {
   const [documents, setDocuments] = useState<WorkspaceArtifact[]>([])
   const [boards,setBoards] = useState<StudioBoard[]>([])
+  const [damagedBoards,setDamagedBoards] = useState<DamagedBoard[]>([])
   const [boardId,setBoardId] = useState<string|null>(null)
+  // F07: two results side by side. Kept while the person visits an author and comes back.
+  const [comparison, setComparison] = useState<ResultComparison | null>(null)
   function openBoardId(id:string) {
-    setSelectedPage(null); setSelected(null); setPageVersion(null); setBoardId(id); input.onOpen()
+    setComparison(null); setSelectedPage(null); setSelected(null); setPageVersion(null); setBoardId(id); input.onOpen()
   }
   const [pages, setPages] = useState<PublishedPage[]>([])
+  const [damagedPages, setDamagedPages] = useState<DamagedPage[]>([])
   const [selectedPage, setSelectedPage] = useState<PublishedPage | null>(null)
   const [pageVersion, setPageVersion] = useState<number | null>(null)
   const [tabs, setTabs] = useState<string[]>([])
-  const [selected, setSelected] = useState<string | null>(null)
-  const [origin, setOrigin] = useState<Record<string, string>>({})
-  const [file, setFile] = useState<WorkspaceArtifactDocument | null>(null)
+  const [selection, setSelected] = useState<ArtifactSelection | null>(null)
+  const [file, setFile] = useState<{ scope: string; key: string; document: WorkspaceArtifactDocument } | null>(null)
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set())
   const [openAttempt, setOpenAttempt] = useState<{ scope: string; failure?: ReturnType<typeof pageFailureKey> } | null>(null)
   const [listReadState, setListReadState] = useState<{ scope: string; failure?: ReturnType<typeof pageFailureKey>; phase: "error" | "ready" } | null>(null)
-  const [readState, setReadState] = useState<{ scope: string; path: string; failure?: ReturnType<typeof pageFailureKey>; phase: "loading" | "error" | "ready" } | null>(null)
+  const [readState, setReadState] = useState<{ scope: string; key: string; failure?: ReturnType<typeof pageFailureKey>; phase: "loading" | "error" | "ready" } | null>(null)
   const [retry, setRetry] = useState(0)
   const [canOpenExternally, setCanOpenExternally] = useState(false)
+  // The list as an answer in the chat needs it, while this pane is closed: read once per settled turn.
+  const [variants, setVariants] = useState<"unasked" | "wanted">("unasked")
+  const [variantRows, setVariantRows] = useState<WorkspaceArtifact[]>([])
   const storageKey = `codevalanche.artifacts.seen.v1:${input.workspaceId}:${input.workspaceRoot}`
   const [scope, setScope] = useState(storageKey)
   if (scope !== storageKey) {
-    setBoards([]); setBoardId(null); setPages([]); setSelectedPage(null); setPageVersion(null)
+    setComparison(null); setVariantRows([]); setBoards([]); setDamagedBoards([]); setBoardId(null); setPages([]); setDamagedPages([]); setSelectedPage(null); setPageVersion(null)
     setScope(storageKey); setDocuments([]); setTabs([]); setSelected(null); setFile(null); setSeen(new Set()); setOpenAttempt(null); setCanOpenExternally(false)
   }
   useEffect(() => { try { const paths: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]"); if (Array.isArray(paths)) setSeen(new Set(paths.filter((path): path is string => typeof path === "string").slice(-2000))) } catch { /* Preferences are optional. */ } }, [storageKey])
   const endpoint = codevalancheRoutePath("/api/codevalanche/workspaces/:param/artifacts", input.workspaceId)
   const { path: readPath, method: readMethod } = codevalancheWorkspaceArtifactsRequests.GET(input.workspaceId)
-  const urlFor = useCallback((path?: string, html = false) => `${readPath}?${new URLSearchParams({ expectedWorkspaceId: input.workspaceId, conversationId: input.conversationId ?? "default", ...(path ? { path, ...origin } : { includePages: "1" }), ...(html ? { view: "html" } : {}) })}`, [readPath, input.workspaceId, input.conversationId, origin])
+  const urlFor = useCallback((path?: string, html = false, origin: Record<string, string> = {}) => `${readPath}?${new URLSearchParams({ expectedWorkspaceId: input.workspaceId, conversationId: input.conversationId ?? "default", ...(path ? { path, ...origin } : { includePages: "1" }), ...(html ? { view: "html" } : {}) })}`, [readPath, input.workspaceId, input.conversationId])
   const readScope = JSON.stringify([storageKey, input.conversationId])
-  useEffect(() => { setOpenAttempt(null) }, [readScope, selected, selectedPage?.pageId, boardId])
+  useEffect(() => { setOpenAttempt(null) }, [readScope, selection?.key, selectedPage?.pageId, boardId])
   useEffect(() => observeArtifactRead(input.visible ? "running" : null, input.workspaceId, async signal => {
     try {
       const response = await requestRouteWithin(urlFor(), { method: readMethod, signal: studioRequestSignal(STUDIO_REQUEST_TIMEOUT_MS, signal), cache: "no-store" })
@@ -147,13 +160,14 @@ export function useCodevalancheStudioArtifacts(input: ArtifactsInput) {
         throw new CodevalancheStudioError("artifact_list_read_invalid")
       }
       if (signal.aborted) return false
-      const listed = readPublishedPages(value.pages)
-      setBoards(readBoards(value.boards))
-      setPages(listed)
+      const listed = readPublishedPages(value.pages), unreadable = readDamagedPages(value.pages)
+      setBoards(readBoards(value.boards)); setDamagedBoards(readDamagedBoards(value.boards))
+      setPages(listed); setDamagedPages(unreadable)
       setSelectedPage(previous => {
         if (!previous) return null
         const current = listed.find(row => row.pageId === previous.pageId)
-        return current ?? (previous.latestVersion === 0 ? previous : null)
+        // An open page whose file can't be read now stays, with what is being written on it; only a removed one closes.
+        return current ?? (previous.latestVersion === 0 || unreadable.some(row => row.pageId === previous.pageId) ? previous : null)
       })
       setDocuments(value.documents)
       setCanOpenExternally(value.canOpenExternally === true)
@@ -166,76 +180,106 @@ export function useCodevalancheStudioArtifacts(input: ArtifactsInput) {
   }), [input.workspaceId, input.visible, readScope, readMethod, urlFor, retry, input.settledTurn])
 
   useEffect(() => {
-    if (!input.visible || !selected) return
-    setReadState(previous => previous?.scope === readScope && previous.path === selected && previous.phase === "ready" ? previous
-      : { scope: readScope, path: selected, phase: "loading" })
+    if (variants === "unasked" || input.visible) return
+    const controller = new AbortController()
+    void requestRouteWithin(urlFor(), { method: readMethod, signal: studioRequestSignal(STUDIO_REQUEST_TIMEOUT_MS, controller.signal), cache: "no-store" })
+      .then(response => pageResult(response)).then(value => {
+        if (!controller.signal.aborted && value.workspaceId === input.workspaceId && Array.isArray(value.documents)) setVariantRows(value.documents)
+      }).catch(() => { /* The answer only offers what was read. */ })
+    return () => controller.abort()
+  }, [variants, input.visible, input.workspaceId, readMethod, urlFor, input.settledTurn])
+
+  useEffect(() => {
+    if (!input.visible || !selection) return
+    const { key, path, origin } = selection
+    setReadState(previous => previous?.scope === readScope && previous.key === key && previous.phase === "ready" ? previous
+      : { scope: readScope, key, phase: "loading" })
     return observeArtifactRead("files", input.workspaceId, async signal => {
       try {
-        const response = await requestRouteWithin(urlFor(selected), { method: readMethod, signal: studioRequestSignal(STUDIO_REQUEST_TIMEOUT_MS, signal), cache: "no-store" })
+        const response = await requestRouteWithin(urlFor(path, false, origin), { method: readMethod, signal: studioRequestSignal(STUDIO_REQUEST_TIMEOUT_MS, signal), cache: "no-store" })
         const value = await pageResult(response)
         const document = value.document as WorkspaceArtifactDocument | undefined
-        if (value.workspaceId !== input.workspaceId || document?.path !== selected) {
+        if (value.workspaceId !== input.workspaceId || document?.path !== path) {
           throw new CodevalancheStudioError("artifact_document_read_invalid")
         }
         if (signal.aborted) return false
-        setFile(document)
-        setReadState({ scope: readScope, path: selected, phase: "ready" })
+        setFile({ scope: readScope, key, document })
+        setReadState({ scope: readScope, key, phase: "ready" })
         setSeen(previous => {
-          if (previous.has(selected)) return previous
-          const next = new Set(previous); next.add(selected)
+          if (previous.has(key)) return previous
+          const next = new Set(previous); next.add(key)
           try { localStorage.setItem(storageKey, JSON.stringify([...next].slice(-2000))) } catch { /* Preferences are optional. */ }
           return next
         })
         return true
       } catch (cause) {
         if (!signal.aborted) {
-          setFile(null)
-          setReadState({ scope: readScope, path: selected, phase: "error", failure: pageFailureKey(cause, "studio.artifacts.error") })
+          const failure = pageFailureKey(cause, "studio.artifacts.error")
+          // A refresh that failed says nothing about what was read before; only a file that is gone is taken away.
+          if (failure === "studio.artifacts.fileGone") setFile(null)
+          setReadState({ scope: readScope, key, phase: "error", failure })
         }
         return false
       }
     })
-  }, [input.workspaceId, input.visible, selected, readScope, storageKey, readMethod, urlFor, retry])
-  const ordered = useMemo(() => projectWorkspaceArtifacts(documents, input.conversationId ?? "default") as WorkspaceArtifact[], [documents, input.conversationId])
+  }, [input.workspaceId, input.visible, selection, readScope, storageKey, readMethod, urlFor, retry])
+  const ordered = useMemo(() => projectWorkspaceArtifacts(documents, input.conversationId ?? "default"), [documents, input.conversationId])
   function fileOrigin(path: string, record?: WorkspaceArtifact): Record<string, string> {
-    if (artifactKind(path) !== "html") return {}
     if (record?.conversationId) return { artifactConversationId: record.conversationId, ...(record.fromAgentCopy ? { artifactFromCopy: "1" } : {}) }
     const conversation = readCodevalancheStudioAgentCopyConversation(input.workspaceId)
     return conversation ? { agentConversationId: conversation } : {}
   }
+  function keyOf(path: string, record?: WorkspaceArtifact) {
+    return record ? workspaceArtifactRecordKey({ ...record, path }) : workspaceArtifactKey(path, fileOrigin(path).agentConversationId)
+  }
   function open(path: string, record?: WorkspaceArtifact) {
     const safe = safeArtifactPath(path)
     if (!safe || !artifactKind(safe)) return
-    const target = fileOrigin(safe, record)
-    if (JSON.stringify(target) !== JSON.stringify(origin)) { setFile(null); setReadState(null); setOrigin(target) }
-    setBoardId(null); setSelectedPage(null)
-    setTabs(previous => previous.includes(safe) ? previous : [...previous, safe]); setSelected(safe); input.onOpen()
+    const next = { key: keyOf(safe, record), path: safe, origin: fileOrigin(safe, record) }
+    setComparison(null); setBoardId(null); setSelectedPage(null)
+    setTabs(previous => previous.includes(next.key) ? previous : [...previous, next.key])
+    // The same file from another place (its chat, the list) is still one read.
+    setSelected(previous => previous && previous.key === next.key && JSON.stringify(previous.origin) === JSON.stringify(next.origin) ? previous : next); input.onOpen()
   }
-  function select(path: string | null) { setBoardId(null); setSelectedPage(null); setSelected(path) }
+  function showList() { setComparison(null); setBoardId(null); setSelectedPage(null); setSelected(null) }
   function openPage(page: PublishedPage, version: number | null = null) {
-    setBoardId(null); setSelected(null); setPageVersion(version); setSelectedPage(page); input.onOpen()
+    setComparison(null); setBoardId(null); setSelected(null); setPageVersion(version); setSelectedPage(page); input.onOpen()
   }
   function openPageId(pageId: string, version: number | null) {
     openPage(pages.find(row => row.pageId === pageId) ?? { pageId, title: "", latestVersion: 0 }, version)
   }
+  // Chosen on the Pages screen: opened once its project and conversation are the ones on screen.
+  const openRequest = useCodevalancheStudioPageOpenRequest()
+  useEffect(() => {
+    if (!openRequest) return
+    const target = takeCodevalancheStudioPageOpen(input.workspaceId, input.conversationId)
+    if (!target) return
+    if ("boardId" in target) openBoardId(target.boardId)
+    else openPageId(target.pageId, null)
+    // The request and the screen it waits for are the only triggers.
+  }, [openRequest, input.workspaceId, input.conversationId])
+  function compare(next: ResultComparison) { setBoardId(null); setSelectedPage(null); setSelected(null); setComparison(next); input.onOpen() }
+  const wantVariants = useCallback(() => setVariants("wanted"), [])
   function removePage(pageId: string) {
     setPages(previous => previous.filter(page => page.pageId !== pageId))
     setSelectedPage(previous => previous?.pageId === pageId ? null : previous)
     setRetry(value => value + 1)
   }
-  const currentRead = selected ? (readState?.path === selected ? readState : null) : listReadState
+  const selected = selection?.path ?? null
+  const currentRead = selection ? (readState?.key === selection.key ? readState : null) : listReadState
   const phase = currentRead?.scope === readScope ? currentRead.phase : "loading"
-  return { ...input, boards, boardId, openBoardId, pages, openPage, openPageId, pageVersion, setPageVersion, removePage, selectedPage: pages.find(row => row.pageId === selectedPage?.pageId) ?? selectedPage,
-    documents: ordered, tabs, selected, selectedOrigin: origin, activePath: input.visible ? selected : null, file: file?.path === selected ? file : null,
+  return { ...input, boards, damagedBoards, boardId, openBoardId, comparison, compare, wantVariants, variantRows: input.visible ? documents : variantRows, pages, damagedPages, openPage, openPageId, pageVersion, setPageVersion, removePage, selectedPage: pages.find(row => row.pageId === selectedPage?.pageId) ?? selectedPage,
+    documents: ordered, selected, selectedKey: selection?.key ?? null, selectedOrigin: selection?.origin,
+    activePath: input.visible && selection && selection.key === keyOf(selection.path) ? selection.path : null, file: selection && file?.key === selection.key && file.scope === readScope ? file.document : null,
     phase,
     readFailure: phase === "error" ? currentRead?.failure : undefined,
     openFailure: openAttempt?.scope === readScope ? openAttempt.failure : undefined,
     refresh: () => { setOpenAttempt(null); setRetry(value => value + 1) },
-    error: phase === "error", canOpenExternally, unseenCount: documents.filter(row => !seen.has(row.path)).length, isUnseen: (path: string) => !seen.has(path),
-    isOpen: (path: string) => (input.paneOpen ?? input.visible) && tabs.includes(path),
-    open, select, close: (path: string) => { setTabs(previous => previous.filter(tab => tab !== path)); if (selected === path) setSelected(null) }, urlFor,
+    error: phase === "error", canOpenExternally, unseenCount: ordered.filter(row => !seen.has(workspaceArtifactRecordKey(row))).length, isUnseen: (key: string) => !seen.has(key),
+    isOpen: (path: string) => (input.paneOpen ?? input.visible) && tabs.includes(keyOf(path)),
+    open, showList,
     openDefault: async (path: string, record?: WorkspaceArtifact) => {
-      const scope = !record && path === selected ? origin : fileOrigin(path, record)
+      const scope = !record && path === selection?.path ? selection.origin : fileOrigin(path, record)
       const attempt = { scope: readScope }
       setOpenAttempt(attempt)
       try {

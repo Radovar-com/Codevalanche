@@ -260,6 +260,44 @@ async fn a_client_that_stops_reading_is_disconnected_at_the_outbound_budget_inst
     drop(response);
 }
 
+/// An old phone opens a long run from the start: it reads all the time, so the
+/// whole backlog reaches it instead of a disconnect it can never get past.
+#[tokio::test]
+async fn a_client_that_keeps_reading_gets_a_backlog_larger_than_the_outbound_budget() {
+    for (many, size) in [(3000, 10), (300, 64 * 1024)] {
+        let backlog = events(many, 1, size);
+        let f = fixture(move |_| list(&backlog));
+        let response = f.send("GET", "/mirror/runs/run-long/stream?since=0", b"", None).await;
+        let RouteBody::Sse(mut body) = response.body else { panic!("not a stream") };
+        let mut seen = 0;
+        let _ = tokio::time::timeout(Duration::from_secs(20), async {
+            while seen < many {
+                let Some(chunk) = body.next_chunk().await else { break };
+                seen += u64::from(chunk.starts_with(b"event: agent_event"));
+            }
+        })
+        .await;
+        assert_eq!(seen, many, "over budget: {:?}", f.logged("stream_client_over_budget"));
+    }
+}
+
+/// Access removed while a long backlog is being written: the rest stays here.
+#[tokio::test]
+async fn a_backlog_stops_when_the_device_is_revoked_while_it_is_written() {
+    let backlog = events(3000, 1, 10);
+    let f = fixture(move |_| list(&backlog));
+    let response = f.send("GET", "/mirror/runs/run-long/stream?since=0", b"", None).await;
+    let RouteBody::Sse(mut body) = response.body else { panic!("not a stream") };
+    let mut seen = 0;
+    while let Ok(Some(chunk)) = tokio::time::timeout(Duration::from_secs(5), body.next_chunk()).await {
+        seen += usize::from(chunk.starts_with(b"event: agent_event"));
+        if seen == 100 {
+            f.authority.0.store(false, Ordering::SeqCst);
+        }
+    }
+    assert!((100..=1000).contains(&seen), "{seen} events reached a revoked device");
+}
+
 // ── bridge.test.mjs: stream, run start, detach, approval ─────────────────────
 
 #[tokio::test]
@@ -321,6 +359,30 @@ async fn a_slow_run_start_detaches_with_202_and_the_accepted_run_id_while_the_se
     assert_eq!(f.audit.0.lock().unwrap().last().map(|a| a.outcome), Some("write_detached"));
     tokio::time::sleep(Duration::from_millis(500)).await;
     assert!(f.logged("detached_write_settled").is_some(), "the detached sequence kept running");
+}
+
+/// An answer that IS the content (the uploaded file's id, whether a message was
+/// received) cannot be replaced by "accepted": the phone waits for it.
+#[tokio::test]
+async fn a_slow_upload_and_a_slow_receipt_answer_what_the_pc_said_not_accepted() {
+    let f = fixture_with(
+        |r| {
+            if r.path.ends_with("/chat-attachments") {
+                (200, json!({ "ok": true, "attachment": { "id": "att_1", "batchId": "batch_1" } }).to_string())
+            } else {
+                (200, json!({ "ok": true, "status": "not_found", "runId": null }).to_string())
+            }
+        },
+        DispatchConfig { write_sync_wait: Duration::from_millis(50), timing: fast_timing(None), ..DispatchConfig::default() },
+        None,
+    );
+    for path in ["/chat-attachments", "/admissions/receipt"] {
+        f.engine.slow.lock().unwrap().push((path.into(), Duration::from_millis(300)));
+    }
+    let upload = f.post("/companion/attachments", json!({ "workspaceRoot": "/work/app", "batchId": "batch_1", "fileName": "a.txt", "mimeType": "text/plain", "contentBase64": "aGk=" })).await;
+    assert_eq!((upload.status, upload.json()["attachment"]["id"].clone()), (200, json!("att_1")), "{}", upload.text());
+    let receipt = f.post("/companion/admissions/receipt", json!({ "admissionKey": "key_1", "workspaceRoot": "/work/app", "conversationId": null })).await;
+    assert_eq!((receipt.status, receipt.json()["status"].clone()), (200, json!("not_found")), "{}", receipt.text());
 }
 
 #[tokio::test]

@@ -86,7 +86,18 @@ export const projectHost = {
 const pages = JSON.parse(readFileSync(new URL('../fixtures/fn3a-pages.json', import.meta.url), 'utf8')) as {
   name: string, description: string, inputSchema: { type: string, properties: Record<string, unknown> }
 }[]
-const families = { pages,
+// The agent's one emoji under the person's message (22 Dec 2026). Seven fixed
+// names and no free text: Claude Code runs it without asking the person.
+const reactions = [{
+  name: 'codevalanche_react',
+  description: "Put one emoji under the person's message you are answering. Rarely: only when it says something words would not, like thanks, good news or a joke. It never replaces an answer, and your answer does not mention it.",
+  inputSchema: {
+    type: 'object', properties: { emoji: { type: 'string', enum: ['like', 'heart', 'celebrate', 'eyes', 'laugh', 'thanks', 'fire'] } },
+    required: ['emoji'], additionalProperties: false,
+  },
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+}]
+const families = { pages, reactions,
   computer: computer(), browser: browser(true), peer: peer({ projects: projectHost }),
   preview: nativePreview, android, wake: wake(true), automation, supabase, missions,
 }

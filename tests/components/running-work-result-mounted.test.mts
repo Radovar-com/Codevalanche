@@ -60,7 +60,7 @@ test("the Studio observer survives a late verdict, refresh, second project and n
     const a = Reflect.get(window, "a")
     a("start"); a("ask"); a("ask")
   })
-  assert.deepEqual(await events(), [["a","approval","c4"],["a","approval","lead"]])
+  assert.deepEqual(await events(), [["a","approval","c4"],["a","question","lead"]])
   await page.evaluate(() => Reflect.get(window,"a")("ready"))
   await page.waitForFunction(() => Reflect.get(window,"sent").length === 3)
   assert.deepEqual((await events())[2], ["a","failure","lead"])

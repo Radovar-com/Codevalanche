@@ -5,6 +5,8 @@ mod external;
 pub mod files;
 mod imports;
 mod lifecycle;
+mod pull_request_comments;
+mod pull_request_template;
 mod transport;
 mod watches;
 pub use boundary::route_contract;
@@ -200,7 +202,7 @@ impl GithubService {
         if let Some(raw) = params.number.as_deref() {
             let number = boundary::number(Some(raw))?;
             if req.method == "POST" && body["action"] == "merge" {
-                transport::merge(ctx, req, &root, number, body["method"].as_str().unwrap_or(""))?;
+                transport::merge(ctx, req, &root, number, (body["method"].as_str().unwrap_or(""), body["headSha"].as_str().unwrap_or("")))?;
                 let local_sync = transport::sync_default_branch_after_merge(ctx, req, &root);
                 return Ok(Response::json(200, json!({"ok":true,"localSync":local_sync})));
             }
@@ -213,7 +215,11 @@ impl GithubService {
                 return Ok(Response::json(200, json!({"ok":true})));
             }
             let mut detail = transport::get(ctx, req, &root, number)?;
-            detail["reviewComments"] = transport::comments(ctx, req, &root, number);
+            let (comments, incomplete) = pull_request_comments::comments(ctx, req, &root, number);
+            detail["reviewComments"] = comments;
+            if incomplete {
+                detail["reviewCommentsIncomplete"] = json!(true);
+            }
             return Ok(Response::json(
                 200,
                 json!({"ok":true,"pullRequest":detail}),
@@ -222,7 +228,7 @@ impl GithubService {
         if req.method == "GET" || req.method == "HEAD" {
             if req.query("view") == Some("template") {
                 let mut draft = json!({});
-                let template = transport::fill_template(&root, &mut draft)?;
+                let template = pull_request_template::fill_template(&root, &mut draft)?;
                 let model = boundary::trim(ctx.default_model_id.as_deref().unwrap_or(""));
                 return Ok(Response::json(200, json!({
                     "ok":true, "template":template, "body":draft["body"],
@@ -260,7 +266,7 @@ impl GithubService {
             return lifecycle::publish(ctx, req, &m, &body, &settings);
         }
         // create_client can publish a branch. Resolve the body before it runs.
-        let template = transport::fill_template(&root, &mut body)?;
+        let template = pull_request_template::fill_template(&root, &mut body)?;
         let (mut client, head) = transport::create_client(ctx, req, &root)?;
         body["head"] = json!(head);
         let url = client.create(&body)?;
@@ -355,5 +361,9 @@ mod tests {
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../../tests/git/fn6-github-pr-reads.rs"
+    ));
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../../tests/git/fn6-ignored-files-kept.rs"
     ));
 }

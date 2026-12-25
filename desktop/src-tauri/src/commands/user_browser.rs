@@ -17,6 +17,7 @@ pub const PATHS: &[&str] = &[
     "userBrowser.navigateTab",
     "userBrowser.onUserBrowserEvent",
     "userBrowser.setTabBounds",
+    "userBrowser.setTabCutouts",
     "userBrowser.setTabVisibility",
     "userBrowser.traverseHistory",
 ];
@@ -35,6 +36,9 @@ const MAX_URL: usize = 2_048;
 pub const USER_BROWSER_MAX_TITLE_UTF16: usize = 512;
 const MAX_TITLE: usize = USER_BROWSER_MAX_TITLE_UTF16;
 const MAX_BOUND: i64 = 32_768;
+/// Renderer layers seen through one tab at a time; the renderer freezes the page past it.
+const MAX_CUTOUTS: usize = 16;
+const MAX_CUTOUT_RADIUS: i64 = 64;
 /// The annotation overlay is ~60 KiB of page script; one message script rides
 /// on top of it. A megabyte leaves room without accepting arbitrary bulk.
 const MAX_SCRIPT: usize = 1_048_576;
@@ -119,6 +123,16 @@ fn validate_bounds(value: &Value) -> Checked<()> {
     integer_in(object, "y", 0, MAX_BOUND, BOUNDS_INVALID)?;
     integer_in(object, "width", 1, MAX_BOUND, BOUNDS_INVALID)?;
     integer_in(object, "height", 1, MAX_BOUND, BOUNDS_INVALID)?;
+    Ok(())
+}
+
+fn validate_cutout(value: &Value) -> Checked<()> {
+    let object = exact_object(value, &["x", "y", "width", "height", "radius"], &[], BOUNDS_INVALID)?;
+    integer_in(object, "x", 0, MAX_BOUND, BOUNDS_INVALID)?;
+    integer_in(object, "y", 0, MAX_BOUND, BOUNDS_INVALID)?;
+    integer_in(object, "width", 1, MAX_BOUND, BOUNDS_INVALID)?;
+    integer_in(object, "height", 1, MAX_BOUND, BOUNDS_INVALID)?;
+    integer_in(object, "radius", 0, MAX_CUTOUT_RADIUS, BOUNDS_INVALID)?;
     Ok(())
 }
 
@@ -242,8 +256,9 @@ pub fn validate_event(event: &Value) -> Checked<()> {
         // The overlay's frame is validated by the renderer against the
         // inspector protocol; here it only has to be an object from a tab.
         "inspector" => {
-            let object = exact_object(event, &["type", "tabId", "payload"], &[], EVENT_INVALID)?;
+            let object = exact_object(event, &["type", "tabId", "payload", "pressed"], &[], EVENT_INVALID)?;
             validate_event_tab_id(object)?;
+            bool_field(object, "pressed", EVENT_INVALID)?;
             object
                 .get("payload")
                 .is_some_and(Value::is_object)
@@ -356,6 +371,13 @@ pub fn validate_request(path: &str, request: &Value) -> Checked<()> {
             let object = exact_object(request, &["tabId", "bounds"], &[], TAB_ID_INVALID)?;
             validate_tab_id(bounded_string(object, "tabId", MAX_TAB_ID, TAB_ID_INVALID)?)?;
             validate_bounds(object.get("bounds").ok_or(Refusal(BOUNDS_INVALID))?)
+        }
+        "userBrowser.setTabCutouts" => {
+            let object = exact_object(request, &["tabId", "cutouts"], &[], TAB_ID_INVALID)?;
+            validate_tab_id(bounded_string(object, "tabId", MAX_TAB_ID, TAB_ID_INVALID)?)?;
+            let cutouts = object.get("cutouts").and_then(Value::as_array).ok_or(Refusal(BOUNDS_INVALID))?;
+            if cutouts.len() > MAX_CUTOUTS { return Err(Refusal(BOUNDS_INVALID)); }
+            cutouts.iter().try_for_each(validate_cutout)
         }
         "userBrowser.setTabVisibility" => {
             let object = exact_object(request, &["tabId", "visible"], &[], TAB_ID_INVALID)?;
@@ -490,7 +512,7 @@ mod tests {
 
     #[test]
     fn the_adapter_covers_the_tab_lifecycle_and_one_event_subscription() {
-        assert_eq!(PATHS.len(), 9);
+        assert_eq!(PATHS.len(), 10);
         assert!(PATHS.contains(&"userBrowser.traverseHistory"));
         assert!(PATHS.contains(&"userBrowser.createTab"));
         assert!(PATHS.contains(&"userBrowser.evalScript"));
@@ -535,14 +557,17 @@ mod tests {
             "type": "inspector",
             "tabId": "tab_1",
             "payload": { "__codevalanchev2PreviewInspector": true, "type": "ready" },
+            "pressed": false,
         }))
         .is_ok());
         for hostile in [
-            json!({ "type": "inspector", "tabId": "tab_1" }),
-            json!({ "type": "inspector", "tabId": "tab_1", "payload": "ready" }),
-            json!({ "type": "inspector", "tabId": "tab_1", "payload": [] }),
-            json!({ "type": "inspector", "tabId": "tab 1", "payload": {} }),
-            json!({ "type": "inspector", "tabId": "tab_1", "payload": {}, "url": "https://example.com/" }),
+            json!({ "type": "inspector", "tabId": "tab_1", "pressed": false }),
+            json!({ "type": "inspector", "tabId": "tab_1", "payload": {} }),
+            json!({ "type": "inspector", "tabId": "tab_1", "payload": {}, "pressed": "yes" }),
+            json!({ "type": "inspector", "tabId": "tab_1", "payload": "ready", "pressed": false }),
+            json!({ "type": "inspector", "tabId": "tab_1", "payload": [], "pressed": false }),
+            json!({ "type": "inspector", "tabId": "tab 1", "payload": {}, "pressed": false }),
+            json!({ "type": "inspector", "tabId": "tab_1", "payload": {}, "pressed": false, "url": "https://example.com/" }),
         ] {
             assert!(validate_event(&hostile).is_err(), "accepted {hostile}");
         }
@@ -744,6 +769,25 @@ mod tests {
                 validate_request("userBrowser.createTab", &hostile).is_err(),
                 "accepted {hostile}"
             );
+        }
+    }
+
+    #[test]
+    fn cutouts_are_bounded_whole_pixel_openings_of_one_tab() {
+        let cutout = json!({ "x": 900, "y": 36, "width": 256, "height": 420, "radius": 12 });
+        for accepted in [json!([]), json!([cutout]), json!(vec![cutout.clone(); MAX_CUTOUTS])] {
+            assert!(validate_request("userBrowser.setTabCutouts", &json!({ "tabId": "tab_1", "cutouts": accepted })).is_ok());
+        }
+        for hostile in [
+            json!({ "tabId": "tab_1" }),
+            json!({ "tabId": "tab 1", "cutouts": [] }),
+            json!({ "tabId": "tab_1", "cutouts": vec![cutout.clone(); MAX_CUTOUTS + 1] }),
+            json!({ "tabId": "tab_1", "cutouts": [{ "x": 0, "y": 0, "width": 10, "height": 10 }] }),
+            json!({ "tabId": "tab_1", "cutouts": [{ "x": 0.5, "y": 0, "width": 10, "height": 10, "radius": 0 }] }),
+            json!({ "tabId": "tab_1", "cutouts": [{ "x": 0, "y": 0, "width": 0, "height": 10, "radius": 0 }] }),
+            json!({ "tabId": "tab_1", "cutouts": [{ "x": 0, "y": 0, "width": 10, "height": 10, "radius": 65 }] }),
+        ] {
+            assert!(validate_request("userBrowser.setTabCutouts", &hostile).is_err(), "accepted {hostile}");
         }
     }
 

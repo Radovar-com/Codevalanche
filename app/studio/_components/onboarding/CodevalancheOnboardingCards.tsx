@@ -672,7 +672,6 @@ function ProjectChoice(input: {
     <Button variant="native" size="unstyled"
       type="button"
       data-testid={input.testId}
-      aria-label={input.busy ? studioT("studio.onboarding.working") : input.title}
       aria-busy={input.busy || undefined}
       disabled={input.locked}
       onClick={input.onClick}
@@ -878,7 +877,7 @@ function TaskCard(input: CodevalancheOnboardingCardProps) {
           {input.firstTaskChoices && modelState !== "missing" ? (
             <div className="flex items-center gap-3">
               <Select value={input.firstTaskChoiceKey ?? ""} onValueChange={input.onSelectFirstTaskChoice}>
-                <SelectTrigger aria-label={studioT("studio.composer.submit.chooseModel")} data-testid="codevalanche-onboarding-task-model">
+                <SelectTrigger className="min-w-0" aria-label={studioT("studio.composer.submit.chooseModel")} data-testid="codevalanche-onboarding-task-model">
                   <SelectValue placeholder={studioT("studio.composer.submit.chooseModel")} />
                 </SelectTrigger>
                 <SelectContent>

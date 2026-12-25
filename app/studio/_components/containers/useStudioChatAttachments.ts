@@ -68,8 +68,8 @@ export type StudioChatAttachmentInputs = {
 }
 
 export type StudioChatAttachmentAddOptions = {
-  /** Called for every file that never becomes a ready attachment, with the visible reason. */
-  onRejected?: (file: File, message: string) => void
+  /** Called for every file that never becomes a ready attachment, with the visible reason, and where its text goes if its box moved. */
+  onRejected?: (file: File, message: string, recoverText?: (text: string) => string) => void
   /** Remove a failed optimistic chip instead of stranding it (the caller recovers the content). */
   removeFailedUpload?: boolean
   /** Exact counts for the single generated text file from an intercepted paste/drop. */
@@ -92,7 +92,8 @@ export function useStudioChatAttachments(input: {
   updateActiveComposerDraftAttachments: (
     update: (attachments: StudioChatPendingAttachment[]) => StudioChatPendingAttachment[],
     expectedBatchId?: string,
-  ) => void
+    removed?: { batchId: string; id: string },
+  ) => readonly string[] | void
 }) {
   const [feedbackByConversation, setFeedbackByConversation] = useState<Record<string, string | null>>({})
   const [capabilityNoticeByConversation, setCapabilityNoticeByConversation] =
@@ -102,6 +103,13 @@ export function useStudioChatAttachments(input: {
     attachmentIds: Set<string>
     localIds: Set<string>
   }>>(new Map())
+  // A file whose message box moved to another conversation while it was uploading belongs there from then on.
+  type Home = Pick<typeof input, "conversationKey" | "dispatch" | "setError" | "updateActiveComposerDraftAttachments"> & { recoverText?: (text: string) => string }
+  const homesRef = useRef(new Map<string, Home>())
+  const homeOf = (localId: string): Home => homesRef.current.get(localId) ?? input
+  function adoptChatAttachments(localIds: readonly string[], recoverText: (text: string) => string) {
+    for (const localId of localIds) homesRef.current.set(localId, { ...input, recoverText })
+  }
   const attachmentFeedback = feedbackByConversation[input.conversationKey] ?? null
   const attachmentCapabilityNotice = capabilityNoticeByConversation[input.conversationKey] ?? null
   function removedInBatch(batchId: string) {
@@ -112,8 +120,8 @@ export function useStudioChatAttachments(input: {
     }
     return current
   }
-  function setAttachmentFeedback(message: string | null) {
-    setFeedbackByConversation((current) => ({ ...current, [input.conversationKey]: message }))
+  function setAttachmentFeedback(message: string | null, conversationKey = input.conversationKey) {
+    setFeedbackByConversation((current) => ({ ...current, [conversationKey]: message }))
   }
   function setAttachmentCapabilityNotice(notice: StudioChatAttachmentCapabilityNoticeCode | null) {
     setCapabilityNoticeByConversation((current) => ({ ...current, [input.conversationKey]: notice }))
@@ -151,7 +159,7 @@ export function useStudioChatAttachments(input: {
 
     const availableSlots = STUDIO_CHAT_ATTACHMENT_MAX_COUNT - pendingChatAttachments.length
     if (availableSlots <= 0) {
-      const message = `You can attach up to ${STUDIO_CHAT_ATTACHMENT_MAX_COUNT} files.`
+      const message = studioT("studio.attachment.tooMany", { count: STUDIO_CHAT_ATTACHMENT_MAX_COUNT })
       setAttachmentFeedback(message)
       rejectAllChatAttachmentFiles(incomingFiles, message, options)
       return
@@ -226,12 +234,13 @@ export function useStudioChatAttachments(input: {
             ? localizeStudioChatAttachmentError(preparedFile.error.message)
             : studioT("studio.attachment.prepareFailed")
         const { localId } = preparedFile.placeholder
-        input.dispatch({ type: "chat/removePendingAttachment", localId })
-        input.updateActiveComposerDraftAttachments((attachments) =>
+        const home = homeOf(localId)
+        home.dispatch({ type: "chat/removePendingAttachment", localId })
+        home.updateActiveComposerDraftAttachments((attachments) =>
           attachments.filter((attachment) => attachment.localId !== localId),
         )
-        setAttachmentFeedback(message)
-        options?.onRejected?.(preparedFile.file, message)
+        setAttachmentFeedback(message, home.conversationKey)
+        options?.onRejected?.(preparedFile.file, message, home.recoverText)
         continue
       }
       uploads.push(uploadPreparedChatAttachmentFile(
@@ -284,14 +293,15 @@ export function useStudioChatAttachments(input: {
     }
     // The chip picked earlier gets what reading the file produced; one
     // removed meanwhile stays removed (the ack below sees it).
+    let removedBefore: readonly string[] | void
     if (placeholder) {
-      input.dispatch({ type: "chat/updatePendingAttachment", localId, patch: optimisticAttachment })
-      input.updateActiveComposerDraftAttachments((attachments) =>
+      homeOf(localId).dispatch({ type: "chat/updatePendingAttachment", localId, patch: optimisticAttachment })
+      removedBefore = homeOf(localId).updateActiveComposerDraftAttachments((attachments) =>
         attachments.map((attachment) => attachment.localId === localId ? optimisticAttachment : attachment),
       )
     } else {
       input.dispatch({ type: "chat/addPendingAttachment", attachment: optimisticAttachment })
-      input.updateActiveComposerDraftAttachments((attachments) => [...attachments, optimisticAttachment])
+      removedBefore = input.updateActiveComposerDraftAttachments((attachments) => [...attachments, optimisticAttachment])
     }
 
     try {
@@ -305,23 +315,25 @@ export function useStudioChatAttachments(input: {
           fileName: prepared.fileName,
           mimeType: prepared.mimeType,
           contentBase64: prepared.contentBase64,
-          removedAttachmentIds: [...removedInBatch(attachmentBatchId).attachmentIds],
+          removedAttachmentIds: [...new Set([...removedBefore ?? [], ...removedInBatch(attachmentBatchId).attachmentIds])],
         }),
       })
       const payload = (await response.json()) as CodevalancheChatAttachmentUploadResponse
       if (!response.ok || !payload.attachment) {
         throw new StudioContainerError(STUDIO_CONTAINER_ERROR_CODE.attachmentUploadFailed, localizeStudioChatAttachmentError(payload.error || studioT("studio.attachment.uploadFailed"), payload.errorInfo))
       }
-      const removals = removedInBatchRef.current.get(input.conversationKey)
+      const home = homeOf(localId)
+      const removals = removedInBatchRef.current.get(home.conversationKey)
       const removedBeforeAck = removals?.batchId === attachmentBatchId && removals.localIds.delete(localId)
       if (removedBeforeAck) {
         removals.attachmentIds.add(payload.attachment.id)
+        home.updateActiveComposerDraftAttachments((attachments) => attachments, attachmentBatchId, { batchId: attachmentBatchId, id: payload.attachment.id })
       }
       const readyPreviewUrl = prepared.kind === "document" && prepared.previewUrl
         ? buildStoredChatAttachmentPreviewUrl(input.workspaceId, payload.attachment.id)
         : prepared.previewUrl
 
-      input.dispatch({
+      home.dispatch({
         type: "chat/updatePendingAttachment",
         localId,
         patch: {
@@ -351,7 +363,7 @@ export function useStudioChatAttachments(input: {
           status: "ready",
           error: null,
         }
-        input.updateActiveComposerDraftAttachments((attachments) => {
+        home.updateActiveComposerDraftAttachments((attachments) => {
           if (attachments.some((attachment) => attachment.localId === localId)) {
             return attachments.map((attachment) => attachment.localId === localId ? readyAttachment : attachment)
           }
@@ -363,6 +375,7 @@ export function useStudioChatAttachments(input: {
         URL.revokeObjectURL(prepared.previewUrl)
       }
     } catch (uploadError) {
+      const home = homeOf(localId)
       const message = uploadError instanceof Error ? localizeStudioChatAttachmentError(uploadError.message) : studioT("studio.attachment.uploadFailed")
       if (prepared.kind === "document" && prepared.previewUrl) {
         URL.revokeObjectURL(prepared.previewUrl)
@@ -373,12 +386,12 @@ export function useStudioChatAttachments(input: {
         if (optimisticAttachment.previewUrl) {
           URL.revokeObjectURL(optimisticAttachment.previewUrl)
         }
-        input.dispatch({ type: "chat/removePendingAttachment", localId })
-        input.updateActiveComposerDraftAttachments((attachments) =>
+        home.dispatch({ type: "chat/removePendingAttachment", localId })
+        home.updateActiveComposerDraftAttachments((attachments) =>
           attachments.filter((attachment) => attachment.localId !== localId),
         )
       } else {
-        input.dispatch({
+        home.dispatch({
           type: "chat/updatePendingAttachment",
           localId,
           patch: {
@@ -386,7 +399,7 @@ export function useStudioChatAttachments(input: {
             error: message,
           },
         })
-        input.updateActiveComposerDraftAttachments((attachments) =>
+        home.updateActiveComposerDraftAttachments((attachments) =>
           attachments.map((attachment) =>
             attachment.localId === localId
               ? { ...attachment, status: "error", error: message }
@@ -394,8 +407,10 @@ export function useStudioChatAttachments(input: {
           ),
         )
       }
-      input.setError(message)
-      options?.onRejected?.(file, message)
+      home.setError(message)
+      options?.onRejected?.(file, message, home.recoverText)
+    } finally {
+      homesRef.current.delete(localId)
     }
   }
 
@@ -456,8 +471,10 @@ export function useStudioChatAttachments(input: {
       URL.revokeObjectURL(removed.previewUrl)
     }
     input.dispatch({ type: "chat/removePendingAttachment", localId })
-    input.updateActiveComposerDraftAttachments((attachments) =>
-      attachments.filter((attachment) => attachment.localId !== localId),
+    input.updateActiveComposerDraftAttachments(
+      (attachments) => attachments.filter((attachment) => attachment.localId !== localId),
+      undefined,
+      removed?.id && removed.batchId ? { batchId: removed.batchId, id: removed.id } : undefined,
     )
   }
 
@@ -469,5 +486,6 @@ export function useStudioChatAttachments(input: {
     handleAddChatAttachmentFiles,
     uploadTransientChatAttachmentFile,
     handleRemoveChatAttachment,
+    adoptChatAttachments,
   }
 }

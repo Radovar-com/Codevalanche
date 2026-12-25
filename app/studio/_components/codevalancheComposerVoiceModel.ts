@@ -116,6 +116,14 @@ export function resolveCodevalancheComposerVoiceAffordance(input: {
   return { state: "enabled", disabledReason: null, engine: input.engine }
 }
 
+/**
+ * Why a recording stopped, as one sentence. The reason is already a sentence and
+ * the message closes it, so its own full stop (Latin, CJK or Devanagari) goes.
+ */
+export function describeCodevalancheVoiceRecordingStopped(reason: string): string {
+  return studioT("studio.voice.recordingStopped", { reason: reason.replace(/[.。।]\s*$/u, "") })
+}
+
 /** Where the voice goes, in the three words Settings > Voice offers. */
 export type CodevalancheVoiceDestination = "local" | "groq" | "openai"
 

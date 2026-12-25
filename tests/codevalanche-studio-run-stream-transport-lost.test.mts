@@ -42,6 +42,8 @@ import {
   type StudioAction,
   type StudioState,
 } from "../app/studio/_state/studioReducer.ts"
+import { createRunStreamSeats } from "../lib/client-runtime/codevalancheRunStreamSeatPlan.ts"
+import { openAgentChatRunStreamSeat } from "../app/studio/_components/containers/agentChatRunStreamSeat.ts"
 import { registerRepositoryImportResolution } from "./_helpers/sessionTestHelpers.mts"
 
 registerRepositoryImportResolution()
@@ -88,7 +90,7 @@ async function realRun() {
   return { workingEvents, workingState, finishedEvents: store.list(RUN_ID), finishedState: owner.replay() }
 }
 
-type StreamEnd = "connection_dropped" | "service_restarting_503" | "run_refused_403" | "gap_left_open"
+type StreamEnd = "stays_open" | "connection_dropped" | "service_restarting_503" | "run_refused_403" | "gap_left_open"
 
 /**
  * The background service as the window reaches it: the run starts, its stream
@@ -96,6 +98,9 @@ type StreamEnd = "connection_dropped" | "service_restarting_503" | "run_refused_
  */
 function service(run: Awaited<ReturnType<typeof realRun>>, end: StreamEnd) {
   let up = false
+  let letGo = 0
+  let working = false
+  let paused = false
   const requests: string[] = []
   const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json" } })
   const fetchImpl = async (url: string | URL | Request, init?: RequestInit) => {
@@ -142,23 +147,43 @@ function service(run: Awaited<ReturnType<typeof realRun>>, end: StreamEnd) {
           for (const event of run.workingEvents) {
             controller.enqueue(encoder.encode(studioSendFrame("agent_event", event)))
           }
+          if (end === "stays_open") {
+            init.signal?.addEventListener("abort", () => { letGo += 1; controller.error(init.signal!.reason) }, { once: true })
+            return
+          }
           // The connection drops: the next read throws.
           setTimeout(() => controller.error(new TypeError("network: connection reset")), 20)
         },
       })
       return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } })
     }
+    if (paused && init?.method === "POST") {
+      return json({ requestId: "next", ok: false, runId: RUN_ID, error: "subscription_quota_exhausted", quotaCheckpoint: {
+        checkpointId: "csq_1234567890abcdef1234567890abcdef12345678", status: "paused_quota", provider: "anthropic-cli",
+        modelId: "claude:claude-sonnet-5", authRoute: "claude_subscription", resetAt: "2026-12-23T10:00:00.000Z",
+        rateLimitType: "five_hour", resumePolicy: "redispatch_same_request", physicalAttemptCount: 1,
+      } })
+    }
     if (path.includes("/events")) {
+      if (paused) {
+        const call = run.workingState.toolCalls[0]!
+        const state = { ...run.workingState, toolCalls: [{ ...call, status: "resolved", output: { codevalancheSubscriptionQuota: {
+          format: "codevalanche-agent-subscription-quota/v1",
+          details: { provider: "anthropic-cli", modelId: "claude:claude-sonnet-5", authRoute: "claude_subscription" },
+        } } }] }
+        return json({ requestId: "events", ok: true, runId: RUN_ID, state, events: run.workingEvents })
+      }
+      if (working) return json({ requestId: "events", ok: true, runId: RUN_ID, state: run.workingState, events: run.workingEvents })
       if (!up) throw new TypeError("network: the service is restarting")
       return json({ requestId: "events", ok: true, runId: RUN_ID, state: run.finishedState, events: run.finishedEvents })
     }
     throw new Error(`unexpected request: ${path}`)
   }
-  return { fetchImpl, requests, serviceBack: () => { up = true } }
+  return { fetchImpl, requests, serviceBack: () => { up = true; working = false }, answerWorking: () => { working = true }, pauseAtLimit: () => { paused = true }, letGo: () => letGo }
 }
 
 /** The Studio's lifecycle for one turn, driven by the real Studio client over `fetchImpl`. */
-function turn(t: { after: (fn: () => void) => void }, fetchImpl: typeof fetch) {
+function turn(t: { after: (fn: () => void) => void }, fetchImpl: typeof fetch, openRunStreamSeat?: unknown) {
   const previousFetch = globalThis.fetch
   globalThis.fetch = fetchImpl as typeof fetch
   t.after(() => { globalThis.fetch = previousFetch })
@@ -215,6 +240,7 @@ function turn(t: { after: (fn: () => void) => void }, fetchImpl: typeof fetch) {
     readCodevalancheDesktopRateLimitNotice: async () => null,
     reportRunOutcome: async (_context: unknown, completed: boolean) => { seen.outcomes.push(completed) },
     startExternalRun: (options: Parameters<typeof startCodevalancheAgentStudioExternalRun>[0]) => startCodevalancheAgentStudioExternalRun(options),
+    ...(openRunStreamSeat ? { openRunStreamSeat } : {}),
   } as never)
   return {
     running,
@@ -339,4 +365,92 @@ test("the Studio client answers an unclosable hole with the run's id and no inve
   assert.equal(result.ok, false)
   assert.equal((result as { transportLost?: boolean }).transportLost, true)
   assert.notEqual(result.projection.status, "failed")
+})
+
+/** The seats of one window, and what its running-work stream would tell. */
+function offScreen() {
+  const seats = createRunStreamSeats()
+  const place = {}
+  const told = new Set<() => void>()
+  seats.show(place, "workspace_1:cwc_transport")
+  return {
+    leave: () => seats.show(place, "workspace_1:another"),
+    tell: () => { for (const change of told) change() },
+    watching: () => told.size,
+    open: (input: Omit<Parameters<typeof openAgentChatRunStreamSeat>[0], "watchRun">) => openAgentChatRunStreamSeat({
+      ...input, seats,
+      watchRun: (_runId, change) => { told.add(change); return { healthy: () => true, release: () => { told.delete(change) } } },
+    }),
+  }
+}
+
+/** Everything already on its way has arrived; nothing here waits on a clock. */
+async function settle() {
+  for (let i = 0; i < 200; i += 1) await new Promise<void>((resolve) => setImmediate(resolve))
+}
+
+test("a conversation left while its agent works gives its connection back, and the run's end is known at once", async (t) => {
+  const run = await realRun()
+  const net = service(run, "stays_open")
+  net.answerWorking()
+  const window = offScreen()
+  const studio = turn(t, net.fetchImpl as never, window.open)
+  await until(() => studio.seen.projections.length > 0, 2_000)
+  await settle()
+  assert.equal(net.letGo(), 0, "on screen, the stream stays")
+
+  window.leave()
+  assert.ok(await until(() => net.letGo() === 1, 1_000), "off screen, its connection is free")
+  assert.ok(await until(() => window.watching() === 1, 1_000))
+  await settle()
+  const reads = net.requests.length
+  await settle()
+  assert.equal(net.requests.length, reads, "nothing is asked while nothing changes")
+  assert.deepEqual(studio.seen.outcomes, [])
+  assert.deepEqual(studio.seen.errors, [])
+  assert.equal(studio.seen.restoredDrafts, 0)
+
+  net.serviceBack()
+  const endedAt = Date.now()
+  window.tell()
+  await studio.running
+  assert.ok(Date.now() - endedAt < 1_000, `the end took ${Date.now() - endedAt} ms`)
+  assert.equal(studio.seen.completedNotices, 1, "said once")
+  assert.equal(studio.seen.failedNotices, 0)
+  assert.deepEqual(studio.seen.outcomes, [true])
+  assert.equal(studio.localEntries().filter((entry) => entry.role === "assistant").length, 1)
+  assert.equal(studio.localEntries().find((entry) => entry.role === "assistant")?.body, ANSWER, "the answer, once")
+  assert.equal(window.watching(), 0, "nothing keeps watching a run that ended")
+})
+
+test("a Stop reaches a run that is followed off screen", async (t) => {
+  const run = await realRun()
+  const net = service(run, "stays_open")
+  net.answerWorking()
+  const window = offScreen()
+  const studio = turn(t, net.fetchImpl as never, window.open)
+  await until(() => studio.seen.projections.length > 0, 2_000)
+  window.leave()
+  await until(() => window.watching() === 1, 2_000)
+  studio.stop()
+  await studio.running
+  assert.equal(studio.seen.failedNotices, 0)
+  assert.equal(window.watching(), 0)
+})
+
+test("a usage limit reached off screen is said, and the run is not followed forever", async (t) => {
+  const run = await realRun()
+  const net = service(run, "stays_open")
+  net.answerWorking()
+  const window = offScreen()
+  const studio = turn(t, net.fetchImpl as never, window.open)
+  await until(() => studio.seen.projections.length > 0, 2_000)
+  window.leave()
+  await until(() => window.watching() === 1, 2_000)
+  net.pauseAtLimit()
+  window.tell()
+  await studio.running
+  assert.equal(studio.seen.errors.length, 1, "the limit is said once")
+  assert.equal(studio.seen.completedNotices, 0, "it did not finish")
+  assert.equal(window.watching(), 0)
 })

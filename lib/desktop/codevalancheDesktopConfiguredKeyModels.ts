@@ -1,7 +1,7 @@
 import type { CodevalancheChatModelOption } from "../../app/studio/_components/codevalancheStudioModelPickerCatalog.ts"
 import type { CodevalancheConfiguredConnectionInventory } from "../ai/codevalancheConfiguredConnections.ts"
 import { arrangeCodevalancheCurrentChatModels } from "../ai/codevalancheCurrentChatModels.ts"
-import { formatCodevalancheStudioModelIdAsName } from "../../app/studio/_components/codevalancheStudioResolvedModelSelection.ts"
+import { formatCodevalancheStudioModelIdAsName } from "../ai/codevalancheModelIdName.ts"
 
 type ConfiguredKeyModelsAnswer = {
   models: CodevalancheChatModelOption[]
@@ -31,10 +31,11 @@ export function addCodevalancheConfiguredKeyModels<T extends ConfiguredKeyModels
       && row.harnessAvailability?.some(one => one.harnessId === row.modelChoice?.harnessId && one.executable))
     if (!template?.modelChoice) continue
     // An OpenAI key runs in Codex, which refuses a model its own live list does not name.
-    const codex = driver === "openai" ? answer.models.filter(row => row.provider === "codex").map(row => bare(row.id)) : []
+    const codex = driver === "openai" ? answer.models.filter(row => row.provider === "codex") : []
     const known = new Set(rows.map(row => row.id))
     const listed = entry.modelReferences.filter(reference => reference.source === "live-discovery"
-      && reference.modelId.startsWith(`${driver}:`) && (!codex.length || codex.includes(bare(reference.modelId))))
+      && reference.modelId.startsWith(`${driver}:`) && (!codex.length || codex.some(row =>
+        (!row.connections?.length || row.connections.some(peer => peer.isActive)) && bare(row.id) === bare(reference.modelId))))
       .map(reference => ({ id: reference.modelId as string, label: reference.label }))
     const hidden = new Set<string>(entry.modelPresentation?.hiddenModelIds ?? [])
     const added = arrangeCodevalancheCurrentChatModels<{ id: string; label?: string }>([...rows, ...listed], { filter: true })

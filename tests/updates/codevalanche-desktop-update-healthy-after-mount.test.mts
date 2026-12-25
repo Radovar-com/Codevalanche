@@ -64,7 +64,10 @@ test("the update is proven by Studio's ready word naming the current document, n
   const finished = between(source, "pub fn on_studio_document_finished<", "pub fn on_studio_document_replaced<")
   assert.match(finished, /window\.eval\(format!\("window\.__codevalancheStudioDocument=\{document\};"\)\)/u, "the shell names the document")
   const replaced = between(source, "pub fn on_document_replaced(", "fn start_looking(")
-  assert.match(replaced, /\*watch = Watch::default\(\);/u, "a replaced document's late word is forgotten")
+  // Everything the old document said or was owed resets; only a renderer
+  // crash is carried across, so the next document can report the renderer back.
+  assert.match(replaced, /\*watch = Watch \{ renderer_lost: watch\.renderer_lost, \.\.Watch::default\(\) \};/u, "a replaced document's late word is forgotten")
+  assert.doesNotMatch(replaced, /watch\.(document|health_written|choice_written|awaiting_first_word)\s*=/u, "nothing of the old document's proof is kept")
 })
 
 test("U4: a refused or lost ready word, a disk that refused the marker and an unnamed document are asked again until the shell settles", async () => {

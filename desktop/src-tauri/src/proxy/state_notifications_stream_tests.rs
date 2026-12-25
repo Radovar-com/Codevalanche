@@ -13,6 +13,8 @@ fn n10_s3_the_page_knows_every_source_the_stream_sends() {
     assert_eq!(SOURCES[FILES], "files");
     assert_eq!(SOURCES[LOCAL_AI], "local-ai");
     assert_eq!(SOURCES[CODEX_SIGN_IN], "codex-sign-in");
+    assert_eq!(SOURCES[BROWSER_CONSENT], "browser-consent");
+    assert_eq!(SOURCES[BROWSER_COMMANDS], "browser-commands");
 }
 
 async fn next_notification(body: &mut ProxyBody) -> serde_json::Value {
@@ -151,4 +153,25 @@ async fn notification_body_wakes_immediately_on_change_and_stays_quiet_while_idl
     // 3) While idle, no 200 ms heartbeat spam fires within 1 second.
     let idle = tokio::time::timeout(Duration::from_secs(1), next_notification(&mut body)).await;
     assert!(idle.is_err(), "idle notification stream emitted frame too early: {idle:?}");
+}
+
+/// 23 Dec 2026: a change known in this process reaches the page at once, alone, and once.
+#[tokio::test]
+async fn an_announced_change_is_sent_at_once_and_names_only_its_source() {
+    let fixture = tempfile::tempdir().unwrap();
+    let broker = native_profile(&fixture.path().join("profile"));
+    let jar = Arc::new(SessionCookieJar::new(cookies::SessionAuthority::local_owner(
+        "synthetic-announced-change-fixture-owner",
+    )));
+    let permit = Arc::new(tokio::sync::Semaphore::new(1)).try_acquire_owned().unwrap();
+    let mut body = broker.body(jar, permit).unwrap();
+    assert_eq!(next_notification(&mut body).await["type"], "ready");
+    for source in [BROWSER_COMMANDS, BROWSER_CONSENT] {
+        let before = broker.versions().unwrap();
+        broker.announce(source);
+        let frame = notification_for_source(&mut body, SOURCES[source]).await;
+        assert_eq!(frame["type"], "change");
+        assert!(!frame["sources"].as_array().unwrap().contains(&serde_json::json!(SOURCES[BROWSER_COMMANDS + BROWSER_CONSENT - source])));
+        assert_eq!(broker.versions().unwrap()[source], before[source] + 1);
+    }
 }

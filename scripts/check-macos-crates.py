@@ -2,7 +2,7 @@
 """Check every desktop Rust package for macOS without linking or running it.
 
 Requires Python 3.11+, rustup's pinned toolchain, and the requested target:
-  rustup toolchain install 1.97.1 --profile minimal --target aarch64-apple-darwin
+  rustup toolchain install 1.100.1 --profile minimal --target aarch64-apple-darwin
   python3 scripts/check-macos-crates.py --log-dir /tmp/astra122-cargo
 
 Inherited proxy, CA trust, and Cargo configuration are preserved. No release
@@ -58,7 +58,7 @@ def revision():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cargo", default="cargo")
-    parser.add_argument("--toolchain", default="1.97.1")
+    parser.add_argument("--toolchain", default="1.100.1")
     parser.add_argument("--target", default="aarch64-apple-darwin")
     parser.add_argument("--log-dir", type=Path, default=ROOT / "test-results" / "astra122-cargo")
     parser.add_argument("--target-dir", type=Path)

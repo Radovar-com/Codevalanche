@@ -34,6 +34,7 @@ import {
   CODEVALANCHE_ICON_STUB,
   openCodevalancheChromiumBundle,
 } from "../_helpers/codevalancheChromiumComponentBundle.mts"
+import { settled } from "../_helpers/codevalancheSettledPage.mts"
 
 // Lot D · D2 (Q86): "Open in new window" opened nothing (the app stayed one
 // window), so it is withheld until a real second window exists.
@@ -243,6 +244,26 @@ test("with the Search palette open, ONE click on '…' opens it", async (t) => {
   const menu = await openEllipsisMenu(page)
   assert.equal(menu.expanded, "true")
   assert.deepEqual(menu.items, MENU_ITEMS)
+})
+
+test("'Rename chat' chosen with the mouse opens the dialog with the keyboard in its field", async (t) => {
+  const page = await openPage(t)
+  await mount(page, "clean")
+  // The menu fades out under the still pointer, as in the app.
+  await page.addStyleTag({ content: "@keyframes menu-out{to{opacity:0}} [role=menu][data-state=closed]{animation:menu-out 200ms}" })
+  await clickEllipsisOnce(page)
+  const rename = await page.getByRole("menuitem", { name: "Rename chat" }).boundingBox()
+  assert.ok(rename)
+  await page.mouse.move(rename.x + 20, rename.y + rename.height / 2)
+  await page.mouse.click(rename.x + 20, rename.y + rename.height / 2)
+  await page.locator("[role=menu][data-state=closed]").waitFor()
+  await page.mouse.move(rename.x + 24, rename.y + rename.height / 2 + 1)
+  await page.locator("[role=menu]").waitFor({ state: "detached" })
+  await settled(page)
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.tagName), "Rename conversation", "the closing menu took the focus")
+  await page.keyboard.press("End")
+  await page.keyboard.type(" 2")
+  assert.equal(await page.getByRole("textbox", { name: "Rename conversation" }).inputValue(), "QA night 2")
 })
 
 test("control: under the retired modal default the same first click is spent closing the other menu", async (t) => {

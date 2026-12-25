@@ -75,6 +75,7 @@ import path from "node:path"
 import { playlistInstallerSourceAlias } from "../teste/lib/installer-source-alias.mjs"
 import { tmpdir } from "node:os"
 import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-cargo-target.mjs"
+import { claimCodevalancheInstallerCargoTarget } from "./codevalanche-desktop-cargo-target-owner.mjs"
 import { createCodevalancheBuildDiskMonitor } from "./codevalanche-desktop-build-disk-monitor.mjs"
 import { assertCodevalancheBuildDiskSpace } from "./codevalanche-desktop-build-disk.mjs"
 import { createHash } from "node:crypto"
@@ -84,7 +85,9 @@ import { describeCodevalancheBuildCommand, writeCodevalancheBuildObservations } 
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { assertCodevalancheDesktopCleanGitBinding } from "./codevalanche-desktop-git-binding.mjs"
-import { displayCodevalancheDesktopVersion, readCodevalancheDesktopVersion, refuseCodevalancheDesktopVersionNotAdvanced } from "./codevalanche-desktop-version.mjs"
+import { assertDisciplineReceipt } from "./release/discipline-receipt-gate.mjs"
+import { codevalancheDesktopTestBuildInstaller, displayCodevalancheDesktopVersion, readCodevalancheDesktopVersion, refuseCodevalancheDesktopVersionNotAdvanced } from "./codevalanche-desktop-version.mjs"
+import { dailyProbeReceiptFileName, requirePreviousApp, runDailyProbe } from "./release/daily-probe-gate.mjs"
 import { resolveCodevalancheDesktopSatellitePins, satelliteResourceKey } from "./codevalanche-desktop-satellite-pins.mjs"
 import { assertCodevalancheDesktopSourceIdentity, assertCodevalancheDesktopPackagedSourceIdentity, assertCodevalancheDesktopSourceUnchanged } from "./codevalanche-desktop-source-identity.mjs"
 import {
@@ -266,6 +269,9 @@ const gitBinding = rehearsal
   ? { head: null }
   : assertCodevalancheDesktopCleanGitBinding(repoRoot, bootstrapBaseBuildEnv)
 const commit = gitBinding.head
+if (releaseBindable) await assertDisciplineReceipt({ repoRoot, commit })
+// The unpacked app is tried before NSIS; a stop after the unpacked check makes no installer.
+const previousApp = releaseBindable && !stopAfterUnpackedVerify ? requirePreviousApp(process.env) : null
 
 // Owner 20 Oct 2026: simple numbering from 1.0.0. Every channel builds exactly
 // the version package.json declares (three plain numbers, mirrored in
@@ -324,6 +330,7 @@ for (const key of Object.keys(baseBuildEnv)) {
   if (key.toUpperCase() === "CARGO_TARGET_DIR") delete baseBuildEnv[key]
 }
 baseBuildEnv.CARGO_TARGET_DIR = path.resolve(repoRoot, inheritedCargoTarget || "desktop/native/rust/target")
+claimCodevalancheInstallerCargoTarget({ repoRoot, targetDirectory: baseBuildEnv.CARGO_TARGET_DIR })
 if (!rehearsal && !crossCompile) console.log('[tauri-build] J200', checkJournalBudget(repoRoot, baseBuildEnv))
 const cargoOutputRoot = resolveCodevalancheCargoOutputDirectory({ workspaceRoot: srcTauriDir, env: baseBuildEnv })
 // Conservative additional headroom, not a qualification of the Windows peak.
@@ -379,6 +386,7 @@ if (rehearsal) {
   console.log("[tauri-build] REHEARSAL: not git-bound, not release-bindable, staged payloads reused")
 }
 
+runNode(["scripts/contracts/check-agent-actions.mjs"], bootstrapBaseBuildEnv)
 const tauriCli = buildObservations.measureSync("setup:tauri-cli", () => {
 const observedCli = resolveTauriCli()
 if (!observedCli.ok) {
@@ -485,7 +493,7 @@ if (missionCli) {
 // stops the build here, before cargo; a --publish build also refuses the
 // reviewed "pending" entries (scripts/release/third-party-notices/).
 await buildObservations.measureAsync("staging:licenses", () => writeCodevalancheDesktopTauriThirdPartyNotices(payload, { strict: publish, log: (line) => console.log(line) }))
-const overlay = { version, bundle: { resources: payload.resources } }
+const overlay = { version, bundle: { resources: payload.resources, windows: { nsis: codevalancheDesktopTestBuildInstaller(version) } } }
 if (installIdentity === "rehearsal") {
   const rehearsalTemplate = path.join(distDir, "installer-template.rehearsal.nsi")
   runNode([
@@ -493,7 +501,7 @@ if (installIdentity === "rehearsal") {
     "--identity", "rehearsal",
     "--output", rehearsalTemplate,
   ], baseBuildEnv)
-  overlay.bundle.windows = { nsis: { template: rehearsalTemplate } }
+  overlay.bundle.windows.nsis.template = rehearsalTemplate
   // Its own app identity too, so it never opens the product's data: the
   // identifier names the webview/notification identity and the single-instance
   // lock, and the shell compiled with CODEVALANCHE_DESKTOP_INSTALL_IDENTITY=rehearsal
@@ -638,6 +646,15 @@ if (stopAfterUnpackedVerify) {
   process.exit(0)
 }
 
+if (previousApp) {
+  await buildObservations.measureAsync("verify:daily-probe", () => runDailyProbe({
+    repoRoot, previousApp, commit, env: process.env,
+    executable: path.join(preBundleRoot, "Codevalanche.exe"),
+    receiptPath: path.join(distDir, dailyProbeReceiptFileName("win32")),
+  }))
+}
+
+runNode(["scripts/contracts/check-agent-actions.mjs", "--full"], bootstrapBaseBuildEnv)
 // ---------------------------------------------------------------------------
 // Phase 2: NSIS.
 // ---------------------------------------------------------------------------

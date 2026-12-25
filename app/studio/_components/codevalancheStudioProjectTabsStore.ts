@@ -1,4 +1,5 @@
 import { announceCodevalancheDurableRendererPreference } from "../../../lib/ui/codevalancheDurableRendererPreferenceEvents.ts"
+import type { CodevalancheStudioMessage } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import {
   CODEVALANCHE_STUDIO_PROJECT_TABS_EMPTY,
   parseCodevalancheStudioProjectTabs,
@@ -115,17 +116,24 @@ export function updateCodevalancheStudioProjectTabs(
   let next = change(current)
   // 14 Nov 2026 (1.1.69.1, "Test 1167"): a project deleted in this window never
   // gets a tab back, whatever path writes next (a selection still on the old list).
-  for (const workspaceId of removedWorkspaceIds) next = removeCodevalancheStudioWorkspaceTabs(next, workspaceId, "").state
+  for (const workspaceId of [...removedWorkspaceIds, ...missingWorkspaceIds]) next = removeCodevalancheStudioWorkspaceTabs(next, workspaceId, "").state
   if (next !== current) writeDurable(CODEVALANCHE_STUDIO_PROJECT_TABS_STORAGE_KEY, JSON.stringify(next))
 }
 
 const removedWorkspaceIds = new Set<string>()
+/** Projects the saved session named and the server could not find; unlike a deleted one, they can come back. */
+const missingWorkspaceIds = new Set<string>()
 /**
  * ui-1145 (owner, 9 Nov 2026): a project deleted in this window. Its link is
  * not "still being made" (asked again for seconds); the window goes Home.
  */
 export function wasCodevalancheStudioWorkspaceRemoved(workspaceId: string): boolean {
-  return removedWorkspaceIds.has(workspaceId) || isCodevalancheStudioWorkspaceRemoved(workspaceId)
+  return removedWorkspaceIds.has(workspaceId) || missingWorkspaceIds.has(workspaceId) || isCodevalancheStudioWorkspaceRemoved(workspaceId)
+}
+
+/** Deleted, or already found missing, in this window: the person knows, so it is not told again. */
+function isCodevalancheStudioProjectRemovedHere(workspaceId: string): boolean {
+  return removedWorkspaceIds.has(workspaceId) || missingWorkspaceIds.has(workspaceId)
 }
 
 /**
@@ -135,7 +143,12 @@ export function wasCodevalancheStudioWorkspaceRemoved(workspaceId: string): bool
  * the same saved project again and staying blank.
  */
 export function forgetCodevalancheStudioMissingWorkspace(workspaceId: string): void {
-  removedWorkspaceIds.add(workspaceId)
+  missingWorkspaceIds.add(workspaceId)
+}
+
+/** The person opened it from the projects list: its folder is back (a drive connected after the start), and so is its tab. */
+export function recallCodevalancheStudioMissingWorkspace(workspaceId: string): void {
+  missingWorkspaceIds.delete(workspaceId)
 }
 
 /** The event a successful project delete raises; the tab bar answers it (and picks the neighbour). */
@@ -178,4 +191,20 @@ export function subscribeCodevalancheStudioProjectTabs(listener: () => void): ()
   window.addEventListener(CHANGE_EVENT, listener)
   window.addEventListener("storage", onStorage)
   return () => { window.removeEventListener(CHANGE_EVENT, listener); window.removeEventListener("storage", onStorage) }
+}
+
+/**
+ * What Home says about a project that is gone, or null when there is nothing to say: the person deleted it
+ * in this window, or nobody confirmed it (`notFound` is the server's own answer, never a read that failed).
+ * An id no list or tab ever named may be an old link, so it is only "not found".
+ */
+export function describeCodevalancheStudioDeletedProject(input: {
+  workspaceId: string; notFound: boolean; shown: readonly { id: string; name: string }[]
+}): CodevalancheStudioMessage | null {
+  const removed = wasCodevalancheStudioWorkspaceRemoved(input.workspaceId)
+  if (isCodevalancheStudioProjectRemovedHere(input.workspaceId) || !removed && !input.notFound) return null
+  const name = input.shown.find(project => project.id === input.workspaceId)?.name
+    ?? readCodevalancheStudioProjectTabs().tabs.find(tab => tab.kind !== "task" && tab.workspaceId === input.workspaceId)?.name
+  if (name) return { key: "studio.start.projectDeleted", values: { name } }
+  return { key: removed ? "studio.start.projectDeletedUnnamed" : "studio.start.missingProjectTitle" }
 }

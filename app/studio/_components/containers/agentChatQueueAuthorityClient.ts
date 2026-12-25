@@ -1,4 +1,6 @@
+import { markLocalFallback } from "../../../../lib/client-runtime/codevalancheLocalFallback.ts"
 import { canonicalizeCodevalancheAgentPersistedJson } from "../../../../lib/agent/codevalancheAgentPersistedJson.ts"
+import type { AgentScreenData } from "../../../../lib/agent/codevalancheAgentScreen.ts"
 import { agentMessageRoutes, type AgentMessageRequests } from "../../../../lib/generated/contracts/agent-message/index.ts"
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { StudioContainerError } from "./studioContainerErrors.ts"
@@ -8,6 +10,8 @@ import {
 } from "../../../../lib/codevalanche/workspace/workspacePromptQueueIntentKeys.ts"
 import { subscribeToCodevalancheWake } from "../../../../lib/ui/codevalancheWakeSignal.ts"
 import { subscribeAgentChatRunBoundary } from "./agentChatRunBoundarySignal.ts"
+import { AGENT_CHAT_QUEUE_STOPPED_SINCE_SENT, submitAgentChatQueueEnqueueWithStaleRetry } from "./agentChatQueueStaleRetry.ts"
+import { readAgentChatPersonStops } from "./agentChatReturnedFollowUp.ts"
 import { fetchQueueSnapshot, queueFetch, readAgentChatQueueEnqueueAfterLostResponse } from "./agentChatQueueRequest.ts"
 // Thin projection/intent client for the server-owned prompt queue authority.
 // The renderer never owns queue truth: every mutation is an intent carrying
@@ -31,6 +35,27 @@ export { fetchQueueSnapshot, readAgentChatQueueEnqueueAfterLostResponse, type Ag
 
 function hashLite(value: string) {
   return hashWorkspacePromptQueueKeyMaterial(value)
+}
+
+async function readReconciliationSnapshot(input: Parameters<typeof fetchQueueSnapshot>[0]) {
+  try {
+    return await fetchQueueSnapshot(input)
+  } catch {
+    markLocalFallback("queue.snapshot")
+    return null
+  }
+}
+
+async function readQueueReply(response: Awaited<ReturnType<FetchLike>>, kind: "queue.intent" | "queue.steer") {
+  try {
+    return await response.json()
+  } catch (error) {
+    markLocalFallback(kind)
+    // An accepted steer may already have reached the agent. Let the caller
+    // refresh and report uncertainty, as for a lost transport response.
+    if (kind === "queue.steer" && response.ok) throw error
+    return null
+  }
 }
 
 export async function submitQueueIntent(input: {
@@ -72,7 +97,7 @@ export async function submitQueueIntent(input: {
       } satisfies AgentMessageRequests["promptQueue.intent"]),
     },
   )
-  const payload = await response.json().catch(() => null) as
+  const payload = await readQueueReply(response, "queue.intent") as
     | {
         ok?: boolean
         snapshot?: QueueAuthoritySnapshot
@@ -90,7 +115,7 @@ export async function submitQueueIntent(input: {
   const statedReason = typeof payload?.reason === "string" ? payload.reason : null
   // An enqueue with an unreadable outcome is reconciled with its receipt key.
   const reconciled = input.intent.kind === "enqueue" && statedReason === null
-    ? null : await fetchQueueSnapshot(input).catch(() => null)
+    ? null : await readReconciliationSnapshot(input)
   return {
     ok: false,
     reason: statedReason ?? "queue_intent_failed",
@@ -126,6 +151,7 @@ export function publishAgentChatQueueSnapshotObservation(observation: AgentChatQ
     try {
       observer(observation)
     } catch {
+      markLocalFallback("queue.observer")
       // One view failing to take a snapshot never keeps it from another.
     }
   }
@@ -136,51 +162,6 @@ export function subscribeAgentChatQueueSnapshotObservations(
 ): () => void {
   agentChatQueueSnapshotObservers.add(observer)
   return () => { agentChatQueueSnapshotObservers.delete(observer) }
-}
-
-/**
- * The server refused an intent only because the queue moved since the sender
- * last read it (`workspacePromptQueue.ts` compares generation and sequence on
- * EVERY intent). Nothing was applied: the refusal comes before the change.
- */
-function isAgentChatQueueStaleExpectationRefusal(reason: string): boolean {
-  return reason === "stale_generation" || reason === "stale_sequence"
-}
-
-/** How many times one message is offered to a queue that keeps moving under it. */
-const AGENT_CHAT_QUEUE_ENQUEUE_MAX_ATTEMPTS = 3
-
-/**
- * AN ENQUEUE THE QUEUE REFUSED ONLY FOR BEING LATE IS SENT AGAIN, AS THE SAME
- * REQUEST (lot E, E2).
- *
- * The server moves the queue on its own — it starts the next row when a run
- * ends, settles a claim at the run's end, takes a message from the phone — and
- * then refuses every intent that still carries the sequence it had before. A
- * follow-up typed in that window came back to the box with "not sent" and a
- * "queue changed elsewhere" notice. A person's message does not depend on where
- * the queue stands, so it is offered again against the queue as it now is.
- *
- * EXACTLY ONCE: every attempt carries the SAME idempotency key (the draft's
- * identity), the server checks that key before it compares the sequence, and a
- * sequence refusal applies nothing. So a retry either adds the one row or is
- * answered from the record of the attempt that already did. No timer: the next
- * attempt follows the refusal at once, at most `maxAttempts` in all.
- */
-export async function submitAgentChatQueueEnqueueWithStaleRetry(input: {
-  attempt: () => Promise<QueueIntentOutcome>
-  /** Runs between a stale refusal and the next attempt: bring the expectation up to date. */
-  beforeRetry?: (refused: Extract<QueueIntentOutcome, { ok: false }>) => Promise<void>
-  maxAttempts?: number
-}): Promise<QueueIntentOutcome> {
-  const maxAttempts = Math.max(1, Math.floor(input.maxAttempts ?? AGENT_CHAT_QUEUE_ENQUEUE_MAX_ATTEMPTS))
-  let outcome = await input.attempt()
-  for (let attempt = 1; attempt < maxAttempts; attempt += 1) {
-    if (outcome.ok || !isAgentChatQueueStaleExpectationRefusal(outcome.reason)) return outcome
-    await input.beforeRetry?.(outcome)
-    outcome = await input.attempt()
-  }
-  return outcome
 }
 
 export type AgentChatDurableEnqueueResult =
@@ -209,14 +190,20 @@ export async function enqueueAgentChatQueuedPromptDurably(input: {
   conversationId: string
   draft: StudioChatRunPromptDraft
   priority?: "back" | "front"
+  /** The Stops counted when the message was sent, when that was before this call. */
+  stopsAtSend?: number
+  /** An earlier request for it may have been taken: only the queue can say it was not. */
+  mayBeQueued?: boolean
   fetchImpl?: FetchLike
 }): Promise<AgentChatDurableEnqueueResult> {
+  const conversationKey = `${input.workspaceId}:${input.conversationId}`
+  const stopsAtSend = input.stopsAtSend ?? readAgentChatPersonStops(conversationKey)
   const scope = { workspaceId: input.workspaceId, conversationId: input.conversationId }
   const observe = (snapshot: QueueAuthoritySnapshot | null) => {
     if (snapshot) publishAgentChatQueueSnapshotObservation({ ...scope, snapshot })
   }
   const read = async () => {
-    const snapshot = await fetchQueueSnapshot({ ...scope, fetchImpl: input.fetchImpl }).catch(() => null)
+    const snapshot = await readReconciliationSnapshot({ ...scope, fetchImpl: input.fetchImpl })
     observe(snapshot)
     return snapshot
   }
@@ -229,7 +216,10 @@ export async function enqueueAgentChatQueuedPromptDurably(input: {
   let outcome: QueueIntentOutcome | null = null
   try {
     outcome = await submitAgentChatQueueEnqueueWithStaleRetry({
+      conversationKey,
+      stopsAtSend,
       attempt: async () => {
+        if (readAgentChatPersonStops(conversationKey) !== stopsAtSend) return { ...AGENT_CHAT_QUEUE_STOPPED_SINCE_SENT, definite: !input.mayBeQueued }
         const answer = await submitQueueIntent({ ...scope, expected, intent, idempotencyKey, fetchImpl: input.fetchImpl })
         observe(answer.snapshot)
         return answer
@@ -240,6 +230,7 @@ export async function enqueueAgentChatQueuedPromptDurably(input: {
       },
     })
   } catch {
+    markLocalFallback("queue.intent")
     outcome = null
   }
   if (outcome?.ok) return { status: "admitted" }
@@ -349,14 +340,8 @@ export async function submitQueuedSteerIntent(input: {
       ...(input.deliveryId ? { deliveryId: input.deliveryId } : {}),
     } satisfies AgentMessageRequests["runs.queuedSteer"]),
   })
-  const payload = await response.json().catch(() => null) as {
-    status?: unknown
-    reason?: unknown
-    messageId?: unknown
-    createdAt?: unknown
-    body?: unknown
-    snapshot?: QueueAuthoritySnapshot
-  } | null
+  const payload = await readQueueReply(response, "queue.steer") as
+    (Partial<AgentScreenData<"runs.queuedSteer">> & { snapshot?: QueueAuthoritySnapshot }) | null
   const status = payload?.status
   const known = status === "delivered" || status === "refused" || status === "uncertain" ||
     status === "needs_decision" || status === "discarded"
@@ -473,6 +458,7 @@ export async function cancelAgentChatConversationQueueForRun(input: {
     publishAgentChatQueueSnapshotObservation({ workspaceId: input.workspaceId, conversationId: input.conversationId, snapshot: outcome.snapshot })
     return outcome.disposition
   } catch {
+    markLocalFallback("queue.intent")
     return null
   }
 }
@@ -525,6 +511,7 @@ function readStoredQueueClaimantId() {
     const claimantId = globalThis.sessionStorage?.getItem(QUEUE_CLAIMANT_SESSION_KEY)
     return claimantId && QUEUE_CLAIMANT_ID_PATTERN.test(claimantId) ? claimantId : null
   } catch {
+    markLocalFallback("queue.claimant.read")
     return null
   }
 }
@@ -533,6 +520,7 @@ function storeQueueClaimantId(claimantId: string) {
   try {
     globalThis.sessionStorage?.setItem(QUEUE_CLAIMANT_SESSION_KEY, claimantId)
   } catch {
+    markLocalFallback("queue.claimant.write")
     // A storage-denied renderer retains only its current in-memory identity.
   }
 }
@@ -657,9 +645,10 @@ export async function claimAgentChatQueueHeadForRun(input: {
         })
         rebasedSnapshot = rebase.snapshot
       } catch {
+        markLocalFallback("queue.intent")
         // The edit can commit while its response is lost. Re-read durable
         // truth and continue only if the exact requested rebase is visible.
-        rebasedSnapshot = await fetchQueueSnapshot(input).catch(() => null)
+        rebasedSnapshot = await readReconciliationSnapshot(input)
       }
       const rebasedHead = rebasedSnapshot?.rows.find(row => isAgentChatRunQueuePayload(row.payload))
       if (
@@ -700,7 +689,8 @@ export async function claimAgentChatQueueHeadForRun(input: {
       claimId,
     })
   } catch {
-    const snapshot = await fetchQueueSnapshot(input).catch(() => null)
+    markLocalFallback("queue.intent")
+    const snapshot = await readReconciliationSnapshot(input)
     if (!snapshot || !attemptedClaim || snapshot.queueGeneration !== attemptedClaim.generation) return null
     const claim = findOwnedAgentChatQueueClaim(snapshot, {
       draftId: capturedDraft.id,
@@ -750,6 +740,7 @@ export async function renewAgentChatQueueHeadClaim(input: {
     if (outcome.snapshot) input.applySnapshot(outcome.snapshot)
     return outcome.ok
   } catch {
+    markLocalFallback("queue.intent")
     return false
   }
 }
@@ -841,6 +832,7 @@ export async function settleAgentChatQueueHeadClaim(input: {
     }
     return outcome.ok
   } catch {
+    markLocalFallback("queue.intent")
     return false
   }
 }
@@ -972,7 +964,7 @@ export type AgentChatQueueAuthority = {
   /** 1.1.70 review #14: held messages after a failed run; a later Stop wins. */
   resumeHeld(): Promise<boolean>
   captureExpectation(): QueueAuthorityExpectation | null
-  enqueue(draft: StudioChatRunPromptDraft, priority: "back" | "front"): Promise<boolean>
+  enqueue(draft: StudioChatRunPromptDraft, priority: "back" | "front", options?: { repeated?: boolean; stopsAtSend?: number }): Promise<boolean>
   editByPromptId(promptId: string, draft: StudioChatRunPromptDraft): Promise<AgentChatQueueEditResult>
   removeByPromptId(promptId: string): Promise<boolean>
   promoteByPromptId(promptId: string): Promise<boolean>
@@ -1065,60 +1057,6 @@ export async function awaitAgentChatQueueAuthorityScopeSettled(input: {
 }
 
 /**
- * THE SEND THAT ARRIVES WHILE THE CONVERSATION IS STILL BEING CREATED.
- *
- * A first message in a new conversation starts its run and materializes the
- * draft conversation into a real one, so for a moment the authority's scope
- * moves from `draft-new` to `cwc_idem_…`. A follow-up typed inside that window
- * was captured against the OLD scope, the fence saw the new one and refused —
- * before `continueInScope` had posted anything. The sidecar therefore saw no
- * request at all, and the caller got a bare `false`. The message was lost
- * (lane H99's finding, 22 Sep 2026).
- *
- * The fence is right: a request must never be posted into a scope that is no
- * longer the user's. What was missing is the second half — waiting for the
- * scope to settle and then doing the work where it actually belongs.
- *
- * EXACTLY ONCE, BY CONSTRUCTION. `runAgentChatQueueScopeFencedContinuation`
- * returns `stale` only from the check it makes BEFORE calling
- * `continueInScope`, so a retry can only follow an attempt that posted nothing.
- * There is no second attempt after a request has been made.
- */
-export async function runAgentChatQueueScopeSettlingContinuation<T>(input: {
-  /** The fenced attempt the caller already made. It is the only one that may have posted. */
-  first: { status: "stale" } | { status: "continued"; scope: AgentChatQueueAuthorityScope; value: T }
-  readCurrentScope: () => AgentChatQueueAuthorityScope
-  prepare: (scope: AgentChatQueueAuthorityScope) => Promise<void>
-  continueInScope: (scope: AgentChatQueueAuthorityScope) => Promise<T>
-  settleTimeoutMs?: number
-  settlePollMs?: number
-  wait?: (delayMs: number) => Promise<void>
-  now?: () => number
-}): Promise<
-  | { status: "stale"; settled: boolean }
-  | { status: "continued"; scope: AgentChatQueueAuthorityScope; value: T; retried: boolean }
-> {
-  const first = input.first
-  if (first.status === "continued") return { ...first, retried: false }
-  const settled = await awaitAgentChatQueueAuthorityScopeSettled({
-    readCurrentScope: input.readCurrentScope,
-    timeoutMs: input.settleTimeoutMs,
-    pollMs: input.settlePollMs,
-    wait: input.wait,
-    now: input.now,
-  })
-  if (!settled) return { status: "stale", settled: false }
-  const second = await runAgentChatQueueScopeFencedContinuation({
-    capturedScope: settled,
-    readCurrentScope: input.readCurrentScope,
-    prepare: input.prepare,
-    continueInScope: input.continueInScope,
-  })
-  if (second.status === "continued") return { ...second, retried: true }
-  return { status: "stale", settled: true }
-}
-
-/**
  * THE QUEUE'S SAFETY-NET READ (lot E, E2 — decision 8).
  *
  * The queue view re-read itself every 2.5 s while any row or claim existed,
@@ -1205,7 +1143,10 @@ export function createQueuePollingController(input: {
         observe(snapshot)
       })
       .catch(() => {
-        if (running && generation === expectedGeneration) scheduleRefresh()
+        if (running && generation === expectedGeneration) {
+          markLocalFallback("queue.refresh")
+          scheduleRefresh()
+        }
       })
       .finally(() => {
         if (inFlight === current) inFlight = null
@@ -1274,7 +1215,14 @@ export function startAgentChatQueueRefreshTriggers(input: {
     cancel(secondRead)
     secondRead = null
   }
-  const readNow = (): Promise<void> => (disposed ? Promise.resolve() : input.refresh().catch(() => undefined))
+  const readNow = async (): Promise<void> => {
+    if (disposed) return
+    try {
+      await input.refresh()
+    } catch {
+      if (!disposed) markLocalFallback("queue.refresh")
+    }
+  }
   // The returned read holds its wake slot until it settles.
   const stopWake = subscribeWake(() => readNow())
   const stopRunBoundaries = subscribeAgentChatRunBoundary(input.conversationKey, (boundary) => {

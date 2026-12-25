@@ -13,6 +13,7 @@ import { createAgentChatSubmitFixture, createAgentChatSubmitEntryActions, type A
 
 const { buildCodevalancheAgentStudioProjection } = await import("../lib/agent/codevalancheAgentStudioProjection.ts")
 const { createEmptyCodevalancheAgentRunState } = await import("../lib/agent/codevalancheAgentRunStateReducer.ts")
+const { noteAgentChatPersonStop } = await import("../app/studio/_components/containers/agentChatReturnedFollowUp.ts")
 const { createAgentChatWorkingRunReader } = await import("../app/studio/_components/containers/agentChatRunActivity.ts")
 
 const STEER = { steerSupported: true, effectiveBehavior: "steer" as const, unsupportedReason: null }
@@ -188,7 +189,7 @@ test("a presentation, another run's finish and Stop do not retire a live target"
   assert.deepEqual(await submitAcrossFinish({ redirect: true }), ["steer run_A"])
 })
 
-test("steer: a newly active native run receives only the follow-up files from an idle render", async () => {
+test("steer: files for a newly active native run wait in the queue; the live run gets neither them nor the words alone", async () => {
   const seed = createAgentChatSubmitFixture()
   const attachment = (id: string): StudioChatPendingAttachment => ({
     id, localId: id, batchId: "batch_fixture", fileName: id + ".png", mimeType: "image/png",
@@ -227,11 +228,8 @@ test("steer: a newly active native run receives only the follow-up files from an
   } })
   assert.equal(await h.entryActions.handleRunAgentLoop({ preventDefault() {} } as never, null), "accepted")
   assert.equal(liveReads, 1)
-  assert.deepEqual(queued, [])
-  assert.deepEqual(steered, [{
-    runId: "run_B", message: "Send the next image.",
-    materials: [{ type: "attachment", batchId: "batch_fixture", id: next.id }],
-  }])
+  assert.deepEqual(queued, ["attachments_queued"])
+  assert.deepEqual(steered, [])
 })
 
 test("queue: a background hold belongs only to the exact current run", async () => {
@@ -364,4 +362,15 @@ test("P10: each render burst wakes an admission wait once and its settled reader
   h.rerender()
   await Promise.resolve()
   assert.equal(h.reads(), settledReads, "a settled wait no longer reads its conversation")
+})
+
+test("Stop before the run's id is known gives the message back at once, not at the end of the wait", async () => {
+  const chat = starting({ waitMs: 20_000 })
+  const { sent, awaitingRunId } = chat.sendWhileStarting("sent just before Stop")
+  await awaitingRunId
+  noteAgentChatPersonStop("ws:conv")
+  chat.rerender()
+  assert.equal(await Promise.race([sent, new Promise(resolve => setImmediate(() => setImmediate(resolve, "still waiting")))]), "refused")
+  assert.deepEqual([chat.steered, chat.queued], [[], []])
+  assert.equal(chat.phases.at(-1), "withdrawn:sent just before Stop")
 })

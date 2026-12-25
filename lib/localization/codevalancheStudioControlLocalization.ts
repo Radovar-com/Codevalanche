@@ -1,6 +1,7 @@
 import type { CodevalancheTranslator } from "./codevalancheLocaleMessages.ts"
 import type { CodevalancheStudioLocaleKey } from "./codevalancheStudioLocaleKeys.ts"
 import { translateCodevalancheStudio } from "./codevalancheStudioLocalization.ts"
+import type { CodevalancheNativeSpeedTier } from "../ai/codevalancheNativeSpeedTypes.ts"
 import type { CodevalancheNativePermissionOption } from "../ai/codevalancheNativePermission.ts"
 
 function controlT(
@@ -8,6 +9,8 @@ function controlT(
     | "studio.control.accountLabel"
     | "studio.control.apiTokenSource"
     | "studio.control.fastWithEffort"
+    | "studio.control.speedMultiplier"
+    | "studio.control.speedWithEffort"
     | "studio.control.nativePermissionLabel"
     | "studio.control.reasoningFastOff"
     | "studio.control.reasoningFastOn"
@@ -65,11 +68,36 @@ export function formatCodevalancheStudioReasoningControlLabel(
   )
 }
 
-export function formatCodevalancheStudioFastEffortLabel(
-  effort: string,
-  translator?: CodevalancheTranslator,
-): string {
-  return controlT("studio.control.fastWithEffort", { effort }, translator)
+const FAST_SPEEDS: ReadonlySet<string> = new Set(["fast", "priority"])
+
+/** A speed's name: ours where the harness's own is a known one, else the harness's word. Null is Standard. */
+export function formatCodevalancheStudioSpeedName(speed: CodevalancheNativeSpeedTier | null): string {
+  if (!speed) return translateCodevalancheStudio("studio.control.speedStandard")
+  // A declaration without a name is the single Fast value of an older list.
+  const name = speed.name?.toLowerCase() ?? "fast"
+  if (name === "fast") return translateCodevalancheStudio("studio.control.fast")
+  if (name === "ultrafast") return translateCodevalancheStudio("studio.control.speedUltrafast")
+  return speed.name ?? speed.value
+}
+
+/** Codex says it in the description ("2x speed, increased usage"); for Ultrafast only its documentation does. */
+export function codevalancheStudioSpeedUsesMore(speed: CodevalancheNativeSpeedTier | null): boolean {
+  return !!speed && (speed.value === "ultrafast" || /\bincreased usage\b/iu.test(speed.description ?? ""))
+}
+
+/** How fast, in the harness's own figure ("2x"); a description we do not know is shown as it is. */
+export function formatCodevalancheStudioSpeedDetail(speed: CodevalancheNativeSpeedTier | null): string {
+  const description = speed?.description?.trim() ?? ""
+  const multiplier = /^(\d+(?:\.\d+)?)x speed\b/iu.exec(description)?.[1]
+  if (multiplier) return controlT("studio.control.speedMultiplier", { multiplier })
+  if (speed?.value === "ultrafast") return translateCodevalancheStudio("studio.control.speedFastest")
+  return description
+}
+
+export function formatCodevalancheStudioSpeedEffortLabel(speed: CodevalancheNativeSpeedTier | null, effort: string): string {
+  return !speed || FAST_SPEEDS.has(speed.value)
+    ? controlT("studio.control.fastWithEffort", { effort })
+    : controlT("studio.control.speedWithEffort", { speed: formatCodevalancheStudioSpeedName(speed), effort })
 }
 
 export function formatCodevalancheStudioShowMore(

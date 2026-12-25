@@ -7,7 +7,7 @@ import { artifactAgentLabel } from "./codevalancheStudioArtifactTargets.ts"
 import type { StudioBoard } from "./studioBoard.ts"
 import { FrameImage } from "./CodevalancheStudioPageThumbnail.tsx"
 
-function BoardThumbnail({ frames, workspaceId }: Pick<StudioBoard, "frames"> & { workspaceId: string }) {
+export function BoardThumbnail({ frames, workspaceId }: Pick<StudioBoard, "frames"> & { workspaceId: string }) {
   if (!frames.length) return null
   const x = Math.min(...frames.map(frame => frame.x))
   const y = Math.min(...frames.map(frame => frame.y))

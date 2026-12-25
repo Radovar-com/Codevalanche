@@ -158,6 +158,7 @@ fn admitted(authority: &AccountAuthority, cookie: &str, now_ms: i64) -> Admitted
         issued_at_ms: verified.issued_at_ms.unwrap() as i64,
         expires_at_ms: verified.expires_at_ms,
         source_version: text("sourceVersion"),
+        account_subject: text("accountSubject"),
     }
 }
 

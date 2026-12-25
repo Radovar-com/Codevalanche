@@ -93,6 +93,9 @@ export function createCodevalancheDesktopAppUpdateLifecycle(input: {
   let lastSettledAtMs = Number.NEGATIVE_INFINITY
   let checkFailureStreak = 0
   let nextCheckAtMs = Number.NEGATIVE_INFINITY
+  /** An automatic download was started and how it ended was not seen yet. */
+  let downloadStarted = false
+  let failedDownload: { readonly version: string; readonly mostBytes: number; readonly streak: number; readonly retryAtMs: number } | null = null
   /** The ready version last handed over, and when it may be handed over again. */
   let readyInstall: { readonly version: string; answered: boolean; retryAtMs: number } | null = null
 
@@ -142,6 +145,24 @@ export function createCodevalancheDesktopAppUpdateLifecycle(input: {
     checkFailureStreak += 1
     noteCodevalancheDesktopUpdateCheckFailureStreak(checkFailureStreak)
     nextCheckAtMs = now() + Math.min(delay, checkIntervalMs)
+  }
+
+  /**
+   * A failed download resumes on the same bounded backoff as a failed check;
+   * getting further than ever with that version starts the schedule over. A
+   * server that ignores Range restarts from zero, so the count may drop and
+   * rise again without getting anywhere.
+   */
+  function isWaitingToRetryDownload(state: CodevalancheDesktopUpdateState): boolean {
+    if (state.status !== "failed" || isCodevalancheDesktopUpdateCheckFailure(state)) return false
+    if (downloadStarted) {
+      downloadStarted = false
+      const last = failedDownload?.version === state.latestVersion ? failedDownload : null
+      const streak = last && state.bytesDownloaded <= last.mostBytes ? last.streak + 1 : 0
+      const delay = CODEVALANCHE_DESKTOP_UPDATE_CHECK_RETRY_DELAYS_MS[streak] ?? checkIntervalMs
+      failedDownload = { version: state.latestVersion, mostBytes: Math.max(state.bytesDownloaded, last?.mostBytes ?? 0), streak, retryAtMs: now() + Math.min(delay, checkIntervalMs) }
+    }
+    return failedDownload !== null && now() < failedDownload.retryAtMs
   }
 
   function isFailedCheck(result: CodevalancheDesktopUpdateCommandResult): boolean {
@@ -213,6 +234,7 @@ export function createCodevalancheDesktopAppUpdateLifecycle(input: {
       lastSettledObservation = `${checked.state.status}\u0000${checked.state.currentVersion}\u0000${checked.state.latestVersion}`
       return { outcome: "checked", status: checked.state.status }
     }
+    if (isWaitingToRetryDownload(state)) return { outcome: "unchanged" }
     const observation = `${state.status}\u0000${state.currentVersion}\u0000${state.latestVersion}`
     if (
       observation === lastSettledObservation
@@ -244,6 +266,7 @@ export function createCodevalancheDesktopAppUpdateLifecycle(input: {
         return { ok: true }
       },
     })
+    if (result.outcome === "download_started") downloadStarted = true
     if (result.outcome !== "consent_revoked") {
       // A refusal is the automatic path's failed check (or a download the route
       // would not start). Either way it is not a reason to try again on the
@@ -276,6 +299,7 @@ export function createCodevalancheDesktopAppUpdateLifecycle(input: {
       lastSettledAtMs = Number.NEGATIVE_INFINITY
       checkFailureStreak = 0
       nextCheckAtMs = Number.NEGATIVE_INFINITY
+      failedDownload = null
     },
   }
 }

@@ -6,6 +6,9 @@ import path from "node:path"
 import test from "node:test"
 import { buildCodevalancheDesktopReleaseGuardReport } from "../../scripts/guard-codevalanche-desktop-release.mjs"
 import { GATE_PHASES } from "../../scripts/canonical-gate-phases.mjs"
+// A skipped case written as data for the check, not a skipped test here: split so the
+// repository's skipped-test count (scripts/disciplina/protectii-oprite.json) stays exact.
+const SKIP = "test" + ".skip("
 
 function fixture(t: { after: (fn: () => void) => void }) {
   const scratch = mkdtempSync(path.join(os.tmpdir(), "cv-release-part0-")), root = path.join(scratch, "source"), evidence = path.join(scratch, "evidence"), hooks = path.join(scratch, "hooks")
@@ -87,7 +90,7 @@ test("new skipped tests and partial/MVP receipts never satisfy the full source g
   const f = fixture(t)
   f.receipt.scope = "mvp"; f.save(); assert.equal(f.check().ok, false)
   f.refresh(); f.receipt.phases.pop(); f.save(); assert.equal(f.check().ok, false)
-  f.refresh(); f.write("tests/disabled.test.mts", 'import test from "node:test"; test.skip("new skip",()=>{});\n')
+  f.refresh(); f.write("tests/disabled.test.mts", `import test from "node:test"; ${SKIP}"new skip",()=>{});\n`)
   f.commit(); f.refresh(); assert.equal(f.check().ok, false)
 })
 

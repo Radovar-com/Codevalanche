@@ -2,8 +2,10 @@ import { cp, lstat, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } f
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
+import { verifyPreviewInspectorAssets } from '../../desktop/native/rust/codevalanche-workspace-preview/inspector.mjs'
 import { buildCodevalancheDocumentContentSecurityPolicy } from '../../lib/security/codevalancheContentSecurityPolicy.ts'
 import messageContract from '../../lib/generated/contracts/agent-message/manifest.json' with { type: 'json' }
+import { COMPUTER_USE_GLOW_FILE, computerUseGlowDocument } from './computer-use-glow-document.mjs'
 import { assertNoVitrinaContent, STATIC_APPLICATION_DOCUMENTS, STATIC_STUDIO_MANIFEST_FILE, staticStudioFiles, staticStudioHash as hash, verifyStaticStudioExport } from './verify-static-studio-export.mjs'
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -48,6 +50,9 @@ function resolveExportedScript(source, files) {
   }
   if (!files.has(source.slice(1))) throw new Error(`Static Studio script source is not exported: ${source}`)
 }
+
+/** Small windows of their own: they must not carry the scripts of the Studio layout. */
+const STUDIO_WINDOW_ROUTES = ['/studio/computer-use-bar', '/studio/computer-use-pip', '/studio/quick-ask']
 
 /** Manifest is the complete allowlist consumed by the desktop static server. */
 export async function buildStaticStudioManifest(outputDirectory) {
@@ -134,9 +139,16 @@ async function preserveGenerated(target) {
 }
 
 export async function writeVerifiedStaticStudioManifest(root) {
+  const glow = path.join(root, COMPUTER_USE_GLOW_FILE)
+  await mkdir(path.dirname(glow), { recursive: true })
+  await writeFile(glow, await computerUseGlowDocument(repositoryRoot))
   const manifest = await buildStaticStudioManifest(root)
   for (const route of Object.keys(STATIC_APPLICATION_DOCUMENTS)) {
     if (!manifest.documents[route]) throw new Error(`Application export is missing ${route}.`)
+  }
+  for (const window of STUDIO_WINDOW_ROUTES) {
+    const html = await readFile(path.join(root, STATIC_APPLICATION_DOCUMENTS[window]), 'utf8')
+    if (/chunks\/app\/studio\/layout-/u.test(html)) throw new Error(`${window} loads the Studio layout; see desktop/studio-static/app/(windows)/layout.tsx.`)
   }
   await writeFile(path.join(root, STATIC_STUDIO_MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`)
   return verifyStaticStudioExport(root)
@@ -154,6 +166,8 @@ export async function assertStaticStudioPdfAssets(root) {
 }
 
 export async function buildStaticStudio({ stage = true } = {}) {
+  await run(process.execPath, ['scripts/contracts/check-agent-actions.mjs'], { cwd: repositoryRoot })
+  verifyPreviewInspectorAssets()
   const output = path.join(applicationRoot, 'out')
   const staticExport = path.join(applicationRoot, '.next-studio-static')
   const publicRoot = path.join(applicationRoot, 'public')

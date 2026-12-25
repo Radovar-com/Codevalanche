@@ -400,19 +400,29 @@ impl BrowserAuthority {
                         json!({"ok":false,"error":"browser_profile_unavailable"}),
                     );
                 };
+                let context = self.workspace_context(&request);
+                let mut visible = HashMap::new();
+                let mut in_scope = |workspace: &codevalanche_browser_data::Utf16String| {
+                    let Some(id) = workspace.to_unicode() else { return false; };
+                    *visible.entry(id).or_insert_with_key(|id| {
+                        codevalanche_browser_bootstrap::contains_browser_workspace(&context, id)
+                    })
+                };
                 let a = if request.path.ends_with("/history") {
-                    codevalanche_browser_data::history_route(
+                    codevalanche_browser_data::history_route_in_scope(
                         &dir,
                         &request.method,
                         &request.query,
                         &request.body,
+                        &mut in_scope,
                     )
                 } else {
-                    codevalanche_browser_data::downloads_route(
+                    codevalanche_browser_data::downloads_route_in_scope(
                         &dir,
                         &request.method,
                         &request.query,
                         &request.body,
+                        &mut in_scope,
                     )
                 };
                 BrowserAnswer {

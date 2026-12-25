@@ -65,7 +65,7 @@ fn await_runs(runtime: &NativeRuntime, ctx: &AgentContext, runs: &[String]) {
 }
 
 #[test]
-#[ignore = "explicit bounded disk-throughput diagnostic"]
+#[ignore = "disk-throughput benchmark run by hand: streams about 4 MiB of history per case and prints timings"]
 fn native_runtime_stream_cost_small_history_large_history_and_parallel_runs() {
     for (label, history_records, parallel) in [("small", 0, 1), ("historical", 64, 1), ("parallel", 64, 2)] {
         let actor = Arc::new(Stream::default());

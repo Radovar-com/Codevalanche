@@ -1,16 +1,32 @@
 /**
- * n10 U1a 0020 (contract §5): a run failure that names what the owner must fix, as a sentence in
- * the reader's language with that name in it. Today one: Codex refused to start because an MCP
- * server's name cannot be protected (S3b, `mcp_server_name_unsupported`, `error.detail.server`).
- * Null for any other failure, or when the name is missing, so each caller keeps its own text.
+ * Localized failure detail. Missing or unrelated fields keep the caller's normal wording.
  */
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
+import { getCodevalancheLocalizationServerSnapshot, getCodevalancheLocalizationSnapshot } from "../../../lib/localization/codevalancheLocalizationRuntime.ts"
+import { MODEL_NOTICE_MESSAGES, OBSERVED_REPLY_MESSAGES } from "../../../lib/localization/codevalancheModelNoticeMessages.ts"
 import { codevalancheStudioVisibleText } from "./codevalancheStudioOwnerApprovalsModel.ts"
 
 export function describeCodevalancheStudioRunFailureDetail(
   failedReason: string | null | undefined,
   failedDetail: Readonly<Record<string, string>> | null | undefined,
 ): string | null {
+  const code = failedReason?.trim()
+  if (code === "claude_cli_executed_model_mismatch" || code === "claude_cli_external_agent_failed") {
+    const requested = failedDetail?.requestedModel
+    const reported = failedDetail?.reportedModel
+    const concrete = /^claude-(?:opus|sonnet|haiku|fable)-[0-9]{1,8}(?:-[0-9]{1,8}){0,2}(?:\[1m\])?$/u
+    if (typeof requested !== "string" || typeof reported !== "string" || requested === reported
+      || !concrete.test(reported)
+      || !(concrete.test(requested) || /^(?:default|best|opus|sonnet|haiku|fable|opusplan)$/u.test(requested))) return null
+    const selected = requested === "default" ? studioT("studio.modelPicker.carbon.automatic") : requested
+    const snapshot = typeof window === "undefined" ? getCodevalancheLocalizationServerSnapshot() : getCodevalancheLocalizationSnapshot()
+    const template = MODEL_NOTICE_MESSAGES[snapshot.translator.locale]
+    const notice = template.replace("{requested}", () => selected).replace("{reported}", () => reported)
+    const reply = failedDetail?.observedReply
+    if (code !== "claude_cli_executed_model_mismatch" || typeof reply !== "string" || !reply.trim()) return notice
+    const label = OBSERVED_REPLY_MESSAGES[snapshot.translator.locale].replace("{reported}", () => reported)
+    return `${notice}\n\n${label}\n${reply}`
+  }
   const server = failedDetail?.server
   if (failedReason?.trim() !== "mcp_server_name_unsupported" || typeof server !== "string" || !server) return null
   return studioT("studio.runFailure.mcpServerNameUnsupported", { server: codevalancheStudioVisibleText(server) })

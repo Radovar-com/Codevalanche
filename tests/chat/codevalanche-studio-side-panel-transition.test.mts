@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { AGENT_CHAT_CONTAINER_OWNERS } from "../helpers/agentChatContainerSources.mts"
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -21,7 +22,7 @@ async function readRepoFile(relativePath: string) {
 // layout's transitions.
 test("side panel uses an accessible reduced-motion-aware compactable rail", async () => {
   const shellSource = readCodevalancheStudioShellSource()
-  const containerSource = await readRepoFile("app/studio/_components/containers/AgentChatContainer.tsx")
+  const containerSource = (await Promise.all(AGENT_CHAT_CONTAINER_OWNERS.map(readRepoFile))).join("\n")
   const workspaceSource = await readRepoFile("app/studio/_components/CodevalancheStudioPaneWorkspace.tsx")
   const hostSource = await readRepoFile("app/studio/_components/CodevalancheStudioPaneHost.tsx")
   const motionSource = await readRepoFile("app/motion.css")

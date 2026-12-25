@@ -125,6 +125,16 @@ function ChosenVerdict(input: {
 }
 
 /**
+ * A way's status in the reader's words. A failed read says why in plain words
+ * too; what the read itself answered stays on the technical line below.
+ */
+function statusSentence(status: CodevalancheOnboardingModelPathStatus): string {
+  return studioT(status.lineKey, status.lineKey === "studio.onboarding.models.status.readFailed"
+    ? { reason: studioT("studio.onboarding.cause.unknown") }
+    : status.values)
+}
+
+/**
  * NOTHING TO CHOOSE (owner, 14 Nov 2026). The slide used to be a list of radio
  * buttons, and a first-time user had to understand five ways of running a
  * model before pressing anything. Now the guide looks first and says what it
@@ -263,7 +273,7 @@ export function CodevalancheOnboardingModelsCard(input: {
                       >
                         {selected && input.verification.state === "verified"
                           ? studioT(input.verification.headlineKey, input.verification.values)
-                          : studioT(status.lineKey, status.values)}
+                          : statusSentence(status)}
                       </span>
                     </span>
                     {selected
@@ -311,7 +321,7 @@ export function CodevalancheOnboardingModelsCard(input: {
                   data-testid={`codevalanche-onboarding-model-status-${opened.id}`}
                   className="flex flex-wrap items-center justify-between gap-2 text-platform-caption text-[var(--cv-fg-secondary)]"
                 >
-                  <span className="min-w-0 flex-1">{studioT(opened.status.lineKey, opened.status.values)}</span>
+                  <span className="min-w-0 flex-1">{statusSentence(opened.status)}</span>
                   {/* One button per job: the key form below carries its own
                       Save, and a running install is not offered again. */}
                   {opened.status.action && opened.status.action !== "save_key" && !installing ? input.renderSmallButton({

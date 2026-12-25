@@ -7,8 +7,8 @@ test.describe('T011 — Cheie API Anthropic dedicată', () => {
     const profileRoot = process.env.PLAYLIST_PROFILE_ROOT ?? resolveRunTestProfile()
     const ready = await credentialReady(profileRoot, 'claude-key')
     if (!ready) {
-      info.annotations.push({ type: 'awaiting-data', description: 'așteaptă date de test' })
-      test.skip(true, 'așteaptă date de test')
+      info.annotations.push({ type: 'awaiting-data', description: 'așteaptă cheia API Anthropic dedicată în profilul de test (cheie reală)' })
+      test.skip(true, 'așteaptă cheia API Anthropic dedicată în profilul de test (cheie reală)')
     }
   })
   test('T011 @P1 — Cheia Claude dedicată rămâne salvată după redeschidere', {

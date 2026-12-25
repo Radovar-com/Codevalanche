@@ -312,6 +312,7 @@ impl Services {
         );
         let rows = rows
             .as_array()
+            .or_else(|| rows.get("projects").and_then(Value::as_array))
             .filter(|r| r.len() <= 1000)
             .ok_or("supabase_request_failed")?;
         let mut projects = Vec::new();
@@ -441,10 +442,12 @@ impl Services {
         }
         let result = (|| -> Result<Value, String> {
             if r.method == "GET" {
-                let mut state = self.statuses(c)["connectors"]
+                let statuses = self.statuses(c);
+                let available = c.custody.available() && statuses["storeAvailable"] == true;
+                let mut state = statuses["connectors"]
                     .as_array()
-                    .unwrap()
-                    .iter()
+                    .into_iter()
+                    .flatten()
                     .find(|v| v["connectorId"] == "supabase")
                     .map(|v| text(&v["state"]).to_owned())
                     .unwrap_or("disconnected".into());
@@ -460,7 +463,7 @@ impl Services {
                     })
                     .transpose()?;
                 let mut error = None;
-                let projects = if c.custody.available() && state == "connected" {
+                let projects = if available && state == "connected" {
                     match self.list_supabase_projects(c) {
                         Ok(p) => p,
                         Err(e) => {
@@ -484,7 +487,7 @@ impl Services {
                     .map(|f| self.results_for(c, f))
                     .transpose()?
                     .unwrap_or_default();
-                let mut v = json!({"ok":true,"available":c.custody.available(),"state":state,"projects":projects,"binding":binding,"results":results});
+                let mut v = json!({"ok":true,"available":available,"state":state,"projects":projects,"binding":binding,"results":results});
                 if let Some(e) = error {
                     v["error"] = e.into()
                 }

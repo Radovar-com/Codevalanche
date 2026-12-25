@@ -16,7 +16,10 @@ import type {
   CodevalancheAgentUserQuestionProjection,
 } from "@/lib/agent/codevalancheAgentWireTypes"
 import { TIMELINE_ROW_ICON_CLASS, TimelineButton, TimelineSurface } from "./CodevalancheResponseTimelinePrimitives"
+import { CodevalancheRecommendedOptionLabel } from "./CodevalancheRecommendedOptionLabel"
 import { CHAT_META_CLASS } from "@/lib/ui/conversation-styles"
+import { readCodevalancheUserQuestionPrompt } from "./codevalancheUserQuestionPrompt"
+import { useStudioRequestDraft } from "./codevalancheStudioRequestDrafts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization" // Lot G — G1 (UI-05)
 
 export function ProviderQuestionRow(input: {
@@ -31,9 +34,11 @@ export function ProviderQuestionRow(input: {
   stepped?: boolean
   /** The enclosing decision card uses this single question as its heading. */
   promptInHeading?: boolean
+  /** Keeps the unsent answer while the row is off screen. */
+  draftKey?: string
 }) {
   const compact = useCompactDecisionCards()
-  const [answers, setAnswers] = useState<CodevalancheAgentUserQuestionAnswers>({})
+  const [answers, setAnswers] = useStudioRequestDraft<CodevalancheAgentUserQuestionAnswers>(input.draftKey, () => ({}), input.isSubmitting)
   const [step, setStep] = useState(0)
   const answered = (questionId: string) => Boolean(answers[questionId]?.selectedOptionIds?.length || answers[questionId]?.freeText?.trim())
   const complete = useMemo(() => input.question.questions.every((question) => {
@@ -92,7 +97,7 @@ export function ProviderQuestionRow(input: {
               }}
               steps={input.question.questions.map((q, index) => ({
                 id: q.id,
-                label: q.header || q.prompt,
+                label: q.header || readCodevalancheUserQuestionPrompt(q),
                 state: index === currentStep ? "current" : answered(q.id) ? "done" : "upcoming",
               }))}
             />
@@ -108,10 +113,10 @@ export function ProviderQuestionRow(input: {
                   {studioT(question.multiSelect ? "studio.runCard.question.selectAll" : "studio.runCard.question.pickOne")}
                 </span> : null}
               </div>
-              {input.promptInHeading ? null : <p className="cv-decision-subtitle font-medium text-[var(--cv-fg)]">{question.prompt}</p>}
-              <div className="grid gap-2 sm:grid-cols-2"
+              {input.promptInHeading ? null : <p className="cv-decision-subtitle font-medium text-[var(--cv-fg)]">{readCodevalancheUserQuestionPrompt(question)}</p>}
+              <div className="grid gap-2"
                 role={question.multiSelect ? undefined : "radiogroup"}
-                aria-label={question.multiSelect ? undefined : question.prompt}
+                aria-label={question.multiSelect ? undefined : readCodevalancheUserQuestionPrompt(question)}
                 onKeyDown={question.multiSelect ? undefined : handleSegmentKeyDown}>
                 {question.options.map((option, index) => {
                   const selected = answers[question.id]?.selectedOptionIds?.includes(option.id) === true
@@ -141,7 +146,7 @@ export function ProviderQuestionRow(input: {
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block text-platform-caption font-medium text-[var(--cv-fg)]">
-                          {option.label}
+                          <CodevalancheRecommendedOptionLabel label={option.label} recommended={option.recommended} />
                         </span>
                         {option.description?.trim() ? (
                           <span className="mt-[calc(var(--cv-u)*2)] block text-platform-caption text-[var(--cv-fg-muted)]">

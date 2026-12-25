@@ -63,7 +63,7 @@ pub fn ensure_account(env: &Env, harness: &str, profile: &str) -> Option<String>
         staged.sync_all().ok()?;
         drop(staged);
         locator(harness, profile, env)?;
-        codevalanche_fs_journal::atomic::link_new(&temp, &file).ok()?;
+        codevalanche_fs_atomic::atomic::link_new(&temp, &file).ok()?;
         std::fs::remove_file(&temp).ok()?;
         Some(())
     };

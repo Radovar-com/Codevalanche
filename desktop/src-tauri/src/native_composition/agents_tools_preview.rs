@@ -658,31 +658,25 @@ fn single_link(_: &fs::Metadata) -> bool {
     true
 }
 
-fn regexes() -> &'static [Regex; 6] {
-    static SET: OnceLock<[Regex; 6]> = OnceLock::new();
-    SET.get_or_init(|| {
-        let attribute = |name: &str| {
-            Regex::new(&format!(
-                r#"(?i)\b{name}\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))"#
-            ))
-            .unwrap()
-        };
-        [
-            Regex::new(r"(?i)<script\b[^>]*>").unwrap(),
-            Regex::new(r"(?i)<link\b[^>]*>").unwrap(),
-            attribute("src"),
-            attribute("rel"),
-            attribute("href"),
-            Regex::new(r"(?i)^(?:[a-z]+:|//|#)").unwrap(),
-        ]
-    })
-}
-fn attribute(pattern: &Regex, tag: &str) -> String {
-    pattern
-        .captures(tag)
-        .and_then(|c| c.get(1).or(c.get(2)).or(c.get(3)))
-        .map(|m| m.as_str().trim().to_owned())
-        .unwrap_or_default()
+/// Keep raw path segments until asset_path checks the workspace boundary.
+/// URL joins alone would silently clamp a leading ".." to the site root.
+fn local_asset(base: &str, reference: &str) -> Option<String> {
+    let external = |value: &str| value.starts_with("//") || url::Url::parse(value).is_ok();
+    let reference = reference.trim();
+    if reference.is_empty() || reference.starts_with('#') || external(reference) {
+        return None;
+    }
+    let base = base.trim();
+    if external(base) {
+        return None;
+    }
+    if reference.starts_with('/') || base.is_empty() {
+        return Some(reference.into());
+    }
+    let path = base.split(['?', '#']).next().unwrap_or_default();
+    let (parent, name) = path.rsplit_once('/').unwrap_or(("", path));
+    let directory = if matches!(name, "." | "..") { path } else { parent };
+    Some(format!("{directory}/{reference}"))
 }
 
 /// `isCodevalancheWorkspaceStaticPreviewReady`.
@@ -707,21 +701,34 @@ fn static_assets_ready(
     html: &str,
     mut metadata: impl FnMut(&Path) -> Result<Option<fs::Metadata>, String>,
 ) -> Result<bool, String> {
-    let [script, link, src, rel, href, external] = regexes();
-    let scripts = script.find_iter(html).map(|tag| attribute(src, tag.as_str()));
-    let links = link.find_iter(html).filter_map(|tag| {
-        let kind = attribute(rel, tag.as_str()).to_lowercase();
-        matches!(kind.as_str(),
-            "apple-touch-icon" | "icon" | "manifest" | "modulepreload" | "preload" | "stylesheet"
-        ).then(|| attribute(href, tag.as_str()))
+    let document = dom_query::Document::from(html);
+    // The preview has scripting enabled. Its inactive fallback content and
+    // uninstantiated templates do not request assets.
+    document.select("noscript, template").remove();
+    let base = document.select("base[href]").attr("href").unwrap_or_default();
+    let script_nodes = document.select("script[src]");
+    let link_nodes = document.select("link[rel][href]");
+    let scripts = script_nodes.nodes().iter().filter_map(|node| node.attr("src"));
+    let links = link_nodes.nodes().iter().filter_map(|node| {
+        let rel = node.attr("rel")?;
+        if rel.split_ascii_whitespace().any(|token| {
+            matches!(
+                token.to_ascii_lowercase().as_str(),
+                "apple-touch-icon" | "icon" | "manifest" | "modulepreload" | "preload" | "stylesheet"
+            )
+        }) {
+            node.attr("href")
+        } else {
+            None
+        }
     });
     // Preserve script-before-link refusals. Only reuse a successful check in
     // this pass: start must still revalidate after project selection.
     let mut checked = std::collections::HashSet::new();
     for reference in scripts.chain(links) {
-        if reference.is_empty() || external.is_match(&reference) {
+        let Some(reference) = local_asset(&base, &reference) else {
             continue;
-        }
+        };
         let local = asset_path(root, &reference);
         if checked.contains(&local) {
             continue;
@@ -821,7 +828,13 @@ pub(crate) fn nested_projects(root: &Path) -> Result<Vec<(PathBuf, String)>, Str
             if package
                 .is_some_and(|m| m.is_file() && !m.file_type().is_symlink() && single_link(&m))
             {
-                if policy::inspect_root(&child).is_ok_and(|p| p.kind != Kind::None) {
+                // A valid container is not a launch target. Keep the same
+                // breadth, depth and entry filters below it. A runnable app
+                // or a policy refusal still ends this branch of the scan.
+                let Ok(found) = policy::inspect_root(&child) else {
+                    continue;
+                };
+                if found.kind != Kind::None {
                     let relative = child
                         .strip_prefix(&root)
                         .map(|p| p.to_string_lossy().replace('\\', "/"))
@@ -834,8 +847,8 @@ pub(crate) fn nested_projects(root: &Path) -> Result<Vec<(PathBuf, String)>, Str
                             relative
                         },
                     ));
+                    continue;
                 }
-                continue;
             }
             queue.push_back((child, depth + 1));
         }

@@ -271,8 +271,8 @@ const ACTIONS_OUTSIDE_THE_SCALE: Readonly<Record<string, ReturnType<typeof pinOu
 const IDLE_ACTIONS = ["shared-probe", "semantic-probe", "composer-voice-record", "composer-voice-menu", "studio-queue-conflict-keep-server",
   "studio-queue-conflict-enqueue-legacy", "codevalanche-effort-picker", "playlist-model-picker-trigger", "Project context",
   "Dismiss usage limit warning", "codevalanche-context-window-meter"]
-/** The one-account trigger's label and chrome, icons aside, on that same revision. */
-const ONE_ACCOUNT_TRIGGER_WIDTH_WITHOUT_ICONS = 156.328125
+/** The one-account trigger's insets and gaps on that same revision; with its label's 132.328125 in Segoe UI, the 156.328125 once pinned whole. */
+const ONE_ACCOUNT_TRIGGER_CHROME = 24
 
 const VOICE_DOCK_BUTTONS = new Set(["composer-voice-mode-stop", "composer-voice-mode-pause", "Retry speech"])
 
@@ -328,7 +328,17 @@ test("composer actions keep their pinned geometry in light, dark and narrow stat
         if (state.singleModelAccount) {
           const currentModel = actual.find(value => value.name === "playlist-model-picker-trigger")!
           assert.deepEqual(currentModel.svg.map(icon => icon.width), [16, 16])
-          assert.ok(currentModel.width - currentModel.svg.reduce((total, icon) => total + icon.width, 0) <= ONE_ACCOUNT_TRIGGER_WIDTH_WITHOUT_ICONS, "the one-account trigger's label and chrome never grow")
+          // The label is as wide as this machine's font draws it at 12px medium (Segoe UI has no medium: it draws the regular).
+          const label = await page.getByTestId("playlist-model-picker-trigger").evaluate(element => {
+            const reference = document.createElement("span")
+            reference.textContent = "Fixture model long label"
+            reference.style.cssText = `position:absolute;white-space:nowrap;letter-spacing:normal;font:500 12px ${getComputedStyle(element).fontFamily}`
+            document.body.append(reference)
+            const { width } = reference.getBoundingClientRect()
+            reference.remove()
+            return width
+          })
+          assert.ok(currentModel.width - currentModel.svg.reduce((total, icon) => total + icon.width, 0) - label <= ONE_ACCOUNT_TRIGGER_CHROME + 0.02, "the one-account trigger's label and chrome never grow")
         }
         const dockRows = actual.filter(value => VOICE_DOCK_BUTTONS.has(String(value.name)))
         // Owner-approved composer redesign, 9 Nov 2026: the

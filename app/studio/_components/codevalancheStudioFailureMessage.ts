@@ -13,6 +13,7 @@ import {
   readCodevalancheAgentFailureSentenceKey,
 } from "../../../lib/agent/codevalancheAgentErrorPresentation.ts"
 import {
+  formatCodevalancheVisibleFailureSentence,
   joinCodevalancheFailureDetail,
   presentCodevalancheFailure,
   toCodevalancheFailureNotice,
@@ -236,4 +237,25 @@ export function describeCodevalancheStudioFailureText(
   }
   const key = STUDIO_FAILURE_CODE_KEYS[parsed.head] ?? readCodevalancheAgentFailureSentenceKey(parsed.head)
   return { sentence: key ? translate(key) : localizeCodevalancheFailure(text, translate("studio.failure.actionFailed"), translate), code: parsed.code, detail: key ? null : parsed.detail }
+}
+
+/** How the engine begins the reason of an agent whose own copy could not be made; why follows it. */
+const AGENT_COPY_REFUSED = "Its own copy of the project could not be made:"
+
+/**
+ * N29: why an agent failed or did not start (`nativeError.reason`), as the owner reads it: a known cause in their
+ * language, else the words the failure recorded, as the conversation shows a run's own words. A code is never shown.
+ */
+export function describeCodevalancheStudioAgentFailure(reason: string | null | undefined, translate: StudioTranslate = translateCodevalancheStudio): string | null {
+  const text = reason?.trim()
+  if (!text) return null
+  if (text.startsWith(AGENT_COPY_REFUSED)) {
+    const message = translate("studio.runStatus.failureWorkspacePreparation")
+    const cause = readCodevalancheStudioFailureReason(text.slice(AGENT_COPY_REFUSED.length))
+    return cause ? translate("studio.controls.failureWithReason", { message, reason: describeCodevalancheStudioAgentFailure(cause, translate)! }) : message
+  }
+  const { sentence, detail } = describeCodevalancheStudioFailureText(text, translate)
+  const words = sentence === translate("studio.failure.actionFailed") ? readCodevalancheStudioFailureReason(detail) : null
+  return formatCodevalancheVisibleFailureSentence(words ? formatCodevalancheAgentUserFacingError(words).replace(/\s*\([a-z][a-z0-9]*(?:_[a-z0-9]+)+\)/gu, "") : sentence,
+    () => translate("studio.failure.actionFailed"))
 }

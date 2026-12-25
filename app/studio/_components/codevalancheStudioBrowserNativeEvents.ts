@@ -11,6 +11,7 @@ import {
 import { isCodevalancheFigmaHostUrl } from "../../../lib/codevalanche/browser/codevalancheFigmaUrl.ts"
 import { isSecondSignIn, secondSignInTabId, createCodevalancheUserBrowserTabId, openCodevalancheUserBrowserTab, updateCodevalancheUserBrowserTabMetadata } from "./codevalancheStudioUserBrowserTabsModel.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
+import { codevalancheStudioBrowserNoticeAfterPageLoad, type CodevalancheStudioBrowserRefusedTab } from "./codevalancheStudioBrowserFailureMessage.ts"
 
 type NativeHistoryCapability = { canGoBack: boolean; canGoForward: boolean }
 
@@ -52,7 +53,9 @@ export function applyCodevalancheStudioBrowserNativeEvent(input: {
   rememberBrowserTitle?: (workspaceId: string, tabId: string, url: string, title: string) => void
   /** A popup routed to a new tab: that tab has the owner of the tab it came from. */
   inheritTabOrigin?: (sourceTabId: string, tabId: string) => void
-  rollbackPendingTabNavigation: (tabId: string) => void
+  rollbackPendingTabNavigation: (tabId: string) => unknown
+  /** The tab the last "check the address" notice is about. */
+  refusedTabRef?: RefObject<CodevalancheStudioBrowserRefusedTab | null>
 }): void {
   const snapshot = input.tabsStateRef.current
   const knownNativeTabIds = new Set(snapshot.tabs.filter((tab) => isCodevalancheUserBrowserPageTabKind(tab.kind)).map((tab) => tab.id))
@@ -80,6 +83,8 @@ export function applyCodevalancheStudioBrowserNativeEvent(input: {
       return next
     })
     input.setTabsState((current) => updateCodevalancheUserBrowserTabMetadata(current, action.tabId, { url: action.url }))
+    const refused = input.refusedTabRef?.current ?? null
+    if (refused) input.setBrowserNotice((notice) => codevalancheStudioBrowserNoticeAfterPageLoad(notice, refused, action))
     input.rememberBrowserVisit(input.workspaceId, action.url, "", action.tabId)
     return
   }
@@ -103,7 +108,7 @@ export function applyCodevalancheStudioBrowserNativeEvent(input: {
     input.setTabsState((current) => openCodevalancheUserBrowserTab(current, { url: action.url, activate: true }, () => tabId))
     // The native popup window remains denied; its safe destination was routed
     // here instead. Do not leave the preceding denial as the result.
-    input.setBrowserNotice(`Opened in a new browser tab: ${action.url}`)
+    input.setBrowserNotice(studioT("studio.notice.browser.openedInNewTab", { url: action.url }))
     return
   }
   if (action.type === "downloadRefused") {
@@ -118,7 +123,7 @@ export function applyCodevalancheStudioBrowserNativeEvent(input: {
   if (snapshot.activeTabId !== action.tabId) return
   input.setBrowserNotice(
     action.type === "permissionDenied"
-      ? `Browser permission refused (${action.permissionKind}).`
-      : `${action.type === "popupDenied" ? "Popup" : "Navigation"} refused: ${action.url}`,
+      ? studioT("studio.notice.browser.permissionRefused", { permission: action.permissionKind })
+      : studioT(action.type === "popupDenied" ? "studio.notice.browser.popupRefused" : "studio.notice.browser.navigationRefused", { url: action.url }),
   )
 }

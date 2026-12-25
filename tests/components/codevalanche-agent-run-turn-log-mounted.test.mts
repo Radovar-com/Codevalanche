@@ -297,7 +297,12 @@ async function buildBundle(): Promise<string> {
     "./CodevalancheAgentRunStepsHeader": await compile("app/studio/_components/CodevalancheAgentRunStepsHeader.tsx"),
     "./codevalancheAgentRunStepsSummary": await compile("app/studio/_components/codevalancheAgentRunStepsSummary.ts"),
     // Maintainer, 5 Dec 2026: a command that exited non-zero is its exit code, muted.
+    // 1.1.90.3: the sentence of a notice the run carries.
+    "./codevalancheAgentRunNotice.ts": await compile("app/studio/_components/codevalancheAgentRunNotice.ts"),
     "./codevalancheAgentRunStepExit.ts": await compile("app/studio/_components/codevalancheAgentRunStepExit.ts"),
+    // Maintainer, 22 Dec 2026: the agent's emoji reaction has its own sentence in the list.
+    "./codevalancheMessageReactions.ts": await compile("app/studio/_components/codevalancheMessageReactions.ts"),
+    "./containers/codevalancheStudioConversationProjection.ts": "exports.readCodevalancheStudioSteeredMessageRunId = () => null;",
     "./codevalancheObservedRunningWork": await compile("app/studio/_components/codevalancheObservedRunningWork.ts"),
     // COR-S: the search reveal a step row reads (held folds, the marked match).
     "./transcript/codevalancheStepSearchReveal.ts": await compile("app/studio/_components/transcript/codevalancheStepSearchReveal.ts"),

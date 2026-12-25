@@ -8,7 +8,7 @@ use super::WS;
 /// before it is the project's reference).
 fn real_base(lab: &Lab) {
     lab.missions.store.update_project(WS, { let id = lab.id.clone(); move |p| { p.settings.agent_merges.remove(&id); p.settings.merge_reference = None; Ok(()) } }).unwrap();
-    lab.missions.remember_merge_base(WS, &lab.id, lab.wt.to_str().unwrap());
+    lab.missions.remember_merge_base(WS, &lab.id, lab.wt.to_str().unwrap(), None);
 }
 
 /// b1: a hook written into .git/hooks AFTER the candidate is ready (by another agent of the
@@ -58,7 +58,7 @@ fn rv2_b3_a_new_checkout_at_the_same_path_keeps_a_new_base() {
     write(&lab.main.join("README.md"), "# dev work of the owner\n");
     git(&lab.main, &["commit", "-q", "-am", "dev work"]);
     git(&lab.main, &["worktree", "add", "-q", "-b", "projects/worker-card", lab.wt.to_str().unwrap()]);
-    lab.missions.remember_merge_base(WS, &lab.id, lab.wt.to_str().unwrap());
+    lab.missions.remember_merge_base(WS, &lab.id, lab.wt.to_str().unwrap(), None);
     let merge = lab.merge();
     println!("B3 base={}", json!({"branch": merge["base"]["branch"], "sha": merge["base"]["sha"]}));
     assert_eq!(merge["base"]["branch"], "dev", "the old base stands for the new checkout");

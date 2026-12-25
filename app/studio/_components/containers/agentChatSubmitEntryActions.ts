@@ -3,7 +3,7 @@ import { buildCodevalancheStudioSteerMessageId } from "./codevalancheStudioSteer
 import { buildGithubTaskSubmission } from "../githubTaskSubmission.ts"
 import type { FormEvent } from "react"
 import type { StudioChatFormPreparation, StudioChatSubmissionContext } from "../codevalancheStudioChatPanelProps"
-import type { StudioChatPromptDraft, StudioChatState } from "@/app/studio/_state/studioReducer"
+import type { StudioChatPendingAttachment, StudioChatPromptDraft, StudioChatState } from "@/app/studio/_state/studioReducer"
 import type { CodevalancheComposerFastModeSubmission } from "../codevalancheComposerFastModeBinding.ts"
 import type { CodevalancheNativePermission } from "@/lib/ai/codevalancheNativePermission.ts"
 import type { CodevalancheComposerSteerAttempt, CodevalancheComposerSteerDelivery } from "@/lib/ai/codevalancheComposerFollowUpContract"
@@ -11,11 +11,14 @@ import type { AgentChatContainerProps } from "./AgentChatContainer"
 import type { StudioActiveRunRegistry, StudioRunAuthorityFence } from "./useStudioRunController"
 import type { AgentChatFailedSendRetryMarkers } from "./agentChatFailedSendRetryMarker"
 import type { AgentChatMaterializingDrafts } from "./agentChatMaterializingFollowUp.ts"
+import type { AgentChatLostFollowUpSend } from "./agentChatLostFollowUps.ts"
+import { readAgentChatPersonStops, returnAgentChatFollowUp } from "./agentChatReturnedFollowUp.ts"
 import type { AgentChatComposerStopTarget } from "./agentChatStopRunActions"
 import { createRequestId } from "../../../../lib/observability/requestId.ts"
 import { createCodevalancheStudioMessage } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { isCodevalancheDesktopAgentRunLiveStatus } from "./codevalancheDesktopAgentRunStorage"
 import type { StudioFeedbackToastState } from "./useAgentChatRunningReview"
+import { withoutCodevalancheStudioProjectFolders } from "../codevalancheStudioOwnFolderContext.ts"
 import { hasCurrentCodevalancheStudioNativePermission } from "../codevalancheStudioComposerSubmitGate.ts"
 import { CODEVALANCHE_STUDIO_COMPOSER_STEER_UNCONFIRMED_NOTICE } from "../codevalancheStudioComposerFollowUpNoticeModel"
 import { resolveCodevalancheComposerFollowUpBehaviorForMessage, resolveCodevalancheComposerSteerAttempt } from "@/lib/ai/codevalancheComposerFollowUpContract"
@@ -26,6 +29,7 @@ import { countAgentChatPendingQueuedPrompts, countAgentChatRunnableQueuedPrompts
 import { buildAgentChatFailedAttachmentsRefusal, buildAgentChatSubmitDraftPlan } from "./agentChatSubmitDraftPlan"
 import { holdAgentChatSubmissionHandover, type AgentChatSubmitSlots } from "./agentChatSubmitAdmissionActions"
 import { formatStudioActiveRunConflictMessage } from "./agentChatCommandAndRunHelpers.ts"
+import { CODEVALANCHE_STUDIO_STEER_TAKEN_OVER } from "../codevalancheStudioMidRunMessageModel"
 import { planAgentChatFollowUpAfterSteer, planAgentChatFollowUpSubmit, type AgentChatFollowUpQueueReason, type AgentChatFollowUpSubmitPlan } from "./agentChatFollowUpSubmitPlan"
 import { releaseAgentChatSubmittedAttachments, selectAgentChatFollowUpAttachments } from "./agentChatFollowUpAttachments"
 import { hasQueuedAgentChatFollowUp, reserveAgentChatFollowUpHandover } from "./agentChatFollowUpQueueActions"
@@ -48,6 +52,10 @@ type ModelSelection = ReturnType<typeof import("./agentChatModelSelectionActions
 type NativeDiscovery = ReturnType<typeof import("./useAgentChatNativePermissionState").useAgentChatNativePermissionDiscovery>["permissionDiscovery"]
 type AnnotationChips = ReturnType<typeof import("./useStudioAnnotationChips").useStudioAnnotationChips>
 type FollowUpCapability = ReturnType<typeof import("../useCodevalancheComposerFollowUpBehavior").useCodevalancheComposerFollowUpBehavior>
+/** Unconfirmed steers the person deleted: a check still on its way then neither queues the message nor shows it again. */
+const discardedSteers = new Set<string>()
+/** What a message was sent with, kept while its delivery is unknown. */
+type SteerSentWith = Pick<StudioChatPromptDraft, "executionContext" | "nativePermission"> & { fastModeSubmission: CodevalancheComposerFastModeSubmission | null; capturedAt?: string; stopsAtSend: number }
 type SubmitDecision = {
   steer?: { runId: string; steerId: string }
   route: "steer" | "queue" | "run"
@@ -95,6 +103,8 @@ type Ports = {
   patchActiveComposerDraft: ComposerDraft["patchActiveComposerDraft"]
   pendingSteerAttemptRef: { current: Map<string, CodevalancheComposerSteerAttempt> }
   steerRunningAgent: (attempt: CodevalancheComposerSteerAttempt, options?: { resend?: boolean; heldAfterAnswer?: boolean; steerChosenForThisMessage?: boolean }) => Promise<CodevalancheComposerSteerDelivery>
+  /** Closes the saved record of a steered message the person deleted. */
+  letGoOfSteer?: (attempt: CodevalancheComposerSteerAttempt) => void
   setStudioFeedbackToast: (toast: StudioFeedbackToastState) => void
   followUpCapability: FollowUpCapability
   activeStudioRunRegistry: Pick<StudioActiveRunRegistry, "getServerRunId"> & Partial<Pick<StudioActiveRunRegistry, "isActive">>
@@ -155,7 +165,7 @@ function scheduleAgentChatLiveRunCheck(): void {
   })
 }
 
-function waitForStartingRunId(waitKey: string, read: NonNullable<Ports["readLiveRun"]>, timeoutMs: number): Promise<string | null> {
+function waitForStartingRunId(waitKey: string, conversationKey: string, read: NonNullable<Ports["readLiveRun"]>, timeoutMs: number): Promise<string | null> {
   const current = startingRunWaits.get(waitKey)
   if (current) return current.promise
   let resolve!: (runId: string | null) => void
@@ -166,6 +176,7 @@ function waitForStartingRunId(waitKey: string, read: NonNullable<Ports["readLive
   })
   const wait = { promise, check }
   const until = Date.now() + timeoutMs
+  const stops = readAgentChatPersonStops(conversationKey)
   let recheck: ReturnType<typeof setTimeout> | undefined
   const isPending = () => startingRunWaits.get(waitKey) === wait
   function release() {
@@ -179,6 +190,8 @@ function waitForStartingRunId(waitKey: string, read: NonNullable<Ports["readLive
   }
   function check() {
     if (!isPending()) return
+    // Stop ended that turn: its id is of no use any more, and the message goes back to the person now, not at the deadline.
+    if (readAgentChatPersonStops(conversationKey) !== stops) return finish(null)
     let live: AgentChatComposerRunTarget
     try { live = read("submit") } catch (error) {
       release()
@@ -246,17 +259,19 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
   function settleSteerFiles(attempt: CodevalancheComposerSteerAttempt, delivered: boolean) {
     const settled = steerFiles.settleAgentChatSteerFilesFor(attempt.messageId)
     if (!settled || !delivered) return
-    const gone = new Set(settled.localIds)
-    const remove = { type: "chat/removePendingAttachments" as const, localIds: [...gone] }
+    letGoOfFiles(settled.conversationKey, settled.localIds)
+  }
+  function letGoOfFiles(conversationKey: string, localIds: readonly string[]) {
+    const remove = { type: "chat/removePendingAttachments" as const, localIds: [...new Set(localIds)] }
     // The answer can come many seconds later (re-checks): this render's `chat`
     // is stale by then, and the person may be in another conversation. The
     // steered message's own conversation lets go of its files, and the saved
     // draft keeps whatever it holds NOW minus them.
-    const stillHere = (ports.activeConversationKeyRef?.current ?? activeConversationKey) === settled.conversationKey
+    const stillHere = (ports.activeConversationKeyRef?.current ?? activeConversationKey) === conversationKey
     if (stillHere || !ports.dispatchChatActionForConversation) dispatch(remove)
-    else ports.dispatchChatActionForConversation(settled.conversationKey, remove)
+    else ports.dispatchChatActionForConversation(conversationKey, remove)
     const released = releaseAgentChatSubmittedAttachments(stillHere ? composerDraftRef.current?.attachments ?? chat.pendingChatAttachments : chat.pendingChatAttachments,
-      settled.localIds.map((localId) => ({ localId })))
+      localIds.map((localId) => ({ localId })))
     if (released) patchActiveComposerDraft({ attachments: released })
   }
   /**
@@ -281,14 +296,34 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
   function boxHolds(box: string, message: string): boolean {
     return box === message || box === (ports.readPersonWords?.(message) ?? message)
   }
-  function leaveBoxForSteer(message: string) {
+  /** True when the words were in the box and left it. */
+  function leaveBoxForSteer(message: string): boolean {
     if (steerPresentation) {
-      if (boxHolds(steerPresentation.readPrompt(), message)) steerPresentation.clearPrompt()
-      return
+      const held = boxHolds(steerPresentation.readPrompt(), message)
+      if (held) steerPresentation.clearPrompt()
+      return held
     }
-    if (!boxHolds(chatInputRef.current?.value ?? message, message)) return
+    if (!boxHolds(chatInputRef.current?.value ?? message, message)) return false
     dispatch({ type: "chat/setPrompt", prompt: "" })
     patchActiveComposerDraft({ body: "", pendingAdmissionKey: undefined })
+    return true
+  }
+  /**
+   * Words that left the box for the agent and were then neither taken nor queued go back to the box
+   * of their own conversation, whatever is open by now; beside newer typing they are their own message.
+   */
+  function giveWordsBack(send: AgentChatLostFollowUpSend) {
+    returnAgentChatFollowUp({
+      conversationKey: activeConversationKey, box: readSteerBox(), send,
+      boxFiles: (ports.getConversationChatState?.(activeConversationKey) ?? chat).pendingChatAttachments.map((file) => file.localId),
+      words: ports.readPersonWords?.(send.sentMessage) ?? send.sentMessage,
+      putInBox: (prompt) => {
+        if (steerPresentation) { steerPresentation.restorePrompt(prompt); return }
+        dispatch({ type: "chat/setPrompt", prompt })
+        patchActiveComposerDraft({ body: prompt, pendingAdmissionKey: undefined })
+      },
+      releaseFiles: (localIds) => letGoOfFiles(activeConversationKey, localIds),
+    })
   }
   /**
    * A steer nobody can confirm is never shown twice. With its bubble in the
@@ -300,7 +335,7 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
    * presentation) B2 still holds: into an EMPTY box the words go back, and the
    * same words sent again resend the same identity.
    */
-  function keepUnconfirmedSteerVisible(attempt: CodevalancheComposerSteerAttempt) {
+  function keepUnconfirmedSteerVisible(attempt: CodevalancheComposerSteerAttempt, sentWith?: SteerSentWith) {
     if (steerPresentation) {
       const key = buildAgentChatSteerRecheckKey(activeConversationKey, attempt)
       const checking = scheduleAgentChatSteerRecheck({
@@ -312,9 +347,10 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
         // the composer's pending steer was no longer this one -- other words
         // sent meanwhile take that slot, and the bubble said "Checking…" for
         // good, with no Send again, its files held in the composer.
-        check: () => { void retryUnconfirmedSteer(attempt, { automatic: true }) },
+        check: () => { void retryUnconfirmedSteer(attempt, { automatic: true, sentWith }) },
       })
-      steerPresentation.project(attempt, "unconfirmed", checking ? undefined : () => { void retryUnconfirmedSteer(attempt) })
+      steerPresentation.project(attempt, "unconfirmed", checking ? undefined : () => { void retryUnconfirmedSteer(attempt, { sentWith }) },
+        undefined, undefined, checking ? undefined : () => discardUnconfirmedSteer(attempt))
       return
     }
     if (!readSteerBox().trim()) {
@@ -324,6 +360,14 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       patchActiveComposerDraft({ body: words, pendingAdmissionKey: undefined })
     }
   }
+  /** Another window has the message: its row says to check the queue, and its files stay in the box, free again. */
+  function showSteerTakenOver(attempt: CodevalancheComposerSteerAttempt): "refused" {
+    forgetAgentChatSteerRecheck(buildAgentChatSteerRecheckKey(activeConversationKey, attempt))
+    settleSteerFiles(attempt, false)
+    steerPresentation?.project(attempt, "unconfirmed", CODEVALANCHE_STUDIO_STEER_TAKEN_OVER)
+    forgetPendingSteerAttempt(attempt)
+    return "refused"
+  }
   /** Said to assistive technology; the bubble itself shows "Checking…". */
   function announceUnconfirmedSteer() {
     setStudioFeedbackToast({ kind: "error", message: CODEVALANCHE_STUDIO_COMPOSER_STEER_UNCONFIRMED_NOTICE, presentation: "announcement" })
@@ -332,13 +376,19 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
    * Send again on an unconfirmed steer's bubble, or its automatic re-check:
    * the SAME words to the SAME run under the SAME identity, so a delivery that
    * did happen is answered "delivered" and never repeated. Only a definite
-   * "not delivered" queues it.
+   * "not delivered" queues it, as it was sent: by then another conversation can
+   * be open, whose permission is not this message's, and a queued message
+   * without its own permission never starts.
    */
   async function retryUnconfirmedSteer(
     attempt: CodevalancheComposerSteerAttempt,
-    options?: { automatic?: boolean },
+    options?: { automatic?: boolean; sentWith?: SteerSentWith },
   ): Promise<"accepted" | "refused"> {
     const recheckKey = buildAgentChatSteerRecheckKey(activeConversationKey, attempt)
+    const stopsNow = readAgentChatPersonStops(activeConversationKey)
+    // Send again pressed after a Stop is a new wish: only a Stop after it counts.
+    const sent = options?.automatic ? options.sentWith
+      : { fastModeSubmission: null, ...options?.sentWith, stopsAtSend: stopsNow }
     // Sent again by hand: the bubble goes back to "on its way", and a later
     // unknown answer starts a fresh round of checks.
     if (!options?.automatic) {
@@ -346,6 +396,7 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       steerPresentation?.project(attempt, "sending")
     }
     const delivery = await holdSteerHandOver(() => steerRunningAgent(attempt, { resend: true }))
+    if (delivery === "taken_over" && steerPresentation) return showSteerTakenOver(attempt)
     const after = planAgentChatFollowUpAfterSteer(delivery)
     if (after.kind === "accepted") {
       forgetAgentChatSteerRecheck(recheckKey)
@@ -354,16 +405,33 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       forgetPendingSteerAttempt(attempt)
       return "accepted"
     }
+    if (discardedSteers.has(recheckKey)) return "refused"
     if (after.kind === "keep_visible") {
-      if (steerPresentation) keepUnconfirmedSteerVisible(attempt)
+      if (steerPresentation) keepUnconfirmedSteerVisible(attempt, sent)
       if (!options?.automatic) announceUnconfirmedSteer()
       return "refused"
     }
     forgetAgentChatSteerRecheck(recheckKey)
+    const fileIds = steerFiles.readAgentChatSteerFilesFor(attempt.messageId)
     settleSteerFiles(attempt, false)
+    forgetPendingSteerAttempt(attempt)
+    let standing = true
+    const takeOffScreen = () => {
+      if (standing) steerPresentation?.project(attempt, "withdrawn")
+      standing = false
+    }
+    return await queueFollowUpPrompt(after.reason, attempt.message, sent?.fastModeSubmission ?? null, sent?.capturedAt, sent?.executionContext, undefined, sent?.nativePermission,
+      undefined, undefined, undefined, { stopsAtSend: sent?.stopsAtSend ?? stopsNow, fileIds, takeOffScreen }).finally(takeOffScreen)
+  }
+  /** Delete on an unconfirmed steer's bubble: the bubble, its files and its saved record go; nothing is sent. */
+  function discardUnconfirmedSteer(attempt: CodevalancheComposerSteerAttempt): void {
+    const recheckKey = buildAgentChatSteerRecheckKey(activeConversationKey, attempt)
+    discardedSteers.add(recheckKey)
+    forgetAgentChatSteerRecheck(recheckKey)
+    ports.letGoOfSteer?.(attempt)
+    settleSteerFiles(attempt, true)
     steerPresentation?.project(attempt, "withdrawn")
     forgetPendingSteerAttempt(attempt)
-    return await queueFollowUpPrompt(after.reason, attempt.message, null, undefined)
   }
   function readSendAttachments(isRunning: boolean) {
     const current = ports.getConversationChatState?.(activeConversationKey) ?? chat
@@ -408,6 +476,15 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
     }
     const decision: SubmitDecision = { route: "run" }
     let outcome: "accepted" | "busy" | "refused" | undefined
+    // Words out of the box that nobody holds yet: not the agent, the queue, a bubble or a started run.
+    let wordsInHand: AgentChatLostFollowUpSend | null = null
+    // A bubble the agent did not take leaves the screen once: when what takes its place is drawn, or when nothing will.
+    let standing: CodevalancheComposerSteerAttempt | null = null
+    const takeOffScreen = () => {
+      if (standing) steerPresentation?.project(standing, "withdrawn")
+      standing = null
+    }
+    const stopsAtSend = readAgentChatPersonStops(activeConversationKey)
     try {
       event.preventDefault()
       const redirect = submissionContext?.redirect === true
@@ -451,7 +528,9 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       // SOL-24n 0034 (candidate B, D18 rounds 7/8/15/16): writing the box's own execution context back
       // counted as an edit of the box. A second click of the same send did it while the first send was
       // starting, so the first send no longer recognised the box as its words and never emptied it.
-      if (executionContext && !sameExecutionContext(executionContext, composerDraftRef.current?.executionContext)) {
+      const ownContext = composerDraftRef.current?.executionContext
+      if (executionContext && !sameExecutionContext(executionContext, ownContext)
+        && (ownContext || withoutCodevalancheStudioProjectFolders(executionContext, input.selectedWorkspace))) {
         patchActiveComposerDraft({ executionContext })
       }
       // Voice, programmatic form resubmits and retained callbacks share this
@@ -481,6 +560,12 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       const materializing = materializingDraftsRef.current.get(activeConversationKey)
       const heldMessage = materializing ? chatInputRef.current?.value ?? chat.agentPrompt : ""
       if (materializing && heldMessage.trim()) {
+        // Checked before the box is emptied: a file that failed holds the whole message, as below.
+        const failedFile = buildAgentChatFailedAttachmentsRefusal(readSendAttachments(true))
+        if (failedFile) {
+          input.setError(failedFile)
+          return (outcome = "refused")
+        }
         decision.route = "queue"
         return (outcome = await queueFollowUpForMaterializingConversation(
           materializing, withFigma(heldMessage), fastModeSubmission, submissionContext?.capturedAt, executionContext, submissionContext?.githubTaskContext, sendPermission,
@@ -524,6 +609,11 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       }
       const liveAgentPrompt = chatInputRef.current?.value ?? chat.agentPrompt
       const sentPrompt = withFigma(liveAgentPrompt)
+      const sentWith: SteerSentWith = { fastModeSubmission, capturedAt: submissionContext?.capturedAt, executionContext, nativePermission: sendPermission, stopsAtSend }
+      const holdWords = (attachments: readonly StudioChatPendingAttachment[]): AgentChatLostFollowUpSend => ({
+        sentMessage: sentPrompt, reason: "run_live", retryOf: null, fastModeSubmission, capturedAt: submissionContext?.capturedAt,
+        executionContext, githubTaskContext: submissionContext?.githubTaskContext, nativePermission: sendPermission, attachments,
+      })
       const submitChat = sentPrompt !== chat.agentPrompt
         ? { ...chat, agentPrompt: sentPrompt }
         : chat
@@ -538,10 +628,15 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       // A drained queue can still have the receipt. Match the payload the queue will reuse.
       const pendingEnqueue = ports.readUnconfirmedFollowUp?.()
       const replayEnqueue = !!pendingEnqueue && pendingEnqueue.body === buildGithubTaskSubmission(sentPrompt, submissionContext?.githubTaskContext).body
-      if ((retryAdmittedRunId || replayEnqueue) && redirect) {
+      // The box can still show the safety copy of the message this conversation is starting with
+      // (the person left, then came back): unedited, it is that same message and not a second one.
+      const alreadyOnItsWay = agentChatRunActivity.isRunning && !retryAdmittedRunId && !!retryDraft?.pendingAdmissionReceipt
+        && retryDraft.body === liveAgentPrompt && retryDraft.pendingAdmissionKey === chat.pendingPrompt?.id
+      if ((retryAdmittedRunId || replayEnqueue || alreadyOnItsWay) && redirect) {
         ports.stopAgentRun?.(redirectTarget)
         return (outcome = "refused")
       }
+      if (alreadyOnItsWay) return (outcome = "refused")
       // Decide the destination once, before a new steer or direct start.
       // A STEER NOBODY COULD CONFIRM, SENT AGAIN (lane L2-A, round 5). The same
       // words go to the SAME run under the SAME identity, whether or not that run
@@ -560,11 +655,15 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       const unconfirmedSteer = pendingSteer?.contentIntent && contentIntent && pendingSteer.contentIntent !== contentIntent
         ? null : pendingSteer ?? null
       if (!retryAdmittedRunId && unconfirmedSteer && unconfirmedSteer.message === sentPrompt) {
-        leaveBoxForSteer(sentPrompt)
+        if (leaveBoxForSteer(sentPrompt)) {
+          const own = steerFiles.readAgentChatSteerFilesFor(unconfirmedSteer.messageId)
+          wordsInHand = holdWords((ports.getConversationChatState?.(activeConversationKey) ?? chat).pendingChatAttachments.filter((file) => own.includes(file.localId)))
+        }
         const recheckKey = buildAgentChatSteerRecheckKey(activeConversationKey, unconfirmedSteer)
         forgetAgentChatSteerRecheck(recheckKey)
         steerPresentation?.project(unconfirmedSteer, "sending")
         const resent = await holdSteerHandOver(() => steerRunningAgent(unconfirmedSteer, { resend: true }))
+        if (resent === "taken_over" && steerPresentation) return (outcome = showSteerTakenOver(unconfirmedSteer))
         const afterResend = planAgentChatFollowUpAfterSteer(resent)
         if (afterResend.kind === "accepted") {
           forgetAgentChatSteerRecheck(recheckKey)
@@ -577,7 +676,8 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
           return (outcome = "accepted")
         }
         if (afterResend.kind === "keep_visible") {
-          keepUnconfirmedSteerVisible(unconfirmedSteer)
+          keepUnconfirmedSteerVisible(unconfirmedSteer, sentWith)
+          wordsInHand = null
           if (isModelAuthorityTicketCurrent(modelAuthorityTicket)) announceUnconfirmedSteer()
           return (outcome = "refused")
         }
@@ -668,12 +768,12 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       if (((followUpPlan.kind === "queue" && followUpPlan.reason === "run_starting") || joinsWait)
         && ports.readLiveRun && submissionContext?.redirect !== true) {
         const waiting = { runId: "starting", message: sentPrompt, messageId: buildStudioChatPromptDraftId() }
-        leaveBoxForSteer(sentPrompt)
+        if (leaveBoxForSteer(sentPrompt)) wordsInHand = holdWords(messageAttachments)
         steerPresentation?.project(waiting, "sending", undefined, undefined, submissionContext?.capturedAt)
-        const runId = await waitForStartingRunId(waitKey, ports.readLiveRun, ports.startingRunWaitMs ?? AGENT_CHAT_STARTING_RUN_WAIT_MS)
-        steerPresentation?.project(waiting, "withdrawn")
-        // The person moved to another conversation meanwhile: the words go back to this one's box, never lost.
-        if (!isModelAuthorityTicketCurrent(modelAuthorityTicket)) { steerPresentation?.restorePrompt(sentPrompt); return (outcome = "refused") }
+        const runId = await waitForStartingRunId(waitKey, activeConversationKey, ports.readLiveRun, ports.startingRunWaitMs ?? AGENT_CHAT_STARTING_RUN_WAIT_MS)
+        standing = waiting
+        // The person moved to another conversation meanwhile: the words go back to this one's box (`giveWordsBack`).
+        if (!isModelAuthorityTicketCurrent(modelAuthorityTicket)) return (outcome = "refused")
         // Replan every joined follow-up in turn, including when the run ends without an id.
         if (runId || joinsWait) {
           liveRunId = runId
@@ -723,7 +823,8 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
         // the conversation as "sending…" -- the person types the next message
         // straight away. RETIRED HERE: the words stayed in the box until the
         // server answered, so the next keystrokes extended a message already sent.
-        leaveBoxForSteer(sentPrompt)
+        if (leaveBoxForSteer(sentPrompt)) wordsInHand = holdWords(messageAttachments)
+        takeOffScreen()
         steerPresentation?.project(attempt, "sending", undefined, steerFiles.summarizeAgentChatSteerFiles(steeredFiles), submissionContext?.capturedAt)
         const delivery = await holdSteerHandOver(() =>
           steerRunningAgent(attempt, {
@@ -745,13 +846,14 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
         // never queued as well — and the sentence claims neither outcome (lane
         // L2-A, round 5; it used to say nothing at all).
         if (afterSteer.kind === "keep_visible") {
-          keepUnconfirmedSteerVisible(attempt)
+          keepUnconfirmedSteerVisible(attempt, sentWith)
+          wordsInHand = null
           if (isModelAuthorityTicketCurrent(modelAuthorityTicket)) announceUnconfirmedSteer()
           return (outcome = "refused")
         }
-        // A definite "not delivered": the entry goes, the words go to the queue.
+        // A definite "not delivered": the words go to the queue, and the entry stands until their row does.
         settleSteerFiles(attempt, false)
-        steerPresentation?.project(attempt, "withdrawn")
+        standing = attempt
         forgetPendingSteerAttempt(attempt)
         queueReason = afterSteer.reason
         if (delivery === "refused" && followUpBehavior === "steer"
@@ -771,6 +873,12 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
         if (!isModelAuthorityTicketCurrent(modelAuthorityTicket)) return (outcome = "refused")
       }
       if (!isPermissionPolicyCurrent()) return (outcome = "refused")
+      // Stop pressed while this message was on its way: the turn it was sent into is over, so it is
+      // neither queued nor started (`giveWordsBack`). A message sent after Stop goes on as always.
+      if (readAgentChatPersonStops(activeConversationKey) !== stopsAtSend) {
+        if (!wordsInHand && !boxHolds(readSteerBox(), sentPrompt)) wordsInHand = holdWords(messageAttachments)
+        return (outcome = "refused")
+      }
       const submitModelSelection = resolveChatModelSelectionForSubmit()
       // P14: the id of a send is born once, at the first press, and kept with the words in the box;
       // every edit of the words drops it. A second press on the same words carries the same id.
@@ -803,6 +911,7 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       }
       if (queueReason || draftPlan.kind === "queue") {
         decision.route = "queue"
+        wordsInHand = null
         const queued = await queueFollowUpPrompt(
           queueReason ?? "run_live",
           sentPrompt,
@@ -814,6 +923,7 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
           startupSteer,
           undefined,
           decision.steerHandover,
+          { stopsAtSend, fileIds: messageAttachments.map((file) => file.localId), ...(standing ? { takeOffScreen } : {}) },
         )
         // Queue first, then stop: the words are already waiting when the stop
         // lands (Stop pauses the queue, so they wait for Resume, as any queued
@@ -848,6 +958,9 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       // pending turn, so the wait never ended and the conversation stopped
       // following its end (the queued row's answer stayed below the fold).
       primeSubmittedTurnAutoFollow(submissionContext?.voice ? "voice" : undefined)
+      // From here the start gives its own words back; it takes nothing while another send holds the slot.
+      if (!isSubmittingRef.current.has(activeConversationKey)) wordsInHand = null
+      takeOffScreen()
       const started = await submitDraftAfterPermission({
         isPermissionPolicyCurrent,
         onAdmittedConversation: submissionContext?.onTaskAdmitted,
@@ -866,6 +979,8 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
       return (outcome = "refused")
     } finally {
       decision.steerHandover?.finish()
+      takeOffScreen()
+      if (outcome !== "accepted" && wordsInHand !== null) giveWordsBack(wordsInHand)
       if (outcome === "accepted") {
         submissionContext?.onRouted?.(decision.route, decision.steer)
         // A message went out: the Figma chip's × no longer holds.
@@ -875,5 +990,5 @@ export function createAgentChatSubmitEntryActions(callerPorts: Ports) {
   }
   // Bind at render time. Preparation still reads the live textarea and policy at the gesture.
   const forForm = (prepare: StudioChatFormPreparation) => handleRunAgentLoop.bind(null, prepare)
-  return { handleRunAgentLoop: Object.assign(handleRunAgentLoop.bind(null, null), { forForm }), retryUnconfirmedSteer }
+  return { handleRunAgentLoop: Object.assign(handleRunAgentLoop.bind(null, null), { forForm }), retryUnconfirmedSteer, discardUnconfirmedSteer }
 }

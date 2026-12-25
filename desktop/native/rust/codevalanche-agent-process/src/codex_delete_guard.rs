@@ -1,6 +1,7 @@
-//! The pinned Codex hook supplies the turn cwd. Its current exec_command
-//! record supplies the tool's own workdir before the tool is dispatched.
-use crate::delete_scope::refuses_delete_with_cwd;
+//! From 0.174.0 on, the first Codex measured to do so, the hook names the
+//! folder the command itself runs in. An older one names the turn's; there the
+//! exec_command record supplies the tool's own workdir before the dispatch.
+use crate::delete_scope::{holds, moves, refuses_delete_with_cwd, ProjectFolders};
 use serde::Deserialize;
 use serde_json::Value;
 use std::{
@@ -10,8 +11,16 @@ use std::{
 };
 
 pub const ARGUMENT: &str = "--codex-delete-guard";
+/// Follows the workspace when this Codex's hook names the command's own folder.
+pub const COMMAND_FOLDER: &str = "--command-folder";
+/// Before each folder the person added to the project.
+pub const ADDED_FOLDER: &str = "--added-folder";
 const MAX_BYTES: u64 = 4 * 1024 * 1024;
-pub const REFUSAL: &str = r#"{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"terminal_command_blocked"}}"#;
+pub const REFUSAL: &str = r#"{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"terminal_command_blocked: a delete must stay inside the project, and its files must be known from the command itself. Name the files to delete directly, as paths inside the project."}}"#;
+/// How the guard ends outside Windows when it refuses.
+pub const REFUSED: i32 = 2;
+/// What an agent is told of a refused delete: the code, and what to do instead.
+pub const REASON: &str = "terminal_command_blocked: a delete must stay inside the project, and its files must be known from the command itself. Name the files to delete directly, as paths inside the project.";
 
 #[derive(Deserialize)]
 struct Hook {
@@ -33,30 +42,79 @@ struct ExecCommand {
     environment_id: Option<String>,
 }
 
-pub fn workspace_argument() -> Option<PathBuf> {
+/// The project, and whether the hook names the command's own folder.
+pub fn arguments() -> Option<(ProjectFolders, bool)> {
     let mut args = std::env::args_os().skip(1);
-    (args.next()?.to_str()? == ARGUMENT).then(|| args.next().unwrap_or_default().into())
+    if args.next()?.to_str()? != ARGUMENT {
+        return None;
+    }
+    let root = PathBuf::from(args.next().unwrap_or_default());
+    let (mut added, mut command_folder) = (vec![], false);
+    while let Some(arg) = args.next() {
+        if arg == ADDED_FOLDER {
+            added.extend(args.next().map(PathBuf::from));
+        } else {
+            command_folder |= arg == COMMAND_FOLDER;
+        }
+    }
+    Some((ProjectFolders::new(&root, added), command_folder))
 }
 
-pub fn run(workspace: &Path) {
+pub fn run(workspace: &ProjectFolders, command_folder: bool) {
     let input = std::io::stdin().lock().take(MAX_BYTES);
     let refuse = serde_json::from_reader::<_, Hook>(input)
-        .map_or(true, |hook| refuses(&hook, workspace));
+        .map_or(true, |hook| refuses(&hook, workspace, command_folder));
     if refuse {
         println!("{REFUSAL}");
+        // Elsewhere Codex starts this program itself, in the person's own shell,
+        // whose startup files may print beside the answer: Codex would then not
+        // know the answer and run the command. It refuses on this code whatever
+        // was printed, and tells the agent what stands on stderr.
+        #[cfg(not(windows))]
+        {
+            eprintln!("{REASON}");
+            std::process::exit(REFUSED);
+        }
     }
 }
 
-fn refuses(hook: &Hook, workspace: &Path) -> bool {
+fn refuses(hook: &Hook, workspace: &ProjectFolders, command_folder: bool) -> bool {
     let command = &hook.tool_input.command;
-    if hook.hook_event_name != "PreToolUse" || hook.tool_name != "Bash" {
+    if hook.hook_event_name != "PreToolUse" || !matches!(hook.tool_name.as_str(), "Bash" | "apply_patch") {
         return true;
+    }
+    if (hook.tool_name == "apply_patch" || command.contains("apply_patch")) && patch_removes_outside(command, workspace, &hook.cwd) {
+        return true;
+    }
+    if hook.tool_name == "apply_patch" {
+        return false;
     }
     if !refuses_delete_with_cwd(command, workspace, None) {
         return false;
     }
-    let cwd = effective_cwd(hook);
-    refuses_delete_with_cwd(command, workspace, cwd.as_deref())
+    let refused_in = |cwd: &Path| !cwd.is_absolute() || refuses_delete_with_cwd(command, workspace, Some(cwd));
+    if command_folder {
+        // The record would add the workdir a second time, and it does not hold
+        // a command nested in the `exec` tool.
+        return refused_in(&hook.cwd);
+    }
+    // A Codex of unknown age may mean either folder: both must hold the delete.
+    refused_in(&hook.cwd) || effective_cwd(hook).is_none_or(|cwd| refused_in(&cwd))
+}
+
+/// A patch removes the file it deletes and the one it moves elsewhere.
+fn patch_removes_outside(patch: &str, workspace: &ProjectFolders, cwd: &Path) -> bool {
+    // `cd other && apply_patch`: a relative path no longer starts at `cwd`.
+    let moved = patch.split_once("apply_patch").is_some_and(|(before, _)| before.split_whitespace().any(|word| moves(&word.to_ascii_lowercase())));
+    let mut updated = None;
+    patch.lines().any(|line| {
+        let line = line.trim();
+        if let Some(path) = line.strip_prefix("*** Update File:") {
+            updated = Some(path);
+        }
+        let removed = if line.starts_with("*** Move to:") { updated } else { line.strip_prefix("*** Delete File:") };
+        removed.is_some_and(|path| !holds(workspace, &cwd.join(path.trim())) || (moved && !Path::new(path.trim()).is_absolute()))
+    })
 }
 
 fn effective_cwd(hook: &Hook) -> Option<PathBuf> {

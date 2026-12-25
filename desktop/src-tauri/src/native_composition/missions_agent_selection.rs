@@ -26,3 +26,42 @@ pub(super) fn remember(ctx: &Context, workspace_id: &str, conversation_id: &str,
     conversations::update(ctx, workspace_id, conversation_id, &Value::Object(patch))?;
     Ok(())
 }
+
+/// The Coordinator keeps the model its turn ran on when its conversation has
+/// none saved: without one it opens on the model last picked in any chat. A
+/// saved choice is the owner's and is never replaced. `true`: written now.
+pub(super) fn keep_first(ctx: &Context, workspace_id: &str, conversation_id: &str, input: &Value) -> Result<bool> {
+    let choice = &input["modelChoice"];
+    let effort = input.get("reasoningEffort").cloned().unwrap_or(Value::Null);
+    let mut patch = Map::new();
+    if choice["modelId"].as_str().is_some_and(|id| !id.is_empty()) || choice["kind"] == "agent_default" {
+        patch.insert("modelPreference".into(), json!({"modelChoice":choice,"reasoningEffort":effort}));
+    } else if let Some(model) = input["selectedModelId"].as_str().filter(|model| !model.is_empty()) {
+        patch.insert("modelId".into(), json!(model));
+    } else {
+        return Ok(false);
+    }
+    let Some(current) = conversations::get(ctx, workspace_id, conversation_id)? else { return Ok(false) };
+    if has_model(&current) {
+        return Ok(false);
+    }
+    patch.insert("reasoningEffort".into(), effort);
+    patch.insert("expectedUpdatedAt".into(), current["updatedAt"].clone());
+    conversations::update(ctx, workspace_id, conversation_id, &Value::Object(patch))?;
+    Ok(true)
+}
+
+/// Whether the conversation has a model of its own saved.
+pub(super) fn has_model(conversation: &Value) -> bool {
+    conversation["modelPreference"].is_object() || conversation["modelId"].as_str().is_some_and(|id| !id.trim().is_empty())
+}
+
+/// The Coordinator's model is its own: a turn of a conversation with none saved
+/// saves the one it runs on, so a model picked in another chat never moves it.
+pub(super) fn keep_coordinator_model(projects: &codevalanche_projects::ProjectsContext, scope_workspace: &str, conversation_id: &str, input: &Value) {
+    let conversations = codevalanche_conversations::Context::new(projects.clone());
+    if let Err(error) = keep_first(&conversations, scope_workspace, conversation_id, input) {
+        // The turn runs on its model all the same; the next one tries again.
+        eprintln!("missions_coordinator_model_unwritten workspace={scope_workspace} code={}", error.code);
+    }
+}

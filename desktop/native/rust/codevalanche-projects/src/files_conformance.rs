@@ -4,7 +4,17 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
 };
-pub fn assert_writes(
+/// Generated code answers to the whole check; what a person writes, to theirs.
+pub fn assert_allowed(
+    generated: bool,
+    root: &Path,
+    edits: &[(String, Option<String>, Option<String>)],
+    previous: &[Option<Vec<u8>>],
+    label: &str,
+) -> ProjectsResult<()> {
+    if generated { assert_writes(root, edits, label) } else { assert_person_writes(edits, previous, label) }
+}
+fn assert_writes(
     root: &Path,
     edits: &[(String, Option<String>, Option<String>)],
     label: &str,
@@ -29,6 +39,23 @@ pub fn assert_writes(
     let available: BTreeSet<_> = inventory.keys().cloned().collect();
     let mut issues = blocking_issues(edits, &available);
     issues.retain(|issue| !before.contains(issue));
+    refuse(issues, label)
+}
+/// For a write the person asked for: only a credential that was not already
+/// in the file (or in the file it was renamed from) stops it. The rest is
+/// theirs: an import this app cannot follow (an alias, an image, a file that
+/// comes next) is no reason to refuse it.
+fn assert_person_writes(
+    edits: &[(String, Option<String>, Option<String>)],
+    previous: &[Option<Vec<u8>>],
+    label: &str,
+) -> ProjectsResult<()> {
+    let had = |bytes: &Option<Vec<u8>>| bytes.as_ref().is_some_and(|b| has_credential(&String::from_utf8_lossy(b)));
+    let renamed = edits.iter().zip(previous).any(|((_, content, _), before)| content.is_none() && had(before));
+    let new = edits.iter().zip(previous).filter(|(_, before)| !renamed && !had(before)).map(|(edit, _)| edit.clone()).collect::<Vec<_>>();
+    refuse(credential_issues(&new), label)
+}
+fn refuse(issues: Vec<String>, label: &str) -> ProjectsResult<()> {
     if issues.is_empty() {
         Ok(())
     } else {
@@ -43,15 +70,24 @@ pub fn assert_writes(
         ))
     }
 }
+fn has_credential(content: &str) -> bool {
+    // JavaScript's non-u word boundary is ASCII. A Unicode boundary would
+    // let a credential token preceded by a Unicode letter evade the gate.
+    let secret=regex::Regex::new(&r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|\bghp_[A-Za-z0-9]{30,}\b|\bxox[baprs]-[A-Za-z0-9-]{20,}\b|\bsk-[A-Za-z0-9]{24,}\b".replace(r"\b",r"(?-u:\b)"));
+    // Plus every vendor shape of the one shared list (github_pat_, glpat-, hf_, ...).
+    secret.is_ok_and(|secret| secret.is_match(content)) || codevalanche_redaction::contains_token(content)
+}
+fn credential_issues(edits: &[(String, Option<String>, Option<String>)]) -> Vec<String> {
+    edits.iter()
+        .filter(|(_, content, _)| content.as_deref().is_some_and(has_credential))
+        .map(|(path, _, _)| format!("{path}: A credential-like value is embedded in source. Use runtime secret configuration instead."))
+        .collect()
+}
 fn blocking_issues(
     edits: &[(String, Option<String>, Option<String>)],
     available: &BTreeSet<String>,
 ) -> Vec<String> {
     let mut issues = Vec::new();
-    let mut secrets = Vec::new();
-    // JavaScript's non-u word boundary is ASCII. A Unicode boundary would
-    // let a credential token preceded by a Unicode letter evade the gate.
-    let secret=regex::Regex::new(&r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|\bghp_[A-Za-z0-9]{30,}\b|\bxox[baprs]-[A-Za-z0-9-]{20,}\b|\bsk-[A-Za-z0-9]{24,}\b".replace(r"\b",r"(?-u:\b)")).unwrap();
     for (path, content, _) in edits {
         let Some(content) = content else { continue };
         if regex::Regex::new(r"\.[cm]?[jt]sx?$")
@@ -116,12 +152,8 @@ fn blocking_issues(
                 }
             }
         }
-        // Plus every vendor shape of the one shared list (github_pat_, glpat-, hf_, ...).
-        if secret.is_match(content) || codevalanche_redaction::contains_token(content) {
-            secrets.push(format!("{path}: A credential-like value is embedded in source. Use runtime secret configuration instead."));
-        }
     }
-    issues.extend(secrets);
+    issues.extend(credential_issues(edits));
     issues
 }
 fn collect(

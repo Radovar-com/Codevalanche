@@ -529,28 +529,13 @@ impl UserBrowserAuthority for UserBrowserAuthorityImpl {
     }
 }
 
+#[cfg(target_os = "windows")]
+mod native_error;
+#[cfg(target_os = "windows")]
+use native_error::map_native_error;
+
 fn refusal(error: UserBrowserRuntimeError) -> Value {
     json!({ "ok": false, "error": error.refusal_code() })
-}
-
-#[cfg(target_os = "windows")]
-fn map_native_error(
-    error: crate::window::user_browser_windows::UserBrowserError,
-) -> UserBrowserRuntimeError {
-    use crate::window::user_browser_windows::UserBrowserError;
-
-    match error {
-        UserBrowserError::WorkspaceIdInvalid => UserBrowserRuntimeError::WorkspaceIdInvalid,
-        UserBrowserError::TabIdInvalid => UserBrowserRuntimeError::TabIdInvalid,
-        UserBrowserError::UrlDenied => UserBrowserRuntimeError::UrlDenied,
-        UserBrowserError::BoundsInvalid => UserBrowserRuntimeError::BoundsInvalid,
-        UserBrowserError::TabAlreadyExists => UserBrowserRuntimeError::TabAlreadyExists,
-        UserBrowserError::TabNotFound => UserBrowserRuntimeError::TabNotFound,
-        UserBrowserError::WebView(_) => UserBrowserRuntimeError::ControllerConstructionFailed,
-        UserBrowserError::PermissionHook(_) | UserBrowserError::SecurityHook(_) => {
-            UserBrowserRuntimeError::PolicyHookFailed
-        }
-    }
 }
 
 #[cfg(target_os = "windows")]
@@ -756,7 +741,7 @@ mod windows {
                     .ok_or(UserBrowserRuntimeError::Uninitialized)?;
                 match path {
                     "userBrowser.createTab" => {
-                        let bounds = request_bounds(request)?;
+                        let bounds = request_bounds(request)?.at_zoom(crate::menu::studio_zoom(app));
                         let tab_id = string_field(request, "tabId")?;
                         let workspace_id = string_field(request, "workspaceId")?;
                         let url = string_field(request, "url")?;
@@ -771,6 +756,10 @@ mod windows {
                                     workspace_id,
                                     url,
                                     bounds,
+                                    on_zoom: {
+                                        let app = app.clone();
+                                        Box::new(move |factor| crate::menu::follow_browser_tab_zoom(&app, factor))
+                                    },
                                     visible,
                                     owner: request.get("owner").and_then(Value::as_str), // Owner, 12 Oct 2026: its conversation's
                                     settings_path, // Lot G — G3 (N1)
@@ -797,7 +786,16 @@ mod windows {
                         .traverse_history(string_field(request, "tabId")?, string_field(request, "direction")?)
                         .map_err(map_native_error),
                     "userBrowser.setTabBounds" => controller
-                        .set_bounds(string_field(request, "tabId")?, request_bounds(request)?)
+                        .set_bounds(string_field(request, "tabId")?, request_bounds(request)?.at_zoom(crate::menu::studio_zoom(app)))
+                        .map_err(map_native_error),
+                    "userBrowser.setTabCutouts" => controller
+                        .set_cutouts(
+                            string_field(request, "tabId")?,
+                            request
+                                .get("cutouts")
+                                .and_then(|cutouts| serde_json::from_value(cutouts.clone()).ok())
+                                .ok_or(UserBrowserRuntimeError::BoundsInvalid)?,
+                        )
                         .map_err(map_native_error),
                     "userBrowser.setTabVisibility" => {
                         let tab_id = string_field(request, "tabId")?;

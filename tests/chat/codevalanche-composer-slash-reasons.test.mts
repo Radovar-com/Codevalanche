@@ -56,7 +56,7 @@ test("owned slash refusal codes use the real Romanian and Arabic bundles; extern
     const status = commands.find(command => command.id === "status")
     assert.equal(status?.disabledReason, locale === "ro"
       ? "Această comandă merge doar în terminal."
-      : "هذا الأمر متاح فقط في الطرفية الأصلية.")
+      : "يعمل هذا الأمر في الطرفية فقط.")
   }
   assert.equal(formatCodevalancheStudioCommandUnavailableReason("The server needs its configuration file."), "The server needs its configuration file.")
 })

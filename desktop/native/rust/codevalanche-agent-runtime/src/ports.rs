@@ -47,6 +47,22 @@ pub struct ModelFacts {
     pub connection: Value,
     pub credential_generation: String,
 }
+impl ModelFacts {
+    /// A managed model requires its installed adapter. A live external
+    /// capability belongs only to the exact row selected for this run.
+    pub fn local_image_input(&self) -> Option<bool> {
+        let choice = &self.choice;
+        let row = &self.model;
+        match choice.driver_id.as_str() {
+            "creator-local" => Some(row["seesImages"] == true),
+            "lmstudio" | "openai-compatible-local"
+                if row["source"] == "live-discovery" && row["provider"] == choice.driver_id
+                    && !choice.is_native_default() && choice.matches(&row["modelChoice"])
+                    && row["seesImages"] == true => Some(true),
+            _ => None,
+        }
+    }
+}
 pub struct MetadataQuery {
     pub choice: ModelChoice,
 }
@@ -82,7 +98,15 @@ pub trait ModelReservation: Send + Sync {
     /// Host-provided values for output masking, never metadata or tool input.
     fn private_environment_values(&self) -> &[String] { &[] }
     fn facts(&self) -> &ModelFacts;
+    /// What a process of this run starts with. Every start goes through here, so
+    /// whatever the process is given (a Codex home, file by file) is checked now.
     fn launch_material(&self, args: &[String]) -> AgentResult<LaunchMaterial>;
+    /// The same facts, read while a turn is planned or compared with a held CLI.
+    /// No process may start from them: the admission checked the run's files a
+    /// moment ago and `launch_material` checks them again before a start.
+    fn planned_launch(&self, args: &[String]) -> AgentResult<LaunchMaterial> {
+        self.launch_material(args)
+    }
     fn assert_current(&self) -> AgentResult<()>;
     /// Opt in only with a live zero-I/O in-memory revocation signal while a
     /// retained CLI is silent. Never authorizes a command, handoff or frame;
@@ -276,12 +300,14 @@ mod launch_tests {
     /// launch from `into_launch` (no Git sign-in window; n10 NATIV: nothing
     /// else added); DeepSeek's tool children get the same in its launch plan
     /// (tested in that crate). A new actor that starts a process any other
-    /// way fails here.
+    /// way fails here. 22 Dec 2026: they share one start (`actors/start.rs`);
+    /// Codex's own session takes its material there, and DeepSeek runs in process.
     #[test]
     fn every_actor_starts_its_process_through_into_launch() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let spawns = ["spawn_with_helper_runner", "spawn_process(", "::spawn_metadata", "AgentProcess::spawn", "Session::spawn", "HostedHarness::spawn"];
         let mut checked = Vec::new();
+        let mut starting = Vec::new();
         let mut files = vec![root.join("fn2_adapter_metadata.rs")];
         files.extend(std::fs::read_dir(root.join("actors")).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "rs")));
         for file in files {
@@ -291,17 +317,39 @@ mod launch_tests {
             if code.contains("agent_process::Launch {") {
                 panic!("{name} builds a process launch by hand, without `into_launch`");
             }
+            if !["mod.rs", "start.rs"].contains(&name.as_str()) && (code.contains("start::prepare(") || spawns.iter().any(|s| code.contains(s))) {
+                starting.push(name.clone());
+            }
             if !spawns.iter().any(|s| code.contains(s)) || name == "mod.rs" {
                 continue;
             }
+            if !["start.rs", "codex.rs", "deepseek.rs", "fn2_adapter_metadata.rs"].contains(&name.as_str()) {
+                panic!("{name} starts a process outside the shared start");
+            }
             let guarded = code.contains(".into_launch(")
+                || name == "codex.rs" && code.contains("start::prepare(")
                 || name == "deepseek.rs" && code.contains("config.plan") && code.contains("LaunchPlan");
             assert!(guarded, "{name} starts a process without `into_launch`");
             checked.push(name);
         }
         checked.sort();
+        // Every actor that starts a process, by name. The app's policy test
+        // (`missions_project_policy_tests.rs`) reads this first list: each one
+        // needs its own permission row, so a new actor must be added here.
+        let mut listed = Vec::new();
         for actor in ["acp.rs", "acp_connection.rs", "claude.rs", "codex.rs", "deepseek.rs", "gemini.rs", "muse.rs", "opencode.rs", "pi.rs", "zcode.rs", "fn2_adapter_metadata.rs"] {
-            assert!(checked.iter().any(|c| c == actor), "{actor} was not checked: {checked:?}");
+            listed.push(actor.to_owned());
+            if ["deepseek.rs", "fn2_adapter_metadata.rs"].contains(&actor) {
+                continue;
+            }
+            let code = std::fs::read_to_string(root.join("actors").join(actor)).unwrap();
+            assert!(code.contains("start::prepare(") && !code.contains(".launch_material("), "{actor} does not start through the shared path");
+        }
+        listed.sort();
+        starting.sort();
+        assert_eq!(starting, listed, "every actor that starts a process is listed");
+        for owner in ["codex.rs", "deepseek.rs", "start.rs", "fn2_adapter_metadata.rs"] {
+            assert!(checked.iter().any(|c| c == owner), "{owner} was not checked: {checked:?}");
         }
     }
 }

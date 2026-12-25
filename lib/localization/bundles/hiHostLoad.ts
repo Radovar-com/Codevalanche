@@ -15,7 +15,7 @@ export const CODEVALANCHE_HOST_LOAD_MESSAGES_HI: Readonly<Record<CodevalancheStu
   "studio.hostLoad.notice.forceStop": "ज़बरदस्ती रोकें",
   "studio.hostLoad.notice.forceStopNamed": "{name} को ज़बरदस्ती रोकें",
   "studio.hostLoad.notice.stopping": "रोका जा रहा है…",
-  "studio.hostLoad.notice.stopFailed": "यह नहीं रुका। इसकी बातचीत से फिर कोशिश करें।",
+  "studio.hostLoad.notice.stopFailed": "यह नहीं रुका। इसकी बातचीत से फिर से कोशिश करें।",
   "studio.hostLoad.notice.hide": "यह सूचना छिपाएँ",
   "studio.hostLoad.notice.hideUntilClear": "सामान्य होने तक",
   "studio.hostLoad.notice.hideHour": "1 घंटे के लिए",

@@ -160,7 +160,8 @@ fn harness_fallback_annotation_roundtrips_only_for_native_owned_user_rows() {
             "body":"Started by Claude Code","createdAt":"2026-11-13T01:00:00Z","runId":run,
             "promptOrigin":"harness_turn","promptBodyKind":marker})).unwrap()
     };
-    let native = make("native", "desktop-run-user:native".into(), "user", "harness_turn_fallback");
+    let mut native = make("native", "desktop-run-user:native".into(), "user", "harness_turn_fallback");
+    native.extra.insert("queueRowId".into(), json!("pqr_1"));
     messages::append(&ctx, &wid, &cid, &[native], messages::AppendAuthority::Runtime).unwrap();
     for (run, role, id, marker) in [
         ("notice", "user", "desktop-run-user:notice", ""),
@@ -194,6 +195,7 @@ fn harness_fallback_annotation_roundtrips_only_for_native_owned_user_rows() {
     let native = entries.iter().find(|entry| entry["id"] == "message:desktop-run-user:native").unwrap();
     assert_eq!(native["promptBodyKind"], "harness_turn_fallback");
     assert_eq!(native["promptOrigin"], "harness_turn");
+    assert_eq!(native["queueRowId"], "pqr_1");
     assert_eq!(native["body"], "Started by Claude Code");
     assert!(entries.iter().filter(|entry| entry["id"] != native["id"]).all(|entry| entry.get("promptBodyKind").is_none()));
 }
@@ -266,6 +268,30 @@ fn raw_configuration_and_revision_match_the_actual_report_and_revision_helpers()
         expected.get("revision").string()
     );
 }
+/// The report asks which prompts were committed with their send; this owner has
+/// none, and any other question to it is one a report must not ask.
+struct NoCommittedPrompts;
+impl messages::RuntimeMessageEvidence for NoCommittedPrompts {
+    fn read_send_prompts(
+        &self,
+        _: &Context,
+        _: &str,
+        _: &str,
+    ) -> codevalanche_conversations::Result<Vec<messages::CommittedSendPrompt>> {
+        Ok(Vec::new())
+    }
+    fn run_status(&self, _: &str, _: &str) -> codevalanche_conversations::Result<Option<String>> {
+        panic!("a report reads no run status")
+    }
+    fn terminal_settlement(
+        &self,
+        _: &str,
+        _: &str,
+        _: &str,
+    ) -> codevalanche_conversations::Result<Option<messages::NativeSettlement>> {
+        panic!("a report settles nothing")
+    }
+}
 struct ReportServices(Owner);
 impl codevalanche_conversations::services::NativeServices for ReportServices {
     fn workspace_authorization(&self) -> Arc<dyn codevalanche_projects::WorkspaceAuthorization> {
@@ -292,7 +318,7 @@ impl codevalanche_conversations::services::NativeServices for ReportServices {
         panic!("unexpected paging owner")
     }
     fn message_evidence(&self) -> &dyn messages::RuntimeMessageEvidence {
-        panic!("unexpected message owner")
+        &NoCommittedPrompts
     }
     fn goal_evidence(&self) -> Option<&dyn codevalanche_conversations::goals::GoalEvidence> {
         panic!("unexpected goal owner")

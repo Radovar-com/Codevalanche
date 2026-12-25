@@ -1,6 +1,6 @@
 # CI local
 
-Necesită Node 24.18.1 și dependențele instalate cu `npm ci`. Nu construiește instalatoare și nu semnează sau publică versiuni.
+Necesită Node 24.24.0 și dependențele instalate cu `npm ci`. Nu construiește instalatoare și nu semnează sau publică versiuni.
 
 ```sh
 npm run ci:local

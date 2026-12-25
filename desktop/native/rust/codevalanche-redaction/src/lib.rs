@@ -7,14 +7,16 @@
 //! fine-grained `github_pat_` tokens, which is the shape that leaked on
 //! 7 November 2026. A redactor now asks this crate instead of keeping a list.
 //!
-//! The crate only knows *shapes* (a vendor prefix plus a body). Assignment
-//! rules (`TOKEN=...`), JSON key rules and `Authorization:` headers stay with
-//! each redactor, because they differ on purpose per surface.
+//! Assignment names are shared too. Each transport retains its own value
+//! syntax, JSON key rules, headers and replacement decisions.
 //!
 //! Every pattern is anchored at a word start: the character before the
 //! prefix must not be an ASCII letter, digit or `_`, so `xghp_...` or
 //! `my_github_pat_...` inside a longer identifier are left alone, the same
 //! way the ECMAScript `\b` rules of the Node originals behaved.
+
+mod assignments;
+pub use assignments::{browser_assignment, AGENT_ASSIGNMENT};
 
 use regex::Regex;
 use std::sync::LazyLock;

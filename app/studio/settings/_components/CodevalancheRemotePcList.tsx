@@ -1,5 +1,6 @@
 "use client"
 
+import { codevalancheSettingsInlineEscape } from "@/app/studio/settings/_components/codevalancheSettingsInlineEscape"
 import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -24,7 +25,7 @@ import {
   formatCodevalancheSettingsRelativeTime,
   translateCodevalancheSettings as settingsT,
 } from "@/lib/localization/codevalancheSettingsLocalization"
-import { asCodevalancheSettingsTranslationKey as settingsKey } from "@/lib/localization/codevalancheSettingsLocaleKeys"
+import { asCodevalancheSettingsTranslationKey as settingsKey } from "@/lib/localization/codevalancheSettingsTranslationKey"
 import { SETTINGS_ROW_LABEL_CLASS } from "@/lib/ui/settings-layout-styles"
 
 /**
@@ -167,6 +168,7 @@ export function CodevalancheRemotePcList(input: {
                         aria-label={settingsT("settings.remotePcs.nameLabel")}
                         aria-invalid={renameError ? true : undefined}
                         onChange={(event) => { setDraft(event.target.value); setRenameError(null) }}
+                        {...codevalancheSettingsInlineEscape()}
                         onKeyDown={(event) => { if (event.key === "Escape") setEditing(null) }}
                         className="min-w-0 flex-1 basis-40"
                       />
@@ -273,6 +275,7 @@ export function CodevalancheRemotePcConnect(input: {
           placeholder={settingsT("settings.remotePcs.keyPlaceholder")}
           aria-invalid={phase.error ? true : undefined}
           onChange={(event) => setKey(event.target.value)}
+          {...codevalancheSettingsInlineEscape()}
           onKeyDown={(event) => { if (event.key === "Escape") input.onClose() }}
           className="mt-2 w-full font-mono"
         />

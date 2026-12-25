@@ -320,6 +320,7 @@ pub fn foreign_owners(
     let cloud = credentials_at_boot(values)
         .map(|ai| Arc::new(Fn2CloudTargets { credentials: ai }) as Arc<dyn CloudTargetOwner>);
     crate::native_route_extensions::Fn4ForeignOwners {
+        autosync_guard: None,
         run_evidence: Some(Arc::new(super::fn4_run_evidence::for_actor)),
         archive_policy,
         cloud,
@@ -374,7 +375,34 @@ impl HistoryPagingOwner for RemotePagingSwitch {
         ))
     }
 }
-pub fn compose_at_boot(values: &std::collections::BTreeMap<String, String>) {
+fn autosync_guard(
+    values: &std::collections::BTreeMap<String, String>,
+    jar: &Arc<crate::proxy::cookies::SessionCookieJar>,
+) -> codevalanche_conversations::imports::AutosyncGuard {
+    use crate::proxy::{cookies::now_ms, http_ingress::session};
+    let config = session::SessionConfig::from_values(&refs(values));
+    let jar = Arc::downgrade(jar);
+    Arc::new(move |ctx| {
+        let Some(jar) = jar.upgrade() else { return Some(false) };
+        let Some((cookie, generation, false)) = jar.native_snapshot(now_ms()) else { return Some(false) };
+        let session::Admission::Admit(actor) = session::admit(&config, &cookie, now_ms()) else {
+            return Some(false);
+        };
+        if actor.source == session::SessionSource::LocalDev {
+            let settled = jar.guest_autosync.get()?;
+            if !settled()? { return Some(false); }
+        }
+        Some(config.user_data_dir.as_ref() == Some(&ctx.projects.profile_dir)
+            && actor.tenant_id == ctx.projects.tenant_id
+            && actor.user_id == ctx.projects.owner_id
+            && matches!(jar.native_snapshot(now_ms()), Some((_, current, false)) if current == generation))
+    })
+}
+
+pub fn compose_at_boot(
+    values: &std::collections::BTreeMap<String, String>,
+    jar: &Arc<crate::proxy::cookies::SessionCookieJar>,
+) {
     if flag(values, crate::native_route_extensions::ai_connections::FLAG) {
         let _ = credentials_at_boot(values);
     }
@@ -383,11 +411,12 @@ pub fn compose_at_boot(values: &std::collections::BTreeMap<String, String>) {
     }
     // FN-3's runtime reservation, bound late: it refuses until the native
     // runtime composes (`agents::compose_at_boot`), as an absent owner did.
-    let owners = foreign_owners(
+    let mut owners = foreign_owners(
         values,
         super::web::preview_stop(),
         Some(super::agents::runtime_quiescence()),
     );
+    owners.autosync_guard = Some(autosync_guard(values, jar));
     let outcome = crate::native_route_extensions::bind_fn4_foreign_owners(owners);
     crate::logging::boot_event(
         "native.fn4-owners",

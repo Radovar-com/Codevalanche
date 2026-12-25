@@ -775,7 +775,13 @@ impl BridgeRuntime {
         self.recheck_exposure().await;
         let push = self.lock().push.clone();
         let push_token_removed = match push {
-            Some(push) => push.revoke(device_id).await.unwrap_or(false),
+            Some(push) => match push.revoke(device_id).await {
+                Ok(removed) => removed,
+                // The access is gone and stays gone; the token is still here.
+                Err(()) => {
+                    return json!({ "ok": false, "error": "push_token_revoke_failed", "accessRevoked": true, "deviceCount": device_count })
+                }
+            },
             None => false,
         };
         if already_revoked {
@@ -845,11 +851,20 @@ impl BridgeRuntime {
     }
 
     pub async fn notify_phones(&self, params: Value) -> Value {
-        let push = self.lock().push.clone();
-        match push {
-            Some(push) => push.notify(params).await,
-            None => json!({ "ok": false, "error": "push_token_store_unavailable" }),
-        }
+        let Some(push) = self.lock().push.clone() else {
+            return json!({ "ok": false, "error": "push_token_store_unavailable" });
+        };
+        let Some(bridge) = self.registry() else {
+            return json!({ "ok": false, "error": "bridge_not_ready" });
+        };
+        let paired = bridge
+            .registry
+            .list_devices()
+            .iter()
+            .filter(|device| device["approval"] != "pending")
+            .filter_map(|device| device["deviceId"].as_str().map(str::to_owned))
+            .collect();
+        push.notify(params, paired).await
     }
 
     /// host.mjs `dispatch`: one method name in, one envelope out; an unknown

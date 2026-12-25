@@ -63,7 +63,7 @@ pub const RESOURCES_ENV: &str = "CODEVALANCHE_DESKTOP_TAURI_RESOURCES";
 pub const AUTH_MODE_ENV: &str = "CODEVALANCHE_DESKTOP_TAURI_AUTH_MODE";
 
 /// The Node the packaged sidecar is pinned to.
-const REQUIRED_NODE_VERSION: &str = "v24.18.1";
+const REQUIRED_NODE_VERSION: &str = "v24.24.0";
 
 const READINESS_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -646,7 +646,7 @@ pub(crate) fn start_for_studio(
         .map(PathBuf::from)
         .unwrap_or_else(|| user_data_path.join(".creator-workspaces"));
     let state_notifications =
-        crate::proxy::state_notifications::StateNotifications::for_profile(&sidecar_env, &settings_path).ok();
+        crate::native_composition::browser_announcements::for_profile(&sidecar_env, &settings_path);
 
     // This generation is shared by the metadata endpoint and run ingress only.
     let message_contract_environment = BTreeMap::from([
@@ -683,7 +683,7 @@ pub(crate) fn start_for_studio(
     let mut browser_environment = sidecar_env.iter().map(|(key,value)|(key.clone(),value.clone())).collect::<std::collections::HashMap<_,_>>();
     browser_environment.insert(codevalanche_browser_runtime::BROWSER_WORKING_DIRECTORY_ENV.into(),working_directory.to_string_lossy().into_owned());
     let browser = codevalanche_browser_runtime::BrowserAuthority::from_values(&browser_environment)
-        .map(|authority|{crate::native_composition::web::attach_browser(&authority);crate::proxy::browser::BrowserIngress::new(authority,&browser_environment)});
+        .map(|authority|{crate::native_composition::browser_announcements::of_consent(state_notifications.as_ref(),&authority);crate::native_composition::web::attach_browser(&authority);crate::proxy::browser::BrowserIngress::new(authority,&browser_environment)});
     if let Err(code)=crate::native_route_extensions::schedule_fn4_at_boot(&sidecar_env,jar.current(crate::proxy::cookies::now_ms()).as_deref()){
         crate::logging::boot_event("import.native-autosync","failed",Some(serde_json::json!({"errorCode":code})));
     }
@@ -952,7 +952,7 @@ enum NodeProvenance {
     Host,
 }
 
-/// `v24.18.1` -> `(24, 18)`. Anything that is not `v<major>.<minor>.<rest>`
+/// `v24.24.0` -> `(24, 24)`. Anything that is not `v<major>.<minor>.<rest>`
 /// with numeric major and minor is `None`, so an unparseable answer can only
 /// ever fail the gate — never widen it.
 fn node_version_line(reported: &str) -> Option<(u64, u64)> {

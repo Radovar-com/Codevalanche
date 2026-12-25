@@ -61,6 +61,7 @@ impl DeepseekProtocol {
                     output.extend(self.projection.update(&params))
                 }
                 AcpEvent::PermissionRequest { id, params, .. } => {
+                    output.extend(self.projection.rest());
                     let question = self.projection.permission(&params);
                     self.permissions.insert(permission_key(&id), params.clone());
                     output.push(
@@ -77,6 +78,9 @@ impl DeepseekProtocol {
                     .push(json!({"kind":"error","id":id,"method":method,"code":error.message})),
                 _ => {}
             }
+        }
+        if !settled.is_empty() {
+            output.extend(self.projection.rest());
         }
         // The TypeScript client resolves promises after the complete ingress chunk.
         output.extend(settled);

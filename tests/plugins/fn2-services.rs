@@ -6,6 +6,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 include!("fn2-local-mcp.rs");
 include!("fn2-services-review.rs");
 include!("fn2-connections.rs");
@@ -47,7 +48,7 @@ impl HttpTransport for Transport {
 fn context() -> (tempfile::TempDir, Context, Arc<Transport>) {
     let temp = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../test-results/fn2/tmp");
     std::fs::create_dir_all(&temp).unwrap();
-    let dir = tempfile::tempdir_in(std::fs::canonicalize(temp).unwrap()).unwrap();
+    let dir = tempfile::tempdir_in(app_folder(temp)).unwrap();
     let transport = Arc::new(Transport::default());
     let ctx = Context::new(
         dir.path().to_path_buf(),
@@ -385,6 +386,58 @@ fn mcp_responses(t: &Transport, content: Value) {
 }
 
 #[test]
+fn services_supabase_wrapped_projects_are_listed_and_bound() {
+    let (_dir, c, t) = context();
+    let s = Services::new();
+    s.store_connector(&c, "supabase", supabase_record())
+        .unwrap();
+    let id = "abcdefghijklmnopqrst";
+    let response = json!({"projects":[
+        {"id":"tsrqponmlkjihgfedcba","name":"First"},
+        {"id":id,"name":"Selected","region":"synthetic"}
+    ]});
+    let selected = json!({"id":id,"name":"Selected"});
+    mcp_responses(&t, response.clone());
+    assert_eq!(
+        s.list_supabase_projects(&c).unwrap(),
+        json!([{"id":"tsrqponmlkjihgfedcba","name":"First"}, selected])
+    );
+    mcp_responses(&t, response);
+    s.bind_supabase_project(&c, &c.user_data, id).unwrap();
+    let binding = s.read_supabase_binding(&c, &c.user_data).unwrap().unwrap();
+    assert_eq!(binding["project"], selected);
+    assert_eq!(binding["allowChanges"], false);
+}
+
+#[test]
+fn services_supabase_wrapped_projects_preserve_validation() {
+    let (_dir, c, t) = context();
+    let s = Services::new();
+    s.store_connector(&c, "supabase", supabase_record())
+        .unwrap();
+    let row = json!({"id":"abcdefghijklmnopqrst","name":"Valid"});
+    for invalid in [
+        json!({"items":[row]}),
+        json!({"projects":null}),
+        json!({"projects":row}),
+        json!({"projects":[row, {"id":"short","name":"Invalid"}]}),
+        json!({"projects":[{"id":"abcdefghijklmnopqrst","name":"x".repeat(201)}]}),
+        json!({"projects":vec![row.clone(); 1001]}),
+    ] {
+        mcp_responses(&t, invalid);
+        assert_eq!(
+            s.list_supabase_projects(&c).unwrap_err(),
+            "supabase_request_failed"
+        );
+    }
+    let limit = vec![row.clone(); 1000];
+    mcp_responses(&t, json!({"projects":limit}));
+    assert_eq!(s.list_supabase_projects(&c).unwrap().as_array().unwrap().len(), 1000);
+    mcp_responses(&t, json!({"projects":[]}));
+    assert_eq!(s.list_supabase_projects(&c).unwrap(), json!([]));
+}
+
+#[test]
 fn services_supabase_native_mcp_initializes_and_binds_project_revision() {
     let (_dir, c, t) = context();
     let s = Services::new();
@@ -700,6 +753,80 @@ fn services_import_scopes_unicode_native_keys_and_revokes_changed_definition() {
         false
     );
     assert!(!entries.iter().any(|e| text(&e["id"]).contains(":project:")));
+}
+
+/// The keyring did not answer in time (Linux with no keyring daemon), or
+/// there is none: custody is present but refuses to seal.
+struct RefusingCustody(&'static str);
+impl SecretCustody for RefusingCustody {
+    fn available(&self) -> bool {
+        true
+    }
+    fn encrypt(&self, _: &str) -> Result<Vec<u8>, String> {
+        Err(self.0.into())
+    }
+    fn decrypt(&self, _: &[u8]) -> Result<String, String> {
+        Err(self.0.into())
+    }
+}
+
+#[test]
+fn services_a_keyring_that_refuses_saves_no_connector_and_no_plaintext() {
+    for code in ["secret_custody_service_timeout", "secret_custody_service_unavailable"] {
+        let (_dir, mut c, _) = context();
+        let s = Services::new();
+        let (_, before) = body(&s, &c, "GET", PLUGINS, Value::Null);
+        c.custody = Arc::new(RefusingCustody(code));
+        let (status, v) = body(
+            &s,
+            &c,
+            "POST",
+            PLUGINS,
+            json!({"action":"add_mcp","name":"Private","transport":{"type":"http","url":"https://example.com/mcp?key=URL_SECRET","headers":{"Authorization":"Bearer HEADER_SECRET"}}}),
+        );
+        assert_eq!(status, 500, "{code}: {v}");
+        assert_eq!(v["error"], code, "the page needs the keyring's own reason");
+        assert_ne!(v["ok"], true);
+        for file in ["plugins-registry.json", "harness-private/plugin-secrets.json"] {
+            let bytes = std::fs::read_to_string(c.user_data.join(file)).unwrap_or_default();
+            assert!(!bytes.contains("URL_SECRET") && !bytes.contains("HEADER_SECRET"), "{code}: plaintext in {file}");
+        }
+        c.custody = Arc::new(Custody);
+        let (_, after) = body(&s, &c, "GET", PLUGINS, Value::Null);
+        assert_eq!(after["registry"]["entries"], before["registry"]["entries"], "{code}: the connector shows as saved");
+    }
+}
+
+/// Custody whose keyring waits for the person to unlock it.
+struct UnlockPromptCustody(std::sync::atomic::AtomicBool);
+impl SecretCustody for UnlockPromptCustody {
+    fn available(&self) -> bool {
+        true
+    }
+    fn encrypt(&self, text: &str) -> Result<Vec<u8>, String> {
+        Custody.encrypt(text)
+    }
+    fn decrypt(&self, bytes: &[u8]) -> Result<String, String> {
+        Custody.decrypt(bytes)
+    }
+    fn wait_for_unlock_prompt(&self, _: std::time::Duration) -> bool {
+        self.0.load(std::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+#[test]
+fn services_the_page_can_ask_whether_a_save_waits_for_the_keyring_unlock() {
+    for waiting in [true, false] {
+        let (_dir, mut c, _) = context();
+        c.custody = Arc::new(UnlockPromptCustody(std::sync::atomic::AtomicBool::new(waiting)));
+        let s = Services::new();
+        let mut request = Request::new("GET", PLUGINS, Value::Null);
+        request.query.insert("keyring".into(), "unlock-wait".into());
+        let answer = s.handle(&c, &request).expect("owned route");
+        let v: Value = serde_json::from_slice(&answer.body).unwrap();
+        assert_eq!(answer.status, 200);
+        assert_eq!(v, json!({"ok": true, "waitingForUnlock": waiting}));
+    }
 }
 
 struct BlockingCustody {
@@ -1351,4 +1478,44 @@ fn services_figma_codex_dispatch_uses_app_home_and_only_reports_completed_login(
     let (status, refusal) = body(&service, &c, "POST", PLUGINS, request);
     assert_eq!(status, 409);
     assert!(!refusal.to_string().contains("synthetic-private-output"));
+}
+
+#[test]
+fn services_connector_refresh_refused_by_the_network_keeps_the_sign_in() {
+    // A filter or gateway on the way answers instead of the provider: no OAuth
+    // error, so nothing says the grant is dead.
+    for (status, page) in [(400, "<html>Bad request</html>"), (401, "<html>Sign in to the network</html>"), (400, r#"{"error":"blocked by policy"}"#), (403, "<html>Access denied</html>"), (404, "not found"), (407, ""), (408, "")] {
+        let (_dir, c, t) = context();
+        let s = Services::new();
+        let record = json!({"connectorId":"lovable","entryId":"mcp:catalog:lovable","resourceUrl":"https://mcp.lovable.dev","resource":"https://mcp.lovable.dev","issuer":"https://lovable.dev/oauth","tokenEndpoint":"https://lovable.dev/token","revocationEndpoint":null,"clientId":"client","clientSecret":null,"tokenEndpointAuthMethod":"none","scopes":[],"accessToken":"old_access","refreshToken":"old_refresh","expiresAt":"2020-01-01T00:00:00.000Z","accountLabel":null,"connectedAt":"2020-01-01T00:00:00.000Z","updatedAt":"2020-01-01T00:00:00.000Z","state":"connected"});
+        s.store_connector(&c, "lovable", record).unwrap();
+        t.responses.lock().unwrap().push(HttpResponse { status, headers: BTreeMap::new(), body: page.as_bytes().to_vec() });
+        assert_eq!(s.access_token(&c, "lovable").unwrap_err(), "unavailable", "{status}");
+        t.responses.lock().unwrap().push(HttpResponse { status: 200, headers: BTreeMap::new(), body: br#"{"access_token":"new_access","token_type":"Bearer","expires_in":3600}"#.to_vec() });
+        assert_eq!(s.access_token(&c, "lovable").unwrap(), "new_access", "{status}");
+    }
+    // The provider's own refusal still ends it, whatever the status.
+    let (_dir, c, t) = context();
+    let s = Services::new();
+    let record = json!({"connectorId":"lovable","entryId":"mcp:catalog:lovable","resourceUrl":"https://mcp.lovable.dev","resource":"https://mcp.lovable.dev","issuer":"https://lovable.dev/oauth","tokenEndpoint":"https://lovable.dev/token","revocationEndpoint":null,"clientId":"client","clientSecret":null,"tokenEndpointAuthMethod":"none","scopes":[],"accessToken":"old_access","refreshToken":"old_refresh","expiresAt":"2020-01-01T00:00:00.000Z","accountLabel":null,"connectedAt":"2020-01-01T00:00:00.000Z","updatedAt":"2020-01-01T00:00:00.000Z","state":"connected"});
+    s.store_connector(&c, "lovable", record).unwrap();
+    t.responses.lock().unwrap().push(HttpResponse { status: 403, headers: BTreeMap::new(), body: br#"{"error":"invalid_grant"}"#.to_vec() });
+    assert_eq!(s.access_token(&c, "lovable").unwrap_err(), "needs_sign_in");
+}
+
+/// setari-1: Google answers a refresh for an OAuth client that was deleted or
+/// disabled with `deleted_client` / `disabled_client`, outside the RFC's seven
+/// codes. The connector stayed "Connected" with dead tokens and was retried at
+/// every launch, with nothing asking for a new sign-in.
+#[test]
+fn services_connector_whose_oauth_client_is_gone_asks_for_a_new_sign_in() {
+    for code in ["deleted_client", "disabled_client"] {
+        let (_dir, c, t) = context();
+        let s = Services::new();
+        let record = json!({"connectorId":"lovable","entryId":"mcp:catalog:lovable","resourceUrl":"https://mcp.lovable.dev","resource":"https://mcp.lovable.dev","issuer":"https://lovable.dev/oauth","tokenEndpoint":"https://lovable.dev/token","revocationEndpoint":null,"clientId":"client","clientSecret":null,"tokenEndpointAuthMethod":"none","scopes":[],"accessToken":"old_access","refreshToken":"old_refresh","expiresAt":"2020-01-01T00:00:00.000Z","accountLabel":null,"connectedAt":"2020-01-01T00:00:00.000Z","updatedAt":"2020-01-01T00:00:00.000Z","state":"connected"});
+        s.store_connector(&c, "lovable", record).unwrap();
+        let body = format!(r#"{{"error":"{code}","error_description":"The OAuth client was deleted."}}"#);
+        t.responses.lock().unwrap().push(HttpResponse { status: 401, headers: BTreeMap::new(), body: body.into_bytes() });
+        assert_eq!(s.access_token(&c, "lovable").unwrap_err(), "needs_sign_in", "{code}");
+    }
 }

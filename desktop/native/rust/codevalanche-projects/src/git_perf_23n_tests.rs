@@ -4,7 +4,7 @@
 use super::*;
 
 thread_local! {
-    static CONFIG_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(super) static CONFIG_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static DIFF_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -311,7 +311,7 @@ fn perf_23n_activity_state_says_exactly_what_it_said_before() {
 /// Timing probe for the perf-23n report on a real repository, not a check:
 /// `PERF23N_REPO=<path> cargo test -p codevalanche-projects --release --lib -- --ignored --nocapture perf_23n_probe`
 #[test]
-#[ignore]
+#[ignore = "timing probe on a real repository named by PERF23N_REPO; checks nothing"]
 fn perf_23n_probe_activity_state() {
     use std::time::Instant;
     let root = std::path::PathBuf::from(std::env::var("PERF23N_REPO").expect("PERF23N_REPO"));
@@ -384,9 +384,11 @@ fn compare_summary(root: &Path, expected: usize) {
     }
     let (badge, commands) = summary_read(root, "changes-count").unwrap();
     assert_eq!(badge, json!({"ok":true, "changedFileCount":expected}));
-    assert_eq!(commands, ["rev-parse", "status"]);
+    // The first read of a request makes its private folder with three commands
+    // (config, rev-parse and the branch from status); the others share it.
+    assert_eq!(commands, ["rev-parse", "config", "rev-parse", "status", "status"]);
     assert_eq!(CONFIG_READS.get(), 1);
-    assert_eq!(activity_commands, ["rev-parse", "status", "diff", "diff", "remote"]);
+    assert_eq!(activity_commands, ["rev-parse", "config", "rev-parse", "status", "status", "diff", "diff", "remote"]);
 }
 
 #[test]

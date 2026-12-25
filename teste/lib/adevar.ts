@@ -226,7 +226,7 @@ export async function comportamentUrmarire(app: JourneyApp, mod: "queue" | "stee
   await app.page.getByTestId(ids.settingsOpen).or(app.page.getByTestId(ids.sidebar).getByRole("button", { name: /^(Settings|Setări)$/u })).filter({ visible: true }).first().click()
   await app.page.locator("#codevalanche-settings-tab-general").click()
   await app.page.getByTestId("codevalanche-composer-follow-up-behavior").click()
-  await app.page.getByRole("option", { name: mod === "queue" ? /^(Queue|Pune la coadă)$/u : /^(Steer|Direcționează)$/u }).click()
+  await app.page.getByRole("option", { name: mod === "queue" ? /^(Queue|Pune în coadă)$/u : /^(Steer|Direcționează)$/u }).click()
   await expect.poll(async () => (await api(app, "/api/codevalanche-desktop/settings")).settings.composer.followUpBehavior).toBe(mod)
 }
 

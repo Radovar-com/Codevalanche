@@ -207,7 +207,7 @@ export const CODEVALANCHE_DESKTOP_TAURI_RESOURCE_MAP = Object.freeze({
 function runtimePackResources() {
   const names = [
     "whisper-cpp-v192", // x64 out-of-process server, emulated on ARM64
-    `codex-cli-0.156.1-${target.platform}`,
+    `codex-cli-0.179.0-${target.platform}`,
     target.arch === "arm64" ? "llama-cpp-b12977-arm64" : "llama-cpp-b12977",
   ]
   const resources = {}

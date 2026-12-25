@@ -40,8 +40,8 @@ export const CODEVALANCHE_WEB_REMOTE_MESSAGES_JA = {
   "webRemote.noConversations": "このPCにはまだ会話がありません。",
   "webRemote.connected": "PCに接続済み",
   "webRemote.offline": "PC との接続が切れました",
-  "webRemote.offlineHelp": "PC で Codevalanche が開いているか確認してください。アクセスが取り消された場合は、このブラウザを再度ペアリングしてください。",
-  "webRemote.retry": "もう一度確認",
+  "webRemote.offlineHelp": "PC で Codevalanche が開いているか確認してください。アクセスが取り消された場合は、このブラウザーを再度ペアリングしてください。",
+  "webRemote.retry": "再確認",
   "webRemote.signOut": "サインアウト",
   "webRemote.back": "戻る",
   "webRemote.reply": "エージェントに返信",
@@ -73,5 +73,5 @@ export const CODEVALANCHE_WEB_REMOTE_MESSAGES_JA = {
   "webRemote.stopRequested": "停止を要求しました。PC の確認を待っています。",
   "webRemote.runUnknown": "タスクの状態を確認できません。",
   "webRemote.partFailed": "この部分を表示できませんでした。ウィンドウのほかの部分は引き続き使えます。",
-  "webRemote.tryAgain": "もう一度試す",
+  "webRemote.tryAgain": "再試行",
 } as const satisfies Readonly<Record<CodevalancheStudioWebRemoteLocaleKey, CodevalancheLocaleMessage>>

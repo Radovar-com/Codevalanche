@@ -39,3 +39,12 @@ pub(super) fn target_not_found() -> ComputerUseError {
         true,
     )
 }
+
+pub(super) fn current_time_millis() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis()
+        .try_into()
+        .unwrap_or(u64::MAX)
+}

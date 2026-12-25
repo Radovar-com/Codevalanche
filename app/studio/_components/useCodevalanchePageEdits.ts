@@ -39,6 +39,8 @@ export function useCodevalanchePageEdits({ workspaceId, doc, active, control, on
   useEffect(()=>{ onFrameSource?.(current.base ?? doc.source) },[current.base,doc.source,onFrameSource])
   const [draftState, setDraftState] = useState<"local" | "synced" | "retired">(doc.recovered ? "synced" : "local")
   const retired = draftState === "retired"
+  // The step whose source the project confirmed as this page's draft.
+  const [stored, setStored] = useState<Pick<Step, "base" | "changes">>(current)
   const dirty = !!current.base || changes.length > 0 || (!!doc.recovered && !retired)
   const session = useRef(doc.recovered?.requestId)
   const queue = useRef(Promise.resolve())
@@ -61,7 +63,7 @@ export function useCodevalanchePageEdits({ workspaceId, doc, active, control, on
   }
 
   useEffect(() => {
-    if (retired || (!dirty && !changed.current) || (doc.recovered && !changes.length && !changed.current)) return
+    if (retired || (!dirty && !changed.current) || (doc.recovered && !current.base && !changes.length && !changed.current)) return
     changed.current = true
     let cancelled = false
     setDraftState("local")
@@ -69,11 +71,11 @@ export function useCodevalanchePageEdits({ workspaceId, doc, active, control, on
       if (locked.current || promoted.current) return
       try {
         await checkpoint(dirty ? materialize() : "")
-        if (!cancelled) setDraftState("synced")
+        if (!cancelled) { setStored({ base: current.base, changes }); setDraftState("synced") }
       } catch (cause) { if (!cancelled) setErrorKey(pageFailureKey(cause, "studio.artifacts.saveFailure")) }
     }, dirty ? 160 : 0)
     return () => { cancelled = true; clearTimeout(timer) }
-  },[changes,dirty,retired])
+  },[current.base,changes,dirty,retired])
 
   latest.current = async () => {
     const version = promoted.current || await (pending.current ?? (dirty ? save() : Promise.resolve(doc.version)))
@@ -107,8 +109,10 @@ export function useCodevalanchePageEdits({ workspaceId, doc, active, control, on
   function change(selector: string, key: string, value: string) {
     if (locked.current || !model?.index.targets.has(selector)) return
     setErrorKey(null)
-    setHistory(({ past, current }) => {
-      const row = current.changes.find(ch => ch.selector === selector) ?? { selector }
+    setHistory(history => {
+      const { past, current } = history
+      const known = current.changes.find(ch => ch.selector === selector)
+      const row = known ?? { selector }
       const updated: PageChange = key === "text" || key === "value" ? { ...row, [key]: value }
         : { ...row, styles: { ...row.styles, [key]: value } }
       if (key === "font-family" && updated.styles) {
@@ -124,7 +128,10 @@ export function useCodevalanchePageEdits({ workspaceId, doc, active, control, on
       if (updated.text === target?.text) delete updated.text
       if (updated.value === target?.field?.value) delete updated.value
       const changes = current.changes.filter(ch => ch.selector !== selector)
-      if (updated.layout || updated.text !== undefined || updated.value !== undefined || Object.keys(updated.styles ?? {}).length) changes.push(updated)
+      const edited = !!(updated.layout || updated.text !== undefined || updated.value !== undefined || Object.keys(updated.styles ?? {}).length)
+      // Leaving a text as it was is not an edit: nothing to undo, save or discard.
+      if (known ? edited && JSON.stringify(known) === JSON.stringify(updated) : !edited) return history
+      if (edited) changes.push(updated)
       const at = Date.now(), id = selector + "/" + key
       const merge = current.key === id && at - current.at < 550
       return { past: merge ? past : [...past.slice(-49), current], current: { base:current.base, changes, key: id, at }, future: [] }
@@ -210,7 +217,7 @@ export function useCodevalanchePageEdits({ workspaceId, doc, active, control, on
     finally { locked.current = false; setOperation("idle") }
   }
   return { model, changes, change, restructure, arrange, move, discard, save, dirty,
-    saving: operation !== "idle", synced: draftState === "synced", copied: copiedStep === current,
+    saving: operation !== "idle", synced: draftState === "synced" && stored.base === current.base && stored.changes === changes, copied: copiedStep === current,
     undo: !!past.length, redo: !!future.length,
     error: conflict && dirty ? "studio.artifacts.conflict" as const : error }
 }

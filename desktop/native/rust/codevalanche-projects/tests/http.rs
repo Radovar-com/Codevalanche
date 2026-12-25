@@ -131,8 +131,8 @@ fn native_http_encoder_uses_javascript_numbers_and_suppresses_empty_responses() 
 }
 #[test]
 fn readiness_reports_every_original_security_check_with_the_native_storage_probe() {
-    let parent = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../../.fn1-tools/test-profiles");
+    let parent = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let d = tempfile::tempdir_in(parent).unwrap();
     let c = ProjectsContext {

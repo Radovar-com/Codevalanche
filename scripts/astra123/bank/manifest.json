@@ -681,9 +681,9 @@
       "id": "semi-0076",
       "provider": "codex",
       "provenance": "semi-synthetic",
-      "conversationSha256": "dc757a24316c7bc36f55bffcd3a486f902c12bae1124d3c3a41ebd1a171bc355",
-      "referenceSha256": "d9a01871a940158ae6d10ce388ec5d901dc4d11df0858001794de0c2b812d4d7",
-      "prefixes": 13,
+      "conversationSha256": "f6a08319b69515971f2c351701e5f491dd078ad6907666c261b177b365522156",
+      "referenceSha256": "3b8d06ea3a1092a40b0eb6e20fd812502bbdb1c3094b2778d11973094edbff11",
+      "prefixes": 14,
       "referenceOrigin": "baseline:public-root"
     },
     {

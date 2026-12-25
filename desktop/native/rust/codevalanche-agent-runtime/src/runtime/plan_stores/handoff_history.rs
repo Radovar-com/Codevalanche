@@ -6,7 +6,7 @@
 //! the history JSON the native plan materializes (`native_plans_context`):
 //! `{ messages, completeHistory, nativeWindows, materialIssues?, windowTokens,
 //! estimatedWindow, windowSource? }`, or `None` where Node answers `null`.
-use super::{handoff_delivery, handoff_materials, handoff_paths, handoff_sources::HandoffSources, handoff_steer, handoff_window};
+use super::{handoff_delivery, handoff_facts, handoff_materials, handoff_paths, handoff_sources::HandoffSources, handoff_steer, handoff_window};
 use crate::{
     kernel,
     projection::{array, js_trim, text},
@@ -213,6 +213,9 @@ pub struct RunMeta {
     pub destination: Value,
     pub actor_matches: bool,
     pub native_accepted: bool,
+    /// The external call ended without completing.
+    pub native_cut_short: bool,
+    pub local_body_limit: Option<String>,
     pub native_session_key: Option<String>,
     pub redacted_session_id: Option<String>,
     pub delivery: Option<Value>,
@@ -253,11 +256,11 @@ fn accepted_prompt(state: &Value, native_input: &Value, has_attachments: bool) -
     })
 }
 
-/// `!/^\s*\/\S/u.test(prompt)`.
-fn is_command(prompt: &str) -> bool {
-    let rest = prompt.trim_start_matches(js_space);
-    let mut chars = rest.chars();
-    chars.next() == Some('/') && chars.next().is_some_and(|c| !js_space(c))
+/// `/name` opens a harness command. A first word with a second slash is a file
+/// path (or a `//` comment), and the message is ordinary conversation.
+pub(crate) fn is_command(prompt: &str) -> bool {
+    let word = prompt.trim_start_matches(js_space).split(js_space).next().unwrap_or("");
+    word.strip_prefix('/').is_some_and(|name| !name.is_empty() && !name.contains('/'))
 }
 
 /// The per-run block of `readAcceptedHistory` over a clean verified journal.
@@ -316,6 +319,11 @@ fn run_meta<'a>(
     };
     let native_accepted = !is_command(accepted_prompt.as_deref().unwrap_or(""))
         && (delivery.is_some() || native_calls().any(|c| c["status"] == "resolved"));
+    // Stopped, failed or interrupted: no receipt, yet the chat shows the
+    // request and the partial answer, so a session without them needs both.
+    let native_cut_short = !native_accepted
+        && !is_command(accepted_prompt.as_deref().unwrap_or(""))
+        && native_calls().next_back().is_some_and(|c| c["status"] == "failed" || c["status"] == "needs_verification");
     let native_steer_evidence = if need_steer && actor_matches {
         native_evidence()
             .filter(|item| item["kind"] == "artifact")
@@ -332,6 +340,13 @@ fn run_meta<'a>(
         destination,
         actor_matches,
         native_accepted,
+        native_cut_short,
+        local_body_limit: (native_cut_short
+            && choice["driverId"] == crate::provider_routes::engine::DRIVER_ID
+            && state["status"] == "failed"
+            && state["failedReason"] == crate::provider_routes::engine::BODY_LIMIT
+            && native_calls().next_back().is_some_and(|c| c["error"]["code"] == state["failedReason"]))
+            .then(|| choice["modelId"].as_str().filter(|id| !id.is_empty()).map(str::to_owned)).flatten(),
         native_session_key,
         redacted_session_id,
         delivery,
@@ -339,7 +354,11 @@ fn run_meta<'a>(
         native_steer_evidence,
         changed_paths: handoff_paths::changed_paths(state, root),
         accepted_prompt,
-        user_created_at: text(&js_or([&state["workspace"]["queueRequest"]["submittedAt"], &state["startedAt"], &first_ts])).into(),
+        // A queued message joins the conversation when its turn starts. Its
+        // typing time can precede a receipt that never covered it.
+        user_created_at: text(&js_or([&state["workspace"]["queueRequest"]["submittedAt"], &state["startedAt"], &first_ts]))
+            .max(text(&js_or([&state["startedAt"], &first_ts])))
+            .into(),
         assistant_created_at: text(&js_or([&state["finishedAt"], &last_ts])).into(),
     };
     Ok(Some((meta, projection, choice)))
@@ -355,6 +374,20 @@ fn message(fields: Vec<(&str, Value)>) -> Value {
 }
 fn opt(value: &Option<String>) -> Value {
     value.as_ref().map_or(Value::Null, |v| json!(v))
+}
+
+/// A message of an imported chat. No run here produced it, so no session here
+/// has seen it: it crosses once, as text from elsewhere. Every other row
+/// without a run stays out.
+fn imported_message(row: &Value) -> Option<Value> {
+    let id = text(&row["id"]);
+    let imported = id.starts_with("imported-") || id.starts_with("conversation-transfer:");
+    if !imported || !text(&row["runId"]).is_empty() || text(&row["body"]).is_empty() {
+        return None;
+    }
+    Some(json!({"id":id,"role":row["role"],"body":row["body"],"createdAt":row["createdAt"],
+        "destination":{"harnessId":"imported","connectionId":"imported","driverId":"imported"},
+        "nativeAccepted":true,"changedPaths":[]}))
 }
 
 /// `hasFullContinuationSourceCoverage`.
@@ -440,14 +473,31 @@ pub fn read(input: &HistoryInputs<'_>, sources: &dyn HandoffSources) -> AgentRes
     // Read each verified run once. Text, session coverage and attachments
     // must describe the same snapshot, without caching entire journals.
     let need_steer = root.join("steer-receipts-v1").exists();
+    // A run that ended is read once; its facts answer the next reads.
+    let mut facts = handoff_facts::Reading::new(input, sources, need_steer);
     let mut read_run = |run_id: &str| {
         use super::handoff_sources::RunLog;
+        if let Some((meta, window)) = facts.kept(run_id) {
+            if let Some((window, tokens)) = window {
+                native_windows.push(window);
+                if window_is_native {
+                    handoff_window::observe(&mut observed, &meta.assistant_created_at, tokens);
+                }
+            }
+            if need_steer && meta.actor_matches {
+                order.push(run_id.to_owned());
+            }
+            metadata.insert(run_id.to_owned(), meta);
+            // Nothing for the material reader: `facts.finish` adds the kept ones.
+            return Ok(RunLog::Missing);
+        }
         let log = sources.run_log(run_id)?;
         let RunLog::Clean(events) = &log else { return Ok(log) };
         if events.iter().any(|event| event["runId"] != run_id) {
             return Ok(RunLog::Unverified { has_events: true });
         }
         let Some((meta, projection, choice)) = run_meta(identity, events, need_steer)? else { return Ok(log) };
+        let mut found_window = None;
         if meta.actor_matches
             && meta.native_accepted
             && meta.native_session_key.is_some()
@@ -463,19 +513,17 @@ pub fn read(input: &HistoryInputs<'_>, sources: &dyn HandoffSources) -> AgentRes
                 at,
                 window_label,
             ) {
+                found_window = Some((window.clone(), tokens));
                 native_windows.push(window);
                 if window_is_native {
-                    if let Some(tokens) = tokens.filter(|t| *t > 0) {
-                        if observed.as_ref().is_none_or(|(prior, _)| at.as_str() >= prior.as_str()) {
-                            observed = Some((at.clone(), tokens));
-                        }
-                    }
+                    handoff_window::observe(&mut observed, at, tokens);
                 }
             }
         }
         if need_steer && meta.actor_matches {
             order.push(run_id.to_owned());
         }
+        facts.found(run_id, events, &meta, found_window);
         metadata.insert(run_id.to_owned(), meta);
         Ok(log)
     };
@@ -492,8 +540,13 @@ pub fn read(input: &HistoryInputs<'_>, sources: &dyn HandoffSources) -> AgentRes
         &mut read_run,
         input.verify_manifest,
     )?;
+    let materials = facts.finish(materials);
     let mut messages = Vec::new();
     for row in &rows {
+        if let Some(imported) = imported_message(row) {
+            messages.push(imported);
+            continue;
+        }
         let Some(meta) = row["runId"].as_str().and_then(|run| metadata.get(run)) else { continue };
         if !meta.actor_matches {
             continue;
@@ -539,6 +592,9 @@ pub fn read(input: &HistoryInputs<'_>, sources: &dyn HandoffSources) -> AgentRes
             ("nativeSessionKey", opt(&meta.native_session_key)),
             ("nativeSessionId", opt(&meta.redacted_session_id)),
         ]);
+        if meta.native_cut_short {
+            fields.push(("nativeCutShort", json!(true)));
+        }
         if let Some(delivery) = &meta.delivery {
             fields.push(("delivery", delivery.clone()));
         }
@@ -577,6 +633,20 @@ pub fn read(input: &HistoryInputs<'_>, sources: &dyn HandoffSources) -> AgentRes
     }
     let complete = scoped && full_coverage(&rows, &metadata, &messages, identity.current_run_id.as_deref());
     let mut history = json!({"completeHistory":complete});
+    // Only the latest ordinary turn on this route can disqualify its session.
+    // Read the verified failure, never a sentence in the transcript or input.
+    if input.destination["driverId"] == crate::provider_routes::engine::DRIVER_ID {
+        let last = metadata.iter()
+            .filter(|(_, meta)| meta.actor_matches && meta.destination == *input.destination
+                && (meta.native_accepted || meta.native_cut_short))
+            .max_by(|(_, a), (_, b)| a.user_created_at.cmp(&b.user_created_at)
+                .then_with(|| a.assistant_created_at.cmp(&b.assistant_created_at)));
+        if let Some((id, meta)) = last.filter(|(_, meta)| meta.local_body_limit.as_deref().is_some_and(|id|
+            input.selected_model_id == format!("{}:{id}", crate::provider_routes::engine::DRIVER_ID))) {
+            history["localBodyLimit"] = json!({"runId":id, "destination":meta.destination,
+                "modelId":meta.local_body_limit, "nativeSessionKey":meta.native_session_key});
+        }
+    }
     history["messages"] = Value::Array(messages);
     history["nativeWindows"] = Value::Array(native_windows);
     history["acceptedMaterials"] = materials;
@@ -670,3 +740,6 @@ fn with_material_messages(history: &mut Value) {
 #[cfg(test)]
 #[path = "handoff_history_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "handoff_run_head_tests.rs"]
+mod run_head_tests;

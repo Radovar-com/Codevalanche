@@ -66,7 +66,7 @@ function finishedTurn(runId: string) {
   })
   ask("r1", "Which database should we use?")
   run.push("user_question.answered", { requestId: "r1", toolCallId: "tc", providerId: "external-agent", answers: { q: { selectedOptionIds: ["pg"] } } })
-  ask("r2", "Deploy now?")
+  ask("r2", "")
   run.push("user_question.cancelled", { requestId: "r2", toolCallId: "tc", providerId: "external-agent", reason: "turn_ended" })
   run.text("msg_3", ANSWER)
   run.line({ type: "result", subtype: "success", is_error: false, result: ANSWER, session_id: "s" })
@@ -192,6 +192,11 @@ test("a finished turn asks once, near the viewport, and reads words, rows, words
   assert.deepEqual(answers.map((text) => text.trim()), ["You answered: Postgres", "Not answered"])
   const question = nearMessage.locator("[data-testid='codevalanche-agent-run-step'][data-step-kind='question']").first()
   await question.locator("button[aria-expanded]").click()
+  // A question the agent left without words says so instead of showing an empty line.
+  const unworded = nearMessage.locator("[data-testid='codevalanche-agent-run-step'][data-step-kind='question']").nth(1)
+  await unworded.locator("button[aria-expanded]").click()
+  assert.match(await unworded.getByTestId("codevalanche-agent-turn-question-detail").innerText(), /The agent asked a question without wording it\./u)
+  await unworded.locator("button[aria-expanded]").click()
   const options = question.getByTestId("codevalanche-agent-turn-question-detail").locator("li")
   assert.deepEqual(await options.evaluateAll((nodes) => nodes.map((node) => `${node.getAttribute("data-chosen")}:${(node.textContent ?? "").replace("Chosen", "").trim()}`)), [
     "true:Postgres", "false:SQLite", "false:MySQL",

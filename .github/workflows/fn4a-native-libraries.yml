@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - name: Install Rust 1.97.1
-        run: rustup toolchain install 1.97.1 --profile minimal
+      - name: Install Rust 1.100.1
+        run: rustup toolchain install 1.100.1 --profile minimal
       - name: Compile the two libraries
-        run: cargo +1.97.1 build --locked --manifest-path desktop/native/rust/Cargo.toml --lib -p codevalanche-conversation-import -p codevalanche-voice
+        run: cargo +1.100.1 build --locked --manifest-path desktop/native/rust/Cargo.toml --lib -p codevalanche-conversation-import -p codevalanche-voice

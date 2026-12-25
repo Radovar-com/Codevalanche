@@ -19,6 +19,8 @@ struct Entry {
     snapshot: bool,
     // Partial results may only answer the same selection, never a presentation.
     selection: Option<String>,
+    // A list of an earlier session starts a run only while every sign-in is the one it was read with.
+    admits: bool,
     authority: String,
     binary_paths: Vec<PathBuf>,
 }
@@ -32,6 +34,9 @@ impl Answer {
     pub(super) fn into_value(self) -> Value {
         let mut payload = Arc::unwrap_or_clone(self.payload);
         if let Some((source, ordinal, epoch)) = self.presentation {
+            if source.starts_with("stale-") {
+                withdrawn_plan(&mut payload);
+            }
             payload["servedFrom"] = json!(source);
             payload["revalidating"] = json!(source.starts_with("stale-") || payload["revalidating"] == true);
             payload["catalogGeneration"] = json!(format!("{ordinal}:{epoch}"));
@@ -39,6 +44,54 @@ impl Answer {
         payload
     }
 }
+
+// Stale rows can still explain an earlier choice. They cannot establish
+// permission, a model window or a runnable tool in this presentation.
+fn withdrawn_plan(payload: &mut Value) {
+    let offered = payload["models"].as_array().is_some_and(|rows| {
+        rows.iter().any(|row| row["provider"] == "zai-plan")
+    });
+    let selected = payload["selectedModelChoice"]["driverId"] == "zai-plan"
+        || payload["defaultModelId"].as_str().is_some_and(|id| id.starts_with("zai-plan:"));
+    if let Some(rows) = payload.get_mut("models").and_then(Value::as_array_mut) {
+        rows.retain(|row| row["provider"] != "zai-plan");
+    }
+    for field in ["catalogModels", "storedOnlyModels"] {
+        let Some(rows) = payload.get_mut(field).and_then(Value::as_array_mut) else { continue };
+        for row in rows.iter_mut().filter(|row| row["provider"] == "zai-plan") {
+            if let Some(object) = row.as_object_mut() {
+                object.remove("modelChoice");
+                object.remove("capabilities");
+            }
+            row["source"] = json!("static-snapshot");
+            row["providerStatus"] = json!("degraded");
+            row["isDefault"] = json!(false);
+            if let Some(tools) = row.get_mut("harnessAvailability").and_then(Value::as_array_mut) {
+                for tool in tools.iter_mut().filter(|tool| tool.is_object()) {
+                    tool["executable"] = json!(false);
+                    tool["reason"] = json!("not_executable");
+                }
+            }
+        }
+    }
+    if offered || selected {
+        if let Some(entries) = payload.get_mut("connections").and_then(Value::as_array_mut) {
+            for entry in entries.iter_mut().filter(|v| {
+                v["driverId"] == "zai-plan" && v["status"]["kind"] == "runnable"
+            }) {
+                entry["status"] = json!({"providerId":"zai-plan","kind":"checking","reason":"no-evidence"});
+            }
+        }
+        if let Some(windows) = payload.get_mut("localEngineContextWindows").and_then(Value::as_array_mut) {
+            windows.retain(|w| !w["selectedModelId"].as_str().is_some_and(|id| id.starts_with("zai-plan:")));
+        }
+    }
+    if selected {
+        payload["defaultModelId"] = json!("");
+        payload["selectedModelChoice"] = Value::Null;
+    }
+}
+
 #[derive(Default)]
 struct Cell {
     entry: Option<Entry>,
@@ -78,6 +131,7 @@ impl Cache {
     ) -> Result<Answer, Response> {
         let driver = selection.map(|s| s.driver);
         let mut local = selection.filter(|s| s.local_claude.is_some());
+        let run = selection.and_then(|s| s.run);
         if !ctx.secret_authority_current() {
             return service.compute(ctx, request).map(|payload| Answer {
                 payload: Arc::new(payload),
@@ -100,7 +154,22 @@ impl Cache {
                         if entry.key == key && !entry.snapshot && (0..30_000).contains(&age) {
                             return Ok(mark(entry, "memory"));
                         }
-                        // A stale catalog can populate a screen, never validate a selection.
+                        // A stale catalog can populate a screen, never validate a selection...
+                        // except to start a run (Maintainer, 23 Dec 2026: 9 and 15 s before a message
+                        // reached its agent): the person picked from this very list, its accounts
+                        // and programs are the current ones (the authority above), and the run
+                        // checks the provider and the login again. The list is read again behind it.
+                        // One that says the choice cannot run is not believed: it may be ready by now.
+                        if run.is_some_and(|run| entry.admits && run.starts_from(ctx, &entry.payload)) {
+                            let held = mark(entry, "stale-memory");
+                            if !cell.flight {
+                                cell.flight = true;
+                                cell.parked = false;
+                                cell.ticket += 1;
+                                self.background(service, ctx, request, key.clone(), epoch, cell.ticket, false);
+                            }
+                            return Ok(held);
+                        }
                         if presentation && entry.selection.is_none() {
                             let mut presented = entry.clone();
                             presented.ordinal = self.world(ctx, &key, epoch);
@@ -116,7 +185,7 @@ impl Cache {
                             return Ok(response);
                         }
                     }
-                } else if presentation && epoch == 0 {
+                } else if (presentation || run.is_some()) && epoch == 0 {
                     if let Some(snapshot) = read_snapshot(ctx) {
                         let entry = Entry {
                             key: snapshot["key"].as_str().unwrap().into(),
@@ -126,20 +195,28 @@ impl Cache {
                             payload: Arc::new(snapshot["payload"].clone()),
                             snapshot: true,
                             selection: None,
+                            admits: snapshot["logins"] == logins(ctx).as_str(),
                             authority: authority(ctx, &context_paths(ctx)),
                             binary_paths: context_paths(ctx),
                         };
                         let response = mark(&entry, "stale-snapshot");
-                        let defer = !service.boot.interactive()
-                            && super::boot::holds(&entry.payload, request);
-                        cell.entry = Some(entry);
-                        if !cell.flight && !cell.parked {
-                            cell.parked = defer;
-                            cell.flight = !defer;
-                            cell.ticket += 1;
-                            self.background(service, ctx, request, key, epoch, cell.ticket, defer);
+                        // Kept only when it can answer the run: the branch above then does.
+                        if run.is_some_and(|run| entry.admits && run.starts_from(ctx, &entry.payload)) {
+                            cell.entry = Some(entry);
+                            continue;
                         }
-                        return Ok(response);
+                        if presentation {
+                            let defer = !service.boot.interactive()
+                                && super::boot::holds(&entry.payload, request);
+                            cell.entry = Some(entry);
+                            if !cell.flight && !cell.parked {
+                                cell.parked = defer;
+                                cell.flight = !defer;
+                                cell.ticket += 1;
+                                self.background(service, ctx, request, key, epoch, cell.ticket, defer);
+                            }
+                            return Ok(response);
+                        }
                     }
                 }
             }
@@ -183,13 +260,7 @@ impl Cache {
         defer: bool,
     ) {
         let service = service.clone();
-        let ctx = Context {
-            user_data: ctx.user_data.clone(),
-            env: ctx.env.clone(),
-            now_ms: ctx.now_ms,
-            transport: ctx.transport.clone(),
-            custody: ctx.custody.clone(),
-        };
+        let ctx = ctx.clone();
         let request = Request {
             method: request.method.clone(),
             path: request.path.clone(),
@@ -261,6 +332,7 @@ impl Cache {
                     payload,
                     snapshot: false,
                     selection,
+                    admits: true,
                     authority: authority(ctx, &service.inventory_cache.binary_paths(ctx)),
                     binary_paths: service.inventory_cache.binary_paths(ctx),
                 };
@@ -378,10 +450,49 @@ fn authority(ctx: &Context, binary_paths: &[PathBuf]) -> String {
     }
     format!("{:x}", hash.finalize())
 }
+/// The sign-ins a list was read with: which homes, and the login file of each.
+pub(super) fn logins(ctx: &Context) -> String {
+    use crate::accounts::{claude::fingerprint, profiles::{self, Provider}};
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    for provider in [Provider::Claude, Provider::Codex] {
+        let rows = profiles::list(ctx, provider);
+        let homes = provider.home(ctx).into_iter()
+            .chain(rows.iter().filter_map(|row| row["profileId"].as_str().map(|id| provider.root(ctx).join(id))));
+        for home in homes {
+            let file = home.join(if provider == Provider::Claude { ".credentials.json" } else { "auth.json" });
+            hash.update(file.to_string_lossy().as_bytes());
+            hash.update(fingerprint(&file).unwrap_or_default());
+        }
+    }
+    format!("{:x}", hash.finalize())
+}
 fn read_snapshot(ctx: &Context) -> Option<Value> {
-    let value = storage::read_json(&ctx.user_data.join("models-route-snapshot.json"))
+    let mut value = storage::read_json(&ctx.user_data.join("models-route-snapshot.json"))
         .ok()
         .flatten()?;
+    // Previous versions listed unobserved accounts on every Codex row.
+    // Keep them known for identity checks, but never offer another account's models.
+    let payload = value.get_mut("payload")?;
+    let mut connections = payload["connections"].as_array().cloned().unwrap_or_default();
+    for field in ["models", "catalogModels", "storedOnlyModels"] {
+        let Some(rows) = payload.get_mut(field).and_then(Value::as_array_mut) else { continue };
+        for row in rows.iter_mut().filter(|row| row["provider"] == "codex") {
+            let Some(peers) = row.get_mut("connections").and_then(Value::as_array_mut) else { continue };
+            peers.retain(|peer| {
+                if peer["catalogState"] != "unread" { return true; }
+                if let Some(id) = peer["connectionId"].as_str() {
+                    if !connections.iter().any(|c| c["connectionId"] == id) {
+                        connections.push(json!({"connectionId":id,"driverId":"codex","profileId":peer["profileId"]}));
+                    }
+                }
+                false
+            });
+        }
+    }
+    if !connections.is_empty() {
+        payload["connections"] = json!(connections);
+    }
     (value["schema"] == "codevalanche.desktop.models-route-snapshot@1"
         && value["key"].is_string()
         && value["storedAtMs"].is_i64()
@@ -404,7 +515,7 @@ fn persist(ctx: &Context, entry: &Entry) {
     if let Some(previous) = previous {
         retain(&previous["payload"], &mut payload);
     }
-    let document = json!({"schema":"codevalanche.desktop.models-route-snapshot@1","key":entry.key,"storedAtMs":entry.stored,"payload":payload});
+    let document = json!({"schema":"codevalanche.desktop.models-route-snapshot@1","key":entry.key,"storedAtMs":entry.stored,"logins":logins(ctx),"payload":payload});
     if let Ok(bytes) = serde_json::to_vec(&document) {
         let _ = storage::write_bytes_atomic(&path, &bytes);
     }
@@ -421,7 +532,15 @@ fn retain(previous: &Value, next: &mut Value) {
         .collect::<Vec<_>>();
     let disabled = rows(next, "connections")
         .iter()
-        .filter(|v| v["status"]["kind"] == "disabled")
+        .filter(|v| {
+            v["status"]["kind"] == "disabled"
+                // A valid but empty list or a definite refusal supersedes
+                // the previous session. Transient errors retain its history.
+                || v["driverId"] == "zai-plan" && (
+                    matches!(v["status"]["kind"].as_str(), Some("runnable" | "needs-scope" | "needs-auth" | "not-installed"))
+                        || v["status"]["error"]["code"] == "provider_config_invalid"
+                )
+        })
         .filter_map(|v| v["driverId"].as_str().map(str::to_string))
         .collect::<Vec<_>>();
     // A provider whose catalog was read just now has answered, with or without
@@ -468,4 +587,19 @@ fn retain(previous: &Value, next: &mut Value) {
             next["codexModelDiscovery"] = value.clone();
         }
     }
+}
+
+#[cfg(all(test, feature = "connections"))]
+pub(super) fn coding_plan_cache_test(
+    previous: &Value,
+    mut next: Value,
+    source: &'static str,
+) -> (Arc<Value>, Value) {
+    retain(previous, &mut next);
+    let held = Arc::new(next);
+    let shown = Answer {
+        payload: Arc::clone(&held),
+        presentation: Some((source, 7, 3)),
+    }.into_value();
+    (held, shown)
 }

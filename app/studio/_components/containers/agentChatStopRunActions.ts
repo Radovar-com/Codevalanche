@@ -1,3 +1,6 @@
+import { operationContracts } from "../../../../lib/generated/contracts/agent-actions/index.ts"
+import { isAgentRunCancelReceiptConsistent, prepareCodevalancheAgentRunCancel, requestCodevalancheAgentRunCancel, type CodevalancheAgentProtocolFetch } from "../../../../lib/agent/codevalancheAgentProtocolClient.ts"
+import { isCodevalancheStopTimeout, readCodevalancheAgentStopResult } from "../../../../lib/agent/codevalancheAgentStopResult.ts"
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { createContext, createElement, startTransition, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { showStudioFeedbackToast } from "../../../_components/studioFeedbackToast.ts"
@@ -10,8 +13,6 @@ import {
 } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import { dispatchCodevalancheStudioWorkspaceFilesChanged } from "../codevalancheStudioWorkspaceFilesEvent.ts"
 import { formatCodevalancheStudioFailure, readCodevalancheStudioFailureReason } from "../codevalancheStudioFailureMessage.ts"
-import { isAgentRunCancelReceiptConsistent, prepareCodevalancheAgentRunCancel, requestCodevalancheAgentRunCancel } from "../../../../lib/agent/codevalancheAgentProtocolClient.ts"
-import type { AgentMessageResponses } from "../../../../lib/agent/codevalancheAgentMessage.generated.ts"
 import type { CodevalancheAgentStudioProjection } from "@/lib/agent/codevalancheAgentStudioProjection.ts"
 import type { StudioAction } from "@/app/studio/_state/studioReducer"
 import { pauseAgentChatConversationQueue } from "./agentChatQueueAuthorityClient.ts"
@@ -21,8 +22,11 @@ import type { StudioActiveRunRegistry, StudioAgentRunContext } from "./useStudio
 import { isCodevalancheDesktopAgentRunLiveStatus } from "./codevalancheDesktopAgentRunStorage.ts"
 import { readCodevalancheAgentStudioLifecycleStatus } from "../../../../lib/agent/codevalancheAgentRunStatusTable.ts"
 import { AgentChatStopFeedbackContext } from "./agentChatStopFeedback.ts"
+import { noteAgentChatPersonStop } from "./agentChatReturnedFollowUp.ts"
 import type { AgentChatRunningWorkReceipt } from "./agentChatRunActivity.ts"
 
+type AgentChatStopRequest = ReturnType<typeof requestCodevalancheAgentRunCancel>
+type AgentChatStopCancelResponse = Awaited<AgentChatStopRequest>
 type AgentChatStopView = Readonly<{ viewEpoch: string; viewSeq: number }>
 export type AgentChatComposerStopTarget = { runId: string; pressedAtMs: number; requestId?: string; view?: AgentChatStopView }
 type UnconfirmedStopPress = AgentChatComposerStopTarget & { requestId: string; conversationKey: string; isCurrent: () => boolean }
@@ -60,7 +64,7 @@ type DurableStopWatch = { confirmed: Promise<void>; release: () => void }
 
 /** Only the engine's own `cancelled` confirms a Stop; `cancel_requested` and `interrupted` do not. */
 export function isAgentChatRunDurablyCancelled(projection: CodevalancheAgentStudioProjection | null | undefined, runId: string) {
-  return projection?.runId === runId && readCodevalancheAgentStudioLifecycleStatus(projection) === "cancelled"
+  return projection?.runId === runId && readCodevalancheAgentStudioLifecycleStatus(projection) === operationContracts["runs.cancel"].policy.values.confirmedStatus[0]
 }
 
 export function useAgentChatStopRunActions(ports: Ports) {
@@ -175,6 +179,8 @@ export function createAgentChatStopRunActions(ports: Ports) {
     const desktopServerRunId = goalTarget ? goalTarget.desktopRunId : composerTarget?.runId ?? pendingHandoffRunId ?? renderedRunId
       ?? (streamBound || pendingAttempt ? null : activeStudioRunRegistry.getServerRunId(activeConversationKey) ?? desktopAgentProjection?.runId)
     if (streamBound && !goalTarget && !desktopServerRunId && !pendingAttempt) return
+    // Messages still on their way now go back to the box instead of the queue, where they could start by themselves.
+    if (desktopServerRunId || pendingAttempt) noteAgentChatPersonStop(runContext.conversationKey)
     const previousPress = desktopServerRunId && !goalTarget && (!composerTarget || visiblePointerPress) && !pendingHandoffRunId
       ? admissionCancelLatchRef.current.unconfirmedStopFor(runContext.conversationKey, desktopServerRunId) : undefined
     const pressedAtMs = previousPress?.pressedAtMs ?? composerTarget?.pressedAtMs ?? (now ?? Date.now)()
@@ -209,22 +215,22 @@ export function createAgentChatStopRunActions(ports: Ports) {
     ) => {
       const targetContext = admittedScope ? { ...runContext, ...admittedScope } : runContext
       const currentBeforeStop = readDesktopAgentProjection(targetContext.conversationKey)
-      const endStopFeedback = targetContext.conversationKey === activeConversationKey
+      const endStopFeedback = beginStopFeedback && targetContext.conversationKey === activeConversationKey
         && currentBeforeStop?.runId === runId
-        && currentBeforeStop.status !== "cancel_requested"
+        && currentBeforeStop.status !== operationContracts["runs.cancel"].policy.values.pendingStatus[0]
         && isCodevalancheDesktopAgentRunLiveStatus(currentBeforeStop.nativeRunStatus ?? currentBeforeStop.status)
-        ? beginStopFeedback?.(runId) : undefined
+        ? beginStopFeedback(runId) : undefined
       const requestedController = activeStudioRunRegistry.getController(targetContext.conversationKey)
       const scopePause = pausedQueue ?? (useNativeQueuePause ? null : pauseQueue(targetContext))
       // A latched Stop already owns its target. A visible one carries the view and time of the press.
-      const command = { runId, requestId, reason: "user", autoCancelIfSafe: true,
+      const command = { runId, requestId, autoCancelIfSafe: true,
         ...(goalTarget || admittedScope ? {} : { pressedAtMs, ...observedView }) }
       return { command, runId, admittedScope, targetContext, requestedController, endStopFeedback, scopePause }
     }
-    const finishStop = async (prepared: ReturnType<typeof prepareStop>, request: Promise<AgentMessageResponses["runs.cancel"]>) => {
+    const finishStop = async (prepared: ReturnType<typeof prepareStop>, request: AgentChatStopRequest) => {
       const { runId, admittedScope, targetContext, requestedController, endStopFeedback } = prepared
       let { scopePause } = prepared
-      let response: AgentMessageResponses["runs.cancel"] | undefined
+      let response: AgentChatStopCancelResponse | undefined
       // A separate stream or poll might already be presenting the next turn.
       const readCanPresentTarget = () => {
         const currentRunId = activeStudioRunRegistry.getServerRunId(targetContext.conversationKey)
@@ -302,8 +308,7 @@ export function createAgentChatStopRunActions(ports: Ports) {
         const confirmsRun = response?.runId === runId || response?.stoppedRunId === runId
         const contradictoryRun = (response?.runId != null && response.runId !== runId)
           || (response?.stoppedRunId !== undefined && response.stoppedRunId !== runId)
-        const refersToLaterRun = response?.error === "stop_target_started_after_press"
-          || (outcome.ended && response?.error && !response.error.startsWith(`run_terminal:${runId}:`))
+        const refersToLaterRun = outcome.otherTarget
         const pause = response?.queuePause
         const acceptedOrEnded = Boolean(outcome.stopped || outcome.pending || outcome.ended)
         if (!contradictoryRun && !refersToLaterRun) {
@@ -394,7 +399,7 @@ export function createAgentChatStopRunActions(ports: Ports) {
       if (existing) await existing
       else {
         const prepared = prepareStop(desktopServerRunId)
-        let request: Promise<AgentMessageResponses["runs.cancel"]>
+        let request: AgentChatStopRequest
         let started: ReturnType<typeof prepareCodevalancheAgentRunCancel> | undefined
         try {
           started = prepareCodevalancheAgentRunCancel(prepared.command)
@@ -503,6 +508,10 @@ export function createAgentChatAdmissionCancelLatch() {
       return state?.kind === "awaitingRun" || state?.kind === "stopRequested"
     },
     hasPendingStop(attempt: symbol) { return attempts.get(attempt)?.kind === "stopRequested" },
+    hasPendingStopFor(conversationKey: string) {
+      const attempt = attemptByConversation.get(conversationKey)
+      return attempt !== undefined && attempts.get(attempt)?.kind === "stopRequested"
+    },
     request(conversationKey: string, cancel: (runId: string) => Promise<boolean>) {
       pending.set(conversationKey, cancel)
     },
@@ -520,6 +529,10 @@ export function createAgentChatAdmissionCancelLatch() {
       attempts.set(attempt, { kind: "admitted", runId, scope: admittedScope })
       if (state.kind !== "stopRequested") return false
       return cancel(admittedScope.conversationKey, runId, (id) => state.execute(id, admittedScope))
+    },
+    /** The conversation no longer shows this attempt; its run keeps its own Stop. */
+    detachAttempt(conversationKey: string, attempt: symbol) {
+      if (attemptByConversation.get(conversationKey) === attempt) attemptByConversation.delete(conversationKey)
     },
     clearAttempt(attempt: symbol) {
       attempts.delete(attempt)
@@ -539,13 +552,6 @@ export function createAgentChatAdmissionCancelLatch() {
   }
 }
 
-type AgentChatStopCancelResponse = Pick<AgentMessageResponses["runs.cancel"], "ok" | "runId" | "stoppedRunId"> & {
-  state?: { status?: string | null } | null
-  error?: string | null
-  /** The Stop found the answer complete: the run finishes with it (run-owner cancel race). */
-  answerKept?: boolean
-}
-
 /**
  * Request Stop and distinguish the server's acknowledgement from its terminal state.
  *
@@ -561,24 +567,34 @@ type AgentChatStopCancelResponse = Pick<AgentMessageResponses["runs.cancel"], "o
 export async function stopAgentChatDesktopRun(input: {
   runId: string
   /** The Stop request, already started by the caller: this helper only reads its answer. */
-  response: Promise<AgentChatStopCancelResponse>
+  response: AgentChatStopRequest
+  /** Optional transport for the single events read after the last timeout. */
+  fetchImpl?: CodevalancheAgentProtocolFetch
   /** Optional: Stop no longer disposes the conversation's queue by default. */
   disposeQueue?: (runId: string) => Promise<unknown>
 }): Promise<{
   stopped: boolean
   pending?: boolean
   timedOut?: true
+  otherTarget?: true
   transportLost?: true
   /** The run had already ended before the Stop reached it (`run_terminal:…`). */
   ended?: true
   error?: CodevalancheStudioDisplayMessage
 }> { // Lot G — G1 (TR-10)
+  const codes = operationContracts["runs.cancel"].policy.values
   let response: AgentChatStopCancelResponse
   try {
     response = await input.response
   } catch (error) {
     // The engine may have acted even though the receipt missed the deadline.
-    if (typeof error === "object" && error !== null && (error as { name?: unknown }).name === "TimeoutError") {
+    if (isCodevalancheStopTimeout(error)) {
+      const result = await readCodevalancheAgentStopResult(input.runId, input.fetchImpl).catch(() => undefined)
+      if (result?.state.status === codes.confirmedStatus[0]) {
+        if (input.disposeQueue) await input.disposeQueue(input.runId)
+        return { stopped: true }
+      }
+      if (result?.state.status === codes.pendingStatus[0]) return { stopped: false, pending: true }
       return { stopped: false, timedOut: true, error: createCodevalancheStudioMessage("studio.core.agentBackgroundWorkStoppedUnconfirmed") }
     }
     // A transport failure is not a cancellation. Reporting the real cause beats
@@ -601,16 +617,21 @@ export async function stopAgentChatDesktopRun(input: {
     // server writes the transcript) is a sentence, not the code.
     // Lot G — G1 (UI-14 part 2): any other refusal is the reader's sentence, with the server's reason
     // when it gave one in words (a machine code is not shown).
+    const terminal = isAgentChatStopRefusalRunEnded(response.error)
+    const otherTarget = response.error === codes.targetStartedAfterPress[0]
+      || (terminal && !response.error?.startsWith(`${codes.terminalErrorPrefix[0]}${input.runId}:`))
     const reason = readCodevalancheStudioFailureReason(response.error)
+    if (otherTarget && terminal) return { stopped: false, otherTarget: true, error: AGENT_CHAT_STOP_UNCONFIRMED_MESSAGE }
     return {
       stopped: false,
-      ...(isAgentChatStopRefusalRunEnded(response.error) ? { ended: true as const } : {}),
+      ...(otherTarget ? { otherTarget: true as const } : {}),
+      ...(terminal ? { ended: true as const } : {}),
       error: describeAgentChatStopRefusal(response.error)
         ?? (reason ? formatCodevalancheStudioFailure("studio.runRefusal.stopUnconfirmed", reason) : AGENT_CHAT_STOP_UNCONFIRMED_MESSAGE),
     }
   }
-  if (response.state?.status === "cancel_requested" || response.answerKept === true) return { stopped: false, pending: true }
-  if (response.state?.status !== "cancelled") {
+  if (response.state?.status === codes.pendingStatus[0] || response.answerKept === true) return { stopped: false, pending: true }
+  if (response.state?.status !== codes.confirmedStatus[0]) {
     return { stopped: false, error: AGENT_CHAT_STOP_UNCONFIRMED_MESSAGE }
   }
   if (input.disposeQueue) await input.disposeQueue(input.runId)

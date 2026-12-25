@@ -282,6 +282,13 @@ fn the_packaged_native_authorities_reach_the_sidecar() {
 // from the env-file overlay) won over the build's own feed, and an ambient
 // channel over the build's own channel. A release build no longer inherits
 // either (`release_seal.rs`); this pins the projection itself, in every build.
+//
+// A Linux build has no feed of its own, so there the hostile one must leave
+// nothing behind.
+fn own_feed(feed: &'static str) -> Option<&'static str> {
+    (!cfg!(target_os = "linux")).then_some(feed)
+}
+
 #[test]
 fn a_packaged_dev_build_always_uses_its_own_update_feed_and_channel() {
     let resources = staged_resources(&[]);
@@ -312,7 +319,7 @@ fn a_packaged_dev_build_always_uses_its_own_update_feed_and_channel() {
         let env = build_sidecar_environment(&config, ambient).expect("environment");
         assert_eq!(
             env.get("CODEVALANCHE_DESKTOP_UPDATE_FEED_URL").map(String::as_str),
-            Some(codevalanche_desktop_shell::sidecar::CODEVALANCHE_DEV_UPDATE_FEED_URL),
+            own_feed(codevalanche_desktop_shell::sidecar::CODEVALANCHE_DEV_UPDATE_FEED_URL),
         );
         assert_eq!(
             env.get("CODEVALANCHE_DESKTOP_RELEASE_CHANNEL").map(String::as_str),
@@ -361,7 +368,7 @@ fn a_packaged_stable_build_always_uses_the_stable_feed_and_never_the_dev_one() {
         let env = build_sidecar_environment(&config, ambient).expect("environment");
         assert_eq!(
             env.get("CODEVALANCHE_DESKTOP_UPDATE_FEED_URL").map(String::as_str),
-            Some(codevalanche_desktop_shell::sidecar::CODEVALANCHE_STABLE_UPDATE_FEED_URL),
+            own_feed(codevalanche_desktop_shell::sidecar::CODEVALANCHE_STABLE_UPDATE_FEED_URL),
         );
         assert_eq!(
             env.get("CODEVALANCHE_DESKTOP_RELEASE_CHANNEL").map(String::as_str),

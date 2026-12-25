@@ -5,7 +5,7 @@ import { formatStudioChatPromptForDisplay } from "../previewAnnotationDisplay.ts
 import type { StudioChatRunPromptDraft } from "./studioComposerRunDraftStorage.ts"
 import { isCodevalancheAgentDefaultRunChoice, readCodevalancheAgentDefaultRunSelection } from "../../../../lib/agent/codevalancheAgentRunSelection.ts"
 import { StudioContainerError } from "./studioContainerErrors.ts"
-import { isWorkspacePromptQueueExactPayload, isWorkspacePromptQueuePayloadBlocked } from "../../../../lib/codevalanche/workspace/workspacePromptQueueBlockedPayload.ts"
+import { isWorkspacePromptQueuePayloadBlocked } from "../../../../lib/codevalanche/workspace/workspacePromptQueueBlockedPayload.ts"
 
 export type FetchLike = (input: string | URL, init?: RequestInit) => Promise<Response>
 export type QueueServerRunKind = "agent_loop" | "desktop_agent"
@@ -87,12 +87,6 @@ export type QueueAuthoritySnapshot = {
     quarantinedTo: string
   } | null
   capabilities: { liveInterjection: boolean }
-}
-
-export type StudioQueueProjectedPrompt = StudioChatPromptDraft & {
-  queueRowId: string
-  queueRowRevision: number
-  queueEditing?: boolean
 }
 
 export type QueueAuthorityExpectation = {
@@ -367,61 +361,26 @@ export class AgentChatQueueOutcomeUnknownError extends Error {
   }
 }
 
-/**
- * The composer's list, in queue order, with every row's delivery state.
- *
- * Claims come first (the server only claims the head) and are listed as
- * `sending` until they bind a run and `sent` until that run ends. They used to
- * be dropped here, so a follow-up VANISHED from the list the moment it was
- * claimed and reappeared if the claim was released -- the "appears and
- * disappears by itself" the owner reported on 2026-09-04. The pending rows
- * follow as `queued`. Callers that need the next prompt to send use
- * `selectAgentChatQueuedPromptHead`; callers that count what is still waiting
- * use `countAgentChatPendingQueuedPrompts`.
- */
-export function projectQueueSnapshotToPrompts(
-  snapshot: QueueAuthoritySnapshot,
-): StudioQueueProjectedPrompt[] {
-  // `claims` is tolerated absent: an older server (or a fixture) that hands
-  // rows only still projects its pending rows.
-  const claimed: StudioQueueProjectedPrompt[] = (snapshot.claims ?? []).filter(hasExactQueuePayload).map((claim) => ({
-    ...claim.payload,
-    queueRowId: claim.rowId,
-    queueRowRevision: claim.revision,
-    queueDelivery: claim.delivery.startedAt
-      ? { state: "sent", serverRunId: claim.delivery.serverRunId }
-      : { state: "sending" },
-  }))
-  // A row a live Steer reserved is on its way to the running agent, so it is
-  // listed exactly like a claimed row being sent: visible, never runnable, no
-  // Retry offered -- a Retry on a delivery whose outcome is unknown is the one
-  // thing that would send the same words twice.
-  const steering: StudioQueueProjectedPrompt[] = (snapshot.steering ?? []).filter(hasExactQueuePayload).map((row) => ({
-    ...row.payload,
-    queueRowId: row.rowId,
-    queueRowRevision: row.revision,
-    // An exhausted delivery stops pretending to be in flight: it says so and
-    // waits for the user to send it again or discard it.
-    queueDelivery: { state: row.delivery.outcome === "unresolved" ? "delivery_unknown" : "sending" },
-  }))
-  const waiting = readQueueWaitingDelivery(snapshot)
-  const pending: StudioQueueProjectedPrompt[] = snapshot.rows.filter(hasExactQueuePayload).map((row) => ({
-    ...row.payload,
-    queueRowId: row.rowId,
-    queueRowRevision: row.revision,
-    ...(row.editing ? { queueEditing: true } : {}),
-    queueDelivery: row.held ? HELD_DELIVERY : waiting,
-  }))
-  return [...claimed, ...steering, ...pending]
-}
-
 export function projectQueueSnapshotToRunPromptState(snapshot: QueueAuthoritySnapshot) {
   return { prompts: projectQueueSnapshotToRunPrompts(snapshot), blockedDefaultRows: readQueueBlockedDefaultRows(snapshot) }
 }
 
 export type StudioRunQueueProjectedPrompt = StudioChatRunPromptDraft & { queueRowId: string; queueRowRevision: number; queueEditing?: boolean }
 
-/** Canonical UI projection; immutable submitted native intent never becomes an exact model id. */
+/**
+ * The conversation's waiting list, in queue order, with every row's delivery
+ * state. The ONE projection: a row is never left out of it. A message queued on
+ * Automatic names no model id, and a projection for exact models only used to
+ * drop it, so the message waited in the queue and showed nowhere.
+ *
+ * Claims come first (the server only claims the head): `sending` until they bind
+ * a run, `sent` until that run ends. A row a live Steer reserved is listed the
+ * same way, with no Retry, because its outcome is unknown and a Retry could send
+ * the same words twice; an exhausted delivery says so and waits for the person.
+ * The pending rows follow. Callers that need the next prompt to send use
+ * `selectAgentChatQueuedPromptHead`; callers that count what is still waiting
+ * use `countAgentChatPendingQueuedPrompts`.
+ */
 export function projectQueueSnapshotToRunPrompts(snapshot: QueueAuthoritySnapshot): StudioRunQueueProjectedPrompt[] {
   const waiting = readQueueWaitingDelivery(snapshot)
   const project = (row: QueueAuthoritySnapshot["rows"][number], queueDelivery: StudioChatPromptDraft["queueDelivery"]): StudioRunQueueProjectedPrompt => ({
@@ -433,9 +392,9 @@ export function projectQueueSnapshotToRunPrompts(snapshot: QueueAuthoritySnapsho
       : row.delivery.startedAt ? { state: "sent", serverRunId: row.delivery.serverRunId } : { state: "sending" })),
     ...(snapshot.steering ?? []).map(row => project(row, !isAgentChatRunQueuePayload(row.payload)
       ? { state: "blocked", reason: studioT("studio.previewAnnotation.turn.modelBinding") }
-      : { state: row.delivery.outcome === "unresolved" ? "delivery_unknown" : "sending" })),
+      : readQueueSteeringDelivery(row))),
     ...snapshot.rows.map(row => project(row, isAgentChatRunQueuePayload(row.payload)
-      ? (row.held ? HELD_DELIVERY : waiting)
+      ? (row.held ? readQueueHeldDelivery(row.idempotencyKey) : waiting)
       : { state: "blocked", reason: studioT("studio.previewAnnotation.turn.modelBinding") })),
   ]
 }
@@ -446,14 +405,6 @@ export function isAgentChatRunQueuePayload(payload: StudioChatRunPromptDraft): b
   return !isWorkspacePromptQueuePayloadBlocked(payload)
 }
 
-function hasExactQueuePayload<T extends { payload: StudioChatRunPromptDraft }>(row: T): row is T & { payload: StudioChatPromptDraft } {
-  return isExactAgentChatQueuePayload(row.payload)
-}
-
-function isExactAgentChatQueuePayload(payload: StudioChatRunPromptDraft): payload is StudioChatPromptDraft {
-  return isWorkspacePromptQueueExactPayload(payload)
-}
-
 /** Complete non-admitting rows for the model-less UI; never turn their row key into a model id. */
 function readQueueBlockedDefaultRows(snapshot: QueueAuthoritySnapshot) {
   return [...snapshot.rows, ...(snapshot.claims ?? []), ...(snapshot.steering ?? [])]
@@ -461,8 +412,19 @@ function readQueueBlockedDefaultRows(snapshot: QueueAuthoritySnapshot) {
     .map(row => ({ state: "native_default_ui_unqualified" as const, row: structuredClone(row) }))
 }
 
+function readQueueSteeringDelivery(row: NonNullable<QueueAuthoritySnapshot["steering"]>[number]): StudioChatQueuedPromptDelivery {
+  return row.delivery.outcome === "unresolved" ? { state: "delivery_unknown" } : { state: "sending", steer: true }
+}
+
 /** SOL-24n 0009: a row held behind a newer message reads as paused (Retry / Edit / Remove), whatever the queue does. */
 const HELD_DELIVERY: StudioChatQueuedPromptDelivery = { state: "paused", held: true }
+
+/** The queue key of a message the agent gave back unread at Stop names the sent message it was (`WITHDRAWN_KEY_PREFIX` in Rust). */
+const RETURNED_KEY_PREFIX = "steer-withdrawn:"
+function readQueueHeldDelivery(idempotencyKey: string | undefined): StudioChatQueuedPromptDelivery {
+  return idempotencyKey?.startsWith(RETURNED_KEY_PREFIX)
+    ? { state: "paused", held: true, returnedMessageId: idempotencyKey.slice(RETURNED_KEY_PREFIX.length) } : HELD_DELIVERY
+}
 
 const QUEUE_PAUSE_REASONS: readonly StudioChatQueuePauseReason[] = ["stopped", "could_not_start", "previous_failed", "session_expired"]
 

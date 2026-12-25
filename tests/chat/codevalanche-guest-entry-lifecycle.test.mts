@@ -27,7 +27,7 @@ const mount = createWelcomeFixture(`
     window.codevalancheDesktop = { accountAuth: {
       getState: () => initial.then(value => { schedule(() => { harness.settled = true; }, 30); return value; }),
       onState: next => { listener = next; harness.subscribed = true; return () => { listener = () => {}; }; },
-      start: async () => ({ ok: true, state: { phase: "waiting_browser", mode: "signin" } }),
+      start: async mode => { harness.starts = [...(harness.starts ?? []), mode]; return { ok: true, state: { phase: "waiting_browser", mode } }; },
       cancel: async () => ({ ok: true, state: { phase: "idle" } }),
       skip: async () => {
         if (harness.refuseNextSkip) { harness.refuseNextSkip = false; return { ok: false, error: "account_auth_skip_unavailable" }; }
@@ -82,7 +82,6 @@ test("a delayed getState snapshot cannot undo a newer sign-in subscription frame
   await page.waitForSelector('[data-testid="welcome-cancel-sign-in"]')
   await page.evaluate((capabilities) => globalThis.__guestHarness.resolveInitial({ phase: "idle", capabilities }), capabilities)
   await page.waitForFunction(() => globalThis.__guestHarness.settled)
-  assert.equal(await page.getByTestId("welcome-log-in").isEnabled(), false)
   assert.equal(await page.getByTestId("welcome-cancel-sign-in").count(), 1)
 })
 
@@ -148,6 +147,21 @@ test("Guest stays available during an in-flight sign-in and wins", async (t) => 
   await page.waitForFunction(() => globalThis.__guestHarness.reloadTimers > 0)
   assert.equal(await page.getByRole("dialog").count(), 0)
   assert.equal(await page.evaluate(() => globalThis.__guestHarness.reloadTimers), 1)
+})
+
+// Maintainer, 22 Dec 2026: no extra clicks. A browser closed too early used to ask
+// for Cancel first, and only then for another try.
+test("a browser closed too early takes one click to open again", async (t) => {
+  const page = await fixture(t, { phase: "idle", capabilities })
+  await startWelcome(page)
+  await page.waitForFunction(() => globalThis.__guestHarness.settled)
+  await page.getByTestId("welcome-log-in").click()
+  await page.waitForSelector('[data-testid="welcome-cancel-sign-in"]')
+  await page.getByTestId("welcome-log-in").click()
+  await page.waitForFunction(() => globalThis.__guestHarness.starts.length === 2)
+  assert.deepEqual(await page.evaluate(() => globalThis.__guestHarness.starts), ["signin", "signin"])
+  await page.evaluate((capabilities) => globalThis.__guestHarness.emit({ phase: "exchanging", mode: "signin", capabilities }), capabilities)
+  await page.waitForFunction(() => (document.querySelector('[data-testid="welcome-log-in"]') as HTMLButtonElement).disabled)
 })
 
 test("a Cancel answered with idle ends the sign-in wait at once", async (t) => {

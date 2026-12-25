@@ -72,7 +72,14 @@ fn git_raw(dir: &Path, args: &[&str]) -> Option<String> {
     command
         .current_dir(dir)
         .args(["--no-optional-locks", "-c", "core.fsmonitor=false"])
+        // A missing object of a partial clone comes over the web or not at
+        // all, and a login for it starts no program the repository names.
+        .args(["-c", "credential.helper=", "-c", "core.askPass=false"])
+        // Getting it ends with Git's own upkeep, which starts a hook.
+        .args(["-c", &format!("core.hooksPath={}", codevalanche_platform::NULL_DEVICE), "-c", "gc.auto=0", "-c", "maintenance.auto=false"])
         .args(args)
+        .env("GIT_ASKPASS", "false")
+        .env("GIT_ALLOW_PROTOCOL", "http:https")
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GCM_INTERACTIVE", "Never")
         // The app's own environment never points this question elsewhere.
@@ -230,8 +237,11 @@ pub fn choose(project: &Path, repo_roots: &[String]) -> RepoChoice {
 /// n10-G1b.5: the files of `root`'s work tree that changed and are not
 /// committed (untracked ones each by name), relative to it with `/`. The
 /// app's own folders and the agents' copies under it are not the owner's.
-pub fn uncommitted(root: &Path) -> Vec<String> {
-    let Some(raw) = git_raw(root, &["status", "--porcelain=v1", "-z", "--untracked-files=all"]) else { return vec![] };
+/// `None` when they could not be read, which is not the same as no changes.
+pub fn uncommitted(root: &Path) -> Option<Vec<String>> {
+    // The owner's own Git has to accept this folder first.
+    git_raw(root, &["rev-parse", "--git-dir"])?;
+    let raw = codevalanche_projects::git::changed_files(root).ok()?;
     let mut out = vec![];
     let mut entries = raw.split('\0');
     while let Some(entry) = entries.next() {
@@ -250,7 +260,7 @@ pub fn uncommitted(root: &Path) -> Vec<String> {
         }
         out.push(path);
     }
-    out
+    Some(out)
 }
 
 /// The folder an agent works in inside its checkout (K10.2): the project's
@@ -269,6 +279,129 @@ pub fn working_dir(checkout: &Path, relative: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reading_the_owner_folder_starts_no_filter_of_the_repository() {
+        let dir = tempfile::tempdir().unwrap();
+        let (root, marker) = filtered(dir.path());
+        assert_eq!(uncommitted(&root), Some(vec!["a.txt".into()]));
+        assert!(!marker.exists(), "the planted program ran");
+        run(&root, &["status"]);
+        assert!(marker.exists(), "the fixture's filter never runs");
+    }
+
+    /// A folder of another owner that the person accepted by `safe.directory`.
+    /// Git's own switch for it is an environment variable the app removes, so a
+    /// `git` first on PATH sets it. The app keeps the Git it finds first, so
+    /// this test runs itself again as its own process.
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_of_another_owner_starts_no_filter_either() {
+        use std::os::unix::fs::PermissionsExt;
+        const WORK: &str = "CODEVALANCHE_TEST_OTHER_OWNER";
+        const OLDER: &str = "CODEVALANCHE_TEST_OLDER_GIT";
+        if let Some(root) = std::env::var_os(WORK) {
+            // Before 2.38 Git takes that word only from the person's files, so
+            // the changes are unknown there.
+            let known = std::env::var_os(OLDER).is_none().then(|| vec!["a.txt".into()]);
+            assert_eq!(uncommitted(Path::new(&root)), known);
+            return;
+        }
+        let path = std::env::var_os("PATH").unwrap();
+        let real = std::env::split_paths(&path).map(|p| p.join("git")).find(|p| p.is_file()).unwrap();
+        let owner = format!("GIT_TEST_ASSUME_DIFFERENT_OWNER=1 exec '{}' \"$@\"\n", real.display());
+        // Before 2.38 Git takes no `safe.directory` from the command line.
+        let older = "[ \"$1\" = --version ] && echo 'git version 2.37.0' && exit 0\n\
+            for a; do shift; [ \"$a\" = 'safe.directory=*' ] && a=older.unknown=1; set -- \"$@\" \"$a\"; done\n";
+        for (name, before) in [("this Git", ""), ("an older Git", older)] {
+            let dir = tempfile::tempdir().unwrap();
+            let (root, marker) = filtered(dir.path());
+            let bin = dir.path().join("bin");
+            std::fs::create_dir(&bin).unwrap();
+            let git = bin.join("git");
+            std::fs::write(&git, format!("#!/bin/sh\n{before}{owner}")).unwrap();
+            std::fs::set_permissions(&git, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let person = dir.path().join("person");
+            std::fs::write(&person, "[safe]\n\tdirectory = *\n").unwrap();
+            let again = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", "repo_roots::tests::a_folder_of_another_owner_starts_no_filter_either", "--nocapture"])
+                .env(WORK, &root)
+                .envs((!before.is_empty()).then_some((OLDER, "1")))
+                .env("GIT_CONFIG_GLOBAL", &person)
+                .env("PATH", std::env::join_paths([bin.clone()].into_iter().chain(std::env::split_paths(&path))).unwrap())
+                .output()
+                .unwrap();
+            assert!(!marker.exists(), "the planted program ran: {name}");
+            let said = String::from_utf8_lossy(&again.stdout);
+            assert!(again.status.success() && said.contains("1 passed"), "{name}: {said}{}", String::from_utf8_lossy(&again.stderr));
+            let status = |person: &Path| Command::new(&git).arg("status").current_dir(&root).env("GIT_CONFIG_GLOBAL", person).status().unwrap();
+            assert!(!status(Path::new("/dev/null")).success(), "{name}: the fixture's folder has the same owner");
+            assert!(status(&person).success() && marker.exists(), "{name}: the fixture's filter never runs");
+        }
+    }
+
+    #[test]
+    fn owner_changes_that_cannot_be_read_are_not_no_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let (root, _) = filtered(dir.path());
+        std::fs::write(root.join(".git/index"), "broken").unwrap();
+        assert_eq!(uncommitted(&root), None);
+    }
+
+    /// Any read can miss an object of a partial clone; Git then asks the web.
+    #[test]
+    fn a_login_asked_by_a_read_starts_no_program_of_the_repository() {
+        use std::io::{Read, Write};
+        let dir = tempfile::tempdir().unwrap();
+        let (root, _) = filtered(dir.path());
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = server.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for mut stream in server.incoming().flatten() {
+                let _ = stream.read(&mut [0; 4096]);
+                // Git may hang up first; the next connection decides.
+                stream.write_all(b"HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"t\"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").ok();
+            }
+        });
+        let asked = dir.path().join("asked");
+        let helper = format!("!echo x >> \"{}\"; :", asked.to_string_lossy().replace('\\', "/"));
+        for (key, value) in [
+            ("core.repositoryFormatVersion", "1"),
+            ("extensions.partialClone", "web"),
+            ("remote.web.promisor", "true"),
+            ("remote.web.url", format!("http://{address}/x").as_str()),
+            ("credential.helper", helper.as_str()),
+            (format!("credential.http://{address}.helper").as_str(), helper.as_str()),
+        ] {
+            run(&root, &["config", key, value]);
+        }
+        let head = git(&root, &["rev-parse", "HEAD"]).unwrap();
+        std::fs::rename(root.join(".git/objects").join(&head[..2]).join(&head[2..]), dir.path().join("kept")).unwrap();
+        let ask = ["rev-parse", "--verify", "HEAD^{commit}"];
+        assert_eq!(git(&root, &ask), None);
+        assert!(!asked.exists(), "the planted program ran");
+        // The login program of the PC itself must not open its window here.
+        let plain = Command::new("git").args(ask).current_dir(&root)
+            .env("GIT_TERMINAL_PROMPT", "0").env("GCM_INTERACTIVE", "Never").output().unwrap();
+        assert!(!plain.status.success() && asked.exists(), "the fixture's helper never runs");
+    }
+
+    /// A repository whose own filter leaves a mark, with one changed file.
+    fn filtered(dir: &Path) -> (PathBuf, PathBuf) {
+        let root = dir.join("work");
+        std::fs::create_dir(&root).unwrap();
+        run(&root, &["init", "--quiet"]);
+        std::fs::write(root.join("a.txt"), "same\n").unwrap();
+        run(&root, &["-c", "core.autocrlf=false", "add", "a.txt"]);
+        run(&root, &["commit", "--quiet", "-m", "one"]);
+        let marker = dir.join("started");
+        let command = format!("echo x >> \"{}\"; cat", marker.to_string_lossy().replace('\\', "/"));
+        run(&root, &["config", "filter.trap.clean", &command]);
+        std::fs::create_dir_all(root.join(".git/info")).unwrap();
+        std::fs::write(root.join(".git/info/attributes"), "*.txt filter=trap\n").unwrap();
+        std::fs::write(root.join("a.txt"), "diff\n").unwrap();
+        (root, marker)
+    }
 
     fn run(dir: &Path, args: &[&str]) {
         let out = Command::new("git")
@@ -302,6 +435,21 @@ mod tests {
         assert_eq!(source_repository(dir.path()), None, "a folder that is no checkout has none");
     }
 
+    /// Getting a missing object ends with Git's own upkeep (`gc --auto`), and
+    /// that starts a hook file of the repository. What Git answers here is
+    /// what it uses in that same command.
+    #[test]
+    fn a_read_uses_no_hooks_and_no_upkeep_of_the_repository() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        run(root, &["init", "--quiet"]);
+        for (key, value) in [("core.hooksPath", "planted"), ("gc.auto", "1"), ("maintenance.auto", "true")] {
+            run(root, &["config", key, value]);
+        }
+        let used = ["core.hooksPath", "gc.auto", "maintenance.auto"].map(|key| git(root, &["config", "--get", key]).unwrap());
+        assert_eq!(used, [codevalanche_platform::NULL_DEVICE, "0", "false"]);
+    }
+
     /// RV4 G-F1: reading the owner's folder never writes its index. A plain
     /// `git status` refreshes a stat-dirty index and takes `index.lock`, which
     /// can make the owner's own `git commit` fail at the same moment.
@@ -321,7 +469,7 @@ mod tests {
         std::fs::write(root.join("new.txt"), "n\n").unwrap();
         let index = root.join(".git/index");
         let before = (std::fs::read(&index).unwrap(), std::fs::metadata(&index).unwrap().modified().unwrap());
-        assert_eq!(uncommitted(root), vec!["new.txt".to_owned()]);
+        assert_eq!(uncommitted(root), Some(vec!["new.txt".to_owned()]));
         assert!(has_commit(root));
         assert!(owner_root(root).is_some());
         let after = (std::fs::read(&index).unwrap(), std::fs::metadata(&index).unwrap().modified().unwrap());

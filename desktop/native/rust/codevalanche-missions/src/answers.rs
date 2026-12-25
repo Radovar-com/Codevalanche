@@ -40,18 +40,27 @@ impl Missions {
     pub fn answer_agent(&self, workspace_id: &str, reference: &str, answers: &Map<String, Value>) -> MissionsResult<Result<Agent, String>> {
         let project = self.project_of(workspace_id)?;
         let agent = self.resolve(workspace_id, reference)?;
-        let open = (agent.state == AgentState::Waiting).then(|| self.ports.pending_request(&project, &agent)).flatten();
-        let Some(card) = open else {
+        let open = (agent.state == AgentState::Waiting).then(|| self.ports.pending_requests(&project, &agent)).flatten().unwrap_or_default();
+        if open.is_empty() {
             return Ok(Err(format!("\"{}\" has no open question; send it a message with missions_message_agent instead.", agent.title)));
-        };
-        if !is_question(&card) {
+        }
+        let Some(card) = open.iter().find(|card| is_question(card)) else {
             return Ok(Err(format!(
                 "\"{}\" waits for the owner's approval or a form, not a question; only the owner can answer it. Tell the owner exactly what to click.",
                 agent.title
             )));
-        }
+        };
         let request_id = card["requestId"].as_str().unwrap_or_default();
+        // Kept before the answer goes out: a crash right after it never turns it into the owner's.
+        let by = crate::owed_answers::coordinator_answer_key(agent.run_id.as_deref().unwrap_or_default(), request_id);
+        self.store.set_watch_value(workspace_id, &by, "1")?;
         if let Err(reason) = self.ports.answer_question(&project, &agent, request_id, &runtime_answers(answers)) {
+            // Recorded but not passed on is still the coordinator's.
+            let recorded = agent.run_id.as_deref().and_then(|run| self.ports.run_events(run)).unwrap_or_default()
+                .iter().any(|e| e["kind"] == "user_question.answered" && e["payload"]["requestId"] == request_id);
+            if !recorded {
+                self.store.set_watch_value(workspace_id, &by, "")?;
+            }
             return Ok(Err(reason));
         }
         self.ports.changed(&project);

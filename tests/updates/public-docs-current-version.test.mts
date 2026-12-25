@@ -4,8 +4,8 @@ import path from "node:path"
 import test from "node:test"
 
 const read = (file: string) => readFileSync(path.resolve(file), "utf8")
-// An internal build such as 1.1.89.3 documents the public 1.1.89.
-const version = (JSON.parse(read("package.json")) as { version: string }).version.split(".").slice(0, 3).join(".")
+// An internal build such as 1.1.89+3 documents the public 1.1.89.
+const version = (JSON.parse(read("package.json")) as { version: string }).version.split("+")[0]!
 
 test("the README offers the version this source builds, in every download", () => {
   const readme = read("README.md")

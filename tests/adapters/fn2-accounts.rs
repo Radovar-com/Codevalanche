@@ -275,6 +275,33 @@ fn codex_auth(account: &str) -> Value {
     let claims = json!({"sub":"fixture-user","exp":2_000_000_000_i64,"email":"User@Example.com","https://api.openai.com/auth":{"chatgpt_account_id":account,"chatgpt_user_id":"user","chatgpt_plan_type":"plus"}});
     json!({"auth_mode":"chatgpt","OPENAI_API_KEY":null,"tokens":{"id_token":jwt(claims.clone()),"access_token":jwt(claims),"refresh_token":"fixture-refresh","account_id":account},"last_refresh":"2026-10-28T00:00:00Z"})
 }
+
+#[test]
+fn subscription_checks_refusals_are_bound_to_the_original_login_and_home() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = context(dir.path());
+    let first = dir.path().join("first");
+    let second = dir.path().join("second");
+    for home in [&first, &second] {
+        fs::create_dir(home).unwrap();
+        write_private_codex_auth(&home.join("auth.json"), &serde_json::to_vec(&codex_auth("fixture")).unwrap());
+    }
+    let initial = super::codex::credential_fingerprint(&first).unwrap();
+    let other = super::codex::credential_fingerprint(&second).unwrap();
+    assert!(super::codex::record_run_refusal(&ctx, &first, &initial));
+    assert!(super::codex::run_refused(&ctx, &first));
+    assert!(!super::codex::run_refused(&ctx, &second));
+    assert!(super::codex::record_run_refusal(&ctx, &second, &other));
+    assert!(super::codex::run_refused(&ctx, &first));
+    write_private_codex_auth(&first.join("auth.json"), &serde_json::to_vec(&codex_auth("replacement-account")).unwrap());
+    assert!(!super::codex::record_run_refusal(&ctx, &first, &initial));
+    assert!(!super::codex::run_refused(&ctx, &first));
+    assert!(super::codex::run_refused(&ctx, &second));
+    let note = fs::read_to_string(ctx.user_data.join("codex-run-refusals.json")).unwrap();
+    assert!(!note.contains("fixture-refresh"));
+    assert!(!note.contains("replacement-account"));
+}
+
 #[test]
 fn fn2_accounts_codex_identity_validates_both_jwts_and_reads_rotation_live() {
     let root = tempfile::tempdir().unwrap();
@@ -381,7 +408,7 @@ fn fixture() -> std::path::PathBuf {
             });
             fs::write(&source, include_str!("fn2-accounts-fixture.rs")).unwrap();
             let result = std::process::Command::new("rustup")
-                .args(["run", "1.97.1", "rustc", "--edition=2021"])
+                .args(["run", "1.100.1", "rustc", "--edition=2021"])
                 .arg(&source)
                 .arg("-o")
                 .arg(&executable)
@@ -982,10 +1009,10 @@ fn fn2_accounts_claude_auth_environment_preserves_owner_values_and_exact_exclusi
             })
             .collect::<serde_json::Map<_, _>>();
         let mut expected = case["expected"].clone();
-        // The oracle was recorded by Node on win32, where the environment is
-        // case-insensitive and the `Path` alias collapses into canonical `PATH`.
-        // POSIX environments are case-sensitive: Node passes `Path` through as a
-        // distinct owner value, and so must the native builder.
+        // Unlike the Windows recording, subscriptions isolate the token and POSIX keeps Path too.
+        let token = "ANTHROPIC_AUTH_TOKEN";
+        assert_eq!(expected.as_object_mut().unwrap().remove(token), Some(json!("owner auth token")));
+        assert!(!actual.contains_key(token) && case["raw"][token] == "owner auth token");
         if !cfg!(windows) {
             if let Some(alias) = case["raw"].get("Path") {
                 expected["Path"] = alias.clone();
@@ -1017,20 +1044,20 @@ fn fn2_accounts_claude_official_cmd_vendor_route_remains_available() {
         root.path().join("appdata").display().to_string(),
     );
     ctx.env.insert("PATH".into(), "".into());
-    // CODEVALANCHE_TEST_NODE (the FN-2 runner's pinned v24.18.1) first; the
+    // CODEVALANCHE_TEST_NODE (the FN-2 runner's pinned v24.24.0) first; the
     // gitignored worktree toolchain is absent in other checkouts, and a missing
     // Node used to surface only as installed=false.
     let node = std::env::var_os("CODEVALANCHE_TEST_NODE")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../../../test-results/fn2/toolchain/node-v24.18.1-win-x64/node.exe")
+                .join("../../../../test-results/fn2/toolchain/node-v24.24.0-win-x64/node.exe")
                 .components()
                 .collect()
         });
     assert!(
         node.is_absolute() && node.is_file(),
-        "test Node missing at {}: set CODEVALANCHE_TEST_NODE or install test-results/fn2/toolchain/node-v24.18.1-win-x64",
+        "test Node missing at {}: set CODEVALANCHE_TEST_NODE or install test-results/fn2/toolchain/node-v24.24.0-win-x64",
         node.display()
     );
     // The person's own Node sits beside their shim; the application supplies none.
@@ -1143,5 +1170,331 @@ fn fn2_accounts_codex_auth_environment_matches_original_command_and_login_builde
             }
         }
         assert_eq!(Value::Object(actual), expected, "{}", case["mode"]);
+    }
+}
+/// `claude auth login` played by a shell script that writes down how it was called: it waits for the browser, or ends at once.
+#[cfg(unix)]
+fn claude_sign_in_played_by(root: &std::path::Path, waits: bool) -> (Context, std::path::PathBuf) {
+    use std::os::unix::fs::PermissionsExt;
+    let mut ctx = context(root);
+    let (program, calls) = (root.join("claude"), root.join("calls.txt"));
+    let login = if waits { "exec sleep 30" } else { "echo 'no browser' >&2; exit 1" };
+    fs::write(
+        &program,
+        format!(
+            "#!/bin/sh\necho \"$*\" >> '{}'\ncase \"$*\" in\n  --version) echo '2.1.98 (Claude Code)' ;;\n  'auth login') {login} ;;\nesac\n",
+            calls.display()
+        ),
+    )
+    .unwrap();
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    ctx.env.insert("CODEVALANCHE_CLAUDE_CLI_PATH".into(), program.display().to_string());
+    ctx.env.insert("PATH".into(), "/usr/bin:/bin".into());
+    (ctx, calls)
+}
+/// The same on Windows, where Claude Code is a native program and no shell script can stand in for it.
+#[cfg(windows)]
+fn claude_sign_in_played_by(root: &std::path::Path, waits: bool) -> (Context, std::path::PathBuf) {
+    let mut ctx = context(root);
+    let (source, program, calls) = (root.join("claude.rs"), root.join("claude.exe"), root.join("calls.txt"));
+    let login = if waits { "std::thread::sleep(std::time::Duration::from_secs(30))" } else { "{ eprintln!(\"no browser\"); std::process::exit(1) }" };
+    fs::write(
+        &source,
+        format!(
+            "use std::io::Write;\nfn main() {{\n    let args = std::env::args().skip(1).collect::<Vec<_>>().join(\" \");\n    writeln!(std::fs::OpenOptions::new().create(true).append(true).open(r\"{}\").unwrap(), \"{{args}}\").unwrap();\n    match args.as_str() {{ \"--version\" => println!(\"2.1.98 (Claude Code)\"), \"auth login\" => {login}, _ => {{}} }}\n}}\n",
+            calls.display()
+        ),
+    )
+    .unwrap();
+    let built = std::process::Command::new("rustup")
+        .args(["run", "1.100.1", "rustc", "--edition=2021"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&program)
+        .output()
+        .unwrap();
+    assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
+    ctx.env.insert("CODEVALANCHE_CLAUDE_CLI_PATH".into(), program.display().to_string());
+    ctx.env.insert("PATH".into(), "".into());
+    (ctx, calls)
+}
+#[test]
+fn a_claude_sign_in_that_ends_at_once_is_not_reported_as_opened() {
+    let root = tempfile::tempdir().unwrap();
+    let (ctx, calls) = claude_sign_in_played_by(root.path(), false);
+    let service = AccountService::new();
+    let (status, answer) = response(&service, &ctx, "POST", "claude/auth", json!({"action":"login"}));
+    assert!(fs::read_to_string(&calls).unwrap().contains("auth login"));
+    assert_eq!((status, &answer["ok"]), (500, &json!(false)), "{answer}");
+}
+#[test]
+fn a_claude_sign_in_that_waits_for_the_browser_is_reported_as_opened() {
+    let root = tempfile::tempdir().unwrap();
+    let (ctx, calls) = claude_sign_in_played_by(root.path(), true);
+    let service = AccountService::new();
+    let start = std::time::Instant::now();
+    let (status, answer) = response(&service, &ctx, "POST", "claude/auth", json!({"action":"login"}));
+    assert_eq!((status, &answer["ok"]), (200, &json!(true)), "{answer}");
+    assert!(start.elapsed() < std::time::Duration::from_secs(5));
+    assert!(fs::read_to_string(&calls).unwrap().contains("auth login"));
+    drop(service);
+    #[cfg(windows)]
+    fs::remove_file(root.path().join("claude.exe")).expect("the sign-in is still running after its owner is gone");
+}
+
+#[cfg(feature = "connections")]
+mod subscription_checks {
+    use super::*;
+    use crate::accounts::{codex, codex_home, process::LoginManager, profiles::{self, Provider}};
+    use crate::configured::{authentication, guard::RunGuard, identity, managed, observation::Catalog};
+    use std::path::{Path, PathBuf};
+
+    struct World {
+        _root: tempfile::TempDir,
+        ctx: Context,
+        connection: String,
+        home: PathBuf,
+        person: PathBuf,
+    }
+
+    fn world() -> World {
+        let root = tempfile::tempdir().unwrap();
+        let data = root.path().join("app");
+        crate::configured::fsx::ensure_private_directory(&data).unwrap();
+        let mut ctx = context(&data);
+        let person = PathBuf::from(ctx.env("HOME").unwrap());
+        ctx.env.insert("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), data.display().to_string());
+        let connection = identity::ensure_slot(
+            &identity::Env::new(ctx.env("CODEVALANCHE_DESKTOP_USER_DATA_DIR")), "codex-primary"
+        ).unwrap();
+        let home = codex_home::own_home(&ctx).unwrap();
+        fs::create_dir_all(&home).unwrap();
+        ctx.env.insert("FN2_CODEX_EXECUTABLE".into(), fixture().display().to_string());
+        ctx.env.insert("FN2_DEVICE_CHALLENGE".into(), "1".into());
+        ctx.env.insert("FN2_LOGIN_LINGER".into(), "1".into());
+        World { _root: root, ctx, connection, home, person }
+    }
+
+    fn write_private(path: &Path, text: &str) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        write_private_codex_auth(path, text.as_bytes());
+    }
+
+    fn login(home: &Path, account: &str, at: u64) {
+        let path = home.join("auth.json");
+        write_private(&path, &codex_auth(account).to_string());
+        fs::File::options().write(true).open(path).unwrap().set_modified(
+            std::time::UNIX_EPOCH + std::time::Duration::from_secs(at)
+        ).unwrap();
+    }
+
+    fn cli(w: &World, mode: &str) {
+        fs::write(w.home.join("status-mode"), mode).unwrap();
+    }
+
+    fn hold_fixture(w: &World) -> fs::File {
+        let gate = fs::File::create_new(w.home.join("fixture-owner.lock")).unwrap();
+        gate.try_lock().unwrap();
+        gate
+    }
+
+    fn fixture_activity(w: &World) -> fs::File {
+        fs::File::options()
+            .read(true)
+            .write(true)
+            .open(w.home.join("fixture-active.lock"))
+            .expect("the fixture must have reached its owner gate")
+    }
+
+    #[test]
+    fn device_login_returns_the_complete_challenge_and_browser_login_keeps_its_url() {
+        let w = world();
+        let manager = LoginManager::default();
+        for device in [true, false] {
+            let gate = device.then(|| hold_fixture(&w));
+            let request = crate::Request::new("POST", "/api/codevalanche-desktop/codex/auth",
+                json!({"action":if device {"device_login"} else {"login"}}));
+            let reply = codex::handle(&w.ctx, &request, &manager);
+            let active = device.then(|| fixture_activity(&w));
+            if let Some(file) = &active {
+                assert!(matches!(file.try_lock(), Err(fs::TryLockError::WouldBlock)));
+            }
+            manager.terminate(&w.home);
+            if let Some(file) = active {
+                file.try_lock().expect("the device process must have exited");
+            }
+            drop(gate);
+            assert_eq!(reply.status, 202);
+            let result: Value = serde_json::from_slice(&reply.body).unwrap();
+            if device {
+                assert_eq!(result["authUrl"], "https://auth.openai.com/codex/device");
+                assert!(result["userCode"] == "ABCD-12345");
+                assert!(!result["message"].as_str().unwrap().contains("ABCD-12345"));
+            } else {
+                assert_eq!(result["authUrl"], "https://auth.openai.com/oauth/authorize?fixture=1");
+                assert!(result.get("userCode").is_none());
+            }
+        }
+    }
+
+    fn observer() -> authentication::Observer {
+        authentication::Observer::new(Catalog::new(60_000, 15_000, Arc::new(|| 1_800_000_000_000)))
+    }
+
+    fn observe(w: &World, observer: &authentication::Observer) -> Value {
+        let body = json!({"connectionId":w.connection,
+            "expectedManagedRevision":0,"intent":"verify"}).to_string();
+        let reply = authentication::serve(&w.ctx, observer, body.as_bytes());
+        assert_eq!(reply.status, 200);
+        let result: Value = serde_json::from_str(&reply.body).unwrap();
+        result["authentication"].clone()
+    }
+
+    #[test]
+    fn a_status_timeout_is_inconclusive_and_an_explicit_logout_is_final() {
+        let w = world();
+        login(&w.home, "acct-a", 1_799_999_000);
+        let gate = hold_fixture(&w);
+        cli(&w, "timeout");
+        assert_eq!(observe(&w, &observer()), "inconclusive");
+        fixture_activity(&w).try_lock().expect("the timed out process must have exited");
+        drop(gate);
+        cli(&w, "logout");
+        assert_eq!(observe(&w, &observer()), "failed");
+    }
+
+    #[test]
+    fn a_transient_status_failure_can_recover_in_the_same_check() {
+        let w = world();
+        login(&w.home, "acct-a", 1_799_999_000);
+        cli(&w, "recover");
+        assert_eq!(observe(&w, &observer()), "verified");
+    }
+
+    #[test]
+    fn a_run_refusal_overrides_both_the_receipt_and_local_status_until_login_changes() {
+        let w = world();
+        login(&w.home, "acct-a", 1_799_999_000);
+        cli(&w, "verified");
+        let observer = observer();
+        assert_eq!(observe(&w, &observer), "verified");
+        let target = authentication::Target::Slot {
+            slot: "codex-primary",
+            connection_id: w.connection.clone(),
+        };
+        let note = json!({"format":"codevalanche.desktop.codex_run_refusals.v1","entries":{
+            (if cfg!(windows) { w.home.to_string_lossy().to_lowercase() } else { w.home.display().to_string() }):{"credentialFingerprint":codex::credential_fingerprint(&w.home).unwrap(),
+                "refusedAt":crate::accounts::iso(w.ctx.now_ms)}
+        }});
+        write_private(&w.ctx.user_data.join("codex-run-refusals.json"), &note.to_string());
+        assert!(codex::run_refused(&w.ctx, &w.home));
+        assert_eq!(observer.evidence(&w.ctx, &target).unwrap().state, "failed");
+        assert_eq!(observe(&w, &observer), "failed");
+        login(&w.home, "acct-a", 1_799_999_100);
+        assert!(!codex::run_refused(&w.ctx, &w.home));
+        assert_eq!(observe(&w, &observer), "verified");
+    }
+
+    #[test]
+    fn local_limits_follow_the_selected_login_even_inside_the_cache_interval() {
+        let mut w = world();
+        // Only local fixtures, without starting either provider's CLI.
+        for key in ["FN2_CODEX_EXECUTABLE", "CODEVALANCHE_CLAUDE_CLI_PATH"] {
+            let absent = w.person.join("unavailable");
+            w.ctx.env.insert(key.into(), absent.to_str().unwrap().into());
+        }
+        let shared = w.person.join(".codex");
+        login(&w.home, "business", 1_799_999_000);
+        login(&shared, "personal", 1_799_999_000);
+        let record = json!({"timestamp":"2027-01-15T07:59:00.000Z","type":"event_msg",
+            "payload":{"type":"token_count","rate_limits":{"primary":{
+                "used_percent":91,"window_minutes":300,"resets_at":1_800_003_600
+            }}}});
+        write_private(&shared.join("sessions/2027/01/15/rollout-reading.jsonl"), &record.to_string());
+        let service = crate::usage::UsageService::new();
+        let mut req = crate::Request::new("GET", "/api/codevalanche-desktop/usage", Value::Null);
+        req.query.insert("local".into(), "codex".into());
+        let local = || {
+            let reply = service.handle(&w.ctx, &req).unwrap();
+            assert_eq!(reply.status, 200);
+            let body: Value = serde_json::from_slice(&reply.body).unwrap();
+            assert!(body["local"].is_object());
+            body["local"]["codex"].clone()
+        };
+        assert!(local().is_null());
+        login(&w.home, "personal", 1_799_999_010);
+        assert_eq!(local()["rateLimitWindows"][0]["usedPercent"].as_f64(), Some(91.0));
+        login(&shared, "business", 1_799_999_980);
+        assert!(local().is_null());
+        login(&w.home, "business", 1_799_999_985);
+        assert!(local().is_null(), "the reading predates the new login");
+    }
+
+    #[test]
+    fn history_setup_is_not_offered_again_for_a_different_private_account() {
+        let w = world();
+        let req = crate::Request::new("GET", "/api/codevalanche-desktop/codex/history-separation", Value::Null);
+        let state = || {
+            let reply = crate::accounts::AccountService::new().handle(&w.ctx, &req).unwrap();
+            assert_eq!(reply.status, 200);
+            serde_json::from_slice::<Value>(&reply.body).unwrap()
+        };
+        login(&w.person.join(".codex"), "personal", 1_799_999_000);
+        login(&w.home, "business", 1_799_999_000);
+        assert_eq!(state()["ownSignIn"], true);
+        assert!(!codex_home::own_sign_in(&w.ctx));
+        write_private(&w.person.join(".codex/auth.json"), "{}");
+        write_private(&w.home.join("auth.json"), "{}");
+        assert_eq!(state()["needsSignIn"], false);
+        login(&w.person.join(".codex"), "personal", 1_799_999_000);
+        assert_eq!(state()["ownSignIn"], false);
+        assert_eq!(state()["needsSignIn"], true);
+        login(&w.home, "business", 1_799_999_000);
+        assert_eq!(state()["ownSignIn"], true);
+        assert_eq!(state()["needsSignIn"], false);
+        assert_eq!(state()["separated"], false);
+        assert!(!codex_home::own_sign_in(&w.ctx));
+        login(&w.home, "personal", 1_799_999_100);
+        assert_eq!(state()["separated"], true);
+    }
+
+    #[test]
+    fn readding_the_same_account_uses_the_attached_profile_in_either_order() {
+        for (old, new) in [("acct_00000001", "acct_ffffffff"), ("acct_ffffffff", "acct_00000001")] {
+            let mut w = world();
+            let settings = w.ctx.user_data.join("settings-fixture.json");
+            write_private(&settings, r#"{"schemaVersion":"1.0.0","providers":[]}"#);
+            w.ctx.env.insert("CODEVALANCHE_DESKTOP_SETTINGS_PATH".into(), settings.to_str().unwrap().into());
+            let env = identity::Env::new(w.ctx.env("CODEVALANCHE_DESKTOP_USER_DATA_DIR"));
+            let root = Provider::Codex.root(&w.ctx);
+            let add = |profile: &str| {
+                crate::configured::fsx::ensure_private_directory(&root.join(profile)).unwrap();
+                let id = identity::ensure_account(&env, "codex", profile).unwrap();
+                login(&root.join(profile), "business", 1_799_999_000);
+                id
+            };
+            let old_id = add(old);
+            let legacy = profiles::connection_id("codex", "business");
+            let guard = |id: &str| RunGuard::capture(&w.ctx, "codex", Some(id));
+            let change = |action: Value| {
+                let reply = managed::serve(&w.ctx, action.to_string().as_bytes());
+                assert_eq!(reply.status, 200);
+            };
+            change(json!({"action":"delete","connectionId":old_id,"expectedRevision":0}));
+            assert!(managed::is_detached(&env, &old_id));
+            assert!(!guard(&legacy).can_dispatch_new_prompt());
+            let new_id = add(new);
+            let active = guard(&legacy);
+            assert_eq!(active.configured_connection_id(), Some(new_id.as_str()));
+            assert!(active.can_dispatch_new_prompt());
+            assert!(!guard(&old_id).can_dispatch_new_prompt());
+            let visible = profiles::list(&w.ctx, Provider::Codex);
+            assert_eq!(visible.len(), 1);
+            assert_eq!(visible[0]["profileId"], new);
+            assert!(root.join(old).join("auth.json").is_file());
+            change(json!({"action":"patch","connectionId":new_id,"expectedRevision":0,
+                "patch":{"enabledForNewRuns":false}}));
+            assert!(!guard(&legacy).can_dispatch_new_prompt());
+        }
     }
 }

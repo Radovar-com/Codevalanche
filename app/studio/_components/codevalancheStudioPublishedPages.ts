@@ -24,6 +24,15 @@ export function readPublishedPages(rows: unknown): PublishedPage[] {
   })
 }
 
+/** A page whose file could not be read: listed by the name it still has, never opened. */
+export type DamagedPage = { pageId: string; title: string | null }
+
+export function readDamagedPages(rows: unknown): DamagedPage[] {
+  if (!Array.isArray(rows)) return []
+  return rows.flatMap(row => row?.damaged === true && typeof row.pageId === "string" && row.pageId
+    ? [{ pageId: row.pageId, title: typeof row.title === "string" && row.title ? row.title : null }] : [])
+}
+
 export type PageVersion = { version: number; summary?: string | null; by?: { kind?: string; restoredFrom?: number } | null; checks?: { ok: boolean; timedOut?: boolean; unavailable?: boolean; scriptErrors?: string[] } | null }
 export type PageDocument = PublishedPage & { source: string; recovered?: { original: string; requestId: string }; version: number; versions: PageVersion[] }
 

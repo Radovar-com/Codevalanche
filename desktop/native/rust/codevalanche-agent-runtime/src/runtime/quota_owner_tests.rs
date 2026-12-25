@@ -136,6 +136,28 @@ fn ready_claude() -> Facts {
 }
 
 #[test]
+fn quota_readiness_rejects_an_unavailable_bound_profile() {
+    let temp = tempfile::tempdir().unwrap();
+    let now = "2026-10-29T12:00:00.000Z";
+    let context = ctx(temp.path(), now);
+    let scope = scope(temp.path());
+    let owner = owner(None, ready_claude());
+    let mut pause = checkpoint("anthropic-cli", "claude_subscription", json!(now));
+    assert_eq!(owner.readiness(&context, &scope, &pause).unwrap()["status"], "ready");
+    for proof in [json!("unavailable-profile"), Value::Null] {
+        let stored = json!({
+            "logicalRequest":{"runId":"run-a"},
+            "providerRequest":{"quotaAccountProof":proof}
+        });
+        super::super::quota_flow::scope_readiness(&mut pause, &stored);
+        assert_eq!(
+            owner.readiness(&context, &scope, &pause).unwrap_err().code,
+            "workspace_subscription_quota_readiness_subscription_unavailable"
+        );
+    }
+}
+
+#[test]
 fn readiness_waits_for_the_reset_and_the_policy_route() {
     let temp = tempfile::tempdir().unwrap();
     let now = "2026-10-29T12:00:00.000Z";
@@ -206,6 +228,100 @@ fn claude_readiness_is_the_incumbents_receipt() {
         }))
         .unwrap()
     );
+}
+
+#[test]
+fn quota_readiness_uses_the_bound_claude_profile() {
+    struct OnlyNamed;
+    impl ReadinessFacts for OnlyNamed {
+        fn runtime(&self, _: &str) -> Option<Value> { None }
+        fn claude(&self) -> Option<ClaudeSignIn> { None }
+        fn authority_epoch(&self) -> Option<String> { None }
+        fn bound_claude(&self, run: &str, proof: &str) -> Option<ClaudeSignIn> {
+            (run == "run-a" && proof == "named-proof").then(|| ClaudeSignIn {
+                signed_in: true,
+                credential_fingerprint: Some("selected-fingerprint".into()),
+                verification_state: "verified".into(),
+            })
+        }
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let now = "2026-10-29T12:00:00.000Z";
+    let context = ctx(temp.path(), now);
+    let scope = scope(temp.path());
+    let owner = NativeQuotaOwner { user_data: None, facts: Arc::new(OnlyNamed) };
+    let mut pause = checkpoint("anthropic-cli", "claude_subscription", json!(now));
+    assert!(owner.readiness(&context, &scope, &pause).is_err());
+    let mut stored = json!({
+        "logicalRequest":{"runId":"run-a"},
+        "providerRequest":{"quotaAccountProof":"named-proof"}
+    });
+    super::super::quota_flow::scope_readiness(&mut pause, &stored);
+    let receipt = owner.readiness(&context, &scope, &pause).unwrap();
+    assert_eq!(receipt["status"], "ready");
+    assert_eq!(receipt["evidence"]["credentialFingerprint"], "selected-fingerprint");
+    assert!(!receipt.to_string().contains("named-proof"));
+    stored["logicalRequest"]["runId"] = json!("run-b");
+    super::super::quota_flow::scope_readiness(&mut pause, &stored);
+    assert!(owner.readiness(&context, &scope, &pause).is_err());
+}
+
+#[test]
+fn quota_readiness_resolves_only_the_original_claude_source() {
+    use codevalanche_ai_connections as fn2;
+    use fn2::native_custody::private_acl::secure_private_path;
+    use std::fs;
+    struct Offline;
+    impl fn2::HttpTransport for Offline {
+        fn execute(&self, _: fn2::HttpRequest) -> Result<fn2::HttpResponse, fn2::TransportError> {
+            panic!("no provider request during source selection")
+        }
+    }
+    impl fn2::SecretCustody for Offline {
+        fn available(&self) -> bool { false }
+        fn encrypt(&self, _: &str) -> Result<Vec<u8>, String> { unreachable!() }
+        fn decrypt(&self, _: &[u8]) -> Result<String, String> { unreachable!() }
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let base = PathBuf::from(node_path(&fs::canonicalize(temp.path()).unwrap()));
+    let app = base.join("data");
+    let profiles = app.join("claude-account-profiles");
+    let profile = "acct_0000000a";
+    let home = profiles.join(profile);
+    for folder in [&app, &profiles, &home] {
+        fs::create_dir(folder).unwrap();
+        secure_private_path(folder, true).unwrap();
+    }
+    let email = "selected@example.test";
+    let id = "cvconn_00000001-0000-4000-8000-000000000001";
+    let write = |name: &str, record: Value| {
+        let path = home.join(name);
+        fs::write(&path, format!("{record}\n")).unwrap();
+        secure_private_path(&path, false).unwrap();
+    };
+    write("codevalanche-connection.json", json!({
+        "schemaVersion":1, "harnessId":"claude-code", "profileId":profile, "configuredConnectionId":id
+    }));
+    write(".claude.json", json!({"oauthAccount":{"emailAddress":email}}));
+    write(".credentials.json", json!({"synthetic":true}));
+    let env = BTreeMap::from([
+        ("HOME".into(), base.display().to_string()),
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), app.display().to_string()),
+    ]);
+    let context = fn2::Context::new(app, env, 0, Arc::new(Offline), Arc::new(Offline)).unwrap();
+    let physical = fn2::accounts::profiles::connection_id("anthropic-cli", email);
+    let proof = |mode: &str| super::super::quota_flow::binding_proof("run-a", "anthropic-cli", id, mode, &physical);
+    for mode in [profile, "automatic"] {
+        let (target, selected) = claude_source(&context, "run-a", &proof(mode)).unwrap();
+        assert_eq!(selected.home, home);
+        assert_eq!(target.connection_id(), id);
+    }
+    assert!(claude_source(&context, "run-b", &proof(profile)).is_none());
+    assert!(claude_source(&context, "run-a", &proof("primary")).is_none());
+    write(".claude.json", json!({"oauthAccount":{"emailAddress":"different@example.test"}}));
+    assert!(claude_source(&context, "run-a", &proof(profile)).is_none());
 }
 
 #[test]

@@ -128,7 +128,7 @@ async function queuedNewTaskIngress(ports: {
   /** BUG-P07 B-BROW-03: the queue authority's transfer, as the Browser scope owner receives it. */
   browserReceipts?: unknown[]
 }) {
-  const containerTree = await readTree("app/studio/_components/containers/AgentChatContainer.tsx")
+  const containerTree = await readTree("app/studio/_components/containers/useAgentChatComposerQueue.ts")
   const callbacks = find(containerTree, node => ts.isPropertyAssignment(node) && node.name.getText(containerTree) === "onConversationMaterialized"
     && ts.isCallExpression(node.parent.parent) && node.parent.parent.expression.getText(containerTree) === "useAgentChatQueueAuthority")
   assert.equal(callbacks.length, 1, "the container answers the queued New task's materialization")
@@ -139,6 +139,9 @@ async function queuedNewTaskIngress(ports: {
       buildStudioChatConversationKey,
       buildStudioConversationHref: (workspaceId: string, conversationId: string) => `/studio/${workspaceId}/${conversationId}`,
       router: { push: (href: string) => ports.calls.push(`push ${href}`) },
+      // The words in the box go along too (codevalanche-composer-fresh-durable-draft); no box here.
+      carryAgentChatNewTaskBox: () => {}, composerDraftRef: { current: null }, chatInputRef: { current: null },
+      dispatchChatActionForConversation: () => {}, patchActiveComposerDraft: () => {}, writeMaterializedComposerDraft: () => {},
       acceptCodevalancheBrowserDraftMaterialization: (transfer: unknown) => { ports.browserReceipts?.push(transfer) },
       adoptNativePermissionSelectionsForConversation: (from: string, to: string) => {
         ports.calls.push(`adopt ${from} -> ${to}`)

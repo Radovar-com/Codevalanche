@@ -62,16 +62,14 @@ import { getTenantStorageRoot } from "../workspace/workspaceStoragePaths.ts"
 import { prepareContainedWriteUnderRoot } from "../workspace/workspaceStoreFileTree.ts"
 import { prepareContainedCodevalancheMetadataWritePath, resolveCodevalancheWorkspaceInternalMetadataPath } from "../workspace/workspaceInternalMetadataPath.ts"
 import { withCodevalancheWorkspaceMutationLock } from "../workspace/workspaceMutationMutex.ts"
+import type { CodevalancheAccountSubject } from "../session/sessionTypes.ts"
 
 const STUDIO_UI_STATE_FILENAME = "studio-ui-state.json"
 
 /** The largest UI-state document this build will read back. */
 const STUDIO_UI_STATE_MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
 
-export type StudioUiStateSubject = {
-  tenantId: string
-  userId: string
-}
+export type StudioUiStateSubject = CodevalancheAccountSubject
 
 /** `TENANT_PRIVATE` in `profile_files.rs`. */
 export const STUDIO_TENANT_PRIVATE_DIRECTORY = ".creator-private"

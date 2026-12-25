@@ -1,5 +1,8 @@
 //! Interactive stdio through a private helper inside the existing supervisor's
 //! kill-on-close Job. The helper never grants process control outside that Job.
+mod delete_blocks;
+mod delete_quotes;
+mod delete_values;
 pub mod delete_scope;
 pub mod codex_delete_guard;
 pub mod heavy_commands;
@@ -14,8 +17,7 @@ use std::{
         atomic::{AtomicBool, AtomicI64, Ordering},
         mpsc, Arc, Mutex, Weak,
     },
-    thread,
-    time::{Duration, Instant},
+    thread, time::{Duration, Instant},
 };
 const MAX_FRAME: usize = 8 * 1024 * 1024;
 /// The relay reads stdout and stderr in fixed chunks. Its control frames and
@@ -30,9 +32,8 @@ pub const END_DIRECT_CHILD: u8 = 6;
 const HANDSHAKE: Duration = Duration::from_secs(15);
 /// How long a captured spawn may take before the host acknowledges it. The
 /// host prepares the turn first (custody, the undo snapshot, which stops on
-/// its own after 15 s, the write-safety baseline), so on a large folder or a
-/// busy machine this legitimately exceeds HANDSHAKE; a shorter wait failed the
-/// turn as `claude_spawn_failed` while the host was still getting ready.
+/// its own after 15 s, the write-safety baseline), so a large folder or a busy
+/// machine exceeds HANDSHAKE; a shorter wait failed it as `claude_spawn_failed`.
 const START_ACK: Duration = Duration::from_secs(120);
 pub use codevalanche_platform::bounded_probe::{ProbeError, ProbeOutput};
 /// Host implementation must acknowledge only a captured spawn_backend_process

@@ -373,8 +373,10 @@ async function mountStudio(t: import("node:test").TestContext, config: SwitchCon
   // 28 Nov 2026: the session store now asks who is signed in when the transcript mounts. This fixture
   // has no account, so it says so; unanswered, the request failed by name and every test here was red
   // on that console line alone, before its own assertions were read.
-  const signedOut = `{ const real = globalThis.fetch; globalThis.fetch = (input, init) => String(typeof input === "string" ? input : input?.url ?? input).includes("/api/codevalanche/auth/session")
-    ? Promise.resolve(new Response(JSON.stringify({ ok: true, session: null }), { headers: { "content-type": "application/json" } })) : real(input, init) }`
+  // Likewise the emoji reactions of the opened conversation (22 Dec 2026): it has none.
+  const signedOut = `{ const real = globalThis.fetch; globalThis.fetch = (input, init) => { const url = String(typeof input === "string" ? input : input?.url ?? input)
+    const answer = url.includes("/api/codevalanche/auth/session") ? { ok: true, session: null } : url.endsWith("/reactions") ? { ok: true, reactions: [] } : null
+    return answer ? Promise.resolve(new Response(JSON.stringify(answer), { headers: { "content-type": "application/json" } })) : real(input, init) } }`
   const script = `${signedOut}\nglobalThis.__switchConfig = ${JSON.stringify(config)};\n${await bundle()}`
   const { page, errors } = await openCodevalancheChromiumBundle(t, script, { viewport: { width: 1280, height: 800 } })
   await page.addStyleTag({ content: await motionRegressionCss() })
@@ -725,4 +727,36 @@ test("project search fetches the absent assistant page on click and holds the ma
   assert.ok(returnedOffset !== null && Math.abs(returnedOffset - landed) <= 1, `return preserves the same reading position: ${JSON.stringify(returned)}`)
   assert.deepEqual(errors, [])
   console.log("[P1-6 journey]", JSON.stringify({ beforeClick: beforeClick.ids.length, remaining: beforeClick.remaining, reads: reads.slice(0, 2), landed, intermediate, returnedOffset }))
+})
+
+// 23 Dec 2026, first-day tour of the built app: the first message of a new conversation left the screen
+// the moment an approval card opened above the composer, with most of the transcript empty.
+test("a card above the composer keeps a short conversation in view and a long one at its end", async (t) => {
+  const { page, errors } = await mountStudio(t, { turns: { A: 1, B: 30 } })
+  const composer = (height: number) => page.locator("[data-testid=composer]")
+    .evaluate((element, height) => { element.style.height = `${height}px` }, height)
+  const before = await settle(page)
+  assert.equal(before.scrollTop, 0, "everything fits")
+  for (const height of [340, 140]) {
+    await composer(height)
+    const now = await settle(page)
+    assert.deepEqual({ scrollTop: now.scrollTop, distance: now.distanceFromBottom, top: now.topMessage },
+      { scrollTop: 0, distance: 0, top: before.topMessage }, `composer ${height} px: the sent message stays at the top`)
+  }
+
+  await open(page, "B")
+  const lastBottom = () => page.evaluate(() => {
+    const scroller = document.querySelector<HTMLElement>("[data-testid=codevalanche-deferred-chat-transcript]")!.closest<HTMLElement>(".overflow-auto")!
+    const last = Array.from(scroller.querySelectorAll<HTMLElement>("[data-message-id]")).at(-1)!
+    return Math.round(scroller.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom)
+  })
+  await settle(page)
+  const room = await lastBottom()
+  for (const height of [340, 140]) {
+    await composer(height)
+    const now = await settle(page)
+    assert.ok(now.scrollTop > 1000 && now.distanceFromBottom <= 1, `composer ${height} px: ${JSON.stringify(now)}`)
+    assert.ok(Math.abs(await lastBottom() - room) <= 1, "no blank room appears under the last message")
+  }
+  assert.deepEqual(errors, [])
 })

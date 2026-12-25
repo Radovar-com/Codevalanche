@@ -96,7 +96,7 @@ impl StateStore {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
             Err(e) => return Err(e),
         };
-        codevalanche_fs_journal::atomic::replace_file(&self.path.with_file_name("conversation-imports.json.corrupt"), &bytes)
+        codevalanche_fs_atomic::atomic::replace_file(&self.path.with_file_name("conversation-imports.json.corrupt"), &bytes)
             .map_err(std::io::Error::other)
     }
     /// The file says a version after the one this build writes.
@@ -127,6 +127,7 @@ fn known_record(r: &codevalanche_conversation_import::engine::ImportRecord) -> b
         && !r.conversation_id.is_empty()
         && r.generation.is_none_or(|g| g > 0)
         && r.identity_version.is_none_or(|v| v == 2)
+        && r.branches.iter().flatten().all(known_record)
 }
 fn known_run(r: &codevalanche_conversation_import::engine::ImportRun) -> bool {
     !r.id.is_empty() && source(&r.source_id) && matches!(r.mode.as_str(), "manual" | "autosync")

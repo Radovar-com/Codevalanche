@@ -11,6 +11,9 @@ use codevalanche_agent_runtime::{
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path};
 
+#[path = "support/child_witness.rs"]
+mod child_witness;
+
 fn oracle() -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/fn3-agent-runtime/pi-admission-node.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
@@ -49,6 +52,7 @@ fn the_key_reaches_only_the_run_environment_and_its_redaction_list() {
         ("PATH".to_owned(), temp.path().join("bin").to_string_lossy().into_owned()),
         ("OPENAI_API_KEY".to_owned(), "ambient-personal-key".to_owned()),
     ]);
+    let env = child_witness::inside_the_app(&env);
     let workspace = temp.path().join("work");
     let admitted = admission::admit(
         &admission::Request { input: &request["input"], policy_context: &request["policyContext"], run_id: request["runId"].as_str(), workspace: &workspace, env: &env },
@@ -60,6 +64,8 @@ fn the_key_reaches_only_the_run_environment_and_its_redaction_list() {
     assert!(!format!("{admitted:?}").contains("synthetic-dedicated-key-0001"));
     assert_eq!(admitted.environment["PI_CODING_AGENT_DIR"], admitted.home.join("pi").to_string_lossy());
     assert_eq!(std::fs::read_to_string(admitted.home.join("pi/auth.json")).unwrap(), "{}\n");
+    // V16: of all the app holds, the child has the leased key alone.
+    assert_eq!(child_witness::reached(&admitted.environment, &[]), ["OPENAI_API_KEY"]);
     // Without a connections owner every key binding is refused.
     let refused = admission::admit(
         &admission::Request { input: &request["input"], policy_context: &request["policyContext"], run_id: request["runId"].as_str(), workspace: &workspace, env: &env },

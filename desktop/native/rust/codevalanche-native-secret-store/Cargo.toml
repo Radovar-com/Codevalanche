@@ -13,7 +13,7 @@ doctest = false
 test-support = []
 
 [dependencies]
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 codevalanche-account-credential-authority = { path = "../codevalanche-account-credential-authority" }
 serde_json = { workspace = true }
 aes-gcm = { workspace = true }

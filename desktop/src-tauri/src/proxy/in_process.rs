@@ -15,8 +15,8 @@ use bytes::Bytes;
 use http::header::{ACCEPT, CONTENT_LENGTH, CONTENT_TYPE, HOST};
 use http::{Method, Request};
 use http_body_util::Full;
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, Weak};
 
 /// A local provenance marker for the one shared read. A window, phone or
 /// network request cannot select the owner-approved browser catalog.
@@ -50,11 +50,10 @@ pub(crate) struct NativeReply {
 
 type Entry = (Weak<ProxyContext>, tokio::runtime::Handle);
 
-static PROXIES: OnceLock<Mutex<HashMap<String, Entry>>> = OnceLock::new();
+static PROXIES: Mutex<BTreeMap<String, Entry>> = Mutex::new(BTreeMap::new());
 
-fn proxies() -> std::sync::MutexGuard<'static, HashMap<String, Entry>> {
+fn proxies() -> std::sync::MutexGuard<'static, BTreeMap<String, Entry>> {
     PROXIES
-        .get_or_init(|| Mutex::new(HashMap::new()))
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }

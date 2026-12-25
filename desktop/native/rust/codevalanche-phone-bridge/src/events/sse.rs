@@ -14,6 +14,7 @@ use std::collections::VecDeque;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
+use std::time::Duration;
 use tokio::sync::Notify;
 
 /// Agent C's budget: at most this many writes, or bytes, waiting per client.
@@ -128,6 +129,25 @@ impl SseWriter {
             return false;
         }
         true
+    }
+
+    /// Before a long backlog: wait while more than half the budget is queued
+    /// and the reader keeps taking from it. `false`: it took nothing for
+    /// `stall`, so the budget alone decides from here.
+    pub async fn make_room(&self, stall: Duration) -> bool {
+        loop {
+            let progressed = self.shared.reader_progress.notified();
+            {
+                let state = self.lock();
+                let roomy = state.items.len() <= self.max_items / 2 && state.bytes <= self.max_bytes / 2;
+                if roomy || state.reader_closed || state.aborted {
+                    return true;
+                }
+            }
+            if tokio::time::timeout(stall, progressed).await.is_err() {
+                return false;
+            }
+        }
     }
 
     /// Write one chunk, then wait while the reader is behind ("await drain or

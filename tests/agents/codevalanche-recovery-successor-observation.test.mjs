@@ -17,7 +17,10 @@ registerHooks({ resolve(specifier, context, nextResolve) {
 }});
 const imp = rel => import(pathToFileURL(path.join(ROOT, rel)).href);
 const { createAgentChatDesktopRunControlActions } = await imp('app/studio/_components/containers/agentChatDesktopRunControlActions.ts');
-const { resolveAgentChatRunActivity } = await imp('app/studio/_components/containers/agentChatRunActivity.ts');
+const { resolveAgentChatRunActivity, shouldAgentChatObserveDesktopRun } = await imp('app/studio/_components/containers/agentChatRunActivity.ts');
+const { createAgentChatRunHandoffOwner } = await imp('app/studio/_components/containers/agentChatRunHandoff.ts');
+const { createAgentChatStopRunActions } = await imp('app/studio/_components/containers/agentChatStopRunActions.ts');
+const { createAgentChatAdmissionCancelLatch } = await imp('app/studio/_components/containers/agentChatRunReceipts.ts');
 const { selectAgentChatOpenRunToHydrate, selectAgentChatUnobservedTerminalRunToHydrate } = await imp('app/studio/_components/containers/agentChatInterruptedRunHydration.ts');
 const { writeStoredDesktopAgentRunId } = await imp('app/studio/_components/containers/codevalancheDesktopAgentRunStorage.ts');
 const { createEmptyCodevalancheAgentRunState, reduceCodevalancheAgentRunState } = await imp('lib/agent/codevalancheAgentRunStateReducer.ts');
@@ -32,8 +35,10 @@ function nextRun() {
   ].map((event, index) => ({ ...event, v: 1, runId, seq: index + 1, payloadV: 1, ts: '2026-10-15T05:00:00.000Z' }));
   return { events, state: events.reduce(reduceCodevalancheAgentRunState, createEmptyCodevalancheAgentRunState()) };
 }
-async function scenario(readFails, takeoverStage = null, hasServerId = true, originalControllerState = 'absent') {
+async function scenario(readFails, takeoverStage = null, hasServerId = true, originalControllerState = 'absent', pressStop = false) {
   const fixture = nextRun();
+  // The mounted chat owns this and hides the old run's projection while a successor is pending.
+  const handoff = createAgentChatRunHandoffOwner().forScope('ws:conv');
   const calls = [], projections = [], errors = [], refreshes = [];
   const old = { runId: 'run-old', status: 'interrupted', recovery: { choices: ['continue', 'verify', 'repeat', 'stop'] } };
   let shown = old;
@@ -62,6 +67,7 @@ async function scenario(readFails, takeoverStage = null, hasServerId = true, ori
       else if(originalControllerState==='retired')registry.unregister(context,originalController);
       return Response.json({ requestId:'recover',ok:true,runId:'run-old',nextRunId:'run-new' });
     }
+    if (/\/runs\/[^/]+\/cancel$/.test(String(url))) return Response.json({ ok: true, state: { status: 'cancel_requested' } });
     if(String(url).endsWith('/run-new/events')&&takeoverStage==='during-read')admitNewer();
     if (String(url).endsWith('/run-new/events')) return readFails
       ? Response.json({ requestId: 'events', ok: false, error: 'synthetic_service_temporarily_unavailable' }, { status: 503 })
@@ -71,7 +77,7 @@ async function scenario(readFails, takeoverStage = null, hasServerId = true, ori
   try {
     const actions = createAgentChatDesktopRunControlActions({
       input: { selectedWorkspace: { id: 'ws', name: 'Synthetic', rootDir: 'C:/synthetic' }, conversationId: 'conv', setError: e => errors.push(e) },
-      activeConversationKey: 'ws:conv', desktopAgentProjection: old, activeStudioRunRegistry: registry,
+      activeConversationKey: 'ws:conv', desktopAgentProjection: old, activeStudioRunRegistry: registry, handoff, readDesktopAgentProjection: () => shown,
       captureModelAuthorityTicket: () => ({ modelAuthorityIdentity: 'synthetic-identity' }), isModelAuthorityTicketCurrent: () => true,
       setDesktopAgentProjection: p => { projections.push(p); shown = p; }, requestSettledRunRefresh: id => refreshes.push(id), refreshDesktopAgentRunHistory() {},
       dispatch() {}, desktopAgentRunPollReadRef: { current: null }, getConversationChatState: () => ({ localEntries: [] }), chat: { selectedChatModelId: 'codex:gpt-test' }, dispatchChatActionForConversation() {}, reportRunOutcome() {}, getActiveRunContext: () => ({ conversationKey: 'ws:conv' }),
@@ -80,23 +86,41 @@ async function scenario(readFails, takeoverStage = null, hasServerId = true, ori
     const {readStoredDesktopAgentRunId}=await imp('app/studio/_components/containers/codevalancheDesktopAgentRunStorage.ts');
     const storedRun=readStoredDesktopAgentRunId('ws','conv','C:/synthetic','synthetic-identity');
     const history = [{ runId: 'run-new', workspaceId: 'ws', conversationId: 'conv', status: 'running_external_agent', startedAt: fixture.events[0].ts }];
-    const activity = resolveAgentChatRunActivity({ optimisticLocal: false, inFlightRequest: false, desktopProjection: shown });
-    return { storedRun, readFails, serverStartedRun: 'run-new', shownRun: shown?.runId ?? null, shownStatus: shown?.status ?? null, activity, projectionWrites: projections.length, errors, refreshes, calls,
+    const pending = handoff.read();
+    const activity = resolveAgentChatRunActivity({ optimisticLocal: false, inFlightRequest: false, desktopProjection: pending ? null : shown });
+    const observedRunId = pending?.needsObservation ? pending.runId : shown?.runId ?? '';
+    const observes = shouldAgentChatObserveDesktopRun({ runId: observedRunId, pendingObservation: Boolean(pending?.needsObservation), pendingHandoff: Boolean(pending), isRunning: activity.isRunning, projection: shown, ownedRunId: registry.getServerRunId('ws:conv'), opening: false });
+    if (pressStop) {
+      const scope = { workspaceId: 'ws', conversationId: 'conv', visitGeneration: 1 };
+      await createAgentChatStopRunActions({
+        captureGoalScope: () => scope, isGoalScopeCurrent: () => true, getActiveRunContext: () => context, input: { setError: e => errors.push(e) },
+        activeStudioRunRegistry: registry, activeConversationKey: 'ws:conv', desktopAgentProjection: pending ? null : shown, runningWorkReceipt: null,
+        readDesktopAgentProjection: () => shown, setDesktopAgentProjection: p => { shown = p; }, dispatchChatActionForConversation() {}, router: { refresh() {} },
+        admissionCancelLatchRef: { current: createAgentChatAdmissionCancelLatch() }, readPendingHandoffRunId: () => handoff.read()?.runId ?? null,
+      }).handleStopAgentRun();
+    }
+    return { storedRun, pending, observes, observedRunId, readFails, serverStartedRun: 'run-new', shownRun: shown?.runId ?? null, shownStatus: shown?.status ?? null, activity, projectionWrites: projections.length, errors, refreshes, calls,
       interruptedFallback: selectAgentChatOpenRunToHydrate({ conversationId: 'conv', projection: shown, runHistory: history, isAlreadyAttempted: () => false }),
       terminalFallback: selectAgentChatUnobservedTerminalRunToHydrate({ workspaceId: 'ws', conversationId: 'conv', projection: shown, runHistory: history, entries: [{ id: 'message:desktop-run-user:run-new', kind: 'user', relatedId: 'run-new' }], lifecycleOwnsRun: false, isAlreadyAttempted: () => false }) };
   } finally { globalThis.fetch = previousFetch;if(previousWindow===undefined)delete globalThis.window;else globalThis.window=previousWindow; }
 }
 
 test('accepted successor survives the first transient projection failure and remains observable and stoppable',async()=>{
-  const result=await scenario(true);
-  assert.equal(result.shownRun,'run-new');assert.equal(result.storedRun,'run-new');
-  assert.equal(result.activity.isRunning,true);
+  const result=await scenario(true,null,true,'absent',true);
+  // The view no longer invents a running projection for a run it could not read:
+  // the admitted successor stays pending, and the ordinary poll reads it next.
+  assert.deepEqual(result.pending,{runId:'run-new',needsObservation:true});
+  assert.equal(result.projectionWrites,0,'a failed read publishes no invented state');
+  assert.equal(result.storedRun,'run-new');
+  assert.equal(result.observes,true);assert.equal(result.observedRunId,'run-new','the poll follows the successor, not the interrupted run');
+  assert.deepEqual(result.calls.filter(url=>url.endsWith('/cancel')),['/api/codevalanche-desktop/agent/runs/run-new/cancel'],'Stop reaches the successor and only it');
   assert.ok(result.errors.length>0,'a reconnecting read failure is visible');
   assert.equal(result.calls.filter(url=>url.endsWith('/recover')).length,1,'accepted Continue is never replayed');
 });
 test('healthy first successor read attaches without repeating recovery',async()=>{
   const result=await scenario(false);
   assert.equal(result.shownRun,'run-new');assert.equal(result.storedRun,'run-new');assert.equal(result.activity.isRunning,true);
+  assert.equal(result.pending,null,'a successor that was read is no longer pending');assert.equal(result.observes,true);
   assert.deepEqual(result.errors,[]);
   assert.equal(result.calls.filter(url=>url.endsWith('/recover')).length,1);
 });

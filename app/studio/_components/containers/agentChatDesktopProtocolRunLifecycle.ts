@@ -1,7 +1,9 @@
+import { announcePersistedTurn } from "../codevalancheStudioWorkspaceFilesEvent.ts"
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
-import { restoreAgentChatAdmittedRetry, settleAgentChatDesktopFailedDraft } from "./agentChatFailedDraftSettlement.ts"
+import { giveAgentChatDraftBack, handOnAgentChatBusyStart, restoreAgentChatAdmittedRetry, settleAgentChatDesktopFailedDraft } from "./agentChatFailedDraftSettlement.ts"
 import type { AgentChatSendAdmissionReceipt } from "./agentChatRunReceipts.ts"
-import { buildAgentChatRefusedStartSend, isAgentChatQueueClaimActiveRefusal, queueAgentChatRefusedStart } from "./agentChatLostFollowUps.ts"
+import { readAgentChatPersonStops } from "./agentChatReturnedFollowUp.ts"
+import { isAgentChatQueueClaimActiveRefusal } from "./agentChatLostFollowUps.ts"
 import { readGithubTaskContext } from "../../../../lib/codevalanche/workspace/git/githubTaskInput.ts"
 import { visualProofChangesForProjection } from "../../../../lib/codevalanche/workspace/workspaceVisualProofPolicy.ts"
 import { requestCompletedVisualProof } from "../codevalancheVisualProofClient.ts"
@@ -15,7 +17,6 @@ import { classifyCodevalancheRunFailure, codevalancheErrorReportAiKindFor } from
 import type { CodevalancheGoalRecord } from "../../../../lib/agent/codevalancheAgentRuntimeContracts.ts"
 import type { CodevalancheAgentStudioProjection } from "../../../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { readCodevalancheAgentRunStatusOutcome, type CodevalancheAgentRunStatusOutcome } from "../../../../lib/agent/codevalancheAgentRunStatusTable.ts"
-import type { CodevalancheSubscriptionQuotaCheckpointProjection } from "../../../../lib/ai/subscriptionQuota.ts"
 import { isCodevalancheContinueLocalFailure } from "../codevalancheStudioContinueLocalOfferModel.ts"
 import { readStudioComposerReferenceSpellings } from "../codevalancheStudioComposerReferenceModel.ts"
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
@@ -23,11 +24,12 @@ import {
   CODEVALANCHE_STUDIO_COMPOSER_REFERENCE_DELIVERY_REFUSAL,
   harnessDeclaresNativeComposerReferenceDelivery,
 } from "../codevalancheStudioComposerReferenceDelivery.ts"
-import { buildAgentChatDesktopProtocolRunSelection, type AgentChatDesktopProtocolRunSelection } from "./agentChatDesktopProtocolRunSelection.ts"
+import { buildAgentChatDesktopProtocolRunSelection } from "./agentChatDesktopProtocolRunSelection.ts"
+import type { AgentChatDesktopProtocolRunResult, AgentChatDesktopProtocolRunStartInput } from "./agentChatDesktopProtocolRunStart.ts"
 import type { StudioChatRunPromptDraft } from "./studioComposerRunDraftStorage.ts"
 import { createAgentChatDesktopRunTranscript } from "./agentChatDesktopRunTranscript.ts"
 import { isCodevalancheAgentDefaultRunChoice } from "../../../../lib/agent/codevalancheAgentRunSelection.ts"
-import type { StudioAction, StudioChatRunLocalEntry, StudioChatPromptDraft, StudioChatState } from "../../_state/studioReducer.ts"
+import type { StudioAction, StudioChatRunLocalEntry, StudioChatState } from "../../_state/studioReducer.ts"
 import {
   buildAgentChatDesktopProtocolEntryIds,
   buildAgentChatDesktopProtocolFailureCleanupIds,
@@ -38,13 +40,13 @@ import {
 } from "./agentChatDesktopProtocolLifecycle.ts"
 import { formatStudioActiveRunConflictMessage } from "./agentChatCommandAndRunHelpers.ts"
 import { applyAgentChatDesktopServerRunHeartbeatClock } from "./agentChatDesktopRunHeartbeatClock.ts"
+import type { AgentChatRunStreamSeat } from "./agentChatRunStreamSeat.ts"
 import { followAgentChatDesktopRunToTerminal, isAgentChatDesktopRunLiveStatus } from "./agentChatDesktopRunFollow.ts"
 import {
   planAgentChatDesktopRunAdoption,
   planAgentChatDesktopRunReattachment,
   readAgentChatDesktopRunServerAnswerBody,
 } from "./agentChatDesktopRunReattachment.ts"
-import type { CodevalancheAgentRunStreamHeartbeat } from "../../../../lib/agent/codevalancheAgentRunStreamHeartbeat.ts"
 import { restoreCodevalancheAgentStudioRun, type CodevalancheAgentStudioSendResult } from "../../../../lib/agent/codevalancheAgentStudioClient.ts"
 import { continueAgentChatPersistenceInBackground } from "./agentChatEntryPersistence.ts"
 import {
@@ -74,61 +76,6 @@ import type { WorkspacePromptQueueRunBinding } from "../../../../lib/codevalanch
 import { announceAlternateModelQuotaPause, announceAlternateModelUsageFailure } from "./agentChatAlternateModelContinuation.ts"
 import { isCodevalancheVoiceHandsFreeConversation, withVoicePlaybackPlace } from "../../../../lib/codevalanche/voice/codevalancheVoiceHandsFreeConversations.ts"
 
-type AgentChatDesktopProtocolRunResult = {
-  runId?: string | null
-  projection: CodevalancheAgentStudioProjection
-  ok: boolean
-  error?: string | null
-  /** n10-NATIV T6: a start refused as busy names the run holding the conversation. */
-  holdingRunId?: string
-  retryAdmittedSend?: { runId: string }
-  finalText?: string
-  restoreSend?: CodevalancheAgentStudioSendResult["restoreSend"]
-  sendStream?: true
-  assistantBodySha256?: string
-  runHistoryItem?: CodevalancheAgentStudioSendResult["runHistoryItem"]
-  quotaCheckpoint?: CodevalancheSubscriptionQuotaCheckpointProjection | null
-  /** Lot G — G1 (TR-03): the connection to the run was lost; nothing is known about the run. */
-  transportLost?: boolean
-}
-
-export type AgentChatDesktopProtocolRunStartInput = AgentChatDesktopProtocolRunSelection & {
-  workspaceRoot: string
-  workspaceId?: string | null
-  admissionKey: string
-  incidentId: string
-  prompt: string
-  displayPrompt?: string | null
-  /** A hands-free turn: the harness also receives the hidden voice instruction. */
-  voiceTurn?: boolean
-  promptCreatedAt?: string | null
-  promptWorkspaceRevision?: string | null
-  conversationId: string
-  goal?: import("../../../../lib/agent/codevalancheAgentWireTypes.ts").CodevalancheAgentRunStartedPayload["goal"] | null
-  reasoningEffort: StudioChatPromptDraft["reasoningEffort"]
-  mode: StudioChatPromptDraft["mode"]
-  queuePayloadVersion?: 2
-  nativePermission?: StudioChatPromptDraft["nativePermission"]
-  nativeParameter?: StudioChatPromptDraft["nativeParameter"]
-  executionContext?: StudioChatPromptDraft["executionContext"]
-  attachmentBatchId?: string | null
-  attachmentIds?: string[] | null
-  fetchImpl: typeof fetch
-  signal: AbortSignal
-  onEvent: (event: CodevalancheAgentEvent, skipApprovalWaitingLabel?: true) => void
-  /** Liveness frames from the run stream; carry the run's server-derived age. */
-  onHeartbeat?: (heartbeat: CodevalancheAgentRunStreamHeartbeat) => void
-  /** Highest event seq the stream delivered, kept as the reattachment cursor. */
-  onEventCursor?: (seq: number) => void
-  onRunStarted?: (runId: string) => void | Promise<void>
-  onProjection?: (projection: CodevalancheAgentStudioProjection) => void
-  onProjectsAction?: (change: CodevalancheProjectsActionChange) => void
-  onContextOccupancy?: (occupancy: CodevalancheAgentStudioProjection["contextOccupancy"]) => void
-  queueClaim?: WorkspacePromptQueueRunBinding | null
-  /** A Stop pressed before the engine named the run is waiting to be delivered (from `startGuards`). */
-  hasPendingAuthorizedStop?: () => boolean
-}
-
 /**
  * P03 S6: the checks around the start request, as data. The lifecycle runs them
  * and then calls `startExternalRun` (the Studio client) itself.
@@ -152,6 +99,8 @@ export type RunAgentChatDesktopProtocolLifecycleInput = AgentChatModelAuthorityL
   activeGoal?: CodevalancheGoalRecord | null
   queueClaim?: WorkspacePromptQueueRunBinding | null
   startExternalRun: (input: AgentChatDesktopProtocolRunStartInput) => Promise<AgentChatDesktopProtocolRunResult>
+  /** The run's place among the streams this window keeps open. Absent: it keeps its stream to the end. */
+  openRunStreamSeat?: (input: { conversationKey: string; writtenIn: string | null; pinned: boolean; signal: AbortSignal }) => AgentChatRunStreamSeat
   startGuards?: AgentChatDesktopProtocolRunStartGuards
   isCodexOrClaudeModel: (modelId: string) => boolean
   writeDesktopAgentRunId: (workspaceId: string, conversationId: string, workspaceRoot: string, runId: string) => void
@@ -224,7 +173,7 @@ export type RunAgentChatDesktopProtocolLifecycleInput = AgentChatModelAuthorityL
     draft: StudioChatRunPromptDraft,
     runContext: AgentChatDesktopProtocolRunContext,
     retryAdmittedRunId?: string,
-  ) => void
+  ) => "kept-newer" | void
   ensureConversationRoute?: () => void
   persistLocalChatEntriesAndReplaceRegeneratedTurn: (
     draft: StudioChatRunPromptDraft,
@@ -261,6 +210,9 @@ export async function runAgentChatDesktopProtocolLifecycle(
   input: RunAgentChatDesktopProtocolLifecycleInput,
 ) {
   const { runContext } = input
+  // A Stop aimed at the run that holds the conversation, or pressed in another window, is not latched to this attempt.
+  const stopsAtStart = readAgentChatPersonStops(runContext.conversationKey)
+  const stoppedSinceStart = () => input.startGuards?.hasPendingAuthorizedStop() === true || readAgentChatPersonStops(runContext.conversationKey) !== stopsAtStart
   const draft = isCodevalancheAgentDefaultRunChoice(input.draft.modelChoice) ? structuredClone(input.draft) : input.draft
   const activeRunCandidate = {
     conversationKey: runContext.conversationKey,
@@ -286,7 +238,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
     readStudioComposerReferenceSpellings(draft).length > 0
     && !harnessDeclaresNativeComposerReferenceDelivery(draft.modelChoice?.harnessId ?? null)
   ) {
-    input.setError(CODEVALANCHE_STUDIO_COMPOSER_REFERENCE_DELIVERY_REFUSAL)
+    input.setError(studioT(CODEVALANCHE_STUDIO_COMPOSER_REFERENCE_DELIVERY_REFUSAL))
     return
   }
   const controller = new AbortController()
@@ -349,6 +301,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
     return live && live.body === transcript.streamedBody ? live.steerSegments : undefined
   }
   let startedServerRunId: string | null = null
+  let streamSeat: AgentChatRunStreamSeat | undefined
   let externalRunStartRequested = false
   const initialEntries = buildAgentChatDesktopProtocolInitialEntries({
     draft,
@@ -404,6 +357,17 @@ export async function runAgentChatDesktopProtocolLifecycle(
       throw new DOMException("Model authority changed before external agent start.", "AbortError")
     }
     if (startGuards && !voiceTurn) startGuards.onDispatched(controller.signal)
+    streamSeat = input.openRunStreamSeat?.({
+      conversationKey: runContext.conversationKey, pinned: voiceTurn, signal: controller.signal,
+      writtenIn: (runContext as { presentationConversationKey?: string | null }).presentationConversationKey ?? null,
+    })
+    const onProjectsAction = (change: CodevalancheProjectsActionChange) => {
+      if (!runRegistered || controller.signal.aborted || change.runId !== startedServerRunId
+        || !input.isAgentRunContextCurrent(runContext)
+        || !input.activeStudioRunRegistry.isActive(runContext.conversationKey, controller)
+        || abortAgentChatLifecycleIfModelAuthorityStale(lifecycleFence, controller)) return
+      input.onProjectsActionChanged?.()
+    }
     const result = await input.startExternalRun({
       ...(startGuards ? { hasPendingAuthorizedStop: startGuards.hasPendingAuthorizedStop } : {}),
       workspaceRoot: input.workspaceRoot,
@@ -451,19 +415,14 @@ export async function runAgentChatDesktopProtocolLifecycle(
         .map((attachment) => attachment.id!),
       fetchImpl: codevalancheRouteFetch,
       signal: controller.signal,
+      ...(streamSeat ? { park: streamSeat.park } : {}),
       onRunStarted: recordStartedServerRun,
       onProjection: (projection) => {
         if (runRegistered && !controller.signal.aborted && projection.runId === startedServerRunId
           && input.activeStudioRunRegistry.isActive(runContext.conversationKey, controller)) input.setDesktopAgentProjection(projection)
       },
       onContextOccupancy: (occupancy) => input.setLiveContextOccupancy?.(occupancy),
-      onProjectsAction: (change) => {
-        if (!runRegistered || controller.signal.aborted || change.runId !== startedServerRunId
-          || !input.isAgentRunContextCurrent(runContext)
-          || !input.activeStudioRunRegistry.isActive(runContext.conversationKey, controller)
-          || abortAgentChatLifecycleIfModelAuthorityStale(lifecycleFence, controller)) return
-        input.onProjectsActionChanged?.()
-      },
+      onProjectsAction,
       queueClaim: input.queueClaim,
       onEvent: (event, skipApprovalWaitingLabel) => {
         if (abortAgentChatLifecycleIfModelAuthorityStale(lifecycleFence, controller)) return
@@ -523,73 +482,89 @@ export async function runAgentChatDesktopProtocolLifecycle(
         }
         transcript.showPreview(restored)
         input.onProjectionRestored?.(restored)
-        if (restored.status === "waiting_user_input" && restored.pendingUserQuestion) {
+        // Off screen by choice, the question's own card and the running work announce it, as they do beside a stream.
+        if (!streamSeat?.park.aborted && restored.status === "waiting_user_input" && restored.pendingUserQuestion) {
           transcript.publishQuestion(reattachment.runId, restored.pendingUserQuestion)
         }
       }
       if (!result.transportLost) presentFollow(projection, "stream")
       let terminalProjection: CodevalancheAgentStudioProjection | null = null
+      let pausedProjection: CodevalancheAgentStudioProjection | null = null
       const onReattachedEvents = (events: readonly CodevalancheAgentEvent[]) =>
         transcript.replay(reattachment.runId, events, canPublishFollow)
+      const seat = result.sendLedger && streamSeat?.follow({
+        runId: reattachment.runId, ledger: result.sendLedger, onEvents: onReattachedEvents, onProjectsAction,
+      })
       const outcome = await followAgentChatDesktopRunToTerminal({
+        // A run off screen is followed as long as it lasts, as its stream was.
+        ...(seat ? { sleep: seat.sleep, maxAttempts: Infinity } : {}),
         runId: reattachment.runId,
         signal: controller.signal,
         nativeTextSend: result.sendStream && !voiceTurn && !input.queueClaim,
-        restore: (runId) => result.restoreSend?.(onReattachedEvents)
-          ?? restoreCodevalancheAgentStudioRun({ runId, signal: controller.signal, onEvents: onReattachedEvents }),
+        restore: async (runId) => {
+          const restored = await (result.restoreSend?.(onReattachedEvents)
+            ?? restoreCodevalancheAgentStudioRun({ runId, signal: controller.signal, onEvents: onReattachedEvents }))
+          if (!seat || !restored.quotaCheckpoint || isCodevalancheAgentDefaultRunChoice(draft.modelChoice)) return { ...restored, quotaCheckpoint: undefined }
+          quotaCheckpoint = restored.quotaCheckpoint
+          pausedProjection = restored.projection
+          return restored
+        },
         isCurrent: () => runRegistered && input.isAgentRunContextCurrent(runContext),
         onProjection: (restored) => presentFollow(restored, "restore"),
         onTerminal: (restored) => { terminalProjection = restored },
-      })
+      }).finally(() => seat?.stop())
       if (!canPublishFollow()) {
         runOutcomeKnown = false
         return
       }
-      if (outcome !== "terminal" || !terminalProjection) {
-        runOutcomeKnown = false
-        // The follow's budget (about an hour) ends, the run does not: while the
-        // last projection it read is still live, the watched-run poll (no time
-        // limit) takes the conversation over once this lifecycle lets go, so
-        // there is nothing to say. Only a follow that read nothing is unconfirmed.
-        if (outcome === "gone" || (outcome === "exhausted" && !isAgentChatDesktopRunLiveStatus(lastFollowedStatus))) input.setError(studioT("studio.runFlow.outcomeUnconfirmed"))
-        return
-      }
-      projection = terminalProjection as CodevalancheAgentStudioProjection
-      runOutcome = projection.nativeTerminalOutcome ?? readCodevalancheAgentRunStatusOutcome(projection.status)
-      runError = projection.summary
-      if (runOutcome === "failed") {
-        // Opt-in error report (no-op unless "Help improve the app" is on): the code only, never the reason's words.
-        recordCodevalancheError({ code: classifyCodevalancheRunFailure(projection.failedReason ?? runError, true), screen: "conversation", step: "receive_answer",
-          ai: codevalancheErrorReportAiKindFor(projection.runProviderDriverId ?? draft.modelId) })
-        void input.notifyRunFailed({ workspaceId: runContext.workspaceId, conversationId: runContext.conversationId, providerTaskId: reattachment.runId, workspaceName: input.workspaceName })
-      }
-      const serverAnswerBody = readAgentChatDesktopRunServerAnswerBody(projection)
-      const adoption = planAgentChatDesktopRunAdoption({ status: projection.status, entryIds, extraLocalEntryIds, serverAnswerBody })
-      const droppedIds = [...new Set([...adoption.dropLocalEntryIds, ...extraLocalEntryIds])]
-      if (runOutcome === "succeeded" && serverAnswerBody) {
-        // Lot fidelity F-C: the answered turn stays as it was read -- never less -- until the server's copy is on screen.
-        keepAgentChatDesktopSettledTurn(input, {
-          runContext, draft, entryIds, runId: reattachment.runId, dropIds: droppedIds, streamedAssistantBody: transcript.streamedBody,
-          shownBody: chooseAgentChatDesktopProtocolAnswerBody({ streamedBody: transcript.shownBody, finalMessage: serverAnswerBody }),
-          assistantCreatedAt: streamedStartedAt, status: "done",
-        })
-      } else if (extraLocalEntryIds.length > 0) {
-        // Stop/failure below reads the answer's steer cuts before rebuilding
-        // that pair. Retire answered question cards here, retaining the pair
-        // until its terminal branch has captured what the person read.
-        input.clearCheckpointLocalChatEntries(extraLocalEntryIds)
-        input.removeTransientLocalChatEntries(runContext.conversationKey, extraLocalEntryIds)
-      }
-      if (adoption.shouldRefresh) input.routerRefresh(undefined, startedServerRunId)
-      if (runOutcome === "succeeded" && serverAnswerBody) {
-        completed = true
-        input.clearSubmittedLocalChatAttachments(draft, runContext)
-        void input.notifyRunCompleted({ workspaceId: runContext.workspaceId, conversationId: runContext.conversationId, providerTaskId: reattachment.runId, workspaceName: input.workspaceName })
-        refreshGoalEvidence(reattachment.runId)
-        void requestCompletedVisualProof({ workspaceId: runContext.workspaceId, conversationId: runContext.conversationId,
-          runId: reattachment.runId, changedPaths: visualProofChangesForProjection(projection),
-        })
-        return
+      if (outcome === "paused" && pausedProjection) projection = pausedProjection
+      else {
+        if (outcome !== "terminal" || !terminalProjection) {
+          runOutcomeKnown = false
+          // The follow's budget (about an hour) ends, the run does not: while the
+          // last projection it read is still live, the watched-run poll (no time
+          // limit) takes the conversation over once this lifecycle lets go, so
+          // there is nothing to say. Only a follow that read nothing is unconfirmed.
+          if (outcome === "gone" || (outcome === "exhausted" && !isAgentChatDesktopRunLiveStatus(lastFollowedStatus))) input.setError(studioT("studio.runFlow.outcomeUnconfirmed"))
+          return
+        }
+        projection = terminalProjection as CodevalancheAgentStudioProjection
+        runOutcome = projection.nativeTerminalOutcome ?? readCodevalancheAgentRunStatusOutcome(projection.status)
+        runError = projection.summary
+        if (runOutcome === "failed") {
+          // Opt-in error report (no-op unless "Help improve the app" is on): the code only, never the reason's words.
+          recordCodevalancheError({ code: classifyCodevalancheRunFailure(projection.failedReason ?? runError, true), screen: "conversation", step: "receive_answer",
+            ai: codevalancheErrorReportAiKindFor(projection.runProviderDriverId ?? draft.modelId) })
+          void input.notifyRunFailed({ workspaceId: runContext.workspaceId, conversationId: runContext.conversationId, providerTaskId: reattachment.runId, workspaceName: input.workspaceName })
+        }
+        const serverAnswerBody = readAgentChatDesktopRunServerAnswerBody(projection)
+        const adoption = planAgentChatDesktopRunAdoption({ status: projection.status, entryIds, extraLocalEntryIds, serverAnswerBody })
+        const droppedIds = [...new Set([...adoption.dropLocalEntryIds, ...extraLocalEntryIds])]
+        if (runOutcome === "succeeded" && serverAnswerBody) {
+          // Lot fidelity F-C: the answered turn stays as it was read -- never less -- until the server's copy is on screen.
+          keepAgentChatDesktopSettledTurn(input, {
+            runContext, draft, entryIds, runId: reattachment.runId, dropIds: droppedIds, streamedAssistantBody: transcript.streamedBody,
+            shownBody: chooseAgentChatDesktopProtocolAnswerBody({ streamedBody: transcript.shownBody, finalMessage: serverAnswerBody }),
+            assistantCreatedAt: streamedStartedAt, status: "done",
+          })
+        } else if (extraLocalEntryIds.length > 0) {
+          // Stop/failure below reads the answer's steer cuts before rebuilding
+          // that pair. Retire answered question cards here, retaining the pair
+          // until its terminal branch has captured what the person read.
+          input.clearCheckpointLocalChatEntries(extraLocalEntryIds)
+          input.removeTransientLocalChatEntries(runContext.conversationKey, extraLocalEntryIds)
+        }
+        if (adoption.shouldRefresh) input.routerRefresh(undefined, startedServerRunId)
+        if (runOutcome === "succeeded" && serverAnswerBody) {
+          completed = true
+          input.clearSubmittedLocalChatAttachments(draft, runContext)
+          void input.notifyRunCompleted({ workspaceId: runContext.workspaceId, conversationId: runContext.conversationId, providerTaskId: reattachment.runId, workspaceName: input.workspaceName })
+          refreshGoalEvidence(reattachment.runId)
+          void requestCompletedVisualProof({ workspaceId: runContext.workspaceId, conversationId: runContext.conversationId,
+            runId: reattachment.runId, changedPaths: visualProofChangesForProjection(projection),
+          })
+          return
+        }
       }
     }
     const runOk = runOutcome ? runOutcome === "succeeded" : reattachment?.kind !== "follow" && result.ok
@@ -698,7 +673,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
       })
     } else if (!runOk && !startedServerRunId && !result.runId && isAgentChatQueueClaimActiveRefusal(runError)
       && input.isAgentRunContextCurrent(runContext)
-      && queueAgentChatRefusedStart(runContext.conversationKey, buildAgentChatRefusedStartSend(draft, result.holdingRunId))) {
+      && handOnAgentChatBusyStart(input, draft, runContext, stoppedSinceStart(), result.holdingRunId)) {
       // n10-NATIV T6: the route ANSWERS a busy conversation (409, `queue_claim_active`); it does not
       // throw. RETIRED HERE: that answer took the failed-turn branch below, so the 14 Nov rule (the
       // message joins the conversation's queue) never ran on the real path -- the person read "your
@@ -712,7 +687,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
       // queue (RETIRED HERE: the pause for a direct send the server never admitted held them grey,
       // "Paused", behind the Coordinator's own turn -- nothing would ever run them).
       startHandedToQueue = true
-      input.clearSubmittedComposerDraft(draft, runContext)
+      if (!stoppedSinceStart()) input.clearSubmittedComposerDraft(draft, runContext)
       input.setError(null)
       // SOL-24n 0016 (t14-corelat round 5): no run started, so the busy answer is no run state.
       // RETIRED HERE: it stayed published as a failed run and the status line read the raw
@@ -759,7 +734,13 @@ export async function runAgentChatDesktopProtocolLifecycle(
         && await matchesPersistedAssistantBody(body, result.assistantBodySha256)
       if (abortAgentChatLifecycleIfModelAuthorityStale(lifecycleFence, controller)) return
       input.throwIfAgentRunContextStale(runContext, controller)
-      if (transcriptSettled) input.clearCheckpointLocalChatEntries(initialEntries.map(entry => entry.id))
+      if (transcriptSettled) {
+        input.clearCheckpointLocalChatEntries(initialEntries.map(entry => entry.id))
+        // No persistence or route refresh follows an answer already recorded by the engine.
+        if (startedServerRunId && input.isModelAuthorityCurrent()) {
+          announcePersistedTurn({ workspaceId: runContext.workspaceId, conversationId: runContext.conversationId, runId: startedServerRunId })
+        }
+      }
       if (success.kind === "external-diff") {
         input.clearSubmittedLocalChatAttachments(draft, runContext)
         if (success.entries) {
@@ -858,7 +839,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
     // n10-S5.7: with its files too -- exactly the draft's own, carried by the send.
     if (!completed && failure.kind === "failure" && !startedServerRunId
       && isAgentChatQueueClaimActiveRefusal(error) && input.isAgentRunContextCurrent(runContext)
-      && queueAgentChatRefusedStart(runContext.conversationKey, buildAgentChatRefusedStartSend(draft))) {
+      && handOnAgentChatBusyStart(input, draft, runContext, stoppedSinceStart())) {
       input.clearCheckpointLocalChatEntries(buildAgentChatDesktopProtocolFailureCleanupIds(entryIds))
       input.removeTransientLocalChatEntries(runContext.conversationKey, buildAgentChatDesktopProtocolFailureCleanupIds(entryIds))
       input.setError(null)
@@ -883,7 +864,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
     if (!input.isAgentRunContextCurrent(runContext)) return
     if (failure.kind === "detached") {
       // Nothing reached the server: the words go back to the composer, silently.
-      input.restoreSubmittedDraftToComposer(draft, runContext)
+      giveAgentChatDraftBack(input, draft, runContext)
       input.setError(null)
     } else if (failure.kind === "abort") {
       input.clearSubmittedLocalChatAttachments(draft, runContext)
@@ -916,6 +897,7 @@ export async function runAgentChatDesktopProtocolLifecycle(
       detachAuthorityAbort()
       input.activeStudioRunRegistry.unregister(runContext, controller)
       runRegistered = false
+      streamSeat?.release()
     }
     // Lot G — G3 (TR-07): a new conversation's route is entered once its run id
     // is stored (`recordStartedServerRun`), no longer the moment the run is

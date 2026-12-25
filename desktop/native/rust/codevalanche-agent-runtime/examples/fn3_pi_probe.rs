@@ -93,6 +93,7 @@ fn main() {
         writeln!(file, "launch").unwrap();
     }
     let mut state = script["state"].clone();
+    let mut turns = 0usize;
     for line in io::stdin().lock().lines() {
         let Ok(line) = line else { break };
         if let Some(file) = log.as_mut() {
@@ -129,7 +130,13 @@ fn main() {
             "prompt" => {
                 reply(script["promptReply"].as_object().map(|_| script["promptReply"].clone()).unwrap_or_else(|| json!({"disposition": "started"})));
                 // Each prompt is a turn of its own (the next message to the same Pi).
-                play(script["steps"].as_array().cloned().unwrap_or_default(), responses.clone(), stop_marker.clone());
+                turns += 1;
+                let steps = if turns == 2 && script["secondSteps"].is_array() {
+                    &script["secondSteps"]
+                } else {
+                    &script["steps"]
+                };
+                play(steps.as_array().cloned().unwrap_or_default(), responses.clone(), stop_marker.clone());
             }
             "abort" => {
                 reply(Value::Null);

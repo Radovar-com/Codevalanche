@@ -18,7 +18,7 @@ function harness() {
     setError:(error:unknown)=>{if(error)feedback.push(error)},focusComposer:()=>feedback.push('focus'),
     postGoalAction:async(conversationId:string,body:Record<string,unknown>)=>{posts.push({conversationId,body});return post()},
   } as AgentChatGoalControlDeps
-  return { get control(){return createAgentChatGoalControl(deps)},posts,cancelled,feedback,pending,invalidate:()=>{admitted=false},
+  return { deps, get control(){return createAgentChatGoalControl(deps)},posts,cancelled,feedback,pending,invalidate:()=>{admitted=false},
     navigate:(id:string)=>{scope={...scope,conversationId:id,visitGeneration:scope.visitGeneration+1};goal={...goal,id:'goal-'+id,runId:'run-'+id};runId='run-'+id},
     replace:()=>{goal={...goal,id:'goal-new',controlRevision:9,runId:'run-new'};runId='run-new'},
     stopWith:(fn:()=>Promise<void>)=>{running=true;stop=fn},postWith:(fn:()=>Promise<{ok:boolean}>)=>{post=fn},
@@ -54,4 +54,33 @@ test('retry after an ambiguous post reuses the exact intent through a controller
 
 test('a control invoked from an obsolete scope cannot take pending ownership',async()=>{
  const h=harness();h.invalidate();await h.control.resumeActiveGoal();await h.control.completeActiveGoal();assert.deepEqual(h.pending,[]);assert.deepEqual(h.feedback,[]);assert.equal(h.posts.length,0)
+})
+
+test("draft creation retries reuse the visit key, but identical titles on new visits are independent",async()=>{
+ const h=harness()
+ h.navigate("draft-new")
+ const keys:string[]=[]
+ h.deps.createConversationForGoal=async (...args)=>{
+   const [,key]=Array.from(args) as string[]
+   keys.push(key)
+   return keys.length===1 ? null : "target-"+keys.length
+ }
+ assert.equal((await h.control.setGoal("Same")).ok,false)
+ assert.equal((await h.control.setGoal("Same")).ok,true)
+ h.navigate("different")
+ h.navigate("draft-new")
+ assert.equal((await h.control.setGoal("Same")).ok,true)
+ assert.ok(keys[0])
+ assert.equal(keys[0],keys[1])
+ assert.notEqual(keys[1],keys[2])
+ assert.deepEqual(h.posts.map(p=>p.conversationId),["target-2","target-3"])
+})
+test("a reply for a goal from the previous visit cannot clear the current composer",async()=>{
+ const h=harness(),late=deferred<{ok:boolean}>()
+ h.postWith(()=>late.promise)
+ const old=h.control.setGoal("Older")
+ h.navigate("b")
+ late.resolve({ok:true})
+ assert.deepEqual(await old,{ok:false})
+ assert.deepEqual(h.feedback,[])
 })

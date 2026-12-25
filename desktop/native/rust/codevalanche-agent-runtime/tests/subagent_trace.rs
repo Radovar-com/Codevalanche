@@ -6,6 +6,10 @@
 mod runtime_fixture {
     include!("support/run_runtime.rs");
 }
+#[path = "support/agent_route_shapes.rs"]
+mod agent_route_shapes;
+#[path = "support/agent_message_wire.rs"]
+pub mod agent_message_wire;
 use codevalanche_agent_runtime::{
     http::{runs::service::RunsService, AgentRequest, RequestLease},
     run_trace,
@@ -63,6 +67,11 @@ fn subagents_route_traces_each_control_under_user_data() {
         let response = post(case["input"].clone());
         assert_eq!(response.status, 409);
         assert_eq!(serde_json::from_slice::<Value>(&response.body).unwrap(), json!({"ok":false,"error":"run_not_live"}));
+        let body = serde_json::from_slice::<Value>(&response.body).unwrap();
+        agent_route_shapes::check("POST", "runs/:param/subagents", response.status, &body);
+        agent_message_wire::studio_peer("subagent", &json!({"runId":run, "input":{
+            "request":case["input"],"body":body,"status":response.status
+        }}));
         let written = std::fs::read_to_string(&log).unwrap();
         assert_eq!(written.lines().count(), 1);
         let expected = case["line"].as_str().unwrap().replace("\"runId\":\"run_a\"", &format!("\"runId\":\"{run}\""));

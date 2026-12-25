@@ -164,7 +164,7 @@ fn find_lock(root: &Path) -> Option<PathBuf> {
 }
 
 #[test]
-#[ignore]
+#[ignore = "needs the installed engine, a local model and a live profile (CV_LIVE_ENGINE=1, CV_LIVE_PROFILE)"]
 fn local_conversations_answer_every_turn_switch_back_and_forth_and_wait_their_turn() {
     if std::env::var("CV_LIVE_ENGINE").as_deref() != Ok("1") {
         return;

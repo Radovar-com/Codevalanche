@@ -2,6 +2,7 @@ import type { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../c
 
 export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_KO = {
   "studio.git.privatePageStaged": "비공개 페이지 데이터가 스테이징되었습니다. Git 클라이언트에서 해당 데이터를 스테이징 해제한 후 다시 시도하세요.",
+  "studio.git.sshCommandRefused": "이 프로젝트에는 자체 SSH 명령이 설정되어 있으며 Codevalanche는 이를 실행하지 않습니다. 이 원격 저장소에는 Git 클라이언트를 사용하세요.",
   "studio.git.activityPr.reviewRequested": "리뷰 요청됨",
   "studio.git.activityPr.nextCheck": "다음 확인",
   "studio.git.activityPr.mergeBlocked": "병합이 차단되었습니다",
@@ -24,7 +25,7 @@ export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_KO = {
   "studio.git.convPr.resume": "여기서 재개",
   "studio.git.convPr.merged": "PR #{number} 병합됨",
   "studio.git.convPr.openPr": "PR #{number} 열림",
-  "studio.git.convPr.prRef": "풀 리퀘스트 #{number}",
+  "studio.git.convPr.prRef": "PR #{number}",
   "studio.git.convPr.draft": "초안",
   "studio.git.convPr.branchUpdated": "{branch} 업데이트됨",
   "studio.git.convPr.openedToast": "{branch}에서 풀 리퀘스트를 열었습니다",

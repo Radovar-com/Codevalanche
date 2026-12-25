@@ -60,6 +60,8 @@ pub trait AuditChain: Send + Sync + 'static {
     fn append(&self, record: AuditRecord) -> Result<(), String>;
     /// `audit.read(limit)`: `{ok, entries, total, chainValid, ...}` verbatim.
     fn read(&self, limit: usize) -> Value;
+    /// The same answer with the last `limit` entries of one device only.
+    fn read_device(&self, device_id: &str, limit: usize) -> Value;
     /// `lastAppendAt`, ms since the epoch.
     fn last_append_at(&self) -> Option<u64>;
 }
@@ -163,6 +165,18 @@ impl AuditChain for MemoryAuditChain {
         json!({
             "ok": true,
             "entries": entries[start..].to_vec(),
+            "total": entries.len(),
+            "chainValid": true,
+        })
+    }
+
+    fn read_device(&self, device_id: &str, limit: usize) -> Value {
+        let bounded = limit.clamp(1, BRIDGE_AUDIT_READ_LIMIT);
+        let entries = self.lock();
+        let own: Vec<&Value> = entries.iter().filter(|entry| entry["deviceId"] == device_id).collect();
+        json!({
+            "ok": true,
+            "entries": own[own.len().saturating_sub(bounded)..],
             "total": entries.len(),
             "chainValid": true,
         })
@@ -282,6 +296,9 @@ impl AuditChain for FileAuditChain {
     }
     fn read(&self, limit: usize) -> Value {
         self.0.read(Some(limit)).to_json()
+    }
+    fn read_device(&self, device_id: &str, limit: usize) -> Value {
+        self.0.read_device(device_id, Some(limit)).to_json()
     }
     fn last_append_at(&self) -> Option<u64> {
         self.0.last_append_at()

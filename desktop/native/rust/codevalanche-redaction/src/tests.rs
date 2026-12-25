@@ -140,3 +140,21 @@ fn stream_overrides_keep_the_legacy_boundary_without_widening_native_refusals() 
         assert!(!contains_token(&fake(stream.prefix, stream.min)));
     }
 }
+
+#[test]
+fn keys_of_the_supported_xai_and_groq_providers_are_masked() {
+    // The real layouts: 80 and 52 letters and digits after the prefix.
+    for token in [fake("xai-", 80), fake("gsk_", 52)] {
+        assert_eq!(mask(&format!("the key is {token}\n")), "the key is [REDACTED]\n");
+        assert!(contains_token(&token));
+    }
+    // Real file names of the public provider package stay readable.
+    let package = "xai";
+    for (module, extension) in [
+        ("responses-language-model", "ts"),
+        ("chat-completions-streaming-options", "d.ts"),
+    ] {
+        let text = format!("{package}-{module}.{extension}");
+        assert_eq!(mask(&text), text);
+    }
+}

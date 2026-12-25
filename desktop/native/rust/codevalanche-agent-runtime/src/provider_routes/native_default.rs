@@ -18,7 +18,7 @@ use super::{env::Env, managed::NEW_RUN_UNAVAILABLE_MESSAGE};
 use crate::{error::AgentError, ports::NativeDefault, AgentResult};
 use codevalanche_ai_connections::{
     accounts::codex_home::SIGN_IN_REQUIRED,
-    feed::default_run::{decode_choice, Input, NativeDefaultRun},
+    feed::default_run::{decode_choice, Input, NativeDefaultRun, CLAUDE_SETTINGS_LINKED, CODEX_SETTINGS_LINKED},
     json_compat, Context,
 };
 use serde_json::Value;
@@ -92,12 +92,17 @@ impl DefaultLease {
         self.0.legacy_connection_id()
     }
     pub fn assert_current(&self) -> AgentResult<()> {
-        self.0.assert_current().map_err(|_| unavailable())
+        self.0.assert_current().map_err(refused)
     }
 }
 
 fn unavailable() -> AgentError {
     AgentError::new(409, UNAVAILABLE, NEW_RUN_UNAVAILABLE_MESSAGE)
+}
+
+/// A refusal with a remedy of its own keeps its code; the interface words it.
+fn refused(code: &'static str) -> AgentError {
+    if [SIGN_IN_REQUIRED, CODEX_SETTINGS_LINKED, CLAUDE_SETTINGS_LINKED].contains(&code) { AgentError::new(409, code, code) } else { unavailable() }
 }
 
 /// Capture the launch. A missing Codex session uses the existing native sign-in error.
@@ -111,9 +116,7 @@ pub fn capture(ctx: &Context, raw_env: &Env, launch: &Launch<'_>) -> AgentResult
         workspace_root: Some(launch.workspace_root.to_owned()),
         command: launch.command.map(str::to_owned),
     };
-    NativeDefaultRun::capture(&scoped, &input).map(DefaultLease).map_err(|code| {
-        if code == SIGN_IN_REQUIRED { AgentError::new(409, code, code) } else { unavailable() }
-    })
+    NativeDefaultRun::capture(&scoped, &input).map(DefaultLease).map_err(refused)
 }
 
 /// What the run's own request says about the default choice (`claudeCliProviderFactory.ts`).
@@ -193,9 +196,9 @@ pub fn validated_root(ctx: &Context, raw_env: &Env, check: &Validation<'_>) -> O
     let launch = Launch { driver_id: driver, harness_id: harness, choice: &host_choice, workspace_root: root, command: None };
     match capture(ctx, raw_env, &launch) {
         Ok(lease) => lease.assert_current().ok()?,
-        // Admission captures again and can surface the established sign-in response.
-        Err(error) if error.code == SIGN_IN_REQUIRED => {}
-        Err(_) => return None,
+        Err(error) if error.code == UNAVAILABLE => return None,
+        // A refusal with a remedy of its own: admission captures again and says it.
+        Err(_) => {}
     }
     Some(root.to_owned())
 }

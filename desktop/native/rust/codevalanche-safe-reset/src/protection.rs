@@ -1,7 +1,7 @@
 //! Durable, credential-free safety history for reset target planning.
 use super::{
     is_reparse_or_symlink, normalize_comparable, validate_physical_root, RegisteredProject,
-    ResetError, STATE_TARGETS,
+    ResetError, AT_NEXT_START, STATE_TARGETS,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -11,7 +11,8 @@ use std::path::Path;
 
 /// Credential-free safety history, outside every reset target. It stores only
 /// app-owned target IDs; protected directory scopes are never forgotten.
-pub const SAFE_RESET_PROTECTION_FILE: &str = ".safe-reset-protection-v1.json";
+/// The agents' journal reads it by the same name, to know what an older reset left.
+pub const SAFE_RESET_PROTECTION_FILE: &str = codevalanche_agent_durable_writer::RESET_RECORD_FILE;
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -63,7 +64,10 @@ pub(super) fn read_reset_protection(
     if record.schema_version != 1
         || record.protected_target_ids.iter().any(|id| {
             if let Some(name) = id.strip_prefix("state:") {
-                return !STATE_TARGETS.iter().any(|(known, _)| *known == name);
+                return !STATE_TARGETS
+                    .iter()
+                    .chain(AT_NEXT_START)
+                    .any(|(known, _)| *known == name);
             }
             if let Some(hash) = id.strip_prefix("registry:") {
                 return hash.len() != 64
@@ -80,6 +84,61 @@ pub(super) fn read_reset_protection(
         ));
     }
     Ok(Some(record))
+}
+
+/// What the app itself keeps beside the projects, none of it a project whose
+/// registration went missing. `depth` is that of the folder holding the entry:
+/// 0 is the store, 1 an account's part of it, where the projects lie. Every
+/// other entry stays unexplained, and unexplained refuses the reset.
+fn is_the_apps_own(path: &Path, metadata: &fs::Metadata, depth: usize) -> bool {
+    let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+    if is_reparse_or_symlink(metadata) || depth > 1 {
+        return false;
+    }
+    if metadata.is_file() {
+        // An account's screen state before `.creator-private`, and the mark of
+        // the account a part of the store belongs to.
+        return name == "studio-ui-state.json" || name.starts_with("account-owner.");
+    }
+    match name {
+        // An account's screen state, with its lock.
+        ".creator-private" => holds_only_files(path, |_| true),
+        // What moving a guest's projects to an account recorded.
+        "profile-migrations" if depth == 0 => {
+            holds_only_files(path, |name| name.ends_with(".json"))
+        }
+        _ => is_a_deleted_project(path, name),
+    }
+}
+
+fn holds_only_files(folder: &Path, known: impl Fn(&str) -> bool) -> bool {
+    fs::read_dir(folder).is_ok_and(|mut entries| {
+        entries.all(|entry| {
+            entry.is_ok_and(|entry| {
+                entry.file_name().to_str().is_some_and(&known)
+                    && fs::symlink_metadata(entry.path())
+                        .is_ok_and(|kind| kind.is_file() && !is_reparse_or_symlink(&kind))
+            })
+        })
+    })
+}
+
+/// A project kept in the app's data that the person deleted: its code stays
+/// here, in the store, which no reset target reaches, under the marker the
+/// deletion wrote once its app data was gone.
+fn is_a_deleted_project(folder: &Path, id: &str) -> bool {
+    let marker = folder.join("registry-removed.json");
+    let read = fs::symlink_metadata(&marker)
+        .is_ok_and(|kind| {
+            kind.is_file() && !is_reparse_or_symlink(&kind) && kind.len() <= 1_048_576
+        })
+        .then(|| fs::read(&marker).ok())
+        .flatten()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
+    read.is_some_and(|marker| marker["workspaceId"] == id && marker["appDataDeletedAt"].is_string())
+        && fs::symlink_metadata(folder.join(".creator")).is_err()
 }
 
 pub(super) fn has_orphaned_registry(
@@ -113,6 +172,9 @@ pub(super) fn has_orphaned_registry(
                     "Cannot classify registry history.",
                 )
             })?;
+            if is_the_apps_own(&entry.path(), &metadata, depth) {
+                continue;
+            }
             if is_reparse_or_symlink(&metadata) || !metadata.is_dir() || depth >= 8 {
                 return Ok(true);
             }
@@ -165,10 +227,11 @@ pub(super) fn persist_reset_protection(
     ));
     let destination = state_root.join(SAFE_RESET_PROTECTION_FILE);
     let result = (|| {
-        codevalanche_fs_journal::atomic::create_new_file(&temporary, &bytes)?;
+        codevalanche_fs_atomic::atomic::create_new_file(&temporary, &bytes)?;
         // Ș1 (28 nov): the single write door's rename (written through on Windows).
-        codevalanche_fs_journal::atomic::replace_writable_from(&temporary, &destination).map_err(io::Error::other)?;
-        codevalanche_fs_journal::atomic::open_existing_for_write(&destination)?.sync_all()?;
+        codevalanche_fs_atomic::atomic::replace_writable_from(&temporary, &destination)
+            .map_err(io::Error::other)?;
+        codevalanche_fs_atomic::atomic::open_existing_for_write(&destination)?.sync_all()?;
         #[cfg(unix)]
         fs::File::open(&state_root)?.sync_all()?;
         Ok::<(), io::Error>(())
@@ -182,4 +245,3 @@ pub(super) fn persist_reset_protection(
     }
     Ok(())
 }
-

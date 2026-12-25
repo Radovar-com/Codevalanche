@@ -36,6 +36,7 @@ export function describeCodevalancheRuntimePackRefusal(code: CodevalancheRuntime
     case "payload_invalid": return settingsT("settings.runtimePack.refusal.payload_invalid")
     case "rollback_refused": return settingsT("settings.runtimePack.refusal.rollback_refused")
     case "canary_failed": return settingsT("settings.runtimePack.refusal.canary_failed")
+    case "canary_timed_out": return settingsT("settings.cli.failure.checkTimedOut")
     case "archive_invalid": return settingsT("settings.runtimePack.refusal.archive_invalid")
     case "download_failed": return settingsT("settings.runtimePack.refusal.download_failed")
     case "extraction_failed": return settingsT("settings.runtimePack.refusal.extraction_failed")

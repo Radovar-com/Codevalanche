@@ -32,12 +32,17 @@ test('bit-vec admite exact versiunile cerute de bit-set și yasna în fiecare la
   assert.ok(verificaNume('bit-vec', { ...bitVec, [nativ]: bitVec[desktop] }).length)
 })
 
+// Din sursa 1.1.90 ambele proiecte folosesc aceeași versiune de pem și rcgen,
+// iar excepția pentru diferența dintre proiecte a fost scoasă din inventar.
+// Orice a doua versiune, în același proiect sau în altul, e refuzată din nou.
 for (const [nume, a, b] of [['pem', '4.0.0', '4.0.1'], ['rcgen', '0.14.10', '0.14.12']]) {
-  test(nume + ' rămâne separat între proiecte, cu o singură versiune în fiecare', () => {
-    assert.deepEqual(verificaNume(nume, { [nativ]: [a], [desktop]: [b] }), [])
+  test(nume + ' are o singură versiune în toate proiectele', () => {
+    assert.equal(inventar.dubluriCargoRevizuite?.[nume], undefined, nume)
+    assert.deepEqual(verificaNume(nume, { [nativ]: [a], [desktop]: [a] }), [])
+    assert.ok(verificaNume(nume, { [nativ]: [a], [desktop]: [b] }).length)
     assert.ok(verificaNume(nume, { [nativ]: [b], [desktop]: [a] }).length)
-    assert.ok(verificaNume(nume, { [nativ]: [a, b], [desktop]: [b] }).length)
-    assert.ok(verificaNume(nume, { [nativ]: [a], [desktop]: [b], [mac]: [a] }).length)
+    assert.ok(verificaNume(nume, { [nativ]: [a, b], [desktop]: [a] }).length)
+    assert.ok(verificaNume(nume, { [nativ]: [a], [desktop]: [a], [mac]: [b] }).length)
   })
 }
 

@@ -12,9 +12,11 @@ use std::{
     path::PathBuf,
     sync::{
         atomic::{AtomicU8, Ordering},
-        Arc, Condvar, Mutex, TryLockError,
+        Arc, Condvar, Mutex, MutexGuard, TryLockError,
     },
 };
+
+mod person_stop;
 
 #[derive(Clone)]
 pub struct HttpRequest {
@@ -299,8 +301,11 @@ impl NativeUpdateService {
         );
         ActionResult::err(code)
     }
+    fn locked(&self) -> MutexGuard<'_, Inner> {
+        self.inner.lock().unwrap()
+    }
     fn active(&self) -> bool {
-        self.inner.lock().unwrap().active
+        self.locked().active
     }
     pub fn status_json(&self) -> Value {
         let inner = self.inner.lock().unwrap();
@@ -513,12 +518,18 @@ impl NativeUpdateService {
             let Some(candidate) = inner.candidate.clone() else {
                 return ActionResult::err("no_update_candidate");
             };
+            // Dropped before the transfer exists and under the lock `pause`
+            // takes, so nothing the transfer does later can erase a new pause.
+            if self.forget_person_stop(&candidate.version).is_err() {
+                return ActionResult::err("update_metadata_persist_failed");
+            }
+            self.stop.store(0, Ordering::SeqCst);
             inner.active = true;
             inner.state["status"] = json!("downloading");
+            Self::set_download_flags(&mut inner.state, false, false);
             inner.state["failureCode"] = json!("");
             candidate
         };
-        self.stop.store(0, Ordering::SeqCst);
         self.events.emit(self.snapshot());
         let service = self.clone();
         if std::thread::Builder::new()
@@ -556,24 +567,6 @@ impl NativeUpdateService {
         }
         ActionResult::ok()
     }
-    pub fn pause(&self) -> ActionResult {
-        if !self.active() {
-            return ActionResult::err("no_active_download");
-        }
-        self.stop.store(1, Ordering::SeqCst);
-        self.publish(json!({"status":"paused"}));
-        ActionResult::ok()
-    }
-    pub fn cancel(&self) -> ActionResult {
-        let Ok(_operation) = self.operation.try_lock() else {
-            return ActionResult::err("update_operation_in_progress");
-        };
-        if self.active() {
-            self.stop.store(2, Ordering::SeqCst);
-            self.settle();
-        }
-        self.clear_locked()
-    }
     pub fn clear(&self) -> ActionResult {
         let Ok(_operation) = self.operation.try_lock() else {
             return ActionResult::err("update_operation_in_progress");
@@ -581,9 +574,9 @@ impl NativeUpdateService {
         if self.active() {
             return ActionResult::err("update_download_already_running");
         }
-        self.clear_locked()
+        self.clear_locked(false)
     }
-    fn clear_locked(&self) -> ActionResult {
+    fn clear_locked(&self, cancelled: bool) -> ActionResult {
         let Some(candidate) = self.inner.lock().unwrap().candidate.clone() else {
             return ActionResult::err("no_update_candidate");
         };
@@ -595,6 +588,7 @@ impl NativeUpdateService {
         {
             return self.fail("update_clear_failed", true);
         }
+        Self::set_download_flags(&mut self.locked().state, false, cancelled);
         self.publish(
             json!({"status":"available","bytesDownloaded":0,"resumed":false,"failureCode":""}),
         );
@@ -650,6 +644,12 @@ impl NativeUpdateService {
             }
             Ok::<_, String>(("available", 0))
         })();
+        let stopped = self.person_stop(&candidate.version);
+        Self::set_download_flags(
+            &mut self.locked().state,
+            matches!(result, Ok(("paused", _))) && stopped.is_none(),
+            matches!(result, Ok(("available", _))) && stopped.as_deref() == Some("cancelled"),
+        );
         match result {
             Ok((status, count)) => self.publish(
                 json!({"status":status,"bytesDownloaded":count,"resumed":count>0,"failureCode":""}),

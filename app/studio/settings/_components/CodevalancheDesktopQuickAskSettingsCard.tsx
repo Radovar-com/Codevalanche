@@ -1,5 +1,6 @@
 "use client"
 
+import { codevalancheSettingsInlineEscape } from "@/app/studio/settings/_components/codevalancheSettingsInlineEscape"
 import { useState, type KeyboardEvent } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -105,6 +106,7 @@ export function CodevalancheDesktopQuickAskSettingsCard(input: {
                 setRefusal(null)
                 setRecording((value) => !value)
               }}
+              {...codevalancheSettingsInlineEscape(recording)}
               onKeyDown={onRecorderKeyDown}
               onBlur={() => setRecording(false)}
             >

@@ -1,7 +1,7 @@
 //! Lot E — E5 (Q90): the shell's own native dialogs, for real, on a desktop no
 //! one can see.
 //!
-//! Run explicitly: `cargo test --test native_dialogs -- --ignored --nocapture`.
+//! Runs with the normal suite: `cargo test --test native_dialogs -- --nocapture`.
 //!
 //! Each case runs the PRODUCTION dialog function (`show_workspace_folder_dialog`)
 //! exactly the way the shell runs it — on a
@@ -24,9 +24,8 @@
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use codevalanche_desktop_shell::commands::authorities::workspace_selection::{
-    dialog_title, show_workspace_folder_dialog,
-};
+use codevalanche_desktop_shell::commands::authorities::workspace_selection::show_workspace_folder_dialog;
+use codevalanche_desktop_shell::commands::dialog_copy::dialog_words;
 use codevalanche_desktop_shell::window::dialog_centring::{CentredOnOwner, OwnerWindow};
 use codevalanche_desktop_shell::window::placement::centred_origin;
 use windows_sys::Win32::Foundation::HWND;
@@ -217,10 +216,8 @@ fn assert_owned_modal_and_centred<T>(title: &str, measured: &Measured<T>) {
 }
 
 #[test]
-#[ignore = "opens the real Windows folder picker, on a private desktop no one can see"]
-fn the_open_local_workspace_picker_is_owned_modal_and_centred() {
-    let title = dialog_title("pickWorkspaceFolder");
-    assert_eq!(title, "Open Local Workspace");
+fn the_workspace_folder_picker_is_owned_modal_and_centred() {
+    let title: &'static str = dialog_words("en").choose_folder.leak();
     let measured = open_measure_and_cancel(title, true, move |owner| show_workspace_folder_dialog(owner, title));
     assert_owned_modal_and_centred(title, &measured);
     assert_eq!(measured.outcome, None, "cancelling the picker is a cancel");
@@ -229,9 +226,8 @@ fn the_open_local_workspace_picker_is_owned_modal_and_centred() {
 /// No Studio window to own it: the picker still opens — unowned, as it did
 /// before Q90 — and cancelling it is still a cancel. The action is never refused.
 #[test]
-#[ignore = "opens the real Windows folder picker, on a private desktop no one can see"]
 fn with_no_studio_window_the_picker_still_opens_as_before() {
-    let title = dialog_title("pickWorkspaceFolder");
+    let title: &'static str = dialog_words("en").choose_folder.leak();
     let measured = open_measure_and_cancel(title, false, move |owner| show_workspace_folder_dialog(owner, title));
     let (dialog, _) = measured.dialog.expect("the picker appeared with no owner");
     eprintln!("{title} (no owner): dialog {dialog:?}");

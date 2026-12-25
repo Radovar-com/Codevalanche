@@ -1,3 +1,5 @@
+#[path = "compare_current.rs"]
+mod current;
 use crate::snapshots::{id, sha256};
 use crate::{ProjectsContext, ProjectsError, ProjectsResult};
 use hmac::{Hmac, Mac};
@@ -20,11 +22,9 @@ fn hash_parts(parts: &[String]) -> String {
     }
     sha256(bytes)
 }
-fn split_lines(s: &str) -> Vec<String> {
-    s.split('\n')
-        .map(|s| s.strip_suffix('\r').unwrap_or(s).to_string())
-        .collect()
-}
+#[path = "compare_wide.rs"]
+mod wide;
+use wide::{content_id, line_key};
 fn hunk_id(path: &str, core: String, n: usize) -> String {
     format!(
         "hunk_{}",
@@ -81,18 +81,31 @@ fn trimmed(rows: &[Row]) -> Vec<Value> {
 #[path = "compare_read_tests.rs"]
 mod read_tests;
 
-/// Exact legacy LCS read model, including stable digest and hunk identities.
+struct FileComparison {
+    body: Value,
+    line_counts: Option<(usize, usize)>,
+}
+
 pub fn file_diff(path: &str, before: Option<&str>, after: Option<&str>, ignore: bool) -> Value {
+    let FileComparison { mut body, line_counts } = compare_file(path, before, after, ignore);
+    if let Some((added, deleted)) = line_counts {
+        body["addedLineCount"] = json!(added);
+        body["deletedLineCount"] = json!(deleted);
+    } else {
+        body["lineCountsUnavailable"] = json!(true);
+    }
+    body
+}
+
+/// Keep the content digest independent of preview size and line counts.
+fn compare_file(path: &str, before: Option<&str>, after: Option<&str>, ignore: bool) -> FileComparison {
     #[cfg(test)]
     read_tests::DIFF_CALLS.set(read_tests::DIFF_CALLS.get() + 1);
-    let status = if before == after {
-        "unchanged"
-    } else if before.is_none() {
-        "added"
-    } else if after.is_none() {
-        "removed"
-    } else {
-        "modified"
+    let status = match (before, after) {
+        (None, Some(_)) => "added",
+        (Some(_), None) => "removed",
+        (Some(a), Some(b)) if a != b => "modified",
+        _ => "unchanged",
     };
     let old = crate::snapshots::count_lines(before);
     let new = crate::snapshots::count_lines(after);
@@ -111,65 +124,44 @@ pub fn file_diff(path: &str, before: Option<&str>, after: Option<&str>, ignore: 
     let dh = hash_parts(&parts);
     let mut preview = vec![];
     let mut hunks = vec![];
-    if status == "added" || status == "removed" {
-        let content = if status == "added" {
-            after.unwrap()
+    let mut counts = Some((0, 0));
+    if let (None, Some(content)) | (Some(content), None) = (before, after) {
+        counts = Some((new, old));
+        let (kind, os, oc, ns, nc) = if before.is_none() {
+            ("add", 0, 0, 1, new)
         } else {
-            before.unwrap()
+            ("remove", 1, old, 0, 0)
         };
-        let lines = split_lines(content);
-        let kind = if status == "added" { "add" } else { "remove" };
-        let (os, oc, ns, nc) = if status == "added" {
-            (0, 0, 1, new)
-        } else {
-            (1, old, 0, 0)
-        };
-        preview = lines
-            .iter()
+        preview = content.lines()
             .take(120)
             .map(|v| json!({"type":kind,"value":v}))
             .collect();
-        let core = hash_parts(&[kind.into(), hash_parts(&lines)]);
-        hunks.push(json!({"id":hunk_id(path,core,0),"header":format!("@@ -{os},{oc} +{ns},{nc} @@"),"oldStart":os,"oldCount":oc,"newStart":ns,"newCount":nc,"lines":lines.iter().take(1024).map(|v|json!({"type":kind,"value":v})).collect::<Vec<_>>(),"truncated":lines.len()>1024}));
-    } else if status == "modified" {
-        let b = split_lines(before.unwrap());
-        let a = split_lines(after.unwrap());
-        let key = |s: &String| {
-            if ignore {
-                s.split_whitespace().collect::<Vec<_>>().join(" ")
-            } else {
-                s.clone()
-            }
+        let core = hash_parts(&[kind.into(), content_id(content)]);
+        hunks.push(json!({"id":hunk_id(path,core,0),"header":format!("@@ -{os},{oc} +{ns},{nc} @@"),"oldStart":os,"oldCount":oc,"newStart":ns,"newCount":nc,"lines":content.lines().take(1024).map(|v|json!({"type":kind,"value":v})).collect::<Vec<_>>(),"truncated":new.max(old) + usize::from(content.ends_with('\n'))>1024}));
+    } else if let (Some(before), Some(after), "modified") = (before, after, status) {
+        let equal = |(a, b): &(&str, &str)| {
+            if ignore { a.split_whitespace().eq(b.split_whitespace()) } else { a == b }
         };
-        let bk = b.iter().map(key).collect::<Vec<_>>();
-        let ak = a.iter().map(key).collect::<Vec<_>>();
-        let mut pre = 0;
-        while pre < bk.len().min(ak.len()) && bk[pre] == ak[pre] {
-            pre += 1
-        }
-        let mut suf = 0;
-        while suf < bk.len().min(ak.len()) - pre && bk[bk.len() - 1 - suf] == ak[ak.len() - 1 - suf]
-        {
-            suf += 1
-        }
+        let pre = before.lines().zip(after.lines()).take_while(equal).count();
+        let suf = before.lines().rev().zip(after.lines().rev()).take(old.min(new) - pre)
+            .take_while(equal).count();
         let kp = pre.saturating_sub(3);
         let ks = suf.saturating_sub(3);
-        let bm = &b[kp..b.len() - ks];
-        let am = &a[kp..a.len() - ks];
-        if bm.len() + am.len() > 1000 {
-            preview.extend(
-                b.iter()
-                    .take(20)
-                    .map(|v| json!({"type":"remove","value":v})),
-            );
-            preview.push(json!({"type":"context","value":"... diff preview truncated ..."}));
-            preview.extend(a.iter().take(20).map(|v| json!({"type":"add","value":v})));
+        // Count terminal separators conservatively at the existing edit
+        // boundary, even though they are not lines in the review totals.
+        let ends = usize::from(before.ends_with('\n')) + usize::from(after.ends_with('\n'));
+        if old + new - 2 * (kp + ks) + ends > 1000 {
+            counts = wide::compare(before, after, pre, old - pre - suf, new - pre - suf, ignore, &mut preview);
             hunks.push(json!({"id":hunk_id(path,hash_parts(&[bh.clone().unwrap_or_default(),ah.clone().unwrap_or_default()]),0),"header":format!("@@ -1,{old} +1,{new} @@"),"oldStart":if old>0{1}else{0},"oldCount":old,"newStart":if new>0{1}else{0},"newCount":new,"lines":preview,"truncated":true}));
         } else {
+            let bm = before.lines().skip(kp).take(old - kp - ks).collect::<Vec<_>>();
+            let am = after.lines().skip(kp).take(new - kp - ks).collect::<Vec<_>>();
+            let bk = bm.iter().map(|s| line_key(s, ignore)).collect::<Vec<_>>();
+            let ak = am.iter().map(|s| line_key(s, ignore)).collect::<Vec<_>>();
             let mut table = vec![vec![0usize; am.len() + 1]; bm.len() + 1];
             for i in (0..bm.len()).rev() {
                 for j in (0..am.len()).rev() {
-                    table[i][j] = if key(&bm[i]) == key(&am[j]) {
+                    table[i][j] = if bk[i] == ak[j] {
                         table[i + 1][j + 1] + 1
                     } else {
                         table[i + 1][j].max(table[i][j + 1])
@@ -179,17 +171,17 @@ pub fn file_diff(path: &str, before: Option<&str>, after: Option<&str>, ignore: 
             let (mut i, mut j, mut ol, mut nl) = (0, 0, kp + 1, kp + 1);
             let mut rows = vec![];
             while i < bm.len() || j < am.len() {
-                let (kind, value) = if i < bm.len() && j < am.len() && key(&bm[i]) == key(&am[j]) {
-                    let v = am[j].clone();
+                let (kind, value) = if i < bm.len() && j < am.len() && bk[i] == ak[j] {
+                    let v = am[j].to_owned();
                     i += 1;
                     j += 1;
                     ("context", v)
                 } else if i < bm.len() && (j == am.len() || table[i + 1][j] >= table[i][j + 1]) {
-                    let v = bm[i].clone();
+                    let v = bm[i].to_owned();
                     i += 1;
                     ("remove", v)
                 } else {
-                    let v = am[j].clone();
+                    let v = am[j].to_owned();
                     j += 1;
                     ("add", v)
                 };
@@ -208,6 +200,7 @@ pub fn file_diff(path: &str, before: Option<&str>, after: Option<&str>, ignore: 
                     nl += 1
                 }
             }
+            counts = Some((am.len() - table[0][0], bm.len() - table[0][0]));
             preview = trimmed(&rows);
             let mut ranges: Vec<(usize, usize)> = vec![];
             for (idx, row) in rows.iter().enumerate() {
@@ -270,7 +263,10 @@ pub fn file_diff(path: &str, before: Option<&str>, after: Option<&str>, ignore: 
             }
         }
     }
-    json!({"status":status,"beforeLineCount":old,"afterLineCount":new,"lineDelta":new as i64-old as i64,"previewLines":preview,"beforeSha256":bh,"afterSha256":ah,"diffSha256":dh,"hunks":hunks})
+    FileComparison {
+        body: json!({"status":status,"beforeLineCount":old,"afterLineCount":new,"lineDelta":new as i64-old as i64,"previewLines":preview,"beforeSha256":bh,"afterSha256":ah,"diffSha256":dh,"hunks":hunks}),
+        line_counts: counts,
+    }
 }
 pub fn snapshot_tree(
     ctx: &ProjectsContext,
@@ -349,18 +345,26 @@ struct RunningReviewSummary {
     added_line_count: u64,
     deleted_line_count: u64,
     first_changed_path: Option<String>,
+    #[serde(skip_serializing_if = "nothing")]
+    skipped_file_count: usize,
+    #[serde(skip_serializing_if = "nothing")]
+    partial_line_file_count: usize,
+}
+
+fn nothing(count: &usize) -> bool {
+    *count == 0
 }
 
 impl RunningReviewSummary {
-    fn record(&mut self, path: String, diff: &Value) {
+    fn record(&mut self, path: String, counts: Option<(usize, usize)>) {
         self.file_count += 1;
         self.first_changed_path.get_or_insert(path);
-        let lines = diff["previewLines"].as_array().unwrap();
-        let added = lines.iter().filter(|line| line["type"] == "add").count() as u64;
-        let deleted = lines.iter().filter(|line| line["type"] == "remove").count() as u64;
-        let delta = diff["lineDelta"].as_i64().unwrap_or_default();
-        self.added_line_count += if added == 0 { delta.max(0) as u64 } else { added };
-        self.deleted_line_count += if deleted == 0 { delta.saturating_neg().max(0) as u64 } else { deleted };
+        if let Some((added, deleted)) = counts {
+            self.added_line_count += added as u64;
+            self.deleted_line_count += deleted as u64;
+        } else {
+            self.partial_line_file_count += 1;
+        }
     }
 }
 
@@ -372,10 +376,12 @@ fn build_compare(
     ignore: bool,
     running_review: bool,
 ) -> ProjectsResult<Value> {
-    let base = snapshot_tree(ctx, m, snapshot_id)?;
-    build_compare_from_tree(ctx, m, snapshot_id, unchanged, ignore, running_review, base)
+    let index = crate::snapshots::read_index(ctx, m)?;
+    let base = snapshot_tree_from_index(ctx, m, snapshot_id, &index)?;
+    build_compare_from_tree(ctx, m, snapshot_id, unchanged, ignore, running_review, base, current::saved_at(&index, snapshot_id))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_compare_from_tree(
     ctx: &ProjectsContext,
     m: &Value,
@@ -384,23 +390,40 @@ fn build_compare_from_tree(
     ignore: bool,
     running_review: bool,
     base: BTreeMap<String, String>,
+    since: Option<std::time::SystemTime>,
 ) -> ProjectsResult<Value> {
-    let current = crate::search::inventory_entries(&ctx.root(m)?, None)?;
-    let target = current
-        .into_iter()
-        .filter(|f| crate::search::readable(&f.path))
-        .map(|f| (f.path, f.content))
-        .collect::<BTreeMap<_, _>>();
+    let root = ctx.root(m)?;
+    let (target, left_out) =
+        current::files(&root, crate::search::inventory_entries(&root, None)?, &base, since)?;
+    let mut review = running_review.then(|| RunningReviewSummary {
+        skipped_file_count: crate::search::left_out_count(&left_out),
+        ..RunningReviewSummary::default()
+    });
+    let skipped = if running_review {
+        crate::search::AnswerGaps::default()
+    } else {
+        crate::search::AnswerGaps::of(&left_out)
+    };
+    // Nothing is known about an unread entry, nor about a snapshot file below
+    // an unread folder. Neither side may turn that into a claim.
+    let unread = left_out.into_iter().map(|f| f.path).collect::<BTreeSet<_>>();
+    let known = |p: &str| {
+        !unread.contains(p)
+            && !p.match_indices('/').any(|(i, _)| {
+                // The kind of the entry may be unknown too, then without a `/`.
+                unread.contains(&p[..i]) || unread.contains(&p[..=i])
+            })
+    };
     let mut paths = base
         .keys()
         .chain(target.keys())
+        .filter(|p| known(p))
         .cloned()
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect::<Vec<_>>();
     paths.sort_by(|a, b| crate::recovery::locale_compare(a, b));
     let mut files = vec![];
-    let mut review = running_review.then(RunningReviewSummary::default);
     let mut summary = json!({"addedFileCount":0,"removedFileCount":0,"modifiedFileCount":0,"unchangedFileCount":0,"changedFileCount":0});
     for p in paths {
         crate::read_scope::check()?;
@@ -408,11 +431,11 @@ fn build_compare_from_tree(
             continue;
         }
         let before = base.get(&p).map(String::as_str);
-        let after = target.get(&p).and_then(|s| s.as_deref());
+        let after = target.get(&p).map(String::as_str);
         if let Some(review) = &mut review {
             if before != after {
-                let diff = file_diff(&p, before, after, ignore);
-                review.record(p, &diff);
+                let comparison = compare_file(&p, before, after, ignore);
+                review.record(p, comparison.line_counts);
             }
             continue;
         }
@@ -440,6 +463,7 @@ fn build_compare_from_tree(
     }
     let mut report = json!({"workspaceId":id(m),"base":{"type":"snapshot","snapshotId":snapshot_id,"label":format!("Snapshot {}",snapshot_id.chars().take(12).collect::<String>())},"target":{"type":"current","snapshotId":null,"label":"Current workspace"},"summary":summary,"files":null,"createdAt":ctx.timestamp()?});
     report["files"] = Value::Array(files);
+    skipped.write_to(&mut report);
     Ok(report)
 }
 pub fn latest(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
@@ -465,7 +489,7 @@ pub(crate) fn latest_with_index_reader<T: Borrow<Value>>(
         let index = read_index()?;
         snapshot_tree_from_index(ctx, m, snapshot_id, index.borrow())?
     };
-    build_compare_from_tree(ctx, m, snapshot_id, false, false, false, base)
+    build_compare_from_tree(ctx, m, snapshot_id, false, false, false, base, current::saved_at(index, snapshot_id))
 }
 pub fn whitespace(ctx: &ProjectsContext, query: &BTreeMap<String, String>) -> Value {
     let persisted = crate::preferences::application_settings(ctx)
@@ -480,49 +504,12 @@ pub fn whitespace(ctx: &ProjectsContext, query: &BTreeMap<String, String>) -> Va
         });
     json!({"ignoreWhitespace":over.unwrap_or(persisted),"source":if over.is_some(){"override"}else{"default"},"persistedDefault":persisted})
 }
-fn records(s: &str) -> Vec<String> {
-    let mut a = vec![];
-    let mut start = 0;
-    for (i, c) in s.char_indices() {
-        if c == '\n' {
-            a.push(s[start..i + 1].to_string());
-            start = i + 1
-        }
-    }
-    a.push(s[start..].to_string());
-    a
-}
-fn materialize(
-    hunks: &[Value],
-    b: &[String],
-    a: &[String],
-    choices: &BTreeMap<String, bool>,
-) -> ProjectsResult<String> {
-    let mut result = String::new();
-    let mut cursor = 0;
-    for h in hunks {
-        let oc = h["oldCount"].as_u64().unwrap() as usize;
-        let nc = h["newCount"].as_u64().unwrap() as usize;
-        let oi = h["oldStart"].as_u64().unwrap() as usize;
-        if oc > 0 {}
-        let oi = if oc == 0 { oi } else { oi.saturating_sub(1) };
-        let ni = h["newStart"].as_u64().unwrap() as usize;
-        let ni = if nc == 0 { ni } else { ni.saturating_sub(1) };
-        if oi < cursor || oi + oc > b.len() || ni + nc > a.len() {
-            return Err(refusal(
-                "Selective hunk ranges do not match the exact file bytes.",
-            ));
-        }
-        result.push_str(&b[cursor..oi].concat());
-        if choices.get(h["id"].as_str().unwrap()) == Some(&true) {
-            result.push_str(&a[ni..ni + nc].concat())
-        } else {
-            result.push_str(&b[oi..oi + oc].concat())
-        }
-        cursor = oi + oc;
-    }
-    result.push_str(&b[cursor..].concat());
-    Ok(result)
+#[path = "compare_materialize.rs"]
+mod selection;
+use selection::{materialize, records};
+
+fn range_mismatch() -> ProjectsError {
+    refusal("Selective hunk ranges do not match the exact file bytes.")
 }
 fn refusal(msg: &str) -> ProjectsError {
     ProjectsError::new(422, "selective_apply_refused", msg)
@@ -541,7 +528,11 @@ pub fn proposal(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResul
     let before = base.get(p).map(String::as_str);
     let root = ctx.root(m)?;
     let path = crate::fs::checked_path(&root, p, false)?;
-    let after = std::fs::read_to_string(path).ok();
+    let after = match std::fs::read_to_string(path) {
+        Ok(content) => Some(content),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(_) => return Err(refusal("selective_apply_text_unreadable")),
+    };
     let after = after.as_deref();
     if before.is_none() && after.is_none() {
         return Err(refusal(

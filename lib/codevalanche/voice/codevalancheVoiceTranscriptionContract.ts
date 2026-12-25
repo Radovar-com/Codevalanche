@@ -319,7 +319,7 @@ export type CodevalancheVoiceDictationLanguageOption = {
  * ENDONYMS, NOT TRANSLATED NAMES. Someone hunting for their language scans for
  * the word they know, and "Romanian" / "Rumänisch" / "roumain" are three ways
  * of not being "Română". It also keeps the list out of the localization
- * bundles, where seventeen files would each carry the same sixteen names.
+ * bundles, where eighteen files would each carry the same seventeen names.
  *
  * The set is the languages Codevalanche's own interface speaks, collapsed to
  * what a transcriber accepts: one Chinese entry, because the engine takes
@@ -342,6 +342,7 @@ export const CODEVALANCHE_VOICE_DICTATION_LANGUAGES: readonly CodevalancheVoiceD
   { value: "ru", endonym: "Русский" },
   { value: "ar", endonym: "العربية" },
   { value: "hi", endonym: "हिन्दी" },
+  { value: "ta", endonym: "தமிழ்" },
   { value: "zh", endonym: "中文" },
   { value: "ja", endonym: "日本語" },
   { value: "ko", endonym: "한국어" },

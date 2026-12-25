@@ -42,11 +42,11 @@ selected after an incompatible candidate.
 
 The `fn6a-preview-node-probe` example is test-only: a JSON adapter plus controlled
 subprocess fixtures for `tests/git/fn6a-preview-node.test.mjs`. It is not a product
-CLI. The live lane uses an explicitly supplied Node24.18.1 executable from
+CLI. The live lane uses an explicitly supplied Node24.24.0 executable from
 `FN6A_NODE_EXECUTABLE`, or the isolated `.fn6a/tools/node.exe` on Windows. It never
 uses the application's `process.execPath` as a discovery fallback.
 
-Run the crate's Rust tests with Cargo1.97.1 and the repository's approved
+Run the crate's Rust tests with Cargo1.100.1 and the repository's approved
 `CARGO_TARGET_DIR`; check at least 8 GiB free on C: before every build/check. The
 git test also applies this guard before building its test adapter. Linux/macOS
 cross-target `cargo check --all-targets` checks source compatibility without

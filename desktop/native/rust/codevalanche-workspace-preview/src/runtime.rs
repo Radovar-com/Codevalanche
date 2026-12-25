@@ -216,7 +216,7 @@ fn append(
         return Ok(());
     }
     let path = log_path(ctx, m, true)?;
-    let mut f = codevalanche_fs_journal::atomic::open_append(&path)?;
+    let mut f = codevalanche_fs_atomic::atomic::open_append(&path)?;
     writeln!(f, "{text}")?;
     Ok(())
 }

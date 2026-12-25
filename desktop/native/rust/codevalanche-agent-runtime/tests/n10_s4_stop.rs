@@ -389,13 +389,16 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
 "#.replace("__PORT__", &addr.port().to_string())).unwrap();
     let actor = s4::Turn { helper: s4::helper(), script, cwd: dir.path().into(), helper_pid: Default::default() };
     let (_temp, runtime, mut ctx, run, _) = runtime_fixture::execution_fixture(Arc::new(actor), false);
+    // The sink is the process's and the fixtures share their run ids: only
+    // this test's own press is read.
+    const PRESS: &str = "req_01020304aaaa";
     let rows = Arc::new(Mutex::new(Vec::new()));
     let output = rows.clone();
     let watched = run.clone();
     let (observed, replies) = mpsc::channel();
     run_trace::install(Arc::new(move |line| {
         let row: Value = serde_json::from_str(line).unwrap();
-        if row["runId"] == watched && row["step"].as_str().is_some_and(|s| s.starts_with("turn_stop.")) {
+        if row["runId"] == watched && row["traceId"] == PRESS && row["step"].as_str().is_some_and(|s| s.starts_with("turn_stop.")) {
             let outcome = (row["step"] == "turn_stop.reply").then(|| row["outcome"].clone());
             output.lock().unwrap().push(row);
             if let Some(value) = outcome { let _ = observed.send(value); }
@@ -408,7 +411,7 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
         let _ = std::net::TcpStream::connect_timeout(&addr, Duration::from_secs(1));
         panic!("scripted CLI did not start: {e}");
     }).unwrap();
-    ctx.request_id = "req_01020304aaaa".into();
+    ctx.request_id = PRESS.into();
     runtime.cancel(&ctx, &run, "user").unwrap();
     let until = Instant::now() + Duration::from_secs(12);
     for expected in ["expired", "late", "duplicate"] {

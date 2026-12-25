@@ -4,10 +4,10 @@
  *
  * Every helper resolves rather than throws on a transport failure: the
  * browser chrome and the Settings page must keep working when the server is
- * restarting. Settings reads retain an explicit failure outcome; legacy
- * browser chrome callers still receive an empty list on failure.
+ * restarting. A failed read is told apart from an empty list.
  */
 
+import { codevalancheHeldAsks } from "../client-runtime/codevalancheHeldAsks.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../client-runtime/codevalancheRouteRequest.ts"
 import type {
   CodevalancheDesktopBrowserDownloadEntry,
@@ -101,14 +101,6 @@ function serializeHistoryMutation<T>(workspaceId: string | null | undefined, ope
   return result
 }
 
-export async function fetchCodevalancheDesktopBrowserHistoryViaApi(
-  input: { workspaceId?: string | null; limit?: number } = {},
-  fetchImpl?: typeof fetch,
-): Promise<CodevalancheDesktopBrowserHistoryEntry[]> {
-  const outcome = await fetchCodevalancheDesktopBrowserHistoryOutcomeViaApi(input, fetchImpl)
-  return outcome.ok ? outcome.entries : []
-}
-
 export function fetchCodevalancheDesktopBrowserHistoryOutcomeViaApi(
   input: { workspaceId?: string | null; limit?: number } = {},
   fetchImpl?: typeof fetch,
@@ -165,14 +157,6 @@ export async function removeCodevalancheDesktopBrowserHistoryEntryViaApi(
   })
 }
 
-export async function fetchCodevalancheDesktopBrowserDownloadsViaApi(
-  input: { workspaceId?: string | null; limit?: number } = {},
-  fetchImpl?: typeof fetch,
-): Promise<CodevalancheDesktopBrowserDownloadEntry[]> {
-  const outcome = await fetchCodevalancheDesktopBrowserDownloadsOutcomeViaApi(input, fetchImpl)
-  return outcome.ok ? outcome.entries : []
-}
-
 export function fetchCodevalancheDesktopBrowserDownloadsOutcomeViaApi(
   input: { workspaceId?: string | null; limit?: number } = {},
   fetchImpl?: typeof fetch,
@@ -203,17 +187,18 @@ export async function clearCodevalancheDesktopBrowserDataViaApi(
   })
 }
 
+/** Null when the list could not be read: that is not "nothing is asked". */
 export async function fetchPendingCodevalancheDesktopBrowserConsentsViaApi(
   input: { workspaceId?: string | null } = {},
   fetchImpl: typeof fetch = fetchBrowserDataRead,
-): Promise<CodevalancheDesktopBrowserConsentRequest[]> {
+): Promise<CodevalancheDesktopBrowserConsentRequest[] | null> {
   try {
     const response = await fetchImpl(withQuery(CODEVALANCHE_DESKTOP_BROWSER_CONSENT_ROUTE, input), { cache: "no-store" })
-    if (!response.ok) return []
+    if (!response.ok) return null
     const payload = await readJson<CodevalancheDesktopBrowserConsentApiResponse>(response)
-    return payload?.ok && Array.isArray(payload.requests) ? [...payload.requests] : []
+    return payload?.ok && Array.isArray(payload.requests) ? [...payload.requests] : null
   } catch {
-    return []
+    return null
   }
 }
 
@@ -269,11 +254,12 @@ export async function decideCodevalancheDesktopBrowserConsentViaApi(
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean | Readonly<{ ok: false; reason: CodevalancheDesktopBrowserConsentLateReason | "not_remembered" }>> {
   try {
-    const response = await fetchImpl(CODEVALANCHE_DESKTOP_BROWSER_CONSENT_ROUTE, {
+    const response = await codevalancheHeldAsks.urgent(() => fetchImpl(CODEVALANCHE_DESKTOP_BROWSER_CONSENT_ROUTE, {
       method: "POST",
+      priority: "high",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
-    })
+    }))
     if (response.ok) return true
     const refusal = await readJson<{ reason?: unknown; error?: unknown }>(response)
     // "Always allow" that could not be stored is refused before anything is allowed (browser-consent, 409).

@@ -23,7 +23,7 @@ import {
   type CodevalancheSessionRunPointer,
   type CodevalancheSessionSnapshot,
 } from "./sessionSnapshotContract.ts"
-import type { CodevalancheSessionSnapshotStore } from "./sessionSnapshotStore.ts"
+import type { CodevalancheSessionSnapshotStore, CodevalancheSessionTakeOver } from "./sessionSnapshotStore.ts"
 
 /** Long enough that typing does not thrash the disk, short enough that a crash costs a sentence. */
 export const CODEVALANCHE_SESSION_AUTOSAVE_COALESCE_MS = 750
@@ -143,6 +143,19 @@ export function createCodevalancheSessionAutosaveCoordinator(input: {
   let lastSavedAt: string | null = null
   let lastError: string | null = null
   let conflictingWriterId: string | null = null
+  /**
+   * The record another writer was last seen holding. Until a claim lands, an
+   * ordinary save proposes exactly its revision and claims nothing, so the store
+   * refuses it for as long as the record is the other writer's. Only
+   * `takeOverConflict` names the record, which is what lets a save replace it.
+   */
+  let held: CodevalancheSessionTakeOver | null = null
+  /**
+   * The record named by a claim still on its way. Saves made meanwhile go after
+   * it and name the same record, so either may arrive first; a claim that failed
+   * is undone.
+   */
+  let claiming: CodevalancheSessionTakeOver | null = null
   let revision = 0
   let latestRequestRevision = 0
 
@@ -175,12 +188,14 @@ export function createCodevalancheSessionAutosaveCoordinator(input: {
       revision = attemptedRevision
       if (input.remote) {
         pending = content
-        state = "dirty"
+        state = held !== null && attemptedRevision <= held.revision ? "conflict" : "dirty"
         return { state: "saved", revision: result.revision, savedAt: result.savedAt }
       }
       lastSavedAt = result.savedAt
       lastError = null
       conflictingWriterId = null
+      held = null
+      claiming = null
       savedFingerprint = fingerprint(content)
       pending = null
       state = "saved"
@@ -188,6 +203,8 @@ export function createCodevalancheSessionAutosaveCoordinator(input: {
     }
     if (result.state === "conflict") {
       conflictingWriterId = result.stored.writerId
+      held = { writerId: result.stored.writerId, revision: result.stored.revision }
+      claiming = null
       lastError = null
       state = "conflict"
       return { state: "conflict", stored: result.stored }
@@ -196,9 +213,12 @@ export function createCodevalancheSessionAutosaveCoordinator(input: {
       // Our own counter is behind the record -- a relaunch, or a flush that
       // raced a peer of ours. Adopting the disk's revision is safe because the
       // record is ours; retry once at the next number.
+      held = null
       revision = result.stored.revision
       return saveAt(revision + 1, content)
     }
+    held ??= claiming
+    claiming = null
     lastError = result.reason
     state = "save_failed"
     return { state: "failed", reason: result.reason }
@@ -216,14 +236,14 @@ export function createCodevalancheSessionAutosaveCoordinator(input: {
     })
     attempted = content
     latestRequestRevision = nextRevision
-    return apply(input.store.save(snapshot), content, nextRevision)
+    return apply(input.store.save(snapshot, claiming ?? undefined), content, nextRevision)
   }
 
   function flush(): CodevalancheSessionAutosaveResult {
     if (!pending) return { state: "clean" }
     lastAttemptMs = input.nowMs()
     savedAtBeforeAttempt = lastSavedAt
-    return saveAt(revision + 1, pending)
+    return saveAt(held?.revision ?? revision + 1, pending)
   }
 
   function flushIfDue(): CodevalancheSessionAutosaveResult {
@@ -237,16 +257,21 @@ export function createCodevalancheSessionAutosaveCoordinator(input: {
     if (state !== "conflict") return { state: "failed", reason: "no_conflict_to_take_over" }
     if (!pending) return { state: "failed", reason: "no_pending_work_to_save" }
     const stored = input.store.load()
-    const storedRevision = stored.state === "loaded" || stored.state === "recovered" ? stored.snapshot.revision : revision
-    revision = storedRevision
+    const claimed = stored.state === "loaded" || stored.state === "recovered" ? stored.snapshot : held
+    if (!claimed) return { state: "failed", reason: "no_conflict_to_take_over" }
+    revision = claimed.revision
+    claiming = { writerId: claimed.writerId, revision: claimed.revision }
+    held = null
     conflictingWriterId = null
     state = "dirty"
     savedAtBeforeAttempt = lastSavedAt
-    return saveAt(storedRevision + 1, pending)
+    return saveAt(claimed.revision + 1, pending)
   }
 
   function reconcile(outcome: CodevalancheSessionAutosaveRemoteOutcome, requestRevision?: number): CodevalancheSessionAutosaveStatus {
     if (requestRevision !== undefined && requestRevision !== latestRequestRevision) return currentStatus()
+    const claimed = claiming
+    claiming = null
     if (outcome.state === "saved") {
       // HTTP responses may arrive out of order. A success for an older flush
       // cannot settle newer pending work or replace its failure/conflict.
@@ -259,6 +284,7 @@ export function createCodevalancheSessionAutosaveCoordinator(input: {
       lastSavedAt = outcome.savedAt
       lastError = null
       conflictingWriterId = null
+      held = null
       state = pending ? "dirty" : "saved"
       return currentStatus()
     }
@@ -271,6 +297,7 @@ export function createCodevalancheSessionAutosaveCoordinator(input: {
     lastSavedAt = savedAtBeforeAttempt
     if (outcome.state === "conflict") {
       revision = Math.max(revision, outcome.storedRevision)
+      held = { writerId: outcome.storedWriterId, revision: outcome.storedRevision }
       conflictingWriterId = outcome.storedWriterId
       lastError = null
       state = "conflict"
@@ -280,9 +307,12 @@ export function createCodevalancheSessionAutosaveCoordinator(input: {
       // The record is ahead of our counter. Adopt it so the next flush lands
       // instead of being refused forever.
       revision = Math.max(revision, outcome.storedRevision)
+      held = null
+      conflictingWriterId = null
       state = "dirty"
       return currentStatus()
     }
+    held ??= claimed
     lastError = outcome.reason
     state = "save_failed"
     return currentStatus()

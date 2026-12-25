@@ -56,7 +56,7 @@ fn the_whole_loop_from_the_first_agents_to_a_merged_branch_and_a_restart() {
     let path = checkout.to_str().unwrap().to_owned();
     missions.store.update_agent(&pay, None, move |a| { a.worktree_path = Some(path.clone()); Ok(()) }).unwrap();
     // As when the app makes the checkout (`create_worktree`): what starts programs is kept.
-    missions.remember_merge_base(WS, &pay, checkout.to_str().unwrap());
+    missions.remember_merge_base(WS, &pay, checkout.to_str().unwrap(), None);
     for agent in [&pay, &docs, &login] {
         assert_eq!(task(&missions, agent)["state"], "working", "{agent} works");
     }

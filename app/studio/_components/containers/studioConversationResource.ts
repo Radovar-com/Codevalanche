@@ -1,7 +1,7 @@
 import type { StudioComposerDraftStorageSubject } from "./studioComposerDraftStorage.ts"
 import type { CodevalancheStudioShellProps } from "../codevalancheStudioShellProps"
 import type { CodevalancheWorkspaceConversationSlicePayload } from "../../../../lib/codevalanche/workspace/workspaceConversationSliceTypes.ts"
-import { isDraftWorkspaceConversationId } from "../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
+import { DRAFT_WORKSPACE_CONVERSATION_ID, isDraftWorkspaceConversationId } from "../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { resolveWorkspaceConversationEntryPageWindow } from "../../../../lib/codevalanche/workspace/workspaceConversationEntryBound.ts"
 import { codevalancheReadWorkspaceConversationPath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -291,6 +291,72 @@ export function applyStudioConversationSlice(
     // empty state exactly as it would after the server navigation.
     selectedPathRequested: false,
   }
+}
+
+/**
+ * New task in the project on screen. It has no history to wait for, so the
+ * window can show it before the server answers; the answer then replaces an
+ * equal, equally empty conversation.
+ */
+export function buildStudioNewTaskSelection(
+  payload: StudioSelectedWorkspacePayload,
+): StudioSelectedWorkspacePayload {
+  if (isDraftWorkspaceConversationId(payload.selectedConversationId)) return payload
+  const { workspace } = payload
+  return applyStudioConversationSlice(payload, {
+    selectedConversationId: DRAFT_WORKSPACE_CONVERSATION_ID,
+    selectedConversationArchived: false,
+    conversationReport: {
+      workspaceId: workspace.id,
+      workspaceName: workspace.name,
+      templateId: workspace.templateId,
+      readinessStatus: "warn",
+      entries: [],
+      promptPresets: payload.conversationReport?.promptPresets ?? [],
+      generatedAt: payload.conversationReport?.generatedAt ?? workspace.updatedAt,
+    },
+    agentLoopHistory: [],
+    startProvenance: null,
+  })
+}
+
+/** New task asked for in this window, shown from the press on. */
+export type StudioRequestedNewTask = {
+  workspaceId: string
+  /** The address at the press. Until it moves, the route is only late. */
+  address: string
+}
+
+/**
+ * Whether the window still shows the New task the person asked for.
+ *
+ * The press is the authority, not the route: the address, the params and the
+ * server's answer all arrive later, in any order, and each of them can still
+ * name the conversation the person has just left. The request ends when New
+ * task itself has been answered, or when the address moved on to a
+ * conversation the window can show.
+ */
+export function resolveStudioRequestedNewTask(input: {
+  requested: StudioRequestedNewTask
+  /** New task's own address was reached since the press. */
+  reached: boolean
+  serverSelected: StudioSelectedWorkspacePayload | null
+  routeConversationId: string | null
+  address: string
+}): "show" | "answered" | "left" {
+  const { requested, serverSelected, routeConversationId } = input
+  if (!serverSelected || serverSelected.workspace.id !== requested.workspaceId) return "left"
+  // The address moves before the params do: until both name the same place, the route is still on its way.
+  const addressConversationId = new URLSearchParams(input.address).get("conversationId")
+  if (addressConversationId !== routeConversationId) return "show"
+  if (isDraftWorkspaceConversationId(routeConversationId)) {
+    return isDraftWorkspaceConversationId(serverSelected.selectedConversationId) ? "answered" : "show"
+  }
+  if (!input.reached && input.address === requested.address) return "show"
+  if (!routeConversationId || serverSelected.selectedConversationId === routeConversationId) return "left"
+  // A conversation just made from this New task is not listed yet: the page it
+  // was sent from stays until that conversation's own answer is here.
+  return serverSelected.conversationSummaries.some((row) => row.id === routeConversationId) ? "left" : "show"
 }
 
 /**

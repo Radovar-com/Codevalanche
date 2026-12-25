@@ -2,7 +2,7 @@
  * Focused ASTRA-119 app-state parity and resource measurement.
  *
  * Build the real Next standalone server and canonical native release helper,
- * then run with Node v24.18.1:
+ * then run with Node v24.24.0:
  *   node scripts/astra119/contract-and-bench.mjs [standalone-root] [native-host] [output.json]
  *
  * Each backend runs sequentially with its own identically API-seeded profile.
@@ -24,7 +24,7 @@ import { sessionCookie } from "../astra102/contract-and-bench.mjs"
 const execFileAsync = promisify(execFile)
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 const ROUTE = "/api/codevalanche/studio-ui-state"
-const NODE_VERSION = "v24.18.1"
+const NODE_VERSION = "v24.24.0"
 const round = value => Number(value.toFixed(3))
 const sha256 = value => createHash("sha256").update(value).digest("hex")
 

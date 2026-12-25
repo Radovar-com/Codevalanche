@@ -7,6 +7,9 @@ fn emit(value: Value) {
     writeln!(out, "{value}").unwrap();
     out.flush().unwrap();
 }
+/// The address another CLI's server left in the shared file before this CLI
+/// started its own: never announced as this one's.
+static EARLIER_ADDRESS: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 fn fixture_answer() -> String {
     if std::env::var_os("FN3_FIXTURE_CWD_PROBE").is_some() {
         return json!({"cwd":std::env::current_dir().unwrap(),"relative":std::fs::read_to_string("cwd-marker.txt").unwrap()}).to_string();
@@ -16,7 +19,7 @@ fn fixture_answer() -> String {
     let deadline=std::time::Instant::now()+Duration::from_secs(5);
     let address=loop {
         if let Ok(address)=std::fs::read_to_string(&path) {
-            if address.parse::<std::net::SocketAddr>().is_ok() { break address; }
+            if address.parse::<std::net::SocketAddr>().is_ok() && EARLIER_ADDRESS.get() != Some(&address) { break address; }
         }
         assert!(std::time::Instant::now()<deadline,"fixture HTTP address was not published");
         std::thread::sleep(Duration::from_millis(5));
@@ -24,9 +27,7 @@ fn fixture_answer() -> String {
     format!("Local: http://{address}/\nfixture answer")
 }
 fn emit_harness_answer() {
-    emit(
-        json!({"type":"assistant","message":{"id":"harness-message","model":"fixture-model","content":[{"type":"text","text":"harness turn answer"}]}}),
-    );
+    emit(json!({"type":"assistant","message":{"id":"harness-message","model":"fixture-model","content":[{"type":"text","text":"harness turn answer"}]}}));
     emit(
         json!({"type":"result","subtype":"success","is_error":false,"result":"harness turn answer","session_id":"11111111-1111-4111-8111-111111111111","origin":{"kind":"task-notification"},"num_turns":1,"usage":{"input_tokens":1,"output_tokens":2}}),
     );
@@ -185,6 +186,21 @@ fn codex_lists_only_the_session_hook_from_its_launch() {
     assert!(codex_session_hook(&args).is_none());
 }
 
+fn chunk_pause() {
+    if let Some(ms) = std::env::var("FN3_ACP_CHUNK_MS").ok().and_then(|ms| ms.parse::<u64>().ok()) {
+        std::thread::sleep(Duration::from_millis(ms));
+    }
+}
+/// What the agent says in its turn, chunk by chunk; the same on stderr, cut the same way.
+fn says() -> Option<Vec<String>> {
+    let chunks: Vec<String> = serde_json::from_str(&std::env::var("FN3_ACP_CHUNKS").ok()?).ok()?;
+    for text in &chunks {
+        eprint!("{text}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    eprintln!();
+    Some(chunks)
+}
 fn main() {
     if let Ok(thread) = std::env::var("FN3_FIXTURE_F7_THREAD_ID") {
         f7_reconnect_actor(&thread);
@@ -236,6 +252,7 @@ fn main() {
     let launched_bypass = std::env::args().collect::<Vec<_>>()
         .windows(2).any(|pair| pair[0] == "--permission-mode" && pair[1] == "bypassPermissions");
     let claude_delete_probe = std::env::var("FN3_FIXTURE_CLAUDE_DELETE_HOOK").ok();
+    let mut local_helpers = std::env::var("FN3_FIXTURE_LOCAL_HELPERS").ok().map(LocalHelpersProbe::new);
     let mut delete_hook_id: Option<String> = None;
     // S4: an interrupt ended the open turn; its pending question's deny then
     // adds nothing (the real CLI answered the turn once, with its tail).
@@ -246,7 +263,8 @@ fn main() {
     // a later turn cannot hide lost process ownership by launching a replacement.
     let _http_child = std::env::var_os("FN3_FIXTURE_HTTP_ADDRESS")
         .filter(|path| std::env::var_os("FN3_FIXTURE_FULL_IO_OUTSIDE_FILE").is_none()
-            && (std::env::var_os("FN3_FIXTURE_HTTP_START_ONCE").is_none() || !std::path::Path::new(path).exists())).map(|_| {
+            && (std::env::var_os("FN3_FIXTURE_HTTP_START_ONCE").is_none() || !std::path::Path::new(path).exists())).map(|path| {
+        let _ = EARLIER_ADDRESS.set(std::fs::read_to_string(path).unwrap_or_default());
         std::process::Command::new(std::env::current_exe().unwrap())
             .arg("owned-http-child")
             .stdin(std::process::Stdio::null())
@@ -283,6 +301,7 @@ fn main() {
             return;
         }
         if provider == "codex" {
+            if frame["method"] == "initialize" && silent_once("initialize") { continue; }
             match frame["method"].as_str() {
                 Some("initialize") => {
                     emit(json!({"id":frame["id"],"result":{"userAgent":"fn3-fixture"}}))
@@ -303,16 +322,24 @@ fn main() {
                 Some("config/read") => emit(
                     json!({"id":frame["id"],"result":{"config":{"approval_policy":"never","approvals_reviewer":"user"}}}),
                 ),
+                Some("model/list") => emit(
+                    json!({"id":frame["id"],"result":{"data":[{"model":"fixture-default","isDefault":true,"defaultReasoningEffort":"low"}],"nextCursor":null}}),
+                ),
                 Some("account/read") => emit(
                     json!({"id":frame["id"],"result":{"account":{"type":if std::env::var_os("FN3_FIXTURE_API_KEY").is_some(){"apiKey"}else{"chatgpt"},"id":"fixture-account"}}}),
                 ),
                 Some("thread/start" | "thread/resume" | "thread/fork") => {
                     if let Some(path) = std::env::var_os("FN3_FIXTURE_NATIVE_THREAD_LOCK") {
-                        if scratch_create_new(path).is_err() {
+                        // Held until this process ends, as Codex holds its thread.
+                        let lock = std::fs::File::options().create(true).truncate(false).read(true).write(true).open(path).unwrap();
+                        let held = lock.try_lock().is_ok();
+                        std::mem::forget(lock);
+                        if !held {
                             emit(json!({"id":frame["id"],"error":{"code":-32600,"message":"thread fixture-thread already has an active writer"}}));
                             continue;
                         }
                     }
+                    if silent_once(frame["method"].as_str().unwrap()) { continue; }
 
                     if frame["method"] == "thread/fork"
                         && std::env::var_os("FN3_FIXTURE_FORK_REFUSE").is_some()
@@ -480,12 +507,23 @@ fn main() {
                     // command and asks nothing (opt-in, the full-access tests).
                     if cli_mode_faithful && frame["params"]["approvalPolicy"] == "never" {
                         run_full_io();
+                        if std::env::var_os("FN3_FIXTURE_NATIVE_THREAD_LOCK").is_some() {
+                            emit(json!({"method":"item/agentMessage/delta","params":{"threadId":"fixture-thread","turnId":turn_id,"itemId":"fixture-message","delta":format!(" number-{turn_starts}")}}));
+                        }
                         emit(
                             json!({"method":"item/completed","params":{"threadId":"fixture-thread","turnId":turn_id,"item":{"id":"fixture-message","type":"agentMessage","text":fixture_answer()}}}),
                         );
                         emit(
                             json!({"method":"turn/completed","params":{"threadId":"fixture-thread","turn":{"id":turn_id,"status":"completed"}}}),
                         );
+                        continue;
+                    }
+                    if let Some(chunks) = says() {
+                        for text in &chunks {
+                            emit(json!({"method":"item/agentMessage/delta","params":{"threadId":"fixture-thread","turnId":turn_id,"itemId":"fixture-message","delta":text}}));
+                        }
+                        emit(json!({"method":"item/completed","params":{"threadId":"fixture-thread","turnId":turn_id,"item":{"id":"fixture-message","type":"agentMessage","text":chunks.concat()}}}));
+                        emit(json!({"method":"turn/completed","params":{"threadId":"fixture-thread","turn":{"id":turn_id,"status":"completed"}}}));
                         continue;
                     }
                     emit(
@@ -566,6 +604,8 @@ fn main() {
                 }
                 _ => {}
             }
+        } else if let Some(probe) = local_helpers.as_mut().filter(|_| provider.starts_with("claude")) {
+            probe.receive(&frame);
         } else if provider.starts_with("claude") {
             match frame["type"].as_str() {
                 Some("user") => {
@@ -577,12 +617,9 @@ fn main() {
                         claude_delete_callbacks(callback);
                         continue;
                     }
-                    // RV1 G1: a CLI version that sends no init on a later turn.
-                    if user_turn == 1 || std::env::var_os("FN3_FIXTURE_NO_INIT_AFTER_FIRST").is_none() {
-                        emit(
-                            json!({"type":"system","subtype":"init","session_id":"11111111-1111-4111-8111-111111111111","model":"fixture-model"}),
-                        );
-                    }
+                    emit(
+                        json!({"type":"system","subtype":"init","session_id":"11111111-1111-4111-8111-111111111111","model":"fixture-model"}),
+                    );
                     // 1.1.69.4 P0b (run_892): the API refuses the turn; the
                     // real CLI reports it as an error result and waits for input.
                     if std::env::var_os("FN3_FIXTURE_API_ERROR").is_some() {
@@ -596,6 +633,7 @@ fn main() {
                     }
                     // The handoff test runs the real collector with session binding.
                     // Give each model frame the same fixture session as system/init.
+                    include!("support/claude_budget.rs");
                     if provider == "claude-handoff" {
                         let session = "11111111-1111-4111-8111-111111111111";
                         emit(json!({"type":"assistant","session_id":session,"message":{
@@ -657,6 +695,16 @@ fn main() {
                         );
                         continue;
                     }
+                    if let Some(chunks) = says() {
+                        emit(json!({"type":"stream_event","event":{"type":"message_start","message":{"id":"fixture-message"}}}));
+                        for text in &chunks {
+                            emit(json!({"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":text}}}));
+                            chunk_pause();
+                        }
+                        emit(json!({"type":"assistant","message":{"id":"fixture-message","model":"fixture-model","content":[{"type":"text","text":chunks.concat()}]}}));
+                        emit(json!({"type":"result","subtype":"success","is_error":false,"result":chunks.concat(),"session_id":"11111111-1111-4111-8111-111111111111","num_turns":1,"usage":{"input_tokens":1,"output_tokens":2}}));
+                        continue;
+                    }
                     let suggestions = if std::env::var_os("FN3_FIXTURE_SUGGESTIONS").is_some() {
                         json!([{"type":"addRules","behavior":"allow","destination":"localSettings","rules":[{"toolName":"Bash","ruleContent":"fixture"}]},{"type":"addRules","behavior":"allow","destination":"userSettings","rules":[{"toolName":"Read"}]}])
                     } else {
@@ -672,9 +720,13 @@ fn main() {
                     }
                 }
                 Some("control_request") => {
+                    if frame["request"]["subtype"] == "interrupt" && std::env::var_os("FN3_FIXTURE_INTERRUPT_IGNORED").is_some() {
+                        continue;
+                    }
                     if claude_delete_probe.is_some() && frame["request"]["subtype"] == "initialize" {
                         let matcher = &frame["request"]["hooks"]["PreToolUse"][0];
                         assert_eq!(matcher["matcher"], "Bash|PowerShell");
+                        assert_eq!(matcher["timeout"], 600);
                         let live = matches!(claude_delete_probe.as_deref(), Some("live" | "live-refuse"));
                         assert_eq!(user_turn, usize::from(live));
                         delete_hook_id = Some(matcher["hookCallbackIds"][0].as_str().unwrap().to_owned());
@@ -688,6 +740,22 @@ fn main() {
                         if claude_delete_probe.as_deref() == Some("closed") {
                             break;
                         }
+                    }
+                    // As the real CLI (2.1): its settings in force, and a line of its
+                    // own about a changed model ahead of the answer.
+                    if frame["request"]["subtype"] == "get_settings" {
+                        match std::env::var("FN3_FIXTURE_CLAUDE_SETTINGS").ok().as_deref() {
+                            Some("silent") => {}
+                            Some("refuse") => emit(json!({"type":"control_response","response":{"subtype":"error","request_id":frame["request_id"],"error":"Unsupported control request subtype"}})),
+                            settings => {
+                                let effective = settings.map_or(json!({}), |file| serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap());
+                                emit(json!({"type":"control_response","response":{"subtype":"success","request_id":frame["request_id"],"response":{"effective":effective,"applied":{"model":"fixture-last-model"}}}}));
+                            }
+                        }
+                        continue;
+                    }
+                    if frame["request"]["subtype"] == "set_model" {
+                        emit(json!({"type":"user","message":{"role":"user","content":"<local-command-stdout>Set model to `fixture`</local-command-stdout>"},"session_id":"11111111-1111-4111-8111-111111111111","parent_tool_use_id":null}));
                     }
                     if claude_delete_probe.as_deref() == Some("live-refuse") {
                         assert_ne!(frame["request"]["mode"], "bypassPermissions", "Full mode crossed refused initialize");
@@ -716,6 +784,7 @@ fn main() {
                         );
                     }
                     if frame["request"]["settings"]["effortLevel"] == "fixture-self-start" {
+                        emit(json!({"type":"system","subtype":"init","session_id":"11111111-1111-4111-8111-111111111111","model":"fixture-model"}));
                         emit(
                             json!({"type":"assistant","message":{"id":"self-started","model":"fixture-model","content":[{"type":"text","text":"self-started answer"}]}}),
                         );
@@ -806,9 +875,13 @@ fn main() {
                     }
                 }
                 Some("session/prompt") => {
-                    emit(
-                        json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"11111111-1111-4111-8111-111111111111","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"fixture answer"}}}}),
-                    );
+                    let chunks = std::env::var("FN3_ACP_CHUNKS").ok().and_then(|chunks| serde_json::from_str(&chunks).ok());
+                    for text in chunks.unwrap_or_else(|| vec!["fixture answer".to_owned()]) {
+                        emit(
+                            json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"11111111-1111-4111-8111-111111111111","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":text}}}}),
+                        );
+                        chunk_pause();
+                    }
                     // Z-ACP: the agent may end the turn itself as cancelled.
                     let stop = std::env::var("FN3_FIXTURE_ACP_STOP_REASON").unwrap_or_else(|_| "end_turn".into());
                     emit(json!({"jsonrpc":"2.0","id":frame["id"],"result":{"stopReason":stop}}));
@@ -822,6 +895,71 @@ fn main() {
                 Some("session/cancel") => break,
                 _ => {}
             }
+        }
+    }
+}
+
+/// A Claude session on the local engine that starts one helper agent.
+struct LocalHelpersProbe {
+    probe: String,
+    helper: Option<String>,
+    guard: Option<String>,
+}
+impl LocalHelpersProbe {
+    fn new(probe: String) -> Self {
+        Self { probe, helper: None, guard: None }
+    }
+    fn hook(id: &str, callback: &str, tool: &str, input: Value) {
+        emit(json!({"type":"control_request","request_id":id,"request":{"subtype":"hook_callback","callback_id":callback,
+            "input":{"hook_event_name":"PreToolUse","tool_name":tool,"cwd":std::env::current_dir().unwrap(),"tool_input":input}}}));
+    }
+    fn finish() {
+        emit(json!({"type":"assistant","message":{"id":"fixture-helper","model":"fixture-model","content":[{"type":"text","text":"helper checked"}]}}));
+        emit(json!({"type":"result","subtype":"success","is_error":false,"result":"helper checked","session_id":"11111111-1111-4111-8111-111111111111","usage":{"input_tokens":1,"output_tokens":2}}));
+    }
+    fn receive(&mut self, frame: &Value) {
+        match frame["type"].as_str() {
+            Some("control_request") if frame["request"]["subtype"] == "initialize" => {
+                for hook in frame["request"]["hooks"]["PreToolUse"].as_array().unwrap() {
+                    let callback = hook["hookCallbackIds"][0].as_str().unwrap().to_owned();
+                    match hook["matcher"].as_str().unwrap() {
+                        "Agent|Task" => self.helper = Some(callback),
+                        "Bash|PowerShell" => self.guard = Some(callback),
+                        other => panic!("unexpected hook {other}"),
+                    }
+                }
+                assert_eq!(self.guard.is_some(), self.probe == "local-full");
+                let response = if self.probe == "local-refused" {
+                    json!({"subtype":"error","request_id":frame["request_id"],"error":"fixture refusal"})
+                } else {
+                    json!({"subtype":"success","request_id":frame["request_id"],"response":{}})
+                };
+                emit(json!({"type":"control_response","response":response}));
+            }
+            Some("user") => {
+                emit(json!({"type":"system","subtype":"init","session_id":"11111111-1111-4111-8111-111111111111","model":"fixture-model"}));
+                let helper = self.helper.as_deref().expect("the prompt crossed the helper rule");
+                if self.probe == "local-refused" {
+                    Self::finish();
+                } else {
+                    Self::hook("helper-start", helper, "Agent", json!({"prompt":"look","description":"d"}));
+                }
+            }
+            Some("control_response") if frame["response"]["request_id"] == "helper-start" => {
+                assert_eq!(frame["response"]["response"], json!({"hookSpecificOutput":{"hookEventName":"PreToolUse",
+                    "updatedInput":{"prompt":"look","description":"d","run_in_background":false}}}));
+                match self.guard.as_deref() {
+                    // The helper itself asks for a deletion outside the project.
+                    Some(guard) => Self::hook("helper-delete", guard, "Bash", json!({"command":"rm ../outside-fixture"})),
+                    None if self.probe == "local-stop" => emit(json!({"type":"assistant","message":{"id":"fixture-helper","model":"fixture-model","content":[{"type":"text","text":"helper at work"}]}})),
+                    None => Self::finish(),
+                }
+            }
+            Some("control_response") if frame["response"]["request_id"] == "helper-delete" => {
+                assert_eq!(frame["response"]["response"]["hookSpecificOutput"]["permissionDecision"], "deny");
+                Self::finish();
+            }
+            _ => {}
         }
     }
 }
@@ -849,4 +987,14 @@ fn scratch_append(path: impl AsRef<std::path::Path>) -> std::io::Result<std::fs:
 }
 fn scratch_create_new(path: impl AsRef<std::path::Path>) -> std::io::Result<std::fs::File> {
     codevalanche_fs_journal::atomic::create_new_handle(path.as_ref())
+}
+
+/// `FN3_FIXTURE_SILENT_ONCE=<method>|<file>`: the first process asked for the
+/// method never answers it (the file says it was asked); a later one does.
+fn silent_once(method: &str) -> bool {
+    std::env::var("FN3_FIXTURE_SILENT_ONCE").ok().is_some_and(|value| {
+        value.split_once('|').is_some_and(|(silent, file)| {
+            silent == method && std::fs::File::options().write(true).create_new(true).open(file).is_ok()
+        })
+    })
 }

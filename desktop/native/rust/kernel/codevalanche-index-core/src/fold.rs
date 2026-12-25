@@ -45,6 +45,7 @@ use std::ops::{Deref, Range};
 
 use codevalanche_text_core::search::Match;
 use codevalanche_text_core::ByteSpan;
+use unicode_normalization::UnicodeNormalization;
 
 /// A case-folded copy of a document, plus what it takes to map a match found in
 /// it back onto the original.
@@ -233,6 +234,12 @@ pub fn parity_fold_mapped(text: &str) -> FoldedText<'_> {
     FoldedText { folded: Cow::Owned(folded), shifts }
 }
 
+/// Capitals new in Unicode 18, which Rust 1.100 lowers and Node 24 (Unicode 17) does not.
+/// `tests/shared/codevalanche-search-fold-unicode.test.mts` fails when Node learns them; then
+/// this list goes and the counts and the digest in the tests below are taken again.
+pub(crate) const UNFOLDED_UNTIL_NODE_HAS_UNICODE_18: [char; 4] =
+    ['\u{A7DD}', '\u{A7E2}', '\u{AB6C}', '\u{AB6D}'];
+
 /// The product's lowercase for one character, or `None` when the product leaves
 /// it alone.
 fn lowered(ch: char) -> Option<char> {
@@ -242,7 +249,7 @@ fn lowered(ch: char) -> Option<char> {
     }
     // See the astral note on `parity_fold_mapped`: the incumbent physically
     // cannot reach these, so neither may we.
-    if ch.len_utf16() == 2 {
+    if ch.len_utf16() == 2 || UNFOLDED_UNTIL_NODE_HAS_UNICODE_18.contains(&ch) {
         return None;
     }
     let mut lower = ch.to_lowercase();
@@ -272,6 +279,27 @@ pub fn is_whole_word(text: &str, start: usize, end: usize) -> bool {
     let before = start.checked_sub(1).and_then(|index| bytes.get(index)).copied();
     let after = bytes.get(end).copied();
     !before.is_some_and(is_word_byte) && !after.is_some_and(is_word_byte)
+}
+
+/// One spelling for every way to write the same path. A letter stays one
+/// character, so `?` keeps its meaning.
+pub fn path_spelling(value: &str, any_case: bool) -> String {
+    if !any_case {
+        return value.nfc().collect();
+    }
+    value.nfd().map(lower_letter).nfc().collect()
+}
+
+fn lower_letter(letter: char) -> char {
+    // The two small sigmas have one capital.
+    if letter == 'ς' {
+        return 'σ';
+    }
+    let mut lowered = letter.to_lowercase();
+    match (lowered.next(), lowered.next()) {
+        (Some(one), None) => one,
+        _ => letter,
+    }
 }
 
 #[cfg(test)]
@@ -419,7 +447,7 @@ mod tests {
             let Some(ch) = char::from_u32(code) else { continue };
             let lower: Vec<char> = ch.to_lowercase().collect();
             let expected = match lower.as_slice() {
-                [single] if *single != ch => *single,
+                [single] if *single != ch && !UNFOLDED_UNTIL_NODE_HAS_UNICODE_18.contains(&ch) => *single,
                 _ => ch,
             };
             buffer.clear();

@@ -202,7 +202,9 @@ import {
 } from "./settings/profileSettings.ts"
 export {
   CODEVALANCHE_DESKTOP_GUEST_ADOPTION_POLICIES,
+  codevalancheDesktopAccountProfileScope,
   createDefaultCodevalancheDesktopProfileSettings,
+  findCodevalancheDesktopAccountProfile,
   normalizeCodevalancheDesktopGuestAdoptionPolicy,
   normalizeCodevalancheDesktopProfileSettings,
   resolveCodevalancheDesktopAccountProfile,
@@ -212,7 +214,6 @@ export type {
   CodevalancheDesktopAccountProfileSettings,
   CodevalancheDesktopGuestAdoptionPolicy,
   CodevalancheDesktopProfileSettings,
-  CodevalancheDesktopProfileSubject,
 } from "./settings/profileSettings.ts"
 export type {
   CodevalancheDesktopSettingsChangeKind,

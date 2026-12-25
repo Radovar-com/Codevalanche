@@ -7,7 +7,7 @@ use super::{
     setup_sources::claude_dir,
 };
 use crate::{
-    accounts::{claude, codex, codex_home, login_launch, owned_login::OwnedLoginControl, process, profiles::{self, Provider}},
+    accounts::{claude, codex_home, login_launch, owned_login::OwnedLoginControl, process, profiles::{self, Provider}},
     configured::{
         authentication::{self, Observer, Target},
         fsx,
@@ -248,23 +248,18 @@ impl Deps for LoginProfiles {
         let (held, flag) = (binding.clone(), abort.clone());
         let cwd = self.cwd.clone();
         let view = LoginView { base: self.base.clone(), env: self.env.clone() };
-        let probe: Arc<dyn Fn(&authentication::Current) -> bool + Send + Sync> = Arc::new(move |current| {
+        let probe: authentication::StatusProbe = Arc::new(move |current| {
+            if flag.load(Ordering::Acquire) || !view.current(&held) {
+                return None;
+            }
             let verified = if held.harness == "codex" {
-                process::executable(&scoped, Provider::Codex).is_some_and(|executable| {
-                    match process::run_in(&scoped, &executable, Provider::Codex, Some(&current.home), Some(&home), &["login", "status"], 5_000) {
-                        Ok((success, text)) => {
-                            let status = codex::parse(success, &text);
-                            status["authenticated"] == true && status["authMode"] == "chatgpt"
-                        }
-                        Err(_) => false,
-                    }
-                })
+                authentication::codex_status(&scoped, &current.home, &home)?
             } else {
                 claude::probe_for_run_in(&scoped, &current.home, &cwd).0.signed_in()
             };
-            verified && !flag.load(Ordering::Acquire) && view.current(&held)
+            (!flag.load(Ordering::Acquire) && view.current(&held)).then_some(verified)
         });
-        if !self.observer.observe_with(&self.base, &target, None, Some(abort.clone()), probe) || abort.load(Ordering::Acquire) || !self.current(binding) {
+        if !self.observer.observe_checked(&self.base, &target, None, Some(abort.clone()), probe) || abort.load(Ordering::Acquire) || !self.current(binding) {
             return false;
         }
         let mut ctx = self.base.clone();

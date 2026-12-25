@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 
 import { readCodevalancheDesktopModeFromGlobal } from "../../../lib/desktop/codevalancheDesktopModeClient.ts"
+import { CODEVALANCHE_FRAME_WHEEL_ZOOM_MESSAGE } from "../../../lib/desktop/codevalancheDesktopLiveVisualFrame.ts"
 import {
   buildCodevalancheKeyboardContext,
   type CodevalancheKeyboardKeymap,
@@ -54,6 +55,81 @@ export function readCodevalancheDesktopMenuKeyRouting(
 function readShellDoor(globalLike: CodevalancheDesktopMenuKeyboardGlobal): CodevalancheDesktopMenuShellDoor | null {
   const door = globalLike?.codevalancheDesktop?.windowControls?.runMenuShellAction
   return typeof door === "function" ? (door as CodevalancheDesktopMenuShellDoor) : null
+}
+
+function runShellAction(door: CodevalancheDesktopMenuShellDoor | null, menuId: string): void {
+  // A refused or missing shell action leaves the window as it was.
+  void Promise.resolve().then(() => door?.(menuId)).catch(() => {})
+}
+
+/** Nearly the 120 one notch of a mouse wheel reports, to absorb rounding. */
+const WHEEL_NOTCH = 100
+let wheelTravel = 0
+
+/**
+ * Ctrl+wheel, in `wheelDeltaY` units (up is positive): one zoom step for each
+ * notch, through the same shell action as the keyboard. A trackpad pinch sends
+ * many small amounts, which add up to a notch.
+ */
+export function zoomCodevalancheWindowByWheel(delta: number): void {
+  if (!Number.isFinite(delta) || delta === 0) return
+  if (Math.sign(delta) !== Math.sign(wheelTravel)) wheelTravel = 0
+  // WebView2 divides the notch by the zoom (120 is 60 at 200%). The window's
+  // outer width is not zoomed, so the two widths give the zoom back.
+  wheelTravel += delta * Math.max(1, window.outerWidth / window.innerWidth || 1)
+  if (Math.abs(wheelTravel) < WHEEL_NOTCH) return
+  const menuId = wheelTravel > 0 ? "menu-zoom-in" : "menu-zoom-out"
+  wheelTravel = 0
+  runShellAction(readShellDoor(window as unknown as CodevalancheDesktopMenuKeyboardGlobal), menuId)
+}
+
+/**
+ * Ctrl+wheel inside a preview, a video or a chat drawing, posted by the frame
+ * itself (the shell's frame_wheel_zoom.js). Only the frame under the pointer,
+ * or one nested in it, is heard, and for one notch at most.
+ */
+function readCodevalancheFrameWheelZoom(event: MessageEvent): number | null {
+  const data = event.data as { type?: unknown; delta?: unknown } | null
+  if (!data || typeof data !== "object" || data.type !== CODEVALANCHE_FRAME_WHEEL_ZOOM_MESSAGE
+    || typeof data.delta !== "number" || !Number.isFinite(data.delta)) return null
+  const hovered = document.querySelector<HTMLIFrameElement>("iframe:hover")
+  if (!hovered?.contentWindow || hovered.closest("[data-own-wheel-zoom]")) return null
+  let source = event.source as Window | null
+  while (source && source !== hovered.contentWindow && source.parent !== source) source = source.parent
+  return source === hovered.contentWindow ? Math.max(-120, Math.min(120, data.delta)) : null
+}
+
+/**
+ * Ctrl+wheel zooms the whole window. Capture phase, so a surface that scrolls
+ * on every wheel (the terminal, the page board) does not scroll as well; one
+ * that zooms its own content (the board) is marked `data-own-wheel-zoom` and
+ * keeps it. Page frames forward theirs (CodevalancheStudioPageFrame).
+ */
+export function useCodevalancheWheelZoom(): void {
+  useEffect(() => {
+    const globalLike = window as unknown as CodevalancheDesktopMenuKeyboardGlobal
+    const { desktopPlatform } = readDesktopMenuKeyEnvironment(globalLike)
+    // Chromium never scrolls on Ctrl+wheel, so the listener can stay passive
+    // there and leave ordinary scrolling off the main thread.
+    const passive = desktopPlatform === "windows"
+    function handleWheel(event: WheelEvent) {
+      if (!event.ctrlKey || !readShellDoor(globalLike)) return
+      if (event.target instanceof Element && event.target.closest("[data-own-wheel-zoom]")) return
+      if (!passive) event.preventDefault()
+      event.stopPropagation()
+      zoomCodevalancheWindowByWheel((event as WheelEvent & { wheelDeltaY: number }).wheelDeltaY)
+    }
+    function handleFrameWheel(event: MessageEvent) {
+      const delta = readCodevalancheFrameWheelZoom(event)
+      if (delta !== null) zoomCodevalancheWindowByWheel(delta)
+    }
+    window.addEventListener("wheel", handleWheel, { capture: true, passive })
+    window.addEventListener("message", handleFrameWheel)
+    return () => {
+      window.removeEventListener("wheel", handleWheel, { capture: true })
+      window.removeEventListener("message", handleFrameWheel)
+    }
+  }, [])
 }
 
 /**
@@ -123,14 +199,7 @@ export function useCodevalancheDesktopMenuKeyboard(input: {
         current.menuActionRef.current(route.action)
         return
       }
-      try {
-        const answer = shellDoor?.(route.menuId) as { catch?: unknown } | undefined
-        if (answer && typeof answer.catch === "function") {
-          void (answer as Promise<unknown>).catch(() => {})
-        }
-      } catch {
-        // A refused or missing shell action leaves the window as it was.
-      }
+      runShellAction(shellDoor, route.menuId)
     }
     window.addEventListener("keydown", handleDesktopMenuKey)
     return () => window.removeEventListener("keydown", handleDesktopMenuKey)

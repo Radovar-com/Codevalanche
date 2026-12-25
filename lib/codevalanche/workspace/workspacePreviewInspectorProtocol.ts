@@ -13,7 +13,7 @@ const MAX_CODEVALANCHE_PREVIEW_ANNOTATION_LABEL_LENGTH = 72
 const MAX_CODEVALANCHE_PREVIEW_ANNOTATION_DETAIL_LENGTH = 96
 const MAX_CODEVALANCHE_PREVIEW_ANNOTATION_KEY_FIELD_LENGTH = 120
 
-type CodevalanchePreviewInspectorRect = {
+export type CodevalanchePreviewInspectorRect = {
   height: number
   left: number
   top: number
@@ -89,6 +89,10 @@ export type CodevalanchePreviewInspectorElementEvidence = {
   failedRequests?: readonly string[] | null
   /** Annotation wave 1: the words the person marked (Alt+drag) inside the element; absent for an element. */
   quote?: string | null
+  /** Annotation wave 1: Shift was held, one more element under the open note. */
+  extend?: boolean
+  /** Annotation wave 2: all of its words, when it holds words and nothing else; null otherwise. */
+  words?: string | null
   /**
    * Annotation wave 1: the pick this one moves to its parent or child (the
    * arrow keys). The host puts it in that chip's place, note and all.
@@ -198,19 +202,6 @@ export type CodevalanchePreviewInspectorFrameMessage =
     sourceLocation: CodevalanchePreviewInspectorSourceLocation
   }
   /**
-   * Annotation wave 1: the note the person wrote beside the element on the
-   * page, for every pick it covers (Shift+click puts several under one note).
-   */
-  | {
-    [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true
-    type: "note_saved"
-    pickIds: string[]
-    /** May be empty when the person only tweaked the element. */
-    text: string
-    /** Annotation wave 2: what the quick tweaks changed on the page, "from" and "to". */
-    tweaks?: CodevalanchePreviewAnnotationTweak[]
-  }
-  /**
    * Annotation wave 1: the `browser-annotate` chord, pressed while the page
    * has the keyboard. The host switches annotate mode as if the Studio heard it.
    */
@@ -272,6 +263,10 @@ type CodevalanchePreviewInspectorHostDisplay = {
   frameScale: number
 }
 
+export type CodevalanchePreviewInspectorPointer =
+  | { phase: "move" | "down" | "up"; x: number; y: number; shift: boolean; alt: boolean }
+  | { phase: "wheel"; x: number; y: number; deltaX: number; deltaY: number }
+
 export type CodevalanchePreviewInspectorHostMessage =
   | {
     [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true
@@ -294,12 +289,6 @@ export type CodevalanchePreviewInspectorHostMessage =
      * Optional: an older host sends none and no page is cloned unasked.
      */
     screenshots?: boolean
-    /**
-     * Annotation wave 1: the note card's words in the person's language, when
-     * a note may be written on this page (the project's own pages only: on
-     * someone else's site the page's scripts could read it). Absent: no card.
-     */
-    notes?: { placeholder: string; hint: string; tweaks?: Record<CodevalanchePreviewAnnotationTweakButton, string> | null } | null
   }
   | {
     [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true
@@ -321,8 +310,35 @@ export type CodevalanchePreviewInspectorHostMessage =
     pins: CodevalanchePreviewInspectorCaptureTarget[]
   }
   /**
+   * The note in the Studio's window (annotation wave 1 and 2): move its pick to
+   * the parent or the child, show a change on its elements, and at the end keep
+   * what the page shows or put it back.
+   */
+  | {
+    [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true
+    type: "move_pick"
+    direction: "parent" | "child"
+  }
+  /** While a note is open the window has the pointer: what it does over the page, in the page's own pixels. */
+  | ({
+    [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true
+    type: "pointer"
+  } & CodevalanchePreviewInspectorPointer)
+  | {
+    [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true
+    type: "tweak"
+    pickIds: string[]
+    property: CodevalanchePreviewAnnotationTweak["property"]
+    value: string
+  }
+  | {
+    [CODEVALANCHE_PREVIEW_INSPECTOR_MESSAGE_KEY]: true
+    type: "tweaks_end"
+    keep: boolean
+  }
+  /**
    * Annotation wave 1, the real picture: the page hides the overlay's own
-   * marks (outlines, numbers, the note when it covers `box`) so the shell's
+   * marks (outlines, numbers) so the shell's
    * picture of the tab shows the page alone, and says `quiet_ready` once a
    * frame without them is on screen. `quiet: false` shows them again; the
    * page also does so on its own after a moment.
@@ -332,7 +348,6 @@ export type CodevalanchePreviewInspectorHostMessage =
     type: "set_quiet"
     quiet: boolean
     requestId?: string
-    box?: CodevalanchePreviewInspectorRect | null
   }
 
 /**
@@ -372,14 +387,6 @@ export function isCodevalanchePreviewInspectorFrameMessage(
   if (candidate.type === "pin_screenshots_done") {
     return typeof candidate.requestId === "string"
   }
-  if (candidate.type === "note_saved") {
-    const tweaks = candidate.tweaks
-    const tweaksValid = tweaks === undefined || (Array.isArray(tweaks) && tweaks.length <= 8 && tweaks.every(isCodevalanchePreviewAnnotationTweak))
-    return Array.isArray(candidate.pickIds) && candidate.pickIds.length > 0 && candidate.pickIds.length <= 8 &&
-      candidate.pickIds.every((pickId) => typeof pickId === "string") &&
-      typeof candidate.text === "string" && candidate.text.length <= 2_000 && tweaksValid &&
-      (candidate.text.trim().length > 0 || (Array.isArray(tweaks) && tweaks.length > 0))
-  }
   if (candidate.type === "quiet_ready") {
     return typeof candidate.requestId === "string" && candidate.requestId.length > 0 && candidate.requestId.length <= 120
   }
@@ -399,19 +406,12 @@ export function isCodevalanchePreviewInspectorFrameMessage(
 }
 
 /** Annotation wave 2: the properties a quick tweak can change, and the buttons that change them. */
-export const CODEVALANCHE_PREVIEW_ANNOTATION_TWEAK_PROPERTIES = ["color", "background-color", "font-size", "padding", "border-radius", "text"] as const
+const CODEVALANCHE_PREVIEW_ANNOTATION_TWEAK_PROPERTIES = ["color", "background-color", "font-size", "padding", "border-radius", "text"] as const
 export type CodevalanchePreviewAnnotationTweakButton = "color" | "background" | "smaller" | "larger" | "tighter" | "looser" | "squarer" | "rounder" | "text"
 export type CodevalanchePreviewAnnotationTweak = {
   property: (typeof CODEVALANCHE_PREVIEW_ANNOTATION_TWEAK_PROPERTIES)[number]
   from: string
   to: string
-}
-
-function isCodevalanchePreviewAnnotationTweak(value: unknown): value is CodevalanchePreviewAnnotationTweak {
-  if (!value || typeof value !== "object") return false
-  const tweak = value as Record<string, unknown>
-  return (CODEVALANCHE_PREVIEW_ANNOTATION_TWEAK_PROPERTIES as readonly unknown[]).includes(tweak.property) &&
-    typeof tweak.from === "string" && tweak.from.length <= 300 && typeof tweak.to === "string" && tweak.to.length <= 300
 }
 
 export function isCodevalanchePreviewInspectorSourceLocation(value: unknown): value is CodevalanchePreviewInspectorSourceLocation {
@@ -434,9 +434,13 @@ export type CodevalanchePreviewAnnotationPreviewSession = Pick<
  */
 type CodevalanchePreviewAnnotationTransport = "preview" | "native"
 
+/** Why Annotate is off: message keys, translated by the panel that shows them. */
+type CodevalanchePreviewAnnotationBlockedKey = `studio.notice.annotate.${
+  "turnedOff" | "openPage" | "needsDesktop" | "startPreview" | "openPreview" | "localOnly" | "backToPreview"}`
+
 export type CodevalanchePreviewAnnotationEligibility =
   | { eligible: true; previewKey: string; transport: CodevalanchePreviewAnnotationTransport }
-  | { eligible: false; reason: string }
+  | { eligible: false; reasonKey: CodevalanchePreviewAnnotationBlockedKey }
 
 /** The browser tab on screen, as far as annotation cares. */
 export type CodevalanchePreviewAnnotationActiveTab = {
@@ -445,8 +449,8 @@ export type CodevalanchePreviewAnnotationActiveTab = {
   url: string
 }
 
-export const CODEVALANCHE_ANNOTATION_OPEN_PAGE_REASON = "Open a page in the browser before annotating."
-export const CODEVALANCHE_ANNOTATION_NEEDS_DESKTOP_REASON = "Annotating web pages needs the Codevalanche desktop app."
+const CODEVALANCHE_ANNOTATION_OPEN_PAGE_REASON_KEY = "studio.notice.annotate.openPage"
+const CODEVALANCHE_ANNOTATION_NEEDS_DESKTOP_REASON_KEY = "studio.notice.annotate.needsDesktop"
 
 /**
  * Identity of one annotated native page: the tab and the URL it committed.
@@ -563,10 +567,10 @@ export function resolveCodevalanchePreviewAnnotationEligibility(input: {
   nativeTransportAvailable?: boolean
 }): CodevalanchePreviewAnnotationEligibility {
   if (!input.inspectorEnabled) {
-    return { eligible: false, reason: "Annotate is turned off in this build." }
+    return { eligible: false, reasonKey: "studio.notice.annotate.turnedOff" }
   }
   if (input.activeTab === null) {
-    return { eligible: false, reason: CODEVALANCHE_ANNOTATION_OPEN_PAGE_REASON }
+    return { eligible: false, reasonKey: CODEVALANCHE_ANNOTATION_OPEN_PAGE_REASON_KEY }
   }
   if (input.activeTab && input.activeTab.kind === "web") {
     const nativeKey = buildCodevalancheNativeAnnotationSessionKey({
@@ -574,26 +578,26 @@ export function resolveCodevalanchePreviewAnnotationEligibility(input: {
       url: input.activeTab.url,
     })
     if (!nativeKey) {
-      return { eligible: false, reason: CODEVALANCHE_ANNOTATION_OPEN_PAGE_REASON }
+      return { eligible: false, reasonKey: CODEVALANCHE_ANNOTATION_OPEN_PAGE_REASON_KEY }
     }
     if (!input.nativeTransportAvailable) {
-      return { eligible: false, reason: CODEVALANCHE_ANNOTATION_NEEDS_DESKTOP_REASON }
+      return { eligible: false, reasonKey: CODEVALANCHE_ANNOTATION_NEEDS_DESKTOP_REASON_KEY }
     }
     return { eligible: true, previewKey: nativeKey, transport: "native" }
   }
   const previewKey = buildCodevalanchePreviewAnnotationSessionKey(input.previewSession)
   if (!previewKey || !input.previewSession?.url) {
-    return { eligible: false, reason: "Start the workspace preview before annotating." }
+    return { eligible: false, reasonKey: "studio.notice.annotate.startPreview" }
   }
   const browserOrigin = resolveCodevalanchePreviewOrigin(input.browserUrl)
   if (!browserOrigin) {
-    return { eligible: false, reason: "Open the workspace preview before annotating." }
+    return { eligible: false, reasonKey: "studio.notice.annotate.openPreview" }
   }
   if (!isCodevalanchePreviewLocalOrigin(browserOrigin)) {
-    return { eligible: false, reason: "Annotate works on the local workspace preview, not external sites." }
+    return { eligible: false, reasonKey: "studio.notice.annotate.localOnly" }
   }
   if (browserOrigin !== resolveCodevalanchePreviewOrigin(input.previewSession.url)) {
-    return { eligible: false, reason: "Go back to the running workspace preview to annotate it." }
+    return { eligible: false, reasonKey: "studio.notice.annotate.backToPreview" }
   }
   return { eligible: true, previewKey, transport: "preview" }
 }

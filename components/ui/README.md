@@ -44,6 +44,7 @@ uses this variant while keeping its safety catalog and digit shortcuts.
 | Container | `Card` (a plain class list that cannot render a component, like `SETTINGS_CARD_CLASS`, uses `CARD_SURFACE_CLASS` / `CARD_INSET_CLASS` from `lib/ui/surface-styles.ts`); `Card` (`surface`, `inset`, `interactive` with `asChild` for a link) and `CardButton` for a card that is one action; `CardTitle`/`CardDescription` take `as="span"` inside a button |
 | Section tabs with a sliding underline | `Tabs` from `tabs.tsx`; `options` with `count`, `id`, `controls` |
 | Pick one place from a short list, with a way to every other place below it | `ChoiceList` + `ChoiceListItem` from `choice-list.tsx`; rows with icon, name, second line and a check; `footer` holds the menu (New task's "where the agent works") |
+| Emoji under a chat message | `ReactionChips` (the ones given; `onRemove` on the reader's own) and `ReactionPicker` (a short row to choose from, inside an `AnchoredPopover`) from `reactions.tsx` |
 | Filter chips | `ChipGroup` from `chip-group.tsx`; one choice, sliding fill, optional counts |
 | Several lines of one kind folded into one ("5 agents reported"), opened in place | `EventGroup` from `event-group.tsx`; `icon`, `summary`, `time`; the open content is `EventLine`s. The Coordinator chat folds agents' reports with it |
 | Line across a chat with a short label | `LabeledDivider` from `labeled-divider.tsx`; `label`, `tone="muted"` (handoff) or `"accent"` (the "New" line above unread answers) |
@@ -63,6 +64,7 @@ uses this variant while keeping its safety catalog and digit shortcuts.
 | Heavy destructive action | `HoldToConfirm` from `confirm-actions.tsx`: hold for a second (pointer, Space or Enter) |
 | Menu with settings in it (microphone menu) | `DropdownMenuLabel` for a section title, `DropdownMenuRadioGroup`/`DropdownMenuRadioItem` for one choice, `DropdownMenuSub*` for a value with its own list, `DropdownMenuSwitchItem` for an on/off row (stays open; `description` adds one quieter line saying what it does), `DropdownMenuActionRow` + `DropdownMenuItemAction` for a small action at a row's end ("Listen"; stays open) |
 | Agents at work | `ToolGroup`, `ToolRow` (opens in place to show input/output: the approved exception to "no accordions", chat only), `AgentPlan`, `ApprovalCard`, `ContextMeter`, `GrowIn` from `agent-activity.tsx` |
+| The stream inside the reasoning-effort rail | `EffortFlow` from `effort-flow.tsx`; decorative canvas, `energy` 0..1 decides pace and density, `fast`, `endless` (Persistent); needs the colour stops of `.cv-effort-panel` (`app/studio-effort.css`); runs only on screen, one still picture under reduced motion |
 | Spinner | `Spinner` from `spinner.tsx` (the same component as `app/_components/Spinner`) |
 
 Every visible word comes from the caller, already localized. None of these

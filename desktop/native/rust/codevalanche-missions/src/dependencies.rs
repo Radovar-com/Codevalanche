@@ -149,9 +149,20 @@ impl MissionsStore {
     }
 
     fn mark_dependency(&self, agent_id: &str, depends_on: &str, sql: &'static str, value: Option<i64>) -> MissionsResult<()> {
+        self.mark_dependency_telling(agent_id, depends_on, sql, value, None)
+    }
+
+    /// `tell`: the project and what its Coordinator is told, in the same
+    /// transaction as the mark that keeps it from being told again.
+    fn mark_dependency_telling(
+        &self, agent_id: &str, depends_on: &str, sql: &'static str, value: Option<i64>, tell: Option<(String, String)>,
+    ) -> MissionsResult<()> {
         let (agent, on) = (agent_id.to_owned(), depends_on.to_owned());
         self.transaction(move |conn, now| {
             conn.execute(sql, params![agent, on, value.unwrap_or(now)])?;
+            if let Some((workspace, section)) = tell {
+                crate::store::insert_event_row(conn, &workspace, COORDINATOR, &agent, &section, None, now)?;
+            }
             Ok(())
         })
     }
@@ -213,7 +224,15 @@ pub fn resolve_after(missions: &Missions, workspace_id: &str, titles: &[String],
             let found = match in_call.as_slice() {
                 [one] => AfterRef::InCall(*one),
                 [] => match missions.resolve(workspace_id, name) {
-                    Ok(agent) => AfterRef::Existing(agent.agent_id),
+                    Ok(agent) => {
+                        // A verifier is never checked itself (D2.4), so its pass would never come.
+                        if missions.is_verifier(workspace_id, &agent.agent_id)? {
+                            return Err(MissionsError::conflict(crate::cross::IS_VERIFIER, format!(
+                                "\"{}\" in after of \"{}\" is a verifier: it is never checked itself, so nothing can start after it. Name the agent it checks instead.",
+                                text::row_title(&agent.title), text::row_title(&titles[index]))));
+                        }
+                        AfterRef::Existing(agent.agent_id)
+                    }
                     Err(_) => {
                         return Err(MissionsError::invalid("dependency_invalid", format!(
                             "\"{}\" in after of \"{}\" is not an agent of this project or of this call. Name an agent by its id from missions_list_agents, or by the title of an agent in this call.",
@@ -274,7 +293,26 @@ fn cycle(after: &[Vec<AfterRef>]) -> Option<Vec<usize>> {
     None
 }
 
+/// The merge looked at the agent's branch and found nothing the target does
+/// not have (`GitMerge::AlreadyIn`). A `none` with a reason is a delivery
+/// that was dropped, and one without a branch was never looked at.
+fn nothing_to_merge(merge: &serde_json::Value) -> bool {
+    merge["state"] == "none" && merge["reason"].is_null() && merge["branch"].is_string()
+}
+
+/// The newest check was made for an earlier requirement than the agent's own now.
+pub(crate) fn check_outdated(checks: &[crate::turns::CheckRecord], requirement_rev: u64) -> bool {
+    checks.last().and_then(|c| c.requirement_rev).is_some_and(|rev| rev < requirement_rev)
+}
+
 impl Missions {
+    /// Whether `agent` is on a turn, waits for one, or has words nobody gave it yet.
+    fn has_work(&self, agent: &Agent) -> MissionsResult<bool> {
+        Ok(matches!(agent.state, AgentState::Queued | AgentState::Starting | AgentState::Working | AgentState::Waiting)
+            || self.direct_turn_running(agent)?
+            || !self.store.pending_inbox(&agent.workspace_id, &agent.agent_id)?.is_empty())
+    }
+
     /// What dependency `on` is now for an agent waiting for it.
     fn standing(&self, project: &Project, on: Option<&Agent>) -> MissionsResult<Standing> {
         let Some(on) = on else { return Ok(Standing::Failed("was deleted")) };
@@ -283,8 +321,15 @@ impl Missions {
             AgentState::Cancelled => return Ok(Standing::Failed("was stopped")),
             _ => {}
         }
+        // An earlier pass (and its delivery) says nothing of the work it does now, or has yet to do.
+        if self.has_work(on)? {
+            return Ok(Standing::Unverified);
+        }
         let checks = self.store.agent_checks(&project.workspace_id, &on.agent_id)?;
         let verification = verification_of(&checks, on.requirement_rev);
+        if verification == "passed" && check_outdated(&checks, on.requirement_rev) {
+            return Ok(Standing::Unverified);
+        }
         match verification.as_str() {
             "failed" => return Ok(Standing::Failed("did not pass its check")),
             "unable" => return Ok(Standing::Failed("could not be checked")),
@@ -298,12 +343,18 @@ impl Missions {
             }
             return Ok(Standing::Unverified);
         }
-        let (delivery, _) = delivery_of(project.settings.agent_merges.get(&on.agent_id));
+        let merge = project.settings.agent_merges.get(&on.agent_id);
+        let (delivery, _) = delivery_of(merge);
         let own_copy = on.worktree_path.is_some() || project.settings.isolated_agents.contains(&on.agent_id);
         Ok(match delivery.as_str() {
             "delivered" => Standing::Ready,
             // Nothing to deliver: it worked in the project folder, or there is no repository.
             "none" if !own_copy => Standing::Ready,
+            // Its own copy was looked at for the check and holds no change (it read or planned).
+            "none" if merge.is_some_and(nothing_to_merge) => Standing::Ready,
+            // The owner's choice stands until they change it: waiting quietly would never end.
+            "declined" => Standing::Failed("passed its check, but the owner chose not to merge its work"),
+            "undone" => Standing::Failed("passed its check, but the owner undid the merge of its work"),
             _ => Standing::Undelivered,
         })
     }
@@ -323,10 +374,17 @@ impl Missions {
         })
     }
 
-    /// Whether the agent made by this call waits for others: its own copy
-    /// of the project is then made when it starts (I1.3), not now.
-    pub(crate) fn waits_on_dependencies(&self, agent_id: &str) -> MissionsResult<bool> {
-        self.store.has_dependencies(agent_id)
+    /// Whether the agent still waits for others: its own copy of the project
+    /// is made only once they are ready (I1.3), so it holds their work.
+    pub(crate) fn waits_on_dependencies(&self, project: &Project, agent_id: &str) -> MissionsResult<bool> {
+        for dependency in self.store.dependencies(&project.workspace_id, agent_id)? {
+            if dependency.started_at_ms.is_none()
+                && self.standing(project, self.store.agent(&dependency.depends_on)?.as_ref())? != Standing::Ready
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// I1.2, I1.6: whether queued `agent` may start now. While it may not,
@@ -367,9 +425,9 @@ impl Missions {
             None
         };
         for (dependency, on_title, why) in failed.iter().filter(|(d, _, _)| !d.failed_told) {
-            self.tell_dependency(project, agent, &text::dependency_failed(agent, on_title, why))?;
-            self.store.mark_dependency(&agent.agent_id, &dependency.depends_on,
-                "UPDATE missions_dependencies SET failed_told = 1 WHERE agent_id = ?1 AND depends_on = ?2 AND ?3 IS NOT NULL", None)?;
+            self.store.mark_dependency_telling(&agent.agent_id, &dependency.depends_on,
+                "UPDATE missions_dependencies SET failed_told = 1 WHERE agent_id = ?1 AND depends_on = ?2 AND ?3 IS NOT NULL", None,
+                Some((project.workspace_id.clone(), text::dependency_failed(agent, on_title, why))))?;
         }
         match reason {
             Some(reason) => {
@@ -393,6 +451,18 @@ impl Missions {
         }
     }
 
+    /// Whether a queued agent waits for `agent_id` (its check or its delivery).
+    pub(crate) fn waited_for(&self, project: &Project, agent_id: &str) -> MissionsResult<bool> {
+        for (waiting, dependencies) in self.store.project_dependencies(&project.workspace_id)? {
+            if dependencies.iter().any(|d| d.depends_on == agent_id && d.started_at_ms.is_none())
+                && self.store.agent(&waiting)?.is_some_and(|a| a.state == AgentState::Queued)
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     /// I1.4: once the agent started, what each dependency was.
     pub(crate) fn dependencies_started(&self, project: &Project, agent_id: &str) -> MissionsResult<()> {
         let dependencies = self.store.dependencies(&project.workspace_id, agent_id)?;
@@ -414,6 +484,14 @@ impl Missions {
     pub(crate) fn watch_dependencies(&self, project: &Project) -> MissionsResult<()> {
         let all = self.store.project_dependencies(&project.workspace_id)?;
         for (agent_id, dependencies) in all {
+            // Its first turn is recorded and what the others were then is not (the write failed, or
+            // the app closed in between): kept now, or their later changes would never be told.
+            if dependencies.iter().any(|d| d.started_at_ms.is_none())
+                && self.store.agent_turns(&project.workspace_id, &agent_id)?.iter().any(|t| t.origin.engine_owned())
+            {
+                self.dependencies_started(project, &agent_id)?;
+                continue;
+            }
             let open: Vec<&Dependency> = dependencies.iter().filter(|d| d.started_at_ms.is_some() && d.stale_told_at_ms.is_none()).collect();
             if open.is_empty() {
                 continue;
@@ -443,9 +521,9 @@ impl Missions {
                 };
                 if let Some(why) = why {
                     let on_title = on.as_ref().map(|a| a.title.clone()).unwrap_or_else(|| dependency.depends_on.clone());
-                    self.tell_dependency(project, &agent, &text::dependency_stale(&agent, &on_title, why))?;
-                    self.store.mark_dependency(&agent_id, &dependency.depends_on,
-                        "UPDATE missions_dependencies SET stale_told_at_ms = ?3 WHERE agent_id = ?1 AND depends_on = ?2", None)?;
+                    self.store.mark_dependency_telling(&agent_id, &dependency.depends_on,
+                        "UPDATE missions_dependencies SET stale_told_at_ms = ?3 WHERE agent_id = ?1 AND depends_on = ?2", None,
+                        Some((project.workspace_id.clone(), text::dependency_stale(&agent, &on_title, why))))?;
                 }
             }
         }
@@ -454,11 +532,6 @@ impl Missions {
 
     /// A `decide` event about `agent` for the Coordinator: it wakes it, with
     /// the agent as its heading, like the agent's own events.
-    fn tell_dependency(&self, project: &Project, agent: &Agent, section: &str) -> MissionsResult<()> {
-        self.store.push_inbox(&project.workspace_id, COORDINATOR, &agent.agent_id, section)?;
-        Ok(())
-    }
-
     /// `after` of one agent for the tools and the screens: each one's id,
     /// title, and (once started) what it was then.
     pub fn after_json(&self, workspace_id: &str, agent_id: &str) -> MissionsResult<Vec<Value>> {
@@ -472,9 +545,12 @@ impl Missions {
     }
 
     /// n10-I1 for the overview (U-2): each task that runs after others gets
-    /// `after: [{assignmentId, title}]`, and a queued one its `queueReason`.
+    /// `after: [{assignmentId, title}]`, and a queued one its `queueReason` and, on each
+    /// of `after`, its `state` now (N34): `ready`, `waiting` (not verified yet),
+    /// `undelivered` or `failed`, so the screen names only the ones the reason is about.
     pub fn mark_dependencies(&self, workspace_id: &str, view: &mut Value) {
         let Some(tasks) = view["tasks"].as_array_mut() else { return };
+        let project = self.store.project(workspace_id).ok().flatten();
         for task in tasks {
             let Some(id) = task["assignmentId"].as_str().map(str::to_owned) else { continue };
             let Ok(after) = self.after_json(workspace_id, &id) else { continue };
@@ -486,6 +562,17 @@ impl Missions {
                 if agent.state == crate::AgentState::Queued {
                     if let Some(reason) = agent.waiting_reason.as_deref().filter(|r| is_queue_reason(r)) {
                         task["queueReason"] = json!(reason);
+                    }
+                    for item in task["after"].as_array_mut().into_iter().flatten() {
+                        let (Some(project), Some(on)) = (project.as_ref(), item["assignmentId"].as_str()) else { continue };
+                        // What cannot be read is not said.
+                        let Ok(standing) = self.store.agent(on).and_then(|on| self.standing(project, on.as_ref())) else { continue };
+                        item["state"] = json!(match standing {
+                            Standing::Ready => "ready",
+                            Standing::Unverified => "waiting",
+                            Standing::Undelivered => "undelivered",
+                            Standing::Failed(_) => "failed",
+                        });
                     }
                 }
             }

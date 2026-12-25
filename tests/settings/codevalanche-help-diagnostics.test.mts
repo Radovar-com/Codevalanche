@@ -8,7 +8,10 @@ const settings = new URL("../../app/studio/settings/_components/", import.meta.u
 const read = (file: string) => readFileSync(new URL(file, settings), "utf8")
 
 test("Help & Diagnostics keeps log export and feedback without loading the process list", () => {
-  const panel = read("CodevalancheDesktopSettingsPanel.tsx")
+  const panel = [
+    "CodevalancheDesktopSettingsPanel.tsx", "DesktopDeferredSettingsSection.tsx",
+    "desktopSettingsSections.tsx", "desktopSettingsSectionState.ts",
+  ].map(read).join("\n")
   const help = panel.match(/section="feedback"[\s\S]*?<\/CodevalancheDesktopDeferredSettingsSection>/u)?.[0]
   assert.ok(help)
   assert.match(help, /<CodevalancheExportLogsSection\b/u)

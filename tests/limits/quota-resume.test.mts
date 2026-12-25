@@ -74,7 +74,7 @@ test("missing, conflicting and undated evidence cannot supply an account or time
   const changed = journal()
   Object.assign(changed.state.toolCalls[0].input, {pickedChoice:{...choice,connectionId:"new"}})
   assert.equal(restored(changed)?.connectionId, null)
-  assert.equal(Object.keys(QUOTA_RESUME_MESSAGES).length, 17)
+  assert.equal(Object.keys(QUOTA_RESUME_MESSAGES).length, 18)
   assert.deepEqual(Object.keys(QUOTA_PAUSE_STATUS), Object.keys(QUOTA_RESUME_MESSAGES))
   for (const [observed, waiting, unknown] of Object.values(QUOTA_PAUSE_STATUS)) {
     assert.ok(observed.includes("{time}") && waiting.includes("{time}") && !unknown.includes("{time}"))
@@ -85,14 +85,6 @@ test("missing, conflicting and undated evidence cannot supply an account or time
 test("reopening a paused conversation binds cancel to the original run even after switching accounts", async t => {
   const source = journal()
   const script = await buildCodevalancheChromiumBundle({
-    stubsByModule: {
-      "lib/agent/codevalancheAgentProtocolClient": `
-        exports.getCodevalancheAgentRunEvents=async()=>window.before
-        exports.requestCodevalancheAgentRunCancel=async x=>{
-          window.calls.push(x)
-          return {ok:true,runId:x.runId,state:{status:"cancelled"},queuePause:{paused:true}}
-        }`,
-    },
     entry: `
       import React from "react"
       import {createRoot} from "react-dom/client"
@@ -100,6 +92,19 @@ test("reopening a paused conversation binds cancel to the original run even afte
       import {CodevalancheStudioContinueAlternateModelOffer as Offer} from "@/app/studio/_components/CodevalancheStudioContinueAlternateModelOffer"
       window.before=${JSON.stringify(source)}
       window.calls=[]
+      window.fetch=async (input,init={})=>{
+        const path=new URL(input,location.href).pathname
+        if(path==="/api/codevalanche-desktop/settings") return Response.json({ok:true,settings:{}})
+        if(path==="/api/codevalanche-desktop/agent/runs/paused/events" && init.method==="GET")
+          return Response.json(window.before)
+        if(path!=="/api/codevalanche-desktop/agent/runs/paused/cancel" || init.method!=="POST")
+          throw Error("Unexpected request")
+        const {id,...command}=JSON.parse(init.body)
+        if(!id || new Headers(init.headers).get("x-codevalanche-command-id")!==id) throw Error("Missing command id")
+        window.calls.push({runId:"paused",...command})
+        return Response.json({requestId:id,ok:true,runId:"paused",state:{runId:"paused",status:"cancelled"},
+          queuePause:{attempted:true,paused:true,error:null}})
+      }
       const choice=${JSON.stringify(choice)}
       const original=${JSON.stringify(restored(source))}
       function Screen(){

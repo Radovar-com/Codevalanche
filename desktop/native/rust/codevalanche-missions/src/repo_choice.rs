@@ -110,7 +110,7 @@ project folder until the repository has a commit.",repo_roots::NO_COMMIT_TEXT));
         })?;
         let root = shown(&root);
         let project = {
-            let _guard = self.serial();
+            let _guard = self.serial(workspace_id);
             self.store.update_project(workspace_id, move |p| {
                 p.settings.repo_roots.retain(|kept| kept != &root);
                 p.settings.repo_roots.insert(0, root);
@@ -145,11 +145,13 @@ give an agent its own copy now: start it with isolation \"worktree\" and repo se
         if current.settings.repo_said.contains(&key) {
             return Ok(());
         }
-        self.store.update_project(&project.workspace_id, move |p| {
-            p.settings.repo_said.insert(key);
+        let agent = agent_id.to_owned();
+        self.store.update_project_with(&project.workspace_id, move |p, conn, now| {
+            if p.settings.repo_said.insert(key) {
+                crate::store::insert_event_row(conn, &p.workspace_id, crate::model::COORDINATOR, &agent, &note, Some(crate::model::EventKind::AppSignal), now)?;
+            }
             Ok(())
         })?;
-        self.store.push_event(&project.workspace_id, agent_id, &note, crate::model::EventKind::AppSignal)?;
         self.ports.changed(project);
         Ok(())
     }
@@ -438,14 +440,14 @@ impl Missions {
     /// n10-G1b.5: for an agent with its own copy, the owner's uncommitted
     /// changes in the repository it came from, which its copy does not
     /// contain (said in its header, F2.1 (2)). Nothing of the owner's is
-    /// copied or touched.
-    pub(crate) fn owner_changes(&self, project: &Project, agent: &Agent) -> Option<(String, Vec<String>)> {
+    /// copied or touched. No list when they could not be read.
+    pub(crate) fn owner_changes(&self, project: &Project, agent: &Agent) -> Option<(String, Option<Vec<String>>)> {
         agent.worktree_path.as_ref()?;
         let RepoChoice::Repo { root, .. } = self.ports.repo_choice(&self.for_agent(project, &agent.agent_id)) else { return None };
         if root.as_os_str().is_empty() {
             return None;
         }
         let changed = repo_roots::uncommitted(&root);
-        (!changed.is_empty()).then(|| (shown(&root), changed))
+        changed.as_ref().is_none_or(|files| !files.is_empty()).then(|| (shown(&root), changed))
     }
 }

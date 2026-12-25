@@ -58,7 +58,7 @@ impl Fn2AiPort {
     pub(super) fn acquire_zcode(&self, ctx: &AgentContext, request: &AcquireModel, snapshot: fn2::secrets::CredentialSnapshot) -> AgentResult<ModelAdmission> {
         use crate::zcode::{admission, install, program::ZCodeProgram};
         let env = snapshot.context.env.clone();
-        let admitted = admission::admit(
+        let admitted = admission::admit_with_catalog(
             &admission::Request {
                 input: &request.provider_request["input"],
                 policy_context: &request.provider_request["policyContext"],
@@ -68,6 +68,18 @@ impl Fn2AiPort {
             },
             &|| install::inspect(&snapshot.context, &env),
             &|path| install::load_api_key(path).map_err(str::to_owned),
+            Some(&|installation, id| {
+                if !snapshot.is_current() || request.choice.model_id != id
+                    || !request.choice.matches(&request.provider_request["policyContext"]["modelChoice"])
+                {
+                    return None;
+                }
+                let model = fn2::models::zcode::confirmed_extra(
+                    &snapshot.context, installation.runtime.as_ref()?,
+                    &installation.bundle_path, &installation.provider_config_path, id,
+                )?;
+                snapshot.is_current().then_some(model)
+            }),
         )
         .map_err(|refusal| AgentError::new(409, &refusal.code, &refusal.message))?;
         let program = ZCodeProgram::open(&admitted)?;

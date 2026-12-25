@@ -39,3 +39,17 @@ export function formatCodevalancheStudioBrowserFailure(
   const code = operation === "viewport" ? "CV-PREVIEW-002" : "CV-PREVIEW-001"
   return `${studioT("studio.browser.screenshotFailed")} [${code}]`
 }
+
+/** A tab whose address was refused, and the page it went back to (null: it had none). */
+export type CodevalancheStudioBrowserRefusedTab = { readonly tabId: string; readonly backTo: string | null }
+
+/**
+ * "Check the address" is answered once the tab opens a page. The page it only
+ * went back to answers nothing, and every other notice stays.
+ */
+export function codevalancheStudioBrowserNoticeAfterPageLoad(
+  notice: string | null, refused: CodevalancheStudioBrowserRefusedTab | null, loaded: { readonly tabId: string; readonly url: string },
+): string | null {
+  if (refused?.tabId !== loaded.tabId || refused.backTo === loaded.url) return notice
+  return notice === formatCodevalancheStudioBrowserFailure("navigation") ? null : notice
+}

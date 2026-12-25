@@ -3,7 +3,7 @@
 //! contents, and what changed outside it. The journal only records; it never
 //! refuses or slows a writer (native rule): a turn that cannot be scoped is
 //! the caller's "no snapshot", never a stopped agent.
-use codevalanche_fs_journal::turn::{PathRestore, TurnStatus, TurnStore};
+use codevalanche_fs_journal::turn::{PathRestore, TurnObserver, TurnStatus, TurnStore};
 use codevalanche_fs_journal::FsErrorCode;
 use std::{
     fs,
@@ -217,4 +217,80 @@ fn explicit_restore_requires_a_dead_owner_and_the_unchanged_interval() {
     assert_eq!(fs::read_to_string(root.join("a.txt")).unwrap(), "resumed work");
     assert_eq!(store.record("selected").unwrap(), Some(resumed));
     cleanup(store, &root);
+}
+
+#[test]
+fn one_file_keeps_its_versions_and_going_back_is_a_version_too() {
+    let (root, state) = fixture();
+    let s = TurnStore::open(&root, &state).unwrap();
+    let file = Path::new("a.txt");
+    for (turn, at, text) in [("t1", 1, "a v2\n"), ("t2", 10, "a v3\n")] {
+        s.begin_with_owner(turn, at, PID).unwrap();
+        fs::write(root.join(file), text).unwrap();
+        s.finish(turn, at + 1).unwrap();
+    }
+    let (versions, now) = s.file_versions(file).unwrap();
+    assert_eq!(versions.iter().map(|v| v.turn.as_deref()).collect::<Vec<_>>(), [Some("t2"), Some("t1"), None]);
+    assert_eq!(now.as_deref(), Some(versions[0].digest.as_str()));
+    let original = versions[2].digest.clone();
+    assert_eq!(s.file_version(file, &original, 1024).unwrap().unwrap(), b"a v1\n");
+    assert_eq!(s.file_version(file, &original, 2).unwrap(), None, "over the caller's limit");
+    assert_eq!(s.file_version(Path::new("docs/guide.md"), &original, 1024).unwrap(), None, "another file's content is not this one's");
+
+    // Somebody wrote after the owner looked: nothing is replaced.
+    fs::write(root.join(file), "by hand\n").unwrap();
+    assert_eq!(s.restore_version(file, &original, now.as_deref(), "r0", 20).unwrap(), PathRestore::ChangedSince);
+    assert_eq!(fs::read_to_string(root.join(file)).unwrap(), "by hand\n");
+
+    let seen = s.file_versions(file).unwrap().1;
+    assert!(matches!(s.restore_version(file, &original, seen.as_deref(), "r1", 21).unwrap(), PathRestore::Restored(_)));
+    assert_eq!(fs::read_to_string(root.join(file)).unwrap(), "a v1\n");
+    // What it replaced is still there to go back to.
+    let (versions, now) = s.file_versions(file).unwrap();
+    assert_eq!(now.as_deref(), Some(original.as_str()));
+    let by_hand = versions.iter().find(|v| Some(&v.digest) == seen.as_ref()).unwrap();
+    assert!(matches!(s.restore_version(file, &by_hand.digest, now.as_deref(), "r2", 22).unwrap(), PathRestore::Restored(_)));
+    assert_eq!(fs::read_to_string(root.join(file)).unwrap(), "by hand\n");
+
+    // A folder took its place: the person saw the file as gone, and nothing is taken away for it.
+    fs::remove_file(root.join(file)).unwrap();
+    fs::create_dir(root.join(file)).unwrap();
+    fs::write(root.join("a.txt/kept.txt"), "kept\n").unwrap();
+    assert_eq!(s.file_versions(file).unwrap().1, None);
+    assert_eq!(s.restore_version(file, &original, None, "r5", 23).unwrap(), PathRestore::ChangedSince);
+    assert_eq!(fs::read_to_string(root.join("a.txt/kept.txt")).unwrap(), "kept\n");
+    fs::remove_dir_all(root.join(file)).unwrap();
+    fs::write(root.join(file), "by hand\n").unwrap();
+
+    // Not while an agent is writing it, and not a content nobody kept.
+    s.begin_with_owner("t3", 30, PID).unwrap();
+    assert_eq!(s.restore_version(file, &original, seen.as_deref(), "r3", 31).unwrap_err().code, codevalanche_fs_journal::FsErrorCode::LockBusy);
+    s.finish("t3", 32).unwrap();
+    assert_eq!(s.restore_version(file, &"0".repeat(64), seen.as_deref(), "r4", 33).unwrap(), PathRestore::NoSnapshot);
+    cleanup(s, &root);
+}
+
+/// The person was told it failed, and nothing changed: it is not finished later, and the next turn starts.
+#[test]
+fn a_restore_that_failed_before_changing_anything_leaves_no_journal() {
+    let (root, state) = fixture();
+    let mut s = TurnStore::open(&root, &state).unwrap();
+    let file = Path::new("a.txt");
+    s.begin_with_owner("t1", 1, PID).unwrap();
+    fs::remove_file(root.join(file)).unwrap();
+    s.finish("t1", 2).unwrap();
+    let original = s.file_versions(file).unwrap().0[0].digest.clone();
+    fn find(dir: &Path, name: &str) -> Option<PathBuf> {
+        fs::read_dir(dir).unwrap().flatten().find_map(|e| if e.path().is_dir() { find(&e.path(), name) } else { e.file_name().to_string_lossy().contains(name).then(|| e.path()) })
+    }
+    // Its kept content disappears just as it is being put back.
+    let (kept, aside) = (find(&state, &original).or_else(|| find(&state, &original[2..])).unwrap(), state.join("aside"));
+    let (from, to) = (kept.clone(), aside.clone());
+    s.set_observer(Some(TurnObserver::new(move |point| if point == "restore-path:intent-durable" { fs::rename(&from, &to).unwrap() })));
+    s.restore_version(file, &original, None, "r1", 3).unwrap_err();
+    fs::rename(&aside, &kept).unwrap();
+    s.recover(4).unwrap();
+    assert!(!root.join(file).exists());
+    s.begin_with_owner("t2", 5, PID).unwrap();
+    cleanup(s, &root);
 }

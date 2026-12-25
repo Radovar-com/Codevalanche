@@ -21,7 +21,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { bazaRebazata } from './gard-nou.mjs'
+import { bazaDeJudecat } from './gard-nou.mjs'
 
 const aici = path.dirname(fileURLToPath(import.meta.url))
 const repo = path.join(aici, '../..')
@@ -150,11 +150,12 @@ function main(argv) {
   if (!veche) { console.error('OPRIT: nu există listă; rulați o dată cu --scrie'); return 1 }
   let opriri = 0
   const k = argv.indexOf('--fata-de')
-  if (k >= 0 && !bazaRebazata(repo, argv[k + 1], 'knip')) {
-    const la = listaLa(argv[k + 1])
+  const baza = k >= 0 ? bazaDeJudecat(repo, argv[k + 1], 'knip') : undefined
+  if (baza) {
+    const la = listaLa(baza)
     if (la.eroare) { console.error(`OPRIT: ${la.eroare}`); opriri++ }
     if (la.nota) console.log(`NOTĂ: ${la.nota}`)
-    for (const o of ridicari(la.baza, veche)) { console.error(`OPRIT: lista knip s-a lungit față de ${argv[k + 1].slice(0, 12)}: ${o}`); opriri++ }
+    for (const o of ridicari(la.baza, veche)) { console.error(`OPRIT: lista knip s-a lungit față de ${baza.slice(0, 12)}: ${o}`); opriri++ }
   }
   if (!Number.isSafeInteger(veche.numaiInTesteSiScripturi) || numaiInTeste > veche.numaiInTesteSiScripturi) {
     console.error(`OPRIT: declarații folosite numai de teste sau scripturi: ${numaiInTeste}, plafon ${veche.numaiInTesteSiScripturi ?? 'lipsă'}.`)

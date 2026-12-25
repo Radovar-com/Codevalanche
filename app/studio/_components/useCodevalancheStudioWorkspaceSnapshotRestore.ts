@@ -1,6 +1,6 @@
 "use client"
 
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { useEffect, useRef, useState } from "react"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { createCodevalancheStudioRequestError } from "./codevalancheStudioFailureMessage.ts" // #155 (b)
@@ -10,12 +10,30 @@ import {
 } from "@/lib/codevalanche/workspace/schemas/history.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
-// 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
-const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
-
 export type SnapshotRestoreFailure = {
   key: "studio.snapshot.filesChanged" | "studio.snapshot.restoreLatestFailed"
   refusal?: { code?: string; errorCode?: string; error?: string }
+  fileChecks?: Array<{ path: string; verified: boolean }>
+}
+
+type SnapshotResult = {
+  recoveryReport?: {
+    operation?: string
+    result?: string
+    completedIntendedScope?: boolean
+    surfaces?: Array<{ surface?: string; state?: string }>
+  }
+  fileChecks?: SnapshotRestoreFailure["fileChecks"]
+}
+
+function verifiedRestore(result?: SnapshotResult) {
+  const report = result?.recoveryReport
+  const filesystem = Array.isArray(report?.surfaces)
+    ? report.surfaces.filter(surface => surface?.surface === "filesystem") : []
+  return report?.operation === "snapshot-restore" && report.result === "full"
+    && report.completedIntendedScope === true && filesystem.length === 1 && filesystem[0].state === "verified"
+    && (result?.fileChecks === undefined || (Array.isArray(result.fileChecks)
+      && result.fileChecks.every(file => file?.verified === true)))
 }
 
 export type CodevalancheStudioSnapshotRestoreReview = {
@@ -31,6 +49,7 @@ export function useCodevalancheStudioWorkspaceSnapshotRestore(input: {
   workspaceName?: string
   setError: (message: string | null) => void
   onRestored: () => void
+  onIncomplete?: () => void
 }) {
   const [view, setView] = useState<{
     owner: object
@@ -66,7 +85,7 @@ export function useCodevalancheStudioWorkspaceSnapshotRestore(input: {
       error: null,
     }))
     try {
-      const response = await requestRouteWithin(
+      const response = await requestCodevalancheRoute(
         codevalancheRoutePath("/api/codevalanche/workspaces/:param/snapshots/:param", input.workspaceId, snapshotId),
         {
           method: "POST",
@@ -80,6 +99,7 @@ export function useCodevalancheStudioWorkspaceSnapshotRestore(input: {
         errorCode?: string
         error?: string
         conflict?: { code?: string; reviewedConflictAuthority?: unknown }
+        result?: SnapshotResult
       }
       if (!isCurrent()) return
       if (response.status === 409 && (
@@ -103,7 +123,23 @@ export function useCodevalancheStudioWorkspaceSnapshotRestore(input: {
           return
         }
       }
-      if (!response.ok || payload.ok !== true) {
+      if ((response.ok && payload?.ok === true && !verifiedRestore(payload.result))
+          || (payload?.result && (!response.ok || payload.ok !== true))) {
+        const key = "studio.snapshot.restoreLatestFailed"
+        const checks = payload.result?.fileChecks
+        const fileChecks = Array.isArray(checks)
+          ? checks.filter(file => typeof file?.path === "string" && typeof file.verified === "boolean") : []
+        if (authority) {
+          setView(previous => previous?.owner === owner ? { ...previous, error: { key, fileChecks } } : previous)
+        } else {
+          input.setError([studioT(key), ...fileChecks.map(file =>
+            studioT(file.verified ? "studio.controls.changes.statusVerified" : "studio.controls.changes.statusNeedsReview")
+            + " · " + file.path)].join("\n"))
+        }
+        input.onIncomplete?.()
+        return
+      }
+      if (!response.ok || payload?.ok !== true) {
         const key = "studio.snapshot.restoreLatestFailed"
         if (authority) {
           // Keep the refusal separate from the conflict list so changing the

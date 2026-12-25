@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
+import { useRef, type ComponentPropsWithoutRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { useCodevalancheTextDirection } from "@/lib/localization/codevalancheLocalizationRuntime"
@@ -9,12 +9,12 @@ import { resolveCodevalancheLogicalResizeDelta } from "./codevalancheStudioDirec
 import { CODEVALANCHE_PANE_LAYOUT_LIMITS, clampCodevalanchePaneRegionRatio } from "./codevalancheStudioPaneLayout.ts"
 import type { CodevalancheStudioPanesController } from "./useCodevalancheStudioPanes"
 
-export type CodevalancheStudioPaneRegionMode = "closed" | "docked" | "overlay" | "maximized" | "stacked"
+export type CodevalancheStudioPaneRegionMode = "closed" | "docked" | "overlay" | "maximized" | "covering"
 
 function resolveCodevalancheStudioPaneRegionMode(panes: Pick<CodevalancheStudioPanesController, "anyOpen" | "narrow" | "layout" | "openKinds">): CodevalancheStudioPaneRegionMode {
   if (!panes.anyOpen) return "closed"
   if (panes.layout.maximized !== null) return "maximized"
-  if (panes.narrow && panes.openKinds.includes("worker")) return "stacked"
+  if (panes.narrow && panes.openKinds.includes("worker")) return "covering"
   return panes.narrow ? "overlay" : "docked"
 }
 
@@ -26,7 +26,8 @@ const REGION_FRAME_CLASS: Readonly<Record<CodevalancheStudioPaneRegionMode, stri
   overlay: "absolute inset-y-4 end-0 z-20 rounded-[var(--cv-radius-control)] shadow-[var(--cv-shadow-pane-workspace-shadow)]",
   // A maximized pane fills the whole content area, over the conversation.
   maximized: "absolute inset-y-4 inset-x-0 z-20",
-  stacked: "relative mb-4 shrink-0",
+  // A narrow window has room for one main surface: the project's list or thread takes it, and Back or Close leaves it.
+  covering: "absolute inset-y-4 inset-x-0 z-20",
 }
 
 /** Tool cards sit outside the conversation frame and align with its top edge. */
@@ -34,7 +35,7 @@ const FRAMED_REGION_CLASS: Readonly<Record<CodevalancheStudioPaneRegionMode, str
   ...REGION_FRAME_CLASS,
   docked: "relative shrink-0",
   overlay: "absolute inset-y-0 end-0 z-20 rounded-[var(--cv-frame-radius)] shadow-[var(--cv-shadow-pane-workspace-shadow)]",
-  stacked: "relative shrink-0",
+  covering: "absolute inset-0 z-20",
 }
 
 /** The edge between the conversation and the panes: drag (or arrows) to share the width. */
@@ -104,7 +105,9 @@ export type CodevalancheStudioFrameZone = "lead" | "task"
 
 const FRAME_RADIUS = "var(--cv-frame-radius)"
 
-function frameCorners(input: { start: boolean; top: boolean; end: boolean; bottom: boolean }): CSSProperties {
+type FrameCorners = { start: boolean; top: boolean; end: boolean; bottom: boolean }
+
+function frameCorners(input: FrameCorners): CSSProperties {
   return {
     borderStartStartRadius: input.start && input.top ? FRAME_RADIUS : 0,
     borderEndStartRadius: input.start && input.bottom ? FRAME_RADIUS : 0,
@@ -116,6 +119,14 @@ function frameCorners(input: { start: boolean; top: boolean; end: boolean; botto
 function frameZoneStyle(zone: CodevalancheStudioFrameZone): CSSProperties {
   const color = zone === "lead" ? "var(--codevalanche-studio-frame-lead)" : "var(--codevalanche-studio-frame-task)"
   return { background: color, "--codevalanche-studio-panel-bg": color } as CSSProperties
+}
+
+/** One surface of the content area, the conversation or the panes: its size, and its zone and corners inside the frame. */
+function ContentSurface({ as: Surface, zone, corners, size, ...rest }: Omit<ComponentPropsWithoutRef<"div">, "style"> & {
+  as: "section" | "div"; zone?: CodevalancheStudioFrameZone; corners: FrameCorners; size?: CSSProperties
+}) {
+  const sectionStyle: CSSProperties | undefined = zone ? { ...size, ...frameZoneStyle(zone), ...frameCorners(corners) } : size
+  return <Surface {...rest} data-cv-frame-zone={zone} style={sectionStyle} />
 }
 
 /**
@@ -139,20 +150,18 @@ export function CodevalancheStudioPaneWorkspace(input: {
     ? panes.regionSize ? `${panes.regionSize.width}px` : `${Math.round(panes.layout.regionRatio * 1000) / 10}%`
     : mode === "overlay" ? `calc(100% - ${CODEVALANCHE_PANE_LAYOUT_LIMITS.overlayStartMargin}px)` : undefined
   const framed = !!input.frame
-  const glued = framed && (mode === "docked" || mode === "stacked") && panes.openKinds.every((kind) => kind === "worker")
+  const glued = framed && (mode === "docked" || mode === "covering") && panes.openKinds.every((kind) => kind === "worker")
   const gap = framed && !glued ? CODEVALANCHE_PANE_LAYOUT_LIMITS.gap : undefined
-  const sectionStyle: CSSProperties | undefined = framed ? {
-    ...frameZoneStyle(input.frame!),
-    ...frameCorners({ start: input.sidebarCollapsed, top: true, end: !glued || mode === "stacked", bottom: !glued || mode === "docked" }),
-  } : undefined
-  const regionStyle: CSSProperties = mode === "stacked"
-    ? { height: "48%", marginBlockStart: gap }
-    : mode === "docked" ? {
+  const covered = mode === "maximized" || mode === "covering"
+  const regionSize: CSSProperties = mode === "docked" ? {
       width: regionWidth,
       // Keep the Composer usable while ResizeObserver catches up with the sidebar transition.
       maxWidth: `max(0px, calc(100% - ${CODEVALANCHE_PANE_LAYOUT_LIMITS.conversationMinWidth + CODEVALANCHE_PANE_LAYOUT_LIMITS.gap}px))`,
       marginInlineStart: gap,
     } : { width: regionWidth }
+  const region = framed && !glued
+    ? { ...regionSize, "--codevalanche-studio-panel-bg": "var(--codevalanche-studio-frame-task)" } as CSSProperties
+    : regionSize
   return (
     <div
       data-testid="codevalanche-pane-workspace"
@@ -161,11 +170,12 @@ export function CodevalancheStudioPaneWorkspace(input: {
         ? "flex min-h-0 min-w-0"
         : `flex min-h-0 min-w-0 transition-[padding] duration-[var(--motion-panel)] ease-[var(--ease-panel)] motion-reduce:transition-none ${input.sidebarCollapsed ? "ps-4" : ""} ${input.bar ? "" : "pe-4"}`}
     >
-      <div ref={panes.contentAreaRef} className={"relative flex min-h-0 min-w-0 flex-1" + (mode === "stacked" ? " flex-col" : "")}>
-        <section
-          aria-hidden={mode === "maximized" || undefined}
-          data-cv-frame-zone={input.frame ?? undefined}
-          style={sectionStyle}
+      <div ref={panes.contentAreaRef} className="relative flex min-h-0 min-w-0 flex-1">
+        <ContentSurface
+          as="section"
+          aria-hidden={covered || undefined}
+          zone={input.frame ?? undefined}
+          corners={{ start: input.sidebarCollapsed, top: true, end: !glued || mode === "covering", bottom: true }}
           className={[
             "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
             framed
@@ -175,31 +185,28 @@ export function CodevalancheStudioPaneWorkspace(input: {
               // bright stroke around the transcript in dark). The default border
               // token stays perceivable in light, where the subtle one vanishes.
               : "my-4 rounded-[var(--cv-radius-control)] border border-[var(--cv-border)] bg-[var(--codevalanche-studio-panel-bg)] shadow-none",
-            mode === "maximized" ? "invisible" : "",
+            covered ? "invisible" : "",
           ].join(" ")}
         >
           {input.children}
-        </section>
-        <div
+        </ContentSurface>
+        <ContentSurface
+          as="div"
           data-testid="codevalanche-pane-region"
           data-mode={mode}
-          data-cv-frame-zone={glued ? "task" : undefined}
+          zone={glued ? "task" : undefined}
+          corners={{ start: mode === "covering" && input.sidebarCollapsed, top: true, end: true, bottom: true }}
+          size={region}
           data-cv-frame-region={glued ? "" : undefined}
           className={glued
-            ? mode === "stacked"
-              ? "relative shrink-0 overflow-hidden border-t border-[var(--codevalanche-studio-frame-hairline)]"
+            ? mode === "covering"
+              ? `absolute inset-0 z-20 overflow-hidden ${input.sidebarCollapsed ? "" : "border-s border-[var(--codevalanche-studio-frame-hairline)]"}`
               : "relative shrink-0 border-s border-[var(--codevalanche-studio-frame-hairline)]"
             : (framed ? FRAMED_REGION_CLASS : REGION_FRAME_CLASS)[mode]}
-          style={glued ? {
-            ...regionStyle, ...frameZoneStyle("task"),
-            ...frameCorners({ start: mode === "stacked" && input.sidebarCollapsed, top: mode === "docked", end: true, bottom: true }),
-          } : framed
-            ? { ...regionStyle, "--codevalanche-studio-panel-bg": "var(--codevalanche-studio-frame-task)" } as CSSProperties
-            : regionStyle}
         >
           {mode === "docked" ? <RegionDivider panes={panes} /> : null}
           <div ref={panes.regionRef} data-codevalanche-pane-region="" className="absolute inset-0" style={glued ? { borderRadius: "inherit", overflow: "hidden" } : undefined} />
-        </div>
+        </ContentSurface>
       </div>
       {input.bar}
     </div>

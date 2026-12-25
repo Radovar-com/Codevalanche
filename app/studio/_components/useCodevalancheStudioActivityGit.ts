@@ -1,6 +1,6 @@
 "use client"
 
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, CODEVALANCHE_ROUTE_NETWORK_READ_TIMEOUT_MS, CODEVALANCHE_ROUTE_NO_LIMIT, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
@@ -12,6 +12,7 @@ import { scopeCodevalancheAgentCopyUrl, useCodevalancheStudioAgentCopyConversati
 import type { CodevalancheWorkspaceActivityPullRequestReadModel } from "@/lib/codevalanche/workspace/workspaceActivityPullRequest.ts"
 
 import {
+  codevalancheStudioIgnoredFilesNotice,
   createCodevalancheStudioActivityGitClientState,
   reduceCodevalancheStudioActivityGitClientState,
   startCodevalancheStudioActivityGitPoll,
@@ -43,8 +44,10 @@ type ActivityGitMutationResponse = {
     ok?: boolean
     code?: string
     message?: string
+    files?: readonly string[]
     state?: CodevalancheStudioActivityGitRepositoryState
     detail?: string | null
+    progress?: readonly { phase?: string }[]
     push?: { remote: string; branch: string; lease: string | null } | null
   }
   error?: string
@@ -148,7 +151,7 @@ export function useCodevalancheStudioActivityGit(input: {
     void refreshPullRequest()
   }, [refreshPullRequest, separatePullRequest])
 
-  const mutate = useCallback(async (mutation: CodevalancheStudioActivityGitMutationInput) => {
+  const mutate = useCallback(async (mutation: CodevalancheStudioActivityGitMutationInput): Promise<boolean | "committed"> => {
     if (!gitEnabled) return false
     dispatch({ type: "mutation_started", action: mutation.action })
     try {
@@ -156,20 +159,31 @@ export function useCodevalancheStudioActivityGit(input: {
         method: "POST",
         headers: { "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify({ surface: "activity_git", ...mutation }),
+        // The engine ends a transfer that has gone silent; one that moves data has no other limit.
+        ...(["fetch", "pull", "push", "commit_and_push"].includes(mutation.action) ? CODEVALANCHE_ROUTE_NO_LIMIT : {}),
       })
       const payload = await response.json().catch(() => ({})) as ActivityGitMutationResponse
       if (currentEndpoint.current !== endpoint) return false
       if (!response.ok || !payload.result?.ok || !payload.result.state) {
         const code = payload.result?.code ?? payload.code
+        const committed = payload.result?.progress?.some((step) => step.phase === "committed") === true
+        const reason = code === "status_stale" ? studioT("studio.projects.errors.changed")
+          : code === "private_page_staged" ? studioT("studio.git.privatePageStaged")
+          : code === "git_remote_refused" ? studioT("studio.git.requestRefused")
+          : code === "git_ssh_command_refused" ? studioT("studio.git.sshCommandRefused")
+          : code === "commits_on_no_branch" ? studioT("studio.git.commitsOnNoBranch")
+          : (code === "ignored_files_in_the_way" && codevalancheStudioIgnoredFilesNotice(payload.result?.files))
+          || payload.result?.message || payload.error || studioT("studio.git.actionFailed")
         dispatch({
           type: "mutation_failed",
           state: payload.result?.state,
-          message: code === "status_stale" ? studioT("studio.projects.errors.changed")
-            : code === "private_page_staged" ? studioT("studio.git.privatePageStaged")
-            : payload.result?.message || payload.error || studioT("studio.git.actionFailed"),
+          message: committed ? `${studioT("studio.git.committedNotPushed")} ${reason}` : reason,
           detail: payload.result?.detail ?? null,
         })
-        return false
+        if (!committed) return false
+        // The commit is there although the push is not: the next action starts from it.
+        if (shared) void shared.refresh({ force: true, refreshPullRequest: true })
+        return "committed"
       }
       dispatch({
         type: "mutation_succeeded",

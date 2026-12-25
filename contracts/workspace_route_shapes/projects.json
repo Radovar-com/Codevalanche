@@ -227,10 +227,12 @@
           "createdAt": "string",
           "files": [
             {
+              "addedLineCount": "number",
               "afterLineCount": "number",
               "afterSha256": "string",
               "beforeLineCount": "number",
               "beforeSha256": "string",
+              "deletedLineCount": "number",
               "diffSha256": "string",
               "hunks": [
                 {

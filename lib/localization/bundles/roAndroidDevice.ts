@@ -7,7 +7,7 @@ export const CODEVALANCHE_STUDIO_ANDROID_MESSAGES_RO = {
   "studio.android.setupHelp": "Rulează-ți aplicația pe un dispozitiv oficial Google, chiar aici.",
   "studio.android.checkSetup": "Verifică configurarea Android",
   "studio.android.useSdk": "Folosește acest SDK",
-  "studio.android.sdkPath": "Dosarul SDK Android existent",
+  "studio.android.sdkPath": "Folderul SDK Android existent",
   "studio.android.device": "Dispozitiv",
   "studio.android.source": "Sursă",
   "studio.android.download": "Descărcare",

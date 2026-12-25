@@ -61,7 +61,7 @@ export type CodevalancheWorkspaceSearchFileGroup = {
 
 type CodevalancheWorkspaceSearchSkippedFile = {
   path: string
-  reason: CodevalancheWorkspaceInventorySkipReason
+  reason: CodevalancheWorkspaceInventorySkipReason | "unreadable"
 }
 
 export type CodevalancheWorkspaceSearchReport = {

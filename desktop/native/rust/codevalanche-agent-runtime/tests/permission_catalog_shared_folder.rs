@@ -1,5 +1,5 @@
-//! 9 Nov 2026 (ui-1141, bug 5): two projects registered on ONE folder ("Mobile
-//! Cee" and "Sample Travel - West" on `Desktop\Sample Travel - West`). The
+//! 9 Nov 2026 (ui-1141, bug 5): two projects registered on ONE folder ("Sample
+//! Shop" and "Sample Travel - West" on `Desktop\Sample Travel - West`). The
 //! permissions route resolved the folder to the first project registered on it
 //! and then refused the other project's own request
 //! (`workspace_root_not_authorized`), so its composer could never read the

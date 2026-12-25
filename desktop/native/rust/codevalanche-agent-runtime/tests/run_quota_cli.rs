@@ -71,13 +71,14 @@ fn only_the_provider_failure_branch_on_the_subscription_route_reaches_the_produc
     }));
 }
 
-struct ClaudeQuotaActor(Value, bool);
+/// The last: its CLI ended on the limit and what the agent started still runs in its Job.
+struct ClaudeQuotaActor(Value, bool, bool);
 impl ActorFactory for ClaudeQuotaActor {
     fn start(&self, resources: ActorResources, _: NativeActorPlan) -> AgentResult<RunningActor> {
-        let (handle, _inbox) = codevalanche_agent_runtime::actors::controls::control_channel(4);
+        let (handle, inbox) = codevalanche_agent_runtime::actors::controls::control_channel(4);
         let (done, completion) = std::sync::mpsc::channel();
         let rate = self.0.clone();
-        let terminal = self.1;
+        let (terminal, leaves) = (self.1, self.2);
         std::thread::spawn(move || {
             resources
                 .sink
@@ -102,12 +103,20 @@ impl ActorFactory for ClaudeQuotaActor {
                     context: None,
                 })
                 .unwrap();
+            if leaves {
+                inbox.set_cli_ended();
+                inbox.set_retained(true);
+            }
             done.send(ActorCompletion {
                 closure_confirmed: true,
                 answered_at_stop: false,
                 failure: None,
             })
             .unwrap();
+            while leaves && !inbox.retire_requested() {
+                std::thread::park_timeout(std::time::Duration::from_millis(5));
+            }
+            inbox.set_retained(false);
         });
         Ok(RunningActor { handle, completion })
     }
@@ -188,7 +197,10 @@ impl ActorPlanOwner for ClaudePlans {
     }
 }
 fn quota_run(rate: Value, driver: &str) -> (tempfile::TempDir, Arc<NativeRuntime>, AgentContext, String) {
-    let (temp, mut rt, mut ctx, _, log) = execution_fixture(Arc::new(ClaudeQuotaActor(rate, true)), false);
+    quota_run_leaving(rate, driver, false)
+}
+fn quota_run_leaving(rate: Value, driver: &str, leaves: bool) -> (tempfile::TempDir, Arc<NativeRuntime>, AgentContext, String) {
+    let (temp, mut rt, mut ctx, _, log) = execution_fixture(Arc::new(ClaudeQuotaActor(rate, true, leaves)), false);
     let owners = Arc::new(Owners {
         log,
         root: temp.path().into(),
@@ -252,6 +264,22 @@ fn native_claude_rejected_subscription_window_pauses_the_run_with_the_exact_snap
     );
 }
 
+/// N10, 23 Dec 2026: an agent at its limit is what the owner most often gives to another one. What it
+/// left running stays reachable after the pause, and is closed before anybody takes the work over.
+#[test]
+fn what_a_claude_at_its_limit_left_running_is_closed_when_its_work_is_taken_over() {
+    let rate = json!({"status":"rejected","rateLimitType":"five_hour","resetsAt":1793280000});
+    let (_temp, rt, ctx, run) = quota_run_leaving(rate, "anthropic-cli", true);
+    rt.execute(&ctx, &run).unwrap();
+    assert!(wait_settled(&rt, &ctx, &run).quota_pause.is_some());
+    let close = |wait| rt.close_conversation(&ctx.projects, "workspace_fixture", "conversation_fixture", std::time::Duration::from_secs(wait));
+    assert!(!close(0), "asked to end, not proven closed yet");
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    while !close(0) {
+        assert!(std::time::Instant::now() < until, "nobody could reach what it left running");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
 #[test]
 fn native_claude_failure_without_typed_rejection_or_off_subscription_stays_a_failure() {
     for (rate, driver) in [
@@ -482,7 +510,7 @@ fn parked_codex_with(
             let tail = events.iter().rev().take(4).map(|event| &event["kind"]).collect::<Vec<_>>();
             panic!("Codex quota fixture did not settle: {status:?}, recent event kinds {tail:?}");
         }
-        std::thread::sleep(std::time::Duration::from_millis(10));
+        std::thread::park_timeout(std::time::Duration::from_millis(10));
     };
     (temp, runtime, ctx, run, observed)
 }
@@ -666,7 +694,7 @@ impl ActorFactory for ClaudeRetry {
 fn claude_profile_restart(case: &str, initial: Value, mut current: Value, expected: usize) {
     use codevalanche_ai_connections::configured::identity::{ensure_account, ensure_slot, Env};
     let rate = json!({"status":"rejected","rateLimitType":"five_hour","resetsAt":1793280000});
-    let (root, mut rt, mut ctx, _, log) = execution_fixture(Arc::new(ClaudeQuotaActor(rate, false)), false);
+    let (root, mut rt, mut ctx, _, log) = execution_fixture(Arc::new(ClaudeQuotaActor(rate, false, false)), false);
     let env = Env::new(root.path().to_str());
     std::fs::create_dir_all(root.path().join("claude-account-profiles").join(PROFILE)).unwrap();
     let automatic = case.starts_with("automatic");

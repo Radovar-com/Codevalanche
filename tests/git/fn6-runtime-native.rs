@@ -55,7 +55,7 @@ fn actual_supplied_node_is_selected_for_preview_and_site_build() {
         NodePurpose::SiteBuild,
     ] {
         let result = provider.resolve(purpose, &AtomicBool::new(false)).unwrap();
-        assert_eq!(result.version, "24.18.1");
+        assert_eq!(result.version, "24.24.0");
         assert!(!result.managed);
         assert!(!result
             .env

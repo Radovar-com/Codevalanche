@@ -135,7 +135,7 @@ export function buildInventoryReport(rows) {
   }
 }
 
-export const localeFiles = ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]
+export const localeFiles = ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]
 export function readLocale(locale) {
   const messages = new Map()
   for (const suffix of ["", "Studio", "Settings"]) {

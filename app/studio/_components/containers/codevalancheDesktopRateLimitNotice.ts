@@ -45,7 +45,7 @@ import { classifyCodevalancheModelSelection } from "../../../../lib/ai/codevalan
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import type { ApplicationErrorInfo } from "../../../../lib/errors/applicationError.ts"
 import { RATE_LIMIT_EXCEEDED_ERROR_INFO } from "../../../../lib/security/rateLimitError.ts"
-import { localizeCodevalancheLimitErrorReset, localizeCodevalancheLimitErrorWindow, presentCodevalancheLimitError } from "./codevalancheDesktopLimitErrorPresentation.ts"
+import { localizeCodevalancheLimitErrorReset, localizeCodevalancheLimitErrorWindow, presentCodevalancheLimitError, readCodevalancheLimitErrorTranslator } from "./codevalancheDesktopLimitErrorPresentation.ts"
 import {
   getCodevalancheDesktopAiProviderDefinition,
   resolveCodevalancheDesktopAiProviderBillingMode,
@@ -120,29 +120,31 @@ export function deriveCodevalancheDesktopRateLimitNotice(input: {
   // An unreported window must not be invented, and must not be silently
   // conflated with the 5-hour one: a weekly warning and a 5-hour warning used
   // to produce byte-identical text.
-  const windowClause = window === "unknown" ? "" : ` (${window} limit)`
+  const windowClause = window === "unknown" ? "" : ` (${localizeCodevalancheLimitErrorWindow(rateLimitType)})`
   const reset = describeCodevalancheDesktopRateLimitReset({ resetsAtUnixSeconds, nowMs })
   // A "current" signal can only carry an upcoming or unknown reset, so a
   // "passed" phrase can never reach user copy from here.
-  const resetClause = reset.kind === "unknown" || reset.kind === "passed" ? "" : ` ${reset.text}.`
+  const localizedReset = reset.kind === "unknown" || reset.kind === "passed" ? ""
+    : localizeCodevalancheLimitErrorReset(resetsAtUnixSeconds, nowMs)
+  const resetClause = localizedReset ? ` ${localizedReset}.` : ""
 
   if (nextStatus === "rejected") {
-    const localizedReset = reset.kind === "unknown" || reset.kind === "passed" ? ""
-      : localizeCodevalancheLimitErrorReset(resetsAtUnixSeconds, nowMs)
     return {
       errorInfo: RATE_LIMIT_EXCEEDED_ERROR_INFO,
       message: presentCodevalancheLimitError(RATE_LIMIT_EXCEEDED_ERROR_INFO, {
         key: "studio.limits.subscriptionReached",
         values: {
           provider: providerLabel,
-          windowClause: window === "unknown" ? "" : ` (${localizeCodevalancheLimitErrorWindow(rateLimitType)})`,
-          resetClause: localizedReset ? ` ${localizedReset}.` : "",
+          windowClause,
+          resetClause,
         },
       }),
     }
   }
   return {
-    message: `Approaching the ${providerLabel} subscription limit${windowClause}.${resetClause} You can keep working; Codevalanche only pauses if the limit is actually reached.`,
+    message: readCodevalancheLimitErrorTranslator().t("studio.limits.subscriptionApproaching", {
+      provider: providerLabel, windowClause, resetClause,
+    }),
   }
 }
 

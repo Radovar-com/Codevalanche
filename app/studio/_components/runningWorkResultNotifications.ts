@@ -10,8 +10,10 @@ import { loadCodevalancheSubagentSummaries } from "./codevalancheSubagentTranscr
 import { awaitingChildren, readWorkerVerdicts, rememberChildren, summaries } from "./runningWorkResultChildren.ts"
 import { watchObservedRunningWork } from "./codevalancheObservedRunningWork.ts"
 import { runningWorkStreamEnabled, subscribeCodevalancheRunningWorkAnswers } from "./useCodevalancheRunningWork.ts"
-import { publishProjectNotifications, watchProjectNotificationFocus } from "./useCodevalancheStudioProjectsNotifications.ts"
+import { observeClosedProjects } from "./runningWorkClosedProjects.ts"
+import { publishProjectNotifications, publishRunningWorkNotifications, watchProjectNotificationFocus } from "./useCodevalancheStudioProjectsNotifications.ts"
 import { missionWorkResult } from "./runningWorkResult.ts"
+import { readCodevalancheWebStorageItem, writeCodevalancheWebStorageItem } from "../../../lib/ui/codevalancheRenamedWebStorage.ts"
 
 export type Completion = {
   workspaceId: string
@@ -67,12 +69,11 @@ async function announce(target: Destination, identity: string, failure: boolean)
   delivered.add(key)
   if (delivered.size > receiptLimit) delivered.delete(delivered.values().next().value!)
   if (destination && receipt) {
-    try {
-      const storageKey = "codevalanche.workResult:" + destination
-      const previous = window.localStorage.getItem(storageKey)?.split(",") ?? []
-      if (previous.includes(receipt)) return
-      window.localStorage.setItem(storageKey, [receipt, ...previous].slice(0, receiptLimit).join(","))
-    } catch { /* Without storage the session still remembers. */ }
+    // Without storage the session still remembers (`delivered` above).
+    const storageKey = "codevalanche.workResult:" + destination
+    const previous = readCodevalancheWebStorageItem(() => window.localStorage, storageKey)?.split(",") ?? []
+    if (previous.includes(receipt)) return
+    writeCodevalancheWebStorageItem(() => window.localStorage, storageKey, [receipt, ...previous].slice(0, receiptLimit).join(","))
   }
   const id = "work-result:" + (receipt || Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"))
   // Keep the private project label in Activity, even when a worker callback
@@ -92,6 +93,11 @@ function watchChildren(key: string, runId: string, check: () => void) {
     ? watchObservedRunningWork(runId, () => loadCodevalancheSubagentSummaries(runId, { force: true }),
       { readOnMount: true, hasWorkingChild: () => true }) : undefined
   watching.set(key, () => { stop(); release?.(); watching.delete(key) })
+}
+
+/** F06: work nobody checked yet, or whose check runs now or no longer holds, holds the final alert (what waits for the owner has its own). */
+function checkUnconfirmed(view: ProjectsOverviewView) {
+  return !!view.tasks?.some(task => !task.stale && (task.check?.checking || task.check?.rerunning || task.ownerStatus?.group === "to_check"))
 }
 
 function considerMission(target: Destination, view: ProjectsOverviewView, receipt = false) {
@@ -114,7 +120,7 @@ function considerMission(target: Destination, view: ProjectsOverviewView, receip
     }
   }
   const result = missionWorkResult(view)
-  if (!result) {
+  if (!result || checkUnconfirmed(view)) {
     pending.add(key)
     return
   }
@@ -135,7 +141,7 @@ function considerMission(target: Destination, view: ProjectsOverviewView, receip
       watching.get(watchKey)?.()
       const latest = readStudioEngineWorkspaceOverviews(target.workspaceId)
         .find(item => item.coordinatorConversationId === target.conversationId)
-      if (latest && pending.has(key)) void considerMission(target, latest)
+      if (pending.has(key)) void considerMission(target, latest ?? view)
     })
     return
   }
@@ -145,20 +151,25 @@ function considerMission(target: Destination, view: ProjectsOverviewView, receip
 
 // Called by the existing Studio-lifetime running-work notice. No extra poll.
 export function observeRunningWorkResults() {
+  const consider = (workspaceId: string, view: ProjectsOverviewView, runsOnly = false) => {
+    if (!runsOnly) publishProjectNotifications({ workspaceId, coordinatorConversationId: view.coordinatorConversationId, overview: view })
+    const target = { workspaceId, conversationId: view.coordinatorConversationId }
+    if (view.missionResult?.workers.length && (!runsOnly || awaitingRemoval.has(keyOf(target)))) void considerMission(target, view)
+    return pending.has(keyOf(target))
+  }
+  // No pane follows a closed project: what it asks and its end are read when its runs change.
+  const closed = observeClosedProjects((workspaceId, view) => !!currentScope() && consider(workspaceId, view))
   const update = (runsOnly = false) => {
     if (!currentScope()) return
     for (const { workspaceId, view } of readStudioEngineObservedMissions()) {
-      if (!runsOnly) publishProjectNotifications({ workspaceId, coordinatorConversationId: view.coordinatorConversationId, overview: view })
-      if (!view.missionResult?.workers.length) continue
-      const target = { workspaceId, conversationId: view.coordinatorConversationId }
-      if (!runsOnly || awaitingRemoval.has(keyOf(target))) void considerMission(target, view)
+      if (!closed.reads(workspaceId)) consider(workspaceId, view, runsOnly)
     }
   }
   const releaseFocus = watchProjectNotificationFocus()
   const release = subscribeStudioEngineProjectOverviews(() => update())
-  const releaseRuns = subscribeCodevalancheRunningWorkAnswers(() => { if (awaitingRemoval.size) update(true) })
+  const releaseRuns = subscribeCodevalancheRunningWorkAnswers(items => { publishRunningWorkNotifications(items); closed.runs(items); if (awaitingRemoval.size) update(true) })
   update()
-  return () => { release(); releaseRuns(); releaseFocus() }
+  return () => { release(); releaseRuns(); closed.release(); releaseFocus() }
 }
 
 /** Only an identified attempt can claim a worker event. Old attempts stay silent. */

@@ -18,6 +18,10 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+#[cfg(unix)]
+#[path = "support/child_witness.rs"]
+mod child_witness;
+
 fn fixture() -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/fn3-agent-runtime/local-server-launch-node.json");
     serde_json::from_slice(&std::fs::read(path).expect("fixture")).expect("json")
@@ -40,6 +44,8 @@ impl SecretCustody for NoCustody {
 #[derive(Default)]
 struct Server {
     inventory: Value,
+    native_models: Value,
+    props: Value,
     responses: Value,
     messages: Value,
     counts: BTreeMap<&'static str, u64>,
@@ -55,6 +61,8 @@ impl World {
         if let Some(answer) = state.get("inventory") {
             server.inventory = answer.clone();
         }
+        server.native_models = state["native_models"].clone();
+        server.props = state["props"].clone();
         let probes = state.get("probes").unwrap_or(state);
         if let Some(answer) = probes.get("responses") {
             server.responses = answer.clone();
@@ -85,6 +93,8 @@ impl HttpTransport for World {
         let name = url.path().strip_prefix("/v1/").unwrap_or("").to_owned();
         let (key, answer) = match (request.method.as_str(), name.as_str()) {
             ("GET", "models") => ("models", server.inventory.clone()),
+            ("GET", _) if url.path() == "/api/v0/models" => ("native_models", server.native_models.clone()),
+            ("GET", _) if url.path() == "/props" => ("props", server.props.clone()),
             ("POST", "responses") => ("responses", server.responses.clone()),
             ("POST", "messages") => ("messages", server.messages.clone()),
             _ => return Ok(HttpResponse { status: 404, headers: BTreeMap::new(), body: Vec::new() }),
@@ -190,6 +200,176 @@ fn launched(
 }
 
 #[test]
+fn local_launch_uses_the_loaded_model_window() {
+    use codevalanche_agent_runtime::{ports::ModelChoice, provider_routes::launch};
+    use serde_json::json;
+    let world = World::default();
+    let mut server = standard_server();
+    server["inventory"]["body"]["data"] = json!([{"id":"m1"}, {"id":"m2"}]);
+    server["native_models"] = json!({"status":200, "body":{"data":[
+        {"id":"m1","state":"loaded","loaded_context_length":32768},
+        {"id":"m2","state":"loaded","loaded_context_length":8192,"max_context_length":131072}
+    ]}});
+    world.set(31902, &server);
+    let dir = private_platform_fixture::temporary();
+    let profile = dir.path().join("profile");
+    std::fs::create_dir_all(&profile).unwrap();
+    let base = "http://127.0.0.1:31902/v1";
+    let raw = BTreeMap::from([
+        ("HOME".to_owned(), dir.path().join("home").to_string_lossy().into_owned()),
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".to_owned(), profile.to_string_lossy().into_owned()),
+        ("CODEVALANCHE_DESKTOP_LMSTUDIO_BASE_URL".to_owned(), base.to_owned()),
+    ]);
+    let ctx = context(&world, &profile, raw.clone());
+    let launch_for = |harness: &str| {
+        let choice = ModelChoice {
+            connection_id: "c".into(), driver_id: "lmstudio".into(), model_id: "m2".into(), harness_id: harness.into(),
+        };
+        launched(launch::route_of(harness, "lmstudio").unwrap(), &launch_input(&ctx, &raw, &choice)).unwrap()
+    };
+    let codex = launch_for("codex");
+    let config = std::fs::read_to_string(Path::new(&codex["CODEX_HOME"]).join("config.toml")).unwrap();
+    assert!(config.lines().any(|line| line == "model_context_window = 8192"));
+    assert!(config.lines().any(|line| line == "model_auto_compact_token_limit = 4096"));
+    let claude = launch_for("claude-code");
+    assert_eq!(claude["CLAUDE_CODE_MAX_CONTEXT_TOKENS"], "8192");
+    assert_eq!(claude["CLAUDE_CODE_AUTO_COMPACT_WINDOW"], "8192");
+    assert_eq!(claude["CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS"], "4096");
+    assert_eq!(claude["CLAUDE_CODE_MAX_OUTPUT_TOKENS"], "4096");
+
+    server["native_models"]["body"]["data"][1]["loaded_context_length"] = json!(4096);
+    world.set(31902, &server);
+    let smaller = launch_for("claude-code");
+    assert_eq!(smaller["CLAUDE_CODE_MAX_CONTEXT_TOKENS"], "4096");
+    assert_eq!(smaller["CLAUDE_CODE_MAX_OUTPUT_TOKENS"], "2048");
+    assert_eq!(smaller["CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS"], "2048");
+
+    server["native_models"]["body"]["data"][1]["state"] = json!("not-loaded");
+    world.set(31902, &server);
+    assert_eq!(local_server_launch(&ctx, "lmstudio", "m2", "messages").unwrap().effective_window(base), None);
+}
+
+#[test]
+fn compatible_launch_reads_only_the_selected_model_capacity() {
+    use serde_json::json;
+    let world = World::default();
+    let dir = private_platform_fixture::temporary();
+    let base = "http://127.0.0.1:31903";
+    let driver = "openai-compatible-local";
+    let ctx = context(&world, dir.path(), BTreeMap::from([
+        ("CODEVALANCHE_DESKTOP_OPENAI_COMPATIBLE_LOCAL_BASE_URL".into(), base.into()),
+    ]));
+    let window = |rows: Value, props: Value| {
+        let mut server = standard_server();
+        server["inventory"]["body"]["data"] = rows;
+        server["props"] = json!({"status":200,"body":props});
+        world.set(31903, &server);
+        let admitted = local_server_launch(&ctx, driver, "m2", "responses").unwrap();
+        assert_eq!(admitted.effective_window("http://127.0.0.1:31904"), None);
+        admitted.effective_window(base)
+    };
+    let props = json!({"default_generation_settings":{"n_ctx":4096}});
+    assert_eq!(window(json!([{"id":"m1"},{"id":"m2","max_model_len":16384}]), props.clone()), Some(16384));
+    assert_eq!(window(json!([{"id":"m2"}]), props.clone()), Some(4096));
+    assert_eq!(window(json!([{"id":"m1"},{"id":"m2"}]), props), None);
+    assert_eq!(window(json!([{"id":"m2"}]), json!({"model_alias":"m1","n_ctx":8192})), None);
+    assert_eq!(window(json!([{"id":"m2","max_model_len":0}]), json!({"n_ctx":-1})), None);
+}
+
+#[test]
+fn external_claude_uses_the_selected_model_for_auxiliary_calls() {
+    use codevalanche_agent_runtime::{ports::ModelChoice, provider_routes::launch};
+    let world = World::default();
+    let port = 31_902;
+    world.set(port, &standard_server());
+    let dir = private_platform_fixture::temporary();
+    let profile = dir.path().join("profile");
+    std::fs::create_dir_all(&profile).unwrap();
+    let raw = BTreeMap::from([
+        ("PATH".to_owned(), "/usr/bin".to_owned()),
+        ("HOME".to_owned(), dir.path().join("home").to_string_lossy().into_owned()),
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".to_owned(), profile.to_string_lossy().into_owned()),
+        ("CODEVALANCHE_DESKTOP_LMSTUDIO_BASE_URL".to_owned(), format!("http://127.0.0.1:{port}")),
+        ("ANTHROPIC_DEFAULT_HAIKU_MODEL".to_owned(), "other".to_owned()),
+    ]);
+    let ctx = context(&world, &profile, raw.clone());
+    for model in ["m1", "m2"] {
+        let choice = ModelChoice { connection_id: "c".into(), driver_id: "lmstudio".into(),
+            model_id: model.into(), harness_id: "claude-code".into() };
+        let route = launch::route_of("claude-code", "lmstudio").unwrap();
+        let env = launched(route, &launch_input(&ctx, &raw, &choice)).unwrap();
+        for name in ["ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+            "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"] {
+            assert_eq!(env.get(name).map(String::as_str), Some(model), "{name}");
+        }
+        if model == "m2" {
+            assert_eq!(env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"], "8192");
+        }
+    }
+}
+
+#[test]
+fn grok_codex_home_selects_responses() {
+    use codevalanche_agent_runtime::{ports::ModelChoice, provider_routes::launch};
+    let dir = private_platform_fixture::temporary();
+    let profile = dir.path().join("profile");
+    std::fs::create_dir_all(&profile).unwrap();
+    let raw = BTreeMap::from([
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), profile.to_string_lossy().into_owned()),
+        ("XAI_API_KEY".into(), "synthetic-gateway-token".into()),
+    ]);
+    let ctx = context(&World::default(), &profile, raw.clone());
+    let choice = ModelChoice {
+        connection_id: "codevalanche-secret://grok".into(),
+        driver_id: "grok".into(),
+        model_id: "grok-4.5".into(),
+        harness_id: "codex".into(),
+    };
+    let mut input = launch_input(&ctx, &raw, &choice);
+    input.connections = Arc::new(codevalanche_ai_connections::connections_runtime::RuntimeAuthority::new());
+    let route = launch::route_of(&choice.harness_id, &choice.driver_id).unwrap();
+    let env = launched(route, &input).unwrap();
+    let home = Path::new(&env["CODEX_HOME"]);
+    assert!(home.starts_with(profile.join("codex-local-homes")));
+    let config = std::fs::read_to_string(home.join("config.toml")).unwrap();
+    for line in [
+        "model = \"grok-4.5\"",
+        "base_url = \"https://api.x.ai/v1\"",
+        "env_key = \"XAI_API_KEY\"",
+        "wire_api = \"responses\"",
+    ] {
+        assert!(config.lines().any(|actual| actual == line), "missing {line}");
+    }
+    assert!(!config.contains("synthetic-gateway-token"));
+    assert_eq!(env["XAI_API_KEY"], "synthetic-gateway-token");
+}
+
+#[test]
+fn meta_chat_requires_a_compatible_transport() {
+    use codevalanche_agent_runtime::{ports::ModelChoice, provider_routes::launch};
+    let dir = private_platform_fixture::temporary();
+    let profile = dir.path().join("profile");
+    std::fs::create_dir_all(&profile).unwrap();
+    let raw = BTreeMap::from([
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), profile.to_string_lossy().into_owned()),
+        ("META_API_KEY".into(), "synthetic-gateway-token".into()),
+    ]);
+    let ctx = context(&World::default(), &profile, raw.clone());
+    let choice = ModelChoice {
+        connection_id: "codevalanche-secret://meta".into(),
+        driver_id: "meta".into(),
+        model_id: "muse-spark-1.3".into(),
+        harness_id: "codex".into(),
+    };
+    let mut input = launch_input(&ctx, &raw, &choice);
+    input.connections = Arc::new(codevalanche_ai_connections::connections_runtime::RuntimeAuthority::new());
+    let route = launch::route_of(&choice.harness_id, &choice.driver_id).unwrap();
+    let refused = launched(route, &input).unwrap_err();
+    assert_eq!(refused.code, "model_choice_not_offered");
+    assert!(!profile.join("codex-local-homes").exists());
+}
+
+#[test]
 fn local_server_runs_get_an_isolated_home_pointing_at_the_server() {
     use codevalanche_agent_runtime::{ports::ModelChoice, provider_routes::launch};
     let world = World::default();
@@ -254,4 +434,34 @@ fn local_server_runs_get_an_isolated_home_pointing_at_the_server() {
     assert!(launched(launch::route_of("codex", "lmstudio").unwrap(), &launch_input(&ctx, &raw, &managed)).is_ok());
     let empty = choice("codex", "");
     assert_eq!(launched(launch::route_of("codex", "lmstudio").unwrap(), &launch_input(&ctx, &raw, &empty)).unwrap_err().code, "codex_cli_exact_binding_required");
+}
+
+/// V16: a run on the person's own model server is told of that server, and of
+/// nothing the app keeps for itself.
+#[test]
+#[cfg(unix)]
+fn a_local_servers_run_holds_nothing_the_app_keeps_for_itself() {
+    use codevalanche_agent_runtime::{ports::ModelChoice, provider_routes::launch};
+    let world = World::default();
+    let port = 31_901;
+    world.set(port, &standard_server());
+    let dir = private_platform_fixture::temporary();
+    let profile = dir.path().join("profile");
+    std::fs::create_dir_all(&profile).unwrap();
+    let raw = child_witness::inside_the_app(&BTreeMap::from([
+        ("PATH".to_owned(), "/usr/bin".to_owned()),
+        ("HOME".to_owned(), dir.path().join("home").to_string_lossy().into_owned()),
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".to_owned(), profile.to_string_lossy().into_owned()),
+        ("CODEVALANCHE_DESKTOP_LMSTUDIO_BASE_URL".to_owned(), format!("http://127.0.0.1:{port}")),
+    ]));
+    let ctx = context(&world, &profile, raw.clone());
+    for harness in ["codex", "claude-code"] {
+        let choice = ModelChoice { connection_id: "c".into(), driver_id: "lmstudio".into(), model_id: "m2".into(), harness_id: harness.into() };
+        let env = launched(launch::route_of(harness, "lmstudio").unwrap(), &launch_input(&ctx, &raw, &choice)).unwrap();
+        assert!(!env.values().any(|value| value == "synthetic-app-marker"), "{harness}: an app value travelled");
+        // The engine's own entries, by contract; Claude Code reads its placeholder key.
+        let allowed = |name: &str| name.starts_with("CODEVALANCHE_LOCAL_") || harness == "claude-code" && name == "ANTHROPIC_API_KEY";
+        let extra: Vec<_> = child_witness::reached(&env, &[]).into_iter().filter(|name| !allowed(name)).collect();
+        assert!(extra.is_empty(), "{harness} was handed {extra:?}");
+    }
 }

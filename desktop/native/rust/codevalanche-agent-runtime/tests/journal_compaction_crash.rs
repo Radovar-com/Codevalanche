@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use support::*;
 
-const STEPS: [&str; 9] = [
+const STEPS: [&str; 10] = [
     "backup-written",
     "rewrite-midway",
     "verified",
@@ -20,6 +20,7 @@ const STEPS: [&str; 9] = [
     "events-renamed",
     "ledger-written",
     "head-written",
+    "published",
     "swapped",
 ];
 
@@ -84,6 +85,76 @@ fn a_kill_at_any_step_loses_nothing_and_the_next_pass_finishes() {
         let leftover = left(root);
         assert!(leftover.is_empty(), "{step}: {leftover:?}");
         drop(store);
+    }
+}
+
+/// The same with more text than the staged index may keep beside the old one:
+/// the swap then drops the old index first and rebuilds it from the files.
+#[test]
+fn a_kill_at_any_step_of_a_large_pass_loses_nothing_and_the_next_pass_finishes() {
+    let case = case("first-pass");
+    let grown = lay(case);
+    {
+        let store = open(&grown.root);
+        let at = "2026-10-01T10:00:00.000Z";
+        let tool = json!({"toolCallId": "big_tool", "capabilityId": "external_agent.run", "providerId": "claude-cli"});
+        let with = |fields: Value| {
+            let mut payload = tool.clone();
+            payload.as_object_mut().unwrap().extend(fields.as_object().unwrap().clone());
+            payload
+        };
+        store.append("run_big", "run.started", &started("run_big"), at).unwrap();
+        store.append("run_big", "tool.requested", &with(json!({"input": {"prompt": "test"}, "cancelPolicy": "reversible"})), at).unwrap();
+        store.append("run_big", "tool.started", &tool, at).unwrap();
+        for n in 0..48 {
+            // Kept in the journal: only raw output moves to the archive.
+            store.append("run_big", "evidence.added", &with(json!({"kind": "note", "content": format!("note {n} {}", "kept text ".repeat(12_000))})), at).unwrap();
+            store.append("run_big", "tool.stdout", &with(json!({"chunk": format!("step {n} {}\n", "raw output ".repeat(4_000))})), at).unwrap();
+        }
+        store.append("run_big", "tool.failed", &with(json!({"error": {"code": "fixture_error"}})), at).unwrap();
+        store.append("run_big", "run.failed", &json!({"reason": "fixture", "error": {"code": "fixture_error"}}), at).unwrap();
+        store.drain_for_shutdown().unwrap();
+    }
+    let copied = || {
+        let laid = lay(case);
+        for name in ["events.jsonl", "events.audit.jsonl", "events.head.json"] {
+            std::fs::copy(grown.root.join(name), laid.root.join(name)).unwrap();
+        }
+        let anchor = codevalanche_agent_durable_writer::Journal::anchor_for_root(&laid.root).unwrap();
+        std::fs::copy(grown.root.join("events.head.json"), anchor).unwrap();
+        laid
+    };
+    let original = read(&grown.root, "events.jsonl");
+    let full = open(&copied().root).read_run_full("run_big").unwrap();
+    let whole = copied();
+    assert_eq!(open(&whole.root).compact_journal(options(case)).unwrap().outcome, "committed");
+    let (compacted, head) = (read(&whole.root, "events.jsonl"), read(&whole.root, "events.head.json"));
+    assert!(compacted.len() > 5 << 20 && compacted.len() < original.len(), "{} of {}", compacted.len(), original.len());
+    for step in STEPS {
+        let laid = copied();
+        let root = &laid.root;
+        let mut stopped = options(case);
+        stopped.fault = Some(Arc::new(move |s: &str| s == step));
+        let error = open(root).compact_journal(stopped).unwrap_err();
+        assert!(error.message.contains(&format!("{KILLED}{step}")), "{step}: {}", error.message);
+        let store = open(root);
+        let live = read(root, "events.jsonl");
+        assert!(live == original || live == compacted, "{step}: the journal is the original or the compacted one, whole");
+        assert_eq!(store.read_run_full("run_big").unwrap(), full, "{step}: the whole history reads back");
+        let mut result = store.compact_journal(options(case)).unwrap();
+        // A stopped pass spent its reads for this head: nothing changes until the next event.
+        let waited = result.reason == "read_budget_infeasible";
+        if waited {
+            assert!(read(root, "events.jsonl") == original, "{step}: a pass that waits changes nothing");
+            store.append("late", "run.started", &started("late"), "2026-10-12T11:59:00.000Z").unwrap();
+            result = store.compact_journal(options(case)).unwrap();
+        }
+        assert!(matches!(result.outcome, "committed" | "skipped"), "{step}: {result:?}");
+        assert_eq!(store.read_run_full("run_big").unwrap(), full, "{step}: the index after the swap");
+        let end = read(root, "events.jsonl");
+        assert!(end.starts_with(&compacted), "{step}: the same end");
+        assert!(waited || end == compacted && read(root, "events.head.json") == head, "{step}: the same end");
+        assert!(!root.join("backups").exists(), "{step}");
     }
 }
 
@@ -242,4 +313,40 @@ fn a_second_compaction_while_one_runs_is_skipped() {
     let result = store.compact_journal(options(case)).unwrap();
     assert_eq!((result.outcome, result.reason.as_str()), ("skipped", "already_running"));
     drop(lock);
+}
+
+/// People go on as soon as the files are swapped; the new journal is read
+/// back whole beside them. What that finds stops everything and keeps the
+/// backup, as when it was read before anyone could go on.
+#[test]
+fn damage_found_after_the_swap_stops_the_store_and_keeps_the_backup() {
+    for name in ["events.jsonl", "events.audit.jsonl"] {
+        let case = case("first-pass");
+        let laid = lay(case);
+        let root = &laid.root;
+        let store = open(root);
+        let sender = Arc::downgrade(&store);
+        let damaged = root.join(name);
+        let mut opts = options(case);
+        opts.fault = Some(Arc::new(move |step| {
+            if step == "published" {
+                let store = sender.upgrade().unwrap();
+                store.append("late", "run.started", &started("late"), "2026-10-12T11:59:00.000Z").unwrap();
+                assert_eq!(store.read_run("late").unwrap().len(), 1, "a message goes through before the check ends");
+                let mut bytes = std::fs::read(&damaged).unwrap();
+                bytes[5] ^= 1;
+                std::fs::write(&damaged, bytes).unwrap();
+            }
+            false
+        }));
+        let result = store.compact_journal(opts).unwrap();
+        assert!(!result.backup_removed, "{name}");
+        let backups: Vec<_> = std::fs::read_dir(root.join("backups")).unwrap().map(|e| e.unwrap().path()).collect();
+        assert_eq!(backups.len(), 1, "{name}");
+        assert_eq!(read(&backups[0], "events.jsonl"), case["input"]["events.jsonl"]["text"].as_str().unwrap(), "{name}");
+        let label: Value = serde_json::from_str(&read(&backups[0], "backup.json")).unwrap();
+        assert!(label["retained"].as_str().unwrap().starts_with("post_swap_walk_unclean:"), "{name}: {label}");
+        assert!(store.read_run("late").is_err(), "{name}");
+        assert!(store.append("late", "run.finished", &json!({"summary": "done"}), "2026-10-12T12:01:00.000Z").is_err(), "{name}");
+    }
 }

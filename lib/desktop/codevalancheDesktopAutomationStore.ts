@@ -84,7 +84,12 @@ const automationCooldownSchema = z.object({
 })
   .transform((value) => clampCodevalancheDesktopAutomationCooldownPolicy(value))
 
-const automationMisfirePolicySchema = z.enum(["skip", "run_once"])
+// Old definitions and ledger entries share one fallback. Each delivery
+// policy must have its own spelling on disk, including after a schema update.
+const misfirePolicyWithDefault = z.enum({
+  skip: "skip",
+  run_once: "run_once",
+} satisfies { [Policy in CodevalancheDesktopAutomationMisfirePolicy]: Policy }).prefault("run_once")
 const automationPermissionSchema = z.custom<CodevalancheNativePermission>((value) => normalizeCodevalancheNativePermission(value) !== null).nullable().optional()
 
 const automationSchema = z.object({
@@ -112,7 +117,7 @@ const automationSchema = z.object({
   retryPolicy: automationRetryPolicySchema.prefault(CODEVALANCHE_DESKTOP_AUTOMATION_DEFAULT_RETRY_POLICY),
   // A missed slot runs once when the app is back (a person who set a schedule
   // wants it to happen); `skip` stays available as an explicit choice.
-  misfirePolicy: automationMisfirePolicySchema.prefault("run_once"),
+  misfirePolicy: misfirePolicyWithDefault,
   cooldown: automationCooldownSchema.prefault(CODEVALANCHE_DESKTOP_AUTOMATION_DEFAULT_COOLDOWN_POLICY),
   revision: z.number().int().min(1).prefault(1),
   memoryRef: z.string().optional(),
@@ -157,7 +162,7 @@ const automationRunDefinitionSchema = z.object({
   runMode: z.enum(["worktree", "local"]),
   trigger: automationTriggerSchema,
   retryPolicy: automationRetryPolicySchema,
-  misfirePolicy: automationMisfirePolicySchema.prefault("run_once"),
+  misfirePolicy: misfirePolicyWithDefault,
 })
 
 const automationNativeAuthorityIdentitySchema = z.object({

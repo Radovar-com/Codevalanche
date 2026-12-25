@@ -9,7 +9,7 @@ test("history keeps the exact offline or missing account binding until an explic
       exports.subscribeToCodevalancheSession = () => () => {}
       exports.getCodevalancheSessionSnapshot = exports.getCodevalancheSessionServerSnapshot = () => session
     `,
-    "app/studio/_components/containers/studioDurableUiStateClient": "exports.flushPendingStudioDurableWrites=()=>{}",
+    "app/studio/_components/containers/studioDurableUiStateClient": "exports.flushPendingStudioDurableWrites=()=>{};exports.connectStudioWorkspaceStoredDraftsReader=()=>{}",
     "lib/localization/codevalancheStudioLocalization": "exports.translateCodevalancheStudio=key=>key",
   }, entry: `
     import React, { useRef, useState, useReducer } from "react"

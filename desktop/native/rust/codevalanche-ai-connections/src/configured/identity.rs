@@ -121,7 +121,7 @@ fn ensure_slot_file(slot: &str, env: &Env, root: &Path) -> Option<String> {
             return None;
         }
         // Publish complete bytes exclusively; never replace another owner's ID.
-        codevalanche_fs_journal::atomic::link_new(&temp, &file).ok()?;
+        codevalanche_fs_atomic::atomic::link_new(&temp, &file).ok()?;
         fs::remove_file(&temp).ok()?;
         sync_directory(root);
         Some(())
@@ -225,7 +225,7 @@ pub fn ensure_account(env: &Env, harness: &str, profile: &str) -> Option<String>
         drop(staged);
         managed_locator(harness, profile, env)?;
         // An exclusive hard-link publishes complete bytes without replacing an incumbent.
-        codevalanche_fs_journal::atomic::link_new(&temp, &file).ok()?;
+        codevalanche_fs_atomic::atomic::link_new(&temp, &file).ok()?;
         fs::remove_file(&temp).ok()?;
         Some(())
     };

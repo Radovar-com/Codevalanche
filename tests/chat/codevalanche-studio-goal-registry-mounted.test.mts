@@ -9,7 +9,7 @@ const requireRuntime=createRequire(import.meta.url)
 const compile=(s:string)=>ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText
 const base='app/studio/_components/containers/'
 const GOAL_WRITE_DEADLINE_MS = 300_000
-declare global {var __goalRegistryHarness:{save():void;invokeSaved(action?:"resume"|"complete"):void;navigate(id:string):void;refresh():void;post(operationId?:string):void;resume():void;conflict(index:number):void;holdResponseBody(index:number):void;unmount():void;settle(index:number,ok:boolean,id?:string,revision?:number):void;read():{requests:{method:string;conversation:string;body:Record<string,unknown>|null;url:string;bodyAborted:boolean;signalAborted:boolean}[];ids:string[];errors:unknown[];pending:string|null;revision:number|null}}}
+declare global {var __goalRegistryHarness:{save():void;invokeSaved(action?:"resume"|"complete"):void;navigate(id:string):void;refresh():void;post(operationId?:string):void;resume():void;conflict(index:number,error?:string):void;holdResponseBody(index:number):void;unmount():void;settle(index:number,ok:boolean,id?:string,revision?:number):void;read():{requests:{method:string;conversation:string;body:Record<string,unknown>|null;url:string;bodyAborted:boolean;signalAborted:boolean}[];ids:string[];errors:unknown[];pending:string|null;revision:number|null}}}
 async function mount(t:{after(fn:()=>unknown):void}, strictMode=false, fakeClock=false) {
  const browser=await chromium.launch({headless:true});t.after(()=>browser.close());const page=await browser.newPage();if(fakeClock)await page.clock.install();const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));await page.route('http://127.0.0.1/goal-registry-test',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));await page.goto('http://127.0.0.1/goal-registry-test')
  const runtime=async(p:string,file:string)=>fs.readFile(path.join(path.dirname(requireRuntime.resolve(p+'/package.json')),'cjs',file),'utf8')
@@ -41,7 +41,7 @@ async function mount(t:{after(fn:()=>unknown):void}, strictMode=false, fakeClock
  readActiveGoal:()=>registry.activeGoal,readConversationId:()=>id,readIsRunningAgent:()=>false,readIsRunActive:()=>false,readDesktopRunId:()=>null,readCanCancelDesktopRun:()=>false,hasBlockingExclusiveRun:()=>false,stopActiveRun:()=>{},cancelDesktopRun:async()=>({status:'not_required'}),setGoalActionPending:registry.setGoalActionPending,setStudioFeedbackToast:()=>{},setError:error=>{if(error)errors.push(error)},focusComposer:()=>{},postGoalAction:registry.postGoalActionForConversation});return React.createElement('output',null,JSON.stringify(registry.conversationGoals));}
  function App(){const[id,setId]=useState('a'),[visible,setVisible]=useState(true);navigate=setId;unmount=()=>setVisible(false);return visible?React.createElement(Owner,{id}):null;}
  createRoot(document.getElementById('root')).render(${strictMode ? 'React.createElement(React.StrictMode,null,React.createElement(App))' : 'React.createElement(App)'});
- globalThis.__goalRegistryHarness={save:()=>{savedControl=control},invokeSaved:(action='resume')=>{void (action==='complete'?savedControl.completeActiveGoal():savedControl.resumeActiveGoal())},conflict:index=>requests[index].resolve(new Response(JSON.stringify({ok:false,error:'goal_control_conflict'}),{status:409,headers:{'content-type':'application/json'}})),resume:()=>{void control.resumeActiveGoal()},navigate:id=>navigate(id),unmount:()=>unmount(),refresh:()=>{void registry.refreshConversationGoals({showList:true})},post:operationId=>{
+ globalThis.__goalRegistryHarness={save:()=>{savedControl=control},invokeSaved:(action='resume')=>{void (action==='complete'?savedControl.completeActiveGoal():savedControl.resumeActiveGoal())},conflict:(index,error='goal_control_conflict')=>requests[index].resolve(new Response(JSON.stringify({ok:false,error}),{status:409,headers:{'content-type':'application/json'}})),resume:()=>{void control.resumeActiveGoal()},navigate:id=>navigate(id),unmount:()=>unmount(),refresh:()=>{void registry.refreshConversationGoals({showList:true})},post:operationId=>{
    const state=registry.goalControlState||fallbackState;state.pendingOperationId=operationId||null;
    if(operationId)registry.setGoalActionPending('resume');
    const scope=registry.captureGoalScope?.();
@@ -144,6 +144,20 @@ test('mounted control conflict refreshes current goals and the next explicit act
  await page.evaluate(()=>globalThis.__goalRegistryHarness.resume());await flush(page)
  const requests=(await page.evaluate(()=>globalThis.__goalRegistryHarness.read())).requests
  assert.equal(requests[3].body?.expectedControlRevision,9);assert.notEqual(requests[3].body?.intentId,requests[1].body?.intentId)
+})
+
+test('a refused completion shows the goal as it is now and can be asked again',async t=>{
+ const page=await mount(t);const read=()=>page.evaluate(()=>globalThis.__goalRegistryHarness.read())
+ const complete=async()=>{await page.evaluate(()=>{globalThis.__goalRegistryHarness.save();globalThis.__goalRegistryHarness.invokeSaved('complete')});await flush(page)}
+ await complete()
+ // The engine's sentence (codevalanche-conversations/src/goals/mod.rs): the goal was changed from the phone or another window.
+ await page.evaluate(()=>globalThis.__goalRegistryHarness.conflict(1,'Goal completion conflict: the goal changed after it was reviewed.'));await flush(page)
+ assert.equal((await read()).requests[2]?.method,'GET','the goal is read again')
+ await page.evaluate(()=>globalThis.__goalRegistryHarness.settle(2,true,'goal-a',9));await flush(page)
+ const refused=await read();assert.deepEqual(refused.errors,[{key:'studio.core.goalControlChanged'}]);assert.equal(refused.pending,null);assert.equal(refused.revision,9)
+ assert.equal(refused.requests.length,3,'nothing is completed again by itself')
+ await complete()
+ assert.equal((await read()).requests[3].body?.action,'complete_goal')
 })
 
 for (const action of ['resume','complete'] as const) test(`retained ${action} callback from old A visit cannot control replacement after A-B-A`,async t=>{

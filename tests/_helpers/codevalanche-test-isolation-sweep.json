@@ -1708,17 +1708,6 @@
       "ms": 194,
       "escapes": []
     },
-    "tests/updates/codevalanche-api-release-route-liveness.test.mts": {
-      "verdict": "clean",
-      "hash": "8778c8ff263d8a66706ae06b23955fb5",
-      "testsRun": 7,
-      "exitCode": 0,
-      "node": "v24.18.1",
-      "platform": "win32",
-      "head": "2d4eb2d6ce80a5dad7e3ee32f6660ec2dcc477f5",
-      "ms": 218,
-      "escapes": []
-    },
     "tests/git/codevalanche-app-archive-grouping.test.mts": {
       "verdict": "clean",
       "hash": "99f2f8637b334da805c3d97779a5af55",
@@ -6556,7 +6545,7 @@
       "ms": 1146,
       "escapes": []
     },
-    "tests/codevalanche-engine-control-catalog-projection.test.mts": {
+    "tests/local-models/codevalanche-engine-control-catalog-projection.test.mts": {
       "verdict": "clean",
       "hash": "60379f535aae5ef8226ba2181d0bdb03",
       "testsRun": 2,

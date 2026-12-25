@@ -10,7 +10,14 @@ use crate::{
 };
 use serde_json::{json, Value};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) const INVALID_CURSOR: &str = "stop_view_cursor_invalid";
+pub(crate) const STARTED_AFTER_PRESS: &str = "stop_target_started_after_press";
+pub(crate) const NO_LONGER_CURRENT: &str = "stop_target_no_longer_current";
+use super::TERMINAL_ERROR_PREFIX as TERMINAL_PREFIX;
+pub(crate) const DURABLE_CANCEL_WINDOW: std::time::Duration = std::time::Duration::from_secs(2);
+pub(crate) const DURABLE_CANCEL_TICK: std::time::Duration = std::time::Duration::from_millis(10);
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct QueuePauseOutcome {
     pub attempted: bool,
     pub paused: bool,
@@ -18,7 +25,7 @@ pub struct QueuePauseOutcome {
 }
 impl QueuePauseOutcome {
     pub fn to_value(&self) -> Value {
-        json!({"attempted":self.attempted,"paused":self.paused,"error":self.error})
+        json!(self)
     }
 }
 pub struct CancelOutcome {
@@ -116,7 +123,7 @@ impl NativeRuntime {
         let scope = self.authorize_state(ctx, initial.logic_view())?;
         if let Some((generation, seq)) = view_cursor {
             if !self.store.has_running_work_cursor(&ctx.projects, generation, seq)? {
-                return Ok(CancelOutcome::refused(fail("stop_view_cursor_invalid")));
+                return Ok(CancelOutcome::refused(fail(INVALID_CURSOR)));
             }
         }
         if let Some(pressed_at) = pressed_at_ms {
@@ -124,7 +131,7 @@ impl NativeRuntime {
                 .as_str()
                 .and_then(crate::journal_compaction::parse_iso);
             if !started_at.is_some_and(|started| started <= pressed_at) {
-                return Ok(CancelOutcome::refused(fail("stop_target_started_after_press")));
+                return Ok(CancelOutcome::refused(fail(STARTED_AFTER_PRESS)));
             }
         }
         // Only this conversation can race with Stop's selection of its actor
@@ -156,7 +163,7 @@ impl NativeRuntime {
                 return Ok(CancelOutcome::refused(self.terminal_cancel_refusal(id)?));
             }
             if adopted_elsewhere {
-                return Ok(CancelOutcome::refused(fail("stop_target_no_longer_current")));
+                return Ok(CancelOutcome::refused(fail(NO_LONGER_CURRENT)));
             }
         }
         let actor = self
@@ -326,7 +333,7 @@ impl NativeRuntime {
         // wake, so its release is noticed on a short tick. Past a bound with no cancellation in
         // sight, this waits for the gate as before, so a busy gate cannot be polled forever.
         let subscription = self.store.run_wakes.subscribe(id);
-        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        let until = std::time::Instant::now() + DURABLE_CANCEL_WINDOW;
         let mut read_at = None;
         loop {
             if std::time::Instant::now() >= until {
@@ -345,7 +352,7 @@ impl NativeRuntime {
                     return Ok(Err(state));
                 }
             }
-            subscription.wake.wait_since(seen, std::time::Duration::from_millis(10), || false);
+            subscription.wake.wait_since(seen, DURABLE_CANCEL_TICK, || false);
         }
     }
     fn terminal_cancel_refusal(&self, id: &str) -> AgentResult<crate::AgentError> {
@@ -359,7 +366,7 @@ impl NativeRuntime {
             .and_then(|window| window.events.last())
             .map(|event| text(&event.value["kind"]))
             .unwrap_or("run.finished");
-        Ok(fail(&format!("run_terminal:{id}:{kind}")))
+        Ok(fail(&format!("{TERMINAL_PREFIX}{id}:{kind}")))
     }
     fn finish_cancel_projection(
         &self,
@@ -391,16 +398,8 @@ impl NativeRuntime {
         self.cancel_with_lease_takeover(id, reason, at, false)
     }
 
-    fn cancel_with_lease_takeover(
-        &self,
-        id: &str,
-        reason: &str,
-        at: &str,
-        require_known_outcome: bool,
-    ) -> AgentResult<()> {
-        // A refused append remains the writer's published error. Prepare the
-        // existing fenced takeover before the first cancellation append rather
-        // than trying to recover that writer after a known lease refusal.
+    // None for this writer or a new journal, Some(expired) for another writer.
+    pub(super) fn foreign_grant_expired(&self, id: &str, at: &str) -> AgentResult<Option<bool>> {
         let lease = codevalanche_projects::fs::checked_path(
             self.store.journal_root(), &format!("leases/{id}.lease.json"), false,
         )?;
@@ -412,12 +411,26 @@ impl NativeRuntime {
                     .ok_or_else(|| fail("run_lease_invalid"))?;
                 let now = chrono::DateTime::parse_from_rfc3339(at)
                     .map_err(|_| fail("run_lease_invalid"))?;
-                if expires <= now {
-                    // The trusted owner re-reads and the writer atomically
-                    // verifies the exact grant; this preflight grants nothing.
-                    self.take_over_expired_run_lease(id, at)?;
-                }
+                return Ok(Some(expires <= now));
             }
+        }
+        Ok(None)
+    }
+
+    pub(super) fn cancel_with_lease_takeover(
+        &self,
+        id: &str,
+        reason: &str,
+        at: &str,
+        require_known_outcome: bool,
+    ) -> AgentResult<()> {
+        // A refused append remains the writer's published error. Prepare the
+        // existing fenced takeover before the first cancellation append rather
+        // than trying to recover that writer after a known lease refusal.
+        if self.foreign_grant_expired(id, at)? == Some(true) {
+            // The trusted owner re-reads and the writer atomically
+            // verifies the exact grant. This preflight grants nothing.
+            self.take_over_expired_run_lease(id, at)?;
         }
         let cancel = || cancel_journal_at_boundary(&self.store, id, reason, at, require_known_outcome);
         match cancel() {
@@ -485,17 +498,30 @@ impl NativeRuntime {
     /// `persistRecoveredRunConversation`: an ended run's turn written with that
     /// end (`desktop-run-assistant:<runId>`). Total: `false` when it was not.
     pub fn persist_recovered_run_conversation(&self, ctx: &AgentContext, id: &str) -> bool {
-        self.try_persist_recovered_run_conversation(ctx, id).unwrap_or(false)
+        self.try_persist_recovered_run_conversation(ctx, id, false).unwrap_or(false)
     }
 
     /// Startup distinguishes an ineligible or already-recorded reply from a
     /// failed read or write, which must remain eligible for a later pass.
-    pub(super) fn try_persist_recovered_run_conversation(&self, ctx: &AgentContext, id: &str) -> AgentResult<bool> {
-        let state = self.state_unchecked(id)?;
+    /// `only_missing` puts a stopped reply back where the conversation has none;
+    /// without it the row is written again with the decision just taken.
+    pub(super) fn try_persist_recovered_run_conversation(&self, ctx: &AgentContext, id: &str, only_missing: bool) -> AgentResult<bool> {
+        let mut state = self.state_unchecked(id)?;
+        if only_missing && super::recovery::resolved_send(state.logic_view()) {
+            // This conversation may have opened before the running list. Do
+            // this outside the journal index scan, after the archive checks.
+            state = self.reconcile(ctx, id)?;
+            if super::recovery::resolved_send(state.logic_view()) {
+                // A live or indeterminate worker, or a journal grant from the
+                // old process. Keep this id pending instead of losing it.
+                return Err(fail("run_recovery_pending"));
+            }
+        }
         let view = state.logic_view();
         let scope = self.authorize_state(ctx, view)?;
         let failed_send = super::transcript::failed_external_turn(view);
-        if RunStatus::read(view) == Some(RunStatus::Finished) || failed_send {
+        let stopped = only_missing && super::transcript::stopped_external_turn(view);
+        if RunStatus::read(view) == Some(RunStatus::Finished) || failed_send || stopped {
             if view["actor"]["id"] != ctx.projects.owner_id
                 || self.store.runtime_truth()?["truthMode"] != "durable"
                 || self.services.conversations.conversation_gone(ctx, &scope)?
@@ -535,6 +561,17 @@ impl NativeRuntime {
                 let Ok(restored) = crate::kernel::replay_wire_events(&events).and_then(|state| state.try_value()) else { return Ok(false) };
                 let answer = failure["payload"]["output"]["assistantMessage"].as_str();
                 return self.persist_terminal(ctx, &scope, id, &restored, answer, true).map(|()| true);
+            }
+            if stopped {
+                // What the agent had said by the Stop. A Stop before any words
+                // has nothing to put back.
+                let Ok(restored) = crate::kernel::replay_wire_events(&events).and_then(|state| state.try_value()) else { return Ok(false) };
+                let answer = restored["toolCalls"].as_array().into_iter().flatten().rev()
+                    .find(|tool| tool["capabilityId"] == "external_agent.run")
+                    .and_then(|tool| tool["output"]["assistantMessage"].as_str())
+                    .filter(|said| !said.trim().is_empty());
+                let Some(answer) = answer else { return Ok(false) };
+                return self.persist_terminal(ctx, &scope, id, &restored, Some(answer), true).map(|()| true);
             }
             if finish.value["kind"] != "run.finished"
                 || finish.value["payload"]["reason"] != "external_agent_conversation_completed" {

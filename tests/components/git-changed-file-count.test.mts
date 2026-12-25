@@ -68,3 +68,29 @@ test("Changes count follows the active copy immediately and ignores late replies
   assert.equal(await count(), "2")
   assert.deepEqual(errors, [])
 })
+
+test("coming back to the window reads the changed files and the project's branch again", async t => {
+  const script = await buildCodevalancheChromiumBundle({ entry: `
+    import React from "react"
+    import { createRoot } from "react-dom/client"
+    import { flushSync } from "react-dom"
+    import { useCodevalancheStudioChangedFileCount } from "@/app/studio/_components/useCodevalancheStudioChangedFileCount"
+    import { subscribeCodevalancheWorkspaceBranchRead } from "@/app/studio/_components/codevalancheStudioWorkspaceBranchEvent"
+    window.counts = 0; window.branches = 0
+    window.fetch = async () => { window.counts++; return Response.json({ ok: true, changedFileCount: window.counts }) }
+    subscribeCodevalancheWorkspaceBranchRead("demo", () => { window.branches++ })
+    function Count({ runs }) { return <output>{useCodevalancheStudioChangedFileCount({ workspaceId: "demo", refreshKey: runs })}</output> }
+    const root = createRoot(document.getElementById("root"))
+    window.runs = runs => flushSync(() => root.render(<Count runs={runs}/>))
+    window.runs("a")
+    window.__ready = true
+  ` })
+  const { page, errors } = await openCodevalancheChromiumBundle(t, script, { fakeClock: true })
+  const seen = async () => { await page.clock.runFor(1400); return page.evaluate("[window.counts, window.branches]") }
+  assert.deepEqual(await seen(), [1, 0])
+  await page.evaluate("window.dispatchEvent(new Event('focus'))")
+  assert.deepEqual(await seen(), [2, 1], "a branch switched in another program")
+  await page.evaluate("window.runs('')")
+  assert.deepEqual(await seen(), [3, 2], "a branch switched by the run that ended")
+  assert.deepEqual(errors, [])
+})

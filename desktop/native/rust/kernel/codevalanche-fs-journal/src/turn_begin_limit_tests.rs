@@ -6,7 +6,7 @@
 //! then the turn runs without undo).
 use super::*;
 use crate::turn_tree::{turn_begin_capture_limit, BEGIN_CAPTURE_LIMIT_OVERRIDE, TURN_BEGIN_CAPTURE_LIMIT};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{atomic::{AtomicU64, Ordering}, Mutex};
 use std::time::Duration;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -96,4 +96,42 @@ fn nodes_unguarded_begin_carries_the_same_limit() {
     assert_eq!(error.code, FsErrorCode::LimitExceeded, "{error:?}");
     assert!(store.list().unwrap().is_empty());
     assert_eq!(store.begin("plain", 2).unwrap().status, TurnStatus::Active);
+}
+
+/// 23 Dec 2026 (Windows, a busy PC): 2,522 small files took more than the 15 seconds one
+/// after another, so the turn waited and then had no Undo. The wait for the disk is what
+/// several copies share. Here the first copies wait for each other instead of a clock, so
+/// the speed of the computer decides nothing: one after another, they never meet.
+#[test]
+fn a_slow_disk_does_not_cost_an_ordinary_folder_its_undo() {
+    const TOGETHER: usize = 4;
+    #[derive(Default)]
+    struct SlowDisk { waiting: Mutex<usize>, met: std::sync::Condvar }
+    impl crate::io_scope::Observer for SlowDisk {
+        fn transfer(&self, _: &str, _: &Path, _: u64, _: bool, requested: usize,
+            operation: &mut dyn FnMut(usize) -> std::io::Result<usize>) -> std::io::Result<usize> { operation(requested) }
+        fn replaced(&self, _: &Path) {}
+        fn operation(&self, _: &str, name: &'static str) {
+            if name != "rename" { return; }
+            let mut waiting = self.waiting.lock().unwrap();
+            if *waiting >= TOGETHER { return; }
+            *waiting += 1;
+            self.met.notify_all();
+            // Only copies that are not made together ever wait this long.
+            let (mut waiting, _) = self.met.wait_timeout_while(waiting, Duration::from_secs(10), |waiting| *waiting < TOGETHER).unwrap();
+            if *waiting < TOGETHER { *waiting -= 1; }
+        }
+    }
+    let f = Fixture::new();
+    for n in 0..128 {
+        fs::write(f.root.join(format!("f{n}.txt")), format!("content {n}")).unwrap();
+    }
+    let disk = std::sync::Arc::new(SlowDisk::default());
+    let begun = crate::io_scope::Scope::run(Some(crate::io_scope::Scope::new(disk.clone(), "turn")), || f.store().begin("run", 1));
+    assert_eq!(*disk.waiting.lock().unwrap(), TOGETHER, "too few files are copied at the same time");
+    begun.expect("the snapshot fits");
+    fs::write(f.root.join("f7.txt"), "changed by a command").unwrap();
+    assert_eq!(f.store().finish("run", 2).unwrap().changes.len(), 1);
+    f.store().undo("run", 3).unwrap();
+    assert_eq!(fs::read_to_string(f.root.join("f7.txt")).unwrap(), "content 7");
 }

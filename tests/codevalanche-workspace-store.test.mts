@@ -337,7 +337,7 @@ test("a replacement directory at a deleted adopted root is refused before a dupl
         assert.equal((error as { code?: unknown }).code, "folder_replaced")
         assert.equal(
           (error as Error).message,
-          "This location now contains a different folder. Choose the moved project folder or remove the unavailable project first.",
+          "This location now contains a different folder. Open the project from the list and choose its folder there.",
         )
         assert.doesNotMatch((error as Error).message, new RegExp(externalRoot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
         return true

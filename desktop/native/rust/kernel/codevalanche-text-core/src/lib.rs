@@ -29,8 +29,7 @@
 
 pub mod diff;
 pub mod encoding;
-pub mod error;
-pub mod limits;
+pub use codevalanche_text_glob::{error, limits};
 pub mod lines;
 pub mod normalize;
 pub mod patch_target;

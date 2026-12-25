@@ -203,3 +203,51 @@ test("the composer's model list follows the coalesced wake, not the raw focus ev
   assert.match(source, /subscribeToCodevalancheWake\(\s*\(\) => modelDiscovery\.loadCodevalancheChatModelsOnWake\(\),?\s*\)/u)
   assert.doesNotMatch(source, /addEventListener\("focus", refreshDesktopModelsOnFocus\)/u)
 })
+
+// A chat on an LM Studio (or vLLM) model whose server stopped: the host rests on the answer without that model, so
+// nothing asked again and Send stayed refused ("no longer in the model list") after the server was started again.
+test("the list is asked for again while the chat's own local server does not answer, until it is back", async () => {
+  const answer = (models: string[], error: string | null): CodevalancheDesktopModelClientResult => {
+    const result = desktopResult(models, false)
+    return { ...result, response: { ...result.response, providerCatalogs: [
+      { providerId: "lmstudio", state: error ? "stale" : "fresh", error, modelCount: 1 },
+    ] } }
+  }
+  const down = answer(["anthropic-cli:claude"], "lmstudio_discovery_degraded")
+  const up = answer(["anthropic-cli:claude", "lmstudio:qwen"], null)
+  const start = (selected: string) => {
+    const scheduled: Array<{ run: () => void; delayMs: number; cancelled: boolean }> = []
+    const lists: string[][] = []
+    const results = [down, down, up]
+    const discovery = createStudioChatModelDiscovery({
+      dispatch: (action) => { if (action.type === "chat/setModelDiscovery") lists.push(action.models.map((model) => model.id)) },
+      readDesktopMode: () => ({ enabled: true }),
+      readSelectedModelId: () => selected,
+      fetchDesktopModels: async () => results.shift() ?? up,
+      fetchCodevalancheModels: async () => { throw new Error("web path must not run") },
+      fetchDesktopRuntimeModels: async () => [],
+      mergeModelsWithDesktopRuntimeModels: (base) => base,
+      scheduleRevalidationPoll: (run, delayMs) => {
+        const entry = { run, delayMs, cancelled: false }
+        scheduled.push(entry)
+        return () => { entry.cancelled = true }
+      },
+    })
+    return { discovery, scheduled, lists }
+  }
+  const chat = start("lmstudio:qwen")
+  await chat.discovery.loadCodevalancheChatModels()
+  assert.equal(chat.scheduled.length, 1, "the server of this chat is off: ask again")
+  assert.equal(chat.scheduled[0]!.delayMs, STUDIO_CHAT_MODEL_DISCOVERY_REVALIDATION_POLL_MS)
+  chat.scheduled[0]!.run()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(chat.scheduled.length, 2, "still off: ask once more")
+  chat.scheduled[1]!.run()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(chat.lists.at(-1), ["anthropic-cli:claude", "lmstudio:qwen"])
+  assert.equal(chat.scheduled.length, 2, "the server is back: nothing more to ask")
+
+  const other = start("anthropic-cli:claude")
+  await other.discovery.loadCodevalancheChatModels()
+  assert.equal(other.scheduled.length, 0, "a chat on another AI does not ask for a server nobody started")
+})

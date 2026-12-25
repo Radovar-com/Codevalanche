@@ -58,7 +58,7 @@ export const CodevalancheWorkspaceImplementationBriefSchema = z.object({
   runId: z.string().min(1),
 })
 
-export const CodevalancheWorkspaceClarificationRequestSchema = z.object({
+const CodevalancheWorkspaceClarificationRequestSchema = z.object({
   pausedRunId: z.string().min(1),
   workspaceId: z.string().min(1),
   prompt: z.string().min(1),

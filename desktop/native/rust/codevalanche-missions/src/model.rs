@@ -132,6 +132,11 @@ pub struct Settings {
     pub goal: String,
     pub local_access: bool,
     pub preapproved_folder_paths: Vec<String>,
+    /// Folders the owner took out of the project: a run the app starts never gets one back from
+    /// the Coordinator's last turn, which still names it. The owner's own message that names it,
+    /// or adding it again, ends that. Never in the settings view; older builds ignore it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub removed_folder_paths: Vec<String>,
     pub use_worktrees: bool,
     /// G4: update remote-tracking refs before creating an agent checkout.
     pub fetch_before_start: bool,
@@ -203,6 +208,10 @@ pub struct Settings {
     /// with the project like `check_verification`, never stored.
     #[serde(skip)]
     pub check_details: std::collections::BTreeMap<String, Value>,
+    /// The files of each work the owner accepted, as they were then: agent id
+    /// to `{path, sha256}`. Older builds ignore it.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub accepted_files: std::collections::BTreeMap<String, Vec<Value>>,
     /// n10 D1 (D1.4, K6.4): the check commands the app may run as evidence:
     /// {id, command, cwd, timeoutSec, protectedPaths, approvedAt, approvedBy}.
     /// A changed text or changed protected paths is a new entry. Older builds
@@ -320,6 +329,7 @@ impl Default for Settings {
             goal: String::new(),
             local_access: true,
             preapproved_folder_paths: vec![],
+            removed_folder_paths: vec![],
             use_worktrees: false,
             fetch_before_start: false,
             agent_env: Default::default(),
@@ -339,6 +349,7 @@ impl Default for Settings {
             resume_after_limit: true,
             agent_checks: Default::default(),
             check_verification: Default::default(),
+            accepted_files: Default::default(),
             check_details: Default::default(),
             checks: vec![],
             check_requests: vec![],
@@ -361,7 +372,22 @@ impl Default for Settings {
     }
 }
 
+/// The same folder, written another way (a slash at the end; on Windows also `/` and letter case).
+pub fn same_folder(a: &str, b: &str) -> bool {
+    let plain = |path: &str| {
+        let path = if cfg!(windows) { path.trim().replace('/', "\\").to_lowercase() } else { path.trim().to_owned() };
+        match path.trim_end_matches(['/', '\\']) { "" => path.clone(), kept => kept.to_owned() }
+    };
+    plain(a) == plain(b)
+}
+
 impl Settings {
+    /// Whether the owner took `folder` out of the project and did not give it again.
+    pub fn folder_removed(&self, folder: &str) -> bool {
+        self.removed_folder_paths.iter().any(|gone| same_folder(gone, folder))
+            && !self.preapproved_folder_paths.iter().any(|kept| same_folder(kept, folder))
+    }
+
     /// F3-V3: what a project whose saved settings cannot be read runs on:
     /// every capability at its most restrictive value (no folder access, no
     /// pre-approved folders, one at a time), marked `unreadable` so no new
@@ -509,6 +535,20 @@ pub const STOPPED_IN_TURN: &str = "stopped_in_turn";
 /// started in its chat was still running. They wait for that turn; if the owner stops it, they keep
 /// waiting and the agent stays stopped (1.1.76.2, D20 "stopped").
 pub const BEHIND_OWNER_TURN: &str = "behind_owner_turn";
+/// `waiting_reason` of a Waiting agent whose turn the owner's pause of the project stopped (F04).
+/// It starts again when the project resumes, unless the owner left it out.
+pub const PAUSED_WITH_PROJECT: &str = "project_paused";
+
+/// The owner's pause of a project (`engine/pause.rs`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Pause {
+    pub at_ms: i64,
+    /// Turns that waited for the owner when the pause began: an answer lets them go on.
+    pub kept: Vec<String>,
+    /// The coordinator's turn asked to stop, until its updates are put back.
+    pub coordinator_run: Option<String>,
+}
 
 impl Agent {
     /// Paused at its provider's usage limit: the run resumes by itself when
@@ -517,15 +557,20 @@ impl Agent {
         self.state == AgentState::Waiting && self.waiting_reason.as_deref() == Some("quota")
     }
 
+    /// Stopped by the owner's pause of the project; it goes on when the project does.
+    pub fn paused_with_project(&self) -> bool {
+        self.state == AgentState::Waiting && self.waiting_reason.as_deref() == Some(PAUSED_WITH_PROJECT)
+    }
+
     /// Waits for the owner's approval, answer or message.
     pub fn waits_for_owner(&self) -> bool {
-        self.state == AgentState::Waiting && !self.quota_paused()
+        self.state == AgentState::Waiting && !self.quota_paused() && !self.paused_with_project()
     }
 
     /// The state the screens show: a usage-limit pause reads as queued work
     /// (it goes on by itself), never as "Waiting on you".
     pub fn shown_state(&self) -> AgentState {
-        if self.stopping() { AgentState::Working } else if self.quota_paused() { AgentState::Queued } else { self.state }
+        if self.stopping() { AgentState::Working } else if self.quota_paused() || self.paused_with_project() { AgentState::Queued } else { self.state }
     }
 
     /// The runtime has yet to confirm that the interrupted turn ended.
@@ -688,6 +733,9 @@ impl EventKind {
         EventKind::ALL.into_iter().find(|kind| kind.as_str() == text)
     }
 }
+
+/// `kind` of a message to an agent that holds the owner's own words.
+pub const OWNER_WORDS: &str = "owner";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

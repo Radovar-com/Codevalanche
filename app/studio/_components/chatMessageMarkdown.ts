@@ -6,6 +6,7 @@ import { buildCodevalancheStudioFileRoute } from "./codevalancheStudioFileRoute.
 import { retranslateCodevalancheStudioLegacyRunStatusCopy } from "./codevalancheStudioLegacyRunStatusCopy.ts"
 import { stripCodevalancheDesktopLegacyFileSafetySection } from "../../../lib/desktop/codevalancheDesktopRunWriteOutcome.ts"
 import { stripCodevalancheDesktopLegacyChangedFilesSection } from "../../../lib/desktop/codevalancheDesktopLegacyChangedFilesSection.ts"
+import { hideCodevalancheAutomationDecisionLine } from "../../../lib/desktop/codevalancheDesktopAutomationDecisionLine.ts"
 import { hideCodevalancheVoiceBlockMarkers, stripCodevalancheVoiceTurnInstruction } from "../../../lib/codevalanche/voice/codevalancheVoiceSpokenReply.ts"
 import {
   buildCodevalancheFinishedMessageMemoKey,
@@ -28,6 +29,32 @@ export const RELATIVE_WORKSPACE_PATH = new RegExp(
 )
 
 export type AssistantSerializedDocumentLanguage = "json" | "yaml"
+
+const AGENT_REPORT_BLOCK = /^```codevalanche-report[^\n]*\n([\s\S]*?)(?:^```[^\S\n]*$|(?![\s\S]))/gmu
+
+/** The summary in a report's block; nothing for one still being written, or for words that are not a report. */
+function reportSummary(json: string): string | undefined {
+  try {
+    const report = JSON.parse(json) as { summary?: unknown } | null
+    return typeof report?.summary === "string" ? report.summary : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * An agent ends its answer with a block the app reads (`report.rs`): never
+ * words for a reader. An answer that is only that block shows its summary.
+ */
+function hideCodevalancheAgentReportBlock(body: string): string {
+  if (!body.includes("```codevalanche-report")) return body
+  let summary = ""
+  const shown = body.replace(AGENT_REPORT_BLOCK, (_block, json: string) => {
+    summary = reportSummary(json) ?? summary
+    return ""
+  }).trimEnd()
+  return shown.trim() ? shown : summary
+}
 
 /**
  * Projects durable assistant text for the settled chat surface. The durable
@@ -65,7 +92,8 @@ export function projectAssistantMessageBodyForDisplay(
     && wasWrittenBeforeLegacyRunSectionsRetired(options.writtenAt)
   // A hands-free answer opens with its spoken sentence in `<voice>` markers;
   // the sentence is shown as the answer's first paragraph, the markers never.
-  const shownBody = hideCodevalancheVoiceBlockMarkers(rawBody, options.streaming === true)
+  const shownBody = hideCodevalancheAutomationDecisionLine(
+    hideCodevalancheAgentReportBlock(hideCodevalancheVoiceBlockMarkers(rawBody, options.streaming === true)), options.streaming === true)
   const body = stripLegacyRunSections
     ? stripCodevalancheDesktopLegacyFileSafetySection(shownBody)
     : shownBody
@@ -481,5 +509,5 @@ function readMarkdownFence(line: string, inContainer = false): RegExpExecArray |
  * `<voice>` markers.
  */
 export function readChatMessageCopyText(body: string): string {
-  return hideCodevalancheVoiceBlockMarkers(stripCodevalancheVoiceTurnInstruction(body))
+  return hideCodevalancheAutomationDecisionLine(hideCodevalancheVoiceBlockMarkers(stripCodevalancheVoiceTurnInstruction(body)))
 }

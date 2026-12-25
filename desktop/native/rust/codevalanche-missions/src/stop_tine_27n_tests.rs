@@ -26,14 +26,17 @@ fn words_the_coordinator_queued_before_the_owners_stop_do_not_start_the_agent_ag
     assert_eq!(fake.agent_starts_since(started_before), 0, "the queued words start no agent turn");
     assert_eq!(missions.store.pending_inbox(WS, &id).unwrap().len(), 1, "the words still wait; they are not lost");
     // The coordinator cannot push it either, until the owner asks (SOL-24n 0035).
-    let (_, pushed) = missions.message_agent_identified(WS, &id, "Continue now.", false, Some(COORD)).unwrap();
+    let (_, pushed) = missions.message_agent_identified(WS, &id, "Continue now.", false, Some("call_2")).unwrap();
     assert_eq!(pushed, Delivery::Failed(NOT_DELIVERED_STOPPED_BY_OWNER));
-    // The owner asks the coordinator to continue: the agent starts, and the held words go with that turn.
+    // The owner writes to the coordinator: the agent still stays stopped (F04).
     fake.w().owner = Some(OwnerMessage { text: "Continue it.".into(), at_ms: Some(agent.updated_at_ms + 60_000), replies_since: 0 });
-    let (_, delivery) = missions.message_agent_identified(WS, &id, "Continue from where you stopped.", false, Some(COORD)).unwrap();
+    let (_, pushed) = missions.message_agent_identified(WS, &id, "Continue from where you stopped.", false, Some("call_3")).unwrap();
+    assert_eq!(pushed, Delivery::Failed(NOT_DELIVERED_STOPPED_BY_OWNER));
+    // The owner starts it themselves, and the held words go with that turn.
+    let (_, delivery) = missions.message_agent(WS, &id, "Continue from where you stopped.", false).unwrap();
     assert_eq!(delivery, Delivery::Started);
     missions.tick(WS).unwrap();
-    assert!(fake.agent_starts_since(started_before) > 0, "the next turn starts once the owner asked");
+    assert!(fake.agent_starts_since(started_before) > 0, "the next turn starts once the owner started it");
     assert!(fake.prompts()[started_before..].iter().any(|prompt| prompt.contains("Proceed with the instructions you just received.")), "with the words that waited");
 }
 

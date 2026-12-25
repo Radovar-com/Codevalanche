@@ -105,10 +105,24 @@ version = "0.1.0"
 dependencies = [
  "cap-fs-ext",
  "cap-std",
+ "codevalanche-fs-journal-atomic",
+ "codevalanche-process-birth",
+ "codevalanche-sha256",
+ "codevalanche-text-core-glob",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "codevalanche-fs-journal-atomic"
+version = "0.1.0"
+dependencies = [
+ "cap-fs-ext",
+ "cap-std",
  "codevalanche-fs-journal-platform",
  "codevalanche-process-birth",
  "codevalanche-sha256",
- "codevalanche-text-core",
+ "rustix",
  "serde",
  "serde_json",
 ]
@@ -126,11 +140,10 @@ name = "codevalanche-sha256"
 version = "0.1.0"
 
 [[package]]
-name = "codevalanche-text-core"
+name = "codevalanche-text-core-glob"
 version = "0.1.0"
 dependencies = [
  "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -341,9 +354,9 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "rustix"
-version = "1.1.5"
+version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "891efababe418670775f199f0d233d84843c227a0949a883ce15b37c78d6629d"
+checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
 dependencies = [
  "bitflags",
  "errno",

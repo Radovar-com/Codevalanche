@@ -38,6 +38,7 @@ pub mod account_auth;
 /// Studio window instead of WebView2's own file chooser.
 pub mod attachment_selection;
 pub mod app_shell;
+pub(crate) mod host_answer;
 /// The production authorities the shims delegate into. See `authorities/mod.rs`.
 pub mod authorities;
 // Audit RS-17: test-support only (it reads the checked-in snapshot from the build
@@ -62,6 +63,7 @@ pub mod security_state;
 /// contract method — see the module header.
 pub mod service_recovery;
 pub mod diagnostic_export;
+pub mod dialog_copy;
 pub mod diagnostic_export_file;
 pub mod update;
 pub mod voice_synthesis;

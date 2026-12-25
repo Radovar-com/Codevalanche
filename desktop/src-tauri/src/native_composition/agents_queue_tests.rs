@@ -30,7 +30,7 @@ fn drafts_are_born_with_their_first_message_and_listed_by_fn4() {
     let request = |permission: Option<&str>| DraftConversationRequest {
         idempotency_key: "prompt-queue-draft:pqg_1".into(),
         title: "Fix the build".into(),
-        model_id: "codex:gpt-5".into(),
+        model_id: Some("codex:gpt-5".into()),
         reasoning_effort: Some("high".into()),
         permission_value: permission.map(str::to_owned),
     };

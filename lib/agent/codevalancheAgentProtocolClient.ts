@@ -1,3 +1,4 @@
+import { approveRun, answerQuestion, cancelRun, isAgentActionTimeout, isApprovalScope, operationContracts } from "../generated/contracts/agent-actions/index.ts"
 import { agentMessageRoutes, type AgentMessageRequests } from "../generated/contracts/agent-message/index.ts"
 import type { AgentMessageResponses } from "./codevalancheAgentMessage.generated.ts"
 import { codevalancheRoutePath } from "../generated/contracts/workspace-routes/index.ts"
@@ -124,7 +125,7 @@ export const CODEVALANCHE_AGENT_COMMAND_ID_HEADER = "x-codevalanche-command-id"
 function commandHeaders(commandId: string | undefined, prefix: string): Record<string, string> {
   const id = commandId ?? createCodevalancheAgentProtocolRequestId(prefix)
   // An id the engine would refuse is left out: the command then runs as it always did.
-  return /^[A-Za-z0-9_.:-]{1,160}$/.test(id)
+  return id.length <= operationContracts["runs.approve"].policy.limits.commandId.value && /^[A-Za-z0-9_.:-]+$/.test(id)
     ? { "content-type": "application/json", [CODEVALANCHE_AGENT_COMMAND_ID_HEADER]: id }
     : { "content-type": "application/json" }
 }
@@ -395,45 +396,53 @@ export async function finishCodevalancheAgentRun(
   return parseCodevalancheAgentProtocolResponse(response)
 }
 
+/**
+ * A person's answer goes the way a Stop goes: the held asks give it their connections, and it is
+ * ahead of the reads in the browser's queue. Send, an answer and Stop have the same priority, so
+ * they reach the app in the order they were pressed.
+ */
+function sendDecision(
+  fetchImpl: CodevalancheAgentProtocolFetch,
+  headers: Record<string, string>,
+  timeoutMs: number,
+) {
+  return (path: string, init: { method: string; body: string }) => {
+    const urgent = { ...init, headers, timeoutMs, priority: "high" as const }
+    return codevalancheHeldAsks.urgent(() => fetchImpl(path, urgent))
+  }
+}
+
 export async function approveCodevalancheAgentRun(
   input: { runId: string; approvalId: string; scope: string; batched?: boolean; resumePrompt?: string; commandId?: string } & CodevalancheAgentHumanResponseExpectedRequest,
   fetchImpl: CodevalancheAgentProtocolFetch = codevalancheRouteFetch,
 ): Promise<AgentMessageResponses["runs.approve"]> {
-  const response = await fetchImpl(agentMessageRoutes["runs.approve"].path(input.runId), {
-    method: agentMessageRoutes["runs.approve"].method,
-    headers: commandHeaders(input.commandId, "cmd_approve"),
-    body: JSON.stringify({
-      approvalId: input.approvalId,
-      scope: input.scope,
-      grant: input.batched ? "batch" : "auto",
-      batched: input.batched,
-      ...(input.resumePrompt ? { resumePrompt: input.resumePrompt } : {}),
-      ...(input.expectedRequestEventRef !== undefined ? { expectedRequestEventRef: input.expectedRequestEventRef } : {}),
-      ...(input.expectedRequestRevision !== undefined ? { expectedRequestRevision: input.expectedRequestRevision } : {}),
-    } satisfies AgentMessageRequests["runs.approve"]),
-  })
-  return parseCodevalancheAgentProtocolResponse(response)
+  if (!isApprovalScope(input.scope)) throw new TypeError("Invalid approval scope")
+  return approveRun(input.runId, {
+    approvalId: input.approvalId,
+    scope: input.scope,
+    grant: input.batched ? "batch" : "auto",
+    batched: input.batched,
+    ...(input.resumePrompt ? { resumePrompt: input.resumePrompt } : {}),
+    ...(input.expectedRequestEventRef !== undefined ? { expectedRequestEventRef: input.expectedRequestEventRef } : {}),
+    ...(input.expectedRequestRevision !== undefined ? { expectedRequestRevision: input.expectedRequestRevision } : {}),
+  }, sendDecision(fetchImpl, commandHeaders(input.commandId, "cmd_approve"), operationContracts["runs.approve"].policy.deadlines.clientAttempt.value))
 }
 
 export async function rejectCodevalancheAgentRunApproval(
   input: { runId: string; approvalId: string; scope: string; reason?: string; resumePrompt?: string; commandId?: string } & CodevalancheAgentHumanResponseExpectedRequest,
   fetchImpl: CodevalancheAgentProtocolFetch = codevalancheRouteFetch,
 ): Promise<AgentMessageResponses["runs.approve"]> {
-  const response = await fetchImpl(agentMessageRoutes["runs.approve"].path(input.runId), {
-    method: agentMessageRoutes["runs.approve"].method,
-    headers: commandHeaders(input.commandId, "cmd_deny"),
-    body: JSON.stringify({
-      approvalId: input.approvalId,
-      scope: input.scope,
-      grant: "deny",
-      batched: false,
-      ...(input.reason ? { reason: input.reason } : {}),
-      ...(input.resumePrompt ? { resumePrompt: input.resumePrompt } : {}),
-      ...(input.expectedRequestEventRef !== undefined ? { expectedRequestEventRef: input.expectedRequestEventRef } : {}),
-      ...(input.expectedRequestRevision !== undefined ? { expectedRequestRevision: input.expectedRequestRevision } : {}),
-    } satisfies AgentMessageRequests["runs.approve"]),
-  })
-  return parseCodevalancheAgentProtocolResponse(response)
+  if (!isApprovalScope(input.scope)) throw new TypeError("Invalid approval scope")
+  return approveRun(input.runId, {
+    approvalId: input.approvalId,
+    scope: input.scope,
+    grant: "deny",
+    batched: false,
+    ...(input.reason ? { reason: input.reason } : {}),
+    ...(input.resumePrompt ? { resumePrompt: input.resumePrompt } : {}),
+    ...(input.expectedRequestEventRef !== undefined ? { expectedRequestEventRef: input.expectedRequestEventRef } : {}),
+    ...(input.expectedRequestRevision !== undefined ? { expectedRequestRevision: input.expectedRequestRevision } : {}),
+  }, sendDecision(fetchImpl, commandHeaders(input.commandId, "cmd_deny"), operationContracts["runs.approve"].policy.deadlines.clientAttempt.value))
 }
 
 /**
@@ -442,7 +451,8 @@ export async function rejectCodevalancheAgentRunApproval(
  * as soon as it has asked the agent to stop (`cancel_requested`), not when the agent is gone, so
  * this is the time to take a request, never the time to end a run.
  */
-const CODEVALANCHE_AGENT_RUN_CANCEL_TIMEOUT_MS = 8_000
+const cancelPolicy = operationContracts["runs.cancel"].policy
+const CODEVALANCHE_AGENT_RUN_CANCEL_TIMEOUT_MS = cancelPolicy.deadlines.clientAttempt.value
 
 type AgentRunCancelCommand = {
   runId: string
@@ -472,24 +482,23 @@ export function prepareCodevalancheAgentRunCancel(
 ) {
   // The press's id is also its command id: the one timeout retry reuses both.
   const id = input.requestId ?? createCodevalancheAgentProtocolRequestId("req_cancel")
-  const body = JSON.stringify({
+  const prepared = cancelRun.prepare(input.runId, {
     id,
     ...(typeof input.pressedAtMs === "number" && Number.isFinite(input.pressedAtMs)
       ? { pressedAt: new Date(input.pressedAtMs).toISOString() }
       : {}),
     viewEpoch: input.viewEpoch,
     viewSeq: input.viewSeq,
-    reason: input.reason || "user",
+    reason: input.reason || cancelPolicy.values.defaultReason[0],
     autoCancelIfSafe: input.autoCancelIfSafe !== false,
-  } satisfies AgentMessageRequests["runs.cancel"])
+  })
   const release = heldAsks.beginUrgent()
   try {
     const signal = AbortSignal.timeout(timeoutMs)
-    const route = agentMessageRoutes["runs.cancel"]
     return {
       runId: input.runId,
-      path: route.path(input.runId),
-      init: { method: route.method, headers: commandHeaders(id, "req_cancel"), body, signal },
+      path: prepared.path,
+      init: { method: prepared.method, headers: commandHeaders(id, "req_cancel"), body: prepared.body, signal, priority: "high" as const },
       timeoutMs, release,
     }
   } catch (error) {
@@ -505,28 +514,14 @@ type StartedCancel = {
 
 /** Older replies omit IDs and a retry can have its own request ID. Every named run must still be the target. */
 export function isAgentRunCancelReceiptConsistent(value: unknown, runId: string): boolean {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false
-  const receipt = value as Partial<AgentMessageResponses["runs.cancel"]>
-  const { ok, requestId, stoppedRunId, state, answerKept, error, queuePause } = receipt
-  if (typeof ok !== "boolean" || (requestId !== undefined && typeof requestId !== "string")) return false
-  if ((receipt.runId != null && receipt.runId !== runId)
-    || (stoppedRunId !== undefined && stoppedRunId !== runId)
-    || (state?.runId !== undefined && state.runId !== runId)) return false
-  if (state !== undefined && (!state || typeof state !== "object" || Array.isArray(state)
-    || typeof state.status !== "string")) return false
-  if (answerKept !== undefined && answerKept !== true) return false
-  if (error != null && (typeof error !== "string" || (ok && error.length > 0))) return false
-  if (queuePause === undefined) return true
-  return !!queuePause && typeof queuePause.attempted === "boolean" && typeof queuePause.paused === "boolean"
-    && (!queuePause.paused || queuePause.attempted)
-    && (queuePause.error === null || (typeof queuePause.error === "string" && queuePause.attempted && !queuePause.paused))
+  return cancelRun.accepts(runId, value)
 }
 
 /** An admitted Stop can hand over its in-flight POST. Only its timeout can start another POST. */
 export async function requestCodevalancheAgentRunCancel(
   input: AgentRunCancelCommand | StartedCancel,
   fetchImpl: CodevalancheAgentProtocolFetch = fetch,
-  timeoutMs: number = CODEVALANCHE_AGENT_RUN_CANCEL_TIMEOUT_MS,
+  timeoutMs?: number,
   heldAsks: CodevalancheHeldAsks = codevalancheHeldAsks,
 ): Promise<AgentMessageResponses["runs.cancel"]> {
   const request = "runId" in input ? prepareCodevalancheAgentRunCancel(input, timeoutMs, heldAsks) : input.started
@@ -540,26 +535,18 @@ export async function requestCodevalancheAgentRunCancel(
           signal.throwIfAborted()
           throw error
         })
-        const result = await parseCodevalancheAgentProtocolResponse(response)
-        // The parser's invalid-response fallback also covers an aborted JSON read.
+        const result = await cancelRun.read(request.runId, response)
+        // A timeout while reading JSON is still a timeout of this attempt.
         signal.throwIfAborted()
-        if (!isAgentRunCancelReceiptConsistent(result, request.runId) || (result.ok && !response.ok)) {
-          return { ok: false, requestId: "unknown", error: "invalid_agent_protocol_response" }
-        }
         return result
       } catch (error) {
         // Only the first attempt is retried, and only when it ran out of time.
-        if (attempt > 1 || !isCodevalancheAgentRunCancelTimeout(error)) throw error
+        if (attempt > cancelPolicy.limits.timeoutRetries.value || !isAgentActionTimeout(error)) throw error
       }
     }
   } finally {
     request.release()
   }
-}
-
-/** The Stop request ran out of time (as opposed to a refusal or a broken connection). */
-function isCodevalancheAgentRunCancelTimeout(error: unknown): boolean {
-  return typeof error === "object" && error !== null && (error as { name?: unknown }).name === "TimeoutError"
 }
 
 /** H112: a choice carried by a new run (Continue, Repeat, a Verify that asks the agent) answers with that run. */
@@ -591,20 +578,15 @@ export async function requestCodevalancheAgentRunRecovery(
 export async function answerCodevalancheAgentUserQuestion(
   input: { runId: string; requestId: string; answers: CodevalancheAgentUserQuestionAnswers; resumePrompt?: string; commandId?: string } & CodevalancheAgentHumanResponseExpectedRequest,
   fetchImpl: CodevalancheAgentProtocolFetch = codevalancheRouteFetch,
-): Promise<CodevalancheAgentApiResponse> {
-  const response = await fetchImpl(agentMessageRoutes["runs.question"].path(input.runId), {
-    method: agentMessageRoutes["runs.question"].method,
-    headers: commandHeaders(input.commandId, "cmd_answer"),
-    body: JSON.stringify({
-      id: createCodevalancheAgentProtocolRequestId("req_question"),
-      requestId: input.requestId,
-      answers: input.answers,
-      ...(input.resumePrompt ? { resumePrompt: input.resumePrompt } : {}),
-      ...(input.expectedRequestEventRef !== undefined ? { expectedRequestEventRef: input.expectedRequestEventRef } : {}),
-      ...(input.expectedRequestRevision !== undefined ? { expectedRequestRevision: input.expectedRequestRevision } : {}),
-    } satisfies AgentMessageRequests["runs.question"]),
-  })
-  return parseCodevalancheAgentProtocolResponse(response)
+): Promise<AgentMessageResponses["runs.question"]> {
+  return answerQuestion(input.runId, {
+    id: createCodevalancheAgentProtocolRequestId("req_question"),
+    requestId: input.requestId,
+    answers: input.answers,
+    ...(input.resumePrompt ? { resumePrompt: input.resumePrompt } : {}),
+    ...(input.expectedRequestEventRef !== undefined ? { expectedRequestEventRef: input.expectedRequestEventRef } : {}),
+    ...(input.expectedRequestRevision !== undefined ? { expectedRequestRevision: input.expectedRequestRevision } : {}),
+  }, sendDecision(fetchImpl, commandHeaders(input.commandId, "cmd_answer"), operationContracts["runs.question"].policy.deadlines.clientAttempt.value))
 }
 
 /**
@@ -615,19 +597,14 @@ export async function answerCodevalancheAgentUserQuestion(
 export async function answerCodevalancheAgentElicitation(
   input: { runId: string; requestId: string; elicitation: CodevalancheAgentElicitationAnswer; commandId?: string } & CodevalancheAgentHumanResponseExpectedRequest,
   fetchImpl: CodevalancheAgentProtocolFetch = codevalancheRouteFetch,
-): Promise<CodevalancheAgentApiResponse & { details?: { field?: unknown; rule?: unknown } }> {
-  const response = await fetchImpl(agentMessageRoutes["runs.question"].path(input.runId), {
-    method: agentMessageRoutes["runs.question"].method,
-    headers: commandHeaders(input.commandId, "cmd_answer"),
-    body: JSON.stringify({
-      id: createCodevalancheAgentProtocolRequestId("req_question"),
-      requestId: input.requestId,
-      elicitation: input.elicitation,
-      ...(input.expectedRequestEventRef !== undefined ? { expectedRequestEventRef: input.expectedRequestEventRef } : {}),
-      ...(input.expectedRequestRevision !== undefined ? { expectedRequestRevision: input.expectedRequestRevision } : {}),
-    } satisfies AgentMessageRequests["runs.question"]),
-  })
-  return parseCodevalancheAgentProtocolResponse(response)
+): Promise<AgentMessageResponses["runs.question"]> {
+  return answerQuestion(input.runId, {
+    id: createCodevalancheAgentProtocolRequestId("req_question"),
+    requestId: input.requestId,
+    elicitation: input.elicitation,
+    ...(input.expectedRequestEventRef !== undefined ? { expectedRequestEventRef: input.expectedRequestEventRef } : {}),
+    ...(input.expectedRequestRevision !== undefined ? { expectedRequestRevision: input.expectedRequestRevision } : {}),
+  }, sendDecision(fetchImpl, commandHeaders(input.commandId, "cmd_answer"), operationContracts["runs.question"].policy.deadlines.clientAttempt.value))
 }
 
 const fetchRunEventsWithinDeadline = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
@@ -729,15 +706,6 @@ export async function executeCodevalancheAgentProtocolPrompt(
   if (!started.ok || !started.runId) return [started]
   const requested = await requestCodevalancheAgentExternalRun({ ...input, runId: started.runId }, fetchImpl)
   const waiting = await runCodevalancheAgentNextActions(started.runId, fetchImpl)
-  const approvalId = waiting.state?.pendingApprovalIds[0]
-  if (!approvalId) return [started, requested, waiting]
-  const approved = await approveCodevalancheAgentRun({
-    runId: started.runId,
-    approvalId,
-    scope: "remote.execute",
-    batched: true,
-  }, fetchImpl)
-  const resolved = await runCodevalancheAgentNextActions(started.runId, fetchImpl)
-  const events = await getCodevalancheAgentRunEvents(started.runId, fetchImpl)
-  return [started, requested, waiting, approved, resolved, events]
+  // A pending id alone conveys neither the requested scope nor a person's decision.
+  return [started, requested, waiting]
 }

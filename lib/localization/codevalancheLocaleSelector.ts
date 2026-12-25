@@ -22,7 +22,7 @@ import {
  *
  * ORDER IS PART OF THE CONTRACT. "System language" is always first, because it
  * is the only entry that is a policy rather than a language and a user
- * scanning for it should never have to hunt through seventeen names. Everything
+ * scanning for it should never have to hunt through eighteen names. Everything
  * after it is sorted by the name AS DISPLAYED IN THE CURRENT INTERFACE
  * LANGUAGE, with that language's own collation — which means the order changes
  * when the interface language changes. Korean sits eleventh in English and

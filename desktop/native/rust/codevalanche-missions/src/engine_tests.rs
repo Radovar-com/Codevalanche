@@ -22,14 +22,20 @@ use crate::*;
 #[derive(Default)]
 pub(crate) struct World {
     pub(crate) pr_answer: Value,
+    /// As the real port answers for any run whose model call was made.
+    pub(crate) dispatched: bool,
     pub(crate) pr_reads: usize,
     pub(crate) pr_targets: Vec<(String, String)>,
     pub(crate) routines: HashMap<String, Value>,
     pub(crate) routine_create_calls: usize,
     pub(crate) fail_routine_after_create: bool,
-    now: i64,
+    pub(crate) now: i64,
     /// n10 A1-R1: what the fake runtime reports of a session's tasks (K3.1).
     pub(crate) active_tasks: Option<u64>,
+    /// N10: conversations whose agent left something running that does not close.
+    pub(crate) left_open: Vec<String>,
+    /// N10: conversations whose processes were asked to end, each time.
+    pub(crate) closed: Vec<String>,
     /// n10 A1 0004: runs the fake runtime cannot be read for now.
     pub(crate) unreadable: Vec<String>,
     /// Astra's review: something that happens while the archive checks the
@@ -51,8 +57,8 @@ pub(crate) struct World {
     pub(crate) agent_posts: Vec<(String, String, String)>,
     pub(crate) steers: Vec<(String, String)>,
     pub(crate) steer_ok: bool,
-    steer_outcome: Option<crate::steering::SteerOutcome>,
-    steer_lookups: Vec<String>,
+    pub(crate) steer_outcome: Option<crate::steering::SteerOutcome>,
+    pub(crate) steer_lookups: Vec<String>,
     pub(crate) cancels: Vec<String>,
     archive_cancels: Vec<String>,
     pub(crate) memory: Vec<(String, String)>,
@@ -69,13 +75,20 @@ pub(crate) struct World {
     pub(crate) owner_rows: Vec<(String, String, String)>,
     /// n10 F3b: memory files as the host reads them (`None` when not set).
     pub(crate) memory_files: HashMap<String, String>,
+    /// F08: the memory file that is there and cannot be read.
+    pub(crate) unreadable_memory: Option<String>,
+    /// The memory is real files under this folder, read and written as the app does.
+    pub(crate) memory_base: Option<std::path::PathBuf>,
     /// Round 3 J4: the owner's Instructions (Project settings > Memory).
     pub(crate) owner_instructions: Option<String>,
     conversations: HashMap<String, String>,
     pub(crate) refuse_start: bool,
+    pub(crate) starts_held: bool,
     /// Git refuses the agent's own checkout (seen on 1.1.56: "'$GIT_DIR' too big").
     refuse_worktree: bool,
     worktrees: Vec<String>,
+    /// Copies made while the engine's lock was held (Stop and messages wait then).
+    pub(crate) worktrees_under_lock: usize,
     /// n10 D2.2: checkouts made at a given commit: (conversation, commit).
     pub(crate) worktree_starts: Vec<(String, String)>,
     pub(crate) on_team_checkout: Option<Box<dyn FnOnce() + Send>>,
@@ -95,7 +108,7 @@ pub(crate) struct World {
     /// Plan fundație B1: these runs refuse a cancel and keep running.
     pub(crate) stubborn: Vec<String>,
     /// The chat refuses rows (a full disk, a locked file).
-    refuse_post: bool,
+    pub(crate) refuse_post: bool,
     /// The owner's latest words in the coordinator chat.
     pub(crate) owner: Option<OwnerMessage>,
     /// Each conversation's rows, oldest first.
@@ -106,6 +119,8 @@ pub(crate) struct World {
     pub(crate) owner_queued: bool,
     /// Files committed since any time.
     pub(crate) committed: Vec<String>,
+    /// Files committed at a known time.
+    pub(crate) committed_at: HashMap<String, i64>,
     /// The project files each run wrote (`files_written`).
     pub(crate) written: HashMap<String, Vec<String>>,
     /// The pending approval or question of a run, as its card.
@@ -145,6 +160,10 @@ pub(crate) struct World {
     pub(crate) folder: Option<String>,
     pub(crate) check_env: Vec<(String, String)>,
     pub(crate) commands: HashMap<String, Vec<Value>>,
+    /// N14: whether each start was given the project with access to the computer.
+    pub(crate) start_access: Vec<bool>,
+    /// The starts of this project, the look at this run or at the owner's queue, wait at the gate.
+    pub(crate) gate: Option<(String, Gate)>,
 }
 
 impl World {
@@ -156,9 +175,50 @@ impl World {
 #[derive(Clone, Default)]
 pub(crate) struct Fake(Arc<Mutex<World>>);
 
+/// The host does not answer until the gate opens: (calls held, open, calls let through first).
+#[derive(Clone, Default)]
+pub(crate) struct Gate(Arc<(Mutex<(usize, bool, usize)>, std::sync::Condvar)>);
+
+impl Gate {
+    pub(crate) fn after(calls: usize) -> Self {
+        Self(Arc::new((Mutex::new((0, false, calls)), std::sync::Condvar::new())))
+    }
+    fn pass(&self) {
+        let (state, moved) = &*self.0;
+        let mut state = state.lock().unwrap();
+        if state.2 > 0 {
+            state.2 -= 1;
+            return;
+        }
+        state.0 += 1;
+        moved.notify_all();
+        drop(moved.wait_while(state, |s| !s.1).unwrap());
+    }
+    /// Waits until a call is held at the gate.
+    pub(crate) fn held(&self) {
+        self.held_by(1);
+    }
+    /// Waits until this many calls are held at the gate.
+    pub(crate) fn held_by(&self, calls: usize) {
+        let (state, moved) = &*self.0;
+        let timeout = moved.wait_timeout_while(state.lock().unwrap(), std::time::Duration::from_secs(20), |s| s.0 < calls).unwrap().1;
+        assert!(!timeout.timed_out(), "nothing reached the gate");
+    }
+    pub(crate) fn open(&self) {
+        self.0 .0.lock().unwrap().1 = true;
+        self.0 .1.notify_all();
+    }
+}
+
 impl Fake {
     pub(crate) fn w(&self) -> std::sync::MutexGuard<'_, World> {
         self.0.lock().unwrap()
+    }
+    fn at_gate(&self, what: &str) {
+        let gate = self.w().gate.clone().filter(|(held, _)| held == what);
+        if let Some((_, gate)) = gate {
+            gate.pass();
+        }
     }
     pub(crate) fn set(&self, run: &str, phase: Phase, answer: &str, seq: u64) {
         self.w().runs.insert(
@@ -199,8 +259,12 @@ impl Fake {
 impl Ports for Fake {
     fn owner_project_tasks(&self, _: &Project) -> Vec<Value> { self.w().owner_tasks.clone() }
     fn model_of_run(&self,run_id:&str)->Option<String> {self.w().run_models.get(run_id).cloned()}
-    fn wake_proven_not_dispatched(&self, _: &str) -> bool { true }
-    fn run_events(&self, run_id: &str) -> Option<Vec<Value>> { self.w().run_events.get(run_id).cloned() }
+    fn wake_proven_not_dispatched(&self, _: &str) -> bool { !self.w().dispatched }
+    fn run_events(&self, run_id: &str) -> Option<Vec<Value>> {
+        let w = self.w();
+        // A run without events of its own is one that did nothing; an unreadable one has no answer.
+        (!w.unreadable.iter().any(|r| r == run_id)).then(|| w.run_events.get(run_id).cloned().unwrap_or_default())
+    }
     fn turn_files(&self, _: &Project, run_id: &str) -> Option<TurnFiles> {
         self.w().file_observations.get(run_id).cloned()
     }
@@ -235,6 +299,11 @@ impl Ports for Fake {
     fn active_tasks(&self, _conversation_id: &str) -> Option<u64> {
         self.w().active_tasks
     }
+    fn close_conversation(&self, _: &Project, conversation_id: &str) -> bool {
+        let mut w = self.w();
+        w.closed.push(conversation_id.into());
+        !w.left_open.iter().any(|c| c == conversation_id)
+    }
     fn now_ms(&self) -> i64 {
         self.w().now
     }
@@ -244,6 +313,7 @@ impl Ports for Fake {
         w.classes.get(code).copied()
     }
     fn plan_usage(&self) -> Value {
+        self.at_gate("the plan readings");
         self.w().plan_usage.clone()
     }
     fn changed(&self, _: &Project) {
@@ -272,10 +342,12 @@ impl Ports for Fake {
         self.w().owner.clone()
     }
     fn owner_queued(&self, _: &Project) -> bool {
+        self.at_gate("the owner's queue");
         self.w().owner_queued
     }
-    fn committed_since(&self, _: &Project, path: &str, _since_ms: i64) -> bool {
-        self.w().committed.iter().any(|c| c == path)
+    fn committed_since(&self, _: &Project, path: &str, since_ms: i64) -> bool {
+        let world = self.w();
+        world.committed.iter().any(|c| c == path) || world.committed_at.get(path).is_some_and(|at| *at >= since_ms)
     }
     fn late_observations(&self, run_id: &str) -> Vec<Value> {
         self.w().late.get(run_id).cloned().unwrap_or_default()
@@ -305,6 +377,7 @@ impl Ports for Fake {
     fn models(&self, _: &Project) -> MissionsResult<Vec<Value>> {
         Ok(crate::models::listed(&self.w().models))
     }
+    fn target_gone(&self, _: &Project, target: &Value) -> Option<String> { crate::models::gone(&self.w().models, target) }
     fn resolve_model(&self, _: &Project, model: &str, effort: Option<&str>) -> MissionsResult<Value> {
         crate::models::pick(&self.w().models, model, effort, None).map(|target| target.to_json())
     }
@@ -312,8 +385,10 @@ impl Ports for Fake {
         let rows = self.w().chats.get(conversation_id).cloned().unwrap_or_default();
         Ok(rows[rows.len().saturating_sub(limit)..].to_vec())
     }
-    fn pending_request(&self, _: &Project, agent: &Agent) -> Option<Value> {
-        self.w().requests.get(agent.run_id.as_deref()?).cloned()
+    fn pending_requests(&self, _: &Project, agent: &Agent) -> Option<Vec<Value>> {
+        let card = self.w().requests.get(agent.run_id.as_deref()?).cloned()?;
+        // One card, or a list of them for a turn that asked several at once.
+        Some(match card { Value::Array(cards) => cards, card => vec![card] })
     }
     fn answer_question(&self, _: &Project, agent: &Agent, request_id: &str, answers: &Value) -> Result<(), String> {
         let run = agent.run_id.clone().ok_or("no turn")?;
@@ -335,6 +410,7 @@ impl Ports for Fake {
         self.remove_unchanged_worktree(project, path)
     }
     fn create_worktree(&self, _: &Project, conversation_id: &str) -> MissionsResult<String> {
+        self.at_gate("a copy");
         if self.w().refuse_worktree {
             return Err(MissionsError::conflict("projects_worktree_failed", "git worktree exited 128: fatal: '$GIT_DIR' too big"));
         }
@@ -350,6 +426,7 @@ impl Ports for Fake {
             return Ok(path);
         }
         let path = format!("/repo/.creator-worktrees/{conversation_id}");
+        self.w().worktrees_under_lock += usize::from(crate::engine::serial_held_here(WS));
         self.w().worktrees.push(path.clone());
         Ok(path)
     }
@@ -364,7 +441,11 @@ impl Ports for Fake {
         }
         self.create_worktree(project, conversation_id)
     }
-    fn start_run(&self, _: &Project, start: &RunStart) -> MissionsResult<String> {
+    fn starts_held(&self) -> bool {
+        self.w().starts_held
+    }
+    fn start_run(&self, project: &Project, start: &RunStart) -> MissionsResult<String> {
+        self.at_gate(&project.workspace_id);
         let mut w = self.w();
         if start.role == crate::engine::Role::Agent && std::mem::take(&mut w.stop_before_agent_admission) {
             drop(w);
@@ -375,6 +456,7 @@ impl Ports for Fake {
         }
         let run = format!("run_{}", w.started.len() + 1);
         w.started.push((run.clone(), start.clone()));
+        w.start_access.push(project.settings.local_access);
         w.runs.insert(run.clone(), Observation { phase: Phase::Running, answer: String::new(), error: None, seq: 1 });
         if start.role == crate::engine::Role::Agent && std::mem::take(&mut w.stop_after_agent_admission) {
             drop(w);
@@ -396,6 +478,7 @@ impl Ports for Fake {
         Ok(w.started.iter().find(|(_, s)| s == start).map(|(run, _)| run.clone()))
     }
     fn observe(&self, run_id: &str) -> Option<Observation> {
+        self.at_gate(run_id);
         self.w().runs.get(run_id).cloned()
     }
     fn project_folder(&self, _: &Project) -> Option<String> {
@@ -427,6 +510,7 @@ impl Ports for Fake {
         w.steer_outcome.unwrap_or(if w.steer_ok { crate::steering::SteerOutcome::Accepted } else { crate::steering::SteerOutcome::Refused })
     }
     fn cancel(&self, run_id: &str) {
+        self.at_gate(&format!("the stop of {run_id}"));
         let mut w = self.w();
         w.cancels.push(run_id.into());
         if w.slow_cancel || w.stubborn.iter().any(|r| r == run_id) {
@@ -467,18 +551,42 @@ impl Ports for Fake {
             .map(|(id, at, text)| crate::engine::OwnerSaid { id: id.clone(), at: at.clone(), text: text.clone() })
             .collect())
     }
-    fn memory_text(&self, _: &Project, file: &str) -> Option<String> {
-        self.w().memory_files.get(file).cloned()
+    fn memory_text(&self, _: &Project, file: &str) -> MissionsResult<Option<String>> {
+        let w = self.w();
+        if let Some(base) = &w.memory_base {
+            return crate::memory::text(base, file);
+        }
+        if w.unreadable_memory.as_deref() == Some(file) {
+            return Err(MissionsError::new(500, "missions_memory_unreadable", format!("The memory file {file} could not be read.")));
+        }
+        Ok(w.memory_files.get(file).cloned())
     }
-    fn owner_instructions(&self, _: &Project) -> Option<String> {
-        self.w().owner_instructions.clone()
+    fn reads_memory(&self) -> bool {
+        self.w().memory_base.is_some()
+    }
+    fn memory_files(&self, _: &Project) -> Vec<String> {
+        let w = self.w();
+        match &w.memory_base {
+            Some(base) => crate::memory::files(base).unwrap().0.iter().map(|f| f["name"].as_str().unwrap().to_owned()).collect(),
+            None => w.memory_files.keys().cloned().collect(),
+        }
+    }
+    fn owner_instructions(&self, _: &Project) -> MissionsResult<Option<String>> {
+        Ok(self.w().owner_instructions.clone())
     }
     fn rewrite_memory(&self, _: &Project, file: &str, content: &str) -> MissionsResult<String> {
-        self.w().memory_files.insert(file.into(), content.into());
+        let mut w = self.w();
+        match &w.memory_base {
+            Some(base) => crate::memory::write_file(base, file, content)?,
+            None => { w.memory_files.insert(file.into(), content.into()); }
+        }
         Ok(format!("docs/project-memory/{file}"))
     }
     fn remove_memory_entry(&self, _: &Project, file: &str, entry: &str) -> MissionsResult<()> {
         let mut world = self.w();
+        if let Some(base) = &world.memory_base {
+            return crate::memory::remove_entry(base, file, entry);
+        }
         let content = world.memory_files.get(file).cloned().unwrap_or_default();
         let next = crate::memory::without(&content, entry).ok_or_else(|| MissionsError::conflict("missions_memory_changed", "gone"))?;
         world.memory_files.insert(file.into(), next);
@@ -486,6 +594,9 @@ impl Ports for Fake {
     }
     fn append_memory(&self, _: &Project, file: &str, line: &str) -> MissionsResult<String> {
         let mut world = self.w();
+        if let Some(base) = &world.memory_base {
+            return crate::memory::append_line_at(base, file, line, world.now).map(|done| done.path);
+        }
         if world.refuse_memory || world.refuse_memory_in.iter().any(|f| f == file) {
             return Err(MissionsError::conflict("missions_memory_unreadable", "Synthetic memory write failure"));
         }
@@ -769,7 +880,7 @@ fn messages_queue_steer_and_reopen() {
     assert_eq!(answer["delivery"], "delivered_now", "{answer}"); // n10 F1.3
     // Otherwise it is queued and delivered when the turn ends, corrections first.
     fake.w().steer_ok = false;
-    tools::call(&missions, WS, "c", "missions_message_agent", &args(json!({"agent": id, "message": "Then add tests.", "mode": "queue"})));
+    tools::call(&missions, WS, "c_tests", "missions_message_agent", &args(json!({"agent": id, "message": "Then add tests.", "mode": "queue"})));
     let link = started["agents"][0]["link"].as_str().unwrap();
     let queued = tools::call(&missions, WS, "c_red", "missions_message_agent", &args(json!({"agent": link, "message": "Use red instead.", "mode": "correction"})));
     assert_eq!(queued["delivery"], "queued_next_turn");
@@ -785,7 +896,7 @@ fn messages_queue_steer_and_reopen() {
     fake.set("run_2", Phase::Finished, "all done", 4);
     missions.tick(WS).unwrap();
     assert_eq!(missions.store.agent(&id).unwrap().unwrap().state, AgentState::Idle);
-    let reopened = tools::call(&missions, WS, "c", "missions_message_agent", &args(json!({"agent": id, "message": "One more thing."})));
+    let reopened = tools::call(&missions, WS, "c_more", "missions_message_agent", &args(json!({"agent": id, "message": "One more thing."})));
     assert_eq!((reopened["delivery"].as_str(), reopened["note"].as_str()), (Some("queued_next_turn"), Some("it starts a new turn with it")));
     assert_eq!(reopened["agent"]["state"], "working");
     // Unknown agents are a sentence.
@@ -952,6 +1063,24 @@ fn a_refused_start_fails_the_agent_and_a_refused_wake_is_retried() {
     assert!(missions.store.pending_inbox(WS, COORDINATOR).unwrap().is_empty());
     let wake = fake.w().started.last().unwrap().1.clone();
     assert!(wake.prompt.contains("could not start it: the model is not available"));
+}
+
+/// Safe Reset holds every start; when it is refused, the agents that waited start.
+#[test]
+fn an_agent_refused_while_starts_are_held_waits_instead_of_failing() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    fake.w().refuse_start = true;
+    fake.w().starts_held = true;
+    start(&missions, "call_1", 1);
+    missions.tick(WS).unwrap();
+    assert_eq!(missions.store.agents(WS).unwrap()[0].state, AgentState::Queued);
+    assert!(fake.w().posts.is_empty(), "nothing failed, nothing to report");
+    fake.w().refuse_start = false;
+    fake.w().starts_held = false;
+    fake.advance(31_000);
+    missions.tick(WS).unwrap();
+    assert_eq!(missions.store.agents(WS).unwrap()[0].state, AgentState::Working);
 }
 
 #[test]
@@ -1504,6 +1633,8 @@ fn start_agents_answers_before_any_copy_and_the_poll_makes_every_copy() {
 mod level1;
 #[path = "engine_wake_tests.rs"]
 mod wakes;
+#[path = "owed_answers_tests.rs"]
+mod owed_answers_tests;
 #[path = "f26_answer_tests.rs"]
 mod f26_answers;
 #[path = "engine_watch_tests.rs"]
@@ -1557,7 +1688,7 @@ mod peer_lines_tests;
 #[path = "corrections_tests.rs"]
 mod corrections_tests;
 #[path = "n10_d2_tests.rs"]
-mod n10_d2_tests;
+pub(crate) mod n10_d2_tests;
 #[path = "models_tests.rs"]
 mod agent_models;
 #[path = "steps_tests.rs"]

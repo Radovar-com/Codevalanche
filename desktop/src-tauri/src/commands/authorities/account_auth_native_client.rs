@@ -19,6 +19,7 @@ pub struct NativeOidcBrokerClient {
     authority: Arc<AccountAuthority>,
     jar: Arc<SessionCookieJar>,
     renewal_grants: RenewalGrantReceipts,
+    observed_loss: std::sync::Mutex<Option<String>>,
 }
 
 impl NativeOidcBrokerClient {
@@ -33,6 +34,7 @@ impl NativeOidcBrokerClient {
             authority,
             jar,
             renewal_grants: RenewalGrantReceipts::default(),
+            observed_loss: std::sync::Mutex::new(None),
         });
         let body = client.broker(json!({"action": "config"}))?;
         Ok((broker_configuration(&body)?, client))
@@ -81,6 +83,12 @@ impl NativeOidcBrokerClient {
         request: Value,
         renewal: bool,
     ) -> Result<Admission, String> {
+        self.admit_with_snapshot(request, renewal, None)
+    }
+
+    fn admit_with_snapshot(
+        &self, request: Value, renewal: bool, snapshot: Option<&Value>,
+    ) -> Result<Admission, String> {
         let authority = &*self.authority;
         let Some(custody) = &authority.custody else {
             return Err("account_custody_unavailable".to_owned());
@@ -92,7 +100,9 @@ impl NativeOidcBrokerClient {
         if authority.admit_limit.take(cookies::now_ms() as i64).is_err() {
             return Err("account_auth_broker_failed".to_owned());
         }
-        let (status, body) = native_admission::admit_online(custody, authority, &request, &|| cookies::now_ms() as i64);
+        let (status, body) = native_admission::admit_online_with_snapshot(
+            custody, authority, &request, &|| cookies::now_ms() as i64, snapshot,
+        );
         let admission = SidecarOidcBrokerClient::admission(&settle(status, body)?)?;
         if renewal {
             self.renewal_grants.remember(&admission.grant_code);
@@ -107,7 +117,7 @@ impl NativeOidcBrokerClient {
         let now = cookies::now_ms();
         let (cookie, _, _) = self.jar.native_snapshot(now)?;
         let verified = self.authority.store.verify(&cookie, now as i64)?;
-        let user_id = verified.claims.get("userId").and_then(Value::as_str)?.to_owned();
+        let user_id = crate::fn7_auth::local_profile::account_subject(&verified.claims)?.to_owned();
         let reference = verified.claims.get("sourceVersion").and_then(Value::as_str).map(str::to_owned);
         Some((reference, user_id))
     }
@@ -127,6 +137,24 @@ fn settle(status: u16, body: Value) -> Result<Value, String> {
 }
 
 impl OidcBrokerClient for NativeOidcBrokerClient {
+    fn take_session_loss(&self) -> bool {
+        let Some(custody) = &self.authority.custody else { return false; };
+        let now = cookies::now_ms();
+        let Some((cookie, _, _)) = self.jar.native_snapshot(now) else { return false; };
+        let Some(verified) = self.authority.store.verify(&cookie, now as i64) else { return false; };
+        let claims = &verified.claims;
+        if claims.get("source").and_then(Value::as_str) != Some("supabase-account") { return false; }
+        let Some(subject) = crate::fn7_auth::local_profile::account_subject(claims) else { return false; };
+        let Some(reference) = claims.get("sourceVersion").and_then(Value::as_str).filter(|s| !s.is_empty()) else { return false; };
+        // A pending or transient recheck still has its entry. Never turn a
+        // transport error into a revocation or start a recheck from this poll.
+        if custody.entry(reference, subject).is_some() { return false; }
+        let Ok(mut seen) = self.observed_loss.lock() else { return false; };
+        if seen.as_deref() == Some(reference) { return false; }
+        *seen = Some(reference.to_owned());
+        true
+    }
+
     fn begin(&self, mode: &str, redirect_uri: &str) -> Result<AuthorizationPlan, String> {
         Self::plan(&self.broker(json!({"action": "begin", "mode": mode, "redirectUri": redirect_uri}))?)
     }
@@ -154,6 +182,11 @@ impl OidcBrokerClient for NativeOidcBrokerClient {
     fn admit_refresh_by_reference(&self, refresh_reference: &str, expected_subject: &str) -> Result<Admission, String> {
         let request = json!({"mode": "online", "flow": "refresh", "refreshReference": refresh_reference, "expectedSubject": expected_subject});
         self.admit_online(request, true)
+    }
+
+    fn admit_stored_reference(&self, reference: &str, subject: &str, snapshot: &Value) -> Result<Admission, String> {
+        let request = json!({"mode": "online", "flow": "refresh", "refreshReference": reference, "expectedSubject": subject});
+        self.admit_with_snapshot(request, true, Some(snapshot))
     }
 
     fn admit_offline(&self, snapshot: &Value, last_online_auth_at: &str) -> Result<Admission, String> {

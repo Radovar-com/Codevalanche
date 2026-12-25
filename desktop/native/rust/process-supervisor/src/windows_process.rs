@@ -45,9 +45,14 @@ fn system_executable(name: &'static str) -> io::Result<PathBuf> {
 pub enum SystemTool {
     Explorer,
     ExplorerIn(PathBuf),
+    /// Windows PowerShell under the given system root.
+    WindowsPowerShellIn(PathBuf),
     MacOpen,
     MacFileOpen,
     XdgOpen,
+    /// The shell every Unix system has. The caller supplies `-c` and the command.
+    #[cfg(not(windows))]
+    PosixShell,
     #[cfg(windows)]
     CommandPrompt,
     #[cfg(windows)]
@@ -63,9 +68,12 @@ impl SystemTool {
         match self {
             Self::Explorer => Ok("explorer.exe".into()),
             Self::ExplorerIn(root) => Ok(root.join("explorer.exe")),
+            Self::WindowsPowerShellIn(root) => Ok(root.join(r"System32\WindowsPowerShell\v1.0\powershell.exe")),
             Self::MacOpen => Ok("open".into()),
             Self::MacFileOpen => Ok("/usr/bin/open".into()),
             Self::XdgOpen => Ok("xdg-open".into()),
+            #[cfg(not(windows))]
+            Self::PosixShell => Ok("/bin/sh".into()),
             #[cfg(windows)]
             Self::CommandPrompt => system_executable(crate::WINDOWS_COMMAND_PROMPT_FILE_NAME),
             #[cfg(windows)]

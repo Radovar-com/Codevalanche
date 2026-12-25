@@ -36,9 +36,10 @@
 //! ## Run-lifecycle channels (#92; Projects PT-74)
 //!
 //! `phoneNotifications` is ON by default and is fed by the RUN LIFECYCLE
-//! alone: the sidecar's journal observer sends every run's approval, question,
-//! end and failure over the signed backend lifecycle lane
-//! ([`AppShellAuthorityImpl::publish_run_notification`]), with the copy already
+//! alone: the run journal's observer (`agents_run_alerts`; before it the
+//! sidecar's, over the signed backend lifecycle lane) sends every run's
+//! approval, question, end and failure to
+//! [`AppShellAuthorityImpl::publish_run_notification`], with the copy already
 //! in the app's language. The renderer only knows the conversation open on the
 //! desktop, so its `notifications.publish` no longer pushes — one event, one
 //! push, including runs started from the phone. The signed lifecycle lane also
@@ -299,6 +300,20 @@ pub fn studio_href(workspace_id: &str, conversation_id: &str) -> String {
     )
 }
 
+/// The question a request's notification opens, as the Studio's own request
+/// links name it. It only shows the question: nothing is answered by a tap.
+fn request_fragment(identity: &str) -> String {
+    let event = identity.split("::").next().unwrap_or_default();
+    let Some((kind, id)) = event.strip_prefix("codevalanche-").and_then(|request| request.split_once(':')) else {
+        return String::new();
+    };
+    if !matches!(kind, "approval" | "question") || !is_routing_id(id, 160) {
+        return String::new();
+    }
+    let id = percent_encoding::utf8_percent_encode(id, percent_encoding::NON_ALPHANUMERIC);
+    format!("#projects-native-request-run-decision%3A{kind}%3A{id}")
+}
+
 impl AppShellAuthorityImpl {
     pub fn new(config: AppShellConfig) -> Self {
         Self {
@@ -369,8 +384,8 @@ impl AppShellAuthorityImpl {
         }
 
         let destination = (is_routing_id(target.0, 160) && is_routing_id(target.1, 160))
-            .then_some(href.as_str());
-        match (self.config.presenter)(copy.0, copy.1, destination) {
+            .then(|| format!("{href}{}", request_fragment(identity)));
+        match (self.config.presenter)(copy.0, copy.1, destination.as_deref()) {
             Ok(()) => json!({
                 "ok": true,
                 "delivered": true,
@@ -379,15 +394,12 @@ impl AppShellAuthorityImpl {
                 "playSound": play_sound,
                 "href": href,
             }),
-            // The contract has a failure shape that still carries the href and
-            // an explicit `playSound: false`, so a renderer whose notification
-            // did not appear still knows where the event pointed.
-            Err(()) => json!({
-                "ok": false,
-                "error": "native_notification_delivery_failed",
-                "playSound": false,
-                "href": href,
-            }),
+            // Nobody saw it: the other lane, or a retry, may still show it.
+            // The failure keeps the href, so the renderer knows where it pointed.
+            Err(()) => {
+                self.recent.lock().unwrap_or_else(std::sync::PoisonError::into_inner).retain(|seen| seen != identity);
+                json!({ "ok": false, "error": "native_notification_delivery_failed", "playSound": false, "href": href })
+            }
         }
     }
 }

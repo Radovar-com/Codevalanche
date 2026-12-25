@@ -8,8 +8,8 @@ import {
   publishAgentChatQueueSnapshotObservation,
   type QueueAuthoritySnapshot,
 } from "../../app/studio/_components/containers/agentChatQueueAuthorityClient.ts"
+import { isRefusedAgentChatPreviewEvidenceSubmission } from "../../app/studio/_components/containers/agentChatPreviewEvidenceSubmission.ts"
 import {
-  isRefusedAgentChatPreviewEvidenceSubmission,
   submitAgentChatPreviewEvidencePrompt,
   type SubmitAgentChatPreviewEvidencePromptInput,
 } from "../../app/studio/_components/containers/agentChatPreviewEvidencePrompt.ts"
@@ -211,8 +211,8 @@ test("the queued path goes through the durable queue and says durable only once 
   assert.equal(queued.body, "Pin 1: the header is misaligned")
   assert.equal(queued.displayBody, queued.body, "the queued turn is the whole evidence prompt, as a started one is")
   assert.equal(queued.queuePayloadVersion, 2, "the queue refuses a permission without the version-2 capture")
-  // The composer's own capture (`buildAgentChatQueuedPromptDraftWithPermission`) copies `native`.
-  assert.deepEqual(queued.nativePermission, { harnessId: "claude-code", profileId: "ask-every-time", native: {} })
+  // The composer's own capture (`buildAgentChatQueuedRunPromptDraftWithPermission`) copies the permission whole.
+  assert.deepEqual(queued.nativePermission, { harnessId: "claude-code", profileId: "ask-every-time" })
   assert.deepEqual(h.readQueued(), [], "no row of this page's own: the queue's snapshot brings the row")
   assert.deepEqual(
     h.log.filter((entry) => entry.kind === "dispatch").map((entry) => entry.type),

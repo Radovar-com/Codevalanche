@@ -175,9 +175,16 @@ fn stdin_apply_refuses_an_oversized_request_before_deleting_settings() {
         .expect("host output");
     let response: Value = serde_json::from_slice(&output.stdout).expect("response json");
 
-    assert_eq!(output.status.code(), Some(2), "oversized request must refuse");
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "oversized request must refuse"
+    );
     assert_eq!(response["code"], "request_invalid");
-    assert_eq!(fs::read_to_string(settings).expect("settings remain"), "original settings");
+    assert_eq!(
+        fs::read_to_string(settings).expect("settings remain"),
+        "original settings"
+    );
     fs::remove_dir_all(root).expect("cleanup");
 }
 

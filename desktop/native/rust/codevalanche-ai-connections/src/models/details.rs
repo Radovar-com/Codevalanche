@@ -153,6 +153,81 @@ fn scoped_claude_rejects_unqualified_or_different_executable() {
     assert_eq!(owned_claude_qualification_proof(&row, false)["executable"], false);
     assert_eq!(owned_claude_qualification_proof(&row, true)["executable"], true);
 }
+
+// The session and admission layer have already agreed on these descriptors.
+// Never fill missing rows, limits or effort choices from the shipped catalog.
+pub(super) fn coding_plan_rows(models: &[super::zcode::shared::ConfirmedModel]) -> Vec<Value> {
+    let mut counts = BTreeMap::new();
+    for model in models {
+        *counts.entry(model.model_id.as_str()).or_insert(0usize) += 1;
+    }
+    models
+        .iter()
+        .filter_map(|model| {
+            let id = model.model_id.as_str();
+            if counts.get(id) != Some(&1)
+                || id.is_empty()
+                || id.contains(':')
+                || model.native_id.to_ascii_lowercase() != id
+                || model.context_window == 0
+                || model.max_output_tokens == 0
+                || model.default_reasoning_effort.as_ref().is_some_and(|default| {
+                    !model.reasoning_efforts.contains(default)
+                })
+            {
+                return None;
+            }
+            let mut row = json!({
+                "providerId":"zai-plan",
+                "id":format!("zai-plan:{id}"),
+                "label":format!("{} (Coding Plan)", model.native_id),
+                "declaredWindowTokens":model.context_window
+            });
+            if !model.reasoning_efforts.is_empty() {
+                row["reasoningEfforts"] = json!(model.reasoning_efforts);
+            }
+            if let Some(default) = &model.default_reasoning_effort {
+                row["defaultReasoningEffort"] = json!(default);
+            }
+            Some(row)
+        })
+        .collect()
+}
+
+pub(super) fn coding_plan_runnable(item: &Observation) -> bool {
+    item.id() == "zai-plan"
+        && item.definition["kind"] == "remote_subscription"
+        && item.activation != "disabled"
+        && item.effective_enabled
+        && !item.discovered.is_empty()
+        && item.status["status"] == "ready"
+        && item.status["connection"]["kind"] == "runnable"
+        && item.runtime["providerId"] == "zai-plan"
+        && item.runtime["status"] == "ready"
+        && item.runtime["connection"]["kind"] == "runnable"
+        && item.runtime["connection"]["providerId"] == "zai-plan"
+        && item.runtime["accountRef"].is_null()
+        && item.runtime["capabilities"]["textChat"] == true
+        && item.runtime["capabilities"]["externalAgent"] == true
+}
+
+// The inventory runtime and its private evidence must come from the same
+// observation. An expired or startup entry cannot authorize a model.
+pub(super) fn restore_coding_plan(item: &mut Observation, rows: Option<&[Value]>) {
+    if item.id() != "zai-plan" || item.status["status"] != "ready" {
+        return;
+    }
+    if let Some(rows) = rows {
+        item.discovered = rows.to_vec();
+        item.status["modelCount"] = json!(rows.len());
+    } else {
+        item.status["status"] = json!("degraded");
+        item.status["connection"] = json!({
+            "kind":"checking","providerId":"zai-plan","reason":"no-evidence"
+        });
+    }
+}
+
 pub fn harness_proofs(
     ctx: &Context,
     inventory: Option<&Value>,
@@ -183,9 +258,7 @@ pub fn harness_proofs(
     }
     #[cfg(not(feature = "qualification"))]
     let _ = inventory;
-    let zcode = items
-        .iter()
-        .any(|o| o.id() == "zai-plan" && o.runtime["connection"]["kind"] == "runnable");
+    let zcode = items.iter().any(coding_plan_runnable);
     proofs.insert("zcode".into(),json!({"harnessId":"zcode","executable":zcode,"reason":if zcode{Value::Null}else{json!("not_executable")}}));
     proofs
 }
@@ -347,7 +420,9 @@ pub fn window(
             }
         }
     })?;
-    Some(
-        json!({"format":"codevalanche.local_engine.context_window.v1","selectedModelId":id,"maxTokens":tokens,"effectiveTokens":null,"effectiveSource":null,"effectiveLimitedBy":null,"modelWindowOnly":true}),
-    )
+    Some(declared_window(id, tokens))
+}
+
+pub(super) fn declared_window(id: &str, tokens: u64) -> Value {
+    json!({"format":"codevalanche.local_engine.context_window.v1","selectedModelId":id,"maxTokens":tokens,"effectiveTokens":null,"effectiveSource":null,"effectiveLimitedBy":null,"modelWindowOnly":true})
 }

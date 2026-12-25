@@ -65,81 +65,59 @@ pub struct AtomicTempSweepReport {
 
 /// Remove publication debris older than `stale_before_ms` without ever
 /// following a symlink, junction, or other Windows reparse point.
+///
+/// Project reads run this first, so only a root that cannot be listed is an
+/// error. Anything below it that cannot be listed, inspected or deleted is
+/// passed over: it stays, and is not in `removed_paths`.
 pub fn sweep_atomic_temp_files(
     workspace_root: &Path,
     stale_before_ms: i64,
 ) -> FsResult<AtomicTempSweepReport> {
     let mut candidates = Vec::new();
-    collect(workspace_root, &mut candidates)?;
+    match collect(workspace_root, &mut candidates) {
+        Ok(()) => {}
+        Err(error) if should_ignore_traversal_error(&error, workspace_root) => {}
+        Err(error) => {
+            return Err(FsError::from_io(
+                &error,
+                Some(workspace_root),
+                "list directory during atomic temp sweep",
+            ))
+        }
+    }
     candidates.sort();
 
     let mut removed_paths = Vec::new();
     for (path, pid) in candidates {
-        let metadata = match fs::symlink_metadata(&path) {
-            Ok(metadata) => metadata,
-            Err(error) if transient_disappearance(&error) => continue,
-            Err(error) => return Err(FsError::from_io(&error, Some(&path), "inspect atomic temp")),
-        };
+        // Without its kind and its age nothing proves that it is debris.
+        let Ok(metadata) = fs::symlink_metadata(&path) else { continue };
+        let Ok(modified) = modified_ms(&metadata, &path) else { continue };
         if !metadata.file_type().is_file() || metadata_is_link_or_reparse(&metadata)
-            || modified_ms(&metadata, &path)? >= stale_before_ms || possibly_active(pid)
+            || modified >= stale_before_ms || possibly_active(pid)
         {
             continue;
         }
-        match fs::remove_file(&path) {
-            Ok(()) => removed_paths.push(path),
-            Err(error) if transient_disappearance(&error) => {}
-            Err(error) => {
-                return Err(FsError::from_io(&error, Some(&path), "remove stale atomic temp"))
-            }
+        if fs::remove_file(&path).is_ok() {
+            removed_paths.push(path);
         }
     }
 
     Ok(AtomicTempSweepReport { removed_paths })
 }
 
-fn collect(directory: &Path, files: &mut Vec<(PathBuf, u32)>) -> FsResult<()> {
-    let entries = match fs::read_dir(directory) {
-        Ok(entries) => entries,
-        Err(error) if should_ignore_traversal_error(&error, directory) => return Ok(()),
-        Err(error) => {
-            return Err(FsError::from_io(
-                &error,
-                Some(directory),
-                "list directory during atomic temp sweep",
-            ))
-        }
-    };
-
-    for entry in entries {
-        let entry = match entry {
-            Ok(entry) => entry,
-            Err(error) if transient_disappearance(&error) => continue,
-            Err(error) => {
-                return Err(FsError::from_io(
-                    &error,
-                    Some(directory),
-                    "read directory entry during atomic temp sweep",
-                ))
-            }
-        };
+/// Fails only when `directory` itself cannot be listed to its end. What was
+/// found until then is kept.
+fn collect(directory: &Path, files: &mut Vec<(PathBuf, u32)>) -> io::Result<()> {
+    for entry in fs::read_dir(directory)? {
+        let entry = entry?;
         let path = entry.path();
-        let file_type = match entry.file_type() {
-            Ok(file_type) => file_type,
-            Err(error) if transient_disappearance(&error) => continue,
-            Err(error) => {
-                return Err(FsError::from_io(
-                    &error,
-                    Some(&path),
-                    "inspect directory entry during atomic temp sweep",
-                ))
-            }
-        };
-
+        let Ok(file_type) = entry.file_type() else { continue };
         if file_type.is_dir() {
-            if matches!(link_or_reparse_state(&path)?, Some(false)) {
+            if matches!(link_or_reparse_state(&path), Ok(Some(false))) {
                 let name = entry.file_name();
                 if !IGNORED_DIRECTORIES.iter().any(|ignored| name == *ignored) {
-                    collect(&path, files)?;
+                    // Closed to this account, or gone: passed over.
+                    let _ = collect(&path, files);
                 }
             }
         } else if file_type.is_file() {
@@ -303,6 +281,105 @@ mod tests {
         let root = scratch("vanished-entry");
         let vanished = root.join("gone");
         assert_eq!(link_or_reparse_state(&vanished).expect("inspect"), None);
+        fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    /// A stage of a process that is gone everywhere: no process has the number 0.
+    fn seed_stage(directory: &std::path::Path) -> std::path::PathBuf {
+        fs::create_dir_all(directory).expect("stage folder");
+        let path = directory.join("state.json.tmp.0.deadbeef");
+        fs::write(&path, b"stage").expect("seed stage");
+        path
+    }
+
+    /// `closed` takes away, or gives back, what `right` names for this folder.
+    /// False: this account is not held by it (root), so nothing can be proven.
+    fn set_closed(directory: &std::path::Path, closed: bool, right: Right) -> bool {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = match (closed, &right) {
+                (false, _) => 0o755,
+                (true, Right::List) => 0o000,
+                (true, Right::Delete) => 0o555,
+            };
+            fs::set_permissions(directory, fs::Permissions::from_mode(mode)).expect("chmod");
+        }
+        #[cfg(windows)]
+        {
+            // Everyone, by its number: list, or delete a child and any file below.
+            let rule = match right {
+                Right::List => "*S-1-1-0:(RD)",
+                Right::Delete => "*S-1-1-0:(OI)(CI)(DE,DC)",
+            };
+            let mut command = std::process::Command::new("icacls.exe");
+            command.arg(directory);
+            if closed {
+                command.args(["/deny", rule]);
+            } else {
+                command.args(["/remove:d", "*S-1-1-0"]);
+            }
+            assert!(command.output().expect("icacls").status.success());
+        }
+        let held = match right {
+            Right::List => fs::read_dir(directory).is_err(),
+            Right::Delete => fs::remove_file(directory.join("probe")).is_err(),
+        };
+        if closed && !held {
+            eprintln!("SKIPPED, NOT PROVEN: this account is not held by permissions (root?)");
+        }
+        held
+    }
+    enum Right {
+        List,
+        Delete,
+    }
+
+    #[test]
+    fn a_folder_that_may_not_be_listed_is_passed_over() {
+        let root = scratch("closed-folder");
+        // On both sides of the closed folder, whatever order the system lists in.
+        let open = [seed_stage(&root.join("a")), seed_stage(&root.join("c"))];
+        let closed = root.join("b");
+        let kept = seed_stage(&closed);
+        if set_closed(&closed, true, Right::List) {
+            let report = sweep_atomic_temp_files(&root, i64::MAX);
+            set_closed(&closed, false, Right::List);
+            assert_eq!(report.expect("the sweep goes on").removed_paths, open);
+            assert!(kept.exists());
+        }
+        set_closed(&closed, false, Right::List);
+        fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    #[test]
+    fn a_stage_that_may_not_be_deleted_is_kept_and_not_reported() {
+        let root = scratch("kept-stage");
+        let open = [seed_stage(&root.join("a")), seed_stage(&root.join("c"))];
+        let closed = root.join("b");
+        let kept = seed_stage(&closed);
+        fs::write(closed.join("probe"), b"").expect("probe");
+        if set_closed(&closed, true, Right::Delete) {
+            let report = sweep_atomic_temp_files(&root, i64::MAX);
+            set_closed(&closed, false, Right::Delete);
+            assert_eq!(report.expect("the sweep goes on").removed_paths, open);
+            assert!(kept.exists());
+        }
+        set_closed(&closed, false, Right::Delete);
+        fs::remove_dir_all(root).expect("cleanup");
+    }
+
+    #[test]
+    fn a_root_that_may_not_be_listed_is_still_an_error() {
+        let root = scratch("closed-root");
+        let kept = seed_stage(&root);
+        if set_closed(&root, true, Right::List) {
+            let report = sweep_atomic_temp_files(&root, i64::MAX);
+            set_closed(&root, false, Right::List);
+            assert_eq!(report.expect_err("the root").code, crate::FsErrorCode::PermissionDenied);
+            assert!(kept.exists());
+        }
+        set_closed(&root, false, Right::List);
         fs::remove_dir_all(root).expect("cleanup");
     }
 

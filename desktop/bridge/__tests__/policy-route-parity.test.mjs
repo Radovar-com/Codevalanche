@@ -117,3 +117,16 @@ test("one URL parse per resolution even for paged and route-specific queries", t
     assert.equal(url.mock.callCount(), 1, path)
   }
 })
+
+test("goal edits reach the owner with both reviewed fields or are refused", async () => {
+  const { buildCompanionGoalActionBody: relay } = await import("../policy-queue-goals.mjs")
+  const initial = { action: "set_goal", objective: "Start" }
+  assert.deepEqual(relay(initial), { ok: true, body: initial })
+  const edit = { ...initial, objective: "Change", goalId: "goal_a", expectedControlRevision: 4 }
+  assert.deepEqual(relay(edit), { ok: true, body: edit })
+  for (const body of [
+    { ...initial, goalId: "goal_a" },
+    { ...initial, expectedControlRevision: 4 },
+    { ...edit, expectedControlRevision: -1 },
+  ]) assert.equal(relay(body).ok, false)
+})

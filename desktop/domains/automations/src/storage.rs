@@ -1,5 +1,5 @@
 use crate::{Automation, DomainError, Result, Workspace};
-use codevalanche_fs_journal::{atomic::{replace_writable_file, AtomicWriteOptions}, FsLimits};
+use codevalanche_fs_atomic::{atomic::{replace_writable_file, AtomicWriteOptions}, FsLimits};
 use fs2::FileExt;
 use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Value};
@@ -41,7 +41,7 @@ impl WorkspaceStore {
     pub fn lock(&self) -> Result<WorkspaceGuard> {
         let path = self.root.join(".native-domain.lock");
         reject_link(&path)?;
-        let lock = codevalanche_fs_journal::atomic::open_lock_file(&path)?;
+        let lock = codevalanche_fs_atomic::atomic::open_lock_file(&path)?;
         let start = Instant::now();
         loop {
             match lock.try_lock_exclusive() {

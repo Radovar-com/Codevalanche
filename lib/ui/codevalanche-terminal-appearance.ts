@@ -7,6 +7,7 @@
  * assigns to the running terminal in place.
  */
 
+import { buildCodevalancheAppearanceThemeSeeds } from "./codevalancheAppearanceProjection.ts"
 import { resolveStudioPalette } from "./studio-palette.ts"
 import type { ITheme, ITerminalOptions } from "@xterm/xterm"
 
@@ -78,7 +79,7 @@ export function resolveCodevalancheTerminalAppearance(
   state: CodevalancheThemeState,
   variant: CodevalancheThemeVariant,
 ): CodevalancheTerminalAppearance {
-  const seeds = state.seeds[variant]
+  const seeds = buildCodevalancheAppearanceThemeSeeds(state, variant)
   const isDark = variant === "dark"
   const surface = parseCodevalancheHex(seeds.surface)
   const ink = parseCodevalancheHex(seeds.ink)

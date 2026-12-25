@@ -26,7 +26,7 @@ export const CODEVALANCHE_STUDIO_ANDROID_MESSAGES_KO = {
   "studio.android.agent": "에이전트가 이 기기를 사용 중입니다",
   "studio.android.installing": "기기 준비 중",
   "studio.android.starting": "기기 시작 중…",
-  "studio.android.ready": "준비 완료",
+  "studio.android.ready": "준비됨",
   "studio.android.retry": "다시 시도",
   "studio.android.check": "다시 확인",
   "studio.android.chooseApk": "내 앱 실행",

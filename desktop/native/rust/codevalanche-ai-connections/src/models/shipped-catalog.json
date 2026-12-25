@@ -656,6 +656,23 @@
       "declaredWindowTokens": 1000000
     },
     {
+      "id": "claude:claude-opus-5-6",
+      "label": "Opus 5.6",
+      "providerId": "anthropic-cli",
+      "requiresApiKey": false,
+      "isLocalOfflineCapable": false,
+      "isStaticPlaceholder": false,
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "defaultReasoningEffort": null,
+      "declaredWindowTokens": 1000000
+    },
+    {
       "id": "claude:claude-haiku-4-5-20251001",
       "label": "Haiku 4.5",
       "providerId": "anthropic-cli",
@@ -784,23 +801,6 @@
       ],
       "defaultReasoningEffort": null,
       "declaredWindowTokens": 200000
-    },
-    {
-      "id": "claude:claude-opus-5-6",
-      "label": "Opus 5.6",
-      "providerId": "anthropic-cli",
-      "requiresApiKey": false,
-      "isLocalOfflineCapable": false,
-      "isStaticPlaceholder": false,
-      "reasoningEfforts": [
-        "low",
-        "medium",
-        "high",
-        "xhigh",
-        "max"
-      ],
-      "defaultReasoningEffort": null,
-      "declaredWindowTokens": 1000000
     },
     {
       "id": "claude:claude-opus-5-5",

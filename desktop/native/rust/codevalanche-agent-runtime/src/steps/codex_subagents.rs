@@ -2,7 +2,7 @@
 use super::js::{self, read_string};
 use super::text::normalize_key;
 use serde_json::{Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const SUBAGENTS: usize = 64;
 const TASK_CHARS: usize = 4_000;
@@ -21,6 +21,10 @@ pub(crate) struct Subagent {
     pub first_seen_at_ms: Option<f64>,
     pub updated_at_ms: Option<f64>,
     pub ended_at_ms: Option<f64>,
+    /// How many tasks it was given after its first: `task`, `status` and `result` are the latest one's.
+    pub later_tasks: u32,
+    /// A plain message reached it: what follows is not a new task.
+    messaged: bool,
 }
 
 pub(crate) fn is_subagent_item_type(kind: &Value) -> bool {
@@ -33,6 +37,8 @@ pub(crate) struct Fold {
     order: Vec<String>,
     subagents: HashMap<String, Subagent>,
     spawn_tasks: HashMap<String, (Option<String>, Option<String>)>,
+    /// (call, thread) whose task began: a call arrives as started and again as completed.
+    begun: HashSet<(String, String)>,
 }
 fn get<'a>(m: &'a Map<String, Value>, key: &str) -> &'a Value {
     m.get(key).unwrap_or(&Value::Null)
@@ -86,6 +92,8 @@ impl Fold {
                 first_seen_at_ms: at,
                 updated_at_ms: at,
                 ended_at_ms: None,
+                later_tasks: 0,
+                messaged: false,
             },
         );
         self.order.push(id.to_string());
@@ -100,6 +108,24 @@ impl Fold {
         s.status = status;
         s.ended_at_ms = if status == "running" { None } else { at.or(s.ended_at_ms) };
         push_changed(changed, id);
+    }
+    /// A new task for an agent: what an earlier one returned is not this one's result.
+    fn begin_task(&mut self, id: &str, call: &str, task: Option<String>, at: Option<f64>, changed: &mut Vec<String>) {
+        let again = !call.is_empty() && !self.begun.insert((call.to_string(), id.to_string()));
+        let Some(s) = self.subagents.get_mut(id) else { return };
+        if again {
+            if s.task.is_none() && task.is_some() {
+                s.task = task;
+                push_changed(changed, id);
+            }
+            return;
+        }
+        s.task = task;
+        s.result = None;
+        s.later_tasks += 1;
+        s.messaged = false;
+        push_changed(changed, id);
+        self.set_status(id, "running", at, changed);
     }
     fn activity(&mut self, item: &Map<String, Value>, at: Option<f64>, changed: &mut Vec<String>) {
         let thread = read_string(get(item, "agentThreadId"));
@@ -123,7 +149,12 @@ impl Fold {
                 push_changed(changed, &thread);
             }
         }
-        let status = match normalize_key(&read_string(get(item, "kind"))).as_str() {
+        let kind = normalize_key(&read_string(get(item, "kind")));
+        // Engaged again after it ended: the new request is not named here, and the old report is not its answer.
+        if kind == "interacted" && self.subagents.get(&thread).is_some_and(|s| s.status != "running" && !s.messaged) {
+            self.begin_task(&thread, &read_string(get(item, "id")), None, at, changed);
+        }
+        let status = match kind.as_str() {
             "started" | "interacted" => Some("running"),
             "completed" => Some("done"),
             "interrupted" => Some("stopped"),
@@ -148,6 +179,7 @@ impl Fold {
             }
             None => vec![],
         };
+        let gives_task = tool == "sendinput" || tool == "followuptask";
         if tool == "spawnagent" {
             let pending = if item_id.is_empty() { None } else { self.spawn_tasks.get(&item_id).cloned() };
             let bounded = bound_text(&read_string(get(item, "prompt")), TASK_CHARS);
@@ -190,9 +222,19 @@ impl Fold {
                     }
                 }
             }
-        } else if matches!(tool.as_str(), "sendinput" | "sendmessage" | "followuptask" | "resumeagent") {
+        } else if gives_task {
+            let task = Some(bound_text(&read_string(get(item, "prompt")), TASK_CHARS)).filter(|t| !t.is_empty());
             for thread in &receivers {
                 if self.ensure(thread, at, changed) {
+                    self.begin_task(thread, &item_id, task.clone(), at, changed);
+                }
+            }
+        } else if tool == "sendmessage" || tool == "resumeagent" {
+            for thread in &receivers {
+                if self.ensure(thread, at, changed) {
+                    if let Some(s) = self.subagents.get_mut(thread) {
+                        s.messaged |= tool == "sendmessage";
+                    }
                     self.set_status(thread, "running", at, changed);
                 }
             }
@@ -217,6 +259,10 @@ impl Fold {
             let Some(status) = collab_status(get(value, "status")) else {
                 continue;
             };
+            // The call that hands a task over does not wait for it: an end it reports is the previous task's.
+            if gives_task && status != "running" && receivers.contains(&thread) {
+                continue;
+            }
             if !self.ensure(&thread, at, changed) {
                 continue;
             }

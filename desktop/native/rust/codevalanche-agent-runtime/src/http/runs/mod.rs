@@ -1,4 +1,8 @@
 //! Desktop run HTTP projections and in-process adapters.
+mod action_routes;
+mod approve;
+mod question;
+mod cancel;
 pub mod automation_origins;
 mod controls;
 pub mod admission_receipt;
@@ -16,7 +20,9 @@ pub mod restart_intent;
 pub mod recovery_attempts;
 pub mod history;
 mod history_running;
+pub(crate) mod running_read;
 pub use history_running::locale_compare;
+pub(crate) use history_running::waiting_request;
 mod history_verification;
 mod listing;
 pub mod redaction;
@@ -28,3 +34,8 @@ pub mod service;
 pub mod workspace_close;
 pub mod start;
 mod start_queue;
+
+/// Display eligibility only. Neither accepts nor resolves an approval.
+pub fn known_approval_scope(scope: &serde_json::Value) -> bool {
+    approve::ApprovalScope::read(scope).is_some()
+}

@@ -53,6 +53,8 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
     "./codevalancheStudioComposerQuoteSources": await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioComposerQuoteSources.ts")),
     "./codevalancheVoiceModeComposerDraft": await compile(path.join(ROOT, "app/studio/_components/codevalancheVoiceModeComposerDraft.ts")),
     "./useCodevalancheStudioVoiceReply": await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioVoiceReply.ts")),
+    "./codevalancheStudioRequestDrafts": await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioRequestDrafts.ts")),
+    "@/lib/agent/codevalancheAgentStudioPendingApproval": `exports.listCodevalancheAgentStudioPendingApprovals = projection => projection?.pendingApproval ? [...(projection.olderPendingApprovals ?? []), projection.pendingApproval] : [];`,
     "./CodevalancheStudioChatTranscriptView": await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioChatTranscriptView.tsx")),
     "./CodevalancheStudioChatMessageView": await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioChatMessageView.tsx")),
     "./CodevalancheStudioComposerSurface": await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioComposerSurface.tsx")),
@@ -70,6 +72,7 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
     "./CodevalancheStudioCoordinatorNotices.tsx": empty(["CodevalancheStudioCoordinatorEmpty", "CodevalancheStudioCoordinatorFirstGoalNotice", "CodevalancheStudioCoordinatorFinishedBar", "CodevalancheStudioCoordinatorNoAi", "CodevalancheStudioCoordinatorWatchLine", "shouldShowCoordinatorGreeting"]),
     "./CodevalancheStudioCoordinatorActivity.tsx": empty(["CodevalancheStudioCoordinatorActivity"]),
     "./CodevalancheStudioCoordinatorWorkedLine.tsx": empty(["CodevalancheStudioCoordinatorWorkedLine"]),
+    "./CodevalancheStudioThreadNotStarted.tsx": "exports.CodevalancheStudioThreadNotStarted = input => input.children;",
     // Hands-free voice mode: the transcript and composer read the voice-mode live store and render its live
     // bubbles (both run for real, React only; with voice mode off they show nothing), and the editor row asks
     // the pure hands-free capability rule.
@@ -293,6 +296,7 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
     "./codevalancheComposerLiveDictationOverlay.ts": await compile(path.join(ROOT, "app/studio/_components/codevalancheComposerLiveDictationOverlay.ts")),
     "./keyboard-shortcuts.ts": "module.exports = require('../../../lib/ui/keyboard-shortcuts.ts');",
     "@/app/studio/_components/CodevalancheStudioModelPicker": empty(["CodevalancheStudioModelPicker"]),
+    "./CodevalancheStudioRunOnPicker": `${empty(["CodevalancheStudioRunOnPicker"])} exports.useCodevalancheStudioRunOn = () => ({ available: false, runOn: "thisPc", pcs: [] }); exports.useCodevalancheStudioRunOnSubmit = (input) => input.submitHere;`,
     "@/app/studio/_components/CodevalancheStudioEffortPicker": `
       const React = require("react");
       exports.CodevalancheStudioEffortPicker = (props) => props.fastMode?.available
@@ -380,6 +384,10 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
     // #159: the panel counts the follow-up list by the list's own rule; no queue on the Fast request path.
     "./codevalancheStudioComposerFollowUpQueueModel": "exports.selectStudioComposerFollowUpListedRows = (queue) => queue.slice(); exports.selectStudioQueuedRowsNotYetInConversation = (rows) => rows.slice();",
     "./containers/studioChatModelRouting": "exports.supportsStudioChatAttachmentsModel = () => true;",
+    // "Run on" another PC (18 Dec 2026): no other PC here, so the form submits as it is.
+    "./CodevalancheStudioRunOnPicker": "exports.CodevalancheStudioRunOnPicker = () => null; exports.useCodevalancheStudioRunOn = () => ({ available: false, runOn: 'thisPc', pcs: [] }); exports.useCodevalancheStudioRunOnSubmit = ({ submitHere }) => (event) => { void submitHere(event) };",
+    // Emoji reactions (22 Dec 2026) are read and drawn by their own mounted test; here the transcript passes through.
+    "./CodevalancheStudioMessageReactions": "exports.CodevalancheStudioMessageReactionsProvider = ({ children }) => children;",
     "./codevalancheResponseTimelineModel": "exports.hasCodevalancheTerminalVerdictInTranscript = () => false;",
     "./codevalancheStudioSlashCommands": `
       exports.detectCodevalancheStudioSlashCommandTrigger = () => null; exports.filterCodevalancheStudioSlashCommands = () => [];
@@ -467,6 +475,10 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   // Since 5 Dec 2026 the harness commands client builds its addresses from the generated route catalog (5e0756e076).
   modules["./transcript/codevalancheTranscriptChangedFilesPlacement.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/transcript/codevalancheTranscriptChangedFilesPlacement.ts"))
   modules["./codevalancheResponseTimelineRunFolder"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheResponseTimelineRunFolder.ts"))
+  // The run folder row asks the sidebar's own rule which copies belong to the app.
+  modules["./codevalancheStudioProjectSidebarGroupsModel.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"))
+  modules["./codevalancheStudioAppOwnFolder.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioAppOwnFolder.ts"))
+  modules["./codevalancheStudioProjectSidebarGroupsModel.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"))
   modules["@/lib/client-runtime/codevalancheRouteRequest"] ??= "module.exports = require('../../../lib/client-runtime/codevalancheRouteRequest.ts');"
   modules["../../../lib/generated/contracts/workspace-routes/index.ts"] ??= await compile(path.join(ROOT, "lib/generated/contracts/workspace-routes/index.ts"))
   modules["../../../../lib/client-runtime/codevalancheRouteRequest.ts"] ??= await compile(path.join(ROOT, "lib/client-runtime/codevalancheRouteRequest.ts"))
@@ -497,6 +509,9 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   // n10-S5 (9c5e45f5): the lost follow-ups keep a refused start's own files through this module.
   modules["./agentChatFollowUpAttachments.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatFollowUpAttachments.ts"))
   modules["./agentChatAttachmentSnapshot.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatAttachmentSnapshot.ts"))
+  // The held Send reads the person's Stops from the real count.
+  modules["./containers/agentChatReturnedFollowUp.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatReturnedFollowUp.ts"))
+  modules["./agentChatLostFollowUps.ts"] ??= "module.exports = require('./containers/agentChatLostFollowUps');"
   // Stop with words in the box (steering stage 4): the submit actions ask the real stop-and-redirect rule;
   // the harness live-input table is taken from the real registry for every harness id.
   modules["./containers/agentChatSteerFiles"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatSteerFiles.ts"))
@@ -625,6 +640,11 @@ export async function buildPanelBundle(extra: { entry: string; modules?: Record<
   modules["./boot/codevalancheStudioReadRecovery.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/boot/codevalancheStudioReadRecovery.ts"))
   // Archived projects hook stand-in: no projects are archived in these composer fixtures.
   modules["./project-settings/useCodevalancheStudioArchivedProjects.ts"] ??= "exports.useCodevalancheStudioArchivedProjects = () => ({});"
+  // F01 (23 Dec 2026): these conversations belong to no Coordinator's team, so the box keeps its own words and no link asks for old history.
+  modules["./useCodevalancheStudioComposerRecipient"] ??= "exports.useCodevalancheStudioComposerRecipient = () => null;"
+  // What New task shows (N48, 23 Dec 2026) runs for real.
+  modules["./useCodevalancheStudioNewTaskScreen"] ??= await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioNewTaskScreen.ts"))
+  modules["./codevalancheStudioMessageReach"] ??= "exports.useCodevalancheStudioMessageReader = () => {};"
   Object.assign(modules, extra.modules ?? {})
   const factories = Object.entries(modules).map(([id, source]) => (
     `${JSON.stringify(id)}: function(module, exports, require, process) {\n${source}\n}`

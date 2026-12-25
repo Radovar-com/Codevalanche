@@ -1,4 +1,5 @@
 import { beginCodevalancheSessionBoundRequest, mayCodevalancheSessionBoundRequestPublish, getCodevalancheSessionSnapshot, subscribeToCodevalancheSession, type CodevalancheSessionBoundRequest } from './codevalancheSessionStore.ts'
+import { accountUserIdOf } from './codevalancheAccountSession.ts'
 import { announceCodevalancheDurableRendererPreference } from '../../ui/codevalancheDurableRendererPreferenceEvents.ts'
 import { AccountActivityQueue } from './codevalancheAccountActivityQueue.ts'
 import { parseAccountRetryAfter } from '../accounts/accountRetryAfter.ts'
@@ -39,25 +40,21 @@ function persistDeviceChoice(storage: DesktopAnalyticsStorage, userId: string, g
     announceCodevalancheDurableRendererPreference(DEVICE_CHOICES, null)
   }
 }
-function restorePreference(storage: DesktopAnalyticsStorage, key: string, previous: string | null): void {
-  try { if (previous === null) storage.removeItem(key); else storage.setItem(key, previous) }
-  catch { try { storage.removeItem(key) } catch { /* Current in-memory consent remains off. */ } }
-}
 export const isDesktopAccountSignalsEnabled = (): boolean => process.env.CODEVALANCHE_ACCOUNT_V2_ENABLED === '1'
-type Cell = { epoch: number; context: DesktopAccountSignalContext | null; enabled: boolean; withdrawnUsers: Set<string>; localAcknowledged: Map<string,number>; tail: Promise<void>; installation: string | null; installationKey: string | null; activity: AccountActivityQueue; refusedActivity: WeakMap<typeof fetch, string> }
+type Cell = { epoch: number; context: DesktopAccountSignalContext | null; enabled: boolean; withdrawnUsers: Set<string>; localAcknowledged: Map<string,number>; installation: string | null; installationKey: string | null; activity: AccountActivityQueue; refusedActivity: WeakMap<typeof fetch, string> }
 const cells = new WeakMap<DesktopAnalyticsStorage, Cell>()
 const withdrawalListeners=new WeakMap<DesktopAnalyticsStorage,Set<()=>void>>()
 export function subscribeDesktopAnalyticsWithdrawal(storage:DesktopAnalyticsStorage,listener:()=>void):()=>void{let set=withdrawalListeners.get(storage);if(!set){set=new Set();withdrawalListeners.set(storage,set)}set.add(listener);return()=>{set!.delete(listener)}}
 function cancelLocalActivity(storage:DesktopAnalyticsStorage):void{for(const listener of withdrawalListeners.get(storage)??[])listener()}
 function cell(storage: DesktopAnalyticsStorage): Cell {
   let value = cells.get(storage)
-    if (!value) { value = { epoch: 0, context: null, enabled: false, withdrawnUsers: new Set(), localAcknowledged: new Map(), tail: Promise.resolve(), installation: null, installationKey: null, activity: new AccountActivityQueue(), refusedActivity: new WeakMap() }; cells.set(storage, value) }
+    if (!value) { value = { epoch: 0, context: null, enabled: false, withdrawnUsers: new Set(), localAcknowledged: new Map(), installation: null, installationKey: null, activity: new AccountActivityQueue(), refusedActivity: new WeakMap() }; cells.set(storage, value) }
   return value
 }
 let viewEpoch = 0, observedView: string | null = null, stopViewObservation: (() => void) | null = null
 function observeView(): void {
   const snapshot = getCodevalancheSessionSnapshot(), session = snapshot.session
-  const key = JSON.stringify([snapshot.authorized, snapshot.sessionGeneration, session?.tenantId, session?.userId, session?.identitySource, session?.sourceVersion])
+  const key = JSON.stringify([snapshot.authorized, snapshot.sessionGeneration, session?.tenantId, accountUserIdOf(session), session?.identitySource, session?.sourceVersion])
   if (key !== observedView) { observedView = key; viewEpoch++ }
 }
 function captureViewEpoch(): number {
@@ -70,7 +67,7 @@ function captureViewEpoch(): number {
   stopViewObservation = subscribeToCodevalancheSession(observeView)
   return viewEpoch
 }
-function current(context: DesktopAccountSignalContext): boolean { observeView();const snapshot=getCodevalancheSessionSnapshot();return isDesktopAccountSignalsEnabled()&&context.viewEpoch===viewEpoch&&snapshot.authorized&&snapshot.session?.userId===context.userId&&snapshot.session.identitySource==='supabase-account'&&snapshot.session.sourceVersion===context.sourceVersion&&mayCodevalancheSessionBoundRequestPublish(context.identity) }
+function current(context: DesktopAccountSignalContext): boolean { observeView();const snapshot=getCodevalancheSessionSnapshot();return isDesktopAccountSignalsEnabled()&&context.viewEpoch===viewEpoch&&snapshot.authorized&&accountUserIdOf(snapshot.session)===context.userId&&snapshot.session?.identitySource==='supabase-account'&&snapshot.session?.sourceVersion===context.sourceVersion&&mayCodevalancheSessionBoundRequestPublish(context.identity) }
 export const isDesktopAccountSignalContextCurrent = current
 const expected = (context: DesktopAccountSignalContext) => ({ userId: context.userId, sessionId: context.sessionId })
 async function request(path: string, body: unknown, fetcher: typeof fetch, timeoutMs = 8_000, signal?: AbortSignal, valid:()=>boolean=()=>true): Promise<Record<string, unknown>> {
@@ -91,7 +88,7 @@ export type DesktopAccountSignalContextResult =
   | { readonly state: 'ready'; readonly context: DesktopAccountSignalContext }
   | { readonly state: 'unconfigured' | 'retryable' | 'auth-refused' | 'stale' }
 const negativeContexts=new WeakMap<typeof fetch,Map<string,'unconfigured'|'auth-refused'>>()
-export function invalidateDesktopAccountSignalContext():void {consentRevision++}
+function invalidateDesktopAccountSignalContext():void {consentRevision++}
 /** Refusals expire on an actual consent revision or any intervening session view. */
 export function desktopAccountSignalActivityRevision(): string {
   observeView()
@@ -110,7 +107,7 @@ async function readDesktopAccountSignalContextResult(expectedUserId: string, fet
   if (!isDesktopAccountSignalsEnabled()) return { state: 'unconfigured' }
   if (!uuid(expectedUserId)) return { state: 'auth-refused' }
   const snapshot=getCodevalancheSessionSnapshot()
-  if(!snapshot.authorized||snapshot.session?.userId!==expectedUserId||snapshot.session.identitySource!=='supabase-account')return { state: 'auth-refused' }
+  if(!snapshot.authorized||accountUserIdOf(snapshot.session)!==expectedUserId||snapshot.session?.identitySource!=='supabase-account')return { state: 'auth-refused' }
   const identity = beginCodevalancheSessionBoundRequest()
   const capturedViewEpoch = captureViewEpoch()
   const sourceVersion = snapshot.session.sourceVersion
@@ -155,7 +152,7 @@ export function withdrawDesktopAccountSignalConsentLocally(storage: DesktopAnaly
   value.epoch++; value.enabled = false; value.activity.clear()
   cancelLocalActivity(storage)
   invalidateDesktopAccountSignalContext()
-  const userId = session?.identitySource === 'supabase-account' ? session.userId : value.context?.userId
+  const userId = session?.identitySource === 'supabase-account' ? accountUserIdOf(session) : value.context?.userId
   if (userId) {value.withdrawnUsers.add(userId);value.localAcknowledged.delete(userId);try{persistDeviceChoice(storage,userId,null)}catch{/* In-memory withdrawal already holds. */}}
   value.installation = null; value.installationKey = null
   for(const key of ['codevalanche.analytics.installation','codevalanche.analytics.first-success'])try{storage.removeItem(key);announceCodevalancheDurableRendererPreference(key,null)}catch{/* In-memory withdrawal already holds. */}
@@ -178,46 +175,6 @@ export function restoreDesktopAccountSignalConsent(context: DesktopAccountSignal
   value.enabled = !value.withdrawnUsers.has(context.userId) && context.analyticsConsent && context.consentGeneration!==null && value.localAcknowledged.get(context.userId)===context.consentGeneration && storage.getItem(CONSENT)==='true'
   return value.enabled
   } catch { value.enabled = false; return false }
-}
-export function setDesktopAccountSignalConsent(enabled: boolean, context: DesktopAccountSignalContext, storage: DesktopAnalyticsStorage, fetcher: typeof fetch = fetch): Promise<boolean> {
-  const value = cell(storage), epoch = ++value.epoch
-  value.enabled = false // Both opt-in pending and opt-out are immediately off.
-  value.activity.clear()
-  invalidateDesktopAccountSignalContext()
-  if (!enabled) {value.withdrawnUsers.add(context.userId);value.localAcknowledged.delete(context.userId);cancelLocalActivity(storage);try{persistDeviceChoice(storage,context.userId,null)}catch{}}
-  value.context = context
-  if(enabled){
-    // Verify this device can retain a preference without writing consent:true
-    // before server acknowledgement. The probe contains no account identity.
-    try{storage.setItem('codevalanche.analytics.storage-probe','');storage.removeItem('codevalanche.analytics.storage-probe')}catch{return Promise.resolve(false)}
-  }
-  try {
-  if(!enabled){storage.setItem(CONSENT,'false');announceCodevalancheDurableRendererPreference(CONSENT,'false')}
-  if (!enabled) {
-    value.installation = null; value.installationKey = null
-  }
-  } catch { /* A decline is already effective in memory. */ }
-  if(!enabled)for(const key of ['codevalanche.analytics.installation','codevalanche.analytics.first-success'])try{storage.removeItem(key);announceCodevalancheDurableRendererPreference(key,null)}catch{}
-  const work = value.tail.then(async () => {
-    if (!current(context) || epoch !== value.epoch) return false
-    try {
-      const reply = await request(codevalancheRoutePath("/api/codevalanche/accounts"), { action: 'analytics_consent', analytics: enabled, expectedIdentity: expected(context) }, fetcher,8000,undefined,()=>current(context)&&epoch===value.epoch)
-      if (!current(context) || epoch !== value.epoch || typeof reply.analyticsConsent !== 'boolean' || reply.analyticsConsent !== enabled
-        || !Number.isSafeInteger(reply.consentGeneration) || Number(reply.consentGeneration) < 1) return false
-      value.context = Object.freeze({ ...context, analyticsConsent: enabled, consentGeneration: Number(reply.consentGeneration) })
-      if(enabled){
-        const previousConsent=storage.getItem(CONSENT),previousChoices=storage.getItem(DEVICE_CHOICES)
-        try { storage.setItem(CONSENT,'true');persistDeviceChoice(storage,context.userId,Number(reply.consentGeneration)) }
-        catch { restorePreference(storage,CONSENT,previousConsent);restorePreference(storage,DEVICE_CHOICES,previousChoices);return false }
-        announceCodevalancheDurableRendererPreference(CONSENT,'true');value.localAcknowledged.set(context.userId,Number(reply.consentGeneration))
-      }
-      value.enabled = enabled
-      if (enabled) value.withdrawnUsers.delete(context.userId) // Only this actor's explicit acknowledged opt-in clears withdrawal.
-      return true
-    } catch { return false }
-  })
-  value.tail = work.then(() => undefined, () => undefined)
-  return work
 }
 export async function recordDesktopAccountSignalActivity(context: DesktopAccountSignalContext, storage: DesktopAnalyticsStorage, fetcher: typeof fetch = fetch, randomUUID: () => string = () => globalThis.crypto.randomUUID()): Promise<boolean> {
   const value = cell(storage), epoch = value.epoch

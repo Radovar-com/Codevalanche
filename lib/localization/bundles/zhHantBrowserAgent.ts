@@ -2,13 +2,13 @@ import type { CodevalancheLocaleMessage } from "../codevalancheLocaleBundleContr
 import type { CodevalancheStudioBrowserAgentLocaleKey } from "../codevalancheStudioBrowserAgentLocaleKeys.ts"
 
 export const CODEVALANCHE_BROWSER_AGENT_MESSAGES_ZHHANT: Readonly<Record<CodevalancheStudioBrowserAgentLocaleKey, CodevalancheLocaleMessage>> = {
-  "studio.browserAgent.agent": "代理程式",
+  "studio.browserAgent.agent": "代理",
   "studio.browserAgent.usingTab": "{agent} · {model} 正在使用此分頁",
   "studio.browserAgent.usingTabWithoutModel": "{agent} 正在使用此分頁",
   "studio.browserAgent.openedBy": "由 {agent} 開啟 · {time}",
   "studio.browserAgent.openedByWithoutTime": "由 {agent} 開啟",
   "studio.browserAgent.usingPage": "{agent} 正在使用此頁面",
-  "studio.browserAgent.waitingForPermission": "{agent} 正在等候你的許可",
+  "studio.browserAgent.waitingForPermission": "{agent} 正在等待你授予權限",
   "studio.browserAgent.usingBrowser": "{agent} 正在使用瀏覽器",
   "studio.browserAgent.takeOver": "接管",
   "studio.browserAgent.giveBack": "交還",

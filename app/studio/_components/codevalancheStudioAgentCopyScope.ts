@@ -1,6 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
+import type { CodevalancheStudioPaneLayoutScope } from "./codevalancheStudioPaneLayoutStorage.ts"
 
 /**
  * SOL-24n 0010 (drum-13 on 1.1.74.11): an agent the Coordinator starts works in
@@ -17,9 +18,7 @@ import { useSyncExternalStore } from "react"
  */
 const CODEVALANCHE_AGENT_COPY_QUERY = "agentConversationId"
 
-type Scope = { workspaceId: string; conversationId: string }
-
-let current: Scope | null = null
+let current: CodevalancheStudioPaneLayoutScope | null = null
 const listeners = new Set<() => void>()
 
 /** The conversation open in the Studio, for the project it belongs to. */

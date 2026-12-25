@@ -7,6 +7,12 @@ import {
   CODEVALANCHE_KEYBOARD_SHORTCUTS,
   type CodevalancheKeyboardShortcutRow,
 } from "../ui/keyboard-shortcuts.ts"
+import type {
+  CodevalancheDesktopMenuKeymapOverrides,
+  isCodevalancheDesktopMenuKeymapGetResult,
+  isCodevalancheDesktopMenuKeymapSetRequest,
+} from "./codevalancheDesktopHostContract.ts"
+export type { CodevalancheDesktopMenuKeymapOverrides } from "./codevalancheDesktopHostContract.ts"
 
 /**
  * Carrying rebound menu accelerators to the process that owns the menu.
@@ -19,17 +25,17 @@ import {
  * renderer cannot post an arbitrary string into the native menu.
  */
 
-export type CodevalancheDesktopMenuKeymapOverrides = Readonly<Record<string, {
-  readonly modifiers: readonly string[]
-  readonly key: string
-} | null>>
+type MenuPayload<Check extends (value: unknown) => value is unknown> =
+  Check extends (value: unknown) => value is infer Payload ? Payload : never
+type MenuGetSuccess = Extract<MenuPayload<typeof isCodevalancheDesktopMenuKeymapGetResult>, { ok: true }>
+type MenuSet = MenuPayload<typeof isCodevalancheDesktopMenuKeymapSetRequest>
 
 type CodevalancheDesktopMenuKeymapGlobalLike = {
   codevalancheDesktop?: {
     capabilities?: { menuKeymap?: unknown }
     menuKeymap?: {
       get?: () => Promise<unknown>
-      set?: (overrides: CodevalancheDesktopMenuKeymapOverrides, keymap: CodevalancheKeyboardKeymap) => Promise<unknown>
+      set?: (overrides: MenuSet["overrides"], keymap: CodevalancheKeyboardKeymap) => Promise<unknown>
     }
   }
 }
@@ -49,8 +55,11 @@ export async function readCodevalancheDesktopKeymapFromHost(
   if (!isCodevalancheDesktopMenuKeymapSupported(globalLike) || typeof bridge?.get !== "function") return null
   try {
     const response = await bridge.get()
-    if (!response || typeof response !== "object" || (response as { ok?: unknown }).ok !== true) return null
-    const keymap = (response as { keymap?: unknown }).keymap
+    if (!response || typeof response !== "object") return null
+    // Derive only the field names. Older hosts may return individual rows that need repair.
+    const fields = response as Partial<Record<keyof MenuGetSuccess, unknown>>
+    if (fields.ok !== true) return null
+    const keymap = fields.keymap
     if (!keymap || typeof keymap !== "object" || Array.isArray(keymap)) return null
     return normalizeCodevalancheKeyboardKeymap(keymap)
   } catch {
@@ -69,7 +78,7 @@ export function buildCodevalancheDesktopMenuKeymapOverrides(
   keymap: CodevalancheKeyboardKeymap,
   rows: readonly CodevalancheKeyboardShortcutRow[] = CODEVALANCHE_KEYBOARD_SHORTCUTS,
 ): CodevalancheDesktopMenuKeymapOverrides {
-  const overrides: Record<string, { modifiers: readonly string[]; key: string } | null> = {}
+  const overrides: Record<string, CodevalancheDesktopMenuKeymapOverrides[string]> = {}
   for (const resolved of resolveCodevalancheKeyboardShortcutRows(rows, keymap)) {
     if (resolved.row.rebind.kind !== "desktop-menu" || !resolved.customised) continue
     const chord = resolved.chords[0]

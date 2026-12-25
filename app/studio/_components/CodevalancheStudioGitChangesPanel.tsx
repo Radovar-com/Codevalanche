@@ -1,6 +1,6 @@
 "use client"
 
-import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
+import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { AlertDialogSurface } from "@/components/ui/dialog"
 import { BusyIndicator, LoadingState, EmptyState, ErrorState } from "@/components/ui/screen-states"
 import { Input } from "@/components/ui/input"
@@ -30,12 +30,12 @@ import {
   describeCodevalancheStudioGitCommitResult,
   buildCodevalancheStudioGitSelectedCommit,
   resolveCodevalancheStudioGitCommitGate,
+  isCodevalancheStudioGitRepositoryAbsent,
   resolveCodevalancheStudioGitChangesPanelState,
   type CodevalancheStudioGitChangeGroup,
   type CodevalancheStudioGitChangesSnapshot,
 } from "@/app/studio/_components/codevalancheStudioGitChangesModel"
 import {
-  CODEVALANCHE_STUDIO_GIT_DISCARD_REVIEW_CHANGED,
   buildCodevalancheStudioGitDiscardHunkRequest,
   buildCodevalancheStudioGitDiscardRequest,
   isCodevalancheStudioGitDiscardPromptCurrent,
@@ -47,9 +47,7 @@ import { CodevalancheStudioGitBranchPicker } from "@/app/studio/_components/Code
 import { CodevalancheStudioGitPullRequestsPanel } from "@/app/studio/_components/CodevalancheStudioGitPullRequestsPanel"
 import { CodevalancheStudioGitBranchCompare } from "@/app/studio/_components/CodevalancheStudioGitBranchCompare"
 import { CodevalancheStudioGitHistory } from "@/app/studio/_components/CodevalancheStudioGitHistory"
-import { CodevalancheStudioDiff, type CodevalancheStudioDiffLineCommentInput, type CodevalancheStudioDiffProps } from "./CodevalancheStudioDiff"
-import { buildCodevalancheStudioPullRequestLineCommentRequest } from "./codevalancheStudioPullRequestActionsModel.ts"
-import { showToast } from "@/components/ui/toast"
+import { CodevalancheStudioDiff, type CodevalancheStudioDiffProps } from "./CodevalancheStudioDiff"
 import {
   CodevalancheStudioEditableGitChangesDiff,
   CodevalancheStudioGitChangesRefreshButton,
@@ -60,12 +58,16 @@ import {
   codevalancheStudioGitStatusLetter,
   deriveCodevalancheStudioGitSelectionControls,
   layoutCodevalancheStudioGitChanges,
+  shownCodevalancheStudioGitSelection,
   splitCodevalancheStudioGitPath,
   summarizeCodevalancheStudioGitChanges,
   type CodevalancheStudioGitChangesScope,
 } from "./codevalancheStudioGitChangesLayout"
-import { useCodevalancheStudioConversationTouchedFiles } from "./codevalancheStudioConversationTouchedFiles"
-import { requestCodevalancheStudioChangedFileCountRead } from "./useCodevalancheStudioChangedFileCount.ts"
+import { useCodevalancheStudioConversationTouchedFiles, useCodevalancheStudioConversationTouchedOlderRemaining } from "./codevalancheStudioConversationTouchedFiles"
+import { useCodevalancheStudioGitLineComment } from "./useCodevalancheStudioGitLineComment.ts"
+import { useCodevalancheStudioGitBranchSwitch } from "./useCodevalancheStudioGitBranchSwitch.ts"
+import { useCodevalancheStudioGitChangesAnnounced, useCodevalancheStudioGitChangesFollow } from "./useCodevalancheStudioGitChangesFollow.ts"
+import { useCodevalancheStudioKeptGitText } from "./useCodevalancheStudioKeptGitText.ts"
 import type {
   CodevalancheDiffWhitespaceControl,
   CodevalancheDiffWhitespaceOverride,
@@ -73,10 +75,15 @@ import type {
 import { scopeCodevalancheAgentCopyUrl, useCodevalancheStudioAgentCopyConversation } from "./codevalancheStudioAgentCopyScope.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
-// 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
-const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
+// 28 Nov 2026 (Ș3): through the door, so a read the engine never answers ends at 35 s. A commit
+// or a discard keeps the door's own limit for changes: the engine goes on with it after we stop waiting.
+const requestRouteWithin: typeof fetch = (route, init) =>
+  requestCodevalancheRoute(route, init?.method === "POST" ? init : { ...init, timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
 
 // Keep the original zero-padding actions and inherited Git typography.
+const gitUrl = (workspaceId: string) => scopeCodevalancheAgentCopyUrl(codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId))
+const openPullRequestUrl = (workspaceId: string, branch: string) => scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/pull-requests", workspaceId)}?state=open&headRefName=${encodeURIComponent(branch)}&limit=1`)
+const changesUrl = (workspaceId: string) => scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=changes`)
 const GIT_ACTION_CLASS = "cv-text-target whitespace-normal rounded-[var(--cv-radius-control)] text-[length:inherit] leading-[inherit] font-normal ui-hover-surface focus-visible:ring-inset focus-visible:ring-offset-0 disabled:pointer-events-auto"
 
 type CommitReceipt = { sha: string; message: string; committedPaths: string[] }
@@ -138,9 +145,11 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
     whitespaceControl: CodevalancheDiffWhitespaceControl | null
     defaultIgnoreWhitespace?: boolean
     hunks: DiffHunk[]
+    hunksHidden: boolean
     binary: boolean
   } | null>(null)
-  const [commitMessage, setCommitMessage] = useState("")
+  const { text: commitMessage = "", keep: keepCommitMessage, forget: forgetCommitMessage, sending: committing, track: trackCommit,
+  } = useCodevalancheStudioKeptGitText<string>(workspaceId, "commit")
   /**
    * The discard question, bound to the version it was asked about.
    *
@@ -163,6 +172,9 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
   const diffRequestSeq = useRef(0)
   const activeOwner = useRef(true)
   const fragmentEditor = useRef<HTMLDivElement>(null)
+  // The Branches, Compare and History tabs read for themselves; Refresh asks the open one too.
+  const [tabRead, setTabRead] = useState(0)
+  const announced = useCodevalancheStudioGitChangesAnnounced(!input.fetchImpl)
 
   const view = useMemo(
     () => buildCodevalancheStudioGitChangesView({ snapshot, commitMessage }),
@@ -176,7 +188,12 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
   const [tab, setTab] = useState<PanelTab>("changes")
   const [scope, setScope] = useState<CodevalancheStudioGitChangesScope>("conversation")
   const touched = useCodevalancheStudioConversationTouchedFiles(workspaceId, input.conversationId)
-  const sections = useMemo(() => layoutCodevalancheStudioGitChanges(view.rows, { scope, touched }), [view.rows, scope, touched])
+  const olderRemaining = useCodevalancheStudioConversationTouchedOlderRemaining(workspaceId, input.conversationId)
+  /** The conversation's own list goes only as far back as the messages that are loaded. */
+  const partialScope = touched && scope === "conversation" && olderRemaining > 0
+    ? studioT("studio.core.olderMessagesNotLoaded", { count: olderRemaining }) : null
+  const sections = useMemo(() => layoutCodevalancheStudioGitChanges(view.rows, { scope, touched, repositoryRoot: snapshot?.repositoryRoot ?? "" }), [view.rows, scope, touched, snapshot?.repositoryRoot])
+  const shownSelection = useMemo(() => shownCodevalancheStudioGitSelection(sections, selection), [sections, selection])
   const counts = summarizeCodevalancheStudioGitChanges(snapshot)
   const entryByRowKey = useMemo(() => new Map([
     ...(snapshot?.staged ?? []).map((entry) => [`staged:${entry.path}` as string, entry] as const),
@@ -184,50 +201,16 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
     ...(snapshot?.untracked ?? []).map((entry) => [`untracked:${entry.path}` as string, entry] as const),
   ]), [snapshot])
 
-  const [activeOpenPr, setActiveOpenPr] = useState<{ number: number; headSha: string } | null>(null)
-  useEffect(() => {
-    if (!workspaceId || !snapshot?.branch) { setActiveOpenPr(null); return }
-    let cancelled = false
-    void request(scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/pull-requests", workspaceId)}?state=open&headRefName=${encodeURIComponent(snapshot.branch)}&limit=1`), { cache: "no-store" })
-      .then((res) => res.json().catch(() => null))
-      .then((payload: { ok?: boolean; pullRequests?: readonly { number?: number; headRefOid?: string; headSha?: string }[] } | null) => {
-        if (cancelled) return
-        const pr = payload?.ok ? payload.pullRequests?.[0] : null
-        const headSha = pr?.headSha || pr?.headRefOid || snapshot.headSha || ""
-        if (pr && typeof pr.number === "number" && headSha) {
-          setActiveOpenPr({ number: pr.number, headSha })
-        } else {
-          setActiveOpenPr(null)
-        }
-      })
-      .catch(() => { if (!cancelled) setActiveOpenPr(null) })
-    return () => { cancelled = true }
-  }, [request, snapshot?.branch, snapshot?.headSha, workspaceId])
-
-  const addDiffLineComment = useCallback(async (comment: CodevalancheStudioDiffLineCommentInput): Promise<boolean> => {
-    if (!workspaceId || !activeOpenPr) return false
-    const commentRequest = buildCodevalancheStudioPullRequestLineCommentRequest(workspaceId, activeOpenPr.number, activeOpenPr.headSha, comment)
-    try {
-      const response = await request(commentRequest.url, commentRequest.init)
-      const payload = await response.json().catch(() => null) as { ok?: unknown } | null
-      const ok = response.ok && payload?.ok === true
-      showToast(ok ? { kind: "success", message: studioT("studio.git.lineComment.sent") } : { kind: "error", message: studioT("studio.git.lineComment.failed") })
-      return ok
-    } catch {
-      showToast({ kind: "error", message: studioT("studio.git.lineComment.failed") })
-      return false
-    }
-  }, [activeOpenPr, request, workspaceId])
+  const { activeOpenPr, addDiffLineComment } = useCodevalancheStudioGitLineComment({ workspaceId, request, openPullRequestUrl, snapshot })
 
   const refresh = useCallback(async () => {
     if (!workspaceId) return
     const seq = ++requestSeq.current
-    ++diffRequestSeq.current
     setLoading(true)
     setError(null)
     try {
       const response = await request(
-        scopeCodevalancheAgentCopyUrl(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)}?view=changes`),
+        changesUrl(workspaceId),
         { method: "GET", cache: "no-store" },
       )
       const body = await response.json() as {
@@ -238,14 +221,19 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
         repositoryRoot?: string
       }
       if (seq !== requestSeq.current) return
-      ++diffRequestSeq.current
       if (!response.ok || !body.ok || !body.changes) {
-        setSnapshot(null); setDiff(null); setActiveRowKey(null)
+        // A read that failed leaves the last one on screen, with any edit still open in it.
+        if (isCodevalancheStudioGitRepositoryAbsent(body.code)) {
+          ++diffRequestSeq.current
+          setSnapshot(null); setDiff(null); setActiveRowKey(null)
+        }
         setDiscardPrompt(null); setHunkDiscardPrompt(null)
         setError({ code: body.code ?? null, message: studioT("studio.git.readChangesFailed"), detail: joinCodevalancheFailureDetail(body.code, body.error), repositoryRoot: body.repositoryRoot })
         return
       }
+      ++diffRequestSeq.current
       setSnapshot(body.changes)
+      announced.listShown(body.changes)
       setLastReadAt(new Date().toISOString())
       setSelection(new Set())
       setDiff(null)
@@ -261,18 +249,16 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
       if (staleDiscard) setDiscardPrompt(null)
       if (staleHunkDiscard) setHunkDiscardPrompt(null)
       if (staleDiscard || staleHunkDiscard) {
-        setError({ code: "status_stale", message: CODEVALANCHE_STUDIO_GIT_DISCARD_REVIEW_CHANGED })
+        setError({ code: "status_stale", message: studioT("studio.projects.errors.changed") })
       }
     } catch {
       if (seq !== requestSeq.current) return
-      ++diffRequestSeq.current
-      setSnapshot(null); setDiff(null); setActiveRowKey(null)
       setDiscardPrompt(null); setHunkDiscardPrompt(null)
       setError({ code: null, message: studioT("studio.git.readChangesUnreachable") })
     } finally {
       if (seq === requestSeq.current) setLoading(false)
     }
-  }, [request, workspaceId])
+  }, [announced, request, workspaceId])
 
   useEffect(() => {
     activeOwner.current = true
@@ -286,6 +272,14 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
     }
   }, [refresh])
 
+  useCodevalancheStudioGitChangesFollow({
+    workspaceId, request, url: changesUrl, announced, requestSeq, fragmentEditor,
+    // A ticked file, an open diff, a question or a message being written.
+    undisturbed: !busy && !loading && error === null && selection.size === 0 && activeRowKey === null && diff === null
+      && discardPrompt === null && hunkDiscardPrompt === null && commitMessage === "",
+    onNewer: (changes) => { setSnapshot(changes); setLastReadAt(new Date().toISOString()) },
+  })
+
   const post = useCallback(async (payload: Record<string, unknown>) => {
     if (!workspaceId || busy) return null
     // A read started before this mutation cannot replace its newer snapshot.
@@ -296,7 +290,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
     setError(null)
     try {
       const response = await request(
-        scopeCodevalancheAgentCopyUrl(codevalancheRoutePath("/api/codevalanche/workspaces/:param/git", workspaceId)),
+        gitUrl(workspaceId),
         {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -311,10 +305,16 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
         code?: string
         error?: string
       }
+      // Before the owner check: the commit was made even if the pane has closed since.
+      if (response.ok && body.ok && payload.action === "commit") forgetCommitMessage(commitMessage)
       if (!activeOwner.current) return null
       if (!response.ok || !body.ok) {
         const notice = body.code === "status_stale" ? "studio.projects.errors.changed"
-          : body.code === "private_page_staged" ? "studio.git.privatePageStaged" : null
+          : body.code === "private_page_staged" ? "studio.git.privatePageStaged"
+          : body.code === "selection_path_overlap" ? "studio.git.selectionPathOverlap"
+          : body.code === "removed_file_on_disk" ? "studio.git.removedFileOnDisk"
+          : body.code === "discard_conflict" ? "studio.git.discardConflict"
+          : body.code === "discard_submodule" ? "studio.git.discardSubmodule" : null
         const refusal: PanelError = {
           code: body.code ?? null,
           message: studioT(notice ?? "studio.git.requestRefused"),
@@ -337,7 +337,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
         setDiff(null)
         setActiveRowKey(null)
       }
-      if (!input.fetchImpl) requestCodevalancheStudioChangedFileCountRead()
+      announced.changed(body.changes)
       return body
     } catch {
       if (!activeOwner.current) return null
@@ -346,7 +346,15 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
     } finally {
       if (activeOwner.current) setBusy(false)
     }
-  }, [workspaceId, busy, refresh, request, input.fetchImpl, snapshot])
+  }, [workspaceId, busy, commitMessage, forgetCommitMessage, refresh, request, snapshot, announced])
+
+  const switchBranch = useCodevalancheStudioGitBranchSwitch({
+    workspaceId, request, url: gitUrl, snapshot, busy,
+    onStart: () => { ++requestSeq.current; ++diffRequestSeq.current; setLoading(false); setBusy(true); setError(null) },
+    onSwitched: async () => { announced.branchSwitched(workspaceId!); setTabRead((read) => read + 1); await refresh() },
+    onRefused: (message, detail) => { if (activeOwner.current) setError({ code: null, message, detail }) },
+    onEnd: () => { if (activeOwner.current) setBusy(false) },
+  })
 
   /**
    * Opens one file's diff.
@@ -377,7 +385,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
       )
       const body = await response.json() as {
         ok?: boolean
-        diff?: { patch: string; whitespace?: { persistedDefault?: boolean }; whitespaceControl?: CodevalancheDiffWhitespaceControl; hunks?: DiffHunk[]; binary?: boolean }
+        diff?: { patch: string; whitespace?: { persistedDefault?: boolean }; whitespaceControl?: CodevalancheDiffWhitespaceControl; hunks?: DiffHunk[]; hunksShown?: boolean; binary?: boolean }
         error?: string
       }
       if (!activeOwner.current || seq !== diffRequestSeq.current) return
@@ -392,7 +400,9 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
         patch: body.diff.patch,
         whitespaceControl: body.diff.whitespaceControl ?? null,
         defaultIgnoreWhitespace: body.diff.whitespace?.persistedDefault,
-        hunks: body.diff.hunks ?? [],
+        // A part the shown diff leaves out may not be chosen by its number.
+        hunks: body.diff.hunksShown === false ? [] : body.diff.hunks ?? [],
+        hunksHidden: body.diff.hunksShown === false,
         binary: body.diff.binary === true,
       })
       setHunkDiscardPrompt(null)
@@ -412,8 +422,10 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
   }, [])
 
   // P1-8: ticked files are the whole commit; without a tick, the staged set.
-  const selectedCommit = buildCodevalancheStudioGitSelectedCommit({ rows: view.rows, selection })
-  const commitPaths = selectedCommit?.paths ?? view.stagedPaths
+  // Ticks the filter hides never turn into a commit of everything staged.
+  const selectedCommit = buildCodevalancheStudioGitSelectedCommit({ rows: view.rows, selection: shownSelection })
+  const onlyHiddenTicks = selection.size > 0 && shownSelection.size === 0
+  const commitPaths = selectedCommit?.paths ?? (onlyHiddenTicks ? [] : view.stagedPaths)
   const commitGate = selectedCommit
     ? resolveCodevalancheStudioGitCommitGate({
         stagedCount: selectedCommit.paths.length,
@@ -422,7 +434,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
       })
     : view.commitGate
   const { stageable, unstageable, discardable, stageReasonKey, unstageReasonKey, discardReasonKey } =
-    deriveCodevalancheStudioGitSelectionControls({ rows: view.rows, selection, hasSnapshot: Boolean(snapshot) })
+    deriveCodevalancheStudioGitSelectionControls({ rows: view.rows, selection: shownSelection, hasSnapshot: Boolean(snapshot) })
   const stageReason = stageReasonKey ? studioT(stageReasonKey) : null
   const unstageReason = unstageReasonKey ? studioT(unstageReasonKey) : null
   const discardReason = discardReasonKey ? studioT(discardReasonKey) : null
@@ -469,7 +481,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
       busy={busy}
       loading={loading}
       fragmentEditorRef={fragmentEditor}
-      onRefresh={() => void refresh()}
+      onRefresh={() => { setTabRead((read) => read + 1); void refresh() }}
     />
   )
   const editablePatch = diff?.group === "unstaged" && !diff.binary && diff.whitespaceControl?.pressed === false
@@ -570,37 +582,29 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
     </>)
   }
 
-  if (activeTab === "history" && workspaceId) {
-    return (<>{header}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto text-sm" data-testid="git-changes-history">
-        <CodevalancheStudioGitHistory workspaceId={workspaceId} fetchImpl={input.fetchImpl} />
-      </div>
-    </>)
-  }
-
-  if (activeTab === "compare" && workspaceId) {
-    return (<>{header}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto text-sm" data-testid="git-changes-compare">
-        <CodevalancheStudioGitBranchCompare workspaceId={workspaceId} fetchImpl={input.fetchImpl} />
-      </div>
-    </>)
-  }
-
-  if (activeTab === "branches") {
-    return (<>{header}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto text-sm" data-testid="git-changes-branches">
+  const otherTab = !workspaceId || activeTab === "changes" ? null : (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto text-sm" data-testid={`git-changes-${activeTab}`}>
+      {activeTab === "history" ? <CodevalancheStudioGitHistory workspaceId={workspaceId} readKey={tabRead} fetchImpl={input.fetchImpl} /> : null}
+      {activeTab === "compare" ? <CodevalancheStudioGitBranchCompare workspaceId={workspaceId} readKey={tabRead} fetchImpl={input.fetchImpl} /> : null}
+      {activeTab === "branches" ? <>
+        {error && snapshot ? <div className="px-3 py-3"><Banner tone="danger" data-testid="git-branch-switch-error">
+          <CodevalancheStudioFailureText failure={{ sentence: error.message, code: null, detail: error.detail ?? null }} />
+        </Banner></div> : null}
         <CodevalancheStudioGitBranchPicker
           workspaceId={workspaceId}
           currentWorktreePath={snapshot?.repositoryRoot ?? null}
+          readKey={tabRead}
+          onSelect={snapshot && !snapshot.agentCopyReadOnly ? (refName) => void switchBranch(refName) : undefined}
           fetchImpl={input.fetchImpl}
         />
         {input.showPullRequests !== false ? <CodevalancheStudioGitPullRequestsPanel workspaceId={workspaceId} conversationId={input.conversationId} /> : null}
-      </div>
-    </>)
-  }
+      </> : null}
+    </div>
+  )
 
-  return (<>{header}
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto text-sm" data-testid="git-changes-panel" data-panel-state={panelState}>
+  // Changes stays mounted under another tab: a hunk being edited there keeps its text.
+  return (<>{header}{otherTab}
+    <div className={otherTab ? "hidden" : "flex min-h-0 flex-1 flex-col overflow-y-auto text-sm"} data-testid="git-changes-panel" data-panel-state={panelState}>
       {/* Scope follows the returned repository, independently of the conversation filter. */}
       <div className="flex flex-col gap-2 px-3 pt-3 pb-2" data-testid="git-changes-scope">
         <p className="flex flex-wrap gap-x-1 text-platform-caption text-[var(--cv-fg-muted)]">
@@ -609,7 +613,9 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
             : studioT("studio.git.changes.changesScope")}</span> : null}
           {panelState === "ready" && counts ? <>
             <span aria-hidden> · </span>
-            <span data-testid="git-changes-summary" className="tabular-nums">{studioT("studio.git.changes.changesCounts", { count: formatCodevalancheStudioNumber(counts.files), added: formatCodevalancheStudioNumber(counts.added), deleted: formatCodevalancheStudioNumber(counts.deleted) })}</span>
+            <span data-testid="git-changes-summary" className="tabular-nums">{counts.lines
+              ? studioT("studio.git.changes.changesCounts", { count: formatCodevalancheStudioNumber(counts.files), added: formatCodevalancheStudioNumber(counts.lines.added), deleted: formatCodevalancheStudioNumber(counts.lines.deleted) })
+              : studioT("studio.count.files", { count: counts.files })}</span>
           </> : null}
         </p>
         {touched ? (
@@ -650,8 +656,9 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
             ? <EmptyState variant="inline" message={studioT("studio.remaining.git.noLocalChanges")} testId="git-changes-empty"
               className="px-3 py-3 text-platform-caption text-[var(--cv-fg-muted)]" />
             // Nothing of this conversation's own: the way out is the whole folder.
-            : <EmptyState message={studioT("studio.git.changes.conversationEmpty")} actionLabel={studioT("studio.git.changes.scopeFolder")} onAction={() => setScope("folder")} testId="git-changes-conversation-empty" />
+            : <EmptyState message={partialScope ?? studioT("studio.git.changes.conversationEmpty")} actionLabel={studioT("studio.git.changes.scopeFolder")} onAction={() => setScope("folder")} testId="git-changes-conversation-empty" />
         ) : null}
+        {sections.length > 0 && partialScope ? <p className="px-3 py-2 text-platform-caption text-[var(--cv-fg-muted)]">{partialScope}</p> : null}
         {sections.map(({ group, rows }) => {
           return (
             <section key={group ?? "all"} data-testid={`git-changes-group-${group ?? "all"}`}>
@@ -781,7 +788,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
                 const request = buildCodevalancheStudioGitDiscardRequest(discardPrompt, { workspaceId, repositoryRoot: snapshot?.repositoryRoot })
                 setDiscardPrompt(null)
                 if (!request) {
-                  setError({ code: "status_stale", message: CODEVALANCHE_STUDIO_GIT_DISCARD_REVIEW_CHANGED })
+                  setError({ code: "status_stale", message: studioT("studio.projects.errors.changed") })
                   return
                 }
                 void post(request)
@@ -848,6 +855,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
       {diff && diff.group !== "untracked" ? (
         <div className="border-t px-3 py-1 text-xs" data-testid="git-changes-hunks">
           {diff.binary ? <p>{studioT("studio.git.hunkBinary")}</p> : null}
+          {diff.hunksHidden ? <p data-testid="git-changes-hunks-hidden">{studioT("studio.git.hunksHidden")}</p> : null}
           {diff.hunks.map((hunk) => (
             <div key={hunk.header + hunk.index} className="flex flex-wrap items-center gap-2 py-0" data-testid={`git-changes-hunk-${hunk.index}`}>
               <span className="font-mono">{studioT("studio.git.hunkLabel", { index: hunk.index + 1, added: hunk.added, deleted: hunk.deleted })}</span>
@@ -910,7 +918,7 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
                     const request = buildCodevalancheStudioGitDiscardHunkRequest(hunkDiscardPrompt, { workspaceId, repositoryRoot: snapshot?.repositoryRoot })
                     setHunkDiscardPrompt(null)
                     if (!request) {
-                      setError({ code: "status_stale", message: CODEVALANCHE_STUDIO_GIT_DISCARD_REVIEW_CHANGED })
+                      setError({ code: "status_stale", message: studioT("studio.projects.errors.changed") })
                       return
                     }
                     void post(request)
@@ -941,28 +949,25 @@ function CodevalancheStudioGitChangesWorkspacePanel(input: GitChangesPanelInput)
             data-testid="git-commit-message"
             aria-label={studioT("studio.remaining.commitMessage")}
             value={commitMessage}
-            onChange={(event) => setCommitMessage(event.target.value)}
+            onChange={(event) => keepCommitMessage(() => event.target.value)}
             placeholder={studioT("studio.remaining.commitMessage")}
           />
         </label>
-        {!(busy || !commitGate.ready) ? <Button variant="unstyled" size="unstyled"
+        {!(busy || committing || !commitGate.ready) ? <Button variant="unstyled" size="unstyled"
           type="button"
           className={GIT_ACTION_CLASS + " mt-2"}
           data-testid="git-commit-submit"
 
           data-disabled-reason=""
           onClick={async () => {
-            const result = await post({
+            const result = await trackCommit(post({
               action: "commit",
               message: commitMessage,
               statusToken: snapshot?.statusToken,
               ...(selectedCommit ? { paths: selectedCommit.paths } : {}),
-            })
+            }))
             // The receipt quotes the server's verified commit, never the input.
-            if (result?.commit) {
-              setReceipt(result.commit)
-              setCommitMessage("")
-            }
+            if (result?.commit) setReceipt(result.commit)
           }}
         >
           {selectedCommit ? studioT("studio.git.selective.commitSelected") : studioT("studio.remaining.commit")}

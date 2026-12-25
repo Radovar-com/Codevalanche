@@ -10,10 +10,11 @@ pub(crate) mod cli_lines;
 pub mod codex;
 pub mod codex_continuation;
 mod codex_delete_guard;
-pub use codex_delete_guard::session_hook_args as codex_session_hook_args;
+pub use codex_delete_guard::{is_session_hook as codex_is_session_hook, session_hook_args as codex_session_hook_args};
 mod codex_local;
 pub mod controls;
 pub mod deepseek;
+mod dedicated_io;
 pub mod events;
 pub mod gemini;
 pub mod mcp;
@@ -21,8 +22,9 @@ pub mod muse;
 pub mod opencode;
 pub mod parked;
 pub mod pi;
-mod process_result;
+pub(crate) mod process_result;
 mod queued_sink;
+mod start;
 pub(crate) mod stop_id;
 mod owned_idle;
 pub use owned_idle::TurnHandoff;
@@ -171,21 +173,6 @@ pub(crate) fn spawn_failure_diagnostic(sink: &dyn ActorEventSink, actor: &str, e
     let _ = sink.commit(serde_json::json!({"kind":"evidence","entry":{"kind":"diagnostic","content":content}}));
 }
 impl ActorResources {
-    pub(crate) fn spawn_process(
-        &self,
-        launch: codevalanche_agent_process::Launch,
-        runner: Arc<dyn codevalanche_agent_process::HelperRunner>,
-    ) -> io::Result<codevalanche_agent_process::AgentProcess> {
-        let spawned = if self.sink.retain_idle_process() {
-            codevalanche_agent_process::AgentProcess::spawn_with_helper_runner_retaining_children(launch, runner, self.setup_gate())
-        } else {
-            codevalanche_agent_process::AgentProcess::spawn_with_helper_runner(launch, runner, self.setup_gate())
-        };
-        if spawned.is_ok() {
-            self.sink.process_started();
-        }
-        spawned
-    }
     pub fn setup_gate(&self) -> codevalanche_agent_process::BeforeSetup {
         let authority = self.authority.clone();
         let model = self.model.clone();

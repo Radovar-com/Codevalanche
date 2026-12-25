@@ -3,8 +3,8 @@
  *
  * The place never depends on the position of the element in the source text (mandate, vision item 4).
  * It is looked up in this order: the element's own `data-cv-anchor` (or the nearest ancestor's), the
- * quoted text with its neighbours, then the selector together with the element's text. A thread whose
- * place is gone is reported as lost, never dropped.
+ * quoted text with its neighbours, then the selector; the first and the last only while the text there is
+ * still the one commented on. A thread whose place is gone is reported as lost, never dropped.
  *
  * The frame describes a version as a flat list of elements (`PageSnapshot`); this module is pure so the
  * same decision is made in the app, in tests and, later, for the agent tools.
@@ -36,15 +36,17 @@ const collapse = (value: string) => value.replace(/\s+/gu, " ").trim()
 /** Relocates a saved anchor in a (possibly newer) version of the page. */
 export function relocatePageAnchor(anchor: PageAnchor, page: PageSnapshot): PageAnchorPlace {
   const quote = anchor.quote ? collapse(anchor.quote) : ""
+  const was = collapse(anchor.elementText ?? "")
+  const alike = (element: PageSnapshotElement) => similarity(was, collapse(element.text).slice(0, PAGE_ANCHOR_LIMITS.elementText)) >= 0.6
   if (anchor.anchorId) {
     const owner = page.elements.findIndex(element => element.ownAnchor && element.anchorId === anchor.anchorId)
     if (owner >= 0) {
-      if (!quote) return { found: true, by: "anchor", element: owner, range: null }
       // The anchored block still exists; the quote is looked up inside it and its descendants first.
-      const inside = bestQuote(anchor, page.elements.map((element, index) => ({ element, index }))
-        .filter(({ element }) => element.anchorId === anchor.anchorId))
+      const block = page.elements.map((element, index) => ({ element, index })).filter(({ element }) => element.anchorId === anchor.anchorId)
+      const inside = quote ? bestQuote(anchor, block) : null
       if (inside) return { found: true, by: "anchor", element: inside.index, range: inside.range }
-      return { found: true, by: "anchor", element: owner, range: null }
+      // The commented element may be the block or a part of it. A picture has no text to compare.
+      if (!was || block.some(({ element }) => alike(element))) return { found: true, by: "anchor", element: owner, range: null }
     }
   }
   if (quote) {
@@ -53,9 +55,8 @@ export function relocatePageAnchor(anchor: PageAnchor, page: PageSnapshot): Page
   }
   const sameSelector = page.elements.findIndex(element => element.selector === anchor.selector)
   if (sameSelector >= 0) {
-    const was = collapse(anchor.elementText ?? "")
-    const now = collapse(page.elements[sameSelector]!.text).slice(0, PAGE_ANCHOR_LIMITS.elementText)
-    if (!was ? !now : similarity(was, now) >= 0.6) return { found: true, by: "selector", element: sameSelector, range: null }
+    const same = page.elements[sameSelector]!
+    if (was ? alike(same) : !collapse(same.text)) return { found: true, by: "selector", element: sameSelector, range: null }
   }
   return { found: false }
 }

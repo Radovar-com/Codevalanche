@@ -54,6 +54,17 @@ test("native IPC failures are surfaced instead of being swallowed", () => {
   }
 });
 
+test("a refusal that is not the account service's is never reported as a rejected sign-in", async () => {
+  const { describeCodevalancheAccountAuthError: describe } = await import("../../lib/codevalanche/session/codevalancheAccountAuthErrorMessages.ts");
+  assert.equal(describe("credential_store_unavailable"), "studio.account.error.secureStorageUnavailable");
+  assert.equal(describe("browser_open_failed"), "studio.account.error.browserOpenFailed");
+  assert.equal(describe("sign_in_cancelled"), "studio.account.error.signInCancelled");
+  // A saved sign-in that ended or can no longer be opened: sign in again.
+  for (const code of ["invalid_grant", "account_session_revoked", "decrypt_failed", "corrupted"]) {
+    assert.equal(describe(code), "studio.account.error.sessionExpired", code);
+  }
+});
+
 test("cancel remains reachable while native exchange or admission is in flight", () => {
   assert.match(source, /data-testid="welcome-cancel-sign-in"/);
   assert.match(
@@ -147,17 +158,17 @@ test("a failed boot restore maps every code it can carry to actionable copy", ()
       `${transient} is retried by the shell and must read as temporary`,
     );
   }
-  for (const permanent of [
-    "exchange_invalid",
-    "invalid_grant",
-    "offline_snapshot_invalid",
-    "credential_store_unavailable",
-    "restore_failed",
-  ]) {
+  for (const [permanent, copy] of Object.entries({
+    exchange_invalid: "rejected",
+    invalid_grant: "sessionExpired",
+    offline_snapshot_invalid: "rejected",
+    credential_store_unavailable: "secureStorageUnavailable",
+    restore_failed: "rejected",
+  })) {
     assert.match(
       messages[0],
-      new RegExp(`${permanent}: "studio\\.account\\.error\\.rejected"`),
-      `${permanent} is permanent and must not promise a retry will fix it`,
+      new RegExp(`${permanent}: "studio\\.account\\.error\\.${copy}"`),
+      `${permanent} is permanent and must not read as an outage that passes by itself`,
     );
   }
 });

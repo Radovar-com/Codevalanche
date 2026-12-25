@@ -83,7 +83,7 @@ export type CodevalancheDesktopSettingsPanelSharedProps = {
    * rewrites several fields at once and the SET of fields is decided by the
    * model, not by whichever handler happened to be reachable from the section.
    */
-  onSettingsRestore: (next: CodevalancheDesktopSettings) => Promise<void> | void
+  onSettingsRestore: (next: CodevalancheDesktopSettings) => Promise<boolean> | void
   onTerminalChange?: (next: CodevalancheDesktopTerminalSettings) => void
   onDiffChange?: (next: CodevalancheDesktopDiffSettings) => void
   onGitChange?: (next: CodevalancheDesktopGitSettings) => void

@@ -54,6 +54,7 @@ export type CodevalancheRuntimePackActivationRefusal =
   | "payload_invalid"
   | "rollback_refused"
   | "canary_failed"
+  | "canary_timed_out"
   | "archive_invalid"
   | "download_failed"
   | "extraction_failed"

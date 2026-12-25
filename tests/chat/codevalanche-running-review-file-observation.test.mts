@@ -258,3 +258,42 @@ test("an older shell still reads the running comparison every quiet window", asy
   await expectReview(page, "first.ts,dist/report.md")
   assert.deepEqual(errors, [])
 })
+
+test("the plan and the file list use complete counts even when the changed fragment is capped", async () => {
+  const { buildCodevalancheStudioRunPlanHud } = await import("../../app/studio/_components/codevalancheStudioRunPlanHudModel.ts")
+  const { getChangedFileCounts } = await import("../../app/studio/_components/changedFilesCardModel.ts")
+  const previewLines = Array.from({ length: 117 }, () => ({ type: "remove" as const, value: "old" }))
+  const file = {
+    status: "modified" as const, path: "work.ts", beforeLineCount: 400, afterLineCount: 400, lineDelta: 0,
+    addedLineCount: 200, deletedLineCount: 200, previewLines,
+    hunks: [{ lines: previewLines, id: "h", truncated: true, header: "@@", oldStart: 1, newStart: 1, oldCount: 400, newCount: 400 }],
+  }
+  const input = {
+    isRunningAgent: false, plan: { planId: "p", steps: [{ id: "one", title: "Work" }], summary: "Plan" },
+    latestReviewCompare: { summary: { changedFileCount: 1 }, files: [file] },
+    runningReviewCompare: { fileCount: 1, addedLineCount: 200, deletedLineCount: 200, firstChangedPath: "work.ts" },
+    latestRun: { id: "p", status: "completed" },
+  } as Parameters<typeof buildCodevalancheStudioRunPlanHud>[0]
+  for (const isRunningAgent of [true, false]) {
+    const view = buildCodevalancheStudioRunPlanHud({ ...input, isRunningAgent })
+    assert.deepEqual([view.addedLineCount, view.deletedLineCount], [200, 200])
+  }
+  assert.deepEqual(getChangedFileCounts(null, file), { added: 200, deleted: 200 })
+  const { addedLineCount: _a, deletedLineCount: _d, ...legacy } = file
+  assert.deepEqual(getChangedFileCounts(null, legacy), { added: 0, deleted: 117, partial: true })
+})
+
+test("a skipped comparison stays visible in the plan even without comparable changes", async () => {
+  const { buildCodevalancheStudioRunPlanHud } = await import("../../app/studio/_components/codevalancheStudioRunPlanHudModel.ts")
+  const input = {
+    isRunningAgent: false, plan: { planId: "p", steps: [{ id: "one", title: "Work" }], summary: "Plan" },
+    latestReviewCompare: { summary: { changedFileCount: 0 }, files: [], skippedFileCount: 1 },
+    runningReviewCompare: { fileCount: 0, addedLineCount: 0, deletedLineCount: 0, firstChangedPath: null, skippedFileCount: 1 },
+    latestRun: { id: "p", status: "completed" },
+  } as Parameters<typeof buildCodevalancheStudioRunPlanHud>[0]
+  for (const isRunningAgent of [true, false]) {
+    const view = buildCodevalancheStudioRunPlanHud({ ...input, isRunningAgent })
+    assert.match(view.fileSummary ?? "", /unavailable or partial line counts.*1/iu)
+    assert.equal(view.deletedLineCount, 0)
+  }
+})

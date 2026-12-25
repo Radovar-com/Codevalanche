@@ -3,7 +3,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-if(process.versions.node!=='24.18.1')throw new Error('Census requires explicit Node 24.18.1');
+if(process.versions.node!=='24.24.0')throw new Error('Census requires explicit Node 24.24.0');
 const directory=process.argv[2];
 if(!directory||!path.isAbsolute(directory))throw new Error('An isolated census directory is required');
 fs.mkdirSync(directory,{recursive:true});

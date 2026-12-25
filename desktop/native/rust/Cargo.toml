@@ -17,6 +17,8 @@ members = [
   "codevalanche-agent-control",
   "codevalanche-deepseek-launcher",
   "codevalanche-ai-connections",
+  "codevalanche-ai-transport",
+  "codevalanche-local-ai",
   "codevalanche-native-secret-store",
   "codevalanche-account-credential-authority",
   "codevalanche-automation-delivery",
@@ -26,6 +28,7 @@ members = [
   "codevalanche-repo-key",
   "codevalanche-cli-discovery",
   "codevalanche-device-preview",
+  "codevalanche-digest-contract",
   "codevalanche-cli-update",
   "codevalanche-github",
   "codevalanche-harness-registry",
@@ -42,6 +45,7 @@ members = [
   "codevalanche-process-birth",
   "codevalanche-own-processes",
   "codevalanche-projects",
+  "codevalanche-projects-core",
   "codevalanche-projects-lead",
   "codevalanche-missions",
   "codevalanche-safe-reset",
@@ -79,10 +83,12 @@ members = [
   "engine-host/codevalanche-loopback-http",
   "engine-host/fake-engine",
   "harness-probe",
+  "codevalanche-fs-journal-atomic",
   "kernel/codevalanche-fs-journal",
   "kernel/codevalanche-host-api",
   "kernel/codevalanche-index-core",
   "kernel/codevalanche-text-core",
+  "codevalanche-text-core-glob",
   "kernel/codevalanche-workspace-kernel",
   "pty-host/codevalanche-pty-host",
   "pty-host/codevalanche-pty-protocol",
@@ -103,6 +109,12 @@ edition = "2021"
 version = "0.1.0"
 
 [workspace.dependencies]
+bytes = "1"
+futures-util = "0.3"
+host_json = { package = "serde_json", version = "1" }
+reqwest = { version = "0.12", default-features = false }
+tokio = "1"
+uuid = "1"
 fancy-regex = "0.16"
 regex = "1"
 url = "2"

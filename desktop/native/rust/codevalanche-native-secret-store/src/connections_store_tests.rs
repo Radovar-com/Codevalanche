@@ -55,6 +55,49 @@ fn stage7_cloud_endpoint_key_revision_activate_atomically_without_legacy_aliases
 }
 
 #[test]
+fn a_saved_cloud_key_never_moves_to_another_address() {
+    let temp = tempdir().unwrap();
+    let mut store = ConnectionStore::load(temp.path()).unwrap();
+    let created = store.create(&json!({"requestId":"move","providerId":"openai-compatible-cloud","label":"Cloud"})).unwrap();
+    let id = created["connection"]["connectionId"].as_str().unwrap().to_owned();
+    let run = |url: &str| json!({"runConfig":{"baseUrl":url,"protocol":"chat_completions"}});
+    let change = |revision: u64, activation: &Value, patch: Value, secret: Value| {
+        json!({"connectionId":id,"expectedRevision":revision,"expectedActivationId":activation,"patch":patch,"secret":secret})
+    };
+    let accept = |store: &mut ConnectionStore, revision: u64, activation: &Value, prepared: &Value| {
+        store.activate(&json!({"connectionId":id,"expectedRevision":revision,"expectedActivationId":activation,"mutationId":prepared["mutationId"]}))
+    };
+    let keep = json!({"operation":"preserve"});
+    // Without a key there is nothing to protect: the address can change freely.
+    let first = store.prepare(&change(0, &Value::Null, run("https://draft.example/v1"), keep.clone()), &FixtureCustody).unwrap();
+    accept(&mut store, 0, &Value::Null, &first).unwrap();
+    let draft = store.connection(&id).unwrap()["activation"]["activationId"].clone();
+    let keyed = store.prepare(&change(1, &draft, run("https://old.example/v1"), json!({"operation":"set","value":"synthetic-old"})), &FixtureCustody).unwrap();
+    accept(&mut store, 1, &draft, &keyed).unwrap();
+    let before = store.publication(&id, &FixtureCustody).unwrap();
+    let active = before["activation"]["activationId"].clone();
+
+    for url in ["https://new.example/v1", "https://old.example:8443/v1", "https://old.example/v2"] {
+        assert_eq!(store.prepare(&change(2, &active, run(url), keep.clone()), &FixtureCustody), Err("connection_request_invalid"), "{url}");
+    }
+    assert_eq!(store.publication(&id, &FixtureCustody).unwrap(), before);
+
+    // The same address, written differently, keeps its key.
+    let same = store.prepare(&change(2, &active, run("HTTPS://OLD.example/v1/"), keep.clone()), &FixtureCustody).unwrap();
+    // A preparation left by an earlier version carries the old key to a new address: it is refused, then discardable.
+    store.document["connections"][&id]["pending"]["config"]["runConfig"]["baseUrl"] = json!("https://new.example/v1");
+    assert_eq!(accept(&mut store, 2, &active, &same), Err("connection_request_invalid"));
+    assert_eq!(store.publication(&id, &FixtureCustody).unwrap(), before);
+    store.discard(&json!({"connectionId":id,"mutationId":same["mutationId"]})).unwrap();
+
+    let moved = store.prepare(&change(2, &active, run("https://new.example/v1"), json!({"operation":"set","value":"synthetic-new"})), &FixtureCustody).unwrap();
+    accept(&mut store, 2, &active, &moved).unwrap();
+    let after = store.publication(&id, &FixtureCustody).unwrap();
+    assert_eq!(after["runConfig"]["baseUrl"], "https://new.example/v1");
+    assert_eq!(after["credentialValue"], "synthetic-new");
+}
+
+#[test]
 fn stage7_cloud_invalid_endpoints_are_refused_before_key_custody_and_bad_disk_rows_are_inert() {
     let temp = tempdir().unwrap();
     let mut store = ConnectionStore::load(temp.path()).unwrap();

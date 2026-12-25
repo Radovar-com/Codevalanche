@@ -46,6 +46,11 @@ fn public_address(ip: &IpAddr) -> bool {
         }
         IpAddr::V6(ip) => {
             let s = ip.segments();
+            // NAT64 (RFC 6052): the IPv4 host an IPv6-only network reaches here.
+            if s[..6] == [0x64, 0xff9b, 0, 0, 0, 0] {
+                let [.., a, b, c, d] = ip.octets();
+                return public_address(&IpAddr::V4([a, b, c, d].into()));
+            }
             s[0] & 0xe000 == 0x2000
                 && s[0] != 0x2002
                 && !(s[0] == 0x2001 && (s[1] < 0x200 || s[1] == 0xdb8))

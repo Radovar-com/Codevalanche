@@ -180,7 +180,7 @@ fn the_bridge_offers_developer_tools_exactly_when_the_build_has_them() {
 #[test]
 fn the_bridge_surface_is_the_methods_the_fixture_pins() {
     // The method NAMES and nesting. The contract snapshot (via `command_wiring`
-    // and the `census` module) pins the 81 DesktopHost methods; this pins that
+    // and the `census` module) pins the 82 DesktopHost methods; this pins that
     // bridge shape plus the five native Computer Use settings methods.
     let actual = bridge_execution();
     assert_eq!(
@@ -190,8 +190,8 @@ fn the_bridge_surface_is_the_methods_the_fixture_pins() {
     );
     assert_eq!(
         actual["methodNames"].as_array().map(|names| names.len()),
-        Some(108),
-        "the bridge no longer exposes 103 DesktopHost methods plus 5 Computer Use methods"
+        Some(109),
+        "the bridge no longer exposes 104 DesktopHost methods plus 5 Computer Use methods"
     );
     // Owner, 11 Oct 2026: no revert anywhere, neither for a CLI nor for the app.
     for retired in ["cliUpdates.revert", "updates.rollbackInfo", "updates.rollbackInstall"] {

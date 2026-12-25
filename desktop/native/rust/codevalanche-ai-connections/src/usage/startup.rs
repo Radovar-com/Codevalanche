@@ -203,7 +203,7 @@ fn recovery_lock(path: &Path, now_ms: i64) -> Option<RecoveryGuard> {
     let owner = json!({"format":"codevalanche-process-generation-lock/v1","pid":std::process::id(),"processStartFingerprint":own,"nonce":nonce,"createdAt":chrono::DateTime::from_timestamp_millis(now_ms).unwrap_or_default().to_rfc3339_opts(chrono::SecondsFormat::Millis,true)});
     let result = (|| {
         storage::write_json_atomic(&candidate.join("owner.json"), &owner).ok()?;
-        if codevalanche_fs_journal::atomic::move_entry(&candidate, path).is_err() {
+        if codevalanche_fs_atomic::atomic::move_entry(&candidate, path).is_err() {
             let current = storage::read_json(&path.join("owner.json"))
                 .ok()
                 .flatten()?;
@@ -228,8 +228,8 @@ fn recovery_lock(path: &Path, now_ms: i64) -> Option<RecoveryGuard> {
                 path.display(),
                 current["nonce"].as_str()?
             ));
-            codevalanche_fs_journal::atomic::move_entry(path, &quarantine).ok()?;
-            codevalanche_fs_journal::atomic::move_entry(&candidate, path).ok()?;
+            codevalanche_fs_atomic::atomic::move_entry(path, &quarantine).ok()?;
+            codevalanche_fs_atomic::atomic::move_entry(&candidate, path).ok()?;
         }
         Some(RecoveryGuard {
             path: path.into(),

@@ -65,6 +65,79 @@ fn fixture() -> (tempfile::TempDir, Context, Value, CatalogEntry) {
     (dir, ctx, artifact, entry)
 }
 
+#[test]
+fn status_keeps_missing_vision_part() {
+    let (_dir, ctx, ..) = fixture();
+    let entry = load_catalog().unwrap().into_iter().find(|e| e.vision_adapter().is_some()).unwrap();
+    let adapter = entry.vision_adapter().unwrap();
+    let store = model_store(&ctx).unwrap();
+    let installed = transfer::final_model_dir(&store, &entry);
+    fs::create_dir_all(&installed).unwrap();
+    fs::write(installed.join(&entry.file), b"weights").unwrap();
+    storage::write_json_atomic(&installed.join("model.json"),
+        &json!({"modelId":entry.model_id,"tag":entry.tag,"sha256":entry.sha256,"file":entry.file})).unwrap();
+    let first = transfer::staging_partial_path(&store, &entry);
+    fs::create_dir_all(first.parent().unwrap()).unwrap();
+    let part = first.with_file_name(format!("{}.part", adapter.sha256));
+    fs::write(&part, b"adapter prefix").unwrap();
+    let runtime = EngineRuntime::new();
+    for _ in 0..2 {
+        assert!(runtime.jobs(&ctx).is_empty(), "background repair is not a user download");
+        assert_eq!(fs::read(&part).unwrap(), b"adapter prefix");
+    }
+}
+
+#[test]
+fn interrupted_update_survives_restart() {
+    let (_dir, mut ctx, ..) = fixture();
+    let entry = load_catalog().unwrap().into_iter().find(|e| e.extra_parts.is_empty()).unwrap();
+    let store = model_store(&ctx).unwrap();
+    let installed = transfer::final_model_dir(&store, &entry);
+    fs::create_dir_all(&installed).unwrap();
+    fs::write(installed.join(&entry.file), b"old").unwrap();
+    storage::write_json_atomic(&installed.join("model.json"),
+        &json!({"modelId":entry.model_id,"tag":entry.tag,"sha256":"e".repeat(64),"file":entry.file})).unwrap();
+    let part = transfer::staging_partial_path(&store, &entry);
+    fs::create_dir_all(part.parent().unwrap()).unwrap();
+    fs::write(&part, b"new prefix").unwrap();
+    let runtime = EngineRuntime::new();
+    let mut value = job_owner::queued(&entry, "update", None, ctx.now_ms);
+    value["status"] = json!("failed");
+    value["finishedAt"] = value["updatedAt"].clone();
+    runtime.jobs.lock().unwrap().insert((ctx.user_data.clone(), entry.model_id.clone()), Job {
+        value: Arc::new(Mutex::new(value)), control: TransferControl::new(),
+        order: next_job_order(), active: Arc::default(),
+    });
+    ctx.now_ms += 11 * 60 * 1000;
+    for owner in [&runtime, &EngineRuntime::new()] {
+        let jobs = owner.jobs(&ctx);
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0]["action"], "update");
+        assert_eq!(jobs[0]["status"], "paused");
+        assert_eq!(jobs[0]["completedBytes"], 10);
+        assert_eq!(fs::read(&part).unwrap(), b"new prefix");
+        assert_eq!(fs::read(installed.join(&entry.file)).unwrap(), b"old");
+    }
+}
+
+#[test]
+fn complete_staging_is_resumable() {
+    let (_dir, ctx, artifact, entry) = fixture();
+    let spec = browse::artifact_spec(&artifact, ctx.now_ms).unwrap();
+    update_browse_register(&ctx, &entry.model_id, Some(spec)).unwrap();
+    let store = model_store(&ctx).unwrap();
+    let part = transfer::staging_partial_path(&store, &entry);
+    fs::create_dir_all(part.parent().unwrap()).unwrap();
+    fs::write(&part, vec![7; entry.size_bytes as usize]).unwrap();
+    let jobs = EngineRuntime::new().jobs(&ctx);
+    assert_eq!(jobs.len(), 1);
+    assert_eq!(jobs[0]["status"], "paused");
+    assert_eq!(jobs[0]["completedBytes"], entry.size_bytes);
+    assert_eq!(jobs[0]["percent"], 99);
+    assert!(part.is_file());
+    assert!(!transfer::final_model_dir(&store, &entry).join("model.json").exists());
+}
+
 fn poison<T>(lock: &Mutex<T>) {
     let result = std::panic::catch_unwind(|| {
         let _held = lock.lock().unwrap();

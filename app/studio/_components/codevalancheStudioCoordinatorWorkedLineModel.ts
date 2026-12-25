@@ -5,7 +5,8 @@ type WorkerStatus = "verified" | "reported" | "stopped" | "waiting" | "working" 
 export type CoordinatorWorkedLineSource = {
   counts?: Partial<Record<WorkerStatus, number>> | null
   workers?: readonly { status?: WorkerStatus | string }[] | null
-  work?: { startedAtMs: number | null; endedAtMs: number | null } | null
+  /** `workedMs`: the time at least one agent worked, without the pauses between rounds (absent on an older engine). */
+  work?: { startedAtMs: number | null; endedAtMs: number | null; workedMs?: number | null } | null
 }
 
 /**
@@ -20,8 +21,8 @@ export function buildCodevalancheStudioCoordinatorWorkedLine(result: Coordinator
   if (!result?.work || workers.length === 0) return null
   if ((result.counts?.working ?? 0) > 0 || (result.counts?.waiting ?? 0) > 0) return null
   if (workers.some(worker => worker.status === "working" || worker.status === "waiting")) return null
-  const { startedAtMs, endedAtMs } = result.work
-  const durationMs = typeof startedAtMs === "number" && typeof endedAtMs === "number" && endedAtMs >= startedAtMs ? endedAtMs - startedAtMs : null
+  const { startedAtMs, endedAtMs, workedMs } = result.work
+  const durationMs = typeof workedMs === "number" ? workedMs : typeof startedAtMs === "number" && typeof endedAtMs === "number" && endedAtMs >= startedAtMs ? endedAtMs - startedAtMs : null
   return { durationMs, agents: workers.length }
 }
 

@@ -102,13 +102,14 @@ fn n10_h2_08_a_pass_never_holds_two_indexes() {
     release_free_heap();
     let start = memory_now();
     let peak = Arc::new(AtomicU64::new(start));
-    let steps = Arc::new(Mutex::new(Vec::<(String, u64)>::new()));
+    let steps = Arc::new(Mutex::new(Vec::<(String, u64, u128)>::new()));
+    let began = std::time::Instant::now();
     let hook = {
         let (peak, steps) = (peak.clone(), steps.clone());
         Arc::new(move |step: &str| {
             let now = memory_now();
             let top = peak.swap(now, Ordering::Relaxed).max(now);
-            steps.lock().unwrap().push((step.to_owned(), top.saturating_sub(start) / MB));
+            steps.lock().unwrap().push((step.to_owned(), top.saturating_sub(start) / MB, began.elapsed().as_millis()));
             false
         })
     };
@@ -127,8 +128,8 @@ fn n10_h2_08_a_pass_never_holds_two_indexes() {
     sampler.join().unwrap();
     let end = peak.load(Ordering::Relaxed).max(memory_now()).saturating_sub(start) / MB;
     println!("n10_h2_08: {} / {}; before {} MB after {:?}", result.outcome, result.reason, result.before_bytes / MB, result.after_bytes.map(|b| b / MB));
-    for (step, mb) in steps.lock().unwrap().iter() {
-        println!("n10_h2_08: peak up to {step}: +{mb} MB");
+    for (step, mb, ms) in steps.lock().unwrap().iter() {
+        println!("n10_h2_08: peak up to {step}: +{mb} MB, at {ms} ms");
     }
     println!("n10_h2_08: peak after the last step: +{end} MB");
     assert_eq!((result.outcome, result.reason.as_str()), ("committed", "archived"));

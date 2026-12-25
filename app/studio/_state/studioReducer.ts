@@ -50,6 +50,9 @@ export type StudioFileEditorConflict =
     kind: "external_edit" | "external_delete"
     base: string
     theirs: string | null
+    // The text comes from a draft that may belong to the same file in another
+    // copy: only the person settles it, never a disk that matches its base.
+    unsureDraft?: true
   }
   | {
     kind: "external_unsupported"
@@ -74,6 +77,8 @@ export type StudioFileEditorState = {
   serverReadSeq: number
   serverWorkspaceId: string | null
   serverPath: string | null
+  // The conversation whose agent copy the read came from; null for the project folder.
+  serverAgentCopy: string | null
   // True right after a durable draft was restored into the buffer, so the
   // UI can tell the user why the editor is dirty.
   draftRestored: boolean
@@ -135,8 +140,11 @@ export type StudioChatQueuedPromptDelivery =
   | { state: "queued" }
   | { state: "paused"; pauseReason?: StudioChatQueuePauseReason; previousFailure?: { rowId: string; body: string }
     /** SOL-24n 0009: this row waited in a paused queue when a newer message was sent; it stays not sent until Retry. */
-    held?: true }
-  | { state: "sending" }
+    held?: true
+    /** The sent message this row was: the agent gave it back unread at Stop. The chat no longer shows it as sent. */
+    returnedMessageId?: string }
+  // `steer`: on its way into the live run, whose own row shows it; otherwise claimed to start a run.
+  | { state: "sending"; steer?: true }
   | { state: "sent"; serverRunId: string | null }
   | { state: "failed" }
   | { state: "blocked"; reason: string }
@@ -181,7 +189,7 @@ export type StudioChatPromptDraft = {
   references?: string[]
   /**
    * Client projection of the durable queue row's delivery state. Set by
-   * `projectQueueSnapshotToPrompts`; absent on a draft that never came from a
+   * `projectQueueSnapshotToRunPrompts`; absent on a draft that never came from a
    * snapshot. Never copied into a server payload (the schema is strict).
    */
   queueDelivery?: StudioChatQueuedPromptDelivery
@@ -204,6 +212,8 @@ export type StudioChatLocalEntry = {
   createdAt: string
   modelId: string
   runId?: string | null
+  /** The queue row this message was before its run started. */
+  queueRowId?: string
   status?: CodevalancheStudioAgentLiveStatus
   statusLabel?: string
   errorMessage?: string
@@ -243,6 +253,8 @@ export type StudioChatRunSelectionState =
   | { selectedChatRunChoice: import("../../../lib/ai/codevalancheProviderContracts.ts").CodevalancheAgentDefaultChoice; selectedChatModelId?: never; selectedChatModelChoice?: never }
 
 export type StudioChatState = {
+  /** Sent messages the agent gave back unread at Stop; a late answer about one never shows it as sent again. */
+  returnedMessageIds?: readonly string[]
   agentPrompt: string
   /**
    * Canonical composer reference spellings for the NEXT turn, held beside the
@@ -304,6 +316,7 @@ export type CreateInitialStudioStateInput = {
   previewSession: CodevalancheWorkspacePreviewSession | null
   selectedPath?: string | null
   selectedFileContent?: string | null
+  selectedAgentCopy?: string | null
   selectedWorkspaceId?: string | null
   defaultNewFilePath?: string
   chatModelOptions?: CodevalancheChatModelOption[]
@@ -335,12 +348,13 @@ export type StudioAction =
   | { type: "inspector/resetForSession" }
   | { type: "inspector/reset" }
   | { type: "fileEditor/setCodeContent"; content: string }
-  | { type: "fileEditor/markSaved"; content: string }
+  | { type: "fileEditor/markSaved"; content: string; written?: unknown }
   | { type: "fileEditor/setSaving"; isSaving: boolean }
   | { type: "fileEditor/beginSave"; pendingContent: string }
   | {
     type: "fileEditor/reconcileServerFile"
     workspaceId: string | null
+    agentCopy?: string | null
     path: string | null
     content: string | null
     seq: number
@@ -348,6 +362,7 @@ export type StudioAction =
   | {
     type: "fileEditor/reconcileServerUnsupported"
     workspaceId: string | null
+    agentCopy?: string | null
     path: string | null
     kind: "binary" | "not_utf8" | "too_large"
     sizeBytes: number
@@ -361,6 +376,8 @@ export type StudioAction =
     content: string
     baseline: string
     serverContent: string | null
+    /** True when the draft may belong to the same file in another copy. */
+    unsure?: boolean
   }
   | { type: "fileEditor/dismissDraftNotice" }
   | {

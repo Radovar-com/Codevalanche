@@ -1,0 +1,47 @@
+mkdir -p newtmp && cd newtmp && touch x && rm x && cd .. && rmdir newtmp
+%%
+mkdir -p newdir/a && cd newdir/a && rm -f x && cd ../.. && rm -rf newdir
+%%
+mkdir -p generated && cd generated && make && cd .. && rm -f a.txt
+%%
+Set-Location -Path packages\web; Remove-Item dist -Recurse; Set-Location ..\..; Remove-Item dist -Recurse
+%%
+cmd /c "rmdir /s /q dist"
+%%
+cmd /c rmdir /s /q dist
+%%
+cmd /c "rd /s /q node_modules & npm install"
+%%
+cmd /c "if exist dist rmdir /s /q dist"
+%%
+cmd /c "if exist dist (rmdir /s /q dist) else (echo no)"
+%%
+cmd /c "del /f /q a.txt 2>nul"
+%%
+cmd /c "del /s /q dist\sub"
+%%
+New-Item -ItemType Directory tmpx; cd tmpx; Remove-Item x -EA 0; cd ..; Remove-Item tmpx
+%%
+if (Test-Path dist) { Remove-Item dist\* -Recurse -Force }
+%%
+mkdir tmp1; cd tmp1; npm init -y; cd ..; Remove-Item tmp1 -Recurse -Force
+%%
+mkdir -p t/x && cd t/x && npm init -y && cd ../.. && rm -rf t
+%%
+if (Test-Path sub) { Remove-Item @P@\sub\*.txt }
+%%
+del *.log
+%%
+del /q *.log
+%%
+cmd /c "del /q *.log"
+%%
+Remove-Item dist\* -Recurse -Force
+%%
+del dist\*.*
+%%
+powershell -Command "Remove-Item *.log"
+%%
+cd sub; Remove-Item *.txt
+%%
+erase /f /q sub\*.txt

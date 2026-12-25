@@ -36,6 +36,9 @@ struct Owner {
     occupied: AtomicBool,
     occupancy_asks: AtomicUsize,
     wakes: AtomicUsize,
+    /// F04: the project is paused or its owner stopped this agent; and that such a hold ended.
+    held: AtomicBool,
+    hold_ended: AtomicBool,
 }
 impl QueueRunOwner for Owner {
     fn admission_guard<'a>(&'a self, _: &Scope<'_>) -> ProjectsResult<Box<dyn QueueAdmissionGuard + 'a>> {
@@ -56,6 +59,15 @@ impl QueueRunOwner for Owner {
     }
     fn wake(&self, _: &Scope<'_>) {
         self.wakes.fetch_add(1, Ordering::SeqCst);
+    }
+    fn current_wake_template(&self, _: &Scope<'_>, saved: &Value) -> Option<Value> {
+        Some(saved.clone())
+    }
+    fn holds_automatic(&self, _: &Scope<'_>) -> bool {
+        self.held.load(Ordering::SeqCst)
+    }
+    fn take_ended_hold(&self, _: &Scope<'_>) -> bool {
+        self.hold_ended.swap(false, Ordering::SeqCst)
     }
 }
 struct Drafts;
@@ -387,6 +399,24 @@ fn settlement_wakeups_are_one_in_flight_and_deferred_out_of_a_running_wakeup() {
     });
     queue_tick::await_settle_wake();
     assert_eq!(asks.load(Ordering::SeqCst), 2, "the deferred ask fires once at the end");
+
+    // N81: a message sent while the asked wakeup is on its way back from the
+    // tick is not in that tick's reading: it gets a wakeup of its own at once,
+    // not the shell's beat up to a minute later.
+    let asked = Arc::new(AtomicUsize::new(0));
+    let counted = asked.clone();
+    let again: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
+        if counted.fetch_add(1, Ordering::SeqCst) == 0 {
+            // The tick this wakeup caused ends, then a message is queued.
+            queue_tick::with_wake_in_progress(|| ());
+            queue_tick::request_settle_wake(None);
+        }
+    });
+    queue_tick::set_settle_wake_requester(again);
+    queue_tick::request_settle_wake(None);
+    queue_tick::await_settle_wake();
+    assert_eq!(asked.load(Ordering::SeqCst), 2, "the message queued meanwhile has its wakeup, once");
+    queue_tick::set_settle_wake_requester(Arc::new(|| ()));
 }
 
 #[test]
@@ -797,6 +827,38 @@ fn n10_r8_an_old_turns_signal_never_releases_a_later_failures_messages() {
     assert!(ports.calls("start").is_empty(), "nothing started by the old signal");
 }
 
+/// The person's turn ended, but its worker was still closing when the next
+/// message in line started. That message failed: the ones behind it wait, with
+/// Retry, and are never sent by the signal of the turn before it.
+#[test]
+fn a_turn_still_closing_never_releases_the_messages_behind_a_failed_one() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let w = world("user-closing-signal");
+    let ports = Ports::new(&["conv-1"]);
+    ports.set_gate(true);
+    let ws = w.manifest["id"].as_str().unwrap().to_owned();
+    let status = |run: &str, status| { ports.owner.statuses.lock().unwrap().insert(run.to_owned(), status); };
+    queue_tick::release_held_after(&ws, "conv-1", "run_direct");
+    status("run_direct", QueueRunStatus::Running);
+    let first = enqueue(&w, &ports, "conv-1", "p1", "gemini");
+    enqueue(&w, &ports, "conv-1", "p2", "gemini");
+    wake_running(&w, &ports);
+    let claim = snapshot(&w, "conv-1")["claims"][0].clone();
+    assert_eq!((ports.calls("start").len(), &claim["rowId"]), (1, &json!(first)), "the first message starts");
+    apply(&w, &ports, "conv-1", json!({"kind":"start_claim","idempotencyKey":"bind","rowId":first,"claimantId":queue_tick::CLAIMANT_ID,
+        "claimId":claim["delivery"]["claimId"],"serverRunId":"run_1","serverRunKind":"desktop_agent"}));
+    status("run_direct", QueueRunStatus::Completed);
+    status("run_1", QueueRunStatus::Failed);
+    for _ in 0..3 {
+        wake_running(&w, &ports);
+    }
+    queue_tick::await_settle_wake();
+    let held = snapshot(&w, "conv-1");
+    assert_eq!(held["dispatchPauseReason"], "previous_failed", "{held}");
+    assert_eq!(held["previousFailure"]["body"], "prompt p1", "the failed one keeps its Retry: {held}");
+    assert_eq!(ports.calls("start").len(), 1, "the message behind it was not sent");
+}
+
 #[test]
 fn retry_after_stop_is_not_starved_by_three_parked_conversations() {
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -845,4 +907,314 @@ fn waiting_edit_stops_the_real_wakeup_and_releases_only_the_saved_text() {
     assert_eq!(starts.len(), 1);
     assert_eq!(starts[0]["prompt"], "edited");
     assert_eq!(starts[0]["conversationId"], "conv-1");
+}
+
+/// 6 Dec 2026 rule: after Stop the queue never starts by itself. A message that was on its way into
+/// the stopped turn comes back to the queue after the Stop: it waits there, in sight, for "Send".
+#[test]
+fn a_message_that_was_entering_the_stopped_turn_never_starts_by_itself() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let w = world("user-stop-steer");
+    let ports = Ports::new(&["conv-1"]);
+    let row = enqueue(&w, &ports, "conv-1", "behind", "gemini");
+    apply(&w, &ports, "conv-1", json!({"kind":"reserve_steer","rowId":row,"promptId":"behind","steerId":"pqs_1","deliveryId":"d1","runId":"run-1","idempotencyKey":"reserve"}));
+    apply(&w, &ports, "conv-1", json!({"kind":"pause","idempotencyKey":"stop"}));
+    apply(&w, &ports, "conv-1", json!({"kind":"settle_steer","rowId":row,"steerId":"pqs_1","deliveryId":"d1","resolution":"refused","idempotencyKey":"back"}));
+    assert_eq!(wake_through(&w, &ports).0, 200);
+    let after = snapshot(&w, "conv-1");
+    assert!(ports.calls("start").is_empty(), "nothing starts after Stop: {after}");
+    assert_eq!(after["rows"][0]["rowId"], row, "it waits, in sight");
+    let next = enqueue(&w, &ports, "conv-1", "written after Stop", "gemini");
+    assert_eq!(wake_through(&w, &ports).0, 200);
+    assert_eq!(ports.calls("start").iter().map(|c| c["prompt"].clone()).collect::<Vec<_>>(), ["prompt written after Stop"], "{next}");
+    ports.calls.lock().unwrap().clear();
+    apply(&w, &ports, "conv-1", json!({"kind":"retry","rowId":row,"idempotencyKey":"send"}));
+    assert_eq!(wake_through(&w, &ports).0, 200);
+    assert_eq!(ports.calls("start").len(), 1, "Send starts it, once");
+}
+
+/// An agent's timer (`wake`) or another agent's message, as `peers::turn` queues it.
+fn enqueue_automatic(w: &World, ports: &Ports, conversation: &str, id: &str, wake: bool) -> String {
+    use codevalanche_agent_runtime::peers::turn::{PEER_ACTOR, WAKE_ACTOR};
+    let (key, actor) = if wake { (format!("wake:{id}"), WAKE_ACTOR) } else { (format!("peer-message:{id}"), PEER_ACTOR) };
+    let out = apply_as(w, ports, conversation, json!({"kind":"enqueue","idempotencyKey":key,"priority":"back","payload":payload(id, conversation, "gemini")}), actor);
+    out["snapshot"]["rows"].as_array().unwrap().iter().find(|r| r["payload"]["id"] == id).unwrap()["rowId"].as_str().unwrap().to_owned()
+}
+fn started(ports: &Ports) -> Vec<Value> {
+    ports.calls("start").iter().map(|start| start["prompt"].clone()).collect()
+}
+
+/// F04-D1: a timer or another agent's message already in line when the owner
+/// pauses the project (or stops the agent) starts nothing until that ends; the
+/// owner's own message behind it goes on, and nothing is lost or spun on.
+#[test]
+fn f04_held_automatic_rows_wait_and_the_owners_message_behind_them_goes_on() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let w = world("user-f04-hold");
+    let ports = Ports::new(&["conv-1"]);
+    enqueue_automatic(&w, &ports, "conv-1", "timer", true);
+    enqueue_automatic(&w, &ports, "conv-1", "peer", false);
+    ports.owner.held.store(true, Ordering::SeqCst);
+    let asked = ports.owner.wakes.load(Ordering::SeqCst);
+    for _ in 0..3 {
+        assert_eq!(wake_through(&w, &ports), (200, counts(1, 0, 1, 0, 0, 0)));
+    }
+    assert!(started(&ports).is_empty());
+    assert_eq!(ports.owner.wakes.load(Ordering::SeqCst), asked, "a held row asks for no wakeup by itself");
+    assert_eq!(snapshot(&w, "conv-1")["rows"].as_array().unwrap().len(), 2, "both are kept");
+
+    let own = enqueue(&w, &ports, "conv-1", "mine", "gemini");
+    wake_through(&w, &ports);
+    assert_eq!(started(&ports), [json!("prompt mine")]);
+    let claim = snapshot(&w, "conv-1")["claims"][0]["delivery"]["claimId"].clone();
+    let bind = |kind: &str| json!({"kind":kind,"idempotencyKey":format!("{kind}-mine"),"claimantId":queue_tick::CLAIMANT_ID,"claimId":claim,"rowId":own,"serverRunId":"run_mine","serverRunKind":"desktop_agent"});
+    apply(&w, &ports, "conv-1", bind("start_claim"));
+    ports.owner.statuses.lock().unwrap().insert("run_mine".into(), QueueRunStatus::Completed);
+    wake_through(&w, &ports);
+    assert_eq!(started(&ports).len(), 1, "still held after the owner's turn");
+
+    ports.owner.held.store(false, Ordering::SeqCst);
+    wake_through(&w, &ports);
+    assert_eq!(started(&ports), [json!("prompt mine"), json!("prompt timer")], "delivered when the hold ends, in order");
+}
+
+/// A client that claims the head itself is refused too, and a row taken just
+/// before the hold goes back in line without a run.
+#[test]
+fn f04_a_hold_that_comes_after_the_claim_starts_no_run() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let w = world("user-f04-claim");
+    let ports = Ports::new(&["conv-1"]);
+    let row = enqueue_automatic(&w, &ports, "conv-1", "timer", true);
+    let refused = |mut intent: Value| {
+        let before = snapshot(&w, "conv-1");
+        intent["conversationId"] = json!("conv-1");
+        intent["expectedGeneration"] = before["queueGeneration"].clone();
+        intent["expectedSequence"] = before["sequence"].clone();
+        workspace::queue::apply(&w.ctx.projects, &w.manifest, "conv-1", &intent, ports.owner.as_ref()).unwrap_err().message
+    };
+    ports.owner.held.store(true, Ordering::SeqCst);
+    assert_eq!(refused(json!({"kind":"claim","idempotencyKey":"studio-1","claimantId":"studio","claimId":"studio_1","rowId":row})), "head_not_claimable");
+
+    ports.owner.held.store(false, Ordering::SeqCst);
+    apply(&w, &ports, "conv-1", json!({"kind":"claim","idempotencyKey":"background_1","claimantId":queue_tick::CLAIMANT_ID,"claimId":"background_1","rowId":row}));
+    ports.owner.held.store(true, Ordering::SeqCst);
+    assert_eq!(refused(json!({"kind":"start_claim","idempotencyKey":"bind-1","claimantId":queue_tick::CLAIMANT_ID,"claimId":"background_1","rowId":row,"serverRunId":"run_1","serverRunKind":"desktop_agent"})), "queue_paused");
+    wake_through(&w, &ports);
+    let after = snapshot(&w, "conv-1");
+    assert!(started(&ports).is_empty());
+    assert_eq!((after["claims"].as_array().unwrap().len(), after["rows"].as_array().unwrap().len()), (0, 1), "{after}");
+    ports.owner.held.store(false, Ordering::SeqCst);
+    wake_through(&w, &ports);
+    assert_eq!(started(&ports), [json!("prompt timer")]);
+}
+
+/// Stop pauses the queue when a row waits in it. With only automatic rows left
+/// the end of the hold lets them go; with a message of the owner's among them
+/// the queue stays theirs to resume, as today.
+#[test]
+fn f04_the_end_of_a_hold_lifts_a_stop_that_only_held_automatic_rows() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    for with_owners in [false, true] {
+        let w = world(if with_owners { "user-f04-stop-own" } else { "user-f04-stop" });
+        let ports = Ports::new(&["conv-1"]);
+        enqueue_automatic(&w, &ports, "conv-1", "peer", false);
+        if with_owners {
+            enqueue(&w, &ports, "conv-1", "mine", "gemini");
+        }
+        apply(&w, &ports, "conv-1", json!({"kind":"pause","idempotencyKey":"stop-1"}));
+        wake_through(&w, &ports);
+        assert!(started(&ports).is_empty(), "a Stop no hold was seen for keeps everything, as today");
+        ports.owner.held.store(true, Ordering::SeqCst);
+        wake_through(&w, &ports);
+        assert!(started(&ports).is_empty());
+        ports.owner.held.store(false, Ordering::SeqCst);
+        ports.owner.hold_ended.store(true, Ordering::SeqCst);
+        wake_through(&w, &ports);
+        if with_owners {
+            assert!(started(&ports).is_empty());
+            assert_eq!(snapshot(&w, "conv-1")["dispatchPauseReason"], "stopped");
+        } else {
+            assert_eq!(started(&ports), [json!("prompt peer")]);
+        }
+    }
+}
+
+/// Send next on a waiting row is the owner asking for it: it is theirs from then on.
+#[test]
+fn f04_send_next_makes_a_held_automatic_row_the_owners() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let w = world("user-f04-promote");
+    let ports = Ports::new(&["conv-1"]);
+    let row = enqueue_automatic(&w, &ports, "conv-1", "peer", false);
+    ports.owner.held.store(true, Ordering::SeqCst);
+    assert!(workspace::queue::automatic(&snapshot(&w, "conv-1")["rows"][0]));
+    apply(&w, &ports, "conv-1", json!({"kind":"promote","idempotencyKey":"send-next","rowId":row}));
+    assert!(!workspace::queue::automatic(&snapshot(&w, "conv-1")["rows"][0]));
+    wake_through(&w, &ports);
+    assert_eq!(started(&ports), [json!("prompt peer")]);
+}
+
+/// Three conversations that only wait do not take the wakeup's three places.
+#[test]
+fn f04_held_conversations_do_not_starve_the_owners_message_elsewhere() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let w = world("user-f04-batch");
+    let ports = Ports::new(&["c1", "c2", "c3", "c4"]);
+    for c in ["c1", "c2", "c3"] {
+        enqueue_automatic(&w, &ports, c, &format!("timer-{c}"), true);
+    }
+    enqueue(&w, &ports, "c4", "mine", "gemini");
+    ports.owner.held.store(true, Ordering::SeqCst);
+    wake_through(&w, &ports);
+    assert_eq!(started(&ports), [json!("prompt mine")]);
+}
+
+fn automatic_payload(id: &str, conversation: &str) -> Value {
+    let mut payload = payload(id, conversation, "anthropic-cli");
+    payload.as_object_mut().unwrap().remove("modelId");
+    payload["modelChoice"] = json!({"kind":"agent_default","connectionId":"conn","driverId":"anthropic-cli","harnessId":"claude-code"});
+    payload["queuePayloadVersion"] = json!(2);
+    payload["nativePermission"] = json!({"contractId":"claude-code","value":"plan","native":{"permissionMode":"plan"}});
+    payload
+}
+
+/// With the model on Automatic a message sent while the agent worked was refused
+/// ("Invalid prompt queue intent."). It waits in line and starts, with its file, on
+/// the choice it was sent with: no model named anywhere.
+#[test]
+fn a_message_sent_on_automatic_while_the_agent_works_waits_and_starts_with_its_file() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let w = world("user-automatic-model");
+    let ports = Ports::new(&["conv-1"]);
+    let mut sent = automatic_payload("automatic", "conv-1");
+    sent["attachmentBatchId"] = json!("batch-1");
+    sent["attachments"] = json!([{"id":"file-1","localId":"local-1","batchId":"batch-1","fileName":"notes.txt","mimeType":"text/plain","sizeBytes":3,"kind":"document","previewUrl":null,"error":null,"status":"ready"}]);
+    assert!(workspace::queue::valid_payload_schema(&sent));
+    ports.owner.occupied.store(true, Ordering::SeqCst);
+    let out = apply(&w, &ports, "conv-1", json!({"kind":"enqueue","idempotencyKey":"enqueue-automatic","priority":"back","payload":sent}));
+    assert_eq!(out["snapshot"]["rows"][0]["payload"]["modelChoice"], sent["modelChoice"]);
+    ports.owner.occupied.store(false, Ordering::SeqCst);
+
+    assert_eq!(wake_through(&w, &ports), (200, counts(1, 0, 0, 0, 0, 1)));
+    let starts = ports.calls("start");
+    assert_eq!(starts.len(), 1);
+    assert_eq!(starts[0]["modelChoice"], sent["modelChoice"]);
+    assert_eq!(starts[0]["attachmentIds"], json!(["file-1"]));
+    for names_a_model in ["selectedModelId", "modelId"] {
+        assert!(starts[0].get(names_a_model).is_none(), "{names_a_model}: {}", starts[0]);
+    }
+    let body = workspace::queue_transport::start_body(&starts[0], "req_1").unwrap();
+    assert_eq!(body["engine"], json!({"source":"manual","providerId":"anthropic-cli","engineKind":"remote",
+        "costPosture":"provider_billing","privacyPosture":"remote_api","modelChoice":sent["modelChoice"]}));
+    let tool = workspace::queue_transport::input_body(&starts[0], "run_1", "req_2").unwrap()["toolInput"].clone();
+    assert!(tool.get("selectedModelId").is_none(), "{tool}");
+    assert_eq!(tool["modelChoice"], sent["modelChoice"]);
+}
+
+/// The first message of a new conversation too, born without a model of its own.
+#[test]
+fn a_new_conversation_queued_on_automatic_is_born_and_started() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let w = world("user-automatic-draft");
+    let ports = Ports::new(&["conv-from-draft"]);
+    apply(&w, &ports, "draft-new", json!({"kind":"enqueue","idempotencyKey":"enqueue-draft","priority":"back","payload":automatic_payload("first", "draft-new")}));
+    wake_through(&w, &ports);
+    let starts = ports.calls("start");
+    assert_eq!(starts.len(), 1, "{:?}", snapshot(&w, "conv-from-draft"));
+    assert_eq!(starts[0]["conversationId"], "conv-from-draft");
+}
+
+/// Every agent a person can pick may have a message waiting, named model or Automatic.
+#[test]
+fn a_message_can_wait_for_every_agent_a_person_can_pick() {
+    use codevalanche_ai_connections::harness;
+    for driver in harness::provider_driver_ids() {
+        for agent in harness::selectable_for_driver(driver, None) {
+            let mut exact = payload("exact", "conv-1", driver);
+            exact["modelChoice"]["harnessId"] = json!(agent);
+            assert!(workspace::queue::valid_payload_schema(&exact), "{driver} on {agent}");
+            let mut automatic = exact.clone();
+            automatic.as_object_mut().unwrap().remove("modelId");
+            automatic["modelChoice"] = json!({"kind":"agent_default","connectionId":"conn","driverId":driver,"harnessId":agent});
+            assert!(workspace::queue::valid_payload_schema(&automatic), "Automatic: {driver} on {agent}");
+            automatic["modelId"] = json!("opaque/model");
+            assert!(!workspace::queue::valid_payload_schema(&automatic), "Automatic names no model");
+            exact.as_object_mut().unwrap().remove("modelId");
+            assert!(!workspace::queue::valid_payload_schema(&exact), "any other choice names its model");
+        }
+    }
+}
+
+// Only this fixture has a native run that stays alive past its HTTP reply.
+struct RunningPorts(Arc<Ports>);
+impl QueueTickPorts for RunningPorts {
+    fn queue_owner(&self) -> Arc<dyn QueueRunOwner> { self.0.queue_owner() }
+    fn conversations(&self, ctx: &ProjectsContext, manifest: &Value) -> ProjectsResult<Vec<String>> {
+        self.0.conversations(ctx, manifest)
+    }
+    fn drafts(&self) -> Arc<dyn DraftConversationOwner> { self.0.drafts() }
+    fn run_worker_active(&self, run: &str) -> bool {
+        matches!(self.0.owner.statuses.lock().unwrap().get(run), Some(QueueRunStatus::Running))
+    }
+    fn start(&self, ctx: &ProjectsContext, input: &Value) -> Option<String> { self.0.start(ctx, input) }
+    fn input(&self, ctx: &ProjectsContext, id: &str, input: &Value) -> bool { self.0.input(ctx, id, input) }
+    fn run(&self, ctx: &ProjectsContext, id: &str, requested: &dyn Fn()) -> bool {
+        self.0.run(ctx, id, requested)
+    }
+    fn clock(&self) -> queue_tick::Clock { self.0.clock() }
+}
+
+fn wake_running(w: &World, ports: &Arc<Ports>) -> (u16, Value) {
+    let service = RunsService::new(w.rt.clone()).with_queue_tick(Arc::new(RunningPorts(ports.clone())));
+    let response = service
+        .dispatch(&w.ctx, &request("POST", &[("cookie", "session=1")], BodyState::Json(json!({"wakeId":WAKE}))), &Lease)
+        .expect("the tick is mounted");
+    assert_eq!(response.headers.get("cache-control").map(String::as_str), Some("no-store"));
+    (response.status, serde_json::from_slice(&response.body).unwrap())
+}
+
+#[test]
+fn a_waiting_conversation_wakes_after_dispatch_before_the_turn_finishes() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let w = Arc::new(world("user-handoff"));
+    let ports = Ports::new(&["conv-a", "conv-b"]);
+    let first = enqueue(&w, &ports, "conv-a", "first", "gemini");
+    ports.set_gate(false);
+    let initial = wake_running(&w, &ports);
+
+    // Reproduce the binding made by the native run while A is still executing.
+    let claim = snapshot(&w, "conv-a")["claims"][0].clone();
+    apply(&w, &ports, "conv-a", json!({
+        "kind":"start_claim", "idempotencyKey":"bind-first", "rowId":first,
+        "claimantId":queue_tick::CLAIMANT_ID, "claimId":claim["delivery"]["claimId"],
+        "serverRunId":"run_1", "serverRunKind":"desktop_agent"
+    }));
+    ports.owner.statuses.lock().unwrap().insert("run_1".into(), QueueRunStatus::Running);
+    let second = enqueue(&w, &ports, "conv-b", "second", "gemini");
+    let (sent, received) = mpsc::channel();
+    let target = w.clone();
+    let transport = ports.clone();
+    queue_tick::set_settle_wake_requester(Arc::new(move || {
+        let _ = sent.send(wake_running(&target, &transport));
+    }));
+    queue_tick::request_settle_wake(None);
+
+    // No periodic tick. The gate holds both runs even after their HTTP replies.
+    let answer = received.recv_timeout(std::time::Duration::from_secs(5));
+    let before_release = ports.calls("start");
+    let active = queue_tick::wake_work_in_progress();
+    ports.set_gate(true);
+    queue_tick::await_settle_wake();
+    queue_tick::set_settle_wake_requester(Arc::new(|| ()));
+
+    assert_eq!(initial.0, 200);
+    assert_eq!(answer.expect("B must start while A is held").0, 200);
+    assert_eq!(before_release.len(), 2);
+    assert_eq!(before_release[0]["conversationId"], "conv-a");
+    assert_eq!(before_release[1]["conversationId"], "conv-b");
+    assert_eq!(before_release[1]["queueClaim"]["rowId"], second);
+    assert_eq!(ports.calls("run"), vec![json!("run_1"), json!("run_2")]);
+    assert!(active >= 2, "both waiting turns still count as work");
+    assert_eq!(queue_tick::wake_work_in_progress(), 0);
 }

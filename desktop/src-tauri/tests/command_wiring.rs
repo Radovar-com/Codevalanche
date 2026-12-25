@@ -176,9 +176,9 @@ fn the_contract_decides_which_methods_are_commands_and_which_are_events() {
             other => panic!("unknown capability kind {other:?} for {path}"),
         };
     }
-    // The 75 base commands plus 3 host-load, 1 approval and 14 PC commands.
+    // The 76 base commands plus 3 host-load, 1 approval and 14 PC commands.
     // Private playlist commands are outside this public contract.
-    assert_eq!(contract_commands.len(), 94, "contract command count moved");
+    assert_eq!(contract_commands.len(), 95, "contract command count moved");
     for retired in ["cliUpdates.revert", "updates.rollbackInfo", "updates.rollbackInstall"] {
         assert!(!contract_commands.contains(retired), "{retired}: no revert anywhere (owner, 11 Oct 2026)");
     }
@@ -672,4 +672,19 @@ fn the_close_question_is_enumerated_everywhere_and_is_not_a_contract_method() {
     ].map(|operation| position(&coordinator, operation));
     assert!(worker_order.windows(2).all(|pair| pair[0] < pair[1]),
         "the real coordinator must hide and hold before spawning cleanup, then exit only on success");
+}
+
+/// A reset the app was stopped in the middle of ends before anything opens the
+/// profile, and never while another window of the app still owns it.
+#[test]
+fn an_unfinished_reset_ends_before_the_profile_is_opened() {
+    let source = std::fs::read_to_string(crate_root().join("src/lib.rs")).expect("lib.rs");
+    let at = |text: &str| source.find(text).unwrap_or_else(|| panic!("{text} is gone from lib.rs"));
+    let ends = at("commands::authorities::safe_reset::finish_at_start(&user_data_path);");
+    // In the branch of the launch that is not handed to a running instance.
+    let owner = at("if second_launch {\n        logging::info(\"second launch: handing it");
+    let branch = &source[owner..ends];
+    assert_eq!(branch.matches("    } else {\n").count(), 1);
+    assert!(!branch.contains("\n    }\n"), "the call left the branch");
+    assert!(ends < at("MenuKeymapStore::new(&user_data_path)") && ends < at("tauri::Builder::default()"));
 }

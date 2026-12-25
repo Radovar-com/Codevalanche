@@ -247,7 +247,7 @@ impl PermissionDecisionStore {
         };
         let serialized = serde_json::to_string_pretty(&wire)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-        codevalanche_fs_journal::atomic::replace_file(path, serialized.as_bytes())
+        codevalanche_fs_atomic::atomic::replace_file(path, serialized.as_bytes())
             .map_err(io::Error::other)
     }
 }

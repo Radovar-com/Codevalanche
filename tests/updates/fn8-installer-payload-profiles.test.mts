@@ -54,10 +54,25 @@ const RUST_AND_DATA = [
   "resources/runtime/engine-host/",
   "resources/runtime/codex-cli/",
   "resources/native/",
-  "resources/runtime-packs/",
+  "resources/runtime-packs/codevalanche-pack-signing-public.pem",
+  "resources/runtime-packs/codevalanche-harness-manifest-trusted-keys.json",
   "resources/build-info/creator-desktop-build-info.json",
   "THIRD-PARTY-NOTICES.txt",
 ]
+
+// Runtime packs ship as pinned METADATA only, one descriptor per pack (and its
+// signature when present); the payloads themselves come later through the
+// downloader. A folder mapping would ship whatever lies in runtime-packs/.
+function assertRuntimePackMetadataOnly(profile: string, destinations: string[]) {
+  const packs = destinations.filter(destination => destination.startsWith("resources/runtime-packs/"))
+  for (const destination of packs) {
+    assert.match(destination, /^resources\/runtime-packs\/[^/]+\.(?:pem|json|json\.sig)$/u, `${profile} ships ${destination}`)
+  }
+  const descriptors = packs.filter(destination => destination.endsWith(".codevalanche-runtime-pack.json"))
+  for (const pack of ["whisper-cpp-", "codex-cli-", "llama-cpp-"]) {
+    assert.equal(descriptors.filter(destination => destination.startsWith(`resources/runtime-packs/${pack}`)).length, 1, `${profile}: one ${pack} descriptor`)
+  }
+}
 
 test("native ships no Node backend, only the static pages and native data", () => {
   const native = shipped("native")
@@ -65,6 +80,7 @@ test("native ships no Node backend, only the static pages and native data", () =
   assert.ok(native.includes(CODEVALANCHE_DESKTOP_STATIC_STUDIO_DESTINATION))
   assert.ok(native.includes("resources/app/lib/desktop/"), "native lib/desktop data files")
   for (const destination of RUST_AND_DATA) assert.ok(native.includes(destination), `native lacks ${destination}`)
+  assertRuntimePackMetadataOnly("native", native)
 })
 
 test("full is a native product alias with static pages and no Node backend", () => {
@@ -73,6 +89,7 @@ test("full is a native product alias with static pages and no Node backend", () 
     assert.ok(full.includes(destination), `full lacks ${destination}`)
   }
   for (const destination of NODE_BACKEND) assert.ok(!full.includes(destination), `full ships ${destination}`)
+  assertRuntimePackMetadataOnly("full", full)
   assert.ok(full.includes(CODEVALANCHE_DESKTOP_STATIC_STUDIO_DESTINATION))
   // lib/desktop comes once, from the Node runtime stage, never twice.
   const { resources } = planCodevalancheDesktopTauriPayload("full") as { resources: Record<string, string | null> }
@@ -104,9 +121,11 @@ test("the static export must carry every page before it is packaged", async (t) 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "fn8-static-export-"))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
   assert.throws(() => assertCodevalancheStaticStudioExport(root), /static page export missing/u)
-  const documents = Object.fromEntries(["/", "/studio", "/account", "/studio/settings", "/studio/quick-ask", "/studio/computer-use-pip", "/internal/design-tokens"].map(route => [route, {}]))
+  // Every page the export must carry except one: the refusal names exactly it.
+  const documents = Object.fromEntries(Object.keys(STATIC_APPLICATION_DOCUMENTS).filter(route => route !== "/404").map(route => [route, {}]))
+  assert.ok(Object.keys(documents).length >= 2, "the page list is not empty")
   fs.writeFileSync(path.join(root, "studio-static-manifest.json"), JSON.stringify({ documents }))
-  assert.throws(() => assertCodevalancheStaticStudioExport(root), /lacks \/404/u)
+  assert.throws(() => assertCodevalancheStaticStudioExport(root), /lacks \/404$/u)
   for (const file of Object.values(STATIC_APPLICATION_DOCUMENTS)) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
     fs.writeFileSync(path.join(root, file), "<html></html>")
@@ -208,8 +227,10 @@ test("every payload ships the agent process helper beside the executable, where 
   }
   const moved = items(read("desktop/src-tauri/installer-rollback.nsh"), "CodevalancheDesktopMoveAsideAll", "CodevalancheDesktopMoveAsideItem")
   const restored = items(read("desktop/src-tauri/installer-rollback-restore.nsh"), "CodevalancheDesktopRollback", "CodevalancheDesktopRestoreItem")
-  assert.ok(moved.includes(name) && moved.indexOf(name) < moved.indexOf("resources"))
-  const at = restored.indexOf(name)
+  // The installer only exists for Windows, whatever host reads its script.
+  const installed = EXE ? name : `${name}.exe`
+  assert.ok(moved.includes(installed) && moved.indexOf(installed) < moved.indexOf("resources"))
+  const at = restored.indexOf(installed)
   assert.ok(at > restored.indexOf("resources") && at < restored.length - 1, "restored after resources, before the launcher")
   // The build prunes a stale copy beside the cargo output like the notices.
   assertBuildPrunesRootFile(name)
@@ -267,8 +288,10 @@ test("every payload ships the Claude permission bridge beside the executable, wh
   }
   const moved = items(read("desktop/src-tauri/installer-rollback.nsh"), "CodevalancheDesktopMoveAsideAll", "CodevalancheDesktopMoveAsideItem")
   const restored = items(read("desktop/src-tauri/installer-rollback-restore.nsh"), "CodevalancheDesktopRollback", "CodevalancheDesktopRestoreItem")
-  assert.ok(moved.includes(name) && moved.indexOf(name) < moved.indexOf("resources"))
-  const at = restored.indexOf(name)
+  // The installer only exists for Windows, whatever host reads its script.
+  const installed = EXE ? name : `${name}.exe`
+  assert.ok(moved.includes(installed) && moved.indexOf(installed) < moved.indexOf("resources"))
+  const at = restored.indexOf(installed)
   assert.ok(at > restored.indexOf("resources") && at < restored.length - 1, "restored after resources, before the launcher")
   // The build prunes a stale copy beside the cargo output like the helper.
   assertBuildPrunesRootFile(name)

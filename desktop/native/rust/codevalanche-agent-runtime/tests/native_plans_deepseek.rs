@@ -111,6 +111,48 @@ fn n10_nativ_deepseek_stop_mid_turn_is_the_session_cancel_and_keeps_the_server()
     support::wait_until(|| !http(&address));
 }
 
+/// A model that ends its turn without a word gave no answer. The run fails
+/// under its own name, is never filed as a completed answer and keeps no agent
+/// waiting; words made only of blanks are no answer either.
+#[test]
+fn a_deepseek_turn_that_ends_without_words_is_refused_and_never_an_answer() {
+    for (words, refused) in [("", true), (" \n ", true), ("done", false)] {
+        let temp = support::temporary();
+        let (runner, _, release) = support::runner(); release.send(true).unwrap();
+        let sink = Arc::new(support::Sink::default());
+        let mut resources = support::resources(temp.path(), runner, sink.clone());
+        resources.sink = Arc::new(OwnedSink(sink.clone()));
+        let plan = LaunchPlan::build(LaunchInput {
+            process_helper: support::helper(), workspace_root: temp.path().into(), sessions_root: temp.path().join("sessions"),
+            selected_model_id: "creator-local:opaque-model".into(), engine_base_url: engine::serve(vec![engine::answer(words)]),
+            engine_token: "fixture-token".into(), permission_mode: Some("edit".into()), parent_env: serde_json::to_value(support::environment()).unwrap(),
+            credential_custody: json!({}), additional_directories: vec![],
+        }).unwrap();
+        let actor = actors::deepseek::spawn(resources, actors::deepseek::DeepseekRun {
+            plan, run_id: "fixture-run".into(), requests: vec![
+                ("initialize".into(), json!({"protocolVersion":1,"clientCapabilities":{}})),
+                ("session/new".into(), json!({"cwd":temp.path(),"mcpServers":[]})),
+                ("session/prompt".into(), json!({"prompt":[{"type":"text","text":"fixture"}]})),
+            ],
+            mcp: None,
+        }, 8);
+        if !refused {
+            // The same turn with one word is an answer: the refusal is about the words alone.
+            support::wait_until(|| actor.handle.is_retained());
+            assert!(sink.1.lock().unwrap().iter().any(|r| r.outcome == ActorOutcome::Completed && r.answer == words));
+            actor.handle.retire();
+            assert!(actor.completion.recv_timeout(Duration::from_secs(12)).unwrap().closure_confirmed);
+            continue;
+        }
+        let done = actor.completion.recv_timeout(Duration::from_secs(12)).expect("a turn without words must end, not be kept as answered");
+        assert_eq!(done.failure.as_deref(), Some("deepseek_harness_empty_result"), "{words:?}: {done:?}");
+        assert!(done.closure_confirmed, "{done:?}");
+        assert!(!done.answered_at_stop, "{done:?}");
+        assert!(sink.1.lock().unwrap().iter().all(|r| r.outcome != ActorOutcome::Completed), "{words:?} was filed as an answer");
+        assert!(sink.0.lock().unwrap().iter().all(|e| e["kind"] != "actor_parked"), "{words:?} was kept as answered");
+    }
+}
+
 #[path = "support/stop_trace.rs"]
 mod stop_trace;
 

@@ -8,7 +8,7 @@ export const CODEVALANCHE_IOS_DEVICE_MESSAGES_AR: Readonly<Record<CodevalancheSt
   "studio.ios.macHelp": "يتطلب محاكي iOS من Apple جهاز Mac مزودًا بـ Xcode.",
   "studio.ios.model": "طراز iPhone",
   "studio.ios.rotate": "تدوير",
-  "studio.ios.theme": "فاتحة / غامقة",
+  "studio.ios.theme": "فاتح / داكن",
   "studio.ios.type": "اكتب في الحقل النشط",
   "studio.ios.send": "كتابة",
   "studio.ios.actionFailed": "لم يتم ذلك. تعرض المعاينة الشاشة الحالية؛ حاول مرة أخرى."

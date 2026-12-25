@@ -284,6 +284,11 @@ export function codevalancheContrastRatio(a: RgbColor, b: RgbColor): number {
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
 }
 
+/** The neutral endpoint with the higher WCAG contrast. Ties use black. */
+export function codevalancheInkPole(page: RgbColor): string {
+  return formatHex(codevalancheContrastRatio(BLACK, page) >= codevalancheContrastRatio(WHITE, page) ? BLACK : WHITE)
+}
+
 /**
  * The smallest share of `toward` mixed into `base` whose result reaches `ratio`
  * against `against` (the page by default). Solved by bisection to 1/1024, so it

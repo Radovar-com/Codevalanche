@@ -61,10 +61,13 @@ async function fixtureScript(wire?: string, extra = "") {
     import{CodevalancheStudioCoordinatorContext}from'@/app/studio/_components/codevalancheStudioCoordinatorContext';
     import{replayCodevalancheAgentRunState as replay}from'@/lib/agent/codevalancheAgentRunStateReducer';
     import{readStoredComposerRunDraftState,writeStoredAppModelPreference}from'@/app/studio/_components/containers/studioComposerDraftStorage';
+    import{refreshCodevalancheSession}from'@/lib/codevalanche/session/codevalancheSessionStore';
+    import{keepRecoveredSessionDraft}from'@/app/studio/_components/containers/studioRecoveredSessionDraft';
     import{publishAgentChatRunBoundary}from'@/app/studio/_components/containers/agentChatRunBoundarySignal';
     import{buildCodevalancheHarnessSteerDeliveredEnvelope,buildCodevalancheHarnessSteerPickedUpEnvelope}from'@/lib/agent/codevalancheAgentHarnessTelemetry';
     window.codevalancheDesktop={enabled:true,source:'local-sidecar',platform:'windows'};
     window.__panels={};window.__requests=[];window.__errors=[];window.__mounts={};window.__outcomes=[];window.__routePushes=[];
+    if(window.__fixtureConfig?.recoveredSession)keepRecoveredSessionDraft(window.__fixtureConfig.recoveredSession);
     window.__readStoredDraft=id=>readStoredComposerRunDraftState(subject,workspace.id,id,'fixture-revision')?.draft??null;
     const config=window.__fixtureConfig??{},subject={tenantId:'tenant-fixture',userId:'owner-fixture'};
     const Drawn = ({id}) => { window.__drawn?.(id); return null };
@@ -374,10 +377,13 @@ async function fixtureScript(wire?: string, extra = "") {
       if(u.pathname.includes('/agent/runs/run-new/events')&&!u.pathname.endsWith('/stream')){const events=journal();return json({ok:true,runId:'run-new',state:replay(events),events:events.filter(e=>e.seq>Number(u.searchParams.get('afterSeq')||0))})}
       if(u.pathname.endsWith('/agent/runs/run-new/control'))return json({ok:true,runId:'run-new',control:{status:stage==='finished'?'finished':'running',headSeq:stage==='finished'?6:4}});
       if(u.pathname.endsWith('/stream'))return new Response(new ReadableStream({start(){}}),{headers:{'Content-Type':'text/event-stream'}});
+      if(config.projectFile&&u.pathname==='/api/codevalanche/auth/session'&&method==='GET')return json({ok:true,session:subject});
+      if(config.projectFile&&u.pathname==='/api/codevalanche/workspaces/workspace-fixture/studio-ui-state')return json({ok:true,composerDrafts:{},draftRevision:null,...(method==='GET'?config.projectFile:{})});
       if(u.pathname.endsWith('/studio-ui-state'))return json({ok:true,state:{version:1,lastModelPreference:{modelId:models[0].id,reasoningEffort:null},workspaces:{},composerDrafts:{}}});
       return json({ok:true,goals:[],entries:[],runs:[],presets:[],plan:[],requests:[],state:null});
     };
     writeStoredAppModelPreference({modelId:models[0].id,reasoningEffort:null});
+    if(config.projectFile)void refreshCodevalancheSession();
     const base={composerDraftStorageSubject:subject,workspaces:[workspace],selectedWorkspace:workspace,previewSession:null,workspaceModelPreference:null,selectedPath:null,intakeReport:null,agentLoopHistory:[],activityLedger:null,latestReviewCompare:null,latestReviewRunId:null,latestWorkspaceSnapshotId:null,setError:e=>window.__errors.push(e),onConversationRunStateChange:(id,state)=>window.__outcomes.push([id,state]),children:()=>null};
     function App(){const[target,setTarget]=React.useState(null),[owner,setOwner]=React.useState(subject),[revision,setRevision]=React.useState(0),[context,setContext]=React.useState({});window.__context=value=>setContext(value);window.__openWorker=(id='worker-a')=>setTarget(id);window.__changeOwner=()=>setOwner({tenantId:'tenant-other',userId:'owner-other'});window.__revision=()=>setRevision(n=>n+1);window.__advance=(next)=>{stage=next;taskRevision++;setRevision(n=>n+1)};window.__progress=()=>{taskRevision++;setRevision(n=>n+1)};React.useEffect(()=>{window.__ready=true},[]);const props={...base,composerDraftStorageSubject:owner,selectedWorkspace:{...workspace,updatedAt:'2026-11-13T00:00:0'+revision+'Z'}};const coordinator={workspaceId:workspace.id,conversationId:'coordinator',workspaceName:'Fixture',overview:{coordinatorConversationId:'coordinator',lifecycle:'active',threads:[],tasks:[{assignmentId:'agent-a',conversationId:'worker-a',taskRevision,assignmentRevision:taskRevision,state:stage==='running'?'working':'done',nativeWorking:stage==='running'}]},refresh(){},openThread(){},requestModelPicker(){},modelPickerOpened(){},onSettings(){},onOpenFile(){}};return <CodevalancheStudioCoordinatorContext.Provider value={{...coordinator,...context}}><div style={{display:"flex",alignItems:"flex-end",height:850,width:1200}}><AgentChatContainer {...props} conversationId="coordinator" conversation={report('coordinator')}/>{target?<section style={{position:'relative',display:'flex',flexDirection:'column',overflow:'hidden',minHeight:0,width:600,height:700}}><CodevalancheStudioProjectWorkerPanel {...props} target={{...owner,workspaceId:workspace.id,coordinatorConversationId:'coordinator',conversationId:target,title:target}} controls={null}/></section>:null}</div></CodevalancheStudioCoordinatorContext.Provider>}
     ${wire ? windowContractEntry : ""}
@@ -1585,5 +1591,27 @@ test("a message the ending turn refuses after the person left waits in the box o
   await editorFor(page, "coordinator").waitFor()
   await page.waitForTimeout(500)
   assert.equal(await editorFor(page, "coordinator").inputValue(), "Words for the ending turn")
+  assert.deepEqual(errors, [])
+})
+
+// Windows probe, 25 Dec 2026 (point 7): the page died a moment after the last key. The project's file did not have the
+// words yet, the session record did; the page that came back showed an empty box and saved it over them.
+const TYPED_AT = "2026-12-25T19:33:53.700Z"
+const recoveredSession = {
+  project: { workspaceId: "workspace-fixture", workspaceRoot: "C:/isolated/fixture", label: "Fixture" }, conversationId: "coordinator",
+  draft: { draftId: "draft_1", body: "Words typed just before", updatedAt: TYPED_AT, modelId: "", mode: "chat", attachmentIds: [], references: [] },
+}
+const inFile = (body: string, updatedAt: string) => ({ composerDrafts: { coordinator: { body, modelId: "", reasoningEffort: null, mode: "chat", references: [], workspaceRevision: "", updatedAt } }, draftRevision: "draft:1" })
+for (const [name, projectFile, shown] of [
+  ["the project's file has nothing: the session's words come back", { draftRevision: null }, "Words typed just before"],
+  ["the project's file is one sentence behind: the session's words come back", inFile("Words typed", "2026-12-25T19:33:52.000Z"), "Words typed just before"],
+  ["the project's file is newer: its words stay", inFile("Newer words", "2026-12-25T19:33:55.000Z"), "Newer words"],
+  ["the box was emptied since (a send): nothing comes back", { draftRevision: `clear:${Date.parse(TYPED_AT) + 40}` }, ""],
+] as const) test(`after the page died, ${name}`, async t => {
+  const { page, errors } = await mount(t, { recoveredSession, projectFile })
+  await page.waitForTimeout(700)
+  assert.equal(await editorFor(page, "coordinator").inputValue(), shown)
+  const saved = await page.evaluate(() => (window as any).__requests.filter((row: any) => String(row.path ?? row.url).includes("studio-ui-state") && row.method === "PATCH").at(-1)?.body?.composerDraft?.body)
+  if (shown === recoveredSession.draft.body) assert.equal(saved, shown, "and they are saved in the project's file")
   assert.deepEqual(errors, [])
 })

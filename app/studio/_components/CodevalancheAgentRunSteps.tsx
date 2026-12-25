@@ -593,12 +593,9 @@ export const AgentRunStepRow = memo(function AgentRunStepRow({
   const subagent = step.kind === "subagent" ? step.subagent ?? null : null
   const subagentTask = subagent?.task?.split("\n").map((line) => line.trim()).find(Boolean) ?? null
   const showsSubagentTask = Boolean(subagentTask && subagentTask !== text)
-  // 11 Oct 2026: a Claude Code agent's row opens to its task and its report,
-  // never to the delivery receipt its tool result is. So does a Codex agent whose
-  // step has neither: today's Codex keeps the task encrypted and reports in the agent's own thread.
-  const recordId = !runId || step.kind !== "subagent" || subagent?.task || subagent?.result ? null
-    : step.id.startsWith("claude:") ? step.id.slice("claude:".length)
-      : step.id.startsWith("subagent:") ? step.id.slice("subagent:".length) : null
+  // 11 Oct 2026: a Claude Code agent's row opens to its recorded task and report, never to its tool's delivery receipt.
+  // So does a Codex agent whose step has neither: the task is encrypted and the report is in the agent's own thread.
+  const recordId = runId && step.kind === "subagent" && !subagent?.task && !subagent?.result ? /^(?:claude|subagent):(.+)$/u.exec(step.id)?.[1] ?? null : null
   const hasOutput = Boolean(step.output) || step.outputHidden || Boolean(subagent?.task || subagent?.result) || Boolean(command) || Boolean(recordId)
   const running = step.status === "running"
   const nowMs = useNowMs(1000, { enabled: running && Boolean(step.startedAt) })

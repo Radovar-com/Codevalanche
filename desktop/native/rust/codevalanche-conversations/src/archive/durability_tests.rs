@@ -331,10 +331,13 @@ fn a_new_conversation_waits_for_a_slow_save_of_the_list() {
     )
     .unwrap();
     std::thread::scope(|scope| {
-        let created = scope.spawn(|| conversations::create(&ctx, &wid, &json!({"title":"Second"})));
-        std::thread::sleep(std::time::Duration::from_millis(3_000));
+        let (answer, answered) = std::sync::mpsc::channel();
+        let (ctx, wid) = (&ctx, &wid);
+        scope.spawn(move || answer.send(conversations::create(ctx, wid, &json!({"title":"Second"}))));
+        let early = answered.recv_timeout(std::time::Duration::from_secs(3));
+        assert!(early.is_err(), "it still waits after three seconds: {early:?}");
         slow.finish().unwrap();
-        created.join().unwrap().unwrap();
+        answered.recv().unwrap().unwrap();
     });
     assert_eq!(conversations::list(&ctx, &wid, "include").unwrap().len(), 1);
 }

@@ -394,6 +394,8 @@ async function fixtureScript(wire?: string, extra = "") {
 }
 
 const editorFor=(page: import('@playwright/test').Page,id:string)=>page.getByTestId('composer-'+id).locator('textarea[aria-haspopup=listbox]')
+/** Everything React had to do with what already happened is on screen. */
+const painted=(page: import('@playwright/test').Page)=>page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
 
 let fixtureBundle: Promise<string> | undefined
 let browser: Browser | undefined
@@ -1547,10 +1549,10 @@ for (const phase of ["before-admission", "admitted"]) {
     await page.waitForFunction(() => (window as any).__finishBoundSend)
     assert.equal(await editorFor(page, "sibling").inputValue(), "Unsent words of the other conversation")
     await page.evaluate(() => (window as any).__finishBoundSend())
-    await page.waitForTimeout(300)
-    assert.equal(await page.evaluate(() => (window as any).__readStoredDraft("coordinator").body), "", "the sent words are not saved as unsent")
+    // The sent words are not saved as unsent.
+    await page.waitForFunction(() => (window as any).__readStoredDraft("coordinator").body === "")
     await show("coordinator")
-    await page.waitForTimeout(300)
+    await painted(page)
     assert.equal(await editorFor(page, "coordinator").inputValue(), "")
     assert.equal(await page.evaluate(() => (window as any).__requests.filter(({ url, method }: any) =>
       url === "/api/codevalanche-desktop/agent/runs" && method === "POST").length), 1)
@@ -1576,7 +1578,7 @@ test("a message the ending turn refuses after the person left waits in the box o
   await editorFor(page, "coordinator").fill("First message")
   await send.click()
   await page.waitForFunction(() => (window as any).__finishBoundSend)
-  await page.waitForTimeout(500)
+  await painted(page)
   await editorFor(page, "coordinator").fill("Words for the ending turn")
   await editorFor(page, "coordinator").press("Enter")
   await reached
@@ -1585,11 +1587,11 @@ test("a message the ending turn refuses after the person left waits in the box o
   await editorFor(page, "sibling").waitFor()
   await page.evaluate(() => (window as any).__finishBoundSend())
   refuse()
-  await page.waitForTimeout(500)
+  await page.waitForFunction(() => (window as any).__readStoredDraft("coordinator")?.body === "Words for the ending turn")
   assert.equal(await editorFor(page, "sibling").inputValue(), "", "they do not land in the conversation on screen")
   await page.evaluate(() => (window as any).__navigatePrimary("coordinator"))
   await editorFor(page, "coordinator").waitFor()
-  await page.waitForTimeout(500)
+  await painted(page)
   assert.equal(await editorFor(page, "coordinator").inputValue(), "Words for the ending turn")
   assert.deepEqual(errors, [])
 })
@@ -1609,8 +1611,10 @@ for (const [name, projectFile, shown] of [
   ["the box was emptied since (a send): nothing comes back", { draftRevision: `clear:${Date.parse(TYPED_AT) + 40}` }, ""],
 ] as const) test(`after the page died, ${name}`, async t => {
   const { page, errors } = await mount(t, { recoveredSession, projectFile })
-  await page.waitForTimeout(700)
+  await page.waitForFunction(() => (window as any).__requests.some((row: any) => String(row.url).includes("workspace-fixture/studio-ui-state")))
+  await painted(page)
   assert.equal(await editorFor(page, "coordinator").inputValue(), shown)
+  if (shown === recoveredSession.draft.body) await page.waitForFunction(() => (window as any).__requests.some((row: any) => String(row.path ?? row.url).includes("studio-ui-state") && row.method === "PATCH" && row.body?.composerDraft?.body))
   const saved = await page.evaluate(() => (window as any).__requests.filter((row: any) => String(row.path ?? row.url).includes("studio-ui-state") && row.method === "PATCH").at(-1)?.body?.composerDraft?.body)
   if (shown === recoveredSession.draft.body) assert.equal(saved, shown, "and they are saved in the project's file")
   assert.deepEqual(errors, [])

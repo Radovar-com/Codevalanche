@@ -45,10 +45,3 @@ export async function readRecoveredSessionDraft(input: {
   const savedAt = input.savedUpdatedAt === null ? Number(/^clear:(\d+)$/u.exec(input.savedRevision ?? "")?.[1] ?? 0) : Date.parse(input.savedUpdatedAt)
   return typedAt > savedAt ? words.draft : null
 }
-
-/** Test seam: a page loads this module once. */
-export function resetRecoveredSessionDraftForTests(): void {
-  words = null
-  answered = false
-  waiting = []
-}

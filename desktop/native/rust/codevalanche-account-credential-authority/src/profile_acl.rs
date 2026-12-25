@@ -167,7 +167,7 @@ pub enum AclError {
     ReadFailed,
     /// The previous descriptor could not be stored, so the change was not made.
     SaveFailed,
-    /// `icacls` refused the change.
+    /// Windows refused the change.
     ApplyFailed,
     /// The read-back did not describe an owner-only directory.
     VerifyFailed,
@@ -556,18 +556,13 @@ fn decode_utf16le(bytes: &[u8]) -> Option<String> {
     String::from_utf16(&units).ok()
 }
 
+/// Replaces the whole entry set, in-process. `icacls /inheritance:r /grant:r`
+/// removes what is inherited and replaces this user's own entry, and leaves
+/// every other principal's explicit one: a directory born under a parent with
+/// nothing to inherit carries SYSTEM and Administrators as entries of its own,
+/// and could then never read back as owner-only.
 fn apply_owner_only(directory: &Path, sid: &str) -> Result<(), AclError> {
-    let grant = format!("*{sid}:(OI)(CI)(F)");
-    if icacls(&[
-        directory.as_os_str(),
-        OsStr::new("/inheritance:r"),
-        OsStr::new("/grant:r"),
-        OsStr::new(grant.as_str()),
-    ]) {
-        Ok(())
-    } else {
-        Err(AclError::ApplyFailed)
-    }
+    win32::write_dacl(directory, &workspaces::owner_only_dacl(sid))
 }
 
 /// The system ACL tool path for diagnostics, with its executable name when

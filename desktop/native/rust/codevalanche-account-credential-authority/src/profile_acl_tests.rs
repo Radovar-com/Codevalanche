@@ -192,6 +192,34 @@ fn a_hardened_directory_names_only_this_user_and_inherits_nothing() {
     );
 }
 
+/// N124: under a parent whose permissions are not inheritable, Windows gives a
+/// new directory entries of its own (SYSTEM, Administrators), not inherited
+/// ones. The Vercel link, whose token folder is made this way, answered 409.
+#[test]
+fn a_directory_born_with_entries_of_its_own_becomes_owner_only() {
+    let scratch = Scratch::new("own-entries");
+    let sid = current_user_sid().expect("current user sid");
+    let parent = scratch.directory("vercel-users");
+    win32::write_dacl(&parent, &format!("D:P(A;;FA;;;{sid})")).expect("nothing to inherit");
+    let directory = scratch.directory("vercel-users/harness-private");
+    let before = read_descriptor(&directory).expect("descriptor before");
+    assert!(
+        before.names_other_than(&sid) && !before.aces().iter().any(Ace::inherited),
+        "the directory was not born with entries of its own: {before:?}",
+    );
+
+    assert_eq!(harden_directory(&parent, "harness-private"), Ok(Outcome::Hardened));
+
+    let after = read_descriptor(&directory).expect("descriptor after");
+    assert!(is_owner_only(&after, &sid), "still shared: {after:?}");
+    assert_eq!(
+        parse_saved_descriptor(&saved_descriptor_path(&parent, "harness-private")).expect("saved"),
+        before,
+        "what was saved is not the descriptor that was replaced",
+    );
+    assert_eq!(harden_directory(&parent, "harness-private"), Ok(Outcome::AlreadyPrivate));
+}
+
 #[test]
 fn hardening_propagates_to_what_is_already_inside_the_directory() {
     let scratch = Scratch::new("subtree");

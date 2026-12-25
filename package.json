@@ -168,7 +168,7 @@
     "knip": "6.48.0",
     "oxlint": "1.88.0",
     "postcss": "8.5.31",
-    "postcss-selector-parser": "7.1.6",
+    "postcss-selector-parser": "7.1.8",
     "tailwindcss": "4.3.3",
     "ts-morph": "28.0.0",
     "typescript": "5.9.3",

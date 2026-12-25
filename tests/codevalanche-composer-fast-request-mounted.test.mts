@@ -1541,6 +1541,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   modules["./CodevalancheStudioComposerEditorRowView"] = await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioComposerEditorRowView.tsx"))
   modules["./containers/agentChatComposerAdmission"] = await compile(path.join(ROOT, "app/studio/_components/containers/agentChatComposerAdmission.ts"))
   modules["./containers/agentChatBlockingSlot"] = await compile(path.join(ROOT, "app/studio/_components/containers/agentChatBlockingSlot.tsx"))
+  modules["./containers/agentChatWatchedAnswer"] = await compile(path.join(ROOT, "app/studio/_components/containers/agentChatWatchedAnswer.ts"))
   // 24 Nov 2026 (NEWPROJ-24n): the shelf leaves out archived projects; none are archived here.
   modules["./project-settings/useCodevalancheStudioArchivedProjects.ts"] = "exports.useCodevalancheStudioArchivedProjects = () => ({});"
   modules["./onboarding/useCodevalancheFirstRunComposerBinding.ts"] = "exports.useCodevalancheFirstRunAuthorityGeneration = () => null;"

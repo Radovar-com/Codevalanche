@@ -87,12 +87,15 @@ test("the bridge's scope vocabulary matches the desktop's, character for charact
     new URL("../../../lib/desktop/codevalancheDesktopNativeApprovalBridge.ts", import.meta.url),
     "utf8",
   )
-  const start = source.indexOf("function isCodevalancheDesktopNativeApprovalScope")
-  assert.notEqual(start, -1, "the desktop's scope guard was renamed or removed")
-  // Bound the slice to that ONE function: the next `typeof value === "object"`
-  // in the file belongs to isRecord, and would be read as a sixth scope.
-  const guard = source.slice(start, source.indexOf("\n}", start))
-  const desktopScopes = [...guard.matchAll(/value === "([^"]+)"/g)].map((match) => match[1])
+  assert.match(source, /!isApprovalScope\(scope\)/, "the desktop no longer checks the scope with the generated contract")
+  // The desktop's closed set lives in the generated contract, in this one list.
+  const contract = readFileSync(
+    new URL("../../../lib/generated/contracts/agent-actions/index.ts", import.meta.url),
+    "utf8",
+  )
+  const lists = [...contract.matchAll(/"approvalScopes": \[([^\]]*)\]/g)]
+  assert.equal(lists.length, 1, "the contract names its approval scopes exactly once")
+  const desktopScopes = [...lists[0][1].matchAll(/"([^"]+)"/g)].map((match) => match[1])
   assert.ok(desktopScopes.length > 0, "could not read the desktop's scope guard")
   assert.deepEqual(
     [...desktopScopes].sort(),

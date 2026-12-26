@@ -11629,7 +11629,7 @@
       "reads": [
         {
           "file": "tests/chat/composer-send-stability-container-mounted.test.mts",
-          "line": 31,
+          "line": 32,
           "key": "CODEVALANCHE_SEND_STABILITY_BASELINE",
           "kind": "read",
           "fallback": null
@@ -41143,17 +41143,17 @@
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 67,
+          "line": 70,
           "usage": "harness/test"
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 153,
+          "line": 195,
           "usage": "harness/test"
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 178,
+          "line": 220,
           "usage": "harness/test"
         },
         {
@@ -41475,7 +41475,7 @@
         },
         {
           "file": "tests/components/codevalanche-agent-run-steps-mounted.test.mts",
-          "line": 603,
+          "line": 645,
           "usage": "harness/test"
         },
         {

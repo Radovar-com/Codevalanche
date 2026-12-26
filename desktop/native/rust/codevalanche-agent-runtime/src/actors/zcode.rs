@@ -316,6 +316,12 @@ impl<'a> Live<'a> {
                 }
                 self.inbox.set_identity(NativeIdentity::Acp { session_id: id.clone() });
                 self.session_id = Some(id.clone());
+                // ZCode 0.18 gives its list only here; what it reads back later is a summary.
+                if let Some(extra) = self.run.admitted.extra_model().filter(|_| self.run.admitted.listed()) {
+                    if !contract::confirms_offer(&self.snapshot, extra, self.reasoning) {
+                        return Err(Fail::thrown("zcode_native_selection_mismatch"));
+                    }
+                }
                 if self.run.admitted.session_id.is_some() {
                     let model = self.model();
                     self.main(Step::SetModel, "session/setModel", json!({"sessionId": id, "model": model}))
@@ -482,7 +488,8 @@ impl<'a> Live<'a> {
     }
 
     fn on_server_request(&mut self, id: Value, method: &str, params: Value) -> Step_ {
-        if method == "session/requestRuntimePreferences" {
+        // The last two are ZCode 0.18's: sign-in for its own extras, and the app's reply language.
+        if ["session/requestRuntimePreferences", "interaction/requestOfficialMcpAuthHeaders", "session/readReplyLanguage"].contains(&method) {
             return self.respond(&id, None, Some(json!({"code": -32601, "message": "Use the native runtime compatibility defaults"})));
         }
         let ours = self.session_id.is_some() && params["sessionId"] == self.session();
@@ -891,8 +898,9 @@ pub fn spawn(resources: ActorResources, config: ZCodeRun, capacity: usize) -> Ru
         let mut latest: Option<ActorResources> = None;
         let outcome = (|| -> Result<(), Fail> {
             resources.assert_current().map_err(|e| Fail::thrown(e.code))?;
-            // 0.16.x reads providers from files at startup. Written into this task's own home.
+            // ZCode reads providers from files at startup. Written into this task's own home.
             let provider = match admitted.extra_model() {
+                _ if admitted.listed() => contract::listed_provider_config(&key),
                 Some(extra) => codevalanche_ai_connections::models::zcode::shared::personal_provider_config_with_extra(&key, Some(extra)),
                 None => contract::personal_provider_config(&key),
             };

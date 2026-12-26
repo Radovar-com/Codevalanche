@@ -50,6 +50,11 @@ impl Admitted {
             && self.catalog_current() && next.catalog_current()
     }
 
+    /// The installed ZCode carries the Coding Plan's list itself.
+    pub(crate) fn listed(&self) -> bool {
+        contract::lists_models(&self.installation.version)
+    }
+
     pub(crate) fn extra_model(&self) -> Option<&contract::ConfirmedModel> {
         self.extra.as_ref().map(|extra| &extra.model)
     }
@@ -151,7 +156,7 @@ pub(crate) fn admit_with_catalog(
     {
         return Err(refuse("zcode_native_exact_binding_required", "ZCode requires the exact selected native Coding Plan connection, harness and model."));
     }
-    let builtin = match model_id.as_str() {
+    let named = match model_id.as_str() {
         "glm-5.2" => Some("GLM-5.2"),
         "glm-5-turbo" => Some("GLM-5-Turbo"),
         _ if confirm.is_some() && selected == format!("zai-plan:{model_id}") => None,
@@ -207,7 +212,11 @@ pub(crate) fn admit_with_catalog(
     if !installation.from_bundle || !contract::version_supported(&installation.version) {
         return Err(refuse("zcode_protocol_incompatible", &contract::version_refusal(&installation.version, installation.from_bundle)));
     }
-    let (wire_model, extra, level) = if let Some(native) = builtin {
+    // A ZCode with its own list offers exactly what stands in it; the two names below are the 0.16 line's.
+    if named.is_some() && contract::lists_models(&installation.version) {
+        return Err(refuse("zcode_native_model_unsupported", "The Z.ai Coding Plan no longer offers this model. Choose another Z.ai model for this task."));
+    }
+    let (wire_model, extra, level) = if let Some(native) = named {
         (native.to_owned(), None, None)
     } else {
         let program = ZCodeProgram::hold(&installation, true).map_err(|_| unsupported())?;

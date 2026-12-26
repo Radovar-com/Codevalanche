@@ -136,6 +136,7 @@ fn supplied() -> crate::models::zcode::shared::ConfirmedModel {
         max_output_tokens: 2718,
         reasoning_efforts: vec!["high".into()],
         default_reasoning_effort: Some("high".into()),
+        native_levels: vec!["high"],
     }
 }
 

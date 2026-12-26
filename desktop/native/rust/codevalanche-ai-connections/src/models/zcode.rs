@@ -13,181 +13,11 @@ use std::{
 };
 const ID: &str = "zai-plan";
 
-pub mod shared {
-    //! The discovery probe and the run use the same local ZCode contract.
-    use crate::connections_runtime::Value as HostValue;
-    use crate::json_compat::to_host;
-    use serde_json::json;
-
-    /// The provider id this adapter declares in its OWN personal provider config.
-    pub const NATIVE_PROVIDER_ID: &str = "codevalanche-zai-coding-plan";
-    /// `ZCODE_NATIVE_MODELS`: `(modelId, contextWindow, maxOutputTokens, reasoning levels low to high)`.
-    pub(super) const MODELS: [(&str, u64, u64, &[&str]); 2] = [
-        ("GLM-5.2", 1_000_000, 64_000, &["disabled", "high", "max"]),
-        ("GLM-5-Turbo", 200_000, 64_000, &["disabled", "high"]),
-    ];
-
-    /// The model's context window as the personal provider config declares it (what
-    /// the session's `settings.model.available` reports back).
-    pub fn context_window(model_id: &str) -> Option<u64> {
-        MODELS.iter().find(|m| m.0 == model_id).map(|m| m.1)
-    }
-
-    /// `buildCodevalancheZCodePersonalProviderConfig`: the file the CLI reads at
-    /// startup, written into the run's own home.
-    pub fn personal_provider_config(api_key: &str) -> HostValue {
-        personal_provider_config_with_extra(api_key, None)
-    }
-
-    /// An additional model verified for this local observation only.
-    #[derive(Clone, Debug, PartialEq, Eq)]
-    pub struct ConfirmedModel {
-        pub native_id: String,
-        pub model_id: String,
-        pub context_window: u64,
-        pub max_output_tokens: u64,
-        pub reasoning_efforts: Vec<String>,
-        pub default_reasoning_effort: Option<String>,
-    }
-
-    // Only the translations the current native adapter knows.
-    const EFFORTS: [(&str, &str); 3] = [("low", "disabled"), ("high", "high"), ("extra_high", "max")];
-
-    impl ConfirmedModel {
-        pub fn reasoning_level(&self, effort: &str) -> Option<&'static str> {
-            self.reasoning_efforts.iter().any(|e| e == effort).then_some(())?;
-            EFFORTS.iter().find(|e| e.0 == effort).map(|e| e.1)
-        }
-    }
-
-    /// Structural eligibility alone cannot authorize an invocation.
-    pub fn confirmed_from_row(row: &serde_json::Value) -> Option<ConfirmedModel> {
-        let reference = &row["ref"];
-        if reference["providerId"] != NATIVE_PROVIDER_ID || row["supportsToolCall"] != true
-            || row.get("enabled").is_some_and(|v| v != true)
-            || row["reasoning"].get("enabled").is_some_and(|v| v != true)
-        {
-            return None;
-        }
-        let native_id = reference["modelId"].as_str()?;
-        if !native_id.as_bytes().first()?.is_ascii_alphanumeric()
-            || !native_id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
-            || MODELS.iter().any(|m| m.0.eq_ignore_ascii_case(native_id))
-        {
-            return None;
-        }
-        let positive = |v: &serde_json::Value| v.as_u64().filter(|n| (1..=9_007_199_254_740_991).contains(n));
-        let context_window = positive(&row["contextWindow"])?;
-        let max_output_tokens = positive(&row["maxOutputTokens"])?;
-        if max_output_tokens > context_window {
-            return None;
-        }
-        let reasoning = &row["reasoning"];
-        let mut levels = std::collections::BTreeSet::new();
-        for entry in reasoning["levels"].as_array()? {
-            let level = entry["value"].as_str()?;
-            if !levels.insert(level) || entry.get("enabled").is_some_and(|v| v != true) {
-                return None;
-            }
-        }
-        let reasoning_efforts: Vec<String> = EFFORTS.iter()
-            .filter(|pair| levels.contains(pair.1)).map(|pair| pair.0.to_owned()).collect();
-        if reasoning_efforts.is_empty() {
-            return None;
-        }
-        let default_reasoning_effort = match reasoning.get("defaultLevel") {
-            None => None,
-            Some(value) => {
-                let level = value.as_str()?;
-                Some(EFFORTS.iter().find(|pair| pair.1 == level && levels.contains(level))?.0.to_owned())
-            }
-        };
-        Some(ConfirmedModel {
-            native_id: native_id.to_owned(),
-            model_id: native_id.to_ascii_lowercase(),
-            context_window, max_output_tokens, reasoning_efforts, default_reasoning_effort,
-        })
-    }
-
-    /// Only admission supplies an extra, after a fresh session has accepted it.
-    pub fn personal_provider_config_with_extra(api_key: &str, extra: Option<&ConfirmedModel>) -> HostValue {
-        let levels: Vec<_> = extra.into_iter().flat_map(|m| {
-            m.reasoning_efforts.iter().filter_map(move |effort| m.reasoning_level(effort))
-        }).collect();
-        let mut models: Vec<(&str, u64, u64, &[&str])> = MODELS.to_vec();
-        if let Some(model) = extra {
-            models.push((&model.native_id, model.context_window, model.max_output_tokens, &levels));
-        }
-        to_host(&json!({
-            "schemaVersion": 1,
-            "config": {
-                "providerOrder": [NATIVE_PROVIDER_ID],
-                "providerConfigRules": {
-                    "providerRules": [{
-                        "providerId": NATIVE_PROVIDER_ID,
-                        "templateId": null,
-                        "providerName": NATIVE_PROVIDER_ID,
-                        "enabled": true,
-                        "config": {
-                            "group": "standard-personal",
-                            "visibility": "visible",
-                            "access": {"type": "zhipu-coding-plan-api-key", "apiKey": api_key},
-                            "api": {"type": "anthropic-messages", "baseUrl": "https://api.z.ai/api/anthropic"},
-                            "personalModelIds": models.iter().map(|m| m.0).collect::<Vec<_>>(),
-                            "modelOrder": models.iter().map(|m| m.0).collect::<Vec<_>>(),
-                        }
-                    }]
-                },
-                "modelConfigRules": {
-                    "providerModelRules": models.iter().map(|(id, window, max_output, levels)| json!({
-                        "providerId": NATIVE_PROVIDER_ID,
-                        "modelId": id,
-                        "config": {
-                            "enabled": true,
-                            "properties": {"contextWindow": window, "supportsToolCall": true},
-                            "optionSpecs": {
-                                "reasoningLevel": {"values": levels},
-                                "maxOutputTokens": {"max": max_output},
-                            }
-                        }
-                    })).collect::<Vec<_>>(),
-                    "manualProviderModelRules": [],
-                }
-            }
-        }))
-    }
-
-    /// `resolveCodevalancheZCodePersonalProviderConfigPath`.
-    pub fn personal_provider_config_path(data_base_dir: &std::path::Path) -> std::path::PathBuf {
-        data_base_dir.join(".zcode").join("v2").join("provider_config.json")
-    }
-
-    pub(super) fn parse_version(value: &str) -> Option<[u64; 3]> {
-        let trimmed = crate::trim_ecma(value);
-        let mut parts = [0u64; 3];
-        let mut rest = trimmed;
-        for (index, part) in parts.iter_mut().enumerate() {
-            let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-            if digits.is_empty() {
-                return None;
-            }
-            *part = digits.parse().ok()?;
-            rest = &rest[digits.len()..];
-            if index < 2 {
-                rest = rest.strip_prefix('.')?;
-            }
-        }
-        Some(parts)
-    }
-    /// `isCodevalancheZCodeCliVersionSupported`: the 0.16 line.
-    pub fn version_supported(version: &str) -> bool {
-        parse_version(version).is_some_and(|v| v >= [0, 16, 0] && v < [0, 17, 0])
-    }
-}
+pub mod shared;
 
 pub use crate::accounts::zcode::installation;
 pub fn observe(ctx: &Context) -> Value {
-    observe_inner(ctx, Scope::Inventory, &mut Vec::new())
+    observe_inner(ctx, Scope::Inventory, &mut Found::default())
 }
 
 // Only a successful current probe can expose the two configured choices.
@@ -204,13 +34,69 @@ pub(super) fn verified_builtin_rows() -> Vec<Value> {
     })).collect()
 }
 
-pub(super) fn observe_catalog(ctx: &Context) -> (Value, Vec<shared::ConfirmedModel>) {
-    let mut models = Vec::new();
-    let runtime = observe_inner(ctx, Scope::Catalog, &mut models);
-    (runtime, models)
+/// The state, the models the session confirmed, and whether they are the whole
+/// list (ZCode's own) or stand beside the two of [`verified_builtin_rows`].
+pub(super) fn observe_catalog(ctx: &Context) -> (Value, Vec<shared::ConfirmedModel>, bool) {
+    let mut found = Found::default();
+    let runtime = observe_inner(ctx, Scope::Catalog, &mut found);
+    (runtime, found.models, found.listed)
 }
 
-/// Always replay the local handshake against the exact installation chosen by admission.
+/// What one probe read. `names`: the models that make the plan usable.
+#[derive(Default)]
+struct Found {
+    names: Vec<String>,
+    models: Vec<shared::ConfirmedModel>,
+    listed: bool,
+}
+
+/// The list inside the installed ZCode: `resources/config/provider/zcode-builtin.json`.
+pub fn bundled_list(ctx: &Context, bundle: &Path) -> Option<PathBuf> {
+    ctx.env("CODEVALANCHE_ZCODE_BUILTIN_PROVIDER_CONFIG_PATH")
+        .map(crate::trim_ecma).filter(|s| !s.is_empty()).map(PathBuf::from)
+        .or_else(|| bundle.parent()?.parent().map(|p| p.join("config").join("provider").join("zcode-builtin.json")))
+}
+
+/// The newest list this computer has. ZCode's app asks Z.ai for a newer one while
+/// it is open and keeps it under `<its folder>/runtime/provider/<platform>/<version>/endpoint-*/`;
+/// as in ZCode, the highest revision wins, and a copy in another format is left alone.
+pub fn newest_list(ctx: &Context, bundle: &Path, config: &Path) -> Option<PathBuf> {
+    const MOST: usize = 64;
+    let bundled = bundled_list(ctx, bundle)?;
+    let read = |path: &Path| -> Option<(u64, u64)> {
+        let small = fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && m.len() <= 10_000_000);
+        let list = (small && profiles::plain_path(path)).then(|| storage::read_json(path).ok().flatten()).flatten()?;
+        let complete = list["config"]["providerConfigRules"].is_object() && list["config"]["modelConfigRules"].is_object();
+        complete.then_some((list["schemaVersion"].as_u64()?, list["revision"].as_u64()?))
+    };
+    let Some((format, revision)) = read(&bundled) else { return Some(bundled) };
+    let inside = |folders: Vec<PathBuf>| -> Vec<PathBuf> {
+        folders.iter().filter_map(|folder| fs::read_dir(folder).ok())
+            .flat_map(|entries| entries.flatten().take(MOST).map(|entry| entry.path())).collect()
+    };
+    let root = config.parent()?.join("runtime").join("provider");
+    let newer = inside(inside(inside(vec![root]))).into_iter()
+        .map(|folder| folder.join("zcode-builtin.json"))
+        .filter_map(|path| read(&path).map(|(kind, number)| (kind, number, path)))
+        .filter(|(kind, number, _)| *kind == format && *number > revision)
+        .max_by_key(|(_, number, _)| *number);
+    Some(newer.map_or(bundled, |(_, _, path)| path))
+}
+
+/// The models last confirmed from ZCode's own list, each time for exactly these files.
+static LISTED: std::sync::Mutex<Vec<(Vec<String>, Vec<shared::ConfirmedModel>)>> = std::sync::Mutex::new(Vec::new());
+const LISTED_MOST: usize = 8;
+
+/// What the list was read from: any change of these asks ZCode again.
+fn listed_from(ctx: &Context, runtime: &Runtime, bundle: &Path, config: &Path) -> Option<Vec<String>> {
+    let list = newest_list(ctx, bundle, config)?;
+    [runtime.executable.as_path(), bundle, config, &list].into_iter()
+        .map(|file| Some(format!("{}={}", file.display(), claude::fingerprint(file)?))).collect()
+}
+
+/// Replays the local handshake against the exact installation chosen by admission. A model
+/// just read from ZCode's own list, with every file unchanged, needs no second start of
+/// ZCode: the run compares the list its own session gives before it sends anything.
 pub fn confirmed_extra(
     ctx: &Context, runtime: &Runtime, bundle: &Path, config: &Path, model_id: &str,
 ) -> Option<shared::ConfirmedModel> {
@@ -220,10 +106,23 @@ pub fn confirmed_extra(
     {
         return None;
     }
-    let mut models = Vec::new();
+    let chosen = installation(ctx);
+    let same = chosen["ready"] == true && chosen["bundlePath"].as_str().map(Path::new) == Some(bundle)
+        && chosen["providerConfigPath"].as_str().map(Path::new) == Some(config) && ctx.secret_authority_current();
+    if same {
+        if let Some(from) = listed_from(ctx, runtime, bundle, config) {
+            let known = LISTED.lock().unwrap_or_else(|e| e.into_inner());
+            let model = known.iter().find(|(files, _)| *files == from)
+                .and_then(|(_, models)| models.iter().find(|m| m.model_id == model_id));
+            if model.is_some() {
+                return model.cloned();
+            }
+        }
+    }
+    let mut found = Found::default();
     let scope = Scope::Admission { runtime, bundle, config, model_id };
-    observe_inner(ctx, scope, &mut models);
-    models.into_iter().find(|m| m.model_id == model_id)
+    observe_inner(ctx, scope, &mut found);
+    found.models.into_iter().find(|m| m.model_id == model_id)
 }
 
 #[derive(Clone, Copy)]
@@ -233,7 +132,7 @@ enum Scope<'a> {
     Admission { runtime: &'a Runtime, bundle: &'a Path, config: &'a Path, model_id: &'a str },
 }
 
-fn observe_inner(ctx: &Context, scope: Scope<'_>, confirmed: &mut Vec<shared::ConfirmedModel>) -> Value {
+fn observe_inner(ctx: &Context, scope: Scope<'_>, confirmed: &mut Found) -> Value {
     let installation = installation(ctx);
     if installation["ready"] != true {
         return refusal(
@@ -264,44 +163,49 @@ fn observe_inner(ctx: &Context, scope: Scope<'_>, confirmed: &mut Vec<shared::Co
         Ok(None) => return refusal("provider_config_missing"),
         Err(_) => return refusal("provider_config_unreadable"),
     };
-    let provider = &document["provider"]["builtin:zai-coding-plan"];
-    let Some(key) = provider["options"]["apiKey"]
-        .as_str()
-        .map(crate::trim_ecma)
-        .filter(|s| !s.is_empty())
-    else {
+    let Some(key) = crate::accounts::zcode::coding_plan_key(&document) else {
         return refusal("provider_config_invalid");
     };
-    if provider["enabled"] != true
-        || provider["kind"] != "anthropic"
-        || provider["source"] != "custom"
-        || provider["options"]["baseURL"] != "https://api.z.ai/api/anthropic"
-        || provider["options"]["apiKeyRequired"] != true
-    {
-        return refusal("provider_config_invalid");
-    }
     let runtimes = runtimes(ctx, &bundle);
     if runtimes.is_empty() {
         return refusal("protocol_probe_failed");
     }
     // As in run admission, only try another runtime if the version was unreadable.
     let mut answer = Err(String::from("protocol_probe_failed"));
+    let mut from = None;
     for runtime in &runtimes {
         if !ctx.secret_authority_current() || claude::fingerprint(&config).as_ref() != Some(&initial_seal) {
             return refusal("protocol_probe_failed");
         }
-        answer = probe(ctx, runtime, &bundle, &config, key, scope, &initial_seal);
+        from = listed_from(ctx, runtime, &bundle, &config);
+        answer = probe(ctx, runtime, &bundle, &config, &key, scope, &initial_seal);
         if !matches!(&answer, Err(reason) if reason == "version_unreadable") {
             break;
         }
     }
     match answer {
-        Ok((models, extra)) if shared::MODELS.iter().all(|m| models.iter().any(|id| id == m.0)) => {
+        Ok(found) if (found.listed && !found.names.is_empty())
+            || shared::MODELS.iter().all(|m| found.names.iter().any(|id| id == m.0)) => {
             if !ctx.secret_authority_current() || claude::fingerprint(&config).as_ref() != Some(&initial_seal) {
                 return refusal("protocol_probe_failed");
             }
-            *confirmed = extra;
-            let names = shared::MODELS.iter().map(|m| m.0).collect::<Vec<_>>().join(", ");
+            let names = match found.listed {
+                true => found.names.join(", "),
+                false => shared::MODELS.iter().map(|m| m.0).collect::<Vec<_>>().join(", "),
+            };
+            if let (true, false, Some(from)) = (found.listed, found.models.is_empty(), from) {
+                let mut known = LISTED.lock().unwrap_or_else(|e| e.into_inner());
+                // The whole list replaces what was known; one model admitted alone joins it.
+                let before = known.iter().position(|(files, _)| *files == from).map(|at| known.remove(at).1);
+                let mut models = before.filter(|_| matches!(scope, Scope::Admission { .. })).unwrap_or_default();
+                models.retain(|m| !found.models.iter().any(|new| new.model_id == m.model_id));
+                models.extend(found.models.iter().cloned());
+                known.push((from, models));
+                if known.len() > LISTED_MOST {
+                    known.remove(0);
+                }
+            }
+            *confirmed = found;
             let message = format!("ZCode Coding Plan subscription is connected ({names}).");
             json!({"providerId":ID,"status":"ready","message":message,"authMode":"unknown","capabilities":{"textChat":true,"externalAgent":true},"connection":{"kind":"runnable","providerId":ID,"authMode":"unknown","capabilities":{"textChat":true,"externalAgent":true},"detail":message}})
         }
@@ -410,13 +314,19 @@ fn session_id(snapshot: &Value, model: &str, level: &str) -> Option<String> {
         .then(|| id.to_owned())
 }
 
+/// The one row this answer gives the model, with the same limits and levels.
+fn offers(snapshot: &Value, model: &shared::ConfirmedModel) -> bool {
+    let Some(rows) = snapshot["settings"]["model"]["available"].as_array() else { return false };
+    unique_rows(rows).remove(&model.model_id).flatten().and_then(shared::confirmed_from_row).as_ref() == Some(model)
+}
+
 /// A create response may just echo its request. Read back only by session id,
 /// without resending the candidate or its limits. Never send a user turn.
 fn check_candidate(
-    model: &shared::ConfirmedModel, workspace: &Value, initial: &str,
+    model: &shared::ConfirmedModel, efforts: &[String], listed: bool, workspace: &Value, initial: &str,
     ask: &mut impl FnMut(&str, Value) -> Result<Value, String>,
 ) -> Result<bool, String> {
-    for effort in &model.reasoning_efforts {
+    for effort in efforts {
         let Some(level) = model.reasoning_level(effort) else { return Ok(false) };
         let created = ask("session/create", json!({
             "workspace":workspace, "thoughtLevel":level, "persistence":"immediate",
@@ -428,13 +338,14 @@ fn check_candidate(
         }
         let read = ask("session/read", json!({"sessionId":id}))?;
         if session_id(&read, &model.native_id, level).as_deref() != Some(id.as_str())
-            || read["session"]["model"]["options"]["reasoningLevel"] != level
+            // ZCode 0.18 says the level only under `settings.thoughtLevel`, read above.
+            || read["session"]["model"]["options"].get("reasoningLevel").is_some_and(|said| said != level)
         {
             return Ok(false);
         }
-        let Some(rows) = read["settings"]["model"]["available"].as_array() else { return Ok(false) };
-        let repeated = unique_rows(rows).remove(&model.model_id).flatten().and_then(shared::confirmed_from_row);
-        if repeated.as_ref() != Some(model) {
+        // ZCode 0.18 gives its list when a session opens. What it reads back afterwards is a
+        // summary for its screen: the one model, with a stand-in window of 200,000.
+        if !offers(if listed { &created } else { &read }, model) {
             return Ok(false);
         }
     }
@@ -449,7 +360,7 @@ fn probe(
     key: &str,
     scope: Scope<'_>,
     initial_seal: &str,
-) -> Result<(Vec<String>, Vec<shared::ConfirmedModel>), String> {
+) -> Result<Found, String> {
     use codevalanche_platform::bounded_exchange::OwnedProcess;
     let node = runtime.executable.as_path();
     let seal = claude::fingerprint(config).ok_or("provider_config_unreadable")?;
@@ -473,14 +384,11 @@ fn probe(
     for dir in [&project, &home] {
         crate::configured::fsx::ensure_private_directory(dir).map_err(|_| "request_isolation_failed")?;
     }
-    let builtin = ctx.env("CODEVALANCHE_ZCODE_BUILTIN_PROVIDER_CONFIG_PATH")
-        .map(crate::trim_ecma).filter(|s| !s.is_empty()).map(PathBuf::from)
-        .or_else(|| bundle.parent()?.parent().map(|p| p.join("config/provider/zcode-builtin.json")))
-        .ok_or("vendor_runtime_unavailable")?;
+    let mut builtin = bundled_list(ctx, bundle).ok_or("vendor_runtime_unavailable")?;
     if !builtin.is_file() || !ctx.secret_authority_current() {
         return Err("vendor_runtime_unavailable".into());
     }
-    let builtin_seal = claude::fingerprint(&builtin).ok_or("vendor_runtime_unavailable")?;
+    let mut builtin_seal = claude::fingerprint(&builtin).ok_or("vendor_runtime_unavailable")?;
     let personal = shared::personal_provider_config_path(&home);
     let model = shared::MODELS[0].0;
     let project_ref = json!({"workspacePath":project,"workspaceIdentity":identity,"workspaceKey":identity});
@@ -555,6 +463,12 @@ fn probe(
     if !shared::version_supported(line) {
         return Err("protocol_probe_failed".into());
     }
+    let listed = shared::lists_models(line);
+    if listed {
+        builtin = newest_list(ctx, bundle, config).ok_or("vendor_runtime_unavailable")?;
+        builtin_seal = claude::fingerprint(&builtin).ok_or("vendor_runtime_unavailable")?;
+        command.env("ZCODE_BUILTIN_PROVIDER_CONFIG_FILE", &builtin);
+    }
     if matches!(scope, Scope::Admission { runtime: expected, .. } if expected != runtime) {
         return Err("vendor_runtime_changed".into());
     }
@@ -567,7 +481,9 @@ fn probe(
     }
     crate::configured::fsx::ensure_private_directory(personal.parent().ok_or("request_isolation_failed")?)
         .map_err(|_| "request_isolation_failed")?;
-    let mut data = shared::personal_provider_config(key).to_string().into_bytes();
+    let provider = if listed { shared::listed_provider_config(key) } else { shared::personal_provider_config(key) };
+    let mut data = provider.to_string().into_bytes();
+    drop(provider);
     let written = crate::configured::fsx::write_exclusive(&personal, &data);
     data.fill(0);
     written.map_err(|_| "request_isolation_failed")?;
@@ -577,7 +493,7 @@ fn probe(
     let stdout = process.take_stdout().ok_or("vendor_metadata_pipe_failed")?;
     let stderr = process.take_stderr().ok_or("vendor_metadata_pipe_failed")?;
     let (tx, rx) = mpsc::sync_channel(8);
-    let (requests, outgoing) = mpsc::sync_channel::<Vec<u8>>(1);
+    let (requests, outgoing) = mpsc::sync_channel::<Vec<u8>>(8);
     let writer = std::thread::spawn(move || {
         while let Ok(mut bytes) = outgoing.recv() {
             let written = stdin.write_all(&bytes).and_then(|_| stdin.flush());
@@ -645,7 +561,18 @@ fn probe(
                 let line = buffer.drain(..=at).collect::<Vec<_>>();
                 let value: Value =
                     crate::json_compat::from_slice(&line).map_err(|_| "vendor_metadata_invalid")?;
-                if value["id"] != id.as_str() || value.get("method").is_some() {
+                if value.get("method").is_some() {
+                    // ZCode 0.18 opens no session until its own questions (the app's preferences,
+                    // sign-in for its extras) are answered: none is served here, and it goes on without.
+                    if let Some(question) = value.get("id").filter(|id| !id.is_null()) {
+                        let mut bytes = serde_json::to_vec(&json!({"id":question,"error":{"code":-32601,"message":"Not available"}}))
+                            .map_err(|_| "vendor_registry_invalid")?;
+                        bytes.push(b'\n');
+                        requests.try_send(bytes).map_err(|_| "vendor_metadata_pipe_failed")?;
+                    }
+                    continue;
+                }
+                if value["id"] != id.as_str() {
                     continue;
                 }
                 if value.get("error").is_some() {
@@ -673,7 +600,35 @@ fn probe(
             }
         }
     };
-    let result = (|| -> Result<_, String> {
+    let result = (|| -> Result<Found, String> {
+        if listed {
+            // Nothing is named first: ZCode opens the session on its own default.
+            let snapshot = ask("session/create", json!({"workspace":project_ref,"persistence":"immediate"}))?;
+            let initial = snapshot["session"]["sessionId"].as_str().ok_or("vendor_metadata_invalid")?.to_owned();
+            let rows = snapshot["settings"]["model"]["available"].as_array().ok_or("vendor_metadata_invalid")?;
+            // In ZCode's order, one row for each model.
+            let unique = unique_rows(rows);
+            let offered: Vec<_> = rows.iter()
+                .filter(|row| unique.values().flatten().any(|kept| std::ptr::eq(*kept, *row)))
+                .filter_map(shared::confirmed_from_row).collect();
+            let mut found = Found { names: offered.iter().map(|m| m.native_id.clone()).collect(), models: Vec::new(), listed };
+            for candidate in offered {
+                if matches!(scope, Scope::Inventory)
+                    || matches!(scope, Scope::Admission { model_id, .. } if model_id != candidate.model_id)
+                {
+                    continue;
+                }
+                // One level each: the run checks its own model and level again before the words go out.
+                let level = candidate.default_reasoning_effort.clone().or_else(|| candidate.reasoning_efforts.last().cloned());
+                match check_candidate(&candidate, level.as_slice(), listed, &project_ref, &initial, &mut ask) {
+                    Ok(true) => found.models.push(candidate),
+                    Ok(false) => {}
+                    Err(reason) if reason == "protocol_probe_failed" => {}
+                    Err(reason) => return Err(reason),
+                }
+            }
+            return if current() { Ok(found) } else { Err("vendor_runtime_changed".into()) };
+        }
         let snapshot = ask("session/create", json!({
             "workspace":project_ref,
             "model":{"providerId":shared::NATIVE_PROVIDER_ID,"modelId":model,"options":{"reasoningLevel":"high"}},
@@ -706,7 +661,7 @@ fn probe(
                 if matches!(scope, Scope::Admission { model_id, .. } if model_id != candidate.model_id) {
                     continue;
                 }
-                match check_candidate(&candidate, &project_ref, &initial, &mut ask) {
+                match check_candidate(&candidate, &candidate.reasoning_efforts, listed, &project_ref, &initial, &mut ask) {
                     Ok(true) => extra.push(candidate),
                     Ok(false) => {}
                     Err(reason) if reason == "protocol_probe_failed" => {}
@@ -717,7 +672,7 @@ fn probe(
         if !current() {
             return Err("vendor_runtime_changed".into());
         }
-        Ok((ids, extra))
+        Ok(Found { names: ids, models: extra, listed })
     })();
     process.terminate();
     drop(requests);

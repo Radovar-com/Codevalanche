@@ -55,8 +55,9 @@ impl Live<'_> {
                 let id = self.session().to_owned();
                 return self.main(Step::Read, "session/read", json!({"sessionId": id}));
             }
+            let confirms = if admitted.listed() { contract::confirms_selection } else { contract::confirms_extra };
             if !admitted.catalog_current()
-                || !contract::confirms_extra(&self.snapshot, self.session(), extra, self.reasoning)
+                || !confirms(&self.snapshot, self.session(), extra, self.reasoning)
             {
                 return Err(Fail::thrown("zcode_native_selection_mismatch"));
             }

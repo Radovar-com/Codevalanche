@@ -10,6 +10,8 @@ thread_local! {
 mod peer_projection;
 #[path = "coding_plan_catalog_tests.rs"]
 mod coding_plan_catalog;
+#[path = "zcode_list_tests.rs"]
+mod zcode_list_tests;
 #[path = "coding_plan_session_tests.rs"]
 mod coding_plan_session;
 

@@ -5,11 +5,12 @@ import { spawnSync } from "node:child_process"
 import path from "node:path"
 
 const NATURAL_VOICE = ["tests/voice/fn4a-voice-download.mts"]
+const SPEAKER_MODEL = ["tests/voice/fn4-voice-speaker-model.mts"]
 const RECORDINGS = ["tests/voice/fn4a-voice-generate-corpus.mts"]
 
 /** What each test program needs, by its name. */
 const STEPS = {
-  "fn4-voice-host": [NATURAL_VOICE],
+  "fn4-voice-host": [NATURAL_VOICE, SPEAKER_MODEL],
   "fn4-voice-real-transcription": [["tests/voice/fn4-prepare-runtime-assets.ps1", "-WhisperOnly"]],
   "fn4a-voice-differential": [RECORDINGS],
   "fn4a-voice-native": [NATURAL_VOICE],
@@ -26,6 +27,7 @@ export function rustFleetVoiceEnvironment(repoRoot) {
   return {
     CODEVALANCHE_NATURAL_VOICE_TEST_ASSETS: path.join(repoRoot, "scratchpad/fn4a-voice-assets"),
     FN4_ORT_LIBRARY: path.join(repoRoot, "node_modules/onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll"),
+    FN4_SPEAKER_MODEL: path.join(repoRoot, "scratchpad/fn4-speaker-model/campplus.onnx"),
     FN4_VOICE_ASSETS: path.join(repoRoot, "scratchpad/fn4a-voice-assets"),
     FN4_WHISPER_TEST_RECEIPT: path.join(repoRoot, ".fn4-tools/whisper-test-receipt.json"),
   }

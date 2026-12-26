@@ -26,7 +26,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-const VOCABULARY: &str = "Codevalanche, commit, pull request, merge, deploy, staging, endpoint, repository, branch, TypeScript, API, workspace, refactor";
+/// As both sides send it: closed by a full stop, because whisper copies the punctuation of its prompt.
+const VOCABULARY: &str = "Codevalanche, commit, pull request, merge, deploy, staging, endpoint, repository, branch, TypeScript, API, workspace, refactor.";
 const PAIRS: usize = 4;
 
 fn explicit(name: &str) -> PathBuf {
@@ -322,23 +323,56 @@ fn multipart_parts(content_type: &str, body: &[u8]) -> Vec<Value> {
     parts
 }
 
+/// The wire carries bytes, whatever they sound like: generated sounds of several lengths, with and without a language.
+fn generated_wire_clips(folder: &Path) -> Vec<Value> {
+    let mut noise = 7u32;
+    [("tone", 500, "auto"), ("silence", 1000, "en"), ("noise", 2000, "ro"), ("one-sample-over", 3000, "auto")]
+        .into_iter()
+        .map(|(name, milliseconds, language)| {
+            let samples = milliseconds * 16 + usize::from(name == "one-sample-over");
+            let pcm: Vec<u8> = (0..samples)
+                .flat_map(|at| {
+                    noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    let sample = match name {
+                        "silence" => 0,
+                        "noise" => (noise >> 20) as i16 - 2048,
+                        _ => ((at as f64 * 220. * std::f64::consts::TAU / 16_000.).sin() * 8000.) as i16,
+                    };
+                    sample.to_le_bytes()
+                })
+                .collect();
+            let size = pcm.len() as u32;
+            let mut wav = b"RIFF".to_vec();
+            wav.extend((36 + size).to_le_bytes());
+            wav.extend(b"WAVEfmt ");
+            wav.extend(16u32.to_le_bytes());
+            wav.extend([1, 0, 1, 0]);
+            wav.extend(16_000u32.to_le_bytes());
+            wav.extend(32_000u32.to_le_bytes());
+            wav.extend([2, 0, 16, 0]);
+            wav.extend(b"data");
+            wav.extend(size.to_le_bytes());
+            wav.extend(pcm);
+            let path = folder.join(format!("{name}.wav"));
+            fs::write(&path, wav).unwrap();
+            json!({"name":name,"wav":path,"language":language})
+        })
+        .collect()
+}
+
 #[test]
 fn actual_native_and_ts_multipart_wire_has_identical_default_fields_and_wav_bytes() {
     let base = owned(&explicit("FN4_TEST_ROOT"));
     let temp = tempfile::tempdir_in(base).unwrap();
-    let mut clips: Vec<Value> =
-        serde_json::from_slice(&fs::read(owned(&explicit("FN4_CORPUS_MANIFEST"))).unwrap())
-            .unwrap();
-    let mic = owned(&explicit("FN4_MICROPHONE_WAV"));
-    clips.push(json!({"wav":mic,"language":"auto"}));
-    assert_eq!(clips.len(), 11);
+    let clips = generated_wire_clips(temp.path());
+    let requests = clips.len() * 2;
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     let address = listener.local_addr().unwrap();
     listener.set_nonblocking(true).unwrap();
     let thread = std::thread::spawn(move || {
         let deadline = Instant::now() + Duration::from_secs(30);
         let mut captures = Vec::new();
-        while captures.len() < 22 {
+        while captures.len() < requests {
             assert!(
                 Instant::now() < deadline,
                 "Multipart wire fixture timed out"
@@ -479,7 +513,7 @@ fn actual_native_and_ts_multipart_wire_has_identical_default_fields_and_wav_byte
         assert_eq!(pair[0][0]["contentType"], "audio/wav");
         proof.push(json!({"index":index,"exact":true,"parts":pair[0]}));
     }
-    codevalanche_projects::fs::write_atomic(&repo().join(".fn4-tools/voice-wire-contract-proof.json"),&serde_json::to_vec_pretty(&json!({"allElevenMultipartContractsExact":true,"sourceBatchDecodingAbsent":true,"sourceVocabularySha256":sha(VOCABULARY.as_bytes()),"clips":proof})).unwrap()).unwrap();
+    codevalanche_projects::fs::write_atomic(&repo().join(".fn4-tools/voice-wire-contract-proof.json"),&serde_json::to_vec_pretty(&json!({"allMultipartContractsExact":true,"sourceBatchDecodingAbsent":true,"sourceVocabularySha256":sha(VOCABULARY.as_bytes()),"clips":proof})).unwrap()).unwrap();
 }
 
 #[test]

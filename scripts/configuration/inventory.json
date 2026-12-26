@@ -22803,7 +22803,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-voice-real-transcription.rs",
-          "line": 506,
+          "line": 540,
           "key": "FN4_REAL_TRANSCRIPTION_MODE",
           "kind": "native-read",
           "fallback": null
@@ -23346,7 +23346,7 @@
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 245,
+          "line": 244,
           "key": "FN4A_NODE_EXE",
           "kind": "native-read",
           "fallback": null
@@ -31812,6 +31812,36 @@
       ]
     },
     {
+      "name": "RUNNER_TOOL_CACHE",
+      "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
+      "secret": false,
+      "testOnly": true,
+      "status": "numai în teste",
+      "reads": [
+        {
+          "file": "tests/voice/fn4-voice-speaker-model.mts",
+          "line": 36,
+          "key": "RUNNER_TOOL_CACHE",
+          "kind": "read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4-voice-speaker-model.mts",
+          "line": 37,
+          "key": "RUNNER_TOOL_CACHE",
+          "kind": "read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4-voice-speaker-model.mts",
+          "line": 37,
+          "key": "RUNNER_TOOL_CACHE",
+          "kind": "read",
+          "fallback": null
+        }
+      ]
+    },
+    {
       "name": "RUST_VERSION",
       "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
       "secret": false,
@@ -34361,7 +34391,7 @@
         },
         {
           "file": "tests/voice/fn4-voice-real-transcription.rs",
-          "line": 270,
+          "line": 271,
           "key": "SystemRoot",
           "kind": "native-read",
           "fallback": null
@@ -40765,6 +40795,13 @@
       "line": 30,
       "key": null,
       "kind": "write",
+      "fallback": null
+    },
+    {
+      "file": "tests/voice/fn4-voice-speaker-model.mts",
+      "line": 39,
+      "key": null,
+      "kind": "object",
       "fallback": null
     },
     {
@@ -51600,7 +51637,7 @@
         },
         {
           "file": "tests/voice/fn4a-voice-asr-control.rs",
-          "line": 72,
+          "line": 76,
           "usage": "harness/test"
         },
         {
@@ -51625,7 +51662,7 @@
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 349,
+          "line": 353,
           "usage": "harness/test"
         },
         {
@@ -54026,7 +54063,7 @@
         },
         {
           "file": "tests/voice/fn4a-voice-asr-control.rs",
-          "line": 72,
+          "line": 76,
           "usage": "harness/test"
         },
         {
@@ -54051,7 +54088,7 @@
         },
         {
           "file": "tests/voice/fn4a-voice-whisper.rs",
-          "line": 349,
+          "line": 353,
           "usage": "harness/test"
         },
         {

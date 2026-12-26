@@ -99,7 +99,7 @@ test("the hosted parts are the ones the fleet command understands, and a wrong p
 
 test("a part downloads only the voice models its own test programs use, each one once", () => {
   assert.deepEqual(rustFleetVoiceSteps(["fn1_history"]), [])
-  assert.equal(rustFleetVoiceSteps(["fn4-voice-host", "fn4a-voice-native"]).length, 1)
+  assert.equal(rustFleetVoiceSteps(["fn4-voice-host", "fn4a-voice-native"]).length, 2)
   assert.equal(rustFleetVoiceSteps(["fn4a-voice-whisper", "fn4a-voice-differential"]).length, 2)
   for (const [script] of rustFleetVoiceSteps(["fn4-voice-host", "fn4-voice-real-transcription", "fn4a-voice-whisper"])) assert.ok(existsSync(script ?? ""), script)
   const env = rustFleetVoiceEnvironment(path.resolve("."))

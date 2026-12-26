@@ -240,12 +240,18 @@ fn diagnose_one_real_whisper_response_body_completion_against_connection_eof() {
     assert_eq!(observed.content_length, Some(response.body.len()));
     assert!(!payload["text"].as_str().unwrap().trim().is_empty());
 }
+fn node() -> PathBuf {
+    std::env::var_os("FN4A_NODE_EXE").map_or_else(
+        || root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"),
+        PathBuf::from,
+    )
+}
 fn ts(target: &Target, input: &Request) -> Value {
+    oracle(json!({"op":"transcribe","realHttp":true,"target":target,"input":input}))
+}
+fn oracle(request: Value) -> Value {
     let mut child =
-        Command::new(std::env::var_os("FN4A_NODE_EXE").map_or_else(
-            || root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"),
-            PathBuf::from,
-        ))
+        Command::new(node())
             .arg("tests/voice/fn4a-voice-adapter-oracle.mts")
             .current_dir(root())
             .stdin(Stdio::piped())
@@ -258,9 +264,7 @@ fn ts(target: &Target, input: &Request) -> Value {
         .take()
         .unwrap()
         .write_all(
-            json!({"op":"transcribe","realHttp":true,"target":target,"input":input})
-                .to_string()
-                .as_bytes(),
+            request.to_string().as_bytes(),
         )
         .unwrap();
     let output = child.wait_with_output().unwrap();
@@ -385,7 +389,17 @@ fn real_pinned_whisper_transcribes_the_generated_corpus_identically_through_ts_a
             }
         }
         let actual = match rust.unwrap() {
-            Ok(value) => json!({"ok":true,"result":value}),
+            Ok(value) => {
+                let mut result = serde_json::to_value(&value).unwrap();
+                // The engine puts a line end between segments. The page joins them, TypeScript did it itself.
+                result["text"] = oracle(json!({"op":"join","text":value.text}));
+                // Only the native side reads the segment scores.
+                for score in ["noSpeechProbability", "avgLogprob"] {
+                    let removed = result.as_object_mut().unwrap().remove(score);
+                    assert!(removed.is_some_and(|score| score.is_f64()), "{score} missing: {}", clip["name"]);
+                }
+                json!({"ok":true,"result":result})
+            }
             Err(error) => json!({"ok":false,"error":error}),
         };
         let want = want.unwrap();

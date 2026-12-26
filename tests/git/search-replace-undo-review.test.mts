@@ -75,3 +75,19 @@ test("a replacement refused before anything was written offers no undo", async (
   assert.deepEqual([now().state.applied, reads()], [null, 0])
   assert.ok(now().state.error)
 })
+
+test("searching again in this workspace keeps the last receipt until undo restores the files", async () => {
+  for (const status of [200, 500]) {
+    const { now } = await panel(
+      { status, body: { result: applied, ...(status === 500 ? { code: "verification_failed", error: "failed" } : {}) } },
+      { status: 200, body: { result: { ok: true, undoSnapshotId: "u", restoredPaths: applied.changedPaths } } },
+    )
+    await now().onSubmitSearch({ preventDefault() {} })
+    assert.equal(now().state.status, "results")
+    assert.equal(now().state.applied?.undoSnapshotId, "u")
+    await now().onPreviewReplacement()
+    assert.ok(now().state.plan)
+    await now().onUndoReplacement()
+    assert.deepEqual([now().state.applied, now().state.plan, now().state.report], [null, null, null])
+  }
+})

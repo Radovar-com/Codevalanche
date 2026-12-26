@@ -68,6 +68,10 @@ fn a_spent_limit_is_recognised_for_every_agent_and_nothing_else_is() {
         "You've reached your monthly usage limit for this billing cycle.",
         "5-hour usage limit reached and the balance is insufficient for extra usage. It resets at 18:00",
         "You have exhausted your capacity on this model. Your quota will reset after 17h35m2s.",
+        "Your quota resets in 17h35m2s.",
+        "Your quota resets in 45 minutes.",
+        "Your limit resets after 2 days.",
+        "Your quota will reset in 3600 seconds.",
     ] {
         assert!(names_a_usage_limit(limit), "{limit}");
     }
@@ -77,6 +81,13 @@ fn a_spent_limit_is_recognised_for_every_agent_and_nothing_else_is() {
         "429 Too Many Requests",
         "No capacity available for this model",
         "You have exhausted your capacity on this model. Your quota will reset after 2s.",
+        "Your quota will reset in 2s.",
+        "Your quota resets in 2s.",
+        "Your quota resets in 2 seconds.",
+        "Your quota resets after 2.5 sec.",
+        "Your quota resets in 1 second.",
+        "Your limit reset in 30s",
+        "Your quota resets in about 2 seconds.",
         "Resource has been exhausted (e.g. check quota).",
         "You've reached your concurrent request limit.",
         "Rate limit reached for requests. It will reset at 18:00",

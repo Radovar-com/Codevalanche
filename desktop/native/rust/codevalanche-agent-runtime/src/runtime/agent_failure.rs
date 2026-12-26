@@ -95,13 +95,13 @@ pub(crate) fn settle(failure: &mut Option<String>, words: Option<String>) -> Opt
     words.map(cut)
 }
 
-/// Whether the words name a usage limit that resets with time, not in seconds
+/// Whether the words name a usage limit that resets with time, not within a minute
 /// (Kimi, Z.ai, Google and Claude spell it differently). A request rate, an
 /// overloaded model, missing credit or an unpaid plan is not one: waiting for
 /// a reset would not help, so those keep the agent's words alone.
 pub fn names_a_usage_limit(message: &str) -> bool {
     static SECONDS: LazyLock<Option<Regex>> =
-        LazyLock::new(|| Regex::new(r"reset (?:after|in) \d+(?:\.\d+)? ?s(?:ec|\b)").ok());
+        LazyLock::new(|| Regex::new(r"resets? (?:after|in) (?:about )?[0-5]?\d(?:\.\d+)? ?s(?:ec|\b)").ok());
     static REACHED: LazyLock<Option<Regex>> =
         LazyLock::new(|| Regex::new(r"(?:reached|hit|exceeded) your [^.]{0,40}usage limit").ok());
     let found =
@@ -111,7 +111,7 @@ pub fn names_a_usage_limit(message: &str) -> bool {
     if any(&["rate limit", "too many requests"]) || found(&SECONDS, &lower) {
         return false;
     }
-    if any(&["will reset", "resets at", "resets in", "reset at"]) && any(&["limit", "quota"]) {
+    if any(&["will reset", "resets at", "resets in", "resets after", "reset at"]) && any(&["limit", "quota"]) {
         return true;
     }
     if any(&[

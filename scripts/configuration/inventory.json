@@ -27798,14 +27798,14 @@
       "reads": [
         {
           "file": "tests/components/ui1141-session-recovery-notice-mounted.test.mts",
-          "line": 79,
+          "line": 80,
           "key": "NOTICE_SHOT",
           "kind": "read",
           "fallback": null
         },
         {
           "file": "tests/components/ui1141-session-recovery-notice-mounted.test.mts",
-          "line": 79,
+          "line": 80,
           "key": "NOTICE_SHOT",
           "kind": "read",
           "fallback": null

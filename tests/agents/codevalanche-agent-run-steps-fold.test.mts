@@ -10,6 +10,7 @@ import {
   parseCodevalancheAgentRunStepsSnapshot,
   toProjectRelativePath,
 } from "../../lib/agent/codevalancheAgentRunSteps.ts"
+import { codexCommandMayStillRun } from "../../app/studio/_components/codevalancheAgentRunStepExit.ts"
 import { projectCodevalancheHarnessSemanticEvent } from "../../lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts"
 
 /**
@@ -97,6 +98,21 @@ test("a Codex command is one row: the command as the agent meant it, live output
   assert.deepEqual(row!.output?.lines, ["added 212 packages in 4s", "", "found 0 vulnerabilities"], "the aggregated output replaces the streamed one")
   // A delta that arrives after the final output changes nothing.
   assert.equal(fold.accept(journal.codex("item/commandExecution/outputDelta", { threadId: "t", turnId: "u", itemId: "call_1", delta: "late" })), false)
+})
+
+test("a command the Stop ended reads stopped with its exit, not failed or still running", () => {
+  const journal = createJournal()
+  journal.started()
+  const item = commandItem("call_1", "npm run dev")
+  const params = { threadId: "t", turnId: "u" }
+  journal.codex("item/started", { item, ...params })
+  journal.push("run.cancel.requested", { reason: "stopped_by_user" })
+  journal.codex("turn/completed", { threadId: "t", turn: { id: "u", status: "interrupted" } })
+  journal.codex("item/completed", { item: { ...item, status: "stopped", exitCode: -1 }, ...params })
+  journal.push("run.cancelled", { reason: "safe_boundary_reached" })
+  const [row] = foldCodevalancheAgentRunSteps(journal.events).steps
+  assert.deepEqual([row!.status, row!.exitCode], ["stopped", -1])
+  assert.equal(codexCommandMayStillRun(row!), false)
 })
 
 test("steps are grouped by their own id and ordered by the event that opened them", () => {

@@ -728,7 +728,7 @@ export function createCodevalancheChatStepsState(input: {
     if (completed || status === "failed" || (status === "done" && eventType !== "item/started")) {
       const endedAtMs = readFiniteNumber(raw.completedAtMs) ?? readTimestampMs(event.ts)
       const failed = status === "failed" || (exitCode !== null && exitCode !== 0) || item.success === false
-      finish(step, failed ? "failed" : "done", endedAtMs)
+      finish(step, item.status === "stopped" ? "stopped" : failed ? "failed" : "done", endedAtMs)
     }
     touch(step)
     return true

@@ -991,7 +991,7 @@ impl StepsState {
         if completed || status == Some("failed") || (status == Some("done") && event_type != "item/started") {
             let ended = js::finite(get(raw, "completedAtMs")).or_else(|| timestamp_ms(&event["ts"]));
             let failed = status == Some("failed") || exit.is_some_and(|c| c != 0.0) || get(item, "success") == false;
-            finish(step, if failed { "failed" } else { "done" }, ended);
+            finish(step, if get(item, "status") == "stopped" { "stopped" } else if failed { "failed" } else { "done" }, ended);
         }
         true
     }

@@ -465,7 +465,9 @@ fn publish_new(filesystem: &crate::capability::WorkspaceFs, _: &cap_std::fs::Dir
 #[cfg(not(windows))]
 fn publish_new(_: &crate::capability::WorkspaceFs, parent: &cap_std::fs::Dir, temp: &Path, target: &Path) -> std::io::Result<()> {
     use std::io::ErrorKind;
-    let (stage, leaf) = (temp.file_name().unwrap(), target.file_name().unwrap());
+    let (Some(stage), Some(leaf)) = (temp.file_name(), target.file_name()) else {
+        return Err(ErrorKind::InvalidInput.into());
+    };
     #[cfg(target_os = "linux")]
     match rustix::fs::renameat_with(parent, stage, parent, leaf, rustix::fs::RenameFlags::NOREPLACE) {
         Ok(()) => return Ok(()),

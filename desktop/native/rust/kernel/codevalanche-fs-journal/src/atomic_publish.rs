@@ -452,7 +452,7 @@ fn os_rename(temp: &Path, target: &Path) -> std::io::Result<()> {
 fn publish_new(filesystem: &crate::capability::WorkspaceFs, _: &cap_std::fs::Dir, temp: &Path, target: &Path) -> std::io::Result<()> {
     // The move goes by path: every folder above it stays the one that was checked.
     let _pins = filesystem.pin_replay_parent(target).map_err(std::io::Error::other)?;
-    wait_out_busy(|| {
+    super::AtomicWrite::wait_out_busy(|| {
         let moved = move_entry_no_replace(temp, target);
         // A name that is taken is an answer, whatever error the disk gave.
         match moved {
@@ -486,19 +486,21 @@ fn publish_new(_: &crate::capability::WorkspaceFs, parent: &cap_std::fs::Dir, te
     }
 }
 
-/// Repeats `act` while another program holds the file for a moment, as `os_rename` does.
 #[cfg(windows)]
-pub fn wait_out_busy<T>(mut act: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
-    let started = std::time::Instant::now();
-    let mut pause = std::time::Duration::from_millis(1);
-    loop {
-        match act() {
-            // 5 = access denied, 32 = sharing violation.
-            Err(error) if matches!(error.raw_os_error(), Some(5) | Some(32)) && started.elapsed() < RENAME_BUSY_BUDGET => {
-                std::thread::sleep(pause);
-                pause = (pause * 2).min(std::time::Duration::from_millis(50));
+impl super::AtomicWrite {
+    /// Repeats `act` while another program holds the file for a moment, as `os_rename` does.
+    pub(crate) fn wait_out_busy<T>(mut act: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+        let started = std::time::Instant::now();
+        let mut pause = std::time::Duration::from_millis(1);
+        loop {
+            match act() {
+                // 5 = access denied, 32 = sharing violation.
+                Err(error) if matches!(error.raw_os_error(), Some(5) | Some(32)) && started.elapsed() < RENAME_BUSY_BUDGET => {
+                    std::thread::sleep(pause);
+                    pause = (pause * 2).min(std::time::Duration::from_millis(50));
+                }
+                other => return other,
             }
-            other => return other,
         }
     }
 }

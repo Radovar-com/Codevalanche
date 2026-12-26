@@ -671,28 +671,7 @@ impl TurnStore {
         };
         let intent = self.persist_restore(intent)?;
         self.event("restore:intent-durable");
-        self.apply_intent(&intent).or_else(|error| {
-            // The person saved one of the files meanwhile, and keeps it. The others were already
-            // taken away: they go to their end now, not at the next request.
-            if !matches!(error.code, FsErrorCode::StaleBaseline | FsErrorCode::AlreadyExists) {
-                return Err(error);
-            }
-            if let Err(later) = self.settle_restore() {
-                self.event(format!("restore:left-pending:{}", later.code.as_str()));
-                return Err(error);
-            }
-            let mut record = self.read(id)?.record;
-            if record.status != next {
-                return Err(error);
-            }
-            for path in &intent.paths {
-                let now = self.current_node(path)?;
-                if now.as_ref() != intent.target.get(path) && now.is_none_or(|node| node.kind != NodeKind::Directory) {
-                    record.changed_meanwhile.push(path.clone());
-                }
-            }
-            Ok(record)
-        })
+        self.apply_intent(&intent).or_else(|error| self.settle_beside_a_later_save(&intent, error))
     }
     fn check_quota(&self) -> FsResult<()> {
         if self.blobs.size_bytes()? > self.policy.max_bytes {

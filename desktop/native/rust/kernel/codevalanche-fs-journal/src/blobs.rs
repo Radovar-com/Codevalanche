@@ -710,7 +710,7 @@ fn read_dir_entries(dir: &Path) -> FsResult<Vec<fs::DirEntry>> {
     Ok(entries)
 }
 
-fn check_open_file_unchanged(
+pub(crate) fn check_open_file_unchanged(
     file: &fs::File,
     before: &fs::Metadata,
     diagnostic: &Path,
@@ -727,21 +727,13 @@ fn check_open_file_unchanged(
     Ok(())
 }
 
-/// The digest of an open file, without keeping a copy of it. Reads from its start.
-pub(crate) fn inspect_file(file: &mut fs::File, limits: &FsLimits, path: &Path) -> FsResult<String> {
-    let before = file.metadata().map_err(|error| crate::capability::io_error(error, path))?;
-    let digest = stream_hashed(file, None, limits, path)?;
-    check_open_file_unchanged(file, &before, path)?;
-    Ok(digest)
-}
-
 /// Copies `reader` through the hasher and, when asked, into a staged
 /// replacement, enforcing the size limit as it goes.
 ///
 /// Checking the limit per chunk rather than once from the stat means a file
 /// that grows while it is being read still stops at the budget, instead of
 /// filling the disk with a pre-image nobody bounded.
-fn stream_hashed(
+pub(crate) fn stream_hashed(
     reader: &mut fs::File,
     mut sink: Option<&mut AtomicWrite>,
     limits: &FsLimits,

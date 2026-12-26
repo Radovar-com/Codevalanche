@@ -1,4 +1,5 @@
-//! Taking away one name during a restore: only what was just read there.
+//! Taking away one name during a restore: only what was just read there. And the end of a
+//! restore that met a later save.
 use super::*;
 
 impl TurnStore {
@@ -34,7 +35,7 @@ impl TurnStore {
         }
         // Nobody can write or rename a file from here on, and one open for writing refuses this.
         // Readers go on. A link is opened itself, never what it names.
-        let mut file = atomic::wait_out_busy(|| {
+        let mut file = crate::capability::wait_out_busy(|| {
             fs::File::options()
                 .access_mode(access)
                 .share_mode(if is_file { FILE_SHARE_READ } else { FILE_SHARE_ALL })
@@ -48,7 +49,7 @@ impl TurnStore {
         let same = match expected.kind {
             NodeKind::File => {
                 !link && !folder && meta.permissions().readonly() == expected.read_only
-                    && expected.blob == Some(crate::blobs::inspect_file(&mut file, &self.limits, path)?)
+                    && expected.blob == Some(turn_tree::inspect_file(&mut file, &self.limits, path)?)
             }
             NodeKind::Directory => folder && !link,
             NodeKind::Symlink => {
@@ -81,5 +82,28 @@ impl TurnStore {
             Err(error) => Err(failed(error)),
             Ok(_) => Err(changed()),
         }
+    }
+
+    /// The person saved one of the files meanwhile, and keeps it. The others were already taken
+    /// away: they go to their end now, not at the next request. The answer names what stayed.
+    pub(super) fn settle_beside_a_later_save(&self, intent: &RestoreIntent, error: FsError) -> FsResult<TurnRecord> {
+        if !matches!(error.code, FsErrorCode::StaleBaseline | FsErrorCode::AlreadyExists) {
+            return Err(error);
+        }
+        if let Err(later) = self.settle_restore() {
+            self.event(format!("restore:left-pending:{}", later.code.as_str()));
+            return Err(error);
+        }
+        let mut record = self.read(&intent.id)?.record;
+        if record.status != intent.status {
+            return Err(error);
+        }
+        for path in &intent.paths {
+            let now = self.current_node(path)?;
+            if now.as_ref() != intent.target.get(path) && now.is_none_or(|node| node.kind != NodeKind::Directory) {
+                record.changed_meanwhile.push(path.clone());
+            }
+        }
+        Ok(record)
     }
 }

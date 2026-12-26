@@ -61,8 +61,6 @@ pub use publish::{
     create_new_private_handle, open_append_existing, copy_file_streaming, copy_to_staging,
     replace_entry, move_entry_no_replace, write_workspace_file,
 };
-#[cfg(windows)]
-pub use publish::wait_out_busy;
 
 /// The temp-file prefix the product uses.
 ///

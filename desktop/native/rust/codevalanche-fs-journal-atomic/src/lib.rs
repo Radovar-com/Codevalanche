@@ -56,6 +56,11 @@ pub mod journal_support {
         writer.commit_new(filesystem)
     }
 
+    #[cfg(windows)]
+    pub fn wait_out_busy<T>(act: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+        AtomicWrite::wait_out_busy(act)
+    }
+
     pub fn set_cap_permissions(writer: &mut AtomicWrite, permissions: Permissions) -> FsResult<()> {
         writer.set_cap_permissions(permissions)
     }

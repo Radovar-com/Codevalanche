@@ -178,7 +178,11 @@ fn stalled_endpoint() -> (
         socket.flush().unwrap();
         started_tx.send(()).unwrap();
         let mut byte = [0];
-        let closed = matches!(socket.read(&mut byte), Ok(0));
+        // A client that leaves with part of the answer unread closes with a reset. A wait that runs out is not a close.
+        let closed = match socket.read(&mut byte) {
+            Ok(read) => read == 0,
+            Err(error) => matches!(error.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionAborted),
+        };
         let _ = closed_tx.send(closed);
     });
     (format!("http://{address}/v1"), started, closed, server)

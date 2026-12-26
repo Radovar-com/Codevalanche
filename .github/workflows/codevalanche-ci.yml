@@ -396,13 +396,18 @@ jobs:
           rustup default 1.100.1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Use the runner's physical temp directory
+      # The app saves every step to the disk before the next one, and thousands of tests do so here. On C: a save
+      # takes 2.5 ms, on the machine's other disk 0.26 ms. That disk has neither the folder permissions of a
+      # person's own folder nor the NTFS change journal that history clean-up reads, so both are set first.
+      - name: Keep the tests' files on the fast disk
         shell: pwsh
         run: |
-          # A long-name folder on C:. RUNNER_TEMP is on the D: volume, where the owner-only folder
-          # permissions the app sets were refused in public CI (private_directory_permissions_unavailable, EPERM).
-          $temp = Join-Path $env:LOCALAPPDATA "codevalanche-ci-temp"
+          $temp = Join-Path (Split-Path -Qualifier $env:RUNNER_TEMP) "\codevalanche-ci-temp"
           New-Item -ItemType Directory -Force -Path $temp | Out-Null
+          icacls $temp /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "$($env:USERNAME):(OI)(CI)F"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          fsutil usn createjournal m=33554432 a=4194304 (Split-Path -Qualifier $temp)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "TEMP=$temp" >> $env:GITHUB_ENV
           "TMP=$temp" >> $env:GITHUB_ENV
 
@@ -468,7 +473,7 @@ jobs:
           # launch Playwright's own Chromium: they must find it in the same folder.
           "PLAYWRIGHT_BROWSERS_PATH=$browserRoot" >> $env:GITHUB_ENV
           # workspace_domain keeps its disposable projects under this folder.
-          # On C:, because history clean-up reads the NTFS change journal, which the D: volume does not have.
+          # History clean-up reads the NTFS change journal of its volume.
           $fn3Root = Join-Path $env:TEMP 'fn3-test-root'
           New-Item -ItemType Directory -Force -Path $fn3Root | Out-Null
           "FN3_TEST_ROOT=$fn3Root" >> $env:GITHUB_ENV

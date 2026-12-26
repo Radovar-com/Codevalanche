@@ -59,6 +59,7 @@ export function SearchSelect({ value, count, find, onValueChange, words, disable
   const rows = typed === null ? [] : find(query)
   // Signs the matching ignores ("-") leave every row, and then Enter has nothing to take.
   const searching = query !== '' && rows.length < count
+  const chosenId = React.useId()
   const firstRow = () => listRef.current?.querySelector<HTMLElement>('[role="menuitemradio"]')
 
   function choose(next: string) {
@@ -77,9 +78,11 @@ export function SearchSelect({ value, count, find, onValueChange, words, disable
           data-size="default"
           data-testid={testId}
           {...labels}
+          // The label is the control's name; what is chosen is said after it, as a Select says it.
+          aria-describedby={chosenId}
           className={cn(SELECT_TRIGGER_CLASS, className)}
         >
-          <span className="min-w-0 truncate">{children}</span>
+          <span id={chosenId} className="min-w-0 truncate">{children}</span>
           <ChevronDown aria-hidden className="cv-chevron size-[var(--cv-icon)] opacity-50" />
         </Button>
       </DropdownMenuTrigger>

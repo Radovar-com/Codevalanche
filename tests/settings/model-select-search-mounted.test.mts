@@ -47,6 +47,8 @@ async function show(t: TestContext, count: number) {
 
 test("a long list of models opens on its search, finds words in any order, and Enter picks without sending the form", async (t) => {
   const { page, model, rows } = await show(t, 8)
+  // The label names the control; what is chosen is said after it.
+  assert.equal(await model.evaluate((button) => document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent), "Same as the Coordinator")
   await model.click()
   const search = page.getByRole("searchbox")
   await search.waitFor()
@@ -74,6 +76,8 @@ test("a list short enough to see whole opens without a search, and letters still
   assert.equal(await page.getByRole("searchbox").count(), 0)
   assert.equal((await rows()).length, 4)
   await page.keyboard.type("gpt")
+  // The menu moves its focus a moment after the letters.
+  await page.waitForFunction(() => document.activeElement?.textContent === "GPT-6.2 Sol")
   await page.keyboard.press("Enter")
   await page.getByRole("menu").waitFor({ state: "detached" })
   assert.equal(await model.innerText(), "GPT-6.2 Sol")

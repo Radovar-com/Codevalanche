@@ -191,6 +191,19 @@ fn read_one(filesystem: &WorkspaceFs, blobs: &BlobStore, limits: &FsLimits, path
     }
 }
 
+/// The same as `read_node`, for a comparison: it keeps no copy.
+pub(crate) fn inspect_node(filesystem: &WorkspaceFs, path: &Path, limits: &FsLimits) -> FsResult<Option<Node>> {
+    read_with(filesystem, path, &mut None, |file, _| inspect_file(file, limits, path))
+}
+
+/// The digest of an open file, without keeping a copy of it. Reads from its start.
+pub(crate) fn inspect_file(file: &mut std::fs::File, limits: &FsLimits, path: &Path) -> FsResult<String> {
+    let before = file.metadata().map_err(|error| crate::capability::io_error(error, path))?;
+    let digest = crate::blobs::stream_hashed(file, None, limits, path)?;
+    crate::blobs::check_open_file_unchanged(file, &before, path)?;
+    Ok(digest)
+}
+
 #[cfg(test)]
 #[path = "turn_tree_files_tests.rs"]
 mod tests;

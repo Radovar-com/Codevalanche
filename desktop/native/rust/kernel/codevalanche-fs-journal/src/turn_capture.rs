@@ -74,3 +74,27 @@ mod begin_limit_tests;
 #[cfg(test)]
 #[path = "turn_zone_alone_tests.rs"]
 mod zone_alone_tests;
+
+/// The paths whose entry differs between two lists, made or removed included. Both are in path
+/// order, so they are walked side by side and each shared entry is compared once.
+pub(super) fn differing<'a, T: PartialEq>(before: &'a BTreeMap<PathBuf, T>, after: &'a BTreeMap<PathBuf, T>) -> impl Iterator<Item = &'a PathBuf> {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+    let (mut left, mut right) = (before.iter().peekable(), after.iter().peekable());
+    std::iter::from_fn(move || loop {
+        let order = match (left.peek(), right.peek()) {
+            (Some((a, _)), Some((b, _))) => a.cmp(b),
+            (Some(_), None) => Less,
+            (None, _) => Greater,
+        };
+        match order {
+            Less => return left.next().map(|(path, _)| path),
+            Greater => return right.next().map(|(path, _)| path),
+            Equal => {
+                let (one, other) = (left.next()?, right.next()?);
+                if one.1 != other.1 {
+                    return Some(one.0);
+                }
+            }
+        }
+    })
+}

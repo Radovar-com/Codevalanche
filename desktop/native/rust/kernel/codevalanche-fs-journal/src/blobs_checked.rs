@@ -51,4 +51,65 @@ impl BlobStore {
         self.checked.add(digest);
         Ok(true)
     }
+
+    /// `prune`; without `check` the copies kept are not read again, because what comes next
+    /// under the same lock reads those it uses.
+    pub(crate) fn prune_checking(&self, keep: &BTreeSet<String>, limits: &FsLimits, check: bool) -> FsResult<PruneReport> {
+        let mut entries: Vec<(PathBuf, Option<String>, u64)> = Vec::new();
+        let mut visited: usize = 0;
+        for (dir, shard) in self.shard_dirs()? {
+            visited += 1;
+            for entry in read_dir_entries(&dir)? {
+                visited += 1;
+                if visited > limits.max_walk_entries {
+                    return Err(FsError::limit_exceeded(format!(
+                        "blob store holds more than {} entries; raise maxWalkEntries to prune it",
+                        limits.max_walk_entries
+                    )));
+                }
+                let Ok(meta) = entry.metadata() else {
+                    continue; // vanished under us; there is nothing to collect
+                };
+                // Directories inside a shard are none of the store's business:
+                // it only ever created files there.
+                if !meta.is_file() {
+                    continue;
+                }
+                let digest =
+                    entry.file_name().to_str().and_then(|name| shard_member_digest(&shard, name));
+                entries.push((entry.path(), digest, meta.len()));
+            }
+        }
+
+        let mut report = PruneReport { removed: 0, freed_bytes: 0, kept: 0, corrupt: Vec::new() };
+        for (path, digest, size) in entries {
+            if let Some(digest) = digest.as_ref().filter(|digest| keep.contains(*digest)) {
+                if !check || self.checked.has(digest) {
+                    report.kept += 1;
+                    continue;
+                }
+                match self.verify(digest, limits) {
+                    Ok(true) => {
+                        report.kept += 1;
+                        continue;
+                    }
+                    Ok(false) => report.corrupt.push(digest.clone()),
+                    // Already gone: another prune, or the same one re-run.
+                    Err(error) if error.code == FsErrorCode::NotFound => continue,
+                    // Too large to hash under this envelope, or unreadable now.
+                    // Not grounds for deleting somebody's only copy of their old
+                    // file, nor for refusing the save that asked for this prune.
+                    Err(_) => {
+                        report.kept += 1;
+                        continue;
+                    }
+                }
+            }
+            if let Ok(true) = remove_file_idempotent(&path) {
+                report.removed += 1;
+                report.freed_bytes = report.freed_bytes.saturating_add(size);
+            }
+        }
+        Ok(report)
+    }
 }

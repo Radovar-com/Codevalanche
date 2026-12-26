@@ -15,6 +15,7 @@
 #[path = "turn_versions.rs"] mod versions;
 pub use versions::FileVersion;
 pub use selection::UndoChoices;
+use capture::differing;
 use history::{blob_refs, RetentionEntry};
 #[path = "turn_recovery.rs"] mod turn_recovery;
 #[path = "turn_remove.rs"] mod turn_remove;
@@ -1033,29 +1034,6 @@ fn clock_ms() -> i64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|x| x.as_millis() as i64)
         .unwrap_or(0)
-}
-/// The paths whose entry differs between two lists, made or removed included. Both are in path
-/// order, so they are walked side by side and each shared entry is compared once.
-fn differing<'a, T: PartialEq>(before: &'a BTreeMap<PathBuf, T>, after: &'a BTreeMap<PathBuf, T>) -> impl Iterator<Item = &'a PathBuf> {
-    use std::cmp::Ordering::{Equal, Greater, Less};
-    let (mut left, mut right) = (before.iter().peekable(), after.iter().peekable());
-    std::iter::from_fn(move || loop {
-        let order = match (left.peek(), right.peek()) {
-            (Some((a, _)), Some((b, _))) => a.cmp(b),
-            (Some(_), None) => Less,
-            (None, _) => Greater,
-        };
-        match order {
-            Less => return left.next().map(|(path, _)| path),
-            Greater => return right.next().map(|(path, _)| path),
-            Equal => {
-                let (one, other) = (left.next()?, right.next()?);
-                if one.1 != other.1 {
-                    return Some(one.0);
-                }
-            }
-        }
-    })
 }
 /// n10-G2b: the files whose size or time differ between two stamp lists,
 /// made or removed included.

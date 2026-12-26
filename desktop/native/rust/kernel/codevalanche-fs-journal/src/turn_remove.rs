@@ -68,7 +68,7 @@ impl TurnStore {
         let same = match expected.kind {
             NodeKind::File => {
                 !link && !folder && meta.permissions().readonly() == expected.read_only
-                    && expected.blob == Some(turn_tree::inspect_file(&mut file, &self.limits, path)?)
+                    && expected.blob == Some(turn_tree::files::inspect_file(&mut file, &self.limits, path)?)
             }
             NodeKind::Directory => folder && !link,
             NodeKind::Symlink => {

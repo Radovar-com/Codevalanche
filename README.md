@@ -152,6 +152,7 @@ Bug reports, fixes, translations and documentation are all welcome. Start with [
 - 🌱 New here? Pick a [good first issue](https://github.com/Radovar-com/Codevalanche/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Native speakers can help a lot by checking the app's text in their language ([translation issues](https://github.com/Radovar-com/Codevalanche/issues?q=is%3Aissue+is%3Aopen+label%3Atranslation)).
 - 💬 Questions, ideas or something you built with it: [Discussions](https://github.com/Radovar-com/Codevalanche/discussions).
 - ⭐ If Codevalanche is useful to you, a star helps other developers find it.
+- 💛 Thank you to [@Srimaha02](https://github.com/Srimaha02), who started the Tamil translation, and to [@willowform-studio](https://github.com/willowform-studio), who corrected the Korean one.
 
 🔒 Found a security problem? Please report it privately to **security@radovar.com** or through GitHub's [private vulnerability reporting](https://github.com/Radovar-com/Codevalanche/security/advisories/new), never in a public issue. See [SECURITY.md](SECURITY.md).
 

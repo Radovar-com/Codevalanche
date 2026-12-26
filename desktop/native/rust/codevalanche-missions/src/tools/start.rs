@@ -156,8 +156,9 @@ fn prepare(
                 let listed = missions.repos_to_name(workspace_id, &zone);
                 if !listed.is_empty() {
                     return Err(json!({"ok": false, "code": "repo_required", "repos": listed, "error": format!(
-                        "This project holds several repositories: {}. Start each agent that changes files with repo set to the one its work is in, so it gets its own copy. Only for an agent that just reads, or works outside them, say isolation \"folder\".",
-                        listed.join(", "))}));
+                        "This project holds several repositories: {}. Start each agent that changes files with repo set to the one its work is in, so it gets its own copy.{}", listed.join(", "),
+                        // Under the project's switch "folder" would only bring this same refusal again.
+                        if asks_before { "" } else { " Only for an agent that just reads, or works outside them, say isolation \"folder\"." })}));
                 }
                 (false, None)
             }

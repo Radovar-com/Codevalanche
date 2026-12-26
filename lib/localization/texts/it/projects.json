@@ -1040,7 +1040,7 @@
   "studio.projectSettings.window.g3bSubmodule": "Mancano alcuni sottomoduli.",
   "studio.projectSettings.window.g3bLfs": "I file LFS sono puntatori perché Git LFS non è disponibile.",
   "studio.projectSettings.window.askBeforeMerge": "Chiedimi prima di unire",
-  "studio.projectSettings.window.askBeforeMergeHint": "Ciò che un agente ha cambiato entra nel tuo progetto solo quando premi «Unisci». Disattivato: viene unito da solo dopo il controllo del Coordinatore.",
+  "studio.projectSettings.window.askBeforeMergeHint": "L’app aggiunge al tuo progetto ciò che un agente ha cambiato nella sua copia solo quando premi «Unisci». Disattivato: viene unito da solo dopo il controllo del Coordinatore.",
   "studio.automation.deleteDescription": "Questo elimina l’automazione e la cronologia delle sue esecuzioni per questo progetto.",
   "studio.projects.settings.title": "Modalità Coordinatore",
   "studio.projects.settings.description": "Sperimentale: un agente coordina questo progetto e delega il lavoro in chat separate mentre questo computer è acceso.",

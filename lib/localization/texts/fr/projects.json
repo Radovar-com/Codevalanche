@@ -1040,7 +1040,7 @@
   "studio.projectSettings.window.g3bSubmodule": "Certains sous-modules manquent.",
   "studio.projectSettings.window.g3bLfs": "Les fichiers LFS sont des pointeurs car Git LFS est indisponible.",
   "studio.projectSettings.window.askBeforeMerge": "Me demander avant de fusionner",
-  "studio.projectSettings.window.askBeforeMergeHint": "Ce qu’un agent a modifié n’entre dans votre projet que lorsque vous cliquez sur « Fusionner ». Désactivé : la fusion se fait seule une fois que le Coordinateur a vérifié le travail.",
+  "studio.projectSettings.window.askBeforeMergeHint": "L’application n’ajoute à votre projet ce qu’un agent a modifié dans sa propre copie que lorsque vous cliquez sur « Fusionner ». Désactivé : la fusion se fait seule une fois que le Coordinateur a vérifié le travail.",
   "studio.automation.deleteDescription": "L’automatisation et son historique d’exécution seront supprimés pour ce projet.",
   "studio.projects.settings.title": "Mode Coordinateur",
   "studio.projects.settings.description": "Expérimental : un agent coordonne ce projet et délègue le travail à des conversations séparées tant que cet ordinateur est allumé.",

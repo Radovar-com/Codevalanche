@@ -1037,7 +1037,7 @@
   "studio.projectSettings.window.g3bSubmodule": "Some submodules are missing.",
   "studio.projectSettings.window.g3bLfs": "LFS files are pointers because Git LFS is unavailable.",
   "studio.projectSettings.window.askBeforeMerge": "Ask me before merging",
-  "studio.projectSettings.window.askBeforeMergeHint": "What an agent changed enters your project only when you press Merge. Off: it merges by itself once the Coordinator has checked it.",
+  "studio.projectSettings.window.askBeforeMergeHint": "The app adds what an agent changed in its own copy to your project only when you press Merge. Off: it merges by itself once the Coordinator has checked it.",
   "studio.automation.deleteDescription": "This removes the automation and its run history for this project.",
   "studio.projects.settings.title": "Coordinator mode",
   "studio.projects.settings.description": "Experimental: an agent coordinates this project and delegates work to separate chats while this computer is on.",

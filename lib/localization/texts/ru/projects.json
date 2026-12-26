@@ -1057,7 +1057,7 @@
   "studio.projectSettings.window.g3bSubmodule": "Некоторые подмодули отсутствуют.",
   "studio.projectSettings.window.g3bLfs": "Файлы LFS являются указателями, поскольку Git LFS недоступен.",
   "studio.projectSettings.window.askBeforeMerge": "Спрашивать меня перед слиянием",
-  "studio.projectSettings.window.askBeforeMergeHint": "Изменения агента попадут в ваш проект, только когда вы нажмёте «Слить». Выключено: они сливаются сами после проверки Координатором.",
+  "studio.projectSettings.window.askBeforeMergeHint": "Приложение добавит в ваш проект изменения агента из его собственной копии, только когда вы нажмёте «Слить». Выключено: они сливаются сами после проверки Координатором.",
   "studio.automation.deleteDescription": "Это удалит автоматизацию и историю её запусков в этом проекте.",
   "studio.projects.settings.title": "Режим Координатора",
   "studio.projects.settings.description": "Экспериментальная функция: агент координирует этот проект и делегирует работу в отдельные чаты, пока этот компьютер включён.",

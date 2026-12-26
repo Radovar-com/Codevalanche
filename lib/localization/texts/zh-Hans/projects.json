@@ -1027,7 +1027,7 @@
   "studio.projectSettings.window.g3bSubmodule": "部分子模块缺失。",
   "studio.projectSettings.window.g3bLfs": "由于 Git LFS 不可用，LFS 文件仅为指针。",
   "studio.projectSettings.window.askBeforeMerge": "合并前先问我",
-  "studio.projectSettings.window.askBeforeMergeHint": "只有当你点击“合并”时，智能体所做的更改才会进入你的项目。关闭时：协调员检查后会自动合并。",
+  "studio.projectSettings.window.askBeforeMergeHint": "只有当你点击“合并”时，应用才会把智能体在独立副本中所做的更改放入你的项目。关闭时：协调员检查后会自动合并。",
   "studio.automation.deleteDescription": "这将删除此项目的自动化及其运行历史。",
   "studio.projects.settings.title": "协调员模式",
   "studio.projects.settings.description": "实验性功能：此电脑开机期间，由一个智能体协调此项目，并将工作分配到单独的对话中。",

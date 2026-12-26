@@ -1040,7 +1040,7 @@
   "studio.projectSettings.window.g3bSubmodule": "Alguns submódulos estão ausentes.",
   "studio.projectSettings.window.g3bLfs": "Os arquivos LFS são ponteiros porque o Git LFS não está disponível.",
   "studio.projectSettings.window.askBeforeMerge": "Perguntar antes de mesclar",
-  "studio.projectSettings.window.askBeforeMergeHint": "O que um agente mudou só entra no seu projeto quando você clica em “Mesclar”. Desativado: é mesclado sozinho depois que o Coordenador verifica.",
+  "studio.projectSettings.window.askBeforeMergeHint": "O app só adiciona ao seu projeto o que um agente mudou na própria cópia quando você clica em “Mesclar”. Desativado: é mesclado sozinho depois que o Coordenador verifica.",
   "studio.automation.deleteDescription": "Isso remove a automação e seu histórico de execuções deste projeto.",
   "studio.projects.settings.title": "Modo Coordenador",
   "studio.projects.settings.description": "Experimental: um agente coordena este projeto e delega o trabalho em conversas separadas enquanto este computador está ligado.",

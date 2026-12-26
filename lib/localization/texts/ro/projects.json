@@ -1047,7 +1047,7 @@
   "studio.projectSettings.window.g3bSubmodule": "Unele submodule lipsesc.",
   "studio.projectSettings.window.g3bLfs": "Fișierele LFS sunt doar pointeri, pentru că Git LFS nu este disponibil.",
   "studio.projectSettings.window.askBeforeMerge": "Întreabă-mă înainte de unire",
-  "studio.projectSettings.window.askBeforeMergeHint": "Ce a schimbat un agent intră în proiect doar când apeși „Unește”. Oprit: se unește singur după ce îl verifică Coordonatorul.",
+  "studio.projectSettings.window.askBeforeMergeHint": "Aplicația pune în proiect ce a schimbat un agent în copia lui doar când apeși „Unește”. Oprit: se unește singur după ce îl verifică Coordonatorul.",
   "studio.automation.deleteDescription": "Aceasta șterge automatizarea și istoricul rulărilor ei din acest proiect.",
   "studio.projects.settings.title": "Mod Coordonator",
   "studio.projects.settings.description": "Experimental: un agent coordonează acest proiect și deleagă munca în conversații separate cât timp acest calculator este pornit.",

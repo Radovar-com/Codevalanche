@@ -1037,7 +1037,7 @@
   "studio.projectSettings.window.g3bSubmodule": "சில submodule-கள் இல்லை.",
   "studio.projectSettings.window.g3bLfs": "Git LFS கிடைக்காததால் LFS கோப்புகள் சுட்டிகளாக மட்டுமே உள்ளன.",
   "studio.projectSettings.window.askBeforeMerge": "Merge செய்யும் முன் என்னிடம் கேட்கவும்",
-  "studio.projectSettings.window.askBeforeMergeHint": "நீங்கள் “Merge செய்யவும்” என்பதை அழுத்தினால் மட்டுமே ஒரு Agent மாற்றியது உங்கள் திட்டத்தில் சேரும். முடக்கினால்: ஒருங்கிணைப்பாளர் சரிபார்த்த பிறகு அது தானாகவே Merge ஆகும்.",
+  "studio.projectSettings.window.askBeforeMergeHint": "நீங்கள் “Merge செய்யவும்” என்பதை அழுத்தினால் மட்டுமே ஒரு Agent தன் தனி நகலில் மாற்றியதை ஆப் உங்கள் திட்டத்தில் சேர்க்கும். முடக்கினால்: ஒருங்கிணைப்பாளர் சரிபார்த்த பிறகு அது தானாகவே Merge ஆகும்.",
   "studio.automation.deleteDescription": "இது இந்த Project-க்கான தானியங்குச் செயலையும் அதன் இயக்க வரலாற்றையும் நீக்கும்.",
   "studio.projects.settings.title": "ஒருங்கிணைப்பாளர் பயன்முறை",
   "studio.projects.settings.description": "சோதனை முயற்சி: இந்தக் கணினி இயங்கும்போது, ஓர் Agent இந்த Project-ஐ ஒருங்கிணைத்து, வேலையைத் தனித்தனி உரையாடல்களிடம் ஒப்படைக்கும்.",

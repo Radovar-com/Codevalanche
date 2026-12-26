@@ -359,6 +359,15 @@ fn the_trust_codex_writes_for_the_runs_own_project_does_not_end_the_run_and_any_
         assert_eq!(after(workspace, Some(base), &format!("{base}{own}")), Ok(()), "{workspace:?}");
         assert_eq!(after(workspace, None, &own), Ok(()), "the first settings file, {workspace:?}");
     }
+    // The worktree names its project through a link, as it does through a mapped drive.
+    #[cfg(unix)]
+    {
+        let (link, linked) = (root.join("link"), root.join("linked-worktree"));
+        std::os::unix::fs::symlink(&project, &link).unwrap();
+        std::fs::create_dir_all(&linked).unwrap();
+        std::fs::write(linked.join(".git"), format!("gitdir: {}\n", show(&link.join(".git/worktrees/agent")))).unwrap();
+        assert_eq!(after(&linked, Some(base), &format!("{base}{own}")), Ok(()), "a worktree of a linked project");
+    }
     let changed = Err("native_default_configuration_unavailable");
     assert_eq!(after(&submodule, Some(base), &format!("{base}{}", trust(&submodule, "trusted"))), Ok(()));
     assert_eq!(after(&submodule, Some(base), &format!("{base}{own}")), changed, "the project around a submodule");

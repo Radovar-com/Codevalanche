@@ -5,6 +5,7 @@ import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "../app/
 import test from "node:test"
 import fs from "node:fs"
 import path from "node:path"
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../lib/generated/contracts/wire-constants/wire-constants.ts"
 import {
   COMMIT_AND_PR_REFUSAL_LOCALE_KEYS,
   COMMIT_AND_PR_STEP_LOCALE_KEYS,
@@ -388,6 +389,7 @@ test("activity PR form uses the local template, shows the retained commit and re
       CODEVALANCHE_STUDIO_ERROR_CODE,CodevalancheStudioError,
       studioT:(key:string, args?:unknown) => key+JSON.stringify(args || {}),
       useOptionalCodevalancheStudioActivitySnapshot:() => shared,
+      PR_TITLE_UTF16,PR_BODY_UTF16,
       COMMIT_AND_PR_REFUSAL_LOCALE_KEYS,COMMIT_AND_PR_STEP_LOCALE_KEYS,projectConversationPullRequestBar,
       runCommitAndPrPipeline,requestCodevalancheStudioChangedFileCountRead() {},showToast() {},
       async requestCodevalancheWorkspace(project:string,url:string,init?:RequestInit) {

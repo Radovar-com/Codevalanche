@@ -61,6 +61,12 @@ export const NATIVE_MAX_FRAME_BYTES = 1048576
 /** Owner: `desktop/native/rust/codevalanche-native-protocol/src/lib.rs:PROTOCOL_VERSION` (u32). Family: native-host.session-handshake. */
 export const NATIVE_PROTOCOL_VERSION = 1
 
+/** Owner: `desktop/native/rust/codevalanche-workspace-github/src/boundary.rs:PR_BODY_UTF16` (usize). Family: workspace-routes.route-table. */
+export const PR_BODY_UTF16 = 20000
+
+/** Owner: `desktop/native/rust/codevalanche-workspace-github/src/boundary.rs:PR_TITLE_UTF16` (usize). Family: workspace-routes.route-table. */
+export const PR_TITLE_UTF16 = 256
+
 /** Owner: `desktop/native/rust/process-supervisor/src/main.rs:PROCESS_START_SCHEMA` (&str). Family: process-supervisor.process-start-probe. */
 export const PROCESS_START_SCHEMA = "codevalanche.process-start@1"
 

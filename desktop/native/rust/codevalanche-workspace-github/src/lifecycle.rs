@@ -704,7 +704,7 @@ pub(crate) fn generate(
         .unwrap()
         .replace_all(&title, "");
     let title = boundary::trim(&title);
-    let title = String::from_utf16_lossy(&title.encode_utf16().take(256).collect::<Vec<_>>());
+    let title = String::from_utf16_lossy(&title.encode_utf16().take(boundary::PR_TITLE_UTF16).collect::<Vec<_>>());
     let title = boundary::trim(&title).to_owned();
     let body = String::from_utf16_lossy(
         &lines
@@ -713,7 +713,7 @@ pub(crate) fn generate(
             .trim_start_matches('\n')
             .replace('\0', "")
             .encode_utf16()
-            .take(20000)
+            .take(boundary::PR_BODY_UTF16)
             .collect::<Vec<_>>(),
     );
     let body = boundary::trim(&body).to_owned();

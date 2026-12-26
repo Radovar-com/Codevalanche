@@ -1,5 +1,6 @@
 "use client"
 
+import { PR_BODY_UTF16 } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -162,7 +163,7 @@ export function CodevalancheStudioPullRequestLineComment(props: {
       )}
       <Input aria-label={studioT("studio.git.lineComment.line")} placeholder={studioT("studio.git.lineComment.line")} inputMode="numeric" value={line}
         onChange={(event) => change({ line: event.target.value })} data-testid="git-pull-request-line-comment-line" />
-      <Textarea aria-label={studioT("studio.git.lineComment.text")} placeholder={studioT("studio.git.lineComment.text")} rows={2} maxLength={20000} value={body}
+      <Textarea aria-label={studioT("studio.git.lineComment.text")} placeholder={studioT("studio.git.lineComment.text")} rows={2} maxLength={PR_BODY_UTF16} value={body}
         onChange={(event) => change({ body: event.target.value })} data-testid="git-pull-request-line-comment-text" />
       <div className="flex flex-wrap gap-2">
         {busy ? <span className="text-xs text-muted-foreground" role="status">{studioT("studio.git.lineComment.sending")}</span> : <>

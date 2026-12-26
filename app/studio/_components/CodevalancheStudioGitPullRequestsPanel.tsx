@@ -1,4 +1,5 @@
 "use client"
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { CODEVALANCHE_STUDIO_ERROR_CODE, CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 
 import { LoadingState, EmptyState, ErrorState } from "@/components/ui/screen-states"
@@ -714,7 +715,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
         >
           <Input
             aria-label={studioT("studio.remaining.pullRequestTitle")}
-            maxLength={256}
+            maxLength={PR_TITLE_UTF16}
             value={createTitle}
             onChange={(event) => { keepTyped((current) => ({ ...current, title: event.target.value })) }}
             placeholder={studioT("studio.remaining.pullRequestTitle")}
@@ -722,7 +723,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
           />
           <Textarea
             aria-label={studioT("studio.remaining.pullRequestDescription")}
-            maxLength={20000}
+            maxLength={PR_BODY_UTF16}
             value={createBody}
             onChange={(event) => { edited.current = { ...edited.current }; keepTyped((current) => ({ ...current, body: event.target.value })) }}
             placeholder={studioT("studio.remaining.leaveBlankToUseTheRepositoryPullRequestTemplate")}

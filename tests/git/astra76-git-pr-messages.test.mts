@@ -1,3 +1,4 @@
+import { PR_TITLE_UTF16, PR_BODY_UTF16 } from "../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import "../_helpers/repair-r09/L2/_loader/register.mts"
 import "../helpers/codevalancheLocalizationTestBundles.mts"
 import assert from "node:assert/strict"
@@ -68,6 +69,7 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
   const h = new HookFixture().load(PANEL, [BODY, ...declarations.filter(name => name !== BODY)], {
     ...model, describeCodevalancheStudioPrError: errorWords("describeCodevalancheStudioPrError"), createCodevalancheStudioPrError: errorWords("createCodevalancheStudioPrError"),
     describeCodevalancheStudioPullRequestWatch, studioT: translator.t.bind(translator), useRouter: () => ({ push() {} }),
+    PR_TITLE_UTF16, PR_BODY_UTF16,
     Input: "input", Button: "button", LoadingState: "LoadingState", EmptyState: "EmptyState", ErrorState: "ErrorState", Textarea: "textarea", Select: "select", SelectContent: "options", SelectItem: "option", SelectTrigger: "trigger", SelectValue: "value",
     buildCodevalancheStudioActivityPullRequestFixPrompt, buildStudioConversationHref: () => "/studio",
     CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT: "fix", CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT: "watch-fix",

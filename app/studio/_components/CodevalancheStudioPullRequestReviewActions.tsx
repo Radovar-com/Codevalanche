@@ -1,5 +1,6 @@
 "use client"
 
+import { PR_BODY_UTF16 } from "../../../lib/generated/contracts/wire-constants/wire-constants.ts"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { showToast } from "@/components/ui/toast"
@@ -44,7 +45,7 @@ export function CodevalancheStudioPullRequestReviewActions(props: {
         placeholder={studioT("studio.git.review.placeholder")}
         aria-label={studioT("studio.git.review.placeholder")}
         rows={2}
-        maxLength={20000}
+        maxLength={PR_BODY_UTF16}
         data-testid="git-pull-request-review-text"
       />
       <div className="flex flex-wrap gap-2">

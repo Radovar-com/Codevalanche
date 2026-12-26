@@ -5,7 +5,7 @@ edition.workspace = true
 publish = false
 
 [features]
-# Measurements that a hosted machine cannot make; `npm run measure:voice` runs them on a computer that can.
+# Measurements that a hosted machine cannot make; `npm run verifica:schimbarea -- --suita measure:voice` runs them on a computer that can.
 voice-measurements = []
 
 [dependencies]

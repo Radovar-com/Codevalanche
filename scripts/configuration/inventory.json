@@ -40936,7 +40936,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 936,
+          "line": 939,
           "usage": "cod"
         },
         {
@@ -41786,12 +41786,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 267,
+          "line": 270,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 802,
+          "line": 805,
           "usage": "cod"
         },
         {
@@ -42105,27 +42105,6 @@
       ]
     },
     {
-      "name": "measure:voice",
-      "command": "cargo +1.100.1 test --locked --release --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-voice -p codevalanche-conversations --features codevalanche-voice/voice-measurements,codevalanche-conversations/voice-measurements --test fn4a-voice-whisper --test fn4-voice-real-transcription --no-fail-fast -- --test-threads=1 --nocapture",
-      "references": [
-        {
-          "file": "desktop/native/rust/codevalanche-conversations/Cargo.toml",
-          "line": 8,
-          "usage": "cod"
-        },
-        {
-          "file": "desktop/native/rust/codevalanche-voice/Cargo.toml",
-          "line": 7,
-          "usage": "cod"
-        },
-        {
-          "file": "tests/voice/FN4-REPRO.md",
-          "line": 85,
-          "usage": "harness/test"
-        }
-      ]
-    },
-    {
       "name": "bench:local",
       "command": "node --experimental-strip-types scripts/local-performance/bench.mts",
       "references": []
@@ -42428,6 +42407,11 @@
           "usage": "oameni/documentație"
         },
         {
+          "file": "desktop/native/rust/codevalanche-conversations/Cargo.toml",
+          "line": 8,
+          "usage": "cod"
+        },
+        {
           "file": "desktop/native/rust/codevalanche-desktop-route-domains/README.md",
           "line": 10,
           "usage": "oameni/documentație"
@@ -42461,6 +42445,11 @@
           "file": "desktop/native/rust/codevalanche-share-lease-addon/README.md",
           "line": 10,
           "usage": "oameni/documentație"
+        },
+        {
+          "file": "desktop/native/rust/codevalanche-voice/Cargo.toml",
+          "line": 7,
+          "usage": "cod"
         },
         {
           "file": "desktop/native/rust/codevalanche-windows-power/README.md",
@@ -42771,6 +42760,11 @@
           "file": "tests/updates/codevalanche-ci-release-pipeline-contract.test.mts",
           "line": 79,
           "usage": "EXE/build"
+        },
+        {
+          "file": "tests/voice/FN4-REPRO.md",
+          "line": 85,
+          "usage": "harness/test"
         }
       ]
     },
@@ -42932,7 +42926,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 465,
+          "line": 468,
           "usage": "cod"
         },
         {
@@ -43019,7 +43013,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1036,
+          "line": 1039,
           "usage": "cod"
         },
         {
@@ -45961,12 +45955,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 846,
+          "line": 849,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 849,
+          "line": 852,
           "usage": "cod"
         }
       ],
@@ -48270,7 +48264,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1036,
+          "line": 1039,
           "usage": "cod"
         },
         {
@@ -58266,7 +58260,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 64,
+          "line": 63,
           "usage": "cod"
         },
         {
@@ -58323,7 +58317,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 63,
+          "line": 62,
           "usage": "cod"
         },
         {
@@ -58738,7 +58732,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 66,
+          "line": 65,
           "usage": "cod"
         },
         {
@@ -58790,7 +58784,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 65,
+          "line": 64,
           "usage": "cod"
         },
         {
@@ -60976,12 +60970,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1150,
+          "line": 1153,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1168,
+          "line": 1171,
           "usage": "cod"
         }
       ],
@@ -61022,7 +61016,7 @@
         },
         {
           "file": "package.json",
-          "line": 67,
+          "line": 66,
           "usage": "cod"
         },
         {
@@ -61155,7 +61149,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1109,
+          "line": 1112,
           "usage": "cod"
         },
         {
@@ -61201,7 +61195,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 69,
+          "line": 68,
           "usage": "cod"
         },
         {
@@ -61449,7 +61443,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1183,
+          "line": 1186,
           "usage": "cod"
         }
       ],
@@ -61581,12 +61575,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 541,
+          "line": 544,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1177,
+          "line": 1180,
           "usage": "cod"
         },
         {
@@ -61718,7 +61712,7 @@
         },
         {
           "file": "package.json",
-          "line": 71,
+          "line": 70,
           "usage": "cod"
         },
         {
@@ -61735,7 +61729,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 70,
+          "line": 69,
           "usage": "cod"
         },
         {
@@ -61767,7 +61761,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 68,
+          "line": 67,
           "usage": "cod"
         },
         {
@@ -61914,12 +61908,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1150,
+          "line": 1153,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1168,
+          "line": 1171,
           "usage": "cod"
         }
       ],
@@ -62008,7 +62002,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 431,
+          "line": 434,
           "usage": "cod"
         },
         {
@@ -63034,7 +63028,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 994,
+          "line": 997,
           "usage": "cod"
         }
       ],
@@ -65156,7 +65150,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1033,
+          "line": 1036,
           "usage": "cod"
         }
       ],
@@ -65479,7 +65473,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 550,
+          "line": 553,
           "usage": "cod"
         }
       ],
@@ -68184,7 +68178,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1036,
+          "line": 1039,
           "usage": "cod"
         },
         {
@@ -68201,7 +68195,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 58,
+          "line": 57,
           "usage": "cod"
         },
         {
@@ -68221,7 +68215,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1021,
+          "line": 1024,
           "usage": "cod"
         }
       ],
@@ -69067,7 +69061,7 @@
         },
         {
           "file": "package.json",
-          "line": 54,
+          "line": 53,
           "usage": "cod"
         },
         {
@@ -69102,7 +69096,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 975,
+          "line": 978,
           "usage": "cod"
         }
       ],
@@ -69423,12 +69417,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 978,
+          "line": 981,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1000,
+          "line": 1003,
           "usage": "cod"
         },
         {
@@ -70028,7 +70022,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1036,
+          "line": 1039,
           "usage": "cod"
         },
         {
@@ -70209,12 +70203,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 978,
+          "line": 981,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1000,
+          "line": 1003,
           "usage": "cod"
         },
         {
@@ -70354,7 +70348,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1039,
+          "line": 1042,
           "usage": "cod"
         }
       ],
@@ -70536,7 +70530,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1066,
+          "line": 1069,
           "usage": "cod"
         }
       ],
@@ -70684,7 +70678,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1051,
+          "line": 1054,
           "usage": "cod"
         }
       ],
@@ -70735,7 +70729,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1063,
+          "line": 1066,
           "usage": "cod"
         }
       ],
@@ -70851,7 +70845,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1078,
+          "line": 1081,
           "usage": "cod"
         }
       ],
@@ -70968,17 +70962,17 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 997,
+          "line": 1000,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1018,
+          "line": 1021,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1045,
+          "line": 1048,
           "usage": "cod"
         },
         {
@@ -71644,7 +71638,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1072,
+          "line": 1075,
           "usage": "cod"
         }
       ],
@@ -71748,7 +71742,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1048,
+          "line": 1051,
           "usage": "cod"
         },
         {
@@ -71905,7 +71899,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 60,
+          "line": 59,
           "usage": "cod"
         },
         {
@@ -72083,7 +72077,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 59,
+          "line": 58,
           "usage": "cod"
         },
         {
@@ -72252,7 +72246,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1069,
+          "line": 1072,
           "usage": "cod"
         },
         {
@@ -72395,7 +72389,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1060,
+          "line": 1063,
           "usage": "cod"
         }
       ],
@@ -72590,7 +72584,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1057,
+          "line": 1060,
           "usage": "cod"
         }
       ],
@@ -72730,7 +72724,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1054,
+          "line": 1057,
           "usage": "cod"
         }
       ],
@@ -72896,7 +72890,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1042,
+          "line": 1045,
           "usage": "cod"
         }
       ],
@@ -73004,7 +72998,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1075,
+          "line": 1078,
           "usage": "cod"
         }
       ],
@@ -74004,17 +73998,17 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 564,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/testing/verification-suites.json",
           "line": 567,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
           "line": 570,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/testing/verification-suites.json",
+          "line": 573,
           "usage": "cod"
         },
         {
@@ -74119,7 +74113,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 69,
+          "line": 68,
           "usage": "cod"
         },
         {
@@ -77631,7 +77625,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1084,
+          "line": 1087,
           "usage": "cod"
         },
         {
@@ -77762,7 +77756,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 52,
+          "line": 51,
           "usage": "cod"
         },
         {
@@ -77858,7 +77852,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1003,
+          "line": 1006,
           "usage": "cod"
         }
       ],
@@ -78255,7 +78249,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 62,
+          "line": 61,
           "usage": "cod"
         },
         {
@@ -78607,7 +78601,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 215,
+          "line": 218,
           "usage": "cod"
         }
       ],
@@ -79473,7 +79467,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1109,
+          "line": 1112,
           "usage": "cod"
         },
         {
@@ -81225,7 +81219,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 550,
+          "line": 553,
           "usage": "cod"
         }
       ],
@@ -81264,7 +81258,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 836,
+          "line": 839,
           "usage": "cod"
         }
       ],
@@ -81296,12 +81290,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 245,
+          "line": 248,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 248,
+          "line": 251,
           "usage": "cod"
         },
         {
@@ -84249,7 +84243,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 576,
+          "line": 579,
           "usage": "cod"
         }
       ],
@@ -84278,7 +84272,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 573,
+          "line": 576,
           "usage": "cod"
         }
       ],
@@ -84357,17 +84351,17 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 564,
-          "usage": "cod"
-        },
-        {
-          "file": "scripts/testing/verification-suites.json",
           "line": 567,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
           "line": 570,
+          "usage": "cod"
+        },
+        {
+          "file": "scripts/testing/verification-suites.json",
+          "line": 573,
           "usage": "cod"
         },
         {
@@ -84399,12 +84393,12 @@
         },
         {
           "file": "package.json",
-          "line": 53,
+          "line": 52,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 924,
+          "line": 927,
           "usage": "cod"
         }
       ],
@@ -84443,7 +84437,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 882,
+          "line": 885,
           "usage": "cod"
         }
       ],
@@ -84455,7 +84449,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 817,
+          "line": 820,
           "usage": "cod"
         }
       ],
@@ -84487,7 +84481,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 233,
+          "line": 236,
           "usage": "cod"
         }
       ],
@@ -84499,7 +84493,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 961,
+          "line": 964,
           "usage": "cod"
         }
       ],
@@ -84521,7 +84515,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 538,
+          "line": 541,
           "usage": "cod"
         },
         {
@@ -84568,7 +84562,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 535,
+          "line": 538,
           "usage": "cod"
         },
         {
@@ -84601,7 +84595,7 @@
       "references": [
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 879,
+          "line": 882,
           "usage": "cod"
         }
       ],
@@ -84625,7 +84619,7 @@
       "references": [
         {
           "file": "package.json",
-          "line": 61,
+          "line": 60,
           "usage": "cod"
         },
         {
@@ -84854,7 +84848,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 1081,
+          "line": 1084,
           "usage": "cod"
         }
       ],
@@ -84964,12 +84958,12 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 347,
+          "line": 350,
           "usage": "cod"
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 630,
+          "line": 633,
           "usage": "cod"
         }
       ],
@@ -85322,7 +85316,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 814,
+          "line": 817,
           "usage": "cod"
         },
         {
@@ -85426,7 +85420,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 550,
+          "line": 553,
           "usage": "cod"
         },
         {
@@ -85716,7 +85710,7 @@
         },
         {
           "file": "scripts/testing/verification-suites.json",
-          "line": 811,
+          "line": 814,
           "usage": "cod"
         },
         {

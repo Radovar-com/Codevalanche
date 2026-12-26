@@ -82,7 +82,7 @@ The default advancing-RNG noise mismatch is preserved in `voice-real-transcripti
 Four tests are compiled only with the `voice-measurements` feature, so the hosted checks do not run them and they do not hold back a merge. Run them on a Windows computer with at least four physical cores, after the preparation above and `node tests/voice/fn4a-voice-download-whisper.mts`:
 
 ```powershell
-npm run measure:voice
+npm run verifica:schimbarea -- --suita measure:voice
 ```
 
 - `read_only_windows_physical_core_topology_and_future_candidate` and `fixed_four_physical_regime_applies_and_restores_only_the_owned_caller` need four physical cores.

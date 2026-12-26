@@ -48,7 +48,6 @@
     "desktop:tauri:verify:accounts": "node scripts/verify-codevalanche-accounts-artifact.mjs",
     "desktop:host-contract:check": "node scripts/codevalanche-desktop-host-contract-census.mjs --check",
     "icons:usage": "node scripts/generate-icon-usage.mjs",
-    "measure:voice": "cargo +1.100.1 test --locked --release --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-voice -p codevalanche-conversations --features codevalanche-voice/voice-measurements,codevalanche-conversations/voice-measurements --test fn4a-voice-whisper --test fn4-voice-real-transcription --no-fail-fast -- --test-threads=1 --nocapture",
     "bench:local": "node --experimental-strip-types scripts/local-performance/bench.mts",
     "shortcuts:sync": "node scripts/sync-keyboard-native-defaults.mjs",
     "contracts:generate": "node scripts/contracts/generate-rust-boundaries.mjs",

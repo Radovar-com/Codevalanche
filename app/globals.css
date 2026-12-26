@@ -486,6 +486,13 @@
   --font-codevalanche: system-ui, -apple-system, "Segoe UI", "Codevalanche Linux UI", "Ubuntu Sans", Ubuntu, Cantarell, "Noto Sans", Roboto, Arial, sans-serif;
 }
 
+/* `dir="auto"` reads the typed words, and an empty field has none: the browser then calls it left to right, and the
+   hint of a Hebrew or Persian interface sat on the wrong side. An empty field follows the interface instead; the
+   first typed letter hands the direction back to the words. */
+:is(input, textarea)[dir="auto"]:placeholder-shown {
+  direction: inherit;
+}
+
 /* SearchField draws its own clear button. Its `appearance: none` on the native
    cancel button is enough in Chromium/WebView2, but WebKit (WebKitGTK on Linux)
    still reserves the button's width AND paints the GTK clear icon once there is

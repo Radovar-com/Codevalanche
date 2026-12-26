@@ -417,7 +417,7 @@ function ChoiceRow(input: {
   return (
     <CodevalancheSettingsRow title={input.title} description={input.description} icon={input.icon} layout="icon">
       <Select value={input.value} disabled={input.disabled} onValueChange={input.onChange}>
-        <SelectTrigger presentation="caption-natural" size="default" data-testid={input.testId} aria-label={input.title} className="max-w-[calc(var(--cv-u)*220)] shrink-0">
+        <SelectTrigger presentation="caption-natural" size="default" data-testid={input.testId} aria-label={input.title} className="max-w-md shrink-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

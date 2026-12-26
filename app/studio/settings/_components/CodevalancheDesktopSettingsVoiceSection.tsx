@@ -697,7 +697,7 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
             >
               <SelectTrigger presentation="caption" size="default"
                 aria-labelledby="codevalanche-voice-voice-heading"
-                className="w-[calc(var(--cv-u)*190)] shrink-0"
+                className="min-w-48 max-w-md shrink-0"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -914,7 +914,7 @@ export function CodevalancheDictationPreferenceRows({ idPrefix, settings, disabl
         >
           <SelectTrigger presentation="caption" size="default"
             aria-labelledby={languageId}
-            className="w-[calc(var(--cv-u)*240)] shrink-0"
+            className="min-w-56 max-w-md shrink-0"
           >
             <SelectValue />
           </SelectTrigger>

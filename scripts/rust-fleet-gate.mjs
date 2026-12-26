@@ -27,7 +27,7 @@ import { prepareRustFleetFrameFixtures } from "./rust-fleet-frame-fixtures.mjs"
 import { prepareRustFleetTestEnvironment } from "./rust-fleet-test-environment.mjs"
 import { parseRustFleetPart, readRustTestPrograms, rustFleetPartPasses } from "./rust-fleet-parts.mjs"
 import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment } from "./rust-fleet-voice-fixtures.mjs"
-import { parseCargoTestOutput, stoppedTestRun } from "./rust-fleet-test-results.mjs"
+import { cargoRunTimes, parseCargoTestOutput, stoppedTestRun } from "./rust-fleet-test-results.mjs"
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const EXE = process.platform === "win32" ? ".exe" : ""
@@ -161,6 +161,8 @@ for (const workspace of plan.workspaces) {
     // Every crate runs to its end, so the output of all of them has to fit.
     maxBuffer: 64 * 1024 * 1024,
   }))
+  // On stderr, so the machine-readable report on stdout stays whole.
+  if (fleetPart) testRuns.forEach((run, index) => console.error(cargoRunTimes(run, testPasses[index])))
   const testResult = {
     status: testRuns.find((run) => run.status !== 0)?.status ?? (testRuns.every((run) => run.status === 0) ? 0 : null),
     stdout: testRuns.map((run) => run.stdout ?? "").join("\n"),

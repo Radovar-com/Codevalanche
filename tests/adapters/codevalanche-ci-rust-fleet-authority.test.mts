@@ -1,7 +1,7 @@
 import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment, rustFleetVoiceSteps } from "../../scripts/rust-fleet-voice-fixtures.mjs"
 import { parseRustFleetPart, rustFleetPartPasses, rustTestPrograms } from "../../scripts/rust-fleet-parts.mjs"
 import { prepareRustFleetFrameFixtures } from "../../scripts/rust-fleet-frame-fixtures.mjs"
-import { stoppedTestRun } from "../../scripts/rust-fleet-test-results.mjs"
+import { cargoRunTimes, stoppedTestRun } from "../../scripts/rust-fleet-test-results.mjs"
 import { rustFleetTestEnvironment } from "../../scripts/rust-fleet-test-environment.mjs"
 import assert from "node:assert/strict"
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
@@ -146,4 +146,17 @@ test("the browser frame tests find the recorded answers, their pages and the ful
   } finally {
     rmSync(repoRoot, { recursive: true, force: true })
   }
+})
+
+test("a hosted part says how long it built and which test programs took longest", () => {
+  const run = {
+    stderr: "   Compiling a\n    Finished `release` profile [optimized] target(s) in 12m 03s\n     Running tests\\quick.rs (quick.exe)\n     Running unittests src\\lib.rs (lib.exe)\n",
+    stdout: "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.20s\n",
+  }
+  assert.deepEqual(cargoRunTimes(run, ["test", "--release", "--test", "quick", "--lib"]).split("\n"), [
+    "cargo test --release --lib: built in 12m 03s, 2 test programs ran for 62s", "  61.2s  src\\lib.rs", "  0.5s  tests\\quick.rs",
+  ])
+  assert.match(cargoRunTimes({ ...run, stdout: run.stdout.split("\n")[1] + "\n" }, ["test"]), /61\.2s {2}\?/u, "a missing result never puts a time beside the wrong program")
+  assert.match(cargoRunTimes({ stdout: null, stderr: null }, ["build"]), /built in unknown, 0 test programs/u)
+  assert.match(fleetRunner, /if \(fleetPart\) testRuns\.forEach\(.*cargoRunTimes/u)
 })

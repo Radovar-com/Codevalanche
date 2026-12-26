@@ -298,6 +298,15 @@ fn create_pause_marker(partial: &Path) -> Result<(), String> {
         .map_err(|_| "installer_files_storage_failed".into())
 }
 
+#[cfg(test)]
+mod transfer_tests;
+
+fn write_part(output: &mut File, bytes: &[u8]) -> std::io::Result<()> {
+    #[cfg(test)]
+    transfer_tests::before_write()?;
+    output.write_all(bytes)
+}
+
 /// Leaves the verified installer at `installer.part` and returns `true`, or
 /// returns `false`. The shared control switch stays set, so
 /// a pause or cancel cannot start the full transfer behind the person's back.
@@ -391,9 +400,7 @@ pub(crate) fn reconstruct(
             }
             aborted(control)?;
             let bytes = &buffer[..part.size as usize];
-            output
-                .write_all(bytes)
-                .map_err(|_| "installer_files_storage_failed")?;
+            write_part(&mut output, bytes).map_err(|_| "installer_files_storage_failed")?;
             whole.update(bytes);
             done += part.size;
             progress(done);

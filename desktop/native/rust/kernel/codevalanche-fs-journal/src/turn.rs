@@ -10,6 +10,7 @@
 #[path = "turn_folder.rs"] mod folder;
 #[path = "turn_prepare.rs"] mod prepare;
 #[path = "turn_history.rs"] mod history;
+#[path = "turn_skim.rs"] mod skim;
 #[path = "turn_selection.rs"] mod selection;
 #[path = "turn_versions.rs"] mod versions;
 pub use versions::FileVersion;
@@ -432,16 +433,17 @@ impl TurnStore {
         // Copies made ahead have no turn yet: the sweep would delete them now.
         let prepared = history.is_empty() && self.take_prepared();
         if !prepared {
-            self.sweep_index(now_ms, history)?;
+            // The capture reads the copies it uses; the others are read when the turn ends.
+            self.sweep_index(now_ms, history, &self.blobs, false)?;
         }
         let started = std::time::Instant::now();
-        let (before, volatile, outside_before) = match self.begin_capture_in(&scope, watch_outside) {
-            // Prepared copies that are damaged, or that fill the room the changed files need,
-            // cost the time they saved, never the turn. Out of time, there is no second try.
-            Err(error) if prepared && (error.code != FsErrorCode::LimitExceeded
-                || started.elapsed() < turn_tree::turn_begin_capture_limit() / 2) => {
-                self.sweep_index(now_ms, Vec::new())?;
-                self.begin_capture_in(&scope, watch_outside)?
+        let (before, volatile, outside_before) = match self.begin_capture_in(&self.blobs.remembering(), &scope, watch_outside) {
+            // Copies that are damaged, or prepared ones that fill the room the changed files
+            // need, cost the time they saved, never the turn. Out of time, there is no second try.
+            Err(error) if error.code == FsErrorCode::JournalCorrupt || prepared && !turn_tree::out_of_time(&error)
+                && (error.code != FsErrorCode::LimitExceeded || started.elapsed() < turn_tree::turn_begin_capture_limit() / 2) => {
+                self.sweep_index(now_ms, self.snapshots()?, &self.blobs, true)?;
+                self.begin_capture_in(&self.blobs.remembering(), &scope, watch_outside)?
             }
             captured => captured?,
         };
@@ -495,8 +497,9 @@ impl TurnStore {
             return Err(state_error("only active turns can finish"));
         }
         let scope = snapshot.record.scope.clone();
+        let blobs = self.blobs.remembering();
         let captured = (|| -> FsResult<(Tree, Stamps)> {
-            let (mut after, volatile, outside) = self.stable_capture_in(&scope, !snapshot.outside_unwatched)?;
+            let (mut after, volatile, outside) = self.stable_capture_in(&blobs, &scope, !snapshot.outside_unwatched)?;
             snapshot.volatile.extend(volatile);
             // A turn cannot hide already-captured files by editing ignore rules.
             self.keep_baseline(&snapshot.before, &mut after, &mut snapshot.volatile)?;
@@ -530,8 +533,9 @@ impl TurnStore {
         }
         self.save(&snapshot)?;
         self.event("finish:durable");
-        // Keep only the newest history now, not at the next turn; best effort.
-        if let Err(error) = self.sweep_locked(now_ms) {
+        // Keep only the newest history now, not at the next turn; best effort. The copies this
+        // capture did not read are read now, so that a damaged one is found.
+        if let Err(error) = self.require_no_pending().and_then(|()| self.sweep_index(now_ms, self.snapshots()?, &blobs, true)) {
             self.event(format!("finish:cleanup-deferred:{}", error.code.as_str()));
         }
         Ok(snapshot.record)
@@ -951,10 +955,10 @@ impl TurnStore {
     }
     fn sweep_locked(&self, now_ms: i64) -> FsResult<TurnSweepReport> {
         self.require_no_pending()?;
-        self.sweep_index(now_ms, self.snapshots()?)
+        self.sweep_index(now_ms, self.snapshots()?, &self.blobs, true)
     }
 
-    fn sweep_index(&self, now_ms: i64, mut snapshots: Vec<RetentionEntry>) -> FsResult<TurnSweepReport> {
+    fn sweep_index(&self, now_ms: i64, mut snapshots: Vec<RetentionEntry>, blobs: &BlobStore, check: bool) -> FsResult<TurnSweepReport> {
         let stage_freed = self.cleanup_state_stages()?;
         let before_bytes = self.blobs.size_bytes()?;
         let mut report = TurnSweepReport::default();
@@ -977,10 +981,14 @@ impl TurnStore {
         }
         snapshots.retain(|s| retained.contains(&s.record.id));
         let keep = blob_refs(&snapshots);
-        self.blobs.prune(&keep, &self.limits)?;
+        blobs.prune_checking(&keep, &self.limits, check)?;
         self.event("sweep:prune");
         // Quota pressure retires oldest completed history, never an active pre-image.
-        while self.blobs.size_bytes()? > self.policy.max_bytes {
+        loop {
+            report.retained_bytes = self.blobs.size_bytes()?;
+            if report.retained_bytes <= self.policy.max_bytes {
+                break;
+            }
             let Some(index) = snapshots.iter().position(|s| !retention_protected(s)) else {
                 break;
             };
@@ -989,10 +997,9 @@ impl TurnStore {
             atomic::sync_dir(&self.state.join("turns"))?;
             report.removed_turns.push(old.record.id.clone());
             self.event(format!("sweep:retire:{}", old.record.id));
-            self.blobs.prune(&blob_refs(&snapshots), &self.limits)?;
+            blobs.prune_checking(&blob_refs(&snapshots), &self.limits, check)?;
             self.event("sweep:prune");
         }
-        report.retained_bytes = self.blobs.size_bytes()?;
         report.freed_bytes =
             before_bytes.saturating_sub(report.retained_bytes).saturating_add(stage_freed);
         report.retained_turns = snapshots.len();
@@ -1027,22 +1034,36 @@ fn clock_ms() -> i64 {
         .map(|x| x.as_millis() as i64)
         .unwrap_or(0)
 }
+/// The paths whose entry differs between two lists, made or removed included. Both are in path
+/// order, so they are walked side by side and each shared entry is compared once.
+fn differing<'a, T: PartialEq>(before: &'a BTreeMap<PathBuf, T>, after: &'a BTreeMap<PathBuf, T>) -> impl Iterator<Item = &'a PathBuf> {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+    let (mut left, mut right) = (before.iter().peekable(), after.iter().peekable());
+    std::iter::from_fn(move || loop {
+        let order = match (left.peek(), right.peek()) {
+            (Some((a, _)), Some((b, _))) => a.cmp(b),
+            (Some(_), None) => Less,
+            (None, _) => Greater,
+        };
+        match order {
+            Less => return left.next().map(|(path, _)| path),
+            Greater => return right.next().map(|(path, _)| path),
+            Equal => {
+                let (one, other) = (left.next()?, right.next()?);
+                if one.1 != other.1 {
+                    return Some(one.0);
+                }
+            }
+        }
+    })
+}
 /// n10-G2b: the files whose size or time differ between two stamp lists,
 /// made or removed included.
 fn stamp_changes(before: &Stamps, after: &Stamps) -> Vec<PathBuf> {
-    before.keys().chain(after.keys())
-        .filter(|p| before.get(*p) != after.get(*p))
-        .cloned()
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect()
+    differing(before, after).cloned().collect()
 }
 fn changed_paths(a: &Tree, b: &Tree, volatile: &Volatile) -> BTreeSet<PathBuf> {
-    a.keys()
-        .chain(b.keys())
-        .filter(|p| a.get(*p) != b.get(*p) && !is_volatile(volatile, p))
-        .cloned()
-        .collect()
+    differing(a, b).filter(|path| !is_volatile(volatile, path)).cloned().collect()
 }
 fn restore_paths(a: &Tree, b: &Tree, volatile: &Volatile) -> BTreeSet<PathBuf> {
     let mut paths = changed_paths(a, b, volatile);

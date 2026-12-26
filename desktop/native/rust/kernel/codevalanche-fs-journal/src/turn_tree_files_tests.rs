@@ -103,9 +103,20 @@ fn a_file_that_grows_while_it_is_read_does_not_end_the_snapshot() {
         });
         let room = AtomicU64::new(1_000_000);
         let failed = (0..5_000)
-            .find_map(|_| read_one(&filesystem, &blobs, &FsLimits::DEFAULT, Path::new("log.txt"), &room).err());
+            .find_map(|_| read_one(&filesystem, &blobs, &FsLimits::DEFAULT, Path::new("log.txt"), &room, &mut None).err());
         stop.store(true, Ordering::Relaxed);
         failed
     });
     assert!(failed.is_none(), "{failed:?}");
+}
+
+/// Nobody walked it, so it must not count as a folder with nothing inside.
+#[test]
+fn a_folder_that_took_a_listed_file_s_place_is_left_out() {
+    let folder = Folder::new("replaced");
+    folder.write("notes/inside.txt", "the person's");
+    let filesystem = WorkspaceFs::open(&folder.0.join("workspace")).unwrap();
+    let room = AtomicU64::new(1_000);
+    let read = read_one(&filesystem, &folder.blobs(), &FsLimits::DEFAULT, Path::new("notes"), &room, &mut None).unwrap();
+    assert!(matches!(read, Read::Volatile));
 }

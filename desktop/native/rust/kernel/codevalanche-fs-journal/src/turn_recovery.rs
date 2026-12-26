@@ -217,7 +217,7 @@ impl TurnStore {
             return self.save(&snapshot);
         }
         let (mut current, mut volatile, _) =
-            self.stable_capture_in(&snapshot.record.scope, !snapshot.outside_unwatched)?;
+            self.stable_capture_in(&self.blobs.remembering(), &snapshot.record.scope, !snapshot.outside_unwatched)?;
         volatile.extend(snapshot.volatile.iter().cloned());
         self.keep_baseline(&snapshot.before, &mut current, &mut volatile)?;
         let paths = restore_paths(&current, &snapshot.before, &volatile);

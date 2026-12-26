@@ -1,5 +1,5 @@
-//! History scans validate each full manifest, but never hold multiple
-//! workspaces in memory. Only retention scans may supply blob references.
+//! History scans validate each full manifest, but never build the trees of
+//! several workspaces (`turn_skim.rs`). Only retention scans may supply blob references.
 use super::*;
 
 pub(super) struct TurnHeader {
@@ -27,31 +27,19 @@ impl From<TurnRecord> for TurnHeader {
 pub(super) struct RetentionEntry {
     pub record: TurnHeader,
     pub has_after: bool,
-    blobs: Vec<String>,
+    pub(super) blobs: Vec<String>,
 }
 
 impl TurnStore {
     pub(super) fn owners(&self) -> FsResult<Vec<TurnHeader>> {
-        let mut out = self.collect_snapshots(|s| TurnHeader::from(s.record))?;
+        let mut out: Vec<TurnHeader> = self.skim_all()?.into_iter().map(|turn| turn.record).collect();
         out.retain(|entry| entry.status == TurnStatus::Active);
         out.sort_by(|a, b| (a.created_at_ms, &a.id).cmp(&(b.created_at_ms, &b.id)));
         Ok(out)
     }
 
     pub(super) fn snapshots(&self) -> FsResult<Vec<RetentionEntry>> {
-        let mut out = self.collect_snapshots(|s| {
-            let has_after = s.after.is_some();
-            let mut blobs: Vec<_> = s
-                .before
-                .into_values()
-                .chain(s.after.into_iter().flat_map(|tree| tree.into_values()))
-                .filter_map(|node| node.blob)
-                .collect();
-            blobs.sort_unstable();
-            blobs.dedup();
-            blobs.shrink_to_fit();
-            RetentionEntry { record: s.record.into(), has_after, blobs }
-        })?;
+        let mut out = self.skim_all()?;
         out.sort_by(|a, b| {
             (a.record.created_at_ms, &a.record.id).cmp(&(b.record.created_at_ms, &b.record.id))
         });
@@ -60,5 +48,7 @@ impl TurnStore {
 }
 
 pub(super) fn blob_refs(entries: &[RetentionEntry]) -> BTreeSet<String> {
-    entries.iter().flat_map(|s| s.blobs.iter().cloned()).collect()
+    // The turns of a folder name mostly the same copies: one of each is enough.
+    let one_of_each: std::collections::HashSet<&String> = entries.iter().flat_map(|turn| &turn.blobs).collect();
+    one_of_each.into_iter().cloned().collect()
 }

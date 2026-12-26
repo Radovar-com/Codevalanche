@@ -16,6 +16,8 @@ pub struct WorkspaceFs {
     #[cfg(windows)]
     root_ancestors: Vec<Dir>,
 }
+/// A folder kept open between two names in it: its path as it was asked for, and its handle.
+pub type HeldFolder = Option<(PathBuf, Dir)>;
 impl WorkspaceFs {
     pub fn open(root: &Path) -> FsResult<Self> {
         if !root.is_absolute() {
@@ -146,7 +148,12 @@ impl WorkspaceFs {
         self.directory.dir_metadata().map_err(|error| io_error(error, &self.root))
     }
     pub fn metadata(&self, path: &Path) -> FsResult<Option<Metadata>> {
-        let (parent, leaf) = match self.parent(path, false) {
+        self.metadata_in(path, &mut None)
+    }
+    /// What is at `path`. The folder it was found in stays in `folder`, for the next name in it
+    /// and for `open_file_in`, without walking down to it again.
+    pub fn metadata_in(&self, path: &Path, folder: &mut HeldFolder) -> FsResult<Option<Metadata>> {
+        let (parent, leaf) = match self.held(path, folder) {
             Ok(value) => value,
             Err(error) if matches!(error.code, FsErrorCode::NotFound | FsErrorCode::WrongKind) => {
                 return Ok(None)
@@ -166,18 +173,36 @@ impl WorkspaceFs {
             Err(error) => Err(io_error(error, path)),
         }
     }
+    fn held<'a>(&self, path: &Path, folder: &'a mut HeldFolder) -> FsResult<(&'a Dir, OsString)> {
+        let above = path.parent().unwrap_or(Path::new(""));
+        let kept = folder.take().filter(|(of, _)| of == above);
+        let (dir, leaf) = match (kept, path.file_name()) {
+            (Some((_, dir)), Some(leaf)) => (dir, leaf.to_os_string()),
+            _ => self.parent(path, false)?,
+        };
+        Ok((&folder.insert((above.to_path_buf(), dir)).1, leaf))
+    }
     pub fn names(&self, path: &Path) -> FsResult<Vec<OsString>> {
+        Ok(self.entries(path)?.into_iter().map(|(name, _)| name).collect())
+    }
+    /// The names in a folder, and whether the folder itself lists each as a plain file. That
+    /// only spares a question: whoever reads the file looks again at what is there.
+    pub fn entries(&self, path: &Path) -> FsResult<Vec<(OsString, bool)>> {
         let directory = self.open_dir(path)?;
         let mut result = Vec::new();
         for entry in directory.entries().map_err(|error| io_error(error, path))? {
-            result.push(entry.map_err(|error| io_error(error, path))?.file_name());
+            let entry = entry.map_err(|error| io_error(error, path))?;
+            result.push((entry.file_name(), entry.file_type().is_ok_and(|kind| kind.is_file())));
         }
         result.sort();
         Ok(result)
     }
     pub fn open_file(&self, path: &Path) -> FsResult<std::fs::File> {
-        let (parent, leaf) = self.parent(path, false)?;
-        open_file_at(&parent, &leaf, path)
+        self.open_file_in(path, &mut None)
+    }
+    pub fn open_file_in(&self, path: &Path, folder: &mut HeldFolder) -> FsResult<std::fs::File> {
+        let (parent, leaf) = self.held(path, folder)?;
+        open_file_at(parent, &leaf, path)
     }
     pub fn hash_file(&self, path: &Path, limits: &crate::FsLimits) -> FsResult<String> {
         use std::io::Read;

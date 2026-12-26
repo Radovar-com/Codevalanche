@@ -384,3 +384,19 @@ fn measuring_a_folder_that_grew_never_passes_the_limit_of_its_copies() {
     assert!(f.store().blobs.size_bytes().unwrap() <= most);
     f.turn_is_undone("run");
 }
+
+/// Too few copies were ready for a large project: the turn goes on without Undo, the copies stay.
+#[test]
+fn a_turn_out_of_time_keeps_the_copies_made_ahead() {
+    let f = Fixture::new(30);
+    let left = std::sync::atomic::AtomicUsize::new(10);
+    let some = || left.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1)).is_ok();
+    assert_eq!(f.store().prepare(&some, &|| {}).unwrap(), UndoPreparation::Paused);
+    turn_tree::BEGIN_CAPTURE_LIMIT_OVERRIDE.with(|cell| cell.set(Some(std::time::Duration::ZERO)));
+    let error = f.store().begin("late", 1).unwrap_err();
+    turn_tree::BEGIN_CAPTURE_LIMIT_OVERRIDE.with(|cell| cell.set(None));
+    assert!(turn_tree::out_of_time(&error), "{error:?}");
+    assert_eq!(blobs(&f.store()).len(), 10);
+    assert_eq!(prepared(&f.store()), UndoPreparation::Whole);
+    f.turn_is_undone("run");
+}

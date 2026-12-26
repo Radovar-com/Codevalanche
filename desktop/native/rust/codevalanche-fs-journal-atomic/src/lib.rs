@@ -39,7 +39,7 @@ pub mod journal_support {
     use std::path::Path;
 
     pub use crate::capability::{
-        file_meta, io_error, is_directory_link, is_link, sync_dir, WorkspaceFs,
+        file_meta, io_error, is_directory_link, is_link, sync_dir, HeldFolder, WorkspaceFs,
     };
 
     pub fn begin_at(

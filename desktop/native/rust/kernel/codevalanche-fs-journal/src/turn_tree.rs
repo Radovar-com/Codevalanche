@@ -1,11 +1,11 @@
 //! Workspace manifests for external agent turns. Content stays in the journal's blob store.
 
-use crate::capability::{file_meta, WorkspaceFs};
+use crate::capability::{file_meta, HeldFolder, WorkspaceFs};
 use crate::meta::FileKind;
 use crate::{blobs::BlobStore, FsError, FsErrorCode, FsLimits, FsResult};
 use codevalanche_text_glob::{compile_glob, Glob, GlobOptions, TextLimits};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -106,6 +106,11 @@ pub(crate) fn volatile_error(error: &FsError) -> bool {
 /// the folder's turn lock before the agent starts, so a very large work folder
 /// must lose its undo history, never the agent, Stop or the conversation.
 pub(crate) const TURN_BEGIN_CAPTURE_LIMIT: Duration = Duration::from_secs(15);
+const TIME_LIMIT: &str = "turn snapshot exceeds the workspace time limit";
+/// The capture stopped because its time was over or could not be enough, not for room.
+pub(crate) fn out_of_time(error: &FsError) -> bool {
+    error.code == FsErrorCode::LimitExceeded && error.detail == TIME_LIMIT
+}
 /// The limit a turn's opening snapshot runs under. Tests on this thread may
 /// shorten it to prove every begin path carries it.
 pub(crate) fn turn_begin_capture_limit() -> Duration {
@@ -193,6 +198,9 @@ pub(crate) fn files_to_prepare(
     }
     let mut bytes = 0u64;
     for path in &files {
+        if stop.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(FsError::limit_exceeded("a turn began in the folder being prepared"));
+        }
         if let Ok(Some(metadata)) = filesystem.metadata(path) {
             bytes = bytes.saturating_add(file_meta(&metadata).size);
         }
@@ -220,14 +228,14 @@ fn read_node_with_budget(
     limits: &FsLimits,
     budget: &mut CaptureBudget,
 ) -> FsResult<Option<Node>> {
-    read_with(filesystem, path, |file| {
+    read_with(filesystem, path, &mut None, |file, _| {
         blobs.put_open_file_with_budget_status(file, limits, &mut budget.remaining, path, &mut budget.disk_exhausted)
     })
 }
 
 /// The same as `read_node`, for a comparison: it keeps no copy.
 pub(crate) fn inspect_node(filesystem: &WorkspaceFs, path: &Path, limits: &FsLimits) -> FsResult<Option<Node>> {
-    read_with(filesystem, path, |file| inspect_file(file, limits, path))
+    read_with(filesystem, path, &mut None, |file, _| inspect_file(file, limits, path))
 }
 
 /// The digest of an open file, without keeping a copy of it. Reads from its start.
@@ -241,14 +249,15 @@ pub(crate) fn inspect_file(file: &mut std::fs::File, limits: &FsLimits, path: &P
 fn read_with(
     filesystem: &WorkspaceFs,
     path: &Path,
-    digest: impl FnOnce(&mut std::fs::File) -> FsResult<String>,
+    folder: &mut HeldFolder,
+    digest: impl FnOnce(&mut std::fs::File, u64) -> FsResult<String>,
 ) -> FsResult<Option<Node>> {
-    let Some(metadata) = filesystem.metadata(path)? else { return Ok(None) };
+    let Some(metadata) = filesystem.metadata_in(path, folder)? else { return Ok(None) };
     let meta = file_meta(&metadata);
     let (kind, blob, target) = match meta.kind {
         FileKind::Absent => return Ok(None),
         FileKind::File => {
-            let mut file = filesystem.open_file(path)?;
+            let mut file = filesystem.open_file_in(path, folder)?;
             let opened = cap_std::fs::Metadata::from_just_metadata(
                 file.metadata().map_err(|error| crate::capability::io_error(error, path))?,
             );
@@ -260,7 +269,7 @@ fn read_with(
             }
             (
                 NodeKind::File,
-                Some(digest(&mut file)?),
+                Some(digest(&mut file, meta.size)?),
                 None,
             )
         }
@@ -283,6 +292,7 @@ fn read_with(
             .with_path(path))
         }
     };
+    // From the project's folder down again: what was read is what the path names now.
     let after = filesystem
         .metadata(path)?
         .ok_or_else(|| FsError::stale_baseline(path, "path disappeared during turn capture"))?;
@@ -336,27 +346,45 @@ impl Walker<'_> {
         let (filesystem, limits) = (self.filesystem, self.limits);
         limits.check_depth(rel.components().count())?;
         let mut rules = inherited.to_vec();
-        load_rules(filesystem, &rel.join(".gitignore"), rel, &mut rules, limits)?;
+        let found = filesystem.entries(rel)?;
+        if found.iter().any(|(name, _)| name.eq_ignore_ascii_case(".gitignore")) {
+            load_rules(filesystem, &rel.join(".gitignore"), rel, &mut rules, limits)?;
+        }
         let mut entries = Vec::new();
-        for name in filesystem.names(rel)? {
+        for (name, plain) in found {
             *self.visited += 1;
             if *self.visited > limits.max_walk_entries {
                 return Err(FsError::limit_exceeded("turn snapshot exceeds the workspace entry limit"));
             }
             if name != ".git" && !is_internal_path(&rel.join(&name)) {
-                entries.push(name);
+                entries.push((name, plain));
             }
         }
-        for name in entries {
+        for (name, plain) in entries {
             if self.budget.stop.as_ref().is_some_and(|stop| stop.load(std::sync::atomic::Ordering::Acquire)) {
                 return Err(FsError::limit_exceeded("a turn began in the folder being prepared"));
             }
             if self.budget.deadline.is_some_and(|deadline| Instant::now() >= deadline) {
-                return Err(FsError::limit_exceeded("turn snapshot exceeds the workspace time limit"));
+                return Err(FsError::limit_exceeded(TIME_LIMIT));
             }
             let child = rel.join(name);
             let text = portable(&child)?;
             let path = &child;
+            let ignored = |is_directory: bool| {
+                rules
+                    .iter()
+                    .rev()
+                    .find(|rule| (!rule.directory_only || is_directory) && rule.glob.is_match(&text))
+                    .is_some_and(|rule| !rule.negated)
+            };
+            // A plain file of a whole folder is only listed here: `read_files` asks for its size
+            // and time, and leaves it out if something else took its place meanwhile.
+            if plain && self.scope.is_empty() {
+                if !ignored(false) {
+                    self.files.push(child);
+                }
+                continue;
+            }
             let meta = filesystem
                 .metadata(path)?
                 .map(|metadata| file_meta(&metadata))
@@ -368,12 +396,7 @@ impl Walker<'_> {
                 continue;
             }
             let is_directory = meta.kind == FileKind::Directory;
-            let ignored = rules
-                .iter()
-                .rev()
-                .find(|rule| (!rule.directory_only || is_directory) && rule.glob.is_match(&text))
-                .is_some_and(|rule| !rule.negated);
-            if ignored {
+            if ignored(is_directory) {
                 continue;
             }
             // n10-G2b: outside the zone, a file is only stamped and a folder

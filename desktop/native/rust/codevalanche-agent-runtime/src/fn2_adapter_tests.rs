@@ -288,7 +288,7 @@ fn n10_g3b_project_environment_keeps_native_absolute_home_validation() {
         assert_eq!(ctx.projects.owner_id,"fixture-owner");assert_eq!(request.conversation_id,"fixture-agent");assert!(base.contains_key("CODEX_HOME"));
         copy.fetch_add(1,std::sync::atomic::Ordering::SeqCst);
         let mut environment=base.clone();environment.insert("HOME".into(),"relative-private-home".into());
-        Ok(Some(ProjectEnvironment{environment,private_values:vec!["relative-private-home".into()]}))
+        Ok(Some(ProjectEnvironment{environment,private_values:vec!["relative-private-home".into()],own:Default::default()}))
     }));
     let ctx=AgentContext{projects:codevalanche_projects::ProjectsContext{storage_root:dir.path().join("workspaces"),profile_dir:dir.path().join("profile"),home_dir:home,tenant_id:"fixture-tenant".into(),owner_id:"fixture-owner".into(),now:"2026-11-15T10:00:00Z".into(),authorization:None},request_id:"fixture".into(),now:"2026-11-15T10:00:00Z".into()};
     let request=AcquireModel{choice:ModelChoice{connection_id:"fixture".into(),driver_id:"fixture".into(),model_id:"fixture".into(),harness_id:"fixture".into()},native_default:None,effort:None,native_permission:None,workspace:dir.path().into(),workspace_id:"fixture-workspace".into(),conversation_id:"fixture-agent".into(),provider_request:json!({}),stop:Arc::new(std::sync::atomic::AtomicBool::new(false)),notice:None};
@@ -527,6 +527,23 @@ fn an_automatic_run_is_handed_nothing_the_app_holds() {
     assert_eq!((has("NODE_ENV"), has("PERSONS_OWN")), (Some("development"), Some("kept")));
     assert_eq!(has("CLAUDE_CONFIG_DIR"), home.to_str(), "still the account it was admitted under");
 
+    // What the project sets for its agents is the project's, also under a name the app
+    // holds a value for (and also when the two are the same); the subscription stays.
+    let set = [("OPENAI_API_KEY", "app-openai"), ("GEMINI_API_KEY", "project-gemini"), ("PORT", "3000"), ("NODE_ENV", "test"), ("ANTHROPIC_API_KEY", "project-anthropic")];
+    let of_project = port.clone().with_project_environment(Arc::new(move |_, _, base| {
+        let own: std::collections::BTreeMap<_, _> = set.map(|(name, value)| (name.to_owned(), value.to_owned())).into();
+        let mut environment = base.clone();
+        environment.extend(own.clone());
+        Ok(Some(ProjectEnvironment { environment, private_values: vec![], own }))
+    }));
+    let run = match of_project.acquire(&ctx, &request) { Ok(ModelAdmission::Ready(run)) => run, Ok(_) => panic!("paused"), Err(error) => panic!("{}", error.code) };
+    let env = run.launch_material(&[]).unwrap().environment;
+    let has = |name: &str| env.get(name).map(String::as_str);
+    assert_eq!((has("OPENAI_API_KEY"), has("GEMINI_API_KEY"), has("PORT"), has("NODE_ENV")), (Some("app-openai"), Some("project-gemini"), Some("3000"), Some("test")));
+    for name in ["ANTHROPIC_API_KEY", "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN", "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA", "HOSTNAME"] {
+        assert!(!env.contains_key(name), "a project's agent was handed {name}");
+    }
+
     // Settings kept through a link: the start names that file, not a general failure.
     let (kept, project) = (dir.path().join("kept-elsewhere.json"), request.workspace.join(".claude"));
     std::fs::write(&kept, b"{}").unwrap();
@@ -564,5 +581,29 @@ fn a_metadata_process_is_never_handed_what_the_app_holds_for_itself() {
         assert!(leaked.is_empty(), "{} was handed {leaked:?}", if provider == Provider::Codex { "Codex" } else { "Claude" });
         assert_eq!(given.get("MY_OWN_VARIABLE").map(String::as_str), Some("mine"));
         assert_eq!(given.get("CODEX_HOME").map(String::as_str), Some("/homes/codex"), "it still reads the same home");
+    }
+}
+
+/// The project's key reaches the commands of its agents and never replaces, or
+/// becomes, the one a run signs in with.
+#[test]
+fn a_projects_key_reaches_its_agents_and_changes_no_account() {
+    use crate::provider_routes::env::{give_project_values, Env};
+    let map = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Env>();
+    let project = map(&[("DEEPSEEK_API_KEY", "project"), ("OPENAI_API_KEY", "project"), ("ANTHROPIC_API_KEY", "project"), ("ANTHROPIC_AUTH_TOKEN", "project"),
+        ("CLAUDE_CODE_OAUTH_TOKEN", "project"), ("CODEX_API_KEY", "project"), ("PORT", "3000"), ("CODEVALANCHE_ANYTHING", "project"), ("MY_OWN", "project")]);
+    let given = |harness: &str, launch: &[(&str, &str)]| {
+        let mut env = map(launch);
+        give_project_values(harness, &mut env, &project);
+        env.into_iter().filter(|(_, value)| value == "project").map(|(name, _)| name).collect::<Vec<_>>()
+    };
+    assert_eq!(given("claude-code", &[]), ["CODEX_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY"]);
+    assert_eq!(given("codex", &[]), ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "DEEPSEEK_API_KEY", "OPENAI_API_KEY"]);
+    // A run on a saved key keeps that key.
+    let selected = given("codex", &[("OPENAI_API_KEY", "selected"), ("DEEPSEEK_API_KEY", "selected")]);
+    assert!(!selected.iter().any(|name| name == "OPENAI_API_KEY" || name == "DEEPSEEK_API_KEY"));
+    // These sign in with whatever key their environment has: it stays the app's choice.
+    for harness in ["opencode", "pi", "muse", "acp", "gemini-cli", "zcode", "deepseek-harness"] {
+        assert!(given(harness, &[]).is_empty(), "{harness}");
     }
 }

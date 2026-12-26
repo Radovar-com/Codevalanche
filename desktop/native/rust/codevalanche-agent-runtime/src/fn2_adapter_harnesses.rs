@@ -31,6 +31,7 @@ impl Fn2AiPort {
             InvocationAdmission::Ready(lease) => lease,
         };
         let reservation = Fn2Reservation {
+            project_own: self.project_own.clone(),
             private_environment_values: self.private_environment_values.clone(),
             _approval: run_approval(request),
             facts,
@@ -96,6 +97,7 @@ impl Fn2AiPort {
             InvocationAdmission::Ready(lease) => lease,
         };
         let reservation = Fn2Reservation {
+            project_own: self.project_own.clone(),
             private_environment_values: self.private_environment_values.clone(),
             _approval: run_approval(request),
             facts,
@@ -149,6 +151,7 @@ impl Fn2AiPort {
             InvocationAdmission::Ready(lease) => lease,
         };
         let reservation = Fn2Reservation {
+            project_own: self.project_own.clone(),
             private_environment_values: self.private_environment_values.clone(),
             _approval: run_approval(request),
             facts,
@@ -200,6 +203,7 @@ impl Fn2AiPort {
             InvocationAdmission::Ready(lease) => lease,
         };
         let reservation = Fn2Reservation {
+            project_own: self.project_own.clone(),
             private_environment_values: self.private_environment_values.clone(),
             _approval: run_approval(request),
             facts,
@@ -255,6 +259,7 @@ impl Fn2AiPort {
             InvocationAdmission::Ready(lease) => lease,
         };
         let reservation = Fn2Reservation {
+            project_own: self.project_own.clone(),
             private_environment_values: self.private_environment_values.clone(),
             _approval: run_approval(request),
             facts,

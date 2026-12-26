@@ -32,11 +32,14 @@ pub use accounts::CodexPrepare;
 pub struct ProjectEnvironment {
     pub environment: std::collections::BTreeMap<String, String>,
     pub private_values: Vec<String>,
+    /// The variables the project itself sets, already part of `environment`.
+    pub own: std::collections::BTreeMap<String, String>,
 }
 pub type ProjectEnvironmentReader = Arc<dyn Fn(&AgentContext, &AcquireModel, &std::collections::BTreeMap<String, String>) -> AgentResult<Option<ProjectEnvironment>> + Send + Sync>;
 #[derive(Clone)]
 pub struct Fn2AiPort {
     project_environment: Option<ProjectEnvironmentReader>,
+    project_own: std::collections::BTreeMap<String, String>,
     private_environment_values: Vec<String>,
     owner: Arc<AiConnections>,
     context: fn2::Context,
@@ -309,6 +312,7 @@ impl Fn2AiPort {
         owner.snapshot(&context).map_err(refusal)?;
         Ok(Self {
             project_environment: None,
+            project_own: Default::default(),
             private_environment_values: vec![],
             owner,
             context,
@@ -533,6 +537,7 @@ impl NativeAiPort for Fn2AiPort {
                 let mut scoped = self.clone();
                 scoped.project_environment = None;
                 scoped.context.env = one_name_per_variable(&self.context.env, project.environment, cfg!(windows));
+                scoped.project_own = project.own;
                 scoped.private_environment_values = project.private_values;
                 // A project overlay follows the same existing home contract
                 // as initial composition; cloning cannot bypass that check.
@@ -662,6 +667,7 @@ impl NativeAiPort for Fn2AiPort {
         let crate::provider_routes::launch::Launched { env: environment, engine, connection } = managed::launch_run(&snapshot.context, &environment, request, (&self.projects, &self.starter, &self.connections), cache_authority.as_ref(), anthropic_source)?;
         crate::runtime::turn_start_trace::current_step("acquire.launch_prepared");
         let mut reservation = Fn2Reservation {
+            project_own: self.project_own.clone(),
             private_environment_values: self.private_environment_values.clone(),
             _approval: run_approval(request),
             facts,
@@ -692,6 +698,9 @@ enum Program {
     ThirdParty(Box<dyn QualifiedProgram>),
 }
 struct Fn2Reservation {
+    /// Given to the process only: the app's own keys of the same name are what
+    /// `launch_generation` watches.
+    project_own: std::collections::BTreeMap<String, String>,
     private_environment_values: Vec<String>,
     facts: ModelFacts,
     snapshot: fn2::secrets::CredentialSnapshot,
@@ -807,6 +816,7 @@ impl ModelReservation for Fn2Reservation {
             Program::ThirdParty(program) => program.base_command(),
         };
         let mut material = command_material(command, args, self.cwd.clone(), self.environment.clone())?;
+        crate::provider_routes::env::give_project_values(&self.facts.choice.harness_id, &mut material.environment, &self.project_own);
         if self.facts.choice.harness_id == "claude-code" {
             codevalanche_claude_adapter::enable_task_tools(&mut material.environment);
         }

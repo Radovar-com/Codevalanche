@@ -7919,7 +7919,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 71,
+          "line": 74,
           "key": "CODEVALANCHE_DESKTOP_USAGE_STORE_PATH",
           "kind": "native-read",
           "fallback": null
@@ -8684,7 +8684,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 69,
+          "line": 72,
           "key": "CODEVALANCHE_DESKTOP_USER_DATA_DIR",
           "kind": "native-read",
           "fallback": null
@@ -11353,7 +11353,7 @@
         },
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 38,
+          "line": 39,
           "key": "CODEVALANCHE_RUST_CARGO",
           "kind": "read",
           "fallback": null
@@ -11496,7 +11496,7 @@
       "reads": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 63,
+          "line": 64,
           "key": "CODEVALANCHE_RUST_FLEET_PART",
           "kind": "read",
           "fallback": null
@@ -14283,7 +14283,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 68,
+          "line": 71,
           "key": "CODEVALANCHE_WORKSPACE_GIT_INIT",
           "kind": "native-read",
           "fallback": null
@@ -15533,7 +15533,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 70,
+          "line": 73,
           "key": "CODEVALANCHE_WORKSPACE_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -22512,35 +22512,35 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 160,
+          "line": 164,
           "key": "FN4_CORPUS_KEEP_DIR",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 160,
+          "line": 164,
           "key": "FN4_CORPUS_KEEP_DIR",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 161,
+          "line": 165,
           "key": "FN4_CORPUS_KEEP_DIR",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 161,
+          "line": 165,
           "key": "FN4_CORPUS_KEEP_DIR",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 162,
+          "line": 166,
           "key": "FN4_CORPUS_KEEP_DIR",
           "kind": "native-read",
           "fallback": null
@@ -22556,7 +22556,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 162,
+          "line": 166,
           "key": "FN4_CORPUS_MANIFEST",
           "kind": "native-read",
           "fallback": null
@@ -22713,21 +22713,21 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 84,
-          "key": "FN4_ORT_ARCHIVE",
-          "kind": "native-read",
-          "fallback": null
-        },
-        {
-          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 85,
-          "key": "FN4_ORT_ARCHIVE",
-          "kind": "native-read",
-          "fallback": null
-        },
-        {
-          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
           "line": 87,
+          "key": "FN4_ORT_ARCHIVE",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
+          "line": 88,
+          "key": "FN4_ORT_ARCHIVE",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
+          "line": 90,
           "key": "FN4_ORT_ARCHIVE",
           "kind": "native-read",
           "fallback": null
@@ -22743,7 +22743,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 102,
+          "line": 105,
           "key": "FN4_ORT_LIBRARY",
           "kind": "native-read",
           "fallback": null
@@ -22766,21 +22766,14 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 86,
+          "line": 89,
           "key": "FN4_ORT_PACKAGE_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 92,
-          "key": "FN4_ORT_PACKAGE_ROOT",
-          "kind": "native-read",
-          "fallback": null
-        },
-        {
-          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 99,
+          "line": 95,
           "key": "FN4_ORT_PACKAGE_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -22788,6 +22781,13 @@
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
           "line": 102,
+          "key": "FN4_ORT_PACKAGE_ROOT",
+          "kind": "native-read",
+          "fallback": null
+        },
+        {
+          "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
+          "line": 105,
           "key": "FN4_ORT_PACKAGE_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -22819,7 +22819,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 164,
+          "line": 168,
           "key": "FN4_REFERENCE_ORT_LIBRARY",
           "kind": "native-read",
           "fallback": null
@@ -23219,21 +23219,21 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 74,
+          "line": 78,
           "key": "FN4_VOICE_ASSETS",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 76,
+          "line": 80,
           "key": "FN4_VOICE_ASSETS",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 77,
+          "line": 81,
           "key": "FN4_VOICE_ASSETS",
           "kind": "native-read",
           "fallback": null
@@ -23256,7 +23256,7 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 163,
+          "line": 167,
           "key": "FN4_VOICE_PROOF_PATH",
           "kind": "native-read",
           "fallback": null
@@ -23272,21 +23272,21 @@
       "reads": [
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 154,
+          "line": 158,
           "key": "FN4_WHISPER_TEST_RECEIPT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 155,
+          "line": 159,
           "key": "FN4_WHISPER_TEST_RECEIPT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 157,
+          "line": 161,
           "key": "FN4_WHISPER_TEST_RECEIPT",
           "kind": "native-read",
           "fallback": null
@@ -27537,7 +27537,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 67,
+          "line": 70,
           "key": "NODE_ENV",
           "kind": "native-read",
           "fallback": null
@@ -34766,7 +34766,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 66,
+          "line": 69,
           "key": "TEMP",
           "kind": "native-read",
           "fallback": null
@@ -34972,7 +34972,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 66,
+          "line": 69,
           "key": "TMP",
           "kind": "native-read",
           "fallback": null
@@ -35009,7 +35009,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 66,
+          "line": 69,
           "key": "TMPDIR",
           "kind": "native-read",
           "fallback": null
@@ -42707,12 +42707,12 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 24,
+          "line": 25,
           "usage": "harness/test"
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 38,
+          "line": 39,
           "usage": "harness/test"
         },
         {
@@ -51595,7 +51595,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 162,
+          "line": 166,
           "usage": "harness/test"
         },
         {
@@ -54021,7 +54021,7 @@
         },
         {
           "file": "tests/voice/fn4-prepare-runtime-assets.ps1",
-          "line": 162,
+          "line": 166,
           "usage": "harness/test"
         },
         {
@@ -81269,7 +81269,7 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 9,
+          "line": 10,
           "usage": "harness/test"
         },
         {
@@ -81291,7 +81291,7 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 1,
+          "line": 2,
           "usage": "harness/test"
         }
       ],
@@ -81308,7 +81308,7 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 2,
+          "line": 3,
           "usage": "harness/test"
         }
       ],
@@ -81320,12 +81320,29 @@
       "references": [
         {
           "file": "scripts/rust-fleet-gate.mjs",
-          "line": 28,
+          "line": 29,
           "usage": "cod"
         }
       ],
       "status": "referințe găsite",
       "purpose": "Verificare sau calificare; vezi referințele"
+    },
+    {
+      "file": "scripts/rust-fleet-voice-fixtures.mjs",
+      "references": [
+        {
+          "file": "scripts/rust-fleet-gate.mjs",
+          "line": 28,
+          "usage": "cod"
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 1,
+          "usage": "harness/test"
+        }
+      ],
+      "status": "referințe găsite",
+      "purpose": "Utilitar; vezi referințele și sursa"
     },
     {
       "file": "scripts/rust/README.md",

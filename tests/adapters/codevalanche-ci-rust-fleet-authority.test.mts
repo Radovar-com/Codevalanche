@@ -1,7 +1,8 @@
+import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment, rustFleetVoiceSteps } from "../../scripts/rust-fleet-voice-fixtures.mjs"
 import { parseRustFleetPart, rustFleetPartPasses, rustTestPrograms } from "../../scripts/rust-fleet-parts.mjs"
 import { rustFleetTestEnvironment } from "../../scripts/rust-fleet-test-environment.mjs"
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import test from "node:test"
 
@@ -94,4 +95,18 @@ test("the hosted parts are the ones the fleet command understands, and a wrong p
   assert.match(rust, /Precompile the Windows PowerShell assemblies/u)
   assert.match(rust, /\$fn3Root = Join-Path \$env:TEMP /u)
   for (const wrong of ["5/4", "0/4", "x"]) assert.throws(() => parseRustFleetPart(wrong), /not a part/u)
+})
+
+test("a part downloads only the voice models its own test programs use, each one once", () => {
+  assert.deepEqual(rustFleetVoiceSteps(["fn1_history"]), [])
+  assert.equal(rustFleetVoiceSteps(["fn4-voice-host", "fn4a-voice-native"]).length, 1)
+  assert.equal(rustFleetVoiceSteps(["fn4a-voice-whisper", "fn4a-voice-differential"]).length, 2)
+  for (const [script] of rustFleetVoiceSteps(["fn4-voice-host", "fn4-voice-real-transcription", "fn4a-voice-whisper"])) assert.ok(existsSync(script ?? ""), script)
+  const env = rustFleetVoiceEnvironment(path.resolve("."))
+  assert.equal(env.FN4_VOICE_ASSETS, env.CODEVALANCHE_NATURAL_VOICE_TEST_ASSETS)
+  const ran: string[] = []
+  const spawn = (command: string, args: string[]) => { ran.push([command, ...args].join(" ")); return { status: 0 } }
+  prepareRustFleetVoiceFixtures({ programs: ["fn4-voice-real-transcription", "fn4a-voice-differential"], repoRoot: ".", env: {}, node: "node-under-test", spawn: spawn as never })
+  assert.match(ran[0] ?? "", /^powershell\.exe .*-File tests\/voice\/fn4-prepare-runtime-assets\.ps1 -WhisperOnly$/u)
+  assert.equal(ran[1], "node-under-test tests/voice/fn4a-voice-generate-corpus.mts")
 })

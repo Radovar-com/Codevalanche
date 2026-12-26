@@ -25,6 +25,7 @@ import { getEnvironment } from "../lib/config/environment.ts"
 import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-cargo-target.mjs"
 import { prepareRustFleetTestEnvironment } from "./rust-fleet-test-environment.mjs"
 import { parseRustFleetPart, readRustTestPrograms, rustFleetPartPasses } from "./rust-fleet-parts.mjs"
+import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment } from "./rust-fleet-voice-fixtures.mjs"
 import { parseCargoTestOutput } from "./rust-fleet-test-results.mjs"
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -136,9 +137,19 @@ for (const workspace of plan.workspaces) {
     repoRoot: REPO_ROOT,
     cwd: workspaceDir,
   })
-  const testRuns = (fleetPart
+  const testPasses = fleetPart
     ? rustFleetPartPasses(testPass.args, readRustTestPrograms(cargo.path, workspaceDir), fleetPart)
-    : [testPass.args]).map((passArgs) => spawnSync(cargo.path, [...passArgs], {
+    : [testPass.args]
+  if (fleetPart && process.platform === "win32") {
+    // The caller's own values win here too.
+    for (const [name, value] of Object.entries(rustFleetVoiceEnvironment(REPO_ROOT))) testEnvironment[name] ??= value
+    prepareRustFleetVoiceFixtures({
+      programs: testPasses.flatMap((passArgs) => passArgs.filter((_, index) => passArgs[index - 1] === "--test")),
+      repoRoot: REPO_ROOT,
+      env: testEnvironment,
+    })
+  }
+  const testRuns = testPasses.map((passArgs) => spawnSync(cargo.path, [...passArgs], {
     cwd: workspaceDir,
     encoding: "utf8",
     env: testEnvironment,

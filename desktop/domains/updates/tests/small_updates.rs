@@ -70,6 +70,7 @@ enum Fault {
     IgnoresRange,
     OtherRange,
     Unreachable,
+    Offline,
     BadLength,
     ExtraByte,
     Encoded,
@@ -126,6 +127,9 @@ impl HttpTransport for Server {
             )
         });
         self.served.lock().unwrap().push(range);
+        if self.fault == Fault::Offline {
+            return Err("update_transport_failed".into());
+        }
         let Some((first, last)) = range.filter(|_| self.fault != Fault::IgnoresRange) else {
             return answer(
                 200,
@@ -569,4 +573,62 @@ fn unexpected_scratch_contents_are_never_removed_recursively() {
     assert_eq!(*case.server.served.lock().unwrap(), vec![None]);
     assert_eq!(case.service.snapshot()["status"], "ready_to_install");
     assert_eq!(fs::read(scratch.join("unrelated")).unwrap(), b"keep");
+}
+
+#[test]
+fn offline_during_both_attempts_does_not_report_discarded_bytes() {
+    let case = case(Fault::Offline);
+    case.update();
+    assert!(matches!(
+        case.server.served.lock().unwrap().as_slice(),
+        [Some(_), None]
+    ));
+    assert_eq!(case.service.snapshot()["status"], "failed");
+    assert_eq!(case.service.snapshot()["bytesDownloaded"], 0);
+    assert!(!case.path(STAGED).exists());
+    case.assert_no_scratch();
+}
+
+#[test]
+fn the_partial_is_a_zero_byte_pause_marker_until_assembly_finishes() {
+    let case = case(Fault::None);
+    let partial = case.path("updates/1.2.0/installer.part");
+    let marked = Arc::new(AtomicBool::new(false));
+    let observed = marked.clone();
+    let _subscription = at_progress(
+        &case,
+        |_| true,
+        move || {
+            observed.store(
+                fs::metadata(&partial).is_ok_and(|m| m.len() == 0),
+                Ordering::SeqCst,
+            );
+        },
+    );
+    case.update();
+    assert!(marked.load(Ordering::SeqCst));
+    assert_eq!(case.server.full_downloads(), 0);
+    assert!(!case.path("updates/1.2.0/installer.part").exists());
+}
+
+#[test]
+fn restart_after_recorded_pause_does_not_authorize_automatic_resume() {
+    let case = case(Fault::None);
+    let scratch = case.path("updates/1.2.0/.installer-files-v2");
+    fs::create_dir_all(&scratch).unwrap();
+    fs::write(scratch.join("assembled"), &case.target[..700_000]).unwrap();
+    fs::write(case.path("updates/1.2.0/installer.part"), b"").unwrap();
+    fs::write(
+        case.path("updates/update-person-stop.json"),
+        json!({"stop":"paused","version":"1.2.0"}).to_string(),
+    )
+    .unwrap();
+    assert!(case.service.check().ok);
+    let state = case.service.snapshot();
+    assert_eq!(state["status"], "paused");
+    assert_ne!(state["downloadInterrupted"], true);
+    assert!(case.server.served.lock().unwrap().is_empty());
+    assert!(case.service.download().ok);
+    case.service.settle();
+    case.assert_fell_back("manual resume after interruption");
 }

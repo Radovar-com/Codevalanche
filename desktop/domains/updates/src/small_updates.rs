@@ -282,6 +282,22 @@ pub(crate) fn discard_interrupted(version_dir: &Path) -> bool {
     }
 }
 
+/// Use the same on-disk pause signal as the whole-file writer, but never
+/// expose unverified local bytes as an HTTP resume offset.
+fn create_pause_marker(partial: &Path) -> Result<(), String> {
+    let file = storage::open_file(partial, true, true)?;
+    if file
+        .metadata()
+        .map_err(|_| "installer_files_storage_failed")?
+        .len()
+        != 0
+    {
+        return Err("installer_files_transfer_started".into());
+    }
+    file.sync_all()
+        .map_err(|_| "installer_files_storage_failed".into())
+}
+
 /// Leaves the verified installer at `installer.part` and returns `true`, or
 /// returns `false`. The shared control switch stays set, so
 /// a pause or cancel cannot start the full transfer behind the person's back.
@@ -300,14 +316,8 @@ pub(crate) fn reconstruct(
     let outcome = (|| {
         let mut parts = parts(candidate, keys)?;
         storage::create_dir(&version_dir)?;
-        match fs::symlink_metadata(&partial) {
-            // Left by a pause before the first byte: nothing to continue.
-            Ok(found) if found.is_file() && found.len() == 0 => storage::remove_file(&partial)?,
-            // A full transfer already started; finishing it is cheaper.
-            Ok(_) => return Ok(false),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(_) => return Ok(false),
-        }
+        // A nonempty partial belongs to the ordinary resumable transfer.
+        create_pause_marker(&partial)?;
         let mut base = storage::open_file(base_installer, false, false)?;
         if base
             .metadata()
@@ -397,11 +407,16 @@ pub(crate) fn reconstruct(
         drop(output);
         // A pause from here on keeps the finished file: `finish_transfer` reports
         // it, and resuming only verifies what is already here.
+        create_pause_marker(&partial)?;
+        storage::remove_file(&partial)?;
         storage::promote(&assembled, &partial)?;
         Ok::<_, String>(true)
     })();
     if started {
         discard_interrupted(&version_dir);
+        if !matches!(outcome, Ok(true)) && aborted(control).is_ok() {
+            progress(0);
+        }
     }
     outcome.unwrap_or(false)
 }

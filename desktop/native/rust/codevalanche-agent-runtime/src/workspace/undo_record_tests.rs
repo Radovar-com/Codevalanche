@@ -280,4 +280,5 @@ mod spliced_history {
     include!("undo_restart_tests.rs");
     include!("undo_preparation_tests.rs");
     include!("undo_isolation_tests.rs");
+    include!("undo_case_tests.rs");
 }

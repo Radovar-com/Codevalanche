@@ -15,13 +15,13 @@ use std::{
     time::{Duration, Instant},
 };
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0},
+    Foundation::{CloseHandle, FILETIME, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0},
     System::{
         Diagnostics::ToolHelp::{
             CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
         },
         Threading::{
-            OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION,
+            GetProcessTimes, OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION,
             PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
         },
     },
@@ -58,7 +58,18 @@ fn processes() -> Vec<(u32, u32, String)> {
     out
 }
 
-/// Every process below `root`, with its executable name.
+/// When the process started; `None` for one that is gone or may not be asked.
+fn born(pid: u32) -> Option<u64> {
+    let held = hold(pid, "")?;
+    let [mut created, mut exited, mut kernel, mut user] = [FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 }; 4];
+    // SAFETY: a live handle with PROCESS_QUERY_LIMITED_INFORMATION and four local records.
+    let read = unsafe { GetProcessTimes(held.0, &mut created, &mut exited, &mut kernel, &mut user) } != 0;
+    read.then(|| (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime))
+}
+
+/// Every process below `root`, with its executable name. Windows gives the number of a process that
+/// is gone to a new one, and whoever the old one left running still names it as its parent: a
+/// process older than its parent is not its child.
 fn descendants(root: u32) -> Vec<(u32, String)> {
     let all = processes();
     let mut tree = vec![root];
@@ -69,6 +80,7 @@ fn descendants(root: u32) -> Vec<(u32, String)> {
             .iter()
             .filter(|(pid, ppid, _)| *ppid == parent && *pid != parent && !tree.contains(pid))
             .map(|(pid, _, _)| *pid)
+            .filter(|pid| !matches!((born(*pid), born(parent)), (Some(child), Some(parent)) if child < parent))
             .collect();
         tree.extend(children);
         i += 1;

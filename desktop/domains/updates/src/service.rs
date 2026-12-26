@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha512};
 use std::{
     collections::BTreeMap,
-    io::{Read, Seek, SeekFrom, Write},
+    io::{Read, Seek, SeekFrom},
     path::PathBuf,
     sync::{
         atomic::{AtomicU8, Ordering},
@@ -996,8 +996,10 @@ impl NativeUpdateService {
             if count + bytes as u64 > candidate.expected_total_bytes {
                 return Err("update_total_mismatch".into());
             }
-            file.write_all(&chunk[..bytes])
-                .map_err(|_| "update_transport_failed")?;
+            crate::small_updates::write_or_release(&mut file, count, &chunk[..bytes], || {
+                self.small_update_base()
+            })
+            .map_err(|_| "update_transport_failed")?;
             count += bytes as u64;
             self.publish(json!({"status":"downloading","bytesDownloaded":count,"totalBytes":candidate.expected_total_bytes,"resumed":resumed}));
         }

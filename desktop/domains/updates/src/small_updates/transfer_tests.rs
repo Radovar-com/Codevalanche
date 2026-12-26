@@ -137,6 +137,88 @@ fn v2_persistent_pressure_must_be_relieved_before_the_full_request() {
     );
 }
 
+/// The whole-file path is reached for many reasons besides local pressure (no
+/// part list, a refused range). It must not stay blocked by the cached copy.
+#[test]
+fn the_ordinary_transfer_releases_the_base_when_the_volume_is_full() {
+    use crate::{HttpRequest, HttpResponse, HttpTransport};
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    use serde_json::json;
+    use sha2::{Digest, Sha512};
+    use std::{collections::BTreeMap, io::Cursor, path::PathBuf};
+
+    struct Origin {
+        feed: Vec<u8>,
+        target: Vec<u8>,
+        base: PathBuf,
+    }
+    impl HttpTransport for Origin {
+        fn get(&self, request: HttpRequest) -> Result<HttpResponse, String> {
+            let bytes = if request.url.contains("feed") {
+                self.feed.clone()
+            } else {
+                // From here on the volume is full for as long as the base exists.
+                LIMITED.with(|path| *path.borrow_mut() = Some(self.base.clone()));
+                self.target.clone()
+            };
+            Ok(HttpResponse {
+                status: 200,
+                headers: BTreeMap::new(),
+                body: Box::new(Cursor::new(bytes)),
+            })
+        }
+    }
+    for enabled in [true, false] {
+        let root = common::Root::new();
+        let stage = root.0.join("updates");
+        // With the option off the service owns no base and must not touch one:
+        // this copy sits outside the staging area, so the sweep keeps it too.
+        let base = if enabled {
+            stage.join("1.0.0/Old.exe")
+        } else {
+            root.0.join("elsewhere/Old.exe")
+        };
+        fs::create_dir_all(base.parent().unwrap()).unwrap();
+        fs::write(&base, common::PAYLOAD).unwrap();
+        let metadata = json!({"version":"1.0.0","phase":"ready_to_install","fileName":"Old.exe"});
+        fs::write(base.with_file_name("download.json"), metadata.to_string()).unwrap();
+        let target = common::PAYLOAD.repeat(2);
+        let mut offer = common::body();
+        offer["installer"]["sizeBytes"] = json!(target.len());
+        offer["installer"]["sha512"] = json!(STANDARD.encode(Sha512::digest(&target)));
+        let (doc, key) = common::sign(offer);
+        let mut config = UpdateConfig::new(stage.clone(), "1.0.0");
+        config.feed = Some(FeedAuthority::new(
+            "https://updates.example/feed-stable.json",
+            "stable",
+            None,
+        ));
+        config.small_updates = enabled;
+        let service = NativeUpdateService::new_for_test(
+            config,
+            vec![key],
+            Arc::new(Origin {
+                feed: serde_json::to_vec(&doc).unwrap(),
+                target: target.clone(),
+                base: base.clone(),
+            }),
+        );
+        assert!(service.check().ok);
+        assert!(service.download().ok);
+        service.settle();
+        assert_eq!(base.exists(), !enabled);
+        if enabled {
+            assert_eq!(service.snapshot()["status"], "ready_to_install");
+            assert_eq!(
+                fs::read(stage.join("1.2.0/Creator Setup.exe")).unwrap(),
+                target
+            );
+        } else {
+            assert_eq!(service.snapshot()["status"], "failed");
+        }
+    }
+}
+
 thread_local! {
     static MARKER_FAILURE: Cell<Option<ErrorKind>> = const { Cell::new(None) };
 }

@@ -270,7 +270,12 @@ impl Read for Ranges<'_> {
                     self.next,
                     self.end - self.next,
                 ) {
-                    Ok(body) => self.body = Some(body),
+                    // A stop that arrived with the headers must not wait for
+                    // the first byte of a stalled body.
+                    Ok(body) => {
+                        aborted(self.control).map_err(Error::other)?;
+                        self.body = Some(body);
+                    }
                     Err(code) if code == "update_transport_failed" => {}
                     Err(code) => return Err(Error::other(code)),
                 }
@@ -408,6 +413,28 @@ fn write_part(output: &mut File, bytes: &[u8]) -> std::io::Result<()> {
     #[cfg(test)]
     transfer_tests::before_write()?;
     output.write_all(bytes)
+}
+
+/// One write of the ordinary transfer at `offset`. The retained installer is
+/// only a cache: when the volume is full, it gives its space back and the same
+/// bytes are written once more. Any other error leaves it alone.
+pub(crate) fn write_or_release(
+    output: &mut File,
+    offset: u64,
+    bytes: &[u8],
+    base: impl FnOnce() -> Option<PathBuf>,
+) -> std::io::Result<()> {
+    let error = match write_part(output, bytes) {
+        Ok(()) => return Ok(()),
+        Err(error) => error,
+    };
+    let released = storage_full(&error)
+        && base().is_some_and(|installer| storage::remove_file(&installer).is_ok());
+    if !released {
+        return Err(error);
+    }
+    output.seek(SeekFrom::Start(offset))?;
+    write_part(output, bytes)
 }
 
 /// Leaves the verified installer at `installer.rebuilt` and returns `true`, or
@@ -555,6 +582,73 @@ pub(crate) fn reconstruct(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stop_that_arrives_with_the_headers_never_waits_for_the_body() {
+        use crate::HttpResponse;
+        use std::sync::{atomic::AtomicUsize, Arc};
+        struct Body(Arc<AtomicUsize>);
+        impl Read for Body {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                self.0.fetch_add(1, Ordering::SeqCst);
+                Ok(0)
+            }
+        }
+        /// Presses the button while request number `at` waits for its headers.
+        struct Origin<'a> {
+            control: &'a AtomicU8,
+            press: u8,
+            at: usize,
+            requests: AtomicUsize,
+            reads: Arc<AtomicUsize>,
+        }
+        impl HttpTransport for Origin<'_> {
+            fn get(&self, _: HttpRequest) -> Result<HttpResponse, String> {
+                if self.requests.fetch_add(1, Ordering::SeqCst) + 1 == self.at {
+                    self.control.store(self.press, Ordering::SeqCst);
+                }
+                Ok(HttpResponse {
+                    status: 206,
+                    headers: BTreeMap::from([("content-range".into(), "bytes 0-9/10".into())]),
+                    body: Box::new(Body(self.reads.clone())),
+                })
+            }
+        }
+        let candidate: Candidate = serde_json::from_value(serde_json::json!({
+            "version":"1.2.0","channel":"stable","commit":"a","artifactUrl":"https://cdn.example/a.exe",
+            "fileName":"a.exe","expectedTotalBytes":10,"sha512":"","fromVersion":"1.0.0","rolloutStage":"general"
+        }))
+        .unwrap();
+        for press in [1, 2] {
+            // The first request, then the single retry after a dropped body.
+            for at in [1, 2] {
+                let control = AtomicU8::new(0);
+                let marker = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+                let origin = Origin {
+                    control: &control,
+                    press,
+                    at,
+                    requests: AtomicUsize::new(0),
+                    reads: Arc::default(),
+                };
+                let no_space = Cell::new(false);
+                let mut ranges = Ranges {
+                    transport: &origin,
+                    candidate: &candidate,
+                    control: &control,
+                    retry: Some(&marker),
+                    no_space: &no_space,
+                    body: None,
+                    next: 0,
+                    end: 10,
+                };
+                assert!(ranges.read(&mut [0; 4]).is_err());
+                let _ = fs::remove_dir(&marker);
+                assert_eq!(origin.requests.load(Ordering::SeqCst), at);
+                assert_eq!(origin.reads.load(Ordering::SeqCst), at - 1);
+            }
+        }
+    }
 
     #[test]
     fn indexing_the_base_stops_at_once_when_the_person_paused_or_cancelled() {

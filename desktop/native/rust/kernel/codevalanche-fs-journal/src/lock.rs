@@ -652,8 +652,9 @@ fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<Directory
         // that file exists a contender may still take the folder over (and even create a new one in
         // its place), so the lease file must land in this attempt's own folder, which is checked
         // once it exists; otherwise this attempt lost the race and touches nothing.
-        let ours = identity_of(&handle)?;
-        let named = || identity_at(lock_path).is_ok_and(|named| named == ours);
+        // Asked again each time: a FAT disk numbers a folder by its place in the parent, so one moved
+        // aside gets another number and the next folder made under the name gets the old one.
+        let named = || identity_at(lock_path).is_ok_and(|named| identity_of(&handle).is_ok_and(|ours| named == ours));
         let delete_on_close_sentinel = create_delete_on_close_sentinel(lock_path).map_err(|error| {
             // Denied while the folder is being removed; still there, the denial is a real one.
             if error.kind() == io::ErrorKind::NotFound || vanished(&error) && !named() {
@@ -672,11 +673,13 @@ fn create_directory_guard(lock_path: &Path, now_ms: i64) -> io::Result<Directory
         }
         set_handle_modified_ms_io(&handle, now_ms)?;
         let metadata = handle.metadata()?;
+        // Nobody can move the folder any more, so this number stays.
+        let identity = identity_of(&handle)?;
         Ok(DirectoryLockGuard {
             path: lock_path.to_path_buf(),
             handle: Some(handle),
             delete_on_close_sentinel,
-            identity: ours,
+            identity,
             modified_ms: system_time_to_millis(metadata.modified()?).unwrap_or(now_ms),
         })
     })();

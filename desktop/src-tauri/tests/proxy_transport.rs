@@ -942,6 +942,25 @@ fn a_taken_recorded_address_moves_the_origin_once_and_the_next_launch_keeps_it()
     assert_eq!(third.origin_source(), origin::OriginSource::Recorded);
 }
 
+/// The small windows get their page from the Studio's cookie, never from an
+/// exception for their address. A window without it shows these bare words.
+#[test]
+fn the_small_windows_pages_are_refused_without_the_studio_cookie() {
+    let sidecar = silent_sidecar();
+    let native = Native::start(|_| reply(200, &[("content-type", "text/html")], "page"));
+    let proxy = native.proxy(&sidecar.origin);
+    let cookie = bootstrap_client(&proxy);
+    for route in ["computer-use-glow", "computer-use-bar", "computer-use-pip", "quick-ask"] {
+        let path = format!("/studio/{route}");
+        let bare = studio_get(proxy.origin(), &path, None);
+        assert_eq!((bare.status, bare.body.as_slice()), (403, b"proxy_client_unauthorized".as_slice()), "{route}");
+        assert!(native.seen().is_empty(), "{route} reached a page without the cookie");
+    }
+    let admitted = studio_get(proxy.origin(), "/studio/computer-use-bar", Some(&cookie));
+    assert_eq!((admitted.status, admitted.body.as_slice()), (200, b"page".as_slice()));
+    assert!(sidecar.seen().is_empty());
+}
+
 /// What the per-launch random origin used to imply, kept explicitly: on the
 /// same origin, the previous launch's browser cookie and bootstrap URL open
 /// nothing, and never reach a route.

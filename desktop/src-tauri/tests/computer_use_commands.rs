@@ -111,6 +111,25 @@ fn any_existing_rule_can_be_removed_from_settings_whatever_its_id() {
     assert!(validate_request("upsert_rule", &json!({ "appId": "app 1", "decision": "deny" })).is_err());
 }
 
+/// The proxy admits a page only with the cookie in the Studio's browser store.
+/// A Computer Use window with a store of its own showed the words
+/// `proxy_client_unauthorized`: no light, no Stop button, no mini-window.
+#[test]
+fn every_computer_use_window_opens_on_the_studio_browser_store() {
+    for (file, route) in [
+        ("src/window/computer_use_presence.rs", "WebviewWindowBuilder::new(app, label,"),
+        ("src/commands/authorities/computer_use.rs", "WebviewWindowBuilder::new(&app, COMPUTER_USE_PIP_LABEL,"),
+    ] {
+        let source = read(file);
+        assert_eq!(source.matches("WebviewWindowBuilder::new(").count(), 1, "{file}: a new window needs the store too");
+        let (_, opened) = source.split_once(route).expect(file);
+        let (_, stored) = opened.split_once("with_studio_browser_store(builder, &state.user_data_path, url)").expect(file);
+        assert!(stored.contains(".build()"), "{file}");
+    }
+    // The window holds that cookie, so it is also kept on its page.
+    assert!(read("src/window/computer_use_presence.rs").contains(".on_navigation(move |to| stays_on(&page, to))"));
+}
+
 #[test]
 fn pip_uses_the_trusted_observation_page_and_never_the_renderer_url() {
     let source = read("src/commands/authorities/computer_use.rs");

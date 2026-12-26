@@ -52,7 +52,11 @@ pub fn native_observation_pip_controller(
             else {
                 return json!({ "ok": false, "error": "computer_use_pip_url_invalid" });
             };
-            match WebviewWindowBuilder::new(&app, COMPUTER_USE_PIP_LABEL, WebviewUrl::External(url))
+            let Some(state) = app.try_state::<crate::commands::ShellState>() else {
+                return json!({ "ok": false, "error": "computer_use_pip_open_failed" });
+            };
+            let builder = WebviewWindowBuilder::new(&app, COMPUTER_USE_PIP_LABEL, WebviewUrl::External(url.clone()));
+            match crate::window::computer_use_presence::with_studio_browser_store(builder, &state.user_data_path, url)
                 .initialization_script(crate::default_theme::initialization_script())
                 .title("Codevalanche Computer Use")
                 .inner_size(440.0, 320.0)

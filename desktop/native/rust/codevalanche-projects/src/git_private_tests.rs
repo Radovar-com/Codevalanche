@@ -891,7 +891,15 @@ fn a_file_is_put_back_only_when_it_uses_no_filter() {
         std::fs::write(root.join(name), "").unwrap();
         let code = run(&root, &["checkout", "--", name]).err().map(|error| error.code);
         nothing_started(dir, name);
-        (code, std::fs::read_to_string(root.join(name)).unwrap())
+        let read = std::fs::read_to_string(root.join(name)).unwrap();
+        // The same file into a folder of its own, by the same rules.
+        let out = dir.join("out");
+        let prefix = format!("--prefix={}/", out.to_str().unwrap().replace('\\', "/"));
+        let apart = run(&root, &["checkout-index", &prefix, "--", name]).err().map(|error| error.code);
+        nothing_started(dir, name);
+        assert_eq!((&apart, std::fs::read_to_string(out.join(name)).unwrap_or_default()), (&code, read.clone()), "{name}");
+        let _ = std::fs::remove_dir_all(&out);
+        (code, read)
     };
     let blocked = || (Some("external_filter_blocked".to_owned()), String::new());
     let back = || (None, "first\n".to_owned());

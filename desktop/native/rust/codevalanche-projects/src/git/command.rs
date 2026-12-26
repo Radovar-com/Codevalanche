@@ -97,7 +97,7 @@ pub(super) fn verb<'a>(args: &[&'a str]) -> &'a str {
 /// Commands that can change the index, the files, a branch or the commits.
 pub(super) fn writes(args: &[&str]) -> bool {
     [
-        "add", "apply", "branch", "checkout", "commit", "fetch", "init", "merge", "pull", "push",
+        "add", "apply", "branch", "checkout", "checkout-index", "commit", "fetch", "init", "merge", "pull", "push",
         "reset", "restore", "rm", "switch", "update-index", "update-ref", "worktree",
     ].contains(&verb(args)) && !only_reads(args)
 }

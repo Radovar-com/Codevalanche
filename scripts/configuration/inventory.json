@@ -18835,7 +18835,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/foundation_send_admission_faults.rs",
-          "line": 684,
+          "line": 687,
           "key": "FN3_B2_TRANSCRIPT_HISTORY",
           "kind": "native-read",
           "fallback": null
@@ -18851,7 +18851,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/foundation_send_admission_faults.rs",
-          "line": 685,
+          "line": 688,
           "key": "FN3_B2_TRANSCRIPT_SEARCH_CLEAN",
           "kind": "native-read",
           "fallback": null
@@ -21308,7 +21308,7 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/foundation_send_admission_faults.rs",
-          "line": 355,
+          "line": 358,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -42323,7 +42323,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 476,
+          "line": 488,
           "usage": "CI"
         },
         {
@@ -71759,7 +71759,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 488,
+          "line": 500,
           "usage": "CI"
         },
         {

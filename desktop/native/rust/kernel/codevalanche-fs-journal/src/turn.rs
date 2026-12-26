@@ -17,6 +17,7 @@ pub use selection::UndoChoices;
 use history::{blob_refs, RetentionEntry};
 #[path = "turn_recovery.rs"] mod turn_recovery;
 #[path = "turn_remove.rs"] mod turn_remove;
+#[path = "turn_nodes.rs"] mod nodes;
 #[path = "turn_crashed.rs"] mod crashed;
 pub use retire::{old_turns_reclaimable, retire_old_turns, set_aside, set_unfinished_aside, TurnRetireReport};
 pub use prepare::{discard_unused_preparations, UndoPreparation};
@@ -535,26 +536,6 @@ impl TurnStore {
         }
         Ok(snapshot.record)
     }
-    fn current_node(&self, path: &Path) -> FsResult<Option<Node>> {
-        Self::present(turn_tree::inspect_node(&self.filesystem, path, &self.limits))
-    }
-    /// `current_node` with a kept copy of the content, for a snapshot that will name it.
-    fn kept_node(&self, path: &Path) -> FsResult<Option<Node>> {
-        Self::present(turn_tree::read_node(&self.filesystem, path, &self.blobs, &self.limits))
-    }
-    fn present(node: FsResult<Option<Node>>) -> FsResult<Option<Node>> {
-        match node {
-            Err(error)
-                if matches!(
-                    error.code,
-                    FsErrorCode::NotFound | FsErrorCode::WrongKind | FsErrorCode::UnexpectedLink
-                ) =>
-            {
-                Ok(None)
-            }
-            value => value,
-        }
-    }
     /// Re-adds baseline paths the new capture no longer sees (ignore rules
     /// changed); a path that is busy right now is excluded instead.
     fn keep_baseline(&self, before: &Tree, after: &mut Tree, volatile: &mut Volatile) -> FsResult<()> {
@@ -803,18 +784,8 @@ impl TurnStore {
             let absolute = self.checked_path(path)?;
             let target = intent.target.get(path);
             let keep_dir = meta.is_dir() && target.is_some_and(|n| n.kind == NodeKind::Directory);
-            if !keep_dir {
-                // Read again: the check above is as old as the files removed since.
-                let Some(current) = self.current_node(path)? else { continue };
-                if Some(&current) == target {
-                    published.insert(path);
-                    continue;
-                }
-                if !node_matches_replay(Some(&current), intent.source.get(path)) {
-                    return Err(FsError::stale_baseline(path, "file changed during restore"));
-                }
-                self.remove_verified(path, &absolute, &current)?;
-                self.event(format!("restore:remove:{}", path.display()));
+            if !keep_dir && self.remove_unless_saved(path, &absolute, intent)? {
+                published.insert(path);
             }
         }
         for path in &intent.paths {

@@ -3,15 +3,30 @@
 use super::*;
 
 impl TurnStore {
+    /// True when the name already holds what the restore wants there, so it stays.
+    pub(super) fn remove_unless_saved(&self, path: &Path, absolute: &Path, intent: &RestoreIntent) -> FsResult<bool> {
+        // Read again: the check of the whole list is as old as the files removed since.
+        let Some(current) = self.current_node(path)? else { return Ok(false) };
+        if Some(&current) == intent.target.get(path) {
+            return Ok(true);
+        }
+        if !node_matches_replay(Some(&current), intent.source.get(path)) {
+            return Err(FsError::stale_baseline(path, "file changed during restore"));
+        }
+        self.remove_verified(path, absolute, &current)?;
+        self.event(format!("restore:remove:{}", path.display()));
+        Ok(false)
+    }
+
     #[cfg(not(windows))]
-    pub(super) fn remove_verified(&self, _: &Path, absolute: &Path, _: &Node) -> FsResult<()> {
+    fn remove_verified(&self, _: &Path, absolute: &Path, _: &Node) -> FsResult<()> {
         replay::delete_exact(&self.filesystem, absolute)
     }
 
     /// Windows can hold a file while it is read and delete that very file, so nothing saved in
     /// between is lost.
     #[cfg(windows)]
-    pub(super) fn remove_verified(&self, path: &Path, absolute: &Path, expected: &Node) -> FsResult<()> {
+    fn remove_verified(&self, path: &Path, absolute: &Path, expected: &Node) -> FsResult<()> {
         use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
         const DELETE: u32 = 0x0001_0000;
         const GENERIC_READ: u32 = 0x8000_0000;

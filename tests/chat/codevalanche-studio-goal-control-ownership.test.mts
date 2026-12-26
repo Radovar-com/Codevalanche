@@ -9,7 +9,7 @@ function harness() {
   const posts:Array<{conversationId:string;body:Record<string,unknown>}> = []
   const cancelled:string[]=[];const feedback:unknown[]=[];const pending:Array<string|null>=[]
   const state={pendingOperationId:null as string|null,retryIntent:null}
-  let stop=async()=>{};let post=async()=>({ok:true})
+  let stop=async()=>{};let post=async():Promise<{ok:boolean;goals?:object[]}>=>({ok:true})
   const deps={state,captureScope:()=>({...scope}),isScopeCurrent:(ticket:typeof scope)=>admitted&&JSON.stringify(ticket)===JSON.stringify(scope),
     readActiveGoal:()=>goal,readConversationId:()=>scope.conversationId,readIsRunningAgent:()=>running,readIsRunActive:()=>false,
     readDesktopRunId:()=>runId,readCanCancelDesktopRun:()=>Boolean(runId),hasBlockingExclusiveRun:()=>false,
@@ -21,7 +21,8 @@ function harness() {
   return { deps, get control(){return createAgentChatGoalControl(deps)},posts,cancelled,feedback,pending,invalidate:()=>{admitted=false},
     navigate:(id:string)=>{scope={...scope,conversationId:id,visitGeneration:scope.visitGeneration+1};goal={...goal,id:'goal-'+id,runId:'run-'+id};runId='run-'+id},
     replace:()=>{goal={...goal,id:'goal-new',controlRevision:9,runId:'run-new'};runId='run-new'},
-    stopWith:(fn:()=>Promise<void>)=>{running=true;stop=fn},postWith:(fn:()=>Promise<{ok:boolean}>)=>{post=fn},
+    stopWith:(fn:()=>Promise<void>)=>{running=true;stop=fn},postWith:(fn:()=>Promise<{ok:boolean;goals?:object[]}>)=>{post=fn},
+    revise:(controlRevision:number)=>{goal={...goal,controlRevision}},
   }
 }
 test('goal control captures goal/revision/run before interruption and never cancels a new run',async()=>{
@@ -50,6 +51,23 @@ test('retry after an ambiguous post reuses the exact intent through a controller
  const h=harness();let attempt=0;h.postWith(async()=>{if(attempt++===0)throw Error('connection lost after commit');return{ok:true}})
  await h.control.resumeActiveGoal().catch(()=>undefined);await h.control.resumeActiveGoal()
  assert.equal(h.posts.length,2);assert.equal(typeof h.posts[0].body.intentId,'string');assert.deepEqual(h.posts[1].body,h.posts[0].body)
+})
+
+// 26 Dec 2026: a Pause whose reply was lost, then a new objective for the same goal. The next Pause
+// repeated the first one: it stopped no run and said "paused" about a goal that was running.
+test('a pause after the goal moved on is a new request, not the lost one again',async()=>{
+ const h=harness();h.postWith(async()=>{throw Error('connection lost after commit')});await h.control.pauseActiveGoal()
+ h.revise(5);h.postWith(async()=>({ok:true,goals:[{id:'goal-a',status:'active',controlState:'paused'}]}))
+ assert.equal((await h.control.pauseActiveGoal())?.ok,true)
+ assert.equal(h.posts[1].body.expectedControlRevision,5);assert.notEqual(h.posts[1].body.intentId,h.posts[0].body.intentId)
+ assert.deepEqual(h.cancelled,['run-a','run-a'],'the run working now is stopped too')
+})
+for(const [action,now] of [['pause',{status:'active',controlState:'running'}],['stop',{status:'active',controlState:'running'}],
+ ['resume',{status:'active',controlState:'paused'}],['resume',{status:'complete',controlState:'running'}]] as const)
+test(`a repeated ${action} answered with a goal that is ${now.status} and ${now.controlState} is not announced as done`,async()=>{
+ const h=harness();h.postWith(async()=>({ok:true,goals:[{id:'goal-a',...now}]}))
+ assert.equal((await h.control.setActiveGoalControlState(action))?.ok,false)
+ assert.deepEqual(h.feedback,[{key:'studio.core.goalControlChanged'}])
 })
 
 test('a control invoked from an obsolete scope cannot take pending ownership',async()=>{

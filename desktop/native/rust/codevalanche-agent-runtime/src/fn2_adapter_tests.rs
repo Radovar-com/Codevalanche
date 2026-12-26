@@ -607,3 +607,29 @@ fn a_projects_key_reaches_its_agents_and_changes_no_account() {
         assert!(given(harness, &[]).is_empty(), "{harness}");
     }
 }
+
+/// The door that hands a project's keys to its agents opens for nothing else: no
+/// name that picks a program, a server or an account goes through it, in any case.
+#[test]
+fn a_projects_values_pick_no_program_server_or_account() {
+    use crate::provider_routes::env::{give_project_values, Env};
+    let names = ["PATH", "PATHEXT", "COMSPEC", "NODE_OPTIONS", "NODE_PATH", "NODE_EXTRA_CA_CERTS", "LD_PRELOAD", "LD_LIBRARY_PATH", "DYLD_INSERT_LIBRARIES",
+        "BASH_ENV", "ENV", "SHELL", "PYTHONSTARTUP", "GIT_SSH_COMMAND", "GIT_ASKPASS", "GIT_CONFIG_GLOBAL", "GIT_EXEC_PATH", "HTTPS_PROXY", "HTTP_PROXY",
+        "ALL_PROXY", "NO_PROXY", "SSL_CERT_FILE", "ANTHROPIC_BASE_URL", "ANTHROPIC_CUSTOM_HEADERS", "OPENAI_BASE_URL", "CODEX_HOME", "CLAUDE_CONFIG_DIR",
+        "CLAUDE_CODE_USE_BEDROCK", "AWS_BEARER_TOKEN_BEDROCK", "HOME", "USERPROFILE", "APPDATA", "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN"];
+    let mixed = |name: &str| name.char_indices().map(|(i, c)| if i % 2 == 0 { c.to_ascii_lowercase() } else { c }).collect::<String>();
+    let project: Env = names.iter().flat_map(|n| [n.to_string(), n.to_lowercase(), mixed(n)]).map(|n| (n, "project".to_owned())).collect();
+    let sign_in: Env = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"].iter()
+        .flat_map(|n| [n.to_string(), n.to_lowercase(), mixed(n)]).map(|n| (n, "project".to_owned())).collect();
+    let launch: Env = [("PATH", "app"), ("CODEX_HOME", "app"), ("HTTPS_PROXY", "app")].map(|(k, v)| (k.to_owned(), v.to_owned())).into();
+    for harness in ["claude-code", "codex", "gemini-cli", "opencode", "pi", "muse", "acp", "zcode", "deepseek-harness", ""] {
+        let mut env = launch.clone();
+        give_project_values(harness, &mut env, &project);
+        assert_eq!(env, launch, "{harness}");
+    }
+    let mut env = launch.clone();
+    give_project_values("claude-code", &mut env, &sign_in);
+    assert_eq!(env, launch);
+    give_project_values("codex", &mut env, &Env::from([("codex_api_key".to_owned(), "project".to_owned()), ("Codex_Api_Key".to_owned(), "project".to_owned())]));
+    assert_eq!(env, launch);
+}

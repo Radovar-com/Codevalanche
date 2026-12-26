@@ -8,6 +8,8 @@ import { useRef } from "react"
 import type { StudioChatState } from "../../_state/studioReducer.ts"
 import type { coerceChatModelIntelligence } from "../../_components/CodevalancheStudioModelPicker.tsx"
 import type { CodevalancheGoalRecord } from "../../../../lib/agent/codevalancheAgentRuntimeContracts.ts"
+import { createEmptyCodevalancheChatKernelState } from "../../../../lib/agent/codevalancheAgentRunStateHelpers.ts"
+import { buildCodevalancheAgentStudioProjection } from "../../../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { codevalancheRouteFetch } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { buildCodevalancheWorkspaceRevisionToken } from "../../../../lib/codevalanche/workspace/workspaceRevision.ts"
 import { isDraftWorkspaceConversationId } from "../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
@@ -128,9 +130,11 @@ export function createAgentChatGoalControlWiring(deps: {
     readIsRunActive: () => readWorkingRun().isRunning,
     readDesktopRunId: readWorkingRunId,
     readCanCancelDesktopRun: () => {
+      const runId = readWorkingRunId()
+      if (!runId) return false
       const projection = readDesktopAgentProjection(activeConversationKey)
-      return Boolean(projection?.runId && projection.runId === readWorkingRunId()
-        && canRequestGoalRunCancel(projection.nativeRunStatus ?? projection.status))
+      // A reopened page can list a run before it has read it. Its id is enough to stop it.
+      return projection?.runId !== runId || canRequestGoalRunCancel(projection.nativeRunStatus ?? projection.status)
     },
     hasBlockingExclusiveRun: () => activeStudioRunRegistry.hasBlocking({
       conversationKey: activeConversationKey,
@@ -141,14 +145,18 @@ export function createAgentChatGoalControlWiring(deps: {
     stopActiveRun: (target) => deps.readHandleStopAgentRun()(target),
     cancelDesktopRun: async target => {
       const conversationKey = buildStudioChatConversationKey(target.scope.workspaceId, target.scope.conversationId)
-      const projection = readDesktopAgentProjection(conversationKey)
+      const shown = readDesktopAgentProjection(conversationKey)
       const isAuthorityCurrent = () => {
         if (!isGoalScopeCurrent(target.scope)) return false
         const workingRun = readWorkingRun()
         return !workingRun.isRunning || workingRun.runId === target.desktopRunId
       }
-      if (!projection?.runId || projection.runId !== target.desktopRunId || !isAuthorityCurrent()) return { status: "not_required" }
-      return handleCancelDesktopAgentRun({ projection, conversationKey, isAuthorityCurrent, fetchImpl: codevalancheRouteFetch, setError: input.setError })
+      if (!target.desktopRunId || !isAuthorityCurrent()) return { status: "not_required" }
+      const unread = shown?.runId !== target.desktopRunId
+      if (unread && !readWorkingRun().isRunning) return { status: "not_required" }
+      const projection = shown && !unread ? shown
+        : buildCodevalancheAgentStudioProjection({ state: { ...createEmptyCodevalancheChatKernelState(), runId: target.desktopRunId } })
+      return handleCancelDesktopAgentRun({ projection, unread, conversationKey, isAuthorityCurrent, fetchImpl: codevalancheRouteFetch, setError: input.setError })
     },
     setGoalActionPending,
     setStudioFeedbackToast,

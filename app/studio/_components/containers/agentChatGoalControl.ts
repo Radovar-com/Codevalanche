@@ -287,7 +287,10 @@ export function createAgentChatGoalControl(deps: AgentChatGoalControlDeps) {
             if (owns(operationId, scope) && cancelled.error) deps.setError(cancelled.error)
             return { ok: false, interruption }
           }
-        } else if (target.wasRunning && currentRunId !== target.runId) interruption = "pending"
+        } else if ((target.wasRunning && currentRunId !== target.runId) || deps.readIsRunActive()) {
+          // Something still works here and nothing confirmed its end: never say it stopped.
+          interruption = "pending"
+        }
       }
       if (!maySubmit(operationId, scope)) return { ok: false, interruption }
       posted = true

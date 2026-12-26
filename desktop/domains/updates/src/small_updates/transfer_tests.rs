@@ -20,6 +20,7 @@ thread_local! {
 
 pub(super) fn before_write() -> io::Result<()> {
     if FULL.with(|full| full.replace(false)) {
+        eprintln!("STORAGE_FULL_INJECTED");
         return Err(ErrorKind::StorageFull.into());
     }
     Ok(())

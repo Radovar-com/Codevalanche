@@ -199,6 +199,8 @@ export type CodevalancheDesktopLocalAiHardwareClient = {
   readonly agentModels?: readonly {
     readonly modelId: string
     readonly verdict: CodevalancheDesktopLocalAiBrowseHardwareVerdict | "recommended" | "compatible" | "too_large"
+    /** Native load policy for all required files. Older hosts sent only the hardware estimate. */
+    readonly withinLoadBudget?: boolean
     readonly reason?: string
   }[]
   /** Machine facts for the Runtime pane; absent on older servers. */

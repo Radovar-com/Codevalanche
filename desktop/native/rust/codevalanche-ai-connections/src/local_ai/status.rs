@@ -213,12 +213,29 @@ pub(super) fn build_with_probe(
         })).collect::<Vec<_>>(),
     });
     let mut judgements: BTreeMap<String, Value> = BTreeMap::new();
+    let bindings = records
+        .iter()
+        .map(|r| json!({"modelId":r["modelId"],"artifactSha256":r["sha256"]}))
+        .collect::<Vec<_>>();
+    let snapshot = settings::snapshot(ctx, &bindings);
+    let runtime_settings = snapshot["runtimeSettings"].clone();
+    // Keep hardware estimates independent of the owner's saved load limit.
+    // A recommendation needs both, including for models not installed yet.
+    let load_check = |size| {
+        let mode = runtime_settings["loadGuardrails"].as_str()?;
+        if !runtime_settings["unavailableField"].is_null() {
+            return None;
+        }
+        let custom = runtime_settings["customMaxModelBytes"].as_u64();
+        Some(codevalanche_engine_control::hardware::enforce_load_guardrail(mode, custom, size, &hw))
+    };
     // The engine catalog includes every part counted at load time, including vision adapters.
     let relaxed_budget = codevalanche_engine_control::hardware::guardrail_budget_bytes("relaxed", None, &hw);
     let agent_models = native_catalog.iter()
         .filter(|model| model.architecture_runnable && model.size_bytes > 0)
         .map(|model| {
             let mut row = json!({"modelId":model.model_id,"label":model.label});
+            row["withinLoadBudget"] = json!(matches!(load_check(model.total_size_bytes()), Some(Ok(()))));
             match codevalanche_engine_control::hardware::enforce_load_guardrail(
                 "relaxed", None, model.total_size_bytes(), &hw,
             ) {
@@ -258,23 +275,11 @@ pub(super) fn build_with_probe(
         "recommendedModelIds": [],
         "tier": hw.tier(),
     });
-    let bindings = records
-        .iter()
-        .map(|r| json!({"modelId":r["modelId"],"artifactSha256":r["sha256"]}))
-        .collect::<Vec<_>>();
-    let snapshot = settings::snapshot(ctx, &bindings);
-    let runtime_settings = snapshot["runtimeSettings"].clone();
     // A passing size check alone cannot certify that a model runs. Only
     // override the unverified first-run offer on a definite load refusal.
-    if records.is_empty() && runtime_settings["unavailableField"].is_null() {
-        if let (Some(starter), Some(mode)) = (
-            native_catalog.iter().find(|m| m.model_id == STARTER_ID),
-            runtime_settings["loadGuardrails"].as_str(),
-        ) {
-            let custom = runtime_settings["customMaxModelBytes"].as_u64();
-            if let Err(reason) = codevalanche_engine_control::hardware::enforce_load_guardrail(
-                mode, custom, starter.total_size_bytes(), &hw,
-            ) {
+    if records.is_empty() {
+        if let Some(starter) = native_catalog.iter().find(|m| m.model_id == STARTER_ID) {
+            if let Some(Err(reason)) = load_check(starter.total_size_bytes()) {
                 judgements.insert(starter.model_id.clone(),
                     json!({"verdict":"insufficient","reason":reason}));
             }

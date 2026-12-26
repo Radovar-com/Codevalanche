@@ -64,6 +64,19 @@ test("catalog rows keep engine order, then unfinished downloads, without duplica
   }
 })
 
+test("the saved load limit filters recommendations without hiding installed models", () => {
+  const project = (allowed: string[]) => resolveCodevalancheLocalAiLibrary({
+    ...input, starterModelId: large.modelId,
+    hardware: { agentModels: input.hardware.agentModels.map(row => ({ ...row, withinLoadBudget: allowed.includes(row.modelId) })) },
+  })
+  assert.equal(project([large.modelId]).recommendation?.model, large)
+  assert.deepEqual(project([small.modelId]).recommendation, { model: small, action: "start_model" })
+  assert.deepEqual(project([pending.modelId]).recommendation, { model: pending, action: "pull" })
+  assert.equal(project([]).recommendation, null)
+  assert.deepEqual(project([]).libraryCatalogModels, [small, large])
+  assert.equal(project([]).memoryPressure.size, 0)
+})
+
 test("prefer the runnable starter, keep the first size tie, suppress an already loaded winner", () => {
   const project = resolveCodevalancheLocalAiLibrary
   assert.deepEqual(project({ ...input, starterModelId: pending.modelId }).recommendation, { model: pending, action: "pull" })

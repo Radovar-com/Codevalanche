@@ -28,6 +28,7 @@ fn guest_settings_startup_reads_preserve_the_file() {
         let result: serde_json::Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(result["loadState"], state);
         assert_eq!(result["writable"], state == "file");
+        assert_eq!(result["loadError"].as_str(), (name == "incomplete").then_some("settings_json_invalid"));
         drop(lock);
         if name == "blocked" {
             assert_eq!(store.get_api(&NoRuntimeEvidence).unwrap()["loadState"], "file");

@@ -77,6 +77,8 @@ test("startup reads a real synthetic file through the loader, localization runti
       return route.fulfill({ json: {
         ok: true, loadState: result.state, source: result.source, error: result.error, settings: result.settings,
         writable: result.state === "file", runtimeInventoryPending: false,
+        // The engine names a file that is not whole JSON by code; this stand-in answers in its place.
+        ...(result.state === "invalid_file" ? { loadError: "settings_json_invalid" } : {}),
       } })
     })
     const standalone = scenario.name.startsWith("standalone")
@@ -110,7 +112,7 @@ test("cancelling while a partial file settles prevents the second GET", async ()
     reads++
     setTimeout(() => controller.abort(), 5)
     return Response.json({ settings: createDefaultCodevalancheDesktopSettings(), ok: true,
-      loadState: "invalid_file", error: "Failed to parse JSON" })
+      loadState: "invalid_file", error: "Failed to parse JSON", loadError: "settings_json_invalid" })
   }, { signal: controller.signal })
   assert.equal(result.error, "settings_request_cancelled")
   assert.equal(reads, 1)

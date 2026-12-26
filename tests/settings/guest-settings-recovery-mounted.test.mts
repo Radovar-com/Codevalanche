@@ -27,7 +27,7 @@ test("Guest settings replace a stale recovery action on refresh, including a ref
   const errors: string[] = []
   page.on("pageerror", e => errors.push(e.message))
   const settings = createDefaultCodevalancheDesktopSettings()
-  const damaged = { loadState: "invalid_file", error: "Failed to parse JSON" }
+  const damaged = { loadState: "invalid_file", error: "Failed to parse JSON", loadError: "settings_json_invalid" }
   const future = { loadState: "read_failed", error: "settings_schema_unsupported" }
   const saved = { loadState: "file", error: null, source: "file", writable: true, revision: "saved" }
   let state: typeof saved | typeof damaged = damaged

@@ -36,6 +36,9 @@ fn the_whole_loop_from_the_first_agents_to_a_merged_branch_and_a_restart() {
     let main = dir.path().join("shop");
     std::fs::create_dir_all(&main).unwrap();
     git(&main, &["init", "-q", "-b", "main"]);
+    // The app merges in the owner's name; a machine without one would leave the merge waiting.
+    git(&main, &["config", "user.name", "T"]);
+    git(&main, &["config", "user.email", "t@localhost"]);
     std::fs::write(main.join("checkout.txt"), "card\n").unwrap();
     git(&main, &["add", "-A"]);
     git(&main, &["commit", "-q", "-m", "start"]);

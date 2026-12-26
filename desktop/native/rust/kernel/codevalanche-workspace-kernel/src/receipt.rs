@@ -24,6 +24,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::canonical::in_key_order;
 use crate::error::{WorkspaceError, WorkspaceErrorCode, WorkspaceResult};
 use crate::intent::AnchorResolution;
 
@@ -356,11 +357,9 @@ impl MutationReceipt {
     /// the input by hand means adding a field later is a deliberate protocol
     /// change — the compiler does not silently fold it in and break every
     /// existing chain, and whoever adds it has to bump [`RECEIPT_FORMAT`].
-    /// `serde_json::Value` orders object keys lexicographically with
-    /// `preserve_order` off, which it is here, so the rendering is stable
-    /// regardless of the order written below.
+    /// The keys are sorted at every level, whatever the build's `serde_json` does.
     pub fn digest_input(&self) -> Vec<u8> {
-        let canonical = serde_json::json!({
+        let canonical = in_key_order(serde_json::json!({
             "format": self.format,
             "batchId": self.batch_id,
             "summary": self.summary,
@@ -370,7 +369,7 @@ impl MutationReceipt {
             "planSha256": self.plan_sha256,
             "atMs": self.at_ms,
             "prevSha256": self.prev_sha256,
-        });
+        }));
         serde_json::to_vec(&canonical).unwrap_or_default()
     }
 

@@ -9,7 +9,7 @@ use sha2::{Digest, Sha512};
 use std::{
     collections::BTreeMap,
     io::{Read, Seek, SeekFrom},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicU8, Ordering},
         Arc, Condvar, Mutex, MutexGuard, TryLockError,
@@ -122,12 +122,12 @@ struct Inner {
     active: bool,
 }
 pub struct NativeUpdateService {
-    config: UpdateConfig,
-    keys: Vec<String>,
-    transport: Arc<dyn HttpTransport>,
+    pub(super) config: UpdateConfig,
+    pub(super) keys: Vec<String>,
+    pub(super) transport: Arc<dyn HttpTransport>,
     inner: Mutex<Inner>,
     operation: Mutex<()>,
-    stop: AtomicU8,
+    pub(super) stop: AtomicU8,
     settled: Condvar,
     events: crate::events::Signal,
     remote_features: crate::remote_features::RemoteFeatures,
@@ -294,7 +294,7 @@ impl NativeUpdateService {
     pub fn snapshot(&self) -> Value {
         self.inner.lock().unwrap().state.clone()
     }
-    fn publish(&self, patch: Value) {
+    pub(super) fn publish(&self, patch: Value) {
         let mut inner = self.inner.lock().unwrap();
         for (key, value) in patch.as_object().unwrap() {
             inner.state[key] = value.clone();
@@ -725,12 +725,6 @@ impl NativeUpdateService {
         body["state"] = self.snapshot();
         (status, body)
     }
-    fn small_update_base(&self) -> Option<PathBuf> {
-        if !self.config.small_updates || self.config.experimental_installer_files.is_some() {
-            return None;
-        }
-        crate::small_updates::base(&self.config.staging_root, &self.config.current_version)
-    }
     fn sweep(&self, keep: Option<&str>) -> Result<(), String> {
         let root = &self.config.staging_root;
         storage::validate_ancestors(root)?;
@@ -749,7 +743,7 @@ impl NativeUpdateService {
             let name = entry.file_name();
             let name = name.to_str().ok_or("update_clear_failed")?;
             if Some(name) != keep
-                && base.as_deref().and_then(std::path::Path::parent) != Some(entry.path().as_path())
+                && base.as_deref().and_then(Path::parent) != Some(entry.path().as_path())
                 && name.starts_with(|c: char| c.is_ascii_digit())
                 && name.contains('.')
                 && feed::safe_version(name)
@@ -760,7 +754,7 @@ impl NativeUpdateService {
         }
         Ok(())
     }
-    fn verify_file(&self, candidate: &Candidate, path: &std::path::Path) -> Result<(), String> {
+    pub(super) fn verify_file(&self, candidate: &Candidate, path: &Path) -> Result<(), String> {
         let mut file = storage::open_file(path, false, false)?;
         if file
             .metadata()
@@ -824,78 +818,8 @@ impl NativeUpdateService {
         if final_path.exists() {
             return Err("update_installer_promotion_collision".into());
         }
-        let progress = |count: u64| {
-            self.publish(json!({"status":"downloading","bytesDownloaded":count,"totalBytes":candidate.expected_total_bytes,"resumed":false}))
-        };
-        let small = self.config.small_updates && self.config.experimental_installer_files.is_none();
-        let rebuilt = dir.join(crate::small_updates::REBUILT);
-        let assembly = small
-            .then(|| crate::small_updates::discard_interrupted(&dir, interrupted))
-            .flatten();
-        let reconstructed = if let Some(config) = &self.config.experimental_installer_files {
-            crate::installer_files::reconstruct(
-                config,
-                candidate,
-                &self.config.staging_root,
-                &self.keys,
-                self.transport.as_ref(),
-                &self.stop,
-                progress,
-            )
-        } else if small
-            && rebuilt
-                .try_exists()
-                .map_err(|_| "update_staging_artifact_corrupt")?
-        {
-            // A real HTTP prefix takes precedence over any leftover local file.
-            if storage::open_file(&partial, true, true)?
-                .metadata()
-                .map_err(|_| "update_staging_artifact_corrupt")?
-                .len()
-                == 0
-            {
-                true
-            } else {
-                storage::remove_file(&rebuilt)?;
-                false
-            }
-        } else if let Some((assembly, base)) = assembly.zip(self.small_update_base()) {
-            crate::small_updates::reconstruct(
-                &base,
-                candidate,
-                assembly,
-                &self.keys,
-                self.transport.as_ref(),
-                &self.stop,
-                progress,
-            )
-        } else {
-            false
-        };
-        if small && reconstructed {
-            // Check the retained file against the current offer, including the
-            // final disk read after the verifying notification. Only a failed
-            // local check may fall through to an ordinary whole-file request.
-            let attempt = self
-                .verify_file(candidate, &rebuilt)
-                .and_then(|()| self.finish_transfer(candidate, rebuilt.clone(), false, None, None));
-            match attempt {
-                Err(code)
-                    if matches!(
-                        code.as_str(),
-                        "update_checksum_mismatch" | "update_staging_artifact_corrupt"
-                    ) =>
-                {
-                    storage::remove_file(&rebuilt)?;
-                    progress(0);
-                }
-                result => return result,
-            }
-        } else if reconstructed {
-            if self.verify_file(candidate, &partial).is_ok() {
-                return self.finish_transfer(candidate, partial, false, None, None);
-            }
-            storage::remove_file(&partial)?;
+        if self.reconstruct(candidate, interrupted, &dir, &partial)? {
+            return Ok(());
         }
         let mut file = storage::open_file(&partial, true, true)?;
         let mut count = file
@@ -1016,7 +940,7 @@ impl NativeUpdateService {
             modified.as_deref(),
         )
     }
-    fn finish_transfer(
+    pub(super) fn finish_transfer(
         &self,
         candidate: &Candidate,
         partial: PathBuf,

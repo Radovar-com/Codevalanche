@@ -14,6 +14,7 @@
 //! disagreed, fewer parts would be reused and nothing wrong could be built.
 use crate::{feed::Candidate, storage, verify_feed, HttpRequest, HttpTransport};
 use base64::{engine::general_purpose::STANDARD, Engine};
+use serde_json::json;
 use sha2::{Digest, Sha256, Sha512};
 use std::{
     cell::Cell,
@@ -338,7 +339,7 @@ fn read_part(input: &mut dyn Read, part: &Part, buffer: &mut [u8]) -> Result<(),
 const SCRATCH: &str = ".installer-files-v2";
 pub(crate) const REBUILT: &str = "installer.rebuilt";
 
-pub(crate) struct Assembly<'a> {
+struct Assembly<'a> {
     version_dir: &'a Path,
     retry: bool,
 }
@@ -346,7 +347,7 @@ pub(crate) struct Assembly<'a> {
 /// One shared retry for a lost process or a lost connection. An empty
 /// directory records the spent retry before issuing another range request.
 /// Never consume the previous writer's bytes as an HTTP prefix.
-pub(crate) fn discard_interrupted(version_dir: &Path, interrupted: bool) -> Option<Assembly<'_>> {
+fn discard_interrupted(version_dir: &Path, interrupted: bool) -> Option<Assembly<'_>> {
     let directory = version_dir.join(SCRATCH);
     let retry = directory.join("retry");
     storage::validate_ancestors(&retry).ok()?;
@@ -391,6 +392,103 @@ fn create_pause_marker(partial: &Path) -> Result<(), String> {
     }
     file.sync_all()
         .map_err(|_| "installer_files_storage_failed".into())
+}
+
+impl crate::NativeUpdateService {
+    /// The installer kept for reuse, while small updates are switched on.
+    pub(crate) fn small_update_base(&self) -> Option<PathBuf> {
+        if !self.config.small_updates || self.config.experimental_installer_files.is_some() {
+            return None;
+        }
+        base(&self.config.staging_root, &self.config.current_version)
+    }
+    /// What `transfer` tries before asking for the whole installer. `true`: the
+    /// transfer has ended, staged or stopped by the person. `false`: go on with
+    /// the ordinary download.
+    pub(crate) fn reconstruct(
+        &self,
+        candidate: &Candidate,
+        interrupted: bool,
+        version_dir: &Path,
+        partial: &Path,
+    ) -> Result<bool, String> {
+        let progress = |count: u64| {
+            self.publish(json!({"status":"downloading","bytesDownloaded":count,"totalBytes":candidate.expected_total_bytes,"resumed":false}))
+        };
+        let small = self.config.small_updates && self.config.experimental_installer_files.is_none();
+        let rebuilt = version_dir.join(REBUILT);
+        let assembly = small
+            .then(|| discard_interrupted(version_dir, interrupted))
+            .flatten();
+        let reconstructed = if let Some(config) = &self.config.experimental_installer_files {
+            crate::installer_files::reconstruct(
+                config,
+                candidate,
+                &self.config.staging_root,
+                &self.keys,
+                self.transport.as_ref(),
+                &self.stop,
+                progress,
+            )
+        } else if small
+            && rebuilt
+                .try_exists()
+                .map_err(|_| "update_staging_artifact_corrupt")?
+        {
+            // A real HTTP prefix takes precedence over any leftover local file.
+            if storage::open_file(partial, true, true)?
+                .metadata()
+                .map_err(|_| "update_staging_artifact_corrupt")?
+                .len()
+                == 0
+            {
+                true
+            } else {
+                storage::remove_file(&rebuilt)?;
+                false
+            }
+        } else if let Some((assembly, base)) = assembly.zip(self.small_update_base()) {
+            reconstruct(
+                &base,
+                candidate,
+                assembly,
+                &self.keys,
+                self.transport.as_ref(),
+                &self.stop,
+                progress,
+            )
+        } else {
+            false
+        };
+        if small && reconstructed {
+            // Check the retained file against the current offer, including the
+            // final disk read after the verifying notification. Only a failed
+            // local check may fall through to an ordinary whole-file request.
+            let attempt = self
+                .verify_file(candidate, &rebuilt)
+                .and_then(|()| self.finish_transfer(candidate, rebuilt.clone(), false, None, None));
+            match attempt {
+                Err(code)
+                    if matches!(
+                        code.as_str(),
+                        "update_checksum_mismatch" | "update_staging_artifact_corrupt"
+                    ) =>
+                {
+                    storage::remove_file(&rebuilt)?;
+                    progress(0);
+                }
+                result => return result.map(|()| true),
+            }
+        } else if reconstructed {
+            if self.verify_file(candidate, partial).is_ok() {
+                return self
+                    .finish_transfer(candidate, partial.to_owned(), false, None, None)
+                    .map(|()| true);
+            }
+            storage::remove_file(partial)?;
+        }
+        Ok(false)
+    }
 }
 
 #[cfg(test)]
@@ -440,7 +538,7 @@ pub(crate) fn write_or_release(
 /// Leaves the verified installer at `installer.rebuilt` and returns `true`, or
 /// returns `false`. The shared control switch stays set, so
 /// a pause or cancel cannot start the full transfer behind the person's back.
-pub(crate) fn reconstruct(
+fn reconstruct(
     base_installer: &Path,
     candidate: &Candidate,
     assembly: Assembly<'_>,

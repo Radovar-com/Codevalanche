@@ -442,7 +442,9 @@ fn loopback_transfer() {
                 FULL.with(|full| full.set(true));
             } else {
                 eprintln!("ASSEMBLY_WAITING {done}");
-                std::thread::sleep(Duration::from_secs(60));
+                // Nobody answers: the parent ends this process here.
+                let (_parent, ended) = std::sync::mpsc::channel::<()>();
+                let _ = ended.recv_timeout(Duration::from_secs(60));
             }
         }
     }));

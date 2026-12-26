@@ -642,11 +642,14 @@ fn cancelling_a_small_update_stops_it_at_once_and_it_can_be_downloaded_again() {
         |_| true,
         move || {
             started.send(()).unwrap();
+            // Cancel reports nothing until the transfer has stopped, so its
+            // record on disk is the only sign that it was heard.
+            let (_open, next_look) = std::sync::mpsc::channel::<()>();
             for _ in 0..1000 {
                 if record.exists() {
                     return;
                 }
-                std::thread::sleep(Duration::from_millis(10));
+                let _ = next_look.recv_timeout(Duration::from_millis(10));
             }
         },
     );

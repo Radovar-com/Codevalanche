@@ -70,6 +70,8 @@ pub struct UpdateConfig {
     pub releases_url: String,
     pub idle: Option<Arc<dyn IdleCollaborator>>,
     pub release_manifest_path: Option<PathBuf>,
+    /// Opt in to signed v2 ranges and retaining one installer for reuse.
+    pub small_updates: bool,
     pub experimental_installer_files: Option<InstallerFilesConfig>,
 }
 #[derive(Clone)]
@@ -89,6 +91,7 @@ impl UpdateConfig {
             releases_url: "not-configured".into(),
             idle: None,
             release_manifest_path: None,
+            small_updates: false,
             experimental_installer_files: None,
         }
     }
@@ -721,17 +724,30 @@ impl NativeUpdateService {
         body["state"] = self.snapshot();
         (status, body)
     }
+    fn small_update_base(&self) -> Option<PathBuf> {
+        if !self.config.small_updates || self.config.experimental_installer_files.is_some() {
+            return None;
+        }
+        crate::small_updates::base(&self.config.staging_root, &self.config.current_version)
+    }
     fn sweep(&self, keep: Option<&str>) -> Result<(), String> {
         let root = &self.config.staging_root;
         storage::validate_ancestors(root)?;
         if !root.exists() {
             return Ok(());
         }
+        // A publisher halt still clears the entire staging area.
+        let base = if !self.config.small_updates || root.join("update-publisher-halt.json").exists() {
+            None
+        } else {
+            self.small_update_base()
+        };
         for entry in std::fs::read_dir(root).map_err(|_| "update_clear_failed")? {
             let entry = entry.map_err(|_| "update_clear_failed")?;
             let name = entry.file_name();
             let name = name.to_str().ok_or("update_clear_failed")?;
             if Some(name) != keep
+                && base.as_deref().and_then(std::path::Path::parent) != Some(entry.path().as_path())
                 && name.starts_with(|c: char| c.is_ascii_digit())
                 && name.contains('.')
                 && feed::safe_version(name)
@@ -806,29 +822,33 @@ impl NativeUpdateService {
         if final_path.exists() {
             return Err("update_installer_promotion_collision".into());
         }
-        if let Some(config) = &self.config.experimental_installer_files {
-            if crate::installer_files::reconstruct(
-                config,
-                candidate,
-                &self.config.staging_root,
-                &self.keys,
-                self.transport.as_ref(),
-                &self.stop,
-                |count| {
-                    self.publish(json!({"status":"downloading","bytesDownloaded":count,"totalBytes":candidate.expected_total_bytes,"resumed":false}))
-                },
-            ) {
-                if self.verify_file(candidate, &partial).is_ok() {
-                    return self.finish_transfer(
-                        candidate,
-                        candidate.expected_total_bytes,
-                        false,
-                        None,
-                        None,
-                    );
-                }
-                storage::remove_file(&partial)?;
+        let progress = |count: u64| {
+            self.publish(json!({"status":"downloading","bytesDownloaded":count,"totalBytes":candidate.expected_total_bytes,"resumed":false}))
+        };
+        let reconstructed = if let Some(config) = &self.config.experimental_installer_files {
+            crate::installer_files::reconstruct(
+                config, candidate, &self.config.staging_root, &self.keys,
+                self.transport.as_ref(), &self.stop, progress,
+            )
+        } else if let Some(base) = self.small_update_base() {
+            crate::small_updates::reconstruct(
+                &base, candidate, &self.config.staging_root, &self.keys,
+                self.transport.as_ref(), &self.stop, progress,
+            )
+        } else {
+            false
+        };
+        if reconstructed {
+            if self.verify_file(candidate, &partial).is_ok() {
+                return self.finish_transfer(
+                    candidate,
+                    candidate.expected_total_bytes,
+                    false,
+                    None,
+                    None,
+                );
             }
+            storage::remove_file(&partial)?;
         }
         let mut file = storage::open_file(&partial, true, true)?;
         let mut count = file

@@ -50,7 +50,7 @@ pub(crate) fn safe_version(value: &str) -> bool {
         && value != "."
         && value != ".."
 }
-fn safe_file(value: &str) -> bool {
+pub(crate) fn safe_file(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 128
         && value.ends_with(".exe")

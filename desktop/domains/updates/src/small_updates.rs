@@ -1,0 +1,402 @@
+//! Small updates: rebuilds the next installer, byte for byte, from the one the
+//! running version was installed from plus the parts that changed.
+//!
+//! Only the transfer is different. The signed feed names every part by SHA-256,
+//! the rebuilt file must match the same signed SHA-512 as a full download, and
+//! the install, its rollback and the person's data are untouched by this code.
+//! Any refusal returns `false`, which means: do the ordinary full transfer.
+//!
+//! Parts are cut by content, not at fixed offsets, so an insertion early in the
+//! installer does not shift every later part. The missing ones are read with
+//! HTTP ranges out of the published installer itself; nothing else is hosted.
+//! `scripts/prepare-small-update-parts.mjs` cuts with the same rule
+//! (shared vector: `tests/fixtures/installer-files-cut.json`). If the two ever
+//! disagreed, fewer parts would be reused and nothing wrong could be built.
+use crate::{feed::Candidate, storage, verify_feed, HttpRequest, HttpTransport};
+use base64::{engine::general_purpose::STANDARD, Engine};
+use sha2::{Digest, Sha256, Sha512};
+use std::{
+    collections::{BTreeMap, HashMap},
+    fs::{self, File},
+    io::{Read, Seek, SeekFrom, Write},
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicU8, Ordering},
+};
+
+const SCHEMA: &str = "codevalanche.installer-files@2";
+const CUT_BITS: u32 = 18;
+const MIN_PART: usize = 1 << (CUT_BITS - 2);
+const MAX_PART: usize = 1 << (CUT_BITS + 2);
+const MAX_INSTALLER: u64 = 8 * 1024 * 1024 * 1024;
+const MAX_PARTS: usize = 8192;
+/// Reusable bytes between two missing parts that are cheaper to download again
+/// than to skip with one more request.
+const BRIDGE: u64 = 256 * 1024;
+
+type PartHash = [u8; 32];
+
+#[derive(Clone, Copy)]
+struct Part {
+    hash: PartHash,
+    size: u64,
+    /// Where the base installer holds these bytes; `None` means download them.
+    base: Option<u64>,
+}
+
+/// Prefer the exact release, then the numeric version behind a stable build
+/// label. Ordering equality alone also matches unrelated suffixes.
+pub(crate) fn base(root: &Path, current: &str) -> Option<PathBuf> {
+    let current = current.trim_start_matches(['v', 'V']);
+    let stable = current.split_once("-stable-").map(|(version, _)| version);
+    [Some(current), stable]
+        .into_iter()
+        .flatten()
+        .find_map(|version| {
+            if !crate::feed::safe_version(version) || crate::compare_versions(current, version) != 0
+            {
+                return None;
+            }
+            let dir = root.join(version);
+            let record = storage::read_json(&dir.join("download.json")).ok()??;
+            if record["version"] != version || record["phase"] != "ready_to_install" {
+                return None;
+            }
+            let name = record["fileName"]
+                .as_str()
+                .filter(|name| crate::feed::safe_file(name))?;
+            let path = dir.join(name);
+            storage::open_file(&path, false, false).ok()?;
+            Some(path)
+        })
+}
+
+fn gear() -> [u32; 256] {
+    std::array::from_fn(|index| {
+        let digest = Sha256::digest(format!("{SCHEMA}\n{index}").as_bytes());
+        u32::from_le_bytes([digest[0], digest[1], digest[2], digest[3]])
+    })
+}
+
+/// Length of the first part of `bytes`, which holds a full `MAX_PART` unless
+/// the file ends there.
+fn cut(gear: &[u32; 256], bytes: &[u8]) -> usize {
+    let end = bytes.len().min(MAX_PART);
+    if end <= MIN_PART {
+        return end;
+    }
+    let roll = |hash: u32, byte: &u8| (hash << 1).wrapping_add(gear[usize::from(*byte)]);
+    let mut hash = bytes[MIN_PART - 32..MIN_PART].iter().fold(0, roll);
+    for (index, byte) in bytes[MIN_PART..end].iter().enumerate() {
+        hash = roll(hash, byte);
+        if hash >> (32 - CUT_BITS) == 0 {
+            return MIN_PART + index + 1;
+        }
+    }
+    end
+}
+
+fn aborted(control: &AtomicU8) -> Result<(), String> {
+    if control.load(Ordering::SeqCst) == 0 {
+        Ok(())
+    } else {
+        Err("installer_files_aborted".into())
+    }
+}
+
+/// The signed part list, bound to exactly the installer that was offered.
+fn parts(candidate: &Candidate, keys: &[String]) -> Result<Vec<Part>, String> {
+    let invalid = || "installer_files_manifest_invalid".to_owned();
+    let document = candidate
+        .installer_files_feed
+        .as_ref()
+        .ok_or("installer_files_unsigned")?;
+    let body = verify_feed(document, keys).map_err(|_| "installer_files_unsigned")?;
+    let installer = &body["installer"];
+    let size = candidate.expected_total_bytes;
+    if body["updatesHalted"] == true
+        || body["version"] != candidate.version
+        || body["commit"] != candidate.commit
+        || body["channel"] != candidate.channel
+        || installer["url"] != candidate.artifact_url
+        || installer["fileName"] != candidate.file_name
+        || installer["sha512"] != candidate.sha512
+        || installer["sizeBytes"].as_u64() != Some(size)
+        || size == 0
+        || size > MAX_INSTALLER
+        || body["installerFiles"]["schema"] != SCHEMA
+    {
+        return Err(invalid());
+    }
+    let url = url::Url::parse(&candidate.artifact_url).map_err(|_| invalid())?;
+    if url.scheme() != "https"
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return Err(invalid());
+    }
+    let listed = body["installerFiles"]["parts"]
+        .as_array()
+        .filter(|parts| !parts.is_empty() && parts.len() <= MAX_PARTS)
+        .ok_or_else(invalid)?;
+    let mut total = 0u64;
+    let mut parts = Vec::with_capacity(listed.len());
+    for part in listed {
+        let pair = part
+            .as_array()
+            .filter(|p| p.len() == 2)
+            .ok_or_else(invalid)?;
+        let size = pair[0]
+            .as_u64()
+            .filter(|size| (1..=MAX_PART as u64).contains(size))
+            .ok_or_else(invalid)?;
+        let hash = pair[1]
+            .as_str()
+            .and_then(|text| STANDARD.decode(text).ok())
+            .and_then(|bytes| PartHash::try_from(bytes).ok())
+            .ok_or_else(invalid)?;
+        total += size;
+        parts.push(Part {
+            hash,
+            size,
+            base: None,
+        });
+    }
+    if total != size {
+        return Err(invalid());
+    }
+    Ok(parts)
+}
+
+/// Every part of the base installer, by hash. The base is not trusted: a part
+/// is read again and checked against the signed list when it is used.
+fn index(base: &mut File, control: &AtomicU8) -> Result<HashMap<PartHash, (u64, u64)>, String> {
+    let gear = gear();
+    let mut found = HashMap::new();
+    let mut window = Vec::with_capacity(4 * MAX_PART);
+    let (mut start, mut offset, mut ended) = (0usize, 0u64, false);
+    loop {
+        aborted(control)?;
+        if !ended && window.len() - start < MAX_PART {
+            window.drain(..start);
+            start = 0;
+            let room = (4 * MAX_PART - window.len()) as u64;
+            let read = Read::by_ref(base)
+                .take(room)
+                .read_to_end(&mut window)
+                .map_err(|_| "installer_files_base_unreadable")?;
+            ended = (read as u64) < room;
+        }
+        if start == window.len() {
+            return Ok(found);
+        }
+        let length = cut(&gear, &window[start..]);
+        let hash = Sha256::digest(&window[start..start + length]).into();
+        found.insert(hash, (offset, length as u64));
+        start += length;
+        offset += length as u64;
+        if offset > MAX_INSTALLER {
+            return Err("installer_files_base_unreadable".into());
+        }
+    }
+}
+
+/// One response body for `length` bytes at `offset` of the published installer.
+fn request_range(
+    transport: &dyn HttpTransport,
+    candidate: &Candidate,
+    offset: u64,
+    length: u64,
+) -> Result<Box<dyn Read + Send>, String> {
+    let last = offset + length - 1;
+    let response = transport.get(HttpRequest {
+        url: candidate.artifact_url.clone(),
+        headers: BTreeMap::from([
+            ("Accept-Encoding".into(), "identity".into()),
+            ("Range".into(), format!("bytes={offset}-{last}")),
+        ]),
+    })?;
+    let expected = format!("bytes {offset}-{last}/{}", candidate.expected_total_bytes);
+    if response.status != 206
+        || response.headers.get("content-range") != Some(&expected)
+        || response
+            .headers
+            .get("content-length")
+            .is_some_and(|s| s.parse::<u64>().ok() != Some(length))
+        || response
+            .headers
+            .get("content-encoding")
+            .is_some_and(|encoding| encoding != "identity")
+    {
+        return Err("installer_files_transfer_failed".into());
+    }
+    Ok(response.body)
+}
+
+/// Downloads short reusable stretches again when they only separate two
+/// missing parts, so a scattered change does not become hundreds of requests.
+fn bridge(parts: &mut [Part]) {
+    let mut last_missing: Option<usize> = None;
+    for index in 0..parts.len() {
+        if parts[index].base.is_some() {
+            continue;
+        }
+        if let Some(previous) = last_missing {
+            let gap = &mut parts[previous + 1..index];
+            if gap.iter().map(|part| part.size).sum::<u64>() <= BRIDGE {
+                gap.iter_mut().for_each(|part| part.base = None);
+            }
+        }
+        last_missing = Some(index);
+    }
+}
+
+fn read_part(input: &mut dyn Read, part: &Part, buffer: &mut [u8]) -> Result<(), String> {
+    let bytes = &mut buffer[..part.size as usize];
+    input
+        .read_exact(bytes)
+        .map_err(|_| "installer_files_transfer_failed")?;
+    if PartHash::from(Sha256::digest(&*bytes)) != part.hash {
+        return Err("installer_files_hash_mismatch".into());
+    }
+    Ok(())
+}
+
+/// Leaves the verified installer at `installer.part` and returns `true`, or
+/// changes nothing and returns `false`. The shared control switch stays set, so
+/// a pause or cancel cannot start the full transfer behind the person's back.
+pub(crate) fn reconstruct(
+    base_installer: &Path,
+    candidate: &Candidate,
+    root: &Path,
+    keys: &[String],
+    transport: &dyn HttpTransport,
+    control: &AtomicU8,
+    mut progress: impl FnMut(u64),
+) -> bool {
+    let version_dir = root.join(&candidate.version);
+    let partial = version_dir.join("installer.part");
+    let mut scratch = None;
+    let outcome = (|| {
+        let mut parts = parts(candidate, keys)?;
+        storage::create_dir(&version_dir)?;
+        match fs::symlink_metadata(&partial) {
+            // Left by a pause before the first byte: nothing to continue.
+            Ok(found) if found.is_file() && found.len() == 0 => storage::remove_file(&partial)?,
+            // A full transfer already started; finishing it is cheaper.
+            Ok(_) => return Ok(false),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Ok(false),
+        }
+        let mut base = storage::open_file(base_installer, false, false)?;
+        if base
+            .metadata()
+            .map_err(|_| "installer_files_base_unreadable")?
+            .len()
+            > MAX_INSTALLER
+        {
+            return Ok(false);
+        }
+        let known = index(&mut base, control)?;
+        for part in &mut parts {
+            part.base = known
+                .get(&part.hash)
+                .filter(|(_, length)| *length == part.size)
+                .map(|(offset, _)| *offset);
+        }
+        bridge(&mut parts);
+        let missing: u64 = parts
+            .iter()
+            .filter(|p| p.base.is_none())
+            .map(|p| p.size)
+            .sum();
+        // Little in common: a full transfer costs about the same and, unlike
+        // this one, continues where it stopped.
+        if missing > candidate.expected_total_bytes / 4 * 3 {
+            return Ok(false);
+        }
+        let directory = version_dir.join(format!(".installer-files-{}", uuid::Uuid::new_v4()));
+        storage::validate_ancestors(&directory)?;
+        fs::create_dir(&directory).map_err(|_| "installer_files_storage_failed")?;
+        scratch = Some(directory.clone());
+        let assembled = directory.join("assembled");
+        let mut output = storage::open_file(&assembled, true, true)?;
+        let mut whole = Sha512::new();
+        let mut buffer = vec![0u8; MAX_PART];
+        let mut done = 0u64;
+        let mut body: Option<Box<dyn Read + Send>> = None;
+        for (position, part) in parts.iter().enumerate() {
+            aborted(control)?;
+            if let Some(offset) = part.base {
+                body = None;
+                base.seek(SeekFrom::Start(offset))
+                    .map_err(|_| "installer_files_base_unreadable")?;
+                read_part(&mut base, part, &mut buffer)?;
+            } else {
+                if body.is_none() {
+                    let length = parts[position..]
+                        .iter()
+                        .take_while(|part| part.base.is_none())
+                        .map(|part| part.size)
+                        .sum();
+                    body = Some(request_range(transport, candidate, done, length)?);
+                }
+                let input = body.as_mut().ok_or("installer_files_transfer_failed")?;
+                read_part(input.as_mut(), part, &mut buffer)?;
+                if parts
+                    .get(position + 1)
+                    .is_none_or(|next| next.base.is_some())
+                {
+                    aborted(control)?;
+                    if input
+                        .read(&mut [0u8; 1])
+                        .map_err(|_| "installer_files_transfer_failed")?
+                        != 0
+                    {
+                        return Err("installer_files_size_mismatch".into());
+                    }
+                    body = None;
+                }
+            }
+            aborted(control)?;
+            let bytes = &buffer[..part.size as usize];
+            output
+                .write_all(bytes)
+                .map_err(|_| "installer_files_storage_failed")?;
+            whole.update(bytes);
+            done += part.size;
+            progress(done);
+        }
+        if STANDARD.encode(whole.finalize()) != candidate.sha512 {
+            return Err("installer_files_final_hash_mismatch".into());
+        }
+        output
+            .sync_all()
+            .map_err(|_| "installer_files_storage_failed")?;
+        drop(output);
+        // A pause from here on keeps the finished file: `finish_transfer` reports
+        // it, and resuming only verifies what is already here.
+        storage::promote(&assembled, &partial)?;
+        Ok::<_, String>(true)
+    })();
+    if let Some(scratch) = scratch {
+        let _ = storage::safe_remove_tree(root, &scratch);
+    }
+    outcome.unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn indexing_the_base_stops_at_once_when_the_person_paused_or_cancelled() {
+        let mut base = File::open(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")).unwrap();
+        for stop in [1, 2] {
+            assert!(index(&mut base, &AtomicU8::new(stop)).is_err());
+            assert_eq!(base.stream_position().unwrap(), 0, "nothing more was read");
+        }
+        assert_eq!(index(&mut base, &AtomicU8::new(0)).unwrap().len(), 1);
+    }
+}

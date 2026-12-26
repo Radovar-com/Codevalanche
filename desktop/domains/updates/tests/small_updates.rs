@@ -1,0 +1,544 @@
+//! Signed range transfers using the real service and an in-memory origin.
+mod common;
+use base64::{engine::general_purpose::STANDARD, Engine};
+use common::{body, config, sign, Root};
+use creator_native_updates::{
+    HttpRequest, HttpResponse, HttpTransport, NativeUpdateService, Subscription,
+};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256, Sha512};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::{Cursor, Read},
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
+    time::Duration,
+};
+
+const INSTALLER: &str = "https://cdn.example/Creator.exe";
+const STAGED: &str = "updates/1.2.0/Creator Setup.exe";
+const BASE: &str = "updates/1.0.0/Old Setup.exe";
+
+/// Incompressible, repeatable bytes; `tests/updates/small-update-parts.test.mjs`
+/// generates the same ones for the shared vector.
+fn noise(seed: u32, length: usize) -> Vec<u8> {
+    let mut state = seed;
+    (0..length)
+        .map(|_| {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            (state >> 24) as u8
+        })
+        .collect()
+}
+fn vector() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../../tests/fixtures/installer-files-cut.json"
+    ))
+    .unwrap()
+}
+/// Splits `bytes` where the published vector says the rule cuts them.
+fn listed(bytes: &[u8], lengths: &Value) -> Value {
+    let mut at = 0;
+    let parts: Vec<Value> = lengths
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|length| {
+            let length = length.as_u64().unwrap() as usize;
+            at += length;
+            json!([
+                length,
+                STANDARD.encode(Sha256::digest(&bytes[at - length..at]))
+            ])
+        })
+        .collect();
+    assert_eq!(at, bytes.len());
+    json!({"schema":"codevalanche.installer-files@2","parts":parts})
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Fault {
+    None,
+    CorruptRange,
+    CutRange,
+    IgnoresRange,
+    OtherRange,
+    Unreachable,
+    BadLength,
+    ExtraByte,
+    Encoded,
+}
+struct Server {
+    feed: Mutex<Value>,
+    installer: Vec<u8>,
+    fault: Fault,
+    /// Byte ranges of the installer; `None` is the whole file.
+    served: Mutex<Vec<Option<(usize, usize)>>>,
+}
+impl Server {
+    fn full_downloads(&self) -> usize {
+        self.served
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|r| r.is_none())
+            .count()
+    }
+    fn ranged_bytes(&self) -> usize {
+        self.served
+            .lock()
+            .unwrap()
+            .iter()
+            .flatten()
+            .map(|(a, b)| b + 1 - a)
+            .sum()
+    }
+}
+impl HttpTransport for Server {
+    fn get(&self, request: HttpRequest) -> Result<HttpResponse, String> {
+        let answer = |status, headers, body: Box<dyn Read + Send>| {
+            Ok(HttpResponse {
+                status,
+                headers,
+                body,
+            })
+        };
+        if request.url.contains("feed") {
+            let bytes = serde_json::to_vec(&*self.feed.lock().unwrap()).unwrap();
+            return answer(200, BTreeMap::new(), Box::new(Cursor::new(bytes)));
+        }
+        assert_eq!(request.url, INSTALLER);
+        let range = request.headers.get("Range").map(|range| {
+            let (first, last) = range
+                .strip_prefix("bytes=")
+                .unwrap()
+                .split_once('-')
+                .unwrap();
+            (
+                first.parse::<usize>().unwrap(),
+                last.parse::<usize>().unwrap(),
+            )
+        });
+        self.served.lock().unwrap().push(range);
+        let Some((first, last)) = range.filter(|_| self.fault != Fault::IgnoresRange) else {
+            return answer(
+                200,
+                BTreeMap::new(),
+                Box::new(Cursor::new(self.installer.clone())),
+            );
+        };
+        if self.fault == Fault::Unreachable {
+            return Err("update_transport_failed".into());
+        }
+        let mut bytes = self.installer[first..=last].to_vec();
+        if self.fault == Fault::CorruptRange {
+            bytes[7] ^= 1;
+        }
+        if self.fault == Fault::CutRange {
+            bytes.truncate(bytes.len() / 2);
+        }
+        let told = first + usize::from(self.fault == Fault::OtherRange);
+        let mut headers = BTreeMap::from([(
+            "content-range".to_owned(),
+            format!("bytes {told}-{last}/{}", self.installer.len()),
+        )]);
+        match self.fault {
+            Fault::BadLength => {
+                headers.insert("content-length".into(), "1".into());
+            }
+            Fault::ExtraByte => bytes.push(0),
+            Fault::Encoded => {
+                headers.insert("content-encoding".into(), "gzip".into());
+            }
+            _ => {}
+        }
+        answer(206, headers, Box::new(Cursor::new(bytes)))
+    }
+}
+
+struct Case {
+    root: Root,
+    server: Arc<Server>,
+    service: Arc<NativeUpdateService>,
+    target: Vec<u8>,
+}
+/// The old and the new installer share all but a stretch in the middle, which
+/// also changed length: everything after it moved.
+fn installers() -> (Vec<u8>, Vec<u8>, Value) {
+    let vector = vector();
+    let (head, tail) = (noise(1, 3_000_000), noise(2, 3_000_000));
+    let old = [&head[..], &noise(3, 400_000), &tail].concat();
+    let new = [&head[..], &noise(4, 500_123), &tail].concat();
+    let list = listed(&new, &vector["lengths"]);
+    (old, new, list)
+}
+fn stage_base(root: &Root, bytes: &[u8]) {
+    fs::create_dir_all(root.0.join("updates/1.0.0")).unwrap();
+    fs::write(root.0.join(BASE), bytes).unwrap();
+    fs::write(
+        root.0.join("updates/1.0.0/download.json"),
+        json!({"version":"1.0.0","phase":"ready_to_install","fileName":"Old Setup.exe"})
+            .to_string(),
+    )
+    .unwrap();
+}
+fn case_with(fault: Fault, enabled: bool, change: impl FnOnce(&mut Value)) -> Case {
+    let root = Root::new();
+    let (old, target, list) = installers();
+    stage_base(&root, &old);
+    let mut document = body();
+    document["installer"]["sizeBytes"] = json!(target.len());
+    document["installer"]["sha512"] = json!(STANDARD.encode(Sha512::digest(&target)));
+    document["installerFiles"] = list;
+    change(&mut document);
+    let (feed, key) = sign(document);
+    let server = Arc::new(Server {
+        feed: Mutex::new(feed),
+        installer: target.clone(),
+        fault,
+        served: Mutex::default(),
+    });
+    let mut configuration = config(&root);
+    configuration.current_version = "1.0.0-stable-abcdef0".into();
+    configuration.small_updates = enabled;
+    let service = NativeUpdateService::new_for_test(configuration, vec![key], server.clone());
+    Case {
+        root,
+        server,
+        service,
+        target,
+    }
+}
+fn case(fault: Fault) -> Case {
+    case_with(fault, true, |_| {})
+}
+impl Case {
+    fn update(&self) {
+        assert!(self.service.check().ok);
+        assert!(self.service.download().ok);
+        self.service.settle();
+    }
+    fn path(&self, relative: &str) -> PathBuf {
+        self.root.0.join(relative)
+    }
+    /// The full installer arrived whole and verified, and nothing is left behind.
+    fn assert_fell_back(&self, why: &str) {
+        assert_eq!(
+            self.service.snapshot()["status"],
+            "ready_to_install",
+            "{why}"
+        );
+        assert_eq!(self.server.full_downloads(), 1, "{why}");
+        assert!(fs::read(self.path(STAGED)).unwrap() == self.target, "{why}");
+        self.assert_no_scratch();
+    }
+    fn assert_no_scratch(&self) {
+        let left: Vec<_> = fs::read_dir(self.path("updates/1.2.0"))
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter(|name| name.starts_with(".installer-files-"))
+            .collect();
+        assert!(left.is_empty(), "{left:?}");
+    }
+}
+
+#[test]
+fn only_the_changed_stretch_is_downloaded_and_the_installer_is_identical() {
+    let case = case(Fault::None);
+    case.update();
+    assert_eq!(case.service.snapshot()["status"], "ready_to_install");
+    assert!(fs::read(case.path(STAGED)).unwrap() == case.target);
+    assert_eq!(case.server.full_downloads(), 0);
+    let bytes = case.server.ranged_bytes();
+    assert!((500_123..2_600_000).contains(&bytes), "{bytes}");
+    assert_eq!(case.server.served.lock().unwrap().len(), 1);
+    case.assert_no_scratch();
+}
+
+#[test]
+fn off_by_default_downloads_everything_and_keeps_no_extra_installer() {
+    assert!(!creator_native_updates::UpdateConfig::new(PathBuf::new(), "1.0.0").small_updates);
+    let case = case_with(Fault::None, false, |_| {});
+    case.update();
+    case.assert_fell_back("off");
+    assert!(!case.path(BASE).exists());
+}
+
+#[test]
+fn the_installer_of_the_running_version_stays_for_the_next_update_and_only_that_one() {
+    let case = case(Fault::None);
+    fs::create_dir_all(case.path("updates/0.9.0")).unwrap();
+    fs::create_dir_all(case.path("updates/1.0.0-other")).unwrap();
+    assert!(case.service.check().ok);
+    assert!(case.path(BASE).exists());
+    assert!(!case.path("updates/0.9.0").exists());
+    assert!(!case.path("updates/1.0.0-other").exists());
+}
+
+#[test]
+fn a_part_list_that_is_not_the_signed_one_is_never_used() {
+    // Changed after signing: the whole feed is refused and nothing is offered.
+    let case = case(Fault::None);
+    let other = json!([1000, STANDARD.encode([0u8; 32])]);
+    case.server.feed.lock().unwrap()["installerFiles"]["parts"][0] = other;
+    let answer = case.service.check();
+    assert_eq!(
+        answer.error.as_deref(),
+        Some("update_feed_signature_invalid")
+    );
+    assert!(!case.service.download().ok);
+    assert!(case.server.served.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_signed_but_wrong_part_list_falls_back_to_the_full_installer() {
+    type Change = fn(&mut Value);
+    let changes: [(&str, Change); 6] = [
+        ("schema", |b| {
+            b["installerFiles"]["schema"] = json!("codevalanche.installer-files@1")
+        }),
+        ("empty", |b| b["installerFiles"]["parts"] = json!([])),
+        ("total", |b| {
+            b["installerFiles"]["parts"].as_array_mut().unwrap().pop();
+        }),
+        ("size", |b| {
+            b["installerFiles"]["parts"][0][0] = json!(1u64 << 40)
+        }),
+        ("hash", |b| {
+            b["installerFiles"]["parts"][0][1] = json!("AAAA")
+        }),
+        // Well formed, every part served as listed, but not this installer.
+        ("order", |b| {
+            b["installerFiles"]["parts"]
+                .as_array_mut()
+                .unwrap()
+                .swap(0, 1)
+        }),
+    ];
+    for (why, change) in changes {
+        let case = case_with(Fault::None, true, change);
+        case.update();
+        case.assert_fell_back(why);
+    }
+}
+
+#[test]
+fn a_broken_transfer_falls_back_to_the_full_installer() {
+    for (why, fault) in [
+        ("corrupt", Fault::CorruptRange),
+        ("interrupted", Fault::CutRange),
+        ("ranges ignored", Fault::IgnoresRange),
+        ("another range", Fault::OtherRange),
+        ("unreachable", Fault::Unreachable),
+        ("bad length", Fault::BadLength),
+        ("extra byte", Fault::ExtraByte),
+        ("encoded", Fault::Encoded),
+    ] {
+        let case = case(fault);
+        case.update();
+        assert!(
+            matches!(
+                case.server.served.lock().unwrap().as_slice(),
+                [Some(_), None]
+            ),
+            "{why}"
+        );
+        case.assert_fell_back(why);
+    }
+}
+
+#[test]
+fn a_missing_or_foreign_base_downloads_the_full_installer() {
+    type Damage = fn(&Case);
+    let damages: [(&str, Damage); 4] = [
+        ("missing", |c| fs::remove_file(c.path(BASE)).unwrap()),
+        ("record missing", |c| {
+            fs::remove_file(c.path("updates/1.0.0/download.json")).unwrap()
+        }),
+        ("empty", |c| fs::write(c.path(BASE), b"").unwrap()),
+        ("another file", |c| {
+            fs::write(c.path(BASE), noise(9, 6_000_000)).unwrap()
+        }),
+    ];
+    for (why, damage) in damages {
+        let case = case(Fault::None);
+        damage(&case);
+        case.update();
+        case.assert_fell_back(why);
+    }
+}
+
+#[test]
+fn a_locally_modified_base_costs_a_few_more_bytes_and_never_reaches_the_result() {
+    let case = case(Fault::None);
+    let mut old = fs::read(case.path(BASE)).unwrap();
+    old[1_000_000] ^= 1;
+    fs::write(case.path(BASE), old).unwrap();
+    case.update();
+    assert_eq!(case.service.snapshot()["status"], "ready_to_install");
+    assert!(fs::read(case.path(STAGED)).unwrap() == case.target);
+    assert_eq!(case.server.full_downloads(), 0);
+}
+
+#[test]
+fn an_older_feed_or_version_never_brings_the_app_back() {
+    let case = case(Fault::None);
+    assert!(case.service.check().ok);
+    // Correctly signed, with a part list, but issued before the one already seen.
+    let mut replayed = body();
+    replayed["issuedAt"] = json!("2026-10-01T10:00:00Z");
+    replayed["version"] = json!("1.1.0");
+    replayed["installerFiles"] = json!({"schema":"codevalanche.installer-files@2","parts":[]});
+    *case.server.feed.lock().unwrap() = sign(replayed).0;
+    assert_eq!(
+        case.service.check().error.as_deref(),
+        Some("update_feed_invalid")
+    );
+    // Newer feed, older version than the running one.
+    let mut older = body();
+    older["issuedAt"] = json!("2026-10-29T10:00:00Z");
+    older["version"] = json!("0.9.0");
+    *case.server.feed.lock().unwrap() = sign(older).0;
+    assert!(case.service.check().ok);
+    assert_eq!(case.service.snapshot()["status"], "up-to-date");
+    assert!(!case.service.download().ok);
+    assert!(case.server.served.lock().unwrap().is_empty());
+}
+
+/// Runs `act` once, on the download thread, at the first progress `when` accepts.
+fn at_progress(
+    case: &Case,
+    when: impl Fn(u64) -> bool + Send + Sync + 'static,
+    act: impl Fn() + Send + Sync + 'static,
+) -> Subscription {
+    let acted = AtomicBool::new(false);
+    case.service.subscribe(Arc::new(move |state| {
+        let done = state["bytesDownloaded"].as_u64().unwrap_or(0);
+        if state["status"] == "downloading"
+            && done > 0
+            && when(done)
+            && !acted.swap(true, Ordering::SeqCst)
+        {
+            act();
+        }
+    }))
+}
+fn pause_at(case: &Case, when: impl Fn(u64) -> bool + Send + Sync + 'static) -> Subscription {
+    let service = Arc::downgrade(&case.service);
+    at_progress(case, when, move || {
+        assert!(service.upgrade().unwrap().pause().ok);
+    })
+}
+
+#[test]
+fn pausing_a_small_update_stops_it_at_once_and_resuming_finishes_it() {
+    let case = case(Fault::None);
+    // The first part is copied from the base, long before the missing stretch.
+    let subscription = pause_at(&case, |_| true);
+    case.update();
+    assert_eq!(case.service.snapshot()["status"], "paused");
+    // Neither the missing stretch nor the full installer was asked for.
+    assert!(case.server.served.lock().unwrap().is_empty());
+    case.assert_no_scratch();
+    assert!(case.path(BASE).exists());
+    drop(subscription);
+    assert!(case.service.download().ok);
+    case.service.settle();
+    assert_eq!(case.service.snapshot()["status"], "ready_to_install");
+    assert!(fs::read(case.path(STAGED)).unwrap() == case.target);
+    assert_eq!(case.server.full_downloads(), 0);
+}
+
+#[test]
+fn pausing_at_the_last_byte_keeps_the_finished_file_and_resuming_downloads_nothing() {
+    let case = case(Fault::None);
+    let total = case.target.len() as u64;
+    let subscription = pause_at(&case, move |done| done == total);
+    case.update();
+    assert_eq!(case.service.snapshot()["status"], "paused");
+    assert!(!case.path(STAGED).exists());
+    assert_eq!(case.server.served.lock().unwrap().len(), 1);
+    case.assert_no_scratch();
+    drop(subscription);
+    assert!(case.service.download().ok);
+    case.service.settle();
+    assert_eq!(case.service.snapshot()["status"], "ready_to_install");
+    assert!(fs::read(case.path(STAGED)).unwrap() == case.target);
+    assert_eq!(case.server.served.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn cancelling_a_small_update_stops_it_at_once_and_it_can_be_downloaded_again() {
+    let case = case(Fault::None);
+    let (started, moving) = std::sync::mpsc::channel();
+    // Holds the transfer still until the person's Cancel is on record, so the
+    // result does not depend on which thread is faster.
+    let record = case.path("updates/update-person-stop.json");
+    let subscription = at_progress(
+        &case,
+        |_| true,
+        move || {
+            started.send(()).unwrap();
+            for _ in 0..1000 {
+                if record.exists() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        },
+    );
+    assert!(case.service.check().ok);
+    assert!(case.service.download().ok);
+    moving.recv_timeout(Duration::from_secs(30)).unwrap();
+    assert!(case.service.cancel().ok);
+    assert_eq!(case.service.snapshot()["status"], "available");
+    assert!(case.server.served.lock().unwrap().is_empty());
+    assert!(!case.path("updates/1.2.0").exists());
+    assert!(case.path(BASE).exists());
+    drop(subscription);
+    assert!(case.service.download().ok);
+    case.service.settle();
+    assert_eq!(case.service.snapshot()["status"], "ready_to_install");
+    assert!(fs::read(case.path(STAGED)).unwrap() == case.target);
+    assert_eq!(case.server.full_downloads(), 0);
+}
+
+#[test]
+fn drafts_conversations_and_settings_beside_the_staging_folder_stay_untouched() {
+    let case = case(Fault::None);
+    let files = [
+        "settings.json",
+        "conversations/a.json",
+        "drafts/b.json",
+        "auth/c",
+    ];
+    for file in files {
+        fs::create_dir_all(case.path(file).parent().unwrap()).unwrap();
+        fs::write(case.path(file), file).unwrap();
+    }
+    case.update();
+    for file in files {
+        assert_eq!(fs::read_to_string(case.path(file)).unwrap(), file);
+    }
+    let mut entries: Vec<_> = fs::read_dir(&case.root.0)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    entries.sort();
+    assert_eq!(
+        entries,
+        [
+            "auth",
+            "conversations",
+            "drafts",
+            "settings.json",
+            "updates"
+        ]
+    );
+}

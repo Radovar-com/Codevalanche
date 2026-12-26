@@ -19,9 +19,13 @@ export function rustTestPrograms(metadata) {
   return [...new Set(names)].sort()
 }
 
-/** The cargo runs of one part. The first part also has the libraries, the programs and the documentation tests. */
+/**
+ * The cargo runs of one part. The first part has the libraries, the programs and the documentation tests, which
+ * take as long as a whole share of the test programs; the other parts share those.
+ */
 export function rustFleetPartPasses(testArgs, programs, { part, parts }) {
-  const mine = programs.filter((_, index) => index % parts === part - 1).flatMap(name => ["--test", name])
+  const sharing = Math.max(parts - 1, 1)
+  const mine = programs.filter((_, index) => index % sharing === (parts === 1 ? 0 : part - 2)).flatMap(name => ["--test", name])
   return [
     // Tests start these by path; only a build, never a test run, produces them as plain programs.
     ["build", ...testArgs.slice(1).filter(arg => arg !== "--no-fail-fast"), "--examples"],

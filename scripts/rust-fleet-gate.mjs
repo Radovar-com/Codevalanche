@@ -13,7 +13,7 @@
  *   node scripts/rust-fleet-gate.mjs              build + test the whole fleet
  *   node scripts/rust-fleet-gate.mjs --no-build   test only (binaries assumed present)
  *   node scripts/rust-fleet-gate.mjs --json       deterministic machine-readable report
- *   CODEVALANCHE_RUST_FLEET_PART=2/4              the same build, and the second quarter of the test programs
+ *   CODEVALANCHE_RUST_FLEET_PART=2/5              the same build, and the first quarter of the test programs
  */
 
 import { spawnSync } from "node:child_process"

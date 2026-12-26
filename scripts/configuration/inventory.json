@@ -2799,7 +2799,7 @@
         },
         {
           "file": "tests/git/fn6-process-native.rs",
-          "line": 8,
+          "line": 10,
           "key": "CARGO_TARGET_DIR",
           "kind": "native-read",
           "fallback": null
@@ -23867,6 +23867,22 @@
       ]
     },
     {
+      "name": "FN6_PROCESS_FIXTURE",
+      "purpose": "Control al testelor sau al calificării; vezi cititorii.",
+      "secret": false,
+      "testOnly": true,
+      "status": "numai în teste",
+      "reads": [
+        {
+          "file": "tests/git/fn6-process-native.rs",
+          "line": 8,
+          "key": "FN6_PROCESS_FIXTURE",
+          "kind": "native-read",
+          "fallback": null
+        }
+      ]
+    },
+    {
       "name": "FN6_RUN_CENSUS",
       "purpose": "Opțiune de execuție; semantica exactă este definită de cititorii indicați.",
       "secret": false,
@@ -23937,7 +23953,7 @@
         },
         {
           "file": "tests/git/fn6-process-native.rs",
-          "line": 24,
+          "line": 29,
           "key": "FN6_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -42291,7 +42307,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 455,
+          "line": 476,
           "usage": "CI"
         },
         {
@@ -71712,7 +71728,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 467,
+          "line": 488,
           "usage": "CI"
         },
         {

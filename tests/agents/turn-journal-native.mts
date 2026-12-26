@@ -4,6 +4,7 @@ import { createInterface } from "node:readline"
 import assert from "node:assert/strict"
 import { build } from "esbuild"
 import { chromium } from "@playwright/test"
+import { CODEVALANCHE_STUDIO_MESSAGES_RO as ro } from "../helpers/localizedTexts.mts"
 
 const bundle = await build({
   stdin: { resolveDir: process.cwd(), loader: "tsx", contents: `
@@ -15,7 +16,7 @@ const bundle = await build({
   plugins: [{ name: "fixture-localization", setup(builder) {
     builder.onResolve({ filter: /codevalancheStudioLocalization/ }, () => ({ path: "ro", namespace: "fixture" }))
     builder.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({ resolveDir: process.cwd(), contents: `
-      import {CODEVALANCHE_STUDIO_MESSAGES_RO as ro} from '../helpers/localizedTexts.mts'
+      const ro = ${JSON.stringify(ro)}
       export const translateCodevalancheStudio = key => ro[key] ?? key
       export const useCodevalancheStudioLocalization = () => ({ translator: {formattingLocale:'ro'}, t: translateCodevalancheStudio })
     ` }))

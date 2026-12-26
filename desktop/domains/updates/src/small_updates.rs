@@ -234,6 +234,60 @@ fn request_range(
     Ok(response.body)
 }
 
+/// Continue a dropped range once, at the exact next byte still needed by
+/// read_exact. Even a split part must pass its single signed hash before
+/// reaching the file. The retry budget is shared by all ranges.
+struct Ranges<'a> {
+    transport: &'a dyn HttpTransport,
+    candidate: &'a Candidate,
+    control: &'a AtomicU8,
+    retry: Option<&'a Path>,
+    body: Option<Box<dyn Read + Send>>,
+    next: u64,
+    end: u64,
+}
+
+impl Read for Ranges<'_> {
+    fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        use std::io::Error;
+        if bytes.is_empty() {
+            return Ok(0);
+        }
+        loop {
+            aborted(self.control).map_err(Error::other)?;
+            if self.body.is_none() {
+                match request_range(
+                    self.transport,
+                    self.candidate,
+                    self.next,
+                    self.end - self.next,
+                ) {
+                    Ok(body) => self.body = Some(body),
+                    Err(code) if code == "update_transport_failed" => {}
+                    Err(code) => return Err(Error::other(code)),
+                }
+            }
+            if let Some(input) = &mut self.body {
+                match input.read(bytes) {
+                    Ok(n) if n > 0 || self.next == self.end => {
+                        self.next += n as u64;
+                        return Ok(n);
+                    }
+                    Err(error) if self.next == self.end => return Err(error),
+                    _ => {}
+                }
+            }
+            aborted(self.control).map_err(Error::other)?;
+            let marker = self
+                .retry
+                .take()
+                .ok_or_else(|| Error::other("installer_files_transfer_failed"))?;
+            fs::create_dir(marker)?;
+            self.body = None;
+        }
+    }
+}
+
 /// Downloads short reusable stretches again when they only separate two
 /// missing parts, so a scattered change does not become hundreds of requests.
 fn bridge(parts: &mut [Part]) {
@@ -266,21 +320,43 @@ fn read_part(input: &mut dyn Read, part: &Part, buffer: &mut [u8]) -> Result<(),
 const SCRATCH: &str = ".installer-files-v2";
 pub(crate) const REBUILT: &str = "installer.rebuilt";
 
-/// The service has one writer. A directory left over at the start of the
-/// next transfer means the last writer never finished. Reclaim only its
-/// assembly file. Never interpret it as a resumable HTTP prefix.
-pub(crate) fn discard_interrupted(version_dir: &Path) -> bool {
+pub(crate) struct Assembly<'a> {
+    version_dir: &'a Path,
+    retry: bool,
+}
+
+/// One shared retry for a lost process or a lost connection. An empty
+/// directory records the spent retry before issuing another range request.
+/// Never consume the previous writer's bytes as an HTTP prefix.
+pub(crate) fn discard_interrupted(version_dir: &Path, interrupted: bool) -> Option<Assembly<'_>> {
     let directory = version_dir.join(SCRATCH);
-    match fs::symlink_metadata(&directory) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
-        Err(_) => true,
-        Ok(_) => {
-            if storage::remove_file(&directory.join("assembled")).is_ok() {
-                let _ = fs::remove_dir(directory);
-            }
-            true
+    let retry = directory.join("retry");
+    storage::validate_ancestors(&retry).ok()?;
+    let previous = directory.try_exists().ok()?;
+    if previous {
+        let spent = retry.try_exists().ok()?;
+        // A crash between removing the spent marker and its parent leaves
+        // an empty directory. It must not grant a fresh retry on restart.
+        let assembled = directory.join("assembled");
+        let had_output = fs::symlink_metadata(&assembled).is_ok();
+        storage::remove_file(&assembled).ok()?;
+        if spent {
+            fs::remove_dir(&retry).ok()?;
+        }
+        fs::remove_dir(&directory).ok()?;
+        if spent || !had_output {
+            return None;
         }
     }
+    // A scratch directory without recovery authority is stale. An interrupted
+    // HTTP transfer without scratch stays on HTTP, even at offset zero.
+    if previous != interrupted {
+        return None;
+    }
+    Some(Assembly {
+        version_dir,
+        retry: previous,
+    })
 }
 
 /// Use the same on-disk pause signal as the whole-file writer, but never
@@ -314,13 +390,13 @@ fn write_part(output: &mut File, bytes: &[u8]) -> std::io::Result<()> {
 pub(crate) fn reconstruct(
     base_installer: &Path,
     candidate: &Candidate,
-    root: &Path,
+    assembly: Assembly<'_>,
     keys: &[String],
     transport: &dyn HttpTransport,
     control: &AtomicU8,
     mut progress: impl FnMut(u64),
 ) -> bool {
-    let version_dir = root.join(&candidate.version);
+    let version_dir = assembly.version_dir;
     let partial = version_dir.join("installer.part");
     let mut started = false;
     let mut no_space = false;
@@ -335,7 +411,7 @@ pub(crate) fn reconstruct(
     };
     let outcome = (|| {
         let mut parts = parts(candidate, keys)?;
-        storage::create_dir(&version_dir)?;
+        storage::create_dir(version_dir)?;
         // A nonempty partial belongs to the ordinary resumable transfer.
         create_pause_marker(&partial)?;
         let mut base = storage::open_file(base_installer, false, false)?;
@@ -352,6 +428,10 @@ pub(crate) fn reconstruct(
         storage::validate_ancestors(&directory)?;
         fs::create_dir(&directory).map_err(&mut storage_failure)?;
         started = true;
+        let retry = directory.join("retry");
+        if assembly.retry {
+            fs::create_dir(&retry).map_err(&mut storage_failure)?;
+        }
         let assembled = directory.join("assembled");
         let known = index(&mut base, control)?;
         for part in &mut parts {
@@ -375,38 +455,45 @@ pub(crate) fn reconstruct(
         let mut whole = Sha512::new();
         let mut buffer = vec![0u8; MAX_PART];
         let mut done = 0u64;
-        let mut body: Option<Box<dyn Read + Send>> = None;
+        let mut ranges = Ranges {
+            transport,
+            candidate,
+            control,
+            retry: (!assembly.retry).then_some(retry.as_path()),
+            body: None,
+            next: 0,
+            end: 0,
+        };
         for (position, part) in parts.iter().enumerate() {
             aborted(control)?;
             if let Some(offset) = part.base {
-                body = None;
                 base.seek(SeekFrom::Start(offset))
                     .map_err(|_| "installer_files_base_unreadable")?;
                 read_part(&mut base, part, &mut buffer)?;
             } else {
-                if body.is_none() {
-                    let length = parts[position..]
+                if ranges.body.is_none() {
+                    let length: u64 = parts[position..]
                         .iter()
                         .take_while(|part| part.base.is_none())
                         .map(|part| part.size)
                         .sum();
-                    body = Some(request_range(transport, candidate, done, length)?);
+                    ranges.next = done;
+                    ranges.end = done + length;
                 }
-                let input = body.as_mut().ok_or("installer_files_transfer_failed")?;
-                read_part(input.as_mut(), part, &mut buffer)?;
+                read_part(&mut ranges, part, &mut buffer)?;
                 if parts
                     .get(position + 1)
                     .is_none_or(|next| next.base.is_some())
                 {
                     aborted(control)?;
-                    if input
+                    if ranges
                         .read(&mut [0u8; 1])
                         .map_err(|_| "installer_files_transfer_failed")?
                         != 0
                     {
                         return Err("installer_files_size_mismatch".into());
                     }
-                    body = None;
+                    ranges.body = None;
                 }
             }
             aborted(control)?;
@@ -430,7 +517,7 @@ pub(crate) fn reconstruct(
         Ok::<_, String>(true)
     })();
     if started {
-        discard_interrupted(&version_dir);
+        let _ = discard_interrupted(version_dir, false);
         if !matches!(outcome, Ok(true)) && aborted(control).is_ok() {
             progress(0);
         }

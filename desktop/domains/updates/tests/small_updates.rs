@@ -67,6 +67,10 @@ enum Fault {
     None,
     CorruptRange,
     CutRange,
+    CutOnce,
+    CutThenCorrupt,
+    RepeatedInterrupt,
+    UnreachableOnce,
     IgnoresRange,
     OtherRange,
     Unreachable,
@@ -130,7 +134,11 @@ impl HttpTransport for Server {
                 },
             )
         });
-        self.served.lock().unwrap().push(range);
+        let first_request = {
+            let mut served = self.served.lock().unwrap();
+            served.push(range);
+            served.len() == 1
+        };
         if self.fault == Fault::Offline {
             return Err("update_transport_failed".into());
         }
@@ -141,14 +149,20 @@ impl HttpTransport for Server {
                 Box::new(Cursor::new(self.installer.clone())),
             );
         };
-        if self.fault == Fault::Unreachable {
+        if self.fault == Fault::Unreachable
+            || (self.fault == Fault::UnreachableOnce && first_request)
+        {
             return Err("update_transport_failed".into());
         }
         let mut bytes = self.installer[first..=last].to_vec();
-        if self.fault == Fault::CorruptRange {
-            bytes[7] ^= 1;
+        if self.fault == Fault::CorruptRange
+            || (self.fault == Fault::CutThenCorrupt && !first_request)
+        {
+            bytes[0] ^= 1;
         }
-        if self.fault == Fault::CutRange {
+        if self.fault == Fault::CutRange
+            || (matches!(self.fault, Fault::CutOnce | Fault::CutThenCorrupt) && first_request)
+        {
             bytes.truncate(bytes.len() / 2);
         }
         let told = first + usize::from(self.fault == Fault::OtherRange);
@@ -157,6 +171,18 @@ impl HttpTransport for Server {
             format!("bytes {told}-{last}/{}", self.installer.len()),
         )]);
         match self.fault {
+            Fault::RepeatedInterrupt => {
+                struct Interrupted(usize);
+                impl Read for Interrupted {
+                    fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                        // Fail a busy loop deterministically instead of hanging the suite.
+                        self.0 += 1;
+                        assert!(self.0 <= 4, "unbounded Interrupted reads");
+                        Err(std::io::ErrorKind::Interrupted.into())
+                    }
+                }
+                return answer(206, headers, Box::new(Interrupted(0)));
+            }
             Fault::BadLength => {
                 headers.insert("content-length".into(), "1".into());
             }
@@ -341,6 +367,7 @@ fn a_broken_transfer_falls_back_to_the_full_installer() {
     for (why, fault) in [
         ("corrupt", Fault::CorruptRange),
         ("interrupted", Fault::CutRange),
+        ("corrupt after interruption", Fault::CutThenCorrupt),
         ("ranges ignored", Fault::IgnoresRange),
         ("another range", Fault::OtherRange),
         ("unreachable", Fault::Unreachable),
@@ -350,13 +377,20 @@ fn a_broken_transfer_falls_back_to_the_full_installer() {
     ] {
         let case = case(fault);
         case.update();
-        assert!(
-            matches!(
-                case.server.served.lock().unwrap().as_slice(),
-                [Some(_), None]
-            ),
-            "{why}"
-        );
+        let served = case.server.served.lock().unwrap();
+        if matches!(
+            fault,
+            Fault::CutRange | Fault::CutThenCorrupt | Fault::Unreachable
+        ) {
+            assert!(
+                matches!(served.as_slice(), [Some(_), Some(_), None]),
+                "{why}"
+            );
+        } else {
+            assert!(matches!(served.as_slice(), [Some(_), None]), "{why}");
+        }
+        drop(served);
+        assert!(case.path(BASE).is_file(), "{why}");
         case.assert_fell_back(why);
     }
 }
@@ -667,6 +701,105 @@ fn drafts_conversations_and_settings_beside_the_staging_folder_stay_untouched() 
 }
 
 #[test]
+fn v2_a_single_interruption_retries_only_the_missing_range() {
+    for fault in [Fault::CutOnce, Fault::UnreachableOnce] {
+        let case = case(fault);
+        let marker = case.path("updates/1.2.0/.installer-files-v2/retry");
+        let recorded = Arc::new(AtomicBool::new(false));
+        let seen = recorded.clone();
+        let _subscription = at_progress(
+            &case,
+            move |_| marker.is_dir(),
+            move || seen.store(true, Ordering::SeqCst),
+        );
+        case.update();
+        assert!(recorded.load(Ordering::SeqCst));
+        let served = case.server.served.lock().unwrap();
+        let [Some((start, end)), Some((again, last))] = served.as_slice() else {
+            panic!("expected two ranges and no full transfer: {served:?}");
+        };
+        assert_eq!(last, end);
+        let received = if fault == Fault::CutOnce {
+            (*end + 1 - *start) / 2
+        } else {
+            0
+        };
+        assert_eq!(*again, *start + received);
+        assert_eq!(case.service.snapshot()["status"], "ready_to_install");
+        assert!(fs::read(case.path(STAGED)).unwrap() == case.target);
+        assert!(case.path(BASE).is_file());
+        case.assert_no_scratch();
+    }
+}
+
+#[test]
+fn v2_a_reader_returning_interrupted_forever_exhausts_the_same_retry() {
+    let case = case(Fault::RepeatedInterrupt);
+    case.update();
+    assert!(matches!(
+        case.server.served.lock().unwrap().as_slice(),
+        [Some(_), Some(_), None]
+    ));
+    case.assert_fell_back("repeated Interrupted without progress");
+}
+
+#[test]
+fn v2_crash_during_retry_cleanup_cannot_rearm_the_retry() {
+    let case = case(Fault::None);
+    let scratch = case.path("updates/1.2.0/.installer-files-v2");
+    fs::create_dir_all(&scratch).unwrap();
+    // Both assembled and retry were removed, but their parent survived.
+    fs::write(case.path("updates/1.2.0/installer.part"), b"").unwrap();
+    case.update();
+    assert_eq!(*case.server.served.lock().unwrap(), vec![None]);
+    case.assert_fell_back("interrupted cleanup");
+}
+
+#[test]
+fn v2_empty_http_prefix_after_fallback_stays_on_http() {
+    let case = case(Fault::None);
+    let file = case.path("updates/1.2.0/installer.part");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::write(file, b"").unwrap();
+    case.update();
+    assert_eq!(*case.server.served.lock().unwrap(), vec![None]);
+    case.assert_fell_back("HTTP transfer had already started");
+}
+
+#[test]
+fn v2_only_one_small_retry_survives_a_restart() {
+    for (spent, fault) in [
+        (false, Fault::None),
+        (false, Fault::CutRange),
+        (true, Fault::None),
+    ] {
+        let case = case(fault);
+        let scratch = case.path("updates/1.2.0/.installer-files-v2");
+        fs::create_dir_all(&scratch).unwrap();
+        fs::write(scratch.join("assembled"), b"untrusted bytes").unwrap();
+        fs::write(case.path("updates/1.2.0/installer.part"), b"").unwrap();
+        if spent {
+            fs::create_dir(scratch.join("retry")).unwrap();
+        }
+        assert!(case.service.check().ok);
+        assert_eq!(case.service.snapshot()["downloadInterrupted"], true);
+        assert!(case.service.download().ok);
+        case.service.settle();
+        let served = case.server.served.lock().unwrap();
+        if spent {
+            assert_eq!(served.as_slice(), &[None]);
+        } else if fault == Fault::CutRange {
+            assert!(matches!(served.as_slice(), [Some(_), None]));
+        } else {
+            assert!(matches!(served.as_slice(), [Some(_)]));
+        }
+        assert_eq!(case.service.snapshot()["status"], "ready_to_install");
+        assert!(fs::read(case.path(STAGED)).unwrap() == case.target);
+        case.assert_no_scratch();
+    }
+}
+
+#[test]
 fn interrupted_assembly_is_discarded_before_one_full_download() {
     for base_present in [true, false] {
         let case = case(Fault::None);
@@ -700,7 +833,7 @@ fn offline_during_both_attempts_does_not_report_discarded_bytes() {
     case.update();
     assert!(matches!(
         case.server.served.lock().unwrap().as_slice(),
-        [Some(_), None]
+        [Some(_), Some(_), None]
     ));
     assert_eq!(case.service.snapshot()["status"], "failed");
     assert_eq!(case.service.snapshot()["bytesDownloaded"], 0);

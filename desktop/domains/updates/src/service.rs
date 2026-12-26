@@ -517,7 +517,7 @@ impl NativeUpdateService {
         let Ok(_operation) = self.operation.try_lock() else {
             return ActionResult::err("update_operation_in_progress");
         };
-        let candidate = {
+        let (candidate, interrupted) = {
             let mut inner = self.record();
             if inner.active {
                 return ActionResult::err("update_download_already_running");
@@ -542,9 +542,10 @@ impl NativeUpdateService {
             self.stop.store(0, Ordering::SeqCst);
             inner.active = true;
             inner.state["status"] = json!("downloading");
+            let interrupted = inner.state["downloadInterrupted"] == true;
             Self::set_download_flags(&mut inner.state, false, false);
             inner.state["failureCode"] = json!("");
-            candidate
+            (candidate, interrupted)
         };
         self.events.emit(self.snapshot());
         let service = self.clone();
@@ -552,7 +553,7 @@ impl NativeUpdateService {
             .name("creator-update-download".into())
             .spawn(move || {
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    service.transfer(&candidate)
+                    service.transfer(&candidate, interrupted)
                 }));
                 match result {
                     Ok(Err(code)) => {
@@ -815,7 +816,7 @@ impl NativeUpdateService {
         )
         .map_err(|_| "update_metadata_persist_failed".into())
     }
-    fn transfer(&self, candidate: &Candidate) -> Result<(), String> {
+    fn transfer(&self, candidate: &Candidate, interrupted: bool) -> Result<(), String> {
         let dir = self.config.staging_root.join(&candidate.version);
         storage::create_dir(&dir)?;
         let partial = dir.join("installer.part");
@@ -828,7 +829,9 @@ impl NativeUpdateService {
         };
         let small = self.config.small_updates && self.config.experimental_installer_files.is_none();
         let rebuilt = dir.join(crate::small_updates::REBUILT);
-        let interrupted = small && crate::small_updates::discard_interrupted(&dir);
+        let assembly = small
+            .then(|| crate::small_updates::discard_interrupted(&dir, interrupted))
+            .flatten();
         let reconstructed = if let Some(config) = &self.config.experimental_installer_files {
             crate::installer_files::reconstruct(
                 config,
@@ -856,13 +859,11 @@ impl NativeUpdateService {
                 storage::remove_file(&rebuilt)?;
                 false
             }
-        } else if interrupted {
-            false
-        } else if let Some(base) = self.small_update_base() {
+        } else if let Some((assembly, base)) = assembly.zip(self.small_update_base()) {
             crate::small_updates::reconstruct(
                 &base,
                 candidate,
-                &self.config.staging_root,
+                assembly,
                 &self.keys,
                 self.transport.as_ref(),
                 &self.stop,

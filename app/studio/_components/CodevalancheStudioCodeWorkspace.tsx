@@ -371,9 +371,11 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
           {filteredTree.length > 0 ? (
             <CodeTree entries={filteredTree} tree={input.tree} removedPath={removedPath} selectedPath={input.selectedPath || ""} onSelectPath={selectPath} workspaceId={input.workspaceId} />
           ) : query ? (
-            <EmptyState testId={partialTree ? "code-tree-root-truncated" : "code-tree-empty"}
-              message={partialTree ? studioT("studio.remaining.moreFilesNotShown") : studioT("studio.remaining.noFilesMatchQuery", { query })}
-              actionLabel={studioT("studio.core.clear")} onAction={() => input.onChangeFileSearch("")} />
+            <div data-testid="code-tree-empty">
+              <EmptyState testId={partialTree ? "code-tree-root-truncated" : undefined}
+                message={partialTree ? studioT("studio.remaining.moreFilesNotShown") : studioT("studio.remaining.noFilesMatchQuery", { query })}
+                actionLabel={studioT("studio.core.clear")} onAction={() => input.onChangeFileSearch("")} />
+            </div>
           ) : (
             <EmptyState variant="inline" testId={partialTree ? "code-tree-root-truncated" : "code-tree-empty"}
               message={partialTree ? studioT("studio.remaining.moreFilesNotShown") : studioT("studio.remaining.projectHasNoFiles")}

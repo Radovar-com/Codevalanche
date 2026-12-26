@@ -97,3 +97,11 @@ fn an_ordinary_save_carries_no_text_back() {
     assert!(saved.get("content").is_none());
     assert!(next);
 }
+
+#[test]
+fn retained_bytes_06_keep_bom_mixed_endings_and_unterminated_tail() {
+    let before = "\u{feff}one\r\ntwo\n3\r\n4\n5\n6\n7\n8\n9\n10\neleven\r\ntwelve";
+    let after = before.replace("one", "ONE").replace("twelve", "TWELVE");
+    let (disk, ..) = review(before, Some(&after), &["rejected", "accepted"]);
+    assert_eq!(disk, before.replace("twelve", "TWELVE").as_bytes());
+}

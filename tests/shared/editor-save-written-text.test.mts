@@ -75,3 +75,11 @@ test("a save response leaves other changes, deletions and uncertain drafts to th
   assert.equal(refreshedDuringSave(SENT, WRITTEN, WRITTEN, true).conflict?.kind, "external_edit")
   assert.equal(refreshedDuringSave(SENT, "outside", "outside").conflict?.theirs, "outside")
 })
+
+test("retained_bytes_24 a combined BOM and EOL echo keeps new typing and the next baseline", () => {
+  const saved = "\uFEFFnew\r\n"
+  const state = refreshedDuringSave("new\n", saved, saved)
+  assert.equal(state.baselineCodeContent, saved)
+  assert.equal(state.codeContent, "new\nmore\n")
+  assert.equal(state.conflict, null)
+})

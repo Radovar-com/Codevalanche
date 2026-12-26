@@ -121,36 +121,29 @@ jobs:
         working-directory: desktop/native/rust
         run: |
           cargo fetch --locked
-          cargo test --release --workspace --offline --lib --bins --test delete_guard_commands --test path_escape_matrix --no-run --message-format=json > "$RUNNER_TEMP/build.json"
+          cargo test --release --offline -p codevalanche-computer-use-host -p codevalanche-account-credential-authority -p codevalanche-fs-journal-atomic --lib --bins --no-run --message-format=json > "$RUNNER_TEMP/build.json"
       - name: Repeat
         shell: python
         run: |
           import json, os, subprocess, time
-          programs = {}
+          programs = []
           for line in open(os.environ["RUNNER_TEMP"] + "/build.json", encoding="utf8"):
               m = json.loads(line) if line.startswith("{") else {}
               if m.get("executable") and m.get("profile", {}).get("test"):
-                  programs.setdefault((os.path.basename(os.path.dirname(m["manifest_path"])), m["target"]["name"].replace("-", "_")), (m["executable"], os.path.dirname(m["manifest_path"])))
-          def run(crate, target, times, *filters):
-              for (folder, name), (exe, cwd) in programs.items():
-                  if folder != crate or name != target: continue
-                  bad = 0; began = time.time()
+                  programs.append((m["executable"], os.path.dirname(m["manifest_path"])))
+          def run(part, times, *filters):
+              for exe, cwd in programs:
+                  if part not in cwd: continue
+                  bad = 0; began = time.time(); first = ""
                   for i in range(times):
                       r = subprocess.run([exe, *filters], cwd=cwd, capture_output=True, text=True, encoding="utf8", errors="replace")
                       out = r.stdout + r.stderr
+                      if not first: first = str([l for l in out.splitlines() if l.startswith("test result")])
                       if r.returncode:
                           bad += 1
-                          if bad <= 4: print("---", crate, "run", i, "\n" + "\n".join([l[:900] for l in out.splitlines() if "... ok" not in l and l.strip()][-45:]))
-                      elif i == 0: print([l for l in out.splitlines() if l.startswith("test result")])
-                  print("=====", crate, target, filters, times, "runs,", bad, "failed,", round(time.time() - began), "s", flush=True)
-          run("codevalanche-agent-process", "delete_guard_commands", 1)
-          run("codevalanche-projects", "path_escape_matrix", 1)
-          run("codevalanche-missions", "codevalanche_missions", 1, "loop_tests")
-          run("codevalanche-projects", "codevalanche_projects", 1, "panel_tests")
-          run("codevalanche-native-secret-store", "codevalanche_native_secret_store", 3)
-          run("codevalanche-workspace-kernel", "codevalanche_workspace_kernel", 1)
-          for crate, target in {k for k in programs if k[0] in ("codevalanche-cli-update", "codevalanche-computer-use-host")}:
-              run(crate, target, 6)
-          run("codevalanche-account-credential-authority", "codevalanche_account_credential_authority", 12)
-          run("codevalanche-fs-journal", "codevalanche_fs_journal", 6)
-          run("codevalanche-fs-journal", "codevalanche_fs_journal", 60, "concurrent_acquirers")
+                          if bad <= 6: print("---", part, "run", i, "\n" + "\n".join([l[:900] for l in out.splitlines() if "... ok" not in l and l.strip()][-45:]))
+                  print("=====", part, os.path.basename(exe), filters, times, "runs,", bad, "failed,", round(time.time() - began), "s", first, flush=True)
+          run("computer-use-host", 40)
+          run("fs-journal-atomic", 150, "concurrent_acquirers")
+          run("fs-journal-atomic", 20, "lock::")
+          run("credential-authority", 25)

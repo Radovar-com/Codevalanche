@@ -37,6 +37,7 @@ export function CodevalancheConversationHoverCard(input: {
   /** Where the card says it works: an agent's own copy, or the checkout's branch. */
   branch: string | null
   modelDriverId: CodevalancheProviderDriverId | null
+  agentId?: string | null
   updatedLabel: string
   updatedTitle: string
   children: ReactNode
@@ -82,7 +83,7 @@ export function CodevalancheConversationHoverCard(input: {
               aria-label={`${studioT("studio.remaining.model")}: ${selectedModelLabel}${effortLabel ? `, ${studioT("studio.remaining.reasoning")}: ${effortLabel}` : ""}`}
               className={metadataRowClass}
             >
-              {input.modelDriverId ? <ProviderIcon provider={input.modelDriverId} className={metadataIconClass} /> : null}
+              {input.modelDriverId ? <ProviderIcon provider={input.modelDriverId} agentId={input.agentId} className={metadataIconClass} /> : null}
               <span className="sr-only">{studioT("studio.remaining.model")}: </span>
               <span className="min-w-0 truncate" title={selectedModelLabel}>{selectedModelLabel}</span>
               {effortLabel ? (

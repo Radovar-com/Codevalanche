@@ -27,7 +27,7 @@ import { isWorkspaceConversationUnread, type CodevalancheWorkspaceConversationSu
 import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/workspaceTypes.ts";
 
 import type { CodevalancheComposerExecutionContext } from "@/lib/codevalanche/workspace/workspaceExecutionContext.ts";
-import { useCodevalancheConversationModelLabel, useCodevalancheStudioSidebarBranch } from "./codevalancheStudioSidebarCardData";
+import { useCodevalancheConversationAgentId, useCodevalancheConversationModelLabel, useCodevalancheStudioSidebarBranch } from "./codevalancheStudioSidebarCardData";
 import { deriveSidebarConversationSignal, shortSidebarModelLabel, sidebarCardNeedsYou } from "./codevalancheStudioSidebarCardModel.ts";
 import { isSidebarCardClosed, readSidebarCardAttention, readSidebarCardLabels, useCodevalancheStudioSidebarCardEnvironment } from "./codevalancheStudioSidebarCardContext";
 import { projectSidebarBranchLabel, projectSidebarPlaceOf, useCodevalancheStudioProjectCardSource } from "./CodevalancheStudioProjectSidebarCardParts";
@@ -288,7 +288,7 @@ export function ConversationRow(input: {
       keyboardActionsRef.current?.(action)
     }}
     presentation={{ homeRow: input.homeRow, boardCard: input.boardCard, sideChatNested: Boolean(input.sideChatSource), conversation, href: conversationHref, tabIndex: rowTabIndex, isActive: input.isActive, isNavigating, isPinned, isUnread,
-      isAwaitingApproval: input.isAwaitingApproval, isRunning: input.isRunning, reorderable: input.reorderable, forkLineageTitle, agentDriverId,
+      isAwaitingApproval: input.isAwaitingApproval, isRunning: input.isRunning, reorderable: input.reorderable, forkLineageTitle, agentDriverId, agentId: agent.agentId,
       signal, branch, modelLabel: agent.modelLabel, ultra: agent.ultra, menuOpen, projectCard, labels,
       onPointerDown: handleConversationPointerDown, onClick: handleConversationNavigation,
       isRouteActive: input.isRouteActive,
@@ -305,7 +305,7 @@ export function ConversationRow(input: {
           }
         },
       }),
-      renderLink: input.remoteReadOnlyPresentation ? undefined : link => <CodevalancheConversationHoverCard conversation={conversation} workspace={input.workspace} branch={branch} modelDriverId={agentDriverId}
+      renderLink: input.remoteReadOnlyPresentation ? undefined : link => <CodevalancheConversationHoverCard conversation={conversation} workspace={input.workspace} branch={branch} modelDriverId={agentDriverId} agentId={agent.agentId}
         updatedLabel={formatConversationUpdatedAt(conversation.updatedAt)} updatedTitle={formatConversationUpdatedAtTitle(conversation.updatedAt)}>{link}</CodevalancheConversationHoverCard>,
       actions: input.remoteReadOnlyPresentation ? null : <div data-testid="conversation-row-menu" className="cv-sbc-acts">
             <Button variant="native" size="unstyled" type="button"
@@ -379,7 +379,7 @@ function useConversationAgent(input: {
   conversation: CodevalancheWorkspaceConversationSummary
   workspaceId: string
   composerDraftStorageSubject?: StudioComposerDraftStorageSubject
-}): { driverId: CodevalancheProviderDriverId | null; modelLabel: string | null; ultra: boolean; environment: CodevalancheComposerExecutionContext["environment"] | null } {
+}): { driverId: CodevalancheProviderDriverId | null; agentId: string | null; modelLabel: string | null; ultra: boolean; environment: CodevalancheComposerExecutionContext["environment"] | null } {
   const { composerDraftStorageSubject, workspaceId } = input
   const conversationId = input.conversation.id
   const [draft, setDraft] = useState<{ modelId: string | null; connectionId: string | null; effort: string | null; environment: CodevalancheComposerExecutionContext["environment"] | null }>({ modelId: null, connectionId: null, effort: null, environment: null })
@@ -415,10 +415,13 @@ function useConversationAgent(input: {
   }, [composerDraftStorageSubject, workspaceId, conversationId])
 
   const modelId = draft.modelId || input.conversation.modelId
-  const modelLabel = useCodevalancheConversationModelLabel(modelId, draft.connectionId || input.conversation.modelPreference?.modelChoice.connectionId)
+  const connectionId = draft.connectionId || input.conversation.modelPreference?.modelChoice.connectionId
+  const modelLabel = useCodevalancheConversationModelLabel(modelId, connectionId)
+  const agentId = useCodevalancheConversationAgentId(connectionId)
   const effort = draft.effort || input.conversation.reasoningEffort
   return {
     driverId: modelId ? resolveCodevalancheModelProviderDriverId(modelId) : null,
+    agentId,
     modelLabel: modelLabel ? shortSidebarModelLabel(modelLabel) : null,
     ultra: effort === "ultra",
     environment: draft.environment,

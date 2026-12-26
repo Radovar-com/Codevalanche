@@ -19,11 +19,11 @@ export function CodevalancheStudioTaskBoardBody(input: {
   unread?: boolean
   time?: { label: string; title?: string; dateTime?: string } | null
   branch?: string | null
-  model?: { provider: CodevalancheProviderDriverId | null; label: string } | null
+  model?: { provider: CodevalancheProviderDriverId | null; agentId?: string | null; label: string } | null
   labels?: readonly CodevalancheStudioConversationLabel[]
 }) {
   const provider = <span className="cv-tb-provider">{input.model?.provider
-    ? <ProviderIcon provider={input.model.provider} className="size-[var(--cv-icon)]" /> : <MessagesSquare className="size-[var(--cv-icon)]" aria-hidden="true" />}</span>
+    ? <ProviderIcon provider={input.model.provider} agentId={input.model.agentId} className="size-[var(--cv-icon)]" /> : <MessagesSquare className="size-[var(--cv-icon)]" aria-hidden="true" />}</span>
   const title = <span className="cv-tb-title">
     <span className="cv-tb-text" data-testid="sidebar-card-title" dir="auto" title={input.title}>{input.title}</span>
     {input.labels?.length ? <CodevalancheStudioSidebarCardLabels labels={input.labels} /> : null}

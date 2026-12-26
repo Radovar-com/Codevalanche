@@ -56,6 +56,10 @@ function knownModelLabel(modelId: string, connectionId: string | null | undefine
       row.connectionId === connectionId && row.driverId === requested.driverId
       && (row.kind === "native_account" || row.kind === "managed_account"))
     : undefined
+  // An agent program names its models in its own inventory entry.
+  const agentLabel = connectionId && requested.kind === "qualified"
+    ? agentConnection(snapshot, connectionId)?.modelReferences.find(ref => matchesId(ref.modelId))?.label?.trim() : undefined
+  if (agentLabel) return agentLabel
   const legacyId = entry?.legacyConnectionId && entry.managedConfiguration?.enabledForNewRuns !== false
     && entry.modelReferences.some(ref => ref.choice?.connectionId === connectionId && ref.source !== "unavailable" && matchesId(ref.modelId)
       && !entry.modelPresentation?.hiddenModelIds.includes(ref.modelId))
@@ -84,11 +88,27 @@ function knownModelLabel(modelId: string, connectionId: string | null | undefine
   return MODEL_LABELS.get(modelId) ?? MODEL_LABELS.get(pickerModelId) ?? MODEL_ID_LABEL_ALIASES[modelId] ?? null
 }
 
+function agentConnection(snapshot: CodevalancheDesktopModelsAuthoritySnapshot | null, connectionId: string | null | undefined) {
+  return connectionId ? snapshot?.presentation?.configuredConnectionInventory?.entries.find(row =>
+    row.connectionId === connectionId && row.kind === "external_agent") : undefined
+}
+
+/** The agent program behind a conversation's connection (`dedicated:antigravity`), for its own mark. */
+export function codevalancheConversationAgentId(connectionId: string | null | undefined,
+  snapshot: CodevalancheDesktopModelsAuthoritySnapshot | null = readCodevalancheDesktopModelsAuthoritySnapshot()): string | null {
+  return agentConnection(snapshot, connectionId)?.externalAgent?.agentId ?? null
+}
+
 const noModelsSnapshot = () => null
 /** The row and its hover consume the composer's existing scoped publication; no extra discovery. */
 export function useCodevalancheConversationModelLabel(modelId: string | null | undefined, connectionId?: string | null): string | null {
   const snapshot = useSyncExternalStore(subscribeCodevalancheDesktopModelsAuthoritySnapshot, readCodevalancheDesktopModelsAuthoritySnapshot, noModelsSnapshot)
   return modelId ? codevalancheConversationModelLabel(modelId, connectionId, snapshot) : null
+}
+
+export function useCodevalancheConversationAgentId(connectionId: string | null | undefined): string | null {
+  return useSyncExternalStore(subscribeCodevalancheDesktopModelsAuthoritySnapshot,
+    () => codevalancheConversationAgentId(connectionId), noModelsSnapshot)
 }
 
 const WORKSPACE_BRANCH_CACHE_TTL_MS = 30_000

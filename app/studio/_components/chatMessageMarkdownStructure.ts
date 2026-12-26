@@ -48,7 +48,7 @@ const FLOW_PARENTS = new Set(["root", "blockquote", "listItem", "footnoteDefinit
 type Parse = (markdown: string) => Root
 type Extension = ReturnType<typeof gfm>
 type Construct = Extract<NonNullable<Extension["flow"]>[number], { tokenize: unknown }>
-type State = ReturnType<Construct["tokenize"]>
+type MarkdownStep = ReturnType<Construct["tokenize"]>
 
 /** GitHub's heading slug, with every letter and mark of every script kept. */
 export function slugifyCodevalancheAssistantHeading(text: string): string {
@@ -62,7 +62,7 @@ const TAB = -2 // Micromark codes below TAB are CR, LF and CRLF.
 const tabContinuation: Construct = {
   partial: true,
   tokenize(effects, ok, nok) {
-    const next: State = code => {
+    const next: MarkdownStep = code => {
       if (code === TAB) return ok(code)
       if (code === null || code > TAB) return nok(code)
       effects.enter("lineEnding")
@@ -83,11 +83,11 @@ const disclosureLine: Construct = {
   concrete: true,
   tokenize(effects, ok, nok) {
     let first = true
-    const finish: State = code => {
+    const finish: MarkdownStep = code => {
       effects.exit("htmlFlow")
       return ok(code)
     }
-    const scan: State = code => {
+    const scan: MarkdownStep = code => {
       if (code !== null && code >= TAB) {
         effects.consume(code)
         return scan
@@ -101,7 +101,7 @@ const disclosureLine: Construct = {
       }
       return code === null ? finish(code) : effects.attempt(tabContinuation, start, finish)(code)
     }
-    const start: State = code => {
+    const start: MarkdownStep = code => {
       if (first) effects.enter("htmlFlow")
       effects.enter("htmlFlowData")
       return scan(code)

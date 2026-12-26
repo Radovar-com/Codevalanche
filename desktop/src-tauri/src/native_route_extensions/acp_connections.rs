@@ -32,6 +32,7 @@ use codevalanche_agent_runtime::{
         auto_antigravity,
         distribution::{self, Distribution},
         flow::{self, Dedicated, Dependencies, Installed, Registry},
+        live_models,
         package_install::{self, ProcessRunner},
         probe, user_antigravity, user_pi,
     },
@@ -525,6 +526,31 @@ impl ExtensionHandler for AcpConnectionsRoute {
         let head = ExtensionResponse { status: 200, headers: ndjson_headers(), body: Vec::new() };
         Some(Ok((head, Some(Box::new(SignInStream { sign_in })))))
     }
+}
+
+/// The connected agents of the profile, with their model lists kept current
+/// (`acp_setup::live_models`): checked with the same doors as Settings' own check.
+pub fn live_source() -> live_models::LiveAcpSource {
+    let mut environment: BTreeMap<String, String> = crate::bootstrap::inherited_environment();
+    crate::playlist_mode::project_agent_user_profile(&mut environment);
+    live_models::LiveAcpSource::new(
+        move |root| {
+            Box::new(Doors {
+                root: root.to_owned(),
+                transport: None,
+                #[cfg(test)]
+                fixture_archive_digest: None,
+                registry: None,
+                environment: environment.clone(),
+                cancelled: Arc::new(AtomicBool::new(false)),
+                challenges: None,
+            })
+        },
+        |agent, outcome| match outcome {
+            Ok(()) => crate::logging::info("acp.models.refreshed", Some(json!({"agent":agent}))),
+            Err(error) => crate::logging::info("acp.models.kept", Some(json!({"agent":agent,"reason":error}))),
+        },
+    )
 }
 
 pub fn build(environment: &HashMap<&str, &str>) -> Option<Arc<dyn ExtensionHandler>> {

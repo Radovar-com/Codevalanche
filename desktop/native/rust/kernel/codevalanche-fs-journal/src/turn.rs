@@ -15,7 +15,6 @@
 pub use versions::FileVersion;
 pub use selection::UndoChoices;
 use history::{blob_refs, RetentionEntry};
-use nodes::Listings;
 #[path = "turn_recovery.rs"] mod turn_recovery;
 #[path = "turn_remove.rs"] mod turn_remove;
 #[path = "turn_nodes.rs"] mod nodes;
@@ -536,37 +535,6 @@ impl TurnStore {
             self.event(format!("finish:cleanup-deferred:{}", error.code.as_str()));
         }
         Ok(snapshot.record)
-    }
-    /// Re-adds baseline paths the new capture no longer sees (ignore rules
-    /// changed); a path that is busy right now is excluded instead.
-    fn keep_baseline(&self, before: &Tree, after: &mut Tree, volatile: &mut Volatile) -> FsResult<()> {
-        let mut new_names = None;
-        let mut listings = Listings::new();
-        for path in before.keys() {
-            if after.contains_key(path) || is_volatile(volatile, path) {
-                continue;
-            }
-            match self.kept_node(path) {
-                Ok(Some(node)) => {
-                    // The same file under a name changed only in case is one file, not two.
-                    let new_names = new_names.get_or_insert_with(|| {
-                        after.keys().filter(|name| !before.contains_key(*name)).map(|name| (turn_tree::volatile::key(name), name.clone())).collect::<BTreeMap<_, _>>()
-                    });
-                    if let Some(other) = new_names.get(&turn_tree::volatile::key(path)) {
-                        if !self.is_spelled(path, &mut listings)? {
-                            after.remove(other);
-                        }
-                    }
-                    after.insert(path.clone(), node);
-                }
-                Ok(None) => {}
-                Err(error) if turn_tree::volatile_error(&error) => {
-                    volatile.insert(path.clone());
-                }
-                Err(error) => return Err(error),
-            }
-        }
-        Ok(())
     }
     /// Another run starts writing in this folder without its own turn (a
     /// second agent, a Missions wake). The active turn, if any, can no longer

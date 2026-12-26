@@ -12,6 +12,37 @@ impl TurnStore {
     pub(super) fn kept_node(&self, path: &Path) -> FsResult<Option<Node>> {
         Self::present(turn_tree::read_node(&self.filesystem, path, &self.blobs, &self.limits))
     }
+    /// Re-adds baseline paths the new capture no longer sees (ignore rules
+    /// changed); a path that is busy right now is excluded instead.
+    pub(super) fn keep_baseline(&self, before: &Tree, after: &mut Tree, volatile: &mut Volatile) -> FsResult<()> {
+        let mut new_names = None;
+        let mut listings = Listings::new();
+        for path in before.keys() {
+            if after.contains_key(path) || is_volatile(volatile, path) {
+                continue;
+            }
+            match self.kept_node(path) {
+                Ok(Some(node)) => {
+                    // The same file under a name changed only in case is one file, not two.
+                    let new_names = new_names.get_or_insert_with(|| {
+                        after.keys().filter(|name| !before.contains_key(*name)).map(|name| (key(name), name.clone())).collect::<BTreeMap<_, _>>()
+                    });
+                    if let Some(other) = new_names.get(&key(path)) {
+                        if !self.is_spelled(path, &mut listings)? {
+                            after.remove(other);
+                        }
+                    }
+                    after.insert(path.clone(), node);
+                }
+                Ok(None) => {}
+                Err(error) if turn_tree::volatile_error(&error) => {
+                    volatile.insert(path.clone());
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(())
+    }
     /// Names of `after` that are a file `before` and `after` already name, changed only in case. A
     /// turn kept by an older version holds both, and undoing one would take away the only file.
     pub(super) fn twins(&self, before: &Tree, after: &Tree) -> FsResult<BTreeSet<PathBuf>> {

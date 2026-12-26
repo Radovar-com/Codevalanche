@@ -1164,11 +1164,13 @@ l=dist,../other; IFS=,; for d in $l; do rm -r $d; done
 %%
 IFS=:; l=dist:../other; if true; then rm -r $l; fi
 %%
-D:; Remove-Item data -Recurse
+Write-Host "D:\x"; foreach ($d in 'dist','..\other') { Remove-Item $d -Recurse -Force }
 %%
-D:; if (1) { Remove-Item data -Recurse }
+@D@; Remove-Item data -Recurse
 %%
-cmd /c "D: & del data.txt"
+@D@; if (1) { Remove-Item data -Recurse }
+%%
+cmd /c "@D@ & del data.txt"
 %%
 cd sub; [IO.File]::Delete('..\a.txt')
 %%

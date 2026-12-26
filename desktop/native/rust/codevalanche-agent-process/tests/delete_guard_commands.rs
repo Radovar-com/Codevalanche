@@ -20,7 +20,9 @@ fn decided_otherwise(list: &str, refused: bool) -> Vec<String> {
     for file in ["a.txt", "b.txt", "x.log", "sub/old.txt", "src/a.ts", "../x.txt", "../other/file.txt"] {
         std::fs::write(project.join(file), "x").unwrap();
     }
-    let commands = list.replace("\r\n", "\n").replace("@P@", project.to_str().unwrap()).replace("@O@", other.to_str().unwrap());
+    // A drive the project is not on.
+    let drive = if top.to_ascii_uppercase().starts_with("D:") { "E:" } else { "D:" };
+    let commands = list.replace("\r\n", "\n").replace("@D@", drive).replace("@P@", project.to_str().unwrap()).replace("@O@", other.to_str().unwrap());
     commands.trim_end().split("\n%%\n").filter(|command| {
         // A folder added to the project changes nothing for the others.
         let added = ProjectFolders::new(&project, [Path::new(&top).join("added")]);

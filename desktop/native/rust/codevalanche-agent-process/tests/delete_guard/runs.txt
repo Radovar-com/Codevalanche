@@ -850,6 +850,8 @@ $root = "@P@"; foreach ($d in 'dist','build') { $p = Join-Path $root $d; if (Tes
 %%
 $root = "@P@"; foreach ($d in 'dist','build') { $p = "$root\$d"; if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
 %%
+Write-Host "D:\x"; foreach ($d in 'dist','build') { Remove-Item $d -Recurse -Force }
+%%
 foreach ($d in 'dist','build') { Remove-Item (Join-Path $PWD $d) -Recurse -Force }
 %%
 foreach ($d in "dist", "build") { if (Test-Path $d) { Remove-Item $d -Recurse -Force; Write-Host "removed $d" } }

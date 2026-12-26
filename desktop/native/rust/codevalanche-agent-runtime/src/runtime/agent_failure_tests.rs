@@ -38,6 +38,7 @@ fn a_key_in_the_words_is_masked_even_across_the_cut() {
     let shown = words(
         &json!({"message": format!("{} Authorization: Bearer {key}", "x".repeat(MAX_WORDS - 40))}),
     )
+    .map(cut)
     .unwrap();
     assert!(!shown.contains("abcdefgh"), "{shown}");
     assert!(shown.chars().count() <= MAX_WORDS + 1);
@@ -105,4 +106,26 @@ fn words_of_an_error_that_did_not_end_the_run_are_dropped() {
         settle(&mut failure, Some("ZCode closed.".into())).as_deref(),
         Some("ZCode closed.")
     );
+}
+
+#[test]
+fn a_known_value_across_the_cut_never_shows_its_start() {
+    struct Heard(std::sync::Mutex<Option<String>>);
+    impl ActorEventSink for Heard {
+        // As the run owner does: the person's own values are masked in what the agent said.
+        fn commit(&self, event: Value) -> crate::AgentResult<()> {
+            let said = event["message"].as_str().unwrap();
+            let shown = codevalanche_agent_process::known_text::complete(said, &["harbour-violet-seventeen".into()]);
+            *self.0.lock().unwrap() = Some(shown);
+            Ok(())
+        }
+        fn result(&self, _: crate::actors::ActorResult) -> crate::AgentResult<()> {
+            Ok(())
+        }
+    }
+    let sink = Heard(Default::default());
+    tell(&sink, &json!({"message": format!("{} harbour-violet-seventeen", "x".repeat(MAX_WORDS - 10))}));
+    let shown = settle(&mut Some("pi_turn_failed".into()), sink.0.into_inner().unwrap()).unwrap();
+    assert!(!shown.contains("harb"), "{shown}");
+    assert!(shown.chars().count() <= MAX_WORDS + 1);
 }

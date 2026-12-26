@@ -62,15 +62,19 @@ pub fn words(error: &Value) -> Option<String> {
         (None, Some(detail)) => detail.to_owned(),
         (None, None) => return None,
     };
-    // Masked whole, cut after: a cut key would no longer be recognised.
-    let shown = codevalanche_agent_process::redaction::diagnostic(&all);
-    Some(match shown.char_indices().nth(MAX_WORDS) {
-        Some((end, _)) => format!("{}…", shown[..end].trim_end()),
-        None => shown,
-    })
+    Some(codevalanche_agent_process::redaction::diagnostic(&all))
 }
 
-/// Hands the agent's own reason to the run owner. An error without words says nothing.
+/// Cut only once everything is masked: a cut key would no longer be recognised.
+fn cut(shown: String) -> String {
+    match shown.char_indices().nth(MAX_WORDS) {
+        Some((end, _)) => format!("{}…", shown[..end].trim_end()),
+        None => shown,
+    }
+}
+
+/// Hands the agent's own reason, whole, to the run owner, which masks the
+/// person's own values in it. An error without words says nothing.
 pub(crate) fn tell(sink: &dyn ActorEventSink, error: &Value) {
     if let Some(message) = words(error) {
         let _ = sink.commit(json!({"kind":"failure_message","message":message}));
@@ -88,7 +92,7 @@ pub(crate) fn settle(failure: &mut Option<String>, words: Option<String>) -> Opt
     if words.as_deref().is_some_and(names_a_usage_limit) {
         *failure = Some(USAGE_LIMIT_CODE.into());
     }
-    words
+    words.map(cut)
 }
 
 /// Whether the words name a usage limit that resets with time, not in seconds

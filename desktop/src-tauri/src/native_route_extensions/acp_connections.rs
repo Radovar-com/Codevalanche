@@ -551,6 +551,7 @@ pub fn live_source() -> live_models::LiveAcpSource {
             Err(error) => crate::logging::info("acp.models.kept", Some(json!({"agent":agent,"reason":error}))),
         },
     )
+    .resting(std::time::Duration::from_secs(20))
 }
 
 pub fn build(environment: &HashMap<&str, &str>) -> Option<Arc<dyn ExtensionHandler>> {

@@ -8,16 +8,17 @@
 //! subscription offers today is what the picker shows.
 //!
 //! The list already saved stays until a newer one arrives: offline, signed out
-//! or a program that does not start changes nothing.
+//! or a program that does not start changes nothing, and neither does an answer
+//! without models or without the sign-in the person has.
 use super::flow::{self, Dependencies, Fail};
-use crate::acp_connections::{inventory::ConfiguredAcpSource, policy, store, writer};
+use crate::acp_connections::{inventory::{self, ConfiguredAcpSource}, policy, store, writer};
 use codevalanche_ai_connections::feed::{AcpAgents, AcpSource};
 use serde_json::Value;
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 /// How long a list is taken as it is.
@@ -64,13 +65,26 @@ pub fn refresh(root: &Path, row: &Value, deps: &dyn Dependencies) -> Result<(), 
     let pinned = row["launch"]["dedicatedAgent"]
         .is_string()
         .then_some(installation);
-    let mut probe = deps.probe(&row["launch"], &home, None, pinned)?;
+    let answer = deps.probe(&row["launch"], &home, None, pinned);
+    // Removed while it was asked: its program may have written its sign-in again, or
+    // held it open when the folder was removed.
+    if matches!(store::get(root, connection_id), Ok(None)) {
+        let _ = std::fs::remove_dir_all(&home);
+        return Err("acp_configuration_changed".into());
+    }
+    let mut probe = answer?;
     if probe["sessionCreated"] != true
         || (row["probe"]["nativeAuthenticated"] == true && probe["nativeAuthenticated"] != true)
     {
         return Err("acp_authentication_required".into());
     }
     flow::keep_sign_in_method(agent_id, &row["probe"], &mut probe);
+    let mut next = row.clone();
+    next["probe"] = probe.clone();
+    let ((ready, models), (still_ready, still_models)) = (inventory::offered(row), inventory::offered(&next));
+    if (ready && !still_ready) || (models > 0 && still_models == 0) {
+        return Err("acp_models_not_listed".into());
+    }
     writer::observe(
         root,
         connection_id,
@@ -96,6 +110,7 @@ pub struct LiveAcpSource {
     /// Told the agent id and how its round ended (the shell's log).
     report: Arc<Report>,
     asked: Arc<Mutex<Asked>>,
+    not_before: Instant,
 }
 
 /// Ends the round also when a check panics.
@@ -119,7 +134,15 @@ impl LiveAcpSource {
             doors: Arc::new(doors),
             report: Arc::new(report),
             asked: Arc::default(),
+            not_before: Instant::now(),
         }
+    }
+
+    /// No program is started before this long from now: the app's own start and
+    /// the first message come first.
+    pub fn resting(mut self, rest: Duration) -> Self {
+        self.not_before = Instant::now() + rest;
+        self
     }
 
     /// Starts a round when a list is old. True while a round is under way.
@@ -156,12 +179,21 @@ impl LiveAcpSource {
         drop(asked);
         let round = Round(self.asked.clone(), root.to_owned());
         let (doors, report) = (self.doors.clone(), self.report.clone());
+        let not_before = self.not_before;
         std::thread::Builder::new()
             .name("acp-live-models".into())
             .spawn(move || {
+                std::thread::sleep(not_before.saturating_duration_since(Instant::now()));
                 let doors = doors(&round.1);
                 for row in due {
-                    let outcome = refresh(&round.1, &row, doors.as_ref());
+                    // Its turn came later: the person may have changed or removed it.
+                    let id = row["connectionId"].as_str().unwrap_or_default();
+                    let same = matches!(store::get(&round.1, id), Ok(Some(now)) if now["revision"] == row["revision"]);
+                    let outcome = if same {
+                        refresh(&round.1, &row, doors.as_ref())
+                    } else {
+                        Err("acp_configuration_changed".into())
+                    };
                     report(
                         row["agentId"].as_str().unwrap_or_default(),
                         outcome.as_ref().map(|_| ()).map_err(String::as_str),

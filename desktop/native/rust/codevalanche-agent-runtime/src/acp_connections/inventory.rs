@@ -34,6 +34,24 @@ impl AcpSource for ConfiguredAcpSource {
 }
 
 fn project(row: &Value, observed_at: &str) -> AcpRow {
+    let entry = entry(row, observed_at);
+    AcpRow {
+        agent_id: row["agentId"].as_str().unwrap_or_default().to_owned(),
+        connection_id: row["connectionId"].as_str().unwrap_or_default().to_owned(),
+        entry: ojson::parse(&entry.to_string()).expect("constructed inventory JSON"),
+    }
+}
+
+/// What the picker offers from a stored row: whether it can start a run, and how many models it names.
+pub(crate) fn offered(row: &Value) -> (bool, usize) {
+    let entry = entry(row, "");
+    (
+        entry["modelSelection"]["availability"] == "available",
+        entry["modelReferences"].as_array().map_or(0, Vec::len),
+    )
+}
+
+fn entry(row: &Value, observed_at: &str) -> Value {
     let agent_id = row["agentId"].as_str().expect("validated agent id");
     let connection_id = row["connectionId"]
         .as_str()
@@ -172,7 +190,7 @@ fn project(row: &Value, observed_at: &str) -> AcpRow {
         _ => "unknown",
     };
     let unknown_credential = axis("unknown", "unknown", "owner_observation");
-    let entry = json!({
+    json!({
         "kind": "external_agent", "connectionId": connection_id, "driverId": driver, "harnessId": harness,
         "label": row["label"], "method": method, "configurationRevision": row["revision"],
         "profileId": null, "legacyConnectionId": null, "externalAgent": external,
@@ -191,12 +209,7 @@ fn project(row: &Value, observed_at: &str) -> AcpRow {
         },
         "modelReferences": model_references, "modelSelection": model_selection,
         "routeReferences": [{"surface": "external_agent", "harnessId": harness, "evidence": "descriptor", "qualification": "unverified"}]
-    });
-    AcpRow {
-        agent_id: agent_id.to_owned(),
-        connection_id: connection_id.to_owned(),
-        entry: ojson::parse(&entry.to_string()).expect("constructed inventory JSON"),
-    }
+    })
 }
 
 fn axis(state: &str, freshness: &str, reason: &str) -> Value {

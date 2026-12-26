@@ -25,6 +25,7 @@ struct Program {
     checks: Arc<AtomicUsize>,
     /// Held by a test that looks at the screen while the program is still answering.
     gate: Arc<Mutex<()>>,
+    started: mpsc::Sender<()>,
 }
 impl Dependencies for Program {
     fn platform(&self) -> (&str, &str) {
@@ -45,6 +46,7 @@ impl Dependencies for Program {
     fn probe(&self, _: &Value, _: &Path, authentication: Option<(&str, &str)>, _: Option<&Value>) -> Result<Value, Fail> {
         assert!(authentication.is_none(), "no sign-in is ever started");
         self.checks.fetch_add(1, Ordering::SeqCst);
+        let _ = self.started.send(());
         let _open = self.gate.lock().unwrap_or_else(|p| p.into_inner());
         self.answer.clone()
     }
@@ -79,6 +81,7 @@ struct Desk {
     source: LiveAcpSource,
     checks: Arc<AtomicUsize>,
     gate: Arc<Mutex<()>>,
+    started: mpsc::Receiver<()>,
     ended: mpsc::Receiver<Result<(), String>>,
 }
 fn desk(row: Value, answer: Answer) -> Desk {
@@ -86,12 +89,13 @@ fn desk(row: Value, answer: Answer) -> Desk {
     std::fs::write(dir.path().join(store::FILE), json!({"schemaVersion": 1, "entries": [row]}).to_string()).unwrap();
     let (checks, gate) = (Arc::<AtomicUsize>::default(), Arc::<Mutex<()>>::default());
     let (sender, ended) = mpsc::channel();
+    let (start, started) = mpsc::channel();
     let doors = (checks.clone(), gate.clone());
     let source = LiveAcpSource::new(
-        move |_| Box::new(Program { answer: answer.clone(), checks: doors.0.clone(), gate: doors.1.clone() }),
+        move |_| Box::new(Program { answer: answer.clone(), checks: doors.0.clone(), gate: doors.1.clone(), started: start.clone() }),
         move |_, outcome| drop(sender.send(outcome.map_err(str::to_owned))),
     );
-    Desk { dir, source, checks, gate, ended }
+    Desk { dir, source, checks, gate, started, ended }
 }
 impl Desk {
     fn listed(&self) -> Vec<String> {
@@ -104,6 +108,10 @@ impl Desk {
     }
     fn saved(&self) -> Value {
         store::list(self.dir.path()).unwrap()[0].clone()
+    }
+    /// Waits until the program was started.
+    fn asked(&self) {
+        self.started.recv_timeout(Duration::from_secs(10)).unwrap()
     }
     fn round(&self) -> Result<(), String> {
         self.ended.recv_timeout(Duration::from_secs(10)).unwrap()
@@ -153,6 +161,7 @@ fn a_connection_removed_while_it_is_asked_stays_removed() {
     let desk = desk(row(OLD), Ok(with_model(NEW)));
     let held = desk.gate.lock().unwrap();
     assert!(desk.source.read(desk.dir.path()).refreshing);
+    desk.asked();
     let saved = desk.saved();
     writer::remove(desk.dir.path(), saved["connectionId"].as_str().unwrap(), saved["revision"].as_u64().unwrap()).unwrap();
     drop(held);
@@ -182,4 +191,61 @@ fn only_a_ready_list_that_is_old_or_older_than_its_program_is_asked() {
     let mut signed_out = row(OLD);
     signed_out["probe"]["sessionCreated"] = json!(false);
     assert!(!due(&signed_out, now));
+}
+
+/// The program opened a session, but its answer would leave the person without
+/// what they have now: no models, or a sign-in the app no longer recognizes.
+#[test]
+fn an_answer_that_would_empty_the_list_or_the_sign_in_is_not_saved() {
+    let mut no_models = with_model(NEW);
+    no_models["configOptions"] = json!([]);
+    no_models["models"] = json!({"availableModels": []});
+    let mut no_sign_in = with_model(NEW);
+    no_sign_in["authMethods"] = json!([{"id": "another-way", "name": "Another way", "type": "agent"}]);
+    no_sign_in.as_object_mut().unwrap().remove("authenticatedMethodId");
+    for answer in [no_models, no_sign_in] {
+        let desk = desk(row(OLD), Ok(answer));
+        let before = desk.listed();
+        assert!(!before.is_empty());
+        let _ = desk.round();
+        assert_eq!(desk.listed(), before);
+        assert_eq!(desk.saved(), row(OLD));
+    }
+}
+
+/// Removing a connection removes its own sign-in, also when the program was
+/// being asked at that moment and wrote in its folder afterwards.
+#[test]
+fn a_connection_removed_while_it_is_asked_leaves_no_sign_in_behind() {
+    for answer in [Ok(with_model(NEW)), Err("acp_process_failed".to_owned())] {
+        let desk = desk(row(OLD), answer);
+        let held = desk.gate.lock().unwrap();
+        assert!(desk.source.read(desk.dir.path()).refreshing);
+        desk.asked();
+        let saved = desk.saved();
+        let id = saved["connectionId"].as_str().unwrap().to_owned();
+        writer::remove(desk.dir.path(), &id, saved["revision"].as_u64().unwrap()).unwrap();
+        let home = desk.dir.path().join("acp-homes").join(&id);
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(home.join("credentials.json"), "{}").unwrap();
+        drop(held);
+        assert!(desk.round().is_err());
+        assert!(!home.exists());
+    }
+}
+
+/// While the app starts no program is started for a list, and one removed in
+/// that time is not started at all.
+#[test]
+fn a_source_at_rest_answers_at_once_and_starts_nothing_yet() {
+    let mut desk = desk(row(OLD), Ok(with_model(NEW)));
+    desk.source = desk.source.resting(Duration::from_secs(1));
+    let first = desk.source.read(desk.dir.path());
+    assert!(first.refreshing);
+    assert_eq!(first.rows.len(), 1);
+    assert_eq!(desk.checks.load(Ordering::SeqCst), 0);
+    let saved = desk.saved();
+    writer::remove(desk.dir.path(), saved["connectionId"].as_str().unwrap(), saved["revision"].as_u64().unwrap()).unwrap();
+    assert_eq!(desk.round(), Err("acp_configuration_changed".into()));
+    assert_eq!(desk.checks.load(Ordering::SeqCst), 0);
 }

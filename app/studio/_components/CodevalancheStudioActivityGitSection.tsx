@@ -340,6 +340,7 @@ export function CodevalancheStudioActivityPullRequestSection({
     <CodevalancheStudioActivityLabeledSection label={isGitLab && !others.length ? requestLabel : studioT("studio.remaining.pullRequests")}>
       {occupiesCurrent ? <section aria-label={requestLabel}>
         <PullRequestCard
+          key={JSON.stringify([workspaceId, conversationId, model?.repository?.provider, model?.repository?.forgeOrigin, currentRepository, currentNumber])}
           workspaceId={workspaceId}
           conversationId={conversationId}
           model={model}
@@ -376,7 +377,7 @@ function PullRequestCard(input: {
   lastReadAt?: string | null
   onRefresh: () => void
 }) {
-  const [fixRequested, setFixRequested] = useState(false)
+  const [fixOutcome, setFixOutcome] = useState<"accepted" | "retry" | null>(null)
   const isGitLab = input.model?.repository?.provider === "gitlab"
   if (input.phase === "idle" || (input.phase === "loading" && !input.model)) {
     return <SkeletonRegion label={studioT("studio.remaining.loadingCurrentPullRequest")}><SkeletonRow leading="none" lines={1} trailing className="h-8 px-2" /></SkeletonRegion>
@@ -408,15 +409,15 @@ function PullRequestCard(input: {
       reviewComments: pullRequest!.comments.map((comment) => ({ path: comment.path, line: comment.line, body: comment.body })),
       reviewCommentsIncomplete: pullRequest!.reviewCommentsIncomplete === true,
     })
-    window.dispatchEvent(new CustomEvent(CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, {
-      detail: {
-        workspaceId: input.workspaceId,
-        conversationId: input.conversationId,
-        pullRequestNumber: pullRequest!.number,
-        prompt,
-      },
-    }))
-    setFixRequested(true)
+    const detail = {
+      workspaceId: input.workspaceId,
+      conversationId: input.conversationId,
+      pullRequestNumber: pullRequest!.number,
+      prompt,
+      outcome: undefined as "accepted" | "draft_not_empty" | undefined,
+    }
+    window.dispatchEvent(new CustomEvent(CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, { detail }))
+    setFixOutcome(detail.outcome === "accepted" ? "accepted" : "retry")
   }
 
   return <div className="grid min-w-0 grid-cols-[minmax(0,1fr)]">
@@ -469,7 +470,8 @@ function PullRequestCard(input: {
         title={comment.author + (comment.path ? " · " + comment.path + (comment.line ? ":" + comment.line : "") : "") + "\n" + comment.body} />)}
     </> : null}
     {canFix ? <CodevalancheStudioActivityRow icon={<Wrench aria-hidden className="size-[var(--cv-icon)]" />}
-      label={fixRequested ? studioT("studio.remaining.fixRequested") : studioT("studio.controls.git.fix")} tone="accent" onClick={requestFix} /> : null}
+      label={studioT(fixOutcome === "accepted" ? "studio.remaining.fixRequested" : fixOutcome === "retry" ? "studio.remaining.retry" : "studio.controls.git.fix")}
+      tone="accent" onClick={requestFix} /> : null}
   </div>
 }
 

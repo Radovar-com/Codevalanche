@@ -127,6 +127,8 @@ export type CodevalancheStudioWatcherFixPullRequestDetail = {
    * restoring the user's draft immediately after submission.
    */
   preserveDraft?: boolean
+  /** Taking the event only identifies the listener. The turn needs its own receipt. */
+  submission?: Promise<"accepted" | "stopped" | "failed">
   outcome?: CodevalancheStudioWatcherFixPullRequestOutcome
 }
 const CODEVALANCHE_STUDIO_ACTIVITY_GIT_POLL_MS = 5_000

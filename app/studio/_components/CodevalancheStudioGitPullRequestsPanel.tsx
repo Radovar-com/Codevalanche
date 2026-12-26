@@ -148,8 +148,14 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
   const [watchBusy, setWatchBusy] = useState(false)
   const [watchHandover, setWatchHandover] = useState<"draft_not_empty" | null>(null)
   const watchRead = useRef(0)
+  const proposalInFlight = useRef<{ headSha: string; fixKey: string } | null>(null)
   const router = useRouter()
-  const [resolveRequested, setResolveRequested] = useState(false)
+  const [resolution, setResolution] = useState<{
+    workspace: string; number: number; headSha: string; prompt: string; conversation: string; state: "waiting" | "accepted" | "failed"
+  } | null>(null)
+  const resolveState = resolution && resolution.workspace === workspaceId && resolution.number === detail?.number
+    && resolution.conversation === (watch?.conversationId || input.conversationId) ? resolution.state : null
+  const resolveRequested = resolveState === "accepted"
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const { text: typed, keep: keepTyped, sending: creating, track: trackCreate } = useCodevalancheStudioKeptGitText<KeptPullRequestForm>(workspaceId, "pull-request")
   // The states hold what the form fills in by itself; typed text stands in front of it.
@@ -383,6 +389,11 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
       try {
         const status = await readWatch(number)
         if (!current()) return
+        const proposal = proposalInFlight.current
+        if (proposal && (!status?.active || status.lastError || status.pendingFix?.fixKey !== proposal.fixKey || status.pendingFix.acknowledgedAt)) {
+          proposalInFlight.current = null
+          setWatchBusy(false)
+        }
         setWatch(status)
         setWatchReadState("read")
       } catch {
@@ -408,7 +419,9 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     const pending = watch?.pendingFix
     if (!detail || !workspaceId || !conversationId || watchBusy || !pending || pending.acknowledgedAt) return
     const seq = detailRequestSeq.current
-    const current = () => detailOwnerActive.current && seq === detailRequestSeq.current
+    const proposal = { headSha: detail.headSha, fixKey: pending.fixKey }
+    proposalInFlight.current = proposal
+    const current = () => detailOwnerActive.current && seq === detailRequestSeq.current && proposalInFlight.current === proposal
     setWatchBusy(true)
     setWatchError(null)
     try {
@@ -441,7 +454,10 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     } catch (error) {
       if (current()) setWatchError(describeCodevalancheStudioPrError("watch", error))
     } finally {
-      if (current()) setWatchBusy(false)
+      if (current()) {
+        proposalInFlight.current = null
+        setWatchBusy(false)
+      }
     }
   }
 
@@ -450,20 +466,30 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     const prompt = buildCodevalancheStudioActivityPullRequestFixPrompt(readCodevalancheStudioPullRequestFixInput(detail))
     const targetConversationId = watch?.conversationId || input.conversationId || null
     if (targetConversationId) {
-      deliverPullRequestFixToConversation({
+      const request = { workspace: workspaceId, number: detail.number, headSha: detail.headSha, prompt, conversation: targetConversationId, state: "waiting" } as const
+      const busy = studioT("studio.queue.conversationBusy")
+      const clearBusy = () => setWatchError(current => current === busy ? null : current)
+      const result = deliverPullRequestFixToConversation({
+        pendingNotice: { owner: setWatchError, clear: clearBusy },
         workspaceId,
         conversationId: targetConversationId,
         pullRequestNumber: detail.number,
         prompt,
+        onSubmission: state => setResolution(current => current !== request ? current
+          : state === "stopped" ? null : { ...request, state }),
         navigate: (wsId, convId) => router.push(buildStudioConversationHref(wsId, convId)),
       })
-      setResolveRequested(true)
+      if (!result.delivered) {
+        if (result.reason === "pending") setWatchError(current => current ?? busy)
+        else setWatchError(studioT("studio.start.couldNotStartTask"))
+        return
+      }
+      clearBusy()
+      // Navigation only puts the request in an inbox. The open chat can confirm its submission.
+      setResolution(result.mode === "immediate" ? request : null)
       return
     }
-    window.dispatchEvent(new CustomEvent(CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT, {
-      detail: { workspaceId, conversationId: input.conversationId, pullRequestNumber: detail.number, prompt },
-    }))
-    setResolveRequested(true)
+    setWatchError(studioT("studio.git.watchConversationOpenFailed"))
   }, [detail, input.conversationId, router, watch?.conversationId, workspaceId])
 
   const readReviewedStagedChanges = useCallback(async () => {
@@ -643,6 +669,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     // previous one; re-reading the same one does not.
     if (clearCurrent) {
       ++detailRequestSeq.current
+      proposalInFlight.current = null
       setWatch(undefined)
       setWatchReadState("read")
       setWatchBusy(false)
@@ -655,7 +682,7 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
     setDetailError(null)
     setWatchError(null)
     setWatchHandover(null)
-    setResolveRequested(false)
+    if (clearCurrent) setResolution(null)
     try {
       const { res, body } = await Promise.race([
         (async () => {
@@ -677,7 +704,19 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
         setDetailError(describeCodevalancheStudioPrError("detail", body, res.status))
         throw new CodevalancheStudioError(CODEVALANCHE_STUDIO_ERROR_CODE.prReadFailed, studioT("studio.git.pr.readFailed"))
       }
-      setDetail(body.pullRequest)
+      const next = body.pullRequest
+      // Only a proposal is tied to a revision. A watch start or stop still belongs to the pull request.
+      if (proposalInFlight.current && (proposalInFlight.current.headSha !== next.headSha || next.state !== "open")) {
+        proposalInFlight.current = null
+        ++watchRead.current
+        setWatch(undefined)
+        setWatchBusy(false)
+      }
+      // Refreshing unchanged details keeps the receipt. A new review can change the request even on the same commit.
+      setResolution(current => current && current.headSha === next.headSha
+        && current.prompt === buildCodevalancheStudioActivityPullRequestFixPrompt(readCodevalancheStudioPullRequestFixInput(next))
+        ? current : null)
+      setDetail(next)
       setDetailReadVersion(current => current + 1)
     } catch (error) {
       if (detailOwnerActive.current && sequence === detailReadSequence.current) {
@@ -912,12 +951,13 @@ function CodevalancheStudioGitPullRequestsWorkspacePanel(input: { readonly works
             (resolveRequested ? <CodevalancheStudioPullRequestFixRequestedStatus /> : <Button variant="native" size="unstyled" className="cv-text-target"
               type="button"
               data-testid="git-pull-request-ask-agent"
-
+              disabled={resolveState === "waiting"}
               onClick={askAgentToResolve}
             >
               {studioT("studio.git.askAgentToResolve")}
             </Button>)
           ) : null}
+          {resolveState === "failed" && !watchError ? <Banner tone="danger">{studioT("studio.start.couldNotStartTask")}</Banner> : null}
           {detail.state === "open" ? <CodevalancheStudioPullRequestLineComment key={`${workspaceId}:${detail.number}`} workspaceId={workspaceId!} number={detail.number}
             baseSha={detail.baseSha} headSha={detail.headSha} onCommented={() => readDetail(detail.number, false)} /> : null}
           {detail.state === "open" ? <CodevalancheStudioPullRequestReviewActions workspaceId={workspaceId!} number={detail.number} onReviewed={() => readDetail(detail.number, false)} /> : null}

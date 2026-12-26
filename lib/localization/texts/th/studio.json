@@ -2137,7 +2137,7 @@
   "studio.remaining.selectPreviewDevice": "เลือกอุปกรณ์ตัวอย่าง",
   "studio.remaining.selectTerminalTextToAddItToChat": "เลือกข้อความใน terminal เพื่อเพิ่มในแชท",
   "studio.remaining.sendToAgent": "ส่งให้เอเจนต์",
-  "studio.remaining.setUpDictation": "ตั้งค่าการป้อนตามคำบอก",
+  "studio.remaining.setUpDictation": "ตั้งค่าป้อนด้วยเสียง",
   "studio.remaining.setUpLater": "ตั้งค่าภายหลัง",
   "studio.remaining.setupSteps": "ขั้นตอนการตั้งค่า",
   "studio.remaining.showChangedFileTree": "แสดงแผนผังไฟล์ที่เปลี่ยน",

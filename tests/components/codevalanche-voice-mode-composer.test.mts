@@ -696,7 +696,7 @@ test("all studio locales name the three idle voice actions in two to five words"
     const labels = ["dictateAMessage", "setUpDictation", "voiceMode.start"].map(action => texts["studio.remaining." + action]!)
     assert.equal(new Set(labels).size, 3, locale)
     for (const label of labels) {
-      const count = /^(ja|zh)/.test(locale)
+      const count = /^(ja|km|th|zh)/.test(locale) // written without spaces between words
         ? Array.from(new Intl.Segmenter(locale.slice(0, 2), { granularity: "word" }).segment(label)).filter(word => word.isWordLike).length
         : label.trim().split(/\s+/).length
       assert.ok(count >= 2 && count <= 5, locale + " · " + label)

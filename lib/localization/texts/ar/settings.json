@@ -548,7 +548,7 @@
     "two": "يومان",
     "few": "⁦{count}⁩ أيام",
     "many": "⁦{count}⁩ يومًا",
-    "other": "⁦{count}⁩ يومًا"
+    "other": "⁦{count}⁩ يوم"
   },
   "settings.profileShare.imageCopiedButTheSocialComposerCouldNot": "نُسخت الصورة، لكن تعذر فتح محرّر المشاركة.",
   "settings.profileShare.imageCopiedPasteItIntoYourPost": "تم نسخ الصورة — الصقها في منشورك.",
@@ -2811,7 +2811,7 @@
     "two": "يومان",
     "few": "⁦{count}⁩ أيام",
     "many": "⁦{count}⁩ يومًا",
-    "other": "⁦{count}⁩ يومًا"
+    "other": "⁦{count}⁩ يوم"
   },
   "settings.archive.after.option.custom": "مخصص",
   "settings.archive.custom.label": "أيام عدم النشاط",

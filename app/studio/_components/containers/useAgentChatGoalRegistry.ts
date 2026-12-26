@@ -109,7 +109,19 @@ export function useAgentChatGoalRegistry(input: UseAgentChatGoalRegistryInput) {
       result = { ok: false, goals: [], activeGoal: null, ambiguous: true,
         error: error instanceof Error ? error.message : studioT("studio.goal.updateFailed") }
     }
-    if (!isGoalScopeCurrent(scope)) return result
+    if (!isGoalScopeCurrent(scope)) {
+      // A → B → A may have read the goal before this older hold landed. Let the
+      // new visit read its own state; never publish the earlier visit's answer.
+      const state = goalControlStateRef.current
+      const current = state.currentVisit
+      if ((action.action === "pause_goal" || action.action === "stop_goal")
+        && scope.operationId && state.writes && [...state.writes.values()].includes(scope.operationId)
+        && current && current.conversationId === scope.conversationId && current.workspaceId === scope.workspaceId
+        && current.visitGeneration !== scope.visitGeneration && isGoalScopeCurrent(current)) {
+        void refreshConversationGoals({ scope: current })
+      }
+      return result
+    }
     if (result.ok) apply(scope, result)
     else if (CONTROL_CONFLICTS.has(result.error || "") || action.action === "complete_goal" && result.conflict) {
       // Conflict replies carry no snapshot. Refresh the same operation/visit,

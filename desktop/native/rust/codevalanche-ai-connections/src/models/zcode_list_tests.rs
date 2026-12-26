@@ -118,7 +118,7 @@ fn place(version: &str) -> Place {
     let root = app_folder(temp.path());
     let bundle = root.join("zcode/resources/glm/zcode.cjs");
     let installed = root.join("zcode/resources/config/provider/zcode-builtin.json");
-    let config = root.join("person/.zcode/v2/config.json");
+    let config = root.join("person").join(".zcode/v2/config.json");
     for file in [&bundle, &installed, &config] {
         fs::create_dir_all(file.parent().unwrap()).unwrap();
     }

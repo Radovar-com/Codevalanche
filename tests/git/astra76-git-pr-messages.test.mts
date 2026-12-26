@@ -20,6 +20,7 @@ import { buildCodevalancheStudioActivityPullRequestFixPrompt, codevalancheStudio
 import { pullRequestFormLeft } from "../../app/studio/_components/useCodevalancheStudioKeptGitText.ts"
 
 const PANEL = "app/studio/_components/CodevalancheStudioGitPullRequestsPanel.tsx"
+const ERRORS = "app/studio/_components/codevalancheStudioPullRequestError.ts"
 const RAW = "fatal: failed /Users/Private/pr.txt token=sk-private-pr-secret\n at GitHub.request (provider.js:12:4)"
 const detail = { number: 17, title: "Fix", state: "open", headRefName: "feature", baseRefName: "main", mergeability: "mergeable", checks: { rollup: "passing", checks: [] } }
 const summary = { ...detail, authorLogin: "fixture", draft: false, url: "https://example.invalid/pull/17" }
@@ -61,8 +62,12 @@ async function fixture(reply: (url: string, init?: RequestInit) => Response | Pr
   let typed: unknown
   const keptText = { get text() { return typed }, keep: (next: (current: unknown) => unknown) => { typed = next(typed) },
     sending: false, track: (request: Promise<unknown>) => request }
+  // The error wording has its own file; it is read with the same words as the panel.
+  const errorWords = (name: string) => (new HookFixture().load(ERRORS, [name, ...["PR_ERROR_KEYS", "describeCodevalancheStudioPrError"].filter(other => other !== name)],
+    { codevalancheStudioIgnoredFilesNotice, studioT: translator.t.bind(translator) }) as unknown as { component: unknown }).component
   const h = new HookFixture().load(PANEL, [BODY, ...declarations.filter(name => name !== BODY)], {
-    ...model, codevalancheStudioIgnoredFilesNotice, describeCodevalancheStudioPullRequestWatch, studioT: translator.t.bind(translator), useRouter: () => ({ push() {} }),
+    ...model, describeCodevalancheStudioPrError: errorWords("describeCodevalancheStudioPrError"), createCodevalancheStudioPrError: errorWords("createCodevalancheStudioPrError"),
+    describeCodevalancheStudioPullRequestWatch, studioT: translator.t.bind(translator), useRouter: () => ({ push() {} }),
     Input: "input", Button: "button", LoadingState: "LoadingState", EmptyState: "EmptyState", ErrorState: "ErrorState", Textarea: "textarea", Select: "select", SelectContent: "options", SelectItem: "option", SelectTrigger: "trigger", SelectValue: "value",
     buildCodevalancheStudioActivityPullRequestFixPrompt, buildStudioConversationHref: () => "/studio",
     CODEVALANCHE_STUDIO_ACTIVITY_FIX_PULL_REQUEST_EVENT: "fix", CODEVALANCHE_STUDIO_WATCHER_FIX_PULL_REQUEST_EVENT: "watch-fix",

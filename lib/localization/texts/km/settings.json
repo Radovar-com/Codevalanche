@@ -2672,6 +2672,8 @@
   "settings.language.resolved.explicit": "{language} បានបកប្រែពេញលេញ។",
   "settings.language.resolved.explicitFallback": "{language} មិនទាន់បានបកប្រែទេ ដូច្នេះ Codevalanche កំពុងបង្ហាញ {fallback}។",
   "settings.language.machineTranslated": "បានបកប្រែដោយស្វ័យប្រវត្តិ។ អ្នកអាចកែតម្រូវវានៅលើ GitHub។",
+  "settings.language.search": "ស្វែងរកភាសា",
+  "settings.language.noMatch": "រកមិនឃើញភាសាទេ",
   "settings.timeFormat.label": "ទម្រង់ពេលវេលា",
   "settings.timeFormat.option.system": "លំនាំដើមប្រព័ន្ធ",
   "settings.timeFormat.option.12h": "12 ម៉ោង",

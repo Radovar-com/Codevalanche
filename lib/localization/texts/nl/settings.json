@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "{language} is volledig vertaald.",
   "settings.language.resolved.explicitFallback": "{language} is nog niet vertaald, dus Codevalanche toont {fallback}.",
   "settings.language.machineTranslated": "Automatisch vertaald. Je kunt de vertaling verbeteren op GitHub.",
+  "settings.language.search": "Taal zoeken",
+  "settings.language.noMatch": "Geen taal gevonden",
   "settings.timeFormat.label": "Tijdnotatie",
   "settings.timeFormat.option.system": "Systeemstandaard",
   "settings.timeFormat.option.12h": "12-uurs",

@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "{language} tiliga toʻliq tarjima qilingan.",
   "settings.language.resolved.explicitFallback": "{language} tiliga hali tarjima qilinmagan, shuning uchun Codevalanche {fallback} tilini koʻrsatmoqda.",
   "settings.language.machineTranslated": "Avtomatik tarjima qilingan. Tarjimani GitHubʼda tuzatishingiz mumkin.",
+  "settings.language.search": "Til qidirish",
+  "settings.language.noMatch": "Til topilmadi",
   "settings.timeFormat.label": "Vaqt formati",
   "settings.timeFormat.option.system": "Tizim standarti",
   "settings.timeFormat.option.12h": "12 soatlik",

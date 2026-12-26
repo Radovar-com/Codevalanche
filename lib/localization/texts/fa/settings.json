@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "{language} کامل ترجمه شده است.",
   "settings.language.resolved.explicitFallback": "{language} هنوز ترجمه نشده است، بنابراین Codevalanche {fallback} را نمایش می‌دهد.",
   "settings.language.machineTranslated": "به‌صورت خودکار ترجمه شده است. می‌توانید آن را در GitHub اصلاح کنید.",
+  "settings.language.search": "جستجوی زبان",
+  "settings.language.noMatch": "زبانی پیدا نشد",
   "settings.timeFormat.label": "قالب زمان",
   "settings.timeFormat.option.system": "پیش‌فرض سیستم",
   "settings.timeFormat.option.12h": "12 ساعته",

@@ -115,6 +115,8 @@ const SETTINGS_PRODUCTION_FILES = [
   // Favorite models: a section at the top of AI Providers and its direct picker.
   "app/studio/settings/_components/AiProviderModelFavoritesSection.tsx",
   "app/studio/settings/_components/CodevalancheFavoriteModelMenu.tsx",
+  // The searchable list of interface languages.
+  "app/studio/settings/_components/CodevalancheInterfaceLanguageMenu.tsx",
   "app/studio/settings/_components/anthropicUsageCardModel.ts",
   "app/studio/settings/_components/ApiKeysSection.tsx",
   "app/studio/settings/_components/codevalancheAppArchiveGroupingModel.ts",

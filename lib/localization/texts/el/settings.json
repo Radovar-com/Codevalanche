@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "Η γλώσσα {language} έχει μεταφραστεί πλήρως.",
   "settings.language.resolved.explicitFallback": "Η γλώσσα {language} δεν έχει μεταφραστεί ακόμη, επομένως το Codevalanche εμφανίζει: {fallback}.",
   "settings.language.machineTranslated": "Μεταφράστηκε αυτόματα. Μπορείτε να διορθώσετε τη μετάφραση στο GitHub.",
+  "settings.language.search": "Αναζήτηση γλώσσας",
+  "settings.language.noMatch": "Δεν βρέθηκε γλώσσα",
   "settings.timeFormat.label": "Μορφή ώρας",
   "settings.timeFormat.option.system": "Από το σύστημα",
   "settings.timeFormat.option.12h": "12ωρη",

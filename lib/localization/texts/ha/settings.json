@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "An fassara {language} gaba ɗaya.",
   "settings.language.resolved.explicitFallback": "Ba a fassara {language} ba tukuna, don haka Codevalanche yana nuna {fallback}.",
   "settings.language.machineTranslated": "An fassara ta atomatik. Za ka iya gyara fassarar a GitHub.",
+  "settings.language.search": "Nemo harshe",
+  "settings.language.noMatch": "Ba a sami harshe ba",
   "settings.timeFormat.label": "Tsarin lokaci",
   "settings.timeFormat.option.system": "Na asalin tsarin",
   "settings.timeFormat.option.12h": "Sa'o'i 12",

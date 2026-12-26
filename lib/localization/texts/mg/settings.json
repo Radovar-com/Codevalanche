@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "Voadika manontolo ny {language}.",
   "settings.language.resolved.explicitFallback": "Mbola tsy voadika ny {language}, ka {fallback} no asehon'ny Codevalanche.",
   "settings.language.machineTranslated": "Nadika ho azy. Azonao ahitsy ao amin'ny GitHub ny dikanteny.",
+  "settings.language.search": "Hitady fiteny",
+  "settings.language.noMatch": "Tsy nahitana fiteny",
   "settings.timeFormat.label": "Endriky ny ora",
   "settings.timeFormat.option.system": "Tsipalotry ny rafitra",
   "settings.timeFormat.option.12h": "12 ora",

@@ -2706,6 +2706,8 @@
   "settings.language.resolved.explicit": "{language} está completamente traducido.",
   "settings.language.resolved.explicitFallback": "{language} aún no está traducido, por lo que Codevalanche muestra {fallback}.",
   "settings.language.machineTranslated": "Traducción automática. Puedes corregirla en GitHub.",
+  "settings.language.search": "Buscar un idioma",
+  "settings.language.noMatch": "No se encontró ningún idioma",
   "settings.timeFormat.label": "Formato de hora",
   "settings.timeFormat.option.system": "Predeterminado",
   "settings.timeFormat.option.12h": "12 horas",

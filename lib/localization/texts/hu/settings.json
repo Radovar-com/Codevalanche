@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "A(z) {language} nyelv teljesen le van fordítva.",
   "settings.language.resolved.explicitFallback": "A(z) {language} nyelv még nincs lefordítva, ezért a Codevalanche ezt jeleníti meg: {fallback}.",
   "settings.language.machineTranslated": "Automatikusan fordítva. A fordítást a GitHubon javíthatja.",
+  "settings.language.search": "Nyelv keresése",
+  "settings.language.noMatch": "Nincs találat",
   "settings.timeFormat.label": "Időformátum",
   "settings.timeFormat.option.system": "Rendszer alapértéke",
   "settings.timeFormat.option.12h": "12 órás",

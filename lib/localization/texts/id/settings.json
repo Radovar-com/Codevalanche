@@ -2672,6 +2672,8 @@
   "settings.language.resolved.explicit": "{language} telah diterjemahkan sepenuhnya.",
   "settings.language.resolved.explicitFallback": "{language} belum diterjemahkan, jadi Codevalanche menampilkan {fallback}.",
   "settings.language.machineTranslated": "Diterjemahkan secara otomatis. Anda dapat memperbaikinya di GitHub.",
+  "settings.language.search": "Cari bahasa",
+  "settings.language.noMatch": "Bahasa tidak ditemukan",
   "settings.timeFormat.label": "Format waktu",
   "settings.timeFormat.option.system": "Default sistem",
   "settings.timeFormat.option.12h": "12-jam",

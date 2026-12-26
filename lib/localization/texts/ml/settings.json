@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "{language} പൂർണ്ണമായി വിവർത്തനം ചെയ്തിട്ടുണ്ട്.",
   "settings.language.resolved.explicitFallback": "{language} ഇതുവരെ വിവർത്തനം ചെയ്തിട്ടില്ല, അതിനാൽ Codevalanche {fallback} കാണിക്കുന്നു.",
   "settings.language.machineTranslated": "സ്വയമേവ വിവർത്തനം ചെയ്തത്. നിങ്ങൾക്ക് ഇത് GitHub-ൽ തിരുത്താം.",
+  "settings.language.search": "ഭാഷ തിരയുക",
+  "settings.language.noMatch": "ഭാഷയൊന്നും കണ്ടെത്തിയില്ല",
   "settings.timeFormat.label": "സമയ ഫോർമാറ്റ്",
   "settings.timeFormat.option.system": "സിസ്റ്റം ഡിഫോൾട്ട്",
   "settings.timeFormat.option.12h": "12 മണിക്കൂർ",

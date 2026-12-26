@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "{language} بشپړه ژباړل شوې ده.",
   "settings.language.resolved.explicitFallback": "{language} تر اوسه نه ده ژباړل شوې، نو Codevalanche {fallback} ښيي.",
   "settings.language.machineTranslated": "په اوتومات ډول ژباړل شوې ده. تاسو یې په GitHub کې سمولی شئ.",
+  "settings.language.search": "ژبه ولټوئ",
+  "settings.language.noMatch": "هیڅ ژبه ونه موندل شوه",
   "settings.timeFormat.label": "د وخت بڼه",
   "settings.timeFormat.option.system": "د سیسټم ډیفالټ",
   "settings.timeFormat.option.12h": "12 ساعته",

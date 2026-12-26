@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "{language} imetafsiriwa kikamilifu.",
   "settings.language.resolved.explicitFallback": "{language} bado haijatafsiriwa, kwa hivyo Codevalanche inaonyesha {fallback}.",
   "settings.language.machineTranslated": "Imetafsiriwa kiotomatiki. Unaweza kuirekebisha kwenye GitHub.",
+  "settings.language.search": "Tafuta lugha",
+  "settings.language.noMatch": "Hakuna lugha iliyopatikana",
   "settings.timeFormat.label": "Muundo wa saa",
   "settings.timeFormat.option.system": "Chaguomsingi la mfumo",
   "settings.timeFormat.option.12h": "Saa 12",

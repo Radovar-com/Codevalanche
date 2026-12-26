@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "{language} dili tamamen çevrildi.",
   "settings.language.resolved.explicitFallback": "{language} dili henüz çevrilmedi; bu nedenle Codevalanche {fallback} dilini gösteriyor.",
   "settings.language.machineTranslated": "Otomatik olarak çevrildi. Çeviriyi GitHub'da düzeltebilirsiniz.",
+  "settings.language.search": "Dil ara",
+  "settings.language.noMatch": "Dil bulunamadı",
   "settings.timeFormat.label": "Saat formatı",
   "settings.timeFormat.option.system": "Sistem varsayılanı",
   "settings.timeFormat.option.12h": "12 saatlik",

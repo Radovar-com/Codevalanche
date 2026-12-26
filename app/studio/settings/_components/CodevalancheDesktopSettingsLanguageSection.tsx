@@ -1,5 +1,4 @@
 "use client"
-import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 import { CodevalancheSettingsCannotSaveBanner } from "@/app/studio/settings/_components/CodevalancheDesktopSettingsAtoms"
 
 import { Button } from "@/components/ui/button"
@@ -15,16 +14,11 @@ import {
   type CodevalancheDesktopLocalizationSettings,
 } from "@/lib/desktop/localization/index.ts"
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime"
-import {
-  isCodevalancheUiLocaleSelection,
-  type CodevalancheUiLocaleSelection,
-} from "@/lib/localization/codevalancheLocaleCatalog"
 import { resolveCodevalancheUiLocale } from "@/lib/localization/codevalancheLocaleResolution"
 import {
   describeCodevalancheTimeFormatPreview,
   describeCodevalancheUiLocaleResolution,
   listCodevalancheTimeFormatOptions,
-  listCodevalancheUiLocaleOptions,
 } from "@/lib/localization/codevalancheLocaleSelector"
 import { normalizeCodevalancheTimeFormat } from "@/lib/localization/codevalancheTimeFormat"
 import {
@@ -32,6 +26,7 @@ import {
   SETTINGS_GROUP_CLASS,
   SETTINGS_GROUP_TITLE_CLASS,
 } from "@/lib/ui/settings-layout-styles"
+import { CodevalancheInterfaceLanguageMenu } from "./CodevalancheInterfaceLanguageMenu"
 import { CodevalancheSettingsRow } from "./CodevalancheSettingsRow"
 
 const CODEVALANCHE_LANGUAGE_SETTINGS_TEST_ID = "codevalanche-language-settings"
@@ -82,7 +77,6 @@ export function CodevalancheDesktopSettingsLanguageSection(input: {
     locale: resolution.resolvedLocale,
     timeFormat: input.settings.timeFormat,
   }
-  const localeOptions = listCodevalancheUiLocaleOptions(translator)
   const timeFormatOptions = listCodevalancheTimeFormatOptions(translator)
 
   function patch(partial: Partial<CodevalancheDesktopLocalizationSettings>) {
@@ -110,34 +104,11 @@ export function CodevalancheDesktopSettingsLanguageSection(input: {
           descriptionData={{ "data-codevalanche-locale-resolution": resolution.source }}
         >
             <div className="flex shrink-0 items-center gap-2">
-              {/* The platform's own select, not the browser's. A native
-                  `<select>` hands its open list to the operating system, which
-                  means it cannot be sized, cannot scroll to a chosen height and
-                  cannot animate — and with this many languages it opened as a
-                  column the height of the screen. */}
-              <Select
+              <CodevalancheInterfaceLanguageMenu
                 value={input.settings.uiLocale}
                 disabled={disabled}
-                onValueChange={(value) => {
-                  if (!isCodevalancheUiLocaleSelection(value)) return
-                  patch({ uiLocale: value as CodevalancheUiLocaleSelection })
-                }}
-              >
-                <SelectTrigger presentation="caption" size="default"
-                  aria-label={translator.t("settings.language.label")}
-                  data-testid={PLAYLIST_TEST_IDS.settingsLanguageTrigger}
-                  className="w-[calc(var(--cv-u)*230)] shrink-0"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {localeOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value} data-testid={PLAYLIST_TEST_IDS.settingsLanguageOption(option.value)}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(uiLocale) => patch({ uiLocale })}
+              />
               {input.settings.uiLocale !== defaults.uiLocale ? (
                 <Button
                   type="button"
@@ -168,7 +139,7 @@ export function CodevalancheDesktopSettingsLanguageSection(input: {
               >
                 <SelectTrigger presentation="caption" size="default"
                   aria-label={translator.t("settings.timeFormat.label")}
-                  className="w-[calc(var(--cv-u)*190)] shrink-0"
+                  className="min-w-48 max-w-md shrink-0"
                 >
                   <SelectValue />
                 </SelectTrigger>

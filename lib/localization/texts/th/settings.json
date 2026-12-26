@@ -2672,6 +2672,8 @@
   "settings.language.resolved.explicit": "แปล {language} ครบถ้วนแล้ว",
   "settings.language.resolved.explicitFallback": "ยังไม่ได้แปลเป็น {language} Codevalanche จึงแสดง {fallback}",
   "settings.language.machineTranslated": "แปลโดยอัตโนมัติ คุณสามารถแก้ไขคำแปลได้บน GitHub",
+  "settings.language.search": "ค้นหาภาษา",
+  "settings.language.noMatch": "ไม่พบภาษา",
   "settings.timeFormat.label": "รูปแบบเวลา",
   "settings.timeFormat.option.system": "ค่าเริ่มต้นของระบบ",
   "settings.timeFormat.option.12h": "12 ชั่วโมง",

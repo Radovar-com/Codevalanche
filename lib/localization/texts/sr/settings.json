@@ -2722,6 +2722,8 @@
   "settings.language.resolved.explicit": "{language} је потпуно преведен.",
   "settings.language.resolved.explicitFallback": "{language} још није преведен, па Codevalanche приказује {fallback}.",
   "settings.language.machineTranslated": "Преведено аутоматски. Превод можете да исправите на GitHub-у.",
+  "settings.language.search": "Претражи језике",
+  "settings.language.noMatch": "Није пронађен ниједан језик",
   "settings.timeFormat.label": "Формат времена",
   "settings.timeFormat.option.system": "Према систему",
   "settings.timeFormat.option.12h": "12-часовни",

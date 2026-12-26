@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "{language} નો સંપૂર્ણ અનુવાદ થયેલો છે.",
   "settings.language.resolved.explicitFallback": "{language} નો હજી અનુવાદ થયો નથી, તેથી Codevalanche {fallback} બતાવે છે.",
   "settings.language.machineTranslated": "આપમેળે અનુવાદિત. તમે તેને GitHub પર સુધારી શકો છો.",
+  "settings.language.search": "ભાષા શોધો",
+  "settings.language.noMatch": "કોઈ ભાષા મળી નથી",
   "settings.timeFormat.label": "સમયનું ફૉર્મેટ",
   "settings.timeFormat.option.system": "સિસ્ટમ ડિફૉલ્ટ",
   "settings.timeFormat.option.12h": "12-કલાક",

@@ -2672,6 +2672,8 @@
   "settings.language.resolved.explicit": "{language} đã được dịch đầy đủ.",
   "settings.language.resolved.explicitFallback": "{language} chưa được dịch, vì vậy Codevalanche đang hiển thị {fallback}.",
   "settings.language.machineTranslated": "Được dịch tự động. Bạn có thể sửa bản dịch trên GitHub.",
+  "settings.language.search": "Tìm ngôn ngữ",
+  "settings.language.noMatch": "Không tìm thấy ngôn ngữ nào",
   "settings.timeFormat.label": "Định dạng thời gian",
   "settings.timeFormat.option.system": "Mặc định hệ thống",
   "settings.timeFormat.option.12h": "12 giờ",

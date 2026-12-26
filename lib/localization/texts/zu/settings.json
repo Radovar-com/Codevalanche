@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "I-{language} ihunyushwe ngokuphelele.",
   "settings.language.resolved.explicitFallback": "I-{language} ayikahunyushwa okwamanje, ngakho i-Codevalanche ibonisa i-{fallback}.",
   "settings.language.machineTranslated": "Kuhunyushwe ngokuzenzakalelayo. Ungakulungisa ku-GitHub.",
+  "settings.language.search": "Sesha ulimi",
+  "settings.language.noMatch": "Alukho ulimi olutholakele",
   "settings.timeFormat.label": "Ifomethi yesikhathi",
   "settings.timeFormat.option.system": "Ezenzakalelayo",
   "settings.timeFormat.option.12h": "Amahora angu-12",

@@ -2722,6 +2722,8 @@
   "settings.language.resolved.explicit": "{language} este tradusă complet.",
   "settings.language.resolved.explicitFallback": "{language} nu este încă tradusă, așa că Codevalanche afișează {fallback}.",
   "settings.language.machineTranslated": "Tradus automat. Poți corecta traducerea pe GitHub.",
+  "settings.language.search": "Caută o limbă",
+  "settings.language.noMatch": "Nicio limbă găsită",
   "settings.timeFormat.label": "Formatul orei",
   "settings.timeFormat.option.system": "Implicit sistem",
   "settings.timeFormat.option.12h": "12 ore",

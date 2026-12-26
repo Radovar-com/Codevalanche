@@ -2747,6 +2747,8 @@
   "settings.language.resolved.explicit": "{language}: переклад повний.",
   "settings.language.resolved.explicitFallback": "{language}: перекладу ще немає, тому Codevalanche показує {fallback}.",
   "settings.language.machineTranslated": "Перекладено автоматично. Переклад можна виправити на GitHub.",
+  "settings.language.search": "Пошук мови",
+  "settings.language.noMatch": "Мову не знайдено",
   "settings.timeFormat.label": "Формат часу",
   "settings.timeFormat.option.system": "Як у системі",
   "settings.timeFormat.option.12h": "12-годинний",

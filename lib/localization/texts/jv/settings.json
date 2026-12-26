@@ -2672,6 +2672,8 @@
   "settings.language.resolved.explicit": "{language} wis diterjemahake kabeh.",
   "settings.language.resolved.explicitFallback": "{language} durung diterjemahake, mula Codevalanche nuduhake {fallback}.",
   "settings.language.machineTranslated": "Diterjemahake kanthi otomatis. Sampeyan bisa mbenerake ing GitHub.",
+  "settings.language.search": "Golek basa",
+  "settings.language.noMatch": "Ora ana basa sing ditemokake",
   "settings.timeFormat.label": "Format wektu",
   "settings.timeFormat.option.system": "Gawan sistem",
   "settings.timeFormat.option.12h": "12 jam",

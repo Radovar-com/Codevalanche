@@ -2722,6 +2722,8 @@
   "settings.language.resolved.explicit": "{language} מתורגמת במלואה.",
   "settings.language.resolved.explicitFallback": "{language} עדיין לא מתורגמת, ולכן Codevalanche מציג {fallback}.",
   "settings.language.machineTranslated": "תורגם אוטומטית. אפשר לתקן את התרגום ב-GitHub.",
+  "settings.language.search": "חיפוש שפה",
+  "settings.language.noMatch": "לא נמצאה שפה",
   "settings.timeFormat.label": "תבנית שעה",
   "settings.timeFormat.option.system": "ברירת מחדל של המערכת",
   "settings.timeFormat.option.12h": "12 שעות",

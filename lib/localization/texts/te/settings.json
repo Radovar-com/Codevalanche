@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "{language} పూర్తిగా అనువదించబడింది.",
   "settings.language.resolved.explicitFallback": "{language} ఇంకా అనువదించబడలేదు, కాబట్టి Codevalanche {fallback}ను చూపుతోంది.",
   "settings.language.machineTranslated": "స్వయంచాలకంగా అనువదించబడింది. మీరు దీన్ని GitHubలో సరిచేయవచ్చు.",
+  "settings.language.search": "భాషను వెతకండి",
+  "settings.language.noMatch": "ఏ భాషా కనబడలేదు",
   "settings.timeFormat.label": "సమయ ఫార్మాట్",
   "settings.timeFormat.option.system": "సిస్టమ్ డిఫాల్ట్",
   "settings.timeFormat.option.12h": "12 గంటల",

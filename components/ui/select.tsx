@@ -54,6 +54,10 @@ function SelectValue({
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
+/** The closed selector. Also worn by a menu that opens a searchable list in its place. */
+export const SELECT_TRIGGER_CLASS =
+  "ui-hover-card group/select-trigger flex w-fit items-center justify-between gap-2 whitespace-nowrap rounded-cv-control border border-[var(--cv-border)] bg-[var(--cv-surface)] px-3 py-1 text-sm text-[var(--cv-fg)] shadow-none outline-none focus-visible:border-[var(--codevalanche-teal)] focus-visible:ring-2 focus-visible:ring-[var(--codevalanche-teal)]/35 disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-[var(--ui-text-placeholder)] data-[size=default]:h-[var(--cv-control-md)] data-[size=sm]:h-[var(--cv-control-md)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[var(--cv-icon)] [&_svg:not([class*='text-'])]:text-[var(--cv-fg-muted)]"
+
 function SelectTrigger({
   className,
   size = 'default',
@@ -75,7 +79,7 @@ function SelectTrigger({
       data-size={size}
       data-presentation={presentation}
       className={cn(
-        "ui-hover-card group/select-trigger flex w-fit items-center justify-between gap-2 whitespace-nowrap rounded-cv-control border border-[var(--cv-border)] bg-[var(--cv-surface)] px-3 py-1 text-sm text-[var(--cv-fg)] shadow-none outline-none focus-visible:border-[var(--codevalanche-teal)] focus-visible:ring-2 focus-visible:ring-[var(--codevalanche-teal)]/35 disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-[var(--ui-text-placeholder)] data-[size=default]:h-[var(--cv-control-md)] data-[size=sm]:h-[var(--cv-control-md)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[var(--cv-icon)] [&_svg:not([class*='text-'])]:text-[var(--cv-fg-muted)]",
+        SELECT_TRIGGER_CLASS,
         presentation === 'caption' ? PLATFORM_SELECT_CAPTION_TRIGGER_CLASS : null,
         presentation === 'caption-natural' ? PLATFORM_SELECT_NATURAL_CAPTION_TRIGGER_CLASS : null,
         presentation === 'small' ? PLATFORM_SELECT_SMALL_TRIGGER_CLASS : null,

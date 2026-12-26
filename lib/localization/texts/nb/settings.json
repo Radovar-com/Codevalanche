@@ -2697,6 +2697,8 @@
   "settings.language.resolved.explicit": "{language} er fullstendig oversatt.",
   "settings.language.resolved.explicitFallback": "{language} er ikke oversatt ennå, så Codevalanche viser {fallback}.",
   "settings.language.machineTranslated": "Oversatt automatisk. Du kan rette oversettelsen på GitHub.",
+  "settings.language.search": "Søk etter språk",
+  "settings.language.noMatch": "Fant ingen språk",
   "settings.timeFormat.label": "Klokkeslettformat",
   "settings.timeFormat.option.system": "Systemstandard",
   "settings.timeFormat.option.12h": "12-timers",

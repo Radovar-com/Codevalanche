@@ -309,6 +309,19 @@ export async function buildCodevalancheChromiumBundle(input: CodevalancheChromiu
   `
 }
 
+const PAGE_PART_CHARACTERS = 4 * 1024 * 1024
+
+/**
+ * Chromium closes when one answered request passes 100 MB, base64 included. A fixture that reaches the
+ * languages carries the texts of all of them, so a large script travels in parts and the page joins them.
+ * A small one stays inline: no parts.
+ */
+function splitCodevalancheBundleForPage(script: string): string[] {
+  if (script.length <= PAGE_PART_CHARACTERS * 4) return []
+  return Array.from({ length: Math.ceil(script.length / PAGE_PART_CHARACTERS) }, (_, index) =>
+    script.slice(index * PAGE_PART_CHARACTERS, (index + 1) * PAGE_PART_CHARACTERS))
+}
+
 /**
  * Opens the bundle in a real headless Chromium. The page is served from a
  * synthetic origin so `fetch` and relative URLs behave like the product's;
@@ -320,9 +333,12 @@ export async function openCodevalancheChromiumBundle(
   options: { origin?: string; viewport?: { width: number; height: number }; fakeClock?: boolean; fixedTime?: string; browser?: Browser; page?: Page; initialCss?: string; language?: string; direction?: "ltr" | "rtl"; theme?: "light" | "dark" } = {},
 ): Promise<{ page: Page; errors: string[] }> {
   const origin = options.origin ?? "http://codevalanche-component.test"
+  const parts = splitCodevalancheBundleForPage(script)
   const attribute = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;")
   const attributes = `${options.language === undefined ? "" : ` lang="${attribute(options.language)}"`}${options.direction === undefined ? "" : ` dir="${options.direction}"`}${options.theme === undefined ? "" : ` class="${options.theme === "dark" ? "dark" : ""}"`}`
-  const html = `<!doctype html><html${attributes}><head><meta charset="utf-8">${options.initialCss === undefined ? "" : `<style>${options.initialCss.replaceAll("</style", "<\\/style")}</style>`}</head><body style="margin:0;height:100vh"><div id="root"></div><script>${script.replaceAll("</script", "<\\/script")}</script></body></html>`
+  const html = `<!doctype html><html${attributes}><head><meta charset="utf-8">${options.initialCss === undefined ? "" : `<style>${options.initialCss.replaceAll("</style", "<\\/style")}</style>`}</head><body style="margin:0;height:100vh"><div id="root"></div>${parts.length === 0
+    ? `<script>${script.replaceAll("</script", "<\\/script")}</script>`
+    : `${parts.map((_, index) => `<script src="/__bundle-part-${index}.js"></script>`).join("")}<script>{ const script = document.createElement("script"); script.textContent = globalThis.__bundleParts.join(""); delete globalThis.__bundleParts; document.body.append(script); script.remove() }</script>`}</body></html>`
   const browser = options.browser ?? options.page?.context().browser() ?? await chromium.launch({ headless: true })
   if (!options.browser && !options.page) t.after(() => browser.close())
   // A page of its own context (what browser.newPage makes too), so tools that ask for the context -- axe -- can.
@@ -340,6 +356,10 @@ export async function openCodevalancheChromiumBundle(
   await page.route(`${origin}/app-icons/*.svg`, (route) => route.fulfill({
     contentType: "image/svg+xml",
     path: path.join(CODEVALANCHE_TEST_REPO_ROOT, "public", "app-icons", path.basename(new URL(route.request().url()).pathname)),
+  }))
+  if (parts.length > 0) await page.route(`${origin}/__bundle-part-*.js`, (route) => route.fulfill({
+    contentType: "text/javascript; charset=utf-8",
+    body: `(globalThis.__bundleParts ??= []).push(${JSON.stringify(parts[Number(/part-(\d+)\.js$/u.exec(route.request().url())![1])])})`,
   }))
   // The only public asset globals.css names: the boot cover paints the real mark as a CSS mask.
   await page.route(`${origin}/codevalanche-mark.svg`, (route) => route.fulfill({

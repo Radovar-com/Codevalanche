@@ -74,18 +74,25 @@ pub fn create(
     let workspace = workspace(ports, project)?;
     let mut template = ports.template(project)?;
     missions::apply_coordinator_access(project, &mut template);
-    let choice = &template["modelChoice"];
     let mut trigger = serde_json::to_value(&proposal.schedule)
         .map_err(|e| MissionsError::new(500, "missions_routine_data_invalid", e.to_string()))?;
     trigger["type"] = json!("schedule");
-    let draft = json!({"name":proposal.title,"instructions":proposal.prompt,"trigger":trigger,
-        "modelId":template["selectedModelId"],"connectionId":choice.get("connectionId").or_else(||choice.get("driverId")),
-        "harnessId":choice["harnessId"],"reasoningEffort":template["reasoningEffort"],
-        "nativePermission":template["nativePermission"],"enabled":true,"misfirePolicy":"run_once"});
+    let draft = routine_draft(&template, proposal, trigger);
     let automation = engine
         .create_mission_routine(&workspace, &proposal.request_id, &draft, ports.now_ms())
         .map_err(error)?;
     Ok(json!({"id":automation.id}))
+}
+
+/// The definition only says what the Coordinator had when the owner agreed: the run takes its
+/// choice of that moment. On Automatic it names no model, and the definition says "auto".
+fn routine_draft(template: &Value, proposal: &RoutineProposal, trigger: Value) -> Value {
+    let choice = &template["modelChoice"];
+    json!({"name":proposal.title,"instructions":proposal.prompt,"trigger":trigger,
+        "modelId":template["selectedModelId"].as_str().unwrap_or("auto"),
+        "connectionId":choice.get("connectionId").or_else(||choice.get("driverId")),
+        "harnessId":choice["harnessId"],"reasoningEffort":template["reasoningEffort"],
+        "nativePermission":template["nativePermission"],"enabled":true,"misfirePolicy":"run_once"})
 }
 
 pub struct PreparedRoutine {
@@ -286,6 +293,19 @@ mod tests {
         ] {
             assert!(receipt_selected_model(&(start, json!({}))).is_err());
         }
+    }
+    /// 26 Dec 2026: agreed to while the Coordinator was on Automatic, it was refused.
+    #[test]
+    fn a_coordinator_on_automatic_can_have_a_routine() {
+        let proposal: RoutineProposal = serde_json::from_value(json!({"requestId":"mrr_1","title":"Check","prompt":"Check it","state":"pending","atMs":0,
+            "schedule":{"preset":"hourly"}})).unwrap();
+        let workspace = domain::Workspace { id: "w".into(), root: "/work".into(), metadata_root: "/work".into(), time_zone: "UTC".into() };
+        let saved = |template: &Value| domain::create_definition(&workspace,
+            &routine_draft(template, &proposal, json!({"type":"schedule","preset":"hourly"})), &[], 0).unwrap().model_id;
+        assert_eq!(saved(&template()), "codex:chosen-model");
+        let automatic = json!({"modelChoice":{"kind":"agent_default","connectionId":"cvconn_0123","driverId":"codex","harnessId":"codex"},
+            "nativePermission":template()["nativePermission"]});
+        assert_eq!(saved(&automatic), "auto");
     }
     /// 25 Dec 2026: a routine made on a chosen model, run after the Coordinator went to Automatic.
     #[test]

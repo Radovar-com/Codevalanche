@@ -1,8 +1,13 @@
 //! How a directory lock recognises the very folder it created, and moves a folder aside (split out
 //! of `lock.rs`, by move only).
+use std::fs::File;
+#[cfg(not(windows))]
 use std::fs::Metadata;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+
+use crate::error::{FsError, FsErrorCode, FsResult};
 
 #[cfg(not(any(unix, windows)))]
 use crate::meta::system_time_to_millis;
@@ -19,17 +24,36 @@ pub(super) fn directory_identity(metadata: &Metadata) -> DirectoryIdentity {
     DirectoryIdentity { primary: metadata.dev(), secondary: metadata.ino() }
 }
 
+/// The volume and the file number, which only an open handle tells. The creation time does not
+/// tell two folders apart: Windows gives a name made again within seconds the time of the old one.
 #[cfg(windows)]
-pub(super) fn directory_identity(metadata: &Metadata) -> DirectoryIdentity {
-    use std::os::windows::fs::MetadataExt as _;
-    DirectoryIdentity {
-        // Stable Rust does not expose Windows' file index yet. Creation time is
-        // a 100 ns value and, together with the live delete-denying handle and
-        // separately compared mtime, distinguishes a replacement without an
-        // unsafe Win32 call.
-        primary: metadata.creation_time(),
-        secondary: u64::from(metadata.file_attributes()),
+pub(super) fn identity_of(folder: &File) -> io::Result<DirectoryIdentity> {
+    use cap_fs_ext::MetadataExt as _;
+    let metadata = cap_std::fs::Metadata::from_file(folder)?;
+    Ok(DirectoryIdentity { primary: metadata.dev(), secondary: metadata.ino() })
+}
+
+#[cfg(not(windows))]
+pub(super) fn identity_of(folder: &File) -> io::Result<DirectoryIdentity> {
+    Ok(directory_identity(&folder.metadata()?))
+}
+
+/// The identity of what is at `path` now, a link itself and not what it leads to.
+pub(super) fn identity_at(path: &Path) -> io::Result<DirectoryIdentity> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt as _;
+        const FILE_READ_ATTRIBUTES: u32 = 0x0000_0080;
+        const SHARE_READ_WRITE_DELETE: u32 = 0x0000_0007;
+        const BACKUP_SEMANTICS_AND_OPEN_REPARSE_POINT: u32 = 0x0220_0000;
+        identity_of(&std::fs::OpenOptions::new()
+            .access_mode(FILE_READ_ATTRIBUTES)
+            .share_mode(SHARE_READ_WRITE_DELETE)
+            .custom_flags(BACKUP_SEMANTICS_AND_OPEN_REPARSE_POINT)
+            .open(path)?)
     }
+    #[cfg(not(windows))]
+    std::fs::symlink_metadata(path).map(|metadata| directory_identity(&metadata))
 }
 
 #[cfg(not(any(unix, windows)))]
@@ -59,5 +83,17 @@ pub(super) fn directory_sideline(path: &Path, action: &str) -> PathBuf {
 pub(super) fn restore_directory(aside: &Path, path: &Path) {
     if !path.exists() {
         let _ = crate::atomic::move_entry(aside, path);
+    }
+}
+
+/// Refuses a permanent share-lease namespace, which is never a stale lock. `false`: the folder that
+/// was `judged` is no longer at `lock_path`; Windows denies every look into one that is being removed.
+pub(super) fn judges_no_permanent_namespace(lock_path: &Path, judged: DirectoryIdentity) -> FsResult<bool> {
+    let refused = |detail| FsError::new(FsErrorCode::LockBroken, detail).with_path(lock_path);
+    match std::fs::symlink_metadata(lock_path.join(super::PERMANENT_SHARE_LEASE_PROTOCOL_FILE)) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(true),
+        Ok(_) => Err(refused("permanent share-lease namespace is not a stale directory lock")),
+        Err(_) if identity_at(lock_path).ok() != Some(judged) => Ok(false),
+        Err(error) => Err(refused("permanent share-lease namespace marker could not be inspected").with_os(&error)),
     }
 }

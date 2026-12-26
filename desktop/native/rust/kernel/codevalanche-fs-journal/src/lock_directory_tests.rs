@@ -299,6 +299,19 @@ fn a_sideline_that_vanishes_before_cleanup_is_released() {
     assert!(started.elapsed() < RELEASE_SETTLE, "a vanished sideline is not waited for");
 }
 
+/// Windows gives a folder made again under the same name the creation time of the one before it.
+#[test]
+fn a_folder_made_again_under_the_same_name_is_another_folder() {
+    let scratch = Scratch::new("identity-made-again");
+    let (path, aside) = (scratch.dir.join("lock"), scratch.dir.join("aside"));
+    fs::create_dir(&path).unwrap();
+    let first = identity_at(&path).unwrap();
+    fs::rename(&path, &aside).unwrap();
+    fs::create_dir(&path).unwrap();
+    assert_ne!(identity_at(&path).unwrap(), first);
+    assert_eq!(identity_at(&aside).unwrap(), first, "a rename keeps it");
+}
+
 /// Concurrent acquirers on one lock, as when several workers start at once: every attempt either
 /// gets the lock or sees it held, and every release succeeds.
 #[test]

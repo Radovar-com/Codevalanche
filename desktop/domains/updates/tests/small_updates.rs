@@ -472,13 +472,128 @@ fn pausing_at_the_last_byte_keeps_the_finished_file_and_resuming_downloads_nothi
     assert_eq!(case.service.snapshot()["status"], "paused");
     assert!(!case.path(STAGED).exists());
     assert_eq!(case.server.served.lock().unwrap().len(), 1);
+    assert!(case.path("updates/1.2.0/installer.rebuilt").is_file());
+    assert_eq!(
+        fs::metadata(case.path("updates/1.2.0/installer.part"))
+            .unwrap()
+            .len(),
+        0
+    );
     case.assert_no_scratch();
     drop(subscription);
+    let recovered = case.service.recover();
+    assert_eq!(recovered["status"], "paused");
+    assert_ne!(recovered["downloadInterrupted"], true);
     assert!(case.service.download().ok);
     case.service.settle();
     assert_eq!(case.service.snapshot()["status"], "ready_to_install");
     assert!(fs::read(case.path(STAGED)).unwrap() == case.target);
     assert_eq!(case.server.served.lock().unwrap().len(), 1);
+    assert!(!case.path("updates/1.2.0/installer.rebuilt").exists());
+    assert!(!case.path("updates/1.2.0/installer.part").exists());
+}
+
+#[test]
+fn restart_never_resumes_reconstructed_bytes_as_an_http_prefix() {
+    for (length_delta, stopped) in [(0, false), (-1, false), (1, false), (0, true)] {
+        let case = case(Fault::None);
+        let local = case.path("updates/1.2.0/installer.rebuilt");
+        let marker = case.path("updates/1.2.0/installer.part");
+        fs::create_dir_all(local.parent().unwrap()).unwrap();
+        fs::write(&marker, b"").unwrap();
+        let mut bytes = case.target.clone();
+        bytes[0] ^= 1;
+        bytes.resize((bytes.len() as i64 + length_delta) as usize, 0);
+        fs::write(&local, bytes).unwrap();
+        if stopped {
+            fs::write(
+                case.path("updates/update-person-stop.json"),
+                json!({"stop":"paused","version":"1.2.0"}).to_string(),
+            )
+            .unwrap();
+        }
+        assert!(case.service.check().ok);
+        let state = case.service.snapshot();
+        assert_eq!(state["status"], "paused");
+        assert_eq!(state["bytesDownloaded"], 0);
+        assert_eq!(state["downloadInterrupted"] == true, !stopped);
+        assert!(case.server.served.lock().unwrap().is_empty());
+        assert!(case.service.download().ok);
+        case.service.settle();
+        case.assert_fell_back("rechecking a completed local reconstruction");
+        assert_eq!(*case.server.served.lock().unwrap(), vec![None]);
+        assert!(!local.exists() && !marker.exists());
+    }
+}
+
+#[test]
+fn local_damage_during_the_final_disk_check_restarts_with_one_whole_request() {
+    let case = case(Fault::None);
+    let local = case.path("updates/1.2.0/installer.rebuilt");
+    let changed = AtomicBool::new(false);
+    let _subscription = case.service.subscribe(Arc::new(move |state| {
+        if state["status"] == "verifying" && !changed.swap(true, Ordering::SeqCst) {
+            assert!(local.is_file());
+            fs::write(&local, b"truncated").unwrap();
+        }
+    }));
+    case.update();
+    case.assert_fell_back("final local disk check");
+    assert!(matches!(
+        case.server.served.lock().unwrap().as_slice(),
+        [Some(_), None]
+    ));
+    assert!(!case.path("updates/1.2.0/installer.rebuilt").exists());
+}
+
+#[test]
+fn a_retained_reconstruction_never_supersedes_an_ordinary_http_prefix() {
+    let case = case(Fault::None);
+    let local = case.path("updates/1.2.0/installer.rebuilt");
+    fs::create_dir_all(local.parent().unwrap()).unwrap();
+    fs::write(&local, &case.target).unwrap();
+    fs::write(
+        case.path("updates/1.2.0/installer.part"),
+        &case.target[..123],
+    )
+    .unwrap();
+    case.update();
+    assert_eq!(case.service.snapshot()["status"], "ready_to_install");
+    assert_eq!(
+        *case.server.served.lock().unwrap(),
+        vec![Some((123, case.target.len() - 1))]
+    );
+    assert!(fs::read(case.path(STAGED)).unwrap() == case.target);
+    assert!(!local.exists());
+}
+
+#[test]
+fn opting_out_before_restart_does_not_use_a_retained_reconstruction() {
+    let case = case_with(Fault::None, false, |_| {});
+    let local = case.path("updates/1.2.0/installer.rebuilt");
+    fs::create_dir_all(local.parent().unwrap()).unwrap();
+    fs::write(&local, &case.target).unwrap();
+    fs::write(case.path("updates/1.2.0/installer.part"), b"").unwrap();
+    case.update();
+    case.assert_fell_back("disabled before restart");
+    assert_eq!(*case.server.served.lock().unwrap(), vec![None]);
+}
+
+#[test]
+fn ordinary_complete_corrupt_http_file_still_requires_recovery() {
+    let case = case(Fault::None);
+    let path = case.path("updates/1.2.0/installer.part");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let mut bytes = case.target.clone();
+    bytes[0] ^= 1;
+    fs::write(path, bytes).unwrap();
+    assert!(case.service.check().ok);
+    let state = case.service.snapshot();
+    assert_eq!(state["status"], "recovery-required");
+    assert_eq!(state["failureCode"], "update_checksum_mismatch");
+    assert!(!case.service.download().ok);
+    assert!(case.server.served.lock().unwrap().is_empty());
+    assert!(!case.path(STAGED).exists());
 }
 
 #[test]

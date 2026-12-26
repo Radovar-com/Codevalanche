@@ -826,6 +826,9 @@ impl NativeUpdateService {
         let progress = |count: u64| {
             self.publish(json!({"status":"downloading","bytesDownloaded":count,"totalBytes":candidate.expected_total_bytes,"resumed":false}))
         };
+        let small = self.config.small_updates && self.config.experimental_installer_files.is_none();
+        let rebuilt = dir.join(crate::small_updates::REBUILT);
+        let interrupted = small && crate::small_updates::discard_interrupted(&dir);
         let reconstructed = if let Some(config) = &self.config.experimental_installer_files {
             crate::installer_files::reconstruct(
                 config,
@@ -836,7 +839,24 @@ impl NativeUpdateService {
                 &self.stop,
                 progress,
             )
-        } else if self.config.small_updates && crate::small_updates::discard_interrupted(&dir) {
+        } else if small
+            && rebuilt
+                .try_exists()
+                .map_err(|_| "update_staging_artifact_corrupt")?
+        {
+            // A real HTTP prefix takes precedence over any leftover local file.
+            if storage::open_file(&partial, true, true)?
+                .metadata()
+                .map_err(|_| "update_staging_artifact_corrupt")?
+                .len()
+                == 0
+            {
+                true
+            } else {
+                storage::remove_file(&rebuilt)?;
+                false
+            }
+        } else if interrupted {
             false
         } else if let Some(base) = self.small_update_base() {
             crate::small_updates::reconstruct(
@@ -851,15 +871,28 @@ impl NativeUpdateService {
         } else {
             false
         };
-        if reconstructed {
+        if small && reconstructed {
+            // Check the retained file against the current offer, including the
+            // final disk read after the verifying notification. Only a failed
+            // local check may fall through to an ordinary whole-file request.
+            let attempt = self
+                .verify_file(candidate, &rebuilt)
+                .and_then(|()| self.finish_transfer(candidate, rebuilt.clone(), false, None, None));
+            match attempt {
+                Err(code)
+                    if matches!(
+                        code.as_str(),
+                        "update_checksum_mismatch" | "update_staging_artifact_corrupt"
+                    ) =>
+                {
+                    storage::remove_file(&rebuilt)?;
+                    progress(0);
+                }
+                result => return result,
+            }
+        } else if reconstructed {
             if self.verify_file(candidate, &partial).is_ok() {
-                return self.finish_transfer(
-                    candidate,
-                    candidate.expected_total_bytes,
-                    false,
-                    None,
-                    None,
-                );
+                return self.finish_transfer(candidate, partial, false, None, None);
             }
             storage::remove_file(&partial)?;
         }
@@ -878,7 +911,7 @@ impl NativeUpdateService {
             file.sync_all().map_err(|_| "update_transport_failed")?;
             drop(file);
             if self.verify_file(candidate, &partial).is_ok() {
-                return self.finish_transfer(candidate, count, true, None, None);
+                return self.finish_transfer(candidate, partial, true, None, None);
             }
             file = storage::open_file(&partial, true, true)?;
             file.set_len(0).map_err(|_| "update_transport_failed")?;
@@ -974,7 +1007,7 @@ impl NativeUpdateService {
         }
         self.finish_transfer(
             candidate,
-            count,
+            partial,
             resumed,
             etag.as_deref(),
             modified.as_deref(),
@@ -983,13 +1016,13 @@ impl NativeUpdateService {
     fn finish_transfer(
         &self,
         candidate: &Candidate,
-        count: u64,
+        partial: PathBuf,
         resumed: bool,
         etag: Option<&str>,
         modified: Option<&str>,
     ) -> Result<(), String> {
         let dir = self.config.staging_root.join(&candidate.version);
-        let partial = dir.join("installer.part");
+        let count = candidate.expected_total_bytes;
         let final_path = dir.join(&candidate.file_name);
         if self.stop.load(Ordering::SeqCst) != 0 {
             self.publish(json!({"status":"paused"}));
@@ -1002,6 +1035,10 @@ impl NativeUpdateService {
             return Ok(());
         }
         storage::promote(&partial, &final_path).map_err(|_| "update_installer_promotion_failed")?;
+        if partial == dir.join(crate::small_updates::REBUILT) {
+            storage::remove_file(&dir.join("installer.part"))
+                .map_err(|_| "update_metadata_persist_failed")?;
+        }
         self.write_metadata(
             candidate,
             "ready_to_install",

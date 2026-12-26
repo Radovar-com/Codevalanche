@@ -264,6 +264,7 @@ fn read_part(input: &mut dyn Read, part: &Part, buffer: &mut [u8]) -> Result<(),
 }
 
 const SCRATCH: &str = ".installer-files-v2";
+pub(crate) const REBUILT: &str = "installer.rebuilt";
 
 /// The service has one writer. A directory left over at the start of the
 /// next transfer means the last writer never finished. Reclaim only its
@@ -307,7 +308,7 @@ fn write_part(output: &mut File, bytes: &[u8]) -> std::io::Result<()> {
     output.write_all(bytes)
 }
 
-/// Leaves the verified installer at `installer.part` and returns `true`, or
+/// Leaves the verified installer at `installer.rebuilt` and returns `true`, or
 /// returns `false`. The shared control switch stays set, so
 /// a pause or cancel cannot start the full transfer behind the person's back.
 pub(crate) fn reconstruct(
@@ -415,8 +416,9 @@ pub(crate) fn reconstruct(
         // A pause from here on keeps the finished file: `finish_transfer` reports
         // it, and resuming only verifies what is already here.
         create_pause_marker(&partial)?;
-        storage::remove_file(&partial)?;
-        storage::promote(&assembled, &partial)?;
+        // Keep the zero-byte marker until final promotion. On restart a damaged
+        // reconstruction must never look like an ordinary HTTP prefix.
+        storage::promote(&assembled, &version_dir.join(REBUILT))?;
         Ok::<_, String>(true)
     })();
     if started {

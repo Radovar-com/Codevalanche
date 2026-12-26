@@ -6,10 +6,9 @@ const PR_ERROR_KEYS = {
   review: "studio.git.prError.review", watch: "studio.git.prError.watch", conversation: "studio.git.prError.conversation",
   warning: "studio.git.prError.warning", rollback: "studio.git.prError.restorePartial",
 } as const
-type PrErrorOperation = keyof typeof PR_ERROR_KEYS
 
 /** Only closed codes and owned copy reach this panel. */
-export function describeCodevalancheStudioPrError(operation: PrErrorOperation, cause?: unknown, status?: number): string {
+export function describeCodevalancheStudioPrError(operation: keyof typeof PR_ERROR_KEYS, cause?: unknown, status?: number): string {
   const record = cause && typeof cause === "object" ? cause as { code?: unknown; error?: unknown; message?: unknown; httpStatus?: unknown; files?: readonly string[] } : {}
   const code = typeof record.code === "string" ? record.code
     : typeof cause === "string" ? cause : typeof record.error === "string" ? record.error : typeof record.message === "string" ? record.message : ""
@@ -42,7 +41,7 @@ export function describeCodevalancheStudioPrError(operation: PrErrorOperation, c
   return studioT(PR_ERROR_KEYS[operation])
 }
 
-export function createCodevalancheStudioPrError(operation: PrErrorOperation, payload: unknown, status?: number): Error & { code?: string; httpStatus?: number } {
+export function createCodevalancheStudioPrError(operation: keyof typeof PR_ERROR_KEYS, payload: unknown, status?: number): Error & { code?: string; httpStatus?: number } {
   const code = payload && typeof payload === "object" && "code" in payload && typeof payload.code === "string" ? payload.code : undefined
   const files = payload && typeof payload === "object" && "files" in payload ? payload.files : undefined
   return Object.assign(new Error(describeCodevalancheStudioPrError(operation, payload, status)), { code, files, httpStatus: status })

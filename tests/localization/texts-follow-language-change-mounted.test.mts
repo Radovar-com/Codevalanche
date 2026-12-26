@@ -44,7 +44,11 @@ test("the window buttons and the dictation sentence follow a change of language"
   const english = await texts()
   assert.deepEqual(english.slice(0, 3), ["Minimize", "Maximize or restore", "Close"])
   await page.evaluate(() => (window as any).pick("de"))
-  await page.waitForTimeout(300)
+  // Every text has to change by itself; one that keeps the old language runs out the wait.
+  await page.waitForFunction(before => [
+    ...[...document.querySelectorAll("button")].map(button => button.getAttribute("aria-label")),
+    document.querySelector("p")!.textContent,
+  ].every((text, index) => text !== before[index]), english, { timeout: 5_000 })
   const german = await texts()
   assert.equal(german.length, english.length)
   german.forEach((text, index) => assert.notEqual(text, english[index]))

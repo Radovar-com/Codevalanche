@@ -1,5 +1,6 @@
 "use client"
 
+import { CodevalancheStudioModelSelect } from "@/app/studio/_components/CodevalancheStudioModelSelect"
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { CodevalancheSettingsError, isCodevalancheSettingsError } from "./codevalancheSettingsErrors.ts"
 import { studioRequest } from "@/lib/client-runtime/studioRequest"
@@ -9,7 +10,6 @@ import { connectionProofCopy } from "@/lib/localization/codevalancheConnectionPr
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime"
 import { InlineError } from "@/components/ui/screen-states"
 import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { CodevalancheConfiguredConnection } from "@/lib/ai/codevalancheConfiguredConnections"
 import { getCodevalancheDesktopAiProviderDefinition } from "@/lib/desktop/codevalancheDesktopProviderCatalog"
 import { validateCodevalancheDesktopProviderBaseUrlOverride } from "@/lib/desktop/codevalancheDesktopProviderEndpointPolicy"
@@ -185,12 +185,11 @@ export function AiConnectionProof({ entry, programInstalled, fetchImpl }: {
         </span>
       </EvidenceRow> : null}
     </dl>
-    {canTest && models.length > 1 ? <Select value={model ?? ""} onValueChange={setSelectedModel}>
-      <SelectTrigger aria-label={t("settings.aiConnections.catalogState")} className={AI_CONNECTION_CONTROL_CLASS}>
-        <SelectValue placeholder={t("settings.aiConnections.choose")} />
-      </SelectTrigger>
-      <SelectContent>{models.map(candidate => <SelectItem key={candidate.id} value={candidate.id}>{candidate.label}</SelectItem>)}</SelectContent>
-    </Select> : null}
+    {canTest && models.length > 1 ? <CodevalancheStudioModelSelect value={model ?? ""} onValueChange={setSelectedModel}
+      aria-label={t("settings.aiConnections.catalogState")} className={AI_CONNECTION_CONTROL_CLASS}
+      models={models.map(candidate => ({ value: candidate.id, label: candidate.label, texts: [candidate.label, candidate.id] }))}>
+      {models.find(candidate => candidate.id === model)?.label ?? t("settings.aiConnections.choose")}
+    </CodevalancheStudioModelSelect> : null}
     {retryRead || generation ? <Button variant="secondary" className={AI_CONNECTION_CONTROL_CLASS}
       aria-busy={pending || undefined} onClick={() => void check(generation)}>
       {t(pending ? "settings.aiConnections.working" : retryRead || failure

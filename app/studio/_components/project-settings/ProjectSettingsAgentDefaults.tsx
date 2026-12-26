@@ -12,6 +12,7 @@ import { listCodevalancheStudioSelectableModels } from "../codevalancheStudioMod
 import { getCodevalancheStudioModelBrandDriverId, getCodevalancheStudioModelSourceLabel } from "../codevalancheStudioModelPickerGroups"
 import { getChatModelAvailableIntelligence, getChatModelIntelligenceLabel, toCodevalancheChatModelPolicyOption } from "../codevalancheChatModelPolicy"
 import { formatCodevalancheStudioModelIdAsName } from "../codevalancheStudioResolvedModelSelection.ts"
+import { CodevalancheStudioModelSelect } from "../CodevalancheStudioModelSelect"
 import { ProviderOptionLabel } from "../ProviderIcon"
 import type { CodevalancheProjectsConfiguration, CodevalancheProjectsConfigurationPatch } from "../codevalancheStudioProjectsSettingsModel.ts"
 import { PROJECT_SETTINGS_ROW } from "./ProjectSettingsGeneralTab"
@@ -89,20 +90,21 @@ export function ProjectSettingsAgentDefaults(input: {
         {failed === "model" ? <p role="alert" className="mt-1 text-platform-caption text-[var(--cv-danger)]">{t("studio.projectSettings.window.agentSaveFailed")}</p> : null}
       </div>
       {input.editable && models.length > 0 ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-        <Select value={chosen && chosenOption ? chosen.modelId : chosen ? chosen.modelId : SAME_AS_COORDINATOR} onValueChange={pickModel}>
-          <SelectTrigger aria-labelledby={`${id}-model`} data-testid="project-settings-agent-model-select" className="w-[calc(var(--cv-u)*224)] max-w-full">
-            <SelectValue>{chosenOption
-              ? <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(chosenOption)} label={chosenName} />
-              : <bdi>{chosenName}</bdi>}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={SAME_AS_COORDINATOR}>{t("studio.projectSettings.window.agentModelSame")}</SelectItem>
-            {chosen && !chosenOption ? <SelectItem value={chosen.modelId}><bdi>{chosenName}</bdi></SelectItem> : null}
-            {models.map(model => <SelectItem key={model.id} value={model.id}>
-              <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(model)} label={getChatModelTriggerShortLabel(model.label)}
-                detail={getCodevalancheStudioModelSourceLabel(model) || null} /></SelectItem>)}
-          </SelectContent>
-        </Select>
+        <CodevalancheStudioModelSelect value={chosen?.modelId ?? SAME_AS_COORDINATOR} onValueChange={pickModel} align="end"
+          aria-labelledby={`${id}-model`} testId="project-settings-agent-model-select" className="w-[calc(var(--cv-u)*224)] max-w-full"
+          first={[
+            { value: SAME_AS_COORDINATOR, label: t("studio.projectSettings.window.agentModelSame"), texts: [t("studio.projectSettings.window.agentModelSame")] },
+            ...(chosen && !chosenOption ? [{ value: chosen.modelId, label: <bdi>{chosenName}</bdi>, texts: [chosenName, chosen.modelId] }] : []),
+          ]}
+          models={models.map(model => {
+            const label = getChatModelTriggerShortLabel(model.label), source = getCodevalancheStudioModelSourceLabel(model) || null
+            return { value: model.id, texts: [model.label, source, model.id],
+              label: <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(model)} label={label} detail={source} /> }
+          })}>
+          {chosenOption
+            ? <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(chosenOption)} label={chosenName} />
+            : <bdi>{chosenName}</bdi>}
+        </CodevalancheStudioModelSelect>
         {chosen && efforts.length > 0 ? <Select value={chosen.effort ?? MODEL_DEFAULT_EFFORT} onValueChange={pickEffort}>
           <SelectTrigger aria-label={t("studio.remaining.reasoning")} data-testid="project-settings-agent-effort-select" className="w-[calc(var(--cv-u)*144)]">
             <SelectValue />

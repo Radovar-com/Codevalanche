@@ -253,7 +253,8 @@ test("the language list is searched by any of a language's names, and leads with
   await page.keyboard.press("Escape")
   await page.getByRole("menu").waitFor({ state: "detached" })
   assert.equal(await language.isVisible(), true, "Escape closes the list, not Settings")
-  assert.equal(await focused(page), "playlist-settings-language-trigger")
+  // The closed list hands the focus back a moment after it leaves the page.
+  await page.waitForFunction(() => (document.activeElement as HTMLElement | null)?.dataset.testid === "playlist-settings-language-trigger")
 
   // The fixture has no stylesheet, so the list is narrowed until the row is on screen.
   await language.click()

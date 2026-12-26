@@ -70,7 +70,7 @@ test("change the model, the order and what is left out; a refusal says why and k
   await page.locator('[data-answer="change"]').click()
   const rows = page.getByTestId("start-plan-choice")
   await rows.nth(0).getByTestId("start-plan-model").click()
-  await page.getByRole("option", { name: "Small" }).click()
+  await page.getByRole("menuitemradio", { name: "Small" }).click()
   await rows.nth(0).getByTestId("start-plan-effort").click()
   await page.getByRole("option", { name: "High" }).click()
   await rows.nth(2).getByRole("checkbox", { name: "Notes" }).uncheck()

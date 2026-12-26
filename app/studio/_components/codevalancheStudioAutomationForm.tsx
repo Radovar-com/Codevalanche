@@ -4,6 +4,7 @@ import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalanc
 import { listCodevalancheScheduleWeekdays } from "@/lib/desktop/codevalancheDesktopAutomationSchedule.ts"
 import { getCodevalancheTimePresentation } from "@/lib/localization/codevalancheLocalePresentationRef.ts"
 import { useEffect, useId, useState, type Dispatch, type SetStateAction } from "react"
+import { CodevalancheStudioModelSelect } from "./CodevalancheStudioModelSelect"
 import { CodevalancheStudioNativePermissionPicker } from "./CodevalancheStudioNativePermissionPicker"
 import { CodevalancheStudioAutomationError } from "./codevalancheStudioAutomationError"
 import { fetchCodevalancheStudioNativePermissionCatalog } from "./codevalancheStudioNativePermissionModel"
@@ -290,8 +291,9 @@ export function CodevalancheStudioAutomationForm(input: {
                 </Button>
               ) : null}
             </span>
-          ) : <Select
+          ) : <CodevalancheStudioModelSelect
             value={input.form.modelId}
+            aria-label={studioT("studio.remaining.model")}
             onValueChange={(value) => {
               const option = input.models.find((model) => model.id === value) ?? null
               // The harness and effort follow from the model, as in the
@@ -303,29 +305,29 @@ export function CodevalancheStudioAutomationForm(input: {
                 reasoningEffort: input.form.reasoningEffort,
               }))
             }}
+            first={storedModelIsUnavailable ? [{
+              value: input.form.modelId,
+              label: `${input.form.modelId} ${studioT("studio.remaining.unavailable")}`,
+              texts: [input.form.modelId],
+            }] : undefined}
+            models={modelOptions.map((option) => ({
+              value: option.model.id,
+              texts: [option.label, option.detail, option.model.id],
+              label: (
+                <ProviderOptionLabel
+                  provider={getCodevalancheStudioModelBrandDriverId(option.model)}
+                  label={option.label}
+                  detail={option.detail}
+                />
+              ),
+            }))}
           >
-            <SelectTrigger aria-label={studioT("studio.remaining.model")}>
-              <SelectValue placeholder={studioT("studio.remaining.selectAModel")}>
-                {chosenModelOption ? (
-                  <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(chosenModelOption.model)} label={chosenModelOption.label} />
-                ) : undefined}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {storedModelIsUnavailable ? (
-                <SelectItem value={input.form.modelId}>{input.form.modelId} {studioT("studio.remaining.unavailable")}</SelectItem>
-              ) : null}
-              {modelOptions.map((option) => (
-                <SelectItem key={option.model.id} value={option.model.id}>
-                  <ProviderOptionLabel
-                    provider={getCodevalancheStudioModelBrandDriverId(option.model)}
-                    label={option.label}
-                    detail={option.detail}
-                  />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>}
+            {chosenModelOption
+              ? <ProviderOptionLabel provider={getCodevalancheStudioModelBrandDriverId(chosenModelOption.model)} label={chosenModelOption.label} />
+              : storedModelIsUnavailable
+                ? `${input.form.modelId} ${studioT("studio.remaining.unavailable")}`
+                : <span className="text-[var(--ui-text-placeholder)]">{studioT("studio.remaining.selectAModel")}</span>}
+          </CodevalancheStudioModelSelect>}
         </label>
         {harnesses.length > 0 ? (
           <label className="space-y-1">

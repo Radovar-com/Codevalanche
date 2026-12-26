@@ -7,7 +7,7 @@ import { CODEX_TURN_FAST_PARAMETER } from "../../../codexTurnFastContract.mts"
  * iar callback-urile asincrone scriu in conversatia ACTIVA la momentul apelului (ca `handleChangeAgentPrompt` real).
  * Expune `globalThis.__panel` pentru teste.
  */
-export function panelEntrySource(options: { initialConversation?: string; initialPrompt?: string; catalogHold?: boolean; fastEfforts?: string[]; effort?: string; conversation?: unknown } = {}): string {
+export function panelEntrySource(options: { initialConversation?: string; initialPrompt?: string; catalogHold?: boolean; fastEfforts?: string[]; effort?: string; conversation?: unknown; goals?: boolean } = {}): string {
   const source = `
     import React, { createRef, useLayoutEffect, useState } from "react";
     import { createRoot } from "react-dom/client";
@@ -52,6 +52,8 @@ export function panelEntrySource(options: { initialConversation?: string; initia
       runs: [],
       errors: [],
       execWrites: [],
+      goals: [],
+      goalReply: { ok: true },
       // QSV-04: what the UI-command adapters did. Kept apart from read() so existing deepEquals on it are untouched.
       ui: { settings: [], copies: [], copyResult: true, hostRequests: [] },
     };
@@ -97,6 +99,8 @@ export function panelEntrySource(options: { initialConversation?: string; initia
         onRefreshWorkspaceRevisionNotice() {}, onDismissWorkspaceRevisionNotice() {},
         onChangeAgentPrompt(value) { state.prompts[committed.conv] = value; rerender(); },
         onRecoverRejectedComposerText: (text) => text,
+        // The goal the composer asks for; the test answers it (goalReply).
+        ...(${JSON.stringify(Boolean(options.goals))} ? { async onSetConversationGoal(objective) { state.goals.push(objective); return state.goalReply; } } : {}),
         onAddAttachmentFiles(files, options) { (globalThis.__attached = globalThis.__attached || []).push({ conv: state.conv, files: Array.from(files).map((f) => ({ name: f.name, size: f.size })) }); },
         onRemoveAttachment() {}, onDismissAttachmentFeedback() {}, onCopyChatMessage(id, body) { state.ui.copies.push({ id, body }); return state.ui.copyResult; }, onBranchChatMessage() {}, onToggleChangedFiles() {},
         onUndoChangedFiles() {}, onReviewFileDecision() {}, onReviewHunkDecision() {}, onApplyHunkChoices() {}, onReviewHunkComment() {},
@@ -115,6 +119,8 @@ export function panelEntrySource(options: { initialConversation?: string; initia
       offerModel(row) { models[row.id] = row; rerender(); },
       setRunning(value) { state.running = value; rerender(); },
       read() { return { effort: state.effort, conv: state.conv, prompts: { ...state.prompts }, exec: JSON.parse(JSON.stringify(state.exec)), runs: JSON.parse(JSON.stringify(state.runs)), errors: [...state.errors], execWrites: JSON.parse(JSON.stringify(state.execWrites)) }; },
+      readGoals() { return [...state.goals]; },
+      setGoalReply(value) { state.goalReply = value; },
       readUi() { return JSON.parse(JSON.stringify(state.ui)); },
       setCopyResult(value) { state.ui.copyResult = value; },
       catalogRequests() { return globalThis.__catalogRequests.map((r) => ({ url: r.url, aborted: r.aborted, settled: r.settled })); },

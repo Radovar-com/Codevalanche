@@ -99,6 +99,8 @@ export type CodevalancheComposerSteerAttempt = {
  */
 export const CODEVALANCHE_COMPOSER_STEER_DEFINITE_REFUSALS: ReadonlySet<string> = new Set([
   ...STEER_DEFINITE_REFUSALS.map(code => "steer_" + code),
+  // Also answered by the route itself, before the host is asked.
+  "steer_message_identity_required",
   "steer_materials_unsupported",
   "steer_body_identity_conflict",
   // Files and stop-and-redirect, refused before any native write.

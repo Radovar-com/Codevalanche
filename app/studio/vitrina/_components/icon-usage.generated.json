@@ -253,6 +253,7 @@
     "app/studio/settings/_components/CodevalancheDesktopImportSection.tsx",
     "app/studio/settings/_components/CodevalancheDesktopSettingsBrowserHistoryPage.tsx",
     "app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx",
+    "app/studio/settings/_components/CodevalancheInterfaceLanguageMenu.tsx",
     "app/studio/settings/_components/SettingsNavigationScroll.tsx",
     "components/ui/select.tsx"
   ],

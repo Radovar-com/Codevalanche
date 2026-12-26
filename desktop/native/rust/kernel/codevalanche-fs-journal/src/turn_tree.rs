@@ -3,13 +3,15 @@
 use crate::capability::{file_meta, WorkspaceFs};
 use crate::meta::FileKind;
 use crate::{blobs::BlobStore, FsError, FsErrorCode, FsLimits, FsResult};
-use codevalanche_text_core::search::{compile_glob, Glob, GlobOptions};
-use codevalanche_text_core::TextLimits;
+use codevalanche_text_glob::{compile_glob, Glob, GlobOptions, TextLimits};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
+
+#[path = "turn_tree_files.rs"]
+pub(crate) mod files;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -120,6 +122,8 @@ struct CaptureBudget {
     disk_exhausted: bool,
     deadline: Option<Instant>,
     volatile: Volatile,
+    /// Set when copies made ahead of a turn are no longer waited for.
+    stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
 }
 
 #[cfg(test)]
@@ -159,10 +163,42 @@ pub(crate) fn capture_scoped_with_budget_status(
     let mut tree = Tree::new();
     let mut stamps = Stamps::new();
     let mut visited = 0;
-    let mut budget = CaptureBudget { remaining: limits.max_blob_store_bytes.saturating_sub(bytes), disk_exhausted: false, deadline, volatile: Volatile::new() };
-    let mut walker = Walker { filesystem, blobs, limits, scope, watch_outside, visited: &mut visited, budget: &mut budget, tree: &mut tree, stamps: &mut stamps };
+    let mut budget = CaptureBudget { remaining: limits.max_blob_store_bytes.saturating_sub(bytes), disk_exhausted: false, deadline, volatile: Volatile::new(), stop: None };
+    let mut walker = Walker { filesystem, blobs, limits, scope, watch_outside, visited: &mut visited, budget: &mut budget, tree: &mut tree, stamps: &mut stamps, files: Vec::new() };
     let result = walker.walk(Path::new(""), &[]);
+    let files = std::mem::take(&mut walker.files);
+    let result = result.and_then(|()| files::read_files(filesystem, blobs, limits, &files, &mut budget, &mut tree));
     (result.map(|()| (tree, budget.volatile, stamps)), budget.disk_exhausted)
+}
+
+/// The files a turn would copy, or none when they are too many or too large.
+pub(crate) fn files_to_prepare(
+    filesystem: &WorkspaceFs,
+    blobs: &BlobStore,
+    limits: &FsLimits,
+    stop: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+    most_files: usize,
+    most_bytes: u64,
+) -> FsResult<Option<Vec<PathBuf>>> {
+    let (mut tree, mut stamps, mut visited) = (Tree::new(), Stamps::new(), 0);
+    let deadline = Some(Instant::now() + TURN_BEGIN_CAPTURE_LIMIT);
+    let mut budget = CaptureBudget { remaining: 0, disk_exhausted: false, deadline, volatile: Volatile::new(), stop: Some(stop.clone()) };
+    let mut walker = Walker { filesystem, blobs, limits, scope: &[], watch_outside: true, visited: &mut visited, budget: &mut budget, tree: &mut tree, stamps: &mut stamps, files: Vec::new() };
+    walker.walk(Path::new(""), &[])?;
+    let files = std::mem::take(&mut walker.files);
+    if files.len() > most_files {
+        return Ok(None);
+    }
+    let mut bytes = 0u64;
+    for path in &files {
+        if let Ok(Some(metadata)) = filesystem.metadata(path) {
+            bytes = bytes.saturating_add(file_meta(&metadata).size);
+        }
+        if bytes > most_bytes {
+            return Ok(None);
+        }
+    }
+    Ok(Some(files))
 }
 
 pub(crate) fn read_node(
@@ -171,7 +207,7 @@ pub(crate) fn read_node(
     blobs: &BlobStore,
     limits: &FsLimits,
 ) -> FsResult<Option<Node>> {
-    let mut budget = CaptureBudget { remaining: limits.max_blob_store_bytes.saturating_sub(blobs.size_bytes()?), disk_exhausted: false, deadline: None, volatile: Volatile::new() };
+    let mut budget = CaptureBudget { remaining: limits.max_blob_store_bytes.saturating_sub(blobs.size_bytes()?), disk_exhausted: false, deadline: None, volatile: Volatile::new(), stop: None };
     read_node_with_budget(filesystem, path, blobs, limits, &mut budget)
 }
 
@@ -266,6 +302,8 @@ struct Walker<'a> {
     budget: &'a mut CaptureBudget,
     tree: &'a mut Tree,
     stamps: &'a mut Stamps,
+    /// The files of the snapshot, read once the walk has found them all.
+    files: Vec<PathBuf>,
 }
 
 impl Walker<'_> {
@@ -285,6 +323,9 @@ impl Walker<'_> {
             }
         }
         for name in entries {
+            if self.budget.stop.as_ref().is_some_and(|stop| stop.load(std::sync::atomic::Ordering::Acquire)) {
+                return Err(FsError::limit_exceeded("a turn began in the folder being prepared"));
+            }
             if self.budget.deadline.is_some_and(|deadline| Instant::now() >= deadline) {
                 return Err(FsError::limit_exceeded("turn snapshot exceeds the workspace time limit"));
             }
@@ -321,8 +362,8 @@ impl Walker<'_> {
                     match self.walk(&child, &rules) {
                         Err(error) if volatile_error(&error) => {
                             self.stamps.retain(|p, _| !p.starts_with(&child));
-                            if self.tree.keys().any(|p| p.starts_with(&child)) {
-                                self.tree.retain(|p, _| !p.starts_with(&child));
+                            if self.tree.keys().chain(&self.files).any(|p| p.starts_with(&child)) {
+                                self.drop_below(&child);
                                 self.budget.volatile.insert(child);
                             }
                         }
@@ -331,6 +372,10 @@ impl Walker<'_> {
                 } else {
                     self.stamps.insert(child, (meta.size, meta.modified_ms));
                 }
+                continue;
+            }
+            if meta.kind == FileKind::File {
+                self.files.push(child);
                 continue;
             }
             let node = match read_node_with_budget(filesystem, path, self.blobs, limits, self.budget) {
@@ -350,7 +395,7 @@ impl Walker<'_> {
             if directory_node {
                 match self.walk(&child, &rules) {
                     Err(error) if volatile_error(&error) => {
-                        self.tree.retain(|p, _| !p.starts_with(&child));
+                        self.drop_below(&child);
                         self.budget.volatile.insert(child);
                     }
                     result => result?,
@@ -358,6 +403,10 @@ impl Walker<'_> {
             }
         }
         Ok(())
+    }
+    fn drop_below(&mut self, folder: &Path) {
+        self.tree.retain(|p, _| !p.starts_with(folder));
+        self.files.retain(|p| !p.starts_with(folder));
     }
 }
 

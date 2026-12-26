@@ -1,8 +1,8 @@
 //! Read-only observation of the same running-work view the GET route serves.
 use super::{history, not_authorized, RunningWorkRead, RunsService};
 use crate::{
-    projection::array, projection_legacy_strings::ShadowStrings, AgentContext, AgentError,
-    AgentResult,
+    projection::array, projection_legacy_strings::ShadowStrings, store::confirmed_runs::RunningWorkSeen,
+    AgentContext, AgentError, AgentResult,
 };
 use serde_json::{json, Value};
 use std::{
@@ -26,10 +26,15 @@ impl RunningWorkFrame {
     }
 }
 
+/// How often the list is read again while its runs only write. A read goes
+/// through every running run from its start, and an answer commits a piece about
+/// ten times a second.
+const OUTPUT_REFRESH: Duration = Duration::from_secs(1);
+
 pub struct RunningWorkObservation {
     service: Arc<RunsService>,
     context: AgentContext,
-    frontier: String,
+    seen: RunningWorkSeen,
     validator: String,
     check_liveness_at: Option<Instant>,
 }
@@ -45,11 +50,11 @@ impl RunsService {
         if !enabled {
             return Ok(None);
         }
-        let (frontier, frame) = self.running_work_frame(&context)?;
+        let (seen, frame) = self.running_work_frame(&context)?;
         let observation = RunningWorkObservation {
             service: self.clone(),
             context,
-            frontier,
+            seen,
             validator: frame.validator.clone(),
             check_liveness_at: liveness_deadline(&frame.running),
         };
@@ -59,13 +64,13 @@ impl RunsService {
     fn running_work_frame(
         &self,
         context: &AgentContext,
-    ) -> AgentResult<(String, RunningWorkFrame)> {
+    ) -> AgentResult<(RunningWorkSeen, RunningWorkFrame)> {
         let store = &self.runtime.store;
         // A complete read can do Projects/lease I/O. Only accept it when
         // bracketed by the same durable frontier; never hold the index over it.
         for _ in 0..3 {
             let capture = store.running_work_capture()?;
-            let before = store.running_work_frontier()?;
+            let before = store.running_work_seen()?;
             let mut view = self.read_running_work(context, true)?;
             // GET's diagnostic "scanned" is a pre-authorization count.
             if let Some(payload) = view.payload.as_object_mut() {
@@ -169,8 +174,9 @@ impl RunsService {
 }
 
 impl RunningWorkObservation {
-    /// Intermediate commits can coalesce. A slow reader receives the latest
-    /// verified replacement, without holding a queue or slowing the writer.
+    /// Intermediate commits can coalesce, and output does for `OUTPUT_REFRESH`. A
+    /// slow reader receives the latest verified replacement, without holding a
+    /// queue or slowing the writer.
     pub fn wait_change(&mut self, timeout: Duration) -> AgentResult<Option<RunningWorkFrame>> {
         let started = Instant::now();
         loop {
@@ -182,7 +188,7 @@ impl RunningWorkObservation {
                 .service
                 .runtime
                 .store
-                .wait_for_running_work(&self.frontier, wait)?;
+                .wait_for_running_work(&self.seen, OUTPUT_REFRESH, wait)?;
             if !changed
                 && !self
                     .check_liveness_at
@@ -190,8 +196,8 @@ impl RunningWorkObservation {
             {
                 return Ok(None);
             }
-            let (frontier, frame) = self.service.running_work_frame(&self.context)?;
-            self.frontier = frontier;
+            let (seen, frame) = self.service.running_work_frame(&self.context)?;
+            self.seen = seen;
             self.check_liveness_at = liveness_deadline(&frame.running);
             if frame.validator != self.validator {
                 self.validator.clone_from(&frame.validator);

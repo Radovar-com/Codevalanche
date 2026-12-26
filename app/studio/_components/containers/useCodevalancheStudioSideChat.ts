@@ -36,6 +36,12 @@ import {
   writeCodevalancheStudioSideChatTabs,
   type CodevalancheStudioSideChatTabs,
 } from "../codevalancheStudioSideChatTabs.ts"
+import {
+  applyStudioConversationHistoryCompletion,
+  mergeStudioConversationHistoryPage,
+  type StudioSelectedWorkspacePayload,
+} from "./studioConversationResource.ts"
+import { useStudioConversationHistory, type StudioConversationHistoryLoad } from "./useStudioConversationHistory.ts"
 
 // Known transport failures and HTTP statuses choose the localized recovery copy.
 function presentCodevalancheStudioSideChatError(
@@ -133,6 +139,8 @@ export type CodevalancheStudioSideChatController = {
   conversationId: string | null
   report: CodevalancheWorkspaceConversationReport | null
   agentLoopHistory: CodevalancheWorkspaceAgentLoopRun[]
+  /** The report carries the newest entries only; this reads the older ones, as in the main chat. */
+  history: StudioConversationHistoryLoad
   isLoading: boolean
   error: string | null
   /** Resolves (or creates) the side chat on screen; the retry after an error. */
@@ -153,6 +161,22 @@ type LoadedReport = {
   conversationId: string
   report: CodevalancheWorkspaceConversationReport
   agentLoopHistory: CodevalancheWorkspaceAgentLoopRun[]
+}
+
+// The existing history merger reads only the conversation's address and its report.
+function sideChatHistoryPayload(workspaceId: string, loaded: LoadedReport): StudioSelectedWorkspacePayload {
+  return { workspace: { id: workspaceId }, selectedConversationId: loaded.conversationId, conversationReport: loaded.report } as StudioSelectedWorkspacePayload
+}
+
+/** A report read again keeps the older entries the person already brought back. */
+function keepSideChatHistory(workspaceId: string, previous: LoadedReport | null, next: LoadedReport): LoadedReport {
+  if (previous?.conversationId !== next.conversationId) return next
+  const merged = applyStudioConversationHistoryCompletion(sideChatHistoryPayload(workspaceId, next), {
+    workspaceId, conversationId: next.conversationId,
+    slice: { selectedConversationId: next.conversationId, selectedConversationArchived: false, startProvenance: null,
+      conversationReport: previous.report, agentLoopHistory: previous.agentLoopHistory },
+  })
+  return merged ? { ...next, report: merged.conversationReport } : next
 }
 
 /**
@@ -294,7 +318,8 @@ export function useCodevalancheStudioSideChat(input: {
       setError(presentCodevalancheStudioSideChatError("load", response.status))
       return "failed"
     }
-    setLoaded({ conversationId: targetConversationId, report: payload.report, agentLoopHistory: payload.agentLoopHistory || [] })
+    const next = { conversationId: targetConversationId, report: payload.report, agentLoopHistory: payload.agentLoopHistory || [] }
+    setLoaded((previous) => keepSideChatHistory(targetWorkspaceId, previous, next))
     return payload.report.entries.length > 0 || (payload.agentLoopHistory?.length ?? 0) > 0 ? "used" : "ok"
   }, [])
 
@@ -493,7 +518,11 @@ export function useCodevalancheStudioSideChat(input: {
   }, [addSideChat, workspaceId])
 
   const selectTab = useCallback((target: string) => {
-    if (tabsRef.current.includes(target)) onActiveTabChangeRef.current?.(target)
+    if (!tabsRef.current.includes(target)) return
+    // Another tab's failure (or a failed "+") neither describes this one nor keeps it from being read.
+    setError(null)
+    failedAddRef.current = null
+    onActiveTabChangeRef.current?.(target)
   }, [])
 
   const openConversation = useCallback((target: string) => {
@@ -518,12 +547,24 @@ export function useCodevalancheStudioSideChat(input: {
   // Keep background refreshes intact, but never expose the previous editor
   // while an explicit creation or tab selection is still resolving.
   const report = !isLoading && loaded && loaded.conversationId === conversationId ? loaded : null
+  const oldest = report?.report.entries[0]
+  const history = useStudioConversationHistory({
+    workspaceId, conversationId: report?.conversationId ?? null,
+    entriesShown: report?.report.entries.length ?? 0, entryTotal: report?.report.entryTotal ?? null,
+    oldestEntryId: oldest?.id ?? null, oldestEntryCreatedAt: oldest?.createdAt ?? null,
+    onPage: (answer) => setLoaded((previous) => {
+      if (!previous || previous.conversationId !== answer.conversationId) return previous
+      const merged = mergeStudioConversationHistoryPage(sideChatHistoryPayload(answer.workspaceId, previous), answer)
+      return merged ? { ...previous, report: merged.conversationReport } : previous
+    }),
+  })
   return {
     records,
     tabs,
     conversationId: report ? conversationId : null,
     report: report?.report ?? null,
     agentLoopHistory: report?.agentLoopHistory ?? [],
+    history,
     isLoading,
     error,
     activate,

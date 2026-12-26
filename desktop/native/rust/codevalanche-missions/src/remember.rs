@@ -36,14 +36,20 @@ pub struct Remember<'a> {
     /// F3.3: the rule (its words) this owner decision replaces; it moves to
     /// `rules-archive.md` with a pointer to the new one.
     pub replaces: Option<&'a str>,
+    /// F10: the rule says that nothing is merged before the owner agrees.
+    /// The app then holds every agent's work while the rule stands.
+    pub asks_merge: bool,
 }
 
 /// F3.3: where replaced rules (and earlier goals) are kept.
 pub const ARCHIVE: &str = "rules-archive.md";
 
+const NO_SUCH_RULE: &str = "replaces names no rule of rules.md.";
+
 /// The one entry of `content` whose words are `words` (or contain them):
-/// the entry exactly as it is in the file, and its words.
-fn find_entry(content: &str, words: &str) -> Result<(String, String), &'static str> {
+/// the entry exactly as it is in the file, and its words. Never the `new`
+/// rule itself, already there when an earlier try stopped half way.
+fn find_entry(content: &str, words: &str, new: &str) -> Result<(String, String), &'static str> {
     let wanted = comparable(words);
     if wanted.is_empty() {
         return Err("replaces names no rule.");
@@ -60,13 +66,13 @@ fn find_entry(content: &str, words: &str) -> Result<(String, String), &'static s
         }
         let note = note_of(&entry);
         let said = comparable(&note);
-        if said == wanted || said.contains(&wanted) {
+        if note != new && said.contains(&wanted) {
             found.push((entry, note));
         }
     }
     match found.len() {
         1 => Ok(found.remove(0)),
-        0 => Err("replaces names no rule of rules.md."),
+        0 => Err(NO_SUCH_RULE),
         _ => Err("replaces matches more than one rule of rules.md; give more of its words."),
     }
 }
@@ -80,7 +86,7 @@ pub fn normalized(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn comparable(text: &str) -> String {
+pub(crate) fn comparable(text: &str) -> String {
     normalized(&text.replace(['*', '`'], "")).to_lowercase()
 }
 
@@ -155,13 +161,21 @@ impl Missions {
                 "The file must be a plain name ending in .md (letters, digits, '.', '_' or '-'), for example MEMORY.md.",
             ));
         }
+        // It may be written already, without a message to name.
+        if input.asks_merge && input.source_message_id.is_none_or(|id| id.trim().is_empty()) {
+            return self.hold_by_written_rule(workspace_id, input.quote.unwrap_or_default());
+        }
+        let file = if input.asks_merge { "rules.md" } else { file };
         let kind = input.kind.map(str::trim).filter(|k| !k.is_empty()).unwrap_or("coordinator_note");
         if !matches!(kind, "owner_decision" | "coordinator_note" | "lesson") {
             return Err(invalid("kind is owner_decision, coordinator_note or lesson."));
         }
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let project = self.project_of(workspace_id)?;
         let owners = OWNER_FILES.contains(&file);
+        if input.asks_merge {
+            self.owner_source(&project, input).map_err(|why| invalid(format!("Nothing was saved and work still merges by itself: {why}")))?;
+        }
         // K11.4: the owner's decision, proven by the owner's own words.
         let proven = if kind == "owner_decision" || owners { self.owner_source(&project, input) } else { Err("") };
         let (file, kind, note, source) = match (owners, kind, proven) {
@@ -180,18 +194,23 @@ impl Missions {
         if let (Some(id), "goal.md") = (&source, file) {
             return self.set_goal(workspace_id, &project, id, text, &flat, &day);
         }
+        let key = written_key(file, &normalized(text));
+        let already = match self.ports.memory_text(&project, file)? {
+            Some(content) => notes_in(&content).contains(&normalized(text)),
+            // A host that reads the memory knows the file is gone, and the note with it.
+            None => project.settings.memory_written.contains(&key) && !self.ports.reads_memory() && self.ports.memory_files(&project).is_empty(),
+        };
         // F3.3: the rule an owner decision replaces, found before anything is written.
         let replaced = match (&source, input.replaces.map(str::trim).filter(|r| !r.is_empty())) {
             (Some(_), Some(words)) if file == "rules.md" => {
-                let rules = self.ports.memory_text(&project, "rules.md").ok_or_else(|| invalid("rules.md could not be read, so no rule was replaced. Nothing was written."))?;
-                Some(find_entry(&rules, words).map_err(invalid)?)
+                let rules = self.ports.memory_text(&project, "rules.md")?.ok_or_else(|| invalid("rules.md could not be read, so no rule was replaced. Nothing was written."))?;
+                match find_entry(&rules, words, &normalized(text)) {
+                    // Asked again after it was done.
+                    Err(NO_SUCH_RULE) if already => None,
+                    found => Some(found.map_err(invalid)?),
+                }
             }
             _ => None,
-        };
-        let key = written_key(file, &normalized(text));
-        let already = match self.ports.memory_text(&project, file) {
-            Some(content) => notes_in(&content).contains(&normalized(text)),
-            None => project.settings.memory_written.contains(&key),
         };
         let path = crate::memory::path_of(file)?;
         let mut answer = json!({"ok": true, "file": path, "kind": kind});
@@ -199,7 +218,14 @@ impl Missions {
             answer["note"] = json!(note);
         }
         if already {
+            if input.asks_merge {
+                self.hold_by_rule(workspace_id, crate::merge::RuleIn::Rules, text)?;
+                answer["merge"] = json!(crate::merge::hold::ASK_OWNER);
+            }
             answer["alreadySaved"] = json!(true);
+            if let Some(replaced) = replaced {
+                self.archive_replaced(&project, &day, text, replaced, &mut answer);
+            }
             return Ok(answer);
         }
         let line = match &source {
@@ -208,19 +234,17 @@ impl Missions {
         };
         // The new rule is written first: if that fails, the old one is still
         // in rules.md and nothing moved (RV5 C1).
+        if input.asks_merge {
+            self.hold_by_rule(workspace_id, crate::merge::RuleIn::Rules, text)?;
+            answer["merge"] = json!(crate::merge::hold::ASK_OWNER);
+        }
         answer["file"] = json!(self.ports.append_memory(&project, file, &line)?);
-        if let Some((entry, note)) = replaced {
-            let old = note.split('\n').map(str::trim).collect::<Vec<_>>().join(" ");
-            let moved = self
-                .ports
-                .append_memory(&project, ARCHIVE, &format!("- {day} [owner_decision, archived]: {old} (replaced by: {})", normalized(text)))
-                .and_then(|_| self.ports.remove_memory_entry(&project, "rules.md", &entry));
-            match moved {
-                Ok(()) => answer["replaced"] = json!(old),
-                Err(error) => {
-                    answer["note"] = json!(format!("The new rule is saved, but the old one could not be moved to {ARCHIVE} ({}); it is still in rules.md.", error.message));
-                }
-            }
+        if let Some(replaced) = replaced {
+            self.archive_replaced(&project, &day, text, replaced, &mut answer);
+        }
+        // The file itself says what it holds, wherever it can be read.
+        if self.ports.memory_text(&project, file).is_ok_and(|kept| kept.is_some()) {
+            return Ok(answer);
         }
         self.store.update_project(workspace_id, move |p| {
             p.settings.memory_written.retain(|k| *k != key);
@@ -232,14 +256,63 @@ impl Missions {
         Ok(answer)
     }
 
+    /// Moves the rule `text` replaces to the archive; the answer says whether it did.
+    fn archive_replaced(&self, project: &crate::Project, day: &str, text: &str, (entry, note): (String, String), answer: &mut Value) {
+        let old = note.split('\n').map(str::trim).collect::<Vec<_>>().join(" ");
+        let row = format!("[owner_decision, archived]: {old} (replaced by: {})", normalized(text));
+        let moved = self.ports.memory_text(project, ARCHIVE)
+            .and_then(|kept| match kept {
+                // Copied by an earlier try that could not take it out of rules.md.
+                Some(kept) if kept.contains(&row) => Ok(()),
+                _ => self.ports.append_memory(project, ARCHIVE, &format!("- {day} {row}")).map(|_| ()),
+            })
+            .and_then(|()| self.ports.remove_memory_entry(project, "rules.md", &entry));
+        match moved {
+            Ok(()) => answer["replaced"] = json!(old),
+            Err(error) => {
+                answer["note"] = json!(format!("The new rule is saved, but the old one could not be moved to {ARCHIVE} ({}); it is still in rules.md. Make the same call again.", error.message));
+            }
+        }
+    }
+
+    /// The rule is already written, in the owner's Instructions (Project
+    /// settings) or in rules.md, which only holds their decisions: the words
+    /// are proven there, and nothing is written a second time.
+    fn hold_by_written_rule(&self, workspace_id: &str, quote: &str) -> MissionsResult<Value> {
+        let _guard = self.serial(workspace_id);
+        let project = self.project_of(workspace_id)?;
+        let words = comparable(quote);
+        if words.chars().count() < QUOTE_MIN_CHARS {
+            return Err(invalid("Give sourceMessageId and quote of the owner's message, or as quote at least 20 characters of the owner's Instructions that say it. Work still merges by itself."));
+        }
+        let says = |text: Option<String>| text.is_some_and(|text| comparable(&text).contains(&words));
+        let place = if says(self.ports.owner_instructions(&project)?) {
+            crate::merge::RuleIn::Instructions
+        } else if says(self.ports.memory_text(&project, "rules.md")?) {
+            crate::merge::RuleIn::Rules
+        } else {
+            return Err(invalid("Those words are neither in the owner's Instructions nor in rules.md, and no sourceMessageId was given. Work still merges by itself."));
+        };
+        self.hold_by_rule(workspace_id, place, quote)?;
+        Ok(json!({"ok": true, "kind": "owner_decision", "merge": crate::merge::hold::ASK_OWNER, "note": include_str!("data/agent_text/rule_stays.txt")}))
+    }
+
     /// F3.4: the owner's new goal replaces goal.md whole; the goal before it
     /// is kept in the archive, and the project's goal (the playbook's) follows.
     fn set_goal(&self, workspace_id: &str, project: &crate::Project, id: &str, text: &str, flat: &str, day: &str) -> MissionsResult<Value> {
         let path = crate::memory::path_of("goal.md")?;
         let mut answer = json!({"ok": true, "file": path, "kind": "owner_decision"});
-        let before = self.ports.memory_text(project, "goal.md").unwrap_or_default();
+        let before = self.ports.memory_text(project, "goal.md")?.unwrap_or_default();
         let old: Vec<String> = notes_in(&before).into_iter().filter(|n| !n.is_empty() && !n.starts_with('#')).collect();
+        let goal: String = text.chars().take(8_000).collect();
         if old.last().is_some_and(|n| *n == normalized(text)) {
+            // The file is written before the project: an earlier try may have stopped between.
+            if normalized(&project.settings.goal) != normalized(&goal) {
+                self.store.update_project(workspace_id, move |p| {
+                    p.settings.goal = goal;
+                    Ok(())
+                })?;
+            }
             answer["alreadySaved"] = json!(true);
             return Ok(answer);
         }
@@ -247,7 +320,6 @@ impl Missions {
             self.ports.append_memory(project, ARCHIVE, &format!("- {day} [owner_decision, archived goal]: {previous} (replaced by: {})", normalized(text)))?;
         }
         answer["file"] = json!(self.ports.rewrite_memory(project, "goal.md", &format!("- {day} [owner_decision, message {id}]: {flat}\n"))?);
-        let goal: String = text.chars().take(8_000).collect();
         self.store.update_project(workspace_id, move |p| {
             p.settings.goal = goal;
             Ok(())

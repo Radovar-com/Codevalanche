@@ -75,6 +75,30 @@ export function resolveAgentChatConfiguredInitialSelection(input: {
   return automatic ? { modelChoice: structuredClone(automatic.choice), reasoningEffort: null } : null
 }
 
+/**
+ * The opening choice when no catalog model can run but a connection the person
+ * added can: a Claude or ChatGPT account signed in only inside the app has no
+ * catalog row of its own (those describe the CLI's default login), so a first
+ * run stayed on "No model available" with a connected account. Its own
+ * Automatic row is what the picker offers first. An account that is signed out,
+ * switched off or not saved is never chosen.
+ */
+export function resolveAgentChatConfiguredFallbackSelection(
+  inventory: CodevalancheConfiguredConnectionInventory | null | undefined,
+): CodevalancheRunModelChoice | null {
+  for (const row of listAgentChatConfiguredPickerRows(inventory)) {
+    if (!row.automatic) continue
+    const entry = inventory!.entries.find(entry => entry.connectionId === row.connectionId)!
+    const { auth, policy, credential } = entry.stateVector
+    if (entry.managedConfiguration?.enabledForNewRuns === false || policy.state === "disabled"
+      || policy.state === "temporarily_unavailable" || auth.state === "missing" || auth.state === "pending") continue
+    if (entry.kind !== "external_agent" && credential.saved.state !== "saved") continue
+    const selection = entry.modelPresentation?.selection?.modelChoice
+    return structuredClone(selection && isAgentChatRunChoiceAvailable(selection, inventory) ? selection : row.choice)
+  }
+  return null
+}
+
 /** A legacy alias replaces one known binding, never every account of a driver. */
 export function isAgentChatConfiguredPickerBinding(
   choice: CodevalancheModelChoice | undefined,

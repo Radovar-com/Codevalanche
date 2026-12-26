@@ -28,12 +28,24 @@ export function listCodevalancheWorkspaceFileTemplates() {
   return FILE_TEMPLATE_OPTIONS
 }
 
+/**
+ * The templates are TypeScript, and two of them are JSX: a note, a style sheet
+ * or a script in another language starts empty instead of holding a page.
+ */
+function templateFitsPath(path: string, templateId: CodevalancheWorkspaceFileTemplateId): boolean {
+  const extension = /\.([^./\\]+)$/u.exec(path)?.[1]?.toLowerCase() ?? ""
+  if (extension === "tsx") return true
+  if (["ts", "mts", "cts"].includes(extension)) return templateId === "contract"
+  return ["jsx", "js"].includes(extension) && templateId === "route_page"
+}
+
 export function buildCodevalancheWorkspaceFileTemplate(input: {
   path: string
   templateId: CodevalancheWorkspaceFileTemplateId
   title?: string
   workspaceName: string
 }) {
+  if (!templateFitsPath(input.path, input.templateId)) return ""
   const displayTitle = input.title?.trim() || titleFromPath(input.path)
   const symbolName = buildSymbolName(input.path, input.templateId)
 

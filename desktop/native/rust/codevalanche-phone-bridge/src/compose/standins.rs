@@ -13,7 +13,7 @@ impl PushTokens for NoPush {
     fn revoke(&self, _device_id: &str) -> BoxFuture<Result<bool, ()>> {
         Box::pin(async { Ok(false) })
     }
-    fn notify(&self, _params: Value) -> BoxFuture<Value> {
+    fn notify(&self, _params: Value, _paired: Vec<String>) -> BoxFuture<Value> {
         Box::pin(async { json!({ "ok": true, "sent": 0, "failed": 0, "devices": 0 }) })
     }
 }

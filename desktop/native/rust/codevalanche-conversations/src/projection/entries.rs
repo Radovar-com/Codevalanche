@@ -8,6 +8,8 @@ use codevalanche_conversation_import::JsString;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
+mod choice;
+use choice::{preferred, provider};
 struct LegacyRow<'a> {
     raw: &'a Json,
     // Enum/date/prefix inspection only. User text, IDs, and metadata below
@@ -83,8 +85,49 @@ pub struct Entry {
 pub const MISSIONS_DELIVERED: &str = "missions-delivered:";
 /// SOL-24n: a Coordinator message waiting for the agent's next turn (`missions-queued:<inbox id>`).
 pub const MISSIONS_QUEUED: &str = "missions-queued:";
-fn from_coordinator(id: &str) -> bool {
+pub(super) fn from_coordinator(id: &str) -> bool {
     id.starts_with(MISSIONS_DELIVERED) || id.starts_with(MISSIONS_QUEUED)
+}
+/// The order messages are shown in; `persisted` is the order they were written in. Copied rows of
+/// one moment keep the order they were written in: their numbers (`fork-<copy>-10-…`) don't sort.
+fn order(rows: &mut [&Message], persisted: &[Message]) {
+    let written = persisted
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| m.origin_conversation_id.is_some())
+        .map(|(index, m)| ((m.id.as_str(), m.role.as_str()), index))
+        .collect::<BTreeMap<_, _>>();
+    let place = |m: &Message| {
+        written.get(&(m.id.as_str(), m.role.as_str())).copied().unwrap_or(usize::MAX)
+    };
+    // A run's answer goes right after its question of the same moment. Placing it by the question
+    // keeps one order for all rows: comparing the two by role and the rest by id went in circles
+    // around a message sent into the run, and a sort that meets a circle panics.
+    let mut asked = std::collections::HashMap::<(&str, &str), (usize, &str)>::new();
+    for m in rows.iter().copied().filter(|m| m.role == "user") {
+        if let Some(run) = &m.run_id {
+            let at = (place(m), m.id.as_str());
+            let last = asked.entry((m.created_at.as_str(), run.as_str())).or_insert(at);
+            *last = at.max(*last);
+        }
+    }
+    rows.sort_by_cached_key(|m| {
+        let own = (place(m), m.id.as_str());
+        let question = m.run_id.as_deref().filter(|_| m.role != "user")
+            .and_then(|run| asked.get(&(m.created_at.as_str(), run)).copied());
+        (m.created_at.as_str(), question.unwrap_or(own), question.is_some(), own)
+    });
+}
+/// A conversation's rows as they are shown, for a copy to be cut and written in that order.
+pub(super) fn as_shown(rows: Vec<Message>) -> Vec<Message> {
+    let mut shown = rows.iter().collect::<Vec<_>>();
+    order(&mut shown, &rows);
+    // Within one moment `assemble` puts a run's own messages after the others.
+    shown.sort_by(|a, b| {
+        let of_run = |m: &Message| m.run_id.is_some() && !from_coordinator(&m.id);
+        a.created_at.cmp(&b.created_at).then_with(|| of_run(a).cmp(&of_run(b)))
+    });
+    shown.into_iter().cloned().collect()
 }
 fn entry(
     id: impl Into<JsString>,
@@ -167,69 +210,86 @@ fn message_status(m: &Message, run: Option<&&LegacyRow<'_>>) -> String {
         status.into()
     }
 }
-fn preferred<'a>(left: &'a Message, right: &'a Message) -> &'a Message {
-    let take_right = if left.run_id.is_some() != right.run_id.is_some() {
-        right.run_id.is_some()
-    } else if messages::canonical(&left) != messages::canonical(&right) {
-        messages::canonical(&right)
-    } else if left.run_status.is_some() != right.run_status.is_some() {
-        right.run_status.is_some()
-    } else if left.id.starts_with("desktop-run-") != right.id.starts_with("desktop-run-") {
-        !right.id.starts_with("desktop-run-")
-    } else if left.body.len() != right.body.len() {
-        right.body.len() > left.body.len()
-    } else {
-        right.created_at > left.created_at
-    };
-    if take_right {
-        right
-    } else {
-        left
-    }
-}
-fn provider(model: &str) -> Option<String> {
-    let normalized = model.trim().to_lowercase();
-    if let Some((prefix, _)) = normalized.split_once(':') {
-        let prefix = match prefix {
-            "claude" => "anthropic-cli",
-            "creator" | "local" => "creator-local",
-            p => p,
-        };
-        if [
-            "gemini",
-            "grok",
-            "openai",
-            "anthropic",
-            "zai",
-            "zai-plan",
-            "moonshot",
-            "meta",
-            "deepseek",
-            "creator-local",
-            "lmstudio",
-            "openai-compatible-local",
-        ]
-        .contains(&prefix)
-            || normalized.starts_with("claude:")
-        {
-            return Some(prefix.into());
-        }
-        return None;
-    }
-    if normalized.starts_with("glm-") {
-        Some("zai".into())
-    } else if ["gpt-", "chatgpt-", "o1", "o3", "o4"]
-        .iter()
-        .any(|p| normalized.starts_with(p))
+fn normalize_assistant(body: &JsString) -> JsString {
+    if ![
+        "Run:",
+        "Evidence captured:",
+        "Tool output:",
+        "Tool exited:",
+        "Tool resolved:",
+        "Recent agent events:",
+        "generated a workspace diff",
+    ]
+    .iter()
+    .any(|n| includes_js(body, n))
     {
-        Some("openai".into())
-    } else if normalized.starts_with("claude-") {
-        Some("anthropic".into())
-    } else if normalized.starts_with("gemini-") {
-        Some("gemini".into())
-    } else {
-        None
+        return body.clone();
     }
+    let lines = split_js(body, "\n");
+    let field = |label: &str| {
+        lines
+            .iter()
+            .find_map(|line| strip_js(line, &format!("{label}:")))
+            .map(|s| trim_periods(s.trim()))
+    };
+    let mut result = JsString::from("Codevalanche worked on your request in this project.");
+    if let Some(files) = field("Changed files") {
+        result.push_str("\nFiles touched: ");
+        result.push(&files);
+        result.push_str(".");
+    }
+    result.push_str("\n");
+    let status = field("Status").unwrap_or_default().to_lowercase();
+    result.push_str(if status == "applied" {
+        "The changes were applied to the project."
+    } else if status == "rejected" {
+        "The changes were rejected."
+    } else if status == "failed" {
+        "The run did not succeed."
+    } else {
+        "The changes are ready for review."
+    });
+    result
+}
+
+fn format_prompt(prompt: &JsString) -> JsString {
+    let mut units = Vec::new();
+    let mut cursor = 0;
+    while cursor < prompt.len() {
+        let unit = prompt.units()[cursor];
+        if unit == 13 {
+            units.push(10);
+            if prompt.units().get(cursor + 1) == Some(&10) {
+                cursor += 1;
+            }
+        } else {
+            units.push(unit);
+        }
+        cursor += 1;
+    }
+    let normalized = JsString::from_units(units).trim();
+    let lines = split_js(&normalized, "\n");
+    let lines = if lines.first().is_some_and(|l| l.starts_with("Page: ")) {
+        &lines[1..]
+    } else {
+        &lines[..]
+    };
+    if let Some(first) = lines.first() {
+        if let Some(label) =
+            strip_js(first, "Preview annotation:").or_else(|| strip_js(first, "Page annotation:"))
+        {
+            if let Some(words) = lines[1..]
+                .iter()
+                .find_map(|l| strip_js(l, "Requested change:").or_else(|| strip_js(l, "Note:")))
+            {
+                let mut result = words.trim();
+                result.push_str("\n\n[1] ");
+                result.push(&label.trim());
+                return result;
+            }
+        }
+    }
+    prompt.clone()
 }
 fn accepted(
     source: &SourceSnapshot,
@@ -463,19 +523,7 @@ fn assemble_mode(
                 .is_none_or(|id| !hidden.contains(&JsString::from(id)))
         })
         .collect::<Vec<_>>();
-    selected_messages.sort_by(|a, b| {
-        a.created_at.cmp(&b.created_at).then_with(|| {
-            if a.run_id.is_some() && a.run_id == b.run_id && a.role != b.role {
-                if a.role == "user" {
-                    std::cmp::Ordering::Less
-                } else {
-                    std::cmp::Ordering::Greater
-                }
-            } else {
-                a.id.cmp(&b.id)
-            }
-        })
-    });
+    order(&mut selected_messages, persisted);
     let mut by_role = indexmap::IndexMap::<String, &Message>::new();
     let mut rows = Vec::new();
     for m in selected_messages {
@@ -608,6 +656,7 @@ fn assemble_mode(
                 "statusLabel",
                 "promptOrigin",
                 "promptBodyKind",
+                "queueRowId",
             ] {
                 if let Some(v) = m.extra.get(k) {
                     e.extra.insert(k.into(), v.clone());
@@ -903,86 +952,6 @@ fn coordination_paths(summary: &JsString) -> Vec<JsString> {
         .map(|p| p.trim())
         .filter(|p| visible_path(&String::from_utf16_lossy(p.units())))
         .collect()
-}
-fn normalize_assistant(body: &JsString) -> JsString {
-    if ![
-        "Run:",
-        "Evidence captured:",
-        "Tool output:",
-        "Tool exited:",
-        "Tool resolved:",
-        "Recent agent events:",
-        "generated a workspace diff",
-    ]
-    .iter()
-    .any(|n| includes_js(body, n))
-    {
-        return body.clone();
-    }
-    let lines = split_js(body, "\n");
-    let field = |label: &str| {
-        lines
-            .iter()
-            .find_map(|line| strip_js(line, &format!("{label}:")))
-            .map(|s| trim_periods(s.trim()))
-    };
-    let mut result = JsString::from("Codevalanche worked on your request in this project.");
-    if let Some(files) = field("Changed files") {
-        result.push_str("\nFiles touched: ");
-        result.push(&files);
-        result.push_str(".");
-    }
-    result.push_str("\n");
-    let status = field("Status").unwrap_or_default().to_lowercase();
-    result.push_str(if status == "applied" {
-        "The changes were applied to the project."
-    } else if status == "rejected" {
-        "The changes were rejected."
-    } else if status == "failed" {
-        "The run did not succeed."
-    } else {
-        "The changes are ready for review."
-    });
-    result
-}
-fn format_prompt(prompt: &JsString) -> JsString {
-    let mut units = Vec::new();
-    let mut cursor = 0;
-    while cursor < prompt.len() {
-        let unit = prompt.units()[cursor];
-        if unit == 13 {
-            units.push(10);
-            if prompt.units().get(cursor + 1) == Some(&10) {
-                cursor += 1;
-            }
-        } else {
-            units.push(unit);
-        }
-        cursor += 1;
-    }
-    let normalized = JsString::from_units(units).trim();
-    let lines = split_js(&normalized, "\n");
-    let lines = if lines.first().is_some_and(|l| l.starts_with("Page: ")) {
-        &lines[1..]
-    } else {
-        &lines[..]
-    };
-    if let Some(first) = lines.first() {
-        if let Some(label) =
-            strip_js(first, "Preview annotation:").or_else(|| strip_js(first, "Page annotation:"))
-        {
-            if let Some(words) = lines[1..]
-                .iter()
-                .find_map(|l| strip_js(l, "Requested change:").or_else(|| strip_js(l, "Note:")))
-            {
-                let mut result = words.trim();
-                result.push_str("\n\n[1] ");
-                result.push(&label.trim());
-                return result;
-            }
-        }
-    }
-    prompt.clone()
 }
 
 #[cfg(test)]

@@ -2,6 +2,9 @@ use super::*;
 use serde_json::Value;
 use std::path::Path;
 
+#[path = "agents_tools_preview_selection_tests.rs"]
+mod selection;
+
 #[test]
 fn unlinked_preview_skips_private_connection_without_caching_a_permission() {
     let temp = tempfile::tempdir().unwrap();

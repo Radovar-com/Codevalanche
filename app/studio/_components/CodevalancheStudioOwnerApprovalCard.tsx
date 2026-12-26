@@ -5,6 +5,7 @@ import { DecisionButton } from "@/components/ui/decision-surface"
 import { PLATFORM_FOCUS_RING_INSET_CLASS } from "@/lib/ui/interaction-styles"
 import { CodevalancheStudioDecisionCard } from "./CodevalancheStudioDecisionCard"
 import { buildCodevalancheStudioWakeGaveUpCard, type CodevalancheStudioWakeGaveUpOwnerCard } from "./codevalancheStudioWakeGaveUpCardModel"
+import { studioRunDecisionRef } from "./codevalancheStudioRequestAnchor"
 import type { RoutineProposalCard } from "./codevalancheStudioRoutineProposalModel"
 import { CODEVALANCHE_STUDIO_SETTLE_VERDICTS, type OwnerActionWhat, type OwnerApprovalCardSpec, type OwnerApprovalText, type OwnerUnknownActionCardSpec } from "./codevalancheStudioOwnerApprovalsModel"
 
@@ -53,10 +54,10 @@ function Lines({ lines, t }: { lines: OwnerApprovalText[]; t: Translate }) {
   return <>{lines.map(line => <span key={line.key} className="block" data-testid="owner-approval-line">{t(line.key, line.values)}</span>)}</>
 }
 
-function Card({ testId, kind, head, icon, source, waiting, children, action }: {
-  testId: string; kind?: string; head: string; icon: ReactNode; source?: ReactNode; waiting?: string; children: ReactNode; action: ReactNode
+function Card({ testId, place, kind, requestId, head, icon, source, waiting, children, action }: {
+  testId: string; place?: string; kind?: string; requestId?: string; head: string; icon: ReactNode; source?: ReactNode; waiting?: string; children: ReactNode; action: ReactNode
 }) {
-  return <CodevalancheStudioDecisionCard data-testid={testId} data-kind={kind} title={head} icon={icon} source={source} waiting={waiting}>
+  return <CodevalancheStudioDecisionCard data-testid={testId} data-decision-place={place} data-kind={kind} data-run-decision-ref={requestId && studioRunDecisionRef("approval", requestId)} title={head} icon={icon} source={source} waiting={waiting}>
     <div className="cv-decision-surface" data-tone="warning">
       <div className="cv-decision-evidence text-platform-caption text-[var(--cv-fg-secondary)]">{children}</div>
       <div className="cv-decision-actions">{action}</div>
@@ -67,7 +68,7 @@ function Card({ testId, kind, head, icon, source, waiting, children, action }: {
 /** U1a.2 (a): "Yes" approves exactly this action, once; "No" refuses it. */
 export function CodevalancheStudioOwnerApprovalCard({ spec, t, onAnswer }: { spec: OwnerApprovalCardSpec; t: Translate; onAnswer: (yes: boolean, result: string) => void }) {
   const yes = t("studio.coordinator.approvalCard.yes"), no = t("studio.coordinator.approvalCard.no")
-  return <Card testId="owner-approval" head={t(spec.title.key, spec.title.values)} icon={<ShieldAlert />}
+  return <Card testId="owner-approval" place={spec.key} requestId={spec.requestId} head={t(spec.title.key, spec.title.values)} icon={<ShieldAlert />}
     source={t("studio.coordinator.title")} waiting={t("studio.core.waitingForYourApproval")} action={<>
     <DecisionButton data-answer="yes" onClick={() => onAnswer(true, t("studio.coordinator.approvalCard.approved"))}>{yes}</DecisionButton>
     <DecisionButton variant="outline" data-answer="no" onClick={() => onAnswer(false, t("studio.coordinator.approvalCard.refused"))}>{no}</DecisionButton>
@@ -83,7 +84,7 @@ export function CodevalancheStudioOwnerApprovalCard({ spec, t, onAnswer }: { spe
  */
 export function CodevalancheStudioRoutineProposalCard({ card, t, schedule, runs, onAnswer }: { card: RoutineProposalCard; t: Translate; schedule: string
   runs: { iso: string; label: string }[]; onAnswer: (yes: boolean, result: string) => void }) {
-  return <Card testId="routine-proposal" head={card.title} icon={<CalendarClock />}
+  return <Card testId="routine-proposal" place={card.key} requestId={card.requestId} head={card.title} icon={<CalendarClock />}
     source={t("studio.coordinator.title")} waiting={t("studio.core.waitingForYourApproval")} action={<>
     <DecisionButton data-answer="yes" onClick={() => onAnswer(true, t("studio.coordinator.approvalCard.approved"))}>{t("studio.coordinator.approvalCard.yes")}</DecisionButton>
     <DecisionButton variant="outline" data-answer="no" onClick={() => onAnswer(false, t("studio.coordinator.approvalCard.refused"))}>{t("studio.coordinator.approvalCard.no")}</DecisionButton>
@@ -101,7 +102,7 @@ export function CodevalancheStudioRoutineProposalCard({ card, t, schedule, runs,
 
 /** U1a.2 (h), K7.10: the owner says what happened; the app does not repeat it until then. */
 export function CodevalancheStudioOwnerUnknownActionCard({ spec, t, onSettle }: { spec: OwnerUnknownActionCardSpec; t: Translate; onSettle: (verdict: string, result: string) => void }) {
-  return <Card testId="owner-unknown-action" head={t(spec.title.key, spec.title.values)} icon={<CircleHelp />}
+  return <Card testId="owner-unknown-action" place={spec.key} head={t(spec.title.key, spec.title.values)} icon={<CircleHelp />}
     waiting={t("studio.core.runningQuestionPending")} action={<>
     {CODEVALANCHE_STUDIO_SETTLE_VERDICTS.map((choice, index) => <DecisionButton key={choice.verdict} variant={index === 0 ? "default" : "outline"}
       data-verdict={choice.verdict} onClick={() => onSettle(choice.verdict, t(choice.label))}>{t(choice.label)}</DecisionButton>)}
@@ -114,7 +115,7 @@ export function CodevalancheStudioOwnerUnknownActionCard({ spec, t, onSettle }: 
 /**
  * n10 A3 UI 0002: the coordinator's updates did not get through (3 failed wakes, or a start refused for
  * good). "Try again" sends them again with the settings of now; the coordinator's own link is offered when
- * the project has one. There is no "dismiss": it would drop updates the coordinator never got.
+ * the project has one. A message one agent may not have got is shown the same way. There is no "dismiss": it would drop updates the coordinator never got.
  */
 export function CodevalancheStudioOwnerWakeCard({ card, t, coordinatorHref, onOpenCoordinator, onRetry }: { card: CodevalancheStudioWakeGaveUpOwnerCard; t: Translate
   coordinatorHref: string | null; onOpenCoordinator: (event: MouseEvent<HTMLAnchorElement>) => void; onRetry: (result: string, title: string) => void }) {
@@ -126,5 +127,7 @@ export function CodevalancheStudioOwnerWakeCard({ card, t, coordinatorHref, onOp
     <DecisionButton data-testid="owner-wake-retry" onClick={() => onRetry(retry, spec.title)}>{retry}</DecisionButton>
   }>
     <span className="block">{spec.body}</span>
+    {card.message ? <q className="block whitespace-pre-wrap italic [overflow-wrap:anywhere]" dir="auto" data-testid="owner-wake-words">{card.message.words}</q> : null}
+    {card.from?.length ? <ul className="cv-sb-decision-members" data-testid="owner-wake-from">{card.from.map((agent, index) => <li key={index} dir="auto">{agent}</li>)}</ul> : null}
   </Card>
 }

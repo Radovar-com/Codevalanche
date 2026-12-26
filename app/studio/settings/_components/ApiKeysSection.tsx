@@ -26,7 +26,7 @@ import {
   type CodevalancheSettingsMessage,
 } from "@/lib/localization/codevalancheSettingsLocalization"
 
-export type CodevalancheDesktopApiKeysStatus = "loading" | "ready" | "unsupported" | "encryption_unavailable"
+export type CodevalancheDesktopApiKeysStatus = "loading" | "ready" | "failed" | "unsupported" | "encryption_unavailable"
 
 export type CodevalancheDesktopApiKeyChange = {
   providerId: CodevalancheDesktopSecretProviderId
@@ -55,6 +55,11 @@ export function useCodevalancheDesktopApiKeys() {
         setStatus("encryption_unavailable")
         return
       }
+      // A list that could not be read is not an empty list: the keys may well be there.
+      if (!result.ok) {
+        setStatus("failed")
+        return
+      }
       setRefs(result.secrets)
       setStatus("ready")
     })
@@ -65,7 +70,9 @@ export function useCodevalancheDesktopApiKeys() {
 
   const refresh = useCallback(async () => {
     const result = await listCodevalancheDesktopSecretRefsFromGlobal()
-    if (result.ok) setRefs(result.secrets)
+    if (!result.ok) return
+    setRefs(result.secrets)
+    setStatus("ready")
   }, [])
 
   const markEncryptionUnavailable = useCallback(() => {
@@ -258,7 +265,7 @@ export function ApiKeyRow(input: {
       />
       {hintMismatch ? (
         <p className="text-platform-caption text-[var(--cv-warning)]">
-          {settingsT("settings.providers.thisDoesnTLookLikeA")}{provider.label} {settingsT("settings.providers.keyExpectedItToStartWith")}{provider.keyHintPrefix}{settingsT("settings.providers.youCanStillSaveIt")}</p>
+          {settingsT("settings.providers.keyHintMismatch", { provider: provider.label, prefix: provider.keyHintPrefix ?? "" })}</p>
       ) : null}
       {notice ? (
         <p className="text-platform-caption text-[var(--cv-success)]" role="status">

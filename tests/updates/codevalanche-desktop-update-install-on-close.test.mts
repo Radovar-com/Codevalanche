@@ -270,7 +270,7 @@ test("below minimumVersion the notice says the update is REQUIRED, in every lang
   assert.doesNotMatch(ordinary.statusLabel, /Required/u)
   const dir = path.join(process.cwd(), "lib", "localization", "bundles")
   const files = readdirSync(dir).filter((name) => name.endsWith("Studio.ts"))
-  assert.equal(files.length, 17)
+  assert.equal(files.length, 18)
   const read = (name: string, key: string) => {
     const match = new RegExp(`"${key.replaceAll(".", "\\.")}": ("(?:[^"\\\\]|\\\\.)*")`, "u").exec(readFileSync(path.join(dir, name), "utf8"))
     return match ? JSON.parse(match[1]) as string : ""

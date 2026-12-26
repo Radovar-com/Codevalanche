@@ -31,6 +31,8 @@ pub const STARTF_USESTDHANDLES: DWORD = 0x0000_0100;
 pub const INFINITE: DWORD = 0xFFFF_FFFF;
 pub const WAIT_OBJECT_0: DWORD = 0;
 pub const STILL_ACTIVE: DWORD = 259;
+/// What `OpenProcess` answers for a number no process has.
+pub const ERROR_INVALID_PARAMETER: DWORD = 87;
 
 /// The whole containment guarantee lives in this one flag: when the last handle
 /// to the job closes — including because the host was killed with /F and ran no
@@ -41,6 +43,30 @@ pub const JobObjectExtendedLimitInformation: i32 = 9;
 pub const JobObjectBasicProcessIdList: i32 = 3;
 
 pub const PROCESS_TERMINATE: DWORD = 0x0001;
+pub const PROCESS_QUERY_LIMITED_INFORMATION: DWORD = 0x1000;
+pub const TH32CS_SNAPPROCESS: DWORD = 0x0000_0002;
+
+#[repr(C)]
+#[derive(Default, Clone, Copy)]
+pub struct FILETIME {
+    pub dwLowDateTime: DWORD,
+    pub dwHighDateTime: DWORD,
+}
+
+/// One row of a process snapshot. Read here for the parent of each process.
+#[repr(C)]
+pub struct PROCESSENTRY32W {
+    pub dwSize: DWORD,
+    pub cntUsage: DWORD,
+    pub th32ProcessID: DWORD,
+    pub th32DefaultHeapID: usize,
+    pub th32ModuleID: DWORD,
+    pub cntThreads: DWORD,
+    pub th32ParentProcessID: DWORD,
+    pub pcPriClassBase: i32,
+    pub dwFlags: DWORD,
+    pub szExeFile: [u16; 260],
+}
 
 /// A console control handler. The host installs one that RETURNS TRUE so a
 /// Ctrl+C on whatever console the host itself may be attached to can never kill
@@ -243,6 +269,16 @@ extern "system" {
         lpReturnLength: *mut DWORD,
     ) -> BOOL;
     pub fn OpenProcess(dwDesiredAccess: DWORD, bInheritHandle: BOOL, dwProcessId: DWORD) -> HANDLE;
+    pub fn GetProcessTimes(
+        hProcess: HANDLE,
+        lpCreationTime: *mut FILETIME,
+        lpExitTime: *mut FILETIME,
+        lpKernelTime: *mut FILETIME,
+        lpUserTime: *mut FILETIME,
+    ) -> BOOL;
+    pub fn CreateToolhelp32Snapshot(dwFlags: DWORD, th32ProcessID: DWORD) -> HANDLE;
+    pub fn Process32FirstW(hSnapshot: HANDLE, lppe: *mut PROCESSENTRY32W) -> BOOL;
+    pub fn Process32NextW(hSnapshot: HANDLE, lppe: *mut PROCESSENTRY32W) -> BOOL;
 }
 
 /// Encodes a Rust string as a NUL-terminated UTF-16 buffer for the W APIs.

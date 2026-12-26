@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 import type { CodevalancheSession } from "@/lib/codevalanche/session/useCodevalancheSession.ts"
 import { isCodevalancheRealAccountSession } from "@/lib/codevalanche/session/codevalancheAccountSession"
 import { requestCodevalancheAccountEntry } from "@/lib/codevalanche/session/codevalancheAccountEntryClient"
+import { CodevalancheAccountWorkNotice } from "@/app/studio/_components/CodevalancheAccountWorkNotice"
 import type { CodevalancheDesktopSettingsPanelModel } from "@/app/studio/_components/codevalancheDesktopSettingsPanelModel"
 import {
   resolveCodevalancheDesktopAccountProfile,
@@ -110,10 +111,11 @@ export function CodevalancheDesktopSettingsGeneralSection(input: {
   const canAutoSaveProfile = input.canSaveProfile && profileChanged && !input.isSaving
   const avatarImageDataUrl = normalizedProfileDraft.avatarImageDataUrl
   const onProfileChange = input.onProfileChange
-  const profileAutosaveRef = useRef({ profile: input.profile, session: profileSession, draft: normalizedProfileDraft, subjectKey: profileSubjectKey })
+  const unsaved = input.canSaveProfile && profileChanged
+  const profileAutosaveRef = useRef({ profile: input.profile, session: profileSession, draft: normalizedProfileDraft, subjectKey: profileSubjectKey, unsaved, onProfileChange })
   useLayoutEffect(() => {
-    profileAutosaveRef.current = { profile: input.profile, session: profileSession, draft: normalizedProfileDraft, subjectKey: profileSubjectKey }
-  }, [input.profile, profileSession, normalizedProfileDraft, profileSubjectKey])
+    profileAutosaveRef.current = { profile: input.profile, session: profileSession, draft: normalizedProfileDraft, subjectKey: profileSubjectKey, unsaved, onProfileChange }
+  }, [input.profile, profileSession, normalizedProfileDraft, profileSubjectKey, unsaved, onProfileChange])
 
   useEffect(() => {
     setProfileDraftState((current) => {
@@ -134,21 +136,7 @@ export function CodevalancheDesktopSettingsGeneralSection(input: {
   useEffect(() => {
     if (!canAutoSaveProfile) return
     return scheduleBrowserTask(() => {
-      const { profile, session, draft, subjectKey } = profileAutosaveRef.current
-      if (subjectKey !== profileSubjectKey) return
-      if (session) {
-        const currentAccount = resolveCodevalancheDesktopAccountProfile(profile, session)
-        const next = updateCodevalancheDesktopAccountProfile(profile, session, {
-          ...currentAccount,
-          displayName: draft.fullName,
-          avatarInitials: draft.avatarInitials,
-          avatarImageDataUrl: draft.avatarImageDataUrl,
-          avatarUsesInitials: draft.avatarImageDataUrl === "",
-        })
-        onProfileChange(next)
-        return
-      }
-      onProfileChange(draft)
+      if (profileAutosaveRef.current.subjectKey === profileSubjectKey) saveProfileDraft(profileAutosaveRef.current)
     }, 650)
   }, [
     canAutoSaveProfile,
@@ -156,6 +144,24 @@ export function CodevalancheDesktopSettingsGeneralSection(input: {
     normalizedProfileDraftKey,
     profileSubjectKey,
   ])
+  // Closing Settings before the autosave delay keeps the last change.
+  useEffect(() => () => {
+    if (profileAutosaveRef.current.unsaved) saveProfileDraft(profileAutosaveRef.current)
+  }, [])
+
+  function saveProfileDraft({ profile, session, draft, onProfileChange: save }: typeof profileAutosaveRef.current) {
+    if (!session) {
+      save(draft)
+      return
+    }
+    save(updateCodevalancheDesktopAccountProfile(profile, session, {
+      ...resolveCodevalancheDesktopAccountProfile(profile, session),
+      displayName: draft.fullName,
+      avatarInitials: draft.avatarInitials,
+      avatarImageDataUrl: draft.avatarImageDataUrl,
+      avatarUsesInitials: draft.avatarImageDataUrl === "",
+    }))
+  }
 
   function patchProfileDraft(patch: Partial<CodevalancheDesktopProfileSettings>) {
     setProfileDraftState((current) => current.subjectKey !== profileSubjectKey ? current : ({
@@ -222,6 +228,7 @@ export function CodevalancheDesktopSettingsGeneralSection(input: {
               <div className={cn(SETTINGS_ROW_DESCRIPTION_CLASS, realAccountSession ? "truncate" : null)}>
                 {realAccountSession ? input.session?.email : settingsT("settings.surface.localWorkspaceAccessWithoutACodevalancheAccount")}
               </div>
+              {!realAccountSession ? <CodevalancheAccountWorkNotice /> : null}
             </div>
             {realAccountSession ? (
               <Button

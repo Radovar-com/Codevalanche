@@ -92,7 +92,7 @@ impl ExpiryCheck {
         let next_due = walked
             .runs
             .values()
-            .filter(|r| r.terminal && r.pending_approvals.is_empty() && r.pending_question.is_none())
+            .filter(|r| r.terminal && r.pending_approvals.is_empty() && r.pending_questions.is_empty())
             .filter_map(|r| parse_iso(&r.last_ts))
             .flat_map(|ts| [options.retain_ms, options.retain_ms.max(7 * DAY_MS)].map(|ms| ts.saturating_add(ms)))
             .filter(|due| *due > at)

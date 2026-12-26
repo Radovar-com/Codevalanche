@@ -39,28 +39,60 @@ export function codevalancheStudioGitStatusLetter(
   return /^[MADRCU]$/u.test(code) ? code : "M"
 }
 
-/** Files (each path once) and lines, for the subtitle. Untracked files have no line counts. */
-export function summarizeCodevalancheStudioGitChanges(snapshot: CodevalancheStudioGitChangesSnapshot | null): { files: number; added: number; deleted: number } | null {
+/**
+ * Files (each path once) and lines of the whole folder, for the subtitle.
+ * `lines` null: Git gave no line counts, or every change is a new file, which
+ * it does not count. Unknown is never written as zero.
+ */
+export function summarizeCodevalancheStudioGitChanges(
+  snapshot: CodevalancheStudioGitChangesSnapshot | null,
+): { files: number; lines: { added: number; deleted: number } | null } | null {
   if (!snapshot) return null
-  const paths = new Set([...snapshot.staged, ...snapshot.unstaged, ...snapshot.untracked].map((entry) => entry.path))
+  const tracked = [...snapshot.staged, ...snapshot.unstaged]
+  const files = new Set([...tracked, ...snapshot.untracked].map((entry) => entry.path)).size
   const totals = snapshot.diffTotals
   return {
-    files: paths.size,
-    added: (totals?.staged.linesAdded ?? 0) + (totals?.unstaged.linesAdded ?? 0),
-    deleted: (totals?.staged.linesDeleted ?? 0) + (totals?.unstaged.linesDeleted ?? 0),
+    files,
+    lines: !totals || (tracked.length === 0 && files > 0) ? null : {
+      added: totals.staged.linesAdded + totals.unstaged.linesAdded,
+      deleted: totals.staged.linesDeleted + totals.unstaged.linesDeleted,
+    },
   }
 }
 
 function normalize(path: string): string {
-  return path.replaceAll("\\", "/").replace(/^\.\//u, "").replace(/^\/+/u, "")
+  return path.replaceAll("\\", "/").replace(/^\/\/\?\//u, "").replace(/^\.\//u, "")
 }
 
-/** A row belongs to the conversation when one of its turns named that file (paths compared from the end, so a repository below the project folder still matches). */
-export function isCodevalancheStudioGitRowTouched(path: string, touched: readonly string[]): boolean {
-  const own = normalize(path)
-  return touched.some((candidate) => {
-    const other = normalize(candidate)
-    return other.length > 0 && (other === own || own.endsWith(`/${other}`) || other.endsWith(`/${own}`))
+/**
+ * A row belongs to the conversation when one of its turns named that file, by
+ * its old or its new name. Both sides are paths from the folder Git shows
+ * here: the server refuses a folder that is not the top of its repository, and
+ * an agent's copy is shown from the copy's own top. So the whole path decides:
+ * the same name in another folder is another file. A path outside this folder
+ * is not guessed at. A repository inside the project is one row in Git's list;
+ * a file named inside it touches that row.
+ */
+function isCodevalancheStudioGitRowTouched(
+  row: { readonly path: string; readonly renamedFrom?: string | null },
+  touched: readonly string[],
+  repositoryRoot: string,
+): boolean {
+  const root = normalize(repositoryRoot).replace(/\/+$/u, "")
+  const windows = /^(?:[a-z]:|\/\/|UNC\/)/iu.test(root)
+  const fold = (path: string) => windows ? path.toLowerCase() : path
+  // An older copy lies inside the project, and its files may be named from there.
+  const copy = root.lastIndexOf("/.creator-worktrees/")
+  const tops = [root, ...(copy < 0 ? [] : [root.slice(copy + 1)])].map((top) => `${fold(top)}/`)
+  const named = touched.map((candidate) => {
+    const path = fold(normalize(candidate))
+    const top = tops.find((folder) => path.startsWith(folder))
+    return top ? path.slice(top.length) : path
+  })
+  return [row.path, row.renamedFrom].some((name) => {
+    if (!name) return false
+    const own = fold(normalize(name)).replace(/\/+$/u, "")
+    return named.some((path) => path === own || path.startsWith(`${own}/`))
   })
 }
 
@@ -70,10 +102,10 @@ export function isCodevalancheStudioGitRowTouched(path: string, touched: readonl
  */
 export function layoutCodevalancheStudioGitChanges(
   rows: readonly CodevalancheStudioGitChangeRow[],
-  input: { scope: CodevalancheStudioGitChangesScope; touched: readonly string[] | null },
+  input: { scope: CodevalancheStudioGitChangesScope; touched: readonly string[] | null; repositoryRoot: string },
 ): CodevalancheStudioGitChangesSection[] {
   const scoped = input.scope === "conversation" && input.touched
-    ? rows.filter((row) => isCodevalancheStudioGitRowTouched(row.path, input.touched!))
+    ? rows.filter((row) => isCodevalancheStudioGitRowTouched(row, input.touched!, input.repositoryRoot))
     : rows
   if (!scoped.some((row) => row.group === "staged")) {
     return scoped.length ? [{ group: null, rows: scoped }] : []
@@ -81,6 +113,18 @@ export function layoutCodevalancheStudioGitChanges(
   return (["staged", "unstaged", "untracked"] as const)
     .map((group) => ({ group, rows: scoped.filter((row) => row.group === group) }))
     .filter((section) => section.rows.length > 0)
+}
+
+/**
+ * The ticks an action may use: only those on rows the list shows. A row the
+ * filter hides keeps its tick for when the whole folder is shown again, but
+ * no button acts on a file the reader cannot see.
+ */
+export function shownCodevalancheStudioGitSelection(
+  sections: readonly CodevalancheStudioGitChangesSection[],
+  selection: ReadonlySet<string>,
+): ReadonlySet<string> {
+  return new Set(sections.flatMap((section) => section.rows.map((row) => row.rowKey)).filter((rowKey) => selection.has(rowKey)))
 }
 
 export function deriveCodevalancheStudioGitSelectionControls(input: {

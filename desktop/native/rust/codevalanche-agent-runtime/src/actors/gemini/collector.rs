@@ -61,6 +61,7 @@ pub struct Collector {
     state: Value,
     tool_index: BTreeMap<String, usize>,
     deltas: Vec<String>,
+    tool_began: bool,
 }
 impl Collector {
     pub fn new(diagnostic_only: bool) -> Self {
@@ -70,6 +71,7 @@ impl Collector {
             state: json!({"sessionId":null,"executedModel":null,"assistantMessage":"","assistantMessageTruncated":false,"toolActivity":[],"toolActivityTruncated":false,"errors":[],"warnings":[],"resultStatus":null,"resultError":null,"usage":null,"eventCount":0,"unparsedLines":0}),
             tool_index: BTreeMap::new(),
             deltas: vec![],
+            tool_began: false,
         }
     }
     pub fn snapshot(&self) -> Value {
@@ -77,6 +79,10 @@ impl Collector {
     }
     pub fn take_deltas(&mut self) -> Vec<String> {
         std::mem::take(&mut self.deltas)
+    }
+    /// Whether a tool began since this was last asked.
+    pub fn take_tool_began(&mut self) -> bool {
+        std::mem::take(&mut self.tool_began)
     }
     pub fn push(&mut self, chunk: &str) {
         if chunk.is_empty() {
@@ -168,6 +174,7 @@ impl Collector {
                 self.state["assistantMessage"] = json!(answer);
             }
             "tool_use" => {
+                self.tool_began = true;
                 let (Some(id), Some(name)) =
                     (event["tool_id"].as_str(), event["tool_name"].as_str())
                 else {
@@ -307,8 +314,33 @@ pub fn known_diagnostic_text(message: &str, known: &[String]) -> String {
 pub struct WireProjection {
     pending: String,
     overflow: bool,
+    /// The answer's text across its frames: a key cut between two is masked.
+    shown: codevalanche_agent_process::redaction::AnswerStream,
 }
 impl WireProjection {
+    fn line(&mut self, raw: &str, known: &[String]) -> String {
+        let frame = serde_json::from_str::<Value>(raw).unwrap_or_default();
+        let piece = (frame["type"] == "message" && frame["role"] == "assistant" && frame["delta"] == true)
+            .then(|| frame["content"].as_str())
+            .flatten();
+        let Some(content) = piece else {
+            // The answer pauses or ends here: what waited comes before.
+            return self.rest(known) + &project_wire_line(raw, known);
+        };
+        let shown = self.shown.push(&known_only(content, known));
+        if shown == content {
+            return project_wire_line(raw, known);
+        }
+        let mut frame = frame.clone();
+        frame["content"] = json!(shown);
+        project_wire_line(&format!("{frame}{}", if raw.ends_with('\n') { "\n" } else { "" }), known)
+    }
+    fn rest(&mut self, known: &[String]) -> String {
+        match self.shown.flush() {
+            rest if rest.is_empty() => rest,
+            rest => project_wire_line(&format!("{}\n", json!({"type":"message","role":"assistant","content":rest,"delta":true})), known),
+        }
+    }
     pub fn push(&mut self, text: &str, known: &[String]) -> String {
         let mut output = String::new();
         let pieces = text.split('\n').collect::<Vec<_>>();
@@ -322,10 +354,8 @@ impl WireProjection {
             }
             if index + 1 < pieces.len() {
                 if !self.overflow {
-                    output.push_str(&project_wire_line(
-                        &format!("{}\n", std::mem::take(&mut self.pending)),
-                        known,
-                    ));
+                    let line = format!("{}\n", std::mem::take(&mut self.pending));
+                    output.push_str(&self.line(&line, known));
                 }
                 self.overflow = false;
             }
@@ -339,6 +369,6 @@ impl WireProjection {
             return String::new();
         }
         let line = std::mem::take(&mut self.pending);
-        project_wire_line(&line, known)
+        self.line(&line, known)
     }
 }

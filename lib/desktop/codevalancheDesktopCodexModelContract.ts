@@ -36,8 +36,12 @@ export const CODEVALANCHE_DESKTOP_CODEX_MODEL_SNAPSHOT_SOURCE_VERSION: string = 
  * `gpt-6-luna`, whose efforts equal the rows above; the app-server schema is
  * byte-identical. `SOURCE_VERSION` stays 0.156.0 (the account-backed
  * capture), so `isStale()` is true again, as intended.
+ *
+ * 0.179.0 (2026-12-23) is a RE-ACKNOWLEDGEMENT, without an account, from the bundled
+ * catalog of the shipped binary: every row here except GPT-5.4 is still in it with the
+ * same efforts; its newer models reach the picker through the live `model/list`.
  */
-export const CODEVALANCHE_DESKTOP_CODEX_MODEL_SNAPSHOT_ACKNOWLEDGED_CLI_VERSION: string = "0.156.1"
+export const CODEVALANCHE_DESKTOP_CODEX_MODEL_SNAPSHOT_ACKNOWLEDGED_CLI_VERSION: string = "0.179.0"
 
 /**
  * Whether the pinned catalog is behind the shipped runtime.

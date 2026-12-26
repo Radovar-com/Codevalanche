@@ -28,6 +28,8 @@ export type CodevalancheStudioPtyKeyAction =
   | "interrupt"
   /** Let the platform copy the selection. Ctrl+C with a selection. */
   | "copy"
+  /** Copy the selection ourselves. Ctrl+Shift+C, which the web view does not copy on. */
+  | "copy-selection"
   /** Open find in the output. Ctrl+F, as in VS Code's terminal. */
   | "find"
   /** Not ours: xterm handles it as it always has. */
@@ -54,7 +56,7 @@ export interface CodevalancheStudioPtyKeyContext {
  *   - `keyup`/`keypress`: acting on both edges of one press sends two
  *     interrupts, and the second would escalate to a kill.
  *   - Ctrl+Shift+C: the terminal's own copy binding on Windows and Linux, and
- *     never an interrupt — it must reach xterm untouched.
+ *     never an interrupt — with nothing selected it reaches xterm untouched.
  *   - anything with Alt or Meta held: those are different chords the user aimed
  *     somewhere else.
  */
@@ -63,10 +65,9 @@ export function resolveCodevalancheStudioPtyKeyAction(
   context: CodevalancheStudioPtyKeyContext,
 ): CodevalancheStudioPtyKeyAction {
   if (event.type !== "keydown") return "passthrough"
-  if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return "passthrough"
+  if (!event.ctrlKey || event.altKey || event.metaKey) return "passthrough"
+  if (event.shiftKey) return context.hasSelection && (event.key === "C" || event.key === "c") ? "copy-selection" : "passthrough"
   if (event.key === "f" || event.key === "F") return "find"
-  // `key` is case-sensitive and is "c" for Ctrl+C; Ctrl+Shift+C reports "C" and
-  // is already excluded by the shift check above.
   if (event.key !== "c" && event.key !== "C") return "passthrough"
   return context.hasSelection ? "copy" : "interrupt"
 }

@@ -91,3 +91,83 @@ impl Answer {
         turns
     }
 }
+
+/// Only the contiguous messages connected by the CLI's output-limit prompt.
+/// Use the same cumulative/incremental frame handling as the live answer.
+#[derive(Default)]
+pub struct ContinuedAnswer {
+    parts: Answer,
+    pending: bool,
+    can_resume: bool,
+    session: serde_json::Value,
+}
+
+impl ContinuedAnswer {
+    pub fn observe_root(&mut self, frame: &serde_json::Value) {
+        let message = &frame["message"];
+        let content = &message["content"];
+        let blocks = content.as_array().map(Vec::as_slice).unwrap_or_default();
+        match frame["type"].as_str() {
+            Some("user") => {
+                let prompt = match blocks {
+                    [one] if one["type"] == "text" => one["text"].as_str(),
+                    _ => content.as_str(),
+                };
+                if self.can_resume && !self.pending && frame["isSynthetic"] == true
+                    && self.session.as_str().is_some_and(|id| !id.is_empty())
+                    && message["role"] == "user" && self.session == frame["session_id"]
+                    && prompt.is_some_and(|s| s.starts_with("Output token limit hit. Resume directly"))
+                {
+                    self.pending = true;
+                } else {
+                    *self = Self::default();
+                }
+            }
+            Some("assistant") => {
+                let id = message["id"].as_str().unwrap_or_default();
+                if id.is_empty() || message["role"] != "assistant" || message["model"] == "<synthetic>"
+                    || frame["is_error"] == true || !message["error"].is_null()
+                    || !frame["error"].is_null() || blocks.is_empty()
+                    || blocks.iter().any(|b| !matches!(b["type"].as_str(), Some("text" | "thinking" | "redacted_thinking")))
+                {
+                    *self = Self::default();
+                    return;
+                }
+                let continues = if self.pending {
+                    self.parts.open.iter().all(|part| part.id != id)
+                } else {
+                    self.parts.open.last().is_some_and(|part| part.id == id)
+                };
+                if !continues || self.session != frame["session_id"] {
+                    *self = Self::default();
+                }
+                self.session = frame["session_id"].clone();
+                self.pending = false;
+                let body: String = blocks.iter().filter(|b| b["type"] == "text")
+                    .filter_map(|b| b["text"].as_str()).collect();
+                self.parts.framed(id, &body);
+                self.can_resume = (message["stop_reason"].is_null() || message["stop_reason"] == "max_tokens")
+                    && self.parts.open.last().is_some_and(|part| !part.text().trim().is_empty());
+            }
+            Some("system") if frame["subtype"] == "init" || frame["subtype"] == "compact_boundary" => {
+                *self = Self::default();
+            }
+            Some("stream_event") if frame["event"]["content_block"]["type"] == "tool_use" => {
+                *self = Self::default();
+            }
+            Some("error") => *self = Self::default(),
+            _ => {}
+        }
+    }
+
+    pub fn complete(self, result: &serde_json::Value) -> Option<String> {
+        let tail = result["result"].as_str()?;
+        let parts = &self.parts.open;
+        if self.pending || self.session != result["session_id"] || parts.len() < 2
+            || tail.trim().is_empty() || parts.last()?.text().trim() != tail.trim()
+        {
+            return None;
+        }
+        Some(parts.iter().map(AnswerMessage::text).collect())
+    }
+}

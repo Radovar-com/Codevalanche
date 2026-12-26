@@ -5,6 +5,7 @@ import { DecisionButton, useCompactDecisionCards } from "@/components/ui/decisio
 import { cn } from "@/lib/utils"
 import { EventLine, type EventLineTone } from "@/components/ui/event-line"
 import { CodevalancheStudioDecisionCard } from "./CodevalancheStudioDecisionCard"
+import { CODEVALANCHE_STUDIO_MERGE_REVIEW, useCodevalancheStudioMergeSeen, type MergeCardShown } from "./codevalancheStudioMergeSeen"
 import type { MergeCardAction, MergeCardSpec, MergeCardText } from "./codevalancheStudioMergeCardModel"
 
 const ICONS = { merge: GitMerge, held: Warning, wait: Clock, failed: ErrorNotice, undo: RotateCcw } as const
@@ -33,27 +34,36 @@ export function CodevalancheStudioMergeCard(input: {
   state?: string
   className?: string
   id?: string
+  /** Whose merge this is and the version it shows: a card whose content changed under the owner's eyes asks them to look again. */
+  shown?: MergeCardShown
 }) {
-  const { spec, t } = input
+  const { t } = input
+  const { spec, look, reviewed } = useCodevalancheStudioMergeSeen(input.spec, input.state, input.shown)
+  const failure = look ? null : input.failure
   const compact = useCompactDecisionCards()
   const say = (text: MergeCardText) => translateCodevalancheStudioMergeCardText(t, text)
   const Icon = ICONS[spec.icon]
   const buttons = spec.actions.map(action =>
     <DecisionButton key={action.taskAction} variant={spec.form === "line" ? "outline" : action.primary ? "default" : "outline"}
       data-testid={action.taskAction === "merge_undo" ? "agent-merge-undo" : "merge-card-action"} data-action={action.taskAction} aria-busy={input.busy || undefined}
-      onClick={() => input.onAction(action)}>{t(action.label)}</DecisionButton>)
+      onClick={event => {
+        // "Review" gives its place to the merge buttons: the second half of a double click is not a yes to them.
+        if (event.detail > 1) return
+        if (action.taskAction === CODEVALANCHE_STUDIO_MERGE_REVIEW) reviewed()
+        else input.onAction(action)
+      }}>{t(action.label)}</DecisionButton>)
   if (spec.form === "line") {
     const tone: EventLineTone = spec.tone === "info" ? "neutral" : spec.tone
-    return <EventLine id={input.id} data-testid={input.testId ?? "merge-card"} data-form="line" data-state={spec.key} data-merge={input.state} tone={input.failure ? "warning" : tone} icon={<Icon />} className={input.className}
+    return <EventLine id={input.id} data-testid={input.testId ?? "merge-card"} data-form="line" data-state={spec.key} data-merge={input.state} tone={failure ? "warning" : tone} icon={<Icon />} className={input.className}
       action={buttons.length ? <span className="inline-flex flex-wrap items-center gap-2">{buttons}</span> : undefined}>
-      {input.failure ? <span role="alert" data-testid={input.failureTestId ?? "merge-card-failure"}>{input.failure}</span> : [...spec.lead ?? [], ...spec.lines].map(say).join(" ")}
+      {failure ? <span role="alert" data-testid={input.failureTestId ?? "merge-card-failure"}>{failure}</span> : [...spec.lead ?? [], ...spec.lines].map(say).join(" ")}
     </EventLine>
   }
   const tone: BannerTone = spec.tone === "merge" ? "info" : spec.tone
   const attributes = { id: input.id, "data-testid": input.testId ?? "merge-card", "data-form": "card", "data-state": spec.key, "data-merge": input.state }
   const body = <Banner {...(compact ? attributes : { role: "presentation" })} tone={tone} icon={null}
     className={cn("cv-decision-banner", compact && input.className)} action={buttons.length ? <>{buttons}</> : undefined}>
-    {input.failure ? <span data-testid={input.failureTestId ?? "merge-card-failure"}>{input.failure}</span> : <>
+    {failure ? <span data-testid={input.failureTestId ?? "merge-card-failure"}>{failure}</span> : <>
       {(spec.lead ?? []).map(line => <span key={line.key} className="block" data-testid="merge-card-line">{say(line)}</span>)}
       {spec.files.length ? <ul className="cv-sb-decision-members" data-testid="merge-card-files">
         {spec.files.map(file => <li key={file.path} data-testid="merge-card-file"><span dir="ltr" className="font-mono">{file.path}</span>{file.why ? ` · ${t(file.why)}` : null}</li>)}

@@ -136,6 +136,7 @@ impl Fixture {
             issued_at_ms: 0,
             expires_at_ms: i64::MAX,
             source_version: None,
+            account_subject: None,
         };
         let matched = RouteMatch {
             route: NativeRoute::ReleaseHistory,
@@ -165,19 +166,85 @@ impl Fixture {
         body
     }
 
+    /// Two usage events whose project labels carry diacritics.
+    fn with_usage_ledger(self) -> Self {
+        const VECTORS: &str = include_str!("../../../../../tests/fixtures/astra131/icu-vectors.json");
+        const FILE: &str = "profile/ai-usage-ledger/tenants/local-dev/ai-usage-2026-05.jsonl";
+        let vectors: Value = serde_json::from_str(VECTORS).unwrap();
+        let vector = vectors["routes"].as_array().unwrap().iter()
+            .find(|vector| vector["name"] == "unicode project labels").unwrap();
+        let file = self._temp.path().join(FILE);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, vector["files"][FILE].as_str().unwrap()).unwrap();
+        self
+    }
+
+    /// Publishes what the shell publishes on a Windows region
+    /// (`native_live_state::Sources::collator`).
+    fn publish_region(&self, region: &str) {
+        let now = Instant::now();
+        let read = self.live.read(LiveKey::IcuProfile, now).unwrap();
+        let (mut value, seq) = (read.value, read.seq + 1);
+        value["collator"] = if icu_subset::COLLATION_LOCALES.contains(&region) {
+            json!({"locale": region, "usage": "sort", "sensitivity": "variant", "ignorePunctuation": false,
+                "collation": "default", "numeric": false, "caseFirst": "false"})
+        } else {
+            Value::Null
+        };
+        let generation = "owned-release-history-test";
+        assert_eq!(self.live.apply(&json!({"kind":"liveStateFence","protocolVersion":1,"generation":generation,"pid":4343,"key":"icuProfile","seq":seq}), now).0, 200);
+        assert_eq!(self.live.apply(&json!({"kind":"liveStateSettle","protocolVersion":1,"generation":generation,"pid":4343,"key":"icuProfile","seq":seq,"value":value,"sentAtMs":0}), now).0, 200);
+    }
+
     fn profile(&self, zone: &str) -> (u16, Value) {
+        let uri = format!("{}?timeZone={}", NativeRoute::Profile.path(), zone.replace('/', "%2F"));
+        self.usage(NativeRoute::Profile, &uri)
+            .expect("Profile must project native calendar zones without ICU refusal")
+    }
+
+    fn usage(&self, route: NativeRoute, uri: &str) -> Result<(u16, Value), &'static str> {
+        // The kernel pool refuses a third concurrent session: one test at a time.
+        static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+        let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let session = AdmittedSession {
             tenant_id: "local-dev".into(), user_id: "local-user".into(),
             provider: "codevalanche-desktop".into(), source: SessionSource::LocalDev,
             jti: "owned-profile-calendar-test".into(), issued_at_ms: 0,
-            expires_at_ms: i64::MAX, source_version: None,
+            expires_at_ms: i64::MAX, source_version: None, account_subject: None,
         };
-        let matched = RouteMatch { route: NativeRoute::Profile, legacy_prefix: None };
-        let uri = format!("{}?timeZone={}", NativeRoute::Profile.path(), zone.replace('/', "%2F")).parse().unwrap();
-        let (response, _) = serve(&matched, &session, &uri, &self.config, &self.live, SystemTime::now())
-            .expect("Profile must project native calendar zones without ICU refusal");
-        (response.status, serde_json::from_slice(&response.body).unwrap())
+        let matched = RouteMatch { route, legacy_prefix: None };
+        let (response, _) = serve(&matched, &session, &uri.parse().unwrap(), &self.config, &self.live, SystemTime::now())?;
+        Ok((response.status, serde_json::from_slice(&response.body).unwrap()))
     }
+}
+
+/// Windows region names a user can have; the last one is no known region.
+const REGIONS: [&str; 9] = ["ro-RO", "de-DE", "fr-FR", "en-GB", "tr-TR", "ar-SA", "ja-JP", "en-US", "xx-YY"];
+
+#[test]
+fn real_profile_and_usage_pages_answer_on_every_region_with_accented_labels() {
+    let fixture = Fixture::new(&[], &[]).with_usage_ledger();
+    let mut refused = Vec::new();
+    for region in REGIONS {
+        fixture.publish_region(region);
+        match fixture.usage(NativeRoute::Profile, NativeRoute::Profile.path()) {
+            Ok((status, body)) => {
+                assert_eq!(status, 200, "{region}");
+                assert_eq!(body["profile"]["snapshot"]["stats"]["totalTokens"].as_f64(), Some(300.0), "{region}");
+                // One prompt each: the order of the labels decides.
+                assert_eq!(body["profile"]["insights"]["mostWorkedProject"]["title"], "Proiect ăâî", "{region}");
+            }
+            Err(reason) => refused.push(format!("{region} Profile: {reason}")),
+        }
+        match fixture.usage(NativeRoute::AiUsage, NativeRoute::AiUsage.path()) {
+            Ok((status, body)) => {
+                assert_eq!(status, 200, "{region}");
+                assert_eq!(body["result"]["events"].as_array().unwrap().len(), 2, "{region}");
+            }
+            Err(reason) => refused.push(format!("{region} AI usage: {reason}")),
+        }
+    }
+    assert!(refused.is_empty(), "usage pages refused for {refused:?}");
 }
 
 #[test]
@@ -255,4 +322,25 @@ fn real_release_history_marks_bad_date_collection_invalid_and_keeps_release_entr
             assert!(body.get("updateAuditRetention").is_none());
         }
     }
+}
+
+/// Settings > Usage & Stats over what the shell itself writes after each
+/// answer: one stopped Claude answer (told four times) and one of an agent
+/// that reports no tokens.
+#[test]
+fn real_profile_reads_the_answers_the_shell_counted() {
+    let fixture = Fixture::new(&[], &[]);
+    let (_, empty) = fixture.profile("UTC");
+    assert!(empty["profile"]["snapshot"]["stats"]["totalTokens"].is_null(), "nothing counted yet is not 0");
+    crate::native_composition::usage_ledger::tests::write_answers(&fixture._temp.path().join("profile/ai-usage-ledger"));
+    let (status, body) = fixture.profile("UTC");
+    assert_eq!(status, 200, "{body}");
+    let profile = &body["profile"];
+    assert_eq!(profile["snapshot"]["stats"]["totalRuns"], 2);
+    assert_eq!(profile["snapshot"]["stats"]["totalTokens"], 117);
+    assert_eq!(profile["snapshot"]["providers"][0]["driverId"], "anthropic-cli");
+    assert_eq!(profile["coverage"]["unreportedBy"], json!([{"driverId":"acp","runs":1}]));
+    assert!(profile["coverage"]["countingSince"].is_string() && profile["coverage"]["earlierUntil"].is_null());
+    let (status, body) = fixture.usage(NativeRoute::AiUsage, NativeRoute::AiUsage.path()).unwrap();
+    assert_eq!((status, body["result"]["events"].as_array().unwrap().len()), (200, 2), "each line passes the ledger's own schema");
 }

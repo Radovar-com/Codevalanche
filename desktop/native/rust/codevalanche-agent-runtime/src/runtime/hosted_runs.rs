@@ -8,6 +8,7 @@
 use super::transitions::{ended, text};
 use super::*;
 use crate::AgentError;
+use std::time::Duration;
 
 /// Which of Node's three requests refused, so the owner can word the row as
 /// Node's executor does (`start_refused`, `dispatch_refused`, or a turn error
@@ -24,6 +25,8 @@ pub enum HostedStartError {
 pub struct HostedRunView<S = Value> {
     /// This process still drives the run's turn.
     pub running: bool,
+    /// The run was stopped and its CLI has not ended the turn yet: it may still write files.
+    pub stop_unconfirmed: bool,
     pub state: S,
 }
 
@@ -299,6 +302,7 @@ impl NativeRuntime {
     fn start_hosted_with(
         self: &Arc<Self>, ctx: &AgentContext, start: &Value, tool: &Value, require_idle: bool,
     ) -> Result<String, HostedStartError> {
+        self.keep_interrupted_words(ctx, start);
         let admission = if require_idle { self.admit_if_idle(ctx, start) } else { self.admit(ctx, start) };
         let run_id = admission.map_err(HostedStartError::Start)?.run_id;
         let state = self
@@ -320,6 +324,28 @@ impl NativeRuntime {
         Ok(run_id)
     }
 
+    /// N16 (23 Dec 2026): what the interrupted turns of this conversation had written goes into it
+    /// before the next turn starts, as a Send does when it replaces one (`recover`). Each turn
+    /// has one reply row, so it is written once. Never holds the start.
+    fn keep_interrupted_words(&self, ctx: &AgentContext, start: &Value) {
+        let target = &start["workspace"];
+        let Ok(cut) = self.store.listed_header_ids(|state| {
+            state["workspace"]["conversationId"] == target["conversationId"] && state["workspace"]["id"] == target["id"]
+                && crate::kernel::RunStatus::read(state) == Some(crate::kernel::RunStatus::Interrupted)
+        }) else { return };
+        for id in &cut {
+            let Ok(state) = self.state_unchecked(id) else { continue };
+            let view = state.logic_view();
+            let (Some(answer), Ok(scope)) = (super::recovery::partial_answer(view), self.authorize_state(ctx, view)) else { continue };
+            if self.services.conversations.recorded_run_replies(ctx, &scope, &[id]).is_ok_and(|recorded| recorded == [false]) {
+                // Not kept now: its row stays missing, and the next start tries again.
+                if let Err(error) = self.persist_terminal(ctx, &scope, id, view, Some(answer), true) {
+                    eprintln!("agent_interrupted_words_not_kept run={id} code={}", error.code);
+                }
+            }
+        }
+    }
+
     /// The run as the journal holds it, `None` when no run has this id.
     pub fn hosted_run_view(&self, id: &str) -> AgentResult<Option<HostedRunView>> {
         self.read_hosted_run(id, |projection| projection.logic_view().clone())
@@ -338,6 +364,73 @@ impl NativeRuntime {
         })
     }
 
+    /// N10 (23 Dec 2026): see `ActorHandle::stop_unconfirmed`. A run whose CLI another run holds
+    /// now has nothing left to confirm.
+    pub fn stop_unconfirmed(&self, id: &str) -> bool {
+        self.actor(id).is_ok_and(|actor| actor.stop_unconfirmed())
+    }
+
+    /// Closes the CLI of a run that was stopped and never confirmed it, with all it started.
+    pub fn end_unconfirmed_stop(&self, id: &str) {
+        if let Some(actor) = self.actor(id).ok().filter(|actor| actor.stop_unconfirmed()) {
+            actor.retire();
+        }
+    }
+
+    /// N10 (23 Dec 2026): the work of this conversation goes to another agent, so its CLIs end with
+    /// all they started (each one's own Job, nothing else), background commands included. True only
+    /// when every one of them is proven closed; waits up to `wait` for the ones asked now.
+    /// A turn that still works and is no turn of the CLI's own is the owner's: nothing is closed.
+    pub fn close_conversation(
+        &self, projects: &codevalanche_projects::ProjectsContext, workspace_id: &str, conversation_id: &str, wait: Duration,
+    ) -> bool {
+        let until = std::time::Instant::now() + wait;
+        // Asked on an earlier call and still open: this one only looks.
+        let mut asked_now = false;
+        loop {
+            let mut open = false;
+            {
+                let Ok(runs) = self.owned.lock() else { return false };
+                let mine: Vec<_> = runs.iter().filter(|(_, run)| {
+                    let scope = &run.scope;
+                    scope.tenant_id == projects.tenant_id && scope.actor_id == projects.owner_id
+                        && scope.workspace_id == workspace_id && scope.conversation_id == conversation_id
+                }).collect();
+                let works = |run: &super::admission::OwnedRun| run.executing || run.foreground.as_ref().is_some_and(|cycle| cycle.active());
+                if mine.iter().any(|(_, run)| works(run) && !run.own_turn) {
+                    return false;
+                }
+                for (id, run) in mine {
+                    open |= works(run);
+                    if run.physical.as_ref().is_some_and(|actor| !actor.owns(id)) {
+                        continue;
+                    }
+                    let closed = match (&run.physical, &run.actor) {
+                        (Some(actor), _) => actor.proven_closed(run.reservation.as_ref()),
+                        (None, Some(actor)) => !actor.is_alive() && !actor.job_held(),
+                        (None, None) => true,
+                    };
+                    if !closed {
+                        open = true;
+                        // A quota pause lets go of `actor`; the Job is still the physical one's.
+                        let held = run.physical.as_ref().map_or_else(|| run.held_handle(id), |actor| actor.bound_handle(id));
+                        if let Some(actor) = held.filter(|actor| !actor.retiring()) {
+                            asked_now = true;
+                            actor.retire();
+                        }
+                    }
+                }
+            }
+            if !open {
+                return true;
+            }
+            if !asked_now || std::time::Instant::now() >= until {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(25));
+        }
+    }
+
     fn read_hosted_run<S>(&self, id: &str, take: impl FnOnce(WireProjection) -> S) -> AgentResult<Option<HostedRunView<S>>> {
         let state = match self.state_unchecked(id) {
             Ok(projection) => projection,
@@ -349,6 +442,6 @@ impl NativeRuntime {
         }
         let state = take(state);
         let observed = self.execution_observation(id)?;
-        Ok(Some(HostedRunView { running: observed.running, state }))
+        Ok(Some(HostedRunView { running: observed.running, stop_unconfirmed: self.stop_unconfirmed(id), state }))
     }
 }

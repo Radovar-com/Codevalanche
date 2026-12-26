@@ -302,11 +302,15 @@ function buildSubscriptionDetails(
     const value = liveStatus && usage.isUsingOverage === true ? t("studio.subscriptions.extra.inUse")
       : liveStatus && usage.status === "rejected" ? t("studio.subscriptions.pace.exhausted")
         : extra?.enabled === false ? t("studio.subscriptions.extra.off")
+          : extra?.outOfCredits === true ? t("studio.subscriptions.credits.none")
           : liveStatus && (usage.status === "allowed" || usage.status === "allowed_warning") ? t("studio.subscriptions.extra.available")
             : extra?.enabled === true ? t("studio.subscriptions.extra.on") : null
     const notes: string[] = []
     if (extra?.enabled !== false && finite(extra?.utilization) && extra.utilization >= 0) {
       notes.push(t("studio.subscriptions.extra.percentUsed", { percent: formatNumber(extra.utilization) }))
+    }
+    if (extra && finite(extra.limitCredits) && extra.limitCredits >= 0) {
+      notes.push(`${t("studio.subscriptions.extra.monthlyLimit")}: ${formatNumber(extra.limitCredits)}`)
     }
     if (liveStatus && reset !== null) notes.push(t("studio.subscriptions.resetsIn", { duration: duration(reset) }))
     if (value !== null || notes.length > 0) details.push({ id: "extraUsage", label: t("studio.subscriptions.extra.label"), value, notes })

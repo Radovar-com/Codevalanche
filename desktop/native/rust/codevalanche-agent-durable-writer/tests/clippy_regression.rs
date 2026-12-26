@@ -9,7 +9,7 @@ use std::{
 };
 
 const PACKAGE: &str = "codevalanche-agent-durable-writer";
-const PIN: &str = "1.97.1";
+const PIN: &str = "1.100.1";
 const LINTS: &[&str] = &[
     "unwrap_used",
     "expect_used",

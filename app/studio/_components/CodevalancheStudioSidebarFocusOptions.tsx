@@ -7,12 +7,17 @@ import { translateCodevalancheStudio as t } from "@/lib/localization/codevalanch
 import type { CodevalancheWorkspaceConversationSummary } from "@/lib/codevalanche/workspace/workspaceConversationTypes"
 import { Button } from "@/components/ui/button"
 import type { ProjectSidebarView } from "./codevalancheStudioProjectSidebarView.ts"
+import { readCodevalancheStudioSidebarFocusSort, writeCodevalancheStudioSidebarFocusSort, type FocusOptions } from "./codevalancheStudioSidebarFocusSort.ts"
 
-export type FocusOptions = { sort: "updated" | "created" | "name"; direction: "asc" | "desc"; metadata: boolean }
+export type { FocusOptions }
 export function useFocusOptions(scope: string, defaultSort: FocusOptions["sort"]) {
-  const [byScope, setByScope] = useState<Record<string, FocusOptions>>({})
-  const options = byScope[scope] ?? { sort: defaultSort, direction: "desc", metadata: true }
-  const update = (patch: Partial<FocusOptions>) => setByScope(current => ({ ...current, [scope]: { ...(current[scope] ?? { sort: defaultSort, direction: "desc", metadata: true }), ...patch } }))
+  const [byScope, setByScope] = useState(readCodevalancheStudioSidebarFocusSort)
+  const options: FocusOptions = byScope[scope] ?? { sort: defaultSort, direction: "desc", metadata: true }
+  const update = (patch: Partial<FocusOptions>) => {
+    const next = { ...options, ...patch }
+    setByScope(current => ({ ...current, [scope]: next }))
+    writeCodevalancheStudioSidebarFocusSort(scope, next)
+  }
   return { options, update }
 }
 export function sortFocusConversations<T extends CodevalancheWorkspaceConversationSummary>(rows: T[], options: FocusOptions): T[] {

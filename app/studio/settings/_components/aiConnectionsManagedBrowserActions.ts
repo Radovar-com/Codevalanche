@@ -24,6 +24,7 @@ type Action = CodevalancheConnectionLoginAction | CodevalancheNativeSetupAction
 type Dependencies = {
   owner: AiConnectionsOperationOwner; fetchImpl?: typeof fetch; refresh: () => Promise<unknown>
   onRepair?: (repair: AiConnectionsManagedRepair) => void | Promise<void>
+  onCodexReconnect?: () => Promise<void>
   onAuthenticationObserved?: () => void
   journal?: AiConnectionsPendingIntentJournal | null
 }
@@ -50,11 +51,12 @@ export function createAiConnectionsManagedBrowserActions(deps: Dependencies) {
   }
   const refresh = async () => { if (!owner.isAvailable()) return; try { await deps.refresh() } catch { /* Metadata failure never changes a flow's proof. */ } }
 
-  function flowActor(start: Extract<Action, { action: "start" }>, kind: "login" | "native-setup") {
+  function flowActor(start: Extract<Action, { action: "start" }>, kind: "login" | "native-setup", restoring: boolean) {
     const endpoint = kind === "login" ? codevalancheRoutePath("/api/codevalanche-desktop/connections/login") : codevalancheRoutePath("/api/codevalanche-desktop/connections/native-setup")
     let flow: Flow | null = null, reported = false, reattachConfirmed = false, recoveringReservation = false
     let retryRequest: Extract<Action, { action: "retry" }> | null = null
     const notified = new Set<string>()
+    let failedReconnect: string | null = null
     let durableIntent = { kind, start } as AiConnectionsPendingIntent
     const connectionId = () => (flow?.configuredConnectionId ?? start.configuredConnectionId ?? null) as AiConnectionId | null
     const matches = (candidate: Flow, advance: boolean) => {
@@ -109,8 +111,17 @@ export function createAiConnectionsManagedBrowserActions(deps: Dependencies) {
           : ["authenticated", "api_key_configured", "enterprise_configured"].includes(flow.observation)
         if (owner.isAvailable() && authenticated && !notified.has(flow.flowId)) {
           notified.add(flow.flowId)
+          // Polling a live login carries its original intent. Journal replay and observation are read-only.
+          const codexLogin = "harnessId" in flow ? flow.harnessId === "codex"
+            : flow.source === "codex-primary" && flow.observation === "authenticated" && flow.execution === "existing_route"
+              && "intent" in start && start.intent === "login"
+          if (!restoring && start.configuredConnectionId && codexLogin && !flow.error) {
+            try { await deps.onCodexReconnect?.() }
+            catch { failedReconnect = flow.flowId }
+          }
           try { deps.onAuthenticationObserved?.() } catch { /* The consumer owns its cache invalidation. */ }
         }
+        if (failedReconnect === flow.flowId) return settled(failure(connectionId()))
         return settled({ state: "completed", connectionId: connectionId(), message: message("settings.aiConnections.savedUntested") })
       }
       // A returned new retry flow is now the sole exact read/cancel target.
@@ -164,7 +175,7 @@ export function createAiConnectionsManagedBrowserActions(deps: Dependencies) {
   }
 
   const runIntent = (intent: AiConnectionsPendingIntent, restoring: boolean) => {
-    const actor = flowActor(intent.start, intent.kind)
+    const actor = flowActor(intent.start, intent.kind, restoring)
     const offerId = intent.kind === "login" ? `account:${intent.start.harnessId}` : `native:${intent.start.source}`
     return owner.run({ connectionId: intent.start.configuredConnectionId as AiConnectionId | undefined, offerId,
       allowReattach: intent.kind === "native-setup" && !intent.start.configuredConnectionId }, restoring ? actor.restore : actor.begin)

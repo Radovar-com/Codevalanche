@@ -10,13 +10,17 @@ export type CodevalancheStudioCoordinatorSurface = {
   /** The mission's folder ("Working in …"); null when it has none (a Codevalanche-owned workspace). */
   workspaceRootDir?: string | null
   summary: ProjectsCoordinatorSummary | null; overview: ProjectsOverviewView | null; discovery: ProjectsAttentionDiscovery | null
-  refresh(): void; openThread(conversationId: string, requestEventRef?: string): void
+  refresh(): void
+  /** False when there was nothing to open. */
+  openThread(conversationId: string, requestEventRef?: string): boolean | void
   modelPickerRequest: { conversationId: string; id: number } | null
   requestModelPicker(conversationId: string): void; modelPickerOpened(id: number): void
   composerModel?: { providerId: string | null; label: string } | null
   setComposerModel?(model: { providerId: string | null; label: string } | null): void
   onSettings(tab: "general" | "memory" | "usage"): void
   onOpenFile(path: string): void; onViewChanges?(): void; error?: boolean; loading?: boolean
+  /** The last update failed: `overview` is the one read at this time. */
+  staleSinceMs?: number | null
 }
 export const CodevalancheStudioCoordinatorContext = createContext<CodevalancheStudioCoordinatorSurface | null>(null)
 export const useCodevalancheStudioCoordinator = () => useContext(CodevalancheStudioCoordinatorContext)

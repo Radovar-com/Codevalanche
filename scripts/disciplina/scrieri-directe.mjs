@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { cheiApeluri, comparaPlafon, scaneazaScrieriNode } from './fs-sync-ui.mjs'
-import { bazaRebazata } from './gard-nou.mjs'
+import { bazaDeJudecat } from './gard-nou.mjs'
 
 const RADACINI = ['app', 'lib', 'components', 'desktop', 'hooks', 'web-remote']
 const LISTA = 'scripts/disciplina/garduri/scrieri-directe.json'
@@ -25,6 +25,8 @@ const sursa = cale => PRODUSE.has(cale.split('/')[0]) && !SCRIITORI.has(cale)
   && (JS.test(cale) || RUST.test(cale)) && !/\.d\.[cm]?ts$/u.test(cale)
   && !/(?:^|\/)(?:test|tests|__tests__|test_support|test-fixtures|fixtures|generated|vendor|node_modules)\//u.test(cale)
   && !/(?:[._-](?:test|tests|spec)|[._-]generated)\.[cm]?[jt]sx?$|_(?:test|tests)\.rs$/u.test(cale)
+  // Programele de probă din examples/ nu ajung în aplicația instalată.
+  && !/(?:^|\/)native\/rust\/(?:.*\/)?examples\//u.test(cale)
 
 const MOT_RUST = /(?:br|r)(#*)"(?:[^"]|"(?!\1))*"\1|b?"(?:\\[\s\S]|[^"\\])*"|b?'(?:\\.|[^'\\\r\n])'|\/\/[^\r\n]*|\/\*|[A-Za-z_][A-Za-z0-9_]*|::|\S/gu
 const FS_RUST = /^(?:std|tokio|async_std|cap_std)::fs$/u
@@ -219,7 +221,7 @@ function main(argv) {
     .flatMap(cale => masoaraScrieriDirecte(cale, dinProiect(repo, cale)))
   const inventar = JSON.parse(dinProiect(repo, LISTA))
   const lista = inventar.apeluri
-  const baza = bazaRebazata(repo, opt('--fata-de'), 'scrieri-directe') ? undefined : opt('--fata-de')
+  const baza = bazaDeJudecat(repo, opt('--fata-de'), 'scrieri-directe')
   let veche = lista
   if (baza && !/^0+$/u.test(baza) && git(repo, ['ls-tree', baza, '--', LISTA]).length) {
     veche = JSON.parse(git(repo, ['show', baza + ':' + LISTA], { encoding: 'utf8' })).apeluri

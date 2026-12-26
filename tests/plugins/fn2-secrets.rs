@@ -159,3 +159,18 @@ fn credential_snapshots_preserve_the_callers_current_launch_authority() {
         Some("new-launch")
     );
 }
+/// A key saved while the app runs is the app's, exactly like one loaded at
+/// start: the launch withholds only the names this marker lists.
+#[test]
+fn a_key_saved_while_running_is_marked_as_the_apps_own() {
+    const DELTA: &str = "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA";
+    let (_root, mut ctx) = context();
+    ctx.env.insert(DELTA.into(), json!({"v":1,"added":["PORT"],"original":{"NODE_ENV":"test"}}).to_string());
+    let runtime = super::SecretRuntime::new(ctx.env.clone());
+    let marker = || serde_json::from_str::<Value>(runtime.snapshot(&ctx).context.env(DELTA).unwrap()).unwrap();
+    assert_eq!(marker()["added"], json!(["PORT"]));
+    for _ in 0..2 {
+        runtime.apply("anthropic", "synthetic").unwrap();
+        assert_eq!(marker(), json!({"v":1,"added":["PORT","ANTHROPIC_API_KEY"],"original":{"NODE_ENV":"test"}}));
+    }
+}

@@ -149,32 +149,9 @@ impl Sha512 {
 
     pub fn update(&mut self, data: &[u8]) {
         self.total_bytes = self.total_bytes.wrapping_add(data.len() as u128);
-        let mut rest = data;
-
-        if self.filled > 0 {
-            let take = (BLOCK_BYTES - self.filled).min(rest.len());
-            self.block[self.filled..self.filled + take].copy_from_slice(&rest[..take]);
-            self.filled += take;
-            rest = &rest[take..];
-            if self.filled == BLOCK_BYTES {
-                let block = self.block;
-                compress(&mut self.state, &block);
-                self.filled = 0;
-            }
-        }
-
-        let mut chunks = rest.chunks_exact(BLOCK_BYTES);
-        for chunk in &mut chunks {
-            let mut block = [0u8; BLOCK_BYTES];
-            block.copy_from_slice(chunk);
-            compress(&mut self.state, &block);
-        }
-
-        let tail = chunks.remainder();
-        if !tail.is_empty() {
-            self.block[..tail.len()].copy_from_slice(tail);
-            self.filled = tail.len();
-        }
+        super::block_buffer::feed(&mut self.block, &mut self.filled, data, |block| {
+            compress(&mut self.state, block);
+        });
     }
 
     /// Finish and return the 64-byte digest (FIPS 180-4 §5.1.2 padding: 0x80,
@@ -268,38 +245,7 @@ pub fn sha512_hex(data: &[u8]) -> String {
     to_hex(&hasher.finalize())
 }
 
-const BASE64_ALPHABET: &[u8; 64] =
-    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/// Standard base64 with padding — the rendering electron-builder uses for the
-/// `sha512` field of `latest.yml` and of Codevalanche's release manifest. For a
-/// 64-byte digest this is always 86 alphabet characters followed by `==`.
-#[must_use]
-pub fn to_base64(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    for chunk in bytes.chunks(3) {
-        let b0 = chunk[0];
-        let b1 = chunk.get(1).copied();
-        let b2 = chunk.get(2).copied();
-        out.push(BASE64_ALPHABET[usize::from(b0 >> 2)] as char);
-        out.push(BASE64_ALPHABET[usize::from(((b0 & 0x03) << 4) | (b1.unwrap_or(0) >> 4))] as char);
-        match (b1, b2) {
-            (Some(b1), Some(b2)) => {
-                out.push(BASE64_ALPHABET[usize::from(((b1 & 0x0f) << 2) | (b2 >> 6))] as char);
-                out.push(BASE64_ALPHABET[usize::from(b2 & 0x3f)] as char);
-            }
-            (Some(b1), None) => {
-                out.push(BASE64_ALPHABET[usize::from((b1 & 0x0f) << 2)] as char);
-                out.push('=');
-            }
-            (None, _) => {
-                out.push('=');
-                out.push('=');
-            }
-        }
-    }
-    out
-}
+pub use super::encoding::to_base64;
 
 /// One-shot convenience: base64 SHA-512 of `data`, the electron-builder shape.
 #[must_use]

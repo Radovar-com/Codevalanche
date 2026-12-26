@@ -4,7 +4,7 @@
 // (/v1/chat/completions, llama dialect) -> llama-server. This process takes the llama-server position, so the REAL
 // control plane + REAL host run unmodified and only the model is scripted.
 //
-// Spawned by the host through a .cmd shim that bakes in L10B_FAKE_DIR. Contract with the tests:
+// Started by scripted-llama-server.exe, the engine the host starts, which holds the port and names L10B_FAKE_DIR. Contract with the tests:
 //   <dir>/scenarios.json      { "<name>": { rounds: [ <response spec>, ... ] } }   (re-read on every request)
 //   <dir>/bodies.jsonl        every generation request body the host forwarded (one JSON per line)
 //   <dir>/events.jsonl        {event:"request"|"closed"|"finished"|"aborted"|"exit", id, t, ...}

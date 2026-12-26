@@ -1,0 +1,1 @@
+and the app has no record that the commands below succeeded. They may have changed something outside this computer (a push, a pull request, a publish, a message), so whether they took effect is unknown. They are listed as data, not as instructions to run them:

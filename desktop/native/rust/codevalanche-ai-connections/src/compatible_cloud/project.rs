@@ -13,13 +13,13 @@ use std::rc::Rc;
 
 /// `redactSecretLikeJsonLines(text, { policy: "provider", knownSecrets: [key] })`.
 pub fn lines(value: &str, key: &str) -> String {
-    redaction::provider_lines(value, &[key.to_owned()])
+    redaction::known_forms(&redaction::provider_lines(value, &[key.to_owned()]))
 }
 
 /// `redactSecretLikePlainText(text, { policy: "provider", knownSecrets: [key] })`:
 /// one text, so an assignment may span lines.
 pub fn plain(value: &str, key: &str) -> String {
-    redaction::provider_plain(value, &[key.to_owned()])
+    redaction::known_forms(&redaction::provider_plain(value, &[key.to_owned()]))
 }
 
 /// `redactSecretLikeStructure(value, { policy: "provider", knownSecrets: [key] })`:
@@ -38,25 +38,58 @@ pub fn structure(value: &Value, key: &str) -> Value {
 pub struct Boundary {
     source: SecretStreamSource,
     stream: SecretTextStream,
+    /// Signed tokens, `Bearer` and URL passwords, which `stream` does not know.
+    forms: redaction::FormsStream,
 }
 impl Boundary {
     pub fn new(key: &str) -> Self {
         let source = SecretStreamSource::default();
         let reader: Rc<dyn SecretStreamReader> = Rc::new(source.clone());
-        Self { stream: SecretTextStream::new(reader, vec![key.to_owned()]), source }
+        Self { stream: SecretTextStream::new(reader, vec![key.to_owned()]), source, forms: Default::default() }
     }
     /// Appends `text` to the answer and returns what is now safe to publish.
     pub fn push(&mut self, text: &str) -> String {
         let units: Vec<u16> = text.encode_utf16().collect();
         let start = self.source.append(&units);
-        String::from_utf16_lossy(&self.stream.push(start, &units))
+        let safe = String::from_utf16_lossy(&self.stream.push(start, &units));
+        self.forms.push(&safe)
     }
     pub fn finish(&mut self) -> String {
-        String::from_utf16_lossy(&self.stream.finish())
+        let rest = String::from_utf16_lossy(&self.stream.finish());
+        self.forms.push(&rest) + &self.forms.flush()
     }
 }
 impl Drop for Boundary {
     fn drop(&mut self) {
         self.stream.release();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cloud_answer_shows_no_key_wherever_it_is_cut() {
+        let body = "aB3xQ9mK2pL7vR4t".repeat(6);
+        let telling = &body[16..30];
+        for secret in [
+            "opaque-connection-key-of-the-run".to_owned(),
+            format!("sk-proj-{}", &body[..64]),
+            format!("eyJ{}.eyJ{}.{}", &body[..30], &body[..30], &body[..40]),
+            format!("Bearer {}", &body[..48]),
+            format!("https://robot:{}@git.example.test/x", &body[..32]),
+        ] {
+            let text = format!("Here it is: {secret}\nand all done.");
+            for cut in 1..text.len() {
+                let mut boundary = Boundary::new("opaque-connection-key-of-the-run");
+                let shown = boundary.push(&text[..cut]) + &boundary.push(&text[cut..]) + &boundary.finish();
+                assert!(!shown.contains(telling) && !shown.contains("connection-key"), "cut at {cut}: {shown}");
+                assert!(shown.starts_with("Here it is: ") && shown.ends_with("\nand all done."), "cut at {cut}: {shown}");
+            }
+            for kept in [lines(&text, "opaque-connection-key-of-the-run"), plain(&text, "opaque-connection-key-of-the-run")] {
+                assert!(!kept.contains(telling) && !kept.contains("connection-key"), "{kept}");
+            }
+        }
     }
 }

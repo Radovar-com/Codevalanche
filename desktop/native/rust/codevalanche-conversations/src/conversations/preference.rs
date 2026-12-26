@@ -53,105 +53,21 @@ fn is_harness_default_model_id(value: &Value) -> bool {
     bare.to_lowercase() == HARNESS_DEFAULT_MODEL_ID
 }
 
-/// `decodeCodevalancheAgentDefaultChoice`.
-fn decode_agent_default(value: &Value) -> Option<Value> {
-    let m = value.as_object()?;
-    if m.get("kind").and_then(Value::as_str) != Some("agent_default") {
-        return None;
-    }
-    if !only_keys(
-        m,
-        &[
-            "kind",
-            "connectionId",
-            "driverId",
-            "harnessId",
-            "harnessConnectionId",
-            "nativeDefaultRef",
-            "configurationRevision",
-            "options",
-        ],
-    ) {
-        return None;
-    }
-    let reference = |v: Option<&Value>| {
-        v.and_then(Value::as_str).is_some_and(|t| {
-            !t.is_empty() && t.encode_utf16().count() <= 128 && t == trim_js_str(t)
-        })
-    };
-    let connection = m.get("connectionId");
-    let driver = m.get("driverId").and_then(Value::as_str);
-    let harness = m.get("harnessId").and_then(Value::as_str);
-    if !reference(connection)
-        || !driver.is_some_and(|d| is_driver_id(d))
-        || !harness.is_some_and(|h| is_harness_id(h))
-        || (m.get("nativeDefaultRef").is_some() && !reference(m.get("nativeDefaultRef")))
-        || m.get("configurationRevision").is_some_and(|v| {
-            !v.as_f64()
-                .is_some_and(|n| n.fract() == 0.0 && n.abs() <= 9007199254740991.0 && n > 0.0)
-        })
-        || m.get("harnessConnectionId")
-            .is_some_and(|v| Some(v) != connection)
-        || m.get("options").is_some_and(|v| !v.is_object())
-    {
-        return None;
-    }
-    let mut out = Map::new();
-    out.insert("kind".into(), Value::String("agent_default".into()));
-    out.insert("connectionId".into(), connection?.clone());
-    out.insert("driverId".into(), m.get("driverId")?.clone());
-    out.insert("harnessId".into(), m.get("harnessId")?.clone());
-    if let Some(options) = m.get("options").and_then(Value::as_object) {
-        out.insert(
-            "options".into(),
-            Value::Object(
-                options
-                    .iter()
-                    .filter(|(k, _)| k.as_str() != "__proto__")
-                    .map(|(k, v)| (k.clone(), v.clone()))
-                    .collect(),
-            ),
-        );
-    }
-    Some(Value::Object(out))
+type ChoiceMap = Map<String, Value>;
+
+fn option_name(key: &str) -> &str {
+    key
 }
 
-/// `CodevalancheModelChoiceSchema` (exact, strict).
-fn parse_exact_choice(value: &Value) -> Option<Value> {
-    let m = value.as_object()?;
-    let keys = [
-        "connectionId",
-        "driverId",
-        "modelId",
-        "harnessId",
-        "harnessConnectionId",
-        "options",
-    ];
-    if !only_keys(m, &keys) {
-        return None;
-    }
-    if !string_between(m.get("connectionId")?, 1, 128)
-        || !m
-            .get("driverId")?
-            .as_str()
-            .is_some_and(|d| is_driver_id(d))
-        || !string_between(m.get("modelId")?, 1, 256)
-        || m.get("harnessId")
-            .is_some_and(|v| !v.as_str().is_some_and(|h| is_harness_id(h)))
-        || m.get("harnessConnectionId")
-            .is_some_and(|v| !string_between(v, 1, 128))
-        || m.get("options").is_some_and(|v| !v.is_object())
-    {
-        return None;
-    }
-    let mut out = Map::new();
-    for k in keys {
-        if let Some(v) = m.get(k) {
-            out.insert(k.into(), v.clone());
-        }
-    }
-    Some(Value::Object(out))
+fn reference(v: Option<&Value>) -> bool {
+    v.and_then(Value::as_str).is_some_and(|t| {
+        !t.is_empty() && t.encode_utf16().count() <= 128 && t == trim_js_str(t)
+    })
 }
+
+#[path = "../../../shared/model_choice.rs"]
+mod model_choice;
+use model_choice::{decode_agent_default, parse_exact_choice};
 
 /// `CodevalancheModelPreferenceSchema.parse` (not nullable).
 fn parse_object(value: &Value) -> Option<Value> {

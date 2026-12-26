@@ -39,6 +39,7 @@ export function isCodevalancheWorkspaceWritablePath(relativePath: string) {
 export function isCodevalancheWorkspaceResourceId(id: unknown): id is string {
   return typeof id === "string"
     && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/u.test(id)
+    && !id.includes("..")
     && isCodevalancheWorkspaceWritablePath(id)
 }
 
@@ -90,9 +91,15 @@ function containsSequence(segments: string[], sequence: readonly string[]) {
   return false
 }
 
+/** A segment that names the folder above, also as Windows reads it (dots and spaces at the end
+ * of a name are dropped). Two dots inside a name, as in `app/[...slug]`, are only a name. */
+export function climbsCodevalancheWorkspacePath(path: string) {
+  return path.split(/[\\/]/u).some((segment) => /^[. ]{2,}$/u.test(segment))
+}
+
 function hasUnsafePathSyntax(normalized: string) {
   if (
-    normalized.length > 240 || normalized.startsWith("/") || normalized.includes("..") ||
+    normalized.length > 240 || normalized.startsWith("/") || climbsCodevalancheWorkspacePath(normalized) ||
     // eslint-disable-next-line no-control-regex -- Control characters are explicitly forbidden in workspace paths.
     /[\u0000-\u001f\u007f-\u009f<>:"|?*]/u.test(normalized) || /%(?:00|2e|2f|5c)/i.test(normalized)
   ) return true

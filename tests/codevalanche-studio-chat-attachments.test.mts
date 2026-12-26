@@ -222,6 +222,8 @@ test("ready documents preview through the authorized route and text renders with
     const attachmentId = `att_${kind}_${fileName}`
     const bindings = {
       input,
+      homeOf: () => input,
+      homesRef: { current: new Map() },
       removedInBatch: () => ({ attachmentIds: new Set<string>() }),
       removedInBatchRef: { current: new Map() },
       codevalancheRoutePath,
@@ -433,7 +435,12 @@ test("failed older submission preserves the entire newer composer draft", async 
   // was the next function (`markQueuedClaimStarted`), which R2 moves out.
   const restoreSource = sliceSourceFunction(containerSource, "restoreSubmittedDraftToComposer")
   assert.ok(restoreSource.length > 0, "container restore lifecycle is present")
-  const preserveGuardIndex = restoreSource.indexOf('if (failureLifecycle.kind === "preserve-current") return')
+  // A message the person left before it failed is held by nobody else, so it stands beside
+  // the newer words as its own bubble (mounted tests: codevalanche-new-task-send-target). Any other failure
+  // still leaves the newer draft untouched, before anything is dispatched.
+  const preserveGuardIndex = restoreSource.search(
+    /if \(failureLifecycle\.kind === "preserve-current"\) \{\s*if \(!runContext\.presentationReleased \|\| retryAdmittedRunId\) return "kept-newer"/,
+  )
   const firstRestoreDispatchIndex = restoreSource.indexOf("dispatchChatActionForConversation")
   assert.ok(
     preserveGuardIndex >= 0 &&

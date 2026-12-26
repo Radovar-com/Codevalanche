@@ -1,5 +1,6 @@
 "use client"
 
+import { withoutCodevalancheStudioProjectFolders } from "../codevalancheStudioOwnFolderContext.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
@@ -68,6 +69,7 @@ export function useAgentChatHandoffControl(ports: {
     // reviewed handoff in its message box and the chosen model selected; the person sends it.
     openInNewThread: async ({ body, target, executionContext }) => {
       // Titled by the handoff's own first line ("Handoff: A → B", in the person's language) until the agent names it.
+      const ownContext = withoutCodevalancheStudioProjectFolders(executionContext ?? undefined, input.selectedWorkspace)
       const title = body.split("\n", 1)[0]?.trim().slice(0, 120)
       try {
         const response = await requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", input.selectedWorkspace.id), {
@@ -78,7 +80,7 @@ export function useAgentChatHandoffControl(ports: {
         writeStoredComposerRunDraftState(input.composerDraftStorageSubject, input.selectedWorkspace.id, conversationId, buildStudioChatComposerRunDraft({
           body, attachments: [], attachmentBatchId: buildStudioChatAttachmentBatchId(),
           ...(target.modelChoice ? buildAgentChatRunChoiceSelection(target.modelChoice, target.id) : { modelId: target.id }),
-          reasoningEffort: null, mode: "write", ...(executionContext ? { executionContext } : {}),
+          reasoningEffort: null, mode: "write", ...(ownContext ? { executionContext: ownContext } : {}),
           workspaceRevision: workspaceRevisionRef.current || buildCodevalancheWorkspaceRevisionToken(input.selectedWorkspace),
         }))
         router.push(buildStudioConversationHref(input.selectedWorkspace.id, conversationId))
@@ -95,7 +97,7 @@ export function useAgentChatHandoffControl(ports: {
         appStored:readStoredAppNativePermissionPreference({subject:input.composerDraftStorageSubject,harnessId:catalog.harnessId}),
         conversationModeId:input.conversation?.permissionMode ?? null,entryPoint:nativePermissionEntryPoint,catalog})}),
     select: handleSelectChatModelId,
-    patchExecutionContext: context => patchActiveComposerDraft({executionContext:context ?? undefined}),
+    patchExecutionContext: context => patchActiveComposerDraft({executionContext:withoutCodevalancheStudioProjectFolders(context ?? undefined, input.selectedWorkspace)}),
     submit: (draft, target) => submitDraftAfterPermission({draft,submittedModelId:target.id,submittedModel:target,isPermissionPolicyCurrent:hasCurrentModelAuthority}),
   })
   // The handoff button lives in the header, just before Activity (owner, 8 Nov 2026).

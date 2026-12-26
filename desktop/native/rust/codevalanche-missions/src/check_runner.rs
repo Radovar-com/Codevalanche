@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 
 /// What the evidence keeps of the output (K6.4).
 pub const TAIL_BYTES: usize = 8 * 1024;
+mod other_runners;
 mod test_summary;
 /// The limit when the coordinator gives none (K6.4: 1,800 s).
 pub const DEFAULT_TIMEOUT_SEC: u64 = 1_800;
@@ -178,6 +179,17 @@ pub fn command_not_found(exit_code: Option<i32>, output: &str) -> bool {
     matches!(exit_code, Some(127) | Some(9009))
         || (exit_code.is_some_and(|c| c != 0)
             && (output.contains("is not recognized as an internal or external command") || output.contains(": command not found")))
+}
+
+/// A runner that has no such script or target: `npm run tets` ran nothing, so
+/// it says nothing about the work.
+pub fn script_not_found(output: &str) -> bool {
+    // The program started and could not open the script it was given.
+    if output.contains("can't open file '") && output.contains("[Errno 2]") || output.contains("code: 'MODULE_NOT_FOUND'") && output.contains("requireStack: []") {
+        return true;
+    }
+    output.lines().map(str::trim_start).any(|line| ["npm error Missing script:", "npm ERR! Missing script:", "npm ERR! missing script:",
+        "ERR_PNPM_NO_SCRIPT", "error: no such command:", "error: Script not found"].iter().any(|said| line.starts_with(said)))
 }
 
 /// The last `max` bytes of `bytes`, cut on a character boundary.

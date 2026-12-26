@@ -152,7 +152,7 @@ fn main() {
         // spawn of this process leaves the marker, so a missing marker proves
         // no spawn happened at all. Appended so a multi-slot host leaves one
         // line per slot and the count is itself checkable.
-        let mut marker = codevalanche_fs_journal::atomic::open_append(std::path::Path::new(path))
+        let mut marker = codevalanche_fs_atomic::atomic::open_append(std::path::Path::new(path))
             .expect("spawn announce file must be openable");
         writeln!(marker, "SPAWNED {}", std::process::id())
             .expect("spawn announce file must be writable");
@@ -301,7 +301,7 @@ fn main() {
             let tool_names: Vec<_> = tools.iter().filter_map(|tool| tool["function"]["name"].as_str()).collect();
             let child = (0..3).find(|index| parsed["messages"].as_array().into_iter().flatten().any(|message|
                 message["role"] == "user" && message["content"].to_string().contains(&format!("CODEVALANCHE_CHILD_PROBE_{index}"))));
-            let mut log = codevalanche_fs_journal::atomic::open_append(std::path::Path::new(path)).expect("probe log");
+            let mut log = codevalanche_fs_atomic::atomic::open_append(std::path::Path::new(path)).expect("probe log");
             writeln!(log, "{}", serde_json::json!({"model":parsed["model"],"tools":tool_names,"child":child})).unwrap();
             if !probe_spawned && child.is_none() && tool_names.contains(&"multi_agent_v1__spawn_agent") {
                 probe_spawned = true;
@@ -321,7 +321,7 @@ fn main() {
         if let Some(path) = &native_request_probe_log {
             // Explicit fixture-only observation; no authentication headers.
             let parsed: serde_json::Value = serde_json::from_str(&body).expect("probe request JSON");
-            let mut log = codevalanche_fs_journal::atomic::open_append(std::path::Path::new(path)).expect("probe log");
+            let mut log = codevalanche_fs_atomic::atomic::open_append(std::path::Path::new(path)).expect("probe log");
             writeln!(log, "{}", serde_json::json!({"model":parsed["model"],"messages":parsed["messages"]})).unwrap();
         }
         if native_permission_probe && !permission_probe_sent && body.contains("\"stream\":true") && body.contains("CV_NATIVE_PERMISSION_PROBE") {

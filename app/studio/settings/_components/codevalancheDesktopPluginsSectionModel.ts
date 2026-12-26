@@ -179,7 +179,8 @@ export type CodevalancheDesktopPluginsRow = Readonly<{
 
 export type CodevalancheDesktopPluginsRowConnector = Readonly<{
   connectorId: string
-  state: "connected" | "needs_sign_in" | "not_connected"
+  /** "unavailable": the stored sign-ins cannot be read now, so nothing is known about this one. */
+  state: "connected" | "needs_sign_in" | "not_connected" | "unavailable"
   accountLabel: string | null
 }>
 
@@ -336,9 +337,14 @@ export function buildCodevalancheDesktopPluginsRows(input: {
   for (const entry of registryEntries) {
     if (!matchesTab(entry.kind, input.tab)) continue
     const catalog = catalogByEntryId.get(entry.id) ?? null
-    const connector = resolveCodevalancheDesktopPluginsRowConnector({ entry, catalog, items: connectorItems })
+    const connector = resolveCodevalancheDesktopPluginsRowConnector({
+      entry, catalog, items: connectorItems, storeAvailable: input.snapshot.connectors?.storeAvailable,
+    })
     const documentPackage = formats.length > 1 && entry.id === "skill:claude-code:document-skills@anthropic-agent-skills"
-    const description = documentPackage ? packageCopy : entry.description || (catalog ? input.describeCatalog(catalog.descriptionKey) : "")
+    // A built-in's own registry text is English only; the catalog says the same in the reader's language.
+    const translated = catalog ? input.describeCatalog(catalog.descriptionKey) : ""
+    const description = documentPackage ? packageCopy
+      : entry.kind === "builtin" ? translated || entry.description : entry.description || translated
     const settingsSection = resolveCodevalancheDesktopPluginsSettingsSection(entry)
     const settingsState = settingsSection ? (input.builtinSettings?.[settingsSection] ?? null) : null
     const row: CodevalancheDesktopPluginsRow = {
@@ -400,20 +406,22 @@ export function buildCodevalancheDesktopPluginsRows(input: {
 
 /**
  * The sign-in state of an installed row that is a connectable service: its
- * stored sign-in (matched by row id, then by service), or "not_connected".
+ * stored sign-in (matched by row id, then by service), or "not_connected",
+ * or "unavailable" when the stored sign-ins cannot be read.
  * Null for every other row.
  */
 export function resolveCodevalancheDesktopPluginsRowConnector(input: {
   entry: CodevalancheDesktopPluginsRegistryEntryView
   catalog: CodevalancheDesktopPluginsCatalogEntryView | null
   items: readonly CodevalancheDesktopPluginsConnectorStatusView[]
+  storeAvailable?: boolean
 }): CodevalancheDesktopPluginsRowConnector | null {
   const byEntry = input.items.find((item) => item.entryId === input.entry.id)
   if (byEntry) return { connectorId: byEntry.connectorId, state: byEntry.state, accountLabel: byEntry.accountLabel }
   if (input.catalog?.connect?.state !== "available" || input.entry.mcp?.type !== "http") return null
   const byService = input.items.find((item) => item.connectorId === input.catalog!.id)
   if (byService) return { connectorId: byService.connectorId, state: byService.state, accountLabel: byService.accountLabel }
-  return { connectorId: input.catalog.id, state: "not_connected", accountLabel: null }
+  return { connectorId: input.catalog.id, state: input.storeAvailable === false ? "unavailable" : "not_connected", accountLabel: null }
 }
 
 /** What the page says when a sign-in does not finish, as a Settings bundle key. */
@@ -628,6 +636,7 @@ export function createCodevalancheDesktopPluginsLabels(
         : translate("settings.plugins.connector.status.connected")
     }
     if (connector.state === "needs_sign_in") return translate("settings.plugins.connector.status.needsSignIn")
+    if (connector.state === "unavailable") return translate("settings.providers.statusUnavailable")
     return translate("settings.plugins.connector.status.notConnected")
   }
 

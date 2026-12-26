@@ -11,6 +11,7 @@ import { joinCodevalancheFailureDetail, toCodevalancheFailureNotice } from "../.
 
 const root = process.cwd()
 const controller = "app/studio/_components/containers/FileEditorContainer.tsx"
+const failures = "app/studio/_components/containers/fileEditorFailures.ts"
 const workspace = "app/studio/_components/CodevalancheStudioCodeWorkspace.tsx"
 const helpers = "app/studio/_components/CodevalancheStudioCodeWorkspace.helpers.ts"
 const raw = "EACCES: permission denied, open '/home/alice/private/token.txt'\n at writeFile (node:fs:12:3)"
@@ -71,6 +72,8 @@ async function runHandler(file: string, name: string, call: string, options: { p
     buildConflictCopyPath: () => "copy.ts",
     // SOL-24n 0010: project Files URLs carry the open agent conversation (none here).
     scopeCodevalancheAgentCopyUrl: (url: string) => url,
+    // Text read from the project folder is written there: the address carries no copy.
+    fileWriteUrl: (url: string) => url,
     codevalancheWorkspaceFilesRequests, codevalancheWorkspaceFileOperationRequests,
     fetch: async () => {
       if (options.thrown) throw options.thrown
@@ -91,9 +94,9 @@ async function runHandler(file: string, name: string, call: string, options: { p
     joinCodevalancheFailureDetail, toCodevalancheFailureNotice,
   }
   const declarations = file === controller
-    ? ["fileEditorFailureDetail", "fileActionError", "presentFileActionFailure", name]
-    : [name]
-  vm.runInNewContext(compile(`${declarations.map(item => functionSource(file, item)).join("\n")}; exports.run = async () => { try { ${call} } catch (error) { if (!(error instanceof CodevalancheStudioFileActionError)) throw error } };`), { ...context, exports: context })
+    ? [[failures, "fileEditorFailureDetail"], [failures, "fileActionError"], [failures, "presentFileActionFailure"], [file, name]]
+    : [[file, name]]
+  vm.runInNewContext(compile(`${declarations.map(([from, item]) => functionSource(from, item).replace(/^export /, "")).join("\n")}; exports.run = async () => { try { ${call} } catch (error) { if (!(error instanceof CodevalancheStudioFileActionError)) throw error } };`), { ...context, exports: context })
   await context.run()
   return visible
 }
@@ -155,7 +158,7 @@ test("all 17 locales have real, complete error copy with stable code support", a
   const helper = loadHelpers().presentCodevalancheStudioFileActionError
   assert.equal(typeof helper, "function")
   const keys = ["protected", "session", "permission", "missing", "exists", "storageFull", "notText", "changed", "invalidPath", "connection", "unknown", "reveal", "vscode"]
-  for (const locale of ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]) {
+  for (const locale of ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
     const source = fs.readFileSync(path.join(root, `lib/localization/bundles/${locale}Studio.ts`), "utf8")
     const exports: Record<string, Record<string, unknown>> = {}
     vm.runInNewContext(compile(source), { exports, require: studioBundleRequire })

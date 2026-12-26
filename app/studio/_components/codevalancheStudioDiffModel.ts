@@ -1,6 +1,7 @@
 import { createCodevalancheCodeHighlighter, type CodevalancheCodeHighlighter } from "./codevalancheStudioAssistantCodeHighlight.ts"
+import { normalizeUnifiedDiffPath } from "./codevalancheUnifiedDiffText.ts"
 
-export type DiffLine = { type: "context" | "add" | "remove"; value: string }
+export type DiffLine = { type: "context" | "add" | "remove"; value: string; sourceLine?: number | null }
 export type DiffSourceRow = {
   id: string
   kind: DiffLine["type"] | "meta" | "hunk" | "note"
@@ -32,7 +33,8 @@ export function parseDiffPatch(patch: string): DiffSourceRow[] {
     newRemaining = 0
   let path: string | undefined
   let previousKind: DiffSourceRow["kind"] = "meta"
-  return lines.map((raw, index) => {
+  let binary = false
+  const rows = lines.map((raw, index) => {
     const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw
     const row: DiffSourceRow = {
       id: String(index),
@@ -75,19 +77,28 @@ export function parseDiffPatch(patch: string): DiffSourceRow[] {
     } else {
       oldRemaining = newRemaining = 0
       if (line.startsWith("+++ ") && line !== "+++ /dev/null")
-        path = line.slice(4).replace(/^b\//, "")
-      else if (line.startsWith("--- ")) path = line.slice(4).replace(/^a\//, "")
+        path = normalizeUnifiedDiffPath(line.slice(4))
+      else if (line.startsWith("--- ")) path = normalizeUnifiedDiffPath(line.slice(4))
       else if (line.startsWith("diff --git ")) path = undefined
       row.path = path
     }
     if (row.kind !== "note") previousKind = row.kind
     return row
   })
+  // The encoded bytes of a binary file are for Git; "GIT binary patch" says it all to a person.
+  return rows.filter(row => {
+    if (row.kind !== "meta") return true
+    if (row.value.startsWith("diff --git ")) binary = false
+    const hidden = binary
+    if (row.value === "GIT binary patch") binary = true
+    return !hidden
+  })
 }
 
 export function projectDiffHunk(input: {
   header?: string
   lines: readonly DiffLine[]
+  truncated?: boolean
   oldStart?: number
   newStart?: number
   path?: string
@@ -108,12 +119,15 @@ export function projectDiffHunk(input: {
       ]
     : []
   input.lines.forEach((line, index) => {
+    // A read-only sample can jump to a later change. Its gap markers
+    // have no source line. Editable patches always use the hunk ranges.
+    const source = input.truncated ? line.sourceLine : undefined
     result.push({
       id: String(index),
       kind: line.type,
       value: line.value,
-      oldLine: line.type === "add" ? null : oldLine,
-      newLine: line.type === "remove" ? null : newLine,
+      oldLine: line.type === "add" ? null : source === undefined ? oldLine : source,
+      newLine: line.type === "remove" ? null : source === undefined ? newLine : source,
       path: input.path,
     })
     if (line.type !== "add" && oldLine !== null) oldLine++

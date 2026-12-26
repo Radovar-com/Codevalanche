@@ -195,9 +195,12 @@ impl ActorFactory for Turn {
 
 pub fn helper() -> PathBuf {
     let exe = std::env::current_exe().unwrap();
-    let helper = exe.parent().unwrap().parent().unwrap().join("codevalanche-agent-process-host.exe");
-    assert!(helper.is_file(), "preparation: build codevalanche-agent-process-host first ({})", helper.display());
-    helper
+    // In the profile folder; how far above the test it is depends on the Cargo version.
+    exe.ancestors()
+        .skip(1)
+        .map(|dir| dir.join("codevalanche-agent-process-host.exe"))
+        .find(|helper| helper.is_file())
+        .unwrap_or_else(|| panic!("preparation: build codevalanche-agent-process-host first (above {})", exe.display()))
 }
 
 fn quote(p: &Path) -> String {

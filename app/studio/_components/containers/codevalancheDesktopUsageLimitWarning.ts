@@ -30,7 +30,14 @@
  */
 
 import { classifyCodevalancheModelSelection } from "../../../../lib/ai/codevalancheProviderContracts.ts"
+import { CodevalancheUsageDefaultSourceBindingSchema } from "../../../../lib/ai/codevalancheUsageSourceBinding.ts"
+import { isCodevalancheConnectionInstanceId } from "../../../../lib/ai/codevalancheConnectionIdentity.ts"
+import { readCodevalancheProviderConnectionForDriver, type CodevalancheProviderConnectionEntry } from "../../../../lib/ai/codevalancheProviderConnectionRead.ts"
+import { projectCodevalancheProviderConnectionUsage } from "../../settings/_components/providerConnectionUsageProjection.ts"
+import type { AiConnectionsSubscriptionUsageTarget } from "../../settings/_components/aiConnectionsSubscriptionUsageProjection.ts"
 import { readRenamedWebStorageValue } from "../../../../lib/ui/codevalancheRenamedWebStorage.ts"
+import type { CodevalancheTranslator } from "../../../../lib/localization/codevalancheLocaleMessages.ts"
+import { readCodevalancheLimitErrorTranslator } from "./codevalancheDesktopLimitErrorPresentation.ts"
 import {
   listCodevalancheDesktopAiProviders,
   resolveCodevalancheDesktopAiProviderBillingMode,
@@ -124,7 +131,8 @@ function buildUsageLimitWarningTitle(
   severity: CodevalancheStudioUsageLimitWarningSeverity,
   providerLabel: string,
   rateLimitType: string | null,
-  windowMinutes: number | null = null,
+  windowMinutes: number | null,
+  t: CodevalancheTranslator["t"],
 ): string {
   // Lot E — E4 (F12): the window by its length, never the slot word Codex files
   // it under ("OpenAI Codex primary limit reached", report D35). The window key
@@ -132,10 +140,14 @@ function buildUsageLimitWarningTitle(
   const window = formatCodevalancheDesktopRateLimitWindow(
     resolveCodevalancheDesktopRateLimitWindowName({ windowName: rateLimitType, windowMinutes }),
   )
-  const windowedLimit = window === "unknown" ? "usage limit" : `${window} limit`
-  return severity === "reached"
-    ? `${providerLabel} ${windowedLimit} reached`
-    : `Approaching ${providerLabel} ${windowedLimit}`
+  // One whole sentence per known window: a window name glued into a sentence
+  // does not agree with it in most languages.
+  const reached = severity === "reached"
+  const values = { provider: providerLabel }
+  if (window === "unknown") return t(reached ? "studio.limits.bannerReached" : "studio.limits.bannerApproaching", values)
+  if (window === "5-hour") return t(reached ? "studio.limits.bannerReachedFiveHour" : "studio.limits.bannerApproachingFiveHour", values)
+  if (window === "weekly") return t(reached ? "studio.limits.bannerReachedWeekly" : "studio.limits.bannerApproachingWeekly", values)
+  return t(reached ? "studio.limits.bannerReachedNamed" : "studio.limits.bannerApproachingNamed", { ...values, window })
 }
 
 /**
@@ -146,7 +158,7 @@ function buildUsageLimitWarningTitle(
  * "Codevalanche will resume this same run"). The banner may only state it because
  * the machinery delivers it.
  */
-const CODEVALANCHE_STUDIO_USAGE_LIMIT_REACHED_DETAIL = "Runs pause and resume automatically."
+const CODEVALANCHE_STUDIO_USAGE_LIMIT_REACHED_DETAIL = "studio.limits.bannerRunsResume"
 
 /**
  * The providers whose runs the subscription-quota checkpoint actually pauses.
@@ -158,11 +170,11 @@ const CODEVALANCHE_STUDIO_USAGE_LIMIT_REACHED_DETAIL = "Runs pause and resume au
  * so Codex keeps it too.
  */
 const CODEVALANCHE_STUDIO_USAGE_LIMIT_PAUSING_PROVIDER_IDS: ReadonlySet<string> = new Set(["anthropic-cli", "codex"])
-const CODEVALANCHE_STUDIO_USAGE_LIMIT_REACHED_NO_PAUSE_DETAIL = "New runs fail until the limit resets."
+const CODEVALANCHE_STUDIO_USAGE_LIMIT_REACHED_NO_PAUSE_DETAIL = "studio.limits.bannerRunsFail"
 
-/** `92%`, `92.5%` — never a rounded-up 100 on a window that is not exhausted. */
+/** `92`, `92.5` — never a rounded-up 100 on a window that is not exhausted. */
 function formatUsedPercent(value: number): string {
-  return Number.isInteger(value) ? `${value}%` : `${value.toFixed(1)}%`
+  return Number.isInteger(value) ? `${value}` : value.toFixed(1)
 }
 
 /**
@@ -182,14 +194,18 @@ function formatUsedPercent(value: number): string {
  * A warning that came from the provider's own status word gets no second line
  * at all — the provider said it, there is nothing to substantiate.
  */
-function buildUsageLimitWarningDetail(signal: CodevalancheStudioProviderLimitSignal, providerId: string): string | null {
+function buildUsageLimitWarningDetail(
+  signal: CodevalancheStudioProviderLimitSignal,
+  providerId: string,
+  t: CodevalancheTranslator["t"],
+): string | null {
   if (signal.severity === "reached") {
-    return CODEVALANCHE_STUDIO_USAGE_LIMIT_PAUSING_PROVIDER_IDS.has(providerId)
+    return t(CODEVALANCHE_STUDIO_USAGE_LIMIT_PAUSING_PROVIDER_IDS.has(providerId)
       ? CODEVALANCHE_STUDIO_USAGE_LIMIT_REACHED_DETAIL
-      : CODEVALANCHE_STUDIO_USAGE_LIMIT_REACHED_NO_PAUSE_DETAIL
+      : CODEVALANCHE_STUDIO_USAGE_LIMIT_REACHED_NO_PAUSE_DETAIL)
   }
   if (signal.usedPercent === null) return null
-  return `${formatUsedPercent(signal.usedPercent)} used`
+  return t("studio.subscriptions.extra.percentUsed", { percent: formatUsedPercent(signal.usedPercent) })
 }
 
 /**
@@ -368,6 +384,62 @@ function resolveProviderUsageLimitSignal(
   return statusSignal ? { signal: statusSignal, providerLabel: parsed.providerLabel } : null
 }
 
+export type UsageLimitSelection = {
+  selectedConnectionId?: string | null
+  catalog?: readonly CodevalancheProviderConnectionEntry[] | null
+  targets?: readonly AiConnectionsSubscriptionUsageTarget[]
+}
+
+export type UsageLimitSnapshot = {
+  providers: Record<string, unknown> | null | undefined
+  connections?: Record<string, Record<string, unknown> | undefined>
+  defaultSourceBindings?: Record<string, unknown>
+}
+
+// The provider row belongs to the machine login. A profile can only use
+// its own reading. Configured ids are aliases supplied by the inventory.
+function usageRows(input: UsageLimitSnapshot & UsageLimitSelection, driver: string) {
+  const rows = new Map<string, unknown>()
+  const { provider, connections } = projectCodevalancheProviderConnectionUsage<unknown>({
+    providers: input.providers ?? undefined, connections: input.connections,
+  }, driver)
+  for (const [id, row] of Object.entries(connections)) {
+    if (!row || typeof row !== "object") continue
+    const data = row as Record<string, unknown>
+    if ((data.connectionId == null || data.connectionId === id) && (data.providerId == null || data.providerId === driver)) rows.set(id, row)
+  }
+  const raw = input.defaultSourceBindings?.[driver]
+  const parsed = CodevalancheUsageDefaultSourceBindingSchema.safeParse(raw)
+  const binding = parsed.success ? parsed.data : null
+  const primary = provider && typeof provider === "object" ? provider as Record<string, unknown> : null
+  const catalogId = readCodevalancheProviderConnectionForDriver(input.catalog ?? [], driver)?.connectionId
+  const primaryId = binding?.legacyConnectionId ?? (typeof primary?.connectionId === "string" ? primary.connectionId : catalogId)
+  if (primary && (primary.providerId == null || primary.providerId === driver)
+    && (raw == null || binding?.storedUsageBound && primary.connectionId == null)) {
+    rows.set("", primary)
+    if (primaryId && !rows.has(primaryId) && !Object.hasOwn(connections, primaryId)) rows.set(primaryId, primary)
+  }
+  for (const target of input.targets ?? []) {
+    if (target.providerId !== driver) continue
+    const id = target.legacyConnectionId
+    if (target.managed) {
+      if (Object.hasOwn(connections, id) && rows.has(id)) rows.set(target.configuredConnectionId, rows.get(id))
+    } else if (binding?.storedUsageBound && binding.configuredConnectionId === target.configuredConnectionId
+      && binding.legacyConnectionId === id && (target.authenticationGeneration === null || target.authenticationGeneration === binding.authenticationGeneration)
+      && rows.has("")) rows.set(target.configuredConnectionId, primary)
+  }
+  return rows
+}
+
+function usageConnection(driver: string, id?: string | null): string {
+  return driver === "codex" || driver === "anthropic-cli" ? id ?? "" : ""
+}
+
+export function usageDismissalScope(driver: string, connection?: string | null): string {
+  const id = usageConnection(driver, connection)
+  return id && (/^[a-f0-9]{32}$/u.test(id) || isCodevalancheConnectionInstanceId(id)) ? driver + "@" + id : driver
+}
+
 /**
  * Pure decision: given the selected model, the usage-route snapshot and the
  * still-current dismissals, is there a warning the composer must stand behind?
@@ -376,23 +448,25 @@ function resolveProviderUsageLimitSignal(
  * provider, an unparseable store entry, a non-notice signal, a stale signal or
  * a dismissed window all produce null — never a partially-derived banner.
  */
-export function deriveCodevalancheStudioUsageLimitWarning(input: {
+export function deriveCodevalancheStudioUsageLimitWarning(input: UsageLimitSnapshot & UsageLimitSelection & {
   selectedModelId: string
-  providers: Record<string, unknown> | null | undefined
   dismissedWindowKeys: readonly string[]
   nowMs: number
   /** Renderer presentation only; freshness and window identity stay canonical. */
   formatReset?: (resetsAtUnixSeconds: number | null, nowMs: number) => string | null
+  /** The reader's language; the app's current one when left out. */
+  translator?: Pick<CodevalancheTranslator, "t">
 }): CodevalancheStudioUsageLimitWarningView | null {
   const selection = classifyCodevalancheModelSelection(input.selectedModelId)
   if (selection.kind !== "qualified") return null
   if (resolveCodevalancheDesktopAiProviderBillingMode(selection.driverId) !== "subscription") return null
-  const entry = input.providers?.[selection.driverId]
+  const entry = usageRows(input, selection.driverId).get(usageConnection(selection.driverId, input.selectedConnectionId))
   const resolved = resolveProviderUsageLimitSignal(selection.driverId, entry, input.nowMs)
   if (!resolved) return null
   const { signal, providerLabel } = resolved
+  const { t } = input.translator ?? readCodevalancheLimitErrorTranslator()
   const windowKey = buildCodevalancheStudioUsageLimitWindowKey({
-    providerId: selection.driverId,
+    providerId: usageDismissalScope(selection.driverId, input.selectedConnectionId),
     rateLimitType: signal.rateLimitType,
     resetsAtUnixSeconds: signal.resetsAtUnixSeconds,
   })
@@ -405,7 +479,7 @@ export function deriveCodevalancheStudioUsageLimitWarning(input: {
     providerId: selection.driverId,
     providerLabel,
     severity: signal.severity,
-    title: buildUsageLimitWarningTitle(signal.severity, providerLabel, signal.rateLimitType, signal.windowMinutes ?? null),
+    title: buildUsageLimitWarningTitle(signal.severity, providerLabel, signal.rateLimitType, signal.windowMinutes ?? null, t),
     // A "current" signal can only carry an upcoming or unknown reset; "passed"
     // is unreachable here, but the guard stays so a freshness regression
     // upstream cannot push a past moment into user copy.
@@ -415,7 +489,7 @@ export function deriveCodevalancheStudioUsageLimitWarning(input: {
     // read in isolation (the toast, the transcript entry) keep the full text.
     resetText: reset.kind === "unknown" || reset.kind === "passed" ? null
       : input.formatReset ? input.formatReset(signal.resetsAtUnixSeconds, input.nowMs) : reset.shortText,
-    detail: buildUsageLimitWarningDetail(signal, selection.driverId),
+    detail: buildUsageLimitWarningDetail(signal, selection.driverId, t),
     usagePageUrl: CODEVALANCHE_STUDIO_PROVIDER_USAGE_PAGES[selection.driverId] ?? null,
     windowKey,
   })
@@ -436,27 +510,34 @@ export type CodevalancheStudioProviderUsageLimitFlag = Readonly<{
  * moment to inform (the banner's job), not a state to decorate every mention
  * of the provider with.
  */
-export function deriveCodevalancheStudioProviderUsageLimitFlags(input: {
-  providers: Record<string, unknown> | null | undefined
+export function deriveCodevalancheStudioProviderUsageLimitFlags(input: UsageLimitSnapshot & UsageLimitSelection & {
+  selectedModelId?: string
   nowMs: number
   formatReset?: (resetsAtUnixSeconds: number | null, nowMs: number) => string | null
 }): Readonly<Record<string, CodevalancheStudioProviderUsageLimitFlag>> {
   const flags: Record<string, CodevalancheStudioProviderUsageLimitFlag> = {}
-  if (!input.providers) return Object.freeze(flags)
-  for (const providerId of listCodevalancheStudioUsageLimitSubscriptionProviderIds()) {
-    const resolved = resolveProviderUsageLimitSignal(providerId, input.providers[providerId], input.nowMs)
-    if (!resolved || resolved.signal.severity !== "reached") continue
+  const add = (providerId: string, key: string, entry: unknown) => {
+    const resolved = resolveProviderUsageLimitSignal(providerId, entry, input.nowMs)
+    if (!resolved || resolved.signal.severity !== "reached") return
     const reset = describeCodevalancheDesktopRateLimitReset({
       resetsAtUnixSeconds: resolved.signal.resetsAtUnixSeconds,
       nowMs: input.nowMs,
     })
-    flags[providerId] = Object.freeze({
+    flags[key] = Object.freeze({
       // Short form, like the card: this lands in a picker-row tooltip, and the
       // phone companion mirrors that row too. One vocabulary across both.
       resetText: reset.kind === "unknown" || reset.kind === "passed" ? null
         : input.formatReset ? input.formatReset(resolved.signal.resetsAtUnixSeconds, input.nowMs) : reset.shortText,
       severity: "reached" as const,
     })
+  }
+  const selected = classifyCodevalancheModelSelection(input.selectedModelId ?? "")
+  for (const driver of listCodevalancheStudioUsageLimitSubscriptionProviderIds()) {
+    const rows = usageRows(input, driver)
+    const active = selected.kind === "qualified" && selected.driverId === driver ? input.selectedConnectionId : null
+    // The closed trigger reads the driver key. Every explicit picker row reads its own id.
+    add(driver, driver, rows.get(usageConnection(driver, active)))
+    for (const [id, row] of rows) if (id) add(driver, driver + "@" + id, row)
   }
   return Object.freeze(flags)
 }

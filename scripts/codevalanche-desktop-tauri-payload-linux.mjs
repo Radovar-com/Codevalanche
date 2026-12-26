@@ -6,8 +6,8 @@
 // declared table of platform differences:
 //
 //   * DROPPED — payloads that only exist for Windows (the job launcher compiled
-//     with csc.exe, the Windows power host, the ConPTY host, the vendored
-//     whisper.cpp and Visual C++ runtime DLLs, the Windows runtime-pack
+//     with csc.exe, the Windows power host, the vendored whisper.cpp and
+//     Visual C++ runtime DLLs, the Windows runtime-pack
 //     descriptors for Codex and llama.cpp, the .ico shell identity) and the
 //     updater verifier (no automatic updates on Linux in this release).
 //   * REPLACED — the ONNX Runtime library (the Linux CPU build from the same
@@ -56,12 +56,11 @@ export const CODEVALANCHE_DESKTOP_LINUX_DROPPED_SOURCES = Object.freeze({
   "../../.creator/windows-power-package/": "Windows power host (SetThreadExecutionState); not built on Linux",
   "../../.creator/whisper-server-package/": "vendored whisper.cpp Windows binaries; dictation is Windows-only (sidecar.rs windows_only)",
   "../../.creator/codex-job-launcher/codevalanche-codex-job-launcher.exe": "compiled with the .NET Framework csc.exe; Windows Job Object launcher",
-  "../../.creator/pty-host-package/": "the ConPTY host; prepare-codevalanche-engine-host-package.mjs builds it on Windows only",
   "../../.creator/updater-verification-package/": "Authenticode update verifier; no automatic updates on Linux in this release",
   [CODEVALANCHE_DESKTOP_ONNXRUNTIME_SOURCE]: "replaced by the Linux CPU library (CODEVALANCHE_DESKTOP_LINUX_ONNXRUNTIME_SOURCE)",
   "app-icons/icon.ico": "Windows shell identity (.ico); the .deb carries PNG icons",
   "app-icons/codevalanche-app-icon-*.ico": "Windows shell identity (.ico); the .deb carries PNG icons",
-  "../runtime-packs/codex-cli-0.156.1-win32-x64.codevalanche-runtime-pack.json": "Windows Codex runtime-pack descriptor",
+  "../runtime-packs/codex-cli-0.179.0-win32-x64.codevalanche-runtime-pack.json": "Windows Codex runtime-pack descriptor",
   "../runtime-packs/llama-cpp-b12977.codevalanche-runtime-pack.json": "Windows llama.cpp runtime-pack descriptor",
   "../runtime-packs/llama-cpp-b12977.codevalanche-runtime-pack.json.sig": "signature of the Windows llama.cpp descriptor",
   "../runtime-packs/whisper-cpp-v192.codevalanche-runtime-pack.json": "Windows whisper.cpp runtime-pack descriptor",

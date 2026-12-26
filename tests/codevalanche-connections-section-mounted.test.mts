@@ -190,6 +190,25 @@ test("a rejected call surfaces an error and offers a way to retry", async (t) =>
   assert.match(await text(), /Phones reach this computer at https:\/\/192\.168\.100\.72:7788/)
 })
 
+test("a bridge state that cannot be read is an error on a shell with the access switch, never 'access off'", async (t) => {
+  const { context, text, drive, page } = await openSection({ accessCommands: true, rejectGetState: true })
+  t.after(() => context.close())
+  await page.waitForFunction(() => globalThis.__connections.stateCalls > 0)
+  await page.waitForFunction(() => document.body.innerText.includes("Phone connection unavailable")
+    || document.body.innerText.includes("Phone access is off"))
+  const failed = await text()
+  assert.match(failed, /Phone connection unavailable/)
+  // The bridge may well be listening: turning it off stays possible.
+  assert.equal(await page.getByRole("button", { name: "Connect your phone" }).count(), 0)
+  assert.equal(await page.getByRole("button", { name: "Turn off access" }).count(), 1)
+
+  // A read that says OFF is still plainly off.
+  await drive({ rejectGetState: false, state: { ...READY_STATE, status: "disabled", accessEnabled: false } })
+  await page.getByRole("button", { name: "Refresh" }).click()
+  await page.getByRole("button", { name: "Connect your phone" }).waitFor({ timeout: 5_000 })
+  assert.doesNotMatch(await text(), /Phone connection unavailable/)
+})
+
 test("renderer copy never prints a host filesystem error detail", async (t) => {
   const marker = "PRIVATE_KEY_PATH_MUST_NOT_RENDER"
   const { context, text } = await openSection({

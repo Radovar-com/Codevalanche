@@ -9,6 +9,7 @@
 //!   base check, a snapshot again on a mismatch, the full catalog after two.
 //!
 //! Everything stays in memory.
+use std::collections::VecDeque;
 use std::time::Duration;
 
 use codevalanche_phone_bridge::events::text_delta::{ReaderOutcome, TextDeltaReader};
@@ -46,11 +47,15 @@ pub struct RunFollow {
     pub answer: String,
     /// The open approval request's payload (`approvalId`, `scope`, ...).
     pub approval: Option<Value>,
-    /// The open question's payload (`requestId`, questions, ...).
+    /// The oldest open question's payload (`requestId`, questions, ...).
     pub question: Option<Value>,
+    /// Asked while `question` was open, oldest first.
+    queued_questions: Vec<Value>,
     pub ended: Option<RunEnd>,
     /// Events too large for a page that were stepped over (their detail is not read).
     pub skipped: u64,
+    /// Approvals asked while another is open, oldest first.
+    later_approvals: VecDeque<Value>,
     item: Option<String>,
 }
 
@@ -83,10 +88,18 @@ impl RunFollow {
                 }
                 self.answer.push_str(text);
             }
-            "approval.requested" => self.approval = Some(payload),
-            "approval.granted" | "approval.rejected" | "approval.batched" => self.approval = None,
+            "approval.requested" => {
+                self.close_approval(&payload);
+                self.later_approvals.push_back(payload);
+                self.open_next_approval();
+            }
+            "approval.granted" | "approval.rejected" | "approval.batched" => {
+                self.close_approval(&payload);
+                self.open_next_approval();
+            }
+            "user_question.requested" if self.question.is_some() => self.queued_questions.push(payload),
             "user_question.requested" => self.question = Some(payload),
-            "user_question.answered" | "user_question.cancelled" | "user_question.timed_out" => self.question = None,
+            "user_question.answered" | "user_question.cancelled" | "user_question.timed_out" => self.settle_question(&payload["requestId"]),
             "run.finished" => self.end(RunEnd::Finished),
             "run.failed" => self.end(RunEnd::Failed),
             "run.cancelled" => self.end(RunEnd::Cancelled),
@@ -94,10 +107,44 @@ impl RunFollow {
         }
     }
 
+    /// The question `request_id` no longer waits: the next one asked takes its place.
+    pub fn settle_question(&mut self, request_id: &Value) {
+        self.queued_questions.retain(|q| &q["requestId"] != request_id);
+        if self.question.as_ref().is_some_and(|q| &q["requestId"] == request_id) {
+            self.question = (!self.queued_questions.is_empty()).then(|| self.queued_questions.remove(0));
+        }
+    }
+
+    /// The approval `approval_id` no longer waits: the next one asked takes its place.
+    pub fn settle_approval(&mut self, approval_id: &Value) {
+        self.close_approval(&serde_json::json!({ "approvalId": approval_id }));
+        self.open_next_approval();
+    }
+
+    /// Drop the approval this event names (the open one when it names none).
+    fn close_approval(&mut self, event: &Value) {
+        let id = event.get("approvalId");
+        let named = |approval: &Value| id.is_none() || approval.get("approvalId") == id;
+        if self.approval.as_ref().is_some_and(named) {
+            self.approval = None;
+        }
+        if id.is_some() {
+            self.later_approvals.retain(|approval| !named(approval));
+        }
+    }
+
+    fn open_next_approval(&mut self) {
+        if self.approval.is_none() {
+            self.approval = self.later_approvals.pop_front();
+        }
+    }
+
     fn end(&mut self, end: RunEnd) {
         self.ended = Some(end);
         self.approval = None;
+        self.later_approvals.clear();
         self.question = None;
+        self.queued_questions.clear();
     }
 }
 
@@ -134,6 +181,9 @@ impl RemotePcs {
             follow.after_seq = next;
         } else {
             follow.after_seq = next.max(follow.after_seq);
+        }
+        if follow.ended.is_some() {
+            self.settle_stops(pc, &follow.run_id);
         }
         Ok(events)
     }
@@ -214,5 +264,46 @@ mod tests {
         follow.apply(&json!({ "kind": "user_question.requested", "payload": { "requestId": "q_1" } }));
         follow.apply(&json!({ "kind": "run.cancelled", "payload": {} }));
         assert_eq!((follow.question.clone(), follow.ended), (None, Some(RunEnd::Cancelled)));
+    }
+
+    #[test]
+    fn two_questions_asked_at_once_show_one_after_the_other() {
+        let mut follow = RunFollow::new("run_1");
+        let event = |kind: &str, id: &str| json!({ "kind": format!("user_question.{kind}"), "payload": { "requestId": id } });
+        for id in ["q_1", "q_2", "q_3"] {
+            follow.apply(&event("requested", id));
+        }
+        assert_eq!(follow.question.as_ref().unwrap()["requestId"], "q_1");
+        follow.apply(&event("cancelled", "q_2"));
+        assert_eq!(follow.question.as_ref().unwrap()["requestId"], "q_1", "another one's end leaves it open");
+        follow.settle_question(&json!("q_1"));
+        follow.apply(&event("answered", "q_1"));
+        assert_eq!(follow.question.as_ref().unwrap()["requestId"], "q_3");
+        follow.apply(&event("answered", "q_3"));
+        assert!(follow.question.is_none());
+    }
+
+    /// An agent may ask for several permissions at once.
+    #[test]
+    fn approvals_asked_together_are_all_shown_one_after_the_other() {
+        let asked = |id: &str| json!({ "kind": "approval.requested", "payload": { "approvalId": id, "scope": "terminal.exec" } });
+        let answered = |kind: &str, id: &str| json!({ "kind": kind, "payload": { "approvalId": id } });
+        let open = |follow: &RunFollow| follow.approval.as_ref().map(|approval| approval["approvalId"].as_str().unwrap().to_owned());
+        let mut follow = RunFollow::new("run_1");
+        follow.apply(&asked("ap_1"));
+        follow.apply(&asked("ap_2"));
+        follow.apply(&asked("ap_3"));
+        assert_eq!(open(&follow).as_deref(), Some("ap_1"), "the open card is not swapped for a newer one");
+        // Answered on the other PC itself, out of order.
+        follow.apply(&answered("approval.rejected", "ap_2"));
+        assert_eq!(open(&follow).as_deref(), Some("ap_1"));
+        follow.apply(&answered("approval.granted", "ap_1"));
+        assert_eq!(open(&follow).as_deref(), Some("ap_3"), "the one still waiting is shown");
+        // The shell settles the card once its answer is taken, before or after the event is read.
+        follow.settle_approval(&json!("ap_1"));
+        assert_eq!(open(&follow).as_deref(), Some("ap_3"), "the settled one does not take the next card with it");
+        follow.settle_approval(&json!("ap_3"));
+        follow.apply(&answered("approval.batched", "ap_3"));
+        assert!(follow.approval.is_none());
     }
 }

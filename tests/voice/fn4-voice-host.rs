@@ -420,6 +420,47 @@ fn real_models(config: &mut VoiceConfig) {
             .expect("set FN4_ORT_LIBRARY to the official native runtime"),
     );
     assert!(config.natural_root.is_absolute() && config.ort_library.is_absolute());
+    // The folder may be the voice the installer carries instead of the downloaded one.
+    let installer = voice::catalog::bundled_assets();
+    let is_installer = installer.iter().all(|asset| {
+        fs::metadata(config.natural_root.join(&asset.relative_path)).is_ok_and(|file| file.len() == asset.bytes)
+    });
+    if is_installer {
+        config.natural_assets = installer;
+    }
+}
+/// The level of the speech itself (20 ms pieces above -45 dBFS) and the highest peak, in dBFS.
+fn speech_and_peak_level(wav: &[u8]) -> (f64, f64) {
+    let samples: Vec<f64> = wav[44..].chunks_exact(2).map(|s| i16::from_le_bytes([s[0], s[1]]) as f64 / 32768.).collect();
+    let power = |piece: &[f64]| piece.iter().map(|v| v * v).sum::<f64>() / piece.len() as f64;
+    let spoken: Vec<f64> = samples.chunks_exact(882).map(power).filter(|p| 10. * p.log10() > -45.).collect();
+    assert!(!spoken.is_empty(), "the sentence is silent");
+    let peak = samples.iter().fold(0f64, |peak, v| peak.max(v.abs()));
+    (10. * (spoken.iter().sum::<f64>() / spoken.len() as f64).log10(), 20. * peak.log10())
+}
+#[test]
+fn the_real_natural_voice_speaks_as_loud_as_the_voices_of_windows() {
+    use codevalanche_voice::{
+        runtime::OrtRuntime,
+        synthesis::{SynthesisRuntime, VoiceId},
+    };
+    let (_temp, _ctx, mut config) = fixture();
+    real_models(&mut config);
+    let ort = OrtRuntime::load(&config.ort_library).unwrap();
+    let mut voice = SynthesisRuntime::load(&ort, &config.natural_root, 4).unwrap();
+    for who in [VoiceId::Female, VoiceId::Male] {
+        let levels: Vec<(f64, f64)> = [
+            "The build is finished and every test passed.",
+            "I noticed the app starts slowly, especially in the morning.",
+            "Before you change anything, check whether a test already exists.",
+        ]
+        .iter()
+        .map(|text| speech_and_peak_level(&voice.synthesize(text, who, 1., &AtomicBool::new(false)).unwrap()))
+        .collect();
+        for &(speech, peak) in &levels {
+            assert!((-21. ..=-15.).contains(&speech) && peak <= -0.9, "{who:?}: {levels:?}");
+        }
+    }
 }
 #[test]
 fn real_neural_streams_enforce_actor_limit_sequence_close_and_thirty_second_idle() {

@@ -207,17 +207,7 @@ fn fail(code: &str) -> String {
     code.to_owned()
 }
 pub(crate) fn lexical(path: &str) -> PathBuf {
-    let mut out = PathBuf::new();
-    for component in Path::new(path).components() {
-        match component {
-            std::path::Component::ParentDir => {
-                out.pop();
-            }
-            std::path::Component::CurDir => {}
-            other => out.push(other.as_os_str()),
-        }
-    }
-    out
+    session::lexical_path(Path::new(path))
 }
 
 /// Runs the checks. The error is the run's failure code.

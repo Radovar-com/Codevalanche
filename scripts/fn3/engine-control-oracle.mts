@@ -13,7 +13,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 assert.equal(process.platform, "linux")
 const root = path.resolve(import.meta.dirname, "../..")
 const out = path.join(root, "tests/fixtures/fn3-agent-runtime/engine-control-node.json")

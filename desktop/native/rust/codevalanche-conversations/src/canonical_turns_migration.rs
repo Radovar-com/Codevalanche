@@ -46,7 +46,7 @@ pub fn publish_legacy(
         uuid::Uuid::new_v4()
     ));
     let temp = Temporary(io::checked(root, &file, true)?);
-    let mut output = codevalanche_fs_journal::atomic::create_new_private_handle(&temp.0)?;
+    let mut output = codevalanche_fs_atomic::atomic::create_new_private_handle(&temp.0)?;
     let mut mapped = std::collections::BTreeMap::<String, String>::new();
     let mut previous: Option<String> = None;
     io::scan(
@@ -118,7 +118,7 @@ pub fn publish_legacy(
         |_| Ok(()),
     )?;
     let target = io::checked(root, &canonical.ledger_file, true)?;
-    match codevalanche_fs_journal::atomic::link_new(&temp.0, &target) {
+    match codevalanche_fs_atomic::atomic::link_new(&temp.0, &target) {
         Ok(()) => {
             sync_parent(&canonical.ledger_dir);
             Ok(MigrationOutcome::Published)
@@ -131,7 +131,7 @@ pub fn publish_legacy(
             // needed even when an earlier writer left a zero-byte name behind.
             let mut last = None;
             for attempt in 0..5 {
-                match codevalanche_fs_journal::atomic::move_entry(&temp.0, &io::checked(root, &target, true)?) {
+                match codevalanche_fs_atomic::atomic::move_entry(&temp.0, &io::checked(root, &target, true)?) {
                     Ok(()) => {
                         last = None;
                         break;

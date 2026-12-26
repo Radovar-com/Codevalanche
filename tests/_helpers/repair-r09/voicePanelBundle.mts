@@ -40,6 +40,8 @@ const STUBBED_FILES: Record<string, string> = {
       cancel() { globalThis.__cancellations = (globalThis.__cancellations || 0) + 1; },
     }); };
   `,
+  // The engines' names in the reader's language have their own tests; the catalog's own words are enough here.
+  "lib/localization/codevalancheVoiceVariantCopy": `exports.localizeCodevalancheVoiceVariant = (variant) => variant;`,
   "app/studio/_components/CodevalancheComposerVoiceInstallDialog": `exports.CodevalancheComposerVoiceInstallDialog = () => null;`,
   "app/studio/_components/containers/codevalancheStudioUiStateOverride": `exports.useCodevalancheStudioUiStateOverride = () => null;`,
   // Meniul microfonului si setarile lui au testele lor (codevalanche-voice-mic-menu*).

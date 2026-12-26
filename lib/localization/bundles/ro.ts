@@ -137,9 +137,9 @@ export const CODEVALANCHE_LOCALE_BUNDLE_RO: CodevalancheLocaleBundle = {
       other: "{count} de conversații sunt eligibile acum.",
     },
     "archive.confirm.threshold": {
-      one: "Fiecare nu a mai avut activitate salvată de cel puțin {count} zi.",
-      few: "Fiecare nu a mai avut activitate salvată de cel puțin {count} zile.",
-      other: "Fiecare nu a mai avut activitate salvată de cel puțin {count} de zile.",
+      one: "Niciuna nu a mai avut activitate salvată de cel puțin {count} zi.",
+      few: "Niciuna nu a mai avut activitate salvată de cel puțin {count} zile.",
+      other: "Niciuna nu a mai avut activitate salvată de cel puțin {count} de zile.",
     },
     "archive.confirm.projects": {
       one: "Sunt într-un proiect.",
@@ -147,9 +147,9 @@ export const CODEVALANCHE_LOCALE_BUNDLE_RO: CodevalancheLocaleBundle = {
       other: "Sunt în {count} de proiecte.",
     },
     "archive.confirm.nothingEligible": {
-      one: "Nimic nu a fost inactiv de {count} zi, deci nu se arhivează nimic acum.",
-      few: "Nimic nu a fost inactiv de {count} zile, deci nu se arhivează nimic acum.",
-      other: "Nimic nu a fost inactiv de {count} de zile, deci nu se arhivează nimic acum.",
+      one: "Nicio conversație nu este încă inactivă de {count} zi, deci nu se arhivează nimic acum.",
+      few: "Nicio conversație nu este încă inactivă de {count} zile, deci nu se arhivează nimic acum.",
+      other: "Nicio conversație nu este încă inactivă de {count} de zile, deci nu se arhivează nimic acum.",
     },
     "archive.confirm.reversible":
       "Poți dezarhiva oricare dintre ele din Conversații arhivate. Nu se șterge nimic și niciun fișier nu este mutat.",
@@ -240,6 +240,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_RO: CodevalancheLocaleBundle = {
     "language.name.pt-BR": "Portugheză (Brazilia)",
     "language.name.ro": "Română",
     "language.name.ru": "Rusă",
+    "language.name.ta": "Tamilă",
     "language.name.tr": "Turcă",
     "language.name.vi": "Vietnameză",
     "language.name.zh-Hans": "Chineză simplificată",

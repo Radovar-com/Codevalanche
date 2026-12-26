@@ -6,8 +6,8 @@
  * `codevalanche-codex-local-terminal-contract.test.mts` reads both sides.
  */
 export const CODEX_LOCAL_TERMINAL_CONTRACT_VERSION = "v1"
-export const CODEX_LOCAL_TERMINAL_QUALIFIED_CODEX_VERSION = "0.156.1"
-export const CODEX_LOCAL_TERMINAL_QUALIFIED_CODEX_SHA256 = "70bcb05f9bf1a4e7306edd0cd1b57d02af3267ad02a34b26f45c8c4bb20a3301"
+export const CODEX_LOCAL_TERMINAL_QUALIFIED_CODEX_VERSION = "0.179.0"
+export const CODEX_LOCAL_TERMINAL_QUALIFIED_CODEX_SHA256 = "a6820f2e507da17ca63f7d27b0ab1dae8481895f99f8f3192924c6c0fddd2213"
 /** Consumer wire compatibility only; runtime-pack trust is checked separately. */
 const REPLAYED_CODEX_BINARIES: Readonly<Record<string, string>> = Object.freeze({
   [CODEX_LOCAL_TERMINAL_QUALIFIED_CODEX_VERSION]: CODEX_LOCAL_TERMINAL_QUALIFIED_CODEX_SHA256,

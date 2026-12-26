@@ -11,7 +11,7 @@ import {
   translateCodevalancheSettingsMessage,
   type CodevalancheSettingsMessage,
 } from "@/lib/localization/codevalancheSettingsLocalization";
-import { asCodevalancheSettingsTranslationKey } from "@/lib/localization/codevalancheSettingsLocaleKeys";
+import { asCodevalancheSettingsTranslationKey } from "@/lib/localization/codevalancheSettingsTranslationKey";
 import { SETTINGS_CARD_CLASS, SETTINGS_GROUP_CLASS, SETTINGS_GROUP_TITLE_CLASS, SETTINGS_ROW_DESCRIPTION_CLASS } from "@/lib/ui/settings-layout-styles"
 
 type CodevalancheDesktopSafeResetCategory =
@@ -98,6 +98,11 @@ export function resolveCodevalancheDesktopSafeResetCanApply(
     && confirmedPlanId === planId
 }
 
+/** An answer that opens past the edge of the window reads as no answer. */
+function bringIntoView(element: HTMLElement | null) {
+  element?.scrollIntoView({ block: "nearest" })
+}
+
 export function CodevalancheDesktopSafeResetSection(input: {
   readonly currentProjectName?: string | null
   readonly currentProjectPath?: string | null
@@ -120,7 +125,7 @@ export function CodevalancheDesktopSafeResetSection(input: {
     setError(null)
   }, [currentProjectPath])
 
-  const preview = async () => {
+  const preview = async (): Promise<boolean> => {
     const selectedProjectPaths: readonly string[] = []
     setOperation("preview")
     setPlan(null)
@@ -132,15 +137,17 @@ export function CodevalancheDesktopSafeResetSection(input: {
       const outcome = await safeReset?.preview(selectedProjectPaths)
       if (!outcome || outcome.ok !== true || !isCodevalancheDesktopSafeResetPlan(outcome.plan)) {
         setError(createCodevalancheDesktopSafeResetErrorMessage(outcome))
-        return
+        return false
       }
       if (outcome.plan.targets.some((target) => target.category === "selected_project")) {
         setError(createCodevalancheSettingsMessage("settings.restore.codevalancheCouldNotRequestAResetPreviewFrom"))
-        return
+        return false
       }
       setPlan(outcome.plan)
+      return true
     } catch {
       setError(createCodevalancheSettingsMessage("settings.restore.codevalancheCouldNotRequestAResetPreviewFrom"))
+      return false
     } finally {
       setOperation("idle")
     }
@@ -153,6 +160,11 @@ export function CodevalancheDesktopSafeResetSection(input: {
     try {
       const outcome = await safeReset?.apply(previewedProjectPaths, plan.planId)
       if (!outcome || outcome.ok !== true || !isCodevalancheDesktopSafeResetReport(outcome.report)) {
+        if (outcome?.ok === false && outcome.error === "plan_confirmation_mismatch") {
+          // Nothing was deleted: show what would be deleted now, to be confirmed again.
+          if (await preview()) setError(createCodevalancheSettingsMessage("settings.restore.planChanged"))
+          return
+        }
         setError(createCodevalancheDesktopSafeResetErrorMessage(outcome))
         setConfirmedPlanId(null)
         return
@@ -165,6 +177,9 @@ export function CodevalancheDesktopSafeResetSection(input: {
       setOperation("idle")
     }
   }
+
+  // Beside the button that was pressed: a preview is longer than the screen.
+  const refusal = error ? <div ref={bringIntoView} className="scroll-my-4"><InlineError>{translateCodevalancheSettingsMessage(error)}</InlineError></div> : null
 
   return (
     <section
@@ -194,11 +209,7 @@ export function CodevalancheDesktopSafeResetSection(input: {
         {operation === "preview" ? settingsT("settings.restore.preparingExactPreview") : plan ? settingsT("settings.restore.refreshExactPreview") : settingsT("settings.restore.previewReset")}
       </Button>
 
-      {error ? (
-        <InlineError>
-          {translateCodevalancheSettingsMessage(error)}
-        </InlineError>
-      ) : null}
+      {plan ? null : refusal}
 
       {plan ? (
         <div className="space-y-4">
@@ -215,6 +226,7 @@ export function CodevalancheDesktopSafeResetSection(input: {
               {settingsT("settings.restore.iReviewedThisExactPlanAndUnderstandThat")}
 </span>
           </label>
+          {refusal}
           <Button variant="native" size="unstyled"
             type="button"
             data-action="apply-safe-reset"
@@ -227,7 +239,7 @@ export function CodevalancheDesktopSafeResetSection(input: {
         </div>
       ) : null}
 
-      {report ? <CodevalancheDesktopSafeResetReportView report={report} /> : null}
+      {report ? <div ref={bringIntoView} className="scroll-my-4"><CodevalancheDesktopSafeResetReportView report={report} /></div> : null}
       </div></div>
     </section>
   )
@@ -307,18 +319,26 @@ function formatCodevalancheDesktopSafeResetFileCount(count: CodevalancheDesktopS
 function CodevalancheDesktopSafeResetReportView(input: {
   readonly report: CodevalancheDesktopSafeResetReport
 }) {
+  // Nothing was deleted: the app stays open, and what stopped the reset can be let go of.
+  const held = input.report.completed || input.report.removed.length > 0 ? []
+    : input.report.refused.filter((entry) => entry.reason.startsWith("delete_failed"))
   return (
     <section aria-live="polite" className="space-y-2 rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] px-3 py-3">
       <h3 className="text-platform-caption font-semibold text-[var(--cv-fg)]">
         {input.report.completed ? settingsT("settings.restore.resetCompleted") : settingsT("settings.restore.resetStoppedBeforeCompletion")}
       </h3>
       <p className="text-platform-caption text-[var(--cv-fg-muted)]">
-        {settingsT("settings.restore.reportSummary", {
+        {held.length > 0 ? settingsT("settings.restore.leftAfterReset", {
+          files: held.map((entry) => entry.path.split(/[\\/]/).at(-1)).join(", "),
+        }) : settingsT("settings.restore.reportSummary", {
           removed: input.report.removed.length,
           preserved: input.report.preserved.length,
           refused: input.report.refused.length,
         })}
       </p>
+      {input.report.removed.some((entry) => entry.reason === "removed_at_next_start") ? (
+        <p className="text-platform-caption text-[var(--cv-fg-muted)]">{settingsT("settings.restore.restAtNextStart")}</p>
+      ) : null}
     </section>
   )
 }
@@ -403,6 +423,7 @@ function formatCodevalancheDesktopSafeResetReason(reason: string): string {
   if (reason === "protected_commsuite_path") {
     return settingsT("settings.restore.reason.protectedCommsuitePath")
   }
+  if (reason === "window_storage_preserved") return settingsT("settings.restore.reason.windowStorage")
   return settingsT("settings.restore.reason.unchanged")
 }
 

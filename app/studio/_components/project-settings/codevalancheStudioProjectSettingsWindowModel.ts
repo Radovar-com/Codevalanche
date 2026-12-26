@@ -4,6 +4,8 @@
  * decide what the window shows; the components only draw them.
  */
 
+import { codevalancheExecutionPathKey } from "../../../../lib/codevalanche/workspace/workspaceExecutionContext.ts"
+
 export type ProjectSettingsTab = "general" | "coordinator" | "folders" | "memory" | "usage"
 
 export const PROJECT_SETTINGS_TAB_LABELS = {
@@ -35,20 +37,18 @@ export function projectSettingsVisibleTab(requested: ProjectSettingsTab | undefi
 /** The Principal folder and the added ones together are at most 32. */
 export const PROJECT_SETTINGS_FOLDERS_MAX = 32
 
-const folderKey = (folder: string) => folder.trim().replace(/[\\/]+$/, "").replace(/\//g, "\\").toLowerCase()
-
 /**
  * The project's one list of folders (bug fix, 10 Nov 2026): the project's own
  * folders and the old mission's folders used to be two lists that did not see
  * each other. Principal first, then every other folder once, in the order it
- * was added, compared the way Windows compares paths.
+ * was added, compared the way the engine compares them (letter case only on Windows).
  */
 export function mergeProjectSettingsFolders(input: { principal: string | null | undefined; project: readonly string[]; mission: readonly string[] }): { principal: string | null; added: string[] } {
   const principal = input.principal?.trim() || null
-  const seen = new Set(principal ? [folderKey(principal)] : [])
+  const seen = new Set(principal ? [codevalancheExecutionPathKey(principal)] : [])
   const added: string[] = []
   for (const folder of [...input.project, ...input.mission]) {
-    const trimmed = folder.trim(), key = folderKey(trimmed)
+    const trimmed = folder.trim(), key = codevalancheExecutionPathKey(trimmed)
     if (!trimmed || seen.has(key)) continue
     seen.add(key); added.push(trimmed)
   }
@@ -61,8 +61,8 @@ export function canAddProjectSettingsFolder(added: readonly string[]): boolean {
 
 /** `null` when the folder may be added; otherwise why not (the screen says it in words). */
 export function projectSettingsFolderRefusal(folder: string, current: { principal: string | null; added: readonly string[] }): "already" | "limit" | null {
-  const key = folderKey(folder)
-  if (current.principal && folderKey(current.principal) === key || current.added.some(value => folderKey(value) === key)) return "already"
+  const key = codevalancheExecutionPathKey(folder)
+  if (current.principal && codevalancheExecutionPathKey(current.principal) === key || current.added.some(value => codevalancheExecutionPathKey(value) === key)) return "already"
   return canAddProjectSettingsFolder(current.added) ? null : "limit"
 }
 
@@ -81,6 +81,14 @@ export function projectSettingsUsageColumns<T>(models: readonly T[]): { named: T
  */
 export function projectsUsageSharePercent(value: number): string {
   return value > 0 && value < 0.01 ? "<1%" : `${Math.round(value * 100)}%`
+}
+
+/**
+ * How much of a limit is used (0..1 is up to the limit), as a number without its "%". Under 1% it is "<1", and
+ * it is never rounded up: "100" only once the limit is reached, when the app announces it.
+ */
+export function usageOfLimitPercent(value: number): string {
+  return value > 0 && value < 0.01 ? "<1" : String(Math.floor(value * 100 + 1e-9))
 }
 
 export function usageAsText(input: { title: string; stats: readonly (readonly [string, string])[]; columns: readonly string[]; totalLabel: string

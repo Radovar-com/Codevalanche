@@ -6,7 +6,7 @@ use super::WS;
 
 fn real_base(lab: &Lab) {
     lab.missions.store.update_project(WS, { let id = lab.id.clone(); move |p| { p.settings.agent_merges.remove(&id); Ok(()) } }).unwrap();
-    lab.missions.remember_merge_base(WS, &lab.id, lab.wt.to_str().unwrap());
+    lab.missions.remember_merge_base(WS, &lab.id, lab.wt.to_str().unwrap(), None);
 }
 
 fn plant(lab: &Lab, name: &str, martor: &std::path::Path) {

@@ -13,7 +13,7 @@ const common={
 
 test('Carbon effort: Fast is a labelled pill on the same line as the effort level, inside the panel',async t=>{
   const {page}=await mountMotionRegression(t,{stubsByModule:common,entry:`import React from 'react';import {createRoot} from 'react-dom/client';import {CodevalancheStudioEffortPicker as Picker} from '@/app/studio/_components/CodevalancheStudioEffortPicker';
-  function Probe(){const[level,setLevel]=React.useState('medium'),[fast,setFast]=React.useState(false);return <div data-studio-viewport style={{padding:'360px 40px 40px 300px'}}><div style={{position:'relative',display:'inline-block'}}><Picker levels={['low','medium','high']} selected={level} model={null} onSelect={setLevel} fastMode={{available:true}} fastModeEnabled={fast} onFastModeChange={setFast}/></div></div>};createRoot(document.getElementById('root')).render(<Probe/>);window.__ready=true;`})
+  function Probe(){const[level,setLevel]=React.useState('medium'),[fast,setFast]=React.useState(false);return <div data-studio-viewport style={{padding:'360px 40px 40px 300px'}}><div style={{position:'relative',display:'inline-block'}}><Picker levels={['low','medium','high']} selected={level} model={null} onSelect={setLevel} fastMode={{available:true,bindingKey:'b',capability:{parameterName:'serviceTierForTurn',parameterValue:'priority'}}} fastModeEnabled={fast} onFastModeChange={setFast}/></div></div>};createRoot(document.getElementById('root')).render(<Probe/>);window.__ready=true;`})
   await page.getByTestId('codevalanche-effort-picker').click()
   const panel=page.getByTestId('codevalanche-effort-picker-panel')
   await panel.waitFor()

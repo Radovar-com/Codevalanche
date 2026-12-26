@@ -1,0 +1,1547 @@
+{
+ "a later task that ends without a message shows its own last words": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"inProgress\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t2\",\"item\":{\"type\":\"agentMessage\",\"id\":\"second\",\"text\":\"New result: failed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 9,
+    "ts": "2026-12-24T09:00:08.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t2\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 10,
+    "ts": "2026-12-24T09:00:09.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"4\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 11,
+    "ts": "2026-12-24T09:00:10.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": "test two",
+    "report": "New result: failed",
+    "rowResult": null
+   }
+  }
+ },
+ "a later task that fails does not keep the earlier success": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"inProgress\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t2\",\"item\":{\"type\":\"agentMessage\",\"id\":\"second\",\"text\":\"New result: failed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 9,
+    "ts": "2026-12-24T09:00:08.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t2\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 10,
+    "ts": "2026-12-24T09:00:09.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"4\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"errored\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 11,
+    "ts": "2026-12-24T09:00:10.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "failed",
+    "prompt": "test two",
+    "report": "New result: failed",
+    "rowResult": null
+   }
+  }
+ },
+ "a later task whose end carries its report": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"inProgress\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t2\",\"item\":{\"type\":\"agentMessage\",\"id\":\"second\",\"text\":\"New result: failed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 9,
+    "ts": "2026-12-24T09:00:08.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t2\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 10,
+    "ts": "2026-12-24T09:00:09.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"4\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"New result: failed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 11,
+    "ts": "2026-12-24T09:00:10.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": "test two",
+    "report": "New result: failed",
+    "rowResult": "New result: failed"
+   }
+  }
+ },
+ "a success after a failure": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"errored\",\"message\":\"New result: failed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"inProgress\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"4\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": "test two",
+    "report": "Old result: passed",
+    "rowResult": "Old result: passed"
+   }
+  }
+ },
+ "a later task that said nothing has no report": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"inProgress\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"4\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"errored\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 9,
+    "ts": "2026-12-24T09:00:08.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "failed",
+    "prompt": "test two",
+    "report": null,
+    "rowResult": null
+   }
+  }
+ },
+ "a later task at work has no report yet": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"inProgress\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t2\",\"item\":{\"type\":\"agentMessage\",\"id\":\"second\",\"text\":\"New result: failed\"}}"
+    }
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "working",
+    "prompt": "test two",
+    "report": null,
+    "rowResult": null
+   }
+  }
+ },
+ "a later task stopped before it answered": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"inProgress\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"4\",\"tool\":\"closeAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"shutdown\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 9,
+    "ts": "2026-12-24T09:00:08.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "stopped",
+    "prompt": "test two",
+    "report": null,
+    "rowResult": null
+   }
+  }
+ },
+ "the end the hand-over call reports is the earlier task's": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"sendInput\",\"status\":\"inProgress\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"sendInput\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "stopped",
+    "prompt": "test two",
+    "report": null,
+    "rowResult": null
+   }
+  }
+ },
+ "words of the earlier turn that arrive late are not the later task's": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"inProgress\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"late\",\"text\":\"Old words, late\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 9,
+    "ts": "2026-12-24T09:00:08.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"4\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 10,
+    "ts": "2026-12-24T09:00:09.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": "test two",
+    "report": null,
+    "rowResult": null
+   }
+  }
+ },
+ "a task begins once though its call arrives twice": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"inProgress\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t2\",\"item\":{\"type\":\"agentMessage\",\"id\":\"second\",\"text\":\"New result: failed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t2\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 9,
+    "ts": "2026-12-24T09:00:08.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"4\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"New result: failed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 10,
+    "ts": "2026-12-24T09:00:09.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"followupTask\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test two\",\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"New result: failed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 11,
+    "ts": "2026-12-24T09:00:10.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": "test two",
+    "report": "New result: failed",
+    "rowResult": "New result: failed"
+   }
+  }
+ },
+ "engaged again by an activity: the old report is not the new end's": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/started\",\"raw\":{\"type\":\"item/started\",\"threadId\":\"root\",\"item\":{\"type\":\"subAgentActivity\",\"id\":\"5\",\"kind\":\"interacted\",\"agentThreadId\":\"B\",\"agentPath\":\"/root/B\"}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"subAgentActivity\",\"id\":\"5\",\"kind\":\"interacted\",\"agentThreadId\":\"B\",\"agentPath\":\"/root/B\"}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t2\",\"item\":{\"type\":\"agentMessage\",\"id\":\"second\",\"text\":\"New result: failed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 9,
+    "ts": "2026-12-24T09:00:08.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t2\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 10,
+    "ts": "2026-12-24T09:00:09.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"subAgentActivity\",\"id\":\"6\",\"kind\":\"completed\",\"agentThreadId\":\"B\",\"agentPath\":\"/root/B\"}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 11,
+    "ts": "2026-12-24T09:00:10.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": null,
+    "report": "New result: failed",
+    "rowResult": null
+   }
+  }
+ },
+ "resumed without a new task keeps its report": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"resumeAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": "test one",
+    "report": "Old result: passed",
+    "rowResult": "Old result: passed"
+   }
+  }
+ },
+ "a plain message is not a new task": {
+  "events": [
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 1,
+    "ts": "2026-12-24T09:00:00.000Z",
+    "payloadV": 1,
+    "kind": "run.started",
+    "payload": {}
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 2,
+    "ts": "2026-12-24T09:00:01.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"1\",\"tool\":\"spawnAgent\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"test one\",\"agentsStates\":{\"B\":{\"status\":\"running\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 3,
+    "ts": "2026-12-24T09:00:02.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"item/completed\",\"turnId\":\"t1\",\"item\":{\"type\":\"agentMessage\",\"id\":\"first\",\"text\":\"Old result: passed\"}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 4,
+    "ts": "2026-12-24T09:00:03.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"format\":\"codevalanche.codex_subagent_thread_event.v1\",\"threadId\":\"B\",\"method\":\"turn/completed\",\"turn\":{\"id\":\"t1\",\"status\":\"completed\",\"durationMs\":1000}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 5,
+    "ts": "2026-12-24T09:00:04.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"2\",\"tool\":\"wait\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":null,\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":\"Old result: passed\"}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 6,
+    "ts": "2026-12-24T09:00:05.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"collabAgentToolCall\",\"id\":\"3\",\"tool\":\"sendMessage\",\"status\":\"completed\",\"receiverThreadIds\":[\"B\"],\"prompt\":\"for your information\",\"agentsStates\":{\"B\":{\"status\":\"completed\",\"message\":null}}}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 7,
+    "ts": "2026-12-24T09:00:06.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"subAgentActivity\",\"id\":\"5\",\"kind\":\"interacted\",\"agentThreadId\":\"B\",\"agentPath\":\"/root/B\"}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 8,
+    "ts": "2026-12-24T09:00:07.000Z",
+    "payloadV": 1,
+    "kind": "evidence.added",
+    "payload": {
+     "kind": "stream_json",
+     "content": "{\"schema\":\"codevalanche.harness_semantic_event.v1\",\"harnessId\":\"codex\",\"eventType\":\"item/completed\",\"raw\":{\"type\":\"item/completed\",\"threadId\":\"root\",\"item\":{\"type\":\"subAgentActivity\",\"id\":\"6\",\"kind\":\"completed\",\"agentThreadId\":\"B\",\"agentPath\":\"/root/B\"}}}"
+    }
+   },
+   {
+    "v": 1,
+    "runId": "r",
+    "seq": 9,
+    "ts": "2026-12-24T09:00:08.000Z",
+    "payloadV": 1,
+    "kind": "run.finished",
+    "payload": {}
+   }
+  ],
+  "expect": {
+   "B": {
+    "status": "finished",
+    "prompt": "test one",
+    "report": "Old result: passed",
+    "rowResult": "Old result: passed"
+   }
+  }
+ }
+}

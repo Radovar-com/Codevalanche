@@ -103,7 +103,7 @@ const ENTRY = `
           projectSwitchStatus={null} queueBanner={undefined} queuedSteerPanelProps={{}} retainedContextOccupancy={null}
           runPlanHudView={{ visible: false }} selectedChatModelBaseEffortLevels={levels} selectedChatModelEffortLevels={levels}
           selectedChatModelPolicyOption={null} selectedModelReason={null} selectedProjectLabel="Fixture"
-          setComposerTriggerMenu={noop} setFastModeEnabledBindingKey={noop} setIsDraggingFiles={noop} setIsVoiceRecording={setRecording}
+          setComposerTriggerMenu={noop} setFastModeSelection={noop} setIsDraggingFiles={noop} setIsVoiceRecording={setRecording}
           setProjectPickerQuery={noop} setSlashCommandActiveIndex={noop} showProjectPicker={false} slashCommandActiveIndex={0}
           slashCommandMenuOpen={false} slashCommandMenuRef={{ current: null }} slashCommandOptions={[]} slashCommandsDisabledReason={null}
           slashCommandNotice={null} slashMenuCommands={[]} studioTranslator={{ t: (key) => key }} sendVoiceModeUtterance={async () => "accepted"}
@@ -180,6 +180,8 @@ const STATES: State[] = [
   // ---- voice mode on
   { name: "08 voice mode starting", voice: { ...LISTENING, active: false, starting: true, phase: "idle" }, expect: { slot: "voice-stop", runStop: false, placeholder: "Starting microphone…", light: "starting" } },
   { name: "09 listening", voice: LISTENING, expect: { slot: "voice-stop", runStop: false, placeholder: "Listening…", microphone: "voice-mode", light: "listening", notice: null } },
+  // Maintainer, 23 Dec 2026: the engine took a minute to load and the composer said "Listening" all along.
+  { name: "16 listening while the speech engine still loads", voice: { ...LISTENING, enginePreparing: true }, expect: { slot: "voice-stop", placeholder: "Getting voice ready… you can already speak", light: "listening", notice: null } },
   { name: "10 the agent works on what was said", composer: { running: true }, voice: { ...LISTENING, phase: "thinking", hearing: false }, expect: { slot: "voice-stop", runStop: true, placeholder: "Thinking…", microphone: "voice-mode", light: "thinking" } },
   { name: "11 the agent speaks", voice: { ...LISTENING, phase: "speaking" }, expect: { slot: "voice-stop", runStop: false, placeholder: "Agent is speaking…", light: "speaking" } },
   { name: "12 typing during voice mode", composer: { value: "and put the link in the chat" }, voice: { ...LISTENING, paused: true }, expect: { slot: "voice-split", runStop: false, microphone: "voice-mode-paused", light: "typing" } },

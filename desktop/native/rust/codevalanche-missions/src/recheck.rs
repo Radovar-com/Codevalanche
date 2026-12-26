@@ -22,6 +22,9 @@ use codevalanche_projects::test_changes::is_test_file;
 
 use crate::check_runner::{run, CheckSpec};
 
+#[path = "recheck_scope.rs"]
+pub mod scope;
+
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 const MAX_BYTES: u64 = 300 * 1024 * 1024;
 const MAX_FILES: usize = 20_000;
@@ -98,8 +101,9 @@ impl Plan {
     }
 }
 
-/// Every changed test file must be written for the same tool.
-fn plan(contents: &TurnContents<'_>) -> Option<Plan> {
+/// Of the changed test files, those the agent's own commands already ran. They
+/// must all be written for the same tool.
+fn plan(contents: &TurnContents<'_>, approved: impl Fn(Runner, &str) -> bool) -> Option<Plan> {
     let (mut files, mut old_tests, mut code, mut runner) = (Vec::new(), String::new(), false, None);
     for (index, entry) in contents.descriptions().ok()?.into_iter().enumerate() {
         let path = portable(&entry.change.path)?;
@@ -116,6 +120,9 @@ fn plan(contents: &TurnContents<'_>) -> Option<Plan> {
         if entry.after.is_some() {
             let bytes = contents.after(index).ok()??.bytes?;
             let named = Runner::of(&path, &String::from_utf8(bytes).ok()?)?;
+            if !approved(named, &path) {
+                continue;
+            }
             if *runner.get_or_insert(named) != named {
                 return None;
             }
@@ -352,14 +359,16 @@ impl Drop for Scratch {
 }
 
 /// Repeat the turn's tests. `root` is the folder the turn worked in; `home` is
-/// the app's own folder where the copies live while the check runs.
-pub fn recheck(store: &TurnStore, record: &TurnRecord, root: &Path, home: &Path, env: Vec<(String, String)>) -> Option<Recheck> {
+/// the app's own folder where the copies live while the check runs. Only the
+/// test files that `ran`, the agent's own commands, already ran are repeated.
+pub fn recheck(store: &TurnStore, record: &TurnRecord, root: &Path, home: &Path, env: Vec<(String, String)>, ran: &[scope::Ran]) -> Option<Recheck> {
     if record.status != TurnStatus::Complete || !record.scope.is_empty()
         || !record.outside_changes.is_empty() || !record.undone_selection.is_empty() {
         return None;
     }
     let contents = store.open_contents(&record.id, MAX_FILE).ok()?;
-    let plan = plan(&contents)?;
+    let changed: Vec<_> = record.changes.iter().map(|change| change.path.as_path()).collect();
+    let plan = plan(&contents, |runner, file| scope::approved(ran, runner, file, root, &changed))?;
     std::fs::create_dir_all(home).ok()?;
     let scratch = Scratch(home.join(format!("{}-{}", std::process::id(), record.id)));
     std::fs::create_dir(&scratch.0).ok()?;

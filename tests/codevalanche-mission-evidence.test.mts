@@ -51,3 +51,19 @@ test("the coordinator has the test warnings and Git version labels in all 17 lan
     }
   }
 })
+
+test("the engine's verdict decides whether two models agree, not the text of their results", () => {
+  const cross = { kind: "cross", candidateModel: "First", verifierModel: "Second", candidateResult: "795", verifierResult: "795.0", compare: "number", tolerance: 0 } as const
+  const agreed = codevalancheStudioEvidence({ ...check, verification: "passed", evidence: cross }, t)!
+  assert.equal(agreed.differ, null, "a verified row never says that the two models disagree")
+  assert.equal(agreed.line.key, "studio.coordinator.evidence.kind.cross")
+  const rows = Object.fromEntries(agreed.rows.map(row => [row.id, row.value]))
+  assert.equal(rows.candidate, "First: 795")
+  assert.equal(rows.verifier, "Second: 795.0")
+
+  for (const [outcome, refusal] of [["failed", "results_differ"], ["unable", null], ["passed", "results_differ"]] as const) {
+    const view = codevalancheStudioEvidence({ ...check, outcome, evidence: { ...cross, verifierResult: "812", refusal } }, t)!
+    assert.deepEqual([view.differ?.candidateResult, view.differ?.verifierResult], ["795", "812"], `${outcome} ${refusal}`)
+    assert.equal(view.line.key, "studio.coordinator.evidence.differ")
+  }
+})

@@ -344,6 +344,35 @@
     }
 
     #[test]
+    fn adaptive_thinking_respects_the_saved_mode() {
+        for (requested, saved, supported, expected) in [
+            ("adaptive", Some(false), Some(true), false),
+            ("adaptive", Some(true), Some(true), true),
+            ("adaptive", None, Some(true), true),
+            ("adaptive", Some(false), None, true),
+            ("enabled", Some(false), Some(true), true),
+            ("disabled", Some(true), Some(true), false),
+        ] {
+            let input = json!({
+                "model": "fixture",
+                "messages": [{"role":"user","content":"Hello"}],
+                "thinking": {"type": requested}
+            });
+            let settings = json!({"modelThinkingModes":{"fixture@sha256:d":saved}});
+            let mut out = translate_messages_request(&input).unwrap();
+            crate::runtime::local_thinking::apply_document(
+                &settings, "fixture", "d", supported, &mut out,
+            ).expect("apply saved mode");
+            apply_compaction_speed_caps(&input, &mut out);
+            apply_adaptive_speed_profile(&mut out, "balanced");
+            assert_eq!(out["chat_template_kwargs"]["enable_thinking"], json!(expected), "{requested} {saved:?}");
+            if requested == "adaptive" && !expected {
+                assert!(out.get("reasoning_budget_tokens").is_none());
+            }
+        }
+    }
+
+    #[test]
     fn translate_messages_request_forwards_anthropic_thinking_budget_and_disabled() {
         let enabled = serde_json::json!({
             "model": "ggml-org.qwen4-35b-a3b-gguf:q4_k_m",
@@ -524,6 +553,87 @@
         }
         assert_eq!(cache.total_bytes, TOOL_PREFIX_CACHE_MAX_BYTES);
         assert_eq!(cache.entries.len(), TOOL_PREFIX_CACHE_MAX_BYTES / TOOL_PREFIX_CACHE_MAX_ENTRY_BYTES);
+    }
+
+    #[test]
+    fn a_text_only_summary_keeps_twelve_reads_inside_the_loaded_window() {
+        let header = "CRITICAL: Respond with TEXT ONLY. Do NOT call any tools.";
+        let rules = "- Do NOT use Read, Bash, Grep or any other tool.\n- Return a <summary> block.";
+        let task = "Your task is to create a detailed summary of the conversation so far, preserving decisions.";
+        // Synthetic occupancy in the same four-byte units as the facade estimate.
+        let mut turns = vec![json!({"role":"user","content":"Compare the twelve chapters."})];
+        let files = (0..12).map(|i| format!("chapter-{i:02}: {}", "data".repeat(2045)))
+            .collect::<Vec<_>>();
+        let tools = (0..40).map(|i| json!({"name":if i == 0 {"Read".to_owned()} else {format!("Example{i}")},
+            "description":"documentation ".repeat(72),"input_schema":{"type":"object"}})).collect::<Vec<_>>();
+        for (i, body) in files.iter().enumerate() {
+            assert_eq!(body.len(), 8192);
+            let id = format!("read-{i}");
+            turns.push(json!({"role":"assistant","content":[{"type":"tool_use","id":id,
+                "name":"Read","input":{"file_path":format!("chapter-{i}.txt")}}]}));
+            turns.push(json!({"role":"user","content":[{"type":"tool_result","tool_use_id":id,"content":body}]}));
+        }
+        let mut request = json!({"model":"fixture","max_tokens":4096,
+            "system":"role ".repeat(3200),"messages":turns,"tools":tools,"tool_choice":{"type":"auto"}});
+        let mut ordinary = translate_messages_request(&request).unwrap();
+        prepare_summary_request(&request, &mut ordinary, Some(32_768));
+        assert_eq!(ordinary["tools"].as_array().unwrap().len(), 40);
+        request["messages"].as_array_mut().unwrap().push(json!({"role":"user",
+            "content":format!("{header}\n\n{rules}\n\n{task}")}));
+        let sent = request.clone();
+        let original = translate_messages_request(&request).unwrap();
+        let cost = |value: &Value| serde_json::to_vec(value).unwrap().len().div_ceil(4) as u64
+            + value["max_tokens"].as_u64().unwrap();
+        assert!(cost(&original) > 32_768);
+        let mut out = original.clone();
+        prepare_summary_request(&request, &mut out, Some(32_768));
+        apply_adaptive_speed_profile(&mut out, "balanced");
+        assert_eq!(out["max_tokens"], 1536);
+        assert_eq!(out["reasoning_budget_tokens"], 0);
+        assert_eq!(out["messages"], original["messages"]);
+        assert_eq!(request, sent);
+        let reads = out["messages"].as_array().unwrap().iter().filter(|m| m["role"] == "tool")
+            .map(|m| m["content"].as_str().unwrap()).collect::<Vec<_>>();
+        assert_eq!(reads, files);
+        assert!(cost(&out) <= 32_768, "summary with all twelve reads requires {} units", cost(&out));
+        assert!(out.get("tools").is_none() && out.get("tool_choice").is_none());
+        for window in [Some(65_536), None] {
+            let mut large = original.clone();
+            prepare_summary_request(&request, &mut large, window);
+            assert_eq!(large["tools"], original["tools"]);
+        }
+        request["tool_choice"] = json!({"type":"any"});
+        let mut required = translate_messages_request(&request).unwrap();
+        prepare_summary_request(&request, &mut required, Some(32_768));
+        assert_eq!(required["tools"], original["tools"]);
+        assert_eq!(required["tool_choice"], "required");
+    }
+
+    #[test]
+    fn prefaced_summary_uses_compaction_budget() {
+        let header = "CRITICAL: Respond with TEXT ONLY. Do NOT call any tools.";
+        let rules = "- Do NOT use Read, Bash, Grep or any other tool.\n- Return a <summary> block.";
+        let task = "Your task is to create a detailed summary of the conversation so far, preserving decisions.";
+        for separator in ["\n\n", "\r\n\r\n"] {
+            let text = format!("{header}{separator}{rules}{separator}{task}");
+            let request = json!({"model":"fixture","max_tokens":16384,
+                "messages":[{"role":"user","content":[{"type":"text","text":text}]}]});
+            let mut out = translate_messages_request(&request).unwrap();
+            apply_compaction_speed_caps(&request, &mut out);
+            apply_adaptive_speed_profile(&mut out, "balanced");
+            assert_eq!(out["max_tokens"], 1536);
+            assert_eq!(out["reasoning_budget_tokens"], 0);
+            assert_eq!(out["chat_template_kwargs"]["enable_thinking"], false);
+        }
+        for text in [
+            format!("{header}\n\nTranslate this example:\n\n{task}"),
+            format!("{header}\n\n{rules}\n\n> {task}"),
+            format!("{header}\n\n{rules}\n\n{}\n\n{task}", "x".repeat(2200)),
+        ] {
+            let mut out = json!({"max_tokens":8192});
+            apply_compaction_speed_caps(&json!({"messages":[{"role":"user","content":text}]}), &mut out);
+            assert_eq!(out, json!({"max_tokens":8192}));
+        }
     }
 
     #[test]
@@ -736,4 +846,37 @@
         ]}));
         let refused = translate_messages_request(&body).unwrap_err();
         assert!(refused.contains("Could not process image"), "{refused}");
+    }
+
+    #[test]
+    fn guarded_stream_failure_has_one_terminal_event() {
+        use crate::local_response_guard::{REPETITION_CODE, STALLED_CODE};
+        for (code, retryable, kind) in [
+            ("busy", true, "overloaded_error"),
+            ("server_error", false, "api_error"),
+            (REPETITION_CODE, true, "overloaded_error"),
+            (STALLED_CODE, true, "overloaded_error"),
+            (REPETITION_CODE, false, "invalid_request_error"),
+            (STALLED_CODE, false, "invalid_request_error"),
+        ] {
+            let delay = retryable.then_some(500u64);
+            let upstream = json!({"error":{"code":code,"message":"synthetic","retryable":retryable,"retryAfterMs":delay}});
+            let failure = parse_openai_stream_payload(&upstream.to_string()).unwrap().error.unwrap();
+            let mut bytes = Vec::new();
+            write_terminal_stream_error(&mut bytes, failure);
+            let wire = String::from_utf8(bytes).unwrap();
+            let (size, rest) = wire.split_once("\r\n").unwrap();
+            let event = rest.strip_suffix("\r\n0\r\n\r\n").expect("terminated HTTP body");
+            assert_eq!(usize::from_str_radix(size, 16).unwrap(), event.len());
+            assert_eq!(event.matches("event: ").count(), 1);
+            assert!(!event.contains("message_stop"));
+            let payload = event.strip_prefix("event: error\ndata: ").unwrap().strip_suffix("\n\n").unwrap();
+            let observed: Value = serde_json::from_str(payload).unwrap();
+            assert_eq!(observed["type"], "error");
+            assert_eq!(observed["error"]["code"], code);
+            assert_eq!(observed["error"]["message"], "synthetic");
+            assert_eq!(observed["error"]["retryable"], retryable);
+            assert_eq!(observed["error"]["retryAfterMs"], json!(delay));
+            assert_eq!(observed["error"]["type"], kind, "terminal category for {code}");
+        }
     }

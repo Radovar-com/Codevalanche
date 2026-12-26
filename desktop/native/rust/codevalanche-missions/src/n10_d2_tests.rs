@@ -13,7 +13,7 @@ fn row(role: &str, text: &str) -> ChatRow {
 }
 
 /// The models the app can run: two Claude models and one GPT model.
-fn with_models(fake: &Fake) {
+pub(crate) fn with_models(fake: &Fake) {
     let model = |id: &str, label: &str, connection: &str, driver: &str, name: &str, harness: &str| {
         json!({"id": id, "label": label, "providerStatus": "ready", "modelSource": {"kind": "subscription"},
             "modelChoice": {"connectionId": connection, "driverId": driver, "modelId": name, "harnessId": harness},
@@ -56,7 +56,7 @@ fn counted(missions: &Missions, fake: &Fake) -> Agent {
     agent
 }
 
-fn start_verifier(missions: &Missions, call: &str, agent: &str, model: &str) -> Value {
+pub(super) fn start_verifier(missions: &Missions, call: &str, agent: &str, model: &str) -> Value {
     tools::call(missions, WS, call, "missions_start_verifier", &args(json!({"agent": agent, "model": model})))
 }
 
@@ -196,6 +196,11 @@ fn team_verifier_read_only_is_explicit_and_never_falls_back_to_another_tool() {
     let project = missions.store.project(WS).unwrap().unwrap();
     let verifier_id = started["agent"]["id"].as_str().unwrap();
     assert_eq!(project.settings.verifiers[verifier_id]["readOnly"], true);
+    // F08: shown with the access it really has, beside an agent that has the project's.
+    let tasks = crate::views::overview(&project, &missions.store.agents(WS).unwrap(), false)["tasks"].clone();
+    let access = |id: &str| tasks.as_array().unwrap().iter().find(|t| t["assignmentId"] == id).unwrap()["access"].clone();
+    assert_eq!(access(verifier_id), "readOnly");
+    assert_eq!(access(&agent.agent_id), crate::views::agents_access(&project));
     let conversation = started["agent"]["conversationId"].as_str().unwrap();
     let mut delegated = json!({
         "selectedModelId":started["agent"]["model"],
@@ -570,4 +575,22 @@ fn receipt22_a_partial_verifier_is_not_independent_confirmation() {
     let answer = cross(&missions, &candidate.agent_id, json!({"kind":"cross","verifier":verifier}));
     assert_eq!(answer["code"], "verifier_not_done", "{answer}");
     assert!(missions.store.agent_checks(WS, &candidate.agent_id).unwrap().is_empty());
+}
+
+/// A verifier is never checked itself, so an agent told to start after it
+/// would wait for a pass that cannot come: the call is refused and says so.
+#[test]
+fn n10_d2_no_agent_waits_for_a_verifier() {
+    let dir = tempfile::tempdir().unwrap();
+    let (missions, fake) = setup(&dir);
+    let candidate = counted(&missions, &fake);
+    let verifier = start_verifier(&missions, "call_v", &candidate.agent_id, "gpt-6-luna");
+    assert_eq!(verifier["ok"], true, "{verifier}");
+    let before = missions.store.agents(WS).unwrap().len();
+    let answer = tools::call(&missions, WS, "call_after", "missions_start_agents", &args(json!({"agents": [
+        {"title": "Write it down", "instructions": "Write the number down.", "after": [verifier["agent"]["id"]]}
+    ]})));
+    assert_eq!(answer["code"], "is_verifier", "{answer}");
+    assert!(answer["error"].as_str().unwrap().contains("nothing can start after it"), "{answer}");
+    assert_eq!(missions.store.agents(WS).unwrap().len(), before, "nothing was started");
 }

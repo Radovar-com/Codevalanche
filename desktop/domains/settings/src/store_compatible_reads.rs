@@ -23,8 +23,8 @@ impl SettingsStore {
     }
 
     /// Browser policy validates its own persisted schema and consumes raw UTF-16 escapes.
-    pub fn browser_policy_document(&self) -> Option<String> {
-        self.read_compatible_raw_document().ok()
+    pub fn browser_policy_document(&self) -> Result<String, SettingsReadError> {
+        self.read_compatible_raw_document()
     }
 
     fn read_compatible_raw_document(&self) -> Result<String, SettingsReadError> {

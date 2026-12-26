@@ -86,6 +86,11 @@
    "suprasarcina": "un-raspuns",
    "motiv": "Finalizarea actorului: un singur mesaj la încheierea firului său."
   },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/claude_delete_guard.rs|std::sync::mpsc::sync_channel|2147039488e82a18367e": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul la regula ajutoarelor pe modelul local: un singur mesaj, pe care nu îl așteaptă nimeni."
+  },
   "desktop/native/rust/codevalanche-agent-runtime/src/actors/claude_delete_guard.rs|std::sync::mpsc::sync_channel|eb7eb087fc484d8298ed": {
    "plafon": 1,
    "suprasarcina": "un-raspuns",
@@ -95,6 +100,16 @@
    "plafon": 1,
    "suprasarcina": "un-raspuns",
    "motiv": "LiveControls::interrupt creează sync_channel(1) pentru un singur răspuns Claude. Receptorul este abandonat imediat."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/claude_default_model.rs|std::sync::mpsc::sync_channel|9d1d64032230b55afcd3": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul unic al motorului Claude la setările citite pentru modelul implicit: un mesaj pe canal, citit cu try_recv."
+  },
+  "desktop/native/rust/codevalanche-agent-runtime/src/actors/claude_default_model.rs|std::sync::mpsc::sync_channel|dd80203a3bf962c6a080": {
+   "plafon": 1,
+   "suprasarcina": "un-raspuns",
+   "motiv": "Răspunsul unic al motorului Claude la numele modelului pentru modelul implicit: un mesaj pe canal, citit cu try_recv."
   },
   "desktop/native/rust/codevalanche-agent-runtime/src/actors/codex.rs|std::sync::mpsc::sync_channel|2af8c9061b914648cfd2": {
    "plafon": 1,

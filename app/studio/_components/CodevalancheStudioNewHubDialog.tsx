@@ -13,19 +13,20 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { readCodevalancheServiceFailureKey } from "@/lib/localization/codevalancheLocalizedFailure.ts"
 import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import { pickCodevalancheDesktopGithubImportFolderFromGlobal, pickCodevalancheDesktopWorkspaceFolderFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
 import { CodevalancheStudioProjectIconDialog } from "./CodevalancheStudioProjectIconDialog"
 import { CodevalancheStudioProjectIcon as ProjectIcon, CodevalancheStudioProjectIconMark } from "./CodevalancheStudioProjectIcon"
 import type { CodevalancheStudioProjectIcon } from "./codevalancheStudioProjectIcons.ts"
 import { createCodevalancheStudioHub, startCodevalancheStudioMissionInProject, createCodevalancheStudioNewHubRequestId, isCodevalancheStudioNewHubNameValid, CodevalancheStudioNewHubError, type CodevalancheStudioNewHubRequest, type CodevalancheStudioNewHubResume } from "./codevalancheStudioNewHub.ts"
+import { codevalancheExecutionPathKey } from "@/lib/codevalanche/workspace/workspaceExecutionContext.ts"
 import type { StudioComposerDraftStorageSubject } from "./containers/studioComposerDraftStorage.ts"
 
 type Context = { kind: "none" } | { kind: "folder"; path: string } | { kind: "repository"; source: string }
 type Place = Exclude<Context, { kind: "none" }>
 const EXTRA_FOLDER_LIMIT = 32
-const samePath = (left: string, right: string) => left.replace(/[\\/]+$/u, "").toLowerCase() === right.replace(/[\\/]+$/u, "").toLowerCase()
-const GOAL_LIMIT = 8000
+const samePath = (left: string, right: string) => codevalancheExecutionPathKey(left) === codevalancheExecutionPathKey(right)
 const lastSegment = (path: string) => path.split(/[\\/]+/u).filter(Boolean).at(-1) ?? path
 
 /**
@@ -145,7 +146,8 @@ function NewHubBody(input: Parameters<typeof CodevalancheStudioNewHubDialog>[0])
         : t(cause instanceof CodevalancheStudioNewHubError && cause.step === "icon" ? "studio.hub.new.iconNotSaved"
         : cause instanceof CodevalancheStudioNewHubError && cause.step === "goal" ? "studio.hub.new.goalNotSaved"
         : cause instanceof CodevalancheStudioNewHubError && cause.step === "folders" ? "studio.hub.project.foldersNotSaved"
-        : step === "coordinator" ? "studio.coordinator.unavailable" : "studio.shell.createWorkspaceFailed"))
+        : step === "coordinator" ? "studio.coordinator.unavailable"
+        : (cause instanceof CodevalancheStudioNewHubError && cause.step === "project" && readCodevalancheServiceFailureKey(cause.detail)) || "studio.shell.createWorkspaceFailed"))
     } finally {
       if (active.current === controller) { active.current = null; setCreating(false) }
     }
@@ -189,7 +191,7 @@ function NewHubBody(input: Parameters<typeof CodevalancheStudioNewHubDialog>[0])
             <label htmlFor={`${id}-goal`} className="text-sm font-medium text-[var(--cv-fg)]">
               {t("studio.hub.new.goal")} <span className="font-normal text-[var(--cv-fg-muted)]">{t("studio.hub.new.optional")}</span>
             </label>
-            <Textarea id={`${id}-goal`} data-testid="new-hub-goal" value={goal} maxLength={GOAL_LIMIT} className="max-h-48 min-h-24"
+            <Textarea id={`${id}-goal`} data-testid="new-hub-goal" value={goal} className="max-h-48 min-h-24"
               placeholder={t("studio.hub.new.goalPlaceholder")} onChange={event => setGoal(event.target.value)} />
             <p className="text-xs text-[var(--cv-fg-muted)]">{goal.trim() ? t("studio.hub.new.goalHintSend") : t("studio.hub.new.goalHintEmpty")}</p>
           </div>}
@@ -309,7 +311,7 @@ function CoordinatorBox(input: { id: string; on: boolean; onChange(on: boolean):
       <label htmlFor={`${input.id}-goal`} className="text-sm font-medium text-[var(--cv-fg)]">
         {t("studio.hub.new.goal")} <span className="font-normal text-[var(--cv-fg-muted)]">{t("studio.hub.new.optional")}</span>
       </label>
-      <Textarea id={`${input.id}-goal`} data-testid="new-hub-goal" value={input.goal} maxLength={GOAL_LIMIT} className="max-h-48 min-h-24"
+      <Textarea id={`${input.id}-goal`} data-testid="new-hub-goal" value={input.goal} className="max-h-48 min-h-24"
         placeholder={t("studio.hub.new.goalPlaceholder")} onChange={event => input.onGoal(event.target.value)} />
       <p className="text-xs text-[var(--cv-fg-muted)]">{input.goal.trim() ? t("studio.hub.new.goalHintSend") : t("studio.hub.new.goalHintEmpty")}</p>
     </div> : null}

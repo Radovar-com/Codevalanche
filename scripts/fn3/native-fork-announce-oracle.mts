@@ -5,7 +5,7 @@
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import { bindCodevalancheConversationNativeFork, planCodevalancheNativeFork, type CodevalancheNativeForkResolution } from "../../lib/desktop/chat/codevalancheConversationNativeFork.ts"
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 process.env.CODEVALANCHE_DESKTOP_RUN_TRACE = "0"
 
 const origin = (over: Record<string, unknown> = {}) => ({

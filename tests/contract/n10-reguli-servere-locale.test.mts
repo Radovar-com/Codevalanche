@@ -16,16 +16,32 @@ const LOOPBACK = /127\.0\.0\.1|Ipv4Addr::LOCALHOST|Ipv6Addr::LOCALHOST|\[127,\s*
 // of the flags the app reserves for itself (no one may re-declare them).
 const NOT_A_SERVER = /^\s*["']github\.com["']|^\s*["']--?[a-z]/
 
+// A Rust test that exists, is not ignored, and holds the given check in its own body.
+function rustTest(path: string, name: string, check: RegExp): boolean {
+  const text = readFileSync(new URL(path, ROOT), "utf8")
+  const start = text.search(new RegExp(`#\\[(?:tokio::)?test\\]\\s*(?:async\\s+)?fn ${name}\\(`))
+  if (start < 0) return false
+  const attributes = text.slice(0, start).slice(text.lastIndexOf("}", start) + 1)
+  if (/#\[ignore/.test(attributes)) return false
+  const next = text.slice(start + 1).search(/#\[(?:tokio::)?test\]|#\[ignore/)
+  return check.test(next < 0 ? text.slice(start) : text.slice(start, start + 1 + next))
+}
+
 // Binds whose address is a variable, each with what proves the variable is loopback.
 const CHECKED_ELSEWHERE: Record<string, (text: string) => boolean> = {
   // The Studio origin reuses the address it recorded, and reads back only one it minted on 127.x.
   "desktop/src-tauri/src/proxy/origin.rs": (text) => /is_minted_host\(record\.address\)/.test(text) && /fn is_minted_host[\s\S]{0,200}127/.test(text),
   // The phone bridge listener binds the address its runtime hands it: the LAN only with a TLS
-  // identity a phone can pin, 127.0.0.1 without one (bind.rs), and nothing at all while phone access is off.
+  // identity a phone can pin, 127.0.0.1 without one, and nothing at all while phone access is off.
+  // The address is proven by behaviour, not by spelling: the Rust tests named here run in the
+  // rust fleet and check the address chosen with and without TLS, and the socket a runtime
+  // started without TLS really bound.
   "desktop/native/rust/codevalanche-phone-bridge/src/listener/server.rs": (text) =>
     /TcpListener::bind\(SocketAddr::new\(config\.host, config\.port\)\)/.test(text)
-    && /host: bind_address_for\(has_tls\)/.test(shippedText("desktop/native/rust/codevalanche-phone-bridge/src/listener/runtime.rs"))
-    && /fn bind_address_for\(has_tls: bool\) -> IpAddr \{\s*if has_tls \{\s*IpAddr::V4\(Ipv4Addr::UNSPECIFIED\)\s*\} else \{\s*IpAddr::V4\(Ipv4Addr::LOCALHOST\)/.test(shippedText("desktop/native/rust/codevalanche-phone-bridge/src/listener/bind.rs")),
+    && rustTest("desktop/native/rust/codevalanche-phone-bridge/src/listener/bind.rs", "without_tls_the_bridge_listens_only_on_this_computer",
+      /bind_address_for\(false\)[\s\S]*is_loopback\(\)[\s\S]*bind_address_for\(true\)\.is_unspecified\(\)/)
+    && rustTest("desktop/native/rust/codevalanche-phone-bridge/tests/listener_runtime.rs", "keeps_a_bridge_with_no_identity_on_loopback_and_refuses_to_pair_it",
+      /runtime\.local_addr\(\)[\s\S]*\.ip\(\)\.is_loopback\(\)/),
 }
 
 test("n10_reguli: fiecare server Rust al aplicației ascultă doar pe 127.0.0.1", () => {

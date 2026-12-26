@@ -12,7 +12,8 @@ import {
 import { buildCodevalancheSessionRecoveryNotice } from "@/lib/codevalanche/recovery/sessionRecoveryViewModel.ts"
 import type { CodevalancheRecoveryActionId } from "@/lib/codevalanche/recovery/interruptedRunReport.ts"
 import { normalizeCodevalancheRunStopOutcomeForInventory } from "@/lib/codevalanche/recovery/runStopInventoryScope.ts"
-import { requestCodevalancheConversationRecoveryContinue } from "./codevalancheRecoveryContinueBridge.ts"
+import { onCodevalancheRecoveryAnswered, requestCodevalancheConversationRecoveryContinue } from "./codevalancheRecoveryContinueBridge.ts"
+import { isCodevalancheRecoveryNoticeDismissed, rememberCodevalancheRecoveryNoticeDismissed } from "./codevalancheRecoveryNoticeDismissed.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends
@@ -30,6 +31,10 @@ const RECOVERY_ENDPOINT = codevalancheRoutePath("/api/codevalanche-desktop/sessi
  * what makes a double click idempotent end to end: both requests carry the same
  * token, the ledger claims it once, and the second returns the first's outcome
  * instead of resuming twice.
+ *
+ * Continue names the run the notice shows. Autosave may have moved the durable
+ * record to another conversation's run since the read; the server then refuses
+ * instead of continuing that one, and the re-read below shows what it holds now.
  *
  * The report is re-read after every action rather than patched locally. An
  * action changes what is true about the run, and guessing the new truth in the
@@ -83,6 +88,8 @@ export function useCodevalancheSessionRecovery(options: { enabled?: boolean; ret
       }
       dispatch({ type: "snapshot_loaded", load: body.load })
       dispatch({ type: "report_ready", report: body.plan.run })
+      const run = body.load?.snapshot?.run?.runId
+      if (typeof run === "string" && isCodevalancheRecoveryNoticeDismissed(run)) dispatch({ type: "dismissed" })
       // Saving may start now: the record was read (ui-1141 save fix).
       if (mounted.current) setHasRead(true)
       const disposition = body.plan?.run?.disposition
@@ -141,7 +148,7 @@ export function useCodevalancheSessionRecovery(options: { enabled?: boolean; ret
         const response = await requestRouteWithin(endpoint, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(action === "continue_safely" ? { resumeToken } : {}),
+          body: JSON.stringify(action === "continue_safely" ? { resumeToken, runId: shownRunId } : {}),
         })
         const body = await response.json()
         if (action === "continue_safely") {
@@ -176,7 +183,12 @@ export function useCodevalancheSessionRecovery(options: { enabled?: boolean; ret
     [dispatch, refresh, resumeToken, state.snapshot?.run?.runId],
   )
 
-  const dismiss = useCallback(() => dispatch({ type: "dismissed" }), [dispatch])
+  const askedRunId = state.snapshot?.run?.runId ?? null
+  const dismiss = useCallback(() => {
+    if (askedRunId) rememberCodevalancheRecoveryNoticeDismissed(askedRunId)
+    dispatch({ type: "dismissed" })
+  }, [askedRunId, dispatch])
+  useEffect(() => onCodevalancheRecoveryAnswered((runId) => { if (runId === askedRunId) dismiss() }), [askedRunId, dismiss])
   const closeReview = useCallback(() => dispatch({ type: "review_closed" }), [dispatch])
 
   return {

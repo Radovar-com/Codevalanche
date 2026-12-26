@@ -19,7 +19,11 @@ impl WorkspaceRuntime{
         self.queue_session = Some(session);
         self
     }
-    fn present_queue(&self, ctx: &ProjectsContext, snapshot: &mut Value) {
+    fn present_queue(&self, ctx: &ProjectsContext, manifest: &Value, snapshot: &mut Value) {
+        let conversation = snapshot["conversationId"].as_str().unwrap_or("").to_owned();
+        if queue::has_automatic(snapshot) && self.services.queue.holds_automatic(&Scope { ctx, manifest, conversation_id: &conversation }) {
+            queue::hold_automatic(snapshot);
+        }
         let expired = self.queue_session.as_ref().and_then(|session| session.refusal(ctx))
             == Some(super::queue_tick::SESSION_EXPIRED_REFUSAL);
         queue::present_sign_in_wait(snapshot, expired);
@@ -58,6 +62,7 @@ impl WorkspaceRuntime{
             },
             "ai-review-decisions"=>if read{Ok(NativeResponse::json(200,json!({"ok":true,"decisions":review::read(ctx,&m)?})))}else{let(status,decision)=review::write(ctx,&m,body)?;Ok(NativeResponse::json(status,json!({"ok":true,"decision":decision})))},
             "agent-coordination"=>if read{Ok(NativeResponse::json(200,coordination::inspect(ctx,&m,query("workspaceRevision"),query("selectedPath"))?))}else{coordination::record(ctx,&m,body).map(|v|NativeResponse::json(200,v)).map_err(|mut e|{if e.details.is_some(){e.status=400;e.message="Invalid workspace agent coordination recovery request".into();}e})},
+            "agent-turns" if !read&&*body==json!({"action":"prepare"})=>turns::prepare(ctx,&m,self.services.turns.clone()),
             "agent-turns"=>turns::handle(ctx,&m,self.services.turns.as_ref(),method,query("runId"),query("view"),body),
             "agent-undo"=>if read{undo::inspect(ctx,&m,query("runId"))}else{let empty=json!({});undo::handle(ctx,&m,if matches!(req.body,BodyState::Malformed|BodyState::Absent){&empty}else{body})},
             "harness-turn"=>{
@@ -87,6 +92,7 @@ impl WorkspaceRuntime{
                 match body["action"].as_str().unwrap_or(""){
                     "register"=>{owner.register(ctx,&m,client,body["screenshotSupported"]==true)?;Ok(NativeResponse::json(200,json!({"ok":true})))},
                     "unregister"=>{owner.unregister(ctx,&m,client)?;Ok(NativeResponse::json(200,json!({"ok":true})))},
+                    action@("hold"|"release")=>{let Some(tab)=body["tabId"].as_str().filter(|tab|!tab.is_empty()&&tab.len()<=256) else{return Ok(NativeResponse::json(400,json!({"ok":false,"error":"browser_command_id_invalid"})));};let ok=owner.hold(ctx,&m,client,tab,action=="hold")?;Ok(NativeResponse::json(if ok{200}else{409},json!({"ok":ok})))},
                     "begin"=>{if !body["commandId"].as_str().is_some_and(identity){return Ok(NativeResponse::json(400,json!({"ok":false,"error":"browser_command_id_invalid"})));}let ok=owner.begin(ctx,&m,client,body["commandId"].as_str().unwrap())?;Ok(NativeResponse::json(if ok{200}else{409},json!({"ok":ok})))},
                     "complete"=>{
                         let response=&body["response"];
@@ -112,7 +118,7 @@ impl WorkspaceRuntime{
                         return Ok(invalid_queue_generation());
                     }
                     let (mut snapshot, receipt) = queue::read_observed_with_enqueue_receipt(ctx, &m, &id, generation, key)?;
-                    self.present_queue(ctx, &mut snapshot);
+                    self.present_queue(ctx, &m, &mut snapshot);
                     let mut body = json!({"ok":true,"snapshot":snapshot});
                     if key.is_some() {
                         if let Some(target) = body["snapshot"]["draftTransfer"]["destinationConversationId"].as_str() {
@@ -128,9 +134,16 @@ impl WorkspaceRuntime{
                 } else {
                     validate_intent(body)?;
                     let id = self.services.conversations.canonical_id(ctx, &m, body["conversationId"].as_str().unwrap_or(""), true)?;
+                    // The screen may still see the turn that failed as working, and take it for a
+                    // new one: what waits behind the failure goes on only after the person's own.
+                    if body["kind"] == "resume" && body["onlyIfPausedFor"] == queue::PAUSE_PREVIOUS_FAILED
+                        && !super::queue_tick::own_turn_since_hold(m["id"].as_str().unwrap_or(""), &id)
+                    {
+                        return Err(queue::refusal("pause_reason_changed"));
+                    }
                     let mut applied = queue::apply(ctx, &m, &id, body, self.services.queue.as_ref())?;
                     if applied["snapshot"].is_object() {
-                        self.present_queue(ctx, &mut applied["snapshot"]);
+                        self.present_queue(ctx, &m, &mut applied["snapshot"]);
                     }
                     Ok(NativeResponse::json(200, applied))
                 }

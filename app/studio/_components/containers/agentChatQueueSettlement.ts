@@ -65,6 +65,7 @@ export type AgentChatQueueClaimLedger = {
   /** Binds the held claim to the run that started it; without a held claim there is nothing to bind. */
   bindRun(conversationKey: string, serverRunId: string, serverRunKind: QueueServerRunKind): AgentChatQueueClaimRecord | null
   readonly startSettlements: Map<string, Promise<boolean>>
+  completeOnce(record: AgentChatQueueClaimRecord, send: () => Promise<boolean>): Promise<boolean>
   /** Forgets the conversation's claim, its run and its start receipt at once. */
   forget(conversationKey: string): void
   /** Forgets every conversation's (the account or the settings changed). */
@@ -74,6 +75,8 @@ export type AgentChatQueueClaimLedger = {
 export function createAgentChatQueueClaimLedger(): AgentChatQueueClaimLedger {
   const records = new Map<string, AgentChatQueueClaimRecord>()
   const startSettlements = new Map<string, Promise<boolean>>()
+  // Renders share the held record. Its successor can complete before this reply arrives.
+  const completions = new WeakMap<AgentChatQueueClaimRecord, Promise<boolean>>()
   const hold = (conversationKey: string, record: AgentChatQueueClaimRecord) => {
     const stored = Object.freeze({ ...record })
     records.set(conversationKey, stored)
@@ -92,6 +95,13 @@ export function createAgentChatQueueClaimLedger(): AgentChatQueueClaimLedger {
       return record ? hold(conversationKey, { ...record, serverRunId, serverRunKind, observingRun: true }) : null
     },
     startSettlements,
+    completeOnce(record, send) {
+      const pending = completions.get(record)
+      if (pending) return pending
+      const receipt = send().finally(() => completions.delete(record))
+      completions.set(record, receipt)
+      return receipt
+    },
     forget: (conversationKey) => {
       records.delete(conversationKey)
       startSettlements.delete(conversationKey)
@@ -106,6 +116,12 @@ export function createAgentChatQueueClaimLedger(): AgentChatQueueClaimLedger {
 /** The names the three functions read from the container's scope, under the same names. */
 export type AgentChatQueueSettlementPorts = {
   onTurnSettled?: (conversationKey: string, turnId: string, completed: boolean) => void
+  /**
+   * A queued run nothing here drew had already ended when it was first read (a
+   * short answer, a busy window). No later read follows a run that ended, so
+   * the conversation is asked for its turn now.
+   */
+  onUnwatchedRunEnded?: (runId: string) => void
   input: {
     readonly selectedWorkspace: { readonly rootDir?: string | null }
     readonly setError: (message: CodevalancheStudioDisplayMessage | null) => void
@@ -216,10 +232,11 @@ export function createAgentChatQueueSettlement(ports: AgentChatQueueSettlementPo
       .then(async (result) => {
         if (!isObservationCurrent()) return
         if (result.ok || result.quotaCheckpoint) {
+          const status = readAgentChatQueueClaimSettledStatus(result)
           if (!activeStudioRunRegistry.isActive(conversationKey)) {
             setDesktopAgentProjectionForConversation(conversationKey, result.projection)
+            if (status === "finished" || status === "failed" || status === "cancelled") ports.onUnwatchedRunEnded?.(recovered.serverRunId)
           }
-          const status = readAgentChatQueueClaimSettledStatus(result)
           if (status === "finished") {
             await reportRunOutcome(runContext, true, undefined, { observedRunId: recovered.serverRunId })
           } else if (status === "failed" || status === "cancelled") {
@@ -324,14 +341,14 @@ export function createAgentChatQueueSettlement(ports: AgentChatQueueSettlementPo
       // inferred completion when the control plane never acknowledged it.
       const settled = completed
         ? started && serverRunId
-          ? await settleAgentChatQueueHeadClaim({
+          ? await ledger.completeOnce(record, () => settleAgentChatQueueHeadClaim({
               workspaceId: runContext.workspaceId,
               conversationId: runContext.conversationId,
               claim,
               action: "complete_claim",
               serverRunId,
               applySnapshot: (snapshot) => applyQueueSnapshotForConversation(runContext.conversationKey, snapshot),
-            })
+            }))
           : false
         : await settleAgentChatQueueHeadClaim({
             workspaceId: runContext.workspaceId,

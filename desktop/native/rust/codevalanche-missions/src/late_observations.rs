@@ -39,6 +39,7 @@ impl Missions {
     /// once (its post id is the cursor), even across restarts of the app.
     pub(crate) fn tell_late_observations(&self, project: &Project) -> MissionsResult<bool> {
         let mut told = false;
+        let mut failure = crate::engine::FirstFailure::default();
         for agent in self.store.agents(&project.workspace_id)? {
             if agent.waiting_reason.as_deref() == Some(crate::model::DELETED_BY_OWNER) && agent.state == AgentState::Cancelled {
                 continue;
@@ -46,11 +47,11 @@ impl Missions {
             for run in self.late_runs(&agent)? {
                 for entry in self.ports.late_observations(&run) {
                     let Some(occurrence) = entry["occurrenceId"].as_str().filter(|id| !id.is_empty()) else { continue };
-                    told |= self.tell_late(project, &agent, &run, occurrence, &entry)?;
+                    told |= failure.keep(self.tell_late(project, &agent, &run, occurrence, &entry)).unwrap_or(false);
                 }
             }
         }
-        Ok(told)
+        failure.said().map(|()| told)
     }
 
     fn tell_late(&self, project: &Project, agent: &Agent, run: &str, occurrence: &str, entry: &serde_json::Value) -> MissionsResult<bool> {

@@ -76,13 +76,13 @@ hashing, staging, and publication all execute in Rust.
 On Windows, reserve a Cargo target directory for this checkout before running:
 
 ```powershell
-cargo +1.97.1 test --manifest-path desktop/domains/updates/Cargo.toml
-cargo +1.97.1 check --manifest-path desktop/domains/updates/Cargo.toml --no-default-features
-cargo +1.97.1 clippy --manifest-path desktop/domains/updates/Cargo.toml --all-targets -- -D warnings
+cargo +1.100.1 test --manifest-path desktop/domains/updates/Cargo.toml
+cargo +1.100.1 check --manifest-path desktop/domains/updates/Cargo.toml --no-default-features
+cargo +1.100.1 clippy --manifest-path desktop/domains/updates/Cargo.toml --all-targets -- -D warnings
 ```
 
 Tests write only below this crate's ignored `.test-tmp/` directory. The local
-HTTPS test needs the worktree's `.fn7-tools/node-v24.18.1-win-x64/node.exe` and
+HTTPS test needs the worktree's `.fn7-tools/node-v24.24.0-win-x64/node.exe` and
 the existing Git for Windows OpenSSL executable. It launches no installer.
 
 The packaged two-app signed-feed upgrade and installer handoff rehearsal is

@@ -1,8 +1,7 @@
 //! L5e: "Automatic" end to end. A signed-in Claude account offers a row that names
 //! no model (`agent_default`); a run picked on it starts the account's own CLI on
 //! whatever default the CLI has (no `--model`, no `--effort`), the next turn of the
-//! conversation starts the default afresh with the conversation's history handed over,
-//! and a turn on an exact model after it gets that history too. Called by the one
+//! conversation continues that session on the default the CLI has by then, and a turn on an exact model after it gets that history too. Called by the one
 //! end-to-end test (the runtime binds process-wide seams once), over the same
 //! production owners and the same fake Claude Code CLI.
 use super::*;
@@ -17,7 +16,7 @@ fn private(path: &Path, mode: u32) {
 
 /// A managed Claude account of its own home, signed in with a synthetic credential and
 /// a verification record (no token in it is real), as the Settings sign-in leaves one.
-fn managed_claude_account(world: &World, context: &codevalanche_ai_connections::Context) -> PathBuf {
+fn managed_claude_account(world: &World, context: &codevalanche_ai_connections::Context) -> (PathBuf, PathBuf) {
     let user = PathBuf::from(&world.values["CODEVALANCHE_DESKTOP_USER_DATA_DIR"]);
     let folder = user.join("claude-account-profiles");
     let home = folder.join(PROFILE);
@@ -49,14 +48,14 @@ fn managed_claude_account(world: &World, context: &codevalanche_ai_connections::
         .unwrap(),
     )
     .unwrap();
-    home
+    (home, marker)
 }
 
 /// The "Automatic" row the models feed offers for the account: the choice the composer sends.
-fn automatic_row(world: &World) -> (Value, PathBuf) {
+fn automatic_row(world: &World) -> (Value, PathBuf, PathBuf) {
     let (connections, context) = super::super::super::agents_owners_ai::connections(&world.values).expect("FN-2 owner");
     let context = super::super::super::agents_owners_ai::explicit_homes(context).unwrap();
-    let home = managed_claude_account(world, &context);
+    let (home, marker) = managed_claude_account(world, &context);
     let models = connections
         .handle(&context, &codevalanche_ai_connections::Request::new("GET", "/api/codevalanche-desktop/models", codevalanche_ai_connections::json_compat::from_host(&Value::Null)))
         .expect("models route");
@@ -72,7 +71,7 @@ fn automatic_row(world: &World) -> (Value, PathBuf) {
     assert_eq!(choice["kind"], "agent_default", "{choice}");
     assert_eq!(choice["connectionId"], CONNECTION, "{choice}");
     assert!(choice.get("modelId").is_none(), "the row names no model: {choice}");
-    (choice, home)
+    (choice, home, marker)
 }
 
 /// `start_on` for a choice that names no model: the engine and the tool input carry
@@ -112,6 +111,11 @@ fn launches(world: &World) -> usize {
         .count()
 }
 
+/// The control requests the fake CLI received, in order.
+fn controls(world: &World) -> Vec<Value> {
+    std::fs::read_to_string(world.fake_dir.join("controls")).unwrap_or_default().lines().map(|line| serde_json::from_str(line).unwrap()).collect()
+}
+
 fn run_to_end(world: &World, run: &str) -> Value {
     let streamed = post(world, &format!("{RUNS}/{run}/run/stream"), json!({}));
     assert_eq!(streamed.status, 200, "{}", streamed.body);
@@ -119,11 +123,30 @@ fn run_to_end(world: &World, run: &str) -> Value {
 }
 
 pub(super) fn scenario(world: &World) {
-    let (choice, home) = automatic_row(world);
+    let (choice, home, marker) = automatic_row(world);
     let home_text = home.to_str().unwrap();
+    set_mode(world, "answer");
+
+    // 0. The CLI does not answer about its sign-in: no message is refused for it. Each one starts
+    // afresh, and the second is handed the conversation's history. An earlier check of the sign-in
+    // would stand in for the missing answer, so there is none here.
+    let verified = std::fs::read(&marker).unwrap();
+    std::fs::remove_file(&marker).unwrap();
+    let (first, conversation) = start_automatic(world, &choice, None, "e2e-default-unanswered", "Say hello while nobody answers", json!({}));
+    let (finished, initial) = stream_turn(world, &first, "answer");
+    assert_eq!(finished["status"], "finished", "{finished}");
+    let (second, _) = start_automatic(world, &choice, Some(&conversation), "e2e-default-unanswered-second", "And once more", json!({}));
+    let (finished, next) = stream_turn(world, &second, "answer");
+    assert_eq!(finished["status"], "finished", "{finished}");
+    assert!(initial.values("--resume").is_empty() && next.values("--resume").is_empty());
+    assert_ne!(initial.session(), next.session());
+    assert!(cli_inputs(world).last().unwrap().to_string().contains("Say hello while nobody answers"));
+    std::fs::write(world.fake_dir.join("auth-status.json"),
+        r#"{"loggedIn":true,"authMethod":"claude.ai","apiProvider":"firstParty","email":"default-subject@fixture.invalid","subscriptionType":"max"}"#).unwrap();
+    std::fs::write(&marker, verified).unwrap();
+
     let before = turn_count(&world.fake_dir);
     let inputs_before = cli_inputs(world).len();
-    set_mode(world, "answer");
 
     // 1. Pick Automatic: the run starts the CLI on its own default, in the account's own home.
     let (first, conversation) = start_automatic(world, &choice, None, "e2e-default-first", "Say hello on your own default", json!({}));
@@ -138,21 +161,22 @@ pub(super) fn scenario(world: &World) {
     // The run's binding names no model; the remembered choice is the account's driver and harness.
     assert!(journal_mentions(world, &first, "agent_default"), "the journal keeps the choice it was admitted under");
 
-    // 2. The follow-up turn: the default starts afresh (no session of its own to resume), and the
-    // conversation's history is what it is handed.
+    // 2. The follow-up turn continues the session: nothing already said is handed over again, and
+    // the CLI is told its default as the account's settings name it now.
+    let controls_before = controls(world).len();
+    std::fs::write(home.join("settings.json"), r#"{"model":"fixture-later-default"}"#).unwrap();
     let (second, same) = start_automatic(world, &choice, Some(&conversation), "e2e-default-second", "And what did I just ask?", json!({}));
     assert_eq!(same, conversation);
     let (finished, next) = stream_turn(world, &second, "answer");
     assert_eq!(finished["status"], "finished", "{finished}");
     assert!(next.values("--model").is_empty() && next.values("--effort").is_empty());
-    assert!(next.values("--resume").is_empty());
-    assert_ne!(initial.launch, next.launch);
-    assert_ne!(initial.session(), next.session());
-    assert_eq!(next.number, 1);
+    assert_eq!(initial.session(), next.session());
+    let named = controls(world)[controls_before..].iter().filter(|c| c["request"]["subtype"] == "set_model").map(|c| c["request"]["model"].clone()).collect::<Vec<_>>();
+    assert_eq!(named, [json!("fixture-later-default")]);
     let inputs = &cli_inputs(world)[inputs_before..];
     assert_eq!(inputs.len(), 2);
     let second_input = inputs[1].to_string();
-    assert!(second_input.contains("Say hello on your own default") && second_input.contains("Fixture answer 1"), "the history reached the fresh session: {}", inputs[1]);
+    assert!(second_input.contains("And what did I just ask?") && !second_input.contains("Fixture answer 1"), "only the new message is sent: {}", inputs[1]);
 
     // 3. A handoff to an exact model after the default turns: that model's session gets the history too.
     let (third, _) = start_on(world, &world.choice, Some(&conversation), "e2e-default-then-exact", "Now on an exact model", json!({}));
@@ -185,4 +209,45 @@ pub(super) fn scenario(world: &World) {
     assert!(journal_mentions(world, &unknown, "native_default_configuration_unavailable"), "{finished}");
     assert_eq!(launches(world), launched, "no CLI was started for a refused default");
     assert_eq!(turn_count(&world.fake_dir), before + 3, "no existing CLI took a refused default");
+
+    // 5. The agent works on a message with a file that is no paste, bound to no model. One sent
+    // meanwhile, with a file too: the queue takes it, and once the run ends it starts on the
+    // account it was sent with, naming no model.
+    let queue = format!("/api/codevalanche/workspaces/{}/prompt-queue", world.workspace);
+    use base64::Engine;
+    let notes = codevalanche_conversations::attachments::upload(&fn4(world), &world.workspace, &json!({"batchId":"cab_notes",
+        "fileName":"notes.md","mimeType":"text/markdown","contentBase64":base64::engine::general_purpose::STANDARD.encode("NOTES BODY")})).unwrap()["id"].clone();
+    let (busy, talking) = start_automatic(world, &choice, None, "e2e-default-busy", "Work on this first", json!({"attachmentBatchId":"cab_notes","attachmentIds":[notes]}));
+    let file = codevalanche_conversations::attachments::upload(&fn4(world), &world.workspace, &json!({"batchId":"cab_queued",
+        "fileName":"pasted-context-20261223-101500.md","mimeType":"text/markdown","contentBase64":base64::engine::general_purpose::STANDARD.encode("QUEUED FILE BODY")})).unwrap()["id"].clone();
+    let sent = json!({"id":"cq_e2e_default","conversationId":talking,"body":"Then do this one","createdAt":now_iso(),"reasoningEffort":null,"mode":"write",
+        "modelChoice":choice,"queuePayloadVersion":2,"nativePermission":{"contractId":"claude-code","value":"plan","native":{"permissionMode":"plan"}},
+        "attachmentBatchId":"cab_queued","attachments":[{"id":file,"localId":"local-1","batchId":"cab_queued","fileName":"pasted-context-20261223-101500.md","mimeType":"text/markdown","sizeBytes":16,"kind":"document","previewUrl":null,"error":null,"status":"ready"}]});
+    let taken = post(world, &queue, json!({"kind":"enqueue","conversationId":talking,"expectedGeneration":"pqg_0","expectedSequence":0,
+        "idempotencyKey":"pqi_enqueue_e2e00000001","priority":"back","payload":sent}));
+    assert_eq!((taken.status, &taken.body["ok"]), (200, &json!(true)), "the queue takes it: {}", taken.body);
+    let (finished, _) = stream_turn(world, &busy, "answer");
+    assert_eq!(finished["status"], "finished", "{finished}");
+    let read = cli_inputs(world).last().unwrap().to_string();
+    assert!(read.contains("Work on this first") && read.contains("notes.md"), "the words and the file: {read}");
+    assert!(journal_mentions(world, &busy, "\\\"modelId\\\":null"), "the file is bound to Automatic");
+    let waiting = get(world, &format!("{queue}?conversationId={talking}")).body["snapshot"].clone();
+    let row = &waiting["rows"][0];
+    let request = codevalanche_agent_runtime::workspace::queue_dispatch::prepare_dispatch(row).expect("a row that can start");
+    let binding = json!({"rowId":row["rowId"],"claimantId":"e2e","claimId":"claim_e2e_default","snapshotSha256":row["snapshotSha256"]});
+    let claimed = post(world, &queue, json!({"kind":"claim","conversationId":talking,"expectedGeneration":waiting["queueGeneration"],"expectedSequence":waiting["sequence"],
+        "idempotencyKey":"claim-e2e-default","claimantId":"e2e","claimId":"claim_e2e_default","rowId":row["rowId"]}));
+    assert_eq!((claimed.status, &claimed.body["ok"]), (200, &json!(true)), "{}", claimed.body);
+    // The bodies the wakeup posts, through the same routes.
+    let input = codevalanche_agent_runtime::workspace::queue_tick::run_input(&request, &binding, &json!(world.root.to_str().unwrap()), &world.workspace, &talking);
+    let started = post(world, RUNS, codevalanche_agent_runtime::workspace::queue_transport::start_body(&input, "req_e2e_queued").unwrap());
+    assert_eq!((started.status, &started.body["ok"]), (200, &json!(true)), "start: {}", started.body);
+    let queued = started.body["runId"].as_str().unwrap().to_owned();
+    let handed = post(world, &format!("{RUNS}/{queued}/input"), codevalanche_agent_runtime::workspace::queue_transport::input_body(&input, &queued, "req_e2e_queued_input").unwrap());
+    assert_eq!((handed.status, &handed.body["ok"]), (200, &json!(true)), "input: {}", handed.body);
+    let (finished, turn) = stream_turn(world, &queued, "answer");
+    assert_eq!(finished["status"], "finished", "{finished}");
+    assert!(turn.values("--model").is_empty() && turn.values("--effort").is_empty());
+    let read = cli_inputs(world).last().unwrap().to_string();
+    assert!(read.contains("Then do this one") && read.contains("QUEUED FILE BODY"), "the words and the file: {read}");
 }

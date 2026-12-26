@@ -3,7 +3,6 @@ use codevalanche_agent_process::{HelperRunner, ProbeError, ProbeOutput, SetupGua
 use codevalanche_agent_runtime::ports::{LaunchMaterial, ModelFacts, ModelReservation};
 use serde_json::{json, Value};
 use std::{process::Command, sync::{Arc, Mutex, atomic::AtomicBool, mpsc}, time::Duration};
-#[cfg(windows)]
 use std::sync::atomic::{AtomicUsize, Ordering};
 #[path = "support/actors.rs"]
 mod support;
@@ -19,11 +18,9 @@ impl HelperRunner for CleanupFailure {
     }
 }
 
-#[cfg(windows)]
 #[derive(Default)]
 struct CountSessionStarts(AtomicUsize);
 
-#[cfg(windows)]
 impl HelperRunner for CountSessionStarts {
     fn run(
         &self, _: &mut Command, _: Duration, _: usize, _: &AtomicBool,
@@ -35,13 +32,12 @@ impl HelperRunner for CountSessionStarts {
     }
 }
 
-#[cfg(windows)]
 #[test]
 fn p23_codex_full_requires_an_executable_guard_before_starting_the_session() {
     let temp = support::temporary();
     let workspace = temp.path();
     let invalid_helper = workspace.join("not-an-executable.exe");
-    std::fs::write(&invalid_helper, b"not a Windows executable").unwrap();
+    std::fs::write(&invalid_helper, b"not a program").unwrap();
     for (permissions, helper, cwd, allowed) in [
         (":danger-full-access", invalid_helper.clone(), Some(workspace), false),
         (":danger-full-access", support::helper(), None, false),
@@ -69,6 +65,25 @@ fn p23_codex_full_requires_an_executable_guard_before_starting_the_session() {
             done.failure,
         );
         assert!(done.closure_confirmed);
+    }
+}
+
+/// `/compact` carries no turn parameters; its thread names the folder.
+#[test]
+fn compact_in_full_starts_with_the_guard_of_its_thread() {
+    let temp = support::temporary();
+    let workspace = temp.path();
+    for (cwd, starts) in [(json!(workspace), 1), (json!(null), 0)] {
+        let mut request = config(&workspace.join("unused.cjs"), true);
+        request.operation = actors::codex::CodexOperation::Compact;
+        request.thread = actors::codex::ThreadAction::Resume(json!({
+            "threadId": "fixture-thread", "permissions": ":danger-full-access", "cwd": cwd,
+        }));
+        request.turn = json!({});
+        let runner = Arc::new(CountSessionStarts::default());
+        let actor = actors::codex::spawn(support::resources(workspace, runner.clone(), Arc::new(support::Sink::default())), request, 4);
+        let done = actor.completion.recv_timeout(Duration::from_secs(15)).unwrap();
+        assert_eq!(runner.0.load(Ordering::Relaxed), starts, "{:?}", done.failure);
     }
 }
 
@@ -155,4 +170,196 @@ require('node:readline').createInterface({input:process.stdin}).on('line', line 
     let all=diagnostics.iter().map(Value::to_string).collect::<String>();
     assert!(!all.contains(&temp.path().to_string_lossy().to_string()));
     assert!(!all.contains("fixture answer"));
+}
+
+/// The deletion guard may take minutes on a busy PC: the wait is shown, and
+/// Stop reaches Codex during it instead of waiting for the answer.
+#[test]
+fn a_command_waiting_for_the_deletion_guard_is_shown_and_stop_ends_the_wait() {
+    let temp = support::temporary();
+    let script = temp.path().join("guarded.cjs");
+    std::fs::write(&script, r#"
+const emit = value => process.stdout.write(JSON.stringify(value) + '\n');
+const at = {threadId:'fixture-thread',turnId:'fixture-turn'};
+const said = key => JSON.parse(new RegExp(key+'("(?:[^"\\\\]|\\\\.)*")').exec(process.argv.join(' '))[1]);
+require('node:readline').createInterface({input:process.stdin}).on('line', line => {
+ const request=JSON.parse(line); if(request.id===undefined)return;
+ if(request.method==='hooks/list')return emit({id:request.id,result:{data:[{cwd:request.params.cwds[0],hooks:[{
+  key:said('hooks.state={'),source:'sessionFlags',matcher:said('matcher='),eventName:'preToolUse',handlerType:'command',
+  command:said('command='),currentHash:said('trusted_hash='),enabled:true,trustStatus:'trusted'}]}]}});
+ emit({id:request.id,result:{userAgent:'fixture',thread:{id:at.threadId},turn:{id:at.turnId}}});
+ if(request.method==='turn/start'){
+  emit({method:'turn/started',params:{...at,turn:{id:at.turnId,status:'inProgress',items:[]}}});
+  emit({method:'hook/started',params:{...at,run:{id:'pre-tool-use:0:fixture'}}});
+ }
+ if(request.method==='turn/interrupt'){
+  require('node:fs').writeFileSync(__dirname+'/interrupted','');
+  emit({method:'turn/completed',params:{...at,turn:{id:at.turnId,status:'interrupted',items:[]}}});
+ }
+});
+"#).unwrap();
+    let (runner, _, release) = support::runner();
+    release.send(true).unwrap();
+    // The app keeps the CLI after a Stop, so the interrupt has to arrive.
+    let sink = Arc::new(RetainedSink::default());
+    let resources = support::resources(temp.path(), runner, Arc::new(support::Sink::default()));
+    let resources = ActorResources { model: Arc::new(NodeModel(resources.model.clone())), sink: sink.clone(), ..resources };
+    let mut request = config(&script, false);
+    request.turn = json!({"input":[],"permissions":":danger-full-access","cwd":temp.path()});
+    let actor = actors::codex::spawn(resources, request, 4);
+    let seen = |what: &[&str]| sink.events.lock().unwrap().iter().any(|event| { let text = event.to_string(); what.iter().all(|word| text.contains(word)) });
+    support::wait_until(|| seen(&["codevalanche.agent_plan.v1", "guard"]));
+    let stopped = std::time::Instant::now();
+    actor.handle.stop();
+    support::wait_until(|| seen(&["actor_parked"]));
+    assert!(stopped.elapsed() < Duration::from_secs(5), "Stop ends the wait");
+    support::wait_until(|| temp.path().join("interrupted").exists());
+    actor.handle.retire();
+    assert!(actor.completion.recv_timeout(Duration::from_secs(8)).unwrap().closure_confirmed);
+}
+
+/// Runs once inside the actor's next access check: after its loop looked for a
+/// close, before it reads the CLI again.
+#[derive(Default)]
+struct BeforeReading(Mutex<Option<Box<dyn FnOnce() + Send>>>);
+impl ActorAuthority for BeforeReading {
+    fn before_setup(&self) -> std::io::Result<Box<dyn SetupGuard>> { Ok(Box::new(())) }
+    fn assert_current(&self) -> AgentResult<()> {
+        let act = self.0.lock().unwrap().take();
+        if let Some(act) = act { act(); }
+        Ok(())
+    }
+}
+/// Says when the helper, and the CLI with it, is gone.
+struct Gone(Arc<dyn HelperRunner>, Arc<AtomicBool>);
+impl HelperRunner for Gone {
+    fn run(&self, command: &mut Command, timeout: Duration, max: usize, cancel: &AtomicBool,
+        started: mpsc::SyncSender<Result<(), ProbeError>>) -> Result<ProbeOutput, ProbeError> {
+        let ended = self.0.run(command, timeout, max, cancel, started);
+        self.1.store(true, std::sync::atomic::Ordering::Release);
+        ended
+    }
+}
+/// `mute`: `initialize` gets no answer. `finishes`: the turn ends by itself.
+/// Otherwise it stays open after one piece of the answer, until `crash`.
+const OPEN: &str = r#"
+const fs=require('node:fs');
+const emit=value=>process.stdout.write(JSON.stringify(value)+'\n');
+const ids={threadId:'fixture-thread',turnId:'fixture-turn'};
+fs.appendFileSync('starts','.');
+setInterval(()=>{if(fs.existsSync('crash'))process.exit(3);},5);
+require('node:readline').createInterface({input:process.stdin}).on('line',line=>{
+ const request=JSON.parse(line); if(request.id===undefined)return;
+ if(fs.existsSync('mute')){fs.writeFileSync('asked','');return;}
+ emit({id:request.id,result:{userAgent:'fixture',thread:{id:'fixture-thread'},turn:{id:'fixture-turn'}}});
+ if(request.method!=='turn/start')return;
+ emit({method:'item/agentMessage/delta',params:{...ids,itemId:'answer',delta:'fixture answer'}});
+ if(fs.existsSync('finishes'))emit({method:'turn/completed',params:{threadId:'fixture-thread',turn:{id:'fixture-turn',status:'completed',items:[]}}});
+});
+"#;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum At { Handshake, Answer, Parked }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ends { Closed, Stopped, Crashed, CrashedThenClosed }
+
+/// One Codex, ended at `at` in the gap where its actor reads the lost CLI before
+/// the request; how it ended, its result, and how often its CLI was started.
+fn ended(at: At, ends: Ends, kept: bool, unconfirmed: bool) -> (ActorCompletion, Option<String>, usize) {
+    let temp = support::temporary();
+    let script = temp.path().join("protocol.cjs");
+    std::fs::write(&script, OPEN).unwrap();
+    if at != At::Answer {
+        std::fs::write(temp.path().join(if at == At::Parked { "finishes" } else { "mute" }), "").unwrap();
+    }
+    // Every start is let through: a CLI that dies at `initialize` has a second one.
+    let (runner, captured, release) = support::runner();
+    std::thread::spawn(move || while captured.recv().is_ok() {});
+    std::thread::spawn(move || while release.send(true).is_ok() {});
+    let gone = Arc::new(AtomicBool::new(false));
+    let runner: Arc<dyn HelperRunner> = Arc::new(Gone(runner, gone.clone()));
+    let runner: Arc<dyn HelperRunner> = if unconfirmed { Arc::new(CleanupFailure(runner)) } else { runner };
+    let (single, retained) = (Arc::new(support::Sink::default()), Arc::new(RetainedSink::default()));
+    let sink: Arc<dyn ActorEventSink> = if kept { retained.clone() } else { single.clone() };
+    let access = Arc::new(BeforeReading::default());
+    let resources = support::resources(temp.path(), runner, single.clone());
+    let actor = actors::codex::spawn(ActorResources {
+        model: Arc::new(NodeModel(resources.model.clone())), authority: access.clone(), sink, ..resources
+    }, config(&script, false), 4);
+    support::wait_until(|| at == At::Handshake && temp.path().join("asked").exists() || {
+        let events = if kept { &retained.events } else { &single.0 };
+        events.lock().unwrap().iter().any(|event| match at {
+            At::Handshake => false,
+            At::Answer => event.to_string().contains("fixture answer"),
+            At::Parked => event["kind"] == "actor_parked",
+        })
+    });
+    let (handle, crash) = (actor.handle.clone(), temp.path().join("crash"));
+    *access.0.lock().unwrap() = Some(Box::new(move || {
+        let lost = || support::wait_until(|| gone.load(std::sync::atomic::Ordering::Acquire));
+        match ends {
+            Ends::Closed => handle.retire(),
+            Ends::Stopped => { handle.stop(); }
+            Ends::Crashed | Ends::CrashedThenClosed => std::fs::write(crash, "").unwrap(),
+        }
+        lost();
+        if ends == Ends::CrashedThenClosed { handle.retire(); }
+    }));
+    let done = actor.completion.recv_timeout(Duration::from_secs(10)).expect("the actor ends");
+    let results = if kept { &retained.results } else { &single.1 };
+    let outcome = results.lock().unwrap().pop().map(|result| match result.outcome {
+        ActorOutcome::Completed => "completed".into(),
+        ActorOutcome::Observed => "observed".into(),
+        ActorOutcome::Stopped => "stopped".into(),
+        ActorOutcome::Failed(code) => code,
+    });
+    (done, outcome, std::fs::read(temp.path().join("starts")).unwrap().len())
+}
+
+#[test]
+fn a_codex_the_app_closes_or_stops_did_not_fail() {
+    for (at, ends, kept) in [
+        (At::Answer, Ends::Closed, false),
+        (At::Answer, Ends::Closed, true),
+        (At::Answer, Ends::Stopped, false),
+        (At::Handshake, Ends::Closed, false),
+        (At::Handshake, Ends::Closed, true),
+        (At::Handshake, Ends::Stopped, false),
+        (At::Parked, Ends::Closed, true),
+    ] {
+        let (done, outcome, starts) = ended(at, ends, kept, false);
+        assert_eq!(done.failure, None, "{at:?} {ends:?} kept: {kept}");
+        assert_eq!(starts, 1, "{at:?} {ends:?} kept: {kept}: not started again");
+        assert!(done.closure_confirmed, "{at:?} {ends:?} kept: {kept}");
+        let expected = if at == At::Parked { "completed" } else { "stopped" };
+        assert_eq!(outcome.as_deref(), Some(expected), "{at:?} {ends:?} kept: {kept}");
+    }
+}
+
+#[test]
+fn a_codex_that_crashed_failed_even_if_the_app_then_closes_it() {
+    for (at, ends) in [
+        (At::Answer, Ends::Crashed),
+        (At::Answer, Ends::CrashedThenClosed),
+        (At::Handshake, Ends::Crashed),
+        (At::Handshake, Ends::CrashedThenClosed),
+    ] {
+        let (done, outcome, starts) = ended(at, ends, false, false);
+        assert_eq!(done.failure.as_deref(), Some("process_failed"), "{at:?} {ends:?}");
+        // Dead before the prompt, it is tried once more, unless the app closes it.
+        let twice = (at, ends) == (At::Handshake, Ends::Crashed);
+        assert_eq!(starts, if twice { 2 } else { 1 }, "{at:?} {ends:?}");
+        if at == At::Answer {
+            assert_eq!(outcome.as_deref(), Some("process_failed"), "{ends:?}");
+        }
+    }
+}
+
+#[test]
+fn a_closed_codex_that_cannot_be_shown_gone_is_still_reported() {
+    for (at, kept) in [(At::Answer, false), (At::Answer, true), (At::Handshake, false), (At::Parked, true)] {
+        let (done, _, starts) = ended(at, Ends::Closed, kept, true);
+        assert_eq!(starts, 1, "{at:?} kept: {kept}");
+        assert_eq!(done.failure.as_deref(), Some("process_failed"), "{at:?} kept: {kept}");
+        assert!(!done.closure_confirmed, "{at:?} kept: {kept}");
+    }
 }

@@ -5,14 +5,24 @@ use crate::{AgentContext, AgentResult};
 use std::collections::BTreeSet;
 use std::{
     path::Path,
-    sync::{atomic::Ordering, LazyLock},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        LazyLock,
+    },
     time::Duration,
 };
 
-#[derive(Default)]
 pub(super) struct ObservedServers {
+    /// Which of a conversation's runs came last.
+    order: u64,
     ports: BTreeSet<u16>,
     tail: String,
+}
+impl Default for ObservedServers {
+    fn default() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        Self { order: NEXT.fetch_add(1, Ordering::Relaxed), ports: BTreeSet::new(), tail: String::new() }
+    }
 }
 impl ObservedServers {
     pub(super) fn observe(&mut self, output: &str) {
@@ -73,7 +83,22 @@ impl NativeRuntime {
         }
         let candidates = {
             let runs = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?;
+            // One conversation may hold several agents (a CLI that had to be
+            // started again beside what the first one left running): a Stop of
+            // its last turn speaks for all of them.
+            let last_stopped = |conversation: &str, actor: &str, tenant: &str| {
+                runs.values()
+                    .filter(|run| {
+                        run.scope.conversation_id == conversation
+                            && run.scope.workspace_id == id
+                            && run.scope.actor_id == actor
+                            && run.scope.tenant_id == tenant
+                    })
+                    .max_by_key(|run| run.preview_servers.order)
+                    .is_some_and(|run| run.stop_requested.load(Ordering::Acquire))
+            };
             runs.values()
+                .filter(|run| !last_stopped(&run.scope.conversation_id, &run.scope.actor_id, &run.scope.tenant_id))
                 .filter(|run| {
                     run.scope.tenant_id == ctx.projects.tenant_id
                         && run.scope.actor_id == ctx.projects.owner_id

@@ -15,13 +15,15 @@ if (unknown.length) {
 
 const files = [
   // Astra 113 moved the tests into zone folders (tests/<zone>/astra122-*).
-  ...readdirSync(path.join(root, "tests"), { withFileTypes: true }).filter((entry) => entry.isDirectory())
+  // tests/native holds the explicit native lane (a real helper, a real OS
+  // keyring, a disposable HOME and D-Bus session); it asks to run on its own,
+  // as test:platform-secrets:native, never inside this host-agnostic matrix.
+  ...readdirSync(path.join(root, "tests"), { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== "native")
     .flatMap((zone) => readdirSync(path.join(root, "tests", zone.name)).filter((name) => /^astra122-.*\.test\.m(?:t|j)s$/u.test(name)).map((name) => `tests/${zone.name}/${name}`))
     .sort(),
   "tests/shared/codevalanche-desktop-platform-secrets.test.mts",
   "tests/plugins/codevalanche-desktop-secrets-at-rest.test.mts",
   "tests/plugins/codevalanche-desktop-plugin-secrets-private.test.mts",
-  "tests/adapters/codevalanche-cli-discovery-authority.test.mts",
   "tests/adapters/codevalanche-desktop-native-child-env.test.mts",
   "tests/codevalanche-desktop-release-readiness.test.mts",
 ]

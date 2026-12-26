@@ -17,6 +17,10 @@ test('a Codex home check failure is distinct from expired authentication', () =>
   assert.equal(readCodevalancheAgentFailureSentenceKey('codex_cli_not_signed_in'), 'studio.runStatus.failureCodexSignIn')
 })
 
+test('a deletion guard that a busy PC held back asks for another try in plain words', () => {
+  assert.equal(readCodevalancheAgentFailureSentenceKey('codex_delete_guard_busy'), 'studio.runStatus.failureCodexGuardBusy')
+})
+
 test('external and visible diagnostic text use the same masking entry point', () => {
   const opaque = 'fabricated-opaque-test-value'
   assert.equal(redactCodevalancheAgentUserFacingErrorText, redactExternalAgentDiagnosticText)

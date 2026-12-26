@@ -1,9 +1,11 @@
 "use client"
 
-import {useCallback, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction} from "react"
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction} from "react"
 import type { CodevalancheStudioPaneKind } from "./codevalancheStudioPaneRegistry"
 import type { PendingWorkspaceNavigation } from "./codevalancheStudioShellActions"
-import { isDraftWorkspaceConversationId } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
+import { CODEVALANCHE_STUDIO_NEW_CHAT_REQUESTED_EVENT, readCodevalancheStudioNewChatRequestedWorkspaceId } from "./codevalancheStudioNewChatEvent"
+import { holdCodevalancheEarlyNewTaskKeys } from "./codevalancheStudioEarlyNewTaskKeys"
+import { DRAFT_WORKSPACE_CONVERSATION_ID, isDraftWorkspaceConversationId } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { TERMINAL_INPUT_SESSION_ATTRIBUTE, TERMINAL_STARTUP_INPUT_EVENT } from "./codevalancheStudioPtyInterruptKeymap"
 
 function focusable(node: HTMLElement | null): node is HTMLElement {
@@ -39,6 +41,24 @@ export function restoreCodevalancheDialogFocus(target:HTMLElement|null,composerH
   }
 }
 
+/** Keeps what is typed until the box of that place can take it. */
+export function holdCodevalancheNewTaskKeys(place: { workspaceId: string; conversationId: string } | null) {
+  return holdCodevalancheEarlyNewTaskKeys({ place, isBoxReady: (box): box is HTMLTextAreaElement => focusable(box) && !box.readOnly })
+}
+
+/** The same while a task is being made: its box is known once it exists. */
+export async function holdCodevalancheNewTaskKeysUntilMade<Made extends { workspaceId: string; conversation: { id: string } }>(making: Promise<Made>): Promise<Made> {
+  const early = holdCodevalancheNewTaskKeys(null)
+  try {
+    const made = await making
+    early.setPlace({ workspaceId: made.workspaceId, conversationId: made.conversation.id })
+    return made
+  } catch (error) {
+    early.fail()
+    throw error
+  }
+}
+
 /** The old editor stays mounted but inert while New opens. Hand off once,
  * only to the matching primary draft. Back and other focus owners win. */
 export function useCodevalancheNewTaskFocus(
@@ -57,6 +77,31 @@ export function useCodevalancheNewTaskFocus(
         || document.visibilityState !== "visible" || document.querySelector('[aria-modal="true"], dialog[open], [role="menu"]')) return
     restoreCodevalancheDialogFocus(null, host.querySelector("#codevalanche-agent-composer"))
   }, [workspaceId, conversationId, openingConversation, covered, hostRef])
+  // "+" and its shortcut open New task at the press, so its box takes the very
+  // next key, whatever held the focus: the button pressed, or the old chat.
+  const coveredRef = useRef(covered)
+  useLayoutEffect(() => { coveredRef.current = covered })
+  useEffect(() => {
+    const onRequested = (event: Event) => {
+      const target = readCodevalancheStudioNewChatRequestedWorkspaceId(event)
+      if (!target) return
+      // After the handler and the switch it asked for (both end in this turn).
+      queueMicrotask(() => queueMicrotask(() => {
+        if (document.querySelector('[aria-modal="true"], dialog[open]')) return
+        const host = hostRef.current
+        if (target === workspaceId && !coveredRef.current && host && isDraftWorkspaceConversationId(host.dataset.codevalancheChatConversation)) {
+          const composer = host.querySelector<HTMLTextAreaElement>("#codevalanche-agent-composer textarea:not(:disabled):not([readonly])")
+          if (focusable(composer)) {
+            if (document.activeElement !== composer) composer.focus({ preventScroll: true })
+            return
+          }
+        }
+        holdCodevalancheNewTaskKeys({ workspaceId: target, conversationId: DRAFT_WORKSPACE_CONVERSATION_ID })
+      }))
+    }
+    window.addEventListener(CODEVALANCHE_STUDIO_NEW_CHAT_REQUESTED_EVENT, onRequested)
+    return () => window.removeEventListener(CODEVALANCHE_STUDIO_NEW_CHAT_REQUESTED_EVENT, onRequested)
+  }, [workspaceId, hostRef])
   return (destination: NonNullable<PendingWorkspaceNavigation>) => {
     requested.current = destination.workspaceId === workspaceId && !isDraftWorkspaceConversationId(conversationId)
       && isDraftWorkspaceConversationId(destination.conversationId) ? workspaceId : null

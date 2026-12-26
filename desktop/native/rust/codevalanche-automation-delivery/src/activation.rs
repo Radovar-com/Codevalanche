@@ -17,15 +17,25 @@ pub(crate) fn pending_schedule_on_edit(
             fingerprint: projection.fingerprint.clone(),
             ..existing.projection.clone()
         };
+    // Nobody edits a task by opening the app in another time zone: what came
+    // due in the old zone meanwhile is still owed, for the same decision.
+    let zone_moved = existing.projection.time_zone != projection.time_zone
+        && *projection == AuthorityProjectionV1 {
+            time_zone: projection.time_zone.clone(),
+            cooldown_until_ms: projection.cooldown_until_ms,
+            fingerprint: projection.fingerprint.clone(),
+            ..existing.projection.clone()
+        };
+    let after = existing.scheduled_through_ms
+        .unwrap_or(existing.projection.created_at_ms.saturating_sub(1));
     let due = if existing.active && projection.enabled {
         match &projection.schedule {
-            Some(schedule) => latest_due_occurrence(
-                schedule,
-                &projection.time_zone,
-                existing.scheduled_through_ms
-                    .unwrap_or(existing.projection.created_at_ms.saturating_sub(1)),
-                now_ms,
-            )?.filter(|slot| cooldown_refresh || now_ms.saturating_sub(*slot) <= fresh_window_ms),
+            Some(schedule) => match latest_due_occurrence(schedule, &projection.time_zone, after, now_ms)?
+                .filter(|slot| cooldown_refresh || now_ms.saturating_sub(*slot) <= fresh_window_ms)
+            {
+                None if zone_moved => latest_due_occurrence(schedule, &existing.projection.time_zone, after, now_ms)?,
+                fresh => fresh,
+            },
             None => None,
         }
     } else {

@@ -105,6 +105,7 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
   const [addOpen, setAddOpen] = useState(false)
   // A refused add is shown inside the dialog: the section's alert sits behind the modal.
   const [addError, setAddError] = useState<string | null>(null)
+  const [addNotice, setAddNotice] = useState<string | null>(null)
   const [showDirectory, setShowDirectory] = useState(false)
   // One controller owns the active sign-in, including a pending long poll.
   const [connecting, setConnecting] = useState<{ connectorId: string; name: string; pendingId: string | null } | null>(null)
@@ -222,6 +223,10 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
 
   const actionRowId = selectedRow?.rowId
   const rowAction = pendingRowAction?.scope === workspaceQuery && pendingRowAction.row.rowId === actionRowId ? pendingRowAction : null
+  const hasGooglePeer = (id: string | undefined) => {
+    const peer = id === "gmail" ? "google-drive" : id === "google-drive" ? "gmail" : null
+    return peer !== null && snapshot?.connectors?.items?.some(item => item.connectorId === peer && item.state === "connected")
+  }
   useEffect(() => { setPendingRowAction(null) }, [workspaceQuery, actionRowId])
 
   const { toggle, install, remove, importAll, undoImport } = createCodevalancheDesktopPluginsRowActions({
@@ -551,6 +556,8 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
             <DialogTitle>{googleRow.name} · {settingsT("settings.plugins.access.read")}</DialogTitle>
             <DialogDescription>{settingsT("settings.plugins.access.google")} · {settingsT("settings.plugins.access.all")}</DialogDescription>
           </DialogHeader>
+          {hasGooglePeer(googleRow.connector?.connectorId ?? googleRow.catalog?.id)
+            ? <p className="text-sm">{settingsT("settings.plugins.confirmDisconnect.googleConsent")}</p> : null}
           <form className="space-y-3" autoComplete="off" onSubmit={event => {
             event.preventDefault()
             const data = new FormData(event.currentTarget)
@@ -609,7 +616,8 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
         paragraphs={[settingsT(
           rowAction?.kind === "disconnect" ? "settings.plugins.confirmDisconnect.body" : "settings.plugins.confirmRemove.body",
           { name: rowAction?.row.name ?? "" },
-        )]}
+        ), ...(rowAction?.kind === "disconnect" && hasGooglePeer(rowAction.row.connector?.connectorId)
+          ? [settingsT("settings.plugins.confirmDisconnect.googleConsent")] : [])]}
         confirmLabel={rowAction?.kind === "disconnect" ? settingsT("common.disconnect") : settingsT("settings.plugins.details.remove")}
         destructive
         onConfirm={confirmRowAction}
@@ -621,9 +629,19 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
         open={addOpen}
         onOpenChange={(open) => { setAddOpen(open); setAddError(null) }}
         error={addError}
+        notice={addNotice}
         onSubmit={async (definition) => {
           setError(null)
           setAddError(null)
+          // A locked system keyring asks the person for its password in its own
+          // window; the server says when the save is waiting for that.
+          let saving = true
+          void fetchImpl(`${PLUGINS_ROUTE}?keyring=unlock-wait`)
+            .then(response => response.json())
+            .then((answer: { waitingForUnlock?: unknown }) => {
+              if (saving && answer?.waitingForUnlock === true) setAddNotice(settingsT("settings.plugins.addDialog.keyringUnlockPending"))
+            })
+            .catch(() => { if (saving) setAddNotice(null) })
           try {
             const payload = await post({ action: "add_mcp", ...definition })
             if (!payload) return false
@@ -636,9 +654,19 @@ export function CodevalancheDesktopSettingsPluginsSection(input: CodevalancheDes
             return true
           } catch (failure) {
             const reason = failure instanceof Error ? failure.message : ""
+            // The secrets of a server live only in the system keyring: when it does not
+            // answer or is missing, nothing was saved and the dialog says why.
             setAddError(reason === "plugin_already_exists" ? settingsT("settings.plugins.addDialog.nameTaken", { name: definition.name })
-              : settingsT(reason === "plugins_body_too_large" ? "settings.plugins.addDialog.tooLarge" : "settings.plugins.saveFailed"))
+              : settingsT(reason === "plugins_body_too_large" ? "settings.plugins.addDialog.tooLarge"
+                : reason === "secret_custody_service_timeout" ? "settings.plugins.addDialog.keyringTimeout"
+                : reason === "secret_custody_service_unavailable" ? "settings.plugins.addDialog.keyringUnavailable"
+                : reason === "secret_custody_unlock_timeout" ? "settings.plugins.addDialog.keyringUnlockTimeout"
+                : reason === "secret_custody_unlock_dismissed" ? "settings.plugins.addDialog.keyringUnlockDismissed"
+                : "settings.plugins.saveFailed"))
             return false
+          } finally {
+            saving = false
+            setAddNotice(null)
           }
         }}
       />
@@ -688,7 +716,7 @@ function PluginList(input: {
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span className="min-w-0 break-words text-sm font-medium text-[var(--cv-fg)] [overflow-wrap:anywhere]">{row.name}</span>
                     {row.kind === "builtin" ? <span className="text-platform-caption text-[var(--cv-fg-muted)]">{kindLabel(row.kind)}</span> : null}
-                    {row.connector && row.toggle !== "not-installed" && (row.connector.state === "connected" || !input.onConnect || row.entry?.projectInScope === false) ? (
+                    {row.connector && row.toggle !== "not-installed" && (row.connector.state === "connected" || row.connector.state === "unavailable" || !input.onConnect || row.entry?.projectInScope === false) ? (
                       <span className="inline-flex items-center gap-1 text-platform-caption text-[var(--cv-fg-secondary)]"
                         data-testid={`codevalanche-plugin-connector-status-${row.rowId}`}>
                         {row.connector.state === "connected" ? <span className="size-1.5 rounded-full bg-[var(--cv-success)]" aria-hidden="true"/> : null}

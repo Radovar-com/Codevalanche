@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { showToast } from "@/components/ui/toast"
 import { createConversationTransfer, type PreparedConversationTransfer, type TransferPreview, type TransferResult } from "@/lib/desktop/conversation-transfer/conversationTransferClient.ts"
+import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { translateCodevalancheSettings as commonT } from "@/lib/localization/codevalancheSettingsLocalization.ts"
 import type { CONVERSATION_TRANSFER_LOCALE_KEYS } from "@/lib/localization/codevalancheConversationTransferLocale.ts"
 import { getCodevalancheLocalizationServerSnapshot, getCodevalancheLocalizationSnapshot } from "@/lib/localization/codevalancheLocalizationRuntime.ts"
@@ -53,7 +54,7 @@ export async function downloadConversationMarkdown(workspaceId: string, conversa
   try {
     const text = await readCodevalancheConversationMarkdown({
       workspaceId, conversationId, title,
-      words: { you: t("studio.transfer.you"), agent: t("studio.transfer.agent"), coordinator: t("studio.transfer.coordinator"), steps: t("studio.transfer.steps"), changedFiles: t("studio.transfer.changedFiles") },
+      words: { you: t("studio.transfer.you"), agent: t("studio.transfer.agent"), coordinator: t("studio.transfer.coordinator"), steps: t("studio.transfer.steps"), stepsFailed: studioT("studio.steps.loadFailed"), changedFiles: t("studio.transfer.changedFiles") },
       fetchImpl: studioFetch,
     })
     const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }))

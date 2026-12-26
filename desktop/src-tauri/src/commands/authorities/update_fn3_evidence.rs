@@ -23,6 +23,12 @@ impl NativeRunEvidence for StoreRunEvidence {
     fn verified_log_id(&self) -> AgentResult<String> {
         Ok(self.store.last_committed_head()?.log_id().to_owned())
     }
+    fn turn_ended(&self, turn_id: &str) -> bool {
+        use codevalanche_agent_runtime::workspace::turns::turn_id as turn_of;
+        self.store.run_summary_scopes().is_ok_and(|runs| {
+            runs.iter().any(|run| run["terminal"] == true && run["runId"].as_str().is_some_and(|id| turn_of(id) == turn_id))
+        })
+    }
     fn settlement(&self, binding: &Value) -> AgentResult<NativeSettlementEvidence> {
         let run = binding["runId"]
             .as_str()

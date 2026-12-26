@@ -217,6 +217,25 @@ fn stand_in(c: char) -> std::borrow::Cow<'static, str> {
     }
 }
 
+/// The model writes speech at about -26 LUFS, half the amplitude of the voices of
+/// Windows. Every sentence gets the same lift, so the volume never jumps from one
+/// to the next; only a peak that would pass -2 dBFS is rounded off, and none
+/// reaches -1 dBFS.
+pub fn speech_level(samples: &[f32]) -> Vec<f32> {
+    const LIFT: f32 = 2.;
+    const KNEE: f32 = 0.8;
+    const ROOM: f32 = 0.09;
+    let lifted = |value: f32| {
+        let loud = value.abs() * LIFT;
+        if loud > KNEE && loud.is_finite() {
+            (KNEE + ROOM * ((loud - KNEE) / ROOM).tanh()).copysign(value)
+        } else {
+            value * LIFT
+        }
+    };
+    samples.iter().copied().map(lifted).collect()
+}
+
 pub fn encode_wav(samples: &[f32], sample_rate: u32) -> Result<Vec<u8>> {
     if sample_rate == 0 || sample_rate > 192_000 {
         return Err(error("Invalid natural voice sample rate"));
@@ -824,6 +843,6 @@ impl SynthesisRuntime {
             .run(ort::inputs!["latent"=>Tensor::from_array(([1,144,latent_length],noisy))?])?;
         cancelled(signal)?;
         let audio = floats(&outputs, "wav_tts", 44100 * 30 + 3072)?;
-        encode_wav(trim_samples(audio, duration, 44100)?, 44100)
+        encode_wav(&speech_level(trim_samples(audio, duration, 44100)?), 44100)
     }
 }

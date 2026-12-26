@@ -96,3 +96,24 @@ fn separate_text_blocks_do_not_repeat_the_previous_answer() {
     }
     eprintln!("8 x 1024 separate text blocks: {:?}", start.elapsed());
 }
+
+#[test]
+fn managed_body_refusal_never_advertises_a_retry() {
+    let mut collector = Collector::new(json!({"localEngine":{}}));
+    collector.ingest_stdout(&format!("{}\n", json!({
+        "type":"system","subtype":"api_retry","error_status":413,"attempt":1,"willRetry":true
+    })));
+    let frames = collector.take_transport_frames();
+    assert_eq!(frames.len(), 1);
+    assert_eq!(frames[0]["permanent"], true);
+    assert_eq!(frames[0]["code"], "request_too_large");
+    assert!(collector.snapshot()["events"].as_array().unwrap().iter().any(|e|
+        e["content"]["format"] == "codevalanche.harness_transport_error.v1"
+        && e["content"]["retryable"] == false));
+    let mut terminal = Collector::new(json!({"localEngine":{}}));
+    terminal.ingest_stdout(&format!("{}\n", json!({
+        "type":"result","subtype":"error_during_execution","is_error":true,
+        "error":{"status":413,"code":"request_too_large","message":"Body too large"}
+    })));
+    assert_eq!(terminal.snapshot()["failure"], "request_too_large");
+}

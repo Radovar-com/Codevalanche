@@ -11,20 +11,25 @@ mod runtime;
 pub use runtime::*;
 mod activities;
 mod answer;
+mod refused_reply;
 use answer::Answer;
+pub use answer::ContinuedAnswer;
 use codevalanche_agent_process::redaction;
 mod failure;
 mod evidence_fit;
 mod page_ids;
 mod background;
 mod transport;
+mod run_usage;
+use run_usage::{reported_usage, run_usage, turn_with_helpers};
 pub use transport::is_permanent_transport_status;
 mod steer;
 mod replay;
 pub use replay::{replay, replay_with_clock};
 pub mod usage_rows;
 pub use steer::{
-    steer_delivered_envelope, steer_picked_up_envelope, user_message_line, StreamAction, StreamFlow,
+    steer_delivered_envelope, steer_picked_up_envelope, steer_withdrawn_envelope, steered_message_line, user_message_line, StreamAction, StreamFlow,
+    STEER_PICKED_UP_FORMAT, STEER_WITHDRAWN_FORMAT,
     NATIVE_REPLAY_ACK_WAIT_MS,
 };
 
@@ -155,52 +160,15 @@ fn redact_fields(value: &Value, control: bool, clean_text: fn(&str) -> String) -
     }
 }
 
-/// Handles concatenated objects and arbitrary surrounding noise exactly as the TS reader.
-pub fn parse_json_objects(line: &str) -> Vec<Value> {
-    if let Ok(v) = serde_json::from_str::<Value>(line) {
-        if v.is_object() {
-            return vec![v];
-        }
-    }
-    let (mut depth, mut start, mut quoted, mut escaped) = (0usize, 0usize, false, false);
-    let mut out = Vec::new();
-    for (i, c) in line.char_indices() {
-        if quoted {
-            if escaped {
-                escaped = false
-            } else if c == '\\' {
-                escaped = true
-            } else if c == '"' {
-                quoted = false
-            }
-            continue;
-        }
-        if c == '"' && depth > 0 {
-            quoted = true
-        } else if c == '{' {
-            if depth == 0 {
-                start = i
-            }
-            depth += 1
-        } else if c == '}' && depth > 0 {
-            depth -= 1;
-            if depth == 0 {
-                if let Ok(v) = serde_json::from_str::<Value>(&line[start..i + 1]) {
-                    if v.is_object() {
-                        out.push(v)
-                    }
-                }
-            }
-        }
-    }
-    out
-}
+mod stream_input;
+pub use stream_input::parse_json_objects;
 
 /// Pure stream projection. Events retain native frame order; callers drain them after each chunk.
 pub struct Collector {
+    observation: refused_reply::Observation,
     page_ids: page_ids::PageIds,
     private_known: Arc<[String]>,
-    private_deltas: RefCell<BTreeMap<String,codevalanche_agent_process::known_text::KnownTextStream>>,
+    private_deltas: RefCell<BTreeMap<String,(codevalanche_agent_process::known_text::KnownTextStream,redaction::AnswerStream)>>,
     options: Value,
     pub events: Vec<Value>,
     buffer: String,
@@ -223,6 +191,7 @@ pub struct Collector {
     malformed: bool,
     turns: u64,
     usage: Value,
+    counted: run_usage::CountedResults,
     rate: Value,
     /// Subscription usage rows observed since the run owner last took them.
     usage_rows: Vec<Value>,
@@ -310,6 +279,7 @@ impl Collector {
         }
         let private_known:Arc<[String]>=options["knownSecrets"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>().into();
         Self {
+            observation: refused_reply::Observation::default(),
             page_ids: page_ids::PageIds::default(),
             private_known,
             private_deltas: RefCell::new(BTreeMap::new()),
@@ -334,6 +304,7 @@ impl Collector {
             malformed: false,
             turns: 0,
             usage: Value::Null,
+            counted: Default::default(),
             rate: Value::Null,
             usage_rows: vec![],
             last_rate_row: Value::Null,
@@ -505,18 +476,34 @@ impl Collector {
         self.model = Some(s.into())
     }
     fn delta(&self, id: &str, s: &str, done: bool) -> Value {
-        let safe = if self.private_known.is_empty() { s.to_owned() } else {
-            let mut streams=self.private_deltas.borrow_mut();
-            let stream=streams.entry(id.to_owned()).or_insert_with(||codevalanche_agent_process::known_text::KnownTextStream::shared(self.private_known.clone()));
-            let safe=stream.push(s,done);
-            if done {streams.remove(id);}
-            safe
-        };
-        json!({"type":"stdout","content":{"format":"codevalanche.assistant_delta.v1","source":"claude_cli","itemId":id,"text":redaction::provider(&safe),"done":done}})
+        let mut streams=self.private_deltas.borrow_mut();
+        let (known,shown)=streams.entry(id.to_owned()).or_insert_with(||(codevalanche_agent_process::known_text::KnownTextStream::shared(self.private_known.clone()),Default::default()));
+        // A key cut between two chunks is masked too: its start waits here.
+        let mut safe=shown.push(&known.push(s,done));
+        if done {
+            safe.push_str(&shown.flush());
+            streams.remove(id);
+        }
+        json!({"type":"stdout","content":{"format":"codevalanche.assistant_delta.v1","source":"claude_cli","itemId":id,"text":safe,"done":done}})
+    }
+    /// The messages written so far go on no more: what waited of them is shown.
+    fn release(&mut self) {
+        self.flush_held();
+        let waiting: Vec<String> = self.private_deltas.borrow().keys().cloned().collect();
+        for id in waiting {
+            let mut rest = self.delta(&id, "", true);
+            if rest["content"]["text"] != "" {
+                rest["content"]["done"] = json!(false);
+                self.events.push(rest);
+            }
+        }
     }
     pub fn flush_held(&mut self) {
         if let Some((id, s)) = self.held.take() {
-            self.events.push(self.delta(&id, &s, false));
+            let shown = self.delta(&id, &s, false);
+            if shown["content"]["text"] != "" {
+                self.events.push(shown);
+            }
             self.delta_window = true;
             self.delta_deadline_ms = Some((self.clock)().saturating_add(100));
         }
@@ -542,8 +529,9 @@ impl Collector {
             .held
             .as_ref()
             .is_some_and(|(id, _)| id != &self.message_id)
+            || self.private_deltas.borrow().keys().any(|id| id != &self.message_id)
         {
-            self.flush_held()
+            self.release()
         }
         if let Some((_, held)) = &mut self.held {
             held.push_str(s)
@@ -633,38 +621,11 @@ impl Collector {
         let content = codevalanche_agent_process::redaction::api_structure(&frame, &self.private_known);
         json!({"type":"evidence","kind":"stream_json","content":content})
     }
-    pub fn ingest_stdout(&mut self, chunk: &str) {
-        if chunk.is_empty() {
-            return;
-        }
-        self.first_byte.get_or_insert_with(self.clock);
-        // The native actor already supplies whole lines. Only buffer partial
-        // ones, without copying the unconsumed suffix of a multi-line chunk.
-        for part in chunk.split_inclusive('\n') {
-            if !part.ends_with('\n') {
-                self.buffer.push_str(part);
-            } else if self.buffer.is_empty() {
-                self.line(part.trim());
-            } else {
-                let mut line = std::mem::take(&mut self.buffer);
-                line.push_str(part);
-                self.line(line.trim());
-            }
-        }
-    }
-    fn line(&mut self, line: &str) {
-        if line.is_empty() {
-            return;
-        }
-        let frames = parse_json_objects(line);
-        if frames.is_empty() {
-            self.malformed = true
-        }
-        for e in frames {
-            self.frame(e)
-        }
-    }
     pub fn frame(&mut self, e: Value) {
+        if self.observing_refusal() {
+            self.observe_refused_frame(&e);
+            return;
+        }
         let own_control = e["type"] == "control_response"
             && e["response"]["request_id"].as_str().is_some_and(|id| {
                 [
@@ -701,6 +662,13 @@ impl Collector {
         let ty = text(&e["type"]);
         if self.options["requireEmptyToolInventory"] == true && !self.admit_restricted(&e) {
             return;
+        }
+        if parent.is_none() {
+            self.note_refusal_context(&e);
+        }
+        // Before the result's own record, which its telemetry follows at once.
+        if ty == "result" {
+            self.release();
         }
         // Neither a per-token delta nor a `thinking_tokens` estimate tick is
         // evidence: no reader needs them (the Node collector's same rule).
@@ -817,6 +785,8 @@ impl Collector {
                         self.request_usage(&inner["message"]["usage"])
                     }
                     "message_delta" => self.request_usage(&inner["usage"]),
+                    // The text ends here, and a tool's input may take long to come.
+                    "content_block_stop" => self.release(),
                     "content_block_delta" => {
                         if self.first_token.is_none() {
                             self.first_token = Some((self.clock)());
@@ -859,6 +829,8 @@ impl Collector {
                 }
                 for block in content {
                     if block["type"] == "tool_use" {
+                        // What was written before the tool is shown before it.
+                        self.release();
                         let name = if text(&block["name"]).is_empty() {
                             "tool"
                         } else {
@@ -913,6 +885,9 @@ impl Collector {
         }
     }
     fn result(&mut self, e: &Value) {
+        if self.counted.already(e) {
+            return;
+        }
         let state = TurnResultState {
             pending_background_task_count: self.native_background.len(),
             queued_turn_count: positive(&e["queued_turn_count"]).unwrap_or(0),
@@ -1032,7 +1007,11 @@ impl Collector {
         } else {
             Value::Null
         };
-        self.usage = telemetry.clone();
+        let whole = turn_with_helpers(e);
+        if whole.is_object() {
+            telemetry["withHelpers"] = whole;
+        }
+        self.usage = run_usage(&self.usage, &telemetry);
         let timing = json!({"durationMs":telemetry["durationMs"],"durationApiMs":telemetry["durationApiMs"],"ttftMs":telemetry["ttftMs"],"ttftStreamMs":telemetry["ttftStreamMs"],"timeToRequestMs":telemetry["timeToRequestMs"],"timeToRequestFromSpawnMs":telemetry["timeToRequestFromSpawnMs"]});
         let own = if self.options["spawnedAtMs"].is_number() {
             let spawned = self.options["spawnedAtMs"].as_f64().unwrap_or(0.0);
@@ -1100,6 +1079,7 @@ impl Collector {
             self.emitted_done = true;
             self.events.push(self.delta(&self.message_id, "", true));
         }
+        self.release();
     }
     /// `isFailureInCliWords()`: a failure whose text is the CLI's own report.
     pub fn is_failure_in_cli_words(&self) -> bool {
@@ -1120,9 +1100,14 @@ impl Collector {
         self.has_fatal_identity() || self.restricted_tool_failure.is_some()
     }
     pub fn snapshot(&self) -> Value {
-        json!({"events":self.events,"answer":self.answer.text(),"failure":self.failure.as_ref().or(self.model_failure.as_ref()).map(|s|redact_sessions(s,&self.known)),"sessionId":if self.session_conflict{None}else{self.session.as_ref()},"cliVersion":if self.version_conflict{None}else{self.version.as_ref()},"modelId":self.model,"usage":self.usage,"rateLimit":self.rate,"terminal":self.terminal,"success":self.terminal&&self.success,"malformed":self.malformed,"turnCount":self.turns,"identityFailure":self.identity_failure,"continuationFailure":self.continuation,"context":self.retained.map(|t|json!({"activeContextTokens":t,"effectiveWindowTokens":self.window})),"question":self.question,"pendingTasks":self.pending_background_tasks(),"liveTasks":self.live_background_tasks(),"backgroundHoldPending":self.background_hold_pending&&!self.native_background.is_empty(),"pendingSubagentTasks":self.has_pending_subagent_tasks(),"foregroundWatch":self.foreground_watch,"backgroundRelease":self.background_release})
+        let mut snapshot = json!({"events":self.events,"answer":self.answer.text(),"failure":self.failure.as_ref().or(self.model_failure.as_ref()).map(|s|redact_sessions(s,&self.known)),"sessionId":self.session_id(),"cliVersion":if self.version_conflict{None}else{self.version.as_ref()},"modelId":self.model,"usage":self.usage,"rateLimit":self.rate,"terminal":self.terminal,"success":self.succeeded(),"malformed":self.malformed,"turnCount":self.turns,"identityFailure":self.identity_failure,"continuationFailure":self.continuation,"context":self.retained.map(|t|json!({"activeContextTokens":t,"effectiveWindowTokens":self.window})),"question":self.question,"pendingTasks":self.pending_background_tasks(),"liveTasks":self.live_background_tasks(),"backgroundHoldPending":self.background_hold_pending(),"pendingSubagentTasks":self.has_pending_subagent_tasks(),"foregroundWatch":self.foreground_watch,"backgroundRelease":self.background_release});
+        if let Some(reply) = self.observed_reply() {
+            snapshot["observedReply"] = json!(reply);
+        }
+        snapshot
     }
 }
+
 fn retained(usage: &Value) -> Option<u64> {
     let source = usage["iterations"]
         .as_array()
@@ -1164,69 +1149,6 @@ fn reported_window(rows: &Value, model: Option<&str>) -> Option<u64> {
                 .reduce(|best, v| if v.3 > best.3 { v } else { best })
         })
         .map(|v| v.2)
-}
-fn reported_usage(u: &Value) -> Value {
-    if !u.is_object() {
-        return Value::Null;
-    }
-    let fields = [
-        ("inputTokens", "input_tokens"),
-        ("outputTokens", "output_tokens"),
-        ("totalTokens", "total_tokens"),
-        ("cacheCreationInputTokens", "cache_creation_input_tokens"),
-        ("cacheReadInputTokens", "cache_read_input_tokens"),
-    ];
-    if fields
-        .iter()
-        .any(|(_, k)| u[k].as_f64().is_some_and(|v| v < 0.0))
-    {
-        return Value::Null;
-    }
-    let mut out = json!({});
-    for (dest, src) in fields {
-        out[dest] = token(&u[src])
-    }
-    if let (Some(input), Some(output), Some(total)) = (
-        out["inputTokens"].as_f64(),
-        out["outputTokens"].as_f64(),
-        out["totalTokens"].as_f64(),
-    ) {
-        if total != input + output {
-            out["totalTokens"] = Value::Null
-        }
-    }
-    let mut thinking = Value::Null;
-    for k in [
-        "reasoning_output_tokens",
-        "reasoning_tokens",
-        "thinking_tokens",
-    ] {
-        if u[k].as_f64().is_some_and(|v| v < 0.0) {
-            return Value::Null;
-        }
-        let t = token(&u[k]);
-        if !t.is_null() {
-            thinking = t;
-            break;
-        }
-    }
-    if thinking.is_null() {
-        for k in ["reasoning_tokens", "thinking_tokens"] {
-            if u["output_tokens_details"][k]
-                .as_f64()
-                .is_some_and(|v| v < 0.0)
-            {
-                return Value::Null;
-            }
-            let t = token(&u["output_tokens_details"][k]);
-            if !t.is_null() {
-                thinking = t;
-                break;
-            }
-        }
-    }
-    out["reasoningOutputTokens"] = thinking;
-    out
 }
 fn model_matches(expected: &str, actual: &str) -> bool {
     let bare = expected

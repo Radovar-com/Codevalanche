@@ -1,5 +1,6 @@
 //! Conversation handoff construction from canonical FN4 message records.
 //! The source supplies records, never an already-composed model prompt.
+use super::plan_stores::handoff_delivery::{DELIVERY_FORMAT_V1, DELIVERY_FORMAT_V2};
 use super::native_plans::Continuity;
 use crate::{ports::ModelChoice, AgentError, AgentResult};
 use serde_json::{json, Value};
@@ -42,6 +43,11 @@ fn message_key(v: &Value) -> Option<String> {
         .as_str()
         .filter(|s| !s.trim().is_empty() && !redacted(s))
         .map(session_key)
+}
+/// A turn that was stopped, failed or was interrupted: text the chat shows,
+/// never evidence that a session received anything.
+fn cut_short(m: &Value) -> bool {
+    m["nativeAccepted"] != true && m["nativeCutShort"] == true
 }
 const COMPACT_HANDOFF_BUDGET_CHARS: u64 = 10_000;
 
@@ -105,7 +111,10 @@ fn build_for(
     };
     let mut all = messages
         .iter()
-        .filter(|m| m["nativeAccepted"] == true && matches!(text(&m["role"]), "user" | "assistant"))
+        .filter(|m| {
+            (m["nativeAccepted"] == true || cut_short(m))
+                && matches!(text(&m["role"]), "user" | "assistant")
+        })
         .collect::<Vec<_>>();
     all.sort_by_key(|m| chronology(m));
     let accepted = all
@@ -130,7 +139,9 @@ fn build_for(
             Some(None) => false,
             Some(Some(key)) => match message_key(m) {
                 Some(mkey) => &mkey == key,
-                None => m["nativeSessionId"].as_str().is_some_and(redacted),
+                // A cut turn may name no session. The one resumed here on the
+                // same route is where it ran.
+                None => cut_short(m) || m["nativeSessionId"].as_str().is_some_and(redacted),
             },
         }
     };
@@ -139,6 +150,7 @@ fn build_for(
         .copied()
         .filter(|m| {
             m["role"] == "user"
+                && !cut_short(m)
                 && (m.get("source").is_none() || m["source"] == "dispatch")
                 && owns(m)
         })
@@ -149,16 +161,16 @@ fn build_for(
         .collect::<Vec<_>>();
     let coverage = receipts
         .iter()
-        .any(|r| r["format"] == "codevalanche.conversation_handoff_delivery.v2");
+        .any(|r| r["format"] == DELIVERY_FORMAT_V2);
     let covered = receipts
         .iter()
-        .filter(|r| r["format"] == "codevalanche.conversation_handoff_delivery.v2")
+        .filter(|r| r["format"] == DELIVERY_FORMAT_V2)
         .flat_map(|r| r["coveredMessageIds"].as_array().into_iter().flatten())
         .filter_map(Value::as_str)
         .collect::<BTreeSet<_>>();
     let cutoff_delivery = receipts.iter().rev().find(|r| {
         r["through"].is_object()
-            && (!coverage || r["format"] == "codevalanche.conversation_handoff_delivery.v1")
+            && (!coverage || r["format"] == DELIVERY_FORMAT_V1)
     });
     let cutoff = cutoff_delivery
         .map(|r| text(&r["through"]["createdAt"]))
@@ -169,6 +181,10 @@ fn build_for(
                 None
             }
         });
+    // The current message already carries the words of a turn it retries.
+    let current = text(&input["currentPrompt"]).trim();
+    let retried =
+        |m: &Value| cut_short(m) && m["role"] == "user" && text(&m["body"]).trim() == current;
     let mut seen = BTreeSet::new();
     let delta = accepted
         .iter()
@@ -177,6 +193,7 @@ fn build_for(
             let missing = m["source"] == "material" && !m["acceptedMaterial"].is_object();
             m["source"] != "dispatch"
                 && !owns(m)
+                && !retried(m)
                 && !covered.contains(text(&m["id"]))
                 && (missing || cutoff.is_none_or(|c| text(&m["createdAt"]) >= c))
                 && (missing
@@ -220,6 +237,12 @@ fn build_for(
         &|row| privacy::public_row(row, secrets, switch),
         available,
         compact_handoff || (local && input["requireFullConversationContext"] != true),
+        receipts
+            .iter()
+            .filter(|r| r["format"] == DELIVERY_FORMAT_V2)
+            .filter(|r| r["through"].is_object())
+            .map(|r| chronology(&r["through"]))
+            .max(),
     );
     let mut selected = Vec::new();
     let mut covered_ids = Vec::new();
@@ -230,7 +253,9 @@ fn build_for(
             omitted.push(&m["id"]);
             continue;
         };
-        let partial = !compact_handoff && line.summarized;
+        // A digest can summarize an assistant's progress. An excerpt of a
+        // request cannot stand in for the user's full instructions.
+        let partial = line.summarized && (!compact_handoff || m["role"] == "user");
         selected.push(line.text);
         if partial || !m["materialIssue"].is_null() {
             omitted.push(&m["id"]);
@@ -245,6 +270,7 @@ fn build_for(
             materials.push(material);
         }
     }
+    covered_ids.extend(accepted.iter().filter(|m| retried(m)).map(|m| &m["id"]));
     result["omittedMessages"] = json!(omitted.len());
     result["omittedMessageIds"] = json!(omitted);
     result["coveredMessageIds"] = json!(covered_ids);

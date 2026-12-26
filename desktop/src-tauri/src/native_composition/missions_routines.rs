@@ -146,6 +146,10 @@ pub fn execution(
         .map_err(|e| failed(e.to_string()))?
         .filter(|p| p.tenant_id == request.context.tenant_id)
         .ok_or_else(|| domain::DomainError::new(404, "mission_routine_project_missing"))?;
+    // F04: the last look before the start. The owner's own "Run now" goes on.
+    if !matches!(request.lease.identity, domain::delivery::DeliveryIdentityV1::Manual { .. }) && missions::engine().is_some_and(|m| m.starts_nothing(&project.workspace_id)) {
+        return Err(failed("mission_project_paused".into()));
+    }
     if let Some((start, tool)) = engine
         .store
         .routine_run_payloads(&project.workspace_id, run_id, &request.lease.delivery_id)

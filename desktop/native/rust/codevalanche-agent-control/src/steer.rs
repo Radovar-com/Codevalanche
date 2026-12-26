@@ -61,15 +61,27 @@ pub fn run_key(scope: &Value) -> String {
 pub fn body_hash(message: &str) -> String {
     sha256_text(&canonical_json(&json!({"message":message,"materials":[]})))
 }
+/// The refusals that surely left the turn without the words. A code that is
+/// not here counts as unknown, so a new refusal of an actor is added here.
 pub fn definite_refusal(error: &str) -> bool {
     matches!(
         error,
         "run_not_live"
+            | "run_not_live_or_identity_missing"
             | "message_empty"
             | "message_identity_required"
             | "message_identity_conflict"
             | "stdin_closed"
             | "turn_rejected"
+            // Gemini takes no words during a turn; Pi answered that it did not take these.
+            | "gemini_cli_follow_up_unsupported"
+            | "pi_steer_refused"
+            // Refused before the program was sent anything.
+            | "retained_cli_check_failed"
+            | "actor_stopping"
+            | "actor_closed"
+            | "actor_handed_over"
+            | "actor_mailbox_full"
     )
 }
 fn hex64(value: &Value) -> bool {
@@ -449,5 +461,20 @@ impl<P: ReceiptPersistence> ReceiptAuthority<P> {
             receipt = self.project_receipt(ports, input, &scope, receipt)
         }
         Ok(receipt_outcome(receipt))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::definite_refusal;
+
+    #[test]
+    fn a_program_that_says_no_is_a_refusal_and_an_unanswered_one_is_not() {
+        for code in ["gemini_cli_follow_up_unsupported", "pi_steer_refused", "actor_stopping", "actor_mailbox_full"] {
+            assert!(definite_refusal(code), "{code}");
+        }
+        for code in ["steer_delivery_unknown", "run_owner_poisoned", ""] {
+            assert!(!definite_refusal(code), "{code}");
+        }
     }
 }

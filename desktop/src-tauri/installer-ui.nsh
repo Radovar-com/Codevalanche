@@ -1460,8 +1460,11 @@ FunctionEnd
   System::Call "user32::SetWindowPos(p ${OUT}, p 0, i ${X}, i ${Y}, i ${W}, i ${H}, i ${CV_SWP_NOZORDER})"
   SetCtlColors ${OUT} "${FG}" "${FILL}"
   ; SS_CENTER | SS_CENTERIMAGE | WS_CLIPSIBLINGS: nsDialogs creates its controls
-  ; without the clip bit, and this one sits on top of two raw statics.
+  ; without the clip bit, and this one sits on top of two raw statics. The type
+  ; bits (SS_TYPEMASK, 0x1F) are cleared first: in RTL nsDialogs makes the label
+  ; SS_RIGHT, and SS_RIGHT | SS_CENTER is SS_ICON, which never draws the tick.
   System::Call "user32::GetWindowLongW(p ${OUT}, i ${CV_GWL_STYLE}) i .r1"
+  IntOp $1 $1 & 0xFFFFFFE0
   IntOp $1 $1 | 0x04000201
   System::Call "user32::SetWindowLongW(p ${OUT}, i ${CV_GWL_STYLE}, i $1)"
   !insertmacro CV_RAISE ${OUT}

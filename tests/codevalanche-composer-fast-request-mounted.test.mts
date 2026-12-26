@@ -25,6 +25,8 @@ async function waitForRunningComposer(page: import("@playwright/test").Page) {
   await page.waitForFunction(texts => texts.includes(document.querySelector("textarea")?.getAttribute("placeholder") ?? ""), running)
   await page.getByRole("button", { name: "studio.core.sendMessage", exact: true }).waitFor()
 }
+/** That many frames drawn, so what was about to leave by itself has had its chance to. */
+const painted = (page: import("@playwright/test").Page, frames: number) => page.evaluate(async count => { for (let i = 0; i < count; i++) await new Promise(frame => requestAnimationFrame(frame)) }, frames)
 /** The run is over: the box no longer shows a running placeholder (there may never have been a Stop to wait out). */
 async function waitForIdleComposer(page: import("@playwright/test").Page) {
   const running = [CODEVALANCHE_STUDIO_MESSAGES_EN["studio.composer.placeholderWhileRunning"], CODEVALANCHE_STUDIO_MESSAGES_EN["studio.composer.placeholderWhileQueued"]]
@@ -254,6 +256,110 @@ test("SOL-24n 0015: Send while the model list reloads is held, keeps the draft, 
   assert.deepEqual(errors, [])
 })
 
+// 23 Dec 2026, Windows: Enter 27-78 ms after a file was attached, with the agent at work, was lost ten times of ten:
+// nothing left, nothing was said, and the words and the file stayed in the box.
+async function openUploadingBox(t: { after(run: () => Promise<void>): void }, running: boolean) {
+  const browser = await chromium.launch({ headless: true })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  await page.setContent('<div id="root"></div>')
+  await page.evaluate(() => {
+    Object.defineProperty(window, "localStorage", { configurable: true,
+      value: { getItem: () => null, setItem() {}, removeItem() {} } })
+  })
+  await page.addScriptTag({ content: await buildBrowserBundle() })
+  const textarea = page.locator("textarea")
+  await textarea.waitFor()
+  const setFile = async (status: string) => {
+    await page.evaluate((value) => (globalThis as any).__setAttachments([{ localId: "f", id: "f", batchId: "b", fileName: "nota.txt", mimeType: "text/plain", sizeBytes: 4, kind: "document", status: value }]), status)
+    await page.waitForFunction((value) => (globalThis as any).__renderedAttachments === value, status)
+  }
+  const sent = () => page.evaluate(() => globalThis.__fastSubmitHarness.requests().length + globalThis.__fastSubmitHarness.queued().length)
+  await page.evaluate((value) => globalThis.__fastSubmitHarness.setRunning(value), running)
+  await setFile("uploading")
+  return { page, errors, textarea, setFile, sent }
+}
+
+for (const running of [true, false]) {
+  test(`Enter while a file is still uploading ${running ? "during a turn" : "between turns"} leaves by itself, once, when the file is ready`, async (t) => {
+    const { page, errors, textarea, setFile, sent } = await openUploadingBox(t, running)
+    await textarea.press("Enter")
+    await textarea.press("Enter")
+    await painted(page, 18)
+    assert.equal(await sent(), 0, "not without its file")
+    assert.equal(await textarea.inputValue(), "Ship it")
+    await setFile("ready")
+    await page.waitForFunction(() => globalThis.__fastSubmitHarness.requests().length + globalThis.__fastSubmitHarness.queued().length > 0, undefined, { timeout: 5000 })
+    await painted(page, 48)
+    assert.equal(await sent(), 1, "pressed twice, sent once")
+    assert.deepEqual(await page.evaluate(() => globalThis.__fastSubmitHarness.composerErrors()), [])
+    assert.deepEqual(errors, [])
+  })
+
+  test(`a held Send ${running ? "during a turn" : "between turns"} never leaves without the file that failed to upload`, async (t) => {
+    const { page, errors, textarea, setFile, sent } = await openUploadingBox(t, running)
+    await textarea.press("Enter")
+    await setFile("error")
+    await painted(page, 48)
+    assert.equal(await sent(), 0)
+    assert.equal(await textarea.inputValue(), "Ship it", "the words stay, beside the file that says it failed")
+    assert.deepEqual(errors, [])
+  })
+}
+
+for (const key of ["Enter", "Control+Enter"]) test(`${key} held for a file keeps the way it was pressed for`, async (t) => {
+  const { page, errors, textarea, setFile } = await openUploadingBox(t, true)
+  await page.evaluate(() => { (globalThis as any).__followUpCapability = { effectiveBehavior: "steer", steerSupported: true } })
+  await setFile("uploading")
+  await textarea.press(key)
+  await setFile("ready")
+  await page.waitForFunction(() => (globalThis as any).__submitContexts?.length > 0, undefined, { timeout: 5000 })
+  assert.deepEqual(await page.evaluate(() => (globalThis as any).__submitContexts), [key === "Control+Enter"])
+  assert.deepEqual(errors, [])
+})
+
+for (const held of [true, false]) test(`Stop ${held ? "after a held Enter" : "with words in the box"} stops at once while a file uploads, and nothing leaves after it`, async (t) => {
+  const { page, errors, textarea, setFile, sent } = await openUploadingBox(t, true)
+  if (held) await textarea.press("Enter")
+  await textarea.press("Escape")
+  await page.waitForFunction(() => globalThis.__fastSubmitHarness.stops() === 1, undefined, { timeout: 2000 })
+  await page.evaluate(() => globalThis.__fastSubmitHarness.setRunning(false))
+  await setFile("ready")
+  await painted(page, 48)
+  assert.equal(await sent(), 0, "Stop is the last word")
+  assert.equal(await textarea.inputValue(), "Ship it")
+  assert.deepEqual(errors, [])
+})
+
+test("a Stop pressed elsewhere (the goal card, the PC load panel, another window) lets a held Enter go", async (t) => {
+  const { page, errors, textarea, setFile, sent } = await openUploadingBox(t, true)
+  await textarea.press("Enter")
+  // What the goal card's Stop, Force stop and a Stop in another window all count (agentChatReturnedFollowUp.ts).
+  await page.evaluate(() => (globalThis as any).__noteStop("ws:conversation-1"))
+  await page.evaluate(() => globalThis.__fastSubmitHarness.setRunning(false))
+  await setFile("ready")
+  await painted(page, 48)
+  assert.equal(await sent(), 0, "Stop is the last word")
+  assert.equal(await textarea.inputValue(), "Ship it")
+  assert.deepEqual(errors, [])
+})
+
+test("Ctrl+Enter whose file failed leaves nothing behind: the next plain Enter goes the plain way", async (t) => {
+  const { page, errors, textarea, setFile } = await openUploadingBox(t, true)
+  await page.evaluate(() => { (globalThis as any).__followUpCapability = { effectiveBehavior: "steer", steerSupported: true } })
+  await setFile("uploading")
+  await textarea.press("Control+Enter")
+  await setFile("error")
+  await page.evaluate(() => (globalThis as any).__setAttachments([]))
+  await page.waitForFunction(() => (globalThis as any).__renderedAttachments === "")
+  await textarea.press("Enter")
+  await page.waitForFunction(() => (globalThis as any).__submitContexts?.length > 0, undefined, { timeout: 5000 })
+  assert.deepEqual(await page.evaluate(() => (globalThis as any).__submitContexts), [false])
+  assert.deepEqual(errors, [])
+})
+
 test("SOL-24n 0015: a held Send lets go when the words change, and never sends the old words", async (t) => {
   const browser = await chromium.launch({ headless: true })
   t.after(() => browser.close())
@@ -341,7 +447,7 @@ test("Linux WebKit Send retains older queued keys and cancels on a newer edit", 
       return document.activeElement === box
     }, later)
     assert.ok(focused)
-    await page.waitForTimeout(300)
+    await painted(page, 18)
     const sent = await page.evaluate(() => globalThis.__fastSubmitHarness.requests().map(x => x.prompt))
     assert.deepEqual(sent, later ? [] : ["first a"])
     if (later) assert.equal(await editor.inputValue(), "first a")
@@ -988,7 +1094,10 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
     "./codevalancheStudioComposerQuoteSources": await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioComposerQuoteSources.ts")),
     "./codevalancheVoiceModeComposerDraft": await compile(path.join(ROOT, "app/studio/_components/codevalancheVoiceModeComposerDraft.ts")),
     "./useCodevalancheStudioVoiceReply": await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioVoiceReply.ts")),
+    "./codevalancheStudioRequestDrafts": await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioRequestDrafts.ts")),
+    "@/lib/agent/codevalancheAgentStudioPendingApproval": `exports.listCodevalancheAgentStudioPendingApprovals = projection => projection?.pendingApproval ? [...(projection.olderPendingApprovals ?? []), projection.pendingApproval] : [];`,
     "./CodevalancheStudioChatTranscriptView": await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioChatTranscriptView.tsx")),
+    "./useCodevalancheStudioNewTaskScreen": await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioNewTaskScreen.ts")),
     "./CodevalancheStudioChatComposerView": await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioChatComposerView.tsx")),
     "./InlineChip": empty(["InlineChip"]),
     "./containers/studioChatAttachmentModel": "module.exports = require('@/app/studio/_components/containers/studioChatAttachmentModel');",
@@ -1188,6 +1297,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
     "./codevalancheComposerLiveDictationOverlay.ts": await compile(path.join(ROOT, "app/studio/_components/codevalancheComposerLiveDictationOverlay.ts")),
     "./keyboard-shortcuts.ts": "module.exports = require('../../../lib/ui/keyboard-shortcuts.ts');",
     "@/app/studio/_components/CodevalancheStudioModelPicker": empty(["CodevalancheStudioModelPicker"]),
+    "./CodevalancheStudioRunOnPicker": `${empty(["CodevalancheStudioRunOnPicker"])} exports.useCodevalancheStudioRunOn = () => ({ available: false, runOn: "thisPc", pcs: [] }); exports.useCodevalancheStudioRunOnSubmit = (input) => input.submitHere;`,
     "@/app/studio/_components/CodevalancheStudioEffortPicker": `
       const React = require("react");
       exports.CodevalancheStudioEffortPicker = (props) => React.createElement(React.Fragment, null,
@@ -1287,6 +1397,10 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
     // #159: the panel counts the follow-up list by the list's own rule; no queue on the Fast request path.
     "./codevalancheStudioComposerFollowUpQueueModel": "exports.selectStudioComposerFollowUpListedRows = (queue) => queue.slice(); exports.selectStudioQueuedRowsNotYetInConversation = (rows) => rows.slice();",
     "./containers/studioChatModelRouting": "exports.supportsStudioChatAttachmentsModel = () => true;",
+    // "Run on" another PC (18 Dec 2026): no other PC here, so the form submits as it is.
+    "./CodevalancheStudioRunOnPicker": "exports.CodevalancheStudioRunOnPicker = () => null; exports.useCodevalancheStudioRunOn = () => ({ available: false, runOn: 'thisPc', pcs: [] }); exports.useCodevalancheStudioRunOnSubmit = ({ submitHere }) => (event) => { void submitHere(event) };",
+    // Emoji reactions (22 Dec 2026) have their own mounted test; here the transcript passes through.
+    "./CodevalancheStudioMessageReactions": "exports.CodevalancheStudioMessageReactionsProvider = ({ children }) => children; exports.CodevalancheStudioMessageReactionButton = exports.CodevalancheStudioMessageReactionChips = () => null;",
     "./codevalancheResponseTimelineModel": "exports.hasCodevalancheTerminalVerdictInTranscript = () => false;",
     "../../../lib/agent/codevalancheAgentRunStatusTable.ts": await compile(path.join(ROOT, "lib/agent/codevalancheAgentRunStatusTable.ts")),
     // 28 Nov 2026: the transcript and the composer each sit in a panel boundary; here it only passes its children on.
@@ -1427,6 +1541,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   modules["./CodevalancheStudioComposerEditorRowView"] = await compile(path.join(ROOT, "app/studio/_components/CodevalancheStudioComposerEditorRowView.tsx"))
   modules["./containers/agentChatComposerAdmission"] = await compile(path.join(ROOT, "app/studio/_components/containers/agentChatComposerAdmission.ts"))
   modules["./containers/agentChatBlockingSlot"] = await compile(path.join(ROOT, "app/studio/_components/containers/agentChatBlockingSlot.tsx"))
+  modules["./containers/agentChatWatchedAnswer"] = await compile(path.join(ROOT, "app/studio/_components/containers/agentChatWatchedAnswer.ts"))
   // 24 Nov 2026 (NEWPROJ-24n): the shelf leaves out archived projects; none are archived here.
   modules["./project-settings/useCodevalancheStudioArchivedProjects.ts"] = "exports.useCodevalancheStudioArchivedProjects = () => ({});"
   modules["./onboarding/useCodevalancheFirstRunComposerBinding.ts"] = "exports.useCodevalancheFirstRunAuthorityGeneration = () => null;"
@@ -1440,6 +1555,7 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   modules["./useCodevalancheStudioClaudeSettingsTrust"] = await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioClaudeSettingsTrust.ts"))
   modules["./CodevalancheStudioCoordinatorActivity.tsx"] = "exports.CodevalancheStudioCoordinatorActivity = () => null;"
   modules["./CodevalancheStudioCoordinatorWorkedLine.tsx"] = "exports.CodevalancheStudioCoordinatorWorkedLine = () => null;"
+  modules["./CodevalancheStudioThreadNotStarted.tsx"] = "exports.CodevalancheStudioThreadNotStarted = input => input.children;"
   // Hands-free voice mode (sol/voce-hands-free): the transcript reads the voice-mode live store and renders its
   // live bubbles; both run for real (only React), and with voice mode off they show nothing.
   modules["./codevalancheVoiceModeLive.ts"] = await compile(path.join(ROOT, "app/studio/_components/codevalancheVoiceModeLive.ts"))
@@ -1453,6 +1569,10 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   modules["@/lib/desktop/codevalancheDesktopHarnessCommandsClient"] = await compile(path.join(ROOT, "lib/desktop/codevalancheDesktopHarnessCommandsClient.ts"))
   modules["./transcript/codevalancheTranscriptChangedFilesPlacement.ts"] = await compile(path.join(ROOT, "app/studio/_components/transcript/codevalancheTranscriptChangedFilesPlacement.ts"))
   modules["./codevalancheResponseTimelineRunFolder"] = await compile(path.join(ROOT, "app/studio/_components/codevalancheResponseTimelineRunFolder.ts"))
+  // The run folder row asks the sidebar's own rule which copies belong to the app.
+  modules["./codevalancheStudioProjectSidebarGroupsModel.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"))
+  modules["./codevalancheStudioAppOwnFolder.ts"] = await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioAppOwnFolder.ts"))
+  modules["./codevalancheStudioProjectSidebarGroupsModel.ts"] = await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioProjectSidebarGroupsModel.ts"))
   modules["./codevalancheStudioPageHeartbeatModel.ts"] = await compile(path.join(ROOT, "app/studio/_components/codevalancheStudioPageHeartbeatModel.ts"))
   modules["@/lib/codevalanche/session/codevalancheWelcomeScreenVisibility.ts"] = await compile(path.join(ROOT, "lib/codevalanche/session/codevalancheWelcomeScreenVisibility.ts"))
   // P07 (5e0756e076): the client builds its route addresses from the generated catalog (pure, no imports).
@@ -1533,6 +1653,14 @@ async function buildBrowserBundle(permissionReady = true, slashProbe = false, de
   // Bootstrap read-recovery module compiled from real source; aliases its single already-compiled timing dependency.
   modules["../../../../lib/desktop/codevalancheDesktopBootRequestTiming.ts"] ??= "module.exports = require('@/lib/desktop/codevalancheDesktopBootRequestTiming.ts');"
   modules["./boot/codevalancheStudioReadRecovery.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/boot/codevalancheStudioReadRecovery.ts"))
+  // F01 (23 Dec 2026): these conversations belong to no Coordinator's team, so the box keeps its own words and no link asks for old history.
+  modules["./useCodevalancheStudioComposerRecipient"] ??= "exports.useCodevalancheStudioComposerRecipient = () => null;"
+  // What New task shows (N48, 23 Dec 2026) runs for real.
+  modules["./useCodevalancheStudioNewTaskScreen"] ??= await compile(path.join(ROOT, "app/studio/_components/useCodevalancheStudioNewTaskScreen.ts"))
+  // The held Send reads the person's Stops from the real count.
+  modules["./containers/agentChatReturnedFollowUp.ts"] ??= await compile(path.join(ROOT, "app/studio/_components/containers/agentChatReturnedFollowUp.ts"))
+  modules["./agentChatLostFollowUps.ts"] ??= "module.exports = require('./containers/agentChatLostFollowUps');"
+  modules["./codevalancheStudioMessageReach"] ??= "exports.useCodevalancheStudioMessageReader = () => {};"
   const factories = Object.entries(modules).map(([id, source]) => (
     `${JSON.stringify(id)}: function(module, exports, require, process) {\n${source}\n}`
   )).join(",\n")
@@ -1652,6 +1780,10 @@ function compileEntry(permissionReady: boolean, latchSource: string, admissionSo
       // SOL-24n 0013: the model list reloading after a turn (the picker's spinner).
       const [modelsLoading, updateModelsLoading] = useState(false);
       globalThis.__renderedModelsLoading = modelsLoading;
+      const [attachments, updateAttachments] = useState([]);
+      globalThis.__renderedAttachments = attachments.map((file) => file.status).join();
+      globalThis.__setAttachments = updateAttachments;
+      globalThis.__noteStop = require("./containers/agentChatReturnedFollowUp.ts").noteAgentChatPersonStop;
       const [agentPrompt, updateAgentPrompt] = useState(${JSON.stringify(slashProbe || compactProbe ? "" : "Ship it")});
       const [streamText, updateStreamText] = useState("");
       const chatInputRef = React.useRef(null);
@@ -1710,7 +1842,7 @@ function compileEntry(permissionReady: boolean, latchSource: string, admissionSo
         onResumeActiveGoal() {}, onStopActiveGoal() {}, desktopAgentRevertState: null, runningStatusLabel: "", runningMode: "write",
         runningElapsedMs: 0, latestReviewCompare: null, runningReviewCompare: null, copiedChatMessageId: null,
         collapsedChangedFilesByMessageId: {}, showScrollToBottom: false, chatScrollRef: createRef(), anchorSpacerRef: createRef(), chatInputRef,
-        agentPrompt, composerReferences: [], onChangeComposerReferences() {}, pendingAttachments: [], isSubmittingPrompt: submitting,
+        agentPrompt, composerReferences: [], onChangeComposerReferences() {}, pendingAttachments: attachments, isSubmittingPrompt: submitting,
         isRunningAgent: running, skillSelection: null, onChangeSkillSelection() {}, aiContextInspectorOpen: false, aiContextInspectorLoading: false,
         aiContextInspectorError: null, aiContextInspectorView: {}, aiContextDecisions: {}, chatModelPickerAnchor: null, chatModelPickerRef: createRef(),
         chatModelsStatus: modelsLoading ? "loading" : "ready", availableChatModelIntelligenceSet: new Set(["low", "medium", "high"]), chatModelFallbackNote: "",
@@ -1718,7 +1850,9 @@ function compileEntry(permissionReady: boolean, latchSource: string, admissionSo
         onSelectNativePermission() {}, selectedChatModelId: modelId, selectedChatModelIntelligence: "medium", selectedChatModelIntelligenceLabel: "Medium",
         selectedChatModelShortLabel: modelId, selectedChatModelTriggerShortLabel: modelId, chatModelTriggerLabel: modelId, chatModelTriggerTitle: modelId,
         chatModelPickerView: "root", desktopModeEnabled: true, onScroll() {}, onScrollToBottom() {}, onReviewRunningChanges() {},
-        onRunAgentLoop(event, submission) {
+        followUpCapability: globalThis.__followUpCapability,
+        onRunAgentLoop(event, submission, context) {
+          (globalThis.__submitContexts ||= []).push(context?.followUpAlternate === true);
           event.preventDefault();
           requests.push({ modelId, prompt: chatInputRef.current?.value ?? agentPrompt, ...(submission ? { nativeParameter: submission.parameter } : {}) });
           if (deferInitialStart) {

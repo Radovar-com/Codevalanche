@@ -247,7 +247,7 @@ impl AutomationDomain {
                     }
                     let state = self.delivery.read()?;
                     let mut runs = g.runs()?;
-                    if state.active.is_some_and(|l| {
+                    if state.leases().any(|l| {
                         l.authority_id.as_str()
                             == format!("adv1:{}:{id}", workspace_digest(&w.root))
                     }) || runs
@@ -417,7 +417,7 @@ impl AutomationDomain {
                 a.enabled = false
             }
             let own: Vec<_> = runs.iter().filter(|r| r["automationId"] == a.id).collect();
-            let active = state.active.as_ref().filter(|l| {
+            let active = state.leases().find(|l| {
                 l.authority_id.as_str() == format!("adv1:{}:{}", workspace_digest(&w.root), a.id)
             });
             let running_row = active.and_then(|l| own.iter().find(|r| r["runId"] == l.run_id));
@@ -475,7 +475,7 @@ impl AutomationDomain {
     pub fn clock_inventory(&self, c: &AdmittedContext, now: i64) -> Result<Value> {
         let state = self.delivery.read()?;
         let mut deadlines = vec![];
-        let mut blocked = state.active.is_some() || !state.projections.is_empty();
+        let mut blocked = state.leases().next().is_some() || !state.projections.is_empty();
         let health = self
             .health
             .lock()

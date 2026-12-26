@@ -65,7 +65,7 @@ export const PREVIEW_DEFAULT_MODEL = {
     driverId: "codex", modelId: "gpt-6-sol", harnessId: "codex",
   },
   harnessAvailability: [{ harnessId: "codex", executable: true, reason: null }],
-  reasoningEfforts: ["low", "medium", "high", "xhigh"], defaultReasoningEffort: "medium",
+  reasoningEfforts: ["low", "medium", "high", "xhigh", "ultra", "persistent"], defaultReasoningEffort: "medium",
 } satisfies CodevalancheChatModelOption
 
 export const PREVIEW_MODELS: CodevalancheChatModelOption[] = [PREVIEW_DEFAULT_MODEL, {

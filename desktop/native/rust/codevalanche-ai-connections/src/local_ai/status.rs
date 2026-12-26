@@ -86,21 +86,24 @@ pub fn installed_models(ctx: &Context) -> Vec<InstalledModel> {
     models
 }
 /// Live OS hardware probe (64-bit GPU VRAM via Windows driver registry +
-/// physical RAM), shared with engine-control.
-pub(super) fn browse_fingerprint() -> Value {
+/// physical RAM), shared with engine-control. Starting a model first closes
+/// the one that is loaded, so its video memory counts as free for a verdict.
+pub(super) fn browse_fingerprint(loaded_model_vram: u64) -> Value {
     let hw = codevalanche_engine_control::hardware::probe_system();
     let max_vram = hw.max_vram_bytes();
-    let gib = 1024u64 * 1024 * 1024;
     let fp_id = hw.primary_gpu().map(|g| format!("{}:{}", g.name, g.vram_bytes));
     json!({
         "totalRamBytes": hw.total_ram_bytes,
         "availableRamBytes": hw.available_ram_bytes,
         "maxVramBytes": max_vram,
-        "availableVramBytes": max_vram.map(|v| v.saturating_sub(2 * gib).max(v / 2)),
+        "availableVramBytes": free_once_closed(max_vram, hw.available_vram_bytes(), loaded_model_vram),
         "gpuProbeStatus": hw.gpu_probe_status,
         "hasUnreadableVram": false,
         "fingerprintId": fp_id,
     })
+}
+fn free_once_closed(total: Option<u64>, free: Option<u64>, loaded_model_vram: u64) -> Option<u64> {
+    Some(free?.saturating_add(loaded_model_vram).min(total?))
 }
 pub fn bytes(value: u64, base: f64) -> String {
     if value == 0 {
@@ -151,14 +154,25 @@ pub fn build(
     jobs: Vec<Value>,
     settings_document: &Value,
 ) -> Result<Value, LocalError> {
+    build_with_probe(ctx, runtime, jobs, settings_document, codevalanche_engine_control::hardware::probe_system)
+}
+
+pub(super) fn build_with_probe(
+    ctx: &Context,
+    runtime: Value,
+    jobs: Vec<Value>,
+    settings_document: &Value,
+    probe: impl FnOnce() -> codevalanche_engine_control::hardware::HardwareProfile,
+) -> Result<Value, LocalError> {
     let store = model_store(ctx)?;
-    let native_catalog = load_catalog().map_err(|_| {
+    let corrupt = || {
         LocalError::new(
             500,
             "local_models_corrupt",
             "The compiled model catalog is unreadable.",
         )
-    })?;
+    };
+    let native_catalog = load_catalog().map_err(|_| corrupt())?;
     let inventory = ModelInventory::capture(&store);
     let registry = inventory.records();
     let receipts = receipt_models_at(&store);
@@ -174,14 +188,16 @@ pub fn build(
         .cloned()
         .filter(Value::is_object)
         .unwrap_or_else(|| json!({}));
-    for section in declarations["sections"].as_array_mut().unwrap() {
-        for model in section["models"].as_array_mut().unwrap() {
+    let sections = declarations["sections"].as_array_mut().ok_or_else(corrupt)?;
+    for section in sections {
+        let models = section["models"].as_array_mut().ok_or_else(corrupt)?;
+        for model in models {
             model["installed"] = json!(records.iter().any(|r| r["tag"] == model["tag"]));
         }
     }
     let port = super::managed_engine_port(ctx);
     let status = json!({"provider":"creator-local","available":true,"installUrl":null,"engine":{"id":"creator-local","label":"Codevalanche Local AI Engine","available":true,"managedByCodevalanche":true,"bundledInstallerAvailable":true,"compatibilityRuntime":"codevalanche-local-http","baseUrl":format!("http://127.0.0.1:{port}"),"disclosure":{"title":"Engine details","installPath":ctx.user_data.join("codevalanche-engine"),"dataPath":store,"uninstall":"Use Uninstall engine to stop Codevalanche's managed engine and remove the engine metadata. Delete model removes GGUF files from the model store.","externalPrograms":"None installed by this action."}},"installedModels":models,"installedModelIds":ids,"defaults":defaults,"catalog":declarations["sections"]});
-    let hw = codevalanche_engine_control::hardware::probe_system();
+    let hw = probe();
     let fp = json!({
         "totalRamBytes": hw.total_ram_bytes,
         "availableRamBytes": hw.available_ram_bytes,
@@ -196,29 +212,30 @@ pub fn build(
             "integrated": g.integrated,
         })).collect::<Vec<_>>(),
     });
-    let judgements: BTreeMap<String, Value> = BTreeMap::new();
-    let agent_models = declarations["sections"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .flat_map(|s| s["models"].as_array().unwrap())
-        .filter(|m| m.get("agent").is_some())
-        .map(|m| {
-            let sz = m["sizeBytes"].as_u64().unwrap_or(0);
-            let verdict = match codevalanche_engine_control::hardware::enforce_load_guardrail("relaxed", None, sz, &hw) {
-                Ok(()) if hw.max_vram_bytes().is_some_and(|v| sz <= v.saturating_sub(2 * 1024 * 1024 * 1024)) => "recommended",
-                Ok(()) => "compatible",
-                Err(_) => "too_large",
-            };
-            json!({"modelId":m["modelId"],"label":m["label"],"verdict":verdict,"reason":Value::Null})
+    let mut judgements: BTreeMap<String, Value> = BTreeMap::new();
+    // The engine catalog includes every part counted at load time, including vision adapters.
+    let relaxed_budget = codevalanche_engine_control::hardware::guardrail_budget_bytes("relaxed", None, &hw);
+    let agent_models = native_catalog.iter()
+        .filter(|model| model.architecture_runnable && model.size_bytes > 0)
+        .map(|model| {
+            let mut row = json!({"modelId":model.model_id,"label":model.label});
+            match codevalanche_engine_control::hardware::enforce_load_guardrail(
+                "relaxed", None, model.total_size_bytes(), &hw,
+            ) {
+                Ok(()) if relaxed_budget.is_none() => row["verdict"] = json!("unverified"),
+                Ok(()) => row["verdict"] = json!("runnable"),
+                Err(reason) => {
+                    row["verdict"] = json!("insufficient");
+                    row["reason"] = json!(reason);
+                }
+            }
+            row
         })
         .collect::<Vec<_>>();
     let gib = 1024u64 * 1024 * 1024;
     let primary = hw.primary_gpu();
     let total_vram = hw.max_vram_bytes();
-    let avail_vram = total_vram.map(|v| v.saturating_sub(2 * gib).max(v / 2));
     let total_ram_gb = hw.total_ram_bytes.map(|b| (b as f64 / gib as f64).round() as u64).unwrap_or(0);
-    let relaxed_budget = codevalanche_engine_control::hardware::guardrail_budget_bytes("relaxed", None, &hw);
     let gpu_vram_label = total_vram.map(|b| {
         let gb = b as f64 / gib as f64;
         if (gb - gb.round()).abs() < 0.15 { format!("{:.0} GB", gb.round()) } else { format!("{gb:.1} GB") }
@@ -227,7 +244,7 @@ pub fn build(
         "totalRamBytes": hw.total_ram_bytes,
         "totalVramBytes": total_vram,
         "availableRamBytes": hw.available_ram_bytes,
-        "availableVramBytes": avail_vram,
+        "availableVramBytes": hw.available_vram_bytes(),
         "relaxedBudgetBytes": relaxed_budget,
         "totalRamGb": total_ram_gb,
         "logicalCpuCount": hw.logical_cpu_count,
@@ -247,6 +264,22 @@ pub fn build(
         .collect::<Vec<_>>();
     let snapshot = settings::snapshot(ctx, &bindings);
     let runtime_settings = snapshot["runtimeSettings"].clone();
+    // A passing size check alone cannot certify that a model runs. Only
+    // override the unverified first-run offer on a definite load refusal.
+    if records.is_empty() && runtime_settings["unavailableField"].is_null() {
+        if let (Some(starter), Some(mode)) = (
+            native_catalog.iter().find(|m| m.model_id == STARTER_ID),
+            runtime_settings["loadGuardrails"].as_str(),
+        ) {
+            let custom = runtime_settings["customMaxModelBytes"].as_u64();
+            if let Err(reason) = codevalanche_engine_control::hardware::enforce_load_guardrail(
+                mode, custom, starter.total_size_bytes(), &hw,
+            ) {
+                judgements.insert(starter.model_id.clone(),
+                    json!({"verdict":"insufficient","reason":reason}));
+            }
+        }
+    }
     let windows = engine::EngineRuntime::status_windows(
         ctx, &inventory, &native_catalog, &receipts, &records, &runtime, &hw,
     );
@@ -286,20 +319,20 @@ pub fn build(
         json!({"ok":true,"status":status,"jobs":jobs,"availabilityPending":true,"localArtifacts":local_artifacts,"orphanedModelDirectories":orphans::orphans_list(&store,&claimed).iter().map(|o|o.to_json()).collect::<Vec<_>>(),"modelIndex":model_index::load(ctx),"importedInstallations":registry.iter().map(|r|json!({"tag":r.tag,"modelId":r.model_id,"label":r.label,"sizeBytes":r.size_bytes,"architecture":r.architecture,"importedAt":r.provenance.imported_at,"source":r.provenance.source})).collect::<Vec<_>>(),"browseInstalls":browse,"runtimeSettings":runtime_settings,"modelRuntimeSettings":model_settings,"inferenceRuntime":inference(ctx),"registryWriter":{"available":true,"code":null,"message":null},"modelContexts":model_contexts,"hardware":hardware,"firstRun":first_run(&records,&jobs,&judgements),"runtime":runtime,"compatibility":records.iter().map(|r|compatibility(r["tag"].as_str().unwrap_or(""),&runtime,&fp,&json!(judgements))).collect::<Vec<_>>(),"installedLaunch":[],"error":null}),
     );
     let mut body = body.0;
-    body.as_object_mut().unwrap().extend(
-        super::store_usage::section(ctx, &store, &claimed)
-        .as_object()
-        .unwrap()
-        .clone(),
-    );
+    let Value::Object(usage) = super::store_usage::section(ctx, &store, &claimed) else {
+        return Err(corrupt());
+    };
+    body.as_object_mut().ok_or_else(corrupt)?.extend(usage);
     Ok(body)
 }
+const STARTER_ID: &str = "creator-local:qwen3.8:27b";
+
 pub(super) fn first_run(
     records: &[Value],
     jobs: &[Value],
     judgements: &BTreeMap<String, Value>,
 ) -> Value {
-    let id = "creator-local:qwen3.8:27b";
+    let id = STARTER_ID;
     let declarations = display_catalog();
     let starter = declarations["sections"]
         .as_array()
@@ -512,4 +545,15 @@ fn receipt_models_at(store: &Path) -> Vec<CatalogEntry> {
     }
     models.sort_by(|a, b| a.tag.cmp(&b.tag));
     models
+}
+#[cfg(test)]
+mod video_memory_tests {
+    use super::*;
+    #[test]
+    fn a_loaded_model_counts_as_free_only_when_the_card_was_measured() {
+        assert_eq!(free_once_closed(Some(16), Some(1), 0), Some(1));
+        assert_eq!(free_once_closed(Some(16), Some(1), 12), Some(13));
+        assert_eq!(free_once_closed(Some(16), Some(1), 20), Some(16));
+        assert_eq!(free_once_closed(Some(16), None, 12), None);
+    }
 }

@@ -36,6 +36,11 @@ export const SETTINGS_MODEL_LIBRARY_AND_COMPUTER_USE_LOCALE_KEYS = [
     description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx: Staff picks",
   },
   {
+    key: "settings.localModels.discover.firstResultsHeading",
+    description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx: First {count} Hugging Face results",
+    placeholders: ["count"],
+  },
+  {
     key: "settings.localModels.discover.resultsHeading",
     description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopLocalAiDiscoverPane.tsx: {count} Hugging Face results",
     placeholders: ["count"],

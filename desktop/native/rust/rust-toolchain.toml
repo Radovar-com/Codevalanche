@@ -1,4 +1,4 @@
 [toolchain]
 # Pinned: the exact toolchain the beachhead was built and evidenced with.
-channel = "1.97.1"
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]

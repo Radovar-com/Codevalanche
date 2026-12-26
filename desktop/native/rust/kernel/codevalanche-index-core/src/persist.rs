@@ -390,7 +390,7 @@ impl Scratch {
                 .join(format!(".{target_name}.{}.{sequence}.{nanos:x}.tmp", std::process::id()));
             // `create_new` so two writers can never share a temp file: a unique
             // name is an argument, exclusive creation is a guarantee.
-            match codevalanche_fs_journal::atomic::create_new_handle(&path) {
+            match codevalanche_fs_atomic::atomic::create_new_handle(&path) {
                 Ok(file) => return Ok(Self { path, file: Some(file), armed: true }),
                 Err(error) if error.kind() == ErrorKind::AlreadyExists && attempt < 8 => {
                     attempt += 1;
@@ -425,7 +425,7 @@ impl Scratch {
         self.file = None;
         let mut attempt = 0u32;
         loop {
-            match codevalanche_fs_journal::atomic::move_entry(&self.path, target) {
+            match codevalanche_fs_atomic::atomic::move_entry(&self.path, target) {
                 Ok(()) => {
                     self.armed = false;
                     // On Unix the rename is durable only once the directory

@@ -24,9 +24,10 @@ pub use notification::NotificationProjector;
 mod subagent;
 pub use subagent::SubagentForwarder;
 mod coalescer;
+mod delta_tail;
 pub use coalescer::OutputCoalescer;
 mod output;
-pub use output::{ImageStoreResult, OutputProjector};
+pub use output::{ImageStoreResult, OutputProjector, SUBAGENT_THREAD_EVENT};
 
 mod adapter;
 pub use adapter::CodexEventAdapter;

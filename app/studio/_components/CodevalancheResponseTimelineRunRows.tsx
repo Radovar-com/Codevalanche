@@ -1,5 +1,6 @@
 "use client"
 
+import { limitApprovalReason } from "../../../lib/agent/codevalancheAgentApprovalInput.ts"
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 
 import { CodevalancheStudioDiff } from "./CodevalancheStudioDiff"
@@ -58,6 +59,7 @@ import { CHAT_META_CLASS, CHAT_TITLE_CLASS } from "@/lib/ui/conversation-styles"
 import { CodevalancheRunFolderLine } from "./CodevalancheRunFolderLine"
 import { DisclosureChevron } from "@/components/ui/disclosure-chevron"
 import { codevalancheAgentRunStepsRegionId, useCodevalancheAgentRunHasStepRows } from "./CodevalancheAgentRunSteps"
+import { useStudioRequestDraft } from "./codevalancheStudioRequestDrafts"
 import { rememberCodevalancheAgentRunStepsExpanded, useCodevalancheAgentRunStepsExpanded } from "./CodevalancheAgentRunStepsHeader"
 
 // Lot G — G1 (UI-05): the approval card, the changes row's Details, Review and
@@ -144,6 +146,7 @@ export function LiveRow({
    */
   providerDriverId: CodevalancheProviderDriverId | null
 }) {
+  "use memo"
   const general = Boolean(part.headline) && isCodevalancheGeneralWorkingState({ activity: part.activity })
   const stretch = useCodevalancheWorkingVerbStretch({ runId: readCodevalancheWorkingVerbRunId(part.id), general })
   return (
@@ -390,6 +393,7 @@ type ApprovalPart = Extract<CodevalancheResponseTimelinePart, { kind: "approval"
 const isSupabaseApproval = (id: string) => id.startsWith("native_supabase_") || id.startsWith("native_service_supabase_")
 
 export function codevalancheStudioApprovalRequestTitle(part: ApprovalPart): string {
+  if (part.scope === "unsupported") return studioT("studio.steps.kind.approval")
   if (isSupabaseApproval(part.approvalId)) return studioT("studio.services.confirm", { target: part.cwd || "Supabase" })
   if (part.vercel) return translateCodevalancheSettings(vercelApprovalTitleKey(part.vercel))
   if (part.computerUse) return studioT("studio.core.computerUseApprovalTitle", { application: part.computerUse.application })
@@ -408,24 +412,30 @@ type ApprovalRowProps = {
   onAlwaysAllow?: () => void | Promise<void>
   /** `reason`: the owner's words, asked for only where the agent receives them (`part.denyReason`). */
   onDeny: (reason?: string) => void | Promise<void>
+  /** Keeps the unsent words of a "Deny" while the row is off screen. */
+  draftKey?: string
 }
 
 export function ApprovalRow(props: ApprovalRowProps) {
   const embedded = useCompactDecisionCards()
   const { part } = props
-  const content = <ApprovalContent {...props} />
+  const content = part.scope === "unsupported"
+    ? <p role="status" className="cv-decision-detail">{translateCodevalancheSettings("settings.voice.status.notSupported")}</p>
+    : <ApprovalContent {...props} />
   return embedded ? content : <CodevalancheStudioDecisionCard placement="conversation" data-testid="conversation-approval-card"
-    icon={<ShieldAlert />} title={codevalancheStudioApprovalRequestTitle(part)} waiting={studioT("studio.core.waitingForYourApproval")}
+    icon={<ShieldAlert />} title={codevalancheStudioApprovalRequestTitle(part)} waiting={part.scope === "unsupported" ? undefined : studioT("studio.core.waitingForYourApproval")}
     risk={part.vercel || part.computerUse ? undefined : part.riskLabel}>
     <CompactDecisionCards>{content}</CompactDecisionCards>
   </CodevalancheStudioDecisionCard>
 }
 
-function ApprovalContent({ part, pendingAction, onRunAction, onApproveOnce, onAlwaysAllow, onDeny }: ApprovalRowProps) {
+function ApprovalContent({ part, pendingAction, onRunAction, onApproveOnce, onAlwaysAllow, onDeny, draftKey }: ApprovalRowProps) {
   // SPEC-DECISIONS (14 Nov 2026): where the harness hands the words to the agent, "Deny" first asks
   // for them (optional); everywhere else it denies at once, as before.
-  const [denying, setDenying] = useState(false)
-  const [reason, setReason] = useState("")
+  const [{ denying, reason }, setDenial] = useStudioRequestDraft(draftKey, () => ({ denying: false, reason: "" }), Boolean(pendingAction))
+  // A field that comes back with its row does not take the keyboard from the composer.
+  const [openedHere, setOpenedHere] = useState(false)
+  const setDenying = (next: boolean) => { setOpenedHere(true); setDenial(current => ({ ...current, denying: next })) }
   if (isSupabaseApproval(part.approvalId)) return <CodevalancheSupabaseApprovalCard project={part.cwd || "Supabase"} query={part.commandPreview || ""} masked={part.maskedText === true} pending={Boolean(pendingAction)} onConfirm={()=>onRunAction("approve",onApproveOnce)} onDeny={()=>onRunAction("deny",onDeny)}/>
   if (part.vercel) return <VercelApprovalCard request={part.vercel} busy={!!pendingAction} onConfirm={()=>onRunAction("approve",onApproveOnce)} onCancel={()=>onRunAction("deny",onDeny)}/>
   if (part.computerUse && onAlwaysAllow) {
@@ -480,13 +490,12 @@ function ApprovalContent({ part, pendingAction, onRunAction, onApproveOnce, onAl
       </div> : null}
       {askReason ? <div className="cv-decision-actions">
         <Input
-          autoFocus
+          autoFocus={openedHere}
           value={reason}
           data-testid="codevalanche-approval-deny-reason"
           aria-label={studioT("studio.runCard.approval.denyReason")}
           placeholder={studioT("studio.runCard.approval.denyReason")}
-          maxLength={1000}
-          onChange={(event) => setReason(event.target.value)}
+          onChange={(event) => { const next = limitApprovalReason(event.target.value); setDenial(current => ({ ...current, reason: next })) }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!pendingAction) deny() }
             if (event.key === "Escape") { event.preventDefault(); setDenying(false) }
@@ -834,7 +843,8 @@ export function RunningReviewRow({
   return (
     <div className={TIMELINE_LIVE_ROW_CLASS}>
       <FileDiff className="size-[var(--cv-icon)] shrink-0 text-[var(--cv-fg-muted)]" />
-      <span className="font-medium text-[var(--cv-fg-secondary)]">{studioT("studio.count.files", { count: part.fileCount })}</span>
+      {part.fileCount > 0 ? <span className="font-medium text-[var(--cv-fg-secondary)]">{studioT("studio.count.files", { count: part.fileCount })}</span> : null}
+      {part.partial ? <span>{studioT("studio.diffStats.unknown", { count: part.partial })}</span> : null}
       {part.addedLineCount > 0 ? <span className="font-semibold text-[var(--cv-success)]">+{part.addedLineCount}</span> : null}
       {part.deletedLineCount > 0 ? <span className="font-semibold text-[var(--cv-danger)]">-{part.deletedLineCount}</span> : null}
       {part.durationLabel ? <span className="tabular-nums text-[var(--cv-fg-muted)]">{part.durationLabel}</span> : null}

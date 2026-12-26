@@ -15,6 +15,7 @@ use std::{
 const DEBOUNCE: Duration = Duration::from_secs(3);
 const REARM: Duration = Duration::from_secs(5 * 60);
 type Run = Arc<dyn Fn(&str) + Send + Sync>;
+type EpochRun = Arc<dyn Fn(&str, &BootEpoch) + Send + Sync>;
 #[derive(Clone)]
 pub struct Autosync {
     inner: Arc<Inner>,
@@ -28,7 +29,7 @@ pub struct BootEpoch {
 }
 struct Inner {
     roots: SourceRoots,
-    run: Run,
+    run: EpochRun,
     state: Mutex<State>,
 }
 struct Watch {
@@ -62,6 +63,9 @@ pub struct Health {
 }
 impl Autosync {
     pub fn new(roots: SourceRoots, run: Run) -> Self {
+        Self::with_epoch(roots, Arc::new(move |source, _| run(source)))
+    }
+    pub(super) fn with_epoch(roots: SourceRoots, run: EpochRun) -> Self {
         Self {
             inner: Arc::new(Inner {
                 roots,
@@ -327,11 +331,16 @@ impl Autosync {
         }
     }
     fn launch(&self, id: &str) {
+        let mut epoch;
         {
             let mut s = self.inner.state.lock().unwrap_or_else(|e| e.into_inner());
             if !s.running {
                 return;
             }
+            epoch = BootEpoch {
+                runtime: Arc::downgrade(&self.inner),
+                epoch: s.epoch,
+            };
             if !s.syncing.insert(id.into()) {
                 s.trailing.insert(id.into());
                 return;
@@ -341,9 +350,11 @@ impl Autosync {
         let id = id.to_string();
         thread::spawn(move || loop {
             let _ =
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (this.inner.run)(&id)));
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| (this.inner.run)(&id, &epoch)));
             let mut s = this.inner.state.lock().unwrap_or_else(|e| e.into_inner());
             if s.running && s.trailing.remove(&id) {
+                // A restart may have scheduled fresh work behind a retired callback.
+                epoch.epoch = s.epoch;
                 drop(s);
                 continue;
             }
@@ -411,7 +422,7 @@ impl Autosync {
     fn matches_epoch(&self, state: &State, epoch: &BootEpoch) -> bool {
         epoch.epoch == state.epoch && epoch.runtime.ptr_eq(&Arc::downgrade(&self.inner))
     }
-    fn epoch_is_current(&self, epoch: &BootEpoch) -> bool {
+    pub(super) fn epoch_is_current(&self, epoch: &BootEpoch) -> bool {
         let state = self.inner.state.lock().unwrap_or_else(|e| e.into_inner());
         self.matches_epoch(&state, epoch)
     }

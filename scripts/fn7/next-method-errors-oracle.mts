@@ -19,7 +19,7 @@ const base = "next/dist/server"
 const { autoImplementMethods } = require(`${base}/route-modules/app-route/helpers/auto-implement-methods.js`)
 const { isHTTPMethod, HTTP_METHODS } = require(`${base}/web/http.js`)
 
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../tests/fixtures/fn7-l7c/next-method-errors-node.json")
 
 const EXPORTED = [["GET"], ["POST"], ["GET", "POST"], ["POST", "DELETE"], ["GET", "POST", "DELETE"], ["GET", "HEAD"], ["OPTIONS", "POST"], ["PUT"], ["PATCH", "GET"]]

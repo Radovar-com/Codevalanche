@@ -73,6 +73,8 @@ export function createCodevalancheStudioQuitGate(input: {
    * the text, quits nothing and arms nothing.
    */
   readonly confirmDraftsBeforeQuit?: () => Promise<boolean>
+  /** A selected answer must be acknowledged before the window can close. */
+  readonly confirmDecisionsBeforeQuit?: () => Promise<boolean>
   /** The window came back because a draft is not saved: the person is told. */
   readonly draftsNotSaved?: () => void
   readonly armUpdateInstallOnQuit?: (request: { readonly quitConfirmed: boolean }) => Promise<void>
@@ -120,6 +122,9 @@ export function createCodevalancheStudioQuitGate(input: {
             return
           }
         }
+        // Drafts and decisions share the original save deadline. A late draft
+        // acknowledgement must never initiate delivery after the window returned.
+        const deadline = performance.now() + CODEVALANCHE_QUIT_GATE_DRAFTS_TIMEOUT_MS
         if (verdict !== "declined" && input.confirmDraftsBeforeQuit) {
           const confirmDrafts = input.confirmDraftsBeforeQuit
           let saved: boolean | undefined
@@ -135,6 +140,14 @@ export function createCodevalancheStudioQuitGate(input: {
             input.send("stay")
             // Telling is best effort; the window is already back.
             if (saved === undefined) void Promise.resolve().then(() => input.draftsNotSaved?.()).catch(() => undefined)
+            return
+          }
+        }
+        if (verdict !== "declined" && input.confirmDecisionsBeforeQuit) {
+          const remaining = deadline - performance.now()
+          if (remaining <= 0 || !await withinResult(Promise.resolve().then(input.confirmDecisionsBeforeQuit), remaining)) {
+            open = false
+            input.send("stay")
             return
           }
         }

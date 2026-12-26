@@ -113,7 +113,7 @@ export const CODEVALANCHE_AUTOMATION_DELIVERY_PACKAGE = Object.freeze({
     + " (serde, serde_json, chrono, chrono-tz, fs2) are MIT OR Apache-2.0.",
 })
 
-// The Rust ConPTY host. Ships to resources/native/codevalanche-pty-host.exe — the
+// The Rust terminal host (ConPTY; a POSIX pty on Linux). Ships to resources/native/codevalanche-pty-host.exe — the
 // packaged path lib/desktop/codevalancheDesktopRustPtyClient.ts already resolves.
 export const CODEVALANCHE_PTY_HOST_PACKAGE = Object.freeze({
   schema: "codevalanche.pty-host.package@1",
@@ -765,9 +765,9 @@ export function prepareCodevalancheDesktopEngineHostPackage(input = {}) {
     ? codevalancheLlamaServerDistributionDescriptor(process.platform, arch)
     : null
   if (includeLlamaServer && !llamaDistribution) fail("llama_server_distribution_missing")
-  // codevalanche-pty-host remains Windows-only (ConPTY). llama-server is selected
+  // codevalanche-pty-host ships on Windows and Linux. llama-server is selected
   // independently from the immutable win32-x64 or darwin-arm64 descriptor.
-  const windowsOnlyPayloads = process.platform === "win32"
+  const shipsPtyHost = process.platform === "win32" || process.platform === "linux"
   const repositoryRoot = realpathSync(input.repositoryRoot)
   if (!GIT_SHA.test(input.gitSha)) fail("git_sha_invalid")
   const engineHostOutputRoot = path.resolve(input.engineHostOutputRoot)
@@ -868,7 +868,7 @@ export function prepareCodevalancheDesktopEngineHostPackage(input = {}) {
     definition: CODEVALANCHE_AUTOMATION_DELIVERY_PACKAGE,
     outputRoot: automationDeliveryOutputRoot,
   })
-  const ptyHost = windowsOnlyPayloads
+  const ptyHost = shipsPtyHost
     ? buildAndStagePackage({
       repositoryRoot,
       cargo,

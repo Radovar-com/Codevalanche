@@ -16,13 +16,16 @@ import { CodevalancheStudioPageHeartbeat } from '@/app/studio/_components/Codeva
 // app had no low-disk warning and no opt-in error reports. Both answer natively
 // (native_route_storage.rs, native_route_error_reports.rs).
 import { CodevalancheStorageHost } from '@/app/studio/_components/storage/CodevalancheStorageDialog'
+import { CodevalancheDurableRendererPreferencesMirror } from '@/app/studio/_components/CodevalancheDurableRendererPreferencesMirror'
 import { CodevalancheErrorReportsBoot } from '@/app/studio/_components/CodevalancheErrorReportsBoot'
 
 export default function StaticStudioLayout({ children }: { children: ReactNode }) {
   preload(CODEVALANCHE_STUDIO_BOOT_GATE_MARK_URL, { as: 'image', crossOrigin: 'anonymous', fetchPriority: 'high' })
   return (
     <CodevalancheStudioStaticNavigationProvider refreshScope>
-    {/* Outside the chrome, so it also runs on the settings page, where the switch lives. */}
+    {/* Outside the chrome, so they also run on the settings page. The first keeps on
+        disk what the second changes, so it has to listen before it. */}
+    <CodevalancheStudioPanelBoundary name="preferences-mirror"><CodevalancheDurableRendererPreferencesMirror /></CodevalancheStudioPanelBoundary>
     <CodevalancheStudioPanelBoundary name="error-reports"><CodevalancheErrorReportsBoot /></CodevalancheStudioPanelBoundary>
     <StaticStudioLayoutChrome notifications={codevalancheShellNotifications} shellOverlays={<>
       <CodevalancheStudioPanelBoundary name="onboarding"><CodevalancheOnboardingGate /></CodevalancheStudioPanelBoundary>

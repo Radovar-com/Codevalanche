@@ -4,6 +4,7 @@
 // The real components mount in Chromium against a fake source shaped like HostLoadSnapshot v1.
 import assert from "node:assert/strict"
 import test from "node:test"
+import { CODEVALANCHE_STUDIO_MESSAGES_EN } from "../../lib/localization/bundles/enStudio.ts"
 import {
   buildCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB, CODEVALANCHE_ICON_STUB,
   CODEVALANCHE_ROMANIAN_STUDIO_TRANSLATOR_STUB, openCodevalancheChromiumBundle,
@@ -55,7 +56,7 @@ async function mountNotice(t: test.TestContext, translator = CODEVALANCHE_ENGLIS
       import { CodevalancheHostLoadSourceContext } from "@/app/studio/_components/codevalancheHostLoadSource"
       ${FAKE_SOURCE}
       window.stopped = []
-      const forceStop = async runId => { window.stopped.push(runId); return "stopping" }
+      const forceStop = async runId => { window.stopped.push(runId); return window.stopResult ?? "stopping" }
       createRoot(document.getElementById("root")).render(
         <CodevalancheHostLoadSourceContext.Provider value={window.hostLoadSource}>
           <div style={{ width: 240 }}><CodevalancheStudioSidebarHostPressureNotice forceStop={forceStop} storage={window.localStorage} /></div>
@@ -356,4 +357,23 @@ test("the card and notice share one lease and discard stale readings across hide
   await card.waitFor()
   assert.match(await card.innerText(), /Processor\s*37%/u)
   assert.deepEqual(errors.filter(error => !error.includes("/api/codevalanche-desktop/settings")), [])
+})
+
+test("the pressure notice leaves an unconfirmed Stop actionable without claiming failure", async t => {
+  const { page, errors } = await mountNotice(t)
+  await page.waitForFunction("window.watchers === 1")
+  await page.route("**/api/codevalanche-desktop/settings", route => route.fulfill({ json: { ok: true, settings: {} } }))
+  await page.evaluate(s => {
+    const fixture = Object.assign(window, { stopResult: "unconfirmed" })
+    if (!("emit" in fixture) || typeof fixture.emit !== "function") throw new Error("Missing host load source")
+    fixture.emit(s)
+  }, snapshot("severe"))
+  const stop = page.getByRole("button", { name: "Force stop Fix the login page" })
+  await stop.click()
+  const message = CODEVALANCHE_STUDIO_MESSAGES_EN["studio.core.agentBackgroundWorkStoppedUnconfirmed"]
+  await page.getByText(String(message), { exact: true }).waitFor()
+  assert.equal(await stop.isEnabled(), true)
+  assert.deepEqual(await page.evaluate("window.stopped"), ["run-1"])
+  assert.equal(await page.getByText("Stopping…", { exact: true }).count(), 0)
+  assert.deepEqual(errors, [])
 })

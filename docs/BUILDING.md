@@ -2,7 +2,7 @@
 
 On Windows, use a short checkout path or enable long paths in Git for this checkout.
 
-Requirements: Node.js **24.18.1** (pinned in `.node-version`), npm 11.16,
+Requirements: Node.js **24.24.0** (pinned in `.node-version`), npm 11.21,
 Rust stable with the MSVC toolchain on Windows (or the GNU toolchain plus the
 Tauri Linux packages on Linux).
 

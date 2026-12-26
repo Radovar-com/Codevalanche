@@ -186,7 +186,7 @@ fn safe_settings(source: &J) -> J {
             "localization.uiLocale",
             &[
                 "system", "en", "ro", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko",
-                "pt-BR", "ru", "tr", "vi", "zh-Hans", "zh-Hant",
+                "pt-BR", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant",
             ],
         ),
         ("localization.timeFormat", &["system", "12-hour", "24-hour"]),

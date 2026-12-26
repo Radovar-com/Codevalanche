@@ -92,18 +92,18 @@ pub fn detect(root: &Path) -> Result<Option<Site>> {
     }
     Ok(None)
 }
-fn patterns() -> &'static [Regex; 4] {
-    static P: OnceLock<[Regex; 4]> = OnceLock::new();
-    P.get_or_init(||[
- Regex::new(r"(?i)^(?:\.env(?:\..*)?|\.npmrc|\.netrc|\.pypirc|id_(?:rsa|ed25519)|credentials(?:\.json)?|.*\.(?:pem|key|p12|pfx))$").unwrap(),
- Regex::new(r"(?i)(?:-----BEGIN (?:[A-Z ]*PRIVATE KEY)|\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,}))").unwrap(),
- Regex::new(r#"(?i)["']?[\w.-]*(?:token|secret|password|api[_-]?key)["']?\s*[:=]\s*["'][^\s"'`,;}{]{4,}["']"#).unwrap(),
- Regex::new(r#"^\s*(?:export\s+)?(?:[A-Z][A-Z0-9_]*_)?(?:TOKEN|SECRET|PASSWORD|API_KEY)\s*=\s*[^\s"']{4,}\s*$"#).unwrap()])
+fn patterns() -> Option<&'static [Regex; 4]> {
+    static P: OnceLock<Option<[Regex; 4]>> = OnceLock::new();
+    P.get_or_init(||Some([
+ Regex::new(r"(?i)^(?:\.env(?:\..*)?|\.npmrc|\.netrc|\.pypirc|id_(?:rsa|ed25519)|credentials(?:\.json)?|.*\.(?:pem|key|p12|pfx))$").ok()?,
+ Regex::new(r"(?i)(?:-----BEGIN (?:[A-Z ]*PRIVATE KEY)|(?-u:\b)(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,}))").ok()?,
+ Regex::new(r#"(?i)["']?[\w.-]*(?:token|secret|password|api[_-]?key)["']?\s*[:=]\s*["'][^\s"'`,;}{]{4,}["']"#).ok()?,
+ Regex::new(r#"^\s*(?:export\s+)?(?:[A-Z][A-Z0-9_]*_)?(?:TOKEN|SECRET|PASSWORD|API_KEY)\s*=\s*[^\s"']{4,}\s*$"#).ok()?])).as_ref()
 }
 /// A content line that must not be published: the site rules, plus every
 /// vendor shape of the one shared list (xox*, glpat-, hf_, sk_live_, npm_, ...).
 fn line_has_secret(line: &str) -> bool {
-    patterns()[1..].iter().any(|r| r.is_match(line)) || codevalanche_redaction::contains_token(line)
+    patterns().is_none_or(|p| p[1..].iter().any(|r| r.is_match(line))) || codevalanche_redaction::contains_token(line)
 }
 pub fn scan(root: &Path, source: bool) -> Result<Scan> {
     codevalanche_projects::fs::assert_physical_directory(root).map_err(|_| err("scanBlocked"))?;
@@ -156,7 +156,7 @@ pub fn scan(root: &Path, source: bool) -> Result<Scan> {
                 if *bytes > 50 * 1024 * 1024 {
                     return Err(err("scanBlocked"));
                 }
-                let p = patterns();
+                let p = patterns().ok_or_else(|| err("scanBlocked"))?;
                 if p[0].is_match(&leaf) {
                     result.findings.push(Finding {
                         file: name.clone(),
@@ -206,6 +206,14 @@ mod vendor_tokens {
             format!("{}{}", "glpat-", "x1Y2".repeat(6)),
             format!("{}{}", "xoxb-", "1234567890ab"),
         ]
+    }
+    #[test]
+    fn a_key_straight_after_a_letter_is_a_finding() {
+        let key = format!("{}{}", "sk-", "Ab1Cd2Ef3Gh4Ij5Kl6Mn");
+        for line in [format!("<p>密钥是{key}</p>"), format!("cheieé{key}"), format!("key {key}")] {
+            assert!(line_has_secret(&line), "{line}");
+        }
+        assert!(!line_has_secret(&format!("<p>a di{key}</p>")), "part of a longer word");
     }
     #[test]
     fn every_shared_shape_is_a_finding() {

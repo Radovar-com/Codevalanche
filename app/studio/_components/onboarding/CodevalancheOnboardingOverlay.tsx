@@ -160,7 +160,7 @@ export function CodevalancheOnboardingOverlay(input: {
   // Linux: the Codex sign-in link stays on screen (no system browser may exist).
   const [signInLink, setSignInLink] = useState<string | null>(null)
   const [preferredHarnessIds, setPreferredHarnessIds] = useState<readonly string[]>([])
-  const [storedSecretProviderIds, setStoredSecretProviderIds] = useState<readonly string[] | null>(null)
+  const [storedSecretProviderIds, setStoredSecretProviderIds] = useState<readonly string[] | null | "failed">(null)
   const [verification, setVerification] = useState<CodevalancheOnboardingVerification>(
     () => createCodevalancheOnboardingVerification("not_run"),
   )
@@ -627,6 +627,7 @@ export function CodevalancheOnboardingOverlay(input: {
           break
         }
         case "retry": {
+          void readSecrets()
           refresh()
           break
         }
@@ -639,7 +640,7 @@ export function CodevalancheOnboardingOverlay(input: {
     } finally {
       if (mounted.current) setBusyTargetKind(null)
     }
-  }, [refresh, targets, modelPathStatuses, leaveForSettings])
+  }, [refresh, readSecrets, targets, modelPathStatuses, leaveForSettings])
 
   // ----------------------------------------------------------------- project
   const adoptRegistration = useCallback((registration: CodevalancheOnboardingWorkspaceRegistration) => {

@@ -6,7 +6,7 @@ import { createCodevalancheTranslator } from "../../lib/localization/codevalanch
 import type { CodevalancheUiLocaleTag } from "../../lib/localization/codevalancheLocaleCatalog.ts"
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiumComponentBundle.mts"
 
-const locales = ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant"] as const satisfies readonly CodevalancheUiLocaleTag[]
+const locales = ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"] as const satisfies readonly CodevalancheUiLocaleTag[]
 
 // A recovery must tell the reader what to do in their chosen language.
 const recovery: Record<CodevalancheUiLocaleTag, RegExp> = {
@@ -14,8 +14,8 @@ const recovery: Record<CodevalancheUiLocaleTag, RegExp> = {
   ar: /(?:افتح|أعد|اطلب|احصل|أقرن|اختر|تحقق|أغلق)/u,
   de: /(?<!\p{L})(?:Öffne|Lade|Bitte|Hole|Kopple|Wähle|Prüfe|Verbinde|Schließe)(?!\p{L})/u,
   es: /(?<!\p{L})(?:Abre|Recarga|Pide|Obtén|Vincula|Elige|Comprueba|Vuelve|Cierra)(?!\p{L})/u,
-  fr: /(?<!\p{L})(?:Ouvre|Recharge|Demande|Récupère|Associe|Choisis|Vérifie|Reconnecte|Ferme)(?!\p{L})/u,
-  hi: /(?:खोलें|लोड करें|कहें|लें|जोड़ें|चुनें|जाँचें|बंद करें)/u,
+  fr: /(?<!\p{L})(?:Ouvrez|Rechargez|Demandez|Récupérez|Associez|Choisissez|Vérifiez|Reconnectez|Fermez)(?!\p{L})/u,
+  hi: /(?:खोलें|लोड करें|कहें|लें|जोड़ें|पेयर करें|चुनें|जाँचें|बंद करें)/u,
   id: /(?<!\p{L})(?:Buka|Muat|Minta|Ambil|Sandingkan|Pilih|Periksa|Hubungkan|Tutup)(?!\p{L})/u,
   it: /(?<!\p{L})(?:Apri|Ricarica|Chiedi|Ottieni|Associa|Scegli|Verifica|Riconnetti|Chiudi)(?!\p{L})/u,
   ja: /(?:開いて|再読み込み|依頼|取得|ペアリングして|選んで|確認して|接続して|閉じて)/u,
@@ -23,6 +23,7 @@ const recovery: Record<CodevalancheUiLocaleTag, RegExp> = {
   "pt-BR": /(?<!\p{L})(?:Abra|Recarregue|Peça|Obtenha|Pareie|Escolha|Verifique|Reconecte|Feche)(?!\p{L})/u,
   ro: /(?<!\p{L})(?:Deschide|Reîncarcă|Cere|Ia|Asociază|Alege|Verifică|Reconectează|Închide)(?!\p{L})/u,
   ru: /(?:Откройте|Перезагрузите|Попросите|Получите|Выполните|Выберите|Проверьте|Подключитесь|Закройте)/u,
+  ta: /(?:திறக்கவும்|திறந்து|ஏற்றவும்|கேட்கவும்|சொல்லவும்|பெற்று|பெறவும்|இணைக்கவும்|தேர்ந்தெடுக்கவும்|சரிபார்த்து|சரிபார்க்கவும்|மூடி)/u,
   tr: /(?:açın|yenileyin|isteyin|alın|eşleştirin|seçin|kontrol edin|bağlanın|kapatıp)/u,
   vi: /(?:Mở|Tải lại|Nhờ|Lấy|Ghép nối|Chọn|Kiểm tra|Kết nối lại|Đóng)/u,
   "zh-Hans": /(?:打开|重新加载|联系|获取|配对|选择|检查|重新连接|关闭)/u,

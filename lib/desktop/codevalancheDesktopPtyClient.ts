@@ -69,6 +69,7 @@ export type CodevalancheDesktopPtyEvent =
     /** Absolute byte span of the session stream this frame carries. */
     fromOffset: number
     toOffset: number
+    /** The session's running total so far, not this frame's share of it. */
     drops: CodevalancheDesktopPtyDropAccounting | null
   }
   | {

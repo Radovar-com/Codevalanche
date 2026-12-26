@@ -257,6 +257,9 @@ export function observeCodevalancheStudioAutomationList(
   }
 }
 
+/** Where a read of the list or of a history stands; `error` is the engine's code, empty when none came. */
+export type CodevalancheStudioAutomationRead = { phase: "loading" | "ready" } | { phase: "failed"; error: string }
+
 export async function fetchCodevalancheStudioAutomationRuns(input: CodevalancheStudioAutomationProject & {
   workspaceRoot: string
   automationId?: string
@@ -337,8 +340,11 @@ export function describeCodevalancheStudioAutomationOccurrenceNote(
     : studioT("studio.remaining.automation.occurrence.skipped", { time, reason })
 }
 
+/** The most projects `automations/runs?view=ownership` reads in one request (routes.rs). */
+const CODEVALANCHE_STUDIO_AUTOMATION_OWNERSHIP_PROJECTS = 64
+
 /**
- * The run ledgers of several projects in ONE request, trimmed to ownership.
+ * The run ledgers of several projects in one request per 64, trimmed to ownership.
  *
  * Each project is named by its id beside its folder and answered by its id
  * (ui-1141): several projects may share one folder, each with its own ledger.
@@ -362,7 +368,10 @@ export async function fetchCodevalancheStudioAutomationRunOwnership(input: {
   if (input.workspaces.length === 0) return answers
   try {
     const params = new URLSearchParams({ view: "ownership" })
-    for (const workspace of input.workspaces) {
+    // The route refuses a longer list whole, so the rest is asked for beside it.
+    const rest = input.workspaces.slice(CODEVALANCHE_STUDIO_AUTOMATION_OWNERSHIP_PROJECTS)
+    if (rest.length > 0) for (const [id, rows] of await fetchCodevalancheStudioAutomationRunOwnership({ ...input, workspaces: rest })) answers.set(id, rows)
+    for (const workspace of input.workspaces.slice(0, CODEVALANCHE_STUDIO_AUTOMATION_OWNERSHIP_PROJECTS)) {
       params.append("workspaceRoot", workspace.rootDir)
       params.append("workspaceId", workspace.id)
     }
@@ -422,7 +431,7 @@ export function describeCodevalancheStudioAutomationError(error: string | undefi
   if (error === "automation_watch_unavailable") return studioT("studio.automation.changes.unavailable")
   if (error === "automation_watch_stale") return studioT("studio.automation.changes.stale")
   if (error === "claude_model_id_invalid") return studioT("studio.runStatus.failureClaudeModelId")
-  if (error === "automation_run_in_flight") {
+  if (error === "automation_run_in_flight" || (operation === "delete" && error === "previous_run_running")) {
     return studioT("studio.remaining.automation.error.runInFlight")
   }
   if (error?.startsWith("codevalanche_desktop_automation_hosted_run_start_refused:")) {
@@ -442,6 +451,9 @@ export function describeCodevalancheStudioAutomationError(error: string | undefi
     if (error === "previous_run_running") return codevalancheStudioAutomationCopy.retryRefusal.previous_run_running
     if (error === "automation_disabled") return codevalancheStudioAutomationCopy.retryRefusal.automation_disabled
     if (error === "automation_changed") return codevalancheStudioAutomationCopy.retryRefusal.automation_changed
+  }
+  if ((operation === "run" || operation === "retry") && error === "codevalanche_desktop_automation_delivery_conflict:active_lease_exists") {
+    return studioT("studio.remaining.automation.error.anotherRunning")
   }
   if (operation === "cancel" && error && Object.hasOwn(codevalancheStudioAutomationCopy.cancelRefusal, error)) {
     return codevalancheStudioAutomationCopy.cancelRefusal[error as CodevalancheStudioAutomationCancelRefusal]
@@ -486,8 +498,9 @@ const HOSTED_AUTOMATION_REFUSAL_KEYS = {
 export function describeCodevalancheStudioAutomationRunFailure(error: string): string {
   if (error === "claude_model_id_invalid" || error.startsWith("claude_model_id_invalid: ")) return studioT("studio.runStatus.failureClaudeModelId")
   const hostedPrefix = "codevalanche_desktop_automation_hosted_run_"
-  if (error.startsWith(hostedPrefix)) {
-    const code = error.slice(hostedPrefix.length).split(":", 1)[0]
+  // The engine refuses a deleted account itself, once the run is admitted: the same code, unprefixed.
+  if (error.startsWith(hostedPrefix) || error.startsWith("automation_connection_binding_unavailable")) {
+    const code = error.slice(error.startsWith(hostedPrefix) ? hostedPrefix.length : 0).split(":", 1)[0]
     if (Object.hasOwn(HOSTED_AUTOMATION_REFUSAL_KEYS, code)) {
       return studioT(HOSTED_AUTOMATION_REFUSAL_KEYS[code as keyof typeof HOSTED_AUTOMATION_REFUSAL_KEYS])
     }

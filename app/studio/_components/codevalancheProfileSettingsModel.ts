@@ -50,7 +50,7 @@ import {
   formatCompactCount,
   formatCodevalancheProfileDays,
   type CodevalancheProfileHeatmapCell,
-  type CodevalancheProfileProviderUsage,
+  type CodevalancheProfileProviderTotals,
 } from "../../../lib/ai-usage/codevalancheProfileStats.ts"
 import { resolveProviderBrand } from "../../../lib/ui/provider-brand-identity.ts"
 import { normalizeCodevalancheAvatarInitials } from "../../../lib/ui/codevalancheAvatarInitials.ts"
@@ -109,7 +109,7 @@ export type CodevalancheProfileSnapshot =
        * scanned-and-idle window — so the model ignores it and reports `pending`.
        */
       readonly heatmap?: readonly CodevalancheProfileHeatmapCell[] | null
-      readonly providers?: readonly CodevalancheProfileProviderUsage[] | null
+      readonly providers?: readonly CodevalancheProfileProviderTotals[] | null
     }
 
 type CodevalancheProfileViewState = "loading" | "unavailable" | "empty" | "ready"
@@ -563,9 +563,10 @@ export type CodevalancheProfileHeatmapModel =
 function describeHeatmapCell(cell: CodevalancheProfileHeatmapCell): string {
   const date = formatCodevalancheProfileDate(cell.date)
   const tokens = Number.isFinite(cell.tokens) ? cell.tokens : 0
-  if (tokens <= 0) return studioT("studio.profile.noTokensOnDate", { date })
   const runs = Number.isFinite(cell.runs) ? Math.round(cell.runs) : 0
-  return `${studioT("studio.count.tokens", { count: tokens })} · ${studioT("studio.remaining.ledger.agentRunCount", { count: runs })} · ${date}`
+  if (tokens <= 0 && !(runs > 0 && (cell.unreportedRuns ?? 0) > 0)) return studioT("studio.profile.noTokensOnDate", { date })
+  const amount = tokens <= 0 ? settingsT("settings.profile.tokensNotReported") : studioT("studio.count.tokens", { count: tokens })
+  return `${amount} · ${studioT("studio.remaining.ledger.agentRunCount", { count: runs })} · ${date}`
 }
 
 /**
@@ -718,7 +719,7 @@ export function describeCodevalancheProfileProvider(rawDriverId: string): {
   const raw = typeof rawDriverId === "string" ? rawDriverId.trim() : ""
   const driverId = raw === "" ? null : resolveCodevalancheProviderDriverAlias(raw)
   if (driverId === null) {
-    return { driverId: null, label: raw === "" ? studioT("studio.profile.unknownProvider") : raw, detail: null }
+    return { driverId: null, label: raw === "" || raw === "unknown" ? studioT("studio.profile.unknownProvider") : raw, detail: null }
   }
   const brand = resolveProviderBrand(driverId)
   const label = codevalancheProviderDisplayLabel(driverId, getCodevalancheDesktopAiProviderDefinition(driverId)?.label ?? brand?.label ?? driverId)
@@ -746,6 +747,7 @@ function buildCodevalancheProfileProviderModel(
     rawDriverId: entry.driverId,
     tokens: Number.isFinite(entry.tokens) ? entry.tokens : 0,
     runs: Number.isFinite(entry.runs) ? entry.runs : 0,
+    uncounted: entry.runs > 0 && entry.unreportedRuns === entry.runs,
   }))
   const tokenTotal = safe.reduce((total, entry) => total + entry.tokens, 0)
   const runTotal = safe.reduce((total, entry) => total + entry.runs, 0)
@@ -763,7 +765,7 @@ function buildCodevalancheProfileProviderModel(
     .map((entry) => {
       const identity = describeCodevalancheProfileProvider(entry.rawDriverId)
       const numerator = basis === "tokens" ? entry.tokens : entry.runs
-      const sharePercent = denominator > 0 ? Math.round((numerator / denominator) * 100) : null
+      const sharePercent = denominator > 0 && !(basis === "tokens" && entry.uncounted) ? Math.round((numerator / denominator) * 100) : null
       return {
         driverId: identity.driverId,
         rawDriverId: entry.rawDriverId,
@@ -773,10 +775,7 @@ function buildCodevalancheProfileProviderModel(
         runs: entry.runs,
         // A provider that ran but whose tokens were never reported shows an
         // absent token figure, not `0` — the run happened, the measurement did not.
-        tokensValue: resolveCodevalancheProfileTileValue(
-          tokenTotal > 0 ? entry.tokens : null,
-          "count",
-        ),
+        tokensValue: resolveCodevalancheProfileTileValue(tokenTotal > 0 && !entry.uncounted ? entry.tokens : null, "count"),
         runsValue: resolveCodevalancheProfileTileValue(entry.runs, "count"),
         sharePercent,
         shareDisplay:
@@ -818,7 +817,7 @@ export type CodevalancheProfileIdentity = {
 export const CODEVALANCHE_PROFILE_DISPLAY_NAME_MAX = 48
 export const CODEVALANCHE_PROFILE_HANDLE_MAX = 30
 
-const CODEVALANCHE_PROFILE_DEFAULT_IDENTITY: CodevalancheProfileIdentity = {
+export const CODEVALANCHE_PROFILE_DEFAULT_IDENTITY: CodevalancheProfileIdentity = {
   displayName: "Codevalanche",
   handle: "@codevalanche",
 }
@@ -869,229 +868,6 @@ export function normalizeCodevalancheProfileIdentity(
     ...(avatarColorToken ? { avatarColorToken } : {}),
     ...(identity?.avatarUsesInitials === true ? { avatarUsesInitials: true } : {}),
   }
-}
-
-/**
- * Viewing and editing are two states, never one.
- *
- * The defect this prevents: a name field bound straight to storage, where every
- * keystroke is a commit. Backspacing through a name then navigating away leaves
- * the user called "C", and there is no cancel because there was never a draft.
- * `stored` only ever changes in `commitCodevalancheProfileEdit`.
- */
-export type CodevalancheProfileEditState = {
-  readonly editing: boolean
-  readonly stored: CodevalancheProfileIdentity
-  /** Raw in-progress text. Normalized at commit, not per keystroke. */
-  readonly draft: CodevalancheProfileIdentity
-  readonly dirty: boolean
-  readonly canCommit: boolean
-}
-
-function withDraftFlags(
-  editing: boolean,
-  stored: CodevalancheProfileIdentity,
-  draft: CodevalancheProfileIdentity,
-): CodevalancheProfileEditState {
-  const normalized = normalizeCodevalancheProfileIdentity(draft)
-  const dirty =
-    normalized.displayName !== stored.displayName
-    || normalized.handle !== stored.handle
-    || normalized.avatarInitials !== stored.avatarInitials
-    || normalized.avatarImageDataUrl !== stored.avatarImageDataUrl
-    || normalized.avatarColorToken !== stored.avatarColorToken
-    || normalized.avatarUsesInitials !== stored.avatarUsesInitials
-  return { editing, stored, draft, dirty, canCommit: editing && dirty }
-}
-
-export function createCodevalancheProfileEditState(
-  stored?: Partial<CodevalancheProfileIdentity> | null,
-): CodevalancheProfileEditState {
-  const identity = normalizeCodevalancheProfileIdentity(stored ?? CODEVALANCHE_PROFILE_DEFAULT_IDENTITY)
-  return withDraftFlags(false, identity, identity)
-}
-
-export function beginCodevalancheProfileEdit(state: CodevalancheProfileEditState): CodevalancheProfileEditState {
-  return withDraftFlags(true, state.stored, state.stored)
-}
-
-export function editCodevalancheProfileDraft(
-  state: CodevalancheProfileEditState,
-  patch: Partial<CodevalancheProfileIdentity>,
-): CodevalancheProfileEditState {
-  return withDraftFlags(state.editing, state.stored, { ...state.draft, ...patch })
-}
-
-export function cancelCodevalancheProfileEdit(state: CodevalancheProfileEditState): CodevalancheProfileEditState {
-  return withDraftFlags(false, state.stored, state.stored)
-}
-
-export function commitCodevalancheProfileEdit(state: CodevalancheProfileEditState): CodevalancheProfileEditState {
-  const next = normalizeCodevalancheProfileIdentity(state.draft)
-  return withDraftFlags(false, next, next)
-}
-
-const CODEVALANCHE_PROFILE_AVATAR_FILE_MAX_BYTES = 750_000
-
-const CODEVALANCHE_PROFILE_AVATAR_FILE_TYPES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/gif",
-])
-
-export function validateCodevalancheProfileAvatarFile(
-  file: { readonly type: string; readonly size: number },
-): string | null {
-  if (!CODEVALANCHE_PROFILE_AVATAR_FILE_TYPES.has(file.type)) {
-    return studioT("studio.profile.avatarTypeUnsupported")
-  }
-  if (!Number.isFinite(file.size) || file.size < 0 || file.size > CODEVALANCHE_PROFILE_AVATAR_FILE_MAX_BYTES) {
-    return studioT("studio.profile.avatarTooLarge")
-  }
-  return null
-}
-
-export type CodevalancheProfileScopedEditState = {
-  readonly scopeKey: string
-  readonly editState: CodevalancheProfileEditState
-  readonly avatarError: string | null
-  /** Changing the key remounts the file input, clearing its browser-owned value. */
-  readonly fileInputRevision: number
-  /** The last Save was refused by the settings writer; the editor is open again. */
-  readonly saveFailed?: boolean
-}
-
-export type CodevalancheProfileAvatarReadGuard = Pick<
-  CodevalancheProfileScopedEditState,
-  "scopeKey" | "fileInputRevision"
->
-
-function codevalancheProfileAvatarReadIsCurrent(
-  state: CodevalancheProfileScopedEditState,
-  guard: CodevalancheProfileAvatarReadGuard | undefined,
-): boolean {
-  return guard === undefined
-    || (guard.scopeKey === state.scopeKey && guard.fileInputRevision === state.fileInputRevision)
-}
-
-function codevalancheProfileScopeKey(identity: Partial<CodevalancheProfileIdentity> | null | undefined): string {
-  return typeof identity?.scopeKey === "string" && identity.scopeKey.trim()
-    ? identity.scopeKey.trim()
-    : "signed-out"
-}
-
-export function createCodevalancheProfileScopedEditState(
-  identity?: Partial<CodevalancheProfileIdentity> | null,
-): CodevalancheProfileScopedEditState {
-  return {
-    scopeKey: codevalancheProfileScopeKey(identity),
-    editState: createCodevalancheProfileEditState(identity),
-    avatarError: null,
-    fileInputRevision: 0,
-  }
-}
-
-export function beginCodevalancheProfileScopedEdit(
-  state: CodevalancheProfileScopedEditState,
-): CodevalancheProfileScopedEditState {
-  return {
-    ...state,
-    editState: beginCodevalancheProfileEdit(state.editState),
-    avatarError: null,
-    saveFailed: false,
-  }
-}
-
-export function editCodevalancheProfileScopedDraft(
-  state: CodevalancheProfileScopedEditState,
-  patch: Partial<CodevalancheProfileIdentity>,
-): CodevalancheProfileScopedEditState {
-  return { ...state, editState: editCodevalancheProfileDraft(state.editState, patch) }
-}
-
-export function reportCodevalancheProfileAvatarError(
-  state: CodevalancheProfileScopedEditState,
-  message: string,
-  guard?: CodevalancheProfileAvatarReadGuard,
-): CodevalancheProfileScopedEditState {
-  if (!codevalancheProfileAvatarReadIsCurrent(state, guard)) return state
-  return {
-    ...state,
-    avatarError: message,
-    fileInputRevision: state.fileInputRevision + 1,
-  }
-}
-
-export function acceptCodevalancheProfileAvatarImage(
-  state: CodevalancheProfileScopedEditState,
-  imageDataUrl: string,
-  guard?: CodevalancheProfileAvatarReadGuard,
-): CodevalancheProfileScopedEditState {
-  if (!codevalancheProfileAvatarReadIsCurrent(state, guard)) return state
-  return {
-    ...state,
-    editState: editCodevalancheProfileDraft(state.editState, {
-      avatarImageDataUrl: imageDataUrl,
-      avatarUsesInitials: false,
-    }),
-    avatarError: null,
-    fileInputRevision: state.fileInputRevision + 1,
-  }
-}
-
-export function cancelCodevalancheProfileScopedEdit(
-  state: CodevalancheProfileScopedEditState,
-): CodevalancheProfileScopedEditState {
-  return {
-    ...state,
-    editState: cancelCodevalancheProfileEdit(state.editState),
-    avatarError: null,
-    saveFailed: false,
-    fileInputRevision: state.fileInputRevision + 1,
-  }
-}
-
-export function commitCodevalancheProfileScopedEdit(
-  state: CodevalancheProfileScopedEditState,
-): CodevalancheProfileScopedEditState {
-  return {
-    ...state,
-    editState: commitCodevalancheProfileEdit(state.editState),
-    avatarError: null,
-    saveFailed: false,
-    fileInputRevision: state.fileInputRevision + 1,
-  }
-}
-
-/**
- * The settings writer refused the Save (busy, or storage not writable). The
- * header must not keep showing a name that was never stored: go back to the
- * editor as it was before Save, with the typed draft, and say it was not
- * saved. A refusal that arrives after the profile switched accounts changes
- * nothing.
- */
-export function restoreCodevalancheProfileScopedEditAfterFailedSave(
-  beforeCommit: CodevalancheProfileScopedEditState,
-  current: CodevalancheProfileScopedEditState,
-): CodevalancheProfileScopedEditState {
-  if (current.scopeKey !== beforeCommit.scopeKey) return current
-  return { ...beforeCommit, saveFailed: true, fileInputRevision: current.fileInputRevision + 1 }
-}
-
-export function synchronizeCodevalancheProfileEditScope(
-  state: CodevalancheProfileScopedEditState,
-  identity: Partial<CodevalancheProfileIdentity> | null | undefined,
-): CodevalancheProfileScopedEditState {
-  const scopeKey = codevalancheProfileScopeKey(identity)
-  if (scopeKey !== state.scopeKey) {
-    return {
-      ...createCodevalancheProfileScopedEditState(identity),
-      fileInputRevision: state.fileInputRevision + 1,
-    }
-  }
-  if (state.editState.editing) return state
-  return { ...state, editState: createCodevalancheProfileEditState(identity) }
 }
 
 /* ------------------------------------------------------------------ *

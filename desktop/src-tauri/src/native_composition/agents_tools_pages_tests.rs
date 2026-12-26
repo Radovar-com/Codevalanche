@@ -326,6 +326,24 @@ fn board_agent_tools_publish_independent_pages_and_mark_board_data() {
 }
 
 #[test]
+fn a_page_carries_the_time_it_was_made_not_the_time_its_run_began() {
+    let mut f = Fixture::new();
+    let began = "2020-01-01T00:00:00.000Z";
+    f.ctx.projects.now = began.into();
+    let model = Reservation::new("codex", "openai", "codex-model");
+    let mut call = request("native.tool.call", json!({
+        "tool":TOOL,"arguments":{"title":"Late report","path":"report.html"},"callId":"late"
+    }));
+    call.operation = json!({"nativeRequestId":"late"});
+    let NativeEffectResult::Output(value) = ShellEffects::default().execute_actor_call(
+        &f.ctx, &f.project, &f.worker.workspace_root, &model.facts().choice, &call
+    ).unwrap() else { panic!("tool output") };
+    assert_eq!(value["success"], true, "{value}");
+    let rows = pages::list(&f.ctx.projects, &f.project.workspace_id).unwrap();
+    assert!(rows[0]["createdAt"].as_str().unwrap() > began, "{}", rows[0]);
+}
+
+#[test]
 fn page_agent_read_reports_human_changes_and_refuses_a_guessed_version() {
     let f = Fixture::new();
     let model = Reservation::new("codex", "openai", "codex-model");
@@ -447,4 +465,31 @@ fn page_publish_codex_uses_the_actor_cwd_call_identity_and_author() {
         ..fixture.project.clone()
     };
     assert!(run(&coordinator, &call).is_err());
+}
+
+#[test]
+fn page_list_tells_the_agent_which_page_is_damaged_beside_the_good_ones() {
+    let f = Fixture::new();
+    let model = Reservation::new("codex", "openai", "codex-model");
+    let invoke = |tool: &str, id: &str, args: Value| {
+        let mut call = request("native.tool.call", json!({"tool":tool,"arguments":args,"callId":id}));
+        call.operation = json!({"nativeRequestId":id});
+        let NativeEffectResult::Output(value) = ShellEffects::default().execute_actor_call(
+            &f.ctx, &f.project, &f.worker.workspace_root, &model.facts().choice, &call
+        ).unwrap() else { panic!("tool output") };
+        assert_eq!(value["success"], true, "{value}");
+        value["contentItems"][0]["text"].as_str().unwrap().to_owned()
+    };
+    let publish = |id: &str, title: &str| {
+        let receipt: Value = serde_json::from_str(&invoke(TOOL, id, json!({"title":title,"path":"report.html"}))).unwrap();
+        receipt["page_id"].as_str().unwrap().to_owned()
+    };
+    let (good, bad) = (publish("good", "Agent report"), publish("bad", "Other report"));
+    let file = f.ctx.projects.workspace_dir(&f.project.workspace_id).unwrap().join(format!(".creator/pagini/{bad}/pagina.json"));
+    std::fs::write(&file, "{").unwrap();
+    let text = invoke("codevalanche_page_list", "list", json!({}));
+    let rows: Value = serde_json::from_str(text.lines().find(|line| line.starts_with('[')).unwrap()).unwrap();
+    assert_eq!(rows.as_array().unwrap().len(), 2, "{rows}");
+    assert_eq!((&rows[0]["page_id"], &rows[0]["version"], &rows[0]["damaged"]), (&json!(good), &json!(1), &Value::Null));
+    assert_eq!(rows[1], json!({"page_id":bad,"title":null,"damaged":true}));
 }

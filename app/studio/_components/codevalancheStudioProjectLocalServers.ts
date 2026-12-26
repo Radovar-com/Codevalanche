@@ -7,6 +7,7 @@ import { stripCodevalancheAnsiEscapes } from "./codevalancheStudioAssistantCodeH
 import { isCodevalancheStudioHttpBrowserUrl } from "./CodevalancheStudioBrowserPanelModel"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 import { listCodevalancheAgentRunServerUrls } from "./codevalancheAgentRunStepsStore"
+import { readCodevalancheStudioLaunchCommand, type LaunchCommand } from "./codevalancheStudioLaunchCommand.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
 const MAX_TERMINAL_SESSIONS = 8
@@ -24,7 +25,12 @@ type ProjectLocalServerRow = {
   processName?: string | null
 }
 
-type ProjectLocalServerLaunchRow = CodevalancheWorkspaceLaunchServerRow & { readonly processName?: string | null }
+export type ProjectLocalServerLaunchRow = CodevalancheWorkspaceLaunchServerRow & {
+  readonly processName?: string | null
+  /** How launch.json starts it; null when it does not say. Absent where this window cannot start it. */
+  readonly command?: LaunchCommand | null
+}
+type LaunchDeclaration = Omit<ProjectLocalServerLaunchRow, "running" | "processName">
 
 export type ProjectLocalServerObservation = {
   servers: ProjectLocalServerRow[]
@@ -91,7 +97,7 @@ function cleanLocalServerName(value: unknown): string {
   return value.trim().replace(/\p{Cc}/gu, char => char.charCodeAt(0) <= 0x7f ? "" : char).slice(0, 80)
 }
 
-async function readLaunchDeclarations(workspaceId: string, signal: AbortSignal): Promise<Omit<CodevalancheWorkspaceLaunchServerRow, "running">[]> {
+async function readLaunchDeclarations(workspaceId: string, signal: AbortSignal): Promise<LaunchDeclaration[]> {
   const response = await requestCodevalancheRoute(`${codevalancheRoutePath("/api/codevalanche/workspaces/:param/files", workspaceId)}?path=.claude%2Flaunch.json`, { cache: "no-store", signal, timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
   if (response.status === 404 || response.status === 422) return []
   if (!response.ok) throw new CodevalancheStudioError("preview_launch_file_read_failed")
@@ -101,7 +107,7 @@ async function readLaunchDeclarations(workspaceId: string, signal: AbortSignal):
   try { configurations = JSON.parse(content.replace(/^\uFEFF/u, ""))?.configurations }
   catch { return [] }
   if (!Array.isArray(configurations)) return []
-  const rows = new Map<number, Omit<CodevalancheWorkspaceLaunchServerRow, "running">>()
+  const rows = new Map<number, LaunchDeclaration>()
   for (const configuration of configurations) {
     const rawPort = configuration?.port
     const port = typeof rawPort === "string" && /^\d{1,5}$/u.test(rawPort) ? Number(rawPort) : rawPort
@@ -110,7 +116,8 @@ async function readLaunchDeclarations(workspaceId: string, signal: AbortSignal):
     const candidate = typeof configuration.url === "string" ? configuration.url.trim() : null
     const target = candidate && parseCodevalancheLocalBrowserReachabilityTarget(candidate)
     const url = candidate && target && target.port === port ? new URL(candidate).href : `http://localhost:${port}/`
-    rows.set(port, { id: `launch-${port}`, name: name || `Port ${port}`, port, url, source: "launch.json" })
+    rows.set(port, { id: `launch-${port}`, name: name || `Port ${port}`, port, url, source: "launch.json",
+      command: readCodevalancheStudioLaunchCommand(configuration, port) })
     if (rows.size >= 24) break
   }
   return [...rows.values()]

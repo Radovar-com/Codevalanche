@@ -264,7 +264,7 @@ pub(crate) fn build(
         if !arr(&message["attachments"]).is_empty() {
             entry["attachments"] = message["attachments"].clone()
         }
-        for key in ["statusLabel", "promptOrigin"] {
+        for key in ["statusLabel", "promptOrigin", "queueRowId"] {
             if !s(&message[key]).is_empty() {
                 entry[key] = message[key].clone()
             }

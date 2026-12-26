@@ -7,13 +7,13 @@ import { fetchCodevalancheAgentRunSteps } from "@/lib/agent/codevalancheAgentRun
 import { codevalancheRouteFetchWithin } from "@/lib/client-runtime/codevalancheRouteRequest"
 import type { CodevalancheWorkspaceConversationEntry as Entry } from "@/lib/codevalanche/workspace/schemas/delivery"
 import { isTurnPath } from "@/lib/contracts/workspace/agentTurnChanges"
+import { agentMessageRoutes } from "@/lib/generated/contracts/agent-message"
 import { codevalancheWorkspaceFileStatusRequests } from "@/lib/generated/contracts/workspace-routes"
 import { formatCodevalancheStudioDateTime, translateCodevalancheStudio as t } from "@/lib/localization/codevalancheStudioLocalization"
 import { readTurnProof } from "./agentTurnJournalClient"
 import type { ReviewEvidenceRenderer } from "./codevalancheStudioChangedFilesCardProps"
 import { parseCodevalancheStudioFileWatchStatus } from "./containers/useCodevalancheStudioFileWatcher"
-import { observeProof, verdict } from "./WorkComparison"
-import { runInScope } from "./workCheckHistory"
+import { subscribeCodevalancheStudioWorkspaceFilesChanged } from "./codevalancheStudioWorkspaceFilesEvent"
 import { reviewCommands, workChecks } from "./workChecks"
 import { checkVersion } from "./workProof"
 
@@ -21,6 +21,29 @@ const request = codevalancheRouteFetchWithin()
 const digest = /^[a-f0-9]{64}$/u
 type Target = Parameters<ReviewEvidenceRenderer>[0]
 type FollowUp = { runId: string; version: string }
+
+async function runInScope(scope: string, runId: string, signal: AbortSignal): Promise<boolean> {
+  const response = await request(agentMessageRoutes["runs.read"].path(runId), { signal, cache:"no-store" })
+  const data = await response.json()
+  const workspace = data?.state?.workspace
+  return Boolean(!signal.aborted && response.ok && data?.ok === true && data.runId === runId
+    && data.state?.runId === runId && workspace?.id && workspace.conversationId
+    && JSON.stringify([workspace.id,workspace.conversationId]) === scope)
+}
+
+// A newer read or a closed panel invalidates any late answer.
+function observeProof(workspace: string, read: (signal: AbortSignal) => void) {
+  let active: AbortController | undefined
+  function check() {
+    active?.abort()
+    active = new AbortController()
+    read(active.signal)
+  }
+  check()
+  const unsubscribe = subscribeCodevalancheStudioWorkspaceFilesChanged(id => { if (!id || id === workspace) check() })
+  window.addEventListener("focus",check)
+  return () => { active?.abort(); unsubscribe(); window.removeEventListener("focus",check) }
+}
 
 // A later reply mentioning a basename is not a continuation of this edit.
 // Only the next recorded change of this path can supply a direct before image.
@@ -110,7 +133,7 @@ function Reading(anchor: Props) {
         <Banner tone="warning">{t("studio.workProof.unconfirmed")}</Banner> : <>
           <span>{t("studio.observation.scope")}</span>
           <span><code dir="ltr">#{result.position+1} {result.runner}</code>
-            {" · "}{verdict(result.outcome)}{" · "}{formatCodevalancheStudioDateTime(result.started)}</span>
+            {" · "}{t(result.outcome === "failed" ? "studio.steps.status.failed" : "studio.workReview.exitOk")}{" · "}{formatCodevalancheStudioDateTime(result.started)}</span>
         </>}
   </div>
 }

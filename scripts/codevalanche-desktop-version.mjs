@@ -72,6 +72,15 @@ export function composeCodevalancheDesktopArtifactVersion(version, buildLabel) {
   return plus < 0 ? `${text}-${buildLabel}` : `${text.slice(0, plus)}-${buildLabel}${text.slice(plus)}`
 }
 
+/**
+ * What a test build changes in the installer: zlib packs in about two minutes
+ * where LZMA needs eight, for a file a quarter larger. The installed files are
+ * the same. A public version changes nothing and stays on LZMA.
+ */
+export function codevalancheDesktopTestBuildInstaller(version) {
+  return parseCodevalancheDesktopBuildNumber(assertCodevalancheDesktopVersion(version)) ? { compression: "zlib" } : {}
+}
+
 export function assertCodevalancheDesktopVersion(value, source = "version") {
   if (!parseCodevalancheDesktopVersion(value)) {
     throw new Error(`[desktop-version] ${source} must be three plain numbers (x.y.z, each at most ${MAX_PART}), or a test build x.y.z.N, got: ${JSON.stringify(value)}`)

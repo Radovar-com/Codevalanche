@@ -22,7 +22,7 @@ pub enum JsonFailure {
 
 /// Escapes that `JSON.parse` accepts and `serde_json` refuses: a lone UTF-16
 /// surrogate. Written as U+FFFD, which is the closest string that still parses.
-fn without_lone_surrogates(text: &str) -> std::borrow::Cow<'_, str> {
+pub fn without_lone_surrogates(text: &str) -> std::borrow::Cow<'_, str> {
     if !text.contains("\\u") {
         return text.into();
     }
@@ -69,4 +69,23 @@ pub fn parse_body(body: &[u8]) -> Result<Value, JsonFailure> {
             JsonFailure::Syntax
         }
     })
+}
+
+#[cfg(test)]
+mod surrogate_tests {
+    use super::without_lone_surrogates;
+
+    #[test]
+    fn only_unpaired_unicode_escapes_are_replaced() {
+        for (text, expected) in [
+            (r"\ud801\udc01", r"\ud801\udc01"),
+            (r"\uD800a\uDC00", r"\ufffda\ufffd"),
+            (r"\\ud801", r"\\ud801"),
+            (r"\UD800", r"\UD800"),
+            (r"\u123", r"\u123"),
+            (r"\uD800\uD800\uDC00", r"\ufffd\uD800\uDC00"),
+        ] {
+            assert_eq!(without_lone_surrogates(text), expected);
+        }
+    }
 }

@@ -366,6 +366,26 @@ export const SETTINGS_RESTORE_SETUP_AND_SURFACE_LOCALE_KEYS = [
     description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsGeneralSection.tsx: Sign Out",
   },
   {
+    key: "settings.surface.notifyWhen",
+    description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsSections.tsx: Notify me",
+  },
+  {
+    key: "settings.surface.notifyNeeded",
+    description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsSections.tsx: Only when I'm needed",
+  },
+  {
+    key: "settings.surface.notifyFinal",
+    description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsSections.tsx: Also at the end",
+  },
+  {
+    key: "settings.surface.notifyNoSystem",
+    description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsSections.tsx: No system notifications",
+  },
+  {
+    key: "settings.surface.notifyCustom",
+    description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsSections.tsx: My own choice below",
+  },
+  {
     key: "settings.surface.somethingFailed",
     description: "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsSections.tsx: Something failed",
   },
@@ -502,6 +522,11 @@ export const SETTINGS_RESTORE_SETUP_AND_SURFACE_LOCALE_KEYS = [
   {
     key: "settings.dialog.codexSignedOutAndDisabledInCodevalancheSettings",
     description: "Settings UI copy used in app/studio/_components/CodevalancheStudioSettingsDialog.tsx: Codex signed out and disabled in Codevalanche Settings.",
+  },
+  {
+    key: "settings.dialog.codexDeviceInstructions",
+    description: "Temporary Codex sign-in instructions with the official device address and one-time code.",
+    placeholders: ["url", "code"],
   },
   {
     key: "settings.dialog.codexSignInIsStillPendingTheProvider",

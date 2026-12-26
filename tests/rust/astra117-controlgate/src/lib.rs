@@ -4,6 +4,11 @@
 
 #[path = "../../../../desktop/src-tauri/src/contained_process.rs"]
 mod contained_process;
+// The shell reaches the process tree through `crate::platform::process_tree`
+// (src-tauri/src/platform.rs); the same alias, nothing substituted.
+mod platform {
+    pub(crate) use crate::contained_process as process_tree;
+}
 
 // BackendOwnedProcess's compile-time capacity assertion needs the shell control
 // lane width. No authorization or process behavior is substituted here.
@@ -188,6 +193,7 @@ mod gate_tests {
             request_sha256: scoped.request_sha256.clone(),
             agent_turn_custody: None,
             agent_turn_owner_pid: None,
+            custody_root: None,
             attempt_id: uuid::Uuid::new_v4(),
             executable: "/bin/sh".into(),
             args: vec!["-c".into(), "exit 0".into()],

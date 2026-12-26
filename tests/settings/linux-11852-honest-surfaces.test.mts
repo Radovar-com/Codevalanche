@@ -36,7 +36,7 @@ test("every new Linux sentence is declared and translated in all 17 locales", ()
   const keys = ["settings.cli.autoUpdate.unavailableHere", "settings.aiConnections.secretStoreUnavailableLinux",
     "settings.voice.localEngineUnavailableOnLinux", "settings.cli.signInLinkFallback", "settings.cli.signInLinkCopied"]
   const declared = new Set((CODEVALANCHE_SETTINGS_LOCALE_KEY_DEFINITIONS as readonly { key: string }[]).map((entry) => entry.key))
-  for (const locale of ["en", "ro", "de", "es", "fr", "it", "ptBR", "ru", "tr", "ar", "hi", "id", "ja", "ko", "vi", "zhHans", "zhHant"]) {
+  for (const locale of ["en", "ro", "de", "es", "fr", "it", "ptBR", "ru", "ta", "tr", "ar", "hi", "id", "ja", "ko", "vi", "zhHans", "zhHant"]) {
     const bundle = readFileSync(new URL(`../../lib/localization/bundles/${locale}Settings.ts`, import.meta.url), "utf8")
     for (const key of keys) {
       assert.ok(declared.has(key), key)

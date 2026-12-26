@@ -1,3 +1,4 @@
+use super::admission::RetainedSettlement;
 use super::transitions::{ended, fail, text};
 use super::*;
 use crate::{
@@ -5,11 +6,9 @@ use crate::{
     kernel::RunStatus,
     ports::{AcquireModel, ModelAdmission, ModelChoice},
 };
+use codevalanche_agent_process::delete_scope::ProjectFolders;
 use codevalanche_agent_durable_writer::worker_leases::{WorkerLeases, HEARTBEAT_MS};
-use std::{
-    sync::{Mutex, Weak},
-    time::Duration,
-};
+use std::{sync::{Mutex, Weak}, time::Duration};
 #[path = "execution_record.rs"]
 mod record;
 #[path = "execution_stream.rs"]
@@ -18,6 +17,8 @@ mod stream;
 #[path = "execution_effect_heartbeat.rs"]
 mod effect_heartbeat;
 use effect_heartbeat::start_effect_heartbeat;
+mod acp_preview;
+pub(crate) use acp_preview::acp_command_preview;
 
 // Actor failures are local machine codes, never an error message or launch payload.
 // Fail closed if a producer accidentally supplies raw or credential-shaped text.
@@ -235,8 +236,7 @@ impl NativeRuntime {
                 send_claim,
             );
             if let Err(error) = result {
-                // n10 H3.1: a start that failed before its process says so.
-                super::turn_start_trace::abandon(&id, "failed_before_process");
+                runtime.close_failed_start(&ctx, &scope, &id, &provider_entered);
                 // A provider failure that the journal durably recorded as
                 // tool/run failed is an ordinary API result (ok, state failed),
                 // never a publication error.
@@ -538,6 +538,7 @@ impl NativeRuntime {
                 ctx: ctx.clone(),
                 scope: scope.clone(),
                 actor_cwd: checkout.workspace_root.clone(),
+                project: ProjectFolders::new(&scope.workspace_root, plan.added_folders()),
                 run_id: id.into(),
                 incident_id: self.run_incident_id(id),
                 send_claim,
@@ -638,7 +639,8 @@ impl NativeRuntime {
                             .owned
                             .lock()
                             .ok()
-                            .is_some_and(|runs| runs.get(id).is_some_and(|run| run.retained_settled)));
+                            .is_some_and(|runs| runs.get(id).is_some_and(|run|
+                                run.retained_settlement == RetainedSettlement::Settled)));
                 if parked_settled && !lease_released && leases.release(&lease).is_ok() {
                     lease_released = true;
                 }
@@ -685,7 +687,12 @@ impl NativeRuntime {
                 }
             };
             // A start the host refused before any process existed left nothing to prove closed.
-            completion.closure_confirmed |= completion.failure.is_some() && reservation.never_started();
+            if completion.failure.is_some() && reservation.never_started() {
+                completion.closure_confirmed = true;
+                if let Some(code) = reservation.start_refusal() {
+                    completion.failure = Some(code.into());
+                }
+            }
             if protocol == "codex" && completion.failure.is_none() {
                 let cancelled = self.state_unchecked(id)?.logic_view()["cancelRequested"] == true;
                 completion.failure = if cancelled && !completion.answered_at_stop {
@@ -968,6 +975,7 @@ struct RunSink {
     ctx: AgentContext,
     scope: RunScope,
     actor_cwd: std::path::PathBuf,
+    project: ProjectFolders,
     run_id: String,
     incident_id: Option<String>,
     send_claim: Option<(u64, String)>,
@@ -1139,20 +1147,10 @@ impl NativeRuntime {
             committed["payload"]["output"]["assistantMessage"].as_str(),
         );
         self.quota_finish(ctx, scope, id)?;
-        reservation.settle(false, true)?;
-        {
-            let mut runs = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?;
-            let run = runs.get_mut(id).ok_or_else(|| fail("run_owner_missing"))?;
-            run.retained_stop = None;
-            run.retained_settled = true;
-            run.executing = false;
-            if let Some(cycle) = &run.foreground {
-                cycle.finish();
-            }
-        }
-        self.services.queue.wake(scope);
+        self.finish_retained_foreground(ctx, scope, id, state.logic_view(), reservation.as_ref())?;
         Ok(true)
     }
+
     fn drive_effect(
         &self,
         ctx: &AgentContext,
@@ -1360,6 +1358,26 @@ impl RunSink {
         json!({"kind":"evidence","entry":{"kind":event["kind"],"content":content}})
     }
 
+    /// The queue is written before this run's own lock is taken: the queue's
+    /// lock is never waited for under it. A message that cannot go back stays
+    /// where it is, as sent; it never ends the Stop.
+    fn withdraw_steer(&self, runtime: &NativeRuntime, message_id: &str) -> AgentResult<()> {
+        let run_id = match runtime.restore_withdrawn_steer(&self.ctx, &self.run_id, message_id) {
+            Ok(run_id) => run_id,
+            Err(error) => {
+                eprintln!("[codevalanche] A message given back at Stop could not return to the queue of run {}: {}", self.run_id, error.code);
+                return Ok(());
+            }
+        };
+        if run_id != self.run_id {
+            return Ok(());
+        }
+        let transition = runtime.transition_after_a_waiting_stop(&self.scope)?;
+        let _serial = transition.lock().map_err(|_| fail("run_owner_poisoned"))?;
+        let _ = runtime.record_steer_withdrawn(&self.run_id, &self.tool, message_id, &runtime.clock.now());
+        Ok(())
+    }
+
     /// `public`: the text is already the owner's public text (Sol W14 A3's
     /// end-of-run tails); it is committed as it is, never masked again.
     fn commit_as(&self, mut event: Value, public: bool) -> AgentResult<()> {
@@ -1410,6 +1428,9 @@ impl RunSink {
             .runtime
             .upgrade()
             .ok_or_else(|| fail("run_owner_closed"))?;
+        if event["kind"] == "steer_withdrawn" {
+            return self.withdraw_steer(&runtime, text(&event["clientMessageId"]));
+        }
         let transition = runtime.transition_after_a_waiting_stop(&self.scope)?;
         let _serial = transition.lock().map_err(|_| fail("run_owner_poisoned"))?;
         let now = runtime.clock.now();
@@ -1419,6 +1440,7 @@ impl RunSink {
             runtime.observe_dev_server_output(&self.run_id, &event["entry"].to_string());
         }
         if event["kind"] == "steer_picked_up" {
+            runtime.drop_steer_source(&self.run_id, text(&event["pickup"]["messageId"]));
             event = super::steer::claude_picked_up_stdout(&self.run_id, &event["pickup"], &now);
         }
         if event["kind"] == "steer_ack" {
@@ -1431,7 +1453,7 @@ impl RunSink {
                 .lock()
                 .map_err(|_| fail("run_owner_poisoned"))?
                 .get(&self.run_id)
-                .is_some_and(|run| run.retained_settled)
+                .is_some_and(|run| run.retained_settlement != RetainedSettlement::Pending)
         {
             // n10 T3 (option A): the CLI's error output after the answer is
             // a late observation in its own durable channel; the answer, the
@@ -1625,7 +1647,7 @@ impl RunSink {
                         .insert((self.run_id.clone(), id), event);
                 } else {
                     if let Some(response) = super::native_controls::automatic_permission_response(
-                        &self.protocol, method, params, &self.scope.workspace_root,
+                        &self.protocol, method, params, &self.project,
                         || runtime.native_full_access(&self.ctx, &self.run_id),
                     )? {
                         self.enqueue_response(&runtime, &event, response, None)?;
@@ -1693,42 +1715,7 @@ impl RunSink {
                     held.get_or_insert_with(|| event["request"].clone());
                 }
             }
-            "native_request_withdrawn" => {
-                let keys: Vec<_> = runtime
-                    .native_requests
-                    .lock()
-                    .map_err(|_| fail("run_owner_poisoned"))?
-                    .iter()
-                    .filter(|((run, _), request)| {
-                        run == &self.run_id && request["id"] == event["id"]
-                    })
-                    .map(|(key, _)| key.clone())
-                    .collect();
-                let events = runtime.store.read_run(&self.run_id)?;
-                let state = runtime.state_unchecked(&self.run_id)?;
-                for key in keys {
-                    if let Some(request) = events.iter().find(|e| {
-                        e["kind"] == "approval.requested" && e["payload"]["approvalId"] == key.1
-                    }) {
-                        if state.logic_view()["pendingApprovalIds"]
-                            .as_array()
-                            .into_iter()
-                            .flatten()
-                            .any(|id| id == &key.1)
-                        {
-                            let mut p = request["payload"].clone();
-                            p["grant"] = json!("deny");
-                            p["reason"] = json!("Native request withdrawn by its harness.");
-                            runtime.commit(&self.run_id, "approval.rejected", &p, &now)?;
-                        }
-                    }
-                    runtime
-                        .native_requests
-                        .lock()
-                        .map_err(|_| fail("run_owner_poisoned"))?
-                        .remove(&key);
-                }
-            }
+            "native_request_withdrawn" => self.native_request_withdrawn(&runtime, &event, "Native request withdrawn by its harness.", &now)?,
             "actor_parked" => {
                 // 6 Dec 2026 (1.1.80.1): once a turn parks (whether on a dev
                 // server or a background subagent), release BOTH its place in
@@ -1757,12 +1744,16 @@ impl RunSink {
                 entry["at"] = json!(now);
                 runtime.commit(&self.run_id, "evidence.added", &entry, &now)?;
                 if event["answerComplete"] == true {
+                    // The kept agent's answer as it says it: hidden as in `finish_stream`.
+                    let answer = codevalanche_agent_process::redaction::answer(
+                        &codevalanche_agent_process::known_text::complete(text(&event["answer"]), self.model.private_environment_values()),
+                    );
                     payload["output"] = runtime.external_output(
                         &self.ctx,
                         &self.scope,
                         &self.run_id,
                         &self.tool,
-                        text(&event["answer"]),
+                        &answer,
                         true,
                     )?;
                     let mut exited = identity(&self.tool);
@@ -1800,21 +1791,13 @@ impl RunSink {
                             .ok_or_else(|| fail("run_owner_missing"))?
                             .reservation.clone()
                     };
-                    reservation.settle(false, true)?;
-                    if let Some(run) = runtime
-                        .owned
-                        .lock()
-                        .map_err(|_| fail("run_owner_poisoned"))?
-                        .get_mut(&self.run_id)
-                    {
-                        run.executing = false;
-                        run.retained_settled = true;
-                        if let Some(cycle) = &run.foreground {
-                            cycle.finish();
-                        }
-                    }
-                    runtime.trim_parked_actors();
-                    runtime.services.queue.wake(&self.scope);
+                    runtime.finish_retained_foreground(
+                        &self.ctx,
+                        &self.scope,
+                        &self.run_id,
+                        state.logic_view(),
+                        reservation.as_ref(),
+                    )?;
                 } else if self
                     .private_result
                     .lock()
@@ -1884,13 +1867,16 @@ impl RunSink {
                 _ => "remote.execute",
             };
             let mut card = json!({"harnessId":self.harness,"method":name,"title":match scope{"fs.write"=>"Write project files".into(),"terminal.exec"=>"Run command".into(),_=>format!("Use {name}")},"cwd":self.scope.workspace_root});
-            if let Some(preview) = params["input"]["command"]
-                .as_str()
-                .or_else(|| params["input"]["file_path"].as_str())
-            {
-                if !preview.is_empty() {
-                    card["commandPreview"] = json!(preview)
-                }
+            let input = &params["input"];
+            let preview = ["command", "file_path", "notebook_path"].iter().find_map(|key| input[*key].as_str())
+                // Another server's tool: one field alone would hide its name and the rest.
+                .filter(|s| !s.is_empty() && !name.starts_with("mcp__"));
+            if let Some(preview) = preview {
+                card["commandPreview"] = json!(preview)
+            } else if scope == "remote.execute" && !name.is_empty() {
+                // The card has no other place for the tool and what it is given.
+                let given = if input.as_object().is_some_and(|m| !m.is_empty()) { format!("{name} {input}") } else { name.to_owned() };
+                card["commandPreview"] = json!(super::native_controls::preview_text(&given));
             }
             if params["suppress_always_allow_rule"] != true {
                 if let Some(offer) = super::native_controls::claude_permission_offer(
@@ -1915,9 +1901,7 @@ impl RunSink {
                 "fs.write" => "fs.write",
                 // Studio reserves plugin.execute for mcp.call with a risk key.
                 // These are native external_agent.run decisions, not MCP calls.
-                "plugin.execute" | "network" if self.protocol != "zcode" => "remote.execute",
-                "plugin.execute" => "plugin.execute",
-                "network" => "network",
+                "plugin.execute" | "network" => "remote.execute",
                 _ => "terminal.exec",
             };
             let mut card = event["card"]["nativeRequest"].clone();
@@ -1925,6 +1909,13 @@ impl RunSink {
                 let title = text(&card["title"]);
                 let message = text(&card["commandPreview"]);
                 card["commandPreview"] = json!(if message.is_empty() { title.to_owned() } else { format!("{title}\n{message}") });
+            } else if self.protocol == "zcode" && method == "interaction/requestPermission" {
+                // Unknown tools share Bash's scope. Use only the actor's public card.
+                let title = text(&card["title"]);
+                if scope != "fs.write" && !title.eq_ignore_ascii_case("Bash") {
+                    let preview = self.named_tool_preview(title, text(&card["commandPreview"]));
+                    card["commandPreview"] = json!(preview);
+                }
             }
             return (scope, card);
         }
@@ -1937,7 +1928,7 @@ impl RunSink {
                 Some("fetch") => "remote.execute",
                 _ => "fs.write",
             };
-            let mut card = json!({"harnessId":self.harness,"method":kind.unwrap_or("other"),"title":tool["title"],"cwd":self.scope.workspace_root});
+            let mut card = json!({"harnessId":self.harness,"method":kind.unwrap_or("other"),"title":tool["title"],"cwd":acp_command_folder(&self.scope.workspace_root, &tool["rawInput"])});
             let raw = &tool["rawInput"];
             let truthy = match raw {
                 Value::Null | Value::Bool(false) => false,
@@ -1945,7 +1936,10 @@ impl RunSink {
                 Value::Number(n) => n.as_f64() != Some(0.0),
                 _ => true,
             };
-            if truthy {
+            let title = text(&tool["title"]);
+            if truthy && !acp_preview::compact_input(kind, title, raw) {
+                card["commandPreview"] = json!(self.named_tool_preview(title, &raw.to_string()));
+            } else if truthy {
                 card["commandPreview"] = json!(acp_command_preview(raw));
             } else if tool["title"].is_string() {
                 card["commandPreview"] = tool["title"].clone();
@@ -1971,6 +1965,17 @@ impl RunSink {
             card["allowAlways"] = json!({"scope":"session"});
         }
         (scope, card)
+    }
+
+    fn named_tool_preview(&self, title: &str, input: &str) -> String {
+        use codevalanche_agent_process::redaction;
+        let private = self.model.private_environment_values();
+        let public = |value: &str| redaction::provider(&redaction::owner(value, private));
+        let name = if title.trim().is_empty() { &self.harness } else { title };
+        // Keep JSON on its own line for Studio's field masking. With the title
+        // first, Studio cannot mistake the entire preview for a shell command.
+        let shown = format!("{}\n{}", public(name), public(input));
+        super::native_controls::preview_text(&shown)
     }
 }
 
@@ -2012,38 +2017,21 @@ impl Drop for LocalEngineRound {
     }
 }
 
-/// What an ACP approval card shows for the tool's input: the command itself
-/// when the agent names one (`command`, Antigravity's `CommandLine`, `cmd`, in
-/// any casing, as text or as argv), else the file it edits, else the input as JSON. Before this the
-/// card showed `{"CommandLine":"node test.js",...}` (21 Nov 2026 probe).
-pub(crate) fn acp_command_preview(raw: &Value) -> String {
-    if let Value::String(text) = raw {
-        return text.clone();
+/// The folder an ACP approval card names: the one the agent gives for its
+/// command (codex-acp's `cwd`, Antigravity's `Cwd`, `workdir`), else the project's.
+fn acp_command_folder(root: &std::path::Path, raw: &Value) -> std::path::PathBuf {
+    let named = |wanted: &str| {
+        raw.as_object()?.iter().find(|(key, _)| key.to_ascii_lowercase().replace('_', "") == wanted)?.1.as_str().filter(|s| !s.trim().is_empty())
+    };
+    match ["cwd", "workdir", "workingdirectory"].into_iter().find_map(named) {
+        Some(folder) => root.join(folder),
+        None => root.to_path_buf(),
     }
-    if let Some(fields) = raw.as_object() {
-        for wanted in ["command", "commandline", "cmd"] {
-            let found = fields.iter().find(|(key, _)| key.to_ascii_lowercase() == wanted).map(|(_, value)| value);
-            match found {
-                Some(Value::String(text)) if !text.trim().is_empty() => return text.clone(),
-                Some(Value::Array(parts)) if !parts.is_empty() && parts.iter().all(Value::is_string) => {
-                    return parts.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(" ");
-                }
-                _ => {}
-            }
-        }
-        // A file edit names its file (Antigravity sent {"Path":"calc.js","Replacement":...}
-        // and the card showed that JSON whole, 1.1.72.18 probe).
-        for wanted in ["path", "filepath", "targetfile", "absolutepath", "file", "url"] {
-            let found = fields.iter().find(|(key, _)| key.to_ascii_lowercase().replace('_', "") == wanted).map(|(_, value)| value);
-            if let Some(Value::String(text)) = found {
-                if !text.trim().is_empty() {
-                    return text.clone();
-                }
-            }
-        }
-    }
-    raw.to_string()
 }
+
+#[cfg(test)]
+#[path = "execution_approval_preview_tests.rs"]
+mod approval_preview_tests;
 
 #[cfg(test)]
 #[path = "execution_g3b_tests.rs"]

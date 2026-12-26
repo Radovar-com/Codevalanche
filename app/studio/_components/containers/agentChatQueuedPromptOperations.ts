@@ -79,6 +79,7 @@ function buildAgentChatQueuedRunPromptDraft(input: AgentChatQueuedRunPromptInput
     ...(input.references?.length ? { references: [...input.references] } : {}) }
 }
 
+/** Explicit opt-in for the versioned durable capture contract. No current UI defaults. */
 export function buildAgentChatQueuedRunPromptDraftWithPermission(input: AgentChatQueuedRunPromptInput & {
   nativePermission: NonNullable<StudioChatPromptDraft["nativePermission"]> | null
 }): StudioChatRunPromptDraft {
@@ -193,22 +194,5 @@ export function moveAgentChatQueuedPromptAmongPending(
   return {
     nextPrompts,
     pendingTargetIndex: nextPending.findIndex((prompt) => prompt.id === promptId),
-  }
-}
-
-/** Explicit opt-in for the versioned durable capture contract. No current UI defaults. */
-export function buildAgentChatQueuedPromptDraftWithPermission(input: Parameters<typeof buildAgentChatQueuedPromptDraft>[0] & {
-  nativePermission: NonNullable<StudioChatPromptDraft["nativePermission"]> | null
-}): Omit<StudioChatPromptDraft, "nativePermission"> & {
-  queuePayloadVersion: 2
-  nativePermission: NonNullable<StudioChatPromptDraft["nativePermission"]> | null
-} {
-  return {
-    ...buildAgentChatQueuedPromptDraft(input),
-    queuePayloadVersion: 2,
-    nativePermission: input.nativePermission === null ? null : {
-      ...input.nativePermission,
-      native: { ...input.nativePermission.native },
-    } as NonNullable<StudioChatPromptDraft["nativePermission"]>,
   }
 }

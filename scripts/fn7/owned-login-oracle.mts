@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url"
 
 const { createCodevalancheDesktopOwnedLoginControl } = await import("../../lib/desktop/codevalancheDesktopOwnedLoginControl.ts")
 const registry = await import("../../lib/desktop/codevalancheDesktopNativeLoginProcessOwnership.ts")
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 assert.equal(process.platform, "linux")
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../tests/fixtures/fn7-l7c/owned-login-node.json")
 

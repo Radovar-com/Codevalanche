@@ -67,7 +67,7 @@ function build(): Promise<string> {
         pendingCommands: async () => ({ ok: true, commands: [] }),
         resend: async () => ({ ok: false, error: "pc_unknown" }),
         discard: async () => ({ ok: true }),
-        startRun: async (...args: any[]) => { calls.push(["startRun", ...args]); return config.start.shift(); },
+        startRun: async (...args: any[]) => { calls.push(["startRun", ...args]); if (config.holdStart) await new Promise((resolve) => { config.releaseStart = resolve; }); return config.start.shift(); },
       };
 
       function Composer() {
@@ -202,5 +202,26 @@ test("a PC that cannot take it keeps the text and says why, never a code", async
   assert.equal(await page.getByLabel("Local composer").inputValue(), "Fix it")
   assert.deepEqual(await callsOf("submitHere"), [])
   assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /pc_cannot_run|noProject/)
+  assert.deepEqual(errors, [])
+})
+
+test("Send pressed again while the other PC is asked starts one run, and words typed meanwhile stay", async (t) => {
+  const started = { ok: true, ranOn: "otherPc", reason: "chosen", pcId: LAPTOP, name: "Laptop", commandId: "cmd_0123456789", runId: "run_7", conversationId: "c9" }
+  const { page, errors, callsOf } = await open(t, { pcs: PCS, catalog: CATALOG, holdStart: true, start: [started, started] })
+  await page.getByTestId("codevalanche-run-on-picker").waitFor()
+  await choose(page, "Laptop")
+  const box = page.getByLabel("Local composer")
+  const send = page.getByRole("button", { name: "Send here" })
+  await box.fill("Fix the parser")
+  await send.click()
+  await send.click()
+  assert.equal((await callsOf("startRun")).length, 1, "one run for one message")
+  await box.fill("Then the lexer")
+  await page.evaluate(() => (globalThis as any).__runOn.config.releaseStart())
+  await page.getByTestId("codevalanche-remote-conversation").waitFor()
+  await page.waitForFunction(() => (globalThis as any).__runOn.calls.some((call: any[]) => call[0] === "followRun"))
+  await page.getByRole("button", { name: "Back to this PC" }).click()
+  assert.equal(await box.inputValue(), "Then the lexer")
+  assert.deepEqual(await callsOf("submitHere"), [])
   assert.deepEqual(errors, [])
 })

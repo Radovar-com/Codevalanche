@@ -11,6 +11,12 @@ impl OwnedRun {
         super::retained::held_handle(self.actor.as_ref(), self.physical.as_ref(), id)
     }
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum RetainedSettlement {
+    Pending,
+    Settled,
+    Failed,
+}
 pub(super) struct OwnedRun {
     pub scope: RunScope,
     pub reservation: Arc<dyn RunReservation>,
@@ -20,7 +26,7 @@ pub(super) struct OwnedRun {
     /// Permanent deletion won the race with this turn parking its actor.
     pub conversation_erased: bool,
     pub retained_stop: Option<(Value, String)>,
-    pub retained_settled: bool,
+    pub retained_settlement: RetainedSettlement,
     pub executing: bool,
     pub foreground: Option<Arc<super::foreground::ForegroundCycle>>,
     pub publication_error: Option<String>,
@@ -35,6 +41,9 @@ pub(super) struct OwnedRun {
     pub accepted_materials: HashMap<String, Arc<super::accepted_material::PreparedMaterial>>,
     /// The parked child this run was opened to show a turn of (and nothing else).
     pub harness: Option<super::harness_turns::HarnessAssignment>,
+    /// N10: a turn the CLI started by itself, for as long as the run is known (`harness` is let go
+    /// of once the run has the child).
+    pub own_turn: bool,
     /// A desktop Stop was journaled; an actor admitted afterwards must see it.
     /// Shared with the model's admission, which leaves its wait when it is set.
     pub stop_requested: Arc<std::sync::atomic::AtomicBool>,
@@ -131,7 +140,7 @@ mod effective_permission_tests {
             let plan = NativeActorPlan::Gemini(crate::actors::gemini::GeminiRun {
                 helper: Default::default(), args: args.into_iter().map(str::to_owned).collect(),
                 prompt: String::new(), run_id: "fixture".into(), selected_model: "fixture".into(),
-                resume_session_id: None, known_secrets: vec![], environment_overlay: Default::default(), mcp: None, attachments: None,
+                resume_session_id: None, known_secrets: vec![], environment_overlay: Default::default(), mcp: None, acp: None, attachments: None,
             });
             assert_eq!(EffectivePermission::from_plan(&plan).unwrap().full(), full);
         }
@@ -186,6 +195,9 @@ enum Busy<'a> {
 /// interface route admitted. Written by admission only, never read from the
 /// request body; A1 reads it for `origin = owner` (K1.3).
 pub const OWNER_ROUTE_MARK: &str = "owner_route";
+/// F04: a queued row nobody asked for now (`workspace::queue::automatic`): an
+/// agent's timer or monitor, another agent's message. Never the owner's words.
+pub const AUTOMATIC_QUEUE_MARK: &str = "automatic_queue";
 /// A turn admitted by this runtime that has not begun: no actor, no retained
 /// child, no quota pause, no harness turn, never executed, still `running`.
 fn preparing(run: &OwnedRun, state: &Value) -> bool {
@@ -219,7 +231,11 @@ impl NativeRuntime {
     /// n10-S5: a queued owner message (a durable prompt-queue row the owner's
     /// session wrote) is admitted as today, and carries the owner's mark.
     pub fn admit_owner_queued(&self, ctx: &AgentContext, action: &Value) -> AgentResult<Admission> {
-        self.admit_marked(ctx, action, true, Busy::RefuseExecuting, true)
+        self.admit_marked(ctx, action, true, Busy::RefuseExecuting, Some(OWNER_ROUTE_MARK))
+    }
+    /// As [`Self::admit_owner_queued`], for a row the app or an agent queued.
+    pub fn admit_automatic_queued(&self, ctx: &AgentContext, action: &Value) -> AgentResult<Admission> {
+        self.admit_marked(ctx, action, true, Busy::RefuseExecuting, Some(AUTOMATIC_QUEUE_MARK))
     }
     /// `persist`: false only for a turn the CLI started by itself, whose opening
     /// row is written once its tool marks it (Node persists after dispatch).
@@ -244,10 +260,10 @@ impl NativeRuntime {
     fn admit_guarded(
         &self, ctx: &AgentContext, action: &Value, persist: bool, busy: Busy<'_>,
     ) -> AgentResult<Admission> {
-        self.admit_marked(ctx, action, persist, busy, busy == Busy::OwnerRoute)
+        self.admit_marked(ctx, action, persist, busy, (busy == Busy::OwnerRoute).then_some(OWNER_ROUTE_MARK))
     }
     fn admit_marked(
-        &self, ctx: &AgentContext, action: &Value, persist: bool, busy: Busy<'_>, owner_route: bool,
+        &self, ctx: &AgentContext, action: &Value, persist: bool, busy: Busy<'_>, admitted_via: Option<&str>,
     ) -> AgentResult<Admission> {
         let require_idle = matches!(busy, Busy::RequireIdle | Busy::RestartResume(_));
         // n10 H3.1: the start's clock (a route may have opened it already);
@@ -290,7 +306,7 @@ impl NativeRuntime {
         if let Value::Object(canonical) = &mut canonical {
             canonical.remove("incidentId");
         }
-        let is_send = owner_route && canonical.get("send").is_some();
+        let is_send = admitted_via.is_some() && canonical.get("send").is_some();
         let identity = if is_send {
             send_admission::identity(&scope, &canonical["admissionKey"])
         } else {
@@ -401,6 +417,7 @@ impl NativeRuntime {
             requested_run_id: action["serverRunId"].as_str().map(str::to_owned),
             admission_request_id: identity.clone(),
             request_sha256: digest.clone(),
+            by_owner: admitted_via == Some(OWNER_ROUTE_MARK),
         };
         let reservation = if is_send {
             send_admission::reserve(self, ctx, &request)?
@@ -455,8 +472,8 @@ impl NativeRuntime {
         if let Some(engine) = action.get("engine") {
             payload["engine"] = engine.clone();
         }
-        if owner_route {
-            payload["admittedVia"] = json!(OWNER_ROUTE_MARK);
+        if let Some(mark) = admitted_via {
+            payload["admittedVia"] = json!(mark);
         }
         if let Some(incident_id) = incident_id {
             payload["incidentId"] = json!(incident_id);
@@ -487,7 +504,7 @@ impl NativeRuntime {
                     retained_tasks: Vec::new(),
                     conversation_erased: false,
                     retained_stop: None,
-                    retained_settled: false,
+                    retained_settlement: RetainedSettlement::Pending,
                     executing: false,
                     foreground: None,
                     publication_error: None,
@@ -501,6 +518,7 @@ impl NativeRuntime {
                     quota_cycle: None,
                     accepted_materials: Default::default(),
                     harness: None,
+                    own_turn: false,
                     stop_requested: Default::default(),
                     effective_permission: Default::default(),
                     live_pick: Default::default(),
@@ -630,6 +648,12 @@ impl NativeRuntime {
                 metadata["committedSendPrompt"] = json!(true);
                 metadata["sendAdmissionKey"] = start["sendAdmissionKey"].clone();
             }
+            // The queue row this message was: the conversation gets it before the
+            // queue stops listing the row, so the row's id, not the words or the
+            // time (re-dated above), says that the two are one message.
+            if let Some(row) = start["workspace"]["queueClaim"]["rowId"].as_str().filter(|_| !harness && !resume) {
+                metadata["queueRowId"] = json!(row);
+            }
             if resume {
                 metadata["promptOrigin"] = json!("harness_turn");
             }
@@ -663,7 +687,7 @@ impl NativeRuntime {
         self.read_state_snapshot(id).map(|(state, _)| state)
     }
     pub(super) fn read_state_snapshot(&self, id: &str) -> AgentResult<(WireProjection, Option<u64>)> {
-        self.store.read_run_projection(id)?.ok_or_else(|| fail("run_not_found"))
+        self.store.read_run_projection(id)?.ok_or_else(|| fail(super::RUN_NOT_FOUND))
     }
     pub fn state(&self, ctx: &AgentContext, id: &str) -> AgentResult<WireProjection> {
         self.state_with_sequence(ctx, id).map(|(state, _)| state)
@@ -788,7 +812,7 @@ impl NativeRuntime {
         let state = self.state(ctx, id)?;
         state.assert_policy_known()?;
         if ended(state.logic_view()) {
-            return Err(fail("run_terminal"));
+            return Err(fail(super::RUN_TERMINAL));
         }
         Ok(state.logic_view().clone())
     }

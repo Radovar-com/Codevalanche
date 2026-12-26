@@ -8,7 +8,7 @@ for (let i = 2; i < process.argv.length; i += 2) {
   options[key] = process.argv[i + 1]
 }
 assert.ok(['0', '1'].includes(options.flag))
-const built = spawnSync('cargo', ['+1.97.1', 'build', '--locked', '--manifest-path', 'tests/rust/astra131-ingress/Cargo.toml', '--bin', 'astra131-browser-host'], { stdio: 'inherit' })
+const built = spawnSync('cargo', ['+1.100.1', 'build', '--locked', '--manifest-path', 'tests/rust/astra131-ingress/Cargo.toml', '--bin', 'astra131-browser-host'], { stdio: 'inherit' })
 assert.equal(built.status, 0, 'Native evidence host must compile before startup verification.')
 const executable = path.resolve('tests/rust/astra131-ingress/target/debug/astra131-browser-host' + (process.platform === 'win32' ? '.exe' : ''))
 const args = ['scripts/astra129/boot-evidence.mjs', '--host', executable, '--output', options.output, '--runs', '1']

@@ -69,7 +69,13 @@ fn native_default_writer_shares_existing_directory_lock_and_refuses_a_stale_inte
     let (_d, c) = fixture();
     let old = desktop_settings::load(&c).unwrap();
     let lock = c.user_data.join("settings.json.write.lock");
-    let guard = codevalanche_fs_journal::lock::try_acquire_directory(&lock, c.now_ms, 30000)
+    // The settings writer judges a lock's age by the real clock, so its owner
+    // takes it at the real time too: the fixture's fixed date is long stale.
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    let guard = codevalanche_fs_atomic::lock::try_acquire_directory(&lock, now_ms, 30000)
         .unwrap()
         .unwrap();
     let ctx = Arc::new(c);

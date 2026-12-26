@@ -109,7 +109,7 @@ test("the Studio shell keys the snapshot read on the same identity as AgentChatC
     call,
     /modelAuthorityIdentity: selectedWorkspace\s*\?\s*JSON\.stringify\(\[composerDraftStorageSubject\.tenantId, composerDraftStorageSubject\.userId, selectedWorkspace\.id\]\)/,
   )
-  const container = await read("app/studio/_components/containers/AgentChatContainer.tsx")
+  const container = await read("app/studio/_components/containers/useAgentChatSessionState.ts")
   assert.match(
     container,
     /const modelAuthorityIdentity = JSON\.stringify\(\[\s*input\.composerDraftStorageSubject\.tenantId,\s*input\.composerDraftStorageSubject\.userId,\s*input\.selectedWorkspace\.id,\s*\]\)/,

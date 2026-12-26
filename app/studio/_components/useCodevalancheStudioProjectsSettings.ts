@@ -79,7 +79,12 @@ export function useCodevalancheStudioProjectsSettings(workspaceId: string, menuO
       if (alive.current && epoch === authorizationEpoch.current) {
         if (error instanceof CodevalancheProjectsSettingsAuthorizationError) {
           rejectAuthorization()
-        } else { setFailedMessageKey(readCodevalancheProjectsErrorMessageKey(error)); setFailed(true) }
+        } else {
+          setFailedMessageKey(readCodevalancheProjectsErrorMessageKey(error)); setFailed(true)
+          // Something else changed the settings meanwhile (another window, the engine): the next try starts from what is saved now.
+          const saved = await fetchCodevalancheStudioProjectsSettings(workspaceId).catch(() => null)
+          if (saved && alive.current && epoch === authorizationEpoch.current) setView(saved)
+        }
       }
       return false
     } finally {

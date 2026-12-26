@@ -215,7 +215,7 @@ export type CodevalancheAppearanceColorPreset = {
  * swatch strip longer than this wraps into a wall that is slower to scan than
  * the picker it duplicates, so the strip stays short on purpose.
  */
-export const CODEVALANCHE_APPEARANCE_PRESET_SWATCH_LIMIT = 8
+const CODEVALANCHE_APPEARANCE_PRESET_SWATCH_LIMIT = 8
 
 export type CodevalancheAppearanceColorRowId = "accent" | "surface" | "ink"
 
@@ -248,6 +248,22 @@ export function listCodevalancheAppearanceColorPresets(
   )
   PRESET_CACHE.set(key, presets)
   return presets
+}
+
+/**
+ * The accents the first-run setup offers: the shortlist, with the accent of the
+ * theme in use first when the cap left it out (Onyx, the theme a new
+ * installation starts on, is last in the catalog).
+ */
+export function listCodevalancheOnboardingAccents(
+  codeThemeId: string,
+  variant: CodevalancheAppearanceVariant,
+): readonly CodevalancheAppearanceColorPreset[] {
+  const presets = listCodevalancheAppearanceColorPresets("accent", variant)
+  const value = getCodevalancheCodeThemeSeeds(codeThemeId, variant).accent
+  if (presets.some((preset) => preset.value === value)) return presets
+  const label = nameCodevalancheAppearanceColor("accent", variant, value) ?? value
+  return [{ id: value, label, value }, ...presets].slice(0, CODEVALANCHE_APPEARANCE_PRESET_SWATCH_LIMIT)
 }
 
 /**

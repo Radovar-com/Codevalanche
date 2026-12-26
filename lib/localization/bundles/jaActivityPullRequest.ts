@@ -2,6 +2,7 @@ import type { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../c
 
 export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_JA = {
   "studio.git.privatePageStaged": "非公開ページのデータがステージされています。Git クライアントでこれらのデータをステージから外して、再試行してください。",
+  "studio.git.sshCommandRefused": "このプロジェクトには独自の SSH コマンドが設定されており、Codevalanche では実行されません。このリモートには Git クライアントを使用してください。",
   "studio.git.activityPr.reviewRequested": "レビュー依頼済み",
   "studio.git.activityPr.nextCheck": "次回の確認",
   "studio.git.activityPr.mergeBlocked": "マージはブロックされています",
@@ -10,7 +11,7 @@ export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_JA = {
   "studio.git.convPr.commitAndPr": "コミット＆PR",
   "studio.git.convPr.confirmTitle": "コミットして公開するファイル ({count}):",
   "studio.git.convPr.confirmAction": "コミット＆PRを確定",
-  "studio.git.convPr.confirmDraft": "ドラフトPRとして作成されます",
+  "studio.git.convPr.confirmDraft": "下書きPRとして作成されます",
   "studio.git.convPr.changedFiles": "{count}件の変更ファイル",
   "studio.git.convPr.commitsReady": "{count}件のコミット準備完了",
   "studio.git.convPr.step.stage": "変更をステージ中…",
@@ -24,7 +25,7 @@ export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_JA = {
   "studio.git.convPr.resume": "ここから再開",
   "studio.git.convPr.merged": "PR #{number} マージ完了",
   "studio.git.convPr.openPr": "PR #{number} オープン",
-  "studio.git.convPr.prRef": "プルリクエスト #{number}",
+  "studio.git.convPr.prRef": "PR #{number}",
   "studio.git.convPr.draft": "下書き",
   "studio.git.convPr.branchUpdated": "{branch} を更新しました",
   "studio.git.convPr.openedToast": "{branch} でプルリクエストを作成しました",

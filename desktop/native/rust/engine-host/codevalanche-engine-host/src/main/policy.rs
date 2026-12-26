@@ -21,6 +21,8 @@ pub(super) const BACKING_UNREACHABLE_RETRY_AFTER_MS: u64 = 1000;
 pub(super) const SLOT_CIRCUIT_BREAKER_FAILURE_THRESHOLD: u32 = 5;
 pub(super) const SLOT_CIRCUIT_BREAKER_BACKOFF_BASE_MS: u64 = 250;
 pub(super) const SLOT_CIRCUIT_BREAKER_BACKOFF_CAP_MS: u64 = 1000;
+/// Keep refusing through the first minute. Only a later request can try again.
+pub(super) const SLOT_CIRCUIT_BREAKER_QUIET_PERIOD: Duration = Duration::from_secs(60);
 
 /// Maximum UTF-8 bytes carried in a backing-start diagnostic. The TypeScript
 /// decoder applies the same numeric ceiling; truncation happens here first so

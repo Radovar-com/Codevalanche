@@ -37,6 +37,8 @@ impl Missions {
 
     /// The notices the owner has not closed, oldest first:
     /// `{seq, kind, atMs, ...body}` (the body's own fields, `textKey` among them).
+    /// A budget line that is no longer so (another budget or period since, or
+    /// a newer line, closed or not) says `past: true`.
     pub fn owner_notices(&self, workspace_id: &str) -> MissionsResult<Vec<Value>> {
         let events = self.owner_notice_events(workspace_id)?;
         let seen: Vec<u64> = events.iter().filter(|e| e.kind == SEEN).filter_map(|e| e.body["seq"].as_u64()).collect();
@@ -53,6 +55,15 @@ impl Missions {
             .collect();
         if shown.len() > SHOWN {
             shown.drain(..shown.len() - SHOWN);
+        }
+        if shown.iter().any(|n| crate::budget::is_line(&n["kind"])) {
+            let newest = events.iter().rev().find(|e| crate::budget::is_line(&json!(e.kind))).map(|e| e.stream_seq);
+            let current = self.budget_period_told(workspace_id)?;
+            for line in shown.iter_mut().filter(|n| crate::budget::is_line(&n["kind"])) {
+                if current.is_none() || line["since"].as_i64() != current || line["seq"].as_u64() != newest {
+                    line["past"] = json!(true);
+                }
+            }
         }
         Ok(shown)
     }

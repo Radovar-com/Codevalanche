@@ -17,7 +17,7 @@ use std::{
     sync::Arc,
 };
 
-struct Offline;
+pub(crate) struct Offline;
 impl HttpTransport for Offline {
     fn execute(&self, _: HttpRequest) -> Result<HttpResponse, TransportError> {
         panic!("fixture must stay offline")
@@ -41,6 +41,13 @@ fn signed_in(home: &Path, account: &str) {
     let token = format!("e30.{}.c2ln", URL_SAFE_NO_PAD.encode(claims.to_string()));
     fs::create_dir_all(home).unwrap();
     fs::write(home.join("auth.json"), json!({ "auth_mode": "chatgpt", "tokens": { "id_token": token, "access_token": token, "refresh_token": "fixture", "account_id": account } }).to_string()).unwrap();
+    // The Codex CLI keeps its sign-in private to the person; one that others
+    // could read is refused, which is another test's subject.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(home.join("auth.json"), fs::Permissions::from_mode(0o600)).unwrap();
+    }
 }
 
 struct Profile {

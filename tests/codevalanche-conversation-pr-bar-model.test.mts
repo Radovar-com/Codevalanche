@@ -37,6 +37,7 @@ const OPEN_PR: ConversationPrSnapshot = {
   state: "open",
   draft: false,
   headBranch: "feat/add-divide",
+  headSha: "a".repeat(40),
   baseBranch: "main",
   mergeable: true,
   reviewDecision: null,
@@ -167,7 +168,7 @@ test("runCommitAndPrPipeline reports exact failing step and resumes cleanly with
 test("all 17 ActivityPullRequest locale bundles define every new PR bar and diff comment key", () => {
   const bundlesDir = path.resolve(import.meta.dirname, "../lib/localization/bundles")
   const files = fs.readdirSync(bundlesDir).filter((name) => name.endsWith("ActivityPullRequest.ts"))
-  assert.equal(files.length, 17)
+  assert.equal(files.length, 18)
   for (const stepKey of Object.values(COMMIT_AND_PR_STEP_LOCALE_KEYS)) {
     assert.ok((CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS as readonly string[]).includes(stepKey))
   }
@@ -241,9 +242,14 @@ test("a refusal carries a code the bar words in every language, never an English
 test("Commit & PR creates its branch on the Activity Git surface the native route serves", () => {
   const body = buildConversationPrCreateBranchBody("cv/proba-tura-1")
   assert.deepEqual(body, { surface: "activity_git", action: "create_branch", name: "cv/proba-tura-1", checkout: true, applyPrefix: false })
-  const native = fs.readFileSync(path.join(process.cwd(), "desktop/native/rust/codevalanche-projects/src/git.rs"), "utf8")
+  const git = path.join(process.cwd(), "desktop/native/rust/codevalanche-projects/src/git")
+  const native = fs.readFileSync(path.join(git, "routes.rs"), "utf8")
   assert.match(native, /body\["surface"\] == "activity_git"/u, "the native route still dispatches the Activity Git surface")
-  const handler = native.slice(native.indexOf('"create_branch" => {'), native.indexOf('"checkout_branch" => {'))
+  const activity = fs.readFileSync(path.join(git, "activity.rs"), "utf8")
+  const start = activity.indexOf('"create_branch" => {')
+  const end = activity.indexOf('"checkout_branch" => {', start)
+  assert.ok(start >= 0 && end > start, "the native create_branch handler is present and bounded")
+  const handler = activity.slice(start, end)
   assert.match(handler, /body\["name"\]/u, "create_branch reads the branch from name")
   assert.match(handler, /body\["applyPrefix"\] == false/u, "the already prefixed name is not prefixed twice")
   assert.match(handler, /body\["checkout"\] == false/u)

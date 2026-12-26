@@ -16,7 +16,6 @@ import {
   CODEVALANCHE_THEME_STORAGE_KEY,
   DEFAULT_CODEVALANCHE_THEME_STATE,
   normalizeCodevalancheThemeState,
-  parseStoredCodevalancheThemeState,
   parseStoredCodevalancheThemeStateOrNull,
   resolveCodevalancheThemeVariant,
   serializeCodevalancheThemeState,
@@ -25,6 +24,7 @@ import {
   type CodevalancheThemeState,
   type CodevalancheThemeVariant,
 } from "./theme-state.ts"
+import { codevalancheInstallDefaultThemeState } from "./codevalancheInstallDefaultTheme.ts"
 import { codevalancheDensityCssVariables } from "./codevalanche-appearance-density.ts"
 import { applyTypographyScale, typographyScaleToCssVars } from "./typography-scale.ts"
 import { projectStudioTheme, STUDIO_FIRST_PAINT_SCHEMA_VERSION, STUDIO_SURFACE_PROPERTIES } from "./studio-palette-projection.ts"
@@ -161,7 +161,8 @@ export function readCodevalanchePersistedAppearanceState(
     validate: (raw) => parseStoredCodevalancheThemeStateOrNull(raw),
   })
   if (fullState !== null) return fullState
-  return parseStoredCodevalancheThemeState(
+  return setCodevalancheThemePreference(
+    codevalancheInstallDefaultThemeState(),
     safeStorageRead(storage, CODEVALANCHE_THEME_PREFERENCE_STORAGE_KEY),
   )
 }

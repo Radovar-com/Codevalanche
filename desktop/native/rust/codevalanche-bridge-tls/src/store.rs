@@ -17,6 +17,9 @@ const CERT_FILE: &str = "codevalanche-bridge-tls.cert.pem";
 const KEY_FILE: &str = "codevalanche-bridge-tls.key.pem";
 const LOCK_FILE: &str = "codevalanche-bridge-tls.lock";
 const LOCK_TIMEOUT: Duration = Duration::from_secs(5);
+/// A backup or a virus scan holds a file for moments.
+const READ_RETRY_WAITS: [Duration; 3] =
+    [Duration::from_millis(50), Duration::from_millis(100), Duration::from_millis(200)];
 const CERTIFICATE_COMMON_NAME: &str = "Codevalanche Desktop Bridge";
 
 /// Per-installation TLS identity store. One key + self-signed certificate pair
@@ -59,27 +62,31 @@ impl CertificateStore {
     }
 
     /// Load-or-create, under the store lock. A pair that fails ANY validation
-    /// step (missing file, oversized file, unparseable key, unparseable
+    /// step (absent file, oversized file, unparseable key, unparseable
     /// certificate, certificate that does not embed this key's
     /// SubjectPublicKeyInfo) is replaced with a freshly minted one and the NEW
     /// fingerprint is reported — never a fingerprint the served certificate
-    /// would not match.
+    /// would not match. A file that is there but cannot be read right now is an
+    /// error: every paired phone pins the key it holds.
     pub fn ensure(&self) -> BridgeTlsResult<EnsuredCertificateV1> {
         let _lock = FileLock::acquire(&self.lock_path, LOCK_TIMEOUT)?;
-        if let Some(reloaded) = self.load_intact_pair() {
+        if let Some(reloaded) = self.load_intact_pair()? {
             return Ok(reloaded);
         }
         self.generate_and_persist()
     }
 
     /// The stored pair, when every validation step passes; None means "mint a
-    /// new one". Read errors are deliberately not refusals here: an unreadable
-    /// pair and a corrupt pair get the same regeneration, and a root that is
-    /// truly unwritable then fails loudly in the persist step.
-    fn load_intact_pair(&self) -> Option<EnsuredCertificateV1> {
-        let key_pem = read_bounded_text(&self.key_path)?;
-        let cert_pem = read_bounded_text(&self.cert_path)?;
-        let key_pair = KeyPair::from_pem(&key_pem).ok()?;
+    /// new one": a file is absent or its content is not usable. A failed read
+    /// says nothing about the content, so it is an error instead.
+    fn load_intact_pair(&self) -> BridgeTlsResult<Option<EnsuredCertificateV1>> {
+        let key_pem = read_bounded_text(&self.key_path).map_err(unreadable)?;
+        let cert_pem = read_bounded_text(&self.cert_path).map_err(unreadable)?;
+        Ok(key_pem.zip(cert_pem).and_then(|(key, cert)| self.intact_pair(&key, &cert)))
+    }
+
+    fn intact_pair(&self, key_pem: &str, cert_pem: &str) -> Option<EnsuredCertificateV1> {
+        let key_pair = KeyPair::from_pem(key_pem).ok()?;
         let spki_der = key_pair.subject_public_key_info();
         let cert_block = pem::parse(cert_pem.as_bytes()).ok()?;
         if cert_block.tag() != "CERTIFICATE" {
@@ -117,9 +124,9 @@ impl CertificateStore {
         params.not_after = now + time::Duration::days(CERTIFICATE_VALIDITY_DAYS);
         let certificate = params.self_signed(&key_pair).map_err(generate_error)?;
 
-        codevalanche_fs_journal::atomic::replace_private_file(&self.key_path, key_pair.serialize_pem().as_bytes())
+        codevalanche_fs_atomic::atomic::replace_private_file(&self.key_path, key_pair.serialize_pem().as_bytes())
             .map_err(|error| BridgeTlsErrorV1::StoreIo(error.to_string()))?;
-        codevalanche_fs_journal::atomic::replace_file(&self.cert_path, certificate.pem().as_bytes())
+        codevalanche_fs_atomic::atomic::replace_file(&self.cert_path, certificate.pem().as_bytes())
             .map_err(|error| BridgeTlsErrorV1::StoreIo(error.to_string()))?;
 
         Ok(EnsuredCertificateV1 {
@@ -143,30 +150,49 @@ fn contains_bytes(haystack: &[u8], needle: &[u8]) -> bool {
     !needle.is_empty() && haystack.windows(needle.len()).any(|window| window == needle)
 }
 
-/// Bounded whole-file read; None for anything that is not a small regular file.
-fn read_bounded_text(path: &Path) -> Option<String> {
-    let metadata = fs::metadata(path).ok()?;
-    if !metadata.is_file() || metadata.len() > MAX_PEM_BYTES as u64 {
-        return None;
+/// Bounded whole-file read; None for an absent file and for anything that is
+/// not a small regular text file.
+fn read_bounded_text(path: &Path) -> std::io::Result<Option<String>> {
+    let read = || -> std::io::Result<Option<String>> {
+        let metadata = fs::metadata(path)?;
+        if !metadata.is_file() || metadata.len() > MAX_PEM_BYTES as u64 {
+            return Ok(None);
+        }
+        read_bounded_text_from(File::open(path)?, metadata.len())
+    };
+    let mut waits = READ_RETRY_WAITS.iter();
+    loop {
+        match read() {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => match waits.next() {
+                Some(wait) => std::thread::sleep(*wait),
+                None => return Err(error),
+            },
+            outcome => return outcome,
+        }
     }
-    read_bounded_text_from(File::open(path).ok()?, metadata.len())
 }
 
-fn read_bounded_text_from(reader: impl Read, metadata_len: u64) -> Option<String> {
+fn read_bounded_text_from(reader: impl Read, metadata_len: u64) -> std::io::Result<Option<String>> {
     if metadata_len > MAX_PEM_BYTES as u64 {
-        return None;
+        return Ok(None);
     }
-    let mut text = String::with_capacity(usize::try_from(metadata_len).ok()?);
+    let mut text = String::new();
     // Metadata is only a snapshot; limit the read even if this file grows.
-    reader
-        .take(MAX_PEM_BYTES as u64 + 1)
-        .read_to_string(&mut text)
-        .ok()?;
-    (text.len() <= MAX_PEM_BYTES).then_some(text)
+    match reader.take(MAX_PEM_BYTES as u64 + 1).read_to_string(&mut text) {
+        Ok(_) => Ok((text.len() <= MAX_PEM_BYTES).then_some(text)),
+        // Not UTF-8, so not a PEM.
+        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
 fn io_error(error: std::io::Error) -> BridgeTlsErrorV1 {
     BridgeTlsErrorV1::StoreIo(error.to_string())
+}
+
+fn unreadable(error: std::io::Error) -> BridgeTlsErrorV1 {
+    BridgeTlsErrorV1::IdentityUnreadable(error.to_string())
 }
 
 fn generate_error(error: rcgen::Error) -> BridgeTlsErrorV1 {
@@ -176,56 +202,29 @@ fn generate_error(error: rcgen::Error) -> BridgeTlsErrorV1 {
 struct FileLock {
     #[cfg_attr(not(windows), allow(dead_code))]
     file: File,
-    #[cfg(not(windows))]
-    marker: PathBuf,
 }
 
 impl FileLock {
     #[cfg(windows)]
     fn acquire(path: &Path, timeout: Duration) -> BridgeTlsResult<Self> {
-        use std::os::windows::io::AsRawHandle;
-        use windows_sys::Win32::Storage::FileSystem::{
-            LockFileEx, LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY,
-        };
-        use windows_sys::Win32::System::IO::OVERLAPPED;
-
-        let file = codevalanche_fs_journal::atomic::open_lock_file(path).map_err(io_error)?;
-        let started = Instant::now();
-        loop {
-            let mut overlapped: OVERLAPPED = OVERLAPPED::default();
-            // SAFETY: File owns a live synchronous handle. OVERLAPPED is
-            // initialized with offset zero and remains writable for the call;
-            // FAIL_IMMEDIATELY prevents a pending operation retaining it.
-            let locked = unsafe {
-                LockFileEx(
-                    file.as_raw_handle(),
-                    LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
-                    0,
-                    u32::MAX,
-                    u32::MAX,
-                    &mut overlapped,
-                )
-            };
-            if locked != 0 {
-                return Ok(Self { file });
-            }
-            if started.elapsed() >= timeout {
-                return Err(BridgeTlsErrorV1::StoreIo(
-                    "bridge tls lock was not acquired within five seconds".into(),
-                ));
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        let file = codevalanche_fs_atomic::atomic::open_lock_file(path).map_err(io_error)?;
+        Self::acquire_opened(file, timeout, || {
+            BridgeTlsErrorV1::StoreIo(
+                "bridge tls lock was not acquired within five seconds".into(),
+            )
+        })
     }
 
     #[cfg(not(windows))]
     fn acquire(path: &Path, timeout: Duration) -> BridgeTlsResult<Self> {
-        let marker = path.with_extension("exclusive");
+        // The system lets go of this lock when its process ends, however it
+        // ends. A marker file stayed behind and refused every later start.
+        let file = codevalanche_fs_atomic::atomic::open_lock_file(path).map_err(io_error)?;
         let started = Instant::now();
         loop {
-            match codevalanche_fs_journal::atomic::create_new_handle(&marker) {
-                Ok(file) => return Ok(Self { file, marker }),
-                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            match file.try_lock() {
+                Ok(()) => return Ok(Self { file }),
+                Err(fs::TryLockError::WouldBlock) => {
                     if started.elapsed() >= timeout {
                         return Err(BridgeTlsErrorV1::StoreIo(
                             "bridge tls lock was not acquired within five seconds".into(),
@@ -233,41 +232,15 @@ impl FileLock {
                     }
                     std::thread::sleep(Duration::from_millis(10));
                 }
-                Err(error) => return Err(io_error(error)),
+                Err(fs::TryLockError::Error(error)) => return Err(io_error(error)),
             }
         }
     }
 }
 
 #[cfg(windows)]
-impl Drop for FileLock {
-    fn drop(&mut self) {
-        use std::os::windows::io::AsRawHandle;
-        use windows_sys::Win32::Storage::FileSystem::UnlockFileEx;
-        use windows_sys::Win32::System::IO::OVERLAPPED;
-
-        let mut overlapped: OVERLAPPED = OVERLAPPED::default();
-        // SAFETY: this File still owns the successfully locked synchronous
-        // handle. The initialized OVERLAPPED names the same offset-zero range
-        // and remains writable until UnlockFileEx returns.
-        unsafe {
-            UnlockFileEx(
-                self.file.as_raw_handle(),
-                0,
-                u32::MAX,
-                u32::MAX,
-                &mut overlapped,
-            );
-        }
-    }
-}
-
-#[cfg(not(windows))]
-impl Drop for FileLock {
-    fn drop(&mut self) {
-        let _ = fs::remove_file(&self.marker);
-    }
-}
+#[path = "../../shared/windows_store_lock.rs"]
+mod windows_store_lock;
 
 #[cfg(test)]
 #[expect(
@@ -396,6 +369,86 @@ mod tests {
         );
     }
 
+    /// Another program holds the key for a moment: it may be replaced but not
+    /// read. The paired phones pin this key, so it must survive.
+    #[cfg(windows)]
+    #[test]
+    fn a_key_that_cannot_be_read_right_now_is_never_replaced() {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_SHARE_DELETE: u32 = 4;
+        let scratch = ScratchRoot::new("held-key");
+        let store = CertificateStore::open(scratch.path()).expect("store");
+        let first = store.ensure().expect("first ensure");
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_DELETE)
+            .open(&first.key_pem_path)
+            .expect("hold the key");
+        let while_held = store.ensure();
+        drop(held);
+        let after = store.ensure().expect("the key is readable again");
+        assert_eq!(
+            after.spki_sha256_base64, first.spki_sha256_base64,
+            "every paired phone lost its pinned identity"
+        );
+        assert_eq!(while_held.expect_err("not readable").code(), "identity_unreadable");
+    }
+
+    /// A key that was read and is not a key helps no phone: it is replaced, so
+    /// the bridge is never left without TLS.
+    #[test]
+    fn a_key_that_reads_but_is_unusable_is_still_replaced() {
+        let scratch = ScratchRoot::new("unusable-key");
+        let store = CertificateStore::open(scratch.path()).expect("store");
+        let first = store.ensure().expect("first ensure");
+        for unusable in [&b""[..], b"not a key", b"\xff\xfe\x00binary", &[b'x'; MAX_PEM_BYTES + 1]] {
+            fs::write(&first.key_pem_path, unusable).expect("damage the key");
+            let next = store.ensure().expect("a fresh pair");
+            assert!(next.created);
+            assert!(!store.ensure().expect("reload").created);
+        }
+    }
+
+    /// The app was killed, or the computer lost power, while it held the lock.
+    /// Whatever that run left in the folder must not refuse every later start.
+    #[cfg(unix)]
+    #[test]
+    fn a_run_that_ended_while_holding_the_lock_does_not_refuse_the_next_one() {
+        let scratch = ScratchRoot::new("killed-holder");
+        let store = CertificateStore::open(scratch.path()).expect("store");
+        let first = store.ensure().expect("first ensure");
+        let status = std::process::Command::new(std::env::current_exe().expect("test binary"))
+            .args(["--exact", "store::tests::holds_the_lock_and_dies", "--ignored", "--nocapture"])
+            .env("BRIDGE_TLS_LOCK_FOLDER", scratch.path())
+            .status()
+            .expect("the run that dies");
+        assert!(!status.success(), "the helper run must die holding the lock");
+        let next = store.ensure().expect("the next run");
+        assert!(!next.created);
+        assert_eq!(next.spki_sha256_base64, first.spki_sha256_base64);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "run as a child process by the test above"]
+    fn holds_the_lock_and_dies() {
+        let Some(folder) = std::env::var_os("BRIDGE_TLS_LOCK_FOLDER") else { return };
+        let store = CertificateStore::open(Path::new(&folder)).expect("store");
+        let _lock = FileLock::acquire(&store.lock_path, LOCK_TIMEOUT).expect("lock");
+        std::process::abort();
+    }
+
+    #[test]
+    fn a_held_lock_still_keeps_a_second_owner_out() {
+        let scratch = ScratchRoot::new("held-lock");
+        let store = CertificateStore::open(scratch.path()).expect("store");
+        let held = FileLock::acquire(&store.lock_path, LOCK_TIMEOUT).expect("lock");
+        let refused = FileLock::acquire(&store.lock_path, Duration::from_millis(50));
+        assert_eq!(refused.err().map(|error| error.code()), Some("store_io"));
+        drop(held);
+        assert!(FileLock::acquire(&store.lock_path, Duration::from_millis(50)).is_ok());
+    }
+
     #[test]
     fn a_corrupt_key_forces_regeneration_with_a_new_fingerprint() {
         let scratch = ScratchRoot::new("corrupt-key");
@@ -489,7 +542,7 @@ mod bounded_read_tests {
             .write(true)
             .open(&path)?
             .set_len((MAX_PEM_BYTES + 1) as u64)?;
-        let result = read_bounded_text_from(&mut file, size);
+        let result = read_bounded_text_from(&mut file, size)?;
         let consumed = file.stream_position()?;
         fs::remove_file(&path)?;
         assert!(consumed <= MAX_PEM_BYTES as u64 + 1);
@@ -508,7 +561,7 @@ mod bounded_read_tests {
         File::create(&path)?.set_len((1u64 << 32) + 7)?;
         let mut file = File::open(&path)?;
         let metadata_len = file.metadata()?.len();
-        let result = read_bounded_text_from(&mut file, metadata_len);
+        let result = read_bounded_text_from(&mut file, metadata_len)?;
         let consumed = file.stream_position()?;
         fs::remove_file(&path)?;
         assert!(result.is_none());
@@ -518,7 +571,7 @@ mod bounded_read_tests {
 
     #[test]
     fn pem_read_accepts_the_exact_limit() {
-        let text = read_bounded_text_from(std::io::repeat(b'x').take(MAX_PEM_BYTES as u64), 0);
+        let text = read_bounded_text_from(std::io::repeat(b'x').take(MAX_PEM_BYTES as u64), 0).unwrap();
         assert_eq!(text.map(|text| text.len()), Some(MAX_PEM_BYTES));
     }
 }

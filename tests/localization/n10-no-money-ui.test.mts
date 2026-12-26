@@ -7,7 +7,7 @@ import assert from "node:assert/strict"
 import { CODEVALANCHE_LOCALE_KEYS } from "../../lib/localization/codevalancheLocaleKeys.ts"
 import { getCodevalancheLocaleBundle } from "../../lib/localization/codevalancheLocaleBundleRegistry.ts"
 
-const TAGS = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant"] as const
+const TAGS = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"] as const
 
 // Words for money, cost, billing, payment and "free of charge" in each language. Matched without
 // case. Stems are cut so every inflection of the word is caught.
@@ -25,6 +25,7 @@ const MONEY_WORDS: Readonly<Record<(typeof TAGS)[number], readonly string[]>> = 
   "pt-BR": ["grátis", "gratuit", "custo", "preço", "fatura", "cobran", "por minuto", "pague"],
   ro: ["gratuit", "cost", "factur", "preț", "bani", "plăt"],
   ru: ["бесплатн", "оплат", "стоимост", "цен", "счёт", "списани"],
+  ta: ["இலவச", "கட்டண", "விலை", "செலவு", "பணம்", "ரசீது"],
   tr: ["ücret", "fatura", "maliyet", "fiyat", "öde"],
   vi: ["miễn phí", "phí", "giá", "hóa đơn", "trả theo"],
   "zh-Hans": ["免费", "计费", "费用", "付费", "价格", "账单"],
@@ -58,6 +59,8 @@ test("n10_bani_the_rewritten_texts_name_no_money_in_any_language", () => {
 // Maintainer. A new text that names money fails here until it is rewritten or added to the questions.
 const QUESTIONS_FOR_MAINTAINER = [
   "settings.feedback.categories.accountProvider.description",
+  // The maintainer's mandate of 22 Dec 2026 (F09) asks for these words: "Cost unavailable" where no price is verified; it names no amount.
+  "studio.coordinator.usage.noCost",
   "studio.offline.summary",
   "studio.offline.summaryWithTime",
   "studio.projects.resources.costUnknown",

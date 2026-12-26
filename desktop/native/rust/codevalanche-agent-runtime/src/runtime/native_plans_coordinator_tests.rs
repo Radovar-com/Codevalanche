@@ -74,11 +74,11 @@ fn claude_gets_the_playbook_as_system_prompt_and_the_compact_window_as_inline_se
 }
 
 #[test]
-fn codex_gets_the_playbook_as_developer_instructions_and_a_compaction_limit_under_the_window() {
+fn a_codex_coordinator_gets_a_compaction_limit_under_the_window_and_no_sub_agents() {
     let turn = coordinator_turn(&input(json!(200_000))).unwrap();
     let mut parameters = json!({"threadId": "t1", "config": {"model_reasoning_effort": "high"}});
     apply_coordinator_to_codex(&mut parameters, &turn);
-    assert_eq!(parameters["developerInstructions"], "Lead the project.");
+    assert!(parameters.get("developerInstructions").is_none(), "the playbook goes with the turn");
     assert_eq!(parameters["config"]["model_reasoning_effort"], "high", "the person's own config stays");
     assert_eq!(parameters["config"]["features.multi_agent"], false, "probe S5, 1.1.46: asked to delegate, Codex used its own spawn_agent and the mission had no task");
     let limit = parameters["config"]["model_auto_compact_token_limit"].as_u64().unwrap();

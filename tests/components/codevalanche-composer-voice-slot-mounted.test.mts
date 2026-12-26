@@ -284,6 +284,9 @@ test("the light has no visible box: its edges melt into the page", async t => {
   const { page, errors } = await openFixture(t, { reducedMotion: true })
   await set(page, { running: true, mood: "speaking" })
   const glow = page.getByTestId("voice-glow")
+  // The lowest points lie over the composer card. Its own words are not the light: with another
+  // system font a letter can sit exactly on a measured pixel.
+  await page.getByTestId("fixture-text").evaluate(element => { element.style.visibility = "hidden" })
   await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-testid="voice-glow"]')!).opacity === "1", undefined, { timeout: 2_000 })
   const box = (await glow.boundingBox())!
   const { PNG } = (await import("pngjs")).default as typeof import("pngjs")

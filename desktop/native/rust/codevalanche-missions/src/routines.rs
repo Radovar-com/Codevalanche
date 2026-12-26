@@ -101,6 +101,7 @@ impl Missions {
         };
         let saved = self.store.insert_routine_proposal(workspace, &proposal)?;
         self.ports.changed(&project);
+        self.ports.owner_cards_changed(workspace);
         Ok(saved)
     }
 
@@ -143,6 +144,7 @@ impl Missions {
             .store
             .decide_routine_proposal(workspace, request, yes)?;
         self.ports.changed(&project);
+        self.ports.owner_cards_changed(workspace);
         if yes {
             self.materialize_routine(workspace, &proposal)?;
         }

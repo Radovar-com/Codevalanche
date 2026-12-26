@@ -57,6 +57,8 @@ fn is_inspector_frame(payload: &Value) -> bool {
                 })
         }
         Some("script_blocked") => text_or_null("src"),
+        Some("quiet_ready") => text("requestId"),
+        Some("element_source") => text("pickId") && payload["sourceLocation"].is_object(),
         Some(
             "ready"
             | "element_hovered"
@@ -64,7 +66,8 @@ fn is_inspector_frame(payload: &Value) -> bool {
             | "selection_cleared"
             | "runtime_error"
             | "preview_diagnostic"
-            | "annotation_pin_clicked",
+            | "annotation_pin_clicked"
+            | "toggle_annotate",
         ) => true,
         _ => false,
     }
@@ -101,6 +104,20 @@ mod tests {
     }
 
     #[test]
+    fn the_chord_the_quiet_answer_and_a_late_source_reach_the_studio() {
+        let frame = |fields: Value| {
+            let mut frame = json!({ "__codevalanchev2PreviewInspector": true });
+            frame.as_object_mut().unwrap().extend(fields.as_object().unwrap().clone());
+            is_inspector_frame(&frame)
+        };
+        assert!(frame(json!({ "type": "toggle_annotate" })));
+        assert!(frame(json!({ "type": "quiet_ready", "requestId": "quiet-1" })));
+        assert!(frame(json!({ "type": "element_source", "pickId": "pick-1", "sourceLocation": { "fileName": "a.tsx" } })));
+        assert!(!frame(json!({ "type": "quiet_ready" })));
+        assert!(!frame(json!({ "type": "element_source", "pickId": "pick-1", "sourceLocation": "a.tsx" })));
+    }
+
+    #[test]
     fn retired_recorder_events_do_not_cross_the_browser_boundary() {
         let payload = json!({"__codevalanchev2PreviewInspector":true,"type":"repro_step",
             "ticket":"c".repeat(36),"target":"button","route":[1]});
@@ -116,14 +133,20 @@ mod tests {
             ),
             Some(payload.clone())
         );
-        assert_eq!(
-            serde_json::to_value(UserBrowserEvent::Inspector {
+        // What the tab emits is what the way to the Studio lets through.
+        for pressed in [false, true] {
+            let event = serde_json::to_value(UserBrowserEvent::Inspector {
                 tab_id: "tab-1".to_owned(),
                 payload: payload.clone(),
+                pressed,
             })
-            .expect("event json"),
-            json!({ "type": "inspector", "tabId": "tab-1", "payload": payload })
-        );
+            .expect("event json");
+            assert_eq!(
+                event,
+                json!({ "type": "inspector", "tabId": "tab-1", "payload": payload, "pressed": pressed })
+            );
+            crate::commands::user_browser::validate_event(&event).expect("the emitted frame passes the event validator");
+        }
 
         for hostile in [
             "not json".to_owned(),

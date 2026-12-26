@@ -21,8 +21,12 @@
  * list, so a reconnect (a failed ask, a restarted sidecar) reconciles by
  * itself. A failed ask waits the poll's own five seconds before the next one;
  * when the last live holder lets go, its held ask goes with it and the project
- * is read every five seconds again. The held ask keeps one of the WebView's
- * connections, and only while a run is live.
+ * is read every five seconds again.
+ *
+ * 23 Dec 2026: the app announces a change of the pending list on the page's
+ * shared notification stream, so while that stream delivers, the list is read
+ * at each announcement and nothing is held. The held ask keeps one of the
+ * WebView's six connections; it is left for when the stream is away.
  */
 
 import type {
@@ -31,6 +35,7 @@ import type {
   CodevalancheDesktopBrowserConsentRequest,
 } from "./codevalancheDesktopBrowserConsent.ts"
 import type { CodevalancheStudioLocaleKey } from "../localization/codevalancheStudioLocaleKeys.ts"
+import type { StateAnnouncements } from "./notifications/stateAnnouncements.ts"
 import { codevalancheHeldAsks, type CodevalancheHeldAsks } from "../client-runtime/codevalancheHeldAsks.ts"
 
 export type CodevalancheDesktopBrowserConsentRequests = readonly CodevalancheDesktopBrowserConsentRequest[]
@@ -45,6 +50,8 @@ const MAX_REMEMBERED_ANSWER_FAILURES = 32
 
 /** How long the server may hold one ask while a run is live (the browser agent's own ask holds as long). */
 const CODEVALANCHE_DESKTOP_BROWSER_CONSENT_HOLD_MS = 25_000
+/** With announcements: how long the list may go unread when nothing was announced. */
+const CODEVALANCHE_DESKTOP_BROWSER_CONSENT_QUIET_MS = 20_000
 
 export type CodevalancheDesktopBrowserConsentWatch = {
   read: (workspaceId: string | null) => CodevalancheDesktopBrowserConsentRequests
@@ -73,7 +80,8 @@ type CodevalancheDesktopBrowserConsentHeldAnswer = {
 }
 
 export type CodevalancheDesktopBrowserConsentWatchDeps = {
-  readonly fetchPending: (workspaceId: string) => Promise<CodevalancheDesktopBrowserConsentRequest[]>
+  /** Null: the read failed, so the questions on screen stay. */
+  readonly fetchPending: (workspaceId: string) => Promise<CodevalancheDesktopBrowserConsentRequest[] | null>
   /** True when delivered; a late answer may say why it came too late (#198). */
   readonly decide: (input: {
     requestId: string
@@ -96,6 +104,8 @@ export type CodevalancheDesktopBrowserConsentWatchDeps = {
     waitMs: number
     signal: AbortSignal
   }) => Promise<CodevalancheDesktopBrowserConsentHeldAnswer | null>
+  /** The changes the app announces while a run is live. Absent: every change is waited for with a held ask. */
+  readonly announcements?: (onHealthy: () => void) => StateAnnouncements
   /** Test seam: the clock that tells a held answer from an instant one. */
   readonly now?: () => number
   /** COR-STOP3: the held ask lets its connection go while a Stop is under way. Test seam; production shares the page's one. */
@@ -183,7 +193,15 @@ export function createCodevalancheDesktopBrowserConsentWatch(
     generation: number,
     waitForChange: NonNullable<CodevalancheDesktopBrowserConsentWatchDeps["waitForChange"]>,
   ) => {
-    while (current(entry, generation) && entry.liveHolders > 0) {
+    let letHeldAskGo: (() => void) | null = null
+    const announced = deps.announcements?.(() => letHeldAskGo?.())
+    try {
+      await askForChanges()
+    } finally {
+      announced?.close()
+    }
+
+    async function askForChanges() { while (current(entry, generation) && entry.liveHolders > 0) {
       // A Stop under way has this connection: ask again once it has its answer.
       const clear = heldAsks.whenClear()
       if (clear) {
@@ -193,7 +211,20 @@ export function createCodevalancheDesktopBrowserConsentWatch(
       const ask = new AbortController()
       entry.heldAsk = ask
       let yielded = false
-      const unhold = heldAsks.hold(() => { yielded = true; ask.abort() })
+      if (announced?.healthy()) {
+        await announced.next(CODEVALANCHE_DESKTOP_BROWSER_CONSENT_QUIET_MS, ask.signal)
+        if (!current(entry, generation) || ask.signal.aborted) return
+        if (!announced.healthy()) continue
+        let answer: CodevalancheDesktopBrowserConsentHeldAnswer | null
+        try { answer = await waitForChange({ workspaceId, after: null, waitMs: 0, signal: ask.signal }) } catch { answer = null }
+        if (entry.heldAsk === ask) entry.heldAsk = null
+        if (!answer || !current(entry, generation) || ask.signal.aborted) return
+        entry.cursor = answer.cursor
+        accept(entry, answer.requests)
+        continue
+      }
+      letHeldAskGo = () => { yielded = true; ask.abort() }
+      const unhold = heldAsks.hold(letHeldAskGo)
       const after = entry.cursor
       const askedAt = now()
       let answer: CodevalancheDesktopBrowserConsentHeldAnswer | null
@@ -203,6 +234,7 @@ export function createCodevalancheDesktopBrowserConsentWatch(
         answer = null
       } finally {
         unhold()
+        letHeldAskGo = null
         if (entry.heldAsk === ask) entry.heldAsk = null
       }
       // Let go for a Stop (and nothing else): the same ask, again, once the Stop has its answer.
@@ -216,7 +248,7 @@ export function createCodevalancheDesktopBrowserConsentWatch(
       entry.cursor = answer.cursor
       accept(entry, answer.requests)
       if (answer.cursor === after && now() - askedAt < CODEVALANCHE_DESKTOP_BROWSER_CONSENT_HOLD_MS / 2) return
-    }
+    } }
   }
 
   const startProjectPoll = (workspaceId: string, entry: ProjectWatch) => {
@@ -231,7 +263,7 @@ export function createCodevalancheDesktopBrowserConsentWatch(
         return
       }
       const pending = await deps.fetchPending(workspaceId)
-      if (!current(entry, generation)) return
+      if (!pending || !current(entry, generation)) return
       accept(entry, pending)
     })
   }

@@ -271,6 +271,80 @@ fn the_escalation_kills_a_child_that_ignores_ctrl_c_and_still_keeps_the_shell() 
     let _ = std::fs::remove_file(&script);
 }
 
+/// Sends one control frame and returns its answer. What is printed before the
+/// answer still counts as printed.
+fn control(session: &mut Session, id: u64, kind: &str) -> serde_json::Value {
+    let session_id = session.session_id.clone();
+    session
+        .client
+        .send(json!({ "type": kind, "id": id, "sessionId": session_id }));
+    let printed = std::cell::RefCell::new(Vec::new());
+    let answer = session
+        .client
+        .wait_for(Duration::from_secs(15), |frame| {
+            if let Some(data) = frame["dataBase64"].as_str() {
+                let bytes = codevalanche_pty_protocol::base64::decode(data).expect("base64");
+                printed.borrow_mut().extend(bytes);
+            }
+            frame["id"] == id
+        })
+        .unwrap_or_else(|seen| panic!("{kind} was not answered; saw {seen:#?}"));
+    session
+        .transcript
+        .push_str(&String::from_utf8_lossy(&printed.into_inner()));
+    answer
+}
+
+/// Astra, audit 5 (23 Dec 2026): the forced stop was tied to the tab. Ctrl+C on
+/// one command, then a first Ctrl+C on the next one, killed the next one. Here
+/// the next command ignores Ctrl+C, so being killed is the only way it can end.
+#[test]
+fn a_command_started_after_the_ctrl_c_is_not_the_one_the_forced_stop_kills() {
+    let token = unique_token("NEXT");
+    let script = write_ctrl_c_immune_script(&token);
+    let mut session = Session::open();
+
+    session.run(2, "ping -n 60 127.0.0.1");
+    session
+        .absorb_until("Reply from", Duration::from_secs(30))
+        .expect("the first command must start");
+    let prompts = session.occurrences(PROMPT);
+    assert_eq!(control(&mut session, 3, "interrupt")["type"], "ack");
+    for _ in 0..50 {
+        if session.occurrences(PROMPT) > prompts {
+            break;
+        }
+        session.absorb_for(Duration::from_millis(200));
+    }
+    assert!(
+        session.occurrences(PROMPT) > prompts,
+        "the first command must end at its Ctrl+C"
+    );
+
+    session.run(
+        4,
+        &format!(
+            "powershell -NoProfile -ExecutionPolicy Bypass -File \"{}\"",
+            script.display()
+        ),
+    );
+    session
+        .absorb_until(&format!("CVIGNORING{token}"), Duration::from_secs(60))
+        .expect("the next command must announce itself");
+    let answer = control(&mut session, 5, "terminate");
+    assert_eq!(answer["terminated"], 0, "nothing may be killed: {answer}");
+    session.absorb_for(Duration::from_secs(2));
+    let (still_running, detail) = common::survivors(&token);
+    assert_eq!(still_running, 1, "the next command was killed:\n{detail}");
+
+    // It has had its own Ctrl+C by now and ignored it: this time it is forced.
+    let answer = control(&mut session, 6, "terminate");
+    assert!(answer["terminated"].as_u64().unwrap_or(0) >= 1, "{answer}");
+    let (survivors, detail) = wait_until_no_survivors(&token, Duration::from_secs(15));
+    assert_eq!(survivors, 0, "{detail}");
+    let _ = std::fs::remove_file(&script);
+}
+
 /// The escalation must be safe to press when nothing is running: a Stop control
 /// that closes the terminal because there was nothing to stop is worse than one
 /// that does nothing.

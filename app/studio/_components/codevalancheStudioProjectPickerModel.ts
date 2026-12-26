@@ -1,4 +1,5 @@
 import type { CodevalancheWorkspaceSummary } from "@/lib/codevalanche/workspace/workspaceTypes.ts"
+import { codevalancheExecutionPathKey } from "../../../lib/codevalanche/workspace/workspaceExecutionContext.ts"
 import { normalizeConversationSearchNeedle } from "../../../lib/codevalanche/workspace/workspaceConversationSearchText.ts"
 
 /**
@@ -63,15 +64,14 @@ export function toCodevalancheProjectPickerEntry(workspace: CodevalancheWorkspac
 
 /**
  * A folder that IS a project Codevalanche already knows is not offered twice. The
- * comparison is on the resolved path, case-insensitively, because Windows hands
+ * comparison is on the resolved path, without letter case on Windows only (on
+ * Linux `App` and `app` are two folders), because Windows hands
  * back `C:\Users\...` where a stored manifest may hold `c:\users\...` and a
  * duplicate row is how a user concludes the two are different places.
  */
 export function normalizeCodevalancheProjectPath(candidate: string | null | undefined): string | null {
   if (!candidate) return null
-  const trimmed = candidate.trim().replace(/[\\/]+$/, "")
-  if (trimmed.length === 0) return null
-  return trimmed.toLowerCase().replace(/\//g, "\\")
+  return codevalancheExecutionPathKey(candidate) || null
 }
 
 export function dedupeFoldersAgainstProjects(input: {

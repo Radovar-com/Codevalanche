@@ -90,6 +90,9 @@ pub fn message(ctx: &AgentContext, write: &TranscriptWrite) -> AgentResult<messa
         row["promptBodyKind"] = json!("harness_turn_fallback");
     }
     if write.role == "user" {
+        if let Some(queue_row) = metadata["queueRowId"].as_str() {
+            row["queueRowId"] = json!(queue_row);
+        }
         if let Some(request) = metadata.get("attachmentRequest") {
             // Only the authorized native ledger supplies public summaries.
             // Never persist caller-supplied attachment metadata or file paths.

@@ -253,6 +253,10 @@ pub(super) fn apply_op(
 /// one this transaction could have produced — a directory sitting where a file
 /// used to be means something else has been at work, and deleting it to make
 /// room for a rollback would destroy data this transaction never owned.
+///
+/// A file read and found holding its pre-image is left alone: whatever kept the
+/// operation from replacing it would keep the rollback from doing so too. One
+/// that cannot be read proves nothing and is written back.
 pub(super) fn restore(blobs: &BlobStore, limits: &FsLimits, target: &UndoTarget) -> FsResult<()> {
     let current = FileMeta::read(&target.absolute)?;
     match target.prior.kind {
@@ -283,6 +287,11 @@ pub(super) fn restore(blobs: &BlobStore, limits: &FsLimits, target: &UndoTarget)
                     ),
                 )
                 .with_path(&target.absolute));
+            }
+            if crate::capability::is_restored_to(&current, &target.prior)
+                && hash_file(&target.absolute, limits).is_ok_and(|actual| actual == *digest)
+            {
+                return Ok(());
             }
             blobs.restore_to(digest, &target.absolute, limits)?;
             set_permission_bits(&target.absolute, target.prior.read_only, target.prior.executable)

@@ -6,15 +6,16 @@ import { CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION } from "../lib/desktop/codev
 import { readCodexUsage } from "../lib/desktop/codexCliRunNotificationProjection.ts"
 import { readCodevalancheDesktopCodexRateLimitWindows } from "../lib/desktop/limits/codevalancheDesktopCodexCliQuota.ts"
 
-// Full schemas captured from `codex.exe 0.156.1 app-server generate-json-schema`
+// Full schemas captured from `codex.exe 0.179.0 app-server generate-json-schema`
 // by the L0 protocol audit. Regenerate both artifacts whenever the CLI pin changes.
 // They contain protocol definitions only, without personal profile data.
 function contract(name: string) {
-  return JSON.parse(readFileSync(new URL(`./_fixtures/codex-wire-0.156.1/${name}.json`, import.meta.url), "utf8"))
+  return JSON.parse(readFileSync(new URL(`./_fixtures/codex-wire-0.179.0/${name}.json`, import.meta.url), "utf8"))
 }
 function generate(schema: any, root: any): any {
   if (schema.$ref) return generate(root.definitions[schema.$ref.split("/").at(-1)], root)
   if (schema.anyOf) return generate(schema.anyOf.find((branch: any) => branch.type !== "null"), root)
+  if (schema.allOf?.length === 1) return generate(schema.allOf[0], root)
   if (schema.enum) return schema.enum[0]
   const type = Array.isArray(schema.type) ? schema.type.find((t: string) => t !== "null") : schema.type
   if (type === "object") return Object.fromEntries(Object.entries(schema.properties ?? {}).map(([key, value]) => [key, generate(value, root)]))
@@ -32,7 +33,7 @@ function validator(schema: any) {
 }
 
 test("wire fixtures match the qualified CLI pin", () => {
-  assert.equal(CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION, "0.156.1", "regenerate wire schemas after a pin update")
+  assert.equal(CODEVALANCHE_DESKTOP_CODEX_CLI_CLI_VERSION, "0.179.0", "regenerate wire schemas after a pin update")
 })
 
 test("schema-generated last/total counters keep resumed-turn accounting exact", () => {

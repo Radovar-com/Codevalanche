@@ -5,6 +5,7 @@ import test from "node:test"
 
 import "../helpers/codevalancheLocalizationTestBundles.mts"
 
+import { CODEVALANCHE_UI_LOCALE_TAGS } from "../../lib/localization/codevalancheLocaleCatalog.ts"
 import { createCodevalancheTranslator } from "../../lib/localization/codevalancheLocaleMessages.ts"
 import { listSources, parseSource, relativeKey, ROOT, ts, walkAst } from "../_helpers/repair-r13/guards/_scan.mts"
 
@@ -169,6 +170,12 @@ test("the whole-app recovery screen puts no English words into its translated se
   const text = fs.readFileSync(file, "utf8")
   // Only a code-shaped digest is quoted; anything else becomes the fixed code.
   assert.match(text, /const marker = typeof error\.digest === "string" && \/\^\[a-zA-Z0-9_-\]\{1,80\}\$\/\.test\(error\.digest\)\s*\? error\.digest\s*: "render_failed"/u)
-  assert.match(text, /errorCode: marker,/u, "the Diagnose link carries the marker")
-  assert.match(text, /"studio\.recovery\.global\.description", \{ digest: marker \}/u, "the sentence names the same marker")
+  // The marker stays on the page for a report, as data; the sentence the person reads never quotes a code.
+  assert.match(text, /data-diagnostic-marker=\{marker\}/u, "the recovery screen carries the marker")
+  assert.equal(text.split("marker").length - 1, 3, "the marker is used nowhere else: its name, its value and its attribute")
+  for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
+    const sentence = createCodevalancheTranslator(locale).t("studio.recovery.global.description")
+    assert.ok(sentence.trim(), locale)
+    assert.doesNotMatch(sentence, /[{}]|digest/iu, `${locale}: the sentence leaves no room for a code`)
+  }
 })

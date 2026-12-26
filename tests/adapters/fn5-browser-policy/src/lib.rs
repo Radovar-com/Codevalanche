@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 use codevalanche_browser_consent::{CancellationToken, ConsentStore, ProfileContext};
+use codevalanche_settings_domain::{SettingsEnvironment, SettingsStore};
 use serde_json::Value;
 use std::{
     collections::{HashMap, HashSet},
@@ -49,6 +50,7 @@ impl BrowserAnswer {
 }
 pub struct BrowserAuthority {
     profile: ProfileContext,
+    settings: SettingsStore,
     environment: HashMap<String, String>,
     consents: ConsentStore,
     granted_origins: Mutex<HashMap<String, HashSet<String>>>,
@@ -56,6 +58,38 @@ pub struct BrowserAuthority {
     open_requests: Mutex<HashMap<String, policy::PendingOpen>>,
 }
 impl BrowserAuthority {
+    /// The policy fields of `browser-runtime`'s `from_values`: the same
+    /// settings and profile selection, without the preview and event state
+    /// this harness does not compile.
+    pub fn from_values(environment: &HashMap<String, String>) -> Option<std::sync::Arc<Self>> {
+        if environment
+            .get("CODEVALANCHE_DESKTOP_BROWSER_BACKEND")
+            .is_some_and(|v| v == "playwright")
+        {
+            return None;
+        }
+        let settings = SettingsStore::new(match environment.get("CODEVALANCHE_DESKTOP_SETTINGS_PATH") {
+            Some(path) => SettingsEnvironment::explicit(path),
+            None => environment
+                .get("CODEVALANCHE_DESKTOP_USER_DATA_DIR")
+                .map(SettingsEnvironment::user_data)
+                .unwrap_or_default(),
+        });
+        let profile = settings
+            .environment
+            .settings_path()
+            .map(ProfileContext::new)
+            .unwrap_or_else(ProfileContext::unavailable);
+        Some(std::sync::Arc::new(Self {
+            profile,
+            settings,
+            environment: environment.clone(),
+            consents: ConsentStore::new(),
+            granted_origins: Mutex::new(HashMap::new()),
+            run_cancellations: Mutex::new(HashMap::new()),
+            open_requests: Mutex::new(HashMap::new()),
+        }))
+    }
     fn producer_generation(request: &BrowserRequest) -> Result<Option<String>, ()> {
         Ok(request
             .headers

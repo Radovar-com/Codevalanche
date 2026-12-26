@@ -10,6 +10,10 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use url::Url;
 
+mod sign_in_page;
+mod token_refresh;
+use sign_in_page::set_query;
+
 pub const MAX_REQUEST_BYTES: usize = 16 * 1024;
 const MAX_VALUE_BYTES: usize = 8 * 1024;
 const MAX_RESPONSE_BYTES: usize = 128 * 1024;
@@ -21,6 +25,8 @@ pub struct OidcConfig {
     pub client_id: String,
     pub scopes: Vec<String>,
     pub registration_path: Option<String>,
+    /// The product's own page the desktop sign-in opens first (`sign_in_page`).
+    pub start_url: Option<String>,
     pub enabled_brokers: Vec<String>,
     /// Per-mode provider hints, in the order the configuration lists them (the
     /// order they appear in the redirect's query string).
@@ -120,6 +126,9 @@ pub fn resolve_public_configuration(
             .map(str::to_owned)
             .collect()
     };
+    let start = chosen("CODEVALANCHE_OIDC_START_URL", "startUrl");
+    let start = js_trim(&start).to_owned();
+    let start_absolute = well_formed_url(&start);
     let registration = chosen("CODEVALANCHE_OIDC_REGISTRATION_PATH", "registrationPath");
     let registration = js_trim(&registration).to_owned();
     let registration_absolute = if !registration.is_empty() && !registration.starts_with('/') {
@@ -142,6 +151,8 @@ pub fn resolve_public_configuration(
         || (!registration.is_empty()
             && !registration.starts_with('/')
             && registration_absolute.is_none())
+        || (!start.is_empty()
+            && start_absolute.as_ref().is_none_or(|url| packaged && url.scheme() != "https"))
         || (packaged
             && registration_absolute
                 .as_ref()
@@ -212,6 +223,7 @@ pub fn resolve_public_configuration(
         } else {
             Some(registration)
         },
+        start_url: (!start.is_empty()).then_some(start),
         enabled_brokers: brokers
             .split(',')
             .map(js_trim)
@@ -441,7 +453,8 @@ impl<'a> OidcBroker<'a> {
             if matches!(operation, Operation::Revoke(_)) && !self.supabase {
                 return Ok(reply(200, json!({"ok":true,"outcome":"unsupported"})));
             }
-            let discovery = self.discover(config, now_ms)?;
+            let refreshing = matches!(operation, Operation::Refresh(_));
+            let discovery = self.discover(config, now_ms, refreshing)?;
             match operation {
                 Operation::Config => unreachable!(),
                 Operation::Begin { mode, redirect } => {
@@ -534,7 +547,7 @@ impl<'a> OidcBroker<'a> {
         if !mode_enabled(config, mode) {
             return Err("sign_in_method_unavailable");
         }
-        let discovery = self.discover(config, now_ms).map_err(|_| "idp_unreachable")?;
+        let discovery = self.discover(config, now_ms, false).map_err(|_| "idp_unreachable")?;
         // The redirect is resolved after discovery, as the sign-in does.
         let redirect_uri = redirect_uri()?;
         let mut projected = config.clone();
@@ -559,7 +572,7 @@ impl<'a> OidcBroker<'a> {
         now_ms: u64,
     ) -> Result<String, WebFlowReason> {
         let config = self.configuration.config.as_ref().ok_or("web_oidc_unconfigured")?;
-        let discovery = self.discover(config, now_ms).map_err(|_| "idp_unreachable")?;
+        let discovery = self.discover(config, now_ms, false).map_err(|_| "idp_unreachable")?;
         let tokens = self
             .tokens(
                 &discovery,
@@ -591,7 +604,12 @@ impl<'a> OidcBroker<'a> {
             json!({"ok":true,"status":status,"capabilities":config.map(capabilities).unwrap_or_else(||json!({"signup":false,"enabledBrokers":[]})),"issuerUrl":config.map(|c|&c.issuer_url),"clientId":config.map(|c|&c.client_id),"fixedCallbackPort":config.and_then(|c|c.fixed_callback_port)}),
         )
     }
-    fn discover(&self, config: &OidcConfig, now_ms: u64) -> Result<Discovery, OidcFailure> {
+    fn discover(
+        &self,
+        config: &OidcConfig,
+        now_ms: u64,
+        refreshing: bool,
+    ) -> Result<Discovery, OidcFailure> {
         // Hold the single-flight lock across discovery. A slow provider cannot
         // fan out requests for each concurrent login in the same host.
         let mut cache = self
@@ -625,6 +643,11 @@ impl<'a> OidcBroker<'a> {
                     "discovery_invalid"
                 },
             ));
+        }
+        // A captive portal can return a login page with a successful status.
+        // Never cache it or use it to choose an endpoint.
+        if refreshing && response.body.trim_ascii_start().starts_with(b"<") {
+            return Err(OidcFailure::new(503, "discovery_unavailable"));
         }
         let value: Value = serde_json::from_slice(&response.body)
             .map_err(|_| OidcFailure::new(503, "discovery_invalid"))?;
@@ -716,7 +739,7 @@ impl<'a> OidcBroker<'a> {
         mode: &str,
         redirect: &str,
     ) -> Result<HttpReply, OidcFailure> {
-        let request = self.authorization_request(config, discovery, mode, redirect)?;
+        let request = sign_in_page::opening(config, mode, self.authorization_request(config, discovery, mode, redirect)?)?;
         Ok(reply(
             200,
             json!({"ok":true,"url":request.url.as_str(),"state":request.state,"nonce":request.nonce,"codeVerifier":request.code_verifier,"issuerUrl":config.issuer_url,"clientId":config.client_id}),
@@ -783,30 +806,6 @@ impl<'a> OidcBroker<'a> {
         }
         Ok(AuthorizationRequest { url, state, nonce, code_verifier: verifier })
     }
-    fn refresh(
-        &self,
-        config: &OidcConfig,
-        discovery: &Discovery,
-        refresh: &str,
-    ) -> Result<OidcTokens, OidcFailure> {
-        self.tokens(
-            discovery,
-            &[
-                ("grant_type", "refresh_token"),
-                ("refresh_token", refresh),
-                ("client_id", &config.client_id),
-            ],
-        )
-        .map_err(|mut error| {
-            // Any 4xx answer to a refresh (Supabase says refresh_token_not_found,
-            // not invalid_grant) means the stored token is dead: sign out.
-            // 408/425/429 and 5xx are already idp_unavailable.
-            if error.reason == "exchange_invalid" && (400..500).contains(&error.status) {
-                error.reason = "invalid_grant".into();
-            }
-            error
-        })
-    }
     fn tokens(
         &self,
         discovery: &Discovery,
@@ -842,7 +841,7 @@ impl<'a> OidcBroker<'a> {
                 || matches!(code, Some("temporarily_unavailable" | "server_error"))
             {
                 "idp_unavailable"
-            } else if code == Some("invalid_grant") {
+            } else if code.is_some_and(sign_in_page::names_a_dead_grant) {
                 "invalid_grant"
             } else {
                 "exchange_invalid"
@@ -961,24 +960,6 @@ pub fn capabilities(config: &OidcConfig) -> Value {
         .filter(|mode| config.enabled_brokers.iter().any(|value| value == mode))
         .collect::<Vec<_>>();
     json!({"signup":config.registration_path.as_ref().is_some_and(|path|!path.is_empty()),"enabledBrokers":brokers})
-}
-fn set_query(url: &mut Url, key: &str, value: &str) {
-    let mut pairs = Vec::new();
-    let mut replaced = false;
-    for (k, v) in url.query_pairs() {
-        if k == key {
-            if !replaced {
-                pairs.push((key.to_owned(), value.to_owned()));
-                replaced = true;
-            }
-        } else {
-            pairs.push((k.into_owned(), v.into_owned()));
-        }
-    }
-    if !replaced {
-        pairs.push((key.to_owned(), value.to_owned()));
-    }
-    url.query_pairs_mut().clear().extend_pairs(pairs);
 }
 fn base64url(bytes: &[u8]) -> String {
     const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

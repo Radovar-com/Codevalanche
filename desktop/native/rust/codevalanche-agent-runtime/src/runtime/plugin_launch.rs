@@ -36,19 +36,37 @@ pub struct PluginRun {
     pub server_names: Vec<String>,
     /// What a retained Claude session compares (`claude_reuse_summary`).
     pub reuse: Value,
+    pub(crate) claude_http: Option<ClaudeHttpReuse>,
     codex_projection: Option<CodexProjection>,
     cleanup: Option<Box<dyn FnOnce() + Send>>,
+    /// A code the person is told once the harness has started, when this
+    /// launch had to leave something out ([`CONNECTORS_UNAVAILABLE`]).
+    /// The words live in the interface's 17 languages, never here.
+    pub notice: Option<&'static str>,
 }
+/// The launch could not write its private settings (the owner-only folder or
+/// its `mcp.json`), so the harness starts without the person's servers or
+/// their sign-ins. The run goes on; the conversation says so once.
+pub const CONNECTORS_UNAVAILABLE: &str = "connectors_unavailable";
 /// Private equality only. Never format or serialize a credential-derived identity.
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct CodexPluginReuse([u8; 32]);
+/// Memory-only equality for the HTTP configuration passed to Claude.
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct ClaudeHttpReuse([u8; 32]);
 struct CodexProjection {
     identity: CodexPluginReuse,
     fields: Vec<(String, Option<Value>)>,
 }
 impl PluginRun {
     pub fn new(server_names: Vec<String>, cleanup: Option<Box<dyn FnOnce() + Send>>) -> Self {
-        Self { server_names, reuse: Value::Null, codex_projection: None, cleanup }
+        Self { server_names, reuse: Value::Null, claude_http: None, codex_projection: None, cleanup, notice: None }
+    }
+    pub fn with_notice(mut self, notice: Option<&'static str>) -> Self {
+        if notice.is_some() {
+            self.notice = notice;
+        }
+        self
     }
     pub fn with_reuse(mut self, reuse: Value) -> Self {
         self.reuse = reuse;
@@ -373,11 +391,13 @@ pub struct ClaudeLaunch {
 /// per-run `mcp.json` (owner-only) when servers are enabled, in `private_root`
 /// (the profile's `harness-private`) or, without one, a private directory
 /// under the temporary folder. A write that fails leaves the launch without
-/// `--mcp-config`, never without its other arguments.
+/// `--mcp-config`, never without its other arguments, and carries
+/// [`CONNECTORS_UNAVAILABLE`] so the person learns why the servers are missing.
 pub fn prepare_claude(plan: &Value, private_root: Option<&Path>) -> ClaudeLaunch {
     let mut run_dir: Option<PathBuf> = None;
     let mut config: Option<String> = None;
-    if object_len(&plan["mcpServers"]) > 0 {
+    let wanted = object_len(&plan["mcpServers"]) > 0;
+    if wanted {
         let root = private_root
             .map(Path::to_path_buf)
             .unwrap_or_else(|| std::env::temp_dir().join("codevalanche-plugin-private"));
@@ -394,9 +414,25 @@ pub fn prepare_claude(plan: &Value, private_root: Option<&Path>) -> ClaudeLaunch
             let _ = std::fs::remove_dir_all(&directory);
         }) as Box<dyn FnOnce() + Send>
     });
+    let notice = (wanted && config.is_none()).then_some(CONNECTORS_UNAVAILABLE);
+    let mut run = PluginRun::new(server_names(plan), cleanup)
+        .with_reuse(claude_reuse_summary(plan))
+        .with_notice(notice);
+    if config.is_some() {
+        // Compare the HTTP entries Claude actually received, independent of
+        // object order and per-run file names. Keep the public summary unchanged.
+        let mut http = plan["mcpServers"].clone();
+        if let Some(servers) = http.as_object_mut() {
+            servers.retain(|_, server| server.get("url").is_some());
+            if !servers.is_empty() {
+                http.sort_all_objects();
+                run.claude_http = Some(ClaudeHttpReuse(Sha256::digest(http.to_string().as_bytes()).into()));
+            }
+        }
+    }
     ClaudeLaunch {
         extra_args: claude_args(plan, config.as_deref()),
-        run: PluginRun::new(server_names(plan), cleanup).with_reuse(claude_reuse_summary(plan)),
+        run,
     }
 }
 
@@ -693,6 +729,39 @@ pub fn describe_startup_problems(problems: &[StartupProblem]) -> Option<String> 
     }
     (!sentences.is_empty()).then(|| sentences.join(" "))
 }
+
+#[cfg(test)]
+#[test]
+fn claude_reuse_tracks_http_configuration() {
+    let root = tempfile::tempdir().unwrap();
+    let key = |url: &str, headers: Value| {
+        let plan = json!({
+            "enabledEntryIds":["fixture"], "pluginDirs":[], "strictMcp":true,
+            "mcpServers":{"fixture":{"type":"http","url":url,"headers":headers}}
+        });
+        let launch = prepare_claude(&plan, Some(root.path()));
+        assert!(launch.run.notice.is_none());
+        assert_eq!(launch.run.reuse, json!({
+            "entries":["fixture"],"dirs":[],"strict":true,"servers":["fixture"]
+        }));
+        crate::actors::claude::ClaudeRun {
+            helper: Default::default(),
+            launch_options: json!({"extraArgs":launch.extra_args}),
+            collector_options: Value::Null,
+            initial_input: Value::Null,
+            accepts_effort: false,
+            mcp: None,
+            parked: None,
+            plugin: Some(launch.run),
+        }.reuse_key()
+    };
+    let url = "https://fixture.invalid/mcp";
+    let original = key(url, json!({"X-Revision":"first","X-Mode":"test"}));
+    assert!(original == key(url, json!({"X-Mode":"test","X-Revision":"first"})));
+    assert!(original != key(url, json!({"X-Revision":"second","X-Mode":"test"})));
+    assert!(original != key("https://fixture.invalid/other", json!({"X-Revision":"first","X-Mode":"test"})));
+}
+
 
 /// What a retained Claude session compares for plugins
 /// (`fingerprintClaudeCliSessionLaunch`'s `plugin`).

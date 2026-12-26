@@ -153,7 +153,7 @@ fn quota_rejection_does_not_leave_unreferenced_snapshot_blobs_on_disk() {
     fs::remove_dir_all(root.parent().unwrap()).unwrap();
 }
 #[test]
-fn recovery_reports_human_edit_after_interrupted_undo_without_overwriting() {
+fn recovery_ends_an_interrupted_undo_without_overwriting_a_human_edit() {
     use codevalanche_fs_journal::turn::TurnObserver;
     let (root, state) = fixture();
     fs::write(root.join("a"), b"before").unwrap();
@@ -170,8 +170,11 @@ fn recovery_reports_human_edit_after_interrupted_undo_without_overwriting() {
     drop(s);
     fs::write(root.join("a"), b"human after crash").unwrap();
     let s = TurnStore::open(&root, &state).unwrap();
-    assert!(s.recover(4).is_err());
+    s.recover(4).unwrap();
     assert_eq!(fs::read(root.join("a")).unwrap(), b"human after crash");
+    // Nothing went back, so the turn is not undone, and the project works on.
+    assert_eq!(s.list().unwrap()[0].status, TurnStatus::Complete);
+    s.begin("next", 5).unwrap();
     drop(s); // Release the retained root capability before fixture cleanup on Windows.
     fs::remove_dir_all(root.parent().unwrap()).unwrap();
 }

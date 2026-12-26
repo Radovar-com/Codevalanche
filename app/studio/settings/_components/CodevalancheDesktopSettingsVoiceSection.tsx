@@ -28,7 +28,7 @@ import { requestCodevalancheRoute } from "../../../../lib/client-runtime/codeval
 import { CODEVALANCHE_VOICE_CLOUD_RECIPIENT_NAMES, resolveCodevalancheVoiceDictationLanguageChoice } from "@/lib/codevalanche/voice/codevalancheVoiceTranscriptionContract.ts"
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
 import { Checkbox } from "@/components/ui/checkbox"
-import { ChevronDown, Download, RefreshCw, Trash2 } from "@/components/ui/icons"
+import { ChevronDown, Download, RefreshCw } from "@/components/ui/icons"
 import { Range } from "@/components/ui/range"
 import {
   Select,
@@ -48,7 +48,7 @@ import {
 import { CodevalancheKeyboardShortcutRecorder } from "@/app/studio/settings/_components/CodevalancheKeyboardShortcutRecorder"
 import { useCodevalancheVoiceSystemVoices } from "@/app/studio/_components/useCodevalancheVoiceSystemVoices"
 import { CodevalancheNaturalVoicePanel } from "./CodevalancheNaturalVoicePanel"
-import { CodevalancheVoiceEngineList, CodevalancheVoiceEngineStatusLine, CodevalancheVoiceProviderSupport } from "./CodevalancheVoiceEngineList"
+import { CodevalancheVoiceEngineList, CodevalancheVoiceEngineStatusLine, CodevalancheVoiceProviderSupport, renderEngineOffers, renderWithdrawnEngineRemove } from "./CodevalancheVoiceEngineList"
 import {
   CODEVALANCHE_VOICE_MODE_SHORTCUT_ROW_ID,
   formatCodevalancheVoiceModeShortcut,
@@ -95,6 +95,7 @@ import {
   CODEVALANCHE_VOICE_DESTINATIONS_CHANGED_EVENT,
   CODEVALANCHE_VOICE_ENGINE_ENDPOINT,
   buildCodevalancheVoiceEngineView,
+  codevalancheVoiceEngineActions,
   createCodevalancheVoiceEngineFailureMessage,
   describeCodevalancheVoiceDictationLanguageOptions,
   describeCodevalancheVoiceRouteOptions,
@@ -106,11 +107,9 @@ import {
   shouldOfferCodevalancheVoiceCloudFallback,
   shouldPollCodevalancheVoiceEngine,
   switchCodevalancheVoiceCloudFallback,
-  type CodevalancheVoiceInstalledEngineRow,
   type CodevalancheVoiceKeyCustody,
   type CodevalancheVoiceShortcutView,
   type CodevalancheVoiceVariantOfferKind,
-  type CodevalancheVoiceVariantRow,
 } from "./codevalancheDesktopSettingsVoiceSectionModel"
 import {
   createCodevalancheSettingsMessage,
@@ -118,6 +117,7 @@ import {
   translateCodevalancheSettingsMessage,
   type CodevalancheSettingsMessage,
 } from "@/lib/localization/codevalancheSettingsLocalization";
+import { shortcutMessages } from "@/lib/localization/codevalancheShortcutMessages"
 import { SETTINGS_GROUP_CLASS, SETTINGS_GROUP_TITLE_CLASS, SETTINGS_PAGE_CLASS, SETTINGS_PAGE_TITLE_CLASS } from "@/lib/ui/settings-layout-styles"
 
 const CODEVALANCHE_VOICE_POLL_INTERVAL_MS = 5_000
@@ -218,6 +218,7 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
       chord: resolved.chords[0] ?? null,
       label: formatCodevalancheVoiceModeShortcut(keymap, platform),
       customised: resolved.customised,
+      condition: resolved.condition,
     }
   }, [keymap, platform])
 
@@ -233,7 +234,7 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
   // The provider a cloud warning was accepted for: the server asks no other.
   const cloudFallbackTo = cloudFallback ? voiceSettings.cloudFallbackTo : undefined
 
-  const load = useCallback(async (options?: { readonly quiet?: boolean; readonly invalidate?: boolean }) => {
+  const load = useCallback(async (options?: { readonly quiet?: boolean; readonly invalidate?: boolean; readonly keepError?: boolean }) => {
     if (!statusActiveRef.current || selectionKeyRef.current !== selectionKey) return
     if (inFlightRef.current) {
       if (!options?.invalidate) return
@@ -254,6 +255,7 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
       const payload = (await response.json().catch(() => null)) as CodevalancheVoiceEngineResponse | null
       if (controller.signal.aborted || !statusActiveRef.current || selectionKeyRef.current !== selectionKey) return
       if (!response.ok || !hasVoiceEngineStatus(payload)) {
+        if (options?.keepError) return
         setError(
           response.ok && payload?.ok === true ? createCodevalancheSettingsMessage("settings.dialog.operationFailedPlain") : createCodevalancheVoiceEngineFailureMessage({
             status: response.status,
@@ -263,10 +265,10 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
         )
         return
       }
-      setError(null)
+      if (!options?.keepError) setError(null)
       setStatus(payload)
     } catch (loadError) {
-      if (controller.signal.aborted || !statusActiveRef.current || selectionKeyRef.current !== selectionKey) return
+      if (options?.keepError || controller.signal.aborted || !statusActiveRef.current || selectionKeyRef.current !== selectionKey) return
       setError(
         createCodevalancheVoiceEngineFailureMessage({
           status: null,
@@ -290,6 +292,11 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
     inFlightRef.current = null
     statusActiveRef.current = true
     void load()
+    // An action sent before this page was reopened (or its route changed) may
+    // still be on its way; what it leaves behind is read once it has ended.
+    if (codevalancheVoiceEngineActions.pending() > 0) {
+      void codevalancheVoiceEngineActions.settled().then(() => currentLoadRef.current({ quiet: true, invalidate: true }))
+    }
     return () => {
       statusActiveRef.current = false
       inFlightRef.current?.abort()
@@ -321,25 +328,35 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
     }
   }, [engineFingerprint])
 
-  async function runOffer(kind: CodevalancheVoiceVariantOfferKind, modelId: string) {
-    const actionSelectionKey = selectionKey
+  /** Drops a status read that began before an action, whose answer is older than the action's. */
+  function dropStatusRead() {
     inFlightRef.current?.abort()
     inFlightRef.current = null
+    setIsLoading(false)
+  }
+
+  async function runOffer(kind: CodevalancheVoiceVariantOfferKind, modelId: string) {
+    const actionSelectionKey = selectionKey
+    dropStatusRead()
     setPendingModelIds((current) => (current.includes(modelId) ? current : [...current, modelId]))
     setNotice(null)
     try {
-      const response = await requestCodevalancheRoute(CODEVALANCHE_VOICE_ENGINE_ENDPOINT, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          ...buildCodevalancheVoiceAction(kind, modelId),
-          route,
-          fallback: cloudFallback ? "1" : "0",
-          ...(cloudFallbackTo ? { fallbackTo: cloudFallbackTo } : {}),
-          chatModelId: input.modelId ?? "",
-        }),
-      })
-      const payload = (await response.json().catch(() => null)) as CodevalancheVoiceEngineResponse | null
+      const send = async () => {
+        const response = await requestCodevalancheRoute(CODEVALANCHE_VOICE_ENGINE_ENDPOINT, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            ...buildCodevalancheVoiceAction(kind, modelId),
+            route,
+            fallback: cloudFallback ? "1" : "0",
+            ...(cloudFallbackTo ? { fallbackTo: cloudFallbackTo } : {}),
+            chatModelId: input.modelId ?? "",
+          }),
+        })
+        return { response, payload: (await response.json().catch(() => null)) as CodevalancheVoiceEngineResponse | null }
+      }
+      // Cancelling a download never waits for an engine that is still starting.
+      const { response, payload } = await (kind === "cancel" ? send() : codevalancheVoiceEngineActions.run(send))
       if (!response.ok || !hasVoiceEngineStatus(payload)) {
         setError(
           response.ok && payload?.ok === true ? createCodevalancheSettingsMessage("settings.dialog.operationFailedPlain") : createCodevalancheVoiceEngineFailureMessage({
@@ -348,10 +365,16 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
             reason: payload?.reason,
           }),
         )
+        rereadAfterFailure()
         return
       }
       setError(null)
-      if (selectionKeyRef.current === actionSelectionKey) setStatus(payload)
+      if (statusActiveRef.current && selectionKeyRef.current === actionSelectionKey) {
+        dropStatusRead()
+        // Its answer may be older than the one of an engine chosen meanwhile.
+        if (kind === "cancel") void currentLoadRef.current({ quiet: true })
+        else setStatus(payload)
+      }
       if (kind === "install" || kind === "resume" || kind === "retry") {
         setNotice(createCodevalancheSettingsMessage("settings.voice.downloadingTheSpeechEngineKeepCodevalancheOpenUntil"))
       }
@@ -362,9 +385,15 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
           message: actionError instanceof Error ? actionError.message : null,
         }),
       )
+      rereadAfterFailure()
     } finally {
       setPendingModelIds((current) => current.filter((id) => id !== modelId))
     }
+  }
+
+  /** A refused or lost action says nothing about the engine in use, so it is read again; the message stays. */
+  function rereadAfterFailure() {
+    void currentLoadRef.current({ quiet: true, invalidate: true, keepError: true })
   }
 
   function keyCustody(providerId: "groq" | "openai"): CodevalancheVoiceKeyCustody | null {
@@ -396,7 +425,8 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
       naturalVoicePanel={<CodevalancheNaturalVoicePanel voiceURI={voiceSettings.voiceURI} rate={voiceSettings.speakingRate} />}
       shortcut={shortcut}
       onShortcutChange={(chord) =>
-        setCodevalancheKeymapBinding(CODEVALANCHE_VOICE_MODE_SHORTCUT_ROW_ID, { chord, condition: null })}
+        // The condition chosen in Keyboard shortcuts stays: only the keys change here.
+        setCodevalancheKeymapBinding(CODEVALANCHE_VOICE_MODE_SHORTCUT_ROW_ID, { chord, condition: shortcut?.condition ?? null })}
       onShortcutReset={() => clearCodevalancheKeymapBinding(CODEVALANCHE_VOICE_MODE_SHORTCUT_ROW_ID)}
       isLoading={isLoading}
       error={error}
@@ -410,6 +440,7 @@ export function CodevalancheDesktopSettingsVoiceSection(input: {
       }}
       groqKey={keyCustody("groq")}
       openAiKey={keyCustody("openai")}
+      onRetryKeys={apiKeys.status === "failed" ? () => { void apiKeys.refresh() } : null}
     />
   )
 }
@@ -424,8 +455,9 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
   readonly dictionary?: ReactNode
   readonly naturalVoicePanel?: ReactNode
   readonly shortcut: CodevalancheVoiceShortcutView | null
-  readonly onShortcutChange: (chord: CodevalancheKeyboardChord) => void
-  readonly onShortcutReset: () => void
+  /** Resolves false when the keys could not be saved. */
+  readonly onShortcutChange: (chord: CodevalancheKeyboardChord) => Promise<boolean> | void
+  readonly onShortcutReset: () => Promise<boolean> | void
   readonly isLoading: boolean
   readonly error: CodevalancheSettingsMessage | null
   readonly notice: CodevalancheSettingsMessage | null
@@ -435,6 +467,8 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
   /** Key rows for the two cloud destinations; null while the secret store is not ready. */
   readonly groqKey?: CodevalancheVoiceKeyCustody | null
   readonly openAiKey?: CodevalancheVoiceKeyCustody | null
+  /** Set only while the saved keys could not be read. */
+  readonly onRetryKeys?: (() => void) | null
 }) {
   const [pendingRemoval, setPendingRemoval] = useState<
     { readonly modelId: string; readonly label: string } | null
@@ -442,6 +476,11 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
   const [openKeyRow, setOpenKeyRow] = useState<"groq" | "openai" | null>(null)
   const [editingShortcut, setEditingShortcut] = useState(false)
   const [shortcutError, setShortcutError] = useState<string | null>(null)
+  const saveShortcut = async (save: Promise<boolean> | void) => {
+    setShortcutError(null)
+    setEditingShortcut(false)
+    if (await save === false) setShortcutError(shortcutMessages().saveFailed)
+  }
 
   const settings = input.voiceSettings
   const naturalVoiceName = (voiceURI: string) => {
@@ -580,6 +619,12 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
                 >
                   {selectedRouteCustody.configuredRef ? settingsT("settings.voice.manageKey") : settingsT("settings.voice.addKey")}
                 </Button>
+              ) : null}
+              {selectedRouteOption.keyProviderId && input.onRetryKeys ? (
+                <div className="flex items-center gap-2" data-testid="codevalanche-voice-keys-unread">
+                  <span role="status" className="text-platform-caption text-[var(--cv-fg-secondary)]">{settingsT("settings.providers.statusUnavailable")}</span>
+                  <Button type="button" variant="outline" size="sm" onClick={input.onRetryKeys}>{settingsT("common.retry")}</Button>
+                </div>
               ) : null}
             </div>
           ) : null}
@@ -765,8 +810,7 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
                       variant="secondary"
                       size="sm"
                       onClick={() => {
-                        setEditingShortcut(false)
-                        input.onShortcutReset()
+                        void saveShortcut(input.onShortcutReset())
                       }}
                     >
                       {settingsT("common.reset")}</Button>
@@ -780,18 +824,16 @@ export function CodevalancheDesktopSettingsVoiceSectionView(input: {
                     chord={input.shortcut.chord}
                     label={settingsT("settings.voice.pressNewShortcut")}
                     onCapture={(chord) => {
-                      setShortcutError(null)
-                      input.onShortcutChange(chord)
-                      setEditingShortcut(false)
+                      void saveShortcut(input.onShortcutChange(chord))
                     }}
                     onRejected={setShortcutError}
                     onCommit={() => setEditingShortcut(false)}
                     onCancel={() => setEditingShortcut(false)}
                   />
-                  {shortcutError ? (
-                    <p role="alert" className="text-platform-caption text-[var(--cv-danger)]">{shortcutError}</p>
-                  ) : null}
                 </div>
+              ) : null}
+              {shortcutError ? (
+                <p role="alert" className="text-platform-caption text-[var(--cv-danger)]">{shortcutError}</p>
               ) : null}
             </div>
           ) : null}
@@ -842,55 +884,6 @@ export function CodevalancheVoiceEngineStatus({ statusLine, download }: {
         </Button>
       ) : null}
     </CodevalancheVoiceEngineStatusLine>
-  )
-}
-
-function renderEngineOffers(
-  row: CodevalancheVoiceVariantRow, isPending: boolean,
-  onOffer: (kind: CodevalancheVoiceVariantOfferKind, modelId: string) => void,
-  onRemove: (model: { readonly modelId: string; readonly label: string }) => void,
-) {
-  return row.offers.map((offer) => {
-    const removing = offer.kind === "remove"
-    const installing = offer.kind === "install"
-    const Icon = removing ? Trash2 : installing ? Download : null
-    const label = removing
-      ? settingsT("settings.voice.removeVariant", { variant: row.variant.label })
-      : `${offer.label} — ${row.variant.label}`
-    return (
-      <Button
-        key={offer.kind}
-        type="button"
-        variant={removing ? "outline" : installing ? "default" : "secondary"}
-        size="sm"
-        aria-label={label}
-        disabled={isPending}
-        onClick={removing
-          ? () => onRemove({ modelId: row.variant.id, label: row.variant.label })
-          : () => onOffer(offer.kind, row.variant.id)}
-      >
-        {Icon ? <Icon className="mr-2 size-[var(--cv-icon)]" /> : null}
-        {offer.label}
-      </Button>
-    )
-  })
-}
-
-function renderWithdrawnEngineRemove(
-  row: CodevalancheVoiceInstalledEngineRow, isPending: boolean,
-  onRemove: (model: { readonly modelId: string; readonly label: string }) => void,
-) {
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      aria-label={settingsT("settings.voice.removeRow", { row: row.label })}
-      disabled={isPending}
-      onClick={() => onRemove({ modelId: row.modelId, label: row.label })}
-    >
-      <Trash2 className="mr-2 size-[var(--cv-icon)]" />
-      {settingsT("common.remove")}</Button>
   )
 }
 

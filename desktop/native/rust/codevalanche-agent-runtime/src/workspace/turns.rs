@@ -1,13 +1,19 @@
 mod proof;
 use super::ports::TurnMutationOwner;
 use codevalanche_fs_journal::{
-    error::FsError,
+    error::{FsError, FsErrorCode},
     paths::SafeRelPath,
-    turn::{TurnRecord, TurnStatus, TurnStore},
+    turn::{scopes_overlap, UndoPreparation, TurnRecord, TurnStatus, TurnStore},
 };
 use codevalanche_projects::{http::NativeResponse, ProjectsContext, ProjectsResult};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+
+/// The route's one wire sentence for a journal it cannot read or lock (the Node route's words).
+const JOURNAL_UNAVAILABLE: &str = "Turn journal is unavailable.";
+fn journal_unavailable() -> NativeResponse {
+    NativeResponse::json(503, json!({"ok":false,"error":JOURNAL_UNAVAILABLE}))
+}
 pub fn turn_id(run_id: &str) -> String {
     if run_id.len() <= 64
         && run_id.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
@@ -21,7 +27,7 @@ pub fn turn_id(run_id: &str) -> String {
 fn failure(error: FsError) -> NativeResponse {
     let code = error.code.as_str();
     let conflict = code.contains("conflict") || code == "stale_baseline" || code == "lock_busy";
-    let mut body = json!({"ok":false,"error":if conflict{"Files changed since this turn."}else{"Turn journal is unavailable."}});
+    let mut body = json!({"ok":false,"error":if conflict{"Files changed since this turn."}else{JOURNAL_UNAVAILABLE}});
     if conflict {
         if let Some(path) = error.path.filter(|p| {
             !p.starts_with(['/', '\\'])
@@ -32,6 +38,27 @@ fn failure(error: FsError) -> NativeResponse {
         }
     }
     NativeResponse::json(if conflict { 409 } else { 503 }, body)
+}
+/// Undo and Redo wait for the turns still open in the folder. That refusal names no path; a
+/// lock held for a moment names its file. A turn left open by a crash also refuses, but
+/// nobody works there and waiting does not help: it keeps the plain answer.
+fn change_failure(error: FsError, store: &TurnStore, id: &str) -> NativeResponse {
+    let agent_working = error.code == FsErrorCode::LockBusy && error.path.is_none()
+        && store.list().is_ok_and(|turns| {
+            let own = turns.iter().find(|turn| turn.id == id);
+            turns.iter().any(|turn| {
+                turn.id != id
+                    && turn.status == TurnStatus::Active
+                    && own.is_none_or(|own| scopes_overlap(&own.scope, &turn.scope))
+                    && store.owner_alive(turn).unwrap_or(false)
+            })
+        });
+    let mut response = failure(error);
+    if agent_working {
+        response.body["error"] = json!("agent_working");
+        response.body["agentWorking"] = Value::Bool(true);
+    }
+    response
 }
 /// The transcript needs aggregate counts and status. File paths and process
 /// identity remain in the journal. Old clients retain the full GET response.
@@ -71,6 +98,15 @@ fn summary(turn: &TurnRecord) -> Option<Value> {
     Some(summary)
 }
 
+/// Whether this project's run did nothing but answer in words. The turn that
+/// holds the folder has no overlap note either then; doubt counts as work.
+pub fn spoke_only(journal: &crate::RuntimeStore, manifest: &Value, id: &str) -> bool {
+    use crate::runtime::text_only::{has_worked, only_answered};
+    let (Ok(ended), Ok(events)) = (journal.run_ended(id), journal.read_run(id)) else { return false };
+    events.first().is_some_and(|event| event["payload"]["workspace"]["id"] == manifest["id"])
+        && if ended { only_answered(&events) } else { !has_worked(&events) }
+}
+
 /// The skip reason is keyed by run, not by project. Check the recorded
 /// admission before showing it, without copying a resident conversation.
 pub fn overlap_conversation(
@@ -80,12 +116,46 @@ pub fn overlap_conversation(
     id: &str,
     live_overlap: bool,
 ) -> ProjectsResult<Option<String>> {
-    // A provisional read must retry after journal verification. A successful
-    // empty summary would end polling for a completed run.
-    let unavailable = |_| codevalanche_projects::ProjectsError::new(503, "turn_run_unavailable", "turn_run_unavailable");
-    if !live_overlap && !journal.recorded_undo_overlap(id, &manifest["id"]).map_err(unavailable)? {
-        return Ok(None);
-    }
+    // While the turn runs, the note waits until it did more than answer in words.
+    let overlap = if live_overlap && !journal.run_ended(id).map_err(unavailable)? {
+        crate::runtime::text_only::has_worked(&journal.read_run(id).map_err(unavailable)?)
+    } else {
+        journal.recorded_undo_hint(id, &manifest["id"], "undoBlockedByOverlap").map_err(unavailable)?
+    };
+    if overlap { run_conversation(journal, ctx, manifest, id) } else { Ok(None) }
+}
+
+/// The conversation of a run that changed files by a command and has no snapshot to put them back from.
+pub fn commands_conversation(journal: &crate::RuntimeStore, ctx: &ProjectsContext, manifest: &Value, id: &str, lost: bool) -> ProjectsResult<Option<String>> {
+    let told = journal.recorded_undo_hint(id, &manifest["id"], "commandsWithoutUndo").map_err(unavailable)?
+        || (lost && journal.run_ended(id).map_err(unavailable)?
+            && crate::runtime::text_only::ran_command(&journal.read_run(id).map_err(unavailable)?));
+    if told { run_conversation(journal, ctx, manifest, id) } else { Ok(None) }
+}
+
+/// Why the changes of a run cannot be undone, and its conversation. A run that changed nothing has no reason.
+pub fn unavailable_conversation(journal: &crate::RuntimeStore, ctx: &ProjectsContext, manifest: &Value, id: &str, lost: bool) -> ProjectsResult<Option<(&'static str, String)>> {
+    let hint = |hint| journal.recorded_undo_hint(id, &manifest["id"], hint).map_err(unavailable);
+    let reason = if lost {
+        let changed = journal.run_ended(id).map_err(unavailable)?
+            && crate::runtime::text_only::may_have_changed_files(&journal.read_run(id).map_err(unavailable)?);
+        changed.then_some("lost")
+    } else if hint("undoCopyLate")? {
+        Some("copy_late")
+    } else {
+        hint("undoCopyNone")?.then_some("copy_none")
+    };
+    let Some(reason) = reason else { return Ok(None) };
+    Ok(run_conversation(journal, ctx, manifest, id)?.map(|conversation| (reason, conversation)))
+}
+
+/// A provisional read must retry after journal verification. A successful
+/// empty summary would end polling for a completed run.
+fn unavailable(_: crate::AgentError) -> codevalanche_projects::ProjectsError {
+    codevalanche_projects::ProjectsError::new(503, "turn_run_unavailable", "turn_run_unavailable")
+}
+
+fn run_conversation(journal: &crate::RuntimeStore, ctx: &ProjectsContext, manifest: &Value, id: &str) -> ProjectsResult<Option<String>> {
     let matches = |event: &Value| {
         let binding = &event["payload"]["nativeRunBinding"];
         let cid = event["payload"]["workspace"]["conversationId"].as_str().filter(|cid| !cid.is_empty())?;
@@ -101,6 +171,33 @@ pub fn overlap_conversation(
         Some(conversation) => Ok(conversation),
         None => Ok(journal.read_run(id).map_err(unavailable)?.first().and_then(matches)),
     }
+}
+
+/// How long a preparation waits for the app to start or for an agent to finish.
+const QUIET_WITHIN: std::time::Duration = std::time::Duration::from_secs(5 * 60);
+
+/// The person is about to write: the copies the first turn needs are made meanwhile, one
+/// project at a time and never beside a working agent. The answer waits for nothing, and a
+/// failure costs only the time it would have saved.
+pub fn prepare(ctx: &ProjectsContext, m: &Value, owner: std::sync::Arc<dyn TurnMutationOwner>) -> ProjectsResult<NativeResponse> {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let (root, profile) = (ctx.root(m)?, ctx.profile_dir.clone());
+    let _ = std::thread::Builder::new().name("undo-prepare".into()).spawn(move || {
+        crate::journal_compaction::schedule::lower_priority();
+        let _one = ONE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let until = std::time::Instant::now() + QUIET_WITHIN;
+        while std::time::Instant::now() < until {
+            if owner.quiet() {
+                let done = TurnStore::open(&root, &profile)
+                    .and_then(|store| store.prepare(&|| owner.quiet(), &crate::journal_compaction::schedule::lower_priority));
+                if !matches!(done, Ok(UndoPreparation::Paused)) {
+                    return;
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+    });
+    Ok(NativeResponse::json(202, json!({"ok":true})))
 }
 
 pub fn handle(
@@ -173,12 +270,14 @@ pub fn handle(
         _ => (project_store, project_record),
     };
     if method == "GET" {
+        // An Undo or Redo cut off by a crash: the read says so and changes nothing.
+        let halfway = snapshot.is_some() && store.restore_pending(&id).unwrap_or(false);
         let (turn, shared) = snapshot.unzip();
-        let needs_restore = turn.as_ref().is_some_and(|record| {
+        let needs_restore = halfway || turn.as_ref().is_some_and(|record| {
             record.status == TurnStatus::Active
                 && owner
                     .reserve_recovery(ctx, m)
-                    .is_ok_and(|guard| guard.owner_is_dead(record.owner_pid).unwrap_or(false))
+                    .is_ok_and(|guard| guard.owner_is_dead(&store, record).unwrap_or(false))
         });
         let result = if view == Some("proof") {
             let proof = turn.as_ref().filter(|_| shared == Some(false))
@@ -195,22 +294,27 @@ pub fn handle(
                 Some(record) => match summary(record) {
                     Some(value) => value,
                     None => {
-                        return Ok(NativeResponse::json(
-                            503,
-                            json!({"ok":false,"error":"Turn journal is unavailable."}),
-                        ))
+                        return Ok(journal_unavailable())
                     }
                 },
             };
             let overlap = match &turn {
                 Some(record) => shared == Some(true)
                     && record.changes.is_empty()
-                    && matches!(record.status, TurnStatus::Active | TurnStatus::Complete),
+                    && matches!(record.status, TurnStatus::Active | TurnStatus::Complete)
+                    && !owner.spoke_only(m, run),
                 None => owner.undo_blocked_by_overlap(ctx, m, run)?,
             };
             let mut response = json!({"ok": true, "summary": summary, "needsRestore": needs_restore});
             if overlap && !needs_restore {
                 response["undoBlockedByOverlap"] = Value::Bool(true);
+            } else if !needs_restore && turn.as_ref().is_none_or(|record| record.status == TurnStatus::Unavailable) {
+                if let Some(reason) = owner.undo_unavailable(ctx, m, run, turn.is_some())? {
+                    response["undoUnavailable"] = json!(reason);
+                }
+                if owner.commands_without_undo(ctx, m, run, turn.is_some())? {
+                    response["commandsWithoutUndo"] = Value::Bool(true);
+                }
             }
             response
         } else {
@@ -239,14 +343,14 @@ pub fn handle(
         });
         return Ok(NativeResponse::json(200, json!({"ok":true,"recheck":recheck})));
     }
-    if body["action"] == "restore" {
+    // Undo or Redo pressed again after a crash is the one already under way.
+    let resumes = selected.is_none() && matches!(body["action"].as_str(), Some("undo" | "redo"))
+        && store.restore_pending(&id).unwrap_or(false);
+    if resumes || body["action"] == "restore" {
         let guard = match owner.reserve_recovery(ctx, m) {
             Ok(g) => g,
             Err(_) => {
-                return Ok(NativeResponse::json(
-                    503,
-                    json!({"ok":false,"error":"Turn journal is unavailable."}),
-                ))
+                return Ok(journal_unavailable())
             }
         };
         let selected = match store.record(&id) {
@@ -262,7 +366,7 @@ pub fn handle(
         // A reservation is not evidence that every worker from this host
         // should be restored. An unknown owner is never treated as dead.
         let owner_dead = selected.status == TurnStatus::Active
-            && guard.owner_is_dead(selected.owner_pid).unwrap_or(false);
+            && guard.owner_is_dead(&store, &selected).unwrap_or(false);
         super::ledger::fresh(ctx, m, "workspace.edit")?;
         let now = ctx.timestamp_millis()?;
         return match store.recover_turn(&selected, now, owner_dead) {
@@ -285,10 +389,7 @@ pub fn handle(
         let _reservation = match owner.reserve_recovery(ctx, m) {
             Ok(guard) => guard,
             Err(_) => {
-                return Ok(NativeResponse::json(
-                    503,
-                    json!({"ok":false,"error":"Turn journal is unavailable."}),
-                ))
+                return Ok(journal_unavailable())
             }
         };
         super::ledger::fresh(ctx, m, "workspace.edit")?;
@@ -299,14 +400,11 @@ pub fn handle(
         };
         return Ok(match change {
             Ok(turn) => NativeResponse::json(200, json!({"ok":true,"turn":turn})),
-            Err(error) => failure(error),
+            Err(error) => change_failure(error, &store, &id),
         });
     }
     if owner.prepare_mutation(ctx, m, &store, &id).is_err() {
-        return Ok(NativeResponse::json(
-            503,
-            json!({"ok":false,"error":"Turn journal is unavailable."}),
-        ));
+        return Ok(journal_unavailable());
     }
     super::ledger::fresh(ctx, m, "workspace.edit")?;
     let now = ctx.timestamp_millis()?;
@@ -320,7 +418,7 @@ pub fn handle(
             502,
             json!({"ok":false,"error":"Turn journal returned a different turn."}),
         )),
-        Err(e) => Ok(failure(e)),
+        Err(e) => Ok(change_failure(e, &store, &id)),
     }
 }
 

@@ -215,6 +215,7 @@ pub(super) fn lines(
     project: &impl Fn(&Value) -> Value,
     available: usize,
     compact: bool,
+    attempted_through: Option<(&str, &str)>,
 ) -> Vec<Option<Line>> {
     let mut remaining = available;
     let mut lines: Vec<_> = (0..delta.len()).map(|_| None).collect();
@@ -240,10 +241,31 @@ pub(super) fn lines(
     }
     lines.fill_with(|| None);
     remaining = available;
+    // Reserve the newest request before shortening older examples. Account
+    // for the projected JSON, including escaping, and its line separator.
+    let request = delta.iter().rposition(|row| {
+        row["role"] == "user"
+            && row["source"] != "material"
+            && !row["acceptedMaterial"].is_object()
+            && row["materialIssue"].is_null()
+    });
+    if let Some(i) = request {
+        if let Some(line) = candidate(delta[i], remaining - 1, project, None) {
+            remaining -= line.text.len() + 1;
+            lines[i] = Some(line);
+        }
+    }
+    // A previous partial receipt for this same session leaves gaps eligible
+    // for full delivery. Do not send the same clipped request on every turn.
+    let take = |i: usize, room, cap| {
+        let retry = delta[i]["role"] == "user"
+            && attempted_through.is_some_and(|end| super::chronology(delta[i]) <= end);
+        candidate(delta[i], room, project, (!retry).then_some(cap))
+    };
     let recent = delta.len().saturating_sub(4);
     // Keep an early constraint alongside recent progress. Do not let a
     // long series of file changes displace both ends of a conversation.
-    let mut earlier = available / 2;
+    let mut earlier = remaining / 2;
     let first = delta[..recent].iter().position(|row| priority(row));
     for i in first.into_iter().chain((0..recent).rev()) {
         if earlier < 64 {
@@ -252,7 +274,7 @@ pub(super) fn lines(
         if lines[i].is_some() || !priority(delta[i]) {
             continue;
         }
-        if let Some(line) = candidate(delta[i], earlier - 1, project, Some(420)) {
+        if let Some(line) = take(i, earlier - 1, 420) {
             earlier -= line.text.len() + 1;
             remaining -= line.text.len() + 1;
             lines[i] = Some(line);
@@ -266,7 +288,7 @@ pub(super) fn lines(
             continue;
         }
         let max = if i >= recent { 2400 } else { 420 };
-        if let Some(line) = candidate(delta[i], remaining - 1, project, Some(max)) {
+        if let Some(line) = take(i, remaining - 1, max) {
             remaining -= line.text.len() + 1;
             lines[i] = Some(line);
         }

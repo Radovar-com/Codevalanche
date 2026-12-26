@@ -1,7 +1,7 @@
 //! Permanent delete (Maintainer, 13 Nov 2026): deleting a conversation erases
 //! Codevalanche's own data for it — its row, its message store, the chat
 //! attachments its messages carry, its search entries, the words typed in
-//! it and never sent and the Claude Code or Codex home the app kept for it in
+//! it and never sent, its reactions and the Claude Code or Codex home the app kept for it in
 //! its own profile (`elsewhere`). Only a tombstone
 //! (its id, the time and its last run id; no content) stays, so other records
 //! (Missions, peer messages, projections, search) resolve the id to "deleted"
@@ -103,6 +103,12 @@ pub(crate) fn erase_content_with(
             Err(_) => leftovers.push(home),
         }
     }
+    if let Ok(file) = crate::reactions::file(&root, cid) {
+        // Most chats have none: nothing to try, nothing to leave for later.
+        if file.exists() && remove_retrying(&file, remove, sleep).is_err() {
+            leftovers.push(file);
+        }
+    }
     if !leftovers.is_empty() {
         eprintln!(
             "[codevalanche] permanent delete of {cid}: {} locked item(s) left for a later erase",
@@ -175,7 +181,7 @@ fn erasable(path: &Path) -> bool {
     let parts: Vec<String> = path.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect();
     path.is_absolute()
         && path.components().all(|c| !matches!(c, std::path::Component::ParentDir))
-        && (parts.windows(2).any(|w| w[0] == ".creator" && (w[1] == "conversation-messages-v2" || w[1] == "chat-attachments"))
+        && (parts.windows(2).any(|w| w[0] == ".creator" && (matches!(w[1].as_str(), "conversation-messages-v2" | "chat-attachments" | "message-reactions")))
             || super::elsewhere::is_home(path))
 }
 
@@ -401,6 +407,92 @@ mod tests {
         assert_eq!(retry_pending(&ctx).unwrap(), 0);
         assert!(!store.exists() && !attachment.exists(), "erased on the next sweep");
         assert!(!ctx.projects.profile_dir.join(PENDING).exists(), "the list is gone once empty");
+    }
+
+    /// The project's own folder can be away (a drive unplugged) on the beat
+    /// after a delete that met a lock: the leftovers wait for it to return.
+    #[test]
+    fn a_store_left_in_a_locked_state_is_still_erased_after_the_project_folder_was_away() {
+        let (dir, ctx, _) = crate::conversations::test_fixture();
+        let folder = dir.path().join("adopted");
+        std::fs::create_dir_all(&folder).unwrap();
+        let project = codevalanche_projects::registry::handle(
+            &ctx.projects, "POST", None, &Default::default(),
+            &serde_json::json!({"name":"On a drive","fidelityMode":"close","rootDir":folder}),
+        )
+        .unwrap();
+        let wid = project["workspace"]["id"].as_str().unwrap().to_owned();
+        let (status, created) = crate::conversations::test_http(&ctx, &wid, "POST", r#"{"title":"Doomed"}"#);
+        assert_eq!(status, 201, "{created}");
+        let cid = created["conversation"]["id"].as_str().unwrap().to_owned();
+        let root = ctx.metadata_root(&wid, "workspace.read").unwrap();
+        let store = root.join(".creator/conversation-messages-v2/default").join(messages::journal::key(&cid));
+        std::fs::create_dir_all(&store).unwrap();
+        std::fs::write(store.join("0001.json"), "{}").unwrap();
+        tombstone(&ctx, &root, &wid, &cid, None).unwrap();
+        let erased = erase_content_with(&ctx, &wid, &cid, &mut locked, &mut |_| {}).unwrap();
+        assert_eq!(erased.left_for_later, 1);
+
+        let away = dir.path().join("away");
+        std::fs::rename(&folder, &away).unwrap();
+        for _ in 0..2 {
+            assert_eq!(retry_pending(&ctx).unwrap(), 1, "a project that is away is not one that is gone");
+        }
+        std::fs::rename(&away, &folder).unwrap();
+        assert_eq!(retry_pending(&ctx).unwrap(), 0);
+        assert!(!store.exists(), "the deleted chat's messages stayed on disk for good");
+        assert!(!ctx.projects.profile_dir.join(PENDING).exists());
+    }
+
+    /// The queue names real paths and the profile may be reached by another
+    /// name (a link; on Windows every real path carries `\\\\?\\`).
+    #[cfg(unix)]
+    #[test]
+    fn leftovers_wait_for_a_project_that_is_away_when_the_profile_has_another_name() {
+        let (dir, mut ctx, _) = crate::conversations::test_fixture();
+        let folder = dir.path().join("adopted");
+        std::fs::create_dir_all(&folder).unwrap();
+        let project = codevalanche_projects::registry::handle(
+            &ctx.projects, "POST", None, &Default::default(),
+            &serde_json::json!({"name":"On a drive","fidelityMode":"close","rootDir":folder}),
+        )
+        .unwrap();
+        let wid = project["workspace"]["id"].as_str().unwrap().to_owned();
+        let (status, created) = crate::conversations::test_http(&ctx, &wid, "POST", r#"{"title":"Doomed"}"#);
+        assert_eq!(status, 201, "{created}");
+        let cid = created["conversation"]["id"].as_str().unwrap().to_owned();
+        std::fs::create_dir_all(dir.path().join("other")).unwrap();
+        let name = ctx.projects.storage_root.strip_prefix(dir.path()).unwrap().to_owned();
+        ctx.projects.storage_root = dir.path().join("other").join("..").join(name);
+        let root = ctx.metadata_root(&wid, "workspace.read").unwrap();
+        let store = root.join(".creator/conversation-messages-v2/default").join(messages::journal::key(&cid));
+        std::fs::create_dir_all(&store).unwrap();
+        std::fs::write(store.join("0001.json"), "{}").unwrap();
+        tombstone(&ctx, &root, &wid, &cid, None).unwrap();
+        assert_eq!(erase_content_with(&ctx, &wid, &cid, &mut locked, &mut |_| {}).unwrap().left_for_later, 1);
+
+        let away = dir.path().join("away");
+        std::fs::rename(&folder, &away).unwrap();
+        assert_eq!(retry_pending(&ctx).unwrap(), 1, "forgotten while its project was away");
+        std::fs::rename(&away, &folder).unwrap();
+        assert_eq!(retry_pending(&ctx).unwrap(), 0);
+        assert!(!store.exists(), "the deleted chat's messages stayed on disk for good");
+    }
+
+    /// `poza..veche.png` is an ordinary name; its file goes with the conversation.
+    #[test]
+    fn an_attachment_with_two_dots_in_its_name_is_erased_with_its_conversation() {
+        for name in ["plain.png", "poza..veche.png"] {
+            let (_dir, ctx, wid, cid, store, attachment) = doomed_with_attachment(name);
+            let root = ctx.metadata_root(&wid, "workspace.read").unwrap();
+            tombstone(&ctx, &root, &wid, &cid, None).unwrap();
+            erase_content(&ctx, &wid, &cid).unwrap();
+            assert!(!store.exists(), "{name}");
+            assert!(!attachment.exists(), "{name} stayed on disk");
+        }
+        for path in ["../x", "a/..", "../..", "a/../x", "..\\x/y", "a/.. ", "a/..."] {
+            assert!(!super::super::erase_attachments::attachment(&format!(".creator/chat-attachments/{path}")), "{path}");
+        }
     }
 
     #[test]

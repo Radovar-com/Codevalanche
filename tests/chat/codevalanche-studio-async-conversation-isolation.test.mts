@@ -17,7 +17,7 @@ import { ROUTE_CATALOG_SPECIFIERS, routeCatalogCommonJs } from "../helpers/route
 
 const root = path.resolve(import.meta.dirname, "../..")
 const runtimeRequire = createRequire(import.meta.url)
-const containerPath = "app/studio/_components/containers/AgentChatContainer.tsx"
+const containerPath = "app/studio/_components/containers/useAgentChatDraftAttachments.ts"
 
 
 // IO boundary only; the real L4 store engine/codec and A02 sender runtime run.
@@ -165,7 +165,8 @@ test("browser URL preference refuses a conflicting save without a false local to
 })
 
 async function readContainerCode() {
-  const source = await fs.readFile(path.join(root, containerPath), "utf8")
+  const source = (await Promise.all([containerPath, "app/studio/_components/containers/useAgentChatDelivery.ts"].map(file =>
+    fs.readFile(path.join(root, file), "utf8")))).join("\n")
   const tree = ts.createSourceFile(containerPath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   let steer = ""
   let attachments = ""
@@ -209,6 +210,7 @@ test("late failed large-paste recovery restores A without reading, changing or f
     buildStudioLargePasteRecoveryPrompt:recover,
     dispatchChatActionForConversation:(key:string,action:{prompt:string})=>{prompts[key.split(":")[1]]=action.prompt},
     patchStoredComposerDraft:(id:string)=>{storedWrites.push(id)},
+    noteNewTaskBoxEdit:(body:string)=>{assert.equal(body,"draft A\n\nfull pasted text")},
   }
   const scopedRecovery = new Function(...Object.keys(recoveryBindings),`${compile(recoverRejectedText)};return handleRecoverRejectedComposerText`)(...Object.values(recoveryBindings))
   const bindings = {
@@ -417,6 +419,8 @@ test(`mounted attachment ${switchDuring} completes in A after switching to B wit
       // The container's reader of the message's own files (8 Oct 2026). Both
       // conversations here are idle, where it is every pending file.
       const readComposerFollowUpAttachments = () => chat.pendingChatAttachments;
+      // Neither conversation is a New task: there is no next message's box to note.
+      const noteNewTaskBoxEdit = () => {};
       const hook = useStudioChatAttachments(${attachments});
       globalThis.harness = {
         switchToB: () => setId('B'),

@@ -24,11 +24,14 @@ export const PAGE_THREADS_PER_PAGE = 500
 const ID = /^[A-Za-z0-9_-]{1,80}$/u
 const time = (value: unknown): value is string => typeof value === "string" && value.length <= 40 && !Number.isNaN(Date.parse(value))
 
+/** The host counts characters, so an emoji is one; `.length` alone would drop a thread it accepted and kept. */
+const tooLong = (text: string) => text.length > PAGE_COMMENT_MAX_LENGTH && [...text].length > PAGE_COMMENT_MAX_LENGTH
+
 function readComment(value: unknown): PageThreadComment | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null
   const v = value as Record<string, unknown>
   if (typeof v.id !== "string" || !ID.test(v.id) || (v.author !== "person" && v.author !== "agent") || !time(v.at)) return null
-  if (typeof v.text !== "string" || !v.text.trim() || v.text.length > PAGE_COMMENT_MAX_LENGTH) return null
+  if (typeof v.text !== "string" || !v.text.trim() || tooLong(v.text)) return null
   const agentLabel = v.author === "agent" && typeof v.agentLabel === "string" ? v.agentLabel.slice(0, 80) : undefined
   return { id: v.id, author: v.author, ...(agentLabel ? { agentLabel } : {}), text: v.text, at: v.at }
 }

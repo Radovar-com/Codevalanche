@@ -470,7 +470,7 @@ impl EngineRuntime {
                 .as_array()
                 .and_then(|a| a.iter().find(|s| s["modelId"] == id || s["tag"] == id))
             {
-                return browse_entry(&browse::resolve_spec(Some(ctx), spec, ctx.now_ms)?);
+                return browse_entry(&registered_spec(ctx, spec)?);
             }
         }
         Err(LocalError::new(
@@ -507,8 +507,11 @@ impl EngineRuntime {
             })
         };
         let mut jobs = self.jobs.lock().map_err(download_busy)?;
-        let kind = if action == "update" { "update" } else { "pull" };
-        let queue = |prior: Option<&Value>| job_owner::queued(&entry, kind, prior, ctx.now_ms);
+        let queue = |prior: Option<&Value>| {
+            let continuing_update = matches!(action, "resume" | "retry") && prior.is_some_and(|job| job["action"] == "update");
+            let kind = if action == "update" || continuing_update { "update" } else { "pull" };
+            job_owner::queued(&entry, kind, prior, ctx.now_ms)
+        };
         let (queued, active) = match jobs.get(&key) {
             None => (queue(None), Arc::default()),
             Some(job) => {
@@ -573,7 +576,7 @@ impl EngineRuntime {
                                 || s["id"] == reference
                         })
                     }) {
-                        let spec = browse::resolve_spec(Some(ctx), stored, ctx.now_ms)?;
+                        let spec = registered_spec(ctx, stored)?;
                         return Ok((browse_entry(&spec)?, Some(browse_extras(&spec))));
                     }
                 }
@@ -593,7 +596,6 @@ impl LocalRuntime for EngineRuntime {
         self.jobs
             .lock()
             .map(|mut jobs| {
-                seed_paused_from_partials(ctx, &mut jobs);
                 jobs.retain(|(profile, _), j| {
                     profile != &ctx.user_data
                         || j.active.load(Ordering::Acquire) > 0
@@ -608,6 +610,8 @@ impl LocalRuntime for EngineRuntime {
                             })
                             .unwrap_or(true)
                 });
+                // An expired failure with bytes on disk becomes resumable in this same response.
+                seed_paused_from_partials(ctx, &mut jobs);
                 let mut rows = jobs
                     .iter()
                     .filter(|((profile, _), _)| profile == &ctx.user_data)
@@ -1010,97 +1014,10 @@ impl Drop for EngineRuntime {
         }
     }
 }
-/// Jobs live only in memory, so after a restart a paused download had no card
-/// and no Resume. The partial file on disk is the truth: catalog AND Discover
-/// (`hf-*`) models with `.part` files and no job get a paused job back, while
-/// empty or orphaned `.staging/*` directories and stale `.locks/` are cleaned.
-fn seed_paused_from_partials(ctx: &Context, jobs: &mut BTreeMap<(PathBuf, String), Job>) {
-    let (Ok(store), Ok(catalog)) = (model_store(ctx), load_catalog()) else { return };
-    let mut entries = catalog;
-    let mut known_ids: std::collections::BTreeSet<String> =
-        entries.iter().map(|e| e.id.clone()).collect();
-    if let Ok(Some(register)) = storage::read_json(&ctx.user_data.join(browse_installs::FILE)) {
-        if register["format"] == browse_installs::FORMAT {
-            if let Some(installs) = register["installs"].as_array() {
-                for spec in installs {
-                    if let Ok(entry) = browse_entry(spec) {
-                        known_ids.insert(entry.id.clone());
-                        if !entries.iter().any(|e| e.model_id == entry.model_id) {
-                            entries.push(entry);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    for entry in &entries {
-        let key = (ctx.user_data.clone(), entry.model_id.clone());
-        if jobs.contains_key(&key) || entry.sha256.len() != 64 {
-            continue;
-        }
-        let installed = transfer::final_model_dir(&store, entry)
-            .join("model.json")
-            .is_file();
-        let first = transfer::staging_partial_path(&store, entry);
-        let mut part_files: Vec<(PathBuf, u64)> = vec![(first.clone(), entry.size_bytes)];
-        for extra in &entry.extra_parts {
-            part_files.push((
-                first.with_file_name(format!("{}.part", extra.sha256)),
-                extra.size_bytes,
-            ));
-        }
-        if installed {
-            for (partial, _) in &part_files {
-                let _ = fs::remove_file(partial);
-            }
-            if let Some(dir) = first.parent() {
-                let _ = fs::remove_dir(dir);
-            }
-            continue;
-        }
-        let mut done: u64 = 0;
-        let mut any_partial = false;
-        for (partial, expected_size) in &part_files {
-            if let Ok(meta) = fs::metadata(partial) {
-                if meta.is_file() && meta.len() > 0 && (*expected_size == 0 || meta.len() <= *expected_size) {
-                    done = done.saturating_add(meta.len());
-                    any_partial = true;
-                }
-            }
-        }
-        let total = entry.total_size_bytes();
-        if !any_partial || done == 0 || (total > 0 && done >= total && entry.extra_parts.is_empty()) {
-            continue;
-        }
-        let mut value = job_owner::queued(entry, "pull", None, ctx.now_ms);
-        value["completedBytes"] = json!(done);
-        if total > 0 {
-            value["totalBytes"] = json!(total);
-            value["percent"] = json!(((done as f64 / total as f64) * 100.).floor().clamp(0., 99.) as u64);
-        }
-        job_owner::mark_control(&mut value, false, ctx.now_ms);
-        jobs.insert(
-            key,
-            Job {
-                value: Arc::new(Mutex::new(value)),
-                control: TransferControl::new(),
-                order: next_job_order(),
-                active: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
-            },
-        );
-    }
-    let any_active_download = jobs.iter().any(|((ud, _), job)| {
-        ud == &ctx.user_data
-            && (job.active.load(Ordering::Acquire) > 0
-                || job.value.lock().ok().is_some_and(|v| {
-                    matches!(v["status"].as_str(), Some("queued" | "running"))
-                }))
-    });
-    if !any_active_download {
-        cleanup_orphaned_staging(&store, &known_ids);
-        codevalanche_engine_control::artifact_lease::prune_unused_model_locks(&store);
-    }
-}
+
+#[path = "../../../codevalanche-local-ai/src/local_ai/engine_resume.rs"]
+mod engine_resume;
+use engine_resume::seed_paused_from_partials;
 
 fn cleanup_orphaned_staging(store: &Path, known_ids: &std::collections::BTreeSet<String>) {
     let staging_root = store.join(".staging");
@@ -1201,6 +1118,20 @@ fn discard_canceled_download(ctx: &Context, entry: &CatalogEntry) -> Result<(), 
     }
     remove_from_browse_register(ctx, &entry.model_id)
 }
+/// The register stores split weights in parts and the vision adapter in extraParts.
+/// Rebuild the input for the same validator and derive every URL again from the pinned revision.
+fn registered_spec(ctx: &Context, stored: &Value) -> Result<Value, LocalError> {
+    let adapter = stored["extraParts"].as_array().into_iter().flatten().find(|part| {
+        part["file"].as_str().is_some_and(codevalanche_engine_control::catalog::is_vision_adapter_file)
+    });
+    let Some(adapter) = adapter else {
+        return browse::resolve_spec(Some(ctx), stored, ctx.now_ms);
+    };
+    let mut request = stored.clone();
+    request["mmproj"] = adapter.clone();
+    browse::resolve_spec(Some(ctx), &request, ctx.now_ms)
+}
+
 fn browse_extras(spec: &Value) -> Value {
     json!({
         "source": "discovery",

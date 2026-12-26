@@ -27,6 +27,7 @@ struct Sources {
     fail_write: AtomicBool,
     material_mode: Mutex<String>,
     gemini: AtomicBool,
+    gemini_tools: AtomicBool,
     dirs: Mutex<Vec<PathBuf>>,
     fork: Mutex<Option<codevalanche_agent_runtime::runtime::fork_announcement::ForkAnnouncement>>,
 }
@@ -85,6 +86,21 @@ impl NativePlanSources for Sources {
             bytes: None,
         };
         Ok(match mode.as_str() {
+            "history-images" => HistoricalMaterials {
+                attachments: selected.iter().flat_map(|item| item["attachments"].as_array().unwrap())
+                    .map(|image| {
+                        let name = image["fileName"].as_str().unwrap();
+                        NativeAttachment {
+                            kind: "image".into(),
+                            file_name: name.into(),
+                            absolute_path: self.root.join("attachments").join(name),
+                            workspace_relative_path: format!("attachments/{name}"),
+                            mime_type: "image/png".into(),
+                            bytes: Some(vec![0; image["sizeBytes"].as_u64().unwrap() as usize]),
+                        }
+                    }).collect(),
+                refused: vec![],
+            },
             "mixed" => HistoricalMaterials {
                 attachments: vec![file("ok.txt")],
                 refused: vec![
@@ -175,7 +191,7 @@ impl NativePlanSources for Sources {
                 }
             } else if self.resume {
                 Continuity::CodexResume {
-                    thread_id: "native-owned-thread".into(),
+                    thread_id: provider_switch::CODEX.into(),
                 }
             } else {
                 Continuity::Fresh
@@ -243,6 +259,13 @@ impl NativePlanSources for Sources {
     ) -> AgentResult<Option<McpPrimitives>> {
         Ok(None)
     }
+    fn gemini_mcp(&self, _: &AgentContext, _: &RunScope, _: &dyn ModelReservation, _: &NativeToolRequest) -> AgentResult<Option<McpPrimitives>> {
+        use codevalanche_claude_permission_bridge::host::RunOptions;
+        Ok(self.gemini_tools.load(Ordering::SeqCst).then(|| McpPrimitives {
+            options: RunOptions::new(&self.root, "/opt/codevalanche/peer-server".into(), "run").enable("CODEVALANCHE_PEER_TOOLS_ENABLED"),
+            callback: Arc::new(|_, _| panic!("no tool call in this fixture")),
+        }))
+    }
     fn parked(
         &self,
         _: &AgentContext,
@@ -299,6 +322,7 @@ fn fixture(
         fail_write: AtomicBool::new(false),
         material_mode: Mutex::new(String::new()),
         gemini: AtomicBool::new(false),
+        gemini_tools: AtomicBool::new(false),
         dirs: Mutex::new(vec![]),
         fork: Mutex::new(None),
     });
@@ -333,6 +357,238 @@ fn fixture(
         user_question_resume: None,
     };
     (tmp, ctx, scope, model, sources, request)
+}
+
+#[test]
+fn next_message_keeps_history_without_resuming_an_oversized_local_request() {
+    use codevalanche_agent_runtime::runtime::native_plans_context::session_key;
+    const LIMIT: usize = 8 * 1024 * 1024;
+    for claude in [true, false] {
+        let (_tmp, ctx, scope, mut model, sources, mut request) = fixture(claude, true);
+        model.facts.choice.driver_id = "creator-local".into();
+        let old = if claude { sources.claude_session } else { provider_switch::CODEX };
+        let destination = json!({"driverId":"creator-local", "harnessId":model.facts.choice.harness_id,
+            "connectionId":model.facts.choice.connection_id});
+        let mut history = json!({"windowTokens":32768, "completeHistory":true, "messages":[]});
+        for (i, name) in ["left.png", "right.png"].into_iter().enumerate() {
+            let at = format!("2026-10-29T10:00:0{i}.000Z");
+            let run = format!("prior-{i}");
+            history["messages"].as_array_mut().unwrap().extend([
+                json!({"id":format!("text-{i}"), "runId":run, "createdAt":at, "role":"user",
+                    "body":if i == 0 {"Check the coastline"} else {"Compare the piers"},
+                    "nativeAccepted":i == 0, "nativeCutShort":i == 1, "nativeSessionKey":session_key(old),
+                    "destination":destination}),
+                json!({"id":format!("file-{i}"), "runId":run, "createdAt":at, "role":"user",
+                    "body":"", "nativeAccepted":true, "source":"material", "nativeSessionKey":session_key(old),
+                    "destination":destination, "acceptedMaterial":{"source":destination, "attachments":[{
+                        "fileName":name, "mimeType":"image/png", "kind":"image", "sizeBytes":3145728
+                    }]}})
+            ]);
+        }
+        *sources.material_mode.lock().unwrap() = "history-images".into();
+        // Both CLI histories carry the same two image payloads. Each fits alone.
+        let prior = history["messages"].as_array().unwrap().iter()
+            .filter_map(|m| m.get("acceptedMaterial").cloned()).collect::<Vec<_>>();
+        let photos = sources.historical_attachments(&ctx, &scope, &model, "prior-1", &prior).unwrap().attachments;
+        let blocks = claude_content("", &photos).unwrap();
+        let replay = |count: usize| {
+            let images = &blocks.as_array().unwrap()[..count];
+            let body = if claude {
+                json!({"messages":[{"role":"user","content":images},{"role":"user","content":"Next question"}]})
+            } else {
+                let input = images.iter().map(|b| json!({"type":"input_image",
+                    "image_url":format!("data:image/png;base64,{}", b["source"]["data"].as_str().unwrap())})).collect::<Vec<_>>();
+                json!({"input":[{"role":"user","content":input},{"role":"user","content":"Next question"}]})
+            };
+            serde_json::to_vec(&body).unwrap().len()
+        };
+        assert!(replay(1) < LIMIT && replay(2) > LIMIT);
+        request.input["prompt"] = json!("Next question");
+        request.input["displayPrompt"] = json!("Next question");
+        request.input["attachmentIds"] = json!([]);
+        let plans = NativePlans::new(support::helper(), "1.0.1".into(), sources.clone());
+        for (matching, same_model, same_session) in [(false, true, false), (false, false, true), (true, true, true)] {
+            history["localBodyLimit"] = json!({"runId":"prior-1", "destination":destination,
+                "modelId":if same_model {"future-native-model"} else {"another"},
+                "nativeSessionKey":session_key(if same_session {old} else {"other"})});
+            *sources.history.lock().unwrap() = history.clone();
+            request.run_id = if matching { "next" } else { "control" }.into();
+            let (fresh, content, identity) = match plans.prepare(&ctx, &scope, &model, &request).unwrap() {
+                NativeActorPlan::Claude(plan) => {
+                    let id = plan.launch_options["sessionId"].as_str().unwrap();
+                    (plan.launch_options["resume"] == false && id != old,
+                     plan.initial_input["message"]["content"].clone(), NativeIdentity::Claude { session_id: id.into() })
+                }
+                NativeActorPlan::Codex(plan) => (
+                    matches!(plan.thread, actors::codex::ThreadAction::Start(_)),
+                    plan.turn["input"].clone(),
+                    NativeIdentity::Codex { thread_id:"next-thread".into(), turn_id:"next-turn".into() }
+                ),
+                _ => panic!("unexpected route"),
+            };
+            assert_eq!(fresh, matching);
+            if !matching { continue; }
+            let wire = serde_json::to_string(&content).unwrap();
+            assert!(wire.len() < LIMIT);
+            assert!(!wire.contains("localImage") && !wire.contains("base64") && !wire.contains("@attachments/") && !wire.contains("mention"));
+            for needle in ["Check the coastline", "Compare the piers", "attachments/left.png", "attachments/right.png", "Next question"] {
+                assert!(wire.contains(needle), "{needle}");
+            }
+            assert_eq!(wire.matches("Next question").count(), 1);
+            let coverage = plans.handoff_materialization("next").unwrap();
+            assert_eq!(coverage["omittedMessages"], 0);
+            for name in ["file-0", "file-1"] {
+                assert!(coverage["materialMessageIds"].as_array().unwrap().iter().any(|id| id == name));
+            }
+            assert_eq!(*sources.history.lock().unwrap(), history);
+            assert!(plans.take_handoff_delivery("next").is_none());
+            let result = ActorResult { identity:Some(identity), answer:"done".into(),
+                outcome:ActorOutcome::Completed, usage:None, context:None };
+            plans.observe_result(&ctx, &scope, &request, &model, &result).unwrap();
+            let receipt = plans.take_handoff_delivery("next").unwrap();
+            assert_ne!(receipt["nativeSessionId"], session_key(old));
+            assert!(plans.take_handoff_delivery("next").is_none());
+        }
+    }
+}
+
+#[path = "support/claude_read_budget.rs"]
+mod claude_read_budget;
+
+struct ClaudeWindow {
+    model: support::Model,
+    loaded: u64,
+}
+
+impl ModelReservation for ClaudeWindow {
+    fn facts(&self) -> &ModelFacts { self.model.facts() }
+    fn assert_current(&self) -> AgentResult<()> { self.model.assert_current() }
+    fn launch_material(&self, args: &[String]) -> AgentResult<LaunchMaterial> {
+        self.model.launch_material(args)
+    }
+    fn holds_local_engine(&self) -> bool { true }
+    fn local_engine_context(&self) -> Option<LocalEngineContext> {
+        Some(LocalEngineContext {
+            effective_window_tokens: Some(self.loaded),
+            max_window_tokens: Some(131_072),
+            model_label: "fixture-model".into(),
+        })
+    }
+}
+
+fn managed_claude_plan(loaded: u64, resume: bool)
+    -> AgentResult<(tempfile::TempDir, ClaudeWindow, actors::claude::ClaudeRun)>
+{
+    let (root, ctx, scope, mut model, mut sources, mut request) = fixture(true, resume);
+    let source = Arc::get_mut(&mut sources).unwrap();
+    source.trusted = true;
+    source.claude_session = "11111111-1111-4111-8111-111111111111";
+    request.input["attachmentIds"] = json!([]);
+    request.effective_effort = None;
+    model.facts.choice.driver_id = codevalanche_agent_runtime::provider_routes::engine::DRIVER_ID.into();
+    model.facts.choice.model_id = "fixture-model".into();
+    // Start at the reservation boundary, including the independent response and file limits.
+    model.env = support::environment();
+    model.env.extend([
+        ("CLAUDE_CODE_MAX_CONTEXT_TOKENS".into(), loaded.to_string()),
+        ("CLAUDE_CODE_AUTO_COMPACT_WINDOW".into(), loaded.to_string()),
+        ("CLAUDE_CODE_MAX_OUTPUT_TOKENS".into(), (if loaded < 49_152 { 4096 } else { loaded / 4 }).to_string()),
+        ("CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS".into(), (loaded / 6).clamp(4096, 25_000).to_string()),
+    ]);
+    let held = ClaudeWindow { model, loaded };
+    // The reservation itself must always report the real limits, even when
+    // this particular harness will not have enough room to work with tools.
+    let material = held.planned_launch(&[]).unwrap();
+    for key in ["CLAUDE_CODE_MAX_CONTEXT_TOKENS", "CLAUDE_CODE_AUTO_COMPACT_WINDOW"] {
+        assert_eq!(material.environment[key], loaded.to_string());
+    }
+    let plans = NativePlans::new(support::helper(), "1.0.1".into(), sources);
+    let NativeActorPlan::Claude(plan) = plans.prepare(&ctx, &scope, &held, &request)?
+    else { panic!("expected Claude") };
+    Ok((root, held, plan))
+}
+
+#[test]
+fn managed_claude_refuses_an_insufficient_loaded_window_before_spawn() {
+    for loaded in [24_576, 8192] {
+        for resume in [false, true] {
+            let Err(error) = managed_claude_plan(loaded, resume) else {
+                panic!("Claude was planned with only {loaded} tokens");
+            };
+            assert_eq!(error.code, "local_engine_context_too_small_for_claude_code");
+            assert!(error.message.contains(&loaded.to_string()));
+        }
+    }
+}
+
+#[test]
+fn managed_claude_keeps_supported_windows_available() {
+    for loaded in [40_960, 49_152, 65_536] {
+        for resume in [false, true] {
+            let (_dir, held, _plan) = managed_claude_plan(loaded, resume).unwrap();
+            let material = held.planned_launch(&[]).unwrap();
+            for key in ["CLAUDE_CODE_MAX_CONTEXT_TOKENS", "CLAUDE_CODE_AUTO_COMPACT_WINDOW"] {
+                assert_eq!(material.environment[key], loaded.to_string());
+            }
+        }
+    }
+}
+
+#[test]
+fn managed_claude_checks_three_reads_after_a_summary() {
+    // The fixture uses the facade's four-character estimate. Include the
+    // serialized tool call and result framing, not just file contents.
+    let mut turns = vec![json!({"role":"user","content":"Compare the chapters."}),
+                         json!({"role":"assistant","content":"data".repeat(1536)})];
+    let mut costs = Vec::new();
+    for i in 0..4 {
+        let id = format!("read-{i}");
+        turns.push(json!({"role":"assistant","content":[{"type":"tool_use","id":id,
+            "name":"Read","input":{"file_path":format!("chapter-{i}.txt")}}]}));
+        turns.push(json!({"role":"user","content":[{"type":"tool_result","tool_use_id":id,
+            "content":format!("part{i:03} {}", "data".repeat(2046))}]}));
+        costs.push(serde_json::to_vec(&turns).unwrap().len().div_ceil(4) as u64);
+    }
+    for loaded in [40_960u64, 49_152, 65_536, 32_768] {
+        let output = if loaded < 49_152 { 4096 } else { loaded / 4 };
+        let room = loaded - output - 13_000 - 15_000;
+        let fits = costs[..3].iter().all(|cost| *cost <= room);
+        assert_eq!(costs[3] <= room, loaded == 65_536);
+        assert_eq!(costs[3] - 1536 + 256 <= room, loaded != 32_768);
+        assert_eq!(fits, loaded != 32_768);
+        println!("loaded={loaded} after_base={room} summary_and_reads={costs:?}");
+        for resume in [false, true] {
+            let result = managed_claude_plan(loaded, resume);
+            assert_eq!(result.is_ok(), fits, "window={loaded} resume={resume}");
+            if let Err(error) = result {
+                assert_eq!(error.code, "local_engine_context_too_small_for_claude_code");
+                assert!(error.message.contains("32768") && error.message.contains("larger"));
+            }
+        }
+    }
+}
+
+#[test]
+fn local_claude_excludes_provider_web_search() {
+    for driver in ["creator-local", "lmstudio", "openai-compatible-local", "anthropic"] {
+        for resume in [false, true] {
+            let (_tmp, ctx, scope, mut model, sources, request) = fixture(true, resume);
+            model.facts.choice.driver_id = driver.into();
+            let plans = NativePlans::new(support::helper(), "1.0.1".into(), sources);
+            let NativeActorPlan::Claude(plan) = plans.prepare(&ctx, &scope, &model, &request).unwrap()
+            else { panic!("expected Claude") };
+            let args = codevalanche_claude_adapter::build_args(&plan.launch_options).unwrap();
+            let denied: Vec<_> = args.windows(2)
+                .filter(|pair| pair[0] == "--disallowedTools")
+                .map(|pair| pair[1].as_str())
+                .collect();
+            if driver == "anthropic" {
+                assert!(denied.is_empty());
+            } else {
+                assert_eq!(denied, ["WebSearch"], "{driver} resume={resume}");
+            }
+        }
+    }
 }
 
 /// n10 NATIV (SOL-A W12, 15 Nov 2026): Codex's approval reviewer is what
@@ -381,6 +637,36 @@ fn codex_reviewer_is_the_native_one_for_the_picked_mode_and_untouched_on_the_har
 }
 
 #[test]
+fn local_auto_preserves_approval_policy() {
+    use codevalanche_agent_runtime::provider_routes::engine::DRIVER_ID;
+    for resume in [false, true] {
+        for (driver, selected, expected) in [
+            ("future-vendor", "auto", "auto"),
+            (DRIVER_ID, "default", "default"),
+            (DRIVER_ID, "plan", "plan"),
+            (DRIVER_ID, "auto", "default"),
+        ] {
+            let (_tmp, ctx, scope, mut model, mut sources, mut request) = fixture(true, resume);
+            Arc::get_mut(&mut sources).unwrap().trusted = true;
+            model.facts.choice.driver_id = driver.into();
+            request.input["nativePermission"] = json!({
+                "contractId":"claude-code", "value":selected, "native":{"permissionMode":selected}
+            });
+            let plans = NativePlans::new(support::helper(), "1.0.1".into(), sources);
+            let NativeActorPlan::Claude(plan) = plans.prepare(&ctx, &scope, &model, &request).unwrap()
+                else { panic!("wrong transport") };
+            let args = codevalanche_claude_adapter::build_args(&plan.launch_options).unwrap();
+            let modes: Vec<_> = args.windows(2).filter(|pair| pair[0] == "--permission-mode")
+                .map(|pair| pair[1].as_str()).collect();
+            assert_eq!(modes, [expected], "{driver} {selected} resume={resume}");
+            assert!(args.windows(2).any(|pair| pair == ["--permission-prompt-tool", "stdio"]));
+            assert!(!args.iter().any(|arg| arg == "--allowedTools"));
+            assert_eq!(request.input["nativePermission"]["value"], selected);
+        }
+    }
+}
+
+#[test]
 fn full_permission_is_in_the_prepared_native_harness_plan() {
     for claude in [false, true] {
         for resume in [false, true] {
@@ -407,6 +693,35 @@ fn full_permission_is_in_the_prepared_native_harness_plan() {
                     }
                 }
                 NativeActorPlan::Claude(plan) => assert_eq!(plan.launch_options["permissionMode"], "bypassPermissions"),
+                _ => panic!("wrong harness"),
+            }
+        }
+    }
+}
+/// The delete guard judges by the folders the plan gives the agent; another
+/// list is another process, never one that keeps the old list.
+#[test]
+fn the_added_folders_of_a_run_are_the_ones_its_plan_gives_the_agent() {
+    for claude in [false, true] {
+        for resume in [false, true] {
+            let (_tmp, ctx, scope, model, sources, request) = fixture(claude, resume);
+            let folders = vec![std::env::temp_dir().join("shared lib"), std::env::temp_dir().join("two")];
+            let planned = |dirs: &[PathBuf]| {
+                *sources.dirs.lock().unwrap() = dirs.to_vec();
+                NativePlans::new(support::helper(), "1.0.1".into(), sources.clone()).prepare(&ctx, &scope, &model, &request).unwrap()
+            };
+            match (planned(&[]), planned(&folders)) {
+                (NativeActorPlan::Codex(none), NativeActorPlan::Codex(mut some)) => {
+                    assert!(none.added_folders().is_empty() && some.added_folders() == folders);
+                    assert!(none.reuse_key() != some.reuse_key());
+                    // `/compact` sends no turn parameters.
+                    some.turn = json!({});
+                    assert_eq!(some.added_folders(), folders);
+                }
+                (NativeActorPlan::Claude(none), NativeActorPlan::Claude(some)) => {
+                    assert!(none.added_folders().is_empty() && some.added_folders() == folders);
+                    assert!(none.reuse_key() != some.reuse_key());
+                }
                 _ => panic!("wrong harness"),
             }
         }
@@ -470,7 +785,8 @@ fn check_voice_guidance(words: &str, explain: bool) {
                             _ => panic!("unexpected fork"),
                         };
                         assert_eq!(plan.turn["effort"], "future-effort");
-                        (plan.turn["input"].to_string(), params["developerInstructions"].clone())
+                        assert!(params.get("developerInstructions").is_none(), "Codex ignores it on a resumed thread");
+                        (plan.turn["input"].to_string(), plan.turn["additionalContext"]["codevalanche_voice"]["value"].clone())
                     }
                     _ => panic!("wrong transport"),
                 };
@@ -794,7 +1110,8 @@ fn production_codex_start_resume_mode_and_model_overrides_keep_transport_identit
     assert_eq!(next.turn["model"],"future-native-model-2");
     assert_eq!(next.turn["permissions"],":danger-full-access");
     assert_eq!(next.turn["approvalPolicy"],"never");
-    assert!(first.reuse_key()==next.reuse_key(),"the production Start→Resume and Ask→Full/model overrides must use the original native writer");
+    // Full carries the deletion guard, which only a launch can add.
+    assert!(first.reuse_key()!=next.reuse_key(),"Ask→Full needs a launch with the guard");
     *next_sources.codex_thread_config.lock().unwrap() = json!({"fixture.setting":"different-provider-or-header"});
     let NativeActorPlan::Codex(changed) = next_plans.prepare(&ctx,&scope,&model,&next_request).unwrap() else { panic!("wrong native plan") };
     assert!(first.reuse_key()!=changed.reuse_key(),"unrelated native thread configuration must stay fenced");
@@ -903,6 +1220,29 @@ fn a_gemini_turn_mentions_its_file_outside_the_project_and_includes_that_folder(
     assert_eq!(plan.args[at + 1], folder.to_str().unwrap());
     // A second prepare of the same run finds the copy already there.
     assert!(plans.prepare(&ctx, &scope, &model, &request).is_ok());
+}
+
+/// The installed CLI (0.68) ignores a server named in settings the app points
+/// it at, so a turn offered the app's tools opens an ACP session with them:
+/// no settings, and its files as links beside the prompt.
+#[test]
+fn a_gemini_turn_with_the_apps_tools_opens_an_acp_session_with_them() {
+    let (_tmp, ctx, scope, model, sources, mut request) = fixture(false, false);
+    request.input["nativePermission"] = json!(null);
+    sources.gemini.store(true, Ordering::SeqCst);
+    sources.gemini_tools.store(true, Ordering::SeqCst);
+    let plans = NativePlans::new(support::helper(), "1.0.1".into(), sources.clone());
+    let NativeActorPlan::Gemini(plan) = plans.prepare(&ctx, &scope, &model, &request).unwrap() else { panic!("wrong transport") };
+    assert_eq!(plan.args[0], "--acp");
+    assert!(!plan.args.iter().any(|arg| arg == "--output-format" || arg == "--resume"), "{:?}", plan.args);
+    // The CLI the app ends must be the one that works, not one that started it.
+    assert_eq!(plan.environment_overlay, std::collections::BTreeMap::from([("GEMINI_CLI_NO_RELAUNCH".to_owned(), "true".to_owned())]));
+    let acp = plan.acp.as_ref().expect("the ACP session");
+    assert!(acp.server_name.starts_with("cvpeer_"));
+    assert_eq!(acp.cwd, scope.workspace_root);
+    assert_eq!(std::fs::read_to_string(&acp.files[0]).unwrap(), "actual attachment");
+    assert!(!plan.prompt.contains("report.txt"), "{}", plan.prompt);
+    assert_eq!(plan.mcp.as_ref().unwrap().server()["command"], "/opt/codevalanche/peer-server");
 }
 
 /// The run's Gemini copies go when the run ends (its plan is dropped with the
@@ -1139,3 +1479,5 @@ fn the_parts_of_a_claude_turns_plan_are_named_on_its_start() {
 
 #[path = "support/provider_switch.rs"]
 mod provider_switch;
+#[path = "support/codex_model_requests.rs"]
+mod codex_model_requests;

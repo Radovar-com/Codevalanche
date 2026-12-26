@@ -11,6 +11,7 @@ import {
   extractChangedPathsFromUnifiedDiff,
   redactCodevalancheAgentStudioProjectionText,
 } from "../lib/agent/codevalancheAgentStudioProjection.ts"
+import { describeCodevalancheRunFileSafety } from "../app/studio/_components/codevalancheResponseTimelineModel.ts"
 import { formatCodevalancheAgentUserFacingError } from "../lib/agent/codevalancheAgentErrorPresentation.ts"
 import { buildCodevalancheRecoveryReport } from "../lib/codevalanche/workspace/recoveryReport.ts"
 import {
@@ -2973,7 +2974,7 @@ test("live defect 3: what the guard saw a run delete or empty reaches the projec
     createdPaths: [],
     rewrittenPaths: [],
     restoredEmptiedPaths: [{ path: "index.html", restoredBytes: 1_536 }, { path: "bad.html", restoredBytes: -1 }],
-    unrestoredEmptiedPaths: [{ path: "draft.md", reason: "never_committed" }, { path: "odd.md", reason: "guess" }],
+    unrestoredEmptiedPaths: [{ path: "draft.md", reason: "never_committed" }, { path: "art.psd", reason: "left_to_git" }, { path: "odd.md", reason: "guess" }],
     deletedPaths: ["notes.txt", 42],
     deletedTrackedPaths: ["src/app/components/layout/AppLayout.tsx"],
     unobservedIgnoredPaths: [],
@@ -2996,6 +2997,7 @@ test("live defect 3: what the guard saw a run delete or empty reaches the projec
   assert.deepEqual(projection.runFileSafety, [
     { kind: "emptied_restored", path: "index.html", restoredBytes: 1_536 },
     { kind: "emptied_unrestored", path: "draft.md", reason: "never_committed" },
+    { kind: "emptied_unrestored", path: "art.psd", reason: "left_to_git" },
     { kind: "deleted_untracked", path: "notes.txt" },
     { kind: "deleted_tracked", path: "src/app/components/layout/AppLayout.tsx" },
   ])

@@ -4,6 +4,7 @@ use chrono::{
 use chrono_tz::Tz;
 
 use crate::contract::{AuthorityError, AuthorityResult, SchedulePresetV1, ScheduleSpecV1};
+use crate::zone_rules::{zone_at, zone_for_wall};
 
 const MAX_GAP_MINUTES: usize = 180;
 const HOURLY_LOOKBACK_MINUTES: i64 = 4 * 60;
@@ -86,7 +87,7 @@ fn find_occurrence(
         .map_err(|_| AuthorityError::new("time_zone_invalid", "unknown IANA time zone"))?;
     let now_utc = DateTime::<Utc>::from_timestamp_millis(now_ms)
         .ok_or_else(|| AuthorityError::new("clock_invalid", "clock is outside chrono range"))?;
-    let local_now = now_utc.with_timezone(&zone);
+    let local_now = now_utc.with_timezone(&zone_at(zone, now_ms));
 
     match spec.preset {
         SchedulePresetV1::Hourly => {
@@ -105,7 +106,7 @@ fn find_occurrence(
                     .ok_or_else(|| {
                         AuthorityError::new("clock_invalid", "clock is outside chrono range")
                     })?
-                    .with_timezone(&zone);
+                    .with_timezone(&zone_at(zone, candidate));
                 if local.minute() == u32::from(spec.minute) && local.second() == 0 {
                     return Ok(Some(candidate));
                 }
@@ -149,7 +150,7 @@ fn date_matches(spec: &ScheduleSpecV1, date: NaiveDate) -> bool {
 
 fn resolve_wall_slot(zone: Tz, mut wall: NaiveDateTime) -> AuthorityResult<i64> {
     for _ in 0..=MAX_GAP_MINUTES {
-        match zone.from_local_datetime(&wall) {
+        match zone_for_wall(zone, &wall).from_local_datetime(&wall) {
             LocalResult::Single(value) => return Ok(value.timestamp_millis()),
             LocalResult::Ambiguous(first, second) => {
                 return Ok(first.timestamp_millis().min(second.timestamp_millis()));

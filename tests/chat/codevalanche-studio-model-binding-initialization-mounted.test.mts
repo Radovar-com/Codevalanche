@@ -7,7 +7,10 @@ import { chromium } from "@playwright/test"
 import ts from "typescript"
 
 const root = path.resolve(import.meta.dirname, "../..")
-const container = readFileSync(path.join(root, "app/studio/_components/containers/AgentChatContainer.tsx"), "utf8")
+const container = [
+    readFileSync(path.join(root, "app/studio/_components/containers/useAgentChatModelAccess.ts"), "utf8"),
+    readFileSync(path.join(root, "app/studio/_components/containers/useAgentChatComposerQueue.ts"), "utf8"),
+  ].join("\n")
 const owner = readFileSync(path.join(root, "app/studio/_components/containers/agentChatModelSelectionActions.ts"), "utf8")
 const containerTree = ts.createSourceFile("AgentChatContainer.tsx", container, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
 const ownerTree = ts.createSourceFile("agentChatModelSelectionActions.ts", owner, ts.ScriptTarget.Latest, true)

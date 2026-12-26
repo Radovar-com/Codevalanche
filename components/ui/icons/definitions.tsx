@@ -7,7 +7,7 @@ import {
   PanelRightClose as LucidePanelRightClose,
   PanelRightOpen as LucidePanelRightOpen,
   SkipBack as LucideSkipBack,
-  SkipForward as LucideSkipForward,
+  SkipForward as LucideSkipForward, Infinity as LucideInfinity,
 
   ZoomIn as LucideZoomIn,
   ZoomOut as LucideZoomOut,
@@ -208,6 +208,7 @@ export const Filter = /* @__PURE__ */ defineIcon("Filter", "actions", "Filter, s
 export const LogIn = /* @__PURE__ */ defineIcon("LogIn", "actions", "Log in", props => <LucideLogIn {...props} />)
 export const LogOut = /* @__PURE__ */ defineIcon("LogOut", "actions", "Log out", props => <LucideLogOut {...props} />)
 export const MailOpen = /* @__PURE__ */ defineIcon("MailOpen", "actions", "Mail open", props => <LucideMailOpen {...props} />)
+export const SmilePlus = /* @__PURE__ */ defineIcon("SmilePlus", "actions", "React to a message", geometry.SmilePlus)
 export const MessageCircleQuestion = /* @__PURE__ */ defineIcon("MessageCircleQuestion", "actions", "Message circle question", props => <LucideMessageCircleQuestion {...props} />)
 export const Minus = /* @__PURE__ */ defineIcon("Minus", "actions", "Minus", props => <LucideMinus {...props} />)
 export const Pin = /* @__PURE__ */ defineIcon("Pin", "actions", "Pin", props => <LucidePin {...props} />)
@@ -255,6 +256,7 @@ export const Bot = /* @__PURE__ */ defineIcon("Bot", "ai-agent", "Represent an a
 export const Brain = /* @__PURE__ */ defineIcon("Brain", "ai-agent", "Represent model reasoning or effort", props => <LucideBrain {...props} />)
 export const BrowserCursor = /* @__PURE__ */ defineIcon("BrowserCursor", "ai-agent", "Show an agent acting on the current browser tab", BrowserCursorDrawing)
 export const Diamond = /* @__PURE__ */ defineIcon("Diamond", "ai-agent", "Diamond", props => <LucideDiamond {...props} />)
+export const InfinityLoop = /* @__PURE__ */ defineIcon("InfinityLoop", "ai-agent", "Keep an agent working on a long task until it is done", props => <LucideInfinity {...props} />)
 export const Gauge = /* @__PURE__ */ defineIcon("Gauge", "ai-agent", "Gauge", props => <LucideGauge {...props} />)
 export const MousePointer2 = /* @__PURE__ */ defineIcon("MousePointer2", "ai-agent", "Mouse pointer 2", props => <LucideMousePointer2 {...props} />)
 export const MousePointerClick = /* @__PURE__ */ defineIcon("MousePointerClick", "ai-agent", "Mouse pointer click", props => <LucideMousePointerClick {...props} />)

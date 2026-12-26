@@ -11,7 +11,7 @@ edition.workspace = true
 # can be replayed against fakes; the shell supplies the real ports.
 [dependencies]
 codevalanche-platform = { path = "../codevalanche-platform" }
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 serde_json = { workspace = true, features = ["preserve_order"] }
 sha2 = { workspace = true }
 url = { workspace = true }

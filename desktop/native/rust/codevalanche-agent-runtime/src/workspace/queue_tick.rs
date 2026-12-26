@@ -119,6 +119,11 @@ fn held_release_run(workspace_id: &str, conversation: &str) -> Option<String> {
         .find(|(w, c, _)| w == workspace_id && c == conversation).map(|(_, _, r)| r.clone())
 }
 
+/// Whether a turn of the person's own started since these messages are held.
+pub(crate) fn own_turn_since_hold(workspace_id: &str, conversation: &str) -> bool {
+    held_release_run(workspace_id, conversation).is_some()
+}
+
 fn forget_held_release(workspace_id: &str, conversation: &str) {
     held_release().lock().unwrap_or_else(|e| e.into_inner()).retain(|(w, c, _)| !(w == workspace_id && c == conversation));
 }
@@ -126,7 +131,12 @@ fn forget_held_release(workspace_id: &str, conversation: &str) {
 #[derive(Default)]
 struct WakeCell {
     ticks: usize,
+    // The scan through the last handoff, excluding the subsequent run joins.
+    dispatching: usize,
     in_flight: bool,
+    /// A wakeup began since the one in flight was asked: it may have read the
+    /// queues already, so what is asked now is not in its reading.
+    ticked: bool,
     deferred: bool,
 }
 fn wake_cell() -> &'static (Mutex<WakeCell>, Condvar) {
@@ -142,32 +152,66 @@ fn default_waker() -> &'static Mutex<Option<Waker>> {
 pub fn set_settle_wake_requester(waker: Waker) {
     *default_waker().lock().unwrap_or_else(|e| e.into_inner()) = Some(waker);
 }
+/// Between a wakeup and the one asked while it was on its way back, so a queue
+/// that keeps asking never turns into a busy loop.
+const ASKED_AGAIN_PAUSE: std::time::Duration = std::time::Duration::from_millis(200);
 /// `requestCodevalancheDesktopPromptQueueSettleWake`: never blocks. One in
-/// flight; inside a running wakeup the ask is deferred to its end.
+/// flight; during dispatch the ask is deferred until the batch hands off.
+/// A request made after the queues were read needs its own wakeup.
 pub fn request_settle_wake(wake: Option<Waker>) {
     let (cell, _) = wake_cell();
     let mut current = cell.lock().unwrap_or_else(|e| e.into_inner());
-    if current.ticks > 0 {
+    if current.dispatching > 0 {
         current.deferred = true;
         return;
     }
     if current.in_flight {
+        current.deferred |= current.ticked;
         return;
     }
     let Some(wake) = wake.or_else(|| default_waker().lock().unwrap_or_else(|e| e.into_inner()).clone()) else {
         return;
     };
     current.in_flight = true;
+    current.ticked = false;
     drop(current);
     std::thread::spawn(move || {
-        let _ = catch_unwind(AssertUnwindSafe(|| wake()));
         let (cell, quiet) = wake_cell();
-        cell.lock().unwrap_or_else(|e| e.into_inner()).in_flight = false;
+        loop {
+            let _ = catch_unwind(AssertUnwindSafe(|| wake()));
+            let mut current = cell.lock().unwrap_or_else(|e| e.into_inner());
+            // If dispatch still owns the request it will fire at handoff.
+            if current.dispatching > 0 || !std::mem::take(&mut current.deferred) {
+                current.in_flight = false;
+                break;
+            }
+            current.ticked = false;
+            drop(current);
+            std::thread::sleep(ASKED_AGAIN_PAUSE);
+        }
         quiet.notify_all();
     });
 }
 /// `withCodevalancheDesktopPromptQueueWakeInProgress`.
 pub fn with_wake_in_progress<T>(run: impl FnOnce() -> T) -> T {
+    track_wake(|_dispatch| run())
+}
+
+struct DispatchWindow;
+
+impl Drop for DispatchWindow {
+    fn drop(&mut self) {
+        let mut current = wake_cell().0.lock().unwrap_or_else(|e| e.into_inner());
+        current.dispatching -= 1;
+        if current.dispatching == 0 && std::mem::take(&mut current.deferred) {
+            drop(current);
+            request_settle_wake(None);
+        }
+    }
+}
+
+fn track_wake<T>(run: impl FnOnce(DispatchWindow) -> T) -> T {
+    // The idle census and waiters must still cover every joined run.
     struct Leave;
     impl Drop for Leave {
         fn drop(&mut self) {
@@ -175,18 +219,18 @@ pub fn with_wake_in_progress<T>(run: impl FnOnce() -> T) -> T {
             let mut current = cell.lock().unwrap_or_else(|e| e.into_inner());
             current.ticks -= 1;
             if current.ticks == 0 {
-                let deferred = std::mem::take(&mut current.deferred);
-                drop(current);
-                if deferred {
-                    request_settle_wake(None);
-                }
                 quiet.notify_all();
             }
         }
     }
-    wake_cell().0.lock().unwrap_or_else(|e| e.into_inner()).ticks += 1;
+    {
+        let mut current = wake_cell().0.lock().unwrap_or_else(|e| e.into_inner());
+        current.ticks += 1;
+        current.dispatching += 1;
+        current.ticked = true;
+    }
     let _leave = Leave;
-    run()
+    run(DispatchWindow)
 }
 /// The prompt-queue wakeups running or asked for right now, for the update
 /// census (`/update/idle`): a wakeup may be about to start a queued message,
@@ -241,6 +285,15 @@ impl QueueRunOwner for Memo {
     }
     fn conversation_deleted(&self, scope: &Scope<'_>) -> ProjectsResult<bool> {
         self.inner.conversation_deleted(scope)
+    }
+    fn current_wake_template(&self, scope: &Scope<'_>, saved: &Value) -> Option<Value> {
+        self.inner.current_wake_template(scope, saved)
+    }
+    fn holds_automatic(&self, scope: &Scope<'_>) -> bool {
+        self.inner.holds_automatic(scope)
+    }
+    fn take_ended_hold(&self, scope: &Scope<'_>) -> bool {
+        self.inner.take_ended_hold(scope)
     }
 }
 
@@ -317,7 +370,13 @@ type Answer = Box<dyn FnOnce(Result<Value, &'static str>) + Send>;
 /// job has ended or handed its head to its run (or the wakeup's failure);
 /// this returns when every job has ended.
 pub fn tick(ctx: &ProjectsContext, ports: Arc<dyn QueueTickPorts>, wake_id: &str, clock: Clock, answer: Answer) {
-    with_wake_in_progress(|| run_tick(ctx, ports, wake_id, clock, answer))
+    track_wake(|dispatch| {
+        let handed_off = Box::new(move |result| {
+            drop(dispatch);
+            answer(result);
+        });
+        run_tick(ctx, ports, wake_id, clock, handed_off)
+    })
 }
 
 fn run_tick(ctx: &ProjectsContext, ports: Arc<dyn QueueTickPorts>, wake_id: &str, clock: Clock, answer: Answer) {
@@ -508,9 +567,10 @@ fn run_tick(ctx: &ProjectsContext, ports: Arc<dyn QueueTickPorts>, wake_id: &str
             }
             found(Some(conversation), Found::Work);
             let job = QueueJob {
-                waiting_for_retry: snapshot["dispatchPaused"] == true
-                    && snapshot["dispatchPauseReason"] == queue::PAUSE_STOPPED
-                    && empty("claims") && empty("steering"),
+                waiting_for_retry: empty("claims") && empty("steering")
+                    && (snapshot["dispatchPaused"] == true && snapshot["dispatchPauseReason"] == queue::PAUSE_STOPPED
+                        || queue::only_automatic_waits(&snapshot)
+                            && memo.holds_automatic(&Scope { ctx: &ctx, manifest: &manifest, conversation_id: conversation })),
                 ports: ports.clone(),
                 memo: memo.clone(),
                 totals: totals.clone(),
@@ -660,7 +720,9 @@ pub fn run_input(request: &Value, binding: &Value, workspace_root: &Value, works
     input.insert("conversationId".into(), json!(conversation));
     input.insert("admissionKey".into(), binding["claimId"].clone());
     input.insert("queueClaim".into(), binding.clone());
-    input.insert("selectedModelId".into(), request["modelId"].clone());
+    if let Some(model) = request.get("modelId") {
+        input.insert("selectedModelId".into(), model.clone());
+    }
     input.insert("promptCreatedAt".into(), request["submittedAt"].clone());
     if let Some(revision) = request.get("workspaceRevision") {
         input.insert("promptWorkspaceRevision".into(), revision.clone());
@@ -782,14 +844,28 @@ impl QueueJob {
         if self.ports.dispatch_refusal(&self.now()).is_some() { return Ok((Status::Refused, None)); }
         let owner_id = self.ctx.owner_id.as_str();
         let mut snapshot = queue::read(&self.now(), &self.manifest, &self.conversation).map_err(|e| e.message)?;
-        // 1.1.70.3 Astra #8: a turn that ended with nothing held leaves no
-        // signal behind for a later failure's messages.
+        // 1.1.70.3 Astra #8: a turn that started with nothing held leaves no
+        // signal behind for a later failure's messages, also while its worker
+        // is still closing: the next message may start, and fail, before that.
         if snapshot["dispatchPaused"] != true {
-            if let Some(run) = held_release_run(&self.workspace_id, &self.conversation) {
-                if !self.ports.run_worker_active(&run) {
-                    forget_held_release(&self.workspace_id, &self.conversation);
-                }
+            forget_held_release(&self.workspace_id, &self.conversation);
+        }
+        // F04: asked again right before each launch: Pause or Stop may have come after the row did.
+        let now = self.now();
+        let scope = Scope { ctx: &now, manifest: &self.manifest, conversation_id: &self.conversation };
+        let automatic = queue::has_automatic(&snapshot);
+        let waits = automatic && self.memo.holds_automatic(&scope);
+        if automatic && !waits && self.memo.take_ended_hold(&scope) && snapshot["dispatchPauseReason"] == queue::PAUSE_STOPPED
+            && queue::only_automatic_waits(&snapshot)
+        {
+            // The Stop that held these rows is over, and no message of the owner's waits with them.
+            let intent = json!({"kind":"resume","onlyIfPausedFor":queue::PAUSE_STOPPED,
+                "expectedGeneration":snapshot["queueGeneration"],"expectedSequence":snapshot["sequence"],
+                "idempotencyKey":format!("automatic-hold-ended:{}:{}", snapshot["queueGeneration"].as_str().unwrap_or(""), snapshot["sequence"])});
+            if queue::apply(&now, &self.manifest, &self.conversation, &intent, self.memo.as_ref()).is_err() {
+                return Ok((Status::Refused, None));
             }
+            snapshot = queue::read(&self.now(), &self.manifest, &self.conversation).map_err(|e| e.message)?;
         }
         if snapshot["dispatchPaused"] == true {
             if !self.release_held(&snapshot)? {
@@ -800,6 +876,7 @@ impl QueueJob {
                 return Ok((Status::Idle, None));
             }
         }
+        if waits { queue::hold_automatic(&mut snapshot); }
         if let Some(status) = self.ports.startup_steer_head(&self.now(), &self.manifest, &self.conversation, &snapshot).map_err(|e| e.message)? {
             return Ok((status, None));
         }
@@ -818,7 +895,18 @@ impl QueueJob {
                     return Ok((Status::Idle, None));
                 }
             }
+            if waits && queue::automatic(row) && !queue_coalesce::truthy(&d["serverRunId"]) {
+                // Taken just before the hold and not started: it waits in line again.
+                let intent = json!({"kind":"release_claim","rowId":row["rowId"],"claimantId":d["claimantId"],"claimId":d["claimId"],
+                    "expectedGeneration":snapshot["queueGeneration"],"expectedSequence":snapshot["sequence"],
+                    "idempotencyKey":format!("automatic-hold:{}", d["claimId"].as_str().unwrap_or(""))});
+                let _ = queue::apply(&now, &self.manifest, &self.conversation, &intent, self.memo.as_ref());
+                return Ok((Status::Idle, None));
+            }
             let binding = json!({"rowId":row["rowId"],"claimantId":d["claimantId"],"claimId":d["claimId"],"snapshotSha256":row["snapshotSha256"]});
+            if !queue_coalesce::truthy(&d["serverRunId"]) && !queue::wake_is_current(row, &scope, self.memo.as_ref()) {
+                return Ok((Status::Refused, None));
+            }
             let Ok(request) = dispatch::prepare_claim_recovery(row, &binding) else {
                 return Ok((Status::Refused, None));
             };
@@ -832,7 +920,7 @@ impl QueueJob {
         if original["editing"] == true {
             return Ok((Status::Idle, None));
         }
-        if dispatch::prepare_dispatch(original).is_err() {
+        if dispatch::prepare_dispatch(original).is_err() || !queue::wake_is_current(original, &scope, self.memo.as_ref()) {
             return Ok((
                 Status::Refused,
                 Some(json!({"rowId":original["rowId"],"snapshotSha256":original["snapshotSha256"],

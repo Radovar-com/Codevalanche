@@ -44,6 +44,8 @@ pub fn bound_history(
     if max == 0 || max > relay_max {
         return Err("companion_catalog_budget_invalid");
     }
+    // Messages the caller already left out (past the workspace cap).
+    let left_out = catalog["messageHistory"]["omittedMessageCount"].as_u64().unwrap_or(0) as usize;
     let conversations = catalog
         .get_mut("conversations")
         .and_then(Value::as_array_mut)
@@ -59,7 +61,7 @@ pub fn bound_history(
             candidates.push((ci, si, time, message));
         }
     }
-    let count = candidates.len();
+    let count = candidates.len() + left_out;
     catalog["messageHistory"] = json!({"maxResponseBytes":max,"maxMessagesPerWorkspace":1000,"truncated":false,"omittedMessageCount":count});
     let mut measured = catalog.clone();
     measured["companionProtocol"] = protocol.clone();
@@ -179,6 +181,8 @@ pub trait CompanionFacts: Send + Sync {
 struct CachedMessages {
     version: String,
     by_conversation: std::collections::HashMap<String, Vec<Value>>,
+    /// Messages past the workspace cap, per conversation.
+    left_out: std::collections::HashMap<String, usize>,
 }
 /// Which catalog a caller reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -300,6 +304,7 @@ impl CompanionService {
         cache.retain(|key, _| live.contains(key));
         let mut projected_workspaces = Vec::new();
         let mut conversations = Vec::new();
+        let mut left_out = 0;
         for workspace in workspaces {
             let id = workspace["id"]
                 .as_str()
@@ -330,6 +335,7 @@ impl CompanionService {
                     .facts
                     .messages_versioned(ctx, id)
                     .map_err(|e| e.message)?;
+                let mut past_cap = std::collections::HashMap::<String, usize>::new();
                 if messages.len() > 1000 {
                     messages.sort_by(|a, b| {
                         b["createdAt"]
@@ -337,7 +343,11 @@ impl CompanionService {
                             .unwrap_or("")
                             .cmp(a["createdAt"].as_str().unwrap_or(""))
                     });
-                    messages.truncate(1000);
+                    for message in messages.drain(1000..) {
+                        if let Some(conversation) = message["conversationId"].as_str() {
+                            *past_cap.entry(conversation.to_owned()).or_default() += 1;
+                        }
+                    }
                 }
                 let mut by = std::collections::HashMap::<String, Vec<Value>>::new();
                 for message in messages {
@@ -363,12 +373,15 @@ impl CompanionService {
                     CachedMessages {
                         version: read_version,
                         by_conversation: by,
+                        left_out: past_cap,
                     },
                 );
             }
-            let messages = &cache[&key].by_conversation;
+            let cached = &cache[&key];
+            let messages = &cached.by_conversation;
             for row in rows {
                 let cid = row["id"].as_str().ok_or("companion_conversation_invalid")?;
+                left_out += cached.left_out.get(cid).copied().unwrap_or(0);
                 let mut projected = serde_json::Map::new();
                 projected.insert("id".into(), json!(cid));
                 projected.insert("workspaceId".into(), json!(id));
@@ -401,7 +414,7 @@ impl CompanionService {
             "../../../../../../bridge/companionProtocol.contract.json"
         ))
         .map_err(|_| "companion_protocol_invalid")?;
-        bound_history(json!({"ok":true,"workspaces":projected_workspaces,"conversations":conversations,"defaults":{"workspaceRoot":null,"modelId":null}}),&protocol,16*1024*1024,16*1024*1024).map_err(str::to_string)
+        bound_history(json!({"ok":true,"workspaces":projected_workspaces,"conversations":conversations,"defaults":{"workspaceRoot":null,"modelId":null},"messageHistory":{"omittedMessageCount":left_out}}),&protocol,16*1024*1024,16*1024*1024).map_err(str::to_string)
     }
 }
 

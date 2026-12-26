@@ -23,6 +23,7 @@ fn held(cache: &Cache, ctx: &Context, live: bool, landed: i64, epoch: u64) {
         ctx.user_data.clone(),
         Cell {
             entry: Some(Entry {
+                plan_rows: None,
                 inventory: json!({"observedAt":"2026-10-29T10:00:00.000Z","providers":[{"providerId":"codex"}]}),
                 key: String::new(),
                 epoch,

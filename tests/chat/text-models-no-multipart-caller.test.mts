@@ -5,8 +5,8 @@
  * and OpenAI-compatible clouds. That is only acceptable while nothing sends
  * them one. Chats, Missions, automations, side chat and local chat run on the
  * agent routes (`native_plans`), which deliver every file. The text routes are
- * called only for a reply recap and for generated git text, both with a
- * plain string prompt.
+ * called only for generated git text, with a plain string prompt. A reply recap
+ * is taken from the reply's own words and asks no model.
  *
  * If this test fails, a new caller reaches the text routes: make the routes it
  * uses take files and pictures (image parts where the provider API has them,
@@ -30,7 +30,7 @@ function files(dir: string, extensions: readonly string[], out: string[] = []): 
 }
 const relative = (file: string) => path.relative(ROOT, file).split(path.sep).join("/")
 
-test("only the recap and git text call the API-key text routes, each with a plain prompt", () => {
+test("only git text calls the API-key text routes, with a plain prompt", () => {
   const rust = files(path.join(ROOT, "desktop"), [".rs"])
     .filter((file) => !/[\\/]tests?[\\/]|_tests?\.rs$/u.test(file))
   const callers = rust
@@ -39,12 +39,9 @@ test("only the recap and git text call the API-key text routes, each with a plai
     .filter((file) => !file.includes("/src/text_models/"))
     .sort()
   assert.deepEqual(callers, [
-    "desktop/native/rust/codevalanche-ai-connections/src/models/recap.rs",
     "desktop/src-tauri/src/native_composition/web_generation.rs",
   ])
-  const recap = readFileSync(path.join(ROOT, callers[0]), "utf8")
-  assert.match(recap, /fn api_call\(ctx: &Context, model_id: &str, prompt: &str/u)
-  const git = readFileSync(path.join(ROOT, callers[1]), "utf8")
+  const git = readFileSync(path.join(ROOT, callers[0]), "utf8")
   assert.match(git, /"prompt": prompt, "systemInstruction": system/u)
   assert.match(git, /fn generate\([^)]*prompt: &str/u)
 })

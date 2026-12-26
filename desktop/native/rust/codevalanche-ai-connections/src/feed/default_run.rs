@@ -12,7 +12,8 @@
 //!   revision.
 //!
 //! A change to any of them makes `assert_current` refuse with
-//! `native_default_configuration_unavailable`; a credential refresh does not.
+//! `native_default_configuration_unavailable`; a credential refresh does not, nor
+//! the trust Codex writes for the run's own project (`codex_trust`).
 //! The fingerprints are compared with themselves over time: they are digests of
 //! this machine's files and are never shown or stored.
 use super::native::current_source;
@@ -26,8 +27,11 @@ use crate::Context;
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::io::Read;
 use std::path::{Path, PathBuf};
+
+mod codex_trust;
+mod file_evidence;
+use file_evidence::{checked_identity, npm_peer};
 
 const FIELDS: [&str; 8] = ["kind", "connectionId", "driverId", "harnessId", "harnessConnectionId", "nativeDefaultRef", "configurationRevision", "options"];
 const MAX_SETTINGS_BYTES: u64 = 1024 * 1024;
@@ -123,42 +127,27 @@ fn times(metadata: &std::fs::Metadata) -> (i128, i128) {
     }
 }
 
+pub const CODEX_SETTINGS_LINKED: &str = "native_default_codex_settings_linked";
+pub const CLAUDE_SETTINGS_LINKED: &str = "native_default_claude_settings_linked";
+
+/// Why settings that could not be taken as evidence were refused: a link, which
+/// the person can replace, is named as such.
+fn settings_refusal(driver: &str, path: &Path) -> &'static str {
+    let linked = path.ancestors().any(|part| fsx::lstat(part).is_ok_and(|stat| stat.link)) || fsx::lstat(path).is_ok_and(|stat| stat.file && stat.nlink != 1);
+    match driver {
+        _ if !linked => UNAVAILABLE,
+        "codex" => CODEX_SETTINGS_LINKED,
+        _ => CLAUDE_SETTINGS_LINKED,
+    }
+}
+fn settings_identity(driver: &str, file: &Path) -> Result<String, &'static str> {
+    file_identity(file, true).map_err(|()| settings_refusal(driver, file))
+}
+
 /// `fileIdentity`: private evidence of one file (its identity, size, times and, if asked, content),
 /// "absent" when there is none; any other state of the path is a refusal.
 fn file_identity(file: &Path, read_content: bool) -> Result<String, ()> {
-    let shown = fsx::resolve(file).to_string_lossy().into_owned();
-    let before = match fsx::lstat(file) {
-        Ok(stat) => stat,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(format!("{shown}\u{1f}absent")),
-        Err(_) => return Err(()),
-    };
-    let moved = std::fs::symlink_metadata(file).map_err(|_| ())?;
-    if !before.file || before.link || before.nlink != 1 || fsx::realpath(file).map_or(true, |real| !same_path(&real, &fsx::resolve(file))) || (read_content && before.size > MAX_SETTINGS_BYTES) {
-        return Err(());
-    }
-    let mut handle = match fsx::open_nofollow(file) {
-        Ok(handle) => handle,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(format!("{shown}\u{1f}absent")),
-        Err(_) => return Err(()),
-    };
-    let opened = fsx::fstat(&handle).map_err(|_| ())?;
-    let opened_times = times(&handle.metadata().map_err(|_| ())?);
-    let content = if read_content {
-        let mut bytes = Vec::new();
-        (&mut handle).take(MAX_SETTINGS_BYTES + 1).read_to_end(&mut bytes).map_err(|_| ())?;
-        hash(&[String::from_utf8_lossy(&bytes).into_owned()])
-    } else {
-        String::new()
-    };
-    let after = fsx::lstat(file).map_err(|_| ())?;
-    let after_times = times(&std::fs::symlink_metadata(file).map_err(|_| ())?);
-    let first = times(&moved);
-    for (current, observed) in [(opened, opened_times), (after, after_times)] {
-        if current.dev != before.dev || current.ino != before.ino || current.nlink != 1 || current.size != before.size || observed != first {
-            return Err(());
-        }
-    }
-    Ok(format!("{shown}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{content}", before.dev, before.ino, before.size, first.0, first.1))
+    checked_identity(file, read_content, None)
 }
 
 /// `directoryIdentity`.
@@ -180,18 +169,20 @@ pub(crate) fn settings_files(driver: &str) -> (&'static [&'static str], &'static
 }
 
 /// `nativeDefaultConfigurationFingerprint`.
-fn configuration_fingerprint(driver: &str, home: &Path, command: &Path, env: &BTreeMap<String, String>) -> Result<String, ()> {
+fn configuration_fingerprint(driver: &str, home: &Path, command: &Path, env: &BTreeMap<String, String>, project: Option<&Path>) -> Result<String, &'static str> {
     if !command.is_absolute() {
-        return Err(());
+        return Err(UNAVAILABLE);
     }
-    let runtime = file_identity(command, false)?;
+    let peer = npm_peer(driver, command, env);
+    let runtime = checked_identity(command, false, peer.as_deref()).map_err(|()| UNAVAILABLE)?;
     if runtime.ends_with("\u{1f}absent") {
-        return Err(());
+        return Err(UNAVAILABLE);
     }
     let (files, names) = settings_files(driver);
-    let mut parts = vec![directory_identity(home)?, runtime];
+    let mut parts = vec![directory_identity(home).map_err(|()| settings_refusal(driver, home))?, runtime];
     for file in files {
-        parts.push(file_identity(&home.join(file), true)?);
+        let file = home.join(file);
+        parts.push(if driver == "codex" { codex_trust::settings(&file, project)? } else { settings_identity(driver, &file)? });
     }
     for name in names {
         parts.push(format!("{name}\u{1f}{}", env.get(*name).map_or("\u{0}null".to_owned(), Clone::clone)));
@@ -200,16 +191,16 @@ fn configuration_fingerprint(driver: &str, home: &Path, command: &Path, env: &BT
 }
 
 /// `nativeDefaultWorkspaceFingerprint`: the workspace's own native settings.
-fn workspace_fingerprint(root: Option<&str>, driver: &str) -> Result<String, ()> {
+fn workspace_fingerprint(root: Option<&str>, driver: &str) -> Result<String, &'static str> {
     let Some(root) = root else { return Ok(hash(&["no_workspace".to_owned()])) };
     let root = Path::new(root);
     if !root.is_absolute() {
-        return Err(());
+        return Err(UNAVAILABLE);
     }
     let files: &[&str] = if driver == "codex" { &[".codex/config.toml"] } else { &[".claude/settings.json", ".claude/settings.local.json"] };
-    let mut parts = vec![directory_identity(root)?];
+    let mut parts = vec![directory_identity(root).map_err(|()| UNAVAILABLE)?];
     for file in files {
-        parts.push(file_identity(&root.join(file), true)?);
+        parts.push(settings_identity(driver, &root.join(file))?);
     }
     Ok(hash(&parts))
 }
@@ -242,7 +233,7 @@ struct Snapshot {
 }
 
 /// `snapshot`: the source, the runtime and the native configuration, now.
-fn snapshot(ctx: &Context, connection_id: &str, input: &Input, admitted_home: Option<&Path>) -> Result<Snapshot, &'static str> {
+fn snapshot(ctx: &Context, connection_id: &str, input: &Input, admitted_home: Option<&Path>, project: Option<&Path>) -> Result<Snapshot, &'static str> {
     let current = current_source(ctx, connection_id, &input.driver_id, &input.harness_id).ok_or(UNAVAILABLE)?;
     let driver = current.source.provider_id;
     let missing_credentials = if driver == "codex" { codex_home::SIGN_IN_REQUIRED } else { UNAVAILABLE };
@@ -258,7 +249,7 @@ fn snapshot(ctx: &Context, connection_id: &str, input: &Input, admitted_home: Op
                 codex_home::validate_run_home(&ctx.user_data, home).map_err(|_| UNAVAILABLE)?;
                 home.to_path_buf()
             }
-            None => codex_home::write_home_for_account(ctx, &current.home, |account| account == subject)?,
+            None => codex_home::run_home_for_account(ctx, &current.home, |account| account == subject)?,
         };
         if codex_home::sign_in(Some(&home)).account_id.as_deref() != Some(subject.as_str()) {
             return Err(UNAVAILABLE);
@@ -278,7 +269,7 @@ fn snapshot(ctx: &Context, connection_id: &str, input: &Input, admitted_home: Op
         }
     }
     .ok_or(UNAVAILABLE)?;
-    let fingerprint = configuration_fingerprint(driver, &home, &command, &env).map_err(|()| UNAVAILABLE)?;
+    let fingerprint = configuration_fingerprint(driver, &home, &command, &env, project)?;
     let digest = hash(&[
         "native-default-configuration-v1".into(),
         connection_id.into(),
@@ -320,6 +311,8 @@ pub struct NativeDefaultRun {
     env: BTreeMap<String, String>,
     initial: Snapshot,
     workspace: String,
+    /// The Git project of the run, whose trust Codex may write (`codex_trust`).
+    project: Option<PathBuf>,
     guard: RunGuard,
 }
 impl NativeDefaultRun {
@@ -330,8 +323,9 @@ impl NativeDefaultRun {
             return Err(UNAVAILABLE);
         }
         let connection_id = choice["connectionId"].as_str().ok_or(UNAVAILABLE)?.to_owned();
-        let initial = snapshot(ctx, &connection_id, input, None)?;
-        let workspace = workspace_fingerprint(input.workspace_root.as_deref(), initial.driver).map_err(|()| UNAVAILABLE)?;
+        let project = input.workspace_root.as_deref().and_then(|root| codex_trust::trusted_folder(Path::new(root)));
+        let initial = snapshot(ctx, &connection_id, input, None, project.as_deref())?;
+        let workspace = workspace_fingerprint(input.workspace_root.as_deref(), initial.driver)?;
         let source = NativeRunSource::capture(ctx, &connection_id, &input.driver_id, None).map_err(|_| UNAVAILABLE)?;
         let guard = RunGuard::capture(ctx, initial.driver, Some(&connection_id));
         let run = Self {
@@ -345,6 +339,7 @@ impl NativeDefaultRun {
             source,
             initial,
             workspace,
+            project,
             guard,
         };
         run.assert_current()?;
@@ -374,7 +369,7 @@ impl NativeDefaultRun {
     /// `assertCurrent`: whatever the lease was admitted under still holds.
     pub fn assert_current(&self) -> Result<(), &'static str> {
         self.source.assert_current().map_err(|_| UNAVAILABLE)?;
-        let current = snapshot(&self.ctx, &self.connection_id, &self.input, Some(&self.initial.home))?;
+        let current = snapshot(&self.ctx, &self.connection_id, &self.input, Some(&self.initial.home), self.project.as_deref())?;
         let initial = &self.initial;
         let unchanged = current.reference == initial.reference
             && current.revision == initial.revision
@@ -383,7 +378,7 @@ impl NativeDefaultRun {
             && current.credential_present
             && current.policy_revision == initial.policy_revision
             && self.guard.can_dispatch_new_prompt()
-            && workspace_fingerprint(self.input.workspace_root.as_deref(), initial.driver).map_err(|()| UNAVAILABLE)? == self.workspace;
+            && workspace_fingerprint(self.input.workspace_root.as_deref(), initial.driver)? == self.workspace;
         if unchanged { Ok(()) } else { Err(UNAVAILABLE) }
     }
 }
@@ -391,6 +386,10 @@ impl NativeDefaultRun {
 #[cfg(test)]
 #[path = "../../../../../../tests/adapters/native-default-run.rs"]
 mod replay;
+
+#[cfg(all(test, windows))]
+#[path = "default_run/npm_binary_tests.rs"]
+mod npm_binary;
 
 /// The driver and harness checks read the one registry; the 1.1.36 lists stay
 /// here only as evidence that every choice is decided as before.

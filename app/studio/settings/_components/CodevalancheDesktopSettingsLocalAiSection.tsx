@@ -71,6 +71,7 @@ import {
   describeCodevalancheSettingsMessagePlainly,
 } from "./CodevalancheDesktopSettingsAtoms"
 import { CodevalancheDesktopLocalAiDiscoverPane } from "./CodevalancheDesktopLocalAiDiscoverPane"
+import { buildCodevalancheDesktopLocalAiDiscoveryDownloads } from "./CodevalancheDesktopLocalAiCancelDownloadButton"
 import type { CodevalancheDesktopLocalAiRuntimeSettingsClient } from "./CodevalancheDesktopLocalAiRuntimePane"
 import { readCodevalancheDesktopLocalAiStatus } from "@/lib/ui/settings/codevalancheDesktopLocalAiStatusRead"
 import { resolveCodevalancheLocalAiLibrary } from "./codevalancheDesktopLocalAiLibraryModel"
@@ -386,7 +387,7 @@ export function CodevalancheDesktopSettingsLocalAiSection({
     if (payload.legacyStores) setLegacyStores(payload.legacyStores)
   }
 
-  function startOptimisticJob(model: CodevalancheDesktopLocalAiRuntimeCatalogModel, action: "pull" | "update") {
+  function startOptimisticJob(model: Pick<CodevalancheDesktopLocalAiRuntimeCatalogModel, "modelId" | "tag" | "label">, action: "pull" | "update") {
     const now = new Date().toISOString()
     const remoteSize = availability.find((entry) => entry.modelId === model.modelId)?.sizeBytes ?? null
     setJobs((prev) => {
@@ -607,7 +608,7 @@ export function CodevalancheDesktopSettingsLocalAiSection({
 
   async function runLocalAiAction(
     action: CodevalancheDesktopLocalAiClientAction,
-    model: CodevalancheDesktopLocalAiRuntimeCatalogModel,
+    model: CodevalancheDesktopLocalAiRuntimeCatalogModel | CodevalancheDesktopLocalAiBrowseInstallClient,
     role?: CodevalancheDesktopLocalAiRole,
     options?: { readonly quiet?: boolean; readonly confirmationToken?: string; readonly skipRuntimeGate?: boolean },
   ): Promise<CodevalancheDesktopLocalAiClientActionResult> {
@@ -617,7 +618,9 @@ export function CodevalancheDesktopSettingsLocalAiSection({
     // The retry after the install passes skipRuntimeGate so a stale runtime
     // snapshot cannot loop back here.
     const runtimeMissing = Boolean(inferenceRuntime && inferenceRuntime.status !== "ready" && inferenceRuntime.installable)
+    if (!("installed" in model) && action !== "resume" && action !== "retry") return { ok: false }
     if (action === "start_model" && runtimeMissing && !options?.skipRuntimeGate) {
+      if (!("installed" in model)) return { ok: false }
       return installInferenceRuntimeAndRetry(model)
     }
     const key = `${action}:${model.modelId}:${role || ""}`
@@ -769,19 +772,15 @@ export function CodevalancheDesktopSettingsLocalAiSection({
   const localArtifactByModelId = new Map(localArtifacts.map((entry) => [entry.modelId, entry]))
   const catalogModels = useMemo(() => status?.catalog.flatMap(section => section.models) ?? [], [status?.catalog])
   const loadedTag = runtime?.modelLoaded ? runtime.tag : null
+  const loadedModelVramBytes = runtime?.modelLoaded ? runtime.telemetry?.vramDedicatedBytes ?? null : null
   const { libraryCatalogModels, memoryPressure, recommendation } = useMemo(() =>
     resolveCodevalancheLocalAiLibrary({
       models: catalogModels,
-      hardware,
-      compatibility,
-      jobs,
-      loadedTag,
+      hardware, compatibility, jobs,
+      loadedTag, loadedModelVramBytes,
       starterModelId: starterLaunch && isCodevalancheDesktopLocalAiLaunchOfferable(starterLaunch.qualification)
         ? starterLaunch.modelId : null,
-    }), [catalogModels, hardware, compatibility, jobs, loadedTag, starterLaunch])
-  // Discovery installs are listed as soon as the engine reports their tag.
-  const installedTagSet = new Set((status?.installedModels ?? []).map((model) => model.name))
-  const discoveryInstalls = browseInstalls.filter((install) => installedTagSet.has(install.tag))
+    }), [catalogModels, hardware, compatibility, jobs, loadedTag, loadedModelVramBytes, starterLaunch])
   const installedModels = catalogModels.filter((model) => model.installed)
   const missingDefaultModelTag = findCodevalancheDesktopLocalAiMissingDefaultModelTag({
     defaultModelId: effectiveAppDefaultModelId,
@@ -832,8 +831,12 @@ export function CodevalancheDesktopSettingsLocalAiSection({
     ? { ok: true }
     : { ok: false, error: describeCodevalancheSettingsMessagePlainly(technicalMessage(result), "settings.localModels.removeModelFailed") }
 
-  const downloadDetailJob = jobs.find(job => (job.status === "queued" || job.status === "running")
-    && job.completedBytes !== null && job.totalBytes !== null && job.totalBytes > 0) ?? null
+  const downloads = buildCodevalancheDesktopLocalAiDiscoveryDownloads({
+    status, browseInstalls, catalogModels, jobs,
+    cancelingDownloadIds, pendingActionsFor,
+    runLocalAiAction, cancelDownloadJob,
+  })
+  const { discoveryInstalls, downloadDetail } = downloads
   const recommendationWithheld = recommendation?.model.installed === true
     && isCodevalancheDesktopLocalAiInstalledLaunchWithheld(installedLaunch, {
       modelId: recommendation.model.modelId,
@@ -869,7 +872,7 @@ export function CodevalancheDesktopSettingsLocalAiSection({
 
   const freeRam = hardware?.availableRamBytes
   const storageUsedBytes = storeUsage?.exists ? storeUsage.totalBytes : installedBytes
-  const rowCount = libraryCatalogModels.length + discoveryInstalls.length + importedInstallations.length
+  const rowCount = libraryCatalogModels.length + discoveryInstalls.length + importedInstallations.length + downloads.interruptedCount
   const showMainPage = view === "main" || view === "discover"
 
   return (
@@ -951,13 +954,9 @@ export function CodevalancheDesktopSettingsLocalAiSection({
               </div>
             </div>
           </div>
-          {downloadDetailJob ? (
+          {downloadDetail.job ? (
             <div className="shrink-0 border-b border-[var(--cv-border-subtle)]/60 bg-[color-mix(in_srgb,var(--cv-surface-raised)_45%,var(--cv-surface))] px-4 py-2 sm:px-5">
-              <CodevalancheDesktopLocalAiDownloadDetail
-                job={downloadDetailJob}
-                onCancel={(job) => { void cancelDownloadJob(job) }}
-                cancelPending={cancelingDownloadIds.includes(downloadDetailJob.modelId)}
-              />
+              <CodevalancheDesktopLocalAiDownloadDetail {...downloadDetail} />
             </div>
           ) : null}
           {discoverOpen ? (
@@ -1007,6 +1006,7 @@ export function CodevalancheDesktopSettingsLocalAiSection({
             </span>
           ) : null}
         </div>
+        {!myModelsStillLoading && downloads.renderInterruptedDownloads()}
         {myModelsStillLoading ? (
           <CodevalancheLocalModelsSkeleton
             label={settingsT("settings.localModels.preparingLocalAi")}
@@ -1031,11 +1031,7 @@ export function CodevalancheDesktopSettingsLocalAiSection({
             onRemoveInstallation={removeImportedInstallation}
           />
         )}
-        <CodevalancheDesktopLocalAiDownloadDetail
-          job={downloadDetailJob}
-          onCancel={(job) => { void cancelDownloadJob(job) }}
-          cancelPending={downloadDetailJob ? cancelingDownloadIds.includes(downloadDetailJob.modelId) : false}
-        />
+        <CodevalancheDesktopLocalAiDownloadDetail {...downloadDetail} />
       </section>}
       <CodevalancheDesktopLocalAiMoreLinks
         embedded={embedded} hasStatus={Boolean(status)}

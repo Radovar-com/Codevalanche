@@ -16,7 +16,7 @@ fn root() -> PathBuf {
 fn oracle(request: Value) -> Value {
     let mut child =
         Command::new(std::env::var_os("FN4A_NODE_EXE").map_or_else(
-            || root().join("scratchpad/fn4a-tools/node-v24.18.1-win-x64/node.exe"),
+            || root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"),
             PathBuf::from,
         ))
             .arg("tests/voice/fn4a-voice-adapter-oracle.mts")

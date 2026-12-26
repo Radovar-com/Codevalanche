@@ -57,15 +57,32 @@ pub(super) fn public_address(ip: &IpAddr) -> bool {
 
 /// `selectCodevalancheMainOidcOutboundClass`: a loopback identity provider
 /// (the local Accounts stack) uses the loopback door, anything else the
-/// remote one. Each door admits only addresses of its own class.
-pub(super) fn admitted(host: &str, addresses: &[SocketAddr]) -> bool {
+/// remote one. Each door connects only to addresses of its own class, and the
+/// others an answer carries are left out rather than refusing the host.
+pub(super) fn admitted(host: &str, addresses: &[SocketAddr]) -> Vec<SocketAddr> {
     let host = host.trim_start_matches('[').trim_end_matches(']').to_ascii_lowercase();
     let loopback_door = host == "localhost" || host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback());
-    !addresses.is_empty()
-        && addresses.iter().all(|address| {
-            let ip = address.ip();
-            if loopback_door { ip.is_loopback() } else { public_address(&ip) }
-        })
+    addresses
+        .iter()
+        .copied()
+        .filter(|address| if loopback_door { address.ip().is_loopback() } else { account_address(&address.ip()) })
+        .collect()
+}
+
+/// An address the account service may be reached at: a public one, or the two
+/// kinds a working network answers in its place. IPv6-only networks (mobile
+/// hotspots) translate a public IPv4 address under 64:ff9b::/96, and VPN and
+/// proxy apps answer every name from 198.18.0.0/15. The host is fixed and its
+/// certificate is checked, so neither can stand in for the service.
+pub(super) fn account_address(ip: &IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) if v4.octets()[0] == 198 && matches!(v4.octets()[1], 18 | 19) => true,
+        IpAddr::V6(v6) if v6.segments()[..6] == [0x64, 0xff9b, 0, 0, 0, 0] => {
+            let [.., a, b, c, d] = v6.octets();
+            public_address(&IpAddr::from([a, b, c, d]))
+        }
+        _ => public_address(ip),
+    }
 }
 
 /// The governed HTTPS door: resolved and classified before connecting, pinned
@@ -118,7 +135,8 @@ impl OidcTransport for GovernedTransport {
             return Err(unavailable());
         }
         let addresses: Vec<SocketAddr> = (host.as_str(), port).to_socket_addrs().map_err(|_| unavailable())?.collect();
-        if !admitted(&host, &addresses) || (plain && !addresses.iter().all(|a| a.ip().is_loopback())) {
+        let addresses = admitted(&host, &addresses);
+        if addresses.is_empty() || (plain && !addresses.iter().all(|a| a.ip().is_loopback())) {
             return Err(unavailable());
         }
         let expected = format!("{host}:{port}");

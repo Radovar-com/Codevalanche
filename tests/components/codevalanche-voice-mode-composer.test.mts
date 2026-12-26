@@ -19,7 +19,7 @@
  */
 
 import assert from "node:assert/strict"
-import { existsSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
 import test from "node:test"
@@ -143,9 +143,11 @@ function loadModule(absolutePath: string): Record<string, unknown> {
       || specifier === "next/link" || specifier === "next/navigation") {
       return nodeRequire(specifier)
     }
-    if (["@radix-ui/react-slot", "@radix-ui/react-compose-refs", "class-variance-authority", "clsx", "tailwind-merge"].includes(specifier)) return nodeRequire(specifier)
+    if (["@radix-ui/react-slot", "@radix-ui/react-compose-refs", "class-variance-authority", "clsx", "tailwind-merge", "zod"].includes(specifier)) return nodeRequire(specifier)
     if (specifier === "lucide-react" || specifier.endsWith("/icons")) return LUCIDE_STUB
     if (specifier === "@/components/ui/dropdown-menu") return DROPDOWN_STUB
+    // A page named in a message is its own link, with the project's results behind it; no words here name one.
+    if (specifier.includes("/CodevalancheStudioPageLink")) return { CodevalancheStudioPageLink: passThrough("a") }
     // The tooltip draws (Radix); the toast is the shell's. Neither decides anything here.
     if (specifier === "@/components/ui/tooltip") return { SimpleTooltip: (props: { children?: ReactNode }) => props.children ?? null }
     if (specifier === "@/components/ui/toast") return { showToast: (input: unknown) => { shownToasts.push(input) } }
@@ -479,7 +481,13 @@ test("running voice mode keeps the microphone in place and hands it the pause", 
 test("stopping voice mode shows no toast", () => {
   const source = readFileSync(COMPONENT_PATH, "utf8")
   assert.doesNotMatch(source, /voiceMode\.ui\.stopped|showToast/)
-  const keys = readFileSync(path.join(REPO_ROOT, "lib", "localization", "codevalancheStudioLocaleKeys.ts"), "utf8")
+  const locales = path.join(REPO_ROOT, "lib", "localization")
+  const keys = [
+    "codevalancheStudioLocaleKeys.ts",
+    "codevalancheStudioCoordinatorLocaleKeys.ts",
+    ...["studioLocaleKeys", "coordinatorLocaleKeys"].flatMap(dir =>
+      readdirSync(path.join(locales, dir)).filter(file => file.endsWith(".ts")).map(file => path.join(dir, file))),
+  ].map(file => readFileSync(path.join(locales, file), "utf8")).join("\n")
   assert.doesNotMatch(keys, /voiceMode\.ui\.stopped/)
 })
 
@@ -687,7 +695,7 @@ test("Stop names where the voice goes (V-2)", () => {
 // ── brand and keyboard ────────────────────────────────────────────────
 
 test("all studio locales name the three idle voice actions in two to five words", async () => {
-  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]
+  const locales = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]
   for (const locale of locales) {
     const bundle = await import("../../lib/localization/bundles/" + locale + "Studio.ts")
     const key = Object.keys(bundle).find(name => name.startsWith("CODEVALANCHE_STUDIO_MESSAGES_"))!

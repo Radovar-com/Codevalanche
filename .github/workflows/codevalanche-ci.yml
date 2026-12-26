@@ -58,10 +58,10 @@ jobs:
           # The design-system ratchet compares debt with the destination commit.
           fetch-depth: 0
 
-      - name: Install pinned Node 24.18.1
+      - name: Install pinned Node 24.24.0
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: 24.18.1
+          node-version: 24.24.0
           cache: npm
 
       - name: Install locked dependencies without lifecycle scripts
@@ -90,8 +90,8 @@ jobs:
         timeout-minutes: 5
         shell: bash
         run: |
-          rustup toolchain install 1.97.1 --profile minimal --component clippy --target x86_64-pc-windows-msvc
-          rustup default 1.97.1
+          rustup toolchain install 1.100.1 --profile minimal --component clippy --target x86_64-pc-windows-msvc
+          rustup default 1.100.1
 
       - name: Fetch locked Rust sources for workspace Clippy pilots
         timeout-minutes: 5
@@ -190,10 +190,10 @@ jobs:
           # historical commits with `git show <sha>:<path>`; a shallow clone has none of them.
           fetch-depth: 0
 
-      - name: Install pinned Node 24.18.1
+      - name: Install pinned Node 24.24.0
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: 24.18.1
+          node-version: 24.24.0
           cache: npm
 
       - name: Install locked dependencies without lifecycle scripts
@@ -272,10 +272,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pinned Node 24.18.1
+      - name: Install pinned Node 24.24.0
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: 24.18.1
+          node-version: 24.24.0
           cache: npm
 
       - name: Install locked dependencies without lifecycle scripts
@@ -321,9 +321,9 @@ jobs:
       - name: Install pinned Rust toolchain for native test authorities
         shell: pwsh
         run: |
-          rustup toolchain install 1.97.1 --profile minimal
+          rustup toolchain install 1.100.1 --profile minimal
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          rustup default 1.97.1
+          rustup default 1.100.1
 
       - name: Prepare native test authorities before V2
         shell: pwsh
@@ -374,10 +374,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pinned Node 24.18.1
+      - name: Install pinned Node 24.24.0
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: 24.18.1
+          node-version: 24.24.0
           cache: npm
 
       - name: Install locked dependencies without lifecycle scripts
@@ -390,9 +390,9 @@ jobs:
       - name: Install pinned Rust toolchain
         shell: pwsh
         run: |
-          rustup toolchain install 1.97.1 --profile minimal --component clippy
+          rustup toolchain install 1.100.1 --profile minimal --component clippy
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          rustup default 1.97.1
+          rustup default 1.100.1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Use the runner's physical temp directory
@@ -416,6 +416,13 @@ jobs:
           $env:PLAYWRIGHT_BROWSERS_PATH = $browserRoot
           npx playwright install chromium
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # The Rust tests that drive a page through Node (selective undo, local MCP settings)
+          # launch Playwright's own Chromium: they must find it in the same folder.
+          "PLAYWRIGHT_BROWSERS_PATH=$browserRoot" >> $env:GITHUB_ENV
+          # workspace_domain keeps its disposable projects under this folder.
+          $fn3Root = Join-Path $env:RUNNER_TEMP 'fn3-test-root'
+          New-Item -ItemType Directory -Force -Path $fn3Root | Out-Null
+          "FN3_TEST_ROOT=$fn3Root" >> $env:GITHUB_ENV
 
           $fixtures = @{
             FN5_CHROMIUM = 'chromium-headless-shell'

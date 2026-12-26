@@ -7,7 +7,19 @@ use super::*;
 mod template;
 
 const LARGE_DOCUMENT_BYTES: usize = 1024 * 1024;
-static LAST_VALID: OnceLock<Mutex<Option<Entry>>> = OnceLock::new();
+static LAST_VALID: OnceLock<Remembered> = OnceLock::new();
+
+/// What this process keeps in memory about the settings files: the last answer read
+/// from one, and the newest change applied to each value (`write_order.rs`).
+#[derive(Default)]
+struct Remembered {
+    answer: Mutex<Option<Entry>>,
+    applied: Mutex<write_order::Applied>,
+}
+
+pub(super) fn applied() -> &'static Mutex<write_order::Applied> {
+    &LAST_VALID.get_or_init(Default::default).applied
+}
 
 struct Entry {
     source: Vec<u8>,
@@ -27,7 +39,7 @@ pub(super) fn read(root: &Path, tenant: &[u16], user: &[u16], now: &str) -> Resu
     };
     // One entry per helper, never one entry per tenant. Small/invalid/missing
     // documents are not retained and their fallback clock is never cached.
-    let cache = LAST_VALID.get_or_init(|| Mutex::new(None));
+    let cache = &LAST_VALID.get_or_init(Default::default).answer;
     let cacheable =
         bytes.len() > LARGE_DOCUMENT_BYTES && bytes.len() <= MAX_DOCUMENT_BYTES as usize;
     if cacheable {

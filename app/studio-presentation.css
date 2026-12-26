@@ -326,7 +326,7 @@ div:has(> .cv-studio-panel-chrome) {
 .cv-agent-response :is(h4, h5, h6) { font-weight: 500; }
 .cv-agent-response :is(h5, h6) { color: var(--ui-text-secondary); }
 .cv-chat-flow[data-chat-context="coordinator"] .cv-agent-response :is(h1, h2, h3, h4, h5, h6),
-[data-slot="from-box"][data-density="compact"] .cv-agent-response :is(h1, h2, h3, h4, h5, h6) {
+[data-slot="from-box"][data-variant="box"] .cv-agent-response :is(h1, h2, h3, h4, h5, h6) {
   font-size: var(--type-body, 14px);
   line-height: calc(var(--cv-u) * 22);
 }
@@ -689,11 +689,14 @@ div:has(> .cv-studio-panel-chrome) {
 /* Lot 06: compact searches and segments keep their native geometry and input
    contracts. Only decorative state feedback changes; explicit icon colors win.
    A focused search only darkens its icon to the secondary text gray: no brand
-   color on search focus (owner, 10 Oct 2026; see SEARCH_FIELD_FOCUS_CLASS). */
-[data-slot="search-field"]:has(> input:focus-visible:not(:disabled):not([readonly]):not([aria-invalid="true"])) > .cv-search-icon {
+   color on search focus (owner, 10 Oct 2026; see SEARCH_FIELD_FOCUS_CLASS).
+   The exceptions stand outside :has(): one :not() inside a :has() makes the
+   browser restyle the page's ancestors for every element added anywhere, so
+   for every piece of an answer (22 Dec 2026: 2.2 ms each instead of 0.1 ms). */
+[data-slot="search-field"]:has(> input:focus-visible):not(:has(> input:disabled, > input[readonly], > input[aria-invalid="true"])) > .cv-search-icon {
   color: var(--ui-text-secondary);
 }
-[data-slot="search-field"]:has(> input[aria-invalid="true"]:not(:disabled)) > .cv-search-icon {
+[data-slot="search-field"]:has(> input[aria-invalid="true"]):not(:has(> input:disabled)) > .cv-search-icon {
   color: var(--destructive);
 }
 .cv-segments { --cv-segment-selected-bg: var(--ui-bg-surface); }

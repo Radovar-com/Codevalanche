@@ -130,12 +130,12 @@ export function CodevalancheStudioSearchReplacePanel(input: CodevalancheStudioSe
           padding="sm" className="mx-3 mb-2"
         >
           <p className="text-xs text-[var(--codevalanche-neutral-700)]">
-            {countLabel(state.applied.changedPaths.length, "file")} {studioT("studio.remaining.changedByThisReplacement")}
+            {studioT("studio.search.changedFiles", { files: countLabel(state.applied.changedPaths.length, "file") })}
           </p>
           {state.undoDivergedPaths.length > 0 ? (
             <Banner tone="warning" data-testid="search-replace-undo-stale" className="mt-2">
               <p className="text-xs text-[var(--cv-warning)]">
-                {studioT("studio.remaining.undoWasRefused")} {state.undoDivergedPaths.join(", ")} {studioT("studio.remaining.changedAfterTheReplacementRestoringWillDiscardThoseLaterChanges")}
+                {studioT("studio.search.undoRefused", { paths: state.undoDivergedPaths.join(", ") })}
               </p>
               {!(isBusy) ? <Button
                 type="button"
@@ -240,7 +240,7 @@ export function CodevalancheStudioSearchReplacePanel(input: CodevalancheStudioSe
                     size="unstyled"
                     data-testid="search-replace-match-open"
                     onClick={() => void controller.onOpenMatch(file.path, match.lineNumber)}
-                    className={`flex min-w-0 flex-1 items-baseline gap-2 whitespace-normal rounded-md px-1 py-0 text-left ui-hover-surface ${PLATFORM_TRANSITION_COLORS_CLASS} ${PLATFORM_FOCUS_RING_INSET_CLASS}`}
+                    className={`flex min-w-0 flex-1 items-baseline justify-start gap-2 whitespace-normal rounded-md px-1 py-0 text-left ui-hover-surface ${PLATFORM_TRANSITION_COLORS_CLASS} ${PLATFORM_FOCUS_RING_INSET_CLASS}`}
                   >
                     <span className="shrink-0 font-mono text-xs text-[var(--cv-fg-muted)]">
                       {match.lineNumber}{studioT("studio.remaining.copy3")}{match.columnNumber}
@@ -263,7 +263,7 @@ export function CodevalancheStudioSearchReplacePanel(input: CodevalancheStudioSe
       {report && report.matchCount > 0 ? (
         <div className="flex items-center justify-between gap-2 border-t border-[var(--cv-border-subtle)] px-3 py-2">
           <span data-testid="search-replace-selection-count" className="text-xs text-[var(--codevalanche-neutral-600)]">
-            {countLabel(controller.selectedMatchCount, "match", "matches")} {studioT("studio.remaining.selected")}
+            {studioT("studio.search.selectedCount", { matches: countLabel(controller.selectedMatchCount, "match", "matches") })}
           </span>
           {!(isBusy || controller.selectedMatchCount === 0) ? <Button
             type="button"

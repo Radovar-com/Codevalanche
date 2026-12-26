@@ -53,7 +53,7 @@ export type CodevalancheStudioPaneDefinition = {
    * present (`listCodevalancheStudioPaneKinds(present)`), and no shortcut
    * toggles it. Absent: always shown when available.
    */
-  readonly presence?: "conditional" | "internal"
+  readonly presence?: "conditional"
   /** Keyboard row that toggles the kind (Ctrl+1…8 in bar order). */
   readonly toggleShortcutId: string
   /** Keyboard row that only opens the kind, when there is one (the older Ctrl+P / Ctrl+T / Ctrl+Alt+S). */
@@ -128,13 +128,13 @@ export const CODEVALANCHE_STUDIO_PANE_REGISTRY: readonly CodevalancheStudioPaneD
   { kind: "tasks", labelKey: "studio.panes.backgroundTasks", available: false, toggleShortcutId: "panes-toggle-tasks", openShortcutId: null, badge: extraBadge("tasks") },
   { kind: "artifacts", labelKey: "studio.panes.artifacts", available: true, toggleShortcutId: "panes-toggle-artifacts", openShortcutId: null, badge: extraBadge("artifacts") },
   { kind: "ios", labelKey: "studio.ios.title", available: false, toggleShortcutId: "panes-toggle-ios", openShortcutId: null, badge: noBadge },
-  // Opened only by a Projects task click: no extra toolbar control or shortcut.
-  { kind: "worker", labelKey: "studio.core.tasks", available: true, presence: "internal", toggleShortcutId: "", openShortcutId: null, badge: noBadge },
+  // The project panel (Threads, Results, Context) and the thread opened from it: only beside a Coordinator.
+  { kind: "worker", labelKey: "studio.coordinator.team.panel", available: true, presence: "conditional", toggleShortcutId: "", openShortcutId: null, badge: noBadge },
 ] satisfies readonly CodevalancheStudioPaneDefinition[])
 
 /** Whether the bar draws this entry: available, and present when it is conditional. */
 export function isCodevalancheStudioPaneShown(entry: CodevalancheStudioPaneDefinition, present: readonly CodevalancheStudioPaneKind[] = []): boolean {
-  return entry.available && entry.presence !== "internal" && (entry.presence !== "conditional" || present.includes(entry.kind))
+  return entry.available && (entry.presence !== "conditional" || present.includes(entry.kind))
 }
 
 /** The kinds the bar shows, in its order; `present` names the conditional kinds that are relevant now. */

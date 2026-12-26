@@ -225,9 +225,16 @@ test("Windows copied environments preserve mixed-case Cargo target and triple se
   }), path.resolve(workspaceRoot, "../shared", "x86_64-pc-windows-msvc", "release"))
 })
 
-test("CLI-update probe Cargo output remains isolated from release output and cleanup", async () => {
+test("CLI-update packaging cleans only its own output, never Cargo's release output", async () => {
   const { readFile } = await import("node:fs/promises")
   const source = await readFile(new URL("../../scripts/prepare-codevalanche-cli-update-package.mjs", import.meta.url), "utf8")
-  assert.match(source, /const cargoTargetRoot = probeMode \? path\.join\(probeRoot, "cargo-target"\) : null/u)
-  assert.match(source, /\[releaseCheckRoot, cargoTargetRoot, buildProfile\?\.root\]/u)
+  // The probe mode (and its private cargo-target) is gone: the script builds
+  // the release binary only, takes no arguments, and copies the binary out.
+  assert.match(source, /if \(process\.argv\.length > 2\) \{\s*throw new Error\("\[cli-update-package\] this script takes no arguments"\)/u)
+  assert.doesNotMatch(source, /probeMode|cargo-target"/u)
+  // A test output root stays under scratchpad; the only tree removed is the
+  // output root itself, inside its allowed root, so Cargo's output is never cleaned.
+  assert.match(source, /if \(requestedOutputRoot && !isProbePathInside\(scratchParent, outputRoot\)\) \{/u)
+  assert.deepEqual(source.match(/\b(?:safeRemoveProbeTree|rmSync|rm|unlinkSync)\([^)]*\)/gu), ["safeRemoveProbeTree(outputAllowedRoot, outputRoot)"])
+  assert.match(source, /copyFileSync\(source, target\)/u)
 })

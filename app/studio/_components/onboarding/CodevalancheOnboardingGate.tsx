@@ -25,6 +25,7 @@ import { CodevalancheOnboardingOverlay } from "./CodevalancheOnboardingOverlay"
 import { readLastConfirmedCodevalancheOnboardingRecord, type CodevalancheOnboardingRecordFreshness } from "./codevalancheOnboardingStore"
 import { seedCodevalancheOnboardingFirstTask } from "./codevalancheOnboardingActions"
 import type { CodevalancheStudioFirstRunModelBinding } from "../codevalancheStudioComposerFirstRun.ts"
+import { buildStudioConversationHref } from "../codevalancheStudioConversationData.ts"
 import { useCodevalancheOnboardingStudioContext } from "./useCodevalancheOnboardingStudioContext"
 import {
   CODEVALANCHE_ONBOARDING_OPEN_EVENT,
@@ -88,6 +89,13 @@ export function CodevalancheOnboardingGate() {
    */
   const leftThisSession = useRef(false)
   const returnToSettings = useRef(false)
+  /**
+   * The project chosen in this walk and not opened yet. Without it only "Start
+   * this task" opened the project: every other way out left the Studio on "No
+   * folder", and the person's first message ran in a private folder instead of
+   * the one they had just chosen.
+   */
+  const chosenProjectId = useRef<string | null>(null)
   const studio = useCodevalancheOnboardingStudioContext()
   const router = useRouter()
   // The composer draft is keyed by the signed-in subject, so the first task
@@ -173,8 +181,17 @@ export function CodevalancheOnboardingGate() {
     ))
   }, [open])
 
+  const openProjectDraft = useCallback((workspaceId: string) => {
+    chosenProjectId.current = null
+    router.push(buildStudioConversationHref(workspaceId, DRAFT_WORKSPACE_CONVERSATION_ID))
+    // The workspace list is server-rendered; it has to include the project the
+    // walk just registered.
+    router.refresh()
+  }, [router])
+
   const close = useCallback((reason: "finished" | "resume_later" | "settings_target") => {
     leftThisSession.current = true
+    if (chosenProjectId.current) openProjectDraft(chosenProjectId.current)
     setOpen(false)
     setRequested(false)
     setRequestedSlideId(null)
@@ -184,15 +201,13 @@ export function CodevalancheOnboardingGate() {
       }))
     }
     returnToSettings.current = false
-  }, [])
+  }, [openProjectDraft])
 
   /**
    * The first task: seed the composer's own draft channel, then navigate to
    * the draft conversation of that project — the same two moves the start
-   * screen makes for a standalone task. `router.refresh()` follows the push
-   * so the server-rendered workspace list picks up the project the walk just
-   * registered. Returns false when the draft could not be kept, and the walk
-   * stays open with the reason.
+   * screen makes for a standalone task. Returns false when the draft could not
+   * be kept, and the walk stays open with the reason.
    */
   const runFirstTask = useCallback(async (task: { readonly workspaceId: string; readonly prompt: string; readonly modelBinding: CodevalancheStudioFirstRunModelBinding }) => {
     if (!session) return false
@@ -203,16 +218,13 @@ export function CodevalancheOnboardingGate() {
       modelBinding: task.modelBinding,
     })
     if (!seeded.ok) return false
-    router.push(
-      `/studio?workspaceId=${encodeURIComponent(task.workspaceId)}`
-        + `&conversationId=${encodeURIComponent(DRAFT_WORKSPACE_CONVERSATION_ID)}`,
-    )
-    router.refresh()
+    openProjectDraft(task.workspaceId)
     return true
-  }, [router, session])
+  }, [openProjectDraft, session])
 
   const projectRegistered = useCallback((workspace: { readonly id: string; readonly name: string; readonly rootDir: string }) => {
     studio.adopt(workspace)
+    chosenProjectId.current = workspace.id
     // The sidebar's project list is server-rendered; a refresh shows the new
     // row without leaving the page the user is on.
     router.refresh()

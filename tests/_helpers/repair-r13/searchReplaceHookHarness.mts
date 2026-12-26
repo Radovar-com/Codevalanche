@@ -83,16 +83,18 @@ export function createHookHost() {
       }
     },
     useLayoutEffect(effect: () => any, deps?: any[]) { return react.useEffect(effect, deps) },
+    createContext(value: any) { return { value } },
+    useContext(context: any) { return context.value },
   }
   return {
     react,
     render<T>(invoke: () => T): T {
       cursor = 0
       const result = invoke()
-      for (const { at, effect } of effects.splice(0)) {
-        slots[at].cleanup?.()
-        slots[at].cleanup = effect()
-      }
+      // As React does: every cleanup of the render before runs ahead of the new effects.
+      const due = effects.splice(0)
+      for (const { at } of due) slots[at].cleanup?.()
+      for (const { at, effect } of due) slots[at].cleanup = effect()
       return result
     },
     dispose() { for (const slot of slots) slot?.cleanup?.() },

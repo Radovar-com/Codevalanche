@@ -91,7 +91,7 @@ export function CodevalancheStudioComposerAnnotationChips(input: {
               label={(
                 <span className="inline-flex min-w-0 items-baseline gap-2">
                   <span data-testid="codevalanche-composer-annotation-chip-tag" className="shrink-0 font-mono text-platform-caption text-[var(--codevalanche-teal)]">{details.element}</span>
-                  {/* Annotation wave 1: the note written on the page says more than the element's own text. */}
+                  {/* Annotation wave 1: the note written beside the element says more than the element's own text. */}
                   {chip.note?.trim()
                     ? <span data-testid="codevalanche-composer-annotation-chip-note" className="min-w-0 truncate text-[var(--cv-fg)]">{chip.note.trim()}</span>
                     : chip.tweaks?.length

@@ -217,7 +217,8 @@ pub struct ReadReport {
     /// a write that was in flight when the machine stopped.
     pub truncated_tail: bool,
     /// Frames that failed verification but were followed by a valid one, so
-    /// they were stepped over rather than treated as the end. Non-zero here
+    /// they were stepped over rather than treated as the end, or that end a
+    /// segment older than the newest. Non-zero here
     /// means real damage in the middle of the log, not an interrupted write.
     pub corrupt_records: usize,
     /// Bytes the reader consumed before it stopped: the full length of each
@@ -430,6 +431,13 @@ impl Journal {
         if self.active_bytes == 0 {
             return Ok(());
         }
+        // An append that failed halfway leaves bytes after the last whole
+        // record. The next append would write over them; a segment that takes no
+        // more appends would keep them, and read as damaged.
+        let active = self.active_path();
+        self.active.set_len(self.active_bytes).map_err(|error| {
+            FsError::from_io(&error, Some(&active), "could not cut an unfinished journal record")
+        })?;
         self.sync()?;
 
         let highest = segment_indices(&self.dir)?.last().copied().unwrap_or(self.active_index);
@@ -515,13 +523,21 @@ impl Journal {
 /// decision entirely.
 pub fn read_dir(dir: &Path, limits: &FsLimits) -> FsResult<ReadReport> {
     let mut report = ReadReport::default();
-    for index in segment_indices(dir)? {
+    let indices = segment_indices(dir)?;
+    let newest = indices.last().copied();
+    for index in indices {
         let path = segment_path(dir, index);
         let bytes = read_segment_bytes(&path, limits)?;
         let mut scan = scan_segment(&bytes, true, limits, &path)?;
         report.records.append(&mut scan.records);
         report.corrupt_records += scan.corrupt_records;
-        report.truncated_tail |= scan.truncated_tail;
+        // `rotate` syncs a segment before it creates the next, so only the
+        // newest one can end in an interrupted write. Elsewhere it is damage.
+        if Some(index) == newest {
+            report.truncated_tail = scan.truncated_tail;
+        } else {
+            report.corrupt_records += usize::from(scan.truncated_tail);
+        }
         report.bytes_read += if scan.truncated_tail { scan.good_end } else { bytes.len() as u64 };
     }
     Ok(report)
@@ -749,12 +765,12 @@ mod tests {
 
     /// A temp directory that removes itself even when the test panics, so a
     /// failing run does not leave litter for the next one to trip over.
-    struct TempDir {
-        path: PathBuf,
+    pub(super) struct TempDir {
+        pub(super) path: PathBuf,
     }
 
     impl TempDir {
-        fn new(test: &str) -> Self {
+        pub(super) fn new(test: &str) -> Self {
             let path = std::env::temp_dir()
                 .join(format!("codevalanche-fs-journal-{test}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&path);
@@ -769,11 +785,11 @@ mod tests {
         }
     }
 
-    fn txn(id: &str) -> TransactionId {
+    pub(super) fn txn(id: &str) -> TransactionId {
         TransactionId::parse(id).expect("transaction id")
     }
 
-    fn begin(id: &str, at_ms: i64) -> JournalRecord {
+    pub(super) fn begin(id: &str, at_ms: i64) -> JournalRecord {
         JournalRecord::Begin {
             id: txn(id),
             root: PathBuf::from("C:/work/root"),
@@ -783,7 +799,7 @@ mod tests {
         }
     }
 
-    fn sample_records() -> Vec<JournalRecord> {
+    pub(super) fn sample_records() -> Vec<JournalRecord> {
         vec![
             begin("t1", 1_000),
             JournalRecord::Undo {
@@ -829,7 +845,7 @@ mod tests {
         ]
     }
 
-    fn segment_zero(dir: &Path) -> PathBuf {
+    pub(super) fn segment_zero(dir: &Path) -> PathBuf {
         segment_path(dir, 0)
     }
 
@@ -842,7 +858,7 @@ mod tests {
         frame
     }
 
-    fn append_raw(path: &Path, bytes: &[u8]) {
+    pub(super) fn append_raw(path: &Path, bytes: &[u8]) {
         let mut file =
             std::fs::OpenOptions::new().create(true).append(true).open(path).expect("open for raw append");
         file.write_all(bytes).expect("raw append");
@@ -1115,60 +1131,6 @@ mod tests {
     }
 
     #[test]
-    fn rotation_starts_a_new_segment_and_keeps_read_order() {
-        let dir = TempDir::new("rotation");
-        let limits =
-            FsLimits { max_journal_segment_bytes: 300, max_journal_segments: 16, ..FsLimits::TINY };
-        let mut journal = Journal::open(&dir.path, &limits).expect("open");
-
-        // Rotating an empty segment must not manufacture one: that would push
-        // real history out of the retention window for nothing.
-        journal.rotate().expect("rotate empty");
-        assert_eq!(journal.segment_paths().expect("segments").len(), 1);
-
-        let written: Vec<JournalRecord> =
-            (0..12).map(|index| begin(&format!("t{index}"), 1_000 + index)).collect();
-        for record in &written {
-            journal.append(record).expect("append");
-        }
-
-        let segments = journal.segment_paths().expect("segments");
-        assert!(segments.len() > 2, "expected rotation, got {} segment(s)", segments.len());
-        let names: Vec<String> = segments
-            .iter()
-            .map(|path| path.file_name().expect("name").to_string_lossy().into_owned())
-            .collect();
-        let mut sorted = names.clone();
-        sorted.sort();
-        assert_eq!(names, sorted, "segments are not listed in ascending order");
-        assert_eq!(names[0], "journal-000000.log");
-
-        let report = journal.read_all().expect("read");
-        assert_eq!(report.records, written, "rotation reordered the log");
-        assert!(!report.truncated_tail);
-    }
-
-    #[test]
-    fn pruning_keeps_exactly_the_retained_segment_count() {
-        let dir = TempDir::new("pruning");
-        let limits =
-            FsLimits { max_journal_segment_bytes: 200, max_journal_segments: 2, ..FsLimits::TINY };
-        let mut journal = Journal::open(&dir.path, &limits).expect("open");
-        for index in 0..20 {
-            journal.append(&begin(&format!("t{index}"), 1_000 + index)).expect("append");
-        }
-        let segments = journal.segment_paths().expect("segments");
-        assert_eq!(segments.len(), 2, "pruning kept {segments:?}");
-
-        // The survivors are the newest segments, and they still read.
-        let report = journal.read_all().expect("read");
-        assert!(!report.records.is_empty());
-        assert!(!report.truncated_tail);
-        assert_eq!(report.corrupt_records, 0);
-        assert_eq!(report.records.last().expect("last record").id(), &txn("t19"));
-    }
-
-    #[test]
     fn a_sequence_continues_across_a_reopen() {
         let dir = TempDir::new("sequence-continuity");
         {
@@ -1293,3 +1255,6 @@ mod tests {
         assert_eq!(scan.good_end, good as u64);
     }
 }
+#[cfg(test)]
+#[path = "journal_rotation_tests.rs"]
+mod rotation_tests;

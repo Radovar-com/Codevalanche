@@ -1,5 +1,11 @@
 use codevalanche_agent_control::{canonical_json, sha256_text};
 use serde_json::{json, Value};
+
+pub(crate) const RUN_NOT_FOUND: &str = "run_not_found";
+pub(crate) const RUN_OWNER_POISONED: &str = "run_owner_poisoned";
+pub(crate) const RUN_TERMINAL: &str = "run_terminal";
+pub(crate) const TERMINAL_ERROR_PREFIX: &str = "run_terminal:";
+
 /// Wire representation for project agents without a Studio permission selector.
 /// The host independently verifies membership at execution, including on replay.
 pub fn mission_permission(harness: &str) -> Option<Value> {
@@ -56,7 +62,9 @@ pub struct Admission {
 }
 mod admission;
 use admission::OwnedRuns;
-pub use admission::OWNER_ROUTE_MARK;
+pub use admission::{AUTOMATIC_QUEUE_MARK, OWNER_ROUTE_MARK};
+pub mod answer_turn;
+pub mod automatic_hold;
 pub struct NativeRuntime {
     pub store: Arc<RuntimeStore>,
     pub services: RuntimeServices,
@@ -76,11 +84,15 @@ pub struct NativeRuntime {
         std::sync::Mutex<std::collections::HashMap<String, operations::OperationCursor>>,
     steer_bindings:
         std::sync::Mutex<std::collections::HashMap<(String, String), steer::SteerBinding>>,
+    /// The queue row a steered message came from, kept until the agent reads it.
+    steer_sources: std::sync::Mutex<std::collections::HashMap<(String, String), Value>>,
     restart_intents: restart_intent::RestartIntents,
     startup: startup_reconciliation::StartupSlot,
     /// #152: the app's one Claude cold-start tracker (`readClaudeCliColdStartSignIn`).
     pub claude_cold_start: claude_failure::ColdStart,
     resume: background_resume::ResumeSlot,
+    automatic_hold: automatic_hold::AutomaticHold,
+    answer_turns: answer_turn::AnswerHook,
     /// Interrupted runs the restart-resume pass found are not a turn this
     /// restart cut (fixed facts of their journal): not read again.
     interrupted_skip: std::sync::Mutex<std::collections::HashSet<String>>,
@@ -107,10 +119,13 @@ impl NativeRuntime {
             runtime_id: operations::runtime_id(),
             operation_cache: Default::default(),
             steer_bindings: Default::default(),
+            steer_sources: Default::default(),
             restart_intents: Default::default(),
             startup: Default::default(),
             claude_cold_start: claude_failure::ColdStart::new(),
             resume: Default::default(),
+            automatic_hold: Default::default(),
+            answer_turns: Default::default(),
             interrupted_skip: Default::default(),
             command_receipts: Default::default(),
         })
@@ -143,6 +158,7 @@ mod transcript;
 
 mod cli_activity;
 mod execution;
+mod failed_start;
 pub mod late_observations;
 mod provider_notice;
 mod foreground;
@@ -154,6 +170,8 @@ pub mod hosted_runs;
 pub use execution::ExecutionStatus;
 
 mod steer;
+mod steer_withdrawal;
+pub use steer_withdrawal::WITHDRAWN_KEY_PREFIX;
 pub use steer::acceptance_evidence;
 pub use steer::SharedReceipts;
 
@@ -185,6 +203,7 @@ pub mod quota_flow;
 pub mod quota_cli;
 pub mod quota_owner;
 pub mod checkpoint_receipts;
+pub(crate) mod text_only;
 mod invocation_stop;
 /// P11 (execution 36): the installed-app probe's late-event hook.
 mod test_events;

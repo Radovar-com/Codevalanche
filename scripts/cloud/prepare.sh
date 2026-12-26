@@ -10,9 +10,9 @@
 # It builds no installer and asks for no account, key or token.
 set -u -o pipefail
 
-NODE_VERSION=24.18.1
-NPM_VERSION=11.16.0
-RUST_VERSION=1.97.1
+NODE_VERSION=24.24.0
+NPM_VERSION=11.21.3
+RUST_VERSION=1.100.1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 mkdir -p "$HOME/.cv-tools"

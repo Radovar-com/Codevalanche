@@ -57,8 +57,8 @@ test('the New line is drawn like the handoff line: one thin line each side, labe
  assert.match(accent,/role="separator"/);assert.match(accent,/aria-label="New"/);assert.match(accent,/data-testid="studio-chat-new-divider"/)
  assert.equal((accent.match(/h-px flex-1/g)??[]).length,2,'two lines, like the handoff')
  assert.match(accent,/text-\[var\(--cv-accent\)\]/)
- assert.match(muted,/bg-\[var\(--ui-border-subtle\)\]/,'the muted tone uses the same line color as the handoff divider')
- assert.match(readFileSync(new URL('../../app/studio/_components/CodevalancheStudioHandoffDivider.tsx',import.meta.url),'utf8'),/h-px flex-1 bg-\[var\(--ui-border-subtle\)\]/)
+ assert.match(muted,/bg-\[var\(--cv-border-subtle\)\]/,'the muted tone uses the same line color as the handoff divider')
+ assert.match(readFileSync(new URL('../../app/studio/_components/CodevalancheStudioHandoffDivider.tsx',import.meta.url),'utf8'),/h-px flex-1 bg-\[var\(--cv-border-subtle\)\]/)
 })
 
 test('the Coordinator chat and the side chat both get the line from the shared transcript rows',()=>{
@@ -73,7 +73,7 @@ test('the Coordinator chat and the side chat both get the line from the shared t
 })
 
 test('every language has its own word for New',async()=>{
- for(const lang of ['ar','de','en','es','fr','hi','id','it','ja','ko','ptBR','ro','ru','tr','vi','zhHans','zhHant']){
+ for(const lang of ['ar','de','en','es','fr','hi','id','it','ja','ko','ptBR','ro','ru','ta','tr','vi','zhHans','zhHant']){
   const source=readFileSync(new URL(`../../lib/localization/bundles/${lang}Studio.ts`,import.meta.url),'utf8')
   const word=source.match(/"studio\.chat\.newMessages": "([^"]+)"/)?.[1]
   assert.ok(word&&word.trim().length>0,lang)

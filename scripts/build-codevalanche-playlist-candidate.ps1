@@ -181,7 +181,7 @@ $env:APPDATA=Split-Path -Parent $profile
 $env:CODEVALANCHE_PLAYLIST_BUILD='1'
 $env:CARGO_TARGET_DIR=$cargoTarget
 $env:CODEVALANCHE_PLAYLIST_STATIC_EXPORT_ROOT=Join-Path $build 'static-export'
-$env:CARGO_INCREMENTAL='0';$env:CARGO_BUILD_JOBS='2';$env:CARGO_NET_OFFLINE='true';$env:RUSTUP_TOOLCHAIN='1.97.1'
+$env:CARGO_INCREMENTAL='0';$env:CARGO_BUILD_JOBS='2';$env:CARGO_NET_OFFLINE='true';$env:RUSTUP_TOOLCHAIN='1.100.1'
 $env:TEMP=Join-Path $build 'temp';$env:TMP=$env:TEMP
 $env:CODEVALANCHE_DESKTOP_TAURI_APP_STAGE_DIR=Join-Path $build 'app-stage'
 $env:CODEVALANCHE_DESKTOP_TAURI_UNPACKED_ROOT=Join-Path $build 'unpacked'

@@ -11,7 +11,10 @@
 //   F  provoked failure after the update: B dies twice before a healthy Studio, the third launch of B
 //      journals boot-failed, records the failure in the profile and starts .cvprev\setup.exe
 //      /S /ROLLBACK /R; then A starts from the same folder on the same profile and keeps running,
-//      and the profile files written before the rollback are all still there.
+//      the profile files written before the rollback are all still there, and A itself reads every
+//      project, conversation, message, draft and setting back by id, equal to a list kept outside the
+//      profile (codevalanche-update-rollback-profile.mjs). Without such a list F is "neverificat", not
+//      green. P32, reported on its own line: work that had ended does not start again.
 //
 // WHY THE EXECUTOR IS A STAND-IN. The production executor is a copy of the production installer: its
 // rollback writes DisplayVersion into the owner's real uninstall entry and relaunches the restored app
@@ -25,13 +28,16 @@
 // instance lock is per install identity, a launch would be handed to the owner's app) or when the
 // real-window lock is held; it fingerprints the owner's uninstall entry, RunOnce key, product key and
 // profile folder before and after and fails when any changed. The app gets APPDATA, LOCALAPPDATA,
-// USERPROFILE, TEMP inside the run root and none of the agent's variables. Windows are opened on a
+// USERPROFILE, TEMP inside the run root and none of the agent's variables. Only test-mode readers
+// in Windows Sandbox retain the disposable guest's USERPROFILE for WebView2. Windows are opened on a
 // separate desktop (teste/stacheta/lansator-desktop.ps1).
 //
 // Usage:
 //   node scripts/codevalanche-update-rollback-windows-scenario.mjs --run \
 //     --old E:\work\packages\1.1.78.1\<A>.exe --new E:\work\packages\1.1.78.2\<B>.exe \
-//     --root E:\work\fixtures\36-d-actualizare [--scenarios N,F] [--profile <synthetic profile dir>]
+//     --root E:\work\fixtures\36-d-actualizare [--scenarios N,F]
+//     with one source of data for F: --seed (A makes the profile through its own routes), or
+//     --profile-generator <script>, or --profile <folder> --expected <list.json outside that folder>
 // Exit 0 = every scenario green. Receipt: <root>\run-<stamp>\CHITANTA.json and CHITANTA.md.
 
 import crypto from "node:crypto"
@@ -40,6 +46,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSyn
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { getEnvironment } from "../lib/config/environment.ts"
+import { assertExternalAnswers, checkedBaseline, checkGuestSettings, expectedListProblem, prepareGuestProfile, profileVerdict, readProfileWithBuild, readRunJournal, restartedWork, seedProfileWithBuild, takeReceipt } from "./codevalanche-update-rollback-profile.mjs"
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url))
 export const JOURNAL = ".codevalanche-update.journal"
@@ -86,15 +93,6 @@ export function realExecutorRun(journalText) {
     : null
 }
 
-/** The synthetic profile's `seen` values that must still be on disk after the return (worker C). */
-export function seenValuesMissing(profileText, seen) {
-  const missing = []
-  for (const [key, value] of Object.entries(seen ?? {})) {
-    if (typeof value !== "string") continue
-    if (!profileText.includes(JSON.stringify(value).slice(1, -1)) && !profileText.includes(value)) missing.push(key)
-  }
-  return missing
-}
 const PRODUCTION_UNINSTALL = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ea2317f8-f722-5812-9850-4dffeedd924d"
 const RUNONCE = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce"
 const PRODUCT_KEY = "HKCU\\Software\\Codevalanche\\Codevalanche"
@@ -143,17 +141,19 @@ export function readJournal(text) {
 
 /** A run root must be a dedicated folder: never the owner's install, profile or temp. */
 export function assertIsolatedRoot(root, env = getEnvironment()) {
-  const resolved = path.resolve(root).toLowerCase()
+  // The names are Windows paths whatever host reads them.
+  const { resolve, sep } = path.win32
+  const resolved = resolve(root).toLowerCase()
   const forbidden = [env.APPDATA, env.LOCALAPPDATA, env.TEMP, env.USERPROFILE]
     .filter(Boolean)
-    .map((dir) => path.resolve(dir).toLowerCase())
+    .map((dir) => resolve(dir).toLowerCase())
   for (const dir of forbidden) {
-    if (resolved === dir || dir.startsWith(resolved + path.sep) || resolved.startsWith(dir + path.sep)) {
+    if (resolved === dir || dir.startsWith(resolved + sep) || resolved.startsWith(dir + sep)) {
       throw new Error(`the probe root must not be inside or above ${dir}`)
     }
   }
   if (/creator-desktop|creator desktop|programs\\codevalanche/u.test(resolved)) throw new Error("the probe root names the real app")
-  return path.resolve(root)
+  return resolve(root)
 }
 
 /** What the scenario F verdict needs, from what the run observed. */
@@ -167,7 +167,10 @@ export function verdictFailure(observed) {
   if (observed.installedVersionAfter !== observed.oldVersion) problems.push(`the previous version is back (${observed.installedVersionAfter})`)
   if (!observed.oldStartedAndStayed) problems.push("the previous version starts and keeps running")
   if (observed.profileFilesLost.length) problems.push(`profile files lost: ${observed.profileFilesLost.join(", ")}`)
-  if (observed.seenMissing?.length) problems.push(`synthetic profile values missing: ${observed.seenMissing.join(", ")}`)
+  if (observed.profile?.state !== "kept" || observed.profile.problems?.length) {
+    problems.push(...(observed.profile?.problems?.length ? observed.profile.problems : ["profile unverified: it was not checked"]))
+  }
+  if (observed.finishedWork?.restarted?.length) problems.push(`P32: finished work started again: ${observed.finishedWork.restarted.join(", ")}`)
   return { ok: problems.length === 0, problems }
 }
 
@@ -344,11 +347,13 @@ function layoutByInstallers(runDir, installers, note) {
 }
 
 /** Starts the exe on a separate desktop; resolves with { pid, exited() }. */
-async function launch(exe, env, note) {
-  const launcher = spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(repoRoot, "teste", "stacheta", "lansator-desktop.ps1"), "-Exe", exe, "-Argumente", " ", "-Desktop", "CodevalancheProbaD36"],
+async function launch(exe, env, note, args = " ") {
+  const launcher = spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(repoRoot, "teste", "stacheta", "lansator-desktop.ps1"), "-Exe", exe, "-Argumente", args, "-Desktop", "CodevalancheProbaD36"],
     { cwd: path.dirname(exe), windowsHide: true, stdio: ["ignore", "pipe", "pipe"], env: { ...env, STACHETA_PSMODULEPATH: env.PSModulePath ?? "<lipsa>" } })
   let output = ""
   let pid = 0
+  // The app and WebView inherit this pipe. Drain it even when the probe does not need diagnostics.
+  launcher.stderr.resume()
   launcher.stdout.on("data", (chunk) => { output += String(chunk); const match = /PID (\d+)/u.exec(output); if (match) pid = Number(match[1]) })
   for (const end = Date.now() + 20_000; Date.now() < end && !pid && launcher.exitCode === null;) await sleep(25)
   if (!pid) throw new Error(`the launcher did not start ${exe}: ${output.slice(-300)}`)
@@ -392,6 +397,7 @@ function prepare(ctx, id) {
 
 async function scenarioNormal(ctx) {
   const run = prepare(ctx, "N")
+  prepareGuestProfile(run.userData)
   const t0 = Date.now()
   const app = await launch(run.exe, run.env, ctx.note)
   const watched = await waitFor(() => readHealth(run.userData)?.unhealthyStarts === 1, 30_000)
@@ -399,21 +405,97 @@ async function scenarioNormal(ctx) {
   await sleep(15_000)
   const alive = !app.exited()
   killTree(app.pid)
+  checkGuestSettings(JSON.parse(readFileSync(path.join(run.userData, "settings.json"), "utf8")))
   const journal = readJournal(readFileSync(path.join(run.install, JOURNAL), "utf8"))
   const observed = { watched, health, aliveAfter15s: alive, journalState: journal.state, installedVersion: fileVersion(run.exe), seconds: Math.round((Date.now() - t0) / 1000) }
   const ok = watched && alive && journal.state === "committed" && observed.installedVersion === ctx.fileVersions.new
   return { id: "N", what: "pornirea normală după actualizare", ok, observed }
 }
 
+function inSandboxBench(runDir) {
+  if (process.platform !== "win32" || path.resolve(repoRoot).toLowerCase() !== "c:\\v\\repo"
+    || !/^C:\\v\\f\\run-\d{8}T\d{6}$/iu.test(runDir)
+    || !existsSync("C:/in/case.json") || !existsSync("C:/out/worker-started")) return false
+  const command = [
+    "$identity = [Security.Principal.WindowsIdentity]::GetCurrent()",
+    "$profile = [Environment]::GetFolderPath('UserProfile')",
+    "if ($identity.Name -ine ([Environment]::MachineName + '\\WDAGUtilityAccount')) { exit 1 }",
+    "if ($profile -ine 'C:\\Users\\WDAGUtilityAccount') { exit 1 }",
+    "if ([Environment]::GetFolderPath('ApplicationData') -ine ($profile + '\\AppData\\Roaming')) { exit 1 }",
+    "exit 0",
+  ].join("; ")
+  const shell = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+  return spawnSync(shell, ["-NoProfile", "-NonInteractive", "-Command", command], { windowsHide: true, timeout: 10_000 }).status === 0
+}
+
+/** WebView2 in Windows Sandbox does not expose the test port with a relocated USERPROFILE. */
+export function readerEnvironment(isolated, system, sandboxConfirmed) {
+  const guest = "C:\\Users\\WDAGUtilityAccount"
+  if (sandboxConfirmed !== true || system.USERNAME !== "WDAGUtilityAccount" || system.USERPROFILE !== guest
+    || system.LOCALAPPDATA !== guest + "\\AppData\\Local") return isolated
+  return { ...isolated, USERPROFILE: guest }
+}
+
+/** Catch even transient losses, including a file recreated when the old build reopens. */
+export function missingProfileFiles(...snapshots) {
+  const missing = new Set()
+  for (let index = 1; index < snapshots.length; index++) {
+    const next = new Set(snapshots[index])
+    for (const file of snapshots[index - 1]) {
+      if (file !== BOOT_HEALTH && !next.has(file)) missing.add(file)
+    }
+  }
+  return [...missing]
+}
+
 async function scenarioFailure(ctx) {
   const run = prepare(ctx, "F")
-  let seen = null
-  if (ctx.profileGenerator) {
+  const answers = path.join(ctx.runDir, "F", "asteptat.json")
+  const builds = {
+    seedDataOnly: ctx.seed,
+    env: readerEnvironment(run.env, getEnvironment(), inSandboxBench(ctx.runDir)),
+    start: (exe, env, args) => launch(exe, env, ctx.note, args),
+    stop: async (app) => { killTree(app.pid); await waitFor(() => app.exited(), 10_000) },
+  }
+  let expected = null
+  if (ctx.seed) {
+    expected = await seedProfileWithBuild({ ...builds, exe: path.join(ctx.payloadOld, "Codevalanche.exe"), userData: run.userData, workDir: path.join(ctx.runDir, "F", "pus") })
+    ctx.note(`the previous version made the profile and read it back: ${Object.keys(expected.conversations).length} conversations`)
+  } else if (ctx.profileGenerator) {
     // C's synthetic profile, generated where the app reads it (its manifest keeps an absolute rootDir).
     powershell(`& '${ctx.profileGenerator}' -Iesire '${run.userData}'`)
-    seen = JSON.parse(readFileSync(path.join(run.userData, "profil-sintetic.json"), "utf8")).seen
+    expected = takeReceipt(run.userData, path.join(ctx.runDir, "F", "profil-sintetic.json"))
+    const first = await readProfileWithBuild({ ...builds, exe: path.join(ctx.payloadOld, "Codevalanche.exe"), userData: run.userData, workDir: path.join(ctx.runDir, "F", "initial") })
+    // The generator does not change settings. Snapshot defaults and reserved rows only.
+    expected = checkedBaseline({ ...expected, settings: first.settings }, first)
     ctx.note(`synthetic profile generated in ${run.userData}`)
-  } else if (ctx.profile) cpSync(ctx.profile, run.userData, { recursive: true })
+  } else if (ctx.profile) {
+    cpSync(ctx.profile, run.userData, { recursive: true })
+    expected = ctx.expected
+    if (!expectedListProblem(expected)) {
+      const first = await readProfileWithBuild({ ...builds, exe: path.join(ctx.payloadOld, "Codevalanche.exe"), userData: run.userData, workDir: path.join(ctx.runDir, "F", "initial") })
+      const initial = profileVerdict({ expected, actual: first })
+      if (initial.state !== "kept") throw new Error(initial.problems.join("; "))
+    }
+  }
+  // Kept for the reader of the receipt, beside the profile and never inside it.
+  if (expected) writeFileSync(answers, JSON.stringify(expected, null, 1))
+  if (ctx.seed) {
+    // Initialize the ordinary profile in place before B sees it. Neither the journal nor
+    // its path-bound writer moves between this launch, the failures and the rollback.
+    const exe = path.join(ctx.payloadOld, "Codevalanche.exe")
+    const reference = await launch(exe, run.env, ctx.note)
+    await sleep(20_000)
+    if (reference.exited()) throw new Error("the reference app closed unexpectedly")
+    killTree(reference.pid)
+    if (!await waitFor(() => reference.exited(), 10_000)) throw new Error("the reference app did not stop")
+    const first = await readProfileWithBuild({ ...builds, exe, userData: run.userData, workDir: path.join(ctx.runDir, "F", "firstRead") })
+    const initial = profileVerdict({ expected, actual: first })
+    if (initial.state !== "kept") throw new Error(initial.problems.join("; "))
+    ctx.note("the previous version started on the ordinary profile and its data matched before the update")
+  }
+  const initialFiles = profileFiles(run.userData)
+  const runsBefore = readRunJournal(run.userData)
   const t0 = Date.now()
   // Two starts of the new build that die before a healthy Studio (a crash, as far as the build can tell).
   for (let start = 1; start <= 2; start += 1) {
@@ -438,6 +520,7 @@ async function scenarioFailure(ctx) {
     : (existsSync(recordPath) ? JSON.parse(readFileSync(recordPath, "utf8")) : null)
   const journal = readJournal(journalText)
   const installedVersionAfter = existsSync(run.exe) ? fileVersion(run.exe) : "<missing>"
+  const restoredFiles = profileFiles(run.userData)
   const rolledBackAt = Date.now()
   // The previous build starts from the same folder on the same profile and rereads it.
   const old = await launch(run.exe, run.env, ctx.note)
@@ -445,9 +528,18 @@ async function scenarioFailure(ctx) {
   const oldStartedAndStayed = !old.exited()
   killTree(old.pid)
   await waitFor(() => old.exited(), 10_000)
-  const after = new Set(profileFiles(run.userData))
-  const profileText = profileFiles(run.userData).filter((file) => file.endsWith(".json")).map((file) => { try { const text = readFileSync(path.join(run.userData, file), "utf8"); try { return JSON.stringify(JSON.parse(text)) } catch { return text } } catch { return "" } }).join("\n")
-  const seenMissing = seen ? seenValuesMissing(profileText, seen) : []
+  const after = profileFiles(run.userData)
+  // Then it reads that profile object by object, and the answers are compared outside it.
+  const reading = expectedListProblem(expected) ? {} : await readProfileWithBuild({ ...builds, exe: run.exe, userData: run.userData, workDir: path.join(ctx.runDir, "F", "citit") })
+    .then((actual) => ({ actual }), (error) => ({ readError: error.message }))
+  const restored = readRunJournal(run.userData)
+  const work = restartedWork(runsBefore, `${restored}\n${reading.actual?.runJournal ?? ""}`)
+  const endedAfter = new Set(restartedWork(restored, "").ended)
+  if (reading.actual) {
+    const { projects, conversations, drafts, messages, settings } = reading.actual
+    writeFileSync(path.join(ctx.runDir, "F", "citit.json"), JSON.stringify({ projects, conversations, messages, drafts, settings }, null, 1))
+    ctx.note(`read ${Object.keys(projects).length} projects, ${Object.keys(conversations).length} conversations, ${Object.values(messages).flat().length} messages, ${Object.keys(drafts).length} drafts and settings from the previous version`)
+  }
   const observed = {
     oldVersion: ctx.fileVersions.old,
     unhealthyStartsBeforeThird,
@@ -459,10 +551,13 @@ async function scenarioFailure(ctx) {
     failureRecorded: existsSync(path.join(run.userData, BOOT_FAILURES)),
     installedVersionAfter,
     oldStartedAndStayed,
+    profileFilesAtStart: initialFiles.length,
     profileFilesBefore: before.length,
-    profileFilesLost: before.filter((file) => !after.has(file) && file !== BOOT_HEALTH),
-    syntheticProfile: Boolean(seen),
-    seenMissing,
+    profileFilesBeforeReopen: restoredFiles.length,
+    profileFilesAfter: after.length,
+    profileFilesLost: missingProfileFiles(initialFiles, before, restoredFiles, after),
+    profile: profileVerdict({ expected, ...reading }),
+    finishedWork: { ...work, verified: work.ended.length > 0 && work.ended.every((id) => endedAfter.has(id)) && Boolean(reading.actual) },
     secondsToRollback: Math.round((rolledBackAt - t0) / 1000),
   }
   const verdict = verdictFailure(observed)
@@ -481,6 +576,11 @@ async function main(argv) {
   const scenarios = (argValue(argv, "--scenarios") ?? "N,F").split(",")
   const profile = argValue(argv, "--profile")
   const profileGenerator = argValue(argv, "--profile-generator")
+  const seed = argv.includes("--seed")
+  const expectedFile = argValue(argv, "--expected")
+  if ([profile, seed, profileGenerator].filter(Boolean).length > 1 || (expectedFile && !profile)) throw new Error("choose one source for the test profile")
+  if (profile && expectedFile) assertExternalAnswers(profile, expectedFile)
+  const expected = expectedFile ? JSON.parse(readFileSync(expectedFile, "utf8")) : null
   const rehearsal = argv.includes("--rehearsal")
   if (!oldInstaller || !newInstaller) throw new Error("--old and --new installers are required")
   if (!path.isAbsolute(LOCK)) throw new Error("Local AppData is required for the Windows probe")
@@ -506,7 +606,7 @@ async function main(argv) {
     note(`old ${versions.old}, new ${versions.new}`)
     const executor = path.join(runDir, "probe-executor.exe")
     if (!rehearsal) compileExecutor(executor)
-    const ctx = { runDir, payloadOld, payloadNew, versions, fileVersions, executor, note, profile, profileGenerator, rehearsal, installers: { old: oldInstaller, new: newInstaller } }
+    const ctx = { runDir, payloadOld, payloadNew, versions, fileVersions, executor, note, profile, profileGenerator, seed, expected, rehearsal, installers: { old: oldInstaller, new: newInstaller } }
     if (scenarios.includes("N")) results.push(await scenarioNormal(ctx))
     if (scenarios.includes("F")) results.push(await scenarioFailure(ctx))
   } finally {
@@ -526,7 +626,8 @@ async function main(argv) {
     `Mașina lui Maintainer neatinsă (cheia de dezinstalare, RunOnce, cheia produsului, profilul): ${ownerUntouched.length ? "NU: " + ownerUntouched.join(", ") : "da"}`,
     ...(owner.notComparable.length ? [`Necomparabil (aplicația lui Maintainer era pornită, PID ${receipt.ownerAppPids.join(", ")}, și își scrie singură profilul): ${owner.notComparable.join(", ")}`] : []), "",
     "| Scenariu | Ce | Rezultat | Probleme |", "|---|---|---|---|",
-    ...results.map((r) => `| ${r.id} | ${r.what} | ${r.ok ? "VERDE" : "ROȘU"} | ${(r.problems ?? []).join("; ")} |`)]
+    ...results.map((r) => `| ${r.id} | ${r.what} | ${r.ok ? "VERDE" : r.observed.profile?.state === "unverified" ? "NEVERIFICAT" : "ROȘU"} | ${(r.problems ?? []).join("; ")} |`),
+    ...results.filter((r) => r.observed.finishedWork).map((r) => `\nP32, o lucrare încheiată nu repornește: ${r.observed.finishedWork.restarted.length ? "ROȘU" : r.observed.finishedWork.verified ? `VERDE (${r.observed.finishedWork.ended.length} încheiate)` : "NEVERIFICAT: lipsește dovada unei lucrări încheiate înainte și după revenire"}`)]
   writeFileSync(path.join(runDir, "CHITANTA.md"), md.join("\n") + "\n")
   note(`verdict ${ok ? "GREEN" : "RED"} -> ${runDir}`)
   return ok ? 0 : 1

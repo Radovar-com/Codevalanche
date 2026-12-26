@@ -3,12 +3,12 @@ import assert from "node:assert/strict"
 import { build } from "esbuild"
 import { chromium } from "@playwright/test"
 
-test("all 17 locales explain the saved destination and have a return action", async () => {
+test("all 18 locales explain the saved destination and have a return action", async () => {
   const { CODEVALANCHE_UI_LOCALE_TAGS } = await import("../../lib/localization/codevalancheLocaleCatalog.ts")
   const { manualCheckoutRecovery } = await import("../../lib/localization/codevalancheStudioManualCheckoutCopy.ts")
   const copy = CODEVALANCHE_UI_LOCALE_TAGS.map(manualCheckoutRecovery)
   for (const key of ["message","action"] as const) {
-    assert.equal(new Set(copy.map(row => row[key].trim())).size,17)
+    assert.equal(new Set(copy.map(row => row[key].trim())).size,18)
     assert.ok(copy.every(row => row[key].trim().length > 0))
   }
 })

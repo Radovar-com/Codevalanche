@@ -2,6 +2,7 @@
 //! Claude fork lineage (`createDurableLineageReader`) share, as one seam the
 //! shell answers from its live owners: FN-4's exact conversation and message
 //! reads and the run journal. Rows and events are the incumbent's JSON.
+use super::handoff_facts::{HandoffFacts, RunVersion};
 use crate::AgentResult;
 use serde_json::Value;
 use std::path::PathBuf;
@@ -30,6 +31,16 @@ pub trait HandoffSources {
     /// The run journal's root (`resolveCodevalancheDesktopAgentEventLogRoot`),
     /// `None` when the runtime has no journal.
     fn journal_root(&self) -> Option<PathBuf>;
+    /// What earlier reads found in ended runs, kept by the journal's owner;
+    /// `None` reads every run each time.
+    fn handoff_facts(&self) -> Option<&HandoffFacts> {
+        None
+    }
+    /// The name of the run's events, or `None` when `run_log` would not
+    /// answer `Clean` or cannot tell.
+    fn run_version(&self, _run_id: &str) -> Option<RunVersion> {
+        None
+    }
 }
 
 /// One run journal's snapshot (`readCodevalancheAgentDurableEventLogSnapshot`).

@@ -25,6 +25,8 @@ export function aiConnectionNeedsAttention(entry: CodevalancheConfiguredConnecti
 /** An API key is connected only on its own current, credential-bound receipt. */
 export function aiConnectionConfirmed(entry: CodevalancheConfiguredConnection) {
   const vector = entry.stateVector
+  // A local server has no account: it works while it answers with its models.
+  if (entry.kind === "local" && vector.catalog.state === "discovered") return true
   if (entry.kind !== "api_key") return vector.probe.state === "verified" || vector.auth.state === "authenticated"
   const context = entry.verification?.descriptiveVerificationContext
   // A label or a healthy peer cannot attest a key. Its own current receipt
@@ -44,6 +46,9 @@ export function aiConnectionConfirmed(entry: CodevalancheConfiguredConnection) {
 export function aiConnectionStatus(entry: CodevalancheConfiguredConnection, checking = false) {
   if (entry.kind === "api_key") return t(aiConnectionConfirmed(entry)
     ? "settings.aiConnections.simpleState.connected" : "settings.aiConnections.family.notConnected")
+  // "Not signed in" was said of LM Studio and vLLM too, which nobody signs in to.
+  if (entry.kind === "local") return t(aiConnectionConfirmed(entry)
+    ? "settings.aiConnections.simpleState.connected" : "settings.aiConnections.family.notConnected")
   const vector = entry.stateVector
   if (vector.auth.state === "authenticated") return t("settings.aiConnections.simpleState.signedIn")
   if (vector.auth.state === "expired" || aiSubscriptionSignedOut(entry)) return t("settings.aiConnections.simpleState.notSignedIn")
@@ -52,7 +57,7 @@ export function aiConnectionStatus(entry: CodevalancheConfiguredConnection, chec
   const unobservedNativeAuth = (entry.kind === "native_account" || entry.kind === "managed_account")
     && (vector.auth.state === "unknown" || vector.auth.state === "pending")
   return t(["installed", "update_available", "incompatible"].includes(vector.install.state)
-    || (entry.kind === "local" || entry.kind === "external_agent") && aiConnectionConfirmed(entry)
+    || entry.kind === "external_agent" && aiConnectionConfirmed(entry)
     ? "settings.aiConnections.simpleState.installed" : unobservedNativeAuth
       ? checking || vector.auth.state === "pending" ? "settings.aiConnections.state.checking" : "settings.aiConnections.state.unknown"
       : "settings.aiConnections.simpleState.notSignedIn")

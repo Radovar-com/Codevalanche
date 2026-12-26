@@ -12,12 +12,12 @@ import { announceCodevalancheDurableRendererPreference } from "../../../lib/ui/c
  */
 export const CODEVALANCHE_STUDIO_BOARD_VIEWS_STORAGE_KEY = "codevalanche-studio:board-views:v1"
 
-export type CodevalancheStudioBoardPage = "projects" | "missions" | "tasks"
+export type CodevalancheStudioBoardPage = "projects" | "missions"
 export type CodevalancheStudioBoardView = "grid" | "list"
 export type CodevalancheStudioBoardViews = Readonly<Record<CodevalancheStudioBoardPage, CodevalancheStudioBoardView>>
 
 /** What each page shows before anyone chose: as it was before this was remembered. */
-export const CODEVALANCHE_STUDIO_BOARD_VIEW_DEFAULTS: CodevalancheStudioBoardViews = { projects: "grid", missions: "list", tasks: "grid" }
+export const CODEVALANCHE_STUDIO_BOARD_VIEW_DEFAULTS: CodevalancheStudioBoardViews = { projects: "grid", missions: "list" }
 
 const CHANGE_EVENT = "codevalanche:board-views-changed"
 const PAGES = Object.keys(CODEVALANCHE_STUDIO_BOARD_VIEW_DEFAULTS) as CodevalancheStudioBoardPage[]

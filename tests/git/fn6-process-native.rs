@@ -71,6 +71,19 @@ fn native_runner_bounds_combined_output_and_cancellation() {
     );
 }
 #[test]
+fn a_transfer_ends_on_silence_and_not_on_how_long_it_works() {
+    let root = fixture();
+    let mut spec = CommandSpec::new(program(), root.path());
+    spec.args = vec!["work".into()];
+    spec.timeout_ms = 900;
+    let run = |spec: &CommandSpec| NativeProcessService.run(spec, &AtomicBool::new(false));
+    assert_eq!(run(&spec).unwrap_err().code, "process_timed_out");
+    spec.ends_on_silence = true;
+    assert_eq!(run(&spec).unwrap().exit_code, Some(0));
+    spec.args = vec!["sleep".into()];
+    assert_eq!(run(&spec).unwrap_err().code, "process_timed_out");
+}
+#[test]
 fn native_logged_process_stops_only_its_owned_lifetime() {
     let root = fixture();
     let mut spec = CommandSpec::new(program(), root.path());

@@ -19,7 +19,7 @@ pub(super) fn shown_title(name: &str) -> String {
     let name = name.trim();
     if name.len() <= 240
         && !name.chars().any(char::is_control)
-        && !name.contains(['\u{202e}', '\u{202d}', '\\'])
+        && !name.contains(|c| matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\\'))
         && !name.contains("${")
     {
         crate::steps::text::redact(name)
@@ -98,4 +98,19 @@ pub(super) fn read(store: &TurnStore, record: &TurnRecord) -> Option<Value> {
         "removed":warnings["removed"], "disabled":warnings["disabled"],
         "details":details, "omitted":omitted
     }))
+}
+
+#[cfg(test)]
+mod shown_title_tests {
+    use super::shown_title;
+
+    /// The app refuses the whole proof for one name it may not show (`isTestLocation`,
+    /// agentTurnJournalClient.ts), so both must refuse the same characters.
+    #[test]
+    fn no_name_carries_a_character_the_app_refuses() {
+        for refused in ('\u{202a}'..='\u{202e}').chain('\u{2066}'..='\u{2069}') {
+            assert_eq!(shown_title(&format!("adds {refused}two")), "", "{refused:?}");
+        }
+        assert_eq!(shown_title("adds \u{5e9}\u{5dc}\u{5d5}\u{5dd} (two)"), "adds \u{5e9}\u{5dc}\u{5d5}\u{5dd} (two)");
+    }
 }

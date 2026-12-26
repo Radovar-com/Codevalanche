@@ -1,11 +1,14 @@
 import { agentChatModelChoiceBindsSelection } from "./agentChatRunRouteSelection.ts"
+import { decodeCodevalancheAgentDefaultChoice } from "../../../../lib/ai/codevalancheAgentDefaultChoiceCodec.ts"
+import type { CodevalancheAgentDefaultChoice, CodevalancheRunModelChoice } from "../../../../lib/ai/codevalancheProviderContracts.ts"
+import { isCodevalancheAgentDefaultRunChoice } from "../../../../lib/agent/codevalancheAgentRunSelection.ts"
 import { canonicalizeCodevalancheAgentPersistedJson } from "../../../../lib/agent/codevalancheAgentPersistedJson.ts"
 import { applyCodevalanchePreviewAnnotationImageOmission } from "../../../../lib/codevalanche/workspace/workspacePreviewInspectorProtocol.ts"
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import type { StudioAction, StudioChatPendingAttachment, StudioChatPromptDraft } from "../../_state/studioReducer.ts"
 import type { StudioChatRunPromptDraft } from "./studioComposerRunDraftStorage.ts"
 import {
-  buildAgentChatQueuedPromptDraftWithPermission,
+  buildAgentChatQueuedRunPromptDraftWithPermission,
   formatAgentChatQueuedPromptLimitMessage,
   isAgentChatHeldQueuedPrompt,
   STUDIO_CHAT_QUEUED_PROMPT_LIMIT,
@@ -28,13 +31,7 @@ import type { AgentChatPreviewEvidenceSubmission } from "./agentChatPreviewEvide
 
 // The verdict type and its reader live next door, dependency-free, so a surface
 // that only has to READ an outcome does not pull in the reducer, the attachment
-// model and the queue operations (Lot D6, 18.8). Re-exported here because this
-// module is where the submission is produced.
-export {
-  isRefusedAgentChatPreviewEvidenceSubmission,
-  type AgentChatPreviewEvidenceSubmission,
-} from "./agentChatPreviewEvidenceSubmission.ts"
-
+// model and the queue operations (Lot D6, 18.8).
 export type SubmitAgentChatPreviewEvidencePromptInput = {
   prompt: string
   attachmentFiles: File[]
@@ -48,7 +45,8 @@ export type SubmitAgentChatPreviewEvidencePromptInput = {
   hasBlockingActiveRun: boolean
   conversationId: string
   isRunningAgent: boolean
-  selectedChatModelId: string
+  /** Absent with the model on Automatic: the binding alone names the turn, as in the composer. */
+  selectedChatModelId?: string
   selectedChatModelIntelligence: StudioChatPromptDraft["reasoningEffort"]
   /**
    * The conversation's selection-time binding — account (connection) × model ×
@@ -61,7 +59,7 @@ export type SubmitAgentChatPreviewEvidencePromptInput = {
    * "The run has no complete account, model, and harness binding."
    * (`invalid_model_choice`, installed 0.2.7778, H100).
    */
-  selectedModelChoice?: StudioChatPromptDraft["modelChoice"]
+  selectedModelChoice?: CodevalancheRunModelChoice
   /**
    * The native permission profile this turn runs under. Codex, Claude Code and
    * ZCode runs are refused without one, and admission never invents a default.
@@ -93,7 +91,7 @@ export type SubmitAgentChatPreviewEvidencePromptInput = {
    * Without it the helper uses the same server contract itself
    * (`enqueueAgentChatQueuedPromptDurably`), under the same request identity.
    */
-  enqueueQueuedPrompt?: (draft: StudioChatPromptDraft) => Promise<boolean>
+  enqueueQueuedPrompt?: (draft: StudioChatRunPromptDraft) => Promise<boolean>
   /**
    * Starts the turn and REPORTS whether it was admitted. A callback that
    * resolves to nothing is read as "not admitted": the container's wrapper used
@@ -101,7 +99,7 @@ export type SubmitAgentChatPreviewEvidencePromptInput = {
    * the draft or refused it (18.8).
    */
   runDraft: (
-    draft: StudioChatPromptDraft,
+    draft: StudioChatRunPromptDraft,
     runContext: StudioAgentRunContext,
   ) => Promise<{ started: boolean } | void> | { started: boolean } | void
 }
@@ -129,10 +127,8 @@ export async function submitAgentChatPreviewEvidencePrompt(
   // It let through a binding with no driver, or one left over from a model the
   // person had since changed; the composer and the server refuse both. This is
   // now the composer's check itself, not a copy of it.
-  if (!agentChatModelChoiceBindsSelection({
-    selectedModelId: input.selectedChatModelId,
-    modelChoice: input.selectedModelChoice,
-  })) {
+  const selection = readPreviewEvidenceModel(input)
+  if (!selection) {
     input.setError(studioT("studio.previewAnnotation.turn.modelBinding"))
     return { accepted: false, reason: "model_binding_incomplete" }
   }
@@ -168,7 +164,8 @@ export async function submitAgentChatPreviewEvidencePrompt(
   // image costs context rather than the whole feature. The lines naming the dropped pictures go
   // with them, and no sentence is written in their place (#160: the turn is the person's words
   // and the element data, nothing of Codevalanche's).
-  const modelReceivesAttachments = input.supportsAttachmentsModel(input.selectedChatModelId)
+  // Automatic takes files, as in the composer: the agent opens them itself.
+  const modelReceivesAttachments = selection.modelId === undefined || input.supportsAttachmentsModel(selection.modelId)
   if (carriedAttachments.length > 0 && !modelReceivesAttachments) {
     // Files the person attached are theirs: never dropped without a word.
     input.setError(studioT("studio.previewAnnotation.turn.attachmentsNotReadable"))
@@ -188,7 +185,7 @@ export async function submitAgentChatPreviewEvidencePrompt(
   // run it starts (`workspacePromptQueueDispatchPreparation.ts`), so the
   // pictures now wait in line with the words.
   if (input.isRunningAgent) {
-    return await queueAgentChatPreviewEvidenceTurn(input, { promptBody, files: sendableAttachmentFiles, carried: carriedAttachments })
+    return await queueAgentChatPreviewEvidenceTurn(input, { selection, promptBody, files: sendableAttachmentFiles, carried: carriedAttachments })
   }
   const upload = await uploadPreviewEvidenceAttachments({
     files: sendableAttachmentFiles,
@@ -209,7 +206,7 @@ export async function submitAgentChatPreviewEvidencePrompt(
   // RETIRED HERE (lane FX, 2026-09-25): a shorter display body on the draft.
   // The desktop run sent it to the harness, so an annotation's agent got the
   // words and the chip labels and no page, route, selector or source file.
-  const draft: StudioChatPromptDraft = {
+  const draft: StudioChatRunPromptDraft = {
     id: input.buildDraftId(),
     conversationId: input.conversationId,
     body: promptBody,
@@ -217,10 +214,9 @@ export async function submitAgentChatPreviewEvidencePrompt(
     createdAt: input.now(),
     workspaceRevision: input.workspaceRevision,
     attachments: upload.attachments,
-    modelId: input.selectedChatModelId,
     // The whole binding travels ON the draft, because that is where every
     // route — the immediate run and the queued claim alike — reads it from.
-    ...(input.selectedModelChoice ? { modelChoice: input.selectedModelChoice } : {}),
+    ...selection,
     ...(input.nativePermission ? { nativePermission: input.nativePermission } : {}),
     reasoningEffort: input.selectedChatModelIntelligence,
     mode: input.requestedMode,
@@ -231,6 +227,28 @@ export async function submitAgentChatPreviewEvidencePrompt(
   const start = await input.runDraft(draft, input.getActiveRunContext())
   if (!start || start.started !== true) return { accepted: false, reason: "not_started" }
   return { accepted: true, admitted: "started", turnId: draft.id }
+}
+
+type PreviewEvidenceModel =
+  | { modelId: string; modelChoice: NonNullable<StudioChatPromptDraft["modelChoice"]> }
+  | { modelId?: never; modelChoice: CodevalancheAgentDefaultChoice }
+
+/**
+ * What the turn runs on, or null when the selection cannot run: the exact
+ * account × model × agent, or the agent's own Automatic, which names no model
+ * and no reasoning effort (the composer's rule, `buildAgentChatSubmitDraftPlan`).
+ */
+function readPreviewEvidenceModel(
+  input: Pick<SubmitAgentChatPreviewEvidencePromptInput, "selectedChatModelId" | "selectedModelChoice" | "selectedChatModelIntelligence">,
+): PreviewEvidenceModel | null {
+  const { selectedChatModelId: modelId, selectedModelChoice: modelChoice } = input
+  if (isCodevalancheAgentDefaultRunChoice(modelChoice)) {
+    const automatic = decodeCodevalancheAgentDefaultChoice(modelChoice)
+    return automatic && !modelId && input.selectedChatModelIntelligence === null ? { modelChoice: automatic } : null
+  }
+  return modelId && modelChoice && agentChatModelChoiceBindsSelection({ selectedModelId: modelId, modelChoice })
+    ? { modelId, modelChoice }
+    : null
 }
 
 /**
@@ -263,7 +281,7 @@ type UnconfirmedQueuedPreviewEvidenceTurn = {
   readonly workspaceId: string
   readonly conversationId: string
   readonly fingerprint: string
-  readonly draft: StudioChatPromptDraft
+  readonly draft: StudioChatRunPromptDraft
 }
 
 const unconfirmedQueuedPreviewEvidenceTurns = new Map<string, UnconfirmedQueuedPreviewEvidenceTurn>()
@@ -309,7 +327,7 @@ async function fingerprintQueuedPreviewEvidenceTurn(input: {
     pictures: await Promise.all(input.files.map(digestPreviewEvidenceFile)),
     // The composer's files of the turn, by their stored identity.
     files: input.carried.map((attachment) => `${attachment.batchId}/${attachment.id}`),
-    modelId: input.submission.selectedChatModelId,
+    modelId: input.submission.selectedChatModelId ?? null,
     modelChoice: choice
       ? {
           connectionId: choice.connectionId ?? null,
@@ -351,7 +369,7 @@ async function digestPreviewEvidenceFile(file: File): Promise<string> {
  * already cleared the chips and the words as sent.
  *
  * Now the turn joins the server's queue in the composer's own capture format
- * (`buildAgentChatQueuedPromptDraftWithPermission`: version 2, the permission
+ * (`buildAgentChatQueuedRunPromptDraftWithPermission`: version 2, the permission
  * stated even when it is null — the queue refuses a permission without it) and
  * is reported `queued` only once the queue took it. It then runs after the
  * current run, like any queued follow-up. A refusal keeps the message and the
@@ -360,7 +378,7 @@ async function digestPreviewEvidenceFile(file: File): Promise<string> {
  */
 async function queueAgentChatPreviewEvidenceTurn(
   input: SubmitAgentChatPreviewEvidencePromptInput,
-  turn: { promptBody: string; files: File[]; carried: readonly StudioChatPendingAttachment[] },
+  turn: { selection: PreviewEvidenceModel; promptBody: string; files: File[]; carried: readonly StudioChatPendingAttachment[] },
 ): Promise<AgentChatPreviewEvidenceSubmission> {
   // The rows the person sees still waiting (the held Sending / Sent row is no
   // longer in the queue), read before anything is uploaded.
@@ -378,7 +396,7 @@ async function queueAgentChatPreviewEvidenceTurn(
     carried: turn.carried,
   })
   const remembered = unconfirmedQueuedPreviewEvidenceTurns.get(memoryKey)
-  let draft: StudioChatPromptDraft
+  let draft: StudioChatRunPromptDraft
   let uploadedNow: StudioChatPendingAttachment[] = []
   if (remembered && remembered.fingerprint === fingerprint) {
     draft = remembered.draft
@@ -399,7 +417,7 @@ async function queueAgentChatPreviewEvidenceTurn(
     // Only the pictures uploaded now: the composer's own files keep their previews.
     const carriedIds = new Set(turn.carried.map((attachment) => attachment.localId))
     uploadedNow = upload.attachments.filter((attachment) => !carriedIds.has(attachment.localId))
-    draft = buildQueuedPreviewEvidenceDraft(input, turn.promptBody, upload)
+    draft = buildQueuedPreviewEvidenceDraft(input, turn.selection, turn.promptBody, upload)
   }
   const outcome = await enqueueQueuedPreviewEvidenceDraft(input, draft, workspaceId, queueConversationId)
   if (outcome.status === "admitted") {
@@ -422,18 +440,18 @@ async function queueAgentChatPreviewEvidenceTurn(
 
 function buildQueuedPreviewEvidenceDraft(
   input: SubmitAgentChatPreviewEvidencePromptInput,
+  selection: PreviewEvidenceModel,
   promptBody: string,
   upload: { attachments: StudioChatPendingAttachment[]; attachmentBatchId?: string },
-): StudioChatPromptDraft {
+): StudioChatRunPromptDraft {
   return {
-    ...buildAgentChatQueuedPromptDraftWithPermission({
+    ...buildAgentChatQueuedRunPromptDraftWithPermission({
       id: input.buildDraftId(),
       conversationId: input.conversationId,
       body: promptBody,
       createdAt: input.now(),
       workspaceRevision: input.workspaceRevision,
-      modelId: input.selectedChatModelId,
-      modelChoice: input.selectedModelChoice,
+      ...selection,
       reasoningEffort: input.selectedChatModelIntelligence,
       mode: input.requestedMode,
       attachments: upload.attachments,
@@ -448,7 +466,7 @@ function buildQueuedPreviewEvidenceDraft(
 
 async function enqueueQueuedPreviewEvidenceDraft(
   input: SubmitAgentChatPreviewEvidencePromptInput,
-  draft: StudioChatPromptDraft,
+  draft: StudioChatRunPromptDraft,
   workspaceId: string,
   conversationId: string,
 ): Promise<AgentChatDurableEnqueueResult> {

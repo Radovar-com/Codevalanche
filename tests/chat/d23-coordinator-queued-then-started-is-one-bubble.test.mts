@@ -50,3 +50,19 @@ test("two identical corrections waiting together each pair with one later turn",
   const turns = corrections([task, answer, earlier, later, firstStarted, secondStarted])
   assert.deepEqual(turns.map(turn => turn.runId), [next, "run_missions_c0de"])
 })
+
+// F03: `next_start` in the engine joins everything that waits with a blank line, corrections first.
+test("several waiting messages taken by one turn are that turn, and only those", () => {
+  const blue = queued(1, "Use blue."), docs = queued(2, "Then write the docs.\n\nKeep them short.", "2026-11-27T18:46:46.001Z")
+  const both = started(next, "Then write the docs.\n\nKeep them short.\n\nUse blue.")
+  for (const order of [[task, answer, blue, docs, both], [task, answer, both, docs, blue]])
+    assert.deepEqual(corrections(order).map(turn => turn.id), [both.id])
+  const later = queued(3, "Use blue.", "2026-11-27T18:50:00.000Z")
+  assert.deepEqual(corrections([task, answer, blue, docs, both, later]).map(turn => turn.id), [both.id, later.id], "sent after the start: still waiting")
+  const twice = queued(4, "Use blue.", "2026-11-27T18:46:46.002Z")
+  assert.equal(corrections([task, answer, blue, twice, started(next, "Use blue.\n\nUse blue.")]).length, 1, "the same words twice are two messages of that turn")
+  assert.equal(corrections([task, answer, blue, twice, docs, both]).length, 2, "one of two equal messages left waiting stays")
+  assert.equal(corrections([task, answer, blue, docs, started(next, "Use blue.\n\nThen write the docs.\n\nKeep them short.\n\nAnd more.")]).length, 3, "a turn with other words takes none")
+  const again = started("run_missions_c0de", "Use blue.\n\nThen write the docs.\n\nKeep them short.", "2026-11-27T18:51:00.000Z")
+  assert.equal(corrections([task, answer, blue, docs, both, again]).length, 2, "each waiting message goes with one turn")
+})

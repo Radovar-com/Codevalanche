@@ -18,8 +18,15 @@ use std::time::Instant;
 
 pub const STILL_STARTING_CODE: &str = "claude_cli_still_starting";
 pub const ERROR_RESULT_CODE: &str = "claude_cli_error_result";
+/// The provider itself was down or overloaded: Studio says so instead of "did not succeed".
+pub const PROVIDER_UNAVAILABLE_CODE: &str = "claude_cli_provider_unavailable";
 pub const SESSION_NOT_FOUND_CODE: &str = "claude_cli_session_not_found";
 pub const LOCAL_ENGINE_UNAVAILABLE_CODE: &str = "local_engine_unavailable";
+/// Work the CLI went on with after its turn had given the local model back:
+/// the engine refuses the old reservation. `studio.runStatus.failureLocalTurnReleased`,
+/// the same English bytes.
+pub const LOCAL_TURN_RELEASED_CODE: &str = "local_engine_turn_released";
+pub const LOCAL_TURN_RELEASED_SENTENCE: &str = "This work went on after its turn had ended and the local model had been released, so it stopped before it was finished. Send a message to continue.";
 /// `CLAUDE_CLI_COLD_START_WINDOW_MS`.
 pub const COLD_START_WINDOW_MS: u64 = 30 * 60_000;
 const TAIL_MARKER: &str = "\n\nstderr tail:\n";
@@ -165,6 +172,15 @@ pub fn classify_error_code(message: &str, aborted: bool, route: Option<Credentia
         return "claude_cli_local_server_unavailable";
     }
     if route == Some(CredentialRoute::LocalEngine) {
+        let cause = failure_part(normalized).trim();
+        if cause == "request_too_large"
+            || cause.strip_prefix("api error: 413").is_some_and(|s| s.is_empty() || s.starts_with(char::is_whitespace))
+        {
+            return crate::provider_routes::engine::BODY_LIMIT;
+        }
+        if normalized.contains("round_acquisition_terminal") {
+            return LOCAL_TURN_RELEASED_CODE;
+        }
         if local_model_not_found(normalized) {
             return "unknown_local_model";
         }
@@ -288,7 +304,11 @@ pub fn classify_child_failure(
     }
     Classified {
         code: code.into(),
-        message: if code == LOCAL_ENGINE_UNAVAILABLE_CODE {
+        message: if code == crate::provider_routes::engine::BODY_LIMIT {
+            crate::provider_routes::engine::BODY_LIMIT_MESSAGE.into()
+        } else if code == LOCAL_TURN_RELEASED_CODE {
+            LOCAL_TURN_RELEASED_SENTENCE.into()
+        } else if code == LOCAL_ENGINE_UNAVAILABLE_CODE {
             format!("The Codevalanche Local AI Engine stopped answering while this run was executing, so Claude Code could not continue. Engine reason: {message}")
         } else {
             message.into()
@@ -313,6 +333,25 @@ pub fn file_failure_code(classified: &str, failure_in_cli_words: bool) -> String
     } else {
         classified.into()
     }
+}
+
+/// The CLI gave up on a 5xx, an overloaded service or an unreachable network,
+/// in its own words ("API Error: 529 ...").
+fn provider_down(words: &str) -> bool {
+    let words = words.to_ascii_lowercase();
+    let down = |after: &str| {
+        let after = after.strip_prefix(':').unwrap_or(after).trim_start();
+        after.starts_with("connection error")
+            || after.starts_with("overloaded")
+            || ["500", "501", "502", "503", "504", "529"]
+                .iter()
+                .any(|code| after.strip_prefix(code).is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_digit())))
+    };
+    words.contains("overloaded_error")
+        || words.contains("unable to connect to api")
+        || words.match_indices("api error").any(|(at, found)| {
+            !words[..at].ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_') && down(&words[at + found.len()..])
+        })
 }
 
 /// `fileClaudeCliSessionGone` (N1-02).
@@ -377,6 +416,40 @@ pub fn append_diagnostic_tail(message: &str, stderr_tail: &str) -> String {
     }
 }
 
+#[cfg(test)]
+mod subscription_filing_tests {
+    use super::*;
+
+    fn settled(message: &str, verified: bool) -> Classified {
+        let report = ChildReport {
+            exit_code: 1,
+            collector_failure: Some(message.into()),
+            failure_in_cli_words: true,
+            ..Default::default()
+        };
+        file_settled_child(&report, CredentialRoute::Subscription, Some(&ColdStart::with_uptime(1, true)), verified)
+    }
+
+    #[test]
+    fn temporary_provider_failure_does_not_record_revocation() {
+        let words = "Failed to authenticate. API Error: 401 authentication_error";
+        let filed = settled(words, true);
+        assert_eq!(filed.code, "claude_cli_not_signed_in");
+        assert!(!filed.sign_in_refused);
+        assert!(settled(words, false).sign_in_refused);
+        assert!(!settled("Failed to refresh OAuth token", true).sign_in_refused);
+    }
+
+    #[test]
+    fn confirmed_session_refusal_remains_blocked() {
+        for reason in ["OAuth session expired", "Token revoked", "invalid_grant", "Not logged in"] {
+            let filed = settled(&format!("Failed to authenticate. API Error: 401 {reason}"), true);
+            assert_eq!(filed.code, "claude_cli_not_signed_in");
+            assert!(filed.sign_in_refused);
+        }
+    }
+}
+
 /// What the Claude actor knows once its child settled; nothing in it is a
 /// credential (the texts are the collector's redacted ones).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -397,6 +470,50 @@ pub struct ChildReport {
     pub pending_background_tasks: usize,
 }
 
+#[cfg(test)]
+#[test]
+fn managed_payload_refusal_is_permanent_for_both_harnesses() {
+    use crate::provider_routes::{codex_frame, engine};
+    use serde_json::json;
+    let code = "local_engine_request_too_large";
+    let report = ChildReport {
+        exit_code: 1, resumed: true, stream_bound: true, failure_in_cli_words: true,
+        collector_failure: Some("API Error: 413 request body exceeds the 8MiB limit".into()),
+        ..Default::default()
+    };
+    assert_eq!(file_settled_child(&report, CredentialRoute::LocalEngine, None, true).code, code);
+    assert_ne!(file_settled_child(&report, CredentialRoute::Subscription, None, true).code, code);
+    assert_eq!(engine::non_retryable_refusal(Some("request_too_large"), "HTTP 413").0, code);
+    for params in [
+        json!({"error":{"code":"request_too_large", "status":413, "message":"Request too large"}}),
+        json!({"willRetry":true,"error":{"codexErrorInfo":{"httpConnectionFailed":{"httpStatusCode":413}}}}),
+        json!({"error":{"additionalDetails":"request_too_large: request body exceeds the 8MiB limit"}}),
+    ] {
+        let frame = codex_frame::read(&params, codex_frame::CredentialRoute::LocalEngine, "test", &str::to_owned);
+        assert_eq!(frame.observed_code.as_deref(), Some(code));
+        assert!(!frame.will_retry && !frame.probe_local_engine);
+        assert_ne!(codex_frame::read(&params, codex_frame::CredentialRoute::LocalServer, "test", &str::to_owned)
+            .observed_code.as_deref(), Some(code));
+    }
+    for bad in [
+        json!({"error":{"status":400,"message":"request body exceeds the 8MiB limit"}}),
+        json!({"error":{"status":500,"code":"request_too_large"}}),
+        json!({"error":{"message":"quoted request body exceeds the 8MiB limit"}}),
+        json!({"error":{"message":"unexpected status 4130 invalid response"}}),
+        json!({"error":{"status":413,"codexErrorInfo":"contextWindowExceeded"}}),
+    ] {
+        assert_ne!(codex_frame::read(&bad, codex_frame::CredentialRoute::LocalEngine, "test", &str::to_owned)
+            .observed_code.as_deref(), Some(code));
+    }
+    let mut quoted = report.clone();
+    quoted.collector_failure = Some("quoted request body exceeds the 8MiB limit".into());
+    assert_ne!(file_settled_child(&quoted, CredentialRoute::LocalEngine, None, true).code, code);
+    let full = json!({"error":{"codexErrorInfo":"contextWindowExceeded"}});
+    assert_eq!(codex_frame::read(&full, codex_frame::CredentialRoute::LocalEngine, "test", &str::to_owned)
+        .observed_code.as_deref(), Some("context_window_exceeded"));
+    assert_eq!(super::failure_classes::class_of(code), Some(super::failure_classes::FailureClass::Safe));
+}
+
 /// The settled-child branch of `claudeCliExternalAgentProvider.ts`: an
 /// identity refusal, the N1-02 lost session, then the failed turn with its
 /// Q83 provider ending and F3/F4 words.
@@ -407,6 +524,19 @@ pub fn file_settled_child(
     account_verified: bool,
 ) -> Classified {
     file_settled_child_labelled(report, route, route.provider_label(), cold_start, account_verified)
+}
+
+// The CLI can emit the same 401 when its refresh service is temporarily
+// unavailable. Fail this turn, but do not file that alone as a dead session.
+fn ambiguous_authentication_failure(message: &str) -> bool {
+    let text = message.to_ascii_lowercase();
+    Regex::new(r"failed to authenticate\.\s*api error:\s*401(?:[^0-9]|$)")
+        .is_ok_and(|response| response.is_match(&text))
+        && ![
+            "expired", "revoked", "invalid_grant", "could not be refreshed",
+            "not logged in", "not authenticated", "signed out", "login required",
+            "invalid authentication credentials", "invalid api key",
+        ].iter().any(|phrase| text.contains(phrase))
 }
 
 /// [`file_settled_child`] with the provider the run's credential belongs to
@@ -462,9 +592,13 @@ pub fn file_settled_child_labelled(
         &classified.code,
         report.collector_failure.is_some() && report.failure_in_cli_words,
     );
-    let message = match (&report.collector_failure, code == ERROR_RESULT_CODE) {
-        (Some(words), true) => words.clone(),
-        _ => classified.message,
+    let sign_in_refused = classified.sign_in_refused
+        && !(account_verified && ambiguous_authentication_failure(&message));
+    let (code, message) = match &report.collector_failure {
+        Some(words) if code == ERROR_RESULT_CODE => {
+            (if provider_down(words) { PROVIDER_UNAVAILABLE_CODE.into() } else { code }, words.clone())
+        }
+        _ => (code, classified.message),
     };
-    Classified { code, message, sign_in_refused: classified.sign_in_refused }
+    Classified { code, message, sign_in_refused }
 }

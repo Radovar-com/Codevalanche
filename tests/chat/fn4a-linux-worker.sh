@@ -18,14 +18,14 @@ if ! command -v cc >/dev/null || ! command -v pkg-config >/dev/null; then
   apt-get update
   apt-get install -y --no-install-recommends build-essential pkg-config ca-certificates curl python3
 fi
-if ! rustup run 1.97.1 rustc --version >/dev/null 2>&1; then
+if ! rustup run 1.100.1 rustc --version >/dev/null 2>&1; then
   curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs -o /opt/fn4a/rustup-init.sh
   sha256sum /opt/fn4a/rustup-init.sh
-  sh /opt/fn4a/rustup-init.sh -y --profile minimal --default-toolchain 1.97.1 --no-modify-path
+  sh /opt/fn4a/rustup-init.sh -y --profile minimal --default-toolchain 1.100.1 --no-modify-path
 fi
 rustup show
-rustc +1.97.1 -vV
-cargo +1.97.1 --version
+rustc +1.100.1 -vV
+cargo +1.100.1 --version
 run_snapshot() {
   local descriptor=$1 label=$2
   curl --max-time 120 -fsS "$base/$descriptor" -o "/opt/fn4a/$label.json"
@@ -47,15 +47,15 @@ run_snapshot() {
     date -u --iso-8601=seconds
     uname -a
     cat /etc/os-release
-    rustc +1.97.1 -vV
-    cargo +1.97.1 --version
+    rustc +1.100.1 -vV
+    cargo +1.100.1 --version
     echo "CARGO_TARGET_DIR=$CARGO_TARGET_DIR CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS CARGO_INCREMENTAL=$CARGO_INCREMENTAL CARGO_PROFILE_DEV_DEBUG=$CARGO_PROFILE_DEV_DEBUG"
     sha256sum "/opt/fn4a/$archive"
     cd "/opt/fn4a/sources/$label"
     sha256sum desktop/native/rust/Cargo.toml desktop/native/rust/Cargo.lock desktop/native/rust/codevalanche-conversation-import/src/lib.rs desktop/native/rust/codevalanche-voice/src/lib.rs
-    echo 'COMMAND: cargo +1.97.1 build --locked --manifest-path desktop/native/rust/Cargo.toml --lib -p codevalanche-conversation-import -p codevalanche-voice'
+    echo 'COMMAND: cargo +1.100.1 build --locked --manifest-path desktop/native/rust/Cargo.toml --lib -p codevalanche-conversation-import -p codevalanche-voice'
     set +e
-    cargo +1.97.1 build --locked --manifest-path desktop/native/rust/Cargo.toml --lib -p codevalanche-conversation-import -p codevalanche-voice
+    cargo +1.100.1 build --locked --manifest-path desktop/native/rust/Cargo.toml --lib -p codevalanche-conversation-import -p codevalanche-voice
     local status=$?
     set -e
     echo "FN4A_LINUX_BUILD_EXIT=$status label=$label commit=$commit"

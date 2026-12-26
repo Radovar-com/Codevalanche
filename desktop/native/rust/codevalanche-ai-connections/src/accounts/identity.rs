@@ -53,6 +53,38 @@ fn document(path: &Path) -> Result<Option<serde_json::Value>, ()> {
     crate::storage::read_json(path).map_err(|_| ())
 }
 
+/// The app can explicitly name the same default folder the terminal
+/// uses implicitly. A managed profile has no shared terminal metadata.
+pub fn default_claude_home(home: &Path, env: &std::collections::BTreeMap<String, String>) -> bool {
+    let Some(root) = env.get("HOME").or_else(|| env.get("USERPROFILE")) else { return false };
+    let default = Path::new(root).join(".claude");
+    home.is_absolute() && (home == default
+        || (cfg!(windows) && home.to_string_lossy().eq_ignore_ascii_case(&default.to_string_lossy())))
+}
+
+/// Whether the terminal may have signed the shared login in to another account
+/// than the one the app reads. Only fields present in both records are
+/// compared. A file's modification time proves nothing: Claude Code rewrites
+/// both for all kinds of state. `profileFetchedAt` does: every sign-in stamps
+/// the record it writes with the time the account was read from the server.
+/// A sign-in made in the app leaves the terminal's older record alone, so the
+/// app's newer record is the account of the login, not a conflict.
+pub fn conflicting_claude_accounts(home: &Path) -> bool {
+    let Some(parent) = home.parent() else { return false };
+    let Some(terminal) = profiles::read(&parent.join(".claude.json")) else { return false };
+    let Some(local) = profiles::read(&home.join(".claude.json")) else { return false };
+    let (local, terminal) = (&local["oauthAccount"], &terminal["oauthAccount"]);
+    let differ = ["accountUuid", "organizationUuid", "emailAddress"].iter().any(|key| {
+        let a = profiles::text(&local[*key]);
+        let b = profiles::text(&terminal[*key]);
+        a.zip(b).is_some_and(|(a, b)| a.to_lowercase() != b.to_lowercase())
+    });
+    // A terminal's record without a stamp is from before Claude Code wrote one:
+    // it shows no newer sign-in, and an account that works stays connected.
+    let read_at = |record: &serde_json::Value| record["profileFetchedAt"].as_f64();
+    differ && read_at(terminal).is_some_and(|other| read_at(local).is_none_or(|own| other >= own))
+}
+
 /// Claude Code: `oauthAccount.accountUuid` and `organizationUuid` of the
 /// `.claude.json` next to the login (the e-mail only when both ids are
 /// missing), while `.credentials.json` is present. `named`: the home is a

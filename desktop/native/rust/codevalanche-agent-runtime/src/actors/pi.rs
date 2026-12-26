@@ -9,7 +9,8 @@ use crate::pi::{
     admission::Admitted,
     client::{Client, Context, Out, PiError, PromptResult, QuestionRequest},
 };
-use codevalanche_agent_process::{redaction, AgentProcess, ProcessEvent};
+use super::dedicated_io::{self, uuid_like};
+use codevalanche_agent_process::{redaction, AgentProcess};
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, VecDeque},
@@ -17,8 +18,6 @@ use std::{
     sync::mpsc,
     time::{Duration, Instant},
 };
-
-const STDERR_TAIL_LINES: usize = 64;
 
 pub struct PiRun {
     pub helper: PathBuf,
@@ -49,29 +48,15 @@ fn fail(code: impl AsRef<str>) -> PiError {
     crate::pi::client::error(code.as_ref(), false)
 }
 
-fn utf16_prefix(value: &str, limit: usize) -> String {
-    let mut count = 0;
-    value
-        .chars()
-        .take_while(|c| {
-            count += c.len_utf16();
-            count <= limit
-        })
-        .collect()
-}
-fn uuid_like() -> String {
-    let bytes: [u8; 16] = rand::random();
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
-}
-
 /// `askUserQuestion`'s limits and the one-question card Node built.
 pub fn question_card(request: &QuestionRequest, request_id: &str) -> Option<Value> {
     let options = request.options.clone().unwrap_or_default();
-    if request.title.encode_utf16().count() > 4000
-        || options.len() > 20
-        || options.iter().any(|o| o.encode_utf16().count() > 500)
-        || request.prefill.as_ref().is_some_and(|p| p.encode_utf16().count() > 4000)
-        || request.placeholder.as_ref().is_some_and(|p| p.encode_utf16().count() > 4000)
+    use codevalanche_agent_control::questions as card;
+    if request.title.encode_utf16().count() > card::MAX_PROMPT_UTF16
+        || options.len() > card::MAX_OPTIONS
+        || options.iter().any(|o| o.encode_utf16().count() > card::MAX_LABEL_UTF16)
+        || request.prefill.as_ref().is_some_and(|p| p.encode_utf16().count() > card::MAX_PROMPT_UTF16)
+        || request.placeholder.as_ref().is_some_and(|p| p.encode_utf16().count() > card::MAX_PROMPT_UTF16)
     {
         return None;
     }
@@ -109,6 +94,15 @@ struct PendingSteer {
 /// How long Pi has to answer a steer before its delivery reads as unknown (Codex: 5 s).
 const STEER_ANSWER: Duration = Duration::from_secs(5);
 
+/// Only Pi's own answer is a refusal. When the line to it closed first, it may have read the words.
+fn steer_verdict(result: &Result<Value, PiError>) -> ControlReply {
+    match result {
+        Ok(data) if matches!(data["disposition"].as_str(), Some("queued" | "handled")) => ControlReply::Accepted,
+        Err(e) if e.code == "pi_rpc_error" => ControlReply::Refused("pi_steer_refused".into()),
+        _ => ControlReply::Indeterminate,
+    }
+}
+
 enum Dialog {
     Confirm,
     Question(QuestionRequest),
@@ -118,6 +112,7 @@ struct Live<'a> {
     run: &'a PiRun,
     /// B2-stop4: the run whose turn this is (a later run takes the held CLI).
     resources: ActorResources,
+    checks: super::idle_check::IdleCheck,
     turn: Option<(String, String)>,
     inbox: &'a ActorInbox,
     process: AgentProcess,
@@ -126,12 +121,13 @@ struct Live<'a> {
     responses: HashMap<String, Result<Value, PiError>>,
     prompt: Option<Result<PromptResult, PiError>>,
     answer: String,
-    pending_text: String,
+    pending_text: super::assistant_delta::Pending,
     dialogs: HashMap<String, Dialog>,
     /// The card's native request id -> the Pi dialog id.
     cards: HashMap<String, String>,
     stderr: VecDeque<String>,
     stopped: bool,
+    abort_id: Option<String>,
     abort_trace: Option<(String, super::stop_id::Trace)>,
     exited: bool,
     /// Pi's request id -> the steer it carries.
@@ -160,15 +156,25 @@ impl<'a> Live<'a> {
         let (Some(prompt), Some(run_id)) = (turn.prompt["prompt"].as_str(), turn.prompt["runId"].as_str()) else {
             return Err(fail("pi_handoff_invalid"));
         };
+        if self.stopped && (!matches!(&self.prompt, Some(Ok(PromptResult::Settled { .. })))
+            || !self.abort_id.as_ref().is_some_and(|id| self.responses.get(id).is_some_and(Result::is_ok))
+            || !self.client.resume_after_stop())
+        {
+            return Err(fail("pi_cancelled"));
+        }
         turn.resources.assert_current().map_err(|e| fail(e.code))?;
         let _guard = turn.authority.transfer().map_err(|e| fail(e.code))?;
         turn.resources.model.assert_current().map_err(|e| fail(e.code))?;
         let _sending = turn.resources.model.hold_prompt().map_err(|e| fail(e.code))?;
         self.turn = Some((prompt.to_owned(), run_id.to_owned()));
+        self.client.forget_usage();
         self.prompt = None;
         self.answer.clear();
-        self.pending_text.clear();
+        self.pending_text = Default::default();
         self.stopped = false;
+        if let Some(id) = self.abort_id.take() {
+            self.responses.remove(&id);
+        }
         self.abort_trace = None;
         self.send_prompt()?;
         if self.exited || self.client.is_closed() {
@@ -176,6 +182,7 @@ impl<'a> Live<'a> {
         }
         // Sent: the turn and its Stop are the adopting run's.
         self.resources = turn.resources;
+        self.checks = Default::default();
         self.inbox.adopted();
         Ok(())
     }
@@ -212,7 +219,16 @@ impl<'a> Live<'a> {
 
     /// The client's effects, applied.
     fn apply(&mut self) -> Step {
+        self.apply_out(false)
+    }
+    /// `heard`: they come from what the CLI just said. Then only the words of its
+    /// answer go by the last check; what it asks for, what it is sent, and what the
+    /// next request follows from take a full check first.
+    fn apply_out(&mut self, heard: bool) -> Step {
         for out in self.client.take_out() {
+            if heard && !matches!(out, Out::Text(_) | Out::PromptAccepted(_) | Out::ToolFrame(_) | Out::SteerPickedUp(_) | Out::Withdraw(_)) {
+                self.checks.now(&self.resources).map_err(fail)?;
+            }
             match out {
                 Out::Response { id, result } => {
                     if self.abort_trace.as_ref().is_some_and(|(key, _)| key == &id) {
@@ -233,7 +249,11 @@ impl<'a> Live<'a> {
                     self.answer.push_str(&text);
                     self.emit_text(&text, false)?;
                 }
-                Out::ToolFrame(frame) => self.evidence(&frame)?,
+                Out::ToolFrame(frame) => {
+                    // What was written before the tool is shown before it.
+                    self.emit_text("", true)?;
+                    self.evidence(&frame)?
+                }
                 Out::PromptAccepted(session) => self.resources.sink.turn_input_accepted(&[&session, &self.run_id()]).map_err(|e| fail(e.code))?,
                 // Pi put the steered message into the running turn: "Read by the agent".
                 Out::SteerPickedUp(message_id) => self.commit(json!({"kind":"steer_picked_up","pickup":{
@@ -277,6 +297,7 @@ impl<'a> Live<'a> {
 
     fn serve_commands(&mut self) -> Step {
         while let Ok(message) = self.inbox.commands.try_recv() {
+            self.checks.command(&self.resources, &message).map_err(fail)?;
             match message.command {
                 ControlCommand::Respond { id, result, .. } => {
                     self.commit(json!({"kind":"decision","id":id,"result":result}))?;
@@ -338,19 +359,19 @@ impl<'a> Live<'a> {
         for id in ids {
             if let Some(result) = self.responses.remove(&id) {
                 let Some(mut pending) = self.steers.remove(&id) else { continue };
-                let verdict = match &result {
-                    Ok(data) if matches!(data["disposition"].as_str(), Some("queued" | "handled")) => ControlReply::Accepted,
-                    Ok(_) => ControlReply::Indeterminate,
-                    Err(_) => {
-                        self.client.steer_withdrawn(&pending.message_id);
-                        ControlReply::Refused("pi_steer_refused".into())
-                    }
-                };
+                let verdict = steer_verdict(&result);
+                if matches!(verdict, ControlReply::Refused(_)) {
+                    self.client.steer_withdrawn(&pending.message_id);
+                }
                 let accepted = matches!(verdict, ControlReply::Accepted);
+                let status = match verdict {
+                    ControlReply::Accepted => "accepted",
+                    ControlReply::Refused(_) => "refused",
+                    _ => "indeterminate",
+                };
                 if let Some(reply) = pending.reply.take() {
                     let _ = reply.try_send(verdict);
                 }
-                let status = if accepted { "accepted" } else if result.is_err() { "refused" } else { "indeterminate" };
                 self.commit(json!({"kind":"steer_ack","source":"pi_cli","clientMessageId":pending.message_id,"status":status,"accepted":accepted,"turnId":null}))?;
             } else if let Some(pending) = self.steers.get_mut(&id) {
                 if Instant::now() >= pending.deadline {
@@ -365,7 +386,7 @@ impl<'a> Live<'a> {
 
     /// One pass: bytes in, effects applied, timers checked, the person's Stop honoured.
     fn pump(&mut self) -> Step {
-        self.resources.assert_current().map_err(|e| fail(e.code))?;
+        self.checks.open_turn(&self.resources).map_err(fail)?;
         self.serve_commands()?;
         if self.inbox.stop_requested() && !self.stopped {
             self.stopped = true;
@@ -374,6 +395,7 @@ impl<'a> Live<'a> {
             self.apply()?;
             if let Some((id, line)) = sent {
                 let written = self.write(&line);
+                self.abort_id = written.then(|| id.clone());
                 if let Some(trace) = self.inbox.stop_trace() {
                     trace.written("pi", "abort", written);
                     self.abort_trace = written.then_some((id, trace));
@@ -382,30 +404,15 @@ impl<'a> Live<'a> {
             self.apply()?;
         }
         self.client.expire(Instant::now());
-        let direct_exit = self.process.child_exit_code().is_some();
-        match self.process.recv_timeout(Duration::from_millis(if direct_exit { 100 } else { 10 })) {
-            Ok(ProcessEvent::Stdout(bytes)) => self.client.accept(&bytes, Instant::now()),
-            Ok(ProcessEvent::Stderr(bytes)) => {
-                for line in redaction::diagnostic(&String::from_utf8_lossy(&bytes)).lines().filter(|l| !l.trim().is_empty()) {
-                    self.stderr.push_back(utf16_prefix(line, 2000));
-                    if self.stderr.len() > STDERR_TAIL_LINES {
-                        self.stderr.pop_front();
-                    }
-                }
-            }
-            Ok(ProcessEvent::Exit(_)) => {
-                self.exited = true;
-                self.client.close("pi_process_closed");
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {
-                if direct_exit { self.exited = true; self.client.close("pi_process_closed"); }
-            }
-            Err(_) => {
+        match dedicated_io::receive(&mut self.process, &mut self.stderr) {
+            dedicated_io::Read::Output(bytes) => self.client.accept(&bytes, Instant::now()),
+            dedicated_io::Read::Pending => {}
+            dedicated_io::Read::Closed => {
                 self.exited = true;
                 self.client.close("pi_process_closed");
             }
         }
-        self.apply()
+        self.apply_out(true)
     }
 
     /// One call: the line out, the answer in.
@@ -495,7 +502,7 @@ impl<'a> Live<'a> {
 
     /// The prompt sent, until its turn settles (the person's Stop included).
     fn await_turn(&mut self) -> Result<Option<String>, Fail> {
-        while self.prompt.is_none() {
+        while self.prompt.is_none() || self.stopped {
             if self.inbox.retire_requested() {
                 return Ok(None);
             }
@@ -524,10 +531,10 @@ impl<'a> Live<'a> {
         Ok(Some(self.cleanse(&self.answer.clone())))
     }
 
-    /// The person's Stop during the turn: Pi is asked to abort, then the transport ends.
+    /// The abort reply and agent_settled can arrive in either order.
     fn finish_stop(&mut self) -> Result<Option<String>, Fail> {
         let end = Instant::now() + self.run.request_timeout.min(Duration::from_secs(5));
-        while Instant::now() < end && !self.client.is_closed() && self.client.has_active_run() {
+        while Instant::now() < end && !self.client.is_closed() && self.client.stop_pending() {
             self.pump()?;
         }
         Ok(None)
@@ -542,23 +549,20 @@ pub fn spawn(resources: ActorResources, config: PiRun, capacity: usize) -> Runni
         let mut closure = true;
         // B2-stop4: the run whose turn ends last gets the actor's result.
         let mut latest: Option<ActorResources> = None;
+        let mut usage = None;
         let turn = (|| -> Result<Option<String>, Fail> {
             resources.assert_current().map_err(|e| fail(e.code))?;
-            let launch = resources.model.launch_material(&[]).map_err(|e| fail(e.code))?.into_launch(config.helper.clone());
             // n10 NATIV / B2-stop3 (native rule, no-kill rule): Stop is the
             // CLI's own abort, never the end of its Job; closing the agent is.
-            let runner = inbox.runner_deferring_stop(resources.runner.clone());
-            let process = super::started(&mut closure, if resources.sink.retain_idle_process() {
-                AgentProcess::spawn_with_helper_runner_retaining_children(launch, runner, resources.setup_gate())
-            } else { AgentProcess::spawn_with_helper_runner(launch, runner, resources.setup_gate()) })
-                .map_err(|e| { super::spawn_failure_diagnostic(resources.sink.as_ref(), "pi", &e); fail("pi_process_failed") })?;
-            // n10 H3.1: the CLI process started.
-            resources.sink.process_started();
+            let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
+                .map_err(|e| fail(e.code))?;
+            let process = cli.start(&resources, "pi", &mut closure).map_err(|_| fail("pi_process_failed"))?;
             let client = Client::new(Context { run_id: config.run_id.clone(), connection_id: admitted.connection_id.clone() }, true)
                 .and_then(|c| c.with_limits(config.request_timeout, None, crate::pi::client::FRAME_LIMIT))?;
             let mut live = Live {
                 run: &config,
                 resources: resources.share(),
+                checks: Default::default(),
                 turn: None,
                 inbox: &inbox,
                 process,
@@ -568,16 +572,19 @@ pub fn spawn(resources: ActorResources, config: PiRun, capacity: usize) -> Runni
                 steers: HashMap::new(),
                 prompt: None,
                 answer: String::new(),
-                pending_text: String::new(),
+                pending_text: Default::default(),
                 dialogs: HashMap::new(),
                 cards: HashMap::new(),
                 stderr: VecDeque::new(),
                 stopped: false,
+                abort_id: None,
                 abort_trace: None,
                 exited: false,
             };
             let mut driven = live.drive();
             'turns: loop {
+                // However the turn ended, what waited is shown.
+                let _ = live.emit_text("", true);
                 let outcome = match &driven {
                     Ok(Some(value)) => Some((value.clone(), ActorOutcome::Completed)),
                     // The aborted turn ends as stopped; the CLI and what it
@@ -589,7 +596,7 @@ pub fn spawn(resources: ActorResources, config: PiRun, capacity: usize) -> Runni
                 };
                 let Some((answer, outcome)) = outcome else { break };
                 let mut held = super::owned_idle::hold_for_next_turn(&live.resources, &inbox, &mut live.process, ActorResult {
-                    identity: inbox.identity(), answer, outcome, usage: None, context: None,
+                    identity: inbox.identity(), answer, outcome, usage: live.client.usage(), context: None,
                 });
                 loop {
                     match held {
@@ -619,6 +626,7 @@ pub fn spawn(resources: ActorResources, config: PiRun, capacity: usize) -> Runni
                 break;
             }
             latest = Some(live.resources.share());
+            usage = live.client.usage();
             live.client.close("pi_cancelled");
             let _ = live.process.close_stdin();
             let ended = live.process.stop_and_drain();
@@ -632,6 +640,7 @@ pub fn spawn(resources: ActorResources, config: PiRun, capacity: usize) -> Runni
             latest.as_ref().unwrap_or(&resources).sink.as_ref(),
             inbox.identity(),
             turn.map_err(|error| error.code),
+            usage,
             closure,
             "pi_process_cleanup_unconfirmed",
         );
@@ -683,5 +692,20 @@ mod session_file_tests {
         // A name the system refuses to look up (not "absent"): it must fail
         // the run, never count as "no session" and be replaced.
         assert!(session_file_exists("C:/sessions/bad\0name.jsonl").is_err());
+    }
+}
+
+#[cfg(test)]
+mod steer_verdict_tests {
+    use super::*;
+    use crate::pi::client::error;
+
+    #[test]
+    fn a_message_left_without_an_answer_when_pi_dies_is_unknown_not_refused() {
+        for code in ["pi_transport_closed", "pi_transport_write_failed"] {
+            assert_eq!(steer_verdict(&Err(error(code, false))), ControlReply::Indeterminate, "{code}");
+        }
+        assert_eq!(steer_verdict(&Err(error("pi_rpc_error", false))), ControlReply::Refused("pi_steer_refused".into()));
+        assert_eq!(steer_verdict(&Ok(json!({"disposition":"queued"}))), ControlReply::Accepted);
     }
 }

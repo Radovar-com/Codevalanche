@@ -382,11 +382,10 @@ fn mission_turns_leave_one_desktop_verdict_and_two_immediate_approvals() {
     assert_eq!(alerts.len(), 3);
     assert_eq!(alerts[2], copy::payload("en", "failure", true, "").unwrap());
     assert_eq!(hrefs.lock().unwrap().as_slice(), [
-        "/studio?workspaceId=ws%3Aone&conversationId=c3",
-        "/studio?workspaceId=ws%3Aone&conversationId=c6",
+        "/studio?workspaceId=ws%3Aone&conversationId=c3#projects-native-request-run-decision%3Aapproval%3Aap%5F1",
+        "/studio?workspaceId=ws%3Aone&conversationId=c6#projects-native-request-run-decision%3Aapproval%3Aap%5F2",
         "/studio?workspaceId=ws%3Aone&conversationId=lead%3Aone",
     ]);
-    #[cfg(windows)]
     notification_taps::tests::assert_mission_taps(&hrefs.lock().unwrap());
 }
 
@@ -405,4 +404,41 @@ fn aggregate_sound_plays_once_even_when_toasts_are_disabled() {
         }
         assert_eq!(shown.lock().unwrap().len(), usize::from(enabled));
     }
+}
+
+/// The Coordinator's question says that it asks, and its tap opens that
+/// question; a command asked again (its time follows the key) opens its card.
+#[test]
+fn a_question_is_worded_as_one_and_each_request_opens_itself() {
+    let (_directory, _, shown, _, authority) = system_authority("{}", false);
+    let mut question = request("question");
+    question["eventId"] = json!("codevalanche-question:q_1");
+    assert_eq!(authority.invoke("notifications.publish", &question)["delivered"], json!(true));
+    assert_eq!(shown.lock().unwrap()[0], copy::words("en", "question").unwrap());
+    assert_eq!(request_fragment("codevalanche-question:q_1"), "#projects-native-request-run-decision%3Aquestion%3Aq%5F1");
+    assert_eq!(request_fragment("codevalanche-approval:chkreq_1::1766480000000"), "#projects-native-request-run-decision%3Aapproval%3Achkreq%5F1");
+}
+
+/// The run's signed lane and the open window announce the same event. When
+/// the system refuses the first one, the other still shows it, and only once.
+#[test]
+fn an_announcement_the_system_refused_is_shown_by_the_next_lane() {
+    let (_directory, _, shown, _, mut authority) = system_authority("{}", true);
+    let show = std::mem::replace(&mut authority.config.presenter, unavailable_presenter());
+    let refuse = Arc::new(AtomicBool::new(true));
+    let (refused, observed) = (refuse.clone(), shown.clone());
+    authority.config.presenter = Arc::new(move |title, body, href| {
+        if refused.load(Ordering::Acquire) { return show(title, body, href); }
+        observed.lock().expect("shown").push((title.to_owned(), body.to_owned()));
+        Ok(())
+    });
+    let approval = project_notification("approval", "codevalanche-approval:ap_1");
+    assert_eq!(authority.publish_run_notification(&approval)["system"]["ok"], json!(false), "control: refused");
+    refuse.store(false, Ordering::Release);
+    let mut mounted = request("approval");
+    mounted["eventId"] = json!("codevalanche-approval:ap_1");
+    assert_eq!(authority.invoke("notifications.publish", &mounted)["delivered"], json!(true), "shown by the window");
+    assert_eq!(authority.publish_run_notification(&approval)["system"]["deduplicated"], json!(true));
+    assert_eq!(authority.invoke("notifications.publish", &mounted)["deduplicated"], json!(true));
+    assert_eq!(shown.lock().expect("shown").len(), 1, "once");
 }

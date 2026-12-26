@@ -320,3 +320,109 @@ fn moved_project_does_not_apply_an_earlier_git_request_to_its_replacement() {
         .unwrap()
         .is_empty());
 }
+
+/// N13: every project waited for as long as Git made one agent's copy. Its post-checkout hook holds
+/// that copy in the middle here.
+#[test]
+fn a_copy_being_made_holds_its_own_repository_and_project_and_no_other() {
+    let (_dir, mut ctx) = setup();
+    for dir in [&mut ctx.profile_dir, &mut ctx.home_dir, &mut ctx.storage_root] {
+        std::fs::create_dir_all(&*dir).unwrap();
+        *dir = PathBuf::from(dir.canonicalize().unwrap().to_string_lossy().trim_start_matches(r"\\?\"));
+    }
+    let root = ctx.home_dir.join("CopyA");
+    let other = ctx.home_dir.join("CopyB");
+    init(&root);
+    init(&other);
+    let a = project_at(&ctx, "CopyA", &root);
+    let b = project_at(&ctx, "CopyB", &other);
+    let manifest = ctx.manifest(a.rsplit('/').next().unwrap()).unwrap();
+    let (begun, go) = (ctx.home_dir.join("begun"), ctx.home_dir.join("go"));
+    let slashes = |p: &Path| p.to_string_lossy().trim_start_matches(r"\\?\").replace('\\', "/");
+    let hook = root.join(".git/hooks/post-checkout");
+    std::fs::create_dir_all(hook.parent().unwrap()).unwrap();
+    std::fs::write(&hook, format!("#!/bin/sh\necho x >> '{}'\nwhile [ ! -f '{}' ]; do sleep 0.05; done\n", slashes(&begun), slashes(&go))).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    let copy = |conversation: &str| {
+        let made = git::handle_owned_worktree_in(&ctx, &manifest, &root, conversation, &json!({
+            "action":"worktree-create","branch":format!("projects/{conversation}"),"createBranch":true,"startPoint":"HEAD"
+        })).unwrap();
+        let made = if made["result"].is_object() { made["result"].clone() } else { made };
+        assert_eq!(made["ok"], true, "{made}");
+        PathBuf::from(made["worktreePath"].as_str().unwrap())
+    };
+    let write = |route: &str, query: &[(&str, &str)]| {
+        let host = Host { deny: false };
+        let saved = call(&ctx, &host, "PUT", &format!("{route}/files"), query, json!({"path":"note.txt","content":"mine\n","expectedPreviousContentSha256":"absent"}));
+        assert_eq!(saved.status, 200, "{}", saved.body);
+        let read = call(&ctx, &host, "GET", &format!("{route}/files"), &[query, &[("path", "note.txt")]].concat(), Value::Null);
+        assert_eq!(read.status, 200, "{}", read.body);
+    };
+    let copies_begun = || std::fs::read_to_string(&begun).map_or(0, |s| s.lines().count());
+    let (ctx, copy, a, b) = (&ctx, &copy, a.as_str(), b.as_str());
+    let post = |method: &str, route: String, query: &[(&str, &str)], body: Value| {
+        let answer = call(ctx, &Host { deny: false }, method, &route, query, body);
+        assert_eq!(answer.status, 200, "{route}: {}", answer.body);
+    };
+    let post = &post;
+    // Makes a copy, holds it in its hook, and gives what went on and what ended before it.
+    let hold = |conversation: &'static str, free: Vec<(&'static str, Box<dyn FnOnce() + Send + '_>)>, held: Vec<(&'static str, Box<dyn FnOnce() + Send + '_>)>| {
+        let _ = std::fs::remove_file(&go);
+        let before = copies_begun();
+        thread::scope(|s| {
+            let copying = s.spawn(|| copy(conversation));
+            let start = Instant::now();
+            while copies_begun() == before {
+                assert!(start.elapsed() < Duration::from_secs(20), "the copy never reached its hook");
+                thread::park_timeout(Duration::from_millis(20));
+            }
+            let (ended, seen) = mpsc::channel();
+            let run = |(name, work)| {
+                let (ended, work): (_, Box<dyn FnOnce() + Send>) = (ended.clone(), work);
+                s.spawn(move || { work(); let _ = ended.send(name); })
+            };
+            let mut all: Vec<_> = held.into_iter().map(run).collect();
+            // Time to reach what holds them, and to be seen when nothing does.
+            let mut before_copy: Vec<_> = seen.recv_timeout(Duration::from_millis(500)).into_iter().collect();
+            let expected = free.len();
+            all.extend(free.into_iter().map(run));
+            while before_copy.len() < expected {
+                let Ok(name) = seen.recv_timeout(Duration::from_secs(10)) else { break };
+                before_copy.push(name);
+            }
+            while let Ok(name) = seen.recv_timeout(Duration::from_secs(1)) { before_copy.push(name); }
+            std::fs::write(&go, "").unwrap();
+            let made = copying.join().unwrap();
+            for work in all { work.join().unwrap(); }
+            assert!(git::registered_worktree(&root, &made));
+            before_copy.sort_unstable();
+            before_copy
+        })
+    };
+    let ended = hold("first", vec![
+        ("files of another project", Box::new(|| write(b, &[]))),
+        ("files of the project", Box::new(|| write(a, &[]))),
+    ], vec![
+        ("a second copy", Box::new(|| { copy("second"); })),
+        ("a Git change", Box::new(|| post("POST", format!("{a}/git"), &[],
+            json!({"surface":"activity_git","action":"create_branch","name":"mine","applyPrefix":false,"checkout":false})))),
+    ]);
+    assert_eq!(ended, ["files of another project", "files of the project"]);
+    let own = |conversation: &str| git::owned_worktree_path(ctx, &manifest, conversation);
+    assert!(git::registered_worktree(&root, &own("second")) && own("second") != own("first"));
+    assert!(git::run(&root, &["rev-parse", "--verify", "refs/heads/mine"]).is_ok());
+    let id = a.rsplit('/').next();
+    let ended = hold("third", vec![
+        ("the registry", Box::new(|| { project_at(ctx, "CopyB", &other); })),
+    ], vec![
+        ("the deletion of the project", Box::new(|| {
+            codevalanche_projects::registry::handle(ctx, "DELETE", id, &Default::default(), &Value::Null).unwrap();
+        })),
+    ]);
+    assert_eq!(ended, ["the registry"]);
+    assert!(ctx.manifest(id.unwrap()).is_err(), "deleted once the copy was done");
+}

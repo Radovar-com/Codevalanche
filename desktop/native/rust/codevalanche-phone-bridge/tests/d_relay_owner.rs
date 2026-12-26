@@ -75,6 +75,30 @@ fn first_enable_provisions_a_private_derived_relay_room_once_and_never_rewrites_
     assert_eq!(fs::read_to_string(&file).unwrap(), r#"{"enabled":false}"#);
 }
 
+/// A power cut or a full disk between creating the file and writing it.
+#[test]
+fn a_first_enable_that_was_cut_short_is_provisioned_again_and_an_owners_own_bytes_are_kept() {
+    let root = tempfile::tempdir().unwrap();
+    let registry = root.path().join("devices.json");
+    let file = root.path().join(COMPANION_RELAY_OWNER_CONFIG_FILE);
+    let origin = "wss://relay.controlled.invalid";
+    for cut in [&b""[..], &[0u8; 200][..]] {
+        fs::write(&file, cut).unwrap();
+        assert_eq!(ensure_with_random(&registry, origin, |b| b.fill(9)), Ok(true), "{} bytes", cut.len());
+        assert!(read_companion_relay_owner_config(&registry).unwrap().is_some());
+        assert_eq!(ensure_companion_relay_owner_config(&registry, origin), Ok(false), "once");
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1, "no temporary file stays");
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+    fs::write(&file, "{\"enabled\":tru").unwrap();
+    assert_eq!(ensure_companion_relay_owner_config(&registry, origin), Ok(false));
+    assert_eq!(fs::read_to_string(&file).unwrap(), "{\"enabled\":tru");
+}
+
 #[test]
 fn epochs_are_persisted_from_actual_key_fingerprints_with_durable_deletion_tombstones_and_no_secret_storage() {
     let root = tempfile::tempdir().unwrap();

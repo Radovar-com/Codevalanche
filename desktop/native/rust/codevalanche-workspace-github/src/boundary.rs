@@ -31,9 +31,10 @@ pub(crate) fn review_body(v: &Value) -> bool {
         && matches!(v["event"].as_str(), Some("approve" | "request_changes" | "comment"))
         && v.get("body").is_none_or(|b| text(b, 0, 20000))
 }
-/// f30b: `{"action":"merge","method":"merge"|"squash"|"rebase"}`.
+/// f30b: `{"action":"merge","method":"merge"|"squash"|"rebase","headSha"}`: the commit the person was looking at.
 pub(crate) fn merge_body(v: &Value) -> bool {
-    strict(v, &["action", "method"]) && v["action"] == "merge" && matches!(v["method"].as_str(), Some("merge" | "squash" | "rebase"))
+    strict(v, &["action", "method", "headSha"]) && v["action"] == "merge" && matches!(v["method"].as_str(), Some("merge" | "squash" | "rebase"))
+        && text(&v["headSha"], 40, 40)
 }
 /// f30b: `{"action":"line_comment","path","line","commitId","body"}`: one inline comment.
 pub(crate) fn line_comment_body(v: &Value) -> bool {
@@ -221,10 +222,11 @@ mod f30b_body_tests {
     use serde_json::json;
     #[test]
     fn merge_and_line_comment_bodies_are_exact() {
-        assert!(merge_body(&json!({"action":"merge","method":"squash"})));
-        assert!(!merge_body(&json!({"action":"merge","method":"fast-forward"})));
-        assert!(!merge_body(&json!({"action":"merge","method":"merge","admin":true})));
-        let sha = "b".repeat(40);
+        let sha = "a".repeat(40);
+        assert!(merge_body(&json!({"action":"merge","method":"squash","headSha":sha})));
+        assert!(!merge_body(&json!({"action":"merge","method":"squash"})), "a merge says which commit was on screen");
+        assert!(!merge_body(&json!({"action":"merge","method":"fast-forward","headSha":sha})));
+        assert!(!merge_body(&json!({"action":"merge","method":"merge","headSha":sha,"admin":true})));
         assert!(line_comment_body(&json!({"action":"line_comment","path":"a.js","line":3,"commitId":sha,"body":"x"})));
         assert!(!line_comment_body(&json!({"action":"line_comment","path":"a.js","line":0,"commitId":sha,"body":"x"})));
         assert!(!line_comment_body(&json!({"action":"line_comment","path":"a.js","line":3,"commitId":"short","body":"x"})));

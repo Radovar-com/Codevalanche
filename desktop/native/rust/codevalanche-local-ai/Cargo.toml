@@ -1,0 +1,42 @@
+[package]
+name = "codevalanche-local-ai"
+version.workspace = true
+edition.workspace = true
+publish = false
+description = "Local model services, native runtime packs and shared file authority."
+
+[features]
+default = ["local-ai"]
+accounts = []
+models = ["accounts"]
+qualification = ["accounts"]
+local-ai = ["qualification", "codevalanche-ai-transport/local-ai"]
+
+[dependencies]
+codevalanche-ai-transport = { path = "../codevalanche-ai-transport" }
+codevalanche-platform = { path = "../codevalanche-platform" }
+codevalanche-settings-domain = { path = "../../../domains/settings" }
+codevalanche-engine-control = { path = "../engine-host/codevalanche-engine-control" }
+codevalanche-downloader = { path = "../downloader/codevalanche-downloader" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
+codevalanche-process-supervisor = { path = "../process-supervisor" }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { package = "codevalanche-ai-json", path = "../vendor/codevalanche-ai-json", features = ["unbounded_depth", "float_roundtrip", "arbitrary_precision"] }
+sha2 = { workspace = true }
+rand = { workspace = true }
+chrono = { workspace = true, features = ["clock"] }
+url.workspace = true
+base64.workspace = true
+uuid = { workspace = true, features = ["v4"] }
+ring = { workspace = true }
+libc = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+ureq = { workspace = true, features = ["native-tls", "json"] }
+
+[lints]
+workspace = true

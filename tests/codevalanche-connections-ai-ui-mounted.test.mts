@@ -239,7 +239,7 @@ test("Back after saving opens the saved instance instead of creating a second dr
   assert.equal(await page.locator("input").count(), 0)
 })
 
-for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]) {
+for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
   test("list, detail and three wizard steps render translated at phone width: " + locale, async t => {
     const module = await import("../lib/localization/bundles/" + locale + "Settings.ts")
     const copy = Object.values(module).find(value => value && typeof value === "object" && "settings.aiConnections.title" in value) as Record<string, string> | undefined

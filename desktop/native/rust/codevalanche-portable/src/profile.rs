@@ -5,7 +5,7 @@ use crate::{
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use codevalanche_conversations::{attachments, conversations, messages, Context};
-use codevalanche_fs_journal::{
+use codevalanche_fs_atomic::{
     atomic::{replace_writable_file, AtomicWriteOptions},
     FsLimits,
 };

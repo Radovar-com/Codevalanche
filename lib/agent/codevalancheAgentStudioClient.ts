@@ -1,3 +1,7 @@
+import { operationContracts } from "../generated/contracts/agent-actions/index.ts"
+import type { AgentMessageResponses } from "./codevalancheAgentMessage.generated.ts"
+import { isCodevalancheStopTimeout, readCodevalancheAgentStopResult } from "./codevalancheAgentStopResult.ts"
+import { codevalancheHeldAsks } from "../client-runtime/codevalancheHeldAsks.ts"
 import type { CodevalancheProjectsActionChange } from "../projects/codevalancheProjectsActionChanges.ts"
 import { agentMessageNativeTerminalOutcomes, agentMessageRoutes } from "../generated/contracts/agent-message/index.ts"
 import { buildCodevalancheVoiceTurnPrompt, stripCodevalancheVoiceTurnInstruction } from "../codevalanche/voice/codevalancheVoiceSpokenReply.ts"
@@ -77,6 +81,8 @@ export type CodevalancheAgentStudioSendResult = CodevalancheAgentStudioClientRes
   /** A durable admission whose dispatch failed without proven claim or settlement. */
   retryAdmittedSend?: { runId: string }
   restoreSend?: (onEvents: (events: readonly CodevalancheAgentEvent[]) => void) => Promise<CodevalancheAgentStudioRestoreResult>
+  /** The events this send has delivered: what follows the run after its stream continues from them. */
+  sendLedger?: CodevalancheAgentStudioRunEventLedger
   sendStream: true
 }
 
@@ -104,34 +110,48 @@ export async function cancelCodevalancheAgentStudioRun(input: {
   projection: CodevalancheAgentStudioProjection
   reason?: string
   fetchImpl?: CodevalancheAgentProtocolFetch
-}): Promise<CodevalancheAgentStudioClientResult> {
-  const runId = input.projection.runId
-  if (!runId) return { ok: false, runId: null, projection: input.projection, error: "missing_run_id" }
-  const fetchImpl = input.fetchImpl || fetch
-  const { runId: targetRunId, operation: cancel } = prepareCodevalancheClientRunCancel(runId, requestCodevalancheAgentRunCancel)
-  const cancelled = await cancel({
-    runId: targetRunId,
-    reason: input.reason || "user",
-    autoCancelIfSafe: true,
-  }, fetchImpl)
-  // The cancel command owns its own deadline. Its subsequent events read uses
-  // the same deadline as the other local Studio run reads.
-  const eventsFetch = isPlainRouteFetch(fetchImpl) ? readStudioRunWithinDeadline : fetchImpl
-  const result: CodevalancheAgentStudioClientResult = cancelled.ok
-    ? await buildStudioClientResultFromResponse(cancelled, eventsFetch).catch((error: unknown) => {
-      if (!(error instanceof Error && "code" in error && error.code === "native_request_timeout")
-        || cancelled.runId !== runId || cancelled.state?.runId !== runId) throw error
-      // We still have the receipt for this run. Losing the events read cannot
-      // change an acknowledged Stop into a refusal or a terminal confirmation.
-      return { ok: true, runId, projection: buildCodevalancheAgentStudioProjection({ state: cancelled.state }) }
-    })
-    : buildFailedStudioClientResult(cancelled, input.projection)
-  const rawPause = "queuePause" in cancelled ? cancelled.queuePause : null
-  const pause = rawPause && typeof rawPause === "object" ? rawPause as Record<string, unknown> : null
-  if (pause && typeof pause.attempted === "boolean" && typeof pause.paused === "boolean") {
-    result.queuePause = { attempted: pause.attempted, paused: pause.paused, error: typeof pause.error === "string" ? pause.error : null }
+}): Promise<CodevalancheAgentStudioClientResult & Pick<AgentMessageResponses["runs.cancel"], "answerKept">> {
+  const { projection, fetchImpl = fetch } = input
+  if (!projection.runId) return { ok: false, runId: null, projection, error: "missing_run_id" }
+  const { runId, operation: cancel } = prepareCodevalancheClientRunCancel(projection.runId, requestCodevalancheAgentRunCancel)
+  let receipt: AgentMessageResponses["runs.cancel"] | undefined
+  let expired: unknown
+  try {
+    receipt = await cancel({ runId, reason: input.reason, autoCancelIfSafe: true }, fetchImpl)
+  } catch (error) {
+    if (!isCodevalancheStopTimeout(error)) throw error
+    expired = error
   }
-  return result
+  if (receipt && !receipt.ok) {
+    return { ok: false, runId, projection, error: receipt.error || "agent_protocol_failed", queuePause: receipt.queuePause }
+  }
+  // An acknowledgement and a lost reply each need just one read. Keep the two effects separate.
+  const result = await readCodevalancheAgentStopResult(runId, fetchImpl).catch((error: unknown) => {
+    if (expired) throw expired
+    if (isCodevalancheStopTimeout(error) || (error instanceof Error && "code" in error && error.code === "native_request_timeout")) {
+      return undefined
+    }
+    throw error
+  })
+  const { confirmedStatus, pendingStatus } = operationContracts["runs.cancel"].policy.values
+  if (expired && result?.state.status !== confirmedStatus[0] && result?.state.status !== pendingStatus[0]) throw expired
+  const effects = { queuePause: receipt?.queuePause, answerKept: receipt?.answerKept }
+  if (result) {
+    const next = buildCodevalancheAgentStudioProjection(result)
+    if (next.runId === runId) return { ok: true, runId, projection: next, ...effects }
+  }
+  // A legacy receipt may contain only a status. Never treat it as a full run snapshot.
+  const status = receipt?.state?.status
+  if (receipt?.runId === runId && receipt.state?.runId === runId && (status === confirmedStatus[0] || status === pendingStatus[0])) {
+    const ended = status === confirmedStatus[0]
+    return { ok: true, runId, ...effects, projection: {
+      ...projection, status, nativeRunStatus: status,
+      cancellation: { requested: true, phase: ended ? confirmedStatus[0] : "requested", boundaryLabel: null, detail: null },
+      ...(ended ? { pendingApproval: null, pendingRemoteApproval: null, olderPendingApprovals: [],
+        pendingUserQuestion: null, runningExternalToolCallId: null } : {}),
+    } }
+  }
+  return { ok: false, runId, projection, error: "invalid_agent_protocol_response", ...effects }
 }
 
 /**
@@ -562,6 +582,11 @@ export async function startCodevalancheAgentStudioExternalRun(input: {
   onRunStarted?: (runId: string) => void | Promise<void>
   hasPendingAuthorizedStop?: () => boolean
   signal?: AbortSignal
+  /**
+   * Lets the stream's connection go once the engine has confirmed the message; the run goes on.
+   * The answer is the one of a lost connection: the caller follows the run from `sendLedger`.
+   */
+  park?: AbortSignal
   queueClaim?: import("../codevalanche/workspace/workspacePromptQueueRunBinding.ts").WorkspacePromptQueueRunBinding | null
 }): Promise<CodevalancheAgentStudioSendResult> {
   const fetchImpl = input.fetchImpl || fetch
@@ -629,8 +654,10 @@ export async function startCodevalancheAgentStudioExternalRun(input: {
   const lost = (held: CodevalancheAgentStudioRunEventLedger, error: string): CodevalancheAgentStudioSendResult => ({
     ...buildTransportLostStudioClientResult(held.runId, error),
     sendStream: true,
+    sendLedger: held,
+    // A parked stream never brings its last frame, so a quota pause is asked for, as on reopening.
     restoreSend: (onNewEvents) => restoreCodevalancheAgentStudioRunSince({
-      ledger: held, fetchImpl, signal: input.signal, observeOnly: true, pageEvents: {}, onNewEvents,
+      ledger: held, fetchImpl, signal: input.signal, observeOnly: !parking.signal.aborted, pageEvents: {}, onNewEvents,
     }),
   })
   const retryAdmitted = (runId: string, error: string): CodevalancheAgentStudioSendResult => ({
@@ -680,20 +707,28 @@ export async function startCodevalancheAgentStudioExternalRun(input: {
     return lost(await adoptRun(receipt.runId), error)
   }
   const receiptDeadline = startCodevalancheAgentSendReceiptDeadline(input.signal)
+  // Before the receipt this request is the message itself, and is never let go.
+  const parking = new AbortController()
+  let receiptTaken = false
+  const park = () => { if (receiptTaken) parking.abort(new DOMException("The run stream was let go.", "AbortError")) }
+  input.park?.addEventListener("abort", park, { once: true })
+  const streamSignal = input.park ? AbortSignal.any([receiptDeadline.signal, parking.signal]) : receiptDeadline.signal
   const { selectedModelId, ...toolRun } = normalizedRun
   const send = buildCodevalancheAgentStudioSend(normalizedRun, {
     ...toolRun,
     prompt: voiceTurn ? buildCodevalancheVoiceTurnPrompt(input.prompt) : input.prompt,
     ...(isCodevalancheAgentDefaultRunChoice(input.modelChoice) ? {} : { selectedModelId }),
-  }, receiptDeadline.signal)
-  const pendingSend = fetchImpl(agentMessageRoutes["runs.start"].path, send)
+  }, streamSignal)
+  // A Send goes ahead of the held asks, as a Stop does, until the engine has it.
+  const releaseUrgent = codevalancheHeldAsks.beginUrgent()
   try {
+    const pendingSend = fetchImpl(agentMessageRoutes["runs.start"].path, send)
     const response = await readCodevalancheAgentStudioSendStream(await pendingSend, {
       admissionKey: normalizedRun.admissionKey,
       incidentId: input.incidentId?.trim(),
       workspaceId: input.workspaceId?.trim(),
       conversationId: input.conversationId,
-      signal: receiptDeadline.signal,
+      signal: streamSignal,
       onHeartbeat: input.onHeartbeat,
       onProjectsAction: input.onProjectsAction,
       onChunk: voiceTurn ? undefined : () => {
@@ -701,6 +736,7 @@ export async function startCodevalancheAgentStudioExternalRun(input: {
       },
       onReceipt: async (started, seqs) => {
         receiptDeadline.settle()
+        releaseUrgent()
         // adoptRun registers the id synchronously, then may await a queue
         // claim or a latched Stop. Publish its binding in the same turn,
         // before any follow-up can observe the id without its selector.
@@ -738,6 +774,8 @@ export async function startCodevalancheAgentStudioExternalRun(input: {
             } else if (!admitted) input.onProjection(projection)
           }
         }
+        receiptTaken = true
+        if (input.park?.aborted) park()
       },
       onEvent: (event) => {
         const nativeReceiptState = nativeStateReceipt?.state ?? waitingDecisionReceipt?.state
@@ -882,6 +920,8 @@ export async function startCodevalancheAgentStudioExternalRun(input: {
     }
   } finally {
     streamSettled = true
+    releaseUrgent()
+    input.park?.removeEventListener("abort", park)
     receiptDeadline.settle()
   }
 }

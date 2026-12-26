@@ -38,6 +38,7 @@ pub struct TurnUsage {
     latest: Option<[u64; 4]>,
     kept: [u64; 4],
     counted: bool,
+    started: bool,
 }
 fn add4(a: [u64; 4], b: [u64; 4]) -> [u64; 4] {
     [0, 1, 2, 3].map(|i| a[i].saturating_add(b[i]))
@@ -46,6 +47,17 @@ fn sub4(a: [u64; 4], b: [u64; 4]) -> [u64; 4] {
     [0, 1, 2, 3].map(|i| a[i].saturating_sub(b[i]))
 }
 impl TurnUsage {
+    /// The run's first turn began. A resumed thread sends its last reading
+    /// again before that: those tokens belong to the run that spent them.
+    /// Answers whether anything counted so far was left out.
+    pub fn turn_started(&mut self) -> bool {
+        if std::mem::replace(&mut self.started, true) {
+            return false;
+        }
+        self.base = self.latest;
+        self.kept = [0; 4];
+        std::mem::take(&mut self.counted)
+    }
     /// Adds one reading and answers the run's tokens so far, as
     /// `{input_tokens, cached_input_tokens, output_tokens,
     /// reasoning_output_tokens}`; `Null` until a reading had counters.
@@ -98,18 +110,10 @@ pub fn read_context_window(input: &Value) -> Value {
     } else {
         token
     };
+    // Cached tokens are part of the input and reasoning is part of the output:
+    // neither is added again. Without both counts the context is not known.
     let active = number(alias(last, "totalTokens", "total_tokens")).or_else(|| {
-        Some(
-            number(alias(last, "inputTokens", "input_tokens"))?
-                + number(alias(last, "cachedInputTokens", "cached_input_tokens")).unwrap_or(0)
-                + number(alias(last, "outputTokens", "output_tokens")).unwrap_or(0)
-                + number(alias(
-                    last,
-                    "reasoningOutputTokens",
-                    "reasoning_output_tokens",
-                ))
-                .unwrap_or(0),
-        )
+        number(alias(last, "inputTokens", "input_tokens"))?.checked_add(number(alias(last, "outputTokens", "output_tokens"))?)
     });
     let Some(active) = active else {
         return Value::Null;
@@ -416,4 +420,20 @@ fn words(text: &str) -> Option<Vec<String>> {
         tokens.push(current);
     }
     Some(tokens)
+}
+#[cfg(test)]
+#[test]
+fn a_context_without_a_total_adds_no_token_twice_and_guesses_none() {
+    // The rows of tests/agents/codex-context-without-total.test.mts.
+    let rows = [
+        (json!({"inputTokens":100,"cachedInputTokens":80,"outputTokens":20,"reasoningOutputTokens":10,"totalTokens":120}), json!(120)),
+        (json!({"inputTokens":100,"cachedInputTokens":80,"outputTokens":20,"reasoningOutputTokens":10}), json!(120)),
+        (json!({"input_tokens":100,"cached_input_tokens":80,"output_tokens":20,"reasoning_output_tokens":10}), json!(120)),
+        (json!({"inputTokens":100,"cachedInputTokens":80}), Value::Null),
+        (json!({"cachedInputTokens":80,"outputTokens":20}), Value::Null),
+    ];
+    for (last, active) in rows {
+        let window = read_context_window(&json!({"threadId":"t","turnId":"u","tokenUsage":{"last":last,"modelContextWindow":200}}));
+        assert_eq!(window["activeContextTokens"], active, "{last}");
+    }
 }

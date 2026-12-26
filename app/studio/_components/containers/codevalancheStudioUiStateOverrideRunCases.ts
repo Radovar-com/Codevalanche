@@ -148,7 +148,7 @@ export const CODEVALANCHE_STUDIO_UI_STATE_RUN_CASES: CodevalancheStudioUiStateOv
             multiSelect: false,
             allowOther: false,
             options: [
-              { id: "stable", label: "Stable" },
+              { id: "stable", label: "Stable (Recommended)" },
               { id: "beta", label: "Beta" },
             ],
           },

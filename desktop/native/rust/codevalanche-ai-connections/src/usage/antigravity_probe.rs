@@ -17,14 +17,12 @@
 use super::*;
 use crate::antigravity_policy::{antigravity_limits_readable, ANTIGRAVITY_REFUSED};
 use std::{
-    sync::{Arc, Condvar, Mutex, OnceLock},
-    time::{Duration, Instant},
+    sync::{Arc, OnceLock},
+    time::Duration,
 };
 
 /// A reading younger than this is shown as it is.
 pub const FRESH_MS: i64 = 120_000;
-/// After a failed or unavailable reading, wait this long before asking again.
-const BACKOFF_MS: i64 = 300_000;
 
 fn sanitized(name: &str) -> String {
     let lowered: String = name.trim().to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
@@ -114,7 +112,7 @@ pub fn note_path(ctx: &Context) -> PathBuf {
 fn note(ctx: &Context, step: &str, reason: &str) {
     let path = note_path(ctx);
     let _ = path.parent().map(std::fs::create_dir_all);
-    let _ = codevalanche_fs_journal::atomic::replace_file(&path, json!({"at": ctx.now_ms, "step": step, "reason": reason}).to_string().as_bytes());
+    let _ = codevalanche_fs_atomic::atomic::replace_file(&path, json!({"at": ctx.now_ms, "step": step, "reason": reason}).to_string().as_bytes());
 }
 
 /// `agy -p /quota --output-format json` (Antigravity CLI, 22 Nov 2026 on
@@ -159,7 +157,7 @@ fn agy_command(ctx: &Context) -> Option<PathBuf> {
 fn cli_windows(ctx: &Context) -> Result<Vec<Value>, String> {
     let command_path = agy_command(ctx).ok_or_else(|| "agy_not_found".to_owned())?;
     let mut command = std::process::Command::new(&command_path);
-    command.args(["-p", "/quota", "--output-format", "json"]).env_clear().envs(&ctx.env).current_dir(&ctx.user_data);
+    command.args(["-p", "/quota", "--output-format", "json"]).env_clear().envs(crate::accounts::environment::harness_environment(ctx)).current_dir(&ctx.user_data);
     let cancel = std::sync::atomic::AtomicBool::new(false);
     let requested = chrono::Utc::now().timestamp_millis();
     let output = codevalanche_platform::bounded_exchange::run_with_input(&mut command, &[], Duration::from_secs(30), 1024 * 1024, &cancel)
@@ -194,18 +192,8 @@ pub fn run(ctx: &Context) -> bool {
     filed
 }
 
-#[derive(Default)]
-struct Entry {
-    running: bool,
-    retry_after: i64,
-    done: u64,
-}
-#[derive(Default)]
-struct State {
-    entries: Mutex<BTreeMap<PathBuf, Entry>>,
-    finished: Condvar,
-}
-/// One reading at a time per usage store; a failure waits [`BACKOFF_MS`].
+use super::refresh::State;
+
 #[derive(Clone)]
 pub struct AntigravityProbe {
     state: Arc<State>,
@@ -226,35 +214,7 @@ impl AntigravityProbe {
         if fresh {
             return;
         }
-        let key = store_path(ctx);
-        let mut entries = self.state.entries.lock().unwrap_or_else(|e| e.into_inner());
-        let entry = entries.entry(key.clone()).or_default();
-        if !entry.running && ctx.now_ms < entry.retry_after {
-            return;
-        }
-        let generation = entry.done;
-        if !entry.running {
-            entry.running = true;
-            let (state, ctx, key) = (self.state.clone(), ctx.clone(), key.clone());
-            std::thread::spawn(move || {
-                let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&ctx))).unwrap_or(false);
-                let mut entries = state.entries.lock().unwrap_or_else(|e| e.into_inner());
-                let entry = entries.entry(key).or_default();
-                entry.retry_after = if ok { 0 } else { ctx.now_ms + BACKOFF_MS };
-                entry.running = false;
-                entry.done += 1;
-                state.finished.notify_all();
-            });
-        }
-        let Some(wait) = wait else { return };
-        let deadline = Instant::now() + wait;
-        while entries.get(&key).is_some_and(|entry| entry.done == generation) {
-            let left = deadline.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                break;
-            }
-            entries = self.state.finished.wait_timeout(entries, left).unwrap_or_else(|e| e.into_inner()).0;
-        }
+        self.state.refresh(store_path(ctx), ctx.now_ms, wait, ctx, run);
     }
 }
 
@@ -343,5 +303,33 @@ mod tests {
         let note: Value = serde_json::from_str(&std::fs::read_to_string(note_path(&ctx)).unwrap()).unwrap();
         let expected = if antigravity_limits_readable() { ("cli", "agy_not_found") } else { ("policy", ANTIGRAVITY_REFUSED) };
         assert_eq!((note["step"].as_str(), note["reason"].as_str()), (Some(expected.0), Some(expected.1)));
+    }
+
+    /// V16: `agy` was started with the app's whole environment, its session
+    /// secret and saved keys included. It gets the person's own.
+    #[cfg(unix)]
+    #[test]
+    fn the_quota_reading_hands_agy_nothing_the_app_holds_for_itself() {
+        use crate::native_custody::secrets_store::PROVIDER_ENV_VARS;
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let app = temp.path().join("app");
+        std::fs::create_dir_all(&app).unwrap();
+        let agy = temp.path().join(AGY);
+        // Names only, never a value.
+        std::fs::write(&agy, format!("#!/bin/sh\n/usr/bin/env | /usr/bin/sed 's/=.*//' > names\n/bin/cat <<'QUOTA'\n{CLI_QUOTA}\nQUOTA\n")).unwrap();
+        std::fs::set_permissions(&agy, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let keys: Vec<&str> = PROVIDER_ENV_VARS.iter().map(|(_, name)| *name).collect();
+        let own = ["CODEVALANCHE_SESSION_SECRET", "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN", "AI_USAGE_DIGEST_SECRET"];
+        let mut env: BTreeMap<String, String> = keys.iter().chain(&own).map(|name| ((*name).to_owned(), "synthetic".to_owned())).collect();
+        env.insert("CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA".into(), json!({"v":1,"added":keys,"original":{}}).to_string());
+        env.insert("PATH".into(), temp.path().to_string_lossy().into_owned());
+        env.insert("MY_OWN_VARIABLE".into(), "mine".into());
+        let ctx = Context::new(app.clone(), env, NOW, Arc::new(NoNetwork), Arc::new(NoSecrets)).unwrap();
+        assert!(!cli_windows(&ctx).unwrap().is_empty(), "the reading still works");
+        let names = std::fs::read_to_string(app.join("names")).unwrap();
+        assert!(names.lines().any(|name| name == "MY_OWN_VARIABLE"), "the person's own stays");
+        let leaked: Vec<&str> = names.lines().filter(|name| keys.contains(name) || own.contains(name) || name.starts_with("CODEVALANCHE_")).collect();
+        assert!(leaked.is_empty(), "agy was handed {leaked:?}");
     }
 }

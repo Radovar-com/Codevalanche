@@ -60,7 +60,8 @@ function authDocument(label: string, accountId: string): string {
 
 function makeHome(label: string, accountId: string): string {
   const home = mkdtempSync(path.join(os.tmpdir(), `codevalanche-codex-isolation-${label}-`))
-  writeFileSync(path.join(home, "auth.json"), authDocument(label, accountId), "utf8")
+  // Owner-only, as the Codex CLI writes it: the producer refuses a sign-in file others can read.
+  writeFileSync(path.join(home, "auth.json"), authDocument(label, accountId), { encoding: "utf8", mode: 0o600 })
   return home
 }
 
@@ -166,7 +167,7 @@ test("the same account on another model or another home starts fresh", async () 
   writeFileSync(
     path.join(cloneHome, "auth.json"),
     authDocument("model-home", "acct_shape"),
-    "utf8",
+    { encoding: "utf8", mode: 0o600 },
   )
   const otherHome = derive(cloneHome)
   assert.equal(otherHome.identity.account.accountRef, base.identity.account.accountRef)

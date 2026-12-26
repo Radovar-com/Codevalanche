@@ -53,6 +53,7 @@ fn the_short_text_still_says_what_the_playbooks_rules_protected() {
         ("the app wakes the Coordinator, no polling", "a turn that started agents can end; waiting inside it holds the owner's chat"),
         ("results are never invented", "what you tell the owner about a result is what you read in it"),
         ("active work is stopped only by the owner", "stopping work in flight"),
+        ("the owner's choice is a card with a recommendation", "missions_ask_owner asks them, with your recommendation"),
         ("every change goes to an agent", "so every change goes through an agent"),
         ("helpers only through Missions (probe S5, 1.1.46)", "A helper started any other way is invisible to the app and the owner"),
     ] {

@@ -1,8 +1,8 @@
 import { isCodevalancheWorkspaceCredentialOrInternalPath } from "./workspacePathPolicyShared.ts"
 
 export type ArtifactKind = "markdown" | "html" | "image" | "table" | "text" | "external"
-export type WorkspaceArtifactRecord = { path: string; conversationId: string; agent: string; createdAt: string }
-export type WorkspaceArtifact = WorkspaceArtifactRecord & { missing: boolean; modifiedAt: string | null; size: number; fromAgentCopy?: boolean }
+export type WorkspaceArtifactRecord = { path: string; conversationId: string; agent: string; createdAt: string; fromAgentCopy?: boolean }
+export type WorkspaceArtifact = WorkspaceArtifactRecord & { missing: boolean; modifiedAt: string | null; size: number }
 export type WorkspaceArtifactDocument = { path: string; kind: ArtifactKind; title: string; missing: boolean; modifiedAt: string | null; content: string | null; html?: string }
 
 export function safeArtifactPath(path: string): string | null {
@@ -23,16 +23,27 @@ export function artifactKind(path: string): ArtifactKind | null {
   if (["pdf", "docx", "xlsx", "pptx"].includes(ext ?? "")) return "external"
   return null
 }
-export function projectWorkspaceArtifacts(records: readonly WorkspaceArtifactRecord[], conversation: string): WorkspaceArtifactRecord[] {
-  const documents = new Map<string, WorkspaceArtifactRecord>()
+/**
+ * Which file a result is: the project's own (its path), or the one in an agent's copy of the project
+ * (that conversation and the path). Two agents' `report.html` are two results; the path alone is not one.
+ */
+export function workspaceArtifactKey(path: string, copyConversationId?: string | null): string {
+  return copyConversationId ? JSON.stringify([copyConversationId, path]) : path
+}
+export const workspaceArtifactRecordKey = (record: Pick<WorkspaceArtifactRecord, "path" | "conversationId" | "fromAgentCopy">) =>
+  workspaceArtifactKey(record.path, record.fromAgentCopy ? record.conversationId : null)
+
+export function projectWorkspaceArtifacts<T extends WorkspaceArtifactRecord>(records: readonly T[], conversation: string): T[] {
+  const documents = new Map<string, T>()
   for (const record of records) {
     const path = safeArtifactPath(record.path)
     if (!path || !artifactKind(path)) continue
-    const previous = documents.get(path)
-    if (!previous || previous.createdAt <= record.createdAt) documents.set(path, { ...record, path, agent: record.agent || previous?.agent || "" })
+    const key = workspaceArtifactRecordKey({ ...record, path })
+    const previous = documents.get(key)
+    if (!previous || previous.createdAt <= record.createdAt) documents.set(key, { ...record, path, agent: record.agent || previous?.agent || "" })
   }
   return [...documents.values()].sort((a, b) => Number(b.conversationId === conversation) - Number(a.conversationId === conversation)
-    || b.createdAt.localeCompare(a.createdAt) || a.path.localeCompare(b.path))
+    || b.createdAt.localeCompare(a.createdAt) || a.path.localeCompare(b.path) || a.conversationId.localeCompare(b.conversationId))
 }
 export function artifactTableRows(source: string, separator = ",", maxRows = Infinity, maxColumns = Infinity): string[][] {
   if (maxRows <= 0 || maxColumns <= 0) return []

@@ -1,5 +1,5 @@
 use super::{Lock, Result};
-use codevalanche_fs_journal::io_scope::{Observer, Scope};
+use codevalanche_fs_atomic::io_scope::{Observer, Scope};
 use std::{
     fs,
     io::{self, BufRead, Write},

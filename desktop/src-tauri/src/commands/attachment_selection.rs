@@ -7,7 +7,7 @@
 //! `msedgewebview2.exe` rather than by the Codevalanche window, modal, and
 //! behind an unrelated application that had jumped to the front. The whole app
 //! stayed blocked until the dialog was found and closed. The folder picker
-//! behind "Open Local Workspace" goes through this shell (`workspace_selection`)
+//! behind Projects ▸ + goes through this shell (`workspace_selection`)
 //! and opened normally. This module gives attachments the same door, with one
 //! addition the folder picker never had: the dialog's OWNER is the calling
 //! Studio window (`set_parent`), so Windows keeps it in front of that window
@@ -48,6 +48,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 use tauri::{State, WebviewWindow};
 
+use super::dialog_copy::{dialog_words, interface_language, DialogWords};
 use super::validation::{exact_object, Refusal};
 use super::ShellState;
 use crate::host_bridge::authorize_studio_caller;
@@ -81,10 +82,6 @@ pub const SUPPORTED_EXTENSIONS: &[&str] = &[
     "yml", "xml", "csv", "log", "ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "css", "html", "sql",
     "toml",
 ];
-
-/// The dialog titles. Constants, so nothing a renderer supplies can write them.
-pub const FILES_DIALOG_TITLE: &str = "Add photos & files";
-pub const FOLDER_DIALOG_TITLE: &str = "Add folder";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PickKind {
@@ -275,20 +272,21 @@ pub fn answer_for_outcome(kind: PickKind, outcome: PickOutcome) -> Value {
 pub fn show_attachment_dialog(
     owner: &crate::window::dialog_centring::OwnerWindow,
     kind: PickKind,
+    words: &DialogWords,
 ) -> PickOutcome {
     let dialog = rfd::FileDialog::new().set_parent(owner);
     match kind {
         PickKind::Files => match dialog
-            .set_title(FILES_DIALOG_TITLE)
-            .add_filter("Supported files", SUPPORTED_EXTENSIONS)
-            .add_filter("All files", &["*"])
+            .set_title(&words.add_files)
+            .add_filter(&words.supported_files, SUPPORTED_EXTENSIONS)
+            .add_filter(&words.all_files, &["*"])
             .pick_files()
         {
             None => PickOutcome::Cancelled,
             Some(paths) if paths.is_empty() => PickOutcome::Unavailable,
             Some(paths) => PickOutcome::Selected(paths),
         },
-        PickKind::Folder => match dialog.set_title(FOLDER_DIALOG_TITLE).pick_folder() {
+        PickKind::Folder => match dialog.set_title(&words.add_folder).pick_folder() {
             None => PickOutcome::Cancelled,
             Some(path) => PickOutcome::Selected(vec![path]),
         },
@@ -296,29 +294,29 @@ pub fn show_attachment_dialog(
 }
 
 #[cfg(windows)]
-fn pick_with_dialog(window: &WebviewWindow, kind: PickKind) -> PickOutcome {
+fn pick_with_dialog(window: &WebviewWindow, kind: PickKind, words: DialogWords) -> PickOutcome {
     // The Studio window's handle, read here (a worker thread may ask Tauri for
     // it) and carried to the dialog thread as a number.
     let Ok(owner) = window.hwnd() else {
         return PickOutcome::Unavailable;
     };
     crate::window::dialog_centring::show_owned_dialog(owner.0 as isize, move |owner| {
-        show_attachment_dialog(owner, kind)
+        show_attachment_dialog(owner, kind, &words)
     })
     .unwrap_or(PickOutcome::Unavailable)
 }
 
 #[cfg(not(windows))]
-fn pick_with_dialog(window: &WebviewWindow, kind: PickKind) -> PickOutcome {
+fn pick_with_dialog(window: &WebviewWindow, kind: PickKind, words: DialogWords) -> PickOutcome {
     use tauri_plugin_dialog::DialogExt;
     // OWNED BY THE CALLING WINDOW. This is the whole fix: without a parent the
     // dialog has no owner to centre on or to stay in front of.
     let builder = window.dialog().file().set_parent(window);
     match kind {
         PickKind::Files => match builder
-            .set_title(FILES_DIALOG_TITLE)
-            .add_filter("Supported files", SUPPORTED_EXTENSIONS)
-            .add_filter("All files", &["*"])
+            .set_title(&words.add_files)
+            .add_filter(&words.supported_files, SUPPORTED_EXTENSIONS)
+            .add_filter(&words.all_files, &["*"])
             .blocking_pick_files()
         {
             None => PickOutcome::Cancelled,
@@ -335,7 +333,7 @@ fn pick_with_dialog(window: &WebviewWindow, kind: PickKind) -> PickOutcome {
             }
         },
         PickKind::Folder => match builder
-            .set_title(FOLDER_DIALOG_TITLE)
+            .set_title(&words.add_folder)
             .blocking_pick_folder()
         {
             None => PickOutcome::Cancelled,
@@ -362,8 +360,14 @@ pub async fn attachment_selection_pick(
         Ok(kind) => kind,
         Err(refusal) => return Ok(refusal.to_value()),
     };
+    let settings_path = shell
+        .runtime
+        .lock()
+        .ok()
+        .and_then(|runtime| runtime.as_ref().map(|runtime| runtime.settings_path.clone()));
     Ok(tauri::async_runtime::spawn_blocking(move || {
-        let outcome = pick_with_dialog(&window, kind);
+        let language = settings_path.map_or_else(|| "en".to_owned(), |path| interface_language(&path));
+        let outcome = pick_with_dialog(&window, kind, dialog_words(&language));
         answer_for_outcome(kind, outcome)
     })
     .await
@@ -500,11 +504,5 @@ mod tests {
         );
         assert_eq!(answer["truncated"], json!(true));
         assert_eq!(answer["files"].as_array().unwrap().len(), MAX_FILES);
-    }
-
-    #[test]
-    fn the_dialog_titles_are_constants() {
-        assert_eq!(FILES_DIALOG_TITLE, "Add photos & files");
-        assert_eq!(FOLDER_DIALOG_TITLE, "Add folder");
     }
 }

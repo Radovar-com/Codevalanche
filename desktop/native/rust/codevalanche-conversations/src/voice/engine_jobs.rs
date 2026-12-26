@@ -176,7 +176,7 @@ fn transfer(host: &EngineHost, v: &catalog::Variant, operation: &Operation) -> R
             if meta.len() > v.size_bytes || partial.exists() {
                 std::fs::remove_file(&paths.staging_artifact_path)?;
             } else {
-                codevalanche_fs_journal::atomic::move_entry(&paths.staging_artifact_path, &partial)?;
+                codevalanche_fs_atomic::atomic::move_entry(&paths.staging_artifact_path, &partial)?;
             }
         }
         let received = if partial.exists() {
@@ -262,7 +262,7 @@ fn transfer(host: &EngineHost, v: &catalog::Variant, operation: &Operation) -> R
                 ),
             ));
         }
-        codevalanche_fs_journal::atomic::move_entry(&paths.staging_dir, &paths.model_dir)?;
+        codevalanche_fs_atomic::atomic::move_entry(&paths.staging_dir, &paths.model_dir)?;
         let mut jobs = host.inner.jobs.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(j) = jobs.rows.get_mut(&v.id) {
             j.phase = "installed".into();

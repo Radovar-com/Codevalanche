@@ -70,6 +70,7 @@ impl Serialize for Message {
             "steerSegmentLead",
             "promptOrigin",
             "promptBodyKind",
+            "queueRowId",
             "status",
         ] {
             if k == "steerSegmentLead" {
@@ -197,6 +198,7 @@ pub(crate) fn validate(m: &mut Message) -> Result<()> {
         "steerSegmentLead",
         "promptOrigin",
         "promptBodyKind",
+        "queueRowId",
         "status",
     ];
     m.extra.retain(|k, _| KEYS.contains(&k.as_str()));
@@ -240,6 +242,12 @@ pub(crate) fn validate(m: &mut Message) -> Result<()> {
             || !canonical(m)
     }) {
         m.extra.remove("promptBodyKind");
+    }
+    // Only the run that started from the row may say which row it was.
+    if m.extra.get("queueRowId").is_some_and(|value| {
+        value.as_str().is_none_or(|id| id.is_empty() || id.chars().count() > 160) || m.role != "user" || !canonical(m)
+    }) {
+        m.extra.remove("queueRowId");
     }
     schema::extra(m)?;
     Ok(())
@@ -621,6 +629,21 @@ pub fn remove_runs(ctx: &Context, wid: &str, cid: &str, runs: &[String]) -> Resu
     crate::search::mutate(ctx, wid, || {
         let marker = migration::ensure(ctx, &root, wid)?;
         journal::Store::new(&root, wid, &cid, &marker.store_id)?.remove_runs(ctx, runs)
+    })
+}
+/// One steered message's row, taken back when the message returned to the queue.
+pub fn remove_runtime_row(ctx: &Context, wid: &str, cid: &str, message_id: &str) -> Result<()> {
+    let Some((run, _)) = message_id.strip_prefix("desktop-run-steer:").and_then(|rest| rest.split_once(':')) else {
+        return Err(Error::new(400, "conversation_message_not_removable", "conversation_message_not_removable"));
+    };
+    let root = ctx.metadata_root(wid, "workspace.edit")?;
+    let cid = normalize_id(cid);
+    assert_visible(&root, &cid)?;
+    crate::search::mutate(ctx, wid, || {
+        let marker = migration::ensure(ctx, &root, wid)?;
+        journal::Store::new(&root, wid, &cid, &marker.store_id)?.update_turn(ctx, run, &[message_id], |rows| {
+            Ok((rows.into_iter().filter(|row| row.id != message_id).collect(), ()))
+        })
     })
 }
 mod deletion_ids;

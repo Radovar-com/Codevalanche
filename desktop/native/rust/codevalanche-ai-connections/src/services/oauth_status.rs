@@ -27,6 +27,21 @@ pub(super) fn project(records: &BTreeMap<String, Value>, pending: Vec<String>) -
     ])
 }
 
+/// The refusals of RFC 6749 section 5.2 and RFC 8707, and Google's own two
+/// for an OAuth client that was deleted or disabled: the sign-in is dead in
+/// every case and only a new one helps.
+pub(super) const OAUTH_REFUSALS: [&str; 9] = [
+    "invalid_grant",
+    "invalid_client",
+    "unauthorized_client",
+    "invalid_request",
+    "invalid_scope",
+    "unsupported_grant_type",
+    "invalid_target",
+    "deleted_client",
+    "disabled_client",
+];
+
 #[cfg(test)]
 mod tests {
     use super::super::{store_path, wait_tests::poison, Pending, Services, Shared};
@@ -110,6 +125,9 @@ mod tests {
             now_ms: 20,
             transport: Arc::new(Offline),
             custody: Arc::new(Offline),
+            on_plan_reading: None,
+            #[cfg(feature = "local-ai")]
+            on_codex_trial_failed: None,
         };
         for reason in ["disconnect", "replace"] {
             let sessions = [

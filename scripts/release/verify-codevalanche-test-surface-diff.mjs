@@ -16,6 +16,8 @@ if (!worktree) {
 
 const revisions = worktree
   ? [{ label: "WORKTREE", parent: head, child: null, message: "" }]
+  // --net: the whole range as one change, so a merge of the base does not count its removals again.
+  : options.net ? [{ label: head, parent: base, child: head, message: "" }]
   : git(["rev-list", "--reverse", `${base}..${head}`]).trim().split(/\r?\n/u).filter(Boolean).map((child) => ({
       label: child,
       parent: `${child}^`,
@@ -34,7 +36,7 @@ const results = revisions.map((revision) => analyzeRevision(revision, rangeTrail
 const failures = results.flatMap((result) => result.failures.map((failure) => ({ revision: result.revision, ...failure })))
 const report = { schema: "codevalanche.test-surface-diff@2", base, head: worktree ? "WORKTREE" : head, results, failures }
 process.stdout.write(`${JSON.stringify(report, null, 2)}\n`)
-if (failures.length > 0) process.exit(1)
+if (failures.length > 0) process.exitCode = 1
 
 function analyzeRevision(revision, rangeTrailers) {
   const files = changedEligibleFiles(revision)
@@ -181,7 +183,9 @@ function collectRustSurface(file, source) {
   for (const match of source.matchAll(testFunction)) {
     if (!/#\s*\[\s*(?:(?:[A-Za-z0-9_]+)::)*test(?:\s*\([^\]]*\))?\s*\]/u.test(match[1])) continue
     const identity = `${file}::${match[2]}`
-    if (/#\s*\[\s*ignore(?:\s*=\s*"[^"\n]*"|\s*\([^\]]*\))?\s*\]/u.test(match[1])) disabled.push(identity)
+    // `#[cfg(any())]` is never true: the test is not even compiled.
+    if (/#\s*\[\s*cfg\s*\(\s*any\s*\(\s*\)\s*\)\s*\]/u.test(match[1])
+      || /#\s*\[\s*ignore(?:\s*=\s*"[^"\n]*"|\s*\([^\]]*\))?\s*\]/u.test(match[1])) disabled.push(identity)
     else active.push(identity)
   }
   return { active, disabled }
@@ -226,14 +230,16 @@ function git(args) {
 function parseArgs(args) {
   let base = null
   let head = "HEAD"
+  let net = false
   for (let index = 0; index < args.length; index += 1) {
     if (args[index] === "--base") base = args[++index] ?? null
     else if (args[index] === "--head") head = args[++index] ?? "HEAD"
     else if (args[index] === "--worktree") head = "WORKTREE"
+    else if (args[index] === "--net") net = true
     else fail("test_surface_argument_unknown", { argument: args[index] })
   }
   if (!base) fail("test_surface_base_required", {})
-  return { base, head }
+  return { base, head, net }
 }
 
 function fail(code, detail) {

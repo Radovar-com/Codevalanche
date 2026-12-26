@@ -10,6 +10,8 @@ const CHAT_BODY_SEARCH_DEBOUNCE_MS = 250
 export type SidebarSearchPhaseOutcome = {
   status: "pending" | "provided" | "success" | "failed" | "not_requested"
   count?: number
+  /** More matches exist on the server than one search reads. */
+  limited?: true
   statusCode?: number
   failure?: CodevalancheFailureText
 }
@@ -99,14 +101,15 @@ export function useCodevalancheStudioSidebarSearch(workspaceIds: readonly string
     if (!query) return () => controller.abort()
     const timer = window.setTimeout(() => {
       void (async () => {
+        const limited = new Set<string>()
         const entries = await readSearchPhase(allWorkspaceIds, controller.signal,
-          (workspaceId, signal) => fetchWorkspaceConversationBodySearch(workspaceId, query, { signal }),
+          (workspaceId, signal) => fetchWorkspaceConversationBodySearch(workspaceId, query, { signal, onLimited: () => limited.add(workspaceId) }),
           () => studioT("studio.search.messagesFailed"))
         if (controller.signal.aborted) return
         setBodies(current => ({
           key: bodyKey,
           data: Object.fromEntries(entries.map(entry => [entry.workspaceId, entry.outcome.status === "failed" && current.key === bodyKey ? current.data[entry.workspaceId] ?? [] : entry.values])),
-          outcomes: Object.fromEntries(entries.map(entry => [entry.workspaceId, entry.outcome])),
+          outcomes: Object.fromEntries(entries.map(entry => [entry.workspaceId, limited.has(entry.workspaceId) && entry.outcome.status === "success" ? { ...entry.outcome, limited: true } : entry.outcome])),
         }))
       })()
     }, CHAT_BODY_SEARCH_DEBOUNCE_MS)
@@ -126,6 +129,7 @@ export function useCodevalancheStudioSidebarSearch(workspaceIds: readonly string
     ["success", "provided"].includes(summaryOutcomes[id]?.status ?? "") &&
     (!query || bodyOutcomes[id]?.status === "success"))
   const isSearchIncomplete = failures.length > 0
+  const isSearchLimited = Object.values(bodyOutcomes).some(outcome => outcome.limited)
   const totalBodyFailure = Boolean(query) && allWorkspaceIds.length > 0 &&
     allWorkspaceIds.every(id => bodyOutcomes[id]?.status === "failed")
   const failure = totalBodyFailure ? bodyOutcomes[allWorkspaceIds[0]!]?.failure : failures[0]?.failure
@@ -145,6 +149,6 @@ export function useCodevalancheStudioSidebarSearch(workspaceIds: readonly string
     retrySearch: () => setRetryKey(key => key + 1),
     bodySearchHits, crossWorkspaceConversations,
     isBodySearchLoading, isSearchLoading, searchLoadError,
-    summaryOutcomes, bodyOutcomes, unauthorizedWorkspaceIds, isSearchCoverageComplete, isSearchIncomplete,
+    summaryOutcomes, bodyOutcomes, unauthorizedWorkspaceIds, isSearchCoverageComplete, isSearchIncomplete, isSearchLimited,
   }
 }

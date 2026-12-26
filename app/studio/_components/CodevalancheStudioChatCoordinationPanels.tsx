@@ -538,6 +538,7 @@ export function QueuedFollowUpPanel({
                   {isMenuOpen && menuTriggerBounds && typeof document !== "undefined" ? createPortal(
                     <MenuSurface aria-label={studioT("studio.core.moreQueuedFollowUpActions")} onClose={closeMenu}><div
                       ref={menuRef}
+                      data-codevalanche-floating-layer="menu"
                       className="fixed z-50 w-48 overflow-hidden rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-1 shadow-[var(--shadow-lg)]"
                       data-placement={menuPosition?.placement}
                       style={{

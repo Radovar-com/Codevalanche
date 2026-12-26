@@ -81,7 +81,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
-name = "codevalanche-fs-journal"
+name = "codevalanche-fs-journal-atomic"
 version = "0.1.0"
 dependencies = [
  "cap-fs-ext",
@@ -89,7 +89,7 @@ dependencies = [
  "codevalanche-fs-journal-platform",
  "codevalanche-process-birth",
  "codevalanche-sha256",
- "codevalanche-text-core",
+ "rustix",
  "serde",
  "serde_json",
 ]
@@ -123,7 +123,7 @@ version = "0.1.0"
 name = "codevalanche-process-supervisor"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "libc",
  "serde",
  "serde_json",
@@ -141,14 +141,6 @@ dependencies = [
 [[package]]
 name = "codevalanche-sha256"
 version = "0.1.0"
-
-[[package]]
-name = "codevalanche-text-core"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
 
 [[package]]
 name = "cpufeatures"
@@ -179,7 +171,7 @@ checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
 name = "diagnostic-logging-tests"
 version = "0.0.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-platform",
  "codevalanche-redaction",
  "regex",

@@ -141,6 +141,19 @@ fn split<T>(
     (gone, kept)
 }
 
+/// Membership only. Import needs no transcript contents or authority to remove files.
+pub(crate) fn bound_claude_sessions(profile: &Path) -> BTreeSet<String> {
+    records(profile, CLAUDE_MAP)
+        .into_iter()
+        .filter_map(|row| {
+            let id = row["sessionId"].as_str()?;
+            (is_id(id) && ["workspaceId", "conversationId"].iter().all(|field| {
+                row[*field].as_str().is_some_and(|s| !s.trim().is_empty())
+            })).then(|| id.to_owned())
+        })
+        .collect()
+}
+
 fn claude(profile: &Path, chats: &Chats, out: &mut Forgotten) {
     let rows = records(profile, CLAUDE_MAP);
     let (gone, _) = split(&rows, chats, "sessionId", |_| ());

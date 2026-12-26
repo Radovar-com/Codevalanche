@@ -325,6 +325,7 @@ function ComposerExample({ copy }: { copy: ReturnType<typeof vitrinaComposerCopy
         fastModeAvailability={{ available: false, bindingKey: null }}
         fastModeBindingKey={null}
         fastModeEnabled={false}
+        fastModeValue={null}
         fileInputRef={files}
         filteredProjectWorkspaces={[]}
         folderInputRef={folder}
@@ -355,7 +356,7 @@ function ComposerExample({ copy }: { copy: ReturnType<typeof vitrinaComposerCopy
         selectedPermissionHarnessId={permissionHarness}
         selectedProjectLabel={PREVIEW_WORKSPACE.name}
         setComposerTriggerMenu={noop}
-        setFastModeEnabledBindingKey={noop}
+        setFastModeSelection={noop}
         setIsDraggingFiles={setIsDraggingFiles}
         setIsVoiceRecording={setIsVoiceRecording}
         setProjectPickerQuery={noop}

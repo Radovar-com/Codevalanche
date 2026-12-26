@@ -14,7 +14,7 @@ sha2 = "0.10"
 url = "2"
 uuid = { version = "1", features = ["v4"] }
 regex = "1"
-codevalanche-fs-journal = { path = "../../native/rust/kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../../native/rust/codevalanche-fs-journal-atomic" }
 codevalanche-contained-fs = { path = "../../native/rust/codevalanche-contained-fs" }
 codevalanche-harness-registry = { path = "../../native/rust/codevalanche-harness-registry" }
 unicode-normalization = "0.1"

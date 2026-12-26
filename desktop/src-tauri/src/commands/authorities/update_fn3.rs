@@ -243,6 +243,8 @@ impl Drop for OwnedSetupGuard {
         }
     }
 }
+/// Below the 6 s a kept CLI has to take its next turn (`runtime::retained`).
+const ENDED_TURN_CLOSES: std::time::Duration = std::time::Duration::from_secs(3);
 impl DesktopRunReservation {
     fn physical_writer(self: &Arc<Self>) -> AgentResult<Arc<Self>> {
         if self
@@ -472,6 +474,7 @@ impl DesktopRunReservation {
     }
     fn begin_snapshot_with(&self, begin: impl FnOnce() -> AgentResult<()>) -> AgentResult<()> {
         let run_id = &self.inner.binding.run_id;
+        self.let_ended_turn_close();
         let _gate = NativeWorkspaceGate::shared().admission_for(&self.inner.root, &self.inner.scope.workspace_id)?;
         codevalanche_agent_runtime::runtime::turn_start_trace::run_step(run_id, "folder_gate_entered");
         let new_capture = self.start_write_safety_baseline();
@@ -492,6 +495,30 @@ impl DesktopRunReservation {
         let run_id = &self.inner.binding.run_id;
         crate::native_composition::agents_owners_write_safety::capture_for_run(run_id, self.inner.snapshot_root())
     }
+    /// 23 Dec 2026: an agent's answer is in the journal some 30 ms before its turn in this folder
+    /// closes, and Missions starts the next run (the coordinator's wake, the agent that waited)
+    /// in between: outside Git the agent then lost its Undo though nobody wrote beside it. A run
+    /// Missions starts lets such a turn close first. A turn still working is never waited for.
+    /// Before the workspace gate and any write of this run.
+    fn let_ended_turn_close(&self) {
+        let inner = &self.inner;
+        if !inner.wake && !inner.binding.run_id.starts_with(crate::native_composition::missions::MISSIONS_RUN) {
+            return;
+        }
+        let Ok(turns) = codevalanche_fs_journal::turn::TurnStore::open(inner.snapshot_root(), &inner.authority.config.user_data_path) else { return };
+        let until = std::time::Instant::now() + ENDED_TURN_CLOSES;
+        while std::time::Instant::now() < until && !inner.foreground_stopped.load(Ordering::Acquire) {
+            let closing = turns.list().is_ok_and(|all| all.iter().any(|turn| {
+                turn.status == codevalanche_fs_journal::turn::TurnStatus::Active
+                    && turn.owner_pid == std::process::id()
+                    && inner.evidence.turn_ended(&turn.id)
+            }));
+            if !closing {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
     /// Both a fresh spawn and an adopted retained writer open an interval
     /// under the caller's workspace gate and existing custody authority.
     fn begin_interval_with_limit(&self, phase: &str, begin: impl FnOnce() -> AgentResult<()>) -> AgentResult<()> {
@@ -510,7 +537,12 @@ impl DesktopRunReservation {
                 // n10 H3.4: the agent's card says "no Undo for this turn".
                 // A folder marked too large is skipped; one another turn
                 // holds is not marked.
-                let reason = if turn_limit::TooLargeRoots::shared().skips(self.inner.snapshot_root(), std::time::SystemTime::now()) {
+                let user_data = self.inner.authority.config.user_data_path.clone();
+                turn_limit::TooLargeRoots::shared().recheck_when_due(
+                    self.inner.snapshot_root(), std::time::SystemTime::now(), &store,
+                    move |folder| turn_limit::snapshot_fits(folder, &user_data),
+                );
+                let reason = if turn_limit::TooLargeRoots::shared().skips(self.inner.snapshot_root()) {
                     turn_limit::FOLDER_TOO_LARGE
                 } else {
                     turn_limit::FOLDER_HELD
@@ -522,11 +554,20 @@ impl DesktopRunReservation {
             }
         }
         if self.inner.turnless.load(Ordering::Acquire) {
-            turn_limit::TurnlessWriters::shared()
-                .enter(self.inner.snapshot_root(), Arc::as_ptr(&self.inner) as usize);
-            self.share_folder_turn();
+            self.write_without_turn();
         }
         Ok(())
+    }
+    /// From here until its turn settles or ends, this run writes in the folder
+    /// without a turn of its own (`TurnlessWriters`).
+    fn write_without_turn(&self) {
+        let run_id = &self.inner.binding.run_id;
+        if turn_limit::no_undo_reason(run_id).is_none() {
+            turn_limit::note_no_undo(run_id, turn_limit::NOT_BEGUN);
+        }
+        turn_limit::TurnlessWriters::shared()
+            .enter(self.inner.snapshot_root(), Arc::as_ptr(&self.inner) as usize);
+        self.share_folder_turn();
     }
     /// Best effort: a folder whose turns cannot be opened has no undo to protect.
     fn share_folder_turn(&self) {
@@ -612,7 +653,12 @@ impl DesktopRunReservation {
     /// A verified terminal foreground interval can be captured while its Job
     /// keeps background services. This is not a physical-closure certificate.
     fn checkpoint_retained_turn(&self) -> AgentResult<()> {
-        if self.inner.turnless.load(Ordering::Acquire) { return Ok(()); }
+        if self.inner.turnless.load(Ordering::Acquire) {
+            // No snapshot to seal. The turns beside its kept CLI keep their
+            // undo again once nothing it left running can write
+            // (`keeps_process`). The run that adopts the CLI is marked on its own.
+            return Ok(());
+        }
         let _workspace = NativeWorkspaceGate::shared().admission_for(&self.inner.root, &self.inner.scope.workspace_id)?;
         // Sealing a verified interval needs the current identity, even after
         // Stop has withdrawn the right to set up a new foreground process.

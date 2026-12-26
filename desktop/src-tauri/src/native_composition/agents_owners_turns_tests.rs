@@ -29,7 +29,8 @@ struct Guard {
     stops: std::cell::Cell<u32>,
 }
 impl TurnRecoveryGuard for Guard {
-    fn owner_is_dead(&self, pid: u32) -> ProjectsResult<bool> {
+    fn owner_is_dead(&self, _store: &TurnStore, turn: &codevalanche_fs_journal::turn::TurnRecord) -> ProjectsResult<bool> {
+        let pid = turn.owner_pid;
         self.stops.set(self.stops.get() + 1);
         if pid == u32::MAX {
             return Err(refused("turn_custody_owner_unknown"));
@@ -67,6 +68,40 @@ fn an_active_turn_whose_owner_died_recovers_without_any_writer_proof() {
     let turn = store.list().unwrap().into_iter().find(|t| t.id == "run-1").unwrap();
     assert_eq!(turn.status, TurnStatus::Interrupted);
     assert_eq!(fs::read(f.root.join("a.txt")).unwrap(), b"before");
+}
+
+/// As the shell's own guard: the journal says whether the turn's owner still runs.
+struct JournalGuard;
+impl TurnRecoveryGuard for JournalGuard {
+    fn owner_is_dead(&self, store: &TurnStore, turn: &codevalanche_fs_journal::turn::TurnRecord) -> ProjectsResult<bool> {
+        Ok(!store.owner_alive(turn).unwrap())
+    }
+}
+
+/// A crash left a turn in one zone, and the app came back with the process number it had: an
+/// Undo puts that turn's files back and leaves the agent now working in another zone alone.
+#[test]
+#[cfg(any(windows, target_os = "linux"))]
+fn a_dead_turn_with_this_process_number_does_not_take_a_live_one_with_it() {
+    let f = Fixture::new();
+    let store = f.store();
+    let own = std::process::id();
+    for zone in ["docs", "src"] {
+        fs::create_dir_all(f.root.join(zone)).unwrap();
+        fs::write(f.root.join(zone).join("a.txt"), b"before").unwrap();
+        store.begin_scoped(zone, now_ms(), own, &[zone.into()]).unwrap();
+        fs::write(f.root.join(zone).join("a.txt"), b"by the agent").unwrap();
+    }
+    let manifest = fs::read_dir(f.state.join("agent-turns")).unwrap()
+        .map(|state| state.unwrap().path().join("turns/docs.json")).find(|path| path.exists()).unwrap();
+    let mut saved: Value = serde_json::from_slice(&fs::read(&manifest).unwrap()).unwrap();
+    saved["ownerStart"] = json!("0".repeat(64));
+    fs::write(&manifest, saved.to_string()).unwrap();
+    prepare(&JournalGuard, &store, now_ms()).unwrap();
+    let status = |id: &str| store.record(id).unwrap().unwrap().status;
+    assert_eq!((status("docs"), status("src")), (TurnStatus::Interrupted, TurnStatus::Active));
+    assert_eq!(fs::read(f.root.join("docs/a.txt")).unwrap(), b"before");
+    assert_eq!(fs::read(f.root.join("src/a.txt")).unwrap(), b"by the agent");
 }
 
 #[test]

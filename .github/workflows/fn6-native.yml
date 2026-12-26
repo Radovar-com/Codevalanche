@@ -11,8 +11,7 @@ on:
       - 'desktop/src-tauri/src/fn6_native_routes.rs'
       - 'desktop/src-tauri/src/native_route_extensions.rs'
       - 'desktop/src-tauri/src/proxy/**'
-      - 'tests/rust/astra129-demand/Cargo.*'
-      - 'tests/rust/astra131-ingress/Cargo.*'
+      - 'desktop/src-tauri/Cargo.*'
       - '.github/workflows/fn6-native.yml'
 permissions:
   contents: read
@@ -32,13 +31,13 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
         with:
-          node-version: 24.18.1
+          node-version: 24.24.0
       - name: Prepare isolated tool and fixture inputs
         shell: bash
         run: |
           mkdir -p .fn6-tools/tmp .fn6-tools/vite-fixture
           echo "CARGO_TARGET_DIR=$RUNNER_TEMP/fn6-cargo-target" >> "$GITHUB_ENV"
-          rustup toolchain install 1.97.1 --profile minimal
+          rustup toolchain install 1.100.1 --profile minimal
           npm ci --ignore-scripts
           # The real-Vite contract copies package.json, index.html and node_modules from this fixture
           # and expects the served page to contain "FN6 real Vite".
@@ -49,9 +48,9 @@ jobs:
           echo "FN6_PREVIEW_NODE=$(command -v node)" >> "$GITHUB_ENV"
           echo "FN6_PREVIEW_VITE_FIXTURE=$GITHUB_WORKSPACE/.fn6-tools/vite-fixture" >> "$GITHUB_ENV"
       - name: Build native fixtures
-        run: cargo +1.97.1 build --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core --example fn6-process-fixture -p codevalanche-workspace-web --example fn6-web-probe -p codevalanche-workspace-github --example fn6-github-probe
+        run: cargo +1.100.1 build --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core --example fn6-process-fixture -p codevalanche-workspace-web --example fn6-web-probe -p codevalanche-workspace-github --example fn6-github-probe
       - name: Run native Linux domain and boundary tests
-        run: cargo +1.97.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core -p codevalanche-workspace-github -p codevalanche-workspace-preview -p codevalanche-workspace-publishing -p codevalanche-workspace-web --all-features --tests
+        run: cargo +1.100.1 test --locked --manifest-path desktop/native/rust/Cargo.toml -p codevalanche-workspace-web-core -p codevalanche-workspace-github -p codevalanche-workspace-preview -p codevalanche-workspace-publishing -p codevalanche-workspace-web --all-features --tests
       # The ingress HTTP test (tests/rust/astra131-ingress) compiles shell modules outside the shell and
       # has fallen behind the shell's module graph (missions, notifications, device preview). It stays out
       # of this workflow until that harness is rebuilt; the shell's own tests cover the same routes.

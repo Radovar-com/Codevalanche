@@ -23,6 +23,7 @@
  */
 
 import {
+  isCodevalancheOwnVoiceFaint,
   judgeCodevalancheOwnVoice,
   type CodevalancheOwnVoiceProfile,
   type CodevalancheVoiceOwnVoiceEffect,
@@ -160,7 +161,7 @@ function ask(source: Partial<CodevalancheVoiceprintSource>, effect: Check, sessi
         lowestKept: session.lowestKept === null ? null : Math.round(session.lowestKept * 100),
       })
     }
-    dispatch({ kind: "voice-checked", seq: effect.seq, verdict: judged.verdict, coveredSpeechFrames: effect.speechFrames, level: print.level ?? null })
+    dispatch({ kind: "voice-checked", seq: effect.seq, verdict: judged.verdict, coveredSpeechFrames: effect.speechFrames, level: print.level ?? null, faint: isCodevalancheOwnVoiceFaint(before, print.level) })
   }).catch(() => {
     // No answer is "not sure", and not sure is never a reason to ignore someone.
     unsure()

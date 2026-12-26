@@ -13,7 +13,7 @@ default = ["bundled"]
 bundled = ["rusqlite/bundled"]
 
 [dependencies]
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 # `backup` is the online backup API used for rotating backups.
 rusqlite = { version = "=0.41.1", features = ["backup"] }
 serde = { workspace = true, features = ["derive"] }

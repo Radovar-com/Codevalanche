@@ -65,8 +65,8 @@ fn selective_undo_is_revision_bound_and_never_falls_back_to_whole_turn() {
     );
 }
 
-/// Drives the real Undo screen in Chromium: needs an isolated FN3_TEST_ROOT and
-/// Node with the pinned Playwright browser, as the Rust fleet lane provides.
+/// The selective undo row in a real headless Chromium (Node, esbuild and the
+/// repository's Playwright browser), answered by the native service.
 #[test]
 fn browser_round_trip() {
     use std::io::{BufRead, BufReader, Write};
@@ -118,4 +118,63 @@ fn browser_round_trip() {
     );
     assert_eq!(fs::read(dir.join("extra.bin")).unwrap(), [0u8, 255, 0]);
     assert_eq!(fs::read_to_string(dir.join("nou-ș.txt")).unwrap(), "shared");
+}
+
+/// A turn still open in the folder may be writing: Undo waits, and says that this is why.
+#[test]
+fn an_undo_refused_beside_a_working_agent_says_so_and_works_once_it_ends() {
+    let (_t, c, m) = fixture();
+    let root = c.root(&m).unwrap();
+    let store = TurnStore::open(&root, &c.profile_dir).unwrap();
+    store.begin("earlier", 1).unwrap();
+    fs::write(root.join("a"), b"made").unwrap();
+    fs::write(root.join("b"), b"made").unwrap();
+    store.finish("earlier", 2).unwrap();
+    store.begin("other", 3).unwrap();
+    let app = runtime(Arc::new(Owners::default()));
+    let change = |body: Value| app.dispatch(&c, request(&m, "POST", "agent-turns", body));
+    let mut req = request(&m, "GET", "agent-turns", Value::Null);
+    req.query.insert("runId".into(), "earlier".into());
+    req.query.insert("view".into(), "selection".into());
+    let rev = app.dispatch(&c, req).body["selection"]["revision"].clone();
+    for body in [
+        json!({"runId":"earlier","action":"undo"}),
+        json!({"runId":"earlier","action":"undoSelected","revision":rev,"indices":[1]}),
+    ] {
+        let refused = change(body);
+        assert_eq!((refused.status, &refused.body["agentWorking"]), (409, &json!(true)), "{}", refused.body);
+        assert!(refused.body.get("conflicts").is_none());
+        assert!(root.join("a").exists() && root.join("b").exists());
+    }
+    store.finish("other", 4).unwrap();
+    fs::write(root.join("b"), b"edited by hand").unwrap();
+    let conflict = change(json!({"runId":"earlier","action":"undo"}));
+    assert_eq!((conflict.status, conflict.body.get("agentWorking")), (409, None), "{}", conflict.body);
+    assert_eq!(conflict.body["conflicts"], json!(["b"]));
+    fs::write(root.join("b"), b"made").unwrap();
+    assert_eq!(change(json!({"runId":"earlier","action":"undo"})).status, 200);
+    assert!(!root.join("a").exists() && !root.join("b").exists());
+    store.begin("next", 5).unwrap();
+    let redo = change(json!({"runId":"earlier","action":"redo"}));
+    assert_eq!((redo.status, &redo.body["agentWorking"]), (409, &json!(true)), "{}", redo.body);
+    store.finish("next", 6).unwrap();
+}
+
+/// The app closed in the middle of a turn: that turn stays open, but no agent is working.
+#[test]
+fn an_undo_refused_beside_a_turn_left_by_a_crash_does_not_blame_an_agent() {
+    let (_t, c, m) = fixture();
+    let root = c.root(&m).unwrap();
+    let store = TurnStore::open(&root, &c.profile_dir).unwrap();
+    store.begin("earlier", 1).unwrap();
+    fs::write(root.join("a"), b"made").unwrap();
+    store.finish("earlier", 2).unwrap();
+    let mut gone = std::process::Command::new(std::env::current_exe().unwrap())
+        .arg("--list").stdout(std::process::Stdio::null()).spawn().unwrap();
+    store.begin_with_owner("crashed", 3, gone.id()).unwrap();
+    gone.wait().unwrap();
+    let app = runtime(Arc::new(Owners::default()));
+    let refused = app.dispatch(&c, request(&m, "POST", "agent-turns", json!({"runId":"earlier","action":"undo"})));
+    assert_eq!((refused.status, refused.body.get("agentWorking")), (409, None), "{}", refused.body);
+    assert!(root.join("a").exists());
 }

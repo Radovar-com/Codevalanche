@@ -356,13 +356,23 @@ type HarnessState = {
 let browser: Browser | undefined
 after(async () => { await browser?.close() })
 
-async function mountHook(t: TestContext) {
+async function mountHook(t: TestContext, saved: Record<string, string> = {}) {
   browser ??= await chromium.launch({ headless: true })
   const page = await browser.newPage()
   t.after(() => page.close())
   const pageErrors: string[] = []
   page.on("pageerror", (error) => pageErrors.push(error.stack || error.message))
   await page.setContent('<div id="root"></div>')
+  // The page has no origin, so no storage of its own: this one can be carried to the next start.
+  await page.evaluate((items) => {
+    const kept = new Map(Object.entries(items))
+    Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, String(value)),
+      removeItem: (key: string) => void kept.delete(key),
+      dump: () => Object.fromEntries(kept),
+    } })
+  }, saved)
   await page.addScriptTag({ content: await buildHookBundle() })
   assert.deepEqual(pageErrors, [], "the terminal hook must load")
   try { await page.waitForFunction(() => (globalThis as { __terminalShells?: unknown }).__terminalShells !== undefined) }
@@ -560,6 +570,39 @@ test("CLI sign-in still opens its shell in the Terminal, as the conversation on 
   assert.deepEqual(pageErrors, [])
 })
 
+test("a server started from the Browser gets its tab in the open Terminal of its conversation", async (t) => {
+  const { pageErrors, call, until, conversation } = await mountHook(t)
+  await call("start", conversation("x", ["x", "y"]))
+  await until((state) => state.adoption === "available", "the host's shells to be asked for")
+  await call("startServer", "w1", "x")
+  let state = await until((current) => current.sessions.length === 1, "the server's shell as a tab")
+  assert.deepEqual(state.sessions, ["s1"])
+  await call("select", conversation("y", ["x", "y"]))
+  state = await until((current) => current.conversationKey === "w1\u0000y", "Y on screen")
+  assert.deepEqual(state.sessions, [], "and in no other conversation")
+  assert.deepEqual(pageErrors, [])
+})
+
+test("a shell left open comes back at the next start, and the tabs do not grow with every start after it", async (t) => {
+  let saved: Record<string, string> = {}
+  const opened: string[] = []
+  const shown: string[][] = []
+  for (let start = 1; start <= 4; start += 1) {
+    const { pageErrors, call, until, conversation } = await mountHook(t, saved)
+    await call("earlier", opened)
+    await call("start", conversation("x", ["x"]))
+    await until((state) => state.adoption === "available", "the host's shells to be asked for")
+    // The Terminal left open starts one shell by itself at every start.
+    await call("open")
+    const state = await until((current) => current.sessions.includes(`s${start}`) && current.acceptsInput, "this start's shell")
+    shown.push(state.sessions)
+    opened.push(`s${start}`)
+    saved = await call<Record<string, string>>("saved")
+    assert.deepEqual(pageErrors, [])
+  }
+  assert.deepEqual(shown, [["s1"], ["s1", "s2"], ["s2", "s3"], ["s3", "s4"]])
+})
+
 let hookBundle: Promise<string> | undefined
 function buildHookBundle(): Promise<string> {
   return hookBundle ??= buildCodevalancheChromiumBundle({ entry: HARNESS_ENTRY })
@@ -575,11 +618,13 @@ const HARNESS_ENTRY = `
   const { createRoot } = require("react-dom/client");
   const { useCodevalancheStudioPtySessions } = require("@/app/studio/_components/useCodevalancheStudioPtySessions");
   const broker = require("@/app/studio/_components/codevalancheStudioCliSignInTerminal");
+  const launch = require("@/app/studio/_components/codevalancheStudioLaunchServers");
 
 
   const calls = [];
   const writes = [];
   const live = new Map();
+  let ended = [];
   let listener = null;
   let nextSession = 1;
   const owner = { kind: "user", seam: "user_terminal_ui", agentId: null, agentLabel: null, agentRunId: null };
@@ -600,7 +645,7 @@ const HARNESS_ENTRY = `
         return {
           ok: true,
           sessionId,
-          plan: { workspaceRoot: request.workspaceRoot, cwd: request.workspaceRoot, shell: request.shell, risk: "allow", reason: null, owner },
+          plan: { workspaceRoot: request.workspaceRoot, cwd: request.workspaceRoot, shell: request.shell ?? "powershell", risk: "allow", reason: null, owner },
         };
       },
       async start(request) {
@@ -612,7 +657,7 @@ const HARNESS_ENTRY = `
       async resize(sessionId, cols, rows) { calls.push(["resize", sessionId, cols, rows]); return { ok: true }; },
       async interrupt(sessionId) { calls.push(["interrupt", sessionId]); return { ok: true }; },
       async close(sessionId) { calls.push(["close", sessionId]); live.delete(sessionId); return { ok: true }; },
-      async list() { return { ok: true, sessions: [...live.values()], ended: [] }; },
+      async list() { return { ok: true, sessions: [...live.values()], ended }; },
       async replay() { return { ok: false }; },
       subscribe(fn) { listener = fn; return () => { listener = null; }; },
     },
@@ -643,12 +688,22 @@ const HARNESS_ENTRY = `
     unmount() { setMounted(false); },
     mount() { setMounted(true); },
     seed(records) { for (const entry of records) live.set(entry.sessionId, record(entry.sessionId, entry.workspaceRoot, entry.workspaceId)); },
+    // A new start: the host lists what earlier runs left open as ended, and its ids go on.
+    earlier(ids) {
+      ended = ids.map((id) => ({ ...record(id, "C:/workspace", "w1"), endedAt: "2026-10-14T19:00:00.000Z", exitCode: null, closedByUser: false }));
+      nextSession = ids.length + 1;
+    },
+    saved() { return globalThis.localStorage.dump(); },
     open() { void controller.openSession(); },
     type(data) { controller.sendInput(data); },
     close(sessionId) { void controller.closeTab(sessionId); },
     watch(sessionId) { controller.registerWriter(sessionId, (chunk) => writes.push([sessionId, chunk])); },
     emit(event) { listener?.(event); },
     async adopt() { const directory = await controller.adoptHostSessions(); return directory ? directory.live.map((entry) => entry.sessionId) : null; },
+    startServer(workspaceId, conversationId) {
+      const command = require("@/app/studio/_components/codevalancheStudioLaunchCommand").readCodevalancheStudioLaunchCommand({ runtimeExecutable: "npm" }, 4003);
+      return launch.startCodevalancheStudioLaunchServer({ bridge: globalThis.codevalancheDesktop.pty, workspaceId, workspaceRoot: "C:/workspace", conversationId, port: 4003, command });
+    },
     signIn(cliId, command) { return broker.requestCodevalancheStudioCliSignInTerminal({ cliId, command, fallback: () => {} }); },
     read() {
       return {

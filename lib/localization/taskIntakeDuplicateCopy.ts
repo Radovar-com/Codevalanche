@@ -14,6 +14,7 @@ export const taskIntakeDuplicateCopy = {
   "pt-BR": "Já enviado. Adicione novas informações antes de enviar novamente.",
   "ro": "Sesizarea a fost deja trimisă. Adaugă informații noi înainte de a o retrimite.",
   "ru": "Уже отправлено. Добавьте новые сведения перед повторной отправкой.",
+  "ta": "ஏற்கெனவே அனுப்பப்பட்டது. மீண்டும் அனுப்பும் முன் புதிய விவரங்களைச் சேர்க்கவும்.",
   "tr": "Zaten gönderildi. Tekrar göndermeden önce yeni bilgiler ekleyin.",
   "vi": "Đã gửi. Hãy thêm thông tin mới trước khi gửi lại.",
   "zh-Hans": "已发送。请补充新信息后再发送。",

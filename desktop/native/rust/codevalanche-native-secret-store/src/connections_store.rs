@@ -543,6 +543,9 @@ impl ConnectionStore {
             _ => return Err("connection_request_invalid"),
         };
         self.validate_reference(connection_id, &reference)?;
+        if saved_key_would_change_address(&row, &config, &reference) {
+            return Err("connection_request_invalid");
+        }
         let base = row["configRevision"]
             .as_u64()
             .ok_or("connection_store_invalid")?;
@@ -586,6 +589,10 @@ impl ConnectionStore {
             return Err("connection_request_invalid");
         }
         self.validate_reference(connection_id, &pending["credentialRef"])?;
+        // A preparation saved by an earlier version can still carry the old key to a new address.
+        if saved_key_would_change_address(&row, &pending["config"], &pending["credentialRef"]) {
+            return Err("connection_request_invalid");
+        }
         let mutation_effect = self.mutation_effect(request);
         let activation = json!({"activationId":id("cvact"),"connectionId":connection_id,"configRevision":pending["preparedRevision"],"credentialRef":pending["credentialRef"],"storeEpoch":self.epoch(),"policyId":"codevalanche-api-key","policyRevision":1,"enabledForNewRuns":pending["config"]["enabledForNewRuns"]});
         let target = &mut self.document["connections"][connection_id];
@@ -971,6 +978,7 @@ impl ConnectionStore {
 mod tests;
 #[path = "connections_deletion_store.rs"]
 mod deletion;
+use deletion::saved_key_would_change_address;
 
 /// At most four characters of a key are ever kept in the clear, and only of a key long enough
 /// (twelve characters or more) that four of them say nothing useful about the rest.

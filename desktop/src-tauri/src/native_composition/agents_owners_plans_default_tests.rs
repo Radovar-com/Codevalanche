@@ -16,7 +16,7 @@ use codevalanche_agent_runtime::{
     runtime::{native_plans::NativePlans, ActorPlanOwner, NativeActorPlan},
 };
 use codevalanche_agent_runtime::actors::codex::ThreadAction;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const CONNECTION: &str = "cvconn_00000105-0000-4000-8000-000000000105";
 
@@ -41,19 +41,21 @@ impl ModelReservation for Reservation {
     }
 }
 
-/// The continuity store of the Codex route: a default run reads and writes none.
+/// The store of the Codex or Claude route, holding the last thread or session recorded.
 #[derive(Default)]
-struct Untouched {
-    reads: AtomicUsize,
-    records: AtomicUsize,
-}
-impl ContinuityStore for Untouched {
-    fn read(&self, _: &AgentContext, _: &RunScope, _: &dyn ModelReservation) -> AgentResult<Continuity> {
-        self.reads.fetch_add(1, Ordering::SeqCst);
-        Ok(Continuity::CodexResume { thread_id: "thread-from-an-exact-model".into() })
+struct Kept(std::sync::Mutex<Option<NativeIdentity>>);
+impl ContinuityStore for Kept {
+    fn read(&self, _: &AgentContext, _: &RunScope, model: &dyn ModelReservation) -> AgentResult<Continuity> {
+        Ok(match self.0.lock().unwrap().clone() {
+            Some(NativeIdentity::Codex { thread_id, .. }) => Continuity::CodexResume { thread_id },
+            Some(NativeIdentity::Claude { session_id }) => Continuity::ClaudeResume { session_id },
+            None if model.facts().choice.harness_id == "codex" => Continuity::Fresh,
+            None => Continuity::ClaudeStart { session_id: plan_stores::claude_sessions::new_session_id() },
+            Some(_) => panic!("a Codex or Claude identity"),
+        })
     }
-    fn record(&self, _: &AgentContext, _: &RunScope, _: &dyn ModelReservation, _: &NativeIdentity) -> AgentResult<()> {
-        self.records.fetch_add(1, Ordering::SeqCst);
+    fn record(&self, _: &AgentContext, _: &RunScope, _: &dyn ModelReservation, identity: &NativeIdentity) -> AgentResult<()> {
+        *self.0.lock().unwrap() = Some(identity.clone());
         Ok(())
     }
 }
@@ -189,7 +191,7 @@ fn frames(log: &Path) -> Vec<Value> {
 }
 
 #[test]
-fn a_codex_default_runs_on_the_clis_own_model_turn_after_turn() {
+fn a_codex_default_continues_its_thread_on_the_clis_own_model() {
     let (Some(helper), Some(fixture)) = (std::env::var_os("FN3_AGENT_HELPER"), std::env::var_os("FN3_ACTOR_FIXTURE")) else {
         eprintln!("FN3_AGENT_HELPER and FN3_ACTOR_FIXTURE are not set: build the process helper and the actor fixture to run this test");
         return;
@@ -197,7 +199,7 @@ fn a_codex_default_runs_on_the_clis_own_model_turn_after_turn() {
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().canonicalize().unwrap();
     let log = workspace.join("input.jsonl");
-    let store = Arc::new(Untouched::default());
+    let store = Arc::new(Kept::default());
     let history = json!({"completeHistory": true, "messages": [
         {"id":"m1","runId":"old","role":"user","body":"Earlier request.","createdAt":"2026-10-01","destination":{"harnessId":"codex","connectionId":CONNECTION,"driverId":"codex"},"nativeAccepted":true},
         {"id":"m2","runId":"old","role":"assistant","body":"Earlier answer.","createdAt":"2026-10-02","destination":{"harnessId":"codex","connectionId":CONNECTION,"driverId":"codex"},"nativeAccepted":true},
@@ -269,13 +271,20 @@ fn a_codex_default_runs_on_the_clis_own_model_turn_after_turn() {
     for (turn, run) in ["run-1", "run-2"].into_iter().enumerate() {
         let request = request(run, "And what did I just ask?");
         let NativeActorPlan::Codex(plan) = plans.prepare(&ctx, &scope, model.as_ref(), &request).unwrap() else { panic!("a Codex plan") };
-        // The default starts afresh every turn, and names no model or effort anywhere.
-        let ThreadAction::Start(start) = &plan.thread else { panic!("turn {turn}: a new thread, never the exact model's thread") };
-        assert!(start.get("model").is_none(), "{start}");
+        // The first message starts a thread and the next one continues it; the plan names no
+        // model or effort, and asks Codex for its default where the thread would keep its last.
+        let params = match (&plan.thread, turn) {
+            (ThreadAction::Start(params), 0) | (ThreadAction::Resume(params), 1) => params,
+            _ => panic!("turn {turn}: the conversation's own thread"),
+        };
+        assert!(params.get("model").is_none(), "{params}");
+        assert_eq!(plan.startup.follow_default_model, turn == 1);
         assert!(plan.turn.get("model").is_none() && plan.turn.get("effort").is_none(), "{}", plan.turn);
-        // The handoff: the conversation's history is what the fresh thread is handed.
+        // Only the new thread is handed the conversation's history.
         let prompt = plan.turn["input"][0]["text"].as_str().unwrap();
-        assert!(prompt.contains("Earlier request.") && prompt.contains("Earlier answer."), "{prompt}");
+        if turn == 0 {
+            assert!(prompt.contains("Earlier request.") && prompt.contains("Earlier answer."), "{prompt}");
+        }
         let sink = Arc::new(Sink::default());
         let actor = actors::codex::spawn(
             ActorResources { accepted_material: None, model: model.clone(), authority: Arc::new(Authority), runner: Arc::new(Runner), sink: sink.clone() },
@@ -287,27 +296,26 @@ fn a_codex_default_runs_on_the_clis_own_model_turn_after_turn() {
         let result = sink.0.lock().unwrap().pop().expect("the actor's result");
         assert!(matches!(result.outcome, ActorOutcome::Completed), "the fixture's turn completed");
         assert!(result.context.as_ref().is_none_or(|c| c.is_null()), "no selected model attests a context window");
-        // A default run keeps no thread record: nothing to resume, nothing written.
         plans.observe_result(&ctx, &scope, &request, model.as_ref(), &result).unwrap();
     }
     let sent = frames(&log);
     let methods = |name: &str| sent.iter().filter(|frame| frame["method"] == name).collect::<Vec<_>>();
-    assert_eq!(methods("thread/start").len(), 2);
-    assert!(methods("thread/resume").is_empty() && methods("thread/fork").is_empty());
-    for frame in methods("thread/start").into_iter().chain(methods("turn/start")) {
-        assert!(frame["params"].get("model").is_none() && frame["params"].get("effort").is_none(), "{frame}");
-    }
-    assert_eq!(store.reads.load(Ordering::SeqCst), 0, "the thread store is never read for a default");
-    assert_eq!(store.records.load(Ordering::SeqCst), 0, "the thread store is never written for a default");
+    assert_eq!((methods("thread/start").len(), methods("thread/resume").len(), methods("model/list").len()), (1, 1, 1));
+    assert!(methods("thread/fork").is_empty());
+    let turns = methods("turn/start");
+    assert!(turns[0]["params"].get("model").is_none() && turns[0]["params"].get("effort").is_none(), "{}", turns[0]);
+    // The fixture's `model/list` names its default.
+    assert_eq!((&turns[1]["params"]["model"], &turns[1]["params"]["effort"]), (&json!("fixture-default"), &json!("low")));
+    assert_eq!(methods("thread/resume")[0]["params"]["model"], "fixture-default");
 }
 
 #[test]
-fn a_claude_default_plans_no_model_effort_or_session_to_resume() {
+fn a_claude_default_continues_its_session_and_names_no_model_or_effort() {
     let temp = tempfile::tempdir().unwrap();
     let workspace = temp.path().canonicalize().unwrap();
     let helper = workspace.join("codevalanche-agent-process-host");
     std::fs::write(&helper, b"fixture helper").unwrap();
-    let claude = Arc::new(Untouched::default());
+    let claude = Arc::new(Kept::default());
     let sources = ShellPlanSources {
         codex: None,
         claude: Some(claude.clone()),
@@ -371,10 +379,10 @@ fn a_claude_default_plans_no_model_effort_or_session_to_resume() {
     for run in ["run-1", "run-2"] {
         let NativeActorPlan::Claude(plan) = plans.prepare(&ctx, &scope, &model, &request(run)).unwrap() else { panic!("a Claude plan") };
         // Nothing for the command line to name: no model (the adapter leaves `--model` out for an
-        // empty one), no effort, no session to resume.
+        // empty one), no effort. The actor asks the CLI for its default on a resumed session.
         let options = &plan.launch_options;
         assert_eq!(options["model"], "", "{options}");
-        assert!(options.get("reasoningEffort").is_none() && options["resume"] == false && options["skipReasoningValidation"] == true, "{options}");
+        assert!(options.get("reasoningEffort").is_none() && options["resume"] == (run == "run-2") && options["skipReasoningValidation"] == true, "{options}");
         assert!(!plan.accepts_effort, "an unqualified effort is never written into a default run");
         assert_eq!(plan.collector_options["expectedIdentity"]["modelId"], "codevalanche-harness-default", "whichever model the CLI picks is the expected one");
         sessions.push(plan.launch_options["sessionId"].as_str().unwrap().to_owned());
@@ -387,7 +395,95 @@ fn a_claude_default_plans_no_model_effort_or_session_to_resume() {
         })
         .unwrap();
     }
-    assert_ne!(sessions[0], sessions[1], "every turn is a session of its own");
-    assert_eq!(claude.reads.load(Ordering::SeqCst), 0);
-    assert_eq!(claude.records.load(Ordering::SeqCst), 0);
+    assert_eq!(sessions[0], sessions[1], "the conversation keeps its session");
+}
+
+/// A store that can neither look a session up nor keep one, as when the CLI does
+/// not answer about its account.
+struct Unanswered;
+impl ContinuityStore for Unanswered {
+    fn read(&self, _: &AgentContext, _: &RunScope, _: &dyn ModelReservation) -> AgentResult<Continuity> {
+        Err(refuse("claude_cli_not_signed_in"))
+    }
+    fn record(&self, _: &AgentContext, _: &RunScope, _: &dyn ModelReservation, _: &NativeIdentity) -> AgentResult<()> {
+        Err(refuse("native_account_scope_unavailable"))
+    }
+}
+
+#[test]
+fn a_default_whose_session_cannot_be_looked_up_starts_afresh_and_a_chosen_model_still_refuses() {
+    let temp = tempfile::tempdir().unwrap();
+    let workspace = temp.path().canonicalize().unwrap();
+    let sources = ShellPlanSources {
+        codex: Some(Arc::new(Unanswered)),
+        claude: Some(Arc::new(Unanswered)),
+        gemini: None,
+        codex_runtime_version: Arc::new(|| None),
+        engine_window: Arc::new(|_| None),
+        replay: ReplaySupport::default(),
+        window: Default::default(),
+        read_history: false,
+        tools: Default::default(),
+        plugins: None,
+    };
+    let ctx = AgentContext {
+        projects: codevalanche_projects::ProjectsContext {
+            storage_root: workspace.clone(),
+            profile_dir: workspace.clone(),
+            home_dir: workspace.clone(),
+            tenant_id: "local-dev".into(),
+            owner_id: "local-user".into(),
+            now: "2026-10-29T13:00:00.000Z".into(),
+            authorization: None,
+        },
+        request_id: "request-1".into(),
+        now: "2026-10-29T13:00:00.000Z".into(),
+    };
+    let scope = RunScope {
+        tenant_id: "local-dev".into(),
+        actor_id: "local-user".into(),
+        workspace_id: "ws".into(),
+        workspace_root: workspace.clone(),
+        conversation_id: "conversation".into(),
+    };
+    let request = NativeToolRequest {
+        run_id: "run-1".into(),
+        tool_call_id: "tool-1".into(),
+        capability_id: "external_agent.run".into(),
+        provider_id: "external-agent".into(),
+        input: json!({"prompt": "Hello"}),
+        operation: Value::Null,
+        policy_context: json!({}),
+        user_question_resume: None,
+        effective_effort: None,
+        quota_replay: None,
+        accepted_material: None,
+    };
+    for (harness, driver, chosen) in [("claude-code", "anthropic-cli", "claude-opus-4-8"), ("codex", "codex", "gpt-5.5")] {
+        let model = |id: &str| Reservation {
+            facts: ModelFacts {
+                choice: ModelChoice { connection_id: CONNECTION.into(), driver_id: driver.into(), model_id: id.into(), harness_id: harness.into() },
+                account: Value::Null,
+                bound_usage: BoundUsage::Unknown,
+                model: json!({}),
+                connection: json!({"connectionId": CONNECTION, "driverId": driver, "signedIn": true}),
+                credential_generation: "7".into(),
+            },
+            executable: PathBuf::from("/nonexistent/cli"),
+            environment: BTreeMap::new(),
+            workspace: workspace.clone(),
+        };
+        let identity = if harness == "codex" {
+            NativeIdentity::Codex { thread_id: "thread".into(), turn_id: "turn".into() }
+        } else {
+            NativeIdentity::Claude { session_id: "session".into() }
+        };
+        let done = ActorResult { identity: Some(identity), answer: String::new(), outcome: ActorOutcome::Completed, usage: None, context: None };
+        let (default, chosen) = (model(""), model(chosen));
+        let continuity = sources.conversation(&ctx, &scope, &default).unwrap().continuity;
+        assert!(matches!((harness, &continuity), ("codex", Continuity::Fresh) | ("claude-code", Continuity::ClaudeStart { .. })), "{harness}");
+        sources.persist_result(&ctx, &scope, &request, &default, &done, None).unwrap();
+        assert!(sources.conversation(&ctx, &scope, &chosen).is_err(), "{harness}");
+        assert!(sources.persist_result(&ctx, &scope, &request, &chosen, &done, None).is_err(), "{harness}");
+    }
 }

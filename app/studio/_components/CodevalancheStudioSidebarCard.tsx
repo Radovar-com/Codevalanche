@@ -38,7 +38,7 @@ function ProgressRing(input: { verified: number; total: number }) {
 }
 
 /** One state, in the top right corner. Only the yellow and red ones get a background. */
-function CodevalancheStudioSidebarCardSignal({ signal, textOnly }: { signal: SidebarCardSignal; textOnly?: boolean }) {
+export function CodevalancheStudioSidebarCardSignal({ signal, textOnly }: { signal: SidebarCardSignal; textOnly?: boolean }) {
   const tone = sidebarCardSignalTone(signal), label = sidebarCardSignalLabel(signal)
   const common = { "data-testid": "sidebar-card-signal", "data-kind": signal.kind, "data-tone": tone, className: "cv-sbc-sig", title: label } as const
   if (textOnly) return <span {...common} data-text-only="">{label}</span>
@@ -129,7 +129,7 @@ function useCodevalancheStudioSidebarCardRecapLine(input: { recap?: string | nul
 }
 
 /** The inside of every sidebar card; the caller owns the link or button around it. */
-function CodevalancheStudioSidebarCardLabels({ labels }: { labels: readonly CodevalancheStudioConversationLabel[] }) {
+export function CodevalancheStudioSidebarCardLabels({ labels }: { labels: readonly CodevalancheStudioConversationLabel[] }) {
   const names = labels.map(label => studioT(CODEVALANCHE_STUDIO_CONVERSATION_LABEL_KEYS[label])).join(", ")
   return <span className="cv-sbc-labels" data-testid="sidebar-card-labels" role="img" aria-label={names} title={names}>
     {labels.map(label => <span key={label} className="cv-sbc-label" data-label={label} />)}

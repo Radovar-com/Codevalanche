@@ -2,6 +2,7 @@ import type { CodevalancheAgentEvent } from "../../../../lib/agent/codevalancheA
 import type { CodevalancheAgentStudioProjection } from "../../../../lib/agent/codevalancheAgentStudioProjection.ts"
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
 import type { StudioChatRunLocalEntry } from "../../_state/studioReducer.ts"
+import { readCodevalancheUserQuestionPrompt } from "../codevalancheUserQuestionPrompt.ts"
 import type { RunAgentChatDesktopProtocolLifecycleInput } from "./agentChatDesktopProtocolRunLifecycle.ts"
 import { readAgentChatDesktopRunServerAnswerBody } from "./agentChatDesktopRunReattachment.ts"
 import { readCodevalancheDesktopAssistantDeltaFromEvent } from "./agentChatRunEventHandlers.ts"
@@ -62,7 +63,7 @@ export function createAgentChatDesktopRunTranscript(
     if (extraLocalEntryIds.includes(id)) return
     const entry: StudioChatRunLocalEntry = {
       id, role: "assistant", title: studioT("studio.runCard.question.title"),
-      body: question.questions.map(item => item.prompt).join("\n\n"),
+      body: question.questions.map(item => readCodevalancheUserQuestionPrompt(item)).join("\n\n"),
       createdAt: question.requestedAt, ...agentChatRunEntrySelection(draft), runId,
       status: "awaiting_approval", statusLabel: studioT("studio.core.runningQuestionPending"),
     }

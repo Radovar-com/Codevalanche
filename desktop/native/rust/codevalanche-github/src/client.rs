@@ -288,8 +288,8 @@ impl<T: GhTransport> GithubClient<T> {
             .eq_ignore_ascii_case(&self.repository)
             .then(|| url.to_string())
     }
-    pub fn merge(&mut self, number: u64, method: &str) -> Result<()> {
-        let args = crate::watch::watch_merge_args(&json!(number), method);
+    pub fn merge(&mut self, number: u64, method: &str, head: &str) -> Result<()> {
+        let args = crate::watch::watch_merge_args(&json!(number), method, head);
         let args: Vec<String> = serde_json::from_value(args)
             .map_err(|_| GithubError::request("pull_request_merge_method_invalid"))?;
         self.run(args, 60_000, DEFAULT_MAX_BYTES)?;

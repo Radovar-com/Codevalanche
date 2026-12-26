@@ -1,7 +1,7 @@
 //! Ownership for an unmodified Unix provider. Linux uses a kernel subreaper;
 //! neither a PID lookup nor an empty process group can certify its descendants.
 
-use codevalanche_fs_journal::{
+use codevalanche_fs_atomic::{
     atomic::{write_atomic, AtomicWriteOptions},
     lock, FsLimits,
 };
@@ -10,6 +10,12 @@ use serde_json::{json, Value};
 #[cfg(any(target_os = "macos", test))]
 #[path = "turn_guardian_macos.rs"]
 mod macos;
+#[path = "turn_guardian_folder.rs"]
+mod folder;
+#[cfg(target_os = "linux")]
+#[path = "turn_guardian_wake.rs"]
+mod wake;
+use folder::working_folder;
 use std::{
     fs::{self, File},
     io::Read,
@@ -20,6 +26,10 @@ use std::{
     },
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
+#[cfg(target_os = "linux")]
+mod census;
+#[cfg(target_os = "linux")]
+use census::children;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -140,7 +150,12 @@ fn load_launch(path: &Path) -> Result<Launch, String> {
     let root =
         fs::canonicalize(&input.workspace_root).map_err(|_| "guardian_workspace_unavailable")?;
     let cwd = fs::canonicalize(&input.cwd).map_err(|_| "guardian_workspace_unavailable")?;
-    if !working_folder(&root, &cwd) || path.starts_with(&root) {
+    let own_copies = input
+        .state_base
+        .as_ref()
+        .filter(|profile| profile.is_absolute())
+        .and_then(|profile| fs::canonicalize(profile.join("worktrees")).ok());
+    if !working_folder(&root, &cwd, own_copies.as_deref()) || path.starts_with(&root) {
         return Err("guardian_workspace_mismatch".into());
     }
     let durable = input.custody.is_some();
@@ -432,7 +447,9 @@ fn owner_pipe() -> Result<Arc<AtomicBool>, String> {
                 Err(_) => break,
             }
         }
-        observer.store(true, Ordering::Release);
+        observer.store(true, Ordering::SeqCst);
+        #[cfg(target_os = "linux")]
+        wake::wake();
     });
     Ok(ended)
 }
@@ -520,11 +537,8 @@ fn contained(launch: &Launch) {
 }
 #[cfg(target_os = "linux")]
 fn prepare_kernel_ownership() -> Result<(), String> {
-    // SAFETY: process-local settings precede every child creation. SIGCHLD
-    // must leave zombie PIDs reserved until this guardian alone reaps them.
-    if unsafe { libc::signal(libc::SIGCHLD, libc::SIG_DFL) } == libc::SIG_ERR
-        || unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) } != 0
-    {
+    // SAFETY: this process-local setting precedes every child creation.
+    if unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) } != 0 {
         return Err("guardian_subreaper_unavailable".into());
     }
     // SAFETY: setsid only detaches this helper; a caller may have done so.
@@ -532,6 +546,40 @@ fn prepare_kernel_ownership() -> Result<(), String> {
         return Err("guardian_session_unavailable".into());
     }
     Ok(())
+}
+/// The job lease that took this writer over, when there is one.
+fn writer_lease(launch: &Launch, record: &Value, identity: &str) -> Result<Option<Value>, String> {
+    if !uuid(identity) {
+        return Err("guardian_process_identity_invalid".into());
+    }
+    let lease = launch
+        .record_path
+        .parent()
+        .ok_or("guardian_record_scope_invalid")?
+        .join("jobs")
+        .join(format!("{identity}.json"));
+    let meta = match fs::symlink_metadata(&lease) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(_) => return Err("guardian_job_owner_unavailable".into()),
+        Ok(meta) => meta,
+    };
+    if !meta.is_file() || meta.file_type().is_symlink() || meta.len() > 262_144 {
+        return Err("guardian_job_owner_invalid".into());
+    }
+    let lease: Value =
+        serde_json::from_slice(&fs::read(lease).map_err(|_| "guardian_job_owner_unavailable")?)
+            .map_err(|_| "guardian_job_owner_invalid")?;
+    if lease["format"] != "codevalanche.agent-turn-job-owner/v1"
+        || lease["workspaceRoot"] != record["workspaceRoot"]
+        || lease["processIdentity"] != identity
+        || lease["turnId"].as_str().is_none_or(str::is_empty)
+        || ["generation", "operationId", "runId", "requestSha256"]
+            .iter()
+            .any(|key| lease["binding"][key].as_str().is_none_or(str::is_empty))
+    {
+        return Err("guardian_job_owner_scope_mismatch".into());
+    }
+    Ok(Some(lease))
 }
 #[cfg(target_os = "linux")]
 fn owner_state(pid: u32) -> Result<Option<(String, bool)>, String> {
@@ -581,37 +629,10 @@ fn owner_dead(record: &Value) -> Result<bool, String> {
     Ok(owner_state(pid)?.is_none_or(|(birth, dead)| birth != stored || dead))
 }
 fn writer_owner_dead(launch: &Launch, record: &Value, identity: &str) -> Result<bool, String> {
-    if !uuid(identity) {
-        return Err("guardian_process_identity_invalid".into());
+    match writer_lease(launch, record, identity)? {
+        Some(lease) => owner_dead(&lease),
+        None => owner_dead(record),
     }
-    let lease = launch
-        .record_path
-        .parent()
-        .ok_or("guardian_record_scope_invalid")?
-        .join("jobs")
-        .join(format!("{identity}.json"));
-    let meta = match fs::symlink_metadata(&lease) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return owner_dead(record),
-        Err(_) => return Err("guardian_job_owner_unavailable".into()),
-        Ok(meta) => meta,
-    };
-    if !meta.is_file() || meta.file_type().is_symlink() || meta.len() > 262_144 {
-        return Err("guardian_job_owner_invalid".into());
-    }
-    let lease: Value =
-        serde_json::from_slice(&fs::read(lease).map_err(|_| "guardian_job_owner_unavailable")?)
-            .map_err(|_| "guardian_job_owner_invalid")?;
-    if lease["format"] != "codevalanche.agent-turn-job-owner/v1"
-        || lease["workspaceRoot"] != record["workspaceRoot"]
-        || lease["processIdentity"] != identity
-        || lease["turnId"].as_str().is_none_or(str::is_empty)
-        || ["generation", "operationId", "runId", "requestSha256"]
-            .iter()
-            .any(|key| lease["binding"][key].as_str().is_none_or(str::is_empty))
-    {
-        return Err("guardian_job_owner_scope_mismatch".into());
-    }
-    owner_dead(&lease)
 }
 fn live_owner_dead(launch: &Launch) -> Result<bool, String> {
     if !launch.durable {
@@ -726,43 +747,16 @@ fn wait_for_resume(launch: &Launch, ended: &AtomicBool) -> Result<bool, String> 
         }
     }
 }
+/// Whether the owner ended, and the process whose end would say so.
 #[cfg(target_os = "linux")]
-fn children() -> Result<Vec<libc::pid_t>, String> {
-    let own = std::process::id();
-    let mut children = Vec::new();
-    for entry in fs::read_dir("/proc").map_err(|_| "guardian_child_census_failed")? {
-        let entry = entry.map_err(|_| "guardian_child_census_failed")?;
-        let Some(pid) = entry
-            .file_name()
-            .to_str()
-            .and_then(|s| s.parse::<libc::pid_t>().ok())
-        else {
-            continue;
-        };
-        let text = match fs::read_to_string(entry.path().join("stat")) {
-            Ok(text) => text,
-            Err(e)
-                if [
-                    std::io::ErrorKind::NotFound,
-                    std::io::ErrorKind::PermissionDenied,
-                ]
-                .contains(&e.kind()) =>
-            {
-                continue
-            }
-            Err(_) => return Err("guardian_child_census_failed".into()),
-        };
-        let Some(end) = text.rfind(')') else { continue };
-        if text[end + 1..]
-            .split_whitespace()
-            .nth(1)
-            .and_then(|s| s.parse::<u32>().ok())
-            == Some(own)
-        {
-            children.push(pid);
-        }
+fn live_owner(launch: &Launch) -> Result<(bool, Option<u32>), String> {
+    if !launch.durable {
+        return Ok((false, None));
     }
-    Ok(children)
+    let record = load_record(launch)?;
+    let owner = writer_lease(launch, &record, &launch.process_identity)?.unwrap_or(record);
+    let pid = owner["owner"]["pid"].as_u64().and_then(|pid| u32::try_from(pid).ok());
+    Ok((owner_dead(&owner)?, pid))
 }
 #[cfg(target_os = "linux")]
 fn owned(launch: &Launch, ended: &AtomicBool) -> Result<i32, String> {
@@ -811,8 +805,14 @@ fn owned(launch: &Launch, ended: &AtomicBool) -> Result<i32, String> {
         libc::close(0);
     }
     let mut root_exit = None;
+    let mut owner = wake::OwnerWatch::default();
     loop {
-        let stopping = ended.load(Ordering::Acquire) || live_owner_dead(launch).unwrap_or(false);
+        // An unreadable record keeps the turn, and the owner followed so far.
+        let owner_ended = live_owner(launch).is_ok_and(|(dead, pid)| {
+            owner.follow(pid);
+            dead
+        });
+        let stopping = ended.load(Ordering::SeqCst) || owner_ended;
         if stopping {
             for pid in children()? {
                 // SAFETY: no other thread reaps children. These PIDs stay reserved
@@ -854,7 +854,7 @@ fn owned(launch: &Launch, ended: &AtomicBool) -> Result<i32, String> {
                 _ => return Err("guardian_child_wait_failed".into()),
             }
         }
-        std::thread::sleep(Duration::from_millis(5));
+        owner.wait(stopping);
     }
 }
 #[cfg(target_os = "macos")]
@@ -870,6 +870,8 @@ pub(crate) fn run(path: &Path) -> Result<i32, String> {
     let launch = load_launch(path)?;
     setup_live()?;
     let result = (|| {
+        #[cfg(target_os = "linux")]
+        wake::prepare()?;
         let ended = owner_pipe()?;
         if launch.durable {
             let _guard = guard(&launch)?;
@@ -1050,27 +1052,4 @@ pub(crate) fn owner_identity() -> Result<Value, String> {
 #[cfg(target_os = "macos")]
 pub(crate) fn macos_entry(args: &[std::ffi::OsString]) -> Option<Result<i32, String>> {
     macos::entry(args)
-}
-
-/// The CLI's working folder: the turn's root, or an agent checkout directly
-/// under the root's `.creator-worktrees` (the app's Missions allow-list).
-fn working_folder(root: &Path, cwd: &Path) -> bool {
-    cwd == root || cwd.parent() == Some(root.join(".creator-worktrees").as_path())
-}
-
-#[cfg(test)]
-mod working_folder_tests {
-    use super::working_folder;
-    use std::path::Path;
-
-    #[test]
-    fn the_cli_works_in_the_root_or_one_checkout_under_its_worktree_folder() {
-        let root = Path::new("/w/project");
-        assert!(working_folder(root, root));
-        assert!(working_folder(root, Path::new("/w/project/.creator-worktrees/agent-1")));
-        assert!(!working_folder(root, Path::new("/w/project/src")));
-        assert!(!working_folder(root, Path::new("/w/project/.creator-worktrees")));
-        assert!(!working_folder(root, Path::new("/w/project/.creator-worktrees/a/b")));
-        assert!(!working_folder(root, Path::new("/w/other")));
-    }
 }

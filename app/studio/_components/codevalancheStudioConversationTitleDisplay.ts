@@ -1,4 +1,6 @@
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
+import { shortenWorkspaceConversationPromptTitle } from "../../../lib/codevalanche/workspace/workspaceConversationShortTitle.ts"
+import type { CodevalancheWorkspaceConversationTitleSource } from "../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
 
 /**
  * The placeholder titles a conversation can be born with, shown in the
@@ -44,4 +46,21 @@ export function displayCodevalancheStudioListedConversationTitle(conversation: {
   return conversation.sideChat === true && conversation.forkedFromConversationId
     ? displayCodevalancheStudioSideChatTitle(conversation.title)
     : displayCodevalancheStudioConversationTitle(conversation.title)
+}
+
+/**
+ * A task's name on the Tasks page. A title cut from the prompt ends where its
+ * first thought ends; a task still called "New task" after a reply is named by
+ * that reply. A name a person or the harness chose is shown as it is.
+ */
+export function displayCodevalancheStudioTaskBoardTitle(conversation: {
+  title: string; titleSource?: CodevalancheWorkspaceConversationTitleSource; lastReplyRecap?: string; sideChat?: boolean; forkedFromConversationId?: string | null
+}): { title: string; fromRecap: boolean } {
+  if (conversation.sideChat) return { title: displayCodevalancheStudioListedConversationTitle(conversation), fromRecap: false }
+  if (isCodevalancheStudioPlaceholderConversationTitle(conversation.title)) {
+    return conversation.lastReplyRecap
+      ? { title: shortenWorkspaceConversationPromptTitle(conversation.lastReplyRecap), fromRecap: true }
+      : { title: displayCodevalancheStudioConversationTitle(conversation.title), fromRecap: false }
+  }
+  return { title: conversation.titleSource === "prompt" ? shortenWorkspaceConversationPromptTitle(conversation.title) : conversation.title, fromRecap: false }
 }

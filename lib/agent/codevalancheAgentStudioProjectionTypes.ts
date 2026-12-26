@@ -73,7 +73,7 @@ export type CodevalancheAgentStudioRemoteApproval = NonNullable<ReturnType<typeo
 export type CodevalancheAgentStudioPendingApproval = CodevalancheAgentHumanResponseExpectedRequest & {
   vercel?: import("../desktop/codevalancheDesktopVercelView.ts").VercelConfirmationView
   approvalId: string
-  scope: "fs.write" | "remote.execute" | "terminal.exec" | "plugin.execute"
+  scope: import("../generated/contracts/agent-actions/index.ts").ApprovalScope | "unsupported"
   commandPreview: string | null
   cwd: string | null
   timeoutMs: number | null
@@ -94,6 +94,8 @@ export type CodevalancheAgentStudioPendingApproval = CodevalancheAgentHumanRespo
   maskedText?: true
   /** Review A3-01: the request starts the project's preview server (its own code, on this computer). */
   previewStart?: true
+  /** The app restarted before an answer: the answer starts a new turn, and the agent asks again before acting. */
+  asksAgain?: true
 }
 
 export type CodevalancheAgentStudioPlanProposal = Pick<
@@ -161,7 +163,7 @@ export type CodevalancheAgentStudioRunFileSafetyEntry =
   | { kind: "deleted_tracked"; path: string }
   | { kind: "deleted_untracked"; path: string }
   | { kind: "emptied_restored"; path: string; restoredBytes: number }
-  | { kind: "emptied_unrestored"; path: string; reason: "unsaved_changes_before_run" | "never_committed" }
+  | { kind: "emptied_unrestored"; path: string; reason: "unsaved_changes_before_run" | "never_committed" | "left_to_git" }
 
 export type CodevalancheAgentStudioWorkspaceMutationAudit = {
   format:
@@ -295,6 +297,8 @@ export type CodevalancheAgentStudioProjection = {
   planProposal?: CodevalancheAgentStudioPlanProposal | null
   pendingRemoteApproval: CodevalancheAgentStudioRemoteApproval | null
   pendingApproval: CodevalancheAgentStudioPendingApproval | null
+  /** The same turn's other approvals, asked before `pendingApproval` and still waiting, oldest first; absent when there are none. */
+  olderPendingApprovals?: CodevalancheAgentStudioPendingApproval[]
   pendingUserQuestion?: (CodevalancheAgentUserQuestionProjection & CodevalancheAgentHumanResponseExpectedRequest) | null
   externalDiff: CodevalancheAgentStudioExternalDiffPreview | null
   externalDiffDecision: StudioExternalDiffReview | null
@@ -374,7 +378,7 @@ export type BuildCodevalancheAgentStudioProjectionInput = {
 
 /** Lifecycle facts shared by Studio and the running-work row builder. */
 export type CodevalancheAgentStudioCoreProjection = Pick<CodevalancheAgentStudioProjection,
-  | "runId" | "status" | "summary" | "pendingRemoteApproval" | "pendingApproval"
+  | "runId" | "status" | "summary" | "pendingRemoteApproval" | "pendingApproval" | "olderPendingApprovals"
   | "pendingUserQuestion" | "externalDiff" | "externalDiffDecision" | "proofCard"
   | "childActivities" | "agentPlan" | "cancellation" | "runningExternalToolCallId"
 >

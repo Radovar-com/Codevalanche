@@ -12,7 +12,7 @@ const dir = new URL("../../lib/localization/bundles/", import.meta.url)
 
 async function bundles(): Promise<[string, string][]> {
   const files = readdirSync(dir).filter(name => /^[a-zA-Z]+Settings\.ts$/u.test(name))
-  assert.equal(files.length, 17)
+  assert.equal(files.length, 18)
   return Promise.all(files.map(async file => {
     const module = await import(new URL(file, dir).href) as Record<string, Record<string, unknown>>
     const messages = Object.values(module)[0]!
@@ -25,7 +25,7 @@ test("the app's automatic CLI list is Codex and Claude Code today, and every id 
   for (const id of CODEVALANCHE_DESKTOP_AUTOMATIC_CLI_IDS) assert.ok(NAMES[id], `${id} needs a display name in this test`)
 })
 
-test("in all 17 locales the switch text names every CLI the app updates and no CLI it does not", async () => {
+test("in all 18 locales the switch text names every CLI the app updates and no CLI it does not", async () => {
   const automatic = new Set<string>(CODEVALANCHE_DESKTOP_AUTOMATIC_CLI_IDS)
   for (const [file, text] of await bundles()) {
     for (const [id, name] of Object.entries(NAMES)) {

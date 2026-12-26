@@ -7,6 +7,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use crate::model::COORDINATOR;
+use crate::store::insert_event_row;
 use crate::{Missions, MissionsError, MissionsResult, Project};
 
 pub const FETCH_TIMEOUT: Duration = Duration::from_secs(60);
@@ -322,7 +323,7 @@ impl Missions {
         let mut status = prepare(&root, true);
         status["root"] = json!(root);
         status["atMs"] = json!(self.ports.now_ms());
-        let _guard = self.serial();
+        let _guard = self.serial(workspace);
         let current = self.project_of(workspace)?;
         if current.settings.unreadable
             || !current.settings.local_access
@@ -427,10 +428,12 @@ impl Missions {
             &format!("[codevalanche:missions.agentRemote] {status}"),
         );
         self.ports.post(project, &message, &row)?;
-        self.store.push_inbox(&project.workspace_id, COORDINATOR, &format!("{REMOTE_KIND_PREFIX}{}", agent.agent_id),
-            &format!("Git base of agent {} (facts at checkout, not a gate): {status}. The agent starts on the local base; no pull, rebase or reset was done.", agent.title))?;
-        self.store.update_project(&project.workspace_id, move |p| {
-            p.settings.repo_said.insert(key);
+        let (kind, note) = (format!("{REMOTE_KIND_PREFIX}{}", agent.agent_id),
+            format!("Git base of agent {} (facts at checkout, not a gate): {status}. The agent starts on the local base; no pull, rebase or reset was done.", agent.title));
+        self.store.update_project_with(&project.workspace_id, move |p, conn, now| {
+            if p.settings.repo_said.insert(key) {
+                insert_event_row(conn, &p.workspace_id, COORDINATOR, &kind, &note, None, now)?;
+            }
             Ok(())
         })?;
         Ok(())
@@ -491,10 +494,42 @@ impl Missions {
         })?;
         let words = format!("Open a draft pull request for this exact recorded candidate, using your native CLI and its current permissions. Facts: {request}\nCheck that the candidate commit exists. Push it without force to the named branch of the configured remote. Never pull, rebase or reset the owner's folder. Use gh pr create --draft with --repo set to the recorded repository when available; do not use an unrelated gh default. If repository is unknown, resolve the actual push remote first and report its identity. Without gh, report the successful push and a PR creation link derived from the actual remote URL. Return actual results, never claim publication from this request alone.");
         let (_, delivery) = self.message_agent(workspace, &agent.agent_id, &words, false)?;
+        if let crate::engine::Delivery::Failed(reason) = delivery {
+            return Ok(json!({"ok":false,"requested":false,"delivery":"failed","reason":reason,"error":format!("Not delivered: {reason}.")}));
+        }
         let unconfirmed = delivery == crate::engine::Delivery::Unconfirmed;
         Ok(
             json!({"ok":!unconfirmed,"requested":!unconfirmed,"deliveryUnconfirmed":unconfirmed,"executor":"native_agent","request":request}),
         )
+    }
+
+    /// Tells the Coordinator about red checks when they are news: once per pushed
+    /// commit, and again only after they were green. It reads the checks
+    /// itself, and a note at every read would wake it to read them again.
+    fn tell_red_checks(&self, workspace: &str, agent: &crate::Agent, status: &Value) -> MissionsResult<()> {
+        if status["available"] != true {
+            return Ok(());
+        }
+        let agent_id = agent.agent_id.as_str();
+        let red = status["decision"] == true;
+        let told = if red { json!(status["headRefOid"].as_str().unwrap_or("unknown")) } else { Value::Null };
+        let project = self.project_of(workspace)?;
+        let before = project.settings.agent_merges.get(agent_id).map(|m| m["publication"]["redToldFor"].clone()).unwrap_or(Value::Null);
+        if before == told {
+            return Ok(());
+        }
+        let id = agent_id.to_owned();
+        let note = format!("decide: the pull request checks for agent {} failed. Read the returned checks and ask what to do; do not retry or publish automatically.", agent.title);
+        self.store.update_project_with(workspace, move |p, conn, now| {
+            if red {
+                insert_event_row(conn, &p.workspace_id, COORDINATOR, &format!("{PR_DECIDE_KIND_PREFIX}{id}"), &note, None, now)?;
+            }
+            if let Some(publication) = p.settings.agent_merges.get_mut(&id).and_then(|m| m.get_mut("publication")).filter(|v| v.is_object()) {
+                publication["redToldFor"] = told;
+            }
+            Ok(())
+        })?;
+        Ok(())
     }
 
     pub fn read_pr_status(&self, workspace: &str, reference: &str) -> MissionsResult<Value> {
@@ -519,10 +554,7 @@ impl Missions {
                 .map(|c| c == head);
             status["candidateMatches"] = json!(matches);
         }
-        if status["decision"] == true {
-            self.store.push_inbox(workspace, COORDINATOR, &format!("{PR_DECIDE_KIND_PREFIX}{}", agent.agent_id),
-                &format!("decide: the pull request checks for agent {} failed. Read the returned checks and ask what to do; do not retry or publish automatically.", agent.title))?;
-        }
+        self.tell_red_checks(workspace, &agent, &status)?;
         Ok(json!({"ok":true,"status":status}))
     }
 }

@@ -211,6 +211,9 @@
           try { document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView(); } catch (_) {}
         } else if (href && href.length <= 2048) { port.postMessage({ type: "cv-page-link", href: href }); }
       }
+      window.addEventListener("wheel", function (event) {
+        if (event.isTrusted && event.ctrlKey && !event.defaultPrevented) port.postMessage({ type: "cv-page-wheel-zoom", delta: event.wheelDeltaY });
+      }, { passive: true });
       window.addEventListener("click", link, true);
       window.addEventListener("auxclick", link, true);
       // Measure only the opted-in grid. Gestures and history belong to the enclosing Studio page.
@@ -346,6 +349,10 @@
             budget -= text.length;
             return { anchorId: anchorOf(el), ownAnchor: el.hasAttribute("data-cv-anchor"), selector: selectorOf(el), text: text };
           }) });
+          return;
+        }
+        if (value.type === "cv-page-selection") {
+          port.postMessage({ type: "cv-page-selection", text: String(window.getSelection() || "").trim().slice(0, 1000) });
           return;
         }
         if (value.type === "cv-page-locate" && Array.isArray(value.items)) {

@@ -6,7 +6,7 @@ use super::{
 };
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -237,14 +237,7 @@ fn run_host_request(
         let _ = child.wait();
         return Err(HOST_RESPONSE_INVALID.to_owned());
     };
-    let (sender, receiver) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut buffer = Vec::new();
-        let outcome = stdout
-            .take(MAX_STDOUT_BYTES as u64 + 1)
-            .read_to_end(&mut buffer);
-        let _ = sender.send(outcome.map(|_| buffer));
-    });
+    let receiver = crate::commands::host_answer::read_beside(stdout, MAX_STDOUT_BYTES);
     let collected = match receiver.recv_timeout(timeout) {
         Ok(Ok(buffer)) if buffer.len() <= MAX_STDOUT_BYTES => buffer,
         Ok(_) => {

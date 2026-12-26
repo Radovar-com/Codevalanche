@@ -77,7 +77,7 @@ name = "astra121-pty-tests"
 version = "0.1.0"
 dependencies = [
  "base64",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-platform",
  "codevalanche-platform-tests",
  "codevalanche-projects",
@@ -238,7 +238,7 @@ dependencies = [
  "aes-gcm",
  "base64",
  "cbc",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-process-supervisor",
  "libc",
  "pbkdf2",
@@ -255,7 +255,7 @@ dependencies = [
 name = "codevalanche-contained-fs"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "serde",
  "serde_json",
  "windows-sys 0.61.2",
@@ -266,7 +266,7 @@ name = "codevalanche-desktop-route-domains"
 version = "0.1.0"
 dependencies = [
  "codevalanche-contained-fs",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-harness-registry",
  "codevalanche-native-protocol",
  "ryu-js",
@@ -274,7 +274,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "codevalanche-digest-contract"
+version = "0.1.0"
+
+[[package]]
 name = "codevalanche-fs-journal"
+version = "0.1.0"
+dependencies = [
+ "cap-fs-ext",
+ "cap-std",
+ "codevalanche-fs-journal-atomic",
+ "codevalanche-process-birth",
+ "codevalanche-sha256",
+ "codevalanche-text-core-glob",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "codevalanche-fs-journal-atomic"
 version = "0.1.0"
 dependencies = [
  "cap-fs-ext",
@@ -282,7 +300,7 @@ dependencies = [
  "codevalanche-fs-journal-platform",
  "codevalanche-process-birth",
  "codevalanche-sha256",
- "codevalanche-text-core",
+ "rustix",
  "serde",
  "serde_json",
 ]
@@ -304,7 +322,7 @@ dependencies = [
 name = "codevalanche-index-core"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-sha256",
  "codevalanche-text-core",
  "serde",
@@ -317,7 +335,7 @@ dependencies = [
 name = "codevalanche-native-protocol"
 version = "0.1.0"
 dependencies = [
- "codevalanche-sha256",
+ "codevalanche-digest-contract",
  "serde",
  "serde_json",
 ]
@@ -329,7 +347,7 @@ dependencies = [
  "aes-gcm",
  "base64",
  "codevalanche-account-credential-authority",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "libc",
  "rand",
  "serde_json",
@@ -374,7 +392,7 @@ version = "0.1.0"
 name = "codevalanche-process-supervisor"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "libc",
  "serde",
  "serde_json",
@@ -394,6 +412,7 @@ dependencies = [
  "codevalanche-index-core",
  "codevalanche-platform",
  "codevalanche-process-supervisor",
+ "codevalanche-projects-core",
  "codevalanche-redaction",
  "codevalanche-settings-domain",
  "codevalanche-text-core",
@@ -402,13 +421,24 @@ dependencies = [
  "libc",
  "rand",
  "regex",
- "ryu-js",
  "serde",
  "serde_json",
  "sha2",
  "tempfile",
  "url",
  "uuid",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "codevalanche-projects-core"
+version = "0.1.0"
+dependencies = [
+ "codevalanche-contained-fs",
+ "codevalanche-fs-journal-atomic",
+ "codevalanche-platform",
+ "ryu-js",
+ "serde_json",
  "windows-sys 0.61.2",
 ]
 
@@ -426,7 +456,7 @@ dependencies = [
  "chrono",
  "codevalanche-contained-fs",
  "codevalanche-desktop-route-domains",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-harness-registry",
  "codevalanche-native-secret-store",
  "codevalanche-platform-core",
@@ -449,8 +479,16 @@ version = "0.1.0"
 name = "codevalanche-text-core"
 version = "0.1.0"
 dependencies = [
+ "codevalanche-text-core-glob",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "codevalanche-text-core-glob"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -517,6 +555,19 @@ name = "deranged"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9e9de72ce2ad1f90dc62fa25f0f430ef85eb4b0d8fa0be4f30373bc40a21d28e"
+
+[[package]]
+name = "diagnostic-logging-tests"
+version = "0.0.0"
+dependencies = [
+ "codevalanche-fs-journal-atomic",
+ "codevalanche-platform",
+ "codevalanche-redaction",
+ "regex",
+ "serde_json",
+ "tempfile",
+ "time",
+]
 
 [[package]]
 name = "digest"

@@ -20,7 +20,7 @@ export function hasCodevalancheHarnessNativeFollowUpInputAdapter(harnessId: stri
  */
 export function readCodevalancheHarnessLiveInputExtras(harnessId: string | null | undefined): { readonly steerAttachments: boolean; readonly steerNow: boolean } {
   const adapter = CODEVALANCHE_HARNESS_RUNTIME_METADATA.find((entry) => entry.harnessId === harnessId)
-  return { steerAttachments: adapter?.steerAttachments === true, steerNow: adapter?.steerNow === true }
+  return { steerAttachments: adapter?.steerAttachments ?? false, steerNow: adapter?.steerNow ?? false }
 }
 
 export function hasCodevalancheHarnessNativeQuestionResumeAdapter(_harnessId: string | null | undefined): boolean {

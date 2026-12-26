@@ -37,7 +37,8 @@ import { buildCodevalancheStudioSidebarConversationList, nestCodevalancheStudioS
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { CodevalancheStudioProjectIcon } from "./CodevalancheStudioProjectIcon"
 import { readCodevalancheStudioProjectIcons, writeCodevalancheStudioProjectIcon } from "./codevalancheStudioProjectIcons.ts"
-import { resolveCodevalancheModelProviderDriverId } from "@/lib/ai/providerIdentity.ts"
+import { readStoredComposerDraftState } from "./containers/studioComposerDraftStorage"
+import { isCodevalancheStudioUnusedTask } from "./codevalancheStudioUnusedTask.ts"
 import { CodevalancheStudioConversationsBoard, CodevalancheStudioHomeFavorites, CodevalancheStudioOpenBoard, CodevalancheStudioProjectsBoard } from "./CodevalancheStudioHomeBoards"
 import { buildCodevalancheStudioOpenBoardEntries } from "./codevalancheStudioHomeBoardItems.ts"
 import { CodevalancheStudioProjectSidebarList, type ProjectSidebarListCard } from "./CodevalancheStudioProjectSidebarList"
@@ -333,10 +334,11 @@ export function CodevalancheStudioSidebarListsView(input: Props) {
   // Per project: show only the cards that wait on you (the yellow count was clicked).
   const [needsOnly, setNeedsOnly] = useState<Record<string, true>>({})
   const focusedProject = input.focusedProject ?? null
-  const { options: focusOptions, update: updateFocusOptions } = useFocusOptions(focusedProject?.id ?? "individual-tasks", focusedProject ? "created" : "updated")
   const focusedAgents = useCodevalancheStudioProjectSidebarAgents(focusedProject)
   const focusedSelection = useCodevalancheStudioProjectSidebarSelectionState(focusedProject?.id ?? "")
   const { view: focusedView, setView: setFocusedView } = useCodevalancheStudioProjectSidebarView(focusedProject?.id ?? (input.focusedTasks ? "individual-tasks" : ""))
+  // One flat list is newest first by itself, for tasks as for projects: that is what the menu shows as chosen.
+  const { options: focusOptions, update: updateFocusOptions } = useFocusOptions(focusedProject?.id ?? "individual-tasks", focusedProject || focusedView === "flat" ? "created" : "updated")
   const cardEnvironment = useCodevalancheStudioSidebarCardEnvironment()
   const decisionsHeader = useCodevalancheStudioDecisionsHeader(focusedProject?.id ?? "")
   const [openDecisionsAt, setOpenDecisionsAt] = useState<HTMLDivElement | null>(null)
@@ -418,7 +420,7 @@ export function CodevalancheStudioSidebarListsView(input: Props) {
     </Suspense>
   }
   const renderProjectConversation = (workspace: CodevalancheWorkspaceSummary, conversation: CodevalancheWorkspaceConversationSummary,
-    conversations: CodevalancheWorkspaceConversationSummary[], reorderable: boolean, homeRow = false, sideChatSource: CodevalancheWorkspaceConversationSummary | null = null) => {
+    conversations: CodevalancheWorkspaceConversationSummary[], reorderable: boolean, homeRow = false, sideChatSource: CodevalancheWorkspaceConversationSummary | null = null, boardCard = false) => {
     const isSettledProject = workspace.id === selectedWorkspace.id
     const coordinatorId = workspace.coordinatorSummary?.coordinatorConversationId
     const openInProject = input.focusedProject?.id === workspace.id && !!coordinatorId && conversation.id !== coordinatorId
@@ -426,6 +428,7 @@ export function CodevalancheStudioSidebarListsView(input: Props) {
     return <ConversationRow
       conversation={conversation}
       homeRow={homeRow}
+      boardCard={boardCard}
       favoriteMode={!!input.newBarEnabled && (!projectWorkspaces.some((candidate) => candidate.id === workspace.id) || homeRow && isCoordinatorEntry({ workspace, conversation }))}
       reorderable={reorderable}
       rovingTabIndex={resolveConversationRowTabIndex(conversation.id, isConversationSelected(workspace.id, conversation.id))}
@@ -575,7 +578,7 @@ export function CodevalancheStudioSidebarListsView(input: Props) {
         </CodevalancheStudioProjectCardContext.Provider> : null}
         tasksCount={rows ? formatCodevalancheStudioNumber(openCount) : undefined}
         tasks={<>
-        <CodevalancheStudioProjectSidebarSelectionProvider value={focusedSelection}><CodevalancheStudioProjectCardContext.Provider value={cardSources}><CodevalancheStudioProjectSidebarList workspaceId={workspace.id} cards={[...listCards, ...pinnedCards.filter((card) => card.closed)]} view={focusedView}
+        <CodevalancheStudioProjectSidebarSelectionProvider value={focusedSelection}><CodevalancheStudioProjectCardContext.Provider value={cardSources}><CodevalancheStudioProjectSidebarList workspaceId={workspace.id} cards={[...listCards, ...pinnedCards.filter((card) => card.closed)]} view={focusedView} sort={focusOptions}
           failed={rows === null && retryFailedOrganizerRead !== null} onRetry={retryFailedOrganizerRead ?? undefined}
           loading={rows === null ? <CodevalancheConversationListSkeleton label={studioT("studio.core.loadingProjectChats")} rows={3}
             testId="sidebar-project-conversations-skeleton" className="px-3 py-1" /> : null}
@@ -649,6 +652,7 @@ export function CodevalancheStudioSidebarListsView(input: Props) {
               lastActivityAt: latestCodevalancheStudioBoardActivity([...(rows ?? []).map((row) => row.updatedAt), workspace.coordinatorSummary?.lastActivityAt, workspace.updatedAt]),
               coordinatorSummary: workspace.coordinatorSummary,
               coordinator: !!workspace.coordinatorSummary?.coordinatorConversationId && workspace.coordinatorSummary.lifecycle === "active",
+              folderMissing: !!workspace.folderProblem,
               archived: !!archivedProjects && workspace.id in archivedProjects }
           })}
           onOpen={openFromHome}
@@ -658,13 +662,16 @@ export function CodevalancheStudioSidebarListsView(input: Props) {
           rowsFor: conversationsForWorkspace, openProject: openFromHome, openCard })} /> : null}
         {input.homeBoard === "conversations" ? <CodevalancheStudioConversationsBoard onNew={() => void handleCreateIndividualTask()} creating={isCreatingIndividualTask} error={projectActionError}
           onOpenArchived={() => { closeCodevalancheStudioHomeBoard(); leaveCodevalancheStudioBoardProject(); if (!isArchivedOpen) input.onToggleArchived() }} conversations={allTaskEntries
-          .filter((entry) => !entry.conversation.coordinatorIntent)
+          // An empty "New task" is not listed: "+" opens it. One holding words not sent yet stays.
+          .filter(({ workspace, conversation }) => !conversation.coordinatorIntent && (!isCodevalancheStudioUnusedTask(conversation)
+            || !!readStoredComposerDraftState(composerDraftStorageSubject, workspace.id, conversation.id, "")?.body.trim()))
           .map((entry) => {
             const facts = conversationFacts(entry.workspace.id, entry.conversation)
-            return { key: `${entry.workspace.id}:${entry.conversation.id}`, title: entry.conversation.title, updatedAt: entry.conversation.updatedAt,
-              /* SNOOZE-24n: only a real request; an unread reply is not one, and a closed card has no signal. */ waiting: sidebarCardNeedsYou(facts.signal), working: facts.signal?.kind === "working" || facts.signal?.kind === "progress",
-              provider: entry.conversation.modelId ? resolveCodevalancheModelProviderDriverId(entry.conversation.modelId) : null,
-              card: renderProjectConversation(entry.workspace, entry.conversation, tasksHomeConversations, false) }
+            // SNOOZE-24n: only a real request; an unread reply is not one, and a closed card has no signal.
+            const waiting = sidebarCardNeedsYou(facts.signal), working = facts.signal?.kind === "working" || facts.signal?.kind === "progress"
+            return { key: `${entry.workspace.id}:${entry.conversation.id}`, title: entry.conversation.title, updatedAt: entry.conversation.updatedAt, waiting, working,
+              searchText: `${entry.conversation.lastReplyRecap ?? ""} ${entry.conversation.modelId ?? ""}`,
+              card: renderProjectConversation(entry.workspace, entry.conversation, tasksHomeConversations, false, false, null, true) }
           })} /> : null}
         {isArchivedOpen ? null : <CodevalancheStudioHomeFavorites projects={favoriteProjects} tasks={favoriteTasks.map((entry) => ({ key: `${entry.workspace.id}:${entry.conversation.id}`,
           row: renderProjectConversation(entry.workspace, entry.conversation, favoriteTasks.map((row) => row.conversation), false, true) }))}

@@ -7,4 +7,4 @@ edition.workspace = true
 codevalanche-platform = { path = "../codevalanche-platform" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }

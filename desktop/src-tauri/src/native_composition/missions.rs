@@ -26,8 +26,13 @@ use std::time::Duration;
 
 #[path = "missions_steer.rs"]
 mod steer_binding;
+#[path = "missions_requests.rs"]
+mod requests;
 #[path = "missions_agent_selection.rs"]
 mod agent_selection;
+#[cfg(test)]
+#[path = "missions_kept_choices_tests.rs"]
+mod kept_choices_tests;
 #[path = "missions_confirmed_stop.rs"]
 pub mod confirmed_stop;
 
@@ -37,8 +42,15 @@ mod wake_admission;
 mod restore;
 #[path = "missions_ports.rs"]
 mod engine_ports;
+#[path = "missions_memory_sent.rs"]
+mod memory_sent;
+#[path = "missions_turn_origin.rs"]
+mod turn_origin;
+pub(crate) use turn_origin::turn_origin;
 #[path = "missions_checkouts.rs"]
 mod checkouts;
+pub(super) mod migrations;
+pub use migrations::{migrate_all, migrate_goals};
 
 pub const FLAG: &str = "CODEVALANCHE_DESKTOP_RUST_MISSIONS_V2";
 /// How often results, wakes and the watchdog are checked while missions are active.
@@ -85,7 +97,8 @@ pub fn wake_poll() {
     cvar.notify_all();
 }
 
-fn wait_poll(duration: Duration) {
+/// Waits for the next poll; whether a signal ended the wait.
+fn wait_poll(duration: Duration) -> bool {
     let (lock, cvar) = &POLL_WAKE;
     let pending = lock.lock().unwrap_or_else(|e| e.into_inner());
     let mut ready = if duration == IDLE_POLL_INTERVAL {
@@ -96,7 +109,7 @@ fn wait_poll(duration: Duration) {
     } else {
         cvar.wait_timeout_while(pending, duration, |p| !*p).unwrap_or_else(|e| e.into_inner()).0
     };
-    *ready = false;
+    std::mem::take(&mut *ready)
 }
 /// The key the coordinator conversation id is derived from (Node's
 /// `deriveWorkspaceConversationId(workspaceId, "projects-coordinator")`).
@@ -312,10 +325,7 @@ pub fn agent_permission(harness_id: &str, autonomy_mode: Option<&str>) -> Option
 /// policy, else Controlled; chat-only and malformed policies keep the
 /// restricted fallback instead of gaining access.
 pub(crate) fn effective_agent_autonomy(project: &Project) -> &str {
-    if project.settings.local_access {
-        return "autonomous";
-    }
-    project.autonomy_mode().unwrap_or("controlled")
+    codevalanche_missions::views::agents_access(project)
 }
 
 /// Maintainer, 8 Dec 2026 ("an experience like in Claude": no level chip on the
@@ -369,7 +379,7 @@ pub(super) fn apply_coordinator_access(project: &Project, input: &mut Value) {
         };
     }
     let folders = agent_folders(project, input);
-    if !folders.is_empty() {
+    if !folders.is_empty() || input["executionContext"]["additionalFolderPaths"].is_array() {
         if !input["executionContext"].is_object() {
             input["executionContext"] = json!({"environment": null});
         }
@@ -513,6 +523,7 @@ impl ShellPorts {
         let (Ok(Some(project)), Ok(agents)) = (engine.store.project(&project.workspace_id), engine.store.agents(&project.workspace_id)) else {
             return;
         };
+        let agents = engine.agents_shown(agents);
         let summary = codevalanche_missions::views::summary(&project, &agents, self.coordinator_working(&project));
         let ctx = self.context(&project, "req_missions_summary");
         let _ = registry::set_coordinator_summary(&ctx.projects, &project.workspace_id, Some(&summary));
@@ -547,17 +558,11 @@ impl ShellPorts {
         self.root(project)
     }
 
-    /// The pending native request of a waiting agent's run, as the attention
-    /// item's inline card (`views::request_card`).
-    pub fn request_card(&self, project: &Project, agent: &codevalanche_missions::Agent) -> Option<(u64, Value)> {
-        let run = agent.run_id.as_deref()?;
-        let view = self.runtime.hosted_run_view(run).ok().flatten()?;
-        let events = self.runtime.store.read_run(run).ok()?;
-        let root = match &agent.worktree_path {
-            Some(folder) => folder.clone(),
-            None => self.root(project).ok()?.display().to_string(),
-        };
-        codevalanche_missions::views::request_card(&events, &view.state, &root, &|text| codevalanche_agent_process::redaction::provider(text))
+    pub fn attention_rows(&self, project: &Project, agent: &codevalanche_missions::Agent) -> Option<codevalanche_missions::views::AttentionRows> {
+        self.project_requests(project, agent, |events, state, root, redact| {
+            codevalanche_missions::views::attention_rows(events, state, root, redact,
+                &codevalanche_agent_runtime::http::runs::known_approval_scope)
+        })
     }
 
     /// The resource inventory for the caller (`resources=1` and a restart's
@@ -773,20 +778,26 @@ fn agent_checkout(engine: &Missions, project: &Project, agent: &codevalanche_mis
 /// owner's own conversations too (the Usage view and the Coordinator's share
 /// of the project). The row is written on its own thread, so a busy Missions
 /// store never holds up the run that reported it.
-pub fn record_usage(scope: &RunScope, run_id: &str, model_id: Option<&str>, usage: Option<&Value>) {
-    let Some(record) = usage_record(scope, run_id, model_id, usage, now_ms()) else { return };
-    static WRITER: OnceLock<Option<std::sync::mpsc::Sender<codevalanche_missions::UsageRecord>>> = OnceLock::new();
+pub fn record_usage(scope: &RunScope, request: &codevalanche_agent_runtime::runtime::NativeToolRequest, usage: Option<&Value>) {
+    let Some(record) = usage_record(scope, &request.run_id, request.input["selectedModelId"].as_str(), usage, now_ms()) else { return };
+    // The same run is launched again after its question is answered or its limit resets, and counts from zero.
+    let replay = request.quota_replay.as_ref().map(|replay| &replay.checkpoint);
+    let launch = (request.user_question_resume.is_some() || replay.is_some()).then(|| json!([request.user_question_resume, replay]).to_string());
+    static WRITER: OnceLock<Option<std::sync::mpsc::Sender<UsageTold>>> = OnceLock::new();
     let writer = WRITER.get_or_init(|| {
-        usage_writer(|record| {
+        usage_writer(|(record, launch): &UsageTold| {
             if let Some(engine) = ENGINE.get() {
-                let _ = engine.store.record_usage(record);
+                let _ = engine.record_run_usage(record, launch.as_deref());
             }
         })
     });
     if let Some(writer) = writer {
-        let _ = writer.send(record);
+        let _ = writer.send((record, launch));
     }
 }
+
+/// A run's reported tokens, and what a launch after its first went on from.
+type UsageTold = (codevalanche_missions::UsageRecord, Option<String>);
 
 /// The row a run's reported tokens make; `None` when it reported none.
 fn usage_record(scope: &RunScope, run_id: &str, model_id: Option<&str>, usage: Option<&Value>, at_ms: i64) -> Option<codevalanche_missions::UsageRecord> {
@@ -806,10 +817,8 @@ fn usage_record(scope: &RunScope, run_id: &str, model_id: Option<&str>, usage: O
 }
 
 /// One thread that writes usage rows in the order they came.
-fn usage_writer(
-    write: impl Fn(&codevalanche_missions::UsageRecord) + Send + 'static,
-) -> Option<std::sync::mpsc::Sender<codevalanche_missions::UsageRecord>> {
-    let (sender, receiver) = std::sync::mpsc::channel::<codevalanche_missions::UsageRecord>();
+fn usage_writer<T: Send + 'static>(write: impl Fn(&T) + Send + 'static) -> Option<std::sync::mpsc::Sender<T>> {
+    let (sender, receiver) = std::sync::mpsc::channel::<T>();
     std::thread::Builder::new()
         .name("missions-usage".into())
         .spawn(move || {
@@ -868,7 +877,10 @@ fn payloads_with(project: &Project, template: &Value, start: &RunStart, decision
         },
     };
     let run_id = run_id_for(&start.key);
-    let mut engine = json!({"selectedModelId": model, "source": "manual"});
+    // A Coordinator on Automatic names no model, and its runs carry no such
+    // field: the runtime refuses an Automatic run that has one, even empty.
+    let with_model = |mut fields: Value| { if !model.is_null() { fields["selectedModelId"] = model.clone(); } fields };
+    let mut engine = with_model(json!({"source": "manual"}));
     let effort = template["reasoningEffort"].as_str().filter(|s| !s.is_empty()).map(str::to_owned);
     if let Some(effort) = &effort {
         engine["reasoningEffort"] = json!(effort);
@@ -889,14 +901,13 @@ fn payloads_with(project: &Project, template: &Value, start: &RunStart, decision
         (Role::Agent, Some(checkout)) => checkout.to_owned(),
         _ => root.clone(),
     };
-    let mut input = json!({
+    let mut input = with_model(json!({
         "nativePermission": permission,
         "workspaceRoot": folder,
-        "selectedModelId": model,
         "prompt": start.prompt,
         "displayPrompt": start.display_prompt,
         "modelChoice": choice,
-    });
+    }));
     if let Some(effort) = effort {
         input["reasoningEffort"] = json!(effort);
     }
@@ -936,7 +947,7 @@ pub fn coordination_row(conversation_id: &str, message_id: &str, body: &str) -> 
 
 #[path = "missions_agent_run.rs"]
 mod agent_run;
-pub use agent_run::{agent_folders, with_agent_target};
+pub use agent_run::{agent_folders, current_folders, with_agent_target};
 
 /// A run's state as Missions reads it.
 pub fn observation(running: bool, state: &Value, seq: u64, turn_error: Option<&str>) -> Observation {
@@ -1003,7 +1014,7 @@ pub fn owner_waits(snapshot: &Value) -> bool {
     let owners = |key: &str| -> Vec<&Value> {
         snapshot[key]
             .as_array()
-            .map(|rows| rows.iter().filter(|r| r["actor"] != codevalanche_agent_runtime::peers::turn::WAKE_ACTOR).collect())
+            .map(|rows| rows.iter().filter(|r| !codevalanche_agent_runtime::workspace::queue::automatic(r)).collect())
             .unwrap_or_default()
     };
     !owners("rows").is_empty() || owners("claims").iter().any(|r| r["delivery"]["startedAt"].is_null())
@@ -1064,6 +1075,16 @@ pub fn veto_restart_resume(workspace_id: &str, conversation_id: &str) -> bool {
     restart_resume_vetoed(engine, MISSIONS_STORE_SEEN.get().copied())
 }
 
+/// F04: whether a turn nobody asked for now has to wait in this conversation
+/// (`Missions::automatic_turn_hold`); `None` = cannot be told now. No engine: only
+/// a profile that never had a Missions store holds nothing, as [`veto_restart_resume`].
+pub fn veto_automatic_turn(workspace_id: &str, conversation_id: &str) -> Option<bool> {
+    match ENGINE.get() {
+        Some(engine) => engine.automatic_turn_hold(workspace_id, conversation_id).ok(),
+        None => (!restart_resume_vetoed(None, MISSIONS_STORE_SEEN.get().copied())).then_some(false),
+    }
+}
+
 /// Whether a Missions store was on disk when the shell composed Missions
 /// (set once, whether or not the engine then started).
 static MISSIONS_STORE_SEEN: OnceLock<bool> = OnceLock::new();
@@ -1102,26 +1123,6 @@ pub(crate) fn turn_start_unrecorded(run_id: &str, started: Result<(), &codevalan
         return None;
     }
     Some(format!("missions_turn_start_unrecorded run={run_id} code={}: this turn gets no owner note and no restart", error.code))
-}
-
-/// n10 A1 (K1.3): who started a turn the engine did not start. Harness:
-/// the CLI's own wake (`is_harness_turn_input`). Owner: the runtime's
-/// admission mark on the run (S5.9), carried in the policy context the
-/// runtime builds from the run's journal, never the request's words.
-/// Anything else is unknown (no "owner = the rest").
-pub(crate) fn turn_origin(request: &NativeToolRequest) -> codevalanche_missions::turns::TurnOrigin {
-    use codevalanche_missions::turns::TurnOrigin;
-    // "Reia singură" (Maintainer, 16 Nov 2026): the app's own turn after a restart
-    // stopped the agent's background work is the agent's own work too.
-    if codevalanche_agent_runtime::runtime::harness_turns::is_harness_turn_input(&request.input)
-        || codevalanche_agent_runtime::runtime::restart_resume::is_restart_resume_input(&request.input)
-    {
-        TurnOrigin::Harness
-    } else if request.policy_context["admittedVia"] == codevalanche_agent_runtime::runtime::OWNER_ROUTE_MARK {
-        TurnOrigin::Owner
-    } else {
-        TurnOrigin::Unknown
-    }
 }
 
 /// n10 E1 (K8.3): the owner's own words of an agent turn their route
@@ -1164,7 +1165,7 @@ pub fn prepare(ctx: &AgentContext, scope: &RunScope, request: &NativeToolRequest
             // n10 E1 (K8.1, K8.3): the owner wrote to the agent on their own
             // route: the coordinator gets their words now (decide), not at
             // the turn's end. Best effort: the end still tells it otherwise.
-            if started.is_ok() && turn_origin(request) == codevalanche_missions::turns::TurnOrigin::Owner {
+            if started.is_ok() && request.user_question_resume.is_none() && turn_origin(request) == codevalanche_missions::turns::TurnOrigin::Owner {
                 if let Some(words) = owner_words_of(request) {
                     if let Err(error) = engine.on_owner_message(&scope.workspace_id, &scope.conversation_id, &request.run_id, words) {
                         eprintln!("missions_owner_message_untold run={} code={}", request.run_id, error.code);
@@ -1177,9 +1178,15 @@ pub fn prepare(ctx: &AgentContext, scope: &RunScope, request: &NativeToolRequest
     let input = request.input.as_object()?;
     let prompt = input.get("prompt").and_then(Value::as_str).filter(|p| !p.trim().is_empty())?;
     if request.user_question_resume.is_some() || prompt.trim_start().starts_with('/') {
-        let project = engine.store.project(&scope.workspace_id).ok().flatten()?;
+        let mut project = engine.store.project(&scope.workspace_id).ok().flatten()?;
+        // N31: a command is the owner's message too, so it turns the coordinator on as well.
+        // Only the owner's own start is admitted while it is off.
+        if project.lifecycle == codevalanche_missions::model::Lifecycle::Archived && turn_origin(request) == codevalanche_missions::turns::TurnOrigin::Owner {
+            project = engine.reopen_mission(&scope.workspace_id).ok()?;
+        }
         let mut out = request.input.clone();
         keep_coordinator_level(&ctx.projects, &scope.workspace_id, &scope.conversation_id, &project, &out);
+        agent_selection::keep_coordinator_model(&ctx.projects, &scope.workspace_id, &scope.conversation_id, &out);
         apply_coordinator_access(&project, &mut out);
         return Some(out);
     }
@@ -1202,14 +1209,22 @@ pub fn prepare(ctx: &AgentContext, scope: &RunScope, request: &NativeToolRequest
             by_missions,
         })
         .ok()?;
+    let project = if by_missions { project } else { engine.folders_given_again(&project, &agent_run::named_folders(&request.input)).ok()? };
     let out = request.input.clone();
     keep_coordinator_level(&ctx.projects, &scope.workspace_id, &scope.conversation_id, &project, &out);
+    agent_selection::keep_coordinator_model(&ctx.projects, &scope.workspace_id, &scope.conversation_id, &out);
     // n10 F3 (d): the memory where it lives, the repository's or the app's data.
     let owner = memory_owner(&ctx.projects, &scope.workspace_root);
     let memory = coordinator_memory_owned(&ctx.projects.profile_dir, &scope.workspace_root, &scope.workspace_id, owner.as_deref());
     let block = {
         let mut sent = MEMORY_SENT.get_or_init(Mutex::default).lock().unwrap_or_else(|p| p.into_inner());
-        codevalanche_missions::text::memory_for_turn(&memory.block, sent.entry(scope.conversation_id.clone()).or_default())
+        let sent = sent.entry(scope.conversation_id.clone()).or_default();
+        sent.for_turn(&memory_sent::session_of(&request.input), |run| engine.ports.run_events(run).is_some_and(|events| memory_sent::provider_spoke(&events)));
+        let block = codevalanche_missions::text::memory_for_turn(&memory.block, sent);
+        if block.is_some() {
+            sent.carried_by = Some(request.run_id.clone());
+        }
+        block
     };
     let block = agent_run::with_usage_notice(block, &scope.conversation_id);
     let playbook = relabel(&engine.playbook(&project, memory.exists), &memory.label);
@@ -1284,7 +1299,6 @@ fn relabel(text: &str, label: &str) -> String {
     text.replace(&format!("{}/", codevalanche_missions::memory::ROOT), label)
 }
 
-
 #[cfg(test)]
 #[path = "missions_i4_tests.rs"]
 mod i4_tests;
@@ -1335,50 +1349,6 @@ pub fn execute(ctx: Option<&AgentContext>, scope: &RunScope, run_id: &str, call_
 pub fn control_stream_id(tenant_id: &str, owner_id: &str, workspace_id: &str) -> String {
     let scope = serde_json::to_string(&json!([tenant_id, owner_id, workspace_id])).unwrap_or_default();
     format!("project-control:{}", hex(&scope, 64))
-}
-
-/// Every project the old engine ran becomes Missions rows at boot: each
-/// control stream whose recorded scope hashes back to its own id is read
-/// once (a project already in Missions is skipped, so a second boot does
-/// nothing). The old journal is never written or deleted. Returns how many
-/// projects were read in.
-pub fn migrate_all() -> usize {
-    let Some(ports) = PORTS.get() else { return 0 };
-    let streams = ports.runtime.store.project_control_streams().unwrap_or_default();
-    let mut migrated = 0;
-    for stream in streams {
-        let Ok(events) = ports.runtime.store.list_project_control(&stream) else { continue };
-        if let Some((tenant, owner, workspace)) = stream_scope(&stream, &codevalanche_missions::migrate::fold(&events)) {
-            migrated += usize::from(migrate_once(&tenant, &owner, &workspace));
-        }
-    }
-    migrated
-}
-
-/// Missions → Projects (approved spec): each old mission's goal becomes the
-/// first line of its coordinator's Instructions, once, at app start
-/// (`codevalanche_missions::goal_move`). The Instructions are written against
-/// the revision read, then the goal is cleared; a refusal keeps the goal for
-/// the next start. Returns how many goals moved.
-pub fn migrate_goals() -> usize {
-    let (Some(engine), Some(ports)) = (ENGINE.get(), PORTS.get()) else { return 0 };
-    let projects = engine.store.projects().unwrap_or_default();
-    let mut moved = 0;
-    for project in projects.iter().filter(|p| p.migrated_from.is_some() && !p.settings.goal.trim().is_empty()) {
-        let outcome = engine.move_goal_into_instructions(
-            &project.workspace_id,
-            |p| coordinator_instructions(&ports.conversations(p), p),
-            |p, text, revision| save_coordinator_instructions(&ports.conversations(p), p, text, revision),
-        );
-        let outcome = match outcome {
-            Ok(outcome) => format!("{outcome:?}"),
-            Err(error) => error.code.to_string(),
-        };
-        moved += usize::from(outcome == "Moved" || outcome == "Cleared");
-        // The outcome is the line's own field: it is passed as such, not laid over it (same line as before).
-        crate::logging::boot_event("native.missions-v2.goal-moved", &outcome, None);
-    }
-    moved
 }
 
 /// The coordinator's Instructions and their revision (what the Memory view reads).
@@ -1458,6 +1428,32 @@ pub(crate) fn conversation_has_open_run(summaries: &[Value], firsts: &[(String, 
     })
 }
 
+/// N03 (23 Dec 2026): the summaries without the turns a restart cut off and a
+/// later turn of the same conversation went on from. The journal never writes
+/// an end for such a turn, so it held the agent's merge for ever. `cut_off`
+/// says whether a run is interrupted and nothing executes it; an older run
+/// that waits or works still counts, and so does the last turn of its
+/// conversation, whatever its state. `firsts` is in journal order.
+pub(crate) fn without_turns_left_behind(mut summaries: Vec<Value>, firsts: &[(String, Option<Value>)], cut_off: impl Fn(&str) -> bool) -> Vec<Value> {
+    fn place(first: &Option<Value>) -> Option<(&str, &str)> {
+        let workspace = &first.as_ref()?["payload"]["workspace"];
+        Some((workspace["id"].as_str()?, workspace["conversationId"].as_str()?))
+    }
+    let mut last: HashMap<(&str, &str), &str> = HashMap::new();
+    for (id, first) in firsts {
+        if let Some(place) = place(first) {
+            last.insert(place, id);
+        }
+    }
+    let place_of: HashMap<&str, (&str, &str)> = firsts.iter().filter_map(|(id, first)| Some((id.as_str(), place(first)?))).collect();
+    summaries.retain(|summary| {
+        let Some(run) = summary["runId"].as_str().filter(|_| summary["terminal"] != true) else { return true };
+        let went_on = place_of.get(run).and_then(|place| last.get(place)).is_some_and(|last| *last != run);
+        !(went_on && cut_off(run))
+    });
+    summaries
+}
+
 // ---------------------------------------------------------------- composition
 
 /// Composes Missions when the run runtime composed and the flag is on.
@@ -1491,7 +1487,7 @@ pub fn install(missions: Missions) -> bool {
         let mut migrated = false;
         let mut wait = POLL_INTERVAL;
         loop {
-            wait_poll(wait);
+            let signalled = wait_poll(wait);
             // A missing owner, a verification refusal or an interrupted pass
             // must keep its retry. Only a successful pass can elect to park.
             wait = POLL_INTERVAL;
@@ -1517,6 +1513,7 @@ pub fn install(missions: Missions) -> bool {
                         }
                         let _ = std::panic::catch_unwind(migrate_all);
                         let _ = std::panic::catch_unwind(migrate_goals);
+                        let _ = std::panic::catch_unwind(migrations::migrate_coordinator_models);
                         let _ = std::panic::catch_unwind(retire_deleted_missions);
                         migrated = true;
                     }
@@ -1524,10 +1521,10 @@ pub fn install(missions: Missions) -> bool {
                         super::missions_watch::drain(engine, &|project, conversation| ports.conversation_title(project, conversation))
                     }));
                     wait = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        let failures = engine.tick_all();
-                        if super::missions_watch::has_pending() || engine.has_live_work() {
+                        let polled = engine.poll(signalled);
+                        if super::missions_watch::has_pending() || polled.live {
                             POLL_INTERVAL
-                        } else if drained.is_err() || !failures.is_empty() || engine.needs_maintenance().unwrap_or(true) {
+                        } else if drained.is_err() || !polled.failures.is_empty() || engine.needs_maintenance().unwrap_or(true) {
                             MAINTENANCE_INTERVAL
                         } else {
                             IDLE_POLL_INTERVAL
@@ -1566,7 +1563,7 @@ pub fn beat_once() {
     if let (Some(engine), Some(ports)) = (ENGINE.get(), PORTS.get()) {
         crate::bootstrap::verified_effects::with_verified_journal(&ports.runtime.store, || {
             if matches!(engine.store.restore_pending(), Ok(false)) {
-                let _ = engine.tick_all();
+                let _ = engine.poll_round();
             }
         });
     }
@@ -1635,7 +1632,7 @@ mod tests {
         let switched = worker_folder(root.path(), "ref: refs/heads/fix");
         assert!(Some(&switched) != Some(&sealed), "the launch gate sees the agent's switch");
         assert!(sealed.same_place(&switched), "the place check does not");
-        let source = include_str!("../commands/authorities/update_fn3.rs");
+        let source = [include_str!("../commands/authorities/update_fn3.rs"), include_str!("../commands/authorities/update_fn3_request.rs")].concat();
         let launch = source.split("fn checked_launch_cwd").nth(1).unwrap()
             .split("fn validate_execution_folder").next().unwrap();
         assert!(launch.contains("self.current_execution_folder()?.as_ref() != bound"));
@@ -2213,7 +2210,7 @@ mod tests {
         let written = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
         let (sink, release) = (written.clone(), Arc::new(std::sync::Barrier::new(2)));
         let gate = release.clone();
-        let writer = usage_writer(move |record| {
+        let writer = usage_writer(move |record: &codevalanche_missions::UsageRecord| {
             if record.run_id == "run_1" {
                 gate.wait(); // the store is busy until the test lets it go
             }

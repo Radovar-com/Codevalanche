@@ -1,0 +1,25 @@
+Remove-Item D:\data -Recurse
+%%
+Remove-Item C:x
+%%
+del *
+%%
+del *.*
+%%
+del /s *.log
+%%
+del /s/q *.log
+%%
+cmd /c "del /s /q *.log"
+%%
+del ..\*.txt
+%%
+cmd /c "cd .. & del *.txt"
+%%
+Remove-Item D:*.log
+%%
+Remove-Item C:\*.log
+%%
+Set-Location ..; Remove-Item *.txt
+%%
+if exist x.log del /s *.log

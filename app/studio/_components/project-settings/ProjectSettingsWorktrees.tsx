@@ -49,9 +49,13 @@ export function ProjectSettingsWorktrees(input: { workspaceId: string; configura
   async function save(patch: CodevalancheProjectsConfigurationPatch) {
     if (busy) return
     setWritePhase("saving")
-    try { if (await input.changeConfiguration(patch) !== true) setWritePhase("failed") }
+    try {
+      if (await input.changeConfiguration(patch) !== true) setWritePhase("failed")
+      // Both go once the variable is saved: a second Save of the kept name would replace its value with nothing.
+      else if (typeof patch.agentEnv?.[name.trim()] === "string") { setName(""); setValue("") }
+    }
     catch { setWritePhase("failed") }
-    finally { setWritePhase(current => current === "saving" ? "idle" : current); setValue("") }
+    finally { setWritePhase(current => current === "saving" ? "idle" : current) }
   }
   async function remove(copyId: string) {
     if (busy) return
@@ -83,13 +87,13 @@ export function ProjectSettingsWorktrees(input: { workspaceId: string; configura
       {submit({ heavyCommands: heavy.split(/\r?\n/u).map(v => v.trim()).filter(Boolean) })}</div>
     <div className="space-y-2"><label htmlFor={`${id}-disk`} className={SETTINGS_ROW_LABEL_CLASS}>{key("g3bDisk")}</label>
       <Input id={`${id}-disk`} type="number" min={0} value={disk} readOnly={busy} onChange={event => setDisk(event.target.value)} />
-      {Number.isSafeInteger(Number(disk)) && Number(disk) >= 0 ? submit({ minFreeGb: Number(disk) }) : null}</div>
+      {disk.trim() && Number.isSafeInteger(Number(disk)) && Number(disk) >= 0 ? submit({ minFreeGb: Number(disk) }) : null}</div>
     <fieldset className="space-y-2"><legend className={SETTINGS_ROW_LABEL_CLASS}>{key("g3bEnvironment")}</legend>
       <ul>{(config.agentEnvNames ?? []).map(variable => <li key={variable} className="flex items-center justify-between gap-3"><bdi dir="ltr">{variable}</bdi>
         {!busy ? <Button size="sm" variant="ghost" onClick={() => void save({ agentEnv: { [variable]: null } })}>{t("studio.projectSettings.window.folderRemove")}</Button> : null}</li>)}</ul>
       <label htmlFor={`${id}-name`}>{key("g3bName")}</label><Input id={`${id}-name`} value={name} readOnly={busy} onChange={event => setName(event.target.value)} autoComplete="off" spellCheck={false} />
       <label htmlFor={`${id}-value`}>{key("g3bValue")}</label><Input id={`${id}-value`} type="password" value={value} readOnly={busy} onChange={event => setValue(event.target.value)} autoComplete="new-password" />
-      {name.trim() && !name.includes("=") ? submit({ agentEnv: { [name]: value } }) : null}
+      {name.trim() && !name.includes("=") ? submit({ agentEnv: { [name.trim()]: value } }) : null}
     </fieldset>
     <div className="space-y-3"><h3 className={SETTINGS_ROW_LABEL_CLASS}>{key("g3bRetained")}</h3>
       {copies && copies.length > 0 && !copiesFailed ? <p data-testid="copies-eligible" className={SETTINGS_ROW_DESCRIPTION_CLASS}>

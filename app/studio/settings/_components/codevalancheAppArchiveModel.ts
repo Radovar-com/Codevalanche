@@ -239,7 +239,10 @@ export async function readCodevalancheArchiveExcerpt(
       const text = entry.body.slice(0, 1024).replace(/\s+/gu, " ").trim()
       if (text) return Array.from(text).slice(0, 160).join("")
     }
-  } catch { /* An unreadable chat does not invalidate the archive. */ }
+  } catch {
+    // An unreadable chat does not invalidate the archive: it only has no preview.
+    return null
+  }
   return null
 }
 

@@ -142,6 +142,16 @@ pub fn transient(message: &str) -> bool {
         .iter()
         .any(|p| boundary_phrase(p))
 }
+/// The connection died while the file was arriving (Wi-Fi dropped, the PC slept, the origin closed): resumable.
+/// Told by the transfer's own code: the words are the system's, in its language ("forcibly closed", 10054).
+fn connection_lost(error: &str) -> bool {
+    error.starts_with("truncated_transfer: ")
+        || error.starts_with("transport_failed: mid-transfer read: ")
+            && !["browse_architecture_unsupported", "response_body_too_large"].iter().any(|refusal| error.contains(refusal))
+}
+fn completed(value: &Value) -> u64 {
+    value["completedBytes"].as_u64().unwrap_or(0)
+}
 fn finish(value: &mut Value, status: &str, message: &str, error: Value, now: i64) {
     value["status"] = json!(status);
     value["message"] = json!(message);
@@ -186,6 +196,7 @@ pub fn run(
     let now = || start_ms + started.elapsed().as_millis().min(i64::MAX as u128) as i64;
     let mut attempt = 0;
     loop {
+        let before = completed(&value.lock().unwrap_or_else(|e| e.into_inner()));
         if control.cancel.load(Ordering::Acquire) || control.pause.load(Ordering::Acquire) {
             return;
         }
@@ -274,7 +285,12 @@ pub fn run(
             }
             transfer::TransferOutcome::Refused { code, detail, .. } => {
                 let error = format!("{code}: {detail}");
-                let retry = transient(&error) && attempt < delays.len();
+                // Three tries for a connection that brings nothing, not for a whole 20 GB file: every attempt that
+                // added bytes starts the count again. `completedBytes` never goes down, so this cannot loop forever.
+                if completed(&v) > before {
+                    attempt = 0;
+                }
+                let retry = (transient(&error) || connection_lost(&error)) && attempt < delays.len();
                 finish(&mut v, "failed", "Download failed", json!(error), now());
                 retry
             }

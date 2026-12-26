@@ -1,4 +1,6 @@
 use super::*;
+#[path = "text_head.rs"]
+mod text_head;
 
 /// Plan in chat 1.2 (Maintainer, 7 Dec 2026): Claude Code's incremental task tools.
 /// `TaskCreate` adds one task (its id arrives with the tool result),
@@ -252,7 +254,7 @@ impl Collector {
             };
             let mut activity = json!({"kind":kind});
             if kind == "tool" {
-                activity["toolName"] = json!(name)
+                activity["toolName"] = json!(text_head::units(name, 80))
             }
             if let Some(target) = target(&block["input"]) {
                 activity["target"] = json!(target)
@@ -351,7 +353,7 @@ impl Collector {
                             .lines()
                             .next()
                             .filter(|s| !s.trim().is_empty())
-                            .map(|s| s.trim().chars().take(200).collect::<String>())
+                            .map(|s| text_head::units(s.trim(), 200).to_owned())
                     } else {
                         None
                     }
@@ -405,7 +407,7 @@ impl Collector {
                     };
                     if !preview.trim().is_empty() {
                         child["resultPreview"] =
-                            json!(preview.trim().chars().take(4000).collect::<String>())
+                            json!(text_head::units(preview.trim(), 4000))
                     }
                     self.emit_child(
                         child.clone(),
@@ -523,6 +525,6 @@ fn target(v: &Value) -> Option<String> {
             v[k].as_str()
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
-                .map(|s| s.chars().take(160).collect())
+                .map(|s| text_head::units(s, 160).to_owned())
         })
 }

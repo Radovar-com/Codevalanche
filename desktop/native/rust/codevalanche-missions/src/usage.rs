@@ -33,17 +33,19 @@ pub fn normalize(usage: &Value) -> Option<(Option<u64>, Option<u64>, Option<u64>
     if anthropic {
         input = input.map(|i| i + cache_read.unwrap_or(0) + cache_write.unwrap_or(0));
     }
-    let total = n(&["total_tokens", "totalTokens"]).or_else(|| match (input, output) {
+    let parts = match (input, output) {
         (None, None) => None,
         (i, o) => Some(i.unwrap_or(0) + o.unwrap_or(0)),
-    })?;
+    };
+    // A total of the provider's own may leave the cache out: it is never under its parts.
+    let total = n(&["total_tokens", "totalTokens"]).max(parts)?;
     Some((input, output, cache_read, cache_write, total))
 }
 
 /// `totals()`: a field is a sum only when every run reported it. n10 K15.2:
 /// the new input (`inputNewTokens`) apart from both cache parts; the new
 /// tokens (K15.4) and the turns counted.
-fn totals(records: &[&UsageRecord]) -> Value {
+pub(crate) fn totals(records: &[&UsageRecord]) -> Value {
     if records.is_empty() {
         return json!({"totalTokens": null, "inputTokens": null, "outputTokens": null, "cacheReadTokens": null,
             "cacheWriteTokens": null, "cacheHitRate": null, "inputNewTokens": null, "newTokens": null, "turns": 0});
@@ -67,7 +69,7 @@ fn new_tokens(r: &UsageRecord) -> u64 {
     crate::budget::new_tokens(r)
 }
 
-fn share(part: &[&UsageRecord], grand: u64) -> Value {
+pub(crate) fn share(part: &[&UsageRecord], grand: u64) -> Value {
     if part.is_empty() || grand == 0 {
         return Value::Null;
     }
@@ -86,6 +88,14 @@ pub fn view(project: &Project, agents: &[Agent], records: &[UsageRecord], titles
 /// false because no harness gives its count before the turn ends ("the
 /// turn going on is not counted yet").
 pub fn view_running(project: &Project, agents: &[Agent], records: &[UsageRecord], titles: &[(String, String)], running: &[String]) -> Value {
+    let known = agents.iter().filter_map(|a| a.run_id.clone()).chain(project.coordinator_run_id.clone()).collect();
+    view_of_runs(project, agents, records, titles, running, known)
+}
+
+/// [`view_running`] over the runs that should have reported by now
+/// (`usage_scope`): what is missing among them is said, never assumed.
+pub(crate) fn view_of_runs(project: &Project, agents: &[Agent], records: &[UsageRecord], titles: &[(String, String)], running: &[String],
+    mut runs: std::collections::BTreeSet<String>) -> Value {
     let records: Vec<&UsageRecord> = records.iter().filter(|r| r.workspace_id == project.workspace_id).collect();
     let all = totals(&records);
     let grand: u64 = records.iter().map(|r| new_tokens(r)).sum();
@@ -101,10 +111,17 @@ pub fn view_running(project: &Project, agents: &[Agent], records: &[UsageRecord]
         .map(|(thread, conversation, title, coordinator)| {
             let own: Vec<&UsageRecord> = records.iter().copied().filter(|r| &r.conversation_id == conversation).collect();
             let latest = own.iter().max_by_key(|r| r.recorded_at_ms);
+            // F09: a thread that changed models is not all the last one's.
+            let mut model_ids: Vec<&str> = vec![];
+            for id in own.iter().rev().filter_map(|r| r.model_id.as_deref()) {
+                if !model_ids.contains(&id) {
+                    model_ids.push(id);
+                }
+            }
             let mut row = totals(&own);
             let live = running.contains(conversation);
             let fields = json!({"threadId": thread, "conversationId": conversation, "title": title, "modelLabel": null,
-                "coordinator": coordinator, "modelId": latest.and_then(|r| r.model_id.clone()),
+                "coordinator": coordinator, "verifier": project.settings.verifiers.contains_key(thread), "modelId": latest.and_then(|r| r.model_id.clone()), "modelIds": model_ids,
                 "lastActivityAt": latest.map(|r| iso(r.recorded_at_ms)), "share": share(&own, grand),
                 "runningTurn": live, "runningTurnCounted": !live});
             for (k, v) in fields.as_object().into_iter().flatten() {
@@ -113,8 +130,9 @@ pub fn view_running(project: &Project, agents: &[Agent], records: &[UsageRecord]
             row
         })
         .collect();
-    let mut model_ids: Vec<String> = vec![];
-    for id in records.iter().filter_map(|r| r.model_id.clone()) {
+    // `None`: the runs whose model nobody named, so the table adds up to the total.
+    let mut model_ids: Vec<Option<&str>> = vec![];
+    for id in records.iter().map(|r| r.model_id.as_deref()) {
         if !model_ids.contains(&id) {
             model_ids.push(id);
         }
@@ -122,7 +140,7 @@ pub fn view_running(project: &Project, agents: &[Agent], records: &[UsageRecord]
     let mut models: Vec<Value> = model_ids
         .iter()
         .map(|model| {
-            let own: Vec<&UsageRecord> = records.iter().copied().filter(|r| r.model_id.as_deref() == Some(model)).collect();
+            let own: Vec<&UsageRecord> = records.iter().copied().filter(|r| r.model_id.as_deref() == *model).collect();
             let sum = totals(&own);
             let regular = match (sum["inputTokens"].as_u64(), sum["cacheReadTokens"].as_u64(), sum["cacheWriteTokens"].as_u64()) {
                 (Some(i), Some(r), Some(w)) => json!(i.saturating_sub(r + w)),
@@ -135,17 +153,24 @@ pub fn view_running(project: &Project, agents: &[Agent], records: &[UsageRecord]
         })
         .collect();
     models.sort_by(|a, b| b["totalTokens"].as_u64().cmp(&a["totalTokens"].as_u64()));
-    let mut runs: std::collections::BTreeSet<&str> = records.iter().map(|r| r.run_id.as_str()).collect();
-    runs.extend(agents.iter().filter_map(|a| a.run_id.as_deref()));
-    runs.extend(project.coordinator_run_id.as_deref());
+    runs.extend(records.iter().map(|r| r.run_id.clone()));
+    // Counted in the totals, in no row: a conversation deleted since.
+    let unlisted: Vec<&UsageRecord> = records.iter().copied().filter(|r| !rows.iter().any(|(_, known, _, _)| known == &r.conversation_id)).collect();
     let reported: std::collections::BTreeSet<&str> = records.iter().map(|r| r.run_id.as_str()).collect();
     let coordinator: Vec<&UsageRecord> = records.iter().copied().filter(|r| r.conversation_id == project.coordinator_conversation_id).collect();
+    // What checking the work of others used, apart from doing it.
+    let checked = |r: &&UsageRecord| agents.iter().any(|a| a.conversation_id == r.conversation_id && project.settings.verifiers.contains_key(&a.agent_id));
+    let verification: Vec<&UsageRecord> = records.iter().copied().filter(checked).collect();
     let mut out = all;
     for (k, v) in json!({
         "runCount": runs.len(), "unreportedRunCount": runs.len() - reported.len(), "reported": !records.is_empty(), "cost": null,
         "threads": threads, "models": models,
         "coordinatorShare": if grand > 0 { share(&coordinator, grand).as_f64().map_or(json!(0.0), |s| json!(s)) } else { Value::Null },
+        "verificationShare": share(&verification, grand),
         "codeChanges": null,
+        "unlisted": if unlisted.is_empty() { Value::Null } else { totals(&unlisted) },
+        // Their re-reads were not reported, so all of them counts as new.
+        "wholeCountedTurns": records.iter().filter(|r| r.cache_read.is_none()).count(),
         "runningTurns": running.len(), "runningTurnCounted": running.is_empty(),
     })
     .as_object()

@@ -54,7 +54,8 @@ pub(crate) fn capture_scope(scope: &Value) -> Option<Value> {
     let mut captured = Map::new();
     for key in SCOPE_KEYS {
         let value = scope.get(key).cloned().unwrap_or(Value::Null);
-        if key == "harnessConnectionId" && value.is_null() {
+        // "Automatic" names no model, and says so.
+        if value.is_null() && (key == "harnessConnectionId" || key == "modelId" && scope.get(key).is_some()) {
             captured.insert(key.into(), value);
             continue;
         }
@@ -254,7 +255,7 @@ pub(super) fn read_with<'a>(
                 || checkpoint.get("workspaceRootRef") != Some(&json!(identity.workspace_root_ref))
                 || !choice.is_object()
                 || !same("driverId", choice.get("driverId"))
-                || !same("modelId", choice.get("modelId"))
+                || !same("modelId", Some(choice.get("modelId").unwrap_or(&Value::Null)))
                 || !same("connectionId", choice.get("connectionId"))
                 || !same("harnessId", choice.get("harnessId"))
                 || !same(

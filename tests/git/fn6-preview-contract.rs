@@ -1180,7 +1180,7 @@ fn real_vite_lifecycle_uses_supplied_human_node_and_owned_process() {
         .nodes
         .resolve(NodePurpose::PreviewVite, &AtomicBool::new(false))
         .unwrap();
-    let expected_node = std::env::var("FN6_PREVIEW_NODE_VERSION").unwrap_or_else(|_| "24.18.1".into());
+    let expected_node = std::env::var("FN6_PREVIEW_NODE_VERSION").unwrap_or_else(|_| "24.24.0".into());
     assert_eq!(qualified.version, expected_node);
     assert!(!qualified.managed);
     let vite: Value =
@@ -1369,7 +1369,7 @@ fn next_and_angular_use_native_cli_plans_and_exact_readiness_tokens() {
                 } else {
                     "/synthetic-node"
                 }),
-                version: "24.18.1".into(),
+                version: "24.24.0".into(),
                 managed: false,
                 env: BTreeMap::new(),
             })
@@ -1965,7 +1965,7 @@ fn bulk_cleanup_coordinates_with_a_runtime_still_owned_by_the_boot_worker() {
             assert_eq!(purpose, NodePurpose::PreviewNext);
             Ok(NodeRuntime {
                 executable: self.0.clone(),
-                version: "24.18.1".into(),
+                version: "24.24.0".into(),
                 managed: false,
                 env: BTreeMap::new(),
             })

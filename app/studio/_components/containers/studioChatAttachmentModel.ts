@@ -235,7 +235,7 @@ export async function prepareStudioChatAttachment(file: File): Promise<PreparedS
   const originalPreviewUrl = URL.createObjectURL(originalBlob)
   const originalBase64 = originalDataUrl.split(",", 2)[1] || ""
   const originalResult = {
-    fileName: file.name || getDefaultImageAttachmentFileName(mimeType),
+    fileName: resolveStudioChatImageUploadName(file.name, mimeType),
     mimeType,
     contentBase64: originalBase64,
     previewUrl: originalPreviewUrl,
@@ -282,6 +282,15 @@ export async function prepareStudioChatAttachment(file: File): Promise<PreparedS
     sizeBytes: finalBlob.size,
     kind: "image",
   }
+}
+
+/**
+ * A browser calls `.jfif`, `.pjpeg` and `.pjp` JPEG too, but the engine keeps a JPEG only as `.jpg` or
+ * `.jpeg`: the same bytes are sent under the name it takes.
+ */
+function resolveStudioChatImageUploadName(fileName: string, mimeType: string) {
+  if (!fileName) return getDefaultImageAttachmentFileName(mimeType)
+  return mimeType === "image/jpeg" && /\.(?:jfif|pjpeg|pjp)$/iu.test(fileName.trim()) ? replaceFileExtension(fileName, "jpg") : fileName
 }
 
 function getDefaultImageAttachmentFileName(mimeType: string) {

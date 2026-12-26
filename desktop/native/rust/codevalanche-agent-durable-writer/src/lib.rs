@@ -4,12 +4,18 @@
 
 //! Signed JSONL storage for events already admitted by the runtime kernel.
 //! The writer owns disk serialization, exclusive ownership, HMAC verification and recovery.
+mod adopt;
+pub use adopt::{FileVersion, ReplayVerifier, Rewritten};
 mod append;
+mod chain_walk;
+use chain_walk::ChainWalk;
 mod disk;
 mod encoding;
 mod identity;
 pub mod masking;
 pub mod evidence_fit;
+mod reset_trace;
+pub use reset_trace::RESET_RECORD_FILE;
 mod worker;
 mod checkpoint;
 pub use checkpoint::{PayloadHasher, StateSnapshotTicket};
@@ -172,6 +178,11 @@ pub trait LegacyJournalReader: Send {
         Ok(())
     }
     fn begin(&mut self, root: &Path, authority: &RecordVerifier) -> Result<()>;
+    /// The ledger changed and the lines it names were verified elsewhere:
+    /// `begin` for the reads that follow, with no walk after it.
+    fn adopt(&mut self, root: &Path, authority: &RecordVerifier) -> Result<()> {
+        self.begin(root, authority)
+    }
     fn rewritten(&mut self, line: u64, original_hash: &str, live_hash: &str) -> Result<bool>;
     fn finish(&mut self, verified_lines: u64) -> Result<()>;
 }
@@ -376,18 +387,7 @@ impl Journal {
             }
             (m, secret)
         } else {
-            for p in [
-                root.join("events.jsonl"),
-                root.join("events.audit.jsonl"),
-                root.join("events.head.json"),
-                root.join("events.transaction.json"),
-                root.join("events.audit.key"),
-                anchor.clone(),
-            ] {
-                if p.try_exists().map_err(err)? {
-                    return Err("journal_incomplete_initialization".into());
-                }
-            }
+            reset_trace::require_no_journal(root, &anchor)?;
             let key = external_key
                 .map(Path::to_owned)
                 .unwrap_or_else(|| root.join("events.audit.key"));
@@ -487,7 +487,7 @@ impl Journal {
     }
     /// L3: signs and verifies with this journal's key, never exposing it.
     pub fn record_verifier(&self) -> RecordVerifier {
-        RecordVerifier { patterns: Default::default(), secret: self.secret.clone().into(), manifest: self.manifest.clone(), root: self.root.clone() }
+        verifier(&self.root, &self.secret, &self.manifest)
     }
     /// Re-reads and walks the committed journal as an append does first, after
     /// another owner replaced it under this writer's fence (a compaction swap).
@@ -544,7 +544,7 @@ impl Journal {
         }
         let mut wanted: Vec<(u64, u32)> = runs.iter().filter_map(|run| index.runs.get(run)).flatten().copied().collect();
         wanted.sort_unstable();
-        let mut file = codevalanche_fs_journal::io_scope::File::open(self.root.join("events.jsonl")).map_err(err)?;
+        let mut file = codevalanche_fs_atomic::io_scope::File::open(self.root.join("events.jsonl")).map_err(err)?;
         let mut events = Vec::with_capacity(wanted.len());
         let mut bytes = Vec::new();
         for (offset, length) in wanted {
@@ -617,20 +617,10 @@ impl Journal {
     /// sink, or a walk that fails after some events were handed over, fails
     /// the whole read: the caller must discard what it folded.
     pub fn verified_events_each(&mut self, sink: &mut dyn FnMut(Value) -> Result<()>) -> Result<()> {
-        self.verified_walk(Some(sink), None)
+        self.verified_walk(sink)
     }
 
-    /// Full writer verification after a swap, additionally requiring byte
-    /// equality with the staged projection. This is not a cache of MACs.
-    pub fn verify_replayed_events(&mut self, sha256: [u8; 32]) -> Result<()> {
-        self.verified_walk(None, Some(sha256))
-    }
-
-    fn verified_walk(
-        &mut self,
-        sink: Option<&mut dyn FnMut(Value) -> Result<()>>,
-        expected: Option<[u8; 32]>,
-    ) -> Result<()> {
+    fn verified_walk(&mut self, sink: &mut dyn FnMut(Value) -> Result<()>) -> Result<()> {
         let _append = Lock::take(self.root.join("events.append.lock"))?;
         self.verify_secret()?;
         self.recover()?;
@@ -640,7 +630,7 @@ impl Journal {
         if h != disk::json(&self.anchor)? {
             return Err("journal_anchor_mismatch".into());
         }
-        self.verify_prefix_collect(&h, false, sink, expected)?;
+        self.verify_prefix_collect(&h, false, Some(sink))?;
         self.head = h;
         self.record_walked(before);
         Ok(())
@@ -716,175 +706,33 @@ impl Journal {
             }
             Ok(())
         };
-        self.verify_prefix_collect(&h, false, Some(&mut push), None)?;
+        self.verify_prefix_collect(&h, false, Some(&mut push))?;
         self.head = h;
         self.record_walked(before);
         Ok(())
     }
     fn verify_prefix(&mut self, h: &Value, prefix: bool) -> Result<()> {
-        self.verify_prefix_collect(h, prefix, None, None)
+        self.verify_prefix_collect(h, prefix, None)
     }
     fn verify_prefix_collect(
         &mut self,
         h: &Value,
         prefix: bool,
-        mut sink: Option<&mut dyn FnMut(Value) -> Result<()>>,
-        expected: Option<[u8; 32]>,
+        sink: Option<&mut dyn FnMut(Value) -> Result<()>>,
     ) -> Result<()> {
-        use sha2::{Digest, Sha256};
-        let mut digest = expected.map(|_| Sha256::new());
-        if let Some(legacy) = &mut self.legacy {
-            legacy.begin(
-                &self.root,
-                &RecordVerifier {
-                    patterns: Default::default(),
-                    secret: self.secret.clone().into(),
-                    manifest: self.manifest.clone(),
-                    root: self.root.clone(),
-                },
-            )?;
-        }
-        signed(h, &self.secret)?;
-        if h["v"] != 1
-            || h["logId"] != self.manifest["audit"]["logId"]
-            || h["keyId"] != self.manifest["audit"]["keyId"]
-            || h["algorithm"] != "hmac-sha256"
-        {
-            return Err("journal_head_invalid".into());
-        }
-        let epath = self.root.join("events.jsonl");
-        let apath = self.root.join("events.audit.jsonl");
-        let eb = integer(&h["eventsBytes"])?;
-        let ab = integer(&h["auditBytes"])?;
-        disk::plain(&epath)?;
-        disk::plain(&apath)?;
-        let ef = codevalanche_fs_journal::io_scope::File::open(&epath).map_err(err)?;
-        let af = codevalanche_fs_journal::io_scope::File::open(&apath).map_err(err)?;
-        for (actual, expected) in [
-            (ef.metadata().map_err(err)?.len(), eb),
-            (af.metadata().map_err(err)?.len(), ab),
-        ] {
-            if actual < expected || !prefix && actual != expected {
-                return Err("journal_size_mismatch".into());
-            }
-        }
-        // Keep small journals small and bound read-ahead to the signed prefix.
-        const BLOCK: usize = 128 * 1024;
-        let capacity = |bytes: u64| bytes.clamp(8192, BLOCK as u64) as usize;
-        let mut events = BufReader::with_capacity(capacity(eb), ef.take(eb));
-        let mut audits = BufReader::with_capacity(capacity(ab), af.take(ab));
         self.line_index = None;
         self.line_generation += 1;
-        let mut count = 0;
-        let mut last = Value::Null;
-        let mut runs = HashMap::new();
-        let mut offset = 0u64;
-        let mut lines_of = HashMap::<String, Vec<(u64, u32)>>::new();
-        let (mut el, mut al) = (String::new(), String::new());
-        loop {
-            if self.verification_cancel.as_ref().is_some_and(|cancel|
-                cancel.load(std::sync::atomic::Ordering::Acquire)) {
-                return Err("journal_verification_cancelled".into());
-            }
-            // Don't retain a rare multi-megabyte event for the rest of the walk.
-            if el.capacity() > BLOCK {
-                el = String::new();
-            } else {
-                el.clear();
-            }
-            al.clear();
-            let en = (&mut events)
-                .take((MAX_STORED_EVENT + 2) as u64)
-                .read_line(&mut el)
-                .map_err(err)?;
-            let an = (&mut audits).take(8193).read_line(&mut al).map_err(err)?;
-            if en == 0 && an == 0 {
-                break;
-            }
-            if en == 0
-                || an == 0
-                || !el.ends_with('\n')
-                || !al.ends_with('\n')
-                || el.len() > MAX_STORED_EVENT + 1
-                || al.len() > 8192
-            {
-                return Err("journal_line_invalid".into());
-            }
-            if let Some(hash) = &mut digest {
-                hash.update(el.as_bytes());
-            }
-            let event: Value = if let Some(legacy) = &mut self.legacy {
-                legacy.decode_event(&el)?
-            } else {
-                serde_json::from_str(&el).map_err(err)?
-            };
-            let audit: Value = serde_json::from_str(&al).map_err(err)?;
-            signed(&audit, &self.secret)?;
-            count += 1;
-            let live_hash = format!(
-                "sha256:{}",
-                hash(el.trim_end_matches('\n').trim_end_matches('\r'))
-            );
-            let rewritten = if let Some(legacy) = &mut self.legacy {
-                legacy.rewritten(
-                    count,
-                    audit["eventHash"]
-                        .as_str()
-                        .ok_or("journal_chain_mismatch")?,
-                    &live_hash,
-                )?
-            } else {
-                false
-            };
-            if audit["line"] != count
-                || audit["previousMac"] != last
-                || audit["runId"] != event["runId"]
-                || audit["seq"] != event["seq"]
-                || audit["keyId"] != self.manifest["audit"]["keyId"]
-                || audit["algorithm"] != "hmac-sha256"
-                || audit["v"] != 1
-                || !rewritten && audit["eventHash"] != live_hash
-            {
-                return Err("journal_chain_mismatch".into());
-            }
-            let run = event["runId"]
-                .as_str()
-                .filter(|s| valid_stream(s))
-                .ok_or("journal_event_invalid")?;
-            match lines_of.get_mut(run) {
-                Some(lines) => lines.push((offset, en as u32)),
-                None => {
-                    lines_of.insert(run.to_owned(), vec![(offset, en as u32)]);
-                }
-            }
-            offset += en as u64;
-            runs.insert(
-                run.to_owned(),
-                (
-                    integer(&event["seq"])?,
-                    event["kind"]
-                        .as_str()
-                        .ok_or("journal_event_invalid")?
-                        .to_owned(),
-                ),
-            );
-            if let Some(sink) = sink.as_mut() {
-                sink(event)?;
-            }
-            last = audit["mac"].clone();
+        let walked = ChainWalk {
+            root: &self.root,
+            secret: &self.secret,
+            manifest: &self.manifest,
+            legacy: &mut self.legacy,
+            cancel: self.verification_cancel.as_deref(),
         }
-        if h["eventCount"] != count || h["lastMac"] != last {
-            return Err("journal_head_mismatch".into());
-        }
-        if let Some(legacy) = &mut self.legacy {
-            legacy.finish(count)?;
-        }
-        if digest.map(|hash| <[u8; 32]>::from(hash.finalize())) != expected {
-            return Err("journal_staged_replay_mismatch".into());
-        }
-        self.runs = runs;
+        .run(h, prefix, sink, None)?;
+        self.runs = walked.runs;
         if !prefix {
-            self.line_index = Some(LineIndex { lines: count, runs: lines_of });
+            self.line_index = Some(walked.lines);
             self.line_generation += 1;
         }
         Ok(())
@@ -969,6 +817,9 @@ impl Journal {
         disk::remove(&path)?;
         Ok(())
     }
+}
+fn verifier(root: &Path, secret: &str, manifest: &Value) -> RecordVerifier {
+    RecordVerifier { patterns: Default::default(), secret: secret.to_owned().into(), manifest: manifest.clone(), root: root.to_owned() }
 }
 fn signed(v: &Value, secret: &str) -> Result<()> {
     if encoding::verifies_record(v, secret) != Some(true) {

@@ -43,11 +43,19 @@ pub(crate) fn owner_cards_published() -> usize {
     CARDS_PUBLISHED.with(|c| c.get())
 }
 
+/// One writer at a time: projects are polled side by side, and two that
+/// announce at once share the source's temporary file.
+fn announce(directory: &std::path::Path) -> std::io::Result<()> {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|p| p.into_inner());
+    super::agents_automations::publish_state_notification(directory, APPROVALS_SOURCE)
+}
+
 pub fn owner_cards_changed() {
     #[cfg(test)]
     CARDS_PUBLISHED.with(|c| c.set(c.get() + 1));
     if let Some(directory) = SIGNALS.get() {
-        let _ = super::agents_automations::publish_state_notification(directory, APPROVALS_SOURCE);
+        let _ = announce(directory);
     }
 }
 
@@ -55,7 +63,7 @@ fn approvals_changed() {
     #[cfg(test)]
     PUBLISHED.with(|c| c.set(c.get() + 1));
     if let Some(directory) = SIGNALS.get() {
-        let _ = super::agents_automations::publish_state_notification(directory, APPROVALS_SOURCE);
+        let _ = announce(directory);
     }
 }
 
@@ -301,6 +309,24 @@ mod tests {
     /// the same risky action), in the same run and in another, on the real
     /// ledger: each is delivered, none becomes a silent "no", and no row is
     /// left open.
+    /// 22 Dec 2026: projects are polled side by side and announce the same source at once.
+    #[test]
+    fn a_notification_announced_from_several_threads_is_always_whole() {
+        let directory = std::env::temp_dir().join(format!("cv-signals-{}", uuid::Uuid::new_v4()));
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| {
+                    for _ in 0..50 {
+                        announce(&directory).expect("every announcement is written");
+                    }
+                });
+            }
+        });
+        let kept: serde_json::Value = serde_json::from_slice(&std::fs::read(directory.join("approvals.json")).unwrap()).unwrap();
+        assert_eq!(kept["source"], "approvals");
+        let _ = std::fs::remove_dir_all(&directory);
+    }
+
     #[test]
     fn n10_s3_n1_computer_use_yes_twice_on_the_same_app_is_never_a_silent_no() {
         use crate::native_composition::agents_tools_computer::put_question;

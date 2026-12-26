@@ -98,7 +98,7 @@ impl Sha256Digest {
 
     #[must_use]
     pub fn to_hex(&self) -> String {
-        codevalanche_sha256::to_hex(&self.0)
+        codevalanche_digest_contract::to_hex(&self.0)
     }
 }
 
@@ -142,7 +142,7 @@ impl Sha512Digest {
 
     #[must_use]
     pub fn from_bytes(bytes: [u8; 64]) -> Self {
-        Self(codevalanche_sha256::sha512::to_base64(&bytes))
+        Self(codevalanche_digest_contract::to_base64(&bytes))
     }
 
     #[must_use]

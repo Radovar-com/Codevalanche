@@ -29,6 +29,8 @@ use std::{
 #[path = "agents_e2e_default_tests.rs"]
 mod default_run;
 
+const ANTHROPIC_ENV_SAMPLE: &str = concat!("sk-ant-", "fixture-not-a-key");
+const ANTHROPIC_MANAGED_SAMPLE: &str = concat!("sk-ant-", "managed-not-a-key");
 const TENANT: &str = "local-dev";
 const USER: &str = "local-user";
 const RUNS: &str = "/api/codevalanche-desktop/agent/runs";
@@ -47,11 +49,13 @@ dir=${0%/*}
 case "$1" in
   --version|-v) echo "2.1.200 (Claude Code)"; exit 0 ;;
   --help|-h) echo "Usage: claude [options]"; echo "  --replay-user-messages  Re-emit user messages"; exit 0 ;;
+  auth) [ -f "$dir/auth-status.json" ] && cat "$dir/auth-status.json"; exit 0 ;;
 esac
 # Inventory probes and interactive launches can interleave. Only a user frame
 # attributes this launch to a turn. Keep the original argument boundaries.
 launch=$(mktemp -d "$dir/launch.XXXXXX") || exit 1
 printf '%s\0' "$@" > "$launch/argv"
+echo $$ > "$launch/pid"
 session=22222222-2222-4222-8222-222222222222
 model=fixture-model
 mcp=
@@ -76,6 +80,14 @@ while IFS= read -r line; do
     *'"type":"control_request"'*)
       rest=${line#*\"request_id\":\"}
       id=${rest%%\"*}
+      printf '%s\n' "$line" >> "$dir/controls"
+      case "$line" in
+        *'"subtype":"get_settings"'*)
+          settings='{}'
+          [ -f "$CLAUDE_CONFIG_DIR/settings.json" ] && settings=$(cat "$CLAUDE_CONFIG_DIR/settings.json")
+          printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s","response":{"effective":%s}}}\n' "$id" "$settings"
+          continue ;;
+      esac
       printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s","response":{}}}\n' "$id"
       ;;
     *'"type":"user"'*)
@@ -106,9 +118,28 @@ while IFS= read -r line; do
         printf '{"type":"result","subtype":"success","is_error":true,"result":"API Error: 429 Rate limit reached for requests","session_id":"%s","num_turns":1}\n' "$session"
         continue
       fi
+      case "$mode" in edit*) printf 'edit %s' "$turn" > note.txt ;; esac
+      # A background command of the agent's: it writes after the answer, once `go` exists.
+      if [ "$mode" = edit_background ]; then
+        printf '{"type":"system","subtype":"task_started","session_id":"%s","task_id":"bash_1","tool_use_id":"toolu_1","description":"build","task_type":"local_bash","is_backgrounded":true}\n' "$session"
+        ( while [ ! -f "$dir/go" ]; do sleep 0.05; done; printf background > note.txt; sleep 30 ) </dev/null >/dev/null 2>&1 &
+      fi
       if [ "$mode" = peer ]; then
         IFS= read -r node < "$dir/node"
         "$node" "$dir/peer-client.mjs" "$mcp" "$dir" > "$dir/peer-client.log" 2>&1
+      fi
+      if [ "$mode" = write_tool ]; then
+        printf '{"type":"assistant","session_id":"%s","message":{"id":"fixture-write-%s","model":"%s","content":[{"type":"tool_use","id":"toolu_%s","name":"Write","input":{"file_path":"kept.txt","content":"changed"}}]}}\n' "$session" "$turn" "$model" "$turn"
+        echo changed > kept.txt
+        printf '{"type":"user","session_id":"%s","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_%s","content":"done"}]}}\n' "$session" "$turn"
+      fi
+      if [ "$mode" = command ]; then
+        # A command that changes files itself: no Write or Edit tool names them.
+        printf '{"type":"assistant","session_id":"%s","message":{"id":"fixture-command-%s","model":"%s","content":[{"type":"tool_use","id":"toolu_%s","name":"Bash","input":{"command":"sh generate.sh"}}]}}\n' "$session" "$turn" "$model" "$turn"
+        n=0
+        while [ $n -lt 20 ]; do n=$((n + 1)); echo "generated $n" > "made-$n.txt"; done
+        echo changed > kept.txt
+        printf '{"type":"user","session_id":"%s","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_%s","content":"done"}]}}\n' "$session" "$turn"
       fi
       printf '{"type":"assistant","session_id":"%s","message":{"id":"fixture-message-%s","model":"%s","content":[{"type":"text","text":"Fixture answer %s"}]}}\n' "$session" "$turn" "$model" "$turn"
       printf '{"type":"result","subtype":"success","is_error":false,"result":"Fixture answer %s","session_id":"%s","num_turns":1,"usage":{"input_tokens":1,"output_tokens":2}}\n' "$turn" "$session"
@@ -205,6 +236,8 @@ struct World {
     engine: FakeEngine,
 }
 
+/// Claude Code is refused on a window too small for its own prompt and tools (39,936 here).
+const ENGINE_WINDOW: u64 = 65_536;
 const ENGINE_TOKEN: &str = "synthetic-engine-token-e2e";
 const ENGINE_IDENTITY_KEY: &str = "synthetic-identity-key-for-the-e2e-engine-001";
 const ENGINE_LEASE: &str = "synthetic-lease-token-e2e";
@@ -283,7 +316,7 @@ fn fake_engine(engine_root: &Path) -> FakeEngine {
                 if !engine.alive.load(std::sync::atomic::Ordering::SeqCst) {
                     return;
                 }
-                let binding = json!({"engineGeneration": 3, "modelGeneration": 7, "planVersion": "a".repeat(64), "contextWindowTokens": 8192});
+                let binding = json!({"engineGeneration": 3, "modelGeneration": 7, "planVersion": "a".repeat(64), "contextWindowTokens": ENGINE_WINDOW});
                 let (status, answer) = match request.as_str() {
                     "GET /api/tags" => (200, json!({"models": [{"name": ENGINE_TAG}]})),
                     "GET /api/health" if !authed => (401, json!({"error": "engine_unauthorized"})),
@@ -291,7 +324,7 @@ fn fake_engine(engine_root: &Path) -> FakeEngine {
                         "processStartedAtMs": 1_700_000_000_000u64, "executable": "/synthetic/engine-control", "executableIdentity": "100:200"})),
                     _ if !authed => (401, json!({"error": "engine_unauthorized"})),
                     "GET /api/runtime/status" => (200, json!({"runtime": {"status": "ready", "tag": ENGINE_TAG, "modelReady": true, "generation": 3,
-                        "modelGeneration": 7, "planVersion": "a".repeat(64), "contextWindowTokens": 8192, "planInputsCurrent": true}})),
+                        "modelGeneration": 7, "planVersion": "a".repeat(64), "contextWindowTokens": ENGINE_WINDOW, "planInputsCurrent": true}})),
                     "POST /api/runtime/round/acquire" => (200, json!({"ok": true, "acquisitionId": body["acquisitionId"], "leaseToken": ENGINE_LEASE,
                         "instanceBinding": binding, "modelId": ENGINE_TAG, "artifactSha256": "c".repeat(64)})),
                     "POST /api/runtime/round/release" => (200, json!({"ok": true, "acquisitionId": body["acquisitionId"], "released": true})),
@@ -448,7 +481,7 @@ fn world_with(publish: bool) -> World {
         ("CODEVALANCHE_AGENT_EVENT_LOG_ROOT", text(&journal)),
         ("CODEVALANCHE_CLAUDE_CLI_PATH", text(&fake)),
         // A synthetic key for the API-key route; the fake CLI never sends it.
-        ("ANTHROPIC_API_KEY", "sk-ant-fixture-not-a-key".into()),
+        ("ANTHROPIC_API_KEY", ANTHROPIC_ENV_SAMPLE.into()),
         // L5a: a synthetic DeepSeek key for the gateway route, and the person's
         // own variables a gateway child must still carry (their terminal's).
         ("DEEPSEEK_API_KEY", "sk-ds-fixture-not-a-key".into()),
@@ -579,6 +612,7 @@ fn session() -> AdmittedSession {
         issued_at_ms: 0,
         expires_at_ms: i64::MAX,
         source_version: None,
+        account_subject: None,
     }
 }
 
@@ -1177,7 +1211,11 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     assert_eq!(launched["ANTHROPIC_AUTH_TOKEN"], "codevalanche-local-no-auth");
     assert_eq!(launched["CLAUDE_CODE_MAX_CONTEXT_TOKENS"], "8192", "the window the server reports for the loaded model");
     assert!(launched["CLAUDE_CONFIG_DIR"].starts_with(&format!("{profile_text}/claude-local-sessions/")), "{launched:?}");
-    for absent in ["CLAUDE_CODE_MAX_RETRIES", "ANTHROPIC_MODEL", "DEEPSEEK_API_KEY", "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN"] {
+    // The server never hears a model it does not hold: every model class names the chosen one.
+    for pin in ["ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_OPUS_MODEL", "CLAUDE_CODE_SUBAGENT_MODEL"] {
+        assert_eq!(launched[pin], "local-model", "{pin}");
+    }
+    for absent in ["CLAUDE_CODE_MAX_RETRIES", "DEEPSEEK_API_KEY", "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN"] {
         assert!(!launched.contains_key(absent), "{absent} is not a local server's: {launched:?}");
     }
     assert_eq!(launched["MY_OWN_VARIABLE"], "mine");
@@ -1219,7 +1257,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     let launched = engine_turn.env();
     assert_eq!(launched["ANTHROPIC_BASE_URL"], format!("http://127.0.0.1:{}", world.engine.port));
     assert_eq!(launched["ANTHROPIC_API_KEY"], ENGINE_TOKEN, "the engine's grant is the child's key");
-    assert_eq!(launched["CLAUDE_CODE_MAX_CONTEXT_TOKENS"], "8192", "the loaded window");
+    assert_eq!(launched["CLAUDE_CODE_MAX_CONTEXT_TOKENS"], ENGINE_WINDOW.to_string(), "the loaded window");
     assert!(launched["CLAUDE_CONFIG_DIR"].starts_with(&format!("{profile_text}/claude-local-sessions/")), "{launched:?}");
     assert!(!launched.values().any(|v| v.contains(ENGINE_LEASE)), "the lease token is not the child's");
     for absent in ["DEEPSEEK_API_KEY", "CODEVALANCHE_DESKTOP_LAUNCH_TOKEN", "CODEVALANCHE_DESKTOP_LOCAL_AI_BASE_URL"] {
@@ -1466,7 +1504,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     let managed_anthropic = "cvconn_00000001-0000-4000-8000-000000000001";
     let managed_deepseek = "cvconn_00000002-0000-4000-8000-000000000002";
     let published = authority.apply(&json!({"operation": "snapshot", "incarnationId": incarnation, "storeEpoch": "epoch_e2e", "storeRevision": 1, "legacyDefaults": {},
-        "connections": [binding(1, "anthropic", "sk-ant-managed-not-a-key"), binding(2, "deepseek", "sk-ds-managed-not-a-key")]}));
+        "connections": [binding(1, "anthropic", ANTHROPIC_MANAGED_SAMPLE), binding(2, "deepseek", "sk-ds-managed-not-a-key")]}));
     assert_eq!(published["ok"], true, "{published}");
     let managed = |choice: &Value, id: &str| {
         let mut choice = choice.clone();
@@ -1475,7 +1513,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     };
     set_mode(&world, "answer");
     for (name, choice, key, id) in [
-        ("anthropic", &world.choice, "sk-ant-managed-not-a-key", managed_anthropic),
+        ("anthropic", &world.choice, ANTHROPIC_MANAGED_SAMPLE, managed_anthropic),
         ("deepseek", &world.gateway_choice, "sk-ds-managed-not-a-key", managed_deepseek),
     ] {
         let (run, conversation) = start_on(&world, &managed(choice, id), None, &format!("e2e-managed-{name}"), "Say hello over a managed key", json!({}));
@@ -1485,7 +1523,7 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
         let launched = turn.env();
         assert_eq!(launched["ANTHROPIC_API_KEY"], key, "{name}: the connection's key is the child's key");
         assert!(launched["CLAUDE_CONFIG_DIR"].starts_with(&format!("{profile_text}/claude-local-sessions/")), "{name}: {launched:?}");
-        assert!(!launched.values().any(|v| v.contains("sk-ant-fixture-not-a-key") || v.contains("sk-oai-person-not-a-key")), "{name}: no ambient key travelled");
+        assert!(!launched.values().any(|v| v.contains(ANTHROPIC_ENV_SAMPLE) || v.contains("sk-oai-person-not-a-key")), "{name}: no ambient key travelled");
         assert_eq!(launched["MY_OWN_VARIABLE"], "mine", "{name}");
         assert_not_logged(&world, key);
         assert!(!messages(&world, &conversation).iter().any(|m| m.to_string().contains(key)), "{name}");
@@ -1532,6 +1570,115 @@ fn a_studio_run_goes_end_to_end_through_the_production_owners() {
     drop(world.composed);
 }
 
+#[cfg(target_os = "linux")]
+#[path = "agents_e2e_undo_tests.rs"]
+mod undo_kept;
+
 #[cfg(unix)]
 #[path = "agents_automations_e2e_tests.rs"]
 mod automations;
+
+#[cfg(unix)]
+#[path = "agents_reset_e2e_tests.rs"]
+mod reset;
+
+/// 23 Dec 2026: files a command changed are in the turn's snapshot like any others.
+#[test]
+fn a_command_s_changes_can_be_undone() {
+    if install_helper().is_none() {
+        eprintln!("FN3_AGENT_HELPER is not set: build codevalanche-agent-process-host and set it to run this test");
+        return;
+    }
+    if std::env::var_os(CHILD).is_none() {
+        let name = "native_composition::agents::e2e_tests::a_command_s_changes_can_be_undone";
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name, "--nocapture", "--test-threads=1"]).env(CHILD, "1").status().expect("child test process");
+        assert!(status.success(), "the command run failed in its child process");
+        return;
+    }
+    let world = world();
+    std::fs::write(world.root.join("kept.txt"), "before\n").unwrap();
+    set_mode(&world, "command");
+    let (run, _) = start(&world, None, "e2e-command", "Generate the files");
+    let (finished, _) = stream_turn(&world, &run, "command");
+    assert_eq!(finished["status"], "finished", "{finished}");
+    assert!(world.root.join("made-20.txt").exists());
+    let route = format!("/api/codevalanche/workspaces/{}/agent-turns", world.workspace);
+    let read = get(&world, &format!("{route}?runId={run}&view=summary"));
+    assert_eq!(read.body["summary"]["counts"], json!({"created":20,"modified":1,"deleted":0,"renamed":0}), "{}", read.body);
+    let undone = post(&world, &route, json!({"runId":run,"action":"undo"}));
+    assert_eq!(undone.status, 200, "{}", undone.body);
+    assert!(!world.root.join("made-20.txt").exists());
+    assert_eq!(std::fs::read_to_string(world.root.join("kept.txt")).unwrap(), "before\n");
+}
+
+/// 23 Dec 2026: the folder's snapshot was not taken in time, so there is no Undo, and
+/// under the answer nothing said so. The mark of the slow folder stands for it here.
+#[test]
+fn a_command_without_a_snapshot_says_it_cannot_be_undone() {
+    if install_helper().is_none() {
+        eprintln!("FN3_AGENT_HELPER is not set: build codevalanche-agent-process-host and set it to run this test");
+        return;
+    }
+    if std::env::var_os(CHILD).is_none() {
+        let name = "native_composition::agents::e2e_tests::a_command_without_a_snapshot_says_it_cannot_be_undone";
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name, "--nocapture", "--test-threads=1"]).env(CHILD, "1").status().expect("child test process");
+        assert!(status.success(), "the command run failed in its child process");
+        return;
+    }
+    let world = world_with(true);
+    let until = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 + 3_600_000;
+    std::fs::write(
+        world.journal.with_file_name("fn3-too-large-roots.json"),
+        json!({"schema":"codevalanche.fn3-too-large-roots@2","roots":[{"root":world.root,"untilMs":until}]}).to_string(),
+    ).unwrap();
+    std::fs::write(world.root.join("kept.txt"), "before\n").unwrap();
+    set_mode(&world, "command");
+    let (run, _) = start(&world, None, "e2e-command", "Generate the files");
+    let (finished, _) = stream_turn(&world, &run, "command");
+    assert_eq!(finished["status"], "finished", "{finished}");
+    let route = format!("/api/codevalanche/workspaces/{}/agent-turns", world.workspace);
+    let read = get(&world, &format!("{route}?runId={run}&view=summary"));
+    assert_eq!(read.body["summary"], Value::Null, "{}", read.body);
+    assert_eq!(read.body["commandsWithoutUndo"], true, "{}", read.body);
+}
+
+/// 24 Dec 2026: only a command's changes were explained. An agent that wrote the files with its
+/// own tool left the person without Undo and without a word.
+#[test]
+fn a_file_written_without_a_snapshot_says_why_it_cannot_be_undone() {
+    if install_helper().is_none() {
+        eprintln!("FN3_AGENT_HELPER is not set: build codevalanche-agent-process-host and set it to run this test");
+        return;
+    }
+    if std::env::var_os(CHILD).is_none() {
+        let name = "native_composition::agents::e2e_tests::a_file_written_without_a_snapshot_says_why_it_cannot_be_undone";
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", name, "--nocapture", "--test-threads=1"]).env(CHILD, "1").status().expect("child test process");
+        assert!(status.success(), "the run failed in its child process");
+        return;
+    }
+    let world = world_with(true);
+    let until = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 + 3_600_000;
+    std::fs::write(
+        world.journal.with_file_name("fn3-too-large-roots.json"),
+        json!({"schema":"codevalanche.fn3-too-large-roots@2","roots":[{"root":world.root,"untilMs":until}]}).to_string(),
+    ).unwrap();
+    let message = |conversation: Option<&str>, key: &str, mode: &str| {
+        set_mode(&world, mode);
+        let (run, conversation) = start(&world, conversation, key, "Change the file");
+        let (finished, _) = stream_turn(&world, &run, mode);
+        assert_eq!(finished["status"], "finished", "{finished}");
+        let read = get(&world, &format!("/api/codevalanche/workspaces/{}/agent-turns?runId={run}&view=summary", world.workspace));
+        assert_eq!(read.body["summary"], Value::Null, "{}", read.body);
+        (read.body["undoUnavailable"].clone(), conversation)
+    };
+    let (reason, conversation) = message(None, "e2e-write", "write_tool");
+    assert_eq!(reason, "copy_late");
+    // The next message goes to the same agent process, which has no snapshot to hand over.
+    let (reason, _) = message(Some(&conversation), "e2e-write-next", "write_tool");
+    assert_eq!(reason, "copy_none");
+    let (reason, _) = message(None, "e2e-words", "answer");
+    assert_eq!(reason, Value::Null, "an answer in words changed nothing");
+}

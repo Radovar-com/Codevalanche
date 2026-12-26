@@ -1,7 +1,7 @@
 use super::super::cache::persist_bounded;
 use super::*;
-use codevalanche_fs_journal::atomic;
-use codevalanche_fs_journal::io_scope::{Observer, Scope};
+use codevalanche_fs_atomic::atomic;
+use codevalanche_fs_atomic::io_scope::{Observer, Scope};
 use std::io;
 use std::sync::{
     atomic::{AtomicU64, Ordering},

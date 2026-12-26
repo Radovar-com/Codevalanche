@@ -27,6 +27,7 @@ use crate::model::Project;
 use crate::store::MissionsStore;
 
 mod claims;
+mod owner_card;
 
 /// Where a wake batch stands.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -191,22 +192,9 @@ pub enum OwnerCardKind {
     /// without a break; its events stay queued and it is still retried. It
     /// resolves itself when the wake starts.
     WakeRefused,
-}
-
-impl OwnerCardKind {
-    fn as_str(self) -> &'static str {
-        match self {
-            OwnerCardKind::WakeFailed => "wake_failed",
-            OwnerCardKind::WakeRefused => "wake_refused",
-        }
-    }
-    fn parse(value: &str) -> Option<Self> {
-        match value {
-            "wake_failed" => Some(OwnerCardKind::WakeFailed),
-            "wake_refused" => Some(OwnerCardKind::WakeRefused),
-            _ => None,
-        }
-    }
+    /// Updates handed to a turn that ended without saying whether it got
+    /// them (`coordinator_steer`). They are told again only if the owner asks.
+    DeliveryUnconfirmed,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -215,24 +203,10 @@ pub struct OwnerCard {
     pub kind: OwnerCardKind,
     pub event_ids: Vec<i64>,
     pub resolved: bool,
-    /// The failed wake's run (`WakeFailed`) or the refused batch (`WakeRefused`).
+    /// The failed wake's run (`WakeFailed`), the refused batch (`WakeRefused`)
+    /// or the delivery's identity (`DeliveryUnconfirmed`).
     pub reference: String,
     pub created_at_ms: i64,
-}
-
-impl OwnerCardKind {
-    /// The kind as the owner's card route names it.
-    pub fn name(self) -> &'static str {
-        self.as_str()
-    }
-}
-
-impl OwnerCard {
-    /// A3 0005: the card as the owner's card route answers it: what it is
-    /// and how many updates wait on it, never the events themselves.
-    pub fn as_json(&self) -> Value {
-        json!({"id": self.id, "kind": self.kind.name(), "eventCount": self.event_ids.len(), "createdAtMs": self.created_at_ms})
-    }
 }
 
 /// n10 A3 0005: what a retry from an owner's card found (the route's codes).
@@ -321,7 +295,7 @@ fn resolve_delivered_cards_in(conn: &rusqlite::Connection, workspace_id: &str) -
             let delivered: Option<(Option<i64>, Option<String>)> = conn
                 .query_row("SELECT delivered_at_ms, delivered_run_id FROM missions_inbox WHERE id = ?1", [event], |r| Ok((r.get(0)?, r.get(1)?)))
                 .optional()?;
-            let reached = matches!(&delivered, Some((Some(_), Some(run))) if run != crate::engine::WAKE_GAVE_UP && !run.is_empty());
+            let reached = matches!(&delivered, Some((Some(_), Some(run))) if run != crate::engine::WAKE_GAVE_UP && !run.is_empty() && !crate::steering::waits_on_card(run));
             all &= reached;
         }
         if all {
@@ -607,14 +581,28 @@ impl MissionsStore {
         self.transaction(move |conn, _| Ok(conn.execute("DELETE FROM missions_watch_state WHERE workspace_id = ?1 AND key = ?2", params![ws, key])? == 1))
     }
 
+    /// Whether one of these agents left the Coordinator such an event after `event_id`.
+    pub(crate) fn event_after(&self, workspace_id: &str, agent_ids: &[String], event: crate::model::EventKind, event_id: i64) -> MissionsResult<bool> {
+        let (ws, ids) = (workspace_id.to_owned(), agent_ids.to_vec());
+        self.read(move |c| {
+            let mut stmt = c.prepare("SELECT kind FROM missions_inbox WHERE workspace_id = ?1 AND recipient = ?2 AND event_kind = ?3 AND id > ?4")?;
+            let kinds = stmt.query_map(params![ws, crate::model::COORDINATOR, event.as_str(), event_id], |r| r.get::<_, String>(0))?;
+            let kinds = kinds.collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(kinds.iter().any(|kind| ids.contains(kind)))
+        })
+    }
+
     /// Something said once (K8.6): `true` the first time `key` is recorded.
     pub fn told_once(&self, workspace_id: &str, key: &str) -> MissionsResult<bool> {
+        let (ws, key) = (workspace_id.to_owned(), key.to_owned());
+        self.transaction(move |conn, now| Ok(crate::store::tell_once_in(conn, &ws, &key, now)?))
+    }
+
+    /// What was kept about something already said; it goes with the `told` keys.
+    pub(crate) fn told_value(&self, workspace_id: &str, key: &str) -> MissionsResult<Option<String>> {
         let (ws, key) = (workspace_id.to_owned(), format!("told:{key}"));
-        self.transaction(move |conn, now| {
-            Ok(conn.execute(
-                "INSERT OR IGNORE INTO missions_watch_state (workspace_id, key, value, updated_at_ms) VALUES (?1, ?2, 'true', ?3)",
-                params![ws, key, now],
-            )? == 1)
+        self.read(move |c| {
+            c.query_row("SELECT value FROM missions_watch_state WHERE workspace_id = ?1 AND key = ?2", params![ws, key], |r| r.get(0)).optional()
         })
     }
 
@@ -654,7 +642,8 @@ impl MissionsStore {
     /// the same family (RV2 K5). The caller made sure the refused batch got
     /// no run (`lookup_admission`). A recovered original answer confirms
     /// the held events on that run in the same transaction instead.
-    pub fn take_owner_card(&self, workspace_id: &str, id: i64, confirm_original: bool) -> MissionsResult<CardRetry> {
+    /// `arrived_in`: the run a late receipt says got an unconfirmed delivery.
+    pub fn take_owner_card(&self, workspace_id: &str, id: i64, confirm_original: bool, arrived_in: Option<String>) -> MissionsResult<CardRetry> {
         let ws = workspace_id.to_owned();
         self.transaction(move |conn, now| {
             let card = conn
@@ -666,6 +655,17 @@ impl MissionsStore {
                 return Ok(CardRetry::Resolved);
             }
             match card.kind {
+                OwnerCardKind::DeliveryUnconfirmed => {
+                    for event in &card.event_ids {
+                        conn.execute(
+                            "UPDATE missions_inbox SET delivered_run_id = ?1, delivered_at_ms = CASE WHEN ?1 IS NULL THEN NULL ELSE delivered_at_ms END \
+                             WHERE id = ?2 AND workspace_id = ?3 AND delivered_run_id = ?4",
+                            params![arrived_in, event, ws, crate::engine::WAKE_GAVE_UP],
+                        )?;
+                    }
+                    // Another wake's pause or block is not this card's to lift.
+                    return Ok(CardRetry::Taken(card));
+                }
                 OwnerCardKind::WakeFailed if confirm_original => {
                     for event in &card.event_ids {
                         conn.execute(
@@ -882,6 +882,15 @@ fn turn_of_json(value: &Value) -> crate::watch::WatchedTurn {
     }
 }
 
+/// The engine read this settled turn, marked in the transaction that tells it.
+pub(crate) fn settled_delivered_in(conn: &rusqlite::Connection, run_id: &str, now: i64) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE missions_settled_turns SET state = 'delivered', delivered_at_ms = ?2 WHERE run_id = ?1 AND state = 'queued'",
+        params![run_id, now],
+    )?;
+    Ok(())
+}
+
 impl MissionsStore {
     /// K8.6: a settled turn waits in the store for the engine (once per run).
     pub fn queue_settled_run(&self, workspace_id: &str, run_id: &str, turn: &crate::watch::WatchedTurn) -> MissionsResult<()> {
@@ -912,13 +921,7 @@ impl MissionsStore {
 
     pub fn settled_delivered(&self, run_id: &str) -> MissionsResult<()> {
         let run = run_id.to_owned();
-        self.transaction(move |conn, now| {
-            conn.execute(
-                "UPDATE missions_settled_turns SET state = 'delivered', delivered_at_ms = ?2 WHERE run_id = ?1 AND state = 'queued'",
-                params![run, now],
-            )?;
-            Ok(())
-        })
+        self.transaction(move |conn, now| Ok(settled_delivered_in(conn, &run, now)?))
     }
 
     /// Every settled turn of the project and what became of it.

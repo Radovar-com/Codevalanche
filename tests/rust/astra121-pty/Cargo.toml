@@ -4,10 +4,17 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
+# Only test packages excluded together by the notices policy belong here.
+# Each included lock must still resolve its own workspace at its original path.
 [workspace]
+resolver = "2"
+members = [
+  "../codevalanche-platform",
+  "../diagnostic-logging",
+]
 
 [dependencies]
-codevalanche-fs-journal = { path = "../../../desktop/native/rust/kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../../../desktop/native/rust/codevalanche-fs-journal-atomic" }
 codevalanche-platform = { path = "../../../desktop/native/rust/codevalanche-platform" }
 base64 = "0.23.1"
 dunce = "1"

@@ -1,9 +1,11 @@
 "use client"
 import type { ReactNode } from "react"
-import { Compass, Warning } from "@/components/ui/icons"
+import { CircleUser, Compass, RotateCw, Warning } from "@/components/ui/icons"
 import { AgentPlan, type PlanStep } from "@/components/ui/agent-activity"
+import { EventLine } from "@/components/ui/event-line"
 import { FromBox } from "@/components/ui/from-box"
 import { CHAT_META_CLASS } from "@/lib/ui/conversation-styles"
+import type { CodevalancheStudioLocaleKey } from "../../../lib/localization/codevalancheStudioLocaleKeys.ts"
 import { useCodevalancheStudioLocalization } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import { useCodevalancheStudioAgentWindowCoordinator } from "./CodevalancheStudioAgentWindowCoordinator.tsx"
 import { CodevalancheStudioQuotedAnswer } from "./CodevalancheStudioQuotedAnswer.tsx"
@@ -25,6 +27,23 @@ const DELIVERED_INTO_RUN = "missions-delivered:"
 const WAITING_FOR_NEXT_TURN = "missions-queued:"
 /** Where the engine appends the steps to the agent's task (`steps_for_task` in codevalanche-missions). */
 const STEPS_MARK = "\n\nSteps (tick each one with codevalanche_step_done"
+/** The labels the engine writes before the result and the check of a task (`compose` in tools/start.rs): the agent reads
+ *  them in English, the owner in their language. */
+const TASK_LINES: Readonly<Record<string, CodevalancheStudioLocaleKey>> = {
+  "Expected result": "studio.coordinator.startPlan.result", "How it will be checked": "studio.coordinator.startPlan.check",
+}
+const TASK_LINE = /(?<=\n\n)(Expected result|How it will be checked): (.+)/gu
+
+/** How the app's own words begin when it starts a turn again (`text.rs` in codevalanche-missions): nobody's message. */
+const APP_WORDS: readonly [string, CodevalancheStudioLocaleKey][] = [
+  ["Your run was cut off from outside (", "studio.coordinator.why.cut_off"],
+  ["Your run stopped at your plan's usage limit ", "studio.coordinator.why.limit_back"],
+  ["The owner had put the project on pause, ", "studio.coordinator.why.pause_ended"],
+]
+/** How the project's current instructions and rules begin when the owner sends them to an agent at work (F08, `text/followup.rs`). */
+const CURRENT_MEMORY = /^Since you started, the owner (?:changed|removed) the project's instructions/u
+/** The engine's headings over the messages that went with such a start (`agent_followup_prompt`): for the agent only. */
+const withoutHeadings = (text: string) => text.replace(/^New messages?(?:\(s\))? from the project's [^\n]*:\n\n/u, "").replace(/(^|\n\n)(?:Message|Correction|From the owner):\n/gu, "$1").trim()
 
 /**
  * In an agent's window, what the coordinator sent is framed as the
@@ -51,6 +70,7 @@ export function useCodevalancheStudioFromCoordinatorRow(input: {
   const fromProjects = !!input.runId?.startsWith(PROJECTS_RUN)
   if (!task && !deliveredIntoRun && !fromProjects) return null
   const words = input.body.trim()
+  const readable = (text: string) => text.replace(TASK_LINE, (_line, label: string, rest: string) => t(TASK_LINES[label]!, { text: rest }))
   const labels = { showAllLabel: t("studio.coordinator.fromBox.showAll"), showLessLabel: t("studio.coordinator.fromBox.showLess") }
   if (task && !deliveredIntoRun && task.instructions && words === task.instructions.trim()) {
     // The steps show as the checklist under the card, ticking itself, not as text inside it.
@@ -66,19 +86,30 @@ export function useCodevalancheStudioFromCoordinatorRow(input: {
     return { replace: <>
       <FromBox data-testid="coordinator-task-hero" variant="hero" lines={3} icon={<Compass />} {...labels}
         from={t("studio.coordinator.fromBox.task", { project: coordinator.workspaceName ?? "" })} rich>
-        <CodevalancheStudioQuotedAnswer id={input.id ?? "task"} body={shown} workspaceId={coordinator.workspaceId} conversationId={input.conversationId} /></FromBox>
+        <CodevalancheStudioQuotedAnswer id={input.id ?? "task"} body={readable(shown)} workspaceId={coordinator.workspaceId} conversationId={input.conversationId} /></FromBox>
       {(task.environmentNotices ?? []).map(notice => <p key={notice} role="status" className={`mt-[var(--cv-chat-gap-block)] flex gap-2 ${CHAT_META_CLASS}`}><Warning aria-hidden className="mt-1 size-[var(--cv-icon)] shrink-0 text-[var(--cv-warning)]" />{t(notice === "submodules_missing" ? "studio.projectSettings.window.g3bSubmodule" : "studio.projectSettings.window.g3bLfs")}</p>)}
       {plan && steps.length ? <div data-testid="coordinator-steps" className="mt-[var(--cv-chat-gap-block)]">
         <AgentPlan steps={steps} label={plan.header} />
       </div> : null}
     </> }
   }
+  // The owner sent them, not the Coordinator; the text itself is in the project's memory.
+  if (rowId.startsWith(DELIVERED_INTO_RUN) && CURRENT_MEMORY.test(words))
+    return { replace: <EventLine data-testid="memory-sent" icon={<CircleUser />}>{t("studio.coordinator.sendMemory.event")}</EventLine> }
   if (fromProjects || deliveredIntoRun) {
     // B2 (mandate 5 Dec 2026): the engine's tool instruction after the task is for the agent. Known by the row's
     // origin (a run Projects started), it never reaches the screen, also before the task list has loaded.
-    const shown = fromProjects ? words.split(STEPS_MARK)[0]!.trim() : words
-    return { replace: <FromBox data-testid="from-coordinator-box" icon={<Compass />} {...labels} from={t(waitingForNextTurn ? "studio.coordinator.fromBox.coordinatorNextTurn" : "studio.coordinator.fromBox.coordinator")}
-      time={clock(input.createdAt)} rich><CodevalancheStudioQuotedAnswer id={input.id ?? `${input.runId}`} body={shown} workspaceId={coordinator.workspaceId} conversationId={input.conversationId} /></FromBox> }
+    const own = task?.ownerWords?.find(item => item.row === rowId || (!!item.run && item.run === input.runId))
+    const again = fromProjects ? APP_WORDS.find(([start]) => words.startsWith(start)) : undefined
+    const rest = again ? withoutHeadings(words.split("\n\n").slice(1).join("\n\n")) : words
+    const shown = fromProjects ? rest.split(STEPS_MARK)[0]!.trim() : words
+    const line = again ? <EventLine data-testid="app-started-again" icon={<RotateCw />}>{t(again[1])}</EventLine> : null
+    if (!shown) return line ? { replace: line } : null
+    // F03: the owner's note on the task is the owner's here too, not the Coordinator's.
+    const from: CodevalancheStudioLocaleKey = own?.mixed ? "studio.coordinator.fromBox.youAndCoordinator" : own ? waitingForNextTurn ? "studio.coordinator.fromBox.youNextTurn" : "studio.coordinator.fromBox.you"
+      : waitingForNextTurn ? "studio.coordinator.fromBox.coordinatorNextTurn" : "studio.coordinator.fromBox.coordinator"
+    return { replace: <>{line}<FromBox data-testid={own ? "from-owner-box" : "from-coordinator-box"} icon={own ? <CircleUser /> : <Compass />} {...labels} from={t(from)}
+      time={clock(input.createdAt)} rich><CodevalancheStudioQuotedAnswer id={input.id ?? `${input.runId}`} body={fromProjects ? readable(shown) : shown} workspaceId={coordinator.workspaceId} conversationId={input.conversationId} /></FromBox></> }
   }
   return null
 }

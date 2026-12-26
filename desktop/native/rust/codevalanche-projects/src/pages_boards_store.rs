@@ -1,7 +1,7 @@
 //! Save layouts atomically. Journal only creations that span multiple independent pages.
 use super::*;
 
-const JOURNAL: &str = "boards.pending.json";
+pub(crate) const JOURNAL: &str = "boards.pending.json";
 pub(super) const MAX_BATCH: usize = 8 * 1024 * 1024;
 
 fn path(board: Uuid) -> String {
@@ -46,6 +46,18 @@ pub(super) fn get(root: &Path, project: &str, board: Uuid) -> ProjectsResult<His
     }
     history.latest()?.validate()?;
     Ok(history)
+}
+
+/// What tells a damaged board from one removed while the list was being read.
+pub(super) fn on_disk(root: &Path, board: Uuid) -> bool {
+    fs::checked_path(root, &path(board), false).map_or(true, |file| file.try_exists().unwrap_or(true))
+}
+
+/// The name a board that cannot be opened still carries, if its file is JSON at all.
+pub(super) fn last_title(root: &Path, board: Uuid) -> Option<String> {
+    let history = read(root, &path(board)).ok()??;
+    let title = history["versions"].as_array()?.last()?["board"]["title"].as_str()?;
+    label(title, 160).then(|| title.to_owned())
 }
 
 pub(super) fn open(
@@ -186,12 +198,16 @@ pub(super) fn commit(
     Ok(board)
 }
 
-pub(crate) fn pending(root: &Path) -> ProjectsResult<bool> {
-    Ok(read(root, JOURNAL)?.is_some())
+/// One that cannot be read is still there to be dealt with.
+pub(crate) fn pending(root: &Path) -> bool {
+    read(root, JOURNAL).map_or(true, |data| data.is_some())
 }
 
 pub(crate) fn repair(root: &Path, project: &str) -> ProjectsResult<()> {
     if let Some(data) = read(root, JOURNAL)? {
+        for seed in data["pages"].as_array().into_iter().flatten() {
+            store::require_known(&seed["page"])?;
+        }
         let batch: Batch = serde_json::from_value(data)?;
         finish(root, project, &batch)?;
     }
@@ -212,6 +228,8 @@ fn finish(root: &Path, project: &str, batch: &Batch) -> ProjectsResult<()> {
         }
         Ok(old) if old.latest()?.version.checked_add(1) == Some(next.version) => (),
         Err(e) if e.status == 404 && next.version == 1 => (),
+        // A file that cannot be read now, or a newer app's, says nothing against the journal.
+        Err(e) if e.status != 404 => return Err(e),
         _ => return Err(store::corrupt()),
     }
     for seed in &batch.pages {
@@ -234,6 +252,7 @@ fn finish(root: &Path, project: &str, batch: &Batch) -> ProjectsResult<()> {
                 ()
             }
             Err(e) if e.status == 404 => store::commit(root, project, seed)?,
+            Err(e) => return Err(e),
             _ => return Err(store::corrupt()),
         }
     }

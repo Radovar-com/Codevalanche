@@ -382,7 +382,7 @@ test("a paste sent from New task does not come back in the next New task's compo
   assert.deepEqual(merged.composer, [])
 
   // The container wires both doors to New task's own key.
-  const container = readFileSync(new URL("../../app/studio/_components/containers/AgentChatContainer.tsx", import.meta.url), "utf8")
+  const container = readFileSync(new URL("../../app/studio/_components/containers/useAgentChatDelivery.ts", import.meta.url), "utf8")
   assert.match(container, /dispatchDraftConversationPromptCleared: \(\) => \{[\s\S]{0,240}buildAgentChatDraftConversationKey\(input\.selectedWorkspace\.id\)[\s\S]{0,120}buildAgentChatDraftConversationComposerResetActions\(\)/)
   const newChatOwner = readFileSync(new URL("../../app/studio/_components/containers/useAgentChatDictationOwner.ts", import.meta.url), "utf8")
   assert.match(newChatOwner, /buildAgentChatDraftConversationKey\(snapshot\.workspaceId\)\s*for \(const action of buildAgentChatDraftConversationComposerResetActions\(\{ attachmentBatchId \}\)\)/)

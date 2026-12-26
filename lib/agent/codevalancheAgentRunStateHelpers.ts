@@ -5,6 +5,7 @@ import type {
   CodevalancheAgentPlanProposedPayload,
   CodevalancheAgentRunState,
   CodevalancheAgentToolCallProjection,
+  CodevalancheAgentUserQuestionProjection,
 } from "./codevalancheAgentPlatformKernel.ts"
 import { cloneCodevalancheRunBudgetState, createEmptyCodevalancheRunBudgetState } from "./codevalancheAgentRunBudget.ts"
 
@@ -79,23 +80,22 @@ export function cloneCodevalancheAgentRunState(state: CodevalancheAgentRunState)
       ...item,
       changedPaths: [...item.changedPaths],
     })),
-    pendingUserQuestion: state.pendingUserQuestion
-      ? {
-          ...state.pendingUserQuestion,
-          questions: state.pendingUserQuestion.questions.map((question) => ({
-            ...question,
-            options: question.options.map((option) => ({ ...option })),
-          })),
-          answers: state.pendingUserQuestion.answers
-            ? Object.fromEntries(Object.entries(state.pendingUserQuestion.answers).map(([id, answer]) => [id, {
-                ...answer,
-                ...(answer.selectedOptionIds ? { selectedOptionIds: [...answer.selectedOptionIds] } : {}),
-              }]))
-            : null,
-        }
-      : null,
+    pendingUserQuestion: state.pendingUserQuestion ? cloneUserQuestion(state.pendingUserQuestion) : null,
+    ...(state.queuedUserQuestions ? { queuedUserQuestions: state.queuedUserQuestions.map(cloneUserQuestion) } : {}),
     pendingApprovalIds: [...state.pendingApprovalIds],
     recovery: state.recovery ? { ...state.recovery } : null,
+  }
+}
+
+function cloneUserQuestion(pending: CodevalancheAgentUserQuestionProjection): CodevalancheAgentUserQuestionProjection {
+  return {
+    ...pending,
+    questions: pending.questions.map((question) => ({
+      ...question,
+      options: question.options.map((option) => ({ ...option })),
+    })),
+    // Journals carry both choice maps and elicitation replies with nullable content.
+    answers: pending.answers ? structuredClone(pending.answers) : null,
   }
 }
 

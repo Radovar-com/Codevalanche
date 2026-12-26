@@ -33,17 +33,25 @@ export type PageFrameMessage =
   | { snapshot: PageSnapshotElement[] }
   | { marks: { id: string; rect: PageFrameRect }[] }
   | { commentExit: true }
+  /** Ctrl+wheel over the page, at most one notch: the wheel never reaches Studio from inside a frame. */
+  | { wheelZoom: number }
   /** The page as it is drawn now, for an export: canvases as pictures, no scripts. Written by the page: only data. */
   | { exported: string }
+  /** The words selected in the page, when Studio asked for them; the person sees them quoted before anything is sent. */
+  | { selection: string }
 
 const MAX_SNAPSHOT_ELEMENTS = 4000
 const MAX_SNAPSHOT_TEXT = 20_000
 const MAX_MARKS = 500
+const MAX_SELECTION_TEXT = 1000
 
 const finitePosition = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 32_000_000
 const record = (value: unknown): Record<string, unknown> | null => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null
 const optionalText = (value: unknown, limit: number): string | null | undefined =>
-  value === null ? null : typeof value === "string" && value.length <= limit ? value || null : undefined
+  value === null ? null : typeof value === "string" && value.length <= limit ? withoutCutCharacters(value) || null : undefined
+
+/** The page cuts its texts by length; half an emoji left at an end is not text, and the host refuses the comment for it. */
+const withoutCutCharacters = (text: string) => text.replace(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/gu, "")
 
 function readRect(value: unknown): PageFrameRect | null {
   const v = record(value)
@@ -70,7 +78,7 @@ function readPick(v: Record<string, unknown>): PagePick | null {
   const rect = readRect(v.rect)
   if (anchorId === undefined || quote === undefined || prefix === undefined || suffix === undefined || elementText === undefined || !rect) return null
   if (v.kind === "selection" ? !quote : quote !== null) return null
-  return { ...(paint ? { paint } : {}), kind: v.kind, tag: v.tag, anchorId, selector: v.selector, quote, prefix, suffix, elementText, html: v.html, rect, ...(box ? { box } : {}) }
+  return { ...(paint ? { paint } : {}), kind: v.kind, tag: v.tag, anchorId, selector: v.selector, quote, prefix, suffix, elementText, html: withoutCutCharacters(v.html), rect, ...(box ? { box } : {}) }
 }
 
 function readSnapshot(value: unknown): PageSnapshotElement[] | null {
@@ -112,6 +120,9 @@ export function readCodevalanchePageFrameMessage(data: unknown): PageFrameMessag
     && (value.html.length <= 2_796_202 || new TextEncoder().encode(value.html).byteLength <= 8_388_608)) {
     return { exported: value.html }
   }
+  if (count === 2 && value.type === "cv-page-selection" && typeof value.text === "string" && value.text.length <= MAX_SELECTION_TEXT) {
+    return { selection: value.text }
+  }
   if (count === 2 && value.type === "cv-page-snapshot") {
     const snapshot = readSnapshot(value.elements)
     return snapshot ? { snapshot } : null
@@ -125,6 +136,9 @@ export function readCodevalanchePageFrameMessage(data: unknown): PageFrameMessag
       marks.push({ id: v!.id as string, rect })
     }
     return { marks }
+  }
+  if (count === 2 && value.type === "cv-page-wheel-zoom" && finitePosition(value.delta)) {
+    return { wheelZoom: Math.max(-120, Math.min(120, value.delta)) }
   }
   if (count === 1 && value.type === "cv-page-comment-exit") return { commentExit: true }
   return null

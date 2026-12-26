@@ -48,7 +48,7 @@ import {
   codexPermissionsRequestAsksForNetwork,
   describeCodexPermissionsRequest,
 } from "./codexCliPermissionsApproval.ts"
-import { buildCodexCliUserQuestionResponse, readCodexCliUserQuestion, type CodexCliRelayedUserQuestion } from "./codexCliUserQuestion.ts"
+import { buildCodexCliUserQuestionResponse, readCodexCliUserQuestion, type CodexCliRelayedQuestions } from "./codexCliUserQuestion.ts"
 import type { CodevalancheDesktopCodexCliAppServerSession } from "./codevalancheDesktopCodexCliAppServerProcess.ts"
 import { traceCodevalancheRun } from "./codevalancheDesktopRunTrace.ts"
 import type { CodexProjectsInstalledOffer } from "./codexCliRunThread.ts"
@@ -78,7 +78,7 @@ export function createCodexCliServerRequestRouter(input: {
   getProjectsInstalledOffer?: () => CodexProjectsInstalledOffer | null
   browserHost?: Awaited<ReturnType<CodevalancheDesktopBrowserHostResolver>>
   pendingFileChangePaths: Map<string, readonly string[]>
-  pendingUserQuestion: { current: CodexCliRelayedUserQuestion | null }
+  pendingUserQuestion: { current: CodexCliRelayedQuestions | null }
   canRelayQuestion: () => boolean
   /** #104: the live question card, when this run can hold a question open in its turn. */
   askUserQuestion?: CodevalancheAgentRunOwnerStreamEmitter["askUserQuestion"]

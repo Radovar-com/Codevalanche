@@ -37,6 +37,17 @@ import { resolveCodevalancheKernelHostPath } from "../../lib/desktop/codevalanch
  *   --test --test-concurrency=1 tests/hunt/L8/H-L8-06.test.mts
  */
 
+/**
+ * A sharing refusal is transient only under Windows' rules: elsewhere the same
+ * codes are a real permission answer and are reported at once. The simulated
+ * refusals below therefore run as Windows on every host.
+ */
+function runAs(platform: NodeJS.Platform) {
+  const original = Object.getOwnPropertyDescriptor(process, "platform")!
+  Object.defineProperty(process, "platform", { ...original, value: platform })
+  return () => { Object.defineProperty(process, "platform", original) }
+}
+
 function transientRenameFailure(times: number, code = "EPERM") {
   const real = fs.renameSync.bind(fs)
   let remaining = times
@@ -52,6 +63,7 @@ function transientRenameFailure(times: number, code = "EPERM") {
 test("control: the existing conversation ledger uses the shared retry for two transient failures", () => {
   const dir = mkdtempSync(path.join(tmpdir(), "l8-atomic-control-"))
   const target = path.join(dir, "ledger.jsonl")
+  const restorePlatform = runAs("win32")
   let calls = 0
   const realRename = fs.renameSync.bind(fs)
   mock.method(fs, "renameSync", (from: fs.PathLike, to: fs.PathLike) => {
@@ -64,12 +76,26 @@ test("control: the existing conversation ledger uses the shared retry for two tr
     replaceCodevalancheConversationTurnLedgerAtomically(target, Buffer.from("new\n"))
     assert.equal(calls, 3)
     assert.equal(readFileSync(target, "utf8"), "new\n")
-  } finally { mock.restoreAll(); rmSync(dir, { recursive: true, force: true }) }
+  } finally { mock.restoreAll(); restorePlatform(); rmSync(dir, { recursive: true, force: true }) }
+})
+test("control: off Windows the same refusal is a real answer: one attempt, the old file kept, no temporary left", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "l8-atomic-posix-"))
+  const target = path.join(dir, "state.json")
+  const restorePlatform = runAs("linux")
+  try {
+    writeFileSync(target, JSON.stringify({ version: "old" }))
+    const rename = transientRenameFailure(1)
+    assert.throws(() => writeJsonFileAtomicSync(target, { version: "new" }), { code: "EPERM" })
+    assert.equal(rename.mock.callCount(), 1)
+    assert.deepEqual(JSON.parse(readFileSync(target, "utf8")), { version: "old" })
+    assert.deepEqual(readdirSync(dir).filter((name) => name.includes(".tmp.")), [])
+  } finally { mock.restoreAll(); restorePlatform(); rmSync(dir, { recursive: true, force: true }) }
 })
 for (const code of ["EPERM", "EBUSY", "EACCES"]) {
   test(`H-L8-06: writeJsonFileAtomicSync trebuie sa reincerce un ${code} tranzitoriu la rename (2 esecuri, apoi reuseste)`, () => {
     const dir = mkdtempSync(path.join(tmpdir(), "l8-atomic-"))
     const target = path.join(dir, "state.json")
+    const restorePlatform = runAs("win32")
     try {
       writeFileSync(target, JSON.stringify({ version: "old" }))
       transientRenameFailure(2, code)
@@ -84,6 +110,7 @@ for (const code of ["EPERM", "EBUSY", "EACCES"]) {
       assert.deepEqual(readdirSync(dir).filter((name) => name.includes(".tmp.")), [], "nu trebuie sa ramana fisiere temporare")
     } finally {
       mock.restoreAll()
+      restorePlatform()
       rmSync(dir, { recursive: true, force: true })
     }
   })

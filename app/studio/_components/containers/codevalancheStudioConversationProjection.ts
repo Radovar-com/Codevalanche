@@ -130,8 +130,9 @@ export function projectCodevalancheStudioConversationTurns(input: {
   // #75: the server copy each turn shows, for the steer cut it keeps after a reload.
   const serverEntryByTurnId = new Map<string, ProjectionServerEntry>()
 
-  for (const entry of dedupeServerEntriesByStableId(input.serverEntries)) {
-    if (isCodevalancheStudioInternalConversationTurnBody(entry)) continue
+  const serverEntries = dedupeServerEntriesByStableId(input.serverEntries), takenTogether = readWaitingTakenTogether(serverEntries)
+  for (const entry of serverEntries) {
+    if (isCodevalancheStudioInternalConversationTurnBody(entry) || takenTogether.has(entry)) continue
     const role = readServerEntryRole(entry.kind)
     if (!role) continue
     const identities = buildServerEntryIdentities(entry, role)
@@ -560,9 +561,49 @@ function readCoordinatorCorrectionKey(entry: Pick<ProjectionServerEntry, "id" | 
   const run = readCodevalancheStudioSteeredMessageRunId(messageId)
   if (run) return { kind: "steered" as const, key: `${run}:${entry.body.trim()}` }
   const projectsRun = entry.relatedId?.trim()
-  return projectsRun?.startsWith(PROJECTS_RUN_PREFIX) && messageId === "desktop-run-user:" + projectsRun
+  // A branch renumbers the turn's own row (`fork-`) and keeps the waiting row's id.
+  return projectsRun?.startsWith(PROJECTS_RUN_PREFIX) && (messageId === "desktop-run-user:" + projectsRun || messageId.startsWith("fork-"))
     ? { kind: "started" as const, key: entry.body.trim() }
     : null
+}
+
+/**
+ * F03: a turn takes every message that waits for the agent and joins them with a blank line
+ * (`next_start` in the desktop engine). The waiting rows one started turn's words are made of,
+ * whole and each used once: that turn shows them. A single message pairs with its turn as above.
+ */
+function readWaitingTakenTogether(entries: readonly ProjectionServerEntry[]): Set<ProjectionServerEntry> {
+  const waiting: ProjectionServerEntry[] = [], started: ProjectionServerEntry[] = [], taken = new Set<ProjectionServerEntry>()
+  for (const entry of entries) {
+    const kind = readCoordinatorCorrectionKey(entry, readServerEntryRole(entry.kind) ?? "assistant")?.kind
+    if (kind === "queued" && entry.body.trim()) waiting.push(entry)
+    else if (kind === "started") started.push(entry)
+  }
+  if (waiting.length < 2) return taken
+  const used = new Set<ProjectionServerEntry>()
+  for (const turn of started.sort((left, right) => left.createdAt.localeCompare(right.createdAt))) {
+    const before = waiting.filter(entry => !used.has(entry) && entry.createdAt.localeCompare(turn.createdAt) <= 0)
+    const alone = before.find(entry => entry.body.trim() === turn.body.trim())
+    const parts = alone ? [alone] : splitIntoWaiting(turn.body.trim(), before) ?? []
+    for (const entry of parts) { used.add(entry); if (!alone) taken.add(entry) }
+  }
+  return taken
+}
+
+/** The waiting messages `text` is made of, in its order; null when any of it is somebody else's words. */
+function splitIntoWaiting(text: string, waiting: readonly ProjectionServerEntry[]): ProjectionServerEntry[] | null {
+  const tried = new Set<string>()
+  for (const entry of waiting) {
+    const words = entry.body.trim()
+    if (tried.has(words) || !text.startsWith(words)) continue
+    tried.add(words)
+    const rest = text.slice(words.length)
+    if (!rest) return [entry]
+    const gap = /^\s*\n\n\s*/u.exec(rest)
+    const others = gap ? splitIntoWaiting(rest.slice(gap[0].length), waiting.filter(other => other !== entry)) : null
+    if (others) return [entry, ...others]
+  }
+  return null
 }
 
 const COORDINATOR_DELIVERED_PREFIX = "missions-delivered:"

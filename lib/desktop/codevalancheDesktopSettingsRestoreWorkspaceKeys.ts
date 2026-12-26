@@ -16,7 +16,8 @@ import {
   normalizeCodevalancheDesktopVoiceSettings,
   type CodevalancheDesktopVoiceSettings,
 } from "./voice/codevalancheDesktopVoiceSettings.ts"
-import { DEFAULT_CODEVALANCHE_THEME_STATE, type CodevalancheThemeState } from "../ui/theme-state.ts"
+import { codevalancheInstallDefaultThemeState } from "../ui/codevalancheInstallDefaultTheme.ts"
+import { type CodevalancheThemeState } from "../ui/theme-state.ts"
 import { translateCodevalancheSettings as settingsT } from "../localization/codevalancheSettingsLocalization.ts"
 import type { CodevalancheSettingsTranslationKey } from "../localization/codevalancheSettingsLocaleKeys.ts"
 import {
@@ -350,7 +351,7 @@ function appearanceKey(
     }),
     resolveDefault: () => ({
       state: "resolved",
-      value: DEFAULT_CODEVALANCHE_THEME_STATE[field],
+      value: codevalancheInstallDefaultThemeState()[field],
       provenance: settingsT("settings.restore.source.paletteAndTypography"),
     }),
     format,
@@ -376,7 +377,7 @@ function appearancePackKey(
       }),
       resolveDefault: () => ({
         state: "resolved",
-        value: DEFAULT_CODEVALANCHE_THEME_STATE.codeThemeIds[variant],
+        value: codevalancheInstallDefaultThemeState().codeThemeIds[variant],
         provenance: settingsT("settings.restore.source.palette"),
       }),
       format: (value) => formatText(value),
@@ -396,7 +397,7 @@ function appearancePackKey(
       }),
       resolveDefault: () => ({
         state: "resolved",
-        value: DEFAULT_CODEVALANCHE_THEME_STATE.seeds[variant],
+        value: codevalancheInstallDefaultThemeState().seeds[variant],
         provenance: settingsT("settings.restore.source.palette"),
       }),
       format: (value) => {

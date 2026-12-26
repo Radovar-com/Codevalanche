@@ -219,6 +219,27 @@ fn a_workspace_with_a_git_origin_carries_its_private_repo_key_and_one_without_ha
     assert!(!text.contains("secret") && !text.contains("example.com"), "{text}");
 }
 
+/// The newest 1000 messages of a project travel; the rest are counted, so the
+/// phone never takes a cut history for the whole one.
+#[test]
+fn messages_past_the_project_cap_are_told_as_omitted() {
+    let fx = fixture();
+    let message = |i: usize, conversation: &str| {
+        json!({"id":format!("m{i}"),"conversationId":conversation,"role":"user","body":"x","modelId":"m",
+            "createdAt":format!("2026-01-01T{:02}:{:02}:{:02}.000Z", i / 3600, i / 60 % 60, i % 60)})
+    };
+    // The oldest belong to an archived conversation the catalog does not list.
+    let messages: Vec<Value> = (0..1205).map(|i| message(i, if i < 5 { "archived" } else { "c" })).collect();
+    let facts = Arc::new(Companion { enabled: Mutex::new(Some(true)), messages });
+    let service = CompanionService::new(facts);
+    for read in ["fresh", "cached"] {
+        let catalog = body(&service.handle(&fx.ctx, &live()));
+        assert_eq!(catalog["conversations"][0]["messages"].as_array().unwrap().len(), 1000);
+        assert_eq!(catalog["messageHistory"]["truncated"], true, "{read}: {}", catalog["messageHistory"]);
+        assert_eq!(catalog["messageHistory"]["omittedMessageCount"], 200, "{read}");
+    }
+}
+
 /// Counts message reads; a placement read must make none.
 struct CountingFacts {
     reads: std::sync::atomic::AtomicUsize,

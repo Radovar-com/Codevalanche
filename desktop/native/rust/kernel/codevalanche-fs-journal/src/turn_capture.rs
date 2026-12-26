@@ -11,8 +11,10 @@ impl TurnStore {
     pub(super) fn begin_capture_in(&self, scope: &[PathBuf], watch_outside: bool) -> FsResult<(Tree, Volatile, Stamps)> {
         let deadline = Some(std::time::Instant::now() + turn_tree::turn_begin_capture_limit());
         self.stable_capture_until(deadline, scope, watch_outside).inspect_err(|error| {
-            // Blobs of an unfinished capture have no manifest: reclaim them now.
-            if error.code == FsErrorCode::LimitExceeded {
+            // Blobs of an unfinished capture have no manifest: they are the next one's when
+            // only time was short, else reclaimed now.
+            let late = deadline.is_some_and(|deadline| std::time::Instant::now() >= deadline);
+            if error.code == FsErrorCode::LimitExceeded && !(late && self.keep_unfinished(prepare::MOST_BYTES)) {
                 if let Ok(snapshots) = self.snapshots() {
                     let _ = self.blobs.prune(&blob_refs(&snapshots), &self.limits);
                 }

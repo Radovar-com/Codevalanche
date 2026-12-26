@@ -33,7 +33,7 @@ test("running composer follows live Queue/Steer capability changes without losin
 })
 
 test("the Queue placeholder exists in every shipped locale, without falling back to English", async () => {
-  const locales = ["en", "ro", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ru", "tr", "vi", "zhHans", "zhHant", "ar"]
+  const locales = ["en", "ro", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ru", "ta", "tr", "vi", "zhHans", "zhHant", "ar"]
   for (const locale of locales) {
     const module = await import(`../../lib/localization/bundles/${locale}Studio.ts`)
     const bundle = Object.values(module).find(value => value && typeof value === "object" && "studio.composer.placeholderWhileQueued" in value) as Record<string, string> | undefined

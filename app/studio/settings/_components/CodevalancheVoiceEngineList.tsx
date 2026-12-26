@@ -1,7 +1,8 @@
 "use client"
 
 import { Spinner } from "@/app/_components/Spinner"
-import { Mic } from "@/components/ui/icons"
+import { Button } from "@/components/ui/button"
+import { Download, Mic, Trash2 } from "@/components/ui/icons"
 import type { ReactNode } from "react"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization"
 import { cn } from "@/lib/utils"
@@ -10,6 +11,7 @@ import type {
   CodevalancheVoiceStatusLine,
   CodevalancheVoiceInstalledSummary,
   CodevalancheVoiceProviderSupportRow,
+  CodevalancheVoiceVariantOfferKind,
   CodevalancheVoiceVariantRow,
   CodevalancheVoiceVariantStatusTone,
 } from "./codevalancheDesktopSettingsVoiceSectionModel"
@@ -217,5 +219,54 @@ export function CodevalancheVoiceProviderSupport({ rows: providerRows }: {
         ))}
       </div>
     </section>
+  )
+}
+
+export function renderEngineOffers(
+  row: CodevalancheVoiceVariantRow, isPending: boolean,
+  onOffer: (kind: CodevalancheVoiceVariantOfferKind, modelId: string) => void,
+  onRemove: (model: { readonly modelId: string; readonly label: string }) => void,
+) {
+  return row.offers.map((offer) => {
+    const removing = offer.kind === "remove"
+    const installing = offer.kind === "install"
+    const Icon = removing ? Trash2 : installing ? Download : null
+    const label = removing
+      ? settingsT("settings.voice.removeVariant", { variant: row.variant.label })
+      : `${offer.label} — ${row.variant.label}`
+    return (
+      <Button
+        key={offer.kind}
+        type="button"
+        variant={removing ? "outline" : installing ? "default" : "secondary"}
+        size="sm"
+        aria-label={label}
+        disabled={isPending}
+        onClick={removing
+          ? () => onRemove({ modelId: row.variant.id, label: row.variant.label })
+          : () => onOffer(offer.kind, row.variant.id)}
+      >
+        {Icon ? <Icon className="mr-2 size-[var(--cv-icon)]" /> : null}
+        {offer.label}
+      </Button>
+    )
+  })
+}
+
+export function renderWithdrawnEngineRemove(
+  row: CodevalancheVoiceInstalledEngineRow, isPending: boolean,
+  onRemove: (model: { readonly modelId: string; readonly label: string }) => void,
+) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-label={settingsT("settings.voice.removeRow", { row: row.label })}
+      disabled={isPending}
+      onClick={() => onRemove({ modelId: row.modelId, label: row.label })}
+    >
+      <Trash2 className="mr-2 size-[var(--cv-icon)]" />
+      {settingsT("common.remove")}</Button>
   )
 }

@@ -37,8 +37,15 @@
 //!    its `Applied` record on purpose — a change that landed but was not
 //!    recorded is rolled back by recovery from its pre-image, whereas a record
 //!    written before the change would claim work that never happened.
-//! 6. **Rollback on any failure.** `Rollback` is journalled, then every path
-//!    that was reached is put back from its pre-image. A restore that itself
+//!
+//!    Before the first of them a synced marker, [`COMMIT_STARTED_FILE_NAME`],
+//!    goes into the staging directory. Without it a crash between the first
+//!    mutation and its `Applied` record reads as "never started", and the only
+//!    copy of what that operation replaced is collected.
+//! 6. **Rollback on any failure.** Every path that was reached is put back from
+//!    its pre-image, and only then is `Rollback` journalled: the record says the
+//!    restore finished, so a crash in the middle of it is an open transaction
+//!    that recovery undoes from the same pre-images. A restore that itself
 //!    fails is never swallowed: it becomes
 //!    [`FsErrorCode::RecoveryImpossible`] naming the paths, and an `Abandoned`
 //!    record so the next process finds the same conclusion.
@@ -68,8 +75,9 @@
 //!
 //! # Where the staged bytes live, and why not in the staging directory
 //!
-//! `state_dir/staging/<id>/` is the transaction's scratch area and it is
-//! deliberately **empty at rest**. Replacement content is staged next to its
+//! `state_dir/staging/<id>/` is the transaction's scratch area. It is
+//! deliberately **empty at rest** and holds nothing but the commit marker while
+//! a commit runs. Replacement content is staged next to its
 //! own destination, never here, because `rename` is atomic only within a
 //! filesystem and `state_dir` is routinely on another volume — an installed
 //! Codevalanche writes state under `%LOCALAPPDATA%` while the workspace sits on a
@@ -89,20 +97,24 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
-use std::io::Read as _;
+use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 
-use crate::atomic::{remove_file_idempotent, write_atomic, AtomicWrite, AtomicWriteOptions};
+use crate::atomic::{
+    remove_file_idempotent, sync_dir, write_atomic, AtomicWrite, AtomicWriteOptions,
+};
 use crate::blobs::BlobStore;
 use crate::error::{FsError, FsErrorCode, FsResult};
 use crate::journal::{Journal, JournalRecord};
 use crate::limits::FsLimits;
 use crate::lock::{self, LockGuard};
-use crate::meta::{hash_bytes, hash_file, system_time_to_millis, FileKind, FileMeta};
+use crate::meta::{
+    digest_hex, hash_bytes, hash_file, system_time_to_millis, FileKind, FileMeta, StreamingSha256,
+};
 use crate::ops::{
     CustodiedPathExpectation, FileOp, OpOutcome, Precondition, TransactionId, TransactionPlan,
 };
@@ -113,7 +125,10 @@ use crate::paths::{self, SafeRelPath};
 // `journal/`" is a pair that can drift apart silently: every test on both sides
 // keeps passing while recovery quietly looks in a directory nothing writes to,
 // and the failure only surfaces on the one morning it is needed.
-use crate::recovery::{BLOB_DIR_NAME, JOURNAL_DIR_NAME, LOCK_FILE_NAME, STAGING_DIR_NAME};
+use crate::recovery::introduced::Places;
+use crate::recovery::{
+    BLOB_DIR_NAME, COMMIT_STARTED_FILE_NAME, JOURNAL_DIR_NAME, LOCK_FILE_NAME, STAGING_DIR_NAME,
+};
 
 mod apply;
 mod fs_helpers;
@@ -162,8 +177,14 @@ pub struct Transaction {
     /// the plan that asked for it carries no payload at all.
     captured_bytes: u64,
     custodied_armed: bool,
+    /// What commit may put in place, and where.
+    introduced: Places,
+    /// The record that ends this transaction could not be written.
+    unrecorded: bool,
     #[cfg(test)]
     fail_before_op: Option<usize>,
+    #[cfg(test)]
+    boundary_observer: Option<fn(&str)>,
 }
 
 impl Transaction {
@@ -227,8 +248,12 @@ impl Transaction {
             applied_indices: Vec::new(),
             captured_bytes: 0,
             custodied_armed: false,
+            introduced: Places::default(),
+            unrecorded: false,
             #[cfg(test)]
             fail_before_op: None,
+            #[cfg(test)]
+            boundary_observer: None,
         })
     }
 
@@ -466,7 +491,13 @@ impl Transaction {
 
             let mut undo = Vec::with_capacity(targets.len());
             for rel in &targets {
-                undo.push(self.capture(rel, now_ms)?);
+                let target = self.capture(rel, now_ms)?;
+                self.introduced.note(index, rel.as_path(), target.blob.as_deref());
+                undo.push(target);
+            }
+            if matches!(self.plan.ops[index], FileOp::Move { .. }) {
+                let (from, to) = (&resolved[index][0], &resolved[index][1]);
+                self.introduced.note_move(index, from.as_path(), to.as_path());
             }
 
             let outcome_blob = undo_source_slot(&self.plan.ops[index])
@@ -606,12 +637,17 @@ impl Transaction {
 
     /// Writes the replacement bytes into a temp file beside their destination
     /// and leaves them there, fsynced, waiting for the rename.
-    fn stage(&self, index: usize, resolved: &[Vec<SafeRelPath>]) -> FsResult<Option<AtomicWrite>> {
+    fn stage(
+        &mut self,
+        index: usize,
+        resolved: &[Vec<SafeRelPath>],
+    ) -> FsResult<Option<AtomicWrite>> {
         let root = self.context.root.as_path();
         let limits = &self.context.limits;
         match &self.plan.ops[index] {
             FileOp::WriteFile { content, create_parents, .. } => {
                 let rel = &resolved[index][0];
+                self.introduced.note(index, rel.as_path(), Some(&hash_bytes(content)));
                 // A temp file needs a directory to be a sibling of. When the
                 // chain is still missing, staging is deferred to commit rather
                 // than the chain being created here — that is what keeps
@@ -648,6 +684,7 @@ impl Transaction {
                     FsError::from_io(&error, Some(&source), "could not open the copy source")
                 })?;
                 let mut buffer = vec![0_u8; COPY_BUFFER_BYTES];
+                let mut hasher = StreamingSha256::new();
                 loop {
                     let read = reader.read(&mut buffer).map_err(|error| {
                         FsError::from_io(&error, Some(&source), "could not read the copy source")
@@ -656,14 +693,43 @@ impl Transaction {
                         break;
                     }
                     writer.write_all(&buffer[..read])?;
+                    hasher.update(&buffer[..read]);
                 }
+                let digest = digest_hex(&hasher.finalize());
+                self.introduced.note(index, resolved[index][1].as_path(), Some(&digest));
                 Ok(Some(writer))
             }
             _ => Ok(None),
         }
     }
 
+    /// Durably records that commit is about to change something, and what it may
+    /// write.
+    fn mark_commit_started(&self) -> FsResult<()> {
+        let marker = self.staging.join(COMMIT_STARTED_FILE_NAME);
+        let write = || -> std::io::Result<()> {
+            let text = self.introduced.marker_text()?;
+            let mut file = fs::File::create(&marker)?;
+            file.write_all(text.as_bytes())?;
+            file.sync_all()
+        };
+        write().map_err(|error| {
+            FsError::from_io(&error, Some(&marker), "could not record that commit started")
+        })?;
+        sync_dir(&self.staging)
+    }
+
+    /// Names an instant a crash test can stop the process at.
+    fn boundary(&self, _name: &str) {
+        #[cfg(test)]
+        if let Some(observer) = self.boundary_observer {
+            observer(_name);
+        }
+    }
+
     fn commit_inner(&mut self, now_ms: i64) -> FsResult<()> {
+        self.mark_commit_started()?;
+        self.boundary("commit started");
         for index in 0..self.plan.ops.len() {
             #[cfg(test)]
             if self.fail_before_op == Some(index) {
@@ -691,12 +757,14 @@ impl Transaction {
                     }
                 };
 
+            self.boundary("operation published");
             self.journal.append(&JournalRecord::Applied {
                 id: self.plan.id.clone(),
                 index,
                 outcome: outcome.clone(),
                 at_ms: now_ms,
             })?;
+            self.boundary("operation recorded");
             self.outcomes.push(outcome);
             // After the record is durable, so an observer that stops the world
             // here leaves behind exactly the state recovery is meant to find:
@@ -732,16 +800,8 @@ impl Transaction {
     }
 
     fn roll_back(&mut self, reason: &str, now_ms: i64) -> FsResult<TransactionReceipt> {
-        // A failed rollback record is not fatal and must not stop the restore:
-        // the absent `Commit` record already tells a later recovery to undo
-        // this transaction, and undoing from pre-images is idempotent.
-        let _ = self.journal.append(&JournalRecord::Rollback {
-            id: self.plan.id.clone(),
-            reason: reason.to_owned(),
-            at_ms: now_ms,
-        });
-
         self.discard_staged();
+        self.boundary("rollback started");
         let mut unrecovered: Vec<String> = Vec::new();
         for index in self.applied_indices.clone().into_iter().rev() {
             self.roll_back_op(index, &mut unrecovered);
@@ -766,14 +826,28 @@ impl Transaction {
                 unrecovered.len(),
                 unrecovered.join("; ")
             );
-            let _ = self.journal.append(&JournalRecord::Abandoned {
+            let recorded = self.journal.append(&JournalRecord::Abandoned {
                 id: self.plan.id.clone(),
                 detail: detail.clone(),
                 at_ms: now_ms,
             });
+            self.unrecorded = recorded.is_err();
             self.finish(TransactionState::Failed);
             return Err(FsError::new(FsErrorCode::RecoveryImpossible, detail));
         }
+
+        // Only now: this record releases the pre-images, so it must never be
+        // durable while a file still waits for its own. Failing to write it is
+        // not fatal. The absent `Commit` record already tells a later recovery
+        // to undo this transaction, and undoing from pre-images is idempotent.
+        self.boundary("everything restored");
+        let recorded = self.journal.append(&JournalRecord::Rollback {
+            id: self.plan.id.clone(),
+            reason: reason.to_owned(),
+            at_ms: now_ms,
+        });
+        self.unrecorded = recorded.is_err();
+        self.boundary("rollback recorded");
 
         self.finish(TransactionState::RolledBack);
         Ok(self.receipt(now_ms))
@@ -797,6 +871,7 @@ impl Transaction {
                 FileMeta::read(original).map(|meta| !meta.kind.exists()).unwrap_or(false);
             if current_exists && original_absent && fs::rename(current, original).is_ok() {
                 renamed_back = Some(original);
+                self.boundary("path renamed back");
             }
         }
 
@@ -807,6 +882,7 @@ impl Transaction {
             if let Err(error) = restore(&self.blobs, &self.context.limits, target) {
                 unrecovered.push(format!("{} ({error})", target.rel.as_str()));
             }
+            self.boundary("path restored");
         }
     }
 
@@ -827,6 +903,11 @@ impl Transaction {
     fn finish(&mut self, state: TransactionState) {
         self.state = state;
         self.discard_staged();
+        // Without a durable last record the next start undoes this transaction
+        // again, and only the marker tells it which bytes are a person's.
+        if !self.unrecorded {
+            let _ = remove_file_idempotent(&self.staging.join(COMMIT_STARTED_FILE_NAME));
+        }
         let _ = remove_dir_if_empty(&self.staging);
         if let Some(guard) = self.lock.take() {
             // Swallowed on purpose: on a commit the bytes are already durable,

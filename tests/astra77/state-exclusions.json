@@ -324,12 +324,6 @@
     "reason": "Rezumat de dovezi în confirmarea finalizării obiectivului existent, nu listă goală."
   },
   {
-    "file": "app/studio/_components/CodevalancheStudioHomeBoards.tsx",
-    "hash": "f2bf2dd77ec2428a20674d9b7529ca352dd504495018c60e86eb842de4add9cd",
-    "count": 1,
-    "reason": "Mesaj de eroare deasupra stării goale comune (BoardFirst) a tablei de conversații; starea goală folosește deja componenta comună."
-  },
-  {
     "file": "app/studio/_components/CodevalancheStudioIndividualTasksSidebar.tsx",
     "hash": "15c502bea3909e15065197ad85802003f3d23edd6d9ef45616b302512e5a7e0a",
     "count": 1,
@@ -422,12 +416,6 @@
   {
     "file": "app/studio/_components/CodevalancheStudioTurnUndoSelection.tsx",
     "hash": "e27d1a1a4ca9e95dbd05e235533dcaae18c4232dd5735e08d761506e2f0e76f2",
-    "count": 1,
-    "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
-  },
-  {
-    "file": "app/studio/_components/WorkComparison.tsx",
-    "hash": "69f84a1832c236ce8f7c0c33744cb3b19639428d767ba742a73e1859125bfd1c",
     "count": 1,
     "reason": "Starea livrată în versiunea publică 1.1.87 (mesaj de listă goală sau indicator de progres existent); fixat prin hash și număr de apariții."
   }

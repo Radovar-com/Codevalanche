@@ -77,6 +77,7 @@ fn post(ingress: &AgentIngress, target: &str, body: &[u8]) -> (u16, Value) {
         issued_at_ms: 0,
         expires_at_ms: i64::MAX,
         source_version: None,
+        account_subject: None,
     };
     let uri: ::http::Uri = target.parse().unwrap();
     let mut headers = ::http::HeaderMap::new();

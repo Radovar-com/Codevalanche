@@ -25,7 +25,7 @@ export const AUTOMATION_CHANGE_MESSAGES = {
     "studio.automation.changes.stale": "Verificarea nu mai este actuală. Verifică din nou înainte de aprobare.",
   },
   de: {
-    "studio.automation.changes.label": "Nur Änderungen prüfen",
+    "studio.automation.changes.label": "Nur prüfen, was sich geändert hat",
     "studio.automation.changes.hint": "Wähle eine vorhandene Datei im Projektstamm. Bei geändertem Inhalt entscheidest du, ob der Agent startet.",
     "studio.automation.changes.unchanged": "Unverändert · 0 KI-Anfragen",
     "studio.automation.changes.changed": "Änderung erkannt · 0 KI-Anfragen",
@@ -50,7 +50,7 @@ export const AUTOMATION_CHANGE_MESSAGES = {
   },
   it: {
     "studio.automation.changes.label": "Controlla solo le modifiche",
-    "studio.automation.changes.hint": "Scegli un file esistente nella radice del progetto. Se cambia il contenuto, decidi se avviare l’agente.",
+    "studio.automation.changes.hint": "Scegli un file esistente nella radice del progetto. Se il contenuto cambia, sei tu a decidere se avviare l’agente.",
     "studio.automation.changes.unchanged": "Nessuna modifica · 0 richieste IA",
     "studio.automation.changes.changed": "Modifica rilevata · 0 richieste IA",
     "studio.automation.changes.unavailable": "Impossibile controllare il file. Verifica posizione e dimensioni (massimo 8 MB).",
@@ -72,13 +72,21 @@ export const AUTOMATION_CHANGE_MESSAGES = {
     "studio.automation.changes.unavailable": "Не удалось проверить файл. Проверьте его расположение и размер (до 8 МБ).",
     "studio.automation.changes.stale": "Результат устарел. Перед одобрением повторите проверку.",
   },
+  ta: {
+    "studio.automation.changes.label": "மாறியவற்றை மட்டும் சரிபார்க்கவும்",
+    "studio.automation.changes.hint": "புராஜெக்ட்டின் மூலக் கோப்புறையில் உள்ள கோப்பைத் தேர்ந்தெடுக்கவும். அதன் உள்ளடக்கம் மாறினால், ஏஜென்ட்டைத் தொடங்குவதா என நீங்களே முடிவு செய்வீர்கள்.",
+    "studio.automation.changes.unchanged": "மாற்றமில்லை · 0 AI கோரிக்கைகள்",
+    "studio.automation.changes.changed": "மாற்றம் கண்டறியப்பட்டது · 0 AI கோரிக்கைகள்",
+    "studio.automation.changes.unavailable": "கோப்பைச் சரிபார்க்க முடியவில்லை. அதன் இடத்தையும் அளவையும் (8 MB வரை) சரிபார்க்கவும்.",
+    "studio.automation.changes.stale": "இந்தச் சரிபார்ப்பு பழையதாகிவிட்டது. ஒப்புதல் அளிக்கும் முன் மீண்டும் சரிபார்க்கவும்.",
+  },
   tr: {
     "studio.automation.changes.label": "Yalnızca değişiklikleri kontrol et",
-    "studio.automation.changes.hint": "Proje kökünde var olan bir dosya seçin. İçeriği değişirse aracının başlatılıp başlatılmayacağına siz karar verirsiniz.",
+    "studio.automation.changes.hint": "Proje kökünde var olan bir dosya seçin. İçeriği değişirse ajanın başlatılıp başlatılmayacağına siz karar verirsiniz.",
     "studio.automation.changes.unchanged": "Değişiklik yok · 0 yapay zekâ isteği",
     "studio.automation.changes.changed": "Değişiklik algılandı · 0 yapay zekâ isteği",
     "studio.automation.changes.unavailable": "Dosya kontrol edilemedi. Konumunu ve boyutunu (en fazla 8 MB) kontrol edin.",
-    "studio.automation.changes.stale": "Bu kontrol güncel değil. Onaylamadan önce tekrar kontrol edin.",
+    "studio.automation.changes.stale": "Bu kontrol güncel değil. Onaylamadan önce yeniden kontrol edin.",
   },
   ar: {
     "studio.automation.changes.label": "تحقّق من التغييرات فقط",
@@ -98,10 +106,10 @@ export const AUTOMATION_CHANGE_MESSAGES = {
   },
   id: {
     "studio.automation.changes.label": "Periksa hanya perubahan",
-    "studio.automation.changes.hint": "Pilih berkas yang ada di folder utama proyek. Jika isinya berubah, Anda memutuskan apakah agen akan dijalankan.",
+    "studio.automation.changes.hint": "Pilih file yang ada di folder utama proyek. Jika isinya berubah, Anda memutuskan apakah agen akan dijalankan.",
     "studio.automation.changes.unchanged": "Tidak ada perubahan · 0 permintaan AI",
     "studio.automation.changes.changed": "Perubahan terdeteksi · 0 permintaan AI",
-    "studio.automation.changes.unavailable": "Berkas tidak dapat diperiksa. Periksa lokasi dan ukurannya (maksimal 8 MB).",
+    "studio.automation.changes.unavailable": "File tidak dapat diperiksa. Periksa lokasi dan ukurannya (maksimal 8 MB).",
     "studio.automation.changes.stale": "Pemeriksaan ini sudah kedaluwarsa. Periksa lagi sebelum menyetujui.",
   },
   vi: {
@@ -138,7 +146,7 @@ export const AUTOMATION_CHANGE_MESSAGES = {
   },
   zhHant: {
     "studio.automation.changes.label": "只檢查變更的內容",
-    "studio.automation.changes.hint": "選擇專案根目錄中已有的檔案。內容變更時，由你決定是否啟動代理程式。",
+    "studio.automation.changes.hint": "選擇專案根目錄中已有的檔案。內容變更時，由你決定是否啟動代理。",
     "studio.automation.changes.unchanged": "無變更 · 0 次 AI 請求",
     "studio.automation.changes.changed": "偵測到變更 · 0 次 AI 請求",
     "studio.automation.changes.unavailable": "無法檢查檔案。請確認檔案位置和大小（上限為 8 MB）。",

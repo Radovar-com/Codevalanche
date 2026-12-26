@@ -85,3 +85,52 @@ test("Point preserves every path step without repeating the selected text and br
   const browser = buildCodevalanchePreviewAnnotationTurnPrompt({ message: "Verde", chips: [{ ...chip, pageUrl: "https://example.org" }] })
   assert.ok(browser.includes("- selector: " + selector) && browser.includes("- viewport:"))
 })
+
+test("a comment being written stays about its version, says when its place is gone, and names who receives it", async t => {
+  const script = await buildCodevalancheChromiumBundle({
+    entry: `
+      import React from "react"
+      import { createRoot } from "react-dom/client"
+      import { CodevalancheStudioPageComments } from "@/app/studio/_components/CodevalancheStudioPageComments"
+      const page = version => ({ pageId: "${PAGE}", title: "Raport", version, latestVersion: version, versions: [{ version }],
+        source: ${JSON.stringify(report)}.replace("Venituri totale: 1200 lei.", version === 1 ? "Venituri totale: 1200 lei." : "Scrie-ne la contact") })
+      function App() {
+        const [version, set] = React.useState(1); window.version = set
+        return <div style={{ height: "700px", display: "flex", flexDirection: "column" }}>
+          <CodevalancheStudioPageComments workspaceId="ws1" conversationId="chat-1" latest refreshKey={0} startComment document={page(version)}
+            send={async () => ({ accepted: true })} onOpenPageLink={() => {}} /></div>
+      }
+      window.show = () => createRoot(document.getElementById("root")).render(<App />)
+      window.__ready = true
+    `,
+    stubsBySpec: { "lucide-react": CODEVALANCHE_ICON_STUB },
+    stubsByModule: { "lib/localization/codevalancheStudioLocalization": CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB,
+      "app/studio/_components/CodevalancheStudioArtifactsContext": `exports.useStudioArtifacts=()=>null;exports.useStudioThreadTitle=()=>id=>id==="chat-1"?"Landing page":null;` },
+  })
+  const { page, errors } = await openCodevalancheChromiumBundle(t, script, { origin })
+  page.setDefaultTimeout(10000)
+  await page.route(origin + CODEVALANCHE_PAGE_FRAME_ROUTE, route => route.fulfill({
+    headers: buildCodevalancheLiveVisualFrameResponseHeaders(), body: buildCodevalanchePageFrameShellDocument() }))
+  let created: any = null
+  await page.route(`${origin}/api/codevalanche/workspaces/ws1/artifacts**`, route => {
+    if (route.request().method() === "POST") created = route.request().postDataJSON().request
+    return route.fulfill({ json: { ok: true, threads: created ? [{ id: created.threadId, pageId: PAGE, tag: created.tag, anchor: created.anchor, status: "open", resolvedBy: null, sent: null,
+      comments: [{ id: created.commentId, author: "person", text: created.text, at: "2026-12-23T10:00:00.000Z" }] }] : [] } })
+  })
+  await page.evaluate("window.show()")
+  const frame = page.getByTestId("artifact-html").contentFrame()
+  await frame.getByText("Venituri totale").click()
+  const box = page.getByTestId("page-comment-box"), gone = page.getByText("No longer on this version")
+  await box.getByText("Send to agent · Landing page").waitFor()
+  await box.getByRole("textbox").fill("Pune suma cu verde")
+  assert.equal(await gone.count(), 0)
+  await page.evaluate("window.version(2)")
+  await frame.getByText("Scrie-ne la contact").waitFor()
+  await box.getByText("No longer on this version").waitFor()
+  assert.equal(await box.getByRole("textbox").inputValue(), "Pune suma cu verde")
+  await box.getByRole("button", { name: "Add comment" }).click()
+  await page.getByTestId("page-thread").getByText("No longer on this version").waitFor()
+  assert.equal(created.anchor.version, 1)
+  assert.equal(created.anchor.elementText, "Venituri totale: 1200 lei.")
+  assert.deepEqual(errors, [])
+})

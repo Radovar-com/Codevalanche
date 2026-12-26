@@ -57,7 +57,7 @@ export function selectAgentChatOpenRunToHydrate(input: {
   // Only the conversation's NEWEST run. An older interrupted run behind a turn
   // that already answered is not the decision this conversation is waiting on.
   if (!latest || !(hasCodevalancheAgentRunStatusCapability(readCodevalancheAgentStudioLifecycleStatus(latest), "awaitsRecoveryChoice")
-    || (input.observeLive && doesAgentChatHistoryRunHoldTurn(latest)))) return null
+    || ((input.observeLive || isAutomationRunId(latest.runId)) && doesAgentChatHistoryRunHoldTurn(latest)))) return null
   const runId = latest.runId.trim()
   const projection = input.projection
   if (projection?.runId) {
@@ -73,6 +73,16 @@ export function selectAgentChatOpenRunToHydrate(input: {
   }
   if (input.isAlreadyAttempted(runId)) return null
   return runId
+}
+
+/**
+ * An automation's run starts in the engine, never in a window, so no window has
+ * a stored id or a submit of its own for it. Without this its conversation,
+ * opened while it works, stayed on "Starting" and never showed its approval.
+ * The prefix is the engine's (`agents_automations.rs`).
+ */
+function isAutomationRunId(runId: string): boolean {
+  return runId.trim().startsWith("run_automation_")
 }
 
 export function doesAgentChatHistoryRunHoldTurn(run: CodevalancheAgentStudioRunHistoryItem | undefined): boolean {
@@ -122,10 +132,19 @@ export function selectAgentChatUnobservedTerminalRunToHydrate(input: {
   }
   if (!latest) return null
   const runId = latest.runId.trim()
-  if (input.observedRunId === runId) return null
   const projection = input.projection
   const historyStatus = readCodevalancheAgentStudioLifecycleStatus(latest)
   const terminalHistory = isAgentChatRunHydrationTerminalStatus(historyStatus)
+  // N88: the project engine starts a cut agent again by itself, so this window
+  // can still hold the interrupted run after the new one ended. Its choices are
+  // no longer the conversation's: Repeat would send the whole task again. The
+  // ended run takes its place, whether or not its answer is already drawn.
+  if (terminalHistory && projection?.runId && projection.runId !== runId
+    && hasCodevalancheAgentRunStatusCapability(projection.status, "awaitsRecoveryChoice")) {
+    const shown = input.runHistory.find(run => run.runId === projection.runId)
+    return shown && compareCodevalancheAgentStudioRunHistoryItems(shown, latest) > 0 && !input.isAlreadyAttempted(runId) ? runId : null
+  }
+  if (input.observedRunId === runId) return null
   // The open's history still says the run is working (not held at a gate).
   const workingHistory = hasCodevalancheAgentRunStatusCapability(historyStatus, "mayStillAct")
     && !hasCodevalancheAgentRunStatusCapability(historyStatus, "awaitsPersonGate")

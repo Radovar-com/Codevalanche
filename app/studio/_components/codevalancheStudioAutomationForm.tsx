@@ -60,6 +60,7 @@ export {
   buildAutomationCooldownFromForm,
   buildAutomationFormFromItem,
   buildAutomationRetryPolicyFromForm,
+  buildAutomationTimingPatchFromForm,
   buildAutomationTriggerFromForm,
   EMPTY_AUTOMATION_FORM,
   type AutomationFormState,
@@ -71,6 +72,9 @@ export function CodevalancheStudioAutomationForm(input: {
   form: AutomationFormState
   setForm: Dispatch<SetStateAction<AutomationFormState | null>>
   models: CodevalancheChatModelOption[]
+  /** Until the list is "ready", an empty one does not mean that no AI is connected. */
+  modelsRead?: "loading" | "failed" | "ready"
+  onRetryModels?: () => void
   isSaving: boolean
   /** Why the last Save was refused, shown beside the button that was pressed. */
   error: string | null
@@ -187,11 +191,11 @@ export function CodevalancheStudioAutomationForm(input: {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1">
           <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.name")}</span>
-          <Input value={input.form.name} onChange={(event) => update({ name: event.target.value })} placeholder={studioT("studio.remaining.dailyCodeReview")} />
+          <Input value={input.form.name} maxLength={120} onChange={(event) => update({ name: event.target.value })} placeholder={studioT("studio.remaining.dailyCodeReview")} />
         </label>
         <label className="space-y-1">
           <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.descriptionOptional")}</span>
-          <Input value={input.form.description} onChange={(event) => update({ description: event.target.value })} placeholder={studioT("studio.remaining.shownInTheList")} />
+          <Input value={input.form.description} maxLength={500} onChange={(event) => update({ description: event.target.value })} placeholder={studioT("studio.remaining.shownInTheList")} />
         </label>
       </div>
       <label htmlFor={instructionsId} className="block space-y-1">
@@ -266,7 +270,16 @@ export function CodevalancheStudioAutomationForm(input: {
           <span className="text-platform-caption text-ds-neutral-500">{studioT("studio.remaining.model")}</span>
           {/* With no AI connected the list below opened as an empty strip and
               the form could never be saved, with nothing saying why. */}
-          {modelOptions.length === 0 && !storedModelIsUnavailable ? (
+          {input.models.length === 0 && (input.modelsRead === "loading" || input.modelsRead === "failed") ? (
+            <span data-testid="codevalanche-automation-form-models-read" role="status" className="flex min-h-[var(--cv-control-md)] items-center justify-between gap-3 rounded-cv-control border border-[var(--cv-border-subtle)] px-3 py-2 text-platform-caption text-[var(--cv-fg-secondary)]">
+              <span className="min-w-0">{studioT(input.modelsRead === "loading" ? "studio.composer.modelPicker.loadingTitle" : "studio.composer.modelPicker.loadFailedBody")}</span>
+              {input.modelsRead === "failed" && input.onRetryModels ? (
+                <Button variant="link" size="sm" type="button" className="h-auto shrink-0 p-0 text-platform-caption font-medium" onClick={input.onRetryModels}>
+                  {studioT("studio.core.retry")}
+                </Button>
+              ) : null}
+            </span>
+          ) : modelOptions.length === 0 && !storedModelIsUnavailable ? (
             <span data-testid="codevalanche-automation-form-no-model" className="flex min-h-[var(--cv-control-md)] items-center justify-between gap-3 rounded-md border border-[var(--cv-border-subtle)] px-3 py-2 text-platform-caption text-[var(--cv-fg-secondary)]">
               <span className="min-w-0">{studioT("studio.automations.noModel")}</span>
               {input.onConnectAi ? (

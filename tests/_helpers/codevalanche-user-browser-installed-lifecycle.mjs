@@ -1,4 +1,4 @@
-import { allocateAcceptanceRoots } from "../../.reconcile/acceptance-runtime.mjs"
+import { allocateAcceptanceRoots } from "./codevalanche-acceptance-runtime.mjs"
 import path from "node:path"
 
 export class CodevalancheUserBrowserInstalledLifecycleError extends Error {

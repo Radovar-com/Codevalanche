@@ -583,6 +583,7 @@ fn create_pr_publishes_an_unpushed_branch_first_without_forcing() {
         args,
         [
             "push",
+            "--progress",
             "--porcelain",
             "https://github.com/octo/repo.git",
             &format!("{sha}:refs/heads/proba/inmultire")
@@ -719,6 +720,10 @@ fn import_verifies_checkout_projects_registry_idempotency_and_clone_rollback() {
             .count(),
         1
     );
+    // How long it takes depends on the repository: only silence ends it.
+    assert!(process.calls.lock().unwrap().iter().any(|c| {
+        bare_args(c).starts_with(&["clone", "--progress"]) && c.ends_on_silence
+    }));
     process.clone_failure.store(true, Ordering::SeqCst);
     let bad = json!({"source":"octo/repo","destinationParent":"ignored","startRequestId":"csr_nativeimport02","targetDirectoryName":"failed"});
     req.raw_body = serde_json::to_vec(&bad).unwrap();
@@ -1785,6 +1790,20 @@ fn private_remote_helper_reads_the_approved_object_store_without_network() {
         transport::remote_git(&ctx, &req, root, &["cat-file", "-t", &oid], "octo/repo").unwrap();
     assert_eq!(output.exit_code, Some(0));
     assert_eq!(output.stdout.trim(), "commit");
+}
+#[test]
+fn a_merge_goes_to_github_for_the_commit_that_was_on_screen() {
+    let (_t, ctx, m, process) = fixture();
+    let service = GithubService::default();
+    let send = |body: Value| service.handle(&ctx, &request(&m, "POST", "pull-requests/4211", &body), &params(&m, Some("4211")));
+    let seen = "a".repeat(40);
+    let merged = send(json!({"action": "merge", "method": "squash", "headSha": seen}));
+    assert_eq!(merged.status, 200, "{}", merged.body);
+    assert_eq!(send(json!({"action": "merge", "method": "squash"})).status, 400);
+    let calls = process.calls.lock().unwrap();
+    let merges: Vec<_> = calls.iter().filter(|c| c.args.get(1).is_some_and(|s| s == "merge")).collect();
+    assert_eq!(merges.len(), 1);
+    assert!(merges[0].args.windows(2).any(|pair| pair[0] == "--match-head-commit" && pair[1] == *seen), "{:?}", merges[0].args);
 }
 #[test]
 fn fast_forward_local_default_branch_updates_main_without_deleting_feature_branch() {

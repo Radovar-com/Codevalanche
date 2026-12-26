@@ -10,9 +10,9 @@ pub mod identity;
 pub mod login_launch;
 pub mod metadata_home;
 pub mod owned_login;
+#[path = "account_process.rs"]
 pub mod process;
 pub mod profiles;
-mod vendor_launch;
 pub mod zcode;
 use profiles::Provider;
 pub const STALE: &str =
@@ -42,9 +42,12 @@ impl AccountService {
         if route.path.ends_with("/codex/history-separation") {
             // Read-only: whether Codevalanche already keeps its own Codex history.
             let (shared_chosen, own_sign_in, separated) = codex_home::state(ctx);
+            let needs_sign_in = !shared_chosen && !own_sign_in && !codex_home::is_qa_profile(ctx)
+                && codex_home::sign_in(codex_home::shared_home(ctx).as_deref()).usable;
             return Some(Response::json(
                 200,
-                json!({"ok":true,"sharedChosen":shared_chosen,"ownSignIn":own_sign_in,"separated":separated}),
+                json!({"ok":true,"sharedChosen":shared_chosen,"ownSignIn":own_sign_in,
+                    "separated":separated,"needsSignIn":needs_sign_in}),
             ));
         }
         let provider = if route.path.contains("/claude/") {
@@ -257,6 +260,7 @@ impl AccountService {
                             30_000,
                         )
                     });
+                profiles::withdrawn();
                 match result {
                     Ok((true, _)) => (
                         claude::detect(ctx, &home),
@@ -330,6 +334,10 @@ fn launch_claude(
         .map_err(|e| (500, redact(&e)))?;
     Ok(Value::Null)
 }
+
+#[cfg(all(test, unix, feature = "connections"))]
+#[path = "codex_sign_out_test.rs"]
+mod codex_sign_out_test;
 
 #[cfg(test)]
 mod contracts {

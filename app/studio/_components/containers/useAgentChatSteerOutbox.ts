@@ -42,7 +42,12 @@ export function useAgentChatSteerOutbox(scope: object, state: AgentChatSteerUiSt
     // Without a live binding (the run's first moments) or before the outbox exists, nothing leaves
     // this tab: a definite "refused" sends the words to the queue. RETIRED HERE (1.1.80.2):
     // "indeterminate" kept them on their row as "Checking..." for ever, never delivered or queued.
+    // A re-check of a message that already left this tab is the opposite case: with its conversation
+    // closed nobody can say, and "refused" here queued words the agent may already have.
     submit: (attempt: CodevalancheComposerSteerAttempt, options?: { resend?: boolean }): Promise<CodevalancheComposerSteerDelivery> =>
-      state && runtime.current?.scope === scope ? runtime.current.outbox.submit(attempt, options) : Promise.resolve("refused"),
+      state && runtime.current?.scope === scope ? runtime.current.outbox.submit(attempt, options) : Promise.resolve(options?.resend ? "indeterminate" : "refused"),
+    letGo: (attempt: CodevalancheComposerSteerAttempt): void => {
+      if (state && runtime.current?.scope === scope) void runtime.current.outbox.letGo(attempt)
+    },
   }
 }

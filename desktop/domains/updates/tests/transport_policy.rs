@@ -86,3 +86,24 @@ fn label_builds_keep_their_established_order() {
     // A "-b..." word that is a build label, not a SemVer tag, stays a label.
     assert_eq!(compare_versions("1.2.0-build-7", "1.2.0"), 0);
 }
+
+/// IPv6-only networks (NAT64/DNS64) reach an IPv4 host through 64:ff9b::/96:
+/// the address inside is what is judged, by the same IPv4 rule.
+#[test]
+fn a_nat64_answer_is_judged_by_the_ipv4_address_it_carries() {
+    let allowed = |ip: &str| {
+        authorize_https_destination("https://releases.example/a", &[ip.parse().unwrap()]).is_ok()
+    };
+    assert!(allowed("64:ff9b::5db8:d822"), "93.184.216.34 behind NAT64");
+    for ip in [
+        "64:ff9b::7f00:1",    // 127.0.0.1
+        "64:ff9b::a00:1",     // 10.0.0.1
+        "64:ff9b::c0a8:1",    // 192.168.0.1
+        "64:ff9b::a9fe:a9fe", // 169.254.169.254
+        "64:ff9b::c612:1",    // 198.18.0.1
+        "64:ff9b:1::5db8:d822", // the local-use prefix
+        "64:ff9b::1:5db8:d822", // not the /96
+    ] {
+        assert!(!allowed(ip), "{ip}");
+    }
+}

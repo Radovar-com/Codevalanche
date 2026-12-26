@@ -116,19 +116,23 @@ pub(super) fn selected_restore_paths(
     snapshot: &Snapshot,
     selected: &BTreeSet<PathBuf>,
 ) -> FsResult<BTreeSet<PathBuf>> {
+    // Not `selectable`: `select_paths` holds the person to it, while an Undo that
+    // kept later edits may also have taken back new folders and what they hold.
+    let changed: BTreeSet<&Path> = snapshot.record.changes.iter().map(|c| c.path.as_path()).collect();
     let mut paths = BTreeSet::new();
     let mut found = 0;
     for change in &snapshot.record.changes {
         if !selected.contains(&change.path) {
             continue;
         }
-        if !selectable(snapshot, change) {
-            return Err(state_error("selection no longer matches"));
-        }
         found += 1;
         for path in std::iter::once(&change.path).chain(change.from_path.iter()) {
             paths.extend(
-                path.ancestors().filter(|p| !p.as_os_str().is_empty()).map(Path::to_path_buf),
+                path.ancestors()
+                    .filter(|p| !p.as_os_str().is_empty())
+                    // A folder that was kept is already where Redo wants it.
+                    .filter(|p| *p == path.as_path() || !changed.contains(p) || selected.contains(*p))
+                    .map(Path::to_path_buf),
             );
         }
     }

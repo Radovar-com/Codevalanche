@@ -404,14 +404,10 @@ mod tests {
         assert!(browser("chrome.exe") && !player("chrome.exe"));
     }
 
-    // Only the child of the explicitly requested probe. No sound samples,
-    // a random private session and no persistent mixer settings.
-    #[test]
-    #[ignore = "fixture for silent_other_process"]
+    // Only the child of the explicitly requested probe: a copy of
+    // `silent_other_process` started with `CV_SILENT_FIXTURE`. No sound
+    // samples, a random private session and no persistent mixer settings.
     fn silent_player() -> Result<()> {
-        if std::env::var_os("CV_SILENT_FIXTURE").is_none() {
-            return Ok(());
-        }
         unsafe {
             RoInitialize(RO_INIT_MULTITHREADED)?;
             let devices: IMMDeviceEnumerator =
@@ -453,6 +449,9 @@ mod tests {
     #[test]
     #[ignore = "requires a Windows playback endpoint; touches only the explicit silent child"]
     fn silent_other_process() -> Result<()> {
+        if std::env::var_os("CV_SILENT_FIXTURE").is_some() {
+            return silent_player();
+        }
         unsafe { RoInitialize(RO_INIT_MULTITHREADED)? };
         let devices: IMMDeviceEnumerator =
             unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)? };
@@ -460,7 +459,7 @@ mod tests {
             .args([
                 "--ignored",
                 "--exact",
-                "voice::media_focus::mixer::tests::silent_player",
+                "voice::media_focus::mixer::tests::silent_other_process",
                 "--nocapture",
             ])
             .env("CV_SILENT_FIXTURE", "1")

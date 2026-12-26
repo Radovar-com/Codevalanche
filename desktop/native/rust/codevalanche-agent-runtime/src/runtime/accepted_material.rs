@@ -336,7 +336,9 @@ impl AcceptedMaterialProducer {
             &NativeAttachmentIntegrity,
         )
         .map_err(map_attachment)?;
-        let snapshot_scope = json!({"tenantId":scope.tenant_id,"userId":scope.actor_id,"workspaceId":scope.workspace_id,"conversationId":scope.conversation_id,"runId":request.run_id,"messageId":request.tool_call_id,"batchId":original.batch_id,"driverId":choice["driverId"],"modelId":choice["modelId"],"connectionId":choice["connectionId"],"harnessId":choice["harnessId"],"harnessConnectionId":choice.get("harnessConnectionId").unwrap_or(&Value::Null)});
+        // Only "Automatic" names no model; any other choice without one is refused.
+        let model_id = if choice["modelId"].is_null() && choice["kind"] != "agent_default" { json!("") } else { choice["modelId"].clone() };
+        let snapshot_scope = json!({"tenantId":scope.tenant_id,"userId":scope.actor_id,"workspaceId":scope.workspace_id,"conversationId":scope.conversation_id,"runId":request.run_id,"messageId":request.tool_call_id,"batchId":original.batch_id,"driverId":choice["driverId"],"modelId":model_id,"connectionId":choice["connectionId"],"harnessId":choice["harnessId"],"harnessConnectionId":choice.get("harnessConnectionId").unwrap_or(&Value::Null)});
         let snapshot =
             attachments::capture_snapshot(&snapshot_scope, &selected, &NativeAttachmentIntegrity)
                 .map_err(map_attachment)?;
@@ -526,6 +528,12 @@ impl PreparedMaterial {
         let Some(files) = &state.files else {
             return Ok(false);
         };
+        Self::matches_claude_files(input, files, &self.snapshot, self.sees_images)
+    }
+
+    fn matches_claude_files(
+        input: &Value, files: &[Materialized], snapshot: &Value, _sees_images: bool,
+    ) -> AgentResult<bool> {
         if input["type"] != "user" || input["message"]["role"] != "user" {
             return Ok(false);
         }
@@ -543,15 +551,25 @@ impl PreparedMaterial {
                 .join("\n")
         };
         for (index, file) in files.iter().enumerate() {
-            let mention = if file.reference.chars().any(char::is_whitespace) {
-                format!("@\"{}\"", file.reference)
+            let expected = &snapshot["attachments"][index];
+            let path = if file.reference.chars().any(char::is_whitespace) {
+                format!("\"{}\"", file.reference)
             } else {
-                format!("@{}", file.reference)
+                file.reference.clone()
             };
-            if texts.contains(&mention) {
+            if !_sees_images && expected["kind"] == "image" {
+                let line = texts.lines().next_back().unwrap_or_default();
+                if !line.match_indices(path.as_str()).any(|(start, _)| {
+                    (start == 0 || line[..start].ends_with(' '))
+                        && matches!(line[start + path.len()..].chars().next(), None | Some(' '))
+                }) {
+                    return Ok(false);
+                }
                 continue;
             }
-            let expected = &self.snapshot["attachments"][index];
+            if texts.contains(&format!("@{path}")) {
+                continue;
+            }
             let image = content.as_array().into_iter().flatten().any(|block| {
                 if block["type"] != "image"
                     || block["source"]["type"] != "base64"
@@ -859,4 +877,37 @@ fn collect_expired(root: &Path, keep: &str, now_ms: u64) {
             };
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn claude_delivery_checks_the_picture_reference_and_transport() {
+    let files = ["one.png", "two files.png", "note.txt"].map(|reference| Materialized {
+        reference: reference.to_owned(), path: PathBuf::from(reference),
+    });
+    let snapshot = json!({"attachments":[
+        {"kind":"image","mimeType":"image/png","sha256":sha(b"a")},
+        {"kind":"image","mimeType":"image/png","sha256":sha(b"b")},
+        {"kind":"document","mimeType":"text/plain"},
+    ]});
+    let matches = |content: Value, sees| {
+        let input = json!({"type":"user","message":{"role":"user","content":content}});
+        PreparedMaterial::matches_claude_files(&input, &files, &snapshot, sees).unwrap()
+    };
+    let references = "Review\n\none.png \"two files.png\" @note.txt";
+    assert!(!matches(json!(references), true));
+    let image = |data: &str| json!({"type":"image","source":{"type":"base64","media_type":"image/png","data":data}});
+    let blocks = |second: &str| json!([{"type":"text","text":"Review\n\n@note.txt"},image("YQ=="),image(second)]);
+    assert!(matches(blocks("Yg=="), true));
+    assert!(!matches(blocks("YQ=="), true));
+    for wrong in [
+        "Review\n\none.png.bak \"two files.png\" @note.txt",
+        "Review\n\none.png two files.png @note.txt",
+        "Review\n\none.png \"two files.png\" note.txt",
+        "one.png\n\n\"two files.png\" @note.txt",
+    ] {
+        assert!(!matches(json!(wrong), false), "{wrong}");
+    }
+    assert!(matches(json!(references), false), "exact references were not acknowledged");
+    assert!(!matches(json!("@one.png @\"two files.png\" @note.txt"), false));
 }

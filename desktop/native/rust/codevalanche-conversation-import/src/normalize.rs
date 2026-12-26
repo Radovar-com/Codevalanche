@@ -2,7 +2,7 @@ use crate::{
     identity::digest40,
     js_string::whitespace,
     json_value::JsonValue,
-    types::{ExternalConversation, ExternalMessage},
+    types::{ExternalConversation, ExternalMessage, SourceBranches},
     JsString,
 };
 use indexmap::IndexMap;
@@ -195,6 +195,7 @@ pub(crate) fn normalize_lossless(
         cursor = node.get("parent").and_then(JsonValue::string);
     }
     chain.reverse();
+    let path: Vec<_> = chain.iter().map(|(id, _)| *id).collect();
     let mut messages = Vec::new();
     for (node_id, node) in chain {
         let Some(message) = node.get("message") else {
@@ -210,6 +211,7 @@ pub(crate) fn normalize_lossless(
                 .map(iso)
                 .unwrap_or_else(|| fallback.clone()),
             external_id: nonempty(message.get("id")).unwrap_or(node_id).clone(),
+            paired_external_id: None,
             model: nonempty(message.get("metadata").and_then(|m| m.get("model_slug"))).cloned(),
         });
     }
@@ -234,6 +236,7 @@ pub(crate) fn normalize_lossless(
             Some(parent) => children.entry(parent).or_default().push(node_id),
         }
     }
+    let branches = branches(&mapping, path, &children);
     let mut anchors = Vec::new();
     let mut visited = HashSet::new();
     let mut queue = roots;
@@ -305,5 +308,37 @@ pub(crate) fn normalize_lossless(
         updated_at: update.map(iso),
         messages,
         source_path: None,
+        branches: Some(branches),
     })
+}
+/// Sorts the messages of the tree by whether they are on the open branch.
+fn branches<'a>(
+    mapping: &[(&JsString, &JsonValue)],
+    mut path: Vec<&'a JsString>,
+    children: &HashMap<&JsString, Vec<&'a JsString>>,
+) -> SourceBranches {
+    let mut on_path: HashSet<_> = path.iter().copied().collect();
+    let mut index = path.len().saturating_sub(1);
+    while index < path.len() {
+        for child in children.get(path[index]).into_iter().flatten().copied() {
+            if on_path.insert(child) {
+                path.push(child);
+            }
+        }
+        index += 1;
+    }
+    let nodes: HashMap<_, _> = mapping.iter().copied().collect();
+    let message_id = |id: &JsString| {
+        let message = nodes.get(id)?.get("message").filter(|m| m.object().is_some())?;
+        Some(nonempty(message.get("id")).unwrap_or(id).clone())
+    };
+    let active: Vec<_> = path.into_iter().filter_map(message_id).collect();
+    let known: HashSet<_> = active.iter().collect();
+    let other = mapping
+        .iter()
+        .filter(|(id, _)| !on_path.contains(id))
+        .filter_map(|(id, _)| message_id(id))
+        .filter(|id| !known.contains(id))
+        .collect();
+    SourceBranches { active, other }
 }

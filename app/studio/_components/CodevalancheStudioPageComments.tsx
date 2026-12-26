@@ -24,10 +24,11 @@ import { Banner } from "@/components/ui/banner"
 import { Button } from "@/components/ui/button"
 import { translateCodevalancheStudio as t, useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization"
 import type { PagePick } from "@/lib/desktop/codevalanchePageFrameMessages.ts"
-import type { PageSnapshotElement } from "@/lib/desktop/codevalanchePageAnchors.ts"
+import { relocatePageAnchor, type PageAnchor, type PageSnapshotElement } from "@/lib/desktop/codevalanchePageAnchors.ts"
 import { buildCodevalanchePageCommentDraft, buildCodevalanchePageCommentTurns, PAGE_COMMENT_MAX_LENGTH } from "@/lib/desktop/codevalanchePageCommentTurn.ts"
 import { placePageThreads, readPageThreads, unsentOpenPageThreads, type PageThread } from "@/lib/desktop/codevalanchePageThreads.ts"
 import { CodevalancheStudioPageFrame, type PageFrameCommentEvent, type PageFrameControl } from "./CodevalancheStudioPageFrame.tsx"
+import { useStudioThreadTitle } from "./CodevalancheStudioArtifactsContext.tsx"
 import { artifactAgentLabel } from "./codevalancheStudioArtifactTargets.ts"
 import type { PageDocument } from "./codevalancheStudioPublishedPages.ts"
 
@@ -58,9 +59,13 @@ type Props = PageEditPorts & {
 /** 32 hex characters from the platform's random source; also works outside a secure context. */
 const newId = newPageRequestId
 const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/u
+/** A comment being written: it stays about the version it was started on. */
+type StartedComment = { pick: PagePick; text: string; version: number }
+const draftAnchor = ({ pick, version }: StartedComment): PageAnchor => ({ version, anchorId: pick.anchorId, selector: pick.selector, quote: pick.quote, prefix: pick.prefix,
+  suffix: pick.suffix, elementText: pick.elementText, htmlExcerpt: pick.html })
 
 export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSize, startComment, onDraft, onSaved, conflict, share, mobile = false, workspaceId, conversationId, document: doc, latest, refreshKey, send, compose, onOpenPageLink }: Props) {
-  const { translator } = useCodevalancheStudioLocalization()
+  const { translator } = useCodevalancheStudioLocalization(), agent = useStudioThreadTitle()(conversationId)
   const capture = usePageCommentImages(workspaceId, conversationId, doc.pageId)
   const pendingArea = useRef<string | null>(null)
   const [threads, setThreads] = useState<PageThread[]>([])
@@ -82,7 +87,9 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
     setView(view => ({ panel: "canvas", hidden: tool !== "comment" && view.hidden }))
     setTool(tool); setDraft(null); setPick(null)
   }, [])
-  const [draft, setDraft] = useState<{ pick: PagePick; text: string } | null>(null)
+  const [draft, setDraft] = useState<StartedComment | null>(null)
+  const drafting = useRef(false)
+  drafting.current = latest && !!draft?.text.trim()
   const [elements, setElements] = useState<readonly PageSnapshotElement[] | null>(null)
   const [marks, setMarks] = useState<{ id: string; rect: PagePick["rect"] }[]>([])
   const [activity, setActivity] = useState<{ busy: boolean; issue: ReturnType<typeof pageFailureKey> | "refused" | null }>({ busy: false, issue: null })
@@ -133,6 +140,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
   }, [load, doc.version, refreshKey])
 
   const placed = useMemo(() => elements ? placePageThreads(threads, { version: doc.version, elements }) : null, [threads, elements, doc.version])
+  const draftLost = !!draft && draft.version !== doc.version && !!elements && !relocatePageAnchor(draftAnchor(draft), { version: doc.version, elements }).found
   const unsent = placed && send ? unsentOpenPageThreads(placed) : []
 
   useEffect(() => {
@@ -147,7 +155,8 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
     setPointNotice(null)
     control.current?.snapshot()
   }, [tool, region])
-  useEffect(() => { selectTool(startComment?"comment":"interact") }, [doc.version, selectTool,startComment])
+  // A newer version closes the tool, never a comment that is being written; an older one shows no box: comments go only on the newest.
+  useEffect(() => { if (!drafting.current) selectTool(startComment?"comment":"interact") }, [doc.version, selectTool,startComment])
 
   const onControl = useCallback((next: PageFrameControl | null) => {
     control.current = next
@@ -167,10 +176,10 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
       pendingArea.current = null
       if (event.pick.html.startsWith("<!--cv-region ") && (!expected || !event.pick.html.startsWith(expected))) return
       setView({ panel: "canvas", hidden: false })
-      setDraft(old => old ?? { pick: event.pick, text: "" })
+      setDraft(old => old ?? { pick: event.pick, text: "", version: doc.version })
     } else if ("pick" in event && toolRef.current === "edit") setPick(event.pick)
     else if ("pick" in event && toolRef.current === "point" && !event.pick.html.startsWith("<!--cv-region ")) pointRef.current(event.pick)
-  }, [selectTool,exitFrame])
+  }, [selectTool,exitFrame,doc.version])
 
   async function act(request: Record<string, unknown>) {
     setActivity(current => ({ ...current, issue: null }))
@@ -197,11 +206,8 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
 
   const addComment = (withAgent: boolean) => run(async () => {
     if (!draft || !draft.text.trim()) return
-    const { pick } = draft
     const threadId = newId()
-    const updated = await act({ action: "create", threadId, commentId: newId(), tag: pick.tag, text: draft.text.trim(),
-      anchor: { version: doc.version, anchorId: pick.anchorId, selector: pick.selector, quote: pick.quote, prefix: pick.prefix,
-        suffix: pick.suffix, elementText: pick.elementText, htmlExcerpt: pick.html } })
+    const updated = await act({ action: "create", threadId, commentId: newId(), tag: draft.pick.tag, text: draft.text.trim(), anchor: draftAnchor(draft) })
     const created = updated.find(thread => thread.id === threadId)
     if (!created) throw Error()
     choose(threadId)
@@ -240,6 +246,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
   const margin = (openCount > 0 || !!selected) && !hidden && tool !== "arrange" && tool !== "edit" && !frameSize && !mobile && roomForMargin
   const canSend = Boolean(send && conversationId)
   const active = threads.find(thread => thread.id === selected)
+  const isLost = (thread: PageThread | undefined) => !!thread && !!placed?.lost.includes(thread)
   const frameTop = frameBox.current?.querySelector("iframe")?.offsetTop ?? 0
   const choose = (id: string | null) => {
     if (id) {
@@ -279,20 +286,21 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
           aria-label={t("studio.core.close")} data-testid="page-thread-close" onClick={() => choose(null)}><X className="size-4" /></Button>
       </div>
       {thread.comments.map(comment => <p key={comment.id} className="whitespace-pre-wrap text-platform-body [overflow-wrap:anywhere]">
-        <span className="me-1 rounded-cv-control bg-[var(--ui-bg-muted)] px-1.5 py-0.5 text-platform-caption font-semibold">{comment.author === "person" ? t("studio.artifacts.you") : artifactAgentLabel(comment.agentLabel)}</span> {comment.text}
+        <span className="me-1 rounded-cv-control bg-[var(--ui-bg-muted)] px-1.5 py-0.5 text-platform-caption font-semibold">{comment.author === "person" ? t("studio.artifacts.you") : artifactAgentLabel(comment.agentLabel) ?? t("studio.browserAgent.agent")}</span> {comment.text}
       </p>)}
+      {isLost(thread) && <p className="text-[var(--ui-text-muted)]">{t("studio.artifacts.commentsLost")}</p>}
       {thread.sent && <p role="status" className="text-[var(--ui-text-muted)]">{t("studio.artifacts.sentToAgent", { time: time(thread.sent.at) })}</p>}
       {!open && <p className="text-[var(--ui-text-muted)]">{t("studio.artifacts.resolved")}</p>}
       {latest && <>
         {open ? <CodevalancheStudioPageCommentComposer key={thread.comments.length}
-          text={reply} canSend={canSend} composeOnly={!!compose} busy={busy} add={saveReply}
+          agent={agent} text={reply} canSend={canSend} composeOnly={!!compose} busy={busy} add={saveReply}
           setText={text => setReplies(all => ({ ...all, [thread.id]: text }))}>
           {remove}
         </CodevalancheStudioPageCommentComposer> : remove}
         {!busy && open && !reply.trim() && canSend && !thread.sent &&
-          <Button size="unstyled" variant="unstyled" className="inline-flex h-7 items-center gap-1 self-end rounded-cv-panel bg-[var(--ui-text-primary)] px-2.5 font-medium text-[var(--ui-bg-surface)] hover:opacity-85"
+          <Button size="unstyled" variant="unstyled" className="inline-flex h-7 max-w-full items-center gap-1 self-end rounded-cv-panel bg-[var(--ui-text-primary)] px-2.5 font-medium text-[var(--ui-bg-surface)] hover:opacity-85"
             aria-label={t("studio.artifacts.sendToAgent")} onClick={() => void sendThreads([thread])}>
-            <span aria-hidden>@</span>{t(compose ? "studio.artifacts.agentDraft" : "studio.artifacts.sendToAgent")}</Button>}
+            <span aria-hidden>@</span><span className="truncate">{[t(compose ? "studio.artifacts.agentDraft" : "studio.artifacts.sendToAgent"), agent].filter(Boolean).join(" · ")}</span></Button>}
       </>}
     </div>
   }
@@ -300,7 +308,7 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
   return <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--ui-bg-muted)]">
     {latest && <CodevalancheStudioPageEditor key={doc.version + "/" + (doc.recovered?.requestId ?? "")} conversationId={conversationId} workspaceId={workspaceId} doc={doc} control={control} tool={tool}
       endInline={target=>setPick(current=>current===target?{...target,inline:false}:current)}
-      onFrameSource={setFrameSource} clearPick={()=>setPick(null)} commentAt={target=>{selectTool("comment");setDraft({pick:target,text:""})}}
+      onFrameSource={setFrameSource} clearPick={()=>setPick(null)} commentAt={target=>{selectTool("comment");setDraft({pick:target,text:"",version:doc.version})}}
       canvas={frameBox} frameTop={frameTop} select={selectTool} pick={pick} openCount={openCount} region={region} toggleRegion={() => { setDraft(null); setView(view => ({ ...view, panel: view.panel === "region" ? "canvas" : "region" })) }}
       onDraft={onDraft} onSaved={onSaved} conflict={conflict} share={share} canPoint={!!chipSink && !!conversationId} pointNotice={pointNotice}
       side={frameSize || mobile ? undefined : sideBox} source={frameSource}>
@@ -324,17 +332,17 @@ export function CodevalancheStudioPageComments({ controlRef, exitFrame, frameSiz
           control.current?.comment(true); control.current?.region(rect); closePanel()
         }} />}
       {threads.length > 0 && tool !== "arrange" && tool !== "edit" && !hidden && !region && <CodevalancheStudioPagePins threads={threads} marks={marks} selected={active?.id ?? null}
-        choose={choose} frameTop={frameTop} showAreas={commenting} popover={!margin}>
+        choose={choose} frameTop={frameTop} showAreas={commenting} popover={!margin || isLost(active)}>
         {active && threadRow(active)}
       </CodevalancheStudioPagePins>}
-      {draft?.pick.html.startsWith("<!--cv-region ") && <span aria-hidden className="pointer-events-none absolute rounded-cv-control border-2 border-[var(--ui-brand-accent)] bg-[color-mix(in_srgb,var(--ui-brand-accent)_12%,transparent)]"
+      {draft?.version === doc.version && draft.pick.html.startsWith("<!--cv-region ") && <span aria-hidden className="pointer-events-none absolute rounded-cv-control border-2 border-[var(--ui-brand-accent)] bg-[color-mix(in_srgb,var(--ui-brand-accent)_12%,transparent)]"
         style={{ left: draft.pick.rect.x, top: frameTop + draft.pick.rect.y, width: draft.pick.rect.width, height: draft.pick.rect.height }} />}
       {latest && conversationId && !draft && !region && (tool === "interact" || tool === "point") &&
         <CodevalancheStudioPageAskBar targets={[{ key: "page", address: pageAddress(doc.pageId, doc.version) }]} targetName={doc.title}
           send={send} compose={compose} workingKey={doc.version} />}
       {draft ? <AnchoredPopover open openOnHover={false} side="bottom" label={t("studio.artifacts.comment")} onOpenChange={open => { if (!open) setDraft(null) }}
         className="cv-page-thread-popover p-0" align="center"
-        content={<CodevalancheStudioPageCommentComposer pick={draft.pick} text={draft.text} canSend={canSend} composeOnly={!!compose} busy={busy}
+        content={<CodevalancheStudioPageCommentComposer pick={draft.pick} lost={draftLost} agent={agent} text={draft.text} canSend={canSend} composeOnly={!!compose} busy={busy}
           setText={text => setDraft(old => old && { ...old, text })} cancel={() => setDraft(null)} add={checked => void addComment(checked)} />}>
         <span aria-hidden className="pointer-events-none absolute size-0"
           style={{ left: Math.max(0, draft.pick.rect.x), top: frameTop + draft.pick.rect.y + draft.pick.rect.height }} />

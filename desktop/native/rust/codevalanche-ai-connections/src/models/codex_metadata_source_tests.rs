@@ -63,7 +63,7 @@ impl World {
         let source = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../../../tests/limits/sol38-codex-metadata-cli.rs");
         assert!(Command::new("rustup")
-            .args(["run", "1.97.1", "rustc", "--edition=2021"])
+            .args(["run", "1.100.1", "rustc", "--edition=2021"])
             .arg(source)
             .arg("-o")
             .arg(&cli)
@@ -169,6 +169,167 @@ fn write_auth(home: &Path, account: &str, generation: &str) {
 
 fn fingerprint(home: &Path) -> String {
     usage::credential_fingerprint(&usage::codex_credential_fingerprint(home).unwrap()).unwrap()
+}
+
+fn observed_codex_catalog(ctx: &Context, force: bool) -> Value {
+    let service = ModelsService::new();
+    let declared = service.shipped().unwrap();
+    let definition = declared["providers"].as_array().unwrap().iter().find(|row| row["id"] == "codex").unwrap();
+    let settings = super::evidence::Settings::load(ctx);
+    let item = super::evidence::observe(ctx, &settings, definition, declared, true, true, None, force, None);
+    super::projection::models(ctx, &settings, &[item], declared, false, None, Some(BTreeMap::new()))
+}
+
+#[test]
+fn codex_catalog_survives_a_failed_read_only_for_the_same_sign_in() {
+    let world = World::new();
+    write_auth(&world.app, "app-fixture", "first");
+    let first = observed_codex_catalog(&world.ctx, true);
+    assert_eq!(first["models"][0]["id"], "codex:app-fixture");
+    fs::write(world.trace.with_file_name("catalog-scenario"), "offline").unwrap();
+    let failed = observed_codex_catalog(&world.ctx, true);
+    assert_eq!(failed["models"][0]["id"], "codex:app-fixture");
+    assert_eq!(failed["models"][0]["source"], "static-snapshot");
+    assert_eq!(failed["models"][0]["connections"][0]["catalogState"], "stale");
+    assert_eq!(failed["degraded"], true);
+    assert_eq!(failed["codexModelDiscovery"]["liveModelCount"], 0);
+    write_auth(&world.app, "extra-fixture", "different");
+    let rotated = observed_codex_catalog(&world.ctx, true);
+    assert!(rotated["models"].as_array().unwrap().iter().all(|row| row["id"] != "codex:app-fixture"));
+    assert_eq!(rotated["degraded"], true);
+}
+
+#[test]
+fn unconfirmed_catalog_does_not_replace_confirmed_rows() {
+    let world = World::new();
+    write_auth(&world.app, "app-fixture", "first");
+    let first = observed_codex_catalog(&world.ctx, true);
+    assert_eq!(first["source"], "live");
+    fs::write(world.trace.with_file_name("catalog-scenario"), "local").unwrap();
+    let stale = observed_codex_catalog(&world.ctx, true);
+    assert_eq!(stale["models"][0]["id"], "codex:app-fixture");
+    assert_eq!(stale["degraded"], true);
+    assert_ne!(stale["codexModelDiscovery"]["state"], "live");
+    fs::write(world.trace.with_file_name("catalog-scenario"), "remote").unwrap();
+    let next = observed_codex_catalog(&world.ctx, false);
+    assert_eq!(next["models"][0]["source"], "live-discovery");
+    assert_eq!(world.requests().matches("models app-fixture").count(), 2);
+    fs::write(world.trace.with_file_name("catalog-scenario"), "replacement").unwrap();
+    let replaced = observed_codex_catalog(&world.ctx, true);
+    assert_eq!(replaced["models"].as_array().unwrap().len(), 1);
+    assert_eq!(replaced["models"][0]["id"], "codex:replacement");
+    write_auth(&world.app, "extra-fixture", "second");
+    fs::write(world.trace.with_file_name("catalog-scenario"), "local").unwrap();
+    let cold = observed_codex_catalog(&world.ctx, true);
+    assert_eq!(cold["degraded"], true);
+    assert_ne!(cold["source"], "live");
+}
+
+#[test]
+fn unobserved_connection_does_not_inherit_primary_rows() {
+    let world = World::new();
+    write_auth(&world.app, "app-fixture", "first");
+    let extra = Provider::Codex.root(&world.ctx).join("acct_00000004");
+    write_auth(&extra, "extra-fixture", "second");
+    fs::write(world.trace.with_file_name("catalog-scenario"), "offline-extra").unwrap();
+    let answer = observed_codex_catalog(&world.ctx, true);
+    let extra_id = profiles::connection_id("codex", "extra-fixture");
+    assert_eq!(answer["models"][0]["connections"].as_array().unwrap().len(), 1);
+    assert_ne!(answer["models"][0]["connections"][0]["connectionId"], extra_id);
+    assert!(answer["connections"].as_array().unwrap().iter().any(|row| row["connectionId"] == extra_id));
+    assert_eq!(answer["degraded"], true);
+}
+
+#[test]
+fn renewable_catalog_uses_only_the_owned_home_before_metadata() {
+    let world = World::new();
+    let terminal = fs::read(world.terminal.join("auth.json")).unwrap();
+    let path = world.app.join("auth.json");
+    write_auth(&world.app, "app-fixture", "renewed");
+    fs::write(world.trace.with_file_name("renewed-fixture.json"), fs::read(&path).unwrap()).unwrap();
+    write_auth(&world.app, "app-fixture", "expired");
+    let claims = json!({"sub":"fixture-user","exp":1_600_000_000i64,
+        "email":"app-fixture@example.invalid",
+        "https://api.openai.com/auth":{"chatgpt_account_id":"app-fixture","chatgpt_user_id":"fixture-user"}});
+    let token = format!("e30.{}.c2ln", URL_SAFE_NO_PAD.encode(serde_json::to_vec(&claims).unwrap()));
+    let mut expired: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    expired["tokens"]["access_token"] = json!(token);
+    expired["tokens"]["id_token"] = json!(token);
+    fs::write(&path, serde_json::to_vec(&expired).unwrap()).unwrap();
+    fs::write(world.trace.with_file_name("catalog-scenario"), "renew-app").unwrap();
+    let before = profiles::inspect_codex_identity(&world.app, world.ctx.now_ms).unwrap();
+    assert_eq!(before["renewable"], true);
+    assert_ne!(before["ready"], true);
+    let _ = observed_codex_catalog(&world.ctx, true);
+    let answer = observed_codex_catalog(&world.ctx, true);
+    let calls = world.requests();
+    assert_eq!(calls.matches("renew app-fixture").count(), 1);
+    assert!(calls.find("renew app-fixture").unwrap() < calls.find("models app-fixture").unwrap());
+    assert_eq!(answer["models"][0]["id"], "codex:app-fixture");
+    assert_eq!(answer["models"][0]["source"], "live-discovery");
+    assert_eq!(terminal, fs::read(world.terminal.join("auth.json")).unwrap());
+    assert!(!calls.contains("terminal-fixture"));
+}
+
+#[test]
+fn nonempty_cache_without_catalog_evidence_is_not_live() {
+    let world = World::new();
+    write_auth(&world.app, "app-fixture", "first");
+    let first = observed_codex_catalog(&world.ctx, true);
+    assert_eq!(first["models"][0]["id"], "codex:app-fixture");
+    assert_eq!(first["source"], "live");
+    for scenario in ["malformed", "unrelated"] {
+        fs::write(world.trace.with_file_name("catalog-scenario"), scenario).unwrap();
+        let answer = observed_codex_catalog(&world.ctx, true);
+        assert!(world.requests().contains("unconfirmed app-fixture"));
+        assert_eq!(answer["degraded"], true, "{scenario}");
+        assert_eq!(answer["models"][0]["id"], "codex:app-fixture", "{scenario}");
+        assert_eq!(answer["models"][0]["connections"][0]["catalogState"], "stale");
+        assert_ne!(answer["codexModelDiscovery"]["state"], "live");
+    }
+    assert_eq!(world.requests().matches("unconfirmed app-fixture").count(), 2);
+}
+
+#[test]
+fn offline_secondary_never_inherits_primary_models() {
+    let world = World::new();
+    write_auth(&world.app, "app-fixture", "first");
+    write_auth(&Provider::Codex.root(&world.ctx).join("acct_00000004"), "extra-fixture", "second");
+    fs::write(world.trace.with_file_name("catalog-scenario"), "peer-down").unwrap();
+    let answer = observed_codex_catalog(&world.ctx, true);
+    assert!(world.requests().contains("offline extra-fixture"));
+    assert_eq!(answer["degraded"], true);
+    let first = profiles::connection_id("codex", "app-fixture");
+    let other = profiles::connection_id("codex", "extra-fixture");
+    assert!(answer["connections"].as_array().unwrap().iter().any(|c| c["connectionId"] == other));
+    for field in ["models", "catalogModels"] {
+        let row = answer[field].as_array().unwrap().iter().find(|r| r["id"] == "codex:app-fixture").unwrap();
+        assert_eq!(row["connections"].as_array().unwrap().len(), 1);
+        assert_eq!(row["connections"][0]["connectionId"], first);
+    }
+    assert!(!world.requests().contains("terminal-fixture"));
+}
+
+#[test]
+fn codex_models_are_scoped_to_the_reporting_connection() {
+    let world = World::new();
+    write_auth(&world.app, "app-fixture", "first");
+    let extra = Provider::Codex.root(&world.ctx).join("acct_00000004");
+    write_auth(&extra, "extra-fixture", "second");
+    let answer = observed_codex_catalog(&world.ctx, true);
+    for field in ["models", "catalogModels"] {
+        let rows = answer[field].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        for account in ["app-fixture", "extra-fixture"] {
+            let model = rows.iter().find(|row| row["id"] == format!("codex:{account}")).unwrap();
+            let id = profiles::connection_id("codex", account);
+            assert_eq!(model["modelChoice"]["connectionId"], id);
+            assert_eq!(model["connections"].as_array().unwrap().len(), 1);
+            assert_eq!(model["connections"][0]["connectionId"], id);
+            assert_eq!(model["connections"][0]["catalogState"], "fresh");
+        }
+    }
+    assert!(!world.requests().contains("terminal-fixture"));
 }
 
 #[test]
@@ -513,6 +674,25 @@ fn sol38_m12_existing_home_refuses_a_hard_link_before_launch() {
     assert_eq!(account_status(&world)["authenticated"], false);
     assert!(world.requests().is_empty());
     assert_eq!(fs::read(target).unwrap(), b"outside the app home");
+}
+
+/// A Codex plan names the run's home by its path; only what starts in it reads
+/// every file. The same paths are refused either way.
+#[test]
+fn a_codex_home_is_named_without_reading_its_files() {
+    use crate::accounts::process::{auxiliary_probe::measure, codex_auxiliary_home_path, prepare_codex_auxiliary_home, validate_codex_auxiliary_home};
+    let world = World::new();
+    write_auth(&world.app, "app-fixture", "first");
+    let root = &world.ctx.user_data;
+    let (named, timing) = measure(None, || codex_auxiliary_home_path(root, &world.app));
+    assert_eq!((named.unwrap(), timing.scans), (world.app.clone(), 0));
+    let (ready, timing) = measure(None, || prepare_codex_auxiliary_home(root, &world.app));
+    assert_eq!((ready.unwrap(), timing.scans), (world.app.clone(), 1), "the status CLI starts in a home read file by file");
+    let outside = root.parent().unwrap().join("elsewhere");
+    for home in [outside, root.join("codex-run-homes").join("copied"), root.clone()] {
+        assert_eq!(codex_auxiliary_home_path(root, &home).is_ok(), validate_codex_auxiliary_home(root, &home).is_ok(), "{}", home.display());
+    }
+    assert!(codex_auxiliary_home_path(root, &root.join("codex-run-homes").join("copied")).is_err());
 }
 
 #[test]

@@ -395,13 +395,20 @@ fn read_array(path: &Path) -> io::Result<Option<Vec<Box<RawValue>>>> {
     let bytes = fs::read(path)?;
     Ok(serde_json::from_str::<Vec<Box<RawValue>>>(&String::from_utf8_lossy(&bytes)).ok())
 }
+/// No file yet is an empty list; a file that cannot be read is not.
+fn read_for_list(path: &Path) -> Option<Vec<Box<RawValue>>> {
+    match read_array(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Some(vec![]),
+        read => read.ok().flatten(),
+    }
+}
 fn read_for_write(path: &Path) -> Option<Vec<Box<RawValue>>> {
     match read_array(path) {
         Ok(Some(values)) => Some(values),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Some(vec![]),
         Err(_) => None,
         Ok(None) => {
-            codevalanche_fs_journal::atomic::move_entry(
+            codevalanche_fs_atomic::atomic::move_entry(
                 path,
                 &PathBuf::from(format!("{}.corrupt-{}", path.display(), millis())),
             )
@@ -428,8 +435,8 @@ static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 fn publish(temp: &Path, path: &Path, bytes: &[u8]) -> io::Result<()> {
     // The stage stays where the caller put it (`.tmp-private` keeps its owner-only
     // ACL through the rename); it is created exclusively, written and synced first.
-    let r = codevalanche_fs_journal::atomic::create_new_file(temp, bytes)
-        .and_then(|_| codevalanche_fs_journal::atomic::move_entry(temp, path));
+    let r = codevalanche_fs_atomic::atomic::create_new_file(temp, bytes)
+        .and_then(|_| codevalanche_fs_atomic::atomic::move_entry(temp, path));
     if r.is_err() {
         let _ = fs::remove_file(temp);
     }
@@ -504,39 +511,45 @@ fn limit(input: &Value, max: usize) -> usize {
         .map(|n| n.min(max as f64) as usize)
         .unwrap_or(max)
 }
-pub fn list_history(dir: &Path, input: &Value) -> Vec<HistoryEntry> {
+/// `None` when the history are there but cannot be read.
+pub fn list_history(dir: &Path, input: &Value) -> Option<Vec<HistoryEntry>> {
+    list_history_in_scope(dir, input, &mut |_| true)
+}
+
+pub(crate) fn list_history_in_scope(
+    dir: &Path, input: &Value, visible: &mut dyn FnMut(&Utf16String) -> bool,
+) -> Option<Vec<HistoryEntry>> {
     if dir.as_os_str().is_empty() {
-        return vec![];
+        return Some(vec![]);
     }
-    let mut rows = history_rows(
-        read_array(&dir.join(HISTORY_FILE))
-            .ok()
-            .flatten()
-            .unwrap_or_default(),
-    );
+    let mut rows = history_rows(read_for_list(&dir.join(HISTORY_FILE))?);
     if let Some(w) = workspace(input) {
         rows.retain(|v| v.workspace_id == w)
     }
+    rows.retain(|row| visible(&row.workspace_id));
     sort_history(&mut rows);
     rows.truncate(limit(input, HISTORY_LIMIT));
-    rows
+    Some(rows)
 }
-pub fn list_downloads(dir: &Path, input: &Value) -> Vec<DownloadEntry> {
+/// `None` when the downloads are there but cannot be read.
+pub fn list_downloads(dir: &Path, input: &Value) -> Option<Vec<DownloadEntry>> {
+    list_downloads_in_scope(dir, input, &mut |_| true)
+}
+
+pub(crate) fn list_downloads_in_scope(
+    dir: &Path, input: &Value, visible: &mut dyn FnMut(&Utf16String) -> bool,
+) -> Option<Vec<DownloadEntry>> {
     if dir.as_os_str().is_empty() {
-        return vec![];
+        return Some(vec![]);
     }
-    let mut rows = download_rows(
-        read_array(&dir.join(DOWNLOADS_FILE))
-            .ok()
-            .flatten()
-            .unwrap_or_default(),
-    );
+    let mut rows = download_rows(read_for_list(&dir.join(DOWNLOADS_FILE))?);
     if let Some(w) = workspace(input) {
         rows.retain(|v| v.workspace_id == w)
     }
+    rows.retain(|row| visible(&row.workspace_id));
     sort_downloads(&mut rows);
     rows.truncate(limit(input, DOWNLOADS_LIMIT));
-    rows
+    Some(rows)
 }
 pub fn record_history(dir: &Path, input: &Value) -> bool {
     record_history_at(dir, input, &now_iso())
@@ -627,6 +640,36 @@ pub(crate) fn update_history_fields(dir: &Path, fields: &RawFields) -> bool {
     previous.title = title;
     write_array(&path, &existing)
 }
+
+/// Keep unrelated rows in their original representation, including fields
+/// unknown to the current reader. One lock covers the full read and publish.
+pub(crate) fn clear_in_scope(
+    dir: &Path, file: &str, input: &Value, visible: &mut dyn FnMut(&Utf16String) -> bool,
+) -> bool {
+    if dir.as_os_str().is_empty() { return false; }
+    let target = workspace(input);
+    let url = match input.get("url") {
+        Some(raw) => match bounded_value(raw, 2048) {
+            Some(url) => Some(url),
+            None => return false,
+        },
+        None => None,
+    };
+    let path = dir.join(file);
+    let lock = lock_for(&path);
+    let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(mut rows) = read_for_list(&path) else { return false; };
+    let old_len = rows.len();
+    rows.retain(|raw| {
+        let Some(fields) = parse_fields(raw.get()) else { return true; };
+        let Some(id) = bounded_field(&fields, "workspaceId", 160) else { return true; };
+        target.as_ref().is_some_and(|wanted| wanted != &id)
+            || url.as_ref().is_some_and(|wanted| bounded_field(&fields, "url", 2048).as_ref() != Some(wanted))
+            || !visible(&id)
+    });
+    old_len == rows.len() || write_array(&path, &rows)
+}
+
 pub fn remove_history(dir: &Path, input: &Value) -> bool {
     let Some(url) = bounded_value(&input["url"], 2048) else {
         return false;

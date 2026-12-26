@@ -10,7 +10,7 @@ const panelProbe = `const R=require('react');const Real=require('@/app/studio/_c
   window.__panels[p.conversationId]=p;R.useEffect(()=>{window.__mounts[p.conversationId]=(window.__mounts[p.conversationId]||0)+1},[]);
   return R.createElement('section',{'data-testid':'composer-'+p.conversationId},R.createElement(Real,p))};`
 
-async function fixtureScript() {
+async function fixtureScript(stubs: Record<string, string> = {}) {
   return buildCodevalancheChromiumBundle({ sourceRevision: process.env.CODEVALANCHE_WORKER_REFRESH_BASELINE, stubsBySpec: {
     "next/navigation": "exports.useRouter=()=>({push(){},refresh(){},replace(){}});exports.useSearchParams=()=>new URLSearchParams();exports.usePathname=()=>'/studio';",
     "next/link": "const R=require('react');module.exports=p=>R.createElement('a',p,p.children);",
@@ -24,6 +24,7 @@ async function fixtureScript() {
     "app/studio/_components/CodevalancheStudioComposerFigmaChip": empty,
     "app/studio/_components/CodevalancheAgentHandoff": empty,
     "app/studio/_components/CodevalancheStudioPaneChrome": "const R=require('react');exports.CodevalancheStudioPaneHeader=p=>R.createElement('header',null,p.children,p.controls);",
+    ...stubs,
   }, entry: `
     import React from 'react';import{createRoot}from'react-dom/client';
     import { unstable_IdlePriority, unstable_scheduleCallback } from 'scheduler';
@@ -108,8 +109,8 @@ async function fixtureScript() {
 
 const editorFor=(page: import('@playwright/test').Page,id:string)=>page.getByTestId('composer-'+id).locator('textarea[aria-haspopup=listbox]')
 
-async function mount(t: Parameters<typeof openCodevalancheChromiumBundle>[0], config = {}) {
-  const script = await fixtureScript()
+async function mount(t: Parameters<typeof openCodevalancheChromiumBundle>[0], config = {}, script?: string) {
+  script ??= await fixtureScript()
   const browser = await chromium.launch({headless:true});t.after(()=>browser.close())
   const page = await browser.newPage()
   await page.route('**/companions/*.png',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=','base64')}))
@@ -252,4 +253,26 @@ test("reopening a previously viewed worker renders immediately from scoped cache
   assert.equal(await page.getByTestId("composer-worker-a").count(), 0, "another owner must never see the previous owner's cached worker report")
   await page.evaluate(() => (window as any).__releaseReports())
   assert.deepEqual(errors, [])
+})
+
+test("an automation's live run, which no window started, is followed when its conversation is opened",async t=>{
+  // Nothing here knows the run but the app's own running-work answer.
+  const script=(await fixtureScript({"app/studio/_components/useCodevalancheRunningWork":`
+    const R=require('react'),listeners=new Set();let live=null;
+    window.__live=runId=>{live=runId;for(const l of [...listeners])l()};
+    module.exports=new Proxy({__esModule:true,runningWorkStreamEnabled:true,
+      useCodevalancheRunningWorkConversationRun:({conversationId})=>{
+        const runId=R.useSyncExternalStore(l=>{listeners.add(l);return()=>listeners.delete(l)},()=>live);
+        const own=conversationId==='worker-a'?runId:null;
+        return R.useMemo(()=>({runId:own,sessionScope:'s',streamEnabled:true,receipt:{epoch:'e',seq:1,runId:own,status:own?'running':null}}),[own])}},
+      {get:(o,k)=>k in o?o[k]:k.startsWith('use')?()=>null:()=>()=>{}})`})).replaceAll("run-new","run_automation_new")
+  const {page,errors}=await mount(t,{},script)
+  await page.evaluate(()=>(window as any).__context({conversationId:'foreign-coordinator',overview:{coordinatorConversationId:'foreign-coordinator',lifecycle:'active',threads:[],tasks:[]}}))
+  await page.evaluate(()=>(window as any).__openWorker())
+  await page.getByTestId('composer-worker-a').getByText('Original completed answer',{exact:true}).waitFor({timeout:5000})
+  // It starts while the conversation is already open: the history read at the open does not list it.
+  await page.evaluate(()=>{(window as any).__advance('running');(window as any).__live('run_automation_new')})
+  await page.getByTestId('composer-worker-a').getByText('Inspecting the new external change.').first().waitFor({timeout:6000})
+  assert.equal(await page.evaluate(()=>(window as any).__requests.filter((r:any)=>r.url==='/api/codevalanche-desktop/agent/runs'&&r.method!=='GET').length),0,'following never starts or controls a run')
+  assert.deepEqual(errors,[])
 })

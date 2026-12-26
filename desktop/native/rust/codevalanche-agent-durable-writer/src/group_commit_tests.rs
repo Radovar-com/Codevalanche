@@ -251,7 +251,7 @@ fn every_acknowledged_group_replays_after_an_abrupt_process_kill() {
 /// receipt (the runtime's path today). After: a committer that takes every piece
 /// already waiting and commits them together (`append_many`).
 #[test]
-#[ignore]
+#[ignore = "benchmark run by hand alone; simulates a slow fsync disk for seconds and prints timings"]
 fn group_commit_benchmark() {
     let fsync_ms: u64 = std::env::var("GROUP_BENCH_FSYNC_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(50);
     let pieces: u64 = std::env::var("GROUP_BENCH_PIECES").ok().and_then(|v| v.parse().ok()).unwrap_or(200);

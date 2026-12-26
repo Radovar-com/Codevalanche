@@ -103,6 +103,7 @@
     "userBrowser.navigateTab",
     "userBrowser.onUserBrowserEvent",
     "userBrowser.setTabBounds",
+    "userBrowser.setTabCutouts",
     "userBrowser.setTabVisibility",
     "userBrowser.traverseHistory",
     "voiceSynthesis.listVoices",
@@ -731,6 +732,23 @@
             "width": 640,
             "height": 480
           }
+        }
+      }
+    },
+    "userBrowser.setTabCutouts": {
+      "command": "user_browser_set_tab_cutouts",
+      "args": {
+        "request": {
+          "tabId": "tab-1",
+          "cutouts": [
+            {
+              "x": 12,
+              "y": 24,
+              "width": 256,
+              "height": 420,
+              "radius": 12
+            }
+          ]
         }
       }
     },

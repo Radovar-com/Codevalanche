@@ -407,6 +407,7 @@ host_commands! {
     user_browser_navigate_tab => ("userBrowser.navigateTab", HostGroup::UserBrowser),
     user_browser_traverse_history => ("userBrowser.traverseHistory", HostGroup::UserBrowser),
     user_browser_set_tab_bounds => ("userBrowser.setTabBounds", HostGroup::UserBrowser),
+    user_browser_set_tab_cutouts => ("userBrowser.setTabCutouts", HostGroup::UserBrowser),
     user_browser_set_tab_visibility => ("userBrowser.setTabVisibility", HostGroup::UserBrowser),
 
     // workspaceSelection — 3 commands, none of which takes a renderer-named path
@@ -618,7 +619,7 @@ mod tests {
 
     #[test]
     fn the_surface_splits_into_group_shell_voice_pc_commands_and_nine_subscriptions() {
-        assert_eq!(WIRED_COMMANDS.len(), 81);
+        assert_eq!(WIRED_COMMANDS.len(), 82);
         assert_eq!(SHELL_WIRED_COMMANDS.len(), 7);
         assert_eq!(HOST_LOAD_WIRED_COMMANDS.len(), 3);
         assert_eq!(SUBSCRIPTION_CHANNELS.len(), 9);
@@ -629,8 +630,8 @@ mod tests {
                 + crate::commands::voice_synthesis::WIRED_COMMANDS.len()
                 + crate::commands::attachment_selection::WIRED_COMMANDS.len()
                 + SUBSCRIPTION_CHANNELS.len(),
-            103,
-            "the census pins 103 DesktopHost methods"
+            104,
+            "the census pins 104 DesktopHost methods"
         );
     }
 
@@ -689,8 +690,9 @@ mod tests {
         // The last seven groups are shell operations, not contract methods;
         // `tests/command_wiring.rs` keeps them out of the snapshot.
         assert_eq!(crate::window::page_watchdog::PAGE_WATCHDOG_COMMANDS, ["window_page_heartbeat"]);
+        // 23 Dec 2026: + userBrowser.setTabCutouts (menus over a live page).
         // PC resources (18 Dec 2026): + 3 host-load commands (watch, unwatch, snapshot).
-        assert_eq!(names.len(), 91 + 5 + 3 + 1 + 1 + 1 + 1 + 1 + 3 + crate::playlist_mode::COMMAND_NAMES.len());
+        assert_eq!(names.len(), 92 + 5 + 3 + 1 + 1 + 1 + 1 + 1 + 3 + crate::playlist_mode::COMMAND_NAMES.len());
         assert!(names.contains(&"host_load_watch"));
         assert!(names.contains(&"window_page_heartbeat"));
         assert!(names.contains(&"diagnostic_export_save"));

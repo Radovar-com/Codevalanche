@@ -8,7 +8,7 @@ import { scanSources, trackedSources } from './inventory.mjs'
 import { checkSaved, generate } from './generate-rust-boundaries.mjs'
 
 const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 24)
-const sourceScope = file => /^(?:lib|app|src|components|desktop|scripts)\//.test(file) && !/(?:^|\/)(?:generated|fixtures|__tests__|tests|target|harnesses)\/|\.generated\.|\.d\.[cm]?ts$/.test(file)
+const sourceScope = file => /^(?:lib|app|src|components|desktop|scripts)\//.test(file) && !/(?:^|\/)(?:generated|fixtures|__tests__|tests|target|harnesses)\/|\.generated\.|\.d\.[cm]?ts$|_tests\/|_tests\.rs$/.test(file)
 const ignoredExport = /^(?:GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD|runtime|dynamic|revalidate|metadata|generateMetadata|generateStaticParams|viewport|config)$/
 
 function clones(sources) {

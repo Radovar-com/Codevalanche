@@ -62,7 +62,7 @@ export const CODEVALANCHE_WORKING_VERB_KEYS = [
 const GENERAL_WORKING_LABELS: ReadonlySet<string> = new Set(["Working", "Running desktop agent", "Thinking", "Responding"])
 const GENERAL_WORKING_STATUSES: ReadonlySet<CodevalancheStudioAgentLiveStatus> = new Set(["thinking", "responding"])
 
-export type CodevalancheWorkingVerbStateInput = {
+type CodevalancheWorkingVerbLine = {
   /** The message's live status, when the caller has one. Anything but thinking or responding is concrete. */
   readonly status?: CodevalancheStudioAgentLiveStatus | null
   /** The stored English live label ("Working", "Starting desktop agent"). Empty means none. */
@@ -76,7 +76,7 @@ export type CodevalancheWorkingVerbStateInput = {
  * file does not list is a concrete phase or the harness's own words, and stays
  * as it is: a playful word never replaces text it was not told is generic.
  */
-export function isCodevalancheGeneralWorkingState(input: CodevalancheWorkingVerbStateInput): boolean {
+export function isCodevalancheGeneralWorkingState(input: CodevalancheWorkingVerbLine): boolean {
   if (input.activity?.trim()) return false
   if (input.status && !GENERAL_WORKING_STATUSES.has(input.status)) return false
   const label = (input.label ?? "").trim().replace(/(?:\.+|…)$/u, "")

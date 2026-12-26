@@ -126,6 +126,8 @@ pub struct SessionCookieJar {
     authority: SessionAuthority,
     state: Mutex<JarState>,
     mutation_verifier: Option<MutationRenewalVerifier>,
+    /// Additional hold for background imports only. Never used to admit a session.
+    pub(crate) guest_autosync: std::sync::OnceLock<Box<dyn Fn() -> Option<bool> + Send + Sync>>,
 }
 impl std::fmt::Debug for SessionCookieJar {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -139,6 +141,7 @@ impl SessionCookieJar {
             authority,
             state: Mutex::new(JarState::default()),
             mutation_verifier: None,
+            guest_autosync: std::sync::OnceLock::new(),
         }
     }
 

@@ -12,7 +12,7 @@ import type { AgentChatContainerProps } from "./agentChatContainerProps.ts"
 import { useAgentChatPendingRecoveryChoices, recoverAgentChatPendingChoice } from "./agentChatPendingRecoveryChoice.ts"
 import { createAgentChatRunPresentationScope } from "./agentChatRunPresentationScope.ts"
 import { clearStoredDesktopAgentRunId } from "./codevalancheDesktopAgentRunStorage.ts"
-import { answerCodevalancheRecoveryContinue, CODEVALANCHE_RECOVERY_CONTINUE_EVENT } from "./codevalancheRecoveryContinueBridge.ts"
+import { announceCodevalancheRecoveryAnswered, answerCodevalancheRecoveryContinue, CODEVALANCHE_RECOVERY_CONTINUE_EVENT } from "./codevalancheRecoveryContinueBridge.ts"
 import { buildStudioChatConversationKey } from "./studioConversationChatState.ts"
 import type { StudioAgentRunContext as AgentRunContext } from "./useStudioRunController.ts"
 
@@ -55,7 +55,12 @@ export function useAgentChatRunRecovery(input: {
     window.addEventListener(CODEVALANCHE_RECOVERY_CONTINUE_EVENT, onRequest)
     return () => window.removeEventListener(CODEVALANCHE_RECOVERY_CONTINUE_EVENT, onRequest)
   }, [shownInterruptedRunId])
-  return { pendingRecoveryChoices, handleRecoverDesktopAgentRun }
+  async function chooseOnRunCard(decision: AgentChatRecoveryDecision): Promise<AgentChatRecoveryOutcome> {
+    const outcome = await handleRecoverDesktopAgentRun(decision)
+    if (outcome === undefined && shownInterruptedRunId) announceCodevalancheRecoveryAnswered(shownInterruptedRunId)
+    return outcome
+  }
+  return { pendingRecoveryChoices, handleRecoverDesktopAgentRun: chooseOnRunCard }
 }
 
 export function createAgentChatDesktopAgentProjectionReset(deps: {
@@ -105,7 +110,7 @@ export function createAgentChatRunPresentationScopes<TToast, TError>(deps: {
   }
   function isRunPresentationCurrent(runContext: AgentRunContext) {
     return isAgentRunContextRendered(runContext) || Boolean(
-      runContext.presentationConversationKey &&
+      runContext.presentationConversationKey && !runContext.presentationReleased &&
       activeConversationKeyRef.current === runContext.presentationConversationKey
     )
   }

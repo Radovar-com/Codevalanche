@@ -60,6 +60,7 @@ fn lab() -> (Stream, ActorResources, ActorInbox, Arc<Capture>) {
         ],
         environment_overlay: BTreeMap::new(),
         mcp: None,
+        acp: None,
         attachments: None,
     };
     let sink = Arc::new(Capture::default());
@@ -110,4 +111,50 @@ fn n10_g3b_gemini_masks_private_values_split_between_assistant_deltas() {
         .collect::<String>();
     assert!(!shown.contains("synthetic-private-value"), "{shown}");
     assert!(shown.contains("[REDACTED]"));
+}
+/// V13: neither the answer nor the CLI's own lines show a vendor key that came
+/// cut between two frames, and the text after it is complete.
+#[test]
+fn a_vendor_key_cut_between_frames_is_never_shown() {
+    for (prefix, length) in [("AIza", 35), ("ya29.", 60), ("sk-", 48), ("xai-", 80)] {
+        let body: String = "aB3xQ9mK2pL7vR4t".chars().cycle().take(length).collect();
+        let whole = format!("Use {prefix}{body} and then go on.");
+        for cut in 1..whole.len() {
+            let (mut stream, resources, inbox, sink) = lab();
+            for piece in [&whole[..cut], &whole[cut..]] {
+                let line = json!({"type":"message","role":"assistant","delta":true,"content":piece});
+                stream.stdout_text(&format!("{line}\n"), &resources, &inbox).unwrap();
+            }
+            stream.finish(&resources, &inbox).unwrap();
+            let events = sink.0.lock().unwrap();
+            let read = |field: &str| events.iter()
+                .filter_map(|event| serde_json::from_str::<Value>(event["text"].as_str()?).ok())
+                .filter_map(|frame| frame[field].as_str().map(str::to_owned))
+                .collect::<String>();
+            for shown in [read("text"), read("content")] {
+                assert!(!shown.contains(&body[length - 10..]), "{prefix} cut at {cut}: {shown}");
+                assert!(shown.starts_with("Use ") && shown.ends_with(" and then go on."), "{shown}");
+            }
+        }
+    }
+}
+/// The end of a word can be the start of a key: it waits, and is there before
+/// the tool that follows and in a message the CLI sent whole.
+#[test]
+fn what_waited_is_shown_before_a_tool_and_nothing_is_lost() {
+    let (mut stream, resources, inbox, sink) = lab();
+    for line in [
+        json!({"type":"message","role":"assistant","delta":true,"content":"First answer"}),
+        json!({"type":"tool_use","tool_name":"ls","tool_id":"t","parameters":{}}),
+        json!({"type":"message","role":"assistant","delta":false,"content":"Whole answer"}),
+    ] {
+        stream.stdout_text(&format!("{line}\n"), &resources, &inbox).unwrap();
+    }
+    let events = sink.0.lock().unwrap();
+    let frames: Vec<Value> = events.iter().flat_map(|event| event["text"].as_str().unwrap_or_default().lines().map(|line| serde_json::from_str(line).unwrap()).collect::<Vec<_>>()).collect();
+    let tool = frames.iter().position(|frame| frame["type"] == "tool_use").unwrap();
+    let read = |field: &str, frames: &[Value]| frames.iter().filter_map(|frame| frame[field].as_str()).collect::<String>();
+    assert_eq!(read("text", &frames[..tool]), "First answer");
+    assert_eq!(read("content", &frames[..tool]), "First answer");
+    assert_eq!(read("content", &frames[tool..]), "Whole answer");
 }

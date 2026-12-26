@@ -683,6 +683,11 @@
       "rust": "desktop/src-tauri/src/native_route_android_device.rs"
     },
     {
+      "path": "/api/codevalanche/workspaces/:param/artifact-versions",
+      "params": 1,
+      "rust": "desktop/src-tauri/src/native_route_extensions/artifact_versions.rs"
+    },
+    {
       "path": "/api/codevalanche/workspaces/:param/artifacts",
       "params": 1,
       "rust": "desktop/src-tauri/src/native_route_extensions/artifacts.rs"
@@ -769,6 +774,11 @@
     },
     {
       "path": "/api/codevalanche/workspaces/:param/conversations/:param/messages",
+      "params": 2,
+      "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
+    },
+    {
+      "path": "/api/codevalanche/workspaces/:param/conversations/:param/reactions",
       "params": 2,
       "rust": "desktop/native/rust/codevalanche-conversations/src/routes.rs"
     },

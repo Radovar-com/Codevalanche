@@ -6,4 +6,8 @@ edition.workspace = true
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
+codevalanche-digest-contract = { path = "../codevalanche-digest-contract" }
+
+# Existing bulk-frame tests compare with the standalone integrity API.
+[dev-dependencies]
 codevalanche-sha256 = { path = "../downloader/codevalanche-sha256" }

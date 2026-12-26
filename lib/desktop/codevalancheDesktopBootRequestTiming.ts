@@ -148,7 +148,7 @@ const BOOT_REQUEST_ROUTE_WORDS: ReadonlySet<string> = new Set([
   "local-servers", "logout", "logs", "manifest", "markdown", "messages", "metrics",
   "models", "oidc", "onboarding", "operation", "panels", "permission-mode", "permissions", "plugins",
   "visual-proof", "preview", "produced", "profile", "prompt-queue", "provenance", "providers",
-  "pull-requests", "qualification", "question", "queued-steer", "readiness", "receipt",
+  "pull-requests", "qualification", "question", "queued-steer", "reactions", "readiness", "receipt",
   "recover", "recovery", "registry-maintenance", "release-gate", "release-history", "reload",
   "report", "restart-intent", "retry", "run", "running", "runs", "runtime-packs", "screenshot", "search",
   "search-replace", "secrets", "selective-apply", "session", "session-recovery",

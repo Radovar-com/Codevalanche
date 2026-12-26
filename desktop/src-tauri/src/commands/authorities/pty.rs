@@ -112,7 +112,8 @@ pub fn interrupt_frame(step: InterruptStep) -> Value {
 }
 
 /// THE escalation policy, isolated from every handle and every clock so it can
-/// be argued with directly.
+/// be argued with directly. Time is only half of it: the PTY host kills nothing
+/// but the command the previous interrupt reached.
 ///
 /// `since_previous` is the time since this session's last interrupt, or `None`
 /// if there has not been one. Three cases, and each is a deliberate answer:
@@ -303,9 +304,8 @@ struct LiveSession {
     plan: SpawnPlan,
     started_at: String,
     runtime: Arc<Mutex<SessionRuntime>>,
-    /// When this session was last interrupted. The escalation's whole memory —
-    /// see [`resolve_interrupt_step`]. Cleared after an escalation, so the next
-    /// Ctrl+C is a first press again rather than a second kill.
+    /// When this session was last interrupted, for [`resolve_interrupt_step`].
+    /// WHICH command that interrupt reached is the PTY host's to remember.
     last_interrupt_at: Option<std::time::Instant>,
 }
 

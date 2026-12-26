@@ -3,6 +3,25 @@ use crate::{ascii_id, iso_add, js_trim, text, utf16_len, ControlResult};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
+/// Limits on one question card, shared by admission and the wire contract.
+pub const MAX_QUESTIONS: usize = 4;
+pub const MAX_OPTIONS: usize = 20;
+pub const MAX_ID_ASCII_BYTES: usize = 160;
+pub const MAX_PROMPT_UTF16: usize = 4000;
+pub const MAX_HEADER_UTF16: usize = 160;
+pub const MAX_LABEL_UTF16: usize = 500;
+pub const MAX_DESCRIPTION_UTF16: usize = 2000;
+/// The rendered answer includes the selected labels and their separators.
+pub const MAX_RENDERED_ANSWER_UTF16: usize = 4000;
+/// Card lifetime, independent of the time spent delivering an answer.
+pub const CARD_LIFETIME_MS: i64 = 100 * 365 * 24 * 60 * 60 * 1000;
+
+pub const ANSWER_INVALID: &str = "ask_user_question_answer_invalid";
+pub const IDENTITY_MISMATCH: &str = "ask_user_question_identity_mismatch";
+pub const ALREADY_SETTLED: &str = "ask_user_question_already_settled";
+pub const MISSING_REQUEST: &str = "missing_user_question_request_id";
+pub const MISSING_ANSWERS: &str = "missing_user_question_answers";
+
 pub fn valid_answers(questions: &Value, answers: &Value) -> bool {
     let Some(questions) = questions.as_array() else {
         return false;
@@ -48,7 +67,7 @@ pub fn valid_answers(questions: &Value, answers: &Value) -> bool {
 /// Render only the person's answer. This intentionally mirrors the deferred
 /// path's validation, which is distinct from live-card `valid_answers`.
 pub fn answer_text(resume: &Value, prefix: &str) -> ControlResult<String> {
-    if !ascii_id(js_trim(text(&resume["requestId"])), 160) {
+    if !ascii_id(js_trim(text(&resume["requestId"])), MAX_ID_ASCII_BYTES) {
         return Err(format!("{prefix}_identity_invalid"));
     }
     let invalid = || format!("{prefix}_answer_invalid");
@@ -85,21 +104,26 @@ pub fn answer_text(resume: &Value, prefix: &str) -> ControlResult<String> {
             (true, false) => free.into(),
             _ => return Err(invalid()),
         };
-        if utf16_len(&value) > 4000 {
+        if utf16_len(&value) > MAX_RENDERED_ANSWER_UTF16 {
             return Err(invalid());
         }
-        lines.push(format!("{}: {}", text(&question["prompt"]), value));
+        // An unworded question is answered by its value alone.
+        let prompt = text(&question["prompt"]);
+        lines.push(if js_trim(prompt).is_empty() { value } else { format!("{prompt}: {value}") });
     }
-    if lines.is_empty() || lines.len() > 4 {
+    if lines.is_empty() || lines.len() > MAX_QUESTIONS {
         return Err(invalid());
     }
     Ok(lines.join("\n"))
 }
 
+/// `promptCode` of a question asked without words: its prompt is empty and the card words it.
+pub const UNWORDED: &str = "unworded";
+
 pub fn valid_definition(questions: &Value) -> bool {
     let Some(questions) = questions
         .as_array()
-        .filter(|q| !q.is_empty() && q.len() <= 4)
+        .filter(|q| !q.is_empty() && q.len() <= MAX_QUESTIONS)
     else {
         return false;
     };
@@ -107,26 +131,29 @@ pub fn valid_definition(questions: &Value) -> bool {
     questions.iter().all(|q| {
         let id = text(&q["id"]);
         let prompt = text(&q["prompt"]);
-        if !ascii_id(id, 160)
+        if !ascii_id(id, MAX_ID_ASCII_BYTES)
             || !ids.insert(id)
-            || js_trim(prompt).is_empty()
-            || utf16_len(prompt) > 4000
-            || utf16_len(text(&q["header"])) > 160
+            || (js_trim(prompt).is_empty() && q["promptCode"] != UNWORDED)
+            || utf16_len(prompt) > MAX_PROMPT_UTF16
+            || utf16_len(text(&q["header"])) > MAX_HEADER_UTF16
         {
             return false;
         }
-        let Some(options) = q["options"].as_array().filter(|o| o.len() <= 20) else {
+        let Some(options) = q["options"]
+            .as_array()
+            .filter(|o| o.len() <= MAX_OPTIONS)
+        else {
             return false;
         };
         let mut option_ids = HashSet::new();
         options.iter().all(|o| {
             let id = text(&o["id"]);
             let label = text(&o["label"]);
-            ascii_id(id, 160)
+            ascii_id(id, MAX_ID_ASCII_BYTES)
                 && option_ids.insert(id)
                 && !js_trim(label).is_empty()
-                && utf16_len(label) <= 500
-                && utf16_len(text(&o["description"])) <= 2000
+                && utf16_len(label) <= MAX_LABEL_UTF16
+                && utf16_len(text(&o["description"])) <= MAX_DESCRIPTION_UTF16
         })
     })
 }
@@ -137,10 +164,12 @@ pub fn normalize(
     provider_id: &str,
     now: &str,
 ) -> ControlResult<Value> {
-    if !ascii_id(text(&request["requestId"]), 160) || !valid_definition(&request["questions"]) {
+    if !ascii_id(text(&request["requestId"]), MAX_ID_ASCII_BYTES)
+        || !valid_definition(&request["questions"])
+    {
         return Err("ask_user_question_request_invalid".into());
     }
-    let expires = iso_add(now, 100 * 365 * 24 * 60 * 60 * 1000)
+    let expires = iso_add(now, CARD_LIFETIME_MS)
         .ok_or("ask_user_question_timestamp_invalid")?;
     Ok(
         json!({"requestId":request["requestId"],"toolCallId":tool_call_id,"providerId":provider_id,"expiresAt":expires,"questions":request["questions"]}),
@@ -274,5 +303,37 @@ impl LiveQuestions {
         } else {
             Value::Null
         })
+    }
+}
+
+#[cfg(test)]
+mod contract_tests;
+
+#[cfg(test)]
+mod unworded_tests {
+    use super::*;
+
+    fn question(prompt: &str, code: Option<&str>) -> Value {
+        let mut q = json!({"id":"question_1","prompt":prompt,"multiSelect":false,"allowOther":true,"options":[{"id":"option_1","label":"Yes"}]});
+        if let Some(code) = code {
+            q["promptCode"] = json!(code);
+        }
+        json!([q])
+    }
+
+    #[test]
+    fn an_empty_prompt_is_valid_only_with_the_unworded_code() {
+        assert!(valid_definition(&question("", Some(UNWORDED))));
+        assert!(!valid_definition(&question("", None)));
+        assert!(!valid_definition(&question("  ", Some("other"))));
+        assert!(valid_definition(&question("Pick one", None)));
+    }
+
+    #[test]
+    fn an_unworded_question_is_answered_by_its_value_alone() {
+        let resume = |prompt: &str| json!({"requestId":"r1","questions":question(prompt, Some(UNWORDED)),
+            "answers":{"question_1":{"selectedOptionIds":["option_1"]}}});
+        assert_eq!(answer_text(&resume(""), "x").unwrap(), "Yes");
+        assert_eq!(answer_text(&resume("Pick one"), "x").unwrap(), "Pick one: Yes");
     }
 }

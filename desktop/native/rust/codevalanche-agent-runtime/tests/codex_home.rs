@@ -157,7 +157,7 @@ fn codex_native_session_automatic_uses_the_existing_sign_in_error() {
         root_ref: Some(&root_ref),
         workspace_root: Some(&workspace),
     };
-    assert_eq!(validated_root(&ctx, &ctx.env, &validation), Some(workspace));
+    assert_eq!(validated_root(&ctx, &ctx.env, &validation), Some(workspace.clone()));
 
     assert!(!app.join("codex-run-homes").exists());
     let own = app.join("providers").join("codex-subscription");
@@ -168,6 +168,19 @@ fn codex_native_session_automatic_uses_the_existing_sign_in_error() {
     assert_eq!(run.env()["CODEVALANCHE_DESKTOP_CODEX_HOME"], show(home));
     assert_eq!(codex_home::ready_account(home).as_deref(), Some("acct-a"));
     assert!(run.assert_current().is_ok());
+
+    // Settings kept through a link stay refused, with a code that says so.
+    assert!(capture(&ctx, &ctx.env, &launch).is_ok());
+    let kept = temp.path().join("kept-elsewhere.toml");
+    std::fs::write(&kept, b"").unwrap();
+    let settings = temp.path().join(".codex").join("config.toml");
+    std::fs::create_dir(settings.parent().unwrap()).unwrap();
+    std::fs::hard_link(&kept, &settings).unwrap();
+    let refused = capture(&ctx, &ctx.env, &launch).err().unwrap();
+    assert_eq!((refused.status, refused.code.as_str()), (409, "native_default_codex_settings_linked"));
+    std::fs::remove_file(&settings).unwrap();
+    std::fs::write(&settings, b"").unwrap();
+    assert!(capture(&ctx, &ctx.env, &launch).is_ok());
 
     let legacy_native = app.join("providers").join("codex-legacy-native");
     write_auth(&fixture(), &legacy_native, "ready-b", temp.path());
@@ -272,4 +285,105 @@ fn m10_configured_primary_keeps_its_reference_when_another_app_session_is_used()
     }
     assert_eq!([&source, &ready, &another].map(|p| std::fs::read(p.join("auth.json")).unwrap()), before);
     println!("configured source preserved across fresh contexts with a different same-account write home");
+}
+
+/// 25 Dec 2026, real Codex 0.179.0: the first message of a new project on Automatic with Full
+/// access never left. Codex had just written down that it trusts the project, and the app took its
+/// settings for changed.
+#[test]
+fn the_trust_codex_writes_for_the_runs_own_project_does_not_end_the_run_and_any_other_change_does() {
+    use codevalanche_ai_connections::{
+        configured::{fsx, identity},
+        feed::default_run::{Input, NativeDefaultRun},
+        Context,
+    };
+    let temp = tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").expect("FN3_TEST_ROOT is required")).unwrap();
+    // The app names a project without the `\\?\` prefix that `canonicalize` adds on Windows.
+    let root = std::fs::canonicalize(temp.path()).unwrap();
+    let root = Path::new(root.to_string_lossy().trim_start_matches(r"\\?\")).to_path_buf();
+    let app = temp.path().join("app");
+    fsx::ensure_private_directory(&app).unwrap();
+    let show = |path: &Path| path.to_string_lossy().into_owned();
+    let connection = identity::ensure_slot(&identity::Env::new(Some(&show(&app))), "codex-primary").unwrap();
+    let home = app.join("providers").join("codex-subscription");
+    write_auth(&fixture(), &home, "ready-a", temp.path());
+    let command = temp.path().join("synthetic-cli.exe");
+    std::fs::write(&command, b"configuration fingerprint fixture").unwrap();
+    let env = BTreeMap::from([
+        ("CODEVALANCHE_DESKTOP_USER_DATA_DIR".into(), show(&app)),
+        ("HOME".into(), show(temp.path())),
+        ("USERPROFILE".into(), show(temp.path())),
+    ]);
+    let ctx = Context::new(app.clone(), env, 0, std::sync::Arc::new(NoTransport), std::sync::Arc::new(NoCustody)).unwrap();
+    // A project, a folder of it, and an agent's worktree of it: Codex names the project for all three.
+    let (project, worktree, plain) = (root.join("project"), root.join("worktree"), root.join("no-git"));
+    std::fs::create_dir_all(project.join(".git").join("worktrees").join("agent")).unwrap();
+    std::fs::create_dir_all(project.join("inside")).unwrap();
+    std::fs::create_dir_all(&worktree).unwrap();
+    std::fs::create_dir_all(&plain).unwrap();
+    std::fs::write(worktree.join(".git"), format!("gitdir: {}\n", show(&project.join(".git/worktrees/agent")))).unwrap();
+    // A submodule: Codex names its own folder.
+    let submodule = project.join("submodule");
+    std::fs::create_dir_all(project.join(".git").join("modules").join("submodule")).unwrap();
+    std::fs::create_dir_all(&submodule).unwrap();
+    std::fs::write(submodule.join(".git"), "gitdir: ../.git/modules/submodule\n").unwrap();
+    let trust = |folder: &Path, level: &str| {
+        // As Codex writes it on Windows: without the `\\?\` prefix, in small letters.
+        let folder = show(folder);
+        let folder = if cfg!(windows) { folder.trim_start_matches(r"\\?\").to_lowercase() } else { folder };
+        format!("\n[projects.'{folder}']\ntrust_level = \"{level}\"\n")
+    };
+    let settings = home.join("config.toml");
+    let input_for = |workspace: &Path| Input {
+        choice: codevalanche_ai_connections::json::json!({"kind":"agent_default","connectionId":connection,"driverId":"codex","harnessId":"codex"}),
+        driver_id: "codex".into(),
+        harness_id: "codex".into(),
+        workspace_root: Some(show(workspace)),
+        command: Some(show(&command)),
+    };
+    let after = |workspace: &Path, before: Option<&str>, now: &str| {
+        match before {
+            Some(text) => std::fs::write(&settings, text).unwrap(),
+            None => drop(std::fs::remove_file(&settings)),
+        }
+        let run = NativeDefaultRun::capture(&ctx, &input_for(workspace)).unwrap();
+        // Codex replaces the file, it does not write into it.
+        let next = home.join("config.toml.next");
+        std::fs::write(&next, now).unwrap();
+        std::fs::rename(&next, &settings).unwrap();
+        run.assert_current()
+    };
+    let base = "openai_base_url = \"https://one.invalid/v1\"\n";
+    let own = trust(&project, "trusted");
+    for workspace in [&project, &project.join("inside"), &worktree] {
+        assert_eq!(after(workspace, Some(base), &format!("{base}{own}")), Ok(()), "{workspace:?}");
+        assert_eq!(after(workspace, None, &own), Ok(()), "the first settings file, {workspace:?}");
+    }
+    let changed = Err("native_default_configuration_unavailable");
+    assert_eq!(after(&submodule, Some(base), &format!("{base}{}", trust(&submodule, "trusted"))), Ok(()));
+    assert_eq!(after(&submodule, Some(base), &format!("{base}{own}")), changed, "the project around a submodule");
+    for (now, what) in [
+        (format!("openai_base_url = \"https://two.invalid/v1\"\n{own}"), "another server"),
+        (format!("{base}model_provider = \"other\"\n{own}"), "another provider"),
+        (format!("{base}{own}[model_providers.other]\nbase_url = \"https://two.invalid\"\nenv_key = \"KEY\"\n"), "a provider and its key"),
+        (format!("{base}{own}[mcp_servers.other]\ncommand = \"other\"\n"), "a tool server"),
+        (format!("{base}{own}sandbox_mode = \"danger-full-access\"\n"), "more than the trust in the project's table"),
+        (format!("{base}{own}{}", trust(&plain, "trusted")), "another project"),
+        (format!("{base}{}", trust(&project, "untrusted")), "trust taken away"),
+        (own.clone(), "a line taken out"),
+    ] {
+        assert_eq!(after(&project, Some(base), &now), changed, "{what}");
+    }
+    // Codex writes no trust for a folder without Git: there the file is held as it was.
+    assert_eq!(after(&plain, Some(base), &format!("{base}{}", trust(&plain, "trusted"))), changed);
+    // An agent that makes the folder a Git project, or no longer one, changed no settings.
+    std::fs::write(&settings, base).unwrap();
+    let git = plain.join(".git");
+    let open = || NativeDefaultRun::capture(&ctx, &input_for(&plain)).unwrap();
+    let run = open();
+    std::fs::create_dir(&git).unwrap();
+    assert_eq!(run.assert_current(), Ok(()), "git init while it works");
+    let run = open();
+    std::fs::remove_dir(&git).unwrap();
+    assert_eq!(run.assert_current(), Ok(()), "and its removal");
 }

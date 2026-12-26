@@ -215,3 +215,20 @@ fn a_gemini_turn_refuses_with_a_code_when_the_cli_or_sign_in_is_missing() {
     std::fs::write(gemini_home.join("oauth_creds.json"), "{\"refresh").unwrap();
     assert_eq!(sources.conversation(&ctx, &scope, &signed_out).err().unwrap().code, "gemini_cli_auth_unreadable");
 }
+
+/// Gemini CLI 0.68 over ACP answers `session/load` with "Authentication required"
+/// when only the environment holds the sign-in: such a turn stays headless.
+#[test]
+fn a_sign_in_only_in_the_environment_is_told_from_one_in_the_settings() {
+    let home = tempfile::tempdir().unwrap();
+    let mut env = BTreeMap::from([("GEMINI_API_KEY".to_owned(), "k".to_owned())]);
+    assert!(!sign_in_is_in_settings(&env, home.path()));
+    std::fs::create_dir_all(home.path().join(".gemini")).unwrap();
+    let settings = home.path().join(".gemini/settings.json");
+    std::fs::write(&settings, r#"{"ui":{"theme":"x"}}"#).unwrap();
+    assert!(!sign_in_is_in_settings(&env, home.path()));
+    std::fs::write(&settings, r#"{"security":{"auth":{"selectedType":"gemini-api-key"}}}"#).unwrap();
+    assert!(sign_in_is_in_settings(&env, home.path()));
+    env.insert("GEMINI_CLI_HOME".into(), home.path().join("other").to_string_lossy().into_owned());
+    assert!(!sign_in_is_in_settings(&env, home.path()));
+}

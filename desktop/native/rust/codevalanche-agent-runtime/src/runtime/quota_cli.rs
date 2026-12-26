@@ -433,7 +433,8 @@ impl NativeRuntime {
             .get_mut(id)
         {
             run.executing = false;
-            run.actor = None;
+            // P13: what the agent started stays reachable (Stop, close), as after any other turn.
+            if !run.actor.as_ref().is_some_and(|a| a.holds_background_only()) { run.actor = None; }
             run.publication_error = None;
         }
         self.services.queue.wake(scope);

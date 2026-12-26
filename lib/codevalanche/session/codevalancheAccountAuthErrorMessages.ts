@@ -45,15 +45,27 @@ export const CODEVALANCHE_ACCOUNT_AUTH_ERROR_MESSAGES: Record<string, Codevalanc
   callback_expired: "studio.account.error.callbackExpired",
   sign_in_cancelled: "studio.account.error.signInCancelled",
   // Redemption refusals that travel out of the callback with their own reason.
-  account_session_revoked: "studio.account.error.rejected",
+  account_session_revoked: "studio.account.error.sessionExpired",
   account_status_unavailable: "studio.account.error.unreachable",
   sidecar_unreachable: "studio.account.error.unreachable",
   network_error: "studio.account.error.unreachable",
   idp_unavailable: "studio.account.error.unreachable",
+  discovery_unavailable: "studio.account.error.unreachable",
   exchange_invalid: "studio.account.error.rejected",
-  invalid_grant: "studio.account.error.rejected",
+  // The saved sign-in is over (ended elsewhere, or can no longer be opened on
+  // this computer): signing in again is all it takes. "Rejected, try again"
+  // described an attempt the person never made.
+  invalid_grant: "studio.account.error.sessionExpired",
+  corrupted: "studio.account.error.sessionExpired",
+  decrypt_failed: "studio.account.error.sessionExpired",
+  envelope_binding_mismatch: "studio.account.error.sessionExpired",
+  envelope_clock_invalid: "studio.account.error.sessionExpired",
   offline_snapshot_invalid: "studio.account.error.rejected",
-  credential_store_unavailable: "studio.account.error.rejected",
+  // The account service accepted the sign-in; this computer could not keep it.
+  credential_store_unavailable: "studio.account.error.secureStorageUnavailable",
+  token_store_read_failed: "studio.account.error.secureStorageUnavailable",
+  browser_open_failed: "studio.account.error.browserOpenFailed",
+  operation_canceled: "studio.account.error.signInCancelled",
   restore_failed: "studio.account.error.rejected",
 }
 

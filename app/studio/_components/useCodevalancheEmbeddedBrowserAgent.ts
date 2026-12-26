@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetch } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { studioRequest } from "../../../lib/client-runtime/studioRequest.ts"
 import { codevalancheHeldAsks, type CodevalancheHeldAsks } from "../../../lib/client-runtime/codevalancheHeldAsks.ts"
+import { openStateAnnouncements, type StateAnnouncements } from "../../../lib/desktop/notifications/stateAnnouncements.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 import { registerVisualProofBrowser } from "./codevalancheVisualProofClient.ts"
 import { codevalancheStudioBrowserAgentActivity } from "./codevalancheStudioBrowserAgentActivity.ts"
@@ -66,6 +67,8 @@ export type CodevalancheEmbeddedBrowserConversationTabs = {
 const CODEVALANCHE_EMBEDDED_BROWSER_LONG_POLL_MS = 25_000
 /** After a failed or refused ask the worker waits this long before the next one: never a tight loop. */
 const CODEVALANCHE_EMBEDDED_BROWSER_LONG_POLL_RETRY_MS = 5_000
+/** With announcements: the longest the worker goes without asking, inside the 30 s a command waits to be taken. */
+const CODEVALANCHE_EMBEDDED_BROWSER_QUIET_MS = 20_000
 
 /**
  * The agent's browser worker for the project on screen (Q10), Browser panel
@@ -77,8 +80,10 @@ const CODEVALANCHE_EMBEDDED_BROWSER_LONG_POLL_RETRY_MS = 5_000
  * run of that project is live (`runActive`), because only a run creates them.
  * The ask is HELD by the server until a command is queued (up to 25 s), so a
  * command reaches the page in milliseconds and a quiet run costs one request
- * per 25 s. It holds one of the WebView's six connections to the sidecar, and
- * only while a run of the project on screen is live.
+ * per 25 s. It holds one of the WebView's six connections to the sidecar, so
+ * since 23 Dec 2026 it is only the way in while the shared notification stream
+ * is away: while that delivers, a queued command is announced on it and the
+ * worker asks once, holding nothing.
  * RETIRED HERE: one GET every 750 ms (plus, until registered, one call to the
  * desktop browser every 750 ms) for as long as a project was selected, run or
  * no run: ~80 requests a minute to the sidecar, against the owner's
@@ -124,6 +129,7 @@ export function useCodevalancheEmbeddedBrowserAgent(input: {
       openPage: () => onOpenPageRef.current,
       conversations: () => conversationsRef.current,
       overlayStyle: () => overlayStyleRef.current,
+      announcements: onHealthy => openStateAnnouncements("browser-commands", onHealthy),
     })
     const unregisterProof = typeof onUserBrowserEvent === "function" ? registerVisualProofBrowser(input.workspaceId, {
       agent,
@@ -197,6 +203,8 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
   reducedMotion?: () => boolean
   /** COR-STOP3: the held ask lets its connection go while a Stop is under way. Test seam; production shares the page's one. */
   heldAsks?: CodevalancheHeldAsks
+  /** The commands the app announces. Absent: every command is waited for with a held ask. */
+  announcements?: (onHealthy: () => void) => StateAnnouncements
 }): CodevalancheEmbeddedBrowserWorker {
   const workspaceId = input.workspaceId
   const activity = input.activity ?? codevalancheStudioBrowserAgentActivity
@@ -212,6 +220,8 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
   let looping = false
   // The ask the server is holding right now; the run ending lets it go.
   let heldAsk: AbortController | null = null
+  let announced: StateAnnouncements | null = null
+  let letHeldAskGo: (() => void) | null = null
   let wake: (() => void) | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
   const post = (body: Record<string, unknown>) => input.fetch(endpoint, {
@@ -294,13 +304,23 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
     const letGo = () => held.abort()
     heldAsk = held
     controller.signal.addEventListener("abort", letGo, { once: true })
-    const unhold = heldAsks.hold(letGo)
+    let unhold = () => {}
+    let holding = false
     const askedAt = Date.now()
     let payload: { commands?: Array<{ id: string; workspaceId: string; runId?: string; request?: CodevalancheBrowserAction }> }
     try {
+      if (announced?.healthy()) {
+        await announced.next(CODEVALANCHE_EMBEDDED_BROWSER_QUIET_MS, held.signal)
+        if (held.signal.aborted) return "let-go"
+      }
+      holding = !announced?.healthy()
+      if (holding) {
+        letHeldAskGo = letGo
+        unhold = heldAsks.hold(letGo)
+      }
       // The broker can legitimately hold this GET for 25 s.
       const response = await studioRequest(
-        `${endpoint}?clientId=${encodeURIComponent(clientId)}&waitMs=${waitMs}`,
+        `${endpoint}?clientId=${encodeURIComponent(clientId)}&waitMs=${holding ? waitMs : 0}`,
         { cache: "no-store", signal: held.signal, timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS,
           fetchImpl: input.fetch, parse: "none" },
       )
@@ -315,6 +335,7 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
       return held.signal.aborted ? "let-go" : "failed"
     } finally {
       heldAsk = null
+      letHeldAskGo = null
       unhold()
       controller.signal.removeEventListener("abort", letGo)
     }
@@ -383,14 +404,17 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
       // A command taken is always answered, even when the run ended meanwhile.
       await post({ action: "complete", commandId: command.id, response: result }).catch(() => undefined)
     }
+    // One command per answer: ask again until there is none.
+    if (!holding && commands.length > 0) announced?.again()
     // An empty answer long before the wait could end is not the server
     // holding: never turn that into a loop of instant asks.
-    return commands.length === 0 && Date.now() - askedAt < waitMs / 2 ? "failed" : "answered"
+    return holding && commands.length === 0 && Date.now() - askedAt < waitMs / 2 ? "failed" : "answered"
   }
 
   async function loop() {
     if (looping) return
     looping = true
+    announced = input.announcements?.(() => letHeldAskGo?.()) ?? null
     try {
       while (runActive && !controller.signal.aborted) {
         let ask: Ask
@@ -403,6 +427,7 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
         // Answered, or let go by a run that ended and went live again: ask
         // again at once. Failed or refused: wait before the next ask.
         if (ask !== "failed") continue
+        announced?.again()
         await new Promise<void>((resolve) => {
           wake = resolve
           timer = setTimeout(resolve, retryMs)
@@ -411,6 +436,8 @@ export function createCodevalancheEmbeddedBrowserWorker(input: {
         timer = null
       }
     } finally {
+      announced?.close()
+      announced = null
       looping = false
     }
   }

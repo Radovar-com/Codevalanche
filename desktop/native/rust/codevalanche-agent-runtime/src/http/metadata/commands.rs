@@ -1,4 +1,4 @@
-//! Static command rows reviewed for Codex TUI 0.156.1 and local controls.
+//! Static command rows reviewed for Codex TUI 0.179.0 and local controls.
 use serde_json::{json, Value};
 
 pub fn local_commands() -> Vec<Value> {
@@ -6,7 +6,7 @@ pub fn local_commands() -> Vec<Value> {
 }
 
 pub fn codex_pinned_commands() -> Vec<Value> {
-    const NAMES:&str="model ide permissions keymap vim setup-default-sandbox experimental approve memories skills import hooks review rename new archive delete resume fork worktree app init compact recap plan voice agents side btw copy export raw tui diff mention status daemon warnings cd pwd usage debug-config title statusline theme pets mcp apps plugins logout quit exit ps stop clear subagents";
+    const NAMES:&str="model presets daybreak ide permissions keymap vim setup-default-sandbox experimental approve memories skills import hooks review rename new archive delete resume fork worktree app init compact config recap plan voice persistent agents dot side btw copy export raw tui diff mention status daemon rc warnings cd pwd usage debug-config title statusline theme pets mcp apps plugins logout quit exit ps stop clear subagents";
     NAMES.split_whitespace().map(|name| {
         let target = match name {
             "model"=>Some("model"),"permissions"=>Some("permissions"),"rename"=>Some("rename"),"new"|"clear"=>Some("new-task"),"archive"=>Some("archive"),"resume"=>Some("history"),"fork"=>Some("fork"),"worktree"=>Some("worktree"),"voice"=>Some("voice"),"copy"=>Some("copy"),"export"=>Some("export"),"diff"=>Some("diff"),"pwd"=>Some("cwd"),"usage"=>Some("usage"),"mcp"=>Some("settings"),"apps"=>Some("apps"),"plugins"=>Some("plugins"),"logout"=>Some("logout"),_=>None,
@@ -149,7 +149,7 @@ impl CommandService {
                             None,
                             &ctx.now,
                         )
-                    } else if runtime != Some("0.156.1") {
+                    } else if runtime != Some(codevalanche_ai_connections::qualification::packs::windows_packs::CODEX_VERSION) {
                         let mut rows = local_commands();
                         rows.push(json!({"name":"compact","description":"Compact the current native session","provenance":"codevalanche-local","delivery":{"kind":"native"}}));
                         catalog_value(
@@ -174,7 +174,7 @@ impl CommandService {
                         let mut rows = codex_pinned_commands();
                         rows.extend(custom);
                         limits.insert(0, "native-tui-actions-require-explicit-adapters".into());
-                        catalog_value(input,&identity,rows,limits,"codex-pinned",Some("https://github.com/openai/codex/blob/rust-v0.156.1/codex-rs/tui/src/slash_command.rs"),&ctx.now)
+                        catalog_value(input,&identity,rows,limits,"codex-pinned",Some("https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/tui/src/slash_command.rs"),&ctx.now)
                     }
                 }
                 CommandAdapter::ClaudeNative => {

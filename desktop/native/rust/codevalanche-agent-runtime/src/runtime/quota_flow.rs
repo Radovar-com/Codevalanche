@@ -32,7 +32,7 @@ pub(super) fn codex_profile_binding(facts: &crate::ports::ModelFacts) -> Option<
         .then_some((profile, physical))
 }
 
-fn binding_proof(id: &str, driver: &str, connection: &str, source: &str, physical: &str) -> String {
+pub(super) fn binding_proof(id: &str, driver: &str, connection: &str, source: &str, physical: &str) -> String {
     let binding = json!(["quota-account/v1", id, driver, connection, source, physical]);
     codevalanche_agent_control::sha256_text(&binding.to_string())
 }
@@ -44,8 +44,13 @@ pub(super) fn codex_proof(id: &str, connection: &str, source: &str, physical: &s
 // Pass only the authenticated, run-scoped binding to the native probe.
 // The signed checkpoint and the public projection stay unchanged.
 pub(super) fn scope_readiness(checkpoint: &mut Value, stored: &Value) {
-    if let Some(proof) = stored["providerRequest"].get(ACCOUNT_PROOF).filter(|_| checkpoint["provider"] == "codex") {
-        checkpoint["codexBinding"] = json!({"run":stored["logicalRequest"]["runId"],"proof":proof});
+    let key = match checkpoint["provider"].as_str() {
+        Some("codex") => "codexBinding",
+        Some("anthropic-cli") => "claudeBinding",
+        _ => return,
+    };
+    if let Some(proof) = stored["providerRequest"].get(ACCOUNT_PROOF) {
+        checkpoint[key] = json!({"run":stored["logicalRequest"]["runId"],"proof":proof});
     }
 }
 
@@ -365,6 +370,13 @@ impl NativeRuntime {
                 }
                 "paused_quota" => {}
                 _ => return Ok(false),
+            }
+            // F04: opening its chat asks for the resume too. While the project is
+            // paused or its owner stopped the agent the answer is "not yet", as
+            // before the reset; the checkpoint stays for the sweep after that.
+            if self.holds_automatic_turn(&scope.workspace_id, &scope.conversation_id) {
+                if let Some(run)=self.owned.lock().map_err(|_|fail("run_owner_poisoned"))?.get_mut(id){run.quota_pause_error=Some("workspace_subscription_quota_readiness_reset_not_reached".into());}
+                return Ok(false);
             }
             let acquired = match self
                 .services

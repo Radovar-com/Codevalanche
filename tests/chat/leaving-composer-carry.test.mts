@@ -55,9 +55,14 @@ test('one slot across boxes: another box opening something else leaves the words
 })
 
 test('the live composer notes edits and New task takes them on opening', () => {
-  const container = readFileSync(new URL('../../app/studio/_components/containers/AgentChatContainer.tsx', import.meta.url), 'utf8')
-  assert.match(container, /onChangeAgentPrompt=\{\(prompt: string\) => \{\s*(?:\/\/[^\n]*\n\s*)?if \(!input\.sideChatModelSource\) writePendingLeavingComposerCarry\(noteLeavingComposerEdit/u)
+  const container = [
+    readFileSync(new URL('../../app/studio/_components/containers/AgentChatContainer.tsx', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../app/studio/_components/containers/useAgentChatTranscript.ts', import.meta.url), 'utf8'),
+  ].join("\n")
+  assert.match(container, /onChangeAgentPrompt=\{\(prompt: string\) => \{\s*noteAgentChatLeavingEdit\(input, /u)
+  const box = readFileSync(new URL('../../app/studio/_components/containers/useAgentChatNewTaskBox.ts', import.meta.url), 'utf8')
+  assert.match(box, /if \(input\.sideChatModelSource\) return\s*writePendingLeavingComposerCarry\(noteLeavingComposerEdit/u)
   assert.match(container, /takeLeavingComposerCarry: \(openedBody\) =>/u)
   const hydration = readFileSync(new URL('../../app/studio/_components/containers/useAgentChatDraftContinuity.ts', import.meta.url), 'utf8')
-  assert.match(hydration, /const carried = takeLeavingComposerCarry\?\.\(activeDraft\.body\)/u)
+  assert.match(hydration, /const shownBody = leaving \? "" : activeDraft\.body[\s\S]*const carried = takeLeavingComposerCarry\?\.\(shownBody\)/u)
 })

@@ -9,6 +9,8 @@
     "app/**/{page,layout,route,loading,error,global-error,not-found,template,default}.{ts,tsx}!",
     "next.config.mjs!",
     "app/browser-remote/browserEntry.tsx!",
+    // Varianta statică a Studioului folosește adoptStudioUiStateCache din app/.
+    "desktop/studio-static/components/staticStudioRendererPreferences.ts!",
     "web-remote/**/*.{mjs,ts,tsx}!",
     "scripts/**/*.{mjs,mts,ts,cjs,js}",
     "tests/**/*.{ts,tsx,mts,mjs,cjs,js}",

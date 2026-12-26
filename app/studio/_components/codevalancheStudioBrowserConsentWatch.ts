@@ -15,6 +15,7 @@ import {
   type CodevalancheDesktopBrowserConsentRequests,
   type CodevalancheDesktopBrowserConsentWatch,
 } from "@/lib/desktop/codevalancheDesktopBrowserConsentWatch"
+import { openStateAnnouncements } from "@/lib/desktop/notifications/stateAnnouncements"
 import { startCompletionScheduledBrowserPoll, startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
 
 export {
@@ -43,6 +44,7 @@ export const codevalancheStudioBrowserConsentWatch: CodevalancheDesktopBrowserCo
   createCodevalancheDesktopBrowserConsentWatch({
     fetchPending: (workspaceId) => fetchPendingCodevalancheDesktopBrowserConsentsViaApi({ workspaceId }),
     waitForChange: (input) => waitForCodevalancheDesktopBrowserConsentChangeViaApi(input),
+    announcements: (onHealthy) => openStateAnnouncements("browser-consent", onHealthy),
     decide: (input) => decideCodevalancheDesktopBrowserConsentViaApi(input),
     startPoll: (task) => startVisibleCompletionScheduledBrowserPoll(task, BROWSER_CONSENT_POLL_MS),
     startLivePoll: (task) => startCompletionScheduledBrowserPoll(task, BROWSER_CONSENT_POLL_MS),

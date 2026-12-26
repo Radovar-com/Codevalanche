@@ -413,6 +413,9 @@ export function readCodevalancheMobileAccessPhase(
 ): CodevalancheMobileAccessPhase {
   if (!supportsAccessCommands) return "unsupported"
   if (!state) return "disabled"
+  // A failed read carries no decision at all. That is not "off": the bridge may
+  // be listening, so the card says it failed and keeps the way to turn it off.
+  if (state.accessEnabled === undefined && state.ok === false) return "error"
   if (state.accessEnabled !== true) return "disabled"
   switch (state.status) {
     case "blocked":

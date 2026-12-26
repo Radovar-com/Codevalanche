@@ -7,7 +7,7 @@
 // exists yet, because the Linux bytes were never on a machine that could
 // produce one. The chain here is therefore:
 //
-//   package-lock.json  ->  sha512 integrity of codex-0.156.1-linux-x64.tgz
+//   package-lock.json  ->  sha512 integrity of codex-0.179.0-linux-x64.tgz
 //   npm ci             ->  refuses a tarball that does not match it
 //   this script        ->  binds the installed package to that exact lock entry
 //                          (name, version, os, cpu, resolved, integrity), refuses
@@ -37,10 +37,10 @@ const repoRoot = fileURLToPath(new URL("..", import.meta.url))
 
 export const CODEVALANCHE_CODEX_CLI_LINUX = Object.freeze({
   packageName: "@openai/codex",
-  version: "0.156.1",
+  version: "0.179.0",
   platformAlias: "@openai/codex-linux-x64",
-  platformVersion: "0.156.1-linux-x64",
-  platformResolved: "https://registry.npmjs.org/@openai/codex/-/codex-0.156.1-linux-x64.tgz",
+  platformVersion: "0.179.0-linux-x64",
+  platformResolved: "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-linux-x64.tgz",
   os: "linux",
   cpu: "x64",
   // The npm launcher (node_modules/@openai/codex/bin/codex.js) maps linux x64 here.
@@ -48,8 +48,8 @@ export const CODEVALANCHE_CODEX_CLI_LINUX = Object.freeze({
   entrypoint: "bin/codex",
 })
 
-// The real codex-0.156.1-linux-x64.tgz (checked on the Ubuntu 24.04 build host,
-// 17 Dec 2026) ships bin/codex, codex-path/rg (ripgrep, which the shell puts on
+// The real codex-0.179.0-linux-x64.tgz (its file list read on 23 Dec 2026,
+// the 0.156.1 one on the Ubuntu 24.04 build host) ships bin/codex, codex-path/rg (ripgrep, which the shell puts on
 // Codex's PATH: codevalanche-ai-connections accounts/environment.rs) and
 // codex-resources/bwrap (the bubblewrap Codex sandboxes commands with on Linux).
 // A payload without any of them stops the build.

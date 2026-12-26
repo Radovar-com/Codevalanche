@@ -2,7 +2,7 @@
 use codevalanche_projects::{files::tree, recovery::locale_compare, ProjectsError, ProjectsResult};
 use serde_json::{json, Value};
 use std::sync::OnceLock;
-use codevalanche_projects::{ProjectsContext,fs,search};
+use codevalanche_projects::{ProjectsContext,fs,read_scope::unless_unreadable_in,search};
 
 fn definitions() -> &'static [Value] {
     static DATA: OnceLock<Vec<Value>> = OnceLock::new();
@@ -51,20 +51,36 @@ fn listing_options(input: &Value) -> ProjectsResult<(usize, bool)> {
 
 fn list_workspace(root: &std::path::Path, input: &Value) -> ProjectsResult<Value> {
     let (limit, preview) = listing_options(input)?;
+    list_files(root, search::tool_inventory(root)?, limit, preview)
+}
+
+fn list_files(root: &std::path::Path, mut inventory: Vec<search::ProjectTextFile>, limit: usize, preview: bool) -> ProjectsResult<Value> {
+    let mut skipped = search::AnswerGaps::of(&inventory);
     // The inventory is already in locale order. Stable priority grouping
     // leaves ICU ties in that order. Only admitted rows need line counts.
-    let mut inventory = search::tool_inventory(root)?;
     inventory.retain(|file| file.skip.is_none() && tree::readable(&file.path).is_ok());
     inventory.sort_by_key(|file| priority(&file.path));
     let mut rows = Vec::new();
-    for mut file in inventory.into_iter().take(limit) {
+    for mut file in inventory {
+        if rows.len() == limit { break; }
         let content = match file.content.take() {
             Some(text) => text,
-            None => search::inventory_body(root, &file)?,
+            None => match unless_unreadable_in(root, search::inventory_body(root, &file))? {
+                Some(text) => text,
+                None => {
+                    skipped.add_unread(root, &file.path);
+                    continue;
+                }
+            },
         };
         rows.push(list_row(&file.path, &content, preview));
     }
-    listing_result(rows)
+    Ok(with_skipped(listing_result(rows)?, skipped))
+}
+
+fn with_skipped(mut result: Value, skipped: search::AnswerGaps) -> Value {
+    skipped.write_to(&mut result["payload"]);
+    result
 }
 
 pub fn list_inventory(files: &[Value], input: &Value) -> ProjectsResult<Value> {
@@ -99,22 +115,24 @@ fn file_kind(path:&str)->(&'static str,&'static str){
     else if ["package.json","tsconfig.json","components.json"].contains(&name)||name.starts_with('.')||name.contains("config")||path.contains("/config/"){("config","Config")}
     else{("source","Source")}
 }
-pub fn search_inventory(files:&[search::InventoryFile],input:&Value)->ProjectsResult<Value>{
+pub fn search_inventory(files:&[search::ProjectTextFile],input:&Value)->ProjectsResult<Value>{
     search_files(files, input, None)
 }
 
-fn search_files(files: &[search::InventoryFile], input: &Value, root: Option<&std::path::Path>) -> ProjectsResult<Value> {
+fn search_files(files: &[search::ProjectTextFile], input: &Value, root: Option<&std::path::Path>) -> ProjectsResult<Value> {
     let invalid=||ProjectsError::new(400,"","Invalid search_codebase input.");
     let query=input["query"].as_str().filter(|s|!s.is_empty()&&codevalanche_ai_connections::zod_len(s)<=160).ok_or_else(invalid)?;
     let max=match input.get("maxResults"){None=>40,Some(v)=>v.as_u64().filter(|v|(1..=80).contains(v)).ok_or_else(invalid)? as usize};
     let trimmed=query.trim();let needle=trimmed.to_lowercase();let mut found=vec![];
+    let mut skipped = search::AnswerGaps::of(files);
     if !needle.is_empty() {
         // The public order is all path hits, then the first matching line of
         // each file, then the second, etc. A full first round is definitive.
         let mut ordered: Vec<_> = files.iter().filter(|f| tree::readable(&f.path).is_ok()).collect();
         ordered.sort_by(|a,b| a.path.cmp(&b.path));
         for file in &ordered {
-            if file.path.to_lowercase().contains(&needle) {
+            // An unread folder stands for what is below it. It is not a file.
+            if !file.path.ends_with('/') && file.path.to_lowercase().contains(&needle) {
                 let (kind, label) = file_kind(&file.path);
                 found.push((0, 0, &file.path, 1, json!({"path":file.path,"lineNumber":1,"linePreview":format!("Path match: {}",file.path),"matchType":"path","kind":kind,"kindLabel":label})));
                 if found.len() == max { break; }
@@ -127,7 +145,11 @@ fn search_files(files: &[search::InventoryFile], input: &Value, root: Option<&st
             let content = match (file.content.as_deref(), root) {
                 (Some(text), _) => text,
                 (None, Some(root)) if file.skip.is_none() => {
-                    body = search::inventory_body(root, file)?;
+                    let Some(text) = unless_unreadable_in(root, search::inventory_body(root, file))? else {
+                        skipped.add_unread(root, &file.path);
+                        continue;
+                    };
+                    body = text;
                     &body
                 }
                 _ => continue,
@@ -146,7 +168,7 @@ fn search_files(files: &[search::InventoryFile], input: &Value, root: Option<&st
     }
     found.sort_by(|a,b|a.0.cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)).then(a.3.cmp(&b.3)));
     let results:Vec<Value>=found.into_iter().take(max).map(|r|r.4).collect();
-    Ok(json!({"summary":format!("Found {} code matches for \"{query}\".",results.len()),"changedPaths":[],"payload":{"query":trimmed,"results":results}}))
+    Ok(with_skipped(json!({"summary":format!("Found {} code matches for \"{query}\".",results.len()),"changedPaths":[],"payload":{"query":trimmed,"results":results}}), skipped))
 }
 pub fn invoke(ctx:&ProjectsContext,m:&Value,name:&str,input:&Value)->ProjectsResult<Value>{
     let started=std::time::Instant::now();let started_at=ctx.timestamp()?;
@@ -165,4 +187,58 @@ pub fn invoke(ctx:&ProjectsContext,m:&Value,name:&str,input:&Value)->ProjectsRes
     let invocation=json!({"id":format!("cwat_{}",super::ledger::uuid()),"workspaceId":m["id"],"toolName":name,"status":status,"summary":summary,"writeAccess":false,"changedPaths":paths,"input":super::ledger::redact(input),"data":data,"startedAt":started_at,"completedAt":completed,"durationMs":started.elapsed().as_millis() as u64});
     let _=super::history::record(ctx,m,&invocation,&codevalanche_projects::files::actor_metadata(ctx));
     Ok(invocation)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One file of a project, listed but not read yet, as a large one is.
+    fn listed(root: &std::path::Path) -> Vec<search::ProjectTextFile> {
+        std::fs::create_dir(root).unwrap();
+        std::fs::write(root.join("large.txt"), "needle\n".repeat(200)).unwrap();
+        let inventory = search::tool_inventory(root).unwrap();
+        assert!(inventory[0].content.is_none() && inventory[0].skip.is_none());
+        inventory
+    }
+
+    #[test]
+    fn a_body_that_cannot_be_read_any_more_is_named() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("project");
+        let inventory = listed(&root);
+        std::fs::hard_link(root.join("large.txt"), dir.path().join("second.txt")).unwrap();
+        let searched = search_files(&inventory, &json!({"query":"needle"}), Some(&root)).unwrap();
+        assert_eq!(searched["payload"]["results"], json!([]));
+        let shown = list_files(&root, inventory, 80, false).unwrap();
+        assert_eq!(shown["payload"]["files"], json!([]));
+        for answer in [searched, shown] {
+            let skipped = json!([{"path":"large.txt","reason":"unreadable"}]);
+            assert_eq!(answer["payload"]["skippedFiles"], skipped);
+            assert_eq!(answer["payload"]["skippedFileCount"], 1);
+        }
+    }
+
+    #[test]
+    fn a_project_folder_lost_between_the_list_and_the_read_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("project");
+        let inventory = listed(&root);
+        std::fs::remove_dir_all(&root).unwrap();
+        search_files(&inventory, &json!({"query":"needle"}), Some(&root)).unwrap_err();
+        list_files(&root, inventory, 80, false).unwrap_err();
+    }
+
+    #[test]
+    fn an_unread_folder_is_not_a_path_match() {
+        let folder = search::ProjectTextFile {
+            path: "closed/".into(),
+            content: None,
+            size: 0,
+            skip: Some("unreadable"),
+        };
+        let answer = search_inventory(&[folder], &json!({"query":"closed"})).unwrap();
+        assert_eq!(answer["payload"]["results"], json!([]));
+        assert_eq!(answer["payload"]["skippedFiles"][0]["path"], "closed/");
+    }
 }

@@ -82,7 +82,9 @@ export const CODEVALANCHE_THEME_BOOT_SCRIPT = `
           for (var i = 0; i < value.length; i += 1) { hash ^= value.charCodeAt(i); hash = Math.imul(hash, 0x01000193); }
           return ('0000000' + (hash >>> 0).toString(16)).slice(-8);
         };
-        var codeTheme = ids && typeof ids[variant] === 'string' ? ids[variant].trim().toLowerCase() : 'codevalanche';
+        var codeTheme = ids && typeof ids[variant] === 'string' ? ids[variant].trim().toLowerCase()
+          // Nothing saved: the theme this installation starts on (codevalancheInstallDefaultTheme.ts).
+          : !parsed && window.codevalancheDefaultTheme === 'onyx' ? 'onyx' : 'codevalanche';
         var renamedThemes = ${JSON.stringify(CODEVALANCHE_RENAMED_CODE_THEME_FINGERPRINTS)};
         var retiredTheme = ${JSON.stringify(CODEVALANCHE_RETIRED_CODE_THEME_FINGERPRINTS)}.includes(fingerprint(codeTheme));
         if (retiredTheme) codeTheme = 'codevalanche';
@@ -197,7 +199,7 @@ export const CODEVALANCHE_THEME_BOOT_SCRIPT = `
         }
         root.setAttribute('data-reduce-motion', String(!!(parsed && parsed.reduceMotion === true)));
         var scale = parsed && typeof parsed.textScalePercent === 'number' && Number.isFinite(parsed.textScalePercent)
-          ? Math.max(90, Math.min(150, Math.round(parsed.textScalePercent))) : 100;
+          ? Math.max(90, Math.min(200, Math.round(parsed.textScalePercent))) : 100;
         root.style.setProperty('--ui-text-scale', String(scale / 100));
         root.setAttribute('data-window-material', isElectron && isMac && requestedTranslucency ? 'translucent' : 'opaque');
         if (isMac && parsed && parsed.nativeFontSmoothing === true) {

@@ -125,6 +125,11 @@ pub trait ResumePorts {
     /// for a candidate that declares a `local:` root.
     fn ownership(&self, candidate: &Candidate) -> Result<(), String>;
     fn active(&self, run_id: &str) -> bool;
+    /// F04: the project is paused or its owner stopped the agent: the run keeps
+    /// its checkpoint, and a sweep after that takes it up.
+    fn held(&self, _: &Candidate) -> bool {
+        false
+    }
     /// A resume that throws is `Err(detail)`.
     fn resume(&self, run_id: &str) -> Result<Resumed, String>;
 }
@@ -157,6 +162,7 @@ pub struct SweepReport {
     pub candidates: usize,
     pub skipped_active: usize,
     pub skipped_foreign_tenant: usize,
+    pub skipped_held: usize,
     pub attempts: Vec<Attempt>,
     pub deferred: usize,
     pub refusal: Option<&'static str>,
@@ -173,6 +179,7 @@ impl SweepReport {
             "candidates": self.candidates,
             "skippedActive": self.skipped_active,
             "skippedForeignTenant": self.skipped_foreign_tenant,
+            "skippedHeld": self.skipped_held,
             "attempts": self.attempts.iter().map(|a| {
                 let mut row = json!({"runId":a.run_id,"reason":REASON,"resumed":a.resumed,"status":a.status,"error":a.error});
                 row["pending"] = json!(a.pending);
@@ -237,6 +244,11 @@ pub fn sweep(
         }
         if report.attempts.len() - readiness_declines >= max_runs || state.flights.len() >= max_runs {
             report.deferred += 1;
+            continue;
+        }
+        // Asked last: a run that is not held is resumed.
+        if ports.held(candidate) {
+            report.skipped_held += 1;
             continue;
         }
         // Reserved before the executor is asked, as Node does.
@@ -358,14 +370,21 @@ impl ResumePorts for RuntimePorts<'_> {
     fn active(&self, run_id: &str) -> bool {
         self.runtime.run_worker_active(run_id)
     }
+    fn held(&self, candidate: &Candidate) -> bool {
+        self.states.get(&candidate.run_id).is_some_and(|state| {
+            let workspace = &state["workspace"];
+            self.runtime.holds_automatic_turn(text(&workspace["id"]), text(&workspace["conversationId"]))
+        }) || !self.runtime.limit_may_resume(&candidate.run_id)
+    }
     fn resume(&self, run_id: &str) -> Result<Resumed, String> {
         let ctx = AgentContext {
             projects: self.ctx.projects.clone(),
             request_id: crate::http::runs::completion::generated_request_id("req_bg_resume"),
             now: self.runtime.clock.now(),
         };
-        let projection = self.runtime.execute(&ctx, run_id).map_err(|error| error.code)?;
-        let status = self.runtime.execution_observation(run_id).map_err(|error| error.code)?;
+        let went_on = self.runtime.execute(&ctx, run_id).and_then(|projection| Ok((projection, self.runtime.execution_observation(run_id)?)));
+        self.runtime.limit_resumed(run_id, went_on.as_ref().is_ok_and(|(_, status)| status.running));
+        let (projection, status) = went_on.map_err(|error| error.code)?;
         if status.running {
             return Ok(Resumed::Claimed);
         }

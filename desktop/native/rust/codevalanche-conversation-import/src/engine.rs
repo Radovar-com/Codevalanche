@@ -1,6 +1,6 @@
 //! Pure import domain: callers supply storage, normalized input, state and clock.
 use crate::{conversation_key, idempotency_key, is_import_message_id, message_id, title_from_text};
-use crate::{sink::*, ExternalConversation, ExternalMessage, JsString};
+use crate::{sink::*, ExternalConversation, ExternalMessage, JsString, SourceBranches};
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -18,8 +18,15 @@ pub struct ImportRecord {
     pub imported_external_ids: Vec<JsString>,
     pub updated_at: String,
     pub released_conversation_ids: Option<Vec<String>>,
+    /// The message this copy was opened for, when another branch had one first.
+    pub branch: Option<JsString>,
+    /// The copies of the other branches, kept for the day one is open again.
+    pub branches: Option<Vec<ImportRecord>>,
     field_order: Vec<String>,
 }
+#[path = "engine_branches.rs"]
+mod branches;
+use branches::Mirror;
 #[path = "engine_record.rs"]
 mod record_serialization;
 impl ImportRecord {
@@ -78,6 +85,10 @@ pub struct ImportOutcome {
     pub messages_imported: usize,
     pub conversations_forked: usize,
     pub errors: Vec<JsString>,
+    /// Something was left for another account: no failure, but the next sync
+    /// must look at the same sessions again.
+    #[serde(skip)]
+    pub waiting: bool,
 }
 #[path = "engine_sync.rs"]
 mod sync;
@@ -253,60 +264,61 @@ fn materialize_one(
     outcome: &mut ImportOutcome,
 ) -> Result<(), String> {
     let key = conversation_key(&conversation.source_id, &conversation.external_id);
-    let existing = state
+    let mut existing = state
         .conversations
         .get(&key)
         .or_else(|| legacy_key.and_then(|key| state.conversations.get(key)))
         .cloned();
-    let version = if legacy_key.is_some() {
-        2
-    } else {
-        existing
-            .as_ref()
-            .map(|r| r.identity_version.unwrap_or(1))
-            .unwrap_or(2)
-    };
-    let generation = existing.as_ref().and_then(|r| r.generation).unwrap_or(1);
+    if let Some(record) = existing.as_mut().filter(|_| legacy_key.is_some()) {
+        record.external_id = conversation.external_id.clone();
+        record.identity_version = Some(2);
+        record.touch_fields(&["identityVersion"]);
+    }
     let workspace_id = if let Some(record) = &existing {
         record.workspace_id.clone()
     } else {
         resolve_workspace(state, conversation, sink)?
     };
-    if let Some(record) = &existing {
+    if existing.is_some() && sink.waits_for_another_account(&workspace_id) {
+        outcome.waiting = true;
+        return Ok(());
+    }
+    let mut others = Vec::new();
+    if let Some(tree) = &conversation.branches {
+        if let Some(current) = existing.take() {
+            match branches::choose(conversation, tree, current, sink)? {
+                Ok(copy) => existing = Some(copy),
+                Err(copies) => others = copies,
+            }
+        }
+    }
+    if let Some(record) = existing.as_ref().or(others.first()) {
         // Keep this source eligible for retry when presence cannot be verified.
         if !sink.conversation_live(&workspace_id, &record.conversation_id)? {
             return Ok(());
         }
     }
-    let pending = select_pending(
-        conversation,
-        existing
-            .as_ref()
-            .map(|r| r.imported_external_ids.as_slice())
-            .unwrap_or(&[]),
-    );
+    let version = existing
+        .as_ref()
+        .map(|r| r.identity_version.unwrap_or(1))
+        .unwrap_or(2);
+    let generation = existing.as_ref().and_then(|r| r.generation).unwrap_or(1);
+    let mut pending = match others.first() {
+        Some(record) => fork_messages(conversation, record),
+        None => select_pending(conversation, existing.as_ref()),
+    };
     let already_claimed = if let Some(record) = existing.as_ref().filter(|_| !pending.is_empty()) {
         assert_exclusive(state, &key, legacy_key, record)?;
         has_local_messages(sink, &workspace_id, &record.conversation_id)?
     } else {
         false
     };
-    let conversation_id = if let Some(record) = &existing {
-        record.conversation_id.clone()
+    let (conversation_id, branch, imported_external_ids) = if let Some(record) = &existing {
+        (record.conversation_id.clone(), record.branch.clone(), record.imported_external_ids.clone())
     } else {
-        sink.create_conversation(&CreateConversation {
-            workspace_id: workspace_id.clone(),
-            title: imported_title(conversation),
-            idempotency_key: idempotency_key(
-                &conversation.source_id,
-                &conversation.external_id,
-                generation,
-                Some(version),
-            ),
-            forked_from_conversation_id: None,
-            forked_at: None,
-        })?
-        .id
+        let opened = branches::open(conversation, &workspace_id, &others, sink, now)?;
+        pending.retain(|m| !opened.held.contains(&m.external_id));
+        (opened.conversation_id, opened.branch, opened.held)
     };
     let mut next = ImportRecord {
         source_id: conversation.source_id.clone(),
@@ -324,14 +336,13 @@ fn materialize_one(
         } else {
             existing.as_ref().and_then(|r| r.identity_version)
         },
-        imported_external_ids: existing
-            .as_ref()
-            .map(|record| record.imported_external_ids.clone())
-            .unwrap_or_default(),
+        imported_external_ids,
         updated_at: now.into(),
         released_conversation_ids: existing
             .as_ref()
             .and_then(|r| r.released_conversation_ids.clone()),
+        branch,
+        branches: existing.as_ref().and_then(|r| r.branches.clone()),
         field_order: existing
             .as_ref()
             .map(|r| r.field_order.clone())
@@ -350,6 +361,11 @@ fn materialize_one(
         next.touch_fields(&["identityVersion"]);
     }
     next.touch_fields(&["importedExternalIds", "updatedAt"]);
+    if next.branch.is_some() {
+        next.touch_fields(&["branch"]);
+    }
+    let new_branch = !others.is_empty();
+    next.keep_branches(others);
     let appended = if already_claimed {
         UpstreamAppend {
             external_ids: Vec::new(),
@@ -358,12 +374,10 @@ fn materialize_one(
     } else {
         append_upstream(
             sink,
-            &next.workspace_id,
-            &next.conversation_id,
+            &next.mirror(&conversation.external_id),
             conversation,
-            generation,
-            Some(version),
             &pending,
+            existing.as_ref(),
         )?
     };
     if appended.mirror_claimed {
@@ -375,7 +389,9 @@ fn materialize_one(
         let count = appended.external_ids.len();
         next.imported_external_ids.extend(appended.external_ids);
         state.conversations.insert(key.clone(), next);
-        if existing.is_none() {
+        if new_branch {
+            outcome.conversations_forked += 1;
+        } else if existing.is_none() {
             outcome.conversations_imported += 1;
         } else if count > 0 {
             outcome.conversations_updated += 1;
@@ -388,17 +404,81 @@ fn materialize_one(
     Ok(())
 }
 
+/// A first import takes this many of the newest messages; Settings says so.
+const FIRST_IMPORT_MESSAGES: usize = 100;
+/// The most message identities a saved record keeps, newest last.
+const SAVED_MESSAGE_IDS: usize = 800;
+
+/// What the source has and this copy does not. A copy that already follows the
+/// source takes everything written since, however much, and also what an older
+/// build skipped between two syncs; only a first import is limited.
 pub fn select_pending<'a>(
     conversation: &'a ExternalConversation,
-    imported: &[JsString],
+    record: Option<&ImportRecord>,
 ) -> Vec<&'a ExternalMessage> {
-    let already: HashSet<_> = imported.iter().collect();
-    conversation
-        .messages
+    let mut already: HashSet<_> = record
+        .map(|r| r.imported_external_ids.iter().collect())
+        .unwrap_or_default();
+    let messages = &conversation.messages;
+    // Older Codex readers saved either member of a pair. Project those
+    // anchors onto the current read without changing the saved identities.
+    if conversation.source_id == "codex" && !already.is_empty() {
+        for message in messages {
+            if message.paired_external_id.as_ref().is_some_and(|id| already.contains(id)) {
+                already.insert(&message.external_id);
+            }
+        }
+    }
+    let newest = messages.len().saturating_sub(FIRST_IMPORT_MESSAGES);
+    let start = record
+        .and_then(|r| followed_from(messages, r, &already))
+        .map_or(newest, |from| from.min(newest));
+    messages[start..]
         .iter()
-        .skip(conversation.messages.len().saturating_sub(100))
         .filter(|m| !trim_js(&m.text).is_empty() && !already.contains(&m.external_id))
         .collect()
+}
+
+/// Where the part of the source this copy follows begins. None: nothing was
+/// taken from it yet.
+fn followed_from(
+    messages: &[ExternalMessage],
+    record: &ImportRecord,
+    already: &HashSet<&JsString>,
+) -> Option<usize> {
+    if already.is_empty() {
+        return None;
+    }
+    let known = |m: &ExternalMessage| already.contains(&m.external_id);
+    let Some(last) = messages.iter().rposition(known) else {
+        // The source rewrote its identities: what it dates after the last look
+        // is certainly missing here.
+        let looked = parse_date_ms(&record.updated_at)?;
+        return messages
+            .iter()
+            .position(|m| parse_date_ms(&m.created_at).is_some_and(|at| at >= looked));
+    };
+    // A full list has lost its oldest identities, so a message it does not name
+    // before the last known one may well be here already.
+    if record.imported_external_ids.len() >= SAVED_MESSAGE_IDS {
+        return Some(last + 1);
+    }
+    messages.iter().position(known)
+}
+
+/// Cursor dates no message: its reader spreads them over the whole chat, so one
+/// written after the last look can carry an older date than those already here.
+/// Such messages are dated no earlier than that look, which keeps their order.
+fn written_since<'a>(
+    conversation: &'a ExternalConversation,
+    record: &'a ImportRecord,
+) -> Option<(&'a [ExternalMessage], &'a str)> {
+    if conversation.source_id != "cursor" {
+        return None;
+    }
+    let known: HashSet<_> = record.imported_external_ids.iter().collect();
+    let last = conversation.messages.iter().rposition(|m| known.contains(&m.external_id))?;
+    Some((&conversation.messages[last + 1..], &record.updated_at))
 }
 
 struct UpstreamAppend {
@@ -408,26 +488,19 @@ struct UpstreamAppend {
 
 fn append_upstream(
     sink: &mut impl ImportSink,
-    workspace_id: &str,
-    conversation_id: &str,
+    mirror: &Mirror,
     conversation: &ExternalConversation,
-    generation: u32,
-    version: Option<u8>,
     messages: &[&ExternalMessage],
+    follows: Option<&ImportRecord>,
 ) -> Result<UpstreamAppend, String> {
+    let written_since = follows.and_then(|record| written_since(conversation, record));
     let mut appended = Vec::new();
     for chunk in messages.chunks(20) {
         let rows: Vec<_> = chunk
             .iter()
             .map(|m| ImportMessage {
-                id: message_id(
-                    &conversation.source_id,
-                    &conversation.external_id,
-                    &m.external_id,
-                    generation,
-                    version,
-                ),
-                conversation_id: conversation_id.into(),
+                id: mirror.message_id(&conversation.source_id, &m.external_id),
+                conversation_id: mirror.conversation_id.into(),
                 role: m.role.clone(),
                 title: if m.role == "user" {
                     let title = title_from_text(&m.text);
@@ -440,11 +513,16 @@ fn append_upstream(
                     "Assistant turn".into()
                 },
                 body: m.text.clone(),
-                created_at: m.created_at.clone(),
+                created_at: match written_since {
+                    Some((newer, looked))
+                        if newer.iter().any(|n| std::ptr::eq(n, *m))
+                            && parse_date_ms(&m.created_at) < parse_date_ms(looked) => looked.into(),
+                    _ => m.created_at.clone(),
+                },
                 model_id: m.model.clone().unwrap_or_default(),
             })
             .collect();
-        if sink.append_messages(workspace_id, conversation_id, &rows)? == ImportAppend::MirrorClaimed {
+        if sink.append_messages(mirror.workspace_id, mirror.conversation_id, &rows)? == ImportAppend::MirrorClaimed {
             return Ok(UpstreamAppend {
                 external_ids: appended,
                 mirror_claimed: true,
@@ -469,6 +547,8 @@ pub fn has_local_messages(
         .any(|m| !is_import_message_id(&m.id)))
 }
 
+const SHARED_MIRROR: &str = "Cannot append to a shared legacy import mirror; existing conversations were left unchanged.";
+
 fn assert_exclusive(
     state: &ImportState,
     key: &JsString,
@@ -481,7 +561,7 @@ fn assert_exclusive(
             && other.workspace_id == record.workspace_id
             && other.conversation_id == record.conversation_id
     }) {
-        return Err("Cannot append to a shared legacy import mirror; existing conversations were left unchanged.".into());
+        return Err(SHARED_MIRROR.into());
     }
     Ok(())
 }
@@ -491,12 +571,28 @@ fn resolve_workspace(
     conversation: &ExternalConversation,
     sink: &mut impl ImportSink,
 ) -> Result<String, String> {
-    let key = workspace_key(&conversation.source_id, conversation.project_dir.as_ref());
-    if let Some(id) = state.workspaces.get(&key).filter(|id| !id.is_empty()) {
-        if sink.workspace_exists(id).unwrap_or(false) {
-            return Ok(id.clone());
+    let mut key = workspace_key(&conversation.source_id, conversation.project_dir.as_ref());
+    // Two accounts on one computer each keep their own project for a folder. The
+    // first one has the plain key, as every build wrote it.
+    let own = sink.account().map(|account| {
+        let mut own = key.clone();
+        own.push(&JsString::from(format!("\n{account}")));
+        own
+    });
+    for known in own.iter().chain([&key]) {
+        if let Some(id) = state.workspaces.get(known).filter(|id| !id.is_empty()) {
+            if sink.workspace_exists(id)? {
+                return Ok(id.clone());
+            }
         }
-        state.workspaces.shift_remove(&key);
+    }
+    if state.workspaces.get(&key).is_some_and(|id| !id.is_empty()) {
+        match own {
+            Some(own) => key = own,
+            None => {
+                state.workspaces.shift_remove(&key);
+            }
+        }
     }
     let suffix = conversation
         .project_dir
@@ -586,6 +682,31 @@ fn source_label(source: &str) -> &str {
     }
 }
 
+/// The new copy starts with the newest messages, reaching back to the first one
+/// the old copy misses.
+fn fork_messages<'a>(
+    upstream: &'a ExternalConversation,
+    record: &ImportRecord,
+) -> Vec<&'a ExternalMessage> {
+    let newest = select_pending(upstream, None);
+    let Some(first) = select_pending(upstream, Some(record)).first().copied() else {
+        return newest;
+    };
+    let whole: Vec<_> = upstream
+        .messages
+        .iter()
+        .skip_while(|m| !std::ptr::eq(*m, first))
+        .filter(|m| !trim_js(&m.text).is_empty())
+        .collect();
+    if whole.len() > newest.len() { whole } else { newest }
+}
+
+fn synced_title(upstream: &ExternalConversation, now: &str) -> JsString {
+    let mut title = imported_title(upstream).units().to_vec();
+    title.extend(format!(" (synced {})", now.get(..10).unwrap_or(now)).encode_utf16());
+    slice_js(&JsString::from_units(title), 120)
+}
+
 fn fork_upstream(
     state: &mut ImportState,
     key: &JsString,
@@ -594,34 +715,41 @@ fn fork_upstream(
     sink: &mut impl ImportSink,
     now: &str,
 ) -> Result<(String, JsString, Vec<JsString>), String> {
-    let generation = record
-        .generation
-        .unwrap_or(1)
-        .checked_add(1)
-        .ok_or("Import generation overflow")?;
-    let mut title_units = imported_title(upstream).units().to_vec();
-    title_units.extend(format!(" (synced {})", now.get(..10).unwrap_or(now)).encode_utf16());
-    let title = slice_js(&JsString::from_units(title_units), 120);
-    let fork = sink.create_conversation(&CreateConversation {
-        workspace_id: record.workspace_id.clone(),
-        title,
-        idempotency_key: idempotency_key(
-            &record.source_id,
-            &upstream.external_id,
+    let identity = branches::identity(&upstream.external_id, record.branch.as_ref());
+    let mut generation = record.generation.unwrap_or(1);
+    let fork = loop {
+        generation = generation.checked_add(1).ok_or("Import generation overflow")?;
+        let fork = sink.create_conversation(&CreateConversation {
+            workspace_id: record.workspace_id.clone(),
+            title: synced_title(upstream, now),
+            idempotency_key: idempotency_key(&record.source_id, &identity, generation, None),
+            forked_from_conversation_id: Some(record.conversation_id.clone()),
+            forked_at: Some(now.into()),
+        })?;
+        let mirror = Mirror {
+            workspace_id: &record.workspace_id,
+            conversation_id: &fork.id,
+            identity: identity.clone(),
             generation,
-            None,
-        ),
-        forked_from_conversation_id: Some(record.conversation_id.clone()),
-        forked_at: Some(now.into()),
-    })?;
+            version: None,
+        };
+        if !branches::holds_another(upstream, &mirror, sink)? {
+            break fork;
+        }
+    };
+    let mirror = Mirror {
+        workspace_id: &record.workspace_id,
+        conversation_id: &fork.id,
+        identity,
+        generation,
+        version: None,
+    };
     let appended = append_upstream(
         sink,
-        &record.workspace_id,
-        &fork.id,
+        &mirror,
         upstream,
-        generation,
+        &fork_messages(upstream, record),
         None,
-        &select_pending(upstream, &[]),
     )?.external_ids;
     let mut next = record.clone();
     next.conversation_id = fork.id.clone();

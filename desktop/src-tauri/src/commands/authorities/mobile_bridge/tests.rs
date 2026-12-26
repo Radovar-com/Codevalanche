@@ -214,11 +214,11 @@ impl TestGate {
 }
 
 fn test_tls_host(app_root: &Path) -> PathBuf {
-    // A shared CARGO_TARGET_DIR puts sibling satellite binaries beside
-    // this test's deps directory rather than below desktop/native/rust.
-    let sibling = std::env::current_exe().ok()
-        .and_then(|exe| exe.parent()?.parent().map(|profile| profile.join(tls_host_executable_name())))
-        .filter(|exe| exe.is_file());
+    // A shared CARGO_TARGET_DIR puts sibling satellite binaries in the profile
+    // folder above this test, which Cargo 1.100 moved from deps to build/<crate>/<hash>/out.
+    let sibling = std::env::current_exe().ok().and_then(|exe| {
+        exe.ancestors().skip(1).map(|dir| dir.join(tls_host_executable_name())).find(|host| host.is_file())
+    });
     sibling.or_else(|| resolve_tls_host(None, Some(app_root)))
         .expect("build codevalanche-bridge-tls-host in the shell's CARGO_TARGET_DIR before TLS tests")
 }

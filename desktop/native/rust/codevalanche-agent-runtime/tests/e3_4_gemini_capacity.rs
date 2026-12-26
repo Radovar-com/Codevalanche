@@ -119,6 +119,7 @@ fn start(mode: &str) -> Lab {
             known_secrets: vec![],
             environment_overlay: BTreeMap::new(),
             mcp: None,
+            acp: None,
             attachments: None,
         },
         4,

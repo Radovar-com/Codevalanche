@@ -1,3 +1,7 @@
+#[path = "support/agent_message_wire.rs"]
+pub mod agent_message_wire;
+#[path = "support/agent_route_shapes.rs"]
+mod agent_route_shapes;
 use codevalanche_agent_runtime::http::metadata::{companion::bound_history, prompts::expand_body};
 use serde_json::json;
 
@@ -199,6 +203,15 @@ fn upload_expiry_keeps_queued_files() {
         &NativeAttachmentIntegrity,
     )
     .unwrap();
+    // The file of a message that did not get through and waits for Send again.
+    let unsent = upload(&ctx, temp.path(), "w", "batch", "u.txt", "text/plain", "dW5zZW50", &NativeAttachmentIntegrity).unwrap();
+    // The file of a draft nobody sent yet: a restart puts it back in the composer.
+    let drafted = upload(&ctx, temp.path(), "w", "batch", "d.txt", "text/plain", "ZHJhZnQ=", &NativeAttachmentIntegrity).unwrap();
+    std::fs::write(
+        temp.path().join(".creator/studio-ui-state.json"),
+        json!({"composerDrafts":{"c":{"body":"draft","attachments":[{"id":drafted["id"]}]},"c#unsent:1":{"body":"a","unsentMessage":{"attachments":[{"id":unsent["id"]}]}}}}).to_string(),
+    )
+    .unwrap();
     let abandoned = upload(
         &ctx,
         temp.path(),
@@ -238,6 +251,8 @@ fn upload_expiry_keeps_queued_files() {
         &NativeAttachmentIntegrity
     )
     .is_ok());
+    assert!(read_asset(&ctx, temp.path(), "w", drafted["id"].as_str().unwrap(), &NativeAttachmentIntegrity).is_ok());
+    assert!(read_asset(&ctx, temp.path(), "w", unsent["id"].as_str().unwrap(), &NativeAttachmentIntegrity).is_ok());
     assert!(read_asset(
         &ctx,
         temp.path(),
@@ -336,6 +351,7 @@ fn attachment_handler_rechecks_live_workspace_and_session_lease() {
         String::from_utf8_lossy(&accepted.body)
     );
     let body: serde_json::Value = serde_json::from_slice(&accepted.body).unwrap();
+    agent_route_shapes::check("POST", "chat-attachments", accepted.status, &body);
     request.method = "GET".into();
     request.query.insert(
         "workspaceId".into(),
@@ -348,6 +364,10 @@ fn attachment_handler_rechecks_live_workspace_and_session_lease() {
     let asset = handle_attachment(&ctx, &request, &lease);
     assert_eq!(asset.status, 200);
     assert_eq!(asset.body, b"hello");
+    agent_message_wire::studio_peer("attachment", &json!({"input":{
+        "workspaceId":workspace["id"], "path":request.path, "receipt":body, "uploadStatus":accepted.status,
+        "headers":asset.headers, "bytes":asset.body, "status":asset.status
+    }}));
     let policy = Arc::new(Policy(AtomicBool::new(false)));
     ctx.projects.authorization = Some(policy);
     let denied = handle_attachment(&ctx, &request, &lease);

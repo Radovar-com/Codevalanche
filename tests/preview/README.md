@@ -7,7 +7,7 @@ WebSocket proxy, and the original server surviving preview Stop. It does not
 exercise the installed app or a person's project/account.
 
 Prerequisites: this checkout's JavaScript development dependencies, Node 24.18.0,
-and Rust 1.97.1. Run the following PowerShell from the repository root. The pinned
+and Rust 1.100.1. Run the following PowerShell from the repository root. The pinned
 fixture manifest and lockfile are committed beside this document. Preparation
 uses a new scratch directory, empty npm configuration and a local npm cache;
 it requires no global installs, profile credentials or cache deletion.
@@ -38,7 +38,7 @@ try {
   try { $qaCargoHeld = $qaCargoMutex.WaitOne() } catch [Threading.AbandonedMutexException] { $qaCargoHeld = $true }
   Push-Location -LiteralPath (Join-Path $qaRepo 'desktop/native/rust')
   try {
-    & cargo +1.97.1 build --locked -p codevalanche-workspace-preview --example preview_probe
+    & cargo +1.100.1 build --locked -p codevalanche-workspace-preview --example preview_probe
     if ($LASTEXITCODE -ne 0) { throw 'Native preview probe build failed' }
   } finally { Pop-Location }
 } finally {

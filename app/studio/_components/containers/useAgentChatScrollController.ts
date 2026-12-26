@@ -97,6 +97,7 @@ export function useAgentChatScrollController(input: UseAgentChatScrollController
   const anchorSpacerRef = useRef<HTMLDivElement | null>(null)
   // The end hold's last total height; null when nothing is held (see resolveAgentChatEndHold).
   const endHoldTotalRef = useRef<number | null>(null)
+  const endHoldViewportRef = useRef<number | null>(null)
   const scrollModeRef = useRef<AgentChatTimelineScrollMode>("following-end")
   const awaitingNewTurnRef = useRef(false)
   const activeSubmittedPromptIdRef = useRef<string | null>(null)
@@ -167,6 +168,7 @@ export function useAgentChatScrollController(input: UseAgentChatScrollController
   function setAnchorSpacerHeight(height: number) {
     // Any explicit height replaces the end hold; the next follow starts a new one.
     endHoldTotalRef.current = null
+    endHoldViewportRef.current = null
     writeSpacerHeight(height)
   }
 
@@ -889,8 +891,10 @@ export function useAgentChatScrollController(input: UseAgentChatScrollController
       heldTotal: endHoldTotalRef.current,
       scrollHeight: node.scrollHeight,
       spacer: current,
+      viewport: { height: node.clientHeight, heldHeight: endHoldViewportRef.current },
     })
     endHoldTotalRef.current = hold.heldTotal
+    endHoldViewportRef.current = node.clientHeight
     if (Math.round(hold.spacer) !== Math.round(current)) writeSpacerHeight(hold.spacer)
     if (node.scrollHeight - node.scrollTop - node.clientHeight > 1) {
       markProgrammaticScroll()

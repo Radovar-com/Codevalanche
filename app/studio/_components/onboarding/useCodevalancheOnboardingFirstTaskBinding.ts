@@ -48,6 +48,23 @@ export function listCodevalancheOnboardingFirstTaskChoices(
   return choices
 }
 
+/**
+ * The choice the picker opens on: the app's default model when this path offers
+ * it, otherwise the first one, each with the account it is already set to. The
+ * walk has just said which AI the first task starts with, so an empty picker
+ * and a Start button that does nothing would contradict it.
+ */
+function preselectCodevalancheOnboardingFirstTaskChoice(
+  models: CodevalancheChatModelsResponse["models"],
+  choices: readonly CodevalancheOnboardingFirstTaskChoice[],
+): string {
+  const modelId = choices.find((choice) => models.some((option) => option.id === choice.binding.modelId && option.isDefault))?.binding.modelId
+    ?? choices[0]?.binding.modelId
+  const accountId = models.find((option) => option.id === modelId)?.modelChoice?.connectionId
+  const offered = choices.filter((choice) => choice.binding.modelId === modelId)
+  return (offered.find((choice) => choice.binding.modelChoice.connectionId === accountId) ?? offered[0])?.key ?? ""
+}
+
 export function useCodevalancheOnboardingFirstTaskBinding(input: {
   active: boolean
   pathId: CodevalancheOnboardingModelPathId | null
@@ -67,7 +84,7 @@ export function useCodevalancheOnboardingFirstTaskBinding(input: {
         if (result.error || !result.response.catalogGeneration) throw new CodevalancheStudioError("models_unavailable")
         const body = result.response
         const choices = listCodevalancheOnboardingFirstTaskChoices(body, input.pathId, input.apiKeyProviderId)
-        if (active) setValue((previous) => ({ scope, choices, selected: previous.selected || (choices.length === 1 ? choices[0].key : ""), loading: false, error: false }))
+        if (active) setValue((previous) => ({ scope, choices, selected: choices.some((choice) => choice.key === previous.selected) ? previous.selected : preselectCodevalancheOnboardingFirstTaskChoice(body.models, choices), loading: false, error: false }))
       } catch {
         if (active) setValue((previous) => ({ ...previous, scope, choices: [], loading: false, error: true }))
       }

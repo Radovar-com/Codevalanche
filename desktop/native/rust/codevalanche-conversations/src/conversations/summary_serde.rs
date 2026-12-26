@@ -71,6 +71,7 @@ impl<'de> Deserialize<'de> for Summary {
                     "modelPreference",
                     "coordinatorIntent",
                     "archiveRecord",
+                    "archivedWithProject",
                     "projectlessTaskBinding",
                     "deletedAt",
                     "forkedAt",

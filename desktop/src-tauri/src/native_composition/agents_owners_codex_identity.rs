@@ -173,7 +173,8 @@ fn safe_permissions(stat: &NodeStat) -> bool {
 
 /// `deriveCodevalancheDesktopCodexRuntimeIdentity`: refuses `auth_absent`,
 /// `auth_invalid`, `auth_unsupported` or `reconnect_required` exactly where
-/// Node does; the renewal Node then attempts is not ported (a refusal).
+/// Node does. The renewal Node then attempts runs before this, where the run's
+/// home is chosen (`codex_home::run_home_for_account`).
 pub fn subscription_identity(codex_home: &str, model_id: &str, now_ms: i64) -> AgentResult<store::ThreadIdentity> {
     let flavor = store::PathFlavor::native();
     if !store::is_absolute(codex_home, flavor) {

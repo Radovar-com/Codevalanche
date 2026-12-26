@@ -2,14 +2,14 @@ import type { CodevalancheStudioIosDeviceLocaleKey } from "../codevalancheStudio
 
 export const CODEVALANCHE_IOS_DEVICE_MESSAGES_HI: Readonly<Record<CodevalancheStudioIosDeviceLocaleKey, string>> = {
   "studio.ios.title": "iPhone",
-  "studio.ios.preview": "पूर्वावलोकन",
-  "studio.ios.disclaimer": "वेब पूर्वावलोकन · Chromium, iOS नहीं · अनुमानित सुरक्षित क्षेत्र",
-  "studio.ios.empty": "यहाँ देखने के लिए अपने प्रोजेक्ट का वेब पूर्वावलोकन शुरू करें।",
+  "studio.ios.preview": "प्रीव्यू",
+  "studio.ios.disclaimer": "वेब प्रीव्यू · Chromium, iOS नहीं · अनुमानित सुरक्षित क्षेत्र",
+  "studio.ios.empty": "यहाँ देखने के लिए अपने प्रोजेक्ट का वेब प्रीव्यू शुरू करें।",
   "studio.ios.macHelp": "Apple के iOS सिम्युलेटर के लिए Xcode वाला Mac चाहिए।",
   "studio.ios.model": "iPhone मॉडल",
   "studio.ios.rotate": "घुमाएँ",
   "studio.ios.theme": "लाइट / डार्क",
   "studio.ios.type": "सक्रिय फ़ील्ड में लिखें",
   "studio.ios.send": "लिखें",
-  "studio.ios.actionFailed": "यह पूरा नहीं हुआ। पूर्वावलोकन वर्तमान स्क्रीन दिखाता है; फिर से कोशिश करें।"
+  "studio.ios.actionFailed": "यह पूरा नहीं हुआ। प्रीव्यू मौजूदा स्क्रीन दिखाता है; फिर से कोशिश करें।"
 }

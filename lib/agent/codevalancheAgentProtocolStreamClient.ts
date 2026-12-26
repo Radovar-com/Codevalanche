@@ -1,3 +1,4 @@
+import { markLocalFallback } from "../client-runtime/codevalancheLocalFallback.ts"
 import { CODEVALANCHE_ROUTE_NO_LIMIT, codevalancheRouteFetchWithin } from "../client-runtime/codevalancheRouteRequest.ts"
 import { agentMessageRoutes, agentMessageRunStatuses, agentMessageSse } from "../generated/contracts/agent-message/index.ts"
 import type { AgentMessageResponses, AgentMessageSendFrames } from "./codevalancheAgentMessage.generated.ts"
@@ -45,6 +46,16 @@ export type CodevalancheAgentProtocolStreamFetch = (
   body?: ReadableStream<Uint8Array> | null
   json?: () => Promise<unknown>
 }>
+
+// Cancellation is cleanup. A slow driver must not hold a terminal answer or
+// mask the original exception. cancel() synchronously releases pending reads.
+async function cancelStream(source: Pick<ReadableStream<Uint8Array>, "cancel">): Promise<void> {
+  try {
+    await source.cancel()
+  } catch {
+    markLocalFallback("stream.cancel")
+  }
+}
 
 export type CodevalancheAgentProtocolDiagnostic = {
   level: "warn"
@@ -161,7 +172,13 @@ export async function readCodevalancheAgentStudioSendStream(
   if (!response.ok || response.headers?.get("content-type")?.startsWith("application/json")) {
     // An unreadable body leaves admission uncertain. A deadline must reach
     // the caller so even a voice or queued Send can check its receipt.
-    const refusal = await response.json?.().catch(() => null)
+    let refusal: unknown
+    try {
+      refusal = await response.json?.()
+    } catch {
+      input.signal?.throwIfAborted()
+      markLocalFallback("stream.refusal")
+    }
     input.signal?.throwIfAborted()
     return isCodevalancheAgentApiResponse(refusal) && !refusal.ok ? refusal : lost()
   }
@@ -256,7 +273,7 @@ export async function readCodevalancheAgentStudioSendStream(
     }
     return lost("stream_run_no_final_response")
   } finally {
-    await reader.cancel().catch(() => undefined)
+    void cancelStream(reader)
     reader.releaseLock()
   }
 }
@@ -342,6 +359,9 @@ export async function runCodevalancheAgentNextActionsStreamed(
    * later supplied every event still ended "incomplete".)
    */
   let highestHeldSeq = 0
+  // With no cursor yet the log may legitimately start above 1, but never
+  // beyond the first event the server explicitly said was missing.
+  let firstMissingSeq: number | undefined
   /**
    * Lot G — G1 (TR-01): the server said it lagged. From then on it sends no
    * event on this stream (its projection suppresses every later one), only
@@ -375,6 +395,7 @@ export async function runCodevalancheAgentNextActionsStreamed(
   /** Apply a sorted run of events, stopping at the first hole (a later read may fill it). */
   const applyContiguously = (events: readonly CodevalancheAgentEvent[]) => {
     for (const event of events) {
+      if (!appliedAnySeq && firstMissingSeq !== undefined && event.seq > firstMissingSeq) return
       if (appliedAnySeq && event.seq <= lastAppliedSeq) continue
       if (appliedAnySeq && event.seq !== lastAppliedSeq + 1) return // Lot G — G1 (TR-04)
       applyEvent(event)
@@ -385,20 +406,30 @@ export async function runCodevalancheAgentNextActionsStreamed(
   // `catchUpFromDurableLog` does -- everything at or below it is skipped anyway.
   // The replay at a stream that ended with no final answer reads the whole run:
   // its answer becomes the run's answer, and callers read its events.
-  const replayDurableProjection = async (fromCursor = false) => {
+  const replayDurableProjection = async (fromCursor = false, signal?: AbortSignal) => {
     const cursor = fromCursor && appliedAnySeq ? `?afterSeq=${lastAppliedSeq}` : "" // Lot G — G3 (TR-13)
-    const restoredResponse = await fetchImpl(
-      `${agentMessageRoutes["runs.events"].path(runId)}${cursor}`,
-      { method: agentMessageRoutes["runs.events"].method, cache: "no-store" },
-    ).catch(() => null)
-    if (!restoredResponse?.json) return null
-    const restored = await parseCodevalancheAgentProtocolResponse({
-      ok: restoredResponse.ok,
-      json: restoredResponse.json.bind(restoredResponse),
-    }).catch(() => null)
-    if (!restored?.ok || restored.runId !== runId) return null
+    let restored: CodevalancheAgentApiResponse
+    try {
+      const response = await fetchImpl(
+        `${agentMessageRoutes["runs.events"].path(runId)}${cursor}`,
+        { method: agentMessageRoutes["runs.events"].method, cache: "no-store", ...(signal ? { signal } : {}) },
+      )
+      if (!response.ok || !response.json) {
+        if (!signal?.aborted) markLocalFallback("stream.replay")
+        return null
+      }
+      restored = await parseCodevalancheAgentProtocolResponse({ ok: response.ok, json: response.json.bind(response) })
+    } catch {
+      if (!signal?.aborted) markLocalFallback("stream.replay")
+      return null
+    }
+    if (!restored?.ok || restored.runId !== runId || (restored.events != null && !Array.isArray(restored.events))) {
+      if (!signal?.aborted) markLocalFallback("stream.replay")
+      return null
+    }
     const durable = [...(restored.events ?? [])]
       .filter(isCodevalancheAgentEvent)
+      .filter(event => event.runId === runId && Number.isSafeInteger(event.seq) && event.seq > 0)
       .sort((left, right) => left.seq - right.seq)
     applyContiguously(durable)
     // Live events the gap was holding: the durable log may still be behind the
@@ -420,8 +451,10 @@ export async function runCodevalancheAgentNextActionsStreamed(
    */
   const recoverFromDurableLog = async (fromCursor = false) => { // Lot G — G3 (TR-13): fromCursor
     const restored = await replayDurableProjection(fromCursor)
-    if (!gapOpen) return { restored, closed: true }
-    const closed = heldEvents.size === 0 && highestHeldSeq <= lastAppliedSeq // Lot G — G1 (TR-04): coverage
+    if (!gapOpen && !serverLagged) return { restored, closed: true }
+    // After lag the server suppresses live events. An empty hold buffer
+    // alone says nothing about the tail if the final log read failed.
+    const closed = restored !== null && heldEvents.size === 0 && highestHeldSeq <= lastAppliedSeq // Lot G — G1 (TR-04): coverage
     if (closed) {
       gapOpen = false
       if (gapIncludedOverflow) {
@@ -455,26 +488,7 @@ export async function runCodevalancheAgentNextActionsStreamed(
    * open for the next catch-up or the end, exactly as before.
    */
   const catchUpFromDurableLog = async () => {
-    const cursor = appliedAnySeq ? `?afterSeq=${lastAppliedSeq}` : ""
-    const response = await fetchImpl(
-      `${agentMessageRoutes["runs.events"].path(runId)}${cursor}`,
-      { method: agentMessageRoutes["runs.events"].method, cache: "no-store", signal: input.signal },
-    ).catch(() => null)
-    if (!response?.json) return
-    const read = await parseCodevalancheAgentProtocolResponse({
-      ok: response.ok,
-      json: response.json.bind(response),
-    }).catch(() => null)
-    if (!read?.ok || read.runId !== runId) return
-    const durable = [...(read.events ?? [])]
-      .filter(isCodevalancheAgentEvent)
-      .sort((left, right) => left.seq - right.seq)
-    applyContiguously(durable)
-    applyContiguously([...heldEvents.values()].sort((left, right) => left.seq - right.seq))
-    applyContiguously(durable) // Lot G — G1 (TR-04): a hole the held events filled lets the rest of the log follow.
-    for (const seq of [...heldEvents.keys()]) {
-      if (appliedAnySeq && seq <= lastAppliedSeq) heldEvents.delete(seq)
-    }
+    if (!(await replayDurableProjection(true, input.signal))) return
     if (gapOpen && heldEvents.size === 0 && highestHeldSeq <= lastAppliedSeq) { // Lot G — G1 (TR-04): coverage
       gapOpen = false
       if (gapIncludedOverflow) {
@@ -538,6 +552,8 @@ export async function runCodevalancheAgentNextActionsStreamed(
       // may still be open; the heartbeat's durable head says whether the log
       // holds events this window has not applied, and they are read now.
       if ((serverLagged || gapOpen) && event.data.headSeq > (appliedAnySeq ? lastAppliedSeq : 0)) {
+        highestHeldSeq = Math.max(highestHeldSeq, event.data.headSeq)
+        gapOpen = true
         await catchUpFromDurableLog()
       }
       return null
@@ -548,6 +564,8 @@ export async function runCodevalancheAgentNextActionsStreamed(
         reportMalformedCodevalancheAgentProtocolSseEvent(frame.value, input.onDiagnostic)
         return null
       }
+      firstMissingSeq = Math.min(firstMissingSeq ?? event.data.fromSeq, event.data.fromSeq)
+      highestHeldSeq = Math.max(highestHeldSeq, event.data.toSeq)
       if (!reportedLag) {
         reportedLag = true
         input.onDiagnostic?.({
@@ -567,14 +585,12 @@ export async function runCodevalancheAgentNextActionsStreamed(
       }
       // Lot G — G1 (TR-01): after a lag the tail since the last catch-up was never sent live.
       const recovery = gapOpen || serverLagged ? await recoverFromDurableLog(true) : null // Lot G — G3 (TR-13): from the cursor
-      await reader.cancel().catch(() => undefined)
       // A run whose projection still has a hole is NOT a finished run.
-      if (recovery && !recovery.closed) return incompleteProjection()
+      if (event.data.ok && recovery && !recovery.closed) return incompleteProjection()
       return event.data
     }
     if (event.event === agentMessageSse["runs.execute.stream"].error) {
       if (gapOpen || serverLagged) await recoverFromDurableLog(true) // Lot G — G1 (TR-01); G3 (TR-13): from the cursor
-      await reader.cancel().catch(() => undefined)
       return {
         requestId: "req_run_stream_error",
         ok: false,
@@ -618,7 +634,7 @@ export async function runCodevalancheAgentNextActionsStreamed(
       error: "stream_run_no_final_response",
     }
   } finally {
-    await reader.cancel().catch(() => undefined)
+    void cancelStream(reader)
     reader.releaseLock()
   }
 }
@@ -742,7 +758,7 @@ async function readAgentObservationStream<Outcome>(
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   let cancelled: Promise<void | undefined> | undefined
   const cancelReader = () => {
-    if (reader) cancelled ??= reader.cancel().catch(() => undefined)
+    if (reader) cancelled ??= cancelStream(reader)
   }
   deadline.signal.addEventListener("abort", cancelReader, { once: true })
   try {
@@ -753,7 +769,7 @@ async function readAgentObservationStream<Outcome>(
     const status = typeof response.status === "number" ? response.status : null
     if (deadline.signal.aborted || !response.ok) {
       // No reader owns this body. Even a throwing or stalled cancel must preserve the outcome.
-      void Promise.resolve().then(() => response.body?.cancel()).catch(() => undefined)
+      if (response.body) void cancelStream(response.body)
       deadline.signal.throwIfAborted()
       return { kind: "unavailable", status }
     }
@@ -779,6 +795,7 @@ async function readAgentObservationStream<Outcome>(
     }
   } catch {
     if (input.signal?.aborted) return { kind: "aborted" }
+    if (!deadline.signal.aborted) markLocalFallback("stream.observe")
     return reader ? { kind: "closed" } : { kind: "unavailable", status: null }
   } finally {
     deadline.settle()

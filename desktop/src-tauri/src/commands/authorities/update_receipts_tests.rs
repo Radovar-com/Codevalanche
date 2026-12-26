@@ -668,8 +668,8 @@ fn a_linked_updates_directory_cannot_redirect_the_audit_authority() {
     assert!(!redirected.path().join("update-audit.lock").exists());
 }
 
-#[test]
-#[ignore = "cross-process append worker; invoked by cross_process_appends_are_one_serial_chain"]
+/// One writer of `cross_process_appends_are_one_serial_chain`, run in a copy
+/// of that test started with `CODEVALANCHE_AUDIT_WORKER_ROOT` set.
 fn cross_process_append_worker() {
     let root =
         PathBuf::from(std::env::var_os("CODEVALANCHE_AUDIT_WORKER_ROOT").expect("worker root"));
@@ -702,6 +702,9 @@ fn cross_process_append_worker() {
 
 #[test]
 fn cross_process_appends_are_one_serial_chain() {
+    if std::env::var_os("CODEVALANCHE_AUDIT_WORKER_ROOT").is_some() {
+        return cross_process_append_worker();
+    }
     const WORKERS: usize = 8;
     const APPENDS_PER_WORKER: usize = 12;
     let directory = tempdir().expect("tempdir");
@@ -713,8 +716,7 @@ fn cross_process_appends_are_one_serial_chain() {
             std::process::Command::new(&executable)
                 .args([
                     "--exact",
-                    "commands::authorities::update_receipts::tests::cross_process_append_worker",
-                    "--ignored",
+                    "commands::authorities::update_receipts::tests::cross_process_appends_are_one_serial_chain",
                     "--nocapture",
                 ])
                 .env("CODEVALANCHE_AUDIT_WORKER_ROOT", &root)

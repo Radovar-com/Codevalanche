@@ -15,17 +15,16 @@ pub fn session_id_valid(id: &str) -> bool {
 
 /// `path.resolve` of an absolute path: lexical `.`/`..` removal only.
 pub fn resolve(path: &Path) -> String {
-    let mut out = PathBuf::new();
-    for component in path.components() {
-        match component {
-            std::path::Component::ParentDir => {
-                out.pop();
-            }
-            std::path::Component::CurDir => {}
-            other => out.push(other.as_os_str()),
-        }
-    }
-    out.to_string_lossy().into_owned()
+    crate::acp_connections::session::resolve(path)
+}
+
+#[test]
+fn session_paths_are_lexical_and_need_no_existing_directory() {
+    let base = Path::new("synthetic");
+    let path = base.join("missing").join("..").join(".").join("project");
+    let expected = base.join("project");
+    assert_eq!(resolve(&path), expected.to_string_lossy());
+    assert_eq!(crate::acp_connections::session::resolve(&path), resolve(&path));
 }
 
 /// What names the task's native session: the scope Node hashes.

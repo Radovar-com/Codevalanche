@@ -10,7 +10,7 @@
 use super::{controls::*, *};
 use crate::acp_connections::{admission::Admitted, policy, session, store};
 use codevalanche_acp_client::{AcpClient, AcpEvent};
-use codevalanche_agent_process::{AgentProcess, ProcessEvent};
+use codevalanche_agent_process::{redaction::AnswerStream, AgentProcess, ProcessEvent};
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
@@ -169,6 +169,8 @@ struct Machine<'a> {
     /// The stored session a `session/load` in flight resumes.
     loading: Option<String>,
     answer: String,
+    /// The same answer as it is shown, chunk by chunk, with no key in it.
+    shown: AnswerStream,
     prompt_active: bool,
     /// B2-stop4: a later run's prompt and run id in the held session.
     turn: Option<(String, String)>,
@@ -196,6 +198,7 @@ impl<'a> Machine<'a> {
             confirming: None,
             loading: None,
             answer: String::new(),
+            shown: AnswerStream::default(),
             prompt_active: false,
             turn: None,
         }
@@ -484,12 +487,25 @@ fn write(process: &mut AgentProcess, frame: &Value) -> Result<(), String> {
         .map_err(|_| "acp_process_closed".into())
 }
 
+fn show(resources: &ActorResources, run_id: &str, text: String) -> Result<(), String> {
+    if text.is_empty() {
+        return Ok(());
+    }
+    resources
+        .sink
+        .commit(json!({"kind":"stdout","text":format!("{}\n", json!({"format":"codevalanche.assistant_delta.v1","source":"acp","itemId":run_id,"text":text,"done":false}))}))
+        .map_err(|e| e.code)
+}
+
 /// n10 NATIV / B2-stop4: writes the next turn's `session/prompt` into the held
 /// session, under the adopting run's authority, model check and prompt fence,
 /// as the agent takes the next message. Returns the adopting run's resources.
 fn take_turn(process: &mut AgentProcess, machine: &mut Machine<'_>, mut turn: super::TurnHandoff, tools: &mut Vec<super::mcp::McpOwner>) -> Result<ActorResources, String> {
-    if machine.session_id.is_none() || machine.prompt_active || process.child_exit_code().is_some() {
+    if machine.session_id.is_none() || process.child_exit_code().is_some() {
         return Err("acp_held_session_gone".into());
+    }
+    if machine.prompt_active || machine.phase != Phase::Prompt {
+        return Err("acp_turn_incomplete".into());
     }
     let (Some(prompt), Some(run_id)) = (turn.prompt["prompt"].as_str(), turn.prompt["runId"].as_str()) else {
         return Err("acp_handoff_invalid".into());
@@ -509,6 +525,7 @@ fn take_turn(process: &mut AgentProcess, machine: &mut Machine<'_>, mut turn: su
         let _sending = turn.resources.model.hold_prompt().map_err(|e| e.code)?;
         machine.turn = Some((prompt, run_id));
         machine.answer.clear();
+        machine.shown = AnswerStream::default();
         let frame = machine.prompt_frame()?;
         write(process, &frame).map_err(|_| "acp_held_session_gone".to_owned())
     })();
@@ -537,20 +554,14 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
         let mut closure = true;
         let result = (|| -> Result<(), String> {
             resources.assert_current().map_err(|e| e.code)?;
-            let launch = resources
-                .model
-                .launch_material(&[])
-                .map_err(|e| e.code)?
-                .into_launch(config.helper.clone());
             // n10 NATIV / B2-stop2: an ACP session's Stop is its own
             // `session/cancel`; the runner ends the Job only on close. A
             // session the app does not keep is closed by this actor after the
             // cancel, never by the runner at Stop, which raced the cancel.
             let owned = resources.sink.retain_idle_process();
-            let runner = inbox.runner_deferring_stop(resources.runner.clone());
-            let mut process =
-                super::started(&mut closure, resources.spawn_process(launch, runner))
-                    .map_err(|e| { super::spawn_failure_diagnostic(resources.sink.as_ref(), "acp", &e); "acp_process_failed" })?;
+            let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
+                .map_err(|e| e.code)?;
+            let mut process = cli.start(&resources, "acp", &mut closure).map_err(|_| "acp_process_failed")?;
             let mut machine = Machine::new(&config);
             // (native request id) -> (id, params) of a question awaiting the person.
             let mut requests: BTreeMap<String, (Value, Value)> = BTreeMap::new();
@@ -559,6 +570,7 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
             let mut run_result;
             'turns: loop {
             run_result = (|| -> Result<(), String> {
+                let mut checks = super::idle_check::IdleCheck::default();
                 if !started {
                     started = true;
                     let frame = machine.first()?;
@@ -574,23 +586,62 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                             if let Some(trace) = trace {
                                 trace.written("acp_connection", "session/cancel", sent.is_ok());
                             }
-                            // A short grace: the agent reads the cancel before it is stopped.
-                            let end = Instant::now() + Duration::from_millis(300);
+                            // session/cancel is a notification. Only the correlated
+                            // session/prompt response can settle an owned prompt.
+                            let draining = owned && sent.is_ok() && machine.prompt_active
+                                && !inbox.retire_requested();
+                            // Give a retained turn the same bounded settlement window
+                            // as Pi and Muse. Keep the one-shot shutdown grace intact.
+                            let window = if draining { Duration::from_secs(5) } else { Duration::from_millis(300) };
+                            let end = Instant::now() + window;
                             while Instant::now() < end {
+                                if draining {
+                                    if inbox.retire_requested() || process.child_exit_code().is_some() {
+                                        break;
+                                    }
+                                    checks.open_turn(&resources)?;
+                                }
                                 match process.recv_timeout(Duration::from_millis(20)) {
+                                    Ok(ProcessEvent::Stdout(bytes)) if draining => {
+                                        let Ok(events) = machine.client.feed(&bytes) else { break };
+                                        for event in events {
+                                            let AcpEvent::Response { method, result, .. } = event else { continue };
+                                            if method != "session/prompt" || machine.phase != Phase::Prompt
+                                                || !matches!(result["stopReason"].as_str(), Some("cancelled" | "end_turn"))
+                                            {
+                                                continue;
+                                            }
+                                            checks.now(&resources)?;
+                                            match machine.on_response(&method, result) {
+                                                Ok(None) => {}
+                                                Err(code) if code == "acp_cancelled" => {}
+                                                _ => break,
+                                            }
+                                        }
+                                        if !machine.prompt_active {
+                                            break;
+                                        }
+                                    }
                                     Ok(ProcessEvent::Exit(_)) => break,
                                     _ => {}
+                                }
+                            }
+                            if draining && !machine.prompt_active {
+                                for (_, (id, _)) in std::mem::take(&mut requests) {
+                                    resources.sink.commit(json!({"kind":"native_request_withdrawn","id":id}))
+                                        .map_err(|e| e.code)?;
                                 }
                             }
                         }
                         break;
                     }
-                    resources.assert_current().map_err(|e| e.code)?;
+                    checks.open_turn(&resources)?;
                     if process.child_exit_code().is_some() {
                         let observed = direct_exit_observed.get_or_insert_with(Instant::now);
                         if observed.elapsed() >= Duration::from_secs(2) { return Err("acp_process_closed".into()); }
                     }
                     while let Ok(message) = inbox.commands.try_recv() {
+                        checks.command(&resources, &message)?;
                         match message.command {
                             ControlCommand::Respond { id, result, .. } => {
                                 let key = id.to_string();
@@ -640,6 +691,9 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                         Err(_) => return Err("acp_process_closed".into()),
                     }
                     for event in events {
+                        if super::acp::takes_a_check(&event) {
+                            checks.now(&resources)?;
+                        }
                         match event {
                             AcpEvent::Response { id: rpc_id, method, result, .. } => {
                                 let opened =
@@ -688,6 +742,8 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                                         write(&mut process, &frame)?;
                                     }
                                     None => {
+                                        let rest = machine.shown.flush();
+                                        show(&resources, machine.run_id(), rest)?;
                                         resources
                                             .sink
                                             .commit(json!({"kind":"stdout","text":format!("{}\n", json!({"format":"codevalanche.assistant_delta.v1","source":"acp","itemId":machine.run_id(),"text":"","done":true}))}))
@@ -717,10 +773,8 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                                         let text =
                                             update["content"]["text"].as_str().unwrap_or_default();
                                         machine.answer.push_str(text);
-                                        resources
-                                            .sink
-                                            .commit(json!({"kind":"stdout","text":format!("{}\n", json!({"format":"codevalanche.assistant_delta.v1","source":"acp","itemId":machine.run_id(),"text":text,"done":false}))}))
-                                            .map_err(|e| e.code)?;
+                                        let text = machine.shown.push(text);
+                                        show(&resources, machine.run_id(), text)?;
                                     }
                                     // Plan in chat 1.3: the agent's plan, whole on each update, as the plan the chat draws.
                                     Some("plan" | "plan_update") => {
@@ -734,6 +788,9 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                                         }
                                     }
                                     Some("tool_call" | "tool_call_update") => {
+                                        // What was written before the tool is shown before it.
+                                        let rest = machine.shown.flush();
+                                        show(&resources, machine.run_id(), rest)?;
                                         let content = codevalanche_deepseek_launcher::DeepseekProjection::semantic_content("acp", &json!({"update": update}));
                                         resources.sink.commit(json!({"kind":"evidence","entry":{"kind":"stream_json","content":content}})).map_err(|e| e.code)?;
                                     }
@@ -786,12 +843,16 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                 }
                 Ok(())
             })();
+            // The turn ended with no answer: what waited is shown all the same.
+            let rest = machine.shown.flush();
+            let left = show(&resources, machine.run_id(), rest);
+            run_result = run_result.and(left);
             let stopped = owned && inbox.stop_requested() && !inbox.completed_answer.load(std::sync::atomic::Ordering::Acquire);
             if run_result.is_ok() && (inbox.completed_answer.load(std::sync::atomic::Ordering::Acquire) || stopped) {
                 // n10 NATIV / B2-stop2: after its session cancel the CLI and
                 // what the agent started are held, as after an answer.
                 let mut held = super::owned_idle::hold_for_next_turn(&resources, &inbox, &mut process, ActorResult {
-                    identity: inbox.identity(), answer: codevalanche_agent_process::redaction::diagnostic(&machine.answer),
+                    identity: inbox.identity(), answer: codevalanche_agent_process::redaction::answer(&machine.answer),
                     outcome: if stopped { ActorOutcome::Stopped } else { ActorOutcome::Completed }, usage: None, context: None,
                 });
                 loop {
@@ -832,7 +893,7 @@ pub fn spawn(resources: ActorResources, config: AcpConnectionRun, capacity: usiz
                 .sink
                 .result(ActorResult {
                     identity: inbox.identity(),
-                    answer: codevalanche_agent_process::redaction::diagnostic(&machine.answer),
+                    answer: codevalanche_agent_process::redaction::answer(&machine.answer),
                     outcome: outcome(
                         &run_result,
                         inbox.stop_requested() || inbox.retire_requested(),

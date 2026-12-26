@@ -33,7 +33,7 @@ fn identity(file: &File) -> Option<Identity> {
     if !metadata.is_file() || metadata.len() > MAX_FILE_BYTES {
         return None;
     }
-    crate::git::file_signature_parts(file)
+    crate::file_identity::file_signature_parts(file)
         .filter(|(_, file_id, _, _, _, changed, _)| *file_id != 0 && *changed > 0)
 }
 

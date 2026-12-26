@@ -14,7 +14,12 @@ function parts() {
   const file = "app/studio/_components/containers/AgentChatContainer.tsx"
   // SOL02_STEER_SOURCE_REVISION mounts a whole committed revision (container and every module) for before/after evidence.
   const revision = process.env.SOL02_STEER_SOURCE_REVISION || (process.env.SOL02_STEER_BASELINE ? "a77ddbe4cae1f96140a55ce1f4a08f9899b0fd5b" : "")
-  const source = revision ? execFileSync("git", ["show", revision + ":" + file], { encoding: "utf8" }) : fs.readFileSync(file, "utf8")
+  const owners = ["app/studio/_components/containers/useAgentChatSessionState.ts", "app/studio/_components/containers/useAgentChatDelivery.ts"]
+  const files = revision && !execFileSync("git", ["ls-tree", "--name-only", revision, "--", ...owners], { encoding: "utf8" }).trim()
+    ? [file] : owners
+  const source = files.map(owner => revision
+    ? execFileSync("git", ["show", revision + ":" + owner], { encoding: "utf8" })
+    : fs.readFileSync(owner, "utf8")).join("\n")
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const hook: string[] = []
   let sender = "", hasReceiptPresentation = false

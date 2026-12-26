@@ -620,9 +620,11 @@ pub fn event_stream_for_webkit(headers: &http::HeaderMap, body: ProxyBody) -> Pr
 }
 
 /// Follows every burst of data frames of `body` with [`EVENT_STREAM_NUDGE`] at
-/// each of [`EVENT_STREAM_NUDGE_PAUSES_MS`], on the response's own timer.
+/// each of [`EVENT_STREAM_NUDGE_PAUSES_MS`], on the response's own timer. Never
+/// inside an event: a large one arrives in pieces ([`native_stream_body`]), and
+/// a comment's blank line between two of them would cut that event in two.
 pub fn nudge_event_stream(body: ProxyBody) -> ProxyBody {
-    NudgedEventStream { inner: body, timer: None, next: 0 }.boxed()
+    NudgedEventStream { inner: body, timer: None, next: 0, tail: Vec::new() }.boxed()
 }
 
 struct NudgedEventStream {
@@ -630,9 +632,18 @@ struct NudgedEventStream {
     timer: Option<Pin<Box<tokio::time::Sleep>>>,
     /// Index of the pause the timer is running.
     next: usize,
+    /// The last bytes seen: the blank line that ends an event can be cut
+    /// between two frames.
+    tail: Vec<u8>,
 }
 
 impl NudgedEventStream {
+    /// Whether the stream stands between two events after `data`.
+    fn ends_an_event(&mut self, data: &[u8]) -> bool {
+        self.tail.extend_from_slice(&data[data.len().saturating_sub(4)..]);
+        self.tail.drain(..self.tail.len().saturating_sub(4));
+        self.tail.ends_with(b"\n\n") || self.tail.ends_with(b"\r\n\r\n")
+    }
     fn arm(&mut self, index: usize) {
         self.next = index;
         self.timer = EVENT_STREAM_NUDGE_PAUSES_MS.get(index).map(|ms| {
@@ -650,8 +661,12 @@ impl Body for NudgedEventStream {
     ) -> Poll<Option<Result<Frame<Bytes>, Self::Error>>> {
         match Pin::new(&mut self.inner).poll_frame(cx) {
             Poll::Ready(Some(Ok(frame))) => {
-                if frame.data_ref().is_some_and(|data| !data.is_empty()) {
-                    self.arm(0);
+                if let Some(data) = frame.data_ref().filter(|data| !data.is_empty()) {
+                    if self.ends_an_event(data) {
+                        self.arm(0);
+                    } else {
+                        self.timer = None;
+                    }
                 }
                 Poll::Ready(Some(Ok(frame)))
             }

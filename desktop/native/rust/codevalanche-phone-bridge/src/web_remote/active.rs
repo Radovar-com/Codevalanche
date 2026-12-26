@@ -17,20 +17,12 @@ pub trait PidProbe {
 pub struct SystemProbe;
 
 impl PidProbe for SystemProbe {
-    #[cfg(windows)]
     fn alive(&self, pid: u32) -> Option<bool> {
         // In Rust, Web remote and the phone bridge live in the same shell
         // process, so only this process's own pid marks Web remote as on; a
-        // file left by an earlier run (another pid) is stale.
+        // file left by an earlier run (another pid) is stale, even when that
+        // number belongs to another running program by now.
         Some(pid == std::process::id())
-    }
-    #[cfg(unix)]
-    fn alive(&self, pid: u32) -> Option<bool> {
-        Some(Path::new(&format!("/proc/{pid}")).exists())
-    }
-    #[cfg(not(any(windows, unix)))]
-    fn alive(&self, _: u32) -> Option<bool> {
-        None
     }
 }
 
@@ -97,6 +89,16 @@ mod tests {
         assert!(clear_active(root.path()).is_ok());
         assert!(!is_active(root.path(), &Fixed(Some(true))));
         assert!(clear_active(root.path()).is_ok(), "clearing twice is fine");
+    }
+
+    #[test]
+    fn another_program_with_the_crashed_app_s_number_does_not_turn_web_remote_on() {
+        let root = tempfile::tempdir().unwrap_or_else(|_| unreachable!());
+        let running = if cfg!(windows) { 4 } else { 1 };
+        assert!(mark_active(root.path(), running).is_ok());
+        assert!(!is_active(root.path(), &SystemProbe), "left by an earlier run");
+        assert!(mark_active(root.path(), std::process::id()).is_ok());
+        assert!(is_active(root.path(), &SystemProbe));
     }
 
     #[test]

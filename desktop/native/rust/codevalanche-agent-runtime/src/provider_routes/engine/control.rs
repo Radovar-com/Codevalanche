@@ -226,7 +226,7 @@ pub struct Reclamation {
 pub struct ReclaimDeps<'a> {
     pub read_lock: &'a dyn Fn() -> Option<Lock>,
     pub endpoint_trusted: &'a dyn Fn() -> bool,
-    pub liveness: &'a dyn Fn(f64) -> Liveness,
+    pub liveness: &'a dyn Fn(&Lock) -> Liveness,
     pub fingerprint: &'a dyn Fn(&Lock) -> Fingerprint,
     pub remove_lock: &'a dyn Fn() -> Result<(), String>,
     pub write_marker: &'a dyn Fn(&str) -> Result<(), String>,
@@ -241,7 +241,7 @@ pub fn reclaim(deps: &ReclaimDeps<'_>) -> Reclamation {
     let ownership = decide_ownership(
         lock.is_some(),
         trusted,
-        lock.as_ref().map_or(Liveness::Unknown, |lock| (deps.liveness)(lock.pid)),
+        lock.as_ref().map_or(Liveness::Unknown, |lock| (deps.liveness)(lock)),
         lock.as_ref().map_or(Fingerprint::Unknown, |lock| (deps.fingerprint)(lock)),
     );
     let Ownership::Reclaimable { reason, spawnable } = ownership else {
@@ -440,7 +440,7 @@ impl EngineControl {
         reclaim(&ReclaimDeps {
             read_lock: &|| read_lock(&engine_root),
             endpoint_trusted: &|| self.trusted(),
-            liveness: &process::liveness,
+            liveness: &process::owner_liveness,
             fingerprint: &executable_fingerprint,
             remove_lock: &|| match std::fs::remove_file(&lock_path) {
                 Ok(()) => Ok(()),

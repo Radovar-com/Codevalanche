@@ -5,18 +5,22 @@
 //!
 //! Pure: no clock of its own. `now_ms` is the server's presentation clock and
 //! the worker-lease probe is injected by the route.
-use super::history::{by_seq, native_approval_revision, pending_remote_approval, running_work_core};
+use super::history::{native_approval_revision, pending_remote_approval, running_work_core};
+use super::running_read::RunRead;
 use super::redaction::projection_text;
 use crate::{
     projection::{array, js_trim, text, truthy},
     AgentResult,
 };
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 #[path = "history_running_plan.rs"]
 mod plan;
 use plan::{plan_envelope, Plan};
+#[path = "history_running_facts.rs"]
+mod facts;
+pub(super) use facts::{harness_of, Facts};
 
 pub const STALE_AFTER_MS: i64 = 10 * 60 * 1000;
 const LISTED: [&str; 8] = [
@@ -35,7 +39,7 @@ static CODEX_ITEM: LazyLock<regex::Regex> = LazyLock::new(|| {
 });
 
 /// P04: a run-ending event, by the kernel's one classification.
-fn ends_run(event: &Value) -> bool {
+pub(super) fn ends_run(event: &Value) -> bool {
     crate::kernel::EventKind::of(event).is_some_and(crate::kernel::EventKind::ends_run)
 }
 
@@ -168,7 +172,7 @@ fn child_envelope(wire: &Value) -> Option<(String, String)> {
 }
 
 /// The ordered child map: insertion position is kept on overwrite (JS `Map`).
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Children {
     order: Vec<String>,
     by_key: HashMap<String, (String, bool)>,
@@ -211,6 +215,7 @@ fn read_str(value: Option<&Value>) -> &str {
 struct CodexFold {
     order: Vec<String>,
     running: HashMap<String, bool>,
+    begun: HashSet<(String, String)>,
 }
 
 impl CodexFold {
@@ -263,13 +268,24 @@ impl CodexFold {
                     receivers.push(r.to_owned());
                 }
             }
+            let gives_task = tool == "sendinput" || tool == "followuptask";
             match tool.as_str() {
                 "spawnagent" => {
                     for id in &receivers {
                         self.ensure(id, &mut changed);
                     }
                 }
-                "sendinput" | "sendmessage" | "followuptask" | "resumeagent" => {
+                "sendinput" | "followuptask" => {
+                    let call = read_str(item.get("id"));
+                    for id in &receivers {
+                        // A call arrives as started and again as completed: its task begins once.
+                        let begins = call.is_empty() || self.begun.insert((call.to_owned(), id.clone()));
+                        if self.ensure(id, &mut changed) && begins {
+                            self.set(id, true, &mut changed);
+                        }
+                    }
+                }
+                "sendmessage" | "resumeagent" => {
                     for id in &receivers {
                         if self.ensure(id, &mut changed) {
                             self.set(id, true, &mut changed);
@@ -296,6 +312,10 @@ impl CodexFold {
                         "completed" | "errored" | "interrupted" | "shutdown" => false,
                         _ => continue,
                     };
+                    // The end reported by the call that hands a task over is the previous task's.
+                    if gives_task && !running && receivers.iter().any(|r| r == id) {
+                        continue;
+                    }
                     if self.ensure(id, &mut changed) {
                         self.set(id, running, &mut changed);
                     }
@@ -522,98 +542,6 @@ impl NativeSignals {
     }
 }
 
-/// The presentation facts a running row reads.
-struct Facts {
-    plan: Option<Plan>,
-    active_children: usize,
-    children: usize,
-}
-
-fn facts(state: &Value, sorted: &[Value]) -> Facts {
-    let harness = if truthy(&state["engine"]) {
-        Some(state["engine"]["modelChoice"]["harnessId"].clone())
-    } else {
-        None
-    };
-    // `options.harnessId`: given (possibly null) whenever the run has an engine.
-    let harness_text = harness.as_ref().and_then(Value::as_str).filter(|h| !h.is_empty());
-    let read_evidence_wire = harness_text.is_none_or(|h| h == "codex");
-    let mut envelopes = Children::default();
-    let mut codex = CodexFold::default();
-    let mut codex_seen = false;
-    let mut native = NativeSignals::new(harness.as_ref());
-    let mut plan = None;
-    for event in sorted {
-        let kind = text(&event["kind"]);
-        let payload = &event["payload"];
-        let wire = match kind {
-            "tool.stdout" => wire_of(output_text(event)),
-            "evidence.added" if read_evidence_wire => {
-                let line = if payload["kind"] == "stream_json" {
-                    payload["content"].as_str()
-                } else {
-                    output_text(event)
-                };
-                wire_of(line)
-            }
-            _ => Value::Null,
-        };
-        native.accept(event);
-        let chunk = if kind == "evidence.added" && harness_text.is_some_and(|h| h != "codex") {
-            None
-        } else {
-            output_text(event)
-        };
-        if let Some(chunk) = chunk {
-            let item = wire["raw"]["item"].as_object().filter(|_| wire.is_object() && wire["raw"].is_object());
-            let codex_item = CODEX_ITEM.is_match(chunk)
-                && (chunk.contains("\"subAgentActivity\"") || chunk.contains("\"collabAgentToolCall\""))
-                && item.is_some_and(|i| {
-                    matches!(
-                        normalize_key(i.get("type").and_then(Value::as_str).unwrap_or("")).as_str(),
-                        "subagentactivity" | "collabagenttoolcall"
-                    )
-                });
-            if codex_item {
-                if codex.accept(item.unwrap()) {
-                    codex_seen = true;
-                }
-            } else if let Some((id, status)) = child_envelope(&wire) {
-                envelopes.set(&id, id.clone(), status == "working");
-            }
-        }
-        if kind == "tool.stdout" {
-            if let Some(next) = plan_envelope(&wire) {
-                plan = Some(next);
-            }
-        }
-    }
-    let mut children = envelopes;
-    if codex_seen {
-        for id in &codex.order {
-            // `boundCodexSubagentText(threadId, 200)`.
-            let trimmed = js_trim(id);
-            let child_id = if utf16_len(trimmed) > 200 {
-                let units: Vec<u16> = trimmed.encode_utf16().take(199).collect();
-                format!("{}…", js_trim_end(&String::from_utf16_lossy(&units)))
-            } else {
-                trimmed.to_owned()
-            };
-            children.set(id, child_id, codex.running[id]);
-        }
-    }
-    for id in &native.order {
-        let child_id: String = String::from_utf16_lossy(&id.encode_utf16().take(200).collect::<Vec<_>>());
-        children.set(&child_id.clone(), child_id, native.working[id]);
-    }
-    let (active_children, children) = children.counts();
-    Facts {
-        plan,
-        active_children,
-        children,
-    }
-}
-
 fn js_trim_end(s: &str) -> &str {
     s.trim_end_matches(super::history_verification::js_space)
 }
@@ -629,15 +557,14 @@ fn pending_approval(state: &Value, sorted: &[Value]) -> Option<(String, Option<u
             continue;
         }
         let payload = &event["payload"];
-        let scope = text(&payload["scope"]);
-        if !matches!(scope, "fs.write" | "remote.execute" | "terminal.exec" | "plugin.execute") {
+        let Some(scope) = super::approve::ApprovalScope::read(&payload["scope"]) else {
             continue;
-        }
+        };
         let id = payload["approvalId"].as_str().unwrap_or("");
         if !pending.contains(&id) {
             continue;
         }
-        if scope == "plugin.execute" {
+        if scope == super::approve::ApprovalScope::Plugin {
             let risk = payload["riskKey"].as_str();
             if payload["capabilityId"] != "mcp.call"
                 || !payload["toolCallId"].is_string()
@@ -669,20 +596,33 @@ fn pending_approval(state: &Value, sorted: &[Value]) -> Option<(String, Option<u
         .map(|id| (projection_text(id), None))
 }
 
+/// The request a run waits on: its kind, its id and an approval's native revision.
+pub(crate) fn waiting_request(state: &Value, sorted: &[Value]) -> Option<(&'static str, Option<String>, Option<u64>)> {
+    if let Some((id, revision)) = pending_approval(state, sorted) {
+        return Some(("approval", Some(id), revision));
+    }
+    if let Some(id) = pending_remote_approval(state, sorted) {
+        return Some(("approval", Some(id), None));
+    }
+    let question = &state["pendingUserQuestion"];
+    (question["status"] == "waiting").then(|| ("question", question["requestId"].as_str().map(str::to_owned), None))
+}
+
 /// `buildCodevalancheAgentRunningWorkRow`: the row seed, or null when the run
 /// is terminal or replays to a status this surface does not list.
-fn row_seed(run_id: &str, events: &[Value], journal_verified: bool) -> AgentResult<Option<Value>> {
-    if events.iter().any(|e| ends_run(e)) {
+fn row_seed(run_id: &str, run: &RunRead, journal_verified: bool) -> AgentResult<Option<Value>> {
+    if run.ended() {
         return Ok(None);
     }
-    let sorted = by_seq(events);
-    let (core, status) = running_work_core(&sorted, journal_verified)?;
+    let sorted = run.heard();
+    let (core, status) = running_work_core(run.state()?, sorted, journal_verified)?;
     if !LISTED.contains(&status) {
         return Ok(None);
     }
     let state = &core.state;
-    let facts = facts(state, &sorted);
-    let last = sorted.last();
+    let plan = run.facts().plan();
+    let (active_children, children) = run.facts().children();
+    let (last_seq, last_ts) = run.last();
     let started = sorted
         .iter()
         .find(|e| e["kind"] == "run.started")
@@ -699,16 +639,19 @@ fn row_seed(run_id: &str, events: &[Value], journal_verified: bool) -> AgentResu
         let local = js_trim(local);
         (!local.is_empty()).then(|| local.to_owned())
     });
-    let (attention, attention_id, attention_revision) = if let Some((id, revision)) = pending_approval(state, &sorted) {
-        (json!("approval"), json!(id), revision)
-    } else if let Some(id) = pending_remote_approval(state, &sorted) {
-        (json!("approval"), json!(id), None)
-    } else if state["pendingUserQuestion"].is_object() && state["pendingUserQuestion"]["status"] == "waiting" {
-        (json!("question"), state["pendingUserQuestion"]["requestId"].clone(), None)
-    } else {
-        (Value::Null, Value::Null, None)
+    let (attention, attention_id, attention_revision) = match waiting_request(state, sorted) {
+        Some((kind, id, revision)) => (json!(kind), json!(id), revision),
+        // Let Decisions load the read-only card even when no known request
+        // was selected. A pending ID alone supplies neither scope nor revision.
+        None => array(&state["pendingApprovalIds"])
+            .iter()
+            .filter_map(Value::as_str)
+            .find(|id| !id.is_empty())
+            .map_or((Value::Null, Value::Null, None), |id| {
+                (json!("approval"), json!(projection_text(id)), None)
+            }),
     };
-    let step_title = facts.plan.as_ref().and_then(|plan| {
+    let step_title = plan.and_then(|plan| {
         let current = plan.current.as_ref()?;
         let title = &plan.steps.iter().find(|(id, ..)| id == current)?.1;
         let title = js_trim(title);
@@ -731,18 +674,23 @@ fn row_seed(run_id: &str, events: &[Value], journal_verified: bool) -> AgentResu
         "startedAt": started,
         "needsAttention": attention,
         "attentionId": attention_id,
-        "currentActivity": facts.plan.as_ref().map_or(Value::Null, |p| p.activity.clone()),
+        "currentActivity": plan.map_or(Value::Null, |p| p.activity.clone()),
         "currentStepTitle": step_title,
-        "activeChildCount": facts.active_children,
-        "childCount": facts.children,
+        "activeChildCount": active_children,
+        "childCount": children,
         "cancelRequested": cancellation_requested || status == "cancel_requested",
-        "lastTs": last.map_or(json!(""), |l| if truthy(&l["ts"]) { l["ts"].clone() } else { json!("") }),
-        "lastSeq": last.map_or(json!(0), |l| if truthy(&l["seq"]) { l["seq"].clone() } else { json!(0) }),
+        "lastTs": if truthy(last_ts) { last_ts.clone() } else { json!("") },
+        "lastSeq": if truthy(last_seq) { last_seq.clone() } else { json!(0) },
     });
     if let Some(revision) = attention_revision {
         row["attentionRevision"] = json!(revision);
     }
-    Ok(Some(plan::with_progress(facts.plan.as_ref(), row)))
+    // One turn may wait on several approvals; an older one answered changes neither id nor revision.
+    let waiting = array(&state["pendingApprovalIds"]).len();
+    if waiting > 1 {
+        row["attentionCount"] = json!(waiting);
+    }
+    Ok(Some(plan::with_progress(plan, row)))
 }
 
 /// `buildCodevalancheAgentRunningWork(events, {nowMs, isWorkerActive})` with a
@@ -780,7 +728,7 @@ pub fn running_with(
             continue;
         }
         replayed += 1;
-        if let Some(seed) = row_seed(id, run, false)? {
+        if let Some(seed) = row_seed(id, &RunRead::whole(run), false)? {
             seeds.push(seed);
         }
     }
@@ -798,28 +746,27 @@ struct Summary {
     root_ref: Value,
     conversation_id: Value,
     pending_approvals: Vec<String>,
-    pending_question: Option<String>,
+    pending_questions: Vec<String>,
 }
 
-fn summary_of(events: &[Value]) -> Option<Summary> {
+fn summary_of(run: &RunRead) -> Option<Summary> {
+    let events = run.heard();
     events.first()?;
     let nonempty = |v: &Value| match v.as_str() {
         Some(s) if !s.is_empty() => v.clone(),
         _ => Value::Null,
     };
     let mut summary = Summary {
-        last_seq: Value::Null,
-        last_ts: Value::Null,
+        last_seq: run.last().0.clone(),
+        last_ts: run.last().1.clone(),
         started_at: Value::Null,
         workspace_id: Value::Null,
         root_ref: Value::Null,
         conversation_id: Value::Null,
         pending_approvals: vec![],
-        pending_question: None,
+        pending_questions: vec![],
     };
     for (i, event) in events.iter().enumerate() {
-        summary.last_seq = event["seq"].clone();
-        summary.last_ts = event["ts"].clone();
         let kind = text(&event["kind"]);
         let started = kind == "run.started";
         if i == 0 || started {
@@ -855,9 +802,9 @@ fn summary_of(events: &[Value]) -> Option<Summary> {
                 continue;
             }
             if kind == "user_question.requested" {
-                summary.pending_question = Some(id.to_owned());
-            } else if summary.pending_question.as_deref() == Some(id) {
-                summary.pending_question = None;
+                summary.pending_questions.push(id.to_owned());
+            } else {
+                summary.pending_questions.retain(|q| q != id);
             }
         }
     }
@@ -873,7 +820,7 @@ fn summary_provably_stale(
     stale_after_ms: i64,
     worker_active: &dyn Fn(&str) -> bool,
 ) -> bool {
-    if !summary.pending_approvals.is_empty() || summary.pending_question.is_some() {
+    if !summary.pending_approvals.is_empty() || !summary.pending_questions.is_empty() {
         return false;
     }
     let Some(last) = parse_ms(&summary.last_ts) else {
@@ -922,7 +869,7 @@ fn stale_summary_row(run_id: &str, summary: &Summary) -> Value {
 /// The indexed `resolveCodevalancheRunningWorkSnapshot` over the store's
 /// non-terminal candidates: stale runs are summarized, the rest are replayed.
 pub(super) fn running_from_candidates(
-    candidates: Vec<(String, Vec<Value>)>,
+    candidates: &mut [(String, RunRead)],
     total_runs: usize,
     now_ms: i64,
     stale_after_ms: i64,
@@ -931,11 +878,11 @@ pub(super) fn running_from_candidates(
 ) -> AgentResult<Value> {
     let mut seeds = vec![];
     let mut active = 0;
-    for (id, events) in &candidates {
-        if events.iter().any(|e| ends_run(e)) {
+    for (id, run) in candidates {
+        if run.ended() {
             continue;
         }
-        let Some(summary) = summary_of(events) else {
+        let Some(summary) = summary_of(run) else {
             continue;
         };
         active += 1;
@@ -943,7 +890,7 @@ pub(super) fn running_from_candidates(
             seeds.push(stale_summary_row(id, &summary));
             continue;
         }
-        if let Some(seed) = row_seed(id, events, journal_verified)? {
+        if let Some(seed) = run.kept_row(journal_verified, |run| row_seed(id, run, journal_verified))? {
             seeds.push(seed);
         }
     }
@@ -1051,3 +998,7 @@ pub fn locale_compare(left: &str, right: &str) -> std::cmp::Ordering {
                 .cmp(right.chars().map(|c| c.is_ascii_uppercase()))
         })
 }
+
+#[cfg(test)]
+#[path = "history_running_network_tests.rs"]
+mod network_tests;

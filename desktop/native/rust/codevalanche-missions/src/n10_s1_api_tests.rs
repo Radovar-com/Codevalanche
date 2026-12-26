@@ -15,7 +15,7 @@ use super::WS;
 /// project's reference (RV2 round 3, H1).
 fn kept(lab: &Lab) {
     lab.missions.store.update_project(WS, { let id = lab.id.clone(); move |p| { p.settings.agent_merges.remove(&id); p.settings.merge_reference = None; Ok(()) } }).unwrap();
-    lab.missions.remember_merge_base(WS, &lab.id, lab.wt.to_str().unwrap());
+    lab.missions.remember_merge_base(WS, &lab.id, lab.wt.to_str().unwrap(), None);
     assert!(lab.merge()["base"]["hookDirs"].is_object(), "{}", lab.merge());
     assert!(lab.missions.project_of(WS).unwrap().settings.merge_reference.as_ref().is_some_and(|r| r["execW"].is_object()));
 }
@@ -342,7 +342,7 @@ fn n10_s1_w1_hooks_held_and_never_run_on_windows() {
     git(&main, &["config", "core.hooksPath", ".husky"]);
     git(&worktree, &["merge", "-q", "main"]);
     // Record the owner's real setup before the agent changes any hook.
-    let base = crate::merge::worktree_base(worktree.to_str().unwrap(), None).unwrap();
+    let base = crate::merge::worktree_base(worktree.to_str().unwrap(), None, None).unwrap();
     let witness = dir.path().join("witness");
     let evil = format!("#!/bin/sh\ntouch '{}'\nexit 0\n", witness.display().to_string().replace('\\', "/"));
     for hook in ["pre-commit", "pre-merge-commit", "post-merge", "post-index-change"] {
@@ -416,7 +416,7 @@ fn n10_s1_rv2_c7_a_new_checkout_keeps_a_new_base() {
     git(&lab.main, &["commit", "-q", "-am", "dev work"]);
     let second = lab.dir.path().join("wt-card-2");
     git(&lab.main, &["worktree", "add", "-q", "-b", "projects/worker-card-2", second.to_str().unwrap()]);
-    lab.missions.remember_merge_base(WS, &lab.id, second.to_str().unwrap());
+    lab.missions.remember_merge_base(WS, &lab.id, second.to_str().unwrap(), None);
     let merge = lab.merge();
     assert_eq!(merge["base"]["branch"], "dev", "{merge}");
     assert_eq!(merge["base"]["sha"], head(&lab.main));

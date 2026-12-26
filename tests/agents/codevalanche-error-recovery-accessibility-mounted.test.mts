@@ -309,4 +309,4 @@ declare global {
   }
 }
 
-test("all seventeen global recovery descriptions keep advice without visible diagnostic markers",async()=>{const files=(await fs.readdir("lib/localization/bundles")).filter(file=>file.endsWith("Studio.ts"));assert.equal(files.length,17);for(const file of files){const source=await fs.readFile(path.join("lib/localization/bundles",file),"utf8");const line=source.split("\n").find(line=>line.includes('"studio.recovery.global.description":'));assert.ok(line,file);assert.doesNotMatch(line!,/\{digest\}|CV-/u,file)}})
+test("all seventeen global recovery descriptions keep advice without visible diagnostic markers",async()=>{const files=(await fs.readdir("lib/localization/bundles")).filter(file=>file.endsWith("Studio.ts"));assert.equal(files.length,18);for(const file of files){const source=await fs.readFile(path.join("lib/localization/bundles",file),"utf8");const line=source.split("\n").find(line=>line.includes('"studio.recovery.global.description":'));assert.ok(line,file);assert.doesNotMatch(line!,/\{digest\}|CV-/u,file)}})

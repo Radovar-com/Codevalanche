@@ -27,6 +27,7 @@ import { formatCodevalancheBytes } from "@/lib/localization/codevalancheDisplayF
 import { FitAddon } from "@xterm/addon-fit"
 import { Terminal } from "@xterm/xterm"
 import "@xterm/xterm/css/xterm.css"
+import { attachCodevalancheTerminalWheel, CODEVALANCHE_TERMINAL_WHEEL_SENSITIVITY } from "@/lib/ui/codevalanche-terminal-wheel"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import {
@@ -59,9 +60,7 @@ function statusLabel(session: CodevalancheDesktopPtySession, t: StudioTranslate)
   if (session.status === "running") return t("studio.remaining.scripts.running")
   if (session.status === "blocked") return t("studio.terminal.status.blocked")
   if (session.status === "closed") return t("studio.terminal.status.closed")
-  return session.exitCode === null
-    ? t("studio.terminal.status.ended")
-    : t("studio.terminal.status.exited", { code: String(session.exitCode) })
+  return t("studio.terminal.status.ended")
 }
 
 /**
@@ -303,8 +302,10 @@ export function CodevalancheStudioPtyTerminalSurface(input: CodevalancheStudioPt
       // The ⋮ menu's choices (10,000 lines unless the person picked another).
       cursorBlink: terminalAppearanceRef.current.cursorBlink,
       scrollback: terminalAppearanceRef.current.scrollback,
+      scrollSensitivity: CODEVALANCHE_TERMINAL_WHEEL_SENSITIVITY,
       allowProposedApi: false,
     })
+    attachCodevalancheTerminalWheel(terminal)
     const fit = new FitAddon()
     terminal.loadAddon(fit)
     terminal.open(host)
@@ -340,6 +341,13 @@ export function CodevalancheStudioPtyTerminalSurface(input: CodevalancheStudioPt
         // Returning false skips xterm handling, but the DOM event still reaches the desktop menu.
         event.preventDefault()
         setFindRequest(current => ({ terminal, focus: (current?.focus ?? 0) + 1 }))
+        return false
+      }
+      if (action === "copy-selection") {
+        // Linux's web view refuses the copy command here: xterm's selection is
+        // not one of the page's own.
+        event.preventDefault()
+        void copyCodevalancheStudioTerminalSelection(terminal.getSelection())
         return false
       }
       if (action === "copy") {
@@ -502,6 +510,19 @@ export function CodevalancheStudioPtyTerminalSurface(input: CodevalancheStudioPt
   const hasSessionTabs = controller.sessions.length > 1
   const sessionTabPanel = hasSessionTabs && activeSessionId ? terminalSessionDomSuffix(activeSessionId) : null
   const { updateDisplay } = terminalPreferences
+  // A shell that ended keeps what it printed, so its state gets a row of its
+  // own under the output; over a shell still starting there is nothing to cover.
+  const hasOutput = isReplayableTerminalStatus(activeStatus)
+  const notReady = activeSessionId && !acceptsInput ? (
+    <p
+      role="status"
+      aria-live="polite"
+      className={`text-center text-platform-caption text-[var(--cv-fg-muted)] ${hasOutput ? "shrink-0 pt-1" : "pointer-events-none absolute inset-x-0 top-2"}`}
+      data-testid="codevalanche-studio-pty-not-ready"
+    >
+      {controller.activeSession ? statusLabel(controller.activeSession, studioT) : studioT("studio.remaining.starting")}
+    </p>
+  ) : null
 
   return (
     <div dir="ltr" className="flex h-full min-h-0 flex-col text-start [unicode-bidi:isolate]" data-testid="codevalanche-studio-pty-surface"
@@ -592,7 +613,7 @@ export function CodevalancheStudioPtyTerminalSurface(input: CodevalancheStudioPt
             the padding is painted with xterm's own background, so the shell
             sits in one even block. xterm measures the inner box. */}
         <div
-          className="absolute inset-0 box-border pt-2 pb-1 ps-3 pe-1"
+          className="absolute inset-0 box-border flex flex-col pt-2 pb-1 ps-3 pe-1"
           style={{ backgroundColor: terminalAppearance.theme.background }}
           data-testid="codevalanche-studio-pty-canvas"
         >
@@ -602,26 +623,18 @@ export function CodevalancheStudioPtyTerminalSurface(input: CodevalancheStudioPt
             aria-label={activeLabel
               ? studioT("studio.terminal.viewportLabel", { session: activeLabel })
               : studioT("studio.remaining.terminalSessions")}
-            className="h-full w-full"
+            className="min-h-0 w-full flex-1"
             data-testid="codevalanche-studio-pty-viewport"
             // Marks the terminal for keymap conditions, so `!terminalFocus` on a
             // rebound shortcut is a claim Codevalanche can actually check.
             {...{ [CODEVALANCHE_KEYBOARD_CONTEXT_ATTRIBUTE]: "terminal" }}
           />
+          {hasOutput ? notReady : null}
         </div>
         {findRequest ? (
           <CodevalancheStudioTerminalFindBar terminal={findRequest.terminal} focusRequest={findRequest.focus} onClose={() => setFindRequest(null)} />
         ) : null}
-        {activeSessionId && !acceptsInput ? (
-          <p
-            role="status"
-            aria-live="polite"
-            className="pointer-events-none absolute inset-x-0 top-2 text-center text-platform-caption text-[var(--cv-fg-muted)]"
-            data-testid="codevalanche-studio-pty-not-ready"
-          >
-            {controller.activeSession ? statusLabel(controller.activeSession, studioT) : studioT("studio.remaining.starting")}
-          </p>
-        ) : null}
+        {hasOutput ? null : notReady}
         {!activeSessionId ? (
           <CodevalancheStudioTerminalEmptyState onNewSession={newSession} />
         ) : null}

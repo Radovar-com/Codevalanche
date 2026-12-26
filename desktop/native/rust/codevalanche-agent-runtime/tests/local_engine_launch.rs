@@ -228,6 +228,159 @@ fn paths(seen: &[(String, String, Option<String>, Value)]) -> Vec<String> {
     seen.iter().map(|(method, path, _, _)| format!("{method} {path}")).collect()
 }
 
+// Keep the normal synthetic engine, only script a deadline at a particular
+// stage of its health exchange. A timed-out challenge never admits a request.
+struct SlowProbe {
+    engine: Engine,
+    challenge: AtomicBool,
+    remaining: std::sync::atomic::AtomicUsize,
+}
+impl SlowProbe {
+    fn delay(&self, challenge: bool, times: usize) {
+        self.challenge.store(challenge, Ordering::SeqCst);
+        self.remaining.store(times, Ordering::SeqCst);
+    }
+}
+impl HttpTransport for SlowProbe {
+    fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+        let challenge = request.headers.contains_key(proof::CHALLENGE_HEADER);
+        if request.url.ends_with("/api/health")
+            && challenge == self.challenge.load(Ordering::SeqCst)
+            && self.remaining.try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1)).is_ok()
+        {
+            assert_eq!(request.timeout_ms, engine::PROBE_TIMEOUT_MS);
+            assert_eq!(request.headers.contains_key(engine::TOKEN_HEADER), !challenge);
+            return Err(TransportError::Timeout);
+        }
+        self.engine.execute(request)
+    }
+}
+
+fn probe_hold(world: &World) -> (Arc<SlowProbe>, engine::EngineHold) {
+    let probe = Arc::new(SlowProbe {
+        engine: world.engine.clone(),
+        challenge: AtomicBool::new(true),
+        remaining: std::sync::atomic::AtomicUsize::new(0),
+    });
+    let grant = engine::Grant {
+        base: format!("http://127.0.0.1:{PORT}"),
+        engine_root: world.profile.join("codevalanche-engine"),
+        token: TOKEN.to_owned(),
+    };
+    let hold = engine::EngineHold::new(
+        None, engine::Binding::from_reply(&binding()).unwrap(), TAG.into(),
+        grant, probe.clone(), false, true,
+    );
+    (probe, hold)
+}
+
+#[test]
+fn a_slow_engine_probe_does_not_report_a_stopped_engine() {
+    let world = world();
+    let (probe, hold) = probe_hold(&world);
+    probe.delay(true, 1);
+    let status = engine::read_state(probe.as_ref(), &hold.base, &hold.engine_root);
+    assert_eq!(status.status_read, engine::StatusRead::TimedOut);
+    assert_eq!(status.status, "unknown");
+    assert!(world.engine.seen().is_empty());
+
+    probe.delay(true, 1);
+    assert!(!engine::identity_proven(probe.as_ref(), &hold.base));
+    probe.delay(true, 1);
+    assert!(engine::client_token(probe.as_ref(), &hold.base, &hold.engine_root).is_none());
+    probe.delay(false, 1);
+    assert!(!engine::endpoint_trusted(probe.as_ref(), &hold.base, &hold.engine_root));
+    assert!(world.engine.seen().is_empty());
+
+    struct DuringLoad<'a> {
+        probe: &'a SlowProbe,
+        hold: &'a engine::EngineHold,
+        clock: std::cell::Cell<u64>,
+    }
+    impl engine::ReadyDeps for DuringLoad<'_> {
+        fn read(&self) -> engine::RuntimeState {
+            engine::read_state(self.probe, &self.hold.base, &self.hold.engine_root)
+        }
+        fn start(&self, _: &str, _: bool) -> engine::StartOutcome {
+            panic!("a loading engine must not be started twice")
+        }
+        fn sleep(&self, ms: u64) {
+            if self.clock.get() == 0 {
+                self.probe.delay(true, 2);
+                self.probe.engine.0.lock().unwrap().status = json!({"runtime": loaded()});
+            }
+            self.clock.set(self.clock.get() + ms);
+        }
+        fn now_ms(&self) -> u64 { self.clock.get() }
+        fn cancelled(&self) -> bool { false }
+    }
+    world.engine.0.lock().unwrap().status = json!({"runtime":{"status":"starting","tag":TAG}});
+    let deps = DuringLoad { probe: probe.as_ref(), hold: &hold, clock: std::cell::Cell::new(0) };
+    let ready = engine::wait_model_ready(&engine::ReadyInput {
+        model_id: TAG, model_tag: TAG, model_label: LABEL, replan_if_stale: false,
+        timeout_ms: engine::READY_TIMEOUT_MS, poll_ms: engine::READY_POLL_MS,
+    }, &deps);
+    assert_eq!(ready.to_json()["instanceBinding"], binding());
+    assert_eq!(paths(&world.engine.seen()), ["GET /api/runtime/status", "GET /api/runtime/status"]);
+
+    // A single missed deadline before spawn is recoverable. Only a new
+    // successful proof and an exact binding can let this run proceed.
+    probe.delay(true, 1);
+    assert_eq!(hold.assert_instance(), Ok(()));
+    assert_eq!(paths(&world.engine.seen()), ["GET /api/runtime/status"]);
+    probe.delay(true, 2);
+    assert!(hold.assert_instance().is_err());
+    assert!(world.engine.seen().is_empty());
+    world.engine.0.lock().unwrap().status["runtime"]["modelGeneration"] = json!(8);
+    probe.delay(true, 1);
+    assert_eq!(hold.assert_instance(), Err("local_engine_instance_changed"));
+}
+
+#[test]
+fn a_slow_health_check_does_not_end_the_run() {
+    let world = world();
+    let (probe, hold) = probe_hold(&world);
+    for challenge in [true, false] {
+        probe.delay(challenge, 1);
+        hold.watch.observe_retry(Some(1), "waiting".into());
+        hold.watch.idle(Duration::from_secs(5));
+        assert_eq!(probe.remaining.load(Ordering::SeqCst), 0);
+        assert!(hold.verdict().is_none());
+        assert!(!hold.watch.settled());
+    }
+    world.engine.0.lock().unwrap().alive = false;
+    hold.watch.observe_retry(Some(2), "stopped".into());
+    hold.watch.idle(Duration::from_secs(5));
+    assert_eq!(hold.verdict().unwrap().0, "local_engine_unavailable");
+}
+
+#[test]
+fn small_context_keeps_room_for_summary() {
+    for window in [32_768u64, 40_960, 49_152, 65_536] {
+        let world = world();
+        {
+            let mut state = world.engine.0.lock().unwrap();
+            state.status["runtime"]["contextWindowTokens"] = json!(window);
+            let mut admitted = binding();
+            admitted["contextWindowTokens"] = json!(window);
+            state.acquire_binding = Some(admitted);
+        }
+        let (env, hold) = admit(&world, &choice(TAG, "local")).expect("admitted");
+        let hold = hold.expect("managed engine round");
+        assert_eq!(hold.binding.context_window_tokens, window);
+        assert_eq!(env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"], window.to_string());
+        assert_eq!(env["CLAUDE_CODE_AUTO_COMPACT_WINDOW"], window.to_string());
+        assert!(!env.contains_key("CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT"));
+        let output = env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"].parse::<u64>().unwrap();
+        if window < 49_152 {
+            assert_eq!(output, 4096);
+            assert!(window - output >= 15_000 + 13_000);
+        } else {
+            assert_eq!(output, window / 4);
+        }
+    }
+}
+
 #[test]
 fn a_claude_run_holds_one_round_and_releases_it_with_the_reservation() {
     let world = world();

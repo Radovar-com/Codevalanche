@@ -109,6 +109,9 @@ test("the classes say what state the CLI is in", () => {
     // A fetch never touches the prefix.
     ["cli_update_download_failed", "nothing_changed"],
     ["cli_update_command_timeout", "nothing_changed"],
+    // A new Codex that was only slow did not fail its check; any other failed trial did.
+    ["canary_timed_out", "check_timed_out"],
+    ["canary_failed", "rolled_back"],
     // Lot C / C3: Claude Code's platform program was not the pinned one after
     // the install; the host undid the install like a failed step.
     ["cli_update_native_package_mismatch", "rolled_back"],

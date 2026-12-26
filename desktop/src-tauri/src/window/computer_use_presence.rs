@@ -131,6 +131,7 @@ pub fn is_presence_label(label: &str) -> bool {
 fn presence_window(app: &AppHandle, label: &str, origin: &str, route: &str) -> Option<WebviewWindow> {
     let url = tauri::Url::parse(&format!("{origin}{route}")).ok()?;
     WebviewWindowBuilder::new(app, label, WebviewUrl::External(url))
+        .initialization_script(crate::default_theme::initialization_script())
         .title("Codevalanche Computer Use")
         .decorations(false)
         .transparent(true)

@@ -119,13 +119,25 @@ pub fn keep_file_as_page(
     request: &str,
     check: impl FnOnce(&str) -> ProjectsResult<Value>,
 ) -> ProjectsResult<Value> {
+    keep_file_as_page_from(ctx, workspace_id, relative, request, None, check)
+}
+
+/// The file is read from the copy of `conversation`'s agent when it has one.
+pub fn keep_file_as_page_from(
+    ctx: &ProjectsContext,
+    workspace_id: &str,
+    relative: &str,
+    request: &str,
+    conversation: Option<&str>,
+    check: impl FnOnce(&str) -> ProjectsResult<Value>,
+) -> ProjectsResult<Value> {
     let request = request_id(request)?;
     // An adopted project's working folder can differ from its page registry.
     let manifest = crate::registry::read_manifest_raw(ctx, workspace_id)?;
     ctx.authorize_workspace(&manifest, "workspace.edit")?;
     let path = super::request::require_html(tree::safe_artifact_path(relative))?;
     let path = tree::readable(&path)?;
-    let html = document(&ctx.root(&manifest)?, &path)?;
+    let html = document(&ctx.root(&crate::git::scope_to_agent_copy(ctx, manifest, conversation))?, &path)?;
     if html.trim().is_empty() {
         return Err(super::empty_page());
     }

@@ -457,8 +457,7 @@ impl NativeRuntime {
         self.unchanged_since(id, seen)?;
         self.commit(id, "run.cancel.requested", &json!({"reason":if reason.is_empty(){"user"}else{reason}}), at)?;
         let state = self.state_unchecked(id)?.logic_view().clone();
-        let pending = state["pendingUserQuestion"].clone();
-        if matches!(text(&pending["status"]), "waiting" | "answered") {
+        for pending in crate::kernel::open_questions(&state) {
             self.commit(id,"user_question.cancelled",&json!({"requestId":pending["requestId"],"toolCallId":pending["toolCallId"],"providerId":pending["providerId"]}),at)?;
             let tool = self.state_unchecked(id)?.logic_view()["toolCalls"]
                 .as_array()

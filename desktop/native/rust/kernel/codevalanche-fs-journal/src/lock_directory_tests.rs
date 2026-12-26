@@ -3,6 +3,9 @@
 
 use super::*;
 
+#[path = "lock_reused_pid_tests.rs"]
+mod reused_pid_tests;
+
 /// A power cut (or a blue screen) while a native holder owns the lock:
 /// delete-on-close never runs, so after the reboot the dead holder's
 /// `.creator-native-lease` is still inside the stale directory. That file

@@ -8,7 +8,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug)]
-pub(crate) struct WorkspaceFs {
+pub struct WorkspaceFs {
     root: PathBuf,
     directory: Dir,
     #[cfg(windows)]
@@ -17,7 +17,7 @@ pub(crate) struct WorkspaceFs {
     root_ancestors: Vec<Dir>,
 }
 impl WorkspaceFs {
-    pub(crate) fn open(root: &Path) -> FsResult<Self> {
+    pub fn open(root: &Path) -> FsResult<Self> {
         if !root.is_absolute() {
             return Err(FsError::invalid_path(root, "retained workspace root must be absolute"));
         }
@@ -32,6 +32,21 @@ impl WorkspaceFs {
             root.to_path_buf()
         };
         Self::open_physical(root, physical)
+    }
+
+    /// The folder itself, whatever its name: it stays the same when the folder is moved on its disk, and
+    /// another folder put at the same place has its own. A disk's number changes between starts on some
+    /// Linux file systems, so it counts only where the folder has no time of birth.
+    pub fn folder_identity(&self) -> FsResult<String> {
+        use cap_fs_ext::MetadataExt as _;
+        let folder = self.directory.dir_metadata().map_err(|error| io_error(error, &self.root))?;
+        let born = folder.created().ok()
+            .and_then(|at| at.into_std().duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|age| age.as_nanos());
+        Ok(match born {
+            Some(born) => format!("{}-{born}", folder.ino()),
+            None => format!("{}-on-{}", folder.ino(), folder.dev()),
+        })
     }
 
     pub(crate) fn open_resolved(root: &Path) -> FsResult<Self> {
@@ -99,7 +114,7 @@ impl WorkspaceFs {
         }
         Ok(clean)
     }
-    pub(crate) fn open_dir(&self, path: &Path) -> FsResult<Dir> {
+    pub fn open_dir(&self, path: &Path) -> FsResult<Dir> {
         let rel = self.relative(path)?;
         let mut directory = self.directory.try_clone().map_err(|error| io_error(error, path))?;
         for name in rel.components() {
@@ -107,7 +122,7 @@ impl WorkspaceFs {
         }
         Ok(directory)
     }
-    pub(crate) fn parent(&self, path: &Path, create: bool) -> FsResult<(Dir, OsString)> {
+    pub fn parent(&self, path: &Path, create: bool) -> FsResult<(Dir, OsString)> {
         let rel = self.relative(path)?;
         let leaf = rel
             .file_name()
@@ -127,7 +142,7 @@ impl WorkspaceFs {
         }
         Ok((directory, leaf))
     }
-    pub(crate) fn metadata(&self, path: &Path) -> FsResult<Option<Metadata>> {
+    pub fn metadata(&self, path: &Path) -> FsResult<Option<Metadata>> {
         let (parent, leaf) = match self.parent(path, false) {
             Ok(value) => value,
             Err(error) if matches!(error.code, FsErrorCode::NotFound | FsErrorCode::WrongKind) => {
@@ -148,7 +163,7 @@ impl WorkspaceFs {
             Err(error) => Err(io_error(error, path)),
         }
     }
-    pub(crate) fn names(&self, path: &Path) -> FsResult<Vec<OsString>> {
+    pub fn names(&self, path: &Path) -> FsResult<Vec<OsString>> {
         let directory = self.open_dir(path)?;
         let mut result = Vec::new();
         for entry in directory.entries().map_err(|error| io_error(error, path))? {
@@ -157,11 +172,11 @@ impl WorkspaceFs {
         result.sort();
         Ok(result)
     }
-    pub(crate) fn open_file(&self, path: &Path) -> FsResult<std::fs::File> {
+    pub fn open_file(&self, path: &Path) -> FsResult<std::fs::File> {
         let (parent, leaf) = self.parent(path, false)?;
         open_file_at(&parent, &leaf, path)
     }
-    pub(crate) fn hash_file(&self, path: &Path, limits: &crate::FsLimits) -> FsResult<String> {
+    pub fn hash_file(&self, path: &Path, limits: &crate::FsLimits) -> FsResult<String> {
         use std::io::Read;
         let mut file = self.open_file(path)?;
         let mut hasher = codevalanche_sha256::Sha256::new();
@@ -195,7 +210,7 @@ impl WorkspaceFs {
     /// Windows path lookups, so its destination cannot be redirected while the
     /// syscall runs. The target is link data, never an I/O authority.
     #[cfg(windows)]
-    pub(crate) fn symlink_contents(
+    pub fn symlink_contents(
         &self,
         target: &Path,
         path: &Path,
@@ -216,7 +231,7 @@ impl WorkspaceFs {
         .map_err(|error| io_error(error, path))?;
         sync_dir(&parent, path)
     }
-    pub(crate) fn read_link(&self, path: &Path) -> FsResult<PathBuf> {
+    pub fn read_link(&self, path: &Path) -> FsResult<PathBuf> {
         let (parent, leaf) = self.parent(path, false)?;
         parent.read_link_contents(leaf).map_err(|error| io_error(error, path))
     }
@@ -228,7 +243,19 @@ pub(crate) fn open_file_at(
 ) -> FsResult<std::fs::File> {
     let mut options = OpenOptions::new();
     options.read(true).follow(FollowSymlinks::No);
-    let file = directory.open_with(name, &options).map_err(|error| io_error(error, diagnostic))?;
+    let file = directory.open_with(name, &options).map_err(|error| {
+        // Windows refuses to open a folder as a file, and says "access denied".
+        if directory
+            .symlink_metadata(name)
+            .is_ok_and(|found| file_meta(&found).kind == FileKind::Directory)
+        {
+            FsError::new(FsErrorCode::WrongKind, "a folder is in the file's place")
+                .with_path(diagnostic)
+                .with_os(&error)
+        } else {
+            io_error(error, diagnostic)
+        }
+    })?;
     if file_meta(&file.metadata().map_err(|error| io_error(error, diagnostic))?).kind
         != FileKind::File
     {
@@ -253,7 +280,7 @@ fn open_child_dir(directory: &Dir, name: &std::ffi::OsStr, diagnostic: &Path) ->
         }
     })
 }
-pub(crate) fn file_meta(metadata: &Metadata) -> FileMeta {
+pub fn file_meta(metadata: &Metadata) -> FileMeta {
     let kind = if is_link(metadata) {
         FileKind::Symlink
     } else if metadata.is_dir() {
@@ -281,7 +308,7 @@ pub(crate) fn file_meta(metadata: &Metadata) -> FileMeta {
         executable,
     }
 }
-pub(crate) fn sync_dir(directory: &Dir, diagnostic: &Path) -> FsResult<()> {
+pub fn sync_dir(directory: &Dir, diagnostic: &Path) -> FsResult<()> {
     #[cfg(unix)]
     {
         directory
@@ -293,11 +320,11 @@ pub(crate) fn sync_dir(directory: &Dir, diagnostic: &Path) -> FsResult<()> {
     let _ = (directory, diagnostic);
     Ok(())
 }
-pub(crate) fn io_error(error: std::io::Error, path: &Path) -> FsError {
+pub fn io_error(error: std::io::Error, path: &Path) -> FsError {
     FsError::from_io(&error, Some(path), "retained workspace filesystem operation failed")
 }
 
-pub(crate) fn is_link(metadata: &Metadata) -> bool {
+pub fn is_link(metadata: &Metadata) -> bool {
     #[cfg(windows)]
     {
         use cap_std::fs::MetadataExt;
@@ -308,7 +335,7 @@ pub(crate) fn is_link(metadata: &Metadata) -> bool {
         metadata.is_symlink()
     }
 }
-pub(crate) fn is_directory_link(metadata: &Metadata) -> bool {
+pub fn is_directory_link(metadata: &Metadata) -> bool {
     #[cfg(windows)]
     {
         use cap_std::fs::MetadataExt;

@@ -2,6 +2,7 @@ import { requestCodevalancheRoute } from "../../../lib/client-runtime/codevalanc
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 import { codevalancheProjectsRoute } from "../../../lib/projects/codevalancheProjectsAttentionView.ts"
 import { readStoredAppModelPreference } from "./containers/studioComposerDraftStorage.ts"
+import { fetchStudioAppUiState } from "./containers/studioDurableUiStateClient.ts"
 import { CodevalancheStudioError } from "./codevalancheStudioErrors.ts"
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value)
@@ -35,9 +36,14 @@ export async function openProjectCoordinatorConversation(workspaceId: string, si
   // Sol 24 Nov 2026: a Coordinator made without a model of its own followed the
   // model last picked anywhere in the app, so it showed Opus when made and
   // GPT-6.2-Sol on the next visit, before its first message. It is made with
-  // the model the person had chosen at that moment, and keeps it.
+  // the model the person had chosen at that moment, and keeps it. The page's
+  // own copy is empty after every restart: the saved one answers then.
   const chosen = readStoredAppModelPreference()
-  const model = chosen?.modelId?.trim() ? { modelId: chosen.modelId.trim(), ...(chosen.reasoningEffort ? { reasoningEffort: chosen.reasoningEffort } : {}) } : {}
+  const saved = chosen?.modelId?.trim() ? null : await fetchStudioAppUiState()
+  signal?.throwIfAborted()
+  const last = chosen?.modelId?.trim() ? chosen : saved?.lastModelPreference
+  const model = saved?.lastModelChoicePreference ? { modelPreference: saved.lastModelChoicePreference }
+    : last?.modelId?.trim() ? { modelId: last.modelId.trim(), ...(last.reasoningEffort ? { reasoningEffort: last.reasoningEffort } : {}) } : {}
   const conversationsRoute = codevalancheRoutePath("/api/codevalanche/workspaces/:param/conversations", workspaceId)
   const created = await requestCodevalancheRoute(conversationsRoute, { method: "POST", credentials: "same-origin", signal,
     headers: { "Content-Type": "application/json" }, body: JSON.stringify({ coordinator: true, ...model }) })

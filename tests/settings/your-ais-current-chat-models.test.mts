@@ -23,6 +23,15 @@ test("deprecated and retired OpenAI models are hidden", () => {
   for (const id of [...OPENAI_DEPRECATED, ...OPENAI_RETIRED]) assert.equal(classifyCodevalancheChatModel("openai:" + id), "retired", id)
 })
 
+test("future chat generations keep provider variants without reviving retired rows", () => {
+  for (const prefix of ["codex:", "openai:"]) {
+    const current = ["o10-mini", "gpt-7-codex", "gpt-7-preview", "gpt-7-chat-latest", "gpt-7-nano", "gpt-7-turbo", "gpt-6.10-codex-max", "gpt-6.2-preview", "o5"]
+    const other = ["o4-mini", "gpt-6.1-preview", "gpt-5.3-codex", "gpt-7-computer-preview", "o5-search", "gpt-7-codex-2030-01-01"]
+    const rows = [...other, ...current].map(id => ({ id: prefix + id }))
+    assert.deepEqual(arrangeCodevalancheCurrentChatModels(rows, { filter: true }).map(row => row.id), current.map(id => prefix + id))
+  }
+})
+
 test("models that are not for chat are hidden for every provider", () => {
   for (const id of NOT_CHAT) assert.equal(classifyCodevalancheChatModel(id), "not_chat", id)
 })

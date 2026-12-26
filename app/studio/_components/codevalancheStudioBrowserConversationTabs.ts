@@ -32,6 +32,7 @@ import type {
   CodevalancheDesktopHostUserBrowserEvent,
 } from "../../../lib/desktop/host-contract/codevalancheDesktopHostUserBrowserSchemas.ts"
 import type { CodevalancheDesktopBrowserHistoryOrigin } from "../../../lib/desktop/codevalancheDesktopBrowserHistoryOrigin.ts"
+import { readCodevalancheDesktopModeFromGlobal } from "../../../lib/desktop/codevalancheDesktopModeClient.ts"
 import {
   queueCodevalancheUserBrowserTabOperation,
   type CodevalancheDesktopUserBrowserBridge,
@@ -84,9 +85,17 @@ type Scope = {
   panel: Dispatch<SetStateAction<TabsState>> | null
 }
 
-/** The desktop browser the Studio drives, or null outside the desktop app (moved from the panel). */
+/**
+ * The Linux app has no built-in page browser (the shell answers every call with
+ * `host_authority_unavailable`): a page a person asks for opens in their default browser.
+ */
+export function codevalancheStudioPagesOpenInDefaultBrowser(): boolean {
+  return typeof window !== "undefined" && readCodevalancheDesktopModeFromGlobal().platform === "linux"
+}
+
+/** The desktop browser the Studio drives, or null outside the desktop app and on Linux (moved from the panel). */
 export function readCodevalancheDesktopUserBrowserBridge(): CodevalancheDesktopUserBrowserBridge | null {
-  if (typeof window === "undefined") return null
+  if (typeof window === "undefined" || codevalancheStudioPagesOpenInDefaultBrowser()) return null
   const desktop = (window as typeof window & {
     codevalancheDesktop?: { userBrowser?: Partial<CodevalancheDesktopUserBrowserBridge> }
   }).codevalancheDesktop

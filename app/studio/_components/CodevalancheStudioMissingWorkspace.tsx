@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { useCodevalancheWelcomeScreenSettledAway } from "@/lib/codevalanche/session/codevalancheWelcomeScreenVisibility"
 import { useCodevalancheStudioFirstSurfaceReadiness } from "./boot/CodevalancheStudioFirstSurfaceReadiness"
 import { reportCodevalancheStudioReady, startScreenProvesStudio } from "./codevalancheStudioPageHeartbeatModel.ts"
+import { CodevalancheStudioMissingFolder } from "./CodevalancheStudioMissingFolder"
 import type { CodevalancheStudioMissingIdentity } from "../codevalancheStudioRouteResolution"
 import {
   describeCodevalancheStudioStartHarness,
@@ -19,7 +20,7 @@ import {
 } from "./codevalancheStudioStartScreenUse"
 import { PLATFORM_FOCUS_RING_INSET_CLASS } from "@/lib/ui/interaction-styles"
 import { useCodevalancheStudioLocalization, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
-import { CodevalancheStudioDisplayMessageText } from "./CodevalancheStudioFailureText" // #191
+import { CodevalancheStudioDisplayMessageText, isCodevalancheStudioDeletedProjectNotice } from "./CodevalancheStudioFailureText" // #191
 
 /**
  * The first thing Codevalanche shows when nothing is open.
@@ -47,6 +48,8 @@ import { CodevalancheStudioDisplayMessageText } from "./CodevalancheStudioFailur
  */
 export function CodevalancheStudioMissingWorkspace(input: {
   missingIdentity: CodevalancheStudioMissingIdentity | null
+  /** What the list knows about the project whose folder is missing. */
+  missingProject?: { readonly name: string; readonly rootDir: string } | null
   routePending?: boolean
   isOpeningFolder: boolean
   isImportingGithub: boolean
@@ -103,6 +106,9 @@ export function CodevalancheStudioMissingWorkspace(input: {
   const releaseFocus = (field: CodevalancheStudioStartScreenField) =>
     setFocusedField((current) => (current === field ? null : current))
 
+  if (input.missingIdentity?.kind === "workspace" && input.missingIdentity.folderProblem) {
+    return <CodevalancheStudioMissingFolder key={input.missingIdentity.id} problem={input.missingIdentity.folderProblem} workspaceId={input.missingIdentity.id} project={input.missingProject ?? null} />
+  }
   if (input.missingIdentity) {
     const isWorkspace = input.missingIdentity.kind === "workspace"
     return (
@@ -122,6 +128,7 @@ export function CodevalancheStudioMissingWorkspace(input: {
     )
   }
 
+  const notice = isCodevalancheStudioDeletedProjectNotice(input.openFolderError)
   const harness = describeCodevalancheStudioStartHarness(input.harness, studioT)
   // A trimmed copy answers ONE question - is there anything to send - and is
   // never what gets sent. The first prompt used to be forwarded trimmed, which
@@ -300,7 +307,7 @@ export function CodevalancheStudioMissingWorkspace(input: {
         ) : null}
 
         {input.openFolderError ? (
-          <div role="alert" className="mt-4 break-words text-center text-platform-caption text-[var(--cv-danger)]">
+          <div role={notice ? "status" : "alert"} className={`mt-4 break-words text-center text-platform-caption ${notice ? "text-[var(--cv-fg-muted)]" : "text-[var(--cv-danger)]"}`}>
             <CodevalancheStudioDisplayMessageText message={input.openFolderError} />
           </div>
         ) : null}

@@ -298,7 +298,7 @@ impl NaturalHost {
             if final_path.exists() {
                 std::fs::remove_file(fs::path(root, &asset.relative_path, true)?)?
             }
-            codevalanche_fs_journal::atomic::move_entry(
+            codevalanche_fs_atomic::atomic::move_entry(
                 &fs::path(root, &stage_relative, true)?,
                 &fs::path(root, &asset.relative_path, true)?,
             )?;

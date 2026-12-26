@@ -59,6 +59,7 @@ pub fn validate(method: &str, q: &BTreeMap<String, String>, body: &Value) -> Pro
             ("path", 4096),
             ("base", 255),
             ("sha", 64),
+            ("skip", 10),
         ] {
             // The query schema is zod (code points); the body's refine is `.length`.
             if q.get(k).is_some_and(|v| v.chars().count() > max) {

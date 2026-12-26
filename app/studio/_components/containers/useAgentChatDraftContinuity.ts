@@ -1,6 +1,7 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useSyncExternalStore, type Dispatch, type SetStateAction } from "react"
+import { readAgentChatDraftDisplayBody } from "./agentChatRunLifecycleEntries.ts"
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react"
 import type { StudioAction, StudioChatState } from "@/app/studio/_state/studioReducer"
 import type { CodevalancheWorkspaceManifest, CodevalancheWorkspaceConversationReport } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import { buildCodevalancheWorkspaceRevisionToken, type CodevalancheWorkspaceAgentCoordinationDecision } from "@/lib/codevalanche/workspace/workspaceRevision.ts"
@@ -11,7 +12,9 @@ import { readStudioComposerReferenceSpellings } from "@/app/studio/_components/c
 import { runAfterCodevalancheStudioBootAdmission } from "@/lib/ui/codevalancheStudioBackgroundReads"
 import { resolveStudioModelPreference } from "@/lib/codevalanche/studio/studioUiStateDocument.ts"
 import { buildStudioChatAttachmentBatchId } from "./studioChatAttachmentModel"
-import { isDurableDraftAlreadySent } from "./agentChatDurableDraftAlreadySent.ts"
+import "./agentChatLostFollowUpStorage.ts"
+import { normalizeStoredComposerDraftAttachment } from "./studioComposerDraftAttachmentStorage.ts"
+import { isDurableDraftAlreadySent, keepUnsentDraftFiles } from "./agentChatDurableDraftAlreadySent.ts"
 import { readAgentChatSavedConversationModel } from "./agentChatSavedConversationModel.ts"
 import { buildAgentChatWorkspaceRevisionTransition } from "./agentChatWorkspaceRevisionTransition"
 import { resolveAgentChatWorkspaceRevisionSensitiveBaseline } from "./agentChatWorkspaceRevisionBaseline"
@@ -25,7 +28,7 @@ import type { CodevalancheModelPreference } from "../../../../lib/ai/codevalanch
 import { fetchStudioAppUiState, fetchStudioWorkspaceComposerDraft, flushPendingStudioDurableWrites } from "./studioDurableUiStateClient.ts"
 import { readStoredComposerRunDraftState, writeStoredComposerRunDraftState } from "./studioComposerDraftStorage.ts"
 import { buildStudioChatComposerRunDraft, patchStudioChatComposerRunDraft } from "./studioComposerRunDraftModel.ts"
-import { buildAgentChatRunChoiceSelection, isAgentChatRestorableRunChoice, isAgentChatRunChoiceAvailable, resolveAgentChatConfiguredInitialSelection } from "./agentChatNativeDefaultSelection.ts"
+import { buildAgentChatRunChoiceSelection, isAgentChatRestorableRunChoice, isAgentChatRunChoiceAvailable, resolveAgentChatConfiguredFallbackSelection, resolveAgentChatConfiguredInitialSelection } from "./agentChatNativeDefaultSelection.ts"
 import { classifyCodevalancheModelSelection, isCodevalancheAgentDefaultRunChoice, type CodevalancheRunModelChoice } from "../../../../lib/ai/codevalancheProviderContracts.ts"
 import { getCodevalancheSessionSnapshot, getCodevalancheSessionServerSnapshot, subscribeToCodevalancheSession, beginCodevalancheSessionBoundRequest, mayCodevalancheSessionBoundRequestPublish } from "../../../../lib/codevalanche/session/codevalancheSessionStore.ts"
 
@@ -247,11 +250,22 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
     getComposerDraftWorkspaceRevision, captureComposerDraftHydrationState, patchActiveComposerDraft,
     setSelectedChatModelReasoning, terminalDefaultChatModelId, takeLeavingComposerCarry } = ports
   const session = useSyncExternalStore(subscribeToCodevalancheSession, getCodevalancheSessionSnapshot, getCodevalancheSessionServerSnapshot)
+  /**
+   * A start opens with an empty cache and the person's saved model is still
+   * being read. Until that answer the composer has NO model: filled in with the
+   * default, a Send pressed in that moment went to another agent and account,
+   * and the saved model came up 80 ms later (Windows, 23 Dec 2026). The default
+   * is for a person who never chose; a failed read does not say that.
+   */
+  const [savedModelAnswer, setSavedModelAnswer] = useState<{ conversationKey: string; neverChosen: boolean; draftOwnsModel: boolean } | null>(null)
+  const savedModelRead = savedModelAnswer?.conversationKey === activeConversationKey ? savedModelAnswer : null
+  const mayOpenOnDefaultModel = savedModelRead?.neverChosen
+    ?? !(session.authorized || ["restoring", "revalidating", "temporarily-unavailable"].includes(session.status))
   // The transcript as it is when the saved draft comes back, not when the read began.
   const latestConversationRef = useRef(input.conversation)
   latestConversationRef.current = input.conversation
   // Words this hook put back from the saved copy, until the person edits them.
-  const durableRestoreRef = useRef<{ conversationKey: string; body: string; updatedAt: string } | null>(null)
+  const durableRestoreRef = useRef<{ conversationKey: string; body: string; updatedAt: string; withFiles?: boolean } | null>(null)
   function selectCapturedChoice(choice: CodevalancheRunModelChoice, modelId?: string) {
     const selected = buildAgentChatRunChoiceSelection(choice, modelId, chat.chatModelOptions)
     if (isCodevalancheAgentDefaultRunChoice(choice)) dispatch({ type: "chat/setSelectedRunModelChoice", choice })
@@ -372,7 +386,7 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
       restoredDraft: restoredDraft && !isCodevalancheAgentDefaultRunChoice(restoredDraft.modelChoice) ? restoredDraft : null,
     })
     const fallbackDraft = buildStudioChatComposerDraft({
-      modelId: conversationModelFallback.modelId || terminalDefaultChatModelId || "",
+      modelId: conversationModelFallback.modelId || (mayOpenOnDefaultModel ? terminalDefaultChatModelId : null) || "",
       reasoningEffort: conversationModelFallback.reasoningEffort,
       mode: "chat",
       body: "",
@@ -411,12 +425,21 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
       liveBatchId: chat.attachmentBatchId,
       runningTurn: chat.pendingPrompt?.attachments ?? null,
     })
+    // Its own message, still leaving, already stands above the box. The saved copy stays
+    // until the run is confirmed: a refused start or a restart brings the words back.
+    const leaving = openingDraft.pendingAdmissionReceipt === true && !!chat.pendingPrompt
+      && openingDraft.pendingAdmissionKey === chat.pendingPrompt.id
+      && openingDraft.body.trim() === readAgentChatDraftDisplayBody(chat.pendingPrompt).trim()
     const activeDraft = {
       ...openingDraft,
+      ...(leaving ? { copyOf: undefined } : {}), // The box is empty: what it holds next is new.
       attachments: restoredAttachments.draft,
       attachmentBatchId: restoredAttachments.attachmentBatchId,
     }
-    locallyRestoredComposerModelRef.current = Boolean(restoredDraft?.modelId?.trim() || restoredDraft?.modelChoice || savedPreference)
+    // N43: the opening rule may drop an untouched draft's filled-in model. A
+    // composer opened with none owns none, so the fallbacks below may fill it.
+    const openedWithoutModel = !activeDraft.modelId?.trim() && !activeDraft.modelChoice
+    locallyRestoredComposerModelRef.current = !openedWithoutModel && Boolean(restoredDraft?.modelId?.trim() || restoredDraft?.modelChoice || savedPreference)
     composerDraftRef.current = activeDraft
     // Provenance (defect D): a composer that opens with no model of its own on
     // record HERE (the local cache is empty after an unclean exit, and a saved
@@ -426,18 +449,19 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
     // cache IS the person's choice there). A filled-in model is no one's
     // choice: the conversation's own saved model, or the durable app-wide last
     // choice, replaces it when it becomes readable.
-    const openedOnFallback = !repairedWorkerDraft && !capturedPreference && !(restoredDraft?.modelId?.trim() || restoredDraft?.modelChoice)
+    const openedOnFallback = !repairedWorkerDraft && !capturedPreference && (openedWithoutModel || !(restoredDraft?.modelId?.trim() || restoredDraft?.modelChoice))
     filledInModelRef.current = openedOnFallback && (isDraftConversation ? !conversationModelFallback.modelId : !conversationModelId)
       ? { conversationKey: activeConversationKey, isModelCurrent: captureComposerDraftHydrationState().isModelCurrent }
       : null
     workspaceRevisionRef.current = getComposerDraftWorkspaceRevision(activeDraft)
-    dispatch({ type: "chat/setPrompt", prompt: activeDraft.body })
+    const shownBody = leaving ? "" : activeDraft.body
+    dispatch({ type: "chat/setPrompt", prompt: shownBody })
     // Switching conversations REPLACES the reference set with the incoming
     // draft's own — which for a conversation that has none is the empty set.
     // That is what stops the previous thread's quotes from riding along.
     dispatch({
       type: "chat/setComposerReferences",
-      references: readStudioComposerReferenceSpellings(activeDraft),
+      references: leaving ? [] : readStudioComposerReferenceSpellings(activeDraft),
     })
     dispatch({ type: "chat/setAttachmentBatchId", batchId: activeDraft.attachmentBatchId })
     dispatch({ type: "chat/setPendingAttachments", attachments: restoredAttachments.composer })
@@ -459,7 +483,7 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
     // Typed in the box this conversation replaces, after the person had already
     // asked for this one: the words are theirs for HERE (audit 23 Nov 2026).
     // Saved like any edit, so the durable restore below leaves them alone.
-    const carried = takeLeavingComposerCarry?.(activeDraft.body) ?? null
+    const carried = takeLeavingComposerCarry?.(shownBody) ?? null
     if (carried) {
       dispatch({ type: "chat/setPrompt", prompt: carried })
       patchActiveComposerDraft({ body: carried })
@@ -519,11 +543,20 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
       // already refuses to overwrite a composer the user has touched, which is
       // exactly the case a late answer produces — so neither of them may sit in
       // front of the permission request the submit gate is waiting for.
-      const [appUiState, durableDraft] = await runAfterCodevalancheStudioBootAdmission(() => Promise.all([
+      // With no model on screen they DO decide it, so then they go at once.
+      // Until the saved draft was read, it may hold a model of its own.
+      let draftOwnsModel = true
+      const readSaved = () => Promise.all([
         fetchStudioAppUiState(),
-        fetchStudioWorkspaceComposerDraft({ workspaceId, conversationId }),
-      ]))
+        fetchStudioWorkspaceComposerDraft({ workspaceId, conversationId }, owns => { draftOwnsModel = owns }),
+      ])
+      const opened = composerDraftRef.current
+      const [appUiState, durableDraft] = await (opened?.modelId?.trim() || opened?.modelChoice || hasLocallyRestoredModel
+        ? runAfterCodevalancheStudioBootAdmission(readSaved) : readSaved())
       if (cancelled || activeConversationKeyRef.current !== conversationKeyAtStart || !mayCodevalancheSessionBoundRequestPublish(sessionFence)) return
+      setSavedModelAnswer({ conversationKey: conversationKeyAtStart,
+        neverChosen: Boolean(appUiState && !appUiState.lastModelChoicePreference && !appUiState.lastModelPreference),
+        draftOwnsModel })
 
       const restored = composerDraftRef.current
       // An edited .27 draft with an empty model could belong to either
@@ -550,9 +583,12 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
       const durableIsNewerThanClear = !Number.isFinite(clearedAtMs) || Date.parse(durableDraft?.updatedAt ?? "") > clearedAtMs
       let restoredDurableModel = false
       const durableAlreadySent = isDurableDraftAlreadySent({ draft: durableDraft, entries: latestConversationRef.current?.entries })
+      const durableFiles = durableDraft?.attachments?.length && !durableAlreadySent && chat.pendingChatAttachments.length === 0
+        ? keepUnsentDraftFiles({ files: durableDraft.attachments, updatedAt: durableDraft.updatedAt, entries: latestConversationRef.current?.entries })
+          .flatMap((file) => normalizeStoredComposerDraftAttachment(file, workspaceId) ?? []) : []
       if (durableDraft && composerIsUntouched && durableIsNewerThanClear && !durableAlreadySent
-        && (durableDraft.body.trim().length > 0 || durableDraft.references.length > 0 || durableDraft.executionContext)) {
-        durableRestoreRef.current = { conversationKey: conversationKeyAtStart, body: durableDraft.body, updatedAt: durableDraft.updatedAt }
+        && (durableDraft.body.trim().length > 0 || durableDraft.references.length > 0 || durableDraft.executionContext || durableFiles.length > 0)) {
+        durableRestoreRef.current = { conversationKey: conversationKeyAtStart, body: durableDraft.body, updatedAt: durableDraft.updatedAt, withFiles: durableFiles.length > 0 }
         // A cached or explicitly changed binding wins; otherwise the restored
         // draft owns its model and effort before workspace/app fallbacks.
         const durableCapturedPreference = !hasLocallyRestoredModel && hydrationState.isModelCurrent() && durableChoice
@@ -566,11 +602,17 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
           references: durableDraft.references,
           executionContext: durableDraft.executionContext,
           ...(durableDraft.workspaceRevision ? { workspaceRevision: durableDraft.workspaceRevision } : {}),
+          // The next file joins the batch these were uploaded in.
+          ...(durableFiles.length > 0 ? { attachments: durableFiles, attachmentBatchId: durableFiles[0]!.batchId, removedAttachments: durableDraft.removedAttachments } : {}),
           ...(durableCapturedPreference ?? (durableModelPreference ? { ...durableModelPreference, modelChoice: undefined } : {})),
         })
         if (durableDraft.workspaceRevision) workspaceRevisionRef.current = durableDraft.workspaceRevision
         dispatch({ type: "chat/setPrompt", prompt: durableDraft.body })
         dispatch({ type: "chat/setComposerReferences", references: durableDraft.references })
+        if (durableFiles.length > 0) {
+          dispatch({ type: "chat/setAttachmentBatchId", batchId: durableFiles[0]!.batchId })
+          dispatch({ type: "chat/setPendingAttachments", attachments: durableFiles })
+        }
         if (durableCapturedPreference && durableChoice) {
           restoredDurableModel = true
           selectCapturedChoice(durableChoice, capturedDurableModelId)
@@ -680,6 +722,15 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
     if (!restored || restored.conversationKey !== activeConversationKey) return
     const live = composerDraftRef.current?.body ?? ""
     if (live !== restored.body) { durableRestoreRef.current = null; return }
+    if (restored.withFiles) {
+      const unsent = (files: StudioChatState["pendingChatAttachments"]) => keepUnsentDraftFiles({ files, updatedAt: restored.updatedAt, entries: input.conversation?.entries })
+      const files = composerDraftRef.current?.attachments ?? []
+      const kept = unsent(files)
+      if (kept.length < files.length) {
+        patchActiveComposerDraft({ attachments: kept })
+        dispatch({ type: "chat/setPendingAttachments", attachments: unsent(chat.pendingChatAttachments) })
+      }
+    }
     if (!isDurableDraftAlreadySent({ draft: restored, entries: input.conversation?.entries })) return
     durableRestoreRef.current = null
     patchActiveComposerDraft({ body: "" })
@@ -705,11 +756,17 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
     if (!isActiveConversationChatStateCurrent) return
     if (chat.chatModelsStatus === "loading") return
     if (chat.chatModelsReadOnlyPresentation || unresolvedAutomaticScope.current === activeConversationKey) return
+    if (!mayOpenOnDefaultModel) return
     if (chat.selectedChatRunChoice || chat.selectedChatModelId?.trim() || locallyRestoredComposerModelRef.current) return
     // Local restore runs earlier in this effect flush. Its dispatch has not
     // rendered yet, but its live draft already owns the restored selection.
     if (composerDraftRef.current?.modelChoice || composerDraftRef.current?.modelId?.trim()) return
-    if (!terminalDefaultChatModelId) return
+    if (!terminalDefaultChatModelId) {
+      // No catalog row can run, but an account added inside the app can.
+      const connected = resolveAgentChatConfiguredFallbackSelection(chat.chatConfiguredConnectionInventory)
+      if (connected) selectCapturedChoice(connected)
+      return
+    }
     const terminalOption = chat.chatModelOptions.find(option => option.id === terminalDefaultChatModelId)
     const terminalChoice = terminalOption?.modelChoice
     const preferred = terminalOption?.isDefault === true ? resolveAgentChatConfiguredInitialSelection({ inventory: chat.chatConfiguredConnectionInventory, terminalModelId: terminalDefaultChatModelId, terminalChoice }) : null
@@ -724,6 +781,7 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
     chat.chatConfiguredConnectionInventory,
     chat.chatModelOptions,
     terminalDefaultChatModelId,
+    mayOpenOnDefaultModel,
   ])
   /**
    * A window that is going away must not take the last debounced sentence with
@@ -732,12 +790,19 @@ export function useAgentChatComposerDraftHydration(ports: HydrationPorts) {
   useEffect(() => {
     if (typeof window === "undefined") return
     const flush = () => flushPendingStudioDurableWrites()
-    window.addEventListener("pagehide", flush)
+    const leave = () => flushPendingStudioDurableWrites({ leaving: true })
+    window.addEventListener("pagehide", leave)
     document.addEventListener("visibilitychange", flush)
     return () => {
-      window.removeEventListener("pagehide", flush)
+      window.removeEventListener("pagehide", leave)
       document.removeEventListener("visibilitychange", flush)
       flush()
     }
   }, [])
+  // Made already, but with no message and no model of its own, neither saved nor
+  // in its draft: like New task, it opens on the person's last choice or the default.
+  const report = input.conversation
+  const hasNoModelOfItsOwn = Boolean(report && !report.entries?.length && !report.entryTotal && !report.modelPreference && !report.modelId?.trim()
+    && (savedModelRead ? !savedModelRead.draftOwnsModel : mayOpenOnDefaultModel))
+  return { hasNoModelOfItsOwn, isReadingSavedModel: !savedModelRead && !mayOpenOnDefaultModel && !chat.selectedChatRunChoice && !chat.selectedChatModelId?.trim() }
 }

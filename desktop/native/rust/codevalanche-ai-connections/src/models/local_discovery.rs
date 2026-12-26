@@ -93,6 +93,17 @@ pub fn parse_models(provider: &str, payload: &Value) -> Vec<Value> {
                 "id":format!("{provider}:{id}"),"rawId":id,"label":label,"providerId":provider,
                 "requiresApiKey":false,"isLocalOfflineCapable":true,"isStaticPlaceholder":false
             });
+            if matches!(provider, "lmstudio" | "openai-compatible-local" | "ollama") {
+                let includes = |values: &Value, tag: &str| {
+                    values.as_array().is_some_and(|items| items.iter().any(|item| item == tag))
+                };
+                if (provider == "lmstudio" && row["type"] == "vlm")
+                    || includes(&row["capabilities"], "vision")
+                    || includes(&row["input_modalities"], "image")
+                {
+                    model["seesImages"] = json!(true);
+                }
+            }
             if managed
                 && lifecycle["status"] == "ready"
                 && lifecycle["modelReady"] == true
@@ -115,6 +126,7 @@ pub fn parse_models(provider: &str, payload: &Value) -> Vec<Value> {
 }
 pub fn apply_contexts(models: &mut [Value], native: &Value) {
     let mut contexts = BTreeMap::new();
+    let mut vision = std::collections::BTreeSet::new();
     for row in native["data"].as_array().into_iter().flatten() {
         let Some(id) = row["id"]
             .as_str()
@@ -123,6 +135,9 @@ pub fn apply_contexts(models: &mut [Value], native: &Value) {
         else {
             continue;
         };
+        if row["type"] == "vlm" {
+            vision.insert(id);
+        }
         let loaded = if row.get("state").is_none() || row["state"] == "loaded" {
             positive(&row["loaded_context_length"])
         } else {
@@ -137,6 +152,9 @@ pub fn apply_contexts(models: &mut [Value], native: &Value) {
         .iter_mut()
         .filter(|model| model["providerId"] == "lmstudio" && model["isStaticPlaceholder"] != true)
     {
+        if model["rawId"].as_str().is_some_and(|id| vision.contains(id)) {
+            model["seesImages"] = json!(true);
+        }
         if let Some((loaded, maximum)) = model["rawId"].as_str().and_then(|id| contexts.get(id)) {
             if let Some(tokens) = loaded {
                 model["loadedContextWindowTokens"] = json!(tokens);
@@ -215,4 +233,24 @@ impl Drop for ContextProbe {
     fn drop(&mut self) {
         self.cancel.cancel();
     }
+}
+
+#[cfg(test)]
+#[test]
+fn external_vision_follows_verified_model_metadata() {
+    let mut models = parse_models("lmstudio", &json!({"data":[{"id":"plain"},{"id":"plain-extra"}]}));
+    apply_contexts(&mut models, &json!({"data":[
+        {"id":"plain","type":"vlm"},
+        {"id":"plain-extra","type":"llm","max_context_length":4096}
+    ]}));
+    let row = |id: &str| models.iter().find(|m| m["rawId"] == id).unwrap();
+    assert_eq!(row("plain")["seesImages"], true);
+    assert_ne!(row("plain-extra")["seesImages"], true);
+    assert_eq!(row("plain-extra")["maxContextWindowTokens"], 4096);
+
+    let catalog = json!({"data":[{"id":"sample","input_modalities":["text","image"]}]});
+    assert_eq!(parse_models("openai-compatible-local", &catalog)[0]["seesImages"], true);
+    let tags = json!({"models":[{"name":"sample","capabilities":["vision"]}]});
+    assert_eq!(parse_models("ollama", &tags)[0]["seesImages"], true);
+    assert_ne!(parse_models("creator-local", &tags)[0]["seesImages"], true);
 }

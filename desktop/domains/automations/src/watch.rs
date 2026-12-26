@@ -82,7 +82,7 @@ fn fingerprint(root: &str, file: &str) -> Option<(String, u64)> {
         return None;
     }
     Some((
-        codevalanche_fs_journal::meta::hash_bytes(&bytes),
+        codevalanche_fs_atomic::meta::hash_bytes(&bytes),
         before.len(),
     ))
 }

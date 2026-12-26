@@ -21,11 +21,12 @@ import { parseConversationListRevision, type StudioConversationList } from "./co
 import { wasCodevalancheStudioWorkspaceRemoved } from "../codevalancheStudioProjectTabsStore.ts"
 import { withoutCodevalancheStudioRemovedWorkspaces } from "../codevalancheStudioRemovedWorkspaces.ts"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts"
+import type { CodevalancheAccountSubject } from "../../../../lib/codevalanche/session/sessionTypes.ts"
 
-export type CodevalancheStudioBootstrapSubject = { tenantId: string; userId: string }
+export type CodevalancheStudioBootstrapSubject = CodevalancheAccountSubject
 
 export type CodevalancheStudioBootstrapResult =
-  | { kind: "ready"; props: CodevalancheStudioShellProps; conversationList?: StudioConversationList; permanentlyDeleted?: true; deletionConfirmed?: () => boolean }
+  | { kind: "ready"; props: CodevalancheStudioShellProps; conversationList?: StudioConversationList; permanentlyDeleted?: true; folderGone?: true; projectNotFound?: true; deletionConfirmed?: () => boolean }
   | { kind: "redirect"; href: string }
   | { kind: "not-found" }
 
@@ -37,6 +38,8 @@ type BootstrapInput = {
   subject?: CodevalancheStudioBootstrapSubject
   fetcher?: (url: string, init: RequestInit) => Promise<Response>
   now?: () => string
+  /** The project this window shows now: when the list no longer has it, its own address says whether it is gone. */
+  shownWorkspaceId?: string
 }
 
 type TranscriptPayload = {
@@ -54,6 +57,8 @@ type BootstrapWorkspace = {
  * conversation agree, so no temporary workspace can create Tasks on mount.
  * The ordinary SSR page continues to own its original loader unchanged.
  */
+const projectRecord = (id: string) => codevalancheRoutePath("/api/codevalanche/workspaces/:param", id)
+
 export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Promise<CodevalancheStudioBootstrapResult> {
   const params = input.searchParams
   const tab = params.get("tab") ?? undefined
@@ -80,10 +85,14 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
 
   const subject = input.subject ?? (await read<{ session: CodevalancheStudioBootstrapSubject }>(codevalancheRoutePath("/api/codevalanche/auth/session"))).session
   if (!subject?.tenantId || !subject.userId) throw new Error("studio_bootstrap_identity_unavailable")
-  const { workspaces: listed } = await read<{ workspaces: CodevalancheWorkspaceSummary[] }>(codevalancheRoutePath("/api/codevalanche/workspaces"))
+  const { workspaces: listed, unavailableWorkspaces: unavailable = [] } = await read<{
+    workspaces: CodevalancheWorkspaceSummary[]; unavailableWorkspaces?: CodevalancheWorkspaceSummary[]
+  }>(codevalancheRoutePath("/api/codevalanche/workspaces"))
   if (!Array.isArray(listed)) throw new Error("studio_bootstrap_workspace_list_unavailable")
   // Bug 9: an answer that left the server before a delete does not bring the project back.
-  const workspaces = withoutCodevalancheStudioRemovedWorkspaces(listed)
+  // A project whose folder is not where it was keeps its place in every list; it opens on the reason.
+  const workspaces = withoutCodevalancheStudioRemovedWorkspaces(unavailable.length > 0 ? [...listed, ...unavailable] : listed)
+  const openable = workspaces.filter(workspace => !workspace.folderProblem)
   const projectId = params.get("project")?.trim()
   const projectContext = projectId ? { projectId, specId: params.get("spec")?.trim() || null } : null
   let workspaceId = params.get("workspaceId")?.trim() || undefined
@@ -117,7 +126,12 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
     }
   }
 
-  const workspaceRoute = resolveCodevalancheStudioWorkspaceRoute({ workspaces, requestedWorkspaceId: workspaceId, projectContext })
+  const workspaceRoute = resolveCodevalancheStudioWorkspaceRoute({
+    // "Just open something" skips a project this window already gave up on.
+    workspaces: workspaceId ? openable : openable.filter(workspace => !wasCodevalancheStudioWorkspaceRemoved(workspace.id)),
+    requestedWorkspaceId: workspaceId,
+    projectContext,
+  })
   const props: CodevalancheStudioShellProps = {
     composerDraftStorageSubject: { tenantId: subject.tenantId, userId: subject.userId },
     workspaces,
@@ -128,10 +142,26 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
     initialProjectScopedDraft: params.get("projectScoped") === "1",
     projectContext,
   }
-  if (workspaceRoute.kind === "missing") return { kind: "ready", props: { ...props, missingIdentity: { kind: "workspace", id: workspaceRoute.requestedWorkspaceId } } }
+  if (workspaceRoute.kind === "missing") {
+    const id = workspaceRoute.requestedWorkspaceId
+    const missing = { kind: "ready" as const, props: { ...props, missingIdentity: { kind: "workspace" as const, id } } }
+    // Its folder was moved, removed or replaced: the project is not gone. Whoever opened it, and a start
+    // whose saved session names it, reads why instead of landing in another project.
+    const withoutFolder = (folderProblem: "folder_unavailable" | "folder_replaced") =>
+      ({ ...missing, folderGone: true as const, props: { ...props, missingIdentity: { kind: "workspace" as const, id, folderProblem } } })
+    const folderProblem = workspaces.find(workspace => workspace.id === id)?.folderProblem
+    if (folderProblem) return withoutFolder(folderProblem)
+    const linked = Boolean(params.get("workspaceId")?.trim())
+    if (!linked && workspaceRoute.requestedWorkspaceId !== input.shownWorkspaceId || wasCodevalancheStudioWorkspaceRemoved(workspaceRoute.requestedWorkspaceId)) return missing
+    const refusal = await read(projectRecord(workspaceRoute.requestedWorkspaceId)).then(() => null, (error: unknown) => error)
+    checkActive()
+    if (isProjectNotFound(refusal)) return { ...missing, projectNotFound: true }
+    const refused = linked ? unavailableProjectFolder(refusal) : undefined
+    return refused ? withoutFolder(refused) : missing
+  }
   if (workspaceRoute.kind === "empty") return { kind: "ready", props }
 
-  const resource = codevalancheRoutePath("/api/codevalanche/workspaces/:param", workspaceRoute.workspaceId)
+  const resource = projectRecord(workspaceRoute.workspaceId)
   const transcriptHref = (id: string) => `${resource}/conversation?slice=1&conversationId=${encodeURIComponent(id)}&limit=80`
   // The registry has confirmed the workspace. Start the known or requested
   // conversation transcript in parallel with the manifest and conversation list;
@@ -163,8 +193,8 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
     studioModelPreference = manifest.studioModelPreference
     allConversations = conversations.conversations
   } catch (error) {
-    if (error instanceof StudioReadFailure && error.status === 404) return { kind: "ready", props: { ...props, missingIdentity: { kind: "workspace", id: workspaceRoute.workspaceId } } }
-    throw error
+    if (error instanceof StudioReadFailure && error.status === 404) return { kind: "ready", ...(isProjectNotFound(error) ? { projectNotFound: true } : {}), props: { ...props, missingIdentity: { kind: "workspace", id: workspaceRoute.workspaceId } } }
+    throw nameFailedProject(error, workspaceRoute.workspaceId)
   }
   if (!workspace || !Array.isArray(allConversations)) throw new Error("studio_bootstrap_workspace_unavailable")
 
@@ -208,7 +238,7 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
     if (error instanceof StudioReadFailure && error.status === 404 && error.message !== "studio_read_response_invalid") {
       return { kind: "ready", props: { ...props, missingIdentity: { kind: "conversation", id: conversationRoute.conversationId } } }
     }
-    throw error
+    throw nameFailedProject(error, workspaceRoute.workspaceId)
   }
   const { slice, page: slicePage } = payload
   if (!slice?.conversationReport || !Array.isArray(slice.agentLoopHistory)) throw new Error("studio_bootstrap_conversation_unavailable")
@@ -280,4 +310,20 @@ export async function loadCodevalancheStudioBootstrap(input: BootstrapInput): Pr
   }
   const conversationList = listRevision ? { workspaceId: workspaceRoute.workspaceId, revision: listRevision, conversations: allConversations } : undefined
   return { kind: "ready", props, ...(conversationList ? { conversationList } : {}) }
+}
+
+function nameFailedProject(error: unknown, workspaceId: string): unknown {
+  if (error instanceof StudioReadFailure) error.workspaceId = workspaceId
+  return error
+}
+
+/** The project is registered, but its folder was moved, removed or replaced by another one. */
+function unavailableProjectFolder(error: unknown) {
+  if (!(error instanceof StudioReadFailure) || error.status !== 409) return undefined
+  return (["folder_unavailable", "folder_replaced"] as const).find(code => error.code === code || error.message === code)
+}
+
+/** The server knows its projects and this one is not among them; a read that failed, or a route not yet up, says nothing. The project's own route sends the sentence without the code. */
+function isProjectNotFound(error: unknown): boolean {
+  return error instanceof StudioReadFailure && error.status === 404 && [error.code, error.message].some(answer => answer === "workspace_not_found" || answer === "Workspace not found.")
 }

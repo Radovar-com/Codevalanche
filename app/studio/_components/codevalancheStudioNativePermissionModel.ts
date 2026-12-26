@@ -302,6 +302,12 @@ export function readCodevalancheStudioRememberedHarnessMode(
   return mode && mode.harnessId === scope.harnessId ? mode : null
 }
 
+/** The mode the harness last said it starts in, as a mode that can be sent; null when it is unknown or no such mode. */
+export function readCodevalancheStudioRememberedHarnessModeId(scope: CodevalancheStudioHarnessModeMemoryScope): string | null {
+  const harnessMode = readCodevalancheStudioRememberedHarnessMode(scope)
+  return harnessMode && resolveCodevalancheHarnessPermissionModeRowId({ harnessId: scope.harnessId, harnessMode, listedModeIds: [harnessMode.modeId] })
+}
+
 export function rememberCodevalancheStudioHarnessMode(
   scope: CodevalancheStudioHarnessModeMemoryScope,
   mode: CodevalancheHarnessPermissionModeReport | null | undefined,

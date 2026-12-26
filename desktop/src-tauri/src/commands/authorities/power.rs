@@ -100,8 +100,6 @@ const SCOPE_CLAIM_KEYS: &[&str] = &[
     "executesWhileSuspended",
 ];
 
-const HOST_ENV_ALLOW_LIST: &[&str] = &["SystemRoot", "WINDIR", "ComSpec", "PATHEXT", "TEMP", "TMP"];
-
 const REQUEST_INVALID: &str = "power_request_invalid";
 
 pub fn executable_name() -> &'static str {
@@ -534,20 +532,7 @@ pub fn resolve_settings_path(user_data_path: &Path, env: &BTreeMap<String, Strin
 /// The allow-listed environment, looked up case-insensitively (Git Bash spells
 /// it `SYSTEMROOT`, PowerShell `SystemRoot`).
 pub fn build_host_env(source: &BTreeMap<String, String>) -> BTreeMap<String, String> {
-    if !cfg!(windows) {
-        return BTreeMap::new();
-    }
-    let mut env = BTreeMap::new();
-    for name in HOST_ENV_ALLOW_LIST {
-        let found = source
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.clone());
-        if let Some(value) = found.filter(|value| !value.is_empty()) {
-            env.insert((*name).to_owned(), value);
-        }
-    }
-    env
+    codevalanche_platform::launch::restricted_host_env(source)
 }
 
 // ---------------------------------------------------------------------------

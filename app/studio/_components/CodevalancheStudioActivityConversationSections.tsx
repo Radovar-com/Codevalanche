@@ -37,6 +37,7 @@ import { subscribeAgentChatRunBoundary } from "./containers/agentChatRunBoundary
 const MAX_RUNS = 24
 const MAX_PULL_REQUESTS = 5
 const SOURCES_SHOWN = 3
+const OUTPUT_FILES_SHOWN = 3
 
 type PullRequestState = Pick<CodevalanchePullRequestDetail, "state" | "draft" | "title">
 export type CodevalancheActivityConversationPullRequest = CodevalancheActivityPullRequestRef & { state: PullRequestState | null }
@@ -174,15 +175,43 @@ export type CodevalancheActivityOutput =
   | { kind: "server"; key: string; url: string; label: string }
   | { kind: "file"; key: string; path: string; label: string }
 
-/** What the conversation produced: running local servers and the files it wrote. */
+/** "View all": the whole list behind a section that shows its latest three. */
+function ActivityViewAll(input: {
+  testId: string
+  items: readonly { key: string; title: string; label: string; link: boolean; onSelect: () => void }[]
+}) {
+  const viewAllRef = useRef<HTMLButtonElement | null>(null)
+  const [viewAllPlace, setViewAllPlace] = useState<{ side: "left" | "right" | "bottom"; sideOffset: number }>({ side: "bottom", sideOffset: 4 })
+  return <DropdownMenu onOpenChange={(nextOpen) => {
+    if (nextOpen) setViewAllPlace(placeCodevalancheActivityMenuFrom(viewAllRef.current, 238))
+  }}>
+    <DropdownMenuTrigger asChild>
+      <Button ref={viewAllRef} variant="native" size="unstyled" type="button" data-testid={`${input.testId}-view-all`}
+        className="text-[11px] font-medium text-[var(--cv-fg-muted)] transition-colors ui-hover-surface ui-hover-ink">{studioT("studio.activity.viewAll")}</Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent side={viewAllPlace.side} align={viewAllPlace.side === "bottom" ? "end" : "start"} sideOffset={viewAllPlace.sideOffset} collisionPadding={8} data-codevalanche-activity-portal data-testid={`${input.testId}-all`}
+      className="max-h-56 w-[238px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-[var(--cv-radius-panel)] p-1">
+      {input.items.map((item) => <DropdownMenuItem key={item.key} className="min-h-[26px] rounded-cv-control py-1 text-platform-caption" title={item.title} onSelect={item.onSelect}>
+        {item.link ? <Link2 aria-hidden className="size-[var(--cv-icon)]" /> : <FileText aria-hidden className="size-[var(--cv-icon)]" />}
+        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      </DropdownMenuItem>)}
+    </DropdownMenuContent>
+  </DropdownMenu>
+}
+
+/** What the conversation produced: running local servers and the files it wrote, the latest three, then the whole list. */
 export function CodevalancheStudioActivityOutputsSection(input: {
   outputs: readonly CodevalancheActivityOutput[]
   onOpenServer: (url: string) => void
   onOpenFile: (path: string) => void
 }) {
   if (input.outputs.length === 0) return null
-  return <LabeledSection label={studioT("studio.activity.outputs")}>
-    {input.outputs.map((output) => output.kind === "server"
+  const files = input.outputs.flatMap((output) => output.kind === "file" ? [output] : [])
+  const viewAll = files.length > OUTPUT_FILES_SHOWN ? <ActivityViewAll testId="activity-outputs" items={files.map((file) => ({
+    key: file.key, title: file.path, label: file.path, link: false, onSelect: () => input.onOpenFile(file.path),
+  }))} /> : undefined
+  return <LabeledSection label={studioT("studio.activity.outputs")} headerAction={viewAll}>
+    {input.outputs.filter((output) => output.kind === "server" || files.indexOf(output) < OUTPUT_FILES_SHOWN).map((output) => output.kind === "server"
       ? <CodevalancheStudioActivityRow key={output.key} data-testid="activity-output-server" icon={<Globe aria-hidden className="size-[var(--cv-icon)]" />}
         label={<span className="font-mono text-[11.5px]">{output.label}</span>} title={output.url} external onClick={() => input.onOpenServer(output.url)} />
       : <CodevalancheStudioActivityRow key={output.key} data-testid="activity-output-file" icon={<FileText aria-hidden className="size-[var(--cv-icon)]" />}
@@ -216,8 +245,6 @@ export function CodevalancheStudioActivitySourcesSection(input: {
   onOpenFile: (path: string) => void
   onOpenLink: (url: string) => void
 }) {
-  const viewAllRef = useRef<HTMLButtonElement | null>(null)
-  const [viewAllPlace, setViewAllPlace] = useState<{ side: "left" | "right" | "bottom"; sideOffset: number }>({ side: "bottom", sideOffset: 4 })
   if (input.sources.length === 0) return null
   const open = (source: CodevalancheActivitySource) => source.kind === "file" ? input.onOpenFile(source.path) : input.onOpenLink(source.url)
   const row = (source: CodevalancheActivitySource) => source.kind === "file"
@@ -225,21 +252,9 @@ export function CodevalancheStudioActivitySourcesSection(input: {
       label={codevalancheActivityFileName(source.path)} title={source.path} onClick={() => open(source)} />
     : <CodevalancheStudioActivityRow key={source.key} data-testid="activity-source" icon={<Link2 aria-hidden className="size-[var(--cv-icon)]" />}
       label={source.label} title={source.url} external onClick={() => open(source)} />
-  const viewAll = input.sources.length > SOURCES_SHOWN ? <DropdownMenu onOpenChange={(nextOpen) => {
-    if (nextOpen) setViewAllPlace(placeCodevalancheActivityMenuFrom(viewAllRef.current, 238))
-  }}>
-    <DropdownMenuTrigger asChild>
-      <Button ref={viewAllRef} variant="native" size="unstyled" type="button" data-testid="activity-sources-view-all"
-        className="text-[11px] font-medium text-[var(--cv-fg-muted)] transition-colors hover:text-[var(--cv-fg)]">{studioT("studio.activity.viewAll")}</Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent side={viewAllPlace.side} align={viewAllPlace.side === "bottom" ? "end" : "start"} sideOffset={viewAllPlace.sideOffset} collisionPadding={8} data-codevalanche-activity-portal data-testid="activity-sources-all"
-      className="max-h-56 w-[238px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-[var(--cv-radius-panel)] p-1">
-      {input.sources.map((source) => <DropdownMenuItem key={source.key} className="min-h-[26px] rounded-md py-1 text-platform-caption" title={source.kind === "file" ? source.path : source.url} onSelect={() => open(source)}>
-        {source.kind === "file" ? <FileText aria-hidden className="size-[var(--cv-icon)]" /> : <Link2 aria-hidden className="size-[var(--cv-icon)]" />}
-        <span className="min-w-0 flex-1 truncate">{source.kind === "file" ? source.path : source.label}</span>
-      </DropdownMenuItem>)}
-    </DropdownMenuContent>
-  </DropdownMenu> : undefined
+  const viewAll = input.sources.length > SOURCES_SHOWN ? <ActivityViewAll testId="activity-sources" items={input.sources.map((source) => ({
+    key: source.key, title: source.kind === "file" ? source.path : source.url, label: source.kind === "file" ? source.path : source.label, link: source.kind !== "file", onSelect: () => open(source),
+  }))} /> : undefined
   return <LabeledSection label={studioT("studio.activity.sources")} headerAction={viewAll}>
     {input.sources.slice(0, SOURCES_SHOWN).map(row)}
   </LabeledSection>

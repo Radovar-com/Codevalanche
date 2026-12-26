@@ -22,7 +22,7 @@
 //! in the renderer), and the page runs no script that could read one. The one
 //! language this path is told is the window engine's `Accept-Language`, which
 //! WebView2 and WKWebView fill from the operating system's languages. The
-//! languages are the Studio's seventeen; anything else reads in English.
+//! languages are the Studio's eighteen; anything else reads in English.
 //!
 //! The menu row keeps its English label in every language, because that is the
 //! label the native menu shows. Latin names inside Arabic are isolated
@@ -58,7 +58,7 @@ pub(super) fn is_document_navigation(method: &Method, headers: &HeaderMap) -> bo
         })
 }
 
-/// A language the stopped page can be read in: the Studio's seventeen.
+/// A language the stopped page can be read in: the Studio's eighteen.
 ///
 /// `Copy`, so it travels beside "a window asked" through the connect path
 /// without that path knowing what a page is.
@@ -76,6 +76,7 @@ pub(crate) enum PageLanguage {
     Indonesian,
     Vietnamese,
     Hindi,
+    Tamil,
     Japanese,
     Korean,
     ChineseSimplified,
@@ -230,6 +231,17 @@ const HINDI: Words = Words {
     logs: "अगर यह बार-बार बंद होती है, तो विवरण आपकी Codevalanche प्रोफ़ाइल डायरेक्टरी में <b>logs/main.log</b> में हैं।",
 };
 
+const TAMIL: Words = Words {
+    html: "<html lang=\"ta\">",
+    heading: "Codevalanche-இன் பின்னணிச் சேவை நின்றது",
+    lead: "அதை மீண்டும் தொடங்கக் கீழே உள்ள பொத்தானைப் பயன்படுத்தவும் அல்லது செயலியை மூடி மீண்டும் திறக்கவும்.",
+    restarting_lead: "மறுதொடக்கம் செய்கிறது&hellip; பணியிடம் சில நொடிகளில் தானாகத் திரும்பும்.",
+    control: "பின்னணிச் சேவையை மறுதொடக்கம் செய்யவும்",
+    menu: "மெனு திரையில் எங்கிருந்தாலும், <b>Help &#9656; Restart Sidecar</b> இதையே செய்யும்.",
+    saved: "ஏற்கெனவே முடிந்தவை அனைத்தும் சேமிக்கப்பட்டுள்ளன. இந்தக் கணினியில் வேறு எதுவும் மாற்றப்படவில்லை; எப்போது மீண்டும் முயற்சிக்க வேண்டும் என நீங்கள் தேர்ந்தெடுக்க, சாளரம் திறந்தே இருக்கும்.",
+    logs: "அது தொடர்ந்து நின்றால், விவரங்கள் உங்கள் Codevalanche சுயவிவரக் கோப்புறையில் உள்ள <b>logs/main.log</b> கோப்பில் உள்ளன.",
+};
+
 const JAPANESE: Words = Words {
     html: "<html lang=\"ja\">",
     heading: "Codevalanche のバックグラウンドサービスが停止しました",
@@ -287,7 +299,56 @@ const ARABIC: Words = Words {
     logs: "إذا استمرت في التوقف، فالتفاصيل موجودة في <b>\u{2066}logs/main.log\u{2069}</b> داخل مجلد ملفك الشخصي في \u{2066}Codevalanche\u{2069}.",
 };
 
+/// The caller's own table of words, one constant for each language, picked by language.
+macro_rules! in_language {
+    ($language:expr) => {
+        match $language {
+            PageLanguage::English => &ENGLISH,
+            PageLanguage::Romanian => &ROMANIAN,
+            PageLanguage::German => &GERMAN,
+            PageLanguage::Spanish => &SPANISH,
+            PageLanguage::French => &FRENCH,
+            PageLanguage::Italian => &ITALIAN,
+            PageLanguage::PortugueseBrazil => &PORTUGUESE_BRAZIL,
+            PageLanguage::Russian => &RUSSIAN,
+            PageLanguage::Turkish => &TURKISH,
+            PageLanguage::Indonesian => &INDONESIAN,
+            PageLanguage::Vietnamese => &VIETNAMESE,
+            PageLanguage::Hindi => &HINDI,
+            PageLanguage::Tamil => &TAMIL,
+            PageLanguage::Japanese => &JAPANESE,
+            PageLanguage::Korean => &KOREAN,
+            PageLanguage::ChineseSimplified => &CHINESE_SIMPLIFIED,
+            PageLanguage::ChineseTraditional => &CHINESE_TRADITIONAL,
+            PageLanguage::Arabic => &ARABIC,
+        }
+    };
+}
+pub(crate) use in_language;
+
 impl PageLanguage {
+    #[cfg(test)]
+    pub(crate) const ALL: [Self; 18] = [
+        Self::English,
+        Self::Romanian,
+        Self::German,
+        Self::Spanish,
+        Self::French,
+        Self::Italian,
+        Self::PortugueseBrazil,
+        Self::Russian,
+        Self::Turkish,
+        Self::Indonesian,
+        Self::Vietnamese,
+        Self::Hindi,
+        Self::Tamil,
+        Self::Japanese,
+        Self::Korean,
+        Self::ChineseSimplified,
+        Self::ChineseTraditional,
+        Self::Arabic,
+    ];
+
     /// The language of the window that asked.
     pub(crate) fn of_window(headers: &HeaderMap) -> Self {
         headers
@@ -335,6 +396,7 @@ impl PageLanguage {
             "id" | "in" => Self::Indonesian,
             "vi" => Self::Vietnamese,
             "hi" => Self::Hindi,
+            "ta" => Self::Tamil,
             "ja" => Self::Japanese,
             "ko" => Self::Korean,
             "ar" => Self::Arabic,
@@ -367,6 +429,7 @@ impl PageLanguage {
             Self::Indonesian => "id",
             Self::Vietnamese => "vi",
             Self::Hindi => "hi",
+            Self::Tamil => "ta",
             Self::Japanese => "ja",
             Self::Korean => "ko",
             Self::ChineseSimplified => "zh-Hans",
@@ -389,6 +452,7 @@ impl PageLanguage {
             Self::Indonesian => &INDONESIAN,
             Self::Vietnamese => &VIETNAMESE,
             Self::Hindi => &HINDI,
+            Self::Tamil => &TAMIL,
             Self::Japanese => &JAPANESE,
             Self::Korean => &KOREAN,
             Self::ChineseSimplified => &CHINESE_SIMPLIFIED,
@@ -448,26 +512,6 @@ mod tests {
 
     const TEMPLATE: &str = include_str!("../../shell-assets/studio-service-stopped.html");
 
-    const EVERY_LANGUAGE: [PageLanguage; 17] = [
-        PageLanguage::English,
-        PageLanguage::Romanian,
-        PageLanguage::German,
-        PageLanguage::Spanish,
-        PageLanguage::French,
-        PageLanguage::Italian,
-        PageLanguage::PortugueseBrazil,
-        PageLanguage::Russian,
-        PageLanguage::Turkish,
-        PageLanguage::Indonesian,
-        PageLanguage::Vietnamese,
-        PageLanguage::Hindi,
-        PageLanguage::Japanese,
-        PageLanguage::Korean,
-        PageLanguage::ChineseSimplified,
-        PageLanguage::ChineseTraditional,
-        PageLanguage::Arabic,
-    ];
-
     /// Each swap is a replacement of one exact sentence, so each sentence must
     /// be in the document, once, or the swap is a guess.
     #[test]
@@ -496,7 +540,7 @@ mod tests {
     /// nothing from inside the machine.
     #[test]
     fn every_language_is_the_same_document_with_only_its_words_swapped() {
-        for language in EVERY_LANGUAGE {
+        for language in PageLanguage::ALL {
             let words = language.words();
             for restarting in [false, true] {
                 let page = render(TEMPLATE, language, restarting);
@@ -597,7 +641,7 @@ mod tests {
         // Arabic is laid out right to left; nothing else is.
         assert!(ARABIC.html.contains("dir=\"rtl\""));
         assert_eq!(
-            EVERY_LANGUAGE
+            PageLanguage::ALL
                 .iter()
                 .filter(|language| language.words().html.contains("dir="))
                 .count(),

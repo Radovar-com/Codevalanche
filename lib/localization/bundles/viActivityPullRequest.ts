@@ -1,7 +1,8 @@
 import type { CODEVALANCHE_STUDIO_ACTIVITY_PULL_REQUEST_LOCALE_KEYS } from "../codevalancheStudioActivityPullRequestLocaleKeys.ts"
 
 export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_VI = {
-  "studio.git.privatePageStaged": "Dữ liệu trang riêng tư đang chờ commit. Hãy bỏ chúng khỏi vùng chuẩn bị trong ứng dụng Git rồi thử lại.",
+  "studio.git.privatePageStaged": "Dữ liệu trang riêng tư đã được stage. Hãy bỏ stage trong ứng dụng Git rồi thử lại.",
+  "studio.git.sshCommandRefused": "Dự án này đặt lệnh SSH riêng mà Codevalanche không chạy. Hãy dùng ứng dụng Git của bạn cho kho từ xa này.",
   "studio.git.activityPr.reviewRequested": "Đã yêu cầu đánh giá",
   "studio.git.activityPr.nextCheck": "Lần kiểm tra tiếp theo",
   "studio.git.activityPr.mergeBlocked": "Đã chặn hợp nhất",
@@ -13,7 +14,7 @@ export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_VI = {
   "studio.git.convPr.confirmDraft": "Sẽ mở dưới dạng PR nháp",
   "studio.git.convPr.changedFiles": "{count} tệp đã thay đổi",
   "studio.git.convPr.commitsReady": "{count} commit sẵn sàng",
-  "studio.git.convPr.step.stage": "Đang chuẩn bị thay đổi…",
+  "studio.git.convPr.step.stage": "Đang stage thay đổi…",
   "studio.git.convPr.step.branch": "Đang chuẩn bị nhánh…",
   "studio.git.convPr.step.commit_message": "Đang tạo thông điệp commit…",
   "studio.git.convPr.step.commit": "Đang commit…",
@@ -22,9 +23,9 @@ export const CODEVALANCHE_ACTIVITY_PULL_REQUEST_MESSAGES_VI = {
   "studio.git.convPr.step.push": "Đang đẩy thay đổi lên PR…",
   "studio.git.convPr.failedAt": "Lỗi tại {step}: {reason}",
   "studio.git.convPr.resume": "Tiếp tục",
-  "studio.git.convPr.merged": "Đã gộp PR #{number}",
+  "studio.git.convPr.merged": "Đã hợp nhất PR #{number}",
   "studio.git.convPr.openPr": "PR #{number} đang mở",
-  "studio.git.convPr.prRef": "Yêu cầu kéo #{number}",
+  "studio.git.convPr.prRef": "PR #{number}",
   "studio.git.convPr.draft": "Bản nháp",
   "studio.git.convPr.branchUpdated": "Đã cập nhật {branch}",
   "studio.git.convPr.openedToast": "Đã mở pull request trên {branch}",

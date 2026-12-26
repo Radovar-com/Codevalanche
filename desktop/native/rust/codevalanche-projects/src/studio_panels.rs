@@ -26,29 +26,42 @@ fn stamp(path: &Path) -> String {
         Err(e) => format!("{:?}", e.kind()),
     }
 }
-/// Cache only against the complete evidence the recovery pass reads. A changed
-/// journal or staging shape always triggers another pass, with no TTL guess.
-fn durability_evidence(root: &Path, storage: &Path) -> String {
-    let mut parts = vec![stamp(&storage.join(".creator/mutation-journal.json"))];
+/// An unresolved legacy journal depends on the contents of every target.
+/// Only reuse a clean result while the journal is still absent.
+fn durability_evidence(root: &Path, storage: &Path) -> Option<String> {
+    if storage.join(".creator/mutation-journal.json").try_exists().ok()? {
+        return None;
+    }
+    let mut parts = Vec::new();
     for name in ["journal", "staging"] {
         let dir = root.join(".creator/mutations").join(name);
         match std::fs::read_dir(&dir) {
             Ok(entries) => {
                 let mut described = entries
-                    .map(|e| match e {
-                        Ok(e) => {
-                            format!("{}:{}", e.file_name().to_string_lossy(), stamp(&e.path()))
+                    .map(|entry| {
+                        let entry = entry.ok()?;
+                        let file = entry.file_name();
+                        let file = file.to_string_lossy();
+                        // On Windows an exclusive handle changes no timestamp or
+                        // length. Check read access without reading the segment.
+                        #[cfg(windows)]
+                        if name == "journal" && file.starts_with("journal-") && file.ends_with(".log") {
+                            use std::os::windows::fs::OpenOptionsExt;
+                            use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
+                            std::fs::OpenOptions::new().read(true)
+                                .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT).open(entry.path()).ok()?;
                         }
-                        Err(e) => format!("{:?}", e.kind()),
+                        Some(format!("{file}:{}", stamp(&entry.path())))
                     })
-                    .collect::<Vec<_>>();
+                    .collect::<Option<Vec<_>>>()?;
                 described.sort();
                 parts.push(format!("{name}:[{}]", described.join(",")));
             }
-            Err(e) => parts.push(format!("{name}:{:?}", e.kind())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => parts.push(format!("{name}:absent")),
+            Err(_) => return None,
         }
     }
-    parts.join("|")
+    Some(parts.join("|"))
 }
 fn previews() -> &'static Mutex<BTreeMap<String, Value>> {
     static S: OnceLock<Mutex<BTreeMap<String, Value>>> = OnceLock::new();
@@ -110,6 +123,11 @@ pub fn read(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
         .unwrap_or(Value::Null);
     let status = durability(ctx, m)?;
     let journal = &status["journal"];
+    let journal_status = if native_unavailable(&status["rustRecovery"]) {
+        json!("unavailable")
+    } else {
+        journal["status"].clone()
+    };
     let files = journal["journal"]["files"]
         .as_array()
         .map(|files| {
@@ -120,7 +138,7 @@ pub fn read(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
         })
         .unwrap_or_default();
     Ok(
-        json!({"ok":true,"panels":{"previewSession":preview,"latestWorkspaceSnapshotId":latest,"workspaceDurability":{"interruptedMutation":status["interruptedMutation"],"journalStatus":journal["status"],"runId":journal["journal"].get("runId").cloned().unwrap_or(Value::Null),"fileCount":files.len(),"files":files},"activityLedgerReport":ledger(ctx,m)?}}),
+        json!({"ok":true,"panels":{"previewSession":preview,"latestWorkspaceSnapshotId":latest,"workspaceDurability":{"interruptedMutation":status["interruptedMutation"],"journalStatus":journal_status,"runId":journal["journal"].get("runId").cloned().unwrap_or(Value::Null),"fileCount":files.len(),"files":files},"activityLedgerReport":ledger(ctx,m)?}}),
     )
 }
 /// The caller owns the project's mutation lock. A miss still needs the
@@ -129,13 +147,19 @@ pub(crate) fn cached_durability(root: &Path, storage: &Path) -> ProjectsResult<O
     fs::checked_path(root, ".creator/mutations", true)?;
     fs::checked_path(storage, ".creator/mutation-journal.json", false)?;
     let key = format!("{}\0{}", root.display(), storage.display());
-    let evidence = durability_evidence(root, storage);
+    let Some(evidence) = durability_evidence(root, storage) else {
+        return Ok(None);
+    };
     Ok(durability_cache()
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .get(&key)
         .filter(|(cached, _)| cached == &evidence)
         .map(|(_, status)| status.clone()))
+}
+
+fn native_unavailable(report: &Value) -> bool {
+    !report["failed"].as_array().is_some_and(Vec::is_empty)
 }
 
 pub fn durability(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
@@ -162,6 +186,8 @@ pub fn durability(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
     .map_err(|e| ProjectsError::new(500, "mutation_recovery_failed", e.to_string()))?;
     let state = fs::checked_path(&root, ".creator/mutations", true)?;
     let mut rust = if state.exists() {
+        // Also after an agent's write, which does not pass through `files`.
+        crate::git::exclude::hide_app_folder(&root);
         match codevalanche_fs_journal::recovery::recover(&root, &state, now_ms, &Default::default())
         {
             Ok(report) => {
@@ -181,7 +207,7 @@ pub fn durability(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
         rust["failed"] = json!([]);
     }
     let path = storage.join(".creator/mutation-journal.json");
-    let mut journal = if !path.exists() {
+    let mut journal = if matches!(path.try_exists(), Ok(false)) {
         json!({"status":"clear","journal":null,"error":null})
     } else {
         match fs::read_json(&path) {
@@ -271,15 +297,14 @@ pub fn durability(ctx: &ProjectsContext, m: &Value) -> ProjectsResult<Value> {
             }
         }
     }
-    let status = json!({"interruptedMutation":journal["status"]!="clear","journal":journal,"recoveredMutation":recovered,"staleTempFilesRemoved":sweep.removed_paths.len(),"staleTempFilePaths":sweep.removed_paths,"checkedAt":now,"rustRecovery":rust});
-    if status["rustRecovery"]["failed"]
-        .as_array()
-        .is_some_and(|f| f.is_empty())
-    {
-        durability_cache()
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .insert(key, (durability_evidence(&root, &storage), status.clone()));
+    let interrupted = journal["status"] != "clear" || native_unavailable(&rust);
+    let status = json!({"interruptedMutation":interrupted,"journal":journal,"recoveredMutation":recovered,"staleTempFilesRemoved":sweep.removed_paths.len(),"staleTempFilePaths":sweep.removed_paths,"checkedAt":now,"rustRecovery":rust});
+    let evidence = if interrupted { None } else { durability_evidence(&root, &storage) };
+    let mut cache = durability_cache().lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(evidence) = evidence {
+        cache.insert(key, (evidence, status.clone()));
+    } else {
+        cache.remove(&key);
     }
     Ok(status)
 }

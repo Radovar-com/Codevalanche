@@ -2,6 +2,8 @@
 //! checks Node's stores make: no link, a real directory (its realpath is its
 //! own path), one hard link, and the same file before and after a read.
 use super::ojson::{self, J};
+use codevalanche_fs_atomic::process_start;
+use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
@@ -235,7 +237,7 @@ pub fn read_json_file(path: &Path, max: u64) -> Result<J, ()> {
 
 /// `openSync(path, "wx", 0o600)`.
 pub fn create_exclusive(path: &Path) -> std::io::Result<File> {
-    codevalanche_fs_journal::atomic::create_new_private_handle(path)
+    codevalanche_fs_atomic::atomic::create_new_private_handle(path)
 }
 
 /// `writeExclusive`: the bytes, flushed, in a file nobody else created.
@@ -315,33 +317,77 @@ pub fn pid_alive(pid: f64) -> bool {
     }
 }
 
+/// Whether the holder that this token names may still run.
+///
+/// `pid:time:uuid:fingerprint`, the token of the app's other locks. The number alone does not tell:
+/// after a crash the system gives it to another program, and that one kept the lock for good.
+fn holder_may_run(token: &str, pid: f64) -> bool {
+    if !pid_alive(pid) {
+        return false;
+    }
+    // A number that no process can have proves nothing.
+    let Ok(pid) = u32::try_from(pid as u64) else { return true };
+    let mut fields = token.split(':').skip(1);
+    let written = fields.next().and_then(|time| time.parse::<i64>().ok());
+    let saved = fields.nth(1).filter(|saved| saved.len() == 64 && saved.bytes().all(|b| b.is_ascii_hexdigit()));
+    if saved.is_none() && written.is_none_or(|time| now_ms() - i128::from(time) < UNNAMED_HOLDER_DONE_MS) {
+        // An older version's token, or one that says nothing: a running process keeps it.
+        return true;
+    }
+    process_start::may_have_written(pid, saved, written.unwrap_or(i64::MAX))
+}
+
+/// These locks are held for a moment. An older version's token does not say which process wrote it,
+/// only when: the clock is asked about it once a live holder is long done, so that a clock that has
+/// just been moved takes nobody's lock.
+const UNNAMED_HOLDER_DONE_MS: i128 = 600_000;
+
 /// An ownerless lock (written before owners were recorded) older than this has no live holder.
 const OWNERLESS_LOCK_ABANDONED_MS: i128 = 30_000;
+const ABANDONED_CLAIM: &str = ".abandoned-";
 
 /// `removeAbandonedLock`: only the exact file judged abandoned.
+///
+/// Reading a token and deleting by name are two steps: another contender could take the lock over
+/// in between, and this one would then remove a live lock. So the remover first wins an ordinary
+/// lock named after the abandoned token, as the app's other locks do (`codevalancheFileLock.ts`).
 fn remove_abandoned_lock(path: &Path) -> bool {
     let attempt = || -> Option<bool> {
         let seen = lstat(path).ok()?;
         if !seen.file || seen.nlink != 1 {
             return Some(false);
         }
-        let text = String::from_utf8_lossy(&fs::read(path).ok()?).into_owned();
+        let bytes = fs::read(path).ok()?;
+        // Its holder runs, whatever its number says here (another container has its own numbers).
+        if cfg!(unix) && codevalanche_fs_atomic::lock::is_held(&File::open(path).ok()?) {
+            return Some(false);
+        }
+        let text = String::from_utf8_lossy(&bytes);
         let token = crate::trim_ecma(&text);
         let pid = crate::wire::number(token.split(':').next().unwrap_or(""));
         if pid.is_finite() && pid.fract() == 0.0 && pid > 0.0 {
-            // A token that names a live holder keeps its lock.
-            if pid_alive(pid) {
+            if holder_may_run(token, pid) {
                 return Some(false);
             }
         } else if now_ms() - seen.mtime_ms <= OWNERLESS_LOCK_ABANDONED_MS {
             return Some(false);
         }
-        let current = lstat(path).ok()?;
-        if current.dev != seen.dev || current.ino != seen.ino {
+        let name = path.file_name()?.to_str()?;
+        // A claim on an abandoned claim is allowed; deeper nesting stays busy.
+        if name.split(ABANDONED_CLAIM).count() > 2 {
             return Some(false);
         }
-        fs::remove_file(path).ok()?;
-        Some(true)
+        let judged = format!("{:x}", Sha256::digest(token.as_bytes()));
+        let claim_path = path.with_file_name(format!("{name}{ABANDONED_CLAIM}{}", &judged[..16]));
+        let claim = open_owned_lock(&claim_path).ok()?;
+        let claimed = fstat(&claim).ok()?;
+        // Looked at again now that no other remover can act: a lock taken meanwhile stays, one that
+        // its holder has not written yet included.
+        let same = lstat(path).is_ok_and(|now| now == seen) && fs::read(path).is_ok_and(|now| now == bytes);
+        let removed = same && fs::remove_file(path).is_ok();
+        drop(claim);
+        remove_if_owned(&claim_path, &claimed);
+        Some(removed)
     };
     attempt().unwrap_or(false)
 }
@@ -349,12 +395,18 @@ fn remove_abandoned_lock(path: &Path) -> bool {
 /// `openOwnedLock`: an exclusive create of a lock that names its holder. Only
 /// an abandoned one is taken over, and only once.
 pub fn open_owned_lock(path: &Path) -> Result<File, &'static str> {
+    open_lock_with_token(path).map(|(file, _)| file)
+}
+
+fn open_lock_with_token(path: &Path) -> Result<(File, String), &'static str> {
+    let own = process_start::own_fingerprint().unwrap_or_default();
+    let token = format!("{}:{}:{}:{own}\n", std::process::id(), now_ms(), uuid::Uuid::new_v4());
     for attempt in 0.. {
         match create_exclusive(path) {
             Ok(mut file) => {
-                let token = format!("{}:{}:{}\n", std::process::id(), now_ms(), uuid::Uuid::new_v4());
+                codevalanche_fs_atomic::lock::say_held(&file);
                 let _ = file.write_all(token.as_bytes());
-                return Ok(file);
+                return Ok((file, token));
             }
             Err(error) => {
                 if attempt > 0 || error.kind() != std::io::ErrorKind::AlreadyExists || !remove_abandoned_lock(path) {
@@ -366,6 +418,49 @@ pub fn open_owned_lock(path: &Path) -> Result<File, &'static str> {
     Err("managed_configuration_pending")
 }
 
+/// A completed source fence may retry its own failed unlink. A matching
+/// process alone, even this process, never proves release.
+#[cfg(feature = "local-ai")]
+pub(super) struct SourceProof {
+    owned: Stat,
+    token: String,
+}
+
+#[cfg(feature = "local-ai")]
+pub(super) fn open_source_lock(path: &Path) -> Result<(File, SourceProof), &'static str> {
+    let (file, token) = open_lock_with_token(path)?;
+    let owned = fstat(&file).map_err(|_| "managed_configuration_unavailable")?;
+    Ok((file, SourceProof { owned, token }))
+}
+
+#[cfg(feature = "local-ai")]
+impl SourceProof {
+    /// An absent or different file ends this proof. A subsequent acquisition
+    /// still has to win the ordinary exclusive create.
+    pub(super) fn remove(&self, path: &Path) -> std::io::Result<()> {
+        let same = |s: Stat| s.file && !s.link && s.nlink == 1
+            && s.dev == self.owned.dev && s.ino == self.owned.ino;
+        let before = match lstat(path) {
+            Ok(stat) => stat,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(e),
+        };
+        if !same(before) || before.size != self.token.len() as u64 {
+            return Ok(());
+        }
+        let mut bytes = vec![0; self.token.len()];
+        let mut file = open_nofollow(path)?;
+        if !same(fstat(&file)?) {
+            return Ok(());
+        }
+        file.read_exact(&mut bytes)?;
+        if bytes.as_slice() == self.token.as_bytes() && lstat(path)? == before {
+            fs::remove_file(path)?;
+        }
+        Ok(())
+    }
+}
+
 /// Drop the lock file only if it is still the one this holder created.
 pub fn remove_if_owned(path: &Path, owned: &Stat) {
     if let Ok(current) = lstat(path) {
@@ -374,3 +469,7 @@ pub fn remove_if_owned(path: &Path, owned: &Stat) {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "owned_lock_tests.rs"]
+mod owned_lock_tests;

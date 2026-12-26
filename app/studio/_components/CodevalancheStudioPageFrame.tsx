@@ -21,10 +21,11 @@ import {
   CODEVALANCHE_PAGE_FRAME_ROUTE,
   isCodevalanchePageSource,
 } from "@/lib/desktop/codevalancheDesktopPageFrame"
+import { zoomCodevalancheWindowByWheel } from "./useCodevalancheDesktopMenuKeyboard"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 
 /** What the comment layer hears from the page. Any of these may be forged by the page's own scripts. */
-export type PageFrameCommentEvent = Exclude<PageFrameMessage, { board: BoardBounds } | { link: string } | { scroll: PageScroll } | { exported: string }>
+export type PageFrameCommentEvent = Exclude<PageFrameMessage, { board: BoardBounds } | { link: string } | { scroll: PageScroll } | { exported: string } | { selection: string } | { wheelZoom: number }>
 /** What the comment layer may ask the displayed page: comment mode, a description of its elements, mark positions. */
 export type PageFrameControl = {
   board: (selector: string | null, listen?: (bounds: BoardBounds) => void) => void
@@ -37,6 +38,8 @@ export type PageFrameControl = {
   locate: (items: readonly { id: string; element: number }[], flash?: number) => void
   /** The page as drawn now (canvases as pictures), or null when it does not answer in time. */
   exportDocument: () => Promise<string | null>
+  /** The words selected in the page; empty when there are none or it does not answer in time. */
+  selection: () => Promise<string>
 }
 type PageFrameProps = {
   source: string
@@ -79,6 +82,7 @@ function PageDocument({ source, title, onOpenPageLink, onCommentEvent, onControl
   const frame = useRef<HTMLIFrameElement>(null)
   const observeBoard = useRef<((bounds: BoardBounds) => void) | undefined>(undefined)
   const pendingExport = useRef<{ result: Promise<string | null>; finish: (html: string | null) => void } | null>(null)
+  const pendingSelection = useRef<((words: string) => void) | null>(null)
   const port = useRef<MessagePort | null>(null)
   const sentTheme = useRef<string | null>(null)
   const [phase, setPhase] = useState<"connecting" | "ready" | "failed">("connecting")
@@ -111,6 +115,17 @@ function PageDocument({ source, title, onOpenPageLink, onCommentEvent, onControl
         post({ type: "cv-page-export" })
         return result
       },
+      selection: () => new Promise(resolve => {
+        pendingSelection.current?.("")
+        const timer = window.setTimeout(() => finish(""), 2000)
+        const finish = (words: string) => {
+          window.clearTimeout(timer)
+          pendingSelection.current = null
+          resolve(words)
+        }
+        pendingSelection.current = finish
+        post({ type: "cv-page-selection" })
+      }),
       locate: (items, flash) => post({ type: "cv-page-locate", items: items.slice(0, 500).map(({ id, element }) => ({ id, element })), ...(flash === undefined ? {} : { flash }) }),
     }
     onControl(handle)
@@ -142,7 +157,7 @@ function PageDocument({ source, title, onOpenPageLink, onCommentEvent, onControl
     }
   }, [phase, defaults])
 
-  useEffect(() => () => { pendingExport.current?.finish(null); port.current?.close() }, [])
+  useEffect(() => () => { pendingExport.current?.finish(null); pendingSelection.current?.(""); port.current?.close() }, [])
   useEffect(() => {
     if (phase !== "connecting") return
     const timeout = window.setTimeout(() => {
@@ -199,7 +214,12 @@ function PageDocument({ source, title, onOpenPageLink, onCommentEvent, onControl
           if (!latest.current.visible || !value) return
           if ("board" in value) { observeBoard.current?.(value.board); return }
           if ("scroll" in value) { scroll.current = value.scroll; return }
+          if ("wheelZoom" in value) {
+            if (frame.current?.matches(":hover") && !frame.current.closest("[data-own-wheel-zoom]")) zoomCodevalancheWindowByWheel(value.wheelZoom)
+            return
+          }
           if ("exported" in value) { pendingExport.current?.finish(value.exported); return }
+          if ("selection" in value) { pendingSelection.current?.(value.selection); return }
           if (!("link" in value)) { latest.current.onCommentEvent?.(value); return }
           const internal = latest.current.onOpenPageLink && readPageLink(value.link)
           const href = internal ? value.link : resolveCodevalancheStudioExternalLinkUrl(value.link, window.location.href)

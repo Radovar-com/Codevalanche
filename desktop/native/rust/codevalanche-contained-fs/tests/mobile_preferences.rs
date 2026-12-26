@@ -1,3 +1,6 @@
+// The shell's module names the journal; this crate links the part of it that writes files.
+extern crate codevalanche_fs_atomic as codevalanche_fs_journal;
+
 #[path = "../../../../src-tauri/src/commands/authorities/mobile_bridge_document.rs"]
 mod mobile_bridge_document;
 

@@ -92,8 +92,9 @@ impl artifact_install::Fetch for Download {
                 url: url.to_owned(),
                 headers: BTreeMap::new(),
                 body: Vec::new(),
-                // Google's Antigravity build is ~236 MB: allow a slow line ten minutes.
-                timeout_ms: 600_000,
+                // Google's Antigravity build is ~236 MB: a slow line gets an hour, and
+                // the transport ends a download that says nothing for a minute.
+                timeout_ms: 3_600_000,
                 max_bytes: artifact_install::MAX_BYTES as usize + 1,
                 purpose: "artifact_download",
             })

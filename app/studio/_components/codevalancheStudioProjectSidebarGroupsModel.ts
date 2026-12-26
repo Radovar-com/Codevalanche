@@ -118,6 +118,16 @@ export function middleTruncateProjectSidebarPath(text: string, max = 30): string
   return `${text.slice(0, keep)}…${text.slice(text.length - (max - 1 - keep))}`
 }
 
+/**
+ * An agent's own copy has a folder and a branch the app named with signs, not words ("…/worktrees/<12>/<12>" and
+ * "projects/worker-<20>", after the owner's prefix, if any): the screen says what it is instead.
+ */
+export const isCodevalancheAppMadeBranch = (branch: string) => /(?:^|\/)projects\/worker-[0-9a-f]{20}$/u.test(branch)
+
+export function isProjectSidebarOwnCopy(place: string): boolean {
+  return isCodevalancheAppMadeBranch(place) || /[\\/]worktrees[\\/][0-9a-f]{12}[\\/][0-9a-f]{12}[\\/]*$/u.test(place)
+}
+
 export function projectSidebarFolderName(path: string): string {
   const parts = path.replace(/[\\/]+$/u, "").split(/[\\/]/u)
   return parts[parts.length - 1] || path

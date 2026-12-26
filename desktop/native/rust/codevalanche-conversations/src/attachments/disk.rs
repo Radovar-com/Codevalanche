@@ -61,7 +61,7 @@ pub fn with_ledger_lock<T>(
             .unwrap_or_default()
             .as_millis()
             .min(i64::MAX as u128) as i64;
-        match codevalanche_fs_journal::lock::try_acquire_directory(&target, now, 30_000)
+        match codevalanche_fs_atomic::lock::try_acquire_directory(&target, now, 30_000)
             .map_err(|e| Error::new(409, "workspace_ledger_lock_failed", e.to_string()))?
         {
             Some(guard) => break guard,

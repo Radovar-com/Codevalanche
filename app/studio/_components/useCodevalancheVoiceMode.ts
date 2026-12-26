@@ -95,7 +95,7 @@ import {
   claimCodevalancheVoiceMode, readCodevalancheReadAloudPlayback, releaseCodevalancheVoiceMode,
   stopCodevalancheReadAloud, useCodevalancheVoiceModeHeldElsewhere,
 } from "./codevalancheVoiceModeOneAtATime.ts"
-import { isCodevalancheVoiceDecodeSlow, keepCodevalancheVoiceModeWarm, loadCodevalancheVoiceProbeClip, probeCodevalancheVoiceDecoder } from "./codevalancheVoiceModeWarmth.ts"
+import { isCodevalancheVoiceDecodeSlow, keepCodevalancheVoiceModeWarm, loadCodevalancheVoiceProbeClip, probeCodevalancheVoiceDecoder, useCodevalancheVoicePreparing } from "./codevalancheVoiceModeWarmth.ts"
 import { readCodevalancheStudioFormattingLocale } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import {
   isCodevalancheVoiceLikelyNoSpeechHallucination,
@@ -1040,7 +1040,7 @@ export function useCodevalancheVoiceMode(
   const active = view.phase !== "idle"
   // Recognition stays warm while the microphone opens and while Talk is muted.
   const warming = starting || active
-  useEffect(() => warming ? keepCodevalancheVoiceModeWarm(() => inputRef.current.warm?.()) : undefined, [warming])
+  const enginePreparing = useCodevalancheVoicePreparing(warming, () => inputRef.current.warm?.())
   useEffect(() => active && slowDecoderRef.current === null ? probeCodevalancheVoiceDecoder({ probeDecode: inputRef.current.probeDecode, loadClip: loadCodevalancheVoiceProbeClip, maxDecodeMs: CODEVALANCHE_VOICE_PARTIAL_MAX_DECODE_MS, onVerdict: slow => { slowDecoderRef.current ??= slow } }) : undefined, [active])
 
   // Turns sent while voice mode is on are hands-free turns: the run start reads
@@ -1245,7 +1245,7 @@ export function useCodevalancheVoiceMode(
   return {
     ...visible,
     active,
-    starting,
+    starting, enginePreparing,
     busyElsewhere,
     get level() {
       const { phase } = stateRef.current

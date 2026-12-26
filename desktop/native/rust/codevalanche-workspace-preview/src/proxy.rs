@@ -1,7 +1,7 @@
 //! Owned loopback proxy. Credentials never cross into workspace code.
 use codevalanche_workspace_web_core::process::ConnectedPeerProof;
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     io::{self, BufRead, BufReader, Read, Write},
     net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream},
     sync::{
@@ -12,6 +12,16 @@ use std::{
     time::{Duration, Instant},
 };
 const MAX_HEAD: usize = 64 * 1024;
+/// The ports on which a preview of this process answers now.
+static SERVING: Mutex<BTreeSet<u16>> = Mutex::new(BTreeSet::new());
+fn serving() -> std::sync::MutexGuard<'static, BTreeSet<u16>> {
+    SERVING.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+/// Whether this process serves a preview on `port`: not the project's own
+/// server behind it, and not a program that took the port after it ended.
+pub fn is_serving(port: u16) -> bool {
+    serving().contains(&port)
+}
 struct State {
     stop: AtomicBool,
     sockets: Mutex<HashMap<u64, TcpStream>>,
@@ -131,6 +141,7 @@ impl PreviewProxy {
                     let _ = w.join();
                 }
             })?;
+        serving().insert(state.port);
         Ok(Self {
             state,
             worker: Some(worker),
@@ -160,6 +171,10 @@ impl PreviewProxy {
         self.state.owned_upstream.get().is_some()
     }
     pub fn shutdown(&mut self) {
+        // Before the port is given back: another preview may take it at once.
+        if self.reservation.is_some() {
+            serving().remove(&self.state.port);
+        }
         self.state.stop.store(true, Ordering::Release);
         for s in self.state.sockets.lock().unwrap().values() {
             let _ = s.shutdown(Shutdown::Both);
@@ -697,44 +712,14 @@ impl<R: BufRead> Read for Body<R> {
     }
 }
 
-// Cache only the static page script, never request or session data.
-fn inspector_tag() -> io::Result<Vec<u8>> {
-    static TAG: OnceLock<Result<Vec<u8>, io::ErrorKind>> = OnceLock::new();
-    TAG.get_or_init(build_inspector_tag)
-        .clone()
-        .map_err(io::Error::from)
-}
-
-fn build_inspector_tag() -> Result<Vec<u8>, io::ErrorKind> {
-    let mut tag = b"<script data-codevalanchev2-preview-inspector>".to_vec();
-    const DIAGNOSTICS_RUNTIME: &str = include_str!("diagnostic_runtime.cjs");
-    let diagnostics = DIAGNOSTICS_RUNTIME
-        .trim_end()
-        .strip_prefix("module.exports = String.raw`")
-        .and_then(|source| source.strip_suffix("`;"))
-        .ok_or(io::ErrorKind::InvalidData)?;
-    let runtime = format!("const installConsoleDiagnostics = ({diagnostics})(post, sanitizeText);");
-    let inspector = include_str!("inspector.js")
-        .replacen(
-            "/* @preview-capture */",
-            include_str!("inspector_capture.js"),
-            1,
-        )
-        .replacen(
-            "/* @preview-details */",
-            include_str!("inspector_details.js"),
-            1,
-        )
-        .replacen("/* @preview-diagnostics-runtime */", &runtime, 1);
-    tag.extend(inspector.replace("</script", "<\\/script").as_bytes());
-    tag.extend_from_slice(b"</script>");
-    Ok(tag)
-}
+// The immutable tag contains no request or session data. The streaming
+// transform owns a copy for insertion at the first safe HTML boundary.
+const INSPECTOR_TAG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/inspector.html"));
 
 /// The token stream emits the inspector at the first safe active boundary.
 /// Long raw-text heads stream immediately; no document-sized prefix is held.
 fn inject_html(input: &mut impl Read, output: &mut impl Write) -> io::Result<()> {
-    let mut transform = crate::html::ClassicScripts::with_inspector(inspector_tag()?);
+    let mut transform = crate::html::ClassicScripts::with_inspector(INSPECTOR_TAG.to_vec());
     let mut chunk = [0; 8192];
     loop {
         let n = input.read(&mut chunk)?;
@@ -808,13 +793,15 @@ fn assembled_inspector_includes_capture_once() {
         let script = String::from_utf8(output).unwrap();
         for marker in [
             "function capturePin(",
-            "function openNoteCard(",
+            "function navigatePick(",
             "const installConsoleDiagnostics =",
             "wrapper.style.display = \"flow-root\"",
         ] {
             assert_eq!(script.matches(marker).count(), 1, "{marker}");
         }
         assert!(!script.contains("/* @preview-"));
+        // The note is the app window's: the page is given nothing to write one in.
+        assert!(!script.contains("NoteCard(") && !script.contains("note_saved"));
     }
 }
 

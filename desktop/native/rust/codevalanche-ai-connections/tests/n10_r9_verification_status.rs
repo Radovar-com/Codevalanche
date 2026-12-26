@@ -4,6 +4,7 @@ use codevalanche_ai_connections::{
     Context, HttpRequest, HttpResponse, HttpTransport, SecretCustody, TransportError,
 };
 use std::sync::Arc;
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../../tests/support/app_folder.rs"));
 
 struct Offline;
 impl SecretCustody for Offline {
@@ -32,9 +33,9 @@ fn receipt_state(status: u16) -> String {
     }
     let request = case["steps"].as_array().unwrap().iter().find(|step| step["op"] == "verify").unwrap()["body"].as_str().unwrap().as_bytes().to_vec();
     let root = tempfile::tempdir_in(std::env::var_os("FN3_TEST_ROOT").expect("owned test root")).unwrap();
-    let ctx = Context::new(root.path().canonicalize().unwrap(), Default::default(), 1_700_000_000_000, Arc::new(Status(status)), Arc::new(Offline)).unwrap();
+    let ctx = Context::new(app_folder(root.path()), Default::default(), 1_700_000_000_000, Arc::new(Status(status)), Arc::new(Offline)).unwrap();
     let observer = Observer::new(Catalog::new(60_000, 3_000, Arc::new(|| 1_700_000_000_000)));
-    let reply = Verifier { observer, authority }.serve(&ctx, &request);
+    let reply = Verifier::new(observer, authority).serve(&ctx, &request);
     let value: serde_json::Value = serde_json::from_str(&reply.body).unwrap();
     value["verification"]["receipt"]["state"].as_str().unwrap_or_default().to_owned()
 }

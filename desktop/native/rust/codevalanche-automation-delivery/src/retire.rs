@@ -31,9 +31,8 @@ impl AutomationDeliveryAuthority {
             ));
         }
         if state
-            .active
-            .as_ref()
-            .is_some_and(|lease| &lease.authority_id == authority_id)
+            .leases()
+            .any(|lease| &lease.authority_id == authority_id)
         {
             return Err(AuthorityError::new(
                 "active_lease_exists",

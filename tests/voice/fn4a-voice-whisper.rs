@@ -106,7 +106,7 @@ impl LoopbackTransport {
         let deadline = Duration::from_millis(request.timeout_ms);
         let mut stream = TcpStream::connect_timeout(&address, deadline)
             .map_err(|_| TransportFailure::Unavailable)?;
-        // Match Node 24.18.1's builtin HTTP Agent default noDelay=true.
+        // Match Node 24.24.0's builtin HTTP Agent default noDelay=true.
         stream
             .set_nodelay(true)
             .map_err(|_| TransportFailure::Unavailable)?;
@@ -243,7 +243,7 @@ fn diagnose_one_real_whisper_response_body_completion_against_connection_eof() {
 fn ts(target: &Target, input: &Request) -> Value {
     let mut child =
         Command::new(std::env::var_os("FN4A_NODE_EXE").map_or_else(
-            || root().join("scratchpad/fn4a-tools/node-v24.18.1-win-x64/node.exe"),
+            || root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"),
             PathBuf::from,
         ))
             .arg("tests/voice/fn4a-voice-adapter-oracle.mts")

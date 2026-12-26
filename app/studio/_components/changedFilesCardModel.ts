@@ -1,6 +1,7 @@
 import type {
   CodevalancheWorkspaceAssistantFileChange,
   CodevalancheWorkspaceCompareResult,
+  CodevalancheWorkspaceRunningReview,
 } from "../../../lib/codevalanche/workspace/workspaceSchemas.ts"
 
 export type ChangedFileLineCounts = {
@@ -16,6 +17,11 @@ export function getChangedFileCounts(
 ): ChangedFileLineCounts | null {
   if (!change && !diff) {
     return null
+  }
+
+  if (diff?.lineCountsUnavailable) return { added: 0, deleted: 0, unknown: true }
+  if (diff?.addedLineCount != null && diff.deletedLineCount != null) {
+    return { added: diff.addedLineCount, deleted: diff.deletedLineCount }
   }
 
   if (diff?.status === "modified") {
@@ -113,4 +119,27 @@ const CHANGED_FILES_OPEN_BY_DEFAULT_MAX = 3
 
 export function isChangedFileOpenByDefault(fileCount: number): boolean {
   return fileCount > 0 && fileCount <= CHANGED_FILES_OPEN_BY_DEFAULT_MAX
+}
+
+// The run-plan HUD and the timeline use the same totals as the individual
+// rows. Older reports without complete counts may only give a lower bound.
+export function summarizeCompare(compare: CodevalancheWorkspaceRunningReview | null) {
+  const partial = compare?.skippedFileCount ?? 0
+  if (!compare) return { fileCount: 0, addedLineCount: 0, deletedLineCount: 0, partial }
+  if ("firstChangedPath" in compare) {
+    const { fileCount, addedLineCount, deletedLineCount } = compare
+    return { fileCount, addedLineCount, deletedLineCount, partial: partial + (compare.partialLineFileCount ?? 0) }
+  }
+  const totals = { fileCount: compare.summary.changedFileCount, addedLineCount: 0, deletedLineCount: 0, partial }
+  for (const file of compare.files) {
+    if (file.status === "unchanged") continue
+    const counts = getChangedFileCounts(null, file)
+    if (!counts || counts.unknown || counts.partial) {
+      totals.partial++
+      continue
+    }
+    totals.addedLineCount += counts.added
+    totals.deletedLineCount += counts.deleted
+  }
+  return totals
 }

@@ -18,6 +18,9 @@ pub use window::RunWindow;
 mod live;
 #[path = "store_opening_cost.rs"]
 mod opening_cost;
+#[path = "store_send_prompts.rs"]
+mod send_prompts;
+use send_prompts::{studio_send_scope, SendPromptIndex};
 #[path = "store_snapshot.rs"]
 mod snapshot;
 #[path = "store_details.rs"]
@@ -34,12 +37,15 @@ mod history_rows;
 mod compaction_head;
 #[path = "store_staged_replay.rs"]
 mod staged_replay;
-pub(crate) use staged_replay::StagedReplay;
+pub(crate) use staged_replay::{Published, StagedReplay, Swapped, VerifiedSwap, CHECK_CANCELLED};
 #[path = "store_group.rs"]
 mod group;
 pub(crate) use group::{groupable, MAX_GROUP as MAX_STORE_GROUP};
+#[path = "store_run_alerts.rs"]
+mod run_alerts;
+pub use run_alerts::RunAlert;
 #[path = "store_confirmed_runs.rs"]
-mod confirmed_runs;
+pub(crate) mod confirmed_runs;
 #[derive(Clone)]
 pub struct JournalConfig {
     pub root_dir: PathBuf,
@@ -81,33 +87,6 @@ struct Index {
     migrate_on_verification: bool,
     send_prompts: Option<SendPromptIndex>,
 }
-type SendPromptScope = [String; 4];
-type SendPromptIndex = HashMap<SendPromptScope, Vec<String>>;
-
-fn studio_send_scope(start: &Value) -> Option<SendPromptScope> {
-    if start.get("studioSendV1").is_none() {
-        return None;
-    }
-    let binding = &start["nativeRunBinding"];
-    let workspace = &start["workspace"];
-    Some([binding["tenantId"].as_str()?.into(), binding["userId"].as_str()?.into(),
-        workspace["id"].as_str()?.into(), workspace["conversationId"].as_str()?.into()])
-}
-
-fn send_prompt_index(index: &mut Index) -> &mut SendPromptIndex {
-    let runs = &index.runs;
-    index.send_prompts.get_or_insert_with(|| {
-        let mut pending = SendPromptIndex::new();
-        for (id, run) in runs {
-            if let Some(scope) = run.summary.get("sendPromptScope") {
-                if let Ok(scope) = serde_json::from_value::<SendPromptScope>(scope.clone()) {
-                    pending.entry(scope).or_default().push(id.clone());
-                }
-            }
-        }
-        pending
-    })
-}
 pub struct RuntimeStore {
     config: JournalConfig,
     pub(crate) expiry_check: Mutex<Option<crate::journal_compaction::ExpiryCheck>>,
@@ -130,7 +109,12 @@ pub struct RuntimeStore {
     /// See `history_epoch` (`store_history_rows.rs`).
     history_epoch: std::sync::atomic::AtomicU64,
     confirmed_runs: confirmed_runs::ConfirmedRunsWake,
+    alerts: run_alerts::RunAlerts,
     pub(crate) run_wakes: crate::sse::wake::RunWakes,
+    /// What the active-agents list read of each run.
+    pub(crate) run_reads: crate::http::runs::running_read::RunReads,
+    /// What the handoff history found in ended runs.
+    pub(crate) handoff_facts: crate::runtime::plan_stores::handoff_facts::HandoffFacts,
 }
 static OWNERS: OnceLock<Mutex<HashMap<PathBuf, Weak<RuntimeStore>>>> = OnceLock::new();
 impl RuntimeStore {
@@ -138,27 +122,6 @@ impl RuntimeStore {
     /// it (a previous process admitted it), even after a history rewrite.
     pub(crate) fn run_predates_open(&self, id: &str) -> AgentResult<bool> {
         Ok(self.opening_runs.contains(id))
-    }
-
-    pub(crate) fn pending_send_prompts(&self, scope: SendPromptScope) -> AgentResult<Vec<String>> {
-        let mut index = self.lock()?;
-        let pending = send_prompt_index(&mut index).get(&scope).cloned().unwrap_or_default();
-        if !pending.is_empty() {
-            self.require_verified()?;
-        }
-        Ok(pending)
-    }
-
-    pub(crate) fn send_prompt_projected(&self, scope: SendPromptScope, id: &str) -> AgentResult<()> {
-        let mut index = self.lock()?;
-        let pending = send_prompt_index(&mut index);
-        if let Some(runs) = pending.get_mut(&scope) {
-            runs.retain(|run| run != id);
-            if runs.is_empty() {
-                pending.remove(&scope);
-            }
-        }
-        Ok(())
     }
 
     /// Desktop live streams only. Canonical state, public reads and authority
@@ -543,7 +506,10 @@ impl RuntimeStore {
             first_events: Mutex::new(HashMap::new()),
             history_epoch: std::sync::atomic::AtomicU64::new(0),
             confirmed_runs: Default::default(),
+            alerts: Default::default(),
             run_wakes: Default::default(),
+            run_reads: Default::default(),
+            handoff_facts: Default::default(),
         });
         // Cache failures do not turn an acknowledged journal into a failed open.
         // Periodic appends retry; the next opening can always rebuild in full.
@@ -681,19 +647,32 @@ impl RuntimeStore {
         &self,
         work: impl FnOnce(&mut codevalanche_agent_durable_writer::Journal) -> (R, bool) + Send + 'static,
     ) -> Result<(R, Option<Result<(), String>>), String> {
-        self.publish_swap(move |journal| {
+        let (answer, published) = self.publish_swap(move |journal| {
             let (answer, changed) = work(journal);
-            (answer, changed, None)
-        })
+            (answer, if changed { Swapped::Unverified } else { Swapped::No })
+        })?;
+        Ok((answer, published.map(|published| self.finish_published(published))))
+    }
+    #[cfg(test)]
+    pub(crate) fn finish_published(&self, published: Published) -> Result<(), String> {
+        match published {
+            Published::Walked(verdict) => verdict,
+            Published::Check(check) => self.check_live(check),
+        }
     }
 
-    /// The writer owns the swap and the full verification of the live files.
-    /// A staged projection needs the same raw bytes and no catch-up. Otherwise
-    /// the writer rebuilds as it walks. No reads or appends cross this boundary.
+    /// The writer owns the swap. When it knows the new files (`Verified`) it
+    /// goes on from them at once and the caller verifies them in full after
+    /// this returns, while people read and send. Otherwise the writer rebuilds
+    /// as it walks them, and no reads or appends cross that boundary.
     pub(crate) fn publish_swap<R: Send + 'static>(
         &self,
-        work: impl FnOnce(&mut codevalanche_agent_durable_writer::Journal) -> (R, bool, Option<StagedReplay>) + Send + 'static,
-    ) -> Result<(R, Option<Result<(), String>>), String> {
+        work: impl FnOnce(&mut codevalanche_agent_durable_writer::Journal) -> (R, Swapped) + Send + 'static,
+    ) -> Result<(R, Option<Published>), String> {
+        enum Outcome {
+            Adopted(StagedReplay, staged_replay::LiveCheck),
+            Rebuilt(AgentResult<Index>),
+        }
         let mut index = self.lock().map_err(|e| e.message)?;
         let writer = self.writer.as_ref().ok_or("unsigned_or_empty")?;
         // Owner, 8 Nov 2026 (1.1.36 at 4 GB): the rebuild folded a Vec of
@@ -703,54 +682,66 @@ impl RuntimeStore {
         // snapshot open, and load whole on demand.
         let held = staged_replay::histories(&index);
         let shadows = self.legacy.shadows().map_err(|e| e.message)?;
-        // n10 H2.4: a large streaming rebuild still drops the old index
-        // before starting. Only bounded rewrites have a staged projection.
-        // A swap that did not change any files, or a writer that never
-        // ran `work`, gives the old index back. Nobody reads the empty
-        // stand-in while this guard is held, and if neither comes back (a
-        // rebuild that panicked) it stays unavailable: fail closed.
+        // n10 H2.4: a rebuild drops the old index before starting. A swap
+        // that did not change any files, one whose new files the writer goes
+        // on from, or a writer that never ran `work`, gives it back. Nobody
+        // reads the empty stand-in while this guard is held, and if neither
+        // comes back (a rebuild that panicked) it stays unavailable: fail closed.
         let mut stand_in = build_index(Vec::new(), &shadows).map_err(|e| e.message)?;
         stand_in.unavailable = Some(unknown());
         let parked = Arc::new(Mutex::new(Some(std::mem::replace(&mut *index, stand_in))));
         let inside = parked.clone();
+        let live = shadows.clone();
         let swapped = writer.exclusive(move |journal| {
-            let (answer, changed, staged) = work(journal);
-            if changed {
-                drop(inside.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take());
+            let (answer, swapped) = work(journal);
+            let verified = match swapped {
+                Swapped::No => return (answer, None),
+                Swapped::Unverified => None,
+                Swapped::Verified(verified) => Some(verified),
+            };
+            let mut parked = inside.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let adopted = verified.zip(parked.as_ref()).and_then(|(verified, index)| verified.adopt(index, journal));
+            if let Some((staged, check)) = adopted {
+                return (answer, Some(Outcome::Adopted(staged, check)));
             }
-            (answer, changed.then(|| codevalanche_fs_journal::io_scope::Scope::phase("writer.verification", || {
-                match staged.filter(|replacement| replacement.compatible(&held, &shadows)) {
-                    Some(replacement) => replacement.verify(journal),
-                    None => build_index_streaming(journal, &shadows, &held),
-                }
-            })))
+            drop(parked.take());
+            let rebuilt = codevalanche_fs_journal::io_scope::Scope::phase("writer.verification", || build_index_streaming(journal, &shadows, &held));
+            (answer, Some(Outcome::Rebuilt(rebuilt)))
         });
         if let Some(old) = parked.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take() {
             *index = old;
         }
-        let (answer, walked) = swapped?;
-        let verdict = walked.map(|rebuilt| {
-            match rebuilt {
-                Ok(rebuilt) => {
-                    *index = rebuilt;
-                    // A rewrite may have masked a first event: read it anew.
-                    self.first_events.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
-                    // The run-history rows were worked out from the events as they were.
-                    self.forget_history_rows();
-                    let _ = self.persist_state_snapshot(&mut index);
-                    Ok(())
-                }
-                Err(error) => {
-                    index.unavailable = Some(unknown());
-                    Err(error.message)
-                }
+        let (answer, outcome) = swapped?;
+        let Some(outcome) = outcome else { return Ok((answer, None)) };
+        let mut before = Vec::new();
+        let published = match outcome {
+            Outcome::Adopted(staged, check) => {
+                before = staged.publish(&mut index, &live);
+                self.forget_rewritten();
+                Published::Check(check)
             }
-        });
-        if verdict.is_some() {
-            self.confirmed_runs.published();
-            self.run_wakes.changed_store();
-        }
-        Ok((answer, verdict))
+            Outcome::Rebuilt(Ok(rebuilt)) => {
+                *index = rebuilt;
+                self.forget_rewritten();
+                let _ = self.persist_state_snapshot(&mut index);
+                Published::Walked(Ok(()))
+            }
+            Outcome::Rebuilt(Err(error)) => {
+                index.unavailable = Some(unknown());
+                Published::Walked(Err(error.message))
+            }
+        };
+        drop(index);
+        drop(before);
+        self.confirmed_runs.rewritten();
+        self.run_wakes.changed_store();
+        Ok((answer, Some(published)))
+    }
+    fn forget_rewritten(&self) {
+        // A rewrite may have masked a first event: read it anew.
+        self.first_events.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clear();
+        // The run-history rows were worked out from the events as they were.
+        self.forget_history_rows();
     }
     /// The decoding the writer's walk uses for each raw line.
     pub(crate) fn decode_journal_line(&self, raw: &str) -> Result<Value, String> {
@@ -1300,12 +1291,13 @@ impl RuntimeStore {
                 crate::RuntimeClock::unix_ms(&crate::RealClock),
             );
         }
+        self.confirmed_runs.folded(kind);
         drop(index);
         self.run_wakes.notify_run(id);
-        self.confirmed_runs.published();
         if let Some(snapshot) = snapshot {
             self.finish_state_snapshot(snapshot);
         }
+        self.alerts.committed(kind, &committed);
         Ok(committed)
     }
 }
@@ -1537,7 +1529,7 @@ fn build_index_streaming(
     let mut index = build_index(Vec::new(), shadows)?;
     let mut failed = None;
     let walked = journal.verified_events_each(&mut |event| match staged_replay::fold_line(&mut index, shadows, held, event) {
-        Ok(()) => Ok(()),
+        Ok(_) => Ok(()),
         Err(error) => {
             failed = Some(error);
             Err("journal_replay_failed".into())

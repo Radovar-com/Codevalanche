@@ -168,6 +168,22 @@ fn keeping_a_working_file_makes_a_page_by_the_person_checked_once() {
     assert_eq!(keep_file_as_page(&f.ctx, &f.workspace, "gol.html", "keep-00004", |_| Ok(json!({}))).unwrap_err().status, 400);
 }
 
+#[test]
+fn keeping_a_file_of_an_agents_copy_never_takes_the_projects_file_of_the_same_name() {
+    let f = Fixture::new();
+    std::fs::write(f.ctx.workspace_dir(&f.workspace).unwrap().join("raport.html"), "<p>project</p>").unwrap();
+    let manifest = registry::read_manifest_raw(&f.ctx, &f.workspace).unwrap();
+    let copy = crate::git::owned_worktree_path(&f.ctx, &manifest, "conv-a");
+    std::fs::create_dir_all(&copy).unwrap();
+    std::fs::write(copy.join(".git"), "gitdir: fixture").unwrap();
+    std::fs::write(copy.join("raport.html"), "<p>copy</p>").unwrap();
+    // A thread without a copy works in the project.
+    for (request, conversation, wanted) in [("keep-4001", Some("conv-a"), "<p>copy</p>"), ("keep-4002", Some("conv-b"), "<p>project</p>"), ("keep-4003", None, "<p>project</p>")] {
+        let receipt = keep_file_as_page_from(&f.ctx, &f.workspace, "raport.html", request, conversation, |_| Ok(json!({"emptyBody":false}))).unwrap();
+        assert_eq!(read_version(&f.ctx, &f.workspace, receipt["page_id"].as_str().unwrap(), Some(1)).unwrap(), wanted, "{conversation:?}");
+    }
+}
+
 fn adopted_project(f: &Fixture) -> (String, std::path::PathBuf) {
     let root = f.ctx.home_dir.join("atlas");
     std::fs::create_dir(&root).unwrap();

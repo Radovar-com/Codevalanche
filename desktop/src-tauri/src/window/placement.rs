@@ -240,7 +240,7 @@ impl WindowStateStore {
         let mut bytes = serde_json::to_vec_pretty(placement)
             .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
         bytes.push(b'\n');
-        codevalanche_fs_journal::atomic::replace_file(&self.path, &bytes).map_err(std::io::Error::other)
+        codevalanche_fs_atomic::atomic::replace_file(&self.path, &bytes).map_err(std::io::Error::other)
     }
 }
 

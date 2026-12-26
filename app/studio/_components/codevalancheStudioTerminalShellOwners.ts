@@ -16,6 +16,8 @@
  * a reload keeps it, as the host keeps the shells across a reload, and so does
  * a restart, after which the host lists the shells the last run left open as
  * ended, with their output, and each comes back in its own conversation.
+ * It comes back once: with one more shell opened by itself at every start, a
+ * conversation reopened daily would otherwise gather a tab per day.
  * Session ids are never handed out twice, so a record naming a shell the host
  * no longer knows only goes unused.
  * Bounded: CODEVALANCHE_STUDIO_TERMINAL_SHELL_OWNERS_MAX conversations with
@@ -118,6 +120,8 @@ export type CodevalancheStudioTerminalShellOwners = {
   readonly has: (conversationKey: string) => boolean
   /** The shell becomes the conversation's (and nobody else's). */
   readonly claim: (conversationKey: string, sessionId: string) => void
+  /** Ended shells of an earlier run shown again in this one: the next start leaves them out. */
+  readonly markRestored: (sessionIds: Iterable<string>) => ReadonlySet<string>
   /** The shells belong to nobody any more: their tabs are gone. */
   readonly release: (sessionIds: Iterable<string>) => void
   /** A New task became a conversation: its shells go with it. */
@@ -178,6 +182,8 @@ export function createCodevalancheStudioTerminalShellOwners(options: {
   const pending = new Map<string, number>()
   const generationOf = (key: string) => generations.get(key) ?? 0
   const ticketKey = (key: string, generation: number) => `${key}\u0000${generation}`
+  /** Kept for this page, never written: the record is what the next start reads. */
+  const restored = new Set<string>()
   let owners: Map<string, string[]> | null = null
   let version = 0
 
@@ -192,9 +198,16 @@ export function createCodevalancheStudioTerminalShellOwners(options: {
     owners = parseOwners(raw)
     return owners
   }
+  /** Moves the conversation last (most recently touched); an empty list is removed. */
+  const put = (current: Map<string, string[]>, key: string, shells: string[]) => {
+    current.delete(key)
+    if (shells.length > 0) current.set(key, shells)
+  }
   const commit = () => {
-    const current = load()
-    while (current.size > max) current.delete(current.keys().next().value!)
+    const kept = load()
+    while (kept.size > max) kept.delete(kept.keys().next().value!)
+    const current = new Map<string, string[]>()
+    for (const [key, shells] of kept) put(current, key, shells.filter((id) => !restored.has(id)))
     try {
       storage()?.setItem(
         CODEVALANCHE_STUDIO_TERMINAL_SHELL_OWNERS_STORAGE_KEY,
@@ -206,11 +219,6 @@ export function createCodevalancheStudioTerminalShellOwners(options: {
     }
     version += 1
     for (const listener of [...listeners]) listener()
-  }
-  /** Moves the conversation last (most recently touched); an empty list is removed. */
-  const put = (current: Map<string, string[]>, key: string, shells: string[]) => {
-    current.delete(key)
-    if (shells.length > 0) current.set(key, shells)
   }
   const ownerOf = (sessionId: string): string | null => {
     for (const [key, shells] of load()) if (shells.includes(sessionId)) return key
@@ -234,9 +242,17 @@ export function createCodevalancheStudioTerminalShellOwners(options: {
       put(current, conversationKey, [...(current.get(conversationKey) ?? []), sessionId])
       commit()
     },
+    markRestored(sessionIds) {
+      const shown = new Set(sessionIds)
+      const before = restored.size
+      for (const id of shown) if (ownerOf(id) !== null) restored.add(id)
+      if (restored.size !== before) commit()
+      return shown
+    },
     release(sessionIds) {
       const gone = new Set(sessionIds)
       if (gone.size === 0) return
+      for (const id of gone) restored.delete(id)
       const current = load()
       let changed = false
       for (const [key, shells] of [...current]) {

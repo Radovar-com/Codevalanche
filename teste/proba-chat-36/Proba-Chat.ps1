@@ -47,7 +47,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $radacina = 'E:\work\fixtures\mesaje'
 $lacat = Join-Path $env:LOCALAPPDATA 'codevalanche-ui-probe.lock'
-$node = 'E:\work\_mandate-sol\projects-evidence\toolchain\node-v24.18.1-win-x64\node.exe'
+$node = 'E:\work\_mandate-sol\projects-evidence\toolchain\node-v24.24.0-win-x64\node.exe'
 $verificator = Join-Path $PSScriptRoot 'verifica-pasi.mjs'
 $specNume = 'proba-chat-36.spec.ts'
 $stamp = (Get-Date).ToUniversalTime().ToString('ddHHmmss')

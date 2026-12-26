@@ -30,7 +30,7 @@ import type { CodevalancheComposerExecutionContext } from "@/lib/codevalanche/wo
 import { useCodevalancheConversationModelLabel, useCodevalancheStudioSidebarBranch } from "./codevalancheStudioSidebarCardData";
 import { deriveSidebarConversationSignal, shortSidebarModelLabel, sidebarCardNeedsYou } from "./codevalancheStudioSidebarCardModel.ts";
 import { isSidebarCardClosed, readSidebarCardAttention, readSidebarCardLabels, useCodevalancheStudioSidebarCardEnvironment } from "./codevalancheStudioSidebarCardContext";
-import { projectSidebarPlaceOf, useCodevalancheStudioProjectCardSource } from "./CodevalancheStudioProjectSidebarCardParts";
+import { projectSidebarBranchLabel, projectSidebarPlaceOf, useCodevalancheStudioProjectCardSource } from "./CodevalancheStudioProjectSidebarCardParts";
 import { tellCoordinatorOwnerAction, type CodevalancheStudioOwnerAgentAction } from "./codevalancheStudioTellCoordinator.ts";
 import { useCodevalancheStudioProjectSidebarCardSelection } from "./CodevalancheStudioProjectSidebarSelection";
 import { usePrepareStudioVisibleRead } from "./boot/CodevalancheStudioStaticNavigationProvider.tsx";
@@ -83,6 +83,8 @@ export function ConversationRow(input: {
   favoriteMode?: boolean
   /** One line on Home, led by the provider's mark. */
   homeRow?: boolean
+  /** On the Tasks page: the card of a column. */
+  boardCard?: boolean
   /**
    * A side chat listed under the conversation it was copied from (owner, 2 Nov
    * 2026): the row is indented under it, and opening it opens that
@@ -132,8 +134,8 @@ export function ConversationRow(input: {
   const [menuOpen, setMenuOpen] = useState(false)
   // Inside a project the list says what it knows about this card; an agent's own checkout names its branch.
   const projectSource = useCodevalancheStudioProjectCardSource(input.conversation.id)
-  const branch = useCodevalancheStudioSidebarBranch({ workspace: input.remoteReadOnlyPresentation ? null : input.workspace,
-    environment: agent.environment ?? (projectSource?.worktreePath ? { kind: "existing-worktree", path: projectSource.worktreePath } : null) })
+  const branch = projectSidebarBranchLabel(useCodevalancheStudioSidebarBranch({ workspace: input.remoteReadOnlyPresentation ? null : input.workspace,
+    environment: agent.environment ?? (projectSource?.worktreePath ? { kind: "existing-worktree", path: projectSource.worktreePath } : null) }))
   const projectSelect = useCodevalancheStudioProjectSidebarCardSelection(input.conversation.id)
   const tell = (what: CodevalancheStudioOwnerAgentAction, note?: string) => void tellCoordinatorOwnerAction({ workspaceId: input.workspaceId, agent: projectSource?.task, what, note })
   const projectMenu = projectSource && projectSelect ? { onSelectCard: projectSelect.toggle,
@@ -285,7 +287,7 @@ export function ConversationRow(input: {
       event.stopPropagation()
       keyboardActionsRef.current?.(action)
     }}
-    presentation={{ homeRow: input.homeRow, sideChatNested: Boolean(input.sideChatSource), conversation, href: conversationHref, tabIndex: rowTabIndex, isActive: input.isActive, isNavigating, isPinned, isUnread,
+    presentation={{ homeRow: input.homeRow, boardCard: input.boardCard, sideChatNested: Boolean(input.sideChatSource), conversation, href: conversationHref, tabIndex: rowTabIndex, isActive: input.isActive, isNavigating, isPinned, isUnread,
       isAwaitingApproval: input.isAwaitingApproval, isRunning: input.isRunning, reorderable: input.reorderable, forkLineageTitle, agentDriverId,
       signal, branch, modelLabel: agent.modelLabel, ultra: agent.ultra, menuOpen, projectCard, labels,
       onPointerDown: handleConversationPointerDown, onClick: handleConversationNavigation,
@@ -303,7 +305,7 @@ export function ConversationRow(input: {
           }
         },
       }),
-      renderLink: input.remoteReadOnlyPresentation ? undefined : link => <CodevalancheConversationHoverCard conversation={conversation} workspace={input.workspace} modelDriverId={agentDriverId}
+      renderLink: input.remoteReadOnlyPresentation ? undefined : link => <CodevalancheConversationHoverCard conversation={conversation} workspace={input.workspace} branch={branch} modelDriverId={agentDriverId}
         updatedLabel={formatConversationUpdatedAt(conversation.updatedAt)} updatedTitle={formatConversationUpdatedAtTitle(conversation.updatedAt)}>{link}</CodevalancheConversationHoverCard>,
       actions: input.remoteReadOnlyPresentation ? null : <div data-testid="conversation-row-menu" className="cv-sbc-acts">
             <Button variant="native" size="unstyled" type="button"

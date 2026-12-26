@@ -10,13 +10,13 @@ const manifest = 'desktop/native/rust/Cargo.toml'
 const runtime = 'codevalanche-agent-runtime'
 
 function run(program, args, env) {
-  const result = spawnSync(program, ['+1.97.1', ...args], { stdio: 'inherit', env, windowsHide: true })
+  const result = spawnSync(program, ['+1.100.1', ...args], { stdio: 'inherit', env, windowsHide: true })
   if (result.error) throw result.error
   assert.equal(result.status, 0, [program, ...args].join(' '))
 }
 
 export function withProcessFixtures({ metadata = false, examples = [] }, verify) {
-  assert.equal(process.version, 'v24.18.1')
+  assert.equal(process.version, 'v24.24.0')
   const env = { ...getEnvironment() }
   for (const key of ['CARGO_TARGET_DIR', 'FN3_TEST_ROOT', 'FN3_NODE']) {
     assert.ok(env[key] && path.isAbsolute(env[key]), key + ' must be explicit and absolute')

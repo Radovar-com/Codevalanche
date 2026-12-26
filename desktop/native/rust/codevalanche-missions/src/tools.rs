@@ -7,6 +7,8 @@ use serde_json::{json, Map, Value};
 use crate::engine::{Delivery, Missions};
 use crate::model::Agent;
 use crate::text;
+mod delivery;
+use delivery::delivery_by_repo;
 
 /// The tool names, in the catalog's order.
 pub const NAMES: [&str; 28] = [
@@ -116,31 +118,6 @@ pub fn list_answer(project: &crate::model::Project, agents: &[Agent]) -> Value {
         answer["delivery"] = json!(delivery);
     }
     answer
-}
-
-/// n10-G1b.4: where each repository's delivery stands, when the agents
-/// deliver into more than one ("delivered in A; waiting in B"). Each
-/// repository goes on its own: one that waits or failed takes nothing back
-/// from another.
-fn delivery_by_repo(project: &crate::model::Project, agents: &[Agent]) -> Option<String> {
-    let mut entries: Vec<(String, String)> = vec![];
-    for agent in agents {
-        let (Some(repo), Some(state)) = (
-            project.settings.agent_repos.get(&agent.agent_id),
-            project.settings.agent_merges.get(&agent.agent_id).and_then(|merge| merge["state"].as_str()),
-        ) else {
-            continue;
-        };
-        let entry = (state.to_owned(), repo.clone());
-        if !entries.contains(&entry) {
-            entries.push(entry);
-        }
-    }
-    let repos: std::collections::BTreeSet<&String> = entries.iter().map(|(_, repo)| repo).collect();
-    (repos.len() > 1).then(|| {
-        let said: Vec<String> = entries.iter().map(|(state, repo)| format!("{state} in {repo}")).collect();
-        format!("Delivery per repository: {}. Each repository goes on its own; one that waits or failed takes nothing back from another.", said.join("; "))
-    })
 }
 
 fn worktree_source(missions: &Missions, agent: &Agent, row: &mut Value) {
@@ -441,18 +418,9 @@ fn before_start(
     Ok(agents.into_iter().map(|a| a.agent_id).collect())
 }
 
-fn normal_title(title: &str) -> String {
-    title.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
-}
-
-mod start;
-
-fn agent_brief(item: &Value) -> Result<(&str, &str), Value> {
-    match (item["title"].as_str(), item["instructions"].as_str()) {
-        (Some(title), Some(instructions)) => Ok((title, instructions)),
-        _ => Err(failure("Each agent needs a title and instructions (text).")),
-    }
-}
+pub(crate) mod start;
+const NEEDS_BRIEF: &str = "Each agent needs a title and instructions (text).";
+use crate::agent_choice::normal_title;
 
 #[path = "start_outcome.rs"]
 mod start_outcome;
@@ -462,7 +430,7 @@ pub(crate) use start_outcome::family_history;
 /// its run and its call id. The call id a CLI gives is unique only within its
 /// run: Claude Code numbers its MCP requests from 0 in every process, so a
 /// later turn that reuses a number must not get an earlier turn's agent.
-fn made_by(run_id: Option<&str>, call_id: &str) -> String {
+pub(crate) fn made_by(run_id: Option<&str>, call_id: &str) -> String {
     match run_id {
         Some(run) => format!("{run}\0{call_id}"),
         None => call_id.to_owned(),
@@ -559,6 +527,8 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
             // measured tokens without owner intervention.
             if let (Ok(project), Ok(resolved)) = (missions.project_of(workspace_id), missions.resolve(workspace_id, agent)) {
                 if resolved.state != crate::model::AgentState::Working {
+                    // Quoting the project chat leaves this a coordinator message. The owner acts on the task itself.
+                    if let Some(refused) = missions.corrections_used(&project, &resolved) { return refused; }
                     let (breaker, turns) = missions.breaker_with_history(&project, &resolved).unwrap_or_default();
                     if let Some(breaker) = breaker {
                         return json!({
@@ -578,10 +548,16 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
                             return answer;
                         }
                     }
+                    if let Some(refused) = missions.message_refused_as_correction(&project, &resolved) {
+                        return refused;
+                    }
                 }
             }
             let identity = format!("{}\0{call_id}", run_id.unwrap_or("direct-tool"));
-            missions.message_agent_identified(workspace_id, agent, message, correction, Some(&identity)).map(|(agent, delivery)| {
+            missions.under_request(workspace_id, run_id, agent,
+                || missions.message_agent_identified(workspace_id, agent, message, correction, Some(&identity)),
+                |(_, delivery)| !matches!(delivery, Delivery::Failed(_)),
+            ).map(|(agent, delivery)| {
                 if !new_steps.is_empty() && !matches!(delivery, Delivery::Failed(_)) {
                     let _ = missions.replace_agent_steps(workspace_id, &agent.agent_id, &new_steps);
                 }
@@ -592,8 +568,9 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
                     Delivery::Steered => ("delivered_now", "it reached its running turn"),
                     Delivery::Queued => ("queued_next_turn", "it comes at the start of its next turn"),
                     Delivery::Started => ("queued_next_turn", "it starts a new turn with it"),
-                    Delivery::Unconfirmed => ("queued_next_turn", "its delivery into the running turn is not confirmed; it comes at the latest with its next turn; do not resend it while its receipt is checked"),
+                    Delivery::Unconfirmed => ("queued_next_turn", "its delivery into the running turn is not confirmed, so it may or may not have it; the app keeps checking the receipt: words that surely did not arrive come at the latest with its next turn, and if the turn ends without an answer the owner gets a card; do not resend it while its receipt is checked"),
                     Delivery::Handled => ("queued_next_turn", "this message was already handled: it went with a later turn"),
+                    Delivery::HeldPaused => ("queued_next_turn", text::HELD_BY_PAUSE),
                     Delivery::HeldUnreadable => ("queued_next_turn", "it waits: this project's saved settings cannot be read, so no turn starts until the owner resets them in Project settings"),
                     Delivery::Failed(reason) => {
                         return json!({"ok": false, "agent": agent_json(&agent), "delivery": "failed", "reason": reason,
@@ -608,7 +585,7 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
             let agents = missions.list_agents(workspace_id)?;
             let records = missions.store.usage(workspace_id)?;
             let usage = crate::context_use::by_run(&records);
-            let mut answer = list_answer(&project, &agents);
+            let mut answer = list_answer(&project, &missions.agents_shown(agents.clone()));
             // n10 A1 (K2): each row carries the four values, from the one projection.
             if let Some(rows) = answer["agents"].as_array_mut() {
                 for row in rows.iter_mut() {
@@ -672,10 +649,11 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
             };
             missions
                 .read_agent(workspace_id, agent, limit)
-                .and_then(|(agent, rows, request)| {
+                .and_then(|(agent, rows, mut requests)| {
                     let mut read = json!({"ok": true, "agent": agent_json(&agent)});
-                    if let Some(request) = request {
-                        read["waitingFor"] = request;
+                    // Its request, or the list when one turn asked for several at once.
+                    if !requests.is_empty() {
+                        read["waitingFor"] = if requests.len() == 1 { requests.remove(0) } else { json!(requests) };
                     }
                     step_fields(missions, &agent, &mut read);
                     // n10 A1 (K1.6, K1.8): the asked turn's whole answer from the
@@ -722,6 +700,7 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
                     Ok(read)
                 })
                 .or_else(|error| match missions.read_owner_project_task(workspace_id, agent, limit) {
+                    _ if error.reason == Some(crate::agent_choice::SAME_TITLE) => Err(error),
                     Ok(Some((task, rows))) => Ok(json!({
                         "ok": true,
                         "readOnly": true,
@@ -761,7 +740,11 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
             // n10 I4: a lesson goes to lessons.md with this call's own source
             // (the coordinator run and tool call); what the model sends as a
             // source or file is not used.
-            if string(arguments, "kind").map(str::trim) == Some("lesson") {
+            let asks_merge = match crate::merge::hold::asks_owner(arguments) {
+                Ok(asks) => asks,
+                Err(error) => return failure(&error),
+            };
+            if string(arguments, "kind").map(str::trim) == Some("lesson") && !asks_merge {
                 missions
                     .remember_lesson(workspace_id, text, run_id, call_id)
                     .map(|path| json!({"ok": true, "file": path, "kind": "lesson"}))
@@ -773,6 +756,7 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
                     source_message_id: string(arguments, "sourceMessageId"),
                     quote: string(arguments, "quote"),
                     replaces: string(arguments, "replaces"),
+                    asks_merge,
                 })
             }
         }
@@ -812,6 +796,8 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
             if note.is_some_and(|n| n.chars().count() > crate::engine::MESSAGE_MAX) {
                 return failure(format!("The note must have at most {} characters.", crate::engine::MESSAGE_MAX));
             }
+            let found = missions.project_of(workspace_id).ok().zip(missions.resolve(workspace_id, agent).ok());
+            if let Some(refused) = found.and_then(|(project, agent)| missions.corrections_used(&project, &agent)) { return refused; }
             missions.reopen_agent(workspace_id, agent, note, Some(&format!("{}\0{call_id}", run_id.unwrap_or("direct-tool")))).map(|(agent, delivery)| match delivery {
                 Delivery::Failed(reason) => json!({"ok": false, "agent": agent_json(&agent), "delivery": "failed", "reason": reason, "error": format!("Not reopened: {reason}.")}),
                 _ => json!({"ok": true, "agent": agent_json(&agent)}) })
@@ -842,12 +828,16 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
             let tests = arguments.get("tests").and_then(Value::as_u64);
             // n10 D1 (K6.1): covers and check; a refusal carries its code.
             let check = arguments.get("check").filter(|c| !c.is_null());
+            if let Some(refused) = crate::merge::hold::hold_when_asked(missions, workspace_id, agent, arguments) {
+                return refused;
+            }
             return match missions.verify_agent_with(workspace_id, agent, None, outcome, string(arguments, "note"), tests, string(arguments, "covers"), check) {
                 Ok((agent, check)) => {
                     let mut answer = json!({"ok": true, "agent": agent_json(&agent), "check": check});
                     // Round 3: the lesson of a failed check is the Coordinator's to write.
                     if outcome == "failed" {
                         answer["lesson"] = json!(crate::lessons::LESSON_AFTER_FAILED_CHECK);
+                        if answer["check"]["correctionsEnded"].is_string() { answer["note"] = json!(crate::text::CORRECTIONS_ENDED); }
                     }
                     answer
                 }
@@ -869,15 +859,7 @@ New {}", crate::steps::steps_for_task(&new_steps)) };
                 .rename_agent(workspace_id, agent, title)
                 .map(|agent| json!({"ok": true, "agent": agent_json(&agent)}))
         }
-        "missions_finish" => missions.finish_mission(workspace_id).map(|(_, closed)| {
-            json!({
-                "ok": true,
-                "requestComplete": true,
-                "finished": false,
-                "closed": closed.iter().map(agent_json).collect::<Vec<_>>(),
-                "note": "The current request is complete. Tell the owner briefly what was done. The project, coordinator and agents stay available for the next message.",
-            })
-        }),
+        "missions_finish" => missions.finish_mission(workspace_id, run_id),
         "missions_watch" => {
             let only_own = match arguments.get("only_own") {
                 None | Some(Value::Null) => None,

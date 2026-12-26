@@ -34,9 +34,10 @@ import {
   describeCodevalancheStudioPtyBlockedPlan,
   describeCodevalancheStudioPtyStartFailure,
   isSameCodevalancheStudioPtyOutputNotice,
-  type CodevalancheStudioPtyNotice,
   type CodevalancheStudioPtyOutputNotice,
 } from "./codevalancheStudioPtyNotices"
+import { useCodevalancheStudioPtyFailure } from "./useCodevalancheStudioPtyFailure"
+import { createCodevalancheStudioPtyMissingOutput } from "./codevalancheStudioPtyMissingOutput"
 import {
   reportCodevalancheStudioCliSignInTerminalFailure,
   subscribeCodevalancheStudioCliSignInTerminalRequests,
@@ -74,6 +75,7 @@ import { writeCodevalancheDesktopPtyInput } from "../../../lib/desktop/codevalan
 import { createCodevalancheDesktopPtyDelivery, type CodevalanchePtyWriter } from "../../../lib/desktop/codevalancheDesktopPtyDelivery.ts"
 import { applyCodevalancheDesktopPtyReplayCursor } from "../../../lib/desktop/codevalancheDesktopPtyReplayCursor.cjs"
 import { measureCodevalancheDesktopPtyChunk } from "../../../lib/desktop/codevalancheDesktopPtyOutputBuffer.ts"
+import { useCodevalancheStudioLaunchServerTabs } from "./useCodevalancheStudioLaunchServerTabs.ts"
 import { closedCodevalancheStudioPtySessionIds, restoreCodevalancheStudioEndedPtySession, selectCodevalancheStudioRestorablePtySessions } from "./codevalancheStudioPtyRestart.ts"
 
 /** The window's one record of whose shells are whose; it outlives every Terminal pane. */
@@ -260,11 +262,7 @@ export function useCodevalancheStudioPtySessions(input: {
     ? tabs
     : restrictCodevalancheStudioTerminalTabs(tabs, visibleSessionIds, owners.activeOf(conversationKey)),
   [tabs, visibleSessionIds, conversationKey])
-  /**
-   * The panel's red line, as a sentence key plus the code for Details (Q82):
-   * the host's raw code is never the sentence.
-   */
-  const [error, setError] = useState<CodevalancheStudioPtyNotice | null>(null)
+  const { error, setError } = useCodevalancheStudioPtyFailure(conversationKey, handoffFrom)
   const [initialAdoption, setInitialAdoption] = useState<{
     workspaceRoot: string | null
     status: "pending" | "available" | "unavailable" | "failed"
@@ -279,7 +277,7 @@ export function useCodevalancheStudioPtySessions(input: {
   // Facts, not sentences: the surface words them in the reader's language (E-10).
   const [outputNotices, setOutputNotices] = useState<ReadonlyMap<string, CodevalancheStudioPtyOutputNotice>>(new Map())
   const lastOutputNoticesRef = useRef(new Map<string, CodevalancheStudioPtyOutputNotice>())
-  const droppedOutputTotalsRef = useRef(new Map<string, number>())
+  const [missingOutput] = useState(createCodevalancheStudioPtyMissingOutput)
   const pausedOutputsRef = useRef(new Set<string>())
   /** Latest tabs, so the event subscription never routes on a stale closure. */
   const tabsRef = useRef(tabs)
@@ -344,19 +342,16 @@ export function useCodevalancheStudioPtySessions(input: {
   useEffect(() => {
     bridgeRef.current = resolveCodevalancheDesktopPtyBridge()
     if (!bridgeRef.current) setError(CODEVALANCHE_STUDIO_PTY_UNAVAILABLE_NOTICE)
-  }, [])
+  }, [setError])
 
   const getDelivery = useCallback((sessionId: string) => {
     let delivery = deliveriesRef.current.get(sessionId)
     if (!delivery) {
       delivery = createCodevalancheDesktopPtyDelivery<CodevalancheStudioPtyOutputNotice>({
-        onNotice: (reported, droppedBytes) => {
+        onNotice: (reported, droppedBytes, kind) => {
           let notice = reported
           if (droppedBytes > 0) {
-            const total = (droppedOutputTotalsRef.current.get(sessionId) ?? 0) + droppedBytes
-            droppedOutputTotalsRef.current.delete(sessionId); droppedOutputTotalsRef.current.set(sessionId, total)
-            while (droppedOutputTotalsRef.current.size > 128) droppedOutputTotalsRef.current.delete(droppedOutputTotalsRef.current.keys().next().value!)
-            notice = createCodevalancheStudioPtyGapNotice(total)
+            notice = createCodevalancheStudioPtyGapNotice(missingOutput.add(sessionId, droppedBytes, kind))
           }
           pausedOutputsRef.current.delete(sessionId)
           const kept = lastOutputNoticesRef.current; kept.delete(sessionId); kept.set(sessionId, notice)
@@ -402,6 +397,7 @@ export function useCodevalancheStudioPtySessions(input: {
     }
     else {
       cancelSessionResync(sessionId)
+      missingOutput.screenLeft(sessionId)
       writersRef.current.delete(sessionId)
       cursorsRef.current.delete(sessionId)
       deliveriesRef.current.get(sessionId)?.dispose()
@@ -501,9 +497,9 @@ export function useCodevalancheStudioPtySessions(input: {
   }, [getDelivery, releaseSessionResources])
 
   const preferredShell = input.preferredShell ?? null
-  const reportOpenError = useCallback(() => {
-    setError(describeCodevalancheStudioPtyStartFailure("pty_open_failed"))
-  }, [])
+  const reportOpenError = useCallback((failedIn?: string | null) => {
+    setError(describeCodevalancheStudioPtyStartFailure("pty_open_failed"), failedIn)
+  }, [setError])
   /**
    * A session that never started has no tab (Q82). The tab strip lists shells
    * that exist or existed; an "Ended" tab for a start the host refused, or the
@@ -548,7 +544,7 @@ export function useCodevalancheStudioPtySessions(input: {
     try {
       planned = await bridge.plan({ workspaceRoot: input.workspaceRoot, ...(projectId ? { workspaceId: projectId } : {}), shell })
     } catch {
-      reportOpenError()
+      reportOpenError(ticket ? owners.resolveClaim(ticket) : null)
       return refused("pty_plan_failed")
     } finally {
       if (ticket) owners.settleClaim(ticket)
@@ -556,11 +552,11 @@ export function useCodevalancheStudioPtySessions(input: {
     const ownerKey = ticket ? owners.resolveClaim(ticket) : null
     const plannedSessionId = planned.sessionId
     if (!planned.ok || !planned.plan || !plannedSessionId) {
-      setError(describeCodevalancheStudioPtyStartFailure(planned.error ?? "pty_plan_failed"))
+      setError(describeCodevalancheStudioPtyStartFailure(planned.error ?? "pty_plan_failed"), ownerKey)
       return refused("pty_plan_failed")
     }
     if (planned.plan.risk === "blocked") {
-      setError(describeCodevalancheStudioPtyBlockedPlan(planned.plan.reason))
+      setError(describeCodevalancheStudioPtyBlockedPlan(planned.plan.reason), ownerKey)
       return refused("pty_plan_blocked", plannedSessionId)
     }
     // The owner is read off the host's answer, never defaulted here. A plan the
@@ -568,7 +564,7 @@ export function useCodevalancheStudioPtySessions(input: {
     // inventing an owner in the renderer is exactly the self-attestation this
     // whole seam exists to remove.
     if (!isCodevalancheDesktopPtyOwner(planned.plan.owner)) {
-      setError(describeCodevalancheStudioPtyStartFailure("codevalanche_pty_owner_invalid"))
+      setError(describeCodevalancheStudioPtyStartFailure("codevalanche_pty_owner_invalid"), ownerKey)
       await bridge.close(plannedSessionId).catch(() => {})
       return refused("pty_owner_unconfirmed", plannedSessionId)
     }
@@ -588,12 +584,12 @@ export function useCodevalancheStudioPtySessions(input: {
         ownerKey,
       )
     } catch {
-      reportOpenError()
+      reportOpenError(ownerKey)
       dropUnstartedSession(plannedSessionId)
       await bridge.close(plannedSessionId).catch(() => {})
       return refused("pty_start_failed", plannedSessionId)
     }
-  }, [input.workspaceRoot, projectId, preferredShell, reportOpenError, dropUnstartedSession])
+  }, [input.workspaceRoot, projectId, preferredShell, reportOpenError, setError, dropUnstartedSession])
 
   /**
    * The spawn of a plan the host built.
@@ -642,7 +638,7 @@ export function useCodevalancheStudioPtySessions(input: {
     })
     if (!started.ok || typeof started.pid !== "number" || started.pid <= 0) {
       // A plain sentence, the code under Details, and no dead tab (Q82).
-      setError(describeCodevalancheStudioPtyStartFailure(started.ok ? "pty_start_without_process" : started.error))
+      setError(describeCodevalancheStudioPtyStartFailure(started.ok ? "pty_start_without_process" : started.error), ownerKey)
       dropUnstartedSession(planned.sessionId)
       // A start the host accepted without naming a process would otherwise
       // keep a shell running with no tab to reach or stop it.
@@ -664,7 +660,7 @@ export function useCodevalancheStudioPtySessions(input: {
       })
     }
     return { ok: true, sessionId: planned.sessionId, error: null }
-  }, [dropUnstartedSession])
+  }, [dropUnstartedSession, setError])
   // `openSession` runs before this callback exists in its own closure, so it
   // reaches it through a ref rather than being re-created on every change.
   const startPlannedSessionRef = useRef(startPlannedSession)
@@ -676,6 +672,7 @@ export function useCodevalancheStudioPtySessions(input: {
     // Input is dropped rather than buffered when no live session is focused.
     if (!bridge || !target || (expectedSessionId && target !== expectedSessionId) || !data) return
     const epoch = inputEpochRef.current
+    const typedIn = conversationKeyRef.current
     const chains = inputWritesRef.current
     const next = (chains.get(target) ?? Promise.resolve()).then(async () => {
       const result = await writeCodevalancheDesktopPtyInput({
@@ -684,13 +681,13 @@ export function useCodevalancheStudioPtySessions(input: {
           && getCodevalancheDesktopPtySession(tabsRef.current, target)?.status === "running",
       })
       if (!result.ok && inputEpochRef.current === epoch) {
-        setError(createCodevalancheStudioPtyNotice("studio.terminal.error.couldNotSend", result.error))
+        setError(createCodevalancheStudioPtyNotice("studio.terminal.error.couldNotSend", result.error), typedIn)
       }
     })
     chains.set(target, next)
     const forget = () => { if (chains.get(target) === next) chains.delete(target) }
     void next.then(forget, forget)
-  }, [])
+  }, [setError])
 
   const sendResize = useCallback((cols: number, rows: number) => {
     const bridge = bridgeRef.current
@@ -801,7 +798,7 @@ export function useCodevalancheStudioPtySessions(input: {
     replayRequestsRef.current.delete(sessionId)
     replayAgainRef.current.delete(sessionId)
     cursorsRef.current.set(sessionId, 0)
-    droppedOutputTotalsRef.current.delete(sessionId)
+    missingOutput.forget(sessionId)
   }, [cancelSessionResync])
 
   /**
@@ -841,7 +838,7 @@ export function useCodevalancheStudioPtySessions(input: {
     // f39: this conversation's shells the last run left open come back as tabs, with their output.
     const restored = selectCodevalancheStudioRestorablePtySessions({ ended: directory.ended, shownSessionIds: new Set(tabsRef.current.order),
       ownerOf: owners.ownerOf, ownerKey }).flatMap((record) => restoreCodevalancheStudioEndedPtySession(record) ?? [])
-    const restoredIds = new Set(restored.map((session) => session.sessionId))
+    const restoredIds = owners.markRestored(restored.map((session) => session.sessionId))
     for (const record of directory.ended.filter((ended) => !restoredIds.has(ended.sessionId))) {
       // A directory can fill in an exit missed while the subscription was detached.
       if (!observedExitsRef.current.has(record.sessionId) || record.closedByUser === true) {
@@ -957,7 +954,9 @@ export function useCodevalancheStudioPtySessions(input: {
       setError(createCodevalancheStudioPtyNotice("studio.terminal.error.couldNotCheck", "pty_list_failed"))
     })
     return () => { active = false }
-  }, [adoptHostSessions, input.workspaceRoot, conversationKey])
+  }, [adoptHostSessions, input.workspaceRoot, conversationKey, setError])
+
+  useCodevalancheStudioLaunchServerTabs(adoptHostSessions)
 
   // The shell on screen is the one this conversation shows when it comes back.
   const visibleActiveSessionId = visibleTabs.activeSessionId

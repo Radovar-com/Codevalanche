@@ -24,9 +24,13 @@ import { describeContextPopoverLimitReset } from "../contextWindowPopoverModel.t
 import { classifyCodevalancheModelSelection } from "../../../../lib/ai/codevalancheProviderContracts.ts"
 import { resolveCodevalancheDesktopAiProviderBillingMode } from "../../../../lib/desktop/codevalancheDesktopProviderCatalog.ts"
 import { raiseCodevalancheLimitsNotices } from "./codevalancheLimitsNotices.ts"
+import { subscribeCodevalancheDesktopProviderRuntimeChanged } from "../../settings/_components/codevalancheDesktopProviderRuntimeEvents.ts"
 import { runAfterCodevalancheStudioBootAdmission } from "../../../../lib/ui/codevalancheStudioBackgroundReads.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import {
+  type UsageLimitSelection,
+  type UsageLimitSnapshot,
+  usageDismissalScope,
   deriveCodevalancheStudioProviderUsageLimitFlags,
   deriveCodevalancheStudioUsageLimitWarning,
   readCodevalancheStudioUsageLimitWarningDismissedWindowKeys,
@@ -49,12 +53,12 @@ export type CodevalancheDesktopUsageLimitWarningHandle = {
   limitFlags: Readonly<Record<string, CodevalancheStudioProviderUsageLimitFlag>>
 }
 
-export function useCodevalancheDesktopUsageLimitWarning(input: {
+export function useCodevalancheDesktopUsageLimitWarning(input: UsageLimitSelection & {
   selectedModelId: string
   isRunningAgent: boolean
   fetchImpl?: typeof fetch
 }): CodevalancheDesktopUsageLimitWarningHandle {
-  const { selectedModelId, isRunningAgent, fetchImpl } = input
+  const { selectedModelId, selectedConnectionId, catalog, targets, isRunningAgent, fetchImpl } = input
   const { translator, presentation } = useCodevalancheLocalization()
   const formatReset = useCallback(
     (resetsAtUnixSeconds: number | null, nowMs: number) => describeContextPopoverLimitReset(resetsAtUnixSeconds, nowMs, translator.t, presentation),
@@ -64,11 +68,19 @@ export function useCodevalancheDesktopUsageLimitWarning(input: {
   const presentationRef = useRef(presentation)
   translatorRef.current = translator
   presentationRef.current = presentation
-  const [providers, setProviders] = useState<Record<string, unknown> | null>(null)
+  const [usage, setUsage] = useState<UsageLimitSnapshot | null>(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [dismissalVersion, setDismissalVersion] = useState(0)
   const [runEndCount, setRunEndCount] = useState(0)
   const wasRunningRef = useRef(isRunningAgent)
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    return subscribeCodevalancheDesktopProviderRuntimeChanged(() => {
+      setUsage(null)
+      setRunEndCount(count => count + 1)
+    })
+  }, [])
 
   const selection = classifyCodevalancheModelSelection(selectedModelId)
   const subscriptionDriverId =
@@ -110,9 +122,9 @@ export function useCodevalancheDesktopUsageLimitWarning(input: {
           waiting.signal,
         )
         if (!response.ok) return
-        const body = (await response.json()) as { providers?: Record<string, unknown>; codexResetCredits?: unknown }
+        const body = (await response.json()) as UsageLimitSnapshot & { codexResetCredits?: unknown }
         if (cancelled) return
-        setProviders(body?.providers ?? {})
+        setUsage({ providers: body?.providers ?? {}, connections: body?.connections, defaultSourceBindings: body?.defaultSourceBindings })
         setNowMs(Date.now())
         // Astra 85: the same answer feeds the one-time limits notices.
         raiseCodevalancheLimitsNotices({
@@ -132,23 +144,23 @@ export function useCodevalancheDesktopUsageLimitWarning(input: {
       cancelled = true
       waiting.abort()
     }
-  }, [subscriptionDriverId, runEndCount, fetchImpl])
+  }, [subscriptionDriverId, selectedConnectionId, runEndCount, fetchImpl])
 
   const warning = useMemo(() => {
-    if (!subscriptionDriverId || !providers) return null
+    if (!subscriptionDriverId || !usage) return null
     return deriveCodevalancheStudioUsageLimitWarning({
-      selectedModelId,
-      providers,
+      ...usage, selectedModelId, selectedConnectionId, catalog, targets,
       dismissedWindowKeys: readCodevalancheStudioUsageLimitWarningDismissedWindowKeys(nowMs),
       nowMs,
       formatReset,
+      translator,
     })
     // dismissalVersion re-reads storage after a dismiss; it has no other input.
-  }, [subscriptionDriverId, providers, selectedModelId, nowMs, dismissalVersion, formatReset])
+  }, [subscriptionDriverId, usage, selectedModelId, selectedConnectionId, catalog, targets, nowMs, dismissalVersion, formatReset, translator])
 
   const limitFlags = useMemo(
-    () => deriveCodevalancheStudioProviderUsageLimitFlags({ providers, nowMs, formatReset }),
-    [providers, nowMs, formatReset],
+    () => deriveCodevalancheStudioProviderUsageLimitFlags({ providers: null, ...usage, selectedModelId, selectedConnectionId, catalog, targets, nowMs, formatReset }),
+    [usage, selectedModelId, selectedConnectionId, catalog, targets, nowMs, formatReset],
   )
   const showLimitTime = warning !== null || Object.keys(limitFlags).length > 0
   useEffect(() => {
@@ -161,7 +173,7 @@ export function useCodevalancheDesktopUsageLimitWarning(input: {
     const dismissedAt = Date.now()
     writeCodevalancheStudioUsageLimitWarningDismissal(
       {
-        providerId: warning.providerId,
+        providerId: usageDismissalScope(warning.providerId, selectedConnectionId),
         rateLimitType: readWindowKeyRateLimitType(warning.windowKey),
         resetsAtUnixSeconds: readWindowKeyResetsAt(warning.windowKey),
       },
@@ -169,7 +181,7 @@ export function useCodevalancheDesktopUsageLimitWarning(input: {
     )
     setNowMs(dismissedAt)
     setDismissalVersion((version) => version + 1)
-  }, [warning])
+  }, [warning, selectedConnectionId])
 
   return { warning, dismiss, limitFlags }
 }

@@ -408,6 +408,19 @@ export const SETTINGS_IMPORT_RESULTS_AND_APPEARANCE_LOCALE_KEYS = [
     placeholders: ["removed","preserved","refused"],
   },
   {
+    key: "settings.restore.restAtNextStart",
+    description: "Settings copy under a completed reset: what Codevalanche still uses is removed the next time it starts, before it opens.",
+  },
+  {
+    key: "settings.restore.planChanged",
+    description: "Settings copy above the reset button, when the list of what is deleted changed after the person confirmed it: the new list is already on screen and waits for a new confirmation.",
+  },
+  {
+    key: "settings.restore.leftAfterReset",
+    description: "One line in the Studio after a reset and a restart, and under a reset that stopped before it deleted anything: {files} are the names of files or folders that could not be deleted, usually because another program uses them.",
+    placeholders: ["files"],
+  },
+  {
     key: "settings.voice.verifyingChecksum",
     description: "Settings copy: Verifying checksum",
   },

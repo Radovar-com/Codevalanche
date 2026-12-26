@@ -8,7 +8,7 @@ use crate::{
         claude, codex, codex_home, codex_reconnect, login_launch,
         owned_login::{self, OwnedLoginControl},
         process,
-        profiles::Provider,
+        profiles::{self, Provider},
         zcode,
     },
     configured::{
@@ -166,16 +166,19 @@ impl SetupSources {
                 let target = Target::Slot { slot, connection_id: binding.connection_id.clone() };
                 let (this, held, flag) = (self.clone_view(), binding.clone(), abort.clone());
                 let (codex_ctx, cwd) = (scoped.clone(), self.cwd.clone());
-                let probe: Arc<dyn Fn(&authentication::Current) -> bool + Send + Sync> = Arc::new(move |current| {
+                let probe: authentication::StatusProbe = Arc::new(move |current| {
+                    if flag.load(Ordering::Acquire) || !this.exact_source(&held) {
+                        return None;
+                    }
                     // Node asks Codex from the server's own working directory.
                     let answer = if current.source.provider_id == "codex" {
-                        codex_signed_in(&codex_ctx, &current.home, &cwd)
+                        authentication::codex_status(&codex_ctx, &current.home, &cwd)?
                     } else {
                         claude::probe_for_run_in(&codex_ctx, &current.home, &cwd).0.signed_in()
                     };
-                    answer && !flag.load(Ordering::Acquire) && this.exact_source(&held)
+                    (!flag.load(Ordering::Acquire) && this.exact_source(&held)).then_some(answer)
                 });
-                if self.observer.observe_with(&scoped, &target, None, Some(abort.clone()), probe) {
+                if self.observer.observe_checked(&scoped, &target, None, Some(abort.clone()), probe) {
                     observation = "authenticated";
                 }
             }
@@ -371,6 +374,7 @@ impl Deps for SetupSources {
                     }
                     let Some(command) = process::executable(&scoped, Provider::Claude) else { return false };
                     let logged_out = matches!(process::run_in(&scoped, &command, Provider::Claude, Some(&home), Some(&self.cwd), &["auth", "logout"], 30_000), Ok((true, _)));
+                    profiles::withdrawn();
                     if !logged_out || !self.exact_source(binding) {
                         return false;
                     }

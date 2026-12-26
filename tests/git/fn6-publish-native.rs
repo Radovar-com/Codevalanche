@@ -257,7 +257,8 @@ mod flows {
             } else if endpoint.ends_with("/pages/builds/latest") {
                 data = json!({"status":if self.value("online")==false{"building"}else{"built"},"commit":"commit1"})
             } else if endpoint.ends_with("/pages") && a.iter().any(|a| a == "GET") {
-                data = json!({"html_url":"https://alice.github.io/garden/","source":{"branch":"gh-pages","path":"/"}})
+                data = json!({"html_url":"https://alice.github.io/garden/","source":{"branch":"gh-pages","path":"/"}});
+                status = self.value("pagesStatus").as_i64().unwrap_or(0)
             } else if first == "api" && endpoint.starts_with("repos/") {
                 data = json!({"sha":if endpoint.ends_with("/commits"){"commit1"}else{"blob1"}})
             } else if a.iter().any(|a| a == "build") {
@@ -320,7 +321,7 @@ mod flows {
         fn resolve(&self, _: NodePurpose, _: &AtomicBool) -> WebResult<NodeRuntime> {
             Ok(NodeRuntime {
                 executable: self.0.clone(),
-                version: "24.18.1".into(),
+                version: "24.24.0".into(),
                 managed: false,
                 env: ["SystemRoot", "WINDIR"]
                     .into_iter()
@@ -669,6 +670,24 @@ mod flows {
             .body["code"],
             "destinationChanged"
         )
+    }
+    #[test]
+    fn pages_status_says_why_the_published_site_could_not_be_checked() {
+        let f = fixture();
+        let p = prepare(&f);
+        assert_eq!(publish(&f, &p).status, 200);
+        let status = || {
+            let req = Request::new("GET", "http://localhost/api/codevalanche/workspaces/cws_manifest_fixture/publish?expectedWorkspaceId=cws_manifest_fixture", BTreeMap::new(), vec![]).unwrap();
+            let params = Params { workspace_id: Some("cws_manifest_fixture".into()), number: None };
+            f.service.handle(&f.ctx, &req, &params).body
+        };
+        assert_eq!(status()["code"], Value::Null);
+        // Refused, unreachable, and a site GitHub no longer has.
+        for (http, code) in [(403, "rights"), (502, "githubFailed"), (404, "deployFailed")] {
+            f.script.set("pagesStatus", json!(http));
+            let body = status();
+            assert_eq!((&body["published"], &body["code"]), (&json!(true), &json!(code)), "HTTP {http}");
+        }
     }
     #[test]
     fn pages_private_free_plan_and_root_asset_paths_do_not_create_a_repo() {

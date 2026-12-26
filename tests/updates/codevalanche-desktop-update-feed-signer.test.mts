@@ -45,6 +45,7 @@ import {
   buildCodevalancheDesktopUpdateFeedSignerFixtures,
   createCodevalancheDesktopUpdateFeedReleaseFixture,
   runCodevalancheDesktopUpdateFeedWriter,
+  FIXTURE_COMMIT,
   FIXTURE_SIGNER_IDENTITY,
   FIXTURE_SIGNER_SUBJECT,
   FIXTURE_SIGNER_THUMBPRINT,
@@ -52,6 +53,8 @@ import {
   STAMPED_FIXTURE_PATH,
   UNSTAMPED_FIXTURE_PATH,
 } from "../_helpers/codevalancheDesktopUpdateFeedSignerFixture.mjs"
+import { dailyProbeReceiptFileName } from "../../scripts/release/daily-probe-gate.mjs"
+import { puncteDeProbat } from "../../teste/zilnic/puncte.mjs"
 import { CODEVALANCHE_DESKTOP_DEFAULT_RELEASE_REPO as CODEVALANCHE_DESKTOP_PUBLIC_RELEASE_REPO } from "../../scripts/codevalanche-desktop-release-destination.mjs"
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url))
@@ -495,6 +498,13 @@ function createPublisherFixture(t: { after(fn: () => void): void }): PublisherFi
     "utf8",
   )
   writeFileSync(fakeGitPath, 'process.stdout.write("")\n', "utf8")
+  // The publish step asks for the daily probe of both platforms first; these runs are about what comes after it.
+  for (const platform of ["win32", "linux"]) {
+    writeFileSync(path.join(fixture.distDir, dailyProbeReceiptFileName(platform)), JSON.stringify({
+      schema: "codevalanche.proba-zilnica@1", platforma: platform, commit: FIXTURE_COMMIT, puncteDin: FIXTURE_COMMIT, arboreCurat: true, ok: true,
+      puncte: puncteDeProbat(platform).map(({ id }: { id: string }) => ({ id, ok: true })),
+    }), "utf8")
+  }
   const result = runCodevalancheDesktopUpdateFeedWriter(fixture)
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`)
   return { ...fixture, fakeGhPath, fakeGitPath, ghLogPath }

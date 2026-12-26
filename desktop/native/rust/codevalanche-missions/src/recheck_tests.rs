@@ -29,6 +29,17 @@ fn write(root: &Path, files: &[(&str, &str)]) {
 }
 
 fn check_with(before: &[(&str, &str)], after: &[(&str, &str)], install: impl FnOnce(&Path)) -> Option<Recheck> {
+    // The agent ran the turn's tests with the tool they are written for.
+    let command = match after.iter().find(|(path, _)| is_test_file(path)).map(|(path, text)| Runner::of(path, text)) {
+        Some(Some(Runner::Vitest)) => "npx vitest run",
+        Some(Some(Runner::Pytest)) => "pytest tests/test_send.py",
+        _ => "node --test",
+    };
+    check_ran(before, after, install, command, |_| ())
+}
+
+/// `later` is what happened in the project after the agent's `command`.
+fn check_ran(before: &[(&str, &str)], after: &[(&str, &str)], install: impl FnOnce(&Path), command: &str, later: impl FnOnce(&Path)) -> Option<Recheck> {
     let dir = tempfile::tempdir().unwrap();
     let (root, state, home) = (dir.path().join("project"), dir.path().join("state"), dir.path().join("home"));
     fs::create_dir_all(&root).unwrap();
@@ -39,9 +50,21 @@ fn check_with(before: &[(&str, &str)], after: &[(&str, &str)], install: impl FnO
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
     store.begin("turn", now).unwrap();
     write(&root, after);
+    let at = chrono::Utc::now().to_rfc3339();
+    let ran = scope::commands(&serde_json::json!({"steps":[{"id":"codex:1","kind":"command","status":"done","exitCode":0,"startedAt":at,"label":command}]}));
+    // What `later` writes must carry a file time after the command's.
+    let after_command = chrono::Utc::now().timestamp_millis();
+    let clock = dir.path().join("clock");
+    while {
+        // A rewrite of an empty file with nothing does not move its time on Windows.
+        fs::write(&clock, "x").unwrap();
+        let written = fs::metadata(&clock).unwrap().modified().unwrap();
+        written.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64 <= after_command
+    } {}
+    later(&root);
     let record = store.finish("turn", now + 1).unwrap();
     let project = listing(&root);
-    let result = recheck(&store, &record, &root, &home, std::env::vars().collect());
+    let result = recheck(&store, &record, &root, &home, std::env::vars().collect(), &ran);
     assert!(listing(&root) == project, "the project folder is never written");
     assert_eq!(fs::read_dir(&home).map(|d| d.count()).unwrap_or(0), 0, "the copies are removed");
     result
@@ -162,4 +185,27 @@ fn a_repair_tested_with_pytest_is_repeated_on_the_old_code() {
 fn a_changed_case_of_an_old_pytest_test_is_not_a_new_test() {
     let plan = Plan { runner: Runner::Pytest, files: vec![], old_tests: "def test_send(n):".into() };
     assert!(plan.had("test_send[2]") && !plan.had("test_send_twice[2]"));
+}
+
+/// Audit of 22 Dec 2026: any command with the word "test" let the app run every
+/// test file the turn had changed.
+#[test]
+fn a_test_the_agent_did_not_run_is_never_started() {
+    let suite = format!("{HEAD}{CHECK}");
+    let marker = tempfile::tempdir().unwrap();
+    let sign = marker.path().join("started");
+    let other = format!("{HEAD}import {{writeFileSync}} from 'node:fs'\nwriteFileSync({}, '')\ntest('deploys', () => assert.ok(true))\n", serde_json::json!(sign));
+    let after = [("send.mjs", NEW), ("send.test.mjs", suite.as_str()), ("deploy.test.mjs", other.as_str())];
+    let check = |command: &str, later: &dyn Fn(&Path)| check_ran(&[("send.mjs", OLD)], &after, |_| (), command, later);
+    let fixed = found(RecheckVerdict::Fixed, "a double click sends once");
+    assert_eq!(check("node --test send.test.mjs", &|_| ()), fixed, "the file it ran is repeated");
+    assert!(!sign.exists(), "the other one never starts");
+    assert_eq!(check("npx vitest run", &|_| ()), None, "another tool");
+    assert_eq!(check("git commit -m test", &|_| ()), None);
+    // Rewritten after the agent's run: what it ran is not what would start now.
+    assert_eq!(check("node --test send.test.mjs", &|root| write(root, &[("send.test.mjs", &other)])), None);
+    assert!(!sign.exists());
+    // The whole suite was run: both files are repeated.
+    assert_eq!(check("node --test", &|_| ()), fixed);
+    assert!(sign.exists());
 }

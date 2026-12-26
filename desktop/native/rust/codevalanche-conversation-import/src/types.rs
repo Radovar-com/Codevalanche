@@ -8,6 +8,10 @@ pub struct ExternalMessage {
     pub text: JsString,
     pub created_at: String,
     pub external_id: JsString,
+    /// Alternate line of a matched Codex event/response pair. Only the
+    /// parser can supply it. Neither source JSON nor saved state carries it.
+    #[serde(skip)]
+    pub paired_external_id: Option<JsString>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<JsString>,
 }
@@ -28,4 +32,15 @@ pub struct ExternalConversation {
     pub messages: Vec<ExternalMessage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_path: Option<JsString>,
+    /// Only for a source that keeps every branch of a conversation.
+    #[serde(skip)]
+    pub branches: Option<SourceBranches>,
+}
+/// The messages of a source tree, hidden ones included.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SourceBranches {
+    /// From the first message to the open one, then everything that follows it.
+    pub active: Vec<JsString>,
+    /// The other answers, and what was written after them.
+    pub other: Vec<JsString>,
 }

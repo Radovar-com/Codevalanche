@@ -64,14 +64,15 @@ import {
   countAgentChatPendingQueuedPrompts,
   countAgentChatRunnableQueuedPrompts,
   markAgentChatFailedQueuedPrompts,
-  projectQueueSnapshotToPrompts,
+  projectQueueSnapshotToRunPrompts,
   resolveAgentChatQueueHold,
   resolveAgentChatQueuePauseReason,
   selectAgentChatQueuedPromptHead,
   type QueueAuthoritySnapshot,
 } from "../../app/studio/_components/containers/agentChatQueueAuthorityClient.ts"
 import { createAgentChatFailedSendRetryMarkers } from "../../app/studio/_components/containers/agentChatFailedSendRetryMarker.ts"
-import { joinAgentChatReturnedFollowUp } from "../../app/studio/_components/containers/agentChatMaterializingFollowUp.ts"
+import { forgetAgentChatMessageInBox, readAgentChatMessageInBox } from "../../app/studio/_components/containers/agentChatLostFollowUps.ts"
+import { readAgentChatPersonStops, returnAgentChatFollowUp, standAgentChatFollowUpApart } from "../../app/studio/_components/containers/agentChatReturnedFollowUp.ts"
 import { createAgentChatQueueHydrationDrainCoordinator } from "../../app/studio/_components/containers/agentChatRunReceipts.ts"
 import type { StudioChatPromptDraft } from "../../app/studio/_state/studioReducer.ts"
 import { buildCodevalancheStudioSteerMessageId } from "../../app/studio/_components/containers/codevalancheStudioSteerSegments.ts"
@@ -209,7 +210,7 @@ test("a claimed head stays listed as Sending, a started one as Sent, and the hea
     ...row("a", "first"),
     delivery: { state: "claimed" as const, claimId: "c1", claimantId: "tab-other", startedAt: null, serverRunId: null, serverRunKind: null },
   }
-  const projectedSending = projectQueueSnapshotToPrompts(snapshot({
+  const projectedSending = projectQueueSnapshotToRunPrompts(snapshot({
     claims: [sendingClaim],
     rows: [row("b", "second"), row("c", "third")],
   }))
@@ -224,17 +225,17 @@ test("a claimed head stays listed as Sending, a started one as Sent, and the hea
     ...sendingClaim,
     delivery: { ...sendingClaim.delivery, startedAt: "2026-09-05T00:00:01.000Z", serverRunId: "run_9", serverRunKind: "desktop_agent" as const },
   }
-  const projectedSent = projectQueueSnapshotToPrompts(snapshot({ claims: [sentClaim], rows: [row("b", "second")] }))
+  const projectedSent = projectQueueSnapshotToRunPrompts(snapshot({ claims: [sentClaim], rows: [row("b", "second")] }))
   assert.deepEqual(projectedSent[0]?.queueDelivery, { state: "sent", serverRunId: "run_9" })
   assert.equal(projectedSent[0]?.queueRowId, "pqr_a")
 
   // An empty queue projects to nothing; a legacy draft with no state is pending.
-  assert.deepEqual(projectQueueSnapshotToPrompts(snapshot({})), [])
+  assert.deepEqual(projectQueueSnapshotToRunPrompts(snapshot({})), [])
   assert.equal(selectAgentChatQueuedPromptHead([draft("legacy", "no state")])?.id, "legacy")
 })
 
 test("a failed mark lands only on rows still waiting, and the count under the composer ignores rows already sent", () => {
-  const prompts = projectQueueSnapshotToPrompts(snapshot({
+  const prompts = projectQueueSnapshotToRunPrompts(snapshot({
     claims: [{ ...row("s", "sent one"), delivery: { state: "claimed", claimId: "c", claimantId: "me", startedAt: "2026-09-05T00:00:01.000Z", serverRunId: "run_1", serverRunKind: "desktop_agent" } }],
     rows: [row("a", "first"), row("b", "second")],
   }))
@@ -407,10 +408,10 @@ test("the coordinator does not drain while a run is live or while any row is cla
 
 const H99_REPO_ROOT = path.resolve(import.meta.dirname, "../..")
 const H99_CONTAINER_PATH = path.join(
-  H99_REPO_ROOT, "app", "studio", "_components", "containers", "AgentChatContainer.tsx",
+  H99_REPO_ROOT, "app", "studio", "_components", "containers", "useAgentChatDelivery.ts",
 )
 const h99ContainerAst = ts.createSourceFile(
-  "AgentChatContainer.tsx",
+  "useAgentChatDelivery.ts",
   readFileSync(H99_CONTAINER_PATH, "utf8"),
   ts.ScriptTarget.Latest,
   true,
@@ -432,7 +433,7 @@ const h99FollowUpAst = ts.createSourceFile(
 const h99SubmitFunctions = new Map<string, string>()
 const findSubmit = (node: ts.Node, tree: ts.SourceFile) => {
   if (ts.isFunctionDeclaration(node) && node.name && [
-    "handleRunAgentLoop", "forgetPendingSteerAttempt", "queueFollowUpPrompt", "keepUnqueuedFollowUpVisible",
+    "handleRunAgentLoop", "forgetPendingSteerAttempt", "queueFollowUpPrompt", "returnToPerson", "readMessageInBox", "readUnconfirmedDraftInBox", "boxStillHolds", "giveWordsBack", "letGoOfFiles",
     // B1/B2: the steer's hand-over hold and its box/entry helpers.
     "holdSteerHandOver", "readSteerBox", "leaveBoxForSteer", "keepUnconfirmedSteerVisible", "retryUnconfirmedSteer",
     // The box holds the person's words; a sent message may carry a Figma block after them.
@@ -582,7 +583,9 @@ function createH99SubmitHarness(options: H99Options) {
     queueHandOverTokensRef: { current: new Set<symbol>() },
     queueHandOverChainRef: { current: new Map<string, Promise<void>>() },
     isEditingQueuedPrompt: () => false,
-    joinAgentChatReturnedFollowUp,
+    readAgentChatPersonStops,
+    returnAgentChatFollowUp, standAgentChatFollowUpApart,
+    forgetAgentChatMessageInBox, keepAgentChatLostFollowUp, readAgentChatMessageInBox,
     // No annotation chips on the composer in these cases (the annotated-turn
     // path is its own lane and its own tests).
     annotationChips: { chips: [] },

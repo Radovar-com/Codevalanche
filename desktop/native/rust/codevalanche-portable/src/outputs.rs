@@ -19,7 +19,7 @@ pub fn allowed(name: &str) -> bool {
                 && codevalanche_projects::context::valid_workspace_id(wid)
                 && relative.split('/').all(|s| !s.starts_with('.'))
                 && !codevalanche_projects::files::is_protected_path(relative)
-                && !relative.contains("..")
+                && !codevalanche_projects::fs::climbs(relative)
                 && relative.rsplit_once('.').is_some_and(|(_, ext)| {
                     matches!(
                         ext.to_ascii_lowercase().as_str(),
@@ -100,5 +100,15 @@ impl Files {
             writer.add(name, &bytes)?;
         }
         Ok(())
+    }
+}
+
+#[test]
+fn a_produced_file_with_dots_in_its_name_travels_and_a_climb_does_not() {
+    for path in ["report.pdf", "out/raport..final.pdf", "app/[...slug]/image.png"] {
+        assert!(allowed(&format!("outputs/local/project/{path}")), "{path}");
+    }
+    for path in ["../x.png", "a/../x.png", "a\\..\\x.png", "a/.. /x.png", "a/.../x.png"] {
+        assert!(!allowed(&format!("outputs/local/project/{path}")), "{path}");
     }
 }

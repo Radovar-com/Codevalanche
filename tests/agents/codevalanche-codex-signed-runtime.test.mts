@@ -88,6 +88,6 @@ test("trusted runtime returns one immutable version/hash/path selection and fini
   assert.deepEqual(selected, { executablePath: f.executablePath, version: "0.160.0", sha256: hash(f.binary), source: "active-pack" })
   assert.equal(Object.isFrozen(selected), true)
   writeFileSync(f.executablePath, "tampered candidate bytes")
-  assert.deepEqual(resolver(input), { executablePath: "C:\\fixture\\bundled\\codex.exe", version: "0.156.1",
+  assert.deepEqual(resolver(input), { executablePath: "C:\\fixture\\bundled\\codex.exe", version: "0.179.0",
     sha256: pins.resolveCodevalancheDesktopCodexCliTrustedCliSha256("win32", "x64"), source: "bundled", fallbackReason: "runtime_pack_verification_failed" })
 })

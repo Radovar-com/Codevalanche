@@ -170,3 +170,13 @@ fn an_assistant_card_keeps_the_page_but_not_its_diagnostic_copy() {
     assert!(shown.contains(&format!("\"page_id\":\"{PAGE}\"")));
     assert!(!shown.contains(&format!("\"stop_reason\":\"{PAGE}\"")));
 }
+
+/// 23 Dec 2026: a page whose file cannot be read is a row without a version, and it hid every other id.
+#[test]
+fn a_damaged_page_in_the_list_does_not_hide_the_ids_of_the_others() {
+    let rows = json!([{"page_id":PAGE,"version":1,"title":"Prices"}, {"page_id":OTHER,"title":null,"damaged":true}]);
+    let mut ids = page_ids::PageIds::default();
+    ids.observe(&use_of("a", &TOOL.replace("_read", "_list"), PAGE));
+    ids.observe(&result_of("a", &wrapped(&rows.to_string()), false));
+    assert!(ids.confirmed().contains(PAGE) && ids.confirmed().contains(OTHER));
+}

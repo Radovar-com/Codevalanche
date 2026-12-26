@@ -11,7 +11,7 @@ fn fixture()->(tempfile::TempDir,ProjectsContext,Value){
 #[derive(Default)]
 struct Owners{
     reopened: Option<Arc<codevalanche_agent_runtime::RuntimeStore>>,
-    gone:Mutex<std::collections::BTreeSet<String>>,purged:Mutex<std::collections::BTreeSet<String>>,occupied:AtomicBool,start_valid:AtomicBool,wakes:AtomicUsize,status:Mutex<Option<QueueRunStatus>>,browser:Mutex<Vec<Value>>,kept_after_first_read:AtomicBool,harness_reads:AtomicUsize}
+    gone:Mutex<std::collections::BTreeSet<String>>,purged:Mutex<std::collections::BTreeSet<String>>,occupied:AtomicBool,start_valid:AtomicBool,wakes:AtomicUsize,status:Mutex<Option<QueueRunStatus>>,browser:Mutex<Vec<Value>>,kept_after_first_read:AtomicBool,agent_works:AtomicBool,preparing:undo_preparation::Asked,harness_reads:AtomicUsize}
 struct TestAdmission;
 impl workspace::ports::QueueAdmissionGuard for TestAdmission{}
 impl workspace::ports::ConversationOwner for Owners{fn canonical_id(&self,_:&ProjectsContext,_:&Value,id:&str,_:bool)->ProjectsResult<String>{Ok(id.trim().into())}fn assert_not_purged(&self,_:&ProjectsContext,_:&Value,id:&str)->ProjectsResult<()>{if self.purged.lock().unwrap().contains(id){Err(codevalanche_projects::ProjectsError::new(404,"not_found","Not found."))}else{Ok(())}}}
@@ -19,6 +19,7 @@ impl workspace::ports::BrowserOwner for Owners{
     fn wait_commands(&self,_:&ProjectsContext,_:&Value,client:&str,wait:u64,_:&AtomicBool)->ProjectsResult<Option<Vec<Value>>>{if client=="held"{std::thread::sleep(std::time::Duration::from_millis(wait));return Ok(Some(vec![]));}Ok((client=="registered").then(||vec![]))}
     fn register(&self,_:&ProjectsContext,_:&Value,client:&str,screenshots:bool)->ProjectsResult<()>{self.browser.lock().unwrap().push(json!({"client":client,"screenshots":screenshots}));Ok(())}
     fn unregister(&self,_:&ProjectsContext,_:&Value,_:&str)->ProjectsResult<()>{Ok(())}
+    fn hold(&self,_:&ProjectsContext,_:&Value,client:&str,tab:&str,held:bool)->ProjectsResult<bool>{self.browser.lock().unwrap().push(json!({"tab":tab,"held":held}));Ok(client=="registered")}
     fn begin(&self,_:&ProjectsContext,_:&Value,_:&str,command:&str)->ProjectsResult<bool>{Ok(command=="known")}
     fn complete(&self,_:&ProjectsContext,_:&Value,_:&str,_:&str,result:&Value)->ProjectsResult<bool>{self.browser.lock().unwrap().push(result.clone());Ok(true)}
 }
@@ -34,7 +35,7 @@ impl workspace::ports::HarnessTurnOwner for Owners{
 }
 struct TestTurnGuard;
 impl workspace::ports::TurnRecoveryGuard for TestTurnGuard{
- fn owner_is_dead(&self,pid:u32)->ProjectsResult<bool>{Ok(codevalanche_projects::recovery::process_alive(pid)==Some(false))}
+ fn owner_is_dead(&self,store:&codevalanche_fs_journal::turn::TurnStore,turn:&codevalanche_fs_journal::turn::TurnRecord)->ProjectsResult<bool>{Ok(!store.owner_alive(turn).unwrap())}
 }
 impl workspace::ports::TurnMutationOwner for Owners{
     fn undo_blocked_by_overlap(&self, ctx: &ProjectsContext, m: &Value, run_id: &str) -> ProjectsResult<bool> {
@@ -44,6 +45,18 @@ impl workspace::ports::TurnMutationOwner for Owners{
             codevalanche_conversations::conversations::get(&store, m["id"].as_str().unwrap(), &cid)
                 .is_ok_and(|row| row.is_some())
         }))
+    }
+    fn commands_without_undo(&self, ctx: &ProjectsContext, m: &Value, run_id: &str, lost: bool) -> ProjectsResult<bool> {
+        let Some(journal) = &self.reopened else { return Ok(false) };
+        Ok(workspace::turns::commands_conversation(journal, ctx, m, run_id, lost)?.is_some())
+    }
+    fn undo_unavailable(&self, ctx: &ProjectsContext, m: &Value, run_id: &str, lost: bool) -> ProjectsResult<Option<&'static str>> {
+        let Some(journal) = &self.reopened else { return Ok(None) };
+        Ok(workspace::turns::unavailable_conversation(journal, ctx, m, run_id, lost)?.map(|(reason, _)| reason))
+    }
+    fn quiet(&self) -> bool { self.preparing.ask(); !self.agent_works.load(Ordering::SeqCst) }
+    fn spoke_only(&self, m: &Value, run_id: &str) -> bool {
+        self.reopened.as_ref().is_some_and(|journal| workspace::turns::spoke_only(journal, m, run_id))
     }
     fn reserve_recovery<'a>(&'a self,_:&ProjectsContext,_:&Value)->ProjectsResult<Box<dyn workspace::ports::TurnRecoveryGuard+'a>>{Ok(Box::new(TestTurnGuard))}fn prepare_mutation(&self,_:&ProjectsContext,_:&Value,_:&codevalanche_fs_journal::turn::TurnStore,_:&str)->ProjectsResult<()>{Ok(())}}
 impl workspace::ports::QueueRunOwner for Owners{
@@ -94,6 +107,28 @@ fn browser_computer_harness_and_turn_http_envelopes_preserve_refusals(){
     let response=runtime.dispatch(&c,request(&m,"GET","harness-turn",Value::Null));assert_eq!(response.body,json!({"ok":true,"kept":false,"runId":null,"running":false,"dropped":{"runId":"ended-run","taskCount":2,"reason":"process_ended","closureConfirmed":true,"closureAssumed":false,"resumed":false}}));
     let mut req=request(&m,"GET","agent-turns",Value::Null);req.query.insert("runId".into(),"missing-turn".into());let response=runtime.dispatch(&c,req);assert_eq!(response.status,200);assert_eq!(response.body,json!({"ok":true,"turn":null,"needsRestore":false}));
     let response=runtime.dispatch(&c,request(&m,"POST","agent-turns",json!({"runId":"x","action":"undo","root":"forged"})));assert_eq!(response.status,400);
+}
+#[test]
+fn preparing_undo_answers_at_once_and_the_first_turn_finds_the_copies(){
+    let(_t,c,m)=fixture();let owner=Arc::new(Owners::default());let runtime=runtime(owner.clone());let root=c.root(&m).unwrap();
+    std::fs::write(root.join("kept.txt"),"before").unwrap();owner.agent_works.store(true,Ordering::SeqCst);
+    let forged=json!({"action":"prepare","root":"C:/other"});
+    assert_eq!(runtime.dispatch(&c,request(&m,"POST","agent-turns",forged)).status,400);
+    let mut unknown=request(&m,"POST","agent-turns",json!({"action":"prepare"}));unknown.workspace_id="missing".into();
+    assert_eq!(runtime.dispatch(&c,unknown).status,404);
+    let answer=runtime.dispatch(&c,request(&m,"POST","agent-turns",json!({"action":"prepare"})));
+    assert_eq!((answer.status,answer.body),(202,json!({"ok":true})));
+    let marked=||std::fs::read_dir(c.profile_dir.join("agent-turns")).is_ok_and(|mut states|states.any(|state|state.unwrap().path().join("prepared").exists()));
+    // Asked a second time, it had left the first one without copying.
+    assert!(owner.preparing.within(std::time::Duration::from_secs(20),|calls|calls.len()>1));assert!(!marked(),"it worked beside an agent");
+    owner.agent_works.store(false,Ordering::SeqCst);
+    // Whole, not just begun: the last mark written while the turn begins would stay beside it.
+    let whole=||std::fs::read_dir(c.profile_dir.join("agent-turns")).is_ok_and(|mut states|states.any(|state|std::fs::read_to_string(state.unwrap().path().join("prepared")).is_ok_and(|mark|mark.ends_with(" whole"))));
+    undo_preparation::until("nothing was prepared",whole);
+    let store=codevalanche_fs_journal::turn::TurnStore::open(&root,&c.profile_dir).unwrap();
+    store.begin("run",1).unwrap();assert!(!marked());
+    std::fs::write(root.join("kept.txt"),"after").unwrap();store.finish("run",2).unwrap();store.undo("run",3).unwrap();
+    assert_eq!(std::fs::read_to_string(root.join("kept.txt")).unwrap(),"before");
 }
 #[test]
 fn public_invocation_records_forensic_history_and_preserves_error_as_200(){
@@ -313,6 +348,46 @@ fn turn_get_reports_dead_owner_and_only_restore_post_restores_files(){
 }
 
 #[test]
+fn turn_get_reports_an_undo_cut_off_by_a_crash_and_the_action_ends_it() {
+    use codevalanche_fs_journal::turn::{TurnObserver, TurnStore};
+    // A file edited after the crash; Undo pressed again instead of Restore.
+    for (edited, pressed) in [(false, false), (true, false), (false, true)] {
+        let (_t, c, m) = fixture();
+        let root = c.root(&m).unwrap();
+        for name in ["a", "b", "c"] {
+            std::fs::write(root.join(name), "vechi").unwrap();
+        }
+        let mut store = TurnStore::open(&root, &c.profile_dir).unwrap();
+        store.begin("taiat", 1).unwrap();
+        for name in ["a", "b", "c"] {
+            std::fs::write(root.join(name), "nou").unwrap();
+        }
+        store.finish("taiat", 2).unwrap();
+        store.set_observer(Some(TurnObserver::new(|point| assert!(point != "restore:remove:b", "crash"))));
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| store.undo("taiat", 3).is_ok())).is_err());
+        drop(store);
+        if edited {
+            std::fs::write(root.join("a"), "scris de om").unwrap();
+        }
+        let runtime = runtime(Arc::new(Owners::default()));
+        let read = || {
+            let mut get = request(&m, "GET", "agent-turns", json!({}));
+            get.query.insert("runId".into(), "taiat".into());
+            runtime.dispatch(&c, get).body
+        };
+        assert_eq!(read()["needsRestore"], json!(true), "the card offers to go on");
+        let action = if pressed { "undo" } else { "restore" };
+        let response = runtime.dispatch(&c, request(&m, "POST", "agent-turns", json!({"runId":"taiat","action":action})));
+        assert_eq!(response.status, 200, "{:?}", response.body);
+        assert_eq!(response.body["turn"]["status"], "undone");
+        assert_eq!(read()["needsRestore"], json!(false));
+        let text = |name: &str| std::fs::read_to_string(root.join(name)).unwrap();
+        assert_eq!(text("a"), if edited { "scris de om" } else { "vechi" });
+        assert_eq!((text("b"), text("c")), ("vechi".into(), "vechi".into()));
+        TurnStore::open(&root, &c.profile_dir).unwrap().begin("urmatoarea", 4).unwrap();
+    }
+}
+#[test]
 fn turn_restore_replays_interrupted_undo_keeps_a_live_turn_and_restores_a_dead_owners_turn(){
  use codevalanche_fs_journal::turn::{TurnStore,TurnObserver};
  let(_t,c,m)=fixture();let root=c.root(&m).unwrap();std::fs::write(root.join("file"),"before").unwrap();let mut store=TurnStore::open(&root,&c.profile_dir).unwrap();store.begin("completed",1).unwrap();std::fs::write(root.join("file"),"after").unwrap();store.finish("completed",2).unwrap();store.set_observer(Some(TurnObserver::new(|point|if point=="restore:intent-durable"{panic!("injected process loss")})));let interrupted=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||store.undo("completed",3)));assert!(interrupted.is_err());drop(store);
@@ -323,6 +398,12 @@ fn turn_restore_replays_interrupted_undo_keeps_a_live_turn_and_restores_a_dead_o
  // nothing; the person's restore puts the before-files back.
  store.finish("live",5).unwrap();store.begin_with_owner("orphan",6,u32::MAX-1).unwrap();std::fs::write(root.join("file"),"orphan edit").unwrap();let mut req=request(&m,"GET","agent-turns",Value::Null);req.query.insert("runId".into(),"orphan".into());let orphan=runtime.dispatch(&c,req).body;assert_eq!(orphan["turn"]["status"],"active");assert_eq!(orphan["needsRestore"],true);assert_eq!(std::fs::read_to_string(root.join("file")).unwrap(),"orphan edit");
  let response=runtime.dispatch(&c,request(&m,"POST","agent-turns",json!({"runId":"orphan","action":"restore"})));assert_eq!(response.status,200);assert_eq!(response.body["turn"]["status"],"interrupted");assert_eq!(std::fs::read_to_string(root.join("file")).unwrap(),"live edit");
+    // A crash frees the owner's number: a running program that took it is not the owner.
+    store.begin("stranger",7).unwrap();std::fs::write(root.join("file"),"stranger edit").unwrap();
+    let manifest=std::fs::read_dir(c.profile_dir.join("agent-turns")).unwrap().map(|state|state.unwrap().path().join("turns/stranger.json")).find(|path|path.exists()).unwrap();
+    let mut saved:Value=serde_json::from_slice(&std::fs::read(&manifest).unwrap()).unwrap();saved["ownerStart"]=json!("0".repeat(64));std::fs::write(&manifest,saved.to_string()).unwrap();
+    let mut req=request(&m,"GET","agent-turns",Value::Null);req.query.insert("runId".into(),"stranger".into());assert_eq!(runtime.dispatch(&c,req).body["needsRestore"],true);
+    let response=runtime.dispatch(&c,request(&m,"POST","agent-turns",json!({"runId":"stranger","action":"restore"})));assert_eq!(response.status,200);assert_eq!(std::fs::read_to_string(root.join("file")).unwrap(),"live edit");
 }
 
 /// The route's answers as the oracle records them: the reducer's refusals by
@@ -489,6 +570,26 @@ fn n10_r6_a_resume_for_held_messages_never_lifts_a_later_stop(){
     assert_eq!(released["dispatchPaused"],false,"{released}");
 }
 
+/// The screen may still see the turn that just failed as working. Its resume of
+/// what waits behind the failure counts only once the person started a new turn.
+#[test]
+fn the_screens_resume_of_held_messages_waits_for_a_new_turn_of_the_persons(){
+    let(_t,c,m)=fixture();let owner=Arc::new(Owners::default());let started=pause_reason_started(&c,&m,&owner);
+    *owner.status.lock().unwrap()=Some(QueueRunStatus::Failed);
+    let held=pause_reason_release(&c,&m,&owner,&started);
+    assert_eq!(held["dispatchPauseReason"],"previous_failed","{held}");
+    let runtime=runtime(owner.clone());
+    let resume=|key:&str|json!({"kind":"resume","onlyIfPausedFor":"previous_failed","idempotencyKey":key,"conversationId":"default",
+        "expectedGeneration":held["queueGeneration"],"expectedSequence":held["sequence"]});
+    let refused=runtime.dispatch(&c,request(&m,"POST","prompt-queue",resume("screen-early")));
+    assert_eq!((refused.status,&refused.body["reason"]),(422,&json!("pause_reason_changed")),"{:?}",refused.body);
+    assert_eq!(workspace::queue::read(&c,&m,"default").unwrap()["dispatchPaused"],true);
+    workspace::queue_tick::release_held_after(m["id"].as_str().unwrap(),"default","run_new");
+    let released=runtime.dispatch(&c,request(&m,"POST","prompt-queue",resume("screen-new-turn")));
+    assert_eq!(released.status,200,"{:?}",released.body);
+    assert_eq!(released.body["snapshot"]["dispatchPaused"],false);
+}
+
 /// SOL-24n 0009 (drum-sol-b on 1.1.74.10): two grey "Paused" rows left by an
 /// older build held a fresh message for 45 s and more. A new message never waits
 /// behind a paused queue: the rows that waited are held (shown not sent, never
@@ -578,6 +679,20 @@ fn a_harness_turn_read_that_races_a_kept_answer_reports_the_new_state(){
     assert_eq!(owner.harness_reads.load(Ordering::SeqCst),2);
 }
 
+/// The bodies `useCodevalancheEmbeddedBrowserAgent.ts` posts for "Take over" and "Give back".
+#[test]
+fn taking_over_and_giving_back_a_browser_tab_reach_its_owner(){
+    let (_t,c,m)=fixture();let owner=Arc::new(Owners::default());let runtime=runtime(owner.clone());
+    let post=|body:Value|runtime.dispatch(&c,request(&m,"POST","browser-agent",body));
+    for (action,held) in [("hold",true),("release",false)]{
+        let response=post(json!({"action":action,"tabId":"tab-1","clientId":"registered"}));
+        assert_eq!((response.status,&response.body),(200,&json!({"ok":true})),"{action}");
+        assert_eq!(owner.browser.lock().unwrap().pop(),Some(json!({"tab":"tab-1","held":held})));
+    }
+    assert_eq!(post(json!({"action":"hold","tabId":"tab-1","clientId":"replaced"})).status,409);
+    assert_eq!(post(json!({"action":"hold","clientId":"registered"})).status,400);
+}
+
 /// n10 H3.3 (H3, test 06): a browser agent's command read is held on
 /// purpose (up to 25 s, until a command comes). The route marks its answer
 /// at the source, so the slow-answer trace skips it; an answer at once is
@@ -660,3 +775,12 @@ mod turn_selective_undo;
 
 #[path = "support/queue_edit.rs"]
 mod queue_edit;
+
+#[path = "support/undo_file_limit.rs"]
+mod undo_file_limit;
+
+#[path = "support/undo_preparation.rs"]
+mod undo_preparation;
+
+#[path = "support/undo_retry.rs"]
+mod undo_retry;

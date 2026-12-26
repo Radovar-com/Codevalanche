@@ -13,6 +13,7 @@ import { pageAddress } from "@/lib/codevalanche/workspace/codevalanchePageLink.t
 import { exportCodevalanchePageHtml, readCodevalanchePageThemes } from "@/lib/desktop/codevalanchePageTheme.ts"
 import { artifactAgentLabel } from "./codevalancheStudioArtifactTargets.ts"
 import { newPageRequestId } from "@/lib/desktop/codevalanchePageRequestId.ts"
+import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
 import type { PageDocument } from "./codevalancheStudioPublishedPages.ts"
 import { CodevalancheStudioPageComparison } from "./CodevalancheStudioPageComparison"
 import { appendPage, newBoard, type StudioBoard } from "./studioBoard.ts"
@@ -27,7 +28,12 @@ export function CodevalancheStudioPageToolbar({ document: doc, mode, setMode, di
   const state = useStudioArtifacts()
   const [comparisonVersion, setComparisonVersion] = useState<number | null>(null)
   useEffect(() => { setComparisonVersion(null) }, [doc.pageId, doc.version, dirty])
-  const [action, setAction] = useState<"idle" | { failure: ReturnType<typeof pageFailureKey> } | "confirm" | "deleting" | { deleteFailed: ReturnType<typeof pageFailureKey> }>("idle")
+  const [action, setAction] = useState<"idle" | "saving" | { failure: ReturnType<typeof pageFailureKey> } | "confirm" | "deleting" | { deleteFailed: ReturnType<typeof pageFailureKey> }>("idle")
+  useEffect(() => {
+    if (action !== "saving") return
+    const timer = window.setTimeout(() => setAction("idle"), 6000)
+    return () => window.clearTimeout(timer)
+  }, [action])
   const deleteFailure = typeof action === "object" && "deleteFailed" in action ? action.deleteFailed : null
   const confirm = action === "confirm" || action === "deleting" || deleteFailure !== null
   // One click is one request: a second click while it runs reuses its id, so the store makes one version.
@@ -70,6 +76,11 @@ export function CodevalancheStudioPageToolbar({ document: doc, mode, setMode, di
     try { await fn() }
     catch (cause) { setAction(current => current === "idle" ? { failure: pageFailureKey(cause, "studio.artifacts.error") } : current) }
   }
+  /** Only the Linux web view saves without a word; the others show the download themselves. */
+  const saveAndTell = (fn: () => void | Promise<void>) => act(async () => {
+    await fn()
+    if (readCodevalancheDesktopModeFromGlobal().platform === "linux") setAction("saving")
+  })
   function save() {
     const blob = new Blob([exportCodevalanchePageHtml(doc.source)], { type: "text/html;charset=utf-8" })
     const url = URL.createObjectURL(blob)
@@ -159,8 +170,8 @@ export function CodevalancheStudioPageToolbar({ document: doc, mode, setMode, di
               {state.boards?.filter(b=>b.frames.length<50&&!b.frames.some(f=>f.pageId===doc.pageId)).map(b=>
                 <DropdownMenuItem key={b.boardId} onSelect={()=>void act(()=>place(b))}>{t("studio.artifacts.addToBoard")} · {b.title}</DropdownMenuItem>)}
             </>}
-            <DropdownMenuItem onSelect={() => void act(save)}>{t("studio.artifacts.savePage")}</DropdownMenuItem>
-            {exportMarkdown && <DropdownMenuItem data-testid="page-save-markdown" onSelect={() => void act(exportMarkdown)}>{t("studio.artifacts.saveMarkdown")}</DropdownMenuItem>}
+            <DropdownMenuItem onSelect={() => void saveAndTell(save)}>{t("studio.artifacts.savePage")}</DropdownMenuItem>
+            {exportMarkdown && <DropdownMenuItem data-testid="page-save-markdown" onSelect={() => void saveAndTell(exportMarkdown)}>{t("studio.artifacts.saveMarkdown")}</DropdownMenuItem>}
             {state.canOpenExternally ? <DropdownMenuItem onSelect={() => void act(() => command("openPage"))}>{t("studio.artifacts.openBrowser")}</DropdownMenuItem> : null}
             <DropdownMenuItem onSelect={() => void act(() => navigator.clipboard.writeText(doc.source))}>{t("studio.artifacts.copySource")}</DropdownMenuItem>
             <DropdownMenuItem onSelect={() => { setAction("confirm") }}>{t("studio.core.delete")}</DropdownMenuItem>
@@ -195,6 +206,7 @@ export function CodevalancheStudioPageToolbar({ document: doc, mode, setMode, di
       </div>}
     </div>
     {typeof action === "object" && "failure" in action ? <Banner tone="danger">{t(action.failure)}</Banner> : null}
+    {action === "saving" ? <Banner tone="info" data-testid="page-saving">{t("studio.artifacts.savingToDownloads")}</Banner> : null}
     {showProposals && !comparing && <CodevalancheStudioPageProposals key={JSON.stringify([doc.pageId, doc.version])} workspaceId={workspaceId} doc={doc}
       previous={proposals.previous} proposals={proposals.proposals} onClose={() => setProposalsShown(null)}
       onSaved={() => { setProposalsShown(null); setPageVersion(null); state?.refresh() }} />}

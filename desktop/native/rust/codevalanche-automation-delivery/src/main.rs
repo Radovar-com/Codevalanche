@@ -331,7 +331,7 @@ fn apply_operation(
             clock()?;
             let state = store.read()?;
             let mut referenced = BTreeSet::new();
-            if let Some(active) = state.active.as_ref().filter(|lease| lease.authority_id == authority_id) {
+            for active in state.leases().filter(|lease| lease.authority_id == authority_id) {
                 collect_lease_run_references(active, &mut referenced);
             }
             if let Some(record) = state.authorities.get(authority_id.as_str()) {
@@ -356,7 +356,7 @@ fn apply_operation(
             let state = store.read()?;
             let record = state.authorities.get(authority_id.as_str());
             let mut referenced = BTreeSet::new();
-            if let Some(active) = state.active.as_ref().filter(|lease| lease.authority_id == authority_id) {
+            for active in state.leases().filter(|lease| lease.authority_id == authority_id) {
                 referenced.insert(active.definition_fingerprint.clone());
             }
             if let Some(record) = record {

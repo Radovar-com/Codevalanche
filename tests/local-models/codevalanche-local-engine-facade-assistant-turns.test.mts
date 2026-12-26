@@ -6,7 +6,7 @@
 //   (a dangling <|tool_response> after the first call, and the first result attributed to "unknown").
 // The Anthropic facade already keeps one assistant message with N tool_calls (Claude parallel calls render correctly).
 //
-// Run (worktree root, PowerShell, node v24.18.1):
+// Run (worktree root, PowerShell, node v24.24.0):
 //   node --experimental-strip-types --experimental-specifier-resolution=node --test --test-concurrency=1 tests/local-models/codevalanche-local-engine-facade-assistant-turns.test.mts
 import assert from "node:assert/strict"
 import test, { after, before, describe } from "node:test"

@@ -80,8 +80,8 @@ function createNativeBadgeUpdater() {
       applied = null
       type Icon = { setBadge?: (count: number) => Promise<CodevalancheDesktopAppIconBadgeResult> }
       const host = (globalThis as unknown as { codevalancheDesktop?: { appIcon?: Icon } }).codevalancheDesktop
-      // An interrupted bridge confirms nothing, so the next report writes the badge again.
-      const result = await Promise.resolve(host?.appIcon?.setBadge?.(count)).catch(() => null)
+      // An interrupted bridge, thrown or rejected, is an unconfirmed write: the next report retries it.
+      const result = await Promise.resolve().then(() => host?.appIcon?.setBadge?.(count)).catch(() => null)
       if (result?.ok && result.applied && result.count === count) applied = count
     })
   }

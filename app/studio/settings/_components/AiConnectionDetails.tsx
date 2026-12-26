@@ -93,18 +93,28 @@ export function AiConnectionActions({ entry, actions, onFocusFallback, compact =
   const scopeRef = useRef(actionScope)
   const busyRef = useRef<string | null>(null)
   if (scopeRef.current !== actionScope) { scopeRef.current = actionScope; generation.current++ }
-  useEffect(() => () => { generation.current++ }, [])
+  const runs = useRef(0)
+  const connectionRef = useRef(entry.connectionId)
+  connectionRef.current = entry.connectionId
+  useEffect(() => () => { generation.current++; runs.current++ }, [])
   const available = actions.filter(action => action.connectionId === entry.connectionId)
-  async function run(action: AiConnectionsAction, value = "") {
+  async function run(action: AiConnectionsAction, value = "", secret?: string) {
     if (scopeRef.current !== actionScope || busyRef.current === actionScope || action.connectionId !== entry.connectionId || !available.some(candidate => candidate === action || candidate.id === action.id && candidate.connectionId === entry.connectionId)) return
     const attempt = ++generation.current
+    const ownRun = ++runs.current
     let succeeded = false
     busyRef.current = actionScope
     setBusy(actionScope); setEditing(null); setNotice(null)
     const publish = (reason: CodevalancheSettingsMessage) => setNotice({ scope: actionScope, message: reason })
     try {
-      const result = await (action.input === "none" ? action.run() : action.run(value))
-      if (generation.current !== attempt) return
+      const result = await (action.input === "none" ? action.run() : action.input === "endpoint" ? action.run(value, secret) : action.run(value))
+      if (generation.current !== attempt) {
+        // A saved name changes the connection's revision, often before the answer arrives: the fields still close.
+        // They stayed as a bare "Rename" button where the name and Delete had been.
+        if (runs.current === ownRun && connectionRef.current === entry.connectionId
+          && result.connectionId === entry.connectionId && result.state !== "failed") onClose?.()
+        return
+      }
       if (result.connectionId !== entry.connectionId || result.state === "failed") publish(result.connectionId === entry.connectionId && result.message ? result.message : { key: "settings.aiConnections.operationFailed" })
       else { succeeded = true; if (result.message) publish(result.message) }
     } catch {
@@ -121,7 +131,7 @@ export function AiConnectionActions({ entry, actions, onFocusFallback, compact =
   return <div className={inline ? "flex flex-wrap items-center gap-1" : "space-y-4"}>
     {notice ? <InlineError>{message(notice)}</InlineError> : null}
     {busy ? <p role="status" className={AI_CONNECTION_COPY_CLASS}>{t("settings.aiConnections.working")}</p>
-      : editing && editing.input !== "none" ? <AiConnectionActionFields key={editing.id} action={editing} inlineName={editImmediately && editing.input === "label"} onSubmit={value => void run(editing, value)} onCancel={() => { setEditing(null); onClose?.(); onFocusFallback()?.focus() }} />
+      : editing && editing.input !== "none" ? <AiConnectionActionFields key={editing.id} action={editing} inlineName={editImmediately && editing.input === "label"} onSubmit={(value, secret) => void run(editing, value, secret)} onCancel={() => { setEditing(null); onClose?.(); onFocusFallback()?.focus() }} />
         : available.length ? available.map(action => <div key={action.id} className={inline ? "" : "space-y-2"}>
           {/* Delete is red and quiet; Sign out and the rest are secondary; the empty state's one way in is the main button. */}
           <Button variant={primary ? "default" : DANGER_ACTIONS.has(action.id) ? "danger-ghost" : iconOnly && action.id === "sign-out" ? "ghost" : "outline"}

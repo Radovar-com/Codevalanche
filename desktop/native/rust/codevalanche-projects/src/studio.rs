@@ -1,7 +1,8 @@
 //! Studio project resource projections and durable per-conversation drafts.
+use crate::read_scope::unless_unreadable_in;
 use crate::{compare, files, fs, snapshots, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json, Value};
-use std::{collections::BTreeMap, io::{BufRead, BufReader, Read}, sync::LazyLock};
+use std::{collections::BTreeMap, io::{BufRead, BufReader, Read}, path::Path, sync::LazyLock};
 #[path = "studio_history.rs"]
 pub mod history;
 #[path = "studio_panels.rs"]
@@ -70,20 +71,9 @@ pub fn read_files(
     let index = read_index()?;
     let mut paths = Vec::new();
     flatten(entries, &mut paths, true);
-    let selected = requested
-        .map(str::to_owned)
-        .or_else(|| {
-            ["app/page.tsx", "README.md", "app/globals.css"]
-                .into_iter()
-                .find(|p| paths.iter().any(|s| s == p))
-                .map(str::to_owned)
-        })
-        .or_else(|| paths.first().cloned());
-    let mut read = if let Some(path) = &selected {
-        let path = files::tree::readable(path)?;
-        files::tree::read_at(&fs::checked_path(&root, &path, false)?, false)?
-    } else {
-        Value::Null
+    let (selected, mut read) = match requested {
+        Some(path) => (Some(path), read_selected(&root, path)?),
+        None => first_readable(&root, &paths)?,
     };
     let run = index["snapshots"]
         .as_array()
@@ -108,6 +98,23 @@ pub fn read_files(
         }
     }
     Ok(details)
+}
+fn read_selected(root: &Path, path: &str) -> ProjectsResult<Value> {
+    let path = files::tree::readable(path)?;
+    files::tree::read_at(&fs::checked_path(root, &path, false)?, false)
+}
+/// The file to start with when none was asked for. One that cannot be read is
+/// passed over, and without any the project opens with no file selected.
+fn first_readable<'a>(root: &Path, paths: &'a [String]) -> ProjectsResult<(Option<&'a str>, Value)> {
+    let preferred = ["app/page.tsx", "README.md", "app/globals.css"]
+        .into_iter()
+        .filter_map(|name| paths.iter().find(|path| *path == name));
+    for path in preferred.chain(paths) {
+        if let Some(read) = unless_unreadable_in(root, read_selected(root, path))? {
+            return Ok((Some(path.as_str()), read));
+        }
+    }
+    Ok((None, Value::Null))
 }
 fn flatten(tree: &[Value], paths: &mut Vec<String>, skip: bool) {
     for e in tree {

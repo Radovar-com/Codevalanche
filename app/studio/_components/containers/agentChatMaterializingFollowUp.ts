@@ -40,9 +40,16 @@ type AgentChatMaterializingDraftOwner = {
   acknowledged(): boolean
   releasePresentation(nextConversationKey: string): void
   release(): void
+  /** The person opened another New task: the send goes on, New task's box and screen are no longer its. */
+  detach(): void
+  /** New task is on screen: what its Send would use if the person left now. */
+  keep?(): void
+  /** The person opened another conversation, and the send goes on without New task. */
+  isDetached?(): boolean
 }
 
-type UnsentEdit = { id: string; contentIntent: string; body: string }
+/** What New task's box holds for the next message. `files` (by `localId`) and `references` leave out those of the message on its way. */
+export type UnsentEdit = { id: string; contentIntent: string; body: string; files?: readonly string[]; references?: readonly string[] }
 
 export type AgentChatMaterializingDrafts = {
   /** The first message from this New task started creating its conversation. */
@@ -54,7 +61,13 @@ export type AgentChatMaterializingDrafts = {
    * starting, and a message sent now belongs behind it.
    */
   get(draftConversationKey: string): Promise<AgentChatMaterializedConversation | null> | null
-  noteEdit(draftConversationKey: string, edit: { id: string; contentIntent?: string; body: string } | null): void
+  /**
+   * "+" was pressed while New task's message was still on its way. The next
+   * message belongs to the task just opened, never behind the previous one.
+   * Whether there was such a message.
+   */
+  detach(draftConversationKey: string): boolean
+  noteEdit(draftConversationKey: string, edit: (Omit<UnsentEdit, "contentIntent"> & { contentIntent?: string }) | null): void
   /**
    * After Studio leaves New task, remove a completed handoff or release a
    * pending handoff whose source authority was retired.
@@ -95,16 +108,27 @@ export function createAgentChatMaterializingDrafts(): AgentChatMaterializingDraf
     get(draftConversationKey) {
       return entries.get(draftConversationKey)?.promise ?? null
     },
+    detach(draftConversationKey) {
+      const entry = entries.get(draftConversationKey)
+      if (!entry) return false
+      entries.delete(draftConversationKey)
+      entry.owner?.detach()
+      return true
+    },
     noteEdit(draftConversationKey, edit) {
       const entry = entries.get(draftConversationKey)
       if (!entry) return
-      entry.edit = edit?.body.trim() && edit.contentIntent && edit.id === entry.owner?.draftId
-        ? { id: edit.id, contentIntent: edit.contentIntent, body: edit.body } : undefined
+      entry.edit = edit && (edit.body.trim() || edit.files?.length || edit.references?.length) && edit.contentIntent && edit.id === entry.owner?.draftId
+        ? { id: edit.id, contentIntent: edit.contentIntent, body: edit.body,
+            ...(edit.files?.length ? { files: edit.files } : {}), ...(edit.references?.length ? { references: edit.references } : {}) } : undefined
     },
     observeCommittedConversation(activeConversationKey) {
       let carry: UnsentEdit | undefined
       for (const [draftConversationKey, entry] of entries) {
-        if (draftConversationKey === activeConversationKey) continue
+        if (draftConversationKey === activeConversationKey) {
+          entry.owner?.keep?.()
+          continue
+        }
         if (entry.target !== undefined) {
           entries.delete(draftConversationKey)
           if (entry.edit && entry.target?.conversationKey === activeConversationKey &&
@@ -113,6 +137,8 @@ export function createAgentChatMaterializingDrafts(): AgentChatMaterializingDraf
         } else if (entry.owner?.isRetired()) {
           entry.settle(null)
           entry.owner.release()
+        } else if (entry.owner?.isDetached?.()) {
+          entries.delete(draftConversationKey)
         }
       }
       return carry
@@ -189,14 +215,4 @@ export function createAgentChatCommittedFollowUpDoors<Door>(options: {
       })
     },
   }
-}
-
-/**
- * The words of a follow-up that could not be queued, back in a box that may
- * already hold the first message the Studio put back: both are unsent, so
- * both stay visible, even when they contain the same words.
- */
-export function joinAgentChatReturnedFollowUp(current: string, message: string): string {
-  if (!current.trim()) return message
-  return `${current.replace(/\s+$/u, "")}\n\n${message}`
 }

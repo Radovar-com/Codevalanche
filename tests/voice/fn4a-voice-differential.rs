@@ -12,7 +12,7 @@ fn root() -> PathBuf {
 fn oracle(request: Value) -> Value {
     let node = std::env::var_os("FN4A_NODE_EXE")
         .map(PathBuf::from)
-        .unwrap_or_else(|| root().join("scratchpad/fn4a-tools/node-v24.18.1-win-x64/node.exe"));
+        .unwrap_or_else(|| root().join("scratchpad/fn4a-tools/node-v24.24.0-win-x64/node.exe"));
     let mut process = Command::new(node)
         .arg(root().join("tests/voice/fn4a-voice-oracle.mts"))
         .current_dir(root())

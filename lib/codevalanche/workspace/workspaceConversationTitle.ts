@@ -1,4 +1,5 @@
 import { truncateCodevalancheText } from "../text/codevalancheTextBoundary.ts"
+import { shortenWorkspaceConversationPromptTitle } from "./workspaceConversationShortTitle.ts"
 
 export function buildWorkspaceConversationTitleFromPrompt(prompt: string) {
   const cleaned = prompt
@@ -11,7 +12,7 @@ export function buildWorkspaceConversationTitleFromPrompt(prompt: string) {
     .trim()
   if (!cleaned) return null
 
-  const words = cleaned.split(/\s+/).slice(0, 9).join(" ")
+  const words = shortenWorkspaceConversationPromptTitle(cleaned).split(/\s+/).slice(0, 9).join(" ")
   const truncated = words.length > 64 ? `${truncateCodevalancheText(words, 61).trim()}...` : words
   return truncated.replace(/[.,;:!?-]+$/g, "").trim() || null
 }

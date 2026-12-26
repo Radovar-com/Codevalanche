@@ -15,6 +15,8 @@ type Props = Omit<ComponentProps<"div">, "title" | "children"> & {
   at?: string | null
   risk?: string
   ofLabel?: string
+  /** Its key in the list, for a link that opens the list at this card. */
+  "data-decision-place"?: string
   children?: ReactNode
 }
 

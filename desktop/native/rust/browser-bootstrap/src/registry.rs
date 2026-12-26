@@ -6,6 +6,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod tenant_scope;
+use tenant_scope::tenant_root;
+pub(crate) use tenant_scope::{contains_browser_workspace, tenant_segment};
+
 #[derive(Clone, Debug)]
 pub(crate) struct Workspace {
     pub manifest: Value,
@@ -15,23 +19,6 @@ pub(crate) struct Workspace {
     pub external: bool,
     pub legacy: bool,
 }
-pub(crate) fn tenant_segment(v: &str) -> bool {
-    if v.is_empty()
-        || v.encode_utf16().count() > 128
-        || v.trim() != v
-        || v == "."
-        || v == ".."
-        || v.ends_with(['.', ' '])
-        || v.chars().any(|c| c < ' ' || "<>:\"/\\|?*".contains(c))
-    {
-        return false;
-    }
-    let stem = v.split('.').next().unwrap_or("").to_lowercase();
-    !["con", "prn", "aux", "nul", "conin$", "conout$"].contains(&stem.as_str())
-        && !((stem.starts_with("com") || stem.starts_with("lpt"))
-            && stem[3..].chars().count() == 1
-            && "0123456789¹²³".contains(&stem[3..]))
-}
 fn resource_id(v: &str) -> bool {
     !v.is_empty()
         && v.len() <= 128
@@ -40,16 +27,6 @@ fn resource_id(v: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))
         && !v.ends_with(['.', ' '])
         && tenant_segment(v)
-}
-fn tenant_root(c: &Context) -> PathBuf {
-    if c.storage_root
-        .file_name()
-        .is_some_and(|f| f.to_string_lossy().eq_ignore_ascii_case(&c.tenant_id))
-    {
-        c.storage_root.clone()
-    } else {
-        c.storage_root.join(&c.tenant_id)
-    }
 }
 fn comparable_path(path:&Path)->String {
     let absolute=if path.is_absolute(){path.to_path_buf()}else{std::env::current_dir().unwrap_or_default().join(path)};
@@ -183,7 +160,7 @@ pub(crate) fn list(c: &Context) -> Result<Vec<Workspace>> {
                 let _ = fs::remove_file(&missing_path);
             }
         }
-        match load(&id, c, false) {
+        match load(&id, c, false, true) {
             Ok(mut w) => {
                 let unreadable = slot.join(".creator/registry-unreadable.json");
                 if unreadable.exists() {
@@ -216,7 +193,8 @@ pub(crate) fn list(c: &Context) -> Result<Vec<Workspace>> {
     workspaces.sort_by(|a, b| s(&b.manifest["updatedAt"]).cmp(s(&a.manifest["updatedAt"])));
     Ok(workspaces)
 }
-fn load(id: &str, c: &Context, migrate: bool) -> Result<Workspace> {
+
+fn load(id: &str, c: &Context, migrate: bool, recover: bool) -> Result<Workspace> {
     if !resource_id(id) {
         return Err("Workspace not found.".into());
     }
@@ -298,8 +276,13 @@ fn load(id: &str, c: &Context, migrate: bool) -> Result<Workspace> {
     if metadata.join("workspace.json").is_file() {
         register_identity(&root)?;
     }
-    inspect_durability(&metadata, c);
+    if recover {
+        inspect_durability(&metadata, c);
+    }
     let raw = read(&metadata.join("workspace.json"))?.ok_or("Workspace manifest missing")?;
+    if !recover && raw.get("tenantId").map(s).unwrap_or("local-dev") != c.tenant_id {
+        return Err("Workspace tenant mismatch".into());
+    }
     if !external && s(&raw["gitManagement"]) == "external_read_only" {
         return Err("External workspace pointer missing".into());
     }
@@ -342,18 +325,18 @@ fn load(id: &str, c: &Context, migrate: bool) -> Result<Workspace> {
     })
 }
 pub(crate) fn canonicalize_selected(w: &mut Workspace, c: &Context) -> Result<()> {
-    *w = load(s(&w.manifest["id"]), c, true)?;
+    *w = load(s(&w.manifest["id"]), c, true, true)?;
     Ok(())
 }
 pub(crate) fn resolve(c: &Context, id: &str) -> Result<Workspace> {
     if !c.storage_root.is_absolute() || c.user_id.is_empty() || !tenant_segment(&c.tenant_id) {
         return Err("invalid identity".into());
     }
-    let candidate = load(id, c, false)?;
+    let candidate = load(id, c, false, true)?;
     if s(&candidate.manifest["lifecycle"]) == "creating" || !allowed(&candidate, c)? {
         return Err("Workspace not found.".into());
     }
-    let canonical = load(id, c, true)?;
+    let canonical = load(id, c, true, true)?;
     if s(&canonical.manifest["lifecycle"]) == "creating" || !allowed(&canonical, c)? {
         return Err("Workspace not found.".into());
     }

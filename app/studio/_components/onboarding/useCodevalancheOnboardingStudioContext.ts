@@ -24,11 +24,9 @@ import { codevalancheRoutePath } from "../../../../lib/generated/contracts/works
  * So the mount is one line in a layout, and nothing about it depends on the
  * shape of a component someone else is rewriting.
  *
- * A FAILED LIST IS AN EMPTY LIST, and that is safe here for one specific
- * reason: the project count is only ever used to make the first-run decision
- * MORE conservative or to say "no project open". It can never be the thing that
- * turns a step green — that requires `selectedPath`, which comes from a project
- * that was actually returned.
+ * A FAILED LIST IS NOT AN EMPTY LIST: "no projects" opens the first-run walk
+ * over an install that has them. `loaded` stays false and `failed` says why;
+ * the list is read again when the window is next focused.
  */
 
 type CodevalancheOnboardingStudioWorkspace = {
@@ -49,7 +47,12 @@ type CodevalancheOnboardingStudioWorkspace = {
 export type CodevalancheOnboardingStudioContext = {
   readonly workspaces: readonly CodevalancheOnboardingStudioWorkspace[]
   readonly selectedWorkspaceId: string | null
+  /** The list was read at least once. */
   readonly loaded: boolean
+  /** The latest read failed, and no list has been read yet. */
+  readonly failed: boolean
+  /** Reads a list that failed once more; a list already read stays. */
+  readonly readAgain: () => void
   /**
    * A project the walk just registered through the Studio's own workspace
    * door. It is added to the list and selected at once, because the walk does
@@ -64,7 +67,11 @@ export function useCodevalancheOnboardingStudioContext(
   fetchImpl: typeof fetch = codevalancheRouteFetch,
 ): CodevalancheOnboardingStudioContext {
   const [workspaces, setWorkspaces] = useState<readonly CodevalancheOnboardingStudioWorkspace[]>([])
-  const [loaded, setLoaded] = useState(false)
+  /** One answer about the list: not read yet, refused, or read. */
+  const [list, setList] = useState<"unread" | "failed" | "read">("unread")
+  const loaded = list === "read", failed = list === "failed"
+  const [attempt, setAttempt] = useState(0)
+  const readAgain = useCallback(() => setAttempt((count) => count + 1), [])
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null)
 
   const adopt = useCallback((workspace: CodevalancheOnboardingStudioWorkspace) => {
@@ -85,31 +92,43 @@ export function useCodevalancheOnboardingStudioContext(
   }, [])
 
   useEffect(() => {
+    if (loaded) return
     const controller = new AbortController()
-    let active = true
-    void (async () => {
+    let reading = false
+    const read = async () => {
+      if (reading) return
+      reading = true
       try {
         const response = await fetchImpl(codevalancheRoutePath("/api/codevalanche/workspaces"), {
           cache: "no-store",
           signal: controller.signal,
         })
-        const body = await response.json().catch(() => null) as
-          { ok?: boolean; workspaces?: unknown } | null
-        if (!active) return
-        setWorkspaces(withoutCodevalancheStudioRemovedWorkspaces(readCodevalancheOnboardingWorkspaces(body)))
+        const body = await response.json() as { ok?: boolean; workspaces?: unknown } | null
+        if (controller.signal.aborted) return
+        if (!response.ok || !Array.isArray(body?.workspaces)) {
+          setList("failed")
+          return
+        }
+        const read = withoutCodevalancheStudioRemovedWorkspaces(readCodevalancheOnboardingWorkspaces(body))
+        // A project adopted while the list was unread stays first.
+        setWorkspaces((adopted) => [...adopted, ...read.filter((entry) => !adopted.some((own) => own.id === entry.id))])
+        setList("read")
       } catch {
-        if (active) setWorkspaces([])
+        if (!controller.signal.aborted) setList("failed")
       } finally {
-        if (active) setLoaded(true)
+        reading = false
       }
-    })()
+    }
+    const again = () => { void read() }
+    again()
+    window.addEventListener("focus", again)
     return () => {
-      active = false
+      window.removeEventListener("focus", again)
       controller.abort()
     }
-  }, [fetchImpl])
+  }, [fetchImpl, loaded, attempt])
 
-  return { workspaces, selectedWorkspaceId, loaded, adopt }
+  return { workspaces, selectedWorkspaceId, loaded, failed, readAgain, adopt }
 }
 
 function readCodevalancheOnboardingSelectedWorkspaceId(search: string): string | null {

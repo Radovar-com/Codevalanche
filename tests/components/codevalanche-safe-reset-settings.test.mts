@@ -60,7 +60,7 @@ function loadComponentModule(): Record<string, unknown> {
           createCodevalancheTranslator("en").t(message.key, message.values),
       }
     }
-    if (specifier === "@/lib/localization/codevalancheSettingsLocaleKeys") {
+    if (specifier === "@/lib/localization/codevalancheSettingsTranslationKey") {
       return { asCodevalancheSettingsTranslationKey: (key: string) => key }
     }
     if (specifier === "@/components/ui/confirm-dialog") {

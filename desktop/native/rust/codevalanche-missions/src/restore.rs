@@ -154,10 +154,11 @@ impl MissionsStore {
             )?;
             conn.execute("DELETE FROM missions_inbox WHERE id=?1", [boundary])?;
             // Keep the text, original ids, answers, checkouts, and evidence of any
-            // prior delivery. A held message is not a receipt for a run.
+            // prior delivery. A held message is not a receipt for a run, also
+            // when it kept the identity of the tool request that left it.
             conn.execute(
                 "UPDATE missions_inbox SET delivered_at_ms=?1,
-                    delivered_run_id=coalesce(delivered_run_id,?2)
+                    delivered_run_id=CASE WHEN delivered_run_id LIKE 'missions-steer:refused:%' THEN ?2 ELSE coalesce(delivered_run_id,?2) END
                  WHERE delivered_at_ms IS NULL",
                 rusqlite::params![now, HELD],
             )?;

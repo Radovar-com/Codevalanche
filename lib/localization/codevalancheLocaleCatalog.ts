@@ -31,6 +31,7 @@ type CodevalancheLocaleScript =
   | "latin"
   | "arabic"
   | "devanagari"
+  | "tamil"
   | "han-simplified"
   | "han-traditional"
   | "hangul"
@@ -69,6 +70,7 @@ export const CODEVALANCHE_UI_LOCALE_TAGS = [
   "pt-BR",
   "ro",
   "ru",
+  "ta",
   "tr",
   "vi",
   "zh-Hans",
@@ -184,6 +186,14 @@ const DEFINITIONS: Readonly<Record<CodevalancheUiLocaleTag, CodevalancheLocaleDe
     script: "cyrillic",
     formattingLocale: "ru",
   },
+  ta: {
+    tag: "ta",
+    englishName: "Tamil",
+    endonym: "தமிழ்",
+    direction: "ltr",
+    script: "tamil",
+    formattingLocale: "ta",
+  },
   tr: {
     tag: "tr",
     englishName: "Turkish",
@@ -255,6 +265,7 @@ const CODEVALANCHE_LOCALE_FONT_STACKS: Readonly<Record<CodevalancheLocaleScript,
   latin: '"Inter", "Segoe UI", system-ui, sans-serif',
   arabic: '"Segoe UI", "Noto Naskh Arabic", "Geeza Pro", "Tahoma", system-ui, sans-serif',
   devanagari: '"Nirmala UI", "Noto Sans Devanagari", "Kohinoor Devanagari", system-ui, sans-serif',
+  tamil: '"Nirmala UI", "Noto Sans Tamil", "Tamil Sangam MN", "Latha", system-ui, sans-serif',
   "han-simplified": '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif',
   "han-traditional": '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Source Han Sans TC", system-ui, sans-serif',
   hangul: '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif',

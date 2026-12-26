@@ -48,6 +48,12 @@ export type CodevalancheStudioMidRunMessagePresentation = Readonly<{
 const NO_LINE = ""
 const WAITING: CodevalancheStudioMidRunMessagePresentation = Object.freeze({ phase: "waiting", faded: false, line: NO_LINE, action: null, canEdit: false })
 
+/**
+ * The one `retry` that offers nothing: another window took the message over.
+ * The row's state reaches the transcript as `retry` alone, so it is said there.
+ */
+export const CODEVALANCHE_STUDIO_STEER_TAKEN_OVER = () => {}
+
 /** A message handed to the running agent (steered), by its receipt. */
 export function presentCodevalancheStudioMidRunSteer(
   status: Pick<CodevalancheStudioComposerSteerStatus, "state"> & { readonly retry?: unknown },
@@ -63,6 +69,9 @@ export function presentCodevalancheStudioMidRunSteer(
     return Object.freeze({ phase: "read", faded: false, line: answered ? NO_LINE : studioT("studio.midRun.readByAgent"), action: null, canEdit: false })
   }
   if (status.state === "unconfirmed") {
+    if (status.retry === CODEVALANCHE_STUDIO_STEER_TAKEN_OVER) {
+      return Object.freeze({ phase: "checking", faded: true, line: studioT("studio.composer.followUp.unconfirmedNotice"), action: null, canEdit: false })
+    }
     // A retry rides the receipt only once the automatic checks are spent.
     return status.retry
       ? Object.freeze({ phase: "checking", faded: true, line: studioT("studio.midRun.notConfirmed"), action: "send_again", canEdit: false })
@@ -160,8 +169,8 @@ export function joinCodevalancheStudioMidRunGroupWords(parts: readonly { readonl
  * with "Didn't get through." and Send again beside it. Nothing to edit: Send
  * again sends the same words, and the box is the person's for a new message.
  */
-export function presentCodevalancheStudioMidRunLost(): CodevalancheStudioMidRunMessagePresentation {
-  return Object.freeze({ phase: "lost", faded: true, line: studioT("studio.midRun.notDelivered"), action: "send_again", canEdit: false })
+export function presentCodevalancheStudioMidRunLost(unconfirmed = false): CodevalancheStudioMidRunMessagePresentation {
+  return Object.freeze({ phase: "lost", faded: true, line: studioT(unconfirmed ? "studio.midRun.notConfirmed" : "studio.midRun.notDelivered"), action: "send_again", canEdit: false })
 }
 
 /**

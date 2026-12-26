@@ -13,7 +13,7 @@ import path from "node:path"
 import { createHash } from "node:crypto"
 import { register } from "node:module"
 
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 const shim = "import {mkdir,writeFile} from 'node:fs/promises'; import {dirname} from 'node:path'; export const writeFileAtomic=async(p,c)=>{await mkdir(dirname(p),{recursive:true});await writeFile(p,c)}"
 const hook = `export async function resolve(s,c,n){ if(s.endsWith('workspaceAtomicWrite.ts')) return {url:'data:text/javascript,'+encodeURIComponent(${JSON.stringify(shim)}),shortCircuit:true}; return n(s,c) }`
 register("data:text/javascript," + encodeURIComponent(hook))

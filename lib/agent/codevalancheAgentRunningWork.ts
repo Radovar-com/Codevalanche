@@ -121,9 +121,13 @@ export type CodevalancheRunningWorkItem = {
   attentionId: string | null
   /** The approval request's journal sequence, when supplied by the running-work feed. */
   attentionRevision?: number
+  /** How many approvals of this turn wait, only when more than one does: the answer to an older one changes nothing else here. */
+  attentionCount?: number
   currentActivity: CodevalancheAgentPlanActivity | null
   /** The plan step marked in progress, in the harness's own words. */
   currentStepTitle: string | null
+  /** Since when that step is the current one (ISO); sent only by the native list, and only with a title. */
+  currentStepAt?: string
   /** Plan steps done and in all, when the run published a plan; absent otherwise (and on the native list). */
   planStepsDone?: number
   planStepsTotal?: number

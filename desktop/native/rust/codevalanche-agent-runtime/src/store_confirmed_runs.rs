@@ -1,5 +1,5 @@
 //! Wake readers only after the writer's durable ACK has been folded into the index.
-use super::{nonce, unknown, unsigned_mutation, Index, RuntimeStore};
+use super::{groupable, nonce, unknown, unsigned_mutation, Index, RuntimeStore};
 use crate::{AgentError, AgentResult};
 use codevalanche_projects::{ProjectsContext, WorkspaceAuthorization};
 use std::{
@@ -15,10 +15,20 @@ const MAX_AUDIENCES: usize = 64;
 
 #[derive(Default)]
 pub(super) struct ConfirmedRunsWake {
-    changed: Condvar,
+    committed: Condvar,
     generation: OnceLock<String>,
     capture: AtomicU64,
+    /// Commits that can change what a run is: started, ended, asked, answered,
+    /// using a tool. What it writes (`store_group::groupable`) is not one.
+    changes: AtomicU64,
     audiences: Mutex<Vec<AudienceVersion>>,
+}
+
+/// What a reader of the running work last saw, sampled before it read.
+pub(crate) struct RunningWorkSeen {
+    frontier: String,
+    changes: u64,
+    at: Instant,
 }
 
 struct AudienceVersion {
@@ -73,9 +83,25 @@ impl ViewVersion {
 }
 
 impl ConfirmedRunsWake {
+    /// One committed event is in the index, which is still held: no waiter can
+    /// miss it, it compares under the same guard before it sleeps.
+    pub(super) fn folded(&self, kind: &str) {
+        if groupable(kind) {
+            self.published();
+        } else {
+            self.rewritten();
+        }
+    }
+
+    /// What the runs are may have changed. The index is still held here too.
+    pub(super) fn rewritten(&self) {
+        self.changes.fetch_add(1, Ordering::Release);
+        self.published();
+    }
+
     pub(super) fn published(&self) {
         if self.generation.get().is_some() {
-            self.changed.notify_all();
+            self.committed.notify_all();
         }
     }
 }
@@ -141,7 +167,7 @@ impl RuntimeStore {
     pub(crate) fn publish_running_work_view(
         &self,
         context: &ProjectsContext,
-        frontier: &str,
+        seen: &RunningWorkSeen,
         capture: u64,
         validator: &str,
     ) -> AgentResult<Option<u64>> {
@@ -153,7 +179,7 @@ impl RuntimeStore {
             .lock()
             .map_err(|_| unknown())?;
         let index = self.lock()?;
-        if self.running_work_frontier_locked(&index)? != frontier {
+        if self.running_work_frontier_locked(&index)? != seen.frontier {
             return Ok(None);
         }
         if let Some(audience) = audiences
@@ -181,9 +207,13 @@ impl RuntimeStore {
 
     // The global signed head stays inside the native store. It is only a wake
     // predicate, never a cursor sent to an authorized view.
-    pub(crate) fn running_work_frontier(&self) -> AgentResult<String> {
+    pub(crate) fn running_work_seen(&self) -> AgentResult<RunningWorkSeen> {
         let index = self.lock()?;
-        self.running_work_frontier_locked(&index)
+        Ok(RunningWorkSeen {
+            frontier: self.running_work_frontier_locked(&index)?,
+            changes: self.confirmed_runs.changes.load(Ordering::Acquire),
+            at: Instant::now(),
+        })
     }
 
     fn running_work_frontier_locked(&self, index: &Index) -> AgentResult<String> {
@@ -204,24 +234,33 @@ impl RuntimeStore {
             .ok_or_else(unknown)
     }
 
+    /// Whether the running work is to be read again: at once after a commit that
+    /// can change what a run is, and `output_every` after the last read when the
+    /// runs only wrote. A piece left unread stays so until the wait that reads
+    /// it, so the last one of an answer is never lost.
     pub(crate) fn wait_for_running_work(
         &self,
-        frontier: &str,
+        seen: &RunningWorkSeen,
+        output_every: Duration,
         timeout: Duration,
     ) -> AgentResult<bool> {
         let started = Instant::now();
         let mut index = self.lock()?;
         loop {
-            if self.running_work_frontier_locked(&index)? != frontier {
-                return Ok(true);
+            let mut remaining = timeout.saturating_sub(started.elapsed());
+            if self.running_work_frontier_locked(&index)? != seen.frontier {
+                let left = output_every.saturating_sub(seen.at.elapsed());
+                if left.is_zero() || self.confirmed_runs.changes.load(Ordering::Acquire) != seen.changes {
+                    return Ok(true);
+                }
+                remaining = remaining.min(left);
             }
-            let remaining = timeout.saturating_sub(started.elapsed());
             if remaining.is_zero() {
                 return Ok(false);
             }
             index = self
                 .confirmed_runs
-                .changed
+                .committed
                 .wait_timeout(index, remaining)
                 .map_err(|_| unknown())?
                 .0;

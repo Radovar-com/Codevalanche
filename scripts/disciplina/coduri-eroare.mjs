@@ -33,7 +33,7 @@ const limiteCoduri = coduri => numara(coduri.map(cod => JSON.stringify(cod)))
 
 const IN_RASPUNS = /"error"\s*:\s*"([a-z][a-z0-9_]{3,})"/g
 const IN_CONSTRUCTOR = /\b[1-5]\d\d,\s*"([a-z][a-z0-9_]{3,})",\s*"[A-Z]/g
-const FISIER_DE_TEST = /(?:^|\/)(?:tests?|benches|examples|fixtures?)\/|_tests?\.rs$|(?:^|\/)tests?\.rs$/
+const FISIER_DE_TEST = /(?:^|\/)(?:tests?|benches|examples|fixtures?)\/|_tests\/|_tests?\.rs$|(?:^|\/)tests?\.rs$/
 
 /** Codurile de eroare dintr-un fișier Rust; blocurile de test sunt sărite, ce e scris după ele se numără. */
 export function coduriRust(text) {

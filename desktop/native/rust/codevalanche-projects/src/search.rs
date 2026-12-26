@@ -1,5 +1,19 @@
 #[path = "search_validation.rs"]
 pub mod validation;
+#[path = "search_undo.rs"]
+mod undo;
+#[path = "search_scope.rs"]
+mod scope;
+#[path = "search_words.rs"]
+mod words;
+pub use undo::undo;
+#[path = "search_inventory.rs"]
+mod project_text;
+pub(crate) use project_text::UNREADABLE;
+pub use project_text::{inventory, inventory_body, inventory_entries, tool_inventory, ProjectTextFile, AnswerGaps};
+pub(crate) use project_text::left_out_count;
+use project_text::{binary_extension, collect_inventory, nameable, unread_row, InventoryRead, FILE_LIMIT};
+use crate::read_scope::unless_unreadable_in;
 use crate::snapshots::{id, sha256};
 use crate::{ProjectsContext, ProjectsError, ProjectsResult};
 use codevalanche_text_core::{
@@ -19,236 +33,11 @@ pub fn readable(p: &str) -> bool {
 fn normalized(p: &str) -> String {
     crate::files::tree::normalize(p)
 }
-#[derive(Clone)]
-pub struct InventoryFile {
-    pub path: String,
-    pub content: Option<String>,
-    pub size: u64,
-    pub skip: Option<&'static str>,
-}
-const FILE_LIMIT: u64 = 256 * 1024;
-const INVENTORY_LIMIT: u64 = 64 * 1024 * 1024;
-pub fn inventory_entries(
-    root: &Path,
-    candidates: Option<&BTreeSet<String>>,
-) -> ProjectsResult<Vec<InventoryFile>> {
-    collect_inventory(root, InventoryRead::Search(candidates))
-}
-
-/// Keep complete short texts from the binary check for this invocation.
-/// Larger files without a skip reason are deferred to inventory_body.
-pub fn tool_inventory(root: &Path) -> ProjectsResult<Vec<InventoryFile>> {
-    collect_inventory(root, InventoryRead::Deferred(None))
-}
-
-#[derive(Clone, Copy)]
-enum InventoryRead<'a> {
-    Search(Option<&'a BTreeSet<String>>),
-    Deferred(Option<&'a BTreeSet<String>>),
-}
-
-fn collect_inventory(root: &Path, mode: InventoryRead<'_>) -> ProjectsResult<Vec<InventoryFile>> {
-    let mut files = vec![];
-    let mut bytes = 0;
-    inventory_walk(root, "", 0, mode, &mut bytes, &mut files)?;
-    files.sort_by(|a, b| crate::recovery::locale_compare(&a.path, &b.path));
-    Ok(files)
-}
-fn binary_extension(path: &str) -> bool {
-    let ext = Path::new(path)
-        .extension()
-        .and_then(|s| s.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    [
-        "bin", "class", "dll", "dylib", "exe", "gif", "gz", "ico", "jar", "jpeg", "jpg", "mp3",
-        "mp4", "otf", "pdf", "png", "so", "tar", "ttf", "wav", "webp", "woff", "woff2", "zip",
-    ]
-    .contains(&ext.as_str())
-}
-
-fn inventory_walk(
-    root: &Path,
-    parent: &str,
-    depth: usize,
-    mode: InventoryRead<'_>,
-    total: &mut u64,
-    out: &mut Vec<InventoryFile>,
-) -> ProjectsResult<()> {
-    use std::io::Read;
-    crate::read_scope::check()?;
-    let dir = if parent.is_empty() {
-        root.to_path_buf()
-    } else {
-        crate::fs::checked_path(root, parent, false)?
-    };
-    let mut entries = Vec::new();
-    for entry in std::fs::read_dir(dir)? {
-        crate::read_scope::check()?;
-        let entry = entry?;
-        entries.push((entry.file_name().to_string_lossy().into_owned(), entry));
-    }
-    entries.sort_by(|a, b| crate::recovery::locale_compare(&a.0, &b.0));
-    for (name, e) in entries {
-        crate::read_scope::check()?;
-        let path = if parent.is_empty() {
-            name.clone()
-        } else {
-            format!("{parent}/{name}")
-        };
-        let kind = e.file_type()?;
-        if kind.is_symlink() {
-            continue;
-        }
-        if kind.is_dir() {
-            if !crate::files::tree::generated(&name, parent) {
-                inventory_walk(root, &path, depth + 1, mode, total, out)?
-            }
-            continue;
-        }
-        let target = crate::fs::checked_path(root, &path, false)?;
-        let metadata = std::fs::metadata(&target)?;
-        let size = metadata.len();
-        let mut f = InventoryFile {
-            path: path.clone(),
-            content: None,
-            size,
-            skip: None,
-        };
-        if depth > 12 {
-            f.skip = Some("depth_cap");
-            out.push(f);
-            continue;
-        }
-        if binary_extension(&path) || !metadata.is_file() {
-            f.skip = Some("binary");
-            out.push(f);
-            continue;
-        }
-        let mut file = std::fs::File::open(&target)?;
-        let mut sniff = Vec::with_capacity(size.min(1024) as usize + 1);
-        file.by_ref().take(1024).read_to_end(&mut sniff)?;
-        if sniff.contains(&0) {
-            f.skip = Some("binary")
-        } else if size > FILE_LIMIT {
-            f.skip = Some("size_cap")
-        } else if total.saturating_add(size) > INVENTORY_LIMIT {
-            f.skip = Some("total_cap")
-        } else {
-            let selected = match mode {
-                InventoryRead::Search(candidates) => candidates.is_none_or(|p| p.contains(&path)),
-                InventoryRead::Deferred(candidates) => {
-                    size <= 1024 && candidates.is_none_or(|p| p.contains(&path)) && readable(&path)
-                }
-            };
-            if selected {
-                let limit = FILE_LIMIT.min(INVENTORY_LIMIT - *total);
-                sniff.reserve_exact((size as usize).saturating_sub(sniff.len()) + 1);
-                read_inventory_tail(&mut file, &mut sniff, limit)?;
-                f.size = sniff.len() as u64;
-                if f.size > limit {
-                    f.size = file.metadata()?.len().max(f.size);
-                    f.skip = Some(if f.size > FILE_LIMIT { "size_cap" } else { "total_cap" });
-                    out.push(f);
-                    continue;
-                }
-                f.content = Some(String::from_utf8(sniff)
-                    .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()));
-            } else if matches!(mode, InventoryRead::Search(_)) {
-                f.content = Some(String::new())
-            }
-            *total += f.size;
-        }
-        out.push(f)
-    }
-    Ok(())
-}
-
-fn read_inventory_tail(
-    file: &mut impl std::io::Read,
-    bytes: &mut Vec<u8>,
-    limit: u64,
-) -> std::io::Result<()> {
-    use std::io::Read;
-    let remaining = (limit + 1).saturating_sub(bytes.len() as u64);
-    file.take(remaining).read_to_end(bytes)?;
-    Ok(())
-}
-
-#[cfg(test)]
-mod inventory_read_tests {
-    use super::*;
-
-    #[test]
-    fn inventory_stops_at_the_smaller_remaining_limit_even_when_a_file_grows() {
-        for limit in [1250, 262144] {
-            let data = vec![b'x'; 512 * 1024];
-            let mut reader = &data[1024..];
-            let mut prefix = data[..1024].to_vec();
-            read_inventory_tail(&mut reader, &mut prefix, limit).unwrap();
-            assert_eq!(prefix.len(), limit as usize + 1);
-            assert_eq!(reader.len(), data.len() - prefix.len());
-        }
-    }
-
-    #[test]
-    fn regular_inventory_reads_text_across_the_sniff_boundary() {
-        let parent = std::env::var_os("FN1_TEST_ROOT").expect("synthetic projects fixture root");
-        std::fs::create_dir_all(&parent).unwrap();
-        let fixture = tempfile::tempdir_in(parent).unwrap();
-        let root = fixture.path();
-        let mut text = "a".repeat(1023);
-        text.push('€');
-        text.push_str(&"b".repeat(262144 - text.len()));
-        std::fs::write(root.join("text.txt"), &text).unwrap();
-        std::fs::write(root.join("binary.txt"), b"a\0b").unwrap();
-        std::fs::write(root.join("empty.txt"), "").unwrap();
-        std::fs::write(root.join("too-large.txt"), "a".repeat(262145)).unwrap();
-
-        let files = inventory_entries(root, None).unwrap();
-        let find = |name| files.iter().find(|f| f.path == name).unwrap();
-        assert_eq!(find("text.txt").content.as_deref(), Some(text.as_str()));
-        assert_eq!(find("empty.txt").content.as_deref(), Some(""));
-        assert_eq!(find("binary.txt").skip, Some("binary"));
-        assert_eq!(find("too-large.txt").skip, Some("size_cap"));
-
-        let candidates = BTreeSet::from(["empty.txt".to_owned()]);
-        let selected = inventory_entries(root, Some(&candidates)).unwrap();
-        let skipped_text = selected.iter().find(|f| f.path == "text.txt").unwrap();
-        assert_eq!(skipped_text.content.as_deref(), Some(""));
-    }
-}
-
-/// Read a previously admitted text candidate. Re-resolve the path for this
-/// access and charge at most its reservation plus the overflow sentinel.
-/// A changed size or classification invalidates the selection.
-pub fn inventory_body(root: &Path, file: &InventoryFile) -> ProjectsResult<String> {
-    let path = crate::files::tree::readable(&file.path)?;
-    let target = crate::fs::checked_path(root, &path, false)?;
-    let changed = || std::io::Error::from(std::io::ErrorKind::InvalidData);
-    if path != file.path || file.skip.is_some() || file.size > FILE_LIMIT || !std::fs::metadata(&target)?.is_file() {
-        return Err(changed().into());
-    }
-    let mut handle = std::fs::File::open(target)?;
-    let mut bytes = Vec::with_capacity(file.size as usize + 1);
-    read_inventory_tail(&mut handle, &mut bytes, file.size)?;
-    if bytes.len() as u64 != file.size || bytes[..bytes.len().min(1024)].contains(&0) {
-        return Err(changed().into());
-    }
-    Ok(String::from_utf8(bytes)
-        .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned()))
-}
-
-pub fn inventory(root: &Path) -> ProjectsResult<BTreeMap<String, Vec<u8>>> {
-    Ok(inventory_entries(root, None)?
-        .into_iter()
-        .filter_map(|f| f.content.map(|s| (f.path, s.into_bytes())))
-        .collect())
-}
+/// The paths worth reading and, among them, those this pass could not look at.
 fn candidates(
     root: &Path,
     request: &validation::GetOptions<'_>,
-) -> ProjectsResult<BTreeSet<String>> {
+) -> ProjectsResult<(BTreeSet<String>, BTreeSet<String>)> {
     use codevalanche_index_core::{
         candidates::find_candidate_paths_while,
         grep::GrepNeedle,
@@ -273,19 +62,11 @@ fn candidates(
             entry.content_skipped |= entry.identity.size > FILE_LIMIT || binary_extension(&entry.path);
         }
     }
-    let expand = |patterns: &[String]| {
-        patterns
-            .iter()
-            .flat_map(|p| {
-                let p = p.trim_matches('/');
-                if p.chars().any(|c| "*?[{".contains(c)) {
-                    vec![p.to_string()]
-                } else {
-                    vec![p.to_string(), format!("{p}/**")]
-                }
-            })
-            .collect::<Vec<_>>()
-    };
+    // The scope is decided here, not by the shared matcher: its globs compare
+    // only ASCII letters without case, which other callers rely on.
+    let scope = scope::Scope::compile(&request.includes, &request.excludes, scope::PATHS_IGNORE_CASE)
+        .map_err(|e| ProjectsError::new(500, "", e.to_string()))?;
+    report.catalog.entries.retain(|path, _| scope.admits(path));
     let found = find_candidate_paths_while(
         root,
         &report.catalog,
@@ -293,8 +74,8 @@ fn candidates(
             text: request.query.to_string(),
             case_insensitive: !request.case,
         },
-        &expand(&request.includes),
-        &expand(&request.excludes),
+        &[],
+        &[],
         request.whole,
         &limits,
         &active,
@@ -304,7 +85,10 @@ fn candidates(
     if found.truncated || report.catalog.truncated {
         return Err(ProjectsError::new(500,"","the Rust pre-pass hit a budget before it finished; a short candidate list would silently remove real matches from the report"));
     }
-    if !found.errors.is_empty() || !report.errors.is_empty() {
+    // An entry that cannot be listed or stat'ed is a gap with a name, and the
+    // caller reports it. Any other refusal leaves a gap of unknown size.
+    let named = report.unlisted_dirs.len() + report.unstated.len();
+    if !found.errors.is_empty() || report.errors.len() != named {
         let errors = found
             .errors
             .iter()
@@ -312,11 +96,19 @@ fn candidates(
             .collect::<Vec<_>>();
         return Err(ProjectsError::new(500,"",format!("the Rust pre-pass reported {} refusal(s) it cannot attribute to a named file, so its list is short by an unknown amount: {}",errors.len(),errors.iter().take(3).map(|s|s.as_str()).collect::<Vec<_>>().join("; "))));
     }
-    Ok(found
+    let gaps = report
+        .unlisted_dirs
+        .into_iter()
+        .map(|dir| dir + "/")
+        .chain(report.unstated)
+        .collect::<BTreeSet<_>>();
+    let paths = found
         .paths
         .into_iter()
         .chain(found.unscanned.into_iter().map(|s| s.path))
-        .collect())
+        .chain(gaps.iter().cloned())
+        .collect();
+    Ok((paths, gaps))
 }
 #[cfg(test)]
 #[path = "search_position_tests.rs"]
@@ -390,7 +182,7 @@ fn matches(
                 return true;
             }
             let original = fcontent.as_ref().map_or(span, |f| f.original_byte_span(span));
-            literal::is_whole_word(content, original.start, original.end)
+            words::is_whole_word(content, original.start, original.end)
         },
     )
     .map_err(|e| ProjectsError::new(400, "search_invalid", e.to_string()))?;
@@ -411,7 +203,7 @@ fn dense_search_rejected_partial_words_do_not_hide_a_late_whole_word() {
     std::fs::write(dir.path().join("late.txt"), &content).unwrap();
     let q = BTreeMap::from([("query".into(), "k".into()), ("wholeWord".into(), "1".into())]);
     let request = validation::options(&q).unwrap();
-    let candidates = candidates(dir.path(), &request).unwrap();
+    let (candidates, _) = candidates(dir.path(), &request).unwrap();
     assert!(candidates.contains("late.txt"));
     assert_eq!(matches(&content, "k", false, true, 1).unwrap(), [(120001, 120004)]);
 }
@@ -458,7 +250,7 @@ pub fn search(
     let request = validation::options(q).map_err(invalid_get)?;
     let root = ctx.root(m)?;
     crate::read_scope::check()?;
-    let paths = candidates(&root, &request)?;
+    let (paths, mut gaps) = candidates(&root, &request)?;
     // The catalog has already checked every candidate. When there are
     // more hits than result slots, defer larger bodies until locale order
     // and inventory skips are known. Still count every admitted candidate.
@@ -475,10 +267,16 @@ pub fn search(
     for file in inventory {
         crate::read_scope::check()?;
         let p = &file.path;
-        if !readable(p) {
+        let bare = p.trim_end_matches('/');
+        gaps.remove(p);
+        gaps.remove(bare);
+        if !nameable(p, file.skip) {
             continue;
         }
-        let scoped = paths.contains(p);
+        // An unread folder is in scope for any candidate below it as well.
+        let scoped = paths.contains(p)
+            || paths.contains(bare)
+            || (p.ends_with('/') && paths.range(p.clone()..).next().is_some_and(|c| c.starts_with(p)));
         if let Some(reason) = file.skip {
             if request.unfiltered() || scoped {
                 skipped.push(json!({"path":p,"reason":reason}));
@@ -497,7 +295,14 @@ pub fn search(
         }
         let content = match file.content {
             Some(body) => body,
-            None => inventory_body(&root, &file)?,
+            None => match unless_unreadable_in(&root, inventory_body(&root, &file))? {
+                Some(body) => body,
+                None => {
+                    scanned -= 1;
+                    skipped.extend(unread_row(&root, p));
+                    continue;
+                }
+            },
         };
         let remaining = request.per_file.min(request.max_matches - count);
         let found = matches(&content, request.query, request.case, request.whole, remaining)?;
@@ -534,12 +339,15 @@ pub fn search(
         count += results.len();
         files.push(json!({"path":p,"contentSha256":sha256(content.as_bytes()),"sizeBytes":file.size,"matchCount":results.len(),"matches":results,"truncated":truncated}));
     }
+    // What only the first pass could not look at was not searched either.
+    skipped.extend(gaps.iter().filter_map(|gap| unread_row(&root, gap)));
     Ok(
         json!({"workspaceId":id(m),"query":request.query,"caseSensitive":request.case,"wholeWord":request.whole,"includePatterns":request.includes,"excludePatterns":request.excludes,"files":files,"fileCount":files.len(),"matchCount":count,"scannedFileCount":scanned,"truncated":truncation.is_some(),"truncationReason":truncation,"skippedFiles":skipped,"generatedAt":ctx.timestamp()?}),
     )
 }
 struct Built {
     plan: Value,
+    previous: BTreeMap<String, String>,
     next: BTreeMap<String, String>,
 }
 fn refusal(out: &mut Vec<Value>, path: &str, code: &str, reason: &str) {
@@ -599,6 +407,7 @@ fn build_plan(ctx: &ProjectsContext, m: &Value, input: &Value) -> ProjectsResult
         grouped.entry(p).or_default().push(s.clone());
     }
     let mut files = vec![];
+    let mut previous = BTreeMap::new();
     let mut next = BTreeMap::new();
     for (p, sels) in grouped {
         let path = match crate::fs::checked_path(&root, &p, false) {
@@ -721,6 +530,7 @@ fn build_plan(ctx: &ProjectsContext, m: &Value, input: &Value) -> ProjectsResult
             })
             .collect::<Vec<_>>();
         files.push(json!({"path":p,"preimageSha256":pre,"postimageSha256":sha256(output.as_bytes()),"matchCount":edits.len(),"previousSizeBytes":bytes.len(),"nextSizeBytes":output.len(),"byteDelta":output.len() as i64-bytes.len() as i64,"hunks":hunks,"hunksTruncated":previews.len()>hunks.len()}));
+        previous.insert(p.clone(), content.to_string());
         next.insert(p, output);
     }
     refusals.sort_by(|a, b| {
@@ -744,7 +554,7 @@ fn build_plan(ctx: &ProjectsContext, m: &Value, input: &Value) -> ProjectsResult
         .sum::<i64>());
     plan["planSha256"] = json!(digest);
     plan["generatedAt"] = json!(ctx.timestamp()?);
-    Ok(Built { plan, next })
+    Ok(Built { plan, previous, next })
 }
 fn replacement_preview(before: &str, after: &str) -> (String, String) {
     let bu = before.encode_utf16().collect::<Vec<_>>();
@@ -775,12 +585,21 @@ fn replacement_preview(before: &str, after: &str) -> (String, String) {
     };
     (clip(&bu), clip(&au))
 }
+const UNBOUND: &str = "This undo point is not bound to a replace run.";
+const NO_AFTER_STATE: &str = "The post-replace state for this run is no longer available; undo cannot be proven safe.";
+const UNVERIFIED: &str = "The replacement was written but the resulting bytes did not verify; inspect the affected files.";
+fn undo_unavailable(reason: &str) -> ProjectsError {
+    let mut e = ProjectsError::new(409, "undo_receipt_unavailable", reason);
+    e.details = Some(json!({"divergedPaths":[]}));
+    e
+}
 pub fn plan(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<Value> {
     Ok(build_plan(ctx, m, body)?.plan)
 }
 pub fn apply(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<Value> {
     let built = build_plan(ctx, m, body)?;
-    let plan = built.plan;
+    let plan = &built.plan;
+    let root = ctx.root(m)?;
     let refused = |code: &str, reason: String| {
         let mut e = ProjectsError::new(
             if code == "verification_failed" {
@@ -805,7 +624,12 @@ pub fn apply(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
         ));
     }
     let files = plan["files"].as_array().unwrap();
-    if files.is_empty() {
+    let changed = files
+        .iter()
+        .filter(|f| f["preimageSha256"] != f["postimageSha256"])
+        .filter_map(|f| f["path"].as_str())
+        .collect::<Vec<_>>();
+    if changed.is_empty() {
         return Err(ProjectsError::new(
             400,
             "empty_replacement_set",
@@ -842,44 +666,70 @@ pub fn apply(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<V
             )
         })
         .collect();
-    let mutation = crate::files::apply_mutation_with_label(
-        ctx,
-        m,
-        "file_operation",
-        &summary,
-        edits,
-        Some(&run_id),
-        &format!("workspace search and replace {run_id}"),
-        false,
-    )?;
-    if mutation["mutationReceipt"]["verified"] != true {
-        return Err(refused("verification_failed","The replacement was written but the resulting bytes did not verify; inspect the affected files.".into()));
-    }
-    let root = ctx.root(m)?;
-    let mut verified = vec![];
-    for f in files {
-        let p = f["path"].as_str().unwrap();
-        let actual = sha256(std::fs::read(crate::fs::checked_path(&root, p, false)?)?);
-        if f["postimageSha256"] != actual {
-            return Err(refused("verification_failed","The replacement was written but the resulting bytes did not verify; inspect the affected files.".into()));
+    // The way back is kept before the first file changes, and it is given to the
+    // person also when something fails after the files changed.
+    let point = |summary: &str, before: bool| {
+        let states = changed.iter().map(|p| {
+            let (old, new) = (built.previous.get(*p), built.next.get(*p));
+            let (from, to) = if before { (None, old) } else { (old, new) };
+            crate::snapshots::snapshot_file(p, from.map(String::as_str), to.map(String::as_str))
+        });
+        crate::snapshots::record(ctx, m, "file_operation", "user", summary, states.collect(), Some(&run_id))
+    };
+    let undo = point(&format!("Captured file state before search and replace run {run_id}."), true)?;
+    let mut result = json!({"ok":true,"runId":run_id,"undoSnapshotId":undo["id"],"plan":plan,"changedPaths":changed});
+    let current = |p: &str| -> ProjectsResult<String> {
+        Ok(sha256(std::fs::read(crate::fs::checked_path(&root, p, false)?)?))
+    };
+    let written = (|| {
+        let mutation = crate::files::apply_mutation_exact(
+            ctx,
+            m,
+            "file_operation",
+            &summary,
+            edits,
+            Some(&run_id),
+            &format!("workspace search and replace {run_id}"),
+        )?;
+        let mut verified = vec![];
+        for f in files {
+            let p = f["path"].as_str().unwrap_or("");
+            let actual = current(p)?;
+            if mutation["mutationReceipt"]["verified"] != true || f["postimageSha256"] != actual {
+                return Err(refused("verification_failed",UNVERIFIED.into()));
+            }
+            verified.push(json!({"path":p,"contentSha256":actual}));
         }
-        verified.push(json!({"path":p,"contentSha256":actual}));
+        Ok((verified, mutation["createdAt"].clone()))
+    })();
+    match written {
+        Ok((verified, created)) => {
+            result["verifiedFiles"] = json!(verified);
+            result["createdAt"] = created;
+            Ok(result)
+        }
+        Err(mut error) => {
+            let replaced = files.iter().any(|f| {
+                f["preimageSha256"] != f["postimageSha256"]
+                    && current(f["path"].as_str().unwrap_or("")).is_ok_and(|now| f["postimageSha256"] == now)
+            });
+            // Undo compares the files with the state after the run, so it needs that one too.
+            let has_after = || -> ProjectsResult<()> {
+                let index = crate::snapshots::read_index(ctx, m)?;
+                let mut points = index["snapshots"].as_array().into_iter().flatten();
+                if !points.any(|s| s["turnId"] == run_id && s["id"] != undo["id"]) {
+                    point(&summary, false)?;
+                }
+                Ok(())
+            };
+            if replaced && has_after().is_ok() {
+                let mut details = error.details.take().unwrap_or_else(|| json!({}));
+                details["result"] = result;
+                error.details = Some(details);
+            }
+            Err(error)
+        }
     }
-    let undo = crate::snapshots::record(
-        ctx,
-        &mutation["workspace"],
-        "file_operation",
-        "user",
-        &format!("Captured file state before search and replace run {run_id}."),
-        mutation["preimageReceipt"]["files"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default(),
-        Some(&run_id),
-    )?;
-    Ok(
-        json!({"ok":true,"runId":run_id,"undoSnapshotId":undo["id"],"plan":plan,"changedPaths":files.iter().map(|f|f["path"].clone()).collect::<Vec<_>>(),"verifiedFiles":verified,"createdAt":mutation["createdAt"]}),
-    )
 }
 fn radix36(mut v: u64) -> String {
     if v == 0 {
@@ -891,68 +741,6 @@ fn radix36(mut v: u64) -> String {
         v /= 36
     }
     s.iter().rev().collect()
-}
-pub fn undo(ctx: &ProjectsContext, m: &Value, body: &Value) -> ProjectsResult<Value> {
-    let sid = body["undoSnapshotId"].as_str().unwrap_or("");
-    let detail = crate::snapshots::read_detail(ctx, m, sid, true)?;
-    let fail = |code: &str, reason: String, paths: Vec<String>| {
-        let mut e = ProjectsError::new(409, code, reason);
-        e.details = Some(json!({"divergedPaths":paths}));
-        e
-    };
-    let run = detail["turnId"].as_str().ok_or_else(|| {
-        fail(
-            "undo_receipt_unavailable",
-            "This undo point is not bound to a replace run.".into(),
-            vec![],
-        )
-    })?;
-    let index = crate::snapshots::read_index(ctx, m)?;
-    let posts = index["snapshots"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|s| s["turnId"] == run && s["id"] != sid)
-        .collect::<Vec<_>>();
-    if posts.len() != 1 {
-        return Err(fail("undo_receipt_unavailable","The post-replace state for this run is no longer available; undo cannot be proven safe.".into(),vec![]));
-    }
-    let post = crate::snapshots::read_detail(ctx, m, posts[0]["id"].as_str().unwrap(), true)?;
-    let root = ctx.root(m)?;
-    let mut diverged = vec![];
-    let mut conflicts = vec![];
-    for f in detail["files"].as_array().unwrap() {
-        let p = f["path"].as_str().unwrap();
-        let current = std::fs::read_to_string(crate::fs::checked_path(&root, p, false)?).ok();
-        let expected_post = post["files"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|v| v["path"] == p)
-            .and_then(|v| v["content"].as_str());
-        if current.as_deref() != expected_post {
-            diverged.push(p.to_string())
-        }
-        if current.as_deref() != f["content"].as_str() {
-            conflicts.push(json!({"path":p,"expectedCurrentContentSha256":current.as_ref().map(sha256).unwrap_or("absent".into())}));
-        }
-    }
-    if !diverged.is_empty() && body["acknowledgeExternalChanges"] != true {
-        return Err(fail(
-            "undo_stale",
-            format!(
-                "{} file(s) changed after this replace; undo was refused.",
-                diverged.len()
-            ),
-            diverged,
-        ));
-    }
-    conflicts.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()));
-    let authority = json!({"kind":"reviewed_snapshot_conflicts","workspaceId":id(m),"snapshotId":sid,"snapshotDetailSha256":crate::snapshots::detail_hash(&detail),"conflicts":conflicts});
-    let result = crate::snapshots::restore(ctx, m, sid, Some(&authority))?;
-    Ok(
-        json!({"ok":true,"undoSnapshotId":sid,"restoredPaths":result["fileChanges"].as_array().unwrap().iter().map(|f|f["path"].clone()).collect::<Vec<_>>(),"createdAt":result["createdAt"]}),
-    )
 }
 pub fn handle(
     ctx: &ProjectsContext,

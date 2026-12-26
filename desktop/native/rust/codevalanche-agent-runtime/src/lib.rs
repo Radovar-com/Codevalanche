@@ -33,7 +33,7 @@ mod store_archive;
 pub use clock::{RealClock, RuntimeClock};
 pub use context::AgentContext;
 pub use error::{AgentError, AgentResult};
-pub use store::{JournalConfig, RuntimeStore};
+pub use store::{JournalConfig, RunAlert, RuntimeStore};
 #[cfg(test)]
 mod n10_maintainer_rules_tests;
 #[cfg(test)]

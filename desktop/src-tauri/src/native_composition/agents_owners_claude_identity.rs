@@ -6,7 +6,7 @@
 //! the only gate (signed in or not).
 use codevalanche_agent_runtime::{runtime::plan_stores::claude_sessions as store, AgentError, AgentResult};
 use codevalanche_ai_connections::{
-    accounts::{claude, profiles::Provider},
+    accounts::{claude, process::owned_executable, profiles::Provider},
     Context,
 };
 use std::{collections::BTreeMap, path::PathBuf};
@@ -47,8 +47,13 @@ pub struct ClaudeAccount {
 /// the only check: refuses with `claude_cli_not_signed_in` when there is no
 /// credential or the CLI does not report a signed-in subscription. Which
 /// account that is no longer has to equal a stored connection's, and a login
-/// the CLI refreshes in between is not a refusal.
-pub fn bind(mut context: Context, environment: BTreeMap<String, String>) -> AgentResult<ClaudeAccount> {
+/// the CLI refreshes in between is not a refusal. The CLI asked is the one the
+/// owner chose for the run: the launch environment does not carry that choice.
+pub fn bind(mut context: Context, mut environment: BTreeMap<String, String>) -> AgentResult<ClaudeAccount> {
+    let chosen = owned_executable(&context, Provider::Claude);
+    if let Some(path) = chosen.as_ref().and_then(|chosen| chosen.path.to_str()) {
+        environment.insert("CODEVALANCHE_CLAUDE_CLI_PATH".into(), path.to_owned());
+    }
     context.env = environment;
     let home = Provider::Claude.home(&context).ok_or_else(|| failure("claude_cli_not_signed_in"))?;
     let (probe, _) = claude::probe_for_run(&context, &home);

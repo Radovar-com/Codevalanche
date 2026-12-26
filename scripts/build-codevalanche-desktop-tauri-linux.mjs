@@ -34,10 +34,13 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { buildCodevalancheDesktopBuildEnvironments } from "./codevalanche-desktop-build-env.mjs"
 import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-cargo-target.mjs"
+import { claimCodevalancheInstallerCargoTarget } from "./codevalanche-desktop-cargo-target-owner.mjs"
 import { buildCodevalancheDesktopDeb, CODEVALANCHE_DEB_MAIN_EXECUTABLE, codevalancheDebVersion } from "./codevalanche-desktop-deb.mjs"
 import { isCodevalancheElfFile } from "./codevalanche-desktop-elf.mjs"
 import { assertCodevalancheDesktopCleanGitBinding } from "./codevalanche-desktop-git-binding.mjs"
 import { resolveCodevalancheDesktopBuildChannel } from "./codevalanche-desktop-tauri-release-binding.mjs"
+import { assertDisciplineReceipt } from "./release/discipline-receipt-gate.mjs"
+import { dailyProbeReceiptFileName, requirePreviousApp, runDailyProbe } from "./release/daily-probe-gate.mjs"
 import { displayCodevalancheDesktopVersion, readCodevalancheDesktopVersion } from "./codevalanche-desktop-version.mjs"
 import { assertCodevalancheDesktopPackagedSourceIdentity, assertCodevalancheDesktopSourceIdentity } from "./codevalanche-desktop-source-identity.mjs"
 import { measureCodevalancheTauriCliIdentity } from "./codevalanche-desktop-build-tool-identity.mjs"
@@ -67,6 +70,9 @@ const allowDirty = process.env.CODEVALANCHE_DESKTOP_ALLOW_DIRTY_LOCAL_BUILD === 
 const channel = resolveCodevalancheDesktopBuildChannel(process.env)
 const { baseBuildEnv: bootstrapEnv } = buildCodevalancheDesktopBuildEnvironments({ sourceEnv: process.env, publish: false })
 const commit = allowDirty ? null : assertCodevalancheDesktopCleanGitBinding(repoRoot, bootstrapEnv).head
+if (commit) await assertDisciplineReceipt({ repoRoot, commit })
+// The unpacked app is tried before it becomes a package; a stop after the unpacked check makes none.
+const previousApp = commit && !argv.has("--stop-after-unpacked") ? requirePreviousApp(process.env) : null
 const version = readCodevalancheDesktopVersion(repoRoot)
 const displayVersion = displayCodevalancheDesktopVersion(version)
 const buildLabel = commit ? `${channel}-${commit.slice(0, 12)}` : `dev.linux-${new Date().toISOString().replace(/[-:]/gu, "").slice(0, 15)}`
@@ -93,6 +99,7 @@ const { baseBuildEnv } = buildCodevalancheDesktopBuildEnvironments({
   },
 })
 baseBuildEnv.CARGO_TARGET_DIR = path.resolve(repoRoot, baseBuildEnv.CARGO_TARGET_DIR || "desktop/native/rust/target")
+claimCodevalancheInstallerCargoTarget({ repoRoot, targetDirectory: baseBuildEnv.CARGO_TARGET_DIR })
 delete baseBuildEnv.CARGO_BUILD_TARGET
 Object.assign(baseBuildEnv, codevalancheDesktopPosixToolchainHomes(baseBuildEnv, homedir()))
 const cargoOutputRoot = resolveCodevalancheCargoOutputDirectory({ workspaceRoot: srcTauriDir, env: baseBuildEnv })
@@ -103,6 +110,7 @@ log(`version ${displayVersion} (${version})  channel ${channel}  label ${buildLa
 log(`source ${commit ?? "uncommitted (CODEVALANCHE_DESKTOP_ALLOW_DIRTY_LOCAL_BUILD=1)"}`)
 log(`cargo target ${baseBuildEnv.CARGO_TARGET_DIR}`)
 
+runNode(["scripts/contracts/check-agent-actions.mjs"])
 const tauriCli = measureCodevalancheTauriCliIdentity({ repoRoot })
 log(`tauri cli ${tauriCli.identity.version} ${tauriCli.entryPath}`)
 
@@ -170,6 +178,14 @@ log(`unpacked payload verified: ${verification.files} files, ${verification.exec
 if (argv.has("--stop-after-unpacked")) {
   log(`stopped after the unpacked check; run ${path.join(stagedRoot, CODEVALANCHE_DEB_MAIN_EXECUTABLE)} to try it without installing`)
   process.exit(0)
+}
+
+if (previousApp) {
+  await runDailyProbe({
+    repoRoot, previousApp, commit, env: process.env,
+    executable: path.join(stagedRoot, CODEVALANCHE_DEB_MAIN_EXECUTABLE),
+    receiptPath: path.join(distDir, dailyProbeReceiptFileName("linux")),
+  })
 }
 
 const deb = buildCodevalancheDesktopDeb({

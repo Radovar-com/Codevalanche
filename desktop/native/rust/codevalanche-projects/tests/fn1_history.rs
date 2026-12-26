@@ -3,12 +3,12 @@ use codevalanche_projects::compare::file_diff;
 use serde_json::Value;
 
 use codevalanche_projects::{git, search, snapshots, ProjectsContext};
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{collections::BTreeMap, path::{Path, PathBuf}};
 fn sandbox() -> (tempfile::TempDir, ProjectsContext, Value) {
     let parent = std::env::var_os("FN1_TEST_ROOT")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools")
+            Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tools")
         });
     std::fs::create_dir_all(&parent).unwrap();
     let dir = tempfile::tempdir_in(parent).unwrap();
@@ -245,8 +245,13 @@ fn fn1_running_review_returns_bounded_summary_with_the_legacy_preview_totals() {
     let full = compare::handle(&ctx, &manifest, "GET", "compare", &query, &Value::Null).unwrap();
     query.insert("view".into(), "running-review".into());
     let compact = compare::handle(&ctx, &manifest, "GET", "compare", &query, &Value::Null).unwrap();
+    // Logical lines, independent of how many fit in the preview. Only
+    // "keep" survives in alpha.ts. No lines match in the two rewrites.
+    let added = 2 + 1 + wide_after.lines().count() + long_added.lines().count();
+    let deleted = 1 + 1 + wide_before.lines().count() + long_removed.lines().count();
+    assert_eq!((added, deleted), (753, 732));
     assert_eq!(compact, json!({"ok":true,"runningReview":{
-        "fileCount":5,"addedLineCount":43,"deletedLineCount":142,"firstChangedPath":"alpha.ts"
+        "fileCount":5,"addedLineCount":added,"deletedLineCount":deleted,"firstChangedPath":"alpha.ts"
     }}));
     assert!(full["compare"]["files"].as_array().unwrap().iter().any(|file| file["hunks"].as_array().is_some_and(|hunks| !hunks.is_empty())));
     let full_bytes = json_stringify(&full, false).len();
@@ -321,6 +326,27 @@ fn fn1_selective_receipt_consumption_replay_and_completion() {
 }
 
 #[test]
+fn fn1_two_reviewed_files_of_one_run_leave_the_project_writable() {
+    use codevalanche_projects::{compare, files};
+    let (_dir, ctx, m) = sandbox();
+    let root = ctx.root(&m).unwrap();
+    let put = |body: Value| files::handle(&ctx, &m, "PUT", "files", &BTreeMap::new(), &body);
+    for path in ["one.txt", "two.txt"] {
+        let before = vec![snapshots::snapshot_file(path, None, Some("before\n"))];
+        let snapshot =
+            snapshots::record(&ctx, &m, "file_save", "user", "Before", before, None).unwrap();
+        std::fs::write(root.join(path), "after\n").unwrap();
+        let diff = file_diff(path, Some("before\n"), Some("after\n"), false);
+        let choices = diff["hunks"].as_array().unwrap().iter()
+            .map(|h| serde_json::json!({"hunkId":h["id"],"decision":"rejected"})).collect::<Vec<_>>();
+        let proposal = compare::proposal(&ctx, &m, &serde_json::json!({"conversationId":"default","runId":"run-fixture","snapshotId":snapshot["id"],"path":path,"diffSha256":diff["diffSha256"],"choices":choices})).unwrap();
+        put(serde_json::json!({"path":path,"content":proposal["content"],"expectedPreviousContentSha256":proposal["expectedPreviousContentSha256"],"selectiveApplyReceipt":proposal["receipt"]})).unwrap();
+        assert_eq!(std::fs::read_to_string(root.join(path)).unwrap(), "before\n");
+    }
+    put(serde_json::json!({"path":"ordinary.txt","content":"text\n","expectedPreviousContentSha256":"absent"})).unwrap();
+}
+
+#[test]
 fn fn1_replace_apply_undo_and_mixed_newline_verification() {
     for mixed in [false, true] {
         let (_dir, ctx, m) = sandbox();
@@ -334,35 +360,23 @@ fn fn1_replace_apply_undo_and_mixed_newline_verification() {
         let mut request = serde_json::json!({"query":"old","replacement":"$literal","selections":selections,"dirtyPaths":[]});
         let plan = search::plan(&ctx, &m, &request).unwrap();
         request["expectedPlanSha256"] = plan["planSha256"].clone();
-        if mixed {
-            assert_eq!(
-                search::apply(&ctx, &m, &request).unwrap_err().code,
-                "verification_failed"
-            );
-            assert_eq!(
-                std::fs::read_to_string(root.join("hello.txt")).unwrap(),
-                "$literal\r\n$literal\r\n"
-            );
-        } else {
-            let applied = search::apply(&ctx, &m, &request).unwrap();
-            assert_eq!(
-                std::fs::read_to_string(root.join("hello.txt")).unwrap(),
-                "$literal\n$literal\n"
-            );
-            let undo = serde_json::json!({"undoSnapshotId":applied["undoSnapshotId"],"acknowledgeExternalChanges":false});
-            std::fs::write(root.join("hello.txt"), "external\n").unwrap();
-            assert_eq!(
-                search::undo(&ctx, &m, &undo).unwrap_err().code,
-                "undo_stale"
-            );
-            let mut reviewed = undo;
-            reviewed["acknowledgeExternalChanges"] = serde_json::json!(true);
-            search::undo(&ctx, &m, &reviewed).unwrap();
-            assert_eq!(
-                std::fs::read_to_string(root.join("hello.txt")).unwrap(),
-                content
-            );
-        }
+        let applied = search::apply(&ctx, &m, &request).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(root.join("hello.txt")).unwrap(),
+            content.replace("old", "$literal")
+        );
+        let undo = serde_json::json!({"undoSnapshotId":applied["undoSnapshotId"],"acknowledgeExternalChanges":false});
+        std::fs::write(root.join("hello.txt"), "external\n").unwrap();
+        let stale = search::undo(&ctx, &m, &undo).unwrap_err();
+        assert_eq!(stale.code, "undo_stale");
+        let mut reviewed = undo;
+        reviewed["reviewedStateSha256"] = stale.details.unwrap()["reviewedStateSha256"].clone();
+        reviewed["acknowledgeExternalChanges"] = serde_json::json!(true);
+        search::undo(&ctx, &m, &reviewed).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(root.join("hello.txt")).unwrap(),
+            content
+        );
     }
 }
 #[test]
@@ -599,8 +613,13 @@ fn fn1_final_links_bind_link_bytes_and_discard_never_follows_targets() {
             "{p}"
         );
     }
-    assert_eq!(git::status(&root).unwrap(), expected["status"]);
-    let current = git::status(&root).unwrap();
+    // The token is this side's own: it also names the folder and the branch, which the oracle's does not.
+    let (mut current, mut oracle) = (git::status(&root).unwrap(), expected["status"].clone());
+    assert!(current["statusToken"].is_string() && current["statusToken"] != oracle["statusToken"]);
+    oracle["statusToken"] = current["statusToken"].clone();
+    assert_eq!(current, oracle);
+    current = git::status(&root).unwrap();
+    assert_eq!(current["statusToken"], oracle["statusToken"], "nothing changed between the two");
     let refuse=git::handle(&ctx,&m,"POST","git",&BTreeMap::new(),&serde_json::json!({"action":"discard","paths":["junction/kept.txt"],"statusToken":current["statusToken"],"confirm":true})).unwrap_err();
     assert_eq!(refuse.code, "path_through_link");
     assert_eq!(
@@ -892,3 +911,50 @@ fn connections_activity_follows_an_explicit_tracking_branch_on_pull() {
     assert!(git::run(&remote,&["rev-parse","--verify","refs/heads/work"]).is_err());
     assert!(git::run(&decoy,&["for-each-ref","refs/heads"]).unwrap().trim().is_empty());
 }
+/// A copy is given back without asking when its agent is closed. What Git
+/// ignores in it exists nowhere else, unless a tool makes it again.
+#[test]
+fn removing_a_copy_keeps_ignored_files_that_no_tool_makes_again() {
+    let (_dir, ctx, mut m) = sandbox();
+    let root = ctx.root(&m).unwrap();
+    git::run(&root, &["init", "--initial-branch", "main"]).unwrap();
+    git::run(&root, &["config", "user.name", "Fixture"]).unwrap();
+    git::run(&root, &["config", "user.email", "fixture@example.test"]).unwrap();
+    std::fs::write(root.join("hello.txt"), "old\n").unwrap();
+    std::fs::write(root.join(".gitignore"), ".env\ndata/\n*.sqlite\nnode_modules/\ndist/\n*.pyc\n.creator/\n").unwrap();
+    git::run(&root, &["add", "hello.txt", ".gitignore"]).unwrap();
+    git::run(&root, &["commit", "-m", "fixture"]).unwrap();
+    m["gitInitialized"] = serde_json::json!(true);
+    for (at, (file, kept)) in [
+        (".env", true),
+        ("data/people.csv", true),
+        ("app/local.sqlite", true),
+        (".creator/notes.md", true),
+        ("node_modules/left-pad/index.js", false),
+        ("packages/web/dist/app.js", false),
+        ("tool.pyc", false),
+    ].into_iter().enumerate() {
+        let create = serde_json::json!({"action":"worktree-create","branch":format!("copy-{at}"),"createBranch":true});
+        let made = git::handle(&ctx, &m, "POST", "git", &BTreeMap::new(), &create).unwrap();
+        let copy = PathBuf::from(made["worktreePath"].as_str().unwrap());
+        std::fs::create_dir_all(copy.join(file).parent().unwrap()).unwrap();
+        std::fs::write(copy.join(file), "local\n").unwrap();
+        // A repository that lists no untracked files hides none from this.
+        git::run(&root, &["config", "status.showUntrackedFiles", "no"]).unwrap();
+        let mut remove = serde_json::json!({"action":"worktree-remove","worktreePath":made["worktreePath"],"originalBranch":"main"});
+        let answer = git::handle(&ctx, &m, "POST", "git", &BTreeMap::new(), &remove).unwrap();
+        if kept {
+            assert_eq!(answer["reason"], "would_discard_work", "{file}: {answer}");
+            assert_eq!(std::fs::read_to_string(copy.join(file)).unwrap(), "local\n", "{file}");
+            // Asked for with the list of what goes, it still goes.
+            remove["discardChanges"] = serde_json::json!(true);
+            assert_eq!(git::handle(&ctx, &m, "POST", "git", &BTreeMap::new(), &remove).unwrap()["ok"], true, "{file}");
+        } else {
+            assert_eq!(answer["ok"], true, "{file}: {answer}");
+        }
+        assert!(!copy.exists(), "{file}");
+    }
+}
+
+#[path = "support/review.rs"]
+mod review;

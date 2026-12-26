@@ -621,6 +621,36 @@ fn thinking_preference_requires_the_live_exact_artifact_template_receipt() {
     );
 }
 #[test]
+fn first_run_respects_the_starter_load_budget() {
+    use codevalanche_engine_control::hardware::{guardrail_budget_bytes, HardwareProfile};
+    let (_dir, ctx) = fixture();
+    let gib = 1024u64.pow(3);
+    let laptop = HardwareProfile {
+        total_ram_bytes: Some(16 * gib), available_ram_bytes: Some(9 * gib),
+        logical_cpu_count: 8, physical_cpu_count: 4, gpus: vec![], primary_gpu_index: None,
+        gpu_probe_status: "unavailable", gpu_vram_source: None,
+    };
+    // Pin the same budget on any test host through the supported custom policy.
+    let budget = guardrail_budget_bytes("relaxed", None, &laptop).unwrap();
+    let starter = load_catalog().unwrap().into_iter()
+        .find(|m| m.tag == "qwen3.8:27b").unwrap();
+    assert!(starter.total_size_bytes() > budget);
+    let first = |limit: u64| {
+        settings::write(&ctx, &json!({"loadGuardrails":"custom","customMaxModelBytes":limit}), &[]).unwrap();
+        let reply = LocalAiService::new().handle(&ctx, &Request::new("GET", ROOT, Value::Null)).unwrap();
+        assert_eq!(reply.status, 200);
+        body(reply)["firstRun"].clone()
+    };
+    let blocked = first(budget);
+    assert_eq!(blocked["primaryAction"]["kind"], "open_provider_settings");
+    assert_eq!(blocked["hardwareVerdict"], "insufficient");
+    assert_eq!(blocked["secondaryAction"]["kind"], "open_local_ai_settings");
+    let fits = first(starter.total_size_bytes());
+    assert_eq!(fits["primaryAction"]["kind"], "install_local_model");
+    assert_eq!(fits["primaryAction"]["modelId"], starter.model_id);
+}
+
+#[test]
 fn local_get_keeps_the_original_status_sections_and_explicit_inference_prerequisite() {
     let (_d, c) = fixture();
     let r = super::LocalAiService::new()

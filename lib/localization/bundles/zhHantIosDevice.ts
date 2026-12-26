@@ -9,7 +9,7 @@ export const CODEVALANCHE_IOS_DEVICE_MESSAGES_ZHHANT: Readonly<Record<Codevalanc
   "studio.ios.model": "iPhone 機型",
   "studio.ios.rotate": "旋轉",
   "studio.ios.theme": "淺色 / 深色",
-  "studio.ios.type": "在目前聚焦的輸入框中鍵入",
-  "studio.ios.send": "鍵入",
+  "studio.ios.type": "在目前聚焦的欄位中輸入",
+  "studio.ios.send": "輸入",
   "studio.ios.actionFailed": "操作未完成。預覽顯示的是目前畫面，請再試一次。"
 }

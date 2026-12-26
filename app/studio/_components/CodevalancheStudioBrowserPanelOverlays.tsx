@@ -12,8 +12,6 @@ import { StatusPill } from "@/components/ui/status"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { isCodevalanchePreviewInspectorFrameMessage, isCodevalancheOwnFrameMessageEvent } from "@/lib/codevalanche/workspace/workspacePreviewInspectorProtocol.ts"
 import {
-  formatCodevalanchePreviewProblemKind,
-  formatCodevalanchePreviewProblemSource,
   type CodevalanchePreviewProblem,
   type CodevalanchePreviewProblemHistorySummary,
   type CodevalanchePreviewProblemsBadge,
@@ -50,14 +48,9 @@ export function CodevalancheStudioBrowserDrawer(input: { children: ReactNode; on
   )
 }
 
-/** A native page's end inset while renderer surfaces sit over that edge: the drawer's strip, the open menu's, or both. */
-export function resolveCodevalancheBrowserNativeInsetEnd(input: { drawerOpen: boolean; menuInsetEnd: number }): string | undefined {
-  const insets = [
-    input.drawerOpen ? CODEVALANCHE_BROWSER_DRAWER_WIDTH : null,
-    input.menuInsetEnd > 0 ? `${Math.ceil(input.menuInsetEnd)}px` : null,
-  ].filter((inset): inset is string => inset !== null)
-  if (insets.length === 0) return undefined
-  return insets.length === 1 ? insets[0] : `max(${insets.join(", ")})`
+/** A native page's end inset while the problems drawer sits over that edge. */
+export function resolveCodevalancheBrowserNativeInsetEnd(input: { drawerOpen: boolean }): string | undefined {
+  return input.drawerOpen ? CODEVALANCHE_BROWSER_DRAWER_WIDTH : undefined
 }
 
 /** Dev servers colour their log lines; the escape sequences are noise in a panel (same pattern as the run steps'). */
@@ -134,10 +127,10 @@ export function CodevalancheStudioBrowserProblemsPanel(input: {
               >
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <StatusPill tone={problem.severity === "error" ? "danger" : "warning"}>
-                    {formatCodevalanchePreviewProblemKind(problem.kind)}
+                    {studioT(`studio.notice.previewProblem.${problem.kind}`)}
                   </StatusPill>
                   <span className="text-platform-caption text-[var(--cv-fg-muted)]">
-                    {formatCodevalanchePreviewProblemSource(problem)}
+                    {studioT(`studio.notice.previewSource.${problem.source}`)}{problem.sourceDetail ? ` (${problem.sourceDetail})` : ""}
                   </span>
                   <span className="text-platform-caption text-[var(--cv-fg-muted)]">
                     {problem.detectedAt}

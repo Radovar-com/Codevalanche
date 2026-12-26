@@ -1,7 +1,7 @@
 {
   "registry": "codevalanche.contract-registry@1",
   "purpose": "Verifiable inventory of every family of messages that crosses a boundary (Rust <-> TS, desktop <-> companion, agent API, provider adapters). It is data: one row says who owns the truth, where it is validated, who consumes it, and what the code does today. It is the base for the P1 generator extension list and the P5 owner documentation. tests/contracts/codevalanche-contract-registry.test.mts checks that every path and symbol exists and that the rows are well formed; it never checks what a contract says.",
-  "baseline": "Documentation review against main, 26 Oct 2026. Rust-to-TS families host-api.text-search-matches and host-api.capability-map are generated as described by their rows and committed artifacts. Three TS-to-Rust JSON artifacts (the engine-control catalog projection, engine load plan template and CLI adapter flag contract) are also generated and byte-checked. Each family row records its generation and validation boundary; source presence does not certify a native runtime or release.",
+  "baseline": "Documentation review against main, 26 Oct 2026. Rust-to-TS families host-api.text-search-matches and host-api.capability-map are generated as described by their rows and committed artifacts. Two TS-to-Rust JSON artifacts (the engine-control catalog projection and the CLI adapter flag contract) are also generated and byte-checked. The engine load plan template left on 23 Dec 2026: no Rust code read it any more. Each family row records its generation and validation boundary; source presence does not certify a native runtime or release.",
   "vocabulary": {
     "kind": {
       "rust-owned": "A Rust crate defines the shape (serde types, constants); other sides read or mirror it.",
@@ -329,7 +329,7 @@
       "versions": ["hostApi:1"],
       "validation": "none",
       "validationDepth": "none",
-      "consumers": ["lib/codevalanche/workspace/workspaceConversationSearch.ts"],
+      "consumers": ["desktop/native/rust/codevalanche-native-host/src/kernels.rs"],
       "copies": ["lib/desktop/codevalancheNativeKernelClient.ts:CodevalancheKernelRequest"],
       "driftGuards": [],
       "sideTests": [],
@@ -353,20 +353,18 @@
         "desktop/native/rust/kernel/codevalanche-host-api/src/request.rs:HostRequest"
       ],
       "versions": ["hostApi:1", "codevalanche.desktop.login-shell-path@1"],
-      "validation": ["lib/desktop/codevalancheDesktopRustCliDiscoveryClient.ts:readCodevalancheDesktopCliOsQualificationReply"],
+      "validation": ["desktop/native/rust/codevalanche-ai-connections/src/qualification/discovery.rs:qualify_row_once"],
       "validationDepth": "shape-full",
       "consumers": [
-        "lib/desktop/codevalancheDesktopRustCliDiscoveryClient.ts",
-        "lib/desktop/codevalancheDesktopCliVersionPolicy.ts",
-        "app/api/codevalanche-desktop/providers/qualification/resolveCodevalancheDesktopCliQualifications.ts"
+        "desktop/native/rust/codevalanche-ai-connections/src/qualification/discovery.rs",
+        "lib/desktop/codevalancheDesktopCliVersionPolicy.ts"
       ],
       "copies": [
-        "lib/desktop/codevalancheDesktopRustCliDiscoveryClient.ts:CODEVALANCHE_DESKTOP_CLI_VERSION_REFUSAL_CODES",
         "lib/desktop/codevalancheDesktopCliVersionPolicy.ts:CodevalancheDesktopCliCompatibility"
       ],
       "driftGuards": [],
       "sideTests": [],
-      "satellites": ["native-host-beachhead"],
+      "satellites": ["native-host-beachhead", "shell-libraries"],
       "notes": "The request input is an opaque JSON value on the Rust side (serde_json::Value). The refusal-code list and the compatibility verdict type are retyped in TS; codevalancheDesktopCliVersionPolicy.ts states it keeps only the wire-shaped type."
     },
     {
@@ -409,7 +407,7 @@
         "lib/desktop/shareLeaseScope.ts"
       ],
       "copies": [
-        "lib/desktop/shareLeaseScope.ts:PACKAGE_COMPATIBILITY",
+        "lib/desktop/codevalancheKernelHostPath.ts:PACKAGE_COMPATIBILITY",
         "desktop/native/rust/codevalanche-native-host/src/borrowed_guard_win.rs",
         "desktop/native/rust/codevalanche-share-lease-addon/src/windows.rs"
       ],
@@ -436,7 +434,7 @@
       "validation": ["lib/desktop/shareLeaseScope.ts"],
       "validationDepth": "shape-partial",
       "consumers": ["lib/desktop/shareLeaseScope.ts", "lib/desktop/codevalancheKernelHostPath.ts"],
-      "copies": ["lib/desktop/shareLeaseScope.ts:PACKAGE_COMPATIBILITY"],
+      "copies": ["lib/desktop/codevalancheKernelHostPath.ts:PACKAGE_COMPATIBILITY"],
       "driftGuards": ["tests/updates/codevalanche-share-lease-package.test.mts"],
       "sideTests": [],
       "notes": "The compatibility object (host API version, share-lease protocol, prefix-cache request name and transaction schema) is written twice, once in the build script and once in the runtime reader."
@@ -513,34 +511,23 @@
     {
       "id": "engine-host.load-plan-schema",
       "title": "Engine load plan schema version and refusal vocabulary",
-      "boundary": {
-        "from": "TS managed local engine (load plan builder)",
-        "to": "Rust llama-argv and engine host (readers)",
-        "transport": "process-argv-stdout"
-      },
+      "boundary": {"from": "TS managed local engine (load plan builder)", "to": "TS managed local engine sidecar and load plan readers", "transport": "in-process"},
       "direction": "bidirectional",
       "pattern": "request-reply",
       "kind": "ts-owned",
-      "state": "hand-written-duplicate",
+      "state": "single-definition",
       "owner": ["lib/ai/engineLoadPlan.ts:ENGINE_LOAD_PLAN_SCHEMA_VERSION"],
       "versions": ["engineLoadPlanSchema:2"],
       "validation": ["lib/ai/engineLoadPlan.ts:readEngineLoadPlanRefusal"],
       "validationDepth": "shape-partial",
       "consumers": [
         "lib/desktop/local-models/codevalancheDesktopManagedLocalEngineLoadPlan.ts",
-        "lib/desktop/codevalancheDesktopManagedLocalEngineSidecar.ts",
-        "desktop/native/rust/llama-argv/codevalanche-llama-argv/src/lib.rs",
-        "desktop/native/rust/engine-host/codevalanche-engine-host/src/main.rs"
+        "lib/desktop/codevalancheDesktopManagedLocalEngineSidecar.ts"
       ],
-      "copies": [
-        "lib/ai/engineLoadPlan.ts:ENGINE_LOAD_PLAN_SUPPORTED_SCHEMA_VERSIONS",
-        "desktop/native/rust/llama-argv/codevalanche-llama-argv/src/lib.rs:SUPPORTED_SCHEMA_VERSIONS",
-        "desktop/native/rust/engine-host/codevalanche-engine-host/src/main/load_plan.rs:ENGINE_LOAD_PLAN_SUPPORTED_SCHEMA_VERSIONS"
-      ],
+      "copies": [],
       "driftGuards": [],
       "sideTests": ["tests/local-models/codevalanche-desktop-engine-load-plan.test.mts"],
-      "satellites": ["llama-argv", "engine-host"],
-      "notes": "The supported schema list [2] is declared in three places: the TS owner and two Rust crates that do not depend on each other (llama-argv SUPPORTED_SCHEMA_VERSIONS, a pub const, and the engine host ENGINE_LOAD_PLAN_SUPPORTED_SCHEMA_VERSIONS, a private const). tests/contracts/codevalanche-engine-load-plan-schema-pin.test.mts reads the TS list from its AST and both Rust lists from their const initializers ([T; N] or &[T]; anything it cannot evaluate fails), requires the three equal element for element in the same order, and requires ENGINE_LOAD_PLAN_SCHEMA_VERSION to be a member of each. It does not check that a Rust crate's default plan takes element 0 of its list (both do). Only the refusal envelope has a TS reader. tests/local-models/codevalanche-desktop-engine-load-plan.test.mts pins the TS constants against each other only."
+      "notes": "The supported schema list [2] was declared in the TS owner and in two Rust crates (llama-argv SUPPORTED_SCHEMA_VERSIONS and the engine host ENGINE_LOAD_PLAN_SUPPORTED_SCHEMA_VERSIONS). (Rust side removed, seen 23 Dec 2026 on 1.1.90.4: the crate or function the row named is no longer in the tree, and no Rust code reads this shape.) The llama-argv crate and engine-host main/load_plan.rs are gone, and the engine host's main.rs says it plans nothing; the schema pin test that compared the three lists is gone with them. Only the TS refusal reader remains. tests/local-models/codevalanche-desktop-engine-load-plan.test.mts pins the TS constants against each other."
     },
     {
       "id": "engine-control.health-document",
@@ -671,37 +658,6 @@
       "notes": "The one boundary artifact that is already generated and byte-checked today: the TS catalog is the source, the committed JSON is the projection, a test regenerates it and fails on any drift, and the script has a --check mode that writes nothing. The Rust reader is a hand-written struct over the generated JSON. This is the precedent that the P1 generator should extend rather than replace."
     },
     {
-      "id": "engine-control.load-plan-template",
-      "title": "Engine load plan template filled by the Rust control plane at spawn time",
-      "boundary": {
-        "from": "TS managed llama-server load plan builders",
-        "to": "Rust codevalanche-engine-control (baked into the binary)",
-        "transport": "file"
-      },
-      "direction": "from->to",
-      "pattern": "document",
-      "kind": "ts-owned",
-      "state": "generated",
-      "generator": {
-        "script": "scripts/generate-codevalanche-engine-control-catalog.mts:buildCodevalancheEngineControlPlanTemplate",
-        "artifacts": ["desktop/native/rust/engine-host/codevalanche-engine-control/src/engine-load-plan-template.generated.json"],
-        "check": "scripts/generate-codevalanche-engine-control-catalog.mts"
-      },
-      "owner": ["lib/desktop/local-models/codevalancheDesktopManagedLocalEngineLlamaServerPrompt.ts:buildCodevalancheManagedLlamaServerEngineLoadPlan"],
-      "versions": ["engineLoadPlanSchema:2"],
-      "validation": ["desktop/native/rust/llama-argv/codevalanche-llama-argv/src/lib.rs:SUPPORTED_SCHEMA_VERSIONS"],
-      "validationDepth": "shape-partial",
-      "consumers": [
-        "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime.rs",
-        "desktop/native/rust/engine-host/codevalanche-engine-host/src/memory_admission.rs"
-      ],
-      "copies": [],
-      "driftGuards": ["scripts/generate-codevalanche-engine-control-catalog.mts"],
-      "sideTests": [],
-      "satellites": ["engine-control", "llama-argv"],
-      "notes": "Generated by the same script as the catalog projection and byte-checked by its --check mode, but no test or package script runs that mode for the template: tests/codevalanche-engine-control-catalog-projection.test.mts regenerates only the catalog. Secret leaves are found by minting two credentials and diffing them. The plan schema constants stay hand-written (engine-host.load-plan-schema)."
-    },
-    {
       "id": "engine-control.model-installation-record",
       "title": "Model installation record and model store layout (codevalanche-model-installation/v1; installations/, blobs/sha256/, .staging/)",
       "boundary": {
@@ -777,31 +733,27 @@
     {
       "id": "engine-control.autotune-table",
       "title": "Engine control autotune table (codevalanche-engine-control-autotune/v1) handed from the sidecar to the control plane",
-      "boundary": {
-        "from": "TS managed local engine sidecar (autotune table builder)",
-        "to": "Rust codevalanche-engine-control runtime (parse_autotune_table)",
-        "transport": "file"
-      },
+      "boundary": {"from": "TS managed local engine sidecar (autotune table builder)", "to": "the same sidecar (reads its own context size back)", "transport": "file"},
       "direction": "from->to",
       "pattern": "document",
       "kind": "ts-owned",
-      "state": "hand-written-duplicate",
+      "state": "single-definition",
       "owner": [
         "lib/desktop/codevalancheDesktopManagedLocalEngineSidecar.ts:CODEVALANCHE_ENGINE_CONTROL_AUTOTUNE_FORMAT",
         "lib/desktop/codevalancheDesktopManagedLocalEngineSidecar.ts:buildCodevalancheEngineControlAutotuneTable"
       ],
       "versions": ["codevalanche-engine-control-autotune/v1"],
       "validation": [
-        "desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime/planning.rs:parse_autotune_table",
         "lib/desktop/codevalancheDesktopManagedLocalEngineSidecar.ts:readCodevalancheEngineControlAutotuneEntry"
       ],
       "validationDepth": "shape-partial",
-      "consumers": ["desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime.rs"],
-      "copies": ["desktop/native/rust/engine-host/codevalanche-engine-control/src/runtime/planning.rs:parse_autotune_table"],
-      "driftGuards": ["scripts/contracts/generate-wire-constants.mjs", "tests/contracts/codevalanche-wire-constants.test.mts"],
+      "consumers": [
+        "lib/desktop/codevalancheDesktopManagedLocalEngineSidecar.ts:readCodevalancheEngineControlAutotuneContextSize"
+      ],
+      "copies": [],
+      "driftGuards": [],
       "sideTests": [],
-      "satellites": ["engine-control"],
-      "notes": "Added 9 Oct 2026 (workstream D). The format id is declared once in the sidecar module and generated into runtime_wire_constants.generated.rs (include! in runtime.rs). The entry fields are built in TS and parsed by a hand-written Rust reader."
+      "notes": "Added 9 Oct 2026 (workstream D) as a TS-to-Rust table. (Rust side removed, seen 23 Dec 2026 on 1.1.90.4: the crate or function the row named is no longer in the tree, and no Rust code reads this shape.) planning.rs has no parse_autotune_table, runtime_wire_constants carries no autotune format, and CODEVALANCHE_ENGINE_CONTROL_AUTOTUNE_PATH is read only in runtime_tests.rs. The sidecar still writes the table and reads the context size back through readCodevalancheEngineControlAutotuneEntry."
     },
     {
       "id": "engine-control.launch-environment",
@@ -852,7 +804,7 @@
       "validationDepth": "shape-partial",
       "consumers": [
         "desktop/native/rust/codevalanche-cli-update/src/main.rs",
-        "app/api/codevalanche-desktop/providers/qualification/updates/resolveCodevalancheDesktopCliUpdates.ts",
+        "desktop/native/rust/codevalanche-ai-connections/src/qualification/manifest.rs",
         "scripts/harness-manifest/build.mjs"
       ],
       "copies": ["lib/desktop/codevalancheDesktopHarnessManifest.ts:CodevalancheHarnessNpmPin"],
@@ -897,7 +849,7 @@
       "kind": "external-provider",
       "state": "unvalidated",
       "owner": ["lib/desktop/codexCliLocalEngineFallbackMetadata.generated.json:format"],
-      "versions": ["codex CLI 0.156.1 (codexCliVersion in the file)"],
+      "versions": ["codex CLI 0.179.0 (codexCliVersion in the file)"],
       "validation": "none",
       "validationDepth": "none",
       "consumers": ["lib/desktop/local-models/codexCliLocalEngineHome.ts", "scripts/verify-codevalanche-neutrality.mjs"],
@@ -909,18 +861,14 @@
     {
       "id": "hardware-admission.discovery-admission",
       "title": "Hardware host discovery and admission outcomes (contract version 4)",
-      "boundary": {
-        "from": "Rust codevalanche-hardware-host (codevalanche-hardware-contract)",
-        "to": "TS Rust hardware client and hardware fingerprint readers",
-        "transport": "stdio-ndjson"
-      },
+      "boundary": {"from": "TS Rust hardware client", "to": "TS hardware fingerprint readers", "transport": "in-process"},
       "direction": "bidirectional",
       "pattern": "request-reply",
       "kind": "rust-owned",
-      "state": "hand-written-duplicate",
+      "state": "single-definition",
       "owner": [
-        "desktop/native/rust/hardware-admission/codevalanche-hardware-contract/src/wire.rs:HARDWARE_CONTRACT_VERSION",
-        "desktop/native/rust/hardware-admission/codevalanche-hardware-contract/src/measured.rs:HARDWARE_UNKNOWN"
+        "lib/desktop/codevalancheDesktopRustHardwareClient.ts:HARDWARE_CONTRACT_VERSION",
+        "lib/desktop/codevalancheDesktopHardwareFingerprint.ts:HARDWARE_UNKNOWN"
       ],
       "versions": ["hardwareContract:4", "capabilities:hardware.discover,hardware.admit,hardware.tune,hardware.plan"],
       "validation": [
@@ -929,51 +877,31 @@
       ],
       "validationDepth": "shape-full",
       "consumers": ["lib/desktop/codevalancheDesktopRustHardwareClient.ts", "lib/desktop/local-models/codevalancheDesktopManagedLocalEngineLoadPlan.ts"],
-      "copies": [
-        "lib/desktop/codevalancheDesktopHardwareFingerprint.ts:readCodevalancheDesktopHardwareDiscovery",
-        "lib/desktop/codevalancheDesktopHardwareFingerprint.ts:readCodevalancheDesktopHardwareAdmission"
-      ],
-      "driftGuards": [
-        "scripts/contracts/generate-wire-constants.mjs",
-        "tests/contracts/codevalanche-wire-constants.test.mts"
-      ],
+      "copies": [],
+      "driftGuards": [],
       "sideTests": [],
-      "satellites": ["hardware-admission"],
-      "notes": "Graded against the real binary with negative controls. The contract version and the HARDWARE_UNKNOWN sentinel are generated (9 Oct 2026) from the Rust owners into the wire-constants module; CODEVALANCHE_RUST_HARDWARE_CONTRACT_VERSION and CODEVALANCHE_DESKTOP_HARDWARE_UNKNOWN are aliases. The discovery and admission readers remain hand-written."
+      "notes": "The discovery and admission readers are hand-written. (Rust side removed, seen 23 Dec 2026 on 1.1.90.4: the crate or function the row named is no longer in the tree, and no Rust code reads this shape.) desktop/native/rust/hardware-admission is empty and the satellite left the fleet registry; the contract version and HARDWARE_UNKNOWN are no longer generated into the wire-constants module. The client still looks for the codevalanche-hardware-host binary, which nothing builds."
     },
     {
       "id": "hardware-admission.receipts",
       "title": "Hardware fingerprint, resource load plan and autotune receipts",
-      "boundary": {
-        "from": "Rust codevalanche-hardware-contract (receipts)",
-        "to": "TS Rust hardware client (receipt readers)",
-        "transport": "stdio-ndjson"
-      },
+      "boundary": {"from": "TS Rust hardware client (receipt types)", "to": "TS Rust hardware client (receipt readers)", "transport": "in-process"},
       "direction": "to->from",
       "pattern": "document",
       "kind": "rust-owned",
-      "state": "hand-written-duplicate",
+      "state": "single-definition",
       "owner": [
-        "desktop/native/rust/hardware-admission/codevalanche-hardware-contract/src/fingerprint.rs:HARDWARE_FINGERPRINT_VERSION",
-        "desktop/native/rust/hardware-admission/codevalanche-hardware-contract/src/loadplan.rs:RESOURCE_LOAD_PLAN_RECEIPT_VERSION",
-        "desktop/native/rust/hardware-admission/codevalanche-hardware-contract/src/autotune.rs:LOCAL_MODEL_AUTOTUNE_RECEIPT_VERSION",
-        "desktop/native/rust/hardware-admission/codevalanche-hardware-contract/src/wire.rs:HARDWARE_FINGERPRINT_RECEIPT_VERSION"
+        "lib/desktop/codevalancheDesktopRustHardwareClient.ts:HARDWARE_RESOURCE_LOAD_PLAN_RECEIPT_VERSION",
+        "lib/desktop/codevalancheDesktopRustHardwareClient.ts:HARDWARE_FINGERPRINT_RECEIPT_VERSION"
       ],
       "versions": ["fingerprint:1", "resourceLoadPlanReceipt:2", "autotuneReceipt:1", "modelFacts:2"],
       "validation": ["lib/desktop/codevalancheDesktopRustHardwareClient.ts:readCodevalancheRustHardwareFingerprintReceipt"],
       "validationDepth": "shape-partial",
       "consumers": ["lib/desktop/codevalancheDesktopRustHardwareClient.ts", "lib/desktop/local-models/codevalancheDesktopManagedLocalEngineLoadPlan.ts"],
-      "copies": [
-        "lib/desktop/codevalancheDesktopRustHardwareClient.ts:CodevalancheRustResourceLoadPlanOutcome",
-        "lib/desktop/codevalancheDesktopRustHardwareClient.ts:CodevalancheRustHardwareAutotuneOutcome"
-      ],
-      "driftGuards": [
-        "scripts/contracts/generate-wire-constants.mjs",
-        "tests/contracts/codevalanche-wire-constants.test.mts"
-      ],
+      "copies": [],
+      "driftGuards": [],
       "sideTests": [],
-      "satellites": ["hardware-admission"],
-      "notes": "The fingerprint receipt has a dedicated reader; the load plan and autotune outcomes are hand-written types. The fingerprint receipt and resource load plan receipt versions are generated (9 Oct 2026) into the wire-constants module; the fingerprint reader compares with its version and the load plan receipt type names its version."
+      "notes": "The fingerprint receipt has a dedicated reader; the load plan and autotune outcomes are hand-written types. (Rust side removed, seen 23 Dec 2026 on 1.1.90.4: the crate or function the row named is no longer in the tree, and no Rust code reads this shape.) desktop/native/rust/hardware-admission is empty, the satellite left the fleet registry and the wire-constants module no longer carries the receipt versions. codevalancheDesktopRustHardwareClient.ts still looks for the codevalanche-hardware-host binary."
     },
     {
       "id": "downloader.protocol",
@@ -1400,7 +1328,7 @@
       "validationDepth": "shape-full",
       "consumers": [
         "desktop/src-tauri/src/commands/authorities/cli_update.rs",
-        "lib/desktop/codevalancheDesktopCliUpdateRoute.ts",
+        "desktop/native/rust/codevalanche-ai-connections/src/qualification/discovery.rs",
         "app/studio/settings/_components/CodevalancheDesktopCliQualificationPanel.tsx"
       ],
       "copies": [
@@ -1427,14 +1355,14 @@
       "versions": ["codevalanche.cli-update.lease@1"],
       "validation": [
         "desktop/native/rust/codevalanche-cli-update/src/operation_guard.rs:open_verified_cli_update_lease",
-        "lib/desktop/codevalancheDesktopHarnessUpdateLease.ts:createCodevalancheHarnessUpdateLeaseGate"
+        "desktop/native/rust/codevalanche-ai-connections/src/qualification/mod.rs:UpdateLeaseGate"
       ],
       "validationDepth": "shape-partial",
-      "consumers": ["lib/desktop/codevalancheDesktopHarnessUpdateLease.ts", "desktop/native/rust/codevalanche-cli-update/src/operation_guard.rs"],
-      "copies": ["lib/desktop/codevalancheDesktopHarnessUpdateLease.ts:createCodevalancheHarnessUpdateLeaseGate"],
+      "consumers": ["desktop/native/rust/codevalanche-ai-connections/src/qualification/mod.rs", "desktop/native/rust/codevalanche-cli-update/src/operation_guard.rs"],
+      "copies": ["desktop/native/rust/codevalanche-ai-connections/src/qualification/mod.rs:UpdateLeaseGate"],
       "driftGuards": ["scripts/contracts/generate-wire-constants.mjs", "tests/contracts/codevalanche-wire-constants.test.mts"],
       "sideTests": [],
-      "satellites": ["cli-update"],
+      "satellites": ["cli-update", "shell-libraries"],
       "notes": "Added 9 Oct 2026 (workstream D). The schema id is declared once, in operation_guard.rs, and generated into the TS wire-constants module that the lease gate writes and re-reads. The record fields (cliId, leaseId, createdAt) are written by the TS gate and read by a hand-written Rust struct; no test runs both sides on one lease file."
     },
     {
@@ -1648,8 +1576,7 @@
       "validationDepth": "shape-full",
       "consumers": [
         "desktop/src-tauri/src/commands/mobile_bridge.rs",
-        "lib/desktop/codevalancheDesktopMobileBridge.ts",
-        "lib/desktop/codevalancheDiagnosticsClient.ts"
+        "lib/desktop/codevalancheDesktopMobileBridge.ts"
       ],
       "copies": ["desktop/src-tauri/src/commands/mobile_bridge.rs:validate_response"],
       "driftGuards": [
@@ -1848,7 +1775,7 @@
       "versions": ["unversioned"],
       "validation": ["desktop/src-tauri/src/commands/voice_synthesis.rs:validate_speak_request"],
       "validationDepth": "shape-partial",
-      "consumers": ["desktop/src-tauri/src/commands/voice_synthesis.rs", "lib/desktop/voice/codevalancheDesktopVoiceSynthesisClient.ts"],
+      "consumers": ["desktop/src-tauri/src/commands/voice_synthesis.rs", "desktop/src-tauri/src/desktop-host-bridge.js"],
       "copies": ["desktop/src-tauri/src/commands/voice_synthesis.rs:validate_speak_request"],
       "driftGuards": [],
       "sideTests": ["tests/adapters/codevalanche-desktop-host-contract-census.test.mts"],
@@ -1956,10 +1883,10 @@
       "state": "hand-written-duplicate",
       "owner": ["desktop/src-tauri/src/logging.rs:BOOT_TIMELINE_SCHEMA", "desktop/src-tauri/src/logging.rs:boot_event"],
       "versions": ["codevalanche.desktop.boot-timeline@1"],
-      "validation": ["lib/desktop/codevalancheObservabilityDiagnostics.ts:normalizeTimelineEvent"],
+      "validation": ["desktop/native/rust/codevalanche-native-host/src/desktop_boot_timeline.rs:parse"],
       "validationDepth": "shape-partial",
-      "consumers": ["lib/desktop/codevalancheObservabilityDiagnostics.ts"],
-      "copies": ["lib/desktop/codevalancheObservabilityDiagnostics.ts:normalizeTimelineEvent"],
+      "consumers": ["desktop/native/rust/codevalanche-native-host/src/desktop_boot_timeline.rs"],
+      "copies": ["desktop/native/rust/codevalanche-native-host/src/desktop_boot_timeline.rs:parse"],
       "driftGuards": ["scripts/contracts/generate-wire-constants.mjs", "tests/contracts/codevalanche-wire-constants.test.mts"],
       "sideTests": ["desktop/src-tauri/tests/main_log_persistence.rs"],
       "notes": "Added 9 Oct 2026 (workstream D). The schema id is declared once, in logging.rs, and generated into the TS wire-constants module the diagnostics reader compares with. The event fields are written by boot_event and read by a hand-written normalizer."
@@ -1975,7 +1902,7 @@
       "owner": ["lib/desktop/codevalancheDesktopBackendLifecycleClient.ts:BackendLifecycleMessage"],
       "versions": ["protocolVersion:1", "maxRequestBytes:262144", "signingDomain:codevalanche-backend-lifecycle-v1"],
       "validation": [
-        "desktop/src-tauri/src/commands/authorities/backend_lifecycle_control.rs:ControlMessage",
+        "desktop/src-tauri/src/commands/authorities/backend_lifecycle_control_messages.rs:ControlMessage",
         "lib/desktop/codevalancheDesktopBackendLifecycleClient.ts:createCodevalancheDesktopBackendLifecycleClient"
       ],
       "validationDepth": "shape-partial",
@@ -1985,7 +1912,7 @@
         "desktop/src-tauri/src/commands/authorities/backend_lifecycle_control.rs"
       ],
       "copies": [
-        "desktop/src-tauri/src/commands/authorities/backend_lifecycle_control.rs:ControlMessage",
+        "desktop/src-tauri/src/commands/authorities/backend_lifecycle_control_messages.rs:ControlMessage",
         "desktop/src-tauri/src/commands/authorities/backend_lifecycle_control.rs:MAX_BODY_BYTES"
       ],
       "driftGuards": [],
@@ -2177,7 +2104,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "unvalidated",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["unversioned"],
       "validation": "none",
       "validationDepth": "none",
@@ -2187,7 +2114,7 @@
       "sideTests": [],
       "routeIds": ["companion-options", "companion-models", "companion-permissions", "companion-permissions-harness-mode"],
       "externalConsumers": ["Mobile App repository"],
-      "notes": "Responses of three different desktop routes are relayed as they are; the phone defines what it expects. The permissions route is read twice: its catalogue, and (owner, 11 Oct 2026) the mode the harness itself reports, through companion-permissions-harness-mode with part=harness-mode added by the bridge. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "Responses of three different desktop routes are relayed as they are; the phone defines what it expects. The permissions route is read twice: its catalogue, and (owner, 11 Oct 2026) the mode the harness itself reports, through companion-permissions-harness-mode with part=harness-mode added by the bridge. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "companion.host-load",
@@ -2290,7 +2217,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "hand-written-duplicate",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["unversioned"],
       "validation": "none",
       "validationDepth": "none",
@@ -2300,7 +2227,7 @@
       "sideTests": [],
       "routeIds": ["companion-admission-receipt"],
       "externalConsumers": ["Mobile App repository"],
-      "notes": "The id patterns (admission key, opaque conversation id, workspace root length) are regular expressions in the route and again in policy.mjs. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "The id patterns (admission key, opaque conversation id, workspace root length) are regular expressions in the route and again in policy.mjs. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "companion.queue-goal-bodies",
@@ -2314,7 +2241,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "hand-written-duplicate",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["companionBridgeProtocolVersion:1"],
       "validation": [
         "desktop/bridge/policy-queue-goals.mjs:buildCompanionPromptQueueIntentBody",
@@ -2328,7 +2255,7 @@
       "sideTests": [],
       "routeIds": ["companion-prompt-queue", "companion-prompt-queue-intent", "companion-queued-steer", "companion-goals", "companion-goal-action"],
       "externalConsumers": ["Mobile App repository"],
-      "notes": "The bridge rebuilds the queued prompt's top-level fields and the desktop's strict schema validates each again. #117: body and displayBody obey the run's own 80 000-character rule on both sides (schema maxLength, WORKSPACE_PROMPT_QUEUE_MAX_BODY_CHARS), and the byte bound (131 072 + 2 x 6 x 80 000) is the same number in policy-queue-goals.mjs and workspacePromptQueueContracts.ts; companion-run-start.test.mjs pins the schema against CODEVALANCHE_WORKSPACE_MODEL_PROMPT_TEXT_MAX_CHARS. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "The bridge rebuilds the queued prompt's top-level fields and the desktop's strict schema validates each again. #117: body and displayBody obey the run's own 80 000-character rule on both sides (schema maxLength, WORKSPACE_PROMPT_QUEUE_MAX_BODY_CHARS), and the byte bound (131 072 + 2 x 6 x 80 000) is the same number in policy-queue-goals.mjs and workspacePromptQueueContracts.ts; companion-run-start.test.mjs pins the schema against CODEVALANCHE_WORKSPACE_MODEL_PROMPT_TEXT_MAX_CHARS. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "companion.conversation-control",
@@ -2342,7 +2269,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "hand-written-duplicate",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["companionBridgeProtocolVersion:1", "conversationControlVersions:1"],
       "validation": [
         "desktop/bridge/policy-conversations.mjs:buildCompanionConversationUpdateBody",
@@ -2370,7 +2297,7 @@
         "companion-harness-command-expand"
       ],
       "externalConsumers": ["Mobile App repository"],
-      "notes": "Inbound every write is a POST like every other companion write; the route's upstreamMethod names PATCH or DELETE and isConversationControlUpstreamWriteAllowed admits those verbs on exactly one conversation path. Delete is the desktop's restorable soft delete; the permanent archive delete (DELETE /archive/conversations/delete) has no phone spelling, and the archive sweep's own fields never travel. The bounds copy the desktop route's zod schema (title 120, modelId 160), pinned against its source by companion-run-start.test.mjs. The companion catalog row also carries pinned, reasoningEffort, permissionMode and readAt. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "Inbound every write is a POST like every other companion write; the route's upstreamMethod names PATCH or DELETE and isConversationControlUpstreamWriteAllowed admits those verbs on exactly one conversation path. Delete is the desktop's restorable soft delete; the permanent archive delete (DELETE /archive/conversations/delete) has no phone spelling, and the archive sweep's own fields never travel. The bounds copy the desktop route's zod schema (title 120, modelId 160), pinned against its source by companion-run-start.test.mjs. The companion catalog row also carries pinned, reasoningEffort, permissionMode and readAt. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "companion.push-token",
@@ -2528,7 +2455,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "unvalidated",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["unversioned"],
       "validation": "none",
       "validationDepth": "none",
@@ -2536,7 +2463,7 @@
       "copies": [],
       "driftGuards": [],
       "sideTests": [],
-      "notes": "Body is read as an object and cast; the response is the generic action response. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "Body is read as an object and cast; the response is the generic action response. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "agent-api.run-approve",
@@ -2621,7 +2548,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "hand-written-duplicate",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["unversioned"],
       "validation": "none",
       "validationDepth": "none",
@@ -2629,7 +2556,7 @@
       "copies": ["app/studio/_components/containers/AgentChatContainer.tsx", "desktop/bridge/policy.mjs:buildCompanionExternalAgentInputBody"],
       "driftGuards": [],
       "sideTests": [],
-      "notes": "Body shape (message, messageId with a character class) is checked inline in the route, built inline in the composer and rebuilt in the bridge; the response codes (steer_*) are strings the composer matches by hand. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "Body shape (message, messageId with a character class) is checked inline in the route, built inline in the composer and rebuilt in the bridge; the response codes (steer_*) are strings the composer matches by hand. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "agent-api.queued-steer",
@@ -2639,7 +2566,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "hand-written-duplicate",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["unversioned"],
       "validation": "none",
       "validationDepth": "none",
@@ -2647,7 +2574,7 @@
       "copies": ["app/studio/_components/containers/agentChatQueueAuthorityClient.ts"],
       "driftGuards": [],
       "sideTests": ["tests/codevalanche-studio-queued-steer-compact-mounted.test.mts"],
-      "notes": "Identifier patterns and the action set are inline in the route; the client builds the body inline and casts the response. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "Identifier patterns and the action set are inline in the route; the client builds the body inline and casts the response. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "agent-api.run-events",
@@ -2679,7 +2606,7 @@
       "pattern": "event-stream",
       "kind": "ts-owned",
       "state": "unvalidated",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["unversioned"],
       "validation": ["lib/agent/codevalancheAgentProtocolParsers.ts:isCodevalancheAgentEvent"],
       "validationDepth": "shape-partial",
@@ -2687,7 +2614,7 @@
       "copies": [],
       "driftGuards": [],
       "sideTests": [],
-      "notes": "The client parses SSE frames with parseCodevalancheAgentProtocolSseEvent (JSON.parse) and then accepts an event when runId, seq and kind have the right primitive types (isCodevalancheAgentEvent); the payload is not read by any validator. The server frame writer is the observation stream in _runObservation.ts. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "The client parses SSE frames with parseCodevalancheAgentProtocolSseEvent (JSON.parse) and then accepts an event when runId, seq and kind have the right primitive types (isCodevalancheAgentEvent); the payload is not read by any validator. The server frame writer is the observation stream in _runObservation.ts. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "agent-api.run-stream-sse",
@@ -2751,7 +2678,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "hand-written-duplicate",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["unversioned"],
       "validation": "none",
       "validationDepth": "none",
@@ -2759,7 +2686,7 @@
       "copies": ["app/studio/_components/codevalancheStudioRestartGateModel.ts:CODEVALANCHE_RESTART_INTENT_ROUTE"],
       "driftGuards": [],
       "sideTests": [],
-      "notes": "The path is a string constant in the client and a file location in the route tree; the body {reason} is cast. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "The path is a string constant in the client and a file location in the route tree; the body {reason} is cast. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "agent-api.chat-attachments",
@@ -2769,7 +2696,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "hand-written-duplicate",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["unversioned"],
       "validation": "none",
       "validationDepth": "none",
@@ -2777,7 +2704,7 @@
       "copies": ["desktop/bridge/policy.mjs:buildCompanionAttachmentBody"],
       "driftGuards": [],
       "sideTests": [],
-      "notes": "Field-by-field typeof reads in the route; the bridge rebuilds the same body for the phone. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "Field-by-field typeof reads in the route; the bridge rebuilds the same body for the phone. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "agent-api.companion-options",
@@ -2787,7 +2714,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "unvalidated",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["unversioned"],
       "validation": "none",
       "validationDepth": "none",
@@ -2796,7 +2723,7 @@
       "driftGuards": [],
       "sideTests": [],
       "externalConsumers": ["Mobile App repository"],
-      "notes": "The only consumer is the phone, through the bridge; no in-repo reader exists. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "The only consumer is the phone, through the bridge; no in-repo reader exists. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "agent-api.admission-receipt",
@@ -2806,7 +2733,7 @@
       "pattern": "request-reply",
       "kind": "ts-owned",
       "state": "hand-written-duplicate",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["contracts/workspace_routes.json"],
       "versions": ["unversioned"],
       "validation": "none",
       "validationDepth": "none",
@@ -2814,7 +2741,7 @@
       "copies": ["desktop/bridge/policy.mjs:ROUTES"],
       "driftGuards": [],
       "sideTests": [],
-      "notes": "Server-side face of companion.admission-receipt-body. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "notes": "Server-side face of companion.admission-receipt-body. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in contracts/workspace_routes.json."
     },
     {
       "id": "agent-api.native-approval-waiter",
@@ -2846,7 +2773,7 @@
       "kind": "ts-owned",
       "state": "single-definition",
       "owner": [
-        "lib/agent/codevalancheAgentPlatformKernel.ts:CodevalancheAgentEvent",
+        "lib/agent/codevalancheAgentWireTypes.ts:CodevalancheAgentEvent",
         "lib/agent/codevalancheAgentEventKinds.ts:CODEVALANCHE_AGENT_EVENT_KINDS"
       ],
       "versions": ["unversioned"],
@@ -2920,16 +2847,16 @@
       "pattern": "event-stream",
       "kind": "external-provider",
       "state": "validated-adapter",
-      "owner": ["lib/desktop/claudeCliStreamCollector.ts:createClaudeCliStreamCollector"],
+      "owner": ["compat/motor-node/retained-claude/lib/desktop/claudeCliStreamCollector.ts:createClaudeCliStreamCollector"],
       "versions": ["claude-code CLI: minimum per model in lib/ai/codevalancheHarnessModelMinimumCliVersion.ts"],
       "validation": [
-        "lib/desktop/claudeCliStreamCollector.ts:createClaudeCliStreamCollector",
-        "lib/desktop/claudeCliRunHelperUtils.ts:tryParseJsonObject",
-        "lib/desktop/claudeCliFailureReport.ts:readClaudeCliFailureDetail",
-        "lib/desktop/claudeCliStreamUsageProjection.ts"
+        "compat/motor-node/retained-claude/lib/desktop/claudeCliStreamCollector.ts:createClaudeCliStreamCollector",
+        "compat/motor-node/retained-claude/lib/desktop/claudeCliRunHelperUtils.ts:tryParseJsonObject",
+        "compat/motor-node/retained-claude/lib/desktop/claudeCliFailureReport.ts:readClaudeCliFailureDetail",
+        "compat/motor-node/retained-claude/lib/desktop/claudeCliStreamUsageProjection.ts"
       ],
       "validationDepth": "shape-partial",
-      "consumers": ["lib/ai/providers/claudeCliCapabilitySpi.ts", "lib/desktop/claudeCliNativeChildEnd.ts"],
+      "consumers": ["lib/ai/providers/claudeCliCapabilitySpi.ts", "compat/motor-node/retained-claude/lib/desktop/claudeCliNativeChildEnd.ts"],
       "copies": [],
       "driftGuards": [],
       "sideTests": [],
@@ -2944,16 +2871,17 @@
       "pattern": "event-stream",
       "kind": "external-provider",
       "state": "unvalidated",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["desktop/native/rust/codevalanche-claude-adapter/src/steer.rs"],
       "versions": ["claude-code CLI: unpinned stream-json input"],
       "validation": "none",
       "validationDepth": "none",
-      "consumers": ["lib/desktop/chat/claudeCliAttachmentDelivery.ts"],
+      "consumers": ["desktop/native/rust/codevalanche-agent-runtime/src/actors/claude.rs"],
       "copies": [],
       "driftGuards": [],
       "sideTests": [],
       "externalConsumers": ["Claude Code CLI (Anthropic)"],
-      "notes": "Objects are built by hand and written as JSON lines; there is no schema of what the CLI accepts. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "satellites": ["shell-libraries"],
+      "notes": "Objects are built by hand and written as JSON lines; there is no schema of what the CLI accepts. Owner: the Node code that owned this went in L9b; the native adapter named in owner builds it now."
     },
     {
       "id": "provider.claude-code.initialize-control",
@@ -2963,7 +2891,7 @@
       "pattern": "request-reply",
       "kind": "external-provider",
       "state": "validated-adapter",
-      "owner": ["audit/FN-final/route-owners.json"],
+      "owner": ["desktop/native/rust/codevalanche-ai-connections/src/models/native.rs"],
       "versions": ["control_request subtype initialize"],
       "validation": ["lib/desktop/codevalancheDesktopClaudeCliLiveModels.ts:readCodevalancheClaudeCliInitializeModels"],
       "validationDepth": "shape-full",
@@ -2972,7 +2900,8 @@
       "driftGuards": [],
       "sideTests": [],
       "externalConsumers": ["Claude Code CLI (Anthropic)"],
-      "notes": "Model and reasoning vocabularies come from the harness as declared; the readers refuse what they cannot read. Owner: the Node route that owned this went in L9b; the route is answered by its native owner lot in audit/FN-final/route-owners.json."
+      "satellites": ["shell-libraries"],
+      "notes": "Model and reasoning vocabularies come from the harness as declared; the readers refuse what they cannot read. Owner: the Node code that owned this went in L9b; the native adapter named in owner builds it now."
     },
     {
       "id": "provider.codex.app-server-discovery",
@@ -3009,12 +2938,12 @@
       "pattern": "event-stream",
       "kind": "dynamic-envelope",
       "state": "validated-adapter",
-      "owner": ["lib/desktop/codexCliRunNotificationOwner.ts:createCodexNotificationHandler", "lib/desktop/codexCliExternalAgentProvider.ts"],
+      "owner": ["lib/desktop/codexCliRunNotificationOwner.ts:createCodexNotificationHandler", "desktop/native/rust/codevalanche-codex-adapter/src/session.rs"],
       "versions": ["codex CLI: single pinned build"],
       "validation": ["lib/desktop/codexCliRunNotificationOwner.ts:createCodexNotificationHandler", "lib/desktop/codexCliRunNotificationProjection.ts"],
       "validationDepth": "shape-partial",
       "consumers": [
-        "lib/desktop/codexCliExternalAgentProvider.ts",
+        "desktop/native/rust/codevalanche-codex-adapter/src/session.rs",
         "lib/desktop/codexCliNativeCompaction.ts",
         "lib/desktop/codevalancheDesktopHarnessSemanticEvent.ts"
       ],
@@ -3022,6 +2951,7 @@
       "driftGuards": [],
       "sideTests": [],
       "externalConsumers": ["Codex CLI (OpenAI)"],
+      "satellites": ["shell-libraries"],
       "notes": "Notifications are dispatched on the method string with property reads; unknown methods fall through to a generic semantic event."
     },
     {
@@ -3041,6 +2971,241 @@
       "driftGuards": [],
       "sideTests": ["tests/fixtures/harness-semantic-events-v1.json"],
       "notes": "The raw event is carried untouched; only a presentation label and component are derived, and unknown event types stay visible as generic events."
+    },
+    {
+      "id": "store-restore.receipts",
+      "title": "Store restore tool receipts (copy list, restore receipt, refusal)",
+      "boundary": {
+        "from": "Rust codevalanche-store-restore",
+        "to": "TS store restore readers and the recovery diagnostic script",
+        "transport": "process-argv-stdout"
+      },
+      "direction": "from->to",
+      "pattern": "request-reply",
+      "kind": "rust-owned",
+      "state": "hand-written-duplicate",
+      "owner": ["desktop/native/rust/codevalanche-store/src/bin/codevalanche-store-restore.rs"],
+      "versions": ["unversioned"],
+      "validation": [
+        "lib/desktop/codevalancheStoreRestoreContract.ts:readStoreRestoreReceipt",
+        "lib/desktop/nativeToolContracts.ts:readStoreCopyList",
+        "lib/desktop/nativeToolContracts.ts:readStoreRestoreError"
+      ],
+      "validationDepth": "shape-partial",
+      "consumers": ["scripts/codevalanche-recovery-diagnostic.mjs"],
+      "copies": [
+        "lib/desktop/codevalancheStoreRestoreContract.ts:readStoreRestoreReceipt",
+        "lib/desktop/nativeToolContracts.ts:readStoreCopyList",
+        "lib/desktop/nativeToolContracts.ts:readStoreRestoreError"
+      ],
+      "driftGuards": ["tests/store/codevalanche-store-restore-binary.test.mts"],
+      "sideTests": [],
+      "satellites": ["store-restore"],
+      "notes": "Added 23 Dec 2026 when the fleet registry gained this satellite. Graded by tests/helpers/rustSatelliteRegistry.mts: the guard named here builds the real binary and reads its frames with the TS reader, with the registry's negative controls."
+    },
+    {
+      "id": "desktop-host-domain.terminal-status",
+      "title": "Terminal command status line (codevalanche-terminal)",
+      "boundary": {
+        "from": "Rust codevalanche-terminal (desktop host domain)",
+        "to": "Tauri shell terminal installation and the TS terminal reader",
+        "transport": "process-argv-stdout"
+      },
+      "direction": "from->to",
+      "pattern": "request-reply",
+      "kind": "rust-owned",
+      "state": "hand-written-duplicate",
+      "owner": ["desktop/domains/host/src/bin/codevalanche-terminal.rs"],
+      "versions": ["unversioned"],
+      "validation": ["lib/desktop/nativeToolContracts.ts:readTerminalStatus"],
+      "validationDepth": "shape-partial",
+      "consumers": ["desktop/src-tauri/src/native_composition/fn7.rs"],
+      "copies": ["lib/desktop/nativeToolContracts.ts:readTerminalStatus"],
+      "driftGuards": ["tests/settings/fn7-terminal-cli.test.mjs"],
+      "sideTests": [],
+      "satellites": ["desktop-host-domain"],
+      "notes": "Added 23 Dec 2026 when the fleet registry gained this satellite. Graded by tests/helpers/rustSatelliteRegistry.mts: the guard named here builds the real binary and reads its frames with the TS reader, with the registry's negative controls."
+    },
+    {
+      "id": "portable-profile.receipt",
+      "title": "Portable profile export and restore receipt (format 1)",
+      "boundary": {
+        "from": "Rust codevalanche-portable",
+        "to": "TS portable profile reader and the recovery diagnostic script",
+        "transport": "process-argv-stdout"
+      },
+      "direction": "from->to",
+      "pattern": "request-reply",
+      "kind": "rust-owned",
+      "state": "hand-written-duplicate",
+      "owner": ["desktop/native/rust/codevalanche-portable/src/main.rs"],
+      "versions": ["unversioned"],
+      "validation": ["lib/desktop/codevalanchePortableProfileContract.ts:readPortableProfileReceipt"],
+      "validationDepth": "shape-partial",
+      "consumers": ["scripts/codevalanche-recovery-diagnostic.mjs", "desktop/src-tauri/src/main.rs"],
+      "copies": ["lib/desktop/codevalanchePortableProfileContract.ts:readPortableProfileReceipt"],
+      "driftGuards": [],
+      "sideTests": [],
+      "satellites": ["portable-profile"],
+      "notes": "Added 23 Dec 2026 when the fleet registry gained this satellite. The registry grades the receipt with readPortableProfileReceipt, but no test runs the binary against it, so the row names no drift guard."
+    },
+    {
+      "id": "browser-consent.settings",
+      "title": "Browser consent settings and remembered per-site decisions",
+      "boundary": {
+        "from": "Rust codevalanche-browser-consent",
+        "to": "Rust browser runtime policy and the TS consent reader",
+        "transport": "process-argv-stdout"
+      },
+      "direction": "from->to",
+      "pattern": "request-reply",
+      "kind": "rust-owned",
+      "state": "hand-written-duplicate",
+      "owner": ["desktop/native/rust/browser-consent/src/lib.rs"],
+      "versions": ["unversioned"],
+      "validation": ["lib/desktop/nativeToolContracts.ts:readBrowserConsentSettings"],
+      "validationDepth": "shape-partial",
+      "consumers": ["desktop/native/rust/browser-runtime/src/policy.rs"],
+      "copies": ["lib/desktop/nativeToolContracts.ts:readBrowserConsentSettings"],
+      "driftGuards": ["tests/adapters/fn5-browser-consent-probe.test.mts"],
+      "sideTests": [],
+      "satellites": ["browser-consent"],
+      "notes": "Added 23 Dec 2026 when the fleet registry gained this satellite. The shell links the crate through the browser runtime; the probe binary (consent-contract-probe) exists for grading. Graded by tests/helpers/rustSatelliteRegistry.mts: the guard named here builds the real binary and reads its frames with the TS reader, with the registry's negative controls."
+    },
+    {
+      "id": "conversations.probe-reports",
+      "title": "Conversation import report and speech transcript (test probes)",
+      "boundary": {
+        "from": "Rust codevalanche-conversations probe binaries",
+        "to": "TS conversation import and speech transcript readers",
+        "transport": "process-argv-stdout"
+      },
+      "direction": "from->to",
+      "pattern": "request-reply",
+      "kind": "rust-owned",
+      "state": "hand-written-duplicate",
+      "owner": ["desktop/native/rust/codevalanche-conversations/src/lib.rs"],
+      "versions": ["unversioned"],
+      "validation": [
+        "lib/desktop/nativeToolContracts.ts:readConversationImportReport",
+        "lib/desktop/nativeToolContracts.ts:readSpeechTranscript"
+      ],
+      "validationDepth": "shape-partial",
+      "consumers": ["tests/chat/fn4-conversations-probes.test.mts"],
+      "copies": [
+        "lib/desktop/nativeToolContracts.ts:readConversationImportReport",
+        "lib/desktop/nativeToolContracts.ts:readSpeechTranscript"
+      ],
+      "driftGuards": ["tests/chat/fn4-conversations-probes.test.mts"],
+      "sideTests": [],
+      "satellites": ["conversations"],
+      "notes": "Added 23 Dec 2026 when the fleet registry gained this satellite. The probes (fn4-import-probe, fn4-voice-engine-probe) are test-only binaries; the product links the crate into the shell and the agent runtime. Graded by tests/helpers/rustSatelliteRegistry.mts: the guard named here builds the real binary and reads its frames with the TS reader, with the registry's negative controls."
+    },
+    {
+      "id": "static-preview.ready-frame",
+      "title": "Static preview server ready frame",
+      "boundary": {
+        "from": "Rust codevalanche-static-preview",
+        "to": "Workspace preview runtime and the TS ready reader",
+        "transport": "process-argv-stdout"
+      },
+      "direction": "from->to",
+      "pattern": "request-reply",
+      "kind": "rust-owned",
+      "state": "hand-written-duplicate",
+      "owner": ["desktop/native/rust/codevalanche-static-preview/src/lib.rs"],
+      "versions": ["unversioned"],
+      "validation": ["lib/desktop/nativeToolContracts.ts:readStaticPreviewReady"],
+      "validationDepth": "shape-partial",
+      "consumers": ["desktop/native/rust/codevalanche-workspace-preview/src/runtime.rs"],
+      "copies": ["lib/desktop/nativeToolContracts.ts:readStaticPreviewReady"],
+      "driftGuards": ["tests/adapters/fn6a-static-preview-probe.test.mts"],
+      "sideTests": [],
+      "satellites": ["static-preview"],
+      "notes": "Added 23 Dec 2026 when the fleet registry gained this satellite. The product uses StaticPreviewServer in process; the opt-in probe binary prints the frame graded here. Graded by tests/helpers/rustSatelliteRegistry.mts: the guard named here builds the real binary and reads its frames with the TS reader, with the registry's negative controls."
+    },
+    {
+      "id": "agent-process.closed-turn",
+      "title": "Owned agent process host: the closed turn frame",
+      "boundary": {
+        "from": "Rust codevalanche-agent-process-host",
+        "to": "Rust agent runtime ports and the TS closed-turn reader",
+        "transport": "stdio-ndjson"
+      },
+      "direction": "bidirectional",
+      "pattern": "request-reply",
+      "kind": "rust-owned",
+      "state": "hand-written-duplicate",
+      "owner": ["desktop/native/rust/codevalanche-agent-process/src/main.rs"],
+      "versions": ["unversioned"],
+      "validation": ["lib/desktop/nativeToolContracts.ts:readClosedAgentTurn"],
+      "validationDepth": "shape-partial",
+      "consumers": ["desktop/native/rust/codevalanche-agent-runtime/src/ports.rs"],
+      "copies": ["lib/desktop/nativeToolContracts.ts:readClosedAgentTurn"],
+      "driftGuards": ["tests/agents/fn3a-claude-launch.test.mts"],
+      "sideTests": [],
+      "satellites": ["agent-process"],
+      "notes": "Added 23 Dec 2026 when the fleet registry gained this satellite. Graded by tests/helpers/rustSatelliteRegistry.mts: the guard named here builds the real binary and reads its frames with the TS reader, with the registry's negative controls."
+    },
+    {
+      "id": "claude-permission-bridge.initialize",
+      "title": "Claude permission bridge MCP initialize reply",
+      "boundary": {
+        "from": "Rust codevalanche-claude-permission-bridge (MCP stdio server)",
+        "to": "Claude Code, and the TS initialize reader",
+        "transport": "stdio-jsonrpc"
+      },
+      "direction": "bidirectional",
+      "pattern": "request-reply",
+      "kind": "rust-owned",
+      "state": "hand-written-duplicate",
+      "owner": ["desktop/native/rust/codevalanche-claude-permission-bridge/src/main.rs"],
+      "versions": ["unversioned"],
+      "validation": ["lib/desktop/nativeToolContracts.ts:readPermissionBridgeInitialization"],
+      "validationDepth": "shape-partial",
+      "consumers": ["desktop/native/rust/codevalanche-agent-runtime/src/actors/mcp.rs"],
+      "copies": ["lib/desktop/nativeToolContracts.ts:readPermissionBridgeInitialization"],
+      "driftGuards": ["tests/agents/fn3a-permission-differential.test.mts"],
+      "sideTests": [],
+      "satellites": ["claude-permission-bridge"],
+      "notes": "Added 23 Dec 2026 when the fleet registry gained this satellite. The agent runtime writes the MCP configuration that starts the bridge for Claude Code. Graded by tests/helpers/rustSatelliteRegistry.mts: the guard named here builds the real binary and reads its frames with the TS reader, with the registry's negative controls."
+    },
+    {
+      "id": "workspace-routes.route-table",
+      "title": "Renderer route table: every engine route a screen names, with the Rust file that declares it",
+      "boundary": {
+        "from": "Rust route declarations (desktop domain API, conversations, AI connections, agent runtime, shell ingress)",
+        "to": "Studio screens through the generated typed paths",
+        "transport": "file"
+      },
+      "direction": "from->to",
+      "pattern": "shared-constant",
+      "kind": "rust-owned",
+      "state": "generated",
+      "generator": {
+        "script": "scripts/contracts/workspace-routes-gen.mjs:buildWorkspaceRoutes",
+        "artifacts": ["contracts/workspace_routes.json", "lib/generated/contracts/workspace-routes/index.ts"],
+        "check": "tests/contracts/workspace-routes-contract.test.mts"
+      },
+      "owner": [
+        "desktop/domains/api/src/routes.rs",
+        "desktop/native/rust/codevalanche-conversations/src/routes.rs",
+        "desktop/native/rust/codevalanche-ai-connections/src/routes.rs",
+        "desktop/native/rust/codevalanche-agent-runtime/src/http/bindings.rs",
+        "desktop/src-tauri/src/proxy/http_ingress/routes.rs"
+      ],
+      "versions": ["revision:1"],
+      "validation": "none",
+      "validationDepth": "none",
+      "consumers": [
+        "lib/generated/contracts/workspace-routes/index.ts",
+        "app/_components/GlobalSidebar.tsx"
+      ],
+      "copies": [],
+      "driftGuards": ["tests/contracts/workspace-routes-contract.test.mts"],
+      "sideTests": [],
+      "satellites": ["desktop-domain-libraries", "shell-libraries"],
+      "notes": "Added 23 Dec 2026. The generator reads the route declarations from the Rust sources and the screens' route names, writes the contract file and the typed paths, and its test regenerates both and fails on drift. Bodies stay with each route's own types. The agent-api and companion rows name this file as the place each route's native owner is recorded."
     }
   ]
 }

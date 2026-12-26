@@ -4,13 +4,15 @@ use super::{edge, query, reads, run_os};
 use crate::{
     http::{response::AgentResponse, routes, AgentRequest, RequestLease},
     kernel::{RunStatus, WireProjection},
-    projection::{text, truthy},
+    projection::truthy,
     runtime::NativeRuntime,
     workspace::BodyState,
     AgentContext, AgentError, AgentResult,
 };
 use serde_json::{json, Value};
 use std::sync::Arc;
+use super::action_routes::{APPROVE, CANCEL, QUESTION};
+pub(super) use super::action_routes::{RUN_ID_INVALID, WORKSPACE_NOT_AUTHORIZED};
 
 pub use super::listing::{RunningWorkFrame, RunningWorkObservation};
 
@@ -131,7 +133,7 @@ impl RunsService {
                 if !query::read_id(id) {
                     return Ok(Some(reply(
                         400,
-                        json!({"ok":false,"error":"run_id_invalid"}),
+                        json!({"ok":false,"error":RUN_ID_INVALID}),
                         cache,
                     )));
                 }
@@ -153,17 +155,18 @@ impl RunsService {
                             error.code.as_str(),
                             "codevalanche_agent_run_caller_required"
                                 | "codevalanche_agent_run_workspace_root_mismatch"
-                                | "codevalanche_agent_run_workspace_not_authorized"
+                                | WORKSPACE_NOT_AUTHORIZED
                         )
                     {
                         return Ok(Some(reply(
                             403,
-                            json!({"ok":false,"error":"codevalanche_agent_run_workspace_not_authorized"}),
+                            json!({"ok":false,"error":WORKSPACE_NOT_AUTHORIZED}),
                             cache,
                         )));
                     }
                     return Err(error);
                 }
+                let operation = (method, route.definition.path);
                 match (method, tail) {
                     ("GET", "") => self.read(ctx, id, false, &[], &ctx.now).map(Some),
                     ("GET", "events") => self
@@ -200,7 +203,7 @@ impl RunsService {
                     // P03 S7: Stop reaches its verdict from here. `cancel_press` reads
                     // the body and returns (or answers its refusal); the answer is
                     // framed after the press, as `post` did.
-                    ("POST", "cancel") => match cancel_press(ctx, id, request) {
+                    _ if operation == CANCEL.key() => match cancel_press(ctx, id, request) {
                         Err(refusal) => Ok(Some(refusal)),
                         Ok(press) => {
                             let view_cursor = press.view_cursor.as_ref().map(|(epoch, seq)| (epoch.as_str(), *seq));
@@ -214,7 +217,7 @@ impl RunsService {
                             cancel_answer(&press.context, id, outcome).map(Some)
                         }
                     },
-                    ("POST", _) => self.post(ctx, id, tail, request, lease),
+                    ("POST", _) => self.post(ctx, id, tail, request, operation),
                     // The remaining composed read projections are installed by their native
                     // modules; an absent module does not manufacture an empty successful read.
                     _ => Ok(None),
@@ -263,6 +266,8 @@ impl RunsService {
             }
         }
         let page_requested = events_requested && page.is_object();
+        // The empty page of a reader already at the head that asked for the control.
+        let mut page_at_head = None;
         if page_requested {
             let size = page["pageSize"].as_u64().unwrap() as usize;
             let cursor = after.as_u64().unwrap();
@@ -300,12 +305,24 @@ impl RunsService {
                         true,
                     );
                 }
+                if projection == "control" && window.head_sequence == cursor && cursor > 0 {
+                    page_at_head = Some((cursor, crate::projection_legacy_strings::encode(&built["page"], &table.snapshot())));
+                }
             }
         }
         let (state, state_sequence) = match self.runtime.reconcile_at_sequence(ctx, id) {
             Ok(snapshot) => snapshot,
             Err(error) => return Ok(api_error(200, ctx, id, error, true)),
         };
+        // Nothing new for that reader: the state alone answers, the history is not
+        // copied. An event committed since the page was read takes the path below.
+        if let Some((head, page)) = page_at_head.filter(|(head, _)| state_sequence == Some(*head)) {
+            let mut envelope = json!({"requestId":ctx.request_id,"ok":true,"runId":id,"runtimeTruth":self.runtime.store.runtime_truth()?});
+            add_native_terminal_outcome(&mut envelope, RunStatus::read(state.logic_view()));
+            // A run's sequences are its event count, so the head is both.
+            envelope["control"] = reads::control(state.logic_view(), head as usize, head);
+            return encoded(200, envelope, None, &[("page", page)], true);
+        }
         let events = self.runtime.store.read_run_for_wire(id)?;
         let Some(head_sequence) = events.last().and_then(|event| event.value["seq"].as_u64()) else {
             let error = AgentError::new(409, "run_not_found", "run_not_found");
@@ -388,6 +405,7 @@ impl RunsService {
         } else {
             vec![]
         };
+        let state = if events_requested { state } else { self.runtime.fill_kept_diff(ctx, state) };
         encoded(200, envelope, Some(&state), &fragments, true)
     }
     fn post(
@@ -396,7 +414,7 @@ impl RunsService {
         id: &str,
         tail: &str,
         request: &AgentRequest,
-        _lease: &dyn RequestLease,
+        operation: (&str, &str),
     ) -> AgentResult<Option<AgentResponse>> {
         let fallback = matches!(tail, "effort" | "permission-mode" | "steer");
         let body = if fallback {
@@ -404,7 +422,7 @@ impl RunsService {
                 BodyState::Json(value) => value.clone(),
                 _ => json!({}),
             }
-        } else if tail == "approve" || tail == "subagents" {
+        } else if operation == APPROVE.key() || tail == "subagents" {
             match &request.body {
                 BodyState::Json(value) => value.clone(),
                 _ => Value::Null,
@@ -412,85 +430,21 @@ impl RunsService {
         } else {
             let parsed = edge::object(
                 &request.body,
-                matches!(tail, "question" | "recover" | "run"),
+                operation == QUESTION.key() || matches!(tail, "recover" | "run"),
             );
             if parsed["ok"] != true {
                 return Ok(Some(reply(400, parsed["body"].clone(), false)));
             }
             parsed["body"].clone()
         };
+        if operation == APPROVE.key() {
+            return self.post_approve(ctx, id, &body);
+        }
+        if operation == QUESTION.key() {
+            return self.post_question(ctx, id, &body);
+        }
         if tail == "subagents" {
             return Ok(Some(self.subagents(&ctx.projects.profile_dir, id, &body)));
-        }
-        if tail == "approve" {
-            let parsed = edge::approval(&body);
-            if parsed["ok"] != true {
-                return Ok(Some(reply(400, parsed, false)));
-            }
-            let mut payload = parsed;
-            payload["action"] = json!("grant_approval");
-            payload["batched"] = json!(payload["grant"] == "batch");
-            if let Some(reason) = body["reason"].as_str() {
-                payload["reason"] = json!(reason.chars().take(1000).collect::<String>());
-            }
-            let state = self.runtime.api_action(ctx, id, &payload);
-            let response = match state {
-                Ok(state) => encoded(
-                    200,
-                    json!({"requestId":ctx.request_id,"ok":true,"runId":id}),
-                    Some(&state),
-                    &[],
-                    false,
-                )?,
-                Err(mut error) => {
-                    // An answer nobody waits for continues the conversation
-                    // (`unwaited_approval.rs`); refused only where that cannot be done.
-                    // A run that has ended has no agent waiting either: the incumbent
-                    // route asks for the waiter before it looks at the run.
-                    if error.code.starts_with("run_terminal:") && self.asked_natively(id, text(&payload["approvalId"])) {
-                        error = AgentError::new(409, "native_approval_expired", crate::runtime::controls::NATIVE_APPROVAL_EXPIRED_MESSAGE);
-                    }
-                    if matches!(error.code.as_str(), "native_approval_expired" | "native_approval_not_delivered") {
-                        let late = error.code == "native_approval_not_delivered";
-                        if let Some(next) = self.resume_after_unwaited_approval(ctx, id, &body, payload["grant"] == "deny", late) {
-                            return Ok(Some(reply(200, json!({"ok":true,"runId":id,"delivered":false,"resumed":true,"nextRunId":next}), false)));
-                        }
-                    }
-                    if error.code == "approval_not_pending" {
-                        error.code = "codevalanche_agent_approval_not_pending".into();
-                        error.message = error.code.clone();
-                    }
-                    if error.code == "approval_scope_mismatch" {
-                        error.code = "codevalanche_agent_approval_scope_mismatch".into();
-                        error.message = error.code.clone();
-                    }
-                    let status = if error.code == "codevalanche_agent_approval_scope_mismatch" {
-                        400
-                    } else if error.code == "codevalanche_agent_approval_not_pending"
-                        || error.code.starts_with("run_terminal:")
-                        || matches!(
-                            error.code.as_str(),
-                            "native_approval_expired" | "native_approval_not_delivered"
-                        )
-                    {
-                        409
-                    } else {
-                        200
-                    };
-                    if error.code.starts_with("native_approval_") {
-                        let mut value = json!({"ok":false,"code":error.code,"error":error.message});
-                        if let Some(details) = error.details.and_then(|v| v.as_object().cloned()) {
-                            for (k, v) in details {
-                                value[&k] = v;
-                            }
-                        }
-                        reply(status, value, false)
-                    } else {
-                        api_error(status, ctx, id, error, false)
-                    }
-                }
-            };
-            return Ok(Some(response));
         }
         let (schema, error, extra, by_field) = match tail {
             "" => ("RunRequestBodySchema", "Invalid request body", None, vec![]),
@@ -519,24 +473,15 @@ impl RunsService {
                     ("messageId", "steer_message_identity_required"),
                 ],
             ),
-            "question" => ("", "", None, vec![]),
             _ => return Ok(None),
         };
-        let parsed = if schema.is_empty() {
-            json!({"ok":true,"body":body})
-        } else {
-            edge::schema(schema, &body, error, extra, &by_field)
-        };
+        let parsed = edge::schema(schema, &body, error, extra, &by_field);
         if parsed["ok"] != true {
             return Ok(Some(reply(400, parsed["body"].clone(), false)));
         }
         let body = parsed["body"].clone();
         let mut context = ctx.clone();
-        if tail == "question" {
-            if truthy(&body["id"]) {
-                context.request_id = crate::projection::js_string(&body["id"]);
-            }
-        } else if tail != "" {
+        if !tail.is_empty() {
             if let Some(id) = body["id"].as_str().filter(|s| !s.is_empty()) {
                 context.request_id = id.into();
             }
@@ -617,58 +562,6 @@ impl RunsService {
                     }
                 }))
             }
-            "question" => {
-                // f67 (pas 2, lot 3): a restart interrupted the turn that asked. Its
-                // agent is gone, so recording the answer on this run only showed
-                // "running" with nothing behind it; a new turn carries the answer.
-                // SOL-24n 0008: reconcile first, so a question whose agent this
-                // restart ended reads interrupted here and is carried, instead of
-                // being recorded on a run nothing drives (the answer was lost).
-                if !body["elicitation"].is_object() {
-                    let _ = self.runtime.reconcile(&context, id);
-                }
-                let interrupted = !body["elicitation"].is_object()
-                    && self.runtime.state(&context, id).is_ok_and(|state| {
-                        let view = state.logic_view();
-                        // (a run already handed to a new turn joins it: the double click)
-                        (RunStatus::read(view) == Some(RunStatus::Interrupted) || view["recovery"]["handoffRunId"].is_string())
-                            && view["pendingUserQuestion"]["status"] == "waiting"
-                    });
-                if interrupted {
-                    if let Some(next) = self.resume_after_unwaited_question(&context, id, &body) {
-                        return Ok(Some(reply(200, json!({"ok":true,"runId":id,"delivered":false,"resumed":true,"nextRunId":next}), false)));
-                    }
-                }
-                let payload = json!({"action":"answer_user_question","requestId":if truthy(&body["requestId"]){crate::projection::js_string(&body["requestId"])}else{String::new()},"answers":body["answers"],"elicitation":body["elicitation"]});
-                let result = self.runtime.api_action(&context, id, &payload);
-                Ok(Some(match result {
-                    Ok(state) => encoded(
-                        200,
-                        json!({"requestId":context.request_id,"ok":true,"runId":id}),
-                        Some(&state),
-                        &[],
-                        false,
-                    )?,
-                    // n10 V5: the elicitation card reads its refusal by status.
-                    Err(error) if error.code.starts_with("elicitation_") => reply(
-                        error.status,
-                        json!({"requestId":context.request_id,"ok":false,"runId":id,"error":error.code,"details":error.details}),
-                        false,
-                    ),
-                    Err(error) => {
-                        // f67: an answer nobody waits for any more continues the
-                        // conversation, as a late Allow / Deny does (`unwaited_approval.rs`).
-                        // SOL-24n 0008: also when the answer was recorded but its agent
-                        // was gone (the delivery failed and the run is now interrupted).
-                        if !matches!(error.code.as_str(), "ask_user_question_answer_invalid" | "ask_user_question_identity_mismatch") {
-                            if let Some(next) = self.resume_after_unwaited_question(&context, id, &body) {
-                                return Ok(Some(reply(200, json!({"ok":true,"runId":id,"delivered":false,"resumed":true,"nextRunId":next}), false)));
-                            }
-                        }
-                        api_error(200, &context, id, error, false)
-                    }
-                }))
-            }
             "effort" | "permission-mode" => self.live_control(&context, id, tail, &body).map(Some),
             "steer" => self.steer(&context, id, &body).map(Some),
             "run" => self.run(&context, id, &body).map(Some),
@@ -678,79 +571,7 @@ impl RunsService {
     }
 }
 
-/// Stop's request, read before the press: the context named by the body's
-/// `id`, the reason, the press time and the view cursor (P03 S7, the reading
-/// `post` did for `cancel`). A refusal is the answer the route gives instead;
-/// nothing here acts on the run.
-struct CancelPress {
-    context: AgentContext,
-    reason: String,
-    pressed_at_ms: Option<i64>,
-    view_cursor: Option<(String, u64)>,
-}
-
-fn cancel_press(ctx: &AgentContext, id: &str, request: &AgentRequest) -> Result<CancelPress, AgentResponse> {
-    let parsed = edge::object(&request.body, true);
-    if parsed["ok"] != true {
-        return Err(reply(400, parsed["body"].clone(), false));
-    }
-    let parsed = edge::schema("CancelBodySchema", &parsed["body"], "Invalid request body", None, &[]);
-    if parsed["ok"] != true {
-        return Err(reply(400, parsed["body"].clone(), false));
-    }
-    let body = &parsed["body"];
-    let mut context = ctx.clone();
-    if let Some(id) = body["id"].as_str().filter(|s| !s.is_empty()) {
-        context.request_id = id.into();
-    }
-    // The route names the run visible at the press. The timestamp
-    // can only veto that target. It cannot select another run.
-    let pressed_at_ms = match body["pressedAt"].as_str() {
-        Some(pressed_at) => match crate::journal_compaction::parse_iso(pressed_at) {
-            Some(pressed_at_ms) => Some(pressed_at_ms),
-            None => {
-                let error = AgentError::new(400, "stop_press_time_invalid", "stop_press_time_invalid");
-                return Err(api_error(200, &context, id, error, false));
-            }
-        },
-        None => None,
-    };
-    let view_cursor = body["viewEpoch"].as_str().zip(body["viewSeq"].as_u64());
-    if (body.get("viewEpoch").is_some() || body.get("viewSeq").is_some())
-        && (view_cursor.is_none() || pressed_at_ms.is_none())
-    {
-        let error = AgentError::new(400, "stop_view_cursor_invalid", "stop_view_cursor_invalid");
-        return Err(api_error(200, &context, id, error, false));
-    }
-    Ok(CancelPress {
-        reason: body["reason"].as_str().filter(|s| !s.is_empty()).unwrap_or("user").to_owned(),
-        view_cursor: view_cursor.map(|(epoch, seq)| (epoch.to_owned(), seq)),
-        pressed_at_ms,
-        context,
-    })
-}
-
-/// Stop's answer once the press was applied: the envelope `post` framed.
-fn cancel_answer(
-    context: &AgentContext,
-    id: &str,
-    outcome: crate::runtime::CancelOutcome,
-) -> AgentResult<AgentResponse> {
-    let mut envelope = json!({"requestId":context.request_id,"ok":outcome.result.is_ok(),"runId":id,"queuePause":outcome.queue_pause.to_value()});
-    if let Some(stopped) = outcome.stopped_run_id {
-        envelope["stoppedRunId"] = json!(stopped);
-    }
-    if outcome.answer_kept {
-        envelope["answerKept"] = json!(true);
-    }
-    match outcome.result {
-        Ok(state) => encoded(200, envelope, Some(&state), &[], false),
-        Err(error) => {
-            envelope["error"] = json!(error.message);
-            encoded(200, envelope, None, &[], false)
-        }
-    }
-}
+use super::cancel::{cancel_answer, cancel_press};
 
 pub(super) fn reply(status: u16, body: Value, cache: bool) -> AgentResponse {
     let mut response = AgentResponse::json(status, &body);

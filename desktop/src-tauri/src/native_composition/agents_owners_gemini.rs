@@ -45,7 +45,7 @@ pub fn wire_model(model_id: &str) -> AgentResult<String> {
 /// The reservation's executable must be a file on disk: a missing CLI refuses
 /// here, before any launch, instead of waiting on a process that never starts.
 pub fn require_executable(model: &dyn ModelReservation) -> AgentResult<()> {
-    let launch = model.launch_material(&[])?;
+    let launch = model.planned_launch(&[])?;
     let present = launch.executable.is_absolute() && std::fs::metadata(&launch.executable).is_ok_and(|m| m.is_file());
     if present {
         Ok(())
@@ -61,7 +61,7 @@ pub fn require_executable(model: &dyn ModelReservation) -> AgentResult<()> {
 /// The values a run redacts besides the provider key rule: Gemini's own keys
 /// from the run environment (the incumbent strips them from the child env).
 pub fn known_secrets(model: &dyn ModelReservation) -> AgentResult<Vec<String>> {
-    let environment = model.launch_material(&[])?.environment;
+    let environment = model.planned_launch(&[])?.environment;
     Ok(["GEMINI_API_KEY", "GOOGLE_API_KEY"]
         .iter()
         .filter_map(|name| environment.get(*name).filter(|v| !v.trim().is_empty()).cloned())
@@ -143,8 +143,8 @@ fn env_text<'a>(env: &'a BTreeMap<String, String>, name: &str) -> &'a str {
     env.get(name).map(String::as_str).unwrap_or("")
 }
 
-/// Gemini CLI's selected auth type: its settings' `security.auth.selectedType`,
-/// else the environment it reads.
+/// Gemini CLI's selected auth type: `security.auth.selectedType` of the settings
+/// in `root`, else the environment it reads.
 fn selected_auth_type(env: &BTreeMap<String, String>, root: &Path) -> Result<Option<String>, ()> {
     let settings = read_json(&root.join("settings.json"), false)?;
     let selected = settings
@@ -165,6 +165,15 @@ fn selected_auth_type(env: &BTreeMap<String, String>, root: &Path) -> Result<Opt
             None
         }
     }))
+}
+
+/// Whether the CLI's settings name its sign-in. Over ACP the CLI (0.68) does not
+/// read it from the environment: without a name there it continues no session,
+/// and opens a new one with an API key only.
+pub fn sign_in_is_in_settings(env: &BTreeMap<String, String>, home: &Path) -> bool {
+    let base = env.get("GEMINI_CLI_HOME").map(|h| h.trim()).filter(|h| !h.is_empty()).map(PathBuf::from).unwrap_or_else(|| home.to_path_buf());
+    // An empty environment leaves only what the settings say.
+    selected_auth_type(&BTreeMap::new(), &base.join(".gemini")).ok().flatten().is_some()
 }
 
 /// `readGeminiCredentialScope(env, homeDir, workspaceRoot)`: the sha256 of the
@@ -355,7 +364,7 @@ impl GeminiSessions {
     /// credential scope read from the run's own environment.
     fn binding(&self, scope: &RunScope, model: &dyn ModelReservation) -> AgentResult<Binding> {
         let facts = model.facts();
-        let environment = model.launch_material(&[])?.environment;
+        let environment = model.planned_launch(&[])?.environment;
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis() as f64)

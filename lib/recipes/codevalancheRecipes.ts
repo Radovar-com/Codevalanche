@@ -7,7 +7,7 @@ export type Recipe = {
   permission?: { harnessId: string; value: string }
 }
 export type RecipeStorage = Pick<Storage, "getItem" | "setItem">
-export const RECIPE_STORAGE_KEY = "codevalanche-recipes"
+const RECIPE_STORAGE_KEY = "codevalanche-recipes"
 export const RECIPE_FILE_LIMIT = 1_048_576
 export const RECIPE_LIMIT = 200
 export class RecipeError extends Error {
@@ -164,6 +164,20 @@ export function loadRecipes(
     saveRecipes(storage, recipes)
   return recipes
 }
+
+// Legacy storage has no recorded owner. Leave it intact until ownership is explicit.
+export function recipeStorageKey(session: {
+  tenantId: string
+  userId: string
+  accountTenantId?: string
+  accountUserId?: string
+} | null): string | null {
+  if (!session?.tenantId.trim() || !session.userId.trim()) return null
+  return RECIPE_STORAGE_KEY + ":" + JSON.stringify([
+    session.tenantId, session.userId, session.accountTenantId ?? null, session.accountUserId ?? null,
+  ])
+}
+
 export function importRecipes(
   current: readonly Recipe[],
   text: string,

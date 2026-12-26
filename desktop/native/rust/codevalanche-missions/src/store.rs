@@ -15,9 +15,18 @@ use crate::model::{
     Agent, InboxItem, Lifecycle, NewAgent, NewProject, Project, Settings, UsageRecord, COORDINATOR,
 };
 
+#[path = "store_owner_words.rs"]
+mod owner_words;
 #[path = "store_rows.rs"]
 mod rows;
-use rows::{agent_row, inbox_row, json_opt};
+#[path = "store_usage.rs"]
+mod usage_rows;
+pub(crate) use rows::{change_agent_in, inbox_row, insert_post, mark_delivered_in, set_told_in, tell_once_in};
+use rows::{agent_row, json_opt};
+
+pub(crate) fn no_agent() -> MissionsError {
+    MissionsError::not_found("missions_agent_not_found", "There is no agent with that id.")
+}
 
 #[derive(Clone)]
 pub struct MissionsStore {
@@ -41,7 +50,7 @@ const COORDINATOR_IDLE_PUBLISHED_KEY: &str = "coordinator-idle-published";
 /// n10 E1: the post kind that records an agent's `missions_start_agents` call.
 pub const CALL_POST: &str = "call";
 
-const INBOX_COLUMNS: &str =
+pub(crate) const INBOX_COLUMNS: &str =
     "id, workspace_id, recipient, kind, body, created_at_ms, delivered_at_ms, delivered_run_id, event_kind";
 
 fn project_row(r: &Row<'_>) -> rusqlite::Result<Project> {
@@ -101,11 +110,21 @@ fn with_check_verification(conn: &Connection, mut project: Project) -> rusqlite:
             continue;
         }
         let rev: Option<i64> = conn.query_row("SELECT requirement_rev FROM missions_agents WHERE agent_id = ?1", [&id], |r| r.get(0)).optional()?;
-        let (verification, stale_reason) = crate::dimensions::check_state(&checks, rev.unwrap_or(1).max(1) as u64);
+        let last_ended: Option<i64> = conn.query_row("SELECT MAX(turn_no) FROM missions_turns WHERE workspace_id = ?1 AND agent_id = ?2 AND ended_at_ms IS NOT NULL",
+            [&project.workspace_id, &id], |r| r.get(0))?;
+        let told = crate::dimensions::current_check(&checks, rev.unwrap_or(1).max(1) as u64,
+            last_ended.and_then(|n| u64::try_from(n).ok()), project.settings.agent_checks.get(&id));
+        let (verification, stale_reason) = crate::dimensions::told_now(told, &checks, project.settings.agent_merges.get(&id));
         // n10 D1: what the cards show of the newest check (U1b).
         let last = checks.last().expect("not empty");
-        let evidence = last.evidence.clone().map(crate::mission_result::public_evidence);
-        project.settings.check_details.insert(id.clone(), serde_json::json!({"staleReason": stale_reason, "kind": last.kind, "evidence": evidence}));
+        // F10: a failure told in words keeps what the app saw fail on the same turn.
+        let shown = if last.outcome == "failed" && last.evidence.is_none() {
+            checks.iter().rev().take_while(|c| c.turn_no == last.turn_no).find(|c| c.outcome == "failed" && c.evidence.is_some()).unwrap_or(last)
+        } else {
+            last
+        };
+        let evidence = shown.evidence.clone().map(crate::mission_result::public_evidence);
+        project.settings.check_details.insert(id.clone(), serde_json::json!({"staleReason": stale_reason, "kind": shown.kind, "evidence": evidence}));
         project.settings.check_verification.insert(id, verification);
     }
     Ok(project)
@@ -228,6 +247,36 @@ fn next_view_change_at(conn: &Connection, workspace_id: &str, now: i64) -> Missi
     Ok(latest.map_or(now, |previous| now.max(previous.saturating_add(1))))
 }
 
+/// What the owner sees changed in a value kept beside the rows (a plan, a pause, a takeover): open windows
+/// follow `views::revision`, so it moves in the same transaction.
+pub(crate) fn mark_view_changed(conn: &Connection, workspace_id: &str, now: i64) -> MissionsResult<()> {
+    let at = next_view_change_at(conn, workspace_id, now)?;
+    conn.execute("UPDATE missions_projects SET updated_at_ms = ?2 WHERE workspace_id = ?1", params![workspace_id, at])?;
+    Ok(())
+}
+
+/// Changes a project inside the caller's transaction (`update_project_with`).
+pub(crate) fn change_project_in(
+    conn: &Connection, workspace_id: &str, now: i64, change: impl FnOnce(&mut Project, &Connection, i64) -> MissionsResult<()>,
+) -> MissionsResult<Project> {
+    let (mut project, read) = read_stored_project(conn, workspace_id)?.ok_or_else(|| {
+        MissionsError::not_found("projects_mode_unavailable", "This workspace has no project.")
+    })?;
+    let before = project.clone();
+    change(&mut project, conn, now)?;
+    let settings_changed = project.settings != before.settings || project.settings_revision != before.settings_revision;
+    if (!read.settings && settings_changed) || (!read.lifecycle && project.lifecycle != before.lifecycle) {
+        return Err(settings_unreadable());
+    }
+    if project != before {
+        project.revision = before.revision + 1;
+        project.updated_at_ms = next_view_change_at(conn, workspace_id, now)?;
+        write_project(conn, &project, read)?;
+    }
+    // RV1 P1: what a write returns shows what a read shows.
+    Ok(with_check_verification(conn, project)?)
+}
+
 pub(crate) fn insert_agent_row(conn: &Connection, a: &NewAgent, now: i64) -> MissionsResult<()> {
     let updated_at = next_view_change_at(conn, &a.workspace_id, now)?;
     // The store serializes writes. Assign order in the same transaction as the row.
@@ -320,7 +369,8 @@ impl MissionsStore {
         });
         match outcome {
             Ok((r, changed)) => {
-                if changed {
+                // A pass's own writes ask for no other pass.
+                if changed && !crate::engine::in_pass() {
                     if let Some(wake) = self.changed.get() {
                         wake();
                     }
@@ -426,24 +476,7 @@ impl MissionsStore {
         F: FnOnce(&mut Project, &Connection, i64) -> MissionsResult<()> + Send + 'static,
     {
         let ws = workspace_id.to_owned();
-        self.transaction(move |conn, now| {
-            let (mut project, read) = read_stored_project(conn, &ws)?.ok_or_else(|| {
-                MissionsError::not_found("projects_mode_unavailable", "This workspace has no project.")
-            })?;
-            let before = project.clone();
-            f(&mut project, conn, now)?;
-            let settings_changed = project.settings != before.settings || project.settings_revision != before.settings_revision;
-            if (!read.settings && settings_changed) || (!read.lifecycle && project.lifecycle != before.lifecycle) {
-                return Err(settings_unreadable());
-            }
-            if project != before {
-                project.revision = before.revision + 1;
-                project.updated_at_ms = next_view_change_at(conn, &ws, now)?;
-                write_project(conn, &project, read)?;
-            }
-            // RV1 P1: what a write returns shows what a read shows.
-            Ok(with_check_verification(conn, project)?)
-        })
+        self.transaction(move |conn, now| change_project_in(conn, &ws, now, f))
     }
 
     /// F3-V3: the owner's confirmed save over settings that cannot be read,
@@ -551,30 +584,15 @@ impl MissionsStore {
         F: FnOnce(&mut Agent) -> MissionsResult<()> + Send + 'static,
     {
         let id = agent_id.to_owned();
-        self.transaction(move |conn, now| {
-            let mut agent = read_agent(conn, &id)?.ok_or_else(|| {
-                MissionsError::not_found("missions_agent_not_found", "There is no agent with that id.")
-            })?;
-            if let Some(expected) = expected_revision {
-                if expected != agent.revision {
-                    return Err(MissionsError::conflict(
-                        "projects_task_revision_stale",
-                        "This agent changed since the view was read.",
-                    ));
-                }
+        self.transaction(move |conn, now| change_agent_in(conn, &id, now, |agent| {
+            if expected_revision.is_some_and(|expected| expected != agent.revision) {
+                return Err(MissionsError::conflict(
+                    "projects_task_revision_stale",
+                    "This agent changed since the view was read.",
+                ));
             }
-            let before = agent.clone();
-            f(&mut agent)?;
-            if agent != before {
-                // n10-NATIV B1-A1-revert (Maintainer, 15 Nov 2026): a new turn no
-                // longer voids the pass by itself; its end does, when the
-                // agent's files changed (`recheck_if_work_changed`).
-                agent.revision = before.revision + 1;
-                agent.updated_at_ms = next_view_change_at(conn, &agent.workspace_id, now)?;
-                write_agent(conn, &agent)?;
-            }
-            Ok(agent)
-        })
+            f(agent)
+        }))
     }
 
     pub fn push_inbox(&self, workspace_id: &str, recipient: &str, kind: &str, body: &str) -> MissionsResult<i64> {
@@ -587,15 +605,17 @@ impl MissionsStore {
         &self, workspace_id: &str, recipient: &str, kind: &str, body: &str, claim: Option<u64>,
         requeue: Option<Box<dyn FnOnce(&mut Agent) + Send>>, reopen_finished: bool,
     ) -> MissionsResult<i64> {
-        self.push_inbox_claiming_with(workspace_id, recipient, kind, body, claim, requeue, reopen_finished, None)
+        self.push_inbox_claiming_with(workspace_id, recipient, kind, body, claim, requeue, reopen_finished, None, None)
     }
 
     /// `push_inbox_claiming` with one more write in the same transaction
     /// (B4: the owner's Reopen writes its audit event and its intent key there).
+    /// `receipt`: the tool request the words came with, kept while they wait.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn push_inbox_claiming_with(
         &self, workspace_id: &str, recipient: &str, kind: &str, body: &str, claim: Option<u64>,
         requeue: Option<Box<dyn FnOnce(&mut Agent) + Send>>, reopen_finished: bool, extra: Option<InTransaction>,
+        receipt: Option<String>,
     ) -> MissionsResult<i64> {
         let (ws, to, kind, body) = (workspace_id.to_owned(), recipient.to_owned(), kind.to_owned(), body.to_owned());
         self.transaction(move |conn, now| {
@@ -604,7 +624,7 @@ impl MissionsStore {
             }
             if claim.is_some() || requeue.is_some() {
                 let mut agent = read_agent(conn, &to)?
-                    .ok_or_else(|| MissionsError::not_found("missions_agent_not_found", "There is no agent with that id."))?;
+                    .ok_or_else(no_agent)?;
                 if claim.is_some_and(|expected| agent.revision != expected) {
                     return Err(MissionsError::conflict("projects_task_revision_stale", "This agent changed since the view was read."));
                 }
@@ -623,6 +643,9 @@ impl MissionsStore {
                 }
             }
             let id = insert_inbox_row(conn, &ws, &to, &kind, &body, now)?;
+            if let Some(receipt) = receipt {
+                conn.execute("UPDATE missions_inbox SET delivered_run_id = ?2 WHERE id = ?1", params![id, receipt])?;
+            }
             #[cfg(test)]
             if FAIL_AFTER_OWNER_MESSAGE.lock().unwrap_or_else(|p| p.into_inner()).as_deref() == Some(body.as_str()) {
                 return Err(MissionsError::conflict("test_fault", "fault after the owner's message, before commit"));
@@ -651,19 +674,9 @@ impl MissionsStore {
     }
 
     /// Marks messages delivered by a run. Already delivered ones stay as they were.
+    /// The words of a tool request keep its identity, now with the run that took them.
     pub fn mark_delivered(&self, ids: Vec<i64>, run_id: Option<String>) -> MissionsResult<usize> {
-        self.transaction(move |conn, now| {
-            let mut n = 0;
-            for id in ids {
-                n += conn.execute(
-                    "UPDATE missions_inbox SET delivered_at_ms = ?2, delivered_run_id = CASE \
-                     WHEN delivered_run_id LIKE 'missions-steer:refused:%' THEN delivered_run_id ELSE ?3 END \
-                     WHERE id = ?1 AND delivered_at_ms IS NULL",
-                    params![id, now, run_id],
-                )?;
-            }
-            Ok(n)
-        })
+        self.transaction(move |conn, now| Ok(rows::mark_delivered_in(conn, &ids, run_id.as_deref(), now)?))
     }
 
     /// n10 D2: every message delivered to a recipient, by any of its runs.
@@ -679,12 +692,13 @@ impl MissionsStore {
         })
     }
 
-    /// The messages a run took, oldest first.
+    /// The messages a run took, oldest first (with a tool request's identity or without).
     pub fn delivered_by(&self, run_id: &str) -> MissionsResult<Vec<InboxItem>> {
         let run = run_id.to_owned();
         self.read(move |c| {
-            let mut stmt = c.prepare(&format!("SELECT {INBOX_COLUMNS} FROM missions_inbox WHERE delivered_run_id = ?1 ORDER BY id"))?;
-            let rows = stmt.query_map(params![run], inbox_row)?;
+            let mut stmt = c.prepare(&format!("SELECT {INBOX_COLUMNS} FROM missions_inbox WHERE delivered_run_id = ?1 \
+                 OR (delivered_at_ms IS NOT NULL AND substr(delivered_run_id, 1, length(?2)) = ?2) ORDER BY id"))?;
+            let rows = stmt.query_map(params![run, format!("missions-steer:refused:{run}:")], inbox_row)?;
             rows.collect()
         })
     }
@@ -732,39 +746,6 @@ impl MissionsStore {
         message_id: &str,
     ) -> MissionsResult<bool> {
         self.record_post_with_wake(post_id, workspace_id, agent_id, run_id, kind, message_id, None)
-    }
-
-    /// Commit the receipt and its optional wake together. The receipt suppresses
-    /// later retries, so it must never outlive a failed inbox insert.
-    pub(crate) fn record_post_with_wake(
-        &self,
-        post_id: &str,
-        workspace_id: &str,
-        agent_id: &str,
-        run_id: Option<&str>,
-        kind: &str,
-        message_id: &str,
-        wake: Option<(String, crate::model::EventKind)>,
-    ) -> MissionsResult<bool> {
-        let row = (
-            post_id.to_owned(),
-            workspace_id.to_owned(),
-            agent_id.to_owned(),
-            run_id.map(str::to_owned),
-            kind.to_owned(),
-            message_id.to_owned(),
-        );
-        self.transaction(move |conn, now| {
-            let inserted = conn.execute(
-                "INSERT OR IGNORE INTO missions_posts (post_id, workspace_id, agent_id, run_id, kind, message_id, created_at_ms) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                params![row.0, row.1, row.2, row.3, row.4, row.5, now],
-            )? == 1;
-            if let Some((wake, event)) = wake.filter(|_| inserted) {
-                insert_event_row(conn, &row.1, COORDINATOR, &row.2, &wake, Some(event), now)?;
-            }
-            Ok(inserted)
-        })
     }
 
     /// n10 E1 (K8.10): the coordinator's inbox rows with these ids.
@@ -913,20 +894,6 @@ impl MissionsStore {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?))
             })?;
             rows.collect()
-        })
-    }
-
-    /// Records (or replaces) one run's reported tokens.
-    pub fn record_usage(&self, record: &UsageRecord) -> MissionsResult<()> {
-        let r = record.clone();
-        self.transaction(move |conn, _now| {
-            conn.execute(
-                "INSERT OR REPLACE INTO missions_usage (run_id, workspace_id, conversation_id, model_id, input_tokens, output_tokens, \
-                 cache_read_tokens, cache_write_tokens, total_tokens, recorded_at_ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-                params![r.run_id, r.workspace_id, r.conversation_id, r.model_id, r.input.map(|n| n as i64), r.output.map(|n| n as i64),
-                    r.cache_read.map(|n| n as i64), r.cache_write.map(|n| n as i64), r.total as i64, r.recorded_at_ms],
-            )?;
-            Ok(())
         })
     }
 

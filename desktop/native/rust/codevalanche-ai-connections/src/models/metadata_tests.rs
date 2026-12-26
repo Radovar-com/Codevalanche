@@ -8,6 +8,10 @@ thread_local! {
 }
 #[path = "peer_projection_tests.rs"]
 mod peer_projection;
+#[path = "coding_plan_catalog_tests.rs"]
+mod coding_plan_catalog;
+#[path = "coding_plan_session_tests.rs"]
+mod coding_plan_session;
 
 struct Fixture;
 impl HttpTransport for Fixture {
@@ -243,7 +247,7 @@ fn private_local_selection_requires_the_current_exact_offer() {
     let id = model["modelChoice"]["connectionId"].as_str().unwrap();
     let name = model["modelChoice"]["modelId"].as_str().unwrap();
     let select = |ctx: &Context, connection, model| {
-        let selection = Selection { driver, local_claude: Some((connection, model)) };
+        let selection = Selection { driver, local_claude: Some((connection, model)), run: None };
         service.local_claude_selection(ctx, selection, 0, &generation)
     };
     let private = select(&ctx, id, name).unwrap();
@@ -267,7 +271,7 @@ fn private_local_selection_requires_the_current_exact_offer() {
     service.invalidate();
     assert!(select(&ctx, id, name).is_none());
     compatible_settings(dir.path());
-    let disabled = Selection { driver, local_claude: Some((id, name)) };
+    let disabled = Selection { driver, local_claude: Some((id, name)), run: None };
     assert!(service.local_claude_selection(&ctx, disabled, 1, &evidence::generation(&ctx)).is_none());
 }
 
@@ -292,6 +296,7 @@ fn private_local_selection_rechecks_settings_after_protocol_discovery() {
     let selection = Selection {
         driver: "lmstudio",
         local_claude: Some((choice["connectionId"].as_str().unwrap(), choice["modelId"].as_str().unwrap())),
+        run: None,
     };
     ctx.transport = Arc::new(DisableOnProbe(dir.path().into()));
     let generation = evidence::generation(&ctx);
@@ -331,6 +336,7 @@ fn private_local_selection_checks_the_selected_id_on_the_protocol_read() {
     let selection = Selection {
         driver: "lmstudio",
         local_claude: Some((choice["connectionId"].as_str().unwrap(), id)),
+        run: None,
     };
     // Both models were discovered. The protocol GET now sees only one.
     for (remaining, expected_probes) in [(id, 1), (first["modelId"].as_str().unwrap(), 0)] {
@@ -365,6 +371,7 @@ fn private_local_selection_cannot_use_an_old_success_while_a_probe_is_pending() 
     let selection = Selection {
         driver: "lmstudio",
         local_claude: Some((choice["connectionId"].as_str().unwrap(), choice["modelId"].as_str().unwrap())),
+        run: None,
     };
     // A previous list younger than 60 s still exists. Refresh it, but hold
     // the answer beyond the private reader's 200 ms budget.
@@ -435,4 +442,111 @@ fn selection_omits_only_the_other_external_probe_and_never_publishes_a_partial_c
         let cached = owner.metadata_models(&ctx).unwrap();
         assert!(Arc::ptr_eq(&cached, &owner.selection_models(&ctx, other).unwrap()));
     }
+}
+
+/// Every read of a list stays unanswered until the test lets it go.
+struct Closed(std::sync::Mutex<std::sync::mpsc::Receiver<()>>);
+impl HttpTransport for Closed {
+    fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+        let _ = self.0.lock().unwrap().recv_timeout(std::time::Duration::from_secs(20));
+        Fixture.execute(request)
+    }
+}
+/// The list an earlier session left: one Codex model, on the account signed in now.
+fn last_list(dir: &std::path::Path, ctx: &Context, executable: bool) {
+    let document = json!({
+        "schema":"codevalanche.desktop.models-route-snapshot@1", "key":"earlier",
+        "storedAtMs":ctx.now_ms - 3_600_000, "logins":super::cache::logins(ctx),
+        "payload":{
+            "connections":[{"driverId":"codex","connectionId":"mine","signedIn":true}],
+            "models":[{"id":"codex:last-read","provider":"codex",
+                "modelChoice":{"driverId":"codex","harnessId":"codex","connectionId":"mine","modelId":"last-read"},
+                "harnessAvailability":[{"harnessId":"codex","executable":executable}]}]
+        }
+    });
+    std::fs::write(dir.join("models-route-snapshot.json"), serde_json::to_vec(&document).unwrap()).unwrap();
+}
+fn lists(payload: &Value) -> bool {
+    payload["models"].as_array().unwrap().iter().any(|row| row["id"] == "codex:last-read")
+}
+
+#[test]
+fn startup_keeps_the_observed_codex_choice_without_an_unread_peer() {
+    let (dir, ctx) = fixture();
+    last_list(dir.path(), &ctx, true);
+    let path = dir.path().join("models-route-snapshot.json");
+    let mut document: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    document["payload"]["models"][0]["connections"] = json!([
+        {"connectionId":"mine","isActive":true,"catalogState":"fresh"},
+        {"connectionId":"other","isActive":false,"profileId":"acct_01234567","catalogState":"unread"}
+    ]);
+    let bytes = serde_json::to_vec(&document).unwrap();
+    std::fs::write(&path, &bytes).unwrap();
+    let service = ModelsService::new();
+    let request = Request::new("GET", super::MODELS_PATH, Value::Null);
+    let answer = service.models_answer(&ctx, &request).unwrap_or_else(|r| panic!("snapshot status {}", r.status));
+    assert_eq!(answer["servedFrom"], "stale-snapshot");
+    assert_eq!(answer["models"][0]["connections"].as_array().unwrap().len(), 1);
+    assert_eq!(answer["models"][0]["connections"][0]["connectionId"], "mine");
+    assert!(answer["connections"].as_array().unwrap().iter().any(|entry| entry["connectionId"] == "other"));
+    service.mark_studio_interactive();
+}
+
+/// Maintainer, 23 Dec 2026: since 1.1.87 a message waited 2 to 15 s for the model
+/// list before its agent started. It starts from the last list read, however
+/// old; the new list comes behind it.
+#[test]
+fn a_run_never_waits_for_the_model_list_to_be_read_again() {
+    let (dir, mut ctx) = fixture();
+    last_list(dir.path(), &ctx, true);
+    let (release, gate) = std::sync::mpsc::channel();
+    ctx.transport = Arc::new(Closed(std::sync::Mutex::new(gate)));
+    let owner = crate::domain::AiConnections::new(&ctx);
+    // The first message after the app starts, and one ten minutes later, while no list answers.
+    for later in [0, 600_000] {
+        ctx.now_ms += later;
+        let start = Instant::now();
+        let list = owner.run_selection_models(&ctx, "codex", "codex", "mine", "last-read").unwrap();
+        assert!(start.elapsed() < std::time::Duration::from_secs(5), "the message waited {:?}", start.elapsed());
+        assert!(lists(&list));
+    }
+    // The list read behind them takes its place: a model gone since is no longer offered,
+    // and that answer comes at once too.
+    drop(release);
+    let deadline = Instant::now() + std::time::Duration::from_secs(20);
+    loop {
+        let start = Instant::now();
+        let list = owner.run_selection_models(&ctx, "codex", "codex", "mine", "last-read").unwrap();
+        if !lists(&list) {
+            break;
+        }
+        assert!(start.elapsed() < std::time::Duration::from_secs(5));
+        assert!(Instant::now() < deadline, "the list was never read again");
+        std::thread::yield_now();
+    }
+}
+
+#[test]
+fn a_run_reads_the_list_when_the_last_one_cannot_speak_for_it() {
+    let reads = |ctx: &Context| {
+        let owner = crate::domain::AiConnections::new(ctx);
+        let list = owner.run_selection_models(ctx, "codex", "codex", "mine", "last-read").unwrap();
+        !lists(&list)
+    };
+    // Its program was not ready then.
+    let (dir, ctx) = fixture();
+    last_list(dir.path(), &ctx, false);
+    assert!(reads(&ctx));
+    // Another account signed in since.
+    let (dir, ctx) = fixture();
+    last_list(dir.path(), &ctx, true);
+    let home = crate::accounts::codex_home::OWN_HOME_SEGMENTS.iter().fold(dir.path().to_path_buf(), |p, s| p.join(s));
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::write(home.join("auth.json"), b"{}").unwrap();
+    assert!(reads(&ctx));
+    // The provider was switched off since.
+    let (dir, ctx) = fixture();
+    last_list(dir.path(), &ctx, true);
+    std::fs::write(dir.path().join("settings.json"), br#"{"schemaVersion":"1.0.0","defaultProviderId":null,"defaultModelId":null,"providers":[{"providerId":"codex","enabled":false,"activation":"disabled"}]}"#).unwrap();
+    assert!(reads(&ctx));
 }

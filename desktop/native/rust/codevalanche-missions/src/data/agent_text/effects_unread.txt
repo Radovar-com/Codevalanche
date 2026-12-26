@@ -1,0 +1,1 @@
+and the app cannot read what it was running. If anything was being sent out of this computer (a push, a pull request, a publish, a message), whether it took effect is unknown.

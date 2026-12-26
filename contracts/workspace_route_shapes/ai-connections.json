@@ -38,6 +38,7 @@
             "empty"
           ],
           "name": "string",
+          "requiresDiscovery": "boolean",
           "sourceLabel": "string",
           "sourceUrl": "string",
           "sources": [
@@ -57,35 +58,21 @@
       },
       "launch": {
         "claudeCode": {
-          "codexConfigOverrides": [
-            "empty"
-          ],
           "enabledEntryIds": [
             "empty"
           ],
           "harness": "string",
           "harnessManagedEntryIds": [
-            "empty"
-          ],
-          "mcpServers": {},
-          "pluginDirs": [
             "empty"
           ],
           "strictMcp": "boolean"
         },
         "codex": {
-          "codexConfigOverrides": [
-            "empty"
-          ],
           "enabledEntryIds": [
             "empty"
           ],
           "harness": "string",
           "harnessManagedEntryIds": [
-            "empty"
-          ],
-          "mcpServers": {},
-          "pluginDirs": [
             "empty"
           ],
           "strictMcp": "boolean"

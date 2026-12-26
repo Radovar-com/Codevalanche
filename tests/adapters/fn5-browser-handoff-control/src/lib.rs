@@ -95,6 +95,7 @@ fn hold_callback(browser: bool) {
 }
 pub mod logging {
     pub fn warn(_: &str, _: Option<serde_json::Value>) {}
+    pub fn info(_: &str, _: Option<serde_json::Value>) {}
 }
 /// FN-7 account custody (4919840a3) is unrelated to the browser handoff: no
 /// message here is a custody message, so every body reaches the lifecycle
@@ -142,6 +143,11 @@ pub mod proxy {
         }
         impl SessionCookieJar {
             pub fn current(&self, _: i64) -> Option<String> {
+                None
+            }
+            /// The wake reads the cookie with its sign-out fence; this jar
+            /// never holds one, as `current` never did.
+            pub fn native_snapshot(&self, _: i64) -> Option<(String, (), bool)> {
                 None
             }
             pub fn adopt_set_cookie(&self, _: &str, _: i64) -> bool {
@@ -202,6 +208,15 @@ pub mod authorities {
     use super::*;
     pub mod sidecar_http {
         use super::*;
+        /// The shell's `SidecarHttpError` answers `code()`; the unrelated
+        /// transport here always fails the same way.
+        #[derive(Debug, Clone, Copy)]
+        pub struct TransportFailed;
+        impl TransportFailed {
+            pub fn code(self) -> &'static str {
+                "update_check_transport_failed"
+            }
+        }
         pub struct Reply {
             pub status: u16,
             pub body: Option<Value>,
@@ -215,8 +230,8 @@ pub mod authorities {
             _: &str,
             _: Option<&str>,
             _: Option<std::time::Duration>,
-        ) -> Result<Reply, String> {
-            Err("unrelated transport".into())
+        ) -> Result<Reply, TransportFailed> {
+            Err(TransportFailed)
         }
         pub fn request_private_get_json(
             _: &str,
@@ -224,8 +239,8 @@ pub mod authorities {
             _: &str,
             _: &str,
             _: Option<std::time::Duration>,
-        ) -> Result<Reply, String> {
-            Err("unrelated transport".into())
+        ) -> Result<Reply, TransportFailed> {
+            Err(TransportFailed)
         }
     }
     pub mod update_backend_operations {

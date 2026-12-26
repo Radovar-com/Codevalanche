@@ -27,9 +27,21 @@ const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..")
 
 export const AGENT_CHAT_CONTAINER_FILE = "app/studio/_components/containers/AgentChatContainer.tsx"
 
+/** Files that together own the current chat render. */
+export const AGENT_CHAT_CONTAINER_OWNERS: readonly string[] = [
+  AGENT_CHAT_CONTAINER_FILE,
+  "app/studio/_components/containers/useAgentChatSessionState.ts",
+  "app/studio/_components/containers/useAgentChatModelAccess.ts",
+  "app/studio/_components/containers/useAgentChatDraftAttachments.ts",
+  "app/studio/_components/containers/useAgentChatComposerQueue.ts",
+  "app/studio/_components/containers/useAgentChatRunStream.ts",
+  "app/studio/_components/containers/useAgentChatTranscript.ts",
+  "app/studio/_components/containers/useAgentChatDelivery.ts",
+]
+
 /** The container and the modules the R2 steps moved out of it, one entry per step. */
 export const AGENT_CHAT_CONTAINER_FAMILY: readonly string[] = [
-  AGENT_CHAT_CONTAINER_FILE,
+  ...AGENT_CHAT_CONTAINER_OWNERS,
   // Lot E — E1 (R2 S1a): the queue claim a run holds, and its settlement.
   "app/studio/_components/containers/agentChatQueueSettlement.ts",
   // Chat split A (3 Dec): the model catalog, the voice model report and the send ledgers.

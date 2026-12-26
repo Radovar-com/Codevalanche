@@ -15,6 +15,7 @@ fn session(expires_at_ms: i64) -> AdmittedSession {
         issued_at_ms: 0,
         expires_at_ms,
         source_version: None,
+        account_subject: None,
     }
 }
 

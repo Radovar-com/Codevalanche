@@ -5,9 +5,12 @@ import test from 'node:test'
 import { CODEVALANCHE_UI_LOCALE_TAGS } from '../../lib/localization/codevalancheLocaleCatalog.ts'
 
 const root = new URL('../../', import.meta.url)
-test('installer offers all 17 application languages without a selector', () => {
+// The Windows installer builder ships no Tamil language file, so setup itself speaks English to a Tamil user; the app is
+// fully Tamil. Every other interface language must stay in the installer.
+const INSTALLER_LOCALES = CODEVALANCHE_UI_LOCALE_TAGS.filter(tag => tag !== 'ta')
+test('installer offers all 17 languages the installer builder supports, without a selector', () => {
   const config = JSON.parse(fs.readFileSync(new URL('desktop/src-tauri/tauri.conf.json', root), 'utf8'))
-  assert.equal(config.bundle.windows.nsis.languages.length, CODEVALANCHE_UI_LOCALE_TAGS.length)
+  assert.equal(config.bundle.windows.nsis.languages.length, INSTALLER_LOCALES.length)
   assert.equal(config.bundle.windows.nsis.displayLanguageSelector, false)
 })
 test('every installer message has 17 translations and no new literal can bypass the check', async () => {
@@ -16,7 +19,7 @@ test('every installer message has 17 translations and no new literal can bypass 
   const { validateInstallerLocalization, renderInstallerLangStrings } = await import('../../scripts/codevalanche-installer-localization.mjs')
   const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'))
   const sources = ['installer-ui.nsh', 'installer-hooks.nsh', 'installer-template.nsi'].map(name => fs.readFileSync(new URL(`desktop/src-tauri/${name}`, root), 'utf8'))
-  assert.deepEqual(catalog.languages.map((l: { tag: string }) => l.tag).sort(), [...CODEVALANCHE_UI_LOCALE_TAGS].sort())
+  assert.deepEqual(catalog.languages.map((l: { tag: string }) => l.tag).sort(), [...INSTALLER_LOCALES].sort())
   assert.deepEqual(validateInstallerLocalization(catalog, sources), [])
   const bad = structuredClone(catalog)
   delete bad.messages.CV_TXT_BTN_INSTALL.ro

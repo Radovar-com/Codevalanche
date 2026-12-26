@@ -213,7 +213,7 @@ pub(crate) fn publish(staged: &Path, path: &Path) -> Result<()> {
     let intent = sibling(path, PENDING);
     if !pending(path)? {
         // Keep the reservation on sync failure so the next open sees the intent.
-        let file = codevalanche_fs_journal::atomic::create_new_handle(&intent)
+        let file = codevalanche_fs_atomic::atomic::create_new_handle(&intent)
             .map_err(|e| StoreError::io("reserve restore generation", &intent, e))?;
         file.sync_all()
             .map_err(|e| StoreError::io("sync restore intent", &intent, e))?;

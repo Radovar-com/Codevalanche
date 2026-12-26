@@ -65,7 +65,7 @@ test("Back to bare /studio abandons an in-flight client switch and uses the serv
   let pendingNavigation: unknown = { workspaceId: "w", conversationId: "b", title: "B" }
   const requestTicket = { current: 3 }
   const effect = shellCallback("const shown = clientConversationSwitch", {
-    serverSelected: { selectedConversationId: "a" }, routeConversationId: null,
+    showsRequestedNewTask: false, serverSelected: { selectedConversationId: "a" }, routeConversationId: null,
     clientConversationSwitch: clientSwitch,
     conversationRequestTicketRef: requestTicket,
     conversationRequestAbortRef: { current: { abort: () => cancelled.push("b") } },
@@ -90,7 +90,7 @@ test("Back to bare /studio abandons an in-flight client switch and uses the serv
 test("bare /studio with no pending switch leaves the server selection alone", () => {
   let changed = false
   const effect = shellCallback("const shown = clientConversationSwitch", {
-    serverSelected: { selectedConversationId: "a" }, routeConversationId: null,
+    showsRequestedNewTask: false, serverSelected: { selectedConversationId: "a" }, routeConversationId: null,
     clientConversationSwitch: null, pendingConversationSlice: null, pendingConversationNavigation: null,
     setClientConversationSwitch: () => { changed = true },
     setPendingConversationSlice: () => { changed = true },

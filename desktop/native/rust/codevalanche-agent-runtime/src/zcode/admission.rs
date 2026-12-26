@@ -1,5 +1,8 @@
 //! The admission half of `zcodeCliExternalAgentProvider.ts`: every check that
 //! runs before ZCode starts, in Node's order, with Node's codes and sentences.
+use crate::ports::QualifiedProgram;
+use super::program::ZCodeProgram;
+use std::sync::Arc;
 use super::{contract, install::Installation, session};
 use crate::provider_routes::env::Env;
 use serde_json::Value;
@@ -15,6 +18,43 @@ fn refuse(code: &str, message: &str) -> Refusal {
     Refusal { code: code.into(), message: message.into() }
 }
 
+/// A native observation held only for the lifetime of this run.
+pub struct ConfirmedRun {
+    model: contract::ConfirmedModel,
+    pub(super) program: ZCodeProgram,
+}
+
+impl Admitted {
+    pub fn context_window(&self) -> Option<u64> {
+        match self.extra_model() {
+            Some(model) if model.native_id == self.model_id => Some(model.context_window),
+            Some(_) => None,
+            None => contract::context_window(&self.model_id),
+        }
+    }
+
+    pub(crate) fn catalog_current(&self) -> bool {
+        self.extra.as_ref().is_none_or(|run| run.program.assert_current().is_ok())
+    }
+
+    pub(crate) fn same_catalog_session(&self, next: &Self, session_id: &str) -> bool {
+        self.extra.is_some() && self.extra_model() == next.extra_model()
+            && self.model_id == next.model_id && self.reasoning_level == next.reasoning_level
+            && self.mode == next.mode && self.connection_id == next.connection_id
+            && self.home == next.home && self.binding == next.binding
+            && next.session_id.as_deref() == Some(session_id)
+            && self.installation.runtime == next.installation.runtime
+            && self.installation.bundle_path == next.installation.bundle_path
+            && self.installation.provider_config_path == next.installation.provider_config_path
+            && self.installation.builtin_provider_config_path == next.installation.builtin_provider_config_path
+            && self.catalog_current() && next.catalog_current()
+    }
+
+    pub(crate) fn extra_model(&self) -> Option<&contract::ConfirmedModel> {
+        self.extra.as_ref().map(|extra| &extra.model)
+    }
+}
+
 /// One run admitted. The Coding Plan credential lives here only for the run
 /// (it is written into the run's own home and removed after).
 #[derive(Clone)]
@@ -27,8 +67,9 @@ pub struct Admitted {
     pub user_data: PathBuf,
     pub installation: Installation,
     pub key: String,
-    /// `GLM-5.2` / `GLM-5-Turbo`.
-    pub model_id: &'static str,
+    /// Exact native spelling from the built-in contract or this run's probe.
+    pub model_id: String,
+    pub extra: Option<Arc<ConfirmedRun>>,
     /// `Err` is the message Node's variant resolution throws (the run fails `zcode_native_failed`).
     pub reasoning_level: Result<&'static str, String>,
     /// `None`: "Harness default" sends no mode.
@@ -77,6 +118,21 @@ fn same_path(left: &str, right: &Path) -> bool {
 /// Runs Node's checks. `inspect` and `read_key` are the two doors that touch the
 /// machine (the installation and the credential file).
 pub fn admit(request: &Request, inspect: &dyn Fn() -> Installation, read_key: &dyn Fn(&Path) -> Result<String, String>) -> Result<Admitted, Refusal> {
+    admit_with_catalog(request, inspect, read_key, None)
+}
+
+type Confirm<'a> = dyn Fn(&Installation, &str) -> Option<contract::ConfirmedModel> + 'a;
+
+fn unsupported() -> Refusal {
+    refuse("zcode_native_model_unsupported", "ZCode requires an exact model from the selected Coding Plan catalog.")
+}
+
+pub(crate) fn admit_with_catalog(
+    request: &Request,
+    inspect: &dyn Fn() -> Installation,
+    read_key: &dyn Fn(&Path) -> Result<String, String>,
+    confirm: Option<&Confirm<'_>>,
+) -> Result<Admitted, Refusal> {
     use crate::workspace::queue_transport::{classify_selection, Selection};
     let input = request.input;
     let choice = &request.policy_context["modelChoice"];
@@ -95,10 +151,11 @@ pub fn admit(request: &Request, inspect: &dyn Fn() -> Installation, read_key: &d
     {
         return Err(refuse("zcode_native_exact_binding_required", "ZCode requires the exact selected native Coding Plan connection, harness and model."));
     }
-    let wire_model = match model_id.as_str() {
-        "glm-5.2" => "GLM-5.2",
-        "glm-5-turbo" => "GLM-5-Turbo",
-        _ => return Err(refuse("zcode_native_model_unsupported", "ZCode requires an exact model from the selected Coding Plan catalog.")),
+    let builtin = match model_id.as_str() {
+        "glm-5.2" => Some("GLM-5.2"),
+        "glm-5-turbo" => Some("GLM-5-Turbo"),
+        _ if confirm.is_some() && selected == format!("zai-plan:{model_id}") => None,
+        _ => return Err(unsupported()),
     };
     let workspace_root = input["workspaceRoot"].as_str().unwrap_or("");
     let (workspace_id, conversation_id) = (workspace["id"].as_str().filter(|s| !s.is_empty()), workspace["conversationId"].as_str().filter(|s| !s.is_empty()));
@@ -150,7 +207,19 @@ pub fn admit(request: &Request, inspect: &dyn Fn() -> Installation, read_key: &d
     if !installation.from_bundle || !contract::version_supported(&installation.version) {
         return Err(refuse("zcode_protocol_incompatible", &contract::version_refusal(&installation.version, installation.from_bundle)));
     }
+    let (wire_model, extra, level) = if let Some(native) = builtin {
+        (native.to_owned(), None, None)
+    } else {
+        let program = ZCodeProgram::hold(&installation, true).map_err(|_| unsupported())?;
+        let model = confirm.and_then(|lookup| lookup(&installation, model_id)).ok_or_else(unsupported)?;
+        let level = contract::confirmed_reasoning(&model, model_id, &input["reasoningEffort"]).ok_or_else(unsupported)?;
+        program.assert_current().map_err(|_| unsupported())?;
+        (model.native_id.clone(), Some(Arc::new(ConfirmedRun { model, program })), Some(level))
+    };
     let key = read_key(&installation.provider_config_path).map_err(|message| refuse("zcode_native_failed", &message))?;
+    if let Some(proof) = &extra {
+        proof.program.assert_current().map_err(|_| unsupported())?;
+    }
     let user_data = request.env.get("CODEVALANCHE_DESKTOP_USER_DATA_DIR").filter(|r| crate::acp_connections::node_is_absolute(r));
     let Some(user_data) = user_data.map(PathBuf::from) else {
         return Err(refuse("zcode_native_failed", "zcode_native_user_data_required"));
@@ -169,7 +238,12 @@ pub fn admit(request: &Request, inspect: &dyn Fn() -> Installation, read_key: &d
         },
     )
     .map_err(|message| refuse("zcode_native_failed", message))?;
-    let reasoning_level = contract::variant(selected, input["reasoningEffort"].as_str().filter(|e| !e.is_empty() && e.encode_utf16().count() <= 64 && *e == e.trim())).map(contract::reasoning_level);
+    let reasoning_level = match level {
+        Some(value) => Ok(value),
+        None => contract::variant(selected, input["reasoningEffort"].as_str()
+            .filter(|e| !e.is_empty() && e.encode_utf16().count() <= 64 && *e == e.trim()))
+            .map(contract::reasoning_level),
+    };
     let mut environment = super::install::safe_environment(request.env);
     let home = prepared.home.to_string_lossy().into_owned();
     environment.insert("ZCODE_STORAGE_DIR".into(), home.clone());
@@ -190,6 +264,7 @@ pub fn admit(request: &Request, inspect: &dyn Fn() -> Installation, read_key: &d
         installation,
         key,
         model_id: wire_model,
+        extra,
         reasoning_level,
         mode,
         home: prepared.home,

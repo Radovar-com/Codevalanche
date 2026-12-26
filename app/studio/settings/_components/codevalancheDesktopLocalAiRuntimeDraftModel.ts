@@ -95,14 +95,26 @@ export function buildCodevalancheDesktopLocalAiRuntimeSavePatch(
  * The result of a save, normalized by the authority.
  *
  * Adopted rather than assumed: the writer clamps and defaults, so the pane
- * shows the value that was actually stored, and nothing stays dirty afterwards.
+ * shows the value that was actually stored. A field edited after `sent` left
+ * was not in that save and stays dirty.
  */
 export function adoptCodevalancheDesktopLocalAiRuntimeSaveResult(
   draft: CodevalancheDesktopLocalAiRuntimeDraft,
   saved: CodevalancheDesktopLocalAiRuntimeSettingsClient | null,
+  sent: CodevalancheDesktopLocalAiRuntimeDraft = draft,
 ): CodevalancheDesktopLocalAiRuntimeDraft {
-  const values = saved ?? draft.values
-  return { baseline: values, values, dirtyFields: [] }
+  const dirtyFields = draft.dirtyFields.filter((field) => draft.values[field] !== sent.values[field])
+  const baseline = { ...(saved ?? draft.values) } as Record<string, unknown>
+  const values = { ...baseline }
+  for (const field of dirtyFields) {
+    if (!saved) baseline[field] = sent.values[field]
+    values[field] = draft.values[field]
+  }
+  return {
+    baseline: baseline as unknown as CodevalancheDesktopLocalAiRuntimeSettingsClient,
+    values: values as unknown as CodevalancheDesktopLocalAiRuntimeSettingsClient,
+    dirtyFields,
+  }
 }
 
 /**

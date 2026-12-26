@@ -95,9 +95,9 @@ test("a missing report retains its existing missing outcome without an error", a
   assert.equal(result, "missing")
   assert.deepEqual(notices, [])
 })
-test("all 17 languages directly translate each cause and preserve its stable support code", async () => {
+test("all 18 languages directly translate each cause and preserve its stable support code", async () => {
   const translations = new Map<string, Set<unknown>>()
-  for (const locale of ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]) {
+  for (const locale of ["en", "ar", "de", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
     const exports: Record<string, Record<string, unknown>> = {}
     vm.runInNewContext(compile(fs.readFileSync(`lib/localization/bundles/${locale}Studio.ts`, "utf8")), { exports, require: studioBundleRequire })
     const copy = Object.values(exports)[0]!
@@ -109,5 +109,5 @@ test("all 17 languages directly translate each cause and preserve its stable sup
       translations.get(key)!.add(copy[key])
     }
   }
-  for (const [key, texts] of translations) assert.equal(texts.size, 17, key)
+  for (const [key, texts] of translations) assert.equal(texts.size, 18, key)
 })

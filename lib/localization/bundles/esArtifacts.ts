@@ -1,6 +1,7 @@
 import type { CodevalancheStudioArtifactsLocaleKey } from "../codevalancheStudioArtifactsLocaleKeys.ts"
 export const CODEVALANCHE_ARTIFACTS_MESSAGES_ES: Readonly<Record<CodevalancheStudioArtifactsLocaleKey, string>> = {
   "studio.artifacts.board": "Tablero",
+  "studio.artifacts.boardDamaged": "No se puede leer este tablero. Su archivo no se ha modificado.",
   "studio.artifacts.newBoard": "Nuevo tablero",
   "studio.artifacts.addToBoard": "Añadir al tablero",
   "studio.artifacts.fitBoard": "Ajustar todo",
@@ -87,6 +88,7 @@ export const CODEVALANCHE_ARTIFACTS_MESSAGES_ES: Readonly<Record<CodevalancheStu
   "studio.artifacts.weight": "Grosor de la fuente",
   "studio.artifacts.pages": "Páginas",
   "studio.artifacts.savePage": "Guardar como archivo",
+  "studio.artifacts.savingToDownloads": "Guardando en tu carpeta de Descargas.",
   "studio.artifacts.deletePage": "¿Eliminar la página?",
   "studio.artifacts.newVersion": "Nueva versión",
   "studio.artifacts.checkPassed": "La página pasó la verificación",
@@ -97,6 +99,7 @@ export const CODEVALANCHE_ARTIFACTS_MESSAGES_ES: Readonly<Record<CodevalancheStu
   "studio.artifacts.copySource": "Copiar código fuente",
   "studio.artifacts.openPage": "Abrir como página",
   "studio.artifacts.pageNewerApp": "Esta página se abre en una versión más reciente de la aplicación.",
+  "studio.artifacts.pageDamaged": "No se puede leer esta página. Su archivo no se ha modificado.",
   "studio.artifacts.pageMissing": "Esta página ya no existe.",
   "studio.artifacts.all": "Todos",
   "studio.artifacts.thisConversation": "Esta conversación",
@@ -168,6 +171,7 @@ export const CODEVALANCHE_ARTIFACTS_MESSAGES_ES: Readonly<Record<CodevalancheStu
   "studio.artifacts.pageVersionGone": "Esta versión ya no está disponible.",
   "studio.artifacts.boardFrameIssue": "Revisa las páginas seleccionadas y los nombres y tamaños de los marcos.",
   "studio.artifacts.boardFieldsIssue": "Revisa el título del tablero, los marcos y las notas.",
+  "studio.artifacts.boardTooLarge": "El tablero supera el límite de 64 KiB. Acorta o elimina algunas notas.",
   "studio.artifacts.projectBoardLimit": "El proyecto ha alcanzado el límite de tableros.",
   "studio.artifacts.boardConflict": "El tablero ha cambiado. Revisa la última versión.",
   "studio.artifacts.boardFrameDraft": "Guarda la página antes de duplicar el marco.",

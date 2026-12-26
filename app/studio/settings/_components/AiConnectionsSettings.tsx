@@ -10,7 +10,7 @@ import { CODEVALANCHE_ANTIGRAVITY_SIGN_IN } from "@/lib/desktop/codevalancheAcpA
 import type { AiConnectionsConnectValues } from "./aiConnectionsUiContracts"
 import { buildAiConnectionsAcpActions } from "./aiConnectionsAcpActions"
 import { startAiConnectionsAcpAuthentication } from "./aiConnectionsAcpAuthentication"
-import { completeAiConnectionsAcpManagement, completeAiConnectionsAcpSetup } from "./aiConnectionsAcpSetupFlow"
+import { completeAiConnectionsAcpManagement, completeAiConnectionsAcpSetup, aiConnectionsAcpSetupInit } from "./aiConnectionsAcpSetupFlow"
 import { buildAiConnectionsDedicatedAcpOffers, AiConnectionsDedicatedAcpOffersSchema, aiConnectionsDedicatedOfferId, type AiConnectionsDedicatedAgentId } from "./aiConnectionsAcpOffers"
 import { codevalancheDedicatedAcpAgentLabel, codevalancheExternalAgentRoute } from "@/lib/desktop/codevalancheDedicatedAcpAgent"
 import { resolveCodevalancheDesktopExternalHost, openCodevalancheDesktopExternalWithBrowserFallback } from "@/lib/desktop/codevalancheDesktopHostContract"
@@ -24,7 +24,7 @@ import { createAiConnectionsPendingIntentJournal } from "./aiConnectionsPendingI
 import { readCodevalancheDesktopModelsAuthorityProfileScope } from "@/lib/desktop/codevalancheDesktopModelsAuthoritySnapshot"
 import { buildAiConnectionsOffers, canReconnectAiConnection } from "./aiConnectionsOffers"
 import { buildAiConnectionsConfiguredActions } from "./aiConnectionsConfiguredActions"
-import { withAiConnectionsApiKeyRoute } from "./aiConnectionsApiKeyRoute"
+import { apiKeyChatUnavailable, withAiConnectionsApiKeyRoute } from "./aiConnectionsApiKeyRoute"
 import { aiConnectionsAutoVerifyKey, aiConnectionsInventoryRetryDelayMs, aiConnectionsInventoryUnreadable, listAiConnectionsAutoObserveTargets, listAiConnectionsAutoVerifyTargets } from "./aiConnectionsAutoVerify"
 import { useAiConnectionsFocus } from "./useAiConnectionsFocus"
 import { AiConnectionsRuntimeSetup } from "./AiConnectionsRuntimeSetup"
@@ -90,13 +90,14 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
       if (ticket === runtimeRead.current && qualified.ok) setQualification(qualified.report)
     }),
       supplied ? Promise.resolve() : fetchCodevalancheDesktopRuntimeInventory({ refresh }).then(runtime => {
-        if (ticket === runtimeRead.current) setRuntimeInventory(runtime.ok ? runtime.inventory : null)
+        // A read that failed is not news: what the last one saw stays (another profile starts empty).
+        if (ticket === runtimeRead.current && runtime.ok) setRuntimeInventory(runtime.inventory)
       }),
       requestCodevalancheRoute(codevalancheRoutePath("/api/codevalanche-desktop/providers/acp/connections"), { cache: "no-store" }).then(async response => {
-        if (!response.ok) return []
+        if (!response.ok) return
         const payload = await response.json(), parsed = AiConnectionsDedicatedAcpOffersSchema.safeParse(payload?.agents)
-        return payload?.ok === true && parsed.success ? parsed.data : []
-      }).catch(() => []).then(agents => { if (ticket === runtimeRead.current) setDedicatedAgents(agents) })])
+        if (ticket === runtimeRead.current && payload?.ok === true && parsed.success) setDedicatedAgents(parsed.data)
+      })])
     if (ticket === runtimeRead.current) setRuntimeReadDone(true)
   }, [])
   const owner = getAiConnectionsClientOwner(profileScope)
@@ -113,6 +114,7 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
   const operations = useSyncExternalStore(owner.subscribe, owner.read, owner.read)
   const api = useMemo(() => createAiConnectionApiActions({ owner, fetchImpl: scopedFetch }), [owner, mounted, scopedFetch])
   const managed = useMemo(() => createAiConnectionsManagedBrowserActions({ owner, journal, fetchImpl: scopedFetch, refresh: () => refreshAiConnectionsClientInventory(profileScope),
+    onCodexReconnect: () => routeInputs.current.enable("codex", profileScope),
     onAuthenticationObserved: () => refreshAiConnectionsClientModels(profileScope),
     onRepair: repair => { openCodevalancheProviderOfficialAction(repair === "zcode_setup" ? "zai" : "google", repair === "zcode_setup" ? "sign_in_help" : "subscribe") },
   }), [owner, journal, scopedFetch, profileScope])
@@ -170,12 +172,18 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
   }, [mounted, active, profileScope, liveInventory, inventoryRetry])
   const initialConnectionId = useAiConnectionsFocus(entries)
   const clis = mergeAiConnectionsRuntimeClis(qualification?.clis, runtimeInventory ?? input.runtimeInventory)
-  async function enableLegacyRoute(driver: string) {
+  async function enableLegacyRoute(driver: string, reconnectScope?: string | null) {
     const row = input.model?.providerRows.find(row => row.providerId === driver)
     if (!row) throw new CodevalancheSettingsError("connection_settings_unavailable")
+    if (reconnectScope !== undefined) {
+      if (!reconnectScope || reconnectScope !== profileScope || readCodevalancheDesktopModelsAuthorityProfileScope() !== reconnectScope)
+        throw new CodevalancheSettingsError("connection_profile_changed")
+      if (row.activation !== "disabled") return
+      if (!input.model?.canSave || input.isLoading || row.isReadOnly) throw new CodevalancheSettingsError("connection_settings_unavailable")
+    }
     if (!row.enabled) await input.onProviderSave({ providerId: row.providerId, enabled: true, baseUrlOverride: row.endpointValue,
       secretName: row.secretRefName, pinnedModelId: row.pinnedModelId,
-      hiddenModelIds: row.modelVisibilityOptions.filter(model => !model.visible).map(model => model.id) })
+      ...(reconnectScope === undefined ? { hiddenModelIds: row.modelVisibilityOptions.filter(model => !model.visible).map(model => model.id) } : {}) })
   }
   const canAct = mounted && owner.isAvailable() && !!profileScope && readCodevalancheDesktopModelsAuthorityProfileScope() === profileScope
   // The page checks, on its own, keys that were already saved when it opened (a restart, an earlier "Verify later"),
@@ -209,8 +217,8 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
   const signInChecking = (entry: CodevalancheConfiguredConnection) => active && listAiConnectionsAutoObserveTargets([entry], observedSignIns,
     // Never for ever: only while the first read runs, or for a check this page will make (the same gate as above).
     connection => !runtimeReadDone || canAct && !(journal && restoredScope !== profileScope) && canReconnectAiConnection(connection, clis)).length > 0
-  const routeInputs = useRef({ rows: () => input.model?.providerRows, entries: () => entries, save: input.onProviderSave })
-  routeInputs.current = { rows: () => input.model?.providerRows, entries: () => entries, save: input.onProviderSave }
+  const routeInputs = useRef({ rows: () => input.model?.providerRows, entries: () => entries, save: input.onProviderSave, enable: enableLegacyRoute })
+  routeInputs.current = { rows: () => input.model?.providerRows, entries: () => entries, save: input.onProviderSave, enable: enableLegacyRoute }
   const apiKeyRoute = useMemo(() => withAiConnectionsApiKeyRoute({ rows: () => routeInputs.current.rows(), entries: () => routeInputs.current.entries(),
     save: change => routeInputs.current.save(change) }), [])
   // A key its provider accepted switches the provider's route on, so its models reach the composer.
@@ -222,8 +230,7 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
   const connectAcpRequest = (offerId: string, request: CodevalancheAcpSetupRequest | null) => owner.run({ offerId }, async () => {
     if (!request) return { state: "failed", connectionId: null }
     return completeAiConnectionsAcpSetup({
-      post: () => scopedFetch(codevalancheRoutePath("/api/codevalanche-desktop/providers/acp/connections"), { method: "POST",
-        headers: { "content-type": "application/json" }, body: JSON.stringify(request) }),
+      post: () => scopedFetch(codevalancheRoutePath("/api/codevalanche-desktop/providers/acp/connections"), aiConnectionsAcpSetupInit(request)),
       enableRoute: () => enableLegacyRoute(request.kind === "dedicated" ? codevalancheExternalAgentRoute("dedicated:" + request.agentId).driverId : "acp"),
       refresh: () => refreshAiConnectionsClientInventory(profileScope),
     })
@@ -276,7 +283,10 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
         ?? getCodevalancheDesktopAiProviderDefinition(entry.driverId)?.label ?? (entry.driverId === "kimi" ? "Kimi Code" : entry.driverId),
       category: entry.kind === "api_key" ? "api_key" : entry.kind === "local" ? "local" : entry.driverId === "kimi" ? "sign_in" : "agents",
       accountLabel: entry.label || t("settings.aiConnections.method." + (entry.kind === "api_key" ? "api_key" : entry.method)),
-      methodLabel: t("settings.aiConnections.method." + (entry.kind === "api_key" ? "api_key" : entry.method)), environmentLabel: t("settings.aiConnections.environmentThisComputer"),
+      methodLabel: entry.kind === "api_key" && apiKeyChatUnavailable(entry.driverId)
+        ? t("settings.aiConnections.chatUnavailable")
+        : t("settings.aiConnections.method." + (entry.kind === "api_key" ? "api_key" : entry.method)),
+      environmentLabel: t("settings.aiConnections.environmentThisComputer"),
       scopeLabel: t("settings.aiConnections.scopeAllProjects"),
       catalogFreshness: currentSnapshot ? currentSnapshot.answerError ? "stale" : "current" : "unknown",
       checking: signInChecking(entry),
@@ -341,6 +351,9 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
   return <div className={SETTINGS_PAGE_CLASS}>
     {input.error ? <InlineError>{input.error}</InlineError> : null}
     {input.notice ? <p role="status" className={AI_CONNECTION_COPY_CLASS}>{input.notice}</p> : null}
+    {currentSnapshot?.presentation?.providerCatalogs?.some(item =>
+      item.providerId === "codex" && item.state === "error" && item.error === "host_config_isolation_failed")
+      ? <Banner tone="warning" data-testid="settings-ai-codex-catalog-configuration">{t("settings.aiConnections.codexCatalogConfiguration")}</Banner> : null}
     {encryptionUnavailable ? <ApiKeysStatusNotice status="encryption_unavailable" /> : null}
     {/* n10 native rule (Maintainer, 15 Nov 2026): agents still start; the owner is told. */}
     {entries.some(entry => entry.stateVector.policy.reason === "configuration_unreadable")
@@ -369,9 +382,13 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
         if (entry.kind === "api_key" && entry.driverId === "openai-compatible-cloud" && entry.runConfig && api.available
           && entry.stateVector.configuration.freshness === "current" && entry.stateVector.mutationState === "idle") actions.push({
           id: "configure-cloud", connectionId: entry.connectionId, label: message("settings.aiConnections.compatibleCloudEndpoint"), applies: "next_run", input: "endpoint", publicCloud: true,
-          initialValue: entry.runConfig.baseUrl, run: baseUrl => api.patch(entry, { runConfig: { baseUrl, protocol: "chat_completions" } }, { operation: "preserve" }),
+          initialValue: entry.runConfig.baseUrl, keyForNewEndpoint: entry.stateVector.credentialRef !== null,
+          run: (baseUrl, secret) => api.patch(entry, { runConfig: { baseUrl, protocol: "chat_completions" } }, secret ? { operation: "set", value: secret } : { operation: "preserve" }),
         })
+        const needsReconnect = entry.driverId === "codex" && entry.stateVector.auth.state === "authenticated"
+          && providerSettings(entry)?.activation === "disabled"
         return actions.filter(action => action.id !== "reconnect" || journal !== null && restoredScope === profileScope)
+          .map(action => needsReconnect && action.id === "reconnect" ? { ...action, providerDisabled: true } : action)
       }}
       repairContent={entry => <>{entry.harnessId === "codex" && entry.kind === "native_account" && entry.profileId === null ? <CodexOwnHistorySignInRow /> : null}{entry.kind !== "api_key" && entry.kind !== "local" && entry.kind !== "external_agent"
         && ["absent", "incompatible", "failed", "preparing"].includes(entry.stateVector.install.state) ? <AiConnectionsRuntimeSetup
@@ -379,7 +396,9 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
           clis={clis.filter(cli => cli.cliId === aiConnectionCliId(entry))}
           onChanged={async () => { await readRuntime(true); await refreshAiConnectionsClientInventory(profileScope) }} /> : null}</>}
       // Round 2 (#10): a key's own models are added from one field right under its list, and listed in it.
-      modelsContent={entry => <><AiConnectionModelsOptions key={entry.connectionId} {...modelProps(entry)} />
+      modelsContent={entry => entry.kind === "api_key" && apiKeyChatUnavailable(entry.driverId)
+        ? <p role="status" className={AI_CONNECTION_COPY_CLASS}>{t("settings.aiConnections.chatUnavailable")}</p>
+        : <><AiConnectionModelsOptions key={entry.connectionId} {...modelProps(entry)} />
         {entry.kind === "api_key" ? <AiConnectionCustomModels key={"custom:" + entry.connectionId} {...modelProps(entry)} /> : null}</>}
       limitsContent={entry => <AiConnectionLimitsCard entry={entry} profileKey={input.connectionsProfileKey ?? null} />}
       cliContent={entry => entry.kind === "api_key" || entry.kind === "local" || entry.kind === "external_agent" ? null
@@ -401,7 +420,7 @@ export function AiConnectionsSettings(input: AiConnectionsSettingsProps) {
       favoritesContent={input.favorites}
       localContent={input.localContent} initialView={input.initialView}
       // Round 2 (#12): "Update CLIs automatically" is the last row of the AI apps card, not a block under it.
-      listFooter={<><AiConnectionsRuntimeSetup clis={clis} footer={input.cliAutoUpdateControl} onChanged={async () => {
+      listFooter={<><AiConnectionsRuntimeSetup clis={clis} reading={!runtimeReadDone} footer={input.cliAutoUpdateControl} onChanged={async () => {
         await readRuntime(true)
         await refreshAiConnectionsClientInventory(profileScope)
       }} />{currentSnapshot && input.model ? <UnsupportedSavedProviders rows={listCodevalancheDesktopUnsupportedSavedProviderRows(input.model)} /> : null}</>} />

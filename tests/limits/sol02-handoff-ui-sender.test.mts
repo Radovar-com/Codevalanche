@@ -2,14 +2,24 @@ import "../_helpers/codevalancheTestSandboxIsolate.mts"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import test from "node:test"
+import { createElement } from "react"
+import { renderToString } from "react-dom/server"
 import ts from "typescript"
 import { registerRepositoryImportResolution } from "../_helpers/sessionTestHelpers.mts"
 import { sol02Receipt } from "../_helpers/sol02SteerRendererHarness.mts"
 registerRepositoryImportResolution()
 const { createAgentChatSteerUiRuntime } = await import("../../app/studio/_components/containers/agentChatSteerUiRuntime.ts")
+const { useAgentChatSteerReceiptPresentation } = await import("../../app/studio/_components/containers/useAgentChatSteerReceiptPresentation.ts")
+
+/** The page's own receipts, from its real hook. */
+function pageReceipts() {
+  let receipts: ReturnType<typeof useAgentChatSteerReceiptPresentation> | undefined
+  renderToString(createElement(() => { receipts = useAgentChatSteerReceiptPresentation({ tenantId: "tenant", userId: "user" }, "workspace_A:conversation_A"); return null }))
+  return receipts!
+}
 
 function sender() {
-  const source = fs.readFileSync("app/studio/_components/containers/AgentChatContainer.tsx", "utf8")
+  const source = fs.readFileSync("app/studio/_components/containers/useAgentChatDelivery.ts", "utf8")
   const ast = ts.createSourceFile("container.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   let node: ts.FunctionDeclaration | undefined
   const visit = (value: ts.Node) => { if (ts.isFunctionDeclaration(value) && value.name?.text === "steerRunningAgent") node = value; ts.forEachChild(value, visit) }
@@ -29,7 +39,7 @@ function sender() {
     readComposer: () => state, project: entry => { entries.push(entry); state.localEntries.push(entry) },
     changePrompt: prompt => { state.agentPrompt = prompt; patches.push(prompt) }, rememberPending() {}, forgetPending() {}, onUnknown() {},
   }) })
-  const bindings = { steerReceipts: { isCurrent: () => true }, followUpCapability: { effectiveBehavior: "steer", steerSupported: true }, steerOutbox: runtime }
+  const bindings = { followUpCapability: { effectiveBehavior: "steer", steerSupported: true }, steerOutbox: runtime, steerReceipts: pageReceipts() }
   const compiled = ts.transpileModule(node.getText(ast), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
   const invoke = new Function(...Object.keys(bindings), compiled + ";return steerRunningAgent")(...Object.values(bindings))
   const attempt = { runId: "run_A", messageId: "intent_A", message: "exact text" }

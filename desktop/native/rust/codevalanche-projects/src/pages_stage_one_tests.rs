@@ -251,7 +251,7 @@ fn wrong_project_or_read_only_role_cannot_delete() {
 }
 
 #[test]
-fn closed_turn_records_only_observed_html_paths_and_remembers_the_physical_copy() {
+fn closed_turn_records_only_the_results_it_wrote_and_remembers_the_physical_copy() {
     let f = Fixture::new();
     let m = registry::read_manifest_raw(&f.ctx, &f.workspace).unwrap();
     let copy = crate::git::owned_worktree_path(&f.ctx, &m, "chat");
@@ -263,8 +263,9 @@ fn closed_turn_records_only_observed_html_paths_and_remembers_the_physical_copy(
     let turns = codevalanche_fs_journal::turn::TurnStore::open(&copy, &state).unwrap();
     let started = turns.begin("observed-turn", 100).unwrap();
     disk::write(copy.join("made.html"), "<h1>Agent work</h1>").unwrap();
-    disk::write(copy.join("notes.txt"), "ordinary").unwrap();
-    record_html_file_scopes(
+    disk::write(copy.join("shot.png"), [137, 80, 0, 1]).unwrap();
+    disk::write(copy.join("build.rs"), "not a result").unwrap();
+    record_file_scopes(
         &f.ctx,
         &f.workspace,
         "chat",
@@ -273,11 +274,11 @@ fn closed_turn_records_only_observed_html_paths_and_remembers_the_physical_copy(
         &serde_json::to_value(started).unwrap(),
     )
     .unwrap();
-    assert!(html_file_scopes(&f.ctx, &f.workspace, "chat")
+    assert!(file_scopes(&f.ctx, &f.workspace, "chat")
         .unwrap()
         .is_empty());
     let closed = turns.finish("observed-turn", 200).unwrap();
-    record_html_file_scopes(
+    record_file_scopes(
         &f.ctx,
         &f.workspace,
         "chat",
@@ -286,8 +287,8 @@ fn closed_turn_records_only_observed_html_paths_and_remembers_the_physical_copy(
         &serde_json::to_value(closed).unwrap(),
     )
     .unwrap();
-    let scopes = html_file_scopes(&f.ctx, &f.workspace, "chat").unwrap();
-    assert_eq!(scopes.keys().collect::<Vec<_>>(), vec!["made.html"]);
+    let scopes = file_scopes(&f.ctx, &f.workspace, "chat").unwrap();
+    assert_eq!(scopes.keys().collect::<Vec<_>>(), vec!["made.html", "shot.png"]);
     assert_eq!(scopes["made.html"]["kind"], "copy");
     assert_eq!(scopes["made.html"]["runId"], "r");
     assert_eq!(
@@ -400,4 +401,37 @@ fn version_append_accepts_the_specified_person_author_without_fabricating_an_age
     assert_eq!(page.latest().unwrap().version, 2);
     assert_eq!(page.latest().unwrap().by, by);
     assert_eq!(page.versions[0].by["kind"], "agent");
+}
+
+#[test]
+fn a_page_whose_saved_file_changed_or_is_gone_can_still_be_deleted() {
+    for gone in [false, true] {
+        let f = Fixture::new();
+        let page = f.publish("first", "one", &f.args()).unwrap();
+        let id = page["page_id"].as_str().unwrap();
+        let saved = f.root().join(id).join("v0001/index.html");
+        if gone { disk::remove_file(&saved).unwrap() } else { disk::write(&saved, "changed outside").unwrap() }
+        assert!(read(&f.ctx, &f.workspace, id).is_err());
+        delete_page(&f.ctx, &f.workspace, id).unwrap();
+        assert!(!f.root().join(id).exists());
+        assert!(list(&f.ctx, &f.workspace).unwrap().is_empty());
+    }
+}
+
+#[test]
+fn a_page_that_got_a_new_version_comes_first_in_the_list() {
+    let mut f = Fixture::new();
+    let mut args = f.args();
+    let first = f.publish("first", "one", &args).unwrap();
+    f.ctx.now = "2026-11-27T10:00:00.000Z".into();
+    let second = f.publish("first", "two", &args).unwrap();
+    let order = |f: &Fixture| list(&f.ctx, &f.workspace).unwrap().iter().map(|row| row["pageId"].clone()).collect::<Vec<_>>();
+    assert_eq!(order(&f), [second["page_id"].clone(), first["page_id"].clone()]);
+    f.ctx.now = "2026-11-28T10:00:00.000Z".into();
+    args["page_id"] = first["page_id"].clone();
+    args["base_version"] = json!(1);
+    disk::write(f.run_root.join(args["path"].as_str().unwrap()), "<p>second version</p>").unwrap();
+    f.publish("first", "three", &args).unwrap();
+    assert_eq!(order(&f), [first["page_id"].clone(), second["page_id"].clone()]);
+    assert_eq!(list(&f.ctx, &f.workspace).unwrap()[0]["updatedAt"], f.ctx.now);
 }

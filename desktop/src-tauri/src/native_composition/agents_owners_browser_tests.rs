@@ -5,10 +5,13 @@ use std::{thread, time::Duration};
 
 const W: &str = "ws_oracle";
 
+/// Read next to this source file, so the FN-5 owned-preview harness that
+/// compiles this module from another crate finds the same recording.
 fn fixture() -> Value {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/fixtures/fn3-agent-runtime/workspace_owners/node.json");
-    serde_json::from_slice(&std::fs::read(path).expect("oracle fixture")).unwrap()
+    serde_json::from_str(include_str!(
+        "../../../../tests/fixtures/fn3-agent-runtime/workspace_owners/node.json"
+    ))
+    .unwrap()
 }
 fn list() -> Value {
     json!({ "action": "list" })
@@ -70,6 +73,7 @@ fn an_already_disconnected_ask_does_not_claim_a_queued_command() {
         created_at: Instant::now(),
         claimed_at: None,
         started: false,
+        waiting_for_tab: false,
     });
 
     let old = AtomicBool::new(true);
@@ -167,4 +171,81 @@ fn the_queue_is_bounded_and_needs_a_registered_client() {
     for thread in waiting {
         assert_eq!(thread.join().unwrap()["error"], "embedded_browser_run_cancelled");
     }
+}
+
+/// 23 Dec 2026: the page no longer holds a connection open for commands, so a queued one is
+/// announced, and the read it causes takes it.
+#[test]
+fn a_queued_command_is_announced_and_the_next_plain_read_takes_it() {
+    let b = Arc::new(EmbeddedBrowserBroker::default());
+    let (told, queued) = std::sync::mpsc::channel();
+    let told = Mutex::new(told);
+    b.on_queued(move || told.lock().unwrap().send(()).unwrap());
+    b.register(W, "c1", true);
+    assert!(queued.try_recv().is_err(), "a registration queues nothing");
+    let stop = Arc::new(AtomicBool::new(false));
+    let run = {
+        let (b, stop) = (b.clone(), stop.clone());
+        thread::spawn(move || b.request(W, "run", list(), &stop))
+    };
+    queued.recv_timeout(Duration::from_secs(5)).expect("the queued command was not announced");
+    let taken = ask(&b, "c1", 0);
+    let id = taken[0]["id"].as_str().unwrap().to_owned();
+    assert!(b.begin(W, "c1", &id));
+    assert!(b.complete(W, "c1", &id, &json!({"ok":true})));
+    assert_eq!(run.join().unwrap(), json!({"ok":true}));
+    assert!(queued.try_recv().is_err(), "one command, one announcement");
+}
+
+fn act(b: &Arc<EmbeddedBrowserBroker>, action: &str, stop: &Arc<AtomicBool>) -> thread::JoinHandle<Value> {
+    let (b, stop, request) = (b.clone(), stop.clone(), json!({ "action": action, "tabId": "tab-1" }));
+    thread::spawn(move || b.request(W, "run", request, &stop))
+}
+/// The Studio's held ask, answered with the one command it took.
+fn serve(b: &EmbeddedBrowserBroker) -> Value {
+    let taken = b.wait(W, "c1", 5_000, &AtomicBool::new(false)).unwrap();
+    let command = taken.into_iter().next().expect("a command to serve");
+    let id = command["id"].as_str().unwrap();
+    assert!(b.begin(W, "c1", id) && b.complete(W, "c1", id, &json!({ "ok": true })));
+    command["request"].clone()
+}
+
+/// "Take over": the page belongs to the person until "Give back", however long
+/// that takes; then a look runs, and an action aimed at the old page does not.
+#[test]
+fn a_tab_the_person_took_over_gets_no_command_until_it_is_given_back() {
+    let bound = Duration::from_millis(100);
+    let b = Arc::new(EmbeddedBrowserBroker::with_bounds(bound, Duration::from_secs(30)));
+    b.register(W, "c1", true);
+    assert!(!b.hold(W, "someone-else", "tab-1", true), "only the project's own Studio");
+    assert!(b.hold(W, "c1", "tab-1", true));
+    let running = Arc::new(AtomicBool::new(false));
+    let (click, look) = (act(&b, "click", &running), act(&b, "snapshot", &running));
+    // Longer than the Studio's bound: neither is offered, neither times out.
+    assert_eq!(b.wait(W, "c1", 400, &AtomicBool::new(false)), Some(Vec::new()));
+    assert!(!click.is_finished() && !look.is_finished());
+    // Another tab of the project is not held.
+    let other = { let b = b.clone(); thread::spawn(move || b.request(W, "run", json!({"action":"click","tabId":"tab-2"}), &AtomicBool::new(false))) };
+    assert_eq!(serve(&b)["tabId"], "tab-2");
+    assert_eq!(other.join().unwrap(), json!({ "ok": true }));
+
+    assert!(b.hold(W, "c1", "tab-1", false));
+    assert_eq!(serve(&b)["action"], "snapshot");
+    assert_eq!(look.join().unwrap(), json!({ "ok": true }));
+    assert_eq!(click.join().unwrap(), json!({ "ok": false, "error": GIVEN_BACK }));
+    // Given back: the next click runs as always.
+    let click = act(&b, "click", &running);
+    assert_eq!(serve(&b)["action"], "click");
+    assert_eq!(click.join().unwrap(), json!({ "ok": true }));
+}
+
+#[test]
+fn stop_ends_a_command_that_waits_for_the_persons_tab() {
+    let b = Arc::new(EmbeddedBrowserBroker::with_bounds(Duration::from_millis(1), Duration::from_secs(30)));
+    b.register(W, "c1", true);
+    assert!(b.hold(W, "c1", "tab-1", true));
+    let stop = Arc::new(AtomicBool::new(false));
+    let click = act(&b, "click", &stop);
+    stop.store(true, Ordering::Release);
+    assert_eq!(click.join().unwrap(), json!({ "ok": false, "error": "embedded_browser_run_cancelled" }));
 }

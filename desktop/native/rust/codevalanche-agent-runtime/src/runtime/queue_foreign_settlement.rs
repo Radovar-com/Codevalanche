@@ -150,4 +150,10 @@ impl QueueRunOwner for Proving<'_> {
     fn conversation_deleted(&self, scope: &Scope<'_>) -> ProjectsResult<bool> {
         QueueRunOwner::conversation_deleted(self.runtime, scope)
     }
+    fn holds_automatic(&self, scope: &Scope<'_>) -> bool {
+        QueueRunOwner::holds_automatic(self.runtime, scope)
+    }
+    fn take_ended_hold(&self, scope: &Scope<'_>) -> bool {
+        QueueRunOwner::take_ended_hold(self.runtime, scope)
+    }
 }

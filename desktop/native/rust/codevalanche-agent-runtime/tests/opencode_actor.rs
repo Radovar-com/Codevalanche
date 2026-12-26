@@ -340,3 +340,36 @@ fn a_native_error_fails_the_turn_and_a_truncated_finish_is_not_a_success() {
     assert_eq!(ran.done.failure.as_deref(), Some("opencode_turn_incomplete"), "{:?}", ran.events());
     ran.assert_clean();
 }
+
+#[test]
+fn the_tokens_of_a_turn_are_those_opencode_counted_for_each_of_its_messages() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let world = world();
+    let admitted = world.admit(&Key).unwrap();
+    let message = |id: &str, finish: &str, tokens: Value| {
+        let mut event = assistant(true);
+        let info = &mut event["properties"]["info"];
+        info["id"] = json!(id);
+        info["finish"] = json!(finish);
+        info["tokens"] = tokens;
+        json!({"emit": event})
+    };
+    let zeros = json!({"input":0,"output":0,"reasoning":0,"cache":{"read":0,"write":0}});
+    let used = json!({"input":100,"output":20,"reasoning":7,"cache":{"read":50,"write":5}});
+    let steps = vec![
+        message("msg_a0", "tool-calls", zeros),
+        message("msg_a0", "tool-calls", used.clone()),
+        // The same message told again counts once.
+        message("msg_a0", "tool-calls", used),
+        json!({"emit": assistant(false)}),
+        json!({"emit": part("done")}),
+        message("msg_a1", "stop", json!({"input":30,"output":4,"reasoning":0,"cache":{"read":150,"write":0}})),
+    ];
+    let ran = run(&world, admitted, steps, json!({}), vec![]);
+    assert_eq!(ran.done.failure, None, "{:?}", ran.events());
+    let results = ran.sink.1.lock().unwrap();
+    assert_eq!(
+        results.last().unwrap().usage,
+        Some(json!({"inputTokens":130,"outputTokens":31,"cacheReadInputTokens":200,"cacheCreationInputTokens":5,"reasoningOutputTokens":7}))
+    );
+}

@@ -143,13 +143,7 @@ pub fn ensure(ctx: &Context, generation: Arc<AtomicU64>) {
         cell.asked = ctx.now_ms;
         cell.due = ctx.now_ms + RETRY_MS;
     }
-    let context = Context {
-        user_data: ctx.user_data.clone(),
-        env: ctx.env.clone(),
-        now_ms: ctx.now_ms,
-        transport: ctx.transport.clone(),
-        custody: ctx.custody.clone(),
-    };
+    let context = ctx.clone();
     std::thread::spawn(move || {
         let tags = crate::release_asset::fetch(&context, TAGS_URL, 4096, std::time::Instant::now(), "claude_channel_unavailable")
             .ok()

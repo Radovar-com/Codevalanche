@@ -49,6 +49,8 @@ struct FakeEngine {
     answer_body: Mutex<String>,
     ticking: AtomicBool,
     hold_reply: Mutex<Option<Arc<lost_confirmation::HoldReply>>>,
+    /// Holds the next runs check (a GET) before it is answered.
+    hold_check: Mutex<Option<Arc<lost_confirmation::HoldReply>>>,
 }
 
 fn reply(status: u16, body: Value) -> Result<EngineResponse, EngineError> {
@@ -166,6 +168,13 @@ impl Engine for SharedEngine {
             let header = |name: &str| request.headers.iter().find(|(key, _)| *key == name).map(|(_, value)| value.clone());
             if request.method == "POST" {
                 engine.posts.lock().unwrap().push((request.path.clone(), header(COMMAND_ID_HEADER), header(COMMAND_SCOPE_HEADER)));
+            }
+            if request.method == "GET" && request.path == BASE {
+                let hold = engine.hold_check.lock().unwrap().take();
+                if let Some(hold) = hold {
+                    hold.recorded.notify_one();
+                    hold.release.notified().await;
+                }
             }
             // The engine's receipts: a known id answers its stored reply, marked.
             let key = header(COMMAND_ID_HEADER).filter(|_| request.method == "POST").map(|id| format!("{}\u{0}{id}", header(COMMAND_SCOPE_HEADER).unwrap_or_default()));
@@ -591,4 +600,117 @@ async fn restart_concurrent_host_removal_ends_the_retry_without_claiming_confirm
     assert_eq!(host.list_devices()["devices"].as_array().unwrap().len(), 1);
     assert!(engine.posts.lock().unwrap().is_empty());
     host.stop().await;
+}
+
+/// Reads that start together away from home (the list, a conversation, a
+/// followed run) share one relay socket: the relay closes a device's older
+/// socket when a second one logs in, and that is not a removal.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn away_from_home_reads_that_start_together_do_not_end_the_pairing() {
+    let a = tempfile::tempdir().unwrap();
+    let b = tempfile::tempdir().unwrap();
+    let engine = Arc::new(FakeEngine::default());
+    let (relay, origin) = fake_relay::FakeRelay::start().await;
+    let (host, client, pc, _) = paired(a.path(), b.path(), &engine, Some((Arc::clone(&relay), origin.clone()))).await;
+    drop(client);
+    // Codevalanche opened again: no relay socket yet.
+    let client = Arc::new(reopen(b.path()));
+    client.dial_relay_at(Some(origin));
+    let logins = || relay.phone_logins.lock().unwrap().iter().filter(|kind| *kind == "device").count();
+    let before = logins();
+    let reads: Vec<_> = (0..4)
+        .map(|_| {
+            let (client, pc) = (Arc::clone(&client), pc.clone());
+            tokio::spawn(async move { client.check(&pc).await.unwrap().state })
+        })
+        .collect();
+    for read in reads {
+        assert_eq!(read.await.unwrap(), PcPresence::Connected { route: PcRoute::Internet });
+    }
+    assert_eq!(client.check(&pc).await.unwrap().state, PcPresence::Connected { route: PcRoute::Internet });
+    assert_eq!(logins() - before, 1, "one socket for all of them");
+    host.stop().await;
+}
+
+/// A rename made while the first read after Allow is under way is kept.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_rename_made_while_the_approval_is_confirmed_is_kept() {
+    let a = tempfile::tempdir().unwrap();
+    let b = tempfile::tempdir().unwrap();
+    let engine = Arc::new(FakeEngine::default());
+    let (host, _, _) = host::start_host_on(a.path(), Arc::new(Factory(Arc::clone(&engine))), true, "127.0.0.1", None).await;
+    let client = Arc::new(reopen(b.path()));
+    let pc = client.connect_with_key(&pairing_key(&host).await).await.unwrap().id;
+    let device = host.list_devices()["devices"][0]["deviceId"].clone();
+    assert_eq!(host.approve_device(Some(&device)).await["ok"], true);
+    let hold = Arc::new(lost_confirmation::HoldReply::default());
+    *engine.hold_check.lock().unwrap() = Some(Arc::clone(&hold));
+    let checking = tokio::spawn({
+        let (client, pc) = (Arc::clone(&client), pc.clone());
+        async move { client.check(&pc).await.unwrap().state }
+    });
+    hold.recorded.notified().await;
+    client.rename(&pc, "Atelier").unwrap();
+    hold.release.notify_one();
+    assert_eq!(checking.await.unwrap(), PcPresence::Connected { route: PcRoute::Home });
+    assert_eq!(client.get(&pc).unwrap().name, "Atelier");
+    drop(client);
+    let view = reopen(b.path()).get(&pc).unwrap();
+    assert_eq!(view.name, "Atelier");
+    assert!(!matches!(view.state, PcPresence::WaitingForApproval { .. }), "the approval is kept too");
+    host.stop().await;
+}
+
+/// A list that could not be read is not an empty list, and the PCs are back
+/// as soon as it can be read again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_unreadable_list_at_start_is_an_error_and_the_pcs_return_with_it() {
+    let a = tempfile::tempdir().unwrap();
+    let b = tempfile::tempdir().unwrap();
+    let engine = Arc::new(FakeEngine::default());
+    let (host, client, pc, _) = paired(a.path(), b.path(), &engine, None).await;
+    drop(client);
+    let file = b.path().join("remote-pcs/pcs.json");
+    let kept = b.path().join("remote-pcs/pcs.kept");
+    std::fs::rename(&file, &kept).unwrap();
+    std::fs::create_dir(&file).unwrap();
+    let client = reopen(b.path());
+    assert_eq!(client.try_list().err(), Some(codevalanche_remote_pc::store::PcStoreFailure::Io), "not an empty list");
+    std::fs::remove_dir(&file).unwrap();
+    std::fs::rename(&kept, &file).unwrap();
+    assert_eq!(client.try_list().unwrap().into_iter().map(|view| view.id).collect::<Vec<_>>(), vec![pc.clone()]);
+    assert_eq!(client.check(&pc).await.unwrap().state, PcPresence::Connected { route: PcRoute::Home });
+    host.stop().await;
+}
+
+/// A Stop whose answer was lost is settled by what comes next: the run seen
+/// to end, or a second Stop that is confirmed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_unconfirmed_stop_is_settled_once_the_run_is_known_to_have_ended() {
+    for second_stop in [false, true] {
+        let a = tempfile::tempdir().unwrap();
+        let b = tempfile::tempdir().unwrap();
+        let engine = Arc::new(FakeEngine::default());
+        let (host, client, pc, _) = paired(a.path(), b.path(), &engine, None).await;
+        assert!(client.start_run(&pc, &run_request(a.path()), &new_command_id()).await.unwrap().ok());
+        host.stop().await;
+        let lost = client.stop_run(&pc, RUN, &new_command_id()).await;
+        assert_eq!(lost, Err(codevalanche_remote_pc::PcWriteFailure::Unsent));
+        assert_eq!(client.pending_commands(&pc).len(), 1);
+        restart_local(&host).await;
+        client.check(&pc).await.unwrap();
+        assert_eq!(client.pending_commands(&pc).len(), 1, "an answering PC alone proves nothing about the Stop");
+        if second_stop {
+            assert!(client.stop_run(&pc, RUN, &new_command_id()).await.unwrap().ok());
+        } else {
+            engine.run.lock().unwrap().running = false;
+            engine.push("run.cancelled", json!({}));
+            let mut follow = RunFollow::new(RUN);
+            follow_until(&client, &pc, &mut follow, "the end", |f| f.ended.is_some()).await;
+        }
+        assert!(client.pending_commands(&pc).is_empty(), "second stop: {second_stop}");
+        drop(client);
+        assert!(reopen(b.path()).pending_commands(&pc).is_empty(), "nor after a restart");
+        host.stop().await;
+    }
 }

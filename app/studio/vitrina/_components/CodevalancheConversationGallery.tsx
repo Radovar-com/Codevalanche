@@ -20,6 +20,15 @@ import { CodevalancheVitrinaConversationTools } from "./CodevalancheVitrinaConve
 const SECTION_ID = "conversation-components"
 
 const question = CODEVALANCHE_STUDIO_UI_STATE_RUN_CASES.find(({ caseId }) => caseId === "question-multi")?.projection?.pendingUserQuestion
+// A question the harness asked without words (ZCode): the card words it in the reader's language.
+const unwordedQuestion = question && {
+  ...question,
+  requestId: `${question.requestId}-unworded`,
+  questions: [{
+    id: "question_1", prompt: "", promptCode: "unworded" as const, multiSelect: false, allowOther: true,
+    options: (question.questions.find(({ multiSelect }) => !multiSelect) ?? question.questions[0]!).options,
+  }],
+}
 const approvalCase = CODEVALANCHE_STUDIO_UI_STATE_RUN_CASES.find(({ caseId }) => caseId === "approval-write")
 const failedCase = CODEVALANCHE_STUDIO_UI_STATE_RUN_CASES.find(({ caseId }) => caseId === "failed")
 
@@ -127,6 +136,9 @@ export function CodevalancheConversationGallery({ copy, media }: { copy: Copy; m
           <Banner tone="warning" title={t("studio.message.alert.warning")}>{sampleWarning}</Banner>
           {question && <SampleDecision id="vitrina-question" copy={copy}>
             {record => <ProviderQuestionRow question={question} isSubmitting={false} onSubmit={record} onCancel={record} />}
+          </SampleDecision>}
+          {unwordedQuestion && <SampleDecision id="vitrina-question-unworded" copy={copy}>
+            {record => <ProviderQuestionRow question={unwordedQuestion} isSubmitting={false} onSubmit={record} onCancel={record} />}
           </SampleDecision>}
           {approval && <SampleDecision id="vitrina-approval" copy={copy}>
             {record => <ApprovalRow part={approval} pendingAction={null} onRunAction={(_key, action) => { void action() }} onApproveOnce={record} onDeny={record} />}

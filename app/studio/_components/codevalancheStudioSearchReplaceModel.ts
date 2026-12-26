@@ -48,6 +48,8 @@ export type CodevalancheStudioSearchReplaceState = {
   plan: CodevalancheWorkspaceReplacementPlan | null
   applied: CodevalancheStudioSearchReplaceApplied | null
   undoDivergedPaths: string[]
+  /** The exact files the undo warning was given for; only they may be overwritten. */
+  undoReviewedState: string | null
   status: CodevalancheStudioSearchReplaceStatus
   error: string | null
   notice: string | null
@@ -67,11 +69,12 @@ export type CodevalancheStudioSearchReplaceAction =
   | { type: "planStarted" }
   | { type: "planSucceeded"; plan: CodevalancheWorkspaceReplacementPlan }
   | { type: "closePreview" }
+  | { type: "planOutdated" }
   | { type: "applyStarted" }
   | { type: "applySucceeded"; applied: CodevalancheStudioSearchReplaceApplied; sourceReport?: CodevalancheWorkspaceSearchReport | null }
   | { type: "undoStarted" }
   | { type: "undoSucceeded"; restoredPaths: string[] }
-  | { type: "undoRefusedAsStale"; divergedPaths: string[] }
+  | { type: "undoRefusedAsStale"; divergedPaths: string[]; reviewedState: string | null }
   | { type: "failed"; error: string }
   | { type: "reset" }
 
@@ -88,7 +91,7 @@ export function createInitialCodevalancheStudioSearchReplaceState(): Codevalanch
     deselectedPaths: [],
     plan: null,
     applied: null,
-    undoDivergedPaths: [],
+    undoDivergedPaths: [], undoReviewedState: null,
     status: "idle",
     error: null,
     notice: null,
@@ -125,7 +128,7 @@ export function codevalancheStudioSearchReplaceReducer(
         deselectedPaths: [],
         plan: null,
         applied: null,
-        undoDivergedPaths: [],
+        undoDivergedPaths: [], undoReviewedState: null,
         error: null,
         notice: null,
       }
@@ -145,18 +148,22 @@ export function codevalancheStudioSearchReplaceReducer(
       return { ...state, status: "preview", plan: action.plan, error: null }
     case "closePreview":
       return { ...state, status: state.report ? "results" : "idle", plan: null }
+    case "planOutdated":
+      // The files a replacement may touch changed under the preview. One that
+      // is already being applied is the engine's to finish or refuse.
+      return state.status === "planning" || state.status === "preview" ? retirePlan(state) : state
     case "applyStarted":
       return { ...state, status: "applying", error: null, notice: null }
     case "applySucceeded":
       if (action.sourceReport !== undefined && action.sourceReport !== state.report) {
-        return { ...state, applied: action.applied, undoDivergedPaths: [], notice: describeApplied(action.applied) }
+        return { ...state, applied: action.applied, undoDivergedPaths: [], undoReviewedState: null, notice: describeApplied(action.applied) }
       }
       return {
         ...state,
         status: "applied",
         plan: null,
         applied: action.applied,
-        undoDivergedPaths: [],
+        undoDivergedPaths: [], undoReviewedState: null,
         report: null,
         deselectedMatchIds: [],
         deselectedPaths: [],
@@ -170,7 +177,7 @@ export function codevalancheStudioSearchReplaceReducer(
         ...state,
         status: "idle",
         applied: null,
-        undoDivergedPaths: [],
+        undoDivergedPaths: [], undoReviewedState: null,
         error: null,
         notice: studioT("studio.search.undoRestored", { files: countLabel(action.restoredPaths.length, "file") }),
       }
@@ -179,7 +186,9 @@ export function codevalancheStudioSearchReplaceReducer(
         ...state,
         status: "applied",
         undoDivergedPaths: action.divergedPaths,
-        error: null,
+        undoReviewedState: action.reviewedState,
+        // Refused again after a confirmation: the files moved while the warning was on screen.
+        error: state.undoDivergedPaths.length > 0 ? studioT("studio.snapshot.filesChanged") : null,
       }
     case "failed":
       return { ...state, status: state.report ? "results" : "idle", error: action.error }

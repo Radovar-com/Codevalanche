@@ -235,6 +235,16 @@ fn read_text(p: &Path) -> Option<String> {
 fn json_file(p: &Path) -> Option<Value> {
     crate::json_compat::from_str(&read_text(p)?).ok()
 }
+/// A server's name is free text; a name the list's id cannot hold is written
+/// there as its hash, or the list would drop the row it was just given.
+fn server_id(prefix: &str, name: &str) -> String {
+    let id = format!("{prefix}{name}");
+    if registry::valid_id(&id) {
+        id
+    } else {
+        format!("{prefix}name-{}", &hash(name)[..16])
+    }
+}
 fn imported_row(c: &Context, name: &str, source: &str, t: Value) -> Value {
     let mut row = registry::create(
         name,
@@ -250,7 +260,7 @@ fn imported_row(c: &Context, name: &str, source: &str, t: Value) -> Value {
         }),
         c.now_ms,
     );
-    row["id"] = format!("mcp:{source}:{name}").into();
+    row["id"] = server_id(&format!("mcp:{source}:"), name).into();
     row["nativeKey"] = name.into();
     row["description"] = if source == "codex" {
         "~/.codex/config.toml"
@@ -298,7 +308,7 @@ pub(crate) fn read(c: &Context, source: &str, installed_codex_home: Option<&Path
                                 s
                             };
                             row["id"] =
-                                format!("mcp:claude-code:project:{}:{name}", &hash(s)[..12]).into();
+                                server_id(&format!("mcp:claude-code:project:{}:", &hash(s)[..12]), name).into();
                             row["description"] = project.into();
                             row["harnesses"] = json!(["claude-code"])
                         }

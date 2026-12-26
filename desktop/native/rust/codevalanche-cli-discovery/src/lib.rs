@@ -239,7 +239,7 @@ impl Runtime for StdRuntime {
         if fs::create_dir_all(parent).is_err() {
             return false;
         }
-        let opened = codevalanche_fs_journal::atomic::open_with_options(target, |options| {
+        let opened = codevalanche_fs_atomic::atomic::open_with_options(target, |options| {
             options.create(true).truncate(true).write(true);
             #[cfg(unix)]
             {

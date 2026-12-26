@@ -32,6 +32,7 @@ const FULL_ROW={
   sideChat:true,
   lastReplyRecap:'Fixed the export button; tests pass.',
   archiveRecord:{archivedAt:'2026-10-29T02:00:00.000Z',reason:'auto_inactive',inactiveDays:14,originWorkspaceId:workspaceId,originWorkspaceName:'Origin',originWorkspaceRootDir:'/tmp/origin',originProjectless:true},
+  archivedWithProject:'2026-10-29T02:00:00.000Z',
   projectlessTaskBinding:{conversationId:'cwc_schema_gate',workspaceId,workspaceRootDir:'/tmp/origin',managed:true},
   deletedAt:null,
   forkedFromConversationId:'cwc_source',forkedFromRunId:'run_source',forkedFromMessageId:'msg_source',forkedAt:'2026-10-28T23:00:00.000Z',

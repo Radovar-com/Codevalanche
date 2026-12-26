@@ -24,6 +24,18 @@ fn open(project: &Project) -> MissionsResult<()> {
 }
 
 impl Missions {
+    /// The owner's own message names folders taken out before: they are given again.
+    pub fn folders_given_again(&self, project: &Project, named: &[String]) -> MissionsResult<Project> {
+        if !named.iter().any(|folder| project.settings.folder_removed(folder)) {
+            return Ok(project.clone());
+        }
+        let named = named.to_vec();
+        self.store.update_project(&project.workspace_id, move |p| {
+            p.settings.removed_folder_paths.retain(|gone| !named.iter().any(|folder| crate::model::same_folder(folder, gone)));
+            Ok(())
+        })
+    }
+
     /// "Continue on its own after the limit resets" is off (Project settings):
     /// an agent its plan's limit paused stops instead of waiting, and the
     /// coordinator learns why, once.
@@ -202,7 +214,7 @@ impl Missions {
         };
         // Serialize the limit update with admission. Existing runs keep their
         // reservations and the scheduler drains them against the new limit.
-        let guard = self.serial();
+        let guard = self.serial(workspace_id);
         // F3-V3: settings that cannot be read are replaced only on the
         // owner's confirmed reset; the old text is kept beside them.
         let reset = self.project_of(workspace_id)?.settings.unreadable;
@@ -236,7 +248,12 @@ impl Missions {
                 s.use_worktrees = v;
             }
             if let Some(v) = folders {
-                s.preapproved_folder_paths = v;
+                let before = std::mem::replace(&mut s.preapproved_folder_paths, v);
+                s.removed_folder_paths.extend(before);
+                let kept = &s.preapproved_folder_paths;
+                s.removed_folder_paths.retain(|gone| !kept.iter().any(|folder| crate::model::same_folder(folder, gone)));
+                s.removed_folder_paths.sort();
+                s.removed_folder_paths.dedup();
             }
             if let Some(v) = nudge {
                 s.nudge_after_seconds = v;
@@ -294,11 +311,22 @@ mod tests {
             .unwrap();
         assert_eq!(p.settings.goal, "New goal");
         assert_eq!(p.settings.nudge_after_seconds, 120);
-        assert_eq!(p.settings.preapproved_folder_paths, [folder_a, folder_b]);
+        assert_eq!(p.settings.preapproved_folder_paths, [folder_a.clone(), folder_b.clone()]);
         assert_eq!(p.settings_revision, 1);
         assert_eq!(missions.set_settings(WS, 0, &json!({"goal": "x"})).unwrap_err().code, "projects_settings_revision_stale");
+        // A folder taken out is known as taken out, until the owner gives it again in the settings or in a message.
+        let p = missions.set_settings(WS, 1, &json!({"preapprovedFolderPaths": [folder_a]})).unwrap();
+        assert!(p.settings.folder_removed(&format!("{folder_b}/")) && !p.settings.folder_removed(&folder_a));
+        assert!(!missions.folders_given_again(&p, std::slice::from_ref(&folder_a)).unwrap().settings.removed_folder_paths.is_empty());
+        let given = missions.folders_given_again(&p, std::slice::from_ref(&folder_b)).unwrap();
+        assert!(!given.settings.folder_removed(&folder_b) && given.settings.preapproved_folder_paths == [folder_a.clone()]);
+        let p = missions.set_settings(WS, 2, &json!({"preapprovedFolderPaths": []})).unwrap();
+        assert!(p.settings.folder_removed(&folder_a));
+        assert!(!crate::views::settings_json(&p).to_string().contains("removed"));
+        let p = missions.set_settings(WS, 3, &json!({"preapprovedFolderPaths": [folder_a]})).unwrap();
+        assert!(p.settings.removed_folder_paths.is_empty());
         for bad in [json!({}), json!({"color": "red"}), json!({"maxParallel": 2}), json!({"preapprovedFolderPaths": ["relative"]})] {
-            assert_eq!(missions.set_settings(WS, 1, &bad).unwrap_err().code, "projects_settings_invalid", "{bad}");
+            assert_eq!(missions.set_settings(WS, 4, &bad).unwrap_err().code, "projects_settings_invalid", "{bad}");
         }
     }
 }

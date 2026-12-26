@@ -1,9 +1,9 @@
 use codevalanche_projects::{fs, ProjectsContext};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn temporary() -> tempfile::TempDir {
     let parent =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools/test-profiles");
+        Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let parent = parent.canonicalize().unwrap();
     #[cfg(windows)]

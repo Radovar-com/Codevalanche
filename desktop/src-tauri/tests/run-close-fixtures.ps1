@@ -16,14 +16,14 @@ if($Fixture -in @('gate','all')) {
     $generated=Join-Path $outRoot 'close_gate_state.rs'
     Set-Content -LiteralPath $generated -Value $harness -Encoding utf8
     $gateExe=Join-Path $outRoot 'close_gate_state.exe'
-    & rustc +1.97.1 --edition=2021 --test $generated -C codegen-units=1 -o $gateExe
+    & rustc +1.100.1 --edition=2021 --test $generated -C codegen-units=1 -o $gateExe
     if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
     & $gateExe --test-threads=1 --nocapture
     if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
 }
 if($Fixture -in @('shutdown','all')) {
     $shutdownExe=Join-Path $outRoot 'close_shutdown_fixture.exe'
-    & rustc +1.97.1 --edition=2021 --test (Join-Path $PSScriptRoot 'close_shutdown_fixture.rs') -C codegen-units=1 -o $shutdownExe
+    & rustc +1.100.1 --edition=2021 --test (Join-Path $PSScriptRoot 'close_shutdown_fixture.rs') -C codegen-units=1 -o $shutdownExe
     if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
     & $shutdownExe $TestFilter --test-threads=1 --nocapture
     if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}

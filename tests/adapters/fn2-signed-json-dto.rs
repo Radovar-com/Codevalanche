@@ -1,4 +1,9 @@
+// The signed harness manifest verifier keeps the original strict JSON rules:
+// a package from a future manifest is kept untouched, a revision written as a
+// decimal is never read as an integer.
 use super::*;
+use ring::rand::SystemRandom;
+const BASE64: base64::engine::GeneralPurpose = B64;
 #[test]
 fn fn2_signed_manifest_dto_keeps_future_numeric_and_real_private_key_metadata() {
     use ring::signature::{Ed25519KeyPair, KeyPair};
@@ -23,21 +28,17 @@ fn fn2_signed_manifest_dto_keeps_future_numeric_and_real_private_key_metadata() 
         let mut message = b"codevalanche.harness-manifest@1\n".to_vec();
         message.extend_from_slice(text.as_bytes());
         let signature = BASE64.encode(key.sign(&message).as_ref());
-        let result = parse_signed_harness_manifest(
+        let result = verify_document(
             text.as_bytes(),
             &signature,
-            "1.0.0",
-            1,
-            &[public.as_str()],
-            1_900_000_000_000,
+            &[public.clone()],
+            Some(1_900_000_000_000),
         );
         if revision == "1" {
-            assert_eq!(
-                result
-                    .expect("future metadata must preserve original strict DOM")
-                    .ignored_packages,
-                vec!["@future/tool"]
-            );
+            let manifest = result.expect("future metadata must preserve original strict DOM");
+            // A package this app does not know is left as it came, not judged.
+            assert_eq!(manifest["npmPins"]["packages"][0]["packageName"], "@future/tool");
+            assert_eq!(manifest["npmPins"]["packages"][0]["numeric"], 0.5);
         } else {
             assert!(
                 result.is_err(),

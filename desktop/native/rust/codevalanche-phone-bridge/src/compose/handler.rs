@@ -422,24 +422,18 @@ fn audit_read(parts: &HandlerParts, verdict: &Verdict, query: &crate::policy::js
         if text.is_empty() { 0.0 } else { text.parse().unwrap_or(f64::NAN) }
     });
     let limit = if requested.is_finite() && requested > 0.0 { requested.floor().min(BRIDGE_AUDIT_READ_LIMIT as f64) as usize } else { 50 };
-    let result = parts.audit.0.read(BRIDGE_AUDIT_READ_LIMIT);
+    let result = parts.audit.0.read_device(&verdict.device_id, limit);
     if !parts.devices.is_paired(&verdict.device_id) {
         return refuse(401, "unauthorized");
     }
-    let own: Vec<Value> = result
-        .get("entries")
-        .and_then(Value::as_array)
-        .map(|entries| {
-            entries
-                .iter()
-                .filter(|entry| entry.get("deviceId").and_then(Value::as_str) == Some(verdict.device_id.as_str()))
-                .cloned()
-                .collect()
-        })
-        .unwrap_or_default();
-    let start = own.len().saturating_sub(limit);
-    let entries: Vec<Value> = own[start..]
-        .iter()
+    // A log that cannot be read is not a phone that did nothing.
+    if result["error"] == "audit_unreadable" {
+        return refuse(503, "audit_unreadable");
+    }
+    let entries: Vec<Value> = result["entries"]
+        .as_array()
+        .into_iter()
+        .flatten()
         .map(|entry| {
             let mut view = serde_json::Map::new();
             for key in ["at", "routeId", "outcome"] {

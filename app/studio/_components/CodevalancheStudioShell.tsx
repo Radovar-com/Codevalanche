@@ -9,6 +9,7 @@ import { readStoredComposerDraftState } from "./containers/studioComposerDraftSt
 import { dispatchCodevalancheStudioQuickAskComposer } from "./containers/useAgentChatQuickAskEvent.ts"
 import { useCodevalancheDesktopShellInbox } from "./useCodevalancheDesktopShellInbox.ts"
 import type { CodevalancheDesktopShellInboxMessage } from "@/lib/desktop/codevalancheDesktopQuickAsk"
+import { followCodevalancheStudioRequestLink } from "./codevalancheStudioRequestAnchor"
 
 import { useAppIconBadgeCurrentConversation } from "./CodevalancheAppIconBadge"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
@@ -81,7 +82,7 @@ import { useCodevalancheStudioAutomationPowerActivity } from "./useCodevalancheS
 import type { StudioConversationTransientState } from "./containers/studioConversationProjectionState"
 import { seedCodevalancheStudioFirstRunComposerDraft } from "./codevalancheStudioFirstRunPromptSeed"
 import { subscribeCodevalancheStudioDesktopMenuActions } from "./codevalancheStudioDesktopMenuSubscription"
-import { useCodevalancheDesktopMenuKeyboard } from "./useCodevalancheDesktopMenuKeyboard"
+import { useCodevalancheDesktopMenuKeyboard, useCodevalancheWheelZoom } from "./useCodevalancheDesktopMenuKeyboard"
 import { selectCodevalancheStudioStartHarness } from "./codevalancheStudioStartHarnessModel"
 import { ensureCodevalancheStudioTasksHomeWorkspaceId } from "./codevalancheStudioTasksHome"
 import { buildStudioConversationHref } from "./codevalancheStudioConversationData"
@@ -122,7 +123,7 @@ export function CodevalancheStudioShell({
   initialTabRequested,
   initialProjectScopedDraft = false,
   projectContext,
-  routePending = false,
+  routePending = false, arrivalNotice = null,
 }: CodevalancheStudioShellProps) {
   /**
    * The shell's half of the boot gate (owner, 2026-09-11).
@@ -198,7 +199,7 @@ export function CodevalancheStudioShell({
     filesRequest, resolvedFiles, filesRetryAfterFailureRef, setResolvedFiles, setError,
     getFetch: () => codevalancheRouteFetch,
   })
-  useStudioWorkspacePanelsRead({
+  const recovery = useStudioWorkspacePanelsRead({
     panelsRequest, resolvedPanels, setResolvedPanels,
     getFetch: () => codevalancheRouteFetch,
   })
@@ -267,7 +268,7 @@ export function CodevalancheStudioShell({
   } = useCodevalancheStudioShellNavigationState({
     subject: composerDraftStorageSubject, selectedWorkspace, selectedConversationId, conversationSummaries, conversationTransientStates,
     setConversationTransientStates, pendingWorkspaceNavigation, setPendingWorkspaceNavigation,
-    pendingConversationNavigation, setPendingConversationNavigation, routePending,
+    pendingConversationNavigation, setPendingConversationNavigation, routePending, arrivalNotice, setError,
   })
   const [codevalancheSessionWriterId] = useState(resolveCodevalancheSessionWriterId)
   const sessionRecovery = useCodevalancheSessionRecovery({ enabled: !browserRemote })
@@ -301,8 +302,8 @@ export function CodevalancheStudioShell({
   const fileEditorController = useFileEditorController({
     selectedWorkspace,
     conversationId: effectiveSelectedConversationId || null,
-    selectedPath: filesPanelSelectedPath,
-    selectedFileContent: selected?.selectedFileContent ?? null,
+    selectedPath: filesPanelSelectedPath, selectedFileContent: selected?.selectedFileContent ?? null,
+    agentCopy: { conversationId: filesAgentCopyConversation, shown: selected?.agentCopy ?? null },
     selectedFileUnsupported: selected?.selectedFileUnsupported || null,
     setError,
   })
@@ -579,6 +580,8 @@ export function CodevalancheStudioShell({
     }
     if (message.kind === "open") {
       router.push(message.href)
+      // The link shows its question also when its conversation is already on screen (no new page, no hash event).
+      followCodevalancheStudioRequestLink(message.href)
       return
     }
     if (message.kind === "new-conversation") {
@@ -636,6 +639,7 @@ export function CodevalancheStudioShell({
     paletteOpen: isCommandPaletteOpen,
     menuActionRef: desktopMenuActionRef,
   })
+  useCodevalancheWheelZoom()
 
   useCodevalancheStudioShellSettingsRequests(openSettingsRef, isSettingsOpen)
 
@@ -781,7 +785,7 @@ export function CodevalancheStudioShell({
       automationsReturnFocusRef,paletteReturnFocusRef,
       sessionRecovery,
       sessionAutosave, previewController, fileEditorController, sideChat,
-      durabilitySnapshotRestore, filesLoading,
+      durabilitySnapshotRestore, recovery, filesLoading,
       filesUnavailable: Boolean(filesRequest && resolvedFiles?.identity === filesRequest.identity && !resolvedFiles.details),
       onRetryFiles: () => setFilesRevision(current => current + 1),
       error, setError, voiceModelSelection,

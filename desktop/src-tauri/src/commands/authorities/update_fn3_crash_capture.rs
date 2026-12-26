@@ -29,7 +29,9 @@ pub fn begin_after_closed_crash(
         return Err(refusal("lock_busy"));
     }
     for prior in active.into_iter().filter(|turn| turn.id != next) {
-        if prior.owner_pid == owner {
+        // The app that comes back after a crash can get the number it had: the turn is then
+        // a dead process' own, and still needs the closure proof below.
+        if prior.owner_pid == owner && turns.owner_alive(&prior).map_err(|error| refusal(error.code.as_str()))? {
             return Err(refusal("lock_busy"));
         }
         prove_closed_dead(&prior)?;

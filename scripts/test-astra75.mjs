@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, cp, writeFile } from "node:fs/promises"
 import net from "node:net"
 import path from "node:path"
 
-if (process.version !== "v24.18.1") throw new Error("ASTRA75 requires Node 24.18.1")
+if (process.version !== "v24.24.0") throw new Error("ASTRA75 requires Node 24.24.0")
 await readFile(".next/BUILD_ID")
 const root = await mkdtemp(path.resolve(".audit-astra75-"))
 const evidence = path.resolve(process.env.ASTRA75_EVIDENCE ?? path.join(".audit-astra75-results", path.basename(root)))

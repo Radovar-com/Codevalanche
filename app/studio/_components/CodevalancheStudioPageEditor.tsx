@@ -109,6 +109,8 @@ function Inspector({ edits, pick, global, appearance, host }: { host: Props; app
   </div>
 }
 
+const PROPERTY_ROWS = 400
+
 /** Beside the page, like Claude's design panel: every text of the page to edit in place, the source, and the tweaks. */
 function SidePanel({ panel, setPanel, edits, host }: { panel: "properties" | "code" | "tweaks"; setPanel: (panel: null | "properties" | "code" | "tweaks") => void; edits: Edits; host: Props }) {
   const tabs = [["properties", "studio.artifacts.properties"], ["code", "studio.artifacts.code"], ["tweaks", "studio.artifacts.adjust"]] as const
@@ -118,10 +120,11 @@ function SidePanel({ panel, setPanel, edits, host }: { panel: "properties" | "co
     if (targets) for (const target of targets.values()) {
       if (!target.text?.trim()) continue
       rows.push({ selector: target.selector, tagName: target.node.tagName, text: target.text })
-      if (rows.length === 400) break
     }
     return rows
   }, [targets])
+  // Every row is a text field, so a long page opens them in portions.
+  const [shown, setShown] = useState(PROPERTY_ROWS)
   return <aside data-testid="page-side-panel" aria-label={t("studio.artifacts.sidePanel")}
     className="flex h-full w-72 min-w-0 flex-col border-s border-[var(--ui-border-subtle)] bg-[var(--ui-bg-surface)] text-platform-caption text-[var(--ui-text-primary)]">
     <div role="tablist" className="flex items-center gap-0.5 border-b border-[var(--ui-border-subtle)] p-1.5">
@@ -135,7 +138,7 @@ function SidePanel({ panel, setPanel, edits, host }: { panel: "properties" | "co
         : panel === "tweaks" ? <Inspector host={host} edits={edits} pick={null} global appearance={false} />
         : !edits.model ? <p role="status">{t("studio.artifacts.loading")}</p>
         : texts.length === 0 ? <p className="text-[var(--ui-text-muted)]">{t("studio.artifacts.noTexts")}</p>
-        : <div className="flex flex-col gap-2">{texts.map(target => {
+        : <div className="flex flex-col gap-2">{texts.slice(0, shown).map(target => {
           const value = edits.changes.find(row => row.selector === target.selector)?.text ?? target.text ?? ""
           return <label key={target.selector} className="flex flex-col gap-1">
             <span className="font-mono text-[var(--ui-text-muted)]">{target.tagName}</span>
@@ -143,7 +146,9 @@ function SidePanel({ panel, setPanel, edits, host }: { panel: "properties" | "co
               className="max-h-32 min-h-8 resize-none rounded-cv-panel border-transparent bg-[var(--ui-bg-muted)] px-2 py-1.5 [field-sizing:content]"
               onChange={event => edits.change(target.selector, "text", event.target.value)} />
           </label>
-        })}</div>}
+        })}
+          {texts.length > shown && <Button variant="ghost" size="sm" data-testid="page-property-more" onClick={() => setShown(count => count + PROPERTY_ROWS)}>{t("studio.core.showMore")}</Button>}
+        </div>}
     </div>
   </aside>
 }

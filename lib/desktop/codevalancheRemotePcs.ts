@@ -33,12 +33,10 @@ import {
   isCodevalancheDesktopHostRemotePcsStartAnswer,
   type CodevalancheDesktopHostRemotePcsStartAnswer,
   isCodevalancheDesktopHostRemotePcsWriteAnswer,
+  type CodevalancheDesktopHostRemotePcsApprovalCommand as ApprovalCommand,
   type CodevalancheDesktopHostRemotePcsChangeOutcome,
-  type CodevalancheDesktopHostRemotePcsFollowResult,
   type CodevalancheDesktopHostRemotePcsPendingResult,
   type CodevalancheDesktopHostRemotePcsWriteAnswer,
-  type CodevalancheRemotePcAnswers,
-  type CodevalancheRemotePcApprovalAnswer,
   type CodevalancheDesktopHostRemotePcsCheckOutcome,
   type CodevalancheDesktopHostRemotePcsConnectAnswer,
   type CodevalancheDesktopHostRemotePcsConversationsResult,
@@ -46,6 +44,7 @@ import {
   type CodevalancheRemotePcLoad,
   type CodevalancheRemotePcRow,
 } from "./host-contract/codevalancheDesktopHostRemotePcsSchemas.ts"
+import type { DesktopHostArgs, DesktopHostResult } from "../generated/contracts/desktop-host/index.ts"
 
 export type {
   CodevalancheDesktopHostRemotePcsStartAnswer,
@@ -62,6 +61,17 @@ export type {
   CodevalancheRemotePcProject,
 } from "./host-contract/codevalancheDesktopHostRemotePcsSchemas.ts"
 
+type Stop = DesktopHostArgs<"remote_pcs_stop">["request"]
+type Follow = DesktopHostArgs<"remote_pcs_follow_run">["request"]
+type Question = DesktopHostArgs<"remote_pcs_answer_question">["request"]
+type StopArgs = [pcId: Stop["pcId"], runId: Stop["runId"]]
+type FollowArgs = [pcId: Follow["pcId"], runId: Follow["runId"]]
+type ApprovalArgs = [
+  pcId: ApprovalCommand["pcId"], runId: ApprovalCommand["runId"],
+  approvalId: ApprovalCommand["approvalId"], decision: ApprovalCommand["decision"],
+]
+type QuestionArgs = [pcId: Question["pcId"], runId: Question["runId"], requestId: Question["requestId"], answers: Question["answers"]]
+
 /** `window.codevalancheDesktop.remotePcs` as the shell's bridge offers it. */
 type CodevalancheRemotePcsApi = {
   list(): Promise<unknown>
@@ -71,10 +81,10 @@ type CodevalancheRemotePcsApi = {
   forget(pcId: string): Promise<unknown>
   readConversations(pcId: string): Promise<unknown>
   send(pcId: string, conversationId: string, text: string): Promise<unknown>
-  stop(pcId: string, runId: string): Promise<unknown>
-  answerApproval(pcId: string, runId: string, approvalId: string, decision: CodevalancheRemotePcApprovalAnswer): Promise<unknown>
-  answerQuestion(pcId: string, runId: string, requestId: string, answers: CodevalancheRemotePcAnswers): Promise<unknown>
-  followRun(pcId: string, runId: string): Promise<unknown>
+  stop(...args: StopArgs): Promise<unknown>
+  answerApproval(...args: ApprovalArgs): Promise<unknown>
+  answerQuestion(...args: QuestionArgs): Promise<unknown>
+  followRun(...args: FollowArgs): Promise<unknown>
   pendingCommands(pcId: string): Promise<unknown>
   resend(pcId: string, commandId: string): Promise<unknown>
   discard(pcId: string, commandId: string): Promise<unknown>
@@ -124,14 +134,14 @@ export function createCodevalancheRemotePcsClient(api: CodevalancheRemotePcsApi)
       checked(() => api.readConversations(pcId), isCodevalancheDesktopHostRemotePcsConversationsResult),
     send: (pcId: string, conversationId: string, text: string): Promise<CodevalancheDesktopHostRemotePcsWriteAnswer> =>
       checked(() => api.send(pcId, conversationId, text), isCodevalancheDesktopHostRemotePcsWriteAnswer),
-    stop: (pcId: string, runId: string): Promise<CodevalancheDesktopHostRemotePcsWriteAnswer> =>
-      checked(() => api.stop(pcId, runId), isCodevalancheDesktopHostRemotePcsWriteAnswer),
-    answerApproval: (pcId: string, runId: string, approvalId: string, decision: CodevalancheRemotePcApprovalAnswer): Promise<CodevalancheDesktopHostRemotePcsWriteAnswer> =>
-      checked(() => api.answerApproval(pcId, runId, approvalId, decision), isCodevalancheDesktopHostRemotePcsWriteAnswer),
-    answerQuestion: (pcId: string, runId: string, requestId: string, answers: CodevalancheRemotePcAnswers): Promise<CodevalancheDesktopHostRemotePcsWriteAnswer> =>
-      checked(() => api.answerQuestion(pcId, runId, requestId, answers), isCodevalancheDesktopHostRemotePcsWriteAnswer),
-    followRun: (pcId: string, runId: string): Promise<CodevalancheDesktopHostRemotePcsFollowResult> =>
-      checked(() => api.followRun(pcId, runId), isCodevalancheDesktopHostRemotePcsFollowResult),
+    stop: (...args: StopArgs): Promise<DesktopHostResult<"remote_pcs_stop">> =>
+      checked(() => api.stop(...args), isCodevalancheDesktopHostRemotePcsWriteAnswer),
+    answerApproval: (...args: ApprovalArgs): Promise<DesktopHostResult<"remote_pcs_answer_approval">> =>
+      checked(() => api.answerApproval(...args), isCodevalancheDesktopHostRemotePcsWriteAnswer),
+    answerQuestion: (...args: QuestionArgs): Promise<DesktopHostResult<"remote_pcs_answer_question">> =>
+      checked(() => api.answerQuestion(...args), isCodevalancheDesktopHostRemotePcsWriteAnswer),
+    followRun: (...args: FollowArgs): Promise<DesktopHostResult<"remote_pcs_follow_run">> =>
+      checked(() => api.followRun(...args), isCodevalancheDesktopHostRemotePcsFollowResult),
     pendingCommands: (pcId: string): Promise<CodevalancheDesktopHostRemotePcsPendingResult> =>
       checked(() => api.pendingCommands(pcId), isCodevalancheDesktopHostRemotePcsPendingResult),
     resend: (pcId: string, commandId: string): Promise<CodevalancheDesktopHostRemotePcsWriteAnswer> =>
@@ -209,10 +219,13 @@ export type CodevalancheRemotePcsSnapshot = {
   /** null until the first answer; false: switched off, or no such shell. */
   readonly enabled: boolean | null
   readonly pcs: readonly CodevalancheRemotePcRow[]
+  /** The shell could not read the saved list yet: not the same as no computers. */
+  readonly unreadable?: true
 }
 
 const LIST_POLL_MS = 5_000
 const OFF: CodevalancheRemotePcsSnapshot = Object.freeze({ enabled: false, pcs: Object.freeze([]) })
+const UNREADABLE: CodevalancheRemotePcsSnapshot = Object.freeze({ enabled: true, pcs: Object.freeze([]), unreadable: true })
 const UNKNOWN: CodevalancheRemotePcsSnapshot = Object.freeze({ enabled: null, pcs: Object.freeze([]) })
 
 type Poller = (task: () => Promise<void>, delayMs: number) => () => void
@@ -255,6 +268,7 @@ export function refreshCodevalancheRemotePcs(): Promise<void> {
   reading = createCodevalancheRemotePcsClient(api).list().then((answer) => {
     // A failed read keeps the rows last seen: the next one decides.
     if (answer.ok) publish({ enabled: answer.enabled, pcs: answer.pcs })
+    else if (snapshot.enabled !== true && answer.error === "host_authority_unavailable") publish(UNREADABLE)
     else if (snapshot.enabled === null) publish(OFF)
     if (answer.ok && !answer.enabled) {
       settledOff = true

@@ -18,13 +18,18 @@ pub const COMMAND_ID_HEADER: &str = "x-codevalanche-command-id";
 pub const COMMAND_SCOPE_HEADER: &str = "x-codevalanche-command-scope";
 /// Present on an answer that was stored, not produced again.
 pub const COMMAND_REPLAYED_HEADER: &str = "x-codevalanche-command-replayed";
+pub(super) const COMMAND_ID_MAX_BYTES: usize = 160;
+pub(super) const COMMAND_SCOPE_MAX_BYTES: usize = 200;
+pub(super) const COMMAND_ID_INVALID: &str = "command_id_invalid";
+pub(super) const COMMAND_ID_CONFLICT: &str = "command_id_conflict";
+pub(super) const COMMAND_IN_PROGRESS: &str = "command_in_progress";
 
 fn valid_id(id: &str) -> bool {
-    (1..=160).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':'))
+    (1..=COMMAND_ID_MAX_BYTES).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':'))
 }
 
 fn valid_scope(scope: &str) -> bool {
-    scope.len() <= 200 && scope.bytes().all(|b| b.is_ascii_graphic())
+    scope.len() <= COMMAND_SCOPE_MAX_BYTES && scope.bytes().all(|b| b.is_ascii_graphic())
 }
 
 fn header<'a>(request: &'a AgentRequest, name: &str) -> Option<&'a str> {
@@ -36,7 +41,7 @@ fn header<'a>(request: &'a AgentRequest, name: &str) -> Option<&'a str> {
 }
 
 fn refusal(error: &str) -> AgentResponse {
-    let mut response = AgentResponse::json(if error == "command_id_invalid" { 400 } else { 409 }, &json!({"ok":false,"error":error}));
+    let mut response = AgentResponse::json(if error == COMMAND_ID_INVALID { 400 } else { 409 }, &json!({"ok":false,"error":error}));
     response.headers.insert("cache-control".into(), "no-store, max-age=0".into());
     response
 }
@@ -50,7 +55,7 @@ fn command_of(ctx: &AgentContext, request: &AgentRequest) -> Option<Result<(Stri
     let id = header(request, COMMAND_ID_HEADER)?;
     let scope = header(request, COMMAND_SCOPE_HEADER).unwrap_or("desktop");
     if !valid_id(id) || !valid_scope(scope) {
-        return Some(Err(refusal("command_id_invalid")));
+        return Some(Err(refusal(COMMAND_ID_INVALID)));
     }
     // Scoped by profile and account, then by the sender: one user's id never
     // names another user's command.
@@ -94,7 +99,7 @@ pub(super) fn once(
             headers.insert(COMMAND_REPLAYED_HEADER.into(), "1".into());
             Some(AgentResponse { status: a.status, headers, body: a.body })
         }
-        Receipted::Conflict => Some(refusal("command_id_conflict")),
-        Receipted::InProgress => Some(refusal("command_in_progress")),
+        Receipted::Conflict => Some(refusal(COMMAND_ID_CONFLICT)),
+        Receipted::InProgress => Some(refusal(COMMAND_IN_PROGRESS)),
     }
 }

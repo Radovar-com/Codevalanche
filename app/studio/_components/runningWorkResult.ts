@@ -6,6 +6,8 @@ export function missionBusy(view: ProjectsOverviewView) {
     view.ownerDecisions?.open || view.ownerDecisions?.items.some(item => item.state === "open") ||
     view.ownerQuestions?.some(question => question.state === "open") || view.checkRequests?.length ||
     view.threads.some(thread => thread.group === "working" || thread.group === "needs_user") ||
+    // A result to accept or a merge to choose waits for the owner, though its agent is done.
+    view.tasks?.some(task => !task.stale && task.ownerStatus?.group === "needs_owner") ||
     view.tasks?.some(task => task.activeAssignment && !task.stale && (task.nativeWorking ||
       task.attentionItems?.some(item => item.status === "unresolved") ||
       ["working", "waiting_on_you", "queued", "checking", "reopened", "rechecking", "error_retrying"].includes(task.state)))

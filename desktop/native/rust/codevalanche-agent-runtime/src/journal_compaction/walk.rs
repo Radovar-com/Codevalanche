@@ -26,7 +26,7 @@ pub(crate) struct RunSummary {
     pub terminal: bool,
     pub last_is_terminal: bool,
     pub pending_approvals: Vec<String>,
-    pub pending_question: Option<String>,
+    pub pending_questions: Vec<String>,
     pub lines: Vec<u64>,
 }
 
@@ -41,6 +41,8 @@ pub(crate) struct VerifiedSource {
     pub audit_text:Option<Vec<u8>>,
     pub audit_hashes: Vec<u8>,
     pub events_digest: String,
+    /// `events_digest` before its end, to go on from.
+    pub events_hash: Sha256,
     pub audit_digest: String,
     pub estimates: Option<HashMap<String, super::plan::Estimate>>,
 }
@@ -230,6 +232,7 @@ pub(super) fn walk_with_audit(
     if let Some(source)=&mut out.source {
         if !super::source_version::unchanged(events,events_version) {source.events_version=None;}
         if !super::source_version::unchanged(audit,audit_version) {source.audit_version=None;source.audit_text=None;}
+        source.events_hash=hashes.0.clone();
         source.events_digest=format!("{:x}",hashes.0.finalize());
         source.audit_digest=format!("{:x}",hashes.1.finalize());
     }
@@ -282,9 +285,9 @@ fn summarize(out: &mut Walked, run: &str, event: &Value, line: u64) {
         let id = trimmed("requestId");
         if !id.is_empty() {
             if kind == "user_question.requested" {
-                summary.pending_question = Some(id);
-            } else if summary.pending_question.as_deref() == Some(id.as_str()) {
-                summary.pending_question = None;
+                summary.pending_questions.push(id);
+            } else {
+                summary.pending_questions.retain(|q| *q != id);
             }
         }
     }

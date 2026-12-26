@@ -2,7 +2,7 @@
 //! No agent admission limit, permission change, or active-command deadline.
 //! The existing helper is hard-linked under selected names; its normal relay
 //! entry remains unchanged. File locks are OS-owned and never PID leases.
-use codevalanche_fs_journal::atomic;
+use codevalanche_fs_atomic::atomic;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{

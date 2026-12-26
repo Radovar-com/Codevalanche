@@ -116,7 +116,9 @@ impl NativeRuntime {
                 let mut groups = FinishedReplyGroups::new();
                 let mut remember = |view: &Value| {
                     if !(RunStatus::read(view) == Some(RunStatus::Finished)
-                        || super::transcript::failed_external_turn(view))
+                        || super::recovery::resolved_send(view)
+                        || super::transcript::failed_external_turn(view)
+                        || super::transcript::stopped_external_turn(view))
                         || view["actor"]["id"] != ctx.projects.owner_id
                     {
                         return;
@@ -133,7 +135,11 @@ impl NativeRuntime {
                 match indexed {
                     Some(indexed) => indexed.iter().for_each(|run| remember(run.logic_view())),
                     None => {
-                        if self.store.for_each_listed_run_state(remember).is_err() {
+                        // Keep the common finished case header-only. An interrupted
+                        // Send needs its tools, even if its Stop was already written.
+                        let needs_tools = |view: &Value| matches!(RunStatus::read(view),
+                            Some(RunStatus::Failed | RunStatus::Cancelled | RunStatus::Running));
+                        if self.store.for_each_listed_run_state_where(needs_tools, remember).is_err() {
                             return;
                         }
                     }
@@ -167,7 +173,7 @@ impl NativeRuntime {
             }
             *ids = std::mem::take(ids).into_iter().zip(recorded)
                 .filter_map(|(id, recorded)| {
-                    (!recorded && self.try_persist_recovered_run_conversation(ctx, &id).is_err()).then_some(id)
+                    (!recorded && self.try_persist_recovered_run_conversation(ctx, &id, true).is_err()).then_some(id)
                 }).collect();
             !ids.is_empty()
         });
@@ -216,6 +222,11 @@ impl NativeRuntime {
         WorkerLeases::current(self.store.journal_root())
             .and_then(|leases| leases.liveness(id, &self.clock.now()))
             .map_or(true, |live| matches!(live, "live" | "unknown"))
+    }
+
+    /// The Studio has started and no agent of this process is working.
+    pub fn quiet(&self) -> bool {
+        self.studio_interactive() && self.owned.lock().is_ok_and(|runs| !runs.values().any(|run| run.executing))
     }
 
     /// Schedules a bounded startup reconciliation; safe to call on every

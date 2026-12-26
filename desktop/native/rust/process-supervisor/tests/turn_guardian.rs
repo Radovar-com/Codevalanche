@@ -134,6 +134,31 @@ fn official_target_argv_env_io_and_exit_are_unchanged_and_closure_is_durable() {
 }
 
 #[test]
+fn an_agent_runs_in_its_own_copy_under_the_profile_and_nowhere_else_in_it() {
+    let fixture = Fixture::new();
+    let worktrees = fixture.base.join("profile").join("worktrees");
+    let copy = worktrees.join("0123456789ab").join("ba9876543210");
+    fs::create_dir_all(&copy).unwrap();
+    let run_in = |cwd: &Path| {
+        fixture.prepare();
+        fixture.launch(json!(["-c", "pwd -P"]));
+        let mut launch = fixture.read(&fixture.launch);
+        launch["cwd"] = json!(cwd);
+        fs::write(&fixture.launch, serde_json::to_vec(&launch).unwrap()).unwrap();
+        fixture.owner().wait_with_output().unwrap()
+    };
+    let refused = run_in(&worktrees);
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("guardian_workspace_mismatch"));
+    let output = run_in(&copy);
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        copy.canonicalize().unwrap().to_str().unwrap()
+    );
+}
+
+#[test]
 fn owner_sigkill_reaps_a_setsid_descendant_and_never_proves_only_root_exit() {
     let fixture = Fixture::new();
     let daemon = fixture.root.join("daemon.pid");
@@ -1022,4 +1047,63 @@ fn exhausted_metadata_quota_after_cli_start_preserves_exit_and_withholds_proof()
         !fixture.proof.exists(),
         "no closure certificate may exceed the aggregate metadata budget"
     );
+}
+
+/// How many times every thread of a process went to sleep so far.
+fn sleeps(pid: u32) -> u64 {
+    fs::read_dir(format!("/proc/{pid}/task"))
+        .unwrap()
+        .map(|task| {
+            let status = fs::read_to_string(task.unwrap().path().join("status")).unwrap();
+            let line = status.lines().find(|line| line.starts_with("voluntary_ctxt_switches:")).unwrap();
+            line.rsplit('\t').next().unwrap().trim().parse::<u64>().unwrap()
+        })
+        .sum()
+}
+
+#[test]
+fn a_waiting_agent_leaves_the_processor_alone_and_every_end_is_still_seen_at_once() {
+    use std::io::Write;
+    // The provider's own end, a left-behind process, the lifetime pipe and the owner.
+    for ending in ["target", "descendant", "pipe", "owner"] {
+        let fixture = Fixture::new();
+        let mut owner = Command::new("sleep").arg("60").spawn().unwrap();
+        fixture.launch(json!(["-c", if ending == "descendant" {
+            "setsid sleep 60 & printf $! > last.pid; exit 0"
+        } else {
+            "printf $$ > last.pid; exec sleep 60"
+        }]));
+        let mut child = native_child(&fixture, owner.id());
+        child.resume.write_all(&[1]).unwrap();
+        let last = fixture.root.join("last.pid");
+        until("the agent is up", || fs::read_to_string(&last).is_ok_and(|pid| !pid.is_empty()));
+        let settled = Instant::now();
+        until("its start is over", || settled.elapsed() >= Duration::from_millis(500));
+        let last = fs::read_to_string(&last).unwrap().parse::<u32>().unwrap();
+        let guardian = child.child.as_ref().unwrap().id();
+
+        let before = sleeps(guardian);
+        let counted = Instant::now();
+        until("two seconds were counted", || counted.elapsed() >= Duration::from_secs(2));
+        let woken = sleeps(guardian) - before;
+        assert!(woken <= 20, "{ending}: a guardian with nothing to do woke {woken} times in two seconds");
+
+        let asked = Instant::now();
+        match ending {
+            "pipe" => drop(child.owner.take()),
+            "owner" => {
+                owner.kill().unwrap();
+                owner.wait().unwrap();
+            }
+            // SAFETY: the test's own sleeping process.
+            _ => assert_eq!(unsafe { libc::kill(last as i32, libc::SIGKILL) }, 0),
+        }
+        until("the agent ended", || child.child.as_mut().unwrap().try_wait().unwrap().is_some());
+        let took = asked.elapsed();
+        assert!(took < Duration::from_millis(200), "{ending}: its end was seen after {took:?}");
+        assert!(!alive(last), "{ending}");
+        let _ = owner.kill();
+        let _ = owner.wait();
+        child.finish();
+    }
 }

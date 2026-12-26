@@ -27,7 +27,7 @@ pub fn read_clock_deadlines(
     AutomationDeliveryResultV1::ClockDeadlines {
         authority_id: id.clone(),
         authority_present: record.is_some(),
-        active_lease: state.active.is_some(),
+        active_lease: state.claim_blocked(id),
         retry_deadlines,
         deferred_at_ms: eligible.and_then(|row| row.deferred_occurrence_ms),
         cooldown_until_ms: eligible.and_then(|row| row.projection.cooldown_until_ms),

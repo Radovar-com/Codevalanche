@@ -45,6 +45,8 @@ class CodexFixture
                 File.AppendAllText(witness, home + "\t" + (File.Exists(auth) ? "present" : "absent") + "\n");
             if (response != null && !File.Exists(response))
                 return 1;
+            if (args.Length == 2 && args[1] == "--device-auth")
+                Console.WriteLine("https://auth.openai.com/codex/device\nABCD-12345");
             File.WriteAllText(auth, response == null ? "fixture" : File.ReadAllText(response));
             if (response != null)
                 File.AppendAllText(response + ".launches", home + "\n");

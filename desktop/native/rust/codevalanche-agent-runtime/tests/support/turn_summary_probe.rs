@@ -104,7 +104,7 @@ fn restart_keeps_both_overlap_notices_without_giving_the_second_writer_a_turn() 
         fs::write(root.join("third.txt"), b"C").unwrap();
         store.finish("third", 5).unwrap();
         let journal = RuntimeStore::open(config.clone()).unwrap();
-        for id in ["second", "old", "untrusted"] {
+        for id in ["second", "old", "untrusted", "command", "late", "none"] {
             let payload = json!({
                 "actor":{"id":c.owner_id,"kind":"local_user"},
                 "workspace":{"id":wid,"conversationId":cid}, "permissionSnapshot":[],
@@ -115,7 +115,10 @@ fn restart_keeps_both_overlap_notices_without_giving_the_second_writer_a_turn() 
             journal.append(id, "run.started", &payload, &c.now).unwrap();
             let end = match id {
                 "second" => json!({"undoBlockedByOverlap":true}),
-                "untrusted" => json!({"undoBlockedByOverlap":"true"}),
+                "untrusted" => json!({"undoBlockedByOverlap":"true","commandsWithoutUndo":"true","undoCopyLate":"true"}),
+                "command" => json!({"commandsWithoutUndo":true}),
+                "late" => json!({"undoCopyLate":true}),
+                "none" => json!({"undoCopyNone":true}),
                 _ => json!({}),
             };
             journal.append(id, "run.finished", &end, &c.now).unwrap();
@@ -131,10 +134,13 @@ fn restart_keeps_both_overlap_notices_without_giving_the_second_writer_a_turn() 
     journal.on_background_verification_settled(move |ok| sent.send(ok).unwrap());
     journal.start_background_verification().unwrap();
     assert!(verified.recv_timeout(std::time::Duration::from_secs(10)).unwrap());
-    for id in ["holder", "second", "third", "old", "untrusted"] {
+    for id in ["holder", "second", "third", "old", "untrusted", "command", "late", "none"] {
         let (status, body) = observe(&app, &c, &m, id, true);
         assert_eq!(status, 200);
         assert_eq!(body.get("undoBlockedByOverlap"), matches!(id, "holder" | "second").then_some(&Value::Bool(true)), "{id}");
+        assert_eq!(body.get("commandsWithoutUndo"), (id == "command").then_some(&Value::Bool(true)), "{id}");
+        let reason = match id { "late" => json!("copy_late"), "none" => json!("copy_none"), _ => Value::Null };
+        assert_eq!(body["undoUnavailable"], reason, "{id}");
         assert_eq!(body["summary"].is_null(), !matches!(id, "holder" | "third"));
         if id == "third" { assert_eq!(body["summary"]["counts"]["created"], 1); }
     }
@@ -187,10 +193,29 @@ fn an_overlap_reason_only_belongs_to_the_admitted_project_and_user() {
     let reason = |ctx: &ProjectsContext, manifest: &Value, run: &str| {
         overlap_conversation(&journal, ctx, manifest, run, true).unwrap()
     };
+    // The note waits for work: a turn that is only speaking changed nothing.
+    assert!(reason(&c, &m, id).is_none());
+    let call = json!({"toolCallId":"external_1","capabilityId":"external_agent.run","providerId":"external-agent"});
+    let mut requested = call.clone();
+    requested["input"] = json!({"prompt":"Hello"});
+    requested["cancelPolicy"] = json!("boundary_only");
+    journal.append(id, "tool.requested", &requested, &c.now).unwrap();
+    journal.append(id, "tool.started", &call, &c.now).unwrap();
+    let frame = |block: Value| json!({"toolCallId":"external_1","capabilityId":"external_agent.run","providerId":"external-agent","kind":"stream_json","content":json!({"type":"assistant","message":{"content":[block]}}).to_string()});
+    journal.append(id, "evidence.added", &frame(json!({"type":"text","text":"Hello"})), &c.now).unwrap();
+    assert!(reason(&c, &m, id).is_none());
+    journal.append(id, "evidence.added", &frame(json!({"type":"tool_use","name":"Write"})), &c.now).unwrap();
     assert_eq!(reason(&c, &m, id).as_deref(), Some("chat"));
     assert!(reason(&c, &m, "unknown").is_none());
     assert!(reason(&c, &json!({"id":"other"}), id).is_none());
-    c.owner_id = "other".into();
+    let owner = std::mem::replace(&mut c.owner_id, "other".into());
+    assert!(reason(&c, &m, id).is_none());
+    // Its end decides, even while the live owner still remembers the overlap.
+    c.owner_id = owner;
+    let mut failed = call.clone();
+    failed["error"] = json!({"code":"fixture","message":"fixture"});
+    journal.append(id, "tool.failed", &failed, &c.now).unwrap();
+    journal.append(id, "run.failed", &json!({"reason":"fixture"}), &c.now).unwrap();
     assert!(reason(&c, &m, id).is_none());
 }
 
@@ -306,4 +331,46 @@ fn journal_time_uses_the_same_instant_and_error_as_the_project_clock() {
     let failure = c.timestamp_millis().unwrap_err();
     assert_eq!(failure.status, 500);
     assert_eq!(failure.code, "timestamp_invalid");
+}
+
+#[test]
+fn the_turn_that_holds_the_folder_has_no_overlap_note_when_it_only_spoke() {
+    use codevalanche_agent_runtime::{JournalConfig, RuntimeStore};
+    let (t, c, m) = fixture();
+    let journal = RuntimeStore::open(JournalConfig {
+        root_dir: t.path().join("journal"),
+        owner_id: "fixture".into(),
+        external_key: None,
+        created_at: c.now.clone(),
+    }).unwrap();
+    let app = runtime(Arc::new(Owners { reopened: Some(journal.clone()), ..Default::default() }));
+    let store = TurnStore::open(&c.root(&m).unwrap(), &c.profile_dir).unwrap();
+    let note = |id: &str| {
+        let (status, body) = observe(&app, &c, &m, id, true);
+        assert_eq!(status, 200);
+        body.get("undoBlockedByOverlap") == Some(&Value::Bool(true))
+    };
+    for (now, (id, workspace, frame, worked)) in [
+        ("spoke", m["id"].clone(), json!({"type":"text","text":"Hello"}), false),
+        ("worked", m["id"].clone(), json!({"type":"tool_use","name":"Bash"}), true),
+        ("elsewhere", json!("other"), json!({"type":"text","text":"Hello"}), true),
+    ].into_iter().enumerate() {
+        let start = json!({"actor":{"id":c.owner_id,"kind":"local_user"},
+            "workspace":{"id":workspace,"conversationId":"chat"}, "permissionSnapshot":[]});
+        journal.append(id, "run.started", &start, &c.now).unwrap();
+        let request = json!({"toolCallId":format!("call-{id}"),"capabilityId":"external_agent.run",
+            "providerId":"external-agent","input":{"prompt":"Hi"},"cancelPolicy":"boundary_only"});
+        journal.append(id, "tool.requested", &request, &c.now).unwrap();
+        let answer = json!({"type":"assistant","parent_tool_use_id":null,"message":{"content":[frame]}});
+        journal.append(id, "evidence.added", &json!({"toolCallId":format!("call-{id}"),"capabilityId":"external_agent.run","providerId":"external-agent","kind":"stream_json","content":answer.to_string()}), &c.now).unwrap();
+        let now = now as i64 * 10;
+        store.begin(id, now + 1).unwrap();
+        assert!(store.share_active(now + 2).unwrap());
+        assert_eq!(note(id), worked, "{id} while it runs");
+        store.finish(id, now + 3).unwrap();
+        let tool = json!({"toolCallId":format!("call-{id}"),"capabilityId":"external_agent.run","providerId":"external-agent"});
+        journal.append(id, "tool.failed", &tool, &c.now).unwrap();
+        journal.append(id, "run.finished", &json!({}), &c.now).unwrap();
+        assert_eq!(note(id), worked, "{id} once it ended");
+    }
 }

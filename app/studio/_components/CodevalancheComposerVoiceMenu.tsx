@@ -56,7 +56,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SimpleTooltip } from "@/components/ui/tooltip"
-import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { useCodevalancheStudioLocalization } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import type { CodevalancheComposerAgentVoiceId, CodevalancheComposerVoiceMenuState } from "./useCodevalancheComposerVoiceMenuState.ts"
 
 /** Value of the single row shown before microphone permission (no labels yet). */
@@ -84,22 +84,25 @@ export function CodevalancheComposerVoiceMenu(input: {
   readonly state: CodevalancheComposerVoiceMenuState
   readonly onOpenVoiceSettings: () => void
 }) {
+  "use memo"
+  // The hook, not translateCodevalancheStudio: a compiled component redraws only for values it can see change.
+  const { t } = useCodevalancheStudioLocalization()
   const [editing, setEditing] = useState<string | null>(null)
   const key = input.words?.project ?? input.words?.all
   const { state } = input
   const microphones = state.microphones
   const realMicrophones = microphones?.labelsAvailable ? microphones.devices : []
   const activeMicrophone = realMicrophones.length > 0 ? state.activeMicrophoneId : CODEVALANCHE_VOICE_MENU_DEFAULT_MICROPHONE
-  const inUse = <span className="shrink-0 text-platform-caption text-[var(--cv-fg-muted)]">{studioT("studio.voice.menu.inUse")}</span>
+  const inUse = <span className="shrink-0 text-platform-caption text-[var(--cv-fg-muted)]">{t("studio.voice.menu.inUse")}</span>
 
   return (
     <><DropdownMenu open={input.open} onOpenChange={input.onOpenChange}>
-      <SimpleTooltip label={studioT("studio.voice.menu.open")} side="top" variant="surface" suppressed={input.open}>
+      <SimpleTooltip label={t("studio.voice.menu.open")} side="top" variant="surface" suppressed={input.open}>
         <DropdownMenuTrigger asChild>
           <Button variant="native" size="unstyled"
             type="button"
             data-testid="composer-voice-menu"
-            aria-label={studioT("studio.voice.menu.open")}
+            aria-label={t("studio.voice.menu.open")}
             className={[
               "-ml-1 inline-flex h-[var(--cv-control-md)] w-5 shrink-0 items-center justify-center rounded-md border border-transparent transition-colors",
               "bg-transparent text-[var(--codevalanche-neutral-600)] ui-hover-surface aria-expanded:text-[var(--cv-fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cv-border-strong)]",
@@ -114,7 +117,7 @@ export function CodevalancheComposerVoiceMenu(input: {
       </SimpleTooltip>
       <DropdownMenuContent presentation="compact" side="top" align="start" alignOffset={-MICROPHONE_WIDTH_PX} sideOffset={6} collisionPadding={12}
         className="w-[min(calc(var(--cv-u)*256),calc(100vw-var(--cv-space-8)))]" data-testid="composer-voice-menu-content">
-        <DropdownMenuLabel>{studioT("studio.voice.menu.microphoneSection")}</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("studio.voice.menu.microphoneSection")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={activeMicrophone ?? undefined}
           onValueChange={(deviceId) => { if (deviceId !== CODEVALANCHE_VOICE_MENU_DEFAULT_MICROPHONE || realMicrophones.length > 0) state.chooseMicrophone(deviceId) }}
@@ -130,7 +133,7 @@ export function CodevalancheComposerVoiceMenu(input: {
           )) : (
             <DropdownMenuRadioItem value={CODEVALANCHE_VOICE_MENU_DEFAULT_MICROPHONE} indicator="custom"
               data-testid="composer-voice-menu-microphone" data-active="true" className={SELECTED_VOICE_ROW_CLASS}>
-              <span className="min-w-0 flex-1 truncate">{studioT("studio.voice.menu.defaultMicrophone")}</span>
+              <span className="min-w-0 flex-1 truncate">{t("studio.voice.menu.defaultMicrophone")}</span>
               {inUse}
               <Tick />
             </DropdownMenuRadioItem>
@@ -140,7 +143,7 @@ export function CodevalancheComposerVoiceMenu(input: {
         <DropdownMenuSeparator />
         <DropdownMenuSub>
           <DropdownMenuSubTrigger data-testid="composer-voice-menu-language">
-            <span className="min-w-0 flex-1 truncate">{studioT("studio.voice.menu.dictationLanguage")}</span>
+            <span className="min-w-0 flex-1 truncate">{t("studio.voice.menu.dictationLanguage")}</span>
             <span className="max-w-[45%] truncate text-platform-caption text-[var(--cv-fg-muted)]" title={state.dictationLanguage.label} data-testid="composer-voice-menu-language-value">{state.dictationLanguage.label}</span>
           </DropdownMenuSubTrigger>
           <DropdownMenuPortal>
@@ -161,23 +164,23 @@ export function CodevalancheComposerVoiceMenu(input: {
 
         <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel>{studioT("studio.voice.menu.agentVoiceSection")}</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("studio.voice.menu.agentVoiceSection")}</DropdownMenuLabel>
             <DropdownMenuRadioGroup
               value={state.agentVoice ?? ""}
               onValueChange={(value) => { if (value === "local:F1" || value === "local:M1") state.chooseAgentVoice(value) }}
             >
               {AGENT_VOICES.map((voice) => {
-                const label = studioT(voice.labelKey)
+                const label = t(voice.labelKey)
                 const playing = state.playingSample === voice.id
                 return (
                   <DropdownMenuActionRow key={voice.id} action={state.canPlaySample && state.naturalVoiceReady ? (
                     <DropdownMenuItemAction
                       data-testid={`${voice.testId}-listen`}
-                      aria-label={playing ? studioT("studio.voice.menu.stopSample") : studioT("studio.voice.menu.listenTo", { voice: label })}
+                      aria-label={playing ? t("studio.voice.menu.stopSample") : t("studio.voice.menu.listenTo", { voice: label })}
                       onSelect={() => state.toggleSample(voice.id)}
                     >
                       {playing ? <StopPlayback aria-hidden="true" /> : <Play aria-hidden="true" />}
-                      <span>{playing ? studioT("studio.voice.menu.stopSample") : studioT("studio.remaining.voiceMode.ui.listen")}</span>
+                      <span>{playing ? t("studio.voice.menu.stopSample") : t("studio.remaining.voiceMode.ui.listen")}</span>
                     </DropdownMenuItemAction>
                   ) : null}>
                     <DropdownMenuRadioItem value={voice.id} indicator="custom" data-testid={voice.testId}
@@ -193,11 +196,11 @@ export function CodevalancheComposerVoiceMenu(input: {
 
         <DropdownMenuSeparator />
         {key ? <DropdownMenuItem data-testid="dictation-dictionary" onSelect={() => setEditing(key)}>
-          {studioT("studio.dictationWords.title")}
+          {t("studio.dictationWords.title")}
         </DropdownMenuItem> : null}
         <DropdownMenuItem data-testid="composer-voice-menu-settings" onSelect={input.onOpenVoiceSettings}
           className="text-xs text-[var(--cv-fg-muted)]">
-          {studioT("studio.voice.menu.moreInSettings")}
+          {t("studio.voice.menu.moreInSettings")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

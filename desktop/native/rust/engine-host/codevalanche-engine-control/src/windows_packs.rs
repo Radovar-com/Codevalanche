@@ -13,11 +13,13 @@ pub const LLAMA_POINTER: &str = if ARM64 {
 } else {
     "runtime-packs/active-llama-cpp-vulkan-x64.json"
 };
+/// The Codex release this app ships, on every target.
+pub const CODEX_VERSION: &str = "0.179.0";
 #[cfg(not(target_os = "linux"))]
 pub const CODEX_SHA256: &str = if ARM64 {
-    "91307bba889f5bf6238267f148651dfc4cc980fee966aafb48eb5f7f8a3ab61a"
+    "324271badd93dfeec8e27adf65f393e9d8a9b8def4bc6ffacfae9635f81dc10c"
 } else {
-    "70bcb05f9bf1a4e7306edd0cd1b57d02af3267ad02a34b26f45c8c4bb20a3301"
+    "a6820f2e507da17ca63f7d27b0ab1dae8481895f99f8f3192924c6c0fddd2213"
 };
 /// Linux x86_64: the SHA-256 of the bundled `bin/codex` the Linux build staged
 /// from the lockfile-pinned `@openai/codex-linux-x64` package

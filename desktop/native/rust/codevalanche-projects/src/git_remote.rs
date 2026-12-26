@@ -26,10 +26,9 @@ pub(super) fn github_manager_for_remote(
     args: &[&str],
     timeout: Duration,
     locate: impl FnOnce() -> Option<&'static str>,
-) -> Option<&'static str> {
+) -> Option<(&'static str, String)> {
     let (remote, push) = match args {
-        ["fetch", remote] => (*remote, false),
-        ["pull", "--ff-only", "--", remote, _] => (*remote, false),
+        ["fetch", remote] | ["fetch", "--", remote, _] => (*remote, false),
         ["push", "--porcelain", .., remote, _] => (*remote, true),
         _ => return None,
     };
@@ -43,7 +42,30 @@ pub(super) fn github_manager_for_remote(
     }
     query.push(remote);
     let addresses = run_with_timeout(root, &query, timeout.min(Duration::from_secs(5))).ok()?;
-    allowed_github_remote(&addresses).then_some(manager)
+    if !allowed_github_remote(&addresses) {
+        return None;
+    }
+    // With certificates of its own a project can stand in for GitHub.
+    let own = super::execute(
+        root,
+        &["config", "--includes", "--null", "--name-only", "--get-regexp", r"^http\.(.*\.)?sslca(info|path)$"],
+        None,
+        true,
+    );
+    own.is_ok_and(|names| names.is_empty())
+        .then(|| (manager, addresses.trim_end_matches(['\r', '\n']).to_owned()))
+}
+
+/// The connection that carries the login. The setting for the longest address
+/// wins, so the exact one is named too, after whatever the project says.
+pub(super) fn connection(address: &str) -> [String; 4] {
+    let of = |address: &str, setting: &str| format!("http.{address}.{setting}");
+    [
+        of("https://github.com/", "followRedirects=false"),
+        of("https://github.com/", "sslVerify=true"),
+        of(address, "followRedirects=false"),
+        of(address, "sslVerify=true"),
+    ]
 }
 
 pub(super) fn read_repository_remote(root: &Path) -> Value {
@@ -116,7 +138,7 @@ fn only_live_remote_operations_need_a_manager_lookup() {
         (&["fetch", "--all"], active, false),
         (&["fetch", "origin"], Duration::ZERO, false),
         (&["fetch", "origin"], active, true),
-        (&["pull", "--ff-only", "--", "origin", "main"], active, true),
+        (&["fetch", "--", "origin", "main"], active, true),
         (
             &["push", "--porcelain", "--", "origin", "main"],
             active,
@@ -134,6 +156,33 @@ fn only_live_remote_operations_need_a_manager_lookup() {
         actual.push(called);
     }
     assert_eq!(actual, commands.iter().map(|c| c.2).collect::<Vec<_>>());
+}
+
+#[test]
+fn the_login_goes_only_over_a_checked_connection() {
+    use super::private_tests::{git, plain, project};
+    let dir = project();
+    let root = dir.path().join("work");
+    let address = "https://github.com/team/app.git";
+    git(&root, &["remote", "add", "origin", address]);
+    let login = || github_manager_for_remote(&root, &["fetch", "origin"], Duration::from_secs(5), || Some("manager"));
+    git(&root, &["config", "http.postBuffer", "1000000"]);
+    for (setting, own, wanted) in [("sslVerify", "false", "true"), ("followRedirects", "true", "false")] {
+        for place in ["http".to_owned(), "http.https://github.com/".into(), format!("http.{address}"), format!("http.{address}/")] {
+            git(&root, &["config", &format!("{place}.{setting}"), own]);
+        }
+        let ask = |settings: &[String]| {
+            let mut args = settings.iter().flat_map(|s| ["-c", s.as_str()]).collect::<Vec<_>>();
+            let name = format!("http.{setting}");
+            args.extend(["config", "--get-urlmatch", &name, address]);
+            String::from_utf8(plain(&root, &args).stdout).unwrap().trim().to_owned()
+        };
+        assert_eq!(ask(&connection(address)), wanted);
+        assert_eq!(ask(&connection(address)[..2]), own, "the exact address changes nothing");
+    }
+    assert_eq!(login(), Some(("manager", address.to_owned())));
+    git(&root, &["config", &format!("http.{address}.sslCAInfo"), "own.pem"]);
+    assert_eq!(login(), None);
 }
 
 #[test]

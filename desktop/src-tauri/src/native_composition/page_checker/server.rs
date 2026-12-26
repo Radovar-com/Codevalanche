@@ -17,6 +17,9 @@ const PALETTE: &str = include_str!("../../../../../app/studio-palette.css");
 pub(super) const TOKEN_MAP: &str =
     include_str!("../../../../../lib/desktop/codevalanchePageTokens.json");
 
+pub(crate) const PAGE_DEFAULTS: &str =
+    include_str!("../../../../../lib/desktop/codevalanchePageDefaults.json");
+
 pub(super) struct Server {
     pub origin: String,
     stop: Arc<AtomicBool>,

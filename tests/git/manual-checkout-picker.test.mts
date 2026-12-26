@@ -49,11 +49,12 @@ test("the native launch limitation is available in every interface language", as
   const { CODEVALANCHE_UI_LOCALE_TAGS } = await import("../../lib/localization/codevalancheLocaleCatalog.ts")
   const { manualCheckoutNotice } = await import("../../lib/localization/codevalancheStudioManualCheckoutCopy.ts")
   const notices = CODEVALANCHE_UI_LOCALE_TAGS.map(manualCheckoutNotice)
-  assert.equal(new Set(notices).size, 17)
+  assert.equal(new Set(notices).size, 18)
   for (const notice of notices) assert.match(notice, /Codex.*Claude/u)
 })
 
 test("manual picker shares Git reads, ignores late A, and submits B's selected checkout", async t => {
+  const taskRoot = "C:/app/local-dev/cws_" + crypto.randomUUID()
   const bundle = await build({ bundle: true, write: false, jsx: "automatic", stdin: { loader: "tsx", resolveDir: process.cwd(), contents: `
     import React from "react"
     import {createRoot} from "react-dom/client"
@@ -69,11 +70,14 @@ test("manual picker shares Git reads, ignores late A, and submits B's selected c
     installCodevalancheLocalizationSource(async()=>({settings:{uiLocale:"en",timeFormat:"system"},writable:false}))
     const contexts = {A:{additionalFolderPaths:[],environment:{kind:"existing-worktree",path:"C:/A/saved"}}}
     window.sends = []
+    // Tasks outside any project work in a folder the app made; its branch is nobody's choice.
+    const ownFolder = { id:"C", name:"Tasks", rootDir:${JSON.stringify(taskRoot)}, gitInitialized:true }
     function App(){
       const [id,select] = React.useState("A")
       window.select = select
       const workspace = { id, name:"Demo", rootDir:"C:/"+id+"/main", gitInitialized:true }
       const branch = useCodevalancheStudioSidebarBranch({ workspace })
+      const own = useCodevalancheStudioSidebarBranch({ workspace: ownFolder })
       const form = React.useRef(null), text = React.useRef(null), empty = React.useRef(null)
       const input = { selectedWorkspace:workspace, conversationId:"draft-new", agentPrompt:"Check", chatInputRef:text,
         composerExecutionContext:contexts[id], onChangeComposerExecutionContext:value=>contexts[id]=value,
@@ -84,10 +88,12 @@ test("manual picker shares Git reads, ignores late A, and submits B's selected c
         isNewConversationDraft:true,canSubmitPrompt:true,canSubmitComposerPrompt:()=>true,fastModeAvailability:{available:false},
         composerAttachmentAffordance:{disabledReason:null},fastModeEnabled:false })
       return <form ref={form} onSubmit={actions.handleComposerFormSubmit}>
-        <output>{id} {branch}</output>
+        <output>{id} {branch}</output><p>{own ?? "no branch"}</p>
         <Picker showComputer workspaceId={id} workspaceRootDir={workspace.rootDir} isGitRepository
           environmentSelection={project.environmentSelection} onSelectEnvironment={project.setEnvironmentSelection}
           onSelectCheckout={actions.handleSelectCheckout}/>
+        <section data-testid="outside"><Picker showComputer workspaceId="C" workspaceRootDir={ownFolder.rootDir} isGitRepository
+          environmentSelection={null} onSelectEnvironment={()=>{}} onSelectCheckout={()=>{}}/></section>
         <button type="submit">Start</button>
       </form>
     }
@@ -110,9 +116,10 @@ test("manual picker shares Git reads, ignores late A, and submits B's selected c
     const url = new URL(route.request().url())
     if (url.href === "http://127.0.0.1/picker") return route.fulfill({ contentType:"text/html", body:'<div id="root"></div>' })
     if (url.pathname === "/api/codevalanche/auth/session") return route.fulfill({ json:{ ok:true,session:{tenantId:"test",userId:"user"} } })
-    const id = /^\/api\/codevalanche\/workspaces\/([AB])\/git$/u.exec(url.pathname)?.[1]
+    const id = /^\/api\/codevalanche\/workspaces\/([ABC])\/git$/u.exec(url.pathname)?.[1]
     if (!id || url.search !== "?view=branches") return route.abort()
     requests.push(id)
+    if (id === "C") return route.fulfill({ json: { ok:true,branches:{ branches:[], worktrees:[{ path:taskRoot, branch:"refs/heads/main", headOid:"abc" }] } } })
     if (id === "A") await late.promise
     return route.fulfill({ json: { ok:true,branches:{
       branches:[{shortName:"fix-B-worktree"}],
@@ -126,6 +133,7 @@ test("manual picker shares Git reads, ignores late A, and submits B's selected c
   await started
   const picker = page.getByTestId("codevalanche-composer-environment-picker")
   assert.equal(await picker.textContent(), "saved")
+  assert.equal(await page.getByTestId("outside").innerText(), "On this computer", "no branch beside a task outside any project")
   await picker.click()
   await page.getByRole("menuitemradio").filter({hasText:"Local project"}).click()
   await page.evaluate(() => (window as any).select("B"))
@@ -152,6 +160,7 @@ test("manual picker shares Git reads, ignores late A, and submits B's selected c
   await page.evaluate(()=>(window as any).select("B"))
   await page.getByText("B base-B").waitFor()
   assert.equal(await picker.textContent(),"fix-B-worktree-2")
+  assert.equal(await page.getByText("no branch").count(), 1)
   assert.deepEqual(requests,["A","B"])
   assert.deepEqual(errors,[])
 })

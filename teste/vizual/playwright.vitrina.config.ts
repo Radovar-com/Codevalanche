@@ -5,7 +5,8 @@ import path from 'node:path'
 const port = Number(process.env.VITRINA_PORT ?? 4815)
 export default defineConfig({
   testDir: '.',
-  testMatch: /vitrina\.spec\.ts$/,
+  // The pieces, and the unworded question card read in each language (it switches the theme itself, so it runs once).
+  testMatch: /vitrina(?:-unworded-question)?\.spec\.ts$/,
   snapshotPathTemplate: '{testDir}/aprobate/vitrina/{projectName}/{arg}{ext}',
   outputDir: '../../.cache/vizual-vitrina/rezultate',
   reporter: [['list'], ['html', { outputFolder: '../../.cache/vizual-vitrina/raport', open: 'never' }]],
@@ -17,11 +18,13 @@ export default defineConfig({
   webServer: {
     command: `node node_modules/next/dist/bin/next dev --webpack -H 127.0.0.1 -p ${port}`,
     url: `http://127.0.0.1:${port}/vitrina`,
+    // The first compile of a cold dev server takes longer than Playwright's default minute (as in playwright.config.ts).
+    timeout: 180_000,
     reuseExistingServer: false,
     cwd: path.resolve(import.meta.dirname, '../..'),
   },
   projects: [
     { name: 'luminos', use: { colorScheme: 'light' } },
-    { name: 'intunecat', use: { colorScheme: 'dark' } },
+    { name: 'intunecat', use: { colorScheme: 'dark' }, testIgnore: /vitrina-unworded-question\.spec\.ts$/ },
   ],
 })

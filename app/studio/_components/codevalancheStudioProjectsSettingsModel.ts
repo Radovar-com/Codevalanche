@@ -1,3 +1,4 @@
+import { codevalancheHeldAsks } from "../../../lib/client-runtime/codevalancheHeldAsks.ts"
 import { CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS, codevalancheRouteFetchWithin } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { readCodevalancheProjectsResponseError } from "../../../lib/projects/codevalancheProjectsErrors.ts"
 import { studioRequest } from "../../../lib/client-runtime/studioRequest.ts"
@@ -6,6 +7,12 @@ import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspac
 
 // 28 Nov 2026 (Ș3): through the door, so a request the engine never answers ends at 35 s.
 const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS)
+// A merge or its undo runs the owner's git hooks before it answers, several in a row, ten minutes each
+// (the engine's HOOK_TIMEOUT): the page must not say "failed" about a merge that is still being made.
+const requestMergeWithin = codevalancheRouteFetchWithin(60 * 60_000)
+// A pressed action keeps the door's own limit for a change: starting a plan first asks the remote,
+// which alone may take the engine a minute. What the page asks by itself ends at the read limit.
+const requestChangeWithin = codevalancheRouteFetchWithin()
 
 export type CodevalancheProjectsSettingsAction = "configure" | "restart" | "archive" | "delete"
 export type CodevalancheProjectsConfigureSeed = { sourceRunId: string; conversationId: string; effectiveModelId: string }
@@ -146,11 +153,7 @@ export async function changeCodevalancheStudioProjectsSettings(input: {
   const body = input.action === "configure"
     ? { action: input.action, sourceRunId: input.view.configure!.sourceRunId, conversationId: input.view.configure!.conversationId, requestId: input.requestId }
     : input.action === "restart" ? { action: input.action, requestId: input.requestId, reason: "User requested coordinator restart." } : { action: input.action }
-  const response = await requestRouteWithin(apiPath(input.workspaceId), { method: "POST", credentials: "same-origin",
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-  assertProjectsSettingsAuthorization(response)
-  const payload: unknown = await response.json()
-  if (!response.ok || !record(payload) || payload.ok !== true) throw readCodevalancheProjectsResponseError(payload, "projects_settings_update_failed")
+  await requestCodevalancheStudioProjectsAction(input.workspaceId, body)
   // Lifecycle replies can be receipts. Re-read authoritative state after every successful command.
   return fetchCodevalancheStudioProjectsSettings(input.workspaceId)
 }
@@ -159,12 +162,7 @@ export async function changeCodevalancheStudioProjectsAutonomy(input: {
   workspaceId: string; view: CodevalancheProjectsSettingsView; mode: CodevalancheProjectsAutonomyMode
 }) {
   if (!input.view.configured || !input.view.autonomyPresentation?.supportedModes.includes(input.mode)) throw new CodevalancheStudioError("projects_settings_action_unavailable")
-  const response = await requestRouteWithin(apiPath(input.workspaceId), { method: "POST", credentials: "same-origin",
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "autonomy", expectedAutonomyRevision: input.view.autonomy?.revision ?? 0, mode: input.mode }) })
-  assertProjectsSettingsAuthorization(response)
-  const payload: unknown = await response.json()
-  if (!response.ok || !record(payload) || payload.ok !== true) throw readCodevalancheProjectsResponseError(payload, "projects_settings_update_failed")
-  return fetchCodevalancheStudioProjectsSettings(input.workspaceId)
+  return changeProject(input.workspaceId, { action: "autonomy", expectedAutonomyRevision: input.view.autonomy?.revision ?? 0, mode: input.mode })
 }
 
 export async function changeCodevalancheStudioProjectsConfiguration(input: {
@@ -187,8 +185,13 @@ async function changeProject(workspaceId: string, body: unknown) {
   await requestCodevalancheStudioProjectsAction(workspaceId, body)
   return fetchCodevalancheStudioProjectsSettings(workspaceId)
 }
-export async function requestCodevalancheStudioProjectsAction(workspaceId: string, body: unknown) {
-  const response = await requestRouteWithin(apiPath(workspaceId), { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+/** What a person pressed goes ahead of the page's reads, as Send and Stop do; `background` is the page's own bookkeeping. */
+export async function requestCodevalancheStudioProjectsAction(workspaceId: string, body: unknown, options: { background?: boolean } = {}) {
+  const init = { method: "POST", credentials: "same-origin" as const, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+  const runsHooks = record(body) && body.action === "task" && typeof body.taskAction === "string" && body.taskAction.startsWith("merge_")
+  const request = runsHooks ? requestMergeWithin : options.background ? requestRouteWithin : requestChangeWithin
+  const response = options.background ? await request(apiPath(workspaceId), init)
+    : await codevalancheHeldAsks.urgent(() => request(apiPath(workspaceId), { ...init, priority: "high" }))
   assertProjectsSettingsAuthorization(response)
   const payload: unknown = await response.json()
   if (!response.ok || !record(payload) || payload.ok !== true) throw readCodevalancheProjectsResponseError(payload, "projects_settings_update_failed")

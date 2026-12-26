@@ -108,9 +108,9 @@ fn every_ui_language_is_accepted() {
     for tag in LOCALES {
         copies.insert((*tag).to_owned(), copy("Hello"));
     }
-    assert_eq!(LOCALES.len(), 17);
+    assert_eq!(LOCALES.len(), 18);
     let notes = checked_notes(&serde_json::to_vec(&file(json!([{"version": "1.1.75.3", "copy": copies}]))).unwrap()).unwrap();
-    assert_eq!(notes[0]["copy"].as_object().unwrap().len(), 17);
+    assert_eq!(notes[0]["copy"].as_object().unwrap().len(), 18);
 }
 
 #[test]

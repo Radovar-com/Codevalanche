@@ -85,9 +85,12 @@ fn confirmed_ids(tool: &str, input: Option<&str>, text: &str) -> Option<Vec<Stri
                 .as_array()?
                 .iter()
                 .map(|row| {
-                    row["title"].as_str()?;
-                    if !positive(&row["version"]) {
-                        return None;
+                    // A page whose file can't be read has no version; its id is the host's all the same.
+                    if row["damaged"] != true {
+                        row["title"].as_str()?;
+                        if !positive(&row["version"]) {
+                            return None;
+                        }
                     }
                     uuid(row["page_id"].as_str()?)
                 })

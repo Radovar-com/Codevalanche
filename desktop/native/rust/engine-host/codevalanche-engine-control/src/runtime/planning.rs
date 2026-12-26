@@ -568,7 +568,7 @@ pub(crate) fn record_observed_vram_spill(
     }
     // Serialize the entire read/modify/publish cycle, even across engine
     // processes. Lock a stable sibling because publication replaces the file.
-    let Ok(lock) = codevalanche_fs_journal::atomic::open_lock_file(&logs_dir.join("device-tuning-cache.lock")) else {
+    let Ok(lock) = codevalanche_fs_atomic::atomic::open_lock_file(&logs_dir.join("device-tuning-cache.lock")) else {
         return false;
     };
     let started = std::time::Instant::now();
@@ -605,7 +605,7 @@ pub(crate) fn record_observed_vram_spill(
         "lastSharedBytes": shared_bytes,
     });
     let Ok(bytes) = serde_json::to_vec_pretty(&doc) else { return false };
-    codevalanche_fs_journal::atomic::replace_file(&path, &bytes).is_ok()
+    codevalanche_fs_atomic::atomic::replace_file(&path, &bytes).is_ok()
 }
 
 fn cpu_expert_blocks(

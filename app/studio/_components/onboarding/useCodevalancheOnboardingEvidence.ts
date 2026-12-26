@@ -12,6 +12,7 @@ import {
   CODEVALANCHE_ONBOARDING_READ_DEADLINE_MS,
   readCodevalancheOnboardingJsonWithin,
 } from "@/lib/desktop/onboarding/codevalancheOnboardingDeadline"
+import { addCodevalancheOnboardingLinkedAccounts } from "@/lib/desktop/onboarding/codevalancheOnboardingLinkedAccounts"
 import {
   readCodevalancheOnboardingCompanionEvidence,
   readCodevalancheOnboardingFirstTaskEvidence,
@@ -207,7 +208,14 @@ export function useCodevalancheOnboardingEvidence(
         const body = refreshToken > 0
           ? await readJson(`${codevalancheRoutePath("/api/codevalanche-desktop/providers/inventory")}?fresh=1`, CODEVALANCHE_ONBOARDING_INVENTORY_DEADLINE_MS)
           : await readJson(codevalancheRoutePath("/api/codevalanche-desktop/providers/inventory"))
-        patch({ providers: readCodevalancheOnboardingProvidersEvidence(body) })
+        // One patch, after the linked accounts answered: the row never says
+        // "not signed in" for a moment to somebody who linked an account here.
+        const providers = await addCodevalancheOnboardingLinkedAccounts(
+          readCodevalancheOnboardingProvidersEvidence(body),
+          (path, init) => readCodevalancheOnboardingJsonWithin(fetchImpl, path,
+            { cache: "no-store", ...init, signal: controller.signal }, CODEVALANCHE_ONBOARDING_READ_DEADLINE_MS),
+        )
+        patch({ providers })
       } catch (error) {
         if (!controller.signal.aborted && active) {
           // A reading that exists is kept and marked stale — "last seen", which

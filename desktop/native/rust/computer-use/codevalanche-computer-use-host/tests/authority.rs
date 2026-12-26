@@ -11,7 +11,18 @@ use codevalanche_computer_use_host::{
 use codevalanche_computer_use_protocol::{
     ApplicationIdentity, ComputerUseErrorCode, ControlTier, StopReason,
 };
+use std::sync::{Mutex, MutexGuard};
 use tempfile::tempdir;
+
+/// On Windows the lease belongs to the whole desktop, whatever folder a test
+/// uses, so tests that take it must not run at the same time.
+static DESKTOP_LEASE: Mutex<()> = Mutex::new(());
+
+fn only_test_on_the_desktop() -> MutexGuard<'static, ()> {
+    DESKTOP_LEASE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 fn identity(digest: char) -> ApplicationIdentity {
     ApplicationIdentity {
@@ -94,6 +105,7 @@ fn owner(pid: u32, run_id: &str, nonce: &str) -> MachineOwner {
 
 #[test]
 fn a_second_live_owner_cannot_take_the_machine_lock() {
+    let _desktop = only_test_on_the_desktop();
     let directory = tempdir().unwrap();
     let first = MachineLease::acquire(directory.path(), owner(100, "run-a", "nonce-a")).unwrap();
 
@@ -107,6 +119,7 @@ fn a_second_live_owner_cannot_take_the_machine_lock() {
 #[cfg(windows)]
 #[test]
 fn separate_profile_directories_cannot_create_two_desktop_owners() {
+    let _desktop = only_test_on_the_desktop();
     let first_directory = tempdir().unwrap();
     let second_directory = tempdir().unwrap();
     let _first =
@@ -118,6 +131,7 @@ fn separate_profile_directories_cannot_create_two_desktop_owners() {
 #[cfg(windows)]
 #[test]
 fn simultaneous_contenders_get_exactly_one_desktop_lease() {
+    let _desktop = only_test_on_the_desktop();
     let directory = tempdir().unwrap();
     let barrier = std::sync::Barrier::new(3);
     let results = std::sync::Mutex::new(Vec::new());
@@ -150,6 +164,7 @@ fn simultaneous_contenders_get_exactly_one_desktop_lease() {
 
 #[test]
 fn corrupt_metadata_does_not_strand_a_dead_owner() {
+    let _desktop = only_test_on_the_desktop();
     let directory = tempdir().unwrap();
     std::fs::write(
         directory.path().join("computer-use.lock"),
@@ -190,6 +205,7 @@ fn lease_fixture_process() {
 
 #[test]
 fn forced_exit_releases_the_os_lease_without_manual_file_deletion() {
+    let _desktop = only_test_on_the_desktop();
     let directory = tempdir().unwrap();
     let mut child = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "lease_fixture_process", "--nocapture"])
@@ -220,6 +236,7 @@ fn forced_exit_releases_the_os_lease_without_manual_file_deletion() {
 #[cfg(windows)]
 #[test]
 fn a_failed_metadata_write_does_not_strand_the_os_lease() {
+    let _desktop = only_test_on_the_desktop();
     let directory = tempdir().unwrap();
     let path = directory.path().join("computer-use.lock");
     std::fs::write(&path, b"{partial-owner").unwrap();
@@ -243,6 +260,7 @@ fn a_failed_metadata_write_does_not_strand_the_os_lease() {
 #[cfg(windows)]
 #[test]
 fn versioned_metadata_with_a_reused_live_pid_is_not_an_owner() {
+    let _desktop = only_test_on_the_desktop();
     let directory = tempdir().unwrap();
     let mut child = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "lease_fixture_process", "--nocapture"])
@@ -279,6 +297,7 @@ fn versioned_metadata_with_a_reused_live_pid_is_not_an_owner() {
 
 #[test]
 fn releasing_the_owner_allows_the_next_session() {
+    let _desktop = only_test_on_the_desktop();
     let directory = tempdir().unwrap();
     let first = MachineLease::acquire(directory.path(), owner(100, "run-a", "nonce-a")).unwrap();
     drop(first);

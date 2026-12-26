@@ -129,6 +129,20 @@ fn cell(value: Value) -> Result<Sql> {
     })
 }
 
+/// An imported profile is a copy of earlier work, like a database restored from
+/// its backup, so it carries the same mark. Missions reads it at the first open
+/// and holds every queued agent and unread message until the owner asks again.
+/// In the transaction of the rows: they never exist without the mark.
+fn hold(tx: &Connection) -> Result<()> {
+    tx.execute(
+        "INSERT INTO documents(domain,key,kind,body,revision,updated_at_ms)
+         VALUES('store.recovery','generation','generation.v1',json_quote(lower(hex(randomblob(16)))),1,
+                CAST(unixepoch('subsec')*1000 AS INTEGER))",
+        [],
+    )?;
+    Ok(())
+}
+
 pub fn restore(root: &Path, bytes: &[u8]) -> Result<()> {
     let doc: Value = serde_json::from_slice(bytes)?;
     check(
@@ -138,6 +152,7 @@ pub fn restore(root: &Path, bytes: &[u8]) -> Result<()> {
                 .is_some_and(|o| o.len() == TABLES.len()),
     )?;
     let path = root.join(DB);
+    crate::step("database");
     let (store, report) = Store::open(
         &path,
         StoreOptions {
@@ -152,6 +167,7 @@ pub fn restore(root: &Path, bytes: &[u8]) -> Result<()> {
     let mut db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     db.execute_batch("PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;")?;
     let tx = db.transaction()?;
+    crate::step("empty-database");
     for &table in TABLES {
         let data = &doc["tables"][table];
         let keys = columns(&tx, table)?;
@@ -169,7 +185,11 @@ pub fn restore(root: &Path, bytes: &[u8]) -> Result<()> {
             stmt.execute(params_from_iter(values))?;
         }
     }
+    crate::step("rows");
+    hold(&tx)?;
+    crate::step("mark");
     tx.commit()?;
+    crate::step("committed");
     check(db.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0))? == "ok")?;
     Ok(())
 }

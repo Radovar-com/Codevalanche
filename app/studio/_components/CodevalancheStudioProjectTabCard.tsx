@@ -37,6 +37,7 @@ export function CodevalancheStudioProjectTabCard(input: {
     <div
       className="pointer-events-none fixed z-[var(--cv-layer-tooltip)] w-max max-w-[min(calc(var(--cv-u)*216),calc(100vw-32px))] space-y-1 rounded-[var(--cv-radius-panel)] border border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] p-[var(--cv-space-2)] text-start text-platform-caption leading-[calc(var(--cv-u)*16)] text-[var(--cv-fg)] shadow-md"
       data-testid="project-tab-card"
+      data-codevalanche-floating-layer="card"
       role="tooltip"
       style={{ insetInlineStart: input.left, top: input.top }}
     >

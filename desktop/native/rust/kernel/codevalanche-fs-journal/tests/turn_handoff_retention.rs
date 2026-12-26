@@ -166,8 +166,8 @@ fn cleanup_failure_after_a_committed_handoff_cannot_reject_the_next_turn() {
     s.handoff("turn-1", "turn-2", 3, owner()).unwrap();
     assert_eq!(s.list().unwrap().len(), 2);
 }
-#[test]
-#[ignore = "subprocess worker invoked by the retention crash campaign"]
+/// The child half of the retention crash campaign: the campaign test re-runs
+/// itself in a new process with `CV_HANDOFF_RETENTION_ROOT` set, and that copy runs this.
 fn handoff_retention_crash_worker() {
     let root = PathBuf::from(std::env::var_os("CV_HANDOFF_RETENTION_ROOT").unwrap());
     let state = PathBuf::from(std::env::var_os("CV_HANDOFF_RETENTION_STATE").unwrap());
@@ -187,6 +187,9 @@ fn handoff_retention_crash_worker() {
 }
 #[test]
 fn handoff_recovery_and_history_gc_preserve_the_current_boundary_at_all_five_kill_points() {
+    if std::env::var_os("CV_HANDOFF_RETENTION_ROOT").is_some() {
+        return handoff_retention_crash_worker();
+    }
     for stop in 1..=5 {
         let f = Fixture::new();
         let mut s = f.store();
@@ -197,7 +200,7 @@ fn handoff_recovery_and_history_gc_preserve_the_current_boundary_at_all_five_kil
         s.handoff("turn-0", "turn-1", 2, owner()).unwrap();
         fs::write(f.root.join("document"), b"two").unwrap();
         let result = Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "handoff_retention_crash_worker", "--ignored", "--nocapture"])
+            .args(["--exact", "handoff_recovery_and_history_gc_preserve_the_current_boundary_at_all_five_kill_points", "--nocapture"])
             .env("CV_HANDOFF_RETENTION_ROOT", &f.root)
             .env("CV_HANDOFF_RETENTION_STATE", &f.profile)
             .env("CV_HANDOFF_RETENTION_STOP", stop.to_string())

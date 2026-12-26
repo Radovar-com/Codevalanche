@@ -71,7 +71,8 @@ function harness(overrides: Record<string, any> = {}) {
     previewLaunchKey: "launch",
     setCapture: () => assert.fail("a failed capture must not be offered for review"),
     tabsStateRef: { current: { activeTabId: "tab", tabs: [{ id: "tab", kind: "web" }] } },
-    rollbackPendingTabNavigation: (id: string) => rollbacks.push(id),
+    rollbackPendingTabNavigation: (id: string) => { rollbacks.push(id); return null },
+    refusedTabRef: { current: null },
     activeTab: { id: "tab", kind: "web" },
     userBrowserBridge: { traverseHistory: async () => ({ ok: false, error: raw }) },
     nativeHistory: new Map([["tab", { canGoBack: true, canGoForward: true }]]),
@@ -223,7 +224,7 @@ test("the browser failure boundary localizes every branch in all 17 shipped lang
     ["settingsSave", { code: "settings_revision_conflict" }, "CV-PREVIEW-010"],
   ] as const
   const englishFormat = loadModule(helperPath).formatCodevalancheStudioBrowserFailure
-  for (const locale of ["en", "ro", "de", "es", "fr", "ptBR", "it", "ru", "tr", "id", "vi", "hi", "ar", "ja", "ko", "zhHans", "zhHant"]) {
+  for (const locale of ["en", "ro", "de", "es", "fr", "ptBR", "it", "ru", "ta", "tr", "id", "vi", "hi", "ar", "ja", "ko", "zhHans", "zhHant"]) {
     const bundle = Object.values(await import(`../../lib/localization/bundles/${locale}Studio.ts`))[0] as Record<string, string>
     const format = loadModule(helperPath, (key) => {
       assert.equal(typeof bundle[key], "string", `${locale} must define ${key} without an English fallback`)
@@ -262,4 +263,15 @@ test("a rejected screenshot submission reports a send failure without exposing i
   await ui.handleTakeScreenshot()
   assert.equal(ui.notices.at(-1), "Check the conversation, then try again. The screenshot could not be sent to the conversation. [CV-PREVIEW-011]")
   assert.equal(ui.capturing.at(-1), false)
+})
+
+test("check-the-address is answered by the page the tab opens, not by the one it went back to", () => {
+  const { codevalancheStudioBrowserNoticeAfterPageLoad: after, formatCodevalancheStudioBrowserFailure: format } = loadModule(helperPath)
+  const notice = format("navigation")
+  const refused = { tabId: "tab", backTo: "https://before.example/" }
+  assert.equal(after(notice, refused, { tabId: "tab", url: "https://before.example/" }), notice)
+  assert.equal(after(notice, refused, { tabId: "other", url: "http://127.0.0.1:5173/" }), notice)
+  assert.equal(after(notice, refused, { tabId: "tab", url: "http://127.0.0.1:5173/" }), null)
+  assert.equal(after(notice, { tabId: "tab", backTo: null }, { tabId: "tab", url: "http://127.0.0.1:5173/" }), null)
+  assert.equal(after("Download refused.", { tabId: "tab", backTo: null }, { tabId: "tab", url: "http://127.0.0.1:5173/" }), "Download refused.")
 })

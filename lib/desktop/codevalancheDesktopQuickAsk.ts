@@ -196,14 +196,24 @@ export const CODEVALANCHE_DESKTOP_SHELL_INBOX_GLOBAL = "__codevalancheDesktopInb
 
 const ID_PATTERN = /^[A-Za-z0-9_.:-]{1,160}$/u
 
+/** The request a tapped notification is about (`studioRunDecisionRef`), or null for a link to a conversation only. */
+export function readCodevalancheDesktopShellRequestRef(href: string): string | null {
+  try {
+    return /^projects-native-request-(run-decision:(?:approval|question):[A-Za-z0-9_.:-]{1,160})$/u.exec(decodeURIComponent(href.split("#")[1] ?? ""))?.[1] ?? null
+  } catch {
+    return null
+  }
+}
+
 /**
  * The Studio hrefs a desktop link may open: `/studio?workspaceId=…` with an
  * optional `&conversationId=…`, both ids in the notification router's
  * alphabet. Anything else is not opened.
  */
-export function isCodevalancheDesktopShellStudioHref(value: unknown): value is string {
+function isCodevalancheDesktopShellStudioHref(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 2_048 || !value.startsWith("/studio?")) return false
-  const query = value.slice("/studio?".length)
+  const [query, anchor, ...rest] = value.slice("/studio?".length).split("#")
+  if (rest.length || anchor !== undefined && !readCodevalancheDesktopShellRequestRef(value)) return false
   const parameters = query.split("&")
   if (parameters.length < 1 || parameters.length > 2) return false
   if (!parameters[0].startsWith("workspaceId=")) return false

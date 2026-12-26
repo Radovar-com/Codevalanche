@@ -182,7 +182,7 @@ const KEEP_CENTRED_SUBCLASS_ID: usize = 0x0D1C_E47E;
 
 /// Keeps the dialog centred through ITS OWN layout, until it is on screen.
 ///
-/// Measured on the real file dialog (the ignored test below, with a message
+/// Measured on the real file dialog (the test below, with a message
 /// trace): it is activated first, THEN resizes and moves itself — to the
 /// rectangle Windows saved for this program the last time the dialog closed
 /// (`HKCU\...\Explorer\ComDlg32\CIDSizeMRU`, which records the owner's and
@@ -565,9 +565,9 @@ mod tests {
 
     /// Q69 END TO END, ON THE REAL WINDOWS FILE DIALOG.
     ///
-    /// Ignored in the default run like the crate's other real-window tests: it
+    /// It runs with the normal suite, on a private desktop no one can see: it
     /// drives the Windows shell's file dialog, twice, and takes a second or
-    /// two. Run it with `cargo test --lib attachment_dialogs_open -- --ignored`.
+    /// two. Run it alone with `cargo test --lib attachment_dialogs_open`.
     ///
     /// RED BEFORE THE FIX, measured on a 3840x2160 display with this test's
     /// owner at 480,258..3360,1806: without the hook the dialog settled at
@@ -577,14 +577,13 @@ mod tests {
     /// because the dialog restores it after activation. GREEN: 960,492..2880,1572,
     /// middle on the owner's middle.
     #[test]
-    #[ignore = "opens the real Windows file dialog, on a private desktop no one can see"]
     fn the_attachment_dialogs_open_centred_on_their_owner() {
-        use crate::commands::attachment_selection::{
-            PickKind, PickOutcome, FILES_DIALOG_TITLE, FOLDER_DIALOG_TITLE,
-        };
+        use crate::commands::attachment_selection::{PickKind, PickOutcome};
+        use crate::commands::dialog_copy::dialog_words;
+        let words: &'static _ = Box::leak(Box::new(dialog_words("en")));
         for (kind, title) in [
-            (PickKind::Files, FILES_DIALOG_TITLE),
-            (PickKind::Folder, FOLDER_DIALOG_TITLE),
+            (PickKind::Files, words.add_files.as_str()),
+            (PickKind::Folder, words.add_folder.as_str()),
         ] {
             let measured = open_measure_and_cancel(kind, title);
             let Measured {
@@ -655,7 +654,7 @@ mod tests {
         let (finished_sender, finished_receiver) = mpsc::channel::<()>();
         let dialog_thread = desktop.spawn(move || {
             let centring = CentredOnOwner::install(owner);
-            let outcome = show_attachment_dialog(&OwnerWindow(owner), kind);
+            let outcome = show_attachment_dialog(&OwnerWindow(owner), kind, &crate::commands::dialog_copy::dialog_words("en"));
             let centred = centring.as_ref().is_some_and(CentredOnOwner::centred);
             drop(centring);
             let _ = finished_sender.send(());

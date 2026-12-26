@@ -171,7 +171,7 @@ fn publish(path: &Path, choice: bool) -> std::io::Result<()> {
     let serialized = format!("{}\n", js_json::stringify(&document, true));
     js_json::discard(document);
     // P12: the canonical writer stages, syncs and publishes in one rename.
-    codevalanche_fs_journal::atomic::replace_file(path, serialized.as_bytes()).map_err(std::io::Error::other)
+    codevalanche_fs_atomic::atomic::replace_file(path, serialized.as_bytes()).map_err(std::io::Error::other)
 }
 
 fn error(status: u16, message: &str) -> Value {

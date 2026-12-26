@@ -2427,7 +2427,8 @@
             line!()
         ));
         fs::create_dir_all(root.join("nested")).expect("create root");
-        let stale = root.join("nested/state.tmp.1.dead");
+        // A name our publishers write, left by a process that is no longer there.
+        let stale = root.join("nested/state.json.tmp.999999996.deadbeef");
         fs::write(&stale, "stale").expect("seed stale");
         fs::File::options()
             .write(true)

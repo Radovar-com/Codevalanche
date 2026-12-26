@@ -69,6 +69,7 @@ fn apply(schema: &Value, value: Option<&Value>) -> Result<Option<Value>> {
                                 "steerSegments",
                                 "steerSegmentLead",
                                 "promptOrigin",
+                                "queueRowId",
                                 "status",
                             ]
                             .contains(&key.as_str())

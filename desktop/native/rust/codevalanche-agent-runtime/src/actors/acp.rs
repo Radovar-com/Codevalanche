@@ -1,7 +1,7 @@
 //! Process-backed ACP actor using the existing native codec and offered options.
 use super::{controls::*, *};
 use codevalanche_acp_client::{AcpClient, AcpEvent, PermissionDecision};
-use codevalanche_agent_process::{AgentProcess, ProcessEvent};
+use codevalanche_agent_process::{redaction::AnswerStream, AgentProcess, ProcessEvent};
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
@@ -65,6 +65,11 @@ fn take_turn(
     write(process, &frame).map_err(|_| "acp_held_session_gone".to_owned())?;
     Ok(turn.resources)
 }
+/// Whether an agent's frame is more than words of its answer: the next request may
+/// follow from it, or it is a request itself, so it takes a full check first.
+pub(super) fn takes_a_check(event: &AcpEvent) -> bool {
+    !matches!(event, AcpEvent::SessionUpdate { .. } | AcpEvent::Notification { .. } | AcpEvent::OrphanResponse { .. })
+}
 pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> RunningActor {
     let (handle, inbox) = control_channel(capacity);
     let (done, completion) = mpsc::sync_channel(1);
@@ -75,25 +80,21 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
         let mut closure = true;
         let result = (|| -> Result<(), String> {
             resources.assert_current().map_err(|e| e.code)?;
-            let launch = resources
-                .model
-                .launch_material(&config.args)
-                .map_err(|e| e.code)?
-                .into_launch(config.helper);
             // n10 NATIV / B2-stop2: an ACP session's Stop is its own
             // `session/cancel`; the runner ends the Job only on close. A
             // session the app does not keep is closed by this actor after the
             // cancel, never by the runner at Stop, which raced the cancel.
             let owned = resources.sink.retain_idle_process();
-            let runner = inbox.runner_deferring_stop(resources.runner.clone());
-            let mut process =
-                super::started(&mut closure, resources.spawn_process(launch, runner))
-                    .map_err(|e| { super::spawn_failure_diagnostic(resources.sink.as_ref(), "acp", &e); "acp_spawn_failed" })?;
+            let cli = start::prepare(&resources, &inbox, start::CliStart { args: &config.args, overlay: None, helper: config.helper, stop: start::StopRule::OfTheCli })
+                .map_err(|e| e.code)?;
+            let mut process = cli.start(&resources, "acp", &mut closure).map_err(|_| "acp_spawn_failed")?;
             let mut client = AcpClient::new();
             let mut requests: BTreeMap<String, (Value, Value)> = BTreeMap::new();
             let mut stage = 0;
             let mut session_id = Value::Null;
             let mut answer = String::new();
+            // The same answer as it is shown, chunk by chunk, with no key in it.
+            let mut shown = AnswerStream::default();
             let mut usage = None;
             let mut direct_exit_observed: Option<Instant> = None;
             let mut cancel_sent = false;
@@ -112,6 +113,7 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
             let mut run_result;
             'turns: loop {
             run_result = (|| -> Result<(), String> {
+                let mut checks = super::idle_check::IdleCheck::default();
                 if stage == 0 {
                     let frame = client
                         .request_with_timeout(stages[0].0, stages[0].1.clone(), Duration::from_secs(15))
@@ -149,12 +151,13 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
                             break;
                         }
                     }
-                    resources.assert_current().map_err(|e| e.code)?;
+                    checks.open_turn(&resources)?;
                     if process.child_exit_code().is_some() {
                         let observed = direct_exit_observed.get_or_insert_with(Instant::now);
                         if observed.elapsed() >= Duration::from_secs(2) { return Err("acp_child_exited".into()); }
                     }
                     while let Ok(message) = inbox.commands.try_recv() {
+                        checks.command(&resources, &message)?;
                         match message.command {
                             ControlCommand::Respond { id, result, .. } => {
                                 let key = id.to_string();
@@ -193,14 +196,29 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
                     Ok(ProcessEvent::Exit(_))=>return Err("acp_child_exited".into()),Err(e)if e.kind()==std::io::ErrorKind::TimedOut=>{},Err(_)=>return Err("acp_child_failed".into())}
                     let mut finished = false;
                     for event in events {
+                        if takes_a_check(&event) {
+                            checks.now(&resources)?;
+                        }
                         match &event {
-                            AcpEvent::SessionUpdate { params, .. } => {
+                            AcpEvent::SessionUpdate { params, frame } => {
                                 if params["update"]["sessionUpdate"] == "agent_message_chunk" {
                                     if let Some(text) = params["update"]["content"]["text"].as_str()
                                     {
                                         answer.push_str(text);
                                     }
                                 }
+                                match params["update"]["content"]["text"].as_str() {
+                                    Some(text) => show(&resources, params, shown.push(text))?,
+                                    None => {
+                                        // What was written before the tool is shown before it.
+                                        show(&resources, params, shown.flush())?;
+                                        resources
+                                            .sink
+                                            .commit(json!({"kind":"evidence","entry":{"kind":"stream_json","content":codevalanche_agent_process::redaction::provider(&frame.to_string())}}))
+                                            .map_err(|e| e.code)?;
+                                    }
+                                }
+                                continue;
                             }
                             AcpEvent::PermissionRequest { id, params, .. } => {
                                 resources
@@ -235,6 +253,7 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
                                     });
                                 }
                                 if stage == 2 {
+                                    show(&resources, &json!({"sessionId":session_id}), shown.flush())?;
                                     resources.sink.turn_input_accepted(&[session_id.as_str().unwrap_or(""), &rpc_id.to_string()]).map_err(|e| e.code)?;
                                     usage = result.get("usage").cloned();
                                     // The agent ended the turn as cancelled with no
@@ -292,10 +311,13 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
                 }
                 Ok(())
             })();
+            // The turn ended with no answer: what waited is shown all the same.
+            let left = show(&resources, &json!({"sessionId":session_id}), shown.flush());
+            run_result = run_result.and(left);
             if run_result.is_ok() && (inbox.completed_answer.load(std::sync::atomic::Ordering::Acquire) || owned && cancel_sent) {
                 let stopped = cancel_sent && inbox.stop_requested();
                 let mut held = super::owned_idle::hold_for_next_turn(&resources, &inbox, &mut process, ActorResult {
-                    identity: inbox.identity(), answer: codevalanche_agent_process::redaction::diagnostic(&answer),
+                    identity: inbox.identity(), answer: codevalanche_agent_process::redaction::answer(&answer),
                     outcome: if stopped { ActorOutcome::Stopped } else { ActorOutcome::Completed }, usage: usage.clone(), context: None,
                 });
                 loop {
@@ -306,6 +328,7 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
                                 inbox.adopted();
                                 let _ = reply.try_send(ControlReply::Accepted);
                                 answer.clear();
+                                shown = AnswerStream::default();
                                 usage = None;
                                 cancel_sent = false;
                                 direct_exit_observed = None;
@@ -338,7 +361,16 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
             for event in tail {
                 if let ProcessEvent::Stdout(bytes) = event {
                     if let Ok(events) = client.feed(&bytes) {
-                        for event in events {
+                        // The agent is closed: an answer to a question it still
+                        // asked has nowhere to go, so the person is not asked.
+                        for event in events.into_iter().filter(|event| !matches!(event, AcpEvent::PermissionRequest { .. })) {
+                            // Shown as during the turn: no key, however it was cut.
+                            if let AcpEvent::SessionUpdate { params, .. } = &event {
+                                if let Some(text) = params["update"]["content"]["text"].as_str() {
+                                    show(&resources, params, shown.push(text))?;
+                                    continue;
+                                }
+                            }
                             resources
                                 .sink
                                 .commit(
@@ -349,6 +381,7 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
                     }
                 }
             }
+            show(&resources, &json!({"sessionId":session_id}), shown.flush())?;
             for event in client.fail_all("acp_closed") {
                 resources
                     .sink
@@ -359,7 +392,7 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
                 .sink
                 .result(ActorResult {
                     identity: inbox.identity(),
-                    answer: codevalanche_agent_process::redaction::diagnostic(&answer),
+                    answer: codevalanche_agent_process::redaction::answer(&answer),
                     outcome: outcome(
                         &run_result,
                         inbox.stop_requested() || inbox.retire_requested(),
@@ -379,4 +412,16 @@ pub fn spawn(resources: ActorResources, config: AcpRun, capacity: usize) -> Runn
         });
     });
     RunningActor { handle, completion }
+}
+
+/// A chunk of the answer, as the agent sent it but for the keys in its text.
+fn show(resources: &ActorResources, params: &Value, text: String) -> Result<(), String> {
+    if text.is_empty() {
+        return Ok(());
+    }
+    resources
+        .sink
+        .commit(json!({"type":"session_update","params":{"sessionId":params["sessionId"],
+            "update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":text}}}}))
+        .map_err(|e| e.code)
 }

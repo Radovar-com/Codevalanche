@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { AGENT_CHAT_CONTAINER_OWNERS } from "../helpers/agentChatContainerSources.mts"
 import fs from "node:fs/promises"
 import path from "node:path"
 import test from "node:test"
@@ -9,10 +10,6 @@ import { fileURLToPath } from "node:url"
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const STUDIO_PAGE_PATH = path.join(REPO_ROOT, "app/studio/page.tsx")
 const SHELL_PROPS_PATH = path.join(REPO_ROOT, "app/studio/_components/codevalancheStudioShellProps.ts")
-const AGENT_CHAT_CONTAINER_PATH = path.join(
-  REPO_ROOT,
-  "app/studio/_components/containers/AgentChatContainer.tsx",
-)
 const CHAT_PANEL_PROPS_PATH = path.join(REPO_ROOT, "app/studio/_components/codevalancheStudioChatPanelProps.ts")
 const DIAGNOSTICS_PANEL_PATH = path.join(
   REPO_ROOT,
@@ -31,7 +28,8 @@ test("Studio does not compute or thread source decision diagnostics into chat", 
   const shell = (
     await Promise.all([Promise.resolve(readCodevalancheStudioShellSource()), fs.readFile(SHELL_PROPS_PATH, "utf8")])
   ).join("\n")
-  const container = await fs.readFile(AGENT_CHAT_CONTAINER_PATH, "utf8")
+  const container = (await Promise.all(AGENT_CHAT_CONTAINER_OWNERS.map(file =>
+    fs.readFile(path.join(REPO_ROOT, file), "utf8")))).join("\n")
   const chatPanel = readCodevalancheStudioChatPanelSource()
   const chatPanelProps = await fs.readFile(CHAT_PANEL_PROPS_PATH, "utf8")
   assert.match(chatPanel, /id=\{isolatedPreview\?\.formId \?\? "codevalanche-agent-composer"\}/)

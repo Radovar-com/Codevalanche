@@ -167,3 +167,104 @@ fn page_issue_for_a_bad_frame_preserves_the_last_saved_layout() {
     }));
     assert_eq!(board_detail(&f.ctx, &f.workspace, id).unwrap(), before);
 }
+
+#[test]
+fn a_save_from_an_older_version_leaves_the_stored_board_and_a_merged_one_keeps_both_edits() {
+    fn files(dir: &std::path::Path, out: &mut std::collections::BTreeMap<std::path::PathBuf, Vec<u8>>) {
+        for entry in disk::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                files(&path, out);
+            } else if path.extension().is_none_or(|e| e != "lock") {
+                out.insert(path.clone(), disk::read(&path).unwrap());
+            }
+        }
+    }
+    let f = Fixture::new();
+    let made = send(&f, "one", &create(&f)).unwrap();
+    let id = made["board_id"].as_str().unwrap();
+    let opened = board_detail(&f.ctx, &f.workspace, id).unwrap()["board"].clone();
+    let note = |id: &str| json!({"id":id,"kind":"note","text":id,"x":0.0,"y":0.0});
+    let mut theirs = opened.clone();
+    theirs["notes"] = json!([note("theirs")]);
+    let stored = save(&f, "theirs-01", &theirs, json!({})).unwrap()["board"].clone();
+    let root = open_store(&f.ctx, &f.workspace).unwrap().unwrap();
+    let on_disk = || {
+        let mut all = std::collections::BTreeMap::new();
+        files(&root, &mut all);
+        all
+    };
+    let before = on_disk();
+    let mut mine = opened.clone();
+    mine["frames"][0]["x"] = json!(700.0);
+    mine["notes"] = json!([note("mine")]);
+    for _ in 0..3 {
+        let refused = save(&f, "mine-0001", &mine, json!({})).unwrap_err();
+        assert_eq!((refused.status, refused.code.as_ref()), (409, "board_version_conflict"));
+        assert_eq!(on_disk(), before);
+    }
+    // What the window sends after reading the board again: its edit on top of theirs.
+    let mut merged = stored.clone();
+    merged["frames"][0]["x"] = json!(700.0);
+    merged["notes"] = json!([note("mine"), note("theirs")]);
+    let kept = save(&f, "mine-0002", &merged, json!({})).unwrap();
+    assert_eq!(save(&f, "mine-0002", &merged, json!({})).unwrap(), kept);
+    let reopened = board_detail(&f.ctx.clone(), &f.workspace, id).unwrap();
+    assert_eq!(reopened["versions"], json!([1, 2, 3]));
+    assert_eq!(reopened["board"]["frames"][0]["x"], 700.0);
+    assert_eq!(reopened["board"]["notes"], merged["notes"]);
+}
+
+#[test]
+fn a_damaged_board_is_listed_as_damaged_beside_the_good_ones_and_its_file_stays() {
+    let f = Fixture::new();
+    let good = send(&f, "good", &create(&f)).unwrap();
+    let mut args = create(&f);
+    args["title"] = json!("Landing");
+    let bad = send(&f, "bad", &args).unwrap()["board_id"].as_str().unwrap().to_owned();
+    let root = open_store(&f.ctx, &f.workspace).unwrap().unwrap();
+    let file = root.join(format!("boards/{bad}.json"));
+    let whole = disk::read_to_string(&file).unwrap();
+    let wrong_page = {
+        let mut value: Value = serde_json::from_str(&whole).unwrap();
+        value["versions"][0]["board"]["frames"][0]["pageId"] = json!("not-a-page");
+        value.to_string()
+    };
+    // Cut short by a sudden stop, emptied, and readable but no longer a board.
+    for (content, title) in [
+        (&whole[..whole.len() / 2], Value::Null),
+        ("", Value::Null),
+        ("null", Value::Null),
+        ("{\"versions\":[]}", Value::Null),
+        (wrong_page.as_str(), json!("Landing")),
+    ] {
+        disk::write(&file, content).unwrap();
+        let mut rows = boards(&f.ctx, &f.workspace).unwrap();
+        rows.sort_by_key(|row| row["damaged"] == true);
+        assert_eq!(rows.len(), 2, "{content}");
+        assert_eq!(rows[0]["boardId"], good["board_id"]);
+        assert_eq!(rows[0]["frames"].as_array().unwrap().len(), 3);
+        assert_eq!(rows[1], json!({"boardId":bad,"title":title,"damaged":true}));
+        assert_eq!(disk::read_to_string(&file).unwrap(), content);
+    }
+    disk::remove_file(&file).unwrap();
+    assert_eq!(boards(&f.ctx, &f.workspace).unwrap().len(), 1);
+}
+
+#[test]
+fn a_board_over_the_size_limit_is_refused_with_its_own_reason_and_stays_as_it_was() {
+    let f = Fixture::new();
+    let id = send(&f, "one", &create(&f)).unwrap()["board_id"].as_str().unwrap().to_owned();
+    let before = board_detail(&f.ctx, &f.workspace, &id).unwrap()["board"].clone();
+    let mut board = before.clone();
+    let notes: Vec<_> = (0..40)
+        .map(|n| json!({"id":format!("n{n}"),"kind":"note","text":"a".repeat(2000),"x":0.0,"y":0.0}))
+        .collect();
+    board["notes"] = json!(notes);
+    let refused = save(&f, "large-001", &board, json!({})).unwrap_err();
+    assert_eq!((refused.status, refused.details), (400, Some(json!({"pageIssue":"board_too_large"}))));
+    assert_eq!(board_detail(&f.ctx, &f.workspace, &id).unwrap()["board"], before);
+    // Shorter notes are accepted.
+    board["notes"] = json!(notes[..20]);
+    save(&f, "small-001", &board, json!({})).unwrap();
+}

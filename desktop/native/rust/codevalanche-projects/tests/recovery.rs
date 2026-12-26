@@ -1,6 +1,6 @@
 use codevalanche_projects::{recovery, ProjectsContext};
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::Path;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
@@ -10,7 +10,7 @@ fn fixture() -> Value {
 }
 fn setup() -> (tempfile::TempDir, ProjectsContext) {
     let parent =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools/test-profiles");
+        Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tools/test-profiles");
     std::fs::create_dir_all(&parent).unwrap();
     let dir = tempfile::tempdir_in(parent).unwrap();
     let ctx = ProjectsContext {

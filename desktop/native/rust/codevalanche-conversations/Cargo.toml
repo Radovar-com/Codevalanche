@@ -24,6 +24,7 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "io-util", "macros", "sync"] }
 futures-util = "0.3"
 percent-encoding = "2"
+codevalanche-agent-process = { path = "../codevalanche-agent-process" }
 codevalanche-projects = { path = "../codevalanche-projects" }
 codevalanche-harness-registry = { path = "../codevalanche-harness-registry" }
 codevalanche-conversation-import = { path = "../codevalanche-conversation-import" }
@@ -31,7 +32,7 @@ codevalanche-voice = { path = "../codevalanche-voice" }
 codevalanche-loopback-http = { path = "../engine-host/codevalanche-loopback-http" }
 codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
 codevalanche-index-core = { path = "../kernel/codevalanche-index-core" }
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 codevalanche-downloader = { path = "../downloader/codevalanche-downloader" }
 codevalanche-download-protocol = { path = "../downloader/codevalanche-download-protocol" }
 
@@ -39,6 +40,7 @@ codevalanche-download-protocol = { path = "../downloader/codevalanche-download-p
 tempfile.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+codevalanche-process-supervisor = { path = "../process-supervisor" }
 windows = { workspace = true, features = ["Foundation", "Media_Control", "Win32_Media_Audio", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_Threading", "Win32_System_WinRT"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_Security_Credentials", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Memory", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_System_JobObjects"] }
 
@@ -60,6 +62,10 @@ path = "../../../../tests/chat/fn4-messages.rs"
 [[test]]
 name = "fn4-context-activity"
 path = "../../../../tests/chat/fn4-context-activity.rs"
+
+[[test]]
+name = "message-reactions"
+path = "../../../../tests/chat/message-reactions.rs"
 
 [[test]]
 name = "fn4-goals"

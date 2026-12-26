@@ -35,8 +35,10 @@
         drop(held);
     }
 
+    // Guest is the way in when nothing else works, so a preference file that
+    // cannot be written (full disk, locked file) must not close it.
     #[test]
-    fn guest_repair_71_preference_failure_is_terminal_and_retryable() {
+    fn guest_opens_for_this_launch_when_its_choice_cannot_be_saved() {
         let profile = tempdir().unwrap();
         std::fs::create_dir(profile.path().join("account-entry-choice.json")).unwrap();
         let gate = Arc::new(Mutex::new(()));
@@ -47,12 +49,17 @@
         let authority = AccountAuthAuthorityImpl::new(config);
         authority.restore_at_boot();
         assert_eq!(authority.read_state()["phase"], json!("restoring"));
-        assert_eq!(authority.invoke("accountAuth.skip", &Value::Null)["ok"], json!(false));
-        assert_eq!(authority.read_state()["phase"], json!("error"));
+        let answer = authority.invoke("accountAuth.skip", &Value::Null);
+        assert_eq!(answer["ok"], json!(true), "Guest was refused");
+        assert_eq!(answer["state"]["phase"], json!("success"));
+        assert_eq!(answer["state"]["mode"], json!("skip"));
+        // Not saved, so not claimed as saved; the launch itself stays Guest.
         assert_eq!(authority.machine.lock().unwrap().entry_choice, None);
-        assert!(authority.machine.lock().unwrap().operation.is_none());
+        authority.restore_after_backend_restart();
+        assert_eq!(authority.read_state()["mode"], json!("skip"), "a restart left the chosen Guest");
         std::fs::remove_dir(profile.path().join("account-entry-choice.json")).unwrap();
-        assert_eq!(authority.invoke("accountAuth.skip", &Value::Null)["state"]["phase"], json!("success"));
+        authority.invoke("accountAuth.skip", &Value::Null);
+        assert_eq!(read_entry_choice(&authority.config.binding), Some("guest"));
         drop(held);
     }
 

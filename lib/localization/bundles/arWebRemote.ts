@@ -41,7 +41,7 @@ export const CODEVALANCHE_WEB_REMOTE_MESSAGES_AR = {
   "webRemote.connected": "الكمبيوتر متصل",
   "webRemote.offline": "انقطع الاتصال بالكمبيوتر",
   "webRemote.offlineHelp": "تأكد من أن Codevalanche مفتوح على الكمبيوتر. إذا أُلغي الوصول، فأعِد إقران هذا المتصفح.",
-  "webRemote.retry": "التحقق مجددًا",
+  "webRemote.retry": "التحقق مرة أخرى",
   "webRemote.signOut": "تسجيل الخروج",
   "webRemote.back": "رجوع",
   "webRemote.reply": "الرد على الوكيل",

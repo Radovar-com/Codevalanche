@@ -16,7 +16,7 @@
 //! document scans read (`window::tests`). Nothing else changes: no script, no
 //! fetch, the same policy and the same structure.
 //!
-//! WHICH LANGUAGE. N4's table: the Studio's seventeen, from the request's
+//! WHICH LANGUAGE. N4's table: the Studio's eighteen, from the request's
 //! `Accept-Language` when the engine sends one. A custom-protocol request is
 //! not promised that header, so without it the answer is the operating
 //! system's preferred UI languages, which are what WebView2 fills the header
@@ -28,7 +28,7 @@
 
 use std::borrow::Cow;
 
-use crate::proxy::stopped_page::PageLanguage;
+use crate::proxy::stopped_page::{in_language, PageLanguage};
 
 use super::{STUDIO_FATAL_DOCUMENT, STUDIO_SKELETON_DOCUMENT};
 
@@ -140,6 +140,14 @@ const HINDI: Words = Words {
     title: "Codevalanche — शुरू नहीं हो सका ({code})",
 };
 
+const TAMIL: Words = Words {
+    heading: "Codevalanche-ஆல் முழுமையாகத் தொடங்க முடியவில்லை",
+    runtime: "செயலியின் உள்ளூர் சேவை தொடங்கவில்லை; எனவே பணியிடத்தைத் திறக்க முடியாது. இந்தத் தொடக்கம் இயக்கிய அனைத்தும் நிறுத்தப்பட்டுள்ளன; இந்தச் சாளரம் சில நொடிகளில் தானாக மூடும்.",
+    next: "அடுத்த படி Codevalanche-ஐ மீண்டும் தொடங்குவது. இது தொடர்ந்து நடந்தால், இந்தத் தோல்வியின் விவரங்கள் பதிவில் உள்ளன.",
+    code: "தோல்விக் குறியீடு சாளரத்தின் தலைப்பிலும், உங்கள் Codevalanche சுயவிவரக் கோப்புறையில் உள்ள <b>logs/main.log</b> கோப்பிலும் உள்ளது.",
+    title: "Codevalanche — தொடக்கம் தோல்வியடைந்தது ({code})",
+};
+
 const JAPANESE: Words = Words {
     heading: "Codevalanche の起動を完了できませんでした",
     runtime: "アプリのローカルサービスが起動しなかったため、ワークスペースを開けません。今回の起動で開始したものはすべて停止しました。このウィンドウは数秒後に自動的に閉じます。",
@@ -181,25 +189,7 @@ const ARABIC: Words = Words {
 };
 
 fn words(language: PageLanguage) -> &'static Words {
-    match language {
-        PageLanguage::English => &ENGLISH,
-        PageLanguage::Romanian => &ROMANIAN,
-        PageLanguage::German => &GERMAN,
-        PageLanguage::Spanish => &SPANISH,
-        PageLanguage::French => &FRENCH,
-        PageLanguage::Italian => &ITALIAN,
-        PageLanguage::PortugueseBrazil => &PORTUGUESE_BRAZIL,
-        PageLanguage::Russian => &RUSSIAN,
-        PageLanguage::Turkish => &TURKISH,
-        PageLanguage::Indonesian => &INDONESIAN,
-        PageLanguage::Vietnamese => &VIETNAMESE,
-        PageLanguage::Hindi => &HINDI,
-        PageLanguage::Japanese => &JAPANESE,
-        PageLanguage::Korean => &KOREAN,
-        PageLanguage::ChineseSimplified => &CHINESE_SIMPLIFIED,
-        PageLanguage::ChineseTraditional => &CHINESE_TRADITIONAL,
-        PageLanguage::Arabic => &ARABIC,
-    }
+    in_language!(language)
 }
 
 /// The window title a failed boot sets: the failure code, in `language`.
@@ -308,26 +298,6 @@ mod tests {
     const FATAL: &str = include_str!("../../shell-assets/studio-fatal.html");
     const SKELETON: &str = include_str!("../../shell-assets/studio-skeleton.html");
 
-    const EVERY_LANGUAGE: [PageLanguage; 17] = [
-        PageLanguage::English,
-        PageLanguage::Romanian,
-        PageLanguage::German,
-        PageLanguage::Spanish,
-        PageLanguage::French,
-        PageLanguage::Italian,
-        PageLanguage::PortugueseBrazil,
-        PageLanguage::Russian,
-        PageLanguage::Turkish,
-        PageLanguage::Indonesian,
-        PageLanguage::Vietnamese,
-        PageLanguage::Hindi,
-        PageLanguage::Japanese,
-        PageLanguage::Korean,
-        PageLanguage::ChineseSimplified,
-        PageLanguage::ChineseTraditional,
-        PageLanguage::Arabic,
-    ];
-
     fn served(document: &str, accept_language: Option<&str>, body: &str) -> String {
         let mut request = http::Request::builder().uri(format!("http://tauri.localhost/{document}"));
         if let Some(value) = accept_language {
@@ -361,7 +331,7 @@ mod tests {
     /// the policy as it was, every sentence its own.
     #[test]
     fn every_language_is_the_same_fatal_document_with_only_its_words_swapped() {
-        for language in EVERY_LANGUAGE {
+        for language in PageLanguage::ALL {
             let words = words(language);
             let page = render(FATAL, language);
             assert_eq!(page.matches(language.html_tag()).count(), 1, "{language:?}");
@@ -398,7 +368,7 @@ mod tests {
     /// reader, and the mark it draws is untouched.
     #[test]
     fn the_first_frame_changes_only_its_declared_language() {
-        for language in EVERY_LANGUAGE {
+        for language in PageLanguage::ALL {
             let page = render(SKELETON, language);
             assert_eq!(
                 page.replacen(language.html_tag(), PageLanguage::English.html_tag(), 1),
@@ -414,7 +384,7 @@ mod tests {
             startup_failed_title(PageLanguage::English, "proxy_bind_failed"),
             "Codevalanche — startup failed (proxy_bind_failed)"
         );
-        for language in EVERY_LANGUAGE {
+        for language in PageLanguage::ALL {
             let title = startup_failed_title(language, "proxy_bind_failed");
             assert_eq!(title.matches("proxy_bind_failed").count(), 1, "{language:?}");
             assert!(title.contains("Codevalanche") && !title.contains("{code}"), "{language:?}");
@@ -458,7 +428,7 @@ mod tests {
 
     #[test]
     fn the_operating_system_language_is_one_of_the_seventeen() {
-        assert!(EVERY_LANGUAGE.contains(&system_language()));
+        assert!(PageLanguage::ALL.contains(&system_language()));
     }
 
     #[cfg(not(target_os = "windows"))]

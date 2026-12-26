@@ -141,6 +141,13 @@ export type CodevalancheHarnessWaiting =
     /** How long this run has been waiting, by the product's clock. */
     readonly elapsedMs: number
   }
+  | {
+    readonly format: typeof CODEVALANCHE_HARNESS_WAITING_FORMAT
+    readonly source: CodevalancheHarnessTransportErrorSource
+    /** The owner's answer was received; the project's other automation ends first. */
+    readonly phase: "automation"
+    readonly elapsedMs: number
+  }
 
 const MAX_REASON_LENGTH = 400
 
@@ -287,6 +294,9 @@ export function readCodevalancheHarnessWaitingValue(value: unknown): Codevalanch
       modelLabel: readModelLabel(parsed.modelLabel),
       elapsedMs,
     }
+  }
+  if (parsed.phase === "automation") {
+    return { format: CODEVALANCHE_HARNESS_WAITING_FORMAT, source: parsed.source, phase: "automation", elapsedMs }
   }
   if (parsed.phase !== "prefill") return null
   return {

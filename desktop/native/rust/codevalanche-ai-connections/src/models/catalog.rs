@@ -137,11 +137,7 @@ fn local_robot_is_not_a_model_catalog_signer() -> Result<(), String> {
     Ok(())
 }
 
-/// The running app's version without its SemVer build metadata: test builds
-/// are `1.1.70-stable-<sha>+4`, and `+4` orders nothing (SemVer 2.0 §10).
-pub(crate) fn app_release_version(raw: &str) -> &str {
-    raw.split_once('+').map_or(raw, |(release, _)| release)
-}
+pub(crate) use codevalanche_local_ai::models::catalog::app_release_version;
 fn version(text: &str) -> Option<[u64; 3]> {
     let core = text.split('-').next()?;
     let parts = core.split('.').collect::<Vec<_>>();
@@ -380,11 +376,6 @@ pub fn refresh(ctx: &Context) -> Result<bool, String> {
     current.insert(ctx.user_data.clone(), next);
     Ok(true)
 }
-#[derive(Default)]
-struct Refresh {
-    last: Option<i64>,
-    flight: bool,
-}
 pub fn ensure(ctx: &Context, generation: std::sync::Arc<std::sync::atomic::AtomicU64>) {
     if ctx
         .env("CODEVALANCHE_DESKTOP_CURRENT_VERSION")
@@ -393,36 +384,8 @@ pub fn ensure(ctx: &Context, generation: std::sync::Arc<std::sync::atomic::Atomi
     {
         return;
     }
-    static FLIGHTS: OnceLock<Mutex<BTreeMap<PathBuf, Refresh>>> = OnceLock::new();
-    let flights = FLIGHTS.get_or_init(Default::default);
-    let mut cells = flights.lock().unwrap_or_else(|e| e.into_inner());
-    let cell = cells.entry(ctx.user_data.clone()).or_default();
-    if cell.flight
-        || cell
-            .last
-            .is_some_and(|at| ctx.now_ms >= at && ctx.now_ms - at < 6 * 60 * 60 * 1000)
-    {
-        return;
-    }
-    cell.last = Some(ctx.now_ms);
-    cell.flight = true;
-    drop(cells);
-    let context = Context {
-        user_data: ctx.user_data.clone(),
-        env: ctx.env.clone(),
-        now_ms: ctx.now_ms,
-        transport: ctx.transport.clone(),
-        custody: ctx.custody.clone(),
-    };
-    std::thread::spawn(move || {
-        if refresh(&context) == Ok(true) {
-            generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
-        }
-        let mut cells = flights.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(cell) = cells.get_mut(&context.user_data) {
-            cell.flight = false;
-        }
-    });
+    static FLIGHTS: crate::release_asset::Schedule = crate::release_asset::Schedule::new();
+    FLIGHTS.start(ctx, generation, refresh);
 }
 pub fn overlay(ctx: &Context, declarations: &mut Value) {
     if disabled(ctx) {

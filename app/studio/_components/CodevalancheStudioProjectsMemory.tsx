@@ -10,6 +10,7 @@ import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { getCodevalancheTimePresentation } from "@/lib/localization/codevalancheLocalePresentationRef"
+import { formatCodevalancheGroupedInteger } from "@/lib/localization/codevalancheDisplayFormat"
 import { formatCodevalancheDate } from "@/lib/localization/codevalancheTimeFormat"
 import { SETTINGS_GROUP_TITLE_CLASS, SETTINGS_ROW_DESCRIPTION_CLASS } from "@/lib/ui/settings-layout-styles"
 import { getCodevalancheSessionSnapshot, getCodevalancheSessionServerSnapshot, subscribeToCodevalancheSession } from "@/lib/codevalanche/session/codevalancheSessionStore"
@@ -17,6 +18,10 @@ import type { ProjectsMemoryFile, ProjectsMemoryFileInfo, ProjectsMemorySnapshot
 import { CodevalancheProjectsSettingsAuthorizationError, fetchCodevalancheStudioProjectsView, requestCodevalancheStudioProjectsAction } from "./codevalancheStudioProjectsSettingsModel.ts"
 import { useCodevalancheStudioProjectsView } from "./useCodevalancheStudioProjectsView.ts"
 import { readCodevalancheProjectsErrorMessageKey, type ProjectsErrorMessageKey } from "../../../lib/projects/codevalancheProjectsErrors.ts"
+import { CodevalancheStudioMemoryMove } from "./CodevalancheStudioMemoryMove.tsx"
+import { CodevalancheStudioMemorySeen } from "./CodevalancheStudioMemorySeen.tsx"
+import { CodevalancheStudioSendMemory } from "./CodevalancheStudioSendMemory.tsx"
+import { CodevalancheStudioStartMemory } from "./CodevalancheStudioStartMemory.tsx"
 import { CodevalancheStudioFileMarkdownPreview } from "./CodevalancheStudioFileMarkdownPreview.tsx"
 import { submitCoordinatorMemoryPrompt } from "./containers/codevalancheMemoryPrompt.ts"
 import { CodevalancheStudioComposerForm, CodevalancheStudioComposerSurface } from "./CodevalancheStudioComposerSurface.tsx"
@@ -37,13 +42,22 @@ export function CodevalancheProjectMemoryInstructions(input: {
   onSave(): void
 }) {
   const id = useId()
+  // The engine counts as `length` does (UTF-16 units). A text over the limit stays whole in the box; it is only not saved.
+  const over = input.value.length - input.maxChars
+  const message = over > 0 ? studioT("studio.projects.configuration.instructionsOver", { count: formatCodevalancheGroupedInteger(over) }) : ""
+  // Told to a screen reader once the typing rests, not at each key.
+  const [spoken, setSpoken] = useState("")
+  useEffect(() => { const timer = window.setTimeout(() => setSpoken(message), 1000); return () => window.clearTimeout(timer) }, [message])
   return <div className="space-y-2">
     <label htmlFor={id} className={SETTINGS_GROUP_TITLE_CLASS}>{studioT("studio.remaining.instructions")}</label>
     <p className={SETTINGS_ROW_DESCRIPTION_CLASS}>{studioT("studio.projects.configuration.instructionsDescription")}</p>
-    <Textarea id={id} dir="auto" className="min-h-32 max-h-48 resize-y text-platform-body-lg" maxLength={input.maxChars}
+    <Textarea id={id} dir="auto" className="min-h-32 max-h-48 resize-y text-platform-body-lg" aria-invalid={over > 0 ? true : undefined}
       value={input.value} onChange={event => input.onChange(event.target.value)} />
-    <p className="text-end text-[var(--cv-fg-muted)]"><bdi dir="ltr" data-testid="projects-instructions-count">{input.value.length} / {input.maxChars}</bdi></p>
-    {input.canSave ? <Button type="button" className="min-h-[var(--cv-control-lg)] w-full text-platform-body-lg" onClick={input.onSave}>{studioT("studio.core.save")}</Button> : null}
+    <div className="flex flex-wrap justify-between gap-x-3 text-[var(--cv-fg-muted)]">
+      <span aria-hidden data-testid="projects-instructions-over">{message}</span><span role="status" className="sr-only">{spoken}</span>
+      <bdi dir="ltr" data-testid="projects-instructions-count" className="ms-auto">{input.value.length} / {input.maxChars}</bdi>
+    </div>
+    {input.canSave && over <= 0 ? <Button type="button" className="min-h-[var(--cv-control-lg)] w-full text-platform-body-lg" onClick={input.onSave}>{studioT("studio.core.save")}</Button> : null}
   </div>
 }
 
@@ -234,6 +248,8 @@ export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; c
       : <label className="block space-y-2">{studioT("studio.projects.configuration.topicName")}<Input dir="auto" className="min-h-[var(--cv-control-lg)] text-platform-body-lg" value={name} readOnly={pending} onChange={event => {
         draft.current.name = event.target.value; draft.current.revision++; setName(event.target.value)
       }} /></label>}
+    {file?.name === "MEMORY.md" && !editing && !pending ? <CodevalancheStudioMemoryMove workspaceId={input.workspaceId} conversationId={input.conversationId} index={file}
+      onMoved={() => { void memory.reload(); void loadFile(file) }} /> : null}
     {editing || !file ? <div className="flex min-h-0 flex-1 flex-col gap-2">
       <label htmlFor="projects-memory-file" className="block">{studioT("studio.projects.configuration.topicContent")}</label>
       <Textarea id="projects-memory-file" dir="auto" className="min-h-40 flex-1 resize-none text-platform-body-lg" value={content} onChange={event => {
@@ -296,12 +312,16 @@ export function CodevalancheStudioProjectsMemory(input: { workspaceId: string; c
       }} />
   </div>
   return <div className="min-w-0 space-y-8">
+    {memory.failed ? <div className="space-y-2" data-testid="projects-memory-stale"><p role="alert">{studioT("studio.projects.errors.failed")}</p><Button type="button" variant="outline" size="sm" onClick={() => void memory.reload()}>{studioT("studio.core.tryAgain")}</Button></div> : null}
     <CodevalancheProjectMemoryInstructions value={instructions} maxChars={data.instructions.maxChars}
       canSave={!pending && instructions !== data.instructions.text} onChange={setInstructions}
       onSave={() => void mutate({ action: "instructions", conversationId: input.conversationId, expectedRevision: data.instructions.revision, text: instructions })} />
+    <CodevalancheStudioStartMemory workspaceId={input.workspaceId} />
+    <CodevalancheStudioSendMemory workspaceId={input.workspaceId} saved={data} />
     <div className="space-y-3"><div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
       <div className="min-w-0 space-y-1"><h3 className={SETTINGS_GROUP_TITLE_CLASS}>{studioT("studio.projects.configuration.index")}</h3>
-        {data.location && !data.location.inRepo ? <p data-testid="projects-memory-location" className={SETTINGS_ROW_DESCRIPTION_CLASS}>{studioT("studio.projects.configuration.memoryInAppData")}</p> : null}</div>
+        {data.location && !data.location.inRepo ? <p data-testid="projects-memory-location" className={SETTINGS_ROW_DESCRIPTION_CLASS}>{studioT("studio.projects.configuration.memoryInAppData")}</p> : null}
+        <CodevalancheStudioMemorySeen seen={data.seen} onAccept={pending ? null : version => void mutate({ action: "memory_seen", version })} /></div>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <SearchField size="sm" className="w-full sm:w-56" value={fileSearch} onValueChange={setFileSearch}
           aria-label={studioT("studio.remaining.filterFiles2")} placeholder={studioT("studio.remaining.filterFiles")} clearLabel={studioT("studio.componentCopy.clearSearch")} />

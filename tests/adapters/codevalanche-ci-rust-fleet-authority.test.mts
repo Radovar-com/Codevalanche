@@ -19,8 +19,8 @@ function job(name: string, nextName: string): string {
 test("G1: required Codevalanche CI installs the pinned toolchain and runs the whole Rust fleet", () => {
   const rust = job("rust-fleet", "codevalanche-ci-required")
   assert.match(rust, /runs-on: windows-latest/)
-  assert.match(rust, /rustup toolchain install 1\.97\.1 --profile minimal/)
-  assert.match(rust, /rustup default 1\.97\.1/)
+  assert.match(rust, /rustup toolchain install 1\.100\.1 --profile minimal/)
+  assert.match(rust, /rustup default 1\.100\.1/)
   assert.match(rust, /npm run verifica:schimbarea -- --suita rust:fleet/)
   assert.doesNotMatch(rust, /continue-on-error:\s*true/)
 

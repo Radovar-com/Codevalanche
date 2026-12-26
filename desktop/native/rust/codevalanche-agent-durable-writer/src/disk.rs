@@ -1,5 +1,5 @@
 use crate::encoding::{hash, uuid};
-use codevalanche_fs_journal::{
+use codevalanche_fs_atomic::{
     atomic::{write_atomic, AtomicWriteOptions},
     FsLimits,
 };
@@ -137,8 +137,8 @@ fn pending_code(error: &std::io::Error) -> bool {
         return false;
     }
     match error.raw_os_error() {
-        Some(5) => codevalanche_fs_journal::io_scope::operation("lock_leaf_denied_5"),
-        Some(303) => codevalanche_fs_journal::io_scope::operation("lock_leaf_denied_303"),
+        Some(5) => codevalanche_fs_atomic::io_scope::operation("lock_leaf_denied_5"),
+        Some(303) => codevalanche_fs_atomic::io_scope::operation("lock_leaf_denied_303"),
         _ => return false,
     }
     true
@@ -191,7 +191,7 @@ fn require_plain_metadata(component: &Path, meta: &fs::Metadata) -> Result<()> {
 }
 pub fn read(path: &Path) -> Result<Vec<u8>> {
     plain(path)?;
-    codevalanche_fs_journal::io_scope::read(path).map_err(err)
+    codevalanche_fs_atomic::io_scope::read(path).map_err(err)
 }
 pub fn json(path: &Path) -> Result<Value> {
     serde_json::from_slice(&read(path)?).map_err(err)
@@ -217,7 +217,7 @@ pub fn optional_lease(path: &Path) -> Result<Option<Value>> {
     if let Some(parent) = path.parent() {
         plain(parent)?;
     }
-    let bytes = codevalanche_fs_journal::io_scope::read(path).map_err(err)?;
+    let bytes = codevalanche_fs_atomic::io_scope::read(path).map_err(err)?;
     serde_json::from_slice(&bytes).map(Some).map_err(err)
 }
 
@@ -297,9 +297,9 @@ fn exclusive_with_sync(path: &Path, bytes: &[u8], sync: bool, lock: bool) -> Res
             plain(path)?;
         }
     }
-    let created = codevalanche_fs_journal::atomic::create_new_private_handle(path)
+    let created = codevalanche_fs_atomic::atomic::create_new_private_handle(path)
         .map_err(|e| if lock { lock_publish_error(path, e) } else { err(e) })?;
-    let mut f = codevalanche_fs_journal::io_scope::Tracked::new(created, path, 0);
+    let mut f = codevalanche_fs_atomic::io_scope::Tracked::new(created, path, 0);
     let write_res = if sync {
         slow_disk::sync(1);
         f.write_all(bytes).and_then(|_| f.sync_all())
@@ -324,8 +324,8 @@ fn publish_append_lock(path: &Path, bytes: &[u8]) -> Result<()> {
     let stage = path.with_file_name(format!(".lock-publish-{}.tmp", uuid()));
     exclusive_with_sync(&stage, bytes, false, false)?;
     let result = (|| {
-        codevalanche_fs_journal::io_scope::stage(&stage, path);
-        codevalanche_fs_journal::atomic::move_entry_no_replace(&stage, path).map_err(|e| lock_publish_error(path, e))
+        codevalanche_fs_atomic::io_scope::stage(&stage, path);
+        codevalanche_fs_atomic::atomic::move_entry_no_replace(&stage, path).map_err(|e| lock_publish_error(path, e))
     })();
     if result.is_err() {
         let _ = remove(&stage);
@@ -334,16 +334,16 @@ fn publish_append_lock(path: &Path, bytes: &[u8]) -> Result<()> {
 }
 pub fn append(path: &Path, bytes: &[u8]) -> Result<()> {
     plain(path)?;
-    let file = codevalanche_fs_journal::atomic::open_append_existing(path).map_err(err)?;
-    let offset = if codevalanche_fs_journal::io_scope::Scope::current().is_some() { file.metadata().map_err(err)?.len() } else { 0 };
-    let mut f = codevalanche_fs_journal::io_scope::Tracked::new(file, path, offset);
+    let file = codevalanche_fs_atomic::atomic::open_append_existing(path).map_err(err)?;
+    let offset = if codevalanche_fs_atomic::io_scope::Scope::current().is_some() { file.metadata().map_err(err)?.len() } else { 0 };
+    let mut f = codevalanche_fs_atomic::io_scope::Tracked::new(file, path, offset);
     f.write_all(bytes).map_err(err)?;
     slow_disk::sync(1);
     f.sync_all().map_err(err)
 }
 pub fn truncate(path: &Path, size: u64) -> Result<()> {
     plain(path)?;
-    let f = codevalanche_fs_journal::atomic::open_existing_for_write(path).map_err(err)?;
+    let f = codevalanche_fs_atomic::atomic::open_existing_for_write(path).map_err(err)?;
     f.set_len(size).map_err(err)?;
     slow_disk::sync(1);
     f.sync_all().map_err(err)
@@ -377,6 +377,7 @@ pub struct Lock {
     path: PathBuf,
     token: String,
     verified_release: bool,
+    retry_worker_release: bool,
 }
 impl Lock {
     /// Uses the existing TypeScript lock's exclusive name and token shape. Unknown owners stay busy.
@@ -446,7 +447,12 @@ impl Lock {
             publish(&path, token_bytes.as_bytes())
                 .map_err(|_| "journal_lock_held".to_owned())?;
         }
-        Ok(Self { path, token, verified_release:false })
+        Ok(Self { path, token, verified_release: false, retry_worker_release: false })
+    }
+
+    pub(crate) fn for_worker(mut self) -> Self {
+        self.retry_worker_release = true;
+        self
     }
 
     /// Finish durable maintenance while this token still owns the lock. After
@@ -471,10 +477,21 @@ impl Drop for Lock {
             let _=remove(&self.path);
             return;
         }
-        if let Ok(bytes) = read(&self.path) {
-            if String::from_utf8_lossy(&bytes).trim() == self.token {
-                let _ = remove(&self.path);
+        let mut pauses = [10, 30, 80].into_iter();
+        loop {
+            if let Ok(bytes) = read(&self.path) {
+                if String::from_utf8_lossy(&bytes).trim() != self.token {
+                    return;
+                }
+                if remove(&self.path).is_ok() {
+                    return;
+                }
             }
+            if !self.retry_worker_release {
+                return;
+            }
+            let Some(ms) = pauses.next() else { return };
+            std::thread::sleep(std::time::Duration::from_millis(ms));
         }
     }
 }

@@ -1,18 +1,25 @@
 "use client"
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
-import { DictationWordsButton } from "@/app/studio/_components/DictationWordsDialog"
-import { CodevalancheRecipesSection } from "@/app/studio/_components/CodevalancheRecipes"
-import { CodevalancheDesktopSettingsProjectsSection } from "./CodevalancheDesktopSettingsProjectsSection"
+import { createDesktopSettingsSections } from "./desktopSettingsSections"
 import { TransientPanel } from "@/components/ui/transient-panel"
-import { LoadingState, EmptyState, ErrorState } from "@/components/ui/screen-states"
+import { SearchField } from "@/components/ui/search-field"
+import { SettingsNavigationScroll } from "./SettingsNavigationScroll"
+import { PLATFORM_FOCUS_RING_INSET_CLASS } from "@/lib/ui/interaction-styles"
+import { CodevalancheDesktopSettingsGeneralSection } from "./CodevalancheDesktopSettingsGeneralSection"
+import {
+  normalizeCodevalancheDesktopLocalizationSettings,
+} from "@/lib/desktop/localization/index.ts"
+import { CodevalancheDesktopDeferredSettingsSection, CodevalancheDesktopSettingsSectionLoading } from "./DesktopDeferredSettingsSection"
+import { deferredSectionState } from "./desktopSettingsSectionState"
+import { DictationWordsButton } from "@/app/studio/_components/DictationWordsDialog"
+import { EmptyState, ErrorState } from "@/components/ui/screen-states"
 
 import { CodevalancheSupabaseSection } from "./CodevalancheSupabaseSection.tsx"
-import { SearchField } from "@/components/ui/search-field"
 import { buildCodevalancheDesktopSettingsProfileKey } from "@/lib/desktop/settings/codevalancheDesktopSettingsValidatedSnapshot"
 import { readCodevalancheDesktopModeFromGlobal } from "@/lib/desktop/codevalancheDesktopModeClient"
 import { isCodevalancheComputerUseUnsupportedOnDesktop } from "./codevalancheDesktopComputerUseSettingsModel.ts"
-import { SettingsNavigationScroll } from "./SettingsNavigationScroll"
 import { CodevalancheSettingsSaveFeedback } from "./CodevalancheSettingsSaveFeedback"
+import { useCodevalancheSettingsSaveFocus } from "./useCodevalancheSettingsSaveFocus"
 import {
   buildCodevalancheDesktopSettingsNavigation,
   buildCodevalancheDesktopSettingsSubTabs,
@@ -23,12 +30,9 @@ import {
 } from "./codevalancheDesktopSettingsNavigation"
 import remoteDefaults from "@/lib/desktop/codevalancheFeatureFlagDefaults.json"
 import { useCodevalanchePhoneCompanionEnabled } from "@/app/studio/_components/useCodevalanchePhoneCompanionFeature"
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import { requestCodevalancheRoute } from "@/lib/client-runtime/codevalancheRouteRequest"
 import type { CodevalancheDesktopSettingsPanelSharedProps } from "./codevalancheDesktopSettingsPanelTypes"
-import {
-  CodevalancheDesktopSettingsSectionActivityProvider,
-} from "./codevalancheDesktopSettingsSectionActivity"
 
 /**
  * Lot 4 / 4D.4 — the deferred sections, actually deferred.
@@ -68,10 +72,7 @@ const CodevalancheDesktopSettingsVoiceSection = lazy(() => import("./Codevalanch
   .then((module) => ({ default: module.CodevalancheDesktopSettingsVoiceSection })))
 const CodevalancheDesktopAboutReleaseHistory = lazy(() => import("./CodevalancheDesktopAboutReleaseHistory")
   .then((module) => ({ default: module.CodevalancheDesktopAboutReleaseHistory })))
-import { CodevalancheAppearanceSettingsPanel } from "./CodevalancheAppearanceSettingsPanel"
-import { CodevalancheSettingsSectionSkeleton } from "@/app/_components/CodevalancheLoadingSkeletons"
 import { isCodevalancheRealAccountSession } from "@/lib/codevalanche/session/codevalancheAccountSession"
-import { CodevalancheKeyboardShortcutsPanel } from "./CodevalancheKeyboardShortcutsPanel"
 import {
   codevalancheProfilePayloadMatchesSubject,
   type CodevalancheProfileApiPayload,
@@ -79,9 +80,6 @@ import {
 import { X } from "@/components/ui/icons"
 import type { CodevalancheSession } from "@/lib/codevalanche/session/useCodevalancheSession.ts"
 import { useCodevalancheSettingsPanelSession } from "@/lib/browser-remote/browserRemoteSettingsSession"
-import {
-  normalizeCodevalancheDesktopCompanionSettings,
-} from "@/lib/contracts/settings/codevalancheDesktopCompanionSettingsContract.ts"
 import {
   buildCodevalancheProfileRequestPath,
   type CodevalancheProfileIdentity,
@@ -99,42 +97,19 @@ import { isCodevalancheDesktopPowerSurfaceAvailable } from "@/lib/desktop/codeva
 import type { settingsClient } from "@/lib/desktop/settings/index.ts"
 import {
   normalizeCodevalancheDesktopComposerSettings,
-  normalizeCodevalancheDesktopDiffSettings,
-  normalizeCodevalancheDesktopGitSettings,
-  normalizeCodevalancheDesktopPowerSettings,
   normalizeCodevalancheDesktopComputerUseSettings,
-  normalizeCodevalancheDesktopBrowserSettings,
   normalizeCodevalancheNotificationSettings,
   normalizeCodevalancheDesktopProfileSettings,
-  normalizeCodevalancheDesktopTerminalSettings,
+  codevalancheDesktopAccountProfileScope,
   resolveCodevalancheDesktopAccountProfile,
   updateCodevalancheDesktopAccountProfile,
 } from "@/lib/desktop/codevalancheDesktopSettings"
-import {
-  normalizeCodevalancheDesktopLocalizationSettings,
-} from "@/lib/desktop/localization/index.ts"
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime"
-import { CodevalancheDesktopSettingsPowerSection } from "./CodevalancheDesktopSettingsPowerSection"
-import { CodevalancheDesktopSettingsLimitsSection } from "./CodevalancheDesktopSettingsLimitsSection"
 import { CodevalancheDesktopSettingsComputerUseSection } from "./CodevalancheDesktopSettingsComputerUseSection"
-import { CodevalancheDesktopSettingsBrowserSection } from "./CodevalancheDesktopSettingsBrowserSection"
 import { CodevalancheDesktopSettingsPluginsSection } from "./CodevalancheDesktopSettingsPluginsSection"
-import { CodevalancheDesktopSettingsCompanionSection } from "./CodevalancheDesktopSettingsCompanionSection"
-import { PLATFORM_FOCUS_RING_INSET_CLASS } from "@/lib/ui/interaction-styles"
 import { CodevalancheLogoutConfirmDialog } from "@/app/studio/_components/CodevalancheLogoutConfirmDialog"
 import { CodevalancheStudioPanelBoundary } from "@/app/studio/_components/CodevalancheStudioPanelBoundary"
-import { CodevalancheDesktopSettingsGeneralSection } from "./CodevalancheDesktopSettingsGeneralSection"
-import { CodevalancheDesktopSettingsSourceControlSection } from "./CodevalancheDesktopSettingsTerminalSection"
-import { CodevalancheDesktopSettingsActivityInboxSection } from "./CodevalancheDesktopSettingsActivityInboxSection"
-import { CodevalancheAppArchiveSection } from "./CodevalancheAppArchiveSection"
-import {
-  normalizeCodevalancheDesktopArchiveSettings,
-} from "@/lib/desktop/settings/index.ts"
-import { CodevalancheDesktopMobileBridgeSection } from "./CodevalancheDesktopMobileBridgeSection"
-import { CodevalancheDesktopWebRemoteSection } from "./CodevalancheDesktopWebRemoteSection"
-const CodevalancheRemotePcsSection = lazy(() => import("./CodevalancheRemotePcsSection").then(m => ({ default: m.CodevalancheRemotePcsSection })))
 import { useCodevalancheRemotePcs } from "@/lib/desktop/useCodevalancheRemotePcs"
-import { CodevalancheDesktopImportSection } from "./CodevalancheDesktopImportSection"
 import {
   CodevalancheDesktopUpdateDownloadCard,
 } from "./CodevalancheDesktopSettingsSections"
@@ -148,67 +123,13 @@ import type { CodevalancheDesktopReleaseHistoryView } from "./CodevalancheDeskto
 import type { CodevalancheDesktopReleaseHistoryApiResult } from "@/lib/desktop/codevalancheDesktopReleaseHistoryApiContract.ts"
 import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization";
 import { localizeCodevalancheDesktopSettingsFailure, readCodevalancheFailureTechnicalText } from "./codevalancheDesktopSettingsFailure.ts"
-import { SETTINGS_PAGE_CLASS, SETTINGS_PAGE_TITLE_CLASS, SETTINGS_WINDOW_HEADER_CLASS } from "@/lib/ui/settings-layout-styles"
+import { SETTINGS_WINDOW_HEADER_CLASS } from "@/lib/ui/settings-layout-styles"
 import { codevalancheSettingsPreferenceScope, isBrowserRemoteSettingsPolicy, isCodevalancheSettingsSectionAllowed, resolveCodevalancheSettingsSection } from "@/lib/browser-remote/browserRemoteSettingsPolicy"
 import { codevalancheRoutePath } from "../../../../lib/generated/contracts/workspace-routes/index.ts";
 
 export type { CodevalancheDesktopCodexAuthAction, CodevalancheDesktopSettingsSection }
 
-/**
- * The ghost a deferred settings tab shows while its chunk is still arriving.
- *
- * It used to be one centred line of text in a 160 px empty box. The box was
- * honest that something was happening and silent about WHAT, and the tab then
- * jumped from a centred word to a heading plus a column of rows. The section
- * skeleton keeps the same min-height and draws that shape instead, so the
- * arriving section replaces bones with content in place.
- *
- * The label is still the localized `Loading <section> settings` string — it is
- * now announced once, from the skeleton region, rather than rendered as the
- * only visible content.
- */
-function CodevalancheDesktopSettingsSectionLoading(input: { readonly label: string }) {
-  return (
-    <LoadingState label={`${settingsT("common.loading")}${input.label} ${settingsT("settings.navigation.settings")}`}><CodevalancheSettingsSectionSkeleton
-      label={`${settingsT("common.loading")}${input.label} ${settingsT("settings.navigation.settings")}`}
-      rows={3}
-    /></LoadingState>
-  )
-}
-
-function CodevalancheDesktopDeferredSettingsSection(input: {
-  readonly section: CodevalancheDesktopSettingsSection
-  readonly label: string
-  readonly active: boolean
-  readonly mounted: boolean
-  readonly children: ReactNode
-}) {
-  if (!input.mounted) return null
-  return (
-    <div
-      id={`codevalanche-settings-panel-${input.section}`}
-      data-settings-section={input.section}
-      hidden={!input.active}
-      inert={input.active ? undefined : true}
-      aria-hidden={input.active ? undefined : true}
-      aria-labelledby={`codevalanche-settings-tab-${input.section}`}
-      tabIndex={input.active ? -1 : undefined}
-    >
-      {/*
-        4D.1: the section stays mounted so its form state, expanded rows, scroll
-        position and focus survive a tab switch — and it is told it is hidden so
-        it can stop OBSERVING. Before this, every section ever visited kept its
-        polls armed for the rest of the dialog's life, so the request rate grew
-        with every visit.
-      */}
-      <CodevalancheDesktopSettingsSectionActivityProvider active={input.active}>
-        <Suspense fallback={<CodevalancheDesktopSettingsSectionLoading label={input.label} />}>
-          {input.children}
-        </Suspense>
-      </CodevalancheDesktopSettingsSectionActivityProvider>
-    </div>
-  )
-}
+export { CodevalancheDesktopSettingsSectionLoading }
 
 export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSettingsPanelSharedProps & {
   /**
@@ -230,6 +151,8 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   const remotePcsEnabled = useCodevalancheRemotePcs().enabled === true && !browserSettings
   const requestedSection = resolveCodevalancheSettingsSection(input.activeSection, input.sectionPolicy)
   const sectionScrollRef = useRef<HTMLElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  useCodevalancheSettingsSaveFocus(panelRef, input.isSaving)
   // Every page starts at its top, wherever the last one was left.
   useEffect(() => { sectionScrollRef.current?.scrollTo({ top: 0 }) }, [requestedSection])
   // Owner, 11 Nov 2026: "Local models" is a page of "Your AIs", not a menu of
@@ -340,8 +263,15 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
   const activeSubTabValue: CodevalancheDesktopSettingsSection =
     activeSection === "power" ? "activityInbox" : activeSection
 
+  const renderSection = createDesktopSettingsSections({
+    input, model, settingsError, activeSection, browserSettings,
+    powerSurfaceAvailable, phoneCompanionEnabled, webRemoteEnabled, remotePcsEnabled,
+  })
+  const deferred = (section: CodevalancheDesktopSettingsSection) =>
+    deferredSectionState(section, activeSection, mountedDeferredSections, input.sectionPolicy)
+
   return (
-    <div className={cn(
+    <div ref={panelRef} className={cn(
       "codevalanche-desktop-settings-panel [&_.max-w-md]:max-w-[calc(var(--cv-u)*448)] grid h-full min-h-0 grid-cols-1 overflow-hidden bg-[var(--cv-surface)] sm:grid-cols-[calc(var(--cv-u)*224)_minmax(0,1fr)]",
       input.onClose ? "grid-rows-[auto_minmax(0,40%)_minmax(0,1fr)] sm:grid-rows-[auto_minmax(0,1fr)]" : "grid-rows-[minmax(0,40%)_minmax(0,1fr)] sm:grid-rows-1",
     )}>
@@ -370,6 +300,12 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
                 aria-label={settingsT("settings.common.searchSettings")}
                 value={settingsSearchQuery}
                 onValueChange={setSettingsSearchQuery}
+                onKeyDown={(event) => {
+                  const first = normalizedSettingsSearchQuery ? visibleSearchEntries[0] : undefined
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing || !first) return
+                  event.preventDefault()
+                  handleSearchEntrySelect(first.section)
+                }}
                 placeholder={settingsT("settings.navigation.search.placeholder")}
               />
             {normalizedSettingsSearchQuery ? (
@@ -498,65 +434,16 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
                   phoneCompanionEnabled={phoneCompanionEnabled}
                 />
               ) : null}
-              {activeSection === "appearance" ? (
-                <CodevalancheAppearanceSettingsPanel platform={browserSettings ? "browser" : "desktop"} />
-              ) : null}
+              {renderSection("appearance")}
               {/*
                 The Git page also carries the integrated terminal's shell, as its
                 own titled group: the separate Terminal page is gone (owner,
                 17 Oct 2026). A browser viewer never sees the PC's shell.
               */}
-              {activeSection === "sourceControl" ? (
-                <CodevalancheDesktopSettingsSourceControlSection
-                  settings={input.result
-                    ? normalizeCodevalancheDesktopDiffSettings(input.result.settings.diff)
-                    : null}
-                  gitSettings={input.result
-                    ? normalizeCodevalancheDesktopGitSettings(input.result.settings.git)
-                    : null}
-                  showTerminal={!browserSettings}
-                  terminalSettings={input.result
-                    ? normalizeCodevalancheDesktopTerminalSettings(input.result.settings.terminal)
-                    : null}
-                  onTerminalChange={input.onTerminalChange}
-                  workspaceId={input.workspaceId}
-                  workspaceName={input.workspaceName}
-                  onGitChange={input.onGitChange}
-                  isSaving={input.isSaving}
-                  canSave={Boolean(model?.canSave)}
-                  disabledReason={input.isLoading
-                    ? null
-                    : settingsError || settingsT("settings.navigation.secureSettingsStorageUnavailable")}
-                  onRetry={input.onRetrySettings}
-                  onChange={input.onDiffChange}
-                />
-              ) : null}
-              {activeSection === "activityInbox" || activeSection === "power" ? (
-                <div className="space-y-8">
-                  <CodevalancheDesktopSettingsActivityInboxSection />
-                  {!browserSettings && (powerSurfaceAvailable || activeSection === "power") ? (
-                    <CodevalancheDesktopSettingsPowerSection
-                      settings={normalizeCodevalancheDesktopPowerSettings(input.result?.settings.power)}
-                      isSaving={input.isSaving}
-                      canSave={Boolean(model?.canSave)}
-                      disabledReason={settingsError}
-                      onRetry={input.onRetrySettings}
-                      onChange={input.onPowerChange}
-                    />
-                  ) : null}
-                </div>
-              ) : null}
-              {activeSection === "connections" && (phoneCompanionEnabled || webRemoteEnabled || remotePcsEnabled) ? (
-                <div className={SETTINGS_PAGE_CLASS}>
-                  <h2 className={SETTINGS_PAGE_TITLE_CLASS}>{settingsT("settings.connections.title")}</h2>
-                  {phoneCompanionEnabled && <CodevalancheDesktopMobileBridgeSection />}
-                  {remotePcsEnabled && <CodevalancheRemotePcsSection />}
-                  {webRemoteEnabled && <CodevalancheDesktopWebRemoteSection />}
-                </div>
-              ) : null}
-              {activeSection === "limits" && isCodevalancheSettingsSectionAllowed("limits", input.sectionPolicy) ? (
-                <CodevalancheDesktopSettingsLimitsSection />
-              ) : null}
+              {renderSection("sourceControl")}
+              {renderSection("activityInbox")}
+              {renderSection("connections")}
+              {renderSection("limits")}
               {activeSection === "computerUse" ? (
                 <CodevalancheDesktopSettingsComputerUseSection
                   settings={normalizeCodevalancheDesktopComputerUseSettings(
@@ -569,28 +456,8 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
                   onChange={input.onComputerUseChange}
                 />
               ) : null}
-              {activeSection === "browser" ? (
-                <CodevalancheDesktopSettingsBrowserSection
-                  settings={normalizeCodevalancheDesktopBrowserSettings(input.result?.settings.browser)}
-                  isSaving={input.isSaving}
-                  canSave={Boolean(model?.canSave)}
-                  disabledReason={settingsError}
-                  onRetry={input.onRetrySettings}
-                  onChange={input.onBrowserChange}
-                />
-              ) : null}
-              {activeSection === "companion" ? (
-                <CodevalancheDesktopSettingsCompanionSection
-                  settings={normalizeCodevalancheDesktopCompanionSettings(
-                    input.result?.settings.companion,
-                  )}
-                  isSaving={input.isSaving}
-                  canSave={Boolean(model?.canSave)}
-                  disabledReason={settingsError}
-                  onRetry={input.onRetrySettings}
-                  onChange={input.onCompanionChange}
-                />
-              ) : null}
+              {renderSection("browser")}
+              {renderSection("companion")}
               {activeSection === "plugins" ? (
                 <CodevalancheDesktopSettingsPluginsSection
                   key={input.workspaceId ?? ""}
@@ -613,29 +480,15 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
                   } : null}
                 />
               ) : null}
-              {activeSection === "projects" ? (
-                <CodevalancheDesktopSettingsProjectsSection workspaces={input.workspaces ?? []} selectedWorkspaceId={input.workspaceId} />
-              ) : null}
-              {activeSection === "recipes" ? <CodevalancheRecipesSection /> : null}
-              {activeSection === "archive" ? (
-                <CodevalancheAppArchiveSection
-                  workspaces={input.workspaces ?? []}
-                  archiveSettings={normalizeCodevalancheDesktopArchiveSettings(input.result?.settings.archive)}
-                  isSaving={input.isSaving}
-                  canSave={Boolean(model?.canSave)}
-                  disabledReason={settingsError}
-                  onArchiveSettingsChange={input.onArchiveChange}
-                />
-              ) : null}
+              {renderSection("projects")}
+              {renderSection("recipes")}
+              {renderSection("archive")}
 
-              {activeSection === "import" ? (
-                <CodevalancheDesktopImportSection canManage={Boolean(model?.canSave)} />
-              ) : null}
+              {renderSection("import")}
               <CodevalancheDesktopDeferredSettingsSection
                 section="profile"
                 label={settingsT("settings.navigation.profile")}
-                active={activeSection === "profile"}
-                mounted={isCodevalancheSettingsSectionAllowed("profile", input.sectionPolicy) && (activeSection === "profile" || mountedDeferredSections.has("profile"))}
+                {...deferred("profile")}
               >
                 {profileResource.state === "error" && currentProfilePayload ? <ErrorState message={profileResource.message} retryLabel={settingsT("common.retry")} onRetry={() => setProfileRequestVersion(version => version + 1)} /> : null}
                 <CodevalancheProfileSettingsPanel
@@ -646,6 +499,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
                       : { kind: "loading" }}
                   models={currentProfilePayload?.models}
                   insights={currentProfilePayload?.insights}
+                  coverage={currentProfilePayload?.coverage}
                   identity={resolveSettingsProfileIdentity(input.result, session, isSessionLoading)}
                   onRetry={() => setProfileRequestVersion((current) => current + 1)}
                   onIdentityChange={(next) => {
@@ -674,21 +528,11 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
                   }}
                 />
               </CodevalancheDesktopDeferredSettingsSection>
-              {activeSection === "shortcuts" ? (
-                <CodevalancheKeyboardShortcutsPanel
-                  quickAsk={input.onQuickAskChange ? {
-                    settings: input.result?.settings.quickAsk,
-                    heldByOtherApp: input.result?.quickAskShortcutHeld === true,
-                    disabled: input.isSaving || !model?.canSave,
-                    onChange: input.onQuickAskChange,
-                  } : undefined}
-                />
-              ) : null}
+              {renderSection("shortcuts")}
               <CodevalancheDesktopDeferredSettingsSection
                 section="providers"
                 label={settingsT("settings.aiConnections.title")}
-                active={activeSection === "providers"}
-                mounted={isCodevalancheSettingsSectionAllowed("providers", input.sectionPolicy) && (activeSection === "providers" || mountedDeferredSections.has("providers"))}
+                {...deferred("providers")}
               >
                 <AiProviderFamiliesSection
                   favorites={<AiProviderModelFavoritesSection key={buildCodevalancheDesktopSettingsProfileKey(session) ?? "unresolved"}
@@ -733,8 +577,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
               <CodevalancheDesktopDeferredSettingsSection
                 section="voice"
                 label={settingsT("settings.voice.title")}
-                active={activeSection === "voice"}
-                mounted={isCodevalancheSettingsSectionAllowed("voice", input.sectionPolicy) && (activeSection === "voice" || mountedDeferredSections.has("voice"))}
+                {...deferred("voice")}
               >
                 <CodevalancheDesktopSettingsVoiceSection
                   modelId={input.voiceModelId}
@@ -749,16 +592,14 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
               <CodevalancheDesktopDeferredSettingsSection
                 section="setupGuide"
                 label={settingsT("settings.common.setupGuide")}
-                active={activeSection === "setupGuide"}
-                mounted={isCodevalancheSettingsSectionAllowed("setupGuide", input.sectionPolicy) && (activeSection === "setupGuide" || mountedDeferredSections.has("setupGuide"))}
+                {...deferred("setupGuide")}
               >
                 <CodevalancheDesktopSetupGuideSection />
               </CodevalancheDesktopDeferredSettingsSection>
               <CodevalancheDesktopDeferredSettingsSection
                 section="feedback"
                 label={settingsT("settings.help.title")}
-                active={activeSection === "feedback"}
-                mounted={isCodevalancheSettingsSectionAllowed("feedback", input.sectionPolicy) && (activeSection === "feedback" || mountedDeferredSections.has("feedback"))}
+                {...deferred("feedback")}
               >
                 <div className="space-y-6">
                   <CodevalancheExportLogsSection />
@@ -768,8 +609,7 @@ export function CodevalancheDesktopSettingsPanel(input: CodevalancheDesktopSetti
               <CodevalancheDesktopDeferredSettingsSection
                 section="about"
                 label={settingsT("settings.about.title")}
-                active={activeSection === "about"}
-                mounted={isCodevalancheSettingsSectionAllowed("about", input.sectionPolicy) && (activeSection === "about" || mountedDeferredSections.has("about"))}
+                {...deferred("about")}
               >
                 <CodevalancheDesktopAboutReleaseHistory
                   updateControl={<CodevalancheDesktopUpdateDownloadCard inline />}
@@ -856,7 +696,7 @@ function resolveSettingsProfileIdentity(
   if (session) {
     const account = resolveCodevalancheDesktopAccountProfile(profile, session)
     return {
-      scopeKey: JSON.stringify([session.tenantId, session.userId]),
+      scopeKey: codevalancheDesktopAccountProfileScope(session),
       displayName: account.displayName,
       handle: account.handle,
       avatarInitials: account.avatarInitials,

@@ -48,9 +48,12 @@ test("actual default submit plan crosses admission and materialized route into r
   assert.equal(admitted, true, JSON.stringify(f.errors))
   const results: any[] = await Promise.all(f.running)
   assert.equal(f.seen.length, 1); assert.deepEqual(f.seen[0].modelChoice, choice); assert.equal(Object.hasOwn(f.seen[0], "modelId"), false)
-  assert.equal(results[0].requests.length, 2)
-  assert.deepEqual(results[0].requests[1].body.toolInput.modelChoice, choice)
-  assert.equal(Object.hasOwn(results[0].requests[1].body.toolInput, "selectedModelId"), false)
+  // One request carries the start and the tool input. The fixture leaves it unanswered, so the second
+  // only asks the engine whether it took this message; the message itself is posted once.
+  assert.deepEqual(results[0].requests.map((request: any) => request.url), ["/api/codevalanche-desktop/agent/runs", "/api/codevalanche-desktop/agent/admissions/receipt"])
+  const { engine, send } = results[0].requests[0].body
+  assert.deepEqual(send.toolInput.modelChoice, choice); assert.deepEqual(engine.modelChoice, choice)
+  assert.equal(Object.hasOwn(send.toolInput, "selectedModelId"), false); assert.equal(Object.hasOwn(engine, "selectedModelId"), false)
   assert.deepEqual(f.restored, [])
 })
 
@@ -60,7 +63,7 @@ test("actual submit admission preserves exact transport and refuses a contradict
   const exact = { ...plan.draft, modelId: "codex:gpt-5.6-sol", modelChoice: { connectionId: choice.connectionId, driverId: "codex", harnessId: "codex", modelId: "gpt-5.6-sol" } }
   assert.equal(await f.actions.submitDraftAfterPermission({ draft: exact, submittedModelId: exact.modelId, submittedModel: null, isPermissionPolicyCurrent: () => true, modelAuthorityTicket: ticket } as never), true)
   const results: any[] = await Promise.all(f.running)
-  assert.equal(results[0].requests[1].body.toolInput.selectedModelId, exact.modelId)
+  assert.equal(results[0].requests[0].body.send.toolInput.selectedModelId, exact.modelId)
   const invalid = bridge()
   assert.equal(await invalid.actions.submitDraftAfterPermission({ draft: plan.draft, submittedModelId: exact.modelId, submittedModel: null, isPermissionPolicyCurrent: () => true, modelAuthorityTicket: ticket } as never), false)
   assert.deepEqual(invalid.seen, []); assert.equal(invalid.restored.length, 1)

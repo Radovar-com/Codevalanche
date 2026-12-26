@@ -499,7 +499,7 @@ fn binding_pair_key(registered: &Value, nonce: &str) -> RelayDescriptor {
 /// random throwaway token (never a real owner token). No device is
 /// registered; the channel is closed at once.
 #[tokio::test]
-#[ignore]
+#[ignore = "connects to the live public relay over the internet"]
 async fn live_probe_against_the_public_relay_with_a_random_fresh_room() {
     use codevalanche_phone_bridge::relay::owner::COMPANION_RELAY_PUBLIC_ORIGIN;
     use codevalanche_phone_bridge::relay::stores::derive_companion_relay_room_id;

@@ -129,6 +129,9 @@ export function CodevalancheStudioSideChatPanel(input: {
         sideChatModelSource={{ parent: copied && input.parentModelSelection?.conversationId === record?.forkedFromConversationId ? input.parentModelSelection ?? null : null }}
         onProjectsAttentionMaterialized={controller.refresh}
         agentLoopHistory={controller.agentLoopHistory}
+        historyIncomplete={controller.history?.status === "incomplete"} historyOlderRemaining={controller.history?.olderRemaining}
+        historyLoading={controller.history?.status === "loading"} onRetryHistory={controller.history?.retry}
+        onRequestOlderHistory={controller.history?.requestOlder} onRequestWholeHistory={controller.history?.requestWhole}
         activityLedger={null}
         latestReviewCompare={null}
         latestReviewRunId={null}

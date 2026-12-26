@@ -5,6 +5,7 @@
 //! that scheduled them, so a continuation here is queued and drained at the end
 //! of the call that produced it (`Micro`).
 mod approvals;
+mod stop;
 
 use crate::pi::client::identifier;
 use serde_json::{json, Value};
@@ -227,9 +228,6 @@ impl Client {
     }
     pub fn handshake(&self) -> Option<&Value> {
         self.handshake.as_ref()
-    }
-    pub fn has_active_run(&self) -> bool {
-        self.active.is_some()
     }
     pub fn take_out(&mut self) -> Vec<Out> {
         std::mem::take(&mut self.out)

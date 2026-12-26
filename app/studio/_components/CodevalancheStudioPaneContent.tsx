@@ -99,6 +99,14 @@ export type CodevalancheStudioPaneContentProps = CodevalancheStudioPaneContentSo
   controls: ReactNode
 }
 
+/** The results pane, on its own or as the Results of the project panel (whose header has the controls then). */
+export function CodevalancheStudioResultsContent({ controls, renderProps }: Pick<CodevalancheStudioPaneContentProps, "controls" | "renderProps">) {
+  return <PageCommentModel.Provider value={renderProps.currentModelSelection}>
+    <CodevalancheStudioArtifactsPane controls={controls} sendPageComments={renderProps.onSubmitPreviewEvidencePrompt}
+      composePageComments={renderProps.pageCommentsToComposer ? renderProps.onAddTerminalSelectionToChat : undefined} />
+  </PageCommentModel.Provider>
+}
+
 /**
  * One pane's content, by kind (owner, 14 Oct 2026). `controls` are the pane's
  * maximize and close buttons; every kind puts them at the end of its one
@@ -108,10 +116,7 @@ export type CodevalancheStudioPaneContentProps = CodevalancheStudioPaneContentSo
  */
 export function CodevalancheStudioPaneContent(input: CodevalancheStudioPaneContentProps) {
   const { kind, controls } = input
-  if (kind === "artifacts") return <PageCommentModel.Provider value={input.renderProps.currentModelSelection}>
-    <CodevalancheStudioArtifactsPane controls={controls} sendPageComments={input.renderProps.onSubmitPreviewEvidencePrompt}
-      composePageComments={input.renderProps.pageCommentsToComposer ? input.renderProps.onAddTerminalSelectionToChat : undefined} />
-  </PageCommentModel.Provider>
+  if (kind === "artifacts") return <CodevalancheStudioResultsContent controls={controls} renderProps={input.renderProps} />
   if (kind === "ios") return <CodevalancheStudioIosDevicePane workspaceId={input.selectedWorkspaceId} running={Boolean(input.previewUrl)} hidden={input.hidden} controls={controls} />
   if (kind === "android") return (
     <CodevalancheStudioAndroidDevicePanel
@@ -128,7 +133,8 @@ export function CodevalancheStudioPaneContent(input: CodevalancheStudioPaneConte
         <CodevalancheStudioFilesPaneHeader controls={controls} name={input.name}
           paths={controller.state.openCodeFileTabs} activePath={controller.activeCodeSelectedPath} dirty={controller.isDirty}
           onSelect={path => void controller.onSelectPath(path)} onClose={path => void controller.onCloseTab(path)} />
-        {input.filesLoading ? (
+        {/* A list already read for this project stays; only the editor half waits for the file. */}
+        {input.filesLoading && input.tree.length === 0 ? (
           <StudioPanelLoadingState descriptor={getStudioPanelDescriptor("files")} className="min-h-0 flex-1" />
         ) : input.filesUnavailable && input.onRetryFiles ? (
           <ErrorState message={studioT("studio.files.loadProjectFilesFailed")} retryLabel={studioT("studio.core.tryAgain")} onRetry={input.onRetryFiles} />
@@ -142,6 +148,7 @@ export function CodevalancheStudioPaneContent(input: CodevalancheStudioPaneConte
               tree={input.tree}
               treeTruncated={input.treeTruncated}
               selectedPath={input.selectedPath}
+              fileLoading={input.filesLoading}
               controller={controller}
             />
             </CodevalancheStudioPanelBoundary>
@@ -165,6 +172,7 @@ export function CodevalancheStudioPaneContent(input: CodevalancheStudioPaneConte
       <CodevalancheStudioBrowserPanel
         headerControls={controls}
         selectedWorkspaceId={input.selectedWorkspaceId}
+        selectedWorkspaceRoot={input.workspaceRoot}
         selectedWorkspaceName={input.workspaceName}
         tabsScopeKey={input.browserTabsScope}
         conversationId={input.browserConversationId}

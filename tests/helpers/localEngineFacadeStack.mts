@@ -106,7 +106,9 @@ export async function startStack(input: { label: string; scenarios?: Scenarios; 
   fs.mkdirSync(fakeDir, { recursive: true })
   const stack0 = { scenarios: input.scenarios ?? {} }
   fs.writeFileSync(path.join(fakeDir, "scenarios.json"), JSON.stringify(stack0.scenarios))
-  const runtime = writeTestRuntimePack(root, "llama-server.cmd", `@echo off\r\nset L10B_FAKE_DIR=${fakeDir}\r\n"${process.execPath}" "${FAKE_SCRIPT}" %*\r\n`)
+  // An engine the host starts itself and that holds the port itself, as the host demands (scripted_llama_server.rs).
+  fs.writeFileSync(path.join(fakeDir, "engine.json"), JSON.stringify({ node: process.execPath, script: FAKE_SCRIPT }))
+  const runtime = writeTestRuntimePack(root, "llama-server.exe", fs.readFileSync(engine!.scriptedLlamaServer))
   const prepared = input.prepare?.(root) ?? {}
   const port = await freePort()
   const hostPort = await freePort()
@@ -194,7 +196,7 @@ export async function startStack(input: { label: string; scenarios?: Scenarios; 
         const t = setTimeout(() => { try { child.kill() } catch { /* gone */ } resolve() }, 6_000)
         child.once("exit", () => { clearTimeout(t); resolve() })
       })
-      // the fake is a descendant of the .cmd shim; reap it by PID if it outlived the job
+      // the script is a child of the engine; reap it by PID if it outlived the job
       try { const pid = Number(fs.readFileSync(path.join(fakeDir, "fake.pid"), "utf8")); if (pid) process.kill(pid) } catch { /* already gone */ }
     },
   }

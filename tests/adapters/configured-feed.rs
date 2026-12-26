@@ -428,3 +428,40 @@ fn a_feed_without_an_agents_source_does_not_report_one() {
     assert_eq!(bare.get("agents"), None, "no agents source, no agents state: {bare}");
     assert_eq!(sources(&with)["agents"], json!("current"));
 }
+
+/// "Your AIs" reads whether a local server is reachable from its catalog axis. With the server off the app keeps
+/// the models it named before, and that kept list was published as a server that answers.
+#[test]
+#[cfg(unix)]
+fn a_local_server_that_stopped_answering_is_not_published_as_discovered() {
+    use std::os::unix::fs::PermissionsExt;
+    let temporary = tempfile::tempdir().unwrap();
+    let root = temporary.path().canonicalize().unwrap();
+    let private = |path: &Path, mode: u32| std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
+    let identities = root.join("configured-connection-identities");
+    std::fs::create_dir_all(&identities).unwrap();
+    std::fs::create_dir_all(root.join("home")).unwrap();
+    private(&root, 0o700);
+    private(&identities, 0o700);
+    let file = identities.join("lmstudio.json");
+    std::fs::write(&file, format!("{{\"schemaVersion\":1,\"slot\":\"lmstudio\",\"configuredConnectionId\":\"{}\"}}\n", id(7))).unwrap();
+    private(&file, 0o600);
+    let env: std::collections::BTreeMap<String, String> =
+        [("HOME", root.join("home").to_string_lossy().into_owned()), ("PATH", "/usr/bin:/bin".into()), ("CODEVALANCHE_DESKTOP_USER_DATA_DIR", root.to_string_lossy().into_owned())]
+            .into_iter()
+            .map(|(k, v)| (k.to_owned(), v))
+            .collect();
+    let ctx = Context::new(root.clone(), env, START, Arc::new(NoNetwork), Arc::new(Offline)).unwrap();
+    let settings = json!({"providers": [{"providerId": "lmstudio", "enabled": true}]});
+    let feed = Feed::new(Observer::new(Catalog::new(60_000, 3_000, Arc::new(|| START))), Arc::new(RuntimeAuthority::new())).with_platform("linux");
+    let catalog = |state: &str, error: Value| {
+        let answer = json!({"ok": true, "connections": [], "models": [{"id": "lmstudio:m", "label": "m", "source": "live-discovery"}],
+            "providerCatalogs": [{"providerId": "lmstudio", "state": state, "error": error, "modelCount": 1}]});
+        let value = feed.publish(&ctx, answer, &settings, Options { read_only: true, ..Default::default() });
+        let entry = value["configuredConnectionInventory"]["entries"].as_array().unwrap().iter().find(|entry| entry["driverId"] == "lmstudio").expect("lm studio entry").clone();
+        assert_eq!(entry["modelReferences"].as_array().unwrap().len(), 1, "its models stay listed: {entry}");
+        (entry["stateVector"]["catalog"]["state"].clone(), entry["stateVector"]["catalog"]["freshness"].clone())
+    };
+    assert_eq!(catalog("fresh", Value::Null), (json!("discovered"), json!("current")));
+    assert_eq!(catalog("stale", json!("lmstudio_discovery_degraded")), (json!("stale"), json!("stale")));
+}

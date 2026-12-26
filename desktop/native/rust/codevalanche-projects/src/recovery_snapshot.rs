@@ -145,6 +145,12 @@ pub fn canonical_json(value: &Value) -> String {
     crate::fs::json_stringify(&ordered(value), false)
 }
 const FORGOTTEN: &str = "forgotten-chats.json";
+/// The session folders a window saved to since this process started. The studio's
+/// windows close with the process, so a record from before it has no live writer.
+static SAVED_HERE: std::sync::Mutex<std::collections::BTreeSet<PathBuf>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+fn saved_here() -> std::sync::MutexGuard<'static, std::collections::BTreeSet<PathBuf>> {
+    SAVED_HERE.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 /// The project and the chat a snapshot was taken in.
 fn chat_of(snapshot: &Value) -> (String, String) {
     let id = |v: &Value| v.as_str().map(str::trim).unwrap_or("").to_owned();
@@ -215,6 +221,13 @@ impl RecoveryStore {
         json!({"state":"corrupt","reason":format!("current_{reason}"),"previousReason":format!("previous_{previous_reason}")})
     }
     pub fn save(&self, input: &Value) -> Value {
+        self.save_claiming(input, &Value::Null)
+    }
+    /// A record another window wrote is replaced only by a save that names it:
+    /// `take_over` is the writer and revision its window was shown. A higher
+    /// revision alone never is a claim, because the counters of two windows do
+    /// not order each other, and a delayed or repeated save can be ahead.
+    pub fn save_claiming(&self, input: &Value, take_over: &Value) -> Value {
         let mut snapshot = input.clone();
         if let Some(object) = snapshot.as_object_mut() {
             object.insert("tenantId".into(), json!(self.tenant_id));
@@ -236,16 +249,23 @@ impl RecoveryStore {
                 "codevalanche_session_snapshot_lock_held",
             )?;
             if let Ok((stored, _)) = generation(&self.directory.join("current.json")) {
+                let held = stored["revision"].as_f64();
+                let same_writer = stored["writerId"] == snapshot["writerId"];
+                let claimed = take_over["writerId"] == stored["writerId"]
+                    && take_over["revision"].as_f64() == held;
                 if self.belongs(&stored)
-                    && stored["revision"].as_f64().unwrap()
-                        >= snapshot["revision"].as_f64().unwrap()
+                    && (held >= snapshot["revision"].as_f64() || !(same_writer || claimed))
                 {
-                    return Ok(
-                        json!({"state":if stored["writerId"]==snapshot["writerId"]{"stale"}else{"conflict"},"stored":stored}),
-                    );
+                    if same_writer {
+                        return Ok(json!({"state":"stale","stored":stored}));
+                    }
+                    let earlier_run = !saved_here().contains(&self.directory);
+                    return Ok(json!({"state":"conflict","stored":stored,"earlierRun":earlier_run}));
                 }
                 fs::write_json(&self.directory.join("previous.json"), &envelope(&stored))?;
             }
+            // Before the write: one that fails halfway may still have landed.
+            saved_here().insert(self.directory.clone());
             fs::write_json(&self.directory.join("current.json"), &envelope(&snapshot))?;
             Ok(
                 json!({"state":"saved","revision":snapshot["revision"],"savedAt":snapshot["savedAt"]}),

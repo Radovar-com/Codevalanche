@@ -185,18 +185,19 @@ fn refusals(scenario: &Value, world: &World) -> HashMap<String, String> {
 #[test]
 fn a_conversation_that_changed_after_the_plan_is_skipped_not_failed() {
     // The fence: the archive carries the `updatedAt` the job read, and the
-    // ledger refuses it once the row moved (Node's `expectedUpdatedAt`).
+    // ledger refuses it once the row moved (Node's `expectedUpdatedAt`) or was
+    // pinned, which does not move it.
     let vectors = vectors();
     let scenario = &vectors["scenarios"][0];
     let temp = tempfile::tempdir().unwrap();
     let root = dunce::canonicalize(temp.path()).unwrap();
     let world = world(&root, scenario, vectors["nowIso"].as_str().unwrap());
-    /// Edits the row between the plan and the write, as a person would.
+    /// Pins the row between the plan and the write, as a person would.
     struct Racing(String);
     impl ConversationMutation for Racing {
         fn reserve(&self, ctx: &Context, wid: &str, cid: &str, _: &str, _: bool) -> Result<Box<dyn Admission>> {
             if cid == self.0 {
-                conversations::update(ctx, wid, cid, &json!({"title": "Edited meanwhile"}))?;
+                conversations::update(ctx, wid, cid, &json!({"pinned": true}))?;
             }
             Ok(Box::new(Nothing))
         }
@@ -213,6 +214,32 @@ fn a_conversation_that_changed_after_the_plan_is_skipped_not_failed() {
     assert!(receipt.failures.is_empty(), "{:?}", receipt.failures);
     assert!(receipt.skipped.iter().any(|s| s.reason.contains("changed since this retention action was planned")));
     assert!(!receipt.archived.iter().any(|a| a.thread_id == world.id("old idle")));
+}
+
+/// "Mark as unread" is how a person keeps an old chat to come back to. It takes
+/// `readAt` away and no longer moves `updatedAt`, so nothing else says it was used.
+#[test]
+fn a_conversation_marked_unread_to_come_back_to_is_kept() {
+    let vectors = vectors();
+    let scenario = &vectors["scenarios"][0];
+    let temp = tempfile::tempdir().unwrap();
+    let root = dunce::canonicalize(temp.path()).unwrap();
+    let world = world(&root, scenario, vectors["nowIso"].as_str().unwrap());
+    let ctx = world.at("2026-08-09T12:00:30.000Z");
+    // Opened today, with an answer in it from June.
+    let id = world.id("old but read");
+    let mut ledger: Value = serde_json::from_str(&std::fs::read_to_string(&world.ledger).unwrap()).unwrap();
+    for row in ledger["conversations"].as_array_mut().unwrap() {
+        if row["id"] == id {
+            row["lastActivityId"] = json!("message_june");
+            row["lastActivityOrder"] = json!("2026-06-01T12:00:00.000Z|1|message_june");
+        }
+    }
+    std::fs::write(&world.ledger, ledger.to_string()).unwrap();
+    conversations::update(&ctx, &world.workspace_id, id, &json!({"readAt": null})).unwrap();
+    let retention = Retention::new(Arc::new(Evidence), Arc::new(Mutation::default()));
+    let receipt = retention.run(&ctx, &world.workspace_id, ms(vectors["nowIso"].as_str().unwrap())).unwrap();
+    assert!(!receipt.archived.iter().any(|a| a.thread_id == id), "archived seconds after it was marked unread");
 }
 
 #[test]

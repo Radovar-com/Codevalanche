@@ -68,7 +68,7 @@ export function buildCodevalancheStudioGitBranchesView(input: {
     ? null
     : normalizeWorktreePath(input.currentWorktreePath, platform)
 
-  const branches = model.branches.map((branch) => {
+  const local = model.branches.map((branch) => {
     const holder = branch.checkedOutInWorktree
     const heldElsewhere = holder !== null
       && (here === null || normalizeWorktreePath(holder, platform) !== here)
@@ -87,6 +87,21 @@ export function buildCodevalancheStudioGitBranchesView(input: {
           : null,
     }
   })
+  const onlyOnServer = selectCodevalancheStudioServerOnlyBranches(
+    model.remoteBranches,
+    (branch) => branch.shortName,
+    model.branches.map((branch) => ({ name: branch.shortName, upstream: branch.upstream })),
+  ).map((branch) => ({
+    refName: branch.refName,
+    shortName: branch.shortName,
+    rowKey: `branch:${branch.refName}`,
+    isHead: false,
+    subject: branch.subject,
+    detail: branch.committerDateIso?.slice(0, 10) ?? "",
+    selectable: true,
+    blockedReason: null,
+  }))
+  const branches = [...local, ...onlyOnServer]
 
   return {
     kind: "ready",
@@ -95,6 +110,20 @@ export function buildCodevalancheStudioGitBranchesView(input: {
     summary: studioT("studio.count.branches", { count: branches.length })
       + ` · ${studioT("studio.count.worktrees", { count: model.worktrees.length })}`,
   }
+}
+
+/** The branches of the server that have no branch here yet: choosing one makes it. */
+export function selectCodevalancheStudioServerOnlyBranches<Branch>(
+  remote: readonly Branch[],
+  nameOf: (branch: Branch) => string,
+  local: readonly { readonly name: string; readonly upstream: string | null }[],
+): readonly Branch[] {
+  const here = new Set(local.flatMap((branch) => [branch.name, branch.upstream]))
+  return remote.filter((branch) => {
+    const name = nameOf(branch)
+    const own = name.slice(name.indexOf("/") + 1)
+    return own !== "HEAD" && !here.has(name) && !here.has(own)
+  })
 }
 
 function describeBranchDetail(upstream: string | null, committerDateIso: string | null): string {

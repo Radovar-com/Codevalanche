@@ -6,7 +6,7 @@
 //! is listed only when its starting event authorizes for the caller. Exact
 //! UTF-16 legacy strings stay in the store's shadow table and are written back
 //! by the same encoder every other run read uses.
-use super::{automation_origins, edge, history, history_running, service::{reply, RunsService}};
+use super::{automation_origins, edge, history, history_running, running_read::KeptRuns, service::{reply, RunsService}};
 use crate::{
     http::{response::AgentResponse, AgentRequest, RequestLease},
     kernel::WireEvent,
@@ -596,9 +596,6 @@ impl RunsService {
         // runs itself when it is due; here only the ids are read.
         self.runtime.recover_finished_run_replies_at_startup(ctx, None);
         let ids = store.listed_run_ids()?;
-        let mut candidates = vec![];
-        let mut starts = BTreeMap::new();
-        let mut shadows = None;
         // A finished run is never a candidate: its summary says so without
         // reading its history (owner, 8 Nov 2026: this read every run).
         let ended: std::collections::HashSet<String> = store
@@ -607,25 +604,21 @@ impl RunsService {
             .filter(|summary| summary["terminal"] == true)
             .filter_map(|summary| summary["runId"].as_str().map(str::to_owned))
             .collect();
-        for id in &ids {
-            let id = id.as_str();
-            if ended.contains(id) {
-                continue;
-            }
-            let events = store.read_run_for_wire(id)?;
-            if events.is_empty() || terminal(&events) {
-                continue;
-            }
-            if observation && !attested_start(&events).is_some_and(|start| observation::matches_session(ctx, start)) {
-                continue;
-            }
-            shadows = Some(events[0].shadows.clone());
-            starts.insert(
-                id.to_owned(),
-                attested_start(&events).map(|start| text(&start["payload"]["workspace"]["id"]).to_owned()),
-            );
-            candidates.push((id.to_owned(), events.into_iter().map(|e| e.value).collect::<Vec<_>>()));
-        }
+        // Only what was committed since the last read of each run (22 Dec 2026: eight agents at
+        // work on long turns cost 0.66 s a read, and it is asked again on every change).
+        let mut kept = KeptRuns::of(store);
+        let open = kept.read(store, ids.iter().map(String::as_str).filter(|id| !ended.contains(*id)))?;
+        let (mut candidates, others): (Vec<_>, Vec<_>) = open.into_iter().partition(|(_, run)| {
+            !observation || run.start().is_some_and(|start| observation::matches_session(ctx, start))
+        });
+        kept.keep(others);
+        let shadows = candidates.last().map(|(_, run)| run.shadows().clone());
+        let starts: BTreeMap<String, Option<String>> = candidates
+            .iter()
+            .map(|(id, run)| {
+                (id.clone(), run.start().map(|start| text(&start["payload"]["workspace"]["id"]).to_owned()))
+            })
+            .collect();
         // `resolveCodevalancheRunningWorkSnapshot` asks each run's lease once.
         let answers = std::cell::RefCell::new(BTreeMap::<String, bool>::new());
         let probe = |id: &str| {
@@ -638,8 +631,10 @@ impl RunsService {
         };
         let journal_verified = !candidates.is_empty() && store.last_committed_head().is_ok();
         let snapshot = history_running::running_from_candidates(
-            candidates, ids.len(), now_ms, history::STALE_AFTER_MS, &probe, journal_verified,
+            &mut candidates, ids.len(), now_ms, history::STALE_AFTER_MS, &probe, journal_verified,
         )?;
+        kept.keep(candidates);
+        drop(kept);
         let mut items = vec![];
         for item in array(&snapshot["items"]) {
             let id = text(&item["runId"]);

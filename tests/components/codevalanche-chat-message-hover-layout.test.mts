@@ -61,14 +61,14 @@ test("chat messages reserve a clear turn gap and compact hover bars in either di
     })
   })
   const idle = await measure()
-  // §5b.2 (5 Dec 2026): the toolbar reserves no band; it fills the turn gap under its message.
-  assert.deepEqual(idle.map(row => [row.clearGap, row.bodyGap]), [[0, 24], [0, 24], [0, 24], [null, null]])
+  // §5b.2 (5 Dec 2026): the toolbar reserves no band; it sits in the gap under its message, with clear air below it (22 Dec 2026).
+  assert.deepEqual(idle.map(row => [row.clearGap, row.bodyGap]), [[12, 36], [12, 36], [12, 36], [null, null]])
   await transcript.getByTestId("merge-alert").evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)))
   const measureEventGaps = () => transcript.evaluate(element => {
     const nodes = [...element.children].slice(-4)
     return nodes.slice(1).map((node, index) => node.getBoundingClientRect().top - nodes[index]!.getBoundingClientRect().bottom)
   })
-  assert.deepEqual(await measureEventGaps(), [24, 8, 12], "events stand one turn gap under a message (its toolbar shows there) and the alert has its own block spacing")
+  assert.deepEqual(await measureEventGaps(), [36, 8, 12], "events stand one message gap under a message (its toolbar shows there) and the alert has its own block spacing")
   for (const row of idle) {
     assert.equal(row.timeFont, "11px")
     assert.ok(row.buttonSize.every(size => size[0] === 24 && size[1] === 24))
@@ -88,7 +88,7 @@ test("chat messages reserve a clear turn gap and compact hover bars in either di
   await page.evaluate(() => { document.documentElement.dir = "rtl" })
   assert.ok((await measure()).every(row => row.rightToLeft))
   await transcript.evaluate(element => element.setAttribute("data-chat-context", "coordinator"))
-  assert.deepEqual(await measureEventGaps(), [24, 8, 16], "coordinator activity has more space at the boundary with a message or card")
-  assert.deepEqual((await measure()).map(row => row.clearGap), [0, 0, 0, null])
+  assert.deepEqual(await measureEventGaps(), [36, 8, 16], "coordinator activity has more space at the boundary with a message or card")
+  assert.deepEqual((await measure()).map(row => row.clearGap), [12, 12, 12, null])
   assert.deepEqual(errors, [])
 })

@@ -57,7 +57,6 @@
   "desktop/src-tauri/src/native_route_extensions.rs|Registration|\"fn7_terminal\"|terminal::FLAG|terminal::build": 1,
   "desktop/src-tauri/src/native_route_extensions.rs|Registration|\"fn7_web_remote\"|web_remote::FLAG|web_remote::build": 1,
   "desktop/src-tauri/src/native_route_extensions.rs|Registration|\"fn8_nodeless\"|fn8::FLAG|fn8::build": 1,
-  "desktop/src-tauri/src/native_route_extensions.rs|Registration|\"host_load\"|host_load::FLAG|host_load::build": 1,
   "desktop/src-tauri/src/native_route_extensions.rs|Registration|\"missions_v2\"|missions::FLAG|missions::build": 1,
   "desktop/src-tauri/src/native_route_extensions.rs|Registration|\"projects\"|\"CODEVALANCHE_DESKTOP_RUST_PROJECTS\"|projects::build": 1,
   "desktop/src-tauri/src/native_route_extensions.rs|Registration|\"rust_domains\"|rust_domains::FLAG|rust_domains::build": 1,

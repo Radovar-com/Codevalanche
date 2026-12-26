@@ -6,6 +6,7 @@ publish = false
 description = "In-process Projects domain and native route handlers."
 
 [dependencies]
+codevalanche-projects-core = { path = "../codevalanche-projects-core" }
 codevalanche-platform = { path = "../codevalanche-platform" }
 codevalanche-redaction = { path = "../codevalanche-redaction" }
 serde = { workspace = true, features = ["derive"] }
@@ -13,7 +14,6 @@ serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"
 chrono = { workspace = true, features = ["std", "clock"] }
 uuid = { version = "1", features = ["v4", "serde"] }
 regex = "1"
-ryu-js = "=1.0.3"
 url = "2"
 icu_collator = "=2.4.0"
 sha2 = { workspace = true }

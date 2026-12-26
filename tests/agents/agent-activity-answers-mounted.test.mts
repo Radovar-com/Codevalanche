@@ -30,6 +30,8 @@ test("four agents waiting in four projects are answered from the list, with no p
       writeCodevalancheStudioNewBarEnabled(true)
       const ts="2026-12-22T07:00:00.000Z"
       const projects=["a","b","c","d","idle"].map(id=>({id,name:"Project "+id,tenantId:"lab",ownerId:"guest",rootDir:"C:/lab/"+id,createdAt:ts,updatedAt:ts}))
+      // The project on screen: only an update its Coordinator may not have got.
+      projects.at(-1).coordinatorSummary={coordinatorConversationId:"leader"}
       const ask=(prompt,options)=>["user_question.requested",{requestId:"rq",toolCallId:"tc",providerId:"external-agent",expiresAt:"2099-01-01T00:00:00.000Z",
         questions:[{id:"q",prompt,multiSelect:false,allowOther:!options.length,options:options.map(label=>({id:label.toLowerCase(),label}))}]}]
       const approval=command=>["approval.requested",{approvalId:"ap",scope:"terminal.exec",nativeRequest:{commandPreview:command}}]
@@ -44,6 +46,8 @@ test("four agents waiting in four projects are answered from the list, with no p
       window.fetch=async(url,init={})=>{
         const path=new URL(url,location.href).pathname
         if(path.endsWith("/agent/running"))return Response.json({ok:true,runs:runs.filter(r=>!r.done).map(r=>r.row),serverNowMs:Date.now()})
+        if(path.endsWith("/idle/projects/owner-cards"))return Response.json({ok:true,cards:lab.told?[]:[{id:7,kind:"delivery_unconfirmed",eventCount:1,createdAtMs:Date.parse(ts)}]})
+        if(path.endsWith("/idle/projects/owner-cards/7/retry")){lab.told=(lab.told??0)+1;return Response.json({ok:true,card:{}})}
         if(path.endsWith("/conversations"))return Response.json({ok:true,conversations:[{id:"chat",title:"Chat "+path.split("/").at(-2)}]})
         const run=runs.find(r=>path.includes("/"+r.row.runId+"/")||path.endsWith("/"+r.row.runId))
         if(run&&init.method==="POST"){
@@ -66,6 +70,7 @@ test("four agents waiting in four projects are answered from the list, with no p
   const project = (id: string) => page.locator(`[data-testid="agent-activity-project"][data-workspace-id="${id}"]`)
   const state = () => page.evaluate(() => (window as any).lab)
   for (const id of ["a", "b", "c", "d"]) await project(id).getByTestId("decision-card").waitFor()
+  await project("idle").getByTestId("owner-wake-card").waitFor()
   assert.equal(await project("c").getByTestId("decision-card-title").innerText(), "Chat c", "a card is named by its conversation")
   assert.equal(await page.getByTestId("agent-activity-row").count(), 0, "a request with its card has no second row")
 
@@ -79,8 +84,12 @@ test("four agents waiting in four projects are answered from the list, with no p
   await project("d").getByTestId("provider-question-other").fill("Home")
   await project("d").getByTestId("provider-question-other").press("Enter")
   assert.deepEqual((await state()).posts, [])
+  assert.equal((await state()).told, undefined, "opening the list tells the Coordinator nothing again")
+  await project("idle").getByTestId("owner-wake-retry").click()
   await page.waitForFunction(() => (window as any).lab.posts.length === 4, undefined, { timeout: 12_000 })
-  const { posts, nav } = await state()
+  await page.waitForFunction(() => (window as any).lab.told)
+  const { posts, nav, told } = await state()
+  assert.equal(told, 1, "the owner's press tells it once")
   const sent = Object.fromEntries(posts.map(([id, route, body]: any) => [id, [route, body]]))
   assert.equal(sent.a[1].grant, "auto")
   assert.equal(sent.b[1].grant, "deny")

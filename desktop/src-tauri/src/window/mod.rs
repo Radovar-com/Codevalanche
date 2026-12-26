@@ -37,9 +37,18 @@ pub mod reopen_after_close;
 #[cfg(target_os = "windows")]
 pub mod dialog_centring;
 pub(crate) mod fatal_page;
+pub mod builder_platform;
+use builder_platform::{with_browser_data_directory, with_macos_titlebar_overlay};
 #[cfg(target_os = "windows")]
 pub mod focus_keeper;
 pub mod placement;
+mod placement_owner;
+pub use placement_owner::save_studio_placement;
+mod boot_theme;
+#[cfg(not(target_os = "windows"))]
+pub mod window_memory;
+#[cfg(target_os = "linux")]
+mod preview_frames;
 pub mod shortcut_icon;
 pub(crate) mod skeleton_controls;
 // Lot E — E5 (Q90): every native dialog the shell opens is owned by the Studio window.
@@ -481,24 +490,6 @@ impl StudioHandoff {
     }
 }
 
-/// The native background for a resolved theme, matching the skeleton
-/// document's own `prefers-color-scheme` branches exactly (see
-/// `the_skeletons_background_matches_the_native_chrome_in_both_themes`).
-///
-/// A pure function of an already-resolved theme, not of the window, so the
-/// mapping is testable without a live webview. `Window::theme()` reads the
-/// OS/webview signal directly — the same one the skeleton's media query
-/// resolves against — and the caller passes its result straight through;
-/// `None` here (theme unreadable, or a future variant this build does not
-/// special-case) falls back to the dark chrome exactly as it always did,
-/// which is also the skeleton's own `:root` default.
-pub fn chrome_background_for_theme(theme: Option<tauri::Theme>) -> &'static str {
-    match theme {
-        Some(tauri::Theme::Light) => LIGHT_TITLE_BAR.0,
-        _ => CHROME_BACKGROUND,
-    }
-}
-
 /// A rehearsal second window: the Studio document of the bound origin only.
 fn second_window_allowed(same_origin: bool, url: &tauri::Url) -> bool {
     same_origin && url.path() == "/studio" && url.username().is_empty() && url.password().is_none()
@@ -547,6 +538,11 @@ impl<R: Runtime> StudioWindow<R> {
         let reveal_maximized = Arc::new(AtomicBool::new(false));
         let reveal_state = reveal_maximized.clone();
         let document_sequence = AtomicU64::new(0);
+        let boot_theme = boot_theme::chosen(user_data_path);
+        #[cfg(target_os = "linux")]
+        let preview_frames = Arc::new(preview_frames::PreviewFrames::default());
+        #[cfg(target_os = "linux")]
+        let frame_navigation = preview_frames.clone();
 
         let builder = WebviewWindowBuilder::new(
             app,
@@ -554,6 +550,7 @@ impl<R: Runtime> StudioWindow<R> {
             WebviewUrl::App(STUDIO_SKELETON_DOCUMENT.into()),
         )
         .title("Codevalanche")
+        .theme(boot_theme)
         .inner_size(STUDIO_WIDTH, STUDIO_HEIGHT)
         .min_inner_size(STUDIO_MIN_WIDTH, STUDIO_MIN_HEIGHT)
         // Hidden until the skeleton has PAINTED, not until it has been asked
@@ -569,13 +566,21 @@ impl<R: Runtime> StudioWindow<R> {
         // platform split and the Windows 11 Snap Layouts caveat.
         .decorations(controls::titlebar_plan(std::env::consts::OS).decorations)
         .initialization_script(&format!("{initialization_script}\n;{}", skeleton_controls::initialization_script()))
+        // A frame keeps its own wheel: previews and videos pass Ctrl+wheel up to
+        // Studio (useCodevalancheWheelZoom), which zooms the window.
+        .initialization_script_for_all_frames(include_str!("frame_wheel_zoom.js"))
         // THREE destinations, in this order and never any others: this window's
         // own skeleton document exactly once, the proxy origin for the rest of
         // the session once there IS one, and the fatal document exactly once if
         // the boot dies with the window already up. Neither local clause can be
         // reused to re-enter a local document later, and the origin clause
         // refuses everything while the origin is unbound.
+        // On Linux it is asked about frames too: see `preview_frames`.
         .on_navigation(move |url| {
+            #[cfg(target_os = "linux")]
+            if frame_navigation.allows(url) {
+                return true;
+            }
             navigation_handoff.allows_proxy_origin(url)
                 || skeleton_navigation.allows_first_paint(url)
                 || fatal_navigation.allows_fatal_document(url)
@@ -666,6 +671,10 @@ impl<R: Runtime> StudioWindow<R> {
                 && !payload.url().query_pairs().any(|(name, _)| name == crate::proxy::CLIENT_BOOTSTRAP_QUERY)
             {
                 page_watchdog::on_studio_document_finished(&window);
+                // Studio paints the chosen theme itself; "system" must mean the system again.
+                if boot_theme.is_some() {
+                    let _ = window.set_theme(None);
+                }
             }
             // The reveal is the Tauri equivalent of Electron's
             // `studio.did-finish-load` + `studio.ready-to-show` pair: the page
@@ -704,16 +713,22 @@ impl<R: Runtime> StudioWindow<R> {
         } else {
             builder
         };
-        let window = with_browser_data_directory(builder, user_data_path, crate::MAIN_STUDIO_LABEL)
-            .build()?;
+        let window = with_browser_data_directory(builder, user_data_path, crate::MAIN_STUDIO_LABEL).build()?;
+        crate::menu::restore_studio_zoom(&window, user_data_path);
 
         // Q65: where the window was last time, applied while it is still
         // hidden, and saved again whenever it changes
         // (window/studio_placement.rs).
-        #[cfg(target_os = "windows")]
-        restore_and_remember_placement(&window, user_data_path, &reveal_maximized);
-        #[cfg(not(target_os = "windows"))]
-        let _ = &reveal_maximized;
+        placement_owner::restore_and_remember_placement(&window, user_data_path, &reveal_maximized);
+
+        // The preview's address is let through only once the main page is guarded (window/preview_frames.rs).
+        #[cfg(target_os = "linux")]
+        if let Err(error) = window.with_webview({
+            let main_page = handoff.clone();
+            move |webview| preview_frames.guard_main_page(&webview.inner(), move |url| main_page.allows_proxy_origin(url))
+        }) {
+            crate::logging::warn("the preview stays closed: the main page could not be guarded", Some(serde_json::json!({ "error": error.to_string() })));
+        }
 
         // The microphone opens without a WebView2 prompt (D69, window/microphone.rs). Installed on
         // the webview thread; the window is still hidden, so nothing can ask before the grant exists.
@@ -800,61 +815,10 @@ fn reveal_studio<R: Runtime>(window: &WebviewWindow<R>, maximized: &AtomicBool) 
         }
     }
     #[cfg(not(target_os = "windows"))]
-    let _ = maximized;
+    if maximized.swap(false, Ordering::AcqRel) {
+        let _ = window.maximize();
+    }
     window.show().is_ok()
-}
-
-/// Q65 at launch: apply the saved placement to the still-hidden Studio window
-/// and keep saving it whenever it changes. Nothing saved (first launch):
-/// today's default size and position, unchanged.
-#[cfg(target_os = "windows")]
-fn restore_and_remember_placement<R: Runtime>(
-    window: &WebviewWindow<R>,
-    user_data_path: &Path,
-    reveal_maximized: &AtomicBool,
-) {
-    let Ok(hwnd) = window.hwnd() else {
-        return;
-    };
-    let hwnd = hwnd.0 as windows_sys::Win32::Foundation::HWND;
-    let store = placement::WindowStateStore::new(user_data_path);
-    // SAFETY: the Studio window, still hidden, on the UI thread `setup` runs on.
-    let restored = unsafe { studio_placement::restore(hwnd, &store) };
-    let expected = restored.map(|(plan, expected)| {
-        reveal_maximized.store(plan.maximized, Ordering::Release);
-        expected
-    });
-    // SAFETY: the same window, on the same thread.
-    if !unsafe { studio_placement::remember(hwnd, store, expected) } {
-        crate::logging::warn("window placement will not be remembered", None);
-    }
-}
-
-/// Q65 at exit: save where the Studio window is one last time. The update
-/// restart and a session end leave through the application exit, not through
-/// the window closing, so this is called from both exits. The placement is
-/// normally saved already, at the last change; this covers a save that failed
-/// then (a file held by a scanner, say). Main thread only.
-pub fn save_studio_placement<R: Runtime>(app: &AppHandle<R>, user_data_path: &Path) {
-    #[cfg(target_os = "windows")]
-    {
-        use tauri::Manager as _;
-        let Some(window) = app.get_webview_window(crate::MAIN_STUDIO_LABEL) else {
-            return;
-        };
-        let Ok(hwnd) = window.hwnd() else {
-            return;
-        };
-        // SAFETY: a read of the live Studio window and a small file write.
-        unsafe {
-            studio_placement::save_now(
-                hwnd.0 as windows_sys::Win32::Foundation::HWND,
-                &placement::WindowStateStore::new(user_data_path),
-            );
-        }
-    }
-    #[cfg(not(target_os = "windows"))]
-    let _ = (app, user_data_path);
 }
 
 /// Point the Studio window at the runtime, looking it up by label.
@@ -1059,54 +1023,6 @@ pub fn show_fatal_document<R: Runtime>(
     let _ = window.navigate(url);
     let _ = window.show();
     true
-}
-
-/// macOS keeps its real traffic lights, inset into the renderer's strip.
-///
-/// `TitleBarStyle::Overlay` requires `decorations: true`, which is why the plan
-/// for macOS says so; the position centres the lights in the 36px strip the
-/// chrome reserves. Not a `cfg` inside the builder chain because
-/// `title_bar_style` and `traffic_light_position` do not exist as methods off
-/// macOS — the whole call has to disappear, not just its argument.
-#[cfg(target_os = "macos")]
-fn with_macos_titlebar_overlay<'a, R: Runtime, M: tauri::Manager<R>>(
-    builder: WebviewWindowBuilder<'a, R, M>,
-) -> WebviewWindowBuilder<'a, R, M> {
-    const TRAFFIC_LIGHT_INSET_X: f64 = 19.0;
-    let inset_y = (controls::TITLE_BAR_HEIGHT - 16.0) / 2.0;
-    builder
-        .title_bar_style(tauri::TitleBarStyle::Overlay)
-        .traffic_light_position(tauri::LogicalPosition::new(TRAFFIC_LIGHT_INSET_X, inset_y))
-}
-
-#[cfg(not(target_os = "macos"))]
-fn with_macos_titlebar_overlay<'a, R: Runtime, M: tauri::Manager<R>>(
-    builder: WebviewWindowBuilder<'a, R, M>,
-) -> WebviewWindowBuilder<'a, R, M> {
-    builder
-}
-
-/// Pin the browser engine's own storage where the platform supports it.
-///
-/// `data_directory` is a Windows/Linux control. macOS uses a store identity
-/// instead, which is Agent D's decision (spike finding #5), so this is a no-op
-/// there rather than a silently different arrangement.
-#[cfg(not(target_os = "macos"))]
-fn with_browser_data_directory<'a, R: Runtime, M: tauri::Manager<R>>(
-    builder: WebviewWindowBuilder<'a, R, M>,
-    user_data_path: &Path,
-    label: &str,
-) -> WebviewWindowBuilder<'a, R, M> {
-    builder.data_directory(webview_data_directory(user_data_path, label))
-}
-
-#[cfg(target_os = "macos")]
-fn with_browser_data_directory<'a, R: Runtime, M: tauri::Manager<R>>(
-    builder: WebviewWindowBuilder<'a, R, M>,
-    _user_data_path: &Path,
-    _label: &str,
-) -> WebviewWindowBuilder<'a, R, M> {
-    builder
 }
 
 // ---------------------------------------------------------------------------

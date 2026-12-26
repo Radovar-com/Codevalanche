@@ -74,7 +74,7 @@ export function CodevalancheAgentHandoff(props: CodevalancheAgentHandoffProps) {
   if (!controller.current) controller.current = createAgentHandoffController({
     isCurrent: () => mounted.current && latest.current.isCurrent(),
     isBusy: () => latest.current.isBusy(),
-    hasUnsaved: () => hasAgentHandoffDirtyEditors(latest.current.workspaceId, typeof window === 'undefined' ? undefined : window.localStorage),
+    hasUnsaved: () => hasAgentHandoffDirtyEditors(latest.current.workspaceId, typeof window === 'undefined' ? undefined : window.localStorage, latest.current.conversationId),
     hasDraft: () => latest.current.hasDraft(),
     stop: () => latest.current.stop(),
     wait: () => new Promise(resolve => setTimeout(resolve, 250)),

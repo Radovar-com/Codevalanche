@@ -140,7 +140,7 @@ fn n10_nativ_the_apps_own_merge_commit_does_not_void_a_pass() {
     // Its next start gets a new checkout of the project's branch: the app's too.
     let next = lab.dir.path().join("wt-next");
     super::n10_s1_tests::git(&lab.main, &["worktree", "add", "-q", "-b", "projects/next", next.to_str().unwrap()]);
-    lab.missions.remember_merge_base(WS, &lab.id, next.to_str().unwrap());
+    lab.missions.remember_merge_base(WS, &lab.id, next.to_str().unwrap(), None);
     let path = next.to_str().unwrap().to_owned();
     lab.missions.store.update_agent(&lab.id, None, move |a| { a.worktree_path = Some(path.clone()); Ok(()) }).unwrap();
     turn(&lab, "owner-run-2", TurnOrigin::Owner, || {});

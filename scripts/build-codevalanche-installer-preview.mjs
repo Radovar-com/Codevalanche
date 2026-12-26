@@ -376,7 +376,7 @@ function main() {
   // threw - a harness that destroys the thing it was asked to rebuild is worse than one
   // that refuses. Caught by the pass-2 verifier.
   const makensis = path.join(NSIS_ROOT, "Bin", "makensis.exe")
-  const makensisArgs = ["/V3"]
+  const makensisArgs = ["/INPUTCHARSET", "UTF8", "/V3"] // the .nsh files are UTF-8 without a BOM; makensis would read them as ANSI
   if (options.forceDpi) {
     if (!/^[0-9]{2,4}$/u.test(options.forceDpi)) {
       throw new Error("[installer-preview] --force-dpi takes a DPI number, e.g. 120 for 125 percent")

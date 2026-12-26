@@ -73,14 +73,15 @@ type Input = {
   /** SOL-24n 0013: why Send cannot go now, in words; null when it can (or has nothing to say). */
   explainComposerSubmitBlock?: (promptText: string) => string | null
   /** SOL-24n 0015: holds a Send the composer can take in a moment; true when held. */
-  holdComposerSend?: (promptText: string) => boolean
+  /** Holds this Send until the box can send; `null` lets a held one go. */
+  holdComposerSend?: (promptText: string | null) => boolean
   composerReadOnlyReason: string | null
   composerReferenceBlockingNotice: string | null
   composerAttachmentAffordance: ReturnType<typeof resolveCodevalancheStudioComposerAttachmentAffordance>
   hasUploadingAttachments: boolean
   fastModeAvailability: ReturnType<typeof resolveCodevalancheComposerFastModeForModel>
   fastModeBindingKey: string | null
-  fastModeEnabled: boolean
+  fastModeValue: string | null
   handleAdoptFolder: Project["handleAdoptFolder"]
   handleCreateContextWorkspace: Project["handleCreateContextWorkspace"]
   selectDraftConversationWorkspace: Project["selectDraftConversationWorkspace"]
@@ -105,7 +106,7 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
     canSubmitPrompt,
     canQueuePrompt, canSubmitComposerPrompt, composerReadOnlyReason,
     composerReferenceBlockingNotice, composerAttachmentAffordance, hasUploadingAttachments,
-    fastModeAvailability, fastModeBindingKey, fastModeEnabled, handleAdoptFolder: _handleAdoptFolder,
+    fastModeAvailability, fastModeBindingKey, fastModeValue, handleAdoptFolder: _handleAdoptFolder,
     handleCreateContextWorkspace, selectDraftConversationWorkspace, pendingFolderPath,
     setPendingFolderPath, previewAttachment, closeAttachmentPreview, adjustAttachmentPreviewZoom,
     composerExecutionContext, setEnvironmentSelection,
@@ -143,7 +144,13 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
   function stopOrRedirect() {
     const message = input.chatInputRef.current?.value ?? input.agentPrompt
     const form = composerFormRef.current
-    if (form && input.isRecoveryContinuePendingNow?.() !== true && canAgentChatStopAndRedirect({ message, isRunning: input.isRunningAgent,
+    // A Send still held was pressed before this Stop: it never starts after it.
+    source.holdComposerSend?.(null)
+    heldAlternateRef.current = null
+    // What the box cannot send yet (a file still uploading) must not hold the Stop: the turn
+    // stops now, and the words and the file stay in the box.
+    const sendsNow = !source.explainComposerSubmitBlock?.(message)
+    if (form && sendsNow && input.isRecoveryContinuePendingNow?.() !== true && canAgentChatStopAndRedirect({ message, isRunning: input.isRunningAgent,
       harnessId: input.selectedChatRunModelChoice?.harnessId ?? input.selectedChatModel?.modelChoice?.harnessId,
       steerSupported: input.followUpCapability?.steerSupported === true })) {
       redirectNextSubmitRef.current = new Date().toISOString()
@@ -156,11 +163,15 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
   // queued when the setting is Steer, steered when it is Queue (drumul zilei,
   // 28 Nov 2026; four clicks in Settings before). Read once, like the redirect.
   const alternateNextSubmitRef = useRef(false)
+  // The same choice for a Send that is held: the words it was pressed with.
+  const heldAlternateRef = useRef<string | null>(null)
   function takeRedirect(): Pick<StudioChatSubmissionContext, "redirect" | "stopPressedAt" | "followUpAlternate"> {
     const stopPressedAt = redirectNextSubmitRef.current
     const alternate = alternateNextSubmitRef.current
+      || (heldAlternateRef.current !== null && heldAlternateRef.current === (input.chatInputRef.current?.value ?? input.agentPrompt))
     redirectNextSubmitRef.current = null
     alternateNextSubmitRef.current = false
+    heldAlternateRef.current = null
     return {
       ...(stopPressedAt ? { redirect: true as const, stopPressedAt } : {}),
       ...(alternate ? { followUpAlternate: true as const } : {}),
@@ -173,6 +184,8 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
   }
 
   function prepareComposerFormSubmit(event: FormEvent<HTMLFormElement>, githubTaskContext?: string) {
+    // A click on Send decides for itself; only the held Send, which leaves without one, keeps Ctrl+Enter's choice.
+    if ((event.nativeEvent as SubmitEvent | undefined)?.submitter) heldAlternateRef.current = null
     // Read once, for this submit only: a send that stops early never leaves it set for the next.
     const redirect = takeRedirect()
     const phase = submitPreparation?.readPhase()
@@ -203,6 +216,7 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
     if (blocked) {
       event.preventDefault()
       // SOL-24n 0015: what passes by itself holds the Send; it leaves on its own.
+      if (redirect.followUpAlternate) heldAlternateRef.current = submittedText
       if (!source.holdComposerSend?.(submittedText)) input.onComposerValidationError(blocked)
       return
     }
@@ -281,7 +295,7 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
   function buildFastModeSubmission() {
     const fastModeParameter = buildCodevalancheComposerFastModeParameter({
       availability: fastModeAvailability,
-      fastEnabled: fastModeEnabled,
+      value: fastModeValue,
     })
     return fastModeParameter && fastModeBindingKey
       ? { bindingKey: fastModeBindingKey, parameter: fastModeParameter }
@@ -384,8 +398,8 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
         // The paste was intercepted, so on any failure the clipboard content
         // must return to the composer instead of being lost with the chip.
         removeFailedUpload: true,
-        onRejected: () => {
-          const restored = input.onRecoverRejectedComposerText(pastedText)
+        onRejected: (_file, _message, recoverText = input.onRecoverRejectedComposerText) => {
+          const restored = recoverText(pastedText)
           if (composerOwnerRef.current === pasteOwner) focusComposerAt(restored.length)
         },
       },
@@ -477,11 +491,16 @@ export function useCodevalancheStudioComposerSubmitActions(source: Input) {
       // first and only falls back to the queue when the harness cannot take
       // live input. A separate keyboard-only queue path meant Enter and the
       // button did different things with the same text (B1, 2026-09-09).
+      // shortcut: composer-send-alternate
+      const alternate = (event.ctrlKey || event.metaKey) && resolveCodevalancheComposerAlternateFollowUpBehavior(input.followUpCapability) !== null
       if (canQueueLivePrompt || canQueuePrompt) {
-        // shortcut: composer-send-alternate
-        if ((event.ctrlKey || event.metaKey) && resolveCodevalancheComposerAlternateFollowUpBehavior(input.followUpCapability)) alternateNextSubmitRef.current = true
+        heldAlternateRef.current = null
+        if (alternate) alternateNextSubmitRef.current = true
         event.currentTarget.form?.requestSubmit()
+        return
       }
+      // What passes by itself (a file still uploading) holds Enter as it holds Send.
+      if (livePrompt.trim() && source.holdComposerSend?.(livePrompt)) heldAlternateRef.current = alternate ? livePrompt : null
       return
     }
 

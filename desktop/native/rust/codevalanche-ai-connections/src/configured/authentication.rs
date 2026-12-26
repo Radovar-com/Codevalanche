@@ -35,6 +35,9 @@ const CHANGED: &str = "configured_authentication_context_changed";
 const UNAVAILABLE: &str = "configured_authentication_unavailable";
 const MAX_SAFE: u64 = 9_007_199_254_740_991;
 const MAX_AUTH_JSON: u64 = 1024 * 1024;
+/// Claude Code keeps every project's history beside the account it names, so
+/// the file of someone who works in many folders grows past several MiB.
+const MAX_CLAUDE_METADATA: u64 = 32 * 1024 * 1024;
 const CODEX_STATUS_TIMEOUT_MS: u64 = 5_000;
 
 #[cfg(test)]
@@ -232,7 +235,7 @@ enum FileState {
     Invalid,
 }
 /// `privateFileState`.
-fn private_file_state(file: &Path) -> FileState {
+fn private_file_state(file: &Path, max_bytes: u64) -> FileState {
     match fs::symlink_metadata(file) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => FileState::Missing,
         Err(_) => FileState::Invalid,
@@ -242,7 +245,7 @@ fn private_file_state(file: &Path) -> FileState {
             if metadata.is_file()
                 && !metadata.file_type().is_symlink()
                 && links.is_ok_and(|n| n == 1)
-                && metadata.len() <= MAX_AUTH_JSON
+                && metadata.len() <= max_bytes
                 && real(file).is_some_and(|r| same_path(&r, file))
             {
                 FileState::Valid
@@ -266,23 +269,21 @@ fn claude_subject(home: &Path) -> Option<String> {
     let file = home.join(".claude.json");
     let before = fsx::lstat(&file).ok()?;
     let metadata = fs::symlink_metadata(&file).ok()?;
-    // Account metadata shares the source admission bound: project/history
-    // settings can grow without changing the official login's small subject.
-    if !before.file || before.link || before.nlink != 1 || metadata.len() > MAX_AUTH_JSON {
+    if !before.file || before.link || before.nlink != 1 || metadata.len() > MAX_CLAUDE_METADATA {
         return None;
     }
     let mut handle = fsx::open_nofollow(&file).ok()?;
     let opened = fsx::fstat(&handle).ok()?;
     if opened.dev != before.dev || opened.ino != before.ino
-        || opened.nlink != 1 || opened.size > MAX_AUTH_JSON
+        || opened.nlink != 1 || opened.size > MAX_CLAUDE_METADATA
     {
         return None;
     }
     let mut bytes = Vec::new();
     std::io::Read::read_to_end(
-        &mut std::io::Read::take(&mut handle, MAX_AUTH_JSON + 1), &mut bytes,
+        &mut std::io::Read::take(&mut handle, MAX_CLAUDE_METADATA + 1), &mut bytes,
     ).ok()?;
-    if bytes.len() as u64 > MAX_AUTH_JSON {
+    if bytes.len() as u64 > MAX_CLAUDE_METADATA {
         return None;
     }
     let text = String::from_utf8_lossy(&bytes);
@@ -449,7 +450,9 @@ pub fn resolve_source(ctx: &Context, target: &Target) -> Option<Current> {
         } else {
             home.parent().map_or_else(|| home.clone(), Path::to_path_buf)
         };
-        if private_file_state(&credentials) == FileState::Invalid || private_file_state(&metadata_home.join(".claude.json")) == FileState::Invalid {
+        if private_file_state(&credentials, MAX_AUTH_JSON) == FileState::Invalid
+            || private_file_state(&metadata_home.join(".claude.json"), MAX_CLAUDE_METADATA) == FileState::Invalid
+        {
             return None;
         }
         let fingerprint = claude_fingerprint(&credentials);
@@ -546,7 +549,14 @@ impl Observer {
     pub fn evidence(&self, ctx: &Context, target: &Target) -> Option<Evidence> {
         let id = target.connection_id();
         let last = self.catalog.snapshot().into_iter().find(|e| e.explicit_scope.connection_id == id && e.verification.facet == Some("authentication"))?;
-        let scope = describe(target, resolve_source(ctx, target).as_ref().map(|c| &c.source))?;
+        let current = resolve_source(ctx, target)?;
+        let scope = describe(target, Some(&current.source))?;
+        if let Some(at) = (current.source.provider_id == "codex").then(|| codex::refused_at(ctx, &current.home)).flatten() {
+            return Some(Evidence {
+                binding: scope, observation_generation: last.observation_generation,
+                state: "failed", observed_at_ms: Some(at),
+            });
+        }
         let entry = self.catalog.read(&scope);
         if entry.verification.facet == Some("authentication") && entry.verification.state != "untested" {
             return Some(Evidence { binding: scope, observation_generation: entry.observation_generation, state: entry.verification.state, observed_at_ms: entry.verification.observed_at_ms });
@@ -585,6 +595,17 @@ impl Observer {
         abort: Option<Arc<std::sync::atomic::AtomicBool>>,
         probe: Arc<dyn Fn(&Current) -> bool + Send + Sync>,
     ) -> bool {
+        self.observe_checked(ctx, target, expected_revision, abort, Arc::new(move |source| Some(probe(source))))
+    }
+
+    pub(crate) fn observe_checked(
+        &self,
+        ctx: &Context,
+        target: &Target,
+        expected_revision: Option<u64>,
+        abort: Option<Arc<std::sync::atomic::AtomicBool>>,
+        probe: StatusProbe,
+    ) -> bool {
         let deadline = Instant::now() + Duration::from_secs(15);
         let aborted = {
             let abort = abort.clone();
@@ -616,21 +637,43 @@ impl Observer {
             let aborted = aborted.clone();
             move || {
                 let before = resolve_source(&ctx, &target);
-                if !same_binding(&describe(&target, before.as_ref().map(|c| &c.source)), &Some(scope.clone())) {
+                let Some(bound) = before.as_ref().filter(|current| {
+                    same_binding(&describe(&target, Some(&current.source)), &Some(scope.clone()))
+                }) else {
                     return Ok(Produced { probed: Probed::FacetOnly, outcome: Some(Outcome::Inconclusive) });
+                };
+                let check = |source: &Current| {
+                    if refused(&ctx, source) { Some(false) } else { probe(source) }
+                };
+                let mut official = check(bound);
+                // One retry, within the same observation ticket and deadline.
+                if official.is_none() && !aborted() {
+                    if let Some(retry) = resolve_source(&ctx, &target) {
+                        if same_binding(&describe(&target, Some(&retry.source)), &Some(scope.clone())) {
+                            official = check(&retry);
+                        }
+                    }
                 }
-                let official = probe(before.as_ref().expect("described"));
                 if aborted() {
                     return Ok(Produced { probed: Probed::FacetOnly, outcome: Some(Outcome::Inconclusive) });
                 }
                 let after = resolve_source(&ctx, &target);
                 let unchanged = same_binding(&describe(&target, after.as_ref().map(|c| &c.source)), &Some(scope.clone()));
                 let present = |c: &Option<Current>| c.as_ref().is_some_and(|c| c.source.credential_present && c.source.fingerprint.as_deref().is_some_and(|f| !f.is_empty()) && c.source.subject.as_deref().is_some_and(|s| !s.is_empty()));
-                let ok = official && unchanged && present(&before) && present(&after);
+                let denied = after.as_ref().is_some_and(|c| refused(&ctx, c));
+                let ok = official == Some(true) && unchanged && present(&before) && present(&after) && !denied;
                 *verified.lock().unwrap_or_else(|e| e.into_inner()) = ok;
                 Ok(Produced {
                     probed: Probed::FacetOnly,
-                    outcome: Some(if !unchanged { Outcome::Inconclusive } else if ok { Outcome::Verified } else if official { Outcome::Inconclusive } else { Outcome::Failed }),
+                    outcome: Some(if !unchanged {
+                        Outcome::Inconclusive
+                    } else if ok {
+                        Outcome::Verified
+                    } else if denied || official == Some(false) {
+                        Outcome::Failed
+                    } else {
+                        Outcome::Inconclusive
+                    }),
                 })
             }
         };
@@ -662,8 +705,34 @@ pub struct Evidence {
     pub observed_at_ms: Option<i64>,
 }
 
+pub(crate) type StatusProbe = Arc<dyn Fn(&Current) -> Option<bool> + Send + Sync>;
+
+fn refused(ctx: &Context, current: &Current) -> bool {
+    current.source.provider_id == "codex" && codex::run_refused(ctx, &current.home)
+}
+
+/// Only a definitive CLI answer is evidence about the login.
+pub(crate) fn codex_status(ctx: &Context, home: &Path, cwd: &Path) -> Option<bool> {
+    if codex::run_refused(ctx, home) {
+        return Some(false);
+    }
+    let executable = process::executable(ctx, Provider::Codex)?;
+    let (success, text) = process::run_in(ctx, &executable, Provider::Codex,
+        Some(home), Some(cwd), &["login", "status"], CODEX_STATUS_TIMEOUT_MS).ok()?;
+    let status = codex::parse(success, &text);
+    if status["authenticated"] == true {
+        return Some(status["authMode"] == "chatgpt");
+    }
+    (status["status"] == "not_signed_in" && codex::explicitly_signed_out(&text)).then_some(false)
+}
+
 /// What the provider's own CLI says about the home, as the route's probe does.
 pub fn official_probe(ctx: Context) -> Arc<dyn Fn(&Current) -> bool + Send + Sync> {
+    let probe = official_status(ctx);
+    Arc::new(move |current| probe(current) == Some(true))
+}
+
+fn official_status(ctx: Context) -> StatusProbe {
     Arc::new(move |current: &Current| {
         // The environment the CLI is asked in: the source's own home, and a production
         // mode unless the process was started as a test or development one.
@@ -677,17 +746,10 @@ pub fn official_probe(ctx: Context) -> Arc<dyn Fn(&Current) -> bool + Send + Syn
             let home = current.home.to_string_lossy().into_owned();
             scoped.env.insert("CODEX_HOME".into(), home.clone());
             scoped.env.insert("CODEVALANCHE_DESKTOP_CODEX_HOME".into(), home);
-            let Some(executable) = process::executable(&scoped, Provider::Codex) else { return false };
-            match process::run_in(&scoped, &executable, Provider::Codex, Some(&current.home), Some(&current.home), &["login", "status"], CODEX_STATUS_TIMEOUT_MS) {
-                Ok((success, text)) => {
-                    let status = codex::parse(success, &text);
-                    status["authenticated"] == true && status["authMode"] == "chatgpt"
-                }
-                Err(_) => false,
-            }
+            codex_status(&scoped, &current.home, &current.home)
         } else {
             scoped.env.insert("CLAUDE_CONFIG_DIR".into(), current.home.to_string_lossy().into_owned());
-            claude::probe_for_run(&scoped, &current.home).0.signed_in()
+            Some(claude::probe_for_run(&scoped, &current.home).0.signed_in())
         }
     })
 }
@@ -818,7 +880,7 @@ fn execute(ctx: &Context, observer: &Observer, action: &Action) -> Reply {
         body.push_str(",\"authentication\":\"deferred\",\"verification\":null,\"error\":null}");
         return Reply { status: 200, body, no_store: true };
     }
-    observer.observe(ctx, &target, action.expected, official_probe(ctx.clone()));
+    observer.observe_checked(ctx, &target, Some(action.expected), None, official_status(ctx.clone()));
     let Some(evidence) = observer.evidence(ctx, &target) else { return failure(id, CHANGED) };
     if !matches!(evidence.state, "verified" | "failed" | "inconclusive") {
         return failure(id, CHANGED);

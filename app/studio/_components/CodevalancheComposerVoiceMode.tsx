@@ -562,6 +562,7 @@ export function CodevalancheComposerVoiceMode(props: CodevalancheComposerVoiceMo
       running,
       mood,
       paused: voice.paused === true && !typing,
+      preparing: voice.enginePreparing === true,
       start: startAvailable ? start : null,
       prepare: canPrepare ? prepare : undefined,
       stop,
@@ -572,7 +573,7 @@ export function CodevalancheComposerVoiceMode(props: CodevalancheComposerVoiceMo
       setTyping,
       isSpoken,
     })
-  }, [ownerKey, running, mood, voice.paused, typing, startAvailable, canPrepare, prepare, start, stop, readLevel, shortcutLabel, stopTitle, blockerNoticeId, setTyping, isSpoken])
+  }, [ownerKey, running, mood, voice.paused, voice.enginePreparing, typing, startAvailable, canPrepare, prepare, start, stop, readLevel, shortcutLabel, stopTitle, blockerNoticeId, setTyping, isSpoken])
   useEffect(() => () => { if (ownerKey) publishCodevalancheVoiceModeSlot(ownerKey, null) }, [ownerKey])
 
   const slot = useVoiceDockSlot(anchorRef, running || offer !== null)

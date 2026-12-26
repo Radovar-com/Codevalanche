@@ -1,5 +1,7 @@
 "use client"
 import { useCodevalancheLocalization } from "@/lib/localization/codevalancheLocalizationRuntime"
+import { useCodevalancheSession } from "@/lib/codevalanche/session/useCodevalancheSession.ts"
+import { getCodevalancheSessionSnapshot } from "@/lib/codevalanche/session/codevalancheSessionStore.ts"
 import { useCallback, useEffect, useState } from "react"
 import { translateCodevalancheStudio as t } from "@/lib/localization/codevalancheStudioLocalization"
 import {
@@ -8,7 +10,8 @@ import {
   loadRecipes,
   saveRecipes,
   RecipeError,
-  RECIPE_STORAGE_KEY,
+  recipeStorageKey,
+  type RecipeStorage,
   type Recipe,
 } from "@/lib/recipes/codevalancheRecipes"
 
@@ -30,33 +33,50 @@ export function recipeErrorText(error: unknown): string {
     `studio.recipes.${error instanceof RecipeError ? error.reason : "storage"}`,
   )
 }
+function currentStorage(key: string | null, generation: number): RecipeStorage {
+  const identity = getCodevalancheSessionSnapshot()
+  if (!key || !identity.authorized || generation !== identity.sessionGeneration ||
+      key !== recipeStorageKey(identity.session)) throw new RecipeError("changed")
+  return {
+    getItem: () => window.localStorage.getItem(key),
+    setItem: (_, value) => window.localStorage.setItem(key, value),
+  }
+}
+
+
 export function useCodevalancheRecipes() {
   const { translator, loaded } = useCodevalancheLocalization()
-  const [recipes, setRecipes] = useState<Recipe[]>([])
-  const [error, setError] = useState("")
-  const [ready, setReady] = useState(false)
+  const { session, authorized, sessionGeneration } = useCodevalancheSession()
+  const key = authorized ? recipeStorageKey(session) : null
+  const scope = key ? JSON.stringify([key, sessionGeneration]) : null
+  const [snapshot, setSnapshot] = useState<{
+    scope: string | null
+    recipes: Recipe[]
+    ready: boolean
+    error: string
+  } | null>(null)
   const read = useCallback(() => {
+    if (!key) return
     try {
-      if (!loaded && window.localStorage.getItem(RECIPE_STORAGE_KEY) === null) {
-        setReady(false)
+      const storage = currentStorage(key, sessionGeneration)
+      if (!loaded && window.localStorage.getItem(key) === null) {
+        setSnapshot(null)
         return
       }
-      const stored = loadRecipes(window.localStorage, createStarterRecipes())
+      const stored = loadRecipes(storage, createStarterRecipes())
       const stable = assignRecipeCommands(stored)
       if (exportRecipeFile(stable) !== exportRecipeFile(stored))
-        saveRecipes(window.localStorage, stable)
-      setRecipes(stable)
-      setError("")
-      setReady(true)
+        saveRecipes(storage, stable)
+      setSnapshot({ scope, recipes: stable, error: "", ready: true })
     } catch (e) {
-      setError(recipeErrorText(e))
-      setReady(false)
+      setSnapshot({ scope, recipes: [], error: recipeErrorText(e), ready: false })
     }
-  }, [loaded])
+  }, [key, scope, sessionGeneration, loaded])
   useEffect(() => {
+    if (!key) return
     read()
     const onStorage = (event: StorageEvent) => {
-      if (event.key === RECIPE_STORAGE_KEY || event.key === null) read()
+      if (event.key === key || event.key === null) read()
     }
     window.addEventListener(CHANGED, read)
     window.addEventListener("storage", onStorage)
@@ -64,7 +84,10 @@ export function useCodevalancheRecipes() {
       window.removeEventListener(CHANGED, read)
       window.removeEventListener("storage", onStorage)
     }
-  }, [read, translator.locale])
+  }, [key, read, translator.locale])
+  function readCurrent() {
+    return loadRecipes(currentStorage(key, sessionGeneration), createStarterRecipes())
+  }
   /**
    * A failed change is told to whoever made it (`onError`): the editor that
    * saved, the row that was deleted. Without one it becomes the shared error,
@@ -75,17 +98,20 @@ export function useCodevalancheRecipes() {
     onError?: (text: string) => void,
   ): boolean {
     try {
-      const next = assignRecipeCommands(
-        change(loadRecipes(window.localStorage, createStarterRecipes())),
-      )
-      saveRecipes(window.localStorage, next)
+      const next = assignRecipeCommands(change(readCurrent()))
+      saveRecipes(currentStorage(key, sessionGeneration), next)
       window.dispatchEvent(new Event(CHANGED))
       return true
     } catch (e) {
       if (onError) onError(recipeErrorText(e))
-      else setError(recipeErrorText(e))
+      else setSnapshot(previous => previous?.scope === scope
+        ? { ...previous, error: recipeErrorText(e) } : previous)
       return false
     }
   }
-  return { recipes, error, ready, update }
+  const current = scope && snapshot?.scope === scope ? snapshot : null
+  return {
+    scope, readCurrent, update, recipes: current?.recipes ?? [],
+    error: current?.error ?? "", ready: current?.ready ?? false,
+  }
 }

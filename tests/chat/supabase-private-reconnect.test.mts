@@ -158,12 +158,12 @@ test("cancel or a superseding request retires the pending sign-in and never repl
   assert.deepEqual(errors, [])
 })
 
-test("all 17 locales distinguish the operation and explain the shared sign-in", () => {
+test("all 18 locales distinguish the operation and explain the shared sign-in", () => {
   const scopes = new Set<string>()
   for (const tag of CODEVALANCHE_UI_LOCALE_TAGS) {
     const { read, change, scope } = supabaseReconnectCopy(tag)
     assert.ok(read && change && read !== change && scope.trim())
     scopes.add(scope)
   }
-  assert.equal(scopes.size, 17)
+  assert.equal(scopes.size, 18)
 })

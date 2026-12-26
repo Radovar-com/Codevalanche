@@ -2,16 +2,46 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {buildCodevalancheChromiumBundle,openCodevalancheChromiumBundle} from '../_helpers/codevalancheChromiumComponentBundle.mts'
 
-async function mount(t:test.TestContext, writerId = 'new-writer', failedReads = 0) {
- // Synthetic HTTP/storage port only; all three production hooks and their coordinator are real.
+async function mount(t:test.TestContext, writerId = 'new-writer', failedReads = 0, legacy = false) {
+ // Create the actual predecessor in a different document of this synthetic
+ // profile. The new page must see its confirmed save and its released lock.
+ const origin='http://127.0.0.1'
+ const previous=await openCodevalancheChromiumBundle(t,await buildCodevalancheChromiumBundle({entry:`
+ import React from 'react';import{createRoot}from'react-dom/client';
+ import{useCodevalancheSessionAutosave}from'@/app/studio/_components/containers/useCodevalancheSessionAutosave';
+ const content={project:{workspaceId:'old',workspaceRoot:'C:/synthetic/old',label:'Old'},conversationId:'old-conversation',draft:null,run:{runId:'synthetic-interrupted-run',workspaceRoot:'C:/synthetic/old',observedStatus:'running',correlationId:null}};
+ const recoveredSnapshot={writerId:'old-writer',revision:3};
+ window.fetch=async (url,init)=>{
+   if(url!=='/api/codevalanche-desktop/session-recovery/snapshot')throw new Error('unexpected synthetic route')
+   const saved=JSON.parse(init.body)
+   localStorage.setItem('test-prior',JSON.stringify(saved))
+   return Response.json({ok:true,state:'saved',revision:saved.revision,savedAt:saved.savedAt})
+ }
+ function Previous(){
+   const save=useCodevalancheSessionAutosave({writerId:'old-writer',content,recoveredSnapshot})
+   window.__ready=save.status.state==='saved'
+   return null
+ }
+ createRoot(document.getElementById('root')).render(<Previous/>)
+ `}),{origin})
+ const prior=await previous.page.evaluate(()=>JSON.parse(localStorage.getItem('test-prior')!))
+ assert.equal(prior.revision,4)
+ assert.equal(prior.writerId,'old-writer')
+ if(legacy) await previous.page.evaluate(()=>{
+  localStorage.removeItem('codevalanche-studio:confirmed-writer:v1')
+  const old=JSON.parse(localStorage.getItem('test-prior')!)
+  localStorage.setItem('test-prior',JSON.stringify({...old,savedAt:'2026-11-07T00:00:00.000Z'}))
+ })
+ const page=await previous.page.context().newPage()
+ await previous.page.close({runBeforeUnload:false})
  return openCodevalancheChromiumBundle(t,await buildCodevalancheChromiumBundle({entry:`
  import React from 'react';import{createRoot}from'react-dom/client';import{flushSync}from'react-dom';
  import{useCodevalancheSessionRecovery}from'@/app/studio/_components/containers/useCodevalancheSessionRecovery';
  import{useCodevalancheSessionSnapshotSource}from'@/app/studio/_components/containers/useCodevalancheSessionSnapshotSource';
  import{useCodevalancheSessionAutosave}from'@/app/studio/_components/containers/useCodevalancheSessionAutosave';
  const subject={tenantId:'synthetic-tenant',userId:'synthetic-user'},writes=[];
- const oldRun={runId:'synthetic-interrupted-run',workspaceRoot:'C:/synthetic/old',observedStatus:'running',correlationId:null};
- const prior={schemaVersion:1,revision:4,savedAt:'2026-11-07T00:00:00.000Z',writerId:'old-writer',project:{workspaceId:'old',workspaceRoot:'C:/synthetic/old',label:'Old'},conversationId:'old-conversation',draft:null,run:oldRun};
+ const prior=JSON.parse(localStorage.getItem('test-prior'));
+ const oldRun=prior.run;
  const fixture=window.recoveryGate={writes,saved:prior,prior,failedReads:${failedReads}};
  window.fetch=(url,init)=>{
   if(url==='/api/codevalanche-desktop/session-recovery'&&fixture.failedReads>0){fixture.failedReads--;fixture.reads=(fixture.reads||0)+1;return Promise.resolve(Response.json({ok:false,error:'native_lifecycle_unavailable'}))}
@@ -25,7 +55,7 @@ async function mount(t:test.TestContext, writerId = 'new-writer', failedReads = 
  const autosave=useCodevalancheSessionAutosave({writerId:${JSON.stringify(writerId)},content,enabled:recovery.hasRead,recoveredSnapshot:recovery.state.snapshot});
  Object.assign(fixture,{select:()=>flushSync(()=>setSelection({workspaceId:'selected',conversationId:'selected-conversation'})),read:recovery.hasRead,status:autosave.status});return <output>{selection.workspaceId}</output>}
  flushSync(()=>root.render(<Harness/>));fixture.close=()=>{window.dispatchEvent(new Event('pagehide'));flushSync(()=>root.unmount())};window.__ready=true;
- `}))
+ `}),{origin,page})
 }
 
 test('selection and pagehide preserve an interrupted pointer while its first read remains unresolved',async t=>{
@@ -90,5 +120,28 @@ test('a recovery read that failed is asked again, and saving resumes on the view
  assert.equal(state.reads,1,'the first read failed')
  assert.equal(state.saved.conversationId,'selected-conversation','the view that is open is what the next launch reopens')
  assert.equal(state.saved.writerId,'new-writer','this window took the record over')
+ assert.deepEqual(errors,[])
+})
+
+test('a session from before writer confirmation saves the interrupted run after an upgrade',async t=>{
+ const {page,errors}=await mount(t,'new-writer',0,true)
+ await page.waitForFunction(()=>typeof(window as any).recoveryGate.resolveRecovery==='function')
+ assert.equal(await page.evaluate(()=>localStorage.getItem('codevalanche-studio:confirmed-writer:v1')),null)
+ await page.evaluate(()=>{const f=(window as any).recoveryGate;f.select();f.resolveRecovery()})
+ await page.waitForFunction(()=>['saved','conflict'].includes((window as any).recoveryGate.status.state))
+ const state=await page.evaluate(()=>{
+  const f=(window as any).recoveryGate
+  return {state:f.status.state,writes:f.writes,saved:f.saved,marker:localStorage.getItem('codevalanche-studio:confirmed-writer:v1')}
+ })
+ assert.equal(state.state,'saved')
+ assert.equal(state.writes.length,2)
+ assert.equal(state.writes[0].revision,1)
+ assert.equal(state.writes[0].takeOver,undefined)
+ assert.deepEqual(state.writes[1].takeOver,{writerId:'old-writer',revision:4})
+ assert.equal(state.saved.revision,5)
+ assert.equal(state.saved.writerId,'new-writer')
+ assert.equal(state.marker,'new-writer')
+ assert.equal(state.saved.conversationId,'selected-conversation')
+ assert.equal(state.saved.run?.runId,'synthetic-interrupted-run')
  assert.deepEqual(errors,[])
 })

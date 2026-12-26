@@ -115,6 +115,27 @@ fn a_binary_or_unspellable_turn_start_is_named_unrecoverable_not_mangled() {
     assert!(turn_undo_preimage(&t.state, &t.workspace, "run_undo_nothing").is_none());
 }
 
+/// The preimage of a kept turn is read after its answer is on screen. What the
+/// person saves meanwhile is not the agent's: Undo has to find it changed.
+#[test]
+fn an_edit_saved_after_the_turn_was_sealed_is_not_taken_for_the_agents() {
+    let t = turn();
+    for name in ["edited.txt", "deleted.txt"] {
+        std::fs::write(t.workspace.join(name), b"before\n").unwrap();
+    }
+    let store = TurnStore::open(&t.workspace, &t.state).unwrap();
+    let id = turn_id("run_undo_late_edit");
+    store.begin(&id, 1).unwrap();
+    std::fs::write(t.workspace.join("edited.txt"), b"agent\n").unwrap();
+    std::fs::remove_file(t.workspace.join("deleted.txt")).unwrap();
+    store.finish(&id, 2).unwrap();
+    std::fs::write(t.workspace.join("edited.txt"), b"person\n").unwrap();
+    std::fs::write(t.workspace.join("deleted.txt"), b"person\n").unwrap();
+    let preimage = turn_undo_preimage(&t.state, &t.workspace, "run_undo_late_edit").unwrap();
+    assert_eq!(preimage["files"][0]["contentSha256"], "absent");
+    assert_eq!(preimage["files"][1]["contentSha256"], sha(b"agent\n"));
+}
+
 #[test]
 fn closure_goes_through_the_bound_host_or_is_refused() {
     // Process-global: only meaningful while no test has bound the host.

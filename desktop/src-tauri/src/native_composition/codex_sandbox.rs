@@ -351,7 +351,7 @@ pub(super) fn plan_home(
         model.assert_current().ok()?;
         return Some(home);
     }
-    let env = model.launch_material(&[]).ok()?.environment;
+    let env = model.planned_launch(&[]).ok()?.environment;
     codex_home::env_home(&env).map(PathBuf::from)
 }
 
@@ -364,7 +364,9 @@ pub fn run_thread_config(permission: Option<&str>, run_home: impl FnOnce() -> Op
     let Some(values) = RUN_VALUES.lock().ok().and_then(|slot| slot.clone()) else { return json!({}) };
     let Ok(ctx) = ai_context(&values) else { return json!({}) };
     let Some(home) = run_home() else { return json!({}) };
-    let Ok(run_home) = process::validate_codex_auxiliary_home(&ctx.user_data, &home) else {
+    // The admission checked the home file by file; the status CLI below and the
+    // run itself check it again before they start in it.
+    let Ok(run_home) = process::codex_auxiliary_home_path(&ctx.user_data, &home) else {
         return json!({});
     };
     let Ok(trusted) = codevalanche_ai_connections::qualification::resolve_trusted_codex(&ctx) else { return json!({}) };

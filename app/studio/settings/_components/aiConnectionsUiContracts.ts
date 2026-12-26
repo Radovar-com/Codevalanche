@@ -19,6 +19,7 @@ type AiConnectionsActionBase = Readonly<{
   connectionId: AiConnectionId
   label: CodevalancheSettingsMessage
   applies: "next_run" | "now"
+  providerDisabled?: boolean
   purpose?: "verify" | "manage"
   verificationEffects?: readonly ("network" | "inference")[]
   description?: CodevalancheSettingsMessage
@@ -28,7 +29,7 @@ export type AiConnectionsAction = AiConnectionsActionBase & (
   | { input: "none"; run: () => Promise<AiConnectionsResult> }
   | { input: "label"; initialValue: string; run: (label: string) => Promise<AiConnectionsResult> }
   | { input: "secret"; run: (secret: string) => Promise<AiConnectionsResult> }
-  | { input: "endpoint"; initialValue: string; publicCloud?: true; run: (endpoint: string) => Promise<AiConnectionsResult> }
+  | { input: "endpoint"; initialValue: string; publicCloud?: true; /** The saved key stays with its address: a new address asks for its own key. */ keyForNewEndpoint?: boolean; run: (endpoint: string, secret?: string) => Promise<AiConnectionsResult> }
 )
 export type AiConnectionsConnectValues =
   | { method: "api_key"; label: string; secret: string; runConfig?: CodevalancheConnectionConfigPatch["runConfig"] }

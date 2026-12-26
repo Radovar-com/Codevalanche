@@ -1,5 +1,6 @@
 //! One physical completion owner shared by foreground intervals of a retained CLI.
-use super::transitions::{busy_with, fail};
+use super::admission::RetainedSettlement;
+use super::transitions::{busy_with, ended, fail};
 use super::*;
 use crate::actors::claude::ClaudeReuseKey;
 use crate::actors::codex::CodexReuseKey;
@@ -67,6 +68,17 @@ enum ReuseKey {
     /// B2-stop4: a held Pi, Muse, ZCode, OpenCode or ACP-connection CLI.
     Held(Vec<String>),
 }
+/// The permission mode a kept Claude Code took live since its launch
+/// (`set_permission_mode`). Picks can overlap: the latest one decides.
+#[derive(Default)]
+struct LiveMode {
+    asked: u64,
+    waiting: u32,
+    settled: u64,
+    taken: Option<String>,
+    /// The CLI never answered the latest pick: its mode is not known.
+    unknown: bool,
+}
 /// Maximum idle retained CLI processes kept warm across inactive conversations
 /// (ADEMark A10: prevents 20 threads from holding 15+ live CLI processes / 2.4 GB RAM
 /// while keeping active turns and background-task actors untouched).
@@ -85,6 +97,7 @@ pub(super) struct PhysicalActor {
     launch: Option<LaunchIdentity>,
     tasks: Mutex<Vec<Value>>,
     last_used_at: Mutex<std::time::Instant>,
+    live_mode: Mutex<LiveMode>,
 }
 /// RV2 G3: the one way to act on a run's actor on that run's behalf. A kept
 /// actor gives its handle only while the run holds it, bound to that holding;
@@ -111,6 +124,29 @@ impl PhysicalActor {
     pub fn owns(&self, id: &str) -> bool {
         self.current.lock().is_ok_and(|owner| owner.as_str() == id)
     }
+    pub(super) fn idle_codex_for_update(&self, id: &str) -> Option<ActorHandle> {
+        let handle = self.bound_handle(id)?;
+        (self.choice.harness_id == "codex"
+            && handle.is_retained()
+            && !handle.retiring()
+            && !handle.stop_requested()
+            && !handle.stop_unconfirmed()
+            && !handle.cli_ended()
+            && handle.turn_processes_left() == Some(0)
+            && self.tasks.lock().is_ok_and(|tasks| tasks.is_empty())
+            && !handle.left_running()())
+            .then_some(handle)
+    }
+
+    pub(super) fn release_idle_codex_for_update(&self, id: &str) -> bool {
+        let Ok(_guard) = self.adoption.try_lock() else { return false };
+        let Some(handle) = self.idle_codex_for_update(id) else { return false };
+        // Ask the parked app-server to exit. Never retire its Job or stop a turn.
+        handle.end_idle_cli();
+        self.poll(Duration::from_secs(10)).ok().flatten().is_some_and(|done| done.closure_confirmed)
+            && !handle.job_held() && !handle.holds_background_only()
+    }
+
     /// S4-A02: the actor's handle for `id`, only while `id` holds it, bound
     /// to that holding: if the actor is handed over afterwards, a Stop or a
     /// retirement through it does nothing.
@@ -156,6 +192,62 @@ impl PhysicalActor {
             guard
         };
         Ok(guard.as_ref().map(Closed::completion))
+    }
+    /// N10: the CLI and all it started are proven closed, or never began.
+    pub fn proven_closed(&self, reservation: &dyn RunReservation) -> bool {
+        !self.handle.job_held() && !self.handle.holds_background_only()
+            && self.poll(Duration::ZERO).ok().flatten().is_some_and(|done| done.closure_confirmed || never_spawned(&done) || reservation.never_started())
+    }
+    /// A live pick goes to the CLI; its answer is told to `mode_answered`.
+    pub fn mode_asked(&self) -> AgentResult<u64> {
+        let mut live = self.live_mode.lock().map_err(|_| fail("run_owner_poisoned"))?;
+        live.asked += 1;
+        live.waiting += 1;
+        Ok(live.asked)
+    }
+    pub fn mode_answered(&self, pick: u64, mode: &str, reply: Option<&ControlReply>) -> AgentResult<()> {
+        let mut live = self.live_mode.lock().map_err(|_| fail("run_owner_poisoned"))?;
+        live.waiting = live.waiting.saturating_sub(1);
+        let unknown = match reply {
+            Some(ControlReply::Accepted) => false,
+            Some(ControlReply::Indeterminate) => true,
+            _ => return Ok(()),
+        };
+        if pick > live.settled {
+            live.settled = pick;
+            live.unknown = unknown;
+            // An unanswered pick is never read as full.
+            if !unknown || mode != "bypassPermissions" {
+                live.taken = Some(mode.into());
+            }
+        }
+        Ok(())
+    }
+    /// Whether the kept CLI is known to be in the mode the turn launches with.
+    /// With no live pick that is its launch mode, compared with its key.
+    fn in_mode(&self, wanted: Option<&str>) -> bool {
+        self.live_mode.lock().is_ok_and(|live| {
+            !live.unknown && live.waiting == 0 && live.taken.as_deref().is_none_or(|taken| Some(taken) == wanted)
+                && self.handle.may_be_in_mode(live.taken.as_deref())
+        })
+    }
+    /// The mode picked while the kept CLI worked, if any.
+    pub fn mode_taken(&self) -> Option<String> {
+        self.live_mode.lock().ok()?.taken.clone()
+    }
+    /// Whether `mode` allows no more than the mode the kept CLI is in now. One that
+    /// says its changes is in the mode it said last. Any other may be in that one, or
+    /// in the last one it took live or, without one, was sent with: `mode` stays
+    /// within both. An earlier, wider one does not count.
+    pub fn lowers(&self, run: &Value, mode: &str) -> bool {
+        let level = |mode: &str| serde_json::json!({"contractId":"claude-code","value":mode});
+        let sent = || run["toolCalls"].as_array().into_iter().flatten().rev()
+            .find(|call| call["capabilityId"] == "external_agent.run")
+            .map(|call| call["input"]["nativePermission"].clone());
+        let told = self.handle.told_mode();
+        let taken = if told.as_ref().is_some_and(|(_, changed)| *changed) { None } else { self.mode_taken().as_deref().map(level).or_else(sent) };
+        let held: Vec<Value> = taken.into_iter().chain(told.map(|(now, _)| level(&now))).collect();
+        !held.is_empty() && held.iter().all(|held| super::restart_resume::no_wider(held, &level(mode)))
     }
     pub fn note_tasks(&self, tasks: &Value) -> AgentResult<()> {
         let values = tasks
@@ -222,6 +314,45 @@ pub(super) struct FreshIdentity {
 }
 
 impl NativeRuntime {
+    // Both callers hold the conversation gate. A terminal turn has no more
+    // foreground work even when its host cannot seal the retained interval.
+    pub(super) fn finish_retained_foreground(
+        &self,
+        ctx: &AgentContext,
+        scope: &RunScope,
+        id: &str,
+        state: &Value,
+        reservation: &dyn RunReservation,
+    ) -> AgentResult<()> {
+        let settlement = self.settle_kept(ctx, scope, id, reservation);
+        if settlement.is_err() && !ended(state) {
+            return settlement;
+        }
+        {
+            let mut runs = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?;
+            let run = runs.get_mut(id).ok_or_else(|| fail("run_owner_missing"))?;
+            run.retained_stop = None;
+            run.retained_settlement = if settlement.is_ok() {
+                RetainedSettlement::Settled
+            } else {
+                // Stop can settle here after the actor already returned to idle.
+                if let Some(actor) = run.held_handle(id).filter(|a| a.stops_turn_only()) {
+                    actor.end_idle_cli();
+                }
+                RetainedSettlement::Failed
+            };
+            run.executing = false;
+            if let Some(cycle) = &run.foreground {
+                cycle.finish();
+            }
+        }
+        if settlement.is_ok() && RunStatus::read(state) != Some(RunStatus::Cancelled) {
+            self.trim_parked_actors();
+        }
+        self.services.queue.wake(scope);
+        settlement
+    }
+
     /// Retires the oldest live idle retained CLI actors (zero active turns, zero
     /// background tasks, outside `keep_scope`) once more than `max_idle` are held.
     fn evict_excess_retained_idle_actors(&self, keep_scope: Option<&RunScope>, max_idle: usize) {
@@ -237,6 +368,19 @@ impl NativeRuntime {
         for handle in handles {
             handle.retire();
         }
+    }
+
+    /// The turn of run `id` ends and its process is kept.
+    pub(super) fn settle_kept(&self, ctx: &AgentContext, scope: &RunScope, id: &str, reservation: &dyn RunReservation) -> AgentResult<()> {
+        let left = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?
+            .get(id).and_then(|run| run.actor.as_ref()).map(ActorHandle::left_running);
+        if let Some(left) = left {
+            reservation.keeps_process(left);
+        }
+        reservation.settle(false, true)?;
+        self.services.artifacts.kept_turn_captured(ctx, scope, id);
+        self.complete_kept_turn(ctx, scope, id);
+        Ok(())
     }
 
     /// Parallel starts can all find zero idle sessions. Recount when a turn
@@ -282,12 +426,16 @@ impl NativeRuntime {
             NativeActorPlan::Codex(c) => c.resumed_thread().map(str::to_owned),
             _ => None,
         };
+        let claude_mode = match &plan {
+            NativeActorPlan::Claude(c) => c.launch_options["permissionMode"].as_str().map(str::to_owned),
+            _ => None,
+        };
         let choice = resources.model.facts().choice.clone();
         let generation = resources.model.facts().credential_generation.clone();
         // An ACP CLI's launch is its helper and arguments (in its key) under
         // the model's credential generation, compared below.
         let launch = if matches!(key, Some(ReuseKey::Claude(_) | ReuseKey::Codex(_))) {
-            Some(LaunchIdentity::from(resources.model.launch_material(&[])?))
+            Some(LaunchIdentity::from(resources.model.planned_launch(&[])?))
         } else {
             None
         };
@@ -311,6 +459,7 @@ impl NativeRuntime {
                             physical.clone(),
                             run.reservation.clone(),
                             run.executing,
+                            run.retained_settlement == super::admission::RetainedSettlement::Failed,
                         )
                     })
                 })
@@ -318,7 +467,7 @@ impl NativeRuntime {
         };
         let mut pending_launch = Some((resources, plan));
         let mut stopped_handoff_closed = false;
-        for (previous, physical, previous_reservation, executing) in candidates {
+        for (previous, physical, previous_reservation, executing, failed) in candidates {
             let _adoption = physical
                 .adoption
                 .lock()
@@ -327,7 +476,10 @@ impl NativeRuntime {
                 continue;
             }
             let mut already_closed = false;
-            while !physical.handle.is_retained() {
+            // A rejected settlement can leave the retained bit set while the
+            // CLI exits. Use the same closure proof as for a non-parked actor.
+            let started = std::time::Instant::now();
+            while !physical.handle.is_retained() || (failed && !physical.handle.holds_background_only()) {
                 if let Some(done) = physical.poll(Duration::from_millis(10))? {
                     // A turn whose CLI never started left no session process
                     // behind: the next turn of the conversation starts fresh
@@ -341,6 +493,9 @@ impl NativeRuntime {
                 }
                 if executing {
                     return Err(busy_with(&previous));
+                }
+                if failed && started.elapsed() >= Duration::from_secs(10) {
+                    return Err(fail("claude_cli_released_session_process_alive"));
                 }
                 reservation.assert_current()?;
             }
@@ -370,6 +525,7 @@ impl NativeRuntime {
                 && !physical.handle.cli_ended()
                 && same_acp_session
                 && physical.key == key
+                && (!matches!(key, Some(ReuseKey::Claude(_))) || physical.in_mode(claude_mode.as_deref()))
                 && same_choice
                 && physical.credential_generation == generation
                 && physical.launch == launch;
@@ -379,6 +535,31 @@ impl NativeRuntime {
             if same_codex_thread && physical.handle.cli_ended() {
                 super::turn_start_trace::run_step(id, "retained_process_dead");
                 super::run_trace::trace(id, "retained_process_dead", serde_json::json!({"previousRun": previous, "next": "fresh_launch"}));
+                continue;
+            }
+            // What only a launch passes to Codex changed: its folders, its
+            // plugins, a Coordinator's window, or Full's deletion guard. The idle
+            // app-server ends (what the agent started stays) and a fresh one
+            // resumes the thread.
+            // Project variables and heavy-command settings can change only
+            // the environment. Keep the executable, arguments and cwd pinned.
+            if same_codex_thread && same_choice && !executing
+                && physical.credential_generation == generation
+                && physical.launch.as_ref().zip(launch.as_ref()).is_some_and(|(old, new)| {
+                    old.program == new.program
+                        && old.args == new.args
+                        && old.cwd == new.cwd
+                        && (old.environment != new.environment || physical.key != key)
+                })
+            {
+                physical.handle.end_idle_cli();
+                let until = std::time::Instant::now() + Duration::from_secs(10);
+                while !physical.handle.cli_ended() && physical.poll(Duration::from_millis(10))?.is_none() {
+                    if std::time::Instant::now() >= until {
+                        return Err(fail("codex_retained_session_binding_mismatch"));
+                    }
+                }
+                super::run_trace::trace(id, "retained_process_replaced", serde_json::json!({"previousRun": previous, "reason": "codex_launch_changed"}));
                 continue;
             }
             // A retained app-server already owns this exact thread. Starting
@@ -549,6 +730,7 @@ impl NativeRuntime {
             launch,
             tasks: Mutex::new(Vec::new()),
             last_used_at: Mutex::new(std::time::Instant::now()),
+            live_mode: Default::default(),
         });
         {
             let mut runs = self.owned.lock().map_err(|_| fail("run_owner_poisoned"))?;
@@ -625,6 +807,7 @@ impl NativeRuntime {
             .lock()
             .map_err(|_| fail("run_owner_poisoned"))?
             .get(&previous)
+            .filter(|run| run.retained_settlement != super::admission::RetainedSettlement::Failed)
             .map(|run| run.reservation.clone())
             .ok_or_else(gone)?;
         let authority =
@@ -740,206 +923,5 @@ mod never_spawned_tests {
 /// n10 S4 r5 (S4-A02): a Stop looked up for run A before run B adopts the
 /// same actor never reaches B, also when it is applied after the adoption.
 #[cfg(test)]
-mod n10_s4_r5_handover_tests {
-    use super::*;
-    use crate::actors::controls::control_channel;
-
-    fn physical(handle: ActorHandle, owner: &str) -> PhysicalActor {
-        PhysicalActor {
-            handle,
-            current: Mutex::new(owner.into()),
-            closed: Mutex::new(None),
-            changed: Condvar::new(),
-            adoption: Mutex::new(()),
-            key: None,
-            choice: ModelChoice { connection_id: "c".into(), driver_id: "d".into(), model_id: "m".into(), harness_id: "claude".into() },
-            credential_generation: "g".into(),
-            launch: None,
-            tasks: Mutex::new(Vec::new()),
-            last_used_at: Mutex::new(std::time::Instant::now()),
-        }
-    }
-
-    #[test]
-    fn n10_s4_r5_a_stop_for_a_taken_before_b_adopts_never_reaches_b() {
-        let (handle, inbox) = control_channel(4);
-        let actor = physical(handle.clone(), "run-a");
-        // Stop A passes its checks and holds A's handle...
-        let for_a = actor.bound_handle("run-a").expect("A holds the actor");
-        // ...B adopts the same actor and works...
-        actor.hand_to("run-b").unwrap();
-        inbox.adopted();
-        assert!(actor.bound_handle("run-a").is_none(), "A no longer holds it");
-        // ...then the old Stop resumes.
-        let snapshot = for_a.stop();
-        for_a.retire();
-        assert!(!snapshot.answered_before_abort);
-        assert!(!handle.stop_requested(), "B's turn got no Stop");
-        assert!(!inbox.retire_requested(), "B's actor was not retired");
-        // Control: B's own Stop reaches it.
-        actor.bound_handle("run-b").expect("B holds it").stop();
-        assert!(handle.stop_requested());
-    }
-
-    /// RV1 r5 H1: an adoption the actor refuses gives it back to A as a
-    /// hand-over of its own: a handle bound for B in that window stops
-    /// nothing, and A's Stop taken now reaches it.
-    #[test]
-    fn n10_s4_r5_a_refused_adoption_gives_the_actor_back_as_a_handover() {
-        let (handle, _inbox) = control_channel(4);
-        let actor = physical(handle.clone(), "run-a");
-        actor.hand_to("run-b").unwrap();
-        let for_b = actor.bound_handle("run-b").expect("B holds it in the window");
-        actor.hand_to("run-a").unwrap();
-        for_b.stop();
-        for_b.retire();
-        assert!(!handle.stop_requested(), "B's handle from the window stops nothing");
-        actor.bound_handle("run-a").expect("A holds it again").stop();
-        assert!(handle.stop_requested(), "A's Stop taken now reaches it");
-    }
-
-    /// RV2 G1/G2: every change of who holds a kept actor (an adoption, the
-    /// parked CLI's own turn, each way back after a refusal) goes through
-    /// `hand_to`, so each is a new generation. Nothing else writes the owner.
-    #[test]
-    fn n10_s4_r5_every_change_of_holder_is_a_handover() {
-        let source = include_str!("retained.rs");
-        let code = source.split("#[cfg(test)]").next().unwrap_or_default();
-        let compact: String = code.split_whitespace().collect();
-        assert!(!compact.contains("*physical.current"), "the holder is written only in hand_to");
-        assert_eq!(compact.matches("*owner=id.into();").count(), 1, "one write, in hand_to");
-        let harness_turn = code.split("fn adopt_harness_turn").nth(1).expect("the parked CLI's own turn");
-        let harness_turn = harness_turn.split("\n    pub").next().unwrap_or(harness_turn);
-        assert!(harness_turn.contains("physical.hand_to(id)?"), "the own turn takes the actor by a hand-over");
-        assert!(harness_turn.contains("physical.hand_to(&previous)?"), "and gives it back by one");
-    }
-
-    /// RV2 G3: a run acts on its actor only while it holds it, and the handle
-    /// it took then stops nothing once the actor was handed over.
-    #[test]
-    fn n10_s4_r5_a_run_acts_on_its_actor_only_while_it_holds_it() {
-        let (handle, _inbox) = control_channel(4);
-        let actor = Arc::new(physical(handle.clone(), "run-a"));
-        let for_a = held_handle(Some(&handle), Some(&actor), "run-a").expect("A holds it");
-        assert!(held_handle(Some(&handle), Some(&actor), "run-b").is_none(), "B does not hold it yet");
-        actor.hand_to("run-b").unwrap();
-        assert!(held_handle(Some(&handle), Some(&actor), "run-a").is_none(), "A no longer holds it");
-        for_a.stop();
-        for_a.retire();
-        assert!(!handle.stop_requested(), "A's earlier handle stops nothing of B's");
-        assert!(held_handle(None, Some(&actor), "run-b").is_none(), "a run without an actor acts on nothing");
-        let (own, _own_inbox) = control_channel(4);
-        held_handle(Some(&own), None, "run-c").expect("an actor that is not kept is its run's").stop();
-        assert!(own.stop_requested());
-    }
-
-    /// S37-05 (RV2 N1): during a hand-over from A to B the actor is kept by
-    /// B, not by A; an actor that is not kept is kept by nobody.
-    #[test]
-    fn n10_s37_05_a_kept_actor_is_kept_by_its_holder_only() {
-        let (handle, inbox) = control_channel(4);
-        let actor = Arc::new(physical(handle.clone(), "run-a"));
-        assert!(!kept_by(Some(&handle), Some(&actor), "run-a"), "not kept yet");
-        inbox.set_retained(true);
-        assert!(kept_by(Some(&handle), Some(&actor), "run-a"));
-        actor.hand_to("run-b").unwrap();
-        assert!(!kept_by(Some(&handle), Some(&actor), "run-a"), "A handed it over");
-        assert!(kept_by(Some(&handle), Some(&actor), "run-b"));
-        assert!(kept_by(Some(&handle), None, "run-c"), "an actor that is not shared is its run's");
-        assert!(!kept_by(None, Some(&actor), "run-b"));
-    }
-
-    /// RV2 G3: every Stop or retirement on a run's behalf takes the run's
-    /// handle through `held_handle`/`bound_handle`; the stored handle is never
-    /// copied out raw, and the kept actor's own handle is never stopped directly.
-    #[test]
-    fn n10_s4_r5_every_stop_on_behalf_of_a_run_goes_through_its_holding() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/runtime");
-        let mut seen = 0;
-        for entry in std::fs::read_dir(&dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.extension().and_then(|e| e.to_str()) != Some("rs") {
-                continue;
-            }
-            let source = std::fs::read_to_string(&path).unwrap();
-            let code = source.split("#[cfg(test)]").next().unwrap_or_default();
-            let compact: String = code.split_whitespace().collect();
-            for raw in [".actor.clone()", ".actor.as_ref().and_then(", ".handle.stop()", ".handle.retire()"] {
-                assert!(!compact.contains(raw), "{} uses `{raw}`", path.display());
-            }
-            seen += 1;
-        }
-        assert!(seen > 10, "the runtime sources were read");
-    }
-
-    /// RV2 N2: a parked child's own turn whose parking run no longer holds
-    /// the actor is marked ended, so it does not keep the child alive.
-    #[test]
-    fn n10_s4_r5_a_parked_turn_of_a_run_that_handed_over_is_ended() {
-        use super::super::harness_turns::{harness_opening, HarnessOpening};
-        let (handle, inbox) = control_channel(4);
-        handle.enable_harness_turns();
-        let actor = Arc::new(physical(handle.clone(), "run-a"));
-        assert!(inbox.observe_parked_frame(&serde_json::json!({"type":"system","subtype":"init"}), true).is_some());
-        inbox.observe_parked_frame(&serde_json::json!({"type":"result"}), true);
-        assert!(inbox.harness_turn_holds(), "precondition: the child's own turn is open");
-        actor.hand_to("run-b").unwrap();
-        let held = held_handle(Some(&handle), Some(&actor), "run-a");
-        assert!(matches!(harness_opening(Some(actor.clone()), true, held, "run-a"), HarnessOpening::Ended));
-        assert!(!inbox.harness_turn_holds(), "the turn no run will open does not hold the child");
-        assert!(matches!(harness_opening(Some(actor.clone()), true, None, "run-b"), HarnessOpening::Open(_)));
-    }
-
-    fn subagent_stop() -> ControlCommand {
-        ControlCommand::Subagent { stop: true, child_id: "child".into(), message: String::new(), message_id: String::new() }
-    }
-
-    /// RV2: a command taken for a run that handed the actor over is refused.
-    #[test]
-    fn n10_s4_r5_a_command_for_a_run_that_handed_over_is_refused() {
-        let (handle, _inbox) = control_channel(4);
-        let actor = physical(handle.clone(), "run-a");
-        let for_a = actor.bound_handle("run-a").unwrap();
-        actor.hand_to("run-b").unwrap();
-        assert_eq!(for_a.submit(subagent_stop()).err(), Some("actor_handed_over"));
-        assert!(actor.bound_handle("run-b").unwrap().submit(subagent_stop()).is_ok(), "B's own command goes through");
-    }
-
-    #[test]
-    fn n10_s4_r5_a_stop_applied_before_the_handover_stays_with_a() {
-        let (handle, inbox) = control_channel(4);
-        let actor = physical(handle.clone(), "run-a");
-        actor.bound_handle("run-a").unwrap().stop();
-        assert!(handle.stop_requested(), "A's Stop applies while A holds it");
-        actor.hand_to("run-b").unwrap();
-        inbox.adopted();
-        assert!(!handle.stop_requested(), "the adoption starts B without A's Stop");
-    }
-
-    #[test]
-    fn claude_on_creator_local_spawns_fresh_resume_instead_of_reusing_revoked_round_env() {
-        let local_claude = ModelChoice {
-            connection_id: "local".into(),
-            driver_id: crate::provider_routes::engine::DRIVER_ID.into(),
-            model_id: "qwen4:q4".into(),
-            harness_id: "claude-code".into(),
-        };
-        let cloud_claude = ModelChoice {
-            connection_id: "anthropic".into(),
-            driver_id: "anthropic".into(),
-            model_id: "claude-sonnet-4".into(),
-            harness_id: "claude-code".into(),
-        };
-        let local_codex = ModelChoice {
-            connection_id: "local".into(),
-            driver_id: crate::provider_routes::engine::DRIVER_ID.into(),
-            model_id: "qwen4:q4".into(),
-            harness_id: "codex".into(),
-        };
-        assert!(claude_local_round_requires_fresh_process(true, &local_claude));
-        assert!(!claude_local_round_requires_fresh_process(true, &cloud_claude));
-        assert!(!claude_local_round_requires_fresh_process(false, &local_codex));
-    }
-
-    include!("retained_idle_tests.rs");
-}
+#[path = "retained_handover_tests.rs"]
+mod n10_s4_r5_handover_tests;

@@ -7,19 +7,22 @@ impl Missions {
     /// Starts every queued agent. n10 NATIV / B2-limita2 (Maintainer, decision
     /// 3A): no limit on agents, per project or per PC; only "Pause all".
     pub(super) fn schedule(&self, project: &Project) -> MissionsResult<()> {
-        if project.lifecycle != Lifecycle::Active || project.settings.unreadable {
+        if project.lifecycle != Lifecycle::Active || project.settings.unreadable || self.paused(&project.workspace_id)? {
             return Ok(());
         }
         let agents = self.store.agents(&project.workspace_id)?;
+        let mut failure = FirstFailure::default();
         for agent in agents.iter().filter(|a| a.state == AgentState::Queued) {
-            if agent.stopping() && !self.settle_stopping(project, agent)? { continue; }
-            // n10 I1: an agent waiting for others stays queued, with the reason.
-            if !self.dependencies_release(project, agent)? {
-                continue;
-            }
-            if self.start_queued(project, agent)? {
-                self.dependencies_started(project, &agent.agent_id)?;
-            }
+            failure.keep(self.schedule_one(project, agent));
+        }
+        failure.said()
+    }
+
+    fn schedule_one(&self, project: &Project, agent: &Agent) -> MissionsResult<()> {
+        if agent.stopping() && !self.settle_stopping(project, agent)? { return Ok(()); }
+        // n10 I1: an agent waiting for others stays queued, with the reason.
+        if self.dependencies_release(project, agent)? && self.start_queued(project, agent)? {
+            self.dependencies_started(project, &agent.agent_id)?;
         }
         Ok(())
     }
@@ -88,7 +91,15 @@ impl Missions {
             let _ = self.remote_notice(&current, agent);
         }
         let pending = self.pending_for(agent)?;
-        let Some((key, prompt, display)) = self.next_start(project, agent, &pending)? else {
+        let next = match self.next_start(project, agent, &pending) {
+            // Never without the owner's rules: refused with the reason, and "Try again".
+            Err(error) if crate::start_memory::holds_start(&error) => {
+                self.fail_start(project, agent, &error.message)?;
+                return Ok(false);
+            }
+            next => next?,
+        };
+        let Some((key, prompt, display)) = next else {
             self.store.update_agent(&agent.agent_id, None, |a| {
                 a.state = AgentState::Idle;
                 Ok(())
@@ -112,7 +123,15 @@ impl Missions {
             (prompt, agent.instructions.clone())
         } else if !messages.is_empty() {
             let shown = messages.iter().map(|(_, b)| b.as_str()).collect::<Vec<_>>().join("\n\n");
-            (text::agent_followup_prompt(&messages), shown)
+            let mut prompt = text::agent_followup_prompt(&messages);
+            if let Some(owed) = self.owed_answers(agent)? {
+                prompt = format!("{owed}\n\n{prompt}");
+            }
+            // The turn before was stopped or cut, and this message is the first since.
+            if let Some(first) = self.unknown_effects(agent, false)? {
+                prompt = format!("{first}\n\n{prompt}");
+            }
+            (prompt, shown)
         } else {
             return Ok(None);
         };
@@ -138,17 +157,25 @@ impl Missions {
         }
         // n10 A2 (K9.1): a start after a usage-limit pause keeps the agent's
         // "quota" reason until it is written down; it is found by its own key.
-        let after_limit = agent.waiting_reason.as_deref() == Some("quota");
-        let again = if after_limit { Again::Limit } else { Again::First };
+        // So does a start after the owner's pause of the project (F04).
+        let again = match agent.waiting_reason.as_deref() {
+            Some("quota") => Again::Limit,
+            Some(crate::model::PAUSED_WITH_PROJECT) => Again::Pause,
+            _ => Again::First,
+        };
         match self.take_up_admitted(project, agent, again)? {
-            Some(true) => return Ok(true),
+            Some(true) => {
+                // As `schedule_one` does after its own start: it no longer waits for others.
+                self.dependencies_started(project, &agent.agent_id)?;
+                return Ok(true);
+            }
             Some(false) => {}
             None => return Ok(false),
         }
         // Nothing admitted: back where the start began, a paused agent to its
         // pause (its next poll starts it again), any other to the queue.
         self.store.update_agent(&agent.agent_id, None, move |a| {
-            a.state = if after_limit { AgentState::Waiting } else { AgentState::Queued };
+            a.state = if again != Again::First { AgentState::Waiting } else { AgentState::Queued };
             Ok(())
         })?;
         Ok(true)
@@ -169,9 +196,14 @@ impl Missions {
             let taken: Vec<crate::model::InboxItem> =
                 pending.iter().filter(|i| cut > 0 && i.id <= ids[cut - 1]).cloned().collect();
             let next = if again == Again::First {
-                self.next_start(project, agent, &taken)?
+                self.next_start(project, agent, &taken)
             } else {
-                Some(self.relaunch_start(project, agent, again, &taken)?)
+                self.relaunch_start(project, agent, again, &taken).map(Some)
+            };
+            let next = match next {
+                // What a start says is kept before it is asked for: none was.
+                Err(error) if crate::start_memory::holds_start(&error) => return Ok(Some(false)),
+                next => next?,
             };
             let Some((key, prompt, display)) = next else { continue };
             let start = RunStart {
@@ -197,7 +229,20 @@ impl Missions {
             }
         }
         self.lookup_misses.lock().unwrap_or_else(|p| p.into_inner()).remove(&agent.agent_id);
+        self.forget_start_memory(agent)?;
         Ok(Some(false))
+    }
+
+    /// A start that did not go through: the next one says what holds then.
+    /// One that may have been admitted keeps the words it was sent with, so it
+    /// is found again. Known by the run's own id when the host derives it from
+    /// the key (that needs no model or folder), else by the request.
+    fn forget_unsent(&self, project: &Project, agent: &Agent, start: &RunStart) -> MissionsResult<()> {
+        let never_admitted = match self.ports.expected_run_id(start) {
+            Some(run) => matches!(self.ports.observe_known(&run), Ok(None)),
+            None => matches!(self.ports.lookup_admission(project, start, &crate::wake_batches::SavedWakeRequest::of(start, project).hash()), Ok(None)),
+        };
+        if never_admitted { self.forget_start_memory(agent) } else { Ok(()) }
     }
 
     /// n10 Z9 (RV5 N1): the runtime could not be asked about the agent's
@@ -233,15 +278,8 @@ impl Missions {
         inbox: Vec<i64>,
         again: Again,
     ) -> MissionsResult<bool> {
-        // F3-V3 (RV2 T1): nothing new starts on settings that cannot be read,
-        // a restart or follow-up neither; the agent's row and inbox stay as they are.
-        if project.settings.unreadable {
-            return Ok(false);
-        }
-        self.store.update_agent(&agent.agent_id, None, |a| {
-            a.state = AgentState::Starting;
-            Ok(())
-        })?;
+        // N14: `project` was read when the pass began; the owner may have changed the access since.
+        let project = &self.project_of(&project.workspace_id)?;
         let start = RunStart {
             role: Role::Agent,
             key,
@@ -251,13 +289,52 @@ impl Missions {
             workspace_root: self.work_folder(project, agent),
             zone: self.agent_zone(project, agent),
         };
+        // F3-V3 (RV2 T1): nothing new starts on settings that cannot be read,
+        // a restart or follow-up neither; the agent's row and inbox stay as they are.
+        // F04: nor while the owner keeps the project on pause.
+        // Nor while the app holds every start (Safe Reset): the agent waits, it did not fail.
+        if project.settings.unreadable || self.ports.starts_held() || self.paused(&project.workspace_id)? {
+            self.forget_unsent(project, agent, &start)?;
+            return Ok(false);
+        }
+        self.store.update_agent(&agent.agent_id, None, |a| {
+            a.state = AgentState::Starting;
+            Ok(())
+        })?;
         let now = self.ports.now_ms();
+        // Right before the process: a pause pressed meanwhile wins. One pressed
+        // after this look stops the run (`pause_project` cancels what it finds).
+        if project.settings.unreadable || self.paused(&project.workspace_id)? {
+            let state = agent.state;
+            self.store.update_agent(&agent.agent_id, None, move |a| {
+                a.state = state;
+                Ok(())
+            })?;
+            self.forget_unsent(project, agent, &start)?;
+            return Ok(false);
+        }
+        // N17: what was chosen when it was asked for may be gone by now.
+        if let Some(gone) = self.agent_target(project, &agent.conversation_id).and_then(|target| self.ports.target_gone(project, &target)) {
+            self.fail_start(project, agent, &gone)?;
+            return Ok(false);
+        }
         match self.ports.start_run(project, &start) {
             Ok(run_id) => {
                 self.record_started(agent, &run_id, inbox, again, now)?;
                 Ok(true)
             }
+            // The hold came between the look above and the start.
+            Err(_) if self.ports.starts_held() => {
+                let state = agent.state;
+                self.store.update_agent(&agent.agent_id, None, move |a| {
+                    a.state = state;
+                    Ok(())
+                })?;
+                self.forget_unsent(project, agent, &start)?;
+                Ok(false)
+            }
             Err(error) => {
+                self.forget_unsent(project, agent, &start)?;
                 self.fail_start(project, agent, &error.message)?;
                 Ok(false)
             }
@@ -282,9 +359,18 @@ impl Missions {
             (crate::turns::TurnOrigin::Restart, agent.run_id.as_deref())
         };
         self.record_turn_start(&agent.workspace_id, &agent.conversation_id, &run_id, origin, retry_of)?;
+        self.note_why_started(agent, &run_id, again, !inbox.is_empty())?;
+        self.note_model_source(agent, &run_id)?;
+        if again != Again::First {
+            self.restart_heard(agent)?;
+        }
         // The start's own journal events are not activity.
         let seq = self.ports.observe(&run_id).map(|o| o.seq).unwrap_or(0);
-        self.store.update_agent(&agent.agent_id, None, move |a| {
+        // In one transaction: messages this run took and left in the queue would
+        // be given to the agent's next turn again.
+        let id = agent.agent_id.clone();
+        self.store.transaction(move |conn, at| crate::store::change_agent_in(conn, &id, at, |a| {
+            crate::store::mark_delivered_in(conn, &inbox, Some(&run), at)?;
             a.state = AgentState::Working;
             a.run_id = Some(run);
             a.waiting_reason = None;
@@ -296,13 +382,10 @@ impl Missions {
             a.restarts = match again {
                 Again::First => 0,
                 Again::CutOff => a.restarts + 1,
-                Again::Limit => a.restarts,
+                Again::Limit | Again::Pause => a.restarts,
             };
             Ok(())
-        })?;
-        if !inbox.is_empty() {
-            self.store.mark_delivered(inbox, Some(run_id))?;
-        }
+        }))?;
         Ok(())
     }
 
@@ -310,13 +393,7 @@ impl Missions {
     /// the project could not be made): it ends `failed` with the reason, the
     /// owner sees it red with "Try again", and the coordinator is told.
     pub(super) fn fail_start(&self, project: &Project, agent: &Agent, reason: &str) -> MissionsResult<Agent> {
-        let sentence = reason.to_owned();
-        let failed = self.store.update_agent(&agent.agent_id, None, move |a| {
-            a.state = AgentState::Failed;
-            a.waiting_reason = None;
-            a.last_answer = Some(sentence);
-            Ok(())
-        })?;
+        let failed = self.store.fail_start_of(agent, reason)?;
         // Only a first, definitely never-admitted launch may compensate its
         // new unchanged copy. Unknown runtime state or a reused copy stays.
         let failed = if agent.run_id.is_none()
@@ -326,8 +403,7 @@ impl Missions {
                 self.store.update_agent(&failed.agent_id, None, |a| { a.worktree_path = None; Ok(()) })?
             } else { failed }
         } else { failed };
-        let detail = format!("The app could not start it: {reason}");
-        self.report(project, &failed, None, Some(Code::AgentFailed), Some(&detail), true)?;
+        self.tell_owed_news(project)?;
         Ok(failed)
     }
 }

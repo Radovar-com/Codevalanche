@@ -14,9 +14,10 @@ impl Missions {
     /// Once per start: every open mission whose project `gone` says was deleted (or removed)
     /// is archived. Answers how many.
     pub fn retire_deleted(&self, gone: &dyn Fn(&Project) -> bool) -> MissionsResult<usize> {
-        let _guard = self.serial();
         let mut retired = 0;
         for project in self.store.projects()? {
+            let _guard = self.serial(&project.workspace_id);
+            let Some(project) = self.store.project(&project.workspace_id)? else { continue };
             if project.lifecycle == Lifecycle::Archived || !gone(&project) {
                 continue;
             }

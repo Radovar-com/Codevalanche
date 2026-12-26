@@ -106,6 +106,7 @@ pub fn toggle<R: Runtime>(app: &AppHandle<R>) {
     ));
     let built = builder
         .browser_extensions_enabled(false)
+        .initialization_script(crate::default_theme::initialization_script())
         .title("Codevalanche")
         .inner_size(680.0, 172.0)
         .resizable(false)

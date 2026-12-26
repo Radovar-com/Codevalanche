@@ -17,6 +17,27 @@ permissions and perform no signing or publication.
 - `npm run desktop:tauri:update-feed` prepares a local update feed.
   Feed and installer signatures are separate. See [the signing policy](../CODE_SIGNING_POLICY.md).
 
+## Daily functions probe
+
+Every installer build, internal or public, first runs `teste/zilnic/proba.mjs` on
+the built application, with a fake model and a temporary profile. A failed point
+stops the build, except an old defect that `KNOWN_DEFECTS` in
+`scripts/release/daily-probe-gate.mjs` names for exactly that internal version; the publisher accepts none. Set `CODEVALANCHE_DESKTOP_PREVIOUS_APP` to the executable of the
+last published version, because the probe also updates from it. The Linux build
+needs gcc, Xvfb, openbox, dbus-run-session, fusermount3, xdotool, ImageMagick and
+gnome-keyring.
+
+The build writes a receipt bound to the commit and to the executable. The publisher
+requires the Windows and the Linux receipts for the same commit, so copy the Linux
+receipt next to the Windows installer when the two are built on different computers.
+
+Its last point compares speed with the previous app: start, Send, first words, Stop, processor and
+memory, measured in turns on the same computer. A figure is red when it grew by more than a fifth in
+almost every pair of rounds. Only this point: `--puncte viteza`.
+
+A point that failed while the computer took over five seconds to start a trivial program, or that measured
+nothing, is marked `neverificat`. It stops the build too; run the probe again on a quieter computer.
+
 ## Publication boundary
 
 `npm run desktop:tauri:publish:public -- --dry-run` previews the publisher's

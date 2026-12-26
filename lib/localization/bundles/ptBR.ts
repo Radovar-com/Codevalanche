@@ -49,7 +49,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_PT_BR: CodevalancheLocaleBundle = {
     "browserRemote.forgetPc": "Esquecer este PC",
     "browserRemote.forgetPcFailed": "Verifique qual PC está conectado e tente novamente. Não foi possível esquecer este PC. [CV-BROWSER-012]",
     "browserRemote.forgetPcConfirm": "Esquecer este PC?",
-    "browserRemote.forgetPcHelp": "Remova o pareamento e os rascunhos locais deste navegador. O PC continua conectado à sua conta.",
+    "browserRemote.forgetPcHelp": "Remove o pareamento e os rascunhos locais deste navegador. O PC continua conectado à sua conta.",
     "browserRemote.thisBrowser": "Este navegador",
     "browserRemote.pcName": "PC: {pcName}",
     "browserRemote.composerUnavailable": "Verifique a conexão com o PC e abra as configurações novamente. As preferências de mensagens do PC estão indisponíveis. [CV-BROWSER-013]",
@@ -186,12 +186,12 @@ export const CODEVALANCHE_LOCALE_BUNDLE_PT_BR: CodevalancheLocaleBundle = {
       one: "{count} conversa não pôde ser restaurada porque o projeto não foi encontrado.",
       other: "{count} conversas não puderam ser restauradas porque os projetos não foram encontrados.",
     },
-    "archive.list.loadFailed": "O Codevalanche não conseguiu ler o arquivo de conversas.",
+    "archive.list.loadFailed": "O Codevalanche não conseguiu ler as conversas arquivadas.",
     "archive.list.partialLoad": {
       one: "{count} projeto não pôde ser lido. Todo o restante está listado abaixo.",
       other: "{count} projetos não puderam ser lidos. Todo o restante está listado abaixo.",
     },
-    "archive.list.loading": "Lendo o arquivo de conversas…",
+    "archive.list.loading": "Lendo as conversas arquivadas…",
 
     "settings.updates.automaticDownload.label": "Atualizar automaticamente",
     "settings.updates.automaticDownload.descriptionOneClick":
@@ -213,6 +213,7 @@ export const CODEVALANCHE_LOCALE_BUNDLE_PT_BR: CodevalancheLocaleBundle = {
     "language.name.pt-BR": "Português (Brasil)",
     "language.name.ro": "Romeno",
     "language.name.ru": "Russo",
+    "language.name.ta": "Tâmil",
     "language.name.tr": "Turco",
     "language.name.vi": "Vietnamita",
     "language.name.zh-Hans": "Chinês (simplificado)",

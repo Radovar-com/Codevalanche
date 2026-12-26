@@ -1,3 +1,4 @@
+import { markLocalFallback } from "../../../../lib/client-runtime/codevalancheLocalFallback.ts"
 import type { StudioChatComposerDraft } from "./studioComposerDraftStorage.ts"
 import type { CodevalancheAgentDefaultChoice, CodevalancheModelChoice } from "../../../../lib/ai/codevalancheProviderContracts.ts"
 import type { StudioChatPromptDraft } from "../../_state/studioReducer.ts"
@@ -45,7 +46,7 @@ type RunDraftRead<T> = { kind: "resolved"; draft: RunDraft<T> }
 export type StudioChatComposerRunDraft = RunDraft<StudioChatComposerDraft>
 export type StudioChatRunPromptDraft = RunDraft<StudioChatPromptDraft> & {
   /** Ephemeral hint for the immediately following hands-free run. Never restore from storage. */
-  playbackPlace?: import("../../../../lib/codevalanche/voice/codevalancheVoiceHandsFreeConversations.ts").VoicePlaybackPlace
+  playbackPlace?: import("../../../../lib/contracts/voice/codevalancheVoiceReplyContract.ts").VoicePlaybackPlace
 }
 
 /** Reuse the incumbent content codec; an unresolved selection never erases words or files. */
@@ -65,7 +66,9 @@ export function normalizeComposerRunDraft<T extends ExactSelection>(value: unkno
     try {
       const modelChoice = readCodevalancheAgentDefaultRunSelection(candidate)
       return modelChoice ? { kind: "resolved", draft: { ...content, modelChoice } } : null
-    } catch { /* Preserve conflicting saved intent as non-admitting content below. */ }
+    } catch {
+      markLocalFallback("draft.selection")
+    }
   } else if ((!selection || selection.kind === "resolved") && !hasRetiredModel(candidate.modelId)) {
     const exact = normalizeContent(candidate)
     if (exact) return { kind: "resolved", draft: exact }
@@ -148,7 +151,10 @@ export function resolveComposerDraftWebStorage(): Storage | null {
     // A host without session storage (a test window, a server render) keeps the old place.
     if (!window.sessionStorage) return window.localStorage ?? null
     return composerDraftMemoryStorage()
-  } catch { return null }
+  } catch {
+    markLocalFallback("draft.session")
+    return null
+  }
 }
 
 const COMPOSER_DRAFT_MEMORY_CELL = Symbol.for("codevalanche.studio.composer-draft-memory")
@@ -159,7 +165,23 @@ const COMPOSER_DRAFT_MEMORY_CELL = Symbol.for("codevalanche.studio.composer-draf
  * away and taken back (and removed) as the next page starts. Words of a chat deleted before that moment
  * are no longer in memory, so they never reach a web store.
  */
-export const COMPOSER_DRAFT_RELOAD_SNAPSHOT_KEY = "codevalanche-studio:composer-drafts-across-reload"
+const COMPOSER_DRAFT_RELOAD_SNAPSHOT_KEY = "codevalanche-studio:composer-drafts-across-reload"
+
+function clearReloadSnapshot(session: Storage) {
+  try {
+    session.removeItem(COMPOSER_DRAFT_RELOAD_SNAPSHOT_KEY)
+  } catch {
+    markLocalFallback("draft.clear")
+    // Some hosts allow replacement but deny removal. Consume the old words
+    // even there, so clearing the last draft survives the next reload.
+    try {
+      session.setItem(COMPOSER_DRAFT_RELOAD_SNAPSHOT_KEY, "[]")
+    } catch {
+      // The copy already read must still reach the live composer.
+      markLocalFallback("draft.snapshot")
+    }
+  }
+}
 
 /** One memory map per window, shared by every chunk that bundles this module. */
 function composerDraftMemoryMap(): Map<string, string> {
@@ -172,7 +194,7 @@ function composerDraftMemoryMap(): Map<string, string> {
     const session = window.sessionStorage
     const raw = session.getItem(COMPOSER_DRAFT_RELOAD_SNAPSHOT_KEY)
     if (raw !== null) {
-      session.removeItem(COMPOSER_DRAFT_RELOAD_SNAPSHOT_KEY)
+      clearReloadSnapshot(session)
       const entries: unknown = JSON.parse(raw)
       if (Array.isArray(entries)) {
         for (const entry of entries) {
@@ -180,15 +202,21 @@ function composerDraftMemoryMap(): Map<string, string> {
         }
       }
     }
-  } catch { /* nothing carried over */ }
+  } catch {
+    markLocalFallback("draft.restore")
+  }
   try {
-    window.addEventListener("pagehide", () => {
+    window.addEventListener?.("pagehide", () => {
       try {
-        if (memory.size === 0) window.sessionStorage.removeItem(COMPOSER_DRAFT_RELOAD_SNAPSHOT_KEY)
+        if (memory.size === 0) clearReloadSnapshot(window.sessionStorage)
         else window.sessionStorage.setItem(COMPOSER_DRAFT_RELOAD_SNAPSHOT_KEY, JSON.stringify([...memory]))
-      } catch { /* the drafts stay in the durable project copy */ }
+      } catch {
+        markLocalFallback("draft.snapshot")
+      }
     })
-  } catch { /* a host without events keeps memory only */ }
+  } catch {
+    markLocalFallback("draft.snapshot")
+  }
   return memory
 }
 
@@ -197,17 +225,19 @@ function composerDraftMemoryStorage(): Storage {
   const memory = composerDraftMemoryMap()
   const olderStores = (): Storage[] => {
     const stores: Storage[] = []
-    try { if (window.localStorage) stores.push(window.localStorage) } catch { /* none */ }
-    try { if (window.sessionStorage) stores.push(window.sessionStorage) } catch { /* none */ }
+    try { if (window.localStorage) stores.push(window.localStorage) } catch { markLocalFallback("draft.local") }
+    try { if (window.sessionStorage) stores.push(window.sessionStorage) } catch { markLocalFallback("draft.session") }
     return stores
   }
   const forgetOlder = (key: string) => {
-    for (const store of olderStores()) { try { store.removeItem(key) } catch { /* nothing to take */ } }
+    for (const store of olderStores()) {
+      try { store.removeItem(key) } catch { markLocalFallback("draft.legacy.remove") }
+    }
   }
   const moveFromOlder = (key: string): string | null => {
     let found: string | null = null
     for (const store of olderStores()) {
-      try { found ??= store.getItem(key) } catch { /* unreadable */ }
+      try { found ??= store.getItem(key) } catch { markLocalFallback("draft.legacy.read") }
     }
     if (found === null) return null
     memory.set(key, found)
@@ -238,7 +268,9 @@ export function clearComposerRunDraftStorage(key: string) {
     const storage = resolveComposerDraftWebStorage()
     if (legacyKey) storage?.removeItem(legacyKey)
     storage?.removeItem(key)
-  } catch { /* Saved content remains intact on a failed explicit clear. */ }
+  } catch {
+    markLocalFallback("draft.clear")
+  }
 }
 
 export function legacyQueuedDraftsMayClear(raw: string | null): boolean {

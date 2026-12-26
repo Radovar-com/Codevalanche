@@ -65,7 +65,12 @@ fn conflicts(a: &str, b: &str) -> bool {
 }
 
 impl Snapshot {
-    pub(super) fn capture(root: &Path, start: &str, local: bool) -> ProjectsResult<Self> {
+    pub(super) fn capture(m: &Value, root: &Path, start: &str, local: bool) -> ProjectsResult<Self> {
+        // The app's own changes of these files wait while they are read, not while Git copies.
+        let _files = local.then(|| crate::files::MutationGuard::for_drafts(m));
+        crate::read_scope::one_read(|| Self::read(root, start, local))
+    }
+    fn read(root: &Path, start: &str, local: bool) -> ProjectsResult<Self> {
         let head = run(
             root,
             &[
@@ -134,12 +139,12 @@ impl Snapshot {
                 };
                 let span = match std::fs::metadata(checked) {
                     Ok(m) if m.is_file() => {
-                        if spool.is_none() {
-                            spool = Some(tempfile::tempfile().map_err(|error| {
+                        let spool = match &mut spool {
+                            Some(spool) => spool,
+                            none => none.insert(tempfile::tempfile().map_err(|error| {
                                 snapshot_error(format!("Cannot stage local file {path}: {error}"))
-                            })?);
-                        }
-                        let spool = spool.as_mut().expect("spool was initialized");
+                            })?),
+                        };
                         let start = spool.stream_position()?;
                         let size = source.copy_to(&path, spool).map_err(|error| {
                             snapshot_error(format!("Cannot capture local file {path}: {error}"))
@@ -165,6 +170,10 @@ impl Snapshot {
             return Err(snapshot_error(
                 "The source changed commits while its local files were being captured.",
             ));
+        }
+        if let Some(path) = local.then(crate::read_scope::unsettled).flatten() {
+            let path = git_path(path.strip_prefix(root).unwrap_or(&path));
+            return Err(snapshot_error(format!("Cannot capture local file {path}: it changed meanwhile")));
         }
         let mut provenance = json!({
             "mode": if local { "local" } else { "commit" },
@@ -260,8 +269,27 @@ fn receipt_path(checkout: &Path) -> PathBuf {
     ))
 }
 
-pub(super) fn reserve(checkout: &Path) -> ProjectsResult<()> {
-    crate::fs::write_json(&receipt_path(checkout), &json!({"phase": "pending"}))
+/// `branch` is the one this creation makes, with the commit it starts at.
+pub(super) fn reserve(checkout: &Path, branch: Option<(&str, &str)>) -> ProjectsResult<()> {
+    let mut receipt = json!({"phase": "pending"});
+    if let Some((name, commit)) = branch {
+        receipt["branch"] = json!({"name": name, "commit": commit});
+    }
+    crate::fs::write_json(&receipt_path(checkout), &receipt)
+}
+
+/// The creation ended in a refusal that kept the copy: no crash cut it.
+pub(super) fn preserve(checkout: &Path) -> ProjectsResult<()> {
+    crate::fs::write_json(&receipt_path(checkout), &json!({"phase": "preserved"}))
+}
+
+/// The receipt of a creation the app never saw end. No agent worked there.
+pub(super) fn interrupted(checkout: &Path) -> ProjectsResult<Option<Value>> {
+    let path = receipt_path(checkout);
+    if !path.try_exists()? {
+        return Ok(None);
+    }
+    Ok(Some(crate::fs::read_json(&path)?).filter(|receipt| receipt["phase"] == "pending"))
 }
 
 pub(super) fn finish(checkout: &Path, source: &Value) -> ProjectsResult<()> {
@@ -280,7 +308,7 @@ pub(super) fn receipt(checkout: &Path) -> ProjectsResult<Option<Value>> {
             let receipt = crate::fs::read_json(&path)?;
             if receipt["phase"] != "complete" || !receipt["source"].is_object() {
                 return Err(snapshot_error(
-                    "The captured source was interrupted. The existing copy was preserved.",
+                    "This copy could not be finished. Its files were kept.",
                 ));
             }
             Ok(Some(receipt["source"].clone()))

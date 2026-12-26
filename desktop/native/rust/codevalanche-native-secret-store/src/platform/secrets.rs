@@ -17,7 +17,7 @@ pub fn lock_store_write(directory: &Path) -> std::io::Result<StoreWriteGuard> {
         use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 
         let path = directory.join(".secrets-write.lock");
-        let file = codevalanche_fs_journal::atomic::open_with_options(&path, |options| {
+        let file = codevalanche_fs_atomic::atomic::open_with_options(&path, |options| {
             options
                 .read(true)
                 .write(true)

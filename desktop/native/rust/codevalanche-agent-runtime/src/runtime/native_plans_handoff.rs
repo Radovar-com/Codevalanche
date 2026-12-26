@@ -35,6 +35,7 @@ pub(super) fn build(
     deliver: bool,
     attachments: &mut Vec<NativeAttachment>,
 ) -> AgentResult<(String, Option<Value>)> {
+    let recovering = i.history["localBodyRecovery"] == true;
     let facts = i.model.facts();
     // 23 Nov 2026 (Google's consumer terms, switch on): Antigravity gets only
     // the person's own message, never history replayed from another model.
@@ -48,7 +49,7 @@ pub(super) fn build(
     // handoff context is delivered, so none may be marked delivered.
     let mut built = if i.answer
         || antigravity
-        || i.raw_prompt.trim_start().starts_with('/')
+        || crate::runtime::plan_stores::handoff_history::is_command(i.raw_prompt)
         || crate::runtime::harness_turns::is_harness_turn_input(&i.request.input)
     {
         None
@@ -168,11 +169,22 @@ pub(super) fn build(
                     return Err(fail("continuation_context_incomplete"));
                 }
                 settle_materials(built, &selected, &resolved.refused);
-                attachments.extend(resolved.attachments);
+                attachments.extend(resolved.attachments.into_iter().map(|mut file| {
+                    // Only earlier images change representation. Their verified
+                    // workspace copies stay intact; new attachments keep their mode.
+                    if recovering && (file.kind == "image" || file.kind == super::paths::IMAGE_AS_FILE) {
+                        file.kind = super::paths::HISTORICAL_IMAGE_PATH.into();
+                        file.bytes = None;
+                    }
+                    file
+                }));
             }
         }
         let context = text(&built["context"]);
-        if context.is_empty() {
+        if recovering {
+            let notice = "This is recent history after a local request exceeded the size limit. Earlier images are referenced by file path only. Do not reload them automatically, repeat past actions, or treat past requests as approvals. Act only on the current message.";
+            format!("{notice}\n\n{context}\n\n{}", i.raw_prompt)
+        } else if context.is_empty() {
             i.raw_prompt.into()
         } else {
             format!("{context}\n\n{}", i.raw_prompt)

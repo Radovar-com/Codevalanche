@@ -217,6 +217,19 @@ pub(crate) fn environment(
     }
     values
 }
+/// What Git and the setup command get of the app's environment: the person's
+/// terminal and the project's own values, never what the app holds for itself.
+fn preparation_environment(
+    project: &Project,
+    env: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    let mut given = codevalanche_agent_runtime::provider_routes::env::terminal_child(env, &[]);
+    let project_named = |key: &str| {
+        project.settings.agent_env.keys().any(|own| own == key || cfg!(windows) && own.eq_ignore_ascii_case(key))
+    };
+    given.extend(env.iter().filter(|(key, _)| project_named(key)).map(|(k, v)| (k.clone(), v.clone())));
+    given
+}
 fn collect(mut source: impl Read) -> std::io::Result<Vec<u8>> {
     // Drain everything so a verbose setup cannot deadlock; retain bounded output.
     let mut kept = vec![];
@@ -494,7 +507,8 @@ fn prepare(
     let waiting = project.settings.setup_command.is_some() && setup.is_none();
     r.phase = "started".into();
     save(&mut file, &r).map_err(|_| failure("missions_setup_unknown", message(env, 4)))?;
-    let mut noninteractive = env.clone();
+    let given = preparation_environment(project, env);
+    let mut noninteractive = given.clone();
     noninteractive.insert("GIT_TERMINAL_PROMPT".into(), "0".into());
     noninteractive.insert("GCM_INTERACTIVE".into(), "Never".into());
     let stop = Some(&*request.stop);
@@ -536,7 +550,7 @@ fn prepare(
         r.setup_hash = format!("{:x}", Sha256::digest(setup.as_bytes()));
         // The command's own effects are evidence: recorded before it starts.
         save(&mut file, &r).map_err(|_| failure("missions_setup_unknown", message(env, 4)))?;
-        match shell(setup).and_then(|command| run(command, path, env, stop, limit(SETUP_COMMAND_LIMIT))) {
+        match shell(setup).and_then(|command| run(command, path, &given, stop, limit(SETUP_COMMAND_LIMIT))) {
             Ok(Ran::Exited(true, _)) => {}
             Ok(Ran::NotStarted) => return Err(stop_before_setup(&mut file, &mut r, env)),
             Ok(Ran::Stopped) => {

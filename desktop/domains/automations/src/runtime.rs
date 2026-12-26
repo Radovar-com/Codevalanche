@@ -1,11 +1,16 @@
 use crate::*;
+mod answers;
 mod idle;
+mod parked;
+mod pause;
 mod changes;
 mod projection;
 mod receipts;
 mod retries;
+mod retire_missing;
 
-pub(crate) use receipts::{receipt, Receipt};
+pub use answers::AnswerFate;
+pub(crate) use receipts::receipt;
 use receipts::valid_effect_proof;
 use codevalanche_automation_delivery::*;
 use serde::{Deserialize, Serialize};
@@ -110,6 +115,18 @@ pub trait AgentExecution: Send + Sync {
     /// Effective selection frozen by the native owner before admission. None
     /// retains the ordinary automation's captured definition binding.
     fn mission_selected_model(&self, _workspace: &Workspace, _lease: &DeliveryLeaseV1) -> Result<Option<String>> { Ok(None) }
+    /// Whether what the project has scheduled waits: the owner put the project on pause (`runtime/pause.rs`).
+    fn routines_held(&self, _workspace: &Workspace) -> bool { false }
+    /// Whether this delivery, observed as running, waits for something outside the
+    /// machine: an answer only the owner can give, or a usage limit's reset. It then
+    /// leaves the working place to the other automations (`runtime/parked.rs`).
+    fn waits_outside(&self, _context: &AdmittedContext, _workspace: &Workspace, _lease: &DeliveryLeaseV1) -> Result<bool> { Ok(false) }
+    /// What an answer that has not been given yet still finds (`runtime/answers.rs`).
+    fn answer_fate(&self, _context: &AdmittedContext, _workspace: &Workspace, _lease: &DeliveryLeaseV1) -> Result<AnswerFate> { Ok(AnswerFate::Ended) }
+    /// Gives a kept answer to the agent that waits for it, or carries it into a new turn
+    /// when the app closed under that agent. An error keeps the answer for the next beat;
+    /// `false`: it is being given, and `answer_done` tells when it was.
+    fn give_answer(&self, _context: &AdmittedContext, _workspace: &Workspace, _lease: &DeliveryLeaseV1, _answer: &UndeliveredAnswerV1, _fate: AnswerFate) -> Result<bool> { Ok(true) }
     /// Idempotent for the exact run/native delivery identity. A successful
     /// acknowledgment may be replayed after the domain process restarts.
     fn cancel(&self, context: &AdmittedContext, workspace: &Workspace, run: &Value) -> Result<()>;
@@ -159,7 +176,7 @@ pub struct AutomationDomain {
     pub(crate) beat: Arc<dyn BeatCollaborator>,
     owner: String,
     accepted: Mutex<HashSet<String>>,
-    cancel_accepted: Mutex<Option<(String, String, String)>>,
+    cancel_accepted: Mutex<HashSet<(String, String, String)>>,
     tick_gate: Mutex<()>,
     pub(crate) health: Mutex<Value>,
     owners: Mutex<AutomationOwners>,
@@ -182,7 +199,7 @@ impl AutomationDomain {
             beat,
             owner: format!("native-automation-{}", uuid::Uuid::new_v4()),
             accepted: Mutex::new(HashSet::new()),
-            cancel_accepted: Mutex::new(None),
+            cancel_accepted: Mutex::new(HashSet::new()),
             tick_gate: Mutex::new(()),
             owners: Mutex::new(AutomationOwners::default()),
             health: Mutex::new(
@@ -206,11 +223,8 @@ impl AutomationDomain {
             .map_err(|_| DomainError::new(500, "automation_state_poisoned"))?
             .clone();
         let state = self.delivery.read()?;
-        health["runningCount"] = json!(usize::from(state.active.is_some()));
-        health["runningRunIds"] = json!(state
-            .active
-            .map(|lease| vec![lease.run_id])
-            .unwrap_or_default());
+        health["runningCount"] = json!(state.leases().count());
+        health["runningRunIds"] = json!(state.leases().map(|lease| &lease.run_id).collect::<Vec<_>>());
         health["schedulerAlive"] = json!(!health["lastTickAt"].is_null());
         Ok(health)
     }
@@ -267,9 +281,8 @@ impl AutomationDomain {
         Ok(self.stage_with_intent(w, g, a, definition, intent, now)?.projection)
     }
 
-    /// The workspace lock spans publication of both the schedule boundary and
-    /// the enabled definition. A beat cannot infer a short pause from two
-    /// identical enabled snapshots, or use its own later time as the resume.
+    /// Publish the schedule boundary under the same workspace lock as the
+    /// definition. A late beat cannot reconstruct the time of an edit or resume.
     pub(crate) fn stage_resume(
         &self,
         w: &Workspace,
@@ -278,9 +291,23 @@ impl AutomationDomain {
         after: &Automation,
         now: i64,
     ) -> Result<()> {
-        if !before.enabled && after.enabled && after.trigger["type"] == "schedule" {
+        if after.enabled && after.trigger["type"] == "schedule" {
+            if before.enabled && before.revision == after.revision {
+                return Ok(());
+            }
             let definition = capture_definition(after)?;
-            let projection = self.stage_with_intent(w, g, after, &definition, StageIntent::Resume, now)?.projection;
+            // A replacement schedule, like a resume, starts strictly after save.
+            // With the same schedule, keep any owed slot and let the next beat
+            // apply the ordinary misfire policy to work due after the edit.
+            let intent = if before.enabled && schedule_spec(&before.trigger)? == schedule_spec(&after.trigger)? {
+                StageIntent::Synchronize
+            } else {
+                StageIntent::Resume
+            };
+            let projection = self.stage_with_intent(w, g, after, &definition, intent, now)?.projection;
+            if before.enabled {
+                return Ok(());
+            }
             // A pause may follow a crashed claim, with no beat before resume.
             // Retire only an automatic claim that has not crossed dispatch.
             // Already running agents and explicit manual runs keep custody.
@@ -364,9 +391,7 @@ impl AutomationDomain {
                 refs.insert(retry.definition_fingerprint.clone());
             }
         }
-        if let Some(l) = snapshot.active {
-            refs.insert(l.definition_fingerprint);
-        }
+        refs.extend(snapshot.leases().map(|l| l.definition_fingerprint.clone()));
         for e in snapshot.projections {
             if let Some(l) = e.lease {
                 refs.insert(l.definition_fingerprint);
@@ -637,16 +662,12 @@ impl AutomationDomain {
                 },
             )),
         };
-        let active = self
-            .delivery
-            .read()?
-            .active
+        let authority = format!("adv1:{}:{id}", workspace_digest(&w.root));
+        let state = self.delivery.read()?;
+        let active = state
+            .leases()
+            .find(|lease| lease.run_id == run_id && lease.authority_id.as_str() == authority)
             .ok_or_else(|| DomainError::new(409, "run_not_running"))?;
-        if active.run_id != run_id
-            || active.authority_id.as_str() != format!("adv1:{}:{id}", workspace_digest(&w.root))
-        {
-            return Err(DomainError::new(409, "run_not_running"));
-        }
         let already = run.get("cancelRequestedAt").is_some();
         if !already {
             run["cancelRequestedAt"] = json!(iso(now)?);
@@ -654,7 +675,7 @@ impl AutomationDomain {
         }
         // A durable request is retried until the native owner accepts it. A
         // request alone never changes the outcome to canceled.
-        self.deliver_pending_cancel(c, w, &run, &active)?;
+        self.deliver_pending_cancel(c, w, &run, active)?;
         Ok(json!({"ok":true,"runId":run_id,"alreadyRequested":already}))
     }
     fn deliver_pending_cancel(
@@ -690,16 +711,15 @@ impl AutomationDomain {
             .cancel_accepted
             .lock()
             .map_err(|_| DomainError::new(500, "automation_state_poisoned"))?
-            .as_ref()
-            == Some(&key)
+            .contains(&key)
         {
             return Ok(());
         }
         self.agent.cancel(c, w, run)?;
-        *self
-            .cancel_accepted
+        self.cancel_accepted
             .lock()
-            .map_err(|_| DomainError::new(500, "automation_state_poisoned"))? = Some(key);
+            .map_err(|_| DomainError::new(500, "automation_state_poisoned"))?
+            .insert(key);
         Ok(())
     }
     fn pending_mission_admission(&self, c: &AdmittedContext, w: &Workspace, lease: &DeliveryLeaseV1) -> Result<Option<String>> {
@@ -709,20 +729,6 @@ impl AutomationDomain {
             Ok(None)
         }
     }
-    fn cancel_before_dispatch(
-        &self,
-        w: &Workspace,
-        g: &WorkspaceGuard,
-        lease: &DeliveryLeaseV1,
-        now: i64,
-    ) -> Result<()> {
-        let proof = format!("before-dispatch:{}", lease.delivery_id);
-        self.mutate(|a| a.complete_observed(
-            lease, &proof, CompletionOutcomeV1::Canceled, true, now,
-        ))?;
-        self.drain(w, g, now)
-    }
-
     fn recover_before_dispatch(
         &self,
         c: &AdmittedContext,
@@ -772,7 +778,9 @@ impl AutomationDomain {
             }
             _ => false,
         };
-        if !eligible || row.get("cancelRequestedAt").is_some() || slot.is_some_and(|at| missed(&row, at, now)) {
+        if !eligible || row.get("cancelRequestedAt").is_some() || slot.is_some_and(|at| missed(&row, at, now))
+            || self.no_longer_wanted(w, g, lease, &row)?
+        {
             // The terminal projection also clears the marker on recovery if
             // this process stops between the transaction and drain.
             self.cancel_before_dispatch(w, g, lease, now)?;
@@ -795,7 +803,7 @@ impl AutomationDomain {
         // Full beats and manual starts still scan and prune even here.
         if self.mutate(|a| {
             let state = a.state();
-            if state.active.is_some() || !state.projections.is_empty() || !state.authorities.is_empty() {
+            if state.leases().next().is_some() || !state.projections.is_empty() || !state.authorities.is_empty() {
                 return Ok(false);
             }
             a.reconcile_observed(None, now)?;
@@ -803,48 +811,34 @@ impl AutomationDomain {
         })? {
             return Ok(0);
         }
-        self.poll_and_maintain(c, now)
+        let (completed, _, unreadable) = self.maintain_for_tick(c, now)?;
+        unreadable.map_or(Ok(completed), Err)
     }
 
+    /// Before the owner's own start in one project: what cannot be read in
+    /// another one is that one's, and the next beat reports it.
     fn poll_and_maintain(&self, c: &AdmittedContext, now: i64) -> Result<usize> {
-        self.maintain_for_tick(c, now).map(|(completed, _)| completed)
+        self.maintain_for_tick(c, now).map(|(completed, ..)| completed)
     }
 
     // The survey can rule out work only for this tick. Any definition,
     // authority or pending delivery requires the ordinary fresh enumeration.
-    fn maintain_for_tick(&self, c: &AdmittedContext, now: i64) -> Result<(usize, Option<usize>)> {
+    // The last answer is the first project whose own files refused: it is
+    // passed over, the others go on.
+    fn maintain_for_tick(&self, c: &AdmittedContext, now: i64) -> Result<(usize, Option<usize>, Option<DomainError>)> {
         let workspaces = self.projects.enumerate(c)?;
         self.scan_owners(&workspaces)?;
-        let mut completed = 0;
+        let kept = self.give_answers(c, &workspaces, now)?;
+        let mut completed = self.maintain_parked(c, &workspaces, &kept, now)?;
         let mut absent = None;
         if let Some(lease) = self.delivery.read()?.active {
-            let mut parts = lease.authority_id.as_str().split(':').skip(1);
-            let digest = parts.next().unwrap_or_default();
-            let automation_id = parts.next().unwrap_or_default();
-            // The project that defines the automation; a folder alone is
-            // never the key (several projects may share it).
-            let on_folder = || workspaces.iter().filter(|w| workspace_digest(&w.root) == digest);
-            let owner = self.owners()?.by_automation.get(automation_id).cloned();
-            let found = match owner {
-                Some(id) => on_folder().find(|w| w.id == id).or_else(|| on_folder().next()),
-                None => on_folder().next(),
-            };
-            if let Some(w) = found {
+            let automation_id = lease.authority_id.as_str().rsplit(':').next().unwrap_or_default();
+            if let Some(w) = self.workspace_of(&workspaces, &lease)? {
                 let store = self.store(w)?;
                 let g = store.lock()?;
                 self.drain(w, &g, now)?;
                 let durable: Vec<Value> = g.read("native-success-evidence.json")?;
-                if let Some(Receipt { row, proof, outcome, finished }) = receipt(&durable, &lease, now)? {
-                    // Stop can be accepted between the receipt and terminal history.
-                    // It wins even when the receipt itself predates the request.
-                    let suppress_retry = retries::suppress_automatic_retry(row)
-                        || (outcome == CompletionOutcomeV1::Failed && g.runs()?.iter().any(|r| {
-                            r["runId"] == lease.run_id && r.get("cancelRequestedAt").is_some()
-                        }));
-                    apply_model_stop(&g, row, now)?;
-                    self.mutate(|a| a.complete_observed_receipt(
-                        &lease, proof, outcome, suppress_retry, Some(finished), now,
-                    ))?;
+                if self.settle_receipt(&g, &durable, &lease, now)? {
                     completed += 1;
                 } else if let Some(count) = self.recover_before_dispatch(c, w, &g, &lease, &durable, now)? {
                     completed += count;
@@ -860,12 +854,7 @@ impl AutomationDomain {
                         row["triggerFired"] = json!("catch_up");
                     }
                     g.upsert_run(row.clone())?;
-                    // 1.1.70.4 Astra #4: a scheduled run still waiting to be
-                    // admitted does not start once its automation was turned
-                    // off (a manual run of a disabled automation still does).
-                    let switched_off = matches!(lease.identity, DeliveryIdentityV1::Schedule { .. })
-                        && g.definitions()?.iter().any(|a| row["automationId"] == a.id.as_str() && !a.enabled);
-                    if row.get("cancelRequestedAt").is_some() || switched_off {
+                    if row.get("cancelRequestedAt").is_some() || self.no_longer_wanted(w, &g, &lease, &row)? {
                         let terminal = ExecutionTerminal {
                             run_id: lease.run_id.clone(), delivery_id: lease.delivery_id.clone(),
                             outcome: CompletionOutcomeV1::Canceled, effect_proof_id: proof,
@@ -907,7 +896,8 @@ impl AutomationDomain {
                             agent_run_id,
                             conversation_id,
                         } => {
-                            if now > lease.lease_expires_at_ms {
+                            let waits = self.agent.waits_outside(c, w, &lease)?;
+                            if now > lease.lease_expires_at_ms && !waits {
                                 cancel_result?;
                                 return Err(DomainError::new(
                                     409,
@@ -946,14 +936,13 @@ impl AutomationDomain {
                             if changed {
                                 g.upsert_run(row)?;
                             }
-                            self.mutate(|a| {
-                                a.heartbeat(
-                                    &lease.authority_id,
-                                    &lease.claim_id,
-                                    &lease.lease_owner_id,
-                                    now,
-                                )
-                            })?;
+                            // The others need not wait for the owner's answer to this one. Asked
+                            // again under the lock an answer takes, so none is overlooked.
+                            if !waits || !self.mutate(|a| Ok(self.agent.waits_outside(c, w, &lease).unwrap_or(false) && a.park(&lease, now)?))? {
+                                self.mutate(|a| {
+                                    a.heartbeat(&lease.authority_id, &lease.claim_id, &lease.lease_owner_id, now)
+                                })?;
+                            }
                             cancel_result?;
                         }
                         ExecutionObservation::Absent { proof_id } => {
@@ -1019,14 +1008,21 @@ impl AutomationDomain {
             }
         }
         self.mutate(|a| a.reconcile_observed(absent.as_ref(), now))?;
+        // What ended in this beat may be what an answer waited for.
+        self.give_answers(c, &workspaces, now)?;
         let mut empty = !workspaces.is_empty();
+        let mut unreadable = None;
         for w in &workspaces {
-            let store = self.store(w)?;
-            let g = store.lock()?;
             // Never short-circuit the remaining stores or their evidence pruning.
-            empty &= self.drain_and_check_empty(w, &g, now)?;
+            match self.store(w).and_then(|store| self.drain_and_check_empty(w, &store.lock()?, now)) {
+                Ok(nothing) => empty &= nothing,
+                Err(error) => {
+                    empty = false;
+                    unreadable.get_or_insert(error);
+                }
+            }
         }
-        Ok((completed, empty.then_some(workspaces.len())))
+        Ok((completed, empty.then_some(workspaces.len()), unreadable))
     }
     fn finish(
         &self,
@@ -1102,9 +1098,9 @@ impl AutomationDomain {
         if !apply_model_stop(g, &row, now)? {
             g.upsert_run(row)?;
         }
-        self.mutate(|a| a.complete_observed(
+        self.mutate(|a| a.on_lease(lease, |a| a.complete_observed(
             lease, &t.effect_proof_id, t.outcome.clone(), suppress_retry, now,
-        ))?;
+        )))?;
         self.accepted
             .lock()
             .map_err(|_| DomainError::new(500, "automation_state_poisoned"))?
@@ -1116,12 +1112,12 @@ impl AutomationDomain {
             Ok(gate) => gate,
             Err(std::sync::TryLockError::WouldBlock) => {
                 return Ok(
-                    json!({"ok":true,"tickAt":iso(now)?,"workspacesScanned":0,"automationsConsidered":0,"fired":[],"skipped":[],"retried":[],"interruptedReconciled":0,"runningCount":usize::from(self.delivery.read()?.active.is_some()),"alreadyTicking":true}),
+                    json!({"ok":true,"tickAt":iso(now)?,"workspacesScanned":0,"automationsConsidered":0,"fired":[],"skipped":[],"retried":[],"interruptedReconciled":0,"runningCount":self.delivery.read()?.leases().count(),"alreadyTicking":true}),
                 )
             }
             Err(_) => return Err(DomainError::new(500, "automation_state_poisoned")),
         };
-        let (interrupted, empty_survey) = self.maintain_for_tick(c, now)?;
+        let (interrupted, empty_survey, mut unreadable) = self.maintain_for_tick(c, now)?;
         let workspaces = if empty_survey.is_some() { Vec::new() } else { self.projects.enumerate(c)? };
         let mut fired = vec![];
         let mut skipped = vec![];
@@ -1129,15 +1125,24 @@ impl AutomationDomain {
         let mut considered = 0;
         let mut errors = vec![];
         for w in &workspaces {
-            let store = self.store(w)?;
-            let g = store.lock()?;
-            let definitions = g.definitions()?;
+            let opened = self.store(w).and_then(|store| {
+                let g = store.lock()?;
+                let definitions = g.definitions()?;
+                Ok((g, definitions))
+            });
+            let (g, definitions) = match opened {
+                Ok(opened) => opened,
+                Err(error) => {
+                    unreadable.get_or_insert(error);
+                    continue;
+                }
+            };
             // The workspace lock spans this pass. Reuse its bounded history
             // until a claim or projection can change the set of runs.
             let pass = idle::IdleSnapshot::load(&self.delivery, &g, &definitions, now);
             let mut history: Option<Vec<Value>> = None;
-            for mut a in definitions {
-                considered += 1;
+            considered += definitions.len();
+            for mut a in self.without_held(w, definitions) {
                 if !permission_valid(a.harness_id.as_deref(), a.native_permission.as_ref())
                     && a.kind != "thread_retention"
                     && !is_mission_routine_id(&a.id)
@@ -1197,7 +1202,9 @@ impl AutomationDomain {
                     errors.push(json!({"automationId":a.id,"workspaceRoot":w.root,"code":e.code,"at":iso(now)?}));
                 }
             }
-            self.retire_missing(w, &g, now)?;
+            if let Err(error) = self.retire_missing(w, &g, now) {
+                unreadable.get_or_insert(error);
+            }
         }
         {
             let mut health = self
@@ -1211,40 +1218,13 @@ impl AutomationDomain {
             health["lastTickError"] = Value::Null;
             health["automationErrors"] = json!(errors);
         }
+        // Every readable project had its turn; the beat still reports the other.
+        if let Some(error) = unreadable {
+            return Err(error);
+        }
         Ok(
-            json!({"ok":true,"tickAt":iso(now)?,"workspacesScanned":empty_survey.unwrap_or(workspaces.len()),"automationsConsidered":considered,"fired":fired,"skipped":skipped,"retried":retried,"interruptedReconciled":interrupted,"runningCount":usize::from(self.delivery.read()?.active.is_some()),"automationErrors":errors}),
+            json!({"ok":true,"tickAt":iso(now)?,"workspacesScanned":empty_survey.unwrap_or(workspaces.len()),"automationsConsidered":considered,"fired":fired,"skipped":skipped,"retried":retried,"interruptedReconciled":interrupted,"runningCount":self.delivery.read()?.leases().count(),"automationErrors":errors}),
         )
-    }
-    fn retire_missing(&self, w: &Workspace, g: &WorkspaceGuard, now: i64) -> Result<()> {
-        let definitions = g.definitions()?;
-        let digest = workspace_digest(&w.root);
-        if self.owners()?.unreadable.contains(&digest) {
-            return Ok(());
-        }
-        for record in self.delivery.read()?.authorities.values() {
-            let p = &record.projection;
-            let elsewhere = self
-                .owners()?
-                .by_automation
-                .get(&p.automation_id)
-                .is_some_and(|owner| owner != &w.id);
-            if p.workspace_root_digest == digest
-                && !definitions.iter().any(|a| a.id == p.automation_id)
-                && !elsewhere
-            {
-                if self
-                    .delivery
-                    .read()?
-                    .active
-                    .as_ref()
-                    .is_some_and(|l| l.authority_id == p.authority_id)
-                {
-                    continue;
-                }
-                self.mutate(|a| a.retire_authority(&p.authority_id, &p.fingerprint, now))?;
-            }
-        }
-        Ok(())
     }
     /// What a failed beat leaves in the scheduler health: its code and, for a
     /// clock step back, when the authority accepts work again (D-R11-1).
@@ -1346,7 +1326,7 @@ fn apply_execution_metadata(
         let valid = match key.as_str() {
             "worktreePath" => value.as_str().is_some_and(|s| !s.is_empty()),
             "error" => value.as_str().is_some_and(|s| s.chars().count() <= 2000),
-            "cancelEscalated" => value.is_boolean(),
+            "cancelEscalated" | "interruptedByRestart" => value.is_boolean(),
             "retentionUndoReceipt" => {
                 value.is_object()
                     && value["expiresAt"]

@@ -56,6 +56,9 @@ function checked(record: SteerClientRecord, key: string): SteerClientRecord {
   return freeze(JSON.parse(canonical(record)) as SteerClientRecord)
 }
 
+/** The person deleted this message while nobody could say whether it arrived. */
+export const STEER_CLIENT_LET_GO = "steer_client_let_go"
+
 /** Nothing left to deliver, look up or show for this record (B3). */
 export function isSteerClientRecordTerminal(record: Pick<SteerClientRecord, "phase">): boolean {
   return record.phase === "refused" || record.phase === "withdrawn" || record.phase === "consumed"
@@ -108,8 +111,10 @@ export function createSteerClientOutbox(options: {
       || view.bodyIdentity !== record.bodyIdentity) return unknown(record, "steer_client_ack_binding_mismatch")
     if (view.kind === "refused") {
       if (record.phase === "accepted" || record.phase === "consumed") return unknown(record, "steer_client_contradictory_receipt")
-      const saved = await update(record, current => current.phase === "accepted" || current.phase === "consumed" ? current
+      const saved = await update(record, current => current.phase === "accepted" || current.phase === "consumed" || current.reason === STEER_CLIENT_LET_GO ? current
         : { ...current, phase: "refused", reason: view.reason })
+      // Deleted while this answer was on its way: a refusal does not free it for the queue.
+      if (saved.phase === "withdrawn") return freeze({ kind: "withdrawn", record: saved, reason: STEER_CLIENT_LET_GO })
       if (saved.phase !== "refused") return unknown(saved, "steer_client_contradictory_receipt")
       return freeze({ kind: "refused", record: saved, reason: view.reason })
     }
@@ -193,5 +198,14 @@ export function createSteerClientOutbox(options: {
     await storage.remove(key)
     return true
   }
-  return { enqueue, deliver, reconcile: async (key: string) => reconcileRecord(await requireRecord(key)), read, page, canAdopt, consume, prune }
+  /**
+   * The person deleted a message nobody could confirm. The record stays, closed, instead of being removed:
+   * without it the same words sent again from another window would leave a second time.
+   */
+  async function letGo(key: string): Promise<void> {
+    const record = await read(key)
+    if (record) await update(record, current => current.phase === "prepared" || current.phase === "inflight" || current.phase === "unknown"
+      ? { ...current, phase: "withdrawn", reason: STEER_CLIENT_LET_GO } : current)
+  }
+  return { enqueue, deliver, letGo, reconcile: async (key: string) => reconcileRecord(await requireRecord(key)), read, page, canAdopt, consume, prune }
 }

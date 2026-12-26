@@ -84,7 +84,7 @@ function entry(input: Partial<StudioChatLocalEntry> & Pick<StudioChatLocalEntry,
   return { title: input.role === "user" ? "You" : "Codex", modelId: "codex:gpt-6-luna", ...input }
 }
 
-function renderTranscript(answer: Partial<StudioChatLocalEntry>) {
+function renderTranscript(answer: Partial<StudioChatLocalEntry>, followUpSteerReceipts: readonly Record<string, unknown>[] = []) {
   const rowModule = loadLocalModule(path.join(REPO_ROOT, "app/studio/_components/codevalancheStudioChatTranscriptRow.tsx"))
   const renderRow = rowModule.renderCodevalancheStudioConversationTurn as (options: Record<string, unknown>) => ReturnType<typeof createElement> | null
   const input = {
@@ -102,7 +102,7 @@ function renderTranscript(answer: Partial<StudioChatLocalEntry>) {
   ]
   const model = projectCodevalancheStudioConversationReadModel({ serverEntries: [], localEntries })
   return renderToStaticMarkup(createElement("div", null, ...model.turns.map((turn) => renderRow({
-    turn, input, chatTranscriptSurfaceId: "steer-fixture", handleQuoteSelection: () => {}, openAttachmentPreview: () => {},
+    turn, input, conversationKey: "steer-key", followUpSteerReceipts, chatTranscriptSurfaceId: "steer-fixture", handleQuoteSelection: () => {}, openAttachmentPreview: () => {},
     studioTranslator: createCodevalancheTranslator("en"), transcriptOriginLabelByEntryId: new Map(), transcriptOriginPresentation: { dividers: new Map() },
   }))))
 }
@@ -132,6 +132,14 @@ test("items 2 + 14: once the run ended, only the answer's last piece carries its
   assert.doesNotMatch(rendered[1]!.html, /studio-chat-message-actions/, "a piece a steer closed is not the end of the answer")
   assert.match(rendered[3]!.html, /data-testid="studio-chat-message-actions"/)
   assert.match(rendered[3]!.html, /data-message-id="desktop-assistant-d1"/, "the footer acts on the answer's own id")
+})
+
+test("a message nobody could confirm has its ⋯ menu beside Send again; one still being checked has neither", () => {
+  const receipt = { conversationKey: "steer-key", runId: RUN, messageId: "steer_a1", state: "unconfirmed", sameTurn: null, text: "" }
+  const spent = renderTranscript({ status: "done", runId: RUN }, [{ ...receipt, retry: () => {}, discard: () => {} }])
+  assert.match(spent, /codevalanche-mid-run-message-action/)
+  assert.match(spent, /codevalanche-mid-run-message-menu-trigger/)
+  assert.doesNotMatch(renderTranscript({ status: "done", runId: RUN }, [receipt]), /codevalanche-mid-run-message-(action|menu-trigger)/)
 })
 
 const BASE_PARTS = {

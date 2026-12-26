@@ -1,5 +1,5 @@
 use crate::{
-    BrowserAnswer, DownloadEntry, HistoryEntry,
+    BrowserAnswer, HistoryEntry,
     data::{
         RawFields, field_utf, js_len, parse_fields, record_history_fields, trim,
         update_history_fields,
@@ -10,16 +10,17 @@ use crate::{
 use serde::Serialize;
 use serde_json::{Value, json, value::RawValue};
 use std::path::Path;
+
+const DOWNLOADS_ALLOW: &str = "DELETE, GET, HEAD, OPTIONS";
+mod downloads;
+pub use downloads::{downloads_route, downloads_route_in_scope};
+
 #[derive(Serialize)]
 struct HistoryList {
     ok: bool,
     entries: Vec<HistoryEntry>,
 }
-#[derive(Serialize)]
-struct DownloadsList {
-    ok: bool,
-    entries: Vec<DownloadEntry>,
-}
+
 fn first<'a>(query: &'a [(String, String)], name: &str) -> Option<&'a str> {
     query
         .iter()
@@ -117,6 +118,18 @@ fn body_issues(fields: Option<&RawFields>) -> Vec<Value> {
     }
     issues
 }
+type WorkspaceFilter<'a> = &'a mut dyn FnMut(&Utf16String) -> bool;
+
+pub fn history_route_in_scope(
+    dir: &Path, method: &str, query: &[(String, String)], body: &[u8], visible: WorkspaceFilter<'_>,
+) -> BrowserAnswer {
+    let now = now_iso();
+    if method == "POST" {
+        return history_route_at(dir, method, query, body, &now);
+    }
+    history_query(dir, method, query, Some(visible))
+}
+
 /// History route after session/permission authentication by the ingress.
 pub fn history_route(
     data_dir: &Path,
@@ -135,25 +148,6 @@ pub fn history_route_at(
     now: &str,
 ) -> BrowserAnswer {
     match method {
-        "OPTIONS" => BrowserAnswer::options("DELETE, GET, HEAD, OPTIONS, POST"),
-        "HEAD" => {
-            let mut a = history_route_at(data_dir, "GET", query, body, now);
-            a.body.clear();
-            a
-        }
-        "GET" => {
-            let issues = query_issues(query, true, false);
-            if !issues.is_empty() {
-                return refusal("browser_history_query_invalid", issues);
-            }
-            BrowserAnswer::serialized(
-                200,
-                &HistoryList {
-                    ok: true,
-                    entries: list_history(data_dir, &query_input(query, true)),
-                },
-            )
-        }
         "POST" => {
             let text = String::from_utf8_lossy(body);
             let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
@@ -185,56 +179,54 @@ pub fn history_route_at(
             };
             BrowserAnswer::json(200, &json!({"ok":true,"persisted":persisted}))
         }
-        "DELETE" => {
-            let issues = query_issues(query, false, true);
-            if !issues.is_empty() {
-                return refusal("browser_history_query_invalid", issues);
-            }
-            let mut input = query_input(query, false);
-            let ok = if let Some(url) = first(query, "url").map(trim).filter(|s| !s.is_empty()) {
-                input["url"] = json!(url);
-                remove_history(data_dir, &input)
-            } else {
-                clear_history(data_dir, &input)
-            };
-            BrowserAnswer::json(if ok { 200 } else { 500 }, &json!({"ok":ok}))
-        }
-        _ => BrowserAnswer::method_not_allowed(),
+        _ => history_query(data_dir, method, query, None),
     }
 }
-/// Downloads supports listing and clearing only; the CDP engine records rows.
-pub fn downloads_route(
+
+fn history_query(
     data_dir: &Path,
     method: &str,
     query: &[(String, String)],
-    _body: &[u8],
+    scope: Option<WorkspaceFilter<'_>>,
 ) -> BrowserAnswer {
     match method {
-        "OPTIONS" => BrowserAnswer::options("DELETE, GET, HEAD, OPTIONS"),
+        "OPTIONS" => BrowserAnswer::options("DELETE, GET, HEAD, OPTIONS, POST"),
         "HEAD" => {
-            let mut a = downloads_route(data_dir, "GET", query, _body);
+            let mut a = history_query(data_dir, "GET", query, scope);
             a.body.clear();
             a
         }
         "GET" => {
             let issues = query_issues(query, true, false);
             if !issues.is_empty() {
-                return refusal("browser_downloads_query_invalid", issues);
+                return refusal("browser_history_query_invalid", issues);
             }
-            BrowserAnswer::serialized(
-                200,
-                &DownloadsList {
-                    ok: true,
-                    entries: list_downloads(data_dir, &query_input(query, true)),
-                },
-            )
+            let input = query_input(query, true);
+            let entries = match scope {
+                Some(visible) => data::list_history_in_scope(data_dir, &input, visible),
+                None => list_history(data_dir, &input),
+            };
+            match entries {
+                Some(entries) => BrowserAnswer::serialized(200, &HistoryList { ok: true, entries }),
+                None => BrowserAnswer::json(500, &json!({"ok":false})),
+            }
         }
         "DELETE" => {
-            let issues = query_issues(query, false, false);
+            let issues = query_issues(query, false, true);
             if !issues.is_empty() {
-                return refusal("browser_downloads_query_invalid", issues);
+                return refusal("browser_history_query_invalid", issues);
             }
-            let ok = clear_downloads(data_dir, &query_input(query, false));
+            let mut input = query_input(query, false);
+            if let Some(url) = first(query, "url").map(trim).filter(|s| !s.is_empty()) {
+                input["url"] = json!(url);
+            }
+            let ok = if let Some(visible) = scope {
+                data::clear_in_scope(data_dir, HISTORY_FILE, &input, visible)
+            } else if input.get("url").is_some() {
+                remove_history(data_dir, &input)
+            } else {
+                clear_history(data_dir, &input)
+            };
             BrowserAnswer::json(if ok { 200 } else { 500 }, &json!({"ok":ok}))
         }
         _ => BrowserAnswer::method_not_allowed(),

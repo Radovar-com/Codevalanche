@@ -10,7 +10,7 @@ import type { CreateInitialStudioStateInput, StudioFileEditorState } from "./stu
 export function createInitialStudioFileEditorState(
   input: Pick<
     CreateInitialStudioStateInput,
-    "selectedPath" | "selectedFileContent" | "selectedWorkspaceId" | "defaultNewFilePath"
+    "selectedPath" | "selectedFileContent" | "selectedWorkspaceId" | "selectedAgentCopy" | "defaultNewFilePath"
   > = {},
 ): StudioFileEditorState {
   const content = input.selectedFileContent || ""
@@ -23,6 +23,7 @@ export function createInitialStudioFileEditorState(
     serverReadSeq: 0,
     serverWorkspaceId: input.selectedWorkspaceId ?? null,
     serverPath: input.selectedPath ?? null,
+    serverAgentCopy: input.selectedAgentCopy ?? null,
     draftRestored: false,
     draftPersistenceStatus: "idle",
     isSavingFile: false,
@@ -49,18 +50,26 @@ export function reduceStudioFileEditor(state: StudioState, action: StudioAction)
           draftPersistenceStatus: "idle",
         },
       }
-    case "fileEditor/markSaved":
+    case "fileEditor/markSaved": {
+      // The file keeps its own byte-order mark and line endings: the answer
+      // carries what it holds when that is not the text sent. Words typed
+      // while the save ran stay.
+      const written = typeof action.written === "string" ? action.written : action.content
+      const buffer = state.fileEditor.codeContent
+      const unchanged = normalizeCodevalancheStudioEditorLineEndings(buffer) === normalizeCodevalancheStudioEditorLineEndings(action.content)
       return {
         ...state,
         fileEditor: {
           ...state.fileEditor,
-          baselineCodeContent: action.content,
+          codeContent: written !== action.content && unchanged ? written : buffer,
+          baselineCodeContent: written,
           baselineIsAbsent: false,
           pendingSaveContent: null,
           draftRestored: false,
           draftPersistenceStatus: "idle",
         },
       }
+    }
     case "fileEditor/setSaving":
       return {
         ...state,
@@ -121,7 +130,7 @@ export function reduceStudioFileEditor(state: StudioState, action: StudioAction)
           !== normalizeCodevalancheStudioEditorLineEndings(editor.baselineCodeContent)
       // A buffer the user is already typing in always wins over a stored draft.
       if (isLiveDirty) return state
-      if (action.serverContent !== null && action.serverContent === action.baseline) {
+      if (!action.unsure && action.serverContent !== null && action.serverContent === action.baseline) {
         return {
           ...state,
           fileEditor: {
@@ -136,7 +145,8 @@ export function reduceStudioFileEditor(state: StudioState, action: StudioAction)
         }
       }
       // The file moved on (edited or deleted) while the draft slept: restore
-      // ours and surface the difference as a typed conflict.
+      // ours and surface the difference as a typed conflict. So does a draft
+      // that may belong to another copy, whatever this file holds.
       return {
         ...state,
         fileEditor: {
@@ -144,9 +154,12 @@ export function reduceStudioFileEditor(state: StudioState, action: StudioAction)
           codeContent: action.content,
           baselineCodeContent: action.baseline,
           baselineIsAbsent: false,
-          conflict: action.serverContent === null
-            ? { kind: "external_delete", base: action.baseline, theirs: null }
-            : { kind: "external_edit", base: action.baseline, theirs: action.serverContent },
+          conflict: {
+            kind: action.serverContent === null ? "external_delete" : "external_edit",
+            base: action.baseline,
+            theirs: action.serverContent,
+            ...(action.unsure ? { unsureDraft: true as const } : {}),
+          },
           draftRestored: true,
           draftPersistenceStatus: "saved",
         },
@@ -308,6 +321,11 @@ export function reduceStudioFileEditor(state: StudioState, action: StudioAction)
   }
 }
 
+/** The buffer holds a draft nobody has yet said belongs to this file. */
+export function isUnsureStudioFileDraft(conflict: StudioFileEditorState["conflict"]) {
+  return conflict !== null && conflict.kind !== "external_unsupported" && conflict.unsureDraft === true
+}
+
 // Decides what a fresh server read means for the open buffer. The invariants,
 // in order: stale reads are ignored; a different file adopts wholesale; our
 // own save echo rebases the baseline; unchanged disk is a no-op; a clean
@@ -324,9 +342,13 @@ function reconcileServerFile(
     serverReadSeq: action.seq,
     serverWorkspaceId: action.workspaceId,
     serverPath: action.path,
+    serverAgentCopy: action.agentCopy ?? null,
   }
 
+  // The same path in another copy is another file, as in another project: its
+  // unsaved text is kept as that copy's draft.
   const isWorkspaceSwitch = action.workspaceId !== editor.serverWorkspaceId
+    || (action.agentCopy ?? null) !== editor.serverAgentCopy
   const isFileSwitch = isWorkspaceSwitch || action.path !== editor.serverPath
   const isDirty = editor.baselineIsAbsent || (
     normalizeCodevalancheStudioEditorLineEndings(editor.codeContent)
@@ -349,6 +371,7 @@ function reconcileServerFile(
     }
   }
 
+  const unsureDraft: { unsureDraft?: true } = isUnsureStudioFileDraft(editor.conflict) ? { unsureDraft: true } : {}
   if (action.content === null) {
     return {
       ...state,
@@ -358,6 +381,7 @@ function reconcileServerFile(
           kind: "external_delete",
           base: editor.conflict?.base ?? editor.baselineCodeContent,
           theirs: null,
+          ...unsureDraft,
         },
       },
     }
@@ -378,6 +402,7 @@ function reconcileServerFile(
   if (!editor.baselineIsAbsent && action.content === editor.baselineCodeContent) {
     // Disk matches the buffer's base again (includes an identical recreate
     // after an external delete): nothing external is left to resolve.
+    if (unsureDraft.unsureDraft) return { ...state, fileEditor: withRead }
     return { ...state, fileEditor: { ...withRead, conflict: null } }
   }
 
@@ -402,6 +427,7 @@ function reconcileServerFile(
         kind: "external_edit",
         base: editor.conflict?.base ?? editor.baselineCodeContent,
         theirs: action.content,
+        ...unsureDraft,
       },
     },
   }
@@ -420,6 +446,7 @@ function reconcileServerUnsupported(
       serverReadSeq: action.seq,
       serverWorkspaceId: action.workspaceId,
       serverPath: action.path,
+      serverAgentCopy: action.agentCopy ?? null,
       conflict: {
         kind: "external_unsupported",
         base: editor.conflict?.base ?? editor.baselineCodeContent,

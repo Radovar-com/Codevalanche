@@ -127,6 +127,8 @@ fn forget_deleted_chats_later(store: &Arc<RuntimeStore>, base: codevalanche_proj
         .name("journal-forget-deleted".into())
         .spawn(move || {
             std::thread::sleep(delay);
+            // The first copies for Undo made for a message that was never sent.
+            let _ = codevalanche_fs_journal::turn::discard_unused_preparations(&base.profile_dir);
             let Some(store) = store.upgrade() else { return };
             let accounts = background_resume::scheduler_tenants(&base.storage_root)
                 .into_iter()

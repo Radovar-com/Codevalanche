@@ -187,6 +187,12 @@ function evaluateTypeScript(node, where) {
     node = node.expression
   }
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return { kind: "string", value: node.text }
+  // A route typed through the generated route catalog: `codevalancheRoutePath("/api/...")`
+  // with no parameters returns that literal path, unchanged.
+  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "codevalancheRoutePath"
+    && node.arguments.length === 1 && ts.isStringLiteral(node.arguments[0]) && !node.arguments[0].text.includes(":")) {
+    return { kind: "string", value: node.arguments[0].text }
+  }
   if (ts.isArrayLiteralExpression(node)) {
     const items = node.elements.map((element) => {
       if (!ts.isStringLiteral(element) && !ts.isNoSubstitutionTemplateLiteral(element)) {

@@ -14,6 +14,6 @@ export const CODEVALANCHE_BROWSER_AGENT_MESSAGES_ID: Readonly<Record<Codevalanch
   "studio.browserAgent.giveBack": "Kembalikan",
   "studio.browserAgent.youHaveTab": "Tab ini sedang Anda pegang. {agent} menunggu sampai Anda mengembalikannya.",
   "studio.browserAgent.waitingTakenOver": "{agent} menunggu: Anda mengambil alih tab browser",
-  "studio.browserAgent.agentTakenOver": "Orang tersebut telah mengambil alih tab ini.",
-  "studio.browserAgent.agentGivenBack": "Orang tersebut mengembalikan tab. Halaman mungkin telah berubah; lihat lagi sebelum bertindak.",
+  "studio.browserAgent.agentTakenOver": "Pengguna telah mengambil alih tab ini.",
+  "studio.browserAgent.agentGivenBack": "Pengguna mengembalikan tab. Halaman mungkin telah berubah; lihat lagi sebelum bertindak.",
 }

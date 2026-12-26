@@ -37,6 +37,62 @@ Rules:
 
 ---
 
+## v1.1.91 — 2026-12-26
+
+### New Features
+- Pages have their own place in the left menu, with a preview of each one.
+- The Tasks page shows work in columns, and a project opens with one click on its card.
+- With the Codex models that offer it, an agent can work in Persistent mode until the job is done.
+- Settings show your Claude limits and when they reset.
+- The app is now available in Tamil too, its 18th language.
+- Ctrl and the mouse wheel make the whole window larger or smaller.
+
+### Improvements
+- The conversation says what is being prepared while you wait for an agent's first message.
+- The first message of the day no longer waits for a long check of the project's files.
+- On Automatic, Codex and Claude continue the same conversation instead of starting over with every message.
+- Project instructions stay in view while an agent works, and one button sends the current ones to the agents already at work.
+- Before an agent starts you can see which rules and notes it receives, and the team panel can show the work of one agent only.
+- Questions show the recommended answer.
+- With no model chosen, a new conversation opens on the model Claude recommends.
+- The Effort picker shows its moving stream at every step, faster with each one.
+- Menus open over the built-in browser at once; the page stays live underneath.
+- Usage & Stats counts every answer again, says since when it counts, and shows a dash instead of a zero for what it cannot know.
+- Each provider and agent shows its own mark.
+- The Changes panel explains when to review a file and a folder together.
+- A folder on the network, or a linked settings file, is now explained in plain words.
+- Korean texts read more naturally.
+- On Linux, the Terminal opens and the row under the message box shows in full.
+
+### Bug Fixes
+- Stop works from the very first moment of an answer, also when there is text in the message box or a message follows at once.
+- Stop also stops the helper agents that Codex started.
+- With Codex on Automatic and full access, the first message in a new Git project is no longer refused.
+- On Automatic, the agents a Coordinator starts now begin their work.
+- A message the agent refuses comes back to its own conversation's box, next to what you typed since, and is kept when you switch projects.
+- A message goes to the conversation on screen when you press Send, and everything you type right after "+" stays in the new message.
+- A file sent while an agent works reaches the right conversation, and sending a message again keeps its files with it.
+- A queued message joins the conversation it was written in, and editing it keeps the draft and attachments you were working on.
+- A project whose folder was moved stays open, says what happened and lets you choose the new place.
+- A project stays in the list while its agent waits for a usage limit.
+- An agent you answered after a restart keeps working instead of showing as stopped.
+- Codex continues the conversation after you change its access, voice or instructions, and checks the selected account again if the sign-in changes.
+- After recovery, the previous turn shows Undo when its file history is ready, and Undo works again after a task passed on by the Coordinator.
+- An automation's conversation opened while it works shows the live answer and its approval, and goes on with the model that did the work.
+- When the AI service is down, the message says so, and an answer that broke off part way says why.
+- When you switch models, the latest request takes priority over older examples in a limited context window.
+- Importing a conversation again keeps its questions and replies together.
+- A test run in which every test was skipped no longer counts as passed.
+- Files in a Git commit follow the selection you reviewed, and Git changes load in very large repositories.
+- Pull request status takes pending, failed and incomplete checks into account.
+- Snapshot reviews stay open when the app cannot verify the restored files.
+- "Check the address" no longer appears above a preview that works, and "Multiple turns used this folder" no longer appears for an answer in words only.
+- Tasks outside a project no longer show a branch name, and a closed terminal shows no exit code.
+- After the first setup, your first message works in the project you chose.
+- The empty space above "Working" is gone, and the Coordinator's end line counts only the time its agents worked.
+- "Run on" no longer gets in the way of Send in an existing conversation.
+- Linux: an agent whose answer failed no longer keeps its folder busy, and the app no longer asks to unlock the keyring when nothing was ever saved there.
+
 ## v1.1.90 — 2026-12-22
 
 ### New Features

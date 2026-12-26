@@ -6,6 +6,15 @@ import {
   type BrowserVisibilitySource,
 } from "../../../lib/ui/browserTimer.ts"
 
+const FILES_SHOWN = 3
+
+/** Why a branch was not opened, when files Git ignores here stand where that branch has its own. */
+export function codevalancheStudioIgnoredFilesNotice(files: readonly string[] | undefined): string | null {
+  if (!files?.length) return null
+  const more = files.length - FILES_SHOWN
+  return studioT("studio.git.ignoredFilesInTheWay", { files: files.slice(0, FILES_SHOWN).join(", ") + (more > 0 ? ` +${more}` : "") })
+}
+
 type CodevalancheStudioActivityGitBranch = {
   name: string
   kind: "local" | "remote"
@@ -239,7 +248,8 @@ export function resolveCodevalancheStudioActivityGitActionGate(
     return deny("branch_name_required", "Enter a branch name.")
   }
   if (action === "checkout_branch") {
-    const branch = state.branches.find((candidate) => candidate.kind === "local" && candidate.name === input.branchName)
+    const named = state.branches.filter((candidate) => candidate.name === input.branchName)
+    const branch = named.find((candidate) => candidate.kind === "local") ?? named[0]
     if (!branch) return deny("branch_not_found", "Choose a local branch.")
     if (branch.current) return deny("branch_already_checked_out", `${branch.name} is already checked out.`)
     if (branch.worktreePath && branch.worktreePath !== state.repositoryRoot) {
@@ -354,6 +364,7 @@ export function buildCodevalancheStudioActivityPullRequestFixPrompt(input: {
   conflictState: "conflicting" | "mergeable" | "unknown"
   failedChecks: Array<string | CodevalancheStudioPullRequestFailedCheck>
   reviewComments: Array<{ path: string | null; line: number | null; body: string }>
+  reviewCommentsIncomplete?: boolean
 }) {
   const lines = [
     `Fix pull request #${input.number}: ${input.title}`,
@@ -376,9 +387,10 @@ export function buildCodevalancheStudioActivityPullRequestFixPrompt(input: {
   const footer = "Run focused checks and summarize every change and unresolved blocker."
   if (input.reviewComments.length) {
     lines.push("Address these review comments:")
-    const comments = input.reviewComments.slice(0, 20)
+    // From the oldest to the newest: the last remarks are the ones still open.
+    const comments = input.reviewComments.slice(-20)
     const remaining = input.reviewComments.length - comments.length
-    const omission = remaining ? `… and ${remaining} more review comments` : ""
+    const omission = remaining ? `… and ${remaining} more review comments, older than these` : ""
     const locations = comments.map((comment) => comment.path ? `${comment.path}${comment.line ? `:${comment.line}` : ""}` : "General")
     const fixedSize = [...lines, ...locations.map((location) => `- ${location}: `), ...(omission ? [omission] : []), footer].join("\n").length
     let available = Math.max(0, 12_000 - fixedSize)
@@ -391,6 +403,7 @@ export function buildCodevalancheStudioActivityPullRequestFixPrompt(input: {
     }
     if (omission) lines.push(omission)
   }
+  if (input.reviewCommentsIncomplete) lines.push(`Some review comments could not be read here. Read them on the pull request itself (gh pr view ${input.number} --comments) before you finish.`)
   lines.push(footer)
   return lines.join("\n")
 }

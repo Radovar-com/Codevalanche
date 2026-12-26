@@ -102,6 +102,7 @@ export function placeAgentChatGoalLineInComposer(input: {
 export async function createAgentChatGoalConversation(input: {
   workspaceId: string
   objective: string
+  idempotencyKey?: string
   fetchImpl?: typeof fetch
 }): Promise<AgentChatGoalConversationResult> {
   const refusal = { ok: false as const, error: createCodevalancheStudioMessage("studio.goal.couldNotStartConversation") }
@@ -113,7 +114,7 @@ export async function createAgentChatGoalConversation(input: {
       {
         method: request.method,
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ title: buildGoalConversationTitle(input.objective) }),
+        body: JSON.stringify({ title: buildGoalConversationTitle(input.objective), idempotencyKey: input.idempotencyKey }),
       },
     )
     const payload = await response.json().catch(() => ({})) as { conversation?: { id?: unknown } }

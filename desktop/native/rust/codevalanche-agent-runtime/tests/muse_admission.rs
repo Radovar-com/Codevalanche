@@ -11,6 +11,9 @@ use codevalanche_agent_runtime::{
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path};
 
+#[path = "support/child_witness.rs"]
+mod child_witness;
+
 fn oracle() -> Value {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../tests/fixtures/fn3-agent-runtime/muse-admission-node.json");
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
@@ -44,6 +47,7 @@ fn the_key_reaches_only_the_run_environment_and_its_redaction_list() {
         ("PATH".to_owned(), temp.path().join("bin").to_string_lossy().into_owned()),
         ("META_API_KEY".to_owned(), "ambient-personal-key".to_owned()),
     ]);
+    let env = child_witness::inside_the_app(&env);
     let workspace = temp.path().join("work");
     let admitted = admission::admit(
         &admission::Request { input: &request["input"], policy_context: &request["policyContext"], run_id: request["runId"].as_str(), workspace: &workspace, env: &env },
@@ -55,6 +59,8 @@ fn the_key_reaches_only_the_run_environment_and_its_redaction_list() {
     assert!(!format!("{admitted:?}").contains("synthetic-dedicated-key-0001"));
     assert_eq!(admitted.environment["TBH_CREDENTIAL_BACKEND"], "file");
     assert_eq!(admitted.environment["MUSE_EXPERIMENTAL_SDK_ENABLED"], "on");
+    // V16: of all the app holds, the child has the leased key alone.
+    assert_eq!(child_witness::reached(&admitted.environment, &[]), ["META_API_KEY"]);
     // Without a connections owner every key binding is refused.
     let refused = admission::admit(
         &admission::Request { input: &request["input"], policy_context: &request["policyContext"], run_id: request["runId"].as_str(), workspace: &workspace, env: &env },

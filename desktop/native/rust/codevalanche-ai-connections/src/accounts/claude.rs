@@ -4,8 +4,6 @@ use super::{
 };
 use crate::{storage, Context};
 use serde_json::{json, Value};
-#[cfg(unix)]
-use std::time::UNIX_EPOCH;
 use std::{
     collections::BTreeMap,
     fs,
@@ -88,79 +86,7 @@ impl Status {
         self.installed && self.present && self.state == "verified"
     }
 }
-pub fn fingerprint(path: &Path) -> Option<String> {
-    if !profiles::plain_path(path) {
-        return None;
-    }
-    let file = fs::File::open(path).ok()?;
-    let m = file.metadata().ok()?;
-    if !m.is_file() || m.len() == 0 {
-        return None;
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::{fs::MetadataExt, io::AsRawHandle};
-        use windows_sys::Win32::Storage::FileSystem::{
-            FileBasicInfo, GetFileInformationByHandle, GetFileInformationByHandleEx,
-            BY_HANDLE_FILE_INFORMATION, FILE_BASIC_INFO,
-        };
-        let mut info = std::mem::MaybeUninit::<BY_HANDLE_FILE_INFORMATION>::uninit();
-        let mut basic = std::mem::MaybeUninit::<FILE_BASIC_INFO>::uninit();
-        // SAFETY: both records are correctly sized outputs and the file owns its handle.
-        if unsafe { GetFileInformationByHandle(file.as_raw_handle(), info.as_mut_ptr()) } == 0
-            || unsafe {
-                GetFileInformationByHandleEx(
-                    file.as_raw_handle(),
-                    FileBasicInfo,
-                    basic.as_mut_ptr().cast(),
-                    std::mem::size_of::<FILE_BASIC_INFO>() as u32,
-                )
-            } == 0
-        {
-            return None;
-        }
-        // SAFETY: successful calls initialized both output records.
-        let info = unsafe { info.assume_init() };
-        let basic = unsafe { basic.assume_init() };
-        if info.nNumberOfLinks != 1 {
-            return None;
-        }
-        let ns = |ticks: i64| (i128::from(ticks) - 116444736000000000i128) * 100;
-        return Some(format!(
-            "{}:{}:{}:{}:{}:{}",
-            info.dwVolumeSerialNumber,
-            (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow),
-            m.len(),
-            ns(m.creation_time() as i64),
-            ns(m.last_write_time() as i64),
-            ns(basic.ChangeTime)
-        ));
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        let birth = m
-            .created()
-            .ok()?
-            .duration_since(UNIX_EPOCH)
-            .ok()?
-            .as_nanos();
-        Some(format!(
-            "{}:{}:{}:{}:{}:{}",
-            m.dev(),
-            m.ino(),
-            m.len(),
-            birth,
-            i128::from(m.mtime()) * 1_000_000_000 + i128::from(m.mtime_nsec()),
-            i128::from(m.ctime()) * 1_000_000_000 + i128::from(m.ctime_nsec())
-        ))
-    }
-    #[cfg(not(any(windows, unix)))]
-    {
-        let _ = UNIX_EPOCH;
-        None
-    }
-}
+pub use codevalanche_local_ai::executable::fingerprint;
 pub fn marker_path(ctx: &Context, home: &Path) -> PathBuf {
     let base = ctx
         .env("CODEVALANCHE_DESKTOP_CLAUDE_VERIFICATION_PATH")
@@ -194,6 +120,11 @@ pub fn marker_path(ctx: &Context, home: &Path) -> PathBuf {
     }
     base
 }
+fn identity_conflict(ctx: &Context, home: &Path) -> bool {
+    super::identity::default_claude_home(home, &ctx.env)
+        && super::identity::conflicting_claude_accounts(home)
+}
+
 pub fn detect(ctx: &Context, home: &Path) -> Status {
     let executable = process::executable(ctx, Provider::Claude);
     let path = home.join(".credentials.json");
@@ -226,6 +157,7 @@ pub fn detect(ctx: &Context, home: &Path) -> Status {
         "missing"
     } else {
         match marker.as_ref().and_then(|v| v["state"].as_str()) {
+            Some("verified") if identity_conflict(ctx, home) => "unverified",
             Some("verified") => "verified",
             Some("invalid") => "invalid",
             _ => "unverified",
@@ -427,6 +359,13 @@ fn probe_with_window(ctx: &Context, home: &Path, reuse: Option<std::time::Durati
     if !ctx.secret_authority_current() {
         return stale_probe(status);
     }
+    if identity_conflict(ctx, home) {
+        flight.proof = None;
+        flight.last_verified_account = None;
+        // Asking again cannot settle this, and nothing is pending: a new sign-in does.
+        status.recorded = true;
+        return (unverified_probe(status), "Claude authentication status could not be verified locally. Reconnect Claude Code, then retry.".into());
+    }
     if let Some(reuse_window) = reuse.filter(|_| status.installed && status.present) {
         if let Some((at, at_ctx_ms, proof, message)) = &flight.proof {
             let ctx_fresh = ctx.now_ms >= *at_ctx_ms
@@ -454,6 +393,11 @@ fn probe_with_window(ctx: &Context, home: &Path, reuse: Option<std::time::Durati
     if !ctx.secret_authority_current() {
         flight.proof = None;
         return stale_probe(current);
+    }
+    if identity_conflict(ctx, home) {
+        flight.proof = None;
+        flight.last_verified_account = None;
+        return (unverified_probe(current), "Claude authentication state changed during verification. Refresh status again.".into());
     }
     let credential_changed = current.fingerprint != result.0.fingerprint;
     // Logout can replace the verified marker after this probe starts, while the
@@ -549,6 +493,9 @@ fn probe_live(ctx: &Context, home: &Path, mut status: Status, cwd: Option<&Path>
             .is_some_and(|v| v["state"] == "invalid" && v["refusedByRun"] == true)
         {
             return(status,"Claude refused the saved session during a run: the sign-in expired. Sign in to Claude Code again.".into());
+        }
+        if identity_conflict(ctx, home) {
+            return (unverified_probe(status), "Claude authentication state changed during verification. Refresh status again.".into());
         }
         let plan = profiles::text(&parsed["subscriptionType"]).filter(|p| p.chars().count() <= 128);
         if record(ctx, &status, "verified", plan.as_deref()) {

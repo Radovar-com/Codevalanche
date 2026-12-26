@@ -1,6 +1,7 @@
 //! Replays Node's automation executor and runner answers
 //! (`scripts/fn7/automation-executor-oracle.mts`).
 use super::*;
+use crate::native_composition::agents_automations_restart::cut_by_restart;
 
 fn vectors() -> Value {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/fn7-automations/automation-executor-node.json");
@@ -216,6 +217,18 @@ fn a_run_parked_on_its_usage_limit_stays_in_custody_and_is_never_settled_as_fail
     stopped["status"] = json!("cancel_requested");
     assert!(!hosted_run_in_custody(false, &stopped));
     assert_eq!(settle(&project_settled(&stopped, "r", None)).outcome, CompletionOutcomeV1::Canceled);
+}
+
+/// A crash leaves the run's agent call failed by the restart, and the resume
+/// closes the run as cancelled. Only that is told apart from the owner's Stop.
+#[test]
+fn a_run_the_restart_cut_is_not_told_as_stopped_by_the_owner() {
+    let cut = json!({"runId": "r", "status": "cancelled", "toolCalls": [{"capabilityId": "external_agent.run", "status": "failed",
+        "error": {"code": "external_agent_interrupted_by_runtime_restart", "message": "Codevalanche restarted while the external agent was running."}}]});
+    assert_eq!(settle(&project_settled(&cut, "r", None)).outcome, CompletionOutcomeV1::Canceled);
+    assert!(cut_by_restart(&cut));
+    let stopped = json!({"runId": "r", "status": "cancelled", "toolCalls": [{"capabilityId": "external_agent.run", "status": "cancelled"}]});
+    assert!(!cut_by_restart(&stopped));
 }
 
 /// A delivery whose project was deleted while it was starting (the start was

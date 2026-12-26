@@ -43,12 +43,28 @@ type FolderState =
 export function CodevalancheStudioIgnoredTreeFolder(input: {
   entry: CodevalancheWorkspaceTreeEntry
   depth: number
+  /** The list this folder was drawn from: a newer one means its files may have changed too. */
+  tree: readonly CodevalancheWorkspaceTreeEntry[]
   load: CodevalancheStudioIgnoredFolderLoader | null
   renderEntry: (entry: CodevalancheWorkspaceTreeEntry, depth: number) => ReactNode
 }) {
   const [state, setState] = useState<FolderState>({ status: "closed" })
   const requestRef = useRef<AbortController | null>(null)
   useEffect(() => () => requestRef.current?.abort(), [])
+
+  // The rows on screen stay until the folder's fresh ones arrive, or if they never do.
+  const treeRef = useRef(input.tree)
+  useEffect(() => {
+    if (treeRef.current === input.tree) return
+    treeRef.current = input.tree
+    if (state.status !== "open" || !input.load) return
+    requestRef.current?.abort()
+    const controller = new AbortController()
+    requestRef.current = controller
+    input.load(input.entry.path, controller.signal).then((listing) => {
+      if (!controller.signal.aborted) setState({ status: "open", listing })
+    }, () => {})
+  }, [input.tree])
 
   const expanded = state.status !== "closed"
   const ignoredLabel = studioT("studio.files.ignoredByGit")

@@ -14,6 +14,7 @@ pub mod auto_antigravity;
 pub mod dedicated_probe;
 pub mod distribution;
 pub mod flow;
+mod install_dirs;
 pub mod kimi_login;
 pub mod package_install;
 pub mod probe;

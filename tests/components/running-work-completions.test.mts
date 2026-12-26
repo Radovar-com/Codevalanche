@@ -340,3 +340,25 @@ test("a disappeared worker row cannot clear known background children before the
   await t.waitFor(() => assert.equal(sent.length, 1))
   assert.equal(sent[0]!.event, "failure")
 })
+
+// F06 (23 Dec 2026): the end of the work is not announced over a check nobody confirmed.
+test("the final alert waits for a check that runs or that the owner still has to settle, then comes once", async t => {
+  const { finish, sent, view, change, flush } = await setup(t)
+  team(view)
+  const task = (over: object) => [{ assignmentId: "agent1", title: "Agent 1", state: "done_not_verified", ...over }] as unknown as ProjectsOverviewView["tasks"]
+  const done = () => sent.filter(row => row.event === "finished" || row.event === "failure").length
+  view.tasks = task({ check: { outcome: "unable", checking: true } })
+  change()
+  await flush(finish(event("c1", "r1")))
+  assert.equal(done(), 0, "the check runs")
+  view.tasks = task({ check: { outcome: "unable" }, ownerStatus: { group: "needs_owner", ownerNeed: "accept_or_send_back" } })
+  change()
+  await flush()
+  assert.equal(done(), 0, "the owner has not settled it")
+  view.tasks = task({ check: { outcome: "passed" }, ownerStatus: { group: "can_close", ownerNeed: null } })
+  change()
+  await t.waitFor(() => assert.equal(done(), 1))
+  change()
+  await flush()
+  assert.equal(done(), 1, "once")
+})

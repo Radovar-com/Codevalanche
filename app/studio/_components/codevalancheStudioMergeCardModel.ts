@@ -1,5 +1,6 @@
 import type { ProjectsOverviewTask } from "../../../lib/projects/codevalancheProjectsView.ts"
-import { codevalancheStudioEvidenceKindKey } from "./codevalancheStudioEvidenceModel.ts"
+import { codevalancheStudioSubmoduleNote, codevalancheStudioEvidenceKindKey, codevalancheStudioSkippedTests, isCodevalancheStudioCheckFailed } from "./codevalancheStudioEvidenceModel.ts"
+import { isCodevalancheAppMadeBranch } from "./codevalancheStudioProjectSidebarGroupsModel.ts"
 
 /**
  * n10 U1a (Maintainer's mandate "Coordonator nota 10", 14 Nov 2026): what the owner sees and can do about
@@ -39,6 +40,11 @@ const CANCEL: MergeCardAction = { taskAction: "merge_cancel", label: `${K}cancel
 const AGAIN: MergeCardAction = { taskAction: "merge_again", label: `${K}again` }
 const UNDO: MergeCardAction = { taskAction: "merge_undo", label: "studio.coordinator.band.mergeUndo" }
 
+/** What the owner's choice is about, as the engine read it for this card: a list or a version made since is refused, never accepted by an old click. */
+export function codevalancheStudioMergeNote(merge: Merge | null | undefined): string | undefined {
+  return merge?.teamRevision ?? merge?.version
+}
+
 /** Why a file was held (K5.3), as the engine names it. */
 const WHY: Record<string, string> = { name: `${K}why.name`, content: `${K}why.content`, size: `${K}why.size`, build: `${K}why.build`, hooks: `${K}why.hooks` }
 const WAITING = new Set(["dirty", "base_moved", "untracked_collision", "ignored_collision", "target_advanced", "identity"])
@@ -47,6 +53,14 @@ const UNDO_REASONS = new Set(["head_moved", "branch_changed", "staged_changes", 
 
 /** n10 U1b.3: at most this many files are listed on "Merge?"; the count says how many there are. */
 const MERGE_CARD_LISTED_FILES = 10
+
+/**
+ * An agent's own copy sits on a branch the app named after its conversation ("projects/worker-" and 20 signs, after
+ * the owner's prefix, if any). That name says nothing to a reader: the sentence speaks of the agent's work instead.
+ */
+export function codevalancheStudioMergeSentence<Key extends string>(key: Key, branch: string | null | undefined): Key | `${Key}Copy` {
+  return isCodevalancheAppMadeBranch(branch ?? "") ? `${key}Copy` : key
+}
 
 export function codevalancheStudioMergeCard(task: Pick<ProjectsOverviewTask, "title"> & { merge?: Merge | null; check?: ProjectsOverviewTask["check"] | null }): MergeCardSpec | null {
   const merge = task.merge as (Merge & Record<string, unknown>) | null | undefined
@@ -59,7 +73,7 @@ export function codevalancheStudioMergeCard(task: Pick<ProjectsOverviewTask, "ti
     return { path: diff.path, text: lines.slice(0, 200).join("\n"), unavailable: diff.unavailable === true,
       remaining: (Number.isSafeInteger(diff.remaining) && diff.remaining > 0 ? diff.remaining : 0) + Math.max(0, lines.length - 200) }
   })
-  const at = { branch, target }
+  const at = { branch, target }, named = (key: string) => codevalancheStudioMergeSentence(key, branch)
   const card = (spec: Omit<MergeCardSpec, "key" | "files"> & { files?: MergeCardFile[] }): MergeCardSpec =>
     ({ key: `${state}:${reason ?? ""}`, files: [], ...spec })
 
@@ -74,8 +88,9 @@ export function codevalancheStudioMergeCard(task: Pick<ProjectsOverviewTask, "ti
         actions: [{ ...MERGE, label: K + "teamApply" }, { ...DONT, label: K + "teamDiscard" }] }
     }
     if (state === "declined" || state === "undone") return card({ form: "line", tone: "neutral", icon: "undo", title: null,
-      lines: [{ key: state === "declined" ? K + "declined" : "studio.coordinator.band.mergeUndone", values: at }], actions: [] })
+      lines: [{ key: named(state === "declined" ? K + "declined" : "studio.coordinator.band.mergeUndone"), values: at }], actions: [] })
   }
+  const skipped = codevalancheStudioSkippedTests(task.check)
   switch (state) {
     // (j) "Merge?": the task, how many files, and what checked it.
     // n10 U1b.3: with the app's evidence, the count, the first ten files, how many more, how it was
@@ -97,7 +112,7 @@ export function codevalancheStudioMergeCard(task: Pick<ProjectsOverviewTask, "ti
         lead: [...remade, count], files: files.slice(0, MERGE_CARD_LISTED_FILES).map(path => ({ path, why: null })),
         lines: [
           ...files.length > MERGE_CARD_LISTED_FILES ? [{ key: `${K}readyMore`, values: { count: files.length - MERGE_CARD_LISTED_FILES } }] : [],
-          { key: "studio.coordinator.evidence.verified", keys: { how: codevalancheStudioEvidenceKindKey(evidence.kind) } },
+          { key: "studio.coordinator.evidence.verified", keys: { how: codevalancheStudioEvidenceKindKey(evidence.kind) } }, ...skipped ? [skipped] : [],
           ...covers ? [{ key: `${K}readyCovers`, values: { covers } }] : [],
         ], actions: [MERGE, DONT] })
     }
@@ -144,13 +159,20 @@ export function codevalancheStudioMergeCard(task: Pick<ProjectsOverviewTask, "ti
       // (`files` here), which said "Files changed: 1" for two. An older stored hold without it says no count.
       const changed = typeof merge.changed === "number" && Number.isSafeInteger(merge.changed) && merge.changed >= files.length ? merge.changed : null
       return { ...held, lines: [...held.lines, ...changed !== null ? [{ key: `${K}readyFiles`, values: { count: changed } }] : [],
-        { key: "studio.coordinator.evidence.verified", keys: { how: codevalancheStudioEvidenceKindKey(evidence.kind) } },
+        { key: "studio.coordinator.evidence.verified", keys: { how: codevalancheStudioEvidenceKindKey(evidence.kind) } }, ...skipped ? [skipped] : [],
         ...covers ? [{ key: `${K}readyCovers`, values: { covers } }] : []] }
     }
     // (c) Waiting: why, which files, and "Try again" / "Cancel the merge"; a conflict asks who resolves it.
     case "conflict":
     case "waiting":
-      if (state === "conflict" || reason === "conflict") return card({ form: "card", tone: "warning", icon: "merge", title: { key: "studio.coordinator.merge.conflictTitle", values: at },
+      // Two agents of a team changed the same thing: the other one is named, and one of the two can be kept.
+      if (reason === "conflict" && merge.conflictWith?.length) return card({ form: "card", tone: "warning", icon: "merge",
+        title: { key: "studio.coordinator.merge.conflictTitleCopy", values: { target: merge.conflictWith.map(other => `“${other.title ?? ""}”`).join(", ") } },
+        ...(diffs.length ? { diffs } : {}),
+        lines: [files.length ? { key: "studio.coordinator.merge.conflictFiles", values: { files: files.join(", ") } } : { key: "studio.coordinator.merge.conflictPlain" }],
+        actions: [{ taskAction: "merge_coordinator", label: "studio.coordinator.merge.coordinator", primary: true }, { taskAction: "merge_this", label: "studio.coordinator.merge.keepThis" },
+          { taskAction: "merge_other", label: "studio.coordinator.merge.keepOther" }, { taskAction: "merge_mine", label: "studio.coordinator.merge.mine" }] })
+      if (state === "conflict" || reason === "conflict") return card({ form: "card", tone: "warning", icon: "merge", title: { key: named("studio.coordinator.merge.conflictTitle"), values: at },
         ...(diffs.length ? { diffs } : {}),
         lines: [files.length ? { key: "studio.coordinator.merge.conflictFiles", values: { files: files.join(", ") } } : { key: "studio.coordinator.merge.conflictPlain" }],
         actions: [{ taskAction: "merge_coordinator", label: "studio.coordinator.merge.coordinator", primary: true }, { taskAction: "merge_mine", label: "studio.coordinator.merge.mine" }, ...state === "waiting" ? [CANCEL] : []] })
@@ -159,30 +181,38 @@ export function codevalancheStudioMergeCard(task: Pick<ProjectsOverviewTask, "ti
         lines: [{ key: waitingKey(reason), values: at },
           ...files.length ? [{ key: `${K}files`, values: { files: files.join(", ") } }] : []],
         actions: [RETRY, CANCEL] })
-    case "failed":
+    case "failed": {
+      const note = typeof merge.note === "string" ? merge.note : ""
+      const link = reason === "git" ? codevalancheStudioSubmoduleNote(note, reason) : null
+      const line: MergeCardText = link ? { key: link.key, values: link.values }
+        : reason === "git" && note === "files_unknown" ? { key: "studio.coordinator.band.unverifiedPlain" }
+        : { key: `${K}failed.${reason && FAILED.has(reason) ? reason : "git"}`, values: { note } }
       return card({ form: "card", tone: "danger", icon: "failed", title: { key: `${K}failedTitle`, values: { target } },
-        lines: [{ key: `${K}failed.${reason && FAILED.has(reason) ? reason : "git"}`, values: { note: typeof merge.note === "string" ? merge.note : "" } }],
+        lines: [line],
         actions: [RETRY, DONT] })
+    }
     // (d) "Undo merge" only while it is offered; otherwise the line says why not.
     case "delivered": {
       const undo = (merge.undo ?? {}) as { offered?: boolean; reason?: string }
       const offered = undo.offered !== false
       const why = !offered && undo.reason && UNDO_REASONS.has(undo.reason) ? undo.reason : null
       return card({ form: "line", tone: "merge", icon: "merge", title: null,
-        lines: [{ key: "studio.coordinator.band.merged", values: at }, ...offered ? [] : [{ key: why ? `${K}undoReason.${why}` : "studio.coordinator.band.mergeUndoUnavailable", values: at }]],
+        lines: [{ key: named("studio.coordinator.band.merged"), values: at }, ...offered ? [] : [{ key: why ? `${K}undoReason.${why}` : "studio.coordinator.band.mergeUndoUnavailable", values: at }]],
         actions: offered ? [UNDO] : [] })
     }
     // After an undo or "Don't merge" (K5.14): it stays so, until "Merge again".
     case "undone":
-      return card({ form: "line", tone: "neutral", icon: "undo", title: null, lines: [{ key: "studio.coordinator.band.mergeUndone", values: at }], actions: [AGAIN] })
+      return card({ form: "line", tone: "neutral", icon: "undo", title: null, lines: [{ key: named("studio.coordinator.band.mergeUndone"), values: at }], actions: [AGAIN] })
     case "declined":
-      return card({ form: "line", tone: "neutral", icon: "undo", title: null, lines: [{ key: `${K}declined`, values: at }], actions: [AGAIN] })
+      return card({ form: "line", tone: "neutral", icon: "undo", title: null, lines: [{ key: named(`${K}declined`), values: at }], actions: [AGAIN] })
     case "none":
+      // Dropped because its check failed: the check says it, and no file changed.
+      if (isCodevalancheStudioCheckFailed(task.check)) return null
       return reason === "stale" || reason === "check_changed"
         ? card({ form: "line", tone: "neutral", icon: "wait", title: null, lines: [{ key: `${K}stale` }], actions: [] }) : null
     // An older version's states, still readable.
     case "merged":
-      return card({ form: "line", tone: "merge", icon: "merge", title: null, lines: [{ key: "studio.coordinator.band.merged", values: at }], actions: [UNDO] })
+      return card({ form: "line", tone: "merge", icon: "merge", title: null, lines: [{ key: named("studio.coordinator.band.merged"), values: at }], actions: [UNDO] })
     case "owner":
       return card({ form: "line", tone: "neutral", icon: "merge", title: null, lines: [{ key: "studio.coordinator.band.mergeYours" }], actions: [] })
     case "resolving":

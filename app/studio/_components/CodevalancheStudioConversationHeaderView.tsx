@@ -7,6 +7,8 @@ export function CodevalancheStudioConversationHeaderView(input: {
   /** In place of the plain title, e.g. the conversation picker (SPEC-DECISIONS §4); `title` then names nothing on screen. */
   titleSlot?: ReactNode
   titleActions?: ReactNode
+  /** Before the title: the way back to the project's Coordinator. */
+  leading?: ReactNode
   controls?: ReactNode
   children?: ReactNode
 }) {
@@ -16,6 +18,7 @@ export function CodevalancheStudioConversationHeaderView(input: {
   <div data-conversation-header className="box-border h-10 min-h-10 shrink-0 border-b border-[var(--cv-border-subtle)] bg-[var(--cv-surface)] px-4">
     <div className="flex h-full items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2">
+        {input.leading}
         {input.titleSlot ?? <h1 className="min-w-0 truncate text-platform-label font-semibold tracking-[var(--cv-tracking-heading)] text-[var(--codevalanche-neutral-900)]">{input.title}</h1>}
         {input.titleActions}
       </div>

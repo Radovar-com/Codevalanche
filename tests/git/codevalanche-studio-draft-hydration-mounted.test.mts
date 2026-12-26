@@ -27,7 +27,7 @@ async function sourceParts(file: string, names: string[], hydration = false, opt
     }
     if (hydration && ts.isExpressionStatement(node) && ts.isCallExpression(node.expression)
       && node.expression.expression.getText(tree) === "useEffect"
-      && node.getText(tree).includes("fetchStudioWorkspaceComposerDraft({ workspaceId, conversationId })")) parts.hydration = node.getText(tree)
+      && node.getText(tree).includes("fetchStudioWorkspaceComposerDraft({ workspaceId, conversationId }")) parts.hydration = node.getText(tree)
     if (hydration && ts.isExpressionStatement(node) && ts.isCallExpression(node.expression)
       && node.expression.expression.getText(tree) === "useEffect"
       && node.getText(tree).includes("const transition = buildAgentChatWorkspaceRevisionTransition")) parts.revisionEffect = node.getText(tree)
@@ -78,7 +78,8 @@ async function prepareModules() {
   const selection = await sourceParts("app/studio/_components/containers/agentChatModelSelection.ts", ["applyAgentChatModelSelectionDecision"])
   const submittedClear = await sourceParts("app/studio/_components/containers/agentChatSubmittedDraftRestore.ts", ["clearAgentChatSubmittedComposerDraft"])
   // P3 (28 Nov 2026): a saved draft the transcript already holds as sent is not restored.
-  const alreadySent = await sourceParts("app/studio/_components/containers/agentChatDurableDraftAlreadySent.ts", ["CLOCK_SLACK_MS", "isDurableDraftAlreadySent"])
+  const alreadySent = await sourceParts("app/studio/_components/containers/agentChatDurableDraftAlreadySent.ts", ["CLOCK_SLACK_MS", "isDurableDraftAlreadySent"], false, ["keepUnsentDraftFiles"])
+  const draftFiles = await sourceParts("app/studio/_components/containers/studioComposerDraftAttachmentStorage.ts", ["normalizeStoredComposerDraftAttachment"])
   const storage = await sourceParts("app/studio/_components/containers/studioComposerDraftStorage.ts", ["buildStudioChatComposerDraft", "buildStudioChatComposerDraftId", "patchStudioChatComposerDraft", "normalizeWorkspaceRevisionToken", "normalizeStoredWorkspaceModelPreference", "normalizeStoredComposerDraftReasoning", "normalizeStoredComposerDraftMode",
     // The local restore keeps the chips already on screen (bug #4, 9 Oct 2026).
     "mergeRestoredComposerDraftAttachments", "mergeRestoredAttachmentLists"])
@@ -113,7 +114,11 @@ async function prepareModules() {
   const durableClient = await sourceParts("app/studio/_components/containers/studioDurableUiStateClient.ts", [
     "saveStudioWorkspaceComposerDraft", "draftWriteKey", "flushStudioWorkspaceComposerDraft",
     "flushPendingStudioDurableWrites", "workspaceUiStatePath", "durableWriteInit", "keepaliveFits",
-    "pendingDraftWrites", "draftWriteIntents", "draftBaseRevisions", "draftConflicts", "activeDraftReads", "draftWritesInFlight", "draftsTooLongToSave", "unconfirmedDraftWrites", "draftsFullAnnounced", "sameDraftOptions", "sameExecutionContext", "automaticChoiceIdentity", "readDraftWriteOutcome", "writeOverNewerRevision", "STUDIO_COMPOSER_DRAFTS_FULL_CODE",
+    "pendingDraftWrites", "draftWriteIntents", "draftBaseRevisions", "draftConflicts", "activeDraftReads", "draftWritesInFlight", "draftsTooLongToSave", "unconfirmedDraftWrites", "draftsFullAnnounced", "unansweredEdits", "readDraftWriteOutcome", "writeOverNewerRevision",
+  ])
+  // 1.1.91: judging a write's answer moved to its own module.
+  const writeOutcome = await sourceParts("app/studio/_components/containers/studioDraftWriteOutcome.ts", [
+    "STUDIO_COMPOSER_DRAFTS_FULL_CODE", "automaticChoiceIdentity", "sameDraftOptions", "sameExecutionContext", "inspectStudioDraftWrite",
   ])
   modules.durable = compile(`
     const STUDIO_DURABLE_DRAFT_DEBOUNCE_MS=250;const STUDIO_DURABLE_DRAFT_MAX_WAIT_MS=1000;const STUDIO_DURABLE_KEEPALIVE_MAX_BODY_BYTES=60000;
@@ -122,6 +127,8 @@ async function prepareModules() {
     const requestRouteWithin=(url,init)=>fetch(url,init);
     const {codevalancheRoutePath}=require('@/lib/generated/contracts/workspace-routes/index.ts');
     exports.toStudioUiComposerDraft=value=>({...value,references:value.references??[]});
+    const StudioUiComposerDraftSchema={safeParse:data=>({success:Boolean(data),data})};
+    ${Object.values(writeOutcome).join("\n")}
     ${Object.values(durableClient).join("\n")}
   `)
   modules["./studioComposerDraftStorage.ts"] = "module.exports=require('storage');"
@@ -160,6 +167,10 @@ async function prepareModules() {
     ${submittedClear.clearAgentChatSubmittedComposerDraft}
     ${alreadySent.CLOCK_SLACK_MS}
     ${alreadySent.isDurableDraftAlreadySent}
+    ${alreadySent.keepUnsentDraftFiles ?? ""}
+    const STUDIO_CHAT_TEXT_ATTACHMENT_PROMPT_PREVIEW_MAX_CHARS=4000;const isPreviewableStoredChatAttachmentMimeType=type=>type.startsWith('image/');
+    const buildStoredChatAttachmentPreviewUrl=(workspaceId,id)=>'preview:'+workspaceId+'/'+id;
+    ${draftFiles.normalizeStoredComposerDraftAttachment}
     const normalizeStudioUiModelPreference=value=>value?.modelId?value:null;
     ${preference.resolveStudioModelPreference}
     globalThis.stored=[];globalThis.writes=[];globalThis.reads=[];
@@ -207,7 +218,7 @@ async function prepareModules() {
       ${container.markFilledInModel ?? ''}
       ${container.readSavedConversationModel ?? ''}
       ${container.applySavedConversationModel ?? ''}
-      useEffect(()=>{const restoredDraft=${Boolean(initial.localModelOwned)}?composerDraftRef.current:null;const savedPreference=input.conversation?.modelPreference;${container.localModelProvenance ?? ""}},[activeConversationKey]);
+      useEffect(()=>{const restoredDraft=${Boolean(initial.localModelOwned)}?composerDraftRef.current:null;const savedPreference=input.conversation?.modelPreference;const openedWithoutModel=false;${container.localModelProvenance ?? ""}},[activeConversationKey]);
       const dispatchChatActionForConversation=(key,action)=>{if(key===activeConversationKeyRef.current)dispatch(action);};
       const workspaceRevisionWorkspaceIdRef=useRef('workspace');
       const latestObservedWorkspaceRevisionRef=useRef({revision:workspaceRevisionRef.current,updatedAt});
@@ -215,6 +226,8 @@ async function prepareModules() {
       const countAgentChatPendingQueuedPrompts=prompts=>prompts.length;
       ${container.setActiveComposerDraftWorkspaceRevision}
       ${container.revisionEffect}
+      // Nobody here chose a model app-wide (tests/chat/start-sends-to-the-saved-model.test.mts covers the reading of it).
+      const mayOpenOnDefaultModel=true;const setSavedModelAnswer=()=>{};
       const {readStoredComposerRunDraftState,writeStoredComposerRunDraftState,mergeRestoredComposerDraftAttachments}=require('storage');
       const readAuthorityBoundWorkspaceModelPreference=()=>null;
       // Q22: the local restore reads the last model the person chose (app-wide cache).
@@ -367,6 +380,34 @@ test("a reference-only durable draft restores without requiring body text", asyn
   const page = await mount(t)
   const result = await finish(page, durable({ body: "", references: [FILE_REFERENCE] }))
   assert.deepEqual(result.references, [FILE_REFERENCE])
+})
+const savedFile = (id: string, patch = {}) => ({ localId: `local-${id}`, id, batchId: "batch-saved", fileName: `${id}.png`, mimeType: "image/png", sizeBytes: 12, kind: "image", ...patch })
+test("a saved draft comes back after a restart with its files, in the batch they were uploaded to", async t => {
+  const page = await mount(t)
+  const removedAttachments = { batchId: "batch-saved", ids: ["att_0"] }
+  const result = await finish(page, durable({ attachments: [savedFile("att_1"), savedFile("att_2")], removedAttachments }))
+  assert.equal(result.body, "durable A")
+  assert.deepEqual(result.attachments.map((file: { id: string; status: string; previewUrl: string }) => [file.id, file.status, file.previewUrl]),
+    [["att_1", "ready", "preview:workspace/att_1"], ["att_2", "ready", "preview:workspace/att_2"]])
+  assert.equal(result.attachmentBatchId, "batch-saved")
+  assert.deepEqual([result.draft.attachments.length, result.draft.attachmentBatchId, result.draft.removedAttachments], [2, "batch-saved", removedAttachments])
+})
+test("a saved draft that holds only files comes back", async t => {
+  const page = await mount(t)
+  const result = await finish(page, durable({ body: "", attachments: [savedFile("att_1")] }))
+  assert.deepEqual([result.body, result.attachments.length, result.draft.attachments.length], ["", 1, 1])
+})
+test("a file the conversation already shows as sent does not come back into its box", async t => {
+  const sent = { kind: "user", body: "Look at these files.", createdAt: "2026-09-09T10:00:01.000Z", attachments: [{ id: "att_1" }] }
+  const page = await mount(t, { conversationId: "conv-1", conversation: { id: "conv-1", entries: [sent] } })
+  const result = await finish(page, durable({ body: "", attachments: [savedFile("att_1"), savedFile("att_2")] }))
+  assert.deepEqual(result.attachments.map((file: { id: string }) => file.id), ["att_2"])
+})
+test("newer typed text keeps the box: the saved files stay out of it", async t => {
+  const page = await mount(t)
+  await page.getByLabel("Draft").fill("newer B")
+  const result = await finish(page, durable({ attachments: [savedFile("att_1")] }))
+  assert.deepEqual([result.body, result.attachments.length], ["newer B", 0])
 })
 test("a model explicitly picked during hydration wins while untouched draft text restores", async t => {
   const page = await mount(t)

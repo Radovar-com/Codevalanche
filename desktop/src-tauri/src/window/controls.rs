@@ -35,6 +35,7 @@
 //! lost: the hover flyout only. Recorded here rather than discovered later.
 
 use serde_json::{json, Value};
+use crate::commands::authorities::account_auth::{raising_state_sink, StateSink};
 use tauri::{Manager, Runtime, WebviewWindow};
 
 use super::skeleton_controls::authorize_window_caption;
@@ -223,6 +224,18 @@ fn restore_existing_studio<T>(window: Option<T>, show: impl FnOnce(T)) -> bool {
 pub fn exit_without_studio<R: Runtime>(app: &tauri::AppHandle<R>) {
     crate::logging::warn("studio close cleanup failed without a window; exiting", None);
     app.exit(0);
+}
+
+/// `sink`, bringing the app back to the front when the browser half of a
+/// sign-in ends. A Studio that is closing stays closing.
+pub fn raising_after_sign_in<R: Runtime>(app: &tauri::AppHandle<R>, sink: StateSink) -> StateSink {
+    let app = app.clone();
+    raising_state_sink(sink, std::sync::Arc::new(move || {
+        let close = app.try_state::<super::close_shutdown::CloseShutdown>();
+        if second_launch_raise(close.as_deref()) == SecondLaunchRaise::Raise {
+            crate::desktop_integration::show_studio(&app);
+        }
+    }))
 }
 
 /// The single-instance hand-over's window half (`lib.rs`).

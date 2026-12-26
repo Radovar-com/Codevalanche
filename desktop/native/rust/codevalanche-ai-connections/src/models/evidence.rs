@@ -159,10 +159,17 @@ pub fn observe(
     let id = def["id"].as_str().unwrap();
     let config = settings.config(id);
     let activation = activation(def, &config).to_string();
+    let mut discovered = Vec::new();
     let mut runtime = if !discovery && is_local(def) {
         Value::Null
     } else if settings.ready {
-        runtime_override.unwrap_or_else(|| runtime(ctx, def))
+        runtime_override.unwrap_or_else(|| {
+            if id == "zai-plan" && (native_catalogs || !discovery) {
+                runtime_with_catalog(ctx, def, Some(&mut discovered))
+            } else {
+                runtime(ctx, def)
+            }
+        })
     } else {
         unavailable_runtime(
             id,
@@ -170,7 +177,6 @@ pub fn observe(
             "Desktop settings are unavailable; provider readiness cannot be trusted.",
         )
     };
-    let mut discovered = Vec::new();
     let mut discovery_error = false;
     let mut catalog_evidence = None;
     let mut native_discovery = None;
@@ -221,8 +227,16 @@ pub fn observe(
         && runtime["connection"]["kind"] == "runnable"
     {
         let started = std::time::Instant::now();
-        let outcome = super::native::codex_models_with_refresh(ctx, force_native);
+        let active = runtime["accountRef"].as_str().unwrap_or_default();
+        let outcome = Provider::Codex.home(ctx)
+            .ok_or_else(|| "source_auth_absent".to_owned())
+            .and_then(|home| super::native::codex_models_with_refresh(ctx, &home, active, force_native));
         let (state, reason, count) = match outcome {
+            Ok(models) if models.first().is_some_and(|row| row["catalogReadError"].is_string()) => {
+                let error = format!("codex_model_discovery_failed:{}", models[0]["catalogReadError"].as_str().unwrap_or_default());
+                discovered = models;
+                ("fallback", json!(error), 0)
+            }
             Ok(models) if !models.is_empty() => {
                 let count = models.len();
                 discovered = models;
@@ -246,6 +260,27 @@ pub fn observe(
         native_discovery = Some(
             json!({"state":state,"reason":reason,"liveModelCount":count,"durationMs":started.elapsed().as_millis().min(u128::from(u64::MAX))as u64}),
         );
+        // Saved accounts have independent CLI sessions and discovery keys.
+        // Keep their rows out of the primary harness's compatibility evidence.
+        let mut peers = BTreeMap::new();
+        for profile in profiles::list(ctx, Provider::Codex) {
+            let (Some(account), Some(id), Some(connection)) = (
+                profile["accountRef"].as_str(), profile["profileId"].as_str(), profile["connectionId"].as_str(),
+            ) else { continue };
+            if account == active || peers.contains_key(connection) {
+                continue;
+            }
+            let home = Provider::Codex.root(ctx).join(id);
+            let result = super::native::codex_models_with_refresh(ctx, &home, account, force_native);
+            let reason = super::native::codex_catalog_error(&result).map(str::to_owned);
+            let rows = result.unwrap_or_default();
+            let rows = if rows.first().is_some_and(|row| row["unconfirmed"] == true) { Vec::new() } else { rows };
+            let reason = reason.or_else(|| rows.is_empty().then(|| "codex_model_discovery_empty".to_string()));
+            peers.insert(connection.to_owned(), json!({"models":rows,"error":reason}));
+        }
+        if !peers.is_empty() {
+            catalog_evidence = Some(json!(peers));
+        }
     }
     if native_catalogs
         && settings.ready
@@ -262,7 +297,7 @@ pub fn observe(
     let effective_enabled = settings.ready
         && (activation == "enabled"
             || (activation == "auto" && runtime["connection"]["kind"] == "runnable"));
-    let count = if is_local(def) {
+    let count = if is_local(def) || id == "zai-plan" {
         discovered.len()
     } else {
         declarations["models"]
@@ -276,10 +311,13 @@ pub fn observe(
     // declared executable model (the 1.1.0 external agents and the compatible
     // cloud API) has no text runtime in this build.
     let runtime_in_build = is_local(def)
-        || declarations["models"].as_array().unwrap().iter().any(|m| {
-            m["providerId"] == id
-                && m["isLocalOfflineCapable"] != true
-                && m["isStaticPlaceholder"] != true
+        || (id == "zai-plan" && runtime["connection"]["kind"] == "runnable")
+        || declarations["models"].as_array().is_some_and(|models| {
+            models.iter().any(|m| {
+                m["providerId"] == id
+                    && m["isLocalOfflineCapable"] != true
+                    && m["isStaticPlaceholder"] != true
+            })
         });
     let status = provider_status(
         def,
@@ -321,7 +359,17 @@ fn needs_auth(id: &str, mode: Option<&str>, message: &str) -> Value {
     json!({"providerId":id,"status":"not_signed_in","message":message,"authMode":mode,"capabilities":{"textChat":false,"externalAgent":false},"connection":{"kind":"needs-auth","providerId":id,"authMode":mode,"remediation":message}})
 }
 pub(super) fn runtime(ctx: &Context, def: &Value) -> Value {
-    let id = def["id"].as_str().unwrap();
+    runtime_with_catalog(ctx, def, None)
+}
+
+pub(super) fn runtime_with_catalog(
+    ctx: &Context,
+    def: &Value,
+    plan: Option<&mut Vec<Value>>,
+) -> Value {
+    let Some(id) = def["id"].as_str() else {
+        return unconfirmed_runtime("");
+    };
     if !ctx.secret_authority_current() {
         let mut status=unavailable_runtime(id,"stale_authority","Codevalanche credential authority is stale or revoked; reconnect the provider or restart Codevalanche.");
         status["connection"] = json!({"kind":"stale","providerId":id,"detail":"Codevalanche credential authority is stale or revoked; reconnect the provider or restart Codevalanche."});
@@ -345,7 +393,10 @@ pub(super) fn runtime(ctx: &Context, def: &Value) -> Value {
             needs_auth(id,None,"The API credential is not loaded in the current Codevalanche runtime. Reconnect the provider or restart Codevalanche.")
         };
         if loaded {
-            result["connection"].as_object_mut().unwrap().remove("plan");
+            let Some(connection) = result.get_mut("connection").and_then(Value::as_object_mut) else {
+                return unconfirmed_runtime(id);
+            };
+            connection.remove("plan");
         } else {
             result["connection"]["authMode"] = json!("api_key");
         }
@@ -434,6 +485,14 @@ pub(super) fn runtime(ctx: &Context, def: &Value) -> Value {
         return claude_runtime(ctx, id);
     }
     if id == "zai-plan" {
+        if let Some(rows) = plan {
+            let (answer, models) = super::zcode::observe_catalog(ctx);
+            if answer["status"] == "ready" && answer["connection"]["kind"] == "runnable" {
+                *rows = super::zcode::verified_builtin_rows();
+                rows.extend(super::details::coding_plan_rows(&models));
+            }
+            return answer;
+        }
         return super::zcode::observe(ctx);
     }
     if is_local(def) {
@@ -441,6 +500,10 @@ pub(super) fn runtime(ctx: &Context, def: &Value) -> Value {
         result["connection"] = json!({"kind":"checking","providerId":id,"reason":"no-evidence"});
         return result;
     }
+    unconfirmed_runtime(id)
+}
+
+fn unconfirmed_runtime(id: &str) -> Value {
     unavailable_runtime(
         id,
         "native_provider_observation_unavailable",

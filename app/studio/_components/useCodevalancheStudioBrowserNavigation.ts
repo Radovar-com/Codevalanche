@@ -11,7 +11,6 @@ import {
   type CodevalancheUserBrowserTabNavigation,
   type CodevalancheUserBrowserTabsState,
 } from "@/lib/codevalanche/browser/codevalancheUserBrowserContracts.ts"
-import { CODEVALANCHE_STUDIO_BROWSER_INVALID_URL_NOTICE } from "./codevalancheStudioBrowserPanelOpenSession"
 import {
   reportCodevalancheStudioBrowserOpenServed,
   resolveCodevalancheStudioBrowserLinkTarget,
@@ -46,6 +45,7 @@ import {
 import { readCodevalancheUserBrowserHistory } from "./codevalancheStudioUserBrowserHistory"
 import {
   codevalancheStudioBrowserConversationTabs as conversationTabs,
+  codevalancheStudioPagesOpenInDefaultBrowser,
   readCodevalancheDesktopUserBrowserBridge,
 } from "./codevalancheStudioBrowserConversationTabs"
 import { codevalancheStudioBrowserAgentActivity } from "./codevalancheStudioBrowserAgentActivity.ts"
@@ -54,8 +54,8 @@ import {
   describeCodevalancheBrowserConsentAnswerFailure,
 } from "./codevalancheStudioBrowserConsentWatch"
 import {
-  fetchCodevalancheDesktopBrowserDownloadsViaApi,
-  fetchCodevalancheDesktopBrowserHistoryViaApi,
+  fetchCodevalancheDesktopBrowserDownloadsOutcomeViaApi,
+  fetchCodevalancheDesktopBrowserHistoryOutcomeViaApi,
 } from "@/lib/desktop/codevalancheDesktopBrowserDataClient"
 import type {
   CodevalancheDesktopBrowserDownloadEntry,
@@ -76,28 +76,36 @@ type NativeHistoryCapability = { canGoBack: boolean; canGoForward: boolean }
 /** Draft key for typed address text before the first tab exists. */
 const PENDING_ADDRESS_TAB_KEY = "__codevalanche-browser-pending__"
 
-/** Loads persisted project history and downloads while honoring forget generations (audit N2). */
+/** Which of the two lists the last read could not bring. */
+export type CodevalancheStudioBrowserDataReadFailed = { readonly history: boolean; readonly downloads: boolean }
+
+/**
+ * Loads persisted project history and downloads while honoring forget
+ * generations (audit N2). A list that could not be read keeps its rows and is
+ * reported as failed, never as empty.
+ */
 export function loadCodevalancheStudioBrowserProjectData(input: {
   readonly workspaceId: string
   readonly scopeRef: { readonly current: CodevalancheStudioBrowserHistoryScope }
   readonly setServerHistory: (entries: readonly CodevalancheDesktopBrowserHistoryEntry[]) => void
   readonly setServerDownloads: (entries: readonly CodevalancheDesktopBrowserDownloadEntry[]) => void
+  readonly setReadFailed: (failed: CodevalancheStudioBrowserDataReadFailed) => void
 }): () => void {
   let cancelled = false
   const historyScope = input.scopeRef.current
   const historyGeneration = historyScope.generation
   const urlGenerations = new Map(historyScope.forgottenUrlGenerations)
-  input.setServerHistory([])
   void Promise.all([
-    fetchCodevalancheDesktopBrowserHistoryViaApi({ workspaceId: input.workspaceId }),
-    fetchCodevalancheDesktopBrowserDownloadsViaApi({ workspaceId: input.workspaceId }),
+    fetchCodevalancheDesktopBrowserHistoryOutcomeViaApi({ workspaceId: input.workspaceId }),
+    fetchCodevalancheDesktopBrowserDownloadsOutcomeViaApi({ workspaceId: input.workspaceId }),
   ]).then(([history, downloads]) => {
     if (cancelled) return
-    if (input.scopeRef.current === historyScope && historyScope.generation === historyGeneration) {
-      input.setServerHistory(history.filter((entry) =>
+    if (history.ok && input.scopeRef.current === historyScope && historyScope.generation === historyGeneration) {
+      input.setServerHistory(history.entries.filter((entry) =>
         historyScope.forgottenUrlGenerations.get(entry.url) === urlGenerations.get(entry.url)))
     }
-    input.setServerDownloads(downloads)
+    if (downloads.ok) input.setServerDownloads(downloads.entries)
+    input.setReadFailed({ history: !history.ok, downloads: !downloads.ok })
   })
   return () => {
     cancelled = true
@@ -153,7 +161,8 @@ export function useCodevalancheStudioBrowserNavigation(input: {
   setNativeLoadEpochs: Dispatch<SetStateAction<ReadonlyMap<string, number>>>
   setNavigationIntentEpoch: Dispatch<SetStateAction<number>>
   setBrowserNotice: Dispatch<SetStateAction<string | null>>
-  setServerDownloads: Dispatch<SetStateAction<readonly CodevalancheDesktopBrowserDownloadEntry[]>>
+  /** Reads this project's history and downloads again. */
+  onReadProjectData: () => void
   isAnsweringConsent: boolean
   setIsAnsweringConsent: Dispatch<SetStateAction<boolean>>
   onRefreshPreview: () => void
@@ -166,6 +175,8 @@ export function useCodevalancheStudioBrowserNavigation(input: {
   const [loadedPreviewUrlByTab, setLoadedPreviewUrlByTab] = useState<ReadonlyMap<string, string>>(() => new Map())
   const [addressDrafts, setAddressDrafts] = useState<Readonly<Record<string, string>>>({})
   const [addressFocusTarget, setAddressFocusTarget] = useState<Element | null>(null)
+  const readProjectDataRef = useRef(input.onReadProjectData)
+  readProjectDataRef.current = input.onReadProjectData
   const takenBlankTabsRef = useRef<{ version: number; tabIds: Set<string> }>({ version: -1, tabIds: new Set() })
 
   const committedBrowserUrl = input.activeTab?.kind === "preview"
@@ -282,9 +293,10 @@ export function useCodevalancheStudioBrowserNavigation(input: {
     input.setTabsState((current) => openCodevalancheUserBrowserTab(current, { activate: true }))
   }
 
-  function rollbackPendingTabNavigation(tabId: string) {
+  /** Answers the page the tab goes back to; null when it stays where it is or the refused address was that page. */
+  function rollbackPendingTabNavigation(tabId: string): string | null {
     const baseline = input.pendingTabNavigationBaselineRef.current.get(tabId)
-    if (!baseline) return
+    if (!baseline) return null
     input.pendingTabNavigationBaselineRef.current.delete(tabId)
     const rejectedNavigation = input.tabNavigationRef.current.get(tabId)
     const confirmedUrl = baseline.navigation.committedUrl || baseline.url
@@ -297,6 +309,7 @@ export function useCodevalancheStudioBrowserNavigation(input: {
     input.tabNavigationRef.current.set(tabId, restoredNavigation)
     input.setNavigationIntentEpoch((current) => current + 1)
     input.setTabsState((current) => navigateCodevalancheUserBrowserTab(current, tabId, baseline.url))
+    return confirmedUrl && confirmedUrl !== rejectedNavigation?.intent?.url ? confirmedUrl : null
   }
 
   function publishTabNavigation(tabId: string, navigation: CodevalancheUserBrowserTabNavigation) {
@@ -313,6 +326,7 @@ export function useCodevalancheStudioBrowserNavigation(input: {
 
   /** Synchronous twin of routeLinkBySettings for the tab decision; the async half only reports. */
   function shouldRouteElsewhere(url: string): boolean {
+    if (codevalancheStudioPagesOpenInDefaultBrowser()) return true
     if (!readCodevalancheDesktopUserBrowserBridge()) return false
     if (!input.browserSettings) return false
     const destination = isCodevalancheStudioLocalBrowserUrl(url)
@@ -327,12 +341,7 @@ export function useCodevalancheStudioBrowserNavigation(input: {
    * says so, or says why the default browser could not be reached.
    */
   async function routeLinkBySettings(url: string): Promise<boolean> {
-    if (!readCodevalancheDesktopUserBrowserBridge()) return false
-    if (!input.browserSettings) return false
-    const destination = isCodevalancheStudioLocalBrowserUrl(url)
-      ? input.browserSettings.localLinkDestination
-      : input.browserSettings.webLinkDestination
-    if (destination !== "default_browser") return false
+    if (!shouldRouteElsewhere(url)) return false
     const outcome = await openCodevalancheBrowserUrlExternally(url)
     input.setBrowserNotice(
       outcome === "opened"
@@ -367,9 +376,7 @@ export function useCodevalancheStudioBrowserNavigation(input: {
       }
       if (request.kind === "download") {
         // The row lands once the file is saved; refresh shortly after.
-        window.setTimeout(() => {
-          void fetchCodevalancheDesktopBrowserDownloadsViaApi({ workspaceId: input.selectedWorkspaceId }).then(input.setServerDownloads)
-        }, 1_500)
+        window.setTimeout(() => readProjectDataRef.current(), 1_500)
       }
     } finally {
       input.setIsAnsweringConsent(false)
@@ -388,7 +395,7 @@ export function useCodevalancheStudioBrowserNavigation(input: {
   function commitAddressNavigation(rawValue: string) {
     const targetUrl = normalizeCodevalancheUserBrowserAddressInput(rawValue)
     if (!targetUrl || !isCodevalancheStudioHttpBrowserUrl(targetUrl)) {
-      input.setBrowserNotice(CODEVALANCHE_STUDIO_BROWSER_INVALID_URL_NOTICE)
+      input.setBrowserNotice(studioT("studio.browser.nativeUrlDenied"))
       return
     }
     input.setBrowserNotice(null)
@@ -438,7 +445,9 @@ export function useCodevalancheStudioBrowserNavigation(input: {
   function handleOpenUrlFromHome(url: string, options: { followSettings?: boolean; origin?: "agent" | "person" } = {}): string | null {
     if (!isCodevalancheStudioHttpBrowserUrl(url)) return null
     input.setBrowserNotice(null)
-    if (options.followSettings !== false && shouldRouteElsewhere(url)) {
+    const pagesOpenOutside = codevalancheStudioPagesOpenInDefaultBrowser()
+    if (pagesOpenOutside && options.origin === "agent") return null
+    if (pagesOpenOutside || (options.followSettings !== false && shouldRouteElsewhere(url))) {
       void routeLinkBySettings(url)
       return null
     }
@@ -496,7 +505,7 @@ export function useCodevalancheStudioBrowserNavigation(input: {
 
   const openRequestedAddressRef = useRef<(request: CodevalancheStudioBrowserOpenRequest) => void>(() => {})
   openRequestedAddressRef.current = (request) => {
-    const target = request.source === "link" && !shouldRouteElsewhere(request.url) ? resolveLinkTarget(request.url) : null
+    const target = request.source === "link" && (codevalancheStudioPagesOpenInDefaultBrowser() || !shouldRouteElsewhere(request.url)) ? resolveLinkTarget(request.url) : null
     if (target?.kind === "focus") return focusLinkTab(target)
     if (target?.kind === "preview") return handleOpenPreviewTabFromHome()
     const tabId = handleOpenUrlFromHome(request.url, { followSettings: request.source === "link", origin: request.source === "agent" ? "agent" : "person" })

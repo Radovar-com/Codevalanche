@@ -212,17 +212,20 @@ async function seed(origin) {
 let snapshotRevision = 100000
 const fixtureSnapshotTakeovers = []
 async function remember(origin, fixture, tenantId = tenantA, workspace = fixture.keptWorkspace, conversation = fixture.kept) {
+  // The engine lets go of another writer's record only to a save that names it.
+  let takeOver
   for (let attempt = 0; attempt < 3; attempt++) {
     const revision = snapshotRevision++
     const result = await api(origin, tenantId, '/api/codevalanche-desktop/session-recovery/snapshot', 'PUT', {
       schemaVersion: 1, revision, savedAt: new Date().toISOString(), writerId: 'astra129-evidence', tenantId,
       project: { workspaceId: workspace.id, workspaceRoot: workspace.rootDir, label: workspace.name },
-      conversationId: conversation?.id ?? null, draft: null, run: null,
+      conversationId: conversation?.id ?? null, draft: null, run: null, takeOver,
     })
     const retryRevision = nextFixtureSnapshotRevision(revision, result)
     if (retryRevision === null) return
     fixtureSnapshotTakeovers.push({ tenantId, attemptedRevision: revision, state: result.state, storedRevision: result.stored.revision, retryRevision })
     snapshotRevision = retryRevision
+    takeOver = { writerId: result.stored.writerId, revision: result.stored.revision }
   }
   throw new Error('Fixture snapshot kept changing after all measured browser processes stopped')
 }

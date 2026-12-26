@@ -9,7 +9,7 @@ default = ["ryu-js"]
 ryu-js = []
 
 [dependencies]
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 codevalanche-redaction = { path = "../codevalanche-redaction" }
 codevalanche-workspace-web-core = { path = "../codevalanche-workspace-web-core" }
 codevalanche-projects = { path = "../codevalanche-projects" }

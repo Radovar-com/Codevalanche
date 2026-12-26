@@ -20,6 +20,10 @@ use std::{collections::BTreeMap, path::Path, sync::Arc};
 #[path = "support/private_platform_fixture.rs"]
 mod private_platform_fixture;
 
+#[cfg(unix)]
+#[path = "support/child_witness.rs"]
+mod child_witness;
+
 struct NoNetwork;
 impl HttpTransport for NoNetwork {
     fn execute(&self, _: HttpRequest) -> Result<HttpResponse, TransportError> {
@@ -374,11 +378,68 @@ fn a_policy_never_readable_leaves_the_cli_as_in_its_terminal() {
     assert!(launched(&world, &choice("claude-code", "anthropic-cli", SLOT)).is_ok());
 }
 
-/// 1.1.69.4 P0 (run_892, 16 Nov 2026): a subscription run is handed the
-/// Anthropic key the app loaded from its own store, so the CLI prefers it to
-/// its sign-in (apiKeySource=ANTHROPIC_API_KEY, HTTP 400 on credits). In its
-/// terminal the CLI sees only the person's own environment: the key the app
-/// put in is withheld, a key the person exported stays. Codex likewise.
+#[test]
+fn claude_subscription_uses_only_its_selected_sign_in() {
+    let mut world = world();
+    slot(&world.profile, "claude-primary", SLOT);
+    let names = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"];
+    for name in names {
+        world.raw.insert(name.into(), "external-fixture".into());
+        if cfg!(windows) {
+            world.raw.insert(name.to_ascii_lowercase(), "second-spelling".into());
+        }
+    }
+    for provenance in [None, Some(Vec::new()), Some(names.to_vec())] {
+        if let Some(keys) = provenance {
+            let delta = json!({"v": 1, "added": keys, "original": {}});
+            world.raw.insert("CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA".into(), delta.to_string());
+        }
+        let choice = choice("claude-code", "anthropic-cli", SLOT);
+        let launched = launched(&world, &choice).unwrap();
+        let mut ctx = world.ctx.clone();
+        ctx.env = world.raw.clone();
+        let status = codevalanche_ai_connections::accounts::environment::claude_auth_environment(&ctx);
+        let automatic = codevalanche_agent_runtime::provider_routes::env::subscription_child(
+            &choice.harness_id, &world.raw,
+        );
+        for child in [&launched.env, &automatic, &status] {
+            assert_eq!(child.get("CLAUDE_CONFIG_DIR"), world.raw.get("CLAUDE_CONFIG_DIR"));
+            assert_eq!(child.get("PATH"), world.raw.get("PATH"));
+            for name in names {
+                assert!(!child.keys().any(|key| key.eq_ignore_ascii_case(name)), "{name}");
+            }
+        }
+    }
+}
+
+/// Claude Code sends the credential it is left with to `ANTHROPIC_BASE_URL`.
+/// Without the person's own one, that server would get the subscription sign-in.
+#[test]
+fn rec_a_persons_own_server_gets_its_own_credential_not_the_subscriptions() {
+    for name in ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"] {
+        let mut world = world();
+        slot(&world.profile, "claude-primary", SLOT);
+        world.raw.insert("ANTHROPIC_BASE_URL".into(), "http://127.0.0.1:9".into());
+        world.raw.insert(name.into(), "own-server-fixture".into());
+        let run = launched(&world, &choice("claude-code", "anthropic-cli", SLOT)).unwrap();
+        assert_eq!(run.env.get("ANTHROPIC_BASE_URL").map(String::as_str), Some("http://127.0.0.1:9"));
+        assert_eq!(run.env.get(name).map(String::as_str), Some("own-server-fixture"), "{name}: the server would get the subscription sign-in");
+        // The address may stand in Claude Code's own settings instead.
+        world.raw.remove("ANTHROPIC_BASE_URL");
+        let settings = Path::new(&world.raw["CLAUDE_CONFIG_DIR"]).join("settings.json");
+        write(&settings, &json!({"env": {"ANTHROPIC_BASE_URL": "http://127.0.0.1:9"}}).to_string());
+        let run = launched(&world, &choice("claude-code", "anthropic-cli", SLOT)).unwrap();
+        assert_eq!(run.env.get(name).map(String::as_str), Some("own-server-fixture"), "{name}: address in the settings");
+        // A key the app put in from its own store still never goes along.
+        let delta = json!({"v": 1, "added": [name], "original": {}});
+        world.raw.insert("CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA".into(), delta.to_string());
+        let run = launched(&world, &choice("claude-code", "anthropic-cli", SLOT)).unwrap();
+        assert!(!run.env.contains_key(name), "{name}");
+    }
+}
+
+/// Subscription runs never inherit the app's key. Claude also excludes
+/// the system's Anthropic key. An explicit API route still receives it.
 #[test]
 fn n11694_p0_a_subscription_run_is_never_handed_the_apps_own_key() {
     let mut world = world();
@@ -392,10 +453,10 @@ fn n11694_p0_a_subscription_run_is_never_handed_the_apps_own_key() {
     assert_eq!(claude.env.get("PATH").map(String::as_str), Some("/usr/bin"), "the rest of the environment is untouched");
     let codex = launched(&world, &choice("codex", "codex", "codex-primary")).unwrap();
     assert!(!codex.env.keys().any(|k| k.eq_ignore_ascii_case("OPENAI_API_KEY")), "the app's key reached the Codex sign-in run");
-    // The person's own exported key is theirs: the CLI sees it as in its terminal.
+    // An explicit subscription must keep using its own sign-in even with an exported key.
     world.raw.insert("CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA".into(), json!({"v": 1, "added": [], "original": {}}).to_string());
     let own = launched(&world, &choice("claude-code", "anthropic-cli", SLOT)).unwrap();
-    assert_eq!(own.env.get("ANTHROPIC_API_KEY").map(String::as_str), Some("sk-ant-app-store"));
+    assert!(!own.env.keys().any(|k| k.eq_ignore_ascii_case("ANTHROPIC_API_KEY")));
     let own = launched(&world, &choice("codex", "codex", "codex-primary")).unwrap();
     assert_eq!(own.env.get("OPENAI_API_KEY").map(String::as_str), Some("sk-openai-app-store"));
     // The Anthropic API-key route still gets the key it selected.
@@ -431,5 +492,62 @@ fn an_agent_sees_the_persons_terminal_and_nothing_of_the_apps_own() {
     for (harness, driver, connection) in routes {
         let env = launched(&world, &choice(harness, driver, connection)).unwrap().env;
         assert_eq!(env.get("NODE_ENV").map(String::as_str), Some("development"), "{harness}/{driver}");
+    }
+}
+
+/// Audit of 22 Dec 2026: over its own sign-in a CLI was still handed the keys
+/// the app holds for the other providers.
+#[test]
+fn a_sign_in_run_is_never_handed_another_providers_key_from_the_app() {
+    const KEYS: [&str; 10] = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "DEEPSEEK_API_KEY", "XAI_API_KEY", "ZAI_API_KEY", "MOONSHOT_API_KEY", "META_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY"];
+    let mut world = world();
+    slot(&world.profile, "claude-primary", SLOT);
+    for name in KEYS {
+        world.raw.insert(name.into(), "synthetic".into());
+    }
+    let routes = [("claude-code", "anthropic-cli", SLOT, None), ("codex", "codex", "codex-primary", None), ("claude-code", "anthropic", "c", Some("ANTHROPIC_API_KEY")), ("codex", "openai", "codevalanche-secret://openai", Some("OPENAI_API_KEY"))];
+    let delta = |added: &[&str]| json!({"v": 1, "added": added, "original": {}}).to_string();
+    let held = |world: &World, (harness, driver, connection): (&str, &str, &str)| {
+        let env = launched(world, &choice(harness, driver, connection)).unwrap().env;
+        KEYS.into_iter().filter(|name| env.contains_key(*name)).collect::<Vec<_>>()
+    };
+    world.raw.insert("CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA".into(), delta(&KEYS));
+    for (harness, driver, connection, own) in routes {
+        assert_eq!(held(&world, (harness, driver, connection)), own.into_iter().collect::<Vec<_>>(), "{harness}/{driver}");
+    }
+    // Only the credential competing with the Claude subscription is withheld.
+    world.raw.insert("CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA".into(), delta(&[]));
+    let expected: Vec<_> = KEYS.into_iter().filter(|name| *name != "ANTHROPIC_API_KEY").collect();
+    assert_eq!(held(&world, ("claude-code", "anthropic-cli", SLOT)), expected);
+    assert_eq!(held(&world, ("codex", "codex", "codex-primary")), KEYS);
+}
+
+/// V16: the process a real launch starts, new and resumed, for each sign-in
+/// and API-key route: the selected key and Codex's home, nothing else.
+#[test]
+#[cfg(unix)]
+fn the_process_a_launch_starts_holds_only_what_its_route_was_given() {
+    let mut world = world();
+    slot(&world.profile, "claude-primary", SLOT);
+    world.raw = child_witness::inside_the_app(&world.raw);
+    world.ctx.env = world.raw.clone();
+    assert_eq!(child_witness::reached(&world.raw, &[]).len(), 20, "the witness sees what it is handed");
+    for (harness, driver, connection, resume, allowed) in [
+        ("claude-code", "anthropic-cli", SLOT, &["--resume", "thread"][..], &[][..]),
+        ("codex", "codex", "codex-primary", &["resume", "thread"], &["CODEVALANCHE_DESKTOP_CODEX_HOME"]),
+        ("claude-code", "anthropic", "c", &["--resume", "thread"], &["ANTHROPIC_API_KEY"]),
+        ("codex", "openai", "codevalanche-secret://openai", &["resume", "thread"], &["CODEVALANCHE_DESKTOP_CODEX_HOME", "OPENAI_API_KEY"]),
+    ] {
+        // A resumed conversation is launched anew, by the same owner.
+        for args in [&[][..], resume] {
+            let env = launched(&world, &choice(harness, driver, connection)).unwrap().env;
+            assert!(env.contains_key("V16_PERSONS_OWN"), "{harness}/{driver} keeps the person's own");
+            let held = child_witness::reached(&env, args);
+            let extra: Vec<_> = held.iter().filter(|name| !allowed.contains(&name.as_str())).collect();
+            assert!(extra.is_empty(), "{harness}/{driver} {args:?} was handed {extra:?}");
+            for key in allowed.iter().filter(|name| name.ends_with("_API_KEY")) {
+                assert!(held.iter().any(|name| name == key), "{harness}/{driver} is given {key}");
+            }
+        }
     }
 }

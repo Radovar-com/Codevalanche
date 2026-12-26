@@ -6,7 +6,7 @@
   <a href="https://github.com/Radovar-com/codevalanche-desktop-releases/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Radovar-com/codevalanche-desktop-releases?label=release&color=6cc0cb&labelColor=1a1a16&style=flat-square"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-6cc0cb?labelColor=1a1a16&style=flat-square"></a>
   <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20Linux-e08a5c?labelColor=1a1a16&style=flat-square">
-  <img alt="17 languages" src="https://img.shields.io/badge/languages-17-7cc79a?labelColor=1a1a16&style=flat-square">
+  <img alt="18 languages" src="https://img.shields.io/badge/languages-18-7cc79a?labelColor=1a1a16&style=flat-square">
   <a href="https://github.com/Radovar-com/Codevalanche/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Radovar-com/Codevalanche?color=f2f1ea&labelColor=1a1a16&style=flat-square"></a>
 </p>
 
@@ -21,7 +21,7 @@
 
 ---
 
-**Codevalanche** is a fast, faithful desktop front-end for the AI coding tools you already use: **Claude Code, Codex, Gemini CLI and local models** (llama.cpp). It does not replace your agents. It gives them one calm place to work, shows you exactly what they do, and lets you decide what stays.
+**Codevalanche** is a fast, faithful desktop front-end for the AI coding tools you already use: **Claude Code, Codex, Gemini CLI and local models** (llama.cpp). It does not replace your agents. It gives them one calm place to work, shows you what they do, and lets you review what changed.
 
 Your projects stay where they are on your PC. Your conversations and code go straight from your computer to the AI provider you picked, or never leave it when you use a local model.
 
@@ -33,10 +33,10 @@ Your projects stay where they are on your PC. Your conversations and code go str
 
 | Platform | Package | |
 |---|---|---|
-| **Windows 11** (x64) | `Codevalanche-Setup-1.1.90.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.90/Codevalanche-Setup-1.1.90.exe) |
-| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.90-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.90/codevalanche_1.1.90-1_amd64.deb) |
+| **Windows 11** (x64) | `Codevalanche-Setup-1.1.91.exe` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.91/Codevalanche-Setup-1.1.91.exe) |
+| **Linux** (x64, Debian / Ubuntu) | `codevalanche_1.1.91-1_amd64.deb` | [**Download**](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.91/codevalanche_1.1.91-1_amd64.deb) |
 
-Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.90/SHA256SUMS.txt). The app updates itself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
+Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-desktop-releases/releases/download/v1.1.91/SHA256SUMS.txt). On Windows the app updates itself; on Linux you install each new package yourself. See [all releases](https://github.com/Radovar-com/codevalanche-desktop-releases/releases) and the [release history](https://codevalanche.com/changelog).
 
 ## What it does
 
@@ -45,7 +45,7 @@ Checksums are in [`SHA256SUMS.txt`](https://github.com/Radovar-com/codevalanche-
 <td width="50%" valign="top">
 
 ### 🧭 Projects with a Coordinator
-Describe the goal once. A Coordinator splits the work, starts one agent per task, runs them in parallel and reports back in plain words. You can write to any agent directly at any time.
+Describe the goal once. A Coordinator splits the work, starts one agent per task, runs them in parallel and reports back in plain words. Work that passes its check is merged into your local project by itself, without asking you first. You can write to any agent directly at any time.
 
 </td>
 <td width="50%" valign="top">
@@ -62,7 +62,7 @@ Describe the goal once. A Coordinator splits the work, starts one agent per task
 </td>
 <td width="50%" valign="top">
 
-### 🔍 Every change, before it stays
+### 🔍 Every change, in view
 Read each file an agent touched as a diff, right beside the conversation. Stage, discard or undo a whole turn. Branches, history and commits live in the same panel.
 
 </td>
@@ -70,8 +70,8 @@ Read each file an agent touched as a diff, right beside the conversation. Stage,
 <tr>
 <td width="50%" valign="top">
 
-### ✋ You approve what runs
-Commands and file edits wait for you, with a clear risk label. Allow once, allow for the session, or deny.
+### ✋ You choose what waits for you
+In the modes that ask, commands and file edits wait for you, with a clear risk label. Allow once, allow for the session, or deny. A Coordinator and its agents run without asking by default, and this version has no setting that makes them ask first.
 
 <img src="docs/media/readme/approval.webp" alt="A terminal command waiting for approval">
 
@@ -94,8 +94,7 @@ Sign in to your agents, add your own keys, keep several accounts per provider an
 - 📄 **Pages.** Agents write living documents you can comment on, tweak and accept change by change, then export as Markdown.
 - 🖱️ **Computer use.** Let an agent operate desktop apps for you, and step aside the moment you move the mouse.
 - 🌐 **Built-in browser and terminal**, side by side with the conversation.
-- 📱 **Your phone as a remote**, over an encrypted relay.
-- 🌍 **17 languages** and four themes, light and dark.
+- 🌍 **18 languages** and four themes, light and dark.
 
 <p align="center">
   <img src="docs/media/readme/projects.webp" alt="The projects overview" width="100%">
@@ -107,7 +106,7 @@ Codevalanche sits between you and the agents that work inside your projects. An 
 
 ## Build from source
 
-You need Node.js **24.18.1** (pinned in `.node-version`), npm 11.16 and Rust stable (MSVC on Windows; GNU toolchain plus the Tauri packages on Linux).
+You need Node.js **24.24.0** (pinned in `.node-version`), npm 11.21 and Rust stable (MSVC on Windows; GNU toolchain plus the Tauri packages on Linux).
 
 ```bash
 npm ci
@@ -132,7 +131,7 @@ test services and credentials. See [network behavior](PRIVACY.md).
 |---|---|
 | `app/`, `components/`, `hooks/` | The Next.js interface (Studio, Settings, account pages) |
 | `compat/motor-node/` | Compatibility modules imported by the application and its regression tests |
-| `lib/` | Shared TypeScript logic: agent runtime, accounts, update channel, localization (17 languages) |
+| `lib/` | Shared TypeScript logic: agent runtime, accounts, update channel, localization (18 languages) |
 | `desktop/src-tauri/` | The Tauri shell |
 | `desktop/native/rust/` | Native Rust hosts: engine host, process control, projects, phone bridge, Computer Use |
 | `desktop/harnesses/`, `desktop/runtime-packs/` | Harness adapters and signed runtime packs |
@@ -158,7 +157,7 @@ Bug reports, fixes, translations and documentation are all welcome. Start with [
 
 ## Network access and releases
 
-A configured desktop checks for updates automatically, even if automatic downloads are off. Error reports and usage statistics stay off until you turn them on. See [privacy and optional reporting](PRIVACY.md). Local builds are for development; the [code signing policy](CODE_SIGNING_POLICY.md) and [maintainer responsibilities](MAINTAINERS.md) describe how official releases are made. Windows installers are being prepared for free signing through SignPath Foundation; no workflow publishes releases.
+On Windows, a configured desktop checks for updates automatically, even if automatic downloads are off. Error reports and usage statistics stay off until you turn them on. See [privacy and optional reporting](PRIVACY.md). Local builds are for development; the [code signing policy](CODE_SIGNING_POLICY.md) and [maintainer responsibilities](MAINTAINERS.md) describe how official releases are made. Windows installers are being prepared for free signing through SignPath Foundation; no workflow publishes releases.
 
 ## License
 

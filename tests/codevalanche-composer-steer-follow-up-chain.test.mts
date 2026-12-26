@@ -1,7 +1,8 @@
 import "./_helpers/codevalancheTestSandboxIsolate.mts"
 import assert from "node:assert/strict"
-import test from "node:test"
+import test, { type TestContext } from "node:test"
 import { randomUUID } from "node:crypto"
+import { readFileSync } from "node:fs"
 import type { CodevalancheComposerSteerDelivery } from "../lib/ai/codevalancheComposerFollowUpContract.ts"
 import { registerRepositoryImportResolution } from "./_helpers/sessionTestHelpers.mts"
 import { createAgentChatSubmitFixture } from "./_helpers/agentChatSubmitFixture.mts"
@@ -15,6 +16,8 @@ const { readAgentChatComposerSteerReceiptsForConversation, settleAgentChatCompos
   await import("../app/studio/_components/containers/agentChatComposerSteerReceiptState.ts")
 const { buildCodevalancheStudioComposerFollowUpNotice, describeCodevalancheStudioComposerQueuedFollowUp } =
   await import("../app/studio/_components/codevalancheStudioComposerFollowUpNoticeModel.ts")
+const { noteAgentChatPersonStop } = await import("../app/studio/_components/containers/agentChatReturnedFollowUp.ts")
+const stopKey = createAgentChatSubmitFixture().entryPorts.activeConversationKey
 const { SteerReceiptSchema, steerBodyHash, steerIntentKey } = await import("../lib/agent/codevalancheSteerDeliveryContracts.ts")
 const { createAgentChatHarnessTelemetry, recordAgentChatHarnessSteerDelivery } = await import("../lib/agent/codevalancheChatLiveState.ts")
 const { presentCodevalancheStudioMidRunSteer } = await import("../app/studio/_components/codevalancheStudioMidRunMessageModel.ts")
@@ -35,6 +38,14 @@ test("B5: every definite server refusal is refused (queue fallback); anything el
     assert.equal(classifyCodevalancheComposerSteerDelivery({ responseOk: false, status: 409, error }), "indeterminate", String(error))
   }
   assert.equal(classifyCodevalancheComposerSteerDelivery({ responseOk: false, status: 503, error: "steer_stdin_closed" }), "indeterminate")
+})
+
+test("every refusal the host signs as definite is one here too, so its message is queued and not left unconfirmed", () => {
+  const source = readFileSync(new URL("../desktop/native/rust/codevalanche-agent-control/src/steer.rs", import.meta.url), "utf8")
+  const list = source.match(/pub fn definite_refusal[^]*?\n\}/u)?.[0].replace(/\/\/.*$/gmu, "") ?? ""
+  const codes = [...list.matchAll(/"([a-z_]+)"/gu)].map((match) => match[1]!)
+  assert.ok(codes.includes("run_not_live") && codes.includes("actor_closed"), "the host's list is read")
+  for (const code of codes) assert.notEqual(classifyCodevalancheComposerSteerDelivery({ responseOk: false, status: 409, error: `steer_${code}` }), "indeterminate", code)
 })
 
 test("B5: Projects' queue_required / policy_refused are definite; queue_required queues with its own honest sentence", () => {
@@ -297,6 +308,46 @@ test("B2/B4: a definite non-delivery removes the entry and queues the words once
   assert.deepEqual(h.phases, ["sending:take it", "withdrawn:take it"])
 })
 
+test("N89: a message the ended turn refused stays on screen until its queued row, or its returned words, take its place", async () => {
+  for (const ending of ["queued", "not queued", "failed"] as const) {
+    const seed = createAgentChatSubmitFixture()
+    const row = Promise.withResolvers<void>(), asked = Promise.withResolvers<void>()
+    const seen: string[] = []
+    let prompt = "just late"
+    const { entryActions } = createAgentChatSubmitFixture({
+      followUp: {
+        getConversationChatState: () => ({ ...seed.entryPorts.chat, isRunningAgent: true, agentPrompt: prompt }),
+        chatInputRef: { current: { get value() { return prompt } } as HTMLTextAreaElement },
+        handleQueueAgentPrompt: async (_fastMode, _message, _at, observe) => {
+          asked.resolve()
+          await row.promise
+          if (ending === "failed") throw new Error("the answer was lost")
+          if (ending === "not queued") return false
+          seen.push("row")
+          observe?.onAdmitted?.("row-1")
+          return true
+        },
+      },
+      entry: {
+        chat: { ...seed.entryPorts.chat, agentPrompt: prompt, isRunningAgent: true },
+        chatInputRef: { current: { get value() { return prompt } } } as never,
+        agentChatRunActivity: { isRunning: true }, followUpCapability: STEER,
+        activeStudioRunRegistry: { getServerRunId: () => "run_A" },
+        steerRunningAgent: async () => "refused",
+        steerPresentation: { project: (_attempt: unknown, phase: string) => { seen.push(phase) }, readPrompt: () => prompt,
+          restorePrompt: (message: string) => { prompt = message }, clearPrompt: () => { prompt = "" } },
+      },
+    })
+    const sent = entryActions.handleRunAgentLoop({ preventDefault() {} } as never, null)
+    await asked.promise
+    await tick()
+    assert.deepEqual(seen, ["sending"], `${ending}: while the queue answers, the message is still shown`)
+    row.resolve()
+    assert.equal(await sent, ending === "queued" ? "accepted" : "refused")
+    assert.deepEqual(seen, ending === "queued" ? ["sending", "row", "withdrawn"] : ["sending", "withdrawn"], `${ending}: taken off once`)
+  }
+})
+
 test("B2: Send again on an unconfirmed entry resends the same identity and settles it", async () => {
   const outcomes: Array<"indeterminate" | "delivered"> = ["indeterminate", "delivered"]
   const resends: string[] = []
@@ -375,6 +426,53 @@ test("B1: steers to one run go out one after another, in the order they were sen
   runtime.dispose()
 })
 
+/** The browser's hashes end in the order the test releases them, or fail. */
+function holdHashes(t: TestContext) {
+  const held = new Map<string, { release(): void; fail(): void }>()
+  const digest = crypto.subtle.digest.bind(crypto.subtle)
+  t.mock.method(crypto.subtle, "digest", async (algorithm: AlgorithmIdentifier, data: BufferSource) => {
+    const text = new TextDecoder().decode(data)
+    const word = ["one", "two"].find((message) => text.includes(`"message":"${message}"`) && !held.has(message))
+    if (word) await new Promise<void>((resolve, reject) => held.set(word, { release: resolve, fail: () => reject(new Error("hash failed")) }))
+    return digest(algorithm, data)
+  })
+  return held
+}
+
+test("B1: two messages sent in the same instant keep their order when the second's hash ends first", async (t) => {
+  const hashes = holdHashes(t)
+  const f = fetchFixture(async (call) => ({ ok: true, receipt: receipt("run_A", call.messageId, call.message) }))
+  const pending: string[] = []
+  const runtime = createAgentChatSteerUiRuntime({ storage: memoryStorage().storage, fetchImpl: f.fetchImpl,
+    current: () => runtimeState({ rememberPending: (attempt: { message: string }) => { pending.push(attempt.message) } }) })
+  const one = runtime.submit({ runId: "run_A", messageId: "m1", message: "one" })
+  const two = runtime.submit({ runId: "run_A", messageId: "m2", message: "two" })
+  while (hashes.size < 2) await tick()
+  hashes.get("two")!.release()
+  for (let i = 0; i < 20; i++) await tick()
+  assert.deepEqual(f.calls.map((call) => call.message), [], "the second waits for the first, whose hash is not ready")
+  hashes.get("one")!.release()
+  assert.deepEqual(await Promise.all([one, two]), ["delivered", "delivered"])
+  assert.deepEqual(f.calls.map((call) => call.message), ["one", "two"])
+  assert.deepEqual(pending, ["one", "two"], "the last message sent is the one remembered as pending")
+  runtime.dispose()
+})
+
+test("B1: a message whose hash fails gives its place in line to the next one", async (t) => {
+  const hashes = holdHashes(t)
+  const f = fetchFixture(async (call) => ({ ok: true, receipt: receipt("run_A", call.messageId, call.message) }))
+  const runtime = createAgentChatSteerUiRuntime({ current: () => runtimeState(), storage: memoryStorage().storage, fetchImpl: f.fetchImpl })
+  const one = runtime.submit({ runId: "run_A", messageId: "m1", message: "one" })
+  const two = runtime.submit({ runId: "run_A", messageId: "m2", message: "two" })
+  while (hashes.size < 2) await tick()
+  hashes.get("two")!.release()
+  hashes.get("one")!.fail()
+  assert.equal(await one, "indeterminate")
+  assert.equal(await two, "delivered")
+  assert.deepEqual(f.calls.map((call) => call.message), ["two"], "nothing is sent for the message that could not be prepared")
+  runtime.dispose()
+})
+
 test("B1: a steer request that hangs is aborted at the timeout and answered indeterminate", async () => {
   const f = fetchFixture((call) => new Promise((_, reject) => call.signal?.addEventListener("abort", () => reject(new Error("aborted")))))
   const runtime = createAgentChatSteerUiRuntime({ current: () => runtimeState(), storage: memoryStorage().storage, fetchImpl: f.fetchImpl, requestTimeoutMs: 25 })
@@ -392,6 +490,49 @@ test("B4: a steer fenced before its send (model switched) is a definite non-deli
   const runtime = createAgentChatSteerUiRuntime({ current: () => runtimeState({ canUseRun: () => false }), storage: memoryStorage().storage, fetchImpl: f.fetchImpl })
   assert.equal(await runtime.submit({ runId: "run_A", messageId: "m1", message: "for the old model" }), "refused")
   assert.equal(f.calls.length, 0)
+  runtime.dispose()
+})
+
+/** The receipt the host signs when the turn closed between Send and the message: it never reached the agent. */
+const refusedReceipt = (call: Call & { runId?: string }, refusal: string) =>
+  ({ receipt: { ...receipt(call.runId!, call.messageId, call.message), phase: "refused", native: null, refusal, projection: "pending" } })
+
+for (const refusal of ["actor_closed", "actor_handed_over"]) test(`a message sent as the turn closed (${refusal}) is queued once for the next turn, not left unconfirmed`, async () => {
+  const f = fetchFixture(async (call) => refusedReceipt(call, refusal))
+  const runtime = createAgentChatSteerUiRuntime({ current: () => runtimeState(), storage: memoryStorage().storage, fetchImpl: f.fetchImpl })
+  const queued: string[] = []
+  const h = steerEntry({ box: { value: "one more thing" }, steer: (message) => runtime.submit({ runId: "run_A", messageId: "m1", message }),
+    queue: async (reason, message) => { queued.push(`${reason}:${message}`); return "accepted" } })
+  assert.equal(await h.send(), "accepted")
+  assert.deepEqual(queued, ["steer_refused:one more thing"])
+  assert.deepEqual(h.phases, ["sending:one more thing", "withdrawn:one more thing"], "no bubble says it is unconfirmed")
+  assert.equal(h.rechecks.length, 0, "nothing is left to send it a second time")
+  assert.deepEqual(f.calls.map((call) => call.action), ["deliver"])
+  runtime.dispose()
+})
+
+test("a turn closed whose receipt says nothing certain keeps the message unconfirmed, never queued", async () => {
+  const f = fetchFixture(async (call: Call & { runId?: string }) =>
+    ({ receipt: { ...receipt(call.runId!, call.messageId, call.message), phase: "dispatching", native: null, refusal: null, projection: "pending" } }))
+  const runtime = createAgentChatSteerUiRuntime({ current: () => runtimeState(), storage: memoryStorage().storage, fetchImpl: f.fetchImpl })
+  const queued: string[] = []
+  const h = steerEntry({ box: { value: "maybe there" }, steer: (message) => runtime.submit({ runId: "run_A", messageId: "m1", message }),
+    queue: async (_reason, message) => { queued.push(message); return "accepted" } })
+  assert.equal(await h.send(), "refused")
+  assert.deepEqual(queued, [])
+  assert.deepEqual(h.phases, ["sending:maybe there", "unconfirmed:maybe there"])
+  runtime.dispose()
+})
+
+test("a message refused because Stop was closing the turn comes back to the person, and starts nothing", async () => {
+  const f = fetchFixture(async (call) => { noteAgentChatPersonStop(stopKey); return refusedReceipt(call, "actor_stopping") })
+  const runtime = createAgentChatSteerUiRuntime({ current: () => runtimeState(), storage: memoryStorage().storage, fetchImpl: f.fetchImpl })
+  const queued: string[] = []
+  const h = steerEntry({ box: { value: "before Stop" }, steer: (message) => runtime.submit({ runId: "run_A", messageId: "m1", message }),
+    queue: async (_reason, message) => { queued.push(message); return "accepted" } })
+  assert.equal(await h.send(), "refused")
+  assert.deepEqual(queued, [])
+  assert.equal(h.box.value, "before Stop")
   runtime.dispose()
 })
 

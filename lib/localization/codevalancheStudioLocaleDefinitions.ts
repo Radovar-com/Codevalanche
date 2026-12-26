@@ -22,24 +22,22 @@ import {
 import { CODEVALANCHE_STUDIO_POLISH_PLACEHOLDERS } from "./codevalancheStudioPolishLocaleKeys.ts"
 import { CODEVALANCHE_STUDIO_PEER_MESSAGE_PLACEHOLDERS } from "./codevalancheStudioPeerMessageLocaleKeys.ts" // Messaging between conversations, 30 Oct 2026.
 import { CODEVALANCHE_STUDIO_DIFF_STATS_PLACEHOLDERS } from "./codevalancheStudioDiffStatsLocaleMetadata.ts" // Activity + diff stats (sol/activity-diff-stats)
+import { CODEVALANCHE_STUDIO_NOTICE_PLACEHOLDERS } from "./codevalancheStudioNoticeLocaleKeys.ts"
 import { CODEVALANCHE_STUDIO_FIGMA_PLACEHOLDERS } from "./codevalancheStudioFigmaLocaleKeys.ts" // Figma tab (claude/figma-browser)
 import { CODEVALANCHE_STUDIO_ANDROID_DEVICE_PLACEHOLDERS } from "./codevalancheStudioAndroidDeviceLocaleKeys.ts"
 import { CODEVALANCHE_STUDIO_HOST_LOAD_PLACEHOLDERS } from "./codevalancheStudioHostLoadLocaleKeys.ts"
-import { CODEVALANCHE_STUDIO_COORDINATOR_PLACEHOLDERS, CODEVALANCHE_STUDIO_COORDINATOR_PLURAL_KEYS } from "./codevalancheStudioCoordinatorLocaleKeys.ts"
+import { CODEVALANCHE_STUDIO_COORDINATOR_PLURAL_KEYS } from "./codevalancheStudioCoordinatorLocaleKeys.ts"
+import { CODEVALANCHE_STUDIO_COORDINATOR_PLACEHOLDERS } from "./codevalancheStudioCoordinatorPlaceholders.ts"
 import { CODEVALANCHE_LIMIT_ERROR_LOCALE_PLACEHOLDERS } from "./codevalancheLimitErrorLocaleKeys.ts"
+import { PAGE_ANNOTATION_RECHECK_PLACEHOLDERS } from "./bundles/pageAnnotationRecheck.ts"
 import { CODEVALANCHE_STUDIO_NEW_BAR_PLACEHOLDERS, CODEVALANCHE_STUDIO_NEW_BAR_PLURAL_KEYS } from "./codevalancheStudioNewBarLocaleKeys.ts"
 import { CODEVALANCHE_STUDIO_PLAN_IN_CHAT_PLACEHOLDERS } from "./codevalancheStudioPlanInChatLocaleKeys.ts"
 
 /** Interpolated values of Studio keys declared directly in the main inventory. */
 const STUDIO_INVENTORY_PLACEHOLDERS: Readonly<Record<string, readonly string[]>> = {
-  "studio.workProof.checked": ["time"],
-  "studio.turnRecheck.fixed": ["name"],
+  "studio.git.prTemplate.localCommit": ["branch", "sha"],
   "studio.turnRecheck.both": ["name"],
-  "studio.git.prTemplate.localCommit": ["branch","sha"],
-  "studio.browser.sessionNumber": ["number"],
-  "studio.previewAnnotation.recheck.compared": ["count"],
-  "studio.workReview.repairPrompt": ["list"],
-  "studio.workReview.prompt": ["platform"],
+  "studio.turnRecheck.fixed": ["name"],
   "studio.artifacts.sendAll": ["count"],
   "studio.artifacts.sentToAgent": ["time"],
   "studio.artifacts.restoredFrom": ["version"],
@@ -65,6 +63,14 @@ const STUDIO_INVENTORY_PLACEHOLDERS: Readonly<Record<string, readonly string[]>>
 }
 
 const COMPONENT_COPY_PLACEHOLDERS: Readonly<Record<string, readonly string[]>> = {
+  "studio.previewAnnotation.recheck.compared": ["count"],
+  "studio.browser.sessionNumber": ["number"],
+  "studio.git.prTemplate.localCommit": ["branch", "sha"],
+  "studio.turnRecheck.fixed": ["name"],
+  "studio.turnRecheck.both": ["name"],
+  "studio.workProof.checked": ["time"],
+  "studio.reactions.fromAgent": ["reaction"],
+  "studio.reactions.fromYou": ["reaction"],
   "studio.componentCopy.activityRead": [
     "title",
     "workspace",
@@ -115,6 +121,7 @@ export function buildCodevalancheStudioLocaleDefinitions(
     description: "Codevalanche-authored Studio interface copy.",
     ...(Object.hasOwn(CODEVALANCHE_LIMIT_ERROR_LOCALE_PLACEHOLDERS, key)
       ? { placeholders: CODEVALANCHE_LIMIT_ERROR_LOCALE_PLACEHOLDERS[key as keyof typeof CODEVALANCHE_LIMIT_ERROR_LOCALE_PLACEHOLDERS] } : {}),
+    ...(Object.hasOwn(PAGE_ANNOTATION_RECHECK_PLACEHOLDERS, key) ? { placeholders: PAGE_ANNOTATION_RECHECK_PLACEHOLDERS[key] } : {}),
     ...(Object.hasOwn(CODEVALANCHE_STUDIO_NEW_BAR_PLACEHOLDERS, key) ? { placeholders: CODEVALANCHE_STUDIO_NEW_BAR_PLACEHOLDERS[key] } : {}),
     ...(CODEVALANCHE_STUDIO_NEW_BAR_PLURAL_KEYS.has(key) ? { plural: true as const } : {}),
     ...(Object.hasOwn(CODEVALANCHE_STUDIO_PLAN_IN_CHAT_PLACEHOLDERS, key) ? { placeholders: CODEVALANCHE_STUDIO_PLAN_IN_CHAT_PLACEHOLDERS[key] } : {}),
@@ -130,6 +137,8 @@ export function buildCodevalancheStudioLocaleDefinitions(
       : key === "studio.services.scopeNote" || key === "studio.services.slash"
       ? { placeholders: ["service"] as const }
       : key === "studio.conversationAdvisory.stopped" ? { placeholders: ["provider", "limit"] as const }
+      : key === "studio.conversationAdvisory.closeToLimit" || key === "studio.conversationAdvisory.closeToFiveHour" || key === "studio.conversationAdvisory.closeToWeekly"
+        ? { placeholders: ["provider"] as const }
       : key === "studio.conversationAdvisory.reset" ? { placeholders: ["time"] as const }
       : key === "studio.prediction.hint"
       ? { placeholders: ["suggestion"] as const }
@@ -151,8 +160,8 @@ export function buildCodevalancheStudioLocaleDefinitions(
           ? { placeholders: ["time"] as const }
           : key in CODEVALANCHE_STUDIO_SUBSCRIPTIONS_PLACEHOLDERS
             ? { placeholders: CODEVALANCHE_STUDIO_SUBSCRIPTIONS_PLACEHOLDERS[key] ?? [] }
-            : key in CODEVALANCHE_STUDIO_POLISH_PLACEHOLDERS || key in CODEVALANCHE_STUDIO_FIGMA_PLACEHOLDERS || key in CODEVALANCHE_STUDIO_PEER_MESSAGE_PLACEHOLDERS // Figma tab (claude/figma-browser); messaging, 30 Oct 2026
-              ? { placeholders: CODEVALANCHE_STUDIO_POLISH_PLACEHOLDERS[key] ?? CODEVALANCHE_STUDIO_FIGMA_PLACEHOLDERS[key] ?? CODEVALANCHE_STUDIO_PEER_MESSAGE_PLACEHOLDERS[key] ?? [] }
+            : key in CODEVALANCHE_STUDIO_POLISH_PLACEHOLDERS || key in CODEVALANCHE_STUDIO_FIGMA_PLACEHOLDERS || key in CODEVALANCHE_STUDIO_NOTICE_PLACEHOLDERS || key in CODEVALANCHE_STUDIO_PEER_MESSAGE_PLACEHOLDERS // Figma tab (claude/figma-browser); messaging, 30 Oct 2026
+              ? { placeholders: CODEVALANCHE_STUDIO_POLISH_PLACEHOLDERS[key] ?? CODEVALANCHE_STUDIO_FIGMA_PLACEHOLDERS[key] ?? CODEVALANCHE_STUDIO_NOTICE_PLACEHOLDERS[key] ?? CODEVALANCHE_STUDIO_PEER_MESSAGE_PLACEHOLDERS[key] ?? [] }
               : key in CODEVALANCHE_STUDIO_HOST_LOAD_PLACEHOLDERS // PC resources (18 Dec 2026)
                 ? { placeholders: CODEVALANCHE_STUDIO_HOST_LOAD_PLACEHOLDERS[key as keyof typeof CODEVALANCHE_STUDIO_HOST_LOAD_PLACEHOLDERS] ?? [] }
               : key in CODEVALANCHE_STUDIO_ANDROID_DEVICE_PLACEHOLDERS
@@ -263,7 +272,11 @@ export function buildCodevalancheStudioLocaleDefinitions(
                                                           : key === "studio.control.reasoningOnly" ||
                                                               key === "studio.control.fastWithEffort"
                                                             ? { placeholders: ["effort"] as const }
-                                                            : key === "studio.control.projectLabel"
+                                                            : key === "studio.control.speedMultiplier"
+                                                              ? { placeholders: ["multiplier"] as const }
+                                                              : key === "studio.control.speedWithEffort"
+                                                              ? { placeholders: ["speed", "effort"] as const }
+                                                              : key === "studio.control.projectLabel"
                                                               ? { placeholders: ["project"] as const }
                                                               : key === "studio.offline.summaryWithTime" ||
                                                                   key === "studio.offline.graceUntil" ||

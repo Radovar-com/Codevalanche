@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { buildCodevalancheChromiumBundle, openCodevalancheChromiumBundle, CODEVALANCHE_ENGLISH_STUDIO_TRANSLATOR_STUB } from '../_helpers/codevalancheChromiumComponentBundle.mts'
 import { CODEVALANCHE_WEB_REMOTE_MESSAGES_EN } from '../../lib/localization/bundles/enWebRemote.ts'
 import { scaleOwnedClasses } from '../_helpers/codevalancheScaleOwned.mts'
@@ -24,7 +25,13 @@ test('the shared Welcome view retains the desktop 1.1.87 markup and control size
     const canvas = document.querySelector('[data-testid="codevalanche-welcome-backdrop"] canvas')
     return canvas instanceof HTMLCanvasElement && canvas.width === 640 && canvas.height === 128
   })
-  const current = (await page.locator('#root').innerHTML()).replace(/radix-_r_[0-9a-z]+_/gu, 'radix-id')
+  // The window's corner took its scale name in 1.1.90. Both names are the same token, so the released
+  // markup is compared under the released name.
+  const globals = await readFile(new URL('../../app/globals.css', import.meta.url), 'utf8')
+  for (const name of ['--ui-radius-xl', '--radius-cv-surface']) assert.match(globals, new RegExp(`^\\s*${name}: var\\(--cv-radius-surface\\);$`, 'mu'))
+  const markup = (await page.locator('#root').innerHTML()).replace(/radix-_r_[0-9a-z]+_/gu, 'radix-id')
+  assert.equal(markup.split('rounded-cv-surface').length - 1, 1, 'only the window uses the renamed corner')
+  const current = markup.replace('rounded-cv-surface', 'rounded-[var(--ui-radius-xl)]')
   assert.deepEqual([...current.matchAll(/\bclass="([^"]*)"/gu)].map(match => scaleOwnedClasses(match[1]!).join(' ')).filter(Boolean), WELCOME_SCALE_CLASSES)
   assert.match(await page.getByTestId('welcome-create-account').getAttribute('class') ?? '', /\bcv-text-target\b/u)
   // Generated separately by rendering the released view (2d61ee669d) with

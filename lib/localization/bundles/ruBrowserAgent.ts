@@ -13,7 +13,7 @@ export const CODEVALANCHE_BROWSER_AGENT_MESSAGES_RU: Readonly<Record<Codevalanch
   "studio.browserAgent.takeOver": "Взять управление",
   "studio.browserAgent.giveBack": "Вернуть",
   "studio.browserAgent.youHaveTab": "Эта вкладка у вас. {agent} ждёт, пока вы её вернёте.",
-  "studio.browserAgent.waitingTakenOver": "{agent} ждёт: вы взяли вкладку браузера",
+  "studio.browserAgent.waitingTakenOver": "{agent} ждёт: вы взяли управление вкладкой браузера",
   "studio.browserAgent.agentTakenOver": "Человек взял управление этой вкладкой.",
   "studio.browserAgent.agentGivenBack": "Человек вернул вкладку. Страница могла измениться; посмотрите на неё заново, прежде чем действовать.",
 }

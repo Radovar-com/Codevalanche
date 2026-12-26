@@ -1,4 +1,4 @@
-﻿import { z } from "zod"
+import { z } from "zod"
 import { CodevalancheWorkspaceAssistantFileChangeSchema, CodevalancheWorkspaceSessionActorMetadataSchema } from "./shared.ts"
 
 // Workspace activity, provenance, snapshot, and compare schemas.
@@ -233,6 +233,7 @@ const CodevalancheWorkspaceFileDiffStatusSchema = z.enum([
 const CodevalancheWorkspaceFileDiffLineSchema = z.object({
   type: z.enum(["context", "add", "remove"]),
   value: z.string(),
+  sourceLine: z.number().int().positive().nullable().optional(),
 })
 
 
@@ -265,6 +266,9 @@ export const CodevalancheWorkspaceFileDiffSchema = z.object({
   afterLineCount: z.number().int().nonnegative(),
   lineDelta: z.number().int(),
   previewLines: z.array(CodevalancheWorkspaceFileDiffLineSchema),
+  addedLineCount: z.number().int().nonnegative().optional(),
+  deletedLineCount: z.number().int().nonnegative().optional(),
+  lineCountsUnavailable: z.boolean().optional(),
   beforeSha256: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
   afterSha256: z.string().regex(/^[a-f0-9]{64}$/).nullable().optional(),
   diffSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
@@ -291,6 +295,8 @@ const CodevalancheWorkspaceCompareResultSchema = z.object({
   target: CodevalancheWorkspaceCompareRefSchema,
   summary: CodevalancheWorkspaceCompareSummarySchema,
   files: z.array(CodevalancheWorkspaceFileDiffSchema),
+  skippedFileCount: z.number().int().nonnegative().optional(),
+  skippedFiles: z.array(z.object({ path: z.string(), reason: z.string() })).optional(),
   createdAt: z.string().datetime(),
 })
 
@@ -303,6 +309,8 @@ export type CodevalancheWorkspaceRunningReviewSummary = {
   addedLineCount: number
   deletedLineCount: number
   firstChangedPath: string | null
+  skippedFileCount?: number
+  partialLineFileCount?: number
 }
 
 export type CodevalancheWorkspaceRunningReview =

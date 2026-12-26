@@ -10,26 +10,25 @@ import {
   type CodevalancheProfileHeatmapCell,
   type CodevalancheProfileModelUsage,
   type CodevalancheProfilePeakDay,
-  type CodevalancheProfileProviderUsage,
+  type CodevalancheProfileProviderTotals,
   type CodevalancheProfileStats,
   type CodevalancheProfileTopProvider,
 } from "./codevalancheProfileStats.ts"
 import type { AiUsageEvent } from "./types.ts"
 import type { AiUsageLedgerStore } from "./store.ts"
 import { AiUsageProfileError } from "./aiUsageErrors.ts"
+import type { CodevalancheAccountSubject } from "../codevalanche/session/sessionTypes.ts"
 
 export type CodevalancheProfileApiSnapshot = {
   readonly kind: "ready"
   readonly stage: "full"
-  readonly stats: CodevalancheProfileStats
+  /** A figure nothing was counted for is `null`, never `0`. */
+  readonly stats: { readonly [K in keyof CodevalancheProfileStats]: CodevalancheProfileStats[K] | null }
   readonly heatmap: readonly CodevalancheProfileHeatmapCell[]
-  readonly providers: readonly CodevalancheProfileProviderUsage[]
+  readonly providers: readonly CodevalancheProfileProviderTotals[]
 }
 
-export type CodevalancheProfileSubject = {
-  readonly tenantId: string
-  readonly userId: string
-}
+export type CodevalancheProfileSubject = CodevalancheAccountSubject
 
 export type CodevalancheProfileInsights = {
   readonly topProvider: CodevalancheProfileTopProvider | null
@@ -37,8 +36,17 @@ export type CodevalancheProfileInsights = {
   readonly mostActiveHour: number | null
   readonly mostWorkedProject: { readonly title: string; readonly promptCount: number } | null
   readonly topReasoning: { readonly effort: string; readonly percent: number } | null
-  readonly totalThreads: number
-  readonly totalPrompts: number
+  readonly totalThreads: number | null
+  readonly totalPrompts: number | null
+}
+
+/** What the figures cover, and what they leave out. Days are `YYYY-MM-DD`. */
+export type CodevalancheProfileCoverage = {
+  readonly countingSince: string | null
+  /** The last day of the history an older version counted. */
+  readonly earlierUntil: string | null
+  readonly unreportedRuns: number
+  readonly unreportedBy: readonly { readonly driverId: string; readonly runs: number }[]
 }
 
 export type CodevalancheProfileApiPayload = {
@@ -46,6 +54,7 @@ export type CodevalancheProfileApiPayload = {
   readonly snapshot: CodevalancheProfileApiSnapshot
   readonly models: readonly CodevalancheProfileModelUsage[]
   readonly insights: CodevalancheProfileInsights
+  readonly coverage?: CodevalancheProfileCoverage
 }
 
 const PROFILE_QUERY_PAGE_SIZE = 1_000
@@ -222,21 +231,30 @@ function computeMostActiveHour(rows: readonly AiUsageEvent[]): number | null {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null
 }
 
+/**
+ * One project is one workspace, whatever it was called at the time, under the
+ * last name it was worked on with. Older answers without a workspace have only
+ * the name and stay apart: it may since belong to another project.
+ */
 function computeMostWorkedProject(rows: readonly AiUsageEvent[]): CodevalancheProfileInsights["mostWorkedProject"] {
-  const prompts = new Map<string, Set<string>>()
+  const projects = new Map<string, { title: string; namedAt: string; prompts: Set<string> }>()
   for (const row of rows) {
-    const label = row.context.projectNameSnapshot?.trim() || row.context.workspaceNameSnapshot?.trim()
-    if (!label) continue
+    const label = row.context.projectNameSnapshot?.trim() || row.context.workspaceNameSnapshot?.trim() || ""
+    const workspaceId = row.context.workspaceId?.trim()
+    if (!workspaceId && !label) continue
     const promptId = row.context.turnId?.trim()
       || row.context.messageId?.trim()
       || row.context.runId?.trim()
       || `event:${row.id}`
-    const ids = prompts.get(label) ?? new Set<string>()
-    ids.add(promptId)
-    prompts.set(label, ids)
+    const key = JSON.stringify([Boolean(workspaceId), workspaceId || label])
+    const project = projects.get(key) ?? { title: "", namedAt: "", prompts: new Set<string>() }
+    project.prompts.add(promptId)
+    if (label && row.createdAt >= project.namedAt) Object.assign(project, { title: label, namedAt: row.createdAt })
+    projects.set(key, project)
   }
-  const top = [...prompts.entries()].sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]))[0]
-  return top ? { title: top[0], promptCount: top[1].size } : null
+  const top = [...projects.values()].filter(({ title }) => title)
+    .sort((a, b) => b.prompts.size - a.prompts.size || a.title.localeCompare(b.title))[0]
+  return top ? { title: top.title, promptCount: top.prompts.size } : null
 }
 
 function computeTopReasoning(rows: readonly AiUsageEvent[]): CodevalancheProfileInsights["topReasoning"] {

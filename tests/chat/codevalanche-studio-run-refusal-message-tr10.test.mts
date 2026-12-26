@@ -4,6 +4,7 @@
 // and a confirmed Stop takes the run's approval card down at once.
 import assert from "node:assert/strict"
 import { composerStopTransport } from "../_helpers/composerStopTransport.mts"
+import { noteAgentChatPersonStop } from "../../app/studio/_components/containers/agentChatReturnedFollowUp.ts"
 import { prepareCodevalancheAgentRunCancel, requestCodevalancheAgentRunCancel } from "../../lib/agent/codevalancheAgentProtocolClient.ts"
 import { createRequestId } from "../../lib/observability/requestId.ts"
 import fs from "node:fs/promises"
@@ -131,6 +132,7 @@ async function bindStopHandler(input: {
     recovery: undefined,
     readPendingHandoffRunId: undefined,
     refreshQueue: undefined,
+    noteAgentChatPersonStop,
     createRequestId,
     admissionCancelLatchRef: { current: createAgentChatAdmissionCancelLatch() },
     stopAgentChatDesktopRun, fetch: () => {},
@@ -202,7 +204,7 @@ test("Stop pressed while the server writes the transcript says nothing and keeps
 })
 
 // Lot G — G1 (TR-10b): Allow and Deny, the container's own handlers, over probes.
-async function bindAnswerHandler(name: "handleApproveDesktopAgentApproval" | "handleDenyDesktopAgentApproval", refusal: Record<string, unknown>) {
+async function bindAnswerHandler(name: "handleApproveDesktopAgentApproval" | "handleDenyDesktopAgentApproval", refusal: Record<string, unknown>, approvalScope = "terminal.exec") {
   const filename = "app/studio/_components/containers/agentChatDesktopRunControlActions.ts"
   const source = await fs.readFile(filename, "utf8")
   const tree = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
@@ -223,7 +225,7 @@ async function bindAnswerHandler(name: "handleApproveDesktopAgentApproval" | "ha
     activeStudioRunRegistry: { getServerRunId: () => "run-7", getController: () => null },
     captureModelAuthorityTicket: () => ({}),
     isModelAuthorityTicketCurrent: () => true,
-    desktopAgentProjection: { runId: "run-7", status: "cancelled", pendingApproval: APPROVAL },
+    desktopAgentProjection: { runId: "run-7", status: "cancelled", pendingApproval: { ...APPROVAL, scope: approvalScope } },
     ports: {},
     handoff: createAgentChatRunHandoffOwner().forScope("workspace:A"),
     desktopAgentRunPollReadRef: { current: null },
@@ -252,11 +254,16 @@ async function bindAnswerHandler(name: "handleApproveDesktopAgentApproval" | "ha
     sendCodevalancheAgentApprovalAnswer: (input: object) => sendCodevalancheAgentApprovalAnswer({ ...input, client } as never) })
   const code = ts.transpileModule(`${publicationOwner}\n${answerRead}\n${declaration}`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText
   const handle = new Function(...Object.keys(bindings), `${code}; return ${name}`)(...Object.values(bindings))
-  await handle("approval-1", "command")
+  await handle("approval-1", approvalScope)
   return { projections, errors, sent }
 }
 
 for (const name of ["handleApproveDesktopAgentApproval", "handleDenyDesktopAgentApproval"] as const) {
+  test(`${name}: a legacy command label cannot authorize a native decision`, async () => {
+    const probe = await bindAnswerHandler(name, { error: "approval_scope_mismatch" }, "command")
+    assert.deepEqual(probe.sent, [])
+    assert.deepEqual(probe.projections, [])
+  })
   test(`${name}: an answer that comes too late shows the sentence, and the card goes with the reread`, async () => {
     for (const refusal of [
       { error: "run_terminal:run-7:run.cancelled" },

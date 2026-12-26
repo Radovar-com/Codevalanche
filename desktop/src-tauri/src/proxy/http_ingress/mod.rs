@@ -6,6 +6,7 @@ pub mod envelope;
 pub mod extensions;
 pub mod gate;
 pub mod icu_subset;
+mod v8_date;
 pub mod kernel_client;
 pub mod live_state;
 pub mod models_native;
@@ -15,6 +16,9 @@ pub mod revocation;
 pub mod routes;
 pub mod session;
 pub mod storage_paths;
+#[cfg(test)]
+#[path = "tests/mod.rs"]
+mod astra131_tests;
 use http::{HeaderMap, Method, Uri};
 use serde_json::{json, Value};
 use std::{

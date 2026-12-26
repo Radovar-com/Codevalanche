@@ -14,7 +14,7 @@ fn sandbox() -> (tempfile::TempDir, ProjectsContext, Value) {
     let parent = std::env::var_os("FN1_TEST_ROOT")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../.fn1-tools")
+            Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).unwrap().join(".fn1-tools")
         });
     std::fs::create_dir_all(&parent).unwrap();
     let dir = tempfile::tempdir_in(parent).unwrap();

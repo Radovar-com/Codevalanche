@@ -22,6 +22,8 @@ use crate::error::{MissionsError, MissionsResult};
 use crate::store::MissionsStore;
 
 mod reconcile;
+mod rows;
+use rows::{check_row, turn_row};
 
 /// Who started a turn (K1.3). Exactly these six; there is no "owner = the rest".
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -193,7 +195,7 @@ pub struct CheckRecord {
     pub source_at_ms: i64,
     pub stale_at_ms: Option<i64>,
     pub legacy: Option<Value>,
-    /// n10 D1 (K6.2): `command`, `recompute`, `cross` or `read`; none for
+    /// n10 D1 (K6.2): `command`, `recompute`, `cross`, `review` or `read`; none for
     /// checks made before D1.
     pub kind: Option<String>,
     /// n10 D1 (K6.11): what the app ran or attached, bound to the candidate.
@@ -218,50 +220,28 @@ fn json_text(text: Option<String>) -> Option<Value> {
     text.and_then(|t| serde_json::from_str(&t).ok())
 }
 
-fn turn_row(r: &Row<'_>) -> rusqlite::Result<TurnRecord> {
-    Ok(TurnRecord {
-        workspace_id: r.get(0)?,
-        agent_id: r.get(1)?,
-        turn_no: r.get::<_, i64>(2)? as u64,
-        run_id: r.get(3)?,
-        retry_of_run_id: r.get(4)?,
-        origin: TurnOrigin::parse(&r.get::<_, String>(5)?).unwrap_or(TurnOrigin::Unknown),
-        requirement_rev: r.get::<_, i64>(6)?.max(1) as u64,
-        started_at_ms: r.get(7)?,
-        ended_at_ms: r.get(8)?,
-        end: r.get::<_, Option<String>>(9)?.as_deref().and_then(TurnEnd::parse),
-        answer: r.get(10)?,
-        error: r.get(11)?,
-        error_class: r.get(12)?,
-        report: json_text(r.get(13)?),
-        facts: json_text(r.get(14)?).unwrap_or_else(|| json!({})),
-    })
-}
-
-fn check_row(r: &Row<'_>) -> rusqlite::Result<CheckRecord> {
-    Ok(CheckRecord {
-        id: r.get(0)?,
-        agent_id: r.get(1)?,
-        turn_no: r.get::<_, Option<i64>>(2)?.map(|n| n as u64),
-        run_id: r.get(3)?,
-        requirement_rev: r.get::<_, Option<i64>>(4)?.map(|n| n as u64),
-        outcome: r.get(5)?,
-        note: r.get(6)?,
-        tests: r.get(7).ok().flatten(),
-        round: r.get(8).ok().flatten(),
-        source_at_ms: r.get::<_, Option<i64>>(9).ok().flatten().unwrap_or(0),
-        stale_at_ms: r.get(10)?,
-        legacy: json_text(r.get(11)?),
-        kind: r.get(12)?,
-        evidence: json_text(r.get(13)?),
-        stale_reason: r.get(14)?,
-        unconfirmed_changes: false,
-    })
-}
-
 pub(crate) fn turn_by_run(conn: &Connection, run_id: &str) -> rusqlite::Result<Option<TurnRecord>> {
     conn.query_row(&format!("SELECT {TURN_COLUMNS} FROM missions_turns WHERE run_id = ?1"), [run_id], turn_row)
         .optional()
+}
+
+/// [`MissionsStore::patch_turn_facts`] inside the caller's transaction.
+pub(crate) fn patch_facts_in(c: &Connection, run_id: &str, change: impl FnOnce(&mut Value)) -> rusqlite::Result<()> {
+    let Some(turn) = turn_by_run(c, run_id)? else { return Ok(()) };
+    let mut facts = if turn.facts.is_object() { turn.facts } else { json!({}) };
+    change(&mut facts);
+    c.execute("UPDATE missions_turns SET facts_json = ?2 WHERE run_id = ?1", params![run_id, facts.to_string()])?;
+    Ok(())
+}
+
+/// [`MissionsStore::add_turn_fact`] inside the caller's transaction.
+pub(crate) fn add_fact_in(c: &Connection, run_id: &str, key: &str, value: &Value) -> rusqlite::Result<()> {
+    c.execute(
+        "UPDATE missions_turns SET facts_json = json_set(COALESCE(facts_json, '{}'), ?2, \
+         json_insert(COALESCE(json_extract(COALESCE(facts_json, '{}'), ?2), json('[]')), '$[#]', json(?3))) WHERE run_id = ?1",
+        params![run_id, format!("$.{key}"), value.to_string()],
+    )?;
+    Ok(())
 }
 
 fn turns_of(conn: &Connection, workspace_id: &str, agent_id: &str) -> rusqlite::Result<Vec<TurnRecord>> {
@@ -454,8 +434,8 @@ impl MissionsStore {
         self.read(move |c| {
             let mut stmt = c.prepare(&format!(
                 "SELECT {TURN_COLUMNS} FROM missions_turns WHERE workspace_id = ?1 AND ended_at_ms IS NOT NULL \
-                 AND json_extract(facts_json, '$.{}') = 1 ORDER BY ended_at_ms, agent_id, turn_no",
-                crate::zone_turns::FILES_PENDING
+                 AND (json_extract(facts_json, '$.{}') = 1 OR json_extract(facts_json, '$.{}') IS NOT NULL) ORDER BY ended_at_ms, agent_id, turn_no",
+                crate::zone_turns::FILES_PENDING, crate::zone_turns::LOG_PENDING
             ))?;
             let rows = stmt.query_map([&ws], turn_row)?;
             rows.collect()
@@ -465,26 +445,7 @@ impl MissionsStore {
     /// Changes the facts of `run_id`'s turn, read and written in one transaction.
     pub(crate) fn patch_turn_facts(&self, run_id: &str, change: impl FnOnce(&mut Value) + Send + 'static) -> MissionsResult<()> {
         let run = run_id.to_owned();
-        self.transaction(move |c, _| {
-            let Some(turn) = turn_by_run(c, &run)? else { return Ok(()) };
-            let mut facts = if turn.facts.is_object() { turn.facts } else { json!({}) };
-            change(&mut facts);
-            c.execute("UPDATE missions_turns SET facts_json = ?2 WHERE run_id = ?1", params![run, facts.to_string()])?;
-            Ok(())
-        })
-    }
-
-    /// n10-G2b.7: a pass given to turn `turn_no` no longer stands (a write conflict was found after it).
-    pub(crate) fn stale_turn_passes(&self, workspace_id: &str, agent_id: &str, turn_no: u64, now: i64) -> MissionsResult<()> {
-        let (ws, id) = (workspace_id.to_owned(), agent_id.to_owned());
-        self.transaction(move |c, _| {
-            c.execute(
-                "UPDATE missions_checks SET stale_at_ms = ?4 WHERE workspace_id = ?1 AND agent_id = ?2 AND turn_no = ?3 \
-                 AND outcome IN ('passed', 'passed_legacy') AND stale_at_ms IS NULL",
-                params![ws, id, turn_no as i64, now],
-            )?;
-            Ok(())
-        })
+        self.transaction(move |c, _| Ok(patch_facts_in(c, &run, change)?))
     }
 
     /// The follow-up of `run_id`'s turn went through.
@@ -525,15 +486,8 @@ impl MissionsStore {
     /// The turn of a run, if the ledger has it.
     /// n10 F4: adds `value` to the list `key` of the run's turn facts; nothing when the run has no turn.
     pub fn add_turn_fact(&self, run_id: &str, key: &str, value: Value) -> MissionsResult<()> {
-        let (run, path, value) = (run_id.to_owned(), format!("$.{key}"), value.to_string());
-        self.transaction(move |conn, _| {
-            conn.execute(
-                "UPDATE missions_turns SET facts_json = json_set(COALESCE(facts_json, '{}'), ?2, \
-                 json_insert(COALESCE(json_extract(COALESCE(facts_json, '{}'), ?2), json('[]')), '$[#]', json(?3))) WHERE run_id = ?1",
-                params![run, path, value],
-            )?;
-            Ok(())
-        })
+        let (run, key) = (run_id.to_owned(), key.to_owned());
+        self.transaction(move |conn, _| Ok(add_fact_in(conn, &run, &key, &value)?))
     }
 
     pub fn turn_of_run(&self, run_id: &str) -> MissionsResult<Option<TurnRecord>> {
@@ -623,6 +577,13 @@ impl crate::engine::Missions {
                 conn.execute("UPDATE missions_turns SET facts_json=json_set(facts_json,'$.i4ModelId',?2) WHERE run_id=?1",params![run,model])?;
                 row.facts["i4ModelId"]=model.into();
             }
+            // F09: the request it works for, as it is now; the agent may serve another one later.
+            if inserted {
+                if let Some(request) = crate::requests::of_agent(conn, &ws, &agent_id)? {
+                    conn.execute("UPDATE missions_turns SET facts_json=json_set(facts_json,'$.request',?2) WHERE run_id=?1", params![run, request])?;
+                    row.facts["request"] = request.into();
+                }
+            }
             Ok(Some(row))
         })
     }
@@ -687,12 +648,16 @@ impl crate::engine::Missions {
             }
             // n10-G2b: the journal's files of this turn are looked at on the next polls.
             outcome.facts[crate::zone_turns::FILES_PENDING] = true.into();
+            // Its log line is owed from the moment the turn ended until it is in the file.
+            if turn.origin.engine_owned() {
+                outcome.facts[crate::zone_turns::LOG_PENDING] = agent.title.into();
+            }
             let tasks = self.ports.active_tasks(&agent.conversation_id);
             outcome.facts["background_observable"] = tasks.is_some().into();
             if let Some(n) = tasks {
                 outcome.facts["active_tasks"] = n.into();
             }
-            Some((agent.title, observed))
+            Some(observed)
         } else {
             None
         };
@@ -700,32 +665,33 @@ impl crate::engine::Missions {
         let now = self.ports.now_ms();
         let ended = self.store.transaction(move |conn, _| end_turn(conn, &run, end, &outcome, now))?;
         if let Some((row, true)) = &ended {
-            if let (Some((title, observed)), true) = (log, row.origin.engine_owned()) {
-                self.log_turn(row, &title, &observed);
+            if let (Some(observed), true) = (log, row.origin.engine_owned()) {
+                self.log_turn(row, &observed);
             }
-            self.recheck_if_work_changed(&row.workspace_id, &row.agent_id)?;
+            self.recheck_if_work_changed(row)?;
         }
         Ok(ended)
     }
 
     /// n10 F3.1 (K11.5): one line in `agents-log.md` for a turn the engine
-    /// started, written by the app with no model turn. Best effort: a memory
-    /// that cannot be written never holds up the end of a turn.
-    fn log_turn(&self, row: &TurnRecord, title: &str, files: &[String]) {
+    /// started, written by the app with no model turn. A memory that cannot be
+    /// written never holds up the end of a turn: the polls write the line later.
+    fn log_turn(&self, row: &TurnRecord, files: &[String]) {
         let Ok(project) = self.project_of(&row.workspace_id) else { return };
         // Round 4 (17 Nov 2026, "files: none" on turn 2): a turn that changed
         // files only through commands is seen by the journal, which the shell
         // may close after the engine saw the run end. Its line waits for it.
         if files.is_empty() && self.ports.turn_files(&project, &row.run_id).is_some_and(|turn| !turn.finished) {
-            let title = title.to_owned();
-            let _ = self.store.patch_turn_facts(&row.run_id, move |facts| facts[crate::zone_turns::LOG_PENDING] = title.into());
             return;
         }
-        self.write_log_line(&project, row, title, files);
+        if let Err(error) = self.write_owed_log_line(&project, &row.run_id, files, false) {
+            eprintln!("missions_agents_log_unwritten code={}; tried again on the next polls", error.code);
+        }
     }
 
-    /// The `agents-log.md` line of an ended turn.
-    pub(crate) fn write_log_line(&self, project: &crate::model::Project, row: &TurnRecord, title: &str, files: &[String]) {
+    /// The `agents-log.md` line of an ended turn. `again`: an earlier try may
+    /// have written it without the app knowing.
+    pub(crate) fn write_log_line(&self, project: &crate::model::Project, row: &TurnRecord, title: &str, files: &[String], again: bool) -> MissionsResult<()> {
         let seen;
         let files = if files.is_empty() {
             seen = self.files_changed_in_turn_time(project, row);
@@ -736,9 +702,10 @@ impl crate::engine::Missions {
         let end = row.end.map_or("ended", TurnEnd::as_str);
         let day = crate::engine::date(row.ended_at_ms.unwrap_or_else(|| self.ports.now_ms()));
         let line = crate::text::agents_log_line(&day, row.turn_no, title, end, files, row.answer.as_deref().unwrap_or_default());
-        if let Err(error) = self.ports.append_memory(project, "agents-log.md", &line) {
-            eprintln!("missions_agents_log_unwritten code={}", error.code);
+        if again && self.ports.memory_text(project, "agents-log.md")?.is_some_and(|log| crate::text::log_holds(&log, &line)) {
+            return Ok(());
         }
+        self.ports.append_memory(project, "agents-log.md", &line).map(|_| ())
     }
 
     /// 1.1.69.9 re-probe (R5-P2 turn 3, "files: none"): a turn that changed
@@ -750,7 +717,7 @@ impl crate::engine::Missions {
         const SLACK_MS: i64 = 2_000;
         let (Some(start), Some(end)) = (row.started_at_ms, row.ended_at_ms) else { return vec![] };
         let claimed: Vec<String> = row.report.as_ref().and_then(|r| r["changed_files"].as_array()).into_iter().flatten()
-            .filter_map(Value::as_str).map(|p| p.replace('\\', "/").trim_start_matches("./").to_owned()).filter(|p| !p.is_empty() && !p.contains("..") && !absolute(p)).collect();
+            .filter_map(Value::as_str).map(|p| p.replace('\\', "/").trim_start_matches("./").to_owned()).filter(|p| !p.is_empty() && !codevalanche_projects::fs::climbs(p) && !absolute(p)).collect();
         // RV2b r5: only paths inside the agent's folder, never `/etc/x` or `C:/…`.
         fn absolute(path: &str) -> bool {
             let b = path.as_bytes();
@@ -790,9 +757,36 @@ impl crate::engine::Missions {
     /// stands while the agent's files are what was verified; a message alone
     /// voids nothing. Changed (or unknown: no checkout, or a pass from before
     /// this version), the pass is stale and checked again.
-    pub(crate) fn recheck_if_work_changed(&self, workspace_id: &str, agent_id: &str) -> MissionsResult<()> {
+    fn recheck_if_work_changed(&self, row: &TurnRecord) -> MissionsResult<()> {
+        let (workspace_id, agent_id) = (row.workspace_id.as_str(), row.agent_id.as_str());
         let project = self.project_of(workspace_id)?;
-        let Some(check) = project.settings.agent_checks.get(agent_id).filter(|c| c["outcome"] == "passed") else { return Ok(()) };
+        let Some(check) = project.settings.agent_checks.get(agent_id) else { return Ok(()) };
+        if let Some(run) = check["correctionsEnded"].as_str() {
+            // A wake cannot resolve the owner's decision. A completed correction
+            // may put a different version up for checking, never mark it passed.
+            if run == row.run_id.as_str() || row.end != Some(TurnEnd::Finished)
+                || !matches!(row.origin, TurnOrigin::Owner | TurnOrigin::Coordinator)
+                || check["outcome"] == "checking" {
+                return Ok(());
+            }
+            let Some(previous) = check["work"].as_str() else { return Ok(()) };
+            let Some(agent) = self.store.agent(agent_id)? else { return Ok(()) };
+            if agent.run_id.as_deref() != Some(row.run_id.as_str())
+                || crate::verify::rejected_work(&project, &agent).is_none_or(|now| now == previous) {
+                return Ok(());
+            }
+            let (id, expected) = (agent_id.to_owned(), check.clone());
+            let updated = self.store.update_project_with(workspace_id, move |p, conn, _| {
+                if p.settings.agent_checks.get(&id) == Some(&expected) && crate::store::read_agent(conn, &id)? == Some(agent) {
+                    let fields = p.settings.agent_checks.get_mut(&id).and_then(Value::as_object_mut);
+                    if let Some(fields) = fields { fields.remove("correctionsEnded"); fields.remove("work"); }
+                }
+                Ok(())
+            })?;
+            self.ports.changed(&updated);
+            return Ok(());
+        }
+        if check["outcome"] != "passed" { return Ok(()); }
         let verified = check["work"].as_str().map(str::to_owned);
         let Some(agent) = self.store.agent(agent_id)? else { return Ok(()) };
         let now_work = self.files_now(&project, &agent);
@@ -958,8 +952,14 @@ impl crate::engine::Missions {
         // first wake after a restart already carries the app's summary.
         let stale = row.facts["closed_at_reconciliation"] == true
             && row.started_at_ms.is_some_and(|at| self.ports.now_ms() - at > crate::engine::RESUME_IDLE_MS);
-        if row.origin == TurnOrigin::Owner && !stale && !self.owner_message_told(&row.run_id)? {
-            self.owner_did(workspace_id, &agent.agent_id, crate::owner_actions::OwnerAction::Wrote, None)?;
+        if row.origin == TurnOrigin::Owner && !stale {
+            self.owner_wrote(workspace_id, &agent.agent_id, None, Some(&row.run_id))?;
+        }
+        // N33: its card showed the agent at work on this turn (`agents_shown`).
+        if !origin.engine_owned() && origin != TurnOrigin::Harness {
+            if let Some(project) = self.store.project(workspace_id)? {
+                self.ports.changed(&project);
+            }
         }
         Ok(())
     }
@@ -967,7 +967,7 @@ impl crate::engine::Missions {
     /// Stops exactly the turn of `run_id` (never the conversation's current
     /// run by another name). An ended or unknown turn: nothing happens.
     pub fn stop_agent_turn(&self, workspace_id: &str, conversation_id: &str, run_id: &str) -> MissionsResult<()> {
-        let _guard = self.serial();
+        let _guard = self.serial(workspace_id);
         let Some(turn) = self.store.turn_of_run(run_id)? else { return Ok(()) };
         if turn.ended_at_ms.is_some() || turn.workspace_id != workspace_id {
             return Ok(());

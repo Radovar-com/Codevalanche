@@ -267,7 +267,8 @@ pub struct DispatchConfig {
     pub write_sync_wait: Duration,
     /// F12: a recover waits this long for its answer (`RECOVER_SYNC_WAIT_MS`).
     pub recover_sync_wait: Duration,
-    /// Attached writes (voice, Steer, queue/goals, conversation control).
+    /// Attached writes (voice, uploads, receipts, Steer, queue/goals,
+    /// conversation control).
     pub attached_write_timeout: Duration,
     /// The attachment read (`BROWSER_UPSTREAM_READ_TIMEOUT_MS`).
     pub binary_read_timeout: Duration,
@@ -500,7 +501,11 @@ impl Dispatcher {
         if !is_upstream_write_allowed(method, path) {
             return Err("upstream_request_refused".into());
         }
+        // Attached: the answer itself is what the phone asked for (the text, the
+        // file's id, whether a message was received); "accepted" would not be one.
         let attached = path == "/api/codevalanche-desktop/voice/transcribe"
+            || path.ends_with("/agent/chat-attachments")
+            || path.ends_with("/agent/admissions/receipt")
             || path.ends_with("/steer")
             || super::queue_goals::is_queue_goal_upstream_write_allowed(path)
             || super::conversations::is_conversation_control_upstream_write_allowed(method, path);

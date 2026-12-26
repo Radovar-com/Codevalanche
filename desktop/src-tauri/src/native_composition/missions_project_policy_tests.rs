@@ -1297,3 +1297,31 @@ fn rv2b_n1_no_engine_over_a_missions_store_vetoes_restart_resume() {
     assert!(vetoed(Some(false), Some(true)), "engine says no");
     assert!(!vetoed(Some(true), Some(true)), "engine says yes");
 }
+
+/// 25 Dec 2026: a Coordinator on Automatic could not start an agent, nor
+/// take a turn the app starts: both carried an empty model field.
+#[test]
+fn a_coordinator_on_automatic_starts_runs_the_runtime_admits() {
+    use codevalanche_agent_runtime::provider_routes::native_default::{admit, ROUTE_UNQUALIFIED};
+    for (driver, harness) in [("codex", "codex"), ("anthropic-cli", "claude-code")] {
+        let choice = json!({"kind": "agent_default", "connectionId": "cvconn_0123", "driverId": driver, "harnessId": harness});
+        // What the owner's own turn on Automatic leaves behind.
+        let template = json!({"__rootRef": "local:/work/site", "modelChoice": choice, "reasoningEffort": null, "nativeParameter": null});
+        for role in [Role::Agent, Role::Coordinator] {
+            let start = RunStart { role, key: format!("missions:{harness}"), conversation_id: "cwc_x".into(), prompt: "p".into(),
+                display_prompt: "p".into(), workspace_root: None, zone: Vec::new() };
+            let (start_payload, tool) = payloads(&project(None, true), &template, &start).unwrap();
+            let (engine, input) = (&start_payload["engine"], &tool["toolInput"]);
+            assert!(admit(&input["modelChoice"], &engine["modelChoice"], input, engine, false).unwrap().is_some(), "{harness}");
+            for field in ["selectedModelId", "reasoningEffort", "nativeParameter"] {
+                assert!(engine.get(field).is_none() && input.get(field).is_none(), "{harness}: {field}");
+            }
+            // A model really named beside Automatic is still refused.
+            let mut named = template.clone();
+            named["selectedModelId"] = json!("codex:fixture");
+            let (start_payload, tool) = payloads(&project(None, true), &named, &start).unwrap();
+            let refused = admit(&choice, &choice, &tool["toolInput"], &start_payload["engine"], false).err().expect("refused");
+            assert_eq!(refused.code, ROUTE_UNQUALIFIED);
+        }
+    }
+}

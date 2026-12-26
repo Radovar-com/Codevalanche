@@ -418,7 +418,7 @@ impl Deps for RealDeps {
         // The emulator's own words go to its private home, the one place to read why it did not boot.
         if Path::new(executable).file_stem().is_some_and(|stem| stem == "emulator") {
             if let Some(log) = env.get("ANDROID_EMULATOR_HOME").map(|home| Path::new(home).join("emulator-output.log")) {
-                if let (Ok(out), Ok(err)) = (codevalanche_fs_journal::atomic::open_scratch_file(&log), codevalanche_fs_journal::atomic::open_scratch_file(&log.with_extension("err.log"))) {
+                if let (Ok(out), Ok(err)) = (codevalanche_fs_atomic::atomic::open_scratch_file(&log), codevalanche_fs_atomic::atomic::open_scratch_file(&log.with_extension("err.log"))) {
                     command.stdout(out).stderr(err);
                 }
             }
@@ -649,7 +649,7 @@ fn copy_apk(root: &Path, expected_root: &Path, source: &Path, target: &Path, can
     if !actual.starts_with(&prefix) || actual.ends_with(" (deleted)") {
         return Err(bad());
     }
-    let mut output = codevalanche_fs_journal::atomic::create_new_private_handle(target).map_err(|_| bad())?;
+    let mut output = codevalanche_fs_atomic::atomic::create_new_private_handle(target).map_err(|_| bad())?;
     let mut buffer = vec![0u8; 65536];
     let mut position = 0u64;
     while position < before.len() {

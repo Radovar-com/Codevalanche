@@ -315,6 +315,18 @@ impl Missions {
         self.store.set_watch_value(workspace_id, &format!("agent-files:{agent_id}"), &json!(files).to_string())
     }
 
+    /// The files of one more part of work, before the ones the agent has: the newest are scanned first.
+    pub(crate) fn add_files(&self, workspace_id: &str, agent_id: &str, files: &[String]) -> MissionsResult<()> {
+        let mut all = files.to_vec();
+        for file in self.attached_files(workspace_id, agent_id) {
+            if !all.contains(&file) {
+                all.push(file);
+            }
+        }
+        all.truncate(ATTACHED_MAX);
+        if files.is_empty() { Ok(()) } else { self.attach_files(workspace_id, agent_id, &all) }
+    }
+
     /// F4: the end of `agent`'s turn `run_id`: scans what it read, its
     /// attached files and its answer, and tells each new signal. Never fails
     /// or changes the turn; returns whether it told something.
@@ -344,15 +356,19 @@ impl Missions {
             let Some(hit) = patterns.scan(&content) else { continue };
             // Once per file and turn, across restarts of the app too.
             let key = format!("injection\0{run_id}\0{path}");
-            if !self.store.told_once(&project.workspace_id, &key)? {
-                continue;
-            }
             let excerpt = self.ports.redact(&hit.excerpt);
-            self.store.add_turn_fact(run_id, FACTS_KEY, json!({"path": path, "rule": hit.rule, "excerpt": excerpt}))?;
+            let fact = json!({"path": path, "rule": hit.rule, "excerpt": excerpt});
             let wrapped = self.ports.wrap_untrusted(&format!("an excerpt of {path}"), &excerpt);
             let note = signal_note(agent, run_id, &path, &hit.rule, &wrapped);
-            self.store.push_event(&project.workspace_id, &format!("{KIND_PREFIX}{}", agent.agent_id), &note, EventKind::AppSignal)?;
-            told = true;
+            let (ws, run, kind) = (project.workspace_id.clone(), run_id.to_owned(), format!("{KIND_PREFIX}{}", agent.agent_id));
+            told |= self.store.transaction(move |c, now| {
+                let first = crate::store::tell_once_in(c, &ws, &key, now)?;
+                if first {
+                    crate::turns::add_fact_in(c, &run, FACTS_KEY, &fact)?;
+                    crate::store::insert_event_row(c, &ws, crate::model::COORDINATOR, &kind, &note, Some(EventKind::AppSignal), now)?;
+                }
+                Ok(first)
+            })?;
         }
         if told {
             self.ports.changed(project);

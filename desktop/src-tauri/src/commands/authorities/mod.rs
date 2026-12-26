@@ -53,6 +53,7 @@ use crate::host_bridge::{HostAuthorities, HostGroup};
 
 pub mod account_auth;
 pub mod account_auth_backend;
+mod account_auth_startup;
 pub mod app_shell;
 pub mod cli_update;
 pub mod computer_use;
@@ -100,6 +101,8 @@ pub mod workspace_selection;
 
 mod packaged_version;
 pub(crate) use packaged_version::{packaged_build_info_path, packaged_version_identity, resolve_packaged_current_version};
+mod safe_reset_roots;
+use safe_reset_roots::{legacy_settings_target, safe_reset_roots};
 
 /// What the authorities need from the shell to exist.
 ///
@@ -411,73 +414,6 @@ fn packaged_host(
     candidate.is_file().then_some(candidate)
 }
 
-/// The roots Safe Reset may act on, composed from what the shell resolved once.
-///
-/// ITEM 15. Two of these used to be computed here and nowhere else, and both
-/// were wrong for a profile the product was actually running:
-///
-/// * `workspace_storage_root` was hardcoded to `<userData>/.creator-workspaces`
-///   while the sidecar was given whatever
-///   [`crate::sidecar::resolve_workspace_storage_root`] resolved, so an operator
-///   override made the reset preview and delete a directory the running product
-///   was not using — and silently leave the real one behind; and
-/// * `legacy_settings` was always `None`, so a profile reading the
-///   compatibility settings file kept every preference across a reset that told
-///   the user everything had been cleared.
-///
-/// A function rather than an inline literal so the tests exercise the SHIPPED
-/// rule instead of a second copy of it, which is the exact shape of the defect.
-fn safe_reset_roots(
-    user_data_path: &Path,
-    workspace_storage_root: &Path,
-    settings_path: &Path,
-    home_dir: Option<PathBuf>,
-) -> safe_reset::SafeResetRoots {
-    // The home directory, plus the workspace storage root when an override put
-    // it outside the profile. Without the second entry the host refuses its own
-    // storage root as "outside the state root" and Safe Reset offers nothing.
-    let mut allowed_external_roots: Vec<PathBuf> = home_dir.into_iter().collect();
-    if !workspace_storage_root.starts_with(user_data_path) && workspace_storage_root.is_absolute() {
-        allowed_external_roots.push(workspace_storage_root.to_path_buf());
-    }
-    safe_reset::SafeResetRoots {
-        state_root: user_data_path.to_path_buf(),
-        workspace_storage_root: workspace_storage_root.to_path_buf(),
-        allowed_external_roots,
-        legacy_settings: legacy_settings_target(settings_path, user_data_path),
-    }
-}
-
-/// The legacy settings file Safe Reset may also clear, and the one directory it
-/// is allowed to clear it from.
-///
-/// ITEM 15. `SafeResetRoots::legacy_settings` was hardcoded to `None`, so a
-/// profile whose settings live at the COMPATIBILITY location — the same file
-/// the sidecar is pointed at through `CODEVALANCHE_DESKTOP_SETTINGS_PATH` —
-/// kept every preference across a reset that told the user everything was
-/// cleared.
-///
-/// The legacy file must differ from the profile's canonical path, the same test
-/// [`crate::bootstrap::start`] uses to decide whether the override is needed at
-/// all, so the two cannot disagree about which file is in play. The allowed
-/// root is the file's own parent and nothing wider — a legacy path with a
-/// broad allowed root would be an unbounded delete target.
-fn legacy_settings_target(
-    settings_path: &Path,
-    user_data_path: &Path,
-) -> Option<(PathBuf, PathBuf)> {
-    let profile_settings = codevalanche_desktop_domain_api::settings::SettingsEnvironment::user_data(user_data_path);
-    if profile_settings.settings_path().as_deref() == Some(settings_path) {
-        return None;
-    }
-    if !settings_path.is_absolute() {
-        return None;
-    }
-    let parent = settings_path.parent()?;
-    (parent.is_absolute() && parent != Path::new(""))
-        .then(|| (settings_path.to_path_buf(), parent.to_path_buf()))
-}
-
 /// Registers every implemented authority.
 ///
 /// SEAM: this is the one call `lib.rs` needs to make after it builds
@@ -579,14 +515,13 @@ pub fn register_all(
     let runtime_dir = config.packaged_runtime_dir.as_deref();
 
     // ── securityState: safe reset + secrets + the shell's own sidecar ──────
-    //
     // The reset roots are fixed HERE and are not addressable from the renderer,
     // which is the containment the safe-reset client is built around: a renderer
     // proposes which of its own projects to include, never where to delete.
     let safe_reset = Arc::new(safe_reset::SafeResetAuthorityImpl::new(
         safe_reset::SafeResetConfig {
             exe_path: packaged_host(runtime_dir, "safe-reset", safe_reset::executable_name()),
-            ..safe_reset::SafeResetConfig::unavailable(safe_reset_roots(
+            ..safe_reset::SafeResetConfig::around_the_agents(config.home_dir.clone(), config.update_exit.clone(), safe_reset_roots(
                 &config.user_data_path,
                 workspace_roots.storage_root(),
                 &config.settings_path,
@@ -863,13 +798,7 @@ pub fn register_all(
             },
         )))
     };
-    if let Ok(mut held) = account_for_observer.lock() {
-        *held = Arc::downgrade(&account_auth);
-    }
-    // The stored account comes back on its own at boot; the sidecar is already
-    // answering here (registration runs after `sidecar_ready`), so the session
-    // cookie can be re-established before the renderer asks who is signed in.
-    account_auth.restore_at_boot();
+    account_auth_startup::attach(&account_auth, &account_for_observer, &config.session_jar);
     // M5 + live #80: the declared profile directories outside `auth` (list in
     // profile_acl.rs: transcripts, drafts, logs, webview2, codex-*-homes, ...)
     // and every workspace's `.creator` lose the inherited CodexSandboxUsers
@@ -954,7 +883,7 @@ pub fn register_all(
             config.folder_picker,
             config.launch_token.clone(),
         )
-        .with_workspace_roots(workspace_roots.clone()),
+        .with_workspace_roots(workspace_roots.clone()).with_language(super::dialog_copy::language_of(&config.settings_path)),
     );
     authorities.register(
         HostGroup::WorkspaceSelection,
@@ -1019,6 +948,12 @@ pub fn register_all(
     ));
     // #92: the run lifecycle's phone notifications arrive on the signed backend lane; the app shell decides.
     backend_lifecycle.configure_run_notifications({ let shell = Arc::clone(&app_shell); Arc::new(move |notification: &Value| shell.publish_run_notification(notification)) });
+    // The runs of the native runtime send theirs from its journal.
+    crate::native_composition::agents_run_alerts::start(config.user_data_path.clone(), {
+        let settings = config.settings_path.clone();
+        let system_locale = app_shell::operating_system_locale();
+        move |event| app_shell::copy::words(&app_shell::read_ui_locale(&settings).unwrap_or_else(|| system_locale()), event)
+    }, { let shell = Arc::clone(&app_shell); move |notification| { shell.publish_run_notification(notification); } });
     authorities.register(
         HostGroup::AppShell,
         Arc::new(move |path: &str, request: &Value| app_shell.invoke(path, request)),

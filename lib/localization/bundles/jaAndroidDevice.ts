@@ -34,7 +34,7 @@ export const CODEVALANCHE_STUDIO_ANDROID_MESSAGES_JA = {
   "studio.android.installApk": "APKをインストール",
   "studio.android.component": "Androidアプリのアクティビティ",
   "studio.android.launch": "アプリを起動",
-  "studio.android.url": "ウェブアプリのURL",
+  "studio.android.url": "WebアプリのURL",
   "studio.android.openUrl": "Chromeで開く",
   "studio.android.typeText": "デバイスに入力するテキスト",
   "studio.android.send": "入力",

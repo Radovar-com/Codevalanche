@@ -9,12 +9,14 @@ use codevalanche_agent_control::{
 use std::sync::Mutex;
 pub type SharedReceipts = Mutex<ReceiptAuthority<receipts::ReceiptStore>>;
 pub(super) struct SteerBinding {
-    scope: Value,
-    message: String,
+    pub(super) scope: Value,
+    pub(super) message: String,
     source: &'static str,
     native_session: String,
     turn: Option<String>,
     accepted_at: Option<String>,
+    /// The agent gave the message back unread: it waits in the queue again.
+    pub(super) withdrawn: bool,
 }
 /// Pure Node-compatible projection; this function does not authorize a write.
 pub fn acceptance_evidence(
@@ -192,20 +194,20 @@ impl DeliveryPorts for SteerPorts<'_> {
                     native_session: session,
                     turn,
                     accepted_at: None,
+                    withdrawn: false,
                 },
             );
         }
-        let response = self
-            .runtime
-            .control(
-                id,
-                ControlCommand::Steer {
-                    text: text(&input["message"]).into(),
-                    expected_turn_id: expected,
-                    client_message_id: input["messageId"].as_str().map(str::to_owned),
-                },
-            )
-            .map_err(|e| e.code)?;
+        let command = ControlCommand::Steer {
+            text: text(&input["message"]).into(),
+            expected_turn_id: expected,
+            client_message_id: input["messageId"].as_str().map(str::to_owned),
+        };
+        // An error here comes before the actor took the words: nothing was sent.
+        let response = match self.runtime.control(id, command) {
+            Ok(response) => response,
+            Err(error) => return Ok(json!({"ok":false,"error":error.code})),
+        };
         match response {
             ControlReply::Accepted => {
                 let runs = self
@@ -336,13 +338,17 @@ impl DeliveryPorts for SteerPorts<'_> {
             .runtime
             .authorize_state(self.ctx, state.logic_view())
             .map_err(|e| e.code)?;
+        let message_id = text(&scope["intentId"]);
+        if self.runtime.steer_was_withdrawn(id, message_id) {
+            return Ok(());
+        }
         self.runtime
             .services
             .conversations
             .persist(
                 self.ctx,
                 &TranscriptWrite {
-                    scope: run_scope,
+                    scope: run_scope.clone(),
                     run_id: id.into(),
                     message_id: format!("desktop-run-steer:{id}:{}",text(&scope["intentId"])),
                     role: "user".into(),
@@ -351,7 +357,12 @@ impl DeliveryPorts for SteerPorts<'_> {
                     metadata: json!({"title":"Prompt","modelId":state.logic_view()["engine"]["selectedModelId"].as_str().unwrap_or("codevalanche-desktop-agent")}),
                 },
             )
-            .map_err(|e| e.code)
+            .map_err(|e| e.code)?;
+        // A Stop can take the message back while this row is written.
+        if self.runtime.steer_was_withdrawn(id, message_id) {
+            self.runtime.forget_sent_steer(self.ctx, &run_scope, id, message_id).map_err(|e| e.code)?;
+        }
+        Ok(())
     }
 }
 

@@ -25,6 +25,7 @@
 //! Remote kill switch: feature `localResponseCap`. Switched off, the facade
 //! behaves exactly as before: no `localRequestBudget`, no stop.
 use crate::catalog::CatalogEntry;
+use codevalanche_engine_control::REMOTE_KILL_SWITCH_SCHEMA;
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -32,7 +33,6 @@ use std::time::{Duration, Instant};
 pub(crate) const FEATURE_ID: &str = "localResponseCap";
 /// The sidecar hands engine-control the path of `<user data>/remote-kill-switch.json`.
 pub(crate) const KILL_SWITCH_PATH_ENV: &str = "CODEVALANCHE_REMOTE_KILL_SWITCH_PATH";
-const KILL_SWITCH_SCHEMA: &str = "codevalanche.remote-kill-switch@1";
 /// Top-level container of the runtime settings file: `"<modelId>@sha256:<digest>": tokens`.
 pub(crate) const RESPONSE_CAPS_FIELD: &str = "responseTokenCaps";
 pub(crate) const REPETITION_CODE: &str = "codevalanche_local_response_repetition";
@@ -75,7 +75,7 @@ pub(crate) fn feature_disabled_in_state(bytes: &[u8]) -> bool {
     let Ok(text) = std::str::from_utf8(bytes) else { return false };
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let Ok(state) = serde_json::from_str::<Value>(text) else { return false };
-    if state["schema"] != KILL_SWITCH_SCHEMA || !state["computerUseDisabled"].is_boolean() {
+    if state["schema"] != REMOTE_KILL_SWITCH_SCHEMA || !state["computerUseDisabled"].is_boolean() {
         return false;
     }
     state["features"][FEATURE_ID]["disabled"] == true

@@ -59,6 +59,7 @@ pub fn spawn(resources: ActorResources, config: DeepseekRun, capacity: usize) ->
                         },
                     )
                     .map_err(|e| e.code)?;
+                let mut checks = super::idle_check::IdleCheck::default();
                 loop {
                     if inbox.retire_requested() {
                         break;
@@ -85,8 +86,9 @@ pub fn spawn(resources: ActorResources, config: DeepseekRun, capacity: usize) ->
                             Some(_) => {}
                         }
                     }
-                    resources.assert_current().map_err(|e| e.code)?;
+                    checks.open_turn(&resources)?;
                     while let Ok(message) = inbox.commands.try_recv() {
+                        checks.command(&resources, &message)?;
                         match message.command {
                             ControlCommand::Respond { id, result, .. } => {
                                 resources.sink.commit(serde_json::json!({"kind":"decision","id":id,"result":result})).map_err(|e|e.code)?;
@@ -115,6 +117,10 @@ pub fn spawn(resources: ActorResources, config: DeepseekRun, capacity: usize) ->
                                 .to_owned();
                             resources.sink.commit(event).map_err(|e| e.code)?;
                             return Err(code);
+                        }
+                        // A question for the person, or an answer the next request follows from.
+                        if matches!(event["kind"].as_str(), Some("permission" | "result")) {
+                            checks.now(&resources)?;
                         }
                         if event["kind"] == "result" && event["method"] == config.requests[stage].0
                         {
@@ -200,6 +206,11 @@ pub fn spawn(resources: ActorResources, config: DeepseekRun, capacity: usize) ->
                 });
             }
             for event in child.close().map_err(|e| e.code)? {
+                // The agent is closed: an answer to a question it still asked has
+                // nowhere to go, so the person is not asked.
+                if event["kind"] == "permission" {
+                    continue;
+                }
                 resources.sink.commit(event).map_err(|e| e.code)?;
             }
             closure = child.closure_confirmed();

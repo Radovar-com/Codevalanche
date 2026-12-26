@@ -118,6 +118,12 @@ fn n10_r3_t3_a_fresh_turn_without_a_reading_shows_the_previous_runs_reading() {
     assert_ne!(now, "run_1", "a new run is the agent's current one");
     let context = read(&missions, &agent.agent_id)["context"].clone();
     assert_eq!((context["usedTokens"].clone(), context["runId"].clone()), (json!(30_000), json!("run_1")), "{context}");
+    // The owner's own view of the thread says the same; the Coordinator's and an unreported one say nothing.
+    let shown = missions.turns_view(WS, &agent.agent_id).unwrap()["context"].clone();
+    assert_eq!((shown["used"].clone(), shown["window"].clone(), shown["percent"].clone()), (json!(30_000), json!(1_000_000), json!(3.0)));
+    assert!(missions.turns_view(WS, crate::model::COORDINATOR).unwrap().get("context").is_none());
+    fake.w().run_events.clear();
+    assert!(missions.turns_view(WS, &agent.agent_id).unwrap().get("context").is_none());
 }
 
 /// H5: the Coordinator's own reading, from its own run, in the usage read

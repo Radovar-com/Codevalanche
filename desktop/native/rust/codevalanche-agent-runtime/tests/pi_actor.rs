@@ -458,3 +458,27 @@ fn without_a_leased_key_the_run_is_refused_before_any_process() {
     let world = world();
     assert_eq!(world.admit(&codevalanche_agent_runtime::dedicated::NoCredentials).unwrap_err(), "pi_key_binding_unqualified");
 }
+
+#[test]
+fn the_tokens_of_a_turn_are_those_pi_counted_for_each_of_its_model_requests() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let counted = |mut frame: Value, usage: Value| {
+        frame["message"]["usage"] = usage;
+        json!({"emit": frame})
+    };
+    let first = json!({"input":100,"output":20,"cacheRead":50,"cacheWrite":5,"reasoning":7,"totalTokens":175});
+    let last = json!({"input":30,"output":4,"cacheRead":150,"cacheWrite":0,"totalTokens":184});
+    let answer = |last: Value| vec![counted(tool_end("t1", "bash", json!({"command":"ls"})), first.clone()), json!({"emit": text("done")}), counted(end("stop"), last), json!({"emit": settled(false)})];
+    let of = |steps: Vec<Value>| {
+        let world = world();
+        let admitted = world.admit(&Key).unwrap();
+        let ran = run(&world, admitted, steps, json!({}), vec![]);
+        assert_eq!(ran.done.failure, None, "{:?}", ran.events());
+        let results = ran.sink.1.lock().unwrap();
+        results.last().unwrap().usage.clone()
+    };
+    assert_eq!(of(answer(last)), Some(json!({"inputTokens":130,"outputTokens":24,"cacheReadInputTokens":200,"cacheCreationInputTokens":5,"reasoningOutputTokens":7})));
+    // A provider that counts nothing sends zeros: that is not "0 tokens".
+    let zeros = json!({"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"totalTokens":0});
+    assert_eq!(of(vec![json!({"emit": text("done")}), counted(end("stop"), zeros), json!({"emit": settled(false)})]), None);
+}

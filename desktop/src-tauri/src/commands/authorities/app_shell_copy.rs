@@ -1,7 +1,7 @@
 //! n10 F5 (#81, #82): what an OS notification says, in the app's language.
 //!
 //! The words are the Studio's own (`studio.phoneNotification.<event>.title`
-//! and `.body`, in all seventeen bundles). `lib/desktop/
+//! and `.body`, in all eighteen bundles). `lib/desktop/
 //! codevalancheDesktopNotificationCopy.json` carries exactly those values,
 //! and `tests/localization/n10-f5-notification-copy.test.mts` keeps it equal
 //! to the bundles, so this file translates nothing itself. No text from the
@@ -30,7 +30,7 @@ fn copy() -> &'static Value {
 /// The bundle a BCP 47 tag reads: the exact tag, else by its primary subtag
 /// (Chinese by script or region, Portuguese as Brazil's). English otherwise.
 pub fn bundle_of(tag: &str) -> &'static str {
-    const TAGS: [&str; 17] = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant"];
+    const TAGS: [&str; 18] = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"];
     let lower = tag.trim().replace('_', "-").to_ascii_lowercase();
     if let Some(exact) = TAGS.iter().find(|t| t.to_ascii_lowercase() == lower) {
         return exact;
@@ -81,7 +81,7 @@ pub fn payload(tag: &str, event: &str, hide_names: bool, project_name: &str) -> 
 mod tests {
     use super::*;
 
-    const LOCALES: [&str; 17] = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant"];
+    const LOCALES: [&str; 18] = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"];
 
     /// n10 F5 (f5_04): the notification is in the app's language.
     #[test]

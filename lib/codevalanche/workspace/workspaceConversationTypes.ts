@@ -126,6 +126,8 @@ export type CodevalancheWorkspaceConversationSummary = {
    * the `readAt` write that happens when somebody merely opens a conversation.
    */
   archiveRecord: CodevalancheWorkspaceConversationArchiveRecord | null
+  /** Archived together with its project: the `archivedAt` of that archive. "Bring back" returns these chats. */
+  archivedWithProject?: string
   /**
    * The app-managed isolated workspace this projectless task was given.
    *

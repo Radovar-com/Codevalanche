@@ -20,7 +20,10 @@ export async function buildCodevalancheSharedBrowserModules(): Promise<Record<st
     for (const id of aliases) modules[id] = `module.exports = require(${JSON.stringify(canonical)});`
   }
   for (const file of [
+    "lib/client-runtime/codevalancheRunStreamSeatPlan.ts",
+    "lib/client-runtime/codevalancheRunStreamSeats.ts",
     "lib/desktop/notifications/stateNotificationClient.ts",
+    "lib/desktop/notifications/stateAnnouncements.ts",
     "lib/desktop/notifications/notificationStateRead.ts",
     "lib/desktop/notifications/notificationSettingsObserver.ts",
     "lib/desktop/notifications/notificationUpdateOwner.ts",
@@ -63,6 +66,7 @@ export async function buildCodevalancheSharedBrowserModules(): Promise<Record<st
   modules["./transcript/transcriptTurnRowMemo"] = modules["./transcriptTurnRowMemo"]!
   for (const [alias, canonical] of Object.entries({
     '../notifications/notificationUpdateOwner.ts': 'lib/desktop/notifications/notificationUpdateOwner.ts',
+    '../../client-runtime/codevalancheRunStreamSeats.ts': 'lib/client-runtime/codevalancheRunStreamSeats.ts',
     './notificationStateRead.ts': 'lib/desktop/notifications/notificationStateRead.ts',
     './stateNotificationClient.ts': 'lib/desktop/notifications/stateNotificationClient.ts',
     './updateObservationValidity.ts': 'lib/desktop/notifications/updateObservationValidity.ts',

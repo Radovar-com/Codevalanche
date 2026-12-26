@@ -239,7 +239,8 @@ function extractUnifiedDiffPathToken(
   return { ok: false }
 }
 
-function decodeGitCQuotedPath(value: string): string | null {
+/** Git's C-style quoted path (octal bytes included) as its real name; null when it is malformed. */
+export function decodeGitCQuotedPath(value: string): string | null {
   if (!value.startsWith('"')) return value.endsWith('"') ? null : value
   if (!value.endsWith('"') || value.length < 2) return null
 

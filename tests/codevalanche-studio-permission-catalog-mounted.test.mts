@@ -26,7 +26,7 @@ const submitEntryAst=ts.createSourceFile('submit-entry.ts',await read('app/studi
 let submitSource=''
 function findSubmit(node:ts.Node,tree:ts.SourceFile){if(ts.isFunctionDeclaration(node)&&['handleRunAgentLoop'].includes(node.name?.text ?? ''))submitSource+=node.getText(tree)+'\n';ts.forEachChild(node,child=>findSubmit(child,tree))}
 findSubmit(submitEntryAst,submitEntryAst);assert.ok(submitSource)
-const storageSource=ts.createSourceFile('storage.ts',await read('app/studio/_components/containers/studioComposerDraftStorage.ts'),ts.ScriptTarget.Latest,true)
+const storageSource=ts.createSourceFile('storage.ts',await read('app/studio/_components/containers/studioWorkspaceNativePermissionPreference.ts'),ts.ScriptTarget.Latest,true)
 const selected=storageSource.statements.filter(n=>ts.isFunctionDeclaration(n)&&['readStoredPermissionModeId','resolveWorkspaceNativePermissionPreference'].includes(n.name?.text ?? '')).map(n=>n.getText(storageSource)).join('\n')
 assert.equal(storageSource.statements.filter(n=>ts.isFunctionDeclaration(n)&&['readStoredPermissionModeId','resolveWorkspaceNativePermissionPreference'].includes(n.name?.text ?? '')).length,2)
 const nativeSource=ts.createSourceFile('native.ts',await read('lib/ai/codevalancheNativePermission.ts'),ts.ScriptTarget.Latest,true)
@@ -39,6 +39,8 @@ const modules={react:await runtime('react','react.development.js'),'react-dom':a
  model:compile(await read('app/studio/_components/codevalancheStudioNativePermissionModel.ts')),
  native:compile(native),'../../../lib/ai/codevalancheNativePermission.ts':compile(native),'../../../../lib/ai/codevalancheNativePermission.ts':compile(native),'../boot/codevalancheStudioComposerBootFocus.ts':compile(await read('app/studio/_components/boot/codevalancheStudioComposerBootFocus.ts')),'../codevalancheStudioNativePermissionModel.ts':compile(await read('app/studio/_components/codevalancheStudioNativePermissionModel.ts')),hook:compile(await read('app/studio/_components/containers/useAgentChatNativePermissionCatalog.ts')),gate:compile(await read('app/studio/_components/codevalancheStudioComposerSubmitGate.ts')),
  preference:compile(`import {revalidateCodevalancheNativePermission,createCodevalancheNativePermissionFromCatalog,createCodevalancheHarnessDefaultNativePermission} from 'native';import {resolveCodevalancheStudioPermissionModeSelection} from './codevalancheStudioPermissionModes.ts';${selected}`),
+ './agentChatLostFollowUps.ts':compile(await read('app/studio/_components/containers/agentChatLostFollowUps.ts')),returned:compile(await read('app/studio/_components/containers/agentChatReturnedFollowUp.ts')),
+ './agentChatFollowUpAttachments.ts':compile(await read('app/studio/_components/containers/agentChatFollowUpAttachments.ts')),'./agentChatAttachmentSnapshot.ts':compile(await read('app/studio/_components/containers/agentChatAttachmentSnapshot.ts')),
  // The picker model also names the mode the harness reports it starts in (owner, 11 Oct 2026).
  '../../../lib/agent/codevalancheHarnessPermissionModeReport.ts':compile(await read('lib/agent/codevalancheHarnessPermissionModeReport.ts')),
  // ...and checks that mode's row by the lib rule the permissions route shares with the phone.
@@ -57,7 +59,7 @@ async function mount(t:TestContext,{seed=false,admitted=true,strict=false}={}) {
  const entry=compile(`
  import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
  import {readCodevalancheStudioNativePermissionCatalogCache,writeCodevalancheStudioNativePermissionCatalogCache,fetchCodevalancheStudioNativePermissionCatalog} from 'model';
- import {resolveWorkspaceNativePermissionPreference} from 'preference';import {useAgentChatNativePermissionCatalog} from 'hook';import {canSubmitCodevalancheStudioComposerPrompt,hasCurrentCodevalancheStudioNativePermission} from 'gate';
+ import {readAgentChatPersonStops} from 'returned';import {resolveWorkspaceNativePermissionPreference} from 'preference';import {useAgentChatNativePermissionCatalog} from 'hook';import {canSubmitCodevalancheStudioComposerPrompt,hasCurrentCodevalancheStudioNativePermission} from 'gate';
  const requests=[];let update,last,retry,remount,unmount,submit,savedSubmit,admissionCalls=0;const allowed=${JSON.stringify(allowed)};
  window.fetch=(url,options)=>new Promise(resolve=>requests.push({url,options,resolve}));
  function Owner({binding}){
@@ -71,7 +73,7 @@ async function mount(t:TestContext,{seed=false,admitted=true,strict=false}={}) {
  const permissionDiscovery=discovery,nativePermission=permission;
  // The extracted entry also reads the real factory's composerDraftRef before
  // checking policy. Mirror the typed submit fixture's initially empty ref.
- const composerDraftRef=React.useRef(null);
+ const composerDraftRef=React.useRef(null),activeConversationKey=binding.workspace+":conversation";
  const captureCurrentModelAuthorityTicket=()=>{admissionCalls++;return null};
  // The extracted entry reads its factory ports for the Steer recovery barrier;
  // this owner has no Steer outbox (the H99 sandbox binds ports to its deps).
@@ -161,7 +163,9 @@ for(const invalidate of [false,true]) test(`actual materialization ${invalidate?
   materializeDraftConversationForSubmit:submitted=>{assert.equal(submitted,draft);entered.resolve(true);return wait.promise},
   runCodevalancheDesktopAgentProtocolDraft:async(value,scope,options)=>{
    assert.equal(value,materializedDraft);assert.equal(scope.conversationKey,runContext.conversationKey);
-   assert.equal(options.isPermissionPolicyCurrent,isPermissionPolicyCurrent);assert.equal(options.isPermissionPolicyCurrent?.(),true);started++;
+   assert.equal(options.isPermissionPolicyCurrent?.(),true);
+   // The start keeps asking the policy it was sent under.
+   current=false;assert.equal(options.isPermissionPolicyCurrent?.(),false);current=true;started++;
   },
   restoreSubmittedDraftToComposer:(value,scope)=>{assert.equal(value,materializedDraft);assert.equal(scope.conversationKey,runContext.conversationKey);restored++},
  }});

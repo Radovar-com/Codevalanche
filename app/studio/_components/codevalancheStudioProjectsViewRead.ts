@@ -45,11 +45,11 @@ export function createStudioProjectsViewRead(
     if (panel === "overview") {
       const overview = data.view as ProjectsOverviewView
       if (overview.coordinatorConversationId === conversationId && Array.isArray(overview.threads)) {
-        return { ...loading, phase: "ready", overview }
+        return { ...loading, phase: "ready", overview, readAtMs: Date.now() }
       }
     } else {
       const library = data.view as ProjectsLibraryView
-      if (Array.isArray(library.items)) return { ...loading, phase: "ready", library }
+      if (Array.isArray(library.items)) return { ...loading, phase: "ready", library, readAtMs: Date.now() }
     }
     throw new CodevalancheStudioError("unavailable")
   }
@@ -65,9 +65,15 @@ export function createStudioProjectsViewRead(
     void recoverStudioRead(read, { signal: controller.signal })
       .catch(error => isCodevalancheStudioError(error, "denied") ? denied : failed)
       .then(next => {
-        if (controller.signal.aborted || revision !== targetRevision || !isCurrentSession()) return
+        if (controller.signal.aborted || targetRevision === null || !isCurrentSession()) return
+        // A newer revision arrived meanwhile: a good answer still shows, then the next read follows it (N30).
+        // Waiting for a quiet moment kept old numbers on the screen for as long as the team was busy.
+        if (revision !== targetRevision && next.phase !== "ready") return
         settledRevision = revision
-        publish(next)
+        // F01: a read that fails after a good one keeps what was last known, marked with when it was read;
+        // an empty list would say "nothing to solve".
+        const known = display[panel]
+        publish(next.phase === "error" && known?.phase === "ready" ? { ...known, refreshFailed: true } : next)
       })
       .finally(() => { inFlight = null; startRead() })
   }

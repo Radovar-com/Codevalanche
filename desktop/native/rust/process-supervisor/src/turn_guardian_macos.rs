@@ -921,7 +921,7 @@ mod os {
             nonce,
             &label,
         )?;
-        let mut file = codevalanche_fs_journal::atomic::create_new_private_handle(&path)
+        let mut file = codevalanche_fs_atomic::atomic::create_new_private_handle(&path)
             .map_err(|_| "guardian_launchd_record_unavailable")?;
         file.write_all(source.as_bytes())
             .and_then(|_| file.sync_all())

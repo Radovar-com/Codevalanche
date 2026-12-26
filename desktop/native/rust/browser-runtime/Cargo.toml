@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 [dependencies]
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 serde = { version = "1", features = ["derive"] }
 codevalanche-workspace-preview = { path = "../codevalanche-workspace-preview" }
 codevalanche-browser-cdp = { path = "../browser-cdp" }

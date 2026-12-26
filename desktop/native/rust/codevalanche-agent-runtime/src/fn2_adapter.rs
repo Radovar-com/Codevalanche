@@ -19,6 +19,8 @@ mod managed;
 mod default_run;
 #[path = "fn2_adapter_metadata.rs"]
 mod metadata;
+#[path = "fn2_adapter_metadata_program.rs"]
+mod metadata_program;
 #[path = "fn2_adapter_usage.rs"]
 mod usage;
 #[path = "fn2_adapter_harnesses.rs"]
@@ -200,6 +202,11 @@ fn offered_model_on(metadata: &CatalogValue, choice: &ModelChoice) -> AgentResul
         .ok_or_else(|| refusal("model_connection_unavailable"))?;
     Ok((model, connection))
 }
+fn codex_run_home(environment: &std::collections::BTreeMap<String, String>) -> AgentResult<&std::path::Path> {
+    fn2::accounts::codex_home::env_home(environment)
+        .map(std::path::Path::new)
+        .ok_or_else(|| refusal("native_codex_home_unavailable"))
+}
 fn command_material(
     command: std::process::Command,
     args: &[String],
@@ -266,6 +273,16 @@ pub(crate) fn one_name_per_variable(
         out.insert(name(&key), value);
     }
     out
+}
+/// What a metadata-only CLI process is given; never what the app holds for itself.
+fn metadata_child_environment(provider: Provider, scoped: &mut fn2::Context) -> std::collections::BTreeMap<String, String> {
+    use fn2::accounts::environment;
+    if provider == Provider::Codex {
+        scoped.env = environment::safe_os_environment(scoped);
+        environment::harness_environment(scoped)
+    } else {
+        environment::claude_auth_environment(scoped)
+    }
 }
 #[cfg(test)]
 #[path = "fn2_adapter_tests.rs"]
@@ -448,114 +465,6 @@ impl Fn2AiPort {
             },
         })
     }
-    /// Metadata-only custody of a qualified CLI and exact account generation.
-    /// This path never reserves invocation quota or obtains a ModelReservation.
-    pub fn metadata_program(
-        &self,
-        query: &ProgramMetadataQuery,
-    ) -> AgentResult<MetadataProgramLease> {
-        if !query.workspace.is_absolute()
-            || codevalanche_projects::fs::assert_physical_directory(&query.workspace).is_err()
-        {
-            return Err(refusal("native_workspace_unavailable"));
-        }
-        let snapshot = self.owner.snapshot(&self.now()).map_err(refusal)?;
-        let mut laps = codevalanche_projects::answer_steps::Laps::start();
-        let metadata = self.owner.selection_models(&snapshot.context, &query.driver_id)
-            .map_err(|_| refusal("native_metadata_unavailable"));
-        laps.lap("models");
-        let metadata = metadata?;
-        let configured = || accounts::configured_slot_resolves(&snapshot.context, &query.driver_id, &query.connection_id);
-        verify_metadata_connection(
-            &metadata, &query.driver_id, &query.connection_id,
-            query.native_account_ref.as_deref(), configured,
-        )?;
-        let provider = match query.harness_id.as_str() {
-            "codex" => Provider::Codex,
-            "claude-code" => Provider::Claude,
-            _ => return Err(refusal("native_metadata_harness_unavailable")),
-        };
-        let executable = owned_executable(&snapshot.context, provider)
-            .ok_or_else(|| refusal("native_executable_unavailable"))?;
-        let binary_identity = executable.identity();
-        let runtime_version = if provider == Provider::Codex {
-            fn2::qualification::resolve_trusted_codex(&snapshot.context)
-                .ok()
-                .filter(|trusted| trusted.path == executable.path)
-                .map(|trusted| trusted.version)
-        } else {
-            None
-        };
-        let mut environment = snapshot.context.env.clone();
-        let account_provider = match query.driver_id.as_str() {
-            "codex" => Some(Provider::Codex),
-            "anthropic-cli" => Some(Provider::Claude),
-            _ => None,
-        };
-        let profiled = match account_provider {
-            Some(account) => accounts::bind_profile_home(&snapshot.context, account, &query.connection_id, &mut environment)?,
-            None => false,
-        };
-        // The executor and metadata readers name the same home (separate history).
-        if provider == Provider::Codex && !profiled {
-            let account = (query.driver_id == "codex").then_some((query.connection_id.as_str(), self.codex_prepare.as_ref()));
-            accounts::bind_codex_home(&snapshot.context, &mut environment, account, None)?;
-        }
-        let account_binding = account_provider
-            .map(|provider| {
-                let mut context = snapshot.context.clone();
-                context.env = environment.clone();
-                let home = provider
-                    .home(&context)
-                    .ok_or_else(|| refusal("native_account_home_missing"))?;
-                Ok::<_, AgentError>(accounts::AccountBinding::observe(provider, home, &environment))
-            })
-            .transpose()?;
-        let mut home_context = snapshot.context.clone();
-        home_context.env = environment.clone();
-        let profile_home = provider
-            .home(&home_context)
-            .ok_or_else(|| refusal("native_account_home_missing"))?;
-        let generation = snapshot
-            .context
-            .env("CODEVALANCHE_DESKTOP_SECRET_RUNTIME_GENERATION")
-            .ok_or_else(|| refusal("native_credential_generation_missing"))?
-            .to_owned();
-        let home_identity = metadata_home_generation(&profile_home, &generation)?;
-        let policy_revision = if provider == Provider::Codex {
-            Some(metadata_codex_policy_revision(
-                &query.workspace,
-                &profile_home,
-            )?)
-        } else {
-            None
-        };
-        let mut scoped = snapshot.context.clone();
-        scoped.env = environment;
-        let environment = if provider == Provider::Codex {
-            fn2::accounts::environment::safe_os_environment(&scoped)
-        } else {
-            fn2::accounts::environment::claude_auth_environment(&scoped)
-        };
-        let lease = MetadataProgramLease {
-            snapshot,
-            executable,
-            harness_id: query.harness_id.clone(),
-            workspace: query.workspace.clone(),
-            environment,
-            account_binding,
-            binary_identity,
-            profile_home,
-            generation,
-            home_identity,
-            policy_revision,
-            runtime_version,
-            query_connection: query.connection_id.clone(),
-            native_account_ref: query.native_account_ref.clone(),
-        };
-        lease.assert_current()?;
-        Ok(lease)
-    }
     pub fn prepare_services(
         &self,
         harness: &str,
@@ -657,6 +566,7 @@ impl NativeAiPort for Fn2AiPort {
             return self.acquire_opencode(ctx, request, snapshot);
         }
         let (facts, anthropic_source) = managed::acquire_facts(self, &snapshot, &request.choice)?;
+        managed::keep_exact_connection(&snapshot.context, request, &facts)?;
         crate::runtime::turn_start_trace::current_step("acquire.models_read");
         if facts.connection["signedIn"] == false {
             return Err(refusal("native_account_not_signed_in"));
@@ -700,12 +610,39 @@ impl NativeAiPort for Fn2AiPort {
             Some(provider) if routed.is_none() => accounts::bind_profile_home(&snapshot.context, provider, &request.choice.connection_id, &mut environment)?,
             _ => false,
         };
+        if !profiled && provider == Some(Provider::Claude) && request.choice.driver_id == "anthropic-cli" && routed.is_none() {
+            // Catalog replacement alone cannot authorize use of the default
+            // home. A cached peer may still be listed after profile removal.
+            let id = request.choice.connection_id.as_str();
+            let peer = facts.connection["profileId"].as_str().is_some_and(|p| !p.is_empty() && p != "default");
+            let primary = if id.starts_with("cvconn_") {
+                accounts::configured_slot_resolves(&snapshot.context, "anthropic-cli", id)
+            } else if id == crate::runtime::plan_stores::codex_threads::connection_id("anthropic-cli", None) {
+                true
+            } else if let Some(current) = fn2::configured::guard::default_connection_id(&snapshot.context, Provider::Claude) {
+                // A refreshed catalog may omit the native account reference.
+                current == id
+            } else {
+                facts.connection["connectionId"] == id
+                    || facts.account.as_str().is_some_and(|account| {
+                        fn2::accounts::profiles::connection_id("anthropic-cli", account) == id
+                    })
+            };
+            if peer || !primary {
+                return Err(refusal("exact_native_account_unavailable"));
+            }
+        }
         // Separate history: the default Codex account's home, or the one an
         // old conversation's native thread lives in.
         if provider == Some(Provider::Codex) && !profiled && routed.is_none() {
             let conversation = Some((request.workspace_id.as_str(), request.conversation_id.as_str()));
             let account = (request.choice.driver_id == "codex").then_some((request.choice.connection_id.as_str(), self.codex_prepare.as_ref()));
             accounts::bind_codex_home(&snapshot.context, &mut environment, account, conversation)?;
+        }
+        // An account's home was read file by file as it was chosen; a gateway's
+        // as it was made. A saved profile's and the default home are read here.
+        if provider == Some(Provider::Codex) && routed.is_none() && (profiled || request.choice.driver_id != "codex") {
+            accounts::admit_codex_home(&snapshot.context, &environment)?;
         }
         let account_binding = match request.choice.driver_id.as_str() { "codex" => Some(Provider::Codex), "anthropic-cli" => Some(Provider::Claude), _ => None }
         .map(|provider| {
@@ -724,7 +661,7 @@ impl NativeAiPort for Fn2AiPort {
         let cache_authority = crate::provider_routes::cache_authority::resolve(claims.as_ref(), request.provider_request["policyContext"].get("session"), &request.choice.connection_id);
         let crate::provider_routes::launch::Launched { env: environment, engine, connection } = managed::launch_run(&snapshot.context, &environment, request, (&self.projects, &self.starter, &self.connections), cache_authority.as_ref(), anthropic_source)?;
         crate::runtime::turn_start_trace::current_step("acquire.launch_prepared");
-        let reservation = Fn2Reservation {
+        let mut reservation = Fn2Reservation {
             private_environment_values: self.private_environment_values.clone(),
             _approval: run_approval(request),
             facts,
@@ -743,6 +680,9 @@ impl NativeAiPort for Fn2AiPort {
             opencode: None,
             default_lease: None,
         };
+        // Retained launch identity follows the same scope as live revocation.
+        reservation.facts.credential_generation = reservation.launch_generation()
+            .ok_or_else(|| refusal("native_credentials_stale"))?.to_string();
         reservation.assert_current()?;
         Ok(ModelAdmission::Ready(Arc::new(reservation)))
     }
@@ -782,6 +722,25 @@ pub(crate) fn run_approval(request: &AcquireModel) -> Option<codevalanche_agent_
     let run_id = request.provider_request["runId"].as_str().filter(|r| !r.is_empty())?;
     codevalanche_agent_process::approval::RunApproval::register(run_id)
 }
+impl Fn2Reservation {
+    fn launch_generation(&self) -> Option<u64> {
+        use crate::provider_routes::launch::{route_of, Route};
+        let choice = &self.facts.choice;
+        let route = route_of(&choice.harness_id, &choice.driver_id);
+        self.snapshot.launch_generation(|name| {
+            if matches!(route, Some(Route::Gateway(gateway)) if name == gateway.credential_env_key) {
+                return true;
+            }
+            // claude_child strips inherited Anthropic keys. Its overlay
+            // uses this name for the vendor key or a local grant.
+            if route.is_some() && choice.harness_id == "claude-code" && name == "ANTHROPIC_API_KEY" {
+                return false;
+            }
+            self.environment.keys().any(|key| key.eq_ignore_ascii_case(name))
+        })
+    }
+}
+
 impl ModelReservation for Fn2Reservation {
     fn private_environment_values(&self) -> &[String] { &self.private_environment_values }
     fn zcode(&self) -> Option<&crate::zcode::admission::Admitted> {
@@ -803,8 +762,11 @@ impl ModelReservation for Fn2Reservation {
         &self.facts
     }
     fn idle_revocation(&self) -> Option<AgentResult<()>> {
-        if !self.snapshot.generation_current() {
+        if self.launch_generation().is_none() {
             return Some(Err(refusal("native_credentials_stale")));
+        }
+        if let Some(change) = self.account_binding.as_ref().and_then(accounts::AccountBinding::withdrawn) {
+            return Some(Err(account_stale(change)));
         }
         if let Err(error) = self.engine.as_ref().map_or(Ok(()), |engine| engine.idle_revocation()) {
             return Some(Err(error));
@@ -815,7 +777,7 @@ impl ModelReservation for Fn2Reservation {
         Some(Ok(()))
     }
     fn assert_current(&self) -> AgentResult<()> {
-        if !self.snapshot.is_current() {
+        if self.launch_generation().is_none() || !self.snapshot.context.secret_authority_current() {
             return Err(refusal("native_credentials_stale"));
         }
         if let Some(change) = self.account_binding.as_ref().and_then(accounts::AccountBinding::change) {
@@ -829,6 +791,14 @@ impl ModelReservation for Fn2Reservation {
         self.invocation.assert_current()
     }
     fn launch_material(&self, args: &[String]) -> AgentResult<LaunchMaterial> {
+        let material = self.planned_launch(args)?;
+        if self.facts.choice.harness_id == "codex" {
+            use fn2::accounts::codex_home;
+            codex_home::validate_run_home(&self.snapshot.context.user_data, codex_run_home(&material.environment)?).map_err(refusal)?;
+        }
+        Ok(material)
+    }
+    fn planned_launch(&self, args: &[String]) -> AgentResult<LaunchMaterial> {
         self.assert_current()?;
         self.assert_default()?;
         self.engine.as_ref().map_or(Ok(()), |engine| engine.assert_instance()).map_err(refusal)?;
@@ -841,17 +811,23 @@ impl ModelReservation for Fn2Reservation {
             codevalanche_claude_adapter::enable_task_tools(&mut material.environment);
         }
         if self.facts.choice.harness_id == "codex" {
-            use fn2::accounts::codex_home;
-            let home = codex_home::env_home(&material.environment)
-                .map(std::path::Path::new)
-                .ok_or_else(|| refusal("native_codex_home_unavailable"))?;
-            codex_home::validate_run_home(&self.snapshot.context.user_data, home).map_err(refusal)?;
+            codex_run_home(&material.environment)?;
         }
         Ok(material)
     }
     fn record_sign_in_refused(&self) -> bool {
-        matches!(&self.account_binding, Some(binding) if binding.provider == Provider::Claude
-            && binding.login.as_deref().is_some_and(|observed| accounts::record_claude_refusal(&self.snapshot.context, &self.environment, &binding.home, observed)))
+        let Some(binding) = &self.account_binding else { return false };
+        let Some(observed) = binding.login.as_deref() else { return false };
+        match binding.provider {
+            Provider::Claude => accounts::record_claude_refusal(&self.snapshot.context, &self.environment, &binding.home, observed),
+            Provider::Codex if self.facts.choice.driver_id == "codex" => {
+                let mut context = self.snapshot.context.clone();
+                context.now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+                    .map_or(context.now_ms, |time| time.as_millis() as i64);
+                fn2::accounts::codex::record_run_refusal(&context, &binding.home, observed)
+            }
+            _ => false,
+        }
     }
     fn observe_transport_frame(&self, frame: &Value) { self.engine.iter().for_each(|engine| engine.observe(frame)); }
     fn record_subscription_usage(&self, row: &Value) {
@@ -865,7 +841,9 @@ impl ModelReservation for Fn2Reservation {
         }
         // The login file's metadata changes whenever Claude Code refreshes its
         // login, mid-run included: the row is bound to the account instead.
-        if !self.account_binding.as_ref().is_some_and(|binding| binding.provider == Provider::Claude) || !self.snapshot.is_current() {
+        if !self.account_binding.as_ref().is_some_and(|binding| binding.provider == Provider::Claude)
+            || self.launch_generation().is_none() || !self.snapshot.context.secret_authority_current()
+        {
             return;
         }
         let _ = usage::record_claude(&self.snapshot.context, &self.environment, &choice.connection_id, row);

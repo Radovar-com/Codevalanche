@@ -97,6 +97,9 @@ impl Ports for Host {
     fn create_conversation(&self, project: &Project, title: &str, key: &str) -> MissionsResult<String> {
         self.fake.create_conversation(project, title, key)
     }
+    fn resolve_model(&self, project: &Project, model: &str, effort: Option<&str>) -> MissionsResult<serde_json::Value> {
+        self.fake.resolve_model(project, model, effort)
+    }
     fn repo_choice(&self, project: &Project) -> RepoChoice {
         repo_roots::choose(&self.project, &project.settings.repo_roots)
     }
@@ -104,11 +107,14 @@ impl Ports for Host {
         matches!(self.repo_choice(project), RepoChoice::Repo { .. })
     }
     fn create_worktree(&self, project: &Project, conversation_id: &str) -> MissionsResult<String> {
+        self.create_worktree_at(project, conversation_id, "HEAD")
+    }
+    fn create_worktree_at(&self, project: &Project, conversation_id: &str, start_point: &str) -> MissionsResult<String> {
         let RepoChoice::Repo { root, .. } = self.repo_choice(project) else {
             return Err(MissionsError::conflict("missions_worktree_failed", "no repository"));
         };
         let checkout = self.project.join(".creator-worktrees").join(conversation_id);
-        run(&root, &["worktree", "add", "-q", "-b", &format!("projects/worker-{conversation_id}"), checkout.to_str().unwrap(), "HEAD"]);
+        run(&root, &["worktree", "add", "-q", "-b", &format!("projects/worker-{conversation_id}"), checkout.to_str().unwrap(), start_point]);
         self.made.lock().unwrap().push((root, checkout.clone()));
         Ok(checkout.display().to_string())
     }
@@ -126,7 +132,7 @@ impl Ports for Host {
     }
     fn start_run(&self, project: &Project, start: &RunStart) -> MissionsResult<String> {
         // 1.1.70.2 hang: the engine starts a run under its own lock.
-        if crate::engine::serial_held_here() {
+        if crate::engine::serial_held_here(WS) {
             START_UNDER_LOCK.store(true, std::sync::atomic::Ordering::SeqCst);
         }
         self.starts.lock().unwrap().push(start.clone());

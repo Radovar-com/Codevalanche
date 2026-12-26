@@ -244,7 +244,7 @@ pub fn mint_local_state(user_data_path: &Path) -> Result<bool, CustodyError> {
     };
     let bytes = serde_json::to_vec(&document).map_err(|_| CustodyError::KeyUnavailable)?;
     // Exclusive create, write and sync; a torn file is removed by the door itself.
-    codevalanche_fs_journal::atomic::create_new_file(&temporary, &bytes)
+    codevalanche_fs_atomic::atomic::create_new_file(&temporary, &bytes)
         .map_err(|_| CustodyError::KeyUnavailable)?;
     super::private_acl::secure_private_path(&temporary, false)
         .map_err(|_| cleanup(CustodyError::KeyUnavailable))?;
@@ -264,7 +264,7 @@ pub fn mint_local_state(user_data_path: &Path) -> Result<bool, CustodyError> {
 #[cfg(windows)]
 fn publish_local_state(temporary: &Path, target: &Path) -> std::io::Result<bool> {
     // No replace: a concurrently installed key is preserved.
-    match codevalanche_fs_journal::atomic::move_entry_no_replace(temporary, target) {
+    match codevalanche_fs_atomic::atomic::move_entry_no_replace(temporary, target) {
         Ok(()) => Ok(true),
         Err(error) if matches!(error.raw_os_error(), Some(80 | 183)) => Ok(false),
         Err(error) => Err(error),

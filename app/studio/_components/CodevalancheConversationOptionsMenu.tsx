@@ -3,7 +3,7 @@
 import { downloadConversationMarkdown, downloadConversationTransfer, translateConversationTransfer } from "./CodevalancheConversationTransfer"
 
 import { createCodevalancheStudioRequestError } from "./codevalancheStudioFailureMessage.ts" // #155 (b), #191
-import { translateCodevalancheStudio as studioT, translateCodevalancheStudioDisplayMessage, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { createCodevalancheStudioMessage, translateCodevalancheStudio as studioT, translateCodevalancheStudioDisplayMessage, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization.ts"
 import { showToast } from "@/components/ui/toast"
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react"
 import { useRouter } from "next/navigation"
@@ -266,6 +266,12 @@ function useConversationActions(input: ConversationActionsInput) {
     setActionError(await revealConversationWorkspaceFolder(input.workspace))
   }
 
+  async function handleCopyLink() {
+    setActionError(null)
+    const link = formatCodevalancheConversationMarkdownLink({ conversationId: input.conversation.id, title: input.conversation.title })
+    if (!await copyTextToClipboard(link)) setActionError(createCodevalancheStudioMessage("studio.remaining.couldNotCopyLink"))
+  }
+
   function handleForkConversation() {
     return forkConversationWithFeedback({
       workspaceId: input.workspaceId, conversation: input.conversation, setIsMutating, setActionError, router,
@@ -317,6 +323,7 @@ function useConversationActions(input: ConversationActionsInput) {
     handleArchiveConversation,
     handleDeleteConversation,
     handleOpenConversationInExplorer,
+    handleCopyLink,
     handleForkConversation,
     handleSyncFromSource,
     handleOpenConversationInNewWindow,
@@ -415,6 +422,7 @@ export function CodevalancheConversationOptionsMenu(input: {
     handleArchiveConversation,
     handleDeleteConversation,
     handleOpenConversationInExplorer,
+    handleCopyLink,
     handleForkConversation,
     handleSyncFromSource,
     handleOpenConversationInNewWindow,
@@ -486,7 +494,7 @@ export function CodevalancheConversationOptionsMenu(input: {
             <DropdownMenuItem onSelect={() => void handleOpenConversationInExplorer()}>
               <FolderOpen className="size-[var(--cv-icon)]" />{studioT("studio.remaining.openInExplorer")}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void copyTextToClipboard(formatCodevalancheConversationMarkdownLink({ conversationId: input.conversation.id, title: input.conversation.title }))}>
+            <DropdownMenuItem onSelect={() => void handleCopyLink()}>
               <Link2 className="size-[var(--cv-icon)]" />{studioT("studio.peerMessage.copyLink")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -499,7 +507,7 @@ export function CodevalancheConversationOptionsMenu(input: {
               {input.favoriteMode ? <Star className="size-[var(--cv-icon)]" fill={isPinned ? "currentColor" : "none"} /> : isPinned ? <PinOff className="size-[var(--cv-icon)]" /> : <Pin className="size-[var(--cv-icon)]" />}
               {studioT(input.favoriteMode ? isPinned ? "studio.boards.removeFavorite" : "studio.boards.addFavorite" : isPinned ? "studio.remaining.unpinChat" : "studio.remaining.pinChat")}</DropdownMenuItem>
             <DropdownMenuItem onSelect={openRename}><Pencil className="size-[var(--cv-icon)]" />{studioT("studio.remaining.renameChat")}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void copyTextToClipboard(formatCodevalancheConversationMarkdownLink({ conversationId: input.conversation.id, title: input.conversation.title }))}>
+            <DropdownMenuItem onSelect={() => void handleCopyLink()}>
               <Link2 className="size-[var(--cv-icon)]" />{studioT("studio.peerMessage.copyLink")}</DropdownMenuItem>
           </> : <>
           {input.project ? <DropdownMenuItem data-testid="conversation-menu-select" onSelect={input.project.onSelectCard}>
@@ -536,7 +544,7 @@ export function CodevalancheConversationOptionsMenu(input: {
             {studioT("studio.remaining.forkChat")}
           </DropdownMenuItem> : null}
           {/* Paste it into any chat: the agent there can message or read this one (30 Oct 2026). */}
-          <DropdownMenuItem onSelect={() => void copyTextToClipboard(formatCodevalancheConversationMarkdownLink({ conversationId: input.conversation.id, title: input.conversation.title }))}>
+          <DropdownMenuItem onSelect={() => void handleCopyLink()}>
             <Link2 className="size-[var(--cv-icon)]" />
             {input.goal ? studioT("studio.coordinator.sidebar.copyGoalLink") : studioT("studio.peerMessage.copyLink")}
           </DropdownMenuItem>
@@ -669,6 +677,7 @@ export function CodevalancheConversationOptionsContextMenu(input: {
     handleArchiveConversation,
     handleDeleteConversation,
     handleOpenConversationInExplorer,
+    handleCopyLink,
     handleForkConversation,
     handleSyncFromSource,
     handleOpenConversationInNewWindow,
@@ -694,7 +703,7 @@ export function CodevalancheConversationOptionsContextMenu(input: {
             {input.favoriteMode ? <Star className="size-[var(--cv-icon)]" fill={isPinned ? "currentColor" : "none"} /> : isPinned ? <PinOff className="size-[var(--cv-icon)]" /> : <Pin className="size-[var(--cv-icon)]" />}
             {studioT(input.favoriteMode ? isPinned ? "studio.boards.removeFavorite" : "studio.boards.addFavorite" : isPinned ? "studio.remaining.unpinChat" : "studio.remaining.pinChat")}</ContextMenu.Item>
           <ContextMenu.Item onSelect={openRename} className={itemClass}><Pencil className="size-[var(--cv-icon)]" />{studioT("studio.remaining.renameChat")}</ContextMenu.Item>
-          <ContextMenu.Item onSelect={() => void copyTextToClipboard(formatCodevalancheConversationMarkdownLink({ conversationId: input.conversation.id, title: input.conversation.title }))} className={itemClass}>
+          <ContextMenu.Item onSelect={() => void handleCopyLink()} className={itemClass}>
             <Link2 className="size-[var(--cv-icon)]" />{studioT("studio.peerMessage.copyLink")}</ContextMenu.Item>
         </> : <>
         {input.project ? <ContextMenu.Item data-testid="conversation-context-select" onSelect={input.project.onSelectCard}
@@ -766,7 +775,7 @@ export function CodevalancheConversationOptionsContextMenu(input: {
           {studioT("studio.remaining.forkChat")}
         </ContextMenu.Item>
         <ContextMenu.Item
-          onSelect={() => void copyTextToClipboard(formatCodevalancheConversationMarkdownLink({ conversationId: input.conversation.id, title: input.conversation.title }))}
+          onSelect={() => void handleCopyLink()}
           className={cn(
             PLATFORM_OVERLAY_ITEM_CLASS,
             "h-[var(--cv-control-md)] rounded-[var(--cv-radius-control)]",

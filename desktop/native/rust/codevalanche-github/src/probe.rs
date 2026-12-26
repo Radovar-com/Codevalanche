@@ -149,6 +149,7 @@ fn client(input: &Value) -> Value {
             .merge(
                 input["number"].as_u64().unwrap_or(0),
                 input["method"].as_str().unwrap_or(""),
+                input["headSha"].as_str().unwrap_or(""),
             )
             .map(|_| Value::Null),
         _ => unreachable!(),

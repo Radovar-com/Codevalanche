@@ -67,7 +67,7 @@ test("the localized palette name finds the corresponding command in all locales"
 })
 
 test("all supported locales report save and terminal refusals", () => {
-  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length,17)
+  assert.equal(CODEVALANCHE_UI_LOCALE_TAGS.length,18)
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const {saveFailed, terminalConflict} = shortcutMessages(locale)
     assert.ok(saveFailed.trim() && terminalConflict.trim())

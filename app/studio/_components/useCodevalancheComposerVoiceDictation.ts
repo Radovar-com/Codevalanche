@@ -177,7 +177,8 @@ export type CodevalancheComposerVoiceDictation = {
     readonly checking: boolean
     readonly label: string
     requestEngine(): void
-    warm(): void
+    /** Answers once the engine is ready (or could not start). */
+    warm(): Promise<unknown>
     probeDecode(clip: { wav: Uint8Array; durationMs: number; signal?: AbortSignal }): Promise<number | null>
   }
   /**
@@ -610,8 +611,8 @@ export function useCodevalancheComposerVoiceDictation(
     [cloudFallback, cloudFallbackTo, modelId, route, workspaceTree],
   )
 
-  const warmEngine = useCallback((fallback: boolean) => {
-    void requestCodevalancheRoute(CODEVALANCHE_VOICE_TRANSCRIBE_ENDPOINT, {
+  const warmEngine = useCallback((fallback: boolean): Promise<unknown> => {
+    return requestCodevalancheRoute(CODEVALANCHE_VOICE_TRANSCRIBE_ENDPOINT, {
       method: "POST",
       headers: { "content-type": "application/json" },
       // The route refuses a body without a string model (`transcription.rs`).
@@ -619,7 +620,7 @@ export function useCodevalancheComposerVoiceDictation(
     }).catch(() => undefined)
   }, [modelId])
   const warmLocal = useCallback(() => warmEngine(false), [warmEngine])
-  const warm = useCallback(() => { if (route === "local") warmEngine(cloudFallback) }, [cloudFallback, route, warmEngine])
+  const warm = useCallback(() => { if (route === "local") void warmEngine(cloudFallback) }, [cloudFallback, route, warmEngine])
 
   // Hands-free asks once, at start, whether this computer can show the words
   // while they are said. Only the engine here, and the cloud fallback is off:

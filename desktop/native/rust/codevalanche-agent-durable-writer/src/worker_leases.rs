@@ -80,22 +80,36 @@ impl WorkerLeases {
         Ok(snapshot)
     }
     pub fn refresh(&self, expected: &Value, now: &str) -> Result<&'static str> {
-        let path = self.path(self.expected_run_id(expected)?)?;
-        let _lock = worker_lock(&path)?;
-        let current = read_snapshot(&path);
-        let mut current = match current {
-            Snapshot::Missing => return Ok("missing"),
-            Snapshot::Invalid => return Err("run_worker_lease_state_unknown".into()),
-            Snapshot::Valid(v) => v,
-        };
-        if !same_owner(&current, expected) {
-            return Ok("superseded");
+        // Retry only acquisition and I/O. Every attempt reopens the lease
+        // under its lock and proves ownership before writing anything.
+        let mut pauses = [10, 30, 80, 160, 240].into_iter();
+        loop {
+            let path = self.path(self.expected_run_id(expected)?)?;
+            let failure = match worker_lock(&path) {
+                Err(error) => error,
+                Ok(_lock) => match disk::optional(&path) {
+                    Ok(None) => return Ok("missing"),
+                    Ok(Some(mut current)) => {
+                        if !valid_snapshot(&current) {
+                            return Err("run_worker_lease_state_unknown".into());
+                        }
+                        if !same_owner(&current, expected) {
+                            return Ok("superseded");
+                        }
+                        let now = canonical_time(now)?;
+                        current["heartbeatAt"] = json!(now);
+                        current["expiresAt"] = json!(crate::add_ms(&now, TTL_MS)?);
+                        match disk::atomic(&path, &current) {
+                            Ok(()) => return Ok("refreshed"),
+                            Err(error) => error,
+                        }
+                    }
+                    Err(_) => "run_worker_lease_state_unknown".into(),
+                },
+            };
+            let Some(ms) = pauses.next() else { return Err(failure) };
+            std::thread::sleep(std::time::Duration::from_millis(ms));
         }
-        let now = canonical_time(now)?;
-        current["heartbeatAt"] = json!(now);
-        current["expiresAt"] = json!(crate::add_ms(&now, TTL_MS)?);
-        disk::atomic(&path, &current)?;
-        Ok("refreshed")
     }
     pub fn release(&self, expected: &Value) -> Result<&'static str> {
         let path = self.path(self.expected_run_id(expected)?)?;
@@ -377,7 +391,7 @@ fn worker_lock(path: &Path) -> Result<disk::Lock> {
     disk::plain(path)?;
     fs::create_dir_all(path.parent().ok_or("run_worker_lease_path_invalid")?).map_err(disk::err)?;
     disk::plain(path)?;
-    disk::Lock::take_for_append(path.with_extension("json.lock")).map_err(|error| {
+    disk::Lock::take_for_append(path.with_extension("json.lock")).map(disk::Lock::for_worker).map_err(|error| {
         if error == "journal_lock_held" {
             "run_worker_lease_lock_held".into()
         } else {

@@ -62,7 +62,7 @@ export async function notifyCodevalancheDesktopEvent(input: {
   workspaceName?: string
   approvalId?: string
 }): Promise<void> {
-  if (input.event !== "approval") {
+  if (input.event === "finished" || input.event === "failure") {
     const completedRun = input.event === "finished" && input.workspaceId && input.conversationId
       && input.providerTaskId && !input.providerTaskId.startsWith("work-result:")
       ? { workspaceId: input.workspaceId, conversationId: input.conversationId, runId: input.providerTaskId }

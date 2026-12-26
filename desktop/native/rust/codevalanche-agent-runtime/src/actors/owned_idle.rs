@@ -1,6 +1,6 @@
 //! Conversation-owned containment after foreground delivery. No timers evict it.
 use super::*;
-use codevalanche_agent_process::{AgentProcess, ProcessEvent};
+use codevalanche_agent_process::{turn_processes::TurnBegan, AgentProcess, ProcessEvent};
 use serde_json::json;
 use std::{sync::atomic::Ordering, time::Duration};
 
@@ -161,6 +161,23 @@ pub(super) fn end_cli_only(
         }
     }
     Ok(true)
+}
+
+/// Whether the agent left something running once its CLI ended: every member
+/// other than the helper and the CLI. The CLI's console host ends just after
+/// it, so a first count is asked again. `None`: the helper cannot say, so what
+/// may be running is kept.
+pub(super) fn leaves_running(mut count: impl FnMut(TurnBegan, Duration) -> std::io::Result<Option<(u32, u32)>>) -> bool {
+    let until = std::time::Instant::now() + Duration::from_millis(500);
+    loop {
+        if matches!(count(TurnBegan::at(0), Duration::from_millis(500)), Ok(Some((_, 0)))) {
+            return false;
+        }
+        if std::time::Instant::now() >= until {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }
 
 /// P13 (execuție 36): the containment of a held CLI whose check failed (its

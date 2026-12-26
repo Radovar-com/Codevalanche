@@ -27,7 +27,7 @@ export function CodevalancheStudioProjectsAgentMention(input: { conversationId: 
     <TooltipTrigger asChild>
       <Link href={agent.href} data-testid="projects-agent-mention" data-state={state ?? undefined}
         onClick={event => { if (isPlainCodevalancheLinkClick(event) && agent.open()) event.preventDefault() }}
-        className="cv-agent-mention inline-flex max-w-full items-baseline gap-1 rounded-[var(--cv-radius-control)] align-baseline font-medium text-[var(--cv-fg)] no-underline hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 [&>svg]:self-center">
+        className={`cv-agent-mention rounded-[var(--cv-radius-control)] font-medium text-[var(--cv-fg)] no-underline hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${input.mark === false ? "inline" : "inline-flex max-w-full items-baseline gap-1 align-baseline [&>svg]:self-center"}`}>
         {input.mark === false ? null : <AgentStatusIcon state={icon} decorative size={12} />}
         <bdi className="min-w-0 break-words">{input.children ?? title}</bdi>
       </Link>

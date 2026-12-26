@@ -23,8 +23,7 @@
 //!
 //! The vectors in `tests/fixtures/fn7-automations/automation-executor-node.json`
 //! are Node's own answers (`scripts/fn7/automation-executor-oracle.mts`).
-use codevalanche_agent_runtime::runtime::hosted_runs::HostedStartError;
-use codevalanche_agent_runtime::{runtime::NativeRuntime, AgentContext};
+use codevalanche_agent_runtime::{runtime::{hosted_runs::HostedStartError, NativeRuntime}, AgentContext};
 use codevalanche_desktop_domain_api::automations::{
     self as domain, delivery::CompletionOutcomeV1, delivery::DeliveryLeaseV1, AdmittedContext,
     AgentExecution, DomainError, ExecutionAccepted, ExecutionObservation, ExecutionRequest,
@@ -368,6 +367,7 @@ pub struct NativeExecution {
     refused: Mutex<HashMap<String, Refused>>,
     turn_errors: Mutex<HashMap<String, String>>,
     threads: Mutex<HashSet<String>>,
+    pub(super) answers: super::agents_automations_answers::Answers,
     grace: Duration,
 }
 
@@ -384,6 +384,7 @@ impl NativeExecution {
             refused: Mutex::default(),
             turn_errors: Mutex::default(),
             threads: Mutex::default(),
+            answers: super::agents_automations_answers::Answers::new(),
             grace,
         }
     }
@@ -401,10 +402,10 @@ impl NativeExecution {
         let definition = &request.definition;
         let input = json!({
             "title": format!("Automation: {}", definition["name"].as_str().unwrap_or("")),
-            "automationOwnership": {
-                "automationId": request.run["automationId"],
-                "kind": if definition["kind"] == "thread_retention" { "heartbeat" } else { "standalone" },
-            },
+            "automationOwnership": {"automationId": request.run["automationId"], "kind": if definition["kind"] == "thread_retention" { "heartbeat" } else { "standalone" }},
+            // A message sent after the run goes to the model that did the work.
+            "modelId": definition["modelId"],
+            "reasoningEffort": definition["reasoningEffort"],
             "idempotencyKey": format!("automation-run:{}", request.lease.delivery_id),
         });
         codevalanche_conversations::conversations::create(&self.conversations(ctx), &workspace.id, &input)
@@ -524,6 +525,17 @@ fn unavailable(code: &str) -> DomainError {
 }
 
 impl AgentExecution for NativeExecution {
+    fn routines_held(&self, workspace: &Workspace) -> bool { super::missions::engine().is_some_and(|m| m.starts_nothing(&workspace.id)) }
+    fn waits_outside(&self, _: &AdmittedContext, _: &Workspace, lease: &DeliveryLeaseV1) -> domain::Result<bool> {
+        let view = self.runtime.hosted_run_view(&delivery_run_id(&lease.delivery_id)).map_err(|error| unavailable(&error.code))?;
+        Ok(view.is_some_and(|view| super::agents_automations_waiting::waits_outside(view.running, &view.state)))
+    }
+    fn answer_fate(&self, context: &AdmittedContext, _: &Workspace, lease: &DeliveryLeaseV1) -> domain::Result<domain::AnswerFate> {
+        self.answers.fate(&self.runtime, || agent_context(&self.base, context, "req_automation_answer"), lease)
+    }
+    fn give_answer(&self, context: &AdmittedContext, _: &Workspace, lease: &DeliveryLeaseV1, answer: &domain::delivery::UndeliveredAnswerV1, fate: domain::AnswerFate) -> domain::Result<bool> {
+        self.answers.give(&self.runtime, agent_context(&self.base, context, "req_automation_answer"), lease, answer, fate)
+    }
     fn pending_admission(&self, _: &AdmittedContext, workspace: &Workspace, lease: &DeliveryLeaseV1) -> domain::Result<Option<String>> {
         if !domain::is_mission_routine_id(lease.authority_id.as_str().rsplit(':').next().unwrap_or_default()) { return Ok(None); }
         self.runtime.store.last_committed_head().map_err(|e|unavailable(&e.code))?;
@@ -601,20 +613,14 @@ impl AgentExecution for NativeExecution {
         let mut start = binding.payload.clone();
         start["admissionKey"] = json!(format!("automation:{}", request.lease.delivery_id));
         start["serverRunId"] = json!(run_id);
-        let tool = tool_request(&binding, definition, &request.workspace.root, &words, &prompt, &run_id);
+        let mut tool = tool_request(&binding, definition, &request.workspace.root, &words, &prompt, &run_id);
+        // An account the owner chose is the only one it may run on: once deleted, no other takes its place.
+        tool["toolInput"]["exactConnection"] = json!(definition["connectionId"].as_str().is_some_and(|id| !js_trim(id).is_empty()));
         match self.runtime.start_hosted_run(&ctx, &start, &tool) {
             Ok(_) => {}
-            Err(HostedStartError::Start(error)) => {
-                return Ok(self.refuse(request, conversation_id, &prompt, hosted_error("start_refused", &error.code)))
-            }
-            Err(HostedStartError::Dispatch { error, .. }) => {
-                return Ok(self.refuse(request, conversation_id, &prompt, hosted_error("dispatch_refused", &error.code)))
-            }
-            Err(HostedStartError::Turn { error, .. }) => {
-                if let Ok(mut errors) = self.turn_errors.lock() {
-                    errors.insert(run_id.clone(), error.code);
-                }
-            }
+            Err(HostedStartError::Start(error)) => return Ok(self.refuse(request, conversation_id, &prompt, hosted_error("start_refused", &error.code))),
+            Err(HostedStartError::Dispatch { error, .. }) => return Ok(self.refuse(request, conversation_id, &prompt, hosted_error("dispatch_refused", &error.code))),
+            Err(HostedStartError::Turn { error, .. }) => { let _ = self.turn_errors.lock().map(|mut errors| errors.insert(run_id.clone(), error.code)); }
         }
         Ok(ExecutionAccepted { conversation_id, agent_run_id: run_id, run_metadata: Map::new() })
     }
@@ -673,24 +679,24 @@ impl AgentExecution for NativeExecution {
             }
             return Ok(self.terminal(lease, &settled, refused.model_id, format!("native-refusal:{id}")));
         }
-        let Some(view) = self.runtime.hosted_run_view(&id).map_err(|error| unavailable(&error.code))? else {
+        let Some(view) = super::agents_automations_restart::observed(&self.runtime, || agent_context(&self.base, context, "req_automation_observe"), &id).map_err(|error| unavailable(&error.code))? else {
             return Ok(ExecutionObservation::Absent { proof_id: format!("native-run-absent:{id}") });
         };
         if hosted_run_in_custody(view.running, &view.state) {
             return Ok(ExecutionObservation::Running { agent_run_id: id, conversation_id: None });
         }
         let turn_error = self.turn_errors.lock().ok().and_then(|errors| errors.get(&id).cloned());
-        let result = project_settled(&view.state, &id, turn_error.as_deref());
-        let settled = settle(&result);
+        let mut settled = settle(&project_settled(&view.state, &id, turn_error.as_deref()));
+        let row = super::agents_automations_restart::row_fields(&mut settled, &view.state);
         let model_id = view.state["engine"]["selectedModelId"].as_str().unwrap_or("").to_owned();
         let workspace = &view.state["workspace"];
-        if let (Some(wid), Some(conversation)) = (workspace["id"].as_str(), workspace["conversationId"].as_str()) {
+        if let (false, Some(wid), Some(conversation)) = (super::agents_automations_restart::left_interrupted(&view.state), workspace["id"].as_str(), workspace["conversationId"].as_str()) {
             let ctx = agent_context(&self.base, context, "req_automation_thread");
             let prompt = view.state["goal"].as_str().or(view.state["acceptedPrompt"].as_str()).unwrap_or("").to_owned();
             self.persist_thread(&ctx, wid, conversation, &id, &prompt, &model_id, &settled);
         }
         let status = view.state["status"].as_str().unwrap_or("unknown").to_owned();
-        Ok(self.terminal(lease, &settled, model_id, format!("native-run:{id}:{status}")))
+        Ok(self.terminal_with(lease, &settled, model_id, format!("native-run:{id}:{status}"), row))
     }
 
     /// The delivery's project is no longer registered. Nothing is persisted
@@ -873,6 +879,7 @@ impl domain::BeatCollaborator for NativeBeat {
 #[path = "agents_automations_beat_gate.rs"]
 mod beat_gate;
 pub use beat_gate::{beat_skip, identity_refusal};
+pub use super::agents_automations_notifications::publish_state_notification;
 
 /// The scheduler identity of one tenant (`runCodevalancheDesktopSchedulerTask`).
 pub fn scheduler_context(tenant: &str) -> AdmittedContext {
@@ -885,6 +892,7 @@ pub fn scheduler_context(tenant: &str) -> AdmittedContext {
 
 pub struct Owner {
     pub domain: Arc<domain::AutomationDomain>,
+    answers: super::agents_automations_answers::Answers,
     runtime: Arc<NativeRuntime>,
     beat: Arc<NativeBeat>,
     storage_root: PathBuf,
@@ -915,18 +923,24 @@ impl Owner {
         let housekeeping = Arc::new(super::agents_automations_housekeeping::Housekeeping::new(base.clone(), user_data.as_deref()));
         let beat = Arc::new(NativeBeat::new(enabled, identity_refusal(values), archive).with_housekeeping(housekeeping.clone()));
         let agent = Arc::new(NativeExecution::new(runtime.clone(), base.clone(), user_data.clone()));
-        let domain = domain::AutomationDomain::open(profile, Arc::new(NativeProjects::new(base.clone())), agent, beat.clone())
+        let domain = domain::AutomationDomain::open(profile, Arc::new(NativeProjects::new(base.clone())), agent.clone(), beat.clone())
             .map_err(|_| "fn7_automation_store_unavailable")?;
         let domain = Arc::new(domain);
+        agent.answers.bind(&domain, &runtime);
         housekeeping.bind(&domain);
         Ok(Self {
             domain,
+            answers: agent.answers.clone(),
             runtime,
             beat,
             storage_root: base.storage_root,
             user_data,
             created: std::time::Instant::now(),
         })
+    }
+    /// Where an answer goes on when the app closed under its agent.
+    pub fn bind_runs(&self, runs: &Arc<codevalanche_agent_runtime::http::runs::service::RunsService>) {
+        self.answers.bind_runs(runs);
     }
     fn tenants(&self) -> Vec<String> {
         codevalanche_agent_runtime::runtime::background_resume::scheduler_tenants(&self.storage_root)
@@ -1010,28 +1024,6 @@ impl Owner {
     }
 }
 
-/// `publishStateNotification`: a random revision under the source's name,
-/// written whole; never business data.
-pub fn publish_state_notification(directory: &std::path::Path, source: &str) -> std::io::Result<()> {
-    std::fs::create_dir_all(directory)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(directory, std::fs::Permissions::from_mode(0o700));
-    }
-    let temporary = directory.join(format!("{source}.native.tmp"));
-    codevalanche_fs_journal::atomic::write_scratch_file(
-        &temporary,
-        json!({"source": source, "revision": uuid::Uuid::new_v4().to_string()}).to_string().as_bytes(),
-    )?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(&temporary, std::fs::Permissions::from_mode(0o600));
-    }
-    codevalanche_fs_journal::atomic::move_entry(&temporary, &directory.join(format!("{source}.json")))
-}
-
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -1062,6 +1054,7 @@ pub fn compose(values: &mut std::collections::BTreeMap<String, String>, composed
             return false;
         }
     };
+    owner.bind_runs(&composed.runs);
     if OWNER.set(owner).is_err() {
         return true;
     }

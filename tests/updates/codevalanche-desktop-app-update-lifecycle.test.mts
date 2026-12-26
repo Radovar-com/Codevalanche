@@ -186,3 +186,144 @@ test("About is presentation-only and the always-mounted sidebar owns lifecycle t
   assert.match(sidebar, /lifecycleRef\.current\?\.tick\(snapshot\.state\)/u)
   assert.match(account, /<CodevalancheStudioSidebarUpdateNotice\s*\/>/u)
 })
+
+// An interrupted download (app closed, connection dropped) keeps its partial,
+// and the next check reads "paused". Nobody paused it, so automatic updates
+// finish it; before this it waited for a click on Resume for good.
+function pausedFeed(patch: Record<string, unknown> = {}) {
+  return state({ status: "paused", latestVersion: "1.1.0", bytesDownloaded: 40, totalBytes: 100, resumed: true, downloadInterrupted: true, ...patch })
+}
+
+test("an automatic download interrupted by closing the app resumes after the next check", async () => {
+  assert.ok(lifecycleModule)
+  const actions: string[] = []
+  const lifecycle = lifecycleModule.createCodevalancheDesktopAppUpdateLifecycle({
+    readSettings: async () => ({ ok: true, automaticDownload: true }),
+    readState: async () => state(),
+    sendCommand: async (action) => {
+      actions.push(action)
+      return { ok: true, state: action === "check" ? pausedFeed() : pausedFeed({ status: "downloading" }) }
+    },
+    now: () => 1_000,
+  })
+  assert.deepEqual(await lifecycle.tick(), { outcome: "download_started", version: "1.1.0" })
+  assert.deepEqual(actions, ["check", "download"])
+})
+
+test("an interrupted download already read as paused resumes too", async () => {
+  assert.ok(lifecycleModule)
+  const actions: string[] = []
+  const lifecycle = lifecycleModule.createCodevalancheDesktopAppUpdateLifecycle({
+    readSettings: async () => ({ ok: true, automaticDownload: true }),
+    readState: async () => pausedFeed(),
+    sendCommand: async (action) => {
+      actions.push(action)
+      return { ok: true, state: pausedFeed({ status: "downloading" }) }
+    },
+    now: () => 1_000,
+  })
+  assert.deepEqual(await lifecycle.tick(), { outcome: "download_started", version: "1.1.0" })
+  assert.deepEqual(actions, ["download"])
+})
+
+test("a download the person paused stays paused, also after a restart", async () => {
+  assert.ok(lifecycleModule)
+  for (const observed of [state(), pausedFeed({ downloadInterrupted: undefined })]) {
+    const actions: string[] = []
+    const lifecycle = lifecycleModule.createCodevalancheDesktopAppUpdateLifecycle({
+      readSettings: async () => ({ ok: true, automaticDownload: true }),
+      readState: async () => observed,
+      sendCommand: async (action) => {
+        actions.push(action)
+        return { ok: true, state: pausedFeed({ downloadInterrupted: undefined }) }
+      },
+      now: () => 1_000,
+    })
+    await lifecycle.tick()
+    assert.ok(!actions.includes("download"), `resumed a person's pause from ${observed.status}`)
+  }
+})
+
+test("a version whose download the person cancelled is not started again; a newer one is", async () => {
+  assert.ok(lifecycleModule)
+  const { normalizeCodevalancheDesktopUpdateState } = await import("../../lib/desktop/codevalancheDesktopUpdateUiContract.ts")
+  const clock = { now: 0 }
+  const downloads: string[] = []
+  let observed = normalizeCodevalancheDesktopUpdateState(state({ status: "available", latestVersion: "1.1.0", downloadCancelled: true }))
+  const createLifecycle = () => lifecycleModule.createCodevalancheDesktopAppUpdateLifecycle({
+    readSettings: async () => ({ ok: true, automaticDownload: true }),
+    readState: async () => observed,
+    sendCommand: async (action) => {
+      if (action === "download") downloads.push(observed.latestVersion)
+      return { ok: true, state: observed }
+    },
+    now: () => clock.now,
+  })
+  // Twice: the second one is the app after a restart.
+  for (const lifecycle of [createLifecycle(), createLifecycle()]) {
+    for (const end = clock.now + 2 * 60 * 60_000; clock.now < end; clock.now += 5_000) await lifecycle.tick()
+  }
+  assert.deepEqual(downloads, [])
+  observed = normalizeCodevalancheDesktopUpdateState(state({ status: "available", latestVersion: "1.2.0" }))
+  await createLifecycle().tick()
+  assert.deepEqual(downloads, ["1.2.0"])
+})
+
+test("a server that ignores Range and drops at uneven points does not reset the backoff", async () => {
+  assert.ok(lifecycleModule)
+  const { CODEVALANCHE_DESKTOP_UPDATE_CHECK_RETRY_DELAYS_MS: delays, CODEVALANCHE_DESKTOP_AUTOMATIC_UPDATE_CHECK_INTERVAL_MS: interval } = lifecycleModule
+  const clock = { now: 0 }
+  let downloads = 0
+  let observed: ReturnType<typeof state> = state()
+  const lifecycle = lifecycleModule.createCodevalancheDesktopAppUpdateLifecycle({
+    readSettings: async () => ({ ok: true, automaticDownload: true }),
+    readState: async () => observed,
+    sendCommand: async (action) => {
+      if (action === "check") return { ok: true, state: observed = pausedFeed({ bytesDownloaded: observed.bytesDownloaded }) }
+      downloads += 1
+      observed = state({ status: "failed", failureCode: "update_transport_failed", latestVersion: "1.1.0", bytesDownloaded: downloads % 2 ? 60 : 40, totalBytes: 100 })
+      return { ok: true, state: pausedFeed({ status: "downloading" }) }
+    },
+    now: () => clock.now,
+  })
+  const hours = 4 * 60 * 60_000
+  for (; clock.now < hours; clock.now += 5_000) await lifecycle.tick()
+  // The first try, the short retries, then one for each ordinary interval.
+  const most = 1 + delays.length + hours / interval
+  assert.ok(downloads > delays.length && downloads <= most, `${downloads} downloads in 4 hours, at most ${most} expected`)
+})
+
+test("a download that keeps failing is retried on the bounded backoff, not on every tick", async () => {
+  assert.ok(lifecycleModule)
+  const { CODEVALANCHE_DESKTOP_UPDATE_CHECK_RETRY_DELAYS_MS: delays } = lifecycleModule
+  const clock = { now: 0 }
+  const downloads: number[] = []
+  let observed: ReturnType<typeof state> = state()
+  let received = 0
+  const lifecycle = lifecycleModule.createCodevalancheDesktopAppUpdateLifecycle({
+    readSettings: async () => ({ ok: true, automaticDownload: true }),
+    readState: async () => observed,
+    sendCommand: async (action) => {
+      if (action === "check") return { ok: true, state: observed = pausedFeed({ bytesDownloaded: received }) }
+      downloads.push(clock.now)
+      observed = state({ status: "failed", failureCode: "update_transport_failed", latestVersion: "1.1.0", bytesDownloaded: received, totalBytes: 100 })
+      return { ok: true, state: pausedFeed({ status: "downloading" }) }
+    },
+    now: () => clock.now,
+  })
+  const tickFor = async (ms: number) => {
+    for (const end = clock.now + ms; clock.now < end; clock.now += 5_000) await lifecycle.tick()
+  }
+  await tickFor(300_000)
+  assert.equal(downloads.length, 1 + delays.length, `downloads at ${downloads.join(", ")}`)
+  for (const [index, delay] of delays.entries()) {
+    const waited = downloads[index + 1]! - downloads[index]!
+    assert.ok(waited >= delay && waited <= delay + 10_000, `retry ${index + 1} waited ${waited} ms`)
+  }
+  // Bytes arrived since the last failure: the line works, so start over quickly.
+  await tickFor(lifecycleModule.CODEVALANCHE_DESKTOP_AUTOMATIC_UPDATE_CHECK_INTERVAL_MS)
+  const before = downloads.length
+  received = 60
+  await tickFor(lifecycleModule.CODEVALANCHE_DESKTOP_AUTOMATIC_UPDATE_CHECK_INTERVAL_MS + 60_000)
+  assert.ok(downloads.length >= before + 2, "progress puts the short retries back")
+})

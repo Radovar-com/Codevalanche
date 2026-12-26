@@ -8,8 +8,8 @@
  * server might add. An action this version cannot read is not shown as something to approve.
  */
 
-import type { CodevalancheStudioWakeGaveUpOwnerCard } from "./codevalancheStudioWakeGaveUpCardModel.ts"
-import type { ProjectsCheckRequest, ProjectsOwnerQuestion, ProjectsRoutineProposal } from "../../../lib/projects/codevalancheProjectsView.ts"
+import { codevalancheStudioOwnerCardWaitsForOwner, type CodevalancheStudioWakeGaveUpOwnerCard } from "./codevalancheStudioWakeGaveUpCardModel.ts"
+import type { ProjectsCheckRequest, ProjectsOwnerQuestion, ProjectsRoutineProposal, ProjectsStartPlan } from "../../../lib/projects/codevalancheProjectsView.ts"
 import { studioRequest } from "../../../lib/client-runtime/studioRequest.ts"
 import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspace-routes/index.ts"
 
@@ -21,7 +21,7 @@ export type OwnerApprovals = { openActions: readonly OwnerOpenActionRow[]
   /** n10 A3 UI 0002: the open cards of a coordinator wake that did not get through (A3 0005's own route). */
   ownerCards?: readonly CodevalancheStudioWakeGaveUpOwnerCard[]
   /** n10 U-2 p5 (C-3 0007): the Coordinator's own decisions, for the tab of a project whose overview is not read. Absent from an older app. */
-  coordinator?: { ownerQuestions: ProjectsOwnerQuestion[]; checkRequests: ProjectsCheckRequest[]; routineProposals: ProjectsRoutineProposal[] } }
+  coordinator?: { ownerQuestions: ProjectsOwnerQuestion[]; checkRequests: ProjectsCheckRequest[]; routineProposals: ProjectsRoutineProposal[]; startPlan?: ProjectsStartPlan | null } }
 
 export type OwnerApprovalText = { key: string; values?: Record<string, string | number> }
 /** What leaves: a push's address and each ref, or the exact command when nobody can tell; the folder it runs in
@@ -207,8 +207,9 @@ export function codevalancheStudioOwnerUnknownActionCards(approvals: OwnerApprov
 
 /** What DECISIONS shows for these approvals, as one number: the top tab counts the same (SPEC-DECISIONS §2). */
 export function codevalancheStudioOwnerApprovalCount(approvals: OwnerApprovals | null | undefined): number {
-  // Only what the owner answers: an update that did not reach the Coordinator is retried by the app ("Te așteaptă", 21 Nov 2026).
-  return codevalancheStudioOwnerUnknownActionCards(approvals).length
+  // An update the Coordinator may not have got waits for the owner: nothing tells it again before they ask.
+  // One it surely did not get is tried again by the app, once ("Te așteaptă", 21 Nov 2026).
+  return codevalancheStudioOwnerUnknownActionCards(approvals).length + (approvals?.ownerCards ?? []).filter(codevalancheStudioOwnerCardWaitsForOwner).length
 }
 
 /**
@@ -239,7 +240,8 @@ export function readCodevalancheStudioOwnerApprovals(payload: unknown): OwnerApp
   const coordinator = Array.isArray(payload.ownerQuestions) || Array.isArray(payload.checkRequests) || Array.isArray(payload.routineProposals)
     ? { ownerQuestions: list(payload.ownerQuestions).filter(row => row.state === "open" && Array.isArray(row.options) && row.options.length >= 2) as unknown as ProjectsOwnerQuestion[],
       checkRequests: list(payload.checkRequests).filter(row => text(row.id) && text(row.command)) as unknown as ProjectsCheckRequest[],
-      routineProposals: list(payload.routineProposals) as unknown as ProjectsRoutineProposal[] } : null
+      routineProposals: list(payload.routineProposals) as unknown as ProjectsRoutineProposal[],
+      startPlan: record(payload.startPlan) && Array.isArray(payload.startPlan.parts) ? payload.startPlan as unknown as ProjectsStartPlan : null } : null
   return { openActions: list(payload.openActions), ...coordinator ? { coordinator } : {} }
 }
 

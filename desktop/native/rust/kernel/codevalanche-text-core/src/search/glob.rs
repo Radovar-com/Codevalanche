@@ -58,7 +58,7 @@ const RESERVED_SEPARATORS: [char; 7] = ['*', '?', '[', ']', '{', '}', ','];
 #[serde(rename_all = "camelCase", default)]
 pub struct GlobOptions {
     /// Fold `A..=Z` against `a..=z` when comparing. ASCII only, for the same
-    /// reason as [`crate::search::MatchCase`]: this crate vendors no Unicode
+    /// reason as text search's `MatchCase`: this crate vendors no Unicode
     /// case tables.
     pub case_insensitive: bool,
     /// Let wildcards consume the leading `.` of a path segment. Off by default:

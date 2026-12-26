@@ -156,10 +156,8 @@ pub(super) fn forget_cli_copies(ctx: &Context, chats: &codevalanche_conversation
         unrecorded += usize::from(codex_threads::forget_conversation(&codex_threads::store_path_in(profile), workspace, chat).unwrap_or(false));
     }
     if out.files + out.rows + out.left_for_later + unrecorded > 0 {
-        crate::logging::info(
-            "Local provider bindings and verified copies of deleted chats processed",
-            Some(serde_json::json!({ "files": out.files, "rows": out.rows, "chats": unrecorded, "leftForLater": out.left_for_later })),
-        );
+        let counts = serde_json::json!({ "files": out.files, "rows": out.rows, "chats": unrecorded, "leftForLater": out.left_for_later });
+        crate::logging::info("Local provider bindings and verified copies of deleted chats processed", Some(counts));
     }
     out
 }

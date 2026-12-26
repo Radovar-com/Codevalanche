@@ -1,4 +1,5 @@
 use super::*;
+
 /// `isPermanentClaudeCliTransportStatus`: a 4xx other than 408/409/425/429.
 pub fn is_permanent_transport_status(status: Option<u64>) -> bool {
     status.is_some_and(|s| (400..500).contains(&s) && ![408, 409, 425, 429].contains(&s))
@@ -96,6 +97,17 @@ impl Collector {
         let code = embedded
             .clone()
             .or_else(|| declared.filter(|s| s.len() <= 120));
+        // The managed facade's body cap is separate from the model's token window.
+        let too_large = self.options["localEngine"].is_object()
+            && (status == Some(413)
+                || (status.is_none() && code.as_deref() == Some("request_too_large")
+                    && raw == "request body exceeds the 8MiB limit"));
+        let code = if too_large { Some("request_too_large".to_owned()) } else { code };
+        if terminal && too_large && self.failure.is_some()
+            && !self.session_conflict && self.identity_failure.is_null() && self.model_failure.is_none()
+        {
+            self.failure = Some("request_too_large".into());
+        }
         let reason = if let Some(status) = status {
             if raw.is_empty() {
                 format!("HTTP {status}")
@@ -106,6 +118,7 @@ impl Collector {
             raw
         };
         if terminal
+            && !too_large
             && status.is_none()
             && embedded.is_none()
             && e.get("subtype").is_some()
@@ -144,9 +157,9 @@ impl Collector {
             } else {
                 self.connection_lost_since_ms = None;
             }
-            let permanent = code.as_deref() == Some("slot_queue_full") || is_permanent_transport_status(status);
+            let permanent = too_large || code.as_deref() == Some("slot_queue_full") || is_permanent_transport_status(status);
             self.transport_frames.push(json!({"attempt":attempt,"status":status,"code":code,"reason":redact_sessions(&redaction::diagnostic(&reason),&self.known),"permanent":permanent}));
         }
-        self.stdout(json!({"format":"codevalanche.harness_transport_error.v1","source":"claude_cli","retryable":!terminal&&code.as_deref()!=Some("slot_queue_full")&&e["willRetry"]!=false&&e["will_retry"]!=false,"attempt":attempt,"status":status,"code":code,"reason":redact_sessions(&redaction::diagnostic(&reason),&self.known).chars().take(400).collect::<String>(),"maxAttempts":if terminal{None}else{max},"retryDelayMs":if terminal{None}else{delay},"provider":provider}));
+        self.stdout(json!({"format":"codevalanche.harness_transport_error.v1","source":"claude_cli","retryable":!terminal&&!too_large&&code.as_deref()!=Some("slot_queue_full")&&e["willRetry"]!=false&&e["will_retry"]!=false,"attempt":attempt,"status":status,"code":code,"reason":redact_sessions(&redaction::diagnostic(&reason),&self.known).chars().take(400).collect::<String>(),"maxAttempts":if terminal{None}else{max},"retryDelayMs":if terminal{None}else{delay},"provider":provider}));
     }
 }

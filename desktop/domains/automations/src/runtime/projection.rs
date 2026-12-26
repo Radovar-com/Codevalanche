@@ -13,7 +13,7 @@ fn source_run_id(identity: &DeliveryIdentityV1) -> Option<&str> {
 
 /// Both run evidence and captured definitions must survive pending projections.
 fn referenced_leases(state: &AuthorityStateV1) -> impl Iterator<Item = &DeliveryLeaseV1> {
-    state.active.iter().chain(
+    state.leases().chain(
         state.projections.iter().filter_map(|event| event.lease.as_ref()),
     )
 }
@@ -58,7 +58,7 @@ impl AutomationDomain {
             }
             if batch.is_empty() {
                 self.prune_evidence(g, &snapshot)?;
-                return Ok(defined.is_empty() && snapshot.active.is_none()
+                return Ok(defined.is_empty() && snapshot.leases().next().is_none()
                     && snapshot.authorities.is_empty() && snapshot.projections.is_empty());
             }
             let mut receipts: Vec<Value> = g.read("native-projections.json")?;

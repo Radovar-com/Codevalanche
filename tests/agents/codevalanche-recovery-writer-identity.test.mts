@@ -129,3 +129,37 @@ test("storage being unavailable yields an id rather than throwing during startup
   const id = withSessionStorage(null, resolveCodevalancheSessionWriterId)
   assert.match(id, /^window_/u)
 })
+
+for (const failure of ["session", "confirmation"] as const) {
+  test("a failed " + failure + " write never authorizes a stale recovery marker", async () => {
+    const { observeSessionWriter } = await import("../../lib/codevalanche/recovery/sessionWriterIdentity.ts")
+    let stop: () => void = () => assert.fail("observer did not start")
+    const view = {
+      navigator: {
+        locks: {
+          request(name: string, _options: unknown, run: (lock: unknown) => Promise<void>) {
+            return run(name.endsWith(":inherited") ? null : {})
+          },
+          query: async () => ({ held: [], pending: [] }),
+        },
+      },
+      sessionStorage: {
+        setItem() { if (failure === "session") throw new Error("storage denied") },
+      },
+      localStorage: {
+        getItem: () => "previous",
+        setItem() { throw new Error("marker denied") },
+      },
+    } as unknown as Window
+    const writer = await new Promise<import("../../lib/codevalanche/recovery/sessionWriterIdentity.ts").SessionWriterLease>((resolve) => {
+      stop = observeSessionWriter(view, "inherited", resolve)
+    })
+    try {
+      assert.notEqual(writer.id, "inherited")
+      writer.saved()
+      assert.equal(await writer.released("previous"), false)
+    } finally {
+      stop()
+    }
+  })
+}

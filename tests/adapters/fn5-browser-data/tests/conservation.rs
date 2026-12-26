@@ -47,14 +47,15 @@ fn datastore_values_and_exact_disk_bytes_match_node_baseline() {
             let input = &op[1];
             let p = dir.path();
             let result = match op[0].as_str().unwrap() {
-                "list_history" => json!(list_history(p, input)),
+                // The Node store read an unreadable list as an empty one; ours says so (its own test below).
+                "list_history" => json!(list_history(p, input).unwrap_or_default()),
                 "record_history" => {
                     json!(record_history_at(p, input, base["time"].as_str().unwrap()))
                 }
                 "update_title" => json!(update_history_title(p, input)),
                 "remove_history" => json!(remove_history(p, input)),
                 "clear_history" => json!(clear_history(p, input)),
-                "list_downloads" => json!(list_downloads(p, input)),
+                "list_downloads" => json!(list_downloads(p, input).unwrap_or_default()),
                 "record_download" => json!(record_download(p, input)),
                 "clear_downloads" => json!(clear_downloads(p, input)),
                 _ => panic!(),
@@ -203,8 +204,8 @@ fn concurrent_records_are_serialized_without_lost_rows() {
             scope.spawn(move||{assert!(record_history_at(p,&json!({"workspaceId":"w","url":format!("https://x.dev/{i}")}),"2026-10-28T00:00:00.000Z")); assert!(record_download(p,&json!({"id":format!("d{i}"),"workspaceId":"w","url":"https://x.dev/f","filename":"f","startedAt":"2026-10-28"})));});
         }
     });
-    assert_eq!(list_history(dir.path(), &json!({})).len(), 40);
-    assert_eq!(list_downloads(dir.path(), &json!({})).len(), 40);
+    assert_eq!(list_history(dir.path(), &json!({})).unwrap().len(), 40);
+    assert_eq!(list_downloads(dir.path(), &json!({})).unwrap().len(), 40);
 }
 
 #[test]
@@ -364,4 +365,24 @@ fn persisted_download_strings_preserve_utf16_and_negative_zero_when_read_and_rew
         fs::read_to_string(p.join(DOWNLOADS_FILE)).unwrap(),
         c["disk"].as_str().unwrap()
     );
+}
+
+#[test]
+fn a_list_that_cannot_be_read_is_an_error_and_no_file_yet_is_an_empty_list() {
+    let dir = tempfile::tempdir().unwrap();
+    let get = |history: bool| {
+        let route = if history { history_route } else { downloads_route };
+        let answer = route(dir.path(), "GET", &[], &[]);
+        (answer.status, serde_json::from_slice::<Value>(&answer.body).unwrap())
+    };
+    let files = [(true, "browser-history.json"), (false, "browser-downloads.json")];
+    for (history, file) in files {
+        assert_eq!(get(history), (200, json!({"ok":true,"entries":[]})));
+        // Cut in the middle of a write by another program, then not readable at all.
+        std::fs::write(dir.path().join(file), "[{\"id\":").unwrap();
+        assert_eq!(get(history), (500, json!({"ok":false})), "{file}");
+        std::fs::remove_file(dir.path().join(file)).unwrap();
+        std::fs::create_dir(dir.path().join(file)).unwrap();
+        assert_eq!(get(history), (500, json!({"ok":false})), "{file}");
+    }
 }

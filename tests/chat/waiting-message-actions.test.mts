@@ -12,7 +12,7 @@ import {
 import type { StudioChatRunPromptDraft } from "../../app/studio/_components/containers/studioComposerRunDraftStorage.ts"
 
 test("all 17 Studio bundles expose the waiting message controls and warning", async () => {
-  assert.equal(Object.keys(QUEUE_CHANGE_MESSAGES).length, 17)
+  assert.equal(Object.keys(QUEUE_CHANGE_MESSAGES).length, 18)
   for (const [locale, messages] of Object.entries(QUEUE_CHANGE_MESSAGES)) {
     const bundle = await import(`../../lib/localization/bundles/${locale}Studio.ts`)
     const name = Object.keys(bundle).find(key => key.startsWith("CODEVALANCHE_STUDIO_MESSAGES_"))
@@ -66,17 +66,20 @@ async function bundle() {
       import { createRoot } from "react-dom/client"
       import { WaitingMessageActions } from "./app/studio/_components/WaitingMessageActions"
       import { useAgentChatQueueAuthority } from "./app/studio/_components/containers/agentChatQueueAuthorityHook"
-      import { projectQueueSnapshotToPrompts } from "./app/studio/_components/containers/agentChatQueueClientModel"
+      import { projectQueueSnapshotToRunPrompts } from "./app/studio/_components/containers/agentChatQueueClientModel"
       import { CodevalancheStudioQueuedMessageBubblesView as Bubbles } from "./app/studio/_components/CodevalancheStudioMidRunMessage"
       function App(){
         const [rows,setRows] = useState([])
         const [warning,warn] = useState(false)
         const [conversationId,switchTo] = useState("a")
-        const q = useAgentChatQueueAuthority({workspaceId:"w",conversationId,applySnapshot:s=>setRows(projectQueueSnapshotToPrompts(s))})
+        const q = useAgentChatQueueAuthority({workspaceId:"w",conversationId,applySnapshot:s=>setRows(projectQueueSnapshotToRunPrompts(s))})
         return <><input id="composer" defaultValue="unsent" />
           <button onClick={()=>{setRows([]);switchTo("b")}}>Switch</button>
           {warning && <span role="alert">refused</span>}
-          <Bubbles input={{ conversationId, queuedPrompts:rows, renderWaitingMessageActions:row=>
+          <Bubbles input={{ conversationId, queuedPrompts:rows,
+            onRetryQueuedPrompt(){}, onRemoveQueuedPrompt(){}, onMoveQueuedPrompt(){}, onMakeQueuedPromptNext(){},
+            onEditQueuedPrompt:id=>{ document.getElementById("composer").value = rows.find(row=>row.id===id).body },
+            renderWaitingMessageActions:row=>
             <WaitingMessageActions key={conversationId+row.queueRowId} row={row} change={q.changeWaitingMessage} warn={()=>warn(true)}/> }}/>
         </>
       }
@@ -84,6 +87,65 @@ async function bundle() {
     ` },
   })
   return result.outputFiles[0]!.text
+}
+
+// The existing fixture mounts the real queue authority and a row without a draft store.
+for (const outcome of ["lost", "refused"] as const) {
+  test("a " + outcome + " reservation reply cannot advance revision two twice", async t => {
+    const browser = await chromium.launch({ headless:true })
+    t.after(() => browser.close())
+    const page = await browser.newPage()
+    page.setDefaultTimeout(5000)
+    const errors: string[] = []
+    page.on("pageerror", error => errors.push(error.message))
+    const row = { rowId:"pqr_one", revision:2, editing:true,
+      payload:{ id:"one", body:"ASTEPT-2", attachments:[], modelId:"model" } }
+    const snapshot = { workspaceId:"w", conversationId:"a", sequence:21, queueGeneration:"pqg_0",
+      rows:[row], claims:[], steering:[], dispatchPaused:true, dispatchPauseReason:"stopped" }
+    const commands: Record<string, unknown>[] = []
+    await page.route("**/*", async route => {
+      const request = route.request()
+      if (request.isNavigationRequest()) return route.fulfill({ contentType:"text/html", body:'<div id="root"></div>' })
+      assert.match(request.url(), /prompt-queue/)
+      if (request.method() === "POST") {
+        const cmd = request.postDataJSON()
+        commands.push(cmd)
+        if (outcome === "refused") return route.fulfill({ status:409, json:{ ok:false, reason:"stale_row_revision", snapshot } })
+        if (commands.length === 1) {
+          row.revision++
+          snapshot.sequence++
+          // The transaction committed. Its receipt was truncated in transit.
+          return route.fulfill({ status:200, contentType:"application/json", body:"{" })
+        }
+        assert.deepEqual(cmd, commands[0], "the server replays only the same receipt")
+      }
+      return route.fulfill({ json:{ ok:true, snapshot } })
+    })
+    const content = await bundle()
+    await page.goto("http://localhost/")
+    await page.evaluate(m => { Object.assign(globalThis, { messages:m }) }, EN)
+    await page.addScriptTag({ content })
+    const editor = page.getByRole("textbox", { name:EN["studio.midRun.edit"] })
+    await page.getByRole("button", { name:EN["studio.midRun.edit"], exact:true }).click()
+    if (outcome === "lost") {
+      await editor.waitFor()
+      assert.equal(await editor.inputValue(), "ASTEPT-2")
+      assert.equal(row.revision, 3)
+      assert.equal(commands.length, 2)
+      assert.deepEqual(commands[0], commands[1])
+    } else {
+      await page.getByRole("alert").waitFor()
+      assert.equal(await editor.count(), 0)
+      assert.equal(row.revision, 2)
+      assert.equal(commands.length, 1)
+    }
+    assert.equal(commands[0].kind, "begin_edit")
+    assert.equal(commands[0].expectedRowRevision, 2)
+    assert.equal(commands[0].expectedSequence, 21)
+    assert.ok(commands[0].idempotencyKey)
+    assert.equal(snapshot.dispatchPaused, true)
+    assert.deepEqual(errors, [])
+  })
 }
 
 test("waiting bubble reserves before typing, saves or cancels in place, withdraws once and warns when departure won", async t => {
@@ -185,3 +247,88 @@ async function tWait(predicate: () => boolean) {
   while (!predicate() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10))
   assert.ok(predicate())
 }
+
+test("a message waiting on Automatic is shown with its words and Edit, like one waiting on a named model", async t => {
+  const browser = await chromium.launch({ headless: true })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  page.setDefaultTimeout(5000)
+  const automatic = { kind: "agent_default", connectionId: "one", driverId: "anthropic-cli", harnessId: "claude-code" }
+  const row = (id: string, model: object) => ({ rowId: `pqr_${id}`, revision: 1, payload: { id, body: `${id} words`, attachments: [], ...model } })
+  const snapshot = { workspaceId: "w", conversationId: "a", sequence: 2, queueGeneration: "pqg_0", claims: [], steering: [],
+    rows: [row("automatic", { modelChoice: automatic, reasoningEffort: null }), row("named", { modelId: "model" })] }
+  await page.route("**/*", route => route.request().isNavigationRequest()
+    ? route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' })
+    : route.fulfill({ json: { ok: true, snapshot } }))
+  const content = await bundle()
+  await page.goto("http://localhost/")
+  await page.evaluate(m => { Object.assign(globalThis, { messages: m }) }, EN)
+  await page.addScriptTag({ content })
+  await page.getByText("named words").waitFor()
+  assert.equal(await page.getByText("automatic words").count(), 1)
+  assert.equal(await page.getByRole("button", { name: EN["studio.midRun.edit"], exact: true }).count(), 2)
+})
+
+test("a message held by Stop is edited in its own bubble: what the person was writing in the box stays, saved or cancelled", async t => {
+  const browser = await chromium.launch({ headless: true })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  page.setDefaultTimeout(5000)
+  let sequence = 1
+  let row: Record<string, any> = { rowId: "pqr_b", revision: 1, held: true, payload: { id: "b", body: "message B", modelId: "model",
+    attachments: [{ localId: "f", id: "file-B", fileName: "B.txt", status: "ready" }] } }
+  const sent: Record<string, any>[] = []
+  // The queue as the engine keeps it: reserve, then change the words or let the row go, files untouched.
+  await page.route("**/*", async route => {
+    const request = route.request()
+    if (request.isNavigationRequest()) return route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' })
+    if (request.method() === "POST") {
+      const intent = request.postDataJSON()
+      sent.push(intent)
+      assert.equal(intent.expectedRowRevision, row.revision)
+      const { editing: _editing, ...released } = row
+      row = { ...released, revision: row.revision + 1, ...(intent.kind === "begin_edit" ? { editing: true } : {}),
+        payload: intent.kind === "save_edit" ? { ...row.payload, body: intent.payload } : row.payload }
+      sequence += 1
+    }
+    await route.fulfill({ json: { ok: true, snapshot: { workspaceId: "w", conversationId: "a", sequence, queueGeneration: "pqg_0",
+      dispatchPaused: true, dispatchPauseReason: "stopped", rows: [row], claims: [], steering: [] } } })
+  })
+  const content = await bundle()
+  await page.goto("http://localhost/")
+  await page.evaluate(m => { Object.assign(globalThis, { messages: m }) }, EN)
+  await page.addScriptTag({ content })
+  const button = (key: keyof typeof EN) => page.getByRole("button", { name: EN[key], exact: true })
+  const editor = page.getByRole("textbox", { name: EN["studio.midRun.edit"] })
+  const box = page.locator("#composer")
+  await box.fill("draft C, not sent yet")
+
+  // Beside Edit the held message still has Retry and its menu with Delete, and one way to give it up, not two.
+  await button("studio.midRun.edit").waitFor()
+  assert.equal(await button("studio.core.retry").count(), 1)
+  assert.equal(await button("studio.queue.withdraw").count(), 0)
+  await page.getByTestId("codevalanche-mid-run-message-menu-trigger").click()
+  await page.getByTestId("codevalanche-mid-run-message-menu-delete").waitFor()
+  await page.keyboard.press("Escape")
+
+  await button("studio.midRun.edit").click()
+  await editor.waitFor()
+  assert.equal(await editor.inputValue(), "message B")
+  assert.equal(await box.inputValue(), "draft C, not sent yet")
+  assert.equal(await button("studio.core.retry").count(), 0, "it cannot be started while it is being changed")
+  assert.equal(await page.getByTestId("codevalanche-mid-run-message-menu-trigger").count(), 0)
+  await editor.fill("thrown away")
+  await button("studio.core.cancel").click()
+  await editor.waitFor({ state: "detached" })
+  assert.equal(row.payload.body, "message B")
+
+  await button("studio.midRun.edit").click()
+  await editor.fill("message B, corrected")
+  await button("studio.core.save").click()
+  await editor.waitFor({ state: "detached" })
+  await page.getByText("message B, corrected").waitFor()
+  assert.deepEqual(row.payload.attachments.map((file: { id: string }) => file.id), ["file-B"])
+  assert.equal(await button("studio.core.retry").count(), 1, "still held: only the person starts it")
+  assert.deepEqual(sent.map(intent => intent.kind), ["begin_edit", "cancel_edit", "begin_edit", "save_edit"])
+  assert.equal(await box.inputValue(), "draft C, not sent yet")
+})

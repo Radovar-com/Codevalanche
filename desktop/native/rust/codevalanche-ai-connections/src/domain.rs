@@ -156,10 +156,7 @@ impl AiConnections {
         mut self,
         authority: Arc<crate::connections_runtime::RuntimeAuthority>,
     ) -> Self {
-        self.verifier = Some(crate::configured::verification::Verifier {
-            observer: self.observer.clone(),
-            authority,
-        });
+        self.verifier = Some(crate::configured::verification::Verifier::new(self.observer.clone(), authority));
         self
     }
     /// The qualification the flow services read (tests and oracles inject one).
@@ -252,7 +249,7 @@ impl AiConnections {
     }
     /// For an exact selection only. An unrelated local endpoint may be unobserved.
     pub fn selection_models(&self, context: &Context, driver: &str) -> Result<Arc<serde_json::Value>, &'static str> {
-        self.read_models(context, Some(Selection { driver, local_claude: None }))
+        self.read_models(context, Some(Selection { driver, local_claude: None, run: None }))
     }
     /// Only admission supplies an exact choice. Metadata and account queries
     /// must still see all connection rows, including possible replacements.
@@ -262,7 +259,10 @@ impl AiConnections {
         let local_claude = (harness == "claude-code"
             && matches!(driver, "openai-compatible-local" | "lmstudio"))
             .then_some((connection, model));
-        self.read_models(context, Some(Selection { driver, local_claude }))
+        // The person's own local servers are asked every time: what they serve is theirs to change.
+        let run = (!matches!(driver, "openai-compatible-local" | "lmstudio"))
+            .then_some(crate::models::RunChoice { driver, harness, connection, model });
+        self.read_models(context, Some(Selection { driver, local_claude, run }))
     }
     /// `metadata` with the model of a run added when the person's saved key lists it and
     /// this build has no row for it (22 Dec 2026). The chat offers those models by the
@@ -283,7 +283,10 @@ impl AiConnections {
         let Some(mut added) = template.cloned() else { return metadata };
         // An OpenAI key runs in Codex, which refuses a model its own list does not name.
         let mut codex = rows.iter().filter(|row| driver == "openai" && row["provider"] == "codex").peekable();
-        if codex.peek().is_some() && !codex.any(|row| row["id"].as_str().and_then(|id| id.split_once(':')).is_some_and(|(_, bare)| bare == model)) {
+        if codex.peek().is_some() && !codex.any(|row| {
+            row["connections"].as_array().is_none_or(|peers| peers.is_empty() || peers.iter().any(|peer| peer["isActive"] == true))
+                && row["id"].as_str().and_then(|id| id.split_once(':')).is_some_and(|(_, bare)| bare == model)
+        }) {
             return metadata;
         }
         if !self.verifier.as_ref().is_some_and(|verifier| verifier.lists_model(driver, model)) {

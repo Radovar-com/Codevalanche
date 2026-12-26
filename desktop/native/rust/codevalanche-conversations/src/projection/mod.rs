@@ -124,7 +124,17 @@ pub(crate) fn visible_path(path: &str) -> bool {
     !path.is_empty()
         && path.encode_utf16().count() <= 240
         && !path.starts_with(['/', '\\'])
-        && !path.contains("..")
+        && !codevalanche_projects::fs::climbs(path)
         && !path.chars().any(|c| c < '\u{20}' || "<>:\"|?*".contains(c))
         && !codevalanche_projects::files::is_protected_path(path)
+}
+
+#[test]
+fn a_changed_file_with_dots_in_its_name_is_named_and_a_climb_is_not() {
+    for path in ["app/page.tsx", "app/[...slug]/page.tsx", "notes..old.md"] {
+        assert!(visible_path(path), "{path}");
+    }
+    for path in ["..", "../x", "a/../b", "a\\..\\b", "a/..", "a/.. /b", "a/.../b"] {
+        assert!(!visible_path(path), "{path}");
+    }
 }

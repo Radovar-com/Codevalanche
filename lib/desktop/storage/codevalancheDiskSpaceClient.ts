@@ -58,9 +58,14 @@ export async function readCodevalancheDiskSpace(fetchImpl?: StudioRequestFetch):
   return answer.ok ? parseCodevalancheDiskSpaceReport(answer.body) : null
 }
 
+/** The shell kept every working copy: the list changed since it was read, or each copy was in use. */
+type CodevalancheDiskSpaceCopiesKept = { readonly kept: true }
+
 /** Only after the owner's second press on that row. */
-export async function clearCodevalancheDiskSpaceRow(row: CodevalancheDiskSpaceRowId, fetchImpl?: StudioRequestFetch, revision?: string): Promise<CodevalancheDiskSpaceReport | null> {
+export async function clearCodevalancheDiskSpaceRow(row: CodevalancheDiskSpaceRowId, fetchImpl?: StudioRequestFetch, revision?: string): Promise<CodevalancheDiskSpaceReport | CodevalancheDiskSpaceCopiesKept | null> {
   if (row === "worktrees" && !revision) return null
   const answer = await studioRequest(ENDPOINT, { method: "POST", cache: "no-store", credentials: "same-origin", timeoutMs: null, json: row === "worktrees" ? { row, revision } : { row }, fetchImpl })
-  return answer.ok ? parseCodevalancheDiskSpaceReport(answer.body) : null
+  if (answer.ok) return parseCodevalancheDiskSpaceReport(answer.body)
+  const code = (answer.body as { error?: unknown } | null)?.error
+  return code === "missions_copy_kept" ? { kept: true } : null
 }

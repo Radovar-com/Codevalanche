@@ -72,7 +72,7 @@ fn reference(input: serde_json::Value) -> serde_json::Value {
         .or_else(|| std::env::var_os("FN3A_NODE"))
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
-            let local = root.join(".fn3a-tools/node-v24.18.1-win-x64/node.exe");
+            let local = root.join(".fn3a-tools/node-v24.24.0-win-x64/node.exe");
             if local.is_file() {
                 local
             } else {
@@ -82,8 +82,8 @@ fn reference(input: serde_json::Value) -> serde_json::Value {
     let version = std::process::Command::new(&node)
         .arg("--version")
         .output()
-        .expect("Node 24.18.1 is required");
-    assert_eq!(String::from_utf8_lossy(&version.stdout).trim(), "v24.18.1");
+        .expect("Node 24.24.0 is required");
+    assert_eq!(String::from_utf8_lossy(&version.stdout).trim(), "v24.24.0");
     let mut child = std::process::Command::new(node)
         .arg(root.join("tests/agents/fn3a-durable-leases-reference.mts"))
         .stdin(std::process::Stdio::piped())

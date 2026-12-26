@@ -28,6 +28,8 @@ struct State {
     /// The person presses a key while this action (1-based) is being sent.
     human_presses_during_action: Option<usize>,
     actions_sent: usize,
+    /// The next capture fails, as when the window is resized meanwhile.
+    next_observe_fails: bool,
     stop_at: Option<(usize, codevalanche_computer_use_host::NativeControl)>,
     signal_time: Option<std::time::Instant>,
 }
@@ -87,6 +89,9 @@ impl ComputerUseBackend for Backend {
         Ok(())
     }
     fn observe(&mut self, target: &Target) -> Result<BackendObservation, ComputerUseError> {
+        if std::mem::take(&mut self.state.lock().unwrap().next_observe_fails) {
+            return Err(ComputerUseError::new(ComputerUseErrorCode::CaptureFailed, "resized", true));
+        }
         Ok(BackendObservation {
             captured_at_ms: 1_788_048_000_000,
             screenshot: Some(Screenshot {
@@ -457,4 +462,24 @@ fn a_refused_field_replacement_refuses_the_whole_batch_before_any_effect() {
         .expect_err("the replacement must fail before the first effect");
     assert_eq!(error.message, "keep");
     assert_eq!(state.lock().unwrap().actions_sent, 0);
+}
+
+/// A failed observation may already have renumbered the live elements, so the
+/// indices of the frame before it can point at other controls.
+#[test]
+fn a_failed_observation_withdraws_the_frame_before_it() {
+    let state = Arc::new(Mutex::new(State::default()));
+    let (mut host, session, frame) = started(&state);
+    state.lock().unwrap().next_observe_fails = true;
+    host.observe(&session).expect_err("the capture failed");
+    let error = host
+        .act(&session, "window-1", &frame, vec![invoke()])
+        .expect_err("the older frame no longer describes the elements");
+    assert_eq!(error.code, ComputerUseErrorCode::ObservationStale);
+    assert_eq!(state.lock().unwrap().actions_sent, 0);
+
+    let frame = host.observe(&session).expect("observe again");
+    host.act(&session, "window-1", &frame.id, vec![invoke()])
+        .expect("a fresh frame works");
+    assert_eq!(state.lock().unwrap().actions_sent, 1);
 }

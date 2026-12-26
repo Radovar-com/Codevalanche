@@ -43,7 +43,7 @@ impl Missions {
         if matches!(action, "accept" | "accept_as_is") {
             #[cfg(test)]
             crate::engine_gap_tests::before_accept_write();
-            return self.store.update_agent(agent_id, expected_revision, |a| {
+            return self.accepted(workspace_id, &agent, expected_revision, |a| {
                 if a.stopping() || matches!(
                     a.state,
                     AgentState::Queued | AgentState::Starting | AgentState::Working | AgentState::Waiting
@@ -64,6 +64,10 @@ impl Missions {
             if self.store.watch_value(workspace_id, &format!("{INTENT_PREFIX}{intent}"))?.is_some() {
                 return Ok(agent);
             }
+        }
+        // N02: a click on a merge card says which version it was about.
+        if intent.is_some() && note.is_none() && matches!(action, "merge_deliver" | "merge_with" | "merge_without") {
+            return Err(MissionsError::conflict("projects_merge_changed", "The card did not say which version it showed, so nothing was merged. Read it again first."));
         }
         if let Some(expected) = expected_revision {
             if expected != agent.revision {
@@ -90,7 +94,11 @@ impl Missions {
                 } else {
                     "The owner asks you to verify your work again: check it carefully and report what you found."
                 };
-                let message = note.filter(|n| !n.trim().is_empty()).unwrap_or(default);
+                // F10: work sent back after a failed check says what failed.
+                let failed = if note.is_none_or(|n| n.trim().is_empty()) { self.what_failed(workspace_id, &agent)? } else { None };
+                let failed = failed.map(|failed| format!("{default}\n\n{failed}"));
+                let owner = note.is_some_and(|n| !n.trim().is_empty());
+                let message = note.filter(|n| !n.trim().is_empty()).or(failed.as_deref()).unwrap_or(default);
                 // B4 (5 Dec 2026): Reopen is one transaction: the transition, one
                 // revision more, the owner's audit event for the coordinator, the
                 // message and the intent's key. The screen sends nothing before it.
@@ -114,7 +122,7 @@ impl Missions {
                     Ok(())
                 });
                 let audited = audit.is_some();
-                let reopened = self.message_agent_claiming_with(workspace_id, agent_id, message, false, None, expected_revision, Some(extra))?.0;
+                let reopened = self.message_agent_claiming_with(workspace_id, agent_id, message, false, None, expected_revision, Some(extra), owner)?.0;
                 if audited {
                     // The visible row follows the committed audit; a chat that cannot be written undoes nothing.
                     let occurrence = intent.map_or_else(|| reopened.revision.to_string(), str::to_owned);
@@ -124,5 +132,26 @@ impl Missions {
             }
             other => self.owner_task_action(workspace_id, &agent, other, note),
         }
+    }
+
+    /// The owner accepts the work as it is now: "accepted" is said only of these contents.
+    pub(crate) fn accepted(
+        &self,
+        workspace_id: &str,
+        agent: &Agent,
+        expected_revision: Option<u64>,
+        accept: impl FnOnce(&mut Agent) -> MissionsResult<()> + Send + 'static,
+    ) -> MissionsResult<Agent> {
+        let project = self.project_of(workspace_id)?;
+        let (folder, paths) = match agent.worktree_path.clone().filter(|w| std::path::Path::new(w).is_dir()) {
+            Some(worktree) => { let changed = crate::merge::changed_in_checkout(&worktree); (Some(worktree), changed) }
+            None => (self.ports.project_folder(&project), agent.run_id.as_deref().map(|run| self.ports.files_written(&project, run)).unwrap_or_default()),
+        };
+        // Read before the acceptance: a file that changes meanwhile is not one the owner accepted.
+        let files = folder.map(|f| crate::verify::fingerprints(&f, &paths)).unwrap_or_default();
+        let agent = self.store.update_agent(&agent.agent_id, expected_revision, accept)?;
+        let id = agent.agent_id.clone();
+        self.store.update_project(workspace_id, move |p| { p.settings.accepted_files.insert(id, files); Ok(()) })?;
+        Ok(agent)
     }
 }

@@ -20,12 +20,14 @@ const requestRouteWithin = codevalancheRouteFetchWithin(CODEVALANCHE_ROUTE_LOCAL
  *
  * Read-only, and structurally so: the only network call it can make is a GET,
  * and the sterile Git door underneath refuses every mutating `worktree`
- * subcommand by name. Selecting a branch reports the selection upward; this
- * component never checks anything out itself.
+ * subcommand by name. Selecting a branch reports the selection upward (the
+ * Changes panel switches to it); this component never checks anything out itself.
  */
 export function CodevalancheStudioGitBranchPicker(input: {
   readonly workspaceId: string | null
   readonly currentWorktreePath?: string | null
+  /** Moves when the person asks for the list again. */
+  readonly readKey?: number
   readonly onSelect?: (refName: string) => void
   readonly fetchImpl?: typeof fetch
 }) {
@@ -55,7 +57,7 @@ export function CodevalancheStudioGitBranchPicker(input: {
     }
   }, [workspaceId, request])
 
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => { void refresh() }, [refresh, input.readKey])
 
   return (
     <section data-testid="git-branch-picker" className="flex min-h-0 flex-col">
@@ -75,7 +77,12 @@ export function CodevalancheStudioGitBranchPicker(input: {
           <ul className="min-h-0 flex-1 overflow-auto">
             {view.branches.map((branch) => (
               <li key={branch.rowKey} data-testid={`git-branch-${branch.shortName}`}>
-                <Button
+                {/* Without somewhere to report the choice, a row is text and not a button that does nothing. */}
+                {!input.onSelect ? <div className="px-3 py-1 [overflow-wrap:anywhere]" title={branch.blockedReason ?? undefined}
+                  data-is-head={branch.isHead ? "true" : "false"}>
+                  <span>{branch.shortName}</span>
+                  <span className="block text-xs">{branch.detail}</span>
+                </div> : <Button
                   variant="unstyled"
                   size="unstyled"
                   type="button"
@@ -88,7 +95,7 @@ export function CodevalancheStudioGitBranchPicker(input: {
                 >
                   <span>{branch.shortName}</span>
                   <span className="block text-xs">{branch.detail}</span>
-                </Button>
+                </Button>}
               </li>
             ))}
           </ul>

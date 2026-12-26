@@ -8,7 +8,7 @@ const NOW: &str = "2026-11-05T12:00:00.000Z";
 
 #[test]
 fn signed_replay_reads_large_lines_in_bounded_blocks() {
-    use codevalanche_fs_journal::io_scope::{Observer, Scope};
+    use codevalanche_fs_atomic::io_scope::{Observer, Scope};
     struct Reads {
         calls: AtomicUsize,
         bytes: AtomicUsize,

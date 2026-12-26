@@ -19,6 +19,7 @@
 
 import type {
   CodevalancheDesktopHostUserBrowserBounds,
+  CodevalancheDesktopHostUserBrowserCutout,
   CodevalancheDesktopHostUserBrowserEvent,
   CodevalancheDesktopHostUserBrowserLifecycleError,
   CodevalancheDesktopHostUserBrowserLifecycleResult,
@@ -97,6 +98,11 @@ export type CodevalancheDesktopUserBrowserBridge = {
   setTabVisibility: (
     tabId: string,
     visible: boolean,
+  ) => Promise<CodevalancheDesktopHostUserBrowserLifecycleResult>
+  /** Opens the tab's window where renderer layers lie over it; an empty list makes it whole. Optional: older shells lack it. */
+  setTabCutouts?: (
+    tabId: string,
+    cutouts: readonly CodevalancheDesktopHostUserBrowserCutout[],
   ) => Promise<CodevalancheDesktopHostUserBrowserLifecycleResult>
   closeTab: (
     tabId: string,

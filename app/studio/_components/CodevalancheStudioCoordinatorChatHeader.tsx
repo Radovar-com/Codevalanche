@@ -13,6 +13,7 @@ import { useCodevalancheStudioLocalization } from "../../../lib/localization/cod
 import { useCodevalancheStudioCoordinator } from "./codevalancheStudioCoordinatorContext.tsx"
 import { isCodevalancheStudioMissionClosed } from "./codevalancheStudioSidebarCardModel.ts"
 import { useCodevalancheStudioMissionClose } from "./CodevalancheStudioMissionClose"
+import { CodevalancheStudioTeamHeaderCounts } from "./CodevalancheStudioTeamHeaderCounts"
 import { CodevalancheStudioDecisionsHeaderSlot } from "./CodevalancheStudioDecisionsPopover"
 import { CodevalancheStudioCoordinatorAwayLine } from "./CodevalancheStudioCoordinatorAwayLine"
 
@@ -78,7 +79,7 @@ export function CodevalancheStudioCoordinatorChatHeader(input: { fallback: React
           <DropdownMenuItem onSelect={() => surface.onSettings("general")}><Settings aria-hidden className="h-4 w-4" />{t("studio.coordinator.settings")}</DropdownMenuItem>
           {summary ? missionClose.item : null}
         </DropdownMenuContent></DropdownMenu>
-      <CodevalancheStudioDecisionsHeaderSlot workspaceId={surface.workspaceId} />
+      <div className="ms-auto flex min-w-0 items-center gap-1"><CodevalancheStudioTeamHeaderCounts /><CodevalancheStudioDecisionsHeaderSlot workspaceId={surface.workspaceId} /></div>
     </div>
     {/* §5b.7: what changed while the owner was away, under the header so it reads in the first seconds. */}
     <CodevalancheStudioCoordinatorAwayLine />

@@ -60,17 +60,22 @@ impl NativeRuntime {
         };
         // Signal every owner before waiting for any one; a slow drain must not
         // keep other conversations of the closing project running.
-        for (_, _, _, actor) in &owners {
+        let mut told = Ok(());
+        for (id, scope, _, actor) in &owners {
             // S4-A02: bound to its holder, so a hand-over meanwhile is not hit.
             if let Some(actor) = actor {
-                actor.stop();
+                told = told.and(self.stop_for_close(ctx, id, scope, actor));
                 actor.retire();
             }
         }
+        told?;
         for (id, _, physical, _) in &owners {
             let state = self.state(ctx, id)?;
             if !super::transitions::ended(state.logic_view()) {
-                self.cancel(ctx, id, "workspace_closed")?;
+                if let Err(refused) = self.cancel(ctx, id, "workspace_closed") {
+                    // It ended on its own meanwhile: that is what closing asks for.
+                    if !super::transitions::ended(self.state(ctx, id)?.logic_view()) { return Err(refused); }
+                }
             }
             if let Some(physical) = physical {
                 let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
@@ -86,6 +91,71 @@ impl NativeRuntime {
                     }
                 }
             }
+        }
+        Ok(())
+    }
+
+    /// Signals an agent its project closes under. The stop is written down
+    /// before the agent's end can be: an end nobody asked for is a failure.
+    /// What waits in its queue is held as by any Stop: the agent may be gone
+    /// before `cancel` is reached. An agent whose stop cannot be written down
+    /// is signalled all the same, and so are those after it.
+    fn stop_for_close(&self, ctx: &AgentContext, id: &str, scope: &RunScope, actor: &crate::actors::ActorHandle) -> AgentResult<()> {
+        let told = self.stop_in_writing(ctx, id, scope, actor);
+        if told.is_err() { actor.stop(); }
+        told
+    }
+    fn stop_in_writing(&self, ctx: &AgentContext, id: &str, scope: &RunScope, actor: &crate::actors::ActorHandle) -> AgentResult<()> {
+        let transition = self.transition_for_scope(scope)?;
+        let waiting = self.stop_first.waiting();
+        let serial = transition.lock().map_err(|_| super::transitions::fail("run_owner_poisoned"))?;
+        drop(waiting);
+        let answered = actor.stop().answered_before_abort;
+        if answered || super::transitions::ended(self.state_unchecked(id)?.logic_view()) { return Ok(()); }
+        // What cannot be written now is asked again, and answered for, by the cancel that follows.
+        let _ = self.cancel_with_lease_takeover(id, "workspace_closed", &self.clock.now(), true);
+        let pausing = transition.begin_pause();
+        drop(serial);
+        let _ = self.services.queue.pause(ctx, scope);
+        drop(pausing);
+        Ok(())
+    }
+
+    /// Safe Reset deletes the journal every agent writes to: each project is
+    /// closed as `close_workspace` closes one, whoever its owner is. An error
+    /// says that something may still run.
+    pub fn stop_every_run(&self, ctx: &AgentContext) -> AgentResult<()> {
+        let poisoned = |_| super::transitions::fail("run_owner_poisoned");
+        // A start that passed the host's door before it closed becomes an owned run
+        // only at the end of its admission: wait for that one, or it is missed.
+        drop(self.start_admission.lock().map_err(|_| super::transitions::fail("run_owner_poisoned"))?);
+        let owners = self.owned.lock().map_err(poisoned)?.iter()
+            .map(|(id, run)| (id.clone(), run.scope.clone(), run.held_handle(id)))
+            .collect::<Vec<_>>();
+        let mut scopes = std::collections::BTreeSet::new();
+        let as_owner = |tenant: &str, owner: &str| {
+            let mut own = ctx.clone();
+            (own.projects.tenant_id, own.projects.owner_id) = (tenant.to_owned(), owner.to_owned());
+            own
+        };
+        let mut told = Ok(());
+        for (id, scope, actor) in owners {
+            // Every agent hears it before the first is waited for.
+            if let Some(actor) = actor { told = told.and(self.stop_for_close(&as_owner(&scope.tenant_id, &scope.actor_id), &id, &scope, &actor)); }
+            scopes.insert((scope.tenant_id, scope.actor_id, scope.workspace_id));
+        }
+        told?;
+        for (tenant, owner, workspace) in scopes {
+            self.close_workspace(&as_owner(&tenant, &owner), &workspace)?;
+        }
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        while self.owned.lock().map_err(poisoned)?.values().any(|run| {
+            run.executing || run.foreground.as_ref().is_some_and(|cycle| cycle.active()) || run.actor.is_some()
+        }) {
+            if std::time::Instant::now() >= deadline {
+                return Err(super::transitions::fail("workspace_process_tree_cleanup_timeout"));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
         }
         Ok(())
     }

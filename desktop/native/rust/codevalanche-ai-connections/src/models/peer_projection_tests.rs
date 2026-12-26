@@ -56,6 +56,22 @@ fn catalog(
 }
 
 #[test]
+fn managed_configuration_reports_degraded_catalog() {
+    let (_dir, ctx) = fixture();
+    let service = ModelsService::new();
+    let mut item = observation("codex", "fixture");
+    item.native_discovery = Some(json!({
+        "state":"fallback", "reason":"codex_model_discovery_failed:host_config_isolation_failed", "liveModelCount":0
+    }));
+    let (answer, _) = catalog(&ctx, service.shipped().unwrap(), &[item], false);
+    assert_eq!(answer["degraded"], true);
+    assert_eq!(answer["providerCatalogs"][0]["providerId"], "codex");
+    assert_eq!(answer["providerCatalogs"][0]["state"], "error");
+    assert_eq!(answer["providerCatalogs"][0]["error"], "host_config_isolation_failed");
+    assert_eq!(answer["models"][0]["source"], "static-snapshot");
+}
+
+#[test]
 fn one_profile_scan_per_offered_provider_in_the_shipped_catalog() {
     let service = ModelsService::new();
     let declared = service.shipped().unwrap();

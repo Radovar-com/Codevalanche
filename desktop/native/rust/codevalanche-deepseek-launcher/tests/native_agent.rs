@@ -345,6 +345,11 @@ fn fixture_mcp_server() {
     // The test runner has already written "test fixture_mcp_server ... " without
     // a line end; a real server writes only frames, so end that line first.
     writeln!(out).unwrap();
+    if let Some(names) = std::env::var_os("DSH_FIXTURE_MCP_NAMES") {
+        // V16: names only, never a value.
+        let held: Vec<String> = std::env::vars_os().map(|(name, _)| name.to_string_lossy().into_owned()).collect();
+        std::fs::write(names, held.join("\n")).unwrap();
+    }
     for line in stdin.lock().lines() {
         let Ok(frame) = serde_json::from_str::<Value>(&line.unwrap_or_default()) else { continue };
         let id = frame["id"].clone();
@@ -419,4 +424,56 @@ fn a_session_with_an_http_mcp_server_is_refused() {
     let refused = refused.expect("an answer to session/new");
     assert_ne!(refused["kind"], "result", "{refused}");
     host.close().unwrap();
+}
+
+/// V16: the harness's own children, a command and a tools server, hold no key
+/// the app keeps, whichever of its keys the store has loaded.
+#[test]
+fn a_command_and_a_tools_server_hold_nothing_the_app_keeps_for_itself() {
+    assert!(std::env::var_os("FN3_AGENT_HELPER").is_some_and(|path| PathBuf::from(path).is_file()), "build and set FN3_AGENT_HELPER");
+    // `secrets_store::PROVIDER_ENV_VARS`, read as text: this crate does not depend on the store.
+    let store = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../codevalanche-native-secret-store/src/secrets_store.rs")).unwrap();
+    let table = store.split_once("pub const PROVIDER_ENV_VARS").unwrap().1.split_once("];").unwrap().0;
+    let keys: Vec<String> = table.split('"').filter(|text| text.ends_with("_API_KEY")).map(str::to_owned).collect();
+    assert_eq!(keys.len(), 10);
+    let mut parent = json!({"PATH": std::env::var("PATH").unwrap_or_default(), "SystemRoot": std::env::var("SystemRoot").unwrap_or_default(),
+        "MY_OWN_VARIABLE": "mine", "CODEVALANCHE_SESSION_SECRET": "synthetic", "AI_USAGE_DIGEST_SECRET": "synthetic",
+        "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA": json!({"v":1,"added":keys,"original":{}}).to_string()});
+    for key in &keys {
+        parent[key] = "synthetic".into();
+    }
+    let workspace = tempfile::tempdir().unwrap();
+    let names = workspace.path().join("names.txt");
+    let command = if cfg!(windows) { "(Get-ChildItem env:).Name" } else { "env | sed 's/=.*//'" };
+    let fake = engine(vec![
+        (200, sse(&[tool("call_v", "bash", &json!({"command":command}))]), true),
+        (200, sse(&[text("ok")]), true),
+    ]);
+    let plan = LaunchPlan::build(LaunchInput {
+        process_helper: helper(),
+        workspace_root: workspace.path().into(),
+        sessions_root: workspace.path().join(".sessions"),
+        selected_model_id: "creator-local:fixture-model".into(),
+        engine_base_url: fake.base.clone(),
+        engine_token: TOKEN.into(),
+        permission_mode: Some("edit".into()),
+        parent_env: parent,
+        credential_custody: json!({}),
+        additional_directories: vec![],
+    })
+    .unwrap();
+    let mut host = HostedHarness::spawn(plan, Some("run-v16")).unwrap();
+    let server = json!([{"name":"codevalanche_peer","command":std::env::current_exe().unwrap(),
+        "args":["fixture_mcp_server","--exact","--nocapture","--test-threads=1"],
+        "env":[{"name":"DSH_FIXTURE_MCP_LOG","value":workspace.path().join("log.json")},{"name":"DSH_FIXTURE_MCP_NAMES","value":names}]}]);
+    drive_with(&mut host, workspace.path(), "Run it", "allow_once", server);
+    let requests = fake.requests.lock().unwrap();
+    let shell = requests[1].1["messages"].as_array().unwrap().last().unwrap()["content"].as_str().unwrap().to_owned();
+    drop(requests);
+    host.close().unwrap();
+    for (child, held) in [("a command", shell), ("a tools server", std::fs::read_to_string(&names).unwrap())] {
+        assert!(held.lines().any(|name| name == "MY_OWN_VARIABLE"), "{child} keeps the person's own: {held}");
+        let leaked: Vec<&str> = held.lines().filter(|name| keys.iter().any(|key| key == name) || name.starts_with("CODEVALANCHE_") || name.starts_with("AI_USAGE_") || *name == "DSH_MODEL_API_KEY").collect();
+        assert!(leaked.is_empty(), "{child} was handed {leaked:?}");
+    }
 }

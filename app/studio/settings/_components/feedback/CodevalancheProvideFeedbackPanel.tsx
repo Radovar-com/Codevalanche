@@ -27,7 +27,8 @@ import {
 } from "./codevalancheFeedbackSubmit"
 import { resolveFeedbackServiceOrigin } from "@/lib/codevalanche/session/codevalancheServiceOrigin.ts"
 import { getCodevalancheSessionSnapshot, getCodevalancheSessionServerSnapshot, subscribeToCodevalancheSession } from '@/lib/codevalanche/session/codevalancheSessionStore.ts'
-import { restoreDesktopAccountSignalConsent, setDesktopAccountSignalConsent, recordDesktopAccountSignalActivity, sendDesktopAccountSignalFeedback, isDesktopAccountSignalContextCurrent, isDesktopAccountSignalsEnabled } from '@/lib/codevalanche/session/codevalancheDesktopAccountSignalsClient.ts'
+import { accountUserIdOf } from '@/lib/codevalanche/session/codevalancheAccountSession.ts'
+import { sendDesktopAccountSignalFeedback, isDesktopAccountSignalContextCurrent, isDesktopAccountSignalsEnabled } from '@/lib/codevalanche/session/codevalancheDesktopAccountSignalsClient.ts'
 import {
   createCodevalancheSettingsMessage,
   translateCodevalancheSettings as settingsT,
@@ -38,8 +39,7 @@ import type { CodevalancheSettingsTranslationKey } from "@/lib/localization/code
 import { SETTINGS_CARD_CLASS, SETTINGS_PAGE_CLASS, SETTINGS_PAGE_TITLE_CLASS } from "@/lib/ui/settings-layout-styles"
 
 import { accountSignalText, type AccountSignalCopyKey } from "@/lib/codevalanche/session/codevalancheAccountSignalCopy.ts"
-import { readDesktopAnalyticsConsent, setDesktopAnalyticsConsent, recordDesktopAccountEvent } from "@/lib/codevalanche/session/codevalancheDesktopAccountAnalytics"
-import { clearCodevalancheErrorReportQueue, readLastCodevalancheErrorReport, setCodevalancheErrorReportsConsent } from "@/lib/codevalanche/errorReports/codevalancheErrorReports.ts"
+import { clearCodevalancheErrorReportQueue, readCodevalancheErrorReportsConsent, readLastCodevalancheErrorReport, setCodevalancheErrorReportsConsent } from "@/lib/codevalanche/errorReports/codevalancheErrorReports.ts"
 
 const FEEDBACK_CATEGORY_COPY_KEYS: Record<"account_provider" | "local_ai" | "app_performance_stability" | "device_connection" | "feature_request" | "something_else", {
   readonly label: CodevalancheSettingsTranslationKey
@@ -91,25 +91,18 @@ export function CodevalancheProvideFeedbackPanel() {
   // Without v2 the account route forwards the reviewed text to the account
   // service the app signed in with; no account context read is needed.
   const directAccount = signedInAccount && !isDesktopAccountSignalsEnabled()
-  const feedbackContext = useCodevalancheFeedbackAccountContext({ eligible: accountEligible, userId: session?.userId ?? null,
-    identityKey: JSON.stringify([authorized, session?.userId, session?.identitySource, session?.sourceVersion, sessionGeneration]) })
+  const feedbackContext = useCodevalancheFeedbackAccountContext({ eligible: accountEligible, userId: accountUserIdOf(session) ?? null,
+    identityKey: JSON.stringify([authorized, accountUserIdOf(session), session?.identitySource, session?.sourceVersion, sessionGeneration]) })
   const signalContext = feedbackContext.context
-  const [savingAnalytics, setSavingAnalytics] = useState(false)
   const accountEpoch = useRef(0)
-  const consentEpoch = useRef(0)
-  // Preserve local Guest/Legacy preferences and the explicitly configured
-  // Legacy transport. A Supabase actor never falls back after a failed v2 read.
-  const legacyService = !accountEligible && !signalContext && Boolean(serviceOrigin)
-  const legacyFeedback = legacyService && !directAccount
-  const [analyticsConsent, setAnalyticsConsent] = useState(false)
+  // The explicitly configured Legacy transport. A Supabase actor never falls
+  // back to it after a failed v2 read.
+  const legacyFeedback = !accountEligible && !signalContext && Boolean(serviceOrigin) && !directAccount
   useEffect(() => {
     accountEpoch.current++
-    consentEpoch.current++
-    setAnalyticsConsent(false); setSendConsent(false); setSendStatus(null); setSavingAnalytics(false); setSending(false)
-    if (!accountEligible) setAnalyticsConsent(readDesktopAnalyticsConsent())
+    setSendConsent(false); setSendStatus(null); setSending(false)
     return () => { accountEpoch.current++ }
-  }, [authorized, session?.userId, session?.identitySource, session?.sourceVersion, sessionGeneration])
-  useEffect(() => { if (signalContext) setAnalyticsConsent(restoreDesktopAccountSignalConsent(signalContext, window.localStorage)) }, [signalContext])
+  }, [authorized, accountUserIdOf(session), session?.identitySource, session?.sourceVersion, sessionGeneration])
   useEffect(() => { setSendConsent(false); setSendStatus(null) }, [description, feedbackType])
   // Diagnostics parked by the studio recovery screen ("Send feedback" on the
   // render-failure card) land in the description, once, so the user does not
@@ -214,30 +207,40 @@ export function CodevalancheProvideFeedbackPanel() {
           <Button type="button" aria-busy={sending} onClick={() => void sendFeedback()}>{sending ? settingsT("settings.feedback.sending") : settingsT("settings.feedback.submit")}</Button>
           {sendStatus ? <p role={sendStatus.ok ? "status" : "alert"} className={sendStatus.ok ? "text-xs" : "text-xs text-[var(--cv-danger)]"}>{sendStatus.signalCopy ? accountSignalText(sendStatus.signalCopy) : sendStatus.message ? translateCodevalancheSettingsMessage(sendStatus.message) : sendStatus.text ?? ""}</p> : null}
         </section>
-        {signalContext || legacyService ? (
-        <section className="space-y-2 border-t border-[var(--cv-border-subtle)] pt-4" aria-label={settingsT("settings.feedback.usageAnalytics")}>
-          <label className="flex items-center justify-between gap-3 text-sm font-medium">{settingsT("settings.feedback.shareAnalytics")}
-            <Switch aria-label={settingsT("settings.feedback.shareAnalytics")} aria-busy={signalContext ? savingAnalytics : undefined} checked={analyticsConsent} onCheckedChange={enabled => {
-              // One switch, 8 Nov 2026: usage statistics and error reports go on and off together.
-              if(!signalContext){try{setDesktopAnalyticsConsent(enabled);setCodevalancheErrorReportsConsent(enabled);setAnalyticsConsent(enabled);if(enabled)void recordDesktopAccountEvent('app_opened')}catch{setCodevalancheErrorReportsConsent(false);setAnalyticsConsent(false);setSendStatus({ok:false,message:createCodevalancheSettingsMessage('settings.feedback.analyticsSaveFailed')})}return}
-              if (!enabled) setCodevalancheErrorReportsConsent(false)
-              const epoch = accountEpoch.current, choice = ++consentEpoch.current
-              setAnalyticsConsent(enabled)
-              setSavingAnalytics(true)
-              void setDesktopAccountSignalConsent(enabled, signalContext, window.localStorage).then(confirmed => {
-                if (epoch !== accountEpoch.current || choice !== consentEpoch.current || !isDesktopAccountSignalContextCurrent(signalContext)) return
-                if (confirmed) { setAnalyticsConsent(enabled); setCodevalancheErrorReportsConsent(enabled); if (enabled) void recordDesktopAccountSignalActivity(signalContext, window.localStorage) }
-                else { setSendStatus({ok:false,message:createCodevalancheSettingsMessage("settings.feedback.analyticsSaveFailed")});setAnalyticsConsent(false) }
-              }).finally(() => { if (epoch === accountEpoch.current && choice === consentEpoch.current) setSavingAnalytics(false) })
-            }} />
-          </label>
-          <p className="text-xs text-[var(--cv-fg-secondary)]">{signalContext ? accountSignalText('identifiedAnalyticsPrivacy') : settingsT("settings.feedback.analyticsPrivacy")}</p>
-          {savingAnalytics ? <p role="status" className="text-xs text-[var(--cv-fg-secondary)]">{accountSignalText('analyticsSaving')}</p> : null}
-          {analyticsConsent ? <CodevalancheErrorReportControls /> : null}
-        </section>
-        ) : null}
+        <CodevalancheErrorReportsSection />
       </div></div>
     </div>
+  )
+}
+
+/**
+ * "Help improve the app": anonymous error reports only, off by default, the
+ * same for Guest and for an account. Usage statistics are not part of it (Maintainer,
+ * 23 Dec 2026): nothing receives the anonymous ones, and the account ones name
+ * the account, which the privacy page does not say.
+ */
+function CodevalancheErrorReportsSection() {
+  const [enabled, setEnabled] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
+  // The choice lives in the renderer's storage, which the static page has not.
+  useEffect(() => { setEnabled(readCodevalancheErrorReportsConsent()) }, [])
+
+  function choose(next: boolean) {
+    setCodevalancheErrorReportsConsent(next)
+    const kept = readCodevalancheErrorReportsConsent()
+    setEnabled(kept)
+    setSaveFailed(next && !kept)
+  }
+
+  return (
+    <section className="space-y-2 border-t border-[var(--cv-border-subtle)] pt-4" aria-label={settingsT("settings.feedback.usageAnalytics")}>
+      <label className="flex items-center justify-between gap-3 text-sm font-medium">{settingsT("settings.feedback.shareAnalytics")}
+        <Switch aria-label={settingsT("settings.feedback.shareAnalytics")} checked={enabled} onCheckedChange={choose} />
+      </label>
+      <p className="text-xs text-[var(--cv-fg-secondary)]">{settingsT("settings.feedback.analyticsPrivacy")}</p>
+      {saveFailed ? <p role="alert" className="text-xs text-[var(--cv-danger)]">{settingsT("settings.feedback.analyticsSaveFailed")}</p> : null}
+      {enabled ? <CodevalancheErrorReportControls /> : null}
+    </section>
   )
 }
 

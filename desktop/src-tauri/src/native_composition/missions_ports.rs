@@ -3,6 +3,27 @@
 
 use super::*;
 
+impl ShellPorts {
+    /// `conversation_admitted` without the runs `leave_out` names.
+    fn admitted_but(&self, project: &Project, conversation_id: &str, leave_out: impl Fn(&str) -> bool) -> Option<bool> {
+        let mut summaries = self.runtime.store.run_summary_scopes().ok()?;
+        if summaries.iter().all(|s| s["terminal"] == true) {
+            return Some(false);
+        }
+        summaries.retain(|s| s["terminal"] == true || !s["runId"].as_str().is_some_and(&leave_out));
+        let firsts = self.runtime.store.first_events_for_wire().ok()?;
+        // One unreadable first event never answers for every conversation (RV2 C12).
+        let firsts: Vec<(String, Option<Value>)> = firsts.into_iter().map(|(id, first)| (id, first.try_value().ok())).collect();
+        let summaries = without_turns_left_behind(summaries, &firsts, |run| self.cut_off(run));
+        Some(conversation_has_open_run(&summaries, &firsts, &project.workspace_id, conversation_id))
+    }
+
+    /// A turn a restart cut off gets no end in the journal, and nothing of it lives.
+    fn cut_off(&self, run: &str) -> bool {
+        matches!(self.runtime.hosted_run_observation(run), Ok(Some(view)) if !view.running && view.state["status"] == "interrupted")
+    }
+}
+
 impl Ports for ShellPorts {
     fn model_of_run(&self,run_id:&str)->Option<String> {
         let view=self.runtime.hosted_run_view(run_id).ok().flatten()?;
@@ -156,8 +177,16 @@ impl Ports for ShellPorts {
         self.runtime.late_observations(run_id).unwrap_or_default()
     }
 
+    fn target_gone(&self, project: &Project, target: &Value) -> Option<String> {
+        agent_run::gone(self, project, target)
+    }
+
     fn resolve_model(&self, project: &Project, model: &str, effort: Option<&str>) -> MissionsResult<Value> {
         agent_run::resolve(self, project, model, effort)
+    }
+
+    fn starts_held(&self) -> bool {
+        crate::native_composition::agents_owners_host::new_runs_held()
     }
 
     fn start_run(&self, project: &Project, start: &RunStart) -> MissionsResult<String> {
@@ -284,21 +313,28 @@ impl Ports for ShellPorts {
         }
         let seq = self.runtime.store.head_sequence(&run_id).unwrap_or(0);
         let turn_error = self.turn_errors.lock().unwrap_or_else(|p| p.into_inner()).get(&run_id).cloned();
-        Ok(Some(observation(view.running, &view.state, seq, turn_error.as_deref())))
+        let mut seen = observation(view.running, &view.state, seq, turn_error.as_deref());
+        // N10 (23 Dec 2026): the journal says "cancelled" from the press on. Until the CLI has ended
+        // that turn it may still write files, so nothing starts in its place.
+        if view.stop_unconfirmed {
+            seen.phase = Phase::Running;
+        }
+        Ok(Some(seen))
     }
 
     /// K5.4 a: whether the runtime holds a run of this conversation that has
     /// not ended (admitted, running or waiting), asked now. `None` when the
     /// journal cannot be read: the merge then waits (n10-S1).
     fn conversation_admitted(&self, project: &Project, conversation_id: &str) -> Option<bool> {
-        let summaries = self.runtime.store.run_summary_scopes().ok()?;
-        if summaries.iter().all(|s| s["terminal"] == true) {
-            return Some(false);
-        }
-        let firsts = self.runtime.store.first_events_for_wire().ok()?;
-        // One unreadable first event never answers for every conversation (RV2 C12).
-        let firsts: Vec<(String, Option<Value>)> = firsts.into_iter().map(|(id, first)| (id, first.try_value().ok())).collect();
-        Some(conversation_has_open_run(&summaries, &firsts, &project.workspace_id, conversation_id))
+        self.admitted_but(project, conversation_id, |_| false)
+    }
+
+    fn close_conversation(&self, project: &Project, conversation_id: &str) -> bool {
+        let ctx = self.context(project, "req_missions_takeover");
+        self.runtime.close_conversation(&ctx.projects, &project.workspace_id, conversation_id, crate::native_composition::agents_automations::CANCEL_GRACE)
+            // Nothing admitted either: a message of the owner's that has not begun, or a journal
+            // that cannot be read now, waits for the next pass.
+            && self.admitted_but(project, conversation_id, |run| self.cut_off(run)) == Some(false)
     }
 
     fn archive_admission_guard(&self, project: &Project, conversations: &[(String, String)]) -> MissionsResult<Box<dyn Send>> {
@@ -322,8 +358,10 @@ impl Ports for ShellPorts {
 
     fn steer_outcome(&self, run_id: &str, message: &str, intent: &str, reconcile: bool) -> codevalanche_missions::steering::SteerOutcome {
         use codevalanche_missions::steering::SteerOutcome;
-        let Some(view) = self.runtime.hosted_run_view(run_id).ok().flatten() else { return SteerOutcome::Unknown };
-        let Some(project) = project_of_run(&view.state) else { return SteerOutcome::Unknown };
+        // Nothing has been sent yet. A question about an earlier delivery stays open.
+        let unasked = if reconcile { SteerOutcome::Unknown } else { SteerOutcome::NotSent };
+        let Some(view) = self.runtime.hosted_run_view(run_id).ok().flatten() else { return unasked };
+        let Some(project) = project_of_run(&view.state) else { return unasked };
         let ctx = self.context(&project, "req_missions_steer");
         let body = json!({"runId": run_id, "messageId": intent, "message": message,
             "action": if reconcile { "reconcile" } else { "deliver" }});
@@ -343,7 +381,7 @@ impl Ports for ShellPorts {
         };
         let ctx = self.context(&project, "req_missions_cancel");
         let _ = self.runtime.api_action(&ctx, run_id, &json!({"action": "request_cancel", "autoCancelIfSafe": true, "reason": "missions_stop"}));
-        if view.running {
+        if view.running || view.stop_unconfirmed {
             let runtime = self.runtime.clone();
             let id = run_id.to_owned();
             let _ = std::thread::Builder::new().name("missions-cancel-escalation".into()).spawn(move || {
@@ -351,6 +389,8 @@ impl Ports for ShellPorts {
                 if runtime.hosted_run_view(&id).ok().flatten().is_some_and(|v| v.running) {
                     runtime.abort_active_run(&id);
                 }
+                // N10: one that never confirmed the Stop is closed, so the owner is not left waiting.
+                runtime.end_unconfirmed_stop(&id);
             });
         }
     }
@@ -410,39 +450,51 @@ impl Ports for ShellPorts {
         Ok(owner_messages_of(&rows, limit))
     }
 
-    fn memory_text(&self, project: &Project, file: &str) -> Option<String> {
-        let (base, _) = self.memory_base(project).ok()?;
-        codevalanche_missions::memory::text(&base, file).ok().flatten()
+    fn memory_text(&self, project: &Project, file: &str) -> MissionsResult<Option<String>> {
+        let (base, _) = self.memory_base(project)?;
+        codevalanche_missions::memory::text(&base, file)
+    }
+
+    fn reads_memory(&self) -> bool {
+        true
+    }
+
+    fn memory_files(&self, project: &Project) -> Vec<String> {
+        let files = self.memory_base(project).and_then(|(base, _)| codevalanche_missions::memory::files(&base));
+        files.map(|(files, _)| files.iter().filter_map(|file| file["name"].as_str().map(str::to_owned)).collect()).unwrap_or_default()
     }
 
     /// Round 3 J4: the owner's Instructions (what the Memory view edits), so
     /// every agent the Coordinator starts gets them too.
-    fn owner_instructions(&self, project: &Project) -> Option<String> {
-        coordinator_instructions(&self.conversations(project), project).ok().map(|(text, _)| text).filter(|t| !t.trim().is_empty())
+    fn owner_instructions(&self, project: &Project) -> MissionsResult<Option<String>> {
+        coordinator_instructions(&self.conversations(project), project)
+            .map(|(text, _)| Some(text).filter(|t| !t.trim().is_empty()))
+            .map_err(|error| MissionsError::new(500, "missions_instructions_unreadable", format!("The project's instructions could not be read ({error}).")))
     }
 
     /// n10 F3 (d): the line goes where the memory lives; the answer names that folder.
     fn append_memory(&self, project: &Project, file: &str, line: &str) -> MissionsResult<String> {
         let (base, root) = self.memory_base(project)?;
-        let appended = codevalanche_missions::memory::append_line(&base, file, line)?;
+        let appended = self.memory_seen(project, &base, &root, || codevalanche_missions::memory::append_line(&base, file, line))?;
         Ok(relabel(&appended.path, &codevalanche_missions::memory::label(&base, &root)))
     }
 
     fn remove_memory_entry(&self, project: &Project, file: &str, entry: &str) -> MissionsResult<()> {
         // n10 F3 (d): from where the memory lives, as every other memory port.
-        let (base, _) = self.memory_base(project)?;
-        codevalanche_missions::memory::remove_entry(&base, file, entry)
+        let (base, root) = self.memory_base(project)?;
+        self.memory_seen(project, &base, &root, || codevalanche_missions::memory::remove_entry(&base, file, entry))
     }
 
     fn rewrite_memory(&self, project: &Project, file: &str, content: &str) -> MissionsResult<String> {
         let (base, root) = self.memory_base(project)?;
-        codevalanche_missions::memory::write_file(&base, file, content)?;
+        self.memory_seen(project, &base, &root, || codevalanche_missions::memory::write_file(&base, file, content))?;
         Ok(relabel(&codevalanche_missions::memory::path_of(file)?, &codevalanche_missions::memory::label(&base, &root)))
     }
 
     /// n10 F3 (d), F3.14: the memory is made with the project, where it lives.
     fn project_created(&self, project: &Project) {
-        let made = self.memory_base(project).and_then(|(base, _)| codevalanche_missions::memory::create_for_project(&base));
+        let made = self.memory_base(project)
+            .and_then(|(base, root)| self.memory_seen(project, &base, &root, || codevalanche_missions::memory::create_for_project(&base)));
         if let Err(error) = made {
             eprintln!("missions_memory_not_created workspace={} code={}", project.workspace_id, error.code);
         }
@@ -460,6 +512,7 @@ impl Ports for ShellPorts {
     fn changed(&self, project: &Project) {
         *self.changed.lock().unwrap_or_else(|p| p.into_inner()).entry(project.workspace_id.clone()).or_insert(0) += 1;
         self.publish_summary(project);
+        self.runtime.release_ended_holds(&project.workspace_id);
     }
 
     fn owner_queued(&self, project: &Project) -> bool {
@@ -556,10 +609,10 @@ impl Ports for ShellPorts {
             .collect())
     }
 
-    /// The same card the owner sees on the waiting agent, so the coordinator
+    /// The same cards the owner sees on the waiting agent, so the coordinator
     /// can name exactly what to approve or answer.
-    fn pending_request(&self, project: &Project, agent: &codevalanche_missions::Agent) -> Option<Value> {
-        self.request_card(project, agent).map(|(_, card)| card)
+    fn pending_requests(&self, project: &Project, agent: &codevalanche_missions::Agent) -> Option<Vec<Value>> {
+        Some(self.request_cards(project, agent)?.into_iter().map(|(_, card)| card).collect())
     }
 
     /// f26: the coordinator's answer goes through the same runtime action as

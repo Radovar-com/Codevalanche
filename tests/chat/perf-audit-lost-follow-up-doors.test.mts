@@ -96,7 +96,7 @@ test("o conversație care nu mai e deschisă nu are ușă: bula rămâne, nu ple
 
 test("containerul eliberează ușa la schimbarea cheii și la demontare", () => {
   const source = readFileSync(path.join(ROOT, "app/studio/_components/containers/agentChatFollowUpQueueActions.ts"), "utf8")
-  const container = readFileSync(path.join(ROOT, "app/studio/_components/containers/AgentChatContainer.tsx"), "utf8")
+  const container = readFileSync(path.join(ROOT, "app/studio/_components/containers/useAgentChatDelivery.ts"), "utf8")
   assert.match(container, /= useAgentChatFollowUpQueueActions\(\{/u)
   assert.match(source, /useEffect\(\(\) => \(\) => releaseAgentChatLostFollowUpDoor\(activeConversationKey\), \[activeConversationKey\]\)/u)
 })

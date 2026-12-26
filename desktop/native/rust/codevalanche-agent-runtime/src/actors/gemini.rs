@@ -1,9 +1,12 @@
 //! Qualified headless Gemini stream-json composition over the existing owned
-//! AgentProcess. This is separate from an explicitly qualified ACP transport.
+//! AgentProcess. A turn with the app's own tools goes over the CLI's ACP mode
+//! (`acp`), told as the same lines.
+mod acp;
 mod collector;
 use super::{controls::*, *};
 use crate::{AgentError, AgentResult};
 use codevalanche_agent_process::{AgentProcess, ProcessEvent};
+pub use acp::AcpTurn;
 use collector::WireProjection;
 pub use collector::{project_wire_line, read_usage, Collector};
 use serde_json::{json, Value};
@@ -13,6 +16,11 @@ use std::{
     sync::{atomic::Ordering, mpsc},
     time::{Duration, Instant},
 };
+/// What the CLI says when the conversation to continue is not there; over ACP it comes without the part before the colon.
+const NO_SESSION: [&str; 2] = [
+    "Error resuming session: Invalid session identifier",
+    "Error resuming session: No previous sessions found",
+];
 pub struct GeminiRun {
     pub helper: PathBuf,
     pub args: Vec<String>,
@@ -24,6 +32,8 @@ pub struct GeminiRun {
     /// Only native prepared settings (e.g. the real MCP owner's private config).
     pub environment_overlay: BTreeMap<String, String>,
     pub mcp: Option<super::mcp::McpOwner>,
+    /// The turn goes over ACP, which takes `mcp` when its session opens.
+    pub acp: Option<AcpTurn>,
     /// The run's Gemini copies of its files: removed when the run ends (dropped with this plan).
     pub attachments: Option<crate::runtime::native_plans::GeminiAttachmentsFolder>,
 }
@@ -72,7 +82,8 @@ pub fn build_args(input: &Value) -> AgentResult<Vec<String>> {
             return Err(fail("gemini_cli_include_directory_unrepresentable"));
         }
     }
-    let mut args = vec!["--output-format".into(), "stream-json".into()];
+    let acp = input["acp"] == true;
+    let mut args: Vec<String> = if acp { vec!["--acp".into()] } else { vec!["--output-format".into(), "stream-json".into()] };
     let bare = model
         .trim()
         .split_once(':')
@@ -84,13 +95,14 @@ pub fn build_args(input: &Value) -> AgentResult<Vec<String>> {
     if let Some(mode) = permission {
         args.extend(["--approval-mode".into(), mode.into()]);
     }
-    if let Some(resume) = resume {
+    // Over ACP the session to continue is named on the wire.
+    if let Some(resume) = resume.filter(|_| !acp) {
         args.extend(["--resume".into(), resume.as_str().unwrap().into()]);
     }
     for dir in directories {
         args.extend(["--include-directories".into(), dir.as_str().unwrap().into()]);
     }
-    if input["promptViaStdin"] != true {
+    if input["promptViaStdin"] != true && !acp {
         args.extend([
             "--prompt".into(),
             input["prompt"].as_str().unwrap_or("").into(),
@@ -143,6 +155,8 @@ struct Stream {
     stderr_diagnostic: codevalanche_agent_process::redaction::DiagnosticTail,
     known: Vec<String>,
     private_delta: codevalanche_agent_process::known_text::KnownTextStream,
+    /// The answer as it is shown, chunk by chunk, with no key in it.
+    shown: codevalanche_agent_process::redaction::AnswerStream,
     private_wire: codevalanche_agent_process::known_text::KnownDataStream,
     run_id: String,
     resume: Option<String>,
@@ -160,6 +174,7 @@ impl Stream {
             stderr_diagnostic: Default::default(),
             known: config.known_secrets.clone(),
             private_delta: codevalanche_agent_process::known_text::KnownTextStream::new(config.known_secrets.clone()),
+            shown: Default::default(),
             private_wire: codevalanche_agent_process::known_text::KnownDataStream::new(config.known_secrets.clone()),
             run_id: config.run_id.clone(),
             resume: config.resume_session_id.clone(),
@@ -198,6 +213,9 @@ impl Stream {
         }
         Ok(())
     }
+    fn say(&self, text: &str, resources: &ActorResources) -> Result<(), String> {
+        resources.sink.commit(json!({"kind":"stdout","text":format!("{}\n",json!({"format":"codevalanche.assistant_delta.v1","source":"gemini_cli","itemId":self.run_id,"text":text,"done":false}))})).map_err(|e|e.code)
+    }
     fn stdout_text(
         &mut self,
         raw: &str,
@@ -208,7 +226,14 @@ impl Stream {
         self.collector.push(raw);
         for delta in self.collector.take_deltas() {
             let delta=self.private_delta.push(&delta,false);
-            resources.sink.commit(json!({"kind":"stdout","text":format!("{}\n",json!({"format":"codevalanche.assistant_delta.v1","source":"gemini_cli","itemId":self.run_id,"text":delta,"done":false}))})).map_err(|e|e.code)?;
+            let delta=self.shown.push(&delta);
+            if delta.is_empty(){continue}
+            self.say(&delta,resources)?;
+        }
+        if self.collector.take_tool_began() {
+            // What was written before the tool is shown before it.
+            let rest=self.shown.flush();
+            if !rest.is_empty(){self.say(&rest,resources)?;}
         }
         self.identity(resources, inbox)?;
         inbox.completed_answer.store(
@@ -295,9 +320,12 @@ impl Stream {
         self.diagnostics.end();
         for delta in self.collector.take_deltas() {
             let delta=self.private_delta.push(&delta,false);
-            resources.sink.commit(json!({"kind":"stdout","text":format!("{}\n",json!({"format":"codevalanche.assistant_delta.v1","source":"gemini_cli","itemId":self.run_id,"text":delta,"done":false}))})).map_err(|e|e.code)?;
+            let delta=self.shown.push(&delta);
+            if delta.is_empty(){continue}
+            self.say(&delta,resources)?;
         }
         let tail=self.private_delta.push("",true);
+        let tail=self.shown.push(&tail)+&self.shown.flush();
         if !tail.is_empty(){resources.sink.commit(json!({"kind":"stdout","text":format!("{}\n",json!({"format":"codevalanche.assistant_delta.v1","source":"gemini_cli","itemId":self.run_id,"text":tail,"done":true}))})).map_err(|e|e.code)?;}
         self.identity(resources, inbox)?;
         let mut snapshot = self.collector.snapshot();
@@ -398,6 +426,9 @@ pub fn capacity_reason(snapshot: &Value, stderr: &str) -> Option<&'static str> {
     }
     None
 }
+fn write_frame(process: &mut AgentProcess, frame: &Value) -> Result<(), String> {
+    process.write(format!("{frame}\n").as_bytes()).map_err(|_| "gemini_cli_input_write_failed".into())
+}
 fn answer_commands(inbox: &ActorInbox) {
     while let Ok(command) = inbox.commands.try_recv() {
         let response = match command.command {
@@ -445,42 +476,47 @@ pub fn spawn_with_capacity_retry(
             let verdict = loop {
             let mut stream = Stream::new(&config);
             stream.observed = observed.take();
-            let mut material = resources
-                .model
-                .launch_material(&config.args)
-                .map_err(|e| e.code)?;
-            material.environment.extend(config.environment_overlay.clone());
-            let owned = resources.sink.retain_idle_process();
-            let launch = material.into_launch(config.helper.clone());
             // n10 NATIV / B2-stop3: an owned run's Stop ends only the CLI
             // (below), never its Job; closing the agent still does.
-            let runner = if owned { inbox.runner_deferring_stop(resources.runner.clone()) }
-                else { inbox.runner_with_owned_stop(resources.runner.clone(), owned) };
-            let mut ended_cli_at_stop = false;
-            let mut process = super::started(&mut closure, if owned {
-                AgentProcess::spawn_with_helper_runner_retaining_children(launch, runner, resources.setup_gate())
-            } else {
-                AgentProcess::spawn_with_helper_runner_observing_child_exit(launch, runner, resources.setup_gate())
+            let cli = start::prepare(&resources, &inbox, start::CliStart {
+                args: &config.args,
+                overlay: Some(&config.environment_overlay),
+                helper: config.helper.clone(),
+                stop: start::StopRule::OfTheCliWhenKept,
             })
-            .map_err(|e| { super::spawn_failure_diagnostic(resources.sink.as_ref(), "gemini", &e); "gemini_cli_spawn_failed" })?;
-            // n10 H3.1: the CLI process started.
-            resources.sink.process_started();
+            .map_err(|e| e.code)?;
+            let owned = cli.kept;
+            let mut ended_cli_at_stop = false;
+            let mut process = cli.start_observing_exit(&resources, "gemini", &mut closure).map_err(|_| "gemini_cli_spawn_failed")?;
             let mut exit_code = None;
             let mut child_exited = None;
+            let mut dialogue = acp::Dialogue::new(&config);
             let mut running = (|| -> Result<(), String> {
-                // `managedGuard.send(() => child.stdin.end(prompt))`.
-                let _sending = resources.model.hold_prompt().map_err(|e| e.code)?;
-                process
-                    .write(config.prompt.as_bytes())
-                    .and_then(|_| process.close_stdin())
-                    .map_err(|_| "gemini_cli_input_write_failed")?;
+                if let Some(dialogue) = &mut dialogue {
+                    let frame = dialogue.begin()?;
+                    write_frame(&mut process, &frame)?;
+                } else {
+                    // `managedGuard.send(() => child.stdin.end(prompt))`.
+                    let _sending = resources.model.hold_prompt().map_err(|e| e.code)?;
+                    process
+                        .write(config.prompt.as_bytes())
+                        .and_then(|_| process.close_stdin())
+                        .map_err(|_| "gemini_cli_input_write_failed")?;
+                }
+                // A headless Gemini takes its prompt once and asks for nothing: from here
+                // on there is only its answer. Over ACP it asks, and `now` checks first.
+                let mut checks = super::idle_check::IdleCheck::default();
                 loop {
+                    if dialogue.as_mut().is_some_and(|dialogue| dialogue.timed_out()) {
+                        return Err("gemini_cli_child_failed".into());
+                    }
                     if owned && inbox.stop_requested() && !inbox.retire_requested() {
                         // As Ctrl+C in the terminal: the CLI ends, what it
                         // started stays until the agent is closed.
                         let exited_before_stop = process.child_exit_code().is_some();
-                        let ended = super::owned_idle::end_cli_only(&mut process, Duration::from_secs(5), |event| {
-                            stream.event(event, &resources, &inbox).map(|_| ())
+                        let ended = super::owned_idle::end_cli_only(&mut process, Duration::from_secs(5), |event| match (event, &mut dialogue) {
+                            (ProcessEvent::Stdout(bytes), Some(dialogue)) => dialogue.feed(&bytes).and_then(|step| stream.stdout_text(&step.lines, &resources, &inbox)),
+                            (event, _) => stream.event(event, &resources, &inbox).map(|_| ()),
                         });
                         if let Some(trace) = inbox.stop_trace() {
                             trace.provider("gemini", "end_cli", match ended {
@@ -495,7 +531,7 @@ pub fn spawn_with_capacity_retry(
                     if inbox.stop_requested() || inbox.retire_requested() {
                         break;
                     }
-                    resources.assert_current().map_err(|e| e.code)?;
+                    checks.open_turn(&resources)?;
                     answer_commands(&inbox);
                     if process.child_exit_code().is_some() {
                         if owned && stream.collector.snapshot()["resultStatus"] == "success" {
@@ -508,6 +544,33 @@ pub fn spawn_with_capacity_retry(
                         }
                     }
                     match process.recv_timeout(Duration::from_millis(10)) {
+                        Ok(ProcessEvent::Stdout(bytes)) if dialogue.is_some() => {
+                            let Some(dialogue) = &mut dialogue else { continue };
+                            let step = dialogue.feed(&bytes)?;
+                            if !step.frames.is_empty() || step.prompt.is_some() {
+                                checks.now(&resources)?;
+                            }
+                            for frame in &step.frames {
+                                write_frame(&mut process, frame)?;
+                            }
+                            stream.stdout_text(&step.lines, &resources, &inbox)?;
+                            if let Some(prompt) = &step.prompt {
+                                let _sending = resources.model.hold_prompt().map_err(|e| e.code)?;
+                                write_frame(&mut process, prompt)?;
+                            }
+                            if dialogue.ended {
+                                // Over ACP the CLI waits for another prompt;
+                                // the headless one ends here, and so does it.
+                                if owned {
+                                    super::owned_idle::end_cli_only(&mut process, Duration::from_secs(5), |event| match event {
+                                        ProcessEvent::Stdout(_) => Ok(()),
+                                        event => stream.event(event, &resources, &inbox).map(|_| ()),
+                                    })?;
+                                }
+                                exit_code = Some(0);
+                                break;
+                            }
+                        }
                         Ok(event) => {
                             if let Some(code) = stream.event(event, &resources, &inbox)? {
                                 exit_code = Some(code);
@@ -559,7 +622,12 @@ pub fn spawn_with_capacity_retry(
             closure = process.closure_confirmed();
             let mut tail_failure = None;
             for event in tail {
+                if dialogue.is_some() && matches!(event, ProcessEvent::Stdout(_)) {
+                    continue; // The protocol, not the turn's own lines.
+                }
                 match stream.event(event, &resources, &inbox) {
+                    // A CLI this actor ended after its answer has no code of its own.
+                    Ok(Some(_)) if dialogue.as_ref().is_some_and(|dialogue| dialogue.ended) => {}
                     Ok(Some(code)) => exit_code = Some(code),
                     Ok(None) => {}
                     Err(error) => {
@@ -586,15 +654,14 @@ pub fn spawn_with_capacity_retry(
                     Err("gemini_cli_cancelled".into())
                 } else if capacity.is_some() {
                     Err(CAPACITY_UNAVAILABLE.into())
+                } else if dialogue.as_ref().is_some_and(|dialogue| dialogue.session_missing) {
+                    Err("gemini_cli_session_not_found".into())
                 } else if !answered_stop && exit_code != Some(0) {
                     if config.resume_session_id.is_some()
                         && snapshot["sessionId"].is_null()
                         && stream.stderr_tail.lines().any(|line| {
                             let line = line.trim();
-                            line.starts_with("Error resuming session: Invalid session identifier")
-                                || line.starts_with(
-                                    "Error resuming session: No previous sessions found",
-                                )
+                            NO_SESSION.iter().any(|said| line.starts_with(said))
                         })
                     {
                         Err("gemini_cli_session_not_found".into())

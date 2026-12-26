@@ -1,6 +1,6 @@
 //! HTTP-shaped in-process adapters for the native ingress route table.
 //! No transport, session verifier or Node bridge is defined here.
-use crate::{ProjectsContext, ProjectsError, ProjectsResult};
+use crate::{error::ProjectsErrorDetails, ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
@@ -233,14 +233,20 @@ pub fn error_response(error: ProjectsError) -> NativeResponse {
     if !error.code.is_empty() {
         body["code"] = json!(error.code)
     }
-    if let Some(Value::Object(details)) = error.details {
-        for (key, value) in details {
+    if let Some(details) = error.details {
+        append_project_error_fields(&mut body, details);
+    }
+    NativeResponse::json(error.status, body)
+}
+
+fn append_project_error_fields(body: &mut Value, details: ProjectsErrorDetails) {
+    if let ProjectsErrorDetails::Object(fields) = details {
+        for (key, value) in fields {
             if !["ok", "error", "code"].contains(&key.as_str()) {
                 body[&key] = value
             }
         }
     }
-    NativeResponse::json(error.status, body)
 }
 /// Domain errors retain useful private classifications. Only codes explicitly
 /// published by each retained route cross the HTTP adapter boundary.
@@ -300,6 +306,10 @@ pub fn route_error_response(
                 "start_screenshot_required",
             ]
             .contains(&code)
+    } else if path == "/api/codevalanche/workspaces/[workspaceId]" && method == "GET" {
+        // The window says that the project's folder was moved or replaced only when it is told so;
+        // without the code it took the project for a deleted one and went Home without a word.
+        matches!(code, "folder_unavailable" | "folder_replaced")
     } else if path == "/api/codevalanche/workspaces/[workspaceId]" && method == "PATCH" {
         code == "workspace_name_taken"
     } else if path == "/api/codevalanche/workspaces/[workspaceId]" && method == "DELETE" {
@@ -615,6 +625,7 @@ fn dispatch_admitted(
                 crate::recovery::continue_session(
                     ctx,
                     body["resumeToken"].as_str().unwrap_or(""),
+                    body["runId"].as_str().unwrap_or(""),
                     host.recovery(),
                 )
             }
@@ -684,11 +695,15 @@ fn dispatch_admitted(
                 match tail.split('/').next().unwrap_or("") {
                     "files" if copy.is_some() => {
                         let scoped = crate::git::scope_to_agent_copy(ctx, manifest.clone(), copy);
-                        if crate::git::scoped_to_agent_copy(&scoped) && method != "GET" {
+                        // Text shown from a copy that is gone by now is not the project folder's either.
+                        let from_copy = crate::git::scoped_to_agent_copy(&scoped) || query.contains_key(crate::git::AGENT_COPY_SHOWN_QUERY);
+                        if from_copy && method != "GET" {
                             // Edits from Files keep going to the project folder's own paths.
                             Err(ProjectsError::new(409, "agent_copy_scope_refused", "Files in the agent's copy are read-only here."))
                         } else {
-                            crate::files::handle(ctx, &scoped, method, tail, query, body)
+                            let mut answer = crate::files::handle(ctx, &scoped, method, tail, query, body)?;
+                            crate::git::name_agent_copy(&scoped, &mut answer);
+                            Ok(answer)
                         }
                     }
                     "files" => crate::files::handle(ctx, &manifest, method, tail, query, body),
@@ -722,7 +737,11 @@ fn dispatch_admitted(
                     // SOL-24n 0010: the Files tree of an agent's conversation is its copy's.
                     "studio-files" if method == "GET" && copy.is_some() => {
                         let scoped = crate::git::scope_to_agent_copy(ctx, manifest.clone(), copy);
-                        crate::studio::handle(ctx, &scoped, method, tail, query, body)
+                        let mut answer = crate::studio::handle(ctx, &scoped, method, tail, query, body)?;
+                        if let Some(details) = answer.get_mut("details") {
+                            crate::git::name_agent_copy(&scoped, details);
+                        }
+                        Ok(answer)
                     }
                     "studio-files" | "studio-panels" | "studio-ui-state" => {
                         if tail == "studio-panels" {

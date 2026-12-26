@@ -33,8 +33,8 @@
 //! separate means adopting the bulk plane is a decision each host makes, rather
 //! than a widening of the contract every existing host already speaks.
 
-use std::collections::BTreeMap;
-use std::fmt;
+use codevalanche_digest_contract::sha256_hex;
+use std::{collections::BTreeMap, fmt};
 
 use serde::{de, Deserialize, Deserializer, Serialize};
 
@@ -531,7 +531,7 @@ impl BulkReceiver {
                 ),
             );
         }
-        let digest = codevalanche_sha256::sha256_hex(&entry.buffer);
+        let digest = sha256_hex(&entry.buffer);
         if digest != entry.sha256 {
             return refuse(
                 transfer,
@@ -616,7 +616,7 @@ pub fn plan_transfer(
         transfer: transfer.clone(),
         kind: kind.to_owned(),
         total_bytes: payload.len() as u64,
-        sha256: codevalanche_sha256::sha256_hex(payload),
+        sha256: sha256_hex(payload),
         chunk_bytes: u32::try_from(chunk).unwrap_or(u32::MAX),
     });
     for (index, slice) in payload.chunks(chunk).enumerate() {

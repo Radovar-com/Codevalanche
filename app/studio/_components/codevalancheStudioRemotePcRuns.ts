@@ -26,6 +26,10 @@ type CodevalancheStudioRemoteRunNote =
   | "conversationGone"
   | "failed"
   | "stopped"
+  | "unreachable"
+  /** A Stop, or an answer, that may have arrived. */
+  | "stopUnsure"
+  | "unsure"
 
 export type CodevalancheStudioRemoteRun = {
   /** The message as typed, shown under the transcript until the catalog has it. */
@@ -51,6 +55,9 @@ const IDLE: CodevalancheStudioRemoteRun = Object.freeze({
 const runs = new Map<string, CodevalancheStudioRemoteRun>()
 const listeners = new Set<() => void>()
 const following = new Set<string>()
+/** Runs let go while their PC did not answer: they may still be running there. */
+const letGo = new Map<string, Pick<CodevalancheStudioRemoteRun, "prompt" | "placed"> & { readonly runId: string }>()
+const probing = new Set<string>()
 
 const keyOf = (pcId: string, conversationId: string) => `${pcId}/${conversationId}`
 
@@ -73,8 +80,8 @@ function update(key: string, change: (current: CodevalancheStudioRemoteRun) => C
 
 export type CodevalancheStudioRemoteRunDeps = {
   readonly client: CodevalancheRemotePcsClient
-  /** Read the other PC's catalog again (the run ended: its transcript has the answer). */
-  readonly refreshCatalog: (pcId: string) => Promise<void>
+  /** Read the other PC's catalog again (the run ended: its transcript has the answer). False: it could not be read. */
+  readonly refreshCatalog: (pcId: string) => Promise<boolean | void>
   /** Pause between follow reads after a failed one. */
   readonly sleep?: (ms: number) => Promise<void>
 }
@@ -87,10 +94,17 @@ function noteOf(result: Extract<CodevalancheDesktopHostRemotePcsWriteAnswer, { o
   return "notSent"
 }
 
+/** The note after a Stop or an answer to a run: one that may have arrived never reads as not sent. */
+function answerNote(result: CodevalancheDesktopHostRemotePcsWriteAnswer, unsure: "stopUnsure" | "unsure"): CodevalancheStudioRemoteRunNote | null {
+  if (result.ok) return null
+  return result.error === "pc_command_unsent" ? unsure : noteOf(result)
+}
+
 /** Apply a Send's (or a resend's) answer, and start following the run it started. */
 function settleSend(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, result: CodevalancheDesktopHostRemotePcsWriteAnswer) {
   const key = keyOf(pcId, conversationId)
   if (result.ok) {
+    letGo.delete(key)
     update(key, (current) => ({ ...current, sending: false, pending: null, note: null, runId: result.runId ?? null, answer: "", approval: null, question: null }))
     if (result.runId) void followCodevalancheStudioRemoteRun(deps, pcId, conversationId, result.runId)
     else void deps.refreshCatalog(pcId)
@@ -149,7 +163,7 @@ export async function stopCodevalancheStudioRemoteRun(deps: CodevalancheStudioRe
   update(key, (current) => ({ ...current, answering: true }))
   const result = await deps.client.stop(pcId, runId)
   update(key, (current) => current.runId === runId
-    ? { ...current, answering: false, note: result.ok ? null : noteOf(result) }
+    ? { ...current, answering: false, note: answerNote(result, "stopUnsure") }
     : current)
 }
 
@@ -160,12 +174,12 @@ export async function answerCodevalancheStudioRemoteApproval(deps: CodevalancheS
   const approvalId = current.approval.approvalId
   update(key, (run) => ({ ...run, answering: true }))
   const result = await deps.client.answerApproval(pcId, current.runId, approvalId, decision)
-  update(key, (run) => ({
+  update(key, (run) => run.runId !== current.runId ? run : {
     ...run,
     answering: false,
     approval: result.ok && run.approval?.approvalId === approvalId ? null : run.approval,
-    note: result.ok ? null : "notSent",
-  }))
+    note: answerNote(result, "unsure"),
+  })
 }
 
 export async function answerCodevalancheStudioRemoteQuestion(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, answers: CodevalancheRemotePcAnswers): Promise<void> {
@@ -175,15 +189,23 @@ export async function answerCodevalancheStudioRemoteQuestion(deps: CodevalancheS
   const requestId = current.question.requestId
   update(key, (run) => ({ ...run, answering: true }))
   const result = await deps.client.answerQuestion(pcId, current.runId, requestId, answers)
-  update(key, (run) => ({
+  update(key, (run) => run.runId !== current.runId ? run : {
     ...run,
     answering: false,
     question: result.ok && run.question?.requestId === requestId ? null : run.question,
-    note: result.ok ? null : "notSent",
-  }))
+    note: answerNote(result, "unsure"),
+  })
 }
 
-/** Read the run's events until it ends (each read waits on the shell up to 8 s). */
+/**
+ * Failed follow reads in a row before the run is let go: with the backoff
+ * (2, 4, 8, 16 s, then 30 s each) about eight and a half minutes.
+ */
+const CODEVALANCHE_REMOTE_RUN_FOLLOW_MAX_FAILURES = 20
+/** Reads of the transcript after the run ended, while they fail (2, 4, 8, 16 s). */
+const CODEVALANCHE_REMOTE_RUN_TRANSCRIPT_RETRIES = 4
+
+/** Read the run's events until it ends or the PC stops answering (each read waits on the shell up to 8 s). */
 async function followCodevalancheStudioRemoteRun(deps: CodevalancheStudioRemoteRunDeps, pcId: string, conversationId: string, runId: string): Promise<void> {
   const key = keyOf(pcId, conversationId)
   const followKey = `${key}/${runId}`
@@ -198,13 +220,28 @@ async function followCodevalancheStudioRemoteRun(deps: CodevalancheStudioRemoteR
       if (!result.ok) {
         if (result.error === "pc_unknown") { update(key, () => IDLE); return }
         failures += 1
+        if (failures > CODEVALANCHE_REMOTE_RUN_FOLLOW_MAX_FAILURES) {
+          // The other PC stopped answering for minutes: stop asking, give the
+          // composer back and say so once. When it answers again the run is
+          // taken up from there (resumeCodevalancheStudioRemoteRuns).
+          const { prompt, placed } = runs.get(key) ?? IDLE
+          letGo.set(key, { runId, prompt, placed })
+          update(key, () => ({ ...IDLE, note: "unreachable" }))
+          return
+        }
         await sleep(Math.min(30_000, 1_000 * 2 ** Math.min(failures, 5)))
         continue
       }
       failures = 0
-      update(key, (current) => ({ ...current, answer: result.answer, approval: result.approval, question: result.question }))
+      update(key, (current) => ({ ...current, answer: result.answer, approval: result.approval, question: result.question,
+        // Nothing waits for an answer any more: the doubtful one arrived.
+        note: current.note === "unsure" && !result.approval && !result.question ? null : current.note }))
       if (result.ended) {
-        await deps.refreshCatalog(pcId)
+        // Until the transcript is read, the live part is the only copy on screen.
+        for (let retry = 1; await deps.refreshCatalog(pcId) === false && retry <= CODEVALANCHE_REMOTE_RUN_TRANSCRIPT_RETRIES; retry += 1) {
+          await sleep(1_000 * 2 ** retry)
+          if (runs.get(key)?.runId !== runId) return
+        }
         // The transcript now carries the message and the answer: the live part goes.
         update(key, () => result.ended === "finished" ? IDLE : { ...IDLE, note: result.ended === "cancelled" ? "stopped" : "failed" })
         return
@@ -213,6 +250,33 @@ async function followCodevalancheStudioRemoteRun(deps: CodevalancheStudioRemoteR
   } finally {
     following.delete(followKey)
   }
+}
+
+/**
+ * The PC answers again: take up the runs that were let go, so a run that still
+ * works there (or waits for an answer) shows again. One read each; the
+ * composer stays free until that read says the run can be followed.
+ */
+export async function resumeCodevalancheStudioRemoteRuns(deps: CodevalancheStudioRemoteRunDeps, pcId: string): Promise<void> {
+  await Promise.all([...letGo].filter(([key]) => key.startsWith(`${pcId}/`) && !probing.has(key)).map(async ([key, run]) => {
+    const busy = () => { const now = runs.get(key) ?? IDLE; return now.sending || now.pending !== null || now.runId !== null }
+    if (busy()) return
+    probing.add(key)
+    try {
+      const result = await deps.client.followRun(pcId, run.runId)
+      if (letGo.get(key) !== run) return
+      if (!result.ok) {
+        if (result.error === "pc_unknown") letGo.delete(key)
+        return
+      }
+      if (busy()) return
+      letGo.delete(key)
+      update(key, () => ({ ...IDLE, ...run, answer: result.answer, approval: result.approval, question: result.question }))
+      void followCodevalancheStudioRemoteRun(deps, pcId, key.slice(pcId.length + 1), run.runId)
+    } finally {
+      probing.delete(key)
+    }
+  }))
 }
 
 /**

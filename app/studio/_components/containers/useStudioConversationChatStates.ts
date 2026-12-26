@@ -134,6 +134,8 @@ export type StudioConversationChatAuthorityTicket = {
   draftMaterializationTargetConversationKey?: string
   draftMaterializationSourceConversationKey?: string
   draftMaterializationAuthorityState?: "awaiting" | "retargeted" | "settled" | "retired"
+  /** The person opened another New task: this send finishes in its own conversation, wherever they are. */
+  draftMaterializationDetached?: boolean
 }
 
 export function captureStudioConversationChatAuthorityTicket(
@@ -217,6 +219,7 @@ export function isStudioConversationChatDraftAuthorityHandoffCurrent(input: {
     if (state) input.ticket.draftMaterializationAuthorityState = "retired"
     return false
   }
+  if (input.ticket.draftMaterializationDetached) return true
   if (state === "awaiting" && input.currentAuthority.conversationKey === sourceConversationKey) {
     return true
   }

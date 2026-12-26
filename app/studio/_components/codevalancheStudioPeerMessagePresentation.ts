@@ -88,7 +88,7 @@ export type CodevalancheMissionsEvent = {
   toTitle?: string
   text?: string
   /** The merge rows (owner decision 11 Nov 2026): the agent's branch, the project's branch, conflicting files. */
-  merge?: { teamRevision?: string; branch: string; target: string; files: string[]; reason: string | null }
+  merge?: { teamRevision?: string; branch: string; target: string; files: string[]; reason: string | null; remade?: true }
   /** fileRestored: the file, the agent's turn it went back before, and the journal turn its Undo acts on. */
   file?: { path: string; turn: number; undo: string }
 }
@@ -123,7 +123,7 @@ export function readCodevalancheMissionsEvent(entryId: string, storedBody: strin
     const text = (value: unknown) => typeof value === "string" ? value : ""
     const files = Array.isArray(data.files) ? data.files.filter((file): file is string => typeof file === "string") : []
     return { key: merge[1] as CodevalancheMissionsEventKey, ...agent,
-      merge: { ...(typeof data.teamRevision === "string" ? { teamRevision: data.teamRevision } : {}), branch: text(data.branch), target: text(data.target), files, reason: typeof data.reason === "string" ? data.reason : null } }
+      merge: { ...(typeof data.teamRevision === "string" ? { teamRevision: data.teamRevision } : {}), branch: text(data.branch), target: text(data.target), files, reason: typeof data.reason === "string" ? data.reason : null, ...(data.remade === true ? { remade: true } : {}) } }
   }
   // Its data says nothing the sentence needs; a row whose data cannot be read is not drawn as an event.
   const check = CHECK_MARKER.exec(body)

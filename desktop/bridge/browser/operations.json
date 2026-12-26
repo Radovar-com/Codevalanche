@@ -164,6 +164,7 @@
         "archived": "boolean",
         "read": "boolean",
         "archiveOriginProjectless": "boolean",
+        "archivedWithProject": "boolean",
         "modelId": "nullableString",
         "reasoningEffort": "nullableString",
         "permissionMode": "nullableString",

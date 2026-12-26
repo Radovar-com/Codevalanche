@@ -61,7 +61,10 @@ export function buildAiConnectionsConfiguredActions(entry: CodevalancheConfigure
       actions.push({ ...base(enabled ? "disable" : "enable", enabled ? "settings.aiConnections.disableNewRuns" : "settings.aiConnections.enableNewRuns", "next_run"), input: "none",
         run: () => managed.patch(entry, { enabledForNewRuns: !enabled }) })
       actions.push({ ...base("delete", "settings.aiConnections.delete", "next_run"), input: "none",
-        confirmation: { title: message("settings.aiConnections.deleteTitle"), body: message("settings.aiConnections.deleteSubscriptionBody") }, run: () => managed.remove(entry) })
+        confirmation: { title: message("settings.aiConnections.deleteTitle"),
+          body: message(entry.kind === "managed_account" && entry.harnessId === "codex"
+            ? "settings.aiConnections.detachCodexProfileBody" : "settings.aiConnections.deleteSubscriptionBody") },
+        run: () => managed.remove(entry) })
     }
     const canReconnect = dependencies.canReconnect?.(entry) ?? (entry.stateVector.install.freshness === "current" && ["installed", "update_available"].includes(entry.stateVector.install.state))
     const managedHarness = entry.kind === "managed_account" && (entry.harnessId === "codex" || entry.harnessId === "claude-code") ? entry.harnessId : null

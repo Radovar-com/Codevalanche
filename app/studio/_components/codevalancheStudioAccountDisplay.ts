@@ -1,4 +1,3 @@
-import { codevalancheRouteFetch } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import { translateCodevalancheStudio as studioT } from "../../../lib/localization/codevalancheStudioLocalization.ts"
 import type { CodevalancheSession } from "../../../lib/codevalanche/session/useCodevalancheSession.ts"
 import { normalizeCodevalancheAvatarInitials } from "../../../lib/ui/codevalancheAvatarInitials.ts"
@@ -8,10 +7,6 @@ import {
   resolveCodevalancheDesktopAccountProfile,
   type CodevalancheDesktopProfileSettings,
 } from "../../../lib/desktop/codevalancheDesktopSettings.ts"
-import {
-  fetchCodevalancheDesktopSettings,
-  type CodevalancheDesktopSettingsFetch,
-} from "../../../lib/desktop/settings/codevalancheDesktopSettingsClient.ts"
 
 export type CodevalancheStudioAccountSettings = CodevalancheDesktopProfileSettings
 
@@ -21,13 +16,6 @@ export type CodevalancheStudioAccountDisplay = {
   readonly initials: string
   readonly avatarUrl: string
   readonly isSignedIn: boolean
-}
-
-export async function fetchCodevalancheStudioAccountSettings(
-  fetchImpl: CodevalancheDesktopSettingsFetch = codevalancheRouteFetch,
-): Promise<CodevalancheStudioAccountSettings | null> {
-  const result = await fetchCodevalancheDesktopSettings(fetchImpl)
-  return normalizeCodevalancheDesktopProfileSettings(result.settings.profile)
 }
 
 export function buildCodevalancheStudioAccountDisplay(input: {

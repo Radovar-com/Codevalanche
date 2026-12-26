@@ -115,11 +115,11 @@ pub fn stringify(body: &Value) -> String {
                 ("stats", stats),
                 (
                     "heatmap",
-                    array(&snapshot["heatmap"], &["date", "tokens", "runs"]),
+                    array(&snapshot["heatmap"], &["date", "tokens", "runs", "unreportedRuns"]),
                 ),
                 (
                     "providers",
-                    array(&snapshot["providers"], &["driverId", "tokens", "runs"]),
+                    array(&snapshot["providers"], &["driverId", "tokens", "runs", "unreportedRuns"]),
                 ),
             ],
         );
@@ -165,8 +165,16 @@ pub fn stringify(body: &Value) -> String {
         );
         let profile = object(
             profile,
-            &["subject", "snapshot", "models", "insights"],
+            &["subject", "snapshot", "coverage", "models", "insights"],
             vec![
+                (
+                    "coverage",
+                    object(
+                        &profile["coverage"],
+                        &["countingSince", "earlierUntil", "unreportedRuns", "unreportedBy"],
+                        vec![("unreportedBy", array(&profile["coverage"]["unreportedBy"], &["driverId", "runs"]))],
+                    ),
+                ),
                 (
                     "subject",
                     object(&profile["subject"], &["tenantId", "userId"], vec![]),
@@ -176,7 +184,7 @@ pub fn stringify(body: &Value) -> String {
                     "models",
                     array(
                         &profile["models"],
-                        &["driverId", "modelId", "tokens", "runs", "percentOfTokens"],
+                        &["driverId", "modelId", "tokens", "runs", "unreportedRuns", "percentOfTokens"],
                     ),
                 ),
                 ("insights", insights),

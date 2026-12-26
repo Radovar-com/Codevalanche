@@ -2,6 +2,13 @@ import type { SteerClientRecord, SteerClientStorage } from "./codevalancheSteerC
 
 const storeName = "intents"
 const indexName = "namespace-key"
+/**
+ * A healthy transaction takes milliseconds. The browser's database can stop
+ * answering for good, though (WebKitGTK after the app is reopened: every later
+ * transaction waits behind one that never ends), and a message being kept there
+ * stood in the conversation as sent and went nowhere. Past this it has failed.
+ */
+const answerTimeoutMs = 5_000
 
 /** Same-origin durable client intent storage. A failed/unsupported strict
  * transaction fails closed. Neither memory nor localStorage is a fallback. */
@@ -10,7 +17,9 @@ export class IndexedDbSteerClientStorage implements SteerClientStorage {
   #name: string
   #database: Promise<IDBDatabase> | null = null
   #closed = false
-  constructor(options: { indexedDB?: IDBFactory; databaseName?: string } = {}) {
+  #timeoutMs: number
+  constructor(options: { indexedDB?: IDBFactory; databaseName?: string; timeoutMs?: number } = {}) {
+    this.#timeoutMs = options.timeoutMs ?? answerTimeoutMs
     this.#factory = options.indexedDB ?? globalThis.indexedDB
     this.#name = options.databaseName ?? "codevalanche-steer-client-outbox-v1"
     if (!this.#factory) throw new Error("steer_client_storage_unavailable")
@@ -37,15 +46,32 @@ export class IndexedDbSteerClientStorage implements SteerClientStorage {
     })
     return this.#database
   }
-  async #transaction<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore, done: (result: T) => void, fail: (error: unknown) => void) => void): Promise<T> {
+  #transaction<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore, done: (result: T) => void, fail: (error: unknown) => void) => void): Promise<T> {
+    let abandon: ((error: Error) => void) | null = null, late: Error | null = null
+    const answer = this.#run(mode, action, () => late, (abort) => { abandon = abort })
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        late = new Error("steer_client_storage_timeout")
+        // Undone, so a write nobody waits for any more is not kept later.
+        abandon?.(late)
+        reject(late)
+      }, this.#timeoutMs)
+      answer.then(resolve, reject).finally(() => clearTimeout(timer))
+    })
+  }
+  async #run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore, done: (result: T) => void, fail: (error: unknown) => void) => void,
+    late: () => Error | null, started: (abort: (error: unknown) => void) => void): Promise<T> {
     const db = await this.#open()
     if (this.#closed) throw new Error("steer_client_storage_closed")
+    const tooLate = late()
+    if (tooLate) throw tooLate
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, mode, mode === "readwrite" ? { durability: "strict" } : undefined)
       let result: T, ready = false, failure: unknown
       tx.oncomplete = () => ready ? resolve(result) : reject(new Error("steer_client_storage_incomplete"))
       tx.onerror = tx.onabort = () => reject(failure ?? new Error("steer_client_storage_transaction_failed"))
       const abort = (error: unknown) => { failure = error; try { tx.abort() } catch { reject(error) } }
+      started(abort)
       try {
         if (mode === "readwrite" && tx.durability !== "strict") throw new Error("steer_client_storage_strict_durability_unavailable")
         action(tx.objectStore(storeName), value => { result = value; ready = true }, abort)

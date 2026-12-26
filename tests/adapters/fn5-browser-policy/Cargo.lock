@@ -222,7 +222,7 @@ dependencies = [
  "aes-gcm",
  "base64",
  "cbc",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-process-supervisor",
  "libc",
  "pbkdf2",
@@ -253,7 +253,7 @@ name = "codevalanche-browser-data"
 version = "0.1.0"
 dependencies = [
  "chrono",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "ryu-js",
  "serde",
  "serde_json",
@@ -267,7 +267,7 @@ dependencies = [
 name = "codevalanche-contained-fs"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "serde",
  "serde_json",
  "windows-sys 0.61.2",
@@ -278,7 +278,7 @@ name = "codevalanche-desktop-route-domains"
 version = "0.1.0"
 dependencies = [
  "codevalanche-contained-fs",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-harness-registry",
  "codevalanche-native-protocol",
  "ryu-js",
@@ -286,7 +286,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "codevalanche-fs-journal"
+name = "codevalanche-digest-contract"
+version = "0.1.0"
+
+[[package]]
+name = "codevalanche-fs-journal-atomic"
 version = "0.1.0"
 dependencies = [
  "cap-fs-ext",
@@ -294,7 +298,7 @@ dependencies = [
  "codevalanche-fs-journal-platform",
  "codevalanche-process-birth",
  "codevalanche-sha256",
- "codevalanche-text-core",
+ "rustix",
  "serde",
  "serde_json",
 ]
@@ -316,7 +320,7 @@ dependencies = [
 name = "codevalanche-native-protocol"
 version = "0.1.0"
 dependencies = [
- "codevalanche-sha256",
+ "codevalanche-digest-contract",
  "serde",
  "serde_json",
 ]
@@ -328,7 +332,7 @@ dependencies = [
  "aes-gcm",
  "base64",
  "codevalanche-account-credential-authority",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "libc",
  "rand",
  "serde_json",
@@ -354,7 +358,7 @@ version = "0.1.0"
 name = "codevalanche-process-supervisor"
 version = "0.1.0"
 dependencies = [
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "libc",
  "serde",
  "serde_json",
@@ -369,7 +373,7 @@ dependencies = [
  "chrono",
  "codevalanche-contained-fs",
  "codevalanche-desktop-route-domains",
- "codevalanche-fs-journal",
+ "codevalanche-fs-journal-atomic",
  "codevalanche-harness-registry",
  "codevalanche-native-secret-store",
  "codevalanche-platform-core",
@@ -387,14 +391,6 @@ dependencies = [
 [[package]]
 name = "codevalanche-sha256"
 version = "0.1.0"
-
-[[package]]
-name = "codevalanche-text-core"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
-]
 
 [[package]]
 name = "core-foundation-sys"
@@ -518,6 +514,8 @@ dependencies = [
  "chrono",
  "codevalanche-browser-consent",
  "codevalanche-browser-data",
+ "codevalanche-fs-journal-atomic",
+ "codevalanche-settings-domain",
  "serde_json",
  "tempfile",
  "url",
@@ -1048,9 +1046,9 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "rustix"
-version = "1.1.4"
+version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190"
+checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
 dependencies = [
  "bitflags",
  "errno",

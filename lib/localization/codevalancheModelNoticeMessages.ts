@@ -1,0 +1,43 @@
+import type { CodevalancheUiLocaleTag } from "./codevalancheLocaleCatalog.ts"
+
+export const MODEL_NOTICE_MESSAGES = {
+  ar: "طلبتَ {requested}. أبلغ Claude عن {reported}. لم يتأكد تغيير النموذج.",
+  de: "Du hast {requested} angefordert. Claude meldete {reported}. Der Wechsel wurde nicht bestätigt.",
+  en: "You requested {requested}. Claude reported {reported}. The switch was not confirmed.",
+  es: "Pediste {requested}. Claude indicó {reported}. No se confirmó el cambio.",
+  fr: "Vous avez demandé {requested}. Claude a indiqué {reported}. Le changement n’a pas été confirmé.",
+  hi: "आपने {requested} चुना था। Claude ने {reported} बताया। बदलाव की पुष्टि नहीं हुई।",
+  id: "Anda meminta {requested}. Claude melaporkan {reported}. Pergantian model belum dikonfirmasi.",
+  it: "Hai richiesto {requested}. Claude ha indicato {reported}. Il cambio non è stato confermato.",
+  ja: "指定したモデルは {requested} です。Claude は {reported} を報告しました。切り替えは確認されていません。",
+  ko: "요청한 모델은 {requested}입니다. Claude가 {reported} 모델을 보고했습니다. 전환은 확인되지 않았습니다.",
+  "pt-BR": "Você solicitou {requested}. O Claude informou {reported}. A troca não foi confirmada.",
+  ro: "Ai cerut {requested}. Claude a semnalat {reported}. Schimbarea nu a fost confirmată.",
+  ru: "Вы запросили {requested}. Claude сообщил о модели {reported}. Смена модели не подтверждена.",
+  ta: "நீங்கள் {requested} கேட்டீர்கள். Claude {reported} எனத் தெரிவித்தது. மாற்றம் உறுதிப்படுத்தப்படவில்லை.",
+  tr: "{requested} istediniz. Claude {reported} bildirdi. Model değişikliği doğrulanmadı.",
+  vi: "Bạn đã yêu cầu {requested}. Claude báo cáo {reported}. Việc đổi mô hình chưa được xác nhận.",
+  "zh-Hans": "你请求了 {requested}。Claude 报告的模型为 {reported}。模型切换尚未确认。",
+  "zh-Hant": "你要求使用 {requested}。Claude 回報的模型為 {reported}。尚未確認模型切換。",
+} as const satisfies Record<CodevalancheUiLocaleTag, string>
+
+export const OBSERVED_REPLY_MESSAGES = {
+  ar: "نص غير مؤكّد من {reported}",
+  de: "Unbestätigter Text von {reported}",
+  en: "Unconfirmed text from {reported}",
+  es: "Texto sin confirmar de {reported}",
+  fr: "Texte non confirmé de {reported}",
+  hi: "{reported} से मिला अपुष्ट पाठ",
+  id: "Teks yang belum dikonfirmasi dari {reported}",
+  it: "Testo non confermato da {reported}",
+  ja: "{reported} からの未確認のテキスト",
+  ko: "{reported}에서 받은 미확인 텍스트",
+  "pt-BR": "Texto não confirmado de {reported}",
+  ro: "Text neconfirmat de la {reported}",
+  ru: "Неподтверждённый текст от {reported}",
+  ta: "{reported} இலிருந்து உறுதிப்படுத்தப்படாத உரை",
+  tr: "{reported} tarafından gönderilen doğrulanmamış metin",
+  vi: "Văn bản chưa được xác nhận từ {reported}",
+  "zh-Hans": "来自 {reported} 的未确认文本",
+  "zh-Hant": "來自 {reported} 的未確認文字",
+} as const satisfies Record<CodevalancheUiLocaleTag, string>

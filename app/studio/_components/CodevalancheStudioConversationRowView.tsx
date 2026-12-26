@@ -6,17 +6,19 @@ import { GitBranch, MessagesSquare } from "@/components/ui/icons"
 import { ProviderIcon } from "./ProviderIcon"
 import { CODEVALANCHE_STUDIO_SIDEBAR_REORDER_KEYS } from "./codevalancheStudioSidebarManualOrder.ts"
 import type { CodevalancheProviderDriverId } from "@/lib/ai/providerIdentity.ts"
+import type { CodevalancheWorkspaceConversationTitleSource } from "@/lib/codevalanche/workspace/workspaceConversationTypes.ts"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization"
 import { PLATFORM_FOCUS_RING_INSET_CLASS } from "@/lib/ui/interaction-styles"
 import { cn } from "@/lib/utils"
 import { formatConversationUpdatedAt, formatConversationUpdatedAtTitle } from "./codevalancheStudioConversationData"
-import { displayCodevalancheStudioListedConversationTitle } from "./codevalancheStudioConversationTitleDisplay"
+import { displayCodevalancheStudioListedConversationTitle, displayCodevalancheStudioTaskBoardTitle } from "./codevalancheStudioConversationTitleDisplay"
 import { CodevalancheStudioSidebarCardBody, sidebarCardDataAttributes, useCodevalancheStudioSidebarCardCooling } from "./CodevalancheStudioSidebarCard"
-import { deriveSidebarConversationSignal, type SidebarCardSignal } from "./codevalancheStudioSidebarCardModel.ts"
+import { CodevalancheStudioTaskBoardBody } from "./CodevalancheStudioTaskBoardBody"
+import { deriveSidebarConversationSignal, sidebarCardNeedsYou, type SidebarCardSignal } from "./codevalancheStudioSidebarCardModel.ts"
 import type { CodevalancheStudioProjectCardFacts } from "./CodevalancheStudioProjectSidebarCardParts"
 
 export type ConversationRowPresentation = {
-  conversation: { id: string; title: string; updatedAt?: string; sideChat?: boolean; forkedFromConversationId?: string | null; lastReplyRecap?: string }
+  conversation: { id: string; title: string; titleSource?: CodevalancheWorkspaceConversationTitleSource; updatedAt?: string; sideChat?: boolean; forkedFromConversationId?: string | null; lastReplyRecap?: string }
   /** A side chat drawn under its conversation, joined to it by a line (owner, 2 Nov 2026). */
   sideChatNested?: boolean
   href: string; tabIndex: number; isActive: boolean
@@ -37,6 +39,8 @@ export type ConversationRowPresentation = {
   menuOpen?: boolean
   /** One line on Home: the provider's mark where a project has its icon. */
   homeRow?: boolean
+  /** On the Tasks page: the card of a column. */
+  boardCard?: boolean
   /** Inside a project: the status icon, the place row and the 2-line recap (SPEC-BARA-STANGA). */
   projectCard?: CodevalancheStudioProjectCardFacts | null
   /** f47 labels: the labels the person put on the card. */
@@ -58,7 +62,9 @@ export function CodevalancheStudioConversationRowView({ presentation: input, ...
   const cooling = useCodevalancheStudioSidebarCardCooling(working)
   const updatedLabel = conversation.updatedAt ? formatConversationUpdatedAt(conversation.updatedAt) : ""
   const updatedTitle = conversation.updatedAt ? formatConversationUpdatedAtTitle(conversation.updatedAt) : ""
+  const boardTitle = input.boardCard ? displayCodevalancheStudioTaskBoardTitle(conversation) : null
   const link = (<Link
+              data-needs-you={input.boardCard && sidebarCardNeedsYou(signal) ? "" : undefined}
               data-sidebar-reorder-link=""
               href={input.href}
               // A roving tabindex: the sidebar's whole conversation list holds
@@ -79,10 +85,14 @@ export function CodevalancheStudioConversationRowView({ presentation: input, ...
               onClick={input.onClick}
               {...sidebarCardDataAttributes({ selected: input.isActive || isNavigating, unread: isUnread, signal, ultra: input.ultra, cooling })}
               data-testid="sidebar-conversation-card"
-              className={cn("cv-sbc group/task-item select-none", PLATFORM_FOCUS_RING_INSET_CLASS)}
+              className={cn(input.boardCard ? "cv-tb ui-hover-card ui-hover-inset" : "cv-sbc", "group/task-item select-none", PLATFORM_FOCUS_RING_INSET_CLASS)}
             >
               {isPinned ? <span className="sr-only">{studioT("studio.core.pinnedConversations")}</span> : null}
-              <CodevalancheStudioSidebarCardBody
+              {boardTitle ? <CodevalancheStudioTaskBoardBody title={boardTitle.title}
+                recap={boardTitle.fromRecap ? null : conversation.lastReplyRecap} signal={signal} unread={isUnread} branch={input.branch} labels={input.labels}
+                time={updatedLabel ? { label: updatedLabel, title: updatedTitle, dateTime: conversation.updatedAt } : null}
+                model={{ provider: agentDriverId ?? null, label: input.modelLabel ?? "" }} />
+              : <CodevalancheStudioSidebarCardBody
                 title={displayCodevalancheStudioListedConversationTitle(conversation)}
                 signal={signal}
                 unread={isUnread}
@@ -101,9 +111,9 @@ export function CodevalancheStudioConversationRowView({ presentation: input, ...
                   title={forkLineageTitle} aria-label={forkLineageTitle} data-testid="codevalanche-conversation-fork-lineage">
                   <GitBranch className="size-[var(--cv-icon)]" />
                 </span> : null}
-              />
+              />}
             </Link>)
-  return <div className="cv-sbc-wrap group/conversation select-none" data-menu-open={input.menuOpen || undefined} data-home-row={input.homeRow ? "" : undefined} data-side-chat-nested={input.sideChatNested ? "" : undefined} {...rootProps}>
+  return <div className="cv-sbc-wrap group/conversation select-none" data-menu-open={input.menuOpen || undefined} data-home-row={input.homeRow ? "" : undefined} data-board-card={input.boardCard ? "" : undefined} data-side-chat-nested={input.sideChatNested ? "" : undefined} {...rootProps}>
     {input.notice}
     {input.renderLink ? input.renderLink(link) : link}
     {input.actions}

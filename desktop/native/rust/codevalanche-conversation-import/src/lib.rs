@@ -15,4 +15,4 @@ pub use normalize::{normalize_entry, title_from_text};
 pub use reader::{
     read_export, read_export_counted, read_json, read_json_counted, ImportReadError, CHATGPT_EXPORT_MAX_CONVERSATIONS_JSON_BYTES,
 };
-pub use types::{ExternalConversation, ExternalMessage};
+pub use types::{ExternalConversation, ExternalMessage, SourceBranches};

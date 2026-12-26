@@ -16,14 +16,12 @@ use crate::accounts::{process, profiles::Provider};
 use codevalanche_platform::bounded_exchange::OwnedProcess;
 use std::{
     io::{Read, Write},
-    sync::{mpsc, Arc, Condvar, Mutex, OnceLock},
+    sync::{mpsc, Arc, OnceLock},
     time::{Duration, Instant},
 };
 
 /// A reading younger than this is shown as it is.
 pub const FRESH_MS: i64 = 120_000;
-/// After a failed or unavailable reading, wait this long before asking again.
-const BACKOFF_MS: i64 = 300_000;
 const TIMEOUT: Duration = Duration::from_secs(20);
 /// How long the CLI may take to end by itself once its stdin closes.
 const CLOSE_GRACE: Duration = Duration::from_secs(10);
@@ -84,7 +82,12 @@ pub fn usage_windows(response: &Value, now_ms: i64) -> Option<Vec<Value>> {
 
 fn extra_usage(response: &Value, now_ms: i64) -> Value {
     let extra = &response["rate_limits"]["extra_usage"];
-    let enabled = extra["is_enabled"].as_bool();
+    // `is_enabled` says whether credits can pay right now. A person who left them
+    // on and has none reads "on, none left" on Anthropic's page, never "off".
+    let out_of_credits = extra["disabled_reason"] == "out_of_credits";
+    let paused = extra["user_disabled"] == false
+        && (out_of_credits || extra["spend_limit_reached"] == true);
+    let enabled = extra["is_enabled"].as_bool().map(|on| on || paused);
     let reported = |key| {
         extra[key].as_f64().filter(|value| value.is_finite() && *value >= 0.0)
             .map(|_| extra[key].clone()).unwrap_or(Value::Null)
@@ -92,11 +95,22 @@ fn extra_usage(response: &Value, now_ms: i64) -> Value {
     let monthly_limit = reported("monthly_limit");
     let used_credits = reported("used_credits");
     let utilization = reported("utilization");
+    // Only what the CLI itself counts in credits: an account billed in money has none of these.
+    let credits = |key: &str| {
+        let amount = &response["rate_limits"]["spend"][key]["credits"];
+        match (amount["amount_minor"].as_f64(), amount["exponent"].as_u64()) {
+            (Some(minor), Some(exponent)) if minor.is_finite() && minor >= 0.0 && exponent <= 6 => {
+                json!(minor / 10f64.powi(exponent as i32))
+            }
+            _ => Value::Null,
+        }
+    };
     if enabled.is_none() && monthly_limit.is_null() && used_credits.is_null() && utilization.is_null() {
         return Value::Null;
     }
     json!({"enabled":enabled,"monthlyLimit":monthly_limit,"usedCredits":used_credits,
-        "utilization":utilization,"observedAt":now_ms})
+        "utilization":utilization,"outOfCredits":out_of_credits,"limitCredits":credits("cap"),
+        "spentCredits":credits("spent"),"balanceCredits":credits("balance"),"observedAt":now_ms})
 }
 
 /// The `response` of the `get_usage` reply in a stream-json stdout, if the
@@ -120,18 +134,8 @@ pub fn answer_in(stdout: &[u8]) -> Option<Result<Value, ()>> {
     None
 }
 
-#[derive(Default)]
-struct Entry {
-    running: bool,
-    retry_after: i64,
-    done: u64,
-}
-/// One reading at a time per usage store; a failure waits [`BACKOFF_MS`].
-#[derive(Default)]
-struct State {
-    entries: Mutex<BTreeMap<PathBuf, Entry>>,
-    finished: Condvar,
-}
+use super::refresh::State;
+
 #[derive(Clone)]
 pub struct ClaudeProbe {
     state: Arc<State>,
@@ -155,43 +159,7 @@ impl ClaudeProbe {
         if fresh_windows || fresh(&stored["extraUsage"]["observedAt"]) {
             return;
         }
-        let key = store_path(ctx);
-        let mut entries = self.state.entries.lock().unwrap_or_else(|e| e.into_inner());
-        let entry = entries.entry(key.clone()).or_default();
-        if !entry.running && ctx.now_ms < entry.retry_after {
-            return;
-        }
-        let generation = entry.done;
-        if !entry.running {
-            entry.running = true;
-            let state = self.state.clone();
-            let ctx = ctx.clone();
-            let key = key.clone();
-            std::thread::spawn(move || {
-                let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&ctx)))
-                    .unwrap_or(false);
-                let mut entries = state.entries.lock().unwrap_or_else(|e| e.into_inner());
-                let entry = entries.entry(key).or_default();
-                entry.retry_after = if ok { 0 } else { ctx.now_ms + BACKOFF_MS };
-                entry.running = false;
-                entry.done += 1;
-                state.finished.notify_all();
-            });
-        }
-        let Some(wait) = wait else { return };
-        let deadline = Instant::now() + wait;
-        while entries.get(&key).is_some_and(|entry| entry.done == generation) {
-            let left = deadline.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                break;
-            }
-            entries = self
-                .state
-                .finished
-                .wait_timeout(entries, left)
-                .unwrap_or_else(|e| e.into_inner())
-                .0;
-        }
+        self.state.refresh(store_path(ctx), ctx.now_ms, wait, ctx, run);
     }
 }
 

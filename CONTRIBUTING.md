@@ -15,7 +15,7 @@ all welcome.
 
 ## Setup
 
-Node.js 24.18.1 (see `.node-version`), npm 11.16, Rust stable. Then:
+Node.js 24.24.0 (see `.node-version`), npm 11.21, Rust stable. Then:
 
 ```
 npm ci
@@ -46,7 +46,7 @@ No build is needed for a text-only change.
 2. **Keep the app faithful.** Codevalanche shows what Claude Code, Codex and
    the other tools do. It must not rewrite, block or fake their output.
 3. **No hard-coded text.** Every user-visible string goes through
-   localization (`lib/localization/bundles/`), in all 17 languages. If you
+   localization (`lib/localization/bundles/`), in all 18 languages. If you
    cannot translate, add English and say so in the PR; we will fill in the rest.
 4. **Use the UI library.** New interface uses `components/ui`. If a piece is
    missing, add it to the library first.

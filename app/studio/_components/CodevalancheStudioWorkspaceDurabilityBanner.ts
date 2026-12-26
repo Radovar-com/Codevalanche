@@ -2,35 +2,64 @@ import { translateCodevalancheStudio as studioT } from "../../../lib/localizatio
 import { createElement } from "react"
 import { Warning, RotateCcw } from "@/components/ui/icons"
 
-import type { CodevalancheStudioWorkspaceDurabilityStatus } from "./codevalancheStudioWorkspaceDurability.ts"
+import type { WorkspaceRecovery } from "./codevalancheStudioWorkspaceDurability.ts"
+import type { CodevalancheStudioWorkspacePanels } from "./codevalancheStudioShellProps"
+import type { useCodevalancheStudioWorkspaceSnapshotRestore } from "./useCodevalancheStudioWorkspaceSnapshotRestore"
 
-type CodevalancheStudioWorkspaceDurabilityBannerProps = {
-  status: CodevalancheStudioWorkspaceDurabilityStatus | null
-  latestWorkspaceSnapshotId: string | null
-  isRestoring?: boolean
-  onRestoreLatestSnapshot?: (snapshotId: string) => void
+type RecoveryPanel = Pick<CodevalancheStudioWorkspacePanels, "workspaceDurability" | "latestWorkspaceSnapshotId">
+type SnapshotRestore = Pick<ReturnType<typeof useCodevalancheStudioWorkspaceSnapshotRestore>, "isRestoring" | "restoreLatestSnapshot">
+
+export type WorkspaceRecoveryControls = RecoveryPanel & {
+  recovery?: WorkspaceRecovery
+  isRestoringSnapshot: SnapshotRestore["isRestoring"]
+  onRestoreLatestSnapshot: (snapshotId: string) => void
+}
+
+export function buildWorkspaceRecoveryControls(
+  selected: RecoveryPanel | null | undefined,
+  recovery: WorkspaceRecovery,
+  restore: SnapshotRestore,
+): WorkspaceRecoveryControls {
+  return {
+    workspaceDurability: selected?.workspaceDurability ?? null,
+    latestWorkspaceSnapshotId: selected?.latestWorkspaceSnapshotId || null,
+    recovery,
+    isRestoringSnapshot: restore.isRestoring,
+    onRestoreLatestSnapshot: snapshotId => void restore.restoreLatestSnapshot(snapshotId),
+  }
 }
 
 const MAX_VISIBLE_FILES = 6
+const actionStyle = [
+  "inline-flex h-[var(--cv-control-md)] shrink-0 items-center gap-2 rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)]",
+  "bg-[var(--cv-surface)] px-3 text-xs font-semibold text-[var(--codevalanche-neutral-900)] shadow-sm",
+  "transition-colors ui-hover-surface disabled:cursor-not-allowed disabled:opacity-55",
+].join(" ")
 
 export function CodevalancheStudioWorkspaceDurabilityBanner({
-  status,
+  workspaceDurability: status,
+  recovery,
   latestWorkspaceSnapshotId,
-  isRestoring = false,
+  isRestoringSnapshot: isRestoring,
   onRestoreLatestSnapshot,
-}: CodevalancheStudioWorkspaceDurabilityBannerProps) {
+}: WorkspaceRecoveryControls) {
   if (!status?.interruptedMutation) {
-    return null
+    if (status?.journalStatus !== "clear" || !recovery?.restoreId || recovery.restoreId !== latestWorkspaceSnapshotId
+      || !onRestoreLatestSnapshot || recovery.checking) return null
+    return createElement("div", { className: "mt-3 flex flex-wrap items-center gap-2 text-sm" },
+      createElement("span", { role: "status" }, studioT("studio.componentCopy.journalChecked")),
+      createElement("button", {
+        type: "button", className: actionStyle, disabled: isRestoring, "data-testid": "workspace-recovery-restore",
+        onClick: () => onRestoreLatestSnapshot(latestWorkspaceSnapshotId),
+      }, isRestoring ? studioT("studio.componentCopy.restoring") : studioT("studio.componentCopy.restoreLatest")),
+      createElement("button", { type: "button", className: actionStyle, onClick: recovery.dismiss }, studioT("studio.core.dismiss")),
+    )
   }
 
   const visibleFiles = status.files.slice(0, MAX_VISIBLE_FILES)
   const remainingCount = Math.max(0, status.fileCount - visibleFiles.length)
-  const canRestore = Boolean(latestWorkspaceSnapshotId && onRestoreLatestSnapshot && !isRestoring)
-
-  function handleRestore() {
-    if (!latestWorkspaceSnapshotId || !onRestoreLatestSnapshot) return
-    onRestoreLatestSnapshot(latestWorkspaceSnapshotId)
-  }
+  const unavailable = status.journalStatus === "unavailable"
+  const corrupt = status.journalStatus === "corrupt"
 
   return createElement(
     "div",
@@ -64,7 +93,7 @@ export function CodevalancheStudioWorkspaceDurabilityBanner({
           createElement(
             "p",
             { className: "font-semibold text-[var(--codevalanche-neutral-900)]" },
-            studioT("studio.componentCopy.interrupted"),
+            unavailable ? studioT("studio.componentCopy.journalUnavailable") : studioT("studio.componentCopy.interrupted"),
           ),
           status.runId
             ? createElement(
@@ -82,7 +111,9 @@ export function CodevalancheStudioWorkspaceDurabilityBanner({
         createElement(
           "p",
           { className: "mt-1 text-[var(--codevalanche-neutral-700)]" },
-          studioT("studio.componentCopy.interruptedDetail"),
+          unavailable ? studioT("studio.componentCopy.journalRetryDetail")
+            : corrupt ? studioT("studio.componentCopy.journalCorrupt")
+            : studioT("studio.componentCopy.interruptedDetail"),
         ),
         visibleFiles.length > 0
           ? createElement(
@@ -117,28 +148,18 @@ export function CodevalancheStudioWorkspaceDurabilityBanner({
               )
               : null,
           )
-          : createElement(
-            "p",
-            { className: "mt-2 text-xs text-[var(--codevalanche-neutral-600)]" },
-            status.journalStatus === "corrupt"
-              ? studioT("studio.componentCopy.journalCorrupt")
-              : studioT("studio.componentCopy.journalMissing"),
-          ),
+          : unavailable || corrupt ? null : createElement("p", { className: "mt-2 text-xs" }, studioT("studio.componentCopy.journalMissing")),
       ),
       createElement(
         "button",
         {
           type: "button",
-          disabled: !canRestore,
-          onClick: handleRestore,
-          className: [
-            "inline-flex h-[var(--cv-control-md)] shrink-0 items-center gap-2 rounded-[var(--cv-radius-control)] border border-[var(--cv-border-subtle)]",
-            "bg-[var(--cv-surface)] px-3 text-xs font-semibold text-[var(--codevalanche-neutral-900)] shadow-sm",
-            "transition-colors ui-hover-surface disabled:cursor-not-allowed disabled:opacity-55",
-          ].join(" "),
+          disabled: !recovery || recovery.checking || isRestoring,
+          onClick: recovery?.retry,
+          className: actionStyle,
         },
         createElement(RotateCcw, { className: "size-[var(--cv-icon)]", "aria-hidden": true }),
-        isRestoring ? studioT("studio.componentCopy.restoring") : studioT("studio.componentCopy.restoreLatest"),
+        recovery?.checking ? studioT("studio.core.loading") : studioT("studio.core.retry"),
       ),
     ),
   )

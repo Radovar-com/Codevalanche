@@ -16,10 +16,10 @@ import {
   createDefaultCodevalancheDesktopVoiceSettings, normalizeCodevalancheDesktopVoiceSettings,
 } from "../../lib/desktop/voice/codevalancheDesktopVoiceSettings.ts"
 import { ROOT, shippedText, sourceFiles } from "./_n10RegulScan.mts"
-// The 17 interface languages: the choice is the same under every one of them.
-const UI_TAGS = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "tr", "vi", "zh-Hans", "zh-Hant"]
+// The 18 interface languages: the choice is the same under every one of them.
+const UI_TAGS = ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "pt-BR", "ro", "ru", "ta", "tr", "vi", "zh-Hans", "zh-Hant"]
 
-test("n10_reguli: nimic ales înseamnă Automat, la fel în toate cele 17 limbi ale aplicației", () => {
+test("n10_reguli: nimic ales înseamnă Automat, la fel în toate cele 18 limbi ale aplicației", () => {
   assert.equal(CODEVALANCHE_VOICE_DICTATION_LANGUAGE_AUTO, "auto")
   assert.equal(CODEVALANCHE_VOICE_DEFAULT_DICTATION_LANGUAGE, "auto")
   assert.equal(createDefaultCodevalancheDesktopVoiceSettings().dictationLanguage, "auto")
@@ -39,7 +39,7 @@ test("n10_reguli: nimic ales înseamnă Automat, la fel în toate cele 17 limbi 
   assert.equal(resolveCodevalancheVoiceDictationLanguageTag("auto"), null, "Automat sends no language")
   // A language the person picked is theirs, and every offered one stays pickable.
   assert.equal(normalizeCodevalancheDesktopVoiceSettings({ dictationLanguage: "ro", dictationLanguageChosen: true }).dictationLanguage, "ro")
-  assert.equal(CODEVALANCHE_VOICE_DICTATION_LANGUAGES.length, 16)
+  assert.equal(CODEVALANCHE_VOICE_DICTATION_LANGUAGES.length, 17)
   for (const { value } of CODEVALANCHE_VOICE_DICTATION_LANGUAGES) assert.equal(parseCodevalancheVoiceDictationLanguage(value), value)
 })
 

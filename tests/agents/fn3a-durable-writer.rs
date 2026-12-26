@@ -48,7 +48,7 @@ fn refuses_invalid_event_before_writing_any_bytes() {
 // signed transaction alone whether the tool request can be retried.
 #[test]
 fn send_reopens_once_after_an_abrupt_exit_at_each_publication() {
-    use codevalanche_fs_journal::io_scope::{Observer, Scope};
+    use codevalanche_fs_atomic::io_scope::{Observer, Scope};
     use std::{
         io,
         path::{Path, PathBuf},

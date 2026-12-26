@@ -24,7 +24,7 @@ test("the Coordinator's window neither reads nor writes the workspace and app pr
   assert.match(hook, /appStored: ports\.coordinator \? null/)
   assert.match(hook, /if \(!ports\.coordinator\) writeStoredWorkspaceNativePermissionPreference/)
   assert.match(hook, /if \(!ports\.coordinator\) writeStoredAppNativePermissionPreference/)
-  const container = readFileSync(new URL("../../app/studio/_components/containers/AgentChatContainer.tsx", import.meta.url), "utf8")
+  const container = readFileSync(new URL("../../app/studio/_components/containers/useAgentChatModelAccess.ts", import.meta.url), "utf8")
   assert.match(container, /coordinator: Boolean\(coordinatorSurface\)/)
 })
 
@@ -33,6 +33,6 @@ test("the Coordinator's window neither reads nor writes the workspace and app pr
 test("the Coordinator's own chat does not read a level its conversation kept from the old chip", () => {
   assert.equal(hook.split("conversationModeId: ports.coordinatorOwn ? null : input.conversation?.permissionMode ?? null").length - 1, 2)
   assert.doesNotMatch(hook, /conversationModeId: input\.conversation\?\.permissionMode/)
-  const container = readFileSync(new URL("../../app/studio/_components/containers/AgentChatContainer.tsx", import.meta.url), "utf8")
+  const container = readFileSync(new URL("../../app/studio/_components/containers/useAgentChatModelAccess.ts", import.meta.url), "utf8")
   assert.match(container, /coordinatorOwn: !!coordinatorSurface && coordinatorSurface\.conversationId === input\.conversationId/)
 })

@@ -76,19 +76,20 @@ fn approval_scope(method: &str) -> &'static str {
 /// `askUserQuestion`: OpenCode's questions as the question card, or `None` where
 /// Node refuses the request (`opencode_question_invalid`).
 pub fn question_card(request: &Value, request_id: &str) -> Option<(Value, Value)> {
+    use codevalanche_agent_control::questions as card;
     let rows = request["questions"].as_array()?;
     let mut questions = Vec::new();
     let mut shown = Vec::new();
     for (index, row) in rows.iter().enumerate() {
         let item = row.as_object()?;
         let options = item.get("options").and_then(Value::as_array).cloned().unwrap_or_default();
-        let prompt = item.get("question").and_then(Value::as_str).filter(|q| q.encode_utf16().count() <= 4000)?;
-        if options.len() > 20 {
+        let prompt = item.get("question").and_then(Value::as_str).filter(|q| q.encode_utf16().count() <= card::MAX_PROMPT_UTF16)?;
+        if options.len() > card::MAX_OPTIONS {
             return None;
         }
         let mut cards = Vec::new();
         for (at, option) in options.iter().enumerate() {
-            let label = option.get("label").and_then(Value::as_str).filter(|l| l.encode_utf16().count() <= 500)?;
+            let label = option.get("label").and_then(Value::as_str).filter(|l| l.encode_utf16().count() <= card::MAX_LABEL_UTF16)?;
             cards.push(json!({"id": format!("o{}", at + 1), "label": label}));
         }
         let multi = item.get("multiple") == Some(&Value::Bool(true));
@@ -135,6 +136,7 @@ struct Live<'a> {
     run: &'a OpenCodeRun,
     /// B2-stop4: the run whose turn this is (a later run takes the held CLI).
     resources: ActorResources,
+    checks: super::idle_check::IdleCheck,
     turn: Option<(String, String)>,
     session_id: Option<String>,
     inbox: &'a ActorInbox,
@@ -148,7 +150,7 @@ struct Live<'a> {
     headers: Vec<(String, String)>,
     timers: HashMap<u64, Instant>,
     settled: HashMap<u64, Result<Value, HttpError>>,
-    pending_text: String,
+    pending_text: super::assistant_delta::Pending,
     answer: String,
     cards: HashMap<String, Card>,
     stderr: Vec<String>,
@@ -186,6 +188,19 @@ impl<'a> Live<'a> {
         self.commit(json!({"kind":"evidence","entry":{"kind":"stream_json","content":content}}))
     }
 
+    /// The effects of what OpenCode just said, or did not say in time. Only the
+    /// words of its answer go by the last check: what it asks for, what it is sent,
+    /// and what the next request follows from take a full check first.
+    fn heard(&mut self, outs: Vec<Out>) -> Step {
+        for out in outs {
+            if matches!(out, Out::Http { .. } | Out::Settled { .. } | Out::Permission { .. } | Out::Question { .. }) {
+                self.checks.now(&self.resources).map_err(fail)?;
+            }
+            self.apply(vec![out])?;
+        }
+        Ok(())
+    }
+
     /// The client's effects, applied.
     fn apply(&mut self, outs: Vec<Out>) -> Step {
         for out in outs {
@@ -215,7 +230,11 @@ impl<'a> Live<'a> {
                     self.answer.push_str(&delta);
                     self.emit_text(&delta, false)?
                 }
-                Out::Tool(part) => self.evidence(&json!({"type": "opencode.tool", "part": part}))?,
+                Out::Tool(part) => {
+                    // What was written before the tool is shown before it.
+                    self.emit_text("", true)?;
+                    self.evidence(&json!({"type": "opencode.tool", "part": part}))?
+                }
                 Out::Accepted(_) => {}
                 Out::Settled { op, result } => {
                     self.settled.insert(op, result);
@@ -256,6 +275,7 @@ impl<'a> Live<'a> {
 
     fn serve_commands(&mut self) -> Step {
         while let Ok(message) = self.inbox.commands.try_recv() {
+            self.checks.command(&self.resources, &message).map_err(fail)?;
             match message.command {
                 ControlCommand::Respond { id, result, .. } => {
                     self.commit(json!({"kind":"decision","id":id,"result":result}))?;
@@ -305,7 +325,7 @@ impl<'a> Live<'a> {
 
     /// One pass: messages in, effects applied, timers checked, the person's Stop honoured.
     fn pump(&mut self) -> Step {
-        self.resources.assert_current().map_err(|e| fail(e.code))?;
+        self.checks.open_turn(&self.resources).map_err(fail)?;
         self.serve_commands()?;
         if self.inbox.stop_requested() && !self.stopped {
             self.stopped = true;
@@ -327,14 +347,14 @@ impl<'a> Live<'a> {
                     Msg::End(req) => self.client().stream_end(req),
                     Msg::Error(req) => self.client().stream_error(req),
                 };
-                self.apply(outs)?;
+                self.heard(outs)?;
             }
             let now = Instant::now();
             let due: Vec<u64> = self.timers.iter().filter(|(_, at)| **at <= now).map(|(id, _)| *id).collect();
             for id in due {
                 self.timers.remove(&id);
                 let outs = self.client().timer(id);
-                self.apply(outs)?;
+                self.heard(outs)?;
             }
         }
         let direct_exit = self.process.child_exit_code().is_some();
@@ -370,13 +390,24 @@ impl<'a> Live<'a> {
             return Err(fail("opencode_handoff_invalid"));
         };
         turn.resources.assert_current().map_err(|e| fail(e.code))?;
+        // Never transfer custody to a run we already know we must refuse.
+        if self.stopped && !self.client().can_resume_after_stop() {
+            return Err(fail("opencode_cancel_unconfirmed"));
+        }
         let _guard = turn.authority.transfer().map_err(|e| fail(e.code))?;
         turn.resources.model.assert_current().map_err(|e| fail(e.code))?;
         drop(turn.resources.model.hold_prompt().map_err(|e| fail(e.code))?);
+        if self.stopped {
+            self.client().resume_after_stop();
+        }
         self.turn = Some((prompt.to_owned(), run_id.to_owned()));
+        if let Some(client) = self.client.as_mut() {
+            client.usage.forget();
+        }
         self.resources = turn.resources;
+        self.checks = Default::default();
         self.answer.clear();
-        self.pending_text.clear();
+        self.pending_text = Default::default();
         self.stopped = false;
         self.inbox.adopted();
         Ok(())
@@ -393,7 +424,7 @@ impl<'a> Live<'a> {
         let mut watcher = Watcher::new();
         let end = Instant::now() + Duration::from_millis(ENDPOINT_TIMEOUT_MS);
         loop {
-            self.resources.assert_current().map_err(|e| fail(e.code))?;
+            self.checks.open_turn(&self.resources).map_err(fail)?;
             if self.inbox.stop_requested() {
                 return Err(fail("opencode_cancelled"));
             }
@@ -415,7 +446,11 @@ impl<'a> Live<'a> {
                 Err(_) => watcher.close(),
             };
             match settled {
-                Some(Outcome::Endpoint(url)) => return Ok(url),
+                Some(Outcome::Endpoint(url)) => {
+                    // Its first request follows.
+                    self.checks.now(&self.resources).map_err(fail)?;
+                    return Ok(url);
+                }
                 Some(Outcome::Failed(code)) => return Err(fail(code)),
                 None => {}
             }
@@ -526,22 +561,19 @@ pub fn spawn(resources: ActorResources, config: OpenCodeRun, capacity: usize) ->
         let mut closure = true;
         // B2-stop4: the run whose turn ends last gets the actor's result.
         let mut latest: Option<ActorResources> = None;
+        let mut usage = None;
         let turn = (|| -> Result<Option<String>, Fail> {
             resources.assert_current().map_err(|e| fail(e.code))?;
-            let launch = resources.model.launch_material(&[]).map_err(|e| fail(e.code))?.into_launch(config.helper.clone());
             // n10 NATIV / B2-stop2: Stop is the session's own stop; the
             // runner ends the Job only on close, owned or not.
-            let runner = inbox.runner_deferring_stop(resources.runner.clone());
-            let process = super::started(&mut closure, if resources.sink.retain_idle_process() {
-                AgentProcess::spawn_with_helper_runner_retaining_children(launch, runner, resources.setup_gate())
-            } else { AgentProcess::spawn_with_helper_runner(launch, runner, resources.setup_gate()) })
-                .map_err(|e| { super::spawn_failure_diagnostic(resources.sink.as_ref(), "opencode", &e); fail("opencode_process_failed") })?;
-            // n10 H3.1: the CLI process started.
-            resources.sink.process_started();
+            let cli = start::prepare(&resources, &inbox, start::CliStart { args: &[], overlay: None, helper: config.helper.clone(), stop: start::StopRule::OfTheCli })
+                .map_err(|e| fail(e.code))?;
+            let process = cli.start(&resources, "opencode", &mut closure).map_err(|_| fail("opencode_process_failed"))?;
             let (tx, rx) = http::reply_channel();
             let mut live = Live {
                 run: &config,
                 resources: resources.share(),
+                checks: Default::default(),
                 turn: None,
                 session_id: None,
                 inbox: &inbox,
@@ -555,7 +587,7 @@ pub fn spawn(resources: ActorResources, config: OpenCodeRun, capacity: usize) ->
                 headers: Vec::new(),
                 timers: HashMap::new(),
                 settled: HashMap::new(),
-                pending_text: String::new(),
+                pending_text: Default::default(),
                 answer: String::new(),
                 cards: HashMap::new(),
                 stderr: Vec::new(),
@@ -564,6 +596,8 @@ pub fn spawn(resources: ActorResources, config: OpenCodeRun, capacity: usize) ->
             };
             let mut driven = live.drive();
             'turns: loop {
+                // However the turn ended, what waited is shown.
+                let _ = live.emit_text("", true);
                 // n10 NATIV / B2-stop2: after OpenCode's own abort the server and
                 // what the agent started are held, as after an answer.
                 let held_answer = match &driven {
@@ -575,7 +609,7 @@ pub fn spawn(resources: ActorResources, config: OpenCodeRun, capacity: usize) ->
                 let stopped_hold = matches!(outcome, ActorOutcome::Stopped);
                 let mut held = super::owned_idle::hold_for_next_turn(&live.resources, &inbox, &mut live.process, ActorResult {
                     identity: inbox.identity(), answer: value, outcome,
-                    usage: None, context: None,
+                    usage: live.client.as_ref().and_then(|client| client.usage.total()), context: None,
                 });
                 loop {
                     match held {
@@ -605,6 +639,7 @@ pub fn spawn(resources: ActorResources, config: OpenCodeRun, capacity: usize) ->
                 break;
             }
             latest = Some(live.resources.share());
+            usage = live.client.as_ref().and_then(|client| client.usage.total());
             let closed = live.close();
             live.sockets.abort_all();
             let _ = live.process.close_stdin();
@@ -625,6 +660,7 @@ pub fn spawn(resources: ActorResources, config: OpenCodeRun, capacity: usize) ->
             latest.as_ref().unwrap_or(&resources).sink.as_ref(),
             inbox.identity(),
             turn.map_err(|error| error.code),
+            usage,
             closure,
             "opencode_process_cleanup_unconfirmed",
         );

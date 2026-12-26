@@ -72,7 +72,7 @@ test("a failed profile read cannot leave a writable document on reopening Settin
 
 test("the three distinct Settings notices have localized copy in every language", async () => {
   const bundles = await listCodevalancheLocaleBundles()
-  assert.equal(bundles.length, 17)
+  assert.equal(bundles.length, 18)
   for (const { locale, messages } of bundles) {
     const copy = [messages["settings.localModels.modelSettings.unsupportedSaved"],
       messages["settings.damagedFile.title"], messages["settings.dialog.couldNotLoadDesktopSettings"]]

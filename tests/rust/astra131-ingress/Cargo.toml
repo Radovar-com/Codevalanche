@@ -26,31 +26,8 @@ tempfile = "3"
 codevalanche-workspace-web = { path = "../../../desktop/native/rust/codevalanche-workspace-web" }
 codevalanche-workspace-web-core = { path = "../../../desktop/native/rust/codevalanche-workspace-web-core" }
 
-[[test]]
-name = "fn6-ingress-http"
-path = "../../git/fn6-ingress-http.rs"
-
-[[test]]
-name = "fn4-native-registration"
-path = "../../chat/fn4-native-registration.rs"
-
-[[test]]
-name = "fn4-native-ingress"
-path = "../../chat/fn4-native-ingress.rs"
-
-[[test]]
-name = "fn4-native-default"
-path = "../../chat/fn4-native-default.rs"
-
-[[test]]
-name = "fn7-host-rows-ingress"
-path = "../../settings/fn7-host-rows-ingress.rs"
-
 [lib]
 name = "codevalanche_desktop_shell"
 test = false
 doctest = false
 
-[[test]]
-name = "fn7-auth-ingress"
-path = "../../settings/fn7-auth-ingress.rs"

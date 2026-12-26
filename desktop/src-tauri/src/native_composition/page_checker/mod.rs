@@ -180,9 +180,11 @@ fn render(
         .lock()
         .ok()
         .and_then(|entries| {
+            // The palette is the app's: a project that was not opened yet has the last one sent.
             entries
                 .iter()
                 .find(|(id, _)| id == workspace)
+                .or_else(|| entries.back())
                 .map(|(_, palette)| palette.clone())
         })
         .unwrap_or(Value::Null);
@@ -223,11 +225,12 @@ fn render(
                 })
                 .ok()?;
             let draw = format!(
-                "window.drawPageChecks({},{},{},{});true",
+                "window.drawPageChecks({},{},{},{},{});true",
                 json!(source),
                 server::TOKEN_MAP,
                 palette,
-                json!(capture)
+                json!(capture),
+                server::PAGE_DEFAULTS
             );
             // From here on the time is the page's own.
             *draw_deadline.lock().ok()? = Instant::now() + DEADLINE;

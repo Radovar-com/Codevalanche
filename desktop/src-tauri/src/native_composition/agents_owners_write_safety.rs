@@ -283,11 +283,46 @@ fn read_indexed_size(repository_root: &str, path: &str) -> Option<u64> {
     out.trim().parse::<u64>().ok()
 }
 
-/// `restoreFromIndex`: bytes put back, None when git refused or the index
-/// copy is empty too.
-fn restore_from_index(anchor: &Anchor, path: &str) -> Option<u64> {
-    let indexed = read_indexed_size(&anchor.repository_root, path)?;
-    if indexed == 0 {
+/// Git holds the content, and putting it back is left to the person.
+const LEFT_TO_GIT: &str = "left_to_git";
+
+/// Whether the file goes through a filter by the attributes of the folder, of
+/// the index or of the commit before the turn. None is in doubt: Git did not
+/// answer, or the repository's own attributes file takes a filter away.
+fn uses_filter(anchor: &Anchor, path: &str, head_before: Option<&str>) -> Option<bool> {
+    let old = git(Path::new(&anchor.repository_root), &["version"]).is_some_and(|version| too_old(&version));
+    // Before the first commit, a file with that name answers `HEAD`.
+    uses_filter_since(anchor, path, head_before.filter(|head| *head != "HEAD" && !old))
+}
+
+/// `git check-attr --source` came with 2.40.
+fn too_old(version: &str) -> bool {
+    let mut parts = version.trim_start_matches("git version ").split('.').map(|part| part.parse().unwrap_or(u32::MAX));
+    (parts.next().unwrap_or(u32::MAX), parts.next().unwrap_or(u32::MAX)) < (2, 40)
+}
+
+/// Without a commit to ask about, a project that names a filter is in doubt.
+fn uses_filter_since(anchor: &Anchor, path: &str, commit: Option<&str>) -> Option<bool> {
+    let root = Path::new(&anchor.repository_root);
+    let asks = |from: Option<&str>| {
+        codevalanche_projects::git::filter_of(root, path, from, GIT_TIMEOUT).ok().map(|name| name.is_some())
+    };
+    if asks(None)? || asks(Some("--cached"))? || commit.map_or(Some(false), |id| asks(Some(&format!("--source={id}"))))? {
+        return Some(true);
+    }
+    if commit.is_none() && git(root, &["config", "--includes", "--name-only", "--null", "--list"])?.split('\0').any(|key| key.starts_with("filter.")) {
+        return None;
+    }
+    let own = git(root, &["rev-parse", "--git-path", "info/attributes"])?;
+    match std::fs::read_to_string(root.join(own.trim_end_matches(['\r', '\n']))) {
+        Ok(text) => !text.contains("-filter") && !text.contains("!filter"),
+        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+    }.then_some(false)
+}
+
+/// `restoreFromIndex`: bytes put back, None when it was not.
+fn restore_from_index(anchor: &Anchor, path: &str, head_before: Option<&str>) -> Option<u64> {
+    if uses_filter(anchor, path, head_before)? {
         return None;
     }
     git(Path::new(&anchor.repository_root), &["checkout", "--", path])?;
@@ -339,6 +374,8 @@ fn try_finish(b: &WriteSafetyBaseline) -> Option<Value> {
     }
     let head_after = read_head(&anchor.repository_root);
     let rel = |p: &str| anchor.to_workspace_relative(p);
+    let head_before = b.head_before.as_deref();
+    let git_holds = |p: &str| read_indexed_size(&anchor.repository_root, p).is_some_and(|size| size > 0);
     let mut created = Vec::new();
     let mut rewritten = Vec::new();
     let mut deleted = Vec::new();
@@ -398,8 +435,10 @@ fn try_finish(b: &WriteSafetyBaseline) -> Option<Value> {
         if size_after != 0 {
             continue;
         }
-        match restore_from_index(anchor, candidate) {
+        let held = git_holds(candidate);
+        match held.then(|| restore_from_index(anchor, candidate, head_before)).flatten() {
             Some(bytes) => restored.push(json!({"path": rel(candidate), "restoredBytes": bytes})),
+            None if held => unrestored.push(json!({"path": rel(candidate), "reason": LEFT_TO_GIT})),
             None => unrestored.push(json!({
                 "path": rel(candidate),
                 "reason": if untracked_before.contains(candidate.as_str()) { "never_committed" } else { "unsaved_changes_before_run" },

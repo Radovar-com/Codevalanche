@@ -69,6 +69,7 @@ fn configured() -> OidcConfiguration {
         client_id: "desktop".into(),
         scopes: vec!["openid".into(), "email".into(), "offline_access".into()],
         registration_path: Some("/register".into()),
+        start_url: None,
         enabled_brokers: vec!["google".into()],
         idp_hints: std::collections::HashMap::from([(
             "google".to_owned(),
@@ -234,9 +235,15 @@ fn token_invalid_grant_and_unavailability_keep_their_distinct_meaning() {
             401,
             "invalid_grant",
         ),
-        (200, json!({"expires_in":0}), 503, "exchange_invalid"),
-        (200, json!({"expires_in":86401}), 503, "exchange_invalid"),
-        (302, json!({}), 503, "exchange_invalid"),
+        (400, json!({"error_code":"refresh_token_already_used"}), 401, "invalid_grant"),
+        // Answers about the service, not about the saved sign-in: it is kept.
+        (400, json!({"error":"invalid_client"}), 400, "exchange_invalid"),
+        (401, json!({"message":"Invalid API key"}), 401, "exchange_invalid"),
+        (404, json!({"error":"requested path is invalid"}), 404, "exchange_invalid"),
+        // Answers a network in between gave: tried again.
+        (200, json!({"expires_in":0}), 503, "idp_unavailable"),
+        (200, json!({"expires_in":86401}), 503, "idp_unavailable"),
+        (302, json!({}), 503, "idp_unavailable"),
     ] {
         let wire = Wire::new(payload);
         wire.replies.lock().unwrap().back_mut().unwrap().status = status;
@@ -348,6 +355,51 @@ fn discovery_transport_failure_keeps_the_discovery_outage_reason() {
     );
     assert_eq!(reply.status, 503);
     assert_eq!(reply.body["reason"], "discovery_unavailable");
+}
+
+#[test]
+fn discovery_outage_during_refresh_stops_before_token_exchange() {
+    let refresh = br#"{"action":"refresh","refreshToken":"original"}"#;
+    for (response, reason) in [
+        (None, "discovery_unavailable"),
+        (Some((503, "")), "discovery_unavailable"),
+        (Some((200, "  <html>Sign in</html>")), "discovery_unavailable"),
+        (Some((200, "{")), "discovery_invalid"),
+        (Some((200, r#"{"issuer":"https://foreign.test"}"#)), "discovery_issuer_mismatch"),
+        (Some((200, r#"{"issuer":"https://accounts.example.test/realm"}"#)), "discovery_invalid"),
+    ] {
+        let wire = Wire::new(Value::Null);
+        let mut replies = wire.replies.lock().unwrap();
+        replies.clear();
+        if let Some((status, body)) = response {
+            replies.push_back(OidcHttpResponse { status, body: body.as_bytes().to_vec() });
+        }
+        drop(replies);
+        let reply = broker(&wire, true).execute(refresh, 0);
+        assert_eq!(reply.status, 503);
+        assert_eq!(reply.body["reason"], reason, "{response:?}");
+        let requests = wire.requests.lock().unwrap();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0].0, "GET");
+        assert!(requests[0].1.ends_with("/.well-known/openid-configuration"));
+        assert!(requests[0].2.is_empty());
+    }
+}
+
+#[test]
+fn discovery_refusals_and_interactive_markup_stay_definitive() {
+    let refresh = br#"{"action":"refresh","refreshToken":"original"}"#.as_slice();
+    let interactive = br#"{"action":"begin","mode":"signin","redirectUri":"http://localhost/callback"}"#.as_slice();
+    for (action, status, expected) in [(refresh, 401, 401), (refresh, 403, 403), (interactive, 200, 503)] {
+        let wire = Wire::new(Value::Null);
+        wire.replies.lock().unwrap()[0] = OidcHttpResponse { status, body: b"<html>offline</html>".to_vec() };
+        let reply = broker(&wire, false).execute(action, 0);
+        assert_eq!(reply.status, expected);
+        assert_eq!(reply.body["reason"], "discovery_invalid");
+        let requests = wire.requests.lock().unwrap();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0].0, "GET");
+    }
 }
 
 #[test]

@@ -141,9 +141,12 @@ pub fn post(body: &Value) -> ProjectsResult<()> {
             json!(["acknowledgeExternalChanges"]),
             &mut out,
         );
+        if body.get("reviewedStateSha256").is_some() {
+            hash(body.get("reviewedStateSha256"), json!(["reviewedStateSha256"]), &mut out);
+        }
         unknown(
             body,
-            &["action", "undoSnapshotId", "acknowledgeExternalChanges"],
+            &["action", "undoSnapshotId", "acknowledgeExternalChanges", "reviewedStateSha256"],
             json!([]),
             &mut out,
         );

@@ -201,6 +201,16 @@ fn more_unscanned_files_than_the_report_can_name_becomes_a_refusal() {
         "the refusal does not say how many were unaccounted for: {:?}",
         report.errors,
     );
+
+    // A caller in this process gets every name, and then there is no refusal.
+    let whole = find_candidate_paths_while(
+        &fixture.dir, &fixture.catalog, &literal("needle"), &[], &[], false,
+        &IndexLimits::DEFAULT, &|| true,
+    )
+    .expect("candidate scan");
+    assert_eq!(whole.paths, report.paths);
+    assert_eq!(whole.unscanned.len(), MAX_REPORTED_ERRORS + 5);
+    assert!(whole.errors.is_empty(), "{:?}", whole.errors);
 }
 
 #[test]

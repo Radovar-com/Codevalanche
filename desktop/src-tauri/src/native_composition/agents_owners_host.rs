@@ -127,6 +127,22 @@ pub fn bound_host() -> AgentResult<Arc<DesktopRunHost>> {
     HOST.read().unwrap_or_else(|p| p.into_inner()).clone().ok_or_else(host_unavailable)
 }
 
+/// While a Safe Reset runs, nothing starts an agent: not the person, not a
+/// waiting message, not the Coordinator.
+static RESETTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn hold_new_runs(held: bool) {
+    RESETTING.store(held, std::sync::atomic::Ordering::SeqCst);
+}
+pub fn new_runs_held() -> bool {
+    RESETTING.load(std::sync::atomic::Ordering::SeqCst)
+}
+fn starting_host() -> AgentResult<Arc<DesktopRunHost>> {
+    if new_runs_held() {
+        return Err(host_unavailable());
+    }
+    bound_host()
+}
+
 /// The runtime's `host` slot: the bound `DesktopRunHost`, or the absent
 /// host's refusal.
 pub struct LateRunHost;
@@ -135,20 +151,20 @@ impl NativeRunHost for LateRunHost {
         bound_host()?.lock_admission(ctx, scope)
     }
     fn reserve(&self, ctx: &AgentContext, request: &AdmissionRequest) -> AgentResult<Arc<dyn RunReservation>> {
-        bound_host()?.reserve(ctx, request)
+        starting_host()?.reserve(ctx, request)
     }
     fn reserve_send(&self, ctx: &AgentContext, request: &AdmissionRequest, before_issue: &dyn Fn() -> AgentResult<()>)
         -> Result<Arc<dyn RunReservation>, codevalanche_agent_runtime::runtime::SendReservationError> {
         use codevalanche_agent_runtime::runtime::SendReservationError;
-        bound_host().map_err(SendReservationError::Unissued)?.reserve_send(ctx,request,before_issue)
+        starting_host().map_err(SendReservationError::Unissued)?.reserve_send(ctx,request,before_issue)
     }
     fn recover(&self, ctx: &AgentContext, scope: &RunScope, binding: &Value) -> AgentResult<Arc<dyn RunReservation>> {
-        bound_host()?.recover(ctx, scope, binding)
+        starting_host()?.recover(ctx, scope, binding)
     }
     fn renew_unstarted_queue_reservation(
         &self, ctx: &AgentContext, request: &AdmissionRequest, binding: &Value,
     ) -> AgentResult<Arc<dyn RunReservation>> {
-        bound_host()?.renew_unstarted_queue_reservation(ctx, request, binding)
+        starting_host()?.renew_unstarted_queue_reservation(ctx, request, binding)
     }
     fn retained_handoff(
         &self,
@@ -328,7 +344,7 @@ impl NativeAdmissionOwner for Fn4RunAdmission {
         let engine = super::missions::engine();
         codevalanche_missions::mission_finish::check_archive_admission(
             engine.as_ref().map(|e| &e.store), &super::missions::database_path(&ctx.projects.profile_dir),
-            &scope.tenant_id, &scope.workspace_id, &scope.conversation_id,
+            &scope.tenant_id, &scope.workspace_id, &scope.conversation_id, request.by_owner,
         ).map_err(|e| AgentError::new(e.status, e.code, e.message))?;
         self.contexts.record(&request.admission_request_id, &ctx.projects)?;
         Ok(Arc::new(SessionRunGrant {

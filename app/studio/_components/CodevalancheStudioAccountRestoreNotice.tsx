@@ -7,6 +7,7 @@ import { describeCodevalancheAccountAuthError } from "@/lib/codevalanche/session
 import { isCodevalancheRealAccountSession } from "@/lib/codevalanche/session/codevalancheAccountSession"
 import { useCodevalancheSession } from "@/lib/codevalanche/session/useCodevalancheSession.ts"
 import { requestCodevalancheAccountEntry } from "@/lib/codevalanche/session/codevalancheAccountEntryClient"
+import { CodevalancheAccountWorkNotice } from "@/app/studio/_components/CodevalancheAccountWorkNotice"
 import { Button } from "@/components/ui/button"
 import {
   readCodevalancheStudioAccountRestoreFailure,
@@ -108,6 +109,7 @@ export function CodevalancheStudioAccountRestoreNotice(input?: {
       <p className="mt-1 text-xs text-[var(--cv-fg-muted)]">
         {studioT(describeCodevalancheAccountAuthError(failure.errorCode))}
       </p>
+      <CodevalancheAccountWorkNotice />
       <Button
         variant="unstyled"
         size="unstyled"

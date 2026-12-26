@@ -11,8 +11,18 @@ pub(super) enum Run {
     /// empty folder of the app, fsmonitor is off, the index is never
     /// refreshed on its own.
     Read,
+    /// `Read` that nobody asked for, such as whether Undo is offered: an
+    /// object missing from a partial clone is not fetched by a program the
+    /// project names, and no login is asked.
+    Look,
     /// `Read`, with paths read literally (`*` is a file named `*`).
     Literal,
+    /// `Literal`, of what is already on this computer: a partial clone fetches
+    /// nothing for it. Said through the environment, because `--no-lazy-fetch`
+    /// stops a Git older than 2.44 with "unknown option" (Ubuntu 24.04 has
+    /// 2.43). Such a Git may not know `GIT_NO_LAZY_FETCH` either; without a
+    /// protocol its fetch cannot start.
+    Offline,
     /// Settings read as they are (`git config`, `git var`).
     Plain,
     /// A commit or a merge: the hooks run (never `--no-verify`), within the
@@ -77,20 +87,29 @@ pub(super) fn git_run(dir: &Path, args: &[&str], input: Option<Vec<u8>>, run: Ru
     use std::io::{Read, Write};
     let mut full: Vec<String> = Vec::new();
     match run {
-        Run::Read | Run::Literal => {
+        Run::Read | Run::Look | Run::Literal | Run::Offline => {
             full.extend(["--no-optional-locks", "-c", "core.fsmonitor=false", "-c"].map(str::to_owned));
             full.push(format!("core.hooksPath={}", no_hooks_dir()));
         }
         Run::Plain => full.push("--no-optional-locks".into()),
         Run::Hooks => full.extend(["-c", "core.fsmonitor=false"].map(str::to_owned)),
     }
+    if run == Run::Look {
+        full.extend(["-c", "credential.helper=", "-c", "core.askPass=false"].map(str::to_owned));
+    }
     full.extend(args.iter().map(|a| (*a).to_owned()));
     #[cfg(test)]
     git_log().lock().unwrap_or_else(|p| p.into_inner()).push((dir.to_path_buf(), full.clone()));
     let mut command = Command::new("git");
     command.current_dir(dir).args(&full).env("GIT_TERMINAL_PROMPT", "0").env("GCM_INTERACTIVE", "Never").env("GIT_EDITOR", "true");
-    if run == Run::Literal {
+    if run == Run::Look {
+        command.env("GIT_ALLOW_PROTOCOL", "http:https").env("GIT_ASKPASS", "false");
+    }
+    if matches!(run, Run::Literal | Run::Offline) {
         command.env("GIT_LITERAL_PATHSPECS", "1");
+    }
+    if run == Run::Offline {
+        command.env("GIT_NO_LAZY_FETCH", "1").env("GIT_ALLOW_PROTOCOL", "none");
     }
     #[cfg(test)]
     TEST_GIT_GLOBAL.with(|g| if let Some(g) = g.borrow().as_ref() { command.env("GIT_CONFIG_GLOBAL", g); });
@@ -263,7 +282,9 @@ pub(crate) fn work_fingerprint(worktree: &Path) -> Option<String> {
 }
 
 pub(super) fn git(dir: &Path, args: &[&str], run: Run) -> Result<String, (i32, String)> {
-    git_run(dir, args, None, run).map(|out| String::from_utf8_lossy(&out).trim().to_owned())
+    let out = String::from_utf8_lossy(&git_run(dir, args, None, run)?).into_owned();
+    // In a list of names a space belongs to the name.
+    Ok(if args.contains(&"-z") { out } else { out.trim().to_owned() })
 }
 
 pub(super) fn read(dir: &Path, args: &[&str]) -> Result<String, (i32, String)> {
@@ -273,7 +294,7 @@ pub(super) fn read(dir: &Path, args: &[&str]) -> Result<String, (i32, String)> {
 /// Read committed test sources without executing filters, hooks or external diff drivers.
 pub(crate) fn check_blobs(dir: &Path, input: Vec<u8>, sizes_only: bool) -> Option<Vec<u8>> {
     let mode = if sizes_only { "--batch-check" } else { "--batch" };
-    git_run(dir, &["--no-replace-objects", "--no-lazy-fetch", "cat-file", mode], Some(input), Run::Read).ok()
+    git_run(dir, &["--no-replace-objects", "cat-file", mode], Some(input), Run::Offline).ok()
 }
 
 /// Paths given to git on stdin, NUL-separated, read literally.

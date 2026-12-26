@@ -82,7 +82,7 @@ fn renamed_candidate_waits_for_ignored_destination_and_dirty_source_before_deliv
     let (main, wt) = repo(dir.path());
     let w = wt.to_str().unwrap();
     let before = head(&main);
-    let base = worktree_base(w, None).unwrap();
+    let base = worktree_base(w, None, None).unwrap();
     fs::rename(wt.join("checkout.txt"), wt.join("config.local")).unwrap();
     git(&wt, &["add", "-f", "--", "checkout.txt", "config.local"]);
     git(&wt, &["commit", "-qm", "rename"]);

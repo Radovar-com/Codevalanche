@@ -103,6 +103,10 @@ fn n10_a2_02_the_classes_follow_k9_1() {
         ("muse_model_unavailable", Safe),
         // A resumed project session rejected its requested access.
         ("msp_session_unconfirmed", Safe),
+        // Stop, a busy CLI and an unresolved journal owner cannot authorize a restart.
+        ("msp_cancelled", Safe),
+        ("cli_update_cli_in_use", Safe),
+        ("run_recovery_pending", Safe),
         // A bad frame may follow an accepted command. Never replay it.
         ("pi_frame_too_large", Safe),
         ("pi_invalid_frame", Safe),
@@ -138,4 +142,12 @@ fn search_step_projection_failure_never_restarts_the_provider() {
 fn n10_a2_02_an_unknown_code_is_unclassified() {
     assert_eq!(code_of("never_raised_code: detail"), "never_raised_code");
     assert_eq!(class_of("never_raised_code"), None);
+}
+
+/// A Claude answer the run journal did not take whole, and a checker that must
+/// run read-only on Codex: neither is cut off from outside, so neither restarts.
+#[test]
+fn an_incomplete_result_commit_and_a_verifier_off_codex_are_safe() {
+    assert_eq!(class_of("claude_result_commit_incomplete"), Some(FailureClass::Safe));
+    assert_eq!(class_of("verifier_read_only_unavailable"), Some(FailureClass::Safe));
 }

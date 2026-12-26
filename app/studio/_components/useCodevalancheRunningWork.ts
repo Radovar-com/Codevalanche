@@ -35,6 +35,7 @@ import { studioRequest } from "@/lib/client-runtime/studioRequest"
 import { observeCodevalancheAgentRunningWorkStream } from "../../../lib/agent/codevalancheAgentProtocolStreamClient.ts"
 import featureFlagDefaults from "../../../lib/desktop/codevalancheFeatureFlagDefaults.json" with { type: "json" }
 import { agentMessageRoutes } from "../../../lib/generated/contracts/agent-message/index.ts"
+import { codevalancheRunStreamSeats } from "../../../lib/client-runtime/codevalancheRunStreamSeats.ts"
 import { useCallback, useMemo, useSyncExternalStore } from "react"
 import {
   beginCodevalancheSessionBoundRequest,
@@ -155,7 +156,13 @@ function waitForRunningWorkReconnect(owner: RunningWorkStreamOwner) {
 }
 
 async function watchLiveRunningWork(owner: RunningWorkStreamOwner) {
-  while (!owner.stop.signal.aborted && owner.scope === notificationSessionScope()) {
+  const releaseSeat = codevalancheRunStreamSeats.holdFixed()
+  try {
+    await keepWatching()
+  } finally {
+    releaseSeat()
+  }
+  async function keepWatching() { while (!owner.stop.signal.aborted && owner.scope === notificationSessionScope()) {
     const attachment = attachStudioEngineRunningWorkObservation(owner.scope)
     if (!attachment) return
     const connection = new AbortController()
@@ -196,7 +203,7 @@ async function watchLiveRunningWork(owner: RunningWorkStreamOwner) {
     owner.snapshot.resolve()
     owner.snapshot = Promise.withResolvers<void>()
     await waitForRunningWorkReconnect(owner)
-  }
+  } }
 }
 
 function syncLiveRunningWork() {
@@ -489,6 +496,32 @@ export function subscribeCodevalancheRunningWork(
 }
 
 /**
+ * One run, told when what it is changes (its state, a request for the person, its
+ * end), not when it only writes. `healthy`: a change is told as it happens.
+ */
+export function watchCodevalancheRunningWorkRun(runId: string, onChange: () => void): { healthy(): boolean; release(): void } {
+  // Without a window there is no shared list to watch: the run is read at its own pace.
+  if (typeof document === "undefined") return { healthy: () => false, release() {} }
+  const read = (items: readonly CodevalancheRunningWorkItem[]) => {
+    const run = items.find(item => item.runId === runId)
+    return run ? JSON.stringify([run.status, run.needsAttention, run.attentionId, run.attentionRevision, run.attentionCount, run.liveness]) : ""
+  }
+  let last: string | null = null
+  const release = subscribeCodevalancheRunningWork(next => {
+    const now = read(next.items)
+    if (last !== null && now !== last) onChange()
+    last = now
+  })
+  return {
+    healthy: () => {
+      const scope = notificationSessionScope()
+      return runningWorkStreamEnabled && scope !== null && hasCodevalancheRunningWorkStreamSnapshot(scope)
+    },
+    release,
+  }
+}
+
+/**
  * One read now, between two ticks; settles when the answer (a 304 included) is in.
  *
  * A read already in flight may have been asked before the change the caller
@@ -667,7 +700,7 @@ function selectedRunningWork({ fields, workspaceId, conversationId }: RunningSel
   let selected = EMPTY_STUDIO_RUNNING_WORK
   return () => {
     const snapshot = readCurrentRunningWorkSnapshot()
-    if (source === snapshot.items && selected.sessionScope === snapshot.sessionScope) return selected
+    if (source === snapshot.items && selected.sessionScope === snapshot.sessionScope && selected.loaded === snapshot.loaded) return selected
     source = snapshot.items
     let items = source
     if (workspaceId !== undefined && conversationId !== undefined) {
@@ -677,7 +710,7 @@ function selectedRunningWork({ fields, workspaceId, conversationId }: RunningSel
       items = source.filter(row => row.workspaceId === workspaceId)
     }
     const previous = selected.items
-    if (selected.sessionScope !== snapshot.sessionScope || previous.length !== items.length ||
+    if (selected.sessionScope !== snapshot.sessionScope || selected.loaded !== snapshot.loaded || previous.length !== items.length ||
       items.some((row, i) => row !== previous[i] && fields.some(field => row[field] !== previous[i]![field]))) {
       selected = { ...snapshot, items }
     }
@@ -687,7 +720,7 @@ function selectedRunningWork({ fields, workspaceId, conversationId }: RunningSel
 
 export function useCodevalancheRunningWork<const K extends Field>(
   input: RunningWorkOptions & RunningSelection & { fields: readonly K[] },
-): { items: readonly Pick<CodevalancheRunningWorkItem, K>[]; refresh: () => void }
+): { items: readonly Pick<CodevalancheRunningWorkItem, K>[]; loaded: boolean; refresh: () => void }
 export function useCodevalancheRunningWork(input?: RunningWorkOptions): CodevalancheRunningWorkState
 export function useCodevalancheRunningWork(input?: RunningWorkOptions & Partial<RunningSelection>) {
   const enabled = input?.enabled ?? true

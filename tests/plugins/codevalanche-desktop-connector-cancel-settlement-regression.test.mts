@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import path from "node:path"
 import os from "node:os"
 import test, { mock } from "node:test"
+import { stageCodevalancheTestSecretCustody } from "../_helpers/codevalancheTestSecretCustody.mts"
 import {
   buildCodevalancheConnectorLoopbackCopy,
   type CodevalancheConnectorLoopbackCallback,
@@ -44,7 +45,7 @@ async function harness(t: test.TestContext) {
   const tokenStarted = deferred<void>()
   const issuer = "https://issuer.example.test"
   const resourceUrl = "https://mcp.example.test/mcp"
-  const env = { CODEVALANCHE_DESKTOP_USER_DATA_DIR: root,
+  const env = { ...await stageCodevalancheTestSecretCustody(root), CODEVALANCHE_DESKTOP_USER_DATA_DIR: root,
     CODEVALANCHE_DESKTOP_SETTINGS_PATH: path.join(root, "settings.json") }
   const deps = {
     env, definitions: [{ id: "hunt-z22", name: "Hunt Z22 Connector", resourceUrl,

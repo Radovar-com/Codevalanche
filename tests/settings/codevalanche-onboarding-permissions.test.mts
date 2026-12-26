@@ -110,7 +110,7 @@ test("#99: no level copy is left to explain an agent's rights or name a harness,
     assert.doesNotMatch(readFileSync(path.join(ROOT, file), "utf8"), LEVEL_KEY, file)
   }
   const bundles = readdirSync(path.join(ROOT, "lib/localization/bundles")).filter((name) => name.endsWith("Settings.ts"))
-  assert.equal(bundles.length, 17)
+  assert.equal(bundles.length, 18)
   for (const name of bundles) {
     assert.doesNotMatch(readFileSync(path.join(ROOT, "lib/localization/bundles", name), "utf8"), LEVEL_KEY, name)
   }

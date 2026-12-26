@@ -5,16 +5,23 @@
 //! the flag the route's domain polls. Before this, every native conversation
 //! route got a fresh `AtomicBool::new(false)` nothing could set, so an abandoned
 //! transcription kept computing and held up the next one.
+//!
+//! The request also carries its deadline: the moment by which the page should
+//! have an answer, counted from when the ingress admitted it. A wait further
+//! down (a kernel host slot) uses what is left of it instead of a fresh wait
+//! of its own, so the waits never add up.
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc,
     },
+    time::Instant,
 };
 
 thread_local! {
     static CURRENT: RefCell<Option<Arc<AtomicBool>>> = const { RefCell::new(None) };
+    static DEADLINE: Cell<Option<Instant>> = const { Cell::new(None) };
 }
 
 /// Raises its flag when dropped before [`Watch::answered`]: the request's
@@ -62,6 +69,24 @@ pub fn serving<T>(flag: Arc<AtomicBool>, serve: impl FnOnce() -> T) -> T {
     }
     let _restore = Restore(CURRENT.with(|current| current.borrow_mut().replace(flag)));
     serve()
+}
+
+/// [`serving`], with `deadline` as this thread's [`deadline`].
+pub fn serving_until<T>(flag: Arc<AtomicBool>, deadline: Instant, serve: impl FnOnce() -> T) -> T {
+    struct Restore(Option<Instant>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            DEADLINE.with(|current| current.set(self.0));
+        }
+    }
+    let _restore = Restore(DEADLINE.with(|current| current.replace(Some(deadline))));
+    serving(flag, serve)
+}
+
+/// When the request this thread is serving should be answered by, if the
+/// ingress set it (none outside a request).
+pub fn deadline() -> Option<Instant> {
+    DEADLINE.with(Cell::get)
 }
 
 /// The flag of the request this thread is serving, or one nothing raises

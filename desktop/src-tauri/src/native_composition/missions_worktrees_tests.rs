@@ -181,6 +181,42 @@ fn n10_g3b_f1_ask_setup_without_yes_starts_and_runs_nothing() {
         serde_json::from_reader(fs::File::open(receipt_path(&path).unwrap()).unwrap()).unwrap();
     assert_eq!(receipt.phase, "awaiting_setup");
 }
+/// V16 (23 Dec 2026): preparing an agent's copy ran the project's setup
+/// command, and Git, with the app's whole environment: its session secrets and
+/// saved provider keys included. They get the person's terminal and the
+/// project's own values, and only that.
+#[test]
+fn the_copys_preparation_never_gets_what_the_app_holds_for_itself() {
+    use super::super::child_environment_tests::{app_environment, witnessed, PERSONS_OWN};
+    let (dir, _repo, path) = checkout();
+    let mut p = project();
+    p.settings.agent_env.insert("PROJECT_OWN".into(), "kept".into());
+    p.settings.agent_env.insert("PORT".into(), "3000".into());
+    let (app, internal) = app_environment(&dir.path().join("profile"));
+    let env = environment(&p, &app);
+    let seen = dir.path().join("seen.txt");
+    p.settings.setup_command = Some(if cfg!(windows) {
+        format!("(for /f \"delims==\" %v in ('set') do @echo %v)>\"{}\"", seen.display())
+    } else {
+        format!("/usr/bin/env | /bin/sed -n 's/^\\([A-Za-z_][A-Za-z0-9_]*\\)=.*/\\1/p' > '{}'", seen.display())
+    });
+    prepare(&path, &p, &request(&path), &env).unwrap();
+    let names = witnessed(&fs::read_to_string(&seen).unwrap());
+    let leaked: Vec<_> = internal.iter().filter(|name| *name != "PORT" && names.contains(*name)).collect();
+    assert!(leaked.is_empty(), "the setup command was handed {leaked:?}");
+    for own in ["PATH", "PROJECT_OWN", "PORT", PERSONS_OWN] {
+        assert!(names.contains(own), "{own} is the person's or the project's");
+    }
+    // A key the project names for its own copies is the project's, not the app's.
+    let (_dir, _repo, path) = checkout();
+    p.settings.agent_env.insert("OPENAI_API_KEY".into(), "project-key".into());
+    p.settings.setup_command = Some(if cfg!(windows) {
+        "if not \"%OPENAI_API_KEY%\"==\"project-key\" exit /b 1".into()
+    } else {
+        "test \"$OPENAI_API_KEY\" = project-key".into()
+    });
+    prepare(&path, &p, &request(&path), &environment(&p, &app)).unwrap();
+}
 #[test]
 fn n10_g3b_04_setup_failure_is_safe_and_masks_private_output() {
     let (_dir, _repo, path) = checkout();
@@ -294,7 +330,7 @@ fn n10_g3b_private_environment_overrides_only_the_named_keys() {
 #[test]
 fn n10_g3b_messages_cover_all_product_locales() {
     let all: Value = serde_json::from_str(include_str!("missions_worktree_messages.json")).unwrap();
-    assert_eq!(all.as_object().unwrap().len(), 17);
+    assert_eq!(all.as_object().unwrap().len(), 18);
     for (_, rows) in all.as_object().unwrap() {
         assert_eq!(rows.as_array().unwrap().len(), 10);
         assert!(rows

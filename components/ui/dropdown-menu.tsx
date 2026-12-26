@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch'
 
 import { cn } from '@/lib/utils'
 import { useSurfaceMotionRef } from '@/hooks/use-surface-motion-ref'
+import { closingMenuPointerProps } from '@/lib/ui/closing-menu-pointer'
 import { useOverlayWheelRef } from '@/hooks/use-overlay-wheel-ref'
 import { useCodevalancheTextDirection } from '@/lib/localization/codevalancheLocalizationRuntime'
 import {
@@ -170,6 +171,7 @@ function DropdownMenuItem({
         className,
       )}
       {...props}
+      {...closingMenuPointerProps(props)}
     />
   )
 }
@@ -191,6 +193,7 @@ function DropdownMenuCheckboxItem({
       )}
       checked={checked}
       {...props}
+      {...closingMenuPointerProps(props)}
     >
       <span aria-hidden className={PLATFORM_OVERLAY_SELECTION_INDICATOR_CLASS}>
         <DropdownMenuPrimitive.ItemIndicator>
@@ -236,6 +239,7 @@ function DropdownMenuRadioItem({
         className,
       )}
       {...props}
+      {...closingMenuPointerProps(props)}
     >
       {indicator === 'custom' ? null : <span aria-hidden className={PLATFORM_OVERLAY_SELECTION_INDICATOR_CLASS}>
         <DropdownMenuPrimitive.ItemIndicator>
@@ -338,6 +342,7 @@ function DropdownMenuSwitchItem({
       onCheckedChange={value => onCheckedChange(value === true)}
       onSelect={event => { onSelect?.(event); event.preventDefault() }}
       {...props}
+      {...closingMenuPointerProps(props)}
     >
       {description ? (
         <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -376,6 +381,7 @@ function DropdownMenuItemAction({ className, onSelect, ...props }: React.Compone
       )}
       onSelect={event => { onSelect?.(event); event.preventDefault() }}
       {...props}
+      {...closingMenuPointerProps(props)}
     />
   )
 }
@@ -406,6 +412,7 @@ function DropdownMenuSubTrigger({
         className,
       )}
       {...props}
+      {...closingMenuPointerProps(props)}
     >
       {children}
       <ChevronRightIcon className="ms-auto size-[var(--cv-icon)] rtl:rotate-180" />

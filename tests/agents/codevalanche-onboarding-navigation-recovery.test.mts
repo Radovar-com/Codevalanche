@@ -103,7 +103,7 @@ test("the local-model Settings action opens Local AI even when a provider target
   const destinations: string[] = []
   const run = await callback(OVERLAY, "runModelPathAction", {
     useCallback: (fn: unknown) => fn, setActionMessage: () => {}, setSignInLink: () => {}, setBusyTargetKind: () => {},
-    mounted: { current: true }, refresh: () => {}, modelPathStatuses: [],
+    mounted: { current: true }, refresh: () => {}, readSecrets: async () => {}, modelPathStatuses: [],
     targets: [
       { kind: "settings_section", settingsSection: "providers" },
       { kind: "settings_section", settingsSection: "localAi" },

@@ -7,6 +7,9 @@ mod compatible_reads;
 #[path = "store_recovery.rs"]
 mod recovery;
 
+#[path = "store_website_choice.rs"]
+mod website_choice;
+
 use crate::{SETTINGS_SCHEMA_VERSION, SettingsProjection};
 use crate::document_patch::{parse_document, patch_document};
 use crate::json::JsonValue as Value;
@@ -16,7 +19,7 @@ use crate::normalize::{
     default_settings, export_settings, normalize_document, parse_settings, redact_settings,
     revision, validate_settings,
 };
-use codevalanche_fs_journal::{
+use codevalanche_fs_atomic::{
     atomic::{stage_writable_file_with, AtomicWriteOptions}, FsError, FsErrorCode, FsLimits,
 };
 use std::{
@@ -190,7 +193,11 @@ impl SettingsStore {
             Ok(bytes) => self.decode_document(&bytes, strict),
             Err(e) => {
                 let missing = e.kind() == io::ErrorKind::NotFound;
-                let mut settings = default_settings();
+                let mut settings = if missing {
+                    default_settings()
+                } else {
+                    self.settings_without_a_readable_file()
+                };
                 if missing {
                     if let Some(fields) = settings.as_object_mut() {
                         fields.insert("git".into(), new_profile_git());
@@ -242,6 +249,7 @@ impl SettingsStore {
         match normalized {
             Ok(parsed) => {
                 let mut settings = redact_settings(&parsed.settings);
+                self.remember_website_choice(&settings["browser"]);
                 if document
                     .as_ref()
                     .is_ok_and(|saved| saved["localization"].get("uiLocale").is_none())
@@ -259,7 +267,7 @@ impl SettingsStore {
                 }
             }
             Err(error) => Loaded {
-                settings: default_settings(),
+                settings: self.settings_without_a_readable_file(),
                 document: None,
                 source: "default",
                 state: if unsupported {
@@ -659,6 +667,7 @@ impl SettingsStore {
                 persist_settings(&path, &merged)?;
             }
         }
+        self.remember_website_choice(&merged["browser"]);
         if recovering || [
             "providers",
             "providerOrder",
@@ -709,14 +718,14 @@ fn now_ms() -> i64 {
         .unwrap_or_default()
         .as_millis() as i64
 }
-fn acquire(path: &Path) -> io::Result<codevalanche_fs_journal::lock::DirectoryLockGuard> {
+fn acquire(path: &Path) -> io::Result<codevalanche_fs_atomic::lock::DirectoryLockGuard> {
     fs::create_dir_all(path.parent().unwrap())?;
     let lock = PathBuf::from(format!("{}.write.lock", path.display()));
     let started = Instant::now();
     loop {
         recover_legacy_lock(&lock)?;
         if let Some(guard) =
-            codevalanche_fs_journal::lock::try_acquire_directory(&lock, now_ms(), 30000)
+            codevalanche_fs_atomic::lock::try_acquire_directory(&lock, now_ms(), 30000)
                 .map_err(|_| io::Error::other("settings_write_lock_failed"))?
         {
             return Ok(guard);
@@ -739,7 +748,7 @@ fn recover_legacy_lock(lock: &Path) -> io::Result<()> {
     }
     let migration = PathBuf::from(format!("{}.migration", lock.display()));
     let Some(_guard) =
-        codevalanche_fs_journal::lock::try_acquire_directory(&migration, now_ms(), 10000)
+        codevalanche_fs_atomic::lock::try_acquire_directory(&migration, now_ms(), 10000)
             .map_err(|_| io::Error::other("settings_write_lock_failed"))?
     else {
         return Ok(());
@@ -747,7 +756,7 @@ fn recover_legacy_lock(lock: &Path) -> io::Result<()> {
     let source = fs::read(lock)?;
     // Deny replacing the legacy file during its final read/check/rename. A
     // legacy writer with an incompatible open handle keeps ownership.
-    let file = match codevalanche_fs_journal::atomic::open_with_options(lock, |options| {
+    let file = match codevalanche_fs_atomic::atomic::open_with_options(lock, |options| {
         options.read(true).write(true);
         #[cfg(windows)]
         {
@@ -774,7 +783,7 @@ fn recover_legacy_lock(lock: &Path) -> io::Result<()> {
         std::process::id(),
         uuid::Uuid::new_v4()
     ));
-    match codevalanche_fs_journal::atomic::move_entry(lock, &aside) {
+    match codevalanche_fs_atomic::atomic::move_entry(lock, &aside) {
         Ok(()) => {
             fs::remove_file(aside)?;
             let cleanup = PathBuf::from(format!("{}.cleanup", lock.display()));

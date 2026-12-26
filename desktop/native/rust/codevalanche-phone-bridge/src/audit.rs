@@ -239,6 +239,15 @@ impl BridgeAuditLog {
 
     /// The last `limit` entries (1..=200) and whether the whole chain is intact.
     pub fn read(&self, limit: Option<usize>) -> AuditRead {
+        self.read_where(limit, |_| true)
+    }
+
+    /// The last `limit` entries of ONE device; the check covers the whole chain.
+    pub fn read_device(&self, device_id: &str, limit: Option<usize>) -> AuditRead {
+        self.read_where(limit, |entry| entry.get("deviceId").and_then(OrderedValue::as_str) == Some(device_id))
+    }
+
+    fn read_where(&self, limit: Option<usize>, keep: impl Fn(&OrderedValue) -> bool) -> AuditRead {
         let bounded = limit.filter(|l| *l > 0).unwrap_or(BRIDGE_AUDIT_READ_LIMIT).clamp(1, BRIDGE_AUDIT_READ_LIMIT);
         let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         let text = match self.load_text() {
@@ -249,8 +258,9 @@ impl BridgeAuditLog {
         };
         let entries = parse_audit_lines(&text);
         let check = verify_bridge_audit_chain(&entries);
-        let start = entries.len().saturating_sub(bounded);
-        let tail = entries[start..].iter().filter(|e| matches!(e, OrderedValue::Object(_) | OrderedValue::Array(_))).map(OrderedValue::to_value).collect();
+        let kept: Vec<&OrderedValue> = entries.iter().filter(|entry| keep(entry)).collect();
+        let start = kept.len().saturating_sub(bounded);
+        let tail = kept[start..].iter().copied().filter(|e| matches!(e, OrderedValue::Object(_) | OrderedValue::Array(_))).map(OrderedValue::to_value).collect();
         match check {
             ChainCheck::Ok { .. } => AuditRead { ok: true, entries: tail, total: entries.len(), chain_valid: true, corrupt_index: None, error: None },
             ChainCheck::Broken { index, .. } => AuditRead {

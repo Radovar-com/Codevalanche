@@ -17,8 +17,8 @@ const section = "app/studio/settings/_components/CodevalancheDesktopImportSectio
 const modelFile = "app/studio/settings/_components/codevalancheDesktopImportSectionModel.ts"
 const retryWords: Record<string, RegExp> = {
   en: /try again/iu, ro: /încearcă din nou/iu, de: /erneut/iu, es: /(?:vuelve a intentarlo|inténtalo de nuevo)/iu,
-  fr: /réessaye/iu, it: /riprova/iu, "pt-BR": /tente novamente/iu, ru: /попробуй/iu,
-  tr: /tekrar dene/iu, id: /coba lagi/iu, vi: /thử lại/iu, hi: /फिर से/iu,
+  fr: /réessayez/iu, it: /riprova/iu, "pt-BR": /tente novamente/iu, ru: /повторите/iu,
+  ta: /மீண்டும்/iu, tr: /(?:yeniden|bir daha) deneyin/iu, id: /coba lagi/iu, vi: /thử lại/iu, hi: /फिर से/iu,
   ja: /もう一度/iu, ko: /다시/iu, "zh-Hans": /重试/u, "zh-Hant": /重試/u, ar: /حاول مرة أخرى/u,
 }
 
@@ -57,7 +57,7 @@ test("archive run outcomes, history and unavailable-source messages do not rende
   assertNoTechnicalText([history, source, model.formatCodevalancheDesktopImportRunOutcome(RUN)])
 })
 
-test("failed archive load stays specific and hides technical text for all 17 locales", async () => {
+test("failed archive load stays specific and hides technical text for all 18 locales", async () => {
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const fixture = mount(locale, async () => ({ json: async () => ({ ok: false, error: RAW }) }))
     try {
@@ -71,7 +71,7 @@ test("failed archive load stays specific and hides technical text for all 17 loc
   }
 })
 
-test("archive sync, scan and ChatGPT request failures hide service errors in all 17 locales", async () => {
+test("archive sync, scan and ChatGPT request failures hide service errors in all 18 locales", async () => {
   for (const locale of CODEVALANCHE_UI_LOCALE_TAGS) {
     const fixture = mount(locale, async (url, init) => ({ json: async () => init?.method === "POST"
       ? { ok: false, error: RAW }
@@ -235,7 +235,7 @@ test("shared profiles explain duplicate risk and only name usable original sourc
       assertNoTechnicalText(fixture.tree)
     } finally { fixture.unmount() }
   }
-  assert.equal(versions.size, 17)
+  assert.equal(versions.size, 18)
 })
 
 test("settings separate an installed app from a profile and allow a fresh empty preview", () => {

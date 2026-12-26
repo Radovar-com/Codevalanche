@@ -268,7 +268,7 @@ pub mod test_pack {
         let payload = base.join("payloads").join(format!("{PACK_ID}-r{revision}"));
         std::fs::create_dir_all(&payload).map_err(|e| e.to_string())?;
         let exe = payload.join(entrypoint);
-        codevalanche_fs_journal::atomic::write_scratch_file(&exe, bytes).map_err(|e| e.to_string())?;
+        codevalanche_fs_atomic::atomic::write_scratch_file(&exe, bytes).map_err(|e| e.to_string())?;
         let mut pointer = serde_json::json!({
             "format": RUNTIME_PACK_ACTIVATION_FORMAT,
             "packId": PACK_ID,
@@ -283,7 +283,7 @@ pub mod test_pack {
             "payload": [{"file": entrypoint, "sizeBytes": bytes.len(), "sha256": hash(bytes)}],
         });
         let activation = base.join(format!("active-{PACK_ID}.json"));
-        codevalanche_fs_journal::atomic::replace_file(&activation, pointer.to_string().as_bytes()).map_err(|e| e.to_string())?;
+        codevalanche_fs_atomic::atomic::replace_file(&activation, pointer.to_string().as_bytes()).map_err(|e| e.to_string())?;
         Ok((activation, exe))
     }
 }

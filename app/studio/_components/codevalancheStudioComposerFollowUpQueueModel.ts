@@ -173,34 +173,43 @@ export function selectStudioComposerFollowUpListedRows<
 }
 
 /**
- * SOL-24n 0026 (1.1.75 R2, drum-22): the app's queue starts the next row by
- * itself when a turn ends, and the conversation draws that run's own user
- * bubble from its first event (`submittedAt` = the row's `createdAt`, the
- * row's words) -- before the queue snapshot here has caught up and stopped
- * listing the row as waiting. For that moment Q1 stood twice: once as the
- * run's bubble, once as the waiting bubble under it. A listed row whose run's
- * bubble is already in the conversation (same moment to the millisecond, same
- * words, bound to a run) is that bubble, so it is not drawn again.
+ * The queue's rows the conversation draws itself, under its turns: every row
+ * whose message is not a turn there yet.
+ *
+ * When a turn ends the queue starts its next row by itself, and the row, its
+ * run and the run's prompt reach this window by separate reads, in any order.
+ * The prompt is often first (the server writes it before the queue stops
+ * listing the row), so for seconds the message stood twice; when the queue's
+ * read came first, it stood nowhere. So a row is drawn until its own prompt is
+ * there, and not after: the prompt names the row it was (`queueRowId`), and a
+ * row that knows its run finds the prompt by it. A claimed row whose run never
+ * starts goes back to waiting and was on screen all along.
+ *
+ * RETIRED HERE: pairing by time and words. The server re-dates a prompt that
+ * waited, so the times differed; and the same words sent twice are two messages.
+ *
+ * A row a Steer is delivering is not drawn: the live run's own rows show it.
  */
 export function selectStudioQueuedRowsNotYetInConversation<
-  T extends { readonly body: string; readonly createdAt: string; readonly displayBody?: string | null },
+  T extends {
+    readonly queueRowId?: string
+    readonly queueDelivery?: Readonly<{ state: string; steer?: true; serverRunId?: string | null }> | null
+  },
 >(
   rows: readonly T[],
   turns: readonly {
     readonly role: string
-    readonly body: string
     readonly runId?: string | null
-    readonly createdAt?: string | null
-    readonly localEntry?: { readonly createdAt?: string | null } | null
+    readonly serverEntry?: { readonly queueRowId?: string } | null
+    readonly localEntry?: { readonly queueRowId?: string } | null
   }[],
 ): T[] {
-  const started = turns.filter((turn) => turn.role === "user" && turn.runId?.trim())
-  if (started.length === 0) return [...rows]
-  return rows.filter((row) => {
-    const words = new Set([row.body.trim(), row.displayBody?.trim() ?? ""].filter(Boolean))
-    return !started.some((turn) => (turn.createdAt === row.createdAt || turn.localEntry?.createdAt === row.createdAt)
-      && words.has(turn.body.trim()))
-  })
+  const prompts = turns.filter((turn) => turn.role === "user")
+  const rowIds = new Set(prompts.flatMap((turn) => [turn.serverEntry?.queueRowId, turn.localEntry?.queueRowId]))
+  const runIds = new Set(prompts.map((turn) => turn.runId))
+  return rows.filter(({ queueRowId, queueDelivery }) => !queueDelivery?.steer
+    && !(queueRowId && rowIds.has(queueRowId))
+    && !(queueDelivery?.serverRunId && runIds.has(queueDelivery.serverRunId)))
 }
 
 export function describeStudioComposerFollowUpQueue(

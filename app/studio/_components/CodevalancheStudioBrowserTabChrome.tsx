@@ -1,6 +1,6 @@
 "use client"
 import { InlineAlertSurface } from "@/components/ui/dialog"
-import { EmptyState } from "@/components/ui/screen-states"
+import { EmptyState, ErrorState } from "@/components/ui/screen-states"
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 import { useState, type ReactNode } from "react"
 import { AppWindow, Download, Earth as Globe2, History, Plus, ShieldQuestion, Trash2, X } from "@/components/ui/icons"
@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/ui/input"
 import { StatusPill } from "@/components/ui/status"
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
+import { translateCodevalancheSettings as settingsT } from "@/lib/localization/codevalancheSettingsLocalization.ts"
 import { isSecondSignIn } from "./codevalancheStudioUserBrowserTabsModel"
 import type { CodevalancheUserBrowserTab } from "@/lib/codevalanche/browser/codevalancheUserBrowserContracts.ts"
 import type { CodevalancheDesktopBrowserConsentDecision, CodevalancheDesktopBrowserConsentRequest } from "@/lib/desktop/codevalancheDesktopBrowserConsent.ts"
@@ -248,6 +249,9 @@ export function CodevalancheStudioBrowserDataPanel(input: {
   sharedHistory?: boolean
   history: readonly CodevalancheDesktopBrowserHistoryEntry[]
   downloads: readonly CodevalancheDesktopBrowserDownloadEntry[]
+  /** The last read of this list failed; the rows are what was read before. */
+  readFailed?: boolean
+  onRetry?: () => void
   onOpenUrl: (url: string) => void
   onRemoveHistoryEntry: (entry: CodevalancheDesktopBrowserHistoryEntry) => void
   onClose: () => void
@@ -273,7 +277,12 @@ export function CodevalancheStudioBrowserDataPanel(input: {
             {studioT("studio.browser.sharedHistory")}
           </p>
         ) : null}
-        {rows.length === 0 ? (
+        {input.readFailed && input.onRetry ? (
+          <ErrorState presentation="panel" testId="codevalanche-browser-data-read-failed"
+            message={settingsT(isHistory ? "settings.browser.historyLoadFailed" : "settings.browser.downloadsLoadFailed")}
+            retryLabel={studioT("studio.core.retry")} onRetry={input.onRetry} />
+        ) : null}
+        {rows.length === 0 ? input.readFailed ? null : (
           <EmptyState message={isHistory ? studioT("studio.remaining.browserHistoryEmpty") : studioT("studio.remaining.browserDownloadsEmpty")} actionLabel={studioT("studio.core.close")} onAction={input.onClose} />
         ) : isHistory ? input.history.map((entry) => (
           <Card variant="inset" padding="sm" key={entry.url} data-testid="codevalanche-browser-history-row" className="flex items-center gap-2">

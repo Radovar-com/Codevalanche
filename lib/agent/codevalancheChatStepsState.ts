@@ -13,6 +13,7 @@ import { CODEVALANCHE_AGENT_RUN_STEPS_FORMAT, CODEVALANCHE_AGENT_RUN_STEP_LIMITS
 export type { CodevalancheAgentRunStepKind, CodevalancheAgentRunStepStatus, CodevalancheAgentRunStepFileAction, CodevalancheAgentRunStep, CodevalancheAgentRunNarration, CodevalancheAgentRunAnswerMark } from "./codevalancheAgentRunStepModel.ts"
 // The wire parser lives beside the fold (11 Oct 2026, size ceiling); callers keep importing it from here.
 export { parseCodevalancheAgentRunStepsSnapshot } from "./codevalancheAgentRunStepsWire.ts"
+import { narrateCodevalancheAgentRunNotice, STEER_DELIVERED_PREFIX, STEER_WITHDRAWN_PREFIX, type MutableNarration } from "./codevalancheChatStepsNarration.ts"
 import { readCodevalancheAgentBudgetNote } from "./codevalancheAgentRunLimitPolicy.ts" // UPF 1.5/S4: a run-limit or workspace-budget warning, said in the person's language
 
 /**
@@ -150,17 +151,6 @@ type MutableStep = {
   cache: { version: number; value: CodevalancheAgentRunStep } | null
 }
 
-type MutableNarration = {
-  id: string
-  kind: CodevalancheAgentRunNarration["kind"]
-  /** Raw text; bounded and redacted when presented. */
-  text: string
-  /** A steer's own message id (from the delivery record or the harness's echo), to join the two. */
-  messageId: string | null
-  beforeStepId: string | null
-  runLimit?: CodevalancheAgentRunNarration["runLimit"] // UPF 1.5: a run-limit warning's fields
-}
-
 const SEMANTIC_PREFIX_PATTERN =
   /^\{"schema":"(?:codevalanche|creator)\.harness_semantic_event\.v1","harnessId":"([^"]*)","eventType":"([^"]*)"/u
 const CODEX_ITEM_EVENT_TYPES: ReadonlySet<string> = new Set([
@@ -179,13 +169,6 @@ const CODEX_WARNING_EVENT_TYPES: ReadonlySet<string> = new Set([
 ])
 /** The harness turn itself and the planner: containers of steps, never steps. */
 const NON_STEP_CAPABILITIES: ReadonlySet<string> = new Set(["external_agent.run", "planner.propose"])
-/**
- * Lane D3: the record a harness provider writes when a steered message reached
- * the live turn (`codevalanche.harness_steer_delivered.v1`, see
- * `codevalancheAgentHarnessTelemetry.ts`). Its key order is fixed by the
- * builder, so a prefix says what the line is without parsing it.
- */
-const STEER_DELIVERED_PREFIX = "{\"format\":\"codevalanche.harness_steer_delivered.v1\""
 // Built from raw text, as `codevalancheAgentErrorPresentation.ts` builds its
 // own: terminal output is exactly where control characters are expected.
 
@@ -393,8 +376,7 @@ export function createCodevalancheChatStepsState(input: {
 
   /** The delivery record of a steered message: where it entered the turn, even when no echo follows. */
   function acceptSteerDelivered(): boolean {
-    const record = isRecord(currentWire) ? currentWire : null
-    const messageId = readString(record?.messageId)
+    const messageId = readString(isRecord(currentWire) ? currentWire.messageId : null)
     if (!messageId || steerByMessageId.has(messageId)) return false
     // The echo came first and carried no client id: it is this message, and now says which.
     const echoed = findNewestSteer((steer) => steer.messageId === null)
@@ -405,6 +387,14 @@ export function createCodevalancheChatStepsState(input: {
     }
     recordNarration({ id: `steer:${messageId}`, kind: "steer", text: "", messageId, beforeStepId: null })
     return true
+  }
+
+  function acceptSteerWithdrawn(): boolean {
+    const item = steerByMessageId.get(readString(isRecord(currentWire) ? currentWire.messageId : null) ?? "")
+    if (!item) return false
+    for (const kept of [steerByMessageId, narrationById]) for (const [id, known] of kept) if (known === item) kept.delete(id)
+    pendingNarration = pendingNarration.filter((pending) => pending !== item)
+    return narration.splice(narration.indexOf(item), 1).length > 0
   }
 
   function findNewestSteer(matches: (steer: MutableNarration) => boolean): MutableNarration | undefined {
@@ -571,6 +561,11 @@ export function createCodevalancheChatStepsState(input: {
   // ── harness evidence ────────────────────────────────────────────────────
 
   function acceptEvidence(event: CodevalancheAgentEvent, payload: Record<string, unknown>): boolean {
+    if (payload.kind === "summary") {
+      const notice = narrateCodevalancheAgentRunNotice(event.seq, payload.notice)
+      if (notice) recordNarration(notice)
+      return notice !== null
+    }
     if (payload.kind !== "stream_json") return false
     const content = typeof payload.content === "string" ? payload.content : ""
     if (!content) return false
@@ -946,6 +941,7 @@ export function createCodevalancheChatStepsState(input: {
         if (typeof payload.chunk === "string" && payload.chunk.startsWith(STEER_DELIVERED_PREFIX)) {
           return acceptSteerDelivered()
         }
+        if (typeof payload.chunk === "string" && payload.chunk.startsWith(STEER_WITHDRAWN_PREFIX)) return acceptSteerWithdrawn()
         // Gemini CLI's stream-json is the harness turn's own stdout (a live view joined after the run's start reads it by its shape).
         if ((harnessId === "gemini-cli" || !harnessId) && payload.capabilityId === "external_agent.run" && typeof payload.chunk === "string") {
           return acceptHarnessToolCalls(harnessCalls.readGeminiStdout(payload.chunk, readTimestampMs(event.ts)))
@@ -1053,6 +1049,7 @@ export function createCodevalancheChatStepsState(input: {
           beforeStepId: item.beforeStepId,
           ...(item.kind === "steer" && item.messageId ? { messageId: item.messageId } : {}),
           ...(item.runLimit ? { runLimit: item.runLimit } : {}),
+          ...(item.notice ? { notice: item.notice } : {}),
         }
       narrationCache.set(item, { text: item.text, beforeStepId: item.beforeStepId, messageId: item.messageId, value })
       // The newest words are kept first; the oldest leave when a long turn exceeds the budget.

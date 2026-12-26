@@ -16,6 +16,10 @@ export function download(file:Blob,name:string){
 const blob=(canvas:HTMLCanvasElement,type:string)=>new Promise<Blob>((resolve,reject)=>
   canvas.toBlob(b=>b?resolve(b):reject(Error()),type,.96))
 
+const noteLines=(text:string)=>text.split("\n").flatMap(s=>s.match(/.{1,24}/gu)??[""])
+// On the board a long note scrolls; on paper it grows, so all of its text is there.
+const noteHeight=(text:string)=>Math.max(112,noteLines(text).length*20+12)
+
 export async function exportBoard(workspaceId:string,board:StudioBoard,kind:"zip"|"pdf"|"png",single?:StudioFrame){
   if(kind==="zip"){
     const pages=[]
@@ -31,7 +35,7 @@ export async function exportBoard(workspaceId:string,board:StudioBoard,kind:"zip
   }
   const png=kind==="png",frames=png&&single?[single]:board.frames
   if(!frames.length)throw Error()
-  const areas=[...frames,...(png?[]:board.notes.map(n=>({...n,width:210,height:112})))]
+  const areas=[...frames,...(png?[]:board.notes.map(n=>({...n,width:210,height:noteHeight(n.text)})))]
   const left=Math.min(...areas.map(f=>f.x))-(png?0:30),top=Math.min(...areas.map(f=>f.y))-(png?0:64)
   const width=Math.max(...areas.map(right))-left+(png?0:30),height=Math.max(...areas.map(bottom))-top+(png?0:30)
   const scale=Math.min(1,6000/width,6000/height,Math.sqrt(16_000_000/width/height))
@@ -52,10 +56,9 @@ export async function exportBoard(workspaceId:string,board:StudioBoard,kind:"zip
   }
   if(png&&single){download(await blob(canvas,"image/png"),fileName(single.name)+".png");return}
   for(const n of board.notes){
-    if(n.kind==="note"){ctx.fillStyle=PAINTED_COLORS.boardNote;ctx.fillRect(n.x,n.y,210,112)}
+    if(n.kind==="note"){ctx.fillStyle=PAINTED_COLORS.boardNote;ctx.fillRect(n.x,n.y,210,noteHeight(n.text))}
     ctx.fillStyle=PAINTED_COLORS.boardNoteInk;ctx.font=n.kind==="note"?"15px system-ui":"bold 18px system-ui"
-    const lines=n.text.split("\n").flatMap(s=>s.match(/.{1,24}/gu)??[""])
-    lines.slice(0,5).forEach((line,i)=>ctx.fillText(line,n.x+8,n.y+22+i*20,195))
+    noteLines(n.text).forEach((line,i)=>ctx.fillText(line,n.x+8,n.y+22+i*20,195))
   }
   const bytes=new Uint8Array(await (await blob(canvas,"image/jpeg")).arrayBuffer())
   download(pdfSheet(bytes,canvas.width,canvas.height),fileName(board.title)+".pdf")

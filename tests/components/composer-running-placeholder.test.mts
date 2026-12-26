@@ -22,6 +22,7 @@ function placeholder(capability: unknown, overrides: Record<string, unknown> = {
     EditorLine, resolveCodevalancheStudioComposerSendStop, useLayoutEffect: fixture.hooks.useEffect,
     studioT: (key: string) => key,
     resolveCodevalancheStudioNewTaskPlaceholderKey: () => "new-task",
+    useCodevalancheStudioComposerRecipient: () => null,
     buildCodevalancheStudioComposerRunningPlaceholder: placeholderOnWindows,
   })
   fixture.render({ input: { selectedWorkspace: { id: "project" }, isRunningAgent: true, agentPrompt: "", onChangeAgentPrompt() {}, followUpCapability: capability, ...overrides },

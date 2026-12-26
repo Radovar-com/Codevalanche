@@ -369,23 +369,70 @@ fn policy_rows(state: State) -> Vec<Policy> {
         .collect()
 }
 
-/// Node runs every one of these critical sections without yielding, so two of them in one
-/// process can never overlap. The gate keeps that true for threads.
-fn fence_gate() -> &'static std::sync::Mutex<()> {
-    static GATE: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
+// Only the registry is process-wide. The permit spans one source, including
+// the interval between a failed unlink and the next attempt to finish it.
+enum SourceState {
+    Busy(std::thread::ThreadId),
+    Retired(fsx::SourceProof),
+}
+type Gates = (std::sync::Mutex<std::collections::HashMap<PathBuf, SourceState>>, std::sync::Condvar);
+
+fn fence_gate() -> &'static Gates {
+    static GATE: std::sync::OnceLock<Gates> = std::sync::OnceLock::new();
     GATE.get_or_init(Default::default)
 }
-thread_local! {
-    /// Whether this thread holds the gate: a fence it already holds (a prompt
-    /// in flight) makes another fence on it contended, as Node's lock file
-    /// does, rather than wait for itself.
-    static HOLDS_GATE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+
+struct GateHold {
+    path: PathBuf,
+    proof: Option<fsx::SourceProof>,
+    // As with the original MutexGuard, the thread that entered must leave.
+    _local: std::marker::PhantomData<std::sync::MutexGuard<'static, ()>>,
 }
-/// The held gate; this thread may take it again once it is dropped.
-struct GateHold(#[allow(dead_code)] std::sync::MutexGuard<'static, ()>);
+
+impl GateHold {
+    fn enter(path: PathBuf) -> Result<Self, Code> {
+        let (gates, ready) = fence_gate();
+        let mut states = gates.lock().unwrap_or_else(|e| e.into_inner());
+        let me = std::thread::current().id();
+        while matches!(states.get(&path), Some(SourceState::Busy(_))) {
+            // Neither wait on our own permit nor nest a wait under another permit.
+            if states.values().any(|s| matches!(s, SourceState::Busy(owner) if *owner == me)) {
+                return Err("managed_configuration_pending");
+            }
+            states = ready.wait(states).unwrap_or_else(|e| e.into_inner());
+        }
+        let proof = match states.insert(path.clone(), SourceState::Busy(me)) {
+            Some(SourceState::Retired(proof)) => Some(proof),
+            _ => None,
+        };
+        Ok(Self { path, proof, _local: std::marker::PhantomData })
+    }
+
+    fn finish_release(&mut self, env: &Env) -> Result<(), Code> {
+        let Some(proof) = &self.proof else { return Ok(()) };
+        let mut pauses = [10, 30, 80].into_iter();
+        loop {
+            if paths(env).is_ok() && proof.remove(&self.path).is_ok() {
+                self.proof = None;
+                return Ok(());
+            }
+            let Some(ms) = pauses.next() else { return Err("managed_configuration_pending") };
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+        }
+    }
+}
+
 impl Drop for GateHold {
     fn drop(&mut self) {
-        HOLDS_GATE.with(|held| held.set(false));
+        let (gates, ready) = fence_gate();
+        let mut states = gates.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(proof) = self.proof.take() {
+            states.insert(self.path.clone(), SourceState::Retired(proof));
+        } else {
+            states.remove(&self.path);
+        }
+        drop(states);
+        ready.notify_all();
     }
 }
 /// One row of the managed store as the configured-connection inventory overlays it.
@@ -426,30 +473,36 @@ pub fn read_overlay(env: &Env) -> Option<Vec<Overlay>> {
 /// The exact source mutex: policy mutations and a fresh native input cannot cross.
 pub(super) struct Fence {
     file: Option<fs::File>,
-    path: PathBuf,
-    owned: fsx::Stat,
     env: Env,
-    _gate: GateHold,
+    gate: GateHold,
 }
 impl Fence {
     pub(super) fn acquire(env: &Env, source_key: &str) -> Result<Self, Code> {
-        if HOLDS_GATE.with(|held| held.get()) {
-            return Err("managed_configuration_pending");
-        }
-        let gate = GateHold(fence_gate().lock().unwrap_or_else(|e| e.into_inner()));
-        HOLDS_GATE.with(|held| held.set(true));
         let location = writable_paths(env)?;
         let digest: String = Sha256::digest(source_key.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
-        let path = fsx::join(&location.user_data, &format!("managed-connection-source-{digest}.lock"));
-        let file = fsx::open_owned_lock(&path)?;
-        let owned = fsx::fstat(&file).map_err(|_| UNAVAILABLE)?;
-        Ok(Self { file: Some(file), path, owned, env: env.clone(), _gate: gate })
-    }
-    pub(super) fn release(mut self) {
-        drop(self.file.take());
-        if paths(&self.env).is_ok() {
-            fsx::remove_if_owned(&self.path, &self.owned);
+        let root = fsx::realpath(&location.user_data).map_err(|_| UNAVAILABLE)?;
+        let path = fsx::join(&root, &format!("managed-connection-source-{digest}.lock"));
+        let mut gate = GateHold::enter(path)?;
+        gate.finish_release(env)?;
+        // The root may have changed while waiting. Never open under a different one.
+        let current = paths(env)?;
+        if fsx::realpath(&current.user_data).map_err(|_| UNAVAILABLE)? != root {
+            return Err(UNAVAILABLE);
         }
+        let (file, proof) = fsx::open_source_lock(&gate.path)?;
+        gate.proof = Some(proof);
+        Ok(Self { file: Some(file), env: env.clone(), gate })
+    }
+
+    pub(super) fn release(self) {
+        drop(self);
+    }
+}
+
+impl Drop for Fence {
+    fn drop(&mut self) {
+        drop(self.file.take());
+        let _ = self.gate.finish_release(&self.env);
     }
 }
 
@@ -531,7 +584,7 @@ fn mutate<T>(
                 return Err(UNAVAILABLE);
             }
         }
-        codevalanche_fs_journal::atomic::move_entry(&temp, &fsx::join(&location.root, "state.json")).map_err(|_| UNAVAILABLE)?;
+        codevalanche_fs_atomic::atomic::move_entry(&temp, &fsx::join(&location.root, "state.json")).map_err(|_| UNAVAILABLE)?;
         Ok(value)
     })();
     let _ = fs::remove_file(&temp);

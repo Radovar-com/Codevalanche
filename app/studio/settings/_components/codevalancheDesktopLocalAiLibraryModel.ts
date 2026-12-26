@@ -65,10 +65,12 @@ export function resolveCodevalancheLocalAiUseKey(model: {
 }
 
 // Sizing advice only. Without a priced context the existing estimator
-// can rule out a fit, never promise that a model will load.
+// can rule out a fit, never promise that a model will load. Starting a model
+// first closes the loaded one, so the video memory it holds counts as free.
 export function localAiMemoryPressure(
   model: { modelId: string; gguf?: { sizeBytes: number } },
   hardware: CodevalancheDesktopLocalAiHardwareClient | null,
+  loadedModelVramBytes = 0,
 ): boolean {
   const verdict = hardware?.agentModels?.find(entry => entry.modelId === model.modelId)?.verdict
   if (verdict === "too_large" || verdict === "insufficient") return true
@@ -80,7 +82,7 @@ export function localAiMemoryPressure(
       totalRamBytes: hardware.totalRamBytes ?? "unknown",
       availableRamBytes: free,
       maxVramBytes: hardware.totalVramBytes ?? "unknown",
-      availableVramBytes: hardware.availableVramBytes ?? null,
+      availableVramBytes: hardware.availableVramBytes == null ? null : hardware.availableVramBytes + loadedModelVramBytes,
       gpuProbeStatus: hardware.gpuProbeStatus === "observed" ? "observed" : "not_probed",
       hasUnreadableVram: hardware.gpuVramUnderReportedByWindows === true,
     },
@@ -241,6 +243,7 @@ export function resolveCodevalancheLocalAiLibrary<TModel extends LibraryModel>(i
   readonly jobs: readonly Pick<CodevalancheDesktopLocalAiInstallJobClient, "modelId" | "status">[]
   readonly starterModelId: string | null
   readonly loadedTag: string | null
+  readonly loadedModelVramBytes?: number | null
 }) {
   const catalog = input.models.filter(model => !isCodevalancheDesktopLocalAiImportedModel(model))
   const installed = extractCodevalancheDesktopLocalAiInstalledModels(catalog)
@@ -252,7 +255,7 @@ export function resolveCodevalancheLocalAiLibrary<TModel extends LibraryModel>(i
   const runnable = new Set(input.hardware?.agentModels?.filter(entry => entry.verdict === "runnable").map(entry => entry.modelId))
 
   for (const model of input.models) {
-    if (localAiMemoryPressure(model, input.hardware)) memoryPressure.add(model.modelId)
+    if (localAiMemoryPressure(model, input.hardware, input.loadedModelVramBytes ?? 0)) memoryPressure.add(model.modelId)
   }
 
   // Prefer the starter, otherwise the largest runnable model. Keep the

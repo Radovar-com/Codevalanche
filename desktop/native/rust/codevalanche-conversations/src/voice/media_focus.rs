@@ -2,13 +2,12 @@
 //! lease focus, never pick a process or specify a volume. The mixer lives
 //! across application exits, so release also has to work on a broken pipe.
 use std::{
-    collections::HashMap,
+    collections::BTreeMap,
     io::{Read, Write},
-    os::windows::process::CommandExt,
     process::{Child, Command, Stdio},
     sync::{
         atomic::{AtomicBool, Ordering},
-        mpsc, Mutex, OnceLock,
+        mpsc, Mutex,
     },
     time::{Duration, Instant},
 };
@@ -18,7 +17,10 @@ mod mixer;
 const SWITCH: &str = "--voice-media-focus";
 const EXPIRE: Duration = Duration::from_secs(8);
 static ENABLED: AtomicBool = AtomicBool::new(false);
-static BROKER: OnceLock<Mutex<Broker>> = OnceLock::new();
+static BROKER: Mutex<Broker> = Mutex::new(Broker {
+    child: None,
+    leases: BTreeMap::new(),
+});
 
 /// Called before single-instance handling. No profiles, webviews or services.
 pub fn dispatch() -> bool {
@@ -38,7 +40,7 @@ pub fn dispatch() -> bool {
 #[derive(Default)]
 struct Broker {
     child: Option<Child>,
-    leases: HashMap<(String, String, String), (Instant, bool)>,
+    leases: BTreeMap<(String, String, String), (Instant, bool)>,
 }
 impl Broker {
     fn update(&mut self, key: (String, String, String), on: bool, now: Instant) -> bool {
@@ -65,14 +67,18 @@ impl Broker {
             let Ok(exe) = std::env::current_exe() else {
                 return false;
             };
-            self.child = Command::new(exe)
+            let mut command = Command::new(exe);
+            command
                 .arg(SWITCH)
-                .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
                 .stdin(Stdio::piped())
                 .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-                .ok();
+                .stderr(Stdio::null());
+            // Outside the app's kill-on-close Job on purpose: when the app
+            // exits or crashes, the broken pipe is what tells the mixer to
+            // give every other program its volume back, so it must outlive us
+            // long enough to do that (`worker`, then `mixer::run`).
+            self.child =
+                codevalanche_process_supervisor::windows_process::spawn_outliving_owner(&mut command).ok();
         }
         let Some(child) = self.child.as_mut() else {
             return !active;
@@ -89,7 +95,6 @@ pub(super) fn set(ctx: &crate::Context, session: &str, active: bool) -> bool {
         return false;
     }
     let mut broker = BROKER
-        .get_or_init(Default::default)
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let owner = &ctx.projects;

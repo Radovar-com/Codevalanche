@@ -18,7 +18,7 @@ $exe = (Resolve-Path -LiteralPath $Executabil).Path
 if (!$exe.StartsWith($root + '\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Executabilul trebuie extras în laboratorul propriu.' }
 $hash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
 if ($hash -ne $Sha256Asteptat) { throw 'Amprenta executabilului este diferită.' }
-$node = 'E:\work\tools\node\node-v24.18.1-win-x64\node.exe'
+$node = 'E:\work\tools\node\node-v24.24.0-win-x64\node.exe'
 $checkout = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $lockPath = Join-Path $env:LOCALAPPDATA 'codevalanche-ui-probe.lock'
 try {

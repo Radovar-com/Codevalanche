@@ -81,6 +81,10 @@ fn n10_h3a_reads_locks_and_private_temporaries_do_not_notify() {
     let before = broker.versions().unwrap();
     fs::read(&file).unwrap();
     fs::write(root.join(".creator/conversations.json.write.lock"), b"lock").unwrap();
+    // A lock directory with its owner record (`processGenerationLock`): JSON
+    // the census would hash if it walked into names holding `.lock`.
+    fs::create_dir(root.join(".creator/conversations.json.lock")).unwrap();
+    fs::write(root.join(".creator/conversations.json.lock/owner.json"), b"{}").unwrap();
     fs::create_dir(root.join(".tmp-private")).unwrap();
     fs::write(root.join(".tmp-private/transient.json"), b"pending").unwrap();
     fs::create_dir(root.join("worker-leases")).unwrap();
@@ -373,6 +377,31 @@ fn incomplete_scan_preserves_last_good_readings_until_recovery() {
     assert_eq!(versions[..4], [1, 0, 1, 1]);
     assert_eq!(walks.load(std::sync::atomic::Ordering::Relaxed), 2);
     assert_ne!(watches[0].previous, initial);
+}
+
+/// Process-wide I/O counters also count every other test running in the same
+/// process. A measuring test calls this first: in a normal run it re-runs only
+/// itself in a fresh process, checks that copy passed and returns true; in that
+/// copy it returns false and the test measures alone.
+#[cfg(windows)]
+pub(super) fn passed_in_a_process_of_its_own() -> bool {
+    const ALONE: &str = "CODEVALANCHE_TEST_MEASURE_ALONE";
+    if std::env::var_os(ALONE).is_some() {
+        return false;
+    }
+    let test = std::thread::current().name().expect("libtest names each test thread").to_owned();
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", &test, "--nocapture", "--test-threads=1"])
+        .env(ALONE, "1")
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains("1 passed"),
+        "{test} alone:\n{stdout}\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    true
 }
 
 #[cfg(windows)]

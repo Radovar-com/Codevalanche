@@ -49,8 +49,10 @@ test("native custody: TypeScript and separately spawned authority processes shar
     const locked = spawnSync("/usr/bin/gdbus", [...busArgs, "org.freedesktop.Secret.Service.Lock", `["${collection}"]`], { env, encoding: "utf8" })
     assert.equal(locked.status, 0, locked.stderr)
     assert.ok(locked.stdout.includes(collection))
-    await assert.rejects(reopened.protect(["locked-keyring-secret"]), /secret_custody_(service|key)_unavailable/u)
-    await assert.rejects(reopened.unprotect(blobs), /secret_custody_(service|key)_unavailable/u)
+    // A locked keyring now asks the person to unlock it; this private session
+    // has nobody to answer, so the prompt closes and the refusal says so.
+    await assert.rejects(reopened.protect(["locked-keyring-secret"]), /secret_custody_unlock_dismissed/u)
+    await assert.rejects(reopened.unprotect(blobs), /secret_custody_unlock_dismissed/u)
     }
   } finally { await rm(root, { recursive: true, force: true }) }
 })

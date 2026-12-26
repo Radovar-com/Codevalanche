@@ -5,6 +5,8 @@
  * than that; a warm call every 45 s keeps both engines ready. It loads,
  * never speaks or transcribes, and stops when hands-free stops.
  */
+import { useEffect, useRef, useState } from "react"
+import { watchCodevalancheVoicePreparing } from "./codevalancheVoicePreparing.ts"
 import { requestCodevalancheRoute } from "../../../lib/client-runtime/codevalancheRouteRequest.ts"
 import {
   CODEVALANCHE_VOICE_TARGET_SAMPLE_RATE, CodevalancheVoiceFrameAssembler, countCodevalancheVoiceFrameSamples,
@@ -38,6 +40,20 @@ export function keepCodevalancheVoiceModeWarm(
   run()
   const timer = timers.setInterval(run, CODEVALANCHE_VOICE_MODE_WARM_EVERY_MS)
   return () => timers.clearInterval(timer)
+}
+
+/** Keeps the engine warm while voice mode runs, and says whether it is still loading. */
+export function useCodevalancheVoicePreparing(warming: boolean, warm: () => unknown): boolean {
+  const [engine, setEngine] = useState<"loading" | "ready">("ready")
+  const warmRef = useRef(warm)
+  useEffect(() => { warmRef.current = warm })
+  useEffect(() => {
+    if (!warming) return
+    const watch = watchCodevalancheVoicePreparing(() => warmRef.current(), preparing => setEngine(preparing ? "loading" : "ready"))
+    const stopWarming = keepCodevalancheVoiceModeWarm(watch.warm)
+    return () => { stopWarming(); watch.stop() }
+  }, [warming])
+  return engine === "loading"
 }
 
 /**

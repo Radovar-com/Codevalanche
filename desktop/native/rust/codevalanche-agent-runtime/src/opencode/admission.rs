@@ -2,10 +2,10 @@
 //! runs before OpenCode starts, in Node's order, with Node's codes.
 use crate::{
     acp_connections::{
-        admission::{lexical, read_choice_of, SessionScope},
+        admission::SessionScope,
         environment, policy, store, verify,
     },
-    dedicated::{secret_values, Credentials, API_KEY_PROVIDERS},
+    dedicated::{bound_choice, bound_workspace, session_scope, debug_admitted, has_native_parameter, secret_values, Credentials, API_KEY_PROVIDERS},
     provider_routes::env::Env,
 };
 use serde_json::Value;
@@ -45,7 +45,7 @@ pub struct Admitted {
 }
 impl std::fmt::Debug for Admitted {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Admitted").field("run_id", &self.run_id).field("connection_id", &self.connection_id).finish_non_exhaustive()
+        debug_admitted(f, &self.run_id, &self.connection_id)
     }
 }
 
@@ -66,26 +66,17 @@ fn fail(code: &str) -> String {
 /// 32 random bytes of the server password, hex (`randomBytes(32)`).
 pub fn admit(request: &Request, credentials: &dyn Credentials, password: &str) -> Result<Admitted, String> {
     let raw = request.input;
-    let accepted = read_choice_of(&request.policy_context["modelChoice"], "opencode");
-    let asked = read_choice_of(&raw["modelChoice"], "opencode");
-    let (Some(choice), Some(asked)) = (accepted, asked) else { return Err(fail("opencode_model_binding_changed")) };
-    if choice.value != asked.value {
+    let Some(choice) = bound_choice(request.policy_context, raw, "opencode") else {
         return Err(fail("opencode_model_binding_changed"));
-    }
-    let workspace_root = raw["workspaceRoot"].as_str().unwrap_or_default();
-    match request.policy_context["workspace"]["rootRef"].as_str().and_then(|d| d.strip_prefix("local:")) {
-        Some(root) if lexical(root) == lexical(workspace_root) => {}
-        _ => return Err(fail("opencode_workspace_binding_changed")),
-    }
+    };
+    let workspace_root = bound_workspace(request.policy_context, raw)
+        .ok_or_else(|| fail("opencode_workspace_binding_changed"))?;
     if raw["prompt"].as_str().is_none_or(|p| p.trim().is_empty()) {
         return Err(fail("opencode_prompt_required"));
     }
     // `normalizeCodevalancheAgentExternalAgentInput` keeps only well-formed values.
-    let units = |v: &Value| v.as_str().map(|s| s.encode_utf16().count());
     let reasoning = raw["reasoningEffort"].as_str().is_some_and(|s| (1..=64).contains(&s.encode_utf16().count()) && s == s.trim());
-    let parameter = raw["nativeParameter"].as_object().is_some_and(|p| {
-        p.get("name").and_then(units).is_some_and(|n| (1..=128).contains(&n)) && p.get("value").and_then(units).is_some_and(|v| (1..=256).contains(&v))
-    });
+    let parameter = has_native_parameter(raw);
     // 1.1.37: files are delivered as paths in the prompt (`native_plans_paths.rs`), never refused.
     let project = request.policy_context["missionFullAccess"] == true
         && crate::runtime::mission_permission("opencode").as_ref() == Some(&raw["nativePermission"]);
@@ -175,17 +166,7 @@ pub fn admit(request: &Request, credentials: &dyn Credentials, password: &str) -
     }
     crate::pi::bridge::private_directory(&home).map_err(|_| fail("opencode_provider_unavailable"))?;
     let secrets = secret_values(&environment);
-    let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
-    let policy_context = request.policy_context;
-    let session = SessionScope {
-        workspace_id: text(&policy_context["workspace"]["id"]),
-        conversation_id: text(&policy_context["workspace"]["conversationId"]),
-        workspace_root: lexical(workspace_root),
-        connection_id: choice.connection_id.clone(),
-        actor_kind: text(&policy_context["actor"]["kind"]),
-        actor_id: text(&policy_context["actor"]["id"]),
-        account_id: (policy_context["session"]["signedIn"] == true).then(|| policy_context["session"]["accountId"].as_str().map(str::to_owned)).flatten(),
-    };
+    let session = session_scope(request.policy_context, workspace_root, &choice.connection_id);
     let prepared = session.prepare_for(&user_data, "opencode").map_err(|_| fail("opencode_provider_unavailable"))?;
     Ok(Admitted {
         run_id: request.run_id.unwrap_or_default().to_owned(),

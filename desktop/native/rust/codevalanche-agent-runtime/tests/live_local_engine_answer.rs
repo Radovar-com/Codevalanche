@@ -33,7 +33,7 @@ fn need(name: &str) -> String {
 }
 
 #[test]
-#[ignore]
+#[ignore = "needs the installed engine and a downloaded local Gemma model (CV_LIVE_ENGINE=1)"]
 fn a_local_gemma_answers_a_claude_code_run_through_the_fixed_path() {
     if std::env::var("CV_LIVE_ENGINE").as_deref() != Ok("1") {
         return;

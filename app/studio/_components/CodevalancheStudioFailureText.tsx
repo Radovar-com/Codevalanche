@@ -2,6 +2,7 @@
 
 import {
   isCodevalancheStudioFailureDisplay,
+  isCodevalancheStudioMessage,
   translateCodevalancheStudioDisplayMessage,
   translateCodevalancheStudio,
   type CodevalancheStudioDisplayMessage,
@@ -27,4 +28,11 @@ export function CodevalancheStudioDisplayMessageText({ message }: { message: Cod
   return isCodevalancheStudioFailureDisplay(message)
     ? <CodevalancheStudioFailureText failure={message} />
     : <>{translateCodevalancheStudioDisplayMessage(message)}</>
+}
+
+const NOTICES: ReadonlySet<string> = new Set(["studio.start.projectDeleted", "studio.start.projectDeletedUnnamed", "studio.start.missingProjectTitle"])
+
+/** Why the window went Home. It stands where a failure would and leaves the same way, but nothing failed. */
+export function isCodevalancheStudioDeletedProjectNotice(message: CodevalancheStudioDisplayMessage | null): boolean {
+  return message !== null && isCodevalancheStudioMessage(message) && NOTICES.has(message.key)
 }

@@ -268,6 +268,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "user_browser_navigate_tab",
             "user_browser_traverse_history",
             "user_browser_set_tab_bounds",
+            "user_browser_set_tab_cutouts",
             "user_browser_set_tab_visibility",
             "voice_synthesis_list_voices",
             "voice_synthesis_speak",

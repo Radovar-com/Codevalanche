@@ -10,6 +10,7 @@ use crate::{
     error::AgentError,
     ports::*,
     provider_routes::{
+        env::subscription_child,
         managed::NEW_RUN_UNAVAILABLE_MESSAGE,
         native_default::{self, DefaultLease, Launch, Validation},
     },
@@ -76,7 +77,7 @@ impl Fn2AiPort {
             InvocationAdmission::QuotaPaused(value) => return Ok(ModelAdmission::QuotaPaused(value)),
             InvocationAdmission::Ready(lease) => lease,
         };
-        // The CLI starts in the lease's own environment: the account's exact home.
+        // The CLI starts in the account's exact home, as the lease has it.
         let environment = lease.env().clone();
         let account_binding = {
             let mut context = snapshot.context.clone();
@@ -86,6 +87,8 @@ impl Fn2AiPort {
             binding.login.as_ref().ok_or_else(|| refusal("native_account_credentials_unavailable"))?;
             Some(binding)
         };
+        // Nothing the app holds goes with it, as for an exact model (`managed::launch_run`).
+        let environment = subscription_child(&request.choice.harness_id, &environment);
         let reservation = Fn2Reservation {
             private_environment_values: self.private_environment_values.clone(),
             _approval: super::run_approval(request),

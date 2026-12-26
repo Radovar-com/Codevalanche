@@ -4,22 +4,36 @@ import { CodevalancheVisualProofOption } from "./CodevalancheVisualProof"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardButton, CardTitle, CardDescription } from "@/components/ui/card"
-import { AgentStatusDot } from "@/components/ui/status"
+import { AgentStatusDot, type AgentState } from "@/components/ui/status"
 
 import { translateCodevalancheStudio as studioT } from "@/lib/localization/codevalancheStudioLocalization.ts"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { RefreshCw } from "@/components/ui/icons"
 import type { CodevalancheWorkspacePreviewSession } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
 import { startVisibleCompletionScheduledBrowserPoll } from "@/lib/ui/browserTimer"
 import { LoadingState, EmptyState, ErrorState } from "@/components/ui/screen-states"
-import { createCodevalancheStudioProjectLocalServerReader, type ProjectLocalServerObservation } from "./codevalancheStudioProjectLocalServers"
+import { createCodevalancheStudioProjectLocalServerReader, type ProjectLocalServerLaunchRow, type ProjectLocalServerObservation } from "./codevalancheStudioProjectLocalServers"
+import { resolveCodevalancheDesktopPtyBridge } from "@/lib/desktop/codevalancheDesktopPtyClient"
+import {
+  observeCodevalancheStudioLaunchServers,
+  readCodevalancheStudioLaunchServer,
+  readCodevalancheStudioLaunchServersVersion,
+  startCodevalancheStudioLaunchServer,
+  stopCodevalancheStudioLaunchServer,
+  subscribeCodevalancheStudioLaunchServers,
+} from "./codevalancheStudioLaunchServers"
 import { requestCodevalancheStudioWorkspacePreviewRefresh } from "./codevalancheStudioWorkspacePreviewRefresh"
 
 const LOCAL_SERVERS_REFRESH_MS = 5_000
+/** While a server the person started is not answering yet. */
+const LOCAL_SERVERS_STARTING_REFRESH_MS = 1_000
 
 /** The blank tab can open the project's only verified server. */
 export function CodevalancheStudioBrowserLocalServersHome(input: {
   workspaceId?: string
+  /** The project's folder and the conversation on screen: a server started here is a shell of that conversation. */
+  workspaceRoot?: string
+  conversationId?: string | null
   previewSession: CodevalancheWorkspacePreviewSession | null
   onOpenUrl: (url: string) => void
   onOpenDetectedUrl?: (url: string) => void
@@ -31,10 +45,14 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
   const [refreshKey, setRefreshKey] = useState(0)
   const autoOpened = useRef(false)
   const current = observation?.workspaceId === workspaceId ? observation : null
-  const servers = current?.servers ?? []
   const launchServers = current?.launchServers ?? []
   const isLoading = Boolean(workspaceId) && current === null
   const scanFailed = current?.failed === true
+  useSyncExternalStore(subscribeCodevalancheStudioLaunchServers, readCodevalancheStudioLaunchServersVersion, readCodevalancheStudioLaunchServersVersion)
+  const startedRun = (port: number) => readCodevalancheStudioLaunchServer(workspaceId, port)
+  const isStarting = launchServers.some((server) => startedRun(server.port)?.status === "starting")
+  /** The server whose card was clicked last: its page opens here once it answers. */
+  const openWhenReady = useRef<number | null>(null)
 
   useEffect(() => {
     if (!workspaceId) return
@@ -42,17 +60,22 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
     const cancelPoll = startVisibleCompletionScheduledBrowserPoll(async () => {
       requestCodevalancheStudioWorkspacePreviewRefresh(workspaceId)
       const result = await readServers(controller.signal)
+      const bridge = resolveCodevalancheDesktopPtyBridge()
+      if (bridge && !controller.signal.aborted) {
+        const runningPorts = new Set(result.launchServers.filter((row) => row.running).map((row) => row.port))
+        await observeCodevalancheStudioLaunchServers({ bridge, workspaceId, runningPorts })
+      }
       if (controller.signal.aborted) return
       setObservation((previous) => result.failed && previous?.workspaceId === workspaceId
         && result.servers.length === 0 && result.launchServers.length === 0
         ? { ...previous, failed: true, autoOpenUrl: null }
         : { workspaceId, ...result })
-    }, LOCAL_SERVERS_REFRESH_MS)
+    }, isStarting ? LOCAL_SERVERS_STARTING_REFRESH_MS : LOCAL_SERVERS_REFRESH_MS)
     return () => {
       controller.abort()
       cancelPoll()
     }
-  }, [readServers, refreshKey, workspaceId])
+  }, [isStarting, readServers, refreshKey, workspaceId])
 
   function retry() {
     setRefreshKey((current) => current + 1)
@@ -62,6 +85,9 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
     input.previewSession?.workspaceId === workspaceId && input.previewSession.status === "running"
       ? input.previewSession.url
       : null
+  // A server started from its card keeps that card, with its name and Stop.
+  const startedPorts = new Set(launchServers.filter((server) => startedRun(server.port)).map((server) => server.port))
+  const servers = (current?.servers ?? []).filter((server) => !server.ports.some((port) => startedPorts.has(port)))
   const appPorts = new Set(servers.flatMap((server) => server.ports))
   const declaredServers = launchServers.filter((server) => !appPorts.has(server.port))
   const hasRows = Boolean(runningPreviewUrl) || servers.length > 0 || declaredServers.length > 0
@@ -72,6 +98,36 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
     autoOpened.current = true
     onOpenDetectedUrl(detectedUrl)
   }, [detectedUrl, onOpenDetectedUrl])
+
+  const onOpenUrl = input.onOpenUrl
+  const readyUrl = launchServers.find((server) => server.running && server.port === openWhenReady.current)?.url
+  useEffect(() => {
+    if (!readyUrl) return
+    openWhenReady.current = null
+    onOpenUrl(readyUrl)
+  }, [readyUrl, onOpenUrl])
+
+  function openLaunchServer(server: ProjectLocalServerLaunchRow) {
+    const bridge = resolveCodevalancheDesktopPtyBridge()
+    if (server.running || server.command === undefined || !bridge || !input.workspaceRoot) {
+      input.onOpenUrl(server.url)
+      return
+    }
+    autoOpened.current = true
+    openWhenReady.current = server.port
+    void startCodevalancheStudioLaunchServer({
+      bridge, workspaceId, workspaceRoot: input.workspaceRoot, conversationId: input.conversationId ?? null,
+      port: server.port, command: server.command,
+    })
+  }
+
+  async function stopLaunchServer(port: number) {
+    if (openWhenReady.current === port) openWhenReady.current = null
+    const bridge = resolveCodevalancheDesktopPtyBridge()
+    if (!bridge) return
+    await stopCodevalancheStudioLaunchServer(bridge, workspaceId, port)
+    retry()
+  }
 
   return (
     <div
@@ -126,20 +182,27 @@ export function CodevalancheStudioBrowserLocalServersHome(input: {
                   onOpen={server.url ? () => input.onOpenUrl(server.url!) : undefined}
                 />
             ))}
-            {declaredServers.map((server) => (
-              <LocalServerRow
-                key={server.id}
-                testId="codevalanche-browser-launch-server-row"
-                label={server.name}
-                detail={`${studioT("studio.remaining.browserFromLaunchJson")} · localhost:${server.port}`}
-                thumbnailLabel={server.name}
-                thumbnailAddress={`localhost:${server.port}`}
-                running={server.running}
-                processName={server.running ? server.processName : null}
-                statusLabel={server.running ? null : studioT("studio.remaining.browserServerNotRunning")}
-                onOpen={() => input.onOpenUrl(server.url)}
-              />
-            ))}
+            {declaredServers.map((server) => {
+              const run = startedRun(server.port)
+              const starting = run?.status === "starting" && !server.running
+              const command = server.running ? null : server.command?.display
+              return (
+                <LocalServerRow
+                  key={server.id}
+                  testId="codevalanche-browser-launch-server-row"
+                  label={server.name}
+                  detail={`${command || studioT("studio.remaining.browserFromLaunchJson")} · localhost:${server.port}`}
+                  thumbnailLabel={server.name}
+                  thumbnailAddress={`localhost:${server.port}`}
+                  state={server.running ? "done" : starting ? "working" : run?.status === "failed" ? "error" : "idle"}
+                  processName={server.running ? server.processName : null}
+                  statusLabel={server.running ? null : studioT(starting ? "studio.remaining.browserServerStarting" : "studio.remaining.browserServerNotRunning")}
+                  failure={run?.failure && !server.running ? [studioT(run.failure.key), run.failure.detail].filter(Boolean).join(" ") : null}
+                  onOpen={() => openLaunchServer(server)}
+                  onStop={run?.sessionId ? () => void stopLaunchServer(server.port) : undefined}
+                />
+              )
+            })}
           </div>
         )}
       </div>
@@ -183,14 +246,18 @@ function LocalServerRow(input: {
   thumbnailLabel: string
   thumbnailAddress: string
   /** Defaults to running for the managed preview and terminal servers. */
-  running?: boolean
+  state?: AgentState
   statusLabel?: string | null
   /** The program holding the port (`node.exe`). */
   processName?: string | null
+  /** Why the last start did not end in a page. */
+  failure?: string | null
   onOpen?: () => void
+  /** Only for a server started from this list. */
+  onStop?: () => void
 }) {
   const Surface = input.onOpen ? CardButton : Card
-  return (
+  const row = (
     <Surface padding="sm"
       data-testid={input.testId}
       onClick={input.onOpen}
@@ -204,6 +271,9 @@ function LocalServerRow(input: {
         <CardDescription as="span" className="[overflow-wrap:anywhere]">
           {input.detail}
         </CardDescription>
+        {input.failure ? (
+          <span role="alert" data-testid="codevalanche-browser-launch-server-failure" className="mt-1 block text-platform-caption text-[var(--cv-danger)] [overflow-wrap:anywhere]">{input.failure}</span>
+        ) : null}
       </span>
       {input.processName ? (
         <span className="max-w-[40%] shrink-0 truncate font-mono text-platform-caption text-[var(--cv-fg-muted)]" data-testid="codevalanche-browser-local-server-process">{input.processName}</span>
@@ -211,7 +281,17 @@ function LocalServerRow(input: {
       {input.statusLabel ? (
         <span className="shrink-0 text-platform-caption text-[var(--cv-fg-muted)]">{input.statusLabel}</span>
       ) : null}
-      <AgentStatusDot state={input.running === false ? "idle" : "done"} size={10} decorative />
+      <AgentStatusDot state={input.state ?? "done"} size={10} decorative />
     </Surface>
+  )
+  if (!input.onStop) return row
+  return (
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">{row}</div>
+      <Button variant="outline" size="sm" type="button" onClick={input.onStop}
+        aria-label={`${studioT("studio.core.runningStop")} ${input.label}`} data-testid="codevalanche-browser-launch-server-stop">
+        {studioT("studio.core.runningStop")}
+      </Button>
+    </div>
   )
 }

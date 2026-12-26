@@ -1,3 +1,5 @@
+import { useEffect } from "react"
+
 /**
  * When the Activity overlay (the checklist icon, top right) may open without a
  * click (Q40, QA night 25 Sep 2026).
@@ -15,23 +17,47 @@
  * project switch. Unread work is a dot in the list, not an opened overlay.
  * RETIRED HERE: `setPanelDefaultOpen(next)` in the icon's click handler, and
  * the per-mount default-open that re-fired on every project switch.
+ *
+ * The first preferences READ from storage decide, on or off (Dec 2026). The
+ * latch used to stay unspent while the switch was off, so turning it on in
+ * Settings opened the overlay right then instead of at the next start.
  */
 
 export type CodevalancheActivityOverlayAutoOpenLatch = {
-  /** True exactly once per latch, and only when the Settings switch is on. */
+  /** Decides once, with the first stored value; true only when the Settings switch was on. */
   claim(panelDefaultOpen: boolean): boolean
+  /** The person changed the switch: the new value is for the next start. */
+  spend(): void
 }
 
 export function createCodevalancheActivityOverlayAutoOpenLatch(): CodevalancheActivityOverlayAutoOpenLatch {
   let spent = false
   return {
     claim(panelDefaultOpen) {
-      if (spent || !panelDefaultOpen) return false
+      if (spent) return false
       spent = true
-      return true
+      return panelDefaultOpen
+    },
+    spend() {
+      spent = true
     },
   }
 }
 
 /** One per page load: a project switch remounts the overlay, not the app. */
 export const CODEVALANCHE_ACTIVITY_OVERLAY_SESSION_AUTO_OPEN = createCodevalancheActivityOverlayAutoOpenLatch()
+
+/** Opens the overlay at the first project load of the session, when the Settings switch asks for it. */
+export function useCodevalancheActivityOverlayAutoOpen(input: {
+  open: boolean
+  panelDefaultOpen: boolean
+  preferencesRead: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { open, panelDefaultOpen, preferencesRead, onOpenChange } = input
+  useEffect(() => {
+    if (!preferencesRead) return
+    if (!CODEVALANCHE_ACTIVITY_OVERLAY_SESSION_AUTO_OPEN.claim(panelDefaultOpen) || open) return
+    onOpenChange(true)
+  }, [onOpenChange, open, panelDefaultOpen, preferencesRead])
+}

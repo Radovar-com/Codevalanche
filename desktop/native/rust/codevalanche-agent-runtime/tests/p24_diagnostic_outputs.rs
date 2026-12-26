@@ -130,6 +130,8 @@ const OUTPUTS: &[(&str, &str, &str)] = &[
     ("src/run_trace.rs", "append_rotating(", "line() masks every catalogued credential"),
     ("src/provider_routes/engine/control.rs", "eprintln!(", "the engine log masks its line before printing"),
     ("src/runtime/late_observations.rs", "eprintln!(", "run id and an error code only"),
+    ("src/runtime/hosted_runs.rs", "eprintln!(", "run id and an error code only"),
+    ("src/runtime/execution.rs", "eprintln!(", "run id and an error code only"),
 ];
 
 fn production_lines(source: &str) -> Vec<&str> {

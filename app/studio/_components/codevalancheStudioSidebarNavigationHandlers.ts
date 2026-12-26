@@ -169,7 +169,7 @@ export function createCodevalancheStudioSidebarNavigationHandlers(input: {
     if (!input.organizerHydrated) return
     const current = input.organizerForTabContext.current, key = sidebarClosedKey(workspaceId, conversationId)
     const next = toggleSidebarClosedConversation(current, key, !(current.closedConversations?.ids ?? []).includes(key), new Date().toISOString())
-    if (!next) return
+    if (!next) { input.setProjectActionError(studioT("studio.conversation.updateFailed")); return }
     input.organizerForTabContext.current = next; input.setOrganizerState(next)
     writeCodevalancheStudioSidebarOrganizerState(window.localStorage, next)
     if (input.organizerDurablePublishable) saveStudioAppSidebarOrganizerState(JSON.stringify(next))
@@ -253,18 +253,28 @@ export function buildCodevalancheStudioSidebarCardEnvironment(input: {
   organizerHydrated: boolean
   organizerState: CodevalancheStudioSidebarOrganizerState
   setOrganizerState: Dispatch<SetStateAction<CodevalancheStudioSidebarOrganizerState>>
+  setError: (message: string | null) => void
 }): CodevalancheStudioSidebarCardEnvironment {
+  // A change past the organizer's bound is refused by its model: the person is told instead of the click doing nothing.
+  // `latest` follows several changes made in one gesture (closing a selection).
+  let latest = input.organizerState
+  function change(update: (current: CodevalancheStudioSidebarOrganizerState) => CodevalancheStudioSidebarOrganizerState | null) {
+    const next = update(latest)
+    latest = next ?? latest
+    input.setError(next ? null : studioT("studio.conversation.updateFailed"))
+    input.setOrganizerState((current) => update(current) ?? current)
+  }
   return {
     attention: input.attention,
     closedKeys: input.closedKeys,
-    setClosed: (workspaceId, conversationId, closed) => input.setOrganizerState((current) =>
-      toggleSidebarClosedConversation(current, sidebarClosedKey(workspaceId, conversationId), closed, new Date().toISOString()) ?? current),
-    snooze: input.organizerHydrated ? (workspaceId, conversationId) => input.setOrganizerState((current) => {
+    setClosed: (workspaceId, conversationId, closed) => change((current) =>
+      toggleSidebarClosedConversation(current, sidebarClosedKey(workspaceId, conversationId), closed, new Date().toISOString())),
+    snooze: input.organizerHydrated ? (workspaceId, conversationId) => change((current) => {
       const now = new Date()
-      return snoozeSidebarConversation(current, sidebarClosedKey(workspaceId, conversationId), codevalancheStudioSnoozeUntilTomorrow(now), now.toISOString()) ?? current
+      return snoozeSidebarConversation(current, sidebarClosedKey(workspaceId, conversationId), codevalancheStudioSnoozeUntilTomorrow(now), now.toISOString())
     }) : undefined,
     labels: input.organizerState.conversationLabels,
-    toggleLabel: input.organizerHydrated ? (workspaceId, conversationId, label) => input.setOrganizerState((current) =>
-      toggleSidebarConversationLabel(current, sidebarClosedKey(workspaceId, conversationId), label) ?? current) : undefined,
+    toggleLabel: input.organizerHydrated ? (workspaceId, conversationId, label) => change((current) =>
+      toggleSidebarConversationLabel(current, sidebarClosedKey(workspaceId, conversationId), label)) : undefined,
   }
 }

@@ -4,6 +4,8 @@ import { AgentChatContainer } from "./containers/AgentChatContainer"
 import { CodevalancheStudioPaneHeader } from "./CodevalancheStudioPaneChrome"
 import { CodevalancheStudioCompanionSuppressedContext } from "./codevalancheStudioCompanionSuppression"
 import { CodevalancheStudioDisplayMessageText } from "./CodevalancheStudioFailureText"
+import { Button } from "@/components/ui/button"
+import { ArrowLeft } from "@/components/ui/icons"
 import { ErrorState, LoadingState } from "@/components/ui/screen-states"
 import { translateCodevalancheStudio as t, type CodevalancheStudioDisplayMessage } from "@/lib/localization/codevalancheStudioLocalization"
 import type { CodevalancheWorkspaceAgentLoopRun, CodevalancheWorkspaceConversationReport } from "@/lib/codevalanche/workspace/workspaceSchemas.ts"
@@ -13,6 +15,7 @@ import { readNativeRequestRunId } from "@/lib/agent/codevalancheAgentHumanReques
 import { CodevalancheStudioPaneConversationPicker, useCodevalancheStudioPanePickerRows } from "./CodevalancheStudioPaneConversationPicker"
 import { CodevalancheConversationOptionsMenu } from "./CodevalancheConversationOptionsMenu"
 import type { CodevalancheProjectWorkerOpenRequest } from "./codevalancheStudioProjectWorkerOpenRequest.ts"
+import { CodevalancheStudioTeamThreadDetails } from "./CodevalancheStudioTeamThreadDetails"
 import { useAppIconBadgeCurrentConversation } from "./CodevalancheAppIconBadge"
 import { useCodevalancheStudioAgentWindowCoordinator } from "./CodevalancheStudioAgentWindowCoordinator.tsx"
 import { useStudioConversationHistory } from "./containers/useStudioConversationHistory"
@@ -25,6 +28,8 @@ type Props = Pick<ChatProps, "composerDraftStorageSubject" | "workspaces" | "sel
   | "workspaceModelPreference" | "intakeReport" | "latestWorkspaceSnapshotId" | "onConversationRunStateChange"
   | "readOnlyReason" | "onOpenCodeReview"> & { target: CodevalancheProjectWorkerOpenRequest; controls: ReactNode; visible?: boolean
   /** SPEC-DECISIONS §4: the header's conversation picker (the Coordinator first, then TASKS order). */
+  /** Back to the project panel's list, at the place it was left. */
+  onBack?: () => void
   conversations?: CodevalancheWorkspaceConversationSummary[]
   onChooseConversation?: (conversationId: string) => void
   /** The Coordinator is open in the main pane beside this one, so the picker leaves it out. */
@@ -143,16 +148,35 @@ export function CodevalancheStudioProjectWorkerPanel(input: Props) {
     coordinatorId: target.coordinatorConversationId, conversations: input.conversations, enabled: !!input.onChooseConversation,
     coordinatorShownBeside: input.coordinatorShownBeside })
   const [menuOpen, setMenuOpen] = useState(false)
+  // F01: Escape goes back to the list, last of all: whatever inside has its own Escape (Stop, a menu, a recording, the
+  // maximized pane) marked it handled before it got here. In another field it is that field's, as it always was.
+  const panel = useRef<HTMLDivElement>(null), back = useRef(input.onBack)
+  back.current = input.visible === false ? undefined : input.onBack
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const from = event.target
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+        || !back.current || !(from instanceof HTMLElement) || !panel.current?.contains(from)) return
+      const field = from.closest("input, textarea, select, [contenteditable]")
+      if (field && !field.closest('[data-testid="codevalanche-composer-editor-row"]') || from.closest('[role="dialog"], [role="menu"], [role="listbox"]')) return
+      event.preventDefault()
+      back.current()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
   const review = own && input.latestReview ? input.latestReview(target.conversationId, own.history) : { compare: null, runId: null }
   const menuConversation = input.conversations?.find(row => row.id === target.conversationId) ?? null
-  return <div data-testid="project-worker-panel" inert={input.readOnlyReason ? true : undefined} className="flex min-h-0 flex-1 flex-col overflow-hidden">
-    <CodevalancheStudioPaneHeader controls={input.controls}>{input.onChooseConversation ? <CodevalancheStudioPaneConversationPicker
+  return <div ref={panel} data-testid="project-worker-panel" inert={input.readOnlyReason ? true : undefined} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <CodevalancheStudioPaneHeader controls={input.controls}>{input.onBack ? <Button type="button" variant="ghost" size="icon-sm" data-testid="project-worker-back"
+      aria-label={t("studio.coordinator.team.back")} title={t("studio.coordinator.team.back")} onClick={input.onBack}><ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" /></Button> : null}{input.onChooseConversation ? <CodevalancheStudioPaneConversationPicker
       title={target.title} currentId={target.conversationId} rows={pickerRows} stateOf={stateOf} onChoose={input.onChooseConversation}
       menuOpen={menuOpen} menu={menuConversation && input.selectedWorkspace ? <CodevalancheConversationOptionsMenu workspaceId={target.workspaceId}
         workspace={input.selectedWorkspace as CodevalancheWorkspaceSummary} conversations={input.conversations ?? []} conversation={menuConversation}
         isActive stillWorking={stateOf(menuConversation.id) === "working"} onOpenChange={setMenuOpen} align="start" triggerLabel={t("studio.componentCopy.conversationOptions", { title: menuConversation.title })}
         triggerClassName="size-[var(--cv-control-sm)] rounded-md text-[var(--cv-fg-muted)] ui-hover-surface" /> : null} />
       : <h2 className="min-w-0 truncate px-2 text-platform-label" title={target.title}>{target.title}</h2>}</CodevalancheStudioPaneHeader>
+    <CodevalancheStudioTeamThreadDetails conversationId={target.conversationId} task={task} />
     {error ? <ErrorState presentation="panel" message={error} retryLabel={t("studio.core.tryAgain")} onRetry={refresh} /> : null}
     {composerError ? <p role="alert" className="px-3 py-2 text-platform-caption"><CodevalancheStudioDisplayMessageText message={composerError} /></p> : null}
     {!own ? !error ? <LoadingState label={t("studio.core.loadingChatHistory")} className="flex-1 p-4" /> : null

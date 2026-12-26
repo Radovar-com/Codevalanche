@@ -15,6 +15,12 @@ export function readBoards(rows:unknown):StudioBoard[] {
       [f.x,f.y,f.width,f.height].every(Number.isFinite) && f.width>0 && f.height>0)
     && row.notes.every((n:BoardNote)=>n && typeof n.text==="string" && Number.isFinite(n.x) && Number.isFinite(n.y))):[]
 }
+/** A board whose file could not be read: listed by the name it still has, never opened. */
+export type DamagedBoard = {boardId:string;title:string|null}
+export function readDamagedBoards(rows:unknown):DamagedBoard[] {
+  return Array.isArray(rows)?rows.filter(row=>row?.damaged===true && typeof row.boardId==="string" && row.boardId)
+    .map(row=>({boardId:row.boardId,title:typeof row.title==="string"&&row.title?row.title:null})):[]
+}
 export const stripFrame=({pageId,x,y,width,height,name,locked}:StudioFrame)=>({pageId,x,y,width,height,name,locked})
 export function boardIndex({boardId,title,version,frames,notes,chosen}:StudioBoard) {
   return {boardId,title,version,frames:frames.map(stripFrame),notes,chosen:chosen??null}

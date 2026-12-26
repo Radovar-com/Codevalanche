@@ -170,6 +170,9 @@ fn sse_headers() -> Vec<(&'static str, String)> {
     ]
 }
 
+/// How long a client may take nothing before a backlog stops waiting for it.
+const READER_STALL: Duration = Duration::from_secs(3);
+
 /// The legacy SSE stream (`handleStream`) with agent C's resume: a client that
 /// sends `Last-Event-ID` gets replay-or-snapshot and `id:` lines; the
 /// outbound budget disconnects a client that stopped reading.
@@ -234,7 +237,17 @@ pub fn legacy_stream(upstream: Arc<dyn UpstreamRead>, device_id: String, path: S
                 }
             }
             let mut open = true;
+            let mut reading = true;
             for event in fresh {
+                // A reader that keeps up gets the whole backlog; one that stopped
+                // reading still meets the outbound budget.
+                reading = reading && writer.make_room(READER_STALL).await;
+                if !authorized() {
+                    log("stream_authorization_lost", json!({ "phase": "backlog" }));
+                    write(&mut writer, sse_event("error", &json!({ "message": "unauthorized" }), None), &log);
+                    open = false;
+                    break;
+                }
                 let seq = js_number(event.get("seq").unwrap_or(&Value::Null));
                 let id = (resume_from.is_some() && seq.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(&seq)).then_some(seq as u64);
                 if !write(&mut writer, sse_event("agent_event", event, id), &log) {

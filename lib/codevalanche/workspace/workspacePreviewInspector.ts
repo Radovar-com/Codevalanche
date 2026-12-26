@@ -4,7 +4,7 @@ import {
 } from "./workspacePreviewInspectorProtocol.ts"
 import { buildCodevalanchePreviewInspectorDiagnosticsScript } from "./workspacePreviewInspectorDiagnostics.ts"
 import { buildCodevalanchePreviewInspectorElementDescriptionScript } from "./workspacePreviewInspectorElementDescription.ts"
-import { buildCodevalanchePreviewInspectorNoteScript } from "./workspacePreviewInspectorNote.ts"
+import { buildCodevalanchePreviewInspectorPickScript } from "./workspacePreviewInspectorPick.ts"
 import { buildCodevalanchePreviewInspectorCaptureScript } from "./workspacePreviewInspectorCapture.ts"
 import { buildCodevalanchePreviewInspectorSourceScript } from "./workspacePreviewInspectorSource.ts"
 import { buildCodevalanchePreviewInspectorTweaksScript } from "./workspacePreviewInspectorTweaks.ts"
@@ -47,7 +47,7 @@ export function buildCodevalanchePreviewInspectorDetailsScript() {
   return [
     buildCodevalanchePreviewInspectorElementDescriptionScript(),
     buildCodevalanchePreviewInspectorSourceScript(),
-    buildCodevalanchePreviewInspectorNoteScript(),
+    buildCodevalanchePreviewInspectorPickScript(),
     buildCodevalanchePreviewInspectorTweaksScript(),
   ].join("")
 }
@@ -144,28 +144,20 @@ export function buildCodevalanchePreviewInspectorOverlayScript() {
   // host that never says "quiet: false" gets them back on its own.
   let quietStyle = null;
   let quietTimer = 0;
-  function setQuiet(quiet, requestId, box) {
+  function setQuiet(quiet, requestId) {
     window.clearTimeout(quietTimer);
     if (!quiet) {
       if (quietStyle) quietStyle.remove();
       quietStyle = null;
-      if (noteCard) noteCard.host.style.visibility = "";
       return;
     }
     if (!quietStyle) {
       quietStyle = document.createElement("style");
       quietStyle.setAttribute(OVERLAY_ATTRIBUTE, "quiet");
-      quietStyle.textContent = "[" + OVERLAY_ATTRIBUTE + "]:not([" + OVERLAY_ATTRIBUTE + "=note]){visibility:hidden !important}";
+      quietStyle.textContent = "[" + OVERLAY_ATTRIBUTE + "]{visibility:hidden !important}";
       document.documentElement.appendChild(quietStyle);
     }
-    // The note stays where the person is typing, unless it covers the picture.
-    if (noteCard && box && typeof box === "object") {
-      const card = noteCard.host.getBoundingClientRect();
-      const covers = card.width > 0 && card.left < box.left + box.width && card.left + card.width > box.left &&
-        card.top < box.top + box.height && card.top + card.height > box.top;
-      if (covers) noteCard.host.style.visibility = "hidden";
-    }
-    quietTimer = window.setTimeout(() => setQuiet(false, null, null), 1500);
+    quietTimer = window.setTimeout(() => setQuiet(false, null), 1500);
     if (!requestId) return;
     // Two frames: the one that drops the marks, and the one after it.
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => post({ type: "quiet_ready", requestId })));
@@ -208,6 +200,11 @@ export function buildCodevalanchePreviewInspectorOverlayScript() {
     } catch {
       return null;
     }
+  }
+  // All of its words, for an element that holds words and nothing else.
+  function readWords(element) {
+    const words = element.childElementCount === 0 ? (element.textContent || "").trim() : "";
+    return words && words.length <= 300 ? sanitizeText(words, 300) : null;
   }
   // Where the element sits: its parent, and which of its parent's children it is.
   function readParentPlace(element) {
@@ -401,9 +398,8 @@ ${buildCodevalanchePreviewInspectorCaptureScript()}
   // pick also carries the box, in the page's viewport pixels.
   //
   // Options (annotation wave 1): replacesPickId - the pick this one moves
-  // (the arrow keys), keepNote - the open note stays with it, extend - one
-  // more element under the open note (Shift+click), quote - the words marked
-  // (Alt+drag).
+  // (the arrow keys), extend - one more element under the open note
+  // (Shift+click), quote - the words marked (Alt+drag).
   function selectElement(element, described, box, options) {
     // The page's own background is not an element anyone means to mark.
     if (!(element instanceof Element) || element === document.documentElement || element === document.body) return;
@@ -412,20 +408,13 @@ ${buildCodevalanchePreviewInspectorCaptureScript()}
     const evidence = described || buildEvidence(selectedElement);
     if (box) evidence.box = { left: box.left, top: box.top, width: box.width, height: box.height };
     if (choice.quote) evidence.quote = choice.quote;
+    if (choice.extend) evidence.extend = true;
     if (choice.replacesPickId) evidence.replacesPickId = choice.replacesPickId;
     evidence.pickId = rememberPick(element, box);
     lastPickElement = element;
     lastPickId = evidence.pickId;
     paintOverlay("selected", selectedElement, evidence);
     post({ type: "element_selected", evidence });
-    if (noteLabels) {
-      if (choice.extend && extendNoteCard(evidence.pickId, element)) {
-        // The open note now covers this element too.
-      } else {
-        if (!choice.keepNote) closeNoteCard(true);
-        openNoteCard(evidence.pickId, element, Boolean(choice.keepNote));
-      }
-    }
     // React 19 keeps where an element was written only as a stack: its file
     // and line arrive a moment after the pick, read from the module's map.
     if (!evidence.sourceLocation) {
@@ -573,6 +562,7 @@ ${buildCodevalanchePreviewInspectorDetailsScript()}
       selector: buildSelector(element),
       tagName: element.tagName.toLowerCase(),
       text: sanitizeText(readVisibleText(element), 120),
+      words: readWords(element),
       ariaLabel: sanitizeText(element.getAttribute("aria-label"), 80),
       componentId: componentHost ? sanitizeText(componentHost.getAttribute("data-codevalanche-component-id"), 80) : null,
       sourceBinding: sourceHost ? sanitizeText(sourceHost.getAttribute("data-codevalanche-source"), 160) : null,
@@ -622,19 +612,8 @@ ${buildCodevalanchePreviewInspectorDetailsScript()}
   // The element's own attributes but class and style (shown apart) and the overlay's markers: a few, each short.
   function readAttributes(element) { const out = []; for (const attribute of Array.from(element.attributes || [])) { if (attribute.name === "class" || attribute.name === "style" || attribute.name.startsWith("data-codevalanche")) continue; out.push({ name: sanitizeText(attribute.name, 40), value: sanitizeText(attribute.value, 120) || "" }); if (out.length >= 12) break; } return out; }
 
-  // The tweak buttons' names, in the person's language; none: no tweak row.
-  function readTweakLabels(value) {
-    if (!value || typeof value !== "object") return null;
-    const out = {};
-    for (const key of ["color", "background", "smaller", "larger", "tighter", "looser", "squarer", "rounder", "text"]) {
-      out[key] = typeof value[key] === "string" ? sanitizeText(value[key], 60) || "" : "";
-    }
-    return out;
-  }
-
   function isInspectable(target) {
-    // Words being edited in place (annotation wave 2) are the person's to click into.
-    return target instanceof Element && !isOverlayNode(target) && !isTweakEditingTarget(target);
+    return target instanceof Element && !isOverlayNode(target);
   }
 
   // What the hover outline's tooltip needs, and nothing more: the full
@@ -670,12 +649,29 @@ ${buildCodevalanchePreviewInspectorDetailsScript()}
       return;
     }
     if (data.type === "set_quiet") {
-      setQuiet(data.quiet === true, typeof data.requestId === "string" ? data.requestId.slice(0, 120) : null, data.box);
+      setQuiet(data.quiet === true, typeof data.requestId === "string" ? data.requestId.slice(0, 120) : null);
       return;
     }
     if (data.type === "capture_pins") {
       if (typeof data.requestId !== "string" || !Array.isArray(data.pins)) return;
       void captureRequestedPins(data.requestId, data.pins);
+      return;
+    }
+    // The note in the Studio's window: the arrows move its pick, its buttons try a change here.
+    if (data.type === "move_pick") {
+      if (enabled) navigatePick(data.direction === "child" ? "child" : "parent");
+      return;
+    }
+    if (data.type === "pointer") {
+      if (enabled) followHostPointer(data);
+      return;
+    }
+    if (data.type === "tweak") {
+      if (enabled) applyTweak(data.pickIds, data.property, data.value);
+      return;
+    }
+    if (data.type === "tweaks_end") {
+      endTweaks(data.keep === true);
       return;
     }
     if (data.type !== "set_enabled") return;
@@ -688,12 +684,6 @@ ${buildCodevalanchePreviewInspectorDetailsScript()}
       ? { devicePixelRatio: display.devicePixelRatio, frameScale: display.frameScale }
       : hostDisplay;
     if (typeof data.screenshots === "boolean") screenshotsOnPick = data.screenshots;
-    // The note card's words, in the person's language: only where the host allows a note on the page.
-    const notes = data.notes;
-    noteLabels = enabled && notes && typeof notes === "object" && typeof notes.placeholder === "string"
-      ? { placeholder: sanitizeText(notes.placeholder, 120) || "", hint: sanitizeText(notes.hint, 200) || "", tweaks: readTweakLabels(notes.tweaks) }
-      : null;
-    if (!noteLabels) closeNoteCard(true);
     if (!enabled) {
       cancelPress();
       hideOverlay("hover");
@@ -722,7 +712,7 @@ ${buildCodevalanchePreviewInspectorDetailsScript()}
     return (event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && (event.code === "KeyX" || String(event.key).toLowerCase() === "x");
   }
   window.addEventListener("keydown", (event) => {
-    if (enabled || !isAnnotateChord(event) || event.defaultPrevented || event.repeat) return;
+    if (enabled || !event.isTrusted || !isAnnotateChord(event) || event.defaultPrevented || event.repeat) return;
     post({ type: "toggle_annotate" });
   });
   window.addEventListener("keydown", (event) => {
@@ -733,27 +723,6 @@ ${buildCodevalanchePreviewInspectorDetailsScript()}
       return;
     }
     if (!enabled) return;
-    // Words edited in place: Enter keeps them, Escape puts them back, the rest
-    // types; the page's own key handlers do not hear any of it.
-    if (tweakEditing && typeof event.composedPath === "function" && event.composedPath().indexOf(tweakEditing) !== -1) {
-      if ((event.key === "Enter" && !event.shiftKey) || event.key === "Escape") {
-        event.preventDefault();
-        finishTweakText(event.key === "Enter");
-      } else if (event.key === " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        // A button's own Space presses it instead of typing: here it types.
-        event.preventDefault();
-        try { document.execCommand("insertText", false, " "); } catch { /* no space */ }
-      }
-      event.stopImmediatePropagation();
-      return;
-    }
-    // The note's own keys are the note's (handled on its field).
-    if (noteCard && typeof event.composedPath === "function" && event.composedPath().indexOf(noteCard.host) !== -1) return;
-    if (event.key === "Escape" && isNoteCardOpen()) {
-      closeNoteCard(false);
-      event.preventDefault();
-      return;
-    }
     // The arrow keys move the last pick up to its parent or down to its child.
     if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.altKey && !event.ctrlKey && !event.metaKey && lastPickElement && lastPickElement.isConnected) {
       if (navigatePick(event.key === "ArrowUp" ? "parent" : "child")) {
@@ -775,10 +744,10 @@ ${buildCodevalanchePreviewInspectorDetailsScript()}
   // anywhere: no host reads a hover, and on a native tab every one of them
   // crossed the shell's IPC. It outlines what a press there would pick: what a
   // person can see at the pointer.
-  window.addEventListener("pointermove", (event) => {
-    if (!enabled || pendingPress || !isInspectable(event.target)) return;
-    hoverTarget = event.target;
-    hoverPoint = { x: event.clientX, y: event.clientY };
+  function outlineHover(eventTarget, x, y) {
+    if (!enabled || pendingPress || !isInspectable(eventTarget)) return;
+    hoverTarget = eventTarget;
+    hoverPoint = { x, y };
     if (hoverPaintScheduled) return;
     hoverPaintScheduled = true;
     window.requestAnimationFrame(() => {
@@ -793,7 +762,36 @@ ${buildCodevalanchePreviewInspectorDetailsScript()}
       }
       paintOverlay("hover", shown, describeHover(shown));
     });
-  }, true);
+  }
+  window.addEventListener("pointermove", (event) => outlineHover(event.target, event.clientX, event.clientY), true);
+
+  // While a note is open its window keeps the pointer and says what it does
+  // here: the same hover, press, box and marked words, and the wheel.
+  function followHostPointer(data) {
+    if (![data.x, data.y].every(Number.isFinite)) return;
+    const target = document.elementFromPoint(data.x, data.y);
+    if (data.phase === "wheel") {
+      const by = { left: Number(data.deltaX) || 0, top: Number(data.deltaY) || 0, behavior: "instant" };
+      for (let node = target; node; node = parentOf(node)) {
+        const left = node.scrollLeft;
+        const top = node.scrollTop;
+        const overflow = window.getComputedStyle(node);
+        if (node !== document.scrollingElement && !/auto|scroll/u.test(overflow.overflowX + overflow.overflowY)) continue;
+        node.scrollBy(by);
+        if (node.scrollLeft !== left || node.scrollTop !== top) return;
+      }
+      return;
+    }
+    const event = { pointerId: "host", target, clientX: data.x, clientY: data.y, shiftKey: data.shift === true, altKey: data.alt === true };
+    if (data.phase === "down") {
+      finishPress();
+      if (isInspectable(target)) beginPress(event);
+      return;
+    }
+    if (pendingPress) trackPress(event);
+    else outlineHover(target, data.x, data.y);
+    if (data.phase === "up") finishPress();
+  }
 
   // THE PRESS IS THE PICK. Picking on "click" alone lost first clicks: a page
   // whose own pointerdown/mousedown handlers re-render, move focus or open a
@@ -871,13 +869,11 @@ ${buildCodevalanchePreviewInspectorDetailsScript()}
 
   window.addEventListener("scroll", () => {
     if (enabled && selectedElement) paintOverlay("selected", selectedElement);
-    layoutNoteCard();
     if (pins.length > 0) schedulePinLayout();
   }, true);
 
   window.addEventListener("resize", () => {
     if (enabled && selectedElement) paintOverlay("selected", selectedElement);
-    layoutNoteCard();
     if (pins.length > 0) schedulePinLayout();
   });
 

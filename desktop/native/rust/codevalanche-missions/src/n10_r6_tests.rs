@@ -105,7 +105,7 @@ fn n10_r7_01_the_folder_question_under_the_engines_lock_never_waits() {
     let shared = w.clone();
     let (plain_id, isolated_id) = (plain.agent_id.clone(), isolated.agent_id.clone());
     std::thread::spawn(move || {
-        let _held = shared.missions.serial();
+        let _held = shared.missions.serial(WS);
         let a = shared.missions.checkout_for_owner_turn(WS, &plain_id).unwrap();
         let b = shared.missions.checkout_for_owner_turn(WS, &isolated_id).unwrap();
         let _ = tx.send((a, b));
@@ -113,5 +113,5 @@ fn n10_r7_01_the_folder_question_under_the_engines_lock_never_waits() {
     let (a, b) = rx.recv_timeout(std::time::Duration::from_secs(20)).expect("no answer: the engine's lock was taken twice on one thread");
     assert_eq!(a, Ok(None), "no copy asked for: the project folder");
     assert!(matches!(b, Ok(Some(_))), "the copy it asked for is made: {b:?}");
-    assert!(!crate::engine::serial_held_here(), "this thread holds nothing");
+    assert!(!crate::engine::serial_held_here(WS), "this thread holds nothing");
 }

@@ -15,7 +15,7 @@ use codevalanche_agent_runtime::workspace::ports::BrowserOwner;
 use codevalanche_projects::{ProjectsContext, ProjectsError, ProjectsResult};
 use serde_json::{json, Map, Value};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc, Condvar, Mutex, MutexGuard, OnceLock,
@@ -35,6 +35,9 @@ pub const MAX_COMMANDS: usize = 128;
 pub const SCREENSHOT_MAX_BASE64: usize = 2_097_152;
 /// How often a held wait looks at its request's cancellation flag.
 const POLL: Duration = Duration::from_millis(25);
+/// `studio.browserAgent.agentGivenBack`: what an action asked for while the
+/// person held its tab gets instead of running on the page they left.
+pub const GIVEN_BACK: &str = "The person gave the tab back. The page may have changed; take a fresh look before acting.";
 
 struct Client {
     id: String,
@@ -50,6 +53,14 @@ struct Command {
     created_at: Instant,
     claimed_at: Option<Instant>,
     started: bool,
+    /// Asked for while the person held its tab; not offered to the Studio.
+    waiting_for_tab: bool,
+}
+impl Command {
+    /// Only looks at the page: still worth its answer after a give-back.
+    fn only_reads(&self) -> bool {
+        matches!(self.request["action"].as_str(), Some("snapshot" | "screenshot"))
+    }
 }
 struct Waiter {
     client_id: String,
@@ -64,13 +75,21 @@ struct State {
     /// Answers of settled commands, collected by their waiting requester.
     settled: BTreeMap<String, Value>,
     waiters: BTreeMap<String, Waiter>,
+    /// The tabs the person took over, per project ("Take over").
+    held: BTreeMap<String, BTreeSet<String>>,
     next: u64,
+}
+impl State {
+    fn is_held(&self, workspace_id: &str, request: &Value) -> bool {
+        request["tabId"].as_str().is_some_and(|tab| self.held.get(workspace_id).is_some_and(|tabs| tabs.contains(tab)))
+    }
 }
 
 /// The Studio-facing broker and its run-side queue.
 pub struct EmbeddedBrowserBroker {
     state: Mutex<State>,
     changed: Condvar,
+    queued: OnceLock<Box<dyn Fn() + Send + Sync>>,
     claim: Duration,
     action: Duration,
 }
@@ -87,7 +106,12 @@ fn failure(error: &str) -> Value {
 impl EmbeddedBrowserBroker {
     /// A broker with other claim and action bounds (tests).
     pub fn with_bounds(claim: Duration, action: Duration) -> Self {
-        Self { state: Mutex::default(), changed: Condvar::new(), claim, action }
+        Self { state: Mutex::default(), changed: Condvar::new(), queued: OnceLock::new(), claim, action }
+    }
+    /// Told each time a command is queued for a Studio, under the queue's lock: it must not call
+    /// back into the broker. The first listener stays.
+    pub fn on_queued(&self, listener: impl Fn() + Send + Sync + 'static) {
+        let _ = self.queued.set(Box::new(listener));
     }
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|p| p.into_inner())
@@ -100,6 +124,8 @@ impl EmbeddedBrowserBroker {
         if let Some(previous) = previous.filter(|p| p != client_id) {
             Self::unregister_locked(&mut state, workspace_id, &previous);
         }
+        // The Studio says again which tabs are held right after it registers.
+        state.held.remove(workspace_id);
         state.clients.insert(
             workspace_id.into(),
             Client { id: client_id.into(), last_asked_at: None, screenshot_supported },
@@ -119,6 +145,7 @@ impl EmbeddedBrowserBroker {
             return;
         }
         state.clients.remove(workspace_id);
+        state.held.remove(workspace_id);
         let gone: Vec<String> = state
             .commands
             .iter()
@@ -143,7 +170,7 @@ impl EmbeddedBrowserBroker {
         let next = state
             .commands
             .iter_mut()
-            .find(|c| c.workspace_id == workspace_id && c.client_id == client_id && c.claimed_at.is_none());
+            .find(|c| c.workspace_id == workspace_id && c.client_id == client_id && c.claimed_at.is_none() && !c.waiting_for_tab);
         Some(
             next.map(|command| {
                 command.claimed_at = Some(now);
@@ -156,6 +183,29 @@ impl EmbeddedBrowserBroker {
             })
             .unwrap_or_default(),
         )
+    }
+
+    /// "Take over" and "Give back": while the person holds a tab, the commands
+    /// on it wait. False for a client that is not this project's.
+    pub fn hold(&self, workspace_id: &str, client_id: &str, tab_id: &str, held: bool) -> bool {
+        let mut state = self.lock();
+        if state.clients.get(workspace_id).map(|c| c.id.as_str()) != Some(client_id) {
+            return false;
+        }
+        let tabs = state.held.entry(workspace_id.into()).or_default();
+        if held {
+            tabs.insert(tab_id.into());
+            for command in state.commands.iter_mut() {
+                if command.workspace_id == workspace_id && command.claimed_at.is_none() && command.request["tabId"] == tab_id {
+                    command.waiting_for_tab = true;
+                }
+            }
+        } else {
+            tabs.remove(tab_id);
+        }
+        drop(state);
+        self.changed.notify_all();
+        true
     }
 
     fn wake_waiter(state: &mut State, workspace_id: &str, client_id: &str) {
@@ -293,7 +343,8 @@ impl EmbeddedBrowserBroker {
             return failure("embedded_browser_busy");
         }
         let id = uuid::Uuid::new_v4().to_string();
-        let created_at = Instant::now();
+        let mut created_at = Instant::now();
+        let waiting_for_tab = state.is_held(workspace_id, &request);
         state.commands.push(Command {
             id: id.clone(),
             workspace_id: workspace_id.into(),
@@ -303,18 +354,46 @@ impl EmbeddedBrowserBroker {
             created_at,
             claimed_at: None,
             started: false,
+            waiting_for_tab,
         });
         // The Studio's held ask, if it has one open, takes it now.
         Self::wake_waiter(&mut state, workspace_id, &client_id);
         self.changed.notify_all();
+        if let Some(queued) = self.queued.get() {
+            queued();
+        }
         loop {
             if let Some(answer) = state.settled.remove(&id) {
                 return answer;
             }
             let now = Instant::now();
-            let Some(command) = state.commands.iter().find(|c| c.id == id) else {
+            let Some(index) = state.commands.iter().position(|c| c.id == id) else {
                 return failure("embedded_browser_unavailable");
             };
+            // The person has the tab: wait for it, as for a site's question, without the Studio's bounds.
+            if state.commands[index].waiting_for_tab {
+                if cancelled() {
+                    Self::settle(&mut state, &id, failure("embedded_browser_run_cancelled"));
+                    continue;
+                }
+                if state.is_held(workspace_id, &state.commands[index].request) {
+                    state = self.changed.wait_timeout(state, POLL).unwrap_or_else(|p| p.into_inner()).0;
+                    continue;
+                }
+                if !state.commands[index].only_reads() {
+                    Self::settle(&mut state, &id, failure(GIVEN_BACK));
+                    continue;
+                }
+                created_at = now;
+                state.commands[index].created_at = now;
+                state.commands[index].waiting_for_tab = false;
+                Self::wake_waiter(&mut state, workspace_id, &client_id);
+                self.changed.notify_all();
+                if let Some(queued) = self.queued.get() {
+                    queued();
+                }
+            }
+            let command = &state.commands[index];
             let expired = match command.claimed_at {
                 // Never taken: the Studio is not serving this project now,
                 // or it asked meanwhile and was busy with an earlier command.
@@ -420,6 +499,9 @@ impl BrowserOwner for BrokerBrowserOwner {
     fn unregister(&self, _: &ProjectsContext, manifest: &Value, client: &str) -> ProjectsResult<()> {
         self.broker.unregister(workspace_id(manifest)?, client);
         Ok(())
+    }
+    fn hold(&self, _: &ProjectsContext, manifest: &Value, client: &str, tab: &str, held: bool) -> ProjectsResult<bool> {
+        Ok(self.broker.hold(workspace_id(manifest)?, client, tab, held))
     }
     fn begin(&self, _: &ProjectsContext, manifest: &Value, client: &str, command: &str) -> ProjectsResult<bool> {
         Ok(self.broker.begin(workspace_id(manifest)?, client, command))

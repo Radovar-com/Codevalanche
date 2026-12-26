@@ -29,9 +29,11 @@ import {
   CODEVALANCHE_STUDIO_UNDO_OTHER_OPERATION,
   isCodevalancheStudioUndoResponseForSelection,
   planCodevalancheStudioUndoRequest,
+  readCodevalancheStudioUndoFiles,
   type CodevalancheStudioReviewedUndoSelection,
   type CodevalancheStudioUndoCardIdentity,
   type CodevalancheStudioUndoPlanPayload,
+  type CodevalancheStudioUndoRecovery,
 } from "./agentChatUndoSelection"
 
 export type StudioFeedbackToastState = {
@@ -209,24 +211,39 @@ export function useAgentChatRunningReview(input: UseAgentChatRunningReviewInput)
           return
         }
       }
-      const confirmation = result.ok ? confirmedUndoBody(result.body) : null
+      const accepted = result.ok ? confirmedUndoBody(result.body) : null
+      // A failure after the files changed still answers with what they hold.
+      const confirmation = accepted ?? (result.ok ? null : changedUndoBody(result))
       if (!confirmation) {
+        // An answer that never came says nothing about the files: read them again.
+        input.refresh()
         throw codevalancheUndoRequestError(result, studioT("studio.undo.failed"))
       }
       if (!isCodevalancheStudioUndoResponseForSelection(reviewedSelection, confirmation.selection)) {
         throw new CodevalancheReadableError(studioT("studio.undo.failed"), CODEVALANCHE_STUDIO_UNDO_OTHER_OPERATION)
       }
-      input.setError(null)
-      setStudioFeedbackToast({
-        kind: "success",
-        message: studioT("studio.undo.changesReverted"),
-        redoSnapshotId: confirmation.redoSnapshotId || null,
-        actionLabel: confirmation.redoSnapshotId ? studioT("studio.undo.reapplyAction") : undefined,
-      })
-      input.refresh()
+      reportChangedFiles(confirmation, Boolean(accepted), "studio.undo.changesReverted")
     } catch (undoError) {
       reportFailure(presentCodevalancheFailure(undoError, studioT("studio.undo.failed")))
     }
+  }
+
+  /** The files changed: say what they hold now, read them again and keep the way back. */
+  function reportChangedFiles(
+    body: AgentUndoReply,
+    accepted: boolean,
+    done: "studio.undo.changesReverted" | "studio.undo.changesReapplied",
+  ) {
+    const restored = readCodevalancheStudioUndoFiles(accepted, body.result) === "restored"
+    const message = studioT(restored ? done : "studio.undo.unconfirmed")
+    input.setError(restored ? null : message)
+    setStudioFeedbackToast({
+      kind: restored ? "success" : "error",
+      message,
+      redoSnapshotId: body.redoSnapshotId || null,
+      actionLabel: body.redoSnapshotId ? studioT("studio.undo.reapplyAction") : undefined,
+    })
+    input.refresh()
   }
 
   function presentSnapshotConflictReview(
@@ -282,12 +299,12 @@ export function useAgentChatRunningReview(input: UseAgentChatRunningReviewInput)
           return
         }
       }
-      if (!result.ok || !confirmedUndoBody(result.body)) {
+      const confirmation = result.ok ? confirmedUndoBody(result.body) : null
+      if (!confirmation) {
+        input.refresh()
         throw codevalancheUndoRequestError(result, studioT("studio.undo.reapplyFailed"))
       }
-      input.setError(null)
-      setStudioFeedbackToast({ kind: "success", message: studioT("studio.undo.changesReapplied") })
-      input.refresh()
+      reportChangedFiles(confirmation, true, "studio.undo.changesReapplied")
     } catch (reapplyError) {
       reportFailure(presentCodevalancheFailure(reapplyError, studioT("studio.undo.reapplyFailed")))
     }
@@ -304,9 +321,10 @@ export function useAgentChatRunningReview(input: UseAgentChatRunningReviewInput)
   }
 }
 
-type AgentUndoResponsePayload = {
+type AgentUndoReply = {
   error?: string
   redoSnapshotId?: string | null
+  result?: CodevalancheStudioUndoRecovery | null
   /** The reviewed identity the server acted on, echoed back for the card. */
   selection?: {
     workspaceId?: string
@@ -316,8 +334,13 @@ type AgentUndoResponsePayload = {
   conflict?: SnapshotRestoreConflictPayload
 }
 
-function confirmedUndoBody(payload: AgentUndoResponsePayload | null): AgentUndoResponsePayload | null {
+function confirmedUndoBody(payload: AgentUndoReply | null): AgentUndoReply | null {
   return payload && typeof payload === "object" && "ok" in payload && payload.ok === true ? payload : null
+}
+
+function changedUndoBody(result: StudioRequestResult<AgentUndoReply | null>): AgentUndoReply | null {
+  const body = result.body as AgentUndoReply | null
+  return body && typeof body === "object" && readCodevalancheStudioUndoFiles(false, body.result) !== "unchanged" ? body : null
 }
 
 function isUndoPlan(plan: CodevalancheStudioUndoPlanPayload | undefined): plan is CodevalancheStudioUndoPlanPayload {
@@ -328,7 +351,7 @@ function isUndoPlan(plan: CodevalancheStudioUndoPlanPayload | undefined): plan i
 }
 
 function postUndoChange(workspaceId: string, json: object) {
-  return studioRequest<AgentUndoResponsePayload | null>(codevalancheRoutePath("/api/codevalanche/workspaces/:param/agent-undo", workspaceId), {
+  return studioRequest<AgentUndoReply | null>(codevalancheRoutePath("/api/codevalanche/workspaces/:param/agent-undo", workspaceId), {
     method: "POST",
     json,
     timeoutMs: CODEVALANCHE_ROUTE_WRITE_TIMEOUT_MS,
@@ -343,7 +366,7 @@ function codevalancheUndoRequestError(result: StudioRequestResult<unknown>, fall
 
 function readSnapshotRestoreConflict(payload: unknown): SnapshotRestoreConflictPayload | null {
   if (!payload || typeof payload !== "object") return null
-  const conflict = (payload as AgentUndoResponsePayload).conflict
+  const conflict = (payload as AgentUndoReply).conflict
   if (
     !conflict ||
     (

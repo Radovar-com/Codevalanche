@@ -1,18 +1,11 @@
-//! Windows can report a tap while a toast is visible. Its only extra is
-//! a random, single-use key. The Studio destination stays in this process.
-use super::NotificationPresenter;
-use crate::proxy::cookies::SessionCookieJar;
-use std::sync::Arc;
-use tauri_plugin_notification::NotificationExt as _;
-
-#[cfg(windows)]
-use {
-    super::DEDUPLICATION_WINDOW,
-    crate::{desktop_integration::studio_inbox::InboxMessage, proxy::cookies::now_ms},
-    std::{collections::VecDeque, sync::Mutex},
-    tauri_plugin_notification::{ActionPerformed, NotificationBuilder},
-    uuid::Uuid,
-};
+//! Windows reports a tap while a toast is visible, Linux while its server
+//! keeps the notification, macOS until it leaves Notification Center. Its only extra is a random, single-use key. The Studio destination stays in this process.
+use super::{NotificationPresenter, DEDUPLICATION_WINDOW};
+use crate::desktop_integration::studio_inbox::InboxMessage;
+use crate::proxy::cookies::{now_ms, SessionCookieJar};
+use std::{collections::VecDeque, sync::{Arc, Mutex}};
+use tauri_plugin_notification::{ActionPerformed, NotificationBuilder, NotificationExt as _};
+use uuid::Uuid;
 
 /// The OS notification surface, through the Tauri notification plugin.
 ///
@@ -25,43 +18,37 @@ use {
 /// only on `ok` and `playSound`, never on `delivered`.
 pub(crate) fn presenter(
     app: tauri::AppHandle,
-    _jar: Arc<SessionCookieJar>,
+    jar: Arc<SessionCookieJar>,
 ) -> NotificationPresenter {
-    #[cfg(windows)]
-    let show = bind(app.clone(), _jar);
-    Arc::new(move |title, body, _href| {
+    let show = bind(app.clone(), jar);
+    Arc::new(move |title, body, href| {
         let toast = app.notification().builder().title(title).body(body);
-        #[cfg(windows)]
-        let result = show(toast, _href);
-        #[cfg(not(windows))]
-        let result = toast.show();
-        result.map_err(|error| {
+        show(toast, href).map_err(|error| {
             crate::shell_log!(Warn, "notification_show_failed:{error}");
         })
     })
 }
 
-#[cfg(windows)]
 const TAP_KEY: &str = "studioTap";
+/// The notification library waits for a click on macOS only when the notification
+/// offers an action. This one has no title, so macOS draws no button for it.
+#[cfg(target_os = "macos")]
+const CLICKABLE: &str = "studioClick";
 
-#[cfg(windows)]
 struct Destination {
     epoch: Uuid,
     href: String,
 }
 
-#[cfg(windows)]
 impl Destination {
     fn open(self, current: Option<Uuid>) -> Option<InboxMessage> {
         (current == Some(self.epoch)).then_some(InboxMessage::Open { href: self.href })
     }
 }
 
-#[cfg(windows)]
 #[derive(Default)]
 struct Taps(Mutex<VecDeque<(Uuid, Destination)>>);
 
-#[cfg(windows)]
 impl Taps {
     fn remember(&self, href: &str, epoch: Uuid) -> Option<Uuid> {
         let mut pending = self.0.lock().ok()?;
@@ -94,13 +81,11 @@ impl Taps {
     }
 }
 
-#[cfg(windows)]
 fn session(jar: &SessionCookieJar) -> Option<Uuid> {
     jar.current_bound(now_ms())
         .map(|(_, context)| context.opaque_id())
 }
 
-#[cfg(windows)]
 fn bind(
     app: tauri::AppHandle,
     jar: Arc<SessionCookieJar>,
@@ -127,12 +112,20 @@ fn bind(
             });
         })
         .is_ok();
+    #[cfg(target_os = "macos")]
+    let _ = app.notification().register_action_types(vec![tauri_plugin_notification::ActionType::builder(CLICKABLE)
+        .actions(vec![tauri_plugin_notification::Action::builder("tap", "").build()])
+        .build()]);
     move |mut builder: NotificationBuilder<tauri::Wry>, href: Option<&str>| {
         let token = href
             .filter(|_| registered)
             .and_then(|href| taps.remember(href, session(&jar)?));
         if let Some(key) = token {
             builder = builder.extra(TAP_KEY, key);
+            #[cfg(target_os = "macos")]
+            {
+                builder = builder.action_type_id(CLICKABLE);
+            }
         }
         builder.show().inspect_err(|_| {
             if let Some(key) = token {
@@ -142,7 +135,7 @@ fn bind(
     }
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 pub(super) mod tests {
     use super::*;
     use crate::commands::authorities::app_shell::studio_href;
@@ -176,7 +169,8 @@ pub(super) mod tests {
         assert!(taps
             .clicked(&action("tap", &Uuid::new_v4().to_string()))
             .is_none());
-        for (index, conversation) in [(2, "lead%3Aone"), (0, "c3"), (1, "c6")] {
+        for (index, conversation) in [(2, "lead%3Aone"),
+            (0, "c3#projects-native-request-run-decision%3Aapproval%3Aap%5F1"), (1, "c6#projects-native-request-run-decision%3Aapproval%3Aap%5F2")] {
             let event = &events[index];
             let message = taps.clicked(event).unwrap().open(Some(epoch)).unwrap();
             assert_eq!(

@@ -1,4 +1,5 @@
 import { translateCodevalancheStudio as studioT } from "../../../../lib/localization/codevalancheStudioLocalization.ts"
+import { truncateCodevalancheText } from "../../../../lib/codevalanche/text/codevalancheTextBoundary.ts"
 import type { StudioChatPromptDraft } from "@/app/studio/_state/studioReducer"
 import type { StudioActiveRunKind } from "./useStudioRunController"
 import { isCodevalancheDesktopAgentRunLiveStatus } from "./codevalancheDesktopAgentRunStorage.ts"
@@ -26,7 +27,7 @@ export function buildGoalConversationTitle(objective: string) {
     .trim()
   if (!cleaned) return "Goal"
   const words = cleaned.split(/\s+/).slice(0, 8).join(" ")
-  const title = words.length > 70 ? `${words.slice(0, 67).trim()}...` : words
+  const title = words.length > 70 ? `${truncateCodevalancheText(words, 67).trim()}...` : words
   return `Goal: ${title}`.slice(0, 120)
 }
 

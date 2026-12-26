@@ -4,9 +4,11 @@ use super::codex_subagents::{self, Fold as CodexFold};
 use super::describe::{self, Seed};
 use super::harness_calls::{self, Frame, Reader as HarnessReader};
 use super::js::{self, read_string, timestamp_ms};
+use super::{model_metadata::fallback_model_metadata, run_notice};
 use super::output::{mode_for, Mode, OutputBuffer};
 use super::text::{self, normalize_key, RootPattern};
 use super::LIMITS;
+use codevalanche_agent_control::questions::MAX_OPTIONS;
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -14,6 +16,7 @@ use std::sync::LazyLock;
 
 pub(crate) const FORMAT: &str = "codevalanche.agent_run_steps.v1";
 const STEER_DELIVERED_PREFIX: &str = "{\"format\":\"codevalanche.harness_steer_delivered.v1\"";
+const STEER_WITHDRAWN_PREFIX: &str = "{\"format\":\"codevalanche.harness_steer_withdrawn.v1\"";
 const ANSWER_MARK_CHARS: usize = 80;
 
 static SEMANTIC_PREFIX: LazyLock<Regex> = LazyLock::new(|| {
@@ -62,6 +65,9 @@ pub(crate) struct Narration {
     pub message_id: Option<String>,
     pub before_step_id: Option<String>,
     pub run_limit: Option<Value>,
+    /// A `warning` only: a run notice's code (`run_notice`); the
+    /// conversation says it in the person's language.
+    pub notice: Option<&'static str>,
 }
 
 /// `createCodevalancheChatStepsState`.
@@ -103,7 +109,7 @@ fn empty() -> &'static Map<String, Value> {
     static EMPTY: LazyLock<Map<String, Value>> = LazyLock::new(Map::new);
     &EMPTY
 }
-fn get<'a>(m: &'a Map<String, Value>, key: &str) -> &'a Value {
+pub(super) fn get<'a>(m: &'a Map<String, Value>, key: &str) -> &'a Value {
     m.get(key).unwrap_or(&Value::Null)
 }
 fn flatten_words(text: &str) -> String {
@@ -121,7 +127,7 @@ pub(crate) fn number_string(v: &Value) -> String {
 }
 
 /// `readCodevalancheNativeHarnessWarning`.
-fn native_warning(event_type: &str, raw: &Map<String, Value>) -> Option<String> {
+pub(super) fn native_warning(event_type: &str, raw: &Map<String, Value>) -> Option<String> {
     let t = |k: &str| get(raw, k).as_str().map(|s| js::trim(s).to_string()).unwrap_or_default();
     let message = if event_type == "configWarning" || event_type == "deprecationNotice" {
         [t("summary"), t("details")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n")
@@ -146,33 +152,6 @@ fn native_warning(event_type: &str, raw: &Map<String, Value>) -> Option<String> 
         return None;
     }
     Some(message)
-}
-/// `/^Model metadata for `[^`\n]*` not found\b/u`.
-fn fallback_model_metadata(message: &str) -> bool {
-    let Some(rest) = message.strip_prefix("Model metadata for `") else { return false };
-    let Some(end) = rest.find(['`', '\n']) else { return false };
-    if rest.as_bytes()[end] != b'`' {
-        return false;
-    }
-    let Some(after) = rest[end + 1..].strip_prefix(" not found") else { return false };
-    after.chars().next().is_none_or(|c| !(c.is_alphanumeric() || c == '_'))
-}
-#[cfg(test)]
-mod fallback_model_metadata_tests {
-    use super::native_warning;
-    use serde_json::{json, Map, Value};
-    fn raw(message: &str) -> Map<String, Value> {
-        json!({"threadId": "t", "message": message}).as_object().unwrap().clone()
-    }
-    #[test]
-    fn f105_codex_fallback_model_metadata_note_is_not_a_step() {
-        let note = "Model metadata for `f6-synthetic-provider` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.";
-        assert_eq!(native_warning("warning", &raw(note)), None);
-        assert_eq!(native_warning("warning", &raw("The workspace configuration could not be loaded.")).as_deref(), Some("The workspace configuration could not be loaded."));
-        // Only that note: other words about model metadata are still said.
-        assert!(native_warning("warning", &raw("Model metadata for `x` not foundation.")).is_some());
-        assert!(native_warning("warning", &raw("Model metadata for `x\n` not found.")).is_some());
-    }
 }
 /// `formatCodevalancheNativeCompactionNote`.
 pub(crate) fn compaction_note(trigger: Option<&str>, before: Option<f64>, after: Option<f64>) -> String {
@@ -390,7 +369,7 @@ impl StepsState {
             self.omitted_narration += 1;
         }
     }
-    fn narration_item(id: String, kind: &'static str, text: String, message_id: Option<String>) -> Narration {
+    pub(super) fn narration_item(id: String, kind: &'static str, text: String, message_id: Option<String>) -> Narration {
         Narration {
             id,
             kind,
@@ -398,6 +377,7 @@ impl StepsState {
             message_id,
             before_step_id: None,
             run_limit: None,
+            notice: None,
         }
     }
     fn codex_message(&mut self, item: &Map<String, Value>) -> bool {
@@ -525,6 +505,16 @@ impl StepsState {
             String::new(),
             Some(message_id),
         ));
+        true
+    }
+
+    /// The agent gave the message back unread: it is no part of this turn.
+    fn steer_withdrawn(&mut self) -> bool {
+        let message_id = read_string(&self.wire["messageId"]);
+        let Some(index) = self.steer_by_message_id.remove(&message_id) else { return false };
+        self.narration_by_id.retain(|_, i| *i != index);
+        self.narration.retain(|i| *i != index);
+        self.pending.retain(|i| *i != index);
         true
     }
 
@@ -727,6 +717,9 @@ impl StepsState {
     // ── harness evidence ──────────────────────────────────────────────────
 
     fn evidence(&mut self, event: &Value, payload: &Map<String, Value>) -> bool {
+        if get(payload, "kind") == "summary" {
+            return run_notice::of(event, payload).map(|item| self.record_narration(item)).is_some();
+        }
         if get(payload, "kind") != "stream_json" {
             return false;
         }
@@ -1211,6 +1204,9 @@ impl StepsState {
                     if chunk.starts_with(STEER_DELIVERED_PREFIX) {
                         return self.steer_delivered();
                     }
+                    if chunk.starts_with(STEER_WITHDRAWN_PREFIX) {
+                        return self.steer_withdrawn();
+                    }
                     if (self.harness_id == "gemini-cli" || self.harness_id.is_empty())
                         && get(&payload, "capabilityId") == "external_agent.run"
                     {
@@ -1366,6 +1362,9 @@ impl StepsState {
             if let Some(r) = &n.run_limit {
                 value["runLimit"] = r.clone();
             }
+            if let Some(code) = n.notice {
+                value["notice"] = json!(code);
+            }
             if !kept.is_empty() && budget - length < 0 {
                 break;
             }
@@ -1475,7 +1474,7 @@ fn read_question(value: &Value) -> (String, Question) {
             let prompt = text(&q["prompt"]);
             let options = q["options"]
                 .as_array()
-                .map(|o| o.iter().filter(|o| o.is_object()).take(12).collect::<Vec<_>>())
+                .map(|o| o.iter().filter(|o| o.is_object()).take(MAX_OPTIONS).collect::<Vec<_>>())
                 .unwrap_or_default()
                 .into_iter()
                 .map(|o| (text(&o["id"]), text(&o["label"])))

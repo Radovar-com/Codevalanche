@@ -1,6 +1,7 @@
 import { readGithubTaskContext } from '../../../lib/codevalanche/workspace/git/githubTaskInput.ts'
 import type { GithubTaskImport } from '../../../lib/codevalanche/workspace/git/githubTask.ts'
-export type GithubTaskDraftSubject = { tenantId: string; userId: string }
+import type { CodevalancheAccountSubject } from '../../../lib/codevalanche/session/sessionTypes.ts'
+export type GithubTaskDraftSubject = CodevalancheAccountSubject
 export function githubTaskDraftStorageKey(subject: GithubTaskDraftSubject | undefined, workspaceId: string | null, conversationId: string): string | null {
   return subject && workspaceId ? `codevalanche:github-task:v1:${JSON.stringify([subject.tenantId, subject.userId, workspaceId, conversationId])}` : null
 }

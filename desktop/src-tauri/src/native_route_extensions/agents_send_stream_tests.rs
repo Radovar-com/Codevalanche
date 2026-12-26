@@ -103,6 +103,7 @@ fn open_as(
         issued_at_ms: 0,
         expires_at_ms: i64::MAX,
         source_version: None,
+        account_subject: None,
     };
     let req = ExtensionRequest {
         method: &method,
@@ -149,11 +150,7 @@ fn bank() -> (
     Arc<HeldActor>,
     mpsc::Sender<()>,
 ) {
-    let mut fixture = Fixture::new();
-    // FN2 compares the on-disk spelling of its profile and home to realpath,
-    // as the desktop launch environment supplies them.
-    fixture.profile = dunce::canonicalize(&fixture.profile).unwrap();
-    fixture.home = dunce::canonicalize(&fixture.home).unwrap();
+    let fixture = Fixture::new();
     let mut owners = complete_owners(&fixture.root, &fixture.profile.join("journal"));
     let ports = fixture_services(&fixture.root);
     owners.ai = Some(ports.ai);

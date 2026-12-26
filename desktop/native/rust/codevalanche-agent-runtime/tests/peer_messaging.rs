@@ -106,7 +106,7 @@ impl service::PeerPorts for &Doubles<'_> {
             return Err(thrown.into());
         }
         Ok(match s(&next["state"]) {
-            "queued" => service::WakeOutcome::Queued { recipient_busy: next["recipientBusy"] == true, recipient_paused: next["recipientPaused"] == true },
+            "queued" => service::WakeOutcome::Queued { recipient_busy: next["recipientBusy"] == true, recipient_paused: next["recipientPaused"] == true, recipient_held: next["recipientHeld"] == true },
             _ => service::WakeOutcome::NotQueued(s(&next["reason"]).into()),
         })
     }
@@ -127,6 +127,7 @@ mod real_queue {
     #[derive(Default)]
     struct Owner {
         wakes: AtomicUsize,
+        held: std::sync::atomic::AtomicBool,
     }
     struct Guard;
     impl ports::QueueAdmissionGuard for Guard {}
@@ -148,6 +149,9 @@ mod real_queue {
         }
         fn wake(&self, _: &Scope<'_>) {
             self.wakes.fetch_add(1, Ordering::SeqCst);
+        }
+        fn holds_automatic(&self, _: &Scope<'_>) -> bool {
+            self.held.load(Ordering::SeqCst)
         }
     }
 
@@ -222,8 +226,13 @@ mod real_queue {
         let template = &list("payloads")[0]["template"];
         let owner = Owner::default();
         let first = turn::queue_peer_turn(&c, &m, &request("cacc_1", template), &c.now, &owner).unwrap();
-        assert_eq!(first, service::WakeOutcome::Queued { recipient_busy: false, recipient_paused: false });
+        assert_eq!(first, service::WakeOutcome::Queued { recipient_busy: false, recipient_paused: false, recipient_held: false });
         assert_eq!(owner.wakes.load(Ordering::SeqCst), 1);
+        // F04: the project is paused or the recipient stopped: the sender is told so.
+        owner.held.store(true, Ordering::SeqCst);
+        let held = turn::queue_peer_turn(&c, &m, &request("cacc_1", template), &c.now, &owner).unwrap();
+        assert_eq!(held, service::WakeOutcome::Queued { recipient_busy: true, recipient_paused: false, recipient_held: true });
+        owner.held.store(false, Ordering::SeqCst);
         let again = turn::queue_peer_turn(&c, &m, &request("cacc_1", template), &c.now, &owner).unwrap();
         assert_eq!(again, first);
         let snapshot = queue::read(&c, &m, "cwc_b").unwrap();
@@ -235,7 +244,7 @@ mod real_queue {
         let pause = json!({"kind":"pause","expectedGeneration":snapshot["queueGeneration"],"expectedSequence":snapshot["sequence"],"idempotencyKey":"pause-1"});
         queue::apply(&c, &m, "cwc_b", &pause, &owner).unwrap();
         let held = turn::queue_peer_turn(&c, &m, &request("cacc_2", template), &c.now, &owner).unwrap();
-        assert_eq!(held, service::WakeOutcome::Queued { recipient_busy: true, recipient_paused: true });
+        assert_eq!(held, service::WakeOutcome::Queued { recipient_busy: true, recipient_paused: true, recipient_held: false });
         assert_eq!(queue::read(&c, &m, "cwc_b").unwrap()["rows"].as_array().unwrap().len(), 2);
         let refused = list("payloads").iter().find(|p| p["accepted"] == false).unwrap();
         let none = turn::queue_peer_turn(&c, &m, &request("cacc_3", &refused["template"]), &c.now, &owner).unwrap();
@@ -286,4 +295,19 @@ mod real_queue {
         }
         out
     }
+}
+
+/// An agent working on Automatic keeps its own choice for the turn its timer or another
+/// agent's message starts; it had none, so the timer was refused and the message ran on
+/// the sender's model.
+#[test]
+fn an_agent_on_automatic_can_be_woken_on_its_own_choice() {
+    use codevalanche_agent_runtime::peers::{service::wake_template, turn};
+    let choice = json!({"kind":"agent_default","connectionId":"conn","driverId":"anthropic-cli","harnessId":"claude-code"});
+    let run = |input: Value| json!({"engine":{"source":"manual","modelChoice":choice},"toolCalls":[{"capabilityId":"external_agent.run","input":input}]});
+    let template = wake_template(&run(json!({"modelChoice":choice,"mode":"write"}))).expect("a choice to wake it on");
+    assert_eq!(template["modelChoice"], choice);
+    let woken = turn::payload(&template, "wake_1", "conv-1", "Check the build", "2026-12-23T00:00:00.000Z");
+    assert!(turn::accepted(woken).is_some(), "the queue takes it: {template}");
+    assert!(wake_template(&run(json!({"mode":"write"}))).is_none(), "a run that names neither has nothing to wake on");
 }

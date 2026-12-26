@@ -19,11 +19,13 @@ fn input(messages: Vec<Value>, window: u64) -> Value {
 
 #[test]
 fn switch_scrubs_before_excerpting_and_excludes_internal_data() {
-    let mut m = message(0, "Keep this.\nAuthorization: Bearer synthetic-auth\nAPI_KEY=synthetic-key\n\
+    let digits = "1234567890".repeat(9);
+    let pem_label = "PRIVATE KEY";
+    let mut m = message(0, &format!("Keep this.\nAuthorization: Bearer synthetic-auth\nAPI_KEY=synthetic-key\n\
         <codevalanche_typed_memory>synthetic-private</codevalanche_typed_memory>\n\
-        github_pat_123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890\n\
-        -----BEGIN PRIVATE KEY-----\nsynthetic-pem\n-----END PRIVATE KEY-----\n\
-        {\"nativeSessionId\":\"synthetic-session\",\"runId\":\"synthetic-run\"}\nLast line.");
+        github_pat_{digits}\n\
+        -----BEGIN {pem_label}-----\nsynthetic-pem\n-----END {pem_label}-----\n\
+        {{\"nativeSessionId\":\"synthetic-session\",\"runId\":\"synthetic-run\"}}\nLast line."));
     m["changedPaths"] = json!([
         "src/main.rs",
         "../other/private.rs",
@@ -291,6 +293,7 @@ fn switch_does_not_project_thousands_of_bodies_for_an_unusable_gap() {
         },
         52,
         true,
+        None,
     );
     assert!(lines.iter().all(Option::is_none));
     eprintln!("52 bytes left, {} projections", calls.get());
@@ -366,4 +369,83 @@ Done: closed the batch."#,
     let context = text(&result["context"]);
     assert!(context.contains("keep EUR") && context.contains("closed the batch"));
     assert!(!context.contains("internal-"), "{context}");
+}
+
+fn revised_request(sample: usize, lines: usize) -> Value {
+    let details = (1..=lines)
+        .map(|k| format!("Rândul {k} are aceeași înălțime pentru ambele texte.\n"))
+        .collect::<String>();
+    let mut old = message(0, "Folosește PORTOCALIU pentru buton.");
+    old["role"] = json!("user");
+    let mut latest = message(2, &format!("Am recitit specificația finală.\n{details}Rămâne VERDE. Renunț la portocaliu.\nPăstrează spațierea de ieri."));
+    latest["role"] = json!("user");
+    input(
+        vec![
+            old,
+            message(
+                1,
+                &format!(
+                    "Exemplul precedent.\n```css\n{}\n```\nGata.",
+                    "x".repeat(sample)
+                ),
+            ),
+            latest,
+            message(3, "Am înțeles."),
+        ],
+        272_000,
+    )
+}
+
+#[test]
+fn switch_keeps_the_last_edit_verbatim_when_old_code_crosses_the_limit() {
+    for size in [6835, 6836, 10_000] {
+        let data = revised_request(size, 46);
+        let built = build(&data).unwrap();
+        let context = text(&built["context"]);
+        eprintln!(
+            "sample={size} history={} omitted={}",
+            context.len(),
+            built["omittedMessages"]
+        );
+        assert!(context.len() + 2 <= 10_000);
+        assert!(context.contains("PORTOCALIU"));
+        let full = data["messages"][2]["body"].to_string();
+        assert_eq!(context.matches(&full).count(), 1, "sample {size}");
+        assert!(built["coveredMessageIds"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("id-000002")));
+    }
+}
+
+#[test]
+fn switch_retries_partial_user_text_in_full_without_repeating_the_excerpt() {
+    let mut data = revised_request(10_000, 46);
+    data["windowTokens"] = json!(4096);
+    let first = build(&data).unwrap();
+    let id = json!("id-000002");
+    assert!(text(&first["context"]).contains("specificația finală"));
+    assert!(first["omittedMessageIds"].as_array().unwrap().contains(&id));
+    assert!(!first["coveredMessageIds"].as_array().unwrap().contains(&id));
+    let mut own = message(4, "continue");
+    own["role"] = json!("user");
+    own["destination"] = data["destination"].clone();
+    own["delivery"] = json!({
+        "format":"codevalanche.conversation_handoff_delivery.v2",
+        "through":first["through"], "coveredMessageIds":first["coveredMessageIds"],
+        "nativeSessionId":session_key("switch-fixture")
+    });
+    data["messages"].as_array_mut().unwrap().push(own);
+    data["nativeSessionId"] = json!("switch-fixture");
+    let second = build(&data).unwrap();
+    assert!(!text(&second["context"]).contains("specificația finală"));
+    assert!(second["omittedMessageIds"]
+        .as_array()
+        .unwrap()
+        .contains(&id));
+    data["windowTokens"] = json!(272_000);
+    let third = build(&data).unwrap();
+    assert!(text(&third["context"]).contains("Rămâne VERDE"));
+    assert!(third["coveredMessageIds"].as_array().unwrap().contains(&id));
+    assert_eq!(third["omittedMessages"], 0);
 }

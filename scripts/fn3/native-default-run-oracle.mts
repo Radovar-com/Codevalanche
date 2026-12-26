@@ -19,7 +19,7 @@ import path from "node:path"
 import module from "node:module"
 
 module.registerHooks({ resolve(specifier, context, nextResolve) { return nextResolve(specifier === "next/server" ? "next/server.js" : specifier, context) } })
-assert.equal(process.version, "v24.18.1")
+assert.equal(process.version, "v24.24.0")
 const root = path.resolve(import.meta.dirname, "../..")
 const OUT = path.join(root, "tests/fixtures/fn3-agent-runtime/native-default-run-node.json")
 for (const key of Object.keys(process.env)) if (/^(CODEVALANCHE_|CREATOR_)/u.test(key)) delete process.env[key]

@@ -29,6 +29,7 @@
  * per sentence.
  */
 
+import { markLocalFallback } from "../../client-runtime/codevalancheLocalFallback.ts"
 import {
   CODEVALANCHE_VOICE_SPEECH_RATE_DEFAULT,
   CODEVALANCHE_VOICE_SPEECH_RATE_MAX,
@@ -194,7 +195,9 @@ export function splitCodevalancheVoiceHostFirstChunk(chunk: string, limit: numbe
         if (join && /^\s+\p{L}[\p{L}\p{M}\s]*\s+$/u.test(join)) lastJoin = Math.max(lastJoin, chunk.lastIndexOf(join, limit))
       }
       if (lastJoin >= minimum) space = lastJoin
-    } catch { /* An unrecognised locale can still use the authored word boundaries. */ }
+    } catch {
+      markLocalFallback("voice.locale")
+    }
   }
   return [`${chunk.slice(0, space).replace(/[\s,;:–—-]+$/u, "")},`, chunk.slice(space + 1)]
 }
@@ -230,26 +233,35 @@ export function createCodevalancheVoiceHostSpeaker(
   let disposed = false
   let voiceReadGeneration = 0
 
-  const loadVoices = () => {
-    if (disposed) return Promise.resolve()
+  const loadVoices = async () => {
+    if (disposed) return
     const generation = ++voiceReadGeneration
-    return input.synthesis.listVoices().then((listed) => {
+    try {
+      const listed = await input.synthesis.listVoices()
       if (disposed || generation !== voiceReadGeneration) return
       voices = describeCodevalancheVoiceHostVoices(listed.voices, listed.defaultVoiceId)
-      for (const listener of listeners) listener()
-    }, () => {
-      // No voices is a state the hook already renders ("no-voices"); nothing
-      // to throw at anyone here.
-    })
+    } catch {
+      if (!disposed && generation === voiceReadGeneration) markLocalFallback("voice.voices")
+      return
+    }
+    for (const listener of listeners) {
+      try { listener() } catch { markLocalFallback("voice.voices") }
+    }
   }
   void loadVoices()
   let unsubscribeVoices = input.synthesis.subscribeVoices?.(loadVoices)
+
+  const stopPlayback = (session: Pick<Session, "handle">) => {
+    const handle = session.handle
+    session.handle = null
+    try { handle?.stop() } catch { markLocalFallback("voice.stop") }
+  }
 
   const cancelSession = (session: Session) => {
     if (session.settled) return
     session.cancelled = true
     session.controller.abort()
-    try { session.handle?.stop() } catch { /* settlement must survive an audio-driver failure */ }
+    stopPlayback(session)
     session.wake()
   }
 
@@ -269,8 +281,9 @@ export function createCodevalancheVoiceHostSpeaker(
       }
       const aborted = () => finish(() => reject(new Error("voice_speech_cancelled")))
       pending.then(value => {
-        if (settled) { try { discard?.(value) } catch {} }
-        else finish(() => resolve(value))
+        if (settled) {
+          try { discard?.(value) } catch { markLocalFallback("voice.stop") }
+        } else finish(() => resolve(value))
       }, error => finish(() => reject(error)))
       if (signal.aborted) { aborted(); return }
       signal.addEventListener("abort", aborted, { once: true })
@@ -292,29 +305,41 @@ export function createCodevalancheVoiceHostSpeaker(
     let voiceId: string | null = null
     const rate = clampRate(request.rate)
     const synthesize = (index: number) => {
-      const pending = bounded(input.synthesis.speak({ text: session.chunks[index]!, voiceId, rate, languageTag: request.languageTag, signal: session.controller.signal }), session,
+      return bounded(input.synthesis.speak({ text: session.chunks[index]!, voiceId, rate, languageTag: request.languageTag, signal: session.controller.signal }), session,
         options.synthesisTimeoutMs ?? 15_000, "voice_synthesis_timeout")
-      // Prefetch can fail while the previous sentence still plays. Attach its
-      // rejection handler immediately; the await still reports the failure.
-      void pending.catch(() => {})
-      return pending
     }
 
     // Prefetch: the WAV for chunk N+1 is requested as soon as chunk N starts
     // playing, never earlier (a barge-in should not leave a queue of
     // synthesis work behind it).
-    let pending: Promise<Uint8Array> | null = null
+    // A speculative failure matters only if playback reaches that sentence.
+    // Keep its original error and observe rejection even when Stop wins.
+    type Prefetched = { wav: Uint8Array } | { error: unknown }
+    const prefetch = async (position: number): Promise<Prefetched> => {
+      try { return { wav: await synthesize(position) } } catch (error) { return { error } }
+    }
+    let pending: Promise<Prefetched> | null = null
     let index = start
     let playing = false
     let interruptedReported = false
+    const progress = (state: "started" | "completed" | "interrupted", durationMs?: number) => {
+      try {
+        request.onPlaybackProgress?.({
+          chunkIndex: index, text: session.chunks[index] ?? "", state,
+          ...(typeof durationMs === "number" ? { durationMs } : {}),
+        })
+      } catch {
+        markLocalFallback("voice.progress")
+      }
+    }
     const playbackChanged = (next: boolean) => {
       if (playing === next) return
       playing = next
-      try { request.onPlaybackStateChange?.(next) } catch {}
+      try { request.onPlaybackStateChange?.(next) } catch { markLocalFallback("voice.state") }
     }
     session.prefetch = () => {
       if (!playing || session.cancelled || session.settled || pending || index + 1 >= session.chunks.length) return
-      pending = synthesize(index + 1)
+      pending = prefetch(index + 1)
     }
     try {
       // Settings may have a fresher OS list than this mounted composer. Only
@@ -334,29 +359,31 @@ export function createCodevalancheVoiceHostSpeaker(
         if (index >= session.chunks.length) {
           return index === 0 || start >= session.chunks.length ? { kind: "empty" } : { kind: "finished" }
         }
-        const wav = await (pending ?? synthesize(index))
+        const chunk = pending ? await pending : { wav: await synthesize(index) }
+        if ("error" in chunk) throw chunk.error
+        const wav = chunk.wav
         pending = null
         if (session.cancelled) return { kind: "cancelled", nextChunk: index }
         const handle = await bounded(input.playback.play(wav, { signal: session.controller.signal, preserveLeadingSilence: index > start }), session,
           options.playbackStartTimeoutMs ?? 15_000, "voice_playback_start_timeout", late => late.stop())
         if (session.cancelled) {
-          handle.stop()
+          stopPlayback({ handle })
           return { kind: "cancelled", nextChunk: index }
         }
         session.handle = handle
         playbackChanged(true)
         interruptedReported = false
-        try { request.onPlaybackProgress?.({ chunkIndex: index, text: session.chunks[index]!, state: "started", ...(typeof handle.durationMs === "number" ? { durationMs: handle.durationMs } : {}) }) } catch {}
+        progress("started", handle.durationMs)
         session.prefetch()
         const result = await bounded(handle.done, session, options.playbackTimeoutMs ?? playbackBudgetMs(handle), "voice_playback_timeout")
         session.handle = null
         playbackChanged(false)
         if (result === "stopped" || session.cancelled) {
-          try { request.onPlaybackProgress?.({ chunkIndex: index, text: session.chunks[index]!, state: "interrupted" }) } catch {}
+          progress("interrupted")
           interruptedReported = true
           return { kind: "cancelled", nextChunk: index }
         }
-        try { request.onPlaybackProgress?.({ chunkIndex: index, text: session.chunks[index]!, state: "completed" }) } catch {}
+        progress("completed")
         index += 1
       }
     } catch (error) {
@@ -364,12 +391,11 @@ export function createCodevalancheVoiceHostSpeaker(
       return { kind: "failed", error: error instanceof Error ? error.message : "speech-error" }
     } finally {
       if (playing && !interruptedReported) {
-        try { request.onPlaybackProgress?.({ chunkIndex: index, text: session.chunks[index] ?? "", state: "interrupted" }) } catch {}
+        progress("interrupted")
       }
       session.settled = true
       session.controller.abort()
-      try { session.handle?.stop() } catch {}
-      session.handle = null
+      stopPlayback(session)
       playbackChanged(false)
       if (active === session) active = null
       session.prefetch = () => {}
@@ -394,7 +420,16 @@ export function createCodevalancheVoiceHostSpeaker(
       if (disposed) return null
       let attack: CodevalancheVoiceCueAttack | null = null
       // The cue can already play while the browser measures its attack.
-      if (request.acknowledgement) void input.playback.prepareAcknowledgement?.(wav).then(value => { attack = value }).catch(() => {})
+      if (request.acknowledgement && input.playback.prepareAcknowledgement) {
+        const measure = async () => {
+          try {
+            attack = await input.playback.prepareAcknowledgement!(wav)
+          } catch {
+            if (!disposed) markLocalFallback("voice.cue.attack")
+          }
+        }
+        void measure()
+      }
       let playing: { controller: AbortController; handle: CodevalancheVoiceHostPlaybackHandle | null } | null = null
       const cue: CodevalancheVoiceCue = {
         get attack() { return attack },
@@ -413,15 +448,18 @@ export function createCodevalancheVoiceHostSpeaker(
             // an end that never comes has the reply's deadlines.
             const started = await boundedBy(input.playback.play(wav, { signal: controller.signal, preparedCue: true, audibleAfterMs: callbacks?.audibleAfterMs }), controller.signal,
               options.playbackStartTimeoutMs ?? 15_000, "voice_playback_start_timeout", late => late.stop())
-            if (controller.signal.aborted || disposed) { started.stop(); return "stopped" }
+            if (controller.signal.aborted || disposed) { stopPlayback({ handle: started }); return "stopped" }
             session.handle = started
-            const notifyStarted = () => { if (playing === session) { try { callbacks?.onStarted?.() } catch {} } }
+            const notifyStarted = () => {
+              if (playing !== session) return
+              try { callbacks?.onStarted?.() } catch { markLocalFallback("voice.cue.start") }
+            }
             if (callbacks?.audibleAfterMs !== undefined && started.audibleInMs) onsetTimer = clock.setTimeout(notifyStarted, started.audibleInMs)
             else notifyStarted()
             return await boundedBy(started.done, controller.signal,
               options.playbackTimeoutMs ?? playbackBudgetMs(started), "voice_playback_timeout")
           } catch {
-            try { session.handle?.stop() } catch {}
+            stopPlayback(session)
             return controller.signal.aborted ? "stopped" : "failed"
           } finally {
             if (onsetTimer !== null) clock.clearTimeout(onsetTimer)
@@ -433,12 +471,13 @@ export function createCodevalancheVoiceHostSpeaker(
           const session = playing
           playing = null
           cues.delete(cue)
-          try { session?.handle?.stop() } catch {}
+          if (session) stopPlayback(session)
           session?.controller.abort()
         },
       }
       return cue
     } catch {
+      if (!controller.signal.aborted) markLocalFallback("voice.cue")
       return null
     } finally { cuePreparations.delete(controller) }
   }

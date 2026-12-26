@@ -144,6 +144,7 @@ export { offersCodevalancheDesktopCliInAppSignIn } from "@/lib/desktop/codevalan
 const CLI_UPDATE_FAILURE_REASON_KEYS: Record<CodevalancheDesktopCliUpdateFailureClass, CodevalancheSettingsTranslationKey> = {
   rolled_back: "settings.cli.failure.rolledBack",
   nothing_changed: "settings.cli.failure.nothingChanged",
+  check_timed_out: "settings.cli.failure.checkTimedOut",
   no_newer_version: "settings.cli.failure.noNewerVersion",
   restore_failed: "settings.cli.failure.restoreFailed",
   untrusted_install: "settings.cli.failure.untrustedInstall",

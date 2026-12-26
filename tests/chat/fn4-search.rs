@@ -84,7 +84,7 @@ fn sqlite_v3_selection_keeps_full_history_phrase_order_and_cursor() {
             0
         ))
         .unwrap(),
-        "4"
+        "5"
     );
 }
 #[test]
@@ -325,4 +325,103 @@ fn cor_s_step_text_is_bounded() {
     let total: usize = texts.steps.iter().map(|step| step.text.chars().count()).sum();
     assert!(total <= search::RUN_TEXT_CHARS, "{total}");
     assert!(!texts.steps.is_empty());
+}
+/// V14: what a conversation is copied to (its search index, its title in the
+/// lists, an exported file) holds no key a person or an agent wrote in it. The
+/// transcript keeps the exact text: a message is sent again from it.
+#[test]
+fn a_key_in_a_conversation_is_in_no_copy_of_it() {
+    fn holds(path: &std::path::Path, word: &str) -> bool {
+        std::fs::read(path).unwrap_or_default().windows(word.len()).any(|window| window == word.as_bytes())
+    }
+    let (_t, c, w, id) = setup();
+    let secret = "aB3xQ9mK2pL7vR4t".repeat(5);
+    let keys = [format!("{}{secret}", "xai-"), format!("MY_API_KEY={secret}"), format!("{}{secret}", "sk-")];
+    let asked = format!("Use {} to deploy, exactly", keys[0]);
+    let mut reply = answer(&id, "a1", "run1", &format!("Saved {} for the deploy", keys[1]));
+    reply.title = "Agent".into();
+    messages::append(&c, &w, &id, &[row(&id, "u1", &asked), reply], AppendAuthority::Import).unwrap();
+    struct Printed(String);
+    impl messages::RuntimeMessageEvidence for Printed {
+        fn run_status(&self, _: &str, _: &str) -> codevalanche_conversations::Result<Option<String>> {
+            Ok(None)
+        }
+        fn terminal_settlement(&self, _: &str, _: &str, _: &str) -> codevalanche_conversations::Result<Option<messages::NativeSettlement>> {
+            Ok(None)
+        }
+        fn run_step_texts(&self, _: &str, _: &str, _: &str) -> codevalanche_conversations::Result<Option<search::RunStepTexts>> {
+            Ok(Some(search::RunStepTexts { steps: vec![search::StepText { id: "s1".into(), text: self.0.clone() }], settled: true }))
+        }
+    }
+    let owner = Printed(format!("cat .env\n{}\nprinted", keys[2]));
+    let find = |query: &str| search::search_with_steps(&c, &w, query, 20, None, Some(&owner)).unwrap();
+    for (query, words) in [("deploy exactly", "to deploy, exactly"), ("saved", "for the deploy"), ("printed", "printed")] {
+        let found = find(query);
+        assert_eq!(found["totalMatches"], 1, "{query}: {found}");
+        assert!(found.to_string().contains(words) && !found.to_string().contains(&secret[..16]), "{query}: {found}");
+    }
+    assert_eq!(find(&secret[..24])["totalMatches"], 0);
+    let root = c.metadata_root(&w, "workspace.read").unwrap();
+    for suffix in ["", "-wal", "-journal"] {
+        let file = root.join(format!(".creator/conversation-search-v1.sqlite{suffix}"));
+        for case in [&secret[..16], &secret[..16].to_lowercase()] {
+            assert!(!holds(&file, case), "{suffix}: {case}");
+        }
+    }
+    // The transcript is exact.
+    assert_eq!(messages::list(&c, &w, &id).unwrap()[0].body.to_utf8_lossy(), asked);
+    // The key is longer than a title: it is masked before the title is cut.
+    let title = conversations::title_from_prompt(&asked).unwrap();
+    assert!(title.starts_with("Use ") && title.ends_with("to deploy, exactly") && !title.contains(&secret[..8]), "{title}");
+    assert_eq!(conversations::title_from_prompt("Fix the token = getToken() line").as_deref(), Some("Fix the token = getToken() line"));
+}
+#[test]
+fn a_greek_capital_message_does_not_fail_the_search_for_the_others() {
+    let (_t, c, w, id) = setup();
+    let bodies = ["ΚΟΣΜΟΣ, ΑΘΗΝΑ", "ΚΟΣΜΟΣ,ΑΘΗΝΑ", "ο κόσμος μας 😀", "Κόσμος;"];
+    let rows = bodies.iter().enumerate().map(|(i, body)| {
+        row(&id, &format!("m{i}"), &format!("{}{body}", "context ".repeat(24)))
+    }).collect::<Vec<_>>();
+    messages::append(&c, &w, &id, &rows, AppendAuthority::Import).unwrap();
+    for query in ["κόσμος", "ΚΟΣΜΟΣ", "κοσμο"] {
+        let found = search::search(&c, &w, query, 20, None).unwrap();
+        assert_eq!(found["totalMatches"], 4, "{query}");
+        for hit in found["results"].as_array().unwrap() {
+            let at = |key: &str| hit[key].as_u64().unwrap() as usize;
+            let shown = hit["snippet"].as_str().unwrap().encode_utf16()
+                .skip(at("snippetMatchStart")).take(at("snippetMatchLength")).collect::<Vec<_>>();
+            let shown = String::from_utf16(&shown).unwrap();
+            assert_eq!(shown.chars().count(), query.chars().count(), "{query}: {hit}");
+            assert!(shown.to_uppercase().starts_with("ΚΟΣΜ") || shown.to_uppercase().starts_with("ΚΌΣΜ"), "{shown}");
+        }
+    }
+}
+#[test]
+fn a_long_conversation_does_not_hide_an_older_one() {
+    let (_t, c, w, long) = setup();
+    let older = conversations::create(&c, &w, &json!({"title":"Older"})).unwrap()["id"].as_str().unwrap().to_string();
+    let mut old = row(&older, "old", "livrare veche");
+    old.created_at = "2026-07-12T11:00:00.000Z".into();
+    messages::append(&c, &w, &older, &[old], AppendAuthority::Import).unwrap();
+    let page = |query: &str, limit, cursor: Option<&str>| {
+        search::search_by_conversation(&c, &w, query, limit, cursor, None).unwrap()
+    };
+    let ids = |page: &serde_json::Value| page["results"].as_array().unwrap().iter()
+        .map(|hit| hit["messageId"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let mut added = 0;
+    for count in [998, 999, 1000, 1001] {
+        let rows = (added..count).map(|i| row(&long, &format!("m{i:04}"), "livrare noua")).collect::<Vec<_>>();
+        messages::append(&c, &w, &long, &rows, AppendAuthority::Import).unwrap();
+        added = count;
+        let all = page("livrare", 200, None);
+        assert_eq!((ids(&all), &all["totalMatches"], &all["nextCursor"]), (vec!["m0000".into(), "old".into()], &json!(2), &json!(null)));
+        assert_eq!(search::search(&c, &w, "livrare", 200, None).unwrap()["totalMatches"], count + 1);
+    }
+    let first = page("livrare", 1, None);
+    assert_eq!(ids(&first), ["m0000"]);
+    let second = page("livrare", 1, first["nextCursor"].as_str());
+    assert_eq!((ids(&second), &second["nextCursor"]), (vec!["old".into()], &json!(null)));
+    // Each conversation is shown by its best hit, the exact words before the newer message.
+    messages::append(&c, &w, &long, &[row(&long, "z-exact", "noua livrare")], AppendAuthority::Import).unwrap();
+    assert_eq!(ids(&page("noua livrare", 200, None)), ["z-exact"]);
 }

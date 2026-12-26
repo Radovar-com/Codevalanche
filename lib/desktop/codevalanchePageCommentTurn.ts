@@ -46,7 +46,7 @@ export function buildCodevalanchePageCommentDraft(chips: readonly PageCommentChi
   return chips.map(chip => {
     const area = /^<!--cv-region (\d{1,5}) (\d{1,5}) (\d{1,5}) (\d{1,5}) (\d{1,5}) (\d{1,5}) -?\d{1,5} -?\d{1,5}-->/u.exec(chip.anchor.htmlExcerpt)
     const context = oneLine(chip.anchor.quote ?? chip.anchor.elementText ?? "").slice(0, 300)
-    const where = area ? `${pageAddress(chip.pageId, chip.version)} · (${area[1]}, ${area[2]}) ${area[3]}×${area[4]} / ${area[5]}×${area[6]} · ${context}` : context
+    const where = area ? `${pageAddress(chip.pageId, chip.anchor.version)} · (${area[1]}, ${area[2]}) ${area[3]}×${area[4]} / ${area[5]}×${area[6]} · ${context}` : context
     const words = chip.comment.trim().slice(0, PAGE_COMMENT_MAX_LENGTH)
     return where ? `> ${where}\n${words}` : words
   }).filter(Boolean).join("\n\n")
@@ -67,6 +67,7 @@ function pageCommentPrompt(chips: readonly PageCommentChip[], id: string | undef
   const message = words.length === 1 ? words[0]! : words.map((text, index) => `${index + 1}. ${text}`).join("\n")
   const blocks = chips.map((chip, index) => {
     const lines = [`[${index + 1}] ${safeTag(chip.tag)}`, `- page: ${pageAddress(chip.pageId, chip.version)}`, `- version: ${chip.version}`, `- thread: ${oneLine(chip.threadId)}`]
+    if (chip.anchor.version !== chip.version) lines.push(`- commented-version: ${chip.anchor.version}`)
     const anchorId = safeAnchorId(chip.anchor.anchorId)
     lines.push(anchorId ? `- anchor: ${anchorId}` : `- selector: ${oneLine(chip.anchor.selector)}`)
     return lines.join("\n")

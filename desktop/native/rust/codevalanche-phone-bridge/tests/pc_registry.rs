@@ -25,7 +25,7 @@ fn pair_with(devices: &BridgeDevices, body: Value, kinds: DeviceKinds) -> PairRe
 fn fixture(label: &str) -> (tempfile::TempDir, Arc<BridgeDevices>) {
     let dir = temp_dir(label);
     let devices = b_support::devices(dir.path().join("devices.json"), ManualClock::new(1_000_000).clock());
-    devices.hydrate();
+    devices.hydrate().unwrap();
     (dir, devices)
 }
 
@@ -34,7 +34,7 @@ fn fixed_fixture(label: &str) -> (tempfile::TempDir, Arc<BridgeDevices>) {
     let mut config = b_support::config(dir.path().join("devices.json"), ManualClock::new(1_000_000).clock());
     config.entropy = Arc::new(FixedEntropy { byte: 0xab, integer: 4213 });
     let devices = BridgeDevices::new(config);
-    devices.hydrate();
+    devices.hydrate().unwrap();
     (dir, devices)
 }
 
@@ -207,7 +207,7 @@ fn a_failed_allow_write_leaves_the_pc_waiting() {
         save_device_registry(path, registry)
     }));
     let devices = BridgeDevices::new(config);
-    devices.hydrate();
+    devices.hydrate().unwrap();
     let code = devices.open_pairing();
     let reply = pair_with(&devices, json!({ "code": code, "deviceKind": "pc" }), PCS_TOO);
     let id = reply.body["deviceId"].as_str().unwrap().to_owned();

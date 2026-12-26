@@ -285,7 +285,9 @@ fn a_run_usage_is_recorded_once_and_replaced_by_its_later_report() {
     };
     store.record_usage(&record(10, 1)).unwrap();
     store.record_usage(&record(30, 2)).unwrap();
-    assert_eq!(store.usage("ws1").unwrap(), vec![record(30, 2)]);
+    // The new numbers, at the first report's time: a report told again never
+    // moves old use into a later period or budget (F09).
+    assert_eq!(store.usage("ws1").unwrap(), vec![record(30, 1)]);
     assert!(store.usage("ws2").unwrap().is_empty());
 }
 

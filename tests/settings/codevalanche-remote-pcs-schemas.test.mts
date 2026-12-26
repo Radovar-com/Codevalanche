@@ -76,3 +76,9 @@ test("a result that leaks a secret never reaches a component: the client turns i
   assert.deepEqual(await client.list(), { ok: false, error: "remote_pcs_result_invalid" })
   assert.deepEqual(await client.connect("cva-pair:x"), { ok: false, error: "remote_pcs_result_invalid" })
 })
+
+test("a long command waiting for an answer crosses whole", () => {
+  const command = `echo ${"a".repeat(9_000)} && rm -rf build`
+  const view = { ok: true, runId: "run_1", answer: "", approval: { approvalId: "ap_1", allowAlways: false, command }, question: null, ended: null }
+  assert.equal(isCodevalancheDesktopHostRemotePcsFollowResult(view), true)
+})

@@ -327,3 +327,7 @@ fn restoring_state() -> Value {
         },
     })
 }
+
+#[cfg(test)]
+#[path = "account_bootstrap_tests/mod.rs"]
+mod account_bootstrap_tests;

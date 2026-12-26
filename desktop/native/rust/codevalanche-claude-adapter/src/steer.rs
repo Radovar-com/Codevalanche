@@ -134,6 +134,16 @@ impl Collector {
             self.steer.pickups.note_delivered(message_id, Some(turn));
         }
     }
+    /// The steers this session took and has not read yet, in send order.
+    pub fn unread_steers(&self) -> Vec<String> {
+        let replays = self.steer.pending_user_replays.iter().map(|p| &p.message_id);
+        replays.chain(self.steer.pickups.pending.iter().map(|p| &p.message_id)).cloned().collect()
+    }
+    /// The session gave this steer back unread: it is owed no pickup.
+    pub fn forget_steer(&mut self, message_id: &str) {
+        self.steer.pending_user_replays.retain(|p| p.message_id != message_id);
+        self.steer.pickups.pending.retain(|p| p.message_id != message_id);
+    }
     /// Top-level assistant frame (nested frames never reach this point).
     pub(crate) fn steer_observe_assistant(&mut self, e: &Value) {
         if self.steer.handler.is_none() || self.replays_user_messages() {
@@ -264,6 +274,12 @@ impl StreamFlow {
     pub fn rollback_follow_up_delivery(&mut self) {
         self.pending_follow_ups -= 1;
     }
+    /// A delivered follow-up came back unread. True when the turn's result was
+    /// already in and only its acknowledgment was awaited.
+    pub fn withdraw_follow_up(&mut self) -> bool {
+        self.pending_follow_ups = (self.pending_follow_ups - 1).max(0);
+        self.pending_follow_ups == 0 && self.ack_deadline_ms.take().is_some()
+    }
     /// The run took a turn the CLI started by itself.
     pub fn note_harness_turn(&mut self) {
         self.awaiting_initial_user_result = false;
@@ -356,6 +372,7 @@ fn trimmed_or_null(value: &Value) -> Value {
         .filter(|s| !s.is_empty())
         .map_or(Value::Null, |s| json!(s))
 }
+pub const STEER_PICKED_UP_FORMAT: &str = "codevalanche.harness_steer_picked_up.v1";
 /// `buildCodevalancheHarnessSteerPickedUpEnvelope` for a Claude pickup.
 pub fn steer_picked_up_envelope(run_id: &str, pickup: &Value, picked_up_at: &str) -> Value {
     let evidence = if pickup["evidenceKind"] == PICKUP_EVIDENCE_REPLAY {
@@ -363,7 +380,7 @@ pub fn steer_picked_up_envelope(run_id: &str, pickup: &Value, picked_up_at: &str
     } else {
         json!({"kind":"model_output_after_delivery","outputsAfterDelivery":pickup["outputsAfterDelivery"]})
     };
-    json!({"format":"codevalanche.harness_steer_picked_up.v1","source":"claude_cli","runId":run_id,"messageId":pickup["messageId"],"deliveredTurnId":trimmed_or_null(&pickup["deliveredTurnId"]),"turnId":trimmed_or_null(&pickup["turnId"]),"sameTurn":pickup["sameTurn"]==true,"evidence":evidence,"pickedUpAt":picked_up_at})
+    json!({"format":STEER_PICKED_UP_FORMAT,"source":"claude_cli","runId":run_id,"messageId":pickup["messageId"],"deliveredTurnId":trimmed_or_null(&pickup["deliveredTurnId"]),"turnId":trimmed_or_null(&pickup["turnId"]),"sameTurn":pickup["sameTurn"]==true,"evidence":evidence,"pickedUpAt":picked_up_at})
 }
 /// `buildCodevalancheHarnessSteerDeliveredEnvelope` for a Claude delivery.
 pub fn steer_delivered_envelope(
@@ -373,6 +390,19 @@ pub fn steer_delivered_envelope(
     delivered_at: &str,
 ) -> Value {
     json!({"format":"codevalanche.harness_steer_delivered.v1","source":"claude_cli","runId":run_id,"messageId":message_id,"turnId":trimmed_or_null(&json!(turn_id)),"deliveredAt":delivered_at})
+}
+/// The record's name, read back by the handoff history.
+pub const STEER_WITHDRAWN_FORMAT: &str = "codevalanche.harness_steer_withdrawn.v1";
+/// A steer the harness took and gave back unread when the person pressed Stop.
+pub fn steer_withdrawn_envelope(run_id: &str, message_id: &str, withdrawn_at: &str) -> Value {
+    json!({"format":STEER_WITHDRAWN_FORMAT,"source":"claude_cli","runId":run_id,"messageId":message_id,"withdrawnAt":withdrawn_at})
+}
+/// A message for the running turn, named so that a Stop can ask for it back.
+pub fn steered_message_line(message: &str, uuid: &str) -> String {
+    format!(
+        "{}\n",
+        json!({"type":"user","uuid":uuid,"message":{"role":"user","content":message}})
+    )
 }
 /// `formatClaudeCliUserMessageLine`.
 pub fn user_message_line(message: &str) -> String {

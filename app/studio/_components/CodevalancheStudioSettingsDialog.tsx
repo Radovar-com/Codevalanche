@@ -1,4 +1,5 @@
 "use client"
+import { keepCodevalancheSettingsOpenForInlineEscape } from "@/app/studio/settings/_components/codevalancheSettingsInlineEscape"
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 import type { CodevalancheSettingsSaveFeedback as PreferenceFeedback } from "@/app/studio/settings/_components/CodevalancheSettingsSaveFeedback"
 import { patchCodevalancheSettingsGroup, type CodevalancheSettingsGroup } from "@/app/studio/settings/_components/codevalancheSettingsSchema"
@@ -47,6 +48,7 @@ import {
 } from "@/lib/desktop/codevalancheDesktopSubscriptionActivation"
 import {
   buildCodevalancheDesktopCodexActivationFailure,
+  codexDeviceChallenge,
   formatCodevalancheDesktopCodexAuthenticatedButUnavailableNotice,
   getCodevalancheDesktopCodexAuthApiAction,
   isCodevalancheDesktopCodexProviderEnabled,
@@ -179,8 +181,16 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
       }
       setIsDesktopSettingsSaving(false)
     }
-    latestDesktopSettingsResultRef.current = result
-    updateDesktopSettingsResult(result)
+    // A failed save or refresh that describes no other document says nothing
+    // about the saved one: its settings are factory values, so the validated
+    // document stays on screen and only the error is reported. A conflict or an
+    // unreadable file does describe the document and still replaces it.
+    const describesNothingNew = result !== null && !result.ok && !result.writable
+      && (result.loadState ?? null) === null && latestDesktopSettingsResultRef.current?.ok === true
+    if (!describesNothingNew) {
+      latestDesktopSettingsResultRef.current = result
+      updateDesktopSettingsResult(result)
+    }
     // Single funnel, so every path that produces a validated document — first
     // read, refresh, save, inventory merge — leaves the same thing behind for
     // the next open. The snapshot itself refuses anything unvalidated.
@@ -195,6 +205,12 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
   const [desktopPreferenceFeedback, setDesktopPreferenceFeedback] = useState<PreferenceFeedback | null>(null)
   useEffect(() => { setDesktopPreferenceFeedback(null) }, [input.open, activeSection, settingsProfileKey])
   const [desktopSettingsNotice, setDesktopSettingsNotice] = useState<CodevalancheSettingsMessage | null>(null)
+  const [deviceNotice, setDeviceNotice] = useState<{ profile: typeof settingsProfileKey; message: CodevalancheSettingsMessage } | null>(null)
+  const deviceAttempt = useRef(0)
+  useEffect(() => {
+    setDeviceNotice(null)
+    return () => { deviceAttempt.current += 1 }
+  }, [input.open, settingsProfileKey])
   const desktopSettingsLoadGenerationRef = useRef(0)
   const desktopSettingsReadControllerRef = useRef<AbortController | null>(null)
   const providerSettingsSaveInFlightRef = useRef(false)
@@ -711,11 +727,13 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
    * keys allowed. Re-deriving the change here would be a second opinion about
    * scope, and the one the user confirmed was the first.
    */
-  async function handleDesktopSettingsRestore(next: CodevalancheDesktopSettings) {
-    await writeDesktopSettingsThroughFence(
+  /** False when nothing was written, so the card says so instead of closing in silence. */
+  async function handleDesktopSettingsRestore(next: CodevalancheDesktopSettings): Promise<boolean> {
+    const outcome = await writeDesktopSettingsThroughFence(
       () => saveDesktopSettingsSnapshot(next),
       { clearNotice: true, afterResult: invalidateCodevalancheDesktopNotificationSettingsCache },
     )
+    return outcome.ok
   }
   async function handleDesktopTerminalChange(next: CodevalancheDesktopTerminalSettings) {
     await writeDesktopPreference("terminal", next)
@@ -736,11 +754,14 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
     setIsDesktopSettingsSaving(true)
     setDesktopSettingsError(null)
     setDesktopSettingsNotice(null)
+    const attempt = ++deviceAttempt.current
+    setDeviceNotice(null)
     const authWindow = shouldOpenCodevalancheDesktopCodexAuthWindow(action)
       ? window.open("about:blank", "_blank")
       : null
     try {
       let authRequestError: string | null = null
+      let activationIntent = resolveCodevalancheDesktopCodexActivationIntent(action)
       if (action !== "codex_refresh" && action !== "codex_enable") {
         const body: Record<string, string> = {
           action: getCodevalancheDesktopCodexAuthApiAction(action),
@@ -754,8 +775,13 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
         const payload = await response.json().catch(() => ({})) as {
           ok?: boolean
           authUrl?: string | null
+          userCode?: unknown
           error?: string | null
           message?: string | null
+        }
+        if (action === "codex_device_login" && attempt !== deviceAttempt.current) {
+          authWindow?.close()
+          return "failed"
         }
         if (!response.ok || payload.ok === false) {
           // A person reads a sentence, never `codex_bundled_runtime_unavailable`
@@ -765,7 +791,17 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
           authRequestError = settingsT(reasonKey ?? "settings.dialog.couldNotUpdateCodexSignIn")
           authWindow?.close()
           if (action !== "codex_logout") throw new CodevalancheCodexSignInRequestError(reasonKey)
+        } else if (action === "codex_device_login") {
+          const challenge = codexDeviceChallenge(payload)
+          if (!challenge) throw new CodevalancheCodexSignInRequestError(codevalancheCodexAuthFailureKey(payload.error))
+          setDeviceNotice({ profile: settingsProfileKey, message: settingsMessage("settings.dialog.codexDeviceInstructions", challenge) })
+          if (authWindow) authWindow.location.href = challenge.url
+          else window.open(challenge.url, "_blank", "noopener,noreferrer")
         } else {
+          if (action === "codex_logout") {
+            activationIntent = resolveCodevalancheDesktopCodexActivationIntent(action, payload)
+            if (activationIntent === "logout") authRequestError = settingsT("settings.dialog.codexAuthSignOutFailed")
+          }
           if (payload.authUrl && /^https:\/\/auth\.openai\.com\/oauth\/authorize\?/.test(payload.authUrl)) {
             if (authWindow) {
               authWindow.location.href = payload.authUrl
@@ -786,7 +822,7 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
       const refreshed = shouldPollCodevalancheDesktopCodexAuthAction(action)
         ? await pollCodevalancheDesktopCodexSettingsUntilAuthenticated()
         : await fetchCodevalancheDesktopSettings()
-      const activationIntent = resolveCodevalancheDesktopCodexActivationIntent(action)
+      if (action === "codex_device_login" && attempt !== deviceAttempt.current) return "failed"
       const settled = activationIntent ? await persistCodevalancheDesktopCodexActivation(refreshed, activationIntent) : refreshed
       setDesktopSettingsResult(settled)
       if (settled.ok) publishCodevalancheDesktopSettingsChanged(true)
@@ -795,12 +831,8 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
       } else if (authRequestError) {
         setDesktopSettingsError(settingsMessage("settings.dialog.authrequesterrorCodexExecutionWasDisabledInCodevalancheSettings", { authRequestError: authRequestError }))
       } else if (action === "codex_logout") {
-        if (isCodevalancheDesktopCodexProviderEnabled(settled)) {
-          setDesktopSettingsError(settingsMessage("settings.dialog.codexSignOutCompletedButCodevalancheCouldNot"))
-        } else {
-          outcome = "completed"
-          setDesktopSettingsNotice(settingsMessage("settings.dialog.codexSignedOutAndDisabledInCodevalancheSettings"))
-        }
+        outcome = "completed"
+        setDesktopSettingsNotice(settingsMessage("settings.plugins.connector.disconnected", { name: "Codex" }))
       } else if (action === "codex_refresh") {
         outcome = "completed"
         setDesktopSettingsNotice(settingsMessage("settings.dialog.codexStatusRefreshedYourProviderSettingWasNot"))
@@ -819,6 +851,7 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
       }
     } catch (error) {
       authWindow?.close()
+      if (action === "codex_device_login" && attempt !== deviceAttempt.current) return "failed"
       if (error instanceof CodevalancheCodexSignInRequestError) {
         // A refusal with a sentence of its own is shown with it; any other
         // code is the plain "could not" line (R3 F6).
@@ -829,7 +862,10 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
         setDesktopSettingsError(error instanceof Error ? technicalSettingsError(error.message) : settingsMessage("settings.dialog.couldNotUpdateCodexSignIn"))
       }
     } finally {
-      setIsDesktopSettingsSaving(false)
+      if (attempt === deviceAttempt.current) {
+        setDeviceNotice(null)
+        setIsDesktopSettingsSaving(false)
+      }
     }
     return outcome
   }
@@ -876,6 +912,7 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
         showCloseButton={false}
         data-testid={PLAYLIST_TEST_IDS.settingsDialog}
         aria-describedby={undefined}
+        onEscapeKeyDown={keepCodevalancheSettingsOpenForInlineEscape}
         onCloseAutoFocus={(event) => {
           if (handingOffToGuide.current) {
             event.preventDefault()
@@ -920,7 +957,8 @@ export function CodevalancheStudioSettingsDialog(input: CodevalancheStudioSettin
           isSaving={isDesktopSettingsSaving}
           error={desktopSettingsErrorView?.sentence ?? null}
           errorDetail={desktopSettingsErrorView?.detail ?? null}
-          notice={desktopSettingsNotice ? translateCodevalancheSettingsMessage(desktopSettingsNotice) : null}
+          notice={input.open && deviceNotice && deviceNotice.profile === settingsProfileKey ? translateCodevalancheSettingsMessage(deviceNotice.message)
+            : desktopSettingsNotice ? translateCodevalancheSettingsMessage(desktopSettingsNotice) : null}
           onProviderSave={handleDesktopProviderSettingsSave}
           connectionsProfileKey={settingsProfileKey}
           onProviderOrderChange={handleDesktopProviderOrderChange}

@@ -314,6 +314,14 @@ test("Q67: a steer whose words the harness does not echo is still marked where i
   assert.equal(live.accept(codex.events[delivery]!), true, "the delivery changed what the turn shows")
   assert.equal(live.snapshot().narration[0]?.messageId, "steer_p9")
 
+  // Given back unread at Stop (23 Dec 2026): it is no part of the turn.
+  const returned = createJournal()
+  returned.started()
+  for (const messageId of ["kept", "returned"]) returned.stdout(`${buildCodevalancheHarnessSteerDeliveredEnvelope({ source: "claude_cli", runId: RUN_ID, messageId, turnId: TURN })}\n`)
+  returned.stdout(`${JSON.stringify({ format: "codevalanche.harness_steer_withdrawn.v1", source: "claude_cli", runId: RUN_ID, messageId: "returned", withdrawnAt: "2026-12-23T00:00:00.000Z" })}\n`)
+  returned.push("run.cancelled", {})
+  assert.deepEqual(foldCodevalancheAgentRunSteps(returned.events).narration.map((item) => item.messageId), ["kept"])
+
   // A delivery first, then its echo (no client id) completed twice: still one message.
   const repeated = createJournal()
   repeated.started()

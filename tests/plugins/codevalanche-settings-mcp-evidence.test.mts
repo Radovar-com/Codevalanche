@@ -6,7 +6,7 @@ import { buildCodevalancheChromiumBundle } from "../_helpers/codevalancheChromiu
 import { motionRegressionCss } from "../_helpers/codevalancheMotionRegression.mts"
 
 test("all Settings languages include the MCP evidence and permission notices", async () => {
-  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]) {
+  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
     const module = await import(`../../lib/localization/bundles/${locale}Settings.ts`)
     const messages = Object.values(module)[0] as Record<string, string>
     for (const { key } of SETTINGS_PLUGIN_EVIDENCE_LOCALE_KEYS) assert.ok(messages[key]?.trim(), locale + " " + key)

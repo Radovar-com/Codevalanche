@@ -39,7 +39,7 @@ pub const TERMINAL_CODEX_SHA256_HEADER: &str = "X-Codevalanche-Codex-Sha256";
 pub const TERMINAL_CONTRACT_VERSION: &str = "v1";
 /// `REPLAYED_CODEX_BINARIES`: consumer wire compatibility only.
 pub const REPLAYED_CODEX_BINARIES: [(&str, &str); 2] = [
-    ("0.156.1", codevalanche_ai_connections::qualification::packs::windows_packs::CODEX_SHA256),
+    (codevalanche_ai_connections::qualification::packs::windows_packs::CODEX_VERSION, codevalanche_ai_connections::qualification::packs::windows_packs::CODEX_SHA256),
     ("0.162.1", "dd13bdb162a184fa04039488b234a8258ef9b76f84e926c505d5742b19249a6a"),
 ];
 

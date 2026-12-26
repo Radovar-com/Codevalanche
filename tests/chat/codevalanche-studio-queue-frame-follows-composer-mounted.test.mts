@@ -144,6 +144,8 @@ async function buildBundle(): Promise<string> {
     "./codevalancheStudioFloatingMenuGeometry": await compile("app/studio/_components/codevalancheStudioFloatingMenuGeometry.ts"),
     "./codevalancheStudioMidRunMessageModel": await compile("app/studio/_components/codevalancheStudioMidRunMessageModel.ts"),
     "../../../lib/codevalanche/voice/codevalancheVoiceSpokenReply.ts": "exports.stripCodevalancheVoiceTurnInstruction = (text) => text;",
+    // Names a project from its folder, for another part of the shared module; the queue frame does not use it.
+    "../../../lib/codevalanche/workspace/workspaceFolderName.ts": `exports.codevalancheWorkspaceNameFromFolder = ${unexpected("codevalancheWorkspaceNameFromFolder")};`,
     "./previewAnnotationDisplay": "exports.formatStudioChatPromptForDisplay = (body) => body;",
     "@/lib/localization/codevalancheStudioLocalization": translator,
     "../../../lib/localization/codevalancheStudioLocalization.ts": translator,

@@ -219,7 +219,7 @@ export function buildRunFileSafetyPreview(
     entries.push({ kind: "emptied_restored", path: redactCodevalancheAgentStudioProjectionText(item.path as string), restoredBytes: item.restoredBytes })
   }
   for (const item of readRecords(report.unrestoredEmptiedPaths)) {
-    if (item.reason !== "unsaved_changes_before_run" && item.reason !== "never_committed") continue
+    if (item.reason !== "unsaved_changes_before_run" && item.reason !== "never_committed" && item.reason !== "left_to_git") continue
     entries.push({ kind: "emptied_unrestored", path: redactCodevalancheAgentStudioProjectionText(item.path as string), reason: item.reason })
   }
   for (const filePath of readStrings(report.deletedPaths)) {

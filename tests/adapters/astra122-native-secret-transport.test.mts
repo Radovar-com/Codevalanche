@@ -21,9 +21,14 @@ async function fixture(body: string, run: (root: string, exe: string, manifest: 
   } finally { await rm(root, { recursive: true, force: true }) }
 }
 const request = { operation: "secretProtect", userDataPath: "/fixture", applicationName: "creator-desktop", payload: ["transport-secret-α"] } as const
+// The fake helper is a "#!node" script, which only a POSIX kernel can launch,
+// and the transport under test is the Linux one. On Windows the spawn itself
+// fails, so a case that needs the helper to run would prove nothing there (or
+// pass for the wrong reason); those cases run on Linux and macOS only.
+const needsPosixHelper = { skip: process.platform === "win32" ? "the fake Linux helper is a #! script; Windows cannot launch it" : false }
 const env = (root: string) => ({ CODEVALANCHE_DESKTOP_PACKAGED_RESOURCES_PATH: root, PROVIDER_API_KEY: "must-not-be-inherited", HOME: os.homedir() })
 
-test("the admitted helper receives secrets only on stdin and does not inherit provider tokens", async () => {
+test("the admitted helper receives secrets only on stdin and does not inherit provider tokens", needsPosixHelper, async () => {
   await fixture(`
     let text = ''; process.stdin.setEncoding('utf8'); process.stdin.on('data', chunk => text += chunk);
     process.stdin.on('end', () => {
@@ -48,7 +53,7 @@ test("manifest/hash mismatch cannot launch the helper", async () => {
 })
 
 for (const [name, output, exit] of [["malformed JSON", "nope", 0], ["wrong cardinality", '{"ok":true,"values":[]}', 0], ["failed exit", '{"ok":true,"values":["value"]}', 2]] as const) {
-  test(`the native transport rejects ${name}`, async () => {
+  test(`the native transport rejects ${name}`, needsPosixHelper, async () => {
     await fixture(`process.stdin.resume(); process.stdin.on('end', () => { process.stdout.write(${JSON.stringify(output)}); process.exitCode=${exit}; });`, async root => {
       await assert.rejects(createCodevalancheNativeSecretBatch({ env: env(root), platform: "linux" })(request), /secret_at_rest_native_/u)
     })

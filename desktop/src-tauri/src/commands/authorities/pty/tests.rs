@@ -1,7 +1,7 @@
 use super::*;
 use std::sync::mpsc;
 use std::time::Duration;
-use codevalanche_fs_journal::atomic::write_scratch_file;
+use codevalanche_fs_atomic::atomic::write_scratch_file;
 use tempfile::tempdir;
 
 #[test]
@@ -687,6 +687,30 @@ fn interrupting_an_unknown_session_refuses_instead_of_inventing_an_escalation() 
         json!(false),
         "a session that does not exist has nothing to escalate against"
     );
+}
+
+/// The host may answer a forced stop with a plain Ctrl+C, because another
+/// command runs by now. The press after that one must be able to force it.
+#[test]
+fn a_forced_stop_request_leaves_the_clock_armed_for_the_next_press() {
+    let directory = tempdir().expect("tempdir");
+    let (authority, _frames) = authority(directory.path());
+    let executable = stalled_control_fixture(directory.path());
+    let kill = insert_control_fixture(&authority, directory.path(), &executable, "one", "echo");
+    let _other = insert_control_fixture(&authority, directory.path(), &executable, "two", "echo");
+    assert_eq!(authority.record_interrupt("one"), InterruptStep::Interrupt);
+    for _ in 0..2 {
+        {
+            let mut state = authority.state.lock().unwrap();
+            let clock = &mut state.sessions.get_mut("one").unwrap().last_interrupt_at;
+            *clock = clock.expect("armed").checked_sub(INTERRUPT_ESCALATION_GRACE);
+        }
+        assert_eq!(authority.record_interrupt("one"), InterruptStep::Escalate);
+    }
+    assert_eq!(authority.record_interrupt("one"), InterruptStep::Interrupt, "a held key");
+    assert_eq!(authority.record_interrupt("two"), InterruptStep::Interrupt, "another terminal");
+    authority.shutdown();
+    drop(kill);
 }
 
 struct HoldUntilDrain {

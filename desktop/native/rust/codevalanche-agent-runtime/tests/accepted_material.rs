@@ -108,6 +108,9 @@ impl Fixture {
         Self::new_kind(harness, false)
     }
     fn new_kind(harness: &str, adopted: bool) -> Self {
+        Self::new_choice(adopted, json!({"driverId":"future-driver","modelId":"future-model","connectionId":"account","harnessId":harness}))
+    }
+    fn new_choice(adopted: bool, choice: Value) -> Self {
         let root = std::env::var_os("FN3_TEST_ROOT").expect("FN3_TEST_ROOT required");
         let temporary = tempfile::tempdir_in(root).unwrap();
         let projects = codevalanche_projects::ProjectsContext {
@@ -153,13 +156,12 @@ impl Fixture {
             workspace_root: root.clone(),
             conversation_id: "conversation".into(),
         };
-        let choice = json!({"driverId":"future-driver","modelId":"future-model","connectionId":"account","harnessId":harness});
         let model = Model(ModelFacts {
             choice: ModelChoice {
                 driver_id: "future-driver".into(),
-                model_id: "future-model".into(),
+                model_id: choice["modelId"].as_str().unwrap_or("").into(),
                 connection_id: "account".into(),
-                harness_id: harness.into(),
+                harness_id: choice["harnessId"].as_str().unwrap().into(),
             },
             account: Value::Null,
             bound_usage: BoundUsage::Unknown,
@@ -265,6 +267,22 @@ impl Fixture {
             .filter_map(|value| value["checkpoint"]["phase"].as_str().map(str::to_owned))
             .collect()
     }
+}
+
+/// "Automatic" names no model: its files go to the agent bound to that, and a
+/// choice that merely lost its model is still refused.
+#[test]
+fn a_file_sent_on_automatic_is_delivered_and_bound_to_no_model() {
+    for harness in ["claude-code", "codex"] {
+        let f = Fixture::new_choice(false, json!({"kind":"agent_default","driverId":"future-driver","connectionId":"account","harnessId":harness}));
+        let prepared = f.prepare(ImageSupport::Supported).unwrap().unwrap();
+        let scope = &prepared.snapshot()["scope"];
+        assert_eq!(scope.get("modelId"), Some(&Value::Null), "{harness}");
+        assert_eq!((&scope["conversationId"], &scope["runId"], &scope["connectionId"]), (&json!("conversation"), &json!("run_fixture"), &json!("account")));
+        assert_eq!(f.materialize(&prepared).unwrap().len(), 2, "{harness}");
+    }
+    let lost = Fixture::new_choice(false, json!({"driverId":"future-driver","connectionId":"account","harnessId":"codex"}));
+    assert_eq!(lost.prepare(ImageSupport::Supported).err().unwrap().code, "attachment_scope_invalid");
 }
 
 #[test]

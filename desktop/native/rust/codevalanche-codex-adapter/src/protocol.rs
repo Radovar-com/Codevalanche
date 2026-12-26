@@ -199,6 +199,9 @@ impl Protocol {
     pub fn responses(&self) -> Vec<Value> {
         self.responses.values().cloned().collect()
     }
+    pub fn has_response(&self, id: u64) -> bool {
+        self.responses.contains_key(&id)
+    }
     pub fn take_response(&mut self, id: u64) -> Option<Value> {
         self.responses.remove(&id)
     }

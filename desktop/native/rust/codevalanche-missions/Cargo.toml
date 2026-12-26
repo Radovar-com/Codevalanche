@@ -12,6 +12,7 @@ codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
 codevalanche-store = { path = "../codevalanche-store" }
 rusqlite = "=0.41.1"
 serde = { workspace = true, features = ["derive"] }
+regex.workspace = true
 serde_json = { workspace = true }
 # 1.1.73.6: the owner's UTC offset for the coordinator (chrono is already in the lock).
 chrono = { workspace = true, features = ["clock"] }

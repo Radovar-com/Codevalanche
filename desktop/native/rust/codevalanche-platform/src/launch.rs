@@ -30,6 +30,19 @@ pub fn hide_console(command: &mut Command) {
     let _ = command;
 }
 
+/// For a child started in a cleared environment that opens the desktop keyring:
+/// on Linux it is reached over the session bus, so only where that bus is comes
+/// back.
+pub fn pass_session_bus(command: &mut Command, read: impl Fn(&str) -> Option<std::ffi::OsString>) {
+    if cfg!(target_os = "linux") {
+        for name in ["DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR"] {
+            if let Some(value) = read(name) {
+                command.env(name, value);
+            }
+        }
+    }
+}
+
 // ACP uses bare names first. Provider discovery below gives binaries priority
 // over batch shims. These two historical policies are deliberately distinct.
 /// `resolveCodevalancheAbsoluteExecutableOnPath(command, env)`.
@@ -199,5 +212,50 @@ pub fn prepare_background_group(command: &mut Command) {
     {
         use std::os::unix::process::CommandExt;
         command.process_group(0);
+    }
+}
+
+const HOST_ENV_ALLOW_LIST: &[&str] = &["SystemRoot", "WINDIR", "ComSpec", "PATHEXT", "TEMP", "TMP"];
+
+/// Power and safe reset share exactly this restricted host environment.
+pub fn restricted_host_env(source: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+    if !cfg!(windows) {
+        return BTreeMap::new();
+    }
+    let mut env = BTreeMap::new();
+    for name in HOST_ENV_ALLOW_LIST {
+        let found = source
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.clone());
+        if let Some(value) = found.filter(|value| !value.is_empty()) {
+            env.insert((*name).to_owned(), value);
+        }
+    }
+    env
+}
+
+#[cfg(test)]
+mod host_environment_tests {
+    use super::*;
+
+    #[test]
+    fn only_nonempty_windows_host_variables_are_forwarded_with_canonical_names() {
+        let input = BTreeMap::from([
+            ("SYSTEMROOT".to_owned(), "synthetic-root".to_owned()),
+            ("temp".to_owned(), "synthetic-temp".to_owned()),
+            ("TMP".to_owned(), String::new()),
+            ("PATH".to_owned(), "excluded".to_owned()),
+            ("OTHER".to_owned(), "excluded".to_owned()),
+        ]);
+        let expected = if cfg!(windows) {
+            BTreeMap::from([
+                ("SystemRoot".to_owned(), "synthetic-root".to_owned()),
+                ("TEMP".to_owned(), "synthetic-temp".to_owned()),
+            ])
+        } else {
+            BTreeMap::new()
+        };
+        assert_eq!(restricted_host_env(&input), expected);
     }
 }

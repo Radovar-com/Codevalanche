@@ -26,15 +26,18 @@ import { codevalancheRoutePath } from "../../../lib/generated/contracts/workspac
 const QUIET = "px-3 py-3 text-platform-caption text-[var(--cv-fg-muted)]"
 type Loaded<T> = { readonly state: "loading" } | { readonly state: "ready"; readonly value: T } | { readonly state: "failed" }
 
-export function CodevalancheStudioGitBranchCompare({ workspaceId, fetchImpl = requestCodevalancheRoute }: {
+export function CodevalancheStudioGitBranchCompare({ workspaceId, readKey = 0, fetchImpl = requestCodevalancheRoute }: {
   readonly workspaceId: string
+  /** Moves when the person asks for the comparison again. */
+  readonly readKey?: number
   readonly fetchImpl?: (route: string, init?: CodevalancheRouteRequestInit) => Promise<Response>
 }) {
   const [branches, setBranches] = useState<Loaded<CodevalancheGitBranchReadModel>>({ state: "loading" })
   const [base, setBase] = useState<string | null>(null)
   const [compare, setCompare] = useState<Loaded<CodevalancheStudioGitCompareResult> | null>(null)
-  const [open, setOpen] = useState<{ path: string; patch: string | null } | null>(null)
+  const [open, setOpen] = useState<{ path: string; patch: string | null; failed?: boolean } | null>(null)
   const seq = useRef(0)
+  const [branchRead, setBranchRead] = useState(0)
 
   useEffect(() => {
     let live = true
@@ -51,7 +54,7 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, fetchImpl = re
       }
     })()
     return () => { live = false }
-  }, [workspaceId, fetchImpl])
+  }, [workspaceId, fetchImpl, readKey, branchRead])
 
   const load = useCallback(async (chosen: string) => {
     const mine = ++seq.current
@@ -67,27 +70,29 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, fetchImpl = re
     }
   }, [workspaceId, fetchImpl])
 
-  useEffect(() => { if (base) void load(base) }, [base, load])
+  useEffect(() => { if (base) void load(base) }, [base, load, readKey])
 
   const openFile = async (path: string) => {
     if (!base) return
-    const mine = seq.current
+    const mine = ++seq.current
     setOpen({ path, patch: null })
     try {
       const response = await fetchImpl(buildCodevalancheStudioGitCompareUrl(workspaceId, base, path), { cache: "no-store", timeoutMs: CODEVALANCHE_ROUTE_LOCAL_READ_TIMEOUT_MS })
       const body = await response.json() as { ok?: boolean; diff?: { patch: string } }
       if (mine !== seq.current) return
-      setOpen(response.ok && body.ok && body.diff ? { path, patch: body.diff.patch } : null)
-      if (!(response.ok && body.ok)) setCompare({ state: "failed" })
+      setOpen(response.ok && body.ok && body.diff ? { path, patch: body.diff.patch } : { path, patch: null, failed: true })
     } catch {
-      if (mine === seq.current) { setOpen(null); setCompare({ state: "failed" }) }
+      if (mine === seq.current) setOpen({ path, patch: null, failed: true })
     }
   }
 
   if (branches.state === "loading") return <LoadingState label={studioT("studio.git.branches.reading")} />
   const bases = branches.state === "ready" ? listCodevalancheStudioGitCompareBases(branches.value) : []
-  if (branches.state === "failed" || !bases.length || !base) {
-    return <EmptyState message={studioT(branches.state === "failed" ? "studio.git.changes.compareFailed" : "studio.git.changes.compareNoBase")} testId="git-compare-no-base" variant="inline" className={QUIET} />
+  if (branches.state === "failed") {
+    return <ErrorState presentation="panel" testId="git-compare-error" message={studioT("studio.git.changes.compareFailed")} retryLabel={studioT("studio.core.retry")} onRetry={() => { setBranches({ state: "loading" }); setBranchRead((count) => count + 1) }} />
+  }
+  if (!bases.length || !base) {
+    return <EmptyState message={studioT("studio.git.changes.compareNoBase")} testId="git-compare-no-base" variant="inline" className={QUIET} />
   }
 
   return (
@@ -132,7 +137,7 @@ export function CodevalancheStudioGitBranchCompare({ workspaceId, fetchImpl = re
           ))}
         </ul>
       ) : null}
-      {open ? (open.patch === null
+      {open?.failed ? <ErrorState presentation="panel" testId="git-compare-file-error" message={studioT("studio.git.readDiffFailed")} retryLabel={studioT("studio.core.retry")} onRetry={() => void openFile(open.path)} /> : open ? (open.patch === null
         ? <LoadingState label={studioT("studio.remaining.loadingChanges")} />
         : <CodevalancheStudioDiff patch={open.patch} path={open.path} viewportTestId="git-compare-diff" />) : null}
     </div>

@@ -1,3 +1,4 @@
+import { operationContracts } from "../generated/contracts/agent-actions/index.ts"
 import type { CodevalancheAgentRunStepQuestion } from "./codevalancheAgentRunStepModel.ts"
 
 /**
@@ -38,14 +39,15 @@ export type CodevalancheAgentRunQuestionRecord = {
 }
 
 const MAX_QUESTIONS = 4
-const MAX_OPTIONS = 12
+export const RUN_QUESTION_OPTIONS: { readonly value: number; readonly unit: "items" } =
+  operationContracts["runs.question"].policy.limits.questionOptions
 
 /** The questions of a `user_question.requested` payload, and the row's label (the first one's words). */
 export function readCodevalancheAgentRunQuestion(value: unknown): { label: string; record: CodevalancheAgentRunQuestionRecord } {
   const questions = (Array.isArray(value) ? value : []).filter(isRecord).slice(0, MAX_QUESTIONS).map((question, index) => ({
     id: readText(question.id) || String(index),
     prompt: readText(question.prompt) || readText(question.header),
-    options: (Array.isArray(question.options) ? question.options : []).filter(isRecord).slice(0, MAX_OPTIONS)
+    options: (Array.isArray(question.options) ? question.options : []).filter(isRecord).slice(0, RUN_QUESTION_OPTIONS.value)
       .map((option) => ({ id: readText(option.id), label: readText(option.label) }))
       .filter((option) => option.label),
   }))

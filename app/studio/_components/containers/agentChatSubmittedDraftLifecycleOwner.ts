@@ -1,3 +1,4 @@
+import { withoutCodevalancheStudioProjectFolders } from "../codevalancheStudioOwnFolderContext.ts"
 import type { StudioChatRunPromptDraft } from "./studioComposerRunDraftStorage.ts"
 import { isCodevalancheAgentDefaultRunChoice } from "../../../../lib/agent/codevalancheAgentRunSelection.ts"
 import type { StudioAction, StudioChatPromptDraft, StudioChatState } from "@/app/studio/_state/studioReducer"
@@ -14,10 +15,22 @@ import { buildAgentChatSubmittedDraftRestoreDecision, clearAgentChatSubmittedCom
 import { readAgentChatDraftDisplayBody } from "./agentChatRunLifecycleEntries"
 import { readStoredComposerRunDraftState, writeStoredComposerRunDraftState, type StudioComposerDraftStorageSubject } from "./studioComposerDraftStorage"
 import type { StudioAgentRunContext } from "./useStudioRunController"
+import { DRAFT_WORKSPACE_CONVERSATION_ID } from "../../../../lib/codevalanche/workspace/workspaceConversationTypes.ts"
+import { buildAgentChatDraftConversationKey } from "./agentChatDraftConversationMaterialization"
+import { copyAgentChatDraftRunSelection } from "./agentChatDesktopProtocolRunSelection.ts"
+import { captureAgentChatAttachmentSnapshot } from "./agentChatAttachmentSnapshot.ts"
+import { standAgentChatFollowUpApart } from "./agentChatReturnedFollowUp.ts"
+import {
+  holdAgentChatReturnedMessage, isAgentChatReturnedMessageApart, isAgentChatReturnedMessageSaved, markAgentChatReturnedMessageApart, markAgentChatReturnedMessageSaved,
+  readAgentChatUnsavedReturnedMessages, showAgentChatReturnedMessages, takeAgentChatReturnedMessages,
+} from "./agentChatReturnedMessages.ts"
 
 const fetchRestoredAdmissionReceipt = codevalancheRouteFetchWithin(CODEVALANCHE_AGENT_SEND_RECEIPT_LOOKUP_MS)
 
-type ComposerDraftPorts = ReturnType<typeof import("./useStudioComposerDraft").useStudioComposerDraft>
+export const buildAgentChatNewTaskBoxKey = (subject: StudioComposerDraftStorageSubject, workspaceId: string) =>
+  JSON.stringify([subject.tenantId, subject.userId, workspaceId])
+
+export type ComposerDraftPorts = ReturnType<typeof import("./useStudioComposerDraft").useStudioComposerDraft>
 
 function readResolvedSubmittedComposerDraft(...args: Parameters<typeof readStoredComposerRunDraftState>) {
   const stored = readStoredComposerRunDraftState(...args)
@@ -126,9 +139,17 @@ type SubmittedDraftLifecyclePorts = {
   failedSendRetryMarkersRef: { current: { attach: (conversationKey: string, draftId: string) => void } }
   setSelectedChatModelReasoning: (reasoning: string | null) => void
   dispatch: (action: StudioAction) => void
+  hasSendLeavingNewTask: (draftConversationKey: string) => boolean
 }
 
 /** Owns clearing and restoration of the submitted composer draft and its exact attachment batch. */
+/** What the message carried after the person's words (a GitHub task) goes with it again, and never shows as their words. */
+function splitSentWords(draft: StudioChatRunPromptDraft, words: string): { sentMessage: string; githubTaskContext?: string } {
+  const lead = `${words}\n\n`
+  return draft.body !== words && draft.body.startsWith(lead)
+    ? { sentMessage: words, githubTaskContext: draft.body.slice(lead.length) } : { sentMessage: draft.body }
+}
+
 export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedDraftLifecyclePorts) {
   const { input, getConversationChatState, dispatchChatActionForConversation, activeConversationKeyRef,
     patchActiveComposerDraft, patchStoredComposerDraft, chatInputRef, composerDraftRef,
@@ -166,7 +187,9 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
       type: "chat/setAttachmentBatchId",
       batchId: chatCleanup.attachmentBatchId,
     })
-    if (activeConversationKeyRef.current === runContext.conversationKey) {
+    const onScreen = activeConversationKeyRef.current === runContext.conversationKey
+    // A run sent from New task ends in New task's render: that one saves New task's draft, not this conversation's.
+    if (onScreen && input.conversationId === runContext.conversationId) {
       patchActiveComposerDraft({
         attachments: chatCleanup.attachments,
         attachmentBatchId: chatCleanup.attachmentBatchId,
@@ -194,6 +217,7 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
       attachmentBatchId: storedCleanup.attachmentBatchId,
       updatedAt: new Date().toISOString(),
     })
+    if (onScreen && composerDraftRef.current) composerDraftRef.current = { ...composerDraftRef.current, ...chatCleanup }
   }
   function clearSubmittedComposerDraft(
     draft: StudioChatRunPromptDraft,
@@ -211,14 +235,20 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
     const submittedBody = readAgentChatDraftDisplayBody(draft)
     const materialized = !isRendered && !!runContext.presentationConversationKey
     const targetCurrent = !materialized || ports.isMaterializedContentCurrent(runContext.conversationId, storedDraft?.contentIntent)
+    // Going to another conversation ends the caller's hold on this box, not whose words are in it: the saved
+    // draft still names this message, and any edit would have taken that name off. A new conversation has its own rule below.
+    const isContentCurrent = ownership.isContentCurrent() || (!materialized && storedDraft?.pendingAdmissionKey === draft.id
+      && storedDraft.body.trim() === submittedBody.trim() && (currentBody === "" || currentBody.trim() === submittedBody.trim()))
     if (ownership.phase === "before-admission") {
-      if (!targetCurrent || ownership.originatesFromQueueDrain || !ownership.isContentCurrent() || !storedDraft
+      // Once released, the box on screen is the next message's and says nothing about this one.
+      if (!targetCurrent || ownership.originatesFromQueueDrain || (!runContext.presentationReleased && !isContentCurrent) || !storedDraft
         || (currentBody.trim() !== submittedBody.trim() && !(currentBody === "" && runContext.presentationConversationKey))) return
       const pending = {
         ...storedDraft,
         body: currentBody || submittedBody,
         pendingAdmissionReceipt: true as const,
         pendingAdmissionKey: draft.id,
+        copyOf: isRendered ? undefined : draft.id, // On screen the box is emptied below: what it holds next is new.
         pendingAdmissionCreatedAt: draft.createdAt,
         retryAdmittedRunId: undefined,
       }
@@ -237,15 +267,21 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
     }
     // The user may already be editing New task. Its version says nothing about
     // the recovery copy in the newly created thread. Only a run receipt owns it.
+    // Opened before that receipt, its box shows the same copy until somebody edits it.
+    const openedEarly = activeConversationKeyRef.current === runContext.conversationKey &&
+      (chatInputRef.current?.value || submittedBody) === submittedBody
+    const copyAlone = runContext.presentationReleased || openedEarly
     const ownsCheckpoint = materialized && ownership.phase === "admitted" &&
-      activeConversationKeyRef.current === runContext.presentationConversationKey && runContext.workspaceId === input.selectedWorkspace.id &&
+      (copyAlone || (activeConversationKeyRef.current === runContext.presentationConversationKey &&
+        storedDraft?.id === composerDraftRef.current?.id)) && runContext.workspaceId === input.selectedWorkspace.id &&
       storedDraft?.pendingAdmissionReceipt === true && storedDraft.pendingAdmissionCreatedAt === draft.createdAt &&
-      storedDraft.id === composerDraftRef.current?.id && storedDraft.body === submittedBody &&
-      !storedDraft.attachments.length && !storedDraft.references?.length && !draft.attachments.length
+      storedDraft.body === submittedBody &&
+      // Left behind, that copy is this message alone, its files and references included.
+      (copyAlone || (!storedDraft.attachments.length && !storedDraft.references?.length && !draft.attachments.length))
     const cleared = clearAgentChatSubmittedComposerDraft({
       submittedBody,
       currentBody,
-      isContentCurrent: targetCurrent && (ownership.isContentCurrent() || ownsCheckpoint) && storedDraft?.pendingAdmissionKey === draft.id,
+      isContentCurrent: targetCurrent && (isContentCurrent || ownsCheckpoint) && storedDraft?.pendingAdmissionKey === draft.id,
       originatesFromQueueDrain: ownership.originatesFromQueueDrain,
       runContext,
       activeConversationKey: activeConversationKeyRef.current,
@@ -258,9 +294,16 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
     })
     if (cleared) {
       dispatchChatActionForConversation(runContext.conversationKey, { type: "chat/setPrompt", prompt: "" })
-      clearComposerReferencesForConversation(runContext.conversationKey, runContext.conversationId)
+      if (materialized && openedEarly) {
+        // The render that sent it was New task's: only the saved draft is this conversation's from there, and the box takes it.
+        dispatchChatActionForConversation(runContext.conversationKey, { type: "chat/setComposerReferences", references: [] })
+        patchStoredComposerDraft(runContext.conversationId, { references: [] })
+      } else clearComposerReferencesForConversation(runContext.conversationKey, runContext.conversationId)
     }
     releaseSubmittedAttachmentsFromSavedDraft(draft, runContext)
+    if (cleared && materialized && openedEarly) {
+      composerDraftRef.current = readResolvedSubmittedComposerDraft(...scope, buildCodevalancheWorkspaceRevisionToken(input.selectedWorkspace)) ?? composerDraftRef.current
+    }
   }
   // Whatever happened to the words, the admitted files are the run's now: the
   // SAVED draft lets go of them (see `releaseAgentChatSubmittedAttachments`).
@@ -276,10 +319,10 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
     const released = releaseAgentChatSubmittedAttachments(storedDraft?.attachments, draft.attachments)
     if (released) patchStoredComposerDraft(runContext.conversationId, { attachments: released })
   }
-  function restoreSubmittedDraftToComposer(draft: StudioChatRunPromptDraft, runContext: StudioAgentRunContext, retryAdmittedRunId?: string) {
+  function restoreSubmittedDraftToComposer(draft: StudioChatRunPromptDraft, runContext: StudioAgentRunContext, retryAdmittedRunId?: string): "kept-newer" | void {
     if (runContext.preservedDraftConversationId === runContext.conversationId) return
     const restoreDecision = buildAgentChatSubmittedDraftRestoreDecision({
-      draft,
+      draft: { ...draft, executionContext: withoutCodevalancheStudioProjectFolders(draft.executionContext, input.selectedWorkspace) },
       runContext,
       activeConversationKey: activeConversationKeyRef.current,
       renderedConversationId: input.conversationId,
@@ -307,7 +350,9 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
         prompt: currentChat.agentPrompt,
         composer: {
           body: restoreDecision.composer.kind === "active"
-            ? chatInputRef.current?.value ?? currentComposer?.body ?? currentChat.agentPrompt
+            // A message given back to New task a moment ago is saved, but not drawn yet.
+            ? (chatInputRef.current?.value || (input.conversationId === DRAFT_WORKSPACE_CONVERSATION_ID ? currentComposer?.body : undefined))
+              ?? chatInputRef.current?.value ?? currentComposer?.body ?? currentChat.agentPrompt
             : currentComposer?.body ?? currentChat.agentPrompt,
           pendingAdmissionKey: currentComposer?.pendingAdmissionKey,
           attachmentBatchId: currentComposer?.attachmentBatchId ?? currentChat.attachmentBatchId,
@@ -315,7 +360,26 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
         },
       },
     })
-    if (failureLifecycle.kind === "preserve-current") return
+    // The box still holds this message's own copy, edited or not. New words may begin the same: they are not that copy.
+    if (failureLifecycle.kind === "preserve-current" && !retryAdmittedRunId && currentComposer?.copyOf === draft.id && restoreDecision.prompt.trim()
+      && failureLifecycle.state.composer.body.trimStart().startsWith(restoreDecision.prompt.trim())) return
+    if (failureLifecycle.kind === "preserve-current") {
+      if (!runContext.presentationReleased || retryAdmittedRunId) return "kept-newer"
+      // The person left before this message failed, so nobody holds it any more: it stands beside the
+      // words now in its conversation's box, with its own files. RETIRED HERE: both joined in the box.
+      const { attachments: kept } = failureLifecycle.state.composer
+      if (restoreDecision.prompt.trim()) {
+        standSentDraftApart(runContext.conversationKey, draft, restoreDecision.prompt)
+        releaseSubmittedAttachmentsFromSavedDraft(draft, runContext)
+        return
+      }
+      // Files alone have no bubble: a box without files takes them.
+      if (kept.length || !draft.attachments.length) return
+      const files = { attachments: draft.attachments, ...(submittedBatchId ? { attachmentBatchId: submittedBatchId } : {}), pendingAdmissionKey: undefined }
+      if (restoreDecision.composer.kind === "active") patchActiveComposerDraft(files)
+      else patchStoredComposerDraft(runContext.conversationId, files)
+      return
+    }
     dispatchChatActionForConversation(restoreDecision.conversationKey, {
       type: "chat/setPrompt",
       prompt: restoreDecision.prompt,
@@ -359,6 +423,94 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
     }
     patchStoredComposerDraft(restoreDecision.composer.conversationId, composerPatch)
   }
+  /**
+   * New task's message could not get a conversation, and the person had already
+   * left its box. It waits until New task is on screen with no other message
+   * leaving it. Until then a copy is saved, so closing the app loses nothing.
+   */
+  function returnDetachedDraftToNewTask(draft: StudioChatRunPromptDraft) {
+    const box = buildAgentChatNewTaskBoxKey(input.composerDraftStorageSubject, input.selectedWorkspace.id)
+    holdAgentChatReturnedMessage(box, draft)
+    if (!showAgentChatReturnedMessages(box)) saveReturnedDrafts(box)
+  }
+  function saveReturnedDrafts(box: string) {
+    for (const draft of readAgentChatUnsavedReturnedMessages(box)) {
+      if (putReturnedDraftInNewTask(draft, false, false)) markAgentChatReturnedMessageSaved(draft)
+    }
+  }
+  /** Shows what waits for New task's box. `boxOpened`: "+" just emptied it, and the page has not drawn that yet. */
+  function showReturnedDraftsInNewTask(boxOpened = false) {
+    const conversationKey = buildAgentChatDraftConversationKey(input.selectedWorkspace.id)
+    if (ports.hasSendLeavingNewTask(conversationKey)) return
+    const box = buildAgentChatNewTaskBoxKey(input.composerDraftStorageSubject, input.selectedWorkspace.id)
+    const active = activeConversationKeyRef.current === conversationKey
+    const shown = input.conversationId === DRAFT_WORKSPACE_CONVERSATION_ID
+    if (!boxOpened && !(active && shown)) {
+      if (!active && !shown) saveReturnedDrafts(box)
+      return
+    }
+    for (const draft of takeAgentChatReturnedMessages(box)) {
+      if (!putReturnedDraftInNewTask(draft, boxOpened, active)) holdAgentChatReturnedMessage(box, draft)
+    }
+  }
+  /** The message stands in that conversation as its own bubble with Send again, exactly as it was sent. */
+  function standSentDraftApart(conversationKey: string, draft: StudioChatRunPromptDraft, words: string) {
+    standAgentChatFollowUpApart({ conversationKey, words, releaseFiles: () => {}, send: { ...splitSentWords(draft, words), reason: "run_starting", retryOf: null,
+      fastModeSubmission: null, capturedAt: draft.createdAt, executionContext: draft.executionContext, nativePermission: draft.nativePermission ?? null,
+      attachments: captureAgentChatAttachmentSnapshot(draft.attachments), references: draft.references ?? [] } })
+  }
+  /**
+   * An empty box takes the message as it was sent. A box that holds other words keeps them letter for letter,
+   * and the message stands beside them as its own bubble with Send again. False when it has to wait: files sent
+   * without words have no bubble, and two messages' files cannot share a box.
+   * RETIRED HERE: both messages' words joined in the box, where one Enter sent the two.
+   */
+  function putReturnedDraftInNewTask(draft: StudioChatRunPromptDraft, boxOpened: boolean, active: boolean): boolean {
+    if (isAgentChatReturnedMessageApart(draft)) return true
+    const conversationKey = buildAgentChatDraftConversationKey(input.selectedWorkspace.id)
+    const chat = getConversationChatState(conversationKey)
+    // The saved draft answers at once; the page shows an earlier return only at its next render.
+    const box = active ? composerDraftRef.current : readResolvedSubmittedComposerDraft(input.composerDraftStorageSubject,
+      input.selectedWorkspace.id, DRAFT_WORKSPACE_CONVERSATION_ID, buildCodevalancheWorkspaceRevisionToken(input.selectedWorkspace))
+    const typed = active && !boxOpened ? chatInputRef.current?.value : ""
+    const current = typed || (box?.body ?? chat.agentPrompt)
+    const words = readAgentChatDraftDisplayBody(draft)
+    const boxAttachments = box?.attachments ?? chat.pendingChatAttachments
+    const held = new Set(boxAttachments.map((attachment) => attachment.localId))
+    // The saved copy already brought it back; the page may not show that copy yet.
+    const paragraphs = (text: string) => `\n\n${text.trim().replace(/\n\n\s+/gu, "\n\n")}\n\n`
+    const broughtBack = isAgentChatReturnedMessageSaved(draft) && paragraphs(current).includes(paragraphs(words))
+      && draft.attachments.every((attachment) => held.has(attachment.localId))
+    // Another message's files with no words: it is still being sent, and its answer empties the saved box.
+    const own = new Set(draft.attachments.map((attachment) => attachment.localId))
+    if (!active && !current.trim() && boxAttachments.some((attachment) => !own.has(attachment.localId))) return false
+    if (!broughtBack && current.trim() && words.trim()) {
+      standSentDraftApart(conversationKey, draft, words)
+      markAgentChatReturnedMessageApart(draft)
+      return true
+    }
+    const sentBatchId = draft.attachments.length > 0 ? draft.attachmentBatchId || draft.attachments[0]!.batchId : null
+    if (sentBatchId && held.size > 0 && sentBatchId !== (box?.attachmentBatchId ?? chat.attachmentBatchId)) return false
+    const body = broughtBack || !words.trim() ? current : words
+    const attachments = [...boxAttachments, ...draft.attachments.filter((attachment) => !held.has(attachment.localId))]
+    const attachmentBatchId = held.size === 0 && sentBatchId ? sentBatchId : box?.attachmentBatchId ?? chat.attachmentBatchId
+    const references = [...new Set([...(box?.references ?? (box ? [] : chat.composerReferences)), ...(draft.references ?? [])])]
+    dispatchChatActionForConversation(conversationKey, { type: "chat/setPrompt", prompt: body })
+    dispatchChatActionForConversation(conversationKey, { type: "chat/setPendingAttachments", attachments })
+    dispatchChatActionForConversation(conversationKey, { type: "chat/setAttachmentBatchId", batchId: attachmentBatchId })
+    dispatchChatActionForConversation(conversationKey, { type: "chat/setComposerReferences", references })
+    // A box with nothing of its own takes the message as it was sent, with its
+    // model and folder. Newer words keep theirs.
+    const empty = !current.trim() && held.size === 0 && !box?.references?.length && !box?.executionContext
+    if (empty && active) {
+      if (isCodevalancheAgentDefaultRunChoice(draft.modelChoice)) dispatch({ type: "chat/setSelectedRunModelChoice", choice: draft.modelChoice })
+      else if (typeof draft.modelId === "string") dispatch({ type: "chat/setSelectedModelId", modelId: draft.modelId })
+      setSelectedChatModelReasoning(draft.reasoningEffort)
+    }
+    patchStoredComposerDraft(DRAFT_WORKSPACE_CONVERSATION_ID, { body, attachments, attachmentBatchId, references, pendingAdmissionKey: undefined,
+      ...(empty ? { ...copyAgentChatDraftRunSelection(draft), reasoningEffort: draft.reasoningEffort, executionContext: withoutCodevalancheStudioProjectFolders(draft.executionContext, input.selectedWorkspace) } : {}) })
+    return true
+  }
   async function reconcileRestoredComposerAdmission(signal: AbortSignal, isContentCurrent: () => boolean) {
     const pending = composerDraftRef.current
     const admissionKey = pending?.pendingAdmissionKey
@@ -385,5 +537,5 @@ export function createAgentChatSubmittedDraftLifecycleHandlers(ports: SubmittedD
     dispatch({ type: "chat/setPendingAttachments", attachments: [] })
     dispatch({ type: "chat/setAttachmentBatchId", batchId: attachmentBatchId })
   }
-  return { clearSubmittedLocalChatAttachments, clearSubmittedComposerDraft, restoreSubmittedDraftToComposer, reconcileRestoredComposerAdmission }
+  return { clearSubmittedLocalChatAttachments, clearSubmittedComposerDraft, restoreSubmittedDraftToComposer, returnDetachedDraftToNewTask, showReturnedDraftsInNewTask, reconcileRestoredComposerAdmission }
 }

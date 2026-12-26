@@ -1,5 +1,5 @@
 #![cfg(test)]
-// Compiled only for tests (`#[cfg(test)] mod auxiliary_probe` in process.rs); said here too, so the gates read it as test code.
+// Compiled only for tests (`#[cfg(test)] mod auxiliary_probe` in account_process.rs); said here too, so the gates read it as test code.
 use std::{
     cell::RefCell,
     fs,
@@ -68,7 +68,7 @@ pub(in crate::accounts) fn before_entry_stat(path: &Path) {
         if let Some(probe) = active {
             if probe.rotation.as_ref().is_some_and(|(old, _)| old == path) {
                 let (old, new) = probe.rotation.take().unwrap();
-                codevalanche_fs_journal::atomic::move_entry(&old, &new).unwrap();
+                codevalanche_fs_atomic::atomic::move_entry(&old, &new).unwrap();
             }
         }
     });

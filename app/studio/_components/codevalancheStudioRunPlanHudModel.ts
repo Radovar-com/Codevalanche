@@ -14,7 +14,7 @@ import type {
   CodevalancheWorkspaceCompareResult,
   CodevalancheWorkspaceRunningReview,
 } from "../../../lib/codevalanche/workspace/workspaceSchemas.ts"
-import { summarizeCompare } from "./codevalancheResponseTimelineModel.ts"
+import { summarizeCompare } from "./changedFilesCardModel.ts"
 
 type CodevalancheStudioRunPlanHudStep = {
   id: string
@@ -99,9 +99,10 @@ export function buildCodevalancheStudioRunPlanHud(input: {
         : stopped
           ? studioT("studio.runPlan.stopped")
           : studioT("studio.runPlan.complete"),
-    fileSummary: diff.fileCount > 0
-      ? studioT("studio.remaining.changedFiles.count", { count: diff.fileCount })
-      : null,
+    fileSummary: [
+      diff.fileCount > 0 && studioT("studio.remaining.changedFiles.count", { count: diff.fileCount }),
+      diff.partial > 0 && studioT("studio.diffStats.unknown", { count: diff.partial }),
+    ].filter(Boolean).join(" · ") || null,
     addedLineCount: diff.addedLineCount,
     deletedLineCount: diff.deletedLineCount,
     objective: input.plan.summary,

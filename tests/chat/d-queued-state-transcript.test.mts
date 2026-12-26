@@ -20,7 +20,7 @@ registerRepositoryImportResolution()
 const { presentCodevalancheStudioMidRunQueuedRow, presentCodevalancheStudioMidRunSteer } = await import("../../app/studio/_components/codevalancheStudioMidRunMessageModel.ts")
 const { resolveCodevalancheHarnessLiveInputCapability } = await import("../../lib/ai/codevalancheHarnessRegistry.ts")
 const { selectStudioQueuedRowsNotYetInConversation } = await import("../../app/studio/_components/codevalancheStudioComposerFollowUpQueueModel.ts")
-const { projectCodevalancheStudioConversationTurns } = await import("../../app/studio/_components/containers/codevalancheStudioConversationProjection.ts")
+const { projectCodevalancheStudioConversationReadModel } = await import("../../app/studio/_components/containers/codevalancheStudioConversationProjection.ts")
 const { applyAgentChatDesktopProtocolStreamEvent, createAgentChatHarnessTelemetry } = await import("../../app/studio/_components/containers/agentChatRunEventHandlers.ts")
 const { studioReducer } = await import("../../app/studio/_state/studioReducer.ts")
 const { translateCodevalancheStudio } = await import("../../lib/localization/codevalancheStudioLocalization.ts")
@@ -50,26 +50,26 @@ test("A2: a message that can only wait in the queue says 'Queued' -- not the lin
   assert.equal(presentCodevalancheStudioMidRunQueuedRow({ state: "sending", firstHeld: false, canRetry: true }).line, "")
 })
 
-test("A2: the 'Queued' words exist in all 17 locales (Romanian: 'În coadă')", async () => {
+test("A2: the 'Queued' words exist in all 18 locales (Romanian: 'În coadă')", async () => {
   const { readdirSync, readFileSync } = await import("node:fs")
   const dir = new URL("../../lib/localization/bundles/", import.meta.url)
   const bundles = readdirSync(dir).filter((name) => /^[a-z]{2}[A-Za-z]*Studio\.ts$/u.test(name))
   const found = bundles.filter((name) => /"studio\.core\.queuedFollowUpStateQueued":\s*"[^"]+"/u.test(readFileSync(new URL(name, dir), "utf8")))
-  assert.equal(found.length, 17)
+  assert.equal(found.length, 18)
   assert.match(readFileSync(new URL("roStudio.ts", dir), "utf8"), /"studio\.core\.queuedFollowUpStateQueued":\s*"În coadă"/u)
 })
 
 test("A2: when the next turn starts with the queued message, it is in the conversation once", () => {
-  const row = { id: "q1", body: "Verifică și PDF-ul", createdAt: "2026-12-05T10:00:10.000Z" }
-  const turns = projectCodevalancheStudioConversationTurns({
+  const row = { id: "q1", queueRowId: "pqr_1", body: "Verifică și PDF-ul", createdAt: "2026-12-05T10:00:10.000Z" }
+  const turns = projectCodevalancheStudioConversationReadModel({
     serverEntries: [],
     localEntries: [
       { id: "u1", role: "user", title: "You", body: "Fă raportul", createdAt: "2026-12-05T10:00:00.000Z", modelId: "", runId: "run_1" },
       { id: "a1", role: "assistant", title: "Gemini", body: "ALFA", createdAt: "2026-12-05T10:00:01.000Z", modelId: "", runId: "run_1", status: "done" },
       // The queue started the next turn with the row's words, stamped when the person sent it.
-      { id: "u2", role: "user", title: "You", body: "Verifică și PDF-ul", createdAt: "2026-12-05T10:00:10.000Z", modelId: "", runId: "run_2" },
+      { id: "u2", role: "user", title: "You", body: "Verifică și PDF-ul", createdAt: "2026-12-05T10:00:10.000Z", modelId: "", runId: "run_2", queueRowId: "pqr_1" },
     ],
-  })
+  }).turns
   const stillQueued = selectStudioQueuedRowsNotYetInConversation([row], turns)
   const shown = turns.filter((turn) => turn.body === row.body).length + stillQueued.length
   assert.equal(shown, 1)

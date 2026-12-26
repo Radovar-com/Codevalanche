@@ -53,6 +53,7 @@ impl Missions {
     /// Returns how many turns it closed and whether it is complete.
     pub(crate) fn reconcile_open_turns(&self, workspace_id: &str) -> MissionsResult<(Vec<TurnRecord>, bool)> {
         let (mut closed, mut complete) = (Vec::new(), true);
+        let mut failure = crate::engine::FirstFailure::default();
         for agent in self.store.agents(workspace_id)? {
             let followed = followed_by_engine(agent.state);
             for run in self.store.open_run_ids(workspace_id, &agent.agent_id)? {
@@ -64,12 +65,13 @@ impl Missions {
                     continue;
                 };
                 let Some((end, outcome)) = reconciled_end(seen) else { continue };
-                if let Some((row, true)) = self.record_turn_end(&run, end, outcome)? {
+                // One turn that cannot be written stays open; the others are closed.
+                if let Some(Some((row, true))) = failure.keep(self.record_turn_end(&run, end, outcome)) {
                     closed.push(row);
                 }
             }
         }
-        Ok((closed, complete))
+        failure.said().map(|()| (closed, complete))
     }
 
     /// A turn the engine does not follow (the owner wrote in the agent's chat; the agent stays at
@@ -86,6 +88,8 @@ impl Missions {
     /// watch reports it once its answer is written). What follows the end goes through the same
     /// follow-up as a turn the first poll closes.
     pub(crate) fn close_stopped_direct_turns(&self, workspace_id: &str) -> MissionsResult<()> {
+        let mut shown = vec![];
+        let mut failure = crate::engine::FirstFailure::default();
         for agent in self.store.agents(workspace_id)? {
             // The engine follows these itself (`observe_agent`).
             if followed_by_engine(agent.state) {
@@ -98,11 +102,20 @@ impl Missions {
             }
             let Ok(Some(seen)) = self.ports.observe_known(run) else { continue };
             if seen.phase != Phase::Cancelled {
+                shown.push((agent.agent_id.clone(), seen.phase));
                 continue;
             }
-            self.record_stopped_direct_turn(run, &seen.answer)?;
+            failure.keep(self.record_stopped_direct_turn(run, &seen.answer));
         }
-        Ok(())
+        // N33: such a turn that began to ask, or was answered, changes what the agent's card
+        // says (`agents_shown`) and nothing in the store.
+        let before = self.direct_shown.lock().unwrap_or_else(|p| p.into_inner()).insert(workspace_id.to_owned(), shown.clone());
+        if before.unwrap_or_default() != shown {
+            if let Some(project) = self.store.project(workspace_id)? {
+                self.ports.changed(&project);
+            }
+        }
+        failure.said()
     }
 
     pub(crate) fn record_stopped_direct_turn(&self, run_id: &str, answer: &str) -> MissionsResult<Option<(TurnRecord, bool)>> {

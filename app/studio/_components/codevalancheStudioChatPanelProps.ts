@@ -202,6 +202,8 @@ export type CodevalancheStudioChatPanelProps = {
   chatModelPickerAnchor: CodevalancheStudioModelPickerAnchor | null
   chatModelPickerRef: RefObject<HTMLDivElement | null>
   chatModelsStatus: CodevalancheChatModelsStatus
+  /** An empty conversation nobody chose a model for: a held Send takes the one it opens on, as in New task. */
+  hasNoModelOfItsOwn?: boolean
   availableChatModelIntelligenceSet: ReadonlySet<ChatModelIntelligenceLevel>
   /**
    * Which harnesses this computer can actually run, projected from the runtime
@@ -410,7 +412,7 @@ export type StudioChatFormPreparation = (event: FormEvent<HTMLFormElement>) => {
 
 export type StudioChatSubmissionContext = {
   voice?: true
-  playbackPlace?: import("../../../lib/codevalanche/voice/codevalancheVoiceHandsFreeConversations.ts").VoicePlaybackPlace
+  playbackPlace?: import("../../../lib/contracts/voice/codevalancheVoiceReplyContract.ts").VoicePlaybackPlace
   githubTaskContext?: string
   onTaskAdmitted?: (conversationKey: string) => void
   executionContext?: CodevalancheComposerExecutionContext

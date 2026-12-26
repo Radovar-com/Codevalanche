@@ -13,6 +13,7 @@ import * as ContextMenuPrimitive from "@radix-ui/react-context-menu"
 import type { ComponentProps } from "react"
 import { cn } from "@/lib/utils"
 import { useSurfaceMotionRef } from "@/hooks/use-surface-motion-ref"
+import { closingMenuPointerProps } from "@/lib/ui/closing-menu-pointer"
 import { useOverlayWheelRef } from "@/hooks/use-overlay-wheel-ref"
 import { useCodevalancheTextDirection } from "@/lib/localization/codevalancheLocalizationRuntime"
 import { PLATFORM_OVERLAY_DESTRUCTIVE_ITEM_CLASS, PLATFORM_OVERLAY_MOTION_CLASS } from "@/lib/ui/overlay-styles"
@@ -44,7 +45,7 @@ export const ContextMenuContent = Content
 export function Item({ className, variant = 'default', ...props }: ComponentProps<typeof ContextMenuPrimitive.Item> & {
   variant?: 'default' | 'destructive'
 }) {
-  return <ContextMenuPrimitive.Item data-variant={variant} className={cn(className, variant === 'destructive' && PLATFORM_OVERLAY_DESTRUCTIVE_ITEM_CLASS)} {...props} />
+  return <ContextMenuPrimitive.Item data-variant={variant} className={cn(className, variant === 'destructive' && PLATFORM_OVERLAY_DESTRUCTIVE_ITEM_CLASS)} {...props} {...closingMenuPointerProps(props)} />
 }
 
 export const ContextMenuItem = Item

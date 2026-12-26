@@ -7,6 +7,7 @@ import {
   type CodevalancheAgentPlanStep,
   type CodevalancheAgentPlanStepState,
 } from "../agent/codevalancheAgentPlanEnvelope.ts"
+import { readCodexRetainedContextTokens } from "../agent/codevalancheCodexRetainedContext.ts"
 import type { CodevalancheAgentExternalAgentRunOutput } from "../agent/codevalancheAgentExternalAgentRun.ts"
 import { describeCodevalancheShellCommand } from "../agent/codevalancheAgentShellCommandDisplay.ts"
 
@@ -88,8 +89,7 @@ export function readContextWindow(input: {
   // fields on the container; a cumulative `total` is deliberately NOT read —
   // it is billing accounting, not retained context.
   const last = isRecord(input.tokenUsage.last) ? input.tokenUsage.last : input.tokenUsage
-  const active = readNumber(last.totalTokens ?? last.total_tokens)
-    ?? sumCodexRetainedTokens(last)
+  const active = readCodexRetainedContextTokens(last)
   if (active === null) return null
   // W4-F2. On a Codevalanche-served local model the denominator is the engine's
   // own window — the number this build already publishes BEFORE the first run —
@@ -117,17 +117,6 @@ export function readContextWindow(input: {
   }
 }
 
-
-
-function sumCodexRetainedTokens(last: Record<string, unknown>): number | null {
-  const read = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0 ? value as number : null
-  const input = read(last.inputTokens ?? last.input_tokens)
-  if (input === null) return null
-  return input
-    + (read(last.cachedInputTokens ?? last.cached_input_tokens) ?? 0)
-    + (read(last.outputTokens ?? last.output_tokens) ?? 0)
-    + (read(last.reasoningOutputTokens ?? last.reasoning_output_tokens) ?? 0)
-}
 
 
 function readNumber(value: unknown): number | null {

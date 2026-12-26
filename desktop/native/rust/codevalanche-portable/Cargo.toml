@@ -7,7 +7,7 @@ publish = false
 [dependencies]
 codevalanche-platform-core = { path = "../codevalanche-platform/core" }
 codevalanche-contained-fs = { path = "../codevalanche-contained-fs" }
-codevalanche-fs-journal = { path = "../kernel/codevalanche-fs-journal" }
+codevalanche-fs-journal-atomic = { path = "../codevalanche-fs-journal-atomic" }
 codevalanche-conversations = { path = "../codevalanche-conversations" }
 codevalanche-projects = { path = "../codevalanche-projects" }
 codevalanche-store = { path = "../codevalanche-store" }

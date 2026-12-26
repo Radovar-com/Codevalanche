@@ -5,6 +5,9 @@
 //! reactions run after the synchronous work that scheduled them, so a failure
 //! caused by an abort is queued and delivered at the end of the call that
 //! caused it.
+mod stop;
+
+use super::usage::{find, put, TurnTokens};
 use super::sse::{Item, Parser, EVENT_CHARACTER_LIMIT};
 use codevalanche_agent_process::redaction;
 use serde_json::{json, Map, Value};
@@ -293,16 +296,6 @@ struct Turn {
     reading_done: bool,
     request: PromptRequest,
 }
-fn find<'a>(list: &'a [(String, Value)], key: &str) -> Option<&'a Value> {
-    list.iter().find(|(k, _)| k == key).map(|(_, v)| v)
-}
-fn put(list: &mut Vec<(String, Value)>, key: String, value: Value) {
-    match list.iter_mut().find(|(k, _)| *k == key) {
-        Some(slot) => slot.1 = value,
-        None => list.push((key, value)),
-    }
-}
-
 enum Cancellation {
     Running(Vec<Waiter>),
     Done(Result<(), HttpError>),
@@ -338,6 +331,7 @@ pub struct Client {
     tickets: HashMap<u64, Interaction>,
     micro: VecDeque<(u64, Reply)>,
     outs: Vec<Out>,
+    pub usage: TurnTokens,
     /// The message id the next turn will carry (so a test can pin it).
     pub message_ids: VecDeque<String>,
 }
@@ -390,6 +384,7 @@ impl Client {
             tickets: HashMap::new(),
             micro: VecDeque::new(),
             outs: Vec::new(),
+            usage: TurnTokens::default(),
             message_ids: VecDeque::new(),
         };
         let authorization = client.headers()[0].1.clone();
@@ -845,6 +840,7 @@ impl Client {
     fn start_turn(&mut self, op: u64, request: PromptRequest) {
         let id = self.next_turn;
         self.next_turn += 1;
+        self.usage.forget();
         let message_id = self.message_ids.pop_front().unwrap_or_else(|| {
             let mut bytes: [u8; 16] = rand::random();
             bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -1229,6 +1225,7 @@ impl Client {
                 }
                 let turn = self.turn(id).unwrap();
                 put(&mut turn.assistants, info["id"].as_str().unwrap().to_owned(), Value::Object(info.clone()));
+                self.usage.note(info);
             }
             "message.part.updated" => {
                 let Some(part) = obj(p.get("part")) else { return Ok(()) };

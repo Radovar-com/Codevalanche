@@ -33,7 +33,7 @@ const { holdAgentChatSteerFilesFor, settleAgentChatSteerFilesFor, readAgentChatS
   await import("../app/studio/_components/containers/agentChatSteerFiles.ts")
 const { SteerReceiptSchema, steerBodyHash, steerIntentKey } = await import("../lib/agent/codevalancheSteerDeliveryContracts.ts")
 
-const CONTAINER = "app/studio/_components/containers/AgentChatContainer.tsx"
+const CONTAINER = "app/studio/_components/containers/useAgentChatDelivery.ts"
 const KEY = "ws:conv"
 const identity = { authorityKey: "actor", tenantId: "tenant", userId: "user", workspaceId: "ws", conversationId: "conv",
   runId: "run_A", turnId: null, harnessId: "codex", driverId: "codex", accountKey: "acct", modelId: "m" }

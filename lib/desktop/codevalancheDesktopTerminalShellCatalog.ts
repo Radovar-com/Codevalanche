@@ -9,15 +9,15 @@
  * `codevalancheDesktopTerminalShellDetection.ts`, which only ever runs on the
  * server and hands its findings across as plain data.
  *
- * The PTY plan authority governs the three Windows shells and the native Mac
- * zsh/bash login shells. Detection supplies only installed shells for the
+ * The PTY plan authority governs the three Windows shells and the Mac and
+ * Linux zsh/bash login shells. Detection supplies only installed shells for the
  * current platform. WSL is absent: its executable does not prove a distribution
  * is installed, so its presence would not establish a working shell.
  */
 
 import type { CodevalancheDesktopShellKind } from "./codevalancheDesktopTerminalTypes.ts"
 import type { CodevalancheDesktopIntegratedShellPreference } from "./codevalancheDesktopSettings.ts"
-import { CODEVALANCHE_DESKTOP_SHELLS, CODEVALANCHE_DESKTOP_SHELL_LABELS } from "./platform/terminal.ts"
+import { CODEVALANCHE_DESKTOP_SHELL_LABELS } from "./platform/terminal.ts"
 
 export { CODEVALANCHE_DESKTOP_SHELL_LABELS } from "./platform/terminal.ts"
 
@@ -28,15 +28,6 @@ export type CodevalancheDesktopDetectedShell = {
   /** The exact executable the detection matched. Evidence, not a guess. */
   readonly executablePath: string
 }
-
-/**
- * Preference order when the user has not chosen.
- *
- * PowerShell first because it is the PTY authority's own default, so "Auto" on
- * an ordinary Windows install resolves to exactly the shell Codevalanche opened
- * before this setting existed.
- */
-const CODEVALANCHE_DESKTOP_SHELL_AUTO_ORDER: readonly CodevalancheDesktopShellKind[] = CODEVALANCHE_DESKTOP_SHELLS
 
 export type CodevalancheDesktopIntegratedShellResolution = {
   /** The shell a new interactive session should ask the host to plan, or null when none exists. */
@@ -70,7 +61,9 @@ export function resolveCodevalancheDesktopIntegratedShell(input: {
   readonly detected: readonly CodevalancheDesktopDetectedShell[]
 }): CodevalancheDesktopIntegratedShellResolution {
   const detectedKinds = input.detected.map((entry) => entry.shell)
-  const auto = CODEVALANCHE_DESKTOP_SHELL_AUTO_ORDER.find((shell) => detectedKinds.includes(shell)) ?? null
+  // Detection lists shells in preference order: PowerShell first on Windows (the
+  // PTY authority's own default), the login shell first on Linux.
+  const auto = detectedKinds[0] ?? null
 
   if (input.preference === "auto") {
     return {

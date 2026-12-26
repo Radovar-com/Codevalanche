@@ -20,11 +20,13 @@ export type ApprovalStoreEnv = Record<string, string | undefined> & {
   NODE_ENV?: string
 }
 
-export type ApprovalScope = {
+type StudioApprovalStoreAddress = {
   tenantId: string
   userId: string
   workspaceId: string
 }
+
+export type { StudioApprovalStoreAddress as ApprovalScope }
 
 export type ApprovalRequestState =
   | "pending"

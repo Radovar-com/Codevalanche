@@ -29,9 +29,9 @@ export function buildCodevalancheStudioSideChatMainUpdate(input: {
   since: string | null
 }): string | null {
   const since = input.since ? Date.parse(input.since) : Number.NaN
-  const turns = spokenTurns(input.entries)
+  const written = spokenTurns(input.entries)
     .filter((entry) => Number.isNaN(since) || Date.parse(entry.createdAt) > since)
-    .slice(-MAX_BRIDGE_TURNS)
+  const turns = written.slice(-MAX_BRIDGE_TURNS)
   if (turns.length === 0) return null
   const lines: string[] = []
   let used = 0
@@ -42,6 +42,10 @@ export function buildCodevalancheStudioSideChatMainUpdate(input: {
     lines.unshift(line.length > MAX_BRIDGE_CHARACTERS ? `${line.slice(0, MAX_BRIDGE_CHARACTERS)}…` : line)
     used += line.length
   }
+  // Earlier turns that did not fit, or that the screen has not read back yet, are marked, not dropped in silence.
+  const oldest = input.entries[0]
+  const unread = !Number.isNaN(since) && oldest !== undefined && Date.parse(oldest.createdAt) > since
+  if (lines.length < written.length || unread) lines.unshift("…")
   return `${studioT("studio.panes.sideChat.mainUpdateIntro", { title: input.mainTitle })}\n\n${lines.join("\n\n")}`
 }
 

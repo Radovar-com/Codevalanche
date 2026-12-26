@@ -119,6 +119,7 @@ test("the URL decides which conversation is on screen, so Back and Forward move 
     switchTo: string | null
     held?: boolean
     pending?: boolean
+    newTask?: boolean
   }) => {
     const calls: string[] = []
     const store = { entries: new Map(input.held ? [["key", {}]] : []) }
@@ -139,7 +140,7 @@ test("the URL decides which conversation is on screen, so Back and Forward move 
       "setClientConversationSwitch", "setPendingConversationSlice", "setPendingConversationNavigation",
       "buildCodevalancheStudioConversationRevision", "buildStudioConversationResourceKey",
       "isDraftWorkspaceConversationId", "conversationRevisions", "resolveTargetConversationMeta",
-      "invalidatedConversationsRef", js,
+      "invalidatedConversationsRef", "showsRequestedNewTask", js,
     )(
       (fn: () => void) => fn(),
       {
@@ -171,6 +172,7 @@ test("the URL decides which conversation is on screen, so Back and Forward move 
         return { serverSummary, serverRevision: revision, revision, archived: Boolean(serverSummary?.archived), deleted: false, invalidated: false }
       },
       { current: new Set<string>() },
+      input.newTask === true,
     )
     return { calls, state, requestTicket, aborted }
   }
@@ -202,6 +204,11 @@ test("the URL decides which conversation is on screen, so Back and Forward move 
 
   // Already held: the switch opens with no read at all.
   assert.deepEqual(run({ routeConversationId: "cwc_2", serverConversationId: "cwc_1", switchTo: null, held: true }).calls, [])
+
+  // "+" shows New task before the URL names it: the URL it still has opens nothing.
+  const requested = run({ routeConversationId: "cwc_2", serverConversationId: "cwc_1", switchTo: null, newTask: true })
+  assert.deepEqual(requested.calls, [])
+  assert.equal(requested.state.switch, undefined)
 
   // Nothing to do when the URL already names what is shown.
   assert.deepEqual(run({ routeConversationId: "cwc_2", serverConversationId: "cwc_1", switchTo: "cwc_2" }).calls, [])

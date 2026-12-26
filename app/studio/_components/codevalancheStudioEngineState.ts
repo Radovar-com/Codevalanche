@@ -131,6 +131,10 @@ export type StudioProjectsPanelSnapshot = {
   phase: "loading" | "ready" | "error" | "denied"
   overview: ProjectsOverviewView | null
   library: ProjectsLibraryView | null
+  /** When the shown view was read. */
+  readAtMs?: number
+  /** The last re-read failed: the view shown is the one of `readAtMs`. */
+  refreshFailed?: true
 }
 export type StudioEngineProjectDisplay = {
   attention: StudioProjectsAttentionState
@@ -320,6 +324,12 @@ export function readStudioEngineObservedMissions(workspaceId?: string) {
     return panel?.phase === "ready" && panel.overview?.coordinatorConversationId === project.descriptor.conversationId
       ? [{ workspaceId: project.descriptor.workspaceId, view: panel.overview }] : []
   })
+}
+
+/** A pane follows this project now, so its overview is kept current; a closed one keeps only the last one read. */
+export function isStudioEngineProjectFollowed(workspaceId: string) {
+  return [...currentEngineState().projects.values()].some(({ descriptor, display, overviewOrder }) =>
+    !!overviewOrder && descriptor.workspaceId === workspaceId && display.attention !== EMPTY_STUDIO_PROJECTS_ATTENTION)
 }
 
 export function readStudioEngineWorkspaceOverviews(workspaceId: string) {

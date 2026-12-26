@@ -93,6 +93,14 @@ export function shouldFetchStudioWorkspaceFiles(input: {
   return true
 }
 
+/** The tree a read answers with: its project and its agent copy, whichever file was asked for beside it. */
+function filesTreeUrl(requestUrl: string) {
+  const [route, query = ""] = requestUrl.split("?")
+  const params = new URLSearchParams(query)
+  params.delete("path")
+  return `${route}?${params}`
+}
+
 export function projectStudioWorkspaceFilesSelection({
   initialSelected, resolvedFiles, filesRequest, resolvedPanels, panelsRequest,
 }: {
@@ -112,8 +120,14 @@ export function projectStudioWorkspaceFilesSelection({
     || Boolean(resolvedPanels?.resourceKey && resolvedPanels.resourceKey === panelsRequest?.resourceKey)
   const panels = samePanelsResource ? resolvedPanels?.panels : null
   if (!resolvedFiles?.details && !panels) return initialSelected
+  // Opening another file asks for the same tree again beside that file. The
+  // list already read stays on screen meanwhile; the file itself does not.
+  const heldTree = resolvedFiles?.details && filesRequest
+    && filesTreeUrl(resolvedFiles.requestUrl) === filesTreeUrl(filesRequest.url)
+    ? { tree: resolvedFiles.details.tree, treeTruncated: resolvedFiles.details.treeTruncated } : {}
   return {
     ...initialSelected,
+    ...heldTree,
     // Compared by request URL, not by identity: a revision bump re-reads the
     // same question, and dropping the known answer while that read is in
     // flight would show the editor a null path and cost it its live buffer.

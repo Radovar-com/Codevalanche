@@ -12,8 +12,8 @@ export const CODEVALANCHE_BROWSER_AGENT_MESSAGES_TR: Readonly<Record<Codevalanch
   "studio.browserAgent.usingBrowser": "{agent} tarayıcıyı kullanıyor",
   "studio.browserAgent.takeOver": "Devral",
   "studio.browserAgent.giveBack": "Geri ver",
-  "studio.browserAgent.youHaveTab": "Bu sekme sende. {agent} geri verene kadar bekliyor.",
-  "studio.browserAgent.waitingTakenOver": "{agent} bekliyor: tarayıcı sekmesini devraldın",
-  "studio.browserAgent.agentTakenOver": "Kişi bu sekmeyi devraldı.",
-  "studio.browserAgent.agentGivenBack": "Kişi sekmeyi geri verdi. Sayfa değişmiş olabilir; işlem yapmadan önce yeniden bak.",
+  "studio.browserAgent.youHaveTab": "Bu sekme sizde. {agent}, siz geri verene kadar bekliyor.",
+  "studio.browserAgent.waitingTakenOver": "{agent} bekliyor: tarayıcı sekmesini devraldınız",
+  "studio.browserAgent.agentTakenOver": "Kullanıcı bu sekmeyi devraldı.",
+  "studio.browserAgent.agentGivenBack": "Kullanıcı sekmeyi geri verdi. Sayfa değişmiş olabilir; işlem yapmadan önce yeniden bak.",
 }

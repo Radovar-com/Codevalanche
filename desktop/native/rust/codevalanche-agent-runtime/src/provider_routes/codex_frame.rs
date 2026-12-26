@@ -158,6 +158,26 @@ fn error_info(value: &Value) -> &Value {
 fn error_info_http_status(value: &Value) -> Option<u64> {
     error_info(value).as_object()?.values().find_map(|variant| safe_positive(&variant["httpStatusCode"]))
 }
+/// Only called on the managed local route. Some app-server versions put
+/// the HTTP status inside the tagged error, others keep only the API text.
+pub(crate) fn body_too_large(value: &Value) -> bool {
+    if context_window_exceeded(value) || usage_limit_exceeded(value) || rate_limited(value) {
+        return false;
+    }
+    let direct = error_status(value);
+    let nested = error_info_http_status(value);
+    if direct.is_some() || nested.is_some() {
+        return direct.or(nested) == Some(413) && nested.is_none_or(|n| n == 413);
+    }
+    // Older versions only preserve the exact local facade diagnostic.
+    error_message(value).is_some_and(|s| {
+        s == "request_too_large: request body exceeds the 8MiB limit"
+            || s.starts_with("unexpected status 413 ")
+            || (s == "request body exceeds the 8MiB limit"
+                && (value["code"] == "request_too_large" || value["error"]["code"] == "request_too_large"))
+    })
+}
+
 fn retry_category(value: &Value) -> Option<String> {
     match error_info(value).as_str() {
         Some("rateLimitExceeded") => Some("rate_limited".into()),
@@ -200,12 +220,19 @@ pub fn read(value: &Value, route: CredentialRoute, provider: &str, redact: &dyn 
     let message = error_message(value).unwrap_or_else(|| "Codex CLI reported an error.".into());
     let credits_exhausted = route == CredentialRoute::OpenAiApiKey && credits_exhausted(&message);
     let native_retry = value["willRetry"] == true && !credits_exhausted;
-    let observed_status = error_status(value);
-    let observed_code = if credits_exhausted { Some("codex_cli_api_credits_exhausted".into()) } else { error_code(value, &message) };
+    let too_large = route == CredentialRoute::LocalEngine && body_too_large(value);
+    let observed_status = error_status(value).or_else(|| too_large.then(|| error_info_http_status(value)).flatten());
+    let observed_code = if too_large {
+        Some(super::engine::BODY_LIMIT.into())
+    } else if credits_exhausted {
+        Some("codex_cli_api_credits_exhausted".into())
+    } else {
+        error_code(value, &message)
+    };
     let slot = route == CredentialRoute::LocalEngine && observed_code.as_deref() == Some("slot_queue_full");
     let incomplete = route == CredentialRoute::LocalEngine
         && observed_code.as_deref().is_some_and(|code| code == ANSWER_INCOMPLETE || RESPONSE_STOP_CODES.contains(&code));
-    let will_retry = native_retry && !slot && !incomplete;
+    let will_retry = native_retry && !slot && !incomplete && !too_large;
     let redacted_message = redact(&message);
     let retry = if local { None } else { retry_count(value) };
     let status = if local { observed_status } else { observed_status.or_else(|| error_info_http_status(value)) };
@@ -244,6 +271,8 @@ fn credits_exhausted(message: &str) -> bool {
 pub fn turn_failure(rate_limited_error_seen: bool, turn: &Value) -> &'static str {
     if rate_limited_error_seen || rate_limited(turn) {
         "codex_cli_rate_limited"
+    } else if turn["willRetry"] != true && error_info(turn) == "unauthorized" {
+        "codex_cli_not_signed_in"
     } else {
         "codex_native_turn_failed"
     }
@@ -324,6 +353,21 @@ mod refusal_sentence_tests {
 mod turn_failure_tests {
     use super::{rate_limited, turn_failure};
     use serde_json::json;
+    #[test]
+    fn subscription_checks_only_a_definitive_refusal_requires_sign_in() {
+        let refused = json!({"status":"failed","error":{"codexErrorInfo":"unauthorized"}});
+        assert_eq!(turn_failure(false, &refused), "codex_cli_not_signed_in");
+        assert_eq!(turn_failure(true, &refused), "codex_cli_rate_limited");
+        for event in [
+            json!({"error":{"codexErrorInfo":"unauthorized"},"willRetry":true}),
+            json!({"error":{"message":"unauthorized"}}),
+            json!({"error":{"codexErrorInfo":{"httpConnectionFailed":{"httpStatusCode":401}}}}),
+            json!({"error":{"codexErrorInfo":"usageLimitExceeded"}}),
+        ] {
+            assert_eq!(turn_failure(false, &event), "codex_native_turn_failed");
+        }
+    }
+
 
     #[test]
     fn a_turn_the_provider_refused_with_429_fails_as_rate_limited() {

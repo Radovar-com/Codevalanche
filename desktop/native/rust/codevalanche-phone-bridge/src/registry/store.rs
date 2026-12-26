@@ -4,7 +4,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::durable::write_file_atomic_durable;
+use super::durable::{is_missing_fs_error, write_file_atomic_durable};
 use super::record::{DeviceRecord, Registry};
 use super::text::parse_js_json;
 
@@ -12,21 +12,51 @@ use super::text::parse_js_json;
 /// (fail closed: the worst case is "pair again", never "trust an unknown
 /// device"); a single malformed record is skipped, the rest survive.
 pub fn parse_device_registry(bytes: &[u8]) -> Registry {
-    let Some(parsed) = parse_js_json(bytes) else {
-        return Registry::default();
-    };
-    let Some(devices) = parsed.as_object().and_then(|object| object.get("devices")).and_then(Value::as_array) else {
-        return Registry::default();
-    };
-    Registry { devices: devices.iter().filter_map(DeviceRecord::from_json).collect() }
+    parse_whole_registry(bytes).unwrap_or_default()
 }
 
-/// Load the registry. Loading is a READ: a skipped record is never written
-/// back, so whatever put it there can still be inspected.
-pub fn load_device_registry(path: &Path) -> Registry {
+/// None when the file as a whole is not a registry.
+fn parse_whole_registry(bytes: &[u8]) -> Option<Registry> {
+    let parsed = parse_js_json(bytes)?;
+    let devices = parsed.as_object()?.get("devices").and_then(Value::as_array)?;
+    Some(Registry { devices: devices.iter().filter_map(DeviceRecord::from_json).collect() })
+}
+
+/// What `devices.json` holds.
+pub(crate) enum RegistryFile {
+    Absent,
+    /// It was read, and it is not a registry.
+    Damaged,
+    Read(Registry),
+}
+
+/// Read the registry. Loading is a READ: a skipped record is never written
+/// back, so whatever put it there can still be inspected. A failed read is an
+/// error, never "no devices": an empty list in its place would be saved over
+/// the paired devices.
+pub(crate) fn read_device_registry(path: &Path) -> std::io::Result<RegistryFile> {
     match std::fs::read(path) {
-        Ok(bytes) => parse_device_registry(&bytes),
-        Err(_) => Registry::default(),
+        Ok(bytes) => Ok(parse_whole_registry(&bytes).map_or(RegistryFile::Damaged, RegistryFile::Read)),
+        Err(error) if is_missing_fs_error(&error) => Ok(RegistryFile::Absent),
+        Err(error) => Err(error),
+    }
+}
+
+/// The devices of a registry nobody is about to save.
+pub fn load_device_registry(path: &Path) -> Registry {
+    match read_device_registry(path) {
+        Ok(RegistryFile::Read(registry)) => registry,
+        _ => Registry::default(),
+    }
+}
+
+/// Move a damaged registry out of the way of the first save.
+pub(crate) fn keep_damaged_registry(path: &Path, now_ms: i64) -> std::io::Result<()> {
+    let mut name = path.as_os_str().to_owned();
+    name.push(format!(".damaged-{now_ms}"));
+    match codevalanche_fs_atomic::atomic::move_entry(path, name.as_ref()) {
+        Err(error) if !is_missing_fs_error(&error) => Err(error),
+        _ => Ok(()),
     }
 }
 

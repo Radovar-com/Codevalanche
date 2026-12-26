@@ -3,6 +3,7 @@
 import "../_helpers/declareTestRuntime.mts"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
+import { statSync } from "node:fs"
 import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
@@ -584,6 +585,11 @@ test("containment matrix: a path that does not exist yet is still contained", as
 // 7. Case-insensitive filesystem
 // ---------------------------------------------------------------------------
 
+function namesSameDirectory(left: string, right: string): boolean {
+  const [a, b] = [left, right].map((name) => statSync(name, { bigint: true, throwIfNoEntry: false }))
+  return a !== undefined && b !== undefined && a.dev === b.dev && a.ino === b.ino
+}
+
 test("containment matrix: a case-only difference cannot change the containment verdict", async () => {
   await withWorkspaceRoot(async ({ workspaceRoot, outsideRoot }) => {
     await fs.writeFile(path.join(workspaceRoot, "Readme.md"), "in-workspace\n", "utf8")
@@ -611,6 +617,12 @@ test("containment matrix: a case-only difference cannot change the containment v
       workspaceRoot + path.sep,
     ]) {
       const outcome = resolveOutcome(rootSpelling, "Readme.md")
+      // On a case-sensitive filesystem that spelling names another directory,
+      // which is not there: it must be refused, never taken for the workspace.
+      if (!namesSameDirectory(rootSpelling, workspaceRoot)) {
+        assert.equal(outcome.kind, "refused", `another directory was taken for the root: ${rootSpelling}`)
+        continue
+      }
       assert.equal(
         outcome.kind,
         "resolved",
@@ -628,6 +640,12 @@ test("containment matrix: a case-only difference cannot change the containment v
     await fs.symlink(outsideRoot, path.join(workspaceRoot, "Linked"), LINK_TYPE)
     for (const spelling of ["Linked/host-secret.txt", "linked/host-secret.txt", "LINKED/x.txt"]) {
       const outcome = assertNeverEscapes(workspaceRoot, spelling, "case-variant junction")
+      if (!namesSameDirectory(path.join(workspaceRoot, path.dirname(spelling)), outsideRoot)) {
+        // Case-sensitive filesystem: not the link but a new name inside the workspace.
+        assert.equal(outcome.kind, "resolved")
+        assert.ok(outcome.kind === "resolved" && isStrictlyInside(workspaceRoot, outcome.resolved))
+        continue
+      }
       assert.equal(
         outcome.kind,
         "refused",

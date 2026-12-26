@@ -74,7 +74,7 @@ if ($Mode -eq 'recheck') {
         if (!(Test-Path "$out\exited-writer.lock")) {[IO.File]::Copy($writer,"$out\exited-writer.lock",$false)}
         if ((Get-FileHash $writer).Hash -ne (Get-FileHash "$out\exited-writer.lock").Hash) {throw 'Writer changed'}
     }
-    & 'E:\work\tools\node\node-v24.18.1-win-x64\node.exe' "$PSScriptRoot\long-idle.mjs" $out complete
+    & 'E:\work\tools\node\node-v24.24.0-win-x64\node.exe' "$PSScriptRoot\long-idle.mjs" $out complete
     if ($LASTEXITCODE) {throw 'Long benchmark incomplete'}
     $env:CV_RESOURCES_HISTORY=$Label
     $env:CV_RESOURCES_READER='current'
@@ -182,7 +182,7 @@ if ($Mode -ne 'prepare' -and !$ResumeFrom) {
         }
     }
     if ($MissingProject) {
-        & 'E:\work\tools\node\node-v24.18.1-win-x64\node.exe' "$PSScriptRoot\missing-project.mjs"
+        & 'E:\work\tools\node\node-v24.24.0-win-x64\node.exe' "$PSScriptRoot\missing-project.mjs"
         if ($LASTEXITCODE) {throw 'Cannot stage missing project'}
     }
 }
@@ -230,12 +230,12 @@ while ($true) {
 try {
     $file.Write([Text.Encoding]::UTF8.GetBytes("astra-resurse-15d $Label $([DateTime]::UtcNow.ToString('o'))"))
     $file.Flush()
-    & 'E:\work\tools\node\node-v24.18.1-win-x64\node.exe' node_modules/playwright/cli.js test --config=scripts/resurse/playwright.config.ts
+    & 'E:\work\tools\node\node-v24.24.0-win-x64\node.exe' node_modules/playwright/cli.js test --config=scripts/resurse/playwright.config.ts
     if ($LASTEXITCODE) {throw "Benchmark failed $LASTEXITCODE"}
     if ($Mode -eq 'idle' -and $Seconds -ge 420) {
         $runLog="$env:STACHETA_REZULTATE\run-main.log"
         [IO.File]::Copy("$env:STACHETA_APPDATA\creator-desktop-test\live\logs\main.log",$runLog,$false)
-        & 'E:\work\tools\node\node-v24.18.1-win-x64\node.exe' "$PSScriptRoot\summary.mjs" $env:STACHETA_REZULTATE $runLog
+        & 'E:\work\tools\node\node-v24.24.0-win-x64\node.exe' "$PSScriptRoot\summary.mjs" $env:STACHETA_REZULTATE $runLog
         if ($LASTEXITCODE) {throw 'No valid five-minute window'}
     }
 } finally {

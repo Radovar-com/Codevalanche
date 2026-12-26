@@ -351,6 +351,16 @@ fn api_readiness_and_authority_match_node_for_cold_live_conflicting_and_damaged_
             reference["revision"] = json!(&format!("{:x}", Sha256::digest(after.as_bytes()))[..32]);
             reference["settings"]["git"]["createDraftPullRequests"] = json!(true);
         }
+        if case["state"] == "invalid" {
+            // The one departure from the Node reference: a damaged file may have
+            // held Ask or Block for websites, so it asks where Node answered Allow.
+            use sha2::{Digest, Sha256};
+            let before = oracle["defaultExport"].as_str().unwrap();
+            let after = before.replace("\"openWebsites\": \"allow\"", "\"openWebsites\": \"ask\"");
+            assert_eq!(before.len(), after.len() + 2);
+            reference["revision"] = json!(&format!("{:x}", Sha256::digest(after.as_bytes()))[..32]);
+            reference["settings"]["browser"]["openWebsites"] = json!("ask");
+        }
         for (key, expected) in reference.as_object().unwrap() {
             if key == "providerReadiness" {
                 for (row, want) in actual[key]
@@ -972,5 +982,104 @@ fn guest_settings_recovery_requires_a_whole_valid_save_or_explicit_restore() {
             .filter(|f| f.to_string_lossy().contains(".corrupt-")).collect();
         assert_eq!(backups.len(), 1);
         assert_eq!(fs::read(&backups[0]).unwrap(), b"{broken");
+    }
+}
+
+/// Saving one unrelated setting over a damaged file writes the whole document.
+/// The websites choice in it was never the person's, so it must not be Allow.
+#[test]
+fn saving_another_setting_over_a_damaged_file_never_writes_allow_for_websites() {
+    let save_other = |p: &Profile| {
+        let store = p.store();
+        let before = store.get_api(&NoRuntimeEvidence).unwrap();
+        assert_eq!(before["loadState"], "invalid_file");
+        let mut next = before["settings"].clone();
+        next["power"]["keepAwakeDuringActiveTasks"] = json!(true);
+        let saved = store.put(&next, before["revision"].as_str(), &NoRuntimeEvidence).unwrap();
+        assert_eq!(saved["ok"], true);
+        let disk = fs::read_to_string(p.0.join("settings.json")).unwrap();
+        serde_json::from_str::<serde_json::Value>(&disk).unwrap()["browser"].clone()
+    };
+    for damaged in [&b"{broken"[..], b"", b"[]"] {
+        let p = guest_settings_fixture(damaged);
+        assert_eq!(save_other(&p)["openWebsites"], "ask");
+    }
+    let p = guest_settings_fixture(b"{}");
+    let mut chosen = default_settings();
+    chosen["browser"]["openWebsites"] = json!("block");
+    chosen["browser"]["siteOverrides"] =
+        json!([{"origin":"https://a.example","openWebsites":"block","downloads":"inherit"}]);
+    fs::write(p.0.join("settings.json"), chosen.to_string()).unwrap();
+    assert_eq!(p.store().get_api(&NoRuntimeEvidence).unwrap()["loadState"], "file");
+    fs::write(p.0.join("settings.json"), b"{broken").unwrap();
+    let kept = save_other(&p);
+    assert_eq!(kept["openWebsites"], "block");
+    assert_eq!(kept["siteOverrides"], chosen["browser"]["siteOverrides"]);
+}
+
+/// A saved value that is none of the three is read, and saved again, as Ask.
+#[test]
+fn an_unknown_websites_choice_is_read_and_saved_as_ask() {
+    for (choice, expected) in [
+        (None, "allow"),
+        (Some(json!("allow")), "allow"),
+        (Some(json!("block")), "block"),
+        (Some(json!("BLOCK")), "ask"),
+        (Some(json!(null)), "ask"),
+        (Some(json!(true)), "ask"),
+    ] {
+        let mut document = default_settings();
+        match choice {
+            Some(value) => document["browser"]["openWebsites"] = value,
+            None => _ = document["browser"].as_object_mut().unwrap().remove("openWebsites"),
+        }
+        let p = guest_settings_fixture(document.to_string().as_bytes());
+        let read = p.store().get_api(&NoRuntimeEvidence).unwrap();
+        assert_eq!(read["loadState"], "file");
+        assert_eq!(read["settings"]["browser"]["openWebsites"], expected);
+    }
+}
+
+/// The file is damaged right after a save, before anything reads it again: the
+/// choice just saved is kept, not the one read before the save.
+#[test]
+fn a_websites_choice_just_saved_is_kept_when_the_file_is_damaged_before_the_next_read() {
+    let block = |settings: &serde_json::Value| {
+        let mut next = settings.clone();
+        next["browser"]["openWebsites"] = json!("block");
+        next
+    };
+    let saves: [(&str, &dyn Fn(&SettingsStore)); 3] = [
+        ("whole save", &|store| {
+            let current = store.get_api(&NoRuntimeEvidence).unwrap();
+            let saved = store.put(&block(&current["settings"]), None, &NoRuntimeEvidence).unwrap();
+            assert_eq!(saved["ok"], true);
+        }),
+        ("one-field save", &|store| {
+            let saved = store.mutate(None, &NoRuntimeEvidence, |current| block(current)).unwrap();
+            assert_eq!(saved["ok"], true);
+        }),
+        ("browser-only save", &|store| {
+            store
+                .update_browser_preferences(None, |browser| {
+                    let mut next = browser.clone();
+                    next["openWebsites"] = LosslessValue::from(json!("block"));
+                    next
+                })
+                .unwrap();
+        }),
+    ];
+    for (name, save) in saves {
+        let mut asking = default_settings();
+        asking["browser"]["openWebsites"] = json!("ask");
+        let p = guest_settings_fixture(asking.to_string().as_bytes());
+        let store = p.store();
+        let read = store.get_api(&NoRuntimeEvidence).unwrap();
+        assert_eq!(read["settings"]["browser"]["openWebsites"], "ask", "{name}");
+        save(&store);
+        fs::write(p.0.join("settings.json"), b"{broken").unwrap();
+        let damaged = store.get_api(&NoRuntimeEvidence).unwrap();
+        assert_eq!(damaged["loadState"], "invalid_file", "{name}");
+        assert_eq!(damaged["settings"]["browser"]["openWebsites"], "block", "{name}");
     }
 }

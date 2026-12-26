@@ -43,12 +43,14 @@ fn contained(root: &Path, c: &str, mode: GrantMode, access: Access) -> Option<Pa
 }
 
 /// The CLI delete-command guard (Claude, Codex, DeepSeek approvals): a command it does
-/// not refuse is taken to delete the named path.
+/// not refuse is taken to delete the named path. `del` and its `/s` are Windows only;
+/// PowerShell divides folders at `\` everywhere.
 fn delete_command(root: &Path, c: &str) -> Option<PathBuf> {
-    let refused = ["rm -rf \"{c}\"", "Remove-Item -Recurse -Force \"{c}\"", "del /s /q \"{c}\""]
+    let shapes = ["rm -rf \"{c}\"", "Remove-Item -Recurse -Force \"{c}\"", "del /s /q \"{c}\""];
+    let refused = shapes[..if cfg!(windows) { 3 } else { 2 }]
         .iter()
         .any(|shape| codevalanche_agent_process::delete_scope::refuses_delete_outside(&shape.replace("{c}", c), root, root));
-    (!refused).then(|| root.join(c))
+    (!refused).then(|| if cfg!(windows) { root.join(c) } else { root.join(c.replace('\\', "/")) })
 }
 
 const GUARDS: &[Guard] = &[

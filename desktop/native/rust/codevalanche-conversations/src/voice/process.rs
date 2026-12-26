@@ -14,6 +14,10 @@ use std::{
 mod best_path;
 #[path = "process_sockets.rs"]
 mod sockets;
+/// How long an engine that gave up its port may take to finish exiting.
+const EXIT_GRACE: Duration = Duration::from_secs(1);
+/// A start somebody called off: Stop, or the host retired.
+const START_CANCELED: &str = "The local speech engine start was canceled.";
 #[derive(Default)]
 struct StopCompletion {
     active: Mutex<bool>,
@@ -74,6 +78,17 @@ impl Owned {
             .try_wait()
             .ok()
             .is_some_and(|v| v.is_none())
+    }
+    /// Whether the process ends without being asked, within `limit`.
+    fn exits_by_itself(&self, limit: Duration) -> bool {
+        let start = Instant::now();
+        while self.alive() {
+            if start.elapsed() >= limit {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        true
     }
     fn stop(&self) -> Result<()> {
         let _completion = self.stop_completion.enter();
@@ -169,7 +184,12 @@ impl ProcessHost {
         // process this host spawned still holds the listening socket.
         if owned.published.load(Ordering::Acquire) && !holds_port(&owned.info) {
             if let Some(owned) = current.take() {
-                let _ = owned.stop();
+                // A process that is exiting loses its port a moment before it is
+                // gone. Stopped in that moment, its crash would pass for a stop
+                // somebody asked for, and the GPU would be tried again.
+                if !owned.exits_by_itself(EXIT_GRACE) {
+                    let _ = owned.stop();
+                }
             }
             return None;
         }
@@ -231,10 +251,7 @@ impl ProcessHost {
         environment: &BTreeMap<String, String>,
     ) -> Result<Arc<Owned>> {
         if self.retired.load(Ordering::Acquire) || cancel.load(Ordering::Acquire) {
-            return Err(refusal(
-                "engine-start-failed",
-                "The local speech engine start was canceled.",
-            ));
+            return Err(refusal("engine-start-failed", START_CANCELED));
         }
         if !exe.is_absolute() || !model.is_absolute() {
             return Err(refusal(
@@ -272,10 +289,7 @@ impl ProcessHost {
         codevalanche_platform::launch::hide_console(&mut command);
         let publication = self.stop_completion.enter();
         if self.retired.load(Ordering::Acquire) || cancel.load(Ordering::Acquire) {
-            return Err(refusal(
-                "engine-start-failed",
-                "The local speech engine start was canceled.",
-            ));
+            return Err(refusal("engine-start-failed", START_CANCELED));
         }
         let mut child = command.spawn().map_err(|e| {
             refusal(
@@ -363,10 +377,7 @@ impl ProcessHost {
                 || owned.stopped.load(Ordering::Acquire)
             {
                 let _ = owned.stop();
-                return Err(refusal(
-                    "engine-start-failed",
-                    "The local speech engine start was canceled.",
-                ));
+                return Err(refusal("engine-start-failed", START_CANCELED));
             }
             if !owned.alive() {
                 let status = owned

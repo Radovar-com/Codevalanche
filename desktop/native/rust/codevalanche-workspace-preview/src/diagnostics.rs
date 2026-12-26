@@ -130,7 +130,7 @@ fn fix_plan(findings: &[Value]) -> Value {
                     .trim_end_matches([')', ',', '.', ';', ']'])
                     .to_string()
             })
-            .filter(|p| !p.contains(".."))
+            .filter(|p| !codevalanche_projects::fs::climbs(p))
             .collect();
         candidates.sort();
         candidates.dedup();

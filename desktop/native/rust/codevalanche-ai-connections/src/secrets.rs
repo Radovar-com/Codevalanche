@@ -50,9 +50,30 @@ pub fn private_control(ctx: &Context, request: &Request) -> Result<(), Response>
 pub struct CredentialSnapshot {
     pub context: Context,
     generation: Arc<AtomicU64>,
+    changes: Arc<BTreeMap<&'static str, AtomicU64>>,
     observed: u64,
 }
 impl CredentialSnapshot {
+    /// The catalog watches every update. An admitted child watches the keys
+    /// in its final environment and the source of a translated gateway key.
+    /// Using the last change number also detects removal followed by restore.
+    pub fn launch_generation(&self, uses: impl Fn(&str) -> bool) -> Option<u64> {
+        let mut latest = 0;
+        for (&name, change) in self.changes.iter() {
+            let version = change.load(Ordering::Acquire);
+            if version <= latest {
+                continue;
+            }
+            if uses(name) {
+                if version > self.observed {
+                    return None;
+                }
+                latest = version;
+            }
+        }
+        Some(latest)
+    }
+
     pub fn generation_current(&self) -> bool {
         self.generation.load(Ordering::Acquire) == self.observed
     }
@@ -61,9 +82,28 @@ impl CredentialSnapshot {
             && self.context.secret_authority_current()
     }
 }
+/// The shell's list of what it put into the environment. A launch withholds
+/// from an agent only the keys this marker names as the app's.
+const DELTA: &str = "CODEVALANCHE_DESKTOP_SHELL_ENV_DELTA";
+
+/// A key saved while the app runs is the app's, like one loaded at start.
+fn mark_app_provided(environment: &mut BTreeMap<String, String>, name: &str) {
+    let mut marker = environment
+        .get(DELTA)
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
+        .filter(|marker| marker["v"] == 1 && marker["added"].is_array())
+        .unwrap_or_else(|| serde_json::json!({"v": 1, "added": [], "original": {}}));
+    if let Some(added) = marker["added"].as_array_mut() {
+        if !added.iter().any(|known| known == name) {
+            added.push(name.into());
+            environment.insert(DELTA.into(), marker.to_string());
+        }
+    }
+}
 pub struct SecretRuntime {
     environment: RwLock<BTreeMap<String, String>>,
     generation: Arc<AtomicU64>,
+    changes: Arc<BTreeMap<&'static str, AtomicU64>>,
     invalidate: Arc<dyn Fn() + Send + Sync>,
 }
 impl SecretRuntime {
@@ -77,6 +117,10 @@ impl SecretRuntime {
         Self {
             environment: RwLock::new(environment),
             generation: Arc::new(AtomicU64::new(0)),
+            changes: Arc::new(native_custody::secrets_store::PROVIDER_ENV_VARS
+                .iter()
+                .map(|&(_, name)| (name, AtomicU64::new(0)))
+                .collect()),
             invalidate,
         }
     }
@@ -94,6 +138,9 @@ impl SecretRuntime {
                 context.env.remove(*name);
             }
         }
+        if let Some(marker) = environment.get(DELTA) {
+            context.env.insert(DELTA.into(), marker.clone());
+        }
         context.env.insert(
             "CODEVALANCHE_DESKTOP_SECRET_RUNTIME_GENERATION".into(),
             observed.to_string(),
@@ -101,6 +148,7 @@ impl SecretRuntime {
         CredentialSnapshot {
             context,
             generation: self.generation.clone(),
+            changes: self.changes.clone(),
             observed,
         }
     }
@@ -115,13 +163,18 @@ impl SecretRuntime {
             .environment
             .write()
             .unwrap_or_else(|error| error.into_inner());
+        let changed = environment.get(name).map(String::as_str).unwrap_or_default() != value;
         if value.is_empty() {
             environment.remove(name);
         } else {
             environment.insert(name.into(), value.into());
+            mark_app_provided(&mut environment, name);
         }
         (self.invalidate)();
-        self.generation.fetch_add(1, Ordering::Release);
+        let version = self.generation.fetch_add(1, Ordering::Release) + 1;
+        if changed {
+            self.changes[name].store(version, Ordering::Release);
+        }
         Ok(if value.is_empty() { "cleared" } else { "set" })
     }
     pub fn handle(&self, ctx: &Context, request: &Request) -> Option<Response> {

@@ -103,7 +103,7 @@ test("n10_s30_ui_0002 the unreadable-address words are in 17 locales", async () 
   const KEY = "studio.coordinator.approvalCard.addressUnreadable"
   const { CODEVALANCHE_STUDIO_COORDINATOR_LOCALE_KEYS: keys } = await import("../../lib/localization/codevalancheStudioCoordinatorLocaleKeys.ts")
   assert.ok((keys as readonly string[]).includes(KEY))
-  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "tr", "vi", "zhHans", "zhHant"]) {
+  for (const locale of ["ar", "de", "en", "es", "fr", "hi", "id", "it", "ja", "ko", "ptBR", "ro", "ru", "ta", "tr", "vi", "zhHans", "zhHant"]) {
     const messages = Object.values(await import(`../../lib/localization/bundles/${locale}Coordinator.ts`)).find(v => v && typeof v === "object" && KEY in (v as object)) as Record<string, string> | undefined
     assert.ok(messages && messages[KEY]!.trim() && !/\{/.test(messages[KEY]!), locale)
   }

@@ -450,7 +450,7 @@ pub fn download_archive(item: &Package, file: &Path, fetch: &dyn Fetch, cancel: 
     official_url(&item.url)?;
     let mut offset = std::fs::metadata(file).map_or(0, |meta| meta.len());
     if offset > item.bytes {
-        codevalanche_fs_journal::atomic::open_existing_for_write(file).and_then(|f| f.set_len(0)).map_err(|_| Failure::Other)?;
+        codevalanche_fs_atomic::atomic::open_existing_for_write(file).and_then(|f| f.set_len(0)).map_err(|_| Failure::Other)?;
         offset = 0;
     }
     if offset < item.bytes {
@@ -578,11 +578,11 @@ fn make_directories(path: &Path) -> Result<()> {
 
 #[cfg(unix)]
 fn create_new(path: &Path, executable: bool) -> std::io::Result<std::fs::File> {
-    codevalanche_fs_journal::atomic::create_new_with_mode(path, if executable { 0o700 } else { 0o600 })
+    codevalanche_fs_atomic::atomic::create_new_with_mode(path, if executable { 0o700 } else { 0o600 })
 }
 #[cfg(not(unix))]
 fn create_new(path: &Path, _: bool) -> std::io::Result<std::fs::File> {
-    codevalanche_fs_journal::atomic::create_new_handle(path)
+    codevalanche_fs_atomic::atomic::create_new_handle(path)
 }
 
 // --- the installer the service uses ------------------------------------------------
@@ -694,7 +694,7 @@ impl Installer for SdkInstaller {
                 let root = roots[0].path();
                 write_private(&root.join("package.xml"), item.package_xml.as_bytes())?;
                 make_directories(destination.parent().ok_or(Failure::Other)?)?;
-                codevalanche_fs_journal::atomic::move_entry(&root, &destination).map_err(|_| Failure::Other)?;
+                codevalanche_fs_atomic::atomic::move_entry(&root, &destination).map_err(|_| Failure::Other)?;
                 std::fs::remove_file(&archive).map_err(|_| Failure::Other)
             })();
             let _ = std::fs::remove_dir_all(&unpack);

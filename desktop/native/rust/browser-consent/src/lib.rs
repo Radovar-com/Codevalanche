@@ -10,7 +10,7 @@ use std::{
     path::PathBuf,
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc, Condvar, Mutex,
+        Arc, Condvar, Mutex, OnceLock,
     },
     thread,
     time::{Duration, Instant},
@@ -196,6 +196,15 @@ struct State {
 struct Shared {
     state: Mutex<State>,
     changed: Condvar,
+    listener: OnceLock<Box<dyn Fn() + Send + Sync>>,
+}
+impl Shared {
+    fn notify_changed(&self) {
+        self.changed.notify_all();
+        if let Some(listener) = self.listener.get() {
+            listener();
+        }
+    }
 }
 #[derive(Clone)]
 pub struct ConsentStore(Arc<Shared>);
@@ -214,7 +223,13 @@ impl ConsentStore {
                 settled: VecDeque::new(),
             }),
             changed: Condvar::new(),
+            listener: OnceLock::new(),
         }))
+    }
+    /// Told once per change of the pending list, under its lock: it must not call back into the
+    /// store. The first listener stays.
+    pub fn on_change(&self, listener: impl Fn() + Send + Sync + 'static) {
+        let _ = self.0.listener.set(Box::new(listener));
     }
     pub fn request(&self, input: RequestInput) -> ConsentTicket {
         let now = input
@@ -279,7 +294,7 @@ impl ConsentStore {
             cancel: input.cancel.clone(),
         });
         state.revision += 1;
-        self.0.changed.notify_all();
+        self.0.notify_changed();
         drop(state);
         if let Some(token) = &input.cancel {
             let weak = Arc::downgrade(&self.0);
@@ -380,7 +395,7 @@ impl ConsentStore {
         // Settings publication is performed by route before this resolves any tool.
         pending.answer.resolve(answer);
         state.revision += 1;
-        self.0.changed.notify_all();
+        self.0.notify_changed();
         true
     }
     pub fn decide(

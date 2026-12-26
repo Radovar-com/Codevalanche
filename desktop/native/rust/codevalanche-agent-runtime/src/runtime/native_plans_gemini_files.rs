@@ -118,8 +118,8 @@ pub fn sweep_gemini_attachments(profile_dir: &Path, older_than: Duration) -> usi
     removed
 }
 
-/// The `@` mentions for the prompt and the folder to include; nothing for no attachment.
-pub(super) fn mentions(ctx: &AgentContext, run_id: &str, attachments: &[NativeAttachment]) -> AgentResult<Option<(String, GeminiAttachmentsFolder)>> {
+/// The run's copies and the folder to include; nothing for no attachment.
+pub(super) fn copies(ctx: &AgentContext, run_id: &str, attachments: &[NativeAttachment]) -> AgentResult<Option<(Vec<PathBuf>, GeminiAttachmentsFolder)>> {
     if attachments.is_empty() {
         return Ok(None);
     }
@@ -129,15 +129,23 @@ pub(super) fn mentions(ctx: &AgentContext, run_id: &str, attachments: &[NativeAt
     let dir = ctx.projects.profile_dir.join(GEMINI_ATTACHMENTS).join(run_id);
     std::fs::create_dir_all(&dir).map_err(|_| fail("gemini_cli_attachment_copy_failed"))?;
     let folder = GeminiAttachmentsFolder::hold(dir.clone());
-    let mut mentions = Vec::with_capacity(attachments.len());
+    let mut copies = Vec::with_capacity(attachments.len());
     for attachment in attachments {
         let name = attachment.absolute_path.file_name().ok_or_else(|| fail("native_attachment_path_invalid"))?;
         let target = dir.join(name);
         place(&attachment.absolute_path, &target)?;
-        let text = target.to_str().ok_or_else(|| fail("native_path_unrepresentable"))?;
-        mentions.push(format!("@{}", gemini_path(text)));
+        if target.to_str().is_none() {
+            return Err(fail("native_path_unrepresentable"));
+        }
+        copies.push(target);
     }
-    Ok(Some((mentions.join(" "), folder)))
+    Ok(Some((copies, folder)))
+}
+
+/// The `@` mentions of the copies, for the headless prompt.
+pub(super) fn mentions(files: &[PathBuf]) -> AgentResult<String> {
+    let mentions: Option<Vec<_>> = files.iter().map(|file| Some(format!("@{}", gemini_path(file.to_str()?)))).collect();
+    Ok(mentions.ok_or_else(|| fail("native_path_unrepresentable"))?.join(" "))
 }
 
 /// A hard link (no second copy on disk), else a copy; an equal file already there stays.

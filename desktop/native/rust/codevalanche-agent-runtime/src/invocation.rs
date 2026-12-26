@@ -22,14 +22,19 @@ use codevalanche_ai_connections::{self as fn2, qualification::UpdateLeaseGate};
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
-    time::{Duration, Instant, SystemTime},
+    time::{Duration, Instant},
 };
 
+#[cfg(test)]
+use std::time::SystemTime;
+
 /// `CODEVALANCHE_HARNESS_UPDATE_EXECUTION_LEASE_MAX_AGE_MS`.
-pub const UPDATE_LEASE_MAX_AGE: Duration = Duration::from_millis(15 * 60 * 1000);
+pub const UPDATE_LEASE_MAX_AGE: Duration = UpdateLeaseGate::MAX_AGE;
 /// `CODEVALANCHE_HARNESS_UPDATE_EXECUTION_WAIT_MS`.
 pub const UPDATE_WAIT: Duration = Duration::from_millis(120_000);
 const UPDATE_POLL: Duration = Duration::from_millis(250);
+/// Recorded with `run_cancelled_before_tool_start`, wherever the Stop came first.
+pub(crate) const CANCELLED_BEFORE_TOOL_START: &str = "The run was cancelled before this tool started.";
 
 /// `harnessClis`: the harnesses that run an updatable CLI installation.
 pub fn harness_cli(harness: &str) -> Option<&'static str> {
@@ -74,22 +79,9 @@ impl UpdateGateInvocation {
     }
 }
 
-/// `locked(cliId) || holds.has(cliId)`: a lease file younger than any live
-/// host, or this process's own swap hold. An unreadable hold is "locked".
+/// Observe the same grace period, live owner and swap as the inventory.
 fn locked(context: &fn2::Context, gate: &UpdateLeaseGate, cli: &str) -> bool {
-    let lease = context
-        .user_data
-        .join("harnesses")
-        .join("update-leases")
-        .join(format!("{cli}.json"));
-    let fresh = std::fs::symlink_metadata(&lease)
-        .and_then(|meta| meta.modified())
-        .is_ok_and(|modified| {
-            SystemTime::now()
-                .duration_since(modified)
-                .map_or(true, |age| age < UPDATE_LEASE_MAX_AGE)
-        });
-    fresh || gate.held(context, cli).unwrap_or(true)
+    gate.active(context, cli).unwrap_or(true)
 }
 
 fn updating() -> AgentError {
@@ -133,7 +125,7 @@ impl ModelInvocationAuthority for UpdateGateInvocation {
                     return Err(AgentError::new(
                         409,
                         "run_cancelled_before_tool_start",
-                        "The run was cancelled before this tool started.",
+                        CANCELLED_BEFORE_TOOL_START,
                     ));
                 }
                 let now = Instant::now();

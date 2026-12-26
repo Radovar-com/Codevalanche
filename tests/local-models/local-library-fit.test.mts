@@ -15,6 +15,18 @@ test("free RAM, not the installed total, changes the memory warning", () => {
   assert.equal(localAiMemoryPressure({ modelId: model.modelId }, { availableRamBytes: 0 }), false)
 })
 
+test("free video memory changes the warning, and the loaded model's share counts as free", () => {
+  const GB = 2 ** 30
+  const large = { modelId: "creator-local:fixture:14b", gguf: { sizeBytes: 12 * GB } }
+  const hardware = { totalRamBytes: 32 * GB, availableRamBytes: 8 * GB, totalVramBytes: 16 * GB, gpuProbeStatus: "observed" }
+  assert.equal(localAiMemoryPressure(large, { ...hardware, availableVramBytes: 14 * GB }), false)
+  assert.equal(localAiMemoryPressure(large, { ...hardware, availableVramBytes: GB }), true)
+  // Starting another model closes the loaded one first.
+  assert.equal(localAiMemoryPressure(large, { ...hardware, availableVramBytes: GB }, 13 * GB), false)
+  // Never measured is not the same as nothing free.
+  assert.equal(localAiMemoryPressure(large, { ...hardware, availableVramBytes: null }, 13 * GB), false)
+})
+
 test("explicit sizing warnings stay with their own model, including native status values", () => {
   for (const verdict of ["too_large", "insufficient"] as const) {
     const hardware = { agentModels: [{ modelId: model.modelId, verdict }] }

@@ -377,10 +377,8 @@ struct RecoveryGuard {
     _workspace: WorkspaceGateGuard,
 }
 impl TurnRecoveryGuard for RecoveryGuard {
-    fn owner_is_dead(&self, pid: u32) -> ProjectsResult<bool> {
-        codevalanche_projects::recovery::process_alive(pid)
-            .map(|alive| !alive)
-            .ok_or_else(|| refused("turn_custody_owner_unknown"))
+    fn owner_is_dead(&self, store: &TurnStore, turn: &codevalanche_fs_journal::turn::TurnRecord) -> ProjectsResult<bool> {
+        store.owner_alive(turn).map(|alive| !alive).map_err(fs_error)
     }
 }
 impl TurnMutationOwner for DesktopLifecycleHost {

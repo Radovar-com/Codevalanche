@@ -29,5 +29,5 @@ export const CODEVALANCHE_HOST_LOAD_MESSAGES_PTBR: Readonly<Record<CodevalancheS
   "studio.hostLoad.card.level.elevated": "Alta",
   "studio.hostLoad.card.level.severe": "Muito alta",
   "studio.hostLoad.card.drive.elevated": "Pouco espaço",
-  "studio.hostLoad.card.drive.severe": "Quase cheio",
+  "studio.hostLoad.card.drive.severe": "Quase cheia",
 }

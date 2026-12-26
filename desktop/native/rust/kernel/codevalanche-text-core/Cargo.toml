@@ -5,6 +5,7 @@ edition.workspace = true
 description = "Codevalanche text kernel: encoding, line indexing, diff, unified patch, search, replace, and fuzzy relocation primitives with no third-party algorithm dependencies."
 
 [dependencies]
+codevalanche-text-core-glob = { path = "../../codevalanche-text-core-glob" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 

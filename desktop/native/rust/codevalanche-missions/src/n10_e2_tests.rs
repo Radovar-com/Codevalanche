@@ -97,6 +97,8 @@ fn n10_e2_03_answer_is_final() {
     for second in [Answer::Option(0), Answer::Dismissed] {
         let refused = missions.answer_owner_question(WS, &id, second, None).unwrap_err();
         assert_eq!((refused.status, refused.code), (409, "missions_question_already_answered"));
+        let applied = refused.current.expect("the refusal says what was applied");
+        assert_eq!((&applied["state"], &applied["chosen"]), (&serde_json::json!("answered"), &serde_json::json!(1)));
     }
     assert_eq!(missions.store.owner_question(&id).unwrap().unwrap().chosen, Some(1), "the first answer stands");
     assert_eq!(cards(&missions)[0]["chosen"], 1);
@@ -306,7 +308,7 @@ fn n10_e2_14_approvals_carry_open_questions_and_the_d1_i3_lists() {
     let dir = tempfile::tempdir().unwrap();
     let (missions, _) = setup(&dir);
     let empty = missions.approvals_extras(WS);
-    assert_eq!(empty, json!({"ownerQuestions": [], "checkRequests": [], "routineProposals": []}));
+    assert_eq!(empty, json!({"ownerQuestions": [], "checkRequests": [], "routineProposals": [], "startPlan": null}));
     let open = ask(&missions, "c1", "Which way?", 2, 0)["requestId"].as_str().unwrap().to_owned();
     let answered = ask(&missions, "c2", "Ship today?", 2, 1)["requestId"].as_str().unwrap().to_owned();
     missions.answer_owner_question(WS, &answered, Answer::Option(0), None).unwrap();

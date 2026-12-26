@@ -49,6 +49,7 @@ pub const TABLE: &[(&str, FailureClass)] = {
         ("acp_managed_profile_required", Safe),
         ("acp_managed_root_required", Safe),
         ("acp_model_binding_changed", Safe),
+        ("acp_models_not_listed", Safe),
         ("acp_muse_cancelled", Safe),
         ("acp_muse_cleanup_unconfirmed", Safe),
         ("acp_muse_key_binding_unqualified", Safe),

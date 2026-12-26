@@ -559,6 +559,33 @@ fn studio_panel_documents_preserve_absent_blank_and_invalid_results() {
     assert_eq!(read().unwrap_err().code, "invalid_json");
 }
 
+/// The ledger is derived from the saved histories at every read, so rows
+/// written by any older version name their kind too.
+#[test]
+fn a_coordination_row_of_the_ledger_names_its_kind_by_code() {
+    let (_t, ctx, m) = setup();
+    let row = |id: &str, source: &str, actor: &str, summary: &str| {
+        json!({"id":id,"workspaceId":"fixture","turnId":"run_1","source":source,"actor":actor,"summary":summary,"fileChanges":[],"createdAt":"2026-10-28T00:00:00.000Z"})
+    };
+    codevalanche_projects::fs::write_json(
+        &ctx.metadata_root(&m).unwrap().join(".creator/activity.json"),
+        &json!({"workspaceId":"fixture","entries":[
+            row("changed", "agent_coordination", "system", "Workspace revision changed before execution; the agent continued with the latest context."),
+            row("choice", "agent_coordination", "user", "User refreshed context after a stale workspace pause."),
+            row("save", "file_save", "user", "Saved one file."),
+        ]}),
+    )
+    .unwrap();
+    let ledger = studio::panels::ledger(&ctx, &m).unwrap();
+    let kind = |id: &str| {
+        let id = format!("workspace-activity:{id}");
+        ledger["entries"].as_array().unwrap().iter().find(|e| e["id"] == json!(id)).unwrap().get("coordination").cloned()
+    };
+    assert_eq!(kind("changed"), Some(json!("advisory")));
+    assert_eq!(kind("choice"), Some(json!("recovery")));
+    assert_eq!(kind("save"), None);
+}
+
 #[test]
 fn stale_admitted_save_refuses_after_manifest_removal() {
     let (_t, ctx, m) = setup();

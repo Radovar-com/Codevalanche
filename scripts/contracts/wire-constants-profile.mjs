@@ -73,6 +73,7 @@ export const WIRE_CONSTANTS = Object.freeze([
   { family: "shell-sidecar.proxy-auth", owner: "desktop/src-tauri/src/proxy/policy.rs:SESSION_COOKIE_NAME", ts: "DESKTOP_SESSION_COOKIE_NAME", bridge: "DESKTOP_SESSION_COOKIE_NAME" },
   // Codes a screen picks its sentence, or its rows, by; the English text beside them is for the log.
   { family: "desktop-api.other-routes", owner: "desktop/native/rust/codevalanche-projects/src/http.rs:FILE_WRITE_REFUSAL_CODES", ts: "PROJECT_FILE_WRITE_REFUSAL_CODES" },
+  { family: "desktop-api.other-routes", owner: "desktop/native/rust/codevalanche-projects/src/studio_panels.rs:LEDGER_COORDINATION_CODES", ts: "PROJECT_LEDGER_COORDINATION_CODES" },
 
   // TypeScript owners projected to the Rust readers that cannot import them.
   { family: "desktop-host.update", owner: `${HOST_UPDATE_SCHEMAS}:CODEVALANCHE_DESKTOP_UPDATE_RESTART_ACTIVITY_SCHEMA`, rust: [{ ...TAURI_UPDATE, name: "RESTART_ACTIVITY_SCHEMA", type: "&str", visibility: "pub(crate)" }] },

@@ -73,6 +73,9 @@ export const PROCESS_START_SCHEMA = "codevalanche.process-start@1"
 /** Owner: `desktop/native/rust/codevalanche-projects/src/http.rs:FILE_WRITE_REFUSAL_CODES` ([&str; 3]). Family: desktop-api.other-routes. */
 export const PROJECT_FILE_WRITE_REFUSAL_CODES = ["workspace_file_exists", "unsafe_workspace_path", "protected_workspace_path"] as const
 
+/** Owner: `desktop/native/rust/codevalanche-projects/src/studio_panels.rs:LEDGER_COORDINATION_CODES` ([&str; 2]). Family: desktop-api.other-routes. */
+export const PROJECT_LEDGER_COORDINATION_CODES = ["advisory", "recovery"] as const
+
 /** Owner: `desktop/native/rust/codevalanche-windows-power/src/lib.rs:POWER_PROTOCOL_VERSION` (u32). Family: windows-power.host-protocol. */
 export const WINDOWS_POWER_PROTOCOL_VERSION = 1
 

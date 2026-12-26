@@ -1,5 +1,6 @@
 import { CODEVALANCHE_WORKSPACE_CHAT_ATTACHMENT_MAX_COUNT } from "./shared.ts"
 import { z } from "zod"
+import { PROJECT_LEDGER_COORDINATION_CODES } from "../../../generated/contracts/wire-constants/wire-constants.ts"
 import { CodevalancheWorkspaceAgentCoordinationFileDiffSchema, CodevalancheWorkspaceFileDiffSchema } from "./history.ts"
 import { CodevalancheWorkspaceReadinessStatusSchema } from "./readiness.ts"
 import { CodevalancheWorkspaceAgentToolNameSchema, CodevalancheWorkspaceAssistantFileChangeSchema, CodevalancheWorkspaceTemplateIdSchema } from "./shared.ts"
@@ -44,6 +45,8 @@ const CodevalancheWorkspaceActivityLedgerEntrySchema = z.object({
   workspaceId: z.string().min(1),
   kind: CodevalancheWorkspaceActivityLedgerEntryKindSchema,
   title: z.string().min(1),
+  /** Present on coordination rows only; what filters and groups them, whatever the title says. */
+  coordination: z.enum(PROJECT_LEDGER_COORDINATION_CODES).optional(),
   summary: z.string().min(1),
   status: CodevalancheWorkspaceActivityLedgerStatusSchema,
   relatedId: z.string().min(1).nullable(),

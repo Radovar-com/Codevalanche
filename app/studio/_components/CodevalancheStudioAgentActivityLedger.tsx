@@ -332,10 +332,10 @@ export function filterAgentActivityLedgerEntries(
   filter: AgentActivityLedgerFilter,
 ) {
   if (filter === "recovery") {
-    return entries.filter((entry) => entry.title.startsWith("Recovery:"))
+    return entries.filter((entry) => entry.coordination === "recovery")
   }
   if (filter === "coordination") {
-    return entries.filter((entry) => entry.title === "Workspace revision advisory")
+    return entries.filter((entry) => entry.coordination === "advisory")
   }
   if (filter === "hunks") {
     return entries.filter((entry) => hasLedgerHunkSnapshot(entry))
@@ -479,7 +479,7 @@ function buildLedgerRecoveryDeepLinks(entry: CodevalancheWorkspaceActivityLedger
 }
 
 function isCoordinationActivityLedgerEntry(entry: CodevalancheWorkspaceActivityLedgerEntry) {
-  return entry.title === "Workspace revision advisory" || entry.title.startsWith("Recovery:")
+  return entry.coordination !== undefined
 }
 
 function buildStudioCodePathHref(workspaceId: string, conversationId: string | null, path: string) {

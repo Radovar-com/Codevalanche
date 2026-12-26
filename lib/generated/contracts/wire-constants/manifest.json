@@ -222,6 +222,16 @@
       "ts": "PROJECT_FILE_WRITE_REFUSAL_CODES"
     },
     {
+      "family": "desktop-api.other-routes",
+      "owner": "desktop/native/rust/codevalanche-projects/src/studio_panels.rs:LEDGER_COORDINATION_CODES",
+      "ownerType": "[&str; 2]",
+      "value": [
+        "advisory",
+        "recovery"
+      ],
+      "ts": "PROJECT_LEDGER_COORDINATION_CODES"
+    },
+    {
       "family": "desktop-host.update",
       "owner": "lib/desktop/host-contract/codevalancheDesktopHostUpdateSchemas.ts:CODEVALANCHE_DESKTOP_UPDATE_RESTART_ACTIVITY_SCHEMA",
       "ownerType": "string",
@@ -417,6 +427,6 @@
     "desktop/src-tauri/src/commands/authorities/update_wire_constants.generated.rs": "9d3239b5c6739954169f6d33aaef9a44815069c38274c5e80d9b5390b4062670",
     "desktop/src-tauri/src/commands/power_wire_constants.generated.rs": "4a3ba812aa6c85b9ab496dab8de7800be91543707dd8257664ab699c1ad0701e",
     "desktop/src-tauri/src/commands/update_wire_constants.generated.rs": "aa22a8ece917e472f204efbc77e828307be85e0c7e39b22380fc20d5ef9c7e1c",
-    "lib/generated/contracts/wire-constants/wire-constants.ts": "25df43ac0363756b9670a7cf1a2c00dce9e3744907c315957c07fa24d999a8bb"
+    "lib/generated/contracts/wire-constants/wire-constants.ts": "ab4e2e1839016bd52b2ead51d29b5dd999ad7bb15ff88536c2313e21f2f1dc21"
   }
 }

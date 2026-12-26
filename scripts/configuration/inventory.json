@@ -10423,7 +10423,7 @@
       "reads": [
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 105,
+          "line": 107,
           "key": "CODEVALANCHE_MISSIONS_GENERATED_CASES",
           "kind": "read",
           "fallback": null
@@ -16834,7 +16834,7 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 102,
+          "line": 104,
           "key": "CV_TURN_PART",
           "kind": "read",
           "fallback": null
@@ -26257,14 +26257,14 @@
         },
         {
           "file": "scripts/rust-fleet-parts.mjs",
-          "line": 41,
+          "line": 66,
           "key": "LOCALAPPDATA",
           "kind": "read",
           "fallback": null
         },
         {
           "file": "scripts/rust-fleet-parts.mjs",
-          "line": 42,
+          "line": 67,
           "key": "LOCALAPPDATA",
           "kind": "read",
           "fallback": null
@@ -42360,7 +42360,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 511,
+          "line": 517,
           "usage": "CI"
         },
         {
@@ -71796,7 +71796,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 523,
+          "line": 529,
           "usage": "CI"
         },
         {

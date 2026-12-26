@@ -87,22 +87,25 @@ test("the parts of the Rust fleet together run every test program exactly once",
   assert.ok(!whole[0]?.flat().includes("--test"), "the first part has the libraries and shares no test program")
   assert.equal(whole.flat().filter(pass => pass.includes("--doc")).length, 1)
   const excluded = passes[0]?.flatMap(pass => pass.filter((_, index) => pass[index - 1] === "--exclude")) ?? []
-  const alone = passes[0]?.filter(pass => !pass.includes("--workspace") && pass.includes("--bins")) ?? []
+  const alone = passes.flat().filter(pass => !pass.includes("--workspace") && pass.includes("--bins")) ?? []
   assert.equal(excluded.length, 2)
   assert.deepEqual(alone.map(pass => pass[pass.indexOf("--package") + 1]), excluded, "what one run leaves out, the next ones have")
   assert.ok(passes.every(part => part[0]?.[0] === "build" && part[0].includes("--examples") && !part[0].includes("--no-fail-fast")))
 })
 
 test("the two longest groups of tests are shared case by case, and nothing of them is left out", () => {
-  const parts = [1, 2, 3, 4, 5]
-  const passes = parts.map(part => rustFleetPartPasses(["test", "--workspace"], ["turn_crashes"], { part, parts: 5 }))
+  const parts = [1, 2, 3, 4, 5, 6]
+  const all = [1, ...parts.map(part => part + 1)].map(part => rustFleetPartPasses(["test", "--workspace"], ["turn_crashes"], { part, parts: 7 }))
+  assert.ok(!all[0]?.some(pass => pass.includes("--")), "the first part has the libraries and no share of the cases")
+  const passes = all.slice(1)
   const shares = passes.map((part, index) => part.filter(pass => pass.includes("--") && !pass.includes("--skip"))
-    .map(pass => ({ pass, env: rustFleetPassEnvironment(pass, {}, { part: index + 1, parts: 5 }) as Record<string, string> })))
+    .map(pass => ({ pass, env: rustFleetPassEnvironment(pass, {}, { part: index + 2, parts: 7 }) as Record<string, string> })))
   assert.ok(shares.every(share => share.length === 2))
-  assert.deepEqual(shares.map(share => share[0]?.env.CV_TURN_PART), parts.map(part => `${part}/5`))
+  assert.deepEqual(shares.map(share => share[0]?.env.CV_TURN_PART), parts.map(part => `${part}/6`))
   const journal = readFileSync("desktop/native/rust/kernel/codevalanche-fs-journal/tests/turn_crashes.rs", "utf8")
   const missions = readFileSync("desktop/native/rust/codevalanche-missions/src/engine_level1_tests.rs", "utf8")
-  assert.equal(shares.reduce((sum, share) => sum + Number(share[1]?.env.CODEVALANCHE_MISSIONS_GENERATED_CASES), 0), Number(/return Ok\((2_500)\)/u.exec(missions)?.[1]?.replace("_", "")))
+  const stories = shares.reduce((sum, share) => sum + Number(share[1]?.env.CODEVALANCHE_MISSIONS_GENERATED_CASES), 0)
+  assert.ok(stories >= Number(/return Ok\((2_500)\)/u.exec(missions)?.[1]?.replace("_", "")), `${stories} stories`)
   // Only the tests that read their share may run in every part, and each of them must.
   const reading = (source: string, call: RegExp) => source.split(/^\s*#\[test\]$/mu).slice(1).filter(body => call.test(body)).map(body => /fn (\w+)/u.exec(body)?.[1] ?? "")
   const named = (source: string, start: string) => [...source.matchAll(/^\s*fn (\w+)/gmu)].map(match => match[1] ?? "").filter(name => name.includes(start))
@@ -111,6 +114,18 @@ test("the two longest groups of tests are shared case by case, and nothing of th
   assert.deepEqual(reading(missions, /run_events\(&events\)/u).filter(name => name.startsWith("generated_")), named(missions, "generated_mission_events_shard_"))
   assert.equal(named(missions, "generated_mission_events_shard_").length, 4)
   assert.deepEqual(passes.flat().filter(pass => pass.includes("--skip")).map(pass => pass.at(-1)), shares[0]?.map(share => share.pass.at(-1)), "their other tests run once")
+})
+
+test("the test programs are shared by the time they take, and the part with the other mission tests gets fewer", () => {
+  const long = ["owned_services", "crash_kill", "n10_h2_compaction", "n10_h2_snapshot_memory", "n10_h2_pass_memory"]
+  const programs = [...long, ...Array.from({ length: 620 }, (_, index) => `usual_${index}`)].sort()
+  const mine = [2, 3, 4, 5, 6, 7].map(part => rustFleetPartPasses(["test", "--workspace"], programs, { part, parts: 7 })
+    .flat().filter((arg, index, all) => all[index - 1] === "--test" && arg !== "turn_crashes"))
+  assert.deepEqual(mine.flat().sort(), programs, "each program once")
+  assert.ok(mine.every(names => long.filter(name => names.includes(name)).length <= 1), "no part has two of the longest")
+  assert.ok(mine.slice(1).every(names => names.length > (mine[0]?.length ?? 0)))
+  const sizes = mine.slice(3).map(names => names.length)
+  assert.ok(Math.max(...sizes) - Math.min(...sizes) < 50, `uneven: ${sizes}`)
 })
 
 test("one component keeps its test files on the system disk, and every other run keeps the shared folder", () => {

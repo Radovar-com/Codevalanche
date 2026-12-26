@@ -46,8 +46,12 @@ function app(t: TestContext) {
   return { engine, open, records }
 }
 const again = { resend: true }
+/** A message is hashed on another thread, which a busy machine may start late. */
+let hashing = 0
+const digest = crypto.subtle.digest.bind(crypto.subtle)
+crypto.subtle.digest = async (...input) => { hashing++; try { return await digest(...input) } finally { hashing-- } }
 /** Lets everything that can go on do so. */
-const settle = async () => { for (let turn = 0; turn < 50; turn++) await new Promise(done => setImmediate(done)) }
+const settle = async () => { for (let turn = 0; turn < 50; turn = hashing ? 0 : turn + 1) await new Promise(done => setImmediate(done)) }
 
 for (const early of [true, false]) test(`the first answer is lost and Send again is pressed in a second window, the refusal ${early ? "there from the start" : "known later"}: queued once`, CASE, async t => {
   const { engine, open } = app(t), first = open(), second = open("1")

@@ -41740,7 +41740,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-canonical-nightly.yml",
-          "line": 89,
+          "line": 117,
           "usage": "CI"
         },
         {
@@ -41817,6 +41817,11 @@
           "file": "tests/gate/astra76-user-messages.test.mts",
           "line": 86,
           "usage": "harness/test"
+        },
+        {
+          "file": "tests/operations/release-runbook-current-route.test.mjs",
+          "line": 92,
+          "usage": "EXE/build"
         }
       ]
     },
@@ -42262,7 +42267,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-canonical-nightly.yml",
-          "line": 96,
+          "line": 131,
           "usage": "CI"
         },
         {
@@ -45739,7 +45744,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 97,
           "usage": "EXE/build"
         },
         {
@@ -48121,7 +48126,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 97,
           "usage": "EXE/build"
         },
         {
@@ -50478,7 +50483,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 97,
           "usage": "EXE/build"
         },
         {
@@ -60780,7 +60785,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 97,
           "usage": "EXE/build"
         },
         {
@@ -65041,7 +65046,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 97,
           "usage": "EXE/build"
         },
         {
@@ -66327,7 +66332,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 107,
+          "line": 120,
           "usage": "EXE/build"
         },
         {
@@ -73919,6 +73924,11 @@
       "file": "scripts/fn5/prepare-runtime-case.mjs",
       "references": [
         {
+          "file": ".github/workflows/codevalanche-canonical-nightly.yml",
+          "line": 124,
+          "usage": "CI"
+        },
+        {
           "file": ".github/workflows/codevalanche-ci.yml",
           "line": 339,
           "usage": "CI"
@@ -76811,7 +76821,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 97,
           "usage": "EXE/build"
         },
         {
@@ -79829,7 +79839,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 104,
+          "line": 117,
           "usage": "EXE/build"
         },
         {
@@ -83366,7 +83376,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 84,
+          "line": 97,
           "usage": "EXE/build"
         },
         {
@@ -85628,7 +85638,7 @@
         },
         {
           "file": "tests/operations/release-runbook-current-route.test.mjs",
-          "line": 97,
+          "line": 110,
           "usage": "EXE/build"
         },
         {

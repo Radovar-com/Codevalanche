@@ -44,7 +44,7 @@ export function createCodevalancheDedicatedAgentEnvironment(input: {
     case "opencode":
       Object.assign(settings, { OPENCODE_TEST_HOME: input.home, OPENCODE_CONFIG_DIR: path.join(input.home, "opencode-config"),
         OPENCODE_TEST_MANAGED_CONFIG_DIR: path.join(input.home, "managed"), OPENCODE_PURE: "true", OPENCODE_DISABLE_AUTOUPDATE: "true",
-        OPENCODE_DISABLE_MODELS_FETCH: "true", OPENCODE_DISABLE_PROJECT_CONFIG: "true", OPENCODE_DISABLE_CLAUDE_CODE: "true",
+        OPENCODE_DISABLE_PROJECT_CONFIG: "true", OPENCODE_DISABLE_CLAUDE_CODE: "true",
         OPENCODE_DISABLE_LSP_DOWNLOAD: "true", OPENCODE_DISABLE_EXTERNAL_SKILLS: "true",
         OPENCODE_CONFIG_CONTENT: JSON.stringify({ enabled_providers: [input.nativeProviderId], autoupdate: false, share: "disabled", plugin: [], permission: { "*": "ask" } }),
         ...(input.credential ? { OPENCODE_AUTH_CONTENT: "{}" } : {}) })

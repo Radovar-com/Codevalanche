@@ -7,7 +7,7 @@
 //! OpenCode HTTP, Pi RPC and Muse MSP probes are the setup half of the
 //! dedicated agents (`dedicated_probe`); a `cvconn_` credential binding answers
 //! `acp_key_binding_unqualified` until the connection leases exist.
-use crate::acp_connections::{environment, policy};
+use crate::acp_connections::{environment, levels, policy};
 use codevalanche_acp_client::{AcpClient, AcpEvent};
 use codevalanche_process_supervisor::bounded_exchange::OwnedProcess;
 use serde_json::{json, Map, Value};
@@ -22,6 +22,9 @@ use std::{
 pub type Env = BTreeMap<String, String>;
 const REQUEST: Duration = Duration::from_secs(30);
 const AUTHENTICATION: Duration = Duration::from_secs(180);
+/// Reading the reasoning levels of every model: the whole round, and one answer.
+const LEVELS: Duration = Duration::from_secs(20);
+const LEVEL: Duration = Duration::from_secs(5);
 
 pub struct Input<'a> {
     pub home: &'a Path,
@@ -233,6 +236,55 @@ impl Agent {
                 }
             }
         }
+    }
+}
+
+impl Agent {
+    /// Asks the setup session for the reasoning levels of each model: an agent
+    /// names only those of the model in use. The session is this check's own
+    /// and never gets a prompt; its model and level are put back at the end.
+    fn levels(&mut self, session: &Value, cancelled: &std::sync::atomic::AtomicBool) -> Map<String, Value> {
+        let end = Instant::now() + LEVELS;
+        let (mut read, opened) = (Map::new(), &session["configOptions"]);
+        let Some(model) = levels::selector(opened, "model") else { return read };
+        let set = |agent: &mut Self, selector: &Value, value: &Value| {
+            let params = json!({"sessionId":session["sessionId"],"configId":selector["id"],"value":value});
+            agent.call("session/set_config_option", params, LEVEL, cancelled)
+        };
+        let mut keep = |id: &Value, options: &Value| {
+            let levels = levels::selector(options, "thought_level").and_then(levels::from_selector);
+            if let (Some(id), Some(levels)) = (id.as_str(), levels) {
+                read.insert(id.to_owned(), levels);
+            }
+        };
+        keep(&model["currentValue"], opened);
+        let mut moved = false;
+        for (id, _) in policy::selector_values(model, 64) {
+            if id == model["currentValue"] {
+                continue;
+            }
+            if Instant::now() >= end {
+                break;
+            }
+            moved = true;
+            match set(self, model, &id) {
+                Ok(answer) => {
+                    let taken = levels::selector(&answer["configOptions"], "model").is_some_and(|now| now["currentValue"] == id);
+                    if taken {
+                        keep(&id, &answer["configOptions"]);
+                    }
+                }
+                // This model is not to be had now; the others may be.
+                Err(code) if code == "acp_rpc_error" || code == "acp_invalid_result" => {}
+                Err(_) => return read,
+            }
+        }
+        if moved && set(self, model, &model["currentValue"]).is_ok() {
+            if let Some(thought) = levels::selector(opened, "thought_level") {
+                let _ = set(self, thought, &thought["currentValue"]);
+            }
+        }
+        read
     }
 }
 
@@ -519,6 +571,11 @@ pub fn probe(launch: &Value, input: &Input) -> Result<Value, String> {
                         .filter(|o| o.len() <= 128 && o.iter().all(Value::is_object))
                     {
                         record.insert("configOptions".into(), Value::Array(options.clone()));
+                        let known = launch["dedicatedAgent"].is_string();
+                        if levels::unread(&Value::Object(record.clone()), known) {
+                            let read = agent.levels(&session, input.cancelled);
+                            record.insert(levels::KEY.into(), Value::Object(read));
+                        }
                     }
                 }
                 Err(code) if code == "acp_authentication_cancelled" => return Err(code),

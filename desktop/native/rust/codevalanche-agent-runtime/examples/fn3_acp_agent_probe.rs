@@ -15,6 +15,42 @@ fn env_json(name: &str, default: Value) -> Value {
         .and_then(|text| serde_json::from_str(&text).ok())
         .unwrap_or(default)
 }
+/// `FN3_ACP_LEVELS`: `[["model", ["high", "low"]], ...]`. As real agents do, the
+/// session names only the levels of the model in use, the first one chosen.
+struct Leveled {
+    models: Vec<(String, Vec<String>)>,
+    model: usize,
+    level: String,
+}
+impl Leveled {
+    fn read() -> Option<Self> {
+        let models: Vec<(String, Vec<String>)> = serde_json::from_str(&std::env::var("FN3_ACP_LEVELS").ok()?).unwrap();
+        let level = models[0].1.first().cloned().unwrap_or_default();
+        Some(Self { models, model: 0, level })
+    }
+    fn set(&mut self, config: &str, value: &str) -> bool {
+        if config == "model" {
+            let Some(model) = self.models.iter().position(|(id, _)| id == value) else { return false };
+            self.model = model;
+            self.level = self.models[model].1.first().cloned().unwrap_or_default();
+            return true;
+        }
+        let known = self.models[self.model].1.iter().any(|level| level == value);
+        if known {
+            self.level = value.to_owned();
+        }
+        known
+    }
+    fn options(&self) -> Value {
+        let named = |ids: Vec<&String>| ids.into_iter().map(|id| json!({"value":id,"name":format!("{id} by the agent")})).collect::<Vec<_>>();
+        let (id, levels) = &self.models[self.model];
+        let mut options = vec![json!({"id":"model","category":"model","type":"select","currentValue":id,"options":named(self.models.iter().map(|m| &m.0).collect())})];
+        if !levels.is_empty() {
+            options.push(json!({"id":"effort","category":"thought_level","type":"select","currentValue":self.level,"options":named(levels.iter().collect())}));
+        }
+        Value::Array(options)
+    }
+}
 fn main() {
     // `agy --version`: the person's own Antigravity CLI answers with its version line.
     if std::env::args().nth(1).as_deref() == Some("--version") {
@@ -31,6 +67,7 @@ fn main() {
     let stop = std::env::var("FN3_ACP_STOP").unwrap_or_else(|_| "end_turn".into());
     let mut session = "agent-session-1".to_owned();
     let mut pending_prompt: Option<Value> = None;
+    let mut leveled = Leveled::read();
     for line in io::stdin().lock().lines() {
         let line = line.unwrap();
         if let Some(log) = &mut log {
@@ -91,10 +128,21 @@ fn main() {
                 if let (Some(result), Some(extra)) = (result.as_object_mut(), extra.as_object()) {
                     result.extend(extra.clone());
                 }
+                if let Some(leveled) = &leveled {
+                    result["configOptions"] = leveled.options();
+                }
                 reply(result)
             }
             Some("session/set_config_option") => {
                 let config = frame["params"]["configId"].clone();
+                if let Some(leveled) = &mut leveled {
+                    if leveled.set(config.as_str().unwrap(), frame["params"]["value"].as_str().unwrap()) {
+                        reply(json!({"configOptions":leveled.options()}));
+                    } else {
+                        emit(json!({"jsonrpc":"2.0","id":id,"error":{"code":-32602,"message":"unknown value"}}));
+                    }
+                    continue;
+                }
                 let value = if std::env::var_os("FN3_ACP_UNCONFIRMED").is_some() {
                     json!("other")
                 } else {

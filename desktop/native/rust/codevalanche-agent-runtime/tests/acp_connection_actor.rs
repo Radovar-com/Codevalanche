@@ -79,6 +79,7 @@ fn admitted(user_data: &Path, workspace: &Path) -> Admitted {
         probe_auth_methods: vec![],
         probe_accepts_images: false,
         model_id: None,
+        effort: None,
         mode_id: None,
         cursor: false,
         session: Some(SessionScope {
@@ -568,15 +569,21 @@ fn a_claude_model_offered_by_antigravity_starts_and_answers() {
     let choice = json!({"connectionId": row["connectionId"], "driverId": "acp", "harnessId": "acp", "modelId": "claude-opus-5-5"});
     let env: BTreeMap<String, String> = [("CODEVALANCHE_DESKTOP_USER_DATA_DIR", &user_data), ("HOME", &user_data), ("USERPROFILE", &user_data)]
         .map(|(name, path)| (name.to_owned(), path.to_string_lossy().into_owned())).into();
-    let chosen = admit(&Request {
-        input: &json!({"modelChoice": choice, "workspaceRoot": workspace, "prompt": "hello"}),
+    let ask = |choice: &Value, effort: Value| admit(&Request {
+        input: &json!({"modelChoice": choice, "workspaceRoot": workspace, "prompt": "hello", "reasoningEffort": effort}),
         policy_context: &json!({"modelChoice": choice, "workspace": {"id": "ws-1", "conversationId": "conv-1", "rootRef": format!("local:{}", workspace.display())},
             "actor": {"kind": "local_user", "id": "actor-1"}}),
         workspace: &workspace,
         env: &env,
         platform: if cfg!(windows) { "win32" } else { "linux" },
-    }).expect("the chosen Claude model is admitted");
+    });
+    let chosen = ask(&choice, Value::Null).expect("the chosen Claude model is admitted");
     assert_eq!(chosen.model_id.as_deref(), Some("claude-opus-5-5"));
+    // The levels `agy` lists for this model, and only those.
+    assert_eq!(ask(&choice, json!("high")).unwrap().effort.as_deref(), Some("high"));
+    assert_eq!(ask(&choice, json!("xhigh")).unwrap_err(), "acp_option_unavailable");
+    let own = json!({"kind": "agent_default", "connectionId": row["connectionId"], "driverId": "acp", "harnessId": "acp"});
+    assert_eq!(ask(&own, json!("high")).unwrap_err(), "acp_option_unavailable");
     let ran = run_in(tmp.path(), &user_data, Setup {
         env: vec![("FN3_ACP_AUTH", row["probe"]["authMethods"].to_string()), ("FN3_ACP_SESSION_EXTRA", json!({"configOptions": row["probe"]["configOptions"]}).to_string())],
         tweak: Box::new(move |a| *a = chosen.clone()),
@@ -735,4 +742,34 @@ fn cancelled_prompt_allows_the_next_acp_answer() {
         "acp: B2-stop4: trei mesaje in aceeasi sesiune lasa un singur agent, ca in CLI-ul nativ (regula nativa)");
     assert_eq!(count("session/cancel"), 1);
     assert_eq!(answers, vec!["answer:hello", "answer:next 3"]);
+}
+
+/// 26 Dec 2026: the level chosen in the picker is set the agent's own way,
+/// after the model, because each model has its own levels.
+#[test]
+fn the_chosen_reasoning_level_is_set_after_the_model_and_before_the_prompt() {
+    let _serial = SERIAL.lock().unwrap_or_else(|p| p.into_inner());
+    let levels = json!([["fast", ["high", "low"]], ["deep", ["high", "xhigh"]]]).to_string();
+    let with = |effort: Option<&'static str>| {
+        run(Setup {
+            env: vec![("FN3_ACP_LEVELS", levels.clone())],
+            tweak: Box::new(move |a| {
+                a.model_id = Some("deep".into());
+                a.effort = effort.map(str::to_owned);
+            }),
+            ..Setup::default()
+        })
+    };
+    let set = |ran: &Ran| ran.frames.iter().filter(|f| f["method"] == "session/set_config_option")
+        .map(|f| (f["params"]["configId"].clone(), f["params"]["value"].clone())).collect::<Vec<_>>();
+    let chosen = with(Some("xhigh"));
+    assert_eq!(chosen.done.failure, None, "{:?}", chosen.done);
+    assert_eq!(set(&chosen), [(json!("model"), json!("deep")), (json!("effort"), json!("xhigh"))]);
+    assert_eq!(chosen.methods().last().unwrap(), "session/prompt");
+    // No choice: the agent keeps its own.
+    assert_eq!(set(&with(None)), [(json!("model"), json!("deep"))]);
+    // A level this model does not have is refused, not replaced.
+    let gone = with(Some("low"));
+    assert_eq!(gone.done.failure.as_deref(), Some("acp_option_unavailable"));
+    assert!(!gone.methods().contains(&"session/prompt".to_owned()));
 }

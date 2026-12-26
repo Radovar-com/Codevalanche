@@ -4,7 +4,7 @@
 //!
 //! initialize (with `clientInfo`) -> authentication re-check -> the grok
 //! own-key `authenticate` -> `session/load` of the conversation's record when
-//! the agent advertises `loadSession`, else `session/new` -> model and mode
+//! the agent advertises `loadSession`, else `session/new` -> model, level and mode
 //! selection (config selector first, the legacy methods otherwise) -> the
 //! connection's revision check -> `session/prompt`.
 use super::{controls::*, *};
@@ -90,7 +90,7 @@ impl AcpConnectionRun {
         let a = &self.admitted;
         let mut key = vec!["acp-connection".into(), self.helper.display().to_string(), a.connection_id.clone(), a.agent_id.clone(),
             a.revision.to_string(), a.command.display().to_string(), a.cwd.display().to_string(), format!("{:?}", a.model_id),
-            format!("{:?}", a.mode_id), format!("{:?}", a.authenticated_method_id), a.grok_own_key.to_string(), a.cursor.to_string()];
+            format!("{:?}", a.effort), format!("{:?}", a.mode_id), format!("{:?}", a.authenticated_method_id), a.grok_own_key.to_string(), a.cursor.to_string()];
         key.push(self.project_full_access.to_string());
         key.extend(a.args.iter().cloned());
         // f97: which of the person's servers the session was opened with.
@@ -111,6 +111,7 @@ enum Phase {
     Authenticate,
     OpenSession,
     SelectModel,
+    SelectLevel,
     SelectMode,
     Prompt,
 }
@@ -333,7 +334,7 @@ impl<'a> Machine<'a> {
                 self.phase = Phase::SelectModel;
                 self.select("model")
             }
-            (Phase::SelectModel | Phase::SelectMode, "session/set_config_option") => {
+            (Phase::SelectModel | Phase::SelectLevel | Phase::SelectMode, "session/set_config_option") => {
                 let (config_id, wanted) =
                     self.confirming.take().ok_or("acp_selection_unconfirmed")?;
                 let confirmed = records(&result["configOptions"])
@@ -399,9 +400,13 @@ impl<'a> Machine<'a> {
             Some(REQUEST),
         )
     }
-    /// The next selection (model, then mode), or the prompt.
+    /// The next selection (model, reasoning level, then mode), or the prompt.
     fn next_selection(&mut self) -> Result<Option<Frame>, String> {
         if self.phase == Phase::SelectModel {
+            self.phase = Phase::SelectLevel;
+            return self.select("thought_level");
+        }
+        if self.phase == Phase::SelectLevel {
             self.phase = Phase::SelectMode;
             return self.select("mode");
         }
@@ -424,6 +429,8 @@ impl<'a> Machine<'a> {
     fn select(&mut self, category: &str) -> Result<Option<Frame>, String> {
         let wanted = if category == "model" {
             self.run.admitted.model_id.clone()
+        } else if category == "thought_level" {
+            self.run.admitted.effort.clone()
         } else if self.run.project_full_access {
             project_mode(&self.session)
         } else {
@@ -437,10 +444,10 @@ impl<'a> Machine<'a> {
             .into_iter()
             .find(|o| o["category"] == category)
             .cloned();
-        let unavailable = if category == "model" {
-            "acp_model_unavailable"
-        } else {
-            "acp_mode_unavailable"
+        let unavailable = match category {
+            "model" => "acp_model_unavailable",
+            "thought_level" => "acp_option_unavailable",
+            _ => "acp_mode_unavailable",
         };
         if let Some(selector) = selector {
             let usable = selector["type"] == "select"
@@ -458,6 +465,10 @@ impl<'a> Machine<'a> {
                     Some(REQUEST),
                 )
                 .map(Some);
+        }
+        // Levels exist only as a selector.
+        if category == "thought_level" {
+            return Err(unavailable.into());
         }
         let (list, key, method, field) = if category == "model" {
             ("models", "availableModels", "session/set_model", "modelId")

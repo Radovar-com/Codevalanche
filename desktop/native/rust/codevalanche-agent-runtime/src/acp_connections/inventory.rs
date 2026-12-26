@@ -1,5 +1,5 @@
 //! Read-only configured connection metadata from the profile's ACP store.
-use super::{policy, store};
+use super::{levels, policy, store};
 use codevalanche_ai_connections::{
     accounts::iso,
     configured::ojson,
@@ -153,11 +153,22 @@ fn entry(row: &Value, observed_at: &str) -> Value {
     };
     let model_references: Vec<_> = models
         .into_iter()
-        .map(|(id, label)| {
+        .map(|(id, label): (String, _)| {
             let mut reference =
                 json!({"modelId": id, "source": "live-discovery", "scope": "connection"});
             if let Some(label) = label {
                 reference["label"] = json!(label);
+            }
+            let own_id = id.split_once(':').map_or(id.as_str(), |(_, own)| own);
+            if let Some(levels) = levels::observed(probe, own_id) {
+                reference["reasoningEfforts"] = levels
+                    .options
+                    .iter()
+                    .map(|(id, label)| json!({"id": id, "label": label}))
+                    .collect();
+                if let Some(current) = levels.current {
+                    reference["defaultReasoningEffort"] = json!(current);
+                }
             }
             reference
         })

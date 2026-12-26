@@ -3,7 +3,7 @@
 use crate::{
     acp_connections::{
         admission::SessionScope,
-        environment, policy, store, verify,
+        environment, levels, policy, store, verify,
     },
     dedicated::{bound_choice, bound_workspace, session_scope, debug_admitted, has_native_parameter, secret_values, Credentials, API_KEY_PROVIDERS},
     provider_routes::env::Env,
@@ -36,6 +36,8 @@ pub struct Admitted {
     pub server_password: String,
     /// `None`: OpenCode's own default model.
     pub model_id: Option<String>,
+    /// A variant OpenCode listed for `model_id`; `None` leaves its own.
+    pub effort: Option<String>,
     pub secrets: Vec<String>,
     pub session: SessionScope,
     /// The conversation's stored OpenCode session id, if any.
@@ -75,12 +77,12 @@ pub fn admit(request: &Request, credentials: &dyn Credentials, password: &str) -
         return Err(fail("opencode_prompt_required"));
     }
     // `normalizeCodevalancheAgentExternalAgentInput` keeps only well-formed values.
-    let reasoning = raw["reasoningEffort"].as_str().is_some_and(|s| (1..=64).contains(&s.encode_utf16().count()) && s == s.trim());
+    let effort = raw["reasoningEffort"].as_str().filter(|s| (1..=64).contains(&s.encode_utf16().count()) && *s == s.trim());
     let parameter = has_native_parameter(raw);
     // 1.1.37: files are delivered as paths in the prompt (`native_plans_paths.rs`), never refused.
     let project = request.policy_context["missionFullAccess"] == true
         && crate::runtime::mission_permission("opencode").as_ref() == Some(&raw["nativePermission"]);
-    if reasoning || parameter || (!raw["nativePermission"].is_null() && !project) || !choice.options.is_empty() {
+    if effort.is_some() && choice.default_model || parameter || (!raw["nativePermission"].is_null() && !project) || !choice.options.is_empty() {
         return Err(fail("opencode_option_unavailable"));
     }
     let root = request.env.get("CODEVALANCHE_DESKTOP_USER_DATA_DIR").filter(|r| crate::acp_connections::node_is_absolute(r)).ok_or_else(|| fail("opencode_connection_unavailable"))?;
@@ -104,6 +106,9 @@ pub fn admit(request: &Request, credentials: &dyn Credentials, password: &str) -
         || probe["nativeAuthenticated"] != true
     {
         return Err(unavailable_connection());
+    }
+    if effort.is_some_and(|effort| !levels::offers(probe, &choice.model_id, effort)) {
+        return Err(fail("opencode_option_unavailable"));
     }
     let provider = launch["nativeProviderId"].as_str().unwrap_or_default().to_owned();
     let probe_provider_differs = probe.get("nativeProviderId").is_some_and(|p| *p != provider.as_str());
@@ -182,6 +187,7 @@ pub fn admit(request: &Request, credentials: &dyn Credentials, password: &str) -
         installation_version: installation.and_then(|i| i["version"].as_str()).unwrap_or_default().to_owned(),
         server_password: password.to_owned(),
         model_id: (!choice.default_model).then(|| choice.model_id.clone()),
+        effort: effort.map(str::to_owned),
         secrets,
         stored_session: prepared.session_id,
         session_binding: prepared.binding,

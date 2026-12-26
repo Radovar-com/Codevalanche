@@ -1139,6 +1139,7 @@ fn acp_reservation(workspace: &Path, with: bool) -> AcpReservation {
         probe_auth_methods: vec![],
         probe_accepts_images: true,
         model_id: None,
+        effort: None,
         mode_id: None,
         cursor: false,
         session: Some(SessionScope {
@@ -1535,6 +1536,7 @@ fn opencode_reservation(workspace: &Path, stored: Option<&str>, with: bool) -> O
         installation_version: "1.19.3".into(),
         server_password: "synthetic-server-password".into(),
         model_id: Some("m1".into()),
+        effort: None,
         secrets: vec!["synthetic-opencode-key".into()],
         session: SessionScope {
             workspace_id: "ws".into(),

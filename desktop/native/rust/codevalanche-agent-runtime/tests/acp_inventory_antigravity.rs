@@ -61,3 +61,24 @@ fn antigravity_lists_every_model_agy_offers_the_account() {
     assert!(offered.iter().any(|id| id.starts_with("acp:claude-")), "{offered:?}");
     assert_eq!(listed, offered);
 }
+
+/// 26 Dec 2026: Antigravity had no reasoning levels to choose from. Each model
+/// gets the ones `agy` lists for it, under `agy`'s names, already on a
+/// connection saved before.
+#[test]
+fn each_antigravity_model_has_the_levels_agy_lists_for_it() {
+    let temp = tempfile::tempdir().unwrap();
+    std::fs::write(temp.path().join(store::FILE), json!({"schemaVersion": 1, "entries": [row()]}).to_string()).unwrap();
+    let entry = value(&ConfiguredAcpSource.read(temp.path()).rows[0].entry);
+    let of = |model: &str| entry["modelReferences"].as_array().unwrap().iter().find(|r| r["modelId"] == format!("acp:{model}")).unwrap().clone();
+    let three = json!([{"id":"low","label":"Low"},{"id":"medium","label":"Medium"},{"id":"high","label":"High"}]);
+    let mut four = three.clone();
+    four.as_array_mut().unwrap().push(json!({"id":"xhigh","label":"Extra"}));
+    assert_eq!(of("gemini-4-neon")["reasoningEfforts"], four);
+    assert_eq!(of("gemini-4-neon")["defaultReasoningEffort"], "high");
+    assert_eq!(of("claude-opus-5-5")["reasoningEfforts"], three);
+    assert!(of("claude-opus-5-5").get("defaultReasoningEffort").is_none(), "agy did not say it");
+    for fixed in ["gpt-oss-120b-medium", "gemini-pro-orchestrator-neon"] {
+        assert!(of(fixed).get("reasoningEfforts").is_none(), "{fixed}");
+    }
+}

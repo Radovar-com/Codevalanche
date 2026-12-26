@@ -11,7 +11,7 @@
 //! or a program that does not start changes nothing, and neither does an answer
 //! without models or without the sign-in the person has.
 use super::flow::{self, Dependencies, Fail};
-use crate::acp_connections::{inventory::{self, ConfiguredAcpSource}, policy, store, writer};
+use crate::acp_connections::{inventory::{self, ConfiguredAcpSource}, levels, policy, store, writer};
 use codevalanche_ai_connections::feed::{AcpAgents, AcpSource};
 use serde_json::Value;
 use std::{
@@ -32,7 +32,8 @@ fn ms(time: SystemTime) -> u64 {
 }
 
 /// A ready connection whose list is old, or older than the program itself (the
-/// person's `agy` updates on its own). A command the person typed is not started
+/// person's `agy` updates on its own), or was saved before the reasoning levels
+/// of its models were read. A command the person typed is not started
 /// unasked, and a key-bound connection has no check without its key.
 pub fn due(row: &Value, now: SystemTime) -> bool {
     let agent_id = row["agentId"].as_str().unwrap_or_default();
@@ -49,7 +50,12 @@ pub fn due(row: &Value, now: SystemTime) -> bool {
         .as_str()
         .and_then(|command| std::fs::metadata(command).ok()?.modified().ok())
         .map_or(0, ms);
-    now.abs_diff(observed) >= MAX_AGE.as_millis() as u64 || (observed < changed && changed <= now)
+    let unread = match policy::external_agent_route(agent_id).protocol {
+        "acp" => levels::unread(&row["probe"], agent_id.starts_with("dedicated:")),
+        "opencode_http" => row["probe"].get(levels::KEY).is_none(),
+        _ => false,
+    };
+    unread || now.abs_diff(observed) >= MAX_AGE.as_millis() as u64 || (observed < changed && changed <= now)
 }
 
 /// Asks one agent again and saves what it answered.

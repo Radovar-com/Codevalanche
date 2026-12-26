@@ -249,3 +249,16 @@ fn a_source_at_rest_answers_at_once_and_starts_nothing_yet() {
     assert_eq!(desk.round(), Err("acp_configuration_changed".into()));
     assert_eq!(desk.checks.load(Ordering::SeqCst), 0);
 }
+
+/// A connection saved before the levels were read is asked again at once,
+/// once; Antigravity's saved answer already holds them.
+#[test]
+fn a_connection_saved_without_its_levels_is_asked_again() {
+    let now = SystemTime::now();
+    assert!(!due(&row(now_ms()), now));
+    let mut saved = row(now_ms());
+    saved["probe"].as_object_mut().unwrap().remove("models");
+    assert!(due(&saved, now));
+    saved["probe"]["thoughtLevels"] = json!({});
+    assert!(!due(&saved, now));
+}

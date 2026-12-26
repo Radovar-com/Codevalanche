@@ -217,6 +217,7 @@ fn start_scripted(
                         cwd: root.into(),
                         native_provider_id: "openai".into(),
                         model_id: None,
+                        effort: None,
                         secrets: vec![],
                         session: scope(root),
                         stored_session: None,

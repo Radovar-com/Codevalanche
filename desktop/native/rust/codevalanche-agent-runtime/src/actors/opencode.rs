@@ -38,7 +38,7 @@ impl OpenCodeRun {
         let a = &self.admitted;
         let mut key = vec!["opencode".into(), self.helper.display().to_string(), a.connection_id.clone(), a.revision.to_string(),
             a.command.display().to_string(), a.cwd.display().to_string(), a.native_provider_id.clone(), a.installation_version.clone(),
-            format!("{:?}", a.model_id), self.can_ask.to_string()];
+            format!("{:?}", a.model_id), format!("{:?}", a.effort), self.can_ask.to_string()];
         key.push(self.project_full_access().to_string());
         key.extend(a.args.iter().cloned());
         key
@@ -520,7 +520,7 @@ impl<'a> Live<'a> {
         let session_id = self.session_id.clone().ok_or_else(|| fail("opencode_held_session_gone"))?;
         let text = self.turn.as_ref().map_or_else(|| self.run.prompt.clone(), |turn| turn.0.clone());
         let model = self.run.admitted.model_id.clone();
-        let completed = self.call(Call::Prompt(PromptRequest { session_id: session_id.clone(), text, model_id: model, agent: None, variant: None }))?;
+        let completed = self.call(Call::Prompt(PromptRequest { session_id: session_id.clone(), text, model_id: model, agent: None, variant: self.run.admitted.effort.clone() }))?;
         self.current()?;
         if completed["finish"] != "stop" {
             return Err(fail("opencode_turn_incomplete"));

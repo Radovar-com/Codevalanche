@@ -297,3 +297,24 @@ fn a_name_changed_only_in_case_is_kept_by_the_recovery() {
     f.store().recover(2).unwrap();
     assert_eq!(f.text("Note.txt").as_deref(), Some("text"));
 }
+
+/// A new file of the person's in a folder the turn made: the folder stays, and the rest goes back now.
+#[test]
+fn a_new_file_in_a_folder_of_the_turn_during_undo_leaves_no_other_file_missing() {
+    let f = F::new("new-in-folder");
+    fs::write(f.at("z"), "before").unwrap();
+    let mut store = f.store();
+    store.begin("turn", 1).unwrap();
+    fs::write(f.at("z"), "agent").unwrap();
+    fs::create_dir(f.at("made")).unwrap();
+    fs::write(f.at("made/agent"), "agent").unwrap();
+    store.finish("turn", 2).unwrap();
+    let mine = f.at("made/mine");
+    store.set_observer(Some(TurnObserver::new(move |point| {
+        if point.starts_with("restore:remove:made") && point.ends_with("agent") { fs::write(&mine, "human").unwrap(); }
+    })));
+    let answer = store.undo("turn", 3).map(|turn| turn.changed_meanwhile);
+    assert_eq!((f.text("z").as_deref(), f.text("made/mine").as_deref(), f.text("made/agent")), (Some("before"), Some("human"), None), "{answer:?}");
+    assert_eq!(answer.unwrap(), Vec::<PathBuf>::new());
+    assert!(!store.restore_pending("turn").unwrap());
+}

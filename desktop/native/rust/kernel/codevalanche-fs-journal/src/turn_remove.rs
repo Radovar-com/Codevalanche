@@ -13,7 +13,11 @@ impl TurnStore {
         if !node_matches_replay(Some(&current), intent.source.get(path)) {
             return Err(FsError::stale_baseline(path, "file changed during restore"));
         }
-        self.remove_verified(path, absolute, &current)?;
+        self.remove_verified(path, absolute, &current).map_err(|error| {
+            // Someone saved a new file in this folder since its own were taken away: it stays.
+            let holds = current.kind == NodeKind::Directory && self.filesystem.names(path).is_ok_and(|names| !names.is_empty());
+            if holds { FsError::stale_baseline(path, "folder is in use again") } else { error }
+        })?;
         self.event(format!("restore:remove:{}", path.display()));
         Ok(false)
     }

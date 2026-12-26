@@ -67,13 +67,15 @@ impl TurnStore {
         }
         // Killed after the end was written: the files are already where they were asked to be, and
         // what changed since is the person's. Only this note of it was left behind.
-        if self.read(&intent.id)?.record.status == intent.status {
+        let snapshot = self.read(&intent.id)?;
+        if snapshot.record.status == intent.status {
             self.cleanup_restore_stages(&intent)?;
             self.forget_restore()?;
             return Ok(Some(intent.id));
         }
-        // A durable intent may predate the internal-path exclusion.
-        intent.paths.retain(|path| !is_internal_path(path));
+        // A durable intent may predate the internal-path exclusion, or the one of a busy name in
+        // another case.
+        intent.paths.retain(|path| !is_internal_path(path) && !is_volatile(&snapshot.volatile, path));
         self.verify_tree_blobs(&intent.target, &intent.paths)?;
         // Only a previously interrupted replay can have unpublished stages.
         self.cleanup_restore_stages(&intent)?;

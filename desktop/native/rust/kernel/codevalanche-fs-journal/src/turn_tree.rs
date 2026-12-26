@@ -85,9 +85,11 @@ pub(crate) fn is_internal_path(path: &Path) -> bool {
 /// Paths left out of a snapshot because they changed, appeared or vanished
 /// while it was taken, or are sockets, pipes or devices. Undo never touches
 /// them or anything below them.
-pub(crate) type Volatile = BTreeSet<PathBuf>;
+#[path = "turn_volatile.rs"]
+mod volatile;
+pub(crate) use volatile::Volatile;
 pub(crate) fn is_volatile(volatile: &Volatile, path: &Path) -> bool {
-    !volatile.is_empty() && path.ancestors().any(|p| volatile.contains(p))
+    volatile.covers(path)
 }
 /// A per-path race or an uncapturable kind excludes that path, never the turn.
 pub(crate) fn volatile_error(error: &FsError) -> bool {

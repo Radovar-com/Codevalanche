@@ -2100,7 +2100,9 @@ fn a_request_during_a_sidecar_restart_is_answered_without_waiting_for_it() {
     assert_eq!(String::from_utf8_lossy(&during.body), "alive");
 
     assert!(
-        std::net::TcpStream::connect(("127.0.0.1", port)).is_err(),
+        // Short on purpose: Windows retries a refused loopback connect for two seconds, long
+        // enough to reach the replacement.
+        TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_millis(100)).is_err(),
         "the replacement was already up, so this proved nothing about the gap"
     );
 

@@ -148,7 +148,10 @@ fn first_studio_slice_reads_a_committed_prompt_with_a_live_or_dead_search_holder
     };
     let live = read(&bank);
     assert!(holder.0.try_wait().unwrap().is_none(), "first read must not take over a live holder");
-    assert_eq!(std::fs::metadata(&lock).unwrap().modified().unwrap(), original);
+    // The holder renews its lock every five seconds, so the time may move on. A read that took the
+    // lock over would have removed it at its end, as the read after the holder's exit does below.
+    assert!(lock.is_dir(), "the live holder still has its lock");
+    assert!(std::fs::metadata(&lock).unwrap().modified().unwrap() >= original);
     assert!(bank.user_ids().is_empty(), "the live holder leaves the signed prompt in the read view");
     assert_prompt(live, true);
     assert_undispatched(&bank, "GET with live holder");

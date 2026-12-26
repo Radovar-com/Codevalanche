@@ -25,7 +25,7 @@ import { getEnvironment } from "../lib/config/environment.ts"
 import { resolveCodevalancheCargoOutputDirectory } from "./codevalanche-desktop-cargo-target.mjs"
 import { prepareRustFleetFrameFixtures } from "./rust-fleet-frame-fixtures.mjs"
 import { prepareRustFleetTestEnvironment } from "./rust-fleet-test-environment.mjs"
-import { parseRustFleetPart, readRustTestPrograms, rustFleetPartPasses } from "./rust-fleet-parts.mjs"
+import { parseRustFleetPart, readRustTestPrograms, rustFleetPartPasses, rustFleetPassEnvironment } from "./rust-fleet-parts.mjs"
 import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment } from "./rust-fleet-voice-fixtures.mjs"
 import { cargoRunTimes, parseCargoTestOutput, stoppedTestRun } from "./rust-fleet-test-results.mjs"
 
@@ -154,7 +154,7 @@ for (const workspace of plan.workspaces) {
   const testRuns = testPasses.map((passArgs) => spawnSync(cargo.path, [...passArgs], {
     cwd: workspaceDir,
     encoding: "utf8",
-    env: testEnvironment,
+    env: fleetPart ? rustFleetPassEnvironment(passArgs, testEnvironment) : testEnvironment,
     windowsHide: true,
     // A cold release build of the whole workspace on a hosted Windows runner takes longer than 20 minutes.
     timeout: 100 * 60_000,

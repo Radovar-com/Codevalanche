@@ -4085,7 +4085,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-cli-update/src/host_tests/native_tests.rs",
-          "line": 255,
+          "line": 258,
           "key": "CODEVALANCHE_CLI_UPDATE_HOST_JOB_HELPER",
           "kind": "native-read",
           "fallback": null
@@ -4101,7 +4101,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-cli-update/src/host_tests/native_tests.rs",
-          "line": 259,
+          "line": 262,
           "key": "CODEVALANCHE_CLI_UPDATE_HOST_JOB_MARKER",
           "kind": "native-read",
           "fallback": null
@@ -4117,7 +4117,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-cli-update/src/host_tests/native_tests.rs",
-          "line": 262,
+          "line": 265,
           "key": "CODEVALANCHE_CLI_UPDATE_HOST_JOB_READY",
           "kind": "native-read",
           "fallback": null
@@ -23485,7 +23485,7 @@
         },
         {
           "file": "tests/adapters/fn5-browser-frames/browser.rs",
-          "line": 70,
+          "line": 73,
           "key": "FN5_CHROMIUM",
           "kind": "native-read",
           "fallback": null
@@ -23666,7 +23666,7 @@
         },
         {
           "file": "tests/adapters/fn5-browser-frames/browser.rs",
-          "line": 70,
+          "line": 73,
           "key": "FN5_FRAME_CHROMIUM",
           "kind": "native-read",
           "fallback": null
@@ -26231,6 +26231,20 @@
           "key": "LOCALAPPDATA",
           "kind": "read",
           "fallback": "[contextual; vezi sursa]"
+        },
+        {
+          "file": "scripts/rust-fleet-parts.mjs",
+          "line": 29,
+          "key": "LOCALAPPDATA",
+          "kind": "read",
+          "fallback": null
+        },
+        {
+          "file": "scripts/rust-fleet-parts.mjs",
+          "line": 30,
+          "key": "LOCALAPPDATA",
+          "kind": "read",
+          "fallback": null
         },
         {
           "file": "scripts/setup-codevalanche-accounts-local.ps1",
@@ -31215,7 +31229,7 @@
       "reads": [
         {
           "file": "desktop/native/rust/codevalanche-cli-update/src/host_tests/native_tests.rs",
-          "line": 364,
+          "line": 367,
           "key": "ProgramFiles",
           "kind": "native-read",
           "fallback": null
@@ -42323,7 +42337,7 @@
         },
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 509,
+          "line": 511,
           "usage": "CI"
         },
         {
@@ -71759,7 +71773,7 @@
       "references": [
         {
           "file": ".github/workflows/codevalanche-ci.yml",
-          "line": 521,
+          "line": 523,
           "usage": "CI"
         },
         {

@@ -1,5 +1,5 @@
 import { prepareRustFleetVoiceFixtures, rustFleetVoiceEnvironment, rustFleetVoiceSteps } from "../../scripts/rust-fleet-voice-fixtures.mjs"
-import { parseRustFleetPart, rustFleetPartPasses, rustTestPrograms } from "../../scripts/rust-fleet-parts.mjs"
+import { parseRustFleetPart, rustFleetPartPasses, rustFleetPassEnvironment, rustTestPrograms } from "../../scripts/rust-fleet-parts.mjs"
 import { prepareRustFleetFrameFixtures } from "../../scripts/rust-fleet-frame-fixtures.mjs"
 import { cargoRunTimes, stoppedTestRun } from "../../scripts/rust-fleet-test-results.mjs"
 import { rustFleetTestEnvironment } from "../../scripts/rust-fleet-test-environment.mjs"
@@ -84,8 +84,22 @@ test("the parts of the Rust fleet together run every test program exactly once",
   assert.deepEqual(named.sort(), programs)
   assert.deepEqual(rustFleetPartPasses(args, programs, { part: 1, parts: 1 }).flat().filter((arg, index, all) => all[index - 1] === "--test"), programs)
   assert.ok(!passes[0]?.flat().includes("--test"), "the first part has the libraries and shares no test program")
-  assert.equal(passes.flat().filter(pass => pass.includes("--lib") || pass.includes("--doc")).length, 2)
+  assert.equal(passes.flat().filter(pass => pass.includes("--lib") || pass.includes("--doc")).length, 3)
+  const excluded = passes[0]?.flatMap(pass => pass.filter((_, index) => pass[index - 1] === "--exclude")) ?? []
+  const alone = passes[0]?.filter(pass => !pass.includes("--workspace")) ?? []
+  assert.equal(excluded.length, 1)
+  assert.deepEqual(alone, [["test", "--release", "--no-fail-fast", "--offline", "--package", excluded[0], "--lib", "--bins"]], "what one run leaves out, the next one has")
   assert.ok(passes.every(part => part[0]?.[0] === "build" && part[0].includes("--examples") && !part[0].includes("--no-fail-fast")))
+})
+
+test("one component keeps its test files on the system disk, and every other run keeps the shared folder", () => {
+  const local = mkdtempSync(path.join(os.tmpdir(), "fleet-system-disk-"))
+  const env = { TEMP: "D:\\fast", TMP: "D:\\fast", LOCALAPPDATA: local }
+  const passes = rustFleetPartPasses(["test", "--workspace"], [], { part: 1, parts: 5 })
+  const own = passes.filter(pass => rustFleetPassEnvironment(pass, env, "win32") !== env)
+  assert.equal(own.length, 1)
+  assert.equal(rustFleetPassEnvironment(own[0]!, env, "win32").TEMP, path.win32.join(local, "codevalanche-ci-temp"))
+  assert.equal(rustFleetPassEnvironment(own[0]!, env, "linux"), env)
 })
 
 test("the hosted parts are the ones the fleet command understands, and a wrong part is refused", () => {

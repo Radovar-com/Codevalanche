@@ -323,6 +323,16 @@ pub(crate) fn reconstruct(
     let version_dir = root.join(&candidate.version);
     let partial = version_dir.join("installer.part");
     let mut started = false;
+    let mut no_space = false;
+    let mut storage_failure = |error: std::io::Error| {
+        // Windows also reports HANDLE_DISK_FULL, DISK_FULL and
+        // DISK_QUOTA_EXCEEDED as raw OS errors.
+        no_space = matches!(
+            error.kind(),
+            std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded
+        ) || (cfg!(windows) && matches!(error.raw_os_error(), Some(39 | 112 | 1295)));
+        "installer_files_storage_failed"
+    };
     let outcome = (|| {
         let mut parts = parts(candidate, keys)?;
         storage::create_dir(&version_dir)?;
@@ -340,7 +350,7 @@ pub(crate) fn reconstruct(
         aborted(control)?;
         let directory = version_dir.join(SCRATCH);
         storage::validate_ancestors(&directory)?;
-        fs::create_dir(&directory).map_err(|_| "installer_files_storage_failed")?;
+        fs::create_dir(&directory).map_err(&mut storage_failure)?;
         started = true;
         let assembled = directory.join("assembled");
         let known = index(&mut base, control)?;
@@ -401,7 +411,7 @@ pub(crate) fn reconstruct(
             }
             aborted(control)?;
             let bytes = &buffer[..part.size as usize];
-            write_part(&mut output, bytes).map_err(|_| "installer_files_storage_failed")?;
+            write_part(&mut output, bytes).map_err(&mut storage_failure)?;
             whole.update(bytes);
             done += part.size;
             progress(done);
@@ -409,9 +419,7 @@ pub(crate) fn reconstruct(
         if STANDARD.encode(whole.finalize()) != candidate.sha512 {
             return Err("installer_files_final_hash_mismatch".into());
         }
-        output
-            .sync_all()
-            .map_err(|_| "installer_files_storage_failed")?;
+        output.sync_all().map_err(&mut storage_failure)?;
         drop(output);
         // A pause from here on keeps the finished file: `finish_transfer` reports
         // it, and resuming only verifies what is already here.
@@ -426,6 +434,11 @@ pub(crate) fn reconstruct(
         if !matches!(outcome, Ok(true)) && aborted(control).is_ok() {
             progress(0);
         }
+    }
+    // Both handles are closed. Only a local write error may evict this
+    // validated cache file. Transport and verification errors never do.
+    if no_space && aborted(control).is_ok() {
+        let _ = storage::remove_file(base_installer);
     }
     outcome.unwrap_or(false)
 }

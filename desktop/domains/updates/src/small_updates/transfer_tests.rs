@@ -16,9 +16,13 @@ use std::{
 
 thread_local! {
     static FULL: Cell<bool> = const { Cell::new(false) };
+    static LIMITED: std::cell::RefCell<Option<std::path::PathBuf>> = const { std::cell::RefCell::new(None) };
 }
 
 pub(super) fn before_write() -> io::Result<()> {
+    if LIMITED.with(|path| path.borrow().as_ref().is_some_and(|p| p.exists())) {
+        return Err(ErrorKind::StorageFull.into());
+    }
     if FULL.with(|full| full.replace(false)) {
         eprintln!("STORAGE_FULL_INJECTED");
         return Err(ErrorKind::StorageFull.into());
@@ -34,6 +38,103 @@ fn a_full_volume_aborts_the_assembly_write() {
     let failure = super::write_part(&mut read_only, b"").unwrap_err();
     assert_eq!(failure.kind(), ErrorKind::StorageFull);
     assert!(before_write().is_ok());
+}
+
+#[path = "../../tests/common/mod.rs"]
+mod common;
+
+#[test]
+fn v2_persistent_pressure_must_be_relieved_before_the_full_request() {
+    use crate::{HttpRequest, HttpResponse, HttpTransport};
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    use serde_json::json;
+    use sha2::{Digest, Sha256, Sha512};
+    use std::{collections::BTreeMap, io::Cursor, sync::atomic::AtomicUsize};
+
+    struct Origin {
+        feed: Vec<u8>,
+        target: Vec<u8>,
+        requests: AtomicUsize,
+        blocked: AtomicUsize,
+    }
+    impl HttpTransport for Origin {
+        fn get(&self, request: HttpRequest) -> Result<HttpResponse, String> {
+            let bytes = if request.url.contains("feed") {
+                self.feed.clone()
+            } else {
+                assert!(!request.headers.contains_key("Range"));
+                self.requests.fetch_add(1, Ordering::SeqCst);
+                // The whole-file path cannot make progress on this volume
+                // either. The fault lasts exactly as long as the extra copy.
+                if before_write().is_err() {
+                    self.blocked.fetch_add(1, Ordering::SeqCst);
+                    return Err("update_transport_failed".into());
+                }
+                self.target.clone()
+            };
+            Ok(HttpResponse {
+                status: 200,
+                headers: BTreeMap::new(),
+                body: Box::new(Cursor::new(bytes)),
+            })
+        }
+    }
+    let root = common::Root::new();
+    let stage = root.0.join("updates");
+    let base = stage.join("1.0.0/Old.exe");
+    let record = stage.join("1.0.0/download.json");
+    fs::create_dir_all(base.parent().unwrap()).unwrap();
+    fs::write(&base, common::PAYLOAD).unwrap();
+    let metadata = json!({"version":"1.0.0","phase":"ready_to_install","fileName":"Old.exe"});
+    fs::write(&record, metadata.to_string()).unwrap();
+    let target = common::PAYLOAD.repeat(2);
+    let mut offer = common::body();
+    offer["installer"]["sizeBytes"] = json!(target.len());
+    offer["installer"]["sha512"] = json!(STANDARD.encode(Sha512::digest(&target)));
+    let part = json!([
+        common::PAYLOAD.len(),
+        STANDARD.encode(Sha256::digest(common::PAYLOAD))
+    ]);
+    offer["installerFiles"] =
+        json!({"schema":"codevalanche.installer-files@2","parts":[part,part]});
+    let (doc, key) = common::sign(offer);
+    let transport = Arc::new(Origin {
+        feed: serde_json::to_vec(&doc).unwrap(),
+        target,
+        requests: AtomicUsize::new(0),
+        blocked: AtomicUsize::new(0),
+    });
+    let mut config = UpdateConfig::new(stage.clone(), "1.0.0");
+    config.feed = Some(FeedAuthority::new(
+        "https://updates.example/feed-stable.json",
+        "stable",
+        None,
+    ));
+    config.small_updates = true;
+    let service = NativeUpdateService::new_for_test(config, vec![key], transport.clone());
+    let old = base.clone();
+    let _subscription = service.subscribe(Arc::new(move |state| {
+        if state["status"] == "downloading" && state["bytesDownloaded"] == common::PAYLOAD.len() {
+            LIMITED.with(|path| *path.borrow_mut() = Some(old.clone()));
+        }
+    }));
+    assert!(service.check().ok);
+    for _ in 0..2 {
+        assert!(service.download().ok);
+        service.settle();
+        if service.snapshot()["status"] == "ready_to_install" {
+            break;
+        }
+    }
+    assert_eq!(transport.blocked.load(Ordering::SeqCst), 0);
+    assert_eq!(transport.requests.load(Ordering::SeqCst), 1);
+    assert_eq!(service.snapshot()["status"], "ready_to_install");
+    assert!(!base.exists());
+    assert_eq!(fs::read_to_string(record).unwrap(), metadata.to_string());
+    assert_eq!(
+        fs::read(stage.join("1.2.0/Creator Setup.exe")).unwrap(),
+        transport.target
+    );
 }
 
 /// Stdin supplies the UUID of an isolated fixture directory, its local

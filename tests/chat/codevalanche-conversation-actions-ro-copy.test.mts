@@ -41,7 +41,7 @@ test("Rename, Archive and Delete dialogs use Romanian copy", async () => {
     "studio.controls.confirm.archiveChatTitle": "Arhivezi această conversație?",
     "studio.controls.confirm.archiveChatDescription": "Conversația dispare din lista principală. O poți restaura din Conversații arhivate.",
     "studio.controls.confirm.deleteChatTitle": "Ștergi această conversație?",
-    "studio.controls.confirm.deleteChatDescription": "Conversația, mesajele și atașamentele ei sunt scoase din istoricul propriu al Codevalanche. Nu se poate anula. Codevalanche șterge doar copiile locale ale sesiunilor Claude Code și Codex pe care le poate identifica drept proprii. Istoricul extern și copiile de siguranță mai vechi pot păstra conversațiile șterse. Fișierele salvate în proiect rămân pe disc.",
+    "studio.controls.confirm.deleteChatDescription": "Nu se poate anula. Fișierele salvate în proiect rămân pe disc.",
   } as const
 
   for (const [key, expected] of Object.entries(labels)) {

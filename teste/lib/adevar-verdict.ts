@@ -583,15 +583,15 @@ export function verdictScop(o: { agentiInProiect: number; subagenti: number; sta
 }
 
 /**
- * The words of the Delete chat confirmation (DELETE-ERASE-24n 0010, 24 Nov 2026). Delete removes the chat from
- * Codevalanche's own history; Claude Code and Codex keep their own record of the chats they ran. The dialog
- * says exactly that: it names both, and it no longer promises more than the app does ("erased",
- * "permanently", "for good", "definitiv").
+ * The words of the Delete chat confirmation. Since 26 Dec 2026 it is two short sentences: there is no way back,
+ * and the project's files stay. It still promises no more than the app does ("erased", "permanently", "for good",
+ * "definitiv"); what other copies may remain is in docs/deleting-conversations.md.
  */
 export function verdictTextStergere(text: string) {
   const promisiuni = ["erased", "permanently", "for good", "definitiv"].filter(word => text.toLowerCase().includes(word))
   const fel = promisiuni.length ? "promite-prea-mult"
-    : !/Claude Code/u.test(text) || !/Codex/u.test(text) ? "nu-numeste-agentii"
+    : !/cannot be undone|nu se poate anula/iu.test(text) ? "nu-spune-ca-e-fara-intoarcere"
+    : !/stay on disk|rămân pe disc/iu.test(text) ? "nu-spune-ce-ramane"
     : "spune-adevarul"
   return { fel, ok: fel === "spune-adevarul", promisiuni }
 }

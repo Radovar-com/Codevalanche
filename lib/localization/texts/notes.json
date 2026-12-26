@@ -2174,9 +2174,6 @@
   "settings.voice.removeThisSpeechEngine": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx: Remove this speech engine?"
   },
-  "settings.voice.thisListIsBasedOnCodevalancheSVerified": {
-    "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsVoiceSection.tsx: This list is based on Codevalanche's verified transcription capability evidence. Local speech engines run on this machine; a remote provider is marked available only when Codevalanche has evidence of a transcription endpoint it can call with your own key. Unknown capability is shown as not checked, never guessed as supported."
-  },
   "settings.voice.title": {
     "note": "Settings UI copy used in app/studio/settings/_components/CodevalancheDesktopSettingsPanel.tsx: Voice"
   },

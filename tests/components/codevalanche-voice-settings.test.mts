@@ -918,7 +918,6 @@ test("render: the provider list names every provider and its verdict", () => {
   const markup = renderVoiceSection({ status: statusPayload() })
   // Renamed in the approved wireframe and moved under Advanced.
   assert.ok(markup.includes("Which AI providers can transcribe audio"))
-  assert.ok(markup.includes("based on Codevalanche&#x27;s verified transcription capability evidence"))
   for (const row of listCodevalancheVoiceProviderSupportRows()) {
     assert.ok(
       markup.includes(`data-voice-provider="${row.providerId}"`),

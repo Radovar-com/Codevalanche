@@ -196,8 +196,6 @@ export function CodevalancheVoiceProviderSupport({ rows: providerRows }: {
         {settingsT("settings.voice.providersThatTranscribe")}
       </h4>
       <div className="space-y-2">
-        <p className="text-platform-caption text-[var(--cv-fg-muted)]">
-          {settingsT("settings.voice.thisListIsBasedOnCodevalancheSVerified")}</p>
         {providerRows.map((row) => (
           <div
             key={row.providerId}

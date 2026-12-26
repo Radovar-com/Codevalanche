@@ -141,6 +141,7 @@ Consultați [ghidul de contribuție](../CONTRIBUTING.md) pentru instalare și ve
 | [LOCAL-RELEASE-PUBLISH.md](LOCAL-RELEASE-PUBLISH.md) | Verificare și raportare |
 | [TRAPS.md](TRAPS.md) | DE ACTUALIZAT — Environment traps (verified the hard way) |
 | [codevalanche-export-logs.md](codevalanche-export-logs.md) | The one Export logs action: what the zip holds and what is never in it |
+| [deleting-conversations.md](deleting-conversations.md) | What deleting a conversation or a project removes, and what other apps may keep |
 | [codevalanche-disk-cleanup.md](codevalanche-disk-cleanup.md) | DE ACTUALIZAT — Disk cleanup (feature id diskCleanup) |
 | [codevalanche-premium-onboarding.md](codevalanche-premium-onboarding.md) | DE ACTUALIZAT — Codevalanche Premium Onboarding & In-App Setup Guide |
 | [security.txt](security.txt) | DE ACTUALIZAT — security.txt (RFC 9116) for the Codevalanche site. |

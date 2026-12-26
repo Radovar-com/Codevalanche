@@ -158,6 +158,22 @@ fn an_accepted_run_hands_off_its_prompt_and_canonical_answer() {
     assert!(history.get("acceptedMaterials").is_none());
 }
 
+/// 26 Dec 2026: the clock went back between two turns; the saved messages say which came last.
+#[test]
+fn the_next_agent_is_told_the_turns_in_the_order_they_were_saved() {
+    let saved = |role: &str, run: &str, at: &str| {
+        let mut row = row(role, run, "Done.", role == "assistant");
+        row["createdAt"] = json!(at);
+        row
+    };
+    let history = read_with(&fake(
+        vec![saved("user", "run_2", "2026-10-29T13:00:05.002Z"), saved("assistant", "run_2", "2026-10-29T13:00:05.003Z")],
+        vec![("run_2", codex_run("run_2", USER, "Second", "thr_2"))],
+    ), None).unwrap();
+    let times = history["messages"].as_array().unwrap().iter().map(|m| m["createdAt"].as_str().unwrap()).collect::<Vec<_>>();
+    assert_eq!(times, ["2026-10-29T13:00:05.002Z", "2026-10-29T13:00:05.003Z"]);
+}
+
 #[test]
 fn another_actors_run_never_enters_and_never_breaks_coverage() {
     let history = read_with(

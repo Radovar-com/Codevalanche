@@ -1,8 +1,22 @@
 use super::super::runtime;
-use super::{fail, hash, plan, Context, Head, Message, Result, Store, TerminalEvidence};
+use super::{fail, hash, plan, Context, Head, Message, Operation, Result, Store, TerminalEvidence};
 use std::collections::BTreeSet;
 
 impl Store<'_> {
+    /// The time of the latest message in the last write. A few small files, never the history.
+    pub(in super::super) fn last_written_at(&self) -> Result<Option<String>> {
+        let Some(head) = self.head()?.filter(|head| head.revision > 0) else { return Ok(None) };
+        let commit = self.commit(head.revision)?;
+        let mut last = None;
+        for number in 0..commit.page_count {
+            for operation in self.page(&commit, number)?.operations {
+                if let Operation::Put { message, .. } = operation {
+                    last = last.max(Some(message.created_at));
+                }
+            }
+        }
+        Ok(last)
+    }
     pub(super) fn append_at(
         &self,
         ctx: &Context,

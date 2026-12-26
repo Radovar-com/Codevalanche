@@ -21805,14 +21805,14 @@
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/support/n10_h2_journal.rs",
-          "line": 93,
+          "line": 96,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
         },
         {
           "file": "desktop/native/rust/codevalanche-agent-runtime/tests/support/n10_h2_journal.rs",
-          "line": 112,
+          "line": 115,
           "key": "FN3_TEST_ROOT",
           "kind": "native-read",
           "fallback": null
@@ -42744,12 +42744,12 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 25,
+          "line": 26,
           "usage": "harness/test"
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 39,
+          "line": 40,
           "usage": "harness/test"
         },
         {
@@ -81306,7 +81306,7 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 10,
+          "line": 11,
           "usage": "harness/test"
         },
         {
@@ -81345,7 +81345,7 @@
         },
         {
           "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
-          "line": 3,
+          "line": 4,
           "usage": "harness/test"
         }
       ],
@@ -81359,6 +81359,11 @@
           "file": "scripts/rust-fleet-gate.mjs",
           "line": 29,
           "usage": "cod"
+        },
+        {
+          "file": "tests/adapters/codevalanche-ci-rust-fleet-authority.test.mts",
+          "line": 3,
+          "usage": "harness/test"
         }
       ],
       "status": "referințe găsite",

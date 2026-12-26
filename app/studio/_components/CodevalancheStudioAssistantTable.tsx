@@ -33,7 +33,7 @@ function serializeCodevalancheAssistantTable(table: HTMLTableElement): { markdow
   const rows = Array.from(table.rows).map((row) => Array.from(row.cells).map(cellText))
   const width = Math.max(1, ...rows.map((row) => row.length))
   const pad = (row: string[]) => [...row, ...Array.from({ length: width - row.length }, () => "")]
-  const line = (row: string[]) => `| ${pad(row).map((cell) => cell.replace(/\|/gu, "\\|")).join(" | ")} |`
+  const line = (row: string[]) => `| ${pad(row).map((cell) => cell.replace(/(\\*)\|/gu, "$1$1\\|")).join(" | ")} |`
   const headerCount = table.tHead?.rows.length ?? 0
   const header = headerCount ? rows.slice(0, headerCount) : [rows[0] ?? []]
   const body = rows.slice(header.length)

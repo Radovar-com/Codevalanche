@@ -69,3 +69,9 @@ export const WINDOWS_POWER_PROTOCOL_VERSION = 1
 
 /** Owner: `desktop/native/rust/codevalanche-windows-power/src/lib.rs:POWER_REQUEST_SCOPE` (&str). Family: windows-power.host-protocol. */
 export const WINDOWS_POWER_REQUEST_SCOPE = "system_required_only"
+
+/** Owner: `desktop/native/rust/codevalanche-projects/src/files_validation.rs:WORKSPACE_FILE_TITLE_SCALARS` (usize). Family: workspace-routes.route-table. */
+export const WORKSPACE_FILE_TITLE_SCALARS = 120
+
+/** Owner: `desktop/native/rust/codevalanche-projects/src/registry_validation.rs:WORKSPACE_NAME_SCALARS` (usize). Family: workspace-routes.route-table. */
+export const WORKSPACE_NAME_SCALARS = 120

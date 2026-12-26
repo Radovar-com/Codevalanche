@@ -1,4 +1,5 @@
 "use client"
+import { limitTypedWorkspaceName } from "../../../lib/codevalanche/workspace/workspaceTextLimits.ts"
 
 import { useEffect, useId, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
@@ -69,7 +70,7 @@ export function CodevalancheStudioProjectSettingsBody(input: {
       <div className={ROW}>
         <label htmlFor={nameId} className={SETTINGS_ROW_LABEL_CLASS}>{t("studio.projectSettings.name")}</label>
         <form className="flex min-w-0 items-center gap-2 sm:w-[calc(var(--cv-u)*288)]" onSubmit={event => { event.preventDefault(); void saveName() }}>
-          <Input id={nameId} data-testid="project-settings-name" value={name} maxLength={120} onChange={event => { setName(event.target.value); setNameError(null) }} />
+          <Input id={nameId} data-testid="project-settings-name" value={name} onChange={event => { setName(limitTypedWorkspaceName(event.target)); setNameError(null) }} />
           {trimmed && trimmed !== savedName ? <Button type="submit" size="sm" disabled={saving}>{t("studio.core.save")}</Button> : null}
         </form>
       </div>

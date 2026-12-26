@@ -148,7 +148,7 @@ pub fn create_route(
             }
             let suffix = format!(" {i}");
             let mut base = name.clone();
-            while base.chars().count() + suffix.len() > 120 {
+            while base.chars().count() + suffix.chars().count() > WORKSPACE_NAME_SCALARS {
                 base.pop();
             }
             available = format!("{}{suffix}", base.trim_end());

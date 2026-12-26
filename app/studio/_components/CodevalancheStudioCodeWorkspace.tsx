@@ -1,4 +1,5 @@
 "use client"
+import { limitTypedWorkspaceFileTitle } from "../../../lib/codevalanche/workspace/workspaceTextLimits.ts"
 
 import { PLAYLIST_TEST_IDS } from "@/components/ui/test-ids"
 import { Card, CardTitle } from "@/components/ui/card"
@@ -332,8 +333,7 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
                   </Select>
                   <Input
                     value={input.newFileTitle}
-                    maxLength={120}
-                    onChange={(event) => input.onChangeNewFileTitle(event.target.value)}
+                    onChange={(event) => input.onChangeNewFileTitle(limitTypedWorkspaceFileTitle(event.target))}
                     placeholder={studioT("studio.remaining.optionalDisplayTitle")}
                     className={STUDIO_FORM_FIELD_CLASS}
                   />

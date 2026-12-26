@@ -25,6 +25,20 @@
       "ts": "AUTOMATION_STOP_CONDITION_SCALARS"
     },
     {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/registry_validation.rs:WORKSPACE_NAME_SCALARS",
+      "ownerType": "usize",
+      "value": 120,
+      "ts": "WORKSPACE_NAME_SCALARS"
+    },
+    {
+      "family": "workspace-routes.route-table",
+      "owner": "desktop/native/rust/codevalanche-projects/src/files_validation.rs:WORKSPACE_FILE_TITLE_SCALARS",
+      "ownerType": "usize",
+      "value": 120,
+      "ts": "WORKSPACE_FILE_TITLE_SCALARS"
+    },
+    {
       "family": "native-host.session-handshake",
       "owner": "desktop/native/rust/codevalanche-native-protocol/src/lib.rs:PROTOCOL_VERSION",
       "ownerType": "u32",
@@ -378,6 +392,6 @@
     "desktop/src-tauri/src/commands/authorities/update_wire_constants.generated.rs": "9d3239b5c6739954169f6d33aaef9a44815069c38274c5e80d9b5390b4062670",
     "desktop/src-tauri/src/commands/power_wire_constants.generated.rs": "4a3ba812aa6c85b9ab496dab8de7800be91543707dd8257664ab699c1ad0701e",
     "desktop/src-tauri/src/commands/update_wire_constants.generated.rs": "aa22a8ece917e472f204efbc77e828307be85e0c7e39b22380fc20d5ef9c7e1c",
-    "lib/generated/contracts/wire-constants/wire-constants.ts": "2f98e405c811e9fd0d2ddc95fc00b0809fd3e8f7ec98fb6303010a53c5358c57"
+    "lib/generated/contracts/wire-constants/wire-constants.ts": "06fce15047d30eeba111f564147595419deb3c870e3427b9e21787fa36f20c64"
   }
 }

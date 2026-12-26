@@ -35,6 +35,8 @@ export const WIRE_CONSTANTS = Object.freeze([
   { family: "desktop-api.other-routes", owner: "desktop/domains/automations/src/model.rs:AUTOMATION_NAME_SCALARS", ts: "AUTOMATION_NAME_SCALARS" },
   { family: "desktop-api.other-routes", owner: "desktop/domains/automations/src/model.rs:AUTOMATION_DESCRIPTION_SCALARS", ts: "AUTOMATION_DESCRIPTION_SCALARS" },
   { family: "desktop-api.other-routes", owner: "desktop/domains/automations/src/model.rs:AUTOMATION_STOP_CONDITION_SCALARS", ts: "AUTOMATION_STOP_CONDITION_SCALARS" },
+  { family: "workspace-routes.route-table", owner: "desktop/native/rust/codevalanche-projects/src/registry_validation.rs:WORKSPACE_NAME_SCALARS", ts: "WORKSPACE_NAME_SCALARS" },
+  { family: "workspace-routes.route-table", owner: "desktop/native/rust/codevalanche-projects/src/files_validation.rs:WORKSPACE_FILE_TITLE_SCALARS", ts: "WORKSPACE_FILE_TITLE_SCALARS" },
   { family: "native-host.session-handshake", owner: "desktop/native/rust/codevalanche-native-protocol/src/lib.rs:PROTOCOL_VERSION", ts: "NATIVE_PROTOCOL_VERSION" },
   { family: "native-host.session-handshake", owner: "desktop/native/rust/codevalanche-native-protocol/src/lib.rs:MAX_FRAME_BYTES", ts: "NATIVE_MAX_FRAME_BYTES" },
   { family: "native-host.bulk-transfer", owner: "desktop/native/rust/codevalanche-native-protocol/src/bulk.rs:BULK_PROTOCOL_VERSION", ts: "NATIVE_BULK_PROTOCOL_VERSION" },

@@ -10,11 +10,11 @@ export function limitUnicodeScalars(text: string, max: number): string {
   return text.slice(0, end)
 }
 
-type TextField = Pick<HTMLInputElement, "value" | "selectionEnd" | "setSelectionRange">
+export type ScalarLimitedField = Pick<HTMLInputElement, "value" | "selectionEnd" | "setSelectionRange">
 
 /** The value a full field keeps after typing or pasting. As with maxLength, only the new
  * text is shortened: whatever stood after the caret stays, and so does the caret's place. */
-export function limitTypedScalars(field: TextField, max: number): string {
+export function limitTypedScalars(field: ScalarLimitedField, max: number): string {
   const text = field.value
   if (limitUnicodeScalars(text, max) === text) return text
   const caret = field.selectionEnd ?? text.length

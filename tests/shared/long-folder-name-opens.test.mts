@@ -10,7 +10,8 @@ import { loadLocalModule, REPO_ROOT } from "../components/codevalancheOnboarding
 // A folder may be named with 255 characters; the engine takes at most 120 for a project's name
 // and refuses the whole request, so the folder could not be opened as a project at all.
 const engine = readFileSync(path.join(REPO_ROOT, "desktop/native/rust/codevalanche-projects/src/registry.rs"), "utf8")
-const limit = Number(/fn valid_name\(v: &Value\)[\s\S]*?chars\(\)\.count\(\) > (\d+)/.exec(engine)?.[1])
+const owner = readFileSync(path.join(REPO_ROOT, "desktop/native/rust/codevalanche-projects/src/registry_validation.rs"), "utf8")
+const limit = Number(/const WORKSPACE_NAME_SCALARS: usize = (\d+)/u.exec(owner)?.[1])
 const engineTakes = (name: string) => name.trim().length > 0 && [...name.trim()].length <= limit
 
 mock.module("next/navigation", { exports: { useRouter: () => ({}), usePathname: () => "/studio", useSearchParams: () => new URLSearchParams() } })
@@ -42,6 +43,7 @@ async function namesFor(folder: string) {
 
 test("a folder with a name longer than the engine takes still opens, under a shorter name", async () => {
   assert.equal(limit, 120)
+  assert.match(engine, /fn valid_name\(v: &Value\)[\s\S]*?s\.chars\(\)\.count\(\) > WORKSPACE_NAME_SCALARS/u)
   for (const folder of [`/work/${"a".repeat(180)}`, `C:\\work\\${"b".repeat(119)}😀${"c".repeat(40)}\\`, `/work/${"d".repeat(119)} rest of a long name`]) {
     const names = await namesFor(folder)
     assert.deepEqual(Object.keys(names).sort(), ["composer", "menu", "onboarding"])
@@ -55,6 +57,8 @@ test("a folder with a name longer than the engine takes still opens, under a sho
 
 test("an ordinary folder keeps its whole name", async () => {
   const exact = "é".repeat(120)
+  const astral = "🌍".repeat(limit)
+  assert.deepEqual(await namesFor(`/work/${astral}`), { composer: astral, menu: astral, onboarding: astral })
   assert.deepEqual(await namesFor("C:\\work\\Proiect nou\\"), { composer: "Proiect nou", menu: "Proiect nou", onboarding: "Proiect nou" })
   assert.deepEqual(await namesFor(`/work/${exact}`), { composer: exact, menu: exact, onboarding: exact })
 })

@@ -318,3 +318,42 @@ fn a_new_file_in_a_folder_of_the_turn_during_undo_leaves_no_other_file_missing()
     assert_eq!(answer.unwrap(), Vec::<PathBuf>::new());
     assert!(!store.restore_pending("turn").unwrap());
 }
+/// Every file of the project, by the names its folders give, with its text.
+fn held(f: &F) -> Vec<(String, String)> {
+    fn walk(dir: &Path, name: &str, out: &mut Vec<(String, String)>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let entry = entry.unwrap();
+            let name = format!("{name}{}", entry.file_name().to_string_lossy());
+            if entry.path().is_dir() { walk(&entry.path(), &format!("{name}/"), out) } else { out.push((name, fs::read_to_string(entry.path()).unwrap())) }
+        }
+    }
+    let mut out = Vec::new(); walk(&f.0.join("p"), "", &mut out); out.sort(); out
+}
+fn texts(f: &F) -> Vec<String> { let mut t: Vec<_> = held(f).into_iter().map(|(_, text)| text).collect(); t.sort(); t }
+#[test] fn a_name_changed_only_in_case_is_kept_by_undo_and_redo() {
+    let f = F::new("case-undo"); fs::write(f.at("Note.txt"), "text").unwrap(); fs::write(f.at("other.txt"), "old").unwrap();
+    let s = f.store(); s.begin("turn", 1).unwrap();
+    fs::rename(f.at("Note.txt"), f.at("note.txt")).unwrap(); fs::write(f.at("other.txt"), "new").unwrap();
+    s.finish("turn", 2).unwrap();
+    s.undo("turn", 3).unwrap(); assert_eq!(texts(&f), ["old", "text"]);
+    s.redo("turn", 4).unwrap(); assert_eq!(texts(&f), ["new", "text"]);
+    s.undo("turn", 5).unwrap(); assert_eq!(texts(&f), ["old", "text"]);
+}
+#[test] fn a_folder_changed_only_in_case_keeps_its_files() {
+    let f = F::new("case-folder"); fs::create_dir_all(f.at("Src/In")).unwrap();
+    fs::write(f.at("Src/a.txt"), "a").unwrap(); fs::write(f.at("Src/In/b.txt"), "b").unwrap();
+    let s = f.store(); s.begin("turn", 1).unwrap();
+    fs::rename(f.at("Src"), f.at("src")).unwrap();
+    fs::write(f.at("src/In/b.txt"), "agent").unwrap(); fs::write(f.at("src/new.txt"), "made").unwrap();
+    s.finish("turn", 2).unwrap();
+    s.undo("turn", 3).unwrap(); assert_eq!(texts(&f), ["a", "b"]);
+    s.redo("turn", 4).unwrap(); assert_eq!(texts(&f), ["a", "agent", "made"]);
+}
+#[test] fn a_name_changed_in_case_and_text_goes_back_and_forth() {
+    let f = F::new("case-text"); fs::write(f.at("Note.txt"), "text").unwrap();
+    let s = f.store(); s.begin("turn", 1).unwrap();
+    fs::rename(f.at("Note.txt"), f.at("note.txt")).unwrap(); fs::write(f.at("note.txt"), "agent").unwrap();
+    s.finish("turn", 2).unwrap();
+    s.undo("turn", 3).unwrap(); assert_eq!(texts(&f), ["text"]);
+    s.redo("turn", 4).unwrap(); assert_eq!(texts(&f), ["agent"]);
+}

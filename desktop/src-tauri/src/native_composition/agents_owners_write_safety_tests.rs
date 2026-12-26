@@ -595,7 +595,8 @@ fn a_short_write_is_not_repeated_or_reported_as_put_back() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("note");
     std::fs::write(&path, "").unwrap();
-    let mut file = std::fs::File::options().append(true).read(true).open(&path).unwrap();
+    // As the app opens it: Windows lets no file opened only for appending be emptied again.
+    let mut file = std::fs::File::options().append(cfg!(not(windows))).write(true).read(true).open(&path).unwrap();
     let result = put_back(&path, &mut file, b"complete", |out, bytes| std::io::Write::write(out, &bytes[..4]));
     assert_eq!(result, None);
     assert!(std::fs::read(&path).unwrap().is_empty());

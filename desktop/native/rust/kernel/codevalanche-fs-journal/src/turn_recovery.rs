@@ -76,6 +76,9 @@ impl TurnStore {
         // A durable intent may predate the internal-path exclusion, or the one of a busy name in
         // another case.
         intent.paths.retain(|path| !is_internal_path(path) && !is_volatile(&snapshot.volatile, path));
+        let twins = self.twins(&snapshot.before, snapshot.after.as_ref().unwrap_or(&intent.source))?;
+        intent.paths.retain(|path| !twins.contains(path));
+        intent.source.retain(|path, _| !twins.contains(path));
         self.verify_tree_blobs(&intent.target, &intent.paths)?;
         // Only a previously interrupted replay can have unpublished stages.
         self.cleanup_restore_stages(&intent)?;

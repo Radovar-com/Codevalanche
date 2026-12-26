@@ -86,7 +86,7 @@ pub(crate) fn is_internal_path(path: &Path) -> bool {
 /// while it was taken, or are sockets, pipes or devices. Undo never touches
 /// them or anything below them.
 #[path = "turn_volatile.rs"]
-mod volatile;
+pub(crate) mod volatile;
 pub(crate) use volatile::Volatile;
 pub(crate) fn is_volatile(volatile: &Volatile, path: &Path) -> bool {
     volatile.covers(path)

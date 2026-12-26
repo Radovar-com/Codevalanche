@@ -28,7 +28,7 @@ thread_local! {
 
 /// One name for every spelling the volume takes as the same. Only pairs of one UTF-16 unit that
 /// turn into each other both ways: `ß` and `SS`, or `ς` and `Σ`, are different files.
-fn key(path: &Path) -> PathBuf {
+pub(crate) fn key(path: &Path) -> PathBuf {
     fn fold(letter: char) -> char {
         let mut upper = letter.to_uppercase();
         match (upper.next(), upper.next()) {

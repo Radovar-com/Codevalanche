@@ -15,6 +15,7 @@
 pub use versions::FileVersion;
 pub use selection::UndoChoices;
 use history::{blob_refs, RetentionEntry};
+use nodes::Listings;
 #[path = "turn_recovery.rs"] mod turn_recovery;
 #[path = "turn_remove.rs"] mod turn_remove;
 #[path = "turn_nodes.rs"] mod nodes;
@@ -539,12 +540,23 @@ impl TurnStore {
     /// Re-adds baseline paths the new capture no longer sees (ignore rules
     /// changed); a path that is busy right now is excluded instead.
     fn keep_baseline(&self, before: &Tree, after: &mut Tree, volatile: &mut Volatile) -> FsResult<()> {
+        let mut new_names = None;
+        let mut listings = Listings::new();
         for path in before.keys() {
             if after.contains_key(path) || is_volatile(volatile, path) {
                 continue;
             }
             match self.kept_node(path) {
                 Ok(Some(node)) => {
+                    // The same file under a name changed only in case is one file, not two.
+                    let new_names = new_names.get_or_insert_with(|| {
+                        after.keys().filter(|name| !before.contains_key(*name)).map(|name| (turn_tree::volatile::key(name), name.clone())).collect::<BTreeMap<_, _>>()
+                    });
+                    if let Some(other) = new_names.get(&turn_tree::volatile::key(path)) {
+                        if !self.is_spelled(path, &mut listings)? {
+                            after.remove(other);
+                        }
+                    }
                     after.insert(path.clone(), node);
                 }
                 Ok(None) => {}
@@ -603,7 +615,7 @@ impl TurnStore {
     ) -> FsResult<TurnRecord> {
         // Asked again after a crash, the same Undo is the one just finished.
         let resumed = self.settle_restore()?.is_some_and(|resumed| resumed == id);
-        let snapshot = self.read(id)?;
+        let mut snapshot = self.read(id)?;
         if resumed && requested.is_none() {
             return Ok(snapshot.record);
         }
@@ -620,12 +632,17 @@ impl TurnStore {
             return Err(state_error("turn is not in the requested undo or redo state"));
         }
         let selected = self.select_paths(&snapshot, requested)?;
-        let paths = if selected.is_empty() {
+        let twins = snapshot.after.as_ref().map(|after| self.twins(&snapshot.before, after)).transpose()?.unwrap_or_default();
+        if let Some(after) = &mut snapshot.after {
+            after.retain(|path, _| !twins.contains(path));
+        }
+        let mut paths = if selected.is_empty() {
             let after = snapshot.after.as_ref().ok_or_else(|| state_error("turn has no completed snapshot"))?;
             restore_paths(&snapshot.before, after, &snapshot.volatile)
         } else {
             selection::selected_restore_paths(&snapshot, &selected)?
         };
+        paths.retain(|path| !twins.contains(path));
         let after = snapshot.after.ok_or_else(|| state_error("turn has no completed snapshot"))?;
         let (mut source, mut target) = if next == TurnStatus::Undone {
             (after, snapshot.before)

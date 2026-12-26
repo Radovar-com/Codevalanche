@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "ለዚህ የAI መተግበሪያ ፈቃዶቹን ይምረጡ፣ ከዚያ እንደገና ይሞክሩ።",
   "studio.runStatus.failureNativePermissionInvalid": "የተቀመጠው የፈቃድ መገለጫ ከዚህ የAI መተግበሪያ ጋር አይዛመድም። የአሁኑን መገለጫ ይምረጡ፣ ከዚያ እንደገና ይሞክሩ።",
   "studio.runStatus.failureConnectionApiKeyRequired": "ይህ ግንኙነት የራሱ የAPI ቁልፍ ይፈልጋል። ቁልፉን በ“የእርስዎ AIዎች” ውስጥ ይጨምሩ፣ ከዚያ እንደገና ይሞክሩ።",
+  "studio.runStatus.failureAgentGaveNoReason": "የAI መተግበሪያው ምክንያቱን ሳይገልጽ ክንውኑን አጠናቋል። እንደገና ይሞክሩ ወይም ሌላ ሞዴል ይምረጡ።",
   "studio.failure.filePath": "ይህ ፋይል የተጠበቀ ወይም ከፕሮጀክቱ ውጭ ነው። በፕሮጀክቱ ውስጥ ያለ መደበኛ ፋይል ይምረጡና እንደገና ይሞክሩ።",
   "studio.failure.actionFailed": "Codevalanche ይህን እርምጃ ማጠናቀቅ አልቻለም። እንደገና ይሞክሩ፤ አሁንም ካልተሳካ መተግበሪያውን እንደገና ይክፈቱ።",
   "studio.failure.fileRead": "ፋይሉ ሊከፈት አልቻለም። አሁንም መኖሩን ይፈትሹና እንደገና ይሞክሩ።",

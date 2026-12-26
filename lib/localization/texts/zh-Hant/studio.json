@@ -4521,6 +4521,7 @@
   "studio.runStatus.failureNativePermissionRequired": "請選擇此 AI 應用程式的權限，然後重試。",
   "studio.runStatus.failureNativePermissionInvalid": "儲存的權限設定檔與此 AI 應用程式不符。請選擇目前有效的設定檔，然後重試。",
   "studio.runStatus.failureConnectionApiKeyRequired": "此連線需要自己的 API 金鑰。請在「你的 AI」中新增金鑰，然後重試。",
+  "studio.runStatus.failureAgentGaveNoReason": "AI 應用程式未說明原因就結束了執行。請再試一次，或選擇其他模型。",
   "studio.failure.filePath": "此檔案受到保護或位於專案之外。請選擇專案內的一般檔案，然後重試。",
   "studio.failure.actionFailed": "Codevalanche 未能完成此操作。請再試一次；若仍然失敗，請重新開啟應用程式。",
   "studio.failure.fileRead": "無法開啟檔案。請確認檔案仍然存在，然後再試一次。",

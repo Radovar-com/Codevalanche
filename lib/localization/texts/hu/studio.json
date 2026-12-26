@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Válassza ki az AI-alkalmazás engedélyeit, majd próbálja újra.",
   "studio.runStatus.failureNativePermissionInvalid": "A mentett engedélyprofil nem illik ehhez az AI-alkalmazáshoz. Válasszon egy jelenlegi profilt, majd próbálja újra.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Ehhez a kapcsolathoz saját API-kulcs kell. Adja hozzá a kulcsot a Saját AI-k részben, majd próbálja újra.",
+  "studio.runStatus.failureAgentGaveNoReason": "Az AI-alkalmazás magyarázat nélkül fejezte be a futást. Próbálja újra, vagy válasszon másik modellt.",
   "studio.failure.filePath": "Ez a fájl védett, vagy a projekten kívül van. Válasszon rendes fájlt a projekten belül, és próbálja újra.",
   "studio.failure.actionFailed": "A Codevalanche nem tudta végrehajtani a műveletet. Próbálja újra; ha továbbra sem sikerül, nyissa meg újra az alkalmazást.",
   "studio.failure.fileRead": "A fájlt nem sikerült megnyitni. Ellenőrizze, hogy megvan-e még, és próbálja újra.",

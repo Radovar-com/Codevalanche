@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "د دې AI اېپ لپاره اجازې وټاکئ، بیا هڅه وکړئ.",
   "studio.runStatus.failureNativePermissionInvalid": "خوندي شوی د اجازو پروفایل له دې AI اېپ سره سمون نه خوري. اوسنی پروفایل وټاکئ، بیا هڅه وکړئ.",
   "studio.runStatus.failureConnectionApiKeyRequired": "دا اتصال خپلې API کیلۍ ته اړتیا لري. کیلي په «ستاسو AI ګانې» کې ورزیاته کړئ، بیا هڅه وکړئ.",
+  "studio.runStatus.failureAgentGaveNoReason": "AI اېپ اجرا پرته له دې چې دلیل ووایي پای ته ورسوله. بیا هڅه وکړئ، یا بل ماډل وټاکئ.",
   "studio.failure.filePath": "دا فایل خوندي دی یا له پروژې بهر دی. په پروژه کې دننه عادي فایل وټاکئ او بیا هڅه وکړئ.",
   "studio.failure.actionFailed": "Codevalanche دا کړنه بشپړه نه کړای شوه. بیا هڅه وکړئ؛ که بیا ناکامه شي، اېپ بیا پرانیزئ.",
   "studio.failure.fileRead": "فایل پرانه نیستل شو. وګورئ چې لا هم شته او بیا هڅه وکړئ.",

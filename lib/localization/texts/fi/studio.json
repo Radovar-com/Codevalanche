@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Valitse käyttöoikeudet tälle tekoälysovellukselle ja yritä sitten uudelleen.",
   "studio.runStatus.failureNativePermissionInvalid": "Tallennettu käyttöoikeusprofiili ei vastaa tätä tekoälysovellusta. Valitse nykyinen profiili ja yritä sitten uudelleen.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Tämä yhteys tarvitsee oman API-avaimen. Lisää avain kohdassa Tekoälysi ja yritä sitten uudelleen.",
+  "studio.runStatus.failureAgentGaveNoReason": "Tekoälysovellus päätti ajon kertomatta syytä. Yritä uudelleen tai valitse toinen malli.",
   "studio.failure.filePath": "Tämä tiedosto on suojattu tai projektin ulkopuolella. Valitse tavallinen tiedosto projektin sisältä ja yritä uudelleen.",
   "studio.failure.actionFailed": "Codevalanche ei voinut suorittaa tätä toimintoa. Yritä uudelleen; jos se epäonnistuu yhä, avaa sovellus uudelleen.",
   "studio.failure.fileRead": "Tiedostoa ei voitu avata. Tarkista, että se on yhä olemassa, ja yritä uudelleen.",

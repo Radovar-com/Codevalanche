@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "ਇਸ AI ਐਪ ਲਈ ਇਜਾਜ਼ਤਾਂ ਚੁਣੋ, ਫਿਰ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "studio.runStatus.failureNativePermissionInvalid": "ਸੰਭਾਲੀ ਇਜਾਜ਼ਤ ਪ੍ਰੋਫਾਈਲ ਇਸ AI ਐਪ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ। ਕੋਈ ਮੌਜੂਦਾ ਪ੍ਰੋਫਾਈਲ ਚੁਣੋ, ਫਿਰ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "studio.runStatus.failureConnectionApiKeyRequired": "ਇਸ ਕਨੈਕਸ਼ਨ ਨੂੰ ਆਪਣੀ API ਕੁੰਜੀ ਚਾਹੀਦੀ ਹੈ। “ਤੁਹਾਡੇ AI” ਵਿੱਚ ਕੁੰਜੀ ਜੋੜੋ, ਫਿਰ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  "studio.runStatus.failureAgentGaveNoReason": "AI ਐਪ ਨੇ ਕਾਰਨ ਦੱਸੇ ਬਿਨਾਂ ਰਨ ਖਤਮ ਕਰ ਦਿੱਤਾ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ, ਜਾਂ ਕੋਈ ਹੋਰ ਮਾਡਲ ਚੁਣੋ।",
   "studio.failure.filePath": "ਇਹ ਫਾਈਲ ਸੁਰੱਖਿਅਤ ਹੈ ਜਾਂ ਪ੍ਰੋਜੈਕਟ ਤੋਂ ਬਾਹਰ ਹੈ। ਪ੍ਰੋਜੈਕਟ ਦੇ ਅੰਦਰ ਕੋਈ ਆਮ ਫਾਈਲ ਚੁਣੋ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "studio.failure.actionFailed": "Codevalanche ਇਹ ਕਾਰਵਾਈ ਪੂਰੀ ਨਹੀਂ ਕਰ ਸਕਿਆ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ; ਜੇ ਇਹ ਫਿਰ ਵੀ ਅਸਫਲ ਹੋਵੇ, ਤਾਂ ਐਪ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ।",
   "studio.failure.fileRead": "ਫਾਈਲ ਨਹੀਂ ਖੋਲ੍ਹੀ ਜਾ ਸਕੀ। ਜਾਂਚੋ ਕਿ ਇਹ ਅਜੇ ਵੀ ਮੌਜੂਦ ਹੈ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",

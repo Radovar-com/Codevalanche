@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Khetha izimvume zale app ye-AI, bese uzama futhi.",
   "studio.runStatus.failureNativePermissionInvalid": "Iphrofayela yezimvume elondoloziwe ayihambisani nale app ye-AI. Khetha iphrofayela yamanje, bese uzama futhi.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Lolu xhumano ludinga ukhiye walo we-API. Engeza ukhiye kokuthi \"Ama-AI akho\", bese uzama futhi.",
+  "studio.runStatus.failureAgentGaveNoReason": "I-app ye-AI iqede ukusebenza ngaphandle kokuchaza ukuthi kungani. Zama futhi, noma ukhethe enye imodeli.",
   "studio.failure.filePath": "Leli fayela livikelwe noma lingaphandle kwephrojekthi. Khetha ifayela elijwayelekile ngaphakathi kwephrojekthi bese uzama futhi.",
   "studio.failure.actionFailed": "I-Codevalanche ayikwazanga ukuphothula lesi senzo. Zama futhi; uma sisehluleka, vula i-app futhi.",
   "studio.failure.fileRead": "Ifayela alikwazanga ukuvulwa. Hlola ukuthi lisekhona bese uzama futhi.",

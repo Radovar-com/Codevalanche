@@ -7280,6 +7280,7 @@
   "studio.runStatus.failureNativePermissionRequired": "250d6556",
   "studio.runStatus.failureNativePermissionInvalid": "952be064",
   "studio.runStatus.failureConnectionApiKeyRequired": "2c8352b5",
+  "studio.runStatus.failureAgentGaveNoReason": "bdd52b9e",
   "studio.failure.filePath": "566c83f9",
   "studio.failure.actionFailed": "018bb3b3",
   "studio.failure.fileRead": "9a468ada",

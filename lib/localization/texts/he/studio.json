@@ -4701,6 +4701,7 @@
   "studio.runStatus.failureNativePermissionRequired": "יש לבחור את ההרשאות לאפליקציית ה-AI הזו ואז לנסות שוב.",
   "studio.runStatus.failureNativePermissionInvalid": "פרופיל ההרשאות השמור לא מתאים לאפליקציית ה-AI הזו. יש לבחור פרופיל עדכני ואז לנסות שוב.",
   "studio.runStatus.failureConnectionApiKeyRequired": "לחיבור הזה נדרש מפתח API משלו. יש להוסיף את המפתח ב\"כלי ה-AI שלך\" ואז לנסות שוב.",
+  "studio.runStatus.failureAgentGaveNoReason": "אפליקציית ה-AI סיימה את ההרצה בלי להסביר למה. כדאי לנסות שוב או לבחור מודל אחר.",
   "studio.failure.filePath": "הקובץ הזה מוגן או מחוץ לפרויקט. יש לבחור קובץ רגיל בתוך הפרויקט ולנסות שוב.",
   "studio.failure.actionFailed": "Codevalanche לא הצליח להשלים את הפעולה הזו. כדאי לנסות שוב; אם היא עדיין נכשלת, יש לפתוח מחדש את האפליקציה.",
   "studio.failure.fileRead": "לא ניתן היה לפתוח את הקובץ. יש לוודא שהוא עדיין קיים ולנסות שוב.",

@@ -4521,6 +4521,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Yan àwọn ìgbàláàyè fún áàpù AI yìí, lẹ́yìn náà tún gbìyànjú.",
   "studio.runStatus.failureNativePermissionInvalid": "Àkọsílẹ̀ ìgbàláàyè tí a fi pamọ́ kò bá áàpù AI yìí mu. Yan àkọsílẹ̀ lọ́wọ́lọ́wọ́, lẹ́yìn náà tún gbìyànjú.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Ìsopọ̀ yìí nílò kọ́kọ́rọ́ API tirẹ̀. Fi kọ́kọ́rọ́ náà kún un nínú Àwọn AI rẹ, lẹ́yìn náà tún gbìyànjú.",
+  "studio.runStatus.failureAgentGaveNoReason": "Áàpù AI parí ìṣiṣẹ́ láìṣàlàyé ìdí. Tún gbìyànjú, tàbí yan àwòṣe mìíràn.",
   "studio.failure.filePath": "A dáàbò bo fáìlì yìí tàbí ó wà lóde iṣẹ́ àkànṣe. Yan fáìlì lásán nínú iṣẹ́ àkànṣe kí o sì tún gbìyànjú.",
   "studio.failure.actionFailed": "Kò ṣeé ṣe fún Codevalanche láti parí ìgbésẹ̀ yìí. Tún gbìyànjú; tí ó bá ṣì kùnà, tún áàpù náà ṣí.",
   "studio.failure.fileRead": "Kò ṣeé ṣe láti ṣí fáìlì náà. Ṣàyẹ̀wò pé ó ṣì wà kí o sì tún gbìyànjú.",

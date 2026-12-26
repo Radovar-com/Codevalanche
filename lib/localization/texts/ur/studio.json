@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "اس AI ایپ کے لیے اجازتیں منتخب کریں، پھر دوبارہ کوشش کریں۔",
   "studio.runStatus.failureNativePermissionInvalid": "اجازتوں کا محفوظ پروفائل اس AI ایپ سے نہیں ملتا۔ موجودہ پروفائل منتخب کریں، پھر دوبارہ کوشش کریں۔",
   "studio.runStatus.failureConnectionApiKeyRequired": "اس کنکشن کو اپنی API کلید چاہیے۔ “آپ کے AI” میں کلید شامل کریں، پھر دوبارہ کوشش کریں۔",
+  "studio.runStatus.failureAgentGaveNoReason": "AI ایپ نے وجہ بتائے بغیر رن ختم کر دیا۔ دوبارہ کوشش کریں، یا کوئی اور ماڈل منتخب کریں۔",
   "studio.failure.filePath": "یہ فائل محفوظ شدہ ہے یا پروجیکٹ سے باہر ہے۔ پروجیکٹ کے اندر کوئی عام فائل منتخب کر کے دوبارہ کوشش کریں۔",
   "studio.failure.actionFailed": "Codevalanche یہ کارروائی مکمل نہیں کر سکا۔ دوبارہ کوشش کریں؛ اگر پھر بھی ناکام ہو تو ایپ دوبارہ کھولیں۔",
   "studio.failure.fileRead": "فائل نہیں کھل سکی۔ دیکھیں کہ یہ اب بھی موجود ہے اور دوبارہ کوشش کریں۔",

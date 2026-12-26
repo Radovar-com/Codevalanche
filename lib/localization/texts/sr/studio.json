@@ -4701,6 +4701,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Изаберите дозволе за ову AI апликацију, па пробајте поново.",
   "studio.runStatus.failureNativePermissionInvalid": "Сачувани профил дозвола не одговара овој AI апликацији. Изаберите тренутни профил, па пробајте поново.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Овој вези треба сопствени API кључ. Додајте кључ у „Ваши AI“, па пробајте поново.",
+  "studio.runStatus.failureAgentGaveNoReason": "AI апликација је завршила покретање без објашњења. Пробајте поново или изаберите други модел.",
   "studio.failure.filePath": "Ова датотека је заштићена или је ван пројекта. Изаберите обичну датотеку унутар пројекта и пробајте поново.",
   "studio.failure.actionFailed": "Codevalanche није успео да доврши ову радњу. Пробајте поново; ако и даље не успева, поново отворите апликацију.",
   "studio.failure.fileRead": "Отварање датотеке није успело. Проверите да ли још постоји и пробајте поново.",

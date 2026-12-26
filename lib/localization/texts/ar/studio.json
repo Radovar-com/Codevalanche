@@ -4971,6 +4971,7 @@
   "studio.runStatus.failureNativePermissionRequired": "اختر الأذونات لتطبيق الذكاء الاصطناعي هذا، ثم حاول مجددًا.",
   "studio.runStatus.failureNativePermissionInvalid": "ملف تعريف الأذونات المحفوظ لا يتطابق مع تطبيق الذكاء الاصطناعي هذا. اختر ملف تعريف حاليًا، ثم حاول مجددًا.",
   "studio.runStatus.failureConnectionApiKeyRequired": "يحتاج هذا الاتصال إلى مفتاح API خاص به. أضف المفتاح في «أنظمة الذكاء الاصطناعي لديك»، ثم حاول مجددًا.",
+  "studio.runStatus.failureAgentGaveNoReason": "أنهى تطبيق الذكاء الاصطناعي التشغيل دون أن يوضح السبب. حاول مرة أخرى، أو اختر نموذجًا آخر.",
   "studio.failure.filePath": "هذا الملف محمي أو خارج المشروع. اختر ملفًا عاديًا داخل المشروع وحاول مجددًا.",
   "studio.failure.actionFailed": "تعذّر على Codevalanche إكمال هذا الإجراء. حاول مجددًا، وإذا استمرت المشكلة فأعد فتح التطبيق.",
   "studio.failure.fileRead": "تعذّر فتح الملف. تأكد من أنه ما زال موجودًا وحاول مجددًا.",

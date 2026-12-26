@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Zaɓi izinin wannan manhajar AI, sannan ka sake gwadawa.",
   "studio.runStatus.failureNativePermissionInvalid": "Bayanin izini da aka ajiye bai dace da wannan manhajar AI ba. Zaɓi bayanin yanzu, sannan ka sake gwadawa.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Wannan haɗin yana buƙatar nasa maɓallin API. Ƙara maɓallin a AI ɗinka, sannan ka sake gwadawa.",
+  "studio.runStatus.failureAgentGaveNoReason": "Manhajar AI ta gama gudanarwar ba tare da bayyana dalili ba. Sake gwadawa, ko zaɓi wani samfuri.",
   "studio.failure.filePath": "Wannan fayil yana da kariya ko yana wajen furojet. Zaɓi fayil na yau da kullum a cikin furojet ka sake gwadawa.",
   "studio.failure.actionFailed": "Codevalanche ya kasa kammala wannan aikin. Sake gwadawa; idan har yanzu ya gaza, sake buɗe manhajar.",
   "studio.failure.fileRead": "An kasa buɗe fayil ɗin. Tabbatar yana nan har yanzu ka sake gwadawa.",

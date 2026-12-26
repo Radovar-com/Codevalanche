@@ -77,7 +77,7 @@ export const CODEVALANCHE_RUST_FAILURE_CODE_ENTRIES: readonly Entry[] = [
     "zcode_native_execution_context_unsupported",
   ]),
   // ZCode (`zcode/admission.rs`, `actors/zcode.rs`).
-  ...codes("studio.runStatus.failureStepLimit", ["error_max_turns", "error_max_tool_calls"]),
+  ...codes("studio.runStatus.failureStepLimit", ["error_max_turns", "error_max_tool_calls", "acp_turn_step_cap"]),
   ...codes("studio.runStatus.failureBudgetExhausted", ["error_max_budget"]),
   ...codes("studio.runStatus.failureHarnessStopped", ["error_during_execution", "zcode_native_admission_failed"]),
   ...codes("studio.runStatus.failureHarnessBusy", ["zcode_native_session_busy"]),
@@ -91,7 +91,7 @@ export const CODEVALANCHE_RUST_FAILURE_CODE_ENTRIES: readonly Entry[] = [
   ...codes("studio.runStatus.failureSignInRequired", ["zai_not_signed_in"]),
   ...codes("studio.runStatus.failureUsageLimit", ["zai_quota_unavailable"]),
   ...codes("studio.runStatus.failureContextWindow", ["zai_context_exceeded", "zai_request_too_large"]),
-  ...codes("studio.runStatus.failureContentDeclined", ["zai_content_sensitive"]),
+  ...codes("studio.runStatus.failureContentDeclined", ["zai_content_sensitive", "acp_turn_declined"]),
   ...codes("studio.runStatus.failureProviderUnavailable", [
     "zai_network_error", "zai_request_failed", "grok_network_error", "grok_http_error", "grok_stream_incomplete", "grok_timeout",
     "gemini_request_failed", "gemini_endpoint_invalid",

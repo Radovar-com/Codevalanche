@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Eeyyamawwan appii AI kanaa filadhu, sana booda ammas yaali.",
   "studio.runStatus.failureNativePermissionInvalid": "Piroofaayiliin eeyyamaa olkaa'ame appii AI kana wajjin hin walsimu. Piroofaayilii ammaa filadhu, sana booda ammas yaali.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Wal qunnamtiin kun furtuu API mataa isaa barbaada. “AI kee” keessatti furtuu sana dabali, sana booda ammas yaali.",
+  "studio.runStatus.failureAgentGaveNoReason": "Appiin AI sababa utuu hin ibsin raawwii xumure. Ammas yaali, ykn moodela biraa filadhu.",
   "studio.failure.filePath": "Faayiliin kun eegumsa qaba ykn pirojektii alatti argama. Faayilii idilee pirojektii keessa jiru filadhuutii ammas yaali.",
   "studio.failure.actionFailed": "Codevalanche gocha kana xumuruu hin dandeenye. Ammas yaali; yoo ammallee kufe, appii irra deebi'ii bani.",
   "studio.failure.fileRead": "Faayiliin banamuu hin dandeenye. Ammallee jiraachuu isaa sakatta'iitii ammas yaali.",

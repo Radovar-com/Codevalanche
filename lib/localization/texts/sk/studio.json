@@ -4791,6 +4791,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Vyberte povolenia pre túto aplikáciu AI a skúste to znova.",
   "studio.runStatus.failureNativePermissionInvalid": "Uložený profil povolení nezodpovedá tejto aplikácii AI. Vyberte aktuálny profil a skúste to znova.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Toto pripojenie potrebuje vlastný kľúč API. Pridajte ho vo „Vašich AI“ a skúste to znova.",
+  "studio.runStatus.failureAgentGaveNoReason": "Aplikácia AI ukončila beh bez vysvetlenia. Skúste to znova alebo vyberte iný model.",
   "studio.failure.filePath": "Tento súbor je chránený alebo mimo projektu. Vyberte bežný súbor v rámci projektu a skúste to znova.",
   "studio.failure.actionFailed": "Codevalanche nedokázal dokončiť túto akciu. Skúste to znova; ak to stále zlyháva, znova otvorte aplikáciu.",
   "studio.failure.fileRead": "Súbor sa nepodarilo otvoriť. Skontrolujte, či stále existuje, a skúste to znova.",

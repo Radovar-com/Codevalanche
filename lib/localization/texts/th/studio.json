@@ -4521,6 +4521,7 @@
   "studio.runStatus.failureNativePermissionRequired": "เลือกสิทธิ์สำหรับแอป AI นี้ แล้วลองอีกครั้ง",
   "studio.runStatus.failureNativePermissionInvalid": "โปรไฟล์สิทธิ์ที่บันทึกไว้ไม่ตรงกับแอป AI นี้ เลือกโปรไฟล์ปัจจุบัน แล้วลองอีกครั้ง",
   "studio.runStatus.failureConnectionApiKeyRequired": "การเชื่อมต่อนี้ต้องมีคีย์ API ของตัวเอง เพิ่มคีย์ใน AI ของคุณ แล้วลองอีกครั้ง",
+  "studio.runStatus.failureAgentGaveNoReason": "แอป AI จบการรันโดยไม่บอกเหตุผล ลองอีกครั้ง หรือเลือกโมเดลอื่น",
   "studio.failure.filePath": "ไฟล์นี้ได้รับการปกป้องหรืออยู่นอกโปรเจกต์ เลือกไฟล์ปกติภายในโปรเจกต์แล้วลองอีกครั้ง",
   "studio.failure.actionFailed": "Codevalanche ดำเนินการนี้ไม่สำเร็จ ลองอีกครั้ง หากยังไม่สำเร็จ ให้เปิดแอปใหม่",
   "studio.failure.fileRead": "เปิดไฟล์ไม่สำเร็จ ตรวจสอบว่าไฟล์ยังอยู่แล้วลองอีกครั้ง",

@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Kies de toestemmingen voor deze AI-app en probeer het opnieuw.",
   "studio.runStatus.failureNativePermissionInvalid": "Het opgeslagen toestemmingsprofiel past niet bij deze AI-app. Kies een actueel profiel en probeer het opnieuw.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Deze verbinding heeft een eigen API-sleutel nodig. Voeg de sleutel toe in Jouw AI's en probeer het opnieuw.",
+  "studio.runStatus.failureAgentGaveNoReason": "De AI-app beëindigde de run zonder uitleg. Probeer het opnieuw of kies een ander model.",
   "studio.failure.filePath": "Dit bestand is beveiligd of staat buiten het project. Kies een gewoon bestand binnen het project en probeer het opnieuw.",
   "studio.failure.actionFailed": "Codevalanche kan deze actie niet voltooien. Probeer het opnieuw; open de app opnieuw als het blijft mislukken.",
   "studio.failure.fileRead": "Kan het bestand niet openen. Controleer of het nog bestaat en probeer het opnieuw.",

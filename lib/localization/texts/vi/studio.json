@@ -4521,6 +4521,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Chọn quyền cho ứng dụng AI này rồi thử lại.",
   "studio.runStatus.failureNativePermissionInvalid": "Hồ sơ quyền đã lưu không khớp với ứng dụng AI này. Chọn hồ sơ hiện tại rồi thử lại.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Kết nối này cần khóa API riêng. Thêm khóa trong AI của bạn rồi thử lại.",
+  "studio.runStatus.failureAgentGaveNoReason": "Ứng dụng AI đã kết thúc lần chạy mà không giải thích lý do. Hãy thử lại hoặc chọn mô hình khác.",
   "studio.failure.filePath": "Tệp này được bảo vệ hoặc nằm ngoài dự án. Hãy chọn một tệp thông thường trong dự án rồi thử lại.",
   "studio.failure.actionFailed": "Codevalanche không thể hoàn tất thao tác này. Hãy thử lại; nếu vẫn lỗi, hãy mở lại ứng dụng.",
   "studio.failure.fileRead": "Không mở được tệp. Hãy kiểm tra xem tệp còn tồn tại không rồi thử lại.",

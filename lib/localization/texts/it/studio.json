@@ -4672,6 +4672,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Scegli le autorizzazioni per questa app di IA, poi riprova.",
   "studio.runStatus.failureNativePermissionInvalid": "Il profilo di autorizzazioni salvato non corrisponde a questa app di IA. Scegli un profilo attuale, quindi riprova.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Questa connessione richiede una propria chiave API. Aggiungila in «Le tue IA», quindi riprova.",
+  "studio.runStatus.failureAgentGaveNoReason": "L’app di IA ha terminato l’esecuzione senza spiegare perché. Riprova o scegli un altro modello.",
   "studio.failure.filePath": "Questo file è protetto o si trova fuori dal progetto. Scegli un normale file nel progetto e riprova.",
   "studio.failure.actionFailed": "Codevalanche non ha potuto completare questa azione. Riprova; se il problema persiste, riapri l’applicazione.",
   "studio.failure.fileRead": "Impossibile aprire il file. Verifica che esista ancora e riprova.",

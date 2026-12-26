@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Choose the permissions for this AI app, then try again.",
   "studio.runStatus.failureNativePermissionInvalid": "The saved permission profile does not match this AI app. Choose a current profile, then try again.",
   "studio.runStatus.failureConnectionApiKeyRequired": "This connection needs its own API key. Add the key in Your AIs, then try again.",
+  "studio.runStatus.failureAgentGaveNoReason": "The AI app ended the run without explaining why. Try again, or choose another model.",
   "studio.failure.filePath": "This file is protected or outside the project. Choose an ordinary file inside the project and try again.",
   "studio.failure.actionFailed": "Codevalanche could not complete this action. Try again; if it still fails, reopen the app.",
   "studio.failure.fileRead": "The file could not be opened. Check that it still exists and try again.",

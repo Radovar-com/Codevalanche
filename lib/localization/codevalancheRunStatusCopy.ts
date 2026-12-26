@@ -188,6 +188,7 @@ const CODEVALANCHE_RUN_FAILURE_CODE_SENTENCE_KEYS = [
   "studio.runStatus.failureBudgetExhausted",
   "studio.runStatus.failureWorkspaceBudgetExhausted",
   "studio.runStatus.failureHarnessStopped",
+  "studio.runStatus.failureAgentGaveNoReason",
   "studio.runStatus.failureSessionUnconfirmed",
   "studio.runStatus.failureSessionGone",
   "studio.runStatus.failureCodexSettingsLinked",
@@ -406,6 +407,9 @@ const LOCALIZABLE_BODY_KEYS: readonly CodevalancheRunStatusKey[] = [
   // 22 Dec 2026: the rest of `transcript.rs` `unanswered_failure`'s sentences,
   // written alone in English; read in the reader's language (a paired PC too).
   "studio.runStatus.failureUnanswered",
+  "studio.runStatus.failureAgentGaveNoReason",
+  "studio.runStatus.failureContentDeclined",
+  "studio.runStatus.failureStepLimit",
   "studio.runStatus.failureProviderUnavailable",
   "studio.runStatus.failureLocalEngineNotStarted",
   "studio.runStatus.failureLocalEngineRefused",

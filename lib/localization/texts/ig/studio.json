@@ -4521,6 +4521,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Họrọ ikike maka ngwa AI a, wee nwaa ọzọ.",
   "studio.runStatus.failureNativePermissionInvalid": "Profaịlụ ikike echekwara adabaghị na ngwa AI a. Họrọ profaịlụ dị ugbu a, wee nwaa ọzọ.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Njikọ a chọrọ igodo API nke ya. Tinye igodo ahụ na AI gị, wee nwaa ọzọ.",
+  "studio.runStatus.failureAgentGaveNoReason": "Ngwa AI kwụsịrị ọgbụgba ahụ na-akọwaghị ihe mere. Nwaa ọzọ, ma ọ bụ họrọ model ọzọ.",
   "studio.failure.filePath": "Echebere faịlụ a ma ọ bụ ọ dị n'èzí ọrụ ngo ahụ. Họrọ faịlụ nkịtị n'ime ọrụ ngo ahụ ma nwaa ọzọ.",
   "studio.failure.actionFailed": "Codevalanche enwelighị ike imecha omume a. Nwaa ọzọ; ọ bụrụ na ọ ka dara ada, mepee ngwa ahụ ọzọ.",
   "studio.failure.fileRead": "Enwelighị ike imepe faịlụ ahụ. Lelee na ọ ka dị ma nwaa ọzọ.",

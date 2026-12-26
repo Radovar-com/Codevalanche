@@ -4521,6 +4521,7 @@
   "studio.runStatus.failureNativePermissionRequired": "ជ្រើសរើសការអនុញ្ញាតសម្រាប់កម្មវិធី AI នេះ រួចព្យាយាមម្ដងទៀត។",
   "studio.runStatus.failureNativePermissionInvalid": "ទម្រង់ការអនុញ្ញាតដែលបានរក្សាទុកមិនត្រូវនឹងកម្មវិធី AI នេះទេ។ ជ្រើសរើសទម្រង់បច្ចុប្បន្ន រួចព្យាយាមម្ដងទៀត។",
   "studio.runStatus.failureConnectionApiKeyRequired": "ការតភ្ជាប់នេះត្រូវការសោ API ផ្ទាល់របស់វា។ បន្ថែមសោក្នុង AI របស់អ្នក រួចព្យាយាមម្ដងទៀត។",
+  "studio.runStatus.failureAgentGaveNoReason": "កម្មវិធី AI បានបញ្ចប់ការដំណើរការដោយមិនពន្យល់ពីមូលហេតុ។ សូមព្យាយាមម្ដងទៀត ឬជ្រើសរើសម៉ូដែលផ្សេង។",
   "studio.failure.filePath": "ឯកសារនេះត្រូវបានការពារ ឬស្ថិតនៅក្រៅគម្រោង។ ជ្រើសរើសឯកសារធម្មតានៅក្នុងគម្រោង ហើយព្យាយាមម្ដងទៀត។",
   "studio.failure.actionFailed": "Codevalanche បញ្ចប់សកម្មភាពនេះមិនបានទេ។ សូមព្យាយាមម្ដងទៀត; បើវានៅតែបរាជ័យ សូមបើកកម្មវិធីឡើងវិញ។",
   "studio.failure.fileRead": "បើកឯកសារមិនបានទេ។ ពិនិត្យថាវានៅតែមាន ហើយព្យាយាមម្ដងទៀត។",

@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Vælg tilladelserne for denne AI-app, og prøv så igen.",
   "studio.runStatus.failureNativePermissionInvalid": "Den gemte tilladelsesprofil passer ikke til denne AI-app. Vælg en aktuel profil, og prøv så igen.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Denne forbindelse kræver sin egen API-nøgle. Tilføj nøglen i Dine AI'er, og prøv så igen.",
+  "studio.runStatus.failureAgentGaveNoReason": "AI-appen afsluttede kørslen uden at forklare hvorfor. Prøv igen, eller vælg en anden model.",
   "studio.failure.filePath": "Filen er beskyttet eller ligger uden for projektet. Vælg en almindelig fil inden i projektet, og prøv igen.",
   "studio.failure.actionFailed": "Codevalanche kunne ikke gennemføre handlingen. Prøv igen; hvis det stadig mislykkes, så åbn appen igen.",
   "studio.failure.fileRead": "Filen kunne ikke åbnes. Tjek, at den stadig findes, og prøv igen.",

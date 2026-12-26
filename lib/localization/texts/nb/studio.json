@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Velg tillatelsene for denne KI-appen, og prøv på nytt.",
   "studio.runStatus.failureNativePermissionInvalid": "Den lagrede tillatelsesprofilen samsvarer ikke med denne KI-appen. Velg en gjeldende profil, og prøv på nytt.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Denne tilkoblingen trenger sin egen API-nøkkel. Legg til nøkkelen i KI-ene dine, og prøv på nytt.",
+  "studio.runStatus.failureAgentGaveNoReason": "KI-appen avsluttet kjøringen uten å forklare hvorfor. Prøv på nytt, eller velg en annen modell.",
   "studio.failure.filePath": "Denne filen er beskyttet eller utenfor prosjektet. Velg en vanlig fil inne i prosjektet, og prøv på nytt.",
   "studio.failure.actionFailed": "Codevalanche kunne ikke fullføre denne handlingen. Prøv på nytt; hvis det fortsatt mislykkes, åpner du appen på nytt.",
   "studio.failure.fileRead": "Filen kunne ikke åpnes. Sjekk at den fortsatt finnes, og prøv på nytt.",

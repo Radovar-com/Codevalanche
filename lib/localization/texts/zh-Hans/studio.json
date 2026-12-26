@@ -4521,6 +4521,7 @@
   "studio.runStatus.failureNativePermissionRequired": "请选择此 AI 应用的权限，然后重试。",
   "studio.runStatus.failureNativePermissionInvalid": "保存的权限配置与此 AI 应用不匹配。请选择当前有效的配置，然后重试。",
   "studio.runStatus.failureConnectionApiKeyRequired": "此连接需要自己的 API 密钥。请在“你的 AI”中添加密钥，然后重试。",
+  "studio.runStatus.failureAgentGaveNoReason": "AI 应用未说明原因就结束了运行。请重试，或选择其他模型。",
   "studio.failure.filePath": "此文件受保护或位于项目之外。请选择项目内的普通文件，然后重试。",
   "studio.failure.actionFailed": "Codevalanche 未能完成此操作。请重试；如果仍然失败，请重新打开应用。",
   "studio.failure.fileRead": "无法打开文件。请确认文件仍然存在，然后重试。",

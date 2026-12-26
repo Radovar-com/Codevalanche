@@ -4701,6 +4701,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Odaberite dopuštenja za ovu AI aplikaciju, a zatim pokušajte ponovno.",
   "studio.runStatus.failureNativePermissionInvalid": "Spremljeni profil dopuštenja ne odgovara ovoj AI aplikaciji. Odaberite trenutačni profil, a zatim pokušajte ponovno.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Ova veza treba vlastiti API ključ. Dodajte ključ u odjeljku Vaši AI-ji, a zatim pokušajte ponovno.",
+  "studio.runStatus.failureAgentGaveNoReason": "AI aplikacija završila je pokretanje bez objašnjenja. Pokušajte ponovno ili odaberite drugi model.",
   "studio.failure.filePath": "Ova je datoteka zaštićena ili je izvan projekta. Odaberite običnu datoteku unutar projekta i pokušajte ponovno.",
   "studio.failure.actionFailed": "Codevalanche nije uspio dovršiti ovu radnju. Pokušajte ponovno; ako i dalje ne uspijeva, ponovno otvorite aplikaciju.",
   "studio.failure.fileRead": "Datoteku nije bilo moguće otvoriti. Provjerite postoji li još i pokušajte ponovno.",

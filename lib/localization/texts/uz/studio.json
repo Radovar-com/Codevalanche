@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Bu AI ilovasi uchun ruxsatlarni tanlang, soʻng qayta urinib koʻring.",
   "studio.runStatus.failureNativePermissionInvalid": "Saqlangan ruxsat profili bu AI ilovasiga mos emas. Joriy profilni tanlang, soʻng qayta urinib koʻring.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Bu ulanishga oʻzining API kaliti kerak. Kalitni “AI xizmatlaringiz”da qoʻshing, soʻng qayta urinib koʻring.",
+  "studio.runStatus.failureAgentGaveNoReason": "AI ilovasi ishga tushirishni sababini tushuntirmasdan tugatdi. Qayta urinib koʻring yoki boshqa model tanlang.",
   "studio.failure.filePath": "Bu fayl himoyalangan yoki loyihadan tashqarida. Loyiha ichidagi oddiy faylni tanlab, qayta urinib koʻring.",
   "studio.failure.actionFailed": "Codevalanche bu amalni bajara olmadi. Qayta urinib koʻring; muammo takrorlansa, ilovani qayta oching.",
   "studio.failure.fileRead": "Faylni ochib boʻlmadi. U hali mavjudligini tekshirib, qayta urinib koʻring.",

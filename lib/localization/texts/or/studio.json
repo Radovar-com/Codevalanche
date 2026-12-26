@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "ଏହି AI ଆପ୍ ପାଇଁ ଅନୁମତି ବାଛି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   "studio.runStatus.failureNativePermissionInvalid": "ସେଭ୍ ଅନୁମତି ପ୍ରୋଫାଇଲ୍ ଏହି AI ଆପ୍ ସହ ମେଳ ଖାଉନାହିଁ। ବର୍ତ୍ତମାନର ପ୍ରୋଫାଇଲ୍ ବାଛି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   "studio.runStatus.failureConnectionApiKeyRequired": "ଏହି ସଂଯୋଗ ପାଇଁ ଏହାର ନିଜ API କୀ ଆବଶ୍ୟକ। “ଆପଣଙ୍କ AI” ରେ କୀ ଯୋଡ଼ି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
+  "studio.runStatus.failureAgentGaveNoReason": "AI ଆପ୍ କାରଣ ନବୁଝାଇ ରନ୍ ସମାପ୍ତ କଲା। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ, କିମ୍ବା ଅନ୍ୟ ମଡେଲ୍ ବାଛନ୍ତୁ।",
   "studio.failure.filePath": "ଏହି ଫାଇଲ୍ ସୁରକ୍ଷିତ ବା ପ୍ରୋଜେକ୍ଟ ବାହାରେ। ପ୍ରୋଜେକ୍ଟ ଭିତରେ ଏକ ସାଧାରଣ ଫାଇଲ୍ ବାଛି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   "studio.failure.actionFailed": "Codevalanche ଏହି କାର୍ଯ୍ୟ ସମାପ୍ତ କରିପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ; ତଥାପି ବିଫଳ ହେଲେ ଆପ୍ ପୁଣି ଖୋଲନ୍ତୁ।",
   "studio.failure.fileRead": "ଫାଇଲ୍ ଖୋଲିହେଲା ନାହିଁ। ଏହା ଏବେବି ଅଛି କି ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",

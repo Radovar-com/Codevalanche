@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "यस AI एपका अनुमति रोजेर फेरि प्रयास गर्नुहोस्।",
   "studio.runStatus.failureNativePermissionInvalid": "सुरक्षित अनुमति प्रोफाइल यस AI एपसँग मिल्दैन। हालको प्रोफाइल रोजेर फेरि प्रयास गर्नुहोस्।",
   "studio.runStatus.failureConnectionApiKeyRequired": "यो जडानलाई आफ्नै API कुञ्जी चाहिन्छ। “तपाईंका AI”मा कुञ्जी थपेर फेरि प्रयास गर्नुहोस्।",
+  "studio.runStatus.failureAgentGaveNoReason": "AI एपले कारण नबताई रन सक्यो। फेरि प्रयास गर्नुहोस्, वा अर्को मोडेल रोज्नुहोस्।",
   "studio.failure.filePath": "यो फाइल सुरक्षित गरिएको वा परियोजनाबाहिर छ। परियोजनाभित्रको सामान्य फाइल रोजेर फेरि प्रयास गर्नुहोस्।",
   "studio.failure.actionFailed": "Codevalanche ले यो कारबाही पूरा गर्न सकेन। फेरि प्रयास गर्नुहोस्; अझै विफल भए एप फेरि खोल्नुहोस्।",
   "studio.failure.fileRead": "फाइल खोल्न सकिएन। यो अझै छ भनी जाँच गरेर फेरि प्रयास गर्नुहोस्।",

@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Piliin ang mga pahintulot para sa AI app na ito, pagkatapos ay subukan ulit.",
   "studio.runStatus.failureNativePermissionInvalid": "Hindi tumutugma sa AI app na ito ang na-save na profile ng pahintulot. Pumili ng kasalukuyang profile, pagkatapos ay subukan ulit.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Kailangan ng koneksyong ito ng sarili nitong API key. Idagdag ang key sa Mga AI mo, pagkatapos ay subukan ulit.",
+  "studio.runStatus.failureAgentGaveNoReason": "Tinapos ng AI app ang run nang hindi ipinaliliwanag kung bakit. Subukan ulit, o pumili ng ibang model.",
   "studio.failure.filePath": "Protektado ang file na ito o nasa labas ng project. Pumili ng karaniwang file sa loob ng project at subukan ulit.",
   "studio.failure.actionFailed": "Hindi nakumpleto ng Codevalanche ang aksyong ito. Subukan ulit; kung mag-fail pa rin, buksan ulit ang app.",
   "studio.failure.fileRead": "Hindi nabuksan ang file. Tingnan kung nandoon pa ito at subukan ulit.",

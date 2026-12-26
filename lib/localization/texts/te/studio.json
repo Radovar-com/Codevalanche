@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "ఈ AI యాప్‌కు అనుమతులను ఎంచుకుని, మళ్లీ ప్రయత్నించండి.",
   "studio.runStatus.failureNativePermissionInvalid": "సేవ్ చేసిన అనుమతి ప్రొఫైల్ ఈ AI యాప్‌తో సరిపోలడం లేదు. ప్రస్తుత ప్రొఫైల్‌ను ఎంచుకుని, మళ్లీ ప్రయత్నించండి.",
   "studio.runStatus.failureConnectionApiKeyRequired": "ఈ కనెక్షన్‌కు దాని సొంత API కీ అవసరం. “మీ AIలు”లో కీని జోడించి, మళ్లీ ప్రయత్నించండి.",
+  "studio.runStatus.failureAgentGaveNoReason": "AI యాప్ కారణం చెప్పకుండానే రన్‌ను ముగించింది. మళ్లీ ప్రయత్నించండి లేదా మరో మోడల్‌ను ఎంచుకోండి.",
   "studio.failure.filePath": "ఈ ఫైల్ రక్షించబడింది లేదా ప్రాజెక్ట్ వెలుపల ఉంది. ప్రాజెక్ట్ లోపల సాధారణ ఫైల్‌ను ఎంచుకుని మళ్లీ ప్రయత్నించండి.",
   "studio.failure.actionFailed": "Codevalanche ఈ చర్యను పూర్తి చేయలేకపోయింది. మళ్లీ ప్రయత్నించండి; ఇంకా విఫలమైతే, యాప్‌ను మళ్లీ తెరవండి.",
   "studio.failure.fileRead": "ఫైల్‌ను తెరవడం సాధ్యపడలేదు. అది ఇంకా ఉందో లేదో తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.",

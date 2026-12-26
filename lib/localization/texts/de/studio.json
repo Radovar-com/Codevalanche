@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Wähle die Berechtigungen für diese KI-App und versuche es dann erneut.",
   "studio.runStatus.failureNativePermissionInvalid": "Das gespeicherte Berechtigungsprofil passt nicht zu dieser KI-App. Wähle ein aktuelles Profil und versuche es erneut.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Diese Verbindung benötigt einen eigenen API-Schlüssel. Füge ihn unter „Deine KIs“ hinzu und versuche es erneut.",
+  "studio.runStatus.failureAgentGaveNoReason": "Die KI-App hat den Lauf ohne Begründung beendet. Versuche es erneut oder wähle ein anderes Modell.",
   "studio.failure.filePath": "Diese Datei ist geschützt oder liegt außerhalb des Projekts. Wähle eine normale Datei im Projekt und versuche es erneut.",
   "studio.failure.actionFailed": "Codevalanche konnte diese Aktion nicht abschließen. Versuche es erneut. Bleibt das Problem bestehen, öffne die App erneut.",
   "studio.failure.fileRead": "Die Datei konnte nicht geöffnet werden. Prüfe, ob sie noch vorhanden ist, und versuche es erneut.",

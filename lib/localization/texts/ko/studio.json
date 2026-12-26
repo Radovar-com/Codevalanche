@@ -4521,6 +4521,7 @@
   "studio.runStatus.failureNativePermissionRequired": "이 AI 앱의 권한을 선택한 후 다시 시도하세요.",
   "studio.runStatus.failureNativePermissionInvalid": "저장된 권한 프로필이 이 AI 앱과 일치하지 않습니다. 현재 프로필을 선택한 후 다시 시도하세요.",
   "studio.runStatus.failureConnectionApiKeyRequired": "이 연결에는 자체 API 키가 필요합니다. 내 AI에서 키를 추가한 후 다시 시도하세요.",
+  "studio.runStatus.failureAgentGaveNoReason": "AI 앱이 이유를 설명하지 않고 실행을 끝냈습니다. 다시 시도하거나 다른 모델을 선택하세요.",
   "studio.failure.filePath": "이 파일은 보호되어 있거나 프로젝트 밖에 있습니다. 프로젝트 안의 일반 파일을 선택한 뒤 다시 시도하세요.",
   "studio.failure.actionFailed": "Codevalanche가 이 작업을 완료하지 못했습니다. 다시 시도하고, 계속 실패하면 앱을 다시 여세요.",
   "studio.failure.fileRead": "파일을 열지 못했습니다. 파일이 아직 있는지 확인하고 다시 시도하세요.",

@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Бұл ЖИ қолданбасына рұқсаттарды таңдап, қайта көріңіз.",
   "studio.runStatus.failureNativePermissionInvalid": "Сақталған рұқсат профилі бұл ЖИ қолданбасына сәйкес келмейді. Ағымдағы профильді таңдап, қайта көріңіз.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Бұл байланысқа өзінің API кілті қажет. Кілтті «Сіздің ЖИ-лер» бөлімінде қосып, қайта көріңіз.",
+  "studio.runStatus.failureAgentGaveNoReason": "ЖИ қолданбасы себебін түсіндірмей іске қосуды аяқтады. Қайта көріңіз немесе басқа модель таңдаңыз.",
   "studio.failure.filePath": "Бұл файл қорғалған не жобадан тыс. Жобаның ішінен кәдімгі файлды таңдап, қайта көріңіз.",
   "studio.failure.actionFailed": "Codevalanche бұл әрекетті орындай алмады. Қайта көріңіз; бәрібір сәтсіз болса, қолданбаны қайта ашыңыз.",
   "studio.failure.fileRead": "Файлды ашу мүмкін болмады. Оның әлі бар екенін тексеріп, қайта көріңіз.",

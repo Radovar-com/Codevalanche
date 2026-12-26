@@ -4521,6 +4521,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Pilih izin untuk aplikasi AI ini, lalu coba lagi.",
   "studio.runStatus.failureNativePermissionInvalid": "Profil izin tersimpan tidak cocok dengan aplikasi AI ini. Pilih profil terkini, lalu coba lagi.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Koneksi ini memerlukan kunci API sendiri. Tambahkan kunci di AI Anda, lalu coba lagi.",
+  "studio.runStatus.failureAgentGaveNoReason": "Aplikasi AI mengakhiri proses tanpa menjelaskan alasannya. Coba lagi, atau pilih model lain.",
   "studio.failure.filePath": "File ini dilindungi atau berada di luar proyek. Pilih file biasa di dalam proyek, lalu coba lagi.",
   "studio.failure.actionFailed": "Codevalanche tidak dapat menyelesaikan tindakan ini. Coba lagi; jika masih gagal, buka ulang aplikasi.",
   "studio.failure.fileRead": "File tidak dapat dibuka. Pastikan file masih ada, lalu coba lagi.",

@@ -4701,6 +4701,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Alege permisiunile pentru această aplicație AI, apoi încearcă din nou.",
   "studio.runStatus.failureNativePermissionInvalid": "Profilul de permisiuni salvat nu corespunde acestei aplicații AI. Alege un profil actual, apoi încearcă din nou.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Această conexiune are nevoie de propria cheie API. Adaugă cheia în AI-urile tale, apoi încearcă din nou.",
+  "studio.runStatus.failureAgentGaveNoReason": "Aplicația AI a încheiat rularea fără să spună de ce. Încearcă din nou sau alege alt model.",
   "studio.failure.filePath": "Acest fișier este protejat sau se află în afara proiectului. Alege un fișier obișnuit din proiect și încearcă din nou.",
   "studio.failure.actionFailed": "Codevalanche nu a putut încheia acțiunea. Încearcă din nou; dacă problema persistă, redeschide aplicația.",
   "studio.failure.fileRead": "Fișierul nu a putut fi deschis. Verifică dacă mai există și încearcă din nou.",

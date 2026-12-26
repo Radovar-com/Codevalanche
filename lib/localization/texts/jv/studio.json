@@ -4521,6 +4521,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Pilih idin kanggo aplikasi AI iki, banjur jajal maneh.",
   "studio.runStatus.failureNativePermissionInvalid": "Profil idin sing disimpen ora cocog karo aplikasi AI iki. Pilih profil saiki, banjur jajal maneh.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Sambungan iki butuh kunci API dhewe. Tambahake kuncine ing AI Sampeyan, banjur jajal maneh.",
+  "studio.runStatus.failureAgentGaveNoReason": "Aplikasi AI ngakhiri proses tanpa nerangake sebabe. Jajal maneh, utawa pilih model liya.",
   "studio.failure.filePath": "File iki dilindhungi utawa ana ing njaba proyek. Pilih file biasa ing njero proyek lan jajal maneh.",
   "studio.failure.actionFailed": "Codevalanche gagal ngrampungake tumindak iki. Jajal maneh; yen isih gagal, bukak maneh aplikasine.",
   "studio.failure.fileRead": "File gagal dibukak. Priksa manawa isih ana lan jajal maneh.",

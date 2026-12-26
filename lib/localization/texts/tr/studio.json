@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Bu yapay zekâ uygulaması için izinleri seçin, ardından yeniden deneyin.",
   "studio.runStatus.failureNativePermissionInvalid": "Kayıtlı izin profili bu yapay zekâ uygulamasıyla eşleşmiyor. Güncel bir profil seçin ve yeniden deneyin.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Bu bağlantı kendi API anahtarına ihtiyaç duyuyor. Anahtarı Yapay zekâlarınız bölümünden ekleyin ve yeniden deneyin.",
+  "studio.runStatus.failureAgentGaveNoReason": "Yapay zekâ uygulaması çalıştırmayı nedenini açıklamadan sonlandırdı. Yeniden deneyin veya başka bir model seçin.",
   "studio.failure.filePath": "Bu dosya korumalı veya projenin dışında. Proje içinde normal bir dosya seçip yeniden deneyin.",
   "studio.failure.actionFailed": "Codevalanche bu işlemi tamamlayamadı. Yeniden deneyin; sorun sürerse uygulamayı yeniden açın.",
   "studio.failure.fileRead": "Dosya açılamadı. Hâlâ var olduğunu kontrol edip yeniden deneyin.",

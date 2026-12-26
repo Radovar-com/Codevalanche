@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "এই AI অ্যাপের অনুমতি বেছে নিয়ে আবার চেষ্টা করুন।",
   "studio.runStatus.failureNativePermissionInvalid": "সংরক্ষিত অনুমতির প্রোফাইল এই AI অ্যাপের সঙ্গে মেলে না। বর্তমান একটি প্রোফাইল বেছে আবার চেষ্টা করুন।",
   "studio.runStatus.failureConnectionApiKeyRequired": "এই সংযোগের নিজস্ব API কী দরকার। “আপনার AI”-তে কী যোগ করে আবার চেষ্টা করুন।",
+  "studio.runStatus.failureAgentGaveNoReason": "AI অ্যাপ কারণ না জানিয়েই রান শেষ করেছে। আবার চেষ্টা করুন, অথবা অন্য মডেল বেছে নিন।",
   "studio.failure.filePath": "এই ফাইল সুরক্ষিত বা প্রজেক্টের বাইরে। প্রজেক্টের ভেতরের একটি সাধারণ ফাইল বেছে আবার চেষ্টা করুন।",
   "studio.failure.actionFailed": "Codevalanche এই কাজ সম্পন্ন করতে পারেনি। আবার চেষ্টা করুন; তবু না হলে অ্যাপটি আবার খুলুন।",
   "studio.failure.fileRead": "ফাইলটি খোলা যায়নি। এটি এখনও আছে কি না দেখে আবার চেষ্টা করুন।",

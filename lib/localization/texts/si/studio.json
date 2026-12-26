@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "මෙම AI යෙදුම සඳහා අවසර තෝරා, නැවත උත්සාහ කරන්න.",
   "studio.runStatus.failureNativePermissionInvalid": "සුරැකි අවසර පැතිකඩ මෙම AI යෙදුමට නොගැළපේ. වත්මන් පැතිකඩක් තෝරා, නැවත උත්සාහ කරන්න.",
   "studio.runStatus.failureConnectionApiKeyRequired": "මෙම සම්බන්ධතාවට තමන්ගේම API යතුරක් අවශ්‍යයි. “ඔබේ AI” හි යතුර එක් කර, නැවත උත්සාහ කරන්න.",
+  "studio.runStatus.failureAgentGaveNoReason": "AI යෙදුම හේතුවක් පැහැදිලි නොකර ධාවනය අවසන් කළේය. නැවත උත්සාහ කරන්න, නැතහොත් වෙනත් ආකෘතියක් තෝරන්න.",
   "studio.failure.filePath": "මෙම ගොනුව ආරක්ෂිත හෝ ව්‍යාපෘතියෙන් පිටතයි. ව්‍යාපෘතිය තුළ සාමාන්‍ය ගොනුවක් තෝරා නැවත උත්සාහ කරන්න.",
   "studio.failure.actionFailed": "Codevalanche හට මෙම ක්‍රියාව සම්පූර්ණ කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න; තවමත් අසාර්ථක වේ නම්, යෙදුම නැවත විවෘත කරන්න.",
   "studio.failure.fileRead": "ගොනුව විවෘත කිරීමට නොහැකි විය. එය තවමත් පවතිනවාදැයි පරීක්ෂා කර නැවත උත්සාහ කරන්න.",

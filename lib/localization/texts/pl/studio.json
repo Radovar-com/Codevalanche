@@ -4791,6 +4791,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Wybierz uprawnienia dla tej aplikacji AI i spróbuj ponownie.",
   "studio.runStatus.failureNativePermissionInvalid": "Zapisany profil uprawnień nie pasuje do tej aplikacji AI. Wybierz aktualny profil i spróbuj ponownie.",
   "studio.runStatus.failureConnectionApiKeyRequired": "To połączenie wymaga własnego klucza API. Dodaj klucz w „Twoje AI” i spróbuj ponownie.",
+  "studio.runStatus.failureAgentGaveNoReason": "Aplikacja AI zakończyła uruchomienie bez wyjaśnienia. Spróbuj ponownie lub wybierz inny model.",
   "studio.failure.filePath": "Ten plik jest chroniony lub znajduje się poza projektem. Wybierz zwykły plik w projekcie i spróbuj ponownie.",
   "studio.failure.actionFailed": "Codevalanche nie udało się ukończyć tego działania. Spróbuj ponownie; jeśli nadal się nie uda, otwórz aplikację od nowa.",
   "studio.failure.fileRead": "Nie udało się otworzyć pliku. Sprawdź, czy nadal istnieje, i spróbuj ponownie.",

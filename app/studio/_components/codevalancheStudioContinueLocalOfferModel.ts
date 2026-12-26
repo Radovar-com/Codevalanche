@@ -56,11 +56,8 @@ function isCloudModelId(modelId: string): boolean {
 
 /** Cloud outages and explicit quota failures qualify; prose alone never proves quota. */
 export function isCodevalancheContinueLocalFailure(failure: Pick<CodevalancheContinueLocalFailure, "failedModelId" | "failedReason" | "message">): boolean {
-  const selection = classifyCodevalancheModelSelection(failure.failedModelId)
-  const quota = selection.kind === "qualified" && ["codex", "anthropic-cli"].includes(selection.driverId)
-    && isCodevalancheUsageLimitFailureCode(failure.failedReason)
   return isCloudModelId(failure.failedModelId)
-    && (quota || isCodevalancheCloudProviderOutage({ failedReason: failure.failedReason, message: failure.message }))
+    && (isCodevalancheUsageLimitFailureCode(failure.failedReason) || isCodevalancheCloudProviderOutage({ failedReason: failure.failedReason, message: failure.message }))
 }
 
 /**

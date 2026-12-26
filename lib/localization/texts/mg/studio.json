@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Safidio ny alalana ho an'ity app AI ity, dia andramo indray.",
   "studio.runStatus.failureNativePermissionInvalid": "Tsy mifanaraka amin'ity app AI ity ny profil alalana voatahiry. Safidio profil ankehitriny, dia andramo indray.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Mila lakile API manokana ity fifandraisana ity. Ampio ao amin'ny Ny AI-nao ny lakile, dia andramo indray.",
+  "studio.runStatus.failureAgentGaveNoReason": "Namarana ny fandehanana tsy nanazava antony ny app AI. Andramo indray, na safidio modely hafa.",
   "studio.failure.filePath": "Voaaro na ivelan'ny tetikasa ity rakitra ity. Safidio rakitra tsotra ao anatin'ny tetikasa dia andramo indray.",
   "studio.failure.actionFailed": "Tsy afaka nahavita ity hetsika ity ny Codevalanche. Andramo indray; raha mbola tsy mahomby, sokafy indray ny app.",
   "studio.failure.fileRead": "Tsy voasokatra ny rakitra. Zahao raha mbola misy izy dia andramo indray.",

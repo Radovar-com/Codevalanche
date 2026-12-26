@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "هن AI ايپ لاءِ اجازتون چونڊيو، پوءِ ٻيهر ڪوشش ڪريو.",
   "studio.runStatus.failureNativePermissionInvalid": "محفوظ ٿيل اجازت پروفائيل هن AI ايپ سان نٿي ملي. موجوده پروفائيل چونڊيو، پوءِ ٻيهر ڪوشش ڪريو.",
   "studio.runStatus.failureConnectionApiKeyRequired": "هن ڪنيڪشن کي پنهنجي API ڪي گهرجي. ڪي “توهان جا AI” ۾ شامل ڪريو، پوءِ ٻيهر ڪوشش ڪريو.",
+  "studio.runStatus.failureAgentGaveNoReason": "AI ايپ سبب ٻڌائڻ کانسواءِ رن ختم ڪيو. ٻيهر ڪوشش ڪريو، يا ٻيو ماڊل چونڊيو.",
   "studio.failure.filePath": "هي فائل محفوظ ٿيل آهي يا پروجيڪٽ کان ٻاهر آهي. پروجيڪٽ اندر عام فائل چونڊيو ۽ ٻيهر ڪوشش ڪريو.",
   "studio.failure.actionFailed": "Codevalanche هي عمل مڪمل نه ڪري سگهيو. ٻيهر ڪوشش ڪريو؛ جيڪڏهن اڃا ناڪام ٿئي ته ايپ ٻيهر کوليو.",
   "studio.failure.fileRead": "فائل کلي نه سگهي. جاچيو ته اها اڃا موجود آهي ۽ ٻيهر ڪوشش ڪريو.",

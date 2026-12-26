@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Chagua ruhusa za programu hii ya AI, kisha ujaribu tena.",
   "studio.runStatus.failureNativePermissionInvalid": "Wasifu wa ruhusa uliohifadhiwa haulingani na programu hii ya AI. Chagua wasifu wa sasa, kisha ujaribu tena.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Muunganisho huu unahitaji ufunguo wake wa API. Ongeza ufunguo katika AI zako, kisha ujaribu tena.",
+  "studio.runStatus.failureAgentGaveNoReason": "Programu ya AI ilimaliza utekelezaji bila kueleza sababu. Jaribu tena, au chagua modeli nyingine.",
   "studio.failure.filePath": "Faili hii inalindwa au iko nje ya mradi. Chagua faili ya kawaida ndani ya mradi na ujaribu tena.",
   "studio.failure.actionFailed": "Codevalanche imeshindwa kukamilisha kitendo hiki. Jaribu tena; ikiendelea kushindwa, fungua programu tena.",
   "studio.failure.fileRead": "Imeshindwa kufungua faili. Angalia kwamba bado ipo na ujaribu tena.",

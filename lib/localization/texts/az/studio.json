@@ -4611,6 +4611,7 @@
   "studio.runStatus.failureNativePermissionRequired": "Bu süni intellekt tətbiqi üçün icazələri seçin, sonra yenidən cəhd edin.",
   "studio.runStatus.failureNativePermissionInvalid": "Yadda saxlanmış icazə profili bu süni intellekt tətbiqinə uyğun gəlmir. Cari profil seçin, sonra yenidən cəhd edin.",
   "studio.runStatus.failureConnectionApiKeyRequired": "Bu bağlantıya öz API açarı lazımdır. Açarı “Süni intellektləriniz” bölməsində əlavə edin, sonra yenidən cəhd edin.",
+  "studio.runStatus.failureAgentGaveNoReason": "Süni intellekt tətbiqi səbəbini izah etmədən icranı bitirdi. Yenidən cəhd edin və ya başqa model seçin.",
   "studio.failure.filePath": "Bu fayl qorunur və ya layihədən kənardadır. Layihənin daxilində adi fayl seçin və yenidən cəhd edin.",
   "studio.failure.actionFailed": "Codevalanche bu əməliyyatı tamamlaya bilmədi. Yenidən cəhd edin; yenə alınmazsa, tətbiqi yenidən açın.",
   "studio.failure.fileRead": "Faylı açmaq mümkün olmadı. Onun hələ mövcud olduğunu yoxlayın və yenidən cəhd edin.",

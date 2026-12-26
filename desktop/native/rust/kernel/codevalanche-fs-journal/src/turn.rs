@@ -16,6 +16,7 @@ pub use versions::FileVersion;
 pub use selection::UndoChoices;
 use history::{blob_refs, RetentionEntry};
 #[path = "turn_recovery.rs"] mod turn_recovery;
+#[path = "turn_remove.rs"] mod turn_remove;
 #[path = "turn_crashed.rs"] mod crashed;
 pub use retire::{old_turns_reclaimable, retire_old_turns, set_aside, set_unfinished_aside, TurnRetireReport};
 pub use prepare::{discard_unused_preparations, UndoPreparation};
@@ -531,7 +532,14 @@ impl TurnStore {
         Ok(snapshot.record)
     }
     fn current_node(&self, path: &Path) -> FsResult<Option<Node>> {
-        match turn_tree::read_node(&self.filesystem, path, &self.blobs, &self.limits) {
+        Self::present(turn_tree::inspect_node(&self.filesystem, path, &self.limits))
+    }
+    /// `current_node` with a kept copy of the content, for a snapshot that will name it.
+    fn kept_node(&self, path: &Path) -> FsResult<Option<Node>> {
+        Self::present(turn_tree::read_node(&self.filesystem, path, &self.blobs, &self.limits))
+    }
+    fn present(node: FsResult<Option<Node>>) -> FsResult<Option<Node>> {
+        match node {
             Err(error)
                 if matches!(
                     error.code,
@@ -550,7 +558,7 @@ impl TurnStore {
             if after.contains_key(path) || is_volatile(volatile, path) {
                 continue;
             }
-            match self.current_node(path) {
+            match self.kept_node(path) {
                 Ok(Some(node)) => {
                     after.insert(path.clone(), node);
                 }
@@ -659,7 +667,15 @@ impl TurnStore {
         };
         let intent = self.persist_restore(intent)?;
         self.event("restore:intent-durable");
-        self.apply_intent(&intent)
+        self.apply_intent(&intent).inspect_err(|error| {
+            // The person saved one of the files meanwhile, and keeps it. The others were already
+            // taken away: they go to their end now, not at the next request.
+            if matches!(error.code, FsErrorCode::StaleBaseline | FsErrorCode::AlreadyExists) {
+                if let Err(later) = self.settle_restore() {
+                    self.event(format!("restore:left-pending:{}", later.code.as_str()));
+                }
+            }
+        })
     }
     fn check_quota(&self) -> FsResult<()> {
         if self.blobs.size_bytes()? > self.policy.max_bytes {
@@ -768,6 +784,8 @@ impl TurnStore {
                 self.event(format!("restore:writable:{}", path.display()));
             }
         }
+        // A retry leaves alone what already reached its target.
+        let mut published = BTreeSet::new();
         // Both passes are idempotent. A process killed anywhere leaves the durable
         // target intact; recovery repeats until every included name has that state.
         for path in intent.paths.iter().rev() {
@@ -790,12 +808,25 @@ impl TurnStore {
             let target = intent.target.get(path);
             let keep_dir = meta.is_dir() && target.is_some_and(|n| n.kind == NodeKind::Directory);
             if !keep_dir {
-                replay::delete_exact(&self.filesystem, &absolute)?;
+                // Read again: the check above is as old as the files removed since.
+                let Some(current) = self.current_node(path)? else { continue };
+                if Some(&current) == target {
+                    published.insert(path);
+                    continue;
+                }
+                if !node_matches_replay(Some(&current), intent.source.get(path)) {
+                    return Err(FsError::stale_baseline(path, "file changed during restore"));
+                }
+                self.remove_verified(path, &absolute, &current)?;
                 self.event(format!("restore:remove:{}", path.display()));
             }
         }
         for path in &intent.paths {
             let Some(node) = intent.target.get(path) else { continue };
+            // Where case does not count, removing the other name took this one too.
+            if published.contains(path) && self.filesystem.metadata(path)?.is_some() {
+                continue;
+            }
             let absolute = self.checked_path(path)?;
             match node.kind {
                 NodeKind::Directory => {

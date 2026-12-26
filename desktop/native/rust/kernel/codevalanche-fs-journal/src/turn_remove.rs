@@ -1,0 +1,85 @@
+//! Taking away one name during a restore: only what was just read there.
+use super::*;
+
+impl TurnStore {
+    #[cfg(not(windows))]
+    pub(super) fn remove_verified(&self, _: &Path, absolute: &Path, _: &Node) -> FsResult<()> {
+        replay::delete_exact(&self.filesystem, absolute)
+    }
+
+    /// Windows can hold a file while it is read and delete that very file, so nothing saved in
+    /// between is lost.
+    #[cfg(windows)]
+    pub(super) fn remove_verified(&self, path: &Path, absolute: &Path, expected: &Node) -> FsResult<()> {
+        use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+        const DELETE: u32 = 0x0001_0000;
+        const GENERIC_READ: u32 = 0x8000_0000;
+        const FILE_READ_ATTRIBUTES: u32 = 0x80;
+        const FILE_WRITE_ATTRIBUTES: u32 = 0x100;
+        const FILE_SHARE_READ: u32 = 1;
+        const FILE_SHARE_ALL: u32 = 7;
+        const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+        const BACKUP_SEMANTICS: u32 = 0x0200_0000;
+        const REPARSE: u32 = 0x400;
+        const DIRECTORY: u32 = 0x10;
+
+        let changed = || FsError::stale_baseline(path, "file changed during restore");
+        let failed = |error| crate::capability::io_error(error, path);
+        let _pins = self.filesystem.pin_replay_parent(absolute)?;
+        self.event(format!("restore:claim:{}", path.display()));
+        let is_file = expected.kind == NodeKind::File;
+        let mut access = DELETE | if is_file { GENERIC_READ } else { FILE_READ_ATTRIBUTES };
+        if is_file && expected.read_only {
+            access |= FILE_WRITE_ATTRIBUTES;
+        }
+        // Nobody can write or rename a file from here on, and one open for writing refuses this.
+        // Readers go on. A link is opened itself, never what it names.
+        let mut file = atomic::wait_out_busy(|| {
+            fs::File::options()
+                .access_mode(access)
+                .share_mode(if is_file { FILE_SHARE_READ } else { FILE_SHARE_ALL })
+                .custom_flags(OPEN_REPARSE_POINT | BACKUP_SEMANTICS)
+                .open(absolute)
+        })
+        .map_err(|error| if error.raw_os_error() == Some(32) { changed() } else { failed(error) })?;
+        let meta = file.metadata().map_err(failed)?;
+        let link = meta.file_attributes() & REPARSE != 0;
+        let folder = meta.file_attributes() & DIRECTORY != 0;
+        let same = match expected.kind {
+            NodeKind::File => {
+                !link && !folder && meta.permissions().readonly() == expected.read_only
+                    && expected.blob == Some(crate::blobs::inspect_file(&mut file, &self.limits, path)?)
+            }
+            NodeKind::Directory => folder && !link,
+            NodeKind::Symlink => {
+                link && folder == expected.symlink_directory
+                    && expected.target.is_some()
+                    && self.filesystem.read_link(path).ok() == expected.target
+            }
+        };
+        if !same {
+            return Err(changed());
+        }
+        let deleted = codevalanche_process_birth::delete_open_entry(&file).or_else(|error| {
+            if !(is_file && expected.read_only) {
+                return Err(error);
+            }
+            // A disk without the newer call refuses a read-only file.
+            let locked = meta.permissions();
+            let mut open = locked.clone();
+            open.set_readonly(false);
+            file.set_permissions(open)?;
+            codevalanche_process_birth::delete_open_entry(&file).inspect_err(|_| {
+                let _ = file.set_permissions(locked);
+            })
+        });
+        deleted.map_err(failed)?;
+        drop(file);
+        // Another reader can hold the name a little longer on such a disk. In doubt the journal stays.
+        match fs::symlink_metadata(absolute) {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(failed(error)),
+            Ok(_) => Err(changed()),
+        }
+    }
+}

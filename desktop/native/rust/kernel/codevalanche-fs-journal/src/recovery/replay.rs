@@ -57,6 +57,10 @@ pub(crate) fn restore_file(
     // Convert through the existing temp handle; obtaining a std permission
     // value must not reopen the diagnostic path after a parent swap.
     crate::capability::set_cap_permissions(&mut writer, permissions)?;
+    // A turn removed this name before: whatever is there now was saved since.
+    if stage_prefix.is_some() {
+        return crate::capability::commit_new(writer, filesystem);
+    }
     writer.commit()?;
     Ok(())
 }

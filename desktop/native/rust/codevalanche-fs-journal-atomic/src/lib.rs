@@ -52,6 +52,10 @@ pub mod journal_support {
         AtomicWrite::begin_at(parent, name, diagnostic, options, limits)
     }
 
+    pub fn commit_new(writer: AtomicWrite, filesystem: &WorkspaceFs) -> FsResult<()> {
+        writer.commit_new(filesystem)
+    }
+
     pub fn set_cap_permissions(writer: &mut AtomicWrite, permissions: Permissions) -> FsResult<()> {
         writer.set_cap_permissions(permissions)
     }

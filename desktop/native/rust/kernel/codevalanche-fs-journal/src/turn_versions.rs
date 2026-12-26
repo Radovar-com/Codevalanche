@@ -90,7 +90,7 @@ impl TurnStore {
         }
         let Some((node, folders)) = self.version_node(&rel, digest)? else { return Ok(PathRestore::NoSnapshot) };
         self.no_writer_on(&rel)?;
-        let current = self.current_node(&rel)?;
+        let current = self.kept_node(&rel)?;
         // A folder or a link took the file's place: the person saw the file as gone.
         let not_a_file = current.as_ref().is_some_and(|node| node.kind != NodeKind::File);
         if not_a_file || current.as_ref().and_then(|node| node.blob.as_deref()) != seen {
@@ -164,7 +164,7 @@ impl TurnStore {
             return Err(FsError::new(FsErrorCode::WrongKind, "restore one file at a time").with_path(&rel));
         }
         self.no_writer_on(&rel)?;
-        let current = self.current_node(&rel)?;
+        let current = self.kept_node(&rel)?;
         if current.as_ref() != after.get(&rel) {
             return Ok(PathRestore::ChangedSince);
         }

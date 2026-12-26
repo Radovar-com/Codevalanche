@@ -220,6 +220,21 @@ fn read_node_with_budget(
     limits: &FsLimits,
     budget: &mut CaptureBudget,
 ) -> FsResult<Option<Node>> {
+    read_with(filesystem, path, |file| {
+        blobs.put_open_file_with_budget_status(file, limits, &mut budget.remaining, path, &mut budget.disk_exhausted)
+    })
+}
+
+/// The same as `read_node`, for a comparison: it keeps no copy.
+pub(crate) fn inspect_node(filesystem: &WorkspaceFs, path: &Path, limits: &FsLimits) -> FsResult<Option<Node>> {
+    read_with(filesystem, path, |file| crate::blobs::inspect_file(file, limits, path))
+}
+
+fn read_with(
+    filesystem: &WorkspaceFs,
+    path: &Path,
+    digest: impl FnOnce(&mut std::fs::File) -> FsResult<String>,
+) -> FsResult<Option<Node>> {
     let Some(metadata) = filesystem.metadata(path)? else { return Ok(None) };
     let meta = file_meta(&metadata);
     let (kind, blob, target) = match meta.kind {
@@ -237,7 +252,7 @@ fn read_node_with_budget(
             }
             (
                 NodeKind::File,
-                Some(blobs.put_open_file_with_budget_status(&mut file, limits, &mut budget.remaining, path, &mut budget.disk_exhausted)?),
+                Some(digest(&mut file)?),
                 None,
             )
         }

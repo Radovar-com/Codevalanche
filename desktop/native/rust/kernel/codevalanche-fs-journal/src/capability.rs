@@ -208,6 +208,15 @@ impl WorkspaceFs {
         }
         Ok((pinned, current))
     }
+    /// Keeps the folders above a replayed name in place while something is done by its path.
+    #[cfg(windows)]
+    pub fn pin_replay_parent(&self, path: &Path) -> FsResult<(Vec<Dir>, Dir)> {
+        let relative = self.relative(path)?;
+        if relative.file_name().is_none() || self.physical.join(&relative) != path {
+            return Err(FsError::invalid_path(path, "expected a resolved path below the workspace"));
+        }
+        self.pinned_parent(path)
+    }
     /// Windows' standard link API accepts absolute link contents. Keep every
     /// namespace ancestor open without FILE_SHARE_DELETE, as cap-std does for
     /// Windows path lookups, so its destination cannot be redirected while the

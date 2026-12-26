@@ -727,6 +727,14 @@ fn check_open_file_unchanged(
     Ok(())
 }
 
+/// The digest of an open file, without keeping a copy of it. Reads from its start.
+pub(crate) fn inspect_file(file: &mut fs::File, limits: &FsLimits, path: &Path) -> FsResult<String> {
+    let before = file.metadata().map_err(|error| crate::capability::io_error(error, path))?;
+    let digest = stream_hashed(file, None, limits, path)?;
+    check_open_file_unchanged(file, &before, path)?;
+    Ok(digest)
+}
+
 /// Copies `reader` through the hasher and, when asked, into a staged
 /// replacement, enforcing the size limit as it goes.
 ///

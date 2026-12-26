@@ -16,7 +16,7 @@ mod agents {
 /// this test owns no AI connections, so the recap is a no-op here.
 mod native_composition {
     pub mod agents_recap {
-        pub(crate) fn schedule(_: &crate::AgentContext, _: &crate::TranscriptWrite) {}
+        pub(crate) fn save(_: &crate::AgentContext, _: &crate::TranscriptWrite) {}
     }
 }
 use codevalanche_conversations::{attachments, conversations, messages, projection, Context};

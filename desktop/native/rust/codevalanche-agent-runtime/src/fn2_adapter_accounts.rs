@@ -176,7 +176,8 @@ mod tests {
         let primary = base.join(".claude");
         let managed = base.join("named");
         let first = r#"{"oauthAccount":{"emailAddress":"first@example.test"}}"#;
-        let second = r#"{"oauthAccount":{"emailAddress":"another@example.test"}}"#;
+        // The terminal's new sign-in, stamped as every sign-in of Claude Code is.
+        let second = r#"{"oauthAccount":{"emailAddress":"another@example.test","profileFetchedAt":2000}}"#;
         for home in [&primary, &managed] {
             fs::create_dir(home).unwrap();
             fs::write(home.join(".credentials.json"), b"fixture").unwrap();

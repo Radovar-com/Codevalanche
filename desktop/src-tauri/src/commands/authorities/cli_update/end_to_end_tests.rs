@@ -232,6 +232,36 @@ fn a_missing_claude_installs_through_the_official_native_installer_end_to_end() 
     }
 }
 
+/// Off Windows an installed Claude Code has no update route, only its path and version.
+#[cfg(unix)]
+#[test]
+fn a_claude_installed_off_windows_is_confirmed_by_its_path_and_version() {
+    let host = FakeHost::answering(r#"{"ok":true,"beforeVersion":"0.0.0","afterVersion":"2.1.9"}"#);
+    let install = |path: &str, version: &str, reason: &str| {
+        let mut after = missing_route("claude");
+        after["route"]["reason"] = json!(reason);
+        after["route"]["selectedExecutable"] = json!({"path": fixture_path(path), "version": version});
+        let authority = CliUpdateAuthorityImpl::new(CliUpdateConfig {
+            resolve_route: scripted_resolver(Arc::new(Mutex::new(vec![missing_route("claude"), after]))),
+            runner: host.runner(),
+            claude_native_install_path: Some(PathBuf::from(fixture_path("C:\\tools\\claude.exe"))),
+            ..fixture_cli_update_config()
+        });
+        authority.invoke("cliUpdates.install", &json!({ "cliId": "claude" }))
+    };
+    let answer = install("C:\\tools\\claude.exe", "2.1.9", "unsupported_platform");
+    assert!(crate::commands::cli_update::validate_response("cliUpdates.install", &answer).is_ok());
+    assert_eq!(answer["outcome"], json!("installed"), "{answer}");
+    assert_eq!(answer["afterVersion"], json!("2.1.9"));
+    for (path, version, reason, expected) in [
+        ("C:\\other\\claude.exe", "2.1.9", "unsupported_platform", RECHECK_ROUTE_CHANGED),
+        ("C:\\tools\\claude.exe", "2.1.9", "version_mismatch", RECHECK_ROUTE_CHANGED),
+        ("C:\\tools\\claude.exe", "2.0.0", "unsupported_platform", RECHECK_VERSION_STALE),
+    ] {
+        assert_eq!(install(path, version, reason)["error"], json!(expected));
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn an_install_the_disk_does_not_confirm_is_refused() {

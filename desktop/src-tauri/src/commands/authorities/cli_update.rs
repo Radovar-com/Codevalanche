@@ -127,7 +127,7 @@ const NATIVE_ONLY_ENV: &[&str] = &[
     "CLAUDE_CONFIG_DIR",
 ];
 
-/// What Anthropic's PowerShell installer needs beyond a native self-update.
+/// What Anthropic's installer needs on Windows beyond a native self-update.
 const INSTALLER_ENV: &[&str] = &["PROCESSOR_ARCHITECTURE", "PSModulePath", "ProgramData"];
 
 pub fn executable_name() -> &'static str {
@@ -840,7 +840,7 @@ impl CliUpdateAuthorityImpl {
         let Some(after) = self.resolve(cli_id) else {
             return self.fail(cli_id, operation_id, RECHECK_ROUTE_CHANGED, Some(ROUTE));
         };
-        if after.kind != ROUTE || !same_selected_path(&after.selected_path, &target) {
+        if !after.has_native_claude() || !same_selected_path(&after.selected_path, &target) {
             return self.fail(cli_id, operation_id, RECHECK_ROUTE_CHANGED, Some(ROUTE));
         }
         // The disk must show exactly what the host says it installed.

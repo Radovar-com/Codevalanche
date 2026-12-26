@@ -144,7 +144,7 @@
 
     #[cfg(not(windows))]
     #[test]
-    fn mutation_operations_are_refused_without_windows_containment() {
+    fn a_self_update_is_refused_off_windows() {
         let fixture = NativeFixture::new();
         assert_eq!(
             prepare_update(&fixture.native_request(), fixture.home.path()).unwrap_err(),
@@ -415,12 +415,11 @@
         }
     }
 
-    /// The native update runs only under the host's containment and only for the
-    /// file at the official path. Off Windows there is no containment, so the
-    /// update fails closed with its own code and a diagnostic.
+    /// A failed native update is told by its exit code, and only the file at the official
+    /// path runs. Off Windows `prepare_update` refuses it before it comes to this.
     #[cfg(unix)]
     #[test]
-    fn the_native_update_fails_closed_without_containment_or_for_another_file() {
+    fn a_failed_native_update_names_its_exit_code_and_another_file_never_runs() {
         use std::os::unix::fs::PermissionsExt;
         let fixture = NativeFixture::new();
         fs::write(&fixture.executable, "#!/bin/sh\nexit 7\n").expect("stub claude");
@@ -440,8 +439,9 @@
             &mut diagnostic,
         )
         .unwrap_err();
-        assert_eq!(error, "cli_update_process_containment_failed");
-        assert_eq!(diagnostic.expect("diagnostic").step, "update");
+        assert_eq!(error, "cli_update_command_failed");
+        let diagnostic = diagnostic.expect("diagnostic");
+        assert_eq!((diagnostic.step, diagnostic.exit_code), ("update", Some(7)));
 
         // A different file at the official path between validation and spawn is refused.
         let mut alternate = plan;

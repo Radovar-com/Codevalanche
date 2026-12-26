@@ -1,10 +1,12 @@
-import type { Nodes, PhrasingContent, Root, Text } from "mdast"
+import type { Html, Nodes, PhrasingContent, Root, Text } from "mdast"
 import { decodeString } from "micromark-util-decode-string"
 import { buildCodevalancheStudioFileRoute } from "./codevalancheStudioFileRoute.ts"
 import { RELATIVE_WORKSPACE_PATH, URL_TRAILING_PUNCTUATION, repairCommonUtf8Mojibake, resolveWorkspacePathHref } from "./chatMessageMarkdown.ts"
 import { retranslateCodevalancheStudioLegacyRunStatusLine } from "./codevalancheStudioLegacyRunStatusCopy.ts"
 import { measureCodevalancheTranscriptRender } from "./transcript/renderTiming.ts"
 import { readArtifactLink } from "../../../lib/codevalanche/workspace/codevalanchePageLink.ts"
+
+export type { Html, Nodes, Root }
 
 type ProseOptions = { workspaceId: string; conversationId?: string | null; runtimeWrittenTranscript?: boolean }
 

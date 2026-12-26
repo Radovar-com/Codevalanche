@@ -1,3 +1,5 @@
+import type { gfm } from "micromark-extension-gfm"
+import { originalFlowSource, remarkCodevalancheAssistantMathLiterals } from "./chatMessageMarkdownLiterals.ts"
 import type { Blockquote, Heading, Html, Nodes, Paragraph, Parent, PhrasingContent, Root, RootContent, Text } from "mdast"
 
 /**
@@ -44,13 +46,76 @@ const ANY_TAG = /<(\/?)([A-Za-z][A-Za-z0-9-]*)\b([^<>]*)>|<!--[\s\S]*?-->/gu
 const FLOW_PARENTS = new Set(["root", "blockquote", "listItem", "footnoteDefinition"])
 
 type Parse = (markdown: string) => Root
+type Extension = ReturnType<typeof gfm>
+type Construct = Extract<NonNullable<Extension["flow"]>[number], { tokenize: unknown }>
+type State = ReturnType<Construct["tokenize"]>
 
 /** GitHub's heading slug, with every letter and mark of every script kept. */
 export function slugifyCodevalancheAssistantHeading(text: string): string {
   return text.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "").replace(/ /gu, "-")
 }
 
-export function remarkCodevalancheAssistantStructure(this: { parse?: (value: string) => unknown } | undefined, options: CodevalancheAssistantStructureOptions = {}) {
+// Micromark expands a tab relative to the column before it. In a quote or
+// list it may be shorter than four spaces. Keep these lines together for
+// parseBlocks to read after stripping the container prefix.
+const TAB = -2 // Micromark codes below TAB are CR, LF and CRLF.
+const tabContinuation: Construct = {
+  partial: true,
+  tokenize(effects, ok, nok) {
+    const next: State = code => {
+      if (code === TAB) return ok(code)
+      if (code === null || code > TAB) return nok(code)
+      effects.enter("lineEnding")
+      effects.consume(code)
+      effects.exit("lineEnding")
+      return next
+    }
+    return next
+  },
+}
+
+// CommonMark raw HTML ends at the first blank line, even in the middle of
+// a code fence. End a standalone disclosure header at its own line so the
+// ordinary Markdown parser owns the code, its literal tags and its offsets.
+const HEADER = /^(?:<details(?:[ \t][^<>]*)?>[ \t]*)?<summary(?:[ \t][^<>]*)?>.*<\/summary>[ \t]*$/iu
+const BOUNDARY = /^<(?:details(?:[ \t][^<>]*)?|\/(?:details|summary))>[ \t]*$/iu
+const disclosureLine: Construct = {
+  concrete: true,
+  tokenize(effects, ok, nok) {
+    let first = true
+    const finish: State = code => {
+      effects.exit("htmlFlow")
+      return ok(code)
+    }
+    const scan: State = code => {
+      if (code !== null && code >= TAB) {
+        effects.consume(code)
+        return scan
+      }
+      const line = effects.exit("htmlFlowData")
+      if (first) {
+        const text = this.sliceSerialize(line)
+        if (!HEADER.test(text) && !BOUNDARY.test(text)) return nok(code)
+        if (line.start.column === 1 || /^<\/details>/iu.test(text)) return finish(code)
+        first = false
+      }
+      return code === null ? finish(code) : effects.attempt(tabContinuation, start, finish)(code)
+    }
+    const start: State = code => {
+      if (first) effects.enter("htmlFlow")
+      effects.enter("htmlFlowData")
+      return scan(code)
+    }
+    return start
+  },
+}
+const disclosureSyntax: Extension = { flow: { 60: disclosureLine } } // <
+
+type MarkdownProcessor = { parse?: (value: string) => unknown; data?: () => object }
+
+export function remarkCodevalancheAssistantStructure(this: MarkdownProcessor | undefined, options: CodevalancheAssistantStructureOptions = {}) {
+  const data: { micromarkExtensions?: Extension[] } | undefined = this?.data?.()
+  if (data) (data.micromarkExtensions ??= []).push(disclosureSyntax)
   const parseMarkdown = this && typeof this.parse === "function" ? this.parse.bind(this) : null
   const parse: Parse | null = parseMarkdown ? (markdown) => parseMarkdown(markdown) as Root : null
   return (tree: Root, file?: { value: unknown }) => {
@@ -259,33 +324,53 @@ function pairInlineHtml(children: PhrasingContent[]): PhrasingContent[] {
 
 type FlowPiece =
   | { kind: "open" | "close" | "summaryOpen" | "summaryClose"; raw: string }
-  | { kind: "text"; text: string }
+  | { kind: "text"; text: string; start: number }
+
+// Same-line content and container tabs can still share a raw HTML node
+// with the title. Mask only the code ranges in the tag lookup, never in the
+// text handed to the renderer or copied by the reader.
+function flowTagSource(value: string, parse: Parse | null): string {
+  if (!parse || !/(?:`|~~~|\n(?: {4}|\t))/u.test(value) || !/<\/?(?:details|summary)\b/iu.test(value)) return value
+  const probe = value.replace(/<\/summary>(?=\r?\n)/giu, tag => tag.slice(0, -1) + "\n").replaceAll("<", "x")
+  const stack: Nodes[] = [parse(probe)]
+  const chars = value.split("")
+  while (stack.length) {
+    const node = stack.pop()!
+    if ("children" in node) for (const child of node.children) stack.push(child)
+    if (node.type !== "code" && node.type !== "inlineCode") continue
+    const start = node.position?.start.offset
+    const end = node.position?.end.offset
+    if (start !== undefined && end !== undefined) chars.fill(" ", start, end)
+  }
+  return chars.join("")
+}
 
 /**
  * The pieces of one raw HTML block, or null when it is not ours: it names
  * neither `details` nor `summary` and carries any tag outside the inline
  * subset (`<script>`, `<img>`, `<b>`, a comment...).
  */
-function readFlowHtml(value: string): FlowPiece[] | null {
+function readFlowHtml(value: string, parse: Parse | null): FlowPiece[] | null {
   const pieces: FlowPiece[] = []
   let cursor = 0
   let hasFlowTag = false
   let onlySafeTags = true
-  for (const match of value.matchAll(ANY_TAG)) {
+  for (const match of flowTagSource(value, parse).matchAll(ANY_TAG)) {
     const name = match[2]?.toLowerCase()
     if (name && FLOW_TAGS.has(name)) {
       hasFlowTag = true
-      if (match.index > cursor) pieces.push({ kind: "text", text: value.slice(cursor, match.index) })
+      if (match.index > cursor) pieces.push({ kind: "text", start: cursor, text: value.slice(cursor, match.index) })
       const closing = match[1] === "/"
-      pieces.push({ kind: name === "details" ? (closing ? "close" : "open") : (closing ? "summaryClose" : "summaryOpen"), raw: match[0] })
+      const raw = value.slice(match.index, match.index + match[0].length)
+      pieces.push({ kind: name === "details" ? (closing ? "close" : "open") : (closing ? "summaryClose" : "summaryOpen"), raw })
       cursor = match.index + match[0].length
     } else if (!name || !(INLINE_TAGS.has(name) || name === "br")) {
       onlySafeTags = false
     }
   }
   if (!hasFlowTag && !onlySafeTags) return null
-  if (!hasFlowTag) return [{ kind: "text", text: value }]
-  if (cursor < value.length) pieces.push({ kind: "text", text: value.slice(cursor) })
+  if (!hasFlowTag) return [{ kind: "text", start: 0, text: value }]
+  if (cursor < value.length) pieces.push({ kind: "text", start: cursor, text: value.slice(cursor) })
   return pieces
 }
 
@@ -302,10 +387,17 @@ function rawPhrasing(text: string): PhrasingContent[] {
   return children
 }
 
-function parseBlocks(text: string, context: WalkContext): RootContent[] {
+function parseBlocks(text: string, context: WalkContext, original?: string): RootContent[] {
   if (!text.trim()) return []
   if (!context.parse) return [{ type: "paragraph", children: rawPhrasing(text.trim()) }]
-  const parsed = stripPositions(context.parse(text.trim())).children
+  // Leading indentation and trailing spaces are part of the command.
+  // Padding on the tag's own line is not Markdown indentation.
+  const pad = /^[ \t]*/u.exec(text)?.[0].length ?? 0
+  const tree = context.parse(text.slice(pad))
+  if (original && original !== text) {
+    remarkCodevalancheAssistantMathLiterals.call({ parse: context.parse }, { source: original.slice(pad) })?.(tree)
+  }
+  const parsed = stripPositions(tree).children
   // A text piece that is itself only inline tags parses back to raw HTML:
   // draw it as a paragraph rather than handing the same block back.
   return parsed.map((node): RootContent => (node.type === "html" ? { type: "paragraph", children: rawPhrasing(node.value) } : node))
@@ -345,16 +437,17 @@ function transformFlowHtml(parent: Parent, context: WalkContext): void {
     pending = null
   }
   for (const child of parent.children as RootContent[]) {
-    const pieces = child.type === "html" ? readFlowHtml(child.value) : null
+    const pieces = child.type === "html" ? readFlowHtml(child.value, context.parse) : null
     if (!pieces) {
       const destination = pending ?? target()
       destination.push(child)
       continue
     }
+    const original = child.type === "html" ? originalFlowSource(child) : undefined
     for (const piece of pieces) {
       if (piece.kind === "text") {
         const destination = pending ?? target()
-        destination.push(...parseBlocks(piece.text, context))
+        destination.push(...parseBlocks(piece.text, context, original?.slice(piece.start, piece.start + piece.text.length)))
       } else if (piece.kind === "open") {
         finishTitle(false)
         stack.push({ summary: null, children: [] })

@@ -40,6 +40,20 @@ function isSpace(character: string | undefined): boolean {
   return character === undefined || /\s/u.test(character)
 }
 
+/** Only a backtick run of exactly the opening length ends a code span. */
+function codeSpan(text: string, start: number): { next: number; closed: boolean } {
+  let open = start + 1
+  while (text[open] === "`") open += 1
+  let at = text.indexOf("`", open)
+  while (at >= 0) {
+    let end = at + 1
+    while (text[end] === "`") end += 1
+    if (end - at === open - start) return { next: end, closed: true }
+    at = text.indexOf("`", end)
+  }
+  return { next: open, closed: false }
+}
+
 /** The index of the next unescaped `close` at or after `from`, not past a blank line. */
 function findClosing(text: string, from: number, close: string): number {
   let index = from
@@ -49,11 +63,52 @@ function findClosing(text: string, from: number, close: string): number {
       index += 2
       continue
     }
+    if (close === "$" && character === "`") {
+      const span = codeSpan(text, index)
+      if (span.closed) return -1
+      index = span.next
+      continue
+    }
     if (character === "\n" && /^\n[ \t>]*\n/u.test(text.slice(index, index + 64))) return -1
     if (text.startsWith(close, index)) return index
     index += 1
   }
   return -1
+}
+
+// An astral digit takes two UTF-16 code units. Never split it at a dollar.
+function followsNumber(text: string, index: number): boolean {
+  return /\p{N}$/u.test(text.slice(Math.max(0, index - 2), index))
+}
+
+// Match the final amount separately from the prose between it and the
+// opening dollar. Only a paired emphasis marker can wrap an amount or rate.
+function closesProsePrice(text: string, start: number, end: number): boolean {
+  if (!followsNumber(text, end)) return false
+  const body = text.slice(start + 1, end)
+  const first = /^(?:[A-Za-z_]\w*|\{[A-Za-z_]\w*\})(?:\/[\p{L}\p{M}\d_.-]+)*(?=[\s,.:;])/u.exec(body)
+    ?? /^\p{N}+(?:[.,]\p{N}+)?(?:\/\p{L}+)?(?=[\s,.:;])/u.exec(body)
+  if (!first) return false
+  const last = /[\s(](\*{1,2}|_{1,2})?\p{N}+(?:[.,]\p{N}+)*(?:[ \t]*[-–—][ \t]*\p{N}+(?:[.,]\p{N}+)*)?$/u.exec(body)
+  if (!last) return false
+  const marker = last[1] ?? ""
+  const tail = text.slice(end + 1, end + 41)
+  if (marker && !tail.replace(/^(?:\/[\p{L}\p{M}]+|(?:[ \t]+[\p{L}\p{M}]+){1,2})/u, "").startsWith(marker)) return false
+  const suffix = tail.startsWith(marker) ? tail.slice(marker.length) : tail
+  const rate = /^\/\p{L}/u.test(suffix)
+  const between = body.slice(first[0].length, last.index)
+  const shell = /^\{?[A-Z_][A-Z_0-9]+\}?(?:\/|$)/u.test(first[0])
+  // A dash between the initial dollar and an amount can also mean subtraction.
+  if (rate && between.trim() === "-") {
+    return shell || /^\p{N}+(?:[.,]\p{N}+)?\/\p{L}{2,}$/u.test(first[0]) || (/^\p{N}/u.test(first[0]) &&
+      /(?:^|\s)(?:price|cost|preț(?:ul)?)(?:\s+(?:is|este))?:?\s+$/iu.test(text.slice(Math.max(0, start - 32), start)))
+  }
+  if (rate && last[0].startsWith("(") && !between.trim()) return true
+  const prose = rate && shell ? between.replace(/(\p{L})-(?=\p{L})|~\/[\p{L}\p{M}\d_./-]+|\p{Sc}(?=\p{N})/gu, "$1") : between
+  const connector = shell && /\p{L}/u.test(between) && (rate || /^[ \t]+(?:\p{L}{2,}|\p{L}[ \t]+\p{L})/u.test(suffix))
+  return /^[\s,.:;→–—'’\p{L}\p{M}\p{N}]+$/u.test(prose.replace(/\(([\p{L}\p{M} :]+)(?:\)|$)/gu, "$1"))
+    && (connector || /\p{L}{2,}/u.test(between) || (rate && /[:→–—]/u.test(between)))
+    && !/\b(?:mod|div|rem|xor|log|ln|sin|cos|tan|exp)\b/iu.test(between)
 }
 
 /** The pre-pass over prose (no fences inside): pairs or neutralises every dollar. */
@@ -64,12 +119,7 @@ function prepareProse(text: string): { text: string; hasMath: boolean } {
   while (index < text.length) {
     const character = text[index]!
     if (character === "`") {
-      let run = 1
-      while (text[index + run] === "`") run += 1
-      const fence = "`".repeat(run)
-      let close = text.indexOf(fence, index + run)
-      while (close >= 0 && text[close + run] === "`") close = text.indexOf(fence, close + run + 1)
-      index = close >= 0 ? close + run : index + run
+      index = codeSpan(text, index).next
       continue
     }
     if (character === "\\") {
@@ -106,10 +156,11 @@ function prepareProse(text: string): { text: string; hasMath: boolean } {
         index = end + 2
         continue
       }
-    } else if (run === 1 && !isSpace(text[index + 1]) && !/\p{N}/u.test(text[index - 1] ?? "")) {
+    } else if (run === 1 && !isSpace(text[index + 1]) && !followsNumber(text, index)) {
       // A suffix price cannot open math. A following variable name cannot close it.
       const end = findClosing(text, index + 1, "$")
-      if (end >= 0 && text[end + 1] !== "$" && !isSpace(text[end - 1]) && !/[A-Za-z_0-9]/u.test(text[end + 1] ?? "")) {
+      if (end >= 0 && text[end + 1] !== "$" && !isSpace(text[end - 1]) && !/[A-Za-z_0-9]/u.test(text[end + 1] ?? "")
+        && !closesProsePrice(text, index, end)) {
         hasMath = true
         index = end + 1
         continue
@@ -170,45 +221,7 @@ export function prepareCodevalancheAssistantMath(markdown: string): Codevalanche
   return hasMath ? { markdown: output.join(""), hasMath } : { markdown, hasMath: false }
 }
 
-// The pre-pass cannot know whether indentation opens a block or whether
-// escaped parentheses are part of a URL. Recover those fields from the same
-// parser before the structure and workspace-link passes change positions.
-export function remarkCodevalancheAssistantMathLiterals(
-  this: { parse: (value: string) => unknown },
-  options: { source: string | null },
-) {
-  const source = options.source
-  if (!source || !/\\[([]/u.test(source)) return
-  return (tree: Root) => {
-    const masked = new Map<number, Nodes>()
-    const visit = (root: Root, original: boolean) => {
-      const stack: Nodes[] = [root]
-      while (stack.length) {
-        const node = stack.pop()!
-        if ("children" in node) for (const child of node.children) stack.push(child)
-        const offset = node.position?.start.offset
-        if (offset === undefined) continue
-        if (!original) {
-          if ((node.type === "code" || node.type === "inlineCode") && node.value.includes("$$")
-            || "url" in node && (node.url.includes("$$") || node.title?.includes("$$"))) {
-            masked.set(offset, node)
-          }
-          continue
-        }
-        const target = masked.get(offset)
-        if (!target || target.type !== node.type || target.position?.end.offset !== node.position?.end.offset) continue
-        if ((target.type === "code" || target.type === "inlineCode") && (node.type === "code" || node.type === "inlineCode")) {
-          target.value = node.value
-        } else if ("url" in target && "url" in node) {
-          target.url = node.url
-          target.title = node.title
-        }
-      }
-    }
-    visit(tree, false)
-    if (masked.size) visit(this.parse(source) as Root, true)
-  }
-}
+export { remarkCodevalancheAssistantMathLiterals } from "./chatMessageMarkdownLiterals.ts"
 
 function restoreNode(node: Nodes, source: string): void {
   if ("value" in node && typeof node.value === "string" && node.value.includes(CODEVALANCHE_MATH_DOLLAR_PLACEHOLDER)) {

@@ -20,8 +20,9 @@ import {
   type CodevalancheSugarHighModule,
   type CodevalancheSugarHighPresets,
 } from "../../app/studio/_components/codevalancheStudioAssistantCodeHighlight.ts"
+import { remarkCodevalancheAssistantProse } from "../../app/studio/_components/chatMessageMarkdownRemark.ts"
 import { rehypeCodevalancheAssistantFootnoteLabel, remarkCodevalancheAssistantStructure, slugifyCodevalancheAssistantHeading } from "../../app/studio/_components/chatMessageMarkdownStructure.ts"
-import { prepareCodevalancheAssistantMath, remarkCodevalancheAssistantMathRestore } from "../../app/studio/_components/codevalancheStudioAssistantMath.ts"
+import { prepareCodevalancheAssistantMath, remarkCodevalancheAssistantMathLiterals, remarkCodevalancheAssistantMathRestore } from "../../app/studio/_components/codevalancheStudioAssistantMath.ts"
 import {
   buildCodevalancheLiveVisualDocument,
   readCodevalancheLiveVisualFailedMessage,
@@ -144,6 +145,138 @@ function plainText(tree: Root): string {
   return nodesOf(tree, "text").map((node) => (node as { value: string }).value).reverse().join("")
 }
 
+test("a shell variable or prefix price cannot consume a later suffix price as math", () => {
+  for (const prose of [
+    "Home folder: $HOME (20$/month).",
+    "The plan costs $5/month - 20$/month.",
+    "Use $HOME (backups), then pay 20$/month.",
+    "Use ${HOME}/bin for 20$/month.",
+    "On ${HOME}/.config it costs 20$/month.",
+    "Use $X to pay 20$/month.",
+    "Keep $X (20$/month).",
+    "Go to $HOME. The 2 TB plan is 20$/month.",
+    "From $5/month to the 2 TB plan at 20$/month.",
+    "Choose $HOME. The team’s plan costs 20$/month.",
+    "Choose $HOME. The team's plan costs 20$/month.",
+    "The $HOME path on a 3.5 TB drive costs 20.25$/month.",
+    "$HOME/bin:$PATH and 20$/month or 100$/month",
+    "Keep $HOME, then pay 20$/month.",
+    "$5 or 20$/month",
+    "$HOME/bin and 20$/month",
+    "$HOME/.config and 20$/month",
+    "$HOME/.local/bin costs 20$/month",
+    "$HOME/2026 costs 20$/month",
+    "$5.50 or 20.25$/month",
+    "$HOME: 20$/month",
+    "$HOME → 20$/month",
+    "Path $HOME/bin, cost (20$/month).",
+    "Set $myDir and pay 20$/month",
+    "$5/month or 20$/month",
+    "Price: $5 – 20$/month",
+    "Keep $HOME/bin, then pay 20$.",
+    "$HOME costs 20 $/month",
+    "$5 vs. 15$/month",
+    "Your $HOME folder costs 1,000$/month",
+    "Save $HOME/bin:$PATH. Fee: 20$/month.",
+  ]) {
+    const source = prose + " Area $x^2$."
+    const mixed = mathTree(source)
+    assert.equal(mixed.prepared.length, source.length)
+    assert.deepEqual(nodesOf(mixed.tree, "inlineMath").map(node => (node as { value: string }).value), ["x^2"], prose)
+    assert.equal(plainText(mixed.tree), prose + " Area .")
+    assert.deepEqual(prepareCodevalancheAssistantMath(prose), { markdown: prose, hasMath: false })
+  }
+  for (const expression of ["x + 20", "E = mc^2", "5 + 20", "HOME", "X = 20", "5 - xy - 20", "A_1 / xy / 20", "5 mod 2", "5 + 2", "20/4", "5 - 2", "5 / 2", "5/x - 2", "x (y) + 2", "5 sin 2", "5 xor 2", "10 rem 3", "5 log 10", "20 + 2 sin 3", "A_1 + 2 xy 20"]) {
+    const tree = mathTree("$" + expression + "$/day")
+    assert.deepEqual(nodesOf(tree.tree, "inlineMath").map(node => (node as { value: string }).value), [expression])
+  }
+})
+
+test("a rate in prose stays separate from a path, emphasis or price range", () => {
+  for (const prose of [
+    "Dosarul $HOME e 20$/lună.", "Din $HOME - 20$/lună.",
+    "Folosește $HOME în planul de **20$/lună**.",
+    "The $HOME folder costs €5 or 20$/month.",
+    "The $HOME folder is read-only. Plan 20$/month.",
+    "Use $HOME, or ~/Documents, for 20$/month.",
+    "Prețul este $5 - 20$/lună.", "Price: $5 - 20$/month.",
+  ]) {
+    const mixed = mathTree(prose + " Area $x^2$.")
+    assert.deepEqual(nodesOf(mixed.tree, "inlineMath").map(node => (node as { value: string }).value), ["x^2"], prose)
+    assert.equal(plainText(mixed.tree), prose.replaceAll("**", "") + " Area .")
+    assert.equal(nodesOf(mixed.tree, "strong").length, prose.includes("**") ? 1 : 0)
+    assert.equal(prepareCodevalancheAssistantMath(prose).hasMath, false)
+  }
+  for (const expression of ["5 - 20", "x - 20", "HOME + 20", "HOME mod 20", "5 - xy - 20", "HOME = 20"]) {
+    const parsed = mathTree("Evaluate $" + expression + "$/day.")
+    assert.deepEqual(nodesOf(parsed.tree, "inlineMath").map(node => (node as { value: string }).value), [expression])
+  }
+})
+
+test("formatted suffix prices, ranges and parenthetical amounts keep their Markdown and adjacent math", () => {
+  for (const [prose, plain, kind] of [
+    ["Dosarul $HOME e *20$/lună*.", "Dosarul $HOME e 20$/lună.", "emphasis"],
+    ["Dosarul $HOME e **20$**/lună.", "Dosarul $HOME e 20$/lună.", "strong"],
+    ["Dosarul $HOME e __20$/lună__.", "Dosarul $HOME e 20$/lună.", "strong"],
+    ["Dosarul $HOME e 20$ pe lună."],
+    ["Dosarul $HOME e 20$ lunar."],
+    ["În ${HOME} e 20$/lună."],
+    ["În $HOME/.cache e 20$/lună."],
+    ["În $HOME/Downloads e 20$/lună."],
+    ["În $HOME (preț: 20$/lună)."],
+    ["În $HOME e **20$ pe lună**.", "În $HOME e 20$ pe lună.", "strong"],
+    ["Pachetul din $HOME costă **20 – 30$/lună**.", "Pachetul din $HOME costă 20 – 30$/lună.", "strong"],
+    ["Folosește $HOME pentru un plan de 20-30$/lună."],
+    ["Folosește $HOME pentru un plan de 20–30$/lună."],
+    ["Configurare în $HOME/.config/app.json (preț 20$/lună)."],
+    ["Use $ARCHIVE or _10.50–20.25$/month_.", "Use $ARCHIVE or 10.50–20.25$/month.", "emphasis"],
+    ["📂 $WORK/bin (fee **𝟚𝟘$/month**).", "📂 $WORK/bin (fee 𝟚𝟘$/month).", "strong"],
+    ["$USER pays *10–20$*/month.", "$USER pays 10–20$/month.", "emphasis"],
+    ["📂 𝟚𝟘$/month."],
+  ] as const) {
+    const source = prose + " Area $x^2$."
+    const { prepared, tree } = mathTree(source)
+    const formulas = nodesOf(tree, "inlineMath")
+    assert.equal(prepared.length, source.length, prose)
+    assert.equal(formulas[0]?.position?.start.offset, source.indexOf("$x^2$"), prose)
+    assert.deepEqual(formulas.map(node => "value" in node ? node.value : undefined), ["x^2"], prose)
+    if (kind) assert.equal(nodesOf(tree, kind).length, 1, prose)
+    assert.equal(plainText(tree), (plain ?? prose) + " Area .", prose)
+    assert.deepEqual(prepareCodevalancheAssistantMath(prose), { markdown: prose, hasMath: false })
+  }
+  for (const expression of ["5-20", "5 - 20", "n - 20", "HOME - 2", "x *20", "x **20", "n_1 - 20", "A - 20-30", "5 mod 20", "y (x - 2)", "x - 𝟚𝟘"]) {
+    const { tree } = mathTree("Evaluate $" + expression + "$.")
+    assert.deepEqual(nodesOf(tree, "inlineMath").map(node => "value" in node ? node.value : undefined), [expression])
+  }
+})
+
+test("long price and non-price runs preserve UTF-16 offsets without consuming adjacent math", () => {
+  const prose = "📂 $HOME " + "folder ".repeat(8192) + "costs **1" + ",000".repeat(4096) + "–𝟛𝟘$/month**."
+  const source = prose + " Area $x^2$."
+  const { markdown, hasMath } = prepareCodevalancheAssistantMath(source)
+  assert.equal(hasMath, true)
+  assert.equal(markdown.length, source.length)
+  assert.equal(markdown.indexOf("$"), source.indexOf("$x^2$"))
+  assert.equal(markdown.slice(prose.length), " Area $x^2$.")
+  const expression = "$x - 1" + ",000".repeat(4096) + "-2$"
+  assert.deepEqual(prepareCodevalancheAssistantMath(expression), { markdown: expression, hasMath: true })
+})
+
+test("a shell variable cannot turn a code span and a later price into one formula", () => {
+  for (const [prose, command] of [
+    ["Use $HOME and `pwd` for 20$/month.", "pwd"],
+    ["Use $HOME with `` echo `pwd` `` for 20$/month.", "echo `pwd`"],
+    ["From $5 via `foo$` to 20$/month.", "foo$"],
+  ] as const) {
+    const source = prose + " Area $x^2$."
+    const mixed = mathTree(source)
+    assert.equal(mixed.prepared.length, source.length)
+    assert.deepEqual(nodesOf(mixed.tree, "inlineMath").map(node => (node as { value: string }).value), ["x^2"], prose)
+    assert.deepEqual(nodesOf(mixed.tree, "inlineCode").map(node => (node as { value: string }).value), [command], prose)
+    assert.deepEqual(prepareCodevalancheAssistantMath(prose), { markdown: prose, hasMath: false })
+  }
+})
+
 test("math: $…$, $$…$$, \\(…\\) and \\[…\\]; a price is never math", () => {
   const prices = prepareCodevalancheAssistantMath("Costă $5 și $10, iar pachetul $20.")
   assert.equal(prices.hasMath, false, "two prices are not a formula")
@@ -265,4 +398,100 @@ test("Mermaid is refused by the executable frame; failure protocol remains stric
   assert.equal(readCodevalancheLiveVisualFailedMessage({ type: "cv-visual-failed", extra: 1 }), false)
   assert.equal(readCodevalancheLiveVisualFailedMessage({ type: "cv-visual-height", height: 10 }), false)
   assert.equal(readCodevalancheLiveVisualHeightMessage({ type: "cv-visual-failed" }), null)
+})
+
+test("flow tags in a compact disclosure's code are literal content", () => {
+  for (const tag of ["summary", "details"]) for (const prefix of ["", "> "]) {
+    const body = 'const snippet = "<' + tag + '>Example</' + tag + '>"'
+    for (const [type, block] of [
+      ["code", ["```js", body, "```"]],
+      ["code", ["~~~~js", body, "~~~~"]],
+      ["code", ["    " + body]],
+      ["inlineCode", ["Try `" + body + "`."]],
+    ] as const) {
+      const source = ["<details><summary>Write a component</summary>", ...block, "</details>"]
+        .map(line => prefix + line).join("\n")
+      const parser = unified().use(remarkParse).use(remarkGfm).use(remarkCodevalancheAssistantStructure)
+      const tree = parser.runSync(parser.parse(source), { value: source }) as Root
+      assert.deepEqual(nodesOf(tree, type).map(n => (n as { value: string }).value), [body], source)
+      assert.equal(nodesOf(tree, "blockquote").filter(n => n.data?.hName === "details").length, 1)
+      assert.equal(plainText(tree).includes("Write a component"), true)
+    }
+  }
+})
+
+test("compact details preserve indented commands and adjacent formulas", () => {
+  const command = String.raw`sed 's/\(a\)\(b\)/\2\1/' sample.txt`
+  for (const prefix of ["", "> "]) for (const eol of ["\n", "\r\n"]) {
+    for (const indent of ["    ", "\t"]) {
+      const source = ["<details><summary>Steps \\(x^2\\)</summary>", indent + command, indent + "echo $$  ", "</details>"]
+        .map(line => prefix + line).join(eol)
+      const { markdown } = prepareCodevalancheAssistantMath(source)
+      const parser = unified().use(remarkParse).use(remarkGfm).use(remarkMath, { singleDollarTextMath: true })
+        .use(remarkCodevalancheAssistantMathLiterals, { source })
+        .use(remarkCodevalancheAssistantStructure, { literalSource: source })
+        .use(remarkCodevalancheAssistantMathRestore, { source })
+      const tree = parser.runSync(parser.parse(markdown), { value: markdown }) as Root
+      const values = (type: string) => nodesOf(tree, type).map(n => (n as { value: string }).value)
+      assert.deepEqual(values("code"), [command + eol + "echo $$  "], source)
+      assert.deepEqual(values("inlineMath"), ["x^2"], source)
+    }
+  }
+})
+
+function compactTree(source: string): Root {
+  const { markdown, hasMath } = prepareCodevalancheAssistantMath(source)
+  const literalSource = hasMath ? source : null
+  const p = unified().use(remarkParse).use(remarkGfm)
+  if (hasMath) p.use(remarkMath, { singleDollarTextMath: true })
+  p.use(remarkCodevalancheAssistantMathLiterals, { source: literalSource }).use(remarkCodevalancheAssistantStructure, { literalSource }).use(remarkCodevalancheAssistantProse, { workspaceId: "example" })
+  if (hasMath) p.use(remarkCodevalancheAssistantMathRestore, { source })
+  return p.runSync(p.parse(markdown), { value: markdown }) as Root
+}
+
+function all(node: Nodes): Nodes[] {
+  return [node, ...("children" in node ? node.children.flatMap(all) : [])]
+}
+
+const title = "<details><summary>Steps</summary>"
+for (const fence of ["```", "~~~", ""]) test("a blank line stays inside compact details code: " + (fence || "indent"), () => {
+  const body = ["const title = 'Example'", "", "console.log(title)  "]
+  const block = (fence ? [fence + "js", ...body, fence] : body.map(line => line && "    " + line)).join("\n")
+  const source = ["Before.", "", title, block, "</details>", "", "After."].join("\n")
+  const tree = compactTree(source)
+  const code = all(tree).filter(node => node.type === "code")
+  assert.deepEqual(code.map(node => node.value), [body.join("\n")])
+  assert.equal(code[0]?.lang ?? null, fence ? "js" : null)
+  assert.equal(source.slice(code[0]?.position?.start.offset, code[0]?.position?.end.offset), block)
+  assert.deepEqual(tree.children.map(node => node.data?.hName ?? node.type), ["paragraph", "details", "paragraph"])
+  assert.deepEqual(all(tree).filter(node => node.type === "text").map(node => node.value), ["Before.", "Steps", "After."])
+
+  // Collect the same React children passed to the assistant's code frame for Copy.
+  const copied: string[] = []
+  renderToStaticMarkup(createElement(ReactMarkdown, {
+    children: source, remarkPlugins: [remarkGfm, remarkCodevalancheAssistantStructure],
+    components: { code: ({ children }) => { copied.push(String(children)); return null } },
+  }))
+  assert.deepEqual(copied, [body.join("\n") + "\n"])
+})
+
+test("quoted and listed compact details preserve literal tags, commands and adjacent math", () => {
+  const command = String.raw`sed 's/\(a\)\(b\)/\2\1/' report.txt`
+  for (const prefix of ["", "> ", "- "]) for (const eol of ["\n", "\r\n"]) for (const indent of ["    ", "\t"]) {
+    const lines = ["<details><summary>Steps \\(x^2\\)</summary>", indent + command, "", indent + "</details>", "</details>"]
+    const source = lines.map((line, i) => (i ? prefix.replace("-", " ") : prefix) + line).join(eol) + eol + eol + "After $y^2$."
+    const nodes = all(compactTree(source))
+    assert.deepEqual(nodes.filter(n => n.type === "code").map(n => n.value), [command + eol + eol + "</details>"], source)
+    assert.deepEqual(nodes.filter(n => n.type === "inlineMath").map(n => n.value), ["x^2", "y^2"], source)
+    assert.equal(nodes.filter(n => n.data?.hName === "details").length, 1)
+  }
+})
+
+test("consecutive disclosures keep literal tags and independent titles", () => {
+  const example = ["~~~~html", "<details><summary>Literal</summary>", "", "</details>", "~~~~"].join("\n")
+  const section = [title, example, "</details>"].join("\n")
+  const tree = compactTree([section, section, "", "After."].join("\n"))
+  assert.deepEqual(tree.children.map(node => node.data?.hName ?? node.type), ["details", "details", "paragraph"])
+  assert.deepEqual(all(tree).filter(node => node.type === "code").map(node => node.value),
+    Array(2).fill("<details><summary>Literal</summary>\n\n</details>"))
 })

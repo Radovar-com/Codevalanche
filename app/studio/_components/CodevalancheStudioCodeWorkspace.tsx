@@ -133,11 +133,6 @@ export type CodeWorkspaceInput = {
   onChangeNewFileTitle: (title: string) => void
 }
 
-/** The list stopped inside a folder of the project; the folder itself may not be on screen. */
-function hasCutFolder(entries: readonly CodevalancheWorkspaceTreeEntry[]): boolean {
-  return entries.some((entry) => !entry.ignored && (entry.truncated === true || hasCutFolder(entry.children ?? [])))
-}
-
 export function CodeWorkspace(input: CodeWorkspaceInput) {
   const { t: studioT } = useCodevalancheStudioLocalization()
   const artifacts = useStudioArtifacts()
@@ -145,8 +140,9 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
   // Every key typed in the editor renders this component; the list is read again only when it changes.
   const summary = useMemo(() => ({ ...buildCodeFileSummary(flattenCodeTree(input.tree, { skipIgnored: true })), hidesFiles: codeTreeHidesFiles(input.tree) }), [input.tree])
   const filteredTree = useMemo(() => filterCodeTree(input.tree, input.fileSearch), [input.tree, input.fileSearch])
-  // The search looks only through the list it was given.
-  const searchedPart = useMemo(() => input.treeTruncated || (input.fileSearch.trim() !== "" && hasCutFolder(input.tree)), [input.tree, input.treeTruncated, input.fileSearch])
+  // A filter can hide the very branch where the walk stopped.
+  const partialTree = input.treeTruncated || summary.hidesFiles
+  const query = input.fileSearch.trim()
   const onSelectPathRef = useRef(input.onSelectPath)
   onSelectPathRef.current = input.onSelectPath
   // A file just deleted or renamed leaves the list now, not when the next list arrives.
@@ -364,25 +360,26 @@ export function CodeWorkspace(input: CodeWorkspaceInput) {
               </form>
             </Card> : null}
           </div>
-          <p className="mt-2 px-1 text-platform-caption text-[var(--cv-fg-muted)]">
-            {studioT("studio.count.files", { count: summary.fileCount })}{sizeSeparator}{formatBytes(summary.totalBytes)}
-          </p>
+          {!partialTree || summary.fileCount > 0 ? (
+            <p className="mt-2 px-1 text-platform-caption text-[var(--cv-fg-muted)]">
+              {partialTree ? "≥ " : null}{studioT("studio.count.files", { count: summary.fileCount })}
+              {!partialTree ? <>{sizeSeparator}{formatBytes(summary.totalBytes)}</> : null}
+            </p>
+          ) : null}
         </div>
         <div data-codevalanche-pane-scroll="file-tree" className="min-h-0 flex-1 overflow-auto px-2 pb-2">
           {filteredTree.length > 0 ? (
             <CodeTree entries={filteredTree} tree={input.tree} removedPath={removedPath} selectedPath={input.selectedPath || ""} onSelectPath={selectPath} workspaceId={input.workspaceId} />
+          ) : query ? (
+            <EmptyState testId={partialTree ? "code-tree-root-truncated" : "code-tree-empty"}
+              message={partialTree ? studioT("studio.remaining.moreFilesNotShown") : studioT("studio.remaining.noFilesMatchQuery", { query })}
+              actionLabel={studioT("studio.core.clear")} onAction={() => input.onChangeFileSearch("")} />
           ) : (
-            // R3-14 (lane B4): with no search typed this said `No files match "".
-            // Clear search…` over an empty folder. An empty search and an empty
-            // project are different answers, and the query is one placeholder in
-            // one sentence rather than three fragments glued around it.
-            input.fileSearch.trim()
-              ? <EmptyState testId="code-tree-empty" message={studioT("studio.remaining.noFilesMatchQuery", { query: input.fileSearch.trim() })}
-                actionLabel={studioT("studio.core.clear")} onAction={() => input.onChangeFileSearch("")} />
-              : <EmptyState variant="inline" testId="code-tree-empty" message={studioT("studio.remaining.projectHasNoFiles")}
-                className="px-3 py-3 text-platform-caption text-[var(--cv-fg-muted)]" />
+            <EmptyState variant="inline" testId={partialTree ? "code-tree-root-truncated" : "code-tree-empty"}
+              message={partialTree ? studioT("studio.remaining.moreFilesNotShown") : studioT("studio.remaining.projectHasNoFiles")}
+              className="px-3 py-3 text-platform-caption text-[var(--cv-fg-muted)]" />
           )}
-          {searchedPart || (summary.hidesFiles && input.fileSearch.trim()) ? (
+          {filteredTree.length > 0 && (input.treeTruncated || (query && summary.hidesFiles)) ? (
             <div className="px-2 py-2 text-platform-caption italic text-[var(--cv-fg-muted)]" data-testid="code-tree-root-truncated">
               {studioT("studio.remaining.moreFilesNotShown")}
             </div>

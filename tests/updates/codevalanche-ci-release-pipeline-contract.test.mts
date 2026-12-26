@@ -164,6 +164,7 @@ test("the eval set runs when the model list or a CLI pin changes, with simulated
 })
 
 const SIGNPATH_WORKFLOW = "codevalanche-windows-signpath.yml"
+const HEALTH_WORKFLOW = "codevalanche-external-health.yml"
 
 function signpathWorkflowWithoutItsAllowances(text: string) {
   const uploads = text.match(/uses: actions\/upload-artifact@[0-9a-f]{40}/gu) ?? []
@@ -182,7 +183,9 @@ test("workflows have no production credentials, upload steps or write permission
     assert.deepEqual(workflow.permissions, { contents: "read" }, name)
     // The SignPath workflow is the one exception: it uploads the installer it
     // builds as an artifact and hands SignPath its own API token. Nothing else.
-    const text = name === SIGNPATH_WORKFLOW ? signpathWorkflowWithoutItsAllowances(rawText) : rawText
+    const text = name === SIGNPATH_WORKFLOW ? signpathWorkflowWithoutItsAllowances(rawText)
+      // Only this one may ask the public addresses; everything else is refused to it too.
+      : name === HEALTH_WORKFLOW ? rawText.replace("codevalanche-external-health-check.mjs", "allowed") : rawText
     assert.doesNotMatch(text, /:\s*write\b|secrets\s*[.\[]|upload-artifact|download-artifact|gh release|git push|--publish\b|--mode live|external-health-check|actions\/workflows\/[^\n]*\/enable/iu, name)
     for (const step of allSteps(workflow)) {
       if (!step.uses) continue
@@ -192,8 +195,18 @@ test("workflows have no production credentials, upload steps or write permission
   }
 })
 
-test("external monitoring is absent and local status reports omit endpoint addresses", async () => {
-  assert.ok(!existsSync(path.join(REPO_ROOT, ".github/workflows/codevalanche-external-health.yml")))
+test("external monitoring asks only the download page and the feed the app reads", () => {
+  const { workflow } = readWorkflow(".github/workflows/" + HEALTH_WORKFLOW)
+  assert.deepEqual(Object.keys(workflow.on as object), ["schedule", "workflow_dispatch"])
+  assert.deepEqual(Object.keys(workflow.jobs ?? {}), ["external-health"])
+  const product = readFileSync(path.join(REPO_ROOT, "desktop/src-tauri/src/sidecar.rs"), "utf8")
+  const feed = product.match(/"([^"\s]+\/codevalanche-desktop-update-feed-stable\.json)"/u)?.[1]
+  assert.ok(feed, "the app names its stable feed")
+  const environments = allSteps(workflow).map(step => (step as { env?: Record<string, string> }).env).filter(Boolean)
+  assert.deepEqual(environments, [{ CODEVALANCHE_HEALTH_DOWNLOAD_URL: "https://codevalanche.com/", CODEVALANCHE_HEALTH_FEED_URL: feed }])
+})
+
+test("status reports omit endpoint addresses", async () => {
   const { runHealthCheck } = await import("../../scripts/ci/codevalanche-external-health-check.mjs")
   const env = {
     CODEVALANCHE_HEALTH_ACCOUNTS_URL: "https://local.example.invalid/path",

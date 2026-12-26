@@ -41390,17 +41390,17 @@
         },
         {
           "file": "tests/components/codevalanche-agent-run-turn-log-mounted.test.mts",
-          "line": 72,
-          "usage": "harness/test"
-        },
-        {
-          "file": "tests/components/codevalanche-agent-run-turn-log-mounted.test.mts",
           "line": 73,
           "usage": "harness/test"
         },
         {
           "file": "tests/components/codevalanche-agent-run-turn-log-mounted.test.mts",
-          "line": 93,
+          "line": 74,
+          "usage": "harness/test"
+        },
+        {
+          "file": "tests/components/codevalanche-agent-run-turn-log-mounted.test.mts",
+          "line": 94,
           "usage": "harness/test"
         },
         {
@@ -65093,6 +65093,11 @@
       "file": "scripts/ci/codevalanche-external-health-check.mjs",
       "references": [
         {
+          "file": ".github/workflows/codevalanche-external-health.yml",
+          "line": 42,
+          "usage": "CI"
+        },
+        {
           "file": "scripts/disciplina/garduri/contracte.json",
           "line": 3133,
           "usage": "cod"
@@ -65124,7 +65129,12 @@
         },
         {
           "file": "tests/updates/codevalanche-ci-release-pipeline-contract.test.mts",
-          "line": 197,
+          "line": 188,
+          "usage": "EXE/build"
+        },
+        {
+          "file": "tests/updates/codevalanche-ci-release-pipeline-contract.test.mts",
+          "line": 210,
           "usage": "EXE/build"
         }
       ],
